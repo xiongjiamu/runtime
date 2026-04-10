@@ -122,7 +122,7 @@ TEST_F(LabelTest, label_switch)
 
     Model *model = new Model();
     error = rtStreamCreate(&stream, 0);
-    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
     Context *ctx = (Context *)stm->Context_();
     Label *label = new Label(model);
     stm->SetModel(model);
@@ -155,7 +155,7 @@ TEST_F(LabelTest, label_StreamGoto)
     error = rtStreamCreate(&stream, 0);
     usleep(100000);   // wait for create_stream task done
     TaskResManage *trm = new (std::nothrow) TaskResManage();
-    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
     Context *ctx = (Context *)stm->Context_();
     Label *label = new Label(model);
     trm->taskPoolNum_ = 1;

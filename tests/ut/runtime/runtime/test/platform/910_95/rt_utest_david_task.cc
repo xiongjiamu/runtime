@@ -344,9 +344,9 @@ TEST_F(TaskTestDavid, TestCondStreamActive)
     ret = rtStreamCreate(&stream2, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    Stream* stm1 = rt_ut::UnwrapOrNull<Stream>(stream1);
+    Stream *stm1 = rt_ut::UnwrapOrNull<Stream>(stream1);
     stm1->flags_ = RT_STREAM_DEFAULT;
-    Stream* stm2 = rt_ut::UnwrapOrNull<Stream>(stream2);
+    Stream *stm2 = rt_ut::UnwrapOrNull<Stream>(stream2);
     stm2->flags_ = RT_STREAM_AICPU;
     ret = CondStreamActive(stm2, stm1);
     EXPECT_EQ(ret, RT_ERROR_MODEL_NULL);
@@ -363,7 +363,7 @@ TEST_F(TaskTestDavid, TestMemcpy2DAsync)
     rtStream_t stream;
     rtError_t ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
     Device *dev = stm->Device_();
     uint64_t size = 0ULL;
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
@@ -383,7 +383,7 @@ TEST_F(TaskTestDavid, TestMemcpy2DAsyncFail)
     rtStream_t stream;
     rtError_t ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
     Device *dev = stm->Device_();
     uint64_t size = 0ULL;
     MOCKER(MemcpyAsyncTaskInitV2).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
@@ -399,7 +399,7 @@ TEST_F(TaskTestDavid, TestMemcopyAsyncFail)
     rtStream_t stream;
     rtError_t ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
     Device *dev = stm->Device_();
     uint64_t size = 0ULL;
     rtTaskCfgInfo_t cfgInfo = {};
@@ -421,7 +421,7 @@ TEST_F(TaskTestDavid, TestMdlEndGraphForAicpuStream)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtModelCreate(&model, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
     Model *mdl = (Model *)model;
     mdl->executorFlag_ = EXECUTOR_AICPU;
     stm->flags_ = RT_STREAM_AICPU;
@@ -443,7 +443,7 @@ TEST_F(TaskTestDavid, TestModelSubmitExecuteTask)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtModelCreate(&model, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
     Model *mdl = (Model *)model;
     mdl->executorFlag_ = EXECUTOR_AICPU;
 
@@ -465,7 +465,7 @@ TEST_F(TaskTestDavid, TestModelUbSubmitExecuteTask)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtModelCreate(&model, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
     Model *mdl = (Model *)model;
     mdl->executorFlag_ = EXECUTOR_AICPU;
     mdl->SetFirstExecute(false);
@@ -1164,7 +1164,7 @@ TEST_F(TaskTestDavid, Test_CheckTaskCanSend)
     rtStream_t stream;
     rtError_t ret = RT_ERROR_NONE;
     ret = rtStreamCreate(&stream, 0);
-    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     TaskResManage *oldTaskResMang = stm->taskResMang_;
     stm->taskResMang_ = nullptr;
@@ -1249,7 +1249,7 @@ TEST_F(TaskTestDavid, SetStarsResultForHcclUbDdrcDavinciTask)
     rtStream_t newStream;
     auto ret = rtStreamCreate(&newStream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream* stream = rt_ut::UnwrapOrNull<Stream>(newStream);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(newStream);
 
     TaskInfo taskInfo = {};
     taskInfo.type = TS_TASK_TYPE_KERNEL_AICPU;
@@ -1293,7 +1293,7 @@ TEST_F(TaskTestDavid, SetStarsResultForHcclUbPoisonDavinciTask)
     rtStream_t newStream;
     auto ret = rtStreamCreate(&newStream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream* stream = rt_ut::UnwrapOrNull<Stream>(newStream);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(newStream);
 
     TaskInfo taskInfo = {};
     taskInfo.type = TS_TASK_TYPE_KERNEL_AICPU;
@@ -1317,7 +1317,7 @@ TEST_F(TaskTestDavid, SetStarsResultForHcclLinkDavinciTask)
     rtStream_t newStream;
     auto ret = rtStreamCreate(&newStream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream* stream = rt_ut::UnwrapOrNull<Stream>(newStream);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(newStream);
 
     TaskInfo taskInfo = {};
     taskInfo.type = TS_TASK_TYPE_KERNEL_AICPU;
@@ -1376,7 +1376,7 @@ TEST_F(TaskTestDavid, SubmitUpdateDavidKernelTask)
     EXPECT_EQ(error, RT_ERROR_NONE);
     TaskInfo *pTask = nullptr;
     uint32_t pos = UINT32_MAX;
-    TaskResManageDavid* taskResMng = ((TaskResManageDavid*)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
+    TaskResManageDavid *taskResMng = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
     error = taskResMng->AllocTaskInfoAndPos(2U, pos, &pTask);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -1415,7 +1415,7 @@ TEST_F(TaskTestDavid, TestNonSeparateSendAndRecycleCase)
     rtStream_t stream;
     rtError_t ret = RT_ERROR_NONE;
     ret = rtStreamCreate(&stream, 0);
-    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     MOCKER_CPP(&Stream::IsSeparateSendAndRecycle).stubs().will(returnValue(false));
 }
@@ -1489,7 +1489,7 @@ TEST_F(TaskTestDavid, TestTaskInfoAllocationWithQueueFull)
     rtError_t ret;
  
     ret = rtStreamCreate(&stream, 0);
-    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
     MOCKER_CPP(&TaskResManageDavid::AllocTaskInfoAndPos).stubs().will(returnValue(RT_ERROR_TASKRES_QUEUE_FULL)).then(returnValue(RT_ERROR_NONE));
     MOCKER_CPP(&Stream::IsSeparateSendAndRecycle).stubs().will(returnValue(true));
     MOCKER_CPP(&Runtime::AllocTaskSn).stubs().will(ignoreReturnValue());
@@ -1512,7 +1512,7 @@ TEST_F(TaskTestDavid, TestTaskInfoAllocationWithQueueFull2)
     rtError_t ret;
  
     ret = rtStreamCreate(&stream, 0);
-    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
     MOCKER_CPP(&TaskResManageDavid::AllocTaskInfoAndPos).stubs().will(returnValue(RT_ERROR_TASKRES_QUEUE_FULL)).then(returnValue(RT_ERROR_NONE));
     MOCKER_CPP(&Stream::IsSeparateSendAndRecycle).stubs().will(returnValue(false));
     MOCKER_CPP(&Runtime::AllocTaskSn).stubs().will(ignoreReturnValue());
@@ -1627,7 +1627,7 @@ TEST_F(TaskTestDavid, AllocCaptureTask)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     uint32_t pos = 0xFFFFU;
-    Stream* dstStm = rt_ut::UnwrapOrNull<Stream>(stream1);
+    Stream *dstStm = rt_ut::UnwrapOrNull<Stream>(stream1);
     TaskInfo *taskInfo = nullptr;
     error = AllocTaskInfoForCapture(&taskInfo, rt_ut::UnwrapOrNull<Stream>(stream1), pos, dstStm, 1U, true);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1683,7 +1683,7 @@ TEST_F(TaskTestDavid, AllocCaptureStreamNotify)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     uint32_t pos = 0xFFFFU;
-    Stream* dstStm = rt_ut::UnwrapOrNull<Stream>(stream1);
+    Stream *dstStm = rt_ut::UnwrapOrNull<Stream>(stream1);
     Stream* captureStream = (rt_ut::UnwrapOrNull<Stream>(stream1))->GetCaptureStream();
     TaskInfo *taskInfo2 = nullptr;
     error = AllocTaskInfoForCapture(&taskInfo2, static_cast<Stream *>(captureStream), pos, dstStm, 1U, true);
