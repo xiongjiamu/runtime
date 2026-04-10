@@ -70,12 +70,13 @@ rtError_t StreamWithDqs::TearDown(const bool terminal, bool flag)
     return DavidStream::TearDown(terminal, flag);
 }
 
-static rtError_t InvokeCreateDqsCtrlSpace(const bool isInterChip, const int32_t streamId, void* &ctrlSpacePtr)
+static rtError_t InvokeCreateDqsCtrlSpace(const bool isInterChip, const int32_t streamId, const uint32_t tsId,
+                                          void* &ctrlSpacePtr)
 {
     stars_ioctl_cmd_args_t args = {};
     stars_dqs_ctrl_space_param_t param = {};
     param.stream_id = static_cast<uint8_t>(streamId);
-    param.ts_id = Device_()->DevGetTsId();
+    param.ts_id = static_cast<uint8_t>(tsId);
     param.op_type = 0U;  // create
     stars_dqs_ctrl_space_result_t res = {};
     args.input_ptr = &param;
@@ -97,7 +98,7 @@ static rtError_t InvokeCreateDqsCtrlSpace(const bool isInterChip, const int32_t 
 rtError_t StreamWithDqs::CreateDqsCtrlSpace(void)
 {
     void *ctrlSpacePtr = nullptr;
-    const auto ret = InvokeCreateDqsCtrlSpace(false, streamId_, ctrlSpacePtr);
+    const auto ret = InvokeCreateDqsCtrlSpace(false, streamId_, Device_()->DevGetTsId(), ctrlSpacePtr);
     COND_RETURN_WITH_NOLOG((ret != RT_ERROR_NONE), ret);
     SetDqsCtrlSpace(RtPtrToPtr<stars_dqs_ctrl_space_t *>(ctrlSpacePtr));
     return RT_ERROR_NONE;
@@ -106,7 +107,7 @@ rtError_t StreamWithDqs::CreateDqsCtrlSpace(void)
 rtError_t StreamWithDqs::CreateDqsInterChipSpace(void)
 {
     void *ctrlSpacePtr = nullptr;
-    const auto ret = InvokeCreateDqsCtrlSpace(true, streamId_, ctrlSpacePtr);
+    const auto ret = InvokeCreateDqsCtrlSpace(true, streamId_, Device_()->DevGetTsId(), ctrlSpacePtr);
     SetDqsInterChipSpace(RtPtrToPtr<stars_dqs_inter_chip_space_t *>(ctrlSpacePtr));
     return RT_ERROR_NONE;
 }
@@ -132,12 +133,12 @@ rtError_t StreamWithDqs::DestroyAccSubInfo()
     return RT_ERROR_NONE;
 }
 
-static void InvokeDestroyDqsCtrlSpace(const bool isInterChip, const int32_t streamId)
+static void InvokeDestroyDqsCtrlSpace(const bool isInterChip, const int32_t streamId, const uint32_t tsId)
 {
     stars_ioctl_cmd_args_t args = {};
     stars_dqs_ctrl_space_param_t param = {};
-    param.stream_id = static_cast<uint>(streamId);
-    param.ts_id = Device_()->DevGetTsId();
+    param.stream_id = static_cast<uint8_t>(streamId);
+    param.ts_id = static_cast<uint8_t>(tsId);
     param.op_type = 1U;  // destroy
     stars_dqs_ctrl_space_result_t res = {};
     args.input_ptr = &param;
@@ -148,13 +149,13 @@ static void InvokeDestroyDqsCtrlSpace(const bool isInterChip, const int32_t stre
     const stars_ioctl_cmd_t cmd = isInterChip ?
         STARS_IOCTL_CMD_DQS_INTER_CHIP_SPACE : STARS_IOCTL_CMD_DQS_CONTROL_SPACE;
     const rtError_t error = IoctlUtil::GetInstance().IoctlByCmd(cmd, &args);
-    COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "ioctl failed, retCode=%#x", static_cast<uint32_t>(error));
+    COND_LOG_ERROR((error != RT_ERROR_NONE), error, "ioctl failed, retCode=%#x", static_cast<uint32_t>(error))
 }
 
 void StreamWithDqs::DestroyDqsCtrlSpace(void)
 {
     if (dqsCtrlSpace_ != nullptr) {
-        InvokeDestroyDqsCtrlSpace(false);
+        InvokeDestroyDqsCtrlSpace(false, streamId_, Device_()->DevGetTsId());
         dqsCtrlSpace_ = nullptr;
     }
 }
@@ -162,7 +163,7 @@ void StreamWithDqs::DestroyDqsCtrlSpace(void)
 void StreamWithDqs::DestroyDqsInterChipSpace(void)
 {
     if (dqsInterChipSpace_ != nullptr) {
-        InvokeDestroyDqsCtrlSpace(true);
+        InvokeDestroyDqsCtrlSpace(true, streamId_, Device_()->DevGetTsId());
         dqsInterChipSpace_ = nullptr;
     }
 }
