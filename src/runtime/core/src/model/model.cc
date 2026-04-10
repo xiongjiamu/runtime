@@ -1469,27 +1469,10 @@ rtError_t Model::ModelAbort()
             error = context_->StreamCreate(static_cast<uint32_t>(RT_STREAM_PRIORITY_DEFAULT), 0U, &streamObj);
             ERROR_RETURN_MSG_INNER(error, "Fail to create model abort stream, retCode=%#x!",
                                    static_cast<uint32_t>(error));
-        } else if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-            dev->GetCtrlSQ().SendModelAbortMsg(this);
-            SyncExeStream();
-            return RT_ERROR_NONE;
         } else {
             streamObj = context_->DefaultStream_();
         }
-
-        executeTask = streamObj->AllocTask(&submitTask, TS_TASK_TYPE_MODEL_MAINTAINCE, errorReason);
-        NULL_PTR_GOTO_MSG_INNER(executeTask, ERROR_DESTROY, error, errorReason);
-
-        (void)ModelMaintainceTaskInit(executeTask, MMT_MODEL_ABORT, this, streamObj, RT_MODEL_HEAD_STREAM, 0U);
-
-        error = dev->SubmitTask(executeTask);
-        if (error != RT_ERROR_NONE) {
-            goto ERROR_RECYCLE;
-        }
-
-        error = streamObj->Synchronize();
-        ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to synchronize model abort stream, retCode=%#x!",
-                            static_cast<uint32_t>(error));
+        dev->GetCtrlSQ().SendModelAbortMsg(streamObj, this);
         if (!dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_ABORT_USE_DEFAULT_STREAM)) {
             error = context_->StreamDestroy(streamObj);
             ERROR_RETURN_MSG_INNER(error, "Failed to destroy model abort stream, retCode=%#x!",

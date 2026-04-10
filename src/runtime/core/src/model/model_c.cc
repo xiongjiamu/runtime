@@ -35,6 +35,7 @@ rtError_t ModelDebugRegister(Model * const mdl, const uint32_t flag, const void 
     error = device->GetCtrlSQ().SendDebugRegisterMsg(dftStm, param, nullptr, streamId, taskId);
     ERROR_RETURN_MSG_INNER(error, "Failed to SendDebugRegisterMsg, retCode=%#x.", error);
     mdl->SetDebugRegister(true);
+    return error;
 }
 
 rtError_t ModelDebugUnRegister(Model * const mdl, Stream * const dftStm)
@@ -386,9 +387,8 @@ rtError_t ModelLoadCompleteByStream(Model * const mdl)
             " retCode=%#x!", static_cast<uint32_t>(RT_ERROR_FEATURE_NOT_SUPPORT));
     }
     Context * const context = mdl->Context_();
-    error = context->Device_()->GetCtrlSQ().SendModelLoadCompleteMsg(stream, mdl, 0);
+    error = context->Device_()->GetCtrlSQ().SendModelLoadCompleteMsg(stream, mdl, mdl->GetFirstTaskId());
     ERROR_RETURN_MSG_INNER(error, "SendModelLoadCompleteMsg failed, retCode=%#x!", static_cast<uint32_t>(error));
-
     mdl->SetNeedSubmitTask(true);
 
     if (isNeedLoadAicpuModel) {
