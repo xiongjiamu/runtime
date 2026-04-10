@@ -25,7 +25,9 @@ using namespace Adx;
 
 class DUMP_CORE_UTEST : public testing::Test {
 protected:
-    virtual void SetUp() {}
+    virtual void SetUp() {
+        MOCKER(&Adx::KernelInfoCollector::ParseKernelSymbols).stubs().will(invoke(Adx::ParseKernelSymbolsStub));
+    }
     virtual void TearDown() {
         DumpManager::Instance().Reset();
         FreeExceptionRegInfo();

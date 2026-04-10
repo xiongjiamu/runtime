@@ -27,7 +27,6 @@ set(ascendDumpSrcList
     ${ADUMP_ADUMP_DIR}/exception/dump_args.cpp
     ${ADUMP_ADUMP_DIR}/exception/dump_core/dump_core.cpp
     ${ADUMP_ADUMP_DIR}/exception/dump_core/dump_core_register.cpp
-    ${ADUMP_ADUMP_DIR}/exception/dump_core/close/dump_core_platform.cpp
     ${ADUMP_ADUMP_DIR}/exception/dump_ELF.cpp
     ${ADUMP_ADUMP_DIR}/exception/dump_file.cpp
     ${ADUMP_ADUMP_DIR}/exception/dump_operator.cpp

@@ -11,7 +11,7 @@
 /*!
  * \file adx_exception_callback.h
  * \brief
-*/
+ */
 
 #ifndef ADX_EXCEPTION_CALLBACK_H
 #define ADX_EXCEPTION_CALLBACK_H
@@ -31,7 +31,7 @@ namespace Adx {
  * @param newHeaderSize [OUT] New header size after target size is added
  * @return success: 0, fail: -1
  */
-using HeadProcess = int32_t (*)(uint32_t deviceId, const void *addr, uint64_t headerSize, uint64_t &newHeaderSize);
+using HeadProcess = int32_t (*)(uint32_t deviceId, const void* addr, uint64_t headerSize, uint64_t& newHeaderSize);
 
 /**
  * @name  TensorProcess
@@ -41,7 +41,7 @@ using HeadProcess = int32_t (*)(uint32_t deviceId, const void *addr, uint64_t he
  * @param fd        [IN] File descriptor
  * @return success: 0, fail: -1
  */
-using TensorProcess = int32_t (*)(uint32_t deviceId, const void *addr, uint64_t size, int32_t fd);
+using TensorProcess = int32_t (*)(uint32_t deviceId, const void* addr, uint64_t size, int32_t fd);
 
 enum class DfxTensorType : uint16_t {
     INVALID_TENSOR = 0,
@@ -57,9 +57,10 @@ enum class DfxTensorType : uint16_t {
     OVERFLOW_ADDRESS = 10,
     FFTS_ADDRESS,
     SHAPE_TENSOR,
-    ARGS = 101,    // args以下为 coredump 新增的，中间预留，从101开始定义
+    ARGS = 101, // args以下为 coredump 新增的，中间预留，从101开始定义
     STACK = 102,
-    DEVICE_KERNEL_OBJECT = 103,   //device侧GM中算子.o数据
+    SIMT_STACK = 103,
+    DEVICE_KERNEL_OBJECT = 104, // device侧GM中算子.o数据
 };
 
 #ifndef ADUMP_TINY_CHIP
