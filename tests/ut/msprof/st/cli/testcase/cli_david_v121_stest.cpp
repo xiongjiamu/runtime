@@ -23,7 +23,6 @@
 #include "utils.h"
 #include "hdc_api.h"
 #include "dev_mgr_api.h"
-#include "aicpu_report_hdc.h"
 #include "devprof_drv_aicpu.h"
 
 using namespace analysis::dvvp::common::error;
@@ -44,7 +43,6 @@ protected:
         system(DAVID_V121_MKDIR);
         system("touch ./cli");
         MOCKER(mmCreateProcess).stubs().will(invoke(mmCreateProcessStub));
-        MOCKER_CPP(&AicpuReportHdc::Init).stubs().will(returnValue(PROFILING_FAILED));
         EXPECT_EQ(2, SimulatorMgr().CreateDeviceSimulator(2, StPlatformType::CHIP_CLOUD_V4));
         SimulatorMgr().SetSocSide(SocType::HOST);
     }
