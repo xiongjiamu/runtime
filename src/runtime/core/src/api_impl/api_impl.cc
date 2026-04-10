@@ -9118,7 +9118,16 @@ rtError_t ApiImpl::TaskGetType(rtTask_t task, rtTaskType *type)
 rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
 {
     TaskInfo* const taskInfo = static_cast<TaskInfo *>(task);
- 	rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
+    RT_LOG(RT_LOG_INFO, "stream_id=%d, task_id=%hu, taskTypeName=%s, taskType=%d",
+ 	        taskInfo->stream->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type);
+    rtTaskType taskType;
+    rtError_t error = ConvertTaskType(taskInfo, &taskType);
+    ERROR_RETURN(error, "get task type failed, retCode=%#x.", error);
+    // RT_TASK_DEFAULT表示外部不识别的类型
+    COND_RETURN_OUT_ERROR_MSG_CALL(taskType == RT_TASK_DEFAULT, RT_ERROR_INVALID_VALUE,
+        "current rtTaskType(%d) is invalid.", taskType);
+    
+ 	error = CheckCaptureModelForUpdate(taskInfo->stream);
     ERROR_RETURN(error, "check capture model failed");
 
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(taskInfo->stream->Model_());
@@ -9127,8 +9136,6 @@ rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
     captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_UPDATING);
     captureModel->ClearShapeInfo(taskInfo->stream->Id_(), taskInfo->id);
     taskInfo->updateFlag = RT_TASK_DISABLE;
-    RT_LOG(RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d",
- 	        taskInfo->stream->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type);
     return RT_ERROR_NONE;
 }
 
