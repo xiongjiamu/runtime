@@ -69,4 +69,3 @@ TEST_F(MSPROFILER_ADAPTER_UTEST, PROF_ACL_SUBSCRIBE)
   ProfRegisterTransport(ProfCreateParsertransport());
   EXPECT_EQ(ACL_ERROR_INVALID_MODEL_ID, ProfAclSubscribe(0, 0, nullptr));
 }
-
