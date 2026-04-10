@@ -30,7 +30,6 @@ public:
     static bool InMemPoolRegion(void * const ptr);
     static SegmentManager* FindMemPoolByPtr(void * const ptr);
     static rtError_t MemPoolFreeSync(void* const ptr);
-    static bool IsIpcMemOverlap(uint64_t va, uint64_t size);
 };
 
 

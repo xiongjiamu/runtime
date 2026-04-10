@@ -501,7 +501,7 @@ rtError_t SegmentManager::AddIpcMem(uint64_t va, uint64_t size)
 
 rtError_t SegmentManager::RemoveIpcMem(uint64_t va)
 {
-    auto it = ipcmems_.find({va, 0});  
+    auto it = ipcmems_.lower_bound({va, 0});  
     COND_RETURN_ERROR(it == ipcmems_.end(), RT_ERROR_MEM_POOL_ALLOC, "Memory has not been allocated.");
     ipcmems_.erase(it);
     return RT_ERROR_NONE;

@@ -1990,15 +1990,6 @@ drvError_t halMemPoolImportToShareableHandle(soma_mem_pool_t pool, void *handle,
 
 drvError_t halMemPoolExportPointer(soma_mem_pool_ptr_export_data *share_data_out, uint64_t va)
 {   
-    soma_mem_pool_ptr_export_data export_data = {
-        .dev_id = 0,
-        .share_blk_id = 100,
-        .offset = sizeof(va),
-        .size = 4096,
-        {0}
-    };
-    *share_data_out = export_data;
-
     return DRV_ERROR_NONE;
 }
 

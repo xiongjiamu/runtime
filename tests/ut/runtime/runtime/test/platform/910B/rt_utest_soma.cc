@@ -677,10 +677,8 @@ TEST_F(SomaTest, sharing_pointer)
     rtMemPoolProps poolProps = {.side = 1, .devId = 0, .handleType = RT_MEM_HANDLE_TYPE_POSIX, .maxSize = (10UL << 30), .reserve = 0 };
     size_t totalSize = (18UL * 1024 * 1024 * 1024);
     MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize))).will(returnValue(RT_ERROR_NONE));
+    poolProps.maxSize = (5UL * 1024 * 1024 * 1024);
     rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    poolProps.maxSize = (7UL * 1024 * 1024 * 1024);
-    error = rtMemPoolCreate(&memPool, &poolProps);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     int shareableHandle = -1;
@@ -709,4 +707,57 @@ TEST_F(SomaTest, sharing_pointer)
     error = rtMemPoolDestroy(memPool);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete device;
+}
+
+TEST_F(SomaTest, sharing_pointer_multi_times)
+{
+    RawDevice *device = new RawDevice(0);
+    RawDevice *device1 = new RawDevice(0);
+    device->Init();
+    rtMemPool_t memPool = nullptr;
+    rtMemPoolProps poolProps = {.side = 1, .devId = 0, .handleType = RT_MEM_HANDLE_TYPE_POSIX, .maxSize = (10UL << 30), .reserve = 0 };
+    size_t totalSize = (18UL * 1024 * 1024 * 1024);
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize))).will(returnValue(RT_ERROR_NONE));
+    poolProps.maxSize = (7UL * 1024 * 1024 * 1024);
+    rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    int shareableHandle = -1;
+    error = rtMemPoolExportToShareableHandle(&shareableHandle, memPool, RT_MEM_HANDLE_TYPE_POSIX, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    void *ptr = nullptr;
+    void *ptr1 = nullptr;
+    rtStream_t streamId;
+    error = rtStreamCreate(&streamId, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    uint64_t mallocsize = 3UL * 1024 * 1024 * 1024;
+    error = rtMemPoolMallocAsync(&ptr, mallocsize, memPool, streamId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    rtMemPoolSharePtr exportdata = {.dev_id = 0, .share_blk_id = 100, .offset = 0, .size = 3UL * 1024 * 1024 * 1024, {0}};
+    error = rtMemPoolExportPointer(&exportdata, ptr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtMemPoolMallocAsync(&ptr1, mallocsize, memPool, streamId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    rtMemPoolSharePtr exportdata1 = {.dev_id = 0, .share_blk_id = 100, .offset = 3UL * 1024 * 1024 * 1024, .size = 3UL * 1024 * 1024 * 1024, {0}};
+    error = rtMemPoolExportPointer(&exportdata1, ptr1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    void *ptr2 = nullptr;
+    void *ptr3 = nullptr;
+    rtMemPool_t importMemPool = nullptr;
+    error = rtMemPoolImportToShareableHandle(&importMemPool, &shareableHandle, RT_MEM_HANDLE_TYPE_POSIX, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtMemPoolImportPointer(&ptr2, importMemPool, &exportdata);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtMemPoolImportPointer(&ptr3, importMemPool, &exportdata1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtMemPoolFreeAsync(ptr2, streamId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtMemPoolFreeAsync(ptr3, streamId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtMemPoolDestroy(memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    delete device;
+    delete device1;
 }
