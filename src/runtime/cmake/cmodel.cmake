@@ -21,6 +21,7 @@ set(libruntime_cmodel_v100_task_src_files
     ${RUNTIME_FEATURE_DIR}/ffts/davinci_kernel_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/event_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/memory_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/mem_value_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/reduce_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_label_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_stream_task.cc
@@ -66,6 +67,7 @@ set(david_series_common_task_src_file_cmodel
     ${RUNTIME_CORE_DIR}/src/task/task_info/event_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/david_event_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/memory_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/mem_value_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/reduce_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_label_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_stream_task.cc
