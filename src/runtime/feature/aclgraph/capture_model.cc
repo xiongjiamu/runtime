@@ -47,7 +47,7 @@ CaptureModel::~CaptureModel() noexcept
     DeconstructSqCq();
     ClearStreamActiveTask();
     DELETE_A(switchInfo_);
-    isSqeSendFinish_ = false;
+    SetIsSendSqe(false);
     
     const std::list<Stream *> streamsCpy(StreamList_());
     // all stream need unbind first
@@ -805,7 +805,7 @@ rtError_t CaptureModel::Update(void)
         }
     }
 
-    isSqeSendFinish_ = false;
+    SetIsSendSqe(false);
     RT_LOG(RT_LOG_INFO, "update finish, model_id=%u, releaseNum=%u.", Id_(), releaseNum);
     return RT_ERROR_NONE;
 }
@@ -959,7 +959,7 @@ rtError_t CaptureModel::RestoreForSoftwareSq(Device * const dev)
     DELETE_A(sqCqArray_);
     sqCqNum_ = 0U;
     DELETE_A(switchInfo_);
-    isSqeSendFinish_ = false;
+    SetIsSendSqe(false);
     refCount_ = 0;
     return RT_ERROR_NONE;
 }

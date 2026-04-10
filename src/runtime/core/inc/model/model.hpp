@@ -481,8 +481,15 @@ public:
     rtError_t BuildSqCqForAutoSplit();
     rtError_t SendSqe(void);      // copy sqe to sqe addr
     rtError_t ConfigSqTail(void) const;
-    struct sq_switch_stream_info *switchInfo_{nullptr};
-    bool isSqeSendFinish_{false};
+    bool IsSendSqe(void) const
+    {
+        return isSqeSendFinish_;
+    }
+
+    void SetIsSendSqe(bool isSendSqe)
+    {
+        isSqeSendFinish_ = isSendSqe;
+    }
 
     void SetAutoSplitSq(bool enable) { isAutoSplitSq_ = enable; }
     bool IsAutoSplitSq() const { return isAutoSplitSq_; }
@@ -559,6 +566,8 @@ private:
     ModelType modelType_;
     bool isModelComplete_ = false;
     bool isAutoSplitSq_{false};  // 是否为自动切分SQ模式
+    struct sq_switch_stream_info *modelSwitchInfo_{nullptr};
+    bool isSqeSendFinish_{false};
 
     std::mutex memWaitMutex_;
     void *currentAddr_ = nullptr;
