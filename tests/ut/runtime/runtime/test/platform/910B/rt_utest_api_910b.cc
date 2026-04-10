@@ -892,7 +892,7 @@ TEST_F(CloudV2ApiTest910b, stream_sync)
 
     error = rtStreamWaitEvent(stream_, event);
     EXPECT_EQ(error, RT_ERROR_NONE);
-
+    
     TsStreamFailureMode old = rt_ut::UnwrapOrNull<Stream>(stream_)->Context_()->GetCtxMode();
     rt_ut::UnwrapOrNull<Stream>(stream_)->Context_()->SetCtxMode(STOP_ON_FAILURE);
     rt_ut::UnwrapOrNull<Stream>(stream_)->Device_()->SetIsRingbufferGetErr(true);
@@ -1186,12 +1186,12 @@ TEST_F(CloudV2ApiTest910b, rtStreamSynchronizeWithTimeout)
     error = rtStreamCreate(&stream, 5);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream* stream_var_t = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream *stream_var_t = rt_ut::UnwrapOrNull<Stream>(stream);
     MOCKER_CPP_VIRTUAL(stream_var_t, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_END_OF_SEQUENCE));
 
     error = rtStreamSynchronizeWithTimeout(stream, 100);
     EXPECT_NE(error, RT_ERROR_NONE);
-    Stream* stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
     stream_var->pendingNum_.Set(0);
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1210,7 +1210,7 @@ TEST_F(CloudV2ApiTest910b, rtStreamSynchronize_ctx_switch)
     rtCtxGetCurrent(&oldCtx);
     rtContext_t ctx;
     rtCtxCreate(&ctx, 0, 1);
-    Stream* stream_var_t = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream *stream_var_t = rt_ut::UnwrapOrNull<Stream>(stream);
     MOCKER_CPP_VIRTUAL(stream_var_t, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_END_OF_SEQUENCE));
     error = rtStreamSynchronize(stream);
     EXPECT_NE(error, RT_ERROR_NONE);
@@ -1231,7 +1231,7 @@ TEST_F(CloudV2ApiTest910b, rtStreamSynchronize)
     error = rtStreamCreate(&stream, 5);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream* stream_var_t = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream *stream_var_t = rt_ut::UnwrapOrNull<Stream>(stream);
     MOCKER_CPP_VIRTUAL(stream_var_t, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_END_OF_SEQUENCE));
 
     error = rtStreamSynchronize(stream);
