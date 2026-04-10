@@ -237,7 +237,7 @@ static const DevProperties CHIP_DAVID_LITE_PROPERTIES = {
     .eventPoolSize = 0U,
     .rtsqShamt = 0x7FFU,
     .supportCreateTaskRes = SupportCreateTaskRes::CREATE_TASK_RES_SUPPORT_WITH_OFFLINE,
-    .aicNumForCoreStack = RT_AICORE_NUM_25,
+    .aicNumForCoreStack = RT_DAVID_LITE_AICORE_NUM,
     .engineWaitCompletionTImeout = 0UL,
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
 };
