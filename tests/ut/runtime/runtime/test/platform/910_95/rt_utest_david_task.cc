@@ -411,6 +411,44 @@ TEST_F(TaskTestDavid, TestMemcpy2DAsyncFail)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
+TEST_F(TaskTestDavid, TestMemcopyBatchAsync)
+{
+    rtStream_t stream;
+    rtError_t ret = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    Stream* stm = (Stream*)stream;
+    uint64_t realSize = 0ULL;
+    uint64_t count = 1ULL;
+    uint64_t fixedSize = 0ULL;
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(SubmitTaskPostProc).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(MemcpyAsyncBatchTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
+    ret = MemcopyBatchAsync(nullptr, nullptr, nullptr, nullptr, count, &realSize, stm, fixedSize);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(stm->taskResMang_));
+    taskResMang->ResetTaskRes();
+    ret = rtStreamDestroy(stream);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+}
+
+TEST_F(TaskTestDavid, TestMemcopyBatchAsyncFail)
+{
+    rtStream_t stream;
+    rtError_t ret = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    Stream* stm = (Stream*)stream;
+    uint64_t realSize = 0ULL;
+    uint64_t count = 1ULL;
+    uint64_t fixedSize = 0ULL;
+    MOCKER(MemcpyAsyncBatchTaskInit).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+    ret = MemcopyBatchAsync(nullptr, nullptr, nullptr, nullptr, count, &realSize, stm, fixedSize);
+    EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
+
+    ret = rtStreamDestroy(stream);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+}
+
 TEST_F(TaskTestDavid, TestMemcopyAsyncFail)
 {
     rtStream_t stream;

@@ -66,7 +66,46 @@ void StarsV2DoCompleteSuccessForMemcpyAsyncTask(TaskInfo * const taskInfo, const
     }
 }
 
-static void AsyncDmaWqeProc(MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo, const Stream * const stream)
+static void AsyncDmaWqe2DProc(MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo, const Stream * const stream)
+{
+    bool ubFlag = IsDavidUbDma(memcpyAsyncTaskInfo->copyType);
+    if (!ubFlag) {
+        return;     
+    }
+
+    AsyncDmaWqeDestroyInfo2D destroyParm;
+    (void)memset_s(&destroyParm, sizeof(AsyncDmaWqeDestroyInfo2D), 0, sizeof(AsyncDmaWqeDestroyInfo2D));
+    destroyParm.tsId = stream->Device_()->DevGetTsId();
+    destroyParm.sqId = stream->GetSqId();
+    destroyParm.ci = memcpyAsyncTaskInfo->ubDma.pi;
+    
+    rtError_t error = stream->Device_()->Driver_()->DestroyAsyncDmaWqe2D(stream->Device_()->Id_(), &destroyParm);
+    COND_RETURN_VOID(error != RT_ERROR_NONE, "drv destroy asyncDmaWqe2d failed, retCode=%#x.", error);
+    RT_LOG(RT_LOG_INFO, "ub wqe async 2d release success, ci=%u, sq_id=%u.",
+            destroyParm.ci, destroyParm.sqId);
+}
+
+static void AsyncDmaWqeBatchProc(MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo, const Stream * const stream)
+{
+    bool ubFlag = IsDavidUbDma(memcpyAsyncTaskInfo->copyType);
+    if (!ubFlag) {
+        return;     
+    }
+
+    AsyncDmaWqeDestroyInfoBatch destroyParm;
+    (void)memset_s(&destroyParm, sizeof(AsyncDmaWqeDestroyInfoBatch), 0, sizeof(AsyncDmaWqeDestroyInfoBatch));
+    destroyParm.tsId = stream->Device_()->DevGetTsId();
+    destroyParm.sqId = stream->GetSqId();
+    destroyParm.ci = memcpyAsyncTaskInfo->ubDma.pi;
+    
+    rtError_t error = stream->Device_()->Driver_()->DestroyAsyncDmaWqeBatch(stream->Device_()->Id_(), &destroyParm);
+    COND_RETURN_VOID(error != RT_ERROR_NONE, "drv destroy asyncDmaWqeBatch failed, retCode=%#x.", error);
+    RT_LOG(RT_LOG_INFO, "ub wqe async batch release success, ci=%u, sq_id=%u.",
+            destroyParm.ci, destroyParm.sqId);
+}
+
+
+static void AsyncDmaWqeBasicProc(MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo, const Stream * const stream)
 {
     bool ubFlag = IsDavidUbDma(memcpyAsyncTaskInfo->copyType);
     if ((!ubFlag) && (!memcpyAsyncTaskInfo->isSqeUpdateH2D)) {
@@ -96,6 +135,18 @@ static void AsyncDmaWqeProc(MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo, const Stre
     RT_LOG(RT_LOG_INFO, "ub wqe or pcie dma release success, is_ub_mode=%d, is_update=%d, sq_id=%u.",
         isUbMode, memcpyAsyncTaskInfo->isSqeUpdateH2D, destroyParm.sqId);
 }
+
+static void AsyncDmaWqeProc(MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo, const Stream * const stream)
+{
+    if (memcpyAsyncTaskInfo->copyMethod == RT_ASYNC_CPY_2D) {
+        AsyncDmaWqe2DProc(memcpyAsyncTaskInfo, stream);
+    } else if (memcpyAsyncTaskInfo->copyMethod == RT_ASYNC_CPY_BATCH) {
+        AsyncDmaWqeBatchProc(memcpyAsyncTaskInfo, stream);
+    } else {
+        AsyncDmaWqeBasicProc(memcpyAsyncTaskInfo, stream);
+    }
+}
+
 
 void StarsV2MemcpyAsyncTaskUnInit(TaskInfo * const taskInfo)
 {
