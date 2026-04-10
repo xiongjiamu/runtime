@@ -519,7 +519,7 @@ rtError_t SetTagOnStream(Stream * const stm, const uint32_t geOpTag)
     return error;
 }
 
-rtError_t StreamUbDbSend(const rtUbDbInfo_t* const dbInfo, Stream* const stm, const uint16_t source)
+rtError_t StreamUbDbSend(const rtUbDbInfo_t * const dbInfo, Stream * const stm, const uint16_t source)
 {
     rtError_t error = RT_ERROR_NONE;
     const int32_t streamId = stm->Id_();

@@ -105,7 +105,7 @@ static unordered_map<uint32_t, string> ubdmaTaskErr {
     {6U, "jetty work request flushed!"}
 };
 
-rtError_t UbDbSendTaskInit(TaskInfo* taskInfo, const rtUbDbInfo_t* dbInfo, const uint16_t source)
+rtError_t UbDbSendTaskInit(TaskInfo* taskInfo, const rtUbDbInfo_t *dbInfo, const uint16_t source)
 {
     TaskCommonInfoInit(taskInfo);
     UbSendTaskInfo *ubSend = &taskInfo->u.ubSendTask;
