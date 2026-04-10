@@ -1616,7 +1616,11 @@ rtError_t Context::DatadumpInfoLoad(const void * const dumpInfo, const uint32_t 
     const tsAicpuKernelType kernelType =
         ((flag & RT_KERNEL_CUSTOM_AICPU) != 0U) ? TS_AICPU_KERNEL_CUSTOM_AICPU : TS_AICPU_KERNEL_AICPU;
     RtDataDumpLoadInfoParam param = {dumpInfo, length, static_cast<uint16_t>(kernelType)};
-    return device_->GetCtrlSQ().SendDataDumpLoadInfoMsg(dftStm, param, taskGenCallback_);
+    rtError_t error = device_->GetCtrlSQ().SendDataDumpLoadInfoMsg(dftStm, param, taskGenCallback_);
+    if (error != RT_ERROR_NONE) {
+        GetCtrlSQStream()->SetErrCode(0U);
+    }
+    return error;
 }
 
 rtError_t Context::AicpuInfoLoad(const void * const aicpuInfo, const uint32_t length)
@@ -1624,7 +1628,11 @@ rtError_t Context::AicpuInfoLoad(const void * const aicpuInfo, const uint32_t le
     Stream * const dftStm = DefaultStream_();
     NULL_PTR_RETURN_MSG(dftStm, RT_ERROR_STREAM_NULL);
     RtAicpuInfoLoadParam param = {aicpuInfo, length};
-    return device_->GetCtrlSQ().SendAicpuInfoLoadMsg(dftStm, param, taskGenCallback_);
+    rtError_t error = device_->GetCtrlSQ().SendAicpuInfoLoadMsg(dftStm, param, taskGenCallback_);
+    if (error != RT_ERROR_NONE) {
+        GetCtrlSQStream()->SetErrCode(0U);
+    }
+    return error;
 }
 
 rtError_t Context::DebugRegister(Model * const mdl, const uint32_t flag, const void * const addr,
@@ -3712,6 +3720,7 @@ rtError_t Context::SetStreamTag(Stream * const stm, const uint32_t geOpTag) cons
     ERROR_RETURN_MSG_INNER(error, "Failed to SendSetStreamTagMsg, retCode=%#x.", error);
     stm->SetStreamTag(geOpTag);
     SET_THREAD_TASKID_AND_STREAMID(GetCtrlSQStream()->Id_(), flipTaskId);
+    return RT_ERROR_NONE;
 }
 
 rtError_t Context::DvppGroupCreate(DvppGrp **grp, const uint32_t flags)

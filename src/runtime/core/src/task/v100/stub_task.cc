@@ -219,6 +219,18 @@ rtError_t AllocTaskInfo(TaskInfo **taskInfo, Stream * const stm, uint32_t &pos, 
     return RT_ERROR_NONE;
 }
 
+rtError_t AllocTaskInfoForCapture(TaskInfo **taskInfo, Stream * const stm, uint32_t &pos, Stream *&dstStm,
+                                  uint32_t sqeNum, bool isKernelLaunch)
+{
+    UNUSED(taskInfo);
+    UNUSED(stm);
+    UNUSED(pos);
+    UNUSED(dstStm);
+    UNUSED(sqeNum);
+    UNUSED(isKernelLaunch);
+    return RT_ERROR_NONE;
+}
+
 rtError_t DavidSendTask(TaskInfo *taskInfo, Stream * const stm)
 {
     UNUSED(stm);
