@@ -448,7 +448,7 @@ TEST_F(CloudV2CaptureModelTest, RDMA_PI_VALUE_MODIFY_TASK_INIT_FAILED)
     rtStream_t stream;
     auto ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     TaskInfo taskInfo = {};
     taskInfo.stream = stm;
     std::vector<uint64_t> rdmaPiValueDeviceAddrVec{1};
@@ -471,7 +471,7 @@ TEST_F(CloudV2CaptureModelTest, RDMA_PI_VALUE_MODIFY_TASK_INIT_FAILED_2)
     rtStream_t stream;
     auto ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     TaskInfo taskInfo = {};
     taskInfo.stream = stm;
     std::vector<uint64_t> rdmaPiValueDeviceAddrVec{1};
@@ -490,7 +490,7 @@ TEST_F(CloudV2CaptureModelTest, RDMA_PI_VALUE_MODIFY_TASK_INIT_FAILED_3)
     rtStream_t stream;
     auto ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     TaskInfo taskInfo = {};
     taskInfo.stream = stm;
     std::vector<uint64_t> rdmaPiValueDeviceAddrVec{1};
@@ -510,7 +510,7 @@ TEST_F(CloudV2CaptureModelTest, RDMA_PI_VALUE_MODIFY_TASK_INIT_FAILED_4)
     rtStream_t stream;
     auto ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     TaskInfo taskInfo = {};
     taskInfo.stream = stm;
     std::vector<uint64_t> rdmaPiValueDeviceAddrVec{1};
@@ -1367,7 +1367,7 @@ TEST_F(CloudV2CaptureModelTest, cascade_stream)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     MOCKER_CPP(&Model::DelStream).stubs().will(returnValue(RT_ERROR_NONE));
-    ret = curCtx->ModelDelStream((Model *)model, rt_ut::UnwrapOrNull<Stream>(streamExe));
+    ret = curCtx->ModelDelStream((Model*)model, rt_ut::UnwrapOrNull<Stream>(streamExe));
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     CaptureModel *captureMdl = RtPtrToPtr<CaptureModel *>(model);

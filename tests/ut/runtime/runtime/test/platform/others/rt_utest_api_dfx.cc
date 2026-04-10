@@ -135,7 +135,7 @@ Driver* ApiCloudDisableThreadDfxTest::driver_ = nullptr;
 
 TEST_F(ApiCloudDisableThreadDfxTest, kernel_launch_with_handle_task_full)
 {
-    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream_);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream_);
     stm->SetLimitFlag(true);
     stm->SetRecycleFlag(false);
     Context* context = stm->Context_();
@@ -156,9 +156,9 @@ TEST_F(ApiCloudDisableThreadDfxTest, streamCreateFail1)
         .stubs()
         .will(returnValue(static_cast<TaskInfo *>(nullptr)));
     MOCKER_CPP_VIRTUAL((rt_ut::UnwrapOrNull<Stream>(stream_))->Device_(), &Device::GetDevStatus)
-    .stubs()
-    .will(returnValue(RT_ERROR_NONE))
-    .then(returnValue(RT_ERROR_LOST_HEARTBEAT));
+        .stubs()
+        .will(returnValue(RT_ERROR_NONE))
+        .then(returnValue(RT_ERROR_LOST_HEARTBEAT));
     rtError_t error1 = rtEventRecord(event_, stream_);
 
     EXPECT_EQ(error1, ACL_ERROR_RT_LOST_HEARTBEAT);

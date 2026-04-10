@@ -165,4 +165,4 @@ void ConstructDavidSqeForMemcpyAsyncTask(TaskInfo * const taskInfo, rtDavidSqe_t
 }
 
 }  // namespace runtime
-}  // namespace cce
+} // namespace cce

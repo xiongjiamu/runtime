@@ -1420,7 +1420,7 @@ TEST_F(TaskTestV201, LaunchKernelV2_AICPU)
     taskCfg.attrs = attrs;
 
     ApiImplDavid impl;
-    Stream *launchStream = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* launchStream = rt_ut::UnwrapOrNull<Stream>(stream);
     error = impl.LaunchKernelV2(kernel, 1, &argsWithType, launchStream, &taskCfg);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -1462,7 +1462,7 @@ TEST_F(TaskTestV201, LaunchKernelV2_NonCPU)
 
     ApiImplDavid impl;
     MOCKER_CPP_VIRTUAL(impl, &ApiImplDavid::NopTask).stubs().will(returnValue(RT_ERROR_NONE));
-    Stream *launchStream = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* launchStream = rt_ut::UnwrapOrNull<Stream>(stream);
     error = impl.LaunchKernelV2(kernel, 1, &argsWithType, launchStream, &taskCfg);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -1501,7 +1501,7 @@ TEST_F(TaskTestV201, LaunchKernelV2_Handle)
     taskCfg.attrs = attrs;
 
     ApiImplDavid impl;
-    Stream *launchStream = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* launchStream = rt_ut::UnwrapOrNull<Stream>(stream);
     error = impl.LaunchKernelV2(kernel, 1, &argsWithType, launchStream, &taskCfg);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -1541,7 +1541,7 @@ TEST_F(TaskTestV201, LaunchKernelV2_RT_ARGS_MAX)
     taskCfg.attrs = attrs;
 
     ApiImplDavid impl;
-    Stream *launchStream = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* launchStream = rt_ut::UnwrapOrNull<Stream>(stream);
     error = impl.LaunchKernelV2(kernel, 1, &argsWithType, launchStream, &taskCfg);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
