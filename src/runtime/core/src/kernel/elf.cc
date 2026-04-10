@@ -1178,6 +1178,7 @@ RtKernel *GetKernels(rtElfData * const elfData)
             COND_LOG(rc != EOK, "strncpy_s failed, size=%zu, strTabSize=%u, retCode=%d.", len + 1U, strTabSize, rc);
             if (strstr(kernels[kernelNum].name, "_middle") != nullptr) {
                 DELETE_A(kernels[kernelNum].name);
+                psym++;
                 continue;
             }
             kernels[kernelNum].offset = static_cast<int32_t>(psym->st_value);
