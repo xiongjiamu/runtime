@@ -141,4 +141,3 @@ TEST_F(GeOptionDavidStest,GeOptionInstrProfiling)
     MsprofMgr().SetDeviceCheckList(dataList, blackDataList);
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().GeOptionStart(1, data));
 }
-

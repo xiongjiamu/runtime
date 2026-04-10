@@ -139,4 +139,3 @@ TEST_F(GeOptionDavidV121Stest, GeOptionScaleDuplicate)
     data["scale"] = scaleCmd;
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().GeOptionStart(1, data));
 }
-
