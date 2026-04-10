@@ -2078,13 +2078,12 @@ rtError_t rtLabelCreate(rtLabel_t *lbl)
 VISIBILITY_DEFAULT
 rtError_t rtLabelCreateV2(rtLabel_t *lbl, rtModel_t mdl)
 {
-    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(lbl, RT_ERROR_INVALID_VALUE);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
-    Label *realLabel = nullptr;
-    const rtError_t error = apiInstance->LabelCreate(&realLabel, realModel);
+    const rtError_t error = apiInstance->LabelCreate(RtPtrToPtr<Label **>(lbl), realModel);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    Label *realLabel = static_cast<Label *>(*lbl);
     *lbl = reinterpret_cast<rtLabel_t>(realLabel->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
@@ -2271,14 +2270,13 @@ VISIBILITY_DEFAULT
 rtError_t rtLabelCreateExV2(rtLabel_t *lbl, rtModel_t mdl, rtStream_t stm)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(lbl, RT_ERROR_INVALID_VALUE);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_GET_AND_VALIDATE_OBJECT(mdl, Model, realModel);
-    Label *realLabel = nullptr;
-    const rtError_t error = apiInstance->LabelCreateEx(&realLabel, realModel,
+    const rtError_t error = apiInstance->LabelCreateEx(RtPtrToPtr<Label **>(lbl), realModel,
         static_cast<Stream *>(stm));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    Label *realLabel = static_cast<Label *>(*lbl);
     *lbl = reinterpret_cast<rtLabel_t>(realLabel->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
