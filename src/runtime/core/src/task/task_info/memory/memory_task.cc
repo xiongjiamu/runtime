@@ -29,7 +29,6 @@ namespace runtime {
 namespace {
 constexpr const uint32_t ASYNC_MEMORY_NUM = 2U;
 constexpr uint8_t DSA_SQE_UPDATE_OFFSET = 16U;
-
 } // namespace
 
 TIMESTAMP_EXTERN(rtMemcpyAsync_drvDeviceGetTransWay);
@@ -288,6 +287,7 @@ rtError_t MemcpyAsyncTaskCommonInit(TaskInfo * const taskInfo)
     taskInfo->type = TS_TASK_TYPE_MEMCPY;
     taskInfo->typeName = const_cast<char_t*>("MEMCPY_ASYNC");
     memcpyAsyncTaskInfo->copyType = 0U;
+    memcpyAsyncTaskInfo->copyMethod = 0U;
     memcpyAsyncTaskInfo->copyKind = 0U;
     memcpyAsyncTaskInfo->size = 0U;
     memcpyAsyncTaskInfo->src = nullptr;
@@ -328,7 +328,7 @@ rtError_t MemcpyAsyncTaskCommonInit(TaskInfo * const taskInfo)
     return RT_ERROR_NONE;
 }
 
-uint32_t GetSqeNumForMemcopyAsync(const rtMemcpyKind_t kind, bool isModelByUb, uint32_t cpyType)
+uint32_t GetSqeNumForMemcopyAsync(const rtMemcpyKind_t kind, bool isModelByUb, uint32_t cpyType, uint32_t cpyMethod)
 {
     if (!Runtime::Instance()->GetConnectUbFlag()) {
         return 1U;
@@ -337,6 +337,12 @@ uint32_t GetSqeNumForMemcopyAsync(const rtMemcpyKind_t kind, bool isModelByUb, u
     if (isModelByUb) {
         return 1U;
     }
+
+    // UB 2D异步拷贝和批量异步拷贝需要1个sqe ub db
+    if (cpyMethod == RT_ASYNC_CPY_BATCH || cpyMethod == RT_ASYNC_CPY_2D) {
+        return 1U;
+    }
+
     // 单算子
     if ((kind == RT_MEMCPY_HOST_TO_DEVICE) || (kind == RT_MEMCPY_DEVICE_TO_HOST) ||
         (kind == RT_MEMCPY_HOST_TO_DEVICE_EX) || (kind == RT_MEMCPY_DEVICE_TO_HOST_EX) ||
@@ -475,18 +481,25 @@ rtError_t MemcpyAsyncTaskInitV2(TaskInfo * const taskInfo, void *const dst, cons
         memcpyAsyncTaskInfo->size = width;
         return RT_ERROR_NONE;
     } else {
-        // d2h or h2d data convert
-        error = driver->MemCopy2D(dst, dstPitch, srcAddr, srcPitch, width, height, kind,
-            DEVMM_MEMCPY2D_ASYNC_CONVERT, fixedSize, &(memcpyAsyncTaskInfo->dmaAddr));
-        ERROR_RETURN_MSG_INNER(error, "invoke rtMemcpy2DAsync failed, retCode=%#x.", error);
-        memcpyAsyncTaskInfo->isConcernedRecycle = true;
-        memcpyAsyncTaskInfo->size = memcpyAsyncTaskInfo->dmaAddr.fixed_size;
-        if (stream->Device_()->IsDavidPlatform() && IsPcieDma(memcpyAsyncTaskInfo->copyType) && !(Runtime::Instance()->GetConnectUbFlag())) {
+        // david UB 单算子场景 走 UB Doorbell模式
+        if (IsDavidUbDma(memcpyAsyncTaskInfo->copyType) && !stream->GetBindFlag()) {
+            error = ConvertAsyncDma2D(taskInfo, dst, dstPitch, srcAddr, srcPitch, width, height, fixedSize);
+            ERROR_RETURN_MSG_INNER(error, "ConvertAsyncDma2D failed, retCode=%#x.", error);
             memcpyAsyncTaskInfo->dmaKernelConvertFlag = true;
+        } else {
+            // d2h or h2d data convert
+            error = driver->MemCopy2D(dst, dstPitch, srcAddr, srcPitch, width, height, kind,
+                DEVMM_MEMCPY2D_ASYNC_CONVERT, fixedSize, &(memcpyAsyncTaskInfo->dmaAddr));
+            ERROR_RETURN_MSG_INNER(error, "invoke rtMemcpy2DAsync failed, retCode=%#x.", error);
+            memcpyAsyncTaskInfo->isConcernedRecycle = true;
+            memcpyAsyncTaskInfo->size = memcpyAsyncTaskInfo->dmaAddr.fixed_size;
+            if (stream->Device_()->IsDavidPlatform() && IsPcieDma(memcpyAsyncTaskInfo->copyType) && !(Runtime::Instance()->GetConnectUbFlag())) {
+                memcpyAsyncTaskInfo->dmaKernelConvertFlag = true;
+            }
+            RT_LOG(RT_LOG_DEBUG, "MemcpyAsync2dTask Init, dstPitch=%" PRIu64 ", srcPitch=%" PRIu64
+            ", width=%" PRIu64 ", height=%" PRIu64 ", fixedSize:%" PRIu64 ", copyType=%u, dmaKernelConvertFlag=%u.",
+            dstPitch, srcPitch, width, height, fixedSize, memcpyAsyncTaskInfo->copyType, memcpyAsyncTaskInfo->dmaKernelConvertFlag);
         }
-        RT_LOG(RT_LOG_DEBUG, "MemcpyAsync2dTask Init, dstPitch=%" PRIu64 ", srcPitch=%" PRIu64
-        ", width=%" PRIu64 ", height=%" PRIu64 ", fixedSize:%" PRIu64 ", copyType=%u, dmaKernelConvertFlag=%u.",
-        dstPitch, srcPitch, width, height, fixedSize, memcpyAsyncTaskInfo->copyType, memcpyAsyncTaskInfo->dmaKernelConvertFlag);
         return RT_ERROR_NONE;
     }
 }
@@ -530,6 +543,7 @@ rtError_t ConvertAsyncDma(TaskInfo * const taskInfo, TaskInfo * const updateTask
         memcpyAsyncTaskInfo->ubDma.dieId = output.dieId;
         memcpyAsyncTaskInfo->ubDma.wqeLen = output.wqeLen;
         memcpyAsyncTaskInfo->ubDma.wqePtr = output.wqe;
+        memcpyAsyncTaskInfo->ubDma.pi = 1U;
         if (output.wqeLen != 0) {
             const errno_t ret = memcpy_s(memcpyAsyncTaskInfo->ubDma.wqe.data(), sizeof(rtDavidSqe_t),
                 output.wqe, static_cast<size_t>(output.wqeLen));
