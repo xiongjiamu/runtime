@@ -3525,4 +3525,4 @@ TEST_F(CloudV2ContextTest, UpdateTaskPrepare_test_1)
     delete kernel;
     delete device;
     GlobalMockObject::verify();
-}
+}
