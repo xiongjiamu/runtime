@@ -1621,6 +1621,7 @@ public:
     std::vector<void *> devTilingTblAddr;
     void *memContainOverflowAddr_{nullptr};
     bool isRecycleThreadProc_{false};
+    struct sq_switch_stream_info *streamSwitchInfo_{nullptr};
 protected:
     bool isCtrlStream_;
     uint32_t sqTailPos_;
@@ -1632,7 +1633,6 @@ protected:
     bool isSlaveStream_{false};                // 是否为slave stream
     bool isTsBind_{false};
     AutoSplitSqContext *autoSplitCtx_{nullptr};  // 自动切分上下文
-    struct sq_switch_stream_info *streamSwitchInfo_{nullptr};
 public:
     uint32_t fftsMemAllocCnt;
     uint32_t fftsMemFreeCnt;
