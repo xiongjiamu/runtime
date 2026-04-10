@@ -394,16 +394,6 @@ typedef void *rtTask_t;
  */
 typedef void *rtQuotaCtx_t;
 
-/**
- * @ingroup dvrt_base
- * @brief stream list
- */
-#define RT_MAX_STREAM_NUM (2048U)
-typedef struct rtStreamList {
-    uint32_t stmNum;
-    rtStream_t stms[RT_MAX_STREAM_NUM];
-} rtStreamlist_t;
-
 typedef void *rtMemcpyDesc_t;
 
 typedef void (*rtErrorCallback)(rtExceptionType);
