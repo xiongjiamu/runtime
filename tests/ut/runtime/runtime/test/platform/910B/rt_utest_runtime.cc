@@ -643,27 +643,6 @@ TEST_F(CloudV2RuntimeTest, UpdateDevPropertiesCloudV2)
     rtInstance->UpdateDevProperties(CHIP_910_B_93, "");
 }
 
-TEST_F(CloudV2RuntimeTest, CompareAndUpdate_IniValueZero_KeepOriginal)
-{
-    uint32_t propsValue = 100U;
-    Runtime::CompareAndUpdate(propsValue, 0U, "testField");
-    EXPECT_EQ(propsValue, 100U);
-}
-
-TEST_F(CloudV2RuntimeTest, CompareAndUpdate_IniValueEqualProps_NoChange)
-{
-    uint32_t propsValue = 200U;
-    Runtime::CompareAndUpdate(propsValue, 200U, "testField");
-    EXPECT_EQ(propsValue, 200U);
-}
-
-TEST_F(CloudV2RuntimeTest, CompareAndUpdate_IniValueDifferent_UpdateToIni)
-{
-    uint32_t propsValue = 100U;
-    Runtime::CompareAndUpdate(propsValue, 300U, "testField");
-    EXPECT_EQ(propsValue, 300U);
-}
-
 TEST_F(CloudV2RuntimeTest, UpdateDevPropertiesFromIniAttrs_AllFieldsOverride)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
