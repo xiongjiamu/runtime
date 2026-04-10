@@ -11,6 +11,8 @@
 #ifndef TSD_WEAK_ASCEND_HAL_H
 #define TSD_WEAK_ASCEND_HAL_H
 
+#include "driver/ascend_inpackage_hal.h"
+
 #ifndef ERR_MSG_REPORT_HANDLE_DEFINED
 #define ERR_MSG_REPORT_HANDLE_DEFINED
 struct err_msg_report_handle {
@@ -19,8 +21,6 @@ struct err_msg_report_handle {
     int32_t (*report_inner_err_msg)(const char *, const char *, uint32_t, const char *, const char *, ...);
 };
 #endif
-
-#include "driver/ascend_inpackage_hal.h"
 
 extern "C" {
 /**
