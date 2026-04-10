@@ -6032,7 +6032,7 @@ rtError_t ApiErrorDecorator::MemcpyBatchAsync(void** const dsts, const size_t* c
             "Each entry in attrsIdxs must be less than the parameter count. Parameter attrsIdxs[%zu] = %zu, count = %zu.", 
             i, attrsIdxs[i], count);
     }
-    return impl_->MemcpyBatchAsync(dsts, destMaxs, srcs, sizes, count, attrs, attrsIdxs, numAttrs, failIdx, stm);
+    return impl_->MemcpyBatchAsync(dsts, destMaxs, srcs, sizes, count, attrs, attrsIdxs, numAttrs, failIdx, stm);  
 }
 
 rtError_t ApiErrorDecorator::GetCmoDescSize(size_t *size)
