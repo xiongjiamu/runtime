@@ -231,6 +231,5 @@ rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const param
 
     return RT_ERROR_NONE;
 }
-
 }
 }

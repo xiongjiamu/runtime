@@ -5807,6 +5807,11 @@ rtError_t ApiImpl::GetOpExecuteTimeOut(uint32_t * const timeout)
     return 0;
 }
 
+rtError_t GetOpExecuteTimeoutV2(uint32_t *const timeout)
+{
+    return RT_ERROR_NONE;
+}
+
 rtError_t ApiImpl::GetOpExecuteTimeoutV2(uint32_t *const timeout)
 {
     *timeout = 0U;
