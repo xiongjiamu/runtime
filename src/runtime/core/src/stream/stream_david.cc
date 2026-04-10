@@ -118,16 +118,16 @@ void DavidStream::FreeStreamIdAndSqCq()
     DELETE_O(autoSplitCtx_);
     if (IsAutoSplitSq()) {
         if (GetSqBaseAddr() != 0U) {
-            switchInfo_[0].stream_id = UINT32_MAX;
-            switchInfo_[0].sq_id = GetSqId();
-            switchInfo_[0].sq_depth = GetSqDepth();
-            switchInfo_[0].stream_mem = RtValueToPtr<void *>(GetSqBaseAddr());
+            streamSwitchInfo_[0].stream_id = UINT32_MAX;
+            streamSwitchInfo_[0].sq_id = GetSqId();
+            streamSwitchInfo_[0].sq_depth = GetSqDepth();
+            streamSwitchInfo_[0].stream_mem = RtValueToPtr<void *>(GetSqBaseAddr());
             /* stream unbind sq */
-            (void)device_->Driver_()->SqSwitchStreamBatch(device_->Id_(), switchInfo_, 1U);
+            (void)device_->Driver_()->SqSwitchStreamBatch(device_->Id_(), streamSwitchInfo_, 1U);
         }
         (void)device_->GetDeviceSqCqManage()->FreeSqCqToDrv(sqId_, cqId_);
     }
-    DELETE_A(switchInfo_);
+    DELETE_A(streamSwitchInfo_);
     FreeStreamId();
     if ((IsSoftwareSqEnable() || IsAutoSplitSq()) && (GetSqBaseAddr() != 0U)) {
         SqAddrMemoryOrder *sqAddrMemoryManage = device_->GetSqAddrMemoryManage();
@@ -1086,7 +1086,7 @@ void DavidStream::ModelTaskClean()
 {
     RecycleModelBindStreamAllTask(this, true);
     isModelComplete = false;
-    Model_()->isSqeSendFinish_ = false;
+    Model_()->SetIsSendSqe(false);
 }
 
 rtError_t DavidStream::StreamRecoverAbort()

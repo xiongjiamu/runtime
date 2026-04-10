@@ -247,11 +247,6 @@ public:
         return sqBindMutex_.unlock();
     }
 
-    bool IsSendSqe(void) const
-    {
-        return isSqeSendFinish_;
-    }
-
     void ResetTrackDataReportFlag()
     {
         trackDataReportFlag_ = false;
@@ -307,6 +302,7 @@ private:
     std::unordered_map<int32_t, std::unordered_set<uint16_t>> rdmaPiValueModifyTaskInfoMap_;
     bool isSoftwareSqEnable_{false};
     rtDeviceSqCqInfo_t *sqCqArray_{nullptr};
+    struct sq_switch_stream_info *switchInfo_{nullptr};
     uint32_t sqCqNum_{0U};
     std::mutex streamActiveTaskListMutex_;
     std::vector<TaskInfo *> streamActiveTaskList_;

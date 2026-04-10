@@ -1374,8 +1374,7 @@ rtError_t ApiImpl::StreamCreate(Stream ** const stm, const int32_t priority, con
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
 
-    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
-    bool isHostSupport = IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_PERSISTENT_STREAM_UNLIMITED_DEPTH);
+    bool isHostSupport = dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_PERSISTENT_STREAM_UNLIMITED_DEPTH);
     bool isTsSupport = dev->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE);
 
     bool isAutoSplitEnable = false;
@@ -3951,20 +3950,6 @@ rtError_t ApiImpl::ModelBindStream(Model * const mdl, Stream * const stm, const 
     return curCtx->ModelBindStream(mdl, stm, flag);
 }
 
-rtError_t ApiImpl::UnbindSlaveStreams(Context *ctx, Model *mdl, AutoSplitSqContext *autoSplitCtx)
-{
-    for (Stream *slave : autoSplitCtx->slaveStreams) {
-        if (slave != nullptr) {
-            rtError_t slaveErr = ctx->ModelUnbindStream(mdl, slave);
-            if (slaveErr != RT_ERROR_NONE) {
-                RT_LOG(RT_LOG_ERROR, "Unbind slave stream failed, stream_id=%d, retCode=%#x.",
-                    slave->Id_(), slaveErr);
-            }
-        }
-    }
-    return RT_ERROR_NONE;
-}
-
 rtError_t ApiImpl::ModelUnbindStream(Model * const mdl, Stream * const stm)
 {
     Context * const curCtx = CurrentContext();
@@ -3974,11 +3959,15 @@ rtError_t ApiImpl::ModelUnbindStream(Model * const mdl, Stream * const stm)
         "Model unbind to stream failed, model is not in current ctx.");
 
     // 自动切分场景需解绑 slave streams
-    if (mdl->IsAutoSplitSq()) {
+    if (mdl->IsAutoSplitSq() && stm->GetAutoSplitCtx() != nullptr) {
         AutoSplitSqContext *autoSplitCtx = stm->GetAutoSplitCtx();
-        if (autoSplitCtx != nullptr) {
-            (void)UnbindSlaveStreams(curCtx, mdl, autoSplitCtx);
-        }
+        for (Stream *slave : autoSplitCtx->slaveStreams) {
+            if (slave != nullptr) {
+                rtError_t slaveErr = curCtx->ModelUnbindStream(mdl, slave);
+                COND_RETURN_ERROR_MSG_INNER(slaveErr != RT_ERROR_NONE, slaveErr,
+                    "Unbind slave stream failed, stream_id=%d, retCode=%#x.", slave->Id_(), slaveErr);
+            }
+        }   
     }
 
     // 解绑 master stream
@@ -5309,7 +5298,7 @@ rtError_t ApiImpl::GetPairPhyDevicesInfo(const uint32_t devId, const uint32_t ot
     return ret;
 }
 
-void ApiImpl::HandlePersistentStreamFeature(const rtChipType_t chipType, int64_t * const val)
+static void HandlePersistentStreamFeature(const rtChipType_t chipType, int64_t * const val, Context * const curCtx)
 {
     bool haveDevice = Runtime::Instance()->HaveDevice();
     bool isUBFlag = Runtime::Instance()->GetConnectUbFlag();
@@ -5317,13 +5306,11 @@ void ApiImpl::HandlePersistentStreamFeature(const rtChipType_t chipType, int64_t
     *val = isChipSupport ? 
         static_cast<int64_t>(RT_CAPABILITY_SUPPORT) : static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT);
     if (haveDevice) {
-        Context * const curCtx = CurrentContext();
-        if (curCtx != nullptr) {
-            Device * const dev = curCtx->Device_();
-            bool isTsSupport = dev->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE);
-            *val = isChipSupport && isTsSupport && !isUBFlag ? 
-                static_cast<int64_t>(RT_CAPABILITY_SUPPORT) : static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT);
-        }
+        CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+        Device * const dev = curCtx->Device_();
+        bool isTsSupport = dev->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE);
+        *val = isChipSupport && isTsSupport && !isUBFlag ? 
+            static_cast<int64_t>(RT_CAPABILITY_SUPPORT) : static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT);
     } else {
         *val = static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT); 
     }
@@ -5344,7 +5331,8 @@ rtError_t ApiImpl::GetRtCapability(const rtFeatureType_t featureType, const int3
     }
 
     if (featureType == FEATURE_TYPE_PERSISTENT_STREAM_UNLIMITED_DEPTH) {
-        HandlePersistentStreamFeature(chipType, val);
+        Context * const curCtx = CurrentContext();
+        HandlePersistentStreamFeature(chipType, val, curCtx);
         return RT_ERROR_NONE;
     }
 
