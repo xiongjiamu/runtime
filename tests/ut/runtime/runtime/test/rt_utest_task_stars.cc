@@ -230,7 +230,7 @@ TEST_F(StarsTaskTest, RdmaSink)
     rtError_t ret;
     rtModel_t model;
     rtStream_t streamHandle = nullptr;
-    Stream *stream = nullptr;
+    Stream* stream = nullptr;
 
     ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -291,7 +291,7 @@ TEST_F(StarsTaskTest, RdmaSink)
     EXPECT_EQ(sqe2.sqeHeader.l1_lock, 0U);
     EXPECT_EQ(sqe2.sqeHeader.l1_unlock, 1U);
     EXPECT_EQ(sqe2.csc, 0U);
-  
+
     ret = rtModelUnbindStream(model, streamHandle);
     EXPECT_EQ(ret, ACL_ERROR_RT_INTERNAL_ERROR);
     stream->DelModel((Model*)model);
@@ -309,7 +309,7 @@ TEST_F(StarsTaskTest, ModelExecute)
     TaskInfo mdlExecTask = {};
 
     rtStream_t headSreamHandle = nullptr;
-    Stream *headSream = nullptr;
+    Stream* headSream = nullptr;
     ret = rtStreamCreate(&headSreamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     headSream = rt_ut::UnwrapOrNull<Stream>(headSreamHandle);
@@ -349,7 +349,7 @@ TEST_F(StarsTaskTest, ModelExecute_1)
     rtModel_t model;
     TaskInfo mdlExecTask = {};
     rtStream_t headSreamHandle = nullptr;
-    Stream *headSream = nullptr;
+    Stream* headSream = nullptr;
     ret = rtStreamCreate(&headSreamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     headSream = rt_ut::UnwrapOrNull<Stream>(headSreamHandle);
@@ -390,7 +390,7 @@ TEST_F(StarsTaskTest, ModelExecute_failed)
     rtModel_t model;
     TaskInfo mdlExecTask = {};
     rtStream_t headSreamHandle = nullptr;
-    Stream *headSream = nullptr;
+    Stream* headSream = nullptr;
     ret = rtStreamCreate(&headSreamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     headSream = rt_ut::UnwrapOrNull<Stream>(headSreamHandle);
@@ -423,7 +423,7 @@ TEST_F(StarsTaskTest, FuncCallAllocDevMem_devMem_failed)
     rtModel_t model;
     TaskInfo mdlExecTask = {};
     rtStream_t headSreamHandle = nullptr;
-    Stream *headSream = nullptr;
+    Stream* headSream = nullptr;
     ret = rtStreamCreate(&headSreamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     headSream = rt_ut::UnwrapOrNull<Stream>(headSreamHandle);
@@ -458,7 +458,7 @@ TEST_F(StarsTaskTest, FuncCallAllocDevMem_devDfxMem_failed)
     void* mem = memBase;
     TaskInfo mdlExecTask = {};
     rtStream_t headSreamHandle = nullptr;
-    Stream *headSream = nullptr;
+    Stream* headSream = nullptr;
     ret = rtStreamCreate(&headSreamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     headSream = rt_ut::UnwrapOrNull<Stream>(headSreamHandle);
@@ -1200,7 +1200,7 @@ TEST_F(StarsTaskTest, stars_label_switch_by_index)
     uint64_t  ptr = 0;
     uint32_t  max = 1;
     uint32_t  labelInfoPtr[16] = {0};
-    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
     rtStarsSqe_t sqe;
     InitByStream(&task, streamObj);
     error = StreamLabelSwitchByIndexTaskInit(&task, (void *)&ptr, max, (void *)labelInfoPtr);
@@ -1232,7 +1232,7 @@ TEST_F(StarsTaskTest, stars_wait_env)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
     rtStarsSqe_t sqe;
     InitByStream(&task, streamObj);
     NotifyWaitTaskInit(&task, 0, 0, nullptr, nullptr, false);

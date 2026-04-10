@@ -225,7 +225,7 @@ TEST_F(CloudV2CustomerStackSize, ConstructFftsMixSqeForDavinciTask3)
     ret = rtStreamCreate(&stream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     Context *ctxPtr = (Context *)ctx;
-    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stmPtr = rt_ut::UnwrapOrNull<Stream>(stream);
     std::list<Stream *> streamList;
     streamList.push_back(stmPtr);
     const mmTimespec startTime = mmGetTickCount();

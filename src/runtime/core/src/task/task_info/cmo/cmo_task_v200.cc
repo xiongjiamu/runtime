@@ -15,13 +15,13 @@
 namespace cce {
 namespace runtime {
 
-void ConstructDavidSqeForCmoTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr)
+void ConstructDavidSqeForCmoTask(TaskInfo* const taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
-    Stream * const stm = taskInfo->stream;
-    Model *cmoModel = stm->Model_();
-    CmoTaskInfo * const cmoTsk = &(taskInfo->u.cmoTask);
-    if ((cmoModel != nullptr) && (cmoModel->GetModelType() == RT_MODEL_NORMAL)){
+    Stream* const stm = taskInfo->stream;
+    Model* cmoModel = stm->Model_();
+    CmoTaskInfo* const cmoTsk = &(taskInfo->u.cmoTask);
+    if ((cmoModel != nullptr) && (cmoModel->GetModelType() == RT_MODEL_NORMAL)) {
         // CmoTask for model stream.
         ConstructDavidCmoAddrSqe(taskInfo, davidSqe, sqBaseAddr);
     } else {
@@ -33,5 +33,5 @@ void ConstructDavidSqeForCmoTask(TaskInfo * const taskInfo, rtDavidSqe_t *const 
     }
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

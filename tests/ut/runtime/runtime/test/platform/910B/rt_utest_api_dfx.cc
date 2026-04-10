@@ -51,7 +51,7 @@ class ApiCloudDisableThreadDfxTest : public testing::Test
 protected:
     static void SetUpTestCase()
     {
-        Runtime *rtInstance = (Runtime *)Runtime::Instance();
+        Runtime* rtInstance = (Runtime*)Runtime::Instance();
         originType_ = rtInstance->GetChipType();
         (void)rtSetSocVersion("Ascend910");
         rtInstance->SetDisableThread(true);
@@ -148,7 +148,7 @@ bool ApiCloudDisableThreadDfxTest::setupSuccess_ = false;
 
 TEST_F(ApiCloudDisableThreadDfxTest, kernel_launch_with_handle_task_full)
 {
-    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream_);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream_);
     if ((stm == nullptr) || (event_ == nullptr)) {
         GTEST_SKIP() << "stream/event create failed in fixture setup";
     }
@@ -168,7 +168,7 @@ TEST_F(ApiCloudDisableThreadDfxTest, kernel_launch_with_handle_task_full)
 TEST_F(ApiCloudDisableThreadDfxTest, streamCreateFail1)
 {
     rtStream_t stm;
-    Stream *const streamObj = rt_ut::UnwrapOrNull<Stream>(stream_);
+    Stream* const streamObj = rt_ut::UnwrapOrNull<Stream>(stream_);
     if ((streamObj == nullptr) || (event_ == nullptr)) {
         GTEST_SKIP() << "stream/event create failed in fixture setup";
     }
@@ -176,9 +176,9 @@ TEST_F(ApiCloudDisableThreadDfxTest, streamCreateFail1)
         .stubs()
         .will(returnValue(static_cast<TaskInfo *>(nullptr)));
     MOCKER_CPP_VIRTUAL(streamObj->Device_(), &Device::GetDevStatus)
-    .stubs()
-    .will(returnValue(RT_ERROR_NONE))
-    .then(returnValue(RT_ERROR_LOST_HEARTBEAT));
+        .stubs()
+        .will(returnValue(RT_ERROR_NONE))
+        .then(returnValue(RT_ERROR_LOST_HEARTBEAT));
     rtError_t error1 = rtEventRecord(event_, stream_);
 
     EXPECT_EQ(error1, ACL_ERROR_RT_LOST_HEARTBEAT);

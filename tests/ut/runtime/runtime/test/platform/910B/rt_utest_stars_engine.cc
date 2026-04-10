@@ -1538,7 +1538,7 @@ TEST_F(CloudV2StarsEngineTest, MonitorTaskReclaim_taskRecycle)
     rtStream_t streamHandle;
     error = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    Stream* stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
     stream->pendingNum_.Set(1U);
     device_->SetMonitorExitFlag(false);
     MOCKER_CPP(&StarsEngine::TaskReclaimByStreamId)
@@ -1572,7 +1572,7 @@ TEST_F(CloudV2StarsEngineTest, StarsResumeRtsq_01)
     rtError_t ret;
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     StarsEngine engine(device);
-    Stream *stream = nullptr;
+    Stream* stream = nullptr;
     rtStream_t streamHandle = nullptr;
     ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);

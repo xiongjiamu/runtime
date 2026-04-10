@@ -442,7 +442,7 @@ TEST_F(ProfilerTest, NameResource)
     error = rtNameEvent(event, "event1");
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Event *eventPtr = rt_ut::UnwrapOrNull<Event>(event);
+    Event* eventPtr = rt_ut::UnwrapOrNull<Event>(event);
     if (eventPtr->Name_())
     {
         name_length = strlen(eventPtr->Name_());
@@ -1778,7 +1778,7 @@ TEST_F(ProfilerTest, ModelBindStream_ProfilerLog)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::ModelBindStream).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileLogDecorator_->ModelBindStream((Model *)model, stream, 0);
+    error = profiler->apiProfileLogDecorator_->ModelBindStream((Model*)model, stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelDestroy(model);
@@ -1799,7 +1799,6 @@ TEST_F(ProfilerTest, ModelUnbindStream_ProfilerLog)
     device->Init();
     Stream * stream = new Stream(device, 0);
     InitEmbeddedInnerHandle<Stream>(stream);
-
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::ModelUnbindStream).stubs().will(returnValue(RT_ERROR_NONE));
