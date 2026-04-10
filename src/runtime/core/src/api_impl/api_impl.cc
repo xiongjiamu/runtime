@@ -9118,7 +9118,17 @@ rtError_t ApiImpl::TaskGetType(rtTask_t task, rtTaskType *type)
 rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
 {
     TaskInfo* const taskInfo = static_cast<TaskInfo *>(task);
- 	rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
+    rtTaskType taskType;
+    rtError_t error = ConvertTaskType(taskInfo, &taskType);
+    ERROR_RETURN(error, "get task type failed, retCode=%#x.", error);
+    // RT_TASK_DEFAULT表示外部不识别的类型，报错并打印RTS内部具体的Task类型
+    if (taskType == RT_TASK_DEFAULT) {
+        RT_LOG(RT_LOG_ERROR, "current taskId=%hu, taskType=%d, taskTypeName=%s, ", taskInfo->id, taskInfo->type, taskInfo->typeName);
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1001, "current rtTaskType(%d) is invalid", taskType);
+        return RT_ERROR_INVALID_VALUE;
+    }
+    
+ 	error = CheckCaptureModelForUpdate(taskInfo->stream);
     ERROR_RETURN(error, "check capture model failed");
 
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(taskInfo->stream->Model_());
