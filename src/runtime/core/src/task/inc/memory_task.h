@@ -12,6 +12,7 @@
 
 #include "driver.hpp"
 #include "stars.hpp"
+#include "event.hpp"
 #include "rt_inner_task.h"
 namespace cce {
 namespace runtime {
@@ -20,7 +21,16 @@ constexpr uint32_t MEM_WAIT_WRITE_VALUE_ADDRESS_LEN = 64U;
 
 rtError_t MemcpyAsyncTaskCommonInit(TaskInfo * const taskInfo);
 rtError_t ConvertAsyncDma(TaskInfo * const taskInfo, TaskInfo * const updateTaskInfo, bool isSqeUpdate = false);
+rtError_t ConvertAsyncDma2D(TaskInfo * const taskInfo2D, void *const dst, const uint64_t dstPitch,
+    const void *const src, const uint64_t srcPitch, const uint64_t width, const uint64_t height,
+    const uint64_t fixedSize);
+rtError_t ConvertAsyncDmaBatch(TaskInfo * const taskInfo, void** const dsts,
+    void** const srcs, const uint64_t* const sizes, const uint64_t count, const uint64_t fixedSize);
 void ToCommandBodyForMemcpyAsyncTask(TaskInfo * const taskInfo, rtCommand_t *const command);
+void ConstructSqeForMemcpyAsyncTask(TaskInfo * const taskInfo, rtStarsSqe_t *const command);
+void ConstructPlaceHolderSqe(TaskInfo * const taskInfo, rtStarsSqe_t * const command);
+void DoCompleteSuccessForMemcpyAsyncTask(TaskInfo * const taskInfo, const uint32_t devId);
+void MemcpyAsyncTaskUnInit(TaskInfo * const taskInfo);
 void SetStarsResultForMemcpyAsyncTask(TaskInfo * const taskInfo, const rtLogicCqReport_t &logicCq);
 void PrintErrorInfoForMemcpyAsyncTask(TaskInfo * const taskInfo, const uint32_t devId);
 bool GetModuleIdByMemcpyAddr(Driver * const driver, void *memcpyAddr, uint32_t *moduleId);
@@ -51,11 +61,23 @@ uint32_t GetSendSqeNumForMemWaitTask(const TaskInfo * const taskInfo);
 rtError_t GetWaitValueTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params);
 rtError_t UpdateWaitValueTaskParams(TaskInfo* const taskInfo, rtTaskParams* const params);
 
-// common
+void ConstructSqeForMemWriteValueTask(TaskInfo* taskInfo, rtStarsSqe_t *const command);
+void ConstructSqeForMemWaitValueTask(TaskInfo* taskInfo, rtStarsSqe_t *const command);
+void StarsV2IpcEventWaitTaskUnInit(TaskInfo* taskInfo);
+void StarsV2IpcEventRecordTaskUnInit(TaskInfo* taskInfo);
+void ReleaseCpyTmpMemForDavid(TaskInfo * const taskInfo);
+rtError_t AllocCpyTmpMemForDavid(TaskInfo * const taskInfo, uint32_t &cpyType,
+    const void *&srcAddr, void *&desAddr, const uint64_t addrSize);
+rtError_t UpdateLabelSwitchTask(TaskInfo * const updateTask);
+
+void ReleaseCpyTmpMem(TaskInfo * const taskInfo);
+
 rtError_t GetCaptureRecordTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params);
 rtError_t GetCaptureWaitTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params);
 rtError_t GetCaptureResetTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params);
 void IpcEventDestroy(IpcEvent **eventPtr, int32_t freeId, bool isNeedDestroy);
+
+rtError_t WaitAsyncCopyCompleteForMemcpyTask(TaskInfo* taskInfo);
 }  // namespace runtime
 }  // namespace cce
 #endif  // RUNTIME_MEMORY_TASK_H

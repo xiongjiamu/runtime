@@ -1593,3 +1593,91 @@ TEST_F(DavidTaskRecycleTest, ProcLogicCqWhenErr)
     g_cqReport.errorType = 0U;
     g_cqReport.sqeType = RT_DAVID_SQE_TYPE_INVALID;
 }
+<<<<<<< HEAD
+=======
+
+static void SetupMemcpyAsyncTaskInfoForTest(TaskInfo* taskInfo, Stream* stream, Driver* drv)
+{
+    taskInfo->type = TS_TASK_TYPE_MEMCPY;
+    taskInfo->typeName = const_cast<char_t*>("MEMCPY_ASYNC");
+    taskInfo->stream = stream;
+    ((RawDevice*)(stream->device_))->driver_ = drv;
+    MemcpyAsyncTaskInfo* memcpyAsyncTaskInfo = &(taskInfo->u.memcpyAsyncTaskInfo);
+    memcpyAsyncTaskInfo->dmaKernelConvertFlag = true;
+    memcpyAsyncTaskInfo->guardMemVec = nullptr;
+    memcpyAsyncTaskInfo->src = nullptr;
+    memcpyAsyncTaskInfo->destPtr = nullptr;
+}
+
+TEST_F(DavidTaskRecycleTest, AsyncDmaWqe2DProc_test)
+{
+    rtError_t error;
+    Device* device = ((Runtime*)Runtime::Instance())->DeviceRetain(0, 0);
+    Stream* stream = nullptr;
+    error = rtStreamCreate((rtStream_t*)&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Driver* drv = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+
+    TaskInfo taskInfo = {};
+    SetupMemcpyAsyncTaskInfoForTest(&taskInfo, stream, drv);
+    MemcpyAsyncTaskInfo* memcpyAsyncTaskInfo = &(taskInfo.u.memcpyAsyncTaskInfo);
+    memcpyAsyncTaskInfo->copyMethod = RT_ASYNC_CPY_2D;
+    memcpyAsyncTaskInfo->copyType = RT_MEMCPY_DIR_H2D;
+    memcpyAsyncTaskInfo->ubDma.pi = 10;
+
+    // ub flag return early
+    MOCKER(IsDavidUbDma).stubs().will(returnValue(false));
+    MOCKER(RecycleTaskResourceForMemcpyAsyncTask).stubs();
+    MOCKER(ReleaseCpyTmpMemForDavid).stubs();
+    MemcpyAsyncTaskUnInit(&taskInfo);
+
+    // sucess
+    MOCKER(IsDavidUbDma).stubs().will(returnValue(true));
+    MOCKER_CPP_VIRTUAL(drv, &Driver::DestroyAsyncDmaWqe2D).stubs().will(returnValue(RT_ERROR_DRV_ERR));
+    MemcpyAsyncTaskUnInit(&taskInfo);
+
+    // failed
+    MOCKER_CPP_VIRTUAL(drv, &Driver::DestroyAsyncDmaWqe2D).stubs().will(returnValue(RT_ERROR_NONE));
+    MemcpyAsyncTaskUnInit(&taskInfo);
+
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    ((Runtime*)Runtime::Instance())->DeviceRelease(device);
+}
+
+TEST_F(DavidTaskRecycleTest, AsyncDmaWqeBatchProc_test)
+{
+    rtError_t error;
+    Device* device = ((Runtime*)Runtime::Instance())->DeviceRetain(0, 0);
+    Stream* stream = nullptr;
+    error = rtStreamCreate((rtStream_t*)&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Driver* drv = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+
+    TaskInfo taskInfo = {};
+    SetupMemcpyAsyncTaskInfoForTest(&taskInfo, stream, drv);
+    MemcpyAsyncTaskInfo* memcpyAsyncTaskInfo = &(taskInfo.u.memcpyAsyncTaskInfo);
+    memcpyAsyncTaskInfo->copyMethod = RT_ASYNC_CPY_BATCH;
+    memcpyAsyncTaskInfo->copyType = RT_MEMCPY_DIR_H2D;
+    memcpyAsyncTaskInfo->ubDma.pi = 20;
+
+    // ub flag return early
+    MOCKER(IsDavidUbDma).stubs().will(returnValue(false));
+    MOCKER(RecycleTaskResourceForMemcpyAsyncTask).stubs();
+    MOCKER(ReleaseCpyTmpMemForDavid).stubs();
+    MemcpyAsyncTaskUnInit(&taskInfo);
+
+    // failed
+    MOCKER(IsDavidUbDma).stubs().will(returnValue(true));
+    MOCKER_CPP_VIRTUAL(drv, &Driver::DestroyAsyncDmaWqeBatch).stubs().will(returnValue(RT_ERROR_DRV_ERR));
+    MemcpyAsyncTaskUnInit(&taskInfo);
+
+    // succ
+    MOCKER_CPP_VIRTUAL(drv, &Driver::DestroyAsyncDmaWqeBatch).stubs().will(returnValue(RT_ERROR_NONE));
+    MemcpyAsyncTaskUnInit(&taskInfo);
+
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    ((Runtime*)Runtime::Instance())->DeviceRelease(device);
+}
+>>>>>>> 7da4a5fb... 2d batch async cpy

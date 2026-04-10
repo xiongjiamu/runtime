@@ -50,6 +50,7 @@ set(david_series_common_task_src_file
     ${RUNTIME_CORE_DIR}/src/task/task_info/david_event_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/memory/memory_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/memory/memory_task_v200_base.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/mem_value_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/reduce_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_stream_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_stream_task_v200_base.cc
@@ -141,6 +142,16 @@ set(libruntime_v200_context_src_files
     ${RUNTIME_CORE_DIR}/src/context/context_protect.cc
 )
 
+<<<<<<< HEAD
+=======
+set(libruntime_v200_context_src_files
+    ${RUNTIME_CORE_DIR}/src/context/context.cc
+    ${RUNTIME_FEATURE_DIR}/aclgraph/context_aclgraph.cc
+    ${RUNTIME_CORE_DIR}/src/context/context_manage.cc
+    ${RUNTIME_CORE_DIR}/src/context/context_protect.cc
+)
+
+>>>>>>> 7da4a5fb... 2d batch async cpy
 set(libruntime_v200_stream_common_src_files
     ${RUNTIME_CORE_DIR}/src/stream/stream_sqcq_manage.cc
     ${RUNTIME_CORE_DIR}/src/stream/engine_stream_observer.cc
