@@ -15,10 +15,10 @@
 namespace cce {
 namespace runtime {
 
-void ConstructSqeForBarrierTask(TaskInfo* taskInfo, rtStarsSqe_t *const command)
+void ConstructSqeForBarrierTask(TaskInfo* taskInfo, rtStarsSqe_t* const command)
 {
     BarrierTaskInfo* barrierTsk = &taskInfo->u.barrierTask;
-    RtBarrierKernelSqe *const sqe = &(command->barrierKernelSqe);
+    RtBarrierKernelSqe* const sqe = &(command->barrierKernelSqe);
     sqe->header.ie = 0U;
     sqe->header.type = RT_STARS_SQE_TYPE_FFTS;
     sqe->header.post_p = 0U;
@@ -61,5 +61,5 @@ void ConstructSqeForBarrierTask(TaskInfo* taskInfo, rtStarsSqe_t *const command)
     RT_LOG(RT_LOG_INFO, "BarrierTask stream_id=%d task_id=%hu.", taskInfo->stream->Id_(), taskInfo->id);
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

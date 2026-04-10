@@ -285,7 +285,7 @@ TEST_F(DavidTaskRecycleTest, SyncTaskRecycleBySqHead)
 
     uint32_t pos = UINT32_MAX;
     TaskInfo *task = nullptr;
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
+    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
 
     for (uint32_t i = 0; i < 1; i++) {
         error = taskResMang->AllocTaskInfoAndPos(1U, pos, &task);
@@ -336,7 +336,7 @@ TEST_F(DavidTaskRecycleTest, SyncTaskRecycleBySqHeadV2)
 
     uint32_t pos = UINT32_MAX;
     TaskInfo *task = nullptr;
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
+    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
 
     for (uint32_t i = 0; i < 1; i++) {
         error = taskResMang->AllocTaskInfoAndPos(1U, pos, &task);
@@ -389,7 +389,7 @@ TEST_F(DavidTaskRecycleTest, DvppWaitGroup)
 
     ret = rtStreamCreateByGrp(&stream, 0, 0, grp);
     EXPECT_EQ(ret, ACL_RT_SUCCESS);
-    ((DvppGrp *)grp)->getContext()->Device_()->GetStreamSqCqManage()->sqIdToStreamIdMap_[0] =
+    ((DvppGrp*)grp)->getContext()->Device_()->GetStreamSqCqManage()->sqIdToStreamIdMap_[0] =
         rt_ut::UnwrapOrNull<Stream>(stream)->Id_();
     rt_ut::UnwrapOrNull<Stream>(stream)->SetSqMemAttr(false);
     Driver *driver;
@@ -417,12 +417,12 @@ TEST_F(DavidTaskRecycleTest, DvppWaitGroupCommonTaskReportLogicCq)
     ret = rtStreamCreateByGrp(&stream, 0, 0, grp);
     EXPECT_EQ(ret, ACL_RT_SUCCESS);
     rt_ut::UnwrapOrNull<Stream>(stream)->SetSqMemAttr(false);
-    ((DvppGrp *)grp)->getContext()->Device_()->GetStreamSqCqManage()->sqIdToStreamIdMap_[0] =
+    ((DvppGrp*)grp)->getContext()->Device_()->GetStreamSqCqManage()->sqIdToStreamIdMap_[0] =
         rt_ut::UnwrapOrNull<Stream>(stream)->Id_();
 
     uint32_t pos = UINT32_MAX;
     TaskInfo *task = nullptr;
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
+    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
 
     for (uint32_t i = 0; i < 1; i++) {
         ret = taskResMang->AllocTaskInfoAndPos(1U, pos, &task);
@@ -465,12 +465,12 @@ TEST_F(DavidTaskRecycleTest, DvppWaitGroupCommonTaskReportLogicCqVPC)
     EXPECT_EQ(ret, ACL_RT_SUCCESS);
     rt_ut::UnwrapOrNull<Stream>(stream)->SetSqMemAttr(false);
 
-    ((DvppGrp *)grp)->getContext()->Device_()->GetStreamSqCqManage()->sqIdToStreamIdMap_[0] =
+    ((DvppGrp*)grp)->getContext()->Device_()->GetStreamSqCqManage()->sqIdToStreamIdMap_[0] =
         rt_ut::UnwrapOrNull<Stream>(stream)->Id_();
 
     uint32_t pos = UINT32_MAX;
     TaskInfo *task = nullptr;
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
+    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
 
     for (uint32_t i = 0; i < 1; i++) {
         ret = taskResMang->AllocTaskInfoAndPos(1U, pos, &task);
@@ -607,7 +607,7 @@ TEST_F(DavidTaskRecycleTest, TryRecycleTaskAbort)
     rtStream_t stream = nullptr;
     rtError_t error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
     streamObj->SetSqMemAttr(false);
     streamObj->SetRecycleFlag(true);
     streamObj->SetNeedRecvCqeFlag(true);
@@ -653,7 +653,7 @@ TEST_F(DavidTaskRecycleTest, TaskReclaimByStreamV2)
     rtStream_t stream = nullptr;
     rtError_t error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
     streamObj->SetSqMemAttr(false);
     rt_ut::UnwrapOrNull<Stream>(stream)->SetFailureMode(ABORT_ON_FAILURE);
 
@@ -703,7 +703,7 @@ TEST_F(DavidTaskRecycleTest, TryReclaimToTask)
     TryReclaimToTask(&taskInfo);
 
     // check cqe
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
+    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
     taskResMang->taskResATail_.Set(1);
     taskResMang->taskRes_[0].taskInfo.id = 0;
     taskResMang->taskRes_[0].taskInfo.isCqeNeedConcern = true;
@@ -923,9 +923,9 @@ TEST_F(DavidTaskRecycleTest, DoCompleteSuccessForNotifyWaitTaskForAiCpu)
 {
     rtError_t ret;
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-    Model *model = nullptr;
-    Stream *stream = nullptr;
-    Notify *notify = nullptr;
+    Model* model = nullptr;
+    Stream* stream = nullptr;
+    Notify* notify = nullptr;
     rtStream_t streamHandle = nullptr;
     rtNotify_t notifyHandle = nullptr;
     rtModel_t modelHandle = nullptr;
@@ -936,7 +936,7 @@ TEST_F(DavidTaskRecycleTest, DoCompleteSuccessForNotifyWaitTaskForAiCpu)
 
     ret = rtModelCreate(&modelHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    model = reinterpret_cast<Model *>(modelHandle);
+    model = reinterpret_cast<Model*>(modelHandle);
 
     ret = rtNotifyCreate(0, &notifyHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -1126,7 +1126,7 @@ TEST_F(DavidTaskRecycleTest, DoCompleteSuccessForMemcpyAsyncTaskForSDMALinkError
     ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
-    
+
     MOCKER(PrintErrorInfoForMemcpyAsyncTask).stubs();
 
     TaskInfo taskInfo = {0};
@@ -1185,7 +1185,7 @@ TEST_F(DavidTaskRecycleTest, RecycleModeLabel)
     rtStream_t stream = nullptr;
     rtError_t error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
     streamObj->SetSqMemAttr(false);
     rtModel_t model;
     rtLabel_t label;
@@ -1196,13 +1196,13 @@ TEST_F(DavidTaskRecycleTest, RecycleModeLabel)
 
     uint32_t val = 0x123;
     ((Label *)label)->SetLabelDevAddr((void *)(&val));
-    streamObj->models_.insert((Model *)model);
-    streamObj->SetLatestModlId(((Model *)model)->Id_());
-    streamObj->InsertLabelList(static_cast<Label *>(label));
+    streamObj->models_.insert((Model*)model);
+    streamObj->SetLatestModlId(((Model*)model)->Id_());
+    streamObj->InsertLabelList(static_cast<Label*>(label));
 
     uint32_t pos = UINT32_MAX;
     TaskInfo *task = nullptr;
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(streamObj->taskResMang_));
+    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(streamObj->taskResMang_));
     error = taskResMang->AllocTaskInfoAndPos(1U, pos, &task);
     task->stream = streamObj;
     task->sqeNum = 1U;
@@ -1212,7 +1212,7 @@ TEST_F(DavidTaskRecycleTest, RecycleModeLabel)
     EXPECT_EQ(pos, 0);
 
     RecycleModelBindStreamAllTask(streamObj, true);
-    streamObj->models_.erase((Model *)model);
+    streamObj->models_.erase((Model*)model);
 
     error = rtLabelDestroy(label);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1283,14 +1283,14 @@ TEST_F(DavidTaskRecycleTest, RefreshForceRecyleFlag_GetSqEnableFailed)
     Device *dev = nullptr;
     Stream *stm = nullptr;
     rtStream_t stmHandle = nullptr;
- 
+
     dev = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     EXPECT_NE(dev, nullptr);
- 
+
     error = rtStreamCreate(&stmHandle, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     stm = rt_ut::UnwrapOrNull<Stream>(stmHandle);
- 
+
     const uint32_t sqId = stm->GetSqId();
     const uint32_t tsId = dev->DevGetTsId();
     uint16_t sqHead = 0U;
@@ -1318,14 +1318,14 @@ TEST_F(DavidTaskRecycleTest, RefreshForceRecyleFlag_GetSqEnableFailed2)
     Device *dev = nullptr;
     Stream *stm = nullptr;
     rtStream_t stmHandle = nullptr;
- 
+
     dev = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     EXPECT_NE(dev, nullptr);
- 
+
     error = rtStreamCreate(&stmHandle, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     stm = rt_ut::UnwrapOrNull<Stream>(stmHandle);
- 
+
     const uint32_t sqId = stm->GetSqId();
     const uint32_t tsId = dev->DevGetTsId();
     uint16_t sqHead = 0U;
@@ -1353,14 +1353,14 @@ TEST_F(DavidTaskRecycleTest, test_recycle_task_abort_on_failure)
     Device *dev = nullptr;
     Stream *stm = nullptr;
     rtStream_t stmHandle = nullptr;
- 
+
     dev = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     EXPECT_NE(dev, nullptr);
- 
+
     error = rtStreamCreate(&stmHandle, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     stm = rt_ut::UnwrapOrNull<Stream>(stmHandle);
- 
+
     stm->SetFailureMode(ABORT_ON_FAILURE);
     stm->isForceRecycle_ = false;
  
@@ -1381,14 +1381,14 @@ TEST_F(DavidTaskRecycleTest, test_stream_already_force_recycled) {
     Device *dev = nullptr;
     Stream *stm = nullptr;
     rtStream_t stmHandle = nullptr;
- 
+
     dev = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     EXPECT_NE(dev, nullptr);
- 
+
     error = rtStreamCreate(&stmHandle, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     stm = rt_ut::UnwrapOrNull<Stream>(stmHandle);
- 
+
     stm->isForceRecycle_ = true;
     error = rtStreamDestroy(stmHandle);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1400,14 +1400,14 @@ TEST_F(DavidTaskRecycleTest, RefreshForceRecyleFlag_SqHeadEqualsSqTail) {
     Device *dev = nullptr;
     Stream *stm = nullptr;
     rtStream_t stmHandle = nullptr;
- 
+
     dev = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     EXPECT_NE(dev, nullptr);
- 
+
     error = rtStreamCreate(&stmHandle, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     stm = rt_ut::UnwrapOrNull<Stream>(stmHandle);
- 
+
     const uint32_t sqId = stm->GetSqId();
     const uint32_t tsId = dev->DevGetTsId();
     uint16_t sqHead = 4U;
@@ -1428,7 +1428,7 @@ TEST_F(DavidTaskRecycleTest, RefreshForceRecyleFlag_SqHeadEqualsSqTail) {
         .will(returnValue(RT_ERROR_NONE));
     sqHead = 0U;
     sqTail = 0U;
- 
+
     error = rtStreamDestroy(stmHandle);
     EXPECT_EQ(error, RT_ERROR_NONE);
     ((Runtime *)Runtime::Instance())->DeviceRelease(dev);
@@ -1446,7 +1446,7 @@ TEST_F(DavidTaskRecycleTest, TestNormalTaskReclaim) {
     MOCKER_CPP(&StarsEngine::ProcLogicCqUntilEmpty)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
-    
+
     TaskReclaimForSeparatedStm(rt_ut::UnwrapOrNull<Stream>(stm));
 
     ((Runtime *)Runtime::Instance())->DeviceRelease(device_);

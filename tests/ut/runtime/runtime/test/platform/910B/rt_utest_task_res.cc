@@ -90,7 +90,8 @@ TEST_F(TaskResManageTest, TestLoadInputOutputArgs)
     uint32_t taskResId;
     ret = taskResMng->AllocTaskResId(taskResId);
     void *kerArgs = static_cast<void *>(args);
-    error = taskResMng->LoadInputOutputArgs(rt_ut::UnwrapOrNull<Stream>(stream), kerArgs, taskResId, 4, (void *)args, &argsInfo);
+    error = taskResMng->LoadInputOutputArgs(
+        rt_ut::UnwrapOrNull<Stream>(stream), kerArgs, taskResId, 4, (void*)args, &argsInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
     taskResMng->ReleaseTaskResource(rt_ut::UnwrapOrNull<Stream>(stream));
     rtStreamDestroy(stream);
@@ -114,7 +115,7 @@ TEST_F(TaskResManageTest, TestLoadInputOutputArgsWithAicpuArgs)
     argsInfo.kernelOffsetInfoPtr = &hostInputInfo;
     uint32_t taskResId;
     ret = taskResMng->AllocTaskResId(taskResId);
-    void *kerArgs = static_cast<void *>(args);
+    void* kerArgs = static_cast<void*>(args);
     error = taskResMng->LoadInputOutputArgs(rt_ut::UnwrapOrNull<Stream>(stream), kerArgs, taskResId, 4, (void *)args, &argsInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
     taskResMng->ReleaseTaskResource(rt_ut::UnwrapOrNull<Stream>(stream));

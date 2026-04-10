@@ -102,12 +102,12 @@ TEST_F(StarsTaskTest, DoCompleteStarsError_david)
     GlobalContainer::SetRtChipType(CHIP_DAVID);
 
     rtError_t ret;
-    Model *model = nullptr;
+    Model* model = nullptr;
     Stream *stream;
     Notify *notify;
     rtStream_t streamHandle = nullptr;
     rtNotify_t notifyHandle = nullptr;
-    Api *apiInstance = Api::Instance();
+    Api* apiInstance = Api::Instance();
     ASSERT_NE(apiInstance, nullptr);
 
     ret = rtStreamCreate(&streamHandle, 0);
@@ -137,9 +137,9 @@ TEST_F(StarsTaskTest, DoCompleteStarsError_david)
     wait_cqe.errorType = 1U;
     wait_cqe.errorCode = 1U;
 
-    TaskFactory *taskFactory = stream->Device_()->GetTaskFactory();
+    TaskFactory* taskFactory = stream->Device_()->GetTaskFactory();
     ASSERT_NE(taskFactory, nullptr);
-    TaskInfo *errTask = taskFactory->Alloc(stream, TS_TASK_TYPE_KERNEL_AICORE, ret);
+    TaskInfo* errTask = taskFactory->Alloc(stream, TS_TASK_TYPE_KERNEL_AICORE, ret);
     taskFactory->SetSerialId(stream, errTask);
     AicTaskInit(errTask, 0, 1, 0, nullptr);
     EXPECT_EQ(errTask->type, TS_TASK_TYPE_KERNEL_AICORE);

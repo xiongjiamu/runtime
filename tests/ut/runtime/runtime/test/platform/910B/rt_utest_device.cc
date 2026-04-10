@@ -421,7 +421,8 @@ TEST_F(CloudV2DeviceTest, device_reportRingbuffer_03)
     g_streamId = (rt_ut::UnwrapOrNull<Stream>(stream))->Id_();
 
     std::shared_ptr<Stream> stm = nullptr;
-    device->GetStreamSqCqManage()->SetStreamIdToStream(static_cast<const uint32_t>(g_streamId), rt_ut::UnwrapOrNull<Stream>(stream));
+    device->GetStreamSqCqManage()->SetStreamIdToStream(
+        static_cast<const uint32_t>(g_streamId), rt_ut::UnwrapOrNull<Stream>(stream));
     error = device->GetStreamSqCqManage()->GetStreamSharedPtrById(static_cast<const uint32_t>(g_streamId), stm);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_NE(stm, nullptr);

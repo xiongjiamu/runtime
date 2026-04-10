@@ -394,7 +394,7 @@ TEST_F(DavidStreamTest, setup_cnt_free_fail)
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, 0);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    DavidStream *davidStream = (DavidStream *)(rt_ut::UnwrapOrNull<Stream>(stream));
+    DavidStream* davidStream = (DavidStream*)(rt_ut::UnwrapOrNull<Stream>(stream));
     davidStream->cntNotifyId_ = MAX_UINT32_NUM;
     int32_t cntNotifyId;
     res = davidStream->ApplyCntNotifyId(cntNotifyId);
@@ -408,7 +408,7 @@ TEST_F(DavidStreamTest, public_queue)
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, 0);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    DavidStream *davidStream = (DavidStream *)(rt_ut::UnwrapOrNull<Stream>(stream));
+    DavidStream* davidStream = (DavidStream*)(rt_ut::UnwrapOrNull<Stream>(stream));
     (rt_ut::UnwrapOrNull<Stream>(stream))->taskPublicBuffSize_ = 0U;
     res = davidStream->DavidUpdatePublicQueue();
     EXPECT_NE(res, RT_ERROR_NONE);
@@ -417,7 +417,7 @@ TEST_F(DavidStreamTest, public_queue)
     EXPECT_NE(res, RT_ERROR_NONE);
     davidStream->publicQueueHead_ = 0;
     davidStream->publicQueueTail_ = 1;
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
+    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
     taskResMang->taskResATail_.Set(10);
     (rt_ut::UnwrapOrNull<Stream>(stream))->taskPublicBuff_[0] = 6;
     uint16_t endRecylePos = 5;
@@ -485,7 +485,7 @@ TEST_F(DavidStreamTest, DavidrtStreamTaskAbort_01)
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, 0);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    DavidStream *davidStream = (DavidStream *)(rt_ut::UnwrapOrNull<Stream>(stream));
+    DavidStream* davidStream = (DavidStream*)(rt_ut::UnwrapOrNull<Stream>(stream));
 
     MOCKER_CPP(&Context::IsStreamAbortSupported)
         .stubs()
@@ -536,7 +536,7 @@ TEST_F(DavidStreamTest, DavidrtStreamStop_01)
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, 0);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    DavidStream *davidStream = (DavidStream *)(rt_ut::UnwrapOrNull<Stream>(stream));
+    DavidStream* davidStream = (DavidStream*)(rt_ut::UnwrapOrNull<Stream>(stream));
 
     davidStream->SetBindFlag(true);
     rtError_t error = rtsStreamStop(stream);
@@ -575,7 +575,7 @@ TEST_F(DavidStreamTest, DavidrtStreamStop_03)
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, 0);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    DavidStream *davidStream = (DavidStream *)(rt_ut::UnwrapOrNull<Stream>(stream));
+    DavidStream* davidStream = (DavidStream*)(rt_ut::UnwrapOrNull<Stream>(stream));
     ApiImpl impl;
     ApiDecorator apiDecorator(&impl);
     MOCKER_CPP_VIRTUAL(impl, &ApiImpl::StreamClear)
@@ -695,7 +695,7 @@ TEST_F(DavidStreamTest, davidstream_IsReclaimAsync)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    DavidStream *stream_var = (DavidStream *)(rt_ut::UnwrapOrNull<Stream>(stream));
+    DavidStream* stream_var = (DavidStream*)(rt_ut::UnwrapOrNull<Stream>(stream));
 
     tsk.type = TS_TASK_TYPE_NOTIFY_WAIT;
     bool ret = stream_var->IsReclaimAsync(&tsk);
@@ -832,7 +832,7 @@ TEST_F(DavidStreamTest, ExpandStreamRecycleModelBindStreamAllTask)
 {
     DavidStream *stream = (DavidStream *)stream_;
 
-    Stream *stream_var = stream_;
+    Stream* stream_var = stream_;
     stream_var->pendingNum_.Set(0);
     stream_var->delayRecycleTaskid_.push_back(0);
     std::cout<<"stream create success."<<std::endl;

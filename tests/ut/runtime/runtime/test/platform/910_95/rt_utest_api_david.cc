@@ -4040,7 +4040,7 @@ TEST_F(ApiDavidTest, CountNotify_Create)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     NpuDriver drv;
-    (rt_ut::UnwrapOrNull<CountNotify>(inNotify))->driver_ = (Driver *)(&drv);
+    (rt_ut::UnwrapOrNull<CountNotify>(inNotify))->driver_ = (Driver*)(&drv);
     MOCKER(halResAddrMap).stubs().will(returnValue(DRV_ERROR_NONE));
     uint64_t notifyAddr = 0;
     error = rtGetCntNotifyAddress(inNotify, &notifyAddr, NOTIFY_CNT_ST_SLICE);
@@ -4227,7 +4227,7 @@ TEST_F(ApiDavidTest, CountNotify_Create_NullCtx)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     NpuDriver drv;
-    (rt_ut::UnwrapOrNull<CountNotify>(inNotify))->driver_ = (Driver *)(&drv);
+    (rt_ut::UnwrapOrNull<CountNotify>(inNotify))->driver_ = (Driver*)(&drv);
     MOCKER(halResAddrMap).stubs().will(returnValue(DRV_ERROR_NONE));
     uint64_t notifyAddr = 0;
     MOCKER_CPP(&ApiImpl::CurrentContext)
@@ -4403,7 +4403,7 @@ TEST_F(ApiDavidTest, CCU_get_res_err)
 
 TEST_F(ApiDavidTest, count_notify_create_destory)
 {
-    CountNotify *inNotify = nullptr;
+    CountNotify* inNotify = nullptr;
     ApiImplDavid apiImpl;
     rtStream_t stream;
     int32_t device_id = 0;
@@ -4411,10 +4411,10 @@ TEST_F(ApiDavidTest, count_notify_create_destory)
     uint64_t notify_addr;
 
     (void)rtStreamCreate(&stream, 0);
-    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     stm->SetSqMemAttr(false);
 
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_ ));
+    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
     Driver * driver;
     driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
     MOCKER_CPP_VIRTUAL(driver,
@@ -4461,7 +4461,7 @@ TEST_F(ApiDavidTest, count_notify_create_destory)
     EXPECT_EQ(error, RT_ERROR_NONE);
     stm->SetSqBaseAddr(oldSqAddr);
 
-    taskResMang = ((TaskResManageDavid *)(stm->taskResMang_));
+    taskResMang = ((TaskResManageDavid*)(stm->taskResMang_));
     taskResMang->ResetTaskRes();
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -4472,7 +4472,7 @@ TEST_F(ApiDavidTest, count_notify_create_destory)
 TEST_F(ApiDavidTest, count_notify_create_destory_obp)
 {
     rtError_t error;
-    CountNotify *inNotify = nullptr;
+    CountNotify* inNotify = nullptr;
     rtStream_t stream;
     int32_t device_id = 0;
     uint32_t notify_id = 0;
@@ -4483,7 +4483,7 @@ TEST_F(ApiDavidTest, count_notify_create_destory_obp)
     rtWriteValueInfo_t wvinfo = {0b01, WRITE_VALUE_SIZE_TYPE_8BIT, value};
 
     (void)rtStreamCreate(&stream, 0);
-    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
 
     ApiImpl impl;
     ApiErrorDecorator api(&impl);
@@ -4526,7 +4526,7 @@ TEST_F(ApiDavidTest, count_notify_create_destory_obp)
 TEST_F(ApiDavidTest, count_notify_create_destory_profile)
 {
     rtError_t error;
-    CountNotify *inNotify = nullptr;
+    CountNotify* inNotify = nullptr;
     rtStream_t stream;
     int32_t device_id = 0;
     uint32_t notify_id = 0;
@@ -4537,7 +4537,7 @@ TEST_F(ApiDavidTest, count_notify_create_destory_profile)
     rtWriteValueInfo_t wvinfo = {0b01, WRITE_VALUE_SIZE_TYPE_8BIT, value};
 
     (void)rtStreamCreate(&stream, 0);
-    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
 
     MOCKER(halResourceIdAlloc).stubs().will(returnValue(DRV_ERROR_NONE));
     MOCKER(halResAddrMap).stubs().will(returnValue(DRV_ERROR_NONE));
@@ -4836,7 +4836,7 @@ TEST_F(ApiDavidTest, test_model_kinds_task_on_david)
     error = rtModelLoadComplete(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *defaultStream = stream_->Context_()->DefaultStream_();
+    Stream* defaultStream = stream_->Context_()->DefaultStream_();
     rtStream_t defaultStreamHandle =
         (defaultStream == nullptr) ? nullptr : reinterpret_cast<rtStream_t>(defaultStream->GetInnerHandle());
     error = rtModelExecute(model, defaultStreamHandle, 0);
@@ -4845,7 +4845,7 @@ TEST_F(ApiDavidTest, test_model_kinds_task_on_david)
     defaultStm->SetNeedSyncFlag(true);
     error = rtModelAbort(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    
+
     error = rtModelExit(model, streamHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -4985,7 +4985,7 @@ TEST_F(ApiDavidTest, test_model_kinds_task_on_david1)
     error = rtModelLoadComplete(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *defaultStream = stream_->Context_()->DefaultStream_();
+    Stream* defaultStream = stream_->Context_()->DefaultStream_();
     rtStream_t defaultStreamHandle =
         (defaultStream == nullptr) ? nullptr : reinterpret_cast<rtStream_t>(defaultStream->GetInnerHandle());
     error = rtModelExecute(model, defaultStreamHandle, 0);
@@ -5051,7 +5051,7 @@ TEST_F(ApiDavidTest, test_model_switchN_task_stream_not_in_model)
     uint32_t elementSize = 1;
     rtSwitchDataType_t dataType = RT_SWITCH_INT32;
     rtStream_t stream[2];
-    error =  rtStreamCreateWithFlags(&stream[0], 0, RT_STREAM_DEFAULT);
+    error = rtStreamCreateWithFlags(&stream[0], 0, RT_STREAM_DEFAULT);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error =  rtStreamCreateWithFlags(&stream[1], 0, RT_STREAM_DEFAULT);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -5075,20 +5075,20 @@ TEST_F(ApiDavidTest, test_stream_switch_ex_and_active_task_on_david)
     error = rtStreamCreateWithFlags(&streamA, 0, RT_STREAM_PERSISTENT);
     EXPECT_EQ(error, RT_ERROR_NONE);
     (rt_ut::UnwrapOrNull<Stream>(streamA))->SetSqMemAttr(false);
-    ((RawDevice *)((rt_ut::UnwrapOrNull<Stream>(streamA))->Device_()))->starsRegBaseAddr_ =
+    ((RawDevice*)((rt_ut::UnwrapOrNull<Stream>(streamA))->Device_()))->starsRegBaseAddr_ =
         reinterpret_cast<uint64_t>(reinterpret_cast<uintptr_t>(&dev_val_target));
 
     error = rtStreamCreateWithFlags(&streamB, 0, RT_STREAM_PERSISTENT);
     EXPECT_EQ(error, RT_ERROR_NONE);
     (rt_ut::UnwrapOrNull<Stream>(streamB))->SetSqMemAttr(false);
-    ((RawDevice *)((rt_ut::UnwrapOrNull<Stream>(streamB))->Device_()))->starsRegBaseAddr_ =
+    ((RawDevice*)((rt_ut::UnwrapOrNull<Stream>(streamB))->Device_()))->starsRegBaseAddr_ =
         reinterpret_cast<uint64_t>(reinterpret_cast<uintptr_t>(&dev_val_target));
 
     error = rtModelCreate(&model, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    (rt_ut::UnwrapOrNull<Stream>(streamA))->SetModel((Model *)model);
-    (rt_ut::UnwrapOrNull<Stream>(streamB))->SetModel((Model *)model);
+    (rt_ut::UnwrapOrNull<Stream>(streamA))->SetModel((Model*)model);
+    (rt_ut::UnwrapOrNull<Stream>(streamB))->SetModel((Model*)model);
 
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
     uint64_t oldSqAddr = (rt_ut::UnwrapOrNull<Stream>(streamA))->GetSqBaseAddr();
@@ -5099,7 +5099,7 @@ TEST_F(ApiDavidTest, test_stream_switch_ex_and_active_task_on_david)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     (rt_ut::UnwrapOrNull<Stream>(streamA))->flags_ = RT_STREAM_AICPU | RT_STREAM_PERSISTENT;
-    (rt_ut::UnwrapOrNull<Stream>(streamA))->SetLatestModlId(((Model *)model)->Id_());
+    (rt_ut::UnwrapOrNull<Stream>(streamA))->SetLatestModlId(((Model*)model)->Id_());
     error = rtStreamActive(streamB, streamA);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -5122,8 +5122,8 @@ TEST_F(ApiDavidTest, test_stream_switch_ex_and_active_task_on_david)
     EXPECT_EQ(error, ACL_ERROR_RT_DRV_INTERNAL_ERROR);
     (rt_ut::UnwrapOrNull<Stream>(streamA))->SetSqBaseAddr(oldSqAddr);
 
-    (rt_ut::UnwrapOrNull<Stream>(streamA))->DelModel((Model *)model);
-    (rt_ut::UnwrapOrNull<Stream>(streamB))->DelModel((Model *)model);
+    (rt_ut::UnwrapOrNull<Stream>(streamA))->DelModel((Model*)model);
+    (rt_ut::UnwrapOrNull<Stream>(streamB))->DelModel((Model*)model);
 
     error = rtStreamDestroy(streamA);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -5151,29 +5151,29 @@ TEST_F(ApiDavidTest, test_stream_active_task_fail)
     error = rtStreamCreateWithFlags(&streamA, 0, RT_STREAM_PERSISTENT);
     EXPECT_EQ(error, RT_ERROR_NONE);
     (rt_ut::UnwrapOrNull<Stream>(streamA))->SetSqMemAttr(false);
-    ((RawDevice *)((rt_ut::UnwrapOrNull<Stream>(streamA))->Device_()))->starsRegBaseAddr_ =
+    ((RawDevice*)((rt_ut::UnwrapOrNull<Stream>(streamA))->Device_()))->starsRegBaseAddr_ =
         reinterpret_cast<uint64_t>(reinterpret_cast<uintptr_t>(&dev_val_target));
 
     error = rtStreamCreateWithFlags(&streamB, 0, RT_STREAM_PERSISTENT);
     EXPECT_EQ(error, RT_ERROR_NONE);
     (rt_ut::UnwrapOrNull<Stream>(streamB))->SetSqMemAttr(false);
-    ((RawDevice *)((rt_ut::UnwrapOrNull<Stream>(streamB))->Device_()))->starsRegBaseAddr_ =
+    ((RawDevice*)((rt_ut::UnwrapOrNull<Stream>(streamB))->Device_()))->starsRegBaseAddr_ =
         reinterpret_cast<uint64_t>(reinterpret_cast<uintptr_t>(&dev_val_target));
 
     error = rtModelCreate(&model, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    (rt_ut::UnwrapOrNull<Stream>(streamA))->SetModel((Model *)model);
-    (rt_ut::UnwrapOrNull<Stream>(streamB))->SetModel((Model *)model);
-    (rt_ut::UnwrapOrNull<Stream>(streamA))->SetLatestModlId(((Model *)model)->Id_());
+    (rt_ut::UnwrapOrNull<Stream>(streamA))->SetModel((Model*)model);
+    (rt_ut::UnwrapOrNull<Stream>(streamB))->SetModel((Model*)model);
+    (rt_ut::UnwrapOrNull<Stream>(streamA))->SetLatestModlId(((Model*)model)->Id_());
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_DRV_ERR));
     (rt_ut::UnwrapOrNull<Stream>(streamA))->flags_ = RT_STREAM_PERSISTENT;
     error = rtStreamActive(streamB, streamA);
     EXPECT_EQ(error, ACL_ERROR_RT_DRV_INTERNAL_ERROR);
     (rt_ut::UnwrapOrNull<Stream>(streamA))->SetLatestModlId(MAX_INT32_NUM);
 
-    (rt_ut::UnwrapOrNull<Stream>(streamA))->DelModel((Model *)model);
-    (rt_ut::UnwrapOrNull<Stream>(streamB))->DelModel((Model *)model);
+    (rt_ut::UnwrapOrNull<Stream>(streamA))->DelModel((Model*)model);
+    (rt_ut::UnwrapOrNull<Stream>(streamB))->DelModel((Model*)model);
     error = rtStreamDestroy(streamA);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -5207,8 +5207,8 @@ TEST_F(ApiDavidTest, test_label_set_task_on_david)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     ((Label *)label)->SetLabelDevAddr(&val);
-    (rt_ut::UnwrapOrNull<Stream>(streamA))->models_.insert((Model *)model);
-    (rt_ut::UnwrapOrNull<Stream>(streamA))->SetLatestModlId(((Model *)model)->Id_());
+    (rt_ut::UnwrapOrNull<Stream>(streamA))->models_.insert((Model*)model);
+    (rt_ut::UnwrapOrNull<Stream>(streamA))->SetLatestModlId(((Model*)model)->Id_());
 
     error = rtLabelSet(label, streamA);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -5216,7 +5216,7 @@ TEST_F(ApiDavidTest, test_label_set_task_on_david)
     error = rtLabelDestroy(label);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    (rt_ut::UnwrapOrNull<Stream>(streamA))->models_.erase((Model *)model);
+    (rt_ut::UnwrapOrNull<Stream>(streamA))->models_.erase((Model*)model);
     error = rtStreamDestroy(streamA);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -5245,8 +5245,8 @@ TEST_F(ApiDavidTest, test_label_goto_ex_task_on_david)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     ((Label *)label)->SetLabelDevAddr(&val);
-    (rt_ut::UnwrapOrNull<Stream>(streamA))->models_.insert((Model *)model);
-    (rt_ut::UnwrapOrNull<Stream>(streamA))->SetLatestModlId(((Model *)model)->Id_());
+    (rt_ut::UnwrapOrNull<Stream>(streamA))->models_.insert((Model*)model);
+    (rt_ut::UnwrapOrNull<Stream>(streamA))->SetLatestModlId(((Model*)model)->Id_());
 
     error = rtLabelGotoEx(label, streamA);
     EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -5254,7 +5254,7 @@ TEST_F(ApiDavidTest, test_label_goto_ex_task_on_david)
     error = rtLabelDestroy(label);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    (rt_ut::UnwrapOrNull<Stream>(streamA))->models_.erase((Model *)model);
+    (rt_ut::UnwrapOrNull<Stream>(streamA))->models_.erase((Model*)model);
     error = rtStreamDestroy(streamA);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -5403,12 +5403,12 @@ TEST_F(ApiDavidTest, test_cmo_task_on_david)
     stream_->SetSqBaseAddr(newSqAddr);
     error = rtModelCreate(&model, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtCmoAddrTaskLaunch(reinterpret_cast<void *>(&cmoAddrInfo), destMax, cmoOpCode, streamHandle_, 0);
+    error = rtCmoAddrTaskLaunch(reinterpret_cast<void*>(&cmoAddrInfo), destMax, cmoOpCode, streamHandle_, 0);
     EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
 
     stream_->SetModel((Model *)model);
     stream_->SetLatestModlId(((Model *)model)->Id_());
-    error = rtCmoAddrTaskLaunch(reinterpret_cast<void *>(&cmoAddrInfo), destMax, cmoOpCode, streamHandle_, 0);
+    error = rtCmoAddrTaskLaunch(reinterpret_cast<void*>(&cmoAddrInfo), destMax, cmoOpCode, streamHandle_, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -5996,9 +5996,11 @@ TEST_F(ApiDavidTest, test_event_record_isNewMode)
 
     error = rtEventCreateWithFlag(&event, RT_EVENT_WITH_FLAG);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Event *evt= rt_ut::UnwrapOrNull<Event>(event);
+    Event* evt = rt_ut::UnwrapOrNull<Event>(event);
     evt->isNewMode_ = true;
-    MOCKER_CPP_VIRTUAL(rt_ut::UnwrapOrNull<Stream>(stream), &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(rt_ut::UnwrapOrNull<Stream>(stream), &Stream::Synchronize)
+        .stubs()
+        .will(returnValue(RT_ERROR_NONE));
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(2 * sizeof(rtDavidSqe_t));
     uint64_t oldSqAddr = (rt_ut::UnwrapOrNull<Stream>(stream))->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
@@ -6067,7 +6069,7 @@ TEST_F(ApiDavidTest, test_event_wait_before_record)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     stream_->SetSqBaseAddr(oldSqAddr);
 
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(stream_->taskResMang_));
+    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(stream_->taskResMang_));
     taskResMang->ResetTaskRes();
     Event *eventPtr = rt_ut::UnwrapOrNull<Event>(event);
     eventPtr->waitTaskMap_.clear();
@@ -6314,7 +6316,7 @@ TEST_F(ApiDavidTest, memset_async)
     error = rtMalloc(&devPtr, memsize+1, RT_MEMORY_HBM, DEFAULT_MODULEID);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    rtFlushCache(devPtr, memsize+1);
+    rtFlushCache(devPtr, memsize + 1);
 
     error = rtMemsetAsync(devPtr, memsize+1, 0, memsize+1, streamHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -6653,7 +6655,7 @@ TEST_F(ApiDavidTest, test_event_kinds_task_on_david)
 
     Event evt;
     MOCKER_CPP_VIRTUAL(evt, &Event::TryFreeEventIdAndCheckCanBeDelete).stubs().will(returnValue(true));
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
+    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
     taskResMang->ResetTaskRes();
     Event *eventPtr = rt_ut::UnwrapOrNull<Event>(event);
     eventPtr->waitTaskMap_.clear();
@@ -7117,7 +7119,7 @@ TEST_F(ApiDavidTest, test_memcpy2d_async_task)
     error = rtMalloc(&devPtr, 100, RT_MEMORY_HBM, DEFAULT_MODULEID);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Api *api = Api::Instance();
+    Api* api = Api::Instance();
     MOCKER_CPP_VIRTUAL(api, &Api::MemCopy2DAsync).stubs().will(returnValue(RT_ERROR_NONE));
     error = rtMemcpy2dAsync(hostPtr, 100, devPtr, 100, 10, 1, RT_MEMCPY_DEVICE_TO_HOST, streamHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -7729,7 +7731,7 @@ TEST_F(ApiDavidTest, captureEvent4)
     error = rtStreamCreateWithFlags(&stream1, 0, RT_STREAM_PERSISTENT);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    (rt_ut::UnwrapOrNull<Stream>(stream1))->SetModel(static_cast<Model *>(captureModel));
+    (rt_ut::UnwrapOrNull<Stream>(stream1))->SetModel(static_cast<Model*>(captureModel));
     captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE);
     (rt_ut::UnwrapOrNull<Stream>(stream))->UpdateCaptureStream(rt_ut::UnwrapOrNull<Stream>(stream1));
     (rt_ut::UnwrapOrNull<Stream>(stream))->SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_ACTIVE);
@@ -7768,7 +7770,7 @@ TEST_F(ApiDavidTest, captureEvent6)
     error = rtStreamCreateWithFlags(&stream1, 0, RT_EVENT_DDSYNC);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    (rt_ut::UnwrapOrNull<Stream>(stream1))->SetModel(static_cast<Model *>(captureModel));
+    (rt_ut::UnwrapOrNull<Stream>(stream1))->SetModel(static_cast<Model*>(captureModel));
     captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE);
     (rt_ut::UnwrapOrNull<Stream>(stream))->UpdateCaptureStream(rt_ut::UnwrapOrNull<Stream>(stream1));
     (rt_ut::UnwrapOrNull<Stream>(stream))->SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_ACTIVE);
@@ -7853,7 +7855,7 @@ TEST_F(ApiDavidTest, modelDebugDotPrintApi)
     task->id = pos;
     task->sqeNum = 1;
     task->u.davidEventRecordTaskInfo.isCountNotify = 1;
-    Event *getEvent = nullptr;
+    Event* getEvent = nullptr;
     CaptureCntNotify cntInfo = {0, 0U};
     error = GetCaptureEventFromTask(static_cast<Context *>(current)->device_, (rt_ut::UnwrapOrNull<Stream>(stream))->Id_(), pos, getEvent, cntInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -9534,9 +9536,7 @@ TEST_F(ApiDavidTest, rtStreamAbort_01) {
         .stubs()
         .will(returnValue(DRV_ERROR_NONE));
 
-    MOCKER_CPP(&StreamSqCqManage::UpdateStreamSqCq)
-        .stubs()
-        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&StreamSqCqManage::UpdateStreamSqCq).stubs().will(returnValue(RT_ERROR_NONE));
 
     error = rtStreamAbort(streamHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -9613,7 +9613,7 @@ TEST_F(ApiDavidTest, memcpy2d_async_success_d2d)
     rtStream_t stm;
     error = rtStreamCreateWithFlags(&stm, 0, RT_STREAM_PERSISTENT);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream * const exeStream = rt_ut::UnwrapOrNull<Stream>(stm);
+    Stream* const exeStream = rt_ut::UnwrapOrNull<Stream>(stm);
 
     uint64_t size = 10;
     uint64_t* realSize = &size;
@@ -9673,7 +9673,7 @@ TEST_F(ApiDavidTest, modelDebugJsonPrintApi)
 
     // 初始化任务管理器
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_DRV_ERR));
-    TaskResManageDavid *taskResMng = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
+    TaskResManageDavid* taskResMng = ((TaskResManageDavid*)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
     uint32_t pos = UINT32_MAX;
 
     // 创建事件记录任务
@@ -9681,7 +9681,9 @@ TEST_F(ApiDavidTest, modelDebugJsonPrintApi)
     task->u.davidEventRecordTaskInfo.isCountNotify = 1;
     Event *getEvent = nullptr;
     CaptureCntNotify cntInfo = {0, 0U};
-    EXPECT_EQ(GetCaptureEventFromTask(ctx->device_, (rt_ut::UnwrapOrNull<Stream>(stream))->Id_(), pos, getEvent, cntInfo), RT_ERROR_NONE);
+    EXPECT_EQ(
+        GetCaptureEventFromTask(ctx->device_, (rt_ut::UnwrapOrNull<Stream>(stream))->Id_(), pos, getEvent, cntInfo),
+        RT_ERROR_NONE);
 
     // 创建事件等待任务
     TaskInfo *task1 = CreateTask(taskResMng, pos, TS_TASK_TYPE_DAVID_EVENT_WAIT, "EVENT_WAIT");
@@ -9798,7 +9800,7 @@ TEST_F(ApiDavidTest, IpcOpenNotifyApi_Fail)
         .with(mockcpp::any(), outBoundP(&phyId, sizeof(uint32_t)))
         .will(returnValue(DRV_ERROR_NONE));
     MOCKER(halResAddrMap).stubs().will(returnValue(DRV_ERROR_NONE));
-        MOCKER(drvDeviceGetPhyIdByIndex).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
+    MOCKER(drvDeviceGetPhyIdByIndex).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
 
     error = apiImpl.IpcOpenNotify(&notify, "notify", 0U);
     EXPECT_EQ(error, RT_ERROR_NONE);

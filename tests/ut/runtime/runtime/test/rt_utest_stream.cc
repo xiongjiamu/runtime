@@ -522,7 +522,7 @@ TEST_F(StreamTest, stream_sync_fail)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelBindStream(model, stream, 0);
-    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
 
     stream_var->SetErrCode(1);
     stream_var->SetNeedSyncFlag(false);
@@ -641,7 +641,7 @@ TEST_F(StreamTest, stream_tearDown_fail)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
     stream_var->pendingNum_.Set(0);
     stream_var->delayRecycleTaskid_.push_back(0);
     std::cout<<"stream create success."<<std::endl;
@@ -672,7 +672,7 @@ TEST_F(StreamTest, stream_tearDownforce_test)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
     stream_var->pendingNum_.Set(1);
     stream_var->delayRecycleTaskid_.push_back(0);
     MOCKER_CPP_VIRTUAL(ctxPtr->device_, &Device::GetDevRunningState).stubs().then(returnValue(1));
@@ -2127,7 +2127,7 @@ TEST_F(StreamTest, stream_taskGrp_status)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     error = stm->UpdateTaskGroupStatus(StreamTaskGroupStatus::BUTT);
     EXPECT_EQ(error, RT_ERROR_STREAM_TASKGRP_STATUS);
 
@@ -2476,7 +2476,7 @@ TEST_F(StreamTest, stream_get_attribute1)
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
     stream = rt_ut::UnwrapOrNull<Stream>(stm);
- 
+
     setvalue.failureMode = RT_STREAM_FAILURE_MODE_CONTINUE_ON_FAILURE; // 假设这是一个有效的失败模式值
     error = rtsStreamSetAttribute(stm, RT_STREAM_ATTR_FAILURE_MODE, &setvalue);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -2513,7 +2513,7 @@ TEST_F(StreamTest, stream_update_stream_sqcq) {
     std::shared_ptr<RawDevice> dev = std::make_shared<RawDevice>(0);
     dev->Init();
     manage.device_ = dev.get();
-    Stream *streamPtr = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* streamPtr = rt_ut::UnwrapOrNull<Stream>(stream);
     manage.UpdateStreamSqCq(streamPtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
     streamPtr->SetSqBaseAddr(1);

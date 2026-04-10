@@ -344,8 +344,7 @@ rtError_t rtKernelLaunchWithHandle(void *hdl, const uint64_t tilingKey, uint32_t
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
     RT_GET_AND_VALIDATE_OBJECT(stm, Stream, streamPtr, true);
-    const rtError_t ret = apiInstance->KernelLaunchWithHandle(
-        hdl, tilingKey, numBlocks, argsInfo, streamPtr, nullptr);
+    const rtError_t ret = apiInstance->KernelLaunchWithHandle(hdl, tilingKey, numBlocks, argsInfo, streamPtr, nullptr);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtKernelLaunchWithHandle);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
@@ -373,8 +372,7 @@ rtError_t rtKernelLaunchWithHandleV2(void *hdl, const uint64_t tilingKey, uint32
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
     RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
-    const rtError_t ret = apiInstance->KernelLaunchWithHandle(
-        hdl, tilingKey, numBlocks, argsInfo, exeStream, cfgInfo);
+    const rtError_t ret = apiInstance->KernelLaunchWithHandle(hdl, tilingKey, numBlocks, argsInfo, exeStream, cfgInfo);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtKernelLaunchWithHandleV2);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
@@ -2282,8 +2280,7 @@ rtError_t rtLabelCreateExV2(rtLabel_t *lbl, rtModel_t mdl, rtStream_t stm)
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(mdl, RT_ERROR_INVALID_VALUE);
     RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
-    const rtError_t error = apiInstance->LabelCreateEx(RtPtrToPtr<Label **>(lbl), static_cast<Model *>(mdl),
-        exeStream);
+    const rtError_t error = apiInstance->LabelCreateEx(RtPtrToPtr<Label**>(lbl), static_cast<Model*>(mdl), exeStream);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -3955,8 +3952,7 @@ rtError_t rtVectorCoreKernelLaunch(const void *stubFunc, uint32_t numBlocks, rtA
     RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
-    const rtError_t err = apiInstance->KernelLaunch(stubFunc, numBlocks,
-        argsInfo, exeStream, flags, cfgInfo, true);
+    const rtError_t err = apiInstance->KernelLaunch(stubFunc, numBlocks, argsInfo, exeStream, flags, cfgInfo, true);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtKernelLaunch);
     launchArg.argCount = 0U;

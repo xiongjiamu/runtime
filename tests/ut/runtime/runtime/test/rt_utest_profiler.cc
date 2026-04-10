@@ -444,7 +444,7 @@ TEST_F(ProfilerTest, NameResource)
     error = rtNameEvent(event, "event1");
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Event *eventPtr = rt_ut::UnwrapOrNull<Event>(event);
+    Event* eventPtr = rt_ut::UnwrapOrNull<Event>(event);
     if (eventPtr->Name_())
     {
         name_length = strlen(eventPtr->Name_());
@@ -1831,7 +1831,7 @@ TEST_F(ProfilerTest, ModelBindStream_ProfilerLog)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::ModelBindStream).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileLogDecorator_->ModelBindStream((Model *)model, stream, 0);
+    error = profiler->apiProfileLogDecorator_->ModelBindStream((Model*)model, stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelDestroy(model);
@@ -1852,7 +1852,6 @@ TEST_F(ProfilerTest, ModelUnbindStream_ProfilerLog)
     device->Init();
     Stream * stream = new Stream(device, 0);
     InitEmbeddedInnerHandle<Stream>(stream);
-
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::ModelUnbindStream).stubs().will(returnValue(RT_ERROR_NONE));
@@ -1907,8 +1906,7 @@ TEST_F(ProfilerTest, StreamWaitEvent_ProfilerLog)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::StreamWaitEvent).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileLogDecorator_->StreamWaitEvent(stream,
-        rt_ut::UnwrapOrNull<Event>(event), 0);
+    error = profiler->apiProfileLogDecorator_->StreamWaitEvent(stream, rt_ut::UnwrapOrNull<Event>(event), 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtEventDestroy(event);
@@ -2307,7 +2305,7 @@ TEST_F(ProfilerTest, UbDbSend)
     Stream * stream = new Stream(device, 0);
     InitEmbeddedInnerHandle<Stream>(stream);
 
-    Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
+    Profiler* profiler = ((Runtime*)Runtime::Instance())->profiler_;
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::UbDbSend).stubs().will(returnValue(RT_ERROR_NONE));
@@ -2327,7 +2325,7 @@ TEST_F(ProfilerTest, UbDbSend_ProfileLog)
     Stream * stream = new Stream(device, 0);
     InitEmbeddedInnerHandle<Stream>(stream);
 
-    Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
+    Profiler* profiler = ((Runtime*)Runtime::Instance())->profiler_;
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::UbDbSend).stubs().will(returnValue(RT_ERROR_NONE));
@@ -2347,7 +2345,7 @@ TEST_F(ProfilerTest, UbDirectSend)
     Stream * stream = new Stream(device, 0);
     InitEmbeddedInnerHandle<Stream>(stream);
 
-    Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
+    Profiler* profiler = ((Runtime*)Runtime::Instance())->profiler_;
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::UbDirectSend).stubs().will(returnValue(RT_ERROR_NONE));
@@ -2367,7 +2365,7 @@ TEST_F(ProfilerTest, UbDirectSend_ProfileLog)
     Stream * stream = new Stream(device, 0);
     InitEmbeddedInnerHandle<Stream>(stream);
 
-    Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
+    Profiler* profiler = ((Runtime*)Runtime::Instance())->profiler_;
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::UbDirectSend).stubs().will(returnValue(RT_ERROR_NONE));
@@ -2415,7 +2413,7 @@ TEST_F(ProfilerTest, fusion_kernel_launch_profile)
     ApiDecorator *apiDecorator_ = new ApiDecorator(oldApi_);
     error = apiDecorator_->FusionLaunch(&fusionInfo, stream, &argsInfo);
     EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
-    Profiler *profiler = new Profiler(oldApi_);
+    Profiler* profiler = new Profiler(oldApi_);
     profiler->Init();
 
     ApiImpl *apiImpl_ = new ApiImpl();

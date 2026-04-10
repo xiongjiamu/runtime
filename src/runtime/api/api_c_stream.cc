@@ -77,7 +77,7 @@ rtError_t rtStreamCreateWithFlags(rtStream_t *stm, int32_t priority, uint32_t fl
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
 
     TIMESTAMP_BEGIN(rtStreamCreate);
-    Stream *realStream = nullptr;
+    Stream* realStream = nullptr;
     const rtError_t ret = apiInstance->StreamCreate(&realStream, priority, flags, nullptr);
     TIMESTAMP_END(rtStreamCreate);
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -323,8 +323,7 @@ rtError_t rtStreamSwitchEx(void *ptr, rtCondition_t condition, void *valuePtr, r
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_GET_AND_VALIDATE_OBJECT(trueStream, Stream, trueExeStream);
     RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
-    const rtError_t error = apiInstance->StreamSwitchEx(ptr, condition, valuePtr, trueExeStream,
-        exeStream, dataType);
+    const rtError_t error = apiInstance->StreamSwitchEx(ptr, condition, valuePtr, trueExeStream, exeStream, dataType);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
 
     return ACL_RT_SUCCESS;
@@ -338,13 +337,13 @@ rtError_t rtStreamSwitchN(void *ptr, uint32_t size, void *valuePtr, rtStream_t *
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
-    std::vector<Stream *> realTrueStreams(elementSize);
+    std::vector<Stream*> realTrueStreams(elementSize);
     for (uint32_t i = 0U; i < elementSize; ++i) {
         RT_GET_AND_VALIDATE_OBJECT(trueStreamPtr[i], Stream, trueExeStream);
         realTrueStreams[i] = trueExeStream;
     }
-    const rtError_t error = apiInstance->StreamSwitchN(ptr, size, valuePtr, realTrueStreams.data(),
-        elementSize, exeStream, dataType);
+    const rtError_t error =
+        apiInstance->StreamSwitchN(ptr, size, valuePtr, realTrueStreams.data(), elementSize, exeStream, dataType);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -384,7 +383,7 @@ rtError_t rtStreamWaitEventWithTimeout(rtStream_t stm, rtEvent_t evt, uint32_t t
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
     RT_GET_AND_VALIDATE_OBJECT(evt, Event, waitEvent);
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
@@ -536,8 +535,7 @@ RTS_API rtError_t rtStreamCreateByGrp(rtStream_t *stm, int32_t priority, uint32_
 
     TIMESTAMP_BEGIN(rtStreamCreateByGrp);
     Stream *realStream = nullptr;
-    const rtError_t ret = apiInstance->StreamCreate(&realStream, priority, flags,
-        RtPtrToPtr<DvppGrp *>(grp));
+    const rtError_t ret = apiInstance->StreamCreate(&realStream, priority, flags, RtPtrToPtr<DvppGrp*>(grp));
     TIMESTAMP_END(rtStreamCreateByGrp);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     *stm = (realStream == nullptr) ? nullptr : reinterpret_cast<rtStream_t>(realStream->GetInnerHandle());

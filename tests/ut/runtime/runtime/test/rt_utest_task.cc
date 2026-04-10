@@ -436,7 +436,7 @@ TEST_F(TaskTest, stream_IsNeedPostProc_true)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
     stream_var->isHasPcieBar_ = true;
     tsk.stream = stream_var;
     stream_var->IsNeedPostProc(&tsk);
@@ -456,7 +456,7 @@ TEST_F(TaskTest, stream_IsNeedPostProc_false)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
     tsk.stream = stream_var;
     tsk.type = TS_TASK_TYPE_FFTS_PLUS;
     stream_var->IsNeedPostProc(&tsk);
@@ -877,7 +877,7 @@ TEST_F(TaskTest, davinci_kernel_task_ref_module)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Device *dev = (rt_ut::UnwrapOrNull<Stream>(stream))->Device_();
+    Device* dev = (rt_ut::UnwrapOrNull<Stream>(stream))->Device_();
     {
         TaskInfo task = {};
         InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
@@ -1206,7 +1206,7 @@ TEST_F(TaskTest, stars_callback_launch)
     ToConstructSqe(&task, &starsSqe);
     RtStarsHostfuncCallbackSqe *sqe = &(starsSqe.callbackSqe);
 
-    MOCKER_CPP_VIRTUAL((NpuDriver *)(stream_->Device_()->Driver_()), &NpuDriver::GetRunMode)
+    MOCKER_CPP_VIRTUAL((NpuDriver*)(stream_->Device_()->Driver_()), &NpuDriver::GetRunMode)
         .stubs()
         .will(returnValue((uint32_t)RT_RUN_MODE_ONLINE));
 
@@ -2531,7 +2531,7 @@ TEST_F(TaskTest, RemoteWaitTask)
     ret = rtGetEventID(event, &evtId);
     TaskInfo remoteWaitTask = {};
     InitByStream(&remoteWaitTask, stream_);
-    Event *evt = rt_ut::UnwrapOrNull<Event>(event);
+    Event* evt = rt_ut::UnwrapOrNull<Event>(event);
     ret = RemoteEventWaitTaskInit(&remoteWaitTask, evt, 0, evtId);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     rtCommand_t cmd = {};
@@ -2578,7 +2578,7 @@ TEST_F(TaskTest, Subscribe)
     cbSubscribe->DeleteAll();
     cbSubscribe->DeleteAll();
 
-    Event *evt1 = event_;
+    Event* evt1 = event_;
     cbSubscribeInfo subscribeInfo1 = {threadId, stm, sqId, cqId, groupId, evt1};
     cbSubscribe->subscribeMapByStreamId_[key] = subscribeInfo1;
     // CbSubscribe::GetSqIdByStreamId
@@ -2898,7 +2898,7 @@ TEST_F(TaskTest, stars_memcpy_async_miniv3_offline)
 
     rtStarsSqe_t sqe;
     InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
-    ((RawDevice *)((rt_ut::UnwrapOrNull<Stream>(stream))->device_))->driver_ = drv;
+    ((RawDevice*)((rt_ut::UnwrapOrNull<Stream>(stream))->device_))->driver_ = drv;
 
     rtInstance->isRk3588Cpu_ = true;
     error = MemcpyAsyncTaskInitV3(&task, kind, src, dst, count, 0, NULL);
