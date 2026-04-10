@@ -700,6 +700,7 @@ static const std::unordered_map<uint16_t, std::string> moduleNameMap = {
 const std::string& ErrorcodeManage::GetModuleName(const uint16_t moduleId) const {
     static const std::string unknown = "UNKNOWN";
     auto it = moduleNameMap.find(moduleId);
+    RT_LOG(ER_LOG_ERROR, "get moduleName from RT_GET_MODULE_NAME, moduleName=%s.", it != moduleNameMap.end() ? it->second : unknown);
     return it != moduleNameMap.end() ? it->second : unknown;
 }
 }
