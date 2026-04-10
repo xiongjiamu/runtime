@@ -307,8 +307,6 @@ public:
     rtError_t SnapShotProcessRestore() override;
     rtError_t SnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void *args) override;
     rtError_t SnapShotCallbackUnregister(rtSnapShotStage stage, rtSnapShotCallBack callback) override;
-    rtError_t DeviceGetStreamlist(int32_t devId, rtStreamlistType_t type, rtStreamlist_t *stmList) override;
-    rtError_t DeviceGetModelList(int32_t devId, rtModelList_t *mdlList) override;
     rtError_t DeviceGetStreamPriorityRange(int32_t * const leastPriority, int32_t * const greatestPriority) override;
     rtError_t GetDeviceInfo(const uint32_t deviceId, const int32_t moduleType, const int32_t infoType,
         int64_t * const val) override;
@@ -406,7 +404,6 @@ public:
     rtError_t GetFreeStreamNum(uint32_t * const streamCount) override;
     rtError_t GetAvailEventNum(uint32_t * const eventCount) override;
     rtError_t GetTaskIdAndStreamID(uint32_t * const taskId, uint32_t * const streamId) override;
-    rtError_t GetMaxModelNum(uint32_t * const maxModelCount) override;
 
     // model
     rtError_t ModelCreate(Model ** const mdl, const uint32_t flag) override;

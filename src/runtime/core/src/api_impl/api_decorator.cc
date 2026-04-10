@@ -388,11 +388,6 @@ rtError_t ApiDecorator::GetTaskIdAndStreamID(uint32_t * const taskId, uint32_t *
     return impl_->GetTaskIdAndStreamID(taskId, streamId);
 }
 
-rtError_t ApiDecorator::GetMaxModelNum(uint32_t * const maxModelCount)
-{
-    return impl_->GetMaxModelNum(maxModelCount);
-}
-
 rtError_t ApiDecorator::GetStreamId(Stream * const stm, int32_t * const streamId)
 {
     return impl_->GetStreamId(stm, streamId);
@@ -2347,16 +2342,6 @@ rtError_t ApiDecorator::WriteValuePtr(void * const writeValueInfo, Stream * cons
     void * const pointedAddr)
 {
     return impl_->WriteValuePtr(writeValueInfo, stm, pointedAddr);
-}
-
-rtError_t ApiDecorator::DeviceGetStreamlist(int32_t devId, rtStreamlistType_t type, rtStreamlist_t *stmList)
-{
-    return impl_->DeviceGetStreamlist(devId, type, stmList);
-}
-
-rtError_t ApiDecorator::DeviceGetModelList(int32_t devId, rtModelList_t *mdlList)
-{
-    return impl_->DeviceGetModelList(devId, mdlList);
 }
 
 rtError_t ApiDecorator::CntNotifyCreate(const int32_t deviceId, CountNotify ** const retCntNotify, const uint32_t flag)
