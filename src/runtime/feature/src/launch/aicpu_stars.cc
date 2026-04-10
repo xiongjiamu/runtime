@@ -171,6 +171,7 @@ ERROR_RECYCLE:
 rtError_t StreamLaunchCpuKernel(const rtKernelLaunchNames_t* const launchNames, const uint32_t coreDim,
     const rtArgsEx_t* const argsInfo, Stream* const stm, const uint32_t flag, const uint64_t timeout)
 {
+    UNUSED(timeout);
     rtError_t error = RT_ERROR_NONE;
     Context* const curCtx = stm->Context_();
     ArgLoader* const devArgLdr = curCtx->Device_()->ArgLoader_();
@@ -221,7 +222,6 @@ rtError_t StreamLaunchCpuKernel(const rtKernelLaunchNames_t* const launchNames, 
     // Set kernel type and flags
     aicpuKernelType = ((flag & RT_KERNEL_CUSTOM_AICPU) != 0U) ? TS_AICPU_KERNEL_CUSTOM_AICPU : TS_AICPU_KERNEL_AICPU;
     aicpuTaskInfo->aicpuKernelType = static_cast<uint8_t>(aicpuKernelType);
-    aicpuTask->timeout = timeout;
 
     // Submit task
     error = curCtx->Device_()->SubmitTask(kernTask, curCtx->TaskGenCallback_());
