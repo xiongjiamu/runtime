@@ -67,19 +67,19 @@ static void InitStreamInfo(RtIniAttributes& iniAttrs, fe::PlatFormInfos* platInf
 void ParseIniFile(const std::string& socVersion, RtIniAttributes& iniAttrs)
 {
     if (socVersion.empty()) {
-        RT_LOG(RT_LOG_ERROR, "socVersion is empty.");
+        RT_LOG(RT_LOG_WARNING, "socVersion is empty, skip ini parse.");
         return;
     }
 
     if (fe::PlatformInfoManager::Instance().InitializePlatformInfo() != 0U) {
-        RT_LOG(RT_LOG_ERROR, "init failed.");
+        RT_LOG(RT_LOG_WARNING, "InitializePlatformInfo failed, skip ini parse.");
         return;
     }
 
     fe::OptionalInfos optInfos;
     fe::PlatFormInfos platInfos;
     if (fe::PlatformInfoManager::Instance().GetPlatformInfos(socVersion, platInfos, optInfos) != 0U) {
-        RT_LOG(RT_LOG_ERROR, "Get infos failed.");
+        RT_LOG(RT_LOG_WARNING, "GetPlatformInfos failed for socVersion[%s], skip ini parse.", socVersion.c_str());
         return;
     }
 
