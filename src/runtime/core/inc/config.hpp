@@ -43,6 +43,7 @@ private:
     static void InitHardwareInfoDc();
     static void InitHardwareInfoCloudV2();
     static void InitHardwareInfo950();
+    static void InitHardwareInfo350();
     static void InitHardwareInfo910_5591();
     static void InitHardwareInfoMiniV3();
     static void InitHardwareInfoAscend031();

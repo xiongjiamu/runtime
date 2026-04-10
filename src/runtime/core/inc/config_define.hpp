@@ -218,6 +218,14 @@ constexpr uint32_t BANDWITH_MBS = 1024U * 1024U;
 #define PLATFORMCONFIG_DAVID_950DT_950Y        PLAT_COMBINE((static_cast<uint32_t>(ARCH_V100)), \
  	                                                     (static_cast<uint32_t>(CHIP_DAVID)), \
  	                                                     (static_cast<uint32_t>(PG_VER_BIN35)))
+
+#define PLATFORMCONFIG_DAVID_350_354F        PLAT_COMBINE((static_cast<uint32_t>(ARCH_V100)), \
+ 	                                                     (static_cast<uint32_t>(CHIP_DV100_LITE)), \
+ 	                                                     (static_cast<uint32_t>(PGLITE_VER_BIN0)))
+
+#define PLATFORMCONFIG_DAVID_350_355E        PLAT_COMBINE((static_cast<uint32_t>(ARCH_V100)), \
+ 	                                                     (static_cast<uint32_t>(CHIP_DV100_LITE)), \
+ 	                                                     (static_cast<uint32_t>(PGLITE_VER_BIN1)))
 #if defined(__cplusplus)
 }
 #endif
