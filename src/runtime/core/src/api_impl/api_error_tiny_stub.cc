@@ -241,12 +241,6 @@ rtError_t ApiErrorDecorator::IpcGetEventHandle(IpcEvent * const evt, rtIpcEventH
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
-rtError_t ApiErrorDecorator::IpcOpenEventHandle(rtIpcEventHandle_t *handle, IpcEvent** const event)
-{
-    UNUSED(event);
-    UNUSED(handle);
-    return RT_ERROR_FEATURE_NOT_SUPPORT;
-}
 rtError_t ApiErrorDecorator::GetXpuDevCount(const rtXpuDevType devType, uint32_t *devCount)
 {
     UNUSED(devType);

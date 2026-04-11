@@ -162,7 +162,7 @@ set(libruntime_api_src_files_exclude_for_tiny
     ${RUNTIME_DIR}/src/runtime/api/api_c_uvm.cc
 )
 
-set(libruntime_api_src_files_include_for_tiny
+ set(libruntime_api_src_files_include_for_tiny
     ${RUNTIME_DIR}/src/runtime/api/api_c_tiny_stub.cc
 )
 
