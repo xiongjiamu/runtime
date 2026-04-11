@@ -50,7 +50,7 @@ void ConstructDavidCmoSqe(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSq
         "task_sn=%u, cmo_id=%u.",
         static_cast<uint32_t>(sqe->header.ptrMode), static_cast<uint32_t>(sqe->u.strideMode2.lengthInner),
         static_cast<uint32_t>(sqe->opcode), taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(),
-        taskInfo->id, taskInfo->taskSn, taskInfo->cmoId);
+        taskInfo->id, taskInfo->taskSn, sqe->cmoId);
     PrintDavidSqe(davidSqe, "CmoTask");
 }
 
