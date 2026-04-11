@@ -67,13 +67,13 @@ rtError_t CtrlSQ::CreateCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam &par
     error = ctrlMsgHandlerArr[idx](taskInfo, param);
     ERROR_PROC_RETURN_MSG_INNER(error,
                                 (void)device_->GetTaskFactory()->Recycle(taskInfo);,
-                                "Failed to set up ctrl msg, error=%#x.", static_cast<uint32_t>(error));
-    RT_LOG(RT_LOG_INFO, "Ctrl msg create success, msgType=%u.", idx);
+                                "Failed to set up ctrl msg, msg_type=%u, error=%#x.", idx, static_cast<uint32_t>(error));
 
     error = device_->SubmitTask(taskInfo, param.sendParam.callback, msgId, param.sendParam.timeout);
     ERROR_PROC_RETURN_MSG_INNER(error,
                                 (void)device_->GetTaskFactory()->Recycle(taskInfo);,
-                                "Failed to submit task, error=%#x.", static_cast<uint32_t>(error));
+                                "Failed to submit task, msg_type=%u, error=%#x.", idx, static_cast<uint32_t>(error));
+    
     RT_LOG(RT_LOG_INFO, "Ctrl msg send success, msgType=%u.", idx);
     return error;
 }
@@ -100,14 +100,14 @@ rtError_t CtrlSQ::CreateDavidCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam
                                 TaskUnInitProc(taskInfo);
                                 TaskRollBack(stream_, pos);
                                 stream_->StreamUnLock();,
-                                "Failed to set up ctrl msg, error=%#x.", static_cast<uint32_t>(error));
+                                "Failed to set up ctrl msg, msg_type=%u, error=%#x.", idx, static_cast<uint32_t>(error));
 
     error = DavidSendTask(taskInfo, stream_);
     ERROR_PROC_RETURN_MSG_INNER(error,
                                 TaskUnInitProc(taskInfo);
                                 TaskRollBack(stream_, pos);
                                 stream_->StreamUnLock();,
-                                "Failed to submit task, error=%#x.", static_cast<uint32_t>(error));
+                                "Failed to submit task, msg_type=%u, error=%#x.", idx, static_cast<uint32_t>(error));
     stream_->StreamUnLock();
     if (msgId != nullptr && taskInfo != nullptr) {
         *msgId = taskInfo->taskSn;
