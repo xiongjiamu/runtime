@@ -34,6 +34,8 @@ static void UpdateTaskToSqeFunc(void)
     v201Func[TS_TASK_TYPE_DQS_CONDITION_COPY] = &ConstructSqeForDqsConditionCopyTask;
     v201Func[TS_TASK_TYPE_DQS_FRAME_ALIGN] = &ConstructSqeForDqsFrameAlignTask;
 
+    // update v201 aic task
+    v201Func[TS_TASK]
     return;
 }
 
