@@ -411,14 +411,17 @@ TEST_F(ApiImplTest, apiimpl_stream_test)
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtInstance->SetChipType(CHIP_ADC);
     GlobalContainer::SetRtChipType(CHIP_ADC);
+    rtInstance->UpdateDevProperties(CHIP_ADC, "");
     error = apiImpl.GetMaxStreamAndTask(0, &maxStrCount, &maxTaskCount);
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtInstance->SetChipType(CHIP_610LITE);
     GlobalContainer::SetRtChipType(CHIP_610LITE);
+    rtInstance->UpdateDevProperties(CHIP_610LITE, "");
     error = apiImpl.GetMaxStreamAndTask(1, &maxStrCount, &maxTaskCount);
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
+    rtInstance->UpdateDevProperties(chipType, "");
 
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);

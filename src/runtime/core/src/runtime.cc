@@ -1081,8 +1081,7 @@ rtError_t Runtime::InitProgramAllocator()
         if (IS_SUPPORT_CHIP_FEATURE(chipType_, RtOptionalFeatureType::RT_FEATURE_KERNEL_DOT_PROGRAM_ALLOCATOR)) {
             maxProgramNum_ = 20000U;
         }
-        DevProperties logProps;
-        GET_DEV_PROPERTIES(chipType_, logProps);
+        const DevProperties &logProps = GetCurChipProperties();
         RT_LOG(
             RT_LOG_DEBUG, "run mode = %u [0:offline, 1:online], max program num %u, rtsqDepth=%u.", runMode,
             maxProgramNum_, logProps.rtsqDepth);
