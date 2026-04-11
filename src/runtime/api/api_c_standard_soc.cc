@@ -9,6 +9,7 @@
  */
 #include "api_c.h"
 #include "api.hpp"
+#include "api_event.hpp"
 #include "base.hpp"
 #include "prof_ctrl_callback_manager.hpp"
 #include "error_message_manage.hpp"
@@ -38,6 +39,7 @@ TIMESTAMP_EXTERN(CmoAddrTaskLaunch);
 TIMESTAMP_EXTERN(CmoTaskLaunch);
 TIMESTAMP_EXTERN(rtNpuGetFloatStatus);
 TIMESTAMP_EXTERN(rtNpuClearFloatStatus);
+FORDUMP_EXTERN(rtIpcOpenEventHandle);
 }
 }
 
@@ -1329,6 +1331,7 @@ rtError_t rtIpcGetEventHandle(rtEvent_t event, rtIpcEventHandle_t *handle)
 VISIBILITY_DEFAULT
 rtError_t rtIpcOpenEventHandle(rtIpcEventHandle_t handle, rtEvent_t *event)
 {
+    FORDUMP_BEGIN(rtIpcOpenEventHandle);
     RT_LOG(RT_LOG_INFO, "rtIpcOpenEventHandle start");
     const Runtime * const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
@@ -1337,12 +1340,13 @@ rtError_t rtIpcOpenEventHandle(rtIpcEventHandle_t handle, rtEvent_t *event)
         RT_LOG(RT_LOG_WARNING, "Chip type(%d) does not support rtIpcOpenEventHandle api.", chipType);
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    ApiEvent * const apiEventInstance = ApiEvent::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiEventInstance);
     rtIpcEventHandle_t *eventHandle = &handle;
-    const rtError_t error = apiInstance->IpcOpenEventHandle(eventHandle, RtPtrToPtr<IpcEvent **>(event));
+    const rtError_t error = apiEventInstance->IpcOpenEventHandle(eventHandle, RtPtrToPtr<IpcEvent **>(event));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     RT_LOG(RT_LOG_INFO, "rtIpcOpenEventHandle end");
+    FORDUMP_END(rtIpcOpenEventHandle);
     return error;
 }
 
