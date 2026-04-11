@@ -1340,8 +1340,8 @@ TEST_F(StarsTaskTest, TransExeTimeoutCfgToKernelCredit_Test)
     rtInstance->SetSocType(SOC_AS31XM1X);
     RtTimeoutConfig originTimeout;
     originTimeout.isCfgOpExcTaskTimeout = Runtime::Instance()->timeoutConfig_.isCfgOpExcTaskTimeout;
-    originTimeout.isOpTimeoutMs = Runtime::Instance()->timeoutConfig_.isOpTimeoutMs;
     originTimeout.opExcTaskTimeout = Runtime::Instance()->timeoutConfig_.opExcTaskTimeout;
+    originTimeout.isOpTimeoutMs = Runtime::Instance()->timeoutConfig_.isOpTimeoutMs;
 
     rtInstance->timeoutConfig_.isCfgOpExcTaskTimeout = true;
     rtInstance->timeoutConfig_.opExcTaskTimeout = 10;
@@ -1360,9 +1360,8 @@ TEST_F(StarsTaskTest, TransExeTimeoutCfgToKernelCredit_Test)
 
     rtInstance->SetSocType(socType);
     Runtime::Instance()->timeoutConfig_.isCfgOpExcTaskTimeout = originTimeout.isCfgOpExcTaskTimeout;
-    Runtime::Instance()->timeoutConfig_.isOpTimeoutMs =  originTimeout.isOpTimeoutMs;
     Runtime::Instance()->timeoutConfig_.opExcTaskTimeout = originTimeout.opExcTaskTimeout;
-    Runtime::Instance()->->timeoutConfig_.isOpTimeoutMs = fasle;
+    Runtime::Instance()->timeoutConfig_.isOpTimeoutMs =  originTimeout.isOpTimeoutMs;
 }
 
 TEST_F(StarsTaskTest, streamclear_ConstructSqe)
