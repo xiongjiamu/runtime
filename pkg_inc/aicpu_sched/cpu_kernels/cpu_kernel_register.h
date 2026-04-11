@@ -33,10 +33,23 @@ class AICPU_VISIBILITY CpuKernelRegister {
   std::shared_ptr<CpuKernel> GetCpuKernel(const std::string &op_type);
 
   /*
+   * get cpu kernel V2.
+   * param op_type: the op type of kernel
+   * @return shared_ptr<CpuKernel>: cpu kernel ptr
+   */
+  std::shared_ptr<CpuKernel> GetCpuKernelV2(const std::string &op_type);
+
+  /*
    * get all cpu kernel registered op types.
    * @return std::vector<string>: all cpu kernel registered op type
    */
   std::vector<std::string> GetAllRegisteredOpTypes() const;
+  
+  /*
+   * get all cpu kernel registered op types V2.
+   * @return std::vector<string>: all cpu kernel registered op type
+   */
+  std::vector<std::string> GetAllRegisteredOpTypesV2() const;
 
   /*
    * run cpu kernel.
@@ -44,6 +57,13 @@ class AICPU_VISIBILITY CpuKernelRegister {
    * @return uint32_t: 0->success other->failed
    */
   uint32_t RunCpuKernel(CpuKernelContext &ctx);
+
+  /*
+   * run cpu kernel V2.
+   * param ctx: context of kernel
+   * @return uint32_t: 0->success other->failed
+   */
+  uint32_t RunCpuKernelV2(CpuKernelContext &ctx);
 
   /*
    * run async cpu kernel.
@@ -57,6 +77,19 @@ class AICPU_VISIBILITY CpuKernelRegister {
                              const uint8_t wait_type,
                              const uint32_t wait_id,
                              std::function<uint32_t()> cb);
+
+  /*
+   * run async cpu kernel V2.
+   * @param ctx: context of kernel
+   * @param wait_type : event wait type
+   * @param wait_id : event wait id
+   * @param cb : callback function
+   * @return uint32_t: 0->success other->failed
+   */
+  uint32_t RunCpuKernelAsyncV2(CpuKernelContext &ctx,
+                               const uint8_t wait_type,
+                               const uint32_t wait_id,
+                               std::function<uint32_t()> cb);
 
   // CpuKernel registration function to register different types of kernel to
   // the factory
@@ -84,7 +117,17 @@ class AICPU_VISIBILITY CpuKernelRegister {
   void Register(const std::string &type, const KERNEL_CREATOR_FUN &fun);
 
  private:
+  uint32_t RunCpuKernelCommon(CpuKernelContext &ctx);
+  uint32_t SetAsyncKernelContext(const std::string &type, const uint8_t wait_type,
+ 	                               const uint32_t wait_id);
+ 	std::shared_ptr<AsyncNotifyInfo> CreateNotifyInfo(const uint8_t wait_type,
+ 	                                                  const uint32_t wait_id);
+  uint32_t RunCpuKernelAsyncCommon(CpuKernelContext &ctx,
+                                   const uint8_t wait_type,
+                                   const uint32_t wait_id,
+                                   std::function<uint32_t()> cb);
   std::map<std::string, KERNEL_CREATOR_FUN> creatorMap_;  // kernel map
+  std::map<std::string, KERNEL_CREATOR_FUN> creatorMapV2_;  // kernel map V2
 };
 }  // namespace aicpu
 #endif  // AICPU_CONTEXT_INC_REGISTAR_H_
