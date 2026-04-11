@@ -40,6 +40,7 @@ static void ConstructDavidAICpuSqeForDavinciTaskResFieldPart(RtDavidStarsAicpuKe
     if (stm->IsDebugRegister() && stm->GetBindFlag()) {
         sqe->debugDumpEn = 1U;
     }
+    return;
 }
 
 static void ConstructDavidAICpuSqeForDavinciTaskResField(AicpuTaskInfo *const aicpuTaskInfo, rtDavidSqe_t *const davidSqe,
@@ -80,7 +81,7 @@ static void FillTopicType(RtDavidStarsAicpuKernelSqe * const sqe, const uint32_t
         sqe->header.type = RT_DAVID_SQE_TYPE_AICPU_D;
         sqe->topicType = TOPIC_TYPE_DEVICE_AICPU_ONLY;
     }
-
+    return;
 }
 
 void ConstructDavidAICpuSqeForDavinciTaskBase(TaskInfo *const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr)
@@ -230,7 +231,7 @@ void ConstructAicpuSubSqeBase(TaskInfo * const taskInfo, rtDavidSqe_t * const da
     }
 
     RT_LOG(RT_LOG_INFO, "taskIdx=%u, sqeIndex=%u, aicpuIndex=%u, kfcArgsFmtOffset=%hu, kernelFlag=%u, aicpuKernelType=%hu.",
-        taskIdx, sqeIndex, aicpuIndex, sqe->res4, kernelFlag, aicpuKernelType);
+        taskIdx, sqeIndex, aicpuIndex, sqe->res5, kernelFlag, aicpuKernelType);
 
     return;
 }
