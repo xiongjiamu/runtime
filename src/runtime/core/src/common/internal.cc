@@ -98,7 +98,7 @@ rtError_t GetValidatedLabel(void *handle, Label *&outRealObj, bool defaultObject
     return RT_ERROR_NONE;
 }
 
-rtError_t GetValidatedLabelArray(void *const *handles, size_t count, std::vector<Label *> &outRealObjs)
+rtError_t GetValidatedLabelArray(rtLabel_t *handles, size_t count, std::vector<Label *> &outRealObjs)
 {
     outRealObjs.clear();
     if (handles == nullptr) {

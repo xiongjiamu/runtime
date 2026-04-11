@@ -41,9 +41,7 @@ rtError_t rtSetModelName(rtModel_t mdl, const char_t *mdlName)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Model *realModel = nullptr;
-    const rtError_t validateRet = GetValidatedModel(mdl, realModel);
-    ERROR_RETURN_WITH_EXT_ERRCODE(validateRet);
+    RT_GET_AND_VALIDATE_MODEL(mdl, realModel);
     const rtError_t error = apiInstance->ModelNameSet(realModel, mdlName);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
@@ -55,9 +53,7 @@ rtError_t rtModelExecuteSync(rtModel_t mdl, rtStream_t stm, uint32_t flag, int32
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Model *realModel = nullptr;
-    const rtError_t validateRet = GetValidatedModel(mdl, realModel);
-    ERROR_RETURN_WITH_EXT_ERRCODE(validateRet);
+    RT_GET_AND_VALIDATE_MODEL(mdl, realModel);
     const rtError_t error = apiInstance->ModelExecute(realModel,
         RtPtrToPtr<Stream *>(stm), flag, timeout);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
@@ -79,9 +75,7 @@ rtError_t rtsModelBindStream(rtModel_t mdl, rtStream_t stm, uint32_t flag)
         ACL_ERROR_RT_PARAM_INVALID, flag, std::to_string(RT_MODEL_STREAM_FLAG_HEAD) + " or " + std::to_string(RT_MODEL_STREAM_FLAG_DEFAULT));
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Model *realModel = nullptr;
-    const rtError_t validateRet = GetValidatedModel(mdl, realModel);
-    ERROR_RETURN_WITH_EXT_ERRCODE(validateRet);
+    RT_GET_AND_VALIDATE_MODEL(mdl, realModel);
     Stream *bindStream = RtPtrToPtr<Stream *>(stm);
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((bindStream != nullptr) &&
         ((bindStream->Flags() & RT_STREAM_PERSISTENT) == 0), RT_ERROR_INVALID_VALUE,
@@ -105,9 +99,7 @@ rtError_t rtsEndGraph(rtModel_t mdl, rtStream_t stm)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Model *realModel = nullptr;
-    const rtError_t validateRet = GetValidatedModel(mdl, realModel);
-    ERROR_RETURN_WITH_EXT_ERRCODE(validateRet);
+    RT_GET_AND_VALIDATE_MODEL(mdl, realModel);
     rtError_t error = apiInstance->SetStreamSqLockUnlock(RtPtrToPtr<Stream *>(stm), false);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     error = apiInstance->ModelEndGraph(realModel, RtPtrToPtr<Stream *>(stm), 0U);
@@ -140,9 +132,7 @@ rtError_t rtsModelExecute(rtModel_t mdl, int32_t timeout)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Model *realModel = nullptr;
-    const rtError_t validateRet = GetValidatedModel(mdl, realModel);
-    ERROR_RETURN_WITH_EXT_ERRCODE(validateRet);
+    RT_GET_AND_VALIDATE_MODEL(mdl, realModel);
     const rtError_t error = apiInstance->ModelExecuteSync(realModel, timeout);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
@@ -154,9 +144,7 @@ rtError_t rtsModelExecuteAsync(rtModel_t mdl, rtStream_t stm)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Model *realModel = nullptr;
-    const rtError_t validateRet = GetValidatedModel(mdl, realModel);
-    ERROR_RETURN_WITH_EXT_ERRCODE(validateRet);
+    RT_GET_AND_VALIDATE_MODEL(mdl, realModel);
     const rtError_t error = apiInstance->ModelExecuteAsync(realModel, RtPtrToPtr<Stream *>(stm));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
@@ -189,9 +177,7 @@ rtError_t rtsLabelSwitchListCreate(rtLabel_t *labels, size_t num, void **labelLi
     COND_RETURN_WITH_EXT_ERRCODE(((num == 0U) || (num > static_cast<size_t>(MAX_UINT16_NUM))), RT_ERROR_INVALID_VALUE,
         "Invalid label num, current num=%zu, valid range is (0, %u].",
         num, MAX_UINT16_NUM);
-    std::vector<Label *> realLabels;
-    const rtError_t validateRet = GetValidatedLabelArray(reinterpret_cast<void *const *>(labels), num, realLabels);
-    ERROR_RETURN_WITH_EXT_ERRCODE(validateRet);
+    RT_GET_AND_VALIDATE_LABEL_ARRAY(labels, num, realLabels);
     const rtError_t error = apiInstance->LabelSwitchListCreate(realLabels.data(), num, labelList);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
@@ -226,9 +212,7 @@ rtError_t rtsModelGetName(rtModel_t mdl, const uint32_t maxLen, char_t * const m
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Model *realModel = nullptr;
-    const rtError_t validateRet = GetValidatedModel(mdl, realModel);
-    ERROR_RETURN_WITH_EXT_ERRCODE(validateRet);
+    RT_GET_AND_VALIDATE_MODEL(mdl, realModel);
     const rtError_t error = apiInstance->ModelGetName(realModel, maxLen, mdlName);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;

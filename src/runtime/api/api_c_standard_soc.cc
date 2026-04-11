@@ -614,9 +614,7 @@ rtError_t rtModelGetNodes(rtModel_t mdl, uint32_t * const num)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Model *realModel = nullptr;
-    const rtError_t validateRet = GetValidatedModel(mdl, realModel);
-    ERROR_RETURN_WITH_EXT_ERRCODE(validateRet);
+    RT_GET_AND_VALIDATE_MODEL(mdl, realModel);
     const rtError_t error = apiInstance->ModelGetNodes(realModel, num);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
@@ -635,9 +633,7 @@ rtError_t rtModelDebugDotPrint(rtModel_t mdl)
 
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Model *realModel = nullptr;
-    const rtError_t validateRet = GetValidatedModel(mdl, realModel);
-    ERROR_RETURN_WITH_EXT_ERRCODE(validateRet);
+    RT_GET_AND_VALIDATE_MODEL(mdl, realModel);
     const rtError_t error = apiInstance->ModelDebugDotPrint(realModel);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
@@ -656,9 +652,7 @@ rtError_t rtModelDebugJsonPrint(rtModel_t mdl, const char* path, uint32_t flags)
 
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Model *realModel = nullptr;
-    const rtError_t validateRet = GetValidatedModel(mdl, realModel);
-    ERROR_RETURN_WITH_EXT_ERRCODE(validateRet);
+    RT_GET_AND_VALIDATE_MODEL(mdl, realModel);
     const rtError_t error = apiInstance->ModelDebugJsonPrint(realModel, path, flags);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
@@ -679,9 +673,7 @@ rtError_t rtStreamAddToModel(rtStream_t stm, rtModel_t captureMdl)
 
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Model *realModel = nullptr;
-    const rtError_t validateRet = GetValidatedModel(captureMdl, realModel);
-    ERROR_RETURN_WITH_EXT_ERRCODE(validateRet);
+    RT_GET_AND_VALIDATE_MODEL(captureMdl, realModel);
     const rtError_t error = apiInstance->StreamAddToModel(static_cast<Stream *>(stm), realModel);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
@@ -692,9 +684,7 @@ rtError_t rtModelUpdate(rtModel_t mdl)
 {
     Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Model *realModel = nullptr;
-    const rtError_t validateRet = GetValidatedModel(mdl, realModel);
-    ERROR_RETURN_WITH_EXT_ERRCODE(validateRet);
+    RT_GET_AND_VALIDATE_MODEL(mdl, realModel);
     const rtError_t error = apiInstance->ModelUpdate(realModel);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
@@ -1465,9 +1455,7 @@ VISIBILITY_DEFAULT
 rtError_t rtModelDestroyRegisterCallback(rtModel_t const mdl, rtCallback_t fn, void *ptr) {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Model *realModel = nullptr;
-    const rtError_t validateRet = GetValidatedModel(mdl, realModel);
-    ERROR_RETURN_WITH_EXT_ERRCODE(validateRet);
+    RT_GET_AND_VALIDATE_MODEL(mdl, realModel);
     const rtError_t error = apiInstance->ModelDestroyRegisterCallback(realModel, fn, ptr);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
@@ -1477,9 +1465,7 @@ VISIBILITY_DEFAULT
 rtError_t rtModelDestroyUnregisterCallback(rtModel_t const mdl, rtCallback_t fn) {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Model *realModel = nullptr;
-    const rtError_t validateRet = GetValidatedModel(mdl, realModel);
-    ERROR_RETURN_WITH_EXT_ERRCODE(validateRet);
+    RT_GET_AND_VALIDATE_MODEL(mdl, realModel);
     const rtError_t error = apiInstance->ModelDestroyUnregisterCallback(realModel, fn);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
@@ -1522,9 +1508,7 @@ rtError_t rtModelGetStreams(rtModel_t const mdl, rtStream_t *streams, uint32_t *
     
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Model *realModel = nullptr;
-    const rtError_t validateRet = GetValidatedModel(mdl, realModel);
-    ERROR_RETURN_WITH_EXT_ERRCODE(validateRet);
+    RT_GET_AND_VALIDATE_MODEL(mdl, realModel);
     const rtError_t error = apiInstance->ModelGetStreams(realModel, RtPtrToPtr<Stream **>(streams), numStreams);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;

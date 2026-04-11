@@ -62,7 +62,7 @@ struct rtInnerObject {
 rtError_t GetValidatedObjectImpl(void *handle, uint64_t expectedMagic, void *&outRealObj, bool defaultObject);
 rtError_t GetValidatedModel(void *handle, Model *&outRealObj, bool defaultObject = false);
 rtError_t GetValidatedLabel(void *handle, Label *&outRealObj, bool defaultObject = false);
-rtError_t GetValidatedLabelArray(void *const *handles, size_t count, std::vector<Label *> &outRealObjs);
+rtError_t GetValidatedLabelArray(rtLabel_t *handles, size_t count, std::vector<Label *> &outRealObjs);
 
 rtModel_t GetModelHandle(Model *realModel);
 rtLabel_t GetLabelHandle(Label *realLabel);
@@ -137,6 +137,33 @@ rtError_t GetValidatedObjectArray(HandleT *handles, size_t count, std::vector<T 
     do {                                                                     \
         const rtError_t _ret =                                               \
             cce::runtime::GetValidatedObjectArray<_Type>((_handles), (_count), (_outVec)); \
+        if (_ret != RT_ERROR_NONE) {                                         \
+            ERROR_RETURN_WITH_EXT_ERRCODE(_ret);                             \
+        }                                                                    \
+    } while (false)
+
+#define RT_GET_AND_VALIDATE_MODEL(_handle, _outPtr, ...)                     \
+    Model *_outPtr = nullptr;                                                \
+    do {                                                                     \
+        const rtError_t _ret = cce::runtime::GetValidatedModel((_handle), (_outPtr), ##__VA_ARGS__); \
+        if (_ret != RT_ERROR_NONE) {                                         \
+            ERROR_RETURN_WITH_EXT_ERRCODE(_ret);                             \
+        }                                                                    \
+    } while (false)
+
+#define RT_GET_AND_VALIDATE_LABEL(_handle, _outPtr, ...)                     \
+    Label *_outPtr = nullptr;                                                \
+    do {                                                                     \
+        const rtError_t _ret = cce::runtime::GetValidatedLabel((_handle), (_outPtr), ##__VA_ARGS__); \
+        if (_ret != RT_ERROR_NONE) {                                         \
+            ERROR_RETURN_WITH_EXT_ERRCODE(_ret);                             \
+        }                                                                    \
+    } while (false)
+
+#define RT_GET_AND_VALIDATE_LABEL_ARRAY(_handles, _count, _outVec)           \
+    std::vector<Label *> _outVec;                                            \
+    do {                                                                     \
+        const rtError_t _ret = cce::runtime::GetValidatedLabelArray((_handles), (_count), (_outVec)); \
         if (_ret != RT_ERROR_NONE) {                                         \
             ERROR_RETURN_WITH_EXT_ERRCODE(_ret);                             \
         }                                                                    \
