@@ -207,6 +207,11 @@ public:
         return apiSoma_;
     }
 
+    ApiEvent *ApiEvent_() const override
+    {
+        return apiEvent_;
+    }
+
     Api *ApiImpl_() const override
     {
         return apiImpl_;
@@ -829,6 +834,9 @@ public:
         return xpuSetDevMutex_;
     }
 
+    void CallApiBegin(const uint16_t profileType, const uint64_t dataSize = 0, const uint16_t cpyDirection = 0);
+    void CallApiEnd(const rtError_t retCode, const uint32_t devId = static_cast<uint32_t>(UINT16_MAX));
+
 private:
     void UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, const RtIniAttributes& iniAttrs);
     void SocTypeInit(const int64_t aicoreNumLevel, const int64_t aicoreFreqLevel);
@@ -952,10 +960,12 @@ private:
     Api *api_;
     ApiMbuf *apiMbuf_;
     ApiSoma *apiSoma_;
+    ApiEvent *apiEvent_;
 
     Api *apiImpl_;
     ApiMbuf *apiImplMbuf_;
     ApiSoma *apiImplSoma_;
+    ApiEvent *apiImplEvent_;
 
     RefObject<Context *> priCtxs_[RT_MAX_DEV_NUM][RT_MAX_TS_NUM];
     RefObject<Device *> devices_[RT_MAX_DEV_NUM + 1][RT_MAX_TS_NUM];  // Last one is stub device
