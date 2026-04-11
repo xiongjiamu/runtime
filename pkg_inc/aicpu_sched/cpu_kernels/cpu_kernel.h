@@ -42,4 +42,13 @@ template <typename T, typename... Args> static inline std::shared_ptr<T> MakeSha
     }                                                    \
     bool g_##type##_Kernel_Creator __attribute__((unused)) = RegistCpuKernel(type, Creator_##type##_Kernel)
 }
+
+#define REGISTER_CPU_KERNELV2(type, clazz) std::shared_ptr<CpuKernel> Creator_##type##_Kernel() \
+    {                                                    \
+        std::shared_ptr<clazz> ptr = nullptr;            \
+        ptr = MakeShared<clazz>();                       \
+        return ptr;                                      \
+    }                                                    \
+    bool g_##type##_Kernel_Creator __attribute__((unused)) = RegistCpuKernelV2(type, Creator_##type##_Kernel)
+}
 #endif // CPU_KERNEL_H
