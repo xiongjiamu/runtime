@@ -44,7 +44,7 @@
 #include "platform/platform_info.h"
 #include "stream_state_callback_manager.hpp"
 #include "memory_pool.hpp"
-#include "../../inc/device/ini_parse_utils.h"
+#include "ini_parse_utils.h"
 #include "runtime_keeper.h"
 #include "utils.h"
 #include "device.hpp"
@@ -1335,7 +1335,7 @@ rtError_t Runtime::Init()
     rtError_t error = InitChipAndSocType();
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
-    UpdateDevProperties(chipType_, GlobalContainer::GetUserSocVersion());
+    UpdateDevProperties(chipType_, GetSocVersionStrByType(socType_));
     ParseHostCpuModelInfo();
     (void)GetVisibleDevices();
     if (IS_SUPPORT_CHIP_FEATURE(chipType_, RtOptionalFeatureType::RT_FEATURE_OVERFLOW_MODE)) {
