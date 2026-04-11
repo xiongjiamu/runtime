@@ -809,6 +809,7 @@ public:
                                                    rtModel_t *captureMdl));
     MOCK_METHOD2(rtStreamEndCapture, rtError_t(rtStream_t stm, rtModel_t *captureMdl));
     MOCK_METHOD2(rtCacheLastTaskOpInfo, rtError_t(const void * const infoPtr, const size_t infoSize));
+    MOCK_METHOD2(rtCacheLastTaskExtendInfo, rtError_t(const char * const pExtendInfo, const size_t num));
     MOCK_METHOD3(rtFunctionGetAttribute, rtError_t(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue));
     MOCK_METHOD2(rtFunctionGetBinary, rtError_t(const rtFuncHandle funcHandle, rtBinHandle *binHandle));
     MOCK_METHOD1(rtModelDebugDotPrint, rtError_t(rtModel_t mdl));
