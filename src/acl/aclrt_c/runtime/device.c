@@ -54,7 +54,6 @@ aclError aclrtGetDevice(int32_t *deviceId) {
     ACL_LOG_INFO("can not get device id, rt ret = %d.", (int32_t)(rtErr));
     return rtErr;
   }
-  ACL_LOG_INFO("get device success, deviceId = %d.", *deviceId);
   return ACL_SUCCESS;
 }
 

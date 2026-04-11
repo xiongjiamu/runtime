@@ -190,8 +190,13 @@ Context::Context(Device * const ctxDevice, const bool primaryCtx)
       infMode_(true),
       failureError_(RT_ERROR_NONE),
       lastErr_(ACL_RT_SUCCESS),
-      callBackThreadExist_(false)
+      callBackThreadExist_(false),
+      userDeviceId_(0U)
 {
+    Runtime * const rtInstance = Runtime::Instance();
+    if (rtInstance != nullptr && device_ != nullptr) {
+        userDeviceId_ = rtInstance->GetUserDevIdByDeviceId(device_->Id_());
+    }
 }
 
 Context::~Context()
