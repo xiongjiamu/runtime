@@ -3788,7 +3788,6 @@ rtError_t ApiErrorDecorator::LabelListCpy(Label ** const lbl, const uint32_t lab
 {
     NULL_PTR_RETURN_MSG_OUTER(lbl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
-    ZERO_RETURN_AND_MSG_OUTER(labelNumber);
 
     const uint64_t labelSize = sizeof(rtLabelDevInfo) * labelNumber;
     COND_RETURN_OUT_ERROR_MSG_CALL(labelSize != static_cast<uint64_t>(dstMax), RT_ERROR_INVALID_VALUE,
@@ -3815,8 +3814,6 @@ rtError_t ApiErrorDecorator::LabelSwitchListCreate(Label ** const labels, const 
 {
     NULL_PTR_RETURN_MSG_OUTER(labels, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(labelList, RT_ERROR_INVALID_VALUE);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((num == 0U) || (num > static_cast<size_t>(MAX_UINT16_NUM))), RT_ERROR_INVALID_VALUE, 
-        num, "(0, " + std::to_string(MAX_UINT16_NUM) + "]");
     return impl_->LabelSwitchListCreate(labels, num, labelList);
 }
 
@@ -5728,9 +5725,6 @@ rtError_t ApiErrorDecorator::StreamGetCaptureInfo(const Stream * const stm, rtSt
                                                   Model ** const captureMdl)
 {
     NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_OUT_ERROR_MSG_CALL(((status == nullptr) && (captureMdl == nullptr)),
-                                   RT_ERROR_INVALID_VALUE, "status and captureMdl cannot both be nullptr.");
-
     return impl_->StreamGetCaptureInfo(stm, status, captureMdl);
 }
 
