@@ -23,7 +23,7 @@ aclError aclrtCreateNotifyImpl(aclrtNotify *notify, uint64_t flag)
     ACL_PROFILING_REG(acl::AclProfType::AclrtCreateNotify);
     ACL_LOG_INFO("start to execute aclrtCreateNotify, flag is [%lu]", flag);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(notify);
-
+    // TODO flag未校验
     const rtError_t rtErr = rtsNotifyCreate(static_cast<rtNotify_t*>(notify), flag);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsNotifyCreate failed, runtime result = %d", rtErr);
@@ -54,7 +54,7 @@ aclError aclrtRecordNotifyImpl(aclrtNotify notify, aclrtStream stream)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtRecordNotify);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(notify);
-
+    // TODO stream可为空指针
     const rtError_t rtErr = rtsNotifyRecord(static_cast<rtNotify_t>(notify), static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsNotifyRecord failed, runtime result = %d", rtErr);
@@ -68,7 +68,7 @@ aclError aclrtWaitAndResetNotifyImpl(aclrtNotify notify, aclrtStream stream, uin
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtWaitAndResetNotify);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(notify);
-
+    // TODO stream可为空指针
     const rtError_t rtErr = rtsNotifyWaitAndReset(static_cast<rtNotify_t>(notify),
         static_cast<rtStream_t>(stream), timeout);
     if (rtErr != RT_ERROR_NONE) {
@@ -167,7 +167,7 @@ aclError aclrtNotifySetImportPidInterServerImpl(aclrtNotify notify, aclrtServerP
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtNotifySetImportPidInterServer);
     ACL_LOG_INFO("start to execute aclrtNotifySetImportPidInterServer, num is [%zu]", num);
-
+    // TODO rt接口内参数校验
     const rtError_t rtErr = rtNotifySetImportPidInterServer(notify, reinterpret_cast<const rtServerPid *>(serverPids), num);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtNotifySetImportPidInterServer failed, runtime result = %d", rtErr);
@@ -182,7 +182,7 @@ aclError aclrtCntNotifyCreateImpl(aclrtCntNotify *cntNotify, uint64_t flag)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCntNotifyCreate);
     ACL_LOG_INFO("start to execute aclrtCntNotifyCreate, flag is [%lu]", flag);
-
+    // TODO rt接口内参数校验
     const rtError_t rtErr = rtCntNotifyCreateServer(static_cast<rtCntNotify_t*>(cntNotify), flag);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call aclrtCntNotifyCreate failed, runtime result = %d", rtErr);
@@ -197,7 +197,7 @@ aclError aclrtCntNotifyDestroyImpl(aclrtCntNotify cntNotify)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCntNotifyDestroy);
     ACL_LOG_INFO("start to execute aclrtCntNotifyDestroy");
-
+    // TODO rt接口内参数校验
     const rtError_t rtErr = rtCntNotifyDestroy(static_cast<rtCntNotify_t>(cntNotify));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call aclrtCntNotifyDestroy failed, runtime result = %d", rtErr);
@@ -213,7 +213,7 @@ aclError aclrtCntNotifyRecordImpl(aclrtCntNotify cntNotify, aclrtStream stream, 
     ACL_PROFILING_REG(acl::AclProfType::AclrtCntNotifyRecord);
     ACL_LOG_INFO("start to execute aclrtCntNotifyRecord");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(info);
-
+    // TODO cntNotify空指针校验
     const rtError_t rtErr = rtsCntNotifyRecord(cntNotify, stream, reinterpret_cast<rtCntNotifyRecordInfo_t *>(info));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsCntNotifyRecord failed, runtime result = %d", static_cast<int32_t>(rtErr));
@@ -229,7 +229,7 @@ aclError aclrtCntNotifyWaitWithTimeoutImpl(aclrtCntNotify cntNotify, aclrtStream
     ACL_PROFILING_REG(acl::AclProfType::AclrtCntNotifyWaitWithTimeout);
     ACL_LOG_INFO("start to execute aclrtCntNotifyWaitWithTimeout");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(info);
-
+    // TODO cntNotify空指针校验
     const rtError_t rtErr = rtsCntNotifyWaitWithTimeout(cntNotify, stream, reinterpret_cast<rtCntNotifyWaitInfo_t *>(info));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsCntNotifyWaitWithTimeout failed, runtime result = %d", static_cast<int32_t>(rtErr));
@@ -244,7 +244,7 @@ aclError aclrtCntNotifyResetImpl(aclrtCntNotify cntNotify, aclrtStream stream)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCntNotifyReset);
     ACL_LOG_INFO("start to execute aclrtCntNotifyReset");
-
+    // TODO cntNotify空指针校验
     const rtError_t rtErr = rtsCntNotifyReset(cntNotify, stream);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsCntNotifyReset failed, runtime result = %d", static_cast<int32_t>(rtErr));
@@ -259,7 +259,7 @@ aclError aclrtCntNotifyGetIdImpl(aclrtCntNotify cntNotify, uint32_t *notifyId)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCntNotifyGetId);
     ACL_LOG_INFO("start to execute aclrCntNotifyGetId");
-
+    // TODO rt接口内参数校验
     const rtError_t rtErr = rtsCntNotifyGetId(cntNotify, notifyId);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsCntNotifyGetId failed, runtime result = %d", static_cast<int32_t>(rtErr));

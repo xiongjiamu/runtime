@@ -25,6 +25,7 @@ extern "C" {
 #define ACL_MODE_ID ((int32_t)(ASCENDCL))
 #define INVALID_PARAM_MSG "EH0001"
 #define INVALID_NULL_POINTER_MSG "EH0002"
+#define INVALID_ARGUMENT "EE1003"
 
 static inline uint64_t GetTid(void) {
   const uint64_t tid = (uint64_t)(mmGetTaskId());

@@ -209,6 +209,9 @@ aclError aclrtSetTsDeviceImpl(aclrtTsId tsId)
     ACL_LOG_INFO("start to execute aclrtSetTsDevice, tsId = %d.", static_cast<int32_t>(tsId));
     if ((tsId != ACL_TS_ID_AICORE) && (tsId != ACL_TS_ID_AIVECTOR)) {
         ACL_LOG_INNER_ERROR("invalid tsId, tsID is %d.", static_cast<int32_t>(tsId));
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(tsId).c_str(), "tsId", "ACL_TS_ID_AICORE or ACL_TS_ID_AIVECTOR"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const rtError_t rtErr = rtSetTSDevice(static_cast<uint32_t>(tsId));
@@ -227,6 +230,10 @@ aclError aclrtGetDeviceUtilizationRateImpl(int32_t deviceId, aclrtUtilizationInf
     aclrtUtilizationExtendInfo *utilizationExtend = utilizationInfo->utilizationExtend;
     if (utilizationExtend != nullptr) {
         ACL_LOG_ERROR("utilizationExtend is reserved parameter, current version needs to be null!");
+        acl::AclErrorLogManager::ReportInputError("EE1011",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(utilizationInfo->utilizationExtend).c_str(),
+                "utilizationInfo->utilizationExtend", "reserved parameter, must be null"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     utilizationInfo->cubeUtilization = GetAllUtilizations(deviceId, RT_UTIL_TYPE_AICORE);

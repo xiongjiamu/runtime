@@ -73,6 +73,7 @@ aclError aclrtSnapShotProcessRestoreImpl()
 aclError aclrtSnapShotCallbackRegisterImpl(aclrtSnapShotStage stage, aclrtSnapShotCallBack callback, void* args)
 {
     ACL_LOG_INFO("start to execute aclrtSnapShotCallbackRegister");
+    // TODO rt接口内参数校验
     const rtError_t rtErr = rtSnapShotCallbackRegister(
         static_cast<rtSnapShotStage>(stage), static_cast<rtSnapShotCallBack>(callback), args);
     if (rtErr != RT_ERROR_NONE) {
@@ -86,6 +87,7 @@ aclError aclrtSnapShotCallbackRegisterImpl(aclrtSnapShotStage stage, aclrtSnapSh
 aclError aclrtSnapShotCallbackUnregisterImpl(aclrtSnapShotStage stage, aclrtSnapShotCallBack callback)
 {
     ACL_LOG_INFO("start to execute aclrtSnapShotCallbackUnregister");
+    // TODO rt接口内参数校验
     const rtError_t rtErr =
         rtSnapShotCallbackUnregister(static_cast<rtSnapShotStage>(stage), static_cast<rtSnapShotCallBack>(callback));
     if (rtErr != RT_ERROR_NONE) {

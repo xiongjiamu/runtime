@@ -233,6 +233,9 @@ aclError aclrtLaunchKernelWithConfigImpl(aclrtFuncHandle funcHandle, uint32_t nu
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);
     if (reserve != nullptr) {
         ACL_LOG_ERROR("[Check][reserve]param is reserved and only support currently nullptr.");
+        acl::AclErrorLogManager::ReportInputError("EE1011",
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(reserve).c_str(), "reserve", "reserved parameter, must be nullptr"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -485,6 +488,9 @@ aclError aclrtCmoWaitBarrierImpl(aclrtBarrierTaskInfo *taskInfo, aclrtStream str
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(taskInfo);
     if ((taskInfo->barrierNum == 0U) || (taskInfo->barrierNum > ACL_RT_CMO_MAX_BARRIER_NUM)) {
         ACL_LOG_ERROR("[Check][taskInfo]param taskInfo is invalid, taskInfo->barrierNum must be in range (0, 6]");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(taskInfo->barrierNum).c_str(), "taskInfo->barrierNum", "(0, 6]"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     rtBarrierTaskInfo_t rtTaskInfo;
@@ -634,6 +640,9 @@ aclError aclrtRandomNumAsyncImpl(const aclrtRandomNumTaskInfo *taskInfo, const a
     aclDataType type = taskInfo->dataType;
     if (kMapDataType.count(type) == 0) {
          ACL_LOG_ERROR("[Check][param]param dataType [%d] is invalid.", static_cast<int32_t>(type));
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({"dataType", std::to_string(type).c_str(), "invalid dataType for random number generation"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     rtRandomNumTaskInfo_t *rtTaskInfo = const_cast<rtRandomNumTaskInfo_t *>(reinterpret_cast<const rtRandomNumTaskInfo_t *>(taskInfo));

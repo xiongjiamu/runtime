@@ -287,6 +287,9 @@ namespace acl {
         if (!std::regex_match(defaultDeviceIdStr, reg)) {
             ACL_LOG_ERROR("default_device %s in acl.json is neither zero nor positive integer.",
                            defaultDeviceIdStr.c_str());
+            acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({"default_device", defaultDeviceIdStr.c_str(), "default_device is neither zero nor positive integer"}));
             return ACL_ERROR_INVALID_PARAM;
         }
         devId = static_cast<int32_t>(std::strtol(defaultDeviceIdStr.c_str(), nullptr, DECIMAL));
@@ -397,6 +400,9 @@ namespace acl {
         std::regex reg("[1-9]\\d*");
         if (!std::regex_match(fifoSizeStr, reg)) {
             ACL_LOG_ERROR("fifoSize %s in acl.json is not a positive integer.", fifoSizeStr.c_str());
+            acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({"fifoSize", fifoSizeStr.c_str(), "fifoSize is not a positive integer"}));
             return ACL_ERROR_INVALID_PARAM;
         }
 

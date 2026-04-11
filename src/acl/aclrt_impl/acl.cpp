@@ -230,8 +230,12 @@ void aclGetMsgCallback(const char_t *msg, uint32_t len)
 int32_t UpdateOpSystemRunCfg(void *cfgAddr, uint32_t cfgLen)
 {
     ACL_LOG_INFO("start to execute UpdateOpSystemRunCfg");
-    if ((cfgAddr == nullptr) || (static_cast<size_t>(cfgLen) < sizeof(size_t))) {
-        ACL_LOG_ERROR("UpdateOpSystemRunCfg failed, invalid config address(null) or invalid length %u.", cfgLen);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(cfgAddr);
+    if (static_cast<size_t>(cfgLen) < sizeof(size_t)) {
+        ACL_LOG_ERROR("UpdateOpSystemRunCfg failed, invalid cfgLen %u.", cfgLen);
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(cfgLen).c_str(), "cfgLen", "greater than or equal to sizeof(size_t)"}));
         return ACL_ERROR_RT_PARAM_INVALID;
     }
 
@@ -391,6 +395,9 @@ aclError aclInitImpl(const char *configPath)
     // 内容不一致
     if (!aclInitJsonHash.empty() && currentHash != aclInitJsonHash) {
         ACL_LOG_ERROR("config content of [%s] differs from the first aclInit config file path: [%s]", configPath, aclInitJsonPath.c_str());
+        acl::AclErrorLogManager::ReportInputError("EE1011",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, configPath, "configPath", "config content differs from first aclInit config"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -821,6 +828,9 @@ aclError aclsysGetCANNVersionImpl(aclCANNPackageName name, aclCANNPackageVersion
             break;
         default:
             ACL_LOG_ERROR("[Check]package name enum id [%d] is invalid.", (int32_t)name);
+            acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({__func__, std::to_string(name).c_str(), "name", "[ACL_PKG_NAME_CANN, ACL_PKG_NAME_DRIVER]"}));
             ret = ACL_ERROR_INVALID_PARAM;
             break;
     }
@@ -1292,6 +1302,10 @@ aclError aclGetDeviceCapabilityImpl(uint32_t deviceId, aclDeviceInfo deviceInfo,
     const auto iter = infoTypeToKey.find(deviceInfo);
     if (iter == infoTypeToKey.end()) {
         ACL_LOG_WARN("get device info failed, invalid info type = %d", static_cast<int32_t>(deviceInfo));
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(deviceInfo).c_str(), "deviceInfo",
+                "[ACL_DEVICE_INFO_AI_CORE_NUM, ACL_DEVICE_INFO_L2_SIZE]"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const auto &key = iter->second;

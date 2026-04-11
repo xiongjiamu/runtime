@@ -291,8 +291,17 @@ public:
 #define ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(val) \
     do { \
     if (UNLIKELY((val) == nullptr)) { \
-        ACL_LOG_ERROR("[Check][%s]param must not be null.", #val); \
-        acl::AclErrorLogManager::ReportInputError("EH0002", {"param"}, {#val}); \
+        ACL_LOG_ERROR("[Check][%s][%s]param must not be null.", __func__, #val); \
+        acl::AclErrorLogManager::ReportInputError("EE1004", {"func", "param"}, {__func__, #val}); \
+        return ACL_ERROR_INVALID_PARAM; } \
+    } \
+    while (false)
+
+#define ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT_WITH_PRAM_NAME(val, name) \
+    do { \
+    if (UNLIKELY((val) == nullptr)) { \
+        ACL_LOG_ERROR("[Check][%s][%s]param must not be null.", __func__, #val); \
+        acl::AclErrorLogManager::ReportInputError("EE1004", {"func", "param"}, {__func__, name}); \
         return ACL_ERROR_INVALID_PARAM; } \
     } \
     while (false)
@@ -300,10 +309,20 @@ public:
 #define ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(val) \
     do { \
     if (UNLIKELY((val) == nullptr)) { \
-        ACL_LOG_ERROR("[Check][%s]param must not be null.", #val); \
-        const char_t *argList[] = {"param"}; \
-        const char_t *argVal[] = {#val}; \
-        acl::AclErrorLogManager::ReportInputErrorWithChar("EH0002", argList, argVal, 1U); \
+        ACL_LOG_ERROR("[Check][%s][%s]param must not be null.", __func__, #val); \
+        const char_t *argList[] = {"func", "param"}; \
+        const char_t *argVal[] = {__func__, #val}; \
+        acl::AclErrorLogManager::ReportInputErrorWithChar("EE1004", argList, argVal, 2U); \
+        return ACL_ERROR_INVALID_PARAM; } \
+    } \
+    while (false)
+#define ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT_WITH_PRAM_NAME(val, name) \
+    do { \
+    if (UNLIKELY((val) == nullptr)) { \
+        ACL_LOG_ERROR("[Check][%s][%s]param must not be null.", __func__, #val); \
+        const char_t *argList[] = {"func", "param"}; \
+        const char_t *argVal[] = {__func__, name}; \
+        acl::AclErrorLogManager::ReportInputErrorWithChar("EE1004", argList, argVal, 2U); \
         return ACL_ERROR_INVALID_PARAM; } \
     } \
     while (false)
@@ -398,7 +417,7 @@ public:
         if ((val) < 0) { \
             ACL_LOG_ERROR("[Check][%s]param must be non-negative.", #val); \
             acl::AclErrorLogManager::ReportInputError("EH0001", \
-                std::vector<const char *>({"param", "value", "reason"}), \
+                std::vector<const char *>({"func", "value", "param", "expect"}), \
                 std::vector<const char *>({#val, std::to_string(val).c_str(), "must be non-negative"})); \
             return ACL_ERROR_INVALID_PARAM; } \
         } \
@@ -417,7 +436,7 @@ public:
         if ((val) <= 0) { \
             ACL_LOG_ERROR("[Check][%s]param must be positive.", #val); \
             acl::AclErrorLogManager::ReportInputError("EH0001", \
-                std::vector<const char *>({"param", "value", "reason"}), \
+                std::vector<const char *>({"func", "value", "param", "expect"}), \
                 std::vector<const char *>({#val, std::to_string(val).c_str(), "must be positive"})); \
             return ACL_ERROR_INVALID_PARAM; } \
         } \

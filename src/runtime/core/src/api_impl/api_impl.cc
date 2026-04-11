@@ -1906,7 +1906,7 @@ rtError_t ApiImpl::StreamSetMode(Stream * const stm, const uint64_t stmMode)
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
 
-    Stream * const curStm = stm;
+    Stream * const curStm = stm; 
     if (curStm->GetBindFlag()) {
         RT_LOG(RT_LOG_ERROR, "stream binded with model, does not support set failure mode stream_id=%d.",
             curStm->Id_());

@@ -51,8 +51,61 @@ uint32_t aclrtGetTaskIdFromExceptionInfoImpl(const aclrtExceptionInfo *info)
 {
     if (info == nullptr) {
         ACL_LOG_INNER_ERROR("exception information is null, get task id failed.");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
+            std::vector<const char *>({"param"}),
+            std::vector<const char *>({"info"}));
         return ACL_ERROR_INVALID_EXCEPTION_INFO;
     }
+    return info->taskid;
+}
+
+uint32_t aclrtGetStreamIdFromExceptionInfoImpl(const aclrtExceptionInfo *info)
+{
+    if (info == nullptr) {
+        ACL_LOG_INNER_ERROR("exception information is null, get stream id failed.");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
+            std::vector<const char *>({"param"}),
+            std::vector<const char *>({"info"}));
+        return ACL_ERROR_INVALID_EXCEPTION_INFO;
+    }
+    return info->streamid;
+}
+
+uint32_t aclrtGetThreadIdFromExceptionInfoImpl(const aclrtExceptionInfo *info)
+{
+    if (info == nullptr) {
+        ACL_LOG_INNER_ERROR("exception information is null, get thread id failed.");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
+            std::vector<const char *>({"param"}),
+            std::vector<const char *>({"info"}));
+        return ACL_ERROR_INVALID_EXCEPTION_INFO;
+    }
+    return info->tid;
+}
+
+uint32_t aclrtGetDeviceIdFromExceptionInfoImpl(const aclrtExceptionInfo *info)
+{
+    if (info == nullptr) {
+        ACL_LOG_INNER_ERROR("exception information is null, get device id failed.");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
+            std::vector<const char *>({"param"}),
+            std::vector<const char *>({"info"}));
+        return ACL_ERROR_INVALID_EXCEPTION_INFO;
+    }
+    return info->deviceId;
+}
+
+uint32_t aclrtGetErrorCodeFromExceptionInfoImpl(const aclrtExceptionInfo *info)
+{
+    if (info == nullptr) {
+        ACL_LOG_INNER_ERROR("exception information is null, get error code failed.");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
+            std::vector<const char *>({"param"}),
+            std::vector<const char *>({"info"}));
+        return ACL_ERROR_INVALID_EXCEPTION_INFO;
+    }
+    return info->errorCode;
+}
     return info->taskid;
 }
 
@@ -96,12 +149,18 @@ aclError aclrtGetArgsFromExceptionInfoImpl(const aclrtExceptionInfo *info, void 
 {
     if (info == nullptr) {
         ACL_LOG_INNER_ERROR("exception information is null, get args failed.");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
+            std::vector<const char *>({"param"}),
+            std::vector<const char *>({"info"}));
         return ACL_ERROR_INVALID_EXCEPTION_INFO;
     }
 
     if (devArgsPtr == nullptr || devArgsLen == nullptr) {
         ACL_LOG_INNER_ERROR("devArgsPtr or devArgsLen is null, get args failed.");
-        return ACL_ERROR_INVALID_PARAM;
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
+            std::vector<const char *>({"param"}),
+            std::vector<const char *>({"devArgsPtr or devArgsLen"}));
+        return ACL_ERROR::INVALID_PARAM;
     }
 
     if (info->expandInfo.type == RT_EXCEPTION_AICORE) {
@@ -112,7 +171,11 @@ aclError aclrtGetArgsFromExceptionInfoImpl(const aclrtExceptionInfo *info, void 
         *devArgsPtr = info->expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.argAddr;
         *devArgsLen = info->expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.argsize;
     } else {
+        // TODO 待整改
         ACL_LOG_INNER_ERROR("exception information type = %d is invalid, get args failed.", info->expandInfo.type);
+        acl::AclErrorLogManager::ReportInputError("EE1003",
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(info->expandInfo.type).c_str(), "info->expandInfo.type", "RT_EXCEPTION_AICORE or RT_EXCEPTION_FUSION"}));
         return ACL_ERROR_INVALID_EXCEPTION_INFO;
     }
     
@@ -128,6 +191,9 @@ aclError aclrtGetFuncHandleFromExceptionInfoImpl(const aclrtExceptionInfo *info,
 
     if (func == nullptr) {
         ACL_LOG_INNER_ERROR("func is null, get func failed.");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
+            std::vector<const char *>({"param"}),
+            std::vector<const char *>({"func"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -145,6 +211,9 @@ aclError aclrtBinarySetExceptionCallbackImpl(aclrtBinHandle binHandle, aclrtOpEx
     ACL_LOG_INFO("start to execute aclrtBinarySetExceptionCallback.");
     if (binHandle == nullptr || callback == nullptr) {
         ACL_LOG_INNER_ERROR("binHandle or callback is null, set callback failed.");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
+            std::vector<const char *>({"param"}),
+            std::vector<const char *>({"binHandle or callback"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -163,7 +232,10 @@ aclError aclrtLaunchCallbackImpl(aclrtCallback fn, void *userData, aclrtCallback
     ACL_PROFILING_REG(acl::AclProfType::AclrtLaunchCallback);
     ACL_LOG_INFO("start to execute aclrtLaunchCallback.");
     if ((blockType != ACL_CALLBACK_BLOCK) && (blockType != ACL_CALLBACK_NO_BLOCK)) {
-        ACL_LOG_INNER_ERROR("invalid block type, the current blockType = %d", static_cast<int32_t>(blockType));
+        ACL_LOG_INNER_ERROR("invalid block type, current blockType = %d", static_cast<int32_t>(blockType));
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(blockType).c_str(), "blockType", "ACL_CALLBACK_BLOCK or ACL_CALLBACK_NO_BLOCK"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const bool isBlock = (blockType == ACL_CALLBACK_BLOCK);
@@ -199,9 +271,10 @@ aclError aclrtProcessReportImpl(int32_t timeout)
     if ((timeout < -1) || (timeout == 0)) {
         ACL_LOG_ERROR("invalid timeout value, timeout[%d]", timeout);
         const std::string timeoutStr = acl::AclErrorLogManager::FormatStr("%dms", timeout);
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG, std::vector<const char *>({"param", "value",
-            "reason"}), std::vector<const char *>({"timeout", timeoutStr.c_str(), "-1 represents infinite wait, "
-            "timeout value greater than 0 represents waiting for a fixed time"}));
+        acl::AclErrorLogManager::ReportInputError("EE1011", 
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, timeoutStr.c_str(), "timeout",
+                "-1 represents infinite wait, timeout value greater than 0 represents waiting for a fixed time"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const rtError_t rtErr = rtProcessReport(timeout);
