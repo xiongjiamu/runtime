@@ -10,6 +10,8 @@ See LICENSE in the root of the software repository for the full text of the Lice
 #include <cinttypes>
 
 #include "internal.h"
+#include "launch/label.hpp"
+#include "model/model.hpp"
 
 namespace cce {
 namespace runtime {
@@ -49,6 +51,53 @@ rtError_t ValidateInnerObject(const void *handle, const uint64_t expectedMagic)
     return RT_ERROR_NONE;
 }
 
+rtError_t GetValidatedModelImpl(void *handle, Model *&outRealObj, bool defaultObject)
+{
+    void *realObj = nullptr;
+    const rtError_t ret = GetValidatedObjectImpl(handle, RT_MODEL_MAGIC, realObj, defaultObject);
+    if (ret != RT_ERROR_NONE) {
+        return ret;
+    }
+
+    outRealObj = static_cast<Model *>(realObj);
+    return RT_ERROR_NONE;
+}
+
+rtError_t GetValidatedLabelImpl(void *handle, Label *&outRealObj, bool defaultObject)
+{
+    void *realObj = nullptr;
+    const rtError_t ret = GetValidatedObjectImpl(handle, RT_LABEL_MAGIC, realObj, defaultObject);
+    if (ret != RT_ERROR_NONE) {
+        return ret;
+    }
+
+    outRealObj = static_cast<Label *>(realObj);
+    return RT_ERROR_NONE;
+}
+
+rtError_t GetValidatedLabelArrayImpl(rtLabel_t *handles, size_t count, std::vector<Label *> &outRealObjs)
+{
+    outRealObjs.clear();
+    if (handles == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "Check param failed, handle array can not be null.");
+        return RT_ERROR_INVALID_VALUE;
+    }
+    if (count == 0U) {
+        return RT_ERROR_NONE;
+    }
+
+    outRealObjs.reserve(count);
+    for (size_t i = 0U; i < count; ++i) {
+        Label *realLabel = nullptr;
+        const rtError_t ret = GetValidatedLabelImpl(handles[i], realLabel, false);
+        if (ret != RT_ERROR_NONE) {
+            return ret;
+        }
+        outRealObjs.push_back(realLabel);
+    }
+    return RT_ERROR_NONE;
+}
+
 } // namespace
 
 rtError_t GetValidatedObjectImpl(void *handle, uint64_t expectedMagic, void *&outRealObj, bool defaultObject)
@@ -70,6 +119,25 @@ rtError_t GetValidatedObjectImpl(void *handle, uint64_t expectedMagic, void *&ou
     const auto *inner = static_cast<const rtInnerObject *>(handle);
     outRealObj = inner->object;
     return RT_ERROR_NONE;
+}
+
+template <>
+rtError_t GetValidatedObject<Model>(void *handle, Model *&outRealObj, bool defaultObject)
+{
+    return GetValidatedModelImpl(handle, outRealObj, defaultObject);
+}
+
+template <>
+rtError_t GetValidatedObject<Label>(void *handle, Label *&outRealObj, bool defaultObject)
+{
+    return GetValidatedLabelImpl(handle, outRealObj, defaultObject);
+}
+
+template <>
+rtError_t GetValidatedObjectArray<Label, rtLabel_t>(rtLabel_t *handles, size_t count,
+    std::vector<Label *> &outRealObjs)
+{
+    return GetValidatedLabelArrayImpl(handles, count, outRealObjs);
 }
 
 } // namespace runtime

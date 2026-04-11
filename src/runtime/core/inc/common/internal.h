@@ -115,6 +115,16 @@ rtError_t GetValidatedObjectArray(HandleT *handles, size_t count, std::vector<T 
     return RT_ERROR_NONE;
 }
 
+template <>
+rtError_t GetValidatedObject<Model>(void *handle, Model *&outRealObj, bool defaultObject);
+
+template <>
+rtError_t GetValidatedObject<Label>(void *handle, Label *&outRealObj, bool defaultObject);
+
+template <>
+rtError_t GetValidatedObjectArray<Label, rtLabel_t>(rtLabel_t *handles, size_t count,
+    std::vector<Label *> &outRealObjs);
+
  #define RT_GET_AND_VALIDATE_OBJECT(_handle, _Type, _outPtr, ...)          \
     _Type *_outPtr = nullptr;                                              \
     do {                                                                   \
