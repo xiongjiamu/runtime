@@ -32,9 +32,9 @@ constexpr uint32_t STM_ARG_POOL_COPY_SIZE = 4096U;
 
 // copy 判定策略
 enum class CopyPolicy : uint8_t {
-    CP_DEFAULT = 0,    // isNoNeedH2DCopy==0 才拷贝
-    CP_CPU_KRN,        // NonSupportModelCompile || isNoNeedH2DCopy==0
-    CP_FORCE_COPY      // 始终拷贝（PureLoad）
+    CP_DEFAULT = 0, // isNoNeedH2DCopy==0 才拷贝
+    CP_CPU_KRN,     // NonSupportModelCompile || isNoNeedH2DCopy==0
+    CP_FORCE_COPY   // 始终拷贝（PureLoad）
 };
 
 // 参数加载配置
@@ -79,7 +79,7 @@ public:
                 // Starsv2默认路径：不分配 handle
                 return RT_ERROR_NONE;
             }
-            // st 非 DEFAULT 路径：no-copy 仍需按策略分配
+            // stars 非 DEFAULT 路径：no-copy 仍需按策略分配
             error = AllocCopyPtr(argsInfo->argsSize, useArgPool, config.allocPolicy, false, result);
             if (error != RT_ERROR_NONE) {
                 FreeFail(result);
