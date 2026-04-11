@@ -123,7 +123,7 @@ TEST_F(ArgManageXpuTest, xpu_alloc_copy_ptr_no_copy)
 
     const uint32_t prio = RT_STREAM_PRIORITY_DEFAULT;
     const uint32_t flag = 0;
-    Stream** result = new Stream*(nullptr);
+    Stream** result = new(std::nothrow) Stream*(nullptr);
     error = context->StreamCreate(prio, flag, result);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -158,4 +158,4 @@ TEST_F(ArgManageXpuTest, xpu_arg_manager_test_03)
     rtResetXpuDevice(RT_DEV_TYPE_DPU, 0);
     delete xpuArgsManager;
     delete result;
- }
+}

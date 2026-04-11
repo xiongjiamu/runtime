@@ -1418,7 +1418,7 @@ TEST_F(ArgLoaderTest, AllocCopyPtrWithPolicy_AICORE_maxArgNull_fallback_random)
     rtError_t error;
     Device* device;
     void* memBase = reinterpret_cast<void*>(0x100);
-    NpuDriver* rawDrv = new NpuDriver();
+    NpuDriver* rawDrv = new(std::nothrow) NpuDriver();
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
     MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::DevMemAlloc)
@@ -1430,7 +1430,7 @@ TEST_F(ArgLoaderTest, AllocCopyPtrWithPolicy_AICORE_maxArgNull_fallback_random)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     device = ((Runtime*)Runtime::Instance())->DeviceRetain(devId, 0);
-    UmaArgLoader* loader = new UmaArgLoader(device);
+    UmaArgLoader* loader = new(std::nothrow) UmaArgLoader(device);
     error = loader->Init();
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -1474,7 +1474,7 @@ TEST_F(ArgLoaderTest, SelectFallbackAllocator_maxArgNull_fallback_random)
     rtError_t error;
     Device* device;
     void* memBase = reinterpret_cast<void*>(0x100);
-    NpuDriver* rawDrv = new NpuDriver();
+    NpuDriver* rawDrv = new(std::nothrow) NpuDriver();
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
     MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::DevMemAlloc)
@@ -1486,7 +1486,7 @@ TEST_F(ArgLoaderTest, SelectFallbackAllocator_maxArgNull_fallback_random)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     device = ((Runtime*)Runtime::Instance())->DeviceRetain(devId, 0);
-    UmaArgLoader* loader = new UmaArgLoader(device);
+    UmaArgLoader* loader = new(std::nothrow) UmaArgLoader(device);
     error = loader->Init();
     EXPECT_EQ(error, RT_ERROR_NONE);
 

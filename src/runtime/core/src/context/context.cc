@@ -1130,9 +1130,8 @@ rtError_t Context::LaunchUpdateKernelSubmit(
     return error;
 }
 
-rtError_t Context::LaunchKernelSubmit(
-    TaskInfo*& submitTask, Stream*& stm, const rtArgsEx_t*& argsInfo, StarsArgLoaderResult& result,
-    const Program* const programPtr)
+rtError_t Context::LaunchKernelSubmit(TaskInfo*& submitTask, Stream*& stm, const rtArgsEx_t*& argsInfo,
+    StarsArgLoaderResult& result, const Program* const programPtr)
 {
     if (submitTask->isUpdateSinkSqe == 1U) {
         return LaunchUpdateKernelSubmit(submitTask, stm, argsInfo, result);
