@@ -10,6 +10,7 @@
 #include "api.hpp"
 #include "api_mbuf.hpp"
 #include "api_soma.hpp"
+#include "api_event.hpp"
 #include "thread_local_container.hpp"
 
 namespace cce {
@@ -45,5 +46,14 @@ ApiSoma *ApiSoma::Instance()
     return rtInstance->ApiSoma_();
 }
 
+ApiEvent *ApiEvent::Instance()
+{
+    const Runtime * const rtInstance = Runtime::Instance();
+    if (unlikely(rtInstance == nullptr)) {
+        RT_LOG(RT_LOG_ERROR, "Runtime::Instance == nullptr");
+        return nullptr;
+    }
+    return rtInstance->ApiEvent_();
+}
 }  // namespace runtime
 }  // namespace cce
