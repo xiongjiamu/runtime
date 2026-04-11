@@ -64,7 +64,10 @@ rtError_t CtrlSQ::CreateCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam &par
     NULL_PTR_RETURN_MSG(taskInfo, error);
     RT_LOG(RT_LOG_INFO, "taskInfo type, type=%u, taskType=%u.", taskInfo->type, param.taskType);
 
-    (void)ctrlMsgHandlerArr[idx](taskInfo, param);
+    error = ctrlMsgHandlerArr[idx](taskInfo, param);
+    if (error != RT_ERROR_NONE) {
+        (void)device_->GetTaskFactory()->Recycle(taskInfo);
+    }
     RT_LOG(RT_LOG_INFO, "Ctrl msg create success, msgType=%u.", idx);
 
     error = device_->SubmitTask(taskInfo, param.sendParam.callback, msgId, param.sendParam.timeout);
@@ -92,8 +95,12 @@ rtError_t CtrlSQ::CreateDavidCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam
 
     SaveTaskCommonInfo(taskInfo, stream_, pos);
     // 根据type找到对应的setupFunc
-    (void)ctrlMsgHandlerArr[idx](taskInfo, param);
-    RT_LOG(RT_LOG_INFO, "Ctrl msg create success, msgType=%u.", idx);
+    error = ctrlMsgHandlerArr[idx](taskInfo, param);
+    ERROR_PROC_RETURN_MSG_INNER(error,
+                                TaskUnInitProc(taskInfo);
+                                TaskRollBack(stream_, pos);
+                                stream_->StreamUnLock();,
+                                "Failed to set up ctrl msg, error=%#x.", static_cast<uint32_t>(error));
 
     error = DavidSendTask(taskInfo, stream_);
     ERROR_PROC_RETURN_MSG_INNER(error,
