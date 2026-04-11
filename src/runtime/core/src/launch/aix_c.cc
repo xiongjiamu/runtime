@@ -45,8 +45,8 @@ rtError_t CheckAndGetTotalShareMemorySize(const Kernel * const kernel, uint32_t 
                   : totalSmSize;
     if (totalSmSize > maxSmSize) {
         RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "The size of dynamic shared memory is %uB, and shared memory"
-                         " required by kernel is %uB, their sum must be less than or equal to %uB, kernelVfType=%u.",
-                         dynamicShareMemSize, kernel->ShareMemSize_(), maxSmSize, kernelVfType);
+                         " required by kernel is %uB, their sum must be less than or equal to %uB, kernelName=%s, kernelVfType=%u.",
+                         dynamicShareMemSize, kernel->ShareMemSize_(), maxSmSize, kernel->Name_().c_str(), kernelVfType);
         return RT_ERROR_INVALID_VALUE;
     }
 
