@@ -33,7 +33,6 @@ void ConstructAicpuSubSqe(TaskInfo * const taskInfo, rtDavidSqe_t * const davidS
                           uint32_t aicpuIndex, uint32_t taskIdx, uint64_t sqBaseAddr)
 {
     ConstructAicpuSubSqeBase(taskInfo, davidSqe, sqeIndex, aicpuIndex, taskIdx, sqBaseAddr);
-
     rtDavidSqe_t *sqeAddr = &davidSqe[sqeIndex];
     FusionTaskInfo * const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
     rtFunsionTaskInfo_t * const fusionKernelInfo =
