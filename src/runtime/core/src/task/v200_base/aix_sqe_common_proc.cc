@@ -248,20 +248,5 @@ void ConstructAicpuSubSqeBase(TaskInfo * const taskInfo, rtDavidSqe_t * const da
     return;
 }
 
-static void ConstructDavidAICoreSqeForDavinciTask(TaskInfo *taskInfo, rtDavidSqe_t * const command,
-    uint64_t sqBaseAddr)
-{
-    ConstructDavidCommonSqeForDavinciTask(taskInfo, command, sqBaseAddr);
-    RtDavidStarsAicAivKernelSqe *sqe = &(command->aicAivSqe);
-    AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
-    const uint64_t addr = RtPtrToValue(aicTaskInfo->comm.args);
-    Stream * const stm = taskInfo->stream;
-    ConstructAicSqePart(aicTaskInfo, sqe, addr, stm);
-
-    PrintDavidSqe(command, "AICore Task");
-    return;
-}
-
-
 }  // namespace runtime
 }  // namespace cce
