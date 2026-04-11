@@ -94,8 +94,6 @@ public:
     rtError_t EventRecord(Event * const evt, Stream * const stm) override;
     rtError_t EventSynchronize(Event * const evt, const int32_t timeout) override;
     rtError_t GetEventID(Event * const evt, uint32_t * const evtId) override;
-    rtError_t IpcGetEventHandle(IpcEvent * const evt, rtIpcEventHandle_t *handle) override;
-    rtError_t IpcOpenEventHandle(rtIpcEventHandle_t *handle, IpcEvent** const event) override;
     // memory API
     rtError_t DevMalloc(void ** const devPtr, const uint64_t size, const rtMemType_t type,
         const uint16_t moduleId = MODULEID_RUNTIME) override;
@@ -258,11 +256,6 @@ public:
     rtError_t GetPrimaryCtxState(const int32_t devId, uint32_t *flags, int32_t *active) override;
     rtError_t CacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize) override;
     rtError_t CacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize) override;
-
-private:
-    void CallApiBegin(const uint16_t profileType, const uint64_t dataSize = 0,
-        const uint16_t cpyDirection = 0) const;
-    void CallApiEnd(const rtError_t retCode, const uint32_t devId = static_cast<uint32_t>(UINT16_MAX)) const;
 
 private:
     Profiler *profiler_;
