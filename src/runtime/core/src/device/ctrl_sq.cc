@@ -65,15 +65,15 @@ rtError_t CtrlSQ::CreateCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam &par
     RT_LOG(RT_LOG_INFO, "taskInfo type, type=%u, taskType=%u.", taskInfo->type, param.taskType);
 
     error = ctrlMsgHandlerArr[idx](taskInfo, param);
-    if (error != RT_ERROR_NONE) {
-        (void)device_->GetTaskFactory()->Recycle(taskInfo);
-    }
+    ERROR_PROC_RETURN_MSG_INNER(error,
+                                (void)device_->GetTaskFactory()->Recycle(taskInfo);,
+                                "Failed to set up ctrl msg, error=%#x.", static_cast<uint32_t>(error));
     RT_LOG(RT_LOG_INFO, "Ctrl msg create success, msgType=%u.", idx);
 
     error = device_->SubmitTask(taskInfo, param.sendParam.callback, msgId, param.sendParam.timeout);
-    if (error != RT_ERROR_NONE) {
-         (void)device_->GetTaskFactory()->Recycle(taskInfo);
-    }
+    ERROR_PROC_RETURN_MSG_INNER(error,
+                                (void)device_->GetTaskFactory()->Recycle(taskInfo);,
+                                "Failed to submit task, error=%#x.", static_cast<uint32_t>(error));
     RT_LOG(RT_LOG_INFO, "Ctrl msg send success, msgType=%u.", idx);
     return error;
 }
