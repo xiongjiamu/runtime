@@ -149,16 +149,6 @@ set(libruntime_src_files_include_for_tiny
     ${RUNTIME_CORE_DIR}/src/profiler/api_profile_log_decoratoc_tiny_stub.cc
 )
 
-set(libruntime_api_src_files_exclude_for_tiny
-    ${RUNTIME_DIR}/src/runtime/api/api_c_standard_soc.cc
-    ${RUNTIME_DIR}/src/runtime/api/api_c_soma.cc
-    ${RUNTIME_DIR}/src/runtime/api/api_preload_task.cc
-    ${RUNTIME_DIR}/src/runtime/api/api_c_dqs.cc
-    ${RUNTIME_DIR}/src/runtime/api/api_c_snapshot.cc
-    ${RUNTIME_DIR}/src/runtime/api/api_david.cc
-    ${RUNTIME_DIR}/src/runtime/api/api_c_uvm.cc
-)
-
 set(libruntime_api_src_files_include_for_tiny
     ${RUNTIME_DIR}/src/runtime/api/api_c_tiny_stub.cc
 )
