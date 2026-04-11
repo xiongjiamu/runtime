@@ -1,0 +1,13 @@
+{
+  "name": "simple-ai-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Minimal team AI gateway with auth, rate limit, and usage tracking",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
