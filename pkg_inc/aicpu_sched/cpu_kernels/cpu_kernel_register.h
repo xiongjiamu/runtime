@@ -46,6 +46,13 @@ class AICPU_VISIBILITY CpuKernelRegister {
   uint32_t RunCpuKernel(CpuKernelContext &ctx);
 
   /*
+   * run cpu kernel.
+   * param ctx: context of kernel
+   * @return uint32_t: 0->success other->failed
+   */
+  uint32_t RunCpuKernelV2(CpuKernelContext &ctx);
+
+  /*
    * run async cpu kernel.
    * @param ctx: context of kernel
    * @param wait_type : event wait type
