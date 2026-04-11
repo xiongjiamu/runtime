@@ -10,9 +10,9 @@
 #include "runtime.hpp"
 #include "event_david.hpp"
 #include "task_manager.h"
-#include "stars.hpp"
-#include "stars_david.hpp"
 #include "device.hpp"
+#include "stars_david.hpp"
+#include "stars.hpp"
 #include "task_info.h"
 #include "error_code.h"
 namespace cce {
@@ -26,12 +26,11 @@ void ConstructDavidAICpuSqeForDavinciTask(TaskInfo *const taskInfo, rtDavidSqe_t
     PrintDavidSqe(davidSqe, "AICpuTask");
     RT_LOG(RT_LOG_INFO, "topic_type=%hu, kernel_type=%u, dump_en=%u",
         sqe->topicType, sqe->kernelType,  sqe->debugDumpEn);
-
     return;
 }
 
 void ConstructAicpuSubSqe(TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe, uint32_t &sqeIndex,
-    uint32_t aicpuIndex, uint32_t taskIdx, uint64_t sqBaseAddr)
+                          uint32_t aicpuIndex, uint32_t taskIdx, uint64_t sqBaseAddr)
 {
     ConstructAicpuSubSqeBase(taskInfo, davidSqe, sqeIndex, aicpuIndex, taskIdx, sqBaseAddr);
 

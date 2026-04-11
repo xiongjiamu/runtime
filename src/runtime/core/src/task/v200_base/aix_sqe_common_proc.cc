@@ -10,15 +10,37 @@
 #include "stream.hpp"
 #include "runtime.hpp"
 #include "event_david.hpp"
+#include "task_info.h"
 #include "task_manager.h"
 #include "stars.hpp"
-#include "stars_david.hpp"
 #include "device.hpp"
-#include "task_info.h"
+#include "stars_david.hpp"
 #include "error_code.h"
 #include "task_execute_time.h"
 namespace cce {
 namespace runtime {
+
+static void ConstructDavidAICpuSqeForDavinciTaskResFieldPart(RtDavidStarsAicpuKernelSqe *const sqe, const uint64_t addr,
+                                                             const uint8_t kernelFlag, const Stream * const stm)
+{
+    /* word8-9 */
+    sqe->taskNameStrPtrLow = static_cast<uint32_t>(addr);
+    sqe->taskNameStrPtrHigh = static_cast<uint16_t>(addr >> UINT32_BIT_NUM);
+
+    /* word10-11 */
+    sqe->pL2ctrlLow = 0U;
+    sqe->pL2ctrlHigh = 0U;
+    sqe->overflowEn = stm->IsOverflowEnable();
+    sqe->dumpEn = 0U;
+    if ((kernelFlag & RT_KERNEL_DUMPFLAG) != 0U) {
+        sqe->dumpEn = 1U; // 1: aicpu dump enable
+        sqe->kernelCredit = RT_STARS_ADJUST_KERNEL_CREDIT;
+    }
+    sqe->debugDumpEn = 0U;
+    if (stm->IsDebugRegister() && stm->GetBindFlag()) {
+        sqe->debugDumpEn = 1U;
+    }
+}
 
 static void ConstructDavidAICpuSqeForDavinciTaskResField(AicpuTaskInfo *const aicpuTaskInfo, rtDavidSqe_t *const davidSqe,
     const Stream * const stm, const uint8_t kernelFlag)
@@ -39,26 +61,26 @@ static void ConstructDavidAICpuSqeForDavinciTaskResField(AicpuTaskInfo *const ai
     // for kfcArgsFmtOffset, A1算子目前不用，先赋默认值
     sqe->res5 = 0xFFFFU;
 
-    /* word8-9 */
+    /* word8-11 */
     addr = RtPtrToValue(aicpuTaskInfo->funcName);
-    sqe->taskNameStrPtrLow = static_cast<uint32_t>(addr);
-    sqe->taskNameStrPtrHigh = static_cast<uint16_t>(addr >> UINT32_BIT_NUM);
-
-    /* word10-11 */
-    sqe->pL2ctrlLow = 0U;
-    sqe->pL2ctrlHigh = 0U;
-    sqe->overflowEn = stm->IsOverflowEnable();
-    sqe->dumpEn = 0U;
-    if ((kernelFlag & RT_KERNEL_DUMPFLAG) != 0U) {
-        sqe->dumpEn = 1U; // 1: aicpu dump enable
-        sqe->kernelCredit = RT_STARS_ADJUST_KERNEL_CREDIT;
-    }
-    sqe->debugDumpEn = 0U;
-    if (stm->IsDebugRegister() && stm->GetBindFlag()) {
-        sqe->debugDumpEn = 1U;
-    }
-
+    ConstructDavidAICpuSqeForDavinciTaskResFieldPart(sqe, addr, kernelFlag, stm);
     return;
+}
+
+static void FillTopicType(RtDavidStarsAicpuKernelSqe * const sqe, const uint32_t kernelFlag)
+{
+    if ((kernelFlag & RT_KERNEL_HOST_FIRST) == RT_KERNEL_HOST_FIRST) {
+        sqe->topicType = TOPIC_TYPE_HOST_AICPU_FIRST;
+    } else if ((kernelFlag & RT_KERNEL_HOST_ONLY) == RT_KERNEL_HOST_ONLY) {
+        sqe->topicType = TOPIC_TYPE_HOST_AICPU_ONLY;
+    } else if ((kernelFlag & RT_KERNEL_DEVICE_FIRST) == RT_KERNEL_DEVICE_FIRST) {
+        sqe->header.type = RT_DAVID_SQE_TYPE_AICPU_D;
+        sqe->topicType = TOPIC_TYPE_DEVICE_AICPU_FIRST;
+    } else {
+        sqe->header.type = RT_DAVID_SQE_TYPE_AICPU_D;
+        sqe->topicType = TOPIC_TYPE_DEVICE_AICPU_ONLY;
+    }
+
 }
 
 void ConstructDavidAICpuSqeForDavinciTaskBase(TaskInfo *const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr)
@@ -83,17 +105,7 @@ void ConstructDavidAICpuSqeForDavinciTaskBase(TaskInfo *const taskInfo, rtDavidS
     sqe->batchMode = 0U;
 
     const uint8_t kernelFlag = aicpuTaskInfo->comm.kernelFlag;
-    if ((kernelFlag & RT_KERNEL_HOST_FIRST) == RT_KERNEL_HOST_FIRST) {
-        sqe->topicType = TOPIC_TYPE_HOST_AICPU_FIRST;
-    } else if ((kernelFlag & RT_KERNEL_HOST_ONLY) == RT_KERNEL_HOST_ONLY) {
-        sqe->topicType = TOPIC_TYPE_HOST_AICPU_ONLY;
-    } else if ((kernelFlag & RT_KERNEL_DEVICE_FIRST) == RT_KERNEL_DEVICE_FIRST) {
-        sqe->header.type = RT_DAVID_SQE_TYPE_AICPU_D;
-        sqe->topicType = TOPIC_TYPE_DEVICE_AICPU_FIRST;
-    } else {
-        sqe->header.type = RT_DAVID_SQE_TYPE_AICPU_D;
-        sqe->topicType = TOPIC_TYPE_DEVICE_AICPU_ONLY;
-    }
+    FillTopicType(sqe, kernelFlag);
 
     // MC2走fusion的A1算子流程
     if ((stm->Device_()->IsSupportHcomcpu() == 1U) && (sqe->kernelType == KERNEL_TYPE_AICPU_KFC)
@@ -151,24 +163,9 @@ static void ConstructAicpuSubSqeResField(TaskInfo * const taskInfo, rtDavidSqe_t
     sqe->paramAddrHigh = static_cast<uint16_t>(addr >> UINT32_BIT_NUM);
     sqe->res5 = fusionKernelTask->argsInfo->aicpuArgs[aicpuIndex].kfcArgsFmtOffset;
 
-    /* word8-9 */
+    /* word8-11 */
     addr = RtPtrToValue(fusionKernelTask->aicpuArgsDesc[aicpuIndex].funcName);
-    sqe->taskNameStrPtrLow = static_cast<uint32_t>(addr);
-    sqe->taskNameStrPtrHigh = static_cast<uint16_t>(addr >> UINT32_BIT_NUM);
-
-    /* word10-11 */
-    sqe->pL2ctrlLow = 0U;
-    sqe->pL2ctrlHigh = 0U;
-    sqe->overflowEn = stm->IsOverflowEnable();
-    sqe->dumpEn = 0U;
-    if ((kernelFlag & RT_KERNEL_DUMPFLAG) != 0U) {
-        sqe->dumpEn = 1U; // 1: aicpu dump enable
-        sqe->kernelCredit = RT_STARS_ADJUST_KERNEL_CREDIT;
-    }
-    sqe->debugDumpEn = 0U;
-    if (stm->IsDebugRegister() && stm->GetBindFlag()) {
-        sqe->debugDumpEn = 1U;
-    }
+    ConstructDavidAICpuSqeForDavinciTaskResFieldPart(sqe, addr, kernelFlag, stm);
 
     /* word12-13 */
     sqe->extraFieldLow = taskInfo->taskSn;  // send task id info to aicpu
@@ -202,17 +199,7 @@ void ConstructAicpuSubSqeBase(TaskInfo * const taskInfo, rtDavidSqe_t * const da
     sqe->kernelType = aicpuKernelType;
     sqe->batchMode = 0U;
 
-    if ((kernelFlag & RT_KERNEL_HOST_FIRST) == RT_KERNEL_HOST_FIRST) {
-        sqe->topicType = TOPIC_TYPE_HOST_AICPU_FIRST;
-    } else if ((kernelFlag & RT_KERNEL_HOST_ONLY) == RT_KERNEL_HOST_ONLY) {
-        sqe->topicType = TOPIC_TYPE_HOST_AICPU_ONLY;
-    } else if ((kernelFlag & RT_KERNEL_DEVICE_FIRST) == RT_KERNEL_DEVICE_FIRST) {
-        sqe->header.type = RT_DAVID_SQE_TYPE_AICPU_D;
-        sqe->topicType = TOPIC_TYPE_DEVICE_AICPU_FIRST;
-    } else {
-        sqe->header.type = RT_DAVID_SQE_TYPE_AICPU_D;
-        sqe->topicType = TOPIC_TYPE_DEVICE_AICPU_ONLY;
-    }
+    FillTopicType(sqe, kernelFlag);
 
     sqe->sqeLength = 0U;
     sqe->kernelCredit = static_cast<uint8_t>(GetAicpuKernelCredit(0UL));
