@@ -483,11 +483,6 @@ rtError_t ApiDecorator::IpcGetEventHandle(IpcEvent * const evt, rtIpcEventHandle
     return impl_->IpcGetEventHandle(evt, handle);
 }
 
-rtError_t ApiDecorator::IpcOpenEventHandle(rtIpcEventHandle_t *handle, IpcEvent** const event)
-{
-    return impl_->IpcOpenEventHandle(handle, event);
-}
-
 rtError_t ApiDecorator::DevMalloc(void ** const devPtr, const uint64_t size, const rtMemType_t type,
     const uint16_t moduleId)
 {
