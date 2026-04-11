@@ -784,7 +784,7 @@ rtError_t Stream::CreateStreamArgRes()
 {
     argManage_ = new (std::nothrow) PcieArgManage(this);
     if (argManage_ == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "new PcieArgManage fail for OBP stream.");
+        RT_LOG(RT_LOG_ERROR, "new PcieArgManage fail for stream.");
         return RT_ERROR_CALLOC;
     }
     return RT_ERROR_NONE;
@@ -830,8 +830,8 @@ rtError_t Stream::LoadArgsInfo(
     return RT_ERROR_NONE;
 }
 
-rtError_t Stream::LoadArgsInfo(const rtAicpuArgsEx_t* argsInfo, const bool useArgPool, StarsArgLoaderResult* const result,
-    const ArgsLoadConfig& config)
+rtError_t Stream::LoadArgsInfo(const rtAicpuArgsEx_t* argsInfo, const bool useArgPool,
+    StarsArgLoaderResult* const result, const ArgsLoadConfig& config)
 {
     if (argManage_ != nullptr) {
         return argManage_->LoadArgs(argsInfo, useArgPool, result, config);

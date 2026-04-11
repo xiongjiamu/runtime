@@ -15,7 +15,6 @@
 
 namespace cce {
 namespace runtime {
-
 uint32_t StarsArgManager::GetDevId() const
 {
     return stream_->Device_()->Id_();

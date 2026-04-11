@@ -34,16 +34,16 @@
 using namespace testing;
 using namespace cce::runtime;
 
-static void CommonArgManageSetUp(Device *&device, Engine *&engine)
+static void CommonArgManageSetUp(Device*& device, Engine*& engine)
 {
     GlobalMockObject::reset();
     int64_t hardwareVersion = ((ARCH_V100 << 16) | (CHIP_DAVID << 8) | (VER_NA));
-    Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    Driver* driver = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
     MOCKER_CPP_VIRTUAL(driver, &Driver::GetDevInfo)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&hardwareVersion, sizeof(hardwareVersion)))
         .will(returnValue(RT_ERROR_NONE));
-    char *socVer = "Ascend950PR_9599";
+    char* socVer = "Ascend950PR_9599";
     MOCKER(halGetSocVersion)
         .stubs()
         .with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any())
@@ -58,25 +58,25 @@ static void CommonArgManageSetUp(Device *&device, Engine *&engine)
     MOCKER_CPP_VIRTUAL(driver, &Driver::EnableSq).stubs().will(returnValue(RT_ERROR_NONE));
     rtSetDevice(0);
     (void)rtSetSocVersion("Ascend950PR_9599");
-    device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+    device = ((Runtime*)Runtime::Instance())->DeviceRetain(0, 0);
     device->SetPlatformType(PLATFORM_DAVID_950PR_9599);
-    engine = ((RawDevice *)device)->engine_;
+    engine = ((RawDevice*)device)->engine_;
 }
 
 static void CommonTearDownTestCase(rtChipType_t originType)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     rtInstance->SetChipType(originType);
     GlobalContainer::SetRtChipType(originType);
     rtInstance->SetDisableThread(false);
     rtInstance->SetConnectUbFlag(false);
 }
 
-static void CommonArgManageTearDown(Device *device, Engine *&engine)
+static void CommonArgManageTearDown(Device* device, Engine*& engine)
 {
     engine = nullptr;
-    ((Runtime *)Runtime::Instance())->DeviceRelease(device);
-    Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    ((Runtime*)Runtime::Instance())->DeviceRelease(device);
+    Driver* driver = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
     MOCKER_CPP_VIRTUAL(driver, &Driver::GetRunMode).stubs().will(returnValue((uint32_t)RT_RUN_MODE_OFFLINE));
     rtDeviceReset(0);
     GlobalMockObject::reset();
@@ -159,7 +159,6 @@ TEST_F(ArgManageUbTest, ub_arg_loader_alloc)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = device_->UbArgLoaderPtr()->Release(result1.handle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-
 }
 
 TEST_F(ArgManageUbTest, ub_arg_loader_alloc_exception)
@@ -191,7 +190,7 @@ TEST_F(ArgManageUbTest, ub_arg_loader_alloc_exception)
     EXPECT_EQ(ret, RT_ERROR_MEMORY_ALLOCATION);
     EXPECT_EQ(result.handle, nullptr);
 
-    Driver *drv = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    Driver* drv = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
     MOCKER_CPP_VIRTUAL(drv, &Driver::DevMemAlloc)
         .stubs()
         .will(returnValue(RT_ERROR_DRV_OUT_MEMORY))
@@ -520,8 +519,8 @@ TEST_F(ArgManagePcieTest, stream_arg_res_create)
 // Tier1-1: ShouldSkipCopy 各策略分支覆盖
 TEST_F(ArgManageUbTest, should_skip_copy_policy)
 {
-    DavidStream* stm = new(std::nothrow)
-        DavidStream(device_, RT_STREAM_PRIORITY_DEFAULT, RT_STREAM_FAST_LAUNCH, nullptr);
+    DavidStream* stm = new(std::nothrow) DavidStream(device_, RT_STREAM_PRIORITY_DEFAULT, RT_STREAM_FAST_LAUNCH,
+        nullptr);
     rtError_t ret = stm->CreateStreamArgRes();
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
@@ -553,8 +552,8 @@ TEST_F(ArgManageUbTest, should_skip_copy_policy)
 // Tier1-2: RecycleStmArgPos early-exit 守卫
 TEST_F(ArgManageUbTest, recycle_stm_arg_pos_guard)
 {
-    DavidStream* stm = new(std::nothrow)
-        DavidStream(device_, RT_STREAM_PRIORITY_DEFAULT, RT_STREAM_FAST_LAUNCH, nullptr);
+    DavidStream* stm = new(std::nothrow) DavidStream(device_, RT_STREAM_PRIORITY_DEFAULT, RT_STREAM_FAST_LAUNCH,
+        nullptr);
     rtError_t ret = stm->CreateStreamArgRes();
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
@@ -570,8 +569,7 @@ TEST_F(ArgManageUbTest, recycle_stm_arg_pos_guard)
     delete stm;
 
     // devArgResBaseAddr_ == nullptr (no CreateArgRes) → skip, return true
-    DavidStream* stm2 = new(std::nothrow)
-        DavidStream(device_, RT_STREAM_PRIORITY_DEFAULT, 0, nullptr);
+    DavidStream* stm2 = new(std::nothrow) DavidStream(device_, RT_STREAM_PRIORITY_DEFAULT, 0, nullptr);
     ret = stm2->CreateStreamArgRes();
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(stm2->isHasArgPool_, false);
@@ -585,8 +583,8 @@ TEST_F(ArgManageUbTest, recycle_stm_arg_pos_guard)
 // Tier1-3: ReleaseArgRes argStreamNum 下溢守卫
 TEST_F(ArgManageUbTest, release_arg_res_underflow_guard)
 {
-    DavidStream* stm = new(std::nothrow)
-        DavidStream(device_, RT_STREAM_PRIORITY_DEFAULT, RT_STREAM_FAST_LAUNCH, nullptr);
+    DavidStream* stm = new(std::nothrow) DavidStream(device_, RT_STREAM_PRIORITY_DEFAULT, RT_STREAM_FAST_LAUNCH,
+        nullptr);
     rtError_t ret = stm->CreateStreamArgRes();
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
@@ -630,8 +628,8 @@ TEST_F(ArgManagePcieTest, pcie_stm_arg_pool_alloc)
     MOCKER_CPP_VIRTUAL(drv, &Driver::PcieHostUnRegister).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(drv, &Driver::DevMemFree).stubs().will(returnValue(RT_ERROR_NONE));
 
-    DavidStream* stm = new(std::nothrow)
-        DavidStream(device_, RT_STREAM_PRIORITY_DEFAULT, RT_STREAM_FAST_LAUNCH, nullptr);
+    DavidStream* stm = new(std::nothrow) DavidStream(device_, RT_STREAM_PRIORITY_DEFAULT, RT_STREAM_FAST_LAUNCH,
+        nullptr);
     Runtime::Instance()->SetConnectUbFlag(false);
     rtError_t ret = stm->CreateStreamArgRes();
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -666,9 +664,12 @@ static DavidStream* CreatePcieDavidStream(Device* device)
     uint32_t val = RT_CAPABILITY_SUPPORT;
     Driver* drv = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
     MOCKER_CPP_VIRTUAL(drv, &Driver::CheckSupportPcieBarCopy)
-        .stubs().with(mockcpp::any(), outBound(val), mockcpp::any()).will(returnValue(RT_ERROR_NONE));
+        .stubs()
+        .with(mockcpp::any(), outBound(val), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(drv, &Driver::DevMemAlloc)
-        .stubs().with(outBoundP(&memAddr, sizeof(memAddr)), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .stubs()
+        .with(outBoundP(&memAddr, sizeof(memAddr)), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(drv, &Driver::PcieHostRegister).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(drv, &Driver::PcieHostUnRegister).stubs().will(returnValue(RT_ERROR_NONE));
@@ -718,7 +719,6 @@ TEST_F(ArgManagePcieTest, stream_base_virtual_methods)
 
     delete stm;
 }
-
 
 // UmaArgLoader SelectAllocator 各分支覆盖
 TEST_F(ArgManagePcieTest, uma_select_allocator)
@@ -776,7 +776,7 @@ TEST_F(ArgManagePcieTest, uma_helper_methods)
     if (loader->maxArgAllocator_ != nullptr) {
         EXPECT_EQ(loader->GetEntrySize(loader->maxArgAllocator_, 100, false), loader->maxItemSize_);
     }
-    EXPECT_EQ(loader->GetEntrySize(reinterpret_cast<H2DCopyMgr *>(0xDEAD), 999, false), 999U);
+    EXPECT_EQ(loader->GetEntrySize(reinterpret_cast<H2DCopyMgr*>(0xDEAD), 999, false), 999U);
     EXPECT_EQ(loader->GetEntrySize(loader->argAllocator_, 777, true), 777U);
 
     // CheckPolicyPreCondition
@@ -785,8 +785,7 @@ TEST_F(ArgManagePcieTest, uma_helper_methods)
     loader->argPcieBarAllocator_ = nullptr;
     EXPECT_EQ(loader->CheckPolicyPreCondition(512, AllocPolicy::AP_MIX_KRN), RT_ERROR_INVALID_VALUE);
     loader->argPcieBarAllocator_ = savedPcie;
-    EXPECT_EQ(
-        loader->CheckPolicyPreCondition(ARG_ENTRY_INCRETMENT_SIZE + ARG_ENTRY_SIZE + 1, AllocPolicy::AP_FFTS),
+    EXPECT_EQ(loader->CheckPolicyPreCondition(ARG_ENTRY_INCRETMENT_SIZE + ARG_ENTRY_SIZE + 1, AllocPolicy::AP_FFTS),
         RT_ERROR_INVALID_VALUE);
     EXPECT_EQ(loader->CheckPolicyPreCondition(512, AllocPolicy::AP_DEFAULT), RT_ERROR_NONE);
 }
@@ -821,8 +820,8 @@ TEST_F(ArgManagePcieTest, pcie_alloc_copy_ptr_paths)
 // UbArgManage AllocCopyPtr no-copy fallback
 TEST_F(ArgManageUbTest, ub_alloc_copy_ptr_no_copy)
 {
-    DavidStream* stm = new(std::nothrow)
-        DavidStream(device_, RT_STREAM_PRIORITY_DEFAULT, RT_STREAM_FAST_LAUNCH, nullptr);
+    DavidStream* stm = new(std::nothrow) DavidStream(device_, RT_STREAM_PRIORITY_DEFAULT, RT_STREAM_FAST_LAUNCH,
+        nullptr);
     rtError_t ret = stm->CreateStreamArgRes();
     EXPECT_EQ(ret, RT_ERROR_NONE);
     UbArgManage* ubMgr = static_cast<UbArgManage*>(stm->argManage_);
