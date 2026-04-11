@@ -10,14 +10,14 @@
 #include "context.hpp"
 namespace cce {
 namespace runtime {
-void Context::GetStreamlist(rtStreamlistType_t type, rtStreamlist_t *stmList)
+void Context::GetStreamlist(rtStreamlistType_t type, StreamList_t *stmList)
 {
     UNUSED(type);
     UNUSED(stmList);
     return;
 }
 
-void Context::GetModelList(rtModelList_t *mdlList)
+void Context::GetModelList(ModelList_t *mdlList)
 {
     UNUSED(mdlList);
     return;
@@ -29,16 +29,6 @@ rtError_t Context::TryRecycleCaptureModelResource(const uint32_t allocSqNum, con
     UNUSED(allocSqNum);
     UNUSED(ntfCnt);
     UNUSED(excludeMdl);
-    return RT_ERROR_FEATURE_NOT_SUPPORT;
-}
-
-TIMESTAMP_EXTERN(FftsPlusTaskInit);
-rtError_t Context::FftsPlusTaskLaunch(const rtFftsPlusTaskInfo_t * const fftsPlusTaskInfo, Stream * const stm,
-                                      const uint32_t flag)
-{
-    UNUSED(fftsPlusTaskInfo);
-    UNUSED(stm);
-    UNUSED(flag);
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 

@@ -21,7 +21,6 @@ set(PROTO_LIST
 
 set(tdt_common_files
     ${BASE_DIR}/common/src/hdc_common.cpp
-    ${BASE_DIR}/common/src/log.cpp
     ${BASE_DIR}/common/src/message_parse_interface.cpp
     ${BASE_DIR}/common/src/internal_api.cpp
     ${BASE_DIR}/common/src/hdc_client.cpp
@@ -36,14 +35,13 @@ if(${TARGET_SYSTEM_NAME} STREQUAL "Windows")
 #######################################################################################################################
 # libtsdclient.so windows
 add_library(tsdclient SHARED
-    src/tsd_client.cpp
+    ${BASE_DIR}/interface/tsd_client.cpp
     src/client_manager.cpp
     src/process_mode_manager.cpp
     src/process_mode_base.cpp
     src/process_mode_msg_parse.cpp
     src/stub/stub_process_mode_win.cpp
     src/thread_mode_manager.cpp
-    src/aicpu_thread_mode_manager.cpp
     src/env_internal_api.cpp
     ${tdt_common_files}
     ${PROTO_SRCS}
@@ -116,13 +114,12 @@ else()
 #######################################################################################################################
 # libtsdclient.so linux
 add_library(tsdclient SHARED
-    src/tsd_client.cpp
+    ${BASE_DIR}/interface/tsd_client.cpp
     src/client_manager.cpp
     src/process_mode_manager.cpp
     src/process_mode_base.cpp
     src/process_mode_msg_parse.cpp
     src/thread_mode_manager.cpp
-    src/aicpu_thread_mode_manager.cpp
     src/env_internal_api.cpp
     ${BASE_DIR}/common/src/package_worker.cpp
     ${BASE_DIR}/common/src/package_worker_utils.cpp

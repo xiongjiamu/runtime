@@ -417,6 +417,8 @@ public:
     
     Stream* GetCtrlStream(Stream* const stream) const override;
     
+    Stream* GetCtrlSQStream(Stream * const stream) const override;
+
     bool IsCtrlSQStream(Stream * const stream) const override;
 
     void CtrlTaskReclaimByPos(CtrlStream* const stm, const uint32_t sqPos) override
@@ -786,6 +788,7 @@ public:
     rtError_t DeleteEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos) override;
     rtError_t ClearEndGraphNotifyInfoByModel(Model* captureModel) override;
     void PollEndGraphNotifyInfo();
+    void PollEndGraphNotifyInfoByModelId(const uint32_t modelId);
 
     bool IsSupportStopOnStreamError(void) override
     {
@@ -1009,6 +1012,7 @@ private:
     Atomic<DeviceFaultType> deviceFaultType_{DeviceFaultType::NO_ERROR};
     Atomic<uint32_t> aixErrRecoverCnt_{0};
     bool isDrvSupportUserMem_ = false;
+    bool isDrvSupportRegisterQueryAndGetAttr_ = false;
     std::array<bool, FEATURE_MAX_VALUE> featureSet_{};
     DevProperties properties_;
     std::unordered_set<Event *> events_;

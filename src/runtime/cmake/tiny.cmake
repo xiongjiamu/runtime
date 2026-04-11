@@ -18,6 +18,7 @@ set(libruntime_v100_task_src_files
     ${RUNTIME_CORE_DIR}/src/task/task_info/task_info.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_execute_task_info.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/davinci_kernel_task.cc
+    ${RUNTIME_FEATURE_DIR}/ffts/davinci_kernel_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/event_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/memory_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/reduce_task.cc
@@ -30,8 +31,10 @@ set(libruntime_v100_task_src_files
     ${RUNTIME_CORE_DIR}/src/task/task_info/davinci_multiple_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/stars_common_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/random_num_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/barrier_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/cmo_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/barrier/barrier_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/barrier/barrier_task_v100.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/cmo/cmo_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/cmo/cmo_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_maintaince_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/notify_record_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/timeout_set_task.cc
@@ -45,6 +48,7 @@ set(libruntime_v100_task_src_files
     ${RUNTIME_CORE_DIR}/src/task/v100/task_proc_func_register.cc
     ${RUNTIME_CORE_DIR}/src/task/v100/task_checker.cc
     ${RUNTIME_CORE_DIR}/src/task/v100/memory_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/v100/memory_corruption_checker.cc
 )
 
 set(libruntime_api_src_files
@@ -73,7 +77,7 @@ set(common_src_files
     ${RUNTIME_CORE_DIR}/src/common/errcode_manage.cc
     ${RUNTIME_CORE_DIR}/src/common/error_message_manage.cc
     ${RUNTIME_CORE_DIR}/src/common/task_fail_callback_data_manager.cc
-    ${RUNTIME_CORE_DIR}/src/common/xpu_task_fail_callback_data_manager.cc
+    ${RUNTIME_FEATURE_DIR}/xpu/xpu_task_fail_callback_data_manager.cc
     ${RUNTIME_CORE_DIR}/src/common/performance_record.cc
     ${RUNTIME_CORE_DIR}/src/common/prof_ctrl_callback_manager.cc
     ${RUNTIME_CORE_DIR}/src/common/rt_log.cc
@@ -129,6 +133,7 @@ set(libruntime_src_files_include_for_tiny
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_tiny_stub.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/v100/api_impl_v100.cc
     ${RUNTIME_CORE_DIR}/src/context/context_tiny_stub.cc
+    ${RUNTIME_FEATURE_DIR}/ffts/context_ffts_tiny_stub.cc
     ${RUNTIME_CORE_DIR}/src/dfx/printf_tiny_stub.cc
     ${RUNTIME_CORE_DIR}/src/event/ipc_event_tiny_stub.cc
     ${RUNTIME_CORE_DIR}/src/pool/event_pool_tiny_stub.cc
@@ -138,7 +143,7 @@ set(libruntime_src_files_include_for_tiny
     ${RUNTIME_CORE_DIR}/src/kernel/binary_loader.cc
     ${RUNTIME_CORE_DIR}/src/kernel/json_parse.cc
     ${RUNTIME_CORE_DIR}/src/task/tiny/rdma_task_tiny_stub.cc
-    ${RUNTIME_CORE_DIR}/src/task/tiny/ffts_task_tiny_stub.cc
+    ${RUNTIME_FEATURE_DIR}/ffts/ffts_task_tiny_stub.cc
     ${RUNTIME_CORE_DIR}/src/task/tiny/task_tiny_stub.cc
     ${RUNTIME_CORE_DIR}/src/profiler/api_profile_decorator_tiny_stub.cc
     ${RUNTIME_CORE_DIR}/src/profiler/api_profile_log_decoratoc_tiny_stub.cc
@@ -376,29 +381,30 @@ set(libruntime_v100_src_files
 )
 
 set(RUNTIME_INC_DIR_TINY
-    ${RUNTIME_DIR}/src/runtime/inc
-    ${RUNTIME_DIR}/src/runtime/inc/args
-    ${RUNTIME_DIR}/src/runtime/inc/arg_loader
-    ${RUNTIME_DIR}/src/runtime/inc/common
-    ${RUNTIME_DIR}/src/runtime/inc/context
-    ${RUNTIME_DIR}/src/runtime/inc/device
-    ${RUNTIME_DIR}/src/runtime/inc/dfx
-    ${RUNTIME_DIR}/src/runtime/inc/drv
-    ${RUNTIME_DIR}/src/runtime/inc/engine
-    ${RUNTIME_DIR}/src/runtime/inc/engine/hwts
-    ${RUNTIME_DIR}/src/runtime/inc/event
-    ${RUNTIME_DIR}/src/runtime/inc/kernel
-    ${RUNTIME_DIR}/src/runtime/inc/launch
-    ${RUNTIME_DIR}/src/runtime/inc/model
-    ${RUNTIME_DIR}/src/runtime/inc/notify
-    ${RUNTIME_DIR}/src/runtime/inc/profiler
-    ${RUNTIME_DIR}/src/runtime/inc/soc
-    ${RUNTIME_DIR}/src/runtime/inc/spec
+    ${RUNTIME_DIR}/src/runtime/core/inc
+    ${RUNTIME_DIR}/src/runtime/core/inc/args
+    ${RUNTIME_DIR}/src/runtime/core/inc/arg_loader
+    ${RUNTIME_DIR}/src/runtime/core/inc/common
+    ${RUNTIME_DIR}/src/runtime/core/inc/context
+    ${RUNTIME_DIR}/src/runtime/core/inc/device
+    ${RUNTIME_DIR}/src/runtime/core/inc/dfx
+    ${RUNTIME_DIR}/src/runtime/core/inc/drv
+    ${RUNTIME_DIR}/src/runtime/core/inc/engine
+    ${RUNTIME_DIR}/src/runtime/core/inc/engine/hwts
+    ${RUNTIME_DIR}/src/runtime/core/inc/event
+    ${RUNTIME_DIR}/src/runtime/core/inc/kernel
+    ${RUNTIME_DIR}/src/runtime/core/inc/launch
+    ${RUNTIME_DIR}/src/runtime/core/inc/model
+    ${RUNTIME_DIR}/src/runtime/core/inc/notify
+    ${RUNTIME_DIR}/src/runtime/core/inc/profiler
+    ${RUNTIME_DIR}/src/runtime/core/inc/soc
+    ${RUNTIME_DIR}/src/runtime/core/inc/spec
+    ${RUNTIME_DIR}/src/runtime/core/inc/sqe
     ${RUNTIME_DIR}/src/runtime/inc/sqe
-    ${RUNTIME_DIR}/src/runtime/inc/stars
-    ${RUNTIME_DIR}/src/runtime/inc/stream
-    ${RUNTIME_DIR}/src/runtime/inc/task
-    ${RUNTIME_DIR}/src/runtime/inc/utils
+    ${RUNTIME_DIR}/src/runtime/core/inc/stars
+    ${RUNTIME_DIR}/src/runtime/core/inc/stream
+    ${RUNTIME_DIR}/src/runtime/core/inc/task
+    ${RUNTIME_DIR}/src/runtime/core/inc/utils
     ${RUNTIME_DIR}/src/runtime/api
     ${RUNTIME_CORE_DIR}/src/api_impl
     ${RUNTIME_CORE_DIR}/src/engine
@@ -406,28 +412,33 @@ set(RUNTIME_INC_DIR_TINY
     ${RUNTIME_CORE_DIR}/src/engine/stars
     ${RUNTIME_CORE_DIR}/src/stream
     ${RUNTIME_CORE_DIR}/src/task/inc
+    ${RUNTIME_FEATURE_DIR}/ffts
     ${RUNTIME_CORE_DIR}/src/profiler
     ${RUNTIME_CORE_DIR}/src/pool
     ${RUNTIME_CORE_DIR}/src/ttlv
     ${RUNTIME_CORE_DIR}/src/device
     ${RUNTIME_DIR}/src/runtime/driver
     ${RUNTIME_CORE_DIR}/src/common
+    ${RUNTIME_FEATURE_DIR}/ffts
     ${RUNTIME_CORE_DIR}/src/plugin_manage
     ${RUNTIME_CORE_DIR}/src/kernel
     ${RUNTIME_CORE_DIR}/src/kernel/arg_loader
     ${RUNTIME_CORE_DIR}/src/kernel/args
     ${RUNTIME_CORE_DIR}/inc_c
+    ${RUNTIME_FEATURE_DIR}/ccu
     ${RUNTIME_CORE_DIR}/src/memory
     ${RUNTIME_FEATURE_DIR}/soma
     ${RUNTIME_FEATURE_DIR}/cntnotify
     ${RUNTIME_FEATURE_DIR}/snapshot
+    ${RUNTIME_FEATURE_DIR}/ccu
+    ${RUNTIME_FEATURE_DIR}/xpu
     ${RUNTIME_CORE_DIR}/src/uvm
     ${RUNTIME_CORE_DIR}/src/event
-    ${RUNTIME_DIR}/src/runtime/inc/cond_isa/v100
+    ${RUNTIME_DIR}/src/runtime/core/inc/cond_isa/v100
     ## not open
-    ${RUNTIME_DIR}/src/runtime/inc/dqs
-    ${RUNTIME_DIR}/src/runtime/inc/sqe/v200
-    ${RUNTIME_DIR}/src/runtime/inc/sqe/v200_base
+    ${RUNTIME_DIR}/src/runtime/core/inc/dqs
+    ${RUNTIME_DIR}/src/runtime/core/inc/sqe/v200
+    ${RUNTIME_DIR}/src/runtime/core/inc/sqe/v200_base
     ${RUNTIME_DIR}/src/inc
     ${RUNTIME_DIR}/pkg_inc/tsd/
     ${RUNTIME_DIR}/pkg_inc/aicpu_sched/

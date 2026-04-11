@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "cond_c.hpp"
+#include "internal_error_define.hpp"
 #include "label_c.hpp"
 #include "dvpp_c.hpp"
 #include "stars_common_task.h"
@@ -60,6 +61,7 @@
 #include "inner_kernel.h"
 #include "rt_inner_model.h"
 #include "rt_inner_stream.h"
+#include "rt_inner_device.h"
 #include "rt_inner_task.h"
 #include "kernel_dfx_info.hpp"
 #include "aicpu_c.hpp"
@@ -67,6 +69,7 @@
 #include "kernel_utils.hpp"
 #include "uvm_callback.hpp"
 #include "api_soma.hpp"
+#include "utils.h"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -1893,7 +1896,7 @@ rtError_t ApiImpl::SetDeviceFailureMode(uint64_t failureMode)
 
 rtError_t ApiImpl::StreamSetMode(Stream * const stm, const uint64_t stmMode)
 {
-    RT_LOG(RT_LOG_DEBUG, "set stream mode entry, mode = %llu.", stmMode);
+    RT_LOG(RT_LOG_DEBUG, "set stream mode entry, stream_id=%d, mode=%llu.", stm->Id_(), stmMode);
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     Device * const dev = curCtx->Device_();
@@ -1939,39 +1942,6 @@ rtError_t ApiImpl::StreamGetMode(const Stream * const stm, uint64_t * const stmM
 {
     *stmMode = stm->GetMode();
     RT_LOG(RT_LOG_DEBUG, "get stream_id=%d mode entry, mode = %llu.", stm->Id_(), *stmMode);
-    return RT_ERROR_NONE;
-}
-
-rtError_t ApiImpl::GetMaxModelNum(uint32_t * const maxModelCount)
-{
-    const Runtime * const rt = Runtime::Instance();
-    if (!rt->HaveDevice() && !rt->GetIsUserSetSocVersion()) {
-        RT_LOG(RT_LOG_WARNING, "No device exists, Resources cannot be queried without set soc version.");
-        return RT_ERROR_FEATURE_NOT_SUPPORT;
-    }
-    DevProperties props;
-    GET_DEV_PROPERTIES(rt->GetChipType(), props);
-    if (rt->GetIsUserSetSocVersion()) {
-        *maxModelCount = (props.resetMaxModelNum & NUM_RESET_WITH_FIXED_VALUE) != 0 ?
-            2048U : Runtime::macroValue_.maxModelNum;
-        RT_LOG(RT_LOG_INFO, "Offline mode, maxModelCount=%u.", *maxModelCount);
-        return RT_ERROR_NONE;
-    }
-
-    *maxModelCount = Runtime::macroValue_.maxModelNum; // 注册每一个芯片的属性
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Device * const dev = curCtx->Device_();
-    const uint32_t tsVersion = dev->GetTschVersion();
-    if (((props.resetMaxModelNum & NUM_RESET_WITH_FIXED_VALUE) != 0) &&
-        (tsVersion >= static_cast<uint32_t>(TS_VERSION_EXPEND_MODEL_ID))) {
-        *maxModelCount = 2048U;
-    }
-    if ((props.resetMaxModelNum & NUM_RESET_WITH_DRIVER) != 0) {
-        const rtError_t error = NpuDriver::GetMaxModelNum(dev->Id_(), dev->DevGetTsId(), maxModelCount);
-        ERROR_RETURN(error, "Get max model num failed.");
-        return RT_ERROR_NONE;
-    }
     return RT_ERROR_NONE;
 }
 
@@ -2546,8 +2516,16 @@ rtError_t ApiImpl::HostRegisterV2(void *ptr, uint64_t size, uint32_t flag)
     void *devPtr = nullptr;
     void **pDevice = &devPtr;
 
-    if ((flag & RT_MEM_HOST_REGISTER_MAPPED) != 0U) {
-        error = dev->Driver_()->HostRegister(ptr, size, RT_HOST_REGISTER_MAPPED, pDevice, deviceId);
+    if ((flag & (RT_MEM_HOST_REGISTER_MAPPED | RT_MEM_HOST_REGISTER_IOMEMORY | RT_MEM_HOST_REGISTER_READONLY)) != 0U) {
+        uint32_t typeMask = static_cast<uint32_t>(RT_HOST_REGISTER_MAPPED);
+        if ((flag & RT_MEM_HOST_REGISTER_IOMEMORY) != 0U) {
+            typeMask |= RT_HOST_REGISTER_IOMEMORY;
+        }
+        if ((flag & RT_MEM_HOST_REGISTER_READONLY) != 0U) {
+            typeMask |= RT_HOST_REGISTER_READONLY;
+        }
+        error = dev->Driver_()->HostRegister(ptr, size, static_cast<rtHostRegisterType>(typeMask), pDevice,
+            deviceId);
         COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     }
 
@@ -2581,6 +2559,13 @@ rtError_t ApiImpl::HostUnregister(void *ptr)
 rtError_t ApiImpl::HostGetDevicePointer(void *pHost, void **pDevice, uint32_t flag)
 {
     (void)flag;
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    rtError_t ret = curCtx->Device_()->Driver_()->HostGetDevPointer(pHost, curCtx->Device_()->Id_(), pDevice);
+    COND_RETURN_WITH_NOLOG(ret == RT_ERROR_NONE, ret);
+
+    RT_LOG(RT_LOG_WARNING, "HostGetDevicePointer failed, try to get mapped device pointer, hostPtr=%#" PRIx64 ", error=%#x.",
+        RtPtrToValue(pHost), ret);
     *pDevice = GetMappedDevicePointer(pHost);
     return RT_ERROR_NONE;
 }
@@ -3325,14 +3310,14 @@ rtError_t ApiImpl::SetDevice(const int32_t devId)
 
 rtError_t ApiImpl::GetDevice(int32_t * const devId)
 {
-    Context * const curCtx = Runtime::Instance()->CurrentContext();
+    Runtime * const rtInstance = Runtime::Instance();
+    Context * const curCtx = rtInstance->CurrentContext();
     const bool flag = ContextManage::CheckContextIsValid(curCtx, true);
     if (!flag) {
-        Runtime *rtInstance = Runtime::Instance();
         if (rtInstance->GetSetDefaultDevIdFlag()) {
             const uint32_t drvDeviceId = rtInstance->GetDefaultDeviceId();
             uint32_t deviceId = 0U;
-            const rtError_t error = Runtime::Instance()->GetUserDevIdByDeviceId(drvDeviceId, &deviceId);
+            const rtError_t error = rtInstance->GetUserDevIdByDeviceId(drvDeviceId, &deviceId);
             COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get drvDeviceId:%u is err:%#x", drvDeviceId,
                 static_cast<uint32_t>(error));
             *devId = static_cast<int32_t>(deviceId);
@@ -3342,9 +3327,9 @@ rtError_t ApiImpl::GetDevice(int32_t * const devId)
     }
     const ContextProtect cp(curCtx);
 
-    const uint32_t drvDeviceId = curCtx->Device_()->Id_();
     uint32_t deviceId;
-    rtError_t error = Runtime::Instance()->GetUserDevIdByDeviceId(drvDeviceId, &deviceId);
+    const uint32_t drvDeviceId = curCtx->Device_()->Id_();
+    rtError_t error = rtInstance->GetUserDevIdByDeviceId(drvDeviceId, &deviceId);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get drvDeviceId:%u is err:%#x", drvDeviceId, static_cast<uint32_t>(error));
     *devId = static_cast<int32_t>(deviceId);
 
@@ -5437,8 +5422,7 @@ rtError_t ApiImpl::GetRtCapability(const rtFeatureType_t featureType, const int3
     }
 
     if (featureType == FEATURE_TYPE_AICPU_OVERFLOW_DUMP) {
-        *val = static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT);
-        return RT_ERROR_NONE;
+        return GetOverflowDetectionCapability(chipType, val);
     }
 
     DevProperties props;
@@ -5473,6 +5457,27 @@ rtError_t ApiImpl::GetRtCapability(const rtFeatureType_t featureType, const int3
         return RT_ERROR_NONE;
     }
     return RT_ERROR_INVALID_VALUE;
+}
+
+rtError_t ApiImpl::GetOverflowDetectionCapability(rtChipType_t chipType, int64_t *val)
+{
+    bool haveDevice = Runtime::Instance()->HaveDevice();
+    if (haveDevice) {
+        Context * const curCtx = CurrentContext();
+ 	    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);    
+ 	    Device * const dev = curCtx->Device_();
+ 	    const bool isSupport = dev->CheckFeatureSupport(TS_FEATURE_QUERY_STREAM_OVERFLOW_STATUS);
+        if (isSupport) {
+            *val = static_cast<int64_t>(RT_CAPABILITY_SUPPORT);
+        } else {
+            RT_LOG(RT_LOG_WARNING, "query aicpu dump not support in chipType=%d", chipType);
+            *val = static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT);
+        }
+ 	} else {
+        RT_LOG(RT_LOG_WARNING, "query aicpu dump not support because not setdevice");
+        *val = static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT);
+    }
+    return RT_ERROR_NONE;
 }
 
 rtError_t ApiImpl::SetGroup(const int32_t groupId)
@@ -8525,9 +8530,9 @@ rtError_t ApiImpl::MemcpyBatch(void **dsts, void **srcs, size_t *sizes, size_t c
         error = CheckMemCpyAttr(dsts[i], srcs[i], memAttr, dstAttr, srcAttr);
         realDstLoc = (dstAttr.location.type == RT_MEMORY_LOC_UNREGISTERED) ? RT_MEMORY_LOC_HOST : dstAttr.location.type;
         realSrcLoc = (srcAttr.location.type == RT_MEMORY_LOC_UNREGISTERED) ? RT_MEMORY_LOC_HOST : srcAttr.location.type;
-        COND_PROC_RETURN_OUT_ERROR_MSG_CALL(error != RT_ERROR_NONE, error, *failIdx = i,
-            "Failed to verify the %zuth memory pair attributes. retCode=%#x", i, static_cast<uint32_t>(error));
-        COND_PROC_RETURN_OUT_ERROR_MSG_CALL((realDstLoc == realSrcLoc), RT_ERROR_INVALID_VALUE, *failIdx = i,
+        COND_PROC_RETURN_OUT_ERROR_MSG_CALL(error != RT_ERROR_NONE, error, SetFailIndex(failIdx, i),
+            "Failed to verify %zuth memory pair attributes. retCode=%#x", i, static_cast<uint32_t>(error));
+        COND_PROC_RETURN_OUT_ERROR_MSG_CALL((realDstLoc == realSrcLoc), RT_ERROR_INVALID_VALUE, SetFailIndex(failIdx, i),
             "Only H2D and D2H copy directions are supported. dstLoc type=%d(%s), srcLoc type=%d(%s).", realDstLoc,
             MemLocationTypeToStr(realDstLoc), realSrcLoc, MemLocationTypeToStr(realSrcLoc));
     }
@@ -8577,15 +8582,15 @@ rtError_t ApiImpl::LoopMemcpyAsync(void** const dsts, const size_t* const destMa
     rtMemcpyKind_t kind;
 
     for (size_t i = 0U; i < count; i++) {
-        COND_PROC_RETURN_ERROR_MSG_INNER((sizes[i] > destMaxs[i]), RT_ERROR_INVALID_VALUE, *failIdx = i,
+        COND_PROC_RETURN_ERROR_MSG_INNER((sizes[i] > destMaxs[i]), RT_ERROR_INVALID_VALUE, SetFailIndex(failIdx, i),
             "Invalid size, current size=%" PRIu64 "(bytes), valid size range is (0, %" PRIu64 "]!", sizes[i], destMaxs[i]);
 
         COND_PROC_RETURN_ERROR_MSG_INNER((sizes[i] == 0U),
-            RT_ERROR_INVALID_VALUE, *failIdx = i, "sizes's value can not be 0, sizes[%zu]=%zu.", i, sizes[i]);
+            RT_ERROR_INVALID_VALUE, SetFailIndex(failIdx, i), "sizes's value can not be 0, sizes[%zu]=%zu.", i, sizes[i]);
 
         COND_PROC_RETURN_ERROR_MSG_INNER(
             ((dsts[i] == nullptr) || (srcs[i] == nullptr)),
-            RT_ERROR_INVALID_VALUE, *failIdx = i, "dsts[%zu]'s value or srcs[%zu]'s value is nullptr.", i, i);
+            RT_ERROR_INVALID_VALUE, SetFailIndex(failIdx, i), "dsts[%zu]'s value or srcs[%zu]'s value is nullptr.", i, i);
 
         if (((attrIdx + 1U) < numAttrs) && (i >= attrsIdxs[attrIdx + 1U])) {
             attrIdx = attrIdx + 1U;
@@ -8596,14 +8601,14 @@ rtError_t ApiImpl::LoopMemcpyAsync(void** const dsts, const size_t* const destMa
         realDstLoc = (dstAttr.location.type == RT_MEMORY_LOC_UNREGISTERED) ? RT_MEMORY_LOC_HOST : dstAttr.location.type;
         realSrcLoc = (srcAttr.location.type == RT_MEMORY_LOC_UNREGISTERED) ? RT_MEMORY_LOC_HOST : srcAttr.location.type;
         COND_PROC_RETURN_ERROR_MSG_INNER(
-            error != RT_ERROR_NONE, error, *failIdx = i,
+            error != RT_ERROR_NONE, error, SetFailIndex(failIdx, i),
             "check attributes[%zu] failed, attributes of srcs[%zu] locationType=%d, dsts[%zu] locationType=%d, "
             "actually srcs[%zu] locationType=%d(%s), dsts[%zu] locationType=%d(%s).",
             i, i, memAttr.srcLoc.type, i, memAttr.dstLoc.type, i, realDstLoc, MemLocationTypeToStr(realDstLoc), i,
             realSrcLoc, MemLocationTypeToStr(realSrcLoc));
 
         COND_PROC_RETURN_ERROR_MSG_INNER((realDstLoc == realSrcLoc),
-            RT_ERROR_INVALID_VALUE, *failIdx = i, "Only H2D and D2H copy directions are supported, dstLoc type=%d(%s), "
+            RT_ERROR_INVALID_VALUE, SetFailIndex(failIdx, i), "Only H2D and D2H copy directions are supported, dstLoc type=%d(%s), "
             "srcLoc type=%d(%s).", realDstLoc, MemLocationTypeToStr(realDstLoc), realSrcLoc,
             MemLocationTypeToStr(realSrcLoc));
 
@@ -9120,10 +9125,145 @@ rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
     NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
 
     captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_UPDATING);
+
+    rtTaskType taskType = RT_TASK_DEFAULT;
+    error = ConvertTaskType(taskInfo, &taskType);
+    ERROR_PROC_RETURN_MSG_INNER(error,
+        captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_FAULT);,
+        "get task type failed, retCode=%#x.", error);
+    COND_PROC(taskType == RT_TASK_DEFAULT, captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_FAULT));
+    COND_RETURN_AND_MSG_OUTER((taskType == RT_TASK_DEFAULT), RT_ERROR_INVALID_VALUE,
+        ErrorCode::EE1001, "current task type can not be RT_TASK_DEFAULT.");
+
     captureModel->ClearShapeInfo(taskInfo->stream->Id_(), taskInfo->id);
     taskInfo->updateFlag = RT_TASK_DISABLE;
     RT_LOG(RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d",
  	        taskInfo->stream->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type);
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::GetAtomicDevProperties(uint32_t* capabilities, uint32_t count, DevProperties& prop)
+{
+    for (uint32_t i = 0U; i < count; ++i) {
+        capabilities[i] = 0U;
+    }
+    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+    rtError_t error = GET_DEV_PROPERTIES(chipType, prop);
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE, "GetDevProperties fail");
+    return RT_ERROR_NONE;
+}
+
+void ApiImpl::FillAtomicCapabilities(uint32_t* capabilities, const rtAtomicOperation* operations, uint32_t count,
+                                     const uint32_t* sourceCapabilities)
+{
+    for (uint32_t i = 0U; i < count; ++i) {
+        if (operations[i] >= 0 && operations[i] < RT_ATOMIC_OPERATION_MAX_VAL) {
+            capabilities[i] = sourceCapabilities[operations[i]];
+        }
+    }
+}
+
+rtError_t ApiImpl::CheckHostAtomicSupport(int32_t deviceId, bool &supported)
+{
+    supported = false;
+    Runtime* const rt = Runtime::Instance();
+    Driver* const curDrv = rt->driverFactory_.GetDriver(NPU_DRIVER);
+    NULL_PTR_RETURN_MSG(curDrv, RT_ERROR_DRV_NULL);
+
+    int64_t topoType = 0;
+    rtError_t error = curDrv->GetDevInfo(
+        static_cast<uint32_t>(deviceId), static_cast<int32_t>(MODULE_TYPE_SYSTEM),
+        static_cast<int32_t>(INFO_TYPE_HD_CONNECT_TYPE), &topoType);
+    if (error != RT_ERROR_NONE) {
+        if (error == RT_ERROR_DRV_INPUT) {
+            // 驱动A2/A3部分版本不支持查询拓扑，atomic能力也不支持
+            return RT_ERROR_NONE;
+        }
+        RT_LOG(RT_LOG_ERROR, "GetDevInfo fail, retCode=%#x", error);
+        return error;
+    }
+
+    RT_LOG(RT_LOG_INFO, "the topoType=%ld", topoType);
+
+    if (topoType != HOST_DEVICE_CONNECT_TYPE_UB) {
+        RT_LOG(RT_LOG_INFO, "the topoType not support atomic, topoType=%ld", topoType);
+        return RT_ERROR_NONE;
+    }
+
+    supported = true;
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::CheckP2PAtomicSupport(int32_t srcDeviceId, int32_t dstDeviceId, bool &supported)
+{
+    supported = false;
+    Runtime* const rtInstance = Runtime::Instance();
+    Driver* const curDrv = rtInstance->driverFactory_.GetDriver(NPU_DRIVER);
+    NULL_PTR_RETURN_MSG(curDrv, RT_ERROR_DRV_NULL);
+
+    int64_t topoType = 0;
+    rtError_t error = curDrv->GetPairDevicesInfo(
+        static_cast<uint32_t>(srcDeviceId), static_cast<uint32_t>(dstDeviceId),
+        static_cast<int32_t>(DEVS_INFO_TYPE_TOPOLOGY), &topoType);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "GetPairDevicesInfo fail, retCode=%#x", error);
+        return error;
+    }
+
+    RT_LOG(RT_LOG_INFO, "the topoType=%ld", topoType);
+
+    if (topoType != TOPOLOGY_HCCS && topoType != TOPOLOGY_SIO &&
+        topoType != TOPOLOGY_HCCS_SW && topoType != TOPOLOGY_UB) {
+        RT_LOG(RT_LOG_INFO, "the topoType not support atomic, topoType=%ld", topoType);
+        return RT_ERROR_NONE;
+    }
+
+    supported = true;
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::GetHostAtomicCapabilities(
+    uint32_t* capabilities, const rtAtomicOperation* operations, const uint32_t count, int32_t deviceId)
+{
+    DevProperties prop;
+    rtError_t error = GetAtomicDevProperties(capabilities, count, prop);
+    if (error != RT_ERROR_NONE) {
+        return error;
+    }
+
+    bool supported = false;
+    error = CheckHostAtomicSupport(deviceId, supported);
+    if (error != RT_ERROR_NONE) {
+        return error;
+    }
+
+    if (supported) {
+        FillAtomicCapabilities(capabilities, operations, count, prop.hostAtomicCapabilities.data());
+    }
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::GetP2PAtomicCapabilities(
+    uint32_t* capabilities, const rtAtomicOperation* operations, const uint32_t count, int32_t srcDeviceId,
+    int32_t dstDeviceId)
+{
+    DevProperties prop;
+    rtError_t error = GetAtomicDevProperties(capabilities, count, prop);
+    if (error != RT_ERROR_NONE) {
+        return error;
+    }
+
+    bool supported = false;
+    error = CheckP2PAtomicSupport(srcDeviceId, dstDeviceId, supported);
+    if (error != RT_ERROR_NONE) {
+        return error;
+    }
+
+    if (supported) {
+        FillAtomicCapabilities(capabilities, operations, count, prop.p2pAtomicCapabilities.data());
+    }
+
     return RT_ERROR_NONE;
 }
 

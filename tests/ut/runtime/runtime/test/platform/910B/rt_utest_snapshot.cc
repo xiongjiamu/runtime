@@ -19,6 +19,7 @@
 #include "rts_snapshot.h"
 #include "global_state_manager.hpp"
 #include "api_decorator.hpp"
+#include "snapshot_process_helper.hpp"
 #undef private
 #undef protected
 
@@ -294,43 +295,6 @@ TEST_F(SnapshotTest, StreamTaskClean)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
 
-TEST_F(SnapshotTest, AddArgPcieBar_Single) {
-    void* testAddr = reinterpret_cast<void*>(0x1000);
-    size_t testSize = 4096;
-
-    deviceSnapshot_->AddArgPcieBar(testAddr, testSize);
-
-    const auto& barInfos = deviceSnapshot_->GetArgPcieBarInfos();
-    EXPECT_EQ(barInfos.size(), 1U);
-    EXPECT_EQ(barInfos[0].first, testAddr);
-    EXPECT_EQ(barInfos[0].second, testSize);
-}
-
-TEST_F(SnapshotTest, AddArgPcieBar_Multiple) {
-    std::vector<std::pair<void*, size_t>> testData = {
-        {reinterpret_cast<void*>(0x1000), 4096},
-        {reinterpret_cast<void*>(0x2000), 8192},
-        {reinterpret_cast<void*>(0x3000), 16384}
-    };
-
-    for (const auto& data : testData) {
-        deviceSnapshot_->AddArgPcieBar(data.first, data.second);
-    }
-
-    const auto& barInfos = deviceSnapshot_->GetArgPcieBarInfos();
-    EXPECT_EQ(barInfos.size(), testData.size());
-
-    for (size_t i = 0; i < testData.size(); ++i) {
-        EXPECT_EQ(barInfos[i].first, testData[i].first);
-        EXPECT_EQ(barInfos[i].second, testData[i].second);
-    }
-}
-
-TEST_F(SnapshotTest, GetArgPcieBarInfos_Empty) {
-    const auto& barInfos = deviceSnapshot_->GetArgPcieBarInfos();
-    EXPECT_EQ(barInfos.size(), 0U);
-}
-
 TEST_F(SnapshotTest, ResetBufferForEvent_Normal) {
     void* eventAddr = nullptr;
     int32_t eventId = 0;
@@ -386,6 +350,18 @@ TEST_F(SnapshotTest, GetPoolIndex_AfterAlloc) {
 
     uint16_t poolIndex = eventPool_->GetPoolIndex();
     EXPECT_GE(poolIndex, 0U);
+}
+
+TEST_F(SnapshotTest, SaveModelDataInfoToList) {
+    PlainProgram prog;
+    prog.SetKernelRegType(RT_KERNEL_REG_TYPE_CPU);
+    rtFuncHandle funcHandle = nullptr;
+    funcHandle = nullptr;
+    auto error = rtsRegisterCpuFunc(&prog, "RunCpuKernel", "Abs", &funcHandle);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    EXPECT_EQ(true, funcHandle != nullptr);
+    error = Runtime::Instance()->SaveModelDataInfoToList(&prog);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(SnapshotTest, SnapShotProcessRestore1)
@@ -476,4 +452,18 @@ TEST_F(SnapshotTest, SnapShotProcessRestore3)
     captureModel->ModelRemoveStream(stm);
     delete captureModel;
     delete captureModel1;
+}
+
+TEST_F(SnapshotTest, SnapShotProcessRestore4)
+{
+    MOCKER_CPP(&SnapShotDeviceRestore).stubs()
+        .will(returnValue(RT_ERROR_NONE))
+        .then(returnValue(RT_ERROR_DRV_NOT_SUPPORT));
+    MOCKER_CPP(&SnapShotResourceRestore).stubs()
+        .will(returnValue(RT_ERROR_DRV_NOT_SUPPORT));  
+    rtError_t error = ContextManage::SnapShotProcessRestore();
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    error = ContextManage::SnapShotProcessRestore();
+    EXPECT_EQ(error, RT_ERROR_DRV_NOT_SUPPORT);
 }

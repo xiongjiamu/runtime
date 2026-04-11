@@ -19,6 +19,7 @@
 #include "api.hpp"
 #include "notify_c.hpp"
 #include "ctrl_sq.hpp"
+#include "cmo_task.h"
 
 namespace cce {
 namespace runtime {
@@ -115,37 +116,6 @@ void StreamLaunchKernelRecycleAicpu(DavidArgLoaderResult &result, TaskInfo *&rec
     }
 
     StreamLaunchKernelRecycle(result, recycleTask, prog, stm);
-}
-
-rtError_t StreamCCULaunch(Stream *stm, rtCcuTaskInfo_t *taskInfo)
-{
-    rtError_t error = RT_ERROR_NONE;
-    TaskInfo *ccuLaunchTask = nullptr;
-    uint32_t pos = 0xFFFFU;
-    constexpr uint32_t sqeNum = 2U;
-    const int32_t streamId = stm->Id_();
-    error = CheckTaskCanSend(stm);
-    ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.",
-        streamId, static_cast<uint32_t>(error));
-    Stream *dstStm = stm;
-    stm->StreamLock();
-    error = AllocTaskInfoForCapture(&ccuLaunchTask, stm, pos, dstStm, sqeNum);
-    ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();,
-        "stream_id=%d alloc ccuLaunch task failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
-    SaveTaskCommonInfo(ccuLaunchTask, dstStm, pos, sqeNum);
-    CcuLaunchTaskInit(ccuLaunchTask, taskInfo);
-    ccuLaunchTask->stmArgPos = static_cast<DavidStream *>(dstStm)->GetArgPos();
-    error = DavidSendTask(ccuLaunchTask, dstStm);
-    ERROR_PROC_RETURN_MSG_INNER(error, 
-                                TaskUnInitProc(ccuLaunchTask); TaskRollBack(dstStm, pos); stm->StreamUnLock();,
-                                "ccuLaunchTask submit failed, stream_id=%d, retCode=%#x.",
-                                stm->Id_(), static_cast<uint32_t>(error));
-    stm->StreamUnLock();
-    SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), ccuLaunchTask->taskSn);
-    error = SubmitTaskPostProc(dstStm, pos);
-    ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.",
-        stm->Id_(), static_cast<uint32_t>(error));
-    return RT_ERROR_NONE;
 }
 
 static void InitStarsCmoSqeForDavid(RtDavidStarsMemcpySqe *sdmaSqe, const Stream * const stm, const rtCmoOpCode_t cmoOpCode)
@@ -289,7 +259,10 @@ rtError_t StreamDebugRegister(Stream * const debugStream, const uint32_t flag, c
         "stream_id=%d alloc ccuLaunch task failed, retCode=%#x.", stmId, static_cast<uint32_t>(error));
     SaveTaskCommonInfo(rtDbgRegStreamTask, debugStream, pos);
 
-    (void)DebugRegisterForStreamTaskInit(rtDbgRegStreamTask, static_cast<uint32_t>(stmId), addr, flag);
+    error = DebugRegisterForStreamTaskInit(rtDbgRegStreamTask, static_cast<uint32_t>(stmId), addr, flag);
+    COND_PROC_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_DEBUG_REGISTER_FAILED, 
+        TaskUnInitProc(rtDbgRegStreamTask); TaskRollBack(debugStream, pos); debugStream->StreamUnLock();,
+        "task init failed, stream_id=%d, retCode=%#x.", stmId, static_cast<uint32_t>(error));
     rtDbgRegStreamTask->stmArgPos = static_cast<DavidStream *>(debugStream)->GetArgPos();
     error = DavidSendTask(rtDbgRegStreamTask, debugStream);
     COND_PROC_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_DEBUG_REGISTER_FAILED, 
@@ -546,7 +519,7 @@ rtError_t SetTagOnStream(Stream * const stm, const uint32_t geOpTag)
     return error;
 }
 
-rtError_t StreamUbDbSend(const rtUbDbInfo_t * const dbInfo, Stream * const stm)
+rtError_t StreamUbDbSend(const rtUbDbInfo_t * const dbInfo, Stream * const stm, const uint16_t source)
 {
     rtError_t error = RT_ERROR_NONE;
     const int32_t streamId = stm->Id_();
@@ -561,7 +534,7 @@ rtError_t StreamUbDbSend(const rtUbDbInfo_t * const dbInfo, Stream * const stm)
     ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
         streamId, static_cast<uint32_t>(error));
     SaveTaskCommonInfo(rtUbSendTask, dstStm, pos);
-    (void)UbDbSendTaskInit(rtUbSendTask, dbInfo);
+    (void)UbDbSendTaskInit(rtUbSendTask, dbInfo, source);
     rtUbSendTask->stmArgPos = static_cast<DavidStream *>(dstStm)->GetArgPos();
     error = DavidSendTask(rtUbSendTask, dstStm);
     ERROR_PROC_RETURN_MSG_INNER(error, TaskUnInitProc(rtUbSendTask);

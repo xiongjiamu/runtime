@@ -7,8 +7,8 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
-include_directories(${OPEN_SOURCE_DIR}/boost-1.87.0)
-include_directories(${OPEN_SOURCE_DIR}/mockcpp_src/include)
+include_directories(${CANN_3RD_LIB_PATH}/boost-1.87.0)
+include_directories(${CANN_3RD_LIB_PATH}/mockcpp_src/include)
 
 set(runtime_raw_device_adpt_common_list
     ${TOP_DIR}/src/runtime/core/src/device/raw_device_adpt_comm.cc
@@ -21,12 +21,14 @@ set(runtimeut_common_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/task_submit/v100/task_submit.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/task_manager.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/task_info.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/ffts_task.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/ffts_task.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/davinci_kernel_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_execute_task_info.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci_kernel_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/event_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/memory_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/rdma_task.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/rdma_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/reduce_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cond_op/cond_op_label_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cond_op/cond_op_stream_task.cc
@@ -36,8 +38,10 @@ set(runtimeut_common_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci_multiple_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/stars_common_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/random_num_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/barrier_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/barrier/barrier_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/barrier/barrier_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo/cmo_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo/cmo_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_maintaince_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/notify_record_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/timeout_set_task.cc
@@ -54,6 +58,7 @@ set(runtimeut_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/v100/task_proc_func_register.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/task_checker.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/memory_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/v100/memory_corruption_checker.cc
 )
 
 set(runtimeut_src_api_list
@@ -82,6 +87,7 @@ set(runtimeut_src_api_list
 set(runtimeut_src_context_list
     ${TOP_DIR}/src/runtime/core/src/context/context.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/ffts/context_ffts_standard_soc.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_manage.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_protect.cc
 )
@@ -152,7 +158,7 @@ set(runtimeut_src_common_list
     ${TOP_DIR}/src/runtime/core/src/common/soc_info.cc
     ${TOP_DIR}/src/runtime/core/src/common/context_data_manage.cc
     ${TOP_DIR}/src/runtime/core/src/common/task_fail_callback_data_manager.cc
-    ${TOP_DIR}/src/runtime/core/src/common/xpu_task_fail_callback_data_manager.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/xpu_task_fail_callback_data_manager.cc
     ${TOP_DIR}/src/runtime/core/src/common/performance_record.cc
     ${TOP_DIR}/src/runtime/core/src/common/profiling_agent.cc
     ${TOP_DIR}/src/runtime/core/src/common/errcode_manage.cc
@@ -300,9 +306,9 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/core/src/api_impl/v100/api_impl_creator_c.cc
     ${runtimeut_src_common_list}
     ${runtimeut_platform_list}
-    ${TOP_DIR}/src/runtime/core/src/api_impl/api_decorator_xpu.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/api_decorator_xpu.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/v100/api_impl_v100.cc
-    ${TOP_DIR}/src/runtime/core/src/api_impl/api_error_xpu.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/api_error_xpu.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_impl_creator.cc
  	${TOP_DIR}/src/runtime/core/src/api_impl/v100/api_impl_creator_c.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/json_parse.cc
@@ -356,33 +362,34 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/tsd/tsdclient/inc
     ${TOP_DIR}/inc/external
     ${TOP_DIR}/abl/libc_sec/include
-    ${TOP_DIR}/src/runtime/inc
+    ${TOP_DIR}/src/runtime/core/inc
     ${TOP_DIR}/src/runtime/core/inc_c
-    ${TOP_DIR}/src/runtime/inc/context
-    ${TOP_DIR}/src/runtime/inc/spec
-    ${TOP_DIR}/src/runtime/inc/common
-    ${TOP_DIR}/src/runtime/inc/sqe/v200_base
-    ${TOP_DIR}/src/runtime/inc/runtime
-    ${TOP_DIR}/src/runtime/inc/device
-    ${TOP_DIR}/src/runtime/inc/drv
-    ${TOP_DIR}/src/runtime/inc/task
-    ${TOP_DIR}/src/runtime/inc/utils
-    ${TOP_DIR}/src/runtime/inc/engine
-    ${TOP_DIR}/src/runtime/inc/dfx
-    ${TOP_DIR}/src/runtime/inc/kernel
-    ${TOP_DIR}/src/runtime/inc/soc
-    ${TOP_DIR}/src/runtime/inc/stars
-    ${TOP_DIR}/src/runtime/inc/stream
-    ${TOP_DIR}/src/runtime/inc/launch
+    ${TOP_DIR}/src/runtime/core/inc/context
+    ${TOP_DIR}/src/runtime/core/inc/spec
+    ${TOP_DIR}/src/runtime/core/inc/common
+    ${TOP_DIR}/src/runtime/inc/sqe
+    ${TOP_DIR}/src/runtime/core/inc/sqe/v200_base
+    ${TOP_DIR}/src/runtime/core/inc/runtime
+    ${TOP_DIR}/src/runtime/core/inc/device
+    ${TOP_DIR}/src/runtime/core/inc/drv
+    ${TOP_DIR}/src/runtime/core/inc/task
+    ${TOP_DIR}/src/runtime/core/inc/utils
+    ${TOP_DIR}/src/runtime/core/inc/engine
+    ${TOP_DIR}/src/runtime/core/inc/dfx
+    ${TOP_DIR}/src/runtime/core/inc/kernel
+    ${TOP_DIR}/src/runtime/core/inc/soc
+    ${TOP_DIR}/src/runtime/core/inc/stars
+    ${TOP_DIR}/src/runtime/core/inc/stream
+    ${TOP_DIR}/src/runtime/core/inc/launch
     ${TOP_DIR}/src/runtime/core/inc_c
-    ${TOP_DIR}/src/runtime/inc/model
-    ${TOP_DIR}/src/runtime/inc/event
-    ${TOP_DIR}/src/runtime/inc/arg_loader
-    ${TOP_DIR}/src/runtime/inc/notify
-    ${TOP_DIR}/src/runtime/inc/profiler
+    ${TOP_DIR}/src/runtime/core/inc/model
+    ${TOP_DIR}/src/runtime/core/inc/event
+    ${TOP_DIR}/src/runtime/core/inc/arg_loader
+    ${TOP_DIR}/src/runtime/core/inc/notify
+    ${TOP_DIR}/src/runtime/core/inc/profiler
     ${TOP_DIR}/src/runtime/feature/cntnotify
-    ${TOP_DIR}/src/runtime/inc/engine/hwts
-    ${TOP_DIR}/src/runtime/inc/dqs
+    ${TOP_DIR}/src/runtime/core/inc/engine/hwts
+    ${TOP_DIR}/src/runtime/core/inc/dqs
     ${TOP_DIR}/src/runtime/api
     ${TOP_DIR}/src/runtime/core/src/api_impl
     ${TOP_DIR}/src/runtime/core/src/engine
@@ -391,6 +398,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/core/src/dfx
     ${TOP_DIR}/src/runtime/core/src/stream
     ${TOP_DIR}/src/runtime/core/src/task/inc
+    ${TOP_DIR}/src/runtime/feature/ffts
     ${TOP_DIR}/src/runtime/core/src/profiler
     ${TOP_DIR}/src/runtime/core/src/pool
     ${TOP_DIR}/src/runtime/core/src/ttlv
@@ -434,14 +442,15 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/core/src/memory/
     ${TOP_DIR}/src/runtime/feature/soma/
     ${TOP_DIR}/src/runtime/feature/snapshot/
+    ${TOP_DIR}/src/runtime/feature/xpu/
     ${TOP_DIR}/src/runtime/core/src/event
     ${C_SEC_INCLUDE}
 )
 
 set(RUNTIME_TEST_INC_DIR
     ${RUNTIME_TEST_INC_DIR_COMMON}
-    ${TOP_DIR}/src/runtime/inc/sqe/v200
-    ${TOP_DIR}/src/runtime/inc/cond_isa/v100
+    ${TOP_DIR}/src/runtime/core/inc/sqe/v200
+    ${TOP_DIR}/src/runtime/core/inc/cond_isa/v100
 )
 
 target_include_directories(runtime_ut_910b_intf_pub INTERFACE
@@ -510,7 +519,7 @@ target_link_directories(intf_910b_llt_pub INTERFACE
 
 target_link_libraries(intf_910b_llt_pub INTERFACE
     GTest::gtest
-    ${OPEN_SOURCE_DIR}/mockcpp/lib/libmockcpp.a
+    ${CANN_3RD_LIB_PATH}/mockcpp/lib/libmockcpp.a
     -lpthread
     $<$<BOOL:${ENABLE_GCOV}>:-lgcov>
 )

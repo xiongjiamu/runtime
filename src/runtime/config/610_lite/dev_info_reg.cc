@@ -100,7 +100,6 @@ static const DevProperties CHIP_610LITE_PROPERTIES = {
     .memInfoType = RT_MEM_INFO_TYPE_DDR_SIZE,
     .taskPrefetchCount = PREFETCH_CNT_8,
     .maxAllocHugeStreamNum = 16U,
-    .resetMaxModelNum = DEFAULT,
     .reduceAicNum = false,
     .timeoutUpdateMethod = TimeoutUpdateMethod::TIMEOUT_NEED_RESET,
     .hugePolicyFlag = TS_4G_CONTIGUOUS_PHY,
@@ -165,6 +164,8 @@ static const DevProperties CHIP_610LITE_PROPERTIES = {
     .aicNumForCoreStack = 4U,
     .engineWaitCompletionTImeout = ENGINE_WAIT_COMPLETION_TIMEOUT,
     .reportWaitTimeout = RT_REPORT_MDC_TIMEOUT_TIME,
+    .hostAtomicCapabilities = {},
+    .p2pAtomicCapabilities = {},
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_610LITE, CHIP_610LITE_PROPERTIES);
