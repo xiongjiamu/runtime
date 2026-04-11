@@ -91,6 +91,7 @@ static rtError_t InvokeCreateDqsCtrlSpace(const bool isInterChip, const int32_t 
     COND_RETURN_ERROR((res.cs_va == nullptr) || (res.status != 0U), RT_ERROR_DRV_IOCTRL, "ioctl failed, retCode=%#x",
         static_cast<uint32_t>(RT_ERROR_DRV_IOCTRL));
 
+    ctrlSpacePtr = res.cs_va;
     RT_LOG(RT_LOG_INFO, "ioctl success, status=%u, stream_id=%u, isInterChip=%d", res.status, streamId, isInterChip);
     return RT_ERROR_NONE;
 }
