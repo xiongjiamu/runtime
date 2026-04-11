@@ -607,13 +607,8 @@ TEST_F(ArgManageUbTest, release_arg_res_underflow_guard)
 }
 
 // Tier1-4: PCIe AllocStmPool + FreeArgMem 覆盖
-TEST_F(ArgManagePcieTest, pcie_stm_arg_pool_alloc)
+static void MockPcieDriverForArgPool(void* memAddr)
 {
-    uint32_t oldDepth = ((Runtime*)Runtime::Instance())->macroValue_.rtsqDepth;
-    ((Runtime*)Runtime::Instance())->macroValue_.rtsqDepth = 2049;
-
-    char memPool[4096];
-    void* memAddr = memPool;
     uint32_t val = RT_CAPABILITY_SUPPORT;
     Driver* drv = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
     MOCKER_CPP_VIRTUAL(drv, &Driver::CheckSupportPcieBarCopy)
@@ -627,6 +622,16 @@ TEST_F(ArgManagePcieTest, pcie_stm_arg_pool_alloc)
     MOCKER_CPP_VIRTUAL(drv, &Driver::PcieHostRegister).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(drv, &Driver::PcieHostUnRegister).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(drv, &Driver::DevMemFree).stubs().will(returnValue(RT_ERROR_NONE));
+}
+
+TEST_F(ArgManagePcieTest, pcie_stm_arg_pool_alloc)
+{
+    uint32_t oldDepth = ((Runtime*)Runtime::Instance())->macroValue_.rtsqDepth;
+    ((Runtime*)Runtime::Instance())->macroValue_.rtsqDepth = 2049;
+
+    char memPool[4096];
+    void* memAddr = memPool;
+    MockPcieDriverForArgPool(memAddr);
 
     DavidStream* stm = new(std::nothrow) DavidStream(device_, RT_STREAM_PRIORITY_DEFAULT, RT_STREAM_FAST_LAUNCH,
         nullptr);
@@ -661,19 +666,7 @@ static DavidStream* CreatePcieDavidStream(Device* device)
 {
     char* memPool = new(std::nothrow) char[4096];
     void* memAddr = static_cast<void*>(memPool);
-    uint32_t val = RT_CAPABILITY_SUPPORT;
-    Driver* drv = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
-    MOCKER_CPP_VIRTUAL(drv, &Driver::CheckSupportPcieBarCopy)
-        .stubs()
-        .with(mockcpp::any(), outBound(val), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP_VIRTUAL(drv, &Driver::DevMemAlloc)
-        .stubs()
-        .with(outBoundP(&memAddr, sizeof(memAddr)), mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP_VIRTUAL(drv, &Driver::PcieHostRegister).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP_VIRTUAL(drv, &Driver::PcieHostUnRegister).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP_VIRTUAL(drv, &Driver::DevMemFree).stubs().will(returnValue(RT_ERROR_NONE));
+    MockPcieDriverForArgPool(memAddr);
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
     DavidStream* stm = new(std::nothrow)
         DavidStream(device, RT_STREAM_PRIORITY_DEFAULT, RT_STREAM_FAST_LAUNCH, nullptr);
