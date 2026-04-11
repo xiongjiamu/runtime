@@ -91,6 +91,7 @@ static rtError_t InvokeCreateDqsCtrlSpace(const bool isInterChip, const int32_t 
     COND_RETURN_ERROR((res.cs_va == nullptr) || (res.status != 0U), RT_ERROR_DRV_IOCTRL, "ioctl failed, retCode=%#x",
         static_cast<uint32_t>(RT_ERROR_DRV_IOCTRL));
 
+    ctrlSpacePtr = res.cs_va;
     RT_LOG(RT_LOG_INFO, "ioctl success, status=%u, stream_id=%u, isInterChip=%d", res.status, streamId, isInterChip);
     return RT_ERROR_NONE;
 }
@@ -100,6 +101,7 @@ rtError_t StreamWithDqs::CreateDqsCtrlSpace(void)
     void *ctrlSpacePtr = nullptr;
     const auto ret = InvokeCreateDqsCtrlSpace(false, streamId_, Device_()->DevGetTsId(), ctrlSpacePtr);
     COND_RETURN_WITH_NOLOG((ret != RT_ERROR_NONE), ret);
+
     SetDqsCtrlSpace(RtPtrToPtr<stars_dqs_ctrl_space_t *>(ctrlSpacePtr));
     return RT_ERROR_NONE;
 }
@@ -108,6 +110,8 @@ rtError_t StreamWithDqs::CreateDqsInterChipSpace(void)
 {
     void *ctrlSpacePtr = nullptr;
     const auto ret = InvokeCreateDqsCtrlSpace(true, streamId_, Device_()->DevGetTsId(), ctrlSpacePtr);
+    COND_RETURN_WITH_NOLOG((ret != RT_ERROR_NONE), ret);
+
     SetDqsInterChipSpace(RtPtrToPtr<stars_dqs_inter_chip_space_t *>(ctrlSpacePtr));
     return RT_ERROR_NONE;
 }
