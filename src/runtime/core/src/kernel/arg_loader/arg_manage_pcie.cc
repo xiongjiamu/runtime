@@ -96,7 +96,11 @@ rtError_t PcieArgManage::H2DArgCopy(const StarsArgLoaderResult * const result, v
     rtError_t error = RT_ERROR_NONE;
     Handle *handle = static_cast<Handle *>(result->handle);
     if (handle != nullptr) {
-        error = handle->argsAlloc->H2DMemCopy(handle->kerArgs, args, static_cast<uint64_t>(size));
+        void* dst = result->kerArgs;
+        if (handle->argsAlloc->GetPolicy() == COPY_POLICY_ASYNC_PCIE_DMA) {
+            dst = handle->kerArgs;
+        }
+        error = handle->argsAlloc->H2DMemCopy(dst, args, static_cast<uint64_t>(size));
         ERROR_RETURN_MSG_INNER(error, "H2DMemCopy failed, kind=%d, retCode=%#x.",
             static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
     } else {
