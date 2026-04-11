@@ -1541,13 +1541,27 @@ TEST_F(CloudV2ApiTest, rtGetOpTimeOutV2_notset)
 
     //not set timeout
     uint32_t timeout = 0;
+    RtTimeoutConfig originTimeout = Runtime::Instance()->timeoutConfig_;
     Runtime::Instance()->timeoutConfig_.isInit = false;
     rtInstance->SetSocType(SOC_ASCEND910B1);
     error = rtGetOpExecuteTimeoutV2(&timeout);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     EXPECT_EQ(timeout, 1090922);
 
+    Runtime::Instance()->timeoutConfig_.isOpTimeoutMs = false;
+    Runtime::Instance()->timeoutConfig_.isCfgOpExcTaskTimeout = true;
+    Runtime::Instance()->timeoutConfig_.opExcTaskTimeout = 0UL;
+    error = rtGetOpExecuteTimeoutV2(&timeout);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    EXPECT_EQ(timeout, 1090922);
+
+    Runtime::Instance()->timeoutConfig_.isOpTimeoutMs = true;
+    error = rtGetOpExecuteTimeoutV2(&timeout);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    EXPECT_EQ(timeout, UINT32_MAX); // never timeout
+
     rtInstance->SetSocType(socType);
+    Runtime::Instance()->timeoutConfig_ = originTimeout;
 }
 
 TEST_F(CloudV2ApiTest, rtGetOpTimeOutV2_set)
