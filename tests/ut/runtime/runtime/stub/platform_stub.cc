@@ -140,6 +140,9 @@ int32_t PlatformManagerV2::GetSocSpec(const std::string &soc_version, const std:
   } else if (soc_version == "Ascend910A" && label == "version" && key == "NpuArch") {
     value = "1001";
     return 0U;
+  } else if (soc_version == "Ascend310" && label == "SoCInfo" && key == "ai_core_cnt") {
+    value = "1";
+    return 0U;
   } else {
     value = "test";
     return 0U;
