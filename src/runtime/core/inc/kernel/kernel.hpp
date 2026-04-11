@@ -25,6 +25,7 @@
 namespace cce {
 namespace runtime {
 constexpr uint32_t KERNEL_ARRAY_SIZE_PER_ALLOC = 2048U;
+constexpr uint32_t RT_KERNEL_ATTR_TYPE_INVALID = 0x7FFFFFFF;
 
 // 算子注册的类型分为CPU算子和非CPU算子
 // 对于AIC/AIV/MIX都默认为非CPU算子，即：RT_KERNEL_REG_TYPE_NON_CPU
@@ -401,7 +402,7 @@ public:
 private:
     Program *program_;
     uint32_t kernelType_;
-    rtKernelAttrType kernelAttrType_ = static_cast<rtKernelAttrType>(0x7FFFFFFF); //当前是kernel launch劫持用的，后续可以用于sqe填写
+    rtKernelAttrType kernelAttrType_ = static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID); //当前是kernel launch劫持用的，后续可以用于sqe填写
     const void *stubFun_;
     std::string name_;
     std::string kernelInfoExt_;

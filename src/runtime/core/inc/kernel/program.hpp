@@ -489,9 +489,21 @@ private:
     rtError_t KernelAdd(Kernel *kernelPtr, const rtError_t tilingKeyParseRet);
     rtError_t UnifiedOneKernelRegister(const RtKernel * const kernel);
 
+    std::string AdjustKernelName(const std::string kernelName) const;
+    rtError_t GetKernelTypeAndMixTypeByMetaInfo(const RtKernel * const elfkernelInfo,
+        rtKernelAttrType &kernelAttrType, uint8_t &mixType);
+    void GetKernelTypeAndMixTypeByName(const std::string kernelName,
+        rtKernelAttrType &kernelAttrType, uint8_t &mixType);
+    rtError_t GetKernelTypeAndMixType(const RtKernel * const elfkernelInfo,
+        rtKernelAttrType &kernelAttrType, uint8_t &mixType);
+    rtError_t BuildNewKernel(const std::string tripkernelName, const RtKernel * const elfkernelInfo);
+    rtError_t MergeKernel(const RtKernel * const elfkernelInfo, Kernel *oldKernel);
+    rtError_t RegisterAllKernel(void);
+
     rtElfData *elfData_;
     RtKernel *kernels_;
     uint32_t magic_;
+    rtKernelAttrType defaultBinaryType_;
 };
 }
 }
