@@ -620,5 +620,76 @@ void Profiler::TsProfilerStop(
     return;
 }
 
+void Profiler::CallApiBegin(const uint16_t profileType,
+    const uint64_t dataSize, const uint16_t cpyDirection) const
+{
+    if (!GetApiProfEnable()) {
+        return;
+    }
+
+    RuntimeProfApiData &profApiData = GetProfApiData();
+    profApiData.magicNumber = static_cast<uint16_t>(MSPROF_DATA_HEAD_MAGIC_NUM);
+    profApiData.dataTag = static_cast<uint16_t>(MSPROF_RUNTIME_DATA_TAG_API);
+    profApiData.threadId = PidTidFetcher::GetCurrentTid();
+    profApiData.dataSize = dataSize;
+    profApiData.memcpyDirection = cpyDirection;
+    profApiData.maxSize = CalculateMemcpyAsyncSingleMaxSize(static_cast<rtMemcpyKind_t>(cpyDirection));
+    profApiData.streamId = static_cast<uint32_t>(UINT16_MAX);
+    profApiData.taskNum = 0U;
+    profApiData.profileType = profileType;
+
+    RT_LOG(RT_LOG_DEBUG, "profileType=%hu", profApiData.profileType);
+    profApiData.entryTime = MsprofSysCycleTime();
+}
+
+void Profiler::CallApiEnd(const rtError_t retCode, const uint32_t devId) const
+{
+    if (!GetApiProfEnable()) {
+        return;
+    }
+
+    const uint64_t endTime = MsprofSysCycleTime();
+    uint32_t deviceId = devId;
+    TaskTrackInfo &trackMngInfo = GetProfTaskTrackData();
+    const uint32_t taskNum = trackMngInfo.taskNum;
+
+    if (deviceId == static_cast<uint32_t>(UINT16_MAX)) {
+        Context *curCtx = Runtime::Instance()->CurrentContext();
+        COND_RETURN_VOID(curCtx == nullptr, "curCtx is nullptr!");
+        if (ContextManage::CheckContextIsValid(curCtx, true)) {
+            const ContextProtect cp(curCtx);
+            deviceId = curCtx->Device_()->Id_();
+        }
+    }
+
+    // report task track info
+    for (uint32_t i = 0U; i < taskNum; i++) {
+        RuntimeProfTrackData *data = &trackMngInfo.trackBuff[i];
+        RT_LOG(RT_LOG_DEBUG, "isModel=%u, threadId=%u, timeStamp=%llu, devId=%u, stream_id=%u, task_id=%u, "
+            "task_type=%u, kernel_name=%llu",
+            data->isModel, data->compactInfo.threadId, data->compactInfo.timeStamp,
+            data->compactInfo.data.runtimeTrack.deviceId, data->compactInfo.data.runtimeTrack.streamId,
+            data->compactInfo.data.runtimeTrack.taskId, data->compactInfo.data.runtimeTrack.taskType,
+            data->compactInfo.data.runtimeTrack.kernelName);
+        const bool agingFlag = (data->isModel != 0) ? false : true;
+        const int32_t ret = MsprofReportCompactInfo(static_cast<uint32_t>(agingFlag), &(data->compactInfo),
+            static_cast<uint32_t>(sizeof(MsprofCompactInfo)));
+        if (ret != MSPROF_ERROR_NONE) {
+            RT_LOG_CALL_MSG(ERR_MODULE_PROFILE, "Profiling reporter report task_track failed, ret=%d.", ret);
+            return;
+        }
+    }
+    trackMngInfo.taskNum = 0U;
+
+    // report runtime api info
+    RuntimeProfApiData &profApiData = GetProfApiData();
+    profApiData.retCode = static_cast<uint32_t>(RT_TRANS_EXT_ERRCODE(retCode));
+    profApiData.exitTime = endTime;
+    ReportProfApi(deviceId, profApiData);
+
+    profApiData.dataTag = static_cast<uint16_t>(UINT16_MAX);
+    RT_LOG(RT_LOG_DEBUG, "profileType=%hu, devId=%u, retCode=%u", profApiData.profileType, deviceId, retCode);
+}
+
 }  // namespace runtime
 }  // namespace cce

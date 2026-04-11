@@ -19,6 +19,7 @@
 #include "raw_device.hpp"
 #include "api.hpp"
 #include "api_impl.hpp"
+#include "api_impl_event.hpp"
 #include "api_error.hpp"
 #include "api_profile_decorator.hpp"
 #include "api_profile_log_decorator.hpp"
@@ -198,6 +199,7 @@ TEST_F(TinyStubTest, api_c_stub)
 TEST_F(TinyStubTest, api_error_stub)
 {
     ApiImpl impl;
+    ApiImplEvent implEvent;
     ApiErrorDecorator api(&impl);
     rtError_t ret = RT_ERROR_NONE;
     ret = api.WriteValuePtr(nullptr, nullptr, nullptr);
@@ -262,9 +264,9 @@ TEST_F(TinyStubTest, api_error_stub)
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
     ret = api.EventWorkModeGet(nullptr);
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
-    ret = api.IpcGetEventHandle(nullptr, nullptr);
+    ret = implEvent.IpcGetEventHandle(nullptr, nullptr);
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
-    ret = api.IpcOpenEventHandle(nullptr, nullptr);
+    ret = implEvent.IpcOpenEventHandle(nullptr, nullptr);
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
     ret = api.XpuSetTaskFailCallback(RT_DEV_TYPE_DPU, "", nullptr);
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
@@ -280,6 +282,7 @@ TEST_F(TinyStubTest, api_error_stub)
 TEST_F(TinyStubTest, api_impl_stub)
 {
     ApiImpl impl;
+    ApiImplEvent implEvent;
     rtError_t ret = RT_ERROR_NONE;
     ret = impl.WriteValuePtr(nullptr, nullptr, nullptr);
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
@@ -349,9 +352,9 @@ TEST_F(TinyStubTest, api_impl_stub)
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
     ret = impl.EventWorkModeGet(nullptr);
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
-    ret = impl.IpcGetEventHandle(nullptr, nullptr);
+    ret = implEvent.IpcGetEventHandle(nullptr, nullptr);
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
-    ret = impl.IpcOpenEventHandle(nullptr, nullptr);
+    ret = implEvent.IpcOpenEventHandle(nullptr, nullptr);
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
     rtMemManagedLocation location;
     ret = impl.MemManagedAdvise(nullptr, 0, 0, location);
