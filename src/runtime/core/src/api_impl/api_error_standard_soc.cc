@@ -441,13 +441,5 @@ rtError_t ApiErrorDecorator::IpcGetEventHandle(IpcEvent * const evt, rtIpcEventH
     return impl_->IpcGetEventHandle(evt, handle);
 }
 
-rtError_t ApiErrorDecorator::IpcOpenEventHandle(rtIpcEventHandle_t *handle, IpcEvent** const event)
-{
-    NULL_PTR_RETURN_MSG_OUTER(event, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(handle, RT_ERROR_INVALID_VALUE);
-    RT_LOG(RT_LOG_INFO, "IpcOpenEventHandle start");
-    return impl_->IpcOpenEventHandle(handle, event);
-}
-
 }
 }
