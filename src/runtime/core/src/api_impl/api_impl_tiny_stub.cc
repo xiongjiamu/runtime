@@ -9,6 +9,7 @@
  */
 #include "api_impl.hpp"
 #include "api_impl_soma.hpp"
+#include "api_impl_event.hpp"
 namespace cce {
 namespace runtime {
 
@@ -250,7 +251,7 @@ rtError_t ApiImpl::IpcGetEventHandle(IpcEvent * const evt, rtIpcEventHandle_t *h
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
-rtError_t ApiImpl::IpcOpenEventHandle(rtIpcEventHandle_t *handle, IpcEvent** const event)
+rtError_t ApiImplEvent::IpcOpenEventHandle(rtIpcEventHandle_t *handle, IpcEvent** const event)
 {
     UNUSED(event);
     UNUSED(handle);
