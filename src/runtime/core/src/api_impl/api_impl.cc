@@ -3387,6 +3387,7 @@ void ApiImpl::DumpTimeStampPart1() const
     TIMESTAMP_DUMP(ModuleMemAlloc);
     TIMESTAMP_DUMP(ModuleMemCpy);
     TIMESTAMP_DUMP(PushTask);
+    TIMESTAMP_DUMP(rtIpcOpenEventHandle);
 }
 
 void ApiImpl::DumpTimeStampPart2() const
