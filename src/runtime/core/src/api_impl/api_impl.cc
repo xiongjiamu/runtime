@@ -69,6 +69,7 @@
 #include "kernel_utils.hpp"
 #include "uvm_callback.hpp"
 #include "api_soma.hpp"
+#include "utils.h"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -1941,39 +1942,6 @@ rtError_t ApiImpl::StreamGetMode(const Stream * const stm, uint64_t * const stmM
 {
     *stmMode = stm->GetMode();
     RT_LOG(RT_LOG_DEBUG, "get stream_id=%d mode entry, mode = %llu.", stm->Id_(), *stmMode);
-    return RT_ERROR_NONE;
-}
-
-rtError_t ApiImpl::GetMaxModelNum(uint32_t * const maxModelCount)
-{
-    const Runtime * const rt = Runtime::Instance();
-    if (!rt->HaveDevice() && !rt->GetIsUserSetSocVersion()) {
-        RT_LOG(RT_LOG_WARNING, "No device exists, Resources cannot be queried without set soc version.");
-        return RT_ERROR_FEATURE_NOT_SUPPORT;
-    }
-    DevProperties props;
-    GET_DEV_PROPERTIES(rt->GetChipType(), props);
-    if (rt->GetIsUserSetSocVersion()) {
-        *maxModelCount = (props.resetMaxModelNum & NUM_RESET_WITH_FIXED_VALUE) != 0 ?
-            2048U : Runtime::macroValue_.maxModelNum;
-        RT_LOG(RT_LOG_INFO, "Offline mode, maxModelCount=%u.", *maxModelCount);
-        return RT_ERROR_NONE;
-    }
-
-    *maxModelCount = Runtime::macroValue_.maxModelNum; // 注册每一个芯片的属性
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Device * const dev = curCtx->Device_();
-    const uint32_t tsVersion = dev->GetTschVersion();
-    if (((props.resetMaxModelNum & NUM_RESET_WITH_FIXED_VALUE) != 0) &&
-        (tsVersion >= static_cast<uint32_t>(TS_VERSION_EXPEND_MODEL_ID))) {
-        *maxModelCount = 2048U;
-    }
-    if ((props.resetMaxModelNum & NUM_RESET_WITH_DRIVER) != 0) {
-        const rtError_t error = NpuDriver::GetMaxModelNum(dev->Id_(), dev->DevGetTsId(), maxModelCount);
-        ERROR_RETURN(error, "Get max model num failed.");
-        return RT_ERROR_NONE;
-    }
     return RT_ERROR_NONE;
 }
 
@@ -8572,9 +8540,9 @@ rtError_t ApiImpl::MemcpyBatch(void **dsts, void **srcs, size_t *sizes, size_t c
         error = CheckMemCpyAttr(dsts[i], srcs[i], memAttr, dstAttr, srcAttr);
         realDstLoc = (dstAttr.location.type == RT_MEMORY_LOC_UNREGISTERED) ? RT_MEMORY_LOC_HOST : dstAttr.location.type;
         realSrcLoc = (srcAttr.location.type == RT_MEMORY_LOC_UNREGISTERED) ? RT_MEMORY_LOC_HOST : srcAttr.location.type;
-        COND_PROC_RETURN_OUT_ERROR_MSG_CALL(error != RT_ERROR_NONE, error, *failIdx = i,
-            "Failed to verify the %zuth memory pair attributes. retCode=%#x", i, static_cast<uint32_t>(error));
-        COND_PROC_RETURN_OUT_ERROR_MSG_CALL((realDstLoc == realSrcLoc), RT_ERROR_INVALID_VALUE, *failIdx = i,
+        COND_PROC_RETURN_OUT_ERROR_MSG_CALL(error != RT_ERROR_NONE, error, SetFailIndex(failIdx, i),
+            "Failed to verify %zuth memory pair attributes. retCode=%#x", i, static_cast<uint32_t>(error));
+        COND_PROC_RETURN_OUT_ERROR_MSG_CALL((realDstLoc == realSrcLoc), RT_ERROR_INVALID_VALUE, SetFailIndex(failIdx, i),
             "Only H2D and D2H copy directions are supported. dstLoc type=%d(%s), srcLoc type=%d(%s).", realDstLoc,
             MemLocationTypeToStr(realDstLoc), realSrcLoc, MemLocationTypeToStr(realSrcLoc));
     }
@@ -8624,15 +8592,15 @@ rtError_t ApiImpl::LoopMemcpyAsync(void** const dsts, const size_t* const destMa
     rtMemcpyKind_t kind;
 
     for (size_t i = 0U; i < count; i++) {
-        COND_PROC_RETURN_ERROR_MSG_INNER((sizes[i] > destMaxs[i]), RT_ERROR_INVALID_VALUE, *failIdx = i,
+        COND_PROC_RETURN_ERROR_MSG_INNER((sizes[i] > destMaxs[i]), RT_ERROR_INVALID_VALUE, SetFailIndex(failIdx, i),
             "Invalid size, current size=%" PRIu64 "(bytes), valid size range is (0, %" PRIu64 "]!", sizes[i], destMaxs[i]);
 
         COND_PROC_RETURN_ERROR_MSG_INNER((sizes[i] == 0U),
-            RT_ERROR_INVALID_VALUE, *failIdx = i, "sizes's value can not be 0, sizes[%zu]=%zu.", i, sizes[i]);
+            RT_ERROR_INVALID_VALUE, SetFailIndex(failIdx, i), "sizes's value can not be 0, sizes[%zu]=%zu.", i, sizes[i]);
 
         COND_PROC_RETURN_ERROR_MSG_INNER(
             ((dsts[i] == nullptr) || (srcs[i] == nullptr)),
-            RT_ERROR_INVALID_VALUE, *failIdx = i, "dsts[%zu]'s value or srcs[%zu]'s value is nullptr.", i, i);
+            RT_ERROR_INVALID_VALUE, SetFailIndex(failIdx, i), "dsts[%zu]'s value or srcs[%zu]'s value is nullptr.", i, i);
 
         if (((attrIdx + 1U) < numAttrs) && (i >= attrsIdxs[attrIdx + 1U])) {
             attrIdx = attrIdx + 1U;
@@ -8643,14 +8611,14 @@ rtError_t ApiImpl::LoopMemcpyAsync(void** const dsts, const size_t* const destMa
         realDstLoc = (dstAttr.location.type == RT_MEMORY_LOC_UNREGISTERED) ? RT_MEMORY_LOC_HOST : dstAttr.location.type;
         realSrcLoc = (srcAttr.location.type == RT_MEMORY_LOC_UNREGISTERED) ? RT_MEMORY_LOC_HOST : srcAttr.location.type;
         COND_PROC_RETURN_ERROR_MSG_INNER(
-            error != RT_ERROR_NONE, error, *failIdx = i,
+            error != RT_ERROR_NONE, error, SetFailIndex(failIdx, i),
             "check attributes[%zu] failed, attributes of srcs[%zu] locationType=%d, dsts[%zu] locationType=%d, "
             "actually srcs[%zu] locationType=%d(%s), dsts[%zu] locationType=%d(%s).",
             i, i, memAttr.srcLoc.type, i, memAttr.dstLoc.type, i, realDstLoc, MemLocationTypeToStr(realDstLoc), i,
             realSrcLoc, MemLocationTypeToStr(realSrcLoc));
 
         COND_PROC_RETURN_ERROR_MSG_INNER((realDstLoc == realSrcLoc),
-            RT_ERROR_INVALID_VALUE, *failIdx = i, "Only H2D and D2H copy directions are supported, dstLoc type=%d(%s), "
+            RT_ERROR_INVALID_VALUE, SetFailIndex(failIdx, i), "Only H2D and D2H copy directions are supported, dstLoc type=%d(%s), "
             "srcLoc type=%d(%s).", realDstLoc, MemLocationTypeToStr(realDstLoc), realSrcLoc,
             MemLocationTypeToStr(realSrcLoc));
 
@@ -9167,6 +9135,16 @@ rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
     NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
 
     captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_UPDATING);
+
+    rtTaskType taskType = RT_TASK_DEFAULT;
+    error = ConvertTaskType(taskInfo, &taskType);
+    ERROR_PROC_RETURN_MSG_INNER(error,
+        captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_FAULT);,
+        "get task type failed, retCode=%#x.", error);
+    COND_PROC(taskType == RT_TASK_DEFAULT, captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_FAULT));
+    COND_RETURN_AND_MSG_OUTER((taskType == RT_TASK_DEFAULT), RT_ERROR_INVALID_VALUE,
+        ErrorCode::EE1001, "current task type can not be RT_TASK_DEFAULT.");
+
     captureModel->ClearShapeInfo(taskInfo->stream->Id_(), taskInfo->id);
     taskInfo->updateFlag = RT_TASK_DISABLE;
     RT_LOG(RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d",

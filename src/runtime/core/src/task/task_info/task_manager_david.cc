@@ -42,6 +42,7 @@
 #include "task_manager_david.h"
 #include "device_error_proc.hpp"
 #include "starsv2_base.hpp"
+#include "fusion_task_david.hpp"
 #include <vector>
 namespace cce {
 namespace runtime {
@@ -104,7 +105,7 @@ static unordered_map<uint32_t, string> ubdmaTaskErr {
     {6U, "jetty work request flushed!"}
 };
 
-rtError_t UbDbSendTaskInit(TaskInfo* taskInfo, const rtUbDbInfo_t *dbInfo)
+rtError_t UbDbSendTaskInit(TaskInfo* taskInfo, const rtUbDbInfo_t *dbInfo, const uint16_t source)
 {
     TaskCommonInfoInit(taskInfo);
     UbSendTaskInfo *ubSend = &taskInfo->u.ubSendTask;
@@ -112,6 +113,7 @@ rtError_t UbDbSendTaskInit(TaskInfo* taskInfo, const rtUbDbInfo_t *dbInfo)
     taskInfo->typeName = const_cast<char_t*>("UB_DB_SEND");
     ubSend->wrCqe = dbInfo->wrCqe;
     ubSend->dbNum = dbInfo->dbNum;
+    ubSend->source = source;
     for (size_t i = 0; i < ubSend->dbNum; i++) {
         ubSend->info[i].dieId = dbInfo->info[i].dieId;
         ubSend->info[i].jettyId = dbInfo->info[i].jettyId;
@@ -293,146 +295,6 @@ uint32_t GetSendSqeNumForDirectWqeTask(const TaskInfo * const taskInfo)
         // no op
     }
     return sqeNum;
-}
-#endif
-
-#if F_DESC("FusionKernelTask")
-static void DoCompleteSuccessForFusionKernelTask(TaskInfo* taskInfo, const uint32_t devId)
-{
-    Stream * const stream = taskInfo->stream;
-    if ((taskInfo->mte_error == TS_ERROR_AICORE_MTE_ERROR) || (taskInfo->mte_error == TS_ERROR_LINK_ERROR) ||
-        (taskInfo->mte_error == TS_ERROR_LOCAL_MEM_ERROR) || (taskInfo->mte_error == TS_ERROR_REMOTE_MEM_ERROR)) {
-        taskInfo->errorCode = taskInfo->mte_error;
-        taskInfo->mte_error = 0U;
-    }
-    const uint32_t errorCode = taskInfo->errorCode;
-    if (unlikely(errorCode != static_cast<uint32_t>(RT_ERROR_NONE))) {
-        stream->SetErrCode(errorCode);
-        RT_LOG(RT_LOG_ERROR, "fusion kernel task proc error, retCode=%#x.", errorCode);
-        PrintErrorInfo(taskInfo, devId);
-    }
-}
-static void FusionKernelTaskUnInit(TaskInfo *taskInfo)
-{
-    static_cast<DavidStream *>(taskInfo->stream)->ArgReleaseSingleTask(taskInfo, true);
-    FusionTaskInfo * const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
-    fusionKernelTask->args = nullptr;
-    for (uint32_t i = 0; i < FUSION_SUB_TASK_MAX_CPU_NUM; i++) {
-        fusionKernelTask->aicpuArgsDesc[i].funcName = nullptr;
-        fusionKernelTask->aicpuArgsDesc[i].soName = nullptr;
-    }
-    RT_LOG(RT_LOG_INFO, "fusion kernel task uninit.");
-}
-
-static rtError_t GetArgsInfoForFusionKernelTask(TaskInfo* taskInfo)
-{
-    FusionTaskInfo *const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
-    void *hostMem = nullptr;
-    COND_RETURN_ERROR_MSG_INNER((fusionKernelTask->args == nullptr) || (fusionKernelTask->argsSize == 0U),
-        RT_ERROR_INVALID_VALUE, "Get args info failed, address size=%u", fusionKernelTask->argsSize);
-    const auto dev = taskInfo->stream->Device_();
-    rtError_t error = dev->Driver_()->HostMemAlloc(&hostMem, static_cast<uint64_t>(fusionKernelTask->argsSize) + 1U,
-        dev->Id_());
-    ERROR_RETURN(error, "Malloc host memory for args failed, retCode=%#x", static_cast<uint32_t>(error));
-    error = dev->Driver_()->MemCopySync(hostMem, static_cast<uint64_t>(fusionKernelTask->argsSize) + 1U,
-        fusionKernelTask->args, static_cast<uint64_t>(fusionKernelTask->argsSize), RT_MEMCPY_DEVICE_TO_HOST);
-    COND_PROC_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, (void)dev->Driver_()->HostMemFree(hostMem);,
-        "Memcpy failed, size=%u, type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x",
-        fusionKernelTask->argsSize, static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST), static_cast<uint32_t>(error));
-    // args info
-    const uint32_t totalLen = fusionKernelTask->argsSize / static_cast<uint32_t>(sizeof(void *));
-    const uint32_t argsTimes = (totalLen % ARGS_PER_STRING_MAX_LEN > 0) ? static_cast<uint32_t>((totalLen / ARGS_PER_STRING_MAX_LEN) + 1) :
-            static_cast<uint32_t>(totalLen / ARGS_PER_STRING_MAX_LEN);
-    for (size_t j = 1UL; j <= argsTimes; j++) {
-        std::stringstream ss;
-        size_t i = 0U;
-        uint32_t curLen = totalLen > (j * ARGS_PER_STRING_MAX_LEN) ? (j * ARGS_PER_STRING_MAX_LEN) : totalLen;
-        for (i = (j - 1) * ARGS_PER_STRING_MAX_LEN; i < curLen; ++i) {
-            ss << RtPtrToPtr<uint64_t *, uint64_t>(*(RtPtrToPtr<uint64_t *, void *>(hostMem) + i)) << ", ";
-        }
-        RT_LOG(RT_LOG_ERROR, "[FUSION_KERNEL_INFO] args(%u to %u) after execute:%s ",
-            (j - 1) * ARGS_PER_STRING_MAX_LEN, curLen, ss.str().c_str());
-    }
-    RT_LOG(RT_LOG_ERROR, "fusion kernel print %u Times totalLen=(%u*8), argsSize=%u", argsTimes, totalLen,
-        fusionKernelTask->argsSize);
-    (void)dev->Driver_()->HostMemFree(hostMem);
-    return RT_ERROR_NONE;
-}
-
-static void PrintErrorInfoForFusionKernelTask(TaskInfo* taskInfo, const uint32_t devId)
-{
-    const uint32_t taskId = taskInfo->id;
-    const int32_t streamId = taskInfo->stream->Id_();
-    FusionTaskInfo *const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
-
-    Stream *const reportStream = GetReportStream(taskInfo->stream);
-    string kernelNameStr = "";
-    string kernelInfoExt = "";
-    if ((fusionKernelTask != nullptr) && (fusionKernelTask->aicPart.kernel != nullptr)) {
-        kernelNameStr = fusionKernelTask->aicPart.kernel->Name_();
-        kernelInfoExt = fusionKernelTask->aicPart.kernel->KernelInfoExtString();
-    }
-
-    kernelNameStr = kernelNameStr.empty() ? ("none") : kernelNameStr;
-    kernelInfoExt = kernelInfoExt.empty() ? ("none") : kernelInfoExt;
-
-    const rtError_t ret = GetArgsInfoForFusionKernelTask(taskInfo);
-    RT_LOG(RT_LOG_ERROR, "Fusion kernel execute failed, device_id=%u, stream_id=%d, report_stream_id=%d, task_id=%u,"
-        " flip_num=%hu, kernel_name=%s, kernel info ext=%s", devId, streamId, reportStream->Id_(), taskId,
-        taskInfo->flipNum, kernelNameStr.c_str(), kernelInfoExt.c_str());
-    STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_TBE, "[FUSION_KERNEL_INFO] after execute: %s",
-        (ret != RT_ERROR_NONE) ? "(no result)" : "args print end");
-}
-
-static void SetStarsResultForFusionKernelTask(TaskInfo* taskInfo, const rtLogicCqReport_t &logicCq)
-{
-    if ((logicCq.errorType & RT_STARS_EXIST_ERROR) != 0U) {
-        static uint32_t errMap[TS_STARS_ERROR_MAX_INDEX] = {
-            TS_ERROR_TASK_EXCEPTION,
-            TS_ERROR_TASK_BUS_ERROR,
-            TS_ERROR_TASK_TIMEOUT,
-            TS_ERROR_TASK_SQE_ERROR,
-            TS_ERROR_TASK_RES_CONFLICT_ERROR,
-            TS_ERROR_TASK_SW_STATUS_ERROR};
-        const uint32_t errorIndex =
-            static_cast<uint32_t>(BitScan(static_cast<uint64_t>(logicCq.errorType & RT_STARS_EXIST_ERROR)));
-        taskInfo->errorCode = errMap[errorIndex];
-        RT_LOG(RT_LOG_ERROR, "FusionKernelTask errorCode=%u, logicCq:errType=%u, errCode=%u, "
-            "stream_id=%hu, task_id=%hu", taskInfo->errorCode, logicCq.errorType, logicCq.errorCode,
-            taskInfo->stream->Id_(), taskInfo->id);
-    }
-}
-#endif
-
-#if F_DESC("CmoTask")
-static void PrintErrorInfoForDavidCmoTask(TaskInfo* taskInfo, const uint32_t devId)
-{
-    const auto dev = taskInfo->stream->Device_();
-    CmoAddrTaskInfo *cmoAddrTaskInfo = &(taskInfo->u.cmoAddrTaskInfo);
-    Stream * const stream = taskInfo->stream;
-    const int32_t streamId = stream->Id_();
-    const uint32_t taskId = taskInfo->id;
-    if (stream->Model_() == nullptr) {
-        return;
-    }
-    constexpr size_t cmoInfoSize = sizeof(rtDavidCmoAddrInfo) / sizeof(uint32_t);
-    std::array<uint32_t, cmoInfoSize> cmoInfo = {0};
-    
-    const rtError_t error = dev->Driver_()->MemCopySync(RtPtrToPtr<void *>(cmoInfo.data()), sizeof(rtDavidCmoAddrInfo),
-        cmoAddrTaskInfo->cmoAddrInfo, sizeof(rtDavidCmoAddrInfo), RT_MEMCPY_DEVICE_TO_HOST);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Memcpy failed, size=%lu(Bytes), type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x",
-            sizeof(rtDavidCmoAddrInfo), static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST), static_cast<uint32_t>(error));
-        return;
-    }
-
-    RT_LOG(RT_LOG_ERROR, "Sdma for CmoAddrTask in model stream execute failed, device_id=%u, stream_id=%d, task_id=%u,"
-           "cmoAddrInfo=0x%llx.", devId, streamId, taskId, RtPtrToValue(cmoAddrTaskInfo->cmoAddrInfo));
-    for (size_t i = 0UL; i < cmoInfoSize; i += 8U) {
-        RT_LOG(RT_LOG_ERROR, "%s: %08x %08x %08x %08x %08x %08x %08x %08x", "rtCmoAddrInfo",
-            cmoInfo[i], cmoInfo[i + 1U], cmoInfo[i + 2U], cmoInfo[i + 3U], cmoInfo[i + 4U], cmoInfo[i + 5U],
-            cmoInfo[i + 6U], cmoInfo[i + 7U]);
-    }
 }
 #endif
 
