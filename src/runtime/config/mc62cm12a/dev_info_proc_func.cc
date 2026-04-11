@@ -16,9 +16,9 @@ constexpr uint32_t BASE_AICPU_STREAM_ID = 1024U;
 
 namespace cce {
 namespace runtime {
-static void MacroInitMC62CM12A(rtSocType_t socType, RtMacroValue &value)
+static void MacroInitMC62CM12A(const std::string& socVersion, RtMacroValue &value)
 {
-    UNUSED(socType);
+    UNUSED(socVersion);
     value.rtsqDepth = 4089U;
     value.rtcqDepth = 1024U;
     value.stubEventCount = 512U;
