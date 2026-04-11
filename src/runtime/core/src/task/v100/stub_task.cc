@@ -51,12 +51,6 @@ rtError_t SetTimeoutConfigTaskSubmitDavid(Stream * const stm, const rtTaskTimeou
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
-rtError_t AicpuMdlDestroy(Model * const mdl)
-{
-    UNUSED(mdl);
-    return RT_ERROR_FEATURE_NOT_SUPPORT;
-}
-
 rtError_t ModelSubmitExecuteTask(Model * const mdl, Stream * const streamIn)
 {
     UNUSED(streamIn);
@@ -222,6 +216,18 @@ rtError_t AllocTaskInfo(TaskInfo **taskInfo, Stream * const stm, uint32_t &pos, 
     UNUSED(stm);
     UNUSED(pos);
     UNUSED(sqeNum);
+    return RT_ERROR_NONE;
+}
+
+rtError_t AllocTaskInfoForCapture(TaskInfo **taskInfo, Stream * const stm, uint32_t &pos, Stream *&dstStm,
+                                  uint32_t sqeNum, bool isKernelLaunch)
+{
+    UNUSED(taskInfo);
+    UNUSED(stm);
+    UNUSED(pos);
+    UNUSED(dstStm);
+    UNUSED(sqeNum);
+    UNUSED(isKernelLaunch);
     return RT_ERROR_NONE;
 }
 

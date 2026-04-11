@@ -351,7 +351,7 @@ static rtError_t AllocTaskAndSendDavid(TaskInfo *submitTask, Stream * const stm)
     SetSqPos(taskInfo, pos);
 
     Profiler *profilerPtr = Runtime::Instance()->Profiler_();
-    if ((profilerPtr != nullptr) && (!dev->IsDeviceRelease())) {
+    if ((profilerPtr != nullptr) && (!dev->IsDeviceRelease()) && (!stm->IsCtrlSQStream())) {
         profilerPtr->ReportTaskTrack(taskInfo, devId);
     }
     rtDavidSqe_t davidSqe[SQE_NUM_PER_DAVID_TASK_MAX];
@@ -445,7 +445,7 @@ rtError_t DavidSendTask(TaskInfo *taskInfo, Stream * const stm)
         }
     }
 
-    if ((profilerPtr != nullptr) && (!dev->IsDeviceRelease())) {
+    if ((profilerPtr != nullptr) && (!dev->IsDeviceRelease()) && (!stm->IsCtrlSQStream())) {
         profilerPtr->ReportTaskTrack(taskInfo, devId);
     }
 

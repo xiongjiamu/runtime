@@ -31,41 +31,9 @@ rtError_t ModelDebugRegister(Model * const mdl, const uint32_t flag, const void 
 
     rtError_t error = RT_ERROR_NONE;
     Device *device = dftStm->Device_();
-    if (device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        RtDebugRegisterParam param = {addr, mdl->Id_(), flag};
-        error = device->GetCtrlSQ().SendDebugRegisterMsg(RtCtrlMsgType::RT_CTRL_MSG_DEBUG_REGISTER, param, nullptr, taskId);
-        *streamId = device->GetCtrlSQ().GetStream()->Id_();
-        ERROR_RETURN_MSG_INNER(error, "Failed to SendDebugRegisterMsg, retCode=%#x.", error);
-        mdl->SetDebugRegister(true);
-        return error;
-    }
-    *streamId = static_cast<uint32_t>(dftStm->Id_());
-
-    TaskInfo *rtDbgRegTask = nullptr;
-    error = CheckTaskCanSend(dftStm);
-    ERROR_RETURN_MSG_INNER(error, "stream check failed, stream_id=%d, retCode=%#x.",
-        dftStm->Id_(), static_cast<uint32_t>(error));
-    uint32_t pos = 0xFFFFU;
-    dftStm->StreamLock();
-    error = AllocTaskInfo(&rtDbgRegTask, dftStm, pos);
-    ERROR_PROC_RETURN_MSG_INNER(error, dftStm->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
-        dftStm->Id_(), static_cast<uint32_t>(error));
-    SaveTaskCommonInfo(rtDbgRegTask, dftStm, pos);
-    error = DebugRegisterTaskInit(rtDbgRegTask, mdl->Id_(), addr, flag);
-    ERROR_PROC_RETURN_MSG_INNER(error, TaskUnInitProc(rtDbgRegTask); TaskRollBack(dftStm, pos); dftStm->StreamUnLock();,
-        "Failed to init DebugRegisterTask, stream_id=%d, retCode=%#x", dftStm->Id_(), static_cast<uint32_t>(error));
-    error = DavidSendTask(rtDbgRegTask, dftStm);
-    ERROR_PROC_RETURN_MSG_INNER(error, TaskUnInitProc(rtDbgRegTask);
-                                       TaskRollBack(dftStm, pos);
-                                       dftStm->StreamUnLock();,
-                                       "Failed to submit DebugRegisterTask, stream_id=%d, retCode=%#x",
-                                       dftStm->Id_(), static_cast<uint32_t>(error));
-    dftStm->StreamUnLock();
-    *taskId = rtDbgRegTask->taskSn;
-    error = dftStm->Synchronize();
-    ERROR_RETURN_MSG_INNER(error, "Failed to synchronize DebugRegisterTask, retCode=%#x.",
-        static_cast<uint32_t>(error));
-
+    RtDebugRegisterParam param = {addr, mdl->Id_(), flag};
+    error = device->GetCtrlSQ().SendDebugRegisterMsg(dftStm, param, nullptr, streamId, taskId);
+    ERROR_RETURN_MSG_INNER(error, "Failed to SendDebugRegisterMsg, retCode=%#x.", error);
     mdl->SetDebugRegister(true);
     return error;
 }
@@ -77,36 +45,9 @@ rtError_t ModelDebugUnRegister(Model * const mdl, Stream * const dftStm)
         RT_ERROR_DEBUG_UNREGISTER_FAILED, "model is not debug register!");
     rtError_t error = RT_ERROR_NONE;
     Device *device = dftStm->Device_();
-    if (device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        RtDebugUnRegisterParam param = {mdl->Id_()};
-        error = device->GetCtrlSQ().SendDebugUnRegisterMsg(RtCtrlMsgType::RT_CTRL_MSG_DEBUG_UNREGISTER, param, nullptr);
-        ERROR_RETURN_MSG_INNER(error, "Failed to SendDebugUnRegisterMsg, retCode=%#x.", error);
-        mdl->SetDebugRegister(false);
-        return error;
-    }
-
-    TaskInfo *rtDbgUnregTask = nullptr;
-    error = CheckTaskCanSend(dftStm);
-    ERROR_RETURN_MSG_INNER(error, "stream check failed, stream_id=%d, retCode=%#x.", dftStm->Id_(),
-        static_cast<uint32_t>(error));
-    uint32_t pos = 0xFFFFU;
-    dftStm->StreamLock();
-    error = AllocTaskInfo(&rtDbgUnregTask, dftStm, pos);
-    ERROR_PROC_RETURN_MSG_INNER(error, dftStm->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
-        dftStm->Id_(), static_cast<uint32_t>(error));
-    SaveTaskCommonInfo(rtDbgUnregTask, dftStm, pos);
-    (void)DebugUnRegisterTaskInit(rtDbgUnregTask, mdl->Id_());
-    error = DavidSendTask(rtDbgUnregTask, dftStm);
-    ERROR_PROC_RETURN_MSG_INNER(error, TaskUnInitProc(rtDbgUnregTask);
-                                       TaskRollBack(dftStm, pos);
-                                       dftStm->StreamUnLock();,
-                                       "Failed to submit DebugUnRegisterTask, stream_id=%d, retCode=%#x",
-                                       dftStm->Id_(), static_cast<uint32_t>(error));
-    dftStm->StreamUnLock();
-    error = dftStm->Synchronize();
-    ERROR_RETURN_MSG_INNER(error, "Failed to synchronize DebugUnRegisterTask, retCode=%#x.",
-        static_cast<uint32_t>(error));
-
+    RtDebugUnRegisterParam param = {mdl->Id_()};
+    error = device->GetCtrlSQ().SendDebugUnRegisterMsg(dftStm, param, nullptr);
+    ERROR_RETURN_MSG_INNER(error, "Failed to SendDebugUnRegisterMsg, retCode=%#x.", error);
     mdl->SetDebugRegister(false);
     return error;
 }
@@ -210,38 +151,6 @@ rtError_t MdlAbort(Model * const mdl)
     ERROR_RETURN_MSG_INNER(error, "Failed to synchronize model abort stream, retCode=%#x.",
         static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
-}
-
-rtError_t AicpuMdlDestroy(Model * const mdl)
-{
-    Context * const context = mdl->Context_();
-    Stream * const defaultStream = context->DefaultStream_();
-
-    TaskInfo *toAicpuTask = nullptr;
-    const uint32_t executorFlag = mdl->GetModelExecutorType();
-    rtError_t error = CheckTaskCanSend(defaultStream);
-    ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", defaultStream->Id_(),
-        static_cast<uint32_t>(error));
-    uint32_t pos = 0xFFFFU;
-    defaultStream->StreamLock();
-    error = AllocTaskInfo(&toAicpuTask, defaultStream, pos);
-    ERROR_PROC_RETURN_MSG_INNER(error, defaultStream->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
-        defaultStream->Id_(), static_cast<uint32_t>(error));
-    SaveTaskCommonInfo(toAicpuTask, defaultStream, pos);
-    (void)ModelToAicpuTaskInit(toAicpuTask, mdl->Id_(), static_cast<uint32_t>(TS_AICPU_MODEL_ABORT), executorFlag,
-        RtPtrToValue(mdl->GetAicpuModelInfo()));
-    error = DavidSendTask(toAicpuTask, defaultStream);
-    ERROR_PROC_RETURN_MSG_INNER(error,
-                                TaskUnInitProc(toAicpuTask);
-                                TaskRollBack(defaultStream, pos);
-                                defaultStream->StreamUnLock();,
-                                "Failed to submit ModelToAicpuTask task, model_id=%u, error=%#x.",
-                                mdl->Id_(), static_cast<uint32_t>(error));
-    defaultStream->StreamUnLock();
-    error = defaultStream->Synchronize();
-    ERROR_RETURN_MSG_INNER(error, "Fail to synchronize stream, model_id=%u, stream_id=%d, retCode=%#x!", mdl->Id_(),
-        defaultStream->Id_(), static_cast<uint32_t>(error));
-    return error;
 }
 
 static rtError_t AsyncJettyToHead(const Model * const mdl, Stream * const stm)
@@ -453,7 +362,6 @@ rtError_t ModelLoadCompleteByStream(Model * const mdl)
     /* Mini should notify TS model load success for benchmarks,
     and decoupling model load with NPU power for lite */
     TaskInfo *aicpuTask = nullptr;
-    TaskInfo *maintainceTask = nullptr;
     bool isNeedStreamReuse = false;
     const bool isContextContainAicpuModel = mdl->Context_()->GetAicpuExecuteModel();
     const bool isNeedLoadAicpuModel = mdl->NeedLoadAicpuModelTask();
@@ -478,25 +386,9 @@ rtError_t ModelLoadCompleteByStream(Model * const mdl)
         ERROR_RETURN_MSG_INNER(RT_ERROR_FEATURE_NOT_SUPPORT, "aicpu execute model not support stream reuse,"
             " retCode=%#x!", static_cast<uint32_t>(RT_ERROR_FEATURE_NOT_SUPPORT));
     }
-
-    maintainceTask = nullptr;
-    error = CheckTaskCanSend(stream);
-    ERROR_RETURN_MSG_INNER(error, "stream check failed, stream_id=%d, retCode=%#x.",
-        stream->Id_(), static_cast<uint32_t>(error));
-    stream->StreamLock();
-    error = AllocTaskInfo(&maintainceTask, stream, pos);
-    ERROR_PROC_RETURN_MSG_INNER(error, stream->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
-                                stream->Id_(), static_cast<uint32_t>(error));
-    SaveTaskCommonInfo(maintainceTask, stream, pos);
-    (void)DavidModelMaintainceTaskInit(maintainceTask,
-        MMT_MODEL_PRE_PROC, mdl, stream, RT_MODEL_HEAD_STREAM, mdl->GetFirstTaskId());
-    error = DavidSendTask(maintainceTask, stream);
-    ERROR_PROC_RETURN_MSG_INNER(error, TaskUnInitProc(maintainceTask);
-                                TaskRollBack(stream, pos);
-                                stream->StreamUnLock();,
-                                "Failed to submit stream load complete task, sink stream_id=%d, retCode=%#x",
-                                stream->Id_(), static_cast<uint32_t>(error));
-    stream->StreamUnLock();
+    Context * const context = mdl->Context_();
+    error = context->Device_()->GetCtrlSQ().SendModelLoadCompleteMsg(stream, mdl, mdl->GetFirstTaskId());
+    ERROR_RETURN_MSG_INNER(error, "SendModelLoadCompleteMsg failed, retCode=%#x!", static_cast<uint32_t>(error));
     mdl->SetNeedSubmitTask(true);
 
     if (isNeedLoadAicpuModel) {
@@ -528,37 +420,8 @@ rtError_t ModelLoadCompleteByStream(Model * const mdl)
 rtError_t MdlBindTaskSubmit(Model * const mdl, Stream * const streamIn,
     const uint32_t flag)
 {
-    TaskInfo *maintainceTask = nullptr;
-    Stream *stm = mdl->Context_()->GetCtrlSQStream();
-    const rtModelStreamType_t streamType =
-        (flag == static_cast<uint32_t>(RT_HEAD_STREAM)) ? RT_MODEL_HEAD_STREAM : RT_MODEL_WAIT_ACTIVE_STREAM;
-    rtError_t error = CheckTaskCanSend(stm);
-    ERROR_PROC_RETURN_MSG_INNER(error, mdl->ModelRemoveStream(streamIn);, "stream_id=%d check failed, retCode=%#x.",
-        stm->Id_(), static_cast<uint32_t>(error));
-    uint32_t pos = 0xFFFFU;
-    stm->StreamLock();
-    error = AllocTaskInfo(&maintainceTask, stm, pos);
-    ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();mdl->ModelRemoveStream(streamIn);,
-        "Failed to alloc task, stream_id=%d, retCode=%#x.",
-        stm->Id_(), static_cast<uint32_t>(error));
-    std::function<void()> const errRecycle = [&maintainceTask, &stm, &pos, &mdl, &streamIn]() {
-        TaskUnInitProc(maintainceTask);
-        TaskRollBack(stm, pos);
-        stm->StreamUnLock();
-        mdl->ModelRemoveStream(streamIn);
-    };
-
-    ScopeGuard tskErrRecycle(errRecycle);
-    SaveTaskCommonInfo(maintainceTask, stm, pos);
-    error = DavidModelMaintainceTaskInit(maintainceTask, MMT_STREAM_ADD, mdl, streamIn, streamType, 0U);
-    ERROR_RETURN_MSG_INNER(error, "DavidModelMaintainceTaskInit failed, stream_id=%d, model_id=%u!",
-                           stm->Id_(), mdl->Id_());
-    error = DavidSendTask(maintainceTask, stm);
-    ERROR_RETURN_MSG_INNER(error, "DavidModelMaintainceTaskInit failed, stream_id=%d, model_id=%u!",
-                           stm->Id_(), mdl->Id_());
-    stm->StreamUnLock();
-    tskErrRecycle.ReleaseGuard();
-    return RT_ERROR_NONE;
+    Context * const context = mdl->Context_();
+    return context->Device_()->GetCtrlSQ().SendModelBindMsg(context->DefaultStream_(), mdl, streamIn, flag);
 }
 
 rtError_t MdlUnBindTaskSubmit(Model * const mdl, Stream * const streamIn,
@@ -582,37 +445,7 @@ rtError_t MdlUnBindTaskSubmit(Model * const mdl, Stream * const streamIn,
     }
 
     Context * const context = mdl->Context_();
-    if (context->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        return context->Device_()->GetCtrlSQ().SendModelUnbindMsg(mdl, streamIn, force);
-    }
-    Stream * const defaultStream = context->GetCtrlSQStream();
-    error = CheckTaskCanSend(defaultStream);
-    ERROR_PROC_RETURN_MSG_INNER(error, mdl->ModelPushFrontStream(streamIn);,
-                                "stream_id=%d check failed, retCode=%#x, current unbind stream_id=%d.",
-                                defaultStream->Id_(), static_cast<uint32_t>(error), streamIn->Id_());
-
-    TaskInfo *maintainceTask = nullptr;
-    uint32_t pos = 0xFFFFU;
-    defaultStream->StreamLock();
-    error = AllocTaskInfo(&maintainceTask, defaultStream, pos);
-    ERROR_PROC_RETURN_MSG_INNER(error, defaultStream->StreamUnLock();
-                                       mdl->ModelPushFrontStream(streamIn);,
-                                       "stream_id=%d check failed, retCode=%#x.",
-                                       defaultStream->Id_(), static_cast<uint32_t>(error));
-    SaveTaskCommonInfo(maintainceTask, defaultStream, pos);
-    (void)DavidModelMaintainceTaskInit(maintainceTask, MMT_STREAM_DEL, mdl, streamIn, RT_MODEL_HEAD_STREAM, 0U);
-    error = DavidSendTask(maintainceTask, defaultStream);
-    if ((!force) && (error != RT_ERROR_NONE)) {
-        TaskUnInitProc(maintainceTask);
-        TaskRollBack(defaultStream, pos);
-        defaultStream->StreamUnLock();
-        mdl->ModelPushFrontStream(streamIn);
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Stream unbind failed, stream_id=%d, model_id=%u!", streamIn->Id_(), mdl->Id_());
-        return error;
-    }
-    defaultStream->StreamUnLock();
-    defaultStream->Synchronize();
-    return RT_ERROR_NONE;
+    return context->Device_()->GetCtrlSQ().SendModelUnbindMsg(context->DefaultStream_(), mdl, streamIn, force);
 }
 
 static rtError_t MdlEndGraphForAicpuStream(Model * const mdl, Stream * const stm,

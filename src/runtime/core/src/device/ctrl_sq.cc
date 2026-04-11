@@ -16,6 +16,7 @@
 #include "model.hpp"
 #include "stream.hpp"
 #include "task_david.hpp"
+#include "inner_thread_local.hpp"
 
 namespace cce {
 namespace runtime {
@@ -33,12 +34,17 @@ CtrlSQ::~CtrlSQ() noexcept
 rtError_t CtrlSQ::Setup()
 {
     RegCtrlMsgInitFunc();
+    if (!device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
+        RT_LOG(RT_LOG_INFO, "CtrlSQ not support");
+        return RT_ERROR_NONE;
+    }
+
     // alloc resource: sq cq stream id
     stream_ = StreamFactory::CreateStream(device_, 0U, RT_STREAM_PRIMARY_DEFAULT);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, stream_ == nullptr, RT_ERROR_STREAM_NEW,
         "CtrlSQ Setup failed.");
     RT_LOG(RT_LOG_INFO, "CtrlSQ create success, stream_id=%d.", stream_->Id_());
-
+    stream_->SetCtrlSqStream();
     const rtError_t error = stream_->Setup();
     ERROR_PROC_RETURN_MSG_INNER(error, DeleteStream(stream_);,
         "CtrlSQ setup failed, retCode=%#x.", error);
@@ -46,9 +52,17 @@ rtError_t CtrlSQ::Setup()
     return error;
 }
 
-rtError_t CtrlSQ::CreateCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam &param, uint32_t * const msgId)
+rtError_t CtrlSQ::CreateCtrlMsg(
+    RtCtrlMsgType msgType, const RtCtrlMsgParam &param, Stream * const dftStm, uint32_t *const streamId, uint32_t * const msgId)
 {
+    if (!device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
+        stream_ = dftStm;
+    }
     NULL_PTR_RETURN_MSG(stream_, RT_ERROR_STREAM_NULL);
+    if (streamId != nullptr) {
+        *streamId = stream_->Id_();
+    }
+    
     // 根据type找到对应的setupFunc
     const uint32_t idx = static_cast<uint32_t>(msgType);
     if (idx >= static_cast<uint32_t>(RtCtrlMsgType::RT_CTRL_MSG_MAX) || ctrlMsgHandlerArr[idx] == nullptr) {
@@ -85,7 +99,9 @@ rtError_t CtrlSQ::CreateDavidCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam
     const uint32_t idx = static_cast<uint32_t>(msgType);
     uint32_t pos = 0xFFFFU;
     stream_->StreamLock();
-    error = AllocTaskInfo(&taskInfo, stream_, pos);
+    // TODO:确认用AllocTaskInfoForCapture 还是AllocTaskInfo
+    Stream *dstStm = stream_;
+    error = AllocTaskInfoForCapture(&taskInfo, stream_, pos, dstStm);
     ERROR_PROC_RETURN_MSG_INNER(error, stream_->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
         stream_->Id_(), static_cast<uint32_t>(error));
     RT_LOG(RT_LOG_INFO, "taskInfo type, type=%u, taskType=%u.", taskInfo->type, param.taskType);
@@ -102,10 +118,13 @@ rtError_t CtrlSQ::CreateDavidCtrlMsg(RtCtrlMsgType msgType, const RtCtrlMsgParam
                                 stream_->StreamUnLock();,
                                 "Failed to submit task, error=%#x.", static_cast<uint32_t>(error));
     stream_->StreamUnLock();
-    if (msgId != nullptr && taskInfo != nullptr) {
-        *msgId = taskInfo->taskSn;
+    if (taskInfo != nullptr) {
+        // TODO:这里不要SET_THREAD_TASKID_AND_STREAMID,需要的单独处理
+        if (msgId != nullptr) {
+            *msgId = taskInfo->taskSn;
+        }
     }
-
+    // TODO:SubmitTaskPostProc 确认要不要
     RT_LOG(RT_LOG_INFO, "Ctrl msg send success, msgType=%u.", idx);
     return error;
 }
@@ -135,14 +154,15 @@ void CtrlSQ::RegCtrlMsgInitFunc(void) const
     ctrlMsgHandlerArr[static_cast<uint32_t>(RtCtrlMsgType::RT_CTRL_MSG_SET_STREAM_TAG)] = &CtrlMsgSetStreamTagInit;
 }
 
-rtError_t CtrlSQ::SendStreamClearMsg(const Stream * const stm, rtClearStep_t step, rtTaskGenCallback callback)
+rtError_t CtrlSQ::SendStreamClearMsg(Stream * const dftStm, const Stream * const stm, rtClearStep_t step, rtTaskGenCallback callback)
 {
+    const std::unique_lock<std::mutex> lk(msgMutex_);
     const uint32_t streamId = static_cast<uint32_t>(stm->Id_());
     RtCtrlMsgParam param = {};
     param.taskType = TS_TASK_TYPE_COMMON_CMD;
     param.commonCmdParam = { CMD_STREAM_CLEAR, streamId, step, 0U};
     param.sendParam.callback = callback;
-    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_STREAM_CLEAR, param);
+    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_STREAM_CLEAR, param, dftStm);
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
 
     error = WaitComplete();
@@ -150,26 +170,31 @@ rtError_t CtrlSQ::SendStreamClearMsg(const Stream * const stm, rtClearStep_t ste
     return RT_ERROR_NONE;
 }
 
+/*
+    A5上没使用 不支持归一
+*/
 rtError_t CtrlSQ::SendStreamRecycleMsg(const RtMaintainceParam &maintenanceParam, TaskInfo *&task)
 {
     RtCtrlMsgParam param = {};
     param.taskType = TS_TASK_TYPE_MAINTENANCE;
     param.maintenanceParam = maintenanceParam;
     uint32_t taskId = 0U;
-    const rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_STREAM_RECYCLE, param, &taskId);
+    const rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_STREAM_RECYCLE, param, nullptr, &taskId);
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
     task = device_->GetTaskFactory()->GetTask(GetStream()->Id_(), taskId);
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlSQ::SendNotifyResetMsg(uint32_t notifyId)
+// A5 不使用 未归一
+rtError_t CtrlSQ::SendNotifyResetMsg(Stream * const dftStm, uint32_t notifyId)
 {
+    const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
     param.taskType = TS_TASK_TYPE_COMMON_CMD;
 
     param.commonCmdParam.cmdType = CMD_NOTIFY_RESET;
     param.commonCmdParam.notifyId = notifyId;
-    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_NOTIFY_RESET, param);
+    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_NOTIFY_RESET, param, dftStm);
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
 
     error = WaitComplete();
@@ -177,12 +202,13 @@ rtError_t CtrlSQ::SendNotifyResetMsg(uint32_t notifyId)
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlSQ::SendModelUnbindMsg(Model * const mdl, Stream * const streamIn, const bool force)
+rtError_t CtrlSQ::SendModelUnbindMsg(Stream * const dftStm, Model * const mdl, Stream * const streamIn, const bool force)
 {
+    const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
     param.taskType = TS_TASK_TYPE_MODEL_MAINTAINCE;
     param.modelMaintenanceParam = { MMT_STREAM_DEL, mdl, streamIn, RT_MODEL_HEAD_STREAM, 0U };
-    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_MODEL_UNBIND_STREAM, param);
+    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_MODEL_UNBIND_STREAM, param, dftStm);
     if ((!force) && (error != RT_ERROR_NONE)) {
         mdl->ModelPushFrontStream(streamIn);
         ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
@@ -196,32 +222,34 @@ rtError_t CtrlSQ::SendModelUnbindMsg(Model * const mdl, Stream * const streamIn,
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlSQ::SendModelBindMsg(Model * const mdl, Stream * const streamIn, const uint32_t flag)
+rtError_t CtrlSQ::SendModelBindMsg(Stream * const dftStm, Model * const mdl, Stream * const streamIn, const uint32_t flag)
 {
+    const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
     param.taskType = TS_TASK_TYPE_MODEL_MAINTAINCE;
     const rtModelStreamType_t streamType =
         (flag == static_cast<uint32_t>(RT_HEAD_STREAM)) ? RT_MODEL_HEAD_STREAM : RT_MODEL_WAIT_ACTIVE_STREAM;
 
     param.modelMaintenanceParam = { MMT_STREAM_ADD, mdl, streamIn, streamType, 0U };
-    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_MODEL_BIND_STREAM, param);
+    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_MODEL_BIND_STREAM, param, dftStm);
     if ((error != RT_ERROR_NONE) && device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
         mdl->ModelRemoveStream(streamIn);
     }
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
-
-    error = WaitComplete();
-    ERROR_RETURN_MSG_INNER(error, "Ctrl msg wait failed, retCode=%#x", static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlSQ::SendModelAbortMsg(Model * const mdl)
+/*
+    A5上没使用
+*/
+rtError_t CtrlSQ::SendModelAbortMsg(Stream * const dftStm, Model * const mdl)
 {
+    const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
     param.taskType = TS_TASK_TYPE_MODEL_MAINTAINCE;
     param.modelMaintenanceParam = { MMT_MODEL_ABORT, mdl, GetStream(), RT_MODEL_HEAD_STREAM, 0U };
     
-    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_MODEL_ABORT, param);
+    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_MODEL_ABORT, param, dftStm);
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
 
     error = WaitComplete();
@@ -229,25 +257,28 @@ rtError_t CtrlSQ::SendModelAbortMsg(Model * const mdl)
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlSQ::SendModelLoadCompleteMsg(const Model * const mdl, uint32_t firstTaskId)
+rtError_t CtrlSQ::SendModelLoadCompleteMsg(Stream * const dftStm, const Model * const mdl, uint32_t firstTaskId)
 {
+    const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
-    GetStream()->SetLatestModlId(static_cast<int32_t>(mdl->Id_()));
+    // TODO:确认是否可以删除
+    // GetStream()->SetLatestModlId(static_cast<int32_t>(mdl->Id_()));
     param.taskType = TS_TASK_TYPE_MODEL_MAINTAINCE;
     param.modelMaintenanceParam = { MMT_MODEL_PRE_PROC, RtPtrToUnConstPtr<Model *>(mdl), GetStream(), RT_MODEL_HEAD_STREAM, firstTaskId };
     
-    const rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_MODEL_LOAD_COMPLETE, param);
+    const rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_MODEL_LOAD_COMPLETE, param, dftStm);
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlSQ::SendAicpuModelMsg(RtCtrlMsgType msgType, const RtAicpuModelParam &aicpuModelParam)
+rtError_t CtrlSQ::SendAicpuModelMsg(Stream * const dftStm, const RtAicpuModelParam &aicpuModelParam)
 {
+    const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
     param.taskType = TS_TASK_TYPE_MODEL_TO_AICPU;
     param.aicpuModelParam = aicpuModelParam;
     
-    rtError_t error = CreateCtrlMsg(msgType, param);
+    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_AICPU_MODEL_DESTROY, param, dftStm);
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
 
     error = WaitComplete();
@@ -257,15 +288,15 @@ rtError_t CtrlSQ::SendAicpuModelMsg(RtCtrlMsgType msgType, const RtAicpuModelPar
 }
 
 rtError_t CtrlSQ::SendDataDumpLoadInfoMsg(
-    RtCtrlMsgType msgType, const RtDataDumpLoadInfoParam &datadumpLoadInfoParam, rtTaskGenCallback callback)
+    Stream * const dftStm, const RtDataDumpLoadInfoParam &datadumpLoadInfoParam, rtTaskGenCallback callback)
 {
+    const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
     param.taskType = TS_TASK_TYPE_DATADUMP_LOADINFO;
     param.datadumpLoadInfoParam = datadumpLoadInfoParam;
     param.sendParam.callback = callback;
-    rtError_t error = CreateCtrlMsg(msgType, param);
+    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_DATADUMP_INFOLOAD, param, dftStm);
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
-
     error = WaitComplete();
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg wait failed, retCode=%#x", static_cast<uint32_t>(error));
 
@@ -273,13 +304,14 @@ rtError_t CtrlSQ::SendDataDumpLoadInfoMsg(
 }
 
 rtError_t CtrlSQ::SendAicpuInfoLoadMsg(
-    RtCtrlMsgType msgType, const RtAicpuInfoLoadParam &aicpuInfoLoadParam, rtTaskGenCallback callback)
+    Stream * const dftStm, const RtAicpuInfoLoadParam &aicpuInfoLoadParam, rtTaskGenCallback callback)
 {
+    const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
     param.taskType = TS_TASK_TYPE_AICPU_INFO_LOAD;
     param.aicpuInfoLoadParam = aicpuInfoLoadParam;
     param.sendParam.callback = callback;
-    rtError_t error = CreateCtrlMsg(msgType, param);
+    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_AICPU_INFOLOAD, param, dftStm);
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
 
     error = WaitComplete();
@@ -288,31 +320,32 @@ rtError_t CtrlSQ::SendAicpuInfoLoadMsg(
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlSQ::SendDebugRegisterMsg(RtCtrlMsgType msgType, const RtDebugRegisterParam &debugRegisterParam,
-    rtTaskGenCallback callback, uint32_t *const flipTaskId)
+rtError_t CtrlSQ::SendDebugRegisterMsg(Stream * const dftStm, const RtDebugRegisterParam &debugRegisterParam,
+    rtTaskGenCallback callback, uint32_t *const streamId, uint32_t *const flipTaskId)
 {
+    const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
     param.taskType = TS_TASK_TYPE_DEBUG_REGISTER;
     param.debugRegisterParam = debugRegisterParam;
     param.sendParam.callback = callback;
 
-    rtError_t error = CreateCtrlMsg(msgType, param, flipTaskId);
+    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_DEBUG_REGISTER, param, dftStm, streamId, flipTaskId);
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
 
     error = WaitComplete();
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg wait failed, retCode=%#x", static_cast<uint32_t>(error));
-
     return RT_ERROR_NONE;
 }
 
 rtError_t CtrlSQ::SendDebugUnRegisterMsg(
-    RtCtrlMsgType msgType, const RtDebugUnRegisterParam &debugUnRegisterParam, rtTaskGenCallback callback)
+    Stream * const dftStm, const RtDebugUnRegisterParam &debugUnRegisterParam, rtTaskGenCallback callback)
 {
+    const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
     param.taskType = TS_TASK_TYPE_DEBUG_UNREGISTER;
     param.debugUnRegisterParam = debugUnRegisterParam;
     param.sendParam.callback = callback;
-    rtError_t error = CreateCtrlMsg(msgType, param);
+    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_DEBUG_UNREGISTER, param, dftStm);
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
 
     error = WaitComplete();
@@ -321,25 +354,27 @@ rtError_t CtrlSQ::SendDebugUnRegisterMsg(
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlSQ::SendOverflowSwitchSetMsg(RtCtrlMsgType msgType, const RtOverflowSwitchSetParam &overflowSwitchSetParam,
+rtError_t CtrlSQ::SendOverflowSwitchSetMsg(Stream * const dftStm, const RtOverflowSwitchSetParam &overflowSwitchSetParam,
     rtTaskGenCallback callback, uint32_t *const flipTaskId)
 {
+    const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
     param.taskType = TS_TASK_TYPE_SET_OVERFLOW_SWITCH;
     param.overflowSwitchSetParam = overflowSwitchSetParam;
     param.sendParam.callback = callback;
-    const rtError_t error = CreateCtrlMsg(msgType, param, flipTaskId);
+    const rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_SET_OVERFLOW_SWITCH, param, dftStm, nullptr, flipTaskId);
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlSQ::SendSetStreamTagMsg(RtCtrlMsgType msgType, const RtSetStreamTagParam &setStreamTagParam, rtTaskGenCallback callback, uint32_t *const flipTaskId)
+rtError_t CtrlSQ::SendSetStreamTagMsg(Stream * const dftStm, const RtSetStreamTagParam &setStreamTagParam, rtTaskGenCallback callback, uint32_t *const flipTaskId)
 {
+    const std::unique_lock<std::mutex> lk(msgMutex_);
     RtCtrlMsgParam param = {};
     param.taskType = TS_TASK_TYPE_SET_STREAM_GE_OP_TAG;
     param.setStreamTagParam = setStreamTagParam;
     param.sendParam.callback = callback;
-    rtError_t error = CreateCtrlMsg(msgType, param, flipTaskId);
+    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_SET_STREAM_TAG, param, dftStm, nullptr, flipTaskId);
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
     error = WaitComplete();
     ERROR_RETURN_MSG_INNER(error, "Ctrl msg wait failed, retCode=%#x", static_cast<uint32_t>(error));
