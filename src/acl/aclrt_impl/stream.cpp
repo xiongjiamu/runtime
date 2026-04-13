@@ -154,6 +154,9 @@ aclError aclrtSynchronizeStreamWithTimeoutImpl(aclrtStream stream, int32_t timeo
     constexpr int32_t default_timeout = -1;
     if (timeout < default_timeout) {
         ACL_LOG_CALL_ERROR("the timeout of synchronize stream is invalid");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(timeout).c_str(), "timeout", "greater than or equal to -1"}));
         return ACL_ERROR_RT_PARAM_INVALID;
     }
     const rtError_t rtErr = rtStreamSynchronizeWithTimeout(static_cast<rtStream_t>(stream), timeout);
@@ -281,6 +284,9 @@ aclError aclrtGetStreamOverflowSwitchImpl(aclrtStream stream, uint32_t *flag)
     const rtError_t rtErr = rtGetStreamOverflowSwitch(static_cast<rtStream_t>(stream), flag);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("rtGetStreamOverflowSwitch failed, runtime result = %d.", rtErr);
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(flag).c_str(), "flag", "0 or 1"}));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     ACL_LOG_INFO("successfully execute aclrtGetStreamOverflowSwitch, flag is %d.", *flag);
@@ -292,6 +298,9 @@ aclError aclrtSetStreamOverflowSwitchImpl(aclrtStream stream, uint32_t flag)
     ACL_LOG_INFO("start to execute aclrtSetStreamOverflowSwitch, flag is %u.", flag);
     if ((flag != 0U) && ((flag != 1U))) {
         ACL_LOG_ERROR("flag must be 1 or 0, but current value is %u", flag);
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(flag).c_str(), "flag", "0 or 1"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const rtError_t rtErr = rtSetStreamOverflowSwitch(static_cast<rtStream_t>(stream), flag);
@@ -410,6 +419,9 @@ aclError aclrtSwitchStreamImpl(void *leftValue, aclrtCondition cond, void *right
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream);
     if (falseStream != nullptr) {
         ACL_LOG_ERROR("param falseStream must be nullptr currently.");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(falseStream), "falseStream", "nullptr"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 

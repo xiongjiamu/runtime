@@ -821,6 +821,9 @@ aclError aclsysGetCANNVersionImpl(aclCANNPackageName name, aclCANNPackageVersion
             break;
         default:
             ACL_LOG_ERROR("[Check]package name enum id [%d] is invalid.", (int32_t)name);
+            acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({__func__, std::to_string(name).c_str(), "name", "[ACL_PKG_NAME_CANN, ACL_PKG_NAME_DRIVER]"}));
             ret = ACL_ERROR_INVALID_PARAM;
             break;
     }
@@ -973,6 +976,7 @@ aclError aclsysGetVersionStrImpl(char *pkgName, char *versionStr)
     }
 
     if (strcpy_s(versionStr, ACL_PKG_VERSION_MAX_SIZE, verInfo.c_str()) != EOK) {
+        // TODO 内部错误码上报
         ACL_LOG_ERROR("Copy string failed. Dest buffer size is [%d], source len is [%lu].",
                       ACL_PKG_VERSION_MAX_SIZE, verInfo.length());
         return ACL_ERROR_INTERNAL_ERROR;
@@ -1282,8 +1286,17 @@ aclError aclGetDeviceCapabilityImpl(uint32_t deviceId, aclDeviceInfo deviceInfo,
         ACL_LOG_CALL_ERROR("get device count failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
-    // currently check only, deviceId with [0, count - 1]
-    ACL_CHECK_LESS_UINT(deviceId, static_cast<uint32_t>(count - 1));
+    // curretlny check only, deviceId with [0, count - 1]
+    if (deviceId > count - 1) {
+        ACL_LOG_ERROR("%s failed because deviceID %u greater than deviceNum %d.",
+            __func__, deviceId, count);
+        std::string errMsg = acl::AclErrorLogManager::FormatStr("deviceID %u greater than deviceNum %d.", deviceId, count);
+        acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(param).c_str(), #param, errMsg.c_str()}));
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
     const std::map<aclDeviceInfo, std::string> infoTypeToKey = {
         {ACL_DEVICE_INFO_AI_CORE_NUM, "ai_core_cnt"},
         {ACL_DEVICE_INFO_VECTOR_CORE_NUM, "vector_core_cnt"},
