@@ -26,7 +26,7 @@ struct err_msg_report_handle {
     int32_t (*register_format_error_message)(const char *, unsigned long);
     int32_t (*report_predefined_err_msg)(const char *, const char **, const char **, unsigned long);
     int32_t (*report_inner_err_msg)(const char *, const char *, uint32_t, const char *, const char *, ...);
-    int32_t is_registered;
+    int32_t is_registered = 0;
 };
 #endif
 
