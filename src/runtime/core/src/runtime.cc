@@ -2423,78 +2423,9 @@ rtError_t Runtime::MixKernelRegister(Program * const prog)
 {
     ElfProgram * const elfProg = dynamic_cast<ElfProgram *>(prog);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, elfProg == nullptr, RT_ERROR_NONE, "can't dynamic_cast program.");
-    const RtKernel * const kernels = elfProg->GetKernels();
-
-    if (kernels == nullptr) {
-        RT_LOG(RT_LOG_INFO, "kernels is null, kernelCount=%u", elfProg->GetKernelsCount());
-        return RT_ERROR_NONE;
-    }
 
     prog->kernelCount_ = elfProg->GetKernelsCount();
-
-    uint8_t mixType = static_cast<uint8_t>(NO_MIX);
-    uint32_t kernelType;
-    constexpr uint64_t tilingValue = 0ULL;
-
-    /* kernelTable_ will maintain kernel and the function PutProgram() will release memory. */
-    for (uint32_t idx = 0U; idx < prog->kernelCount_; idx++) {
-        mixType = static_cast<uint8_t>(NO_MIX);
-        if (CheckMixKernelType(&kernels[idx]) != RT_ERROR_NONE) {
-            return RT_ERROR_INVALID_VALUE;
-        }
-
-        if (GetMixTypeAndKernelType(&kernels[idx], mixType, kernelType) != RT_ERROR_NONE) {
-            return RT_ERROR_INVALID_VALUE;
-        }
-
-        std::string kernelName = AdjustKernelName(&(kernels[idx]), mixType);
-        if (kernelName.empty()) {
-            return RT_ERROR_INVALID_VALUE;
-        }
-
-        if (IS_SUPPORT_CHIP_FEATURE(chipType_, RtOptionalFeatureType::RT_FEATURE_KERNEL_MIX)) {
-            Kernel *kernelTmp = const_cast<Kernel*>(prog->GetKernelByName(kernelName.c_str()));
-            if ((kernelTmp != nullptr) && (kernelTmp->Offset2_() == 0) && (kernelTmp->GetMixType() != mixType)) {
-                kernelTmp->SetOffset2(static_cast<uint32_t>(kernels[idx].offset));
-                kernelTmp->SetKernelLength2(static_cast<uint32_t>(kernels[idx].length));
-                kernelTmp->SetMinStackSize2(kernels[idx].minStackSize);
-                kernelTmp->SetMixMinStackSize();
-                uint32_t vfType = (mixType == MIX_AIV) ? kernels[idx].kernelVfType : kernelTmp->KernelVfType_();
-                kernelTmp->SetKernelVfType_(vfType);
-                uint32_t shareMemSize = (mixType == MIX_AIV) ? kernels[idx].shareMemSize : kernelTmp->ShareMemSize_();
-                kernelTmp->SetShareMemSize_(shareMemSize);
-                const uint8_t type = kernels[idx].funcType == KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN ?
-                    MIX_AIC_AIV_MAIN_AIC : MIX_AIC_AIV_MAIN_AIV;
-                kernelTmp->SetMixType(type);
-                (void)GetPrefetchCnt(prog, kernelTmp);
-                kernelTmp->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_MIX);
-                RT_LOG(RT_LOG_DEBUG, "kernel register offset2=%u, length2=%u, mixType=%u, kernelVfType=%u, shareMemSize=%u.",
-                    kernelTmp->Offset2_(), static_cast<uint32_t>(kernels[idx].length), type,
-                    kernelTmp->KernelVfType_(), kernelTmp->ShareMemSize_());
-                continue;
-            }
-        }
-
-        Kernel *kernelPtr = new (std::nothrow) Kernel(nullptr, kernelName.c_str(), tilingValue, prog,
-            static_cast<uint32_t>(kernels[idx].offset), 0, mixType, kernels[idx].taskRation);
-        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, kernelPtr == nullptr, RT_ERROR_KERNEL_NEW,
-            "Mix kernel register failed, new Kernel failed.");
-        RT_LOG(RT_LOG_INFO, "Runtime_alloc_size %zu, funcType=%u, kernel_name=%s, mix_type=%u, offset=%u, length=%u, "
-            "taskRation=%u, kernelType=%u, kernelVfType=%u, shareMemSize=%u, dfxAddr=%#" PRIu64 ", dfxSize=%u.",
-            sizeof(Kernel), kernels[idx].funcType, kernels[idx].name, mixType,
-            static_cast<uint32_t>(kernels[idx].offset), static_cast<uint32_t>(kernels[idx].length),
-            kernels[idx].taskRation, kernelType, kernels[idx].kernelVfType, kernels[idx].shareMemSize,
-            RtPtrToValue(kernels[idx].dfxAddr), kernels[idx].dfxSize);
-        SetKernelAttributes(prog, kernelPtr, &kernels[idx], kernelType, nullptr);
-        (void)GetPrefetchCnt(prog, kernelPtr);
-        const rtError_t error = prog->MixKernelAdd(kernelPtr);
-        if (error != RT_ERROR_NONE) {
-            delete kernelPtr;
-            kernelPtr = nullptr;
-            return error;
-        }
-    }
-    return RT_ERROR_NONE;
+    return elfProg->RegisterAllKernelCommon();
 }
 
 rtError_t Runtime::MallocProgramAndRegMixKernel(const void *data, const uint64_t length, Program ** const newProg) const

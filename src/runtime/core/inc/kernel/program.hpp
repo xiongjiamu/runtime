@@ -275,6 +275,11 @@ public:
         return funcNameDevAddrMap_[deviceId];
     }
 
+    const std::map<std::string, Kernel *>& GetKernelNameMap(void) const
+    {
+        return kernelNameMap_;
+    }
+
     rtError_t Register(const void *data, const uint64_t length, const bool isLoadFromFile = false);
     // register only cpu kernel by json
     rtError_t RegisterCpuKernel(const std::vector<CpuKernelInfo> &kernelInfos);
@@ -498,7 +503,7 @@ private:
         rtKernelAttrType &kernelAttrType, uint8_t &mixType);
     rtError_t BuildNewKernel(const std::string tripkernelName, const RtKernel * const elfkernelInfo);
     rtError_t MergeKernel(const RtKernel * const elfkernelInfo, Kernel *oldKernel);
-    rtError_t RegisterAllKernel(void);
+    rtError_t RegisterAllKernelCommon(void);
 
     rtElfData *elfData_;
     RtKernel *kernels_;
