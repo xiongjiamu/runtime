@@ -78,6 +78,7 @@ namespace {
 #ifdef __GNUC__
         const char *socName = aclrtGetSocNameImpl();
         if (socName == nullptr) {
+            // TODO 已排查 无需上报 内部调用了rt接口 上报ErrMsg
             ACL_LOG_ERROR("Init SocVersion failed");
             return ACL_ERROR_INTERNAL_ERROR;
         }
@@ -231,6 +232,7 @@ int32_t UpdateOpSystemRunCfg(void *cfgAddr, uint32_t cfgLen)
 {
     ACL_LOG_INFO("start to execute UpdateOpSystemRunCfg");
     if ((cfgAddr == nullptr) || (static_cast<size_t>(cfgLen) < sizeof(size_t))) {
+        // TODO 待评审 待确认
         ACL_LOG_ERROR("UpdateOpSystemRunCfg failed, invalid config address(null) or invalid length %u.", cfgLen);
         return ACL_ERROR_RT_PARAM_INVALID;
     }
@@ -273,6 +275,7 @@ aclError HandleErrorManagerConfig(const char_t *const configPath, error_message:
         bool found = false;
         auto ret = acl::JsonParser::GetJsonCtxByKey(configPath, strConfig, ACL_ERR_MSG_CONFIG_NAME, found);
         if (ret != ACL_SUCCESS) {
+            // TODO 待评审 上报用户ErrMsg
             ACL_LOG_INNER_ERROR("can not parse err_msg config from file[%s], errorCode = %d", configPath, ret);
             return ret;
         }
@@ -286,6 +289,7 @@ aclError HandleErrorManagerConfig(const char_t *const configPath, error_message:
             error_mode = error_message::ErrorMessageMode::PROCESS_MODE;
         } else {
             ACL_LOG_INNER_ERROR("err_msg mode config is invalid %s", strConfig.c_str());
+            // TODO 待评审 上报用户ErrMsg
             return ACL_ERROR_INVALID_PARAM;
         }
     }
@@ -300,6 +304,7 @@ aclError HandleEventModeConfig(const char_t *const configPath) {
 
     auto ret = acl::JsonParser::GetEventModeFromFile(configPath, event_mode, found);
     if (ret != ACL_SUCCESS) {
+        // TODO 在此处上报能打出来流程  不在此处上报由GetEventModeFromFile 能打出具体原因
         ACL_LOG_ERROR("Can not parse event mode config from file[%s], errorCode = %d", configPath, ret);
         return ret;
     }
@@ -374,12 +379,14 @@ aclError aclInitImpl(const char *configPath)
     if (aclInitRefCount > 0) {
         aclInitRefCount++;
         ACL_LOG_INFO("repeatedly initialized, new aclInitRefCount: %lu", aclInitRefCount);
+        // TODO 已确认 支持重复上报 
         return ACL_ERROR_REPEAT_INITIALIZE;
     }
 
     std::string configStr;
     auto ret = acl::GetStrFromConfigPath(configPath, configStr);
     if (ret != ACL_SUCCESS) {
+        // TODO GetStrFromConfigPath中上报 则此处改成普通日志 
       ACL_LOG_INNER_ERROR("Get Content from configPath failed, ret=%d", ret);
       return ret;
     }
@@ -390,6 +397,7 @@ aclError aclInitImpl(const char *configPath)
     acl::hash_utils::CalculateSimpleHash(configPath, configStr, currentHash);
     // 内容不一致
     if (!aclInitJsonHash.empty() && currentHash != aclInitJsonHash) {
+        // TODO 上报用户ErrMsg 文件内容配置前后不一致 config content of [%s] differs from the first aclInit config file path
         ACL_LOG_ERROR("config content of [%s] differs from the first aclInit config file path: [%s]", configPath, aclInitJsonPath.c_str());
         return ACL_ERROR_INVALID_PARAM;
     }
@@ -398,6 +406,7 @@ aclError aclInitImpl(const char *configPath)
     ACL_LOG_INFO("call ErrorManager.Initialize");
     ret = acl::HandleErrorManagerConfig(configPath, error_mode);
     if (ret != ACL_SUCCESS) {
+        // TODO HandleErrorManagerConfig中上报 则此处改成普通日志 
         ACL_LOG_INNER_ERROR("[Process][ErrorMsg]process HandleErrorManagerConfig failed, ret=%d", ret);
         return ret;
     }
@@ -476,6 +485,7 @@ aclError aclInitImpl(const char *configPath)
     }
 
     // get socVersion
+    // TODO 已完成 OK
     const char *socName = aclrtGetSocNameImpl();
     if (socName == nullptr) {
         ACL_LOG_INNER_ERROR("[Init][Version]init soc version failed.");
@@ -494,6 +504,7 @@ aclError aclInitImpl(const char *configPath)
     if (acl::IsEnableAutoUCMemeory()) {
         ACL_LOG_INFO("register kernel launch fill function in aclInit");
         auto rtRegErr = rtRegKernelLaunchFillFunc("g_opSystemRunCfg", acl::UpdateOpSystemRunCfg);
+        // TODO 已排查 OK
         if (rtRegErr != RT_ERROR_NONE) {
             if (rtRegErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
                 ACL_LOG_WARN("can not register kernel launch fill function, feature not support.");
@@ -607,6 +618,7 @@ aclError aclFinalizeImpl()
     ACL_LOG_INFO("start to execute aclFinalize");
     const std::unique_lock<std::recursive_mutex> lk(acl::GetAclInitMutex());
     if (aclFinalizeFlag) {
+        // TODO 已确认 和SE确认无需上报
         ACL_LOG_INNER_ERROR("[Finalize][Acl]repeatedly finalized");
         return ACL_ERROR_REPEAT_FINALIZE;
     }
@@ -666,6 +678,7 @@ bool ParseVersionInfo(const std::string &path, std::string &versionInfo)
 {
     std::ifstream ifs(path, std::ifstream::in);
     if (!ifs.is_open()) {
+        // TODO 待修改 标准函数 上报ErrMsg
         ACL_LOG_ERROR("[Check]Open file [%s] failed, reason is [%s].", path.c_str(), strerror(errno));
         return false;
     }
@@ -726,6 +739,7 @@ bool GetDriverPath(const std::string &ascendInstallPath, std::string &driverPath
 
     std::ifstream ifs(ascendInstallPath, std::ifstream::in);
     if (!ifs.is_open()) {
+        // TODO 待修改 标准函数 上报ErrMsg
         ACL_LOG_ERROR("[Check]Open file [%s] failed, reason is [%s].", ascendInstallPath.c_str(), strerror(errno));
         return false;
     }
@@ -764,6 +778,7 @@ aclError GetCANNVersionInternal(const aclCANNPackageName name, aclCANNPackageVer
         versionInfoPath = installPath + "/" + pkgNameAlternative + "/version.info";
         ACL_LOG_INFO("[Check]use Alternative versionInfoPath [%s].", versionInfoPath.c_str());
         if (!IsFileExist(versionInfoPath)) {
+            // 上报用户错误
             ACL_LOG_WARN("[Check]versionInfoPath [%s] does not exist.", versionInfoPath.c_str());
             return ACL_ERROR_INVALID_FILE;
         }
@@ -771,6 +786,7 @@ aclError GetCANNVersionInternal(const aclCANNPackageName name, aclCANNPackageVer
 
     std::string versionInfo;
     if (!ParseVersionInfo(versionInfoPath, versionInfo)) {
+        // TODO 已确认 内部已经上报此处可不上报
         ACL_LOG_ERROR("[Check]failed to parse versionInfo, the versionInfoPath is [%s].",
             versionInfoPath.c_str());
         return ACL_ERROR_INVALID_FILE;
@@ -778,6 +794,7 @@ aclError GetCANNVersionInternal(const aclCANNPackageName name, aclCANNPackageVer
 
     ACL_LOG_INFO("versionInfo is [%s].", versionInfo.c_str());
     if (!FillinPackageVersion(versionInfo, version)) {
+        // TODO 已确认 此处为纯内部逻辑
         ACL_LOG_ERROR("[Check]failed to run FillinPackageVersion.");
         return ACL_ERROR_INVALID_FILE;
     }
@@ -785,6 +802,7 @@ aclError GetCANNVersionInternal(const aclCANNPackageName name, aclCANNPackageVer
     return ACL_SUCCESS;
 }
 
+// TODO 排查 查看cann软件包版本号 要查询的软件包可能没有安装需要报用户错误 已废弃！
 aclError aclsysGetCANNVersionImpl(aclCANNPackageName name, aclCANNPackageVersion *version)
 {
     ACL_LOG_INFO("start to execute aclsysGetCANNVersion.");
@@ -806,6 +824,7 @@ aclError aclsysGetCANNVersionImpl(aclCANNPackageName name, aclCANNPackageVersion
             MM_SYS_GET_ENV(MM_ENV_ASCEND_HOME_PATH, pathEnv);
             if (!pathEnv) {
                 ACL_LOG_WARN("[Check]can not get env [%s].", kAscendHomeEnvName);
+                // 为设置环境变量 上报用户错误
                 ret = ACL_ERROR_INVALID_FILE;
                 break;
             }
@@ -821,6 +840,10 @@ aclError aclsysGetCANNVersionImpl(aclCANNPackageName name, aclCANNPackageVersion
             break;
         default:
             ACL_LOG_ERROR("[Check]package name enum id [%d] is invalid.", (int32_t)name);
+            // TODO 已确认 废弃接口 无需上报
+            acl::AclErrorLogManager::ReportInputError("EH0007",
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({__func__, std::to_string(name).c_str(), "name", "[ACL_PKG_NAME_CANN, ACL_PKG_NAME_DRIVER]"}));
             ret = ACL_ERROR_INVALID_PARAM;
             break;
     }
@@ -837,6 +860,7 @@ bool GetPkgPath(const std::string &ascendInstallPath, std::string &pkgPath, cons
 
     std::ifstream ifs(ascendInstallPath, std::ifstream::in);
     if (!ifs.is_open()) {
+        // TODO 待修改 标准函数
         ACL_LOG_ERROR("[Check]Open file [%s] failed, reason is [%s]. Please check if ASCEND_HOME_PATH is set.", ascendInstallPath.c_str(), strerror(errno));
         return false;
     }
@@ -869,6 +893,7 @@ aclError GetVersionStringInternal(const std::string &fullPath, const char_t *pkg
             ACL_LOG_ERROR("Version file not found at [%s]. Please check if the package name [%s] is correct and the package is installed.",
                           fullPath.c_str(), pkgName);
         }
+        // TODO 有warn日志场景 待评审
         return ACL_ERROR_INVALID_FILE;
     }
 
@@ -888,6 +913,7 @@ aclError GetVersionStringInternal(const std::string &fullPath, const char_t *pkg
 
     if (!found || versionOut.empty()) {
         ACL_LOG_ERROR("Keyword [%s] not found in file [%s].", kVersionInfoKey, fullPath.c_str());
+        // TODO 待评审
         return ACL_ERROR_INVALID_FILE;
     }
 
@@ -959,6 +985,7 @@ aclError GetPkgVersionContent(const char *pkgName, std::string &versionContent) 
     return ret;
 }
 
+// TODO 排查 pkgName不合法是需要报用户错误
 aclError aclsysGetVersionStrImpl(char *pkgName, char *versionStr)
 {
     ACL_LOG_INFO("start to execute aclsysGetVersionStr.");
@@ -975,6 +1002,7 @@ aclError aclsysGetVersionStrImpl(char *pkgName, char *versionStr)
     if (strcpy_s(versionStr, ACL_PKG_VERSION_MAX_SIZE, verInfo.c_str()) != EOK) {
         ACL_LOG_ERROR("Copy string failed. Dest buffer size is [%d], source len is [%lu].",
                       ACL_PKG_VERSION_MAX_SIZE, verInfo.length());
+        // TODO 待修改 标准函数 上报用户错误！
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
@@ -1151,6 +1179,7 @@ aclError CalculateVersionNum(const std::string &verStr, int32_t *verNum) {
     return ACL_SUCCESS;
 }
 
+// TODO 排查 根据软件包查询版本号 pkgName不合法需要上报用户错误
 aclError aclsysGetVersionNumImpl(char *pkgName, int32_t *versionNum)
 {
     ACL_LOG_INFO("start to execute aclsysGetVersionNum.");
@@ -1248,6 +1277,7 @@ const char *aclGetRecentErrMsgImpl()
     return aclRecentErrMsg.c_str();
 }
 
+// TODO 查询特性列表 上报内部错误
 aclError aclGetCannAttributeListImpl(const aclCannAttr **cannAttrList, size_t *num)
 {
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(cannAttrList);
@@ -1261,6 +1291,7 @@ aclError aclGetCannAttributeListImpl(const aclCannAttr **cannAttrList, size_t *n
     return ACL_SUCCESS;
 }
 
+// TODO 排查 查询特性列表 上报内部错误
 aclError aclGetCannAttributeImpl(aclCannAttr cannAttr, int32_t *value)
 {
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(value);
@@ -1282,8 +1313,17 @@ aclError aclGetDeviceCapabilityImpl(uint32_t deviceId, aclDeviceInfo deviceInfo,
         ACL_LOG_CALL_ERROR("get device count failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
-    // currently check only, deviceId with [0, count - 1]
-    ACL_CHECK_LESS_UINT(deviceId, static_cast<uint32_t>(count - 1));
+    // curretlny check only, deviceId with [0, count - 1]
+    if (deviceId > static_cast<uint32_t>(count - 1)) {
+        ACL_LOG_ERROR("%s failed because deviceID %u greater than deviceNum %d.",
+            __func__, deviceId, count);
+        std::string errMsg = acl::AclErrorLogManager::FormatStr("deviceID %u greater than deviceNum %d.", deviceId, count);
+        acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(deviceId).c_str(), "deviceId", errMsg.c_str()}));
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
     const std::map<aclDeviceInfo, std::string> infoTypeToKey = {
         {ACL_DEVICE_INFO_AI_CORE_NUM, "ai_core_cnt"},
         {ACL_DEVICE_INFO_VECTOR_CORE_NUM, "vector_core_cnt"},
