@@ -1105,7 +1105,18 @@ rtError_t Context::LaunchUpdateKernelSubmit(TaskInfo * const updateTask, Stream 
         /* update argHandle */
         SetArgs(updateTask, result.kerArgs, argsInfo->argsSize, nullptr);
         model->ReplaceArgHandle(static_cast<uint32_t>(updateTask->stream->Id_()), updateTask->id, result.handle);
+        Handle *argHdl = static_cast<Handle *>(result.handle);
         result.handle = nullptr;
+        if (argHdl->freeArgs && argHdl->argsAlloc != nullptr) {
+            error = argHdl->argsAlloc->H2DMemCopyWaitFinish(argHdl->kerArgs);
+            if (error != RT_ERROR_NONE) {
+                if (updateTask->u.aicTaskInfo.oldArgHandle != nullptr) {
+                    (void)argLoaderObj->Release(updateTask->u.aicTaskInfo.oldArgHandle);
+                    updateTask->u.aicTaskInfo.oldArgHandle = nullptr;
+                }
+                return error;
+            }
+        }
     }
 
     if (updateTask->u.aicTaskInfo.kernel->GetMixType() != NO_MIX) {
