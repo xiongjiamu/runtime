@@ -340,10 +340,6 @@ rtError_t ApiImplSoma::MemPoolExportPointer(rtMemPoolSharePtr *exportData, void 
 
 rtError_t ApiImplSoma::MemPoolImportPointer(void **ptr, rtMemPool_t memPool, rtMemPoolSharePtr *exportData)
 {
-    void *tmpptr = nullptr;
-    ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
-    Stream *stm = Runtime::Instance()->CurrentContext()->DefaultStream_();
-    int32_t streamId = stm->Id_();
     SegmentManager *importMemPool = RtPtrToPtr<SegmentManager*>(memPool);
     if (!PoolRegistry::Instance().QueryMemPool(importMemPool)) {
         RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
