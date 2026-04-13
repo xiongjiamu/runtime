@@ -71,7 +71,9 @@ aclError aclrtSetDeviceWithoutTsdVXXImpl(int32_t deviceId)
     ACL_LOG_INFO("start to execute aclrtSetDeviceWithoutTsdVXX, deviceId = %d.", deviceId);
     const std::string &socVersion = acl::GetSocVersion();
     if (strncmp(socVersion.c_str(), "Ascend910", (sizeof("Ascend910") - 1UL)) != 0) {
+        // TODO 待评审 上报错误码 芯片不支持
         ACL_LOG_INFO("The soc version is not Ascend910, not support");
+        acl::AclErrorLogManager::ReportInputError("EH0011", {"func"}, {"aclrtSetDeviceWithoutTsdVXX"});
         return ACL_ERROR_API_NOT_SUPPORT;
     }
     const rtError_t rtErr = rtSetDeviceWithoutTsd(deviceId);
@@ -121,7 +123,9 @@ aclError aclrtResetDeviceWithoutTsdVXXImpl(int32_t deviceId)
     ACL_LOG_INFO("start to execute aclrtResetDeviceWithoutTsdVXX, deviceId = %d.", deviceId);
     const std::string &socVersion = acl::GetSocVersion();
     if (strncmp(socVersion.c_str(), "Ascend910", (sizeof("Ascend910") - 1UL)) != 0) {
-        ACL_LOG_INNER_ERROR("The soc version is not Ascend910, not support");
+        // TODO 待评审 上报错误码 芯片不支持
+        ACL_LOG_ERROR("The soc version is not Ascend910, not support");
+        acl::AclErrorLogManager::ReportInputError("EH0011", {"func"}, {"aclrtResetDeviceWithoutTsdVXX"});
         return ACL_ERROR_API_NOT_SUPPORT;
     }
     const rtError_t rtErr = rtDeviceResetWithoutTsd(deviceId);
@@ -186,7 +190,10 @@ aclError aclrtSynchronizeDeviceWithTimeoutImpl(int32_t timeout)
     ACL_LOG_INFO("start to execute aclrtSynchronizeDeviceWithTimeout, timeout %dms", timeout);
     constexpr int32_t defaultTimeout = -1;
     if (timeout < defaultTimeout) {
-        ACL_LOG_CALL_ERROR("the timeout of synchronize device is invalid, timeout is %d", timeout);
+        ACL_LOG_CALL_ERROR("the timeout of synchronize event is invalid");
+        acl::AclErrorLogManager::ReportInputError("EH0007",
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(timeout).c_str(), "timeout", "greater than or equal to -1"}));
         return ACL_ERROR_RT_PARAM_INVALID;
     }
 
@@ -208,7 +215,9 @@ aclError aclrtSetTsDeviceImpl(aclrtTsId tsId)
     ACL_PROFILING_REG(acl::AclProfType::AclrtSetTsDevice);
     ACL_LOG_INFO("start to execute aclrtSetTsDevice, tsId = %d.", static_cast<int32_t>(tsId));
     if ((tsId != ACL_TS_ID_AICORE) && (tsId != ACL_TS_ID_AIVECTOR)) {
-        ACL_LOG_INNER_ERROR("invalid tsId, tsID is %d.", static_cast<int32_t>(tsId));
+        acl::AclErrorLogManager::ReportInputError("EH0007",
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(tsId).c_str(), "tsId", "ACL_TS_ID_AICORE or ACL_TS_ID_AIVECTOR"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const rtError_t rtErr = rtSetTSDevice(static_cast<uint32_t>(tsId));
@@ -227,6 +236,10 @@ aclError aclrtGetDeviceUtilizationRateImpl(int32_t deviceId, aclrtUtilizationInf
     aclrtUtilizationExtendInfo *utilizationExtend = utilizationInfo->utilizationExtend;
     if (utilizationExtend != nullptr) {
         ACL_LOG_ERROR("utilizationExtend is reserved parameter, current version needs to be null!");
+        acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(utilizationInfo->utilizationExtend).c_str(),
+                "utilizationInfo->utilizationExtend", "reserved parameter, must be null"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     utilizationInfo->cubeUtilization = GetAllUtilizations(deviceId, RT_UTIL_TYPE_AICORE);

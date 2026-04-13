@@ -138,7 +138,7 @@ namespace {
 namespace acl {
     aclError AclTdtQueueProfCtrlHandle(uint32_t dataType, void *data, uint32_t dataLen)
     {
-        ACL_REQUIRES_NOT_NULL(data);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(data);
 
         if (dataType == RT_PROF_CTRL_SWITCH) {
             const aclError ret = ProcessProfData(data, dataLen);

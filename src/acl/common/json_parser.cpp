@@ -73,7 +73,7 @@ namespace acl {
         }
 
         char_t *pBuffer = new(std::nothrow) char_t[length];
-        ACL_REQUIRES_NOT_NULL_RET_VOID(pBuffer);
+        ACL_CHECK_MALLOC_RESULT_REPORT(pBuffer, length);
         const std::shared_ptr<char_t> buffer(pBuffer, [](char_t *const deletePtr) { delete[] deletePtr; });
 
         std::ifstream fin(fileName);
