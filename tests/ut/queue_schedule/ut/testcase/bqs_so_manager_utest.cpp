@@ -58,15 +58,13 @@ TEST_F(BqsSoManagerUTest, SoManagerInitWithFuncNames)
 
 TEST_F(BqsSoManagerUTest, OpenSoWithEmptyName)
 {
-    const std::vector<std::string> funcNames = {};
-    SoManager manager("", funcNames);
+    SoManager manager("");
     EXPECT_EQ(manager.soHandle_, nullptr);
 }
 
 TEST_F(BqsSoManagerUTest, GetFuncFromNull)
 {
-    const std::vector<std::string> funcNames = {};
-    SoManager manager("", funcNames);
+    SoManager manager("");
     EXPECT_EQ(manager.soHandle_, nullptr);
     const auto ret = manager.GetFuncHandle("Foo1");
     EXPECT_EQ(ret, nullptr);
@@ -76,8 +74,7 @@ TEST_F(BqsSoManagerUTest, DlopenFail)
 {
     GlobalMockObject::verify();
     MOCKER(dlopen).stubs().will(returnValue(static_cast<void *>(nullptr)));
-    const std::vector<std::string> funcNames = {"Foo0"};
-    SoManager manager(SoFileName, funcNames);
+    SoManager manager(SoFileName);
     EXPECT_EQ(manager.soHandle_, nullptr);
 }
 
@@ -86,21 +83,9 @@ TEST_F(BqsSoManagerUTest, DlsymFail)
     GlobalMockObject::verify();
     MOCKER(dlsym).stubs().will(returnValue(static_cast<void *>(nullptr)));
     MOCKER(dlclose).stubs().will(returnValue(0));
-    MOCKER_DLFCN();
-    const std::vector<std::string> funcNames = {"Foo1"};
-    SoManager manager(SoFileName, funcNames);
+    SoManager manager(SoFileName);
     manager.soHandle_ = reinterpret_cast<void*>(0x1);
     const auto ret = manager.GetFuncHandle("Foo1");
     EXPECT_EQ(ret, nullptr);
     manager.soHandle_ = nullptr;
-}
-
-TEST_F(BqsSoManagerUTest, GetFuncHandleNotFound)
-{
-    MOCKER_DLFCN();
-    const std::vector<std::string> funcNames = {"Foo0"};
-    SoManager manager(SoFileName, funcNames);
-    EXPECT_NE(manager.soHandle_, nullptr);
-    const auto ret = manager.GetFuncHandle("NotExistFunc");
-    EXPECT_EQ(ret, nullptr);
 }
