@@ -99,12 +99,12 @@ inline aclError MemcpyKindTranslate(const aclrtMemcpyKind kind, rtMemcpyKind_t &
         }
         default: {
             ACL_LOG_ERROR("[Check][MemcpyKindTranslate]param kind invalid, which is %d.", static_cast<int32_t>(kind));
-            acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-                std::vector<const char *>({"param", "value", "reason"}),
-                std::vector<const char *>({"kind", std::to_string(kind).c_str(),
-                "Memcpy kind should be ACL_MEMCPY_HOST_TO_DEVICE,"
-                "ACL_MEMCPY_DEVICE_TO_DEVICE, ACL_MEMCPY_DEVICE_TO_HOST,"
-                "ACL_MEMCPY_HOST_TO_HOST, ACL_MEMCPY_DEFAULT or ACL_MEMCPY_HOST_TO_BUF_TO_DEVICE."}));
+            acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({__func__, std::to_string(kind).c_str(), "kind",
+                "ACL_MEMCPY_HOST_TO_DEVICE or "
+                "ACL_MEMCPY_DEVICE_TO_DEVICE or ACL_MEMCPY_DEVICE_TO_HOST or "
+                "ACL_MEMCPY_HOST_TO_HOST or ACL_MEMCPY_DEFAULT or ACL_MEMCPY_HOST_TO_BUF_TO_DEVICE."}));
             return ACL_ERROR_INVALID_PARAM;
         }
     }
@@ -117,15 +117,17 @@ aclError CheckMemcpy2dParam(const void *const dst, const size_t dpitch, const vo
     ACL_LOG_DEBUG("start to execute CheckMemcpy2dParam");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dst);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(src);
-    ACL_REQUIRES_POSITIVE(height);
-    ACL_REQUIRES_POSITIVE(width);
+    ACL_REQUIRES_POSITIVE_REPORT(height);
+    ACL_REQUIRES_POSITIVE_REPORT(width);
 
     if ((width > spitch) || (width > dpitch)) {
         ACL_LOG_ERROR("[Check][Width]input param width[%zu] must be smaller than spitch[%zu] and dpitch[%zu]",
             width, spitch, dpitch);
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-            std::vector<const char *>({"param", "value", "reason"}),
-            std::vector<const char *>({"width", std::to_string(width).c_str(), "must be smaller than spitch and dpitch"}));
+        std::string errMsg = acl::AclErrorLogManager::FormatStr("must be smaller than spitch and dpitch, spitch=%zu, dpitch=%zu",
+            spitch, dpitch);
+        acl::AclErrorLogManager::ReportInputError("EE1011",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(width).c_str(), "width", errMsg.c_str()}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -148,9 +150,10 @@ aclError CheckMemcpy2dParam(const void *const dst, const size_t dpitch, const vo
         }
         default: {
             ACL_LOG_ERROR("[Check][Kind]invalid kind of memcpy, kind = %d", static_cast<int32_t>(kind));
-            acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-                std::vector<const char *>({"param", "value", "reason"}),
-                std::vector<const char *>({"kind", std::to_string(kind).c_str(), "invalid kind of memcpy"}));
+            acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({__func__, std::to_string(kind).c_str(),
+                    "kind", "ACL_MEMCPY_HOST_TO_DEVICE or ACL_MEMCPY_DEVICE_TO_HOST or ACL_MEMCPY_DEVICE_TO_DEVICE or ACL_MEMCPY_DEFAULT"}));
             return ACL_ERROR_INVALID_PARAM;
         }
     }
@@ -207,9 +210,9 @@ aclError aclMallocMemInner(void **devPtr, const size_t size, bool isPadding,
     // size must be greater than zero
     if (size == 0UL) {
         ACL_LOG_ERROR("malloc size must be greater than zero");
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-            std::vector<const char *>({"param", "value", "reason"}),
-            std::vector<const char *>({"size", std::to_string(size).c_str(), "size must be greater than zero"}));
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(size).c_str(), "size", "greater than 0"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     size_t alignedSize = size;
@@ -254,16 +257,18 @@ aclError aclrtMallocInnerWithCfg(void **devPtr, const size_t size, aclrtMemMallo
 
     // check attrs pointer
     if ((cfg != nullptr) && (cfg->numAttrs != 0) && (cfg->attrs == nullptr)) {
-        ACL_LOG_ERROR("[Check][attrs]param must not be null when numAttrs is not 0.");
-        acl::AclErrorLogManager::ReportInputError("EH0002", {"param"}, {"cfg"});
+        acl::AclErrorLogManager::ReportInputError("EE1011",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(cfg->numAttrs).c_str(), "cfg->numAttrs"
+                "cfg->attrs must not be null when cfg->numAttrs is not 0"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     // size must be greater than zero
     if (size == 0UL) {
         ACL_LOG_ERROR("malloc size must be greater than zero");
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-            std::vector<const char *>({"param", "value", "reason"}),
-            std::vector<const char *>({"size", std::to_string(size).c_str(), "size must be greater than zero"}));
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(size).c_str(), "size", "greater than 0"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -299,7 +304,10 @@ aclError aclrtMallocCachedImpl(void **devPtr, size_t size, aclrtMemMallocPolicy 
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(devPtr);
 
     if (size == 0UL) {
-        ACL_LOG_INNER_ERROR("malloc size must be greater than zero");
+        ACL_LOG_ERROR("malloc size must be greater than zero");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(size).c_str(), "size", "greater than 0"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     size_t alignedSize = size;
@@ -352,9 +360,9 @@ aclError aclrtMallocHostWithCfgImpl(void **ptr, uint64_t size, aclrtMallocConfig
     // size must be greater than zero
     if (size == 0UL) {
         ACL_LOG_ERROR("malloc size must be greater than zero");
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-            std::vector<const char *>({"param", "value", "reason"}),
-            std::vector<const char *>({"size", std::to_string(size).c_str(), "size must be greater than zero"}));
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(size).c_str(), "size", "greater than 0"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const rtError_t rtErr = rtsMallocHost(ptr, size, reinterpret_cast<rtMallocConfig_t*>(cfg));
@@ -387,7 +395,7 @@ aclError aclrtMemManagedGetAttrImpl(aclrtMemManagedRangeAttribute attribute, con
     ACL_LOG_DEBUG("start to execute aclrtMemManagedGetAttr");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(data);
-    ACL_REQUIRES_POSITIVE(size);
+    ACL_REQUIRES_POSITIVE_REPORT(size);
     ACL_REQUIRES_CALL_RTS_OK(rtMemManagedGetAttr(static_cast<rtMemManagedRangeAttribute>(attribute), ptr, size, data, dataSize), rtMemManagedGetAttr);
     return ACL_SUCCESS;
 }
@@ -401,7 +409,7 @@ aclError aclrtMemManagedGetAttrsImpl(aclrtMemManagedRangeAttribute *attributes, 
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(attributes);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(data);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dataSizes);
-    ACL_REQUIRES_POSITIVE(size);
+    ACL_REQUIRES_POSITIVE_REPORT(size);
     ACL_REQUIRES_CALL_RTS_OK(rtMemManagedGetAttrs(reinterpret_cast<rtMemManagedRangeAttribute *>(attributes), 
                                             numAttributes, ptr, size, data, dataSizes), rtMemManagedGetAttrs);
     return ACL_SUCCESS;
@@ -416,9 +424,9 @@ aclError aclrtHostRegisterImpl(void *ptr, uint64_t size, aclrtHostRegisterType t
     // size must be greater than zero
     if (size == 0UL) {
         ACL_LOG_ERROR("register size must be greater than zero");
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-            std::vector<const char *>({"param", "value", "reason"}),
-            std::vector<const char *>({"size", std::to_string(size).c_str(), "size must be greater than zero"}));
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(size).c_str(), "size", "greater than 0"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const rtError_t rtErr = rtsHostRegister(ptr, size, static_cast<rtHostRegisterType>(type), devPtr);
@@ -437,9 +445,9 @@ aclError aclrtHostRegisterV2Impl(void *ptr, uint64_t size, uint32_t flag)
     // size must be greater than zero
     if (size == 0UL) {
         ACL_LOG_ERROR("register size must be greater than zero");
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-            std::vector<const char *>({"param", "value", "reason"}),
-            std::vector<const char *>({"size", std::to_string(size).c_str(), "size must be greater than zero"}));
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(size).c_str(), "size", "greater than 0"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const rtError_t rtErr = rtHostRegisterV2(ptr, size, flag);
@@ -458,9 +466,9 @@ aclError aclrtHostGetDevicePointerImpl(void *pHost, void **pDevice, uint32_t fla
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(pDevice);
     if (flag != 0UL) {
         ACL_LOG_ERROR("register flag must be zero");
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-            std::vector<const char *>({"param", "value", "reason"}),
-            std::vector<const char *>({"flag", std::to_string(flag).c_str(), "flag must be zero"}));
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(flag).c_str(), "flag", "0"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const rtError_t rtErr = rtHostGetDevicePointer(pHost, pDevice, flag);
@@ -510,7 +518,10 @@ aclError aclrtMemFlushImpl(void *devPtr, size_t size)
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(devPtr);
 
     if (size == 0UL) {
-        ACL_LOG_INNER_ERROR("flush cache size must be greater than zero");
+        ACL_LOG_ERROR("malloc size must be greater than zero");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(size).c_str(), "size", "greater than 0"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const rtError_t rtErr = rtFlushCache(devPtr, size);
@@ -529,7 +540,10 @@ aclError aclrtMemInvalidateImpl(void *devPtr, size_t size)
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(devPtr);
 
     if (size == 0UL) {
-        ACL_LOG_INNER_ERROR("invalidate cache size must be greater than zero");
+        ACL_LOG_ERROR("flush cache size must be greater than zero");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(size).c_str(), "size", "greater than 0"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const rtError_t rtErr = rtInvalidCache(devPtr, size);
@@ -565,7 +579,10 @@ aclError aclrtMallocHostImpl(void **hostPtr, size_t size)
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(hostPtr);
     // size must be greater than zero
     if (size == 0UL) {
-        ACL_LOG_INNER_ERROR("malloc size must be greater than zero");
+        ACL_LOG_ERROR("malloc size must be greater than zero");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(size).c_str(), "size", "greater than 0"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const rtError_t rtErr = rtMallocHost(hostPtr, size, acl::APP_MODE_ID_U16);
@@ -583,7 +600,10 @@ aclError aclrtMemAllocManagedImpl(void **ptr, uint64_t size, uint32_t flag)
     ACL_LOG_DEBUG("start to execute aclrtMemAllocManaged");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
     if (flag != ACL_RT_MEM_ATTACH_GLOBAL) {
-        ACL_LOG_INNER_ERROR("flag must be ACL_RT_MEM_ATTACH_GLOBAL");
+        ACL_LOG_ERROR("flag must be ACL_RT_MEM_ATTACH_GLOBAL");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(flag).c_str(), "flag", "ACL_RT_MEM_ATTACH_GLOBAL"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const rtError_t rtErr = rtMemAllocManaged(ptr, size, RT_MEMORY_ATTACH_GLOBAL, acl::APP_MODE_ID_U16);
@@ -600,7 +620,7 @@ aclError aclrtMemManagedAdviseImpl(const void *const ptr, uint64_t size, aclrtMe
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemManagedAdvise);
     ACL_LOG_DEBUG("start to execute aclrtMemManagedAdvise");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
-    ACL_REQUIRES_POSITIVE(size);
+    ACL_REQUIRES_POSITIVE_REPORT(size);
 
     rtMemManagedLocation memLocation;
     memLocation.id = location.id;
@@ -773,7 +793,10 @@ aclError aclrtDeviceCanAccessPeerImpl(int32_t *canAccessPeer, int32_t deviceId, 
     ACL_LOG_INFO("start to execute aclrtDeviceCanAccessPeer");
 
     if (deviceId == peerDeviceId) {
-        ACL_LOG_INNER_ERROR("deviceId shouldn't be equal to peeerDeviceId");
+        ACL_LOG_ERROR("deviceId shouldn't be equal to peeerDeviceId");
+        acl::AclErrorLogManager::ReportInputError("EE1011",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(deviceId).c_str(), "deviceId", "deviceId shouldn't be equal to peeerDeviceId"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -801,7 +824,10 @@ aclError aclrtDeviceEnablePeerAccessImpl(int32_t peerDeviceId, uint32_t flags)
     ACL_LOG_INFO("start to execute aclrtDeviceEnablePeerAccess");
 
     if (flags != 0U) {
-        ACL_LOG_INNER_ERROR("the flags must be 0, but current is %u", flags);
+        ACL_LOG_ERROR("the flags must be 0, but current is %u", flags);
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(flags).c_str(), "flags", "0"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
 
@@ -813,8 +839,11 @@ aclError aclrtDeviceEnablePeerAccessImpl(int32_t peerDeviceId, uint32_t flags)
     }
 
     if (deviceId == peerDeviceId) {
-        ACL_LOG_INNER_ERROR("deviceId shouldn't be equal to peeerDeviceId, deviceId = %d, peerDeviceId = %d",
+        ACL_LOG_ERROR("deviceId shouldn't be equal to peeerDeviceId, deviceId = %d, peerDeviceId = %d",
             deviceId, peerDeviceId);
+        acl::AclErrorLogManager::ReportInputError("EE1011",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(deviceId).c_str(), "deviceId", "deviceId shouldn't be equal to peeerDeviceId"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -849,8 +878,11 @@ aclError aclrtDeviceDisablePeerAccessImpl(int32_t peerDeviceId)
     }
 
     if (deviceId == peerDeviceId) {
-        ACL_LOG_INNER_ERROR("deviceId shouldn't be equal to peeerDeviceId, deviceId = %d, peerDeviceId = %d",
+        ACL_LOG_ERROR("deviceId shouldn't be equal to peeerDeviceId, deviceId = %d, peerDeviceId = %d",
             deviceId, peerDeviceId);
+        acl::AclErrorLogManager::ReportInputError("EE1011",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(deviceId).c_str(), "deviceId", "deviceId shouldn't be equal to peeerDeviceId"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -976,11 +1008,17 @@ aclError aclrtReserveMemAddressImpl(void **virPtr,
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(virPtr);
 
     if (size == 0UL) {
-        ACL_LOG_ERROR("reserve size must be greater than zero");
+        ACL_LOG_ERROR("invalidate cache size must be greater than zero");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(size).c_str(), "size", "greater than 0"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     if ((flags != 1ULL) && (flags != 0ULL)) {
         ACL_LOG_ERROR("flags of page type must be 0 or 1");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(flags).c_str(), "flags", "0 or 1"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -1048,6 +1086,10 @@ aclError aclrtMallocPhysicalImpl(aclrtDrvMemHandle *handle,
     if (isDeviceAlloc && ((prop->memAttr == ACL_DDR_MEM_HUGE) || (prop->memAttr == ACL_DDR_MEM_NORMAL) || (prop->memAttr == ACL_DDR_MEM_P2P_HUGE) 
         || (prop->memAttr == ACL_DDR_MEM_P2P_NORMAL))) {
         ACL_LOG_ERROR("memAttr [%d] only support ACL_MEM_LOCATION_TYPE_HOST/ACL_MEM_LOCATION_TYPE_HOST_NUMA.", static_cast<int32_t>(prop->memAttr));
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, "memAttr", std::to_string(prop->memAttr).c_str(), "prop->memAttr"
+                "ACL_MEM_LOCATION_TYPE_HOST or ACL_MEM_LOCATION_TYPE_HOST_NUMA"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     auto it = memAttrHandlers.find(static_cast<int32_t>(prop->memAttr));
@@ -1057,6 +1099,11 @@ aclError aclrtMallocPhysicalImpl(aclrtDrvMemHandle *handle,
         ACL_LOG_ERROR("memAttr [%d] not support. "
                       "For details, please refer to the manual.",
                       static_cast<int32_t>(prop->memAttr));
+        // TODO 待整改
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({"memAttr", std::to_string(prop->memAttr).c_str(),
+                "memAttr not support. For details, please refer to the manual."}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -1098,11 +1145,17 @@ aclError aclrtMapMemImpl(void *virPtr,
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(handle);
 
     if (size == 0UL) {
-        ACL_LOG_ERROR("map size must be greater than zero");
+        ACL_LOG_ERROR("malloc size must be greater than zero");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(size).c_str(), "size", "greater than 0"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     if (flags != 0UL) {
         ACL_LOG_ERROR("flags must be 0");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(flags).c_str(), "flags", "0"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -1153,8 +1206,8 @@ aclError aclrtMemExportToShareableHandleImpl(aclrtDrvMemHandle handle, aclrtMemH
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemExportToShareableHandle);
     ACL_LOG_DEBUG("start to execute aclrtMemExportToShareableHandle");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(handle);
-    ACL_REQUIRES_TRUE(handleType == ACL_MEM_HANDLE_TYPE_NONE, ACL_ERROR_INVALID_PARAM,
-                    "handleType in MemExportToShareableHandle must be ACL_MEM_HANDLE_TYPE_NONE !");
+    ACL_REQUIRES_PARAM_EQUAL_REPORT(handleType, ACL_MEM_HANDLE_TYPE_NONE);
+    
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(shareableHandle);
 
     const rtError_t rtErr = rtsMemExportToShareableHandle(reinterpret_cast<rtDrvMemHandle>(handle),
@@ -1207,8 +1260,7 @@ aclError aclrtMemImportFromShareableHandleV2Impl(void *shareableHandle, aclrtMem
     ACL_LOG_DEBUG("start to execute aclrtMemImportFromShareableHandleV2");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(shareableHandle);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(handle);
-    ACL_REQUIRES_TRUE(flags == 0UL, ACL_ERROR_INVALID_PARAM,
-        "flags in aclrtMemImportFromShareableHandleV2 must be 0 !");
+    ACL_CHECK_RESERVED_PARAM_REPORT(flags, 0);
 
     int32_t deviceId = 0;
     const rtError_t rtRet = rtsGetDevice(&deviceId);
@@ -1231,9 +1283,7 @@ aclError aclrtMemSetPidToShareableHandleImpl(uint64_t shareableHandle, int32_t *
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemSetPidToShareableHandle);
     ACL_LOG_DEBUG("start to execute aclrtMemSetPidToShareableHandle");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(pid);
-    ACL_REQUIRES_TRUE(pidNum > 0UL, ACL_ERROR_INVALID_PARAM,
-                        "pidNum in SetPidToShareableHandle must be large than 0 !");
-
+    ACL_REQUIRES_PARAM_CONDITION_REPORT(pidNum > 0UL, pidNum, "must be large than 0");
     const rtError_t rtErr = rtMemSetPidToShareableHandle(shareableHandle, pid, static_cast<uint32_t>(pidNum));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("set pid to shareable handle failed, shareableHandle[%lu], pidNum[%zu], runtime result = %d",
@@ -1250,8 +1300,7 @@ aclError aclrtMemSetPidToShareableHandleV2Impl(void *shareableHandle, aclrtMemSh
     ACL_LOG_DEBUG("start to execute AclrtMemSetPidToShareableHandleV2");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(shareableHandle);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(pid);
-    ACL_REQUIRES_TRUE(pidNum > 0UL, ACL_ERROR_INVALID_PARAM,
-        "pidNum in SetPidToShareableHandle must be large than 0 !");
+    ACL_REQUIRES_PARAM_CONDITION_REPORT(pidNum > 0UL, pidNum, "must be large than 0");
 
     const rtError_t rtErr = rtMemSetPidToShareableHandleV2(shareableHandle,
         static_cast<rtMemSharedHandleType>(shareType), pid, static_cast<uint32_t>(pidNum));
@@ -1283,6 +1332,11 @@ aclError aclrtMemGetAllocationGranularityImpl(aclrtPhysicalMemProp *prop, aclrtM
     if (isDeviceAlloc && ((prop->memAttr == ACL_DDR_MEM_HUGE) || (prop->memAttr == ACL_DDR_MEM_NORMAL) || (prop->memAttr == ACL_DDR_MEM_P2P_HUGE) 
         || (prop->memAttr == ACL_DDR_MEM_P2P_NORMAL))) {
         ACL_LOG_ERROR("memAttr [%d] only support ACL_MEM_LOCATION_TYPE_HOST/ACL_MEM_LOCATION_TYPE_HOST_NUMA.", static_cast<int32_t>(prop->memAttr));
+        // TODO 待整改
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(prop->memAttr).c_str(), "memAttr",
+                "ACL_MEM_LOCATION_TYPE_HOST or ACL_MEM_LOCATION_TYPE_HOST_NUMA"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     auto it = memAttrHandlers.find(static_cast<int32_t>(prop->memAttr));
@@ -1292,6 +1346,11 @@ aclError aclrtMemGetAllocationGranularityImpl(aclrtPhysicalMemProp *prop, aclrtM
         ACL_LOG_ERROR("memAttr [%d] not support. "
                       "For details, please refer to the manual.",
                       static_cast<int32_t>(prop->memAttr));
+        // TODO 待整改
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({"memAttr", std::to_string(prop->memAttr).c_str(),
+                "memAttr not support. For details, please refer to the manual."}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -1324,6 +1383,9 @@ aclError aclrtCmoAsyncImpl(void *src, size_t size, aclrtCmoType cmoType, aclrtSt
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(src);
     if (size == 0UL) {
         ACL_LOG_ERROR("size must be greater than zero");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(size).c_str(), "size", "greater than 0"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const rtCmoOpCode_t type = static_cast<rtCmoOpCode_t>(static_cast<uint32_t>(cmoType) +
@@ -1335,8 +1397,9 @@ aclError aclrtCmoAsyncImpl(void *src, size_t size, aclrtCmoType cmoType, aclrtSt
 aclError aclrtGetMemcpyDescSizeImpl(aclrtMemcpyKind kind, size_t *descSize)
 {
     ACL_LOG_INFO("start to execute aclrtGetMemcpyDescSize");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(descSize);
-    ACL_CHECK_LESS_UINT(static_cast<uint32_t>(kind), static_cast<uint32_t>(RT_MEMCPY_KIND_MAX));
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(descSize);
+    // TODO 待确认！
+    ACL_REQUIRES_PARAM_CONDITION_REPORT_EH0007(kind > RT_MEMCPY_KIND_MAX, kind, "[RT_MEMCPY_KIND_HOST_TO_HOST, RT_MEMCPY_KIND_MAX]")
     const auto rt_mem_kind = static_cast<rtMemcpyKind>(static_cast<uint32_t>(kind));
     const auto rtErr = rtsGetMemcpyDescSize(rt_mem_kind, descSize);
     if (rtErr != RT_ERROR_NONE) {
@@ -1350,13 +1413,16 @@ aclError aclrtSetMemcpyDescImpl(void *desc, aclrtMemcpyKind kind, void *srcAddr,
                                 void *config)
 {
     ACL_LOG_INFO("start to execute aclrtSetMemcpyDesc");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(desc);
-    ACL_CHECK_LESS_UINT(static_cast<uint32_t>(kind), static_cast<uint32_t>(RT_MEMCPY_KIND_MAX));
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(srcAddr);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(dstAddr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(desc);
+    ACL_REQUIRES_PARAM_CONDITION_REPORT_EH0007(kind > RT_MEMCPY_KIND_MAX, kind, "[RT_MEMCPY_KIND_HOST_TO_HOST, RT_MEMCPY_KIND_MAX]")
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(srcAddr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dstAddr);
     ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(count);
     if (config != nullptr) {
-        ACL_LOG_ERROR("[Check][config]param is reserved and only support currently nullptr."); \
+        ACL_LOG_ERROR("[Check][config]param is reserved and only support currently nullptr.");
+        acl::AclErrorLogManager::ReportInputError("EE1011",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(config), "config", "config is reserved and only support currently nullptr"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -1374,9 +1440,9 @@ aclError aclrtMemcpyAsyncWithDescImpl(void *desc, aclrtMemcpyKind kind, aclrtStr
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemcpyAsyncWithDesc);
     ACL_LOG_INFO("start to execute aclrtMemcpyAsyncWithDesc");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(desc);
-    ACL_CHECK_LESS_UINT(static_cast<uint32_t>(kind), static_cast<uint32_t>(RT_MEMCPY_KIND_MAX));
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(stream);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(desc);
+    ACL_REQUIRES_PARAM_CONDITION_REPORT_EH0007(kind > RT_MEMCPY_KIND_MAX, kind, "[RT_MEMCPY_KIND_HOST_TO_HOST, RT_MEMCPY_KIND_MAX]")
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream);
 
     const auto rt_mem_kind = static_cast<rtMemcpyKind>(static_cast<int32_t>(kind));
     const auto rtErr = rtsMemcpyAsyncWithDesc(static_cast<rtMemcpyDesc_t>(desc), rt_mem_kind, nullptr, stream);
@@ -1410,7 +1476,7 @@ aclError aclrtValueWriteImpl(void* devAddr, uint64_t value, uint32_t flag, aclrt
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtValueWrite);
     ACL_LOG_INFO("start to execute aclrtValueWrite");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(devAddr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(devAddr);
 
     const auto rtErr = rtsValueWrite(devAddr, value, flag, static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
@@ -1424,7 +1490,7 @@ aclError aclrtValueWaitImpl(void* devAddr, uint64_t value, uint32_t flag, aclrtS
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtValueWait);
     ACL_LOG_INFO("start to execute aclrtValueWait");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(devAddr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(devAddr);
 
     const auto rtErr = rtsValueWait(devAddr, value, flag, static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
@@ -1453,7 +1519,8 @@ aclError aclrtReduceAsyncImpl(void *dst, const void *src, uint64_t count, aclrtR
         dataType = kMapDataType.at(type);
     } else {
         ACL_LOG_ERROR("[Check][param]param type [%d] is invalid.", static_cast<int32_t>(type));
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG, {"param"}, {"type"});
+        // TODO 用法错误
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT, {"param"}, {"type"});
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -1474,8 +1541,8 @@ aclError aclrtReduceAsyncImpl(void *dst, const void *src, uint64_t count, aclrtR
 aclError aclrtGetBufFromChainImpl(aclrtMbuf headBuf, uint32_t index, aclrtMbuf *buf)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetBufFromChain);
-    ACL_REQUIRES_NOT_NULL(headBuf);
-    ACL_REQUIRES_NOT_NULL(buf);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(headBuf);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(buf);
     ACL_REQUIRES_CALL_RTS_OK(rtMbufChainGetMbuf(headBuf, index, buf), rtMbufChainGetMbuf);
     return ACL_SUCCESS;
 }
@@ -1483,8 +1550,8 @@ aclError aclrtGetBufFromChainImpl(aclrtMbuf headBuf, uint32_t index, aclrtMbuf *
 aclError aclrtGetBufChainNumImpl(aclrtMbuf headBuf, uint32_t *num)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetBufChainNum);
-    ACL_REQUIRES_NOT_NULL(headBuf);
-    ACL_REQUIRES_NOT_NULL(num);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(headBuf);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(num);
     ACL_REQUIRES_CALL_RTS_OK(rtMbufChainGetMbufNum(headBuf, num), rtMbufChainGetMbufNum);
     return ACL_SUCCESS;
 }
@@ -1492,8 +1559,8 @@ aclError aclrtGetBufChainNumImpl(aclrtMbuf headBuf, uint32_t *num)
 aclError aclrtAppendBufChainImpl(aclrtMbuf headBuf, aclrtMbuf buf)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtAppendBufChain);
-    ACL_REQUIRES_NOT_NULL(headBuf);
-    ACL_REQUIRES_NOT_NULL(buf);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(headBuf);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(buf);
     ACL_REQUIRES_CALL_RTS_OK(rtMbufChainAppend(headBuf, buf), rtMbufChainAppend);
     return ACL_SUCCESS;
 }
@@ -1501,8 +1568,8 @@ aclError aclrtAppendBufChainImpl(aclrtMbuf headBuf, aclrtMbuf buf)
 aclError aclrtCopyBufRefImpl(const aclrtMbuf buf, aclrtMbuf *newBuf)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCopyBufRef);
-    ACL_REQUIRES_NOT_NULL(buf);
-    ACL_REQUIRES_NOT_NULL(newBuf);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(buf);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(newBuf);
     ACL_REQUIRES_CALL_RTS_OK(rtMbufCopyBufRef(buf, newBuf), rtMbufCopyBufRef);
     return ACL_SUCCESS;
 }
@@ -1511,14 +1578,24 @@ aclError aclrtGetBufUserDataImpl(const aclrtMbuf buf, void *dataPtr, size_t size
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetBufUserData);
     // The current default private data area size is 96B, if offset+size exceeds 96, an error is reported
-    ACL_CHECK_LESS_UINT((size + offset), MEM_SIZE_MAX);
-    ACL_REQUIRES_NOT_NULL(buf);
-    ACL_REQUIRES_NOT_NULL(dataPtr);
+    if (size + offset > MEM_SIZE_MAX) {
+        ACL_LOG_ERROR("%s failed because the sum of size and offset greater than MEM_SIZE_MAX, size=%zu, offset=%zu.", __func__
+            size, offset);
+        std::string errMsg = acl::AclErrorLogManager::FormatStr("the sum of size and offset greater than MEM_SIZE_MAX, size=%zu, offset=%zu.",
+            size, offset);
+        acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(param).c_str(), #param, ""}));
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(buf);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dataPtr);
     uint64_t bufSize = 0U;
     void *tmpDataPtr = nullptr;
     ACL_REQUIRES_CALL_RTS_OK(rtMbufGetPrivInfo(buf, &tmpDataPtr, &bufSize), rtMbufGetPrivInfo);
     ACL_CHECK_LESS_UINT(size, static_cast<size_t>(bufSize));
-    ACL_REQUIRES_NOT_NULL(tmpDataPtr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(tmpDataPtr);
     const auto ret = memcpy_s(dataPtr, size, (static_cast<uint8_t *>(tmpDataPtr) + offset), size);
     if (ret != EOK) {
         ACL_LOG_INNER_ERROR("call memcpy_s failed, result = %d, size = %zu, bufSize = %lu, offset = %zu",
@@ -1532,14 +1609,23 @@ aclError aclrtSetBufUserDataImpl(aclrtMbuf buf, const void *dataPtr, size_t size
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtSetBufUserData);
     // The current default private data area size is 96B, if offset+size exceeds 96, an error is reported
-    ACL_CHECK_LESS_UINT((size + offset), MEM_SIZE_MAX);
-    ACL_REQUIRES_NOT_NULL(buf);
-    ACL_REQUIRES_NOT_NULL(dataPtr);
+    if (size + offset > MEM_SIZE_MAX) {
+        ACL_LOG_ERROR("%s failed because the sum of size and offset greater than MEM_SIZE_MAX, size=%zu, offset=%zu.", __func__
+            size, offset);
+        std::string errMsg = acl::AclErrorLogManager::FormatStr("the sum of size and offset greater than MEM_SIZE_MAX, size=%zu, offset=%zu.",
+            size, offset);
+        acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(param).c_str(), #param, ""}));
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(buf);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dataPtr);
     uint64_t bufSize = 0U;
     void *tmpDataPtr = nullptr;
     ACL_REQUIRES_CALL_RTS_OK(rtMbufGetPrivInfo(buf, &tmpDataPtr, &bufSize), rtMbufGetPrivInfo);
     ACL_CHECK_LESS_UINT(size, static_cast<size_t>(bufSize));
-    ACL_REQUIRES_NOT_NULL(tmpDataPtr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(tmpDataPtr);
     const auto ret = memcpy_s((static_cast<uint8_t *>(tmpDataPtr) + offset),
                               (static_cast<size_t>(bufSize) - offset),
                               dataPtr, size);
@@ -1554,9 +1640,9 @@ aclError aclrtSetBufUserDataImpl(aclrtMbuf buf, const void *dataPtr, size_t size
 aclError aclrtGetBufDataImpl(const aclrtMbuf buf, void **dataPtr, size_t *size)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetBufData);
-    ACL_REQUIRES_NOT_NULL(buf);
-    ACL_REQUIRES_NOT_NULL(dataPtr);
-    ACL_REQUIRES_NOT_NULL(size);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(buf);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dataPtr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(size);
     ACL_REQUIRES_CALL_RTS_OK(rtMbufGetBuffAddr(buf, dataPtr), rtMbufGetBuffAddr);
     uint64_t bufSize = 0U;
     ACL_REQUIRES_CALL_RTS_OK(rtMbufGetBuffSize(buf, &bufSize), rtMbufGetBuffSize);
@@ -1567,8 +1653,8 @@ aclError aclrtGetBufDataImpl(const aclrtMbuf buf, void **dataPtr, size_t *size)
 aclError aclrtGetBufDataLenImpl(aclrtMbuf buf, size_t *len)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetBufDataLen);
-    ACL_REQUIRES_NOT_NULL(buf);
-    ACL_REQUIRES_NOT_NULL(len);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(buf);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(len);
     uint64_t dataLen = 0U;
     ACL_REQUIRES_CALL_RTS_OK(rtMbufGetDataLen(buf, &dataLen), rtMbufGetDataLen);
     *len = static_cast<size_t>(dataLen);
@@ -1578,7 +1664,7 @@ aclError aclrtGetBufDataLenImpl(aclrtMbuf buf, size_t *len)
 aclError aclrtSetBufDataLenImpl(aclrtMbuf buf, size_t len)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtSetBufDataLen);
-    ACL_REQUIRES_NOT_NULL(buf);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(buf);
     ACL_REQUIRES_CALL_RTS_OK(rtMbufSetDataLen(buf, len), rtMbufSetDataLen);
     return ACL_SUCCESS;
 }
@@ -1586,7 +1672,7 @@ aclError aclrtSetBufDataLenImpl(aclrtMbuf buf, size_t len)
 aclError aclrtFreeBufImpl(aclrtMbuf buf)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtFreeBuf);
-    ACL_REQUIRES_NOT_NULL(buf);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(buf);
     const rtError_t rtRet = rtMbufFree(buf);
     if (rtRet != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("[Free][buf]fail to call rtMbufFree, result is [%d]", rtRet);
@@ -1600,13 +1686,13 @@ aclError aclrtAllocBufImpl(aclrtMbuf *buf, size_t size)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtAllocBuf);
     ACL_LOG_INFO("start to execute aclrtAllocBuf, size is [%zu]", size);
-    ACL_REQUIRES_NOT_NULL(buf);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(buf);
     // size must be greater than zero
     if (size == 0UL) {
         ACL_LOG_ERROR("malloc size must be greater than zero");
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-            std::vector<const char *>({"param", "value", "reason"}),
-            std::vector<const char *>({"size", std::to_string(size).c_str(), "size must be greater than zero"}));
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(size).c_str(), "size", "greater than 0"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const rtError_t rtRet = rtMbufAlloc(buf, size);
@@ -1623,7 +1709,7 @@ aclError aclrtCmoAsyncWithBarrierImpl(void *src, size_t size, aclrtCmoType cmoTy
     ACL_PROFILING_REG(acl::AclProfType::AclrtCmoAsyncWithBarrier);
     ACL_LOG_INFO("start to execute aclrtCmoAsyncWithBarrier, size is [%zu], cmoType is [%u], barrierId is [%u]",
         size, static_cast<uint32_t>(cmoType), barrierId);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(src);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(src);
     const rtCmoOpCode rtCmoType = static_cast<rtCmoOpCode>(static_cast<uint32_t>(cmoType) +
         (static_cast<uint32_t>(RT_CMO_PREFETCH) - static_cast<uint32_t>(ACL_RT_CMO_TYPE_PREFETCH)));
     const auto rtErr = rtsCmoAsyncWithBarrier(src, size, rtCmoType, barrierId, static_cast<rtStream_t>(stream));
@@ -1646,19 +1732,19 @@ static aclError ValidateMemcpyBatchParams(void **dsts, size_t *destMaxs, void **
 
     if (numBatches == 0UL) {
         ACL_LOG_ERROR("param numBatches must be greater than zero");
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-            std::vector<const char *>({"param", "value", "reason"}),
-            std::vector<const char *>({"numBatches", std::to_string(numBatches).c_str(),
-                "numBatches must be greater than zero"}));
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(numBatches).c_str(), "numBatches",
+                "greater than 0"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
     for (size_t i = 0UL; i < numBatches; i++) {
         if (destMaxs[i] < sizes[i]) {
             ACL_LOG_ERROR("element of destMaxs must be equal to or greater than corresponding element of sizes");
-            acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-                std::vector<const char *>({"param", "value", "reason"}),
-                std::vector<const char *>({"destMaxs", std::to_string(destMaxs[i]).c_str(),
+            acl::AclErrorLogManager::ReportInputError("EE1011",
+                std::vector<const char *>({"func", "value", "param", "reason"}),
+                std::vector<const char *>({__func__, std::to_string(destMaxs[i]).c_str(), "destMaxs",
                     "element of destMaxs must be equal to or greater than corresponding element of sizes"}));
             return ACL_ERROR_INVALID_PARAM;
         }
@@ -1669,6 +1755,9 @@ static aclError ValidateMemcpyBatchParams(void **dsts, size_t *destMaxs, void **
         for (uint32_t i = 0U; i < rsvMaxSize; i++) {
             if (attrs[idx].rsv[i] != 0U) {
                 ACL_LOG_ERROR("rsv field of attrs[%zu] must be zero", idx);
+                acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+                    std::vector<const char *>({"func", "value", "param", "expect"}),
+                    std::vector<const char *>({__func__, std::to_string(attrs[idx].rsv[i]).c_str(), "attrs.rsv", "0"}));
                 return ACL_ERROR_INVALID_PARAM;
             }
         }
@@ -1713,8 +1802,8 @@ aclError aclrtIpcMemGetExportKeyImpl(void *devPtr, size_t size, char *key, size_
     ACL_PROFILING_REG(acl::AclProfType::AclrtIpcMemGetExportKey);
     ACL_LOG_INFO("start to execute aclrtIpcMemGetExportKey, size is [%zu], len is [%zu], flags is [%lu]",
         size, len, flags);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(devPtr);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(key);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(devPtr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(key);
     const auto rtErr = rtsIpcMemGetExportKey(devPtr, size, key, static_cast<uint32_t>(len), flags);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsIpcMemGetExportKey failed, runtime result = %d", rtErr);
@@ -1727,7 +1816,7 @@ aclError aclrtIpcMemCloseImpl(const char *key)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtIpcMemClose);
     ACL_LOG_INFO("start to execute aclrtIpcMemClose");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(key);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(key);
     const auto rtErr = rtsIpcMemClose(key);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsIpcMemClose failed, runtime result = %d", rtErr);
@@ -1740,8 +1829,8 @@ aclError aclrtIpcMemImportByKeyImpl(void **devPtr, const char *key, uint64_t fla
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtIpcMemImportByKey);
     ACL_LOG_INFO("start to execute aclrtIpcMemImportByKey, flags is [%lu]", flags);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(devPtr);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(key);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(devPtr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(key);
     const auto rtErr = rtsIpcMemImportByKey(devPtr, key, flags);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsIpcMemImportByKey failed, runtime result = %d", rtErr);
@@ -1793,8 +1882,8 @@ aclError aclrtIpcMemSetImportPidImpl(const char *key, int32_t *pid, size_t num)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtIpcMemSetImportPid);
     ACL_LOG_INFO("start to execute aclrtIpcMemSetImportPid, num is [%zu]", num);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(key);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(pid);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(key);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(pid);
     const auto rtErr = rtsIpcMemSetImportPid(key, pid, static_cast<int32_t>(num));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsIpcMemSetImportPid failed, runtime result = %d", rtErr);
@@ -1833,8 +1922,8 @@ aclError aclrtCheckMemTypeImpl(void** addrList, uint32_t size, uint32_t memType,
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCheckMemType);
     ACL_LOG_INFO("start to execute AclrtCheckMemType, size is [%u], memType is [%u], reserve is [%u]", size, memType, reserve);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(addrList);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(checkResult);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(addrList);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(checkResult);
     const auto rtErr = rtsCheckMemType(addrList, size, memType, checkResult, reserve);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsCheckMemType failed, runtime result = %d", rtErr);
@@ -1997,8 +2086,12 @@ aclError aclrtMemGetAllocationPropertiesFromHandleImpl(aclrtDrvMemHandle handle,
     if (it != std::end(mapping)) {
         prop->memAttr = it->memAttr;
     } else {
+        // TODO待整改
         ACL_LOG_ERROR("memAttr not found for pg_type=%u, mem_type=%u, isHostAlloc=%u",
                       rtProp.pg_type, rtProp.mem_type, isHostAlloc);
+        acl::AclErrorLogManager::ReportInputError("EE1011",
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(it->memAttr).c_str(), "memAttr", "memAttr not found for given properties"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     return ACL_SUCCESS;
@@ -2012,16 +2105,16 @@ aclError aclrtReserveMemAddressNoUCMemoryImpl(void **virPtr, size_t size, size_t
 
     if (size == 0UL) {
         ACL_LOG_ERROR("size is [%zu], reserve size must be greater than zero", size);
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-            std::vector<const char *>({"param", "value", "reason"}),
-            std::vector<const char *>({"size", std::to_string(size).c_str(), "reserve size must be greater than zero"}));
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(size).c_str(), "size", "greater than 0"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     if ((flags != 1ULL) && (flags != 0ULL)) {
         ACL_LOG_ERROR("flags is [%lu], flags of page type must be 0 or 1", flags);
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-            std::vector<const char *>({"param", "value", "reason"}),
-            std::vector<const char *>({"flags", std::to_string(flags).c_str(), "flags of page type must be 0 or 1"}));
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(flags).c_str(), "flags", "0 or 1"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -2057,8 +2150,8 @@ aclError aclrtMemP2PMapImpl(void *devPtr, size_t size, int32_t dstDevId, uint64_
     ACL_PROFILING_REG(acl::AclProfType::aclrtMemP2PMap);
     ACL_LOG_INFO("start to execute aclrtMemP2PMap");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(devPtr);
-    ACL_REQUIRES_TRUE(size > 0UL, ACL_ERROR_INVALID_PARAM, "size in aclrtMemP2PMap must be large than 0 !");
-    ACL_REQUIRES_TRUE(flags == 0UL, ACL_ERROR_INVALID_PARAM, "flags in aclrtMemP2PMap must be 0 !");
+    ACL_REQUIRES_PARAM_CONDITION_REPORT(size > 0UL, size, "must be large than 0");
+    ACL_CHECK_RESERVED_PARAM_REPORT(flags, 0);
     uint32_t phyId = 0U;
     rtError_t rtErr = rtGetDevicePhyIdByIndex(static_cast<uint32_t>(dstDevId), &phyId);
     if (rtErr != RT_ERROR_NONE) {
@@ -2079,18 +2172,26 @@ aclError aclrtMemPoolCreateImpl(aclrtMemPool *memPool, const aclrtMemPoolProps *
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolCreate);
     ACL_LOG_INFO("start to execute aclrtMemPoolCreate.");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(memPool);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(poolProps);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(memPool);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(poolProps);
 
     if (poolProps->allocType != aclrtMemAllocationType::ACL_MEM_ALLOCATION_TYPE_PINNED) {
         ACL_LOG_ERROR("[Check]param:poolProp.allocType must be ACL_MEM_ALLOCATION_TYPE_PINNED, but got: %d.",
             poolProps->allocType);
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(poolProps->allocType).c_str(), "poolProps.allocType",
+                "ACL_MEM_ALLOCATION_TYPE_PINNED"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
     if (poolProps->location.type != aclrtMemLocationType::ACL_MEM_LOCATION_TYPE_DEVICE) {
         ACL_LOG_ERROR("[Check]param:poolProp.location.type must be ACL_MEM_LOCATION_TYPE_DEVICE, but got: %d.",
             poolProps->location.type);
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(poolProps->location.type).c_str(), "poolProps.location.type",
+                "ACL_MEM_LOCATION_TYPE_DEVICE"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -2104,6 +2205,9 @@ aclError aclrtMemPoolCreateImpl(aclrtMemPool *memPool, const aclrtMemPoolProps *
     uint8_t zeros[sizeof(poolProps->reserved)] = {0};
     if (memcmp(poolProps->reserved, zeros, sizeof(poolProps->reserved)) != 0) {
         ACL_LOG_CALL_ERROR("poolProps reserve invaild.");
+        acl::AclErrorLogManager::ReportInputError("EE1011",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(poolProps->reserved).c_str(), "poolProps.reserved", "poolProps reserved must be zero"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -2119,7 +2223,7 @@ aclError aclrtMemPoolDestroyImpl(const aclrtMemPool memPool)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolDestroy);
     ACL_LOG_INFO("start to execute aclrtMemPoolDestroy.");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(memPool);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(memPool);
 
     const auto rtErr = rtMemPoolDestroy(static_cast<rtMemPool_t>(memPool));
     if (rtErr != RT_ERROR_NONE) {
@@ -2133,7 +2237,7 @@ aclError aclrtMemPoolSetAttrImpl(aclrtMemPool memPool, aclrtMemPoolAttr attr, vo
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolSetAttr);
     ACL_LOG_INFO("start to execute aclrtMemPoolSetAttr.");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(memPool);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(memPool);
 
     const auto rtErr = rtMemPoolSetAttr(static_cast<rtMemPool_t>(memPool), static_cast<rtMemPoolAttr>(attr), value);
     if (rtErr != RT_ERROR_NONE) {
@@ -2147,7 +2251,7 @@ aclError aclrtMemPoolGetAttrImpl(aclrtMemPool memPool, aclrtMemPoolAttr attr, vo
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolGetAttr);
     ACL_LOG_INFO("start to execute aclrtMemPoolGetAttr.");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(memPool);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(memPool);
 
     const auto rtErr = rtMemPoolGetAttr(static_cast<rtMemPool_t>(memPool), static_cast<rtMemPoolAttr>(attr), value);
     if (rtErr != RT_ERROR_NONE) {
@@ -2162,11 +2266,15 @@ aclError aclrtMemPoolMallocAsyncImpl(void ** ptr, size_t size, aclrtMemPool memP
 {   
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolMallocAsync);
     ACL_LOG_INFO("Start to execute aclrtMemPoolMallocAsync.");
-    ACL_REQUIRES_NOT_NULL(ptr);
-    ACL_REQUIRES_NOT_NULL(memPool);
-    ACL_REQUIRES_NOT_NULL(stream);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(memPool);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream);
     if (size == 0) {
-        return ACL_SUCCESS;
+        ACL_LOG_ERROR("size must be greater than zero");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(size).c_str(), "size", "greater than 0"}));
+        return ACL_ERROR_INVALID_PARAM;
     }
     
     const auto rtErr = rtMemPoolMallocAsync(ptr, size, memPool, stream);
@@ -2196,7 +2304,7 @@ aclError aclrtMemPoolTrimToImpl(aclrtMemPool memPool, size_t minBytesToKeep)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolTrimTo);
     ACL_LOG_INFO("Start to execute aclrtMemPoolTrimTo.");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(memPool);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(memPool);
 
     const auto rtErr = rtMemPoolTrimTo(static_cast<rtMemPool_t>(memPool), minBytesToKeep);
     if (rtErr != RT_ERROR_NONE) {
@@ -2228,9 +2336,8 @@ aclError aclrtMemManagedPrefetchAsyncImpl(const void* ptr, size_t size, aclrtMem
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemManagedPrefetchAsync);
     ACL_LOG_DEBUG("start to execute aclrtMemManagedPrefetchAsync");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
-    ACL_REQUIRES_TRUE(size > 0UL, ACL_ERROR_INVALID_PARAM,
-        "size in aclrtMemManagedPrefetchAsync must be large than 0 !");
-    ACL_REQUIRES_TRUE(flags == 0UL, ACL_ERROR_INVALID_PARAM, "flags in aclrtMemManagedPrefetchAsync must be 0 !");
+    ACL_REQUIRES_PARAM_CONDITION_REPORT(size > 0UL, size, "must be large than 0");
+    ACL_CHECK_RESERVED_PARAM_REPORT(flags, 0);
     rtMemManagedLocation uvmLocation = { ConvertMemManagedLocationType(location.type), location.id };
     ACL_REQUIRES_CALL_RTS_OK(rtMemManagedPrefetchAsync(ptr, size, uvmLocation, flags, static_cast<rtStream_t>(stream)),
         rtMemManagedPrefetchAsync);
@@ -2247,16 +2354,35 @@ aclError aclrtMemManagedPrefetchBatchAsyncImpl(const void** ptrs, size_t* sizes,
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(sizes);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(prefetchLocs);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(prefetchLocIdxs);
-    ACL_REQUIRES_TRUE(count > 0UL, ACL_ERROR_INVALID_PARAM,
-        "count in aclrtMemManagedPrefetchBatchAsync must be large than 0 !");
-    ACL_REQUIRES_TRUE(numPrefetchLocs > 0UL, ACL_ERROR_INVALID_PARAM,
-        "numPrefetchLocs in aclrtMemManagedPrefetchBatchAsync must be large than 0 !");
-    ACL_REQUIRES_TRUE(flags == 0UL, ACL_ERROR_INVALID_PARAM, "flags in aclrtMemManagedPrefetchBatchAsync must be 0 !");
-    ACL_REQUIRES_TRUE(count >= numPrefetchLocs, ACL_ERROR_INVALID_PARAM,
-            "count must be greater than or equal to numPrefetchLocs");
+
+    if (count > 0UL) {
+        ACL_LOG_ERROR("[Check][PARAM]count must be large than 0 !");
+        acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(count).c_str(), #count, "must be large than 0"}));
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    
+    if (numPrefetchLocs > 0UL) {
+        ACL_LOG_ERROR("[Check][PARAM]numPrefetchLocs must be large than 0!");
+        acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(numPrefetchLocs).c_str(), #numPrefetchLocs, "must be large than 0"}));
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
+    ACL_CHECK_RESERVED_PARAM_REPORT(flags, 0);
+    if (count >= numPrefetchLocs) {
+        ACL_LOG_ERROR("[Check][PARAM]count must be greater than or equal to numPrefetchLocs");
+        std::string errMsg = acl::AclErrorLogManager::FormatStr("must be greater than or equal to numPrefetchLocs %zu", numPrefetchLocs);
+        acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(count).c_str(), #count, errMsg.c_str()}));
+        return ACL_ERROR_INVALID_PARAM;
+    }
 
     rtMemManagedLocation* uvmPrefetchLocs = new rtMemManagedLocation[numPrefetchLocs];
-    ACL_CHECK_MALLOC_RESULT(uvmPrefetchLocs);
+    ACL_CHECK_MALLOC_RESULT_REPORT(uvmPrefetchLocs, sizeof(rtMemManagedLocation) * numPrefetchLocs);
 
     for (size_t numPrefetchIdx = 0; numPrefetchIdx < numPrefetchLocs; numPrefetchIdx++) {
         uvmPrefetchLocs[numPrefetchIdx].id = prefetchLocs[numPrefetchIdx].id;
