@@ -16,10 +16,12 @@
 #include <condition_variable>
 #include <dlfcn.h>
 #include <nlohmann/json.hpp>
+#include <cstdlib>
 #include "mmpa/mmpa_api.h"
 #include "base/err_msg.h"
 #include "base/err_mgr.h"
 #include "error_manager.h"
+#include "inc/drv_err_msg_handle.h"
 
 template<typename TI, typename TO>
 inline TO *PtrToPtr(TI *const ptr) {
@@ -787,6 +789,8 @@ TEST_F(UtestErrorManager, InternalModeTest04) {
   instance.error_map_["W14000"] = conf;
   instance.is_init_ = true;
 
+  // reset global condition flag to avoid state leaking from prior test cases
+  done = false;
   std::thread td1(thread4);
   std::thread td2(thread5);
 
@@ -820,6 +824,8 @@ TEST_F(UtestErrorManager, InternalModeTest05) {
   instance.error_map_["W14000"] = conf;
   instance.is_init_ = true;
 
+  // reset global condition flag to avoid state leaking from prior test cases
+  done = false;
   std::thread td1(thread6);
   std::thread td2(thread7);
 
@@ -1193,4 +1199,151 @@ TEST_F(UtestErrorManagerUninitialized, ReportUserDefinedErrMsg_Failed_uninitiali
   auto ret = error_message::ReportUserDefinedErrMsg("EU0001", "Report user defined error code!");
   EXPECT_EQ(ret, -1);
 }
+}
+
+// --- Driver registration/unregistration mock and tests ---
+namespace {
+bool g_drv_register_called = false;
+int32_t g_drv_register_ret = 0;
+struct err_msg_report_handle g_registered_handle = {};
+size_t g_registered_handle_size = 0;
+bool g_drv_unregister_called = false;
+}  // namespace
+
+extern "C" {
+int32_t drv_log_report_err_msg_handle_register(
+    struct err_msg_report_handle *handle, size_t input_size) {
+  g_drv_register_called = true;
+  g_registered_handle_size = input_size;
+  if (handle != nullptr) {
+    g_registered_handle = *handle;
+  }
+  return g_drv_register_ret;
+}
+
+int32_t drv_log_report_err_msg_handle_unregister(void) {
+  g_drv_unregister_called = true;
+  return 0;
+}
+}
+
+class UtestErrorManagerDrvRegister : public testing::Test {
+ protected:
+  std::string tmp_dir_;
+
+  void SetUp() override {
+    g_drv_register_called = false;
+    g_drv_register_ret = 0;
+    g_registered_handle = {};
+    g_registered_handle_size = 0;
+    g_drv_unregister_called = false;
+
+    auto &instance = ErrorManager::GetInstance();
+    instance.is_init_ = false;
+    instance.drv_registered_ = false;
+
+    char tmpl[] = "/tmp/ut_errmgr_XXXXXX";
+    char *dir = mkdtemp(tmpl);
+    ASSERT_NE(dir, nullptr);
+    tmp_dir_ = dir;
+
+    const std::string lib_dir = tmp_dir_ + "/lib";
+    const std::string conf_dir = tmp_dir_ + "/conf/error_manager";
+    ASSERT_EQ(system(("mkdir -p " + lib_dir + " " + conf_dir).c_str()), 0);
+
+    const std::string src = std::string(BASE_DIR) + "/src/dfx/error_manager/error_code.json";
+    const std::string dst = conf_dir + "/error_code.json";
+    std::ifstream in(src);
+    ASSERT_TRUE(in.good()) << "Cannot open " << src;
+    std::ofstream out(dst);
+    out << in.rdbuf();
+  }
+
+  void TearDown() override {
+    if (!tmp_dir_.empty()) {
+      (void)system(("rm -rf " + tmp_dir_).c_str());
+    }
+    auto &instance = ErrorManager::GetInstance();
+    instance.UnregisterDrvErrMsgHandle();
+    instance.is_init_ = false;
+    instance.drv_registered_ = false;
+    instance.compile_failed_msg_map_.clear();
+    instance.error_message_per_work_id_.clear();
+    instance.warning_messages_per_work_id_.clear();
+  }
+
+  std::string GetInitPath() const {
+    return tmp_dir_ + "/lib/";
+  }
+};
+
+TEST_F(UtestErrorManagerDrvRegister, Init_DrvRegisterSuccess) {
+  auto &instance = ErrorManager::GetInstance();
+  EXPECT_EQ(instance.Init(GetInitPath()), 0);
+  EXPECT_TRUE(instance.is_init_);
+
+  EXPECT_TRUE(g_drv_register_called);
+  EXPECT_EQ(g_registered_handle_size, sizeof(struct err_msg_report_handle));
+  EXPECT_NE(g_registered_handle.register_format_error_message, nullptr);
+  EXPECT_NE(g_registered_handle.report_predefined_err_msg, nullptr);
+  EXPECT_NE(g_registered_handle.report_inner_err_msg, nullptr);
+
+  EXPECT_EQ(reinterpret_cast<void *>(g_registered_handle.register_format_error_message),
+            reinterpret_cast<void *>(&RegisterFormatErrorMessageForC));
+  EXPECT_EQ(reinterpret_cast<void *>(g_registered_handle.report_predefined_err_msg),
+            reinterpret_cast<void *>(&ReportPredefinedErrMsgForC));
+}
+
+TEST_F(UtestErrorManagerDrvRegister, Init_DrvRegisterFailed_StillReturnsSuccess) {
+  g_drv_register_ret = -1;
+  auto &instance = ErrorManager::GetInstance();
+  EXPECT_EQ(instance.Init(GetInitPath()), 0);
+  EXPECT_TRUE(instance.is_init_);
+  EXPECT_TRUE(g_drv_register_called);
+  EXPECT_FALSE(instance.drv_registered_);
+}
+
+TEST_F(UtestErrorManagerDrvRegister, Init_Idempotent_DoesNotReRegister) {
+  auto &instance = ErrorManager::GetInstance();
+  EXPECT_EQ(instance.Init(GetInitPath()), 0);
+  EXPECT_TRUE(g_drv_register_called);
+  EXPECT_TRUE(instance.drv_registered_);
+
+  g_drv_register_called = false;
+  EXPECT_EQ(instance.Init(GetInitPath()), 0);
+  EXPECT_FALSE(g_drv_register_called);
+  EXPECT_TRUE(instance.drv_registered_);
+}
+
+TEST_F(UtestErrorManagerDrvRegister, UnregisterDrvErrMsgHandle_CalledAfterRegisterSuccess) {
+  auto &instance = ErrorManager::GetInstance();
+  EXPECT_EQ(instance.Init(GetInitPath()), 0);
+  ASSERT_TRUE(instance.drv_registered_);
+
+  instance.UnregisterDrvErrMsgHandle();
+  EXPECT_TRUE(g_drv_unregister_called);
+  EXPECT_FALSE(instance.drv_registered_);
+}
+
+TEST_F(UtestErrorManagerDrvRegister, UnregisterDrvErrMsgHandle_NoopIfNeverRegistered) {
+  g_drv_register_ret = -1;
+  auto &instance = ErrorManager::GetInstance();
+  EXPECT_EQ(instance.Init(GetInitPath()), 0);
+  ASSERT_FALSE(instance.drv_registered_);
+
+  instance.UnregisterDrvErrMsgHandle();
+  EXPECT_FALSE(g_drv_unregister_called);
+}
+
+TEST_F(UtestErrorManagerDrvRegister, UnregisterDrvErrMsgHandle_IdempotentOnSecondCall) {
+  auto &instance = ErrorManager::GetInstance();
+  EXPECT_EQ(instance.Init(GetInitPath()), 0);
+  ASSERT_TRUE(instance.drv_registered_);
+
+  instance.UnregisterDrvErrMsgHandle();
+  EXPECT_TRUE(g_drv_unregister_called);
+
+  g_drv_unregister_called = false;
+  instance.UnregisterDrvErrMsgHandle();
+  EXPECT_FALSE(g_drv_unregister_called);
 }

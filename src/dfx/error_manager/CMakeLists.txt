@@ -28,7 +28,8 @@ target_compile_options(error_manager PRIVATE
 
 target_include_directories(error_manager PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}
-    ${RUNTIME_DIR}/include/dfx
+    ${BASE_DIR}/include
+    ${BASE_DIR}/include/dfx
 )
 
 target_link_libraries(error_manager PRIVATE

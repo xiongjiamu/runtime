@@ -25,6 +25,10 @@ set(SRC_FILES
 
 add_executable(ut_error_manager ${UT_FILES} ${SRC_FILES})
 
+target_include_directories(ut_error_manager PRIVATE
+    ${BASE_DIR}/include
+)
+
 target_compile_definitions(ut_error_manager PRIVATE
     BASE_DIR="${BASE_DIR}"
 )
