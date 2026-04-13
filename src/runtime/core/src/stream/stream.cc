@@ -4788,7 +4788,7 @@ void Stream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t
             record.name = taskName;
         }
 
-        record.pid = std::to_string(pid) + " aclGraph";
+        record.pid = std::to_string(pid);
         record.tid = "stream" + std::to_string(streamId_);
         record.ts = taskDur;
         if (taskType == "NOP") {
