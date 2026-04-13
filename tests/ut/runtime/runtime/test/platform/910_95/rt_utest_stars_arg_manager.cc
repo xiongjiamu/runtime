@@ -696,8 +696,7 @@ TEST_F(ArgManagePcieTest, stream_base_virtual_methods)
     argsInfo.args = args;
     argsInfo.argsSize = sizeof(args);
     StarsArgLoaderResult result = {};
-    ArgsLoadConfig config = {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_DEFAULT};
-    rtError_t ret = stm->LoadArgsInfo(&argsInfo, false, &result, config);
+    rtError_t ret = stm->LoadArgsInfo(&argsInfo, false, &result, LoadPolicy::LP_DEFAULT);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(result.kerArgs, argsInfo.args);
 
@@ -706,7 +705,7 @@ TEST_F(ArgManagePcieTest, stream_base_virtual_methods)
     aicpuArgsInfo.args = args;
     aicpuArgsInfo.argsSize = sizeof(args);
     StarsArgLoaderResult result2 = {};
-    ret = stm->LoadArgsInfo(&aicpuArgsInfo, false, &result2, config);
+    ret = stm->LoadArgsInfo(&aicpuArgsInfo, false, &result2, LoadPolicy::LP_DEFAULT);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(result2.kerArgs, aicpuArgsInfo.args);
 
@@ -839,12 +838,12 @@ TEST_F(ArgManagePcieTest, load_args_mix_krn_path)
     argsInfo.isNoNeedH2DCopy = 1U;
     StarsArgLoaderResult result = {};
     Stream* baseStm = static_cast<Stream*>(stm);
-    ret = baseStm->LoadArgsInfo(&argsInfo, false, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_MIX_KRN});
+    ret = baseStm->LoadArgsInfo(&argsInfo, false, &result, LoadPolicy::LP_MIX);
     EXPECT_TRUE(ret == RT_ERROR_NONE || ret == RT_ERROR_INVALID_VALUE);
 
     argsInfo.isNoNeedH2DCopy = 0U;
     StarsArgLoaderResult result2 = {};
-    ret = baseStm->LoadArgsInfo(&argsInfo, false, &result2, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_MIX_KRN});
+    ret = baseStm->LoadArgsInfo(&argsInfo, false, &result2, LoadPolicy::LP_MIX);
     EXPECT_TRUE(ret == RT_ERROR_NONE || ret == RT_ERROR_INVALID_VALUE || ret == RT_ERROR_MEMORY_ALLOCATION);
 
     stm->ReleaseStreamArgRes();
@@ -902,7 +901,7 @@ TEST_F(ArgManagePcieTest, load_args_ffts_path)
     argsInfo.argsSize = 64;
     StarsArgLoaderResult result = {};
     Stream* baseStm = static_cast<Stream*>(stm);
-    ret = baseStm->LoadArgsInfo(&argsInfo, false, &result, {CopyPolicy::CP_FORCE_COPY, AllocPolicy::AP_FFTS});
+    ret = baseStm->LoadArgsInfo(&argsInfo, false, &result, LoadPolicy::LP_FFTS);
     EXPECT_TRUE(ret == RT_ERROR_NONE || ret == RT_ERROR_MEMORY_ALLOCATION || ret == RT_ERROR_INVALID_VALUE);
 
     stm->ReleaseStreamArgRes();

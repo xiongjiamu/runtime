@@ -1852,7 +1852,7 @@ rtError_t Model::SendTaskToAicpu(const rtKernelLaunchNames_t * const launchNames
     rtArgsEx_t argsInfo = {};
     argsInfo.args = const_cast<void *>(args);
     argsInfo.argsSize = argsSize;
-    rtError_t retErr = stm->LoadArgsInfo(&argsInfo, false, &result, {CopyPolicy::CP_CPU_KRN, AllocPolicy::AP_CPU_KRN});
+    rtError_t retErr = stm->LoadArgsInfo(&argsInfo, false, &result, LoadPolicy::LP_CPU_KRN);
     ERROR_RETURN(retErr, "Failed to load cpu Kernel args , retCode=%d.", retErr);
 
     SetArgs(kernTask, result.kerArgs, argsSize, result.handle);

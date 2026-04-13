@@ -72,7 +72,7 @@ class TaskAllocator;
 class CaptureModel;
 class StarsArgManager;
 struct StarsArgLoaderResult;
-struct ArgsLoadConfig;
+enum class LoadPolicy : uint8_t;
 
 typedef enum TagtsSqAllocType {
     SQ_ALLOC_TYPE_RT_DEFAULT = 0,
@@ -183,9 +183,9 @@ public:
 
     // kernel参数加载统一入口：通过 ArgManager 4 步流程（copy 判定→分配→地址修复→H2D 拷贝）
     rtError_t LoadArgsInfo(
-        const rtArgsEx_t* argsInfo, bool useArgPool, StarsArgLoaderResult* result, const ArgsLoadConfig& config);
+        const rtArgsEx_t* argsInfo, bool useArgPool, StarsArgLoaderResult* result, const LoadPolicy policy);
     rtError_t LoadArgsInfo(
-        const rtAicpuArgsEx_t* argsInfo, bool useArgPool, StarsArgLoaderResult* result, const ArgsLoadConfig& config);
+        const rtAicpuArgsEx_t* argsInfo, bool useArgPool, StarsArgLoaderResult* result, const LoadPolicy policy);
 
     // init L2 addr
     rtError_t SetL2Addr();

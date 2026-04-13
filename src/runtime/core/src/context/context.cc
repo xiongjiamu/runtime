@@ -130,7 +130,7 @@ static rtError_t LaunchAicpuKernelForCpuSoImpl(const rtKernelLaunchNames_t * con
     NULL_PTR_RETURN_MSG(tsk, errorReason);
     AicpuTaskInit(tsk, 1, RT_KERNEL_DEFAULT);
     StarsArgLoaderResult result = {};
-    error = stm->LoadArgsInfo(argsInfo, false, &result, {CopyPolicy::CP_CPU_KRN, AllocPolicy::AP_CPU_KRN});
+    error = stm->LoadArgsInfo(argsInfo, false, &result, LoadPolicy::LP_CPU_KRN);
     COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, device->GetTaskFactory()->Recycle(tsk),
         "Failed to load kernel args, retCode=%#x.", error);
     SetAicpuArgs(tsk, result.kerArgs, argsInfo->argsSize, result.handle);
@@ -1188,7 +1188,7 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
         (argsInfo->argsSize <= (PCIE_BAR_COPY_SIZE - static_cast<uint32_t>(CONTEXT_ALIGN_LEN))) &&
         !stm->NonSupportModelCompile() && !(stm->IsTaskGrouping()) && (kernTask->isUpdateSinkSqe == 0U)) {
         TIMESTAMP_BEGIN(rtKernelLaunch_ArgLoadForMix);
-        error = stm->LoadArgsInfo(argsInfo, false, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_MIX_KRN});
+        error = stm->LoadArgsInfo(argsInfo, false, &result, LoadPolicy::LP_MIX);
         TIMESTAMP_END(rtKernelLaunch_ArgLoadForMix);
         ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Mix Failed to load args , stream_id=%d,"
                              " retCode=%#x.", stm->Id_(), error);
@@ -1198,7 +1198,7 @@ rtError_t Context::LaunchKernel(const void * const stubFunc, const uint32_t core
                (!stm->isHasPcieBar_) || IsCapturedTask(stm, kernTask)) ||
                (kernTask->isUpdateSinkSqe == 1U)) {
         TIMESTAMP_BEGIN(rtKernelLaunch_ArgLoad);
-        error = stm->LoadArgsInfo(argsInfo, false, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_NO_MIX_KRN});
+        error = stm->LoadArgsInfo(argsInfo, false, &result, LoadPolicy::LP_NO_MIX);
         TIMESTAMP_END(rtKernelLaunch_ArgLoad);
         ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to load args, stream_id=%d,"
         " retCode=%#x.", stm->Id_(), error);
@@ -1311,7 +1311,7 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
        (argsInfo->argsSize <= (PCIE_BAR_COPY_SIZE - CONTEXT_ALIGN_LEN)) && !stm->NonSupportModelCompile() &&
        !(stm->IsTaskGrouping()) && (kernTask->isUpdateSinkSqe == 0U)) {
         TIMESTAMP_BEGIN(rtKernelLaunch_ArgLoadAllForMix);
-        error = stm->LoadArgsInfo(argsInfo, false, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_MIX_KRN});
+        error = stm->LoadArgsInfo(argsInfo, false, &result, LoadPolicy::LP_MIX);
         TIMESTAMP_END(rtKernelLaunch_ArgLoadAllForMix);
         ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Mix Failed to load args, stream_id=%d,"
                              " retCode=%#x.", stm->Id_(), error);
@@ -1322,7 +1322,7 @@ rtError_t Context::LaunchKernelWithHandle(void * const progHandle, const uint64_
                (kernTask->isUpdateSinkSqe == 1U)) {
         // 只要不预留pcie,都走公共load流程
         TIMESTAMP_BEGIN(rtKernelLaunch_ArgLoadAll);
-        error = stm->LoadArgsInfo(argsInfo, false, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_NO_MIX_KRN});
+        error = stm->LoadArgsInfo(argsInfo, false, &result, LoadPolicy::LP_NO_MIX);
         TIMESTAMP_END(rtKernelLaunch_ArgLoadAll);
         ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Failed to load args, stream_id=%d,"
         " retCode=%#x.", stm->Id_(), error);
@@ -1440,7 +1440,7 @@ rtError_t Context::LaunchKernel(Kernel * const kernel, const uint32_t coreDim, c
         (argsInfo->argsSize <= (PCIE_BAR_COPY_SIZE - CONTEXT_ALIGN_LEN)) && !stm->NonSupportModelCompile() &&
         !(stm->IsTaskGrouping()) && (kernTask->isUpdateSinkSqe == 0U)) {
         TIMESTAMP_BEGIN(rtKernelLaunch_ArgLoadAllForMix);
-        error = stm->LoadArgsInfo(argsInfo, false, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_MIX_KRN});
+        error = stm->LoadArgsInfo(argsInfo, false, &result, LoadPolicy::LP_MIX);
         TIMESTAMP_END(rtKernelLaunch_ArgLoadAllForMix);
         ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Mix Failed to load args, stream_id=%d,"
                               " retCode=%#x.", stm->Id_(), error);
@@ -1450,7 +1450,7 @@ rtError_t Context::LaunchKernel(Kernel * const kernel, const uint32_t coreDim, c
                (!stm->isHasPcieBar_) || IsCapturedTask(stm, kernTask)) ||
                (kernTask->isUpdateSinkSqe == 1U)) {
         TIMESTAMP_BEGIN(rtLaunchKernel_ArgLoadAll);
-        error = stm->LoadArgsInfo(argsInfo, false, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_NO_MIX_KRN});
+        error = stm->LoadArgsInfo(argsInfo, false, &result, LoadPolicy::LP_NO_MIX);
         TIMESTAMP_END(rtLaunchKernel_ArgLoadAll);
         ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Failed to load args, stream_id=%d, retCode=%#x.",
                              stm->Id_(), error);
@@ -1778,7 +1778,7 @@ rtError_t Context::GetDevArgsAddr(Stream * const stm, const rtArgsEx_t * const a
     void ** const argsHandle) const
 {
     StarsArgLoaderResult result = {};
-    const rtError_t error = stm->LoadArgsInfo(argsInfo, false, &result, {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_NO_MIX_KRN});
+    const rtError_t error = stm->LoadArgsInfo(argsInfo, false, &result, LoadPolicy::LP_NO_MIX);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Failed to load args, stream_id=%d,"
     " retCode=%#x.", stm->Id_(), error);
 

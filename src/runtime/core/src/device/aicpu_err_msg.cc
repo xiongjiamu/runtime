@@ -141,7 +141,7 @@ rtError_t AicpuErrMsg::SendTaskToAicpu(const rtKernelLaunchNames_t &launchNames,
     rtArgsEx_t argsInfo = {};
     argsInfo.args = const_cast<void *>(args);
     argsInfo.argsSize = argsSize;
-    retErr = stm->LoadArgsInfo(&argsInfo, false, &result, {CopyPolicy::CP_CPU_KRN, AllocPolicy::AP_CPU_KRN});
+    retErr = stm->LoadArgsInfo(&argsInfo, false, &result, LoadPolicy::LP_CPU_KRN);
     if (retErr != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Failed to load cpu Kernel args , retCode=%d", retErr);
         (void)device_->GetTaskFactory()->Recycle(kernTask);

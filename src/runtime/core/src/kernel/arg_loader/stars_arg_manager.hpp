@@ -37,10 +37,47 @@ enum class CopyPolicy : uint8_t {
     CP_FORCE_COPY   // 始终拷贝（PureLoad）
 };
 
+// UmaArgLoader接口语义映射策略
+enum class LoadPolicy : uint8_t {
+    LP_DEFAULT = 0, // {CP_DEFAULT, AP_DEFAULT}
+    LP_NO_MIX,      // Load
+    LP_MIX,         // LoadForMix
+    LP_CPU_KRN,     // LoadCpuKernelArgs
+    LP_CPU_KRN_EX,  // LoadCpuKernelArgsEx
+    LP_FFTS         // PureLoad
+};
+
 // 参数加载配置
 struct ArgsLoadConfig {
     CopyPolicy copyPolicy = CopyPolicy::CP_DEFAULT;
     AllocPolicy allocPolicy = AllocPolicy::AP_DEFAULT;
+
+    static constexpr ArgsLoadConfig FromPolicy(const LoadPolicy policy)
+    {
+        switch (policy) {
+            case LoadPolicy::LP_DEFAULT: {
+                return {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_DEFAULT};
+            }
+            case LoadPolicy::LP_NO_MIX: {
+                return {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_NO_MIX_KRN};
+            };
+            case LoadPolicy::LP_MIX: {
+                return {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_MIX_KRN};
+            };
+            case LoadPolicy::LP_CPU_KRN: {
+                return {CopyPolicy::CP_CPU_KRN, AllocPolicy::AP_CPU_KRN};
+            }
+            case LoadPolicy::LP_CPU_KRN_EX: {
+                return {CopyPolicy::CP_CPU_KRN, AllocPolicy::AP_CPU_KRN_EX};
+            }
+            case LoadPolicy::LP_FFTS: {
+                return {CopyPolicy::CP_FORCE_COPY, AllocPolicy::AP_FFTS};
+            }
+            default: {
+                return {CopyPolicy::CP_DEFAULT, AllocPolicy::AP_DEFAULT};
+            }
+        }
+    }
 };
 
 class StarsArgManager {
