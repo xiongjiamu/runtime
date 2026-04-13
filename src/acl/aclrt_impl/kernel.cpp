@@ -31,6 +31,40 @@ static const std::map<aclDataType, rtRandomNumDataType> kMapDataType = {
     { ACL_FLOAT16, RT_RANDOM_NUM_DATATYPE_FP16 },
     { ACL_FLOAT, RT_RANDOM_NUM_DATATYPE_FP32 },
 };
+
+static const char* GetDataTypeDesc(aclDataType type) {
+    switch (type) {
+        case ACL_DT_UNDEFINED: return "ACL_DT_UNDEFINED";
+        case ACL_FLOAT: return "ACL_FLOAT";
+        case ACL_FLOAT16: return "ACL_FLOAT16";
+        case ACL_INT8: return "ACL_INT8";
+        case ACL_INT32: return "ACL_INT32";
+        case ACL_UINT8: return "ACL_UINT8";
+        case ACL_INT16: return "ACL_INT16";
+        case ACL_UINT16: return "ACL_UINT16";
+        case ACL_UINT32: return "ACL_UINT32";
+        case ACL_INT64: return "ACL_INT64";
+        case ACL_UINT64: return "ACL_UINT64";
+        case ACL_DOUBLE: return "ACL_DOUBLE";
+        case ACL_BOOL: return "ACL_BOOL";
+        case ACL_STRING: return "ACL_STRING";
+        case ACL_COMPLEX64: return "ACL_COMPLEX64";
+        case ACL_COMPLEX128: return "ACL_COMPLEX128";
+        case ACL_BF16: return "ACL_BF16";
+        case ACL_INT4: return "ACL_INT4";
+        case ACL_UINT1: return "ACL_UINT1";
+        case ACL_COMPLEX32: return "ACL_COMPLEX32";
+        case ACL_HIFLOAT8: return "ACL_HIFLOAT8";
+        case ACL_FLOAT8_E5M2: return "ACL_FLOAT8_E5M2";
+        case ACL_FLOAT8_E4M3FN: return "ACL_FLOAT8_E4M3FN";
+        case ACL_FLOAT8_E8M0: return "ACL_FLOAT8_E8M0";
+        case ACL_FLOAT6_E3M2: return "ACL_FLOAT6_E3M2";
+        case ACL_FLOAT6_E2M3: return "ACL_FLOAT6_E2M3";
+        case ACL_FLOAT4_E2M1: return "ACL_FLOAT4_E2M1";
+        case ACL_FLOAT4_E1M2: return "ACL_FLOAT4_E1M2";
+        default: return "UNKNOWN";
+    }
+}
 }
 
 aclrtBinary aclrtCreateBinaryImpl(const void *data, size_t dataLen)
@@ -40,7 +74,13 @@ aclrtBinary aclrtCreateBinaryImpl(const void *data, size_t dataLen)
   ACL_REQUIRES_NOT_NULL_RET_NULL_INPUT_REPORT(data);
 
   rtDevBinary_t *binaryDesc = new(std::nothrow) rtDevBinary_t();
-  ACL_CHECK_WITH_MESSAGE_AND_RETURN(binaryDesc != nullptr, nullptr, "Allocate memory for binaryDesc failed.");
+  if (binaryDesc == nullptr) {
+        ACL_LOG_ERROR("[Check][Malloc]Allocate memory for binaryDesc failed, bufferSize=%zu.", sizeof(binaryDesc));
+        acl::AclErrorLogManager::ReportInputError("EH0010",
+            std::vector<const char *>({"buf_size"}),
+            std::vector<const char *>({std::to_string(sizeof(binaryDesc)).c_str()}));
+    return nullptr;
+  }
 
   binaryDesc->magic = 0U;
   binaryDesc->version = 0U;
@@ -229,12 +269,10 @@ aclError aclrtLaunchKernelWithConfigImpl(aclrtFuncHandle funcHandle, uint32_t nu
     ACL_PROFILING_REG(acl::AclProfType::AclrtLaunchKernelWithConfig);
     ACL_LOG_INFO("Start to execute aclrtLaunchKernelWithConfig");
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(funcHandle);
-    ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(numBlocks);
+    ACL_REQUIRES_POSITIVE_REPORT(numBlocks);
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);
-    if (reserve != nullptr) {
-        ACL_LOG_ERROR("[Check][reserve]param is reserved and only support currently nullptr.");
-        return ACL_ERROR_INVALID_PARAM;
-    }
+    ACL_CHECK_INVALID_PARAM_NO_VALUE(reserve == nullptr, "reserve",
+        "reserve is a reserved parameter and must be nullptr");
 
     rtKernelLaunchCfg_t *rt_cfg = nullptr;
     if (cfg != nullptr ) {
@@ -296,7 +334,7 @@ aclError aclrtKernelArgsInitByUserMemImpl(aclrtFuncHandle funcHandle, aclrtArgsH
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(funcHandle);
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(userHostMem);
-    ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(actualArgsSize);
+    ACL_REQUIRES_POSITIVE_REPORT(actualArgsSize);
 
     const auto rtErr = rtsKernelArgsInitByUserMem(funcHandle, argsHandle, userHostMem, actualArgsSize);
     if (rtErr != RT_ERROR_NONE) {
@@ -343,7 +381,7 @@ aclError aclrtKernelArgsAppendImpl(aclrtArgsHandle argsHandle, void *param, size
     ACL_LOG_INFO("Start to execute aclrtKernelArgsAppend");
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(param);
-    ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(paramSize);
+    ACL_REQUIRES_POSITIVE_REPORT(paramSize);
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(paramHandle);
 
     const auto rtErr = rtsKernelArgsAppend(argsHandle, param, paramSize, paramHandle);
@@ -376,7 +414,7 @@ aclError aclrtKernelArgsGetPlaceHolderBufferImpl(aclrtArgsHandle argsHandle, acl
     ACL_LOG_INFO("Start to execute aclrtKernelArgsGetPlaceHolderBuffer");
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(paramHandle);
-    ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(dataSize);
+    ACL_REQUIRES_POSITIVE_REPORT(dataSize);
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(bufferAddr);
 
     const auto rtErr = rtsKernelArgsGetPlaceHolderBuffer(argsHandle, paramHandle, dataSize, bufferAddr);
@@ -395,7 +433,7 @@ aclError aclrtKernelArgsParaUpdateImpl(aclrtArgsHandle argsHandle, aclrtParamHan
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(paramHandle);
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(param);
-    ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(paramSize);
+    ACL_REQUIRES_POSITIVE_REPORT(paramSize);
 
     const auto rtErr = rtsKernelArgsParaUpdate(argsHandle, paramHandle, param, paramSize);
     if (rtErr != RT_ERROR_NONE) {
@@ -485,6 +523,9 @@ aclError aclrtCmoWaitBarrierImpl(aclrtBarrierTaskInfo *taskInfo, aclrtStream str
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(taskInfo);
     if ((taskInfo->barrierNum == 0U) || (taskInfo->barrierNum > ACL_RT_CMO_MAX_BARRIER_NUM)) {
         ACL_LOG_ERROR("[Check][taskInfo]param taskInfo is invalid, taskInfo->barrierNum must be in range (0, 6]");
+        acl::AclErrorLogManager::ReportInputError("EH0007",
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(taskInfo->barrierNum).c_str(), "taskInfo->barrierNum", "(0, 6]"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     rtBarrierTaskInfo_t rtTaskInfo;
@@ -632,8 +673,12 @@ aclError aclrtRandomNumAsyncImpl(const aclrtRandomNumTaskInfo *taskInfo, const a
     ACL_LOG_INFO("start to execute aclrtRandomNumAsync");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(taskInfo);
     aclDataType type = taskInfo->dataType;
+    // TODO 已评审 待修改 AI已整改：已使用EH0009上报，不支持此数据类型
     if (kMapDataType.count(type) == 0) {
          ACL_LOG_ERROR("[Check][param]param dataType [%d] is invalid.", static_cast<int32_t>(type));
+         acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, GetDataTypeDesc(type), "taskInfo->dataType", "This data type is currently not supported"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     rtRandomNumTaskInfo_t *rtTaskInfo = const_cast<rtRandomNumTaskInfo_t *>(reinterpret_cast<const rtRandomNumTaskInfo_t *>(taskInfo));
@@ -675,7 +720,7 @@ aclError aclrtCacheLastTaskOpInfoImpl(const void * const infoPtr, const size_t i
     ACL_PROFILING_REG(acl::AclProfType::AclrtCacheLastTaskOpInfo);
     ACL_LOG_INFO("start to execute aclrtCacheLastTaskOpInfo");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(infoPtr);
-    ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(infoSize);
+    ACL_REQUIRES_POSITIVE_REPORT(infoSize);
 
     const rtError_t rtErr = rtCacheLastTaskOpInfo(infoPtr, infoSize);
     if (rtErr != RT_ERROR_NONE) {
