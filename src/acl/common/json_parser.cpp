@@ -73,11 +73,19 @@ namespace acl {
         }
 
         char_t *pBuffer = new(std::nothrow) char_t[length];
-        ACL_REQUIRES_NOT_NULL_RET_VOID(pBuffer);
+        if (pBuffer == nullptr) {
+            // TODO 待整改 改为log日志
+            ACL_LOG_ERROR("[Check][Malloc]Allocate memory failed, bufferSize=%zu.", length);
+            acl::AclErrorLogManager::ReportInputError("EH0010",
+                std::vector<const char *>({"buf_size"}),
+                std::vector<const char *>({std::to_string(length).c_str()}));
+            return;
+        }
         const std::shared_ptr<char_t> buffer(pBuffer, [](char_t *const deletePtr) { delete[] deletePtr; });
 
         std::ifstream fin(fileName);
         if (!fin.is_open()) {
+            // TODO 标准函数 待整改 
             ACL_LOG_INNER_ERROR("[Open][File]read file %s failed.", fileName);
             return;
         }
@@ -97,11 +105,16 @@ namespace acl {
         fin.close();
     }
 
+    // 待确认
     bool JsonParser::IsValidFileName(const char_t *const fileName)
     {
         char_t trustedPath[MMPA_MAX_PATH] = {};
         int32_t ret = mmRealPath(fileName, trustedPath, MMPA_MAX_PATH);
         if (ret != EN_OK) {
+            const auto formatErrMsg = acl::AclGetErrorFormatMessage(mmGetErrorCode());
+            // TODO 校验文件路径是失败
+            // TODO 待评审 EH0003 "Path [%s] is invalid. Reason: %s."
+            // reseon 打印 formatErrMsg
             const auto formatErrMsg = acl::AclGetErrorFormatMessage(mmGetErrorCode());
             ACL_LOG_INNER_ERROR("[Trans][RealPath]the file path %s is not like a real path, mmRealPath return %d, "
                 "errMessage is %s", fileName, ret, formatErrMsg.c_str());
@@ -111,16 +124,19 @@ namespace acl {
         mmStat_t pathStat;
         ret = mmStatGet(trustedPath, &pathStat);
         if (ret != EN_OK) {
+            // TODO 待评审 获取配置文件状态失败
             ACL_LOG_INNER_ERROR("[Get][FileStatus]cannot get config file status, which path is %s, "
                 "maybe does not exist, return %d, errcode %d", trustedPath, ret, mmGetErrorCode());
             return false;
         }
         if ((pathStat.st_mode & S_IFMT) != S_IFREG) {
+            // TODO 待评审 校验配置文件类型 期望是一个普通文件
             ACL_LOG_INNER_ERROR("[Config][ConfigFile]config file is not a common file, which path is %s, "
                 "mode is %u", trustedPath, pathStat.st_mode);
             return false;
         }
         if (pathStat.st_size > MAX_CONFIG_FILE_BYTE) {
+            // TODO 待评审 配置文件的大小不能超过MAX_CONFIG_FILE_BYTE
             ACL_LOG_INNER_ERROR("[Check][FileSize]config file %s size[%ld] is larger than "
                 "max config file Bytes[%ld]", trustedPath, pathStat.st_size, MAX_CONFIG_FILE_BYTE);
             return false;
@@ -137,6 +153,7 @@ namespace acl {
         try {
             js = nlohmann::json::parse(std::string(configStr));
         } catch (const nlohmann::json::exception &e) {
+            // TODO 待整改 上报用户错误 改为ERRROR日志
             ACL_LOG_INNER_ERROR("[Check][JsonFile]invalid json buffer, exception:%s.", e.what());
             acl::AclErrorLogManager::ReportInputError(
                 acl::INVALID_FILE_MSG, std::vector<const char*>({"path", "reason"}),
@@ -155,11 +172,13 @@ namespace acl {
         }
         ACL_LOG_DEBUG("before GetConfigStrFromFile in ParseJsonFromFile");
         if (!IsValidFileName(fileName)) {
+            // TODO 在IsValidFileName中上报 此处修改成log日志
             ACL_LOG_INNER_ERROR("[Check][File]invalid config file[%s]", fileName);
             return ACL_ERROR_INVALID_FILE;
         }
         std::ifstream fin(fileName, std::ios::binary);
         if (!fin.is_open()) {
+            // TODO 标准函数 上报用户错误
             ACL_LOG_INNER_ERROR("[Read][File]read file %s failed cause it cannnot be read.", fileName);
             return ACL_ERROR_INVALID_FILE;
         }
@@ -175,6 +194,7 @@ namespace acl {
         size_t maxArrayDepth = 0U;
         GetMaxNestedLayers(fileName, static_cast<size_t>(fp), maxObjDepth, maxArrayDepth);
         if ((maxObjDepth > MAX_CONFIG_OBJ_DEPTH) || (maxArrayDepth > MAX_CONFIG_ARRAY_DEPTH)) {
+            // TODO 待整改 上报用户错误！
             ACL_LOG_INNER_ERROR("[Check][MaxArrayDepth]invalid json file, the object's depth[%zu] is larger than %zu, "
                                 "or the array's depth[%zu] is larger than %zu.",
                                 maxObjDepth, MAX_CONFIG_OBJ_DEPTH, maxArrayDepth, MAX_CONFIG_ARRAY_DEPTH);
@@ -195,12 +215,14 @@ namespace acl {
         std::string configStr;
         auto ret = GetConfigStrFromFile(fileName, configStr);
         if (ret != ACL_SUCCESS) {
+            // TODO 在GetConfigStrFromFile上报用户错误
             ACL_LOG_INNER_ERROR("[Parse][File]Get Buffer from file[%s] failed.", fileName);
             return ret;
         }
 
         ret= ParseJson(fileName, configStr.c_str(), js);
         if (ret != ACL_SUCCESS) {
+            // TODO 在ParseJson上报用户错误
             ACL_LOG_INNER_ERROR("[Parse][File]parse config file[%s] to json failed.", fileName);
             return ACL_ERROR_PARSE_FILE;
         }
@@ -215,6 +237,7 @@ namespace acl {
         nlohmann::json js;
         aclError ret = acl::JsonParser::ParseJsonFromFile(fileName, js);
         if (ret != ACL_SUCCESS) {
+            // TODO 在ParseJsonFromFile中上报
             ACL_LOG_INNER_ERROR("parse json from file falied, errorCode = %d", ret);
             return ret;
         }
@@ -232,6 +255,7 @@ namespace acl {
         nlohmann::json js;
         aclError ret = JsonParser::ParseJsonFromFile(fileName, js);
         if (ret != ACL_SUCCESS) {
+            // TODO 由ParseJsonFromFile上报用户错误码 改为log日志
             ACL_LOG_INNER_ERROR("parse swFeatureList.json from file[%s] failed, ret = %d", fileName, ret);
             return ret;
         }
@@ -248,6 +272,7 @@ namespace acl {
                 }
             }
         } catch (const nlohmann::json::exception &e) {
+            // TODO 上报用户错误码
             ACL_LOG_INNER_ERROR("invalid config file [%s], exception: %s", fileName, e.what());
             return ACL_ERROR_INTERNAL_ERROR;
         }
@@ -262,6 +287,7 @@ namespace acl {
         std::string enableFlagStr, defaultDeviceIdStr;
         aclError ret = acl::JsonParser::ParseJsonFromFile(fileName, js);
         if (ret != ACL_SUCCESS) {
+            // TODO 待整改 ParseJsonFromFile 中上报 改为log日志
             ACL_LOG_INNER_ERROR("[Parse][JsonFromFile]parse default config from file[%s] failed, errorCode = %d", fileName, ret);
             return ret;
         }
@@ -279,12 +305,14 @@ namespace acl {
 
             defaultDeviceIdStr = JsonParser::GetCfgStrByKey(jsDefaultDeviceConfig, ACL_JSON_DEFAULT_DEVICE_ID);
         } catch (const nlohmann::json::exception &e) {
+            // TODO 上报ErrMsg
             ACL_LOG_INNER_ERROR("parse config file [%s], exception: %s", fileName, e.what());
             return ACL_ERROR_INTERNAL_ERROR;
         }
 
         std::regex reg("0|[1-9]\\d*");
         if (!std::regex_match(defaultDeviceIdStr, reg)) {
+            // TODO 上报ErrMsg 配置的deviceId不合法
             ACL_LOG_ERROR("default_device %s in acl.json is neither zero nor positive integer.",
                            defaultDeviceIdStr.c_str());
             return ACL_ERROR_INVALID_PARAM;
@@ -300,6 +328,7 @@ namespace acl {
         std::string eventModeStr;
         aclError ret = acl::JsonParser::ParseJsonFromFile(fileName, js);
         if (ret != ACL_SUCCESS) {
+            // TODO  降级为log日志
             ACL_LOG_INNER_ERROR("[Parse][JsonFromFile]parse json from file[%s] failed, errorCode = %d", fileName, ret);
             return ret;
         }
@@ -323,6 +352,7 @@ namespace acl {
             ACL_LOG_ERROR("event_mode value [%s] in json is not a valid integer.", eventModeStr.c_str());
             const char_t *argList[] = {"param", "value", "reason"};
             const char_t *argVal[] = {"event_mode", eventModeStr.c_str(), "only support [0,1]"};
+            // TODO 修改成对应的错误码上报
             acl::AclErrorLogManager::ReportInputErrorWithChar(acl::INVALID_PARAM_MSG,
                 argList, argVal, 3U);
             return ACL_ERROR_INVALID_PARAM;
@@ -387,6 +417,7 @@ namespace acl {
 
         auto ret = acl::JsonParser::GetJsonCtxByKey(fileName, fifoSizeStr, typeName,  found);
         if (ret != ACL_SUCCESS) {
+            // TODO 上报ErrMSG
             ACL_LOG_INNER_ERROR("can not parse config from file[%s], config[%s], errorCode = %d", fileName, typeName.c_str(), ret);
             return ret;
         }
@@ -396,6 +427,7 @@ namespace acl {
 
         std::regex reg("[1-9]\\d*");
         if (!std::regex_match(fifoSizeStr, reg)) {
+            // TODO 上报ErrMSG 待评审
             ACL_LOG_ERROR("fifoSize %s in acl.json is not a positive integer.", fifoSizeStr.c_str());
             return ACL_ERROR_INVALID_PARAM;
         }
