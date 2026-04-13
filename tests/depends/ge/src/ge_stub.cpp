@@ -202,6 +202,10 @@ void  MockFunctionTest::ResetToDefaultMock() {
         return aclStub::GetErrMgrErrorMessage();});
     ON_CALL(*this, rtHostMemMapCapabilities).WillByDefault([this](uint32_t deviceId, rtHacType hacType, rtHostMemMapCapability *capabilities) {
         return aclStub::rtHostMemMapCapabilities(deviceId, hacType, capabilities);});
+    ON_CALL(*this, mmRealPath).WillByDefault([this](const CHAR *path, CHAR *realPath, INT32 maxLen) {
+        return aclStub::mmRealPath(path, realPath, maxLen);});
+    ON_CALL(*this, mmStatGet).WillByDefault([this](const CHAR *path, mmStat_t *buffer) {
+        return aclStub::mmStatGet(path, buffer);});
 }
 
 

@@ -36,6 +36,12 @@
 
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
+#include "mockcpp/mockcpp.hpp"
+#include <errno.h>
+
+#ifndef EOK
+#define EOK 0
+#endif
 
 using namespace testing;
 using namespace std;
@@ -1873,8 +1879,28 @@ TEST_F(UTEST_ACL_Runtime, aclrtGetGroupInfoDetailTest)
     EXPECT_EQ(aclrtGetGroupInfoDetail(groupInfo, 2, ACL_GROUP_ASQNUM_INT,
         (void *)(&activeStreamNum), 4, &param_ret_size), ACL_ERROR_INVALID_PARAM);
 
-    EXPECT_EQ(aclrtGetGroupInfoDetail(groupInfo, 1, static_cast<aclrtGroupAttr>(6),
+EXPECT_EQ(aclrtGetGroupInfoDetail(groupInfo, 1, static_cast<aclrtGroupAttr>(6),
         (void *)(&activeStreamNum), 4, &param_ret_size), ACL_ERROR_INVALID_PARAM);
+
+    EXPECT_EQ(aclrtDestroyGroupInfo(groupInfo), ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtGetGroupInfoDetail_Fail_ValueLenTooSmall)
+{
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtGetGroupCount(_))
+        .WillRepeatedly(Return(RT_ERROR_NONE));
+
+    aclrtGroupInfo *groupInfo = aclrtCreateGroupInfo();
+    uint32_t value = 0;
+    size_t param_ret_size = 0;
+
+    // case: valueLen = 1 is smaller than required size (sizeof(uint32_t) = 4)
+    EXPECT_EQ(aclrtGetGroupInfoDetail(groupInfo, 0, ACL_GROUP_AICORE_INT,
+        (void *)(&value), 1, &param_ret_size), ACL_ERROR_INVALID_PARAM);
+
+    // case: valueLen = 2 is smaller than required size (sizeof(uint32_t) = 4)
+    EXPECT_EQ(aclrtGetGroupInfoDetail(groupInfo, 0, ACL_GROUP_AIV_INT,
+        (void *)(&value), 2, &param_ret_size), ACL_ERROR_INVALID_PARAM);
 
     EXPECT_EQ(aclrtDestroyGroupInfo(groupInfo), ACL_SUCCESS);
 }
@@ -3058,7 +3084,55 @@ TEST_F(UTEST_ACL_Runtime, get_allocation_granularity_failed_with_granularity_nul
   prop.memAttr = ACL_HBM_MEM_NORMAL;
   aclrtMemGranularityOptions option = ACL_RT_MEM_ALLOC_GRANULARITY_MINIMUM;
 
-  aclError ret = aclrtMemGetAllocationGranularity(&prop, option, nullptr);
+aclError ret = aclrtMemGetAllocationGranularity(&prop, option, nullptr);
+  EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, get_allocation_granularity_failed_with_device_alloc_ddr_mem_huge)
+{
+  aclrtPhysicalMemProp prop = {};
+  prop.location.type = ACL_MEM_LOCATION_TYPE_DEVICE;
+  prop.memAttr = ACL_DDR_MEM_HUGE;
+  aclrtMemGranularityOptions option = ACL_RT_MEM_ALLOC_GRANULARITY_MINIMUM;
+  size_t granularity = 0UL;
+
+  aclError ret = aclrtMemGetAllocationGranularity(&prop, option, &granularity);
+  EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, get_allocation_granularity_failed_with_device_alloc_ddr_mem_normal)
+{
+  aclrtPhysicalMemProp prop = {};
+  prop.location.type = ACL_MEM_LOCATION_TYPE_DEVICE;
+  prop.memAttr = ACL_DDR_MEM_NORMAL;
+  aclrtMemGranularityOptions option = ACL_RT_MEM_ALLOC_GRANULARITY_MINIMUM;
+  size_t granularity = 0UL;
+
+  aclError ret = aclrtMemGetAllocationGranularity(&prop, option, &granularity);
+  EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, get_allocation_granularity_failed_with_device_alloc_ddr_mem_p2p_huge)
+{
+  aclrtPhysicalMemProp prop = {};
+  prop.location.type = ACL_MEM_LOCATION_TYPE_DEVICE;
+  prop.memAttr = ACL_DDR_MEM_P2P_HUGE;
+  aclrtMemGranularityOptions option = ACL_RT_MEM_ALLOC_GRANULARITY_MINIMUM;
+  size_t granularity = 0UL;
+
+  aclError ret = aclrtMemGetAllocationGranularity(&prop, option, &granularity);
+  EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, get_allocation_granularity_failed_with_device_alloc_ddr_mem_p2p_normal)
+{
+  aclrtPhysicalMemProp prop = {};
+  prop.location.type = ACL_MEM_LOCATION_TYPE_DEVICE;
+  prop.memAttr = ACL_DDR_MEM_P2P_NORMAL;
+  aclrtMemGranularityOptions option = ACL_RT_MEM_ALLOC_GRANULARITY_MINIMUM;
+  size_t granularity = 0UL;
+
+  aclError ret = aclrtMemGetAllocationGranularity(&prop, option, &granularity);
   EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
@@ -5065,6 +5139,18 @@ TEST_F(UTEST_ACL_Runtime, aclrtReduceAsync_success)
     EXPECT_EQ(ret, ACL_SUCCESS);
 }
 
+TEST_F(UTEST_ACL_Runtime, aclrtReduceAsync_failed_with_unsupported_data_type)
+{
+    void *dst = reinterpret_cast<void *>(0x04);
+    void *src = reinterpret_cast<void *>(0x04);
+    uint64_t count = 10;
+    aclrtReduceKind kind = ACL_RT_MEMCPY_SDMA_AUTOMATIC_SUM;
+    aclDataType type = ACL_INT64;
+
+    auto ret = aclrtReduceAsync(dst, src, count, kind, type, nullptr, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
 TEST_F(UTEST_ACL_Runtime, aclrtGetDeviceResLimit_failed_with_invalid_args)
 {
     const int32_t deviceId = 0x01;
@@ -5575,8 +5661,43 @@ TEST_F(UTEST_ACL_Runtime, aclrtAllocBuf_success)
     aclrtMbuf mbuf = nullptr;
     size_t size = 1;
     const auto ret = aclrtAllocBuf(&mbuf, size);
-    EXPECT_EQ(ret, ACL_SUCCESS);
+EXPECT_EQ(ret, ACL_SUCCESS);
     EXPECT_EQ(aclrtFreeBuf(mbuf), ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtGetBufUserData_failed_with_size_offset_exceed_max)
+{
+    aclrtMbuf mbuf = reinterpret_cast<aclrtMbuf>(0x01);
+    char data[100] = {0};
+    size_t size = 50;
+    size_t offset = 50;  // size + offset = 100 > MEM_SIZE_MAX(96)
+
+    auto ret = aclrtGetBufUserData(mbuf, data, size, offset);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtGetBufUserData_failed_with_memcpy_s_failed)
+{
+    aclrtMbuf mbuf = reinterpret_cast<aclrtMbuf>(0x01);
+    char data[100] = {0};
+    size_t size = 10;
+    size_t offset = 0;
+    void *tmpDataPtr = reinterpret_cast<void *>(0x1000);
+    uint64_t bufSize = 100;
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMbufGetPrivInfo(_, _, _))
+        .WillOnce([](rtMbufPtr_t mbuf, void **priv, uint64_t *size) {
+            *priv = tmpDataPtr;
+            *size = bufSize;
+            return RT_ERROR_NONE;
+        });
+
+    MOCKER(memcpy_s).stubs().will(returnValue(EINVAL));
+
+    auto ret = aclrtGetBufUserData(mbuf, data, size, offset);
+    EXPECT_EQ(ret, ACL_ERROR_FAILURE);
+
+    GlobalMockObject::verify();
 }
 
 TEST_F(UTEST_ACL_Runtime, aclrtBinaryLoadFromData_failed_with_invalid_args)

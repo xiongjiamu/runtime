@@ -14,6 +14,7 @@
 #include <iostream>
 #include <fstream>
 #include <cstdarg>
+#include <sys/stat.h>
 
 #include "dlog_pub.h"
 #include "plog.h"
@@ -2657,6 +2658,44 @@ TEST_F(UTEST_ACL_Common, GetMaxNestedLayers_with_large_length)
     acl::JsonParser::GetMaxNestedLayers(fileName, length, maxObjDepth, maxArrayDepth);
     EXPECT_TRUE(maxObjDepth == 1000000000UL);
     EXPECT_TRUE(maxArrayDepth == 1000000000UL);
+}
+
+TEST_F(UTEST_ACL_Common, ParseJsonFromFile_failed_with_not_regular_file)
+{
+    nlohmann::json js;
+    const char_t* fileName = ACL_BASE_DIR "/tests/ut/acl/json/testDepth.json";
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), mmRealPath(_, _, _))
+        .WillOnce([](const CHAR *path, CHAR *realPath, INT32 maxLen) {
+            strncpy(realPath, path, maxLen);
+            return EN_OK;
+        });
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), mmStatGet(_, _))
+        .WillOnce([](const CHAR *path, mmStat_t *buffer) {
+            buffer->st_mode = S_IFDIR;
+            buffer->st_size = 100;
+            return EN_OK;
+        });
+    aclError ret = acl::JsonParser::ParseJsonFromFile(fileName, js);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_FILE);
+}
+
+TEST_F(UTEST_ACL_Common, ParseJsonFromFile_failed_with_file_size_exceed)
+{
+    nlohmann::json js;
+    const char_t* fileName = ACL_BASE_DIR "/tests/ut/acl/json/testDepth.json";
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), mmRealPath(_, _, _))
+        .WillOnce([](const CHAR *path, CHAR *realPath, INT32 maxLen) {
+            strncpy(realPath, path, maxLen);
+            return EN_OK;
+        });
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), mmStatGet(_, _))
+        .WillOnce([](const CHAR *path, mmStat_t *buffer) {
+            buffer->st_mode = S_IFREG;
+            buffer->st_size = 20 * 1024 * 1024;  // 20MB, exceed MAX_CONFIG_FILE_BYTE
+            return EN_OK;
+        });
+    aclError ret = acl::JsonParser::ParseJsonFromFile(fileName, js);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_FILE);
 }
 
 TEST_F(UTEST_ACL_Common, GetJsonCtxByKey_failed)

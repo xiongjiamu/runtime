@@ -27,6 +27,30 @@ INT32 aclStub::mmDladdr(VOID *addr, mmDlInfo *info)
     return 0;
 }
 
+INT32 aclStub::mmRealPath(const CHAR *path, CHAR *realPath, INT32 maxLen)
+{
+    if (path == nullptr || realPath == nullptr || maxLen < MMPA_MAX_PATH) {
+        return EN_INVALID_PARAM;
+    }
+    char *ptr = realpath(path, realPath);
+    if (ptr == nullptr) {
+        return EN_ERROR;
+    }
+    return EN_OK;
+}
+
+INT32 aclStub::mmStatGet(const CHAR *path, mmStat_t *buffer)
+{
+    if ((path == nullptr) || (buffer == nullptr)) {
+        return EN_INVALID_PARAM;
+    }
+    INT32 ret = stat(path, buffer);
+    if (ret != EN_OK) {
+        return EN_ERROR;
+    }
+    return EN_OK;
+}
+
 INT32 mmScandir(const CHAR *path, mmDirent ***entryList, mmFilter filterFunc,  mmSort sort)
 {
     return 0;
@@ -69,28 +93,12 @@ INT32 mmAccess2(const CHAR *pathName, INT32 mode)
 
 INT32 mmRealPath(const CHAR *path, CHAR *realPath, INT32 realPathLen)
 {
-    INT32 ret = EN_OK;
-    if (path == nullptr || realPath == nullptr || realPathLen < MMPA_MAX_PATH) {
-        return EN_INVALID_PARAM;
-    }
-    char *ptr = realpath(path, realPath);
-    if (ptr == nullptr) {
-        ret = EN_ERROR;
-    }
-    return ret;
+    return MockFunctionTest::aclStubInstance().mmRealPath(path, realPath, realPathLen);
 }
 
 INT32 mmStatGet(const CHAR *path,  mmStat_t *buffer)
 {
-    if ((path == nullptr) || (buffer == nullptr)) {
-        return EN_INVALID_PARAM;
-    }
-
-    INT32 ret = stat(path, buffer);
-    if (ret != EN_OK) {
-        return EN_ERROR;
-    }
-    return EN_OK;
+    return MockFunctionTest::aclStubInstance().mmStatGet(path, buffer);
 }
 
 INT32 mmGetErrorCode()

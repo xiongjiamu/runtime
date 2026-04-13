@@ -552,6 +552,8 @@ public:
     virtual void *mmAlignMalloc(mmSize mallocSize, mmSize alignSize);
     virtual INT32 mmAccess2(const CHAR *pathName, INT32 mode);
     virtual INT32 mmDladdr(VOID *addr, mmDlInfo *info);
+    virtual INT32 mmRealPath(const CHAR *path, CHAR *realPath, INT32 maxLen);
+    virtual INT32 mmStatGet(const CHAR *path, mmStat_t *buffer);
 };
 
 class MockFunctionTest : public aclStub
@@ -1035,5 +1037,7 @@ public:
     MOCK_METHOD2(mmAlignMalloc, void *(mmSize mallocSize, mmSize alignSize));
     MOCK_METHOD2(mmAccess2, INT32(const CHAR *pathName, INT32 mode));
     MOCK_METHOD2(mmDladdr, INT32(VOID *addr, mmDlInfo *info));
+    MOCK_METHOD3(mmRealPath, INT32(const CHAR *path, CHAR *realPath, INT32 maxLen));
+    MOCK_METHOD2(mmStatGet, INT32(const CHAR *path, mmStat_t *buffer));
 
 };
