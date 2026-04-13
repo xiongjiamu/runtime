@@ -78,6 +78,7 @@ namespace {
 #ifdef __GNUC__
         const char *socName = aclrtGetSocNameImpl();
         if (socName == nullptr) {
+            // TODO 上报ErrMsg
             ACL_LOG_ERROR("Init SocVersion failed");
             return ACL_ERROR_INTERNAL_ERROR;
         }
@@ -273,6 +274,7 @@ aclError HandleErrorManagerConfig(const char_t *const configPath, error_message:
         bool found = false;
         auto ret = acl::JsonParser::GetJsonCtxByKey(configPath, strConfig, ACL_ERR_MSG_CONFIG_NAME, found);
         if (ret != ACL_SUCCESS) {
+            // TODO 待评审 上报ErrMsg
             ACL_LOG_INNER_ERROR("can not parse err_msg config from file[%s], errorCode = %d", configPath, ret);
             return ret;
         }
@@ -286,6 +288,7 @@ aclError HandleErrorManagerConfig(const char_t *const configPath, error_message:
             error_mode = error_message::ErrorMessageMode::PROCESS_MODE;
         } else {
             ACL_LOG_INNER_ERROR("err_msg mode config is invalid %s", strConfig.c_str());
+            // TODO 待评审 上报ErrMsg
             return ACL_ERROR_INVALID_PARAM;
         }
     }
@@ -300,6 +303,7 @@ aclError HandleEventModeConfig(const char_t *const configPath) {
 
     auto ret = acl::JsonParser::GetEventModeFromFile(configPath, event_mode, found);
     if (ret != ACL_SUCCESS) {
+        // TODO 待评审 上报ErrMsg
         ACL_LOG_ERROR("Can not parse event mode config from file[%s], errorCode = %d", configPath, ret);
         return ret;
     }
@@ -367,6 +371,7 @@ void GetAllPackageVersion()
 
 aclError aclInitImpl(const char *configPath)
 {
+    // TODO configPath空指针校验！ 是否支持空地址？
     ACL_LOG_INFO("start to execute aclInit");
     const std::unique_lock<std::recursive_mutex> lk(acl::GetAclInitMutex());
 
@@ -374,12 +379,14 @@ aclError aclInitImpl(const char *configPath)
     if (aclInitRefCount > 0) {
         aclInitRefCount++;
         ACL_LOG_INFO("repeatedly initialized, new aclInitRefCount: %lu", aclInitRefCount);
+        // TODO 上报ErrMsg
         return ACL_ERROR_REPEAT_INITIALIZE;
     }
 
     std::string configStr;
     auto ret = acl::GetStrFromConfigPath(configPath, configStr);
     if (ret != ACL_SUCCESS) {
+        // TODO 上报ErrMsg
       ACL_LOG_INNER_ERROR("Get Content from configPath failed, ret=%d", ret);
       return ret;
     }
@@ -476,6 +483,7 @@ aclError aclInitImpl(const char *configPath)
     }
 
     // get socVersion
+    // TODO 已完成 OK
     const char *socName = aclrtGetSocNameImpl();
     if (socName == nullptr) {
         ACL_LOG_INNER_ERROR("[Init][Version]init soc version failed.");
@@ -494,6 +502,7 @@ aclError aclInitImpl(const char *configPath)
     if (acl::IsEnableAutoUCMemeory()) {
         ACL_LOG_INFO("register kernel launch fill function in aclInit");
         auto rtRegErr = rtRegKernelLaunchFillFunc("g_opSystemRunCfg", acl::UpdateOpSystemRunCfg);
+        // TODO 已排查 OK
         if (rtRegErr != RT_ERROR_NONE) {
             if (rtRegErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
                 ACL_LOG_WARN("can not register kernel launch fill function, feature not support.");
@@ -607,6 +616,7 @@ aclError aclFinalizeImpl()
     ACL_LOG_INFO("start to execute aclFinalize");
     const std::unique_lock<std::recursive_mutex> lk(acl::GetAclInitMutex());
     if (aclFinalizeFlag) {
+        // TODO 上报ErrMSG
         ACL_LOG_INNER_ERROR("[Finalize][Acl]repeatedly finalized");
         return ACL_ERROR_REPEAT_FINALIZE;
     }
@@ -666,6 +676,7 @@ bool ParseVersionInfo(const std::string &path, std::string &versionInfo)
 {
     std::ifstream ifs(path, std::ifstream::in);
     if (!ifs.is_open()) {
+        // TODO 上报ErrMsg
         ACL_LOG_ERROR("[Check]Open file [%s] failed, reason is [%s].", path.c_str(), strerror(errno));
         return false;
     }
@@ -764,6 +775,7 @@ aclError GetCANNVersionInternal(const aclCANNPackageName name, aclCANNPackageVer
         versionInfoPath = installPath + "/" + pkgNameAlternative + "/version.info";
         ACL_LOG_INFO("[Check]use Alternative versionInfoPath [%s].", versionInfoPath.c_str());
         if (!IsFileExist(versionInfoPath)) {
+            // TODO 上报ErrMsg
             ACL_LOG_WARN("[Check]versionInfoPath [%s] does not exist.", versionInfoPath.c_str());
             return ACL_ERROR_INVALID_FILE;
         }
@@ -771,6 +783,7 @@ aclError GetCANNVersionInternal(const aclCANNPackageName name, aclCANNPackageVer
 
     std::string versionInfo;
     if (!ParseVersionInfo(versionInfoPath, versionInfo)) {
+        // TODO 上报ErrMsg
         ACL_LOG_ERROR("[Check]failed to parse versionInfo, the versionInfoPath is [%s].",
             versionInfoPath.c_str());
         return ACL_ERROR_INVALID_FILE;
@@ -821,6 +834,9 @@ aclError aclsysGetCANNVersionImpl(aclCANNPackageName name, aclCANNPackageVersion
             break;
         default:
             ACL_LOG_ERROR("[Check]package name enum id [%d] is invalid.", (int32_t)name);
+            acl::AclErrorLogManager::ReportInputError("EH0007",
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({__func__, std::to_string(name).c_str(), "name", "[ACL_PKG_NAME_CANN, ACL_PKG_NAME_DRIVER]"}));
             ret = ACL_ERROR_INVALID_PARAM;
             break;
     }
@@ -959,6 +975,7 @@ aclError GetPkgVersionContent(const char *pkgName, std::string &versionContent) 
     return ret;
 }
 
+// TODO
 aclError aclsysGetVersionStrImpl(char *pkgName, char *versionStr)
 {
     ACL_LOG_INFO("start to execute aclsysGetVersionStr.");
@@ -1282,8 +1299,17 @@ aclError aclGetDeviceCapabilityImpl(uint32_t deviceId, aclDeviceInfo deviceInfo,
         ACL_LOG_CALL_ERROR("get device count failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
-    // currently check only, deviceId with [0, count - 1]
-    ACL_CHECK_LESS_UINT(deviceId, static_cast<uint32_t>(count - 1));
+    // curretlny check only, deviceId with [0, count - 1]
+    if (deviceId > static_cast<uint32_t>(count - 1)) {
+        ACL_LOG_ERROR("%s failed because deviceID %u greater than deviceNum %d.",
+            __func__, deviceId, count);
+        std::string errMsg = acl::AclErrorLogManager::FormatStr("deviceID %u greater than deviceNum %d.", deviceId, count);
+        acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(deviceId).c_str(), "deviceId", errMsg.c_str()}));
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
     const std::map<aclDeviceInfo, std::string> infoTypeToKey = {
         {ACL_DEVICE_INFO_AI_CORE_NUM, "ai_core_cnt"},
         {ACL_DEVICE_INFO_VECTOR_CORE_NUM, "vector_core_cnt"},

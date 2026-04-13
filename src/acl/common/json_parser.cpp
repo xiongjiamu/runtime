@@ -73,7 +73,13 @@ namespace acl {
         }
 
         char_t *pBuffer = new(std::nothrow) char_t[length];
-        ACL_REQUIRES_NOT_NULL_RET_VOID(pBuffer);
+        if (pBuffer == nullptr) {
+            ACL_LOG_INNER_ERROR("[Check][Malloc]Allocate memory failed, bufferSize=%zu.", length);
+            acl::AclErrorLogManager::ReportInputError("EH0010",
+                std::vector<const char *>({"buf_size"}),
+                std::vector<const char *>({std::to_string(length).c_str()}));
+            return;
+        }
         const std::shared_ptr<char_t> buffer(pBuffer, [](char_t *const deletePtr) { delete[] deletePtr; });
 
         std::ifstream fin(fileName);
@@ -262,6 +268,7 @@ namespace acl {
         std::string enableFlagStr, defaultDeviceIdStr;
         aclError ret = acl::JsonParser::ParseJsonFromFile(fileName, js);
         if (ret != ACL_SUCCESS) {
+            // TODO 上报ErrMsg
             ACL_LOG_INNER_ERROR("[Parse][JsonFromFile]parse default config from file[%s] failed, errorCode = %d", fileName, ret);
             return ret;
         }
@@ -279,12 +286,14 @@ namespace acl {
 
             defaultDeviceIdStr = JsonParser::GetCfgStrByKey(jsDefaultDeviceConfig, ACL_JSON_DEFAULT_DEVICE_ID);
         } catch (const nlohmann::json::exception &e) {
+            // TODO 上报ErrMsg
             ACL_LOG_INNER_ERROR("parse config file [%s], exception: %s", fileName, e.what());
             return ACL_ERROR_INTERNAL_ERROR;
         }
 
         std::regex reg("0|[1-9]\\d*");
         if (!std::regex_match(defaultDeviceIdStr, reg)) {
+            // TODO 上报ErrMsg 配置的deviceId不合法
             ACL_LOG_ERROR("default_device %s in acl.json is neither zero nor positive integer.",
                            defaultDeviceIdStr.c_str());
             return ACL_ERROR_INVALID_PARAM;
@@ -387,6 +396,7 @@ namespace acl {
 
         auto ret = acl::JsonParser::GetJsonCtxByKey(fileName, fifoSizeStr, typeName,  found);
         if (ret != ACL_SUCCESS) {
+            // TODO 上报ErrMSG
             ACL_LOG_INNER_ERROR("can not parse config from file[%s], config[%s], errorCode = %d", fileName, typeName.c_str(), ret);
             return ret;
         }

@@ -154,6 +154,7 @@ namespace acl {
                 noValidConfig = true;
                 ret = HandleProfilingCommand(strConfig, configFileFlag, noValidConfig);
                 if (ret != ACL_SUCCESS) {
+                    // TODO 上报ErrMsg
                     ACL_LOG_INNER_ERROR("[Handle][Command]handle profiling command failed, errorCode = %d", ret);
                 }
                 return ret;
