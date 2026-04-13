@@ -60,37 +60,6 @@ protected:
     }
 };
 
-TEST_F(ChipELFTest, ELF_UPDATE_FUNC_TYPE_BY_PROG_TYPE)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtChipType_t chipType = rtInstance->GetChipType();
-
-    ElfKernelInfo kernelInfo;
-    kernelInfo.funcType = KERNEL_FUNCTION_TYPE_INVALID;
-    bool isUpdate = false;
-    uint32_t progType = Program::MACH_AI_CPU;
-
-    isUpdate = true;
-    rtInstance->SetChipType(CHIP_DAVID);
-    GlobalContainer::SetRtChipType(CHIP_DAVID);
-    UpdateFuncTypeByProgType(&kernelInfo, progType, &isUpdate);
-    EXPECT_EQ(kernelInfo.funcType, KERNEL_FUNCTION_TYPE_INVALID);
-    EXPECT_EQ(isUpdate, false);
-
-    isUpdate = true;
-    progType = Program::MACH_AI_CORE;
-    UpdateFuncTypeByProgType(&kernelInfo, progType, &isUpdate);
-    EXPECT_EQ(kernelInfo.funcType, KERNEL_FUNCTION_TYPE_AIC);
-    EXPECT_EQ(isUpdate, true);
-
-    progType = Program::MACH_AI_VECTOR;
-    UpdateFuncTypeByProgType(&kernelInfo, progType, &isUpdate);
-    EXPECT_EQ(kernelInfo.funcType, KERNEL_FUNCTION_TYPE_AIV);
-    EXPECT_EQ(isUpdate, true);
-    rtInstance->SetChipType(chipType);
-    GlobalContainer::SetRtChipType(chipType);
-}
-
 TEST_F(ChipELFTest, UpdateKernelsInfoMiniV3)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
@@ -786,8 +755,7 @@ TEST_F(ChipELFTest, ELF_Process_Object_14)
     GlobalContainer::SetRtChipType(CHIP_DC);
 
     elfData = new rtElfData;
-    bool isSupportMix = false;
-    kernels = ProcessObject((char_t *)bindata, elfData, 0, &isSupportMix);
+    kernels = ProcessObject((char_t *)bindata, elfData, 0);
     EXPECT_EQ(elfData->kernel_num, 8);
     if(NULL != elfData->section_headers)
     {

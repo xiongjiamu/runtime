@@ -43,15 +43,15 @@ struct BatchProcCpuOpFromBufArgs {
 };
 #pragma pack(pop)
 
-Program::Program(const uint32_t progMachine)
+Program::Program(const rtKernelAttrType kernelAttrType)
     : NoCopy(),
       KernelTable_(nullptr),
       kernelCount_(0U),
       kernelPos_(0U),
-      isSupportMix_(false),
       binary_(nullptr),
       binarySize_(0UL),
-      machine_(progMachine),
+      machine_(0UL),
+      defaultBinaryType_(kernelAttrType),
       kernelNames_(),
       progId_(UINT32_MAX),
       progType_(PLAIN_PROGRAM),
@@ -700,12 +700,13 @@ rtError_t Program::FreeKernelLiteralNameDevMem(const Device *const device)
     return RT_ERROR_NONE;
 }
 
-PlainProgram::PlainProgram(uint32_t const machine) : Program(machine)
+PlainProgram::PlainProgram(const rtKernelAttrType kernelAttrType) : Program(kernelAttrType)
 {
     SetType(Program::PLAIN_PROGRAM);
 }
 
-PlainProgram::PlainProgram(const KernelRegisterType kernelRegType, const uint32_t machine) : Program(machine)
+PlainProgram::PlainProgram(const KernelRegisterType kernelRegType,
+    const rtKernelAttrType kernelAttrType) : Program(kernelAttrType)
 {
     SetKernelRegType(kernelRegType);
 }
@@ -892,7 +893,7 @@ rtError_t Program::RegisterSingleCpuKernel(const char *const funcName, const cha
     return RT_ERROR_NONE;
 }
 
-ElfProgram::ElfProgram(const uint32_t machine) : Program(machine)
+ElfProgram::ElfProgram(const rtKernelAttrType kernelAttrType) : Program(kernelAttrType)
 {
     kernels_ = nullptr;
     SetType(Program::ELF_PROGRAM);
@@ -930,7 +931,7 @@ rtError_t ElfProgram::ParserBinary()
     static const std::string property("exclusive");
 
     elfData_->obj_size = binarySize_;
-    kernels_ = ProcessObject(RtPtrToPtr<char_t *>(binary_), elfData_, Machine(), &isSupportMix_);
+    kernels_ = ProcessObject(RtPtrToPtr<char_t *>(binary_), elfData_, Machine());
     NULL_PTR_RETURN_MSG_OUTER(kernels_, RT_ERROR_INVALID_VALUE);
 
     const Runtime * const rtInstance = Runtime::Instance();
@@ -1123,13 +1124,14 @@ rtError_t ElfProgram::ParseTilingKey(const std::string &kernelName, uint64_t &ti
 
 static void SwapMixKernelOffsetAndLength(Kernel * const kernelTmp, const RtKernel * const kernel)
 {
+    const RtKernelMetaInfo * const metaInfo = &(kernel->metaInfo);
     // swap offset
     kernelTmp->SetOffset2(kernelTmp->Offset_());
     kernelTmp->SetOffset(static_cast<uint32_t>(kernel->offset));
 
     // swap minStackSize
     kernelTmp->SetMinStackSize2(kernelTmp->GetMinStackSize1());
-    kernelTmp->SetMinStackSize1(kernel->minStackSize);
+    kernelTmp->SetMinStackSize1(metaInfo->minStackSize);
 
     // swap length
     uint32_t kernelLen1;
@@ -1256,28 +1258,22 @@ void ElfProgram::AdaptKernelAttrType(const RtKernel * const kernelInput, Kernel 
 
 void ElfProgram::SetKernelAttribute(const RtKernel * const kernel, Kernel * const kernelObj, const uint32_t kernelType)
 {
-    AdaptKernelAttrType(kernel, kernelObj);
+    /* kernelAttrType待适配，TODO */
+    const RtKernelMetaInfo * const metaInfo = &(kernel->metaInfo);
     const uint32_t nameOffset = AppendKernelName(kernel->name);
     kernelObj->SetNameOffset(nameOffset);
-    kernelObj->SetDfxSize(kernel->dfxSize);
-    kernelObj->SetDfxAddr(kernel->dfxAddr);
-    kernelObj->SetElfDataFlag(kernel->elfDataFlag);
+    kernelObj->SetDfxSize(metaInfo->dfxSize);
+    kernelObj->SetDfxAddr(metaInfo->dfxAddr);
+    kernelObj->SetElfDataFlag(metaInfo->elfDataFlag);
     kernelObj->SetKernelLength1(static_cast<uint32_t>(kernel->length));
-    kernelObj->SetMinStackSize1(kernel->minStackSize);
-    kernelObj->SetUserParaNum(kernel->userArgsNum);
-    kernelObj->SetKernelVfType_(kernel->kernelVfType);
-    kernelObj->SetShareMemSize_(kernel->shareMemSize);
-    kernelObj->SetSchedMode(kernel->schedMode);
-    kernelObj->SetFunctionEntryType(kernel->funcEntryType);
-
-    // only kernel with metainfo contains these info
-    if (Machine() == Program::MACH_AI_MIX_KERNEL) {
-        kernelObj->SetFuncType(kernel->funcType);
-        kernelObj->SetKernelType_(kernelType);
-        kernelObj->SetTaskRation(kernel->taskRation);
-    } else {
-        kernelObj->SetKernelType_(Machine());
-    }
+    kernelObj->SetMinStackSize1(metaInfo->minStackSize);
+    kernelObj->SetUserParaNum(metaInfo->userArgsNum);
+    kernelObj->SetKernelVfType_(metaInfo->kernelVfType);
+    kernelObj->SetShareMemSize_(metaInfo->shareMemSize);
+    kernelObj->SetSchedMode(metaInfo->schedMode);
+    kernelObj->SetFunctionEntryType(metaInfo->funcEntryType);
+    kernelObj->SetFuncType(metaInfo->funcType);
+    kernelObj->SetTaskRation(metaInfo->taskRation);
 
     uint16_t sysParamNum = 0U;
     if (kernelObj->IsSupportOverFlow()) {
@@ -1286,7 +1282,7 @@ void ElfProgram::SetKernelAttribute(const RtKernel * const kernel, Kernel * cons
     const Runtime * const runtime = Runtime::Instance();
     NULL_PTR_RETURN_DIRECTLY(runtime);
     if ((IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_TASK_FFTS_PLUS)) &&
-        !IsMetaFlagSupprotFfts() && (IsSupportInterCoreSync() || (kernel->crossCoreSync == FUNC_USE_SYNC) ||
+        !IsMetaFlagSupprotFfts() && (IsSupportInterCoreSync() || (metaInfo->crossCoreSync == FUNC_USE_SYNC) ||
         (kernelObj->GetMixType() != NO_MIX))) {
         kernelObj->SetIsNeedSetFftsAddrInArg(true);
         sysParamNum++;
@@ -1298,19 +1294,6 @@ void ElfProgram::SetKernelAttribute(const RtKernel * const kernel, Kernel * cons
         kernelObj->IsNeedSetFftsAddrInArg(), kernelObj->IsSupportOverFlow(), kernelObj->ElfDataFlag());
 
     return;
-}
-
-void ElfProgram::DegenerateMixType(uint8_t &mixType) const
-{
-    if (!IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_KERNEL_MIX_DEGENERATE)) {
-        return;
-    }
-    if ((mixType == static_cast<uint8_t>(MIX_AIC)) || (mixType == static_cast<uint8_t>(MIX_AIV))) {
-        if (GetDegenerateFlag()) {
-            RT_LOG(RT_LOG_DEBUG, "The current mixType is %d, degenerate to NO_MIX", mixType);
-            mixType = static_cast<uint8_t>(NO_MIX);
-        }
-    }
 }
 
 rtError_t ElfProgram::CreateNewKernel(const RtKernel * const kernel, const std::string &kernelName,
@@ -1395,9 +1378,6 @@ rtError_t ElfProgram::UnifiedOneKernelRegister(const RtKernel * const kernel)
             return RT_ERROR_INVALID_VALUE;
         }
 
-        // Degenerate to NO_MIX by flag(__CCE_KernelMetaData)
-        DegenerateMixType(mixType);
-
         if (FindAndProcMixKernel(kernel, kernelName, mixType, MIX_KERNEL_PROC_V1)) {
             return RT_ERROR_NONE;
         }
@@ -1440,11 +1420,6 @@ rtError_t ElfProgram::UnifiedOneKernelRegister(const RtKernel * const kernel)
 
 rtError_t ElfProgram::UnifiedKernelRegister()
 {
-    if ((kernels_ == nullptr) || (GetKernelsCount() == 0U)) {
-        RT_LOG(RT_LOG_INFO, "kernels is empty, kernelCount=%u", GetKernelsCount());
-        return RT_ERROR_NONE;
-    }
-
     rtError_t error = RegisterAllKernelCommon();
     ERROR_RETURN(error, "register all kernel failed, retCode=%#x.", static_cast<uint32_t>(error));
 
@@ -1828,8 +1803,9 @@ std::string ElfProgram::AdjustKernelName(const std::string kernelName) const
 void ElfProgram::GetKernelTypeAndMixTypeByMetaInfo(const RtKernel * const elfkernelInfo,
     rtKernelAttrType &kernelAttrType, uint8_t &mixType)
 {
-    uint32_t funcType = elfkernelInfo->funcType;
-    uint32_t crossCoreSync = elfkernelInfo->crossCoreSync;
+    const RtKernelMetaInfo * const metaInfo = &(elfkernelInfo->metaInfo);
+    uint32_t funcType = metaInfo->funcType;
+    uint32_t crossCoreSync = metaInfo->crossCoreSync;
     std::string kernelName = elfkernelInfo->name;
     const std::string mixAicName = "_mix_aic";
     const std::string mixAivName = "_mix_aiv";
@@ -1904,6 +1880,7 @@ void ElfProgram::GetKernelTypeAndMixTypeByName(const std::string kernelName,
 rtError_t ElfProgram::GetKernelTypeAndMixType(const RtKernel * const elfkernelInfo,
     rtKernelAttrType &kernelAttrType, uint8_t &mixType)
 {
+    const RtKernelMetaInfo * const metaInfo = &(elfkernelInfo->metaInfo);
     kernelAttrType = RT_KERNEL_ATTR_TYPE_INVALID;
     mixType = static_cast<uint8_t>(NO_MIX);
     rtError_t error = GetKernelTypeAndMixTypeByMetaInfo(elfkernelInfo, kernelAttrType, mixType);
@@ -1911,23 +1888,24 @@ rtError_t ElfProgram::GetKernelTypeAndMixType(const RtKernel * const elfkernelIn
 
     COND_RETURN_INFO((kernelAttrType != RT_KERNEL_ATTR_TYPE_INVALID), RT_ERROR_NONE,
         "Get kernel type success, kerneName=%s, funcType=%u, kernelAttrType=%u, mixType=%hhu",
-        elfkernelInfo->name, elfkernelInfo->funcType, kernelAttrType, mixType);
+        elfkernelInfo->name, metaInfo->funcType, kernelAttrType, mixType);
 
     GetKernelTypeAndMixTypeByName(elfkernelInfo->name, kernelAttrType, mixType);
     COND_RETURN_INFO((kernelAttrType != RT_KERNEL_ATTR_TYPE_INVALID), RT_ERROR_NONE,
         "Get kernel type success, kerneName=%s, funcType=%u, kernelAttrType=%u, mixType=%hhu",
-        elfkernelInfo->name, elfkernelInfo->funcType, kernelAttrType, mixType);
+        elfkernelInfo->name, metaInfo->funcType, kernelAttrType, mixType);
 
     kernelAttrType = defaultBinaryType_;
 
     RT_LOG(RT_LOG_INFO, "Get kernel type success, kerneName=%s, funcType=%u, kernelAttrType=%u, mixType=%hhu",
-        elfkernelInfo->name, elfkernelInfo->funcType, kernelAttrType, mixType);
+        elfkernelInfo->name, metaInfo->funcType, kernelAttrType, mixType);
 
     return RT_ERROR_NONE;
 }
 
 Kernel *ElfProgram::BuildNewKernel(const std::string tripKernelName, const RtKernel * const elfkernelInfo)
 {
+    const RtKernelMetaInfo * const metaInfo = &(elfkernelInfo->metaInfo);
     rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_INVALID;
     uint8_t mixType = static_cast<uint8_t>(NO_MIX);
     uint64_t tilingKey = 0UL;
@@ -1940,9 +1918,9 @@ Kernel *ElfProgram::BuildNewKernel(const std::string tripKernelName, const RtKer
     // 1. not support function entry info but support old tilingKey process
     (void)ParseTilingKey(tripKernelName, tilingKey);
     // 2. support function entry info
-    if (elfkernelInfo->funcEntryType == KernelFunctionEntryType::KERNEL_TYPE_FUNCTION_ENTRY) {
+    if (metaInfo->funcEntryType == KernelFunctionEntryType::KERNEL_TYPE_FUNCTION_ENTRY) {
         RT_LOG(RT_LOG_INFO, "support function entry mode.");
-        tilingKey = elfkernelInfo->functionEntry;
+        tilingKey = metaInfo->functionEntry;
     }
 
     Kernel *kernelObj = new (std::nothrow) Kernel(nullptr, tripKernelName.c_str(), tilingKey, this,
@@ -1956,14 +1934,15 @@ Kernel *ElfProgram::BuildNewKernel(const std::string tripKernelName, const RtKer
     RT_LOG(RT_LOG_INFO, "new kernel size=%zu, original kernel_name=%s, register kernel_name=%s, tilingKey=%llu, "
         "functionEntry=%llu, funcType=%u, kernelAttrType=%u, mixType=%hu, taskRation=%u, offset=%u, dfxAddr=%#" PRIu64
         ", dfxSize=%u",
-        sizeof(Kernel), kernel->name, tripKernelName.c_str(), tilingKey, elfkernelInfo->functionEntry,
-        kernel->funcType, kernelAttrType, mixType, kernel->taskRation, static_cast<uint32_t>(kernel->offset),
-        static_cast<uint64_t>(RtPtrToPtr<uintptr_t>(kernel->dfxAddr)), kernel->dfxSize);
+        sizeof(Kernel), kernel->name, tripKernelName.c_str(), tilingKey, metaInfo->functionEntry,
+        metaInfo->funcType, kernelAttrType, mixType, metaInfo->taskRation, static_cast<uint32_t>(kernel->offset),
+        static_cast<uint64_t>(RtPtrToPtr<uintptr_t>(metaInfo->dfxAddr)), metaInfo->dfxSize);
     return kernelObj;
 }
 
 rtError_t ElfProgram::MergeKernel(const RtKernel * const elfkernelInfo, Kernel *oldKernel)
 {
+    const RtKernelMetaInfo * const metaInfo = &(elfkernelInfo->metaInfo);
     rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_INVALID;
     uint8_t mixType = static_cast<uint8_t>(NO_MIX);
 
@@ -1994,20 +1973,20 @@ rtError_t ElfProgram::MergeKernel(const RtKernel * const elfkernelInfo, Kernel *
         // this is the major case.
         oldKernel->SetOffset2(static_cast<uint32_t>(elfkernelInfo->offset));
         oldKernel->SetKernelLength2(static_cast<uint32_t>(elfkernelInfo->length));
-        oldKernel->SetMinStackSize2(elfkernelInfo->minStackSize);
-        oldKernel->SetKernelVfType_(elfkernelInfo->kernelVfType);
-        oldKernel->SetShareMemSize_(elfkernelInfo->shareMemSize);
+        oldKernel->SetMinStackSize2(metaInfo->minStackSize);
+        oldKernel->SetKernelVfType_(metaInfo->kernelVfType);
+        oldKernel->SetShareMemSize_(metaInfo->shareMemSize);
     }
     oldKernel->SetMixMinStackSize();
 
     uint8_t mergeMixType;
-    if ((elfkernelInfo->funcType == static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_INVALID)) &&
+    if ((metaInfo->funcType == static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_INVALID)) &&
         (oldKernel->GetFuncType == static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_INVALID))) {
         // case 1: old and traditional mix kernels, only judge by name
         mergeMixType = static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIC);
     } else {
         // case 2: judge by functionType
-        mergeMixType = (elfkernelInfo->funcType == static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN)) ?
+        mergeMixType = (metaInfo->funcType == static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN)) ?
             static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIC) : static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIV);
     }
 
@@ -2057,6 +2036,7 @@ rtError_t ElfProgram::RegisterAllKernelCommon(void)
     }
     return RT_ERROR_NONE;
 }
+
 
 }
 }

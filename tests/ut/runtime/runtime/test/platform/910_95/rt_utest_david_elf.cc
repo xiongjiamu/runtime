@@ -77,7 +77,6 @@ TEST_F(ELFTest, ELF_Process_Object_13)
 
     elfData = new rtElfData;
 
-    bool isSupportMix = false;
     kernels = ProcessObject(bindata, elfData, 0, &isSupportMix);
     if (nullptr == kernels) {
         printf("SUCC no kernel!\n");
