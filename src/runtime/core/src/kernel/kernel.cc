@@ -59,6 +59,25 @@ Kernel::Kernel(const void * const stubFunc, const char_t * const kernelName, con
     }
 }
 
+Kernel::Kernel(const char_t * const kernelName, Program * const prog, rtKernelAttrType kernelAttrType,
+    const uint32_t funcOffset1, const uint32_t funcOffset2, const uint8_t mixType,
+    const uint32_t taskRation, const uint32_t funcType)
+    : name_(kernelName), program_(prog), kernelAttrType_(kernelAttrType), stubFun_(nullptr),  tilingKey_(0),
+      offset1_(funcOffset1), offset2_(funcOffset2), length1_(0U), length2_(0U),
+      pctraceFlag_(0U), nameOffset_(0U), mixType_(mixType),
+      taskRation_(taskRation), funcType_(funcType), dfxAddr_(nullptr), dfxSize_(0), elfDataFlag_(0), nameId_(0U),
+      kernelVfType_(0U), shareMemSize_(0U), prefetchCnt1_(0U), prefetchCnt2_(0U)
+{
+    if (taskRation_ == NONE_TASK_RATION) {
+        DevProperties prop;
+        rtError_t ret = GET_DEV_PROPERTIES(Runtime::Instance()->GetChipType(), prop);
+        if (ret == RT_ERROR_NONE) {
+            taskRation_ = prop.defaultTaskRatio;
+        }
+        RT_LOG(RT_LOG_DEBUG, "GetDevProperties ret=%p.", ret);
+    }
+}
+
 Kernel::Kernel(const std::string &cpuKernelSo, const std::string &cpuFunctionName, const std::string &cpuOpType)
     : program_(nullptr), kernelType_(0), stubFun_(nullptr), name_(cpuOpType), kernelInfoExt_(""), tilingKey_(0ULL), offset1_(0U), offset2_(0U),
 	  length1_(0U), length2_(0U), pctraceFlag_(0U), nameOffset_(0U), mixType_(0U), taskRation_(0U), funcType_(0U), userParaNum_(0U),
