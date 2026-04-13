@@ -1160,6 +1160,7 @@ rtError_t rtMemPoolImportFromShareableHandle(rtMemPool_t *memPool, void *shareab
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
+VISIBILITY_DEFAULT
 rtError_t rtMemPoolExportPointer(rtMemPoolSharePtr *exportData, void *ptr)
 {
     UNUSED(exportData);
