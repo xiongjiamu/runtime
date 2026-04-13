@@ -5621,7 +5621,7 @@ typedef struct {
  
 typedef struct {
     int dev_id;
-    int share_blk_id;
+    int shareId;
     uint64_t offset;
     uint64_t size;
     unsigned char reserve[40];
