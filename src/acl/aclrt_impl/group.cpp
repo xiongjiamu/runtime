@@ -23,12 +23,14 @@ static aclError FillAttrValue(const void *const src, const size_t srcLen, void *
     ACL_REQUIRES_NOT_NULL(src);
     ACL_REQUIRES_NOT_NULL(dst);
     if (srcLen > dstLen) {
-        ACL_LOG_INNER_ERROR("attr real length = %zu is larger than input length = %zu", srcLen, dstLen);
+        // TODO 已评审 待修改  上报用户错误码 内部转用户 EH0009 描述使用接口资料说明中的参数名 EH0011 打具体原因！指定的参数 %d 比Group算力信息长度小，无法保存算力信息
+        ACL_LOG_ERROR("attr real length = %zu is larger than input length = %zu", srcLen, dstLen);
         return ACL_ERROR_INVALID_PARAM;
     }
     const auto ret = memcpy_s(dst, dstLen, src, srcLen);
     if (ret != EOK) {
-        ACL_LOG_INNER_ERROR("call memcpy_s failed, result = %d, srcLen = %zu, dstLen = %zu", ret, srcLen, dstLen);
+        // TODO 已评审 待修改  上报用户错误码 内部转用户 新增错误码 真正的错误是系统函数 具体原因strerror(err)， 地址+size打印 ErrorTile:Invalid_Argument
+        ACL_LOG_ERROR("call memcpy_s failed, result = %d, srcLen = %zu, dstLen = %zu", ret, srcLen, dstLen);
         return ACL_ERROR_FAILURE;
     }
     *paramRetSize = srcLen;
@@ -84,7 +86,10 @@ aclrtGroupInfo *aclrtCreateGroupInfoImpl()
 
     aclrtGroupInfo *const groupInfo = new(std::nothrow) aclrtGroupInfo[count];
     if (groupInfo == nullptr) {
-        ACL_LOG_INNER_ERROR("fail to new group info");
+        ACL_LOG_ERROR("fail to new group info");
+        acl::AclErrorLogManager::ReportInputError("EH0010",
+            std::vector<const char *>({"buf_size"}),
+            std::vector<const char *>({std::to_string(sizeof(groupInfo) * count).c_str()}));
         return nullptr;
     }
 
@@ -146,8 +151,12 @@ aclError aclrtGetGroupInfoDetailImpl(const aclrtGroupInfo *groupInfo, int32_t gr
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     if ((groupIndex < 0) || (static_cast<uint32_t>(groupIndex) >= count)) {
-        ACL_LOG_INNER_ERROR("the index value of group is invalid, groupIndex = %d, not in range [0, %u)",
+        ACL_LOG_ERROR("the index value of group is invalid, groupIndex = %d, not in range [0, %u)",
             groupIndex, count);
+        std::string expect = "[0, " + std::to_string(count) + "]";
+        acl::AclErrorLogManager::ReportInputError("EH0007",
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(groupIndex).c_str(), "groupIndex", expect.c_str()}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -178,7 +187,10 @@ aclError aclrtGetGroupInfoDetailImpl(const aclrtGroupInfo *groupInfo, int32_t gr
                 sizeof(groupInfo[groupIndex].groupId), attrValue, valueLen, paramRetSize);
             break;
         default:
-            ACL_LOG_INNER_ERROR("invalid group attribute, attribute = %d", static_cast<int32_t>(attr));
+            ACL_LOG_ERROR("invalid group attribute, attribute = %d", static_cast<int32_t>(attr));
+            acl::AclErrorLogManager::ReportInputError("EH0007",
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({__func__, std::to_string(attr).c_str(), "attr", "[ACL_GROUP_AICORE_INT, ACL_GROUP_GROUPID_INT]"}));
             return ACL_ERROR_INVALID_PARAM;
     }
 

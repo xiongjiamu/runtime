@@ -161,6 +161,7 @@ namespace acl {
             *value = 1000 * major + 10 * minor;
         } catch (...) {
             ACL_LOG_WARN("strVal[%s] can not be converted to version value", str.c_str());
+            // TODO 此处是warn日志 建议不打 待确认是否可打印ErrMsg
             return ACL_ERROR_INTERNAL_ERROR;
         }
         return ACL_SUCCESS;

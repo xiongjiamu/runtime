@@ -49,7 +49,7 @@ namespace acl {
 
     aclError QueueProcessor::acltdtDequeue(const uint32_t qid, acltdtBuf *const buf, const int32_t timeout)
     {
-        ACL_REQUIRES_NOT_NULL(buf);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(buf);
         const QueueDataMutexPtr muPtr = GetMutexForData(qid);
         ACL_CHECK_MALLOC_RESULT(muPtr);
         const uint64_t startTime = GetTimestamp();
@@ -82,9 +82,9 @@ namespace acl {
         (void)(permission);
         (void)(timeout);
         ACL_LOG_ERROR("[Unsupport][Feature]acltdtGrantQueue is not supported in this version. Please check.");
-        const char_t *argList[] = {"feature", "reason"};
-        const char_t *argVal[] = {"acltdtGrantQueue", "please check"};
-        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE_MSG, argList, argVal, 2UL);
+        const char_t *argList[] = {"func"};
+        const char_t *argVal[] = {__func__};
+        acl::AclErrorLogManager::ReportInputErrorWithChar("EH0011", argList, argVal, 1UL);
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
 
@@ -95,9 +95,9 @@ namespace acl {
         (void)(permission);
         (void)(timeout);
         ACL_LOG_ERROR("[Unsupport][Feature]acltdtAttachQueue is not supported in this version. Please check.");
-        const char_t *argList[] = {"feature", "reason"};
-        const char_t *argVal[] = {"acltdtAttachQueue", "please check"};
-        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE_MSG, argList, argVal, 2UL);
+        const char_t *argList[] = {"func"};
+        const char_t *argVal[] = {__func__};
+        acl::AclErrorLogManager::ReportInputErrorWithChar("EH0011", argList, argVal, 1UL);
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
 
@@ -612,8 +612,8 @@ namespace acl {
     {
         ACL_LOG_INFO("Start to enqueue data qid is %u, dataSize is %zu, userDataSize is %zu, "
                      "timeout is %d, rsv is %u", qid, dataSize, userDataSize, timeout, rsv);
-        ACL_REQUIRES_NOT_NULL(data);
-        ACL_REQUIRES_POSITIVE(dataSize);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(data);
+ 	    ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(dataSize);
 
         int32_t deviceId;
         ACL_REQUIRES_OK(GetDeviceId(deviceId));
@@ -647,9 +647,9 @@ namespace acl {
     {
         ACL_LOG_INFO("Start to dequeue data qid is %u, dataSize is %zu, userDataSize is %zu, "
                      "timeout is %d,", qid, dataSize, userDataSize, timeout);
-        ACL_REQUIRES_NOT_NULL(data);
-        ACL_REQUIRES_NOT_NULL(retDataSize);
-        ACL_REQUIRES_POSITIVE(dataSize);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(data);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(retDataSize);
+        ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(dataSize);
 
         int32_t deviceId;
         ACL_REQUIRES_OK(GetDeviceId(deviceId));
