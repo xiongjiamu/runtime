@@ -72,6 +72,7 @@ namespace acl {
         std::string configStr;
         aclError ret = acl::JsonParser::GetConfigStrFromFile(configPath, configStr);
         if (ret != ACL_SUCCESS) {
+            // TODO 已确认不维护 AI已整改：不维护接口，无需上报结构化错误，保持现状
             ACL_LOG_INNER_ERROR("Get config string from file[%s] failed, errorCode = %d",
                 configPath, ret);
             return ret;
@@ -81,6 +82,7 @@ namespace acl {
                 return HandleDumpCommand(configStr.c_str(), configStr.size(), configPath);
             }
         } catch (const nlohmann::json::exception &e) {
+            // TODO 已确认不维护 AI已整改：不维护接口，无需上报结构化错误，保持现状
             ACL_LOG_INNER_ERROR("[Convert][DumpConfig]parse json for config failed, exception:%s.",
                 e.what());
             return ACL_ERROR_INVALID_DUMP_CONFIG;
