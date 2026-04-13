@@ -549,6 +549,7 @@ add_executable(runtime_utest_task_910B
     ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
+    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
     stub/hal_stub.cc
     stub/rt_utest_api_common_defination.cc
     main.cc
@@ -598,6 +599,7 @@ add_executable(runtime_utest_api_910B
     ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
+    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
     stub/hal_stub.cc
     stub/rt_utest_api_common_defination.cc
     main.cc
