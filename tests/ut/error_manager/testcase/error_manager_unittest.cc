@@ -21,7 +21,7 @@
 #include "base/err_msg.h"
 #include "base/err_mgr.h"
 #include "error_manager.h"
-#include "inc/weak_ascend_hal.h"
+#include "inc/drv_err_msg_handle.h"
 
 template<typename TI, typename TO>
 inline TO *PtrToPtr(TI *const ptr) {
@@ -1234,6 +1234,10 @@ class UtestErrorManagerDrvRegister : public testing::Test {
     g_registered_handle_size = 0;
     g_drv_unregister_called = false;
 
+    auto &instance = ErrorManager::GetInstance();
+    instance.is_init_ = false;
+    instance.drv_registered_ = false;
+
     char tmpl[] = "/tmp/ut_errmgr_XXXXXX";
     char *dir = mkdtemp(tmpl);
     ASSERT_NE(dir, nullptr);
@@ -1256,7 +1260,9 @@ class UtestErrorManagerDrvRegister : public testing::Test {
       (void)system(("rm -rf " + tmp_dir_).c_str());
     }
     auto &instance = ErrorManager::GetInstance();
+    instance.UnregisterDrvErrMsgHandle();
     instance.is_init_ = false;
+    instance.drv_registered_ = false;
     instance.compile_failed_msg_map_.clear();
     instance.error_message_per_work_id_.clear();
     instance.warning_messages_per_work_id_.clear();
@@ -1290,4 +1296,50 @@ TEST_F(UtestErrorManagerDrvRegister, Init_DrvRegisterFailed_StillReturnsSuccess)
   EXPECT_EQ(instance.Init(GetInitPath()), 0);
   EXPECT_TRUE(instance.is_init_);
   EXPECT_TRUE(g_drv_register_called);
+  EXPECT_FALSE(instance.drv_registered_);
+}
+
+TEST_F(UtestErrorManagerDrvRegister, Init_Idempotent_DoesNotReRegister) {
+  auto &instance = ErrorManager::GetInstance();
+  EXPECT_EQ(instance.Init(GetInitPath()), 0);
+  EXPECT_TRUE(g_drv_register_called);
+  EXPECT_TRUE(instance.drv_registered_);
+
+  g_drv_register_called = false;
+  EXPECT_EQ(instance.Init(GetInitPath()), 0);
+  EXPECT_FALSE(g_drv_register_called);
+  EXPECT_TRUE(instance.drv_registered_);
+}
+
+TEST_F(UtestErrorManagerDrvRegister, UnregisterDrvErrMsgHandle_CalledAfterRegisterSuccess) {
+  auto &instance = ErrorManager::GetInstance();
+  EXPECT_EQ(instance.Init(GetInitPath()), 0);
+  ASSERT_TRUE(instance.drv_registered_);
+
+  instance.UnregisterDrvErrMsgHandle();
+  EXPECT_TRUE(g_drv_unregister_called);
+  EXPECT_FALSE(instance.drv_registered_);
+}
+
+TEST_F(UtestErrorManagerDrvRegister, UnregisterDrvErrMsgHandle_NoopIfNeverRegistered) {
+  g_drv_register_ret = -1;
+  auto &instance = ErrorManager::GetInstance();
+  EXPECT_EQ(instance.Init(GetInitPath()), 0);
+  ASSERT_FALSE(instance.drv_registered_);
+
+  instance.UnregisterDrvErrMsgHandle();
+  EXPECT_FALSE(g_drv_unregister_called);
+}
+
+TEST_F(UtestErrorManagerDrvRegister, UnregisterDrvErrMsgHandle_IdempotentOnSecondCall) {
+  auto &instance = ErrorManager::GetInstance();
+  EXPECT_EQ(instance.Init(GetInitPath()), 0);
+  ASSERT_TRUE(instance.drv_registered_);
+
+  instance.UnregisterDrvErrMsgHandle();
+  EXPECT_TRUE(g_drv_unregister_called);
+
+  g_drv_unregister_called = false;
+  instance.UnregisterDrvErrMsgHandle();
+  EXPECT_FALSE(g_drv_unregister_called);
 }

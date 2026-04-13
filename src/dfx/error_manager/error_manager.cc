@@ -20,7 +20,7 @@
 #include "base/err_msg.h"
 #include "base/err_mgr.h"
 #include "error_manager.h"
-#include "inc/weak_ascend_hal.h"
+#include "inc/drv_err_msg_handle.h"
 
 #define GE_MODULE_NAME static_cast<int32_t>(GE)
 
@@ -352,19 +352,49 @@ int32_t ErrorManager::Init(const std::string path) {
   }
   is_init_ = true;
 
-  if (drv_log_report_err_msg_handle_register != nullptr) {
-    struct err_msg_report_handle handle = {
-      RegisterFormatErrorMessageForC,
-      ReportPredefinedErrMsgForC,
-      ReportInnerErrMsgForC
-    };
-    const int32_t drv_ret = drv_log_report_err_msg_handle_register(&handle, sizeof(handle));
-    if (drv_ret != 0) {
-      GELOGW("[Init][DrvRegister] register err msg handle to driver failed, ret=%d", drv_ret);
-    }
-  }
+  // 驱动侧注册只执行一次；幂等保护在 RegisterDrvErrMsgHandleLocked 里做。
+  RegisterDrvErrMsgHandleLocked();
 
   return 0;
+}
+
+void ErrorManager::RegisterDrvErrMsgHandleLocked() {
+  if (drv_registered_) {
+    return;
+  }
+  if (&drv_log_report_err_msg_handle_register == nullptr) {
+    GELOGW("[Init][DrvRegister] drv_log_report_err_msg_handle_register is not provided by driver, "
+           "skip register err msg handle.");
+    return;
+  }
+  struct err_msg_report_handle handle = {
+    RegisterFormatErrorMessageForC,
+    ReportPredefinedErrMsgForC,
+    ReportInnerErrMsgForC
+  };
+  const int32_t drv_ret = drv_log_report_err_msg_handle_register(&handle, sizeof(handle));
+  if (drv_ret != 0) {
+    GELOGE("[Init][DrvRegister] register err msg handle to driver failed, "
+           "ret=%d, handle=%p, size=%zu",
+           drv_ret, &handle, sizeof(handle));
+    return;
+  }
+  drv_registered_ = true;
+}
+
+void ErrorManager::UnregisterDrvErrMsgHandle() {
+  const std::unique_lock<std::mutex> lck(mutex_);
+  if (!drv_registered_) {
+    return;
+  }
+  if (&drv_log_report_err_msg_handle_unregister != nullptr) {
+    (void)drv_log_report_err_msg_handle_unregister();
+  }
+  drv_registered_ = false;
+}
+
+ErrorManager::~ErrorManager() {
+  UnregisterDrvErrMsgHandle();
 }
 
 ///
@@ -1224,11 +1254,3 @@ int32_t ReportInnerErrMsgForC(const char *file_name, const char *func, uint32_t 
   return ret;
 }
 }  // extern "C"
-
-namespace {
-__attribute__((destructor)) void UnregisterErrMsgHandleFromDrv() {
-  if (drv_log_report_err_msg_handle_unregister != nullptr) {
-    (void)drv_log_report_err_msg_handle_unregister();
-  }
-}
-}  // namespace

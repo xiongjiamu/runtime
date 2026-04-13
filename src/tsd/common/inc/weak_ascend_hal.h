@@ -13,15 +13,6 @@
 
 #include "driver/ascend_inpackage_hal.h"
 
-#ifndef ERR_MSG_REPORT_HANDLE_DEFINED
-#define ERR_MSG_REPORT_HANDLE_DEFINED
-struct err_msg_report_handle {
-    int32_t (*register_format_error_message)(const char *, unsigned long);
-    int32_t (*report_predefined_err_msg)(const char *, const char **, const char **, unsigned long);
-    int32_t (*report_inner_err_msg)(const char *, const char *, uint32_t, const char *, const char *, ...);
-};
-#endif
-
 extern "C" {
 /**
  * @ingroup driver
@@ -51,8 +42,5 @@ DLLEXPORT __attribute__((weak)) drvError_t drvHdcGetTrustedBasePathV2(int peer_n
     unsigned int path_len);
 int __attribute__((weak)) halTsPkgLoad(unsigned int dev_id, TSFW_LOAD_TYPE load_type, unsigned int ex_type);
 drvError_t __attribute__((weak)) halGetSocVersion(uint32_t devId, char *socVersion, uint32_t len);
-DLLEXPORT int32_t __attribute__((weak)) drv_log_report_err_msg_handle_register(
-    struct err_msg_report_handle *handle, size_t input_size);
-DLLEXPORT int32_t __attribute__((weak)) drv_log_report_err_msg_handle_unregister(void);
 }
 #endif  // TSD_WEAK_ASCEND_HAL_H
