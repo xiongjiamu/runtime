@@ -19,11 +19,14 @@ namespace cce {
 namespace runtime {
 
 namespace {
+// Anonymous namespace keeps these helpers local to this translation unit.
 struct StreamFieldConfig {
     const char* fieldName;
+    // Pointer-to-member: stores which RtIniAttributes field this ini item maps to.
     uint32_t RtIniAttributes::*target;
 };
 
+// constexpr makes the mapping table a compile-time constant with no runtime initialization.
 constexpr StreamFieldConfig kStreamFieldConfigs[] = {
     {"normal_stream_num", &RtIniAttributes::normalStreamNum},
     {"normal_stream_depth", &RtIniAttributes::normalStreamDepth},
@@ -70,6 +73,7 @@ static void GetStreamSpecFromIniFile(const std::string& socVersion, RtIniAttribu
             return;
         }
         if (value != 0U) {
+            // .* applies a pointer-to-member to a concrete object instance.
             iniAttrs.*(fieldConfig.target) = value;
         }
     }
