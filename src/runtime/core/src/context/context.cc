@@ -871,7 +871,7 @@ rtError_t Context::UpdateMixKernelTask(TaskInfo * const updateTask, Stream * con
         goto ERROR_RECYCLE;
     }
 
-    error = SqeUpdateH2DTaskInit(rtMemcpyAsyncTask, hostAddr, dstContextAddr, copySize, oldArgHandle);
+    error = SqeUpdateH2DTaskInit(rtMemcpyAsyncTask, hostAddr, dstContextAddr, copySize, oldArgHandle, aicTaskInfo->comm.argHandle);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "device_id=%u, stream_id=%d, allocSize=%llu, retCode=%#x.",
             device_->Id_(), stm->Id_(), copySize, error);
@@ -881,6 +881,7 @@ rtError_t Context::UpdateMixKernelTask(TaskInfo * const updateTask, Stream * con
 
     // oldArgHandle will be released by releaseArgHandle of the H2D task
     aicTaskInfo->oldArgHandle = nullptr;
+    aicTaskInfo->comm.argHandle = nullptr;
 
     error = device_->SubmitTask(rtMemcpyAsyncTask, taskGenCallback_);
     if (error != RT_ERROR_NONE) {
@@ -917,7 +918,7 @@ rtError_t Context::UpdateNormalKernelTaskH2DSubmitComm(TaskInfo * const updateTa
         goto ERROR_RECYCLE;
     }
 
-    error = SqeUpdateH2DTaskInit(rtMemcpyAsyncTask, hostAddr, targetAddrOfUpdatedSqe, allocSize, oldArgHandle);
+    error = SqeUpdateH2DTaskInit(rtMemcpyAsyncTask, hostAddr, targetAddrOfUpdatedSqe, allocSize, oldArgHandle, aicTaskInfo->comm.argHandle);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "device_id=%u, stream_id=%d, allocSize=%llu, retCode=%#x.",
             device_->Id_(), stm->Id_(), allocSize, error);
@@ -927,6 +928,7 @@ rtError_t Context::UpdateNormalKernelTaskH2DSubmitComm(TaskInfo * const updateTa
 
     // oldArgHandle will be released by releaseArgHandle of the H2D task
     aicTaskInfo->oldArgHandle = nullptr;
+    aicTaskInfo->comm.argHandle = nullptr;
 
     error = device_->SubmitTask(rtMemcpyAsyncTask, taskGenCallback_);
     if (error != RT_ERROR_NONE) {
@@ -1019,6 +1021,7 @@ rtError_t Context::UpdateNormalKernelTaskByTS(TaskInfo * const updateTask, Strea
 
     errorReason = SqeUpdateTaskInit(kernTask, updateTask);
     COND_RETURN_WITH_NOLOG((errorReason != RT_ERROR_NONE), errorReason);
+    updateTask->comm.argHandle = nullptr;
     errorReason = device_->SubmitTask(kernTask, taskGenCallback_);
     COND_RETURN_WITH_NOLOG((errorReason != RT_ERROR_NONE), errorReason);
 
@@ -1103,7 +1106,7 @@ rtError_t Context::LaunchUpdateKernelSubmit(TaskInfo * const updateTask, Stream 
         updateTask->u.aicTaskInfo.oldArgHandle = oldArgHandle;
 
         /* update argHandle */
-        SetArgs(updateTask, result.kerArgs, argsInfo->argsSize, nullptr);
+        SetArgs(updateTask, result.kerArgs, argsInfo->argsSize, result.handle);
         model->ReplaceArgHandle(static_cast<uint32_t>(updateTask->stream->Id_()), updateTask->id, result.handle);
         result.handle = nullptr;
     }
