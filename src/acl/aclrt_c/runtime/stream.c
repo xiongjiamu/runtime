@@ -21,9 +21,9 @@ aclrtStreamConfigHandle* aclrtCreateStreamConfigHandle(void)
 {
     aclrtStreamConfigHandle* configHandle = (aclrtStreamConfigHandle*)mmMalloc(sizeof(aclrtStreamConfigHandle));
     if (configHandle == NULL) {
-        ACL_LOG_INNER_ERROR("malloc memory failed, create config handle failed.");
-        return NULL;
-    }
+         ACL_LOG_INNER_ERROR("malloc memory failed, create config handle failed.");
+         return NULL;
+     }
     memset_s(configHandle, sizeof(aclrtStreamConfigHandle), 0, sizeof(aclrtStreamConfigHandle));
     return configHandle;
 }
