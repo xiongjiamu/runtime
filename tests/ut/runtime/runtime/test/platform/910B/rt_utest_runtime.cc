@@ -619,28 +619,57 @@ TEST_F(CloudV2RuntimeTest, ut_AiCpuProfilerStart_00)
 TEST_F(CloudV2RuntimeTest, UpdateDevPropertiesCloudV2)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    ASSERT_NE(rtInstance, nullptr);
+
+    DevProperties origProps;
+    ASSERT_EQ(GET_DEV_PROPERTIES(CHIP_910_B_93, origProps), RT_ERROR_NONE);
+    const uint32_t origStarsPendingMax = Runtime::starsPendingMax_;
+    const auto cachedIt = rtInstance->propertiesMap_.find(CHIP_910_B_93);
+    const bool hasCachedProps = (cachedIt != rtInstance->propertiesMap_.end());
+    const DevProperties origCachedProps = hasCachedProps ? cachedIt->second : DevProperties{};
+    const DevProperties origCurChipProperties = rtInstance->curChipProperties_;
+
+    DevProperties baselineProps = origProps;
+    baselineProps.rtsqDepth = 2048U;
+    baselineProps.maxAllocStreamNum = 32768U;
+    baselineProps.baseAicpuStreamId = 2048U;
+
+    // Dynamic bind supported: baseAicpuStreamId should be promoted to 32768.
+    SET_DEV_PROPERTIES(CHIP_910_B_93, baselineProps);
     rtInstance->UpdateDevProperties(CHIP_910_B_93, "Ascend910B4");
 
-    // Verify DevProperties values after UpdateDevProperties
-    DevProperties props;
-    EXPECT_EQ(GET_DEV_PROPERTIES(CHIP_910_B_93, props), RT_ERROR_NONE);
-    EXPECT_EQ(props.rtsqDepth, 2048U);
-    EXPECT_EQ(props.maxAllocStreamNum, 32768U);
-    EXPECT_EQ(props.baseAicpuStreamId, 32768U);
+    DevProperties supportedProps;
+    EXPECT_EQ(GET_DEV_PROPERTIES(CHIP_910_B_93, supportedProps), RT_ERROR_NONE);
+    EXPECT_EQ(supportedProps.rtsqDepth, baselineProps.rtsqDepth);
+    EXPECT_EQ(supportedProps.maxAllocStreamNum, baselineProps.maxAllocStreamNum);
+    EXPECT_EQ(supportedProps.baseAicpuStreamId, 32768U);
+    EXPECT_EQ(Runtime::starsPendingMax_, supportedProps.rtsqDepth * 3U / 4U);
 
-    // Verify starsPendingMax_ = rtsqDepth * 3 / 4
-    EXPECT_EQ(Runtime::starsPendingMax_, props.rtsqDepth * 3U / 4U);
-
+    // Dynamic bind not supported: UpdateDevProperties should keep baseline value.
+    SET_DEV_PROPERTIES(CHIP_910_B_93, baselineProps);
     MOCKER(halSupportFeature).stubs().will(returnValue(false));
-
     rtInstance->UpdateDevProperties(CHIP_910_B_93, "Ascend910B4");
 
-    rtInstance->MonitorNumAdd(1U);
+    DevProperties unsupportedProps;
+    EXPECT_EQ(GET_DEV_PROPERTIES(CHIP_910_B_93, unsupportedProps), RT_ERROR_NONE);
+    EXPECT_EQ(unsupportedProps.rtsqDepth, baselineProps.rtsqDepth);
+    EXPECT_EQ(unsupportedProps.maxAllocStreamNum, baselineProps.maxAllocStreamNum);
+    EXPECT_EQ(unsupportedProps.baseAicpuStreamId, baselineProps.baseAicpuStreamId);
+    EXPECT_EQ(Runtime::starsPendingMax_, unsupportedProps.rtsqDepth * 3U / 4U);
 
-    rtInstance->UpdateDevProperties(CHIP_910_B_93, "Ascend910B4");
     GlobalMockObject::reset();
-    // Restore to the initial system value
-    rtInstance->UpdateDevProperties(CHIP_910_B_93, "Ascend910B4");
+    SET_DEV_PROPERTIES(CHIP_910_B_93, origProps);
+    Runtime::starsPendingMax_ = origStarsPendingMax;
+    if (hasCachedProps) {
+        rtInstance->propertiesMap_[CHIP_910_B_93] = origCachedProps;
+    } else {
+        rtInstance->propertiesMap_.erase(CHIP_910_B_93);
+    }
+    rtInstance->curChipProperties_ = origCurChipProperties;
+    Driver *const npuDrv = rtInstance->driverFactory_.GetDriverIfCreated(NPU_DRIVER);
+    if (npuDrv != nullptr) {
+        npuDrv->RefreshDevProperties(origProps);
+    }
 }
 
 TEST_F(CloudV2RuntimeTest, UpdateDevPropertiesFromIniAttrs_AllFieldsOverride)

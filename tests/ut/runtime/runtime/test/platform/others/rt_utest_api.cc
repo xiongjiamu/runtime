@@ -3339,6 +3339,7 @@ TEST_F(ApiTest, LAUNCH_KERNEL_TEST_2)
     delete pctraceHandle;
     delete stubDevice;
 }
+
 TEST_F(ApiTest, LAUNCH_KERNEL_TEST_3)
 {
     rtError_t error;
@@ -3384,6 +3385,7 @@ TEST_F(ApiTest, LAUNCH_KERNEL_TEST_4)
     delete pctraceHandle;
     delete stubDevice;
 }
+
 TEST_F(ApiTest, LAUNCH_ALL_KERNEL_TEST_1)
 {
     rtError_t error;
