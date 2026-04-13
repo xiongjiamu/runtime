@@ -564,6 +564,8 @@ void ConstructDavidMemcpySqe(TaskInfo * const taskInfo, rtDavidSqe_t *const davi
 
 void PrintErrorInfoForDavidCmoTask(TaskInfo* taskInfo, const uint32_t devId);
 void UpdateDavidAICoreSqeForDavinciTask(RtDavidStarsAicAivKernelSqe * const sqe);
+void UpdateDavidAICpuSqeForDavinciTask(RtDavidStarsAicpuKernelSqe * const sqe);
+void UpdateDavidAICpuControlSqeForDavinciTask(RtDavidStarsAicpuControlSqe * const sqe);
 }  // namespace runtime
 }  // namespace cce
 #endif  // __CCE_RUNTIME_STARS_DAVID_HPP__
