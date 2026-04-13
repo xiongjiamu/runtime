@@ -32,10 +32,10 @@ public:
     bool CreateArgRes() override;
     void ReleaseArgRes() override;
     void FreeArgMem() override;
-    rtError_t H2DArgCopy(const StarsArgLoaderResult * const result, void * const args, const uint32_t size) override;
+    rtError_t H2DArgCopy(const StarsArgLoaderResult* const result, void* const args, const uint32_t size) override;
     
     rtError_t MallocArgMem(void *&devAddr, void *&hostAddr) override;
-    bool AllocStmPool(const uint32_t size, StarsArgLoaderResult * const result) override;
+    bool AllocStmPool(const uint32_t size, StarsArgLoaderResult* const result) override;
     rtError_t AllocCopyPtr(const uint32_t size, const bool useArgPool, AllocPolicy allocPolicy, bool needCopy,
         StarsArgLoaderResult* const result) override;
 };

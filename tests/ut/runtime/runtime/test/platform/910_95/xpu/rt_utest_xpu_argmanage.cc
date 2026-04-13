@@ -129,7 +129,7 @@ TEST_F(ArgManageXpuTest, xpu_alloc_copy_ptr_no_copy)
 
     XpuStream* stream = static_cast<XpuStream*>(context->StreamList_().front());
     StarsArgLoaderResult result1 = {nullptr, nullptr, nullptr, UINT32_MAX};
-    // needCopy=false covers arg_manage_xpu.cc line 76 (no-copy fallback)
+    // needCopy=false covers arg_manage_xpu.cc (no-copy fallback)
     error = stream->ArgManagePtr()->AllocCopyPtr(100, false, AllocPolicy::AP_DEFAULT, false, &result1);
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtResetXpuDevice(RT_DEV_TYPE_DPU, 0);

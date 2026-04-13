@@ -1089,8 +1089,8 @@ rtError_t Context::UpdateEndGraphTask(Stream * const origCaptureStream, Stream *
     return error;
 }
 
-rtError_t Context::LaunchUpdateKernelSubmit(
-    TaskInfo* const updateTask, Stream* const stm, const rtArgsEx_t* const argsInfo, StarsArgLoaderResult& result)
+rtError_t Context::LaunchUpdateKernelSubmit(TaskInfo* const updateTask, Stream* const stm, const rtArgsEx_t* const argsInfo,
+    StarsArgLoaderResult& result)
 {
     Runtime * const rt = Runtime::Instance();
     const Program * const programPtr = updateTask->u.aicTaskInfo.kernel->Program_();

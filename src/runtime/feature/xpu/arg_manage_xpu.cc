@@ -84,7 +84,7 @@ rtError_t XpuArgManage::AllocCopyPtr(const uint32_t size, const bool useArgPool,
     return error;
 }
 
-bool XpuArgManage::AllocStmPool(const uint32_t size, StarsArgLoaderResult * const result)
+bool XpuArgManage::AllocStmPool(const uint32_t size, StarsArgLoaderResult* const result)
 {
     uint32_t startPos = UINT32_MAX;
     uint32_t endPos = UINT32_MAX;
@@ -96,7 +96,7 @@ bool XpuArgManage::AllocStmPool(const uint32_t size, StarsArgLoaderResult * cons
     return true;
 }
 
-rtError_t XpuArgManage::H2DArgCopy(const StarsArgLoaderResult * const result, void * const args, const uint32_t size)
+rtError_t XpuArgManage::H2DArgCopy(const StarsArgLoaderResult* const result, void* const args, const uint32_t size)
 {
     rtError_t error = RT_ERROR_NONE;
     XpuHandle *handle = static_cast<XpuHandle *>(result->handle);

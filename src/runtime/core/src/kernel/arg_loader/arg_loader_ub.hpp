@@ -50,7 +50,7 @@ public:
     ~UbArgLoader() override;
     rtError_t Init();
     rtError_t Release(void * const argHandle);
-    rtError_t AllocCopyPtr(const uint32_t size, StarsArgLoaderResult * const result);
+    rtError_t AllocCopyPtr(const uint32_t size, StarsArgLoaderResult* const result);
 protected:
     Device* device_;
 

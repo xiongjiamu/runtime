@@ -116,7 +116,8 @@ public:
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
 
-    // OBP ArgManager 统一流程：按策略分配设备内存 + Handle
+    // ArgManager 统一流程：按策略分配设备内存 + Handle
+    // 默认返回 FEATURE_NOT_SUPPORT，只有 UmaArgLoader override 提供实际实现
     virtual rtError_t AllocCopyPtrWithPolicy(uint32_t size, AllocPolicy policy, ArgLoaderResult* result)
     {
         UNUSED(size);
