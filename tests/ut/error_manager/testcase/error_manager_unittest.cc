@@ -789,6 +789,8 @@ TEST_F(UtestErrorManager, InternalModeTest04) {
   instance.error_map_["W14000"] = conf;
   instance.is_init_ = true;
 
+  // reset global condition flag to avoid state leaking from prior test cases
+  done = false;
   std::thread td1(thread4);
   std::thread td2(thread5);
 
@@ -822,6 +824,8 @@ TEST_F(UtestErrorManager, InternalModeTest05) {
   instance.error_map_["W14000"] = conf;
   instance.is_init_ = true;
 
+  // reset global condition flag to avoid state leaking from prior test cases
+  done = false;
   std::thread td1(thread6);
   std::thread td2(thread7);
 
