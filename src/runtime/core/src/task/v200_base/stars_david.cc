@@ -88,6 +88,10 @@ void ToConstructDavidSqe(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe, uint
         uint64_t allocTimes =
             (RtPtrToPtr<TaskResManageDavid *>(taskInfo->stream->taskResMang_))->GetAllocNum();
         davidSqe->phSqe.header.headUpdate = GetHeadUpdateFlag(allocTimes);
+        if (davidSqe->phSqe.header.headUpdate == 1U) {
+            RT_LOG(RT_LOG_info, "headUpdate set 1, deviceId=%u, streamId=%d, taskId=%hu.",
+                taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(), taskInfo->id);
+        }
     }
 
     // set expect cqeNum after sqe construction which will be checked before task recycle
