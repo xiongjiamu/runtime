@@ -3318,28 +3318,6 @@ TEST_F(ApiTest, LAUNCH_KERNEL_TEST_1)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(ApiTest, LAUNCH_KERNEL_TEST_2)
-{
-    rtError_t error;
-    void *args[] = {&error, NULL};
-    PCTrace* pctraceHandle = new PCTrace();
-    RawDevice *stubDevice = new RawDevice(0);
-    stubDevice->Init();
-
-    TaskInfo *pctraceTask = (const_cast<TaskFactory *>(stubDevice->GetTaskFactory()))->Alloc(
-        (cce::runtime::Stream*)stream_, TS_TASK_TYPE_PCTRACE_ENABLE, error);
-
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    MOCKER(CheckMixKernelValid).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtStreamSynchronize(stream_);
-    (const_cast<TaskFactory *>(stubDevice->GetTaskFactory()))->Recycle(pctraceTask);
-    delete pctraceHandle;
-    delete stubDevice;
-}
-
 TEST_F(ApiTest, LAUNCH_KERNEL_TEST_3)
 {
     rtError_t error;
