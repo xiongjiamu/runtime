@@ -71,7 +71,7 @@ if (ENABLE_COV OR ENABLE_UT)
     #include(cmake/third_party/gtest_shared.cmake)
 
     add_cann_third_party(boost)
-    add_cann_third_partymockcpp
+    add_cann_third_party(mockcpp)
     add_cann_third_party(gtest_shared)
 
     add_dependencies(GTest::gtest mockcpp)
