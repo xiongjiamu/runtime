@@ -1105,6 +1105,11 @@ rtError_t Context::LaunchUpdateKernelSubmit(TaskInfo * const updateTask, Stream 
         /* update argHandle */
         SetArgs(updateTask, result.kerArgs, argsInfo->argsSize, nullptr);
         model->ReplaceArgHandle(static_cast<uint32_t>(updateTask->stream->Id_()), updateTask->id, result.handle);
+        Handle *argHdl = static_cast<Handle *>(result.handle);
+        if (argHdl->freeArgs && argHdl->argsAlloc != nullptr) {
+            error = argHdl->argsAlloc->H2DMemCopyWaitFinish(argHdl->kerArgs);
+            COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "mem copy wait finish fail, error=%#x", error);
+        }
         result.handle = nullptr;
     }
 
