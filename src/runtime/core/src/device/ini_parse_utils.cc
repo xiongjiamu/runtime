@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "../../../inc/device/ini_parse_utils.h"
+#include "ini_parse_utils.h"
 
 #include <cinttypes>
 #include <string>
