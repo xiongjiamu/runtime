@@ -7706,7 +7706,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemPoolExportPointer)
     void *ptr = (void*)0xff;
     aclrtMemPoolPtrExportData exportdata = {
         .dev_id = 0,
-        .share_blk_id = 0,
+        .shareId = 0,
         .offset = 0,
         .size = 0,
         {0}
@@ -7728,7 +7728,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemPoolImportPointer)
     aclrtMemPool memPool = (void*)0xff;
     aclrtMemPoolPtrExportData exportdata = {
         .dev_id = 0,
-        .share_blk_id = 0,
+        .shareId = 0,
         .offset = 100,
         .size = sizeof(ptr),
         {0}
