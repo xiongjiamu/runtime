@@ -1257,7 +1257,7 @@ rtError_t rtCacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSiz
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtCacheLastTaskExtendInfo(const char * const pExtendInfo, const size_t num)
+rtError_t rtCacheLastTaskExtendInfo(const char * const extendInfoPtr, const size_t infoSize)
 {
     const Runtime * const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
@@ -1268,7 +1268,7 @@ rtError_t rtCacheLastTaskExtendInfo(const char * const pExtendInfo, const size_t
     }
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->CacheLastTaskExtendInfo(pExtendInfo, num);
+    const rtError_t ret = apiInstance->CacheLastTaskExtendInfo(extendInfoPtr, infoSize);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }

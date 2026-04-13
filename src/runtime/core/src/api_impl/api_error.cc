@@ -6161,13 +6161,17 @@ rtError_t ApiErrorDecorator::CacheLastTaskOpInfo(const void * const infoPtr, con
     return impl_->CacheLastTaskOpInfo(infoPtr, infoSize);
 }
 
-rtError_t ApiErrorDecorator::CacheLastTaskExtendInfo(const char * const pExtendInfo, const size_t num)
+rtError_t ApiErrorDecorator::CacheLastTaskExtendInfo(const char * const extendInfoPtr, const size_t infoSize)
 {
-    NULL_PTR_RETURN_MSG_OUTER(pExtendInfo, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((num == 0U), RT_ERROR_INVALID_VALUE, num, "not equal to 0");
+    NULL_PTR_RETURN_MSG_OUTER(extendInfoPtr, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((infoSize == 0U), RT_ERROR_INVALID_VALUE, infoSize, "not equal to 0");
     constexpr size_t maxExtendInfoSize = 4096U;
-    const size_t validSize = (num > maxExtendInfoSize) ? maxExtendInfoSize : num;
-    return impl_->CacheLastTaskExtendInfo(pExtendInfo, validSize);
+    if (infoSize > maxExtendInfoSize) {
+        RT_LOG(RT_LOG_WARNING, "extend info size=%zu exceeds max size=%zu, only the first %zu bytes will be cached.",
+            infoSize, maxExtendInfoSize, maxExtendInfoSize);
+    }
+    const size_t validSize = (infoSize > maxExtendInfoSize) ? maxExtendInfoSize : infoSize;
+    return impl_->CacheLastTaskExtendInfo(extendInfoPtr, validSize);
 }
 
 rtError_t ApiErrorDecorator::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue)

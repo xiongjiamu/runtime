@@ -4202,10 +4202,10 @@ rtError_t ApiImpl::ModelSetSchGroupId(Model * const mdl, const int16_t schGrpId)
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::CacheLastTaskExtendInfo(const char * const pExtendInfo, const size_t num)
+rtError_t ApiImpl::CacheLastTaskExtendInfo(const char * const extendInfoPtr, const size_t infoSize)
 {
     const uint32_t lastStreamId = InnerThreadLocalContainer::GetLastStreamId();
-    RT_LOG(RT_LOG_DEBUG, "CacheLastTaskExtendInfo Received data: infoSize=%zu, stream_id=%u", num, lastStreamId);
+    RT_LOG(RT_LOG_DEBUG, "CacheLastTaskExtendInfo Received data: infoSize=%zu, stream_id=%u", infoSize, lastStreamId);
 
     Context * const curContext = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curContext, RT_ERROR_CONTEXT_NULL);
@@ -4226,7 +4226,7 @@ rtError_t ApiImpl::CacheLastTaskExtendInfo(const char * const pExtendInfo, const
     Model* model = stm->Model_();
     NULL_PTR_RETURN_MSG_OUTER(model, RT_ERROR_MODEL_NULL);
 
-    return model->CacheLastTaskExtendInfo(stm, pExtendInfo, num);
+    return model->CacheLastTaskExtendInfo(stm, extendInfoPtr, infoSize);
 }
 
 rtError_t ApiImpl::GetModelTaskUpdateIsSupport(const int32_t deviceId, int32_t * const val)
@@ -8923,7 +8923,7 @@ rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
         ErrorCode::EE1001, "current task type can not be RT_TASK_DEFAULT.");
 
     captureModel->ClearShapeInfo(taskInfo->stream->Id_(), GetTaskId(taskInfo));
-    captureModel->ClearExtendInfo(taskInfo->stream->Id_(), GetTaskId(taskInfo));
+    captureModel->ClearTaskExtendInfo(taskInfo->stream->Id_(), GetTaskId(taskInfo));
     taskInfo->updateFlag = RT_TASK_DISABLE;
     RT_LOG(RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d",
             taskInfo->stream->Id_(), GetTaskId(taskInfo), taskInfo->typeName, taskInfo->type);

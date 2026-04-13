@@ -833,13 +833,13 @@ TEST_F(CloudV2ApiAbnormalTest, CacheLastTaskExtendInfo_ApiDecorator_Forwarding)
     ApiImpl impl;
     ApiDecorator api(&impl);
     char extendInfo[] = "extend_info";
-    const size_t num = sizeof(extendInfo) - 1U;
+    const size_t infoSize = sizeof(extendInfo) - 1U;
 
     MOCKER_CPP_VIRTUAL(impl, &ApiImpl::CacheLastTaskExtendInfo)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
 
-    EXPECT_EQ(api.CacheLastTaskExtendInfo(extendInfo, num), RT_ERROR_NONE);
+    EXPECT_EQ(api.CacheLastTaskExtendInfo(extendInfo, infoSize), RT_ERROR_NONE);
 }
 
 TEST_F(CloudV2ApiAbnormalTest, CacheLastTaskExtendInfo_ApiErrorDecorator)
@@ -847,9 +847,9 @@ TEST_F(CloudV2ApiAbnormalTest, CacheLastTaskExtendInfo_ApiErrorDecorator)
     ApiImpl impl;
     ApiErrorDecorator api(&impl);
     char extendInfo[] = "extend_info";
-    const size_t num = sizeof(extendInfo) - 1U;
+    const size_t infoSize = sizeof(extendInfo) - 1U;
 
-    EXPECT_EQ(api.CacheLastTaskExtendInfo(nullptr, num), RT_ERROR_INVALID_VALUE);
+    EXPECT_EQ(api.CacheLastTaskExtendInfo(nullptr, infoSize), RT_ERROR_INVALID_VALUE);
     EXPECT_EQ(api.CacheLastTaskExtendInfo(extendInfo, 0U), RT_ERROR_INVALID_VALUE);
 
     MOCKER_CPP_VIRTUAL(impl, &ApiImpl::CacheLastTaskExtendInfo)
@@ -863,7 +863,7 @@ TEST_F(CloudV2ApiAbnormalTest, CacheLastTaskExtendInfo_ApiErrorDecorator)
     MOCKER_CPP_VIRTUAL(impl, &ApiImpl::CacheLastTaskExtendInfo)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
-    EXPECT_EQ(api.CacheLastTaskExtendInfo(extendInfo, num), RT_ERROR_NONE);
+    EXPECT_EQ(api.CacheLastTaskExtendInfo(extendInfo, infoSize), RT_ERROR_NONE);
 }
 
 TEST_F(CloudV2ApiAbnormalTest, CacheLastTaskExtendInfo_ApiProfileDecorator)
@@ -872,13 +872,13 @@ TEST_F(CloudV2ApiAbnormalTest, CacheLastTaskExtendInfo_ApiProfileDecorator)
     Profiler profiler(nullptr);
     ApiProfileDecorator api(&impl, &profiler);
     char extendInfo[] = "extend_info";
-    const size_t num = sizeof(extendInfo) - 1U;
+    const size_t infoSize = sizeof(extendInfo) - 1U;
 
     MOCKER_CPP_VIRTUAL(impl, &ApiImpl::CacheLastTaskExtendInfo)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
 
-    EXPECT_EQ(api.CacheLastTaskExtendInfo(extendInfo, num), RT_ERROR_NONE);
+    EXPECT_EQ(api.CacheLastTaskExtendInfo(extendInfo, infoSize), RT_ERROR_NONE);
 }
 
 TEST_F(CloudV2ApiAbnormalTest, CacheLastTaskExtendInfo_ApiProfileLogDecorator)
@@ -887,11 +887,11 @@ TEST_F(CloudV2ApiAbnormalTest, CacheLastTaskExtendInfo_ApiProfileLogDecorator)
     Profiler profiler(nullptr);
     ApiProfileLogDecorator api(&impl, &profiler);
     char extendInfo[] = "extend_info";
-    const size_t num = sizeof(extendInfo) - 1U;
+    const size_t infoSize = sizeof(extendInfo) - 1U;
 
     MOCKER_CPP_VIRTUAL(impl, &ApiImpl::CacheLastTaskExtendInfo)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
 
-    EXPECT_EQ(api.CacheLastTaskExtendInfo(extendInfo, num), RT_ERROR_NONE);
+    EXPECT_EQ(api.CacheLastTaskExtendInfo(extendInfo, infoSize), RT_ERROR_NONE);
 }
