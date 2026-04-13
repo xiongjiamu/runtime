@@ -10,6 +10,7 @@
 include_guard(GLOBAL)
 include(${RUNTIME_DIR}/pkg_inc/runtime/runtime/runtime_headers.cmake)
 
+
 set(libruntime_v100_task_src_files
     ${RUNTIME_CORE_DIR}/src/task/task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_submit/v100/task_submit.cc
@@ -19,6 +20,7 @@ set(libruntime_v100_task_src_files
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_execute_task_info.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/davinci_kernel_task.cc
     ${RUNTIME_FEATURE_DIR}/ffts/davinci_kernel_task.cc
+    ${RUNTIME_FEATURE_DIR}/aclgraph/capture_model_utils.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/event_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/memory_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/reduce_task.cc
