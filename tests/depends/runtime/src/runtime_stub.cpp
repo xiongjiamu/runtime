@@ -994,7 +994,7 @@ rtError_t aclStub::rtMemPoolExportToShareableHandle(void *shareableHandle, rtMem
     return RT_ERROR_NONE;
 }
 
-rtError_t aclStub::rtMemPoolImportToShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags) {
+rtError_t aclStub::rtMemPoolImportFromShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags) {
     return RT_ERROR_NONE;
 }
 
@@ -3455,8 +3455,8 @@ rtError_t rtMemPoolExportToShareableHandle(void *shareableHandle, rtMemPool_t me
     return MockFunctionTest::aclStubInstance().rtMemPoolExportToShareableHandle(shareableHandle, memPool, handleType, flags);
 }
 
-rtError_t rtMemPoolImportToShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags) {
-    return MockFunctionTest::aclStubInstance().rtMemPoolImportToShareableHandle(memPool, shareableHandle, handleType, flags);
+rtError_t rtMemPoolImportFromShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags) {
+    return MockFunctionTest::aclStubInstance().rtMemPoolImportFromShareableHandle(memPool, shareableHandle, handleType, flags);
 }
 
 rtError_t rtMemPoolExportPointer(rtMemPoolSharePtr *exportData, void *ptr) {

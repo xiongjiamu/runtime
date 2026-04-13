@@ -186,7 +186,7 @@ ACL_FUNC_VISIBILITY aclError aclrtMemPoolExportToShareableHandle(void *shareable
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
-ACL_FUNC_VISIBILITY aclError aclrtMemPoolImportToShareableHandle(aclrtMemPool *memPool, void *shareableHandle, aclrtMemHandleType handleType, unsigned int flags);
+ACL_FUNC_VISIBILITY aclError aclrtMemPoolImportFromShareableHandle(aclrtMemPool *memPool, void *shareableHandle, aclrtMemHandleType handleType, unsigned int flags);
 
 /**
  * @ingroup AscendCL

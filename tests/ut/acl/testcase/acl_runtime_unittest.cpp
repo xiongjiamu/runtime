@@ -7685,19 +7685,19 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemPoolExportToShareableHandle)
     EXPECT_NE(error, ACL_SUCCESS);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemPoolImportToShareableHandle)
+TEST_F(UTEST_ACL_Runtime, aclrtMemPoolImportFromShareableHandle)
 {
     aclrtMemHandleType handleType = ACL_MEM_HANDLE_TYPE_POSIX;
     unsigned int flag = 0ULL;
     int shareableHandle = 666;
     aclrtMemPool memPool = (void*)0xff;
-    aclError error = aclrtMemPoolImportToShareableHandle(&memPool, &shareableHandle, handleType, flag);
+    aclError error = aclrtMemPoolImportFromShareableHandle(&memPool, &shareableHandle, handleType, flag);
     EXPECT_EQ(error, ACL_SUCCESS);
 
-    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemPoolImportToShareableHandle(_, _, _, _))
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemPoolImportFromShareableHandle(_, _, _, _))
         .WillOnce(Return((ACL_ERROR_RT_PARAM_INVALID)));
 
-    error = aclrtMemPoolImportToShareableHandle(&memPool, &shareableHandle, handleType, flag);
+    error = aclrtMemPoolImportFromShareableHandle(&memPool, &shareableHandle, handleType, flag);
     EXPECT_NE(error, ACL_SUCCESS);
 }
 

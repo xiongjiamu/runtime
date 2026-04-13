@@ -315,7 +315,7 @@
     _(aclError, aclrtMemManagedAdvise, (const void *const ptr, uint64_t size, aclrtMemManagedAdviseType advise, aclrtMemManagedLocation location), (ptr, size, advise, location)) \
     _(aclError, aclrtMemPoolTrimTo, (aclrtMemPool memPool, size_t minBytesToKeep), (memPool, minBytesToKeep)) \
     _(aclError, aclrtMemPoolExportToShareableHandle, (void *shareableHandle, aclrtMemPool memPool, aclrtMemHandleType handleType, unsigned int flags), (shareableHandle, memPool, handleType, flags)) \
-    _(aclError, aclrtMemPoolImportToShareableHandle, (aclrtMemPool *memPool, void *shareableHandle, aclrtMemHandleType handleType, unsigned int flags), (memPool, shareableHandle, handleType, flags)) \
+    _(aclError, aclrtMemPoolImportFromShareableHandle, (aclrtMemPool *memPool, void *shareableHandle, aclrtMemHandleType handleType, unsigned int flags), (memPool, shareableHandle, handleType, flags)) \
     _(aclError, aclrtMemPoolExportPointer, (aclrtMemPoolPtrExportData *exportData, void *ptr), (exportData, ptr)) \
     _(aclError, aclrtMemPoolImportPointer, (void **ptr, aclrtMemPool memPool, aclrtMemPoolPtrExportData *exportData), (ptr, memPool, exportData)) \
     _(aclError, aclrtMemManagedPrefetchAsync, (const void* ptr, size_t size, aclrtMemManagedLocation location, uint32_t flags, aclrtStream stream), (ptr, size, location, flags, stream)) \

@@ -1151,7 +1151,7 @@ rtError_t rtMemPoolExportToShareableHandle(void *shareableHandle, rtMemPool_t me
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtMemPoolImportToShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags)
+rtError_t rtMemPoolImportFromShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags)
 {
     UNUSED(memPool);
     UNUSED(shareableHandle);

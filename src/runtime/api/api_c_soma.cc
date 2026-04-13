@@ -189,12 +189,12 @@ rtError_t rtMemPoolExportToShareableHandle(void *shareableHandle, rtMemPool_t me
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtMemPoolImportToShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags)
+rtError_t rtMemPoolImportFromShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
     ApiSoma * const apiInstance = ApiSoma::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->MemPoolImportToShareableHandle(memPool, shareableHandle, handleType, flags);
+    const rtError_t error = apiInstance->MemPoolImportFromShareableHandle(memPool, shareableHandle, handleType, flags);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;

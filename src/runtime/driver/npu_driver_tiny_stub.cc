@@ -239,7 +239,7 @@ rtError_t NpuDriver::MemPoolExportToShareableHandle(void *shareableHandle, const
     UNUSED(flags);
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
-rtError_t NpuDriver::MemPoolImportToShareableHandle(const uint32_t deviceId, const uint64_t poolId, const uint64_t poolBase, const uint64_t poolSize, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags)
+rtError_t NpuDriver::MemPoolImportFromShareableHandle(const uint32_t deviceId, const uint64_t poolId, const uint64_t poolBase, const uint64_t poolSize, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags)
 {
     UNUSED(deviceId);
     UNUSED(poolId);

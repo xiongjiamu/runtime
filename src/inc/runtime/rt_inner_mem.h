@@ -288,7 +288,7 @@ RTS_API rtError_t rtMemPoolGetAccess(rtMemPool_t memPool, rtMemLocation *locatio
 
 RTS_API rtError_t rtMemPoolExportToShareableHandle(void *shareableHandle, rtMemPool_t memPool, rtDrvMemHandleType handleType, unsigned int flags);
 
-RTS_API rtError_t rtMemPoolImportToShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags);
+RTS_API rtError_t rtMemPoolImportFromShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags);
 
 /**
  * @ingroup rts_mem

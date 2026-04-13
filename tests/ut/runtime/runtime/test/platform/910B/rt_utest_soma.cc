@@ -589,7 +589,7 @@ TEST_F(SomaTest, rtMemPoolIPC_TEST_Normal)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     rtMemPool_t importMemPool = nullptr;
-    error = rtMemPoolImportToShareableHandle(&importMemPool, &shareableHandle, RT_MEM_HANDLE_TYPE_POSIX, 0);
+    error = rtMemPoolImportFromShareableHandle(&importMemPool, &shareableHandle, RT_MEM_HANDLE_TYPE_POSIX, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtMemPoolDestroy(memPool);
@@ -625,13 +625,13 @@ TEST_F(SomaTest, rtMemPoolIPC_TEST_Failed)
     EXPECT_NE(error, RT_ERROR_NONE);
 
     rtMemPool_t importMemPool = nullptr;
-    error = rtMemPoolImportToShareableHandle(&importMemPool, nullptr, RT_MEM_HANDLE_TYPE_POSIX, 0);
+    error = rtMemPoolImportFromShareableHandle(&importMemPool, nullptr, RT_MEM_HANDLE_TYPE_POSIX, 0);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = rtMemPoolImportToShareableHandle(&importMemPool, &shareableHandle, RT_MEM_HANDLE_TYPE_NONE, 0);
+    error = rtMemPoolImportFromShareableHandle(&importMemPool, &shareableHandle, RT_MEM_HANDLE_TYPE_NONE, 0);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = rtMemPoolImportToShareableHandle(&importMemPool, &shareableHandle, RT_MEM_HANDLE_TYPE_POSIX, 1231231);
+    error = rtMemPoolImportFromShareableHandle(&importMemPool, &shareableHandle, RT_MEM_HANDLE_TYPE_POSIX, 1231231);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     error = rtMemPoolExportToShareableHandle(&importMemPool, &shareableHandle, RT_MEM_HANDLE_TYPE_POSIX, 0);
@@ -707,7 +707,7 @@ TEST_F(SomaTest, sharing_pointer)
 
     void *ptr1 = nullptr;
     rtMemPool_t importMemPool = nullptr;
-    error = rtMemPoolImportToShareableHandle(&importMemPool, &shareableHandle, RT_MEM_HANDLE_TYPE_POSIX, 0);
+    error = rtMemPoolImportFromShareableHandle(&importMemPool, &shareableHandle, RT_MEM_HANDLE_TYPE_POSIX, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtMemPoolImportPointer(&ptr1, importMemPool, &exportdata);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -755,7 +755,7 @@ TEST_F(SomaTest, sharing_pointer_multi_times)
     void *ptr2 = nullptr;
     void *ptr3 = nullptr;
     rtMemPool_t importMemPool = nullptr;
-    error = rtMemPoolImportToShareableHandle(&importMemPool, &shareableHandle, RT_MEM_HANDLE_TYPE_POSIX, 0);
+    error = rtMemPoolImportFromShareableHandle(&importMemPool, &shareableHandle, RT_MEM_HANDLE_TYPE_POSIX, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtMemPoolImportPointer(&ptr2, importMemPool, &exportdata);
     EXPECT_EQ(error, RT_ERROR_NONE);

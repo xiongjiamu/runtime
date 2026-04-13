@@ -301,7 +301,7 @@ rtError_t ApiImplSoma::MemPoolExportToShareableHandle(void *shareableHandle, rtM
     return error;
 }
 
-rtError_t ApiImplSoma::MemPoolImportToShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags)
+rtError_t ApiImplSoma::MemPoolImportFromShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags)
 {
     NULL_PTR_RETURN_MSG_OUTER(shareableHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(memPool, RT_ERROR_INVALID_VALUE);
@@ -323,7 +323,7 @@ rtError_t ApiImplSoma::MemPoolImportToShareableHandle(rtMemPool_t *memPool, void
         RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
         return RT_ERROR_INVALID_VALUE;
     }
-    error = NpuDriver::MemPoolImportToShareableHandle(importMemPool->DeviceId(), importMemPool->MemPoolId(), importMemPool->PoolSegAddr(), importMemPool->PoolSize(), shareableHandle, handleType, flags);
+    error = NpuDriver::MemPoolImportFromShareableHandle(importMemPool->DeviceId(), importMemPool->MemPoolId(), importMemPool->PoolSegAddr(), importMemPool->PoolSize(), shareableHandle, handleType, flags);
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     return error;
 }

@@ -276,7 +276,7 @@ public:
     virtual rtError_t rtMemPoolGetAccess(rtMemPool_t memPool, rtMemLocation *location, rtMemAccessFlags *flags);
 
     virtual rtError_t rtMemPoolExportToShareableHandle(void *shareableHandle, rtMemPool_t memPool, rtDrvMemHandleType handleType, unsigned int flags);
-    virtual rtError_t rtMemPoolImportToShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags);
+    virtual rtError_t rtMemPoolImportFromShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags);
     virtual rtError_t rtMemPoolExportPointer(rtMemPoolSharePtr *exportData, void *ptr);
     virtual rtError_t rtMemPoolImportPointer(void **ptr, rtMemPool_t memPool, rtMemPoolSharePtr *exportData);
     virtual rtError_t rtReleaseMemAddress(void *devPtr);
@@ -759,7 +759,7 @@ public:
     MOCK_METHOD3(rtMemPrefetchToDevice, rtError_t(void *devPtr, uint64_t len, int32_t devId));
     MOCK_METHOD2(rtMemPoolTrimTo, rtError_t(rtMemPool_t memPool, uint64_t minBytesToKeep));
     MOCK_METHOD4(rtMemPoolExportToShareableHandle, rtError_t(void *shareableHandle, rtMemPool_t memPool, rtDrvMemHandleType handleType, unsigned int flags));
-    MOCK_METHOD4(rtMemPoolImportToShareableHandle, rtError_t(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags));
+    MOCK_METHOD4(rtMemPoolImportFromShareableHandle, rtError_t(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags));
     MOCK_METHOD2(rtMemPoolExportPointer, rtError_t(rtMemPoolSharePtr *exportData, void *ptr));
     MOCK_METHOD3(rtMemPoolImportPointer, rtError_t(void **ptr, rtMemPool_t memPool, rtMemPoolSharePtr *exportData));
     MOCK_METHOD1(rtReleaseMemAddress, rtError_t(void *devPtr));

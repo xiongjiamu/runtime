@@ -2275,20 +2275,20 @@ aclError aclrtMemPoolExportToShareableHandleImpl(void *shareableHandle, aclrtMem
     return ACL_SUCCESS;
 }
 
-aclError aclrtMemPoolImportToShareableHandleImpl(aclrtMemPool *memPool, void *shareableHandle, aclrtMemHandleType handleType, unsigned int flags)
+aclError aclrtMemPoolImportFromShareableHandleImpl(aclrtMemPool *memPool, void *shareableHandle, aclrtMemHandleType handleType, unsigned int flags)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolImportToShareableHandle);
-    ACL_LOG_INFO("Start to execute aclrtMemPoolImportToShareableHandle.");
+    ACL_LOG_INFO("Start to execute aclrtMemPoolImportFromShareableHandle.");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(shareableHandle);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(memPool);
     ACL_REQUIRES_TRUE(handleType == ACL_MEM_HANDLE_TYPE_POSIX, ACL_ERROR_INVALID_PARAM,
-                    "handleType in aclrtMemPoolImportToShareableHandle must be ACL_MEM_HANDLE_TYPE_POSIX!");
+                    "handleType in aclrtMemPoolImportFromShareableHandle must be ACL_MEM_HANDLE_TYPE_POSIX!");
     ACL_REQUIRES_TRUE(flags == 0, ACL_ERROR_INVALID_PARAM,
-                "flags in aclrtMemPoolImportToShareableHandle must be zero!");
+                "flags in aclrtMemPoolImportFromShareableHandle must be zero!");
     
-    const auto rtErr = rtMemPoolImportToShareableHandle(memPool, shareableHandle, static_cast<rtDrvMemHandleType>(handleType), flags);
+    const auto rtErr = rtMemPoolImportFromShareableHandle(memPool, shareableHandle, static_cast<rtDrvMemHandleType>(handleType), flags);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("rtMemPoolImportToShareableHandle failed, runtime result = %d.", rtErr);
+        ACL_LOG_CALL_ERROR("rtMemPoolImportFromShareableHandle failed, runtime result = %d.", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     return ACL_SUCCESS;

@@ -383,7 +383,7 @@ rtError_t ApiImplSoma::MemPoolExportToShareableHandle(void *shareableHandle, rtM
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
-rtError_t ApiImplSoma::MemPoolImportToShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags)
+rtError_t ApiImplSoma::MemPoolImportFromShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags)
 {
     UNUSED(memPool);
     UNUSED(shareableHandle);
