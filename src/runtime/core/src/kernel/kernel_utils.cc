@@ -92,7 +92,7 @@ rtError_t ConvertTaskType(const TaskInfo * const task, rtTaskType *type)
             break;
     }
     *type = taskType;
-    RT_LOG(RT_LOG_INFO, "end to get task type, streamId=%d, taskId=%u, alloc taskType=%d, taskName=%s, convert to rtTaskType=%d.",
+    RT_LOG(RT_LOG_INFO, "start to get task type, streamId=%d, taskId=%u, alloc taskType=%d, taskName=%s, convert to rtTaskType=%d.",
         task->stream->Id_(), task->id, task->type, task->typeName, taskType);
     return RT_ERROR_NONE;
 }
