@@ -903,6 +903,27 @@ rtError_t SqeUpdateTaskInit(TaskInfo* taskInfo, TaskInfo * const updateTask)
     taskInfo->u.sqeUpdateTask.desStreamId = updateTask->stream->Id_();
     taskInfo->u.sqeUpdateTask.desTaskId = updateTask->id;
     taskInfo->u.sqeUpdateTask.schemMode = aicTaskInfo->schemMode;
+    taskInfo->u.sqeUpdateTask.argHandle = aicTaskInfo->comm.argHandle;
+    aicTaskInfo->comm.argHandle = nullptr;
+    return RT_ERROR_NONE;
+}
+
+rtError_t WaitAsyncCopyCompleteForUpdateTask(TaskInfo* taskInfo)
+{
+    SqeUpdateTaskInfo *sqeUpdateTask = &(taskInfo->u.sqeUpdateTask);
+    if (sqeUpdateTask->argHandle == nullptr) {
+        return RT_ERROR_NONE;
+    }
+    Handle *argHdl = static_cast<Handle *>(sqeUpdateTask->argHandle);
+    if (!(argHdl->freeArgs) || argHdl->argsAlloc == nullptr || argHdl->kerArgs == nullptr) {
+        return RT_ERROR_NONE;
+    }
+    const rtError_t error = argHdl->argsAlloc->H2DMemCopyWaitFinish(argHdl->kerArgs);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "H2DMemCopyWaitFinish for args cpy result failed, retCode=%#x.", static_cast<uint32_t>(error));
+        return error;
+    }
+
     return RT_ERROR_NONE;
 }
 
