@@ -1268,6 +1268,7 @@ void ElfProgram::SetKernelAttribute(const RtKernel * const kernel, Kernel * cons
     kernelObj->SetKernelVfType_(kernel->kernelVfType);
     kernelObj->SetShareMemSize_(kernel->shareMemSize);
     kernelObj->SetSchedMode(kernel->schedMode);
+    kernelObj->SetFunctionEntryType(kernel->funcEntryType);
 
     // only kernel with metainfo contains these info
     if (Machine() == Program::MACH_AI_MIX_KERNEL) {
@@ -1444,13 +1445,31 @@ rtError_t ElfProgram::UnifiedKernelRegister()
         return RT_ERROR_NONE;
     }
 
-    for (uint32_t idx = 0U; idx < GetKernelsCount(); idx++) {
-        const rtError_t error = UnifiedOneKernelRegister(&kernels_[idx]);
-        if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "kernel register failed, kernel name=[%s]", kernels_[idx].name);
-            return error;
+    rtError_t error = RegisterAllKernelCommon();
+    ERROR_RETURN(error, "register all kernel failed, retCode=%#x.", static_cast<uint32_t>(error));
+
+    const std::map<std::string, Kernel *>& kernelNameMap = prog->GetKernelNameMap();
+    for (auto iter = kernelNameMap.begin(); iter != kernelNameMap.end(); ++iter) {
+        const Kernel * const kernelObj = iter->second;
+        /* not support tilingKey and not support function entry */
+        if (kernelObj->GetFunctionEntryType() == KernelFunctionEntryType::KERNEL_TYPE_NOT_SUPPORT_FUNCTION_ENTRY) {
+            continue;
         }
+
+        /* kernelTable_ will maintain kernel and the function PutProgram() will release memory. */
+        if (KernelTable_ == nullptr) {
+            KernelTable_ = new (std::nothrow) rtKernelArray_t[GetKernelsCount()];
+            COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, KernelTable_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
+                "new rtKernelArray_t fail, kernelCount=%u.", GetKernelsCount());    
+        }
+
+        /* add kernel to KernelTable */
+        bool isRepeated = false;
+        error = AllKernelAdd(kernelObj, isRepeated);
+        ERROR_RETURN(error, "add kernel to tilingKey table failed, kernel_name=%s, tilingKey=%llu.",
+            kernelObj->Name_().c_str(), kernelObj->TilingKey());
     }
+
     return RT_ERROR_NONE;
 }
 
@@ -1918,7 +1937,13 @@ Kernel *ElfProgram::BuildNewKernel(const std::string tripKernelName, const RtKer
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), nullptr);
 
     /* 不关注结果，没有tilingKey，按照0处理 */
+    // 1. not support function entry info but support old tilingKey process
     (void)ParseTilingKey(tripKernelName, tilingKey);
+    // 2. support function entry info
+    if (elfkernelInfo->funcEntryType == KernelFunctionEntryType::KERNEL_TYPE_FUNCTION_ENTRY) {
+        RT_LOG(RT_LOG_INFO, "support function entry mode.");
+        tilingKey = elfkernelInfo->functionEntry;
+    }
 
     Kernel *kernelObj = new (std::nothrow) Kernel(nullptr, tripKernelName.c_str(), tilingKey, this,
         static_cast<uint32_t>(elfkernelInfo->offset), 0U, mixType);
@@ -1928,11 +1953,11 @@ Kernel *ElfProgram::BuildNewKernel(const std::string tripKernelName, const RtKer
     SetKernelAttribute(elfkernelInfo, kernelObj, kernelAttrType);
     (void)GetPrefetchCnt(static_cast<Program *>(this), kernelObj);
 
-    RT_LOG(RT_LOG_INFO, "new kernel size=%zu, original kernel_name=%s, register kernel_name=%s, tilingKey=%" PRIu64
-        ", funcType=%u, kernelAttrType=%u, mixType=%hu, taskRation=%u, offset=%u, dfxAddr=%#" PRIu64
+    RT_LOG(RT_LOG_INFO, "new kernel size=%zu, original kernel_name=%s, register kernel_name=%s, tilingKey=%llu, "
+        "functionEntry=%llu, funcType=%u, kernelAttrType=%u, mixType=%hu, taskRation=%u, offset=%u, dfxAddr=%#" PRIu64
         ", dfxSize=%u",
-        sizeof(Kernel), kernel->name, tripKernelName.c_str(), tilingKey, kernel->funcType, kernelAttrType, mixType,
-        kernel->taskRation, static_cast<uint32_t>(kernel->offset),
+        sizeof(Kernel), kernel->name, tripKernelName.c_str(), tilingKey, elfkernelInfo->functionEntry,
+        kernel->funcType, kernelAttrType, mixType, kernel->taskRation, static_cast<uint32_t>(kernel->offset),
         static_cast<uint64_t>(RtPtrToPtr<uintptr_t>(kernel->dfxAddr)), kernel->dfxSize);
     return kernelObj;
 }
@@ -1941,7 +1966,6 @@ rtError_t ElfProgram::MergeKernel(const RtKernel * const elfkernelInfo, Kernel *
 {
     rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_INVALID;
     uint8_t mixType = static_cast<uint8_t>(NO_MIX);
-    uint64_t tilingKey = 0UL;
 
     /* 获取kernelType和mixType */
     rtError_t error = GetKernelTypeAndMixType(elfkernelInfo, kernelAttrType, mixType);
@@ -1999,7 +2023,7 @@ rtError_t ElfProgram::MergeKernel(const RtKernel * const elfkernelInfo, Kernel *
     return RT_ERROR_NONE;
 }
 
-rtError_t ElfProgram::RegisterAllKernel(void)
+rtError_t ElfProgram::RegisterAllKernelCommon(void)
 {
     if ((kernels_ == nullptr) || (GetKernelsCount() == 0U)) {
         RT_LOG(RT_LOG_INFO, "kernels is empty, kernelCount=%u", GetKernelsCount());
@@ -2012,6 +2036,8 @@ rtError_t ElfProgram::RegisterAllKernel(void)
         /* 去掉kernelName的_mix_aic/_mix_aiv的后缀 */
         rtError_t error;
         const std::string tripKernelName = AdjustKernelName(elfKernelInfo->name);
+        COND_RETURN_ERROR(tripKernelName.empty(), RT_ERROR_INVALID_VALUE, "KernelName cannot be empty.");
+
         Kernel *kernelTmp = const_cast<Kernel*>(GetKernelByName(tripKernelName.c_str()));
         if (kernelTmp != nullptr) {
             error = MergeKernel(elfKernelInfo, kernelTmp);
@@ -2025,7 +2051,9 @@ rtError_t ElfProgram::RegisterAllKernel(void)
             "Kernel register failed, build new Kernel failed, kerneName=%s.", elfKernelInfo->name);
 
         error = MixKernelAdd(kernelObj);
-        ERROR_RETURN(error, "Add kernel failed, retCode=%#x.", static_cast<uint32_t>(error));
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error,
+            DELETE_O(kernelObj);,
+            "Add kernel failed, retCode=%#x.", static_cast<uint32_t>(error));
     }
     return RT_ERROR_NONE;
 }
