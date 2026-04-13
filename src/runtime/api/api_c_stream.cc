@@ -77,11 +77,11 @@ rtError_t rtStreamCreateWithFlags(rtStream_t *stm, int32_t priority, uint32_t fl
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
 
     TIMESTAMP_BEGIN(rtStreamCreate);
-    Stream *realStream = nullptr;
-    const rtError_t ret = apiInstance->StreamCreate(&realStream, priority, flags, nullptr);
+    const rtError_t ret = apiInstance->StreamCreate(RtPtrToPtr<Stream **>(stm), priority, flags, nullptr);
     TIMESTAMP_END(rtStreamCreate);
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    Stream *realStream = static_cast<Stream *>(*stm);
     *stm = (realStream == nullptr) ? nullptr : reinterpret_cast<rtStream_t>(realStream->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
@@ -535,11 +535,11 @@ RTS_API rtError_t rtStreamCreateByGrp(rtStream_t *stm, int32_t priority, uint32_
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
 
     TIMESTAMP_BEGIN(rtStreamCreateByGrp);
-    Stream *realStream = nullptr;
-    const rtError_t ret = apiInstance->StreamCreate(&realStream, priority, flags,
+    const rtError_t ret = apiInstance->StreamCreate(RtPtrToPtr<Stream **>(stm), priority, flags,
         RtPtrToPtr<DvppGrp *>(grp));
     TIMESTAMP_END(rtStreamCreateByGrp);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    Stream *realStream = static_cast<Stream *>(*stm);
     *stm = (realStream == nullptr) ? nullptr : reinterpret_cast<rtStream_t>(realStream->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
