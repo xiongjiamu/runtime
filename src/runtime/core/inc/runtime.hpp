@@ -251,7 +251,7 @@ public:
                              const void * const kernelInfoExt, const uint32_t funcMode = 0U);
     rtError_t KernelRegisterV2(Program *prog, const void *stubFunc, const char_t *stubName,
                                const char_t *kernelInfoExt, const uint32_t funcMode = 0U);
-    rtError_t AllKernelRegister(Program * const prog, const bool isHostApiReg) const;
+    rtError_t AllKernelRegister(Program * const prog) const;
     rtError_t AllKernelRegisterV2(Program * const prog, const bool isHostApiReg = false);
     rtError_t MixKernelRegister(Program * const prog);
     const Kernel *KernelLookup(const void * const stub);
