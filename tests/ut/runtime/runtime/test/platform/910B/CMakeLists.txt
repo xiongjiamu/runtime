@@ -55,7 +55,7 @@ set(runtimeut_common_src_task_list
 set(runtimeut_src_task_list
     ${runtimeut_common_src_task_list}
     ${TOP_DIR}/src/runtime/core/src/task/v100/davinci_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v100/task_proc_func_register.cc
+    ${TOP_DIR}/src/runtime/core/src/task/v100/task_proc_func_register_xpu.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/task_checker.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/memory_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/memory_corruption_checker.cc
@@ -260,7 +260,6 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/core/src/kernel/elf.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/kernel.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/module.cc
-    ${TOP_DIR}/src/runtime/core/src/kernel/v100/program_plat.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/program.cc
     ${TOP_DIR}/src/runtime/feature/soma/soma.cc
     ${TOP_DIR}/src/runtime/feature/soma/stream_mem_pool.cc
@@ -281,7 +280,7 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/core/src/runtime.cc
     ${TOP_DIR}/src/runtime/core/src/memory/mem_type.cc
     ${TOP_DIR}/src/runtime/core/src/plugin_manage/runtime_keeper.cc
-    ${TOP_DIR}/src/runtime/core/src/plugin_manage/v100/plugin_old_arch.cc
+    ${TOP_DIR}/src/runtime/core/src/plugin_manage/v200/plugin_old_arch.cc
     ${TOP_DIR}/src/runtime/core/src/utils/capability.cc
     ${TOP_DIR}/src/runtime/core/src/task/ctrl_res_pool.cpp
     ${TOP_DIR}/src/runtime/core/src/utils/osal.cc
@@ -321,14 +320,33 @@ set(runtimeut_910b_src_list
     ${runtimeut_src_common_list}
     ${runtimeut_platform_list}
     ${TOP_DIR}/src/runtime/feature/xpu/api_decorator_xpu.cc
-    ${TOP_DIR}/src/runtime/core/src/api_impl/v100/api_impl_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/api_impl/v100/api_impl_v100_xpu.cc
     ${TOP_DIR}/src/runtime/feature/xpu/api_error_xpu.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_impl_creator.cc
  	${TOP_DIR}/src/runtime/core/src/api_impl/v100/api_impl_creator_c.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/json_parse.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/program_common.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/kernel_utils.cc
-    ${TOP_DIR}/src/runtime/core/src/runtime_v100/runtime_adapt.cc
+    ${TOP_DIR}/src/runtime/core/src/runtime_v200/runtime_adapt.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/task_xpu.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/task_manager_xpu.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/xpu_kernel_task.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/task_xpu_recycle.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/xpu_context.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/stream_sqcq_manage_xpu.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_res_manage/v200/task_res_da.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/stream_xpu.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/stream_xpu_c.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/xpu_device.cc
+    ${TOP_DIR}/src/runtime/core/src/pool/h2h_copy_mgr.cc
+    ${TOP_DIR}/src/runtime/driver/xpu_driver.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/arg_loader_xpu.cc
+    ${TOP_DIR}/src/runtime/core/src/kernel/arg_loader/arg_manage_david.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/arg_manage_xpu.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/xpu_aicpu_c.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/program_plat.cc
+    ${TOP_DIR}/src/runtime/core/src/kernel/json_parse.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/runtime_xpu_adapt.cc
 )
 ###################################################################################################
 add_library(runtime_ut_910b_static_lib STATIC ${runtimeut_910b_src_list})
@@ -459,6 +477,8 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/feature/xpu/
     ${TOP_DIR}/src/runtime/core/src/event
     ${C_SEC_INCLUDE}
+    ${TOP_DIR}/src/tprt/inc/external
+    ${TOP_DIR}/src/tprt/feature/inc
 )
 
 set(RUNTIME_TEST_INC_DIR
@@ -549,6 +569,7 @@ add_executable(runtime_utest_task_910B
     ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
+    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
     stub/hal_stub.cc
     stub/rt_utest_api_common_defination.cc
     main.cc
@@ -598,6 +619,7 @@ add_executable(runtime_utest_api_910B
     ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
+    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
     stub/hal_stub.cc
     stub/rt_utest_api_common_defination.cc
     main.cc
