@@ -55,7 +55,7 @@ set(runtimeut_common_src_task_list
 set(runtimeut_src_task_list
     ${runtimeut_common_src_task_list}
     ${TOP_DIR}/src/runtime/core/src/task/v100/davinci_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v100/task_proc_func_register.cc
+    ${TOP_DIR}/src/runtime/core/src/task/v100/task_proc_func_register_xpu.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/task_checker.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/memory_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/memory_corruption_checker.cc
@@ -321,7 +321,7 @@ set(runtimeut_910b_src_list
     ${runtimeut_src_common_list}
     ${runtimeut_platform_list}
     ${TOP_DIR}/src/runtime/feature/xpu/api_decorator_xpu.cc
-    ${TOP_DIR}/src/runtime/core/src/api_impl/v100/api_impl_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/api_impl/v100/api_impl_v100_xpu.cc
     ${TOP_DIR}/src/runtime/feature/xpu/api_error_xpu.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_impl_creator.cc
  	${TOP_DIR}/src/runtime/core/src/api_impl/v100/api_impl_creator_c.cc
@@ -459,6 +459,8 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/feature/xpu/
     ${TOP_DIR}/src/runtime/core/src/event
     ${C_SEC_INCLUDE}
+    ${TOP_DIR}/src/tprt/inc/external
+    ${TOP_DIR}/src/tprt/feature/inc
 )
 
 set(RUNTIME_TEST_INC_DIR
@@ -549,6 +551,7 @@ add_executable(runtime_utest_task_910B
     ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
+    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
     stub/hal_stub.cc
     stub/rt_utest_api_common_defination.cc
     main.cc
@@ -598,6 +601,7 @@ add_executable(runtime_utest_api_910B
     ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
+    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
     stub/hal_stub.cc
     stub/rt_utest_api_common_defination.cc
     main.cc
