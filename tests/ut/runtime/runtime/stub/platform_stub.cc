@@ -174,6 +174,8 @@ int32_t PlatformManagerV2::GetSocSpec(const std::string &soc_version, const std:
     }
     value = "1024";
     return 0U;
+  } else if (label == "SoCInfo") {
+    return cce::runtime::RT_ERROR_NOT_FOUND;
   } else {
     value = "test";
     return 0U;

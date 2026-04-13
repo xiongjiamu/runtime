@@ -619,7 +619,7 @@ TEST_F(CloudV2RuntimeTest, ut_AiCpuProfilerStart_00)
 TEST_F(CloudV2RuntimeTest, UpdateDevPropertiesCloudV2)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtInstance->UpdateDevProperties(CHIP_910_B_93, "");
+    rtInstance->UpdateDevProperties(CHIP_910_B_93, "Ascend910B4");
 
     // Verify DevProperties values after UpdateDevProperties
     DevProperties props;
@@ -633,14 +633,14 @@ TEST_F(CloudV2RuntimeTest, UpdateDevPropertiesCloudV2)
 
     MOCKER(halSupportFeature).stubs().will(returnValue(false));
 
-    rtInstance->UpdateDevProperties(CHIP_910_B_93, "");
+    rtInstance->UpdateDevProperties(CHIP_910_B_93, "Ascend910B4");
 
     rtInstance->MonitorNumAdd(1U);
 
-    rtInstance->UpdateDevProperties(CHIP_910_B_93, "");
+    rtInstance->UpdateDevProperties(CHIP_910_B_93, "Ascend910B4");
     GlobalMockObject::reset();
     // Restore to the initial system value
-    rtInstance->UpdateDevProperties(CHIP_910_B_93, "");
+    rtInstance->UpdateDevProperties(CHIP_910_B_93, "Ascend910B4");
 }
 
 TEST_F(CloudV2RuntimeTest, UpdateDevPropertiesFromIniAttrs_AllFieldsOverride)
@@ -700,7 +700,7 @@ TEST_F(CloudV2RuntimeTest, UpdateDevProperties_CacheRefresh_StarsPendingMax)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
 
-    rtInstance->UpdateDevProperties(CHIP_910_B_93, "");
+    rtInstance->UpdateDevProperties(CHIP_910_B_93, "Ascend910B4");
 
     DevProperties props;
     EXPECT_EQ(GET_DEV_PROPERTIES(CHIP_910_B_93, props), RT_ERROR_NONE);

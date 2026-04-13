@@ -172,7 +172,7 @@ TEST_F(ChipRuntimeTest, UpdateDevProperties)
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     EXPECT_NE(rtInstance, nullptr);
 
-    rtInstance->UpdateDevProperties(CHIP_CLOUD, "");
+    rtInstance->UpdateDevProperties(CHIP_CLOUD, "Ascend910A");
 
     // Verify DevProperties values after UpdateDevProperties for CHIP_CLOUD
     DevProperties cloudProps;
@@ -180,21 +180,21 @@ TEST_F(ChipRuntimeTest, UpdateDevProperties)
     EXPECT_EQ(cloudProps.rtsqDepth, 4096U);
     EXPECT_EQ(Runtime::starsPendingMax_, cloudProps.rtsqDepth * 3U / 4U);
 
-    rtInstance->UpdateDevProperties(CHIP_ADC, "");
+    rtInstance->UpdateDevProperties(CHIP_ADC, "Ascend610");
 
-    rtInstance->UpdateDevProperties(CHIP_DC, "");
+    rtInstance->UpdateDevProperties(CHIP_DC, "Ascend310P3");
 
-    rtInstance->UpdateDevProperties(CHIP_END, "");
+    rtInstance->UpdateDevProperties(CHIP_END, "Ascend910A");
 
-    rtInstance->UpdateDevProperties(CHIP_AS31XM1, "");
+    rtInstance->UpdateDevProperties(CHIP_AS31XM1, "AS31XM1X");
 
-    rtInstance->UpdateDevProperties(CHIP_610LITE, "");
+    rtInstance->UpdateDevProperties(CHIP_610LITE, "Ascend610Lite");
 
-    rtInstance->UpdateDevProperties(CHIP_END, "");
+    rtInstance->UpdateDevProperties(CHIP_END, "Ascend910A");
 
-    rtInstance->UpdateDevProperties(CHIP_AS31XM1, "");
+    rtInstance->UpdateDevProperties(CHIP_AS31XM1, "AS31XM1X");
 
-    rtInstance->UpdateDevProperties(CHIP_610LITE, "");
+    rtInstance->UpdateDevProperties(CHIP_610LITE, "Ascend610Lite");
 }
 
 TEST_F(ChipRuntimeTest, UpdateDevPropertiesFromIniAttrs_PartialOverride)
