@@ -273,6 +273,7 @@ aclError HandleErrorManagerConfig(const char_t *const configPath, error_message:
         bool found = false;
         auto ret = acl::JsonParser::GetJsonCtxByKey(configPath, strConfig, ACL_ERR_MSG_CONFIG_NAME, found);
         if (ret != ACL_SUCCESS) {
+            // TODO 待评审 上报ErrMsg
             ACL_LOG_INNER_ERROR("can not parse err_msg config from file[%s], errorCode = %d", configPath, ret);
             return ret;
         }
@@ -286,6 +287,7 @@ aclError HandleErrorManagerConfig(const char_t *const configPath, error_message:
             error_mode = error_message::ErrorMessageMode::PROCESS_MODE;
         } else {
             ACL_LOG_INNER_ERROR("err_msg mode config is invalid %s", strConfig.c_str());
+            // TODO 待评审 上报ErrMsg
             return ACL_ERROR_INVALID_PARAM;
         }
     }
@@ -367,6 +369,7 @@ void GetAllPackageVersion()
 
 aclError aclInitImpl(const char *configPath)
 {
+    // TODO configPath空指针校验！
     ACL_LOG_INFO("start to execute aclInit");
     const std::unique_lock<std::recursive_mutex> lk(acl::GetAclInitMutex());
 
@@ -821,6 +824,9 @@ aclError aclsysGetCANNVersionImpl(aclCANNPackageName name, aclCANNPackageVersion
             break;
         default:
             ACL_LOG_ERROR("[Check]package name enum id [%d] is invalid.", (int32_t)name);
+            acl::AclErrorLogManager::ReportInputError("EH0007",
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({__func__, std::to_string(name).c_str(), "name", "[ACL_PKG_NAME_CANN, ACL_PKG_NAME_DRIVER]"}));
             ret = ACL_ERROR_INVALID_PARAM;
             break;
     }
@@ -959,6 +965,7 @@ aclError GetPkgVersionContent(const char *pkgName, std::string &versionContent) 
     return ret;
 }
 
+// TODO
 aclError aclsysGetVersionStrImpl(char *pkgName, char *versionStr)
 {
     ACL_LOG_INFO("start to execute aclsysGetVersionStr.");
@@ -1282,8 +1289,17 @@ aclError aclGetDeviceCapabilityImpl(uint32_t deviceId, aclDeviceInfo deviceInfo,
         ACL_LOG_CALL_ERROR("get device count failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
-    // currently check only, deviceId with [0, count - 1]
-    ACL_CHECK_LESS_UINT(deviceId, static_cast<uint32_t>(count - 1));
+    // curretlny check only, deviceId with [0, count - 1]
+    if (deviceId > count - 1) {
+        ACL_LOG_ERROR("%s failed because deviceID %u greater than deviceNum %d.",
+            __func__, deviceId, count);
+        std::string errMsg = acl::AclErrorLogManager::FormatStr("deviceID %u greater than deviceNum %d.", deviceId, count);
+        acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(param).c_str(), #param, errMsg.c_str()}));
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
     const std::map<aclDeviceInfo, std::string> infoTypeToKey = {
         {ACL_DEVICE_INFO_AI_CORE_NUM, "ai_core_cnt"},
         {ACL_DEVICE_INFO_VECTOR_CORE_NUM, "vector_core_cnt"},
