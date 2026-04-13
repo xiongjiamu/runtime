@@ -15,8 +15,8 @@ namespace cce {
 namespace runtime {
 StreamWithDqs::~StreamWithDqs()
 {
-    (void)DestroyDqsCtrlSpace();
-    (void)DestroyDqsInterChipSpace();
+    DestroyDqsCtrlSpace();
+    DestroyDqsInterChipSpace();
     (void)DestroyAccSubInfo();
 
     DELETE_O(dqsNotify_);
