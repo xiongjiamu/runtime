@@ -67,6 +67,7 @@ struct CpuKernelInfo {
 
 class Program : public NoCopy {
 public:
+    // TODO 待删除
     static constexpr uint32_t MACH_AI_CORE     = 0U;
     static constexpr uint32_t MACH_AI_CPU      = 1U;
     static constexpr uint32_t MACH_AI_VECTOR   = 2U;
@@ -199,11 +200,6 @@ public:
     const std::string &GetBinPath() const
     {
         return binPath_;
-    }
-
-    bool GetSupportMix() const
-    {
-        return isSupportMix_;
     }
 
     void SetStackSize(uint64_t stackSize)
@@ -353,7 +349,7 @@ public:
     rtKernelArray_t *KernelTable_;
     uint32_t kernelCount_;
     uint32_t kernelPos_;
-    bool isSupportMix_;
+    bool isSupportMix_;     // TODO 待删除
     void *binary_;
     uint64_t binarySize_;
     uint32_t machine_;
@@ -370,6 +366,7 @@ private:
     uint32_t progType_;
     uint32_t progMemType_;
     bool unRegisteringFlag_ = false;
+    rtKernelAttrType defaultBinaryType_;
 
     std::vector<Program *> dependencies_;
     std::map<Module **, Context *> mapUsedCtx_;
@@ -438,7 +435,7 @@ public:
                                   void *data, const uint32_t length) override;
 
     rtError_t UnifiedKernelRegister();
-    void DegenerateMixType(uint8_t &mixType) const;
+
     void AdaptKernelAttrType(const RtKernel * const kernelInput, Kernel *kernelOutput) override;
 
     bool IsMetaFlagSupprotFfts() const
@@ -458,11 +455,6 @@ public:
     uint32_t GetKernelsCount()
     {
         return elfData_->kernel_num;
-    }
-
-    bool GetDegenerateFlag() const
-    {
-        return elfData_->degenerateFlag;
     }
 
     bool ContainsAscendMeta() const

@@ -338,11 +338,6 @@ rtError_t ApiImpl::RegisterAllKernel(const rtDevBinary_t * const bin, Program **
         RT_LOG(RT_LOG_WARNING, "register program failed, reCode=%#x", error);
         return error;
     } else {
-        *prog = programPtr;
-        if ((programPtr->Machine() == Program::MACH_AI_MIX_KERNEL) &&
-            (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_REGISTER_V2))) {
-            return Runtime::Instance()->AllKernelRegisterV2(programPtr, false);
-        }
         return Runtime::Instance()->AllKernelRegister(programPtr, false);
     }
 }
@@ -392,12 +387,6 @@ rtError_t ApiImpl::FunctionRegister(Program * const prog, const void * const stu
 {
     RT_LOG(RT_LOG_DEBUG, "register function, type=%u, stubFunc=%p, funcMode=%u, funcName=%s, kernelInfoExt=%s.",
         prog->Machine(), stubFunc, funcMode, (stubName != nullptr) ? stubName : "(none)", kernelInfoExt);
-    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
-    if ((prog->Machine() == Program::MACH_AI_MIX_KERNEL) &&
-        (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_REGISTER_V2))) {
-        return Runtime::Instance()->KernelRegisterV2(prog, stubFunc, stubName,
-            static_cast<const char_t *>(kernelInfoExt), funcMode);
-    }
     return Runtime::Instance()->KernelRegister(prog, stubFunc, stubName, kernelInfoExt, funcMode);
 }
 

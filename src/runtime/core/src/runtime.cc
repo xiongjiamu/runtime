@@ -1398,36 +1398,67 @@ rtError_t Runtime::WaitMonitorExit() const
     return RT_ERROR_NONE;
 }
 
+rtKernelAttrType Runtime::Magic2KernelAttrType(const uint32_t magic)
+{
+    rtKernelAttrType kernelAttrType;
+
+    switch (magic) {
+        case RT_DEV_BINARY_MAGIC_ELF: {
+            if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_CV_SEPARATED_ARCH)) {
+                kernelAttrType = RT_KERNEL_ATTR_TYPE_MIX;
+            } else {
+                kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE;
+            }
+            break;
+        }
+        case RT_DEV_BINARY_MAGIC_PLAIN:
+            kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE;
+            break;
+        case RT_DEV_BINARY_MAGIC_ELF_AICUBE:
+            kernelAttrType = RT_KERNEL_ATTR_TYPE_CUBE;
+            break;
+        case RT_DEV_BINARY_MAGIC_ELF_AIVEC:
+        case RT_DEV_BINARY_MAGIC_PLAIN_AIVEC:
+            kernelAttrType = RT_KERNEL_ATTR_TYPE_VECTOR;
+            break;
+        case RT_DEV_BINARY_MAGIC_ELF_AICPU:
+        case RT_DEV_BINARY_MAGIC_PLAIN_AICPU:
+            kernelAttrType = RT_KERNEL_ATTR_TYPE_AICPU;
+            break;
+        default:
+            if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_CV_SEPARATED_ARCH)) {
+                kernelAttrType = RT_KERNEL_ATTR_TYPE_CUBE;
+            } else {
+                kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE;
+            }
+    }
+    return kernelAttrType;
+}
+
 rtError_t Runtime::MallocProgramAndReg(const rtDevBinary_t * const bin, Program ** const newProg) const
 {
     Program *prog = nullptr;
+    rtKernelAttrType kernelAttrType = Magic2KernelAttrType(bin->magic);
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
-    if (bin->magic == RT_DEV_BINARY_MAGIC_PLAIN) {
-        prog = new (std::nothrow) PlainProgram(Program::MACH_AI_CORE);
-        RT_LOG(RT_LOG_INFO, "MAGIC_PLAIN new PlainProgram ok, Runtime_alloc_size %zu", sizeof(PlainProgram));
-    } else if (bin->magic == RT_DEV_BINARY_MAGIC_PLAIN_AICPU) {
-        prog = new (std::nothrow) PlainProgram(Program::MACH_AI_CPU);
-        RT_LOG(RT_LOG_INFO, "MAGIC_PLAIN_AICPU new PlainProgram ok, Runtime_alloc_size %zu", sizeof(PlainProgram));
-    } else if (bin->magic == RT_DEV_BINARY_MAGIC_PLAIN_AIVEC) {
-        prog = new (std::nothrow) PlainProgram(Program::MACH_AI_VECTOR);
-        RT_LOG(RT_LOG_INFO, "MAGIC_PLAIN_AIVEC new PlainProgram ok, Runtime_alloc_size %zu", sizeof(PlainProgram));
-    } else if (bin->magic == RT_DEV_BINARY_MAGIC_ELF) {
-        const uint32_t machine = (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_BINARY_MACHINE_CVMIX)) ?
-                                 Program::MACH_AI_CVMIX : Program::MACH_AI_CORE;
-        prog = new (std::nothrow) ElfProgram(machine);
-        RT_LOG(RT_LOG_INFO, "MAGIC_ELF new ElfProgram ok, Runtime_alloc_size %zu", sizeof(ElfProgram));
-    } else if (bin->magic == RT_DEV_BINARY_MAGIC_ELF_AICUBE) {
-        prog = new (std::nothrow) ElfProgram(Program::MACH_AI_CORE);
-        RT_LOG(RT_LOG_INFO, "MAGIC_ELF_AICUBE new ElfProgram ok, Runtime_alloc_size %zu", sizeof(ElfProgram));
-    } else if (bin->magic == RT_DEV_BINARY_MAGIC_ELF_AICPU) {
-        prog = new (std::nothrow) ElfProgram(Program::MACH_AI_CPU);
-        RT_LOG(RT_LOG_INFO, "MAGIC_ELF_AICPU new ElfProgram ok, Runtime_alloc_size %zu", sizeof(ElfProgram));
-    } else if (bin->magic == RT_DEV_BINARY_MAGIC_ELF_AIVEC) {
-        prog = new (std::nothrow) ElfProgram(Program::MACH_AI_VECTOR);
-        RT_LOG(RT_LOG_INFO, "MAGIC_ELF_AIVEC new ElfProgram ok, Runtime_alloc_size %zu", sizeof(ElfProgram));
-    } else {
-        RT_LOG_CALL_MSG(ERR_MODULE_GE, "Program register failed, magic error, magic: %#x", bin->magic);
-        return RT_ERROR_INVALID_VALUE;
+    switch (bin->magic) {
+        case RT_DEV_BINARY_MAGIC_PLAIN:
+        case RT_DEV_BINARY_MAGIC_PLAIN_AICPU:
+        case RT_DEV_BINARY_MAGIC_PLAIN_AIVEC:
+            prog = new (std::nothrow) PlainProgram(kernelAttrType);
+            RT_LOG(RT_LOG_INFO, "new PlainProgram ok, magic=%#x, kernelAttrType=%u, Runtime_alloc_size=%zu",
+                bin->magic, kernelAttrType, sizeof(PlainProgram));
+            break;
+        case RT_DEV_BINARY_MAGIC_ELF:
+        case RT_DEV_BINARY_MAGIC_ELF_AICUBE:
+        case RT_DEV_BINARY_MAGIC_ELF_AICPU:
+        case RT_DEV_BINARY_MAGIC_ELF_AIVEC:
+            prog = new (std::nothrow) ElfProgram(kernelAttrType);
+            RT_LOG(RT_LOG_INFO, "new ElfProgram ok, magic=%#x, kernelAttrType=%u, Runtime_alloc_size=%zu",
+                bin->magic, kernelAttrType, sizeof(ElfProgram));
+            break;
+        default:
+            RT_LOG_CALL_MSG(ERR_MODULE_GE, "Program register failed, magic error, magic: %#x", bin->magic);
+            return RT_ERROR_INVALID_VALUE;
     }
 
     ElfProgram * const elfProg = dynamic_cast<ElfProgram *>(prog);
@@ -1442,11 +1473,6 @@ rtError_t Runtime::MallocProgramAndReg(const rtDevBinary_t * const bin, Program 
         delete prog;
         prog = nullptr;
         return error;
-    }
-
-    RT_LOG(RT_LOG_INFO, "isSupportMix=%u, kernelType=%u", prog->GetSupportMix(), prog->Machine());
-    if ((prog->GetSupportMix()) && (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_REGISTER_V2))) {
-        prog->SetMachine(Program::MACH_AI_MIX_KERNEL);
     }
 
     *newProg = prog;
@@ -1682,15 +1708,6 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
         } else {
             // do nothing
         }
-
-        if ((mixType == static_cast<uint8_t>(MIX_AIC)) || (mixType == static_cast<uint8_t>(MIX_AIV))) {
-            ElfProgram * const elfProg = dynamic_cast<ElfProgram *>(prog);
-            const bool isDegenerateFlag = elfProg->GetDegenerateFlag();
-            if (isDegenerateFlag) {
-                RT_LOG(RT_LOG_DEBUG, "The current mixType is %d, degenerate to NO_MIX", mixType);
-                mixType = static_cast<uint8_t>(NO_MIX);
-            }
-        }
     }
 
     /* kernelTable_ will maintain kernel and the function PutProgram() will release memory. */
@@ -1735,6 +1752,35 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
         kernelPtr->GetMixType(),
         kernelPtr->GetMinStackSize1(),
         kernelPtr->GetMinStackSize2());
+    return RT_ERROR_NONE;
+}
+
+rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const char_t *stubName,
+                                  const void * const kernelInfoExt, const uint32_t funcMode)
+{
+    ElfProgram * const elfProg = dynamic_cast<ElfProgram *>(prog);
+    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, elfProg == nullptr, RT_ERROR_NONE, "can't dynamic_cast program.");
+
+    prog->kernelCount_ = elfProg->GetKernelsCount();
+    RT_LOG(RT_LOG_DEBUG, "kernelCount=%u.", prog->kernelCount_);
+
+    rtError_t error = RegisterAllKernelCommon();
+    ERROR_RETURN(error, "register all kernel failed, retCode=%#x.", static_cast<uint32_t>(error));
+
+     const Kernel * const kernelObj = const_cast<Kernel*>(elfProg->GetKernelByName(kernelInfoExt.c_str()));
+    if (kernelObj == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "kernel register fail stubFunc=%p, stubName=%s, kernelInfoExt=%s.",
+            stubFunc, stubName, kernelInfoExt);
+        return RT_ERROR_KERNEL_NAME;
+    }
+
+    /* add kernel to runtime KernelTable */
+    const rtError_t error = kernelTable_.Add(kernelObj);
+    ERROR_RETURN(error, "add kernel to kernel table failed, kernel_name=%s.", kernelObj->Name_().c_str());
+    
+    RT_LOG(RT_LOG_INFO, "kernel name=%s, mix type =%u, minStackSize1=%u, minStackSize2=%u.",
+        kernelObj->Name_().c_str(), kernelObj->GetMixType(), kernelObj->GetMinStackSize1(),
+        kernelObj->GetMinStackSize2());
     return RT_ERROR_NONE;
 }
 
@@ -1969,94 +2015,35 @@ void Runtime::BuildMixKernel(
 rtError_t Runtime::AllKernelRegister(Program * const prog, const bool isHostApiReg) const
 {
     ElfProgram * const elfProg = dynamic_cast<ElfProgram *>(prog);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, elfProg == nullptr, RT_ERROR_NONE, "can't dynamic_cast program.");
-    const RtKernel * const kernels = elfProg->GetKernels();
-    const uint32_t kernelCount = elfProg->GetKernelsCount();
+    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, elfProg == nullptr, RT_ERROR_NONE, "can't dynamic_cast program.");
 
-    if (kernels == nullptr) {
-        RT_LOG(RT_LOG_INFO, "kernels is null, kernelCount=%u", kernelCount);
-        return RT_ERROR_NONE;
-    }
+    prog->kernelCount_ = elfProg->GetKernelsCount();
+    RT_LOG(RT_LOG_DEBUG, "kernelCount=%u.", prog->kernelCount_);
 
-    if (prog->KernelTable_ == nullptr) {
-        prog->KernelTable_ = new (std::nothrow) rtKernelArray_t[kernelCount];
-        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, prog->KernelTable_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-            "new rtKernelArray_t fail, kernelCount=%u.", kernelCount);
-    }
+    rtError_t error = RegisterAllKernelCommon();
+    ERROR_RETURN(error, "register all kernel failed, retCode=%#x.", static_cast<uint32_t>(error));
 
-    prog->kernelCount_ = kernelCount;
-    RT_LOG(RT_LOG_DEBUG, "kernelCount=%u.", kernelCount);
+    const std::map<std::string, Kernel *>& kernelNameMap = prog->GetKernelNameMap();
+    for (auto iter = kernelNameMap.begin(); iter != kernelNameMap.end(); ++iter) {
+        const Kernel * const kernelObj = iter->second;
 
-    bool staticKernel = false;
-    rtError_t error = CheckKernelsName(kernels, kernelCount, isHostApiReg, staticKernel);
-    uint8_t mixType = NO_MIX;
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE,
-        "current kernels not suit tilingkey rule.");
-    const rtChipType_t chipType = GetChipType();
-    /* kernelTable_ will maintain kernel and the function PutProgram() will release memory. */
-    for (uint32_t idx = 0U; idx < kernelCount; idx++) {
-        mixType = NO_MIX;
-        const std::string kernelInfoExt = GetTilingKeyFromKernel(kernels[idx].name, mixType);
-        elfProg->DegenerateMixType(mixType);
-
-        uint64_t tilingValue = 0ULL;
-        // static kernel register with using tilingkey as 0
-        if ((!isHostApiReg) || (isHostApiReg && (!staticKernel))) {
-            error = GetTilingValue(kernelInfoExt, tilingValue);
-            if (error != RT_ERROR_NONE) {
-                const std::string kernelInfo = kernels[idx].name;
-                RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1003, "Register kernel " + kernelInfo,
-                    kernelInfoExt.c_str(), "tiling", "a 64-bit unsigned long integer");
-                return RT_ERROR_INVALID_VALUE;
-            }
+        /* kernelTable_ will maintain kernel and the function PutProgram() will release memory. */
+        if (KernelTable_ == nullptr) {
+            KernelTable_ = new (std::nothrow) rtKernelArray_t[GetKernelsCount()];
+            COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, KernelTable_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
+                "new rtKernelArray_t fail, kernelCount=%u.", GetKernelsCount());    
         }
-        if (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_MIX)) {
-            const bool getProgFlag = (isHostApiReg ? false : true);
-            Kernel *kernelPtrTmp = const_cast<Kernel*>(prog->AllKernelLookup(tilingValue, getProgFlag));
-            if ((kernelPtrTmp != nullptr) && (kernelPtrTmp->Offset2_() == 0)) {
-                kernelPtrTmp->SetOffset2(static_cast<uint32_t>(kernels[idx].offset));
-                kernelPtrTmp->SetKernelLength2(static_cast<uint32_t>(kernels[idx].length));
-                kernelPtrTmp->SetMinStackSize2(kernels[idx].minStackSize);
-                kernelPtrTmp->SetMixMinStackSize();
-                kernelPtrTmp->SetMixType(MIX_AIC_AIV_MAIN_AIC);
-                uint32_t vfType = (mixType == MIX_AIV) ? kernels[idx].kernelVfType : kernelPtrTmp->KernelVfType_();
-                kernelPtrTmp->SetKernelVfType_(vfType);
-                uint32_t shareMemSize = (mixType == MIX_AIV) ? kernels[idx].shareMemSize : kernelPtrTmp->ShareMemSize_();
-                kernelPtrTmp->SetShareMemSize_(shareMemSize);
-                (void)GetPrefetchCnt(prog, kernelPtrTmp);
-                kernelPtrTmp->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_MIX);
-                if (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_INIT_BY_CTRL_CODE)) {
-                    continue;
-                }
-                RT_LOG(RT_LOG_DEBUG, "kernel register offset2=%u, length2=%u, kernelVfType=%u, shareMemSize=%u.",
-                    kernelPtrTmp->Offset2_(), static_cast<uint32_t>(kernels[idx].length),
-                    kernelPtrTmp->KernelVfType_(), kernelPtrTmp->ShareMemSize_());
-                continue;
-            }
-        }
-        Kernel *kernelPtr = new (std::nothrow) Kernel(nullptr, kernels[idx].name, tilingValue, prog,
-            static_cast<uint64_t>(kernels[idx].offset), 0, mixType);
-        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, kernelPtr == nullptr, RT_ERROR_KERNEL_NEW,
-            "All kernel register failed, new Kernel failed.");
-        RT_LOG(RT_LOG_INFO, "Runtime_alloc_size %zu, type=%u, kernel_name=%s, tilingkey=%" PRIu64
-               ", offset=%u, length=%u, dfxAddr=0x%llx, dfxSize=%u, kernelVfType=%u, shareMemSize=%u.",
-               sizeof(Kernel), prog->Machine(), kernels[idx].name, kernelPtr->TilingKey(),
-               static_cast<uint32_t>(kernels[idx].offset), static_cast<uint32_t>(kernels[idx].length),
-               RtPtrToValue(kernels[idx].dfxAddr), kernels[idx].dfxSize,
-               kernels[idx].kernelVfType, kernels[idx].shareMemSize);
 
-        SetKernelAttributes(prog, kernelPtr, &kernels[idx], kernelPtr->KernelType_(), nullptr);
-        (void)GetPrefetchCnt(prog, kernelPtr);
+        /* add kernel to KernelTable */
         bool isRepeated = false;
-        error = prog->AllKernelAdd(kernelPtr, isRepeated);
-        if ((error != RT_ERROR_NONE) || (isRepeated)) {
-            delete kernelPtr;
-            kernelPtr = nullptr;
-            return error;
-        }
+        error = AllKernelAdd(kernelObj, isRepeated);
+        ERROR_RETURN(error, "add kernel to tilingKey table failed, kernel_name=%s, tilingKey=%llu.",
+            kernelObj->Name_().c_str(), kernelObj->TilingKey());
     }
+
     return RT_ERROR_NONE;
 }
+
 
 rtError_t Runtime::AllocAndAddKernelV2(Program *prog, Kernel **kernelPtr, const RtKernelCombine& kernelCombine,
     const std::string& kernelName)
