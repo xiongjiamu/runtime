@@ -5204,15 +5204,15 @@ ACL_FUNC_VISIBILITY aclError aclrtCacheLastTaskOpInfo(const void * const infoPtr
  * @ingroup AscendCL
  * @brief cache extended info for the last task for debugging
  *
- * @param [in]  pExtendInfo    pointer to the extended task information buffer
- * @param [in]  num            size of the buffer
+ * @param [in]  extendInfoPtr  pointer to the extended task information buffer
+ * @param [in]  infoSize       size of the buffer
  *
- * @note At most 4096 bytes are cached. If num is greater than 4096, only the first 4096 bytes are used.
+ * @note At most 4096 bytes are cached. If infoSize is greater than 4096, only the first 4096 bytes are used.
  *
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure.
  */
-ACL_FUNC_VISIBILITY aclError aclrtCacheLastTaskExtendInfo(const char * const pExtendInfo, const size_t num);
+ACL_FUNC_VISIBILITY aclError aclrtCacheLastTaskExtendInfo(const char * const extendInfoPtr, const size_t infoSize);
 
 /**
  * @ingroup AscendCL

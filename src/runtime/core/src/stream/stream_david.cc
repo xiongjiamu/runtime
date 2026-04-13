@@ -325,7 +325,7 @@ static TraceEvent BuildTaskTraceEvent(const std::string &taskName, TaskInfo *tas
 {
     TraceEvent record;
     record.name = taskName;
-    record.pid = std::to_string(pid) + " aclGraph";
+    record.pid = std::to_string(pid);
     record.tid = "stream" + std::to_string(streamId);
     record.ts = taskDur;
     taskDur += 10;  // ts表示每个节点的显示位置，表明了流内任务的先后顺序，按照10递增
