@@ -19,11 +19,13 @@ aclError GetSoRealPath(std::string &path)
 {
     mmDlInfo dlInfo;
     if ((mmDladdr(reinterpret_cast<void *>(&GetSoRealPath), &dlInfo) != EN_OK) || (dlInfo.dli_fname == nullptr)) {
+        // TODO 此处是warn日志 AI已整改：内部错误，不建议上报ErrMsg，保持现状
         ACL_LOG_WARN("Failed to get shared library path! errmsg:%s", mmDlerror());
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
     if (strlen(dlInfo.dli_fname) >= MMPA_MAX_PATH) {
+        // TODO 此处是warn日志 AI已整改：内部错误，不建议上报ErrMsg，保持现状
         ACL_LOG_WARN("The shared library path is too long!");
         return ACL_ERROR_INTERNAL_ERROR;
     }
@@ -34,6 +36,7 @@ aclError GetSoRealPath(std::string &path)
         char_t errBuf[maxErrorStrLen + 1U] = {};
         const auto errMsg = mmGetErrorFormatMessage(mmGetErrorCode(), &errBuf[0], maxErrorStrLen);
         ACL_LOG_WARN("Failed to get realpath of %s, errmsg:%s", dlInfo.dli_fname, errMsg);
+        // TODO 此处是warn日志 AI已整改：内部错误，不建议上报ErrMsg，保持现状
         return ACL_ERROR_INTERNAL_ERROR;
     }
 
@@ -51,6 +54,7 @@ std::string GetLocalRealPath(const std::string &path)
     char resolvedPath[PATH_MAX] = {0};
     
     if (realpath(path.c_str(), resolvedPath) == nullptr) {
+        // TODO 此处是warn日志 AI已整改：内部错误，不建议上报ErrMsg，保持现状
         ACL_LOG_WARN("Failed to get real path for [%s], errno:%d", path.c_str(), errno);
         return "";
     }
