@@ -30,7 +30,6 @@ target_include_directories(error_manager PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}
     ${BASE_DIR}/include
     ${BASE_DIR}/include/dfx
-    ${BASE_DIR}/src/tsd/common
 )
 
 target_link_libraries(error_manager PRIVATE

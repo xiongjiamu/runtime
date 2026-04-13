@@ -227,7 +227,7 @@ class ErrorManager {
     uint32_t priority{0};
   };
   ErrorManager() = default;
-  ~ErrorManager() = default;
+  ~ErrorManager();
 
   ErrorManager(const ErrorManager &) = delete;
   ErrorManager(ErrorManager &&) = delete;
@@ -268,7 +268,13 @@ class ErrorManager {
   void ClearErrorMsgContainer(const uint64_t work_stream_id);
   void ClearWarningMsgContainer(const uint64_t work_stream_id);
 
+  // 将 ForC 上报函数指针注册给驱动；首次 Init 成功后调用。
+  void RegisterDrvErrMsgHandleLocked();
+  // 反注册驱动侧持有的上报函数指针；析构时调用，且仅当此前注册成功。
+  void UnregisterDrvErrMsgHandle();
+
   bool is_init_ = false;
+  bool drv_registered_ = false;
   std::mutex mutex_;
   std::map<std::string, ErrorInfoConfig> error_map_;
   std::map<std::string, std::map<std::string, std::vector<std::string>>> compile_failed_msg_map_;

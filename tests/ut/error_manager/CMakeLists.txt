@@ -27,7 +27,6 @@ add_executable(ut_error_manager ${UT_FILES} ${SRC_FILES})
 
 target_include_directories(ut_error_manager PRIVATE
     ${BASE_DIR}/include
-    ${BASE_DIR}/src/tsd/common
 )
 
 target_compile_definitions(ut_error_manager PRIVATE
