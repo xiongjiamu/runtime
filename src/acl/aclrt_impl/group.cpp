@@ -17,18 +17,33 @@
 #include "common/resource_statistics.h"
 
 namespace {
+static const char* AclrtGroupAttrToString(aclrtGroupAttr attr) {
+    switch (attr) {
+        case ACL_GROUP_AICORE_INT: return "ACL_GROUP_AICORE_INT";
+        case ACL_GROUP_AIV_INT: return "ACL_GROUP_AIV_INT";
+        case ACL_GROUP_AIC_INT: return "ACL_GROUP_AIC_INT";
+        case ACL_GROUP_SDMANUM_INT: return "ACL_GROUP_SDMANUM_INT";
+        case ACL_GROUP_ASQNUM_INT: return "ACL_GROUP_ASQNUM_INT";
+        case ACL_GROUP_GROUPID_INT: return "ACL_GROUP_GROUPID_INT";
+        default: return "UNKNOWN";
+    }
+}
+
 static aclError FillAttrValue(const void *const src, const size_t srcLen, void *const dst, const size_t dstLen,
     size_t *const paramRetSize)
 {
     ACL_REQUIRES_NOT_NULL(src);
     ACL_REQUIRES_NOT_NULL(dst);
-    if (srcLen > dstLen) {
-        ACL_LOG_INNER_ERROR("attr real length = %zu is larger than input length = %zu", srcLen, dstLen);
-        return ACL_ERROR_INVALID_PARAM;
-    }
+    ACL_CHECK_INVALID_PARAM_WITH_REASON(srcLen > dstLen, srcLen, "attr real length is larger than input buffer length");
     const auto ret = memcpy_s(dst, dstLen, src, srcLen);
     if (ret != EOK) {
-        ACL_LOG_INNER_ERROR("call memcpy_s failed, result = %d, srcLen = %zu, dstLen = %zu", ret, srcLen, dstLen);
+        ACL_LOG_ERROR("call memcpy_s failed, result = %d, srcLen = %zu, dstLen = %zu", ret, srcLen, dstLen);
+        acl::AclErrorLogManager::ReportInputError(acl::SAFE_FUNC_FAILED_MSG,
+            std::vector<const char *>({"func1", "func2", "ret_code", "reason", "extend_info"}),
+            std::vector<const char *>({__func__, "memcpy_s", std::to_string(ret).c_str(),
+                strerror(ret), ("src=" + std::to_string(reinterpret_cast<uintptr_t>(src)) + 
+                ",dst=" + std::to_string(reinterpret_cast<uintptr_t>(dst)) +
+                ",dstLen=" + std::to_string(dstLen) + ",srcLen=" + std::to_string(srcLen)).c_str()}));
         return ACL_ERROR_FAILURE;
     }
     *paramRetSize = srcLen;
@@ -83,10 +98,7 @@ aclrtGroupInfo *aclrtCreateGroupInfoImpl()
     }
 
     aclrtGroupInfo *const groupInfo = new(std::nothrow) aclrtGroupInfo[count];
-    if (groupInfo == nullptr) {
-        ACL_LOG_INNER_ERROR("fail to new group info");
-        return nullptr;
-    }
+    ACL_CHECK_MALLOC_RESULT_RET_NULL_REPORT(groupInfo, sizeof(groupInfo) * count);
 
     ACL_LOG_INFO("successfully execute aclrtCreateGroupInfo, group number is %u.", count);
     ACL_ADD_APPLY_SUCCESS_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_GROUP_INFO);
@@ -146,8 +158,12 @@ aclError aclrtGetGroupInfoDetailImpl(const aclrtGroupInfo *groupInfo, int32_t gr
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     if ((groupIndex < 0) || (static_cast<uint32_t>(groupIndex) >= count)) {
-        ACL_LOG_INNER_ERROR("the index value of group is invalid, groupIndex = %d, not in range [0, %u)",
+        ACL_LOG_ERROR("the index value of group is invalid, groupIndex = %d, not in range [0, %u)",
             groupIndex, count);
+        std::string expect = "[0, " + std::to_string(count) + "]";
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_VALUE_MSG,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(groupIndex).c_str(), "groupIndex", expect.c_str()}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -178,7 +194,10 @@ aclError aclrtGetGroupInfoDetailImpl(const aclrtGroupInfo *groupInfo, int32_t gr
                 sizeof(groupInfo[groupIndex].groupId), attrValue, valueLen, paramRetSize);
             break;
         default:
-            ACL_LOG_INNER_ERROR("invalid group attribute, attribute = %d", static_cast<int32_t>(attr));
+            ACL_LOG_ERROR("invalid group attribute, attribute = %d", static_cast<int32_t>(attr));
+            acl::AclErrorLogManager::ReportInputError(acl::INVALID_VALUE_MSG,
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({__func__, AclrtGroupAttrToString(attr), "attr", "[ACL_GROUP_AICORE_INT, ACL_GROUP_GROUPID_INT]"}));
             return ACL_ERROR_INVALID_PARAM;
     }
 
