@@ -843,7 +843,7 @@ uint32_t PlatformInfoManager::AssemblePlatformInfoVector(std::map<std::string, s
 
 void PlatformInfoManager::FillupFixPipeInfo(PlatFormInfos &platform_infos) {
   std::string is_support_fixpipe_str;
-  if (!platform_infos.GetPlatformRes("AICoreSpec", "support_fixpipe", is_support_fixpipe_str) ||
+  if (!platform_infos.GetPlatformResWithLock("AICoreSpec", "support_fixpipe", is_support_fixpipe_str) ||
       !static_cast<bool>(std::atoi(is_support_fixpipe_str.c_str()))) {
     return;
   }
