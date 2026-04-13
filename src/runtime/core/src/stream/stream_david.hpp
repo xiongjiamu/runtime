@@ -70,13 +70,13 @@ public:
     void RecordPosToTaskIdMap(TaskInfo * const tsk, const uint32_t sendSqeNum);
     void ExpandStreamRecycleModelBindStreamAllTask() override;
 
-    StarsArgManager *ArgManagePtr() const
+    StarsArgManager* ArgManagePtr() const
     {
         return argManage_;
     }
 
     template<typename T>
-    rtError_t LoadArgsInfo(const T *argsInfo, const bool useArgPool, StarsArgLoaderResult * const result)
+    rtError_t LoadArgsInfo(const T* argsInfo, const bool useArgPool, StarsArgLoaderResult* const result)
     {
         if (argManage_ != nullptr) {
             return argManage_->LoadArgs(argsInfo, useArgPool, result);

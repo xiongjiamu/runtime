@@ -64,7 +64,7 @@ static rtError_t CheckDynSizeValid(TaskInfo* taskInfo, const Kernel * const kern
     return CheckAndGetTotalShareMemorySize(kernel, aicTaskInfo->dynamicShareMemSize, aicTaskInfo->simtDcuSmSize);
 }
 
-static void SetArgsAix(const rtArgsEx_t * const argsInfo, TaskInfo * const taskInfo, StarsArgLoaderResult * const result)
+static void SetArgsAix(const rtArgsEx_t* const argsInfo, TaskInfo* const taskInfo, StarsArgLoaderResult* const result)
 {
     AicTaskInfo *aicTask = &(taskInfo->u.aicTaskInfo);
     aicTask->comm.argsSize = argsInfo->argsSize;

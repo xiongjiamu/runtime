@@ -50,7 +50,7 @@ void UbArgManage::FreeArgMem()
     (void)dev->Driver_()->PutTsegInfo(dev->Id_(), &(memTsegInfo_.hostTsegInfo));
 }
 
-bool UbArgManage::AllocStmPool(const uint32_t size, StarsArgLoaderResult * const result)
+bool UbArgManage::AllocStmPool(const uint32_t size, StarsArgLoaderResult* const result)
 {
     uint32_t startPos = UINT32_MAX;
     uint32_t endPos = UINT32_MAX;
@@ -78,7 +78,7 @@ rtError_t UbArgManage::AllocCopyPtr(const uint32_t size, const bool useArgPool, 
     return stream_->Device_()->UbArgLoaderPtr()->AllocCopyPtr(size, result);
 }
 
-rtError_t UbArgManage::ParseArgsCpyWqe(const StarsArgLoaderResult * const result, const uint32_t size) const
+rtError_t UbArgManage::ParseArgsCpyWqe(const StarsArgLoaderResult* const result, const uint32_t size) const
 {
     Device * const dev = stream_->Device_();
     const uint32_t devId = dev->Id_();
@@ -94,7 +94,7 @@ rtError_t UbArgManage::ParseArgsCpyWqe(const StarsArgLoaderResult * const result
     return dev->Driver_()->SqArgsCopyWithUb(devId, &sqArgsInfo);
 }
 
-rtError_t UbArgManage::H2DArgCopy(const StarsArgLoaderResult * const result, void * const args, const uint32_t size)
+rtError_t UbArgManage::H2DArgCopy(const StarsArgLoaderResult* const result, void* const args, const uint32_t size)
 {
     // h2h copy
     uint32_t offset = 0U;
