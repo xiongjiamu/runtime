@@ -289,9 +289,9 @@ rtError_t rtIpcOpenNotify(rtNotify_t *notify, const char_t *name)
 
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Notify *realNotify = nullptr;
-    const rtError_t error = apiInstance->IpcOpenNotify(&realNotify, name);
+    const rtError_t error = apiInstance->IpcOpenNotify(RtPtrToPtr<Notify **>(notify), name);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    Notify *realNotify = static_cast<Notify *>(*notify);
     *notify = reinterpret_cast<rtNotify_t>(realNotify->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
@@ -309,10 +309,10 @@ rtError_t rtIpcOpenNotifyWithFlag(rtNotify_t *notify, const char_t *name, uint32
 
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Notify *realNotify = nullptr;
-    const rtError_t error = apiInstance->IpcOpenNotify(&realNotify, name, flag);
+    const rtError_t error = apiInstance->IpcOpenNotify(RtPtrToPtr<Notify **>(notify), name, flag);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    Notify *realNotify = static_cast<Notify *>(*notify);
     *notify = reinterpret_cast<rtNotify_t>(realNotify->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
@@ -1344,9 +1344,9 @@ rtError_t rtIpcOpenEventHandle(rtIpcEventHandle_t handle, rtEvent_t *event)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     rtIpcEventHandle_t *eventHandle = &handle;
-    IpcEvent *realEvent = nullptr;
-    const rtError_t error = apiInstance->IpcOpenEventHandle(eventHandle, &realEvent);
+    const rtError_t error = apiInstance->IpcOpenEventHandle(eventHandle, RtPtrToPtr<IpcEvent **>(event));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    IpcEvent *realEvent = static_cast<IpcEvent *>(*event);
     *event = reinterpret_cast<rtEvent_t>(realEvent->GetInnerHandle());
     RT_LOG(RT_LOG_INFO, "rtIpcOpenEventHandle end");
     return error;
