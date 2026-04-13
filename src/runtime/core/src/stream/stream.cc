@@ -4723,7 +4723,7 @@ void Stream::FillTaskExtendInfo(const TaskInfo* task, TraceEvent &record) const
     }
 
     std::string extendInfo;
-    const rtError_t ret = mdl->GetLastTaskExtendInfo(Id_(), GetTaskId(task), extendInfo);
+    const rtError_t ret = mdl->GetTaskExtendInfo(Id_(), GetTaskId(task), extendInfo);
     if (ret == RT_ERROR_NONE) {
         record.args.extendInfo = std::move(extendInfo);
     }

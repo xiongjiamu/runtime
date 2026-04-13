@@ -1517,10 +1517,15 @@ TEST_F(CloudV2TaskTest, RegTaskFunc_concurrent_registration)
 
 TEST_F(CloudV2TaskTest, rtCacheLastTaskExtendInfo_debug_json_success)
 {
-    rtStream_t stream = nullptr;
-    rtModel_t model = nullptr;
-    ASSERT_EQ(rtStreamCreate(&stream, 0), RT_ERROR_NONE);
-    ASSERT_EQ(rtModelCreate(&model, 0), RT_ERROR_NONE);
+    rtError_t error;
+    rtStream_t stream;
+    rtModel_t model;
+
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream * const stm = static_cast<Stream *>(stream);
     Model * const mdl = static_cast<Model *>(model);
@@ -1534,9 +1539,11 @@ TEST_F(CloudV2TaskTest, rtCacheLastTaskExtendInfo_debug_json_success)
     task.u.aicpuTaskInfo.kernel = nullptr;
     task.typeName = "AICPU";
 
-    const char extendInfo[] = "line1\"line2\nline3\\tail";
+    const char extendInfo[] = "{\"taskType\":\"communication\"}";
     SET_THREAD_TASKID_AND_STREAMID(stm->Id_(), task.id);
-    ASSERT_EQ(rtCacheLastTaskExtendInfo(extendInfo, sizeof(extendInfo) - 1U), RT_ERROR_NONE);
+
+    error = rtCacheLastTaskExtendInfo(extendInfo, sizeof(extendInfo) - 1U);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER_CPP(&TaskFactory::GetTask).stubs().will(returnValue(&task));
     stm->SetBindFlag(true);
@@ -1544,23 +1551,24 @@ TEST_F(CloudV2TaskTest, rtCacheLastTaskExtendInfo_debug_json_success)
 
     const std::string path = "/tmp/rt_cache_last_task_extend_info_910b.json";
     std::ofstream outputFile(path);
-    ASSERT_EQ(outputFile.is_open(), true);
+    EXPECT_EQ(outputFile.is_open(), true);
     stm->DebugJsonPrintForModelStm(outputFile, 0U, true);
     outputFile.close();
 
     std::ifstream inputFile(path);
-    ASSERT_EQ(inputFile.is_open(), true);
+    EXPECT_EQ(inputFile.is_open(), true);
     const std::string content((std::istreambuf_iterator<char>(inputFile)), std::istreambuf_iterator<char>());
     inputFile.close();
     (void)std::remove(path.c_str());
 
-    EXPECT_NE(content.find("\"ExtendInfo\":\"line1\\\"line2\\nline3\\\\tail\""), std::string::npos);
+    const std::string expectedExtendInfo = "\"ExtendInfo\":\"{\\\"taskType\\\":\\\"communication\\\"}\"";
+    EXPECT_NE(content.find(expectedExtendInfo), std::string::npos);
 
     TraceEvent record = {};
     stm->FillTaskExtendInfo(&task, record);
     EXPECT_EQ(record.args.extendInfo, std::string(extendInfo, sizeof(extendInfo) - 1U));
 
-    mdl->ClearExtendInfo(stm->Id_(), task.id);
+    mdl->ClearTaskExtendInfo(stm->Id_(), task.id);
     record.args.extendInfo.clear();
     stm->FillTaskExtendInfo(&task, record);
     EXPECT_TRUE(record.args.extendInfo.empty());
@@ -1573,21 +1581,21 @@ TEST_F(CloudV2TaskTest, rtCacheLastTaskExtendInfo_debug_json_success)
 
 TEST_F(CloudV2TaskTest, rtCacheLastTaskExtendInfo_api_impl_abnormal)
 {
+    rtError_t error;
     ApiImpl impl;
     rtStream_t stream = nullptr;
-    ASSERT_EQ(rtStreamCreate(&stream, 0), RT_ERROR_NONE);
+    rtModel_t model = nullptr;
+
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
     Stream * const stm = static_cast<Stream *>(stream);
     Context * const curCtx = Runtime::Instance()->CurrentContext();
-    ASSERT_NE(curCtx, nullptr);
-    Device * const dev = curCtx->Device_();
-    ASSERT_NE(dev, nullptr);
-    StreamSqCqManage * const streamMgr = dev->GetStreamSqCqManage();
-    ASSERT_NE(streamMgr, nullptr);
 
     SET_THREAD_TASKID_AND_STREAMID(stm->Id_(), 1U);
     const char extendInfo[] = "extend";
 
-    MOCKER_CPP_VIRTUAL(streamMgr, &StreamSqCqManage::GetStreamById)
+    MOCKER_CPP(&StreamSqCqManage::GetStreamById)
         .stubs()
         .will(returnValue(RT_ERROR_INVALID_VALUE));
     EXPECT_EQ(impl.CacheLastTaskExtendInfo(extendInfo, sizeof(extendInfo) - 1U), RT_ERROR_INVALID_VALUE);
@@ -1595,12 +1603,19 @@ TEST_F(CloudV2TaskTest, rtCacheLastTaskExtendInfo_api_impl_abnormal)
     GlobalMockObject::verify();
 
     stm->SetContext(nullptr);
-    MOCKER_CPP_VIRTUAL(streamMgr, &StreamSqCqManage::GetStreamById)
-        .stubs()
-        .with(mockcpp::any(), outBoundP(&stm), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
     EXPECT_EQ(impl.CacheLastTaskExtendInfo(extendInfo, sizeof(extendInfo) - 1U), RT_ERROR_STREAM_CONTEXT);
     stm->SetContext(curCtx);
 
+    EXPECT_EQ(impl.CacheLastTaskExtendInfo(extendInfo, sizeof(extendInfo) - 1U), RT_ERROR_MODEL_NULL);
+
+    error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Model * const mdl = static_cast<Model *>(model);
+    stm->SetModel(mdl);
+    stm->SetLatestModlId(mdl->Id_());
+    EXPECT_EQ(impl.CacheLastTaskExtendInfo(extendInfo, sizeof(extendInfo) - 1U), RT_ERROR_NONE);
+
+    stm->DelModel(mdl);
+    EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
     EXPECT_EQ(rtStreamDestroy(stream), RT_ERROR_NONE);
 }

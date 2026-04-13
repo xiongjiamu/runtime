@@ -320,7 +320,7 @@ void DavidStream::DebugDotPrintForModelStm()
     }
 }
 
-static TraceEvent BuildTaskTraceEvent(const std::string &taskName, TaskInfo *task, const pid_t pid,
+static TraceEvent BuildTraceEventWithTaskName(const std::string &taskName, TaskInfo *task, const pid_t pid,
     uint32_t &taskDur, const uint32_t modelId, const int32_t streamId, Stream *stream)
 {
     TraceEvent record;
@@ -385,7 +385,7 @@ static TraceEvent BuildTraceEventForTask(
         // no op
     }
 
-    return BuildTaskTraceEvent(taskName, task, pid, taskDur, modelId, streamId, stream);
+    return BuildTraceEventWithTaskName(taskName, task, pid, taskDur, modelId, streamId, stream);
 }
 
 void DavidStream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uint32_t modelId, const bool isLastStm)
