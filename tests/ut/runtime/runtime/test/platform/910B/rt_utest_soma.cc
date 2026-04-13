@@ -621,6 +621,9 @@ TEST_F(SomaTest, rtMemPoolIPC_TEST_Failed)
     error = rtMemPoolExportToShareableHandle(&shareableHandle, memPool, RT_MEM_HANDLE_TYPE_POSIX, 121231);
     EXPECT_NE(error, RT_ERROR_NONE); // flags not 0
 
+    error = rtMemPoolExportToShareableHandle(&shareableHandle, memPool, RT_MEM_HANDLE_TYPE_POSIX, 0);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
     rtMemPool_t importMemPool = nullptr;
     error = rtMemPoolImportToShareableHandle(&importMemPool, nullptr, RT_MEM_HANDLE_TYPE_POSIX, 0);
     EXPECT_NE(error, RT_ERROR_NONE);
@@ -629,6 +632,9 @@ TEST_F(SomaTest, rtMemPoolIPC_TEST_Failed)
     EXPECT_NE(error, RT_ERROR_NONE);
 
     error = rtMemPoolImportToShareableHandle(&importMemPool, &shareableHandle, RT_MEM_HANDLE_TYPE_POSIX, 1231231);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    error = rtMemPoolExportToShareableHandle(&importMemPool, &shareableHandle, RT_MEM_HANDLE_TYPE_POSIX, 0);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     delete device;

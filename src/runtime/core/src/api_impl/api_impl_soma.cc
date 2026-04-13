@@ -292,6 +292,10 @@ rtError_t ApiImplSoma::MemPoolExportToShareableHandle(void *shareableHandle, rtM
     COND_RETURN_ERROR(flags != 0, RT_ERROR_INVALID_VALUE, "The flags parameter must be 0.");
     
     SegmentManager *exportMemPool = RtPtrToPtr<SegmentManager*>(memPool);
+    if (!PoolRegistry::Instance().QueryMemPool(exportMemPool)) {
+        RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
+        return RT_ERROR_INVALID_VALUE;
+    }
     rtError_t error = NpuDriver::MemPoolExportToShareableHandle(shareableHandle, exportMemPool->DeviceId(), exportMemPool->MemPoolId(), handleType, flags);
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     return error;
@@ -315,6 +319,10 @@ rtError_t ApiImplSoma::MemPoolImportToShareableHandle(rtMemPool_t *memPool, void
     rtError_t error = SomaApi::StreamMemPoolCreate(memPool, &poolProps, true);
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     SegmentManager *importMemPool = RtPtrToPtr<SegmentManager*>(*memPool);
+    if (!PoolRegistry::Instance().QueryMemPool(importMemPool)) {
+        RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
+        return RT_ERROR_INVALID_VALUE;
+    }
     error = NpuDriver::MemPoolImportToShareableHandle(importMemPool->DeviceId(), importMemPool->MemPoolId(), importMemPool->PoolSegAddr(), importMemPool->PoolSize(), shareableHandle, handleType, flags);
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     return error;
@@ -337,6 +345,10 @@ rtError_t ApiImplSoma::MemPoolImportPointer(void **ptr, rtMemPool_t memPool, rtM
     Stream *stm = Runtime::Instance()->CurrentContext()->DefaultStream_();
     int32_t streamId = stm->Id_();
     SegmentManager *importMemPool = RtPtrToPtr<SegmentManager*>(memPool);
+    if (!PoolRegistry::Instance().QueryMemPool(importMemPool)) {
+        RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
+        return RT_ERROR_INVALID_VALUE;
+    }
     uint64_t va = importMemPool->PoolSegAddr() + exportData->offset;
     rtError_t error = importMemPool->AddIpcMem(va, exportData->size);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Alloction from mempool failed.");
