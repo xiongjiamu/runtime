@@ -20,10 +20,7 @@ extern "C" {
 aclrtStreamConfigHandle* aclrtCreateStreamConfigHandle(void)
 {
     aclrtStreamConfigHandle* configHandle = (aclrtStreamConfigHandle*)mmMalloc(sizeof(aclrtStreamConfigHandle));
-    if (configHandle == NULL) {
-        ACL_LOG_INNER_ERROR("malloc memory failed, create config handle failed.");
-        return NULL;
-    }
+    ACL_CHECK_MALLOC_RESULT_REPORT_RET(configHandle, sizeof(aclrtStreamConfigHandle), nullptr);
     memset_s(configHandle, sizeof(aclrtStreamConfigHandle), 0, sizeof(aclrtStreamConfigHandle));
     return configHandle;
 }
