@@ -12,8 +12,10 @@ project(tsdclient)
 
 set(BASE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
 
-include(${RUNTIME_DIR}/cmake/third_party/openssl.cmake)
+#include(${RUNTIME_DIR}/cmake/third_party/openssl.cmake)
 include(${RUNTIME_DIR}/cmake/intf_pub_linux.cmake)
+
+add_cann_third_party(openssl)
 
 set(PROTO_LIST
     ${BASE_DIR}/common/proto/tsd_message.proto
