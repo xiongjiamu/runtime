@@ -52,6 +52,11 @@ namespace acl {
                 if (!queryInfo->isConfigSrc) {
                     ACL_LOG_ERROR("src qid must be set in acltdtQueueRouteQueryInfo,"
                                 "please use acltdtSetQueueRouteQueryInfo");
+                    acl::AclErrorLogManager::ReportInputError("EH0009",
+                        std::vector<const char *>({"func", "value", "param", "reason"}),
+                        std::vector<const char *>({__func__, "false", "queryInfo->isConfigSrc",
+                                "Currently, the query is configured based on the source queue. The source queue must be configured through"
+                                "acltdtSetQueueRouteQueryInfo"}));
                     return ACL_ERROR_INVALID_PARAM;
                 }
                 break;
@@ -60,6 +65,11 @@ namespace acl {
                 if (!queryInfo->isConfigDst) {
                     ACL_LOG_ERROR("dst qid must be set in acltdtQueueRouteQueryInfo,"
                                 "please use acltdtSetQueueRouteQueryInfo");
+                    acl::AclErrorLogManager::ReportInputError("EH0009",
+                        std::vector<const char *>({"func", "value", "param", "reason"}),
+                        std::vector<const char *>({__func__, "false", "queryInfo->isConfigDst",
+                            "Currently, the query is configured based on the destination queue. The destination queue must be configured through"
+                            "acltdtSetQueueRouteQueryInfo"}));
                     return ACL_ERROR_INVALID_PARAM;
                 }
                 break;
@@ -68,6 +78,12 @@ namespace acl {
                 if ((!queryInfo->isConfigSrc) || (!queryInfo->isConfigDst)) {
                     ACL_LOG_ERROR("src and dst qid must be set in acltdtQueueRouteQueryInfo,"
                                 "please use acltdtSetQueueRouteQueryInfo");
+                    const char_t *argList[] = {"func", "value", "param", "reason"};
+                    std::string value = std::to_string(queryInfo->isConfigSrc) + '/' + std::to_string(queryInfo->isConfigDst);
+                    const char_t *argVal[] = {__func__, value, "queryInfo->isConfigSrc/isConfigDst", 
+                        "Currently, the query is configured based on the source queue and the destination queue. The source queue and destination queue must be configured through"
+                        "acltdtSetQueueRouteQueryInfo"};
+                    acl::AclErrorLogManager::ReportInputErrorWithChar("EH0009", argList, argVal, 4UL)
                     return ACL_ERROR_INVALID_PARAM;
                 }
                 break;
@@ -77,6 +93,10 @@ namespace acl {
             }
             default: {
                 ACL_LOG_INNER_ERROR("[Check][Type]unkown mode %d.", queryInfo->mode);
+                const char_t *argList[] = {"func", "value", "param", "expect"};
+                const char_t *argVal[] = {__func__, std::to_string(queryInfo->mode).c_str(),
+                        "queryInfo->mode", "[ACL_TDT_QUEUE_ROUTE_QUERY_SRC, ACL_TDT_QUEUE_ROUTE_QUERY_ABNORMAL]"};
+                acl::AclErrorLogManager::ReportInputErrorWithChar("EH0007", argList, argVal, 4UL);
                 return ACL_ERROR_INVALID_PARAM;
             }
         }
@@ -89,7 +109,7 @@ aclError acltdtCreateQueue(const acltdtQueueAttr *attr, uint32_t *qid)
     ACL_ADD_APPLY_TOTAL_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_QUEUE_ID);
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtCreateQueue(attr, qid));
     ACL_ADD_APPLY_SUCCESS_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_QUEUE_ID);
     return ACL_SUCCESS;
@@ -100,7 +120,7 @@ aclError acltdtDestroyQueue(uint32_t qid)
     ACL_ADD_RELEASE_TOTAL_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_QUEUE_ID);
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtDestroyQueue(qid));
     ACL_ADD_RELEASE_SUCCESS_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_QUEUE_ID);
     return ACL_SUCCESS;
@@ -111,7 +131,7 @@ aclError acltdtEnqueue(uint32_t qid, acltdtBuf buf, int32_t timeout)
     ACL_PROFILING_REG(acl::AclTdtQueueProfType::AcltdtEnqueue);
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtEnqueue(qid, buf, timeout));
     return ACL_SUCCESS;
 }
@@ -121,7 +141,7 @@ aclError acltdtDequeue(uint32_t qid, acltdtBuf *buf, int32_t timeout)
     ACL_PROFILING_REG(acl::AclTdtQueueProfType::AcltdtDequeue);
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtDequeue(qid, buf, timeout));
     return ACL_SUCCESS;
 }
@@ -132,7 +152,7 @@ aclError acltdtEnqueueData(uint32_t qid, const void *data, size_t dataSize,
     ACL_PROFILING_REG(acl::AclTdtQueueProfType::AcltdtEnqueueData);
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtEnqueueData(qid, data, dataSize, userData, userDataSize, timeout, rsv));
     return ACL_SUCCESS;
 }
@@ -143,7 +163,7 @@ aclError acltdtDequeueData(uint32_t qid, void *data, size_t dataSize, size_t *re
     ACL_PROFILING_REG(acl::AclTdtQueueProfType::AcltdtDequeueData);
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtDequeueData(qid, data, dataSize, retDataSize, userData, userDataSize, timeout));
     return ACL_SUCCESS;
 }
@@ -152,7 +172,7 @@ aclError acltdtGrantQueue(uint32_t qid, int32_t pid, uint32_t permission, int32_
 {
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtGrantQueue(qid, pid, permission, timeout));
     return ACL_SUCCESS;
 }
@@ -161,7 +181,7 @@ aclError acltdtAttachQueue(uint32_t qid, int32_t timeout, uint32_t *permission)
 {
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtAttachQueue(qid, timeout, permission));
     return ACL_SUCCESS;
 }
@@ -170,7 +190,7 @@ aclError acltdtBindQueueRoutes(acltdtQueueRouteList *qRouteList)
 {
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtBindQueueRoutes(qRouteList));
     return ACL_SUCCESS;
 }
@@ -179,7 +199,7 @@ aclError acltdtUnbindQueueRoutes(acltdtQueueRouteList *qRouteList)
 {
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtUnbindQueueRoutes(qRouteList));
     return ACL_SUCCESS;
 }
@@ -192,7 +212,7 @@ aclError acltdtQueryQueueRoutes(const acltdtQueueRouteQueryInfo *queryInfo, aclt
     ACL_REQUIRES_OK(acl::CheckQueueRouteQueryInfo(queryInfo));
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtQueryQueueRoutes(queryInfo, qRouteList));
     return ACL_SUCCESS;
 }
@@ -200,10 +220,11 @@ aclError acltdtQueryQueueRoutes(const acltdtQueueRouteQueryInfo *queryInfo, aclt
 aclError acltdtAllocBuf(size_t size, uint32_t type, acltdtBuf *buf)
 {
     if ((type != static_cast<uint32_t>(ACL_TDT_NORMAL_MEM)) &&
-        (type != static_cast<uint32_t>(ACL_TDT_DVPP_MEM))) {
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-            std::vector<const char *>({"param", "value", "reason"}),
-            std::vector<const char *>({"type", std::to_string(type).c_str(), "must be equal to 0 or 1 currently"}));
+        (type != static_cast<uint32_t>(ACL_TDT_DVPP_MEM))) {  
+        const char_t *argList[] = {"func", "value", "param", "expect"};
+            std::string expect = "[" + std::to_string(ACL_TDT_NORMAL_MEM) + ', ' + std::to_string(ACL_TDT_DVPP_MEM) + "]";
+            const char_t *argVal[] = {__func__, std::to_string(type).c_str(), "type", expect.c_str()};
+            acl::AclErrorLogManager::ReportInputErrorWithChar("EH0007", argList, argVal, 4UL);
         ACL_LOG_ERROR("[Check][Param]param type must be equal to 0 or 1 currently");
         return ACL_ERROR_INVALID_PARAM;
     }
@@ -211,7 +232,7 @@ aclError acltdtAllocBuf(size_t size, uint32_t type, acltdtBuf *buf)
     ACL_ADD_APPLY_TOTAL_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_MBUF);
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_ADD_APPLY_SUCCESS_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_MBUF);
     return processor->acltdtAllocBuf(size, type, buf);
 }
@@ -221,7 +242,7 @@ aclError acltdtFreeBuf(acltdtBuf buf)
     ACL_ADD_RELEASE_TOTAL_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_MBUF);
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtFreeBuf(buf));
     ACL_ADD_RELEASE_SUCCESS_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_MBUF);
     return ACL_SUCCESS;
@@ -231,7 +252,7 @@ aclError acltdtGetBufData(const acltdtBuf buf, void **dataPtr, size_t *size)
 {
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtGetBufData(buf, dataPtr, size));
     return ACL_SUCCESS;
 }
@@ -240,7 +261,7 @@ aclError acltdtSetBufDataLen(acltdtBuf buf, size_t len)
 {
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtSetBufDataLen(buf, len));
     return ACL_SUCCESS;
 }
@@ -249,7 +270,7 @@ aclError acltdtGetBufDataLen(acltdtBuf buf, size_t *len)
 {
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtGetBufDataLen(buf, len));
     return ACL_SUCCESS;
 }
@@ -258,7 +279,7 @@ aclError acltdtAppendBufChain(acltdtBuf headBuf, acltdtBuf buf)
 {
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtAppendBufChain(headBuf, buf));
     return ACL_SUCCESS;
 }
@@ -267,7 +288,7 @@ aclError acltdtGetBufChainNum(acltdtBuf headBuf, uint32_t *num)
 {
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtGetBufChainNum(headBuf, num));
     return ACL_SUCCESS;
 }
@@ -276,7 +297,7 @@ aclError acltdtGetBufFromChain(acltdtBuf headBuf, uint32_t index, acltdtBuf *buf
 {
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtGetBufFromChain(headBuf, index, buf));
     return ACL_SUCCESS;
 }
@@ -285,7 +306,7 @@ aclError acltdtGetBufUserData(const acltdtBuf buf, void *dataPtr, size_t size, s
 {
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtGetBufUserData(buf, dataPtr, size, offset));
     return ACL_SUCCESS;
 }
@@ -294,7 +315,7 @@ aclError acltdtSetBufUserData(acltdtBuf buf, const void *dataPtr, size_t size, s
 {
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtSetBufUserData(buf, dataPtr, size, offset));
     return ACL_SUCCESS;
 }
@@ -303,7 +324,7 @@ aclError acltdtCopyBufRef(const acltdtBuf buf, acltdtBuf *newBuf)
 {
     auto& qManager = acl::QueueManager::GetInstance();
     const auto processor = qManager.GetQueueProcessor();
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(processor);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(processor);
     ACL_REQUIRES_OK(processor->acltdtCopyBufRef(buf, newBuf));
     return ACL_SUCCESS;
 }
@@ -312,7 +333,7 @@ acltdtQueueAttr* acltdtCreateQueueAttr()
 {
     ACL_ADD_APPLY_TOTAL_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_QUEUE_ATTR);
     acltdtQueueAttr *const attr = new(std::nothrow) acltdtQueueAttr();
-    ACL_REQUIRES_NOT_NULL_RET_NULL_INPUT_REPORT(attr);
+    ACL_CHECK_MALLOC_RESULT_RET_NULL_REPORT(attr, sizeof(attr));
     acl::QueueProcessor::acltdtSetDefaultQueueAttr(*attr);
     ACL_ADD_APPLY_SUCCESS_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_QUEUE_ATTR);
     return attr;
@@ -352,6 +373,9 @@ aclError acltdtSetQueueAttr(acltdtQueueAttr *attr,
             return CopyParam(param, len, static_cast<void *>(&attr->depth), sizeof(uint32_t));
         default: {
             ACL_LOG_INNER_ERROR("[Check][Type]unkown acltdtQueueAttrType %d.", type);
+            acl::AclErrorLogManager::ReportInputError("EH0007",
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(type).c_str(), "type", "[ACL_TDT_QUEUE_NAME_PTR, ACL_TDT_QUEUE_DEPTH_UINT32]"}));
             return ACL_ERROR_INVALID_PARAM;
         }
     }
@@ -375,7 +399,11 @@ aclError acltdtGetQueueAttr(const acltdtQueueAttr *attr,
         case ACL_TDT_QUEUE_DEPTH_UINT32:
             return CopyParam(static_cast<const void *>(&attr->depth), sizeof(uint32_t), param, len, paramRetSize);
         default: {
-            ACL_LOG_INNER_ERROR("[Check][Type]unkown acltdtQueueAttrType %d.", type);
+            ACL_LOG_ERROR("[Check][Type]unkown acltdtQueueAttrType %d.", type);
+            ACL_LOG_ERROR("[Check][Type]unkown acltdtQueueAttrType %d.", type);
+            acl::AclErrorLogManager::ReportInputError("EH0007",
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({__func__, std::to_string(type).c_str(), "type", "[ACL_TDT_QUEUE_NAME_PTR, ACL_TDT_QUEUE_DEPTH_UINT32]"}));
             return ACL_ERROR_INVALID_PARAM;
         }
     }
@@ -385,7 +413,7 @@ acltdtQueueRoute* acltdtCreateQueueRoute(uint32_t srcId, uint32_t dstId)
 {
     ACL_ADD_APPLY_TOTAL_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_QUEUE_ROUTE);
     acltdtQueueRoute *const route = new(std::nothrow) acltdtQueueRoute();
-    ACL_REQUIRES_NOT_NULL_RET_NULL_INPUT_REPORT(route);
+    ACL_CHECK_MALLOC_RESULT_RET_NULL_REPORT(route, sizeof(route));
     route->srcId = srcId;
     route->dstId = dstId;
     route->status = 0;
@@ -421,6 +449,10 @@ aclError acltdtGetQueueRouteParam(const acltdtQueueRoute *route,
             return CopyParam(static_cast<const void *>(&route->status), sizeof(int32_t), param, len, paramRetSize);
         default: {
             ACL_LOG_INNER_ERROR("[Check][Type]unkown acltdtQueueRouteParamType %d.", type);
+            acl::AclErrorLogManager::ReportInputError("EH0007",
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({__func__, std::to_string(type).c_str(), "type",
+                "[ACL_TDT_QUEUE_ROUTE_SRC_UINT32, ACL_TDT_QUEUE_ROUTE_STATUS_INT32]"}));
             return ACL_ERROR_INVALID_PARAM;
         }
     }
@@ -458,6 +490,10 @@ aclError acltdtGetQueueRoute(const acltdtQueueRouteList *routeList,
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(route);
     if (index >= routeList->routeList.size()) {
         ACL_LOG_ERROR("[Check][index] index [%zu] must be smaller than [%zu]", index, routeList->routeList.size());
+        const char_t *argList[] = {"func", "value", "param", "reason"};
+            std::string expect= "greater than routeList size " + std::string(routeList->routeList.size())
+            const char_t *argVal[] = {__func__, std::to_string(index).c_str(), "index", expect.c_str()};
+            acl::AclErrorLogManager::ReportInputErrorWithChar("EH0009", argList, argVal, 4UL);
         return ACL_ERROR_INVALID_PARAM;
     }
     *route = routeList->routeList[index];
@@ -468,8 +504,8 @@ size_t acltdtGetQueueRouteNum(const acltdtQueueRouteList *routeList)
 {
     if (routeList == nullptr) {
         ACL_LOG_ERROR("[Check][routeList]input param[routeList] is null");
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
-            std::vector<const char *>({"param"}), std::vector<const char *>({"dataset"}));
+        acl::AclErrorLogManager::ReportInputError("EE1004",
+            std::vector<const char *>({"func", "param"}), std::vector<const char *>({__func__, "routeList"}));
         return 0U;
     }
     return routeList->routeList.size();
@@ -479,7 +515,7 @@ acltdtQueueRouteQueryInfo* acltdtCreateQueueRouteQueryInfo()
 {
     ACL_ADD_APPLY_TOTAL_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_QUEUE_ROUTE_QUERY);
     acltdtQueueRouteQueryInfo *const info = new(std::nothrow) acltdtQueueRouteQueryInfo();
-    ACL_REQUIRES_NOT_NULL_RET_NULL_INPUT_REPORT(info);
+    ACL_CHECK_MALLOC_RESULT_RET_NULL_REPORT(info, sizeof(info));
     ACL_ADD_APPLY_SUCCESS_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_QUEUE_ROUTE_QUERY);
     info->isConfigDst = false;
     info->isConfigSrc = false;
@@ -527,7 +563,11 @@ aclError acltdtSetQueueRouteQueryInfo(acltdtQueueRouteQueryInfo *param,
             return ret;
         }
         default: {
-            ACL_LOG_INNER_ERROR("[Check][Type]unkown acltdtQueueRouteQueryInfoParamType %d.", type);
+            ACL_LOG_ERROR("[Check][Type]unkown acltdtQueueRouteQueryInfoParamType %d.", type);
+            acl::AclErrorLogManager::ReportInputError("EH0007",
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({__func__, std::to_string(type).c_str(), "type",
+                    "[ACL_TDT_QUEUE_ROUTE_QUERY_MODE_ENUM, ACL_TDT_QUEUE_ROUTE_QUERY_DST_ID_UINT32]"}));
             return ACL_ERROR_INVALID_PARAM;
         }
     }
