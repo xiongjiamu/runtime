@@ -19,7 +19,7 @@ namespace acl {
     aclError QueueProcessorHost::acltdtCreateQueue(const acltdtQueueAttr *const attr, uint32_t *const qid)
     {
         ACL_LOG_INFO("Start to acltdtCreateQueue");
-        ACL_REQUIRES_NOT_NULL(qid);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(qid);
         int32_t deviceId = 0;
         rtError_t rtRet = RT_ERROR_NONE;
         rtRet = rtGetDevice(&deviceId);
@@ -72,7 +72,7 @@ namespace acl {
 
     aclError QueueProcessorHost::acltdtBindQueueRoutes(acltdtQueueRouteList *const qRouteList)
     {
-        ACL_REQUIRES_NOT_NULL(qRouteList);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(qRouteList);
         ACL_LOG_INFO("Start to acltdtBindQueueRoutes, queue route is %zu", qRouteList->routeList.size());
         int32_t deviceId = 0;
         ACL_REQUIRES_CALL_RTS_OK(rtGetDevice(&deviceId), rtGetDevice);
@@ -101,7 +101,7 @@ namespace acl {
 
     aclError QueueProcessorHost::acltdtUnbindQueueRoutes(acltdtQueueRouteList *const qRouteList)
     {
-        ACL_REQUIRES_NOT_NULL(qRouteList);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(qRouteList);
         ACL_LOG_INFO("Start to acltdtUnBindQueueRoutes, queue route is %zu", qRouteList->routeList.size());
         int32_t deviceId = 0;
         ACL_REQUIRES_CALL_RTS_OK(rtGetDevice(&deviceId), rtGetDevice);
@@ -127,8 +127,8 @@ namespace acl {
     aclError QueueProcessorHost::acltdtQueryQueueRoutes(const acltdtQueueRouteQueryInfo *const queryInfo,
                                                         acltdtQueueRouteList *const qRouteList)
     {
-        ACL_REQUIRES_NOT_NULL(queryInfo);
-        ACL_REQUIRES_NOT_NULL(qRouteList);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(queryInfo);
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(qRouteList);
         ACL_LOG_INFO("Start to acltdtQueryQueueRoutes");
         int32_t deviceId = 0;
         ACL_REQUIRES_CALL_RTS_OK(rtGetDevice(&deviceId), rtGetDevice);
@@ -332,9 +332,9 @@ namespace acl {
         (void)(buf);
         (void)(timeout);
         ACL_LOG_ERROR("[Unsupport][Feature]acltdtEnqueue is not supported in this version. Please check.");
-        const char_t *argList[] = {"feature", "reason"};
-        const char_t *argVal[] = {"acltdtEnqueue", "please check"};
-        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE_MSG, argList, argVal, 2UL);
+        const char_t *argList[] = {"func"};
+        const char_t *argVal[] = {__func__};
+        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE, argList, argVal, 1UL);
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
 
@@ -344,9 +344,9 @@ namespace acl {
         (void)(buf);
         (void)(timeout);
         ACL_LOG_ERROR("[Unsupport][Feature]acltdtDequeue is not supported in this version. Please check.");
-        const char_t *argList[] = {"feature", "reason"};
-        const char_t *argVal[] = {"acltdtDequeue", "please check"};
-        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE_MSG, argList, argVal, 2UL);
+        const char_t *argList[] = {"func"};
+        const char_t *argVal[] = {__func__};
+        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE, argList, argVal, 1UL);
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
 
@@ -356,9 +356,9 @@ namespace acl {
         (void)(type);
         (void)(buf);
         ACL_LOG_ERROR("[Unsupport][Feature]acltdtAllocBuf is not supported in this version. Please check.");
-        const char_t *argList[] = {"feature", "reason"};
-        const char_t *argVal[] = {"acltdtAllocBuf", "please check"};
-        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE_MSG, argList, argVal, 2UL);
+        const char_t *argList[] = {"func"};
+        const char_t *argVal[] = {__func__};
+        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE, argList, argVal, 1UL);
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
 
@@ -366,9 +366,9 @@ namespace acl {
     {
         (void)(buf);
         ACL_LOG_ERROR("[Unsupport][Feature]acltdtFreeBuf is not supported in this version. Please check.");
-        const char_t *argList[] = {"feature", "reason"};
-        const char_t *argVal[] = {"acltdtFreeBuf", "please check"};
-        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE_MSG, argList, argVal, 2UL);
+        const char_t *argList[] = {"func"};
+        const char_t *argVal[] = {__func__};
+        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE, argList, argVal, 1UL);
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
 
@@ -378,9 +378,9 @@ namespace acl {
         (void)(dataPtr);
         (void)(size);
         ACL_LOG_ERROR("[Unsupport][Feature]acltdtGetBufData is not supported in this version. Please check.");
-        const char_t *argList[] = {"feature", "reason"};
-        const char_t *argVal[] = {"acltdtGetBufData", "please check"};
-        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE_MSG, argList, argVal, 2UL);
+        const char_t *argList[] = {"func"};
+        const char_t *argVal[] = {__func__};
+        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE, argList, argVal, 1UL);
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
 
@@ -392,9 +392,9 @@ namespace acl {
         (void)(size);
         (void)(offset);
         ACL_LOG_ERROR("[Unsupport][Feature]acltdtGetBufUserData is not supported in this version. Please check.");
-        const char_t *argList[] = {"feature", "reason"};
-        const char_t *argVal[] = {"acltdtGetBufUserData", "please check"};
-        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE_MSG, argList, argVal, 2UL);
+        const char_t *argList[] = {"func"};
+        const char_t *argVal[] = {__func__};
+        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE, argList, argVal, 1UL);
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
 
@@ -406,9 +406,9 @@ namespace acl {
         (void)(size);
         (void)(offset);
         ACL_LOG_ERROR("[Unsupport][Feature]acltdtSetBufUserData is not supported in this version. Please check.");
-        const char_t *argList[] = {"feature", "reason"};
-        const char_t *argVal[] = {"acltdtSetBufUserData", "please check"};
-        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE_MSG, argList, argVal, 2UL);
+        const char_t *argList[] = {"func"};
+        const char_t *argVal[] = {__func__};
+        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE, argList, argVal, 1UL);
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
 
@@ -417,9 +417,9 @@ namespace acl {
         (void)(buf);
         (void)(newBuf);
         ACL_LOG_ERROR("[Unsupport][Feature]acltdtCopyBufRef is not supported in this version. Please check.");
-        const char_t *argList[] = {"feature", "reason"};
-        const char_t *argVal[] = {"acltdtCopyBufRef", "please check"};
-        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE_MSG, argList, argVal, 2UL);
+        const char_t *argList[] = {"func"};
+        const char_t *argVal[] = {__func__};
+        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE, argList, argVal, 1UL);
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
 
@@ -428,9 +428,9 @@ namespace acl {
         (void)(buf);
         (void)(len);
         ACL_LOG_ERROR("[Unsupport][Feature]acltdtSetBufDataLen is not supported in this version. Please check.");
-        const char_t *argList[] = {"feature", "reason"};
-        const char_t *argVal[] = {"acltdtSetBufDataLen", "please check"};
-        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE_MSG, argList, argVal, 2UL);
+        const char_t *argList[] = {"func"};
+        const char_t *argVal[] = {__func__};
+        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE, argList, argVal, 1UL);
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
 
@@ -439,9 +439,9 @@ namespace acl {
         (void)(buf);
         (void)(len);
         ACL_LOG_ERROR("[Unsupport][Feature]acltdtGetBufDataLen is not supported in this version. Please check.");
-        const char_t *argList[] = {"feature", "reason"};
-        const char_t *argVal[] = {"acltdtGetBufDataLen", "please check"};
-        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE_MSG, argList, argVal, 2UL);
+        const char_t *argList[] = {"func"};
+        const char_t *argVal[] = {__func__};
+        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE, argList, argVal, 1UL);
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
 
@@ -450,9 +450,9 @@ namespace acl {
         (void)(buf);
         (void)(headBuf);
         ACL_LOG_ERROR("[Unsupport][Feature]acltdtAppendBufChain is not supported in this version. Please check.");
-        const char_t *argList[] = {"feature", "reason"};
-        const char_t *argVal[] = {"acltdtAppendBufChain", "please check"};
-        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE_MSG, argList, argVal, 2UL);
+        const char_t *argList[] = {"func"};
+        const char_t *argVal[] = {__func__};
+        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE, argList, argVal, 1UL);
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
 
@@ -461,9 +461,9 @@ namespace acl {
         (void)(headBuf);
         (void)(num);
         ACL_LOG_ERROR("[Unsupport][Feature]acltdtGetBufChainNum is not supported in this version. Please check.");
-        const char_t *argList[] = {"feature", "reason"};
-        const char_t *argVal[] = {"acltdtGetBufChainNum", "please check"};
-        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE_MSG, argList, argVal, 2UL);
+        const char_t *argList[] = {"func"};
+        const char_t *argVal[] = {__func__};
+        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE, argList, argVal, 1UL);
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
 
@@ -474,9 +474,9 @@ namespace acl {
         (void)(headBuf);
         (void)(index);
         ACL_LOG_ERROR("[Unsupport][Feature]acltdtGetBufFromChain is not supported in this version. Please check.");
-        const char_t *argList[] = {"feature", "reason"};
-        const char_t *argVal[] = {"acltdtGetBufFromChain", "please check"};
-        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE_MSG, argList, argVal, 2UL);
+        const char_t *argList[] = {"func"};
+        const char_t *argVal[] = {__func__};
+        acl::AclErrorLogManager::ReportInputErrorWithChar(acl::UNSUPPORTED_FEATURE, argList, argVal, 1UL);
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
 }
