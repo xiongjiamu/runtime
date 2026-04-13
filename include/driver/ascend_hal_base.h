@@ -5620,6 +5620,14 @@ typedef struct {
 } soma_mem_pool_prop;
  
 typedef struct {
+    uint32_t devId;
+    uint32_t shareId;
+    uint64_t poolId;
+    uint64_t va;
+    uint64_t size;
+} soma_mem_pool_share_handle_t;
+
+typedef struct {
     int dev_id;
     int shareId;
     uint64_t offset;

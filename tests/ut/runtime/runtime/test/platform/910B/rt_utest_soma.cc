@@ -37,6 +37,9 @@ public:
     {
         return RT_ERROR_NONE;
     }
+    typedef struct {
+        unsigned char x[32];
+    } soma_shareablehandel;
 
 protected:
     static void SetUpTestCase()
@@ -579,7 +582,8 @@ TEST_F(SomaTest, rtMemPoolIPC_TEST_Normal)
     error = rtMemPoolCreate(&memPool, &poolProps);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    int shareableHandle = -1;
+    soma_shareablehandel shareableHandle;
+    // int shareableHandle = -1;
     // void *shareableHandle = nullptr;
     error = rtMemPoolExportToShareableHandle(&shareableHandle, memPool, RT_MEM_HANDLE_TYPE_POSIX, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -606,17 +610,16 @@ TEST_F(SomaTest, rtMemPoolIPC_TEST_Failed)
     size_t totalSize = (16UL * 1024 * 1024 * 1024);
     poolProps.maxSize = (5UL * 1024 * 1024 * 1024);
 
-    int shareableHandle = -1;
-    // void *shareableHandle = nullptr;
+    soma_shareablehandel shareableHandle;
     rtError_t error = rtMemPoolExportToShareableHandle(&shareableHandle, memPool, RT_MEM_HANDLE_TYPE_POSIX, 0);
-    EXPECT_NE(error, RT_ERROR_NONE);
+    EXPECT_NE(error, RT_ERROR_NONE); // mempool nullptr
 
     memPool = (rtMemPool_t)0xff;
     error = rtMemPoolExportToShareableHandle(&shareableHandle, memPool, RT_MEM_HANDLE_TYPE_NONE, 0);
-    EXPECT_NE(error, RT_ERROR_NONE);
+    EXPECT_NE(error, RT_ERROR_NONE); // not RT_MEM_HANDLE_TYPE_POSIX
 
     error = rtMemPoolExportToShareableHandle(&shareableHandle, memPool, RT_MEM_HANDLE_TYPE_POSIX, 121231);
-    EXPECT_NE(error, RT_ERROR_NONE);
+    EXPECT_NE(error, RT_ERROR_NONE); // flags not 0
 
     rtMemPool_t importMemPool = nullptr;
     error = rtMemPoolImportToShareableHandle(&importMemPool, nullptr, RT_MEM_HANDLE_TYPE_POSIX, 0);
@@ -681,7 +684,7 @@ TEST_F(SomaTest, sharing_pointer)
     rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    int shareableHandle = -1;
+    soma_shareablehandel shareableHandle;
     error = rtMemPoolExportToShareableHandle(&shareableHandle, memPool, RT_MEM_HANDLE_TYPE_POSIX, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -692,7 +695,7 @@ TEST_F(SomaTest, sharing_pointer)
     uint64_t mallocsize = 3UL * 1024 * 1024 * 1024;
     error = rtMemPoolMallocAsync(&ptr, mallocsize, memPool, streamId);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    rtMemPoolSharePtr exportdata = {.dev_id = 0, .share_blk_id = 0, .offset = 100, .size = sizeof(ptr), {0}};
+    rtMemPoolSharePtr exportdata = {.dev_id = 0, .shareId = 0, .offset = 100, .size = sizeof(ptr), {0}};
     error = rtMemPoolExportPointer(&exportdata, ptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -722,7 +725,7 @@ TEST_F(SomaTest, sharing_pointer_multi_times)
     rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    int shareableHandle = -1;
+    soma_shareablehandel shareableHandle;
     error = rtMemPoolExportToShareableHandle(&shareableHandle, memPool, RT_MEM_HANDLE_TYPE_POSIX, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -734,12 +737,12 @@ TEST_F(SomaTest, sharing_pointer_multi_times)
     uint64_t mallocsize = 3UL * 1024 * 1024 * 1024;
     error = rtMemPoolMallocAsync(&ptr, mallocsize, memPool, streamId);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    rtMemPoolSharePtr exportdata = {.dev_id = 0, .share_blk_id = 100, .offset = 0, .size = 3UL * 1024 * 1024 * 1024, {0}};
+    rtMemPoolSharePtr exportdata = {.dev_id = 0, .shareId = 100, .offset = 0, .size = 3UL * 1024 * 1024 * 1024, {0}};
     error = rtMemPoolExportPointer(&exportdata, ptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtMemPoolMallocAsync(&ptr1, mallocsize, memPool, streamId);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    rtMemPoolSharePtr exportdata1 = {.dev_id = 0, .share_blk_id = 100, .offset = 3UL * 1024 * 1024 * 1024, .size = 3UL * 1024 * 1024 * 1024, {0}};
+    rtMemPoolSharePtr exportdata1 = {.dev_id = 0, .shareId = 100, .offset = 3UL * 1024 * 1024 * 1024, .size = 3UL * 1024 * 1024 * 1024, {0}};
     error = rtMemPoolExportPointer(&exportdata1, ptr1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 

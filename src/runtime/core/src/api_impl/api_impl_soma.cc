@@ -271,7 +271,7 @@ rtError_t ApiImplSoma::MemPoolImportToShareableHandle(rtMemPool_t *memPool, void
     rtError_t error = SomaApi::StreamMemPoolCreate(memPool, &poolProps, true);
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     SegmentManager *importMemPool = RtPtrToPtr<SegmentManager*>(*memPool);
-    error = NpuDriver::MemPoolImportToShareableHandle(importMemPool->DeviceId(), importMemPool->MemPoolId(), shareableHandle, handleType, flags);
+    error = NpuDriver::MemPoolImportToShareableHandle(importMemPool->DeviceId(), importMemPool->MemPoolId(), importMemPool->PoolSegAddr(), importMemPool->PoolSize(), shareableHandle, handleType, flags);
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     return error;
 }
