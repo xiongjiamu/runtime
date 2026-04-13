@@ -782,7 +782,7 @@ public:
     rtError_t ParseSimdPrintInfo() override;
     void WaitForParsePrintf() override;
     void WakeUpPrintf() override;
-    rtError_t GetPrintFifoAddress(uint64_t * const addr, const uint32_t model) override;
+    rtError_t GetPrintFifoAddress(uint64_t * const addr, const uint32_t model, bool needDebugAddr = false) override;
 
     rtError_t StoreEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos) override;
     rtError_t DeleteEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos) override;
@@ -906,7 +906,7 @@ private:
     rtError_t InitRawDriver();
     rtError_t InitStreamSyncEsched() const;
     rtError_t InitTsdQos();
-    rtError_t InitPrintInfo();
+    rtError_t InitPrintInfo(bool needDebugAddr = false);
     rtError_t InitSimtPrintInfo();
     rtError_t InitCtrlSQ();
     rtError_t InitQosCfg();
