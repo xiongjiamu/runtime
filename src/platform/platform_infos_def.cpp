@@ -395,6 +395,7 @@ bool OptionalInfos::Init() {
 }
 
 string OptionalInfos::GetSocVersion() {
+  std::lock_guard<std::mutex> lock_guard(plt_mutex);
   if (optional_infos_impl_ == nullptr) {
     return "";
   }
@@ -436,6 +437,7 @@ std::map<std::string, std::vector<std::string>> OptionalInfos::GetFixPipeDtypeMa
   return optional_infos_impl_->GetFixPipeDtypeMap();
 }
 void OptionalInfos::SetSocVersion(string soc_version) {
+  std::lock_guard<std::mutex> lock_guard(plt_mutex);
   if (optional_infos_impl_ == nullptr) {
     return;
   }
