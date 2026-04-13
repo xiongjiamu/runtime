@@ -172,11 +172,19 @@ aclError GetStrFromConfigPath(const char *configPath, std::string &configStr) {
     if (configPath != nullptr && strlen(configPath) != 0UL) {
         char_t realPath[MMPA_MAX_PATH] = {};
         if (mmRealPath(configPath, realPath, MMPA_MAX_PATH) != EN_OK) {
+            // TODO 待评审 上报用户错误
+            acl::AclErrorLogManager::ReportInputError(
+                acl::INVALID_FILE_MSG, std::vector<const char*>({"path", "reason"}),
+                std::vector<const char*>({configPath, "文件路径无效"}));
             ACL_LOG_ERROR("Invalid file: %s", configPath);
             return ACL_ERROR_INVALID_FILE;
         }
         std::ifstream file(realPath, std::ios::binary);
         if (!file.is_open()) {
+            // TODO 待评审 上报用户错误
+            acl::AclErrorLogManager::ReportInputError(
+                acl::INVALID_FILE_MSG, std::vector<const char*>({"path", "reason"}),
+                std::vector<const char*>({configPath, "文件打开失败"}));
             ACL_LOG_ERROR("Failed to open file: %s", configPath);
             return ACL_ERROR_INVALID_FILE;
         }

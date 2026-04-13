@@ -40,7 +40,7 @@ aclrtBinary aclrtCreateBinaryImpl(const void *data, size_t dataLen)
   ACL_REQUIRES_NOT_NULL_RET_NULL_INPUT_REPORT(data);
 
   rtDevBinary_t *binaryDesc = new(std::nothrow) rtDevBinary_t();
-  ACL_CHECK_WITH_MESSAGE_AND_RETURN(binaryDesc != nullptr, nullptr, "Allocate memory for binaryDesc failed.");
+  ACL_CHECK_MALLOC_RESULT_REPORT(binaryDesc, sizeof(binaryDesc));
 
   binaryDesc->magic = 0U;
   binaryDesc->version = 0U;
@@ -232,7 +232,9 @@ aclError aclrtLaunchKernelWithConfigImpl(aclrtFuncHandle funcHandle, uint32_t nu
     ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(numBlocks);
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);
     if (reserve != nullptr) {
-        ACL_LOG_ERROR("[Check][reserve]param is reserved and only support currently nullptr.");
+        acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(reserve).c_str(), "reserve", "reserved parameter, must be nullptr"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -485,6 +487,9 @@ aclError aclrtCmoWaitBarrierImpl(aclrtBarrierTaskInfo *taskInfo, aclrtStream str
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(taskInfo);
     if ((taskInfo->barrierNum == 0U) || (taskInfo->barrierNum > ACL_RT_CMO_MAX_BARRIER_NUM)) {
         ACL_LOG_ERROR("[Check][taskInfo]param taskInfo is invalid, taskInfo->barrierNum must be in range (0, 6]");
+        acl::AclErrorLogManager::ReportInputError("EH0007",
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(taskInfo->barrierNum).c_str(), "taskInfo->barrierNum", "(0, 6]"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     rtBarrierTaskInfo_t rtTaskInfo;
@@ -632,8 +637,12 @@ aclError aclrtRandomNumAsyncImpl(const aclrtRandomNumTaskInfo *taskInfo, const a
     ACL_LOG_INFO("start to execute aclrtRandomNumAsync");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(taskInfo);
     aclDataType type = taskInfo->dataType;
+    // TODO 待评审 当前不支持此数据类型
     if (kMapDataType.count(type) == 0) {
          ACL_LOG_ERROR("[Check][param]param dataType [%d] is invalid.", static_cast<int32_t>(type));
+         acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(type).c_str(), "taskInfo->dataType", "This data type is currently not supported"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     rtRandomNumTaskInfo_t *rtTaskInfo = const_cast<rtRandomNumTaskInfo_t *>(reinterpret_cast<const rtRandomNumTaskInfo_t *>(taskInfo));

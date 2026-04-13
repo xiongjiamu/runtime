@@ -73,7 +73,14 @@ namespace acl {
         }
 
         char_t *pBuffer = new(std::nothrow) char_t[length];
-        ACL_REQUIRES_NOT_NULL_RET_VOID(pBuffer);
+        ACL_CHECK_MALLOC_RESULT_REPORT(pBuffer, length);
+        if (pBuffer == nullptr) {
+            ACL_LOG_INNER_ERROR("[Check][Malloc]Allocate memory failed, bufferSize=%zu.", length);
+            acl::AclErrorLogManager::ReportInputError("EH0010",
+                std::vector<const char *>({"buf_size"}),
+                std::vector<const char *>({std::to_string(length).c_str()}));
+            return;
+        }
         const std::shared_ptr<char_t> buffer(pBuffer, [](char_t *const deletePtr) { delete[] deletePtr; });
 
         std::ifstream fin(fileName);
