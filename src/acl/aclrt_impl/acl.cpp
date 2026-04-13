@@ -821,6 +821,9 @@ aclError aclsysGetCANNVersionImpl(aclCANNPackageName name, aclCANNPackageVersion
             break;
         default:
             ACL_LOG_ERROR("[Check]package name enum id [%d] is invalid.", (int32_t)name);
+            acl::AclErrorLogManager::ReportInputError(acl::INVALID_ARGUMENT,
+                std::vector<const char *>({"func", "value", "param", "expect"}),
+                std::vector<const char *>({__func__, std::to_string(name).c_str(), "name", "[ACL_PKG_NAME_CANN, ACL_PKG_NAME_DRIVER]"}));
             ret = ACL_ERROR_INVALID_PARAM;
             break;
     }
@@ -973,6 +976,7 @@ aclError aclsysGetVersionStrImpl(char *pkgName, char *versionStr)
     }
 
     if (strcpy_s(versionStr, ACL_PKG_VERSION_MAX_SIZE, verInfo.c_str()) != EOK) {
+        // TODO 内部错误码上报
         ACL_LOG_ERROR("Copy string failed. Dest buffer size is [%d], source len is [%lu].",
                       ACL_PKG_VERSION_MAX_SIZE, verInfo.length());
         return ACL_ERROR_INTERNAL_ERROR;
@@ -1283,6 +1287,7 @@ aclError aclGetDeviceCapabilityImpl(uint32_t deviceId, aclDeviceInfo deviceInfo,
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     // currently check only, deviceId with [0, count - 1]
+    // TODO 待整改 deviceId 比实际的device数量大 EE1003
     ACL_CHECK_LESS_UINT(deviceId, static_cast<uint32_t>(count - 1));
     const std::map<aclDeviceInfo, std::string> infoTypeToKey = {
         {ACL_DEVICE_INFO_AI_CORE_NUM, "ai_core_cnt"},

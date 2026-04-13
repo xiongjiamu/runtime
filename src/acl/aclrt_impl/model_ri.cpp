@@ -74,6 +74,10 @@ aclError aclmdlRICaptureGetInfoImpl(aclrtStream stream, aclmdlRICaptureStatus *s
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream);
     if (status == nullptr && modelRI == nullptr) {
         ACL_LOG_INNER_ERROR("status and modelRI cannot be nullptr at the same time");
+        ACL_LOG_INNER_ERROR("status and modelari cannot be nullptr at the same time");
+        acl::AclErrorLogManager::ReportInputError("EE1011",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, "nullptr/nullptr", status/modelRI, "both cannot be nullptr at the same time"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     rtStreamCaptureStatus rtStatus = RT_STREAM_CAPTURE_STATUS_NONE;
@@ -318,6 +322,10 @@ aclError aclmdlRIBuildEndImpl(aclmdlRI modelRI, void *reserve)
     if (reserve != nullptr) {
         ACL_LOG_ERROR("[Check][reserve]param must be null.");
         acl::AclErrorLogManager::ReportInputError("EH0002", {"param"}, {"reserve"});
+
+        acl::AclErrorLogManager::ReportInputError("EE1003",
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, std::to_string(reserve).c_str(), "reserve", "nullptr"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
