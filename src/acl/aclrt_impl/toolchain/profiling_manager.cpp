@@ -286,7 +286,7 @@ namespace acl {
         {AclProfType::AclrtMemPoolSetAccess,                    "aclrtMemPoolsetaccess"},
  	    {AclProfType::AclrtMemPoolGetAccess,                    "aclrtMemPoolgetaccess"},
         {AclProfType::AclrtMemPoolExportToShareableHandle,      "aclrtMemPoolExportToShareableHandle"},
-        {AclProfType::AclrtMemPoolImportToShareableHandle,      "aclrtMemPoolExportToShareableHandle"},
+        {AclProfType::AclrtMemPoolImportFromShareableHandle,    "aclrtMemPoolImportFromShareableHandle"},
         {AclProfType::AclrtMemPoolExportPointer,                "aclrtMemPoolExportPointer"},
         {AclProfType::AclrtMemPoolImportPointer,                "aclrtMemPoolImportPointer"},
         {AclProfType::AclmdlRITaskGetSeqId,                     "aclmdlRITaskGetSeqId"},

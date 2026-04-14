@@ -2277,7 +2277,7 @@ aclError aclrtMemPoolExportToShareableHandleImpl(void *shareableHandle, aclrtMem
 
 aclError aclrtMemPoolImportFromShareableHandleImpl(aclrtMemPool *memPool, void *shareableHandle, aclrtMemHandleType handleType, unsigned int flags)
 {
-    ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolImportToShareableHandle);
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolImportFromShareableHandle);
     ACL_LOG_INFO("Start to execute aclrtMemPoolImportFromShareableHandle.");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(shareableHandle);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(memPool);

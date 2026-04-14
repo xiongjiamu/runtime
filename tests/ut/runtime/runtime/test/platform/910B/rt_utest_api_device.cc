@@ -608,7 +608,6 @@ TEST_F(CloudV2ApiDeviceTest, TestSomaFeatureSupport)
 
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     rtChipType_t oriChipType = rtInstance->GetChipType();
-    rtSocType_t socType = rtInstance->GetSocType();
     rtError_t error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_SUPPORT_SOMA, &val);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(val, 1); // support soma

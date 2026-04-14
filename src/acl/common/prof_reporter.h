@@ -288,7 +288,7 @@ namespace acl {
         AclrtMemPoolSetAccess,
         AclrtMemPoolGetAccess,
         AclrtMemPoolExportToShareableHandle,
-        AclrtMemPoolImportToShareableHandle,
+        AclrtMemPoolImportFromShareableHandle,
         AclmdlRITaskGetSeqId,
         AclmdlRIGetStreams,
         AclmdlRIGetTasksByStream,
