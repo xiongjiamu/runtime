@@ -416,6 +416,19 @@ static bool CheckSmmuFault(const uint32_t deviceId)
     return false;
 }
 
+bool IsSmmuFault(const uint32_t deviceId)
+{
+    bool isSmmuFault = false;
+    rtError_t error = NpuDriver::GetSmmuFaultValid(deviceId, isSmmuFault);
+    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
+                     "Not support get fault smmu valid");
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "can not get smmu of device_id=%u, error=%d", deviceId, error);
+        return false;
+    }
+    return isSmmuFault;
+}
+
 bool HasBlacklistEventOnDevice(const uint32_t deviceId, const std::map<uint32_t, std::string>& eventIdBlkList)
 {
     constexpr uint32_t maxFaultNum = 128U;
@@ -508,6 +521,9 @@ void SetTaskMteErr(TaskInfo *errTaskPtr, const Device * const dev,
             errTaskPtr->mte_error = (hasSpecialErrorCode ? TS_ERROR_AICORE_MTE_ERROR : TS_SUCCESS);
         } else if (HasMemUceErr(dev->Id_(), eventIdBlkList)) {
             errTaskPtr->mte_error = 0U;
+        } else {
+            // 疑似远端报错
+            (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
         }
     }
 }
@@ -529,6 +545,9 @@ void GetMteErrFromCqeStatus(TaskInfo *errTaskPtr, const Device * const dev, cons
                 errTaskPtr->mte_error = (hasSpecialErrorCode ? TS_ERROR_SDMA_POISON_ERROR : TS_SUCCESS);
             } else if (HasMemUceErr(dev->Id_(), eventIdBlkList)) {
                 errTaskPtr->mte_error = 0U;
+            } else {
+                // 疑似远端报错
+                (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
             }
         }
     }
@@ -738,6 +757,7 @@ rtError_t DeviceErrorProc::ProcessStarsCoreErrorInfo(const StarsDeviceErrorInfo 
     // 本地没有其他告警，且报错写mte错误，认为疑似是远端出错
     if (isMteErr && (errTaskPtr != nullptr) && (!HasMteErr(dev)) && (!HasMemUceErr(dev->Id_()))) {
         errTaskPtr->mte_error = TS_ERROR_SDMA_LINK_ERROR;
+        (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
     }
     if (errTaskPtr != nullptr) {
         RT_LOG(RT_LOG_ERROR, "devId=%u, streamId=%u, taskId=%u, MTE errorCode=%u.", dev->Id_(),
