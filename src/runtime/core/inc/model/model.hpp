@@ -15,7 +15,7 @@
 #include <map>
 #include <set>
 #include "base.hpp"
-#include "internal.h"
+#include "runtime_handle_guard.h"
 #include "driver.hpp"
 #include "device.hpp"
 
