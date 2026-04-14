@@ -9,10 +9,27 @@
  */
 #include "api_global_err.h"
 #include "errcode_manage.hpp"
+#include "error_message_manage.hpp"
+#include "label.hpp"
+#include "model.hpp"
+#include "runtime_handle_guard.h"
 #include "thread_local_container.hpp"
 #include "runtime.hpp"
 namespace cce {
 namespace runtime {
+namespace {
+
+rtError_t ReportApiHandleValidationError(const rtError_t errCode, const char_t *callerFuncName)
+{
+    const std::string errorStr = RT_GET_ERRDESC(errCode);
+    RT_LOG(RT_LOG_ERROR, "%s", errorStr.c_str());
+    ErrorMessageUtils::FuncErrorReason(errCode, callerFuncName);
+    RT_LOG_FLUSH();
+    return GetRtExtErrCodeAndSetGlobalErr(errCode);
+}
+
+} // namespace
+
 rtError_t GetRtExtErrCodeAndSetGlobalErr(const rtError_t errCode)
 {
     const rtError_t ret = RT_GET_EXT_ERRCODE(errCode);
@@ -57,6 +74,25 @@ rtError_t RtCheckDeviceIdValid(const uint32_t deviceId)
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, deviceId >= static_cast<uint32_t>(npuDevCnt), RT_ERROR_INVALID_VALUE,
         "Invalid drv devId, current drv devId=%u, valid device range is [0, %d)", deviceId, npuDevCnt);
     return RT_ERROR_NONE;
+}
+
+rtError_t ValidateModelHandleForApi(rtModel_t handle, Model *&outRealObj, const char_t *callerFuncName)
+{
+    const rtError_t ret = GetValidatedObject<Model>(handle, outRealObj);
+    return (ret == RT_ERROR_NONE) ? RT_ERROR_NONE : ReportApiHandleValidationError(ret, callerFuncName);
+}
+
+rtError_t ValidateLabelHandleForApi(rtLabel_t handle, Label *&outRealObj, const char_t *callerFuncName)
+{
+    const rtError_t ret = GetValidatedObject<Label>(handle, outRealObj);
+    return (ret == RT_ERROR_NONE) ? RT_ERROR_NONE : ReportApiHandleValidationError(ret, callerFuncName);
+}
+
+rtError_t ValidateLabelHandleArrayForApi(rtLabel_t *handles, size_t count, std::vector<Label *> &outRealObjs,
+    const char_t *callerFuncName)
+{
+    const rtError_t ret = GetValidatedObjectArray<Label>(handles, count, outRealObjs);
+    return (ret == RT_ERROR_NONE) ? RT_ERROR_NONE : ReportApiHandleValidationError(ret, callerFuncName);
 }
 }
 }

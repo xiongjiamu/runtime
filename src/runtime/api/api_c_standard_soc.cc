@@ -727,8 +727,7 @@ rtError_t rtStreamEndCapture(rtStream_t stm, rtModel_t *captureMdl)
     const rtError_t error = apiInstance->StreamEndCapture(static_cast<Stream *>(stm),
                                                           RtPtrToPtr<Model **>(captureMdl));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    Model *realModel = RtPtrToPtr<Model *>(*captureMdl);
-    *captureMdl = RtPtrToPtr<rtModel_t>(realModel->GetInnerHandle());
+    StoreOptionalEmbeddedHandle<rtModel_t>(RtPtrToPtr<Model *>(*captureMdl), captureMdl);
     return ACL_RT_SUCCESS;
 }
 
@@ -751,10 +750,8 @@ rtError_t rtStreamGetCaptureInfo(rtStream_t stm, rtStreamCaptureStatus * const s
     const rtError_t error = apiInstance->StreamGetCaptureInfo(static_cast<Stream *>(stm), status,
                                                               RtPtrToPtr<Model **>(captureMdl));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    if ((captureMdl != nullptr) && (*captureMdl != nullptr)) {
-        Model *realModel = RtPtrToPtr<Model *>(*captureMdl);
-        *captureMdl = RtPtrToPtr<rtModel_t>(realModel->GetInnerHandle());
-    }
+    StoreOptionalEmbeddedHandle<rtModel_t>(
+        ((captureMdl == nullptr) || (*captureMdl == nullptr)) ? nullptr : RtPtrToPtr<Model *>(*captureMdl), captureMdl);
     return ACL_RT_SUCCESS;
 }
 
