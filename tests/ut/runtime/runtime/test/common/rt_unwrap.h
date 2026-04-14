@@ -11,7 +11,7 @@ See LICENSE in the root of the software repository for the full text of the Lice
 #define RUNTIME_UT_HELPER_H
 
 #include <gtest/gtest.h>
-#include "internal.h"
+#include "runtime_handle_guard.h"
 #include "runtime/rt.h"
 
 namespace rt_ut {
