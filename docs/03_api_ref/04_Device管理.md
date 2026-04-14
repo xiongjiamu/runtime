@@ -131,7 +131,7 @@ aclrtResetDevice接口内部涉及引用计数的实现，建议aclrtResetDevice
 
 若要复位的Device上存在显式创建的Context、Stream、Event，在复位前，建议遵循如下接口调用顺序，否则可能会导致业务异常。
 
-**接口调用顺序：**调用[aclrtDestroyEvent](07_Event管理.md#aclrtDestroyEvent)接口释放Event/调用[aclrtDestroyStream](06_Stream管理.md#aclrtDestroyStream)接口释放显式创建的Stream**--\>**调用[aclrtDestroyContext](05_Context管理.md#aclrtDestroyContext)释放显式创建的Context**--\>**调用aclrtResetDevice接口
+**接口调用顺序**：调用[aclrtDestroyEvent](07_Event管理.md#aclrtDestroyEvent)接口释放Event/调用[aclrtDestroyStream](06_Stream管理.md#aclrtDestroyStream)接口释放显式创建的Stream**--\>**调用[aclrtDestroyContext](05_Context管理.md#aclrtDestroyContext)释放显式创建的Context**--\>**调用aclrtResetDevice接口
 
 
 <br>

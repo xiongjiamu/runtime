@@ -22,7 +22,6 @@
 - [`aclError aclrtActiveStream(aclrtStream activeStream, aclrtStream stream)`](#aclrtActiveStream)：激活Stream。异步接口。
 - [`aclError aclrtSwitchStream(void *leftValue, aclrtCondition cond, void *rightValue, aclrtCompareDataType dataType, aclrtStream trueStream, aclrtStream falseStream, aclrtStream stream)`](#aclrtSwitchStream)：根据条件在Stream之间跳转。异步接口。
 - [`aclError aclrtRegStreamStateCallback(const char *regName, aclrtStreamStateCallback callback, void *args)`](#aclrtRegStreamStateCallback)：注册Stream状态回调函数，不支持重复注册。
-- [aclrtStreamStop](#aclrtStreamStop)
 - [`aclError aclrtStreamStop(aclrtStream stream)`](#acIrtStreamStop)：仅停止指定Stream上的正在执行的任务，不清理任务。
 - [`aclError aclrtPersistentTaskClean(aclrtStream stream)`](#aclrtPersistentTaskClean)：清理ACL\_STREAM\_PERSISTENT类型的Stream上的任务，适用于在不删除该类型Stream的情况下重新下发任务的场景。
 - [`aclError aclrtStreamGetPriority(aclrtStream stream, uint32_t *priority)`](#aclrtStreamGetPriority)：查询指定Stream的优先级。
@@ -949,18 +948,6 @@ aclError aclrtRegStreamStateCallback(const char *regName, aclrtStreamStateCallba
 ### 返回值说明
 
 返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
-
-
-<br>
-<br>
-<br>
-
-
-
-# aclrtStreamStop
-
-> 文档暂缺
-
 
 
 <br>

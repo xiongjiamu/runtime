@@ -360,7 +360,7 @@ aclError aclrtNotifySetImportPid(aclrtNotify notify, int32_t *pid, size_t num)
 
 ### 功能说明
 
-设置共享Notify的进程白名单**。**
+设置共享Notify的进程白名单。
 
 本接口需与其它接口配合使用，以便实现多Device上不同进程间的任务同步，请参见[aclrtNotifyGetExportKey](#aclrtNotifyGetExportKey)接口处的说明。
 
