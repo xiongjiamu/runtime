@@ -181,7 +181,7 @@ static rtError_t TryCreateAutoSplitSlaveStream(Stream * const masterStm, uint32_
     COND_RETURN_ERROR(splitCtx == nullptr, RT_ERROR_INVALID_VALUE,
         "curStream AutoSplitSqContext is null, stream_id=%d", curStream->Id_());
 
-    if ((splitCtx->curStreamSqeCount + sqeNum + CAPTURE_TASK_RESERVED_NUM + Runtime::macroValue_.expandStreamRsvTaskNum) < HOST_SQ_MAX_COUNT) {
+    if ((splitCtx->curStreamSqeCount + sqeNum + CAPTURE_TASK_RESERVED_NUM + masterStm->Device_()->GetDevProperties().expandStreamRsvTaskNum) < HOST_SQ_MAX_COUNT) {
         return RT_ERROR_NONE;  // 容量充足，无需创建
     }
 
