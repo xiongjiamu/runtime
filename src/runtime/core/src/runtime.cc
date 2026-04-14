@@ -5242,13 +5242,13 @@ static void BinaryMemFree(const Device * const device, Program * const prog, uin
 {
     Driver * const curDrv = device->Driver_();
 
+    prog->SetBinBaseAddr(nullptr, device->Id_());
+    prog->SetBinAlignBaseAddr(nullptr, device->Id_());
     if ((device->GetKernelMemoryPool() != nullptr) && device->GetKernelMemoryPool()->Contains(prog->GetBinBaseAddr(device->Id_()))) {
         device->GetKernelMemoryPool()->Release(prog->GetBinBaseAddr(device->Id_()), alignSize);
     } else {
         (void)curDrv->DevMemFree(prog->GetBinBaseAddr(device->Id_()), device->Id_());
     }
-    prog->SetBinBaseAddr(nullptr, device->Id_());
-    prog->SetBinAlignBaseAddr(nullptr, device->Id_());
 
     return;
 }
@@ -5297,7 +5297,6 @@ rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
                static_cast<uint32_t>(error), static_cast<uint64_t>(devSize + INSTR_ALIGN_SIZE));
         return error;
     }
-    prog->SetBinBaseAddr(devMem, device->Id_());
 
     // cce instr addr should align to 4K for ARM instr ADRP
     if ((RtPtrToPtr<uintptr_t>(devMem) & 0xFFFULL) != 0ULL) {
@@ -5305,7 +5304,6 @@ rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
         const uintptr_t devMemAlign = (((RtPtrToPtr<uintptr_t>(devMem)) >> 12U) + 1UL) << 12U;
         devMem = RtPtrToPtr<void *>(devMemAlign);
     }
-    prog->SetBinAlignBaseAddr(devMem, device->Id_());
 
     if (isPoolMem) {
         error = prog->BinaryPoolMemCopySync(devMem, size, data, device, readonly);
@@ -5313,6 +5311,8 @@ rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
         uint32_t adviseSize = devSize + INSTR_ALIGN_SIZE;
         error = prog->BinaryMemCopySync(devMem, adviseSize, size, data, device, readonly);
     }
+    prog->SetBinBaseAddr(devMem, device->Id_());
+    prog->SetBinAlignBaseAddr(devMem, device->Id_());
 
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR,  "Memcpy failed, size=%u(bytes), type=%d(RT_MEMCPY_HOST_TO_DEVICE), retCode=%#x",
@@ -5492,6 +5492,8 @@ rtError_t Runtime::BinaryUnLoad(const Device *const device, Program * const prog
     TIMESTAMP_BEGIN(rtBinaryUnLoad_DevMemRelease);
     rtError_t ret = RT_ERROR_NONE;
     if (prog->GetBinBaseAddr(device->Id_()) != nullptr) {
+        prog->SetBinBaseAddr(nullptr, device->Id_());
+        prog->SetBinAlignBaseAddr(nullptr, device->Id_());
         if ((device->GetKernelMemoryPool() != nullptr) && device->GetKernelMemoryPool()->Contains(prog->GetBinBaseAddr(device->Id_()))) {
             const uint32_t devSize = device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_SIMT) ?
                 (prog->LoadSize() + PREFETCH_INCREASE_SIZE) : prog->LoadSize();
@@ -5502,8 +5504,6 @@ rtError_t Runtime::BinaryUnLoad(const Device *const device, Program * const prog
             ret = curDrv->DevMemFree(prog->GetBinBaseAddr(device->Id_()), device->Id_());
         }
         ERROR_RETURN(ret, "Free svm mem free failed, retCode=%#x, dev_id=%u.", ret, device->Id_());
-        prog->SetBinBaseAddr(nullptr, device->Id_());
-        prog->SetBinAlignBaseAddr(nullptr, device->Id_());
     }
 
     ret = prog->FreeKernelLiteralNameDevMem(device);
