@@ -653,8 +653,8 @@ rtError_t NpuDriver::MemPoolImportFromShareableHandle(const uint32_t deviceId, c
 {
     drvError_t error = DRV_ERROR_NONE;
 
-    COND_RETURN_WARN(&halMemPoolImportToShareableHandle == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "[drv api] halMemPoolImportToShareableHandle does not exist");
+    COND_RETURN_WARN(&halMemPoolImportFromShareableHandle == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "[drv api] halMemPoolImportFromShareableHandle does not exist");
     
     soma_mem_pool_t pool = {
         .poolId = poolId,
@@ -665,11 +665,11 @@ rtError_t NpuDriver::MemPoolImportFromShareableHandle(const uint32_t deviceId, c
     shareHandle->size = poolSize; // size 
     shareHandle->va = poolBase; //base ptr;
 
-    error = halMemPoolImportToShareableHandle(pool, RtPtrToPtr<void *>(shareHandle), static_cast<drv_mem_handle_type>(handleType), flags);
+    error = halMemPoolImportFromShareableHandle(&pool, RtPtrToPtr<void *>(shareHandle), static_cast<drv_mem_handle_type>(handleType), flags);
     COND_RETURN_WARN(error == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "[drv api] halMemPoolImportToShareableHandle does not support.");
+        "[drv api] halMemPoolImportFromShareableHandle does not support.");
     if (error != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(error, "[drv api] halMemPoolImportToShareableHandle failed. drvRetCode=%d.",
+        DRV_ERROR_PROCESS(error, "[drv api] halMemPoolImportFromShareableHandle failed. drvRetCode=%d.",
             static_cast<int32_t>(error));
     }
 

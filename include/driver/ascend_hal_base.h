@@ -5723,7 +5723,7 @@ DLLEXPORT DV_ONLINE drvError_t halMemPoolGetAccess(soma_mem_pool_t pool, struct 
 
 DLLEXPORT DV_ONLINE drvError_t halMemPoolExportToShareableHandle(void *handle_out, soma_mem_pool_t pool, drv_mem_handle_type handle_type, unsigned long long flags);
 
-DLLEXPORT DV_ONLINE drvError_t halMemPoolImportToShareableHandle(soma_mem_pool_t pool, void *handle, drv_mem_handle_type handle_type, unsigned long long flags);
+DLLEXPORT DV_ONLINE drvError_t halMemPoolImportFromShareableHandle(soma_mem_pool_t *pool, void *handle, drv_mem_handle_type handle_type, unsigned long long flags);
 
 DLLEXPORT DV_ONLINE drvError_t halMemPoolExportPointer(soma_mem_pool_ptr_export_data *share_data_out, uint64_t va);
 

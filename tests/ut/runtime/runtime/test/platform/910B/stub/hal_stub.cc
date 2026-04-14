@@ -1983,7 +1983,7 @@ drvError_t halMemPoolExportToShareableHandle(void *handle_out, soma_mem_pool_t p
     return DRV_ERROR_NONE;
 }
 
-drvError_t halMemPoolImportToShareableHandle(soma_mem_pool_t pool, void *handle, drv_mem_handle_type handle_type, unsigned long long flags)
+drvError_t halMemPoolImportFromShareableHandle(soma_mem_pool_t *pool, void *handle, drv_mem_handle_type handle_type, unsigned long long flags)
 {
     return DRV_ERROR_NONE;
 }
