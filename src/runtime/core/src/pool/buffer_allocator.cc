@@ -9,6 +9,9 @@
  */
 #include "buffer_allocator.hpp"
 #include "error_message_manage.hpp"
+#include <atomic>
+#include <mutex>
+#include <condition_variable>
 
 namespace {
 constexpr int32_t TRY_ALLOC_ID_TIMES = 1000;
@@ -33,7 +36,9 @@ BufferAllocator::BufferAllocator(const uint32_t size, const uint32_t initCnt, co
       currentCount_((initCnt < maxCnt) ? initCnt : maxCnt),
       allocFunc_(allocFunctionPtr),
       freeFunc_(freeFunctionPtr),
-      allocFuncState_(true)
+      allocFuncState_(true),
+      refCount_(0),
+      isDestructing_(false)
 {
     if ((maxCount_ == 0U) || (itemSize_ == 0U) || (initCount_ == 0U)) {
         RT_LOG(RT_LOG_ERROR, "invalid maxCount=%u, itemSize=%u(bytes), initCount=%u", maxCount_, itemSize_, initCnt);
@@ -72,6 +77,16 @@ BufferAllocator::BufferAllocator(const uint32_t size, const uint32_t initCnt, co
 
 BufferAllocator::~BufferAllocator()
 {
+    {
+        std::lock_guard<std::mutex> lock(dtorMutex_);
+        isDestructing_ = true;
+    }
+
+    // 等待所有引用结束
+    while (refCount_ > 0) {
+        std::this_thread::yield();
+    }
+
     if (pool_ == nullptr) {
         DELETE_O(hugeBitmap_);
         return;
@@ -91,6 +106,14 @@ BufferAllocator::~BufferAllocator()
 
 int32_t BufferAllocator::AllocId(const bool isLogError)
 {
+    refCount_++;
+    {
+        std::lock_guard<std::mutex> lock(dtorMutex_);
+        if (isDestructing_) {
+            refCount_--;
+            return -1;
+        }
+    }
     int32_t id = AllocIdWithoutRetry(isLogError);
     if (id < 0) {
         int32_t loopCount = 0;
@@ -100,6 +123,7 @@ int32_t BufferAllocator::AllocId(const bool isLogError)
             loopCount++;
         } while ((id < 0) && (loopCount < TRY_ALLOC_ID_TIMES));
     }
+    refCount_--;
     return id;
 }
 
@@ -107,7 +131,10 @@ int32_t BufferAllocator::AllocBitMap(uint32_t curCount)
 {
     int32_t id = -1;
     if (openHugeBuff_ == true && hugeBitmap_ == nullptr) {
-        hugeBitmap_ = new (std::nothrow) Bitmap(maxCount_ - BUFF_SLIP_NUMBER);
+        std::lock_guard<std::mutex> lock(hugeBitmapMutex_);
+        if (hugeBitmap_ == nullptr) {
+            hugeBitmap_ = new (std::nothrow) Bitmap(maxCount_ - BUFF_SLIP_NUMBER);
+        }
     }
 
     id = bitmap_.AllocId(curCount);
@@ -122,6 +149,12 @@ int32_t BufferAllocator::AllocBitMap(uint32_t curCount)
 int32_t BufferAllocator::AllocIdWithoutRetry(const bool isLogError)
 {
     COND_RETURN_ERROR(pool_ == nullptr, -1, "pool array is null");
+    {
+        std::lock_guard<std::mutex> lock(dtorMutex_);
+        if (isDestructing_) {
+            return -1;
+        }
+    }
     uint32_t curCount = currentCount_;
     int32_t id = AllocBitMap(curCount);
     while (unlikely((id < 0) && (curCount < maxCount_))) {  // No enough ID
@@ -135,9 +168,15 @@ int32_t BufferAllocator::AllocIdWithoutRetry(const bool isLogError)
                 allocFuncState_ = false;  // allocFunc fail
                 RtLogErrorLevelControl(isLogError, "allocFunc failed, new size count=%u, pool index=%u",
                     newPoolSize, poolIdx);
+                // 回滚currentCount_，避免其他线程看到无效的计数
+                CompareAndExchange(&currentCount_, newCount, curCount);
                 return -1;
             }
-            pool_[poolIdx] = static_cast<uint8_t *>(ptr);
+            {
+                std::lock_guard<std::mutex> lock(poolMutex_);
+                pool_[poolIdx] = static_cast<uint8_t *>(ptr);
+                poolCond_.notify_all();
+            }
         }
         // Anyway, currentCount_ is increased
         id = AllocBitMap(currentCount_);
@@ -148,33 +187,58 @@ int32_t BufferAllocator::AllocIdWithoutRetry(const bool isLogError)
 
 void *BufferAllocator::GetItemById(const int32_t id, const bool isLogError) const
 {
+    refCount_++;
+    {
+        std::lock_guard<std::mutex> lock(dtorMutex_);
+        if (isDestructing_) {
+            refCount_--;
+            RtLogErrorLevelControl(isLogError, "allocator is destructing");
+            return nullptr;
+        }
+    }
     if ((pool_ == nullptr) || (id < 0)) {
         RtLogErrorLevelControl(isLogError, "pool is nullptr or id less than zero, now id=%d, pool=%p.",
             id, pool_);
+        refCount_--;
         return nullptr;
     }
 
     if (likely(BitmapIsOccupied(id))) {
         const uint32_t poolIdx = GetPoolIndex(static_cast<uint32_t>(id));
         const uint32_t baseId = AccumulatePoolCount(poolIdx);
-        while (allocFuncState_ && (pool_[poolIdx] == nullptr)) {
-            // Not wait now, hold yield.
-            (void)sched_yield();
+        {
+            std::unique_lock<std::mutex> lock(poolMutex_);
+            while (allocFuncState_ && (pool_[poolIdx] == nullptr)) {
+                poolCond_.wait(lock);
+            }
         }
         if (pool_[poolIdx] == nullptr) {
             RtLogErrorLevelControl(isLogError, "pool failed, poolIdx=%u, id=%d", poolIdx, id);
+            refCount_--;
             return nullptr;
         }
-        return static_cast<void *>(pool_[poolIdx] +
+        void *result = static_cast<void *>(pool_[poolIdx] +
             (static_cast<uint64_t>(static_cast<uint32_t>(id) - baseId) * itemSize_));
+        refCount_--;
+        return result;
     }
+    refCount_--;
     return nullptr;
 }
 
 int32_t BufferAllocator::GetIdByItem(const void * const item) const
 {
+    refCount_++;
+    {
+        std::lock_guard<std::mutex> lock(dtorMutex_);
+        if (isDestructing_) {
+            refCount_--;
+            return -1;
+        }
+    }
     if (pool_ == nullptr) {
         RT_LOG(RT_LOG_ERROR, "pool array is null");
+        refCount_--;
         return -1;
     }
 
@@ -186,25 +250,35 @@ int32_t BufferAllocator::GetIdByItem(const void * const item) const
             const int32_t id = (static_cast<int32_t>(offset) / static_cast<int32_t>(itemSize_)) +
                 static_cast<int32_t>(baseId);
             if (((offset % itemSize_) == 0ULL) && (BitmapIsOccupied(id))) {
+                refCount_--;
                 return id;
             }
         }
     }
+    refCount_--;
     return -1;
 }
 
 rtError_t BufferAllocator::MemsetBuffers(Device *device, uint32_t value)
 {
+    refCount_++;
+    {
+        std::lock_guard<std::mutex> lock(dtorMutex_);
+        if (isDestructing_) {
+            refCount_--;
+            return RT_ERROR_INVALID_VALUE;
+        }
+    }
     NULL_PTR_RETURN_MSG(device, RT_ERROR_INVALID_VALUE);
     const uint64_t memSize = initCount_ * itemSize_;
 
     for (uint32_t bufIdx = 0U; bufIdx < poolSize_; ++bufIdx) {
         if (pool_[bufIdx] != nullptr) {
             const rtError_t error = device->Driver_()->MemSetSync(pool_[bufIdx], memSize, value, memSize);
-            ERROR_RETURN(error, "Memset sync failed, destMax=%" PRIu64 ", value=%u, count=%" PRIu64,
-                memSize, value, memSize);
+            ERROR_RETURN(error, "Memset sync failed, destMax=%" PRIu64 ", value=%u, count=%" PRIu64, memSize, value, memSize);
         }
     }
+    refCount_--;
     return RT_ERROR_NONE;
 }
 
