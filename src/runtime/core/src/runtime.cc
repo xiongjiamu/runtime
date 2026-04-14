@@ -2789,8 +2789,8 @@ rtError_t Runtime::StartAicpuSd(Device * const device) const
     device->SetIsAiCpuSdStarted(true);
     if (device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_AICPUSD_LATER_PROCEDURE)) {
         error = device->SendTopicMsgVersionToAicpu();
-        RT_LOG(RT_LOG_ERROR, "send topic msg version to aicpu failed, retCode=%#x.", static_cast<uint32_t>(error));
-        return error;
+        ERROR_RETURN(error, "send topic msg version to aicpu failed, retCode=%#x, devId=%u.",
+            static_cast<uint32_t>(error), device->Id_());
     }
     aicpuSchSdLock->Unlock();
 #endif
