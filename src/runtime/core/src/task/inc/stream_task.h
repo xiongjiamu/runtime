@@ -19,7 +19,6 @@ rtError_t CreateStreamTaskInit(TaskInfo * const taskInfo, const uint32_t flag);
 void ToCommandBodyForCreateStreamTask(TaskInfo * const taskInfo, rtCommand_t *const command);
 rtError_t SqLockUnlockTaskInit(TaskInfo* taskInfo, const bool isLock);
 rtError_t StreamActiveTaskInit(TaskInfo* taskInfo, const Stream * const stm);
-rtError_t PrepareSqeInfoForStreamActiveTask(TaskInfo* taskInfo);
 rtError_t ReConstructStreamActiveTaskFc(TaskInfo* taskInfo);
 void ToCommandBodyForStreamActiveTask(TaskInfo* taskInfo, rtCommand_t * const command);
 rtError_t ActiveAicpuStreamTaskInit(TaskInfo* taskInfo, const uint64_t argsParam, const uint32_t argsSizeLen,
