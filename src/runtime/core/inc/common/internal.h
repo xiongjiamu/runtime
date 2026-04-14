@@ -55,27 +55,30 @@ struct rtInnerObject {
     void *object;
 };
 
-static inline const char *GetResourceNameByMagic(const uint64_t magic)
+const char *GetResourceNameByMagic(const uint64_t magic)
 {
-    static const std::map<uint64_t, const char *> kResourceNameMap = {
-        {RT_STREAM_MAGIC, "stream"},
-        {RT_EVENT_MAGIC, "event"},
-        {RT_NOTIFY_MAGIC, "notify"},
-        {RT_CNTNOTIFY_MAGIC, "cntnotify"},
-    };
-
-    const auto it = kResourceNameMap.find(magic);
-    return it != kResourceNameMap.end() ? it->second : "unknown";
-}
+    switch (magic) {
+        case RT_STREAM_MAGIC:
+            return "stream";
+        case RT_EVENT_MAGIC:
+            return "event";
+        case RT_NOTIFY_MAGIC:
+            return "notify";
+        case RT_CNTNOTIFY_MAGIC:
+            return "cntnotify";
+        default:
+            return "unknown";
+    }
+} 
 
 // Validate inner object by magic constant
 static inline rtError_t ValidateInnerObject(const void *handle, const uint64_t expectedMagic)
 {
-    const char * const objectName = GetResourceNameByMagic(expectedMagic);
     const auto * const innerObject = static_cast<const rtInnerObject *>(handle);
     const uint64_t actualMagic = innerObject->magic.load();
 
     if (actualMagic != expectedMagic) {
+        const char * const objectName = GetResourceNameByMagic(expectedMagic);
         RT_LOG(RT_LOG_ERROR, "Validate %s failed, magic mismatch, expected=%#" PRIx64 ", actual=%#" PRIx64 ". %s",
                objectName, expectedMagic, actualMagic, (actualMagic == 0 ? "(Already destroyed)" : ""));
         return RT_ERROR_INVALID_VALUE; 
