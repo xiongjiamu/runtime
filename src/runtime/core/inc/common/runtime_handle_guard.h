@@ -12,8 +12,6 @@ See LICENSE in the root of the software repository for the full text of the Lice
 
 #include <atomic>
 #include <cstdint>
-#include <cinttypes>
-#include <map>
 #include "base.hpp"
 
 namespace cce {
@@ -55,36 +53,7 @@ struct rtInnerObject {
     void *object;
 };
 
-static inline const char *GetResourceNameByMagic(const uint64_t magic)
-{
-    switch (magic) {
-        case RT_STREAM_MAGIC:
-            return "stream";
-        case RT_EVENT_MAGIC:
-            return "event";
-        case RT_NOTIFY_MAGIC:
-            return "notify";
-        case RT_CNTNOTIFY_MAGIC:
-            return "cntnotify";
-        default:
-            return "unknown";
-    }
-} 
-
-// Validate inner object by magic constant
-static inline rtError_t ValidateInnerObject(const void *handle, const uint64_t expectedMagic)
-{
-    const auto * const innerObject = static_cast<const rtInnerObject *>(handle);
-    const uint64_t actualMagic = innerObject->magic.load();
-
-    if (actualMagic != expectedMagic) {
-        const char * const objectName = GetResourceNameByMagic(expectedMagic);
-        RT_LOG(RT_LOG_ERROR, "Validate %s failed, magic mismatch, expected=%#" PRIx64 ", actual=%#" PRIx64 ". %s",
-               objectName, expectedMagic, actualMagic, (actualMagic == 0 ? "(Already destroyed)" : ""));
-        return RT_ERROR_INVALID_VALUE; 
-    }
-    return RT_ERROR_NONE;
-}
+rtError_t GetValidatedObjectImpl(void *handle, uint64_t expectedMagic, void *&outRealObj);
 
 template <typename T>
 inline void InitEmbeddedInnerHandle(T *realObj)
@@ -106,17 +75,13 @@ inline void ResetEmbeddedInnerHandle(T *realObj)
 template <typename T>
 rtError_t GetValidatedObject(void *handle, T *&outRealObj)
 {
-    if (handle == nullptr) {
-        outRealObj = nullptr;
-        return RT_ERROR_NONE;
-    }
     constexpr uint64_t expectedMagic = RtMagicTraits<T>::value;
-    const rtError_t ret = ValidateInnerObject(handle, expectedMagic);
+    void *realObj = nullptr;
+    const rtError_t ret = GetValidatedObjectImpl(handle, expectedMagic, realObj);
     if (ret != RT_ERROR_NONE) {
         return ret;
     }
-    const auto *inner = static_cast<const rtInnerObject *>(handle);
-    outRealObj = static_cast<T *>(inner->object);
+    outRealObj = static_cast<T *>(realObj);
     return RT_ERROR_NONE;
 }
 
