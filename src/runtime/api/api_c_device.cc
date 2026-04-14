@@ -594,7 +594,7 @@ RTS_API rtError_t rtGetDeviceSatModeForStream(rtStream_t stm, rtFloatOverflowMod
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, targetStm, true);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, targetStm);
     const rtError_t ret = apiInstance->GetDeviceSatModeForStream(targetStm, floatOverflowMode);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
