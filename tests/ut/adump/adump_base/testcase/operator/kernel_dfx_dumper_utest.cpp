@@ -36,6 +36,12 @@ protected:
     }
 };
 
+INT32 mmSleep_stub(UINT32 millseconds)
+{
+    usleep(millseconds * 1000);
+    return 0;
+}
+
 TEST_F(KernelDfxDumperUtest, Test_DfxDumper_EnableWithEnv)
 {
     (void)system("rm -rf ./Test_DfxDumper_EnableWithEnv");
@@ -298,6 +304,7 @@ TEST_F(KernelDfxDumperUtest, Test_DfxDumper_DumpDfxCallback_RecordDisk_Failed)
     g_mmGetDiskFreeSpaceStubCount = 0;
     MOCKER(mmGetDiskFreeSpace).stubs().will(invoke(mmGetDiskFreeSpaceStub));
     MOCKER(Adx::FileUtils::WriteFile).stubs().will(returnValue(1));
+    MOCKER(mmSleep).stubs().will(invoke(mmSleep_stub));
 
     const uint8_t buffer[] = "printf|assert";
     size_t length = sizeof(buffer);
@@ -343,6 +350,7 @@ TEST_F(KernelDfxDumperUtest, Test_DfxDumper_DumpDfxCallback_RecordDisk_Success)
 
     g_mmGetDiskFreeSpaceStubCount = 1;
     MOCKER(mmGetDiskFreeSpace).stubs().will(invoke(mmGetDiskFreeSpaceStub));
+    MOCKER(mmSleep).stubs().will(invoke(mmSleep_stub));
 
     const uint8_t buffer[] = "printf|assert";
     size_t length = sizeof(buffer);
