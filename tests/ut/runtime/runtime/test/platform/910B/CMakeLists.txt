@@ -662,3 +662,44 @@ target_link_libraries(runtime_utest_api_910B PRIVATE
      runtimeut_910b_stub_static_lib
     -Wl,--no-whole-archive
 )
+###################################################################################################
+add_executable(runtime_utest_xpu_910B
+    ${runtime_raw_device_adpt_common_list}
+    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
+    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
+    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
+    ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
+    ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
+    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
+    ${TOP_DIR}/src/runtime/core/src/task/v100/task_proc_func_register_xpu.cc
+    ${TOP_DIR}/src/runtime/core/src/api_impl/v100/api_impl_v100_xpu.cc
+    stub/hal_stub.cc
+    stub/xpu_stub.cc
+    stub/rt_utest_api_common_defination.cc
+    main.cc
+    rt_utest_xpu_api_impl.cc
+    rt_utest_xpu_aicpu_c_stub.cc
+    rt_utest_task_proc_func_register_xpu.cc
+)
+
+target_include_directories(runtime_utest_xpu_910B PRIVATE
+    ${TOP_DIR}/tests/ut/runtime/runtime
+    stub
+)
+
+target_compile_definitions(runtime_utest_xpu_910B PUBLIC
+    TEMP_PERFORMANCE
+    TEMP_PERFORMANCE_NOT_OUTPUT
+)
+
+target_link_libraries(runtime_utest_xpu_910B PRIVATE
+    $<BUILD_INTERFACE:runtime_ut_910b_intf_pub>
+    -Wl,--whole-archive
+     runtime_ut_910b_static_lib
+     runtimeut_910b_stub_static_lib
+    -Wl,--no-whole-archive
+)
