@@ -21,6 +21,7 @@ namespace runtime {
     rtError_t DeviceTaskSendStop(const int32_t devId, const uint64_t timeRemain);
     rtError_t CtxStreamTaskClean(Context *const ctx);
     rtError_t GetMemUceInfoProc(const uint32_t deviceId, rtErrorInfo * const errorInfo);
+    rtError_t GetMemUceInfoProcWithCheck(const uint32_t deviceId, rtErrorInfo * const errorInfo);
     rtError_t MemUceErrorResume(Device * const dev, const uint32_t deviceId, const rtErrorInfo * const errorInfo);
 
 }  // namespace runtime

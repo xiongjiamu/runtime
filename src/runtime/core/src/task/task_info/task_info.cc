@@ -280,6 +280,7 @@ static void ReportNotifyErrorForNotifyWaitTask(TaskInfo *taskInfo, const uint32_
             taskInfo->errorCode = TS_ERROR_SDMA_POISON_ERROR;
         } else if (!HasMemUceErr(stream->Device_()->Id_())) {
             taskInfo->errorCode = TS_ERROR_SDMA_LINK_ERROR;
+            stream->Device_()->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
         } else {
             taskInfo->errorCode = TS_ERROR_SDMA_ERROR;
         }
