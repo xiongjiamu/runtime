@@ -276,6 +276,11 @@ public:
         return kernelNameMap_;
     }
 
+    void SetDefaultKernelAttrType(rtKernelAttrType type)
+    {
+        defaultBinaryType_ = type;
+    }
+
     rtError_t Register(const void *data, const uint64_t length, const bool isLoadFromFile = false);
     // register only cpu kernel by json
     rtError_t RegisterCpuKernel(const std::vector<CpuKernelInfo> &kernelInfos);
@@ -349,7 +354,6 @@ public:
     rtKernelArray_t *KernelTable_;
     uint32_t kernelCount_;
     uint32_t kernelPos_;
-    bool isSupportMix_;     // TODO 待删除
     void *binary_;
     uint64_t binarySize_;
     uint32_t machine_;
@@ -457,11 +461,6 @@ public:
         return elfData_->kernel_num;
     }
 
-    bool ContainsAscendMeta() const
-    {
-        return elfData_->containsAscendMeta;
-    }
-
     uint32_t GetElfMagic() const
     {
         return magic_;
@@ -500,7 +499,6 @@ private:
     rtElfData *elfData_;
     RtKernel *kernels_;
     uint32_t magic_;
-    rtKernelAttrType defaultBinaryType_;
 };
 }
 }

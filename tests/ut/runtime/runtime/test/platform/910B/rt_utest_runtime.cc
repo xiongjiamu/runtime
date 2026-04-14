@@ -134,7 +134,6 @@ TEST_F(CloudV2RuntimeTest, ut_AllKernelRegister_mix_degenerate)
     strcpy(name, "abc_123_mix_aic");
     RtKernel kernel = {name, 10, 10, nullptr};
     prog.elfData_->kernel_num = 1;
-    prog.elfData_->degenerateFlag = true;
     prog.kernels_ = &kernel;
     rtError_t ret = rtInstance->AllKernelRegister(&prog, false);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -152,7 +151,6 @@ TEST_F(CloudV2RuntimeTest, ut_KernelRegister_mix_degenerate)
 
     ElfProgram prog;
     prog.elfData_->kernel_num = 1;
-    prog.elfData_->degenerateFlag = true;
     MOCKER_CPP(&Runtime::JudgeOffsetByMixType)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), outBound(mixType), mockcpp::any(), mockcpp::any())
@@ -416,7 +414,6 @@ TEST_F(CloudV2RuntimeTest, ut_KernelRegister_mix_aic)
 
     ElfProgram prog;
     prog.elfData_->kernel_num = 1;
-    prog.elfData_->degenerateFlag = true;
     MOCKER_CPP(&Runtime::JudgeOffsetByMixType)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), outBound(mixType), mockcpp::any(), mockcpp::any())
@@ -433,7 +430,6 @@ TEST_F(CloudV2RuntimeTest, ut_KernelRegister_mix_aic2)
 
     ElfProgram prog;
     prog.elfData_->kernel_num = 1;
-    prog.elfData_->degenerateFlag = true;
     MOCKER_CPP(&Runtime::JudgeOffsetByMixType)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), outBound(mixType), mockcpp::any(), mockcpp::any())
