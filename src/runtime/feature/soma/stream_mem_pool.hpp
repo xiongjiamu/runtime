@@ -142,7 +142,7 @@ public:
     rtError_t AddIpcMem(uint64_t va, uint64_t size);
     rtError_t RemoveIpcMem(uint64_t va);
     bool IsIpcMemHasIntersection(uint64_t va, uint64_t size);
-    bool GetIPC() {return isIPCPool_;}
+    bool GetIPC() const {return isIPCPool_;}
 
 private:
     void MergeIntoCachedSegs(Segment* &seg);

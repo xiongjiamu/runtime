@@ -709,8 +709,16 @@ TEST_F(SomaTest, sharing_pointer)
     rtMemPool_t importMemPool = nullptr;
     error = rtMemPoolImportFromShareableHandle(&importMemPool, &shareableHandle, RT_MEM_HANDLE_TYPE_POSIX, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
+
+    rtMemPool_t tp0 = (void*) 0xff;
+    error = rtMemPoolImportPointer(&ptr1, tp0, &exportdata);
+    EXPECT_NE(error, RT_ERROR_NONE); // failed case 1
+    rtMemPool_t tp1;
+    error = rtMemPoolCreate(&tp1, &poolProps);
+    error = rtMemPoolImportPointer(&ptr1, tp1, &exportdata);
+    EXPECT_NE(error, RT_ERROR_NONE); // failed case 2
     error = rtMemPoolImportPointer(&ptr1, importMemPool, &exportdata);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(error, RT_ERROR_NONE); // success
 
     error = rtMemPoolFreeAsync(ptr1, streamId);
     error = rtMemPoolDestroy(memPool);

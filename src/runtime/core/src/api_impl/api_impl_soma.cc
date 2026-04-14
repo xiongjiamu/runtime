@@ -345,6 +345,7 @@ rtError_t ApiImplSoma::MemPoolImportPointer(void **ptr, rtMemPool_t memPool, rtM
         RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
         return RT_ERROR_INVALID_VALUE;
     }
+    COND_RETURN_ERROR(!importMemPool->GetIPC(), RT_ERROR_INVALID_VALUE, "Only mem from the soma ipc pool can be imported.");
     uint64_t va = importMemPool->PoolSegAddr() + exportData->offset;
     rtError_t error = importMemPool->AddIpcMem(va, exportData->size);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Alloction from mempool failed.");

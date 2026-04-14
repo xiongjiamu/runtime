@@ -494,7 +494,7 @@ rtError_t SegmentManager::AddIpcMem(uint64_t va, uint64_t size)
     uint64_t endaddr = va + size;
     uint64_t poolendaddr = PoolSegAddr() + PoolSize();
     COND_RETURN_ERROR(endaddr > poolendaddr, RT_ERROR_MEM_POOL_ALLOC, "Memory allocation exceeds mempool region");
-    COND_RETURN_ERROR(IsIpcMemHasIntersection(va, size) == true, RT_ERROR_MEM_POOL_ALLOC, "Memory alloction overlap with another memory section");
+    COND_RETURN_ERROR(IsIpcMemHasIntersection(va, size), RT_ERROR_MEM_POOL_ALLOC, "Memory alloction overlap with another memory section");
     ipcmems_.insert({va, endaddr});
     return RT_ERROR_NONE;
 }
