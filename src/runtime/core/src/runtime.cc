@@ -1426,11 +1426,13 @@ static rtKernelAttrType Magic2KernelAttrType(const uint32_t magic)
             kernelAttrType = RT_KERNEL_ATTR_TYPE_AICPU;
             break;
         default:
-            RT_LOG(RT_LOG_ERROR, "Invalid magic: %#x should be {%#x, %#x, %#x}", magic, RT_DEV_BINARY_MAGIC_ELF,
-                RT_DEV_BINARY_MAGIC_ELF_AICUBE, RT_DEV_BINARY_MAGIC_ELF_AIVEC);
-            break;
+            if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_CV_SEPARATED_ARCH)) {
+                kernelAttrType = RT_KERNEL_ATTR_TYPE_CUBE;
+            } else {
+                kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE;
+            }
     }
-    return machine;
+    return kernelAttrType;
 }
 
 rtError_t Runtime::MallocProgramAndReg(const rtDevBinary_t * const bin, Program ** const newProg) const

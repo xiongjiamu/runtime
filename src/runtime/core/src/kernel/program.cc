@@ -1259,19 +1259,20 @@ void ElfProgram::AdaptKernelAttrType(const RtKernel * const kernelInput, Kernel 
 void ElfProgram::SetKernelAttribute(const RtKernel * const kernel, Kernel * const kernelObj, const uint32_t kernelType)
 {
     /* kernelAttrType待适配，TODO */
+    const RtKernelMetaInfo * const metaInfo = &(kernel->metaInfo);
     const uint32_t nameOffset = AppendKernelName(kernel->name);
     kernelObj->SetNameOffset(nameOffset);
     kernelObj->SetDfxSize(metaInfo->dfxSize);
     kernelObj->SetDfxAddr(metaInfo->dfxAddr);
     kernelObj->SetElfDataFlag(metaInfo->elfDataFlag);
     kernelObj->SetKernelLength1(static_cast<uint32_t>(kernel->length));
-    kernelObj->SetMinStackSize1(metaInfo->minStackSize);	 
-    kernelObj->SetUserParaNum(metaInfo->userArgsNum);	 
-    kernelObj->SetKernelVfType_(metaInfo->kernelVfType);	 
-    kernelObj->SetShareMemSize_(metaInfo->shareMemSize);	 
-    kernelObj->SetSchedMode(metaInfo->schedMode);	 
-    kernelObj->SetFunctionEntryType(metaInfo->funcEntryType);	 
-    kernelObj->SetFuncType(metaInfo->funcType);	 
+    kernelObj->SetMinStackSize1(metaInfo->minStackSize);
+    kernelObj->SetUserParaNum(metaInfo->userArgsNum);
+    kernelObj->SetKernelVfType_(metaInfo->kernelVfType);
+    kernelObj->SetShareMemSize_(metaInfo->shareMemSize);
+    kernelObj->SetSchedMode(metaInfo->schedMode);
+    kernelObj->SetFunctionEntryType(metaInfo->funcEntryType);
+    kernelObj->SetFuncType(metaInfo->funcType);
     kernelObj->SetTaskRation(metaInfo->taskRation);
 
     uint16_t sysParamNum = 0U;
