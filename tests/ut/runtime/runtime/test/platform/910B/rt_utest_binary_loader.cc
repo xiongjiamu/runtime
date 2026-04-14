@@ -422,8 +422,6 @@ TEST_F(BinaryLoaderTest, TestParseKernelJsonFile)
     std::string file = "file_not_exist";
     BinaryLoader binaryLoader(file.c_str(), nullptr);
     ElfProgram program;
-    program.elfData_->containsAscendMeta = true;
-    program.isSupportMix_ = true;
     rtError_t ret = binaryLoader.ParseKernelJsonFile(&program);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }

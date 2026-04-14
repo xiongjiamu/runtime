@@ -1398,9 +1398,18 @@ rtError_t Runtime::WaitMonitorExit() const
     return RT_ERROR_NONE;
 }
 
+rtKernelAttrType Runtime::GetDefaultKernelAttrType(void)
+{
+    if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_CV_SEPARATED_ARCH)) {
+        return RT_KERNEL_ATTR_TYPE_CUBE;
+    } else {
+        return RT_KERNEL_ATTR_TYPE_AICORE;
+    }
+}
+
 rtKernelAttrType Runtime::Magic2KernelAttrType(const uint32_t magic)
 {
-    rtKernelAttrType kernelAttrType;
+    rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_INVALID;
 
     switch (magic) {
         case RT_DEV_BINARY_MAGIC_ELF: {
@@ -1426,11 +1435,7 @@ rtKernelAttrType Runtime::Magic2KernelAttrType(const uint32_t magic)
             kernelAttrType = RT_KERNEL_ATTR_TYPE_AICPU;
             break;
         default:
-            if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_CV_SEPARATED_ARCH)) {
-                kernelAttrType = RT_KERNEL_ATTR_TYPE_CUBE;
-            } else {
-                kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE;
-            }
+            break;
     }
     return kernelAttrType;
 }
@@ -1678,7 +1683,7 @@ void Runtime::KernelSetDfx(Program * const prog, const void * const kernelInfoEx
     }
 }
 
-rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const char_t *stubName,
+rtError_t Runtime::KernelRegisterOld(Program *prog, const void *stubFunc, const char_t *stubName,
                                   const void * const kernelInfoExt, const uint32_t funcMode)
 {
     rtKernelContent info1 = {0, 0, false, 0};
@@ -1767,11 +1772,37 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
     rtError_t error = RegisterAllKernelCommon();
     ERROR_RETURN(error, "register all kernel failed, retCode=%#x.", static_cast<uint32_t>(error));
 
-     const Kernel * const kernelObj = const_cast<Kernel*>(elfProg->GetKernelByName(kernelInfoExt.c_str()));
+    const bool kernelInfoExtVaild = (kernelInfoExt != nullptr) && (strnlen(kernelInfoExt, KERNEL_INFO_EXT_MAX) != 0);
+    const char_t *kernelName = kernelInfoExt;
+    // kernelInfoExtVaild=false,历史遗留场景, 视为找到注册第一个kernel.
+    if (!kernelInfoExtVaild) {
+        const RtKernel * const kernels = elfProg->GetKernels();
+        const RtKernel * const elfKernelInfo = &kernels_[0];
+
+        /* 去掉kernelName的_mix_aic/_mix_aiv的后缀 */
+        const std::string tripKernelName = AdjustKernelName(elfKernelInfo->name);
+        COND_RETURN_ERROR(tripKernelName.empty(), RT_ERROR_INVALID_VALUE, "KernelName cannot be empty.");
+        kernelName = tripKernelName.c_str();
+    }
+    Kernel* kernelObj = const_cast<Kernel*>(elfProg->GetKernelByName(kernelName));
     if (kernelObj == nullptr) {
         RT_LOG(RT_LOG_ERROR, "kernel register fail stubFunc=%p, stubName=%s, kernelInfoExt=%s.",
             stubFunc, stubName, kernelInfoExt);
         return RT_ERROR_KERNEL_NAME;
+    }
+
+    kernelObj->stubFun_ = stubFunc;
+    kernelObj->name_ = stubName;
+    if (kernelInfoExt != nullptr) {
+        kernelObj->kernelInfoExt_ = std::string(kernelInfoExt);
+    }
+
+    const uint32_t funcModeInner = (funcMode & 0xFFFFU);
+    if ((funcModeInner == FUNC_MODE_PCTRACE_USERPROFILE_RECORDLOOP) ||
+        (funcModeInner == FUNC_MODE_PCTRACE_USERPROFILE_SKIPLOOP) ||
+        (funcModeInner == FUNC_MODE_PCTRACE_CYCLECNT_RECORDLOOP) ||
+        (funcModeInner == FUNC_MODE_PCTRACE_CYCLECNT_SKIPLOOP)) {
+        kernelPtr->SetPctraceFlag(funcModeInner);
     }
 
     /* add kernel to runtime KernelTable */

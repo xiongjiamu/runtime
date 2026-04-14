@@ -602,7 +602,7 @@ rtError_t ApiImpl::CpuKernelLaunchEx(const Kernel * const kernel, const uint32_t
     NULL_STREAM_PTR_RETURN_MSG(curStm);
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "Cpu kernel launch ex failed, stream is not in current ctx, stream_id=%d.", curStm->Id_())
-    if (kernel->KernelType_() == static_cast<uint32_t>(KERNEL_TYPE_AICPU_KFC)) {
+    if (kernel->GetAicpuKernelType_() == static_cast<uint32_t>(KERNEL_TYPE_AICPU_KFC)) {
         Device * const dev = curCtx->Device_();
         COND_RETURN_ERROR(dev == nullptr, RT_ERROR_INVALID_VALUE, "device is NULL.");
         if (!CheckSupportMC2Feature(dev)) {
@@ -617,7 +617,7 @@ rtError_t ApiImpl::CpuKernelLaunchEx(const Kernel * const kernel, const uint32_t
         "Cpu kernel launch ex with args failed, check and start tsd open aicpu sd error.");
 
     return StreamLaunchCpuKernelExWithArgs(coreDim, &argsInfo->baseArgs, &taskCfg, curStm, flag,
-        kernel->KernelType_(), kernel, argsInfo->cpuParamHeadOffset);
+        kernel->GetAicpuKernelType_(), kernel, argsInfo->cpuParamHeadOffset);
 }
 
 rtError_t ApiImpl::CpuKernelLaunchExWithArgs(const char_t * const opName, const uint32_t coreDim,
