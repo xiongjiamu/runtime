@@ -19,13 +19,6 @@ void ToCommandBodyForCreateStreamTask(TaskInfo * const taskInfo, rtCommand_t *co
 void ToCmdBodyForActiveAicpuStreamTask(TaskInfo* const taskInfo, rtCommand_t *const command);
 void ToCmdBodyForSetStreamModeTask(TaskInfo* taskInfo, rtCommand_t *const command);
 void ToCommandBodyForStreamActiveTask(TaskInfo* taskInfo, rtCommand_t * const command);
-void ConstructSqeForOverflowSwitchSetTask(TaskInfo* taskInfo, rtStarsSqe_t *const command);
-void ConstructSqeForStreamTagSetTask(TaskInfo* taskInfo, rtStarsSqe_t *const command);
-void ConstructSqeForStreamActiveTask(TaskInfo* taskInfo, rtStarsSqe_t * const command);
-void ConstructSqeForSetSqLockUnlockTask(TaskInfo* taskInfo, rtStarsSqe_t *const command);
-void SetResultForCreateStreamTask(TaskInfo * const taskInfo, const void *const data, const uint32_t dataSize);
-void PrintErrorInfoForStreamActiveTask(TaskInfo* taskInfo, const uint32_t devId);
-void StreamActiveTaskUnInit(TaskInfo * const taskInfo);
 rtError_t ReConstructStreamActiveTaskFc(TaskInfo* taskInfo);
 }  // namespace runtime
 }  // namespace cce
