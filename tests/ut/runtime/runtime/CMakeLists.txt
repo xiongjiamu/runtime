@@ -1670,6 +1670,7 @@ set(RUNTIME_TARGET
     runtime_utest_api_others
     runtime_utest_api_normal
     runtime_utest_api_910B
+    runtime_utest_xpu_910B
     runtime_utest_api
     runtime_utest_cloud
     runtime_utest_adc

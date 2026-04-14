@@ -8,9 +8,37 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "gtest/gtest.h"
-#include "xpu_aicpu_c.hpp"
-#include "stream.hpp"
+#include "mockcpp/mockcpp.hpp"
+#define private public
+#define protected public
 #include "kernel.hpp"
+#include "program.hpp"
+#include "arg_loader_xpu.hpp"
+#include "stream_xpu.hpp"
+#include "xpu_context.hpp"
+#include "tprt_worker.hpp"
+#include "stream.hpp"
+#include "runtime.hpp"
+#include "api.hpp"
+#include "tprt.hpp"
+#include "inner_thread_local.hpp"
+#include "task_res_da.hpp"
+#include "task_xpu.hpp"
+#include "base.h"
+#include "task_info.hpp"
+#include "task_info_base.hpp"
+#include "tprt_error_code.h"
+#include "xpu_aicpu_c.hpp"
+#include "arg_manage_david.hpp"
+#include "utils.h"
+#include "npu_driver.hpp"
+#include "para_convertor.hpp"
+#include "xpu_kernel_task.h"
+#include "arg_manage_xpu.hpp"
+#include "api_impl_david.hpp"
+#undef protected
+#undef private
+#include "xpu_stub.h"
 
 using namespace cce::runtime;
 
@@ -26,10 +54,12 @@ protected:
 
     virtual void SetUp()
     {
+        cce::tprt::TprtManage::tprt_ = new (std::nothrow) cce::tprt::TprtManage();
     }
 
     virtual void TearDown()
     {
+        DELETE_O(cce::tprt::TprtManage::tprt_);
     }
 };
 
