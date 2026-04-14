@@ -43,6 +43,9 @@ public:
     void PushNotify(Notify *const nty) override;
     void RemoveNotify(Notify *const nty) override;
     rtError_t NotifiesReAllocId(void) override;
+    rtError_t CntNotifiesReAllocId(void) override;
+    void PushCntNotify(CountNotify *const nty) override;
+    void RemoveCntNotify(CountNotify *const nty) override;
 
     Module *ModuleAlloc(Program * const prog) override;
     bool ModuleRetain(Module * const mdl) override;
@@ -682,6 +685,7 @@ public:
     rtError_t AllocStackPhyBase() override;
     rtError_t AllocStackPhyBaseDavid();
     rtError_t AllocStackPhyBaseForCloudV2();
+    rtError_t AllocStackPhyBaseAddrForDcache();
     rtError_t UbArgLoaderInit(void);
     void FreeStackPhyBase() override;
     void FreeCustomerStackPhyBase();
@@ -788,6 +792,7 @@ public:
     rtError_t DeleteEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos) override;
     rtError_t ClearEndGraphNotifyInfoByModel(Model* captureModel) override;
     void PollEndGraphNotifyInfo();
+    void PollEndGraphNotifyInfoByModelId(const uint32_t modelId);
 
     bool IsSupportStopOnStreamError(void) override
     {
@@ -823,6 +828,11 @@ public:
     const DevProperties& GetDevProperties(void) const override
     {
         return properties_;
+    }
+
+    void RefreshDevProperties(const DevProperties& props) override
+    {
+        properties_ = props;
     }
 
     std::map<std::pair<uint32_t, uint32_t>, std::vector<rtExceptionErrRegInfo_t>>& GetExceptionRegMap() override
@@ -1018,6 +1028,8 @@ private:
     std::mutex eventLock_;
     std::unordered_set<Notify *> notifies_;
     std::mutex notifyLock_;
+    std::unordered_set<CountNotify *> cntNotifies_;
+    std::mutex cntNotifyLock_;
     DeviceSnapshot *deviceSnapshot_{nullptr};
     EventExpandingPool *eventExpandingPool_;
     /* 

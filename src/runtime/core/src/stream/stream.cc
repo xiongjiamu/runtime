@@ -79,7 +79,7 @@ Stream::Stream(Device * const dev, const uint32_t prio) : Stream(dev, prio, 0U)
 {
 }
 
-Stream::Stream(Device * const dev, const uint32_t prio, const uint32_t stmFlags, DvppGrp * const dvppGrp)
+Stream::Stream(Device* const dev, const uint32_t prio, const uint32_t stmFlags, DvppGrp* const dvppGrp)
     : NoCopy(),
       device_(dev),
       streamId_(-1),
@@ -124,7 +124,7 @@ Stream::Stream(Device * const dev, const uint32_t prio, const uint32_t stmFlags,
       taskPosTail_(0U),
       context_(nullptr),
       satMode_(RT_OVERFLOW_MODE_SATURATION),
-      sqDepth_(Runtime::macroValue_.rtsqDepth),
+      sqDepth_((device_ != nullptr) ? device_->GetDevProperties().rtsqDepth : 0U),
       pendingNum_(0U),
       argRecycleList_(nullptr),
       argRecycleListHead_(0U),
@@ -585,9 +585,11 @@ rtError_t Stream::EschedManage(const bool enFlag) const
 rtError_t Stream::Setup()
 {
     rtError_t error;
-    const uint32_t rtsqDepth = (((flags_ & RT_STREAM_HUGE) != 0U) && (Runtime::macroValue_.maxTaskNumPerHugeStream != 0)) ?
-        Runtime::macroValue_.maxTaskNumPerHugeStream : Runtime::macroValue_.rtsqDepth;
-    SetSqDepth(rtsqDepth); 
+    const uint32_t rtsqDepth =
+        (((flags_ & RT_STREAM_HUGE) != 0U) && (device_->GetDevProperties().maxTaskNumPerHugeStream != 0)) ?
+            device_->GetDevProperties().maxTaskNumPerHugeStream :
+            device_->GetDevProperties().rtsqDepth;
+    SetSqDepth(rtsqDepth);
 
     const bool isDisableThread = Runtime::Instance()->GetDisableThread();
 
@@ -1559,8 +1561,10 @@ rtError_t Stream::CheckContextTaskSend(const TaskInfo * const workTask) const
 rtError_t Stream::GetFinishedTaskIdBySqHead(const uint16_t sqHead, uint32_t &finishedId)
 {
     // sqHead indicates the current position of execution; it has not yet been completed.
-    const uint32_t rtsqDepth = (((flags_ & RT_STREAM_HUGE) != 0U) && (Runtime::macroValue_.maxTaskNumPerHugeStream != 0)) ?
-                               Runtime::macroValue_.maxTaskNumPerHugeStream : Runtime::macroValue_.rtsqDepth;
+    const uint32_t rtsqDepth =
+        (((flags_ & RT_STREAM_HUGE) != 0U) && (device_->GetDevProperties().maxTaskNumPerHugeStream != 0)) ?
+            device_->GetDevProperties().maxTaskNumPerHugeStream :
+            device_->GetDevProperties().rtsqDepth;
     const uint32_t posTail = GetTaskPosTail();
     const uint32_t posHead = GetTaskPosHead();
     if (((posTail + rtsqDepth - sqHead) % rtsqDepth) >= (posTail + rtsqDepth - posHead) % rtsqDepth) {
@@ -1572,7 +1576,8 @@ rtError_t Stream::GetFinishedTaskIdBySqHead(const uint16_t sqHead, uint32_t &fin
 
     const uint16_t finishedPos = static_cast<uint16_t>((sqHead + rtsqDepth - 1) % rtsqDepth);
     (void)GetTaskIdByPos(finishedPos, endTaskId); // sqhead-1 is finished pos.
-    RT_LOG(RT_LOG_INFO, "sqHead=%u, nextTaskId=%u, finishedPos=%u, endTaskId=%u", sqHead, nextTaskId, finishedPos, endTaskId);
+    RT_LOG(RT_LOG_INFO, "stream_id=%d, sq_id=%u, sqHead=%u, nextTaskId=%u, finishedPos=%u, endTaskId=%u",
+        streamId_, sqId_, sqHead, nextTaskId, finishedPos, endTaskId);
 
     // In scenarios with multiple SQEs, ffts+, mem wait, determine whether a task has been completed.
     // If the task IDs before and after are the same, it is considered that the task has not been completed.
@@ -2789,7 +2794,7 @@ rtError_t Stream::SetSqRegVirtualAddrToDevice(uint64_t sqRegVirtualAddr) const
 bool Stream::IsPersistentTaskFull()
 {
     const std::lock_guard<std::mutex> stmLock(persistentTaskMutex_);
-    return (persistentTaskid_.size() >= Runtime::macroValue_.maxPersistTaskNum);
+    return (persistentTaskid_.size() >= device_->GetDevProperties().maxPersistTaskNum);
 }
 
 void Stream::InsertPendingList(uint32_t hostTaskType, HostTaskBase *base)
@@ -2870,8 +2875,10 @@ void Stream::StarsShowStmDfxInfo(void)
         "davinciTaskHead=%u, davinciTaskTail=%u, taskHead=%u, taskTail=%u, taskPosHead=%u, taskPosTail=%u,",
         finishTaskId_, lastTaskId_, pendingNum_.Value(), davinciTaskHead_, davinciTaskTail_, taskHead_, taskTail_,
         taskPosHead_.Value(), taskPosTail_.Value());
-    const uint32_t rtsqDepth = (((flags_ & RT_STREAM_HUGE) != 0U) && (Runtime::macroValue_.maxTaskNumPerHugeStream != 0)) ?
-        Runtime::macroValue_.maxTaskNumPerHugeStream : GetSqDepth();
+    const uint32_t rtsqDepth =
+        (((flags_ & RT_STREAM_HUGE) != 0U) && (device_->GetDevProperties().maxTaskNumPerHugeStream != 0)) ?
+            device_->GetDevProperties().maxTaskNumPerHugeStream :
+            GetSqDepth();
 
     const uint32_t headStart = (taskPosHead_.Value() + rtsqDepth - 5U) % rtsqDepth;
     const uint32_t tailStart = (taskPosTail_.Value() + rtsqDepth - 5U) % rtsqDepth;
@@ -3066,8 +3073,10 @@ rtError_t Stream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t send
     NULL_PTR_RETURN_MSG(tsk, RT_ERROR_TASK_NULL);
     const bool bind = GetBindFlag();
     const uint32_t posTail = bind ? taskPersistentTail_.Value() : taskPosTail_.Value();
-    const uint32_t rtsqDepth = (((flags_ & RT_STREAM_HUGE) != 0U) && (Runtime::macroValue_.maxTaskNumPerHugeStream != 0)) ?
-        Runtime::macroValue_.maxTaskNumPerHugeStream : GetSqDepth();
+    const uint32_t rtsqDepth =
+        (((flags_ & RT_STREAM_HUGE) != 0U) && (device_->GetDevProperties().maxTaskNumPerHugeStream != 0)) ?
+            device_->GetDevProperties().maxTaskNumPerHugeStream :
+            GetSqDepth();
     const uint32_t newPosTail = (posTail + sendSqeNum) % rtsqDepth;
 
     if (bind) {
@@ -3687,8 +3696,10 @@ rtError_t Stream::StarsWaitForTask(const uint32_t taskId, const bool isNeedWaitS
 
 rtError_t Stream::GetTaskIdByPos(const uint16_t recycleHead, uint32_t &taskId)
 {
-    const uint32_t rtsqDepth = (((flags_ & RT_STREAM_HUGE) != 0U) && (Runtime::macroValue_.maxTaskNumPerHugeStream != 0)) ?
-        Runtime::macroValue_.maxTaskNumPerHugeStream : GetSqDepth();
+    const uint32_t rtsqDepth =
+        (((flags_ & RT_STREAM_HUGE) != 0U) && (device_->GetDevProperties().maxTaskNumPerHugeStream != 0)) ?
+            device_->GetDevProperties().maxTaskNumPerHugeStream :
+            GetSqDepth();
 
     posToTaskIdMapLock_.lock();
     if (unlikely(recycleHead >= rtsqDepth) || (posToTaskIdMap_[recycleHead] == MAX_UINT16_NUM)) {
@@ -3979,8 +3990,10 @@ void Stream::SetContextFailureCode()
 
 void Stream::DelPosToTaskIdMap(uint16_t pos) const
 {
-    const uint32_t rtsqDepth = (((flags_ & RT_STREAM_HUGE) != 0U) && (Runtime::macroValue_.maxTaskNumPerHugeStream != 0)) ?
-        Runtime::macroValue_.maxTaskNumPerHugeStream : GetSqDepth();
+    const uint32_t rtsqDepth =
+        (((flags_ & RT_STREAM_HUGE) != 0U) && (device_->GetDevProperties().maxTaskNumPerHugeStream != 0)) ?
+            device_->GetDevProperties().maxTaskNumPerHugeStream :
+            GetSqDepth();
     if (pos >= rtsqDepth) {
         return;
     }
@@ -4262,128 +4275,6 @@ uint8_t Stream::GetGroupId() const
     return groupId;
 }
 
-void Stream::SingleStreamTerminateCapture()
-{
-    SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_INVALIDATED);
-    Stream *curCaptureStream = GetCaptureStream();
-    if (curCaptureStream != nullptr) {
-        CaptureModel *captureModel = static_cast<CaptureModel *>(curCaptureStream->Model_());
-        if (captureModel != nullptr) {
-            captureModel->TerminateCapture();
-        }
-    }
-}
-
-rtError_t Stream::AllocCascadeCaptureStream(Stream *&newCaptureStream, const Stream * const curCaptureStream)
-{
-    Context * const ctx = Context_();
-    const rtError_t error = ctx->AllocCascadeCaptureStream(this, curCaptureStream->Model_(),
-                                                     &newCaptureStream);
-    if ((error != RT_ERROR_NONE) || (newCaptureStream == nullptr)) {
-        SingleStreamTerminateCapture();
-        RT_LOG(RT_LOG_ERROR, "alloc capture stream failed, device_id=%u, original stream_id=%d.",
-            device_->Id_(), Id_());
-        return error;
-    }
-    if (curCaptureStream->Model_() != nullptr) {
-        CaptureModel *captureModel = static_cast<CaptureModel *>(curCaptureStream->Model_());
-        auto &addStreamMap = captureModel->GetAddStreamMap();
-        auto it = addStreamMap.find(this);
-        if (it != addStreamMap.end()) {
-            captureModel->SetAddStreamMap(this, newCaptureStream);
-        }
-    }
-    return RT_ERROR_NONE;
-}
-
-void Stream::UpdateCascadeCaptureStreamInfo(Stream *newCaptureStream, Stream *curCaptureStream)
-{        
-    curCaptureStream->CancelLastLevelCaptureStream();
-    newCaptureStream->MarkOrigCaptureStream(curCaptureStream->IsOrigCaptureStream());
-    newCaptureStream->UpdateCurrentTaskGroup(curCaptureStream->GetCurrentTaskGroup());
-    newCaptureStream->SetParentCaptureStream(curCaptureStream);
-    curCaptureStream->ResetTaskGroup();
-    CaptureModel *captureModel = static_cast<CaptureModel *>(curCaptureStream->Model_());
-    if (captureModel != nullptr) {
-        captureModel->ReplaceTaskGroupStreamId(
-            static_cast<uint16_t>(curCaptureStream->Id_()),
-            static_cast<uint16_t>(newCaptureStream->Id_()));
-        captureModel->InsertSingleOperStmIdAndCaptureStmId(Id_(), newCaptureStream->Id_());
-    }
-    UpdateCaptureStream(newCaptureStream);
-}
-
-rtError_t Stream::AllocCaptureTaskWithLock(tsTaskType_t taskType, uint32_t sqeNum, TaskInfo **task)
-{
-    std::unique_lock<std::mutex> lk(captureLock_);
-    return AllocCaptureTaskWithoutLock(taskType, sqeNum, task);
-}
-
-rtError_t Stream::AllocCaptureTaskWithoutLock(tsTaskType_t taskType, uint32_t sqeNum, TaskInfo **task)
-{
-    Stream *curCaptureStream = GetCaptureStream();
-    if (curCaptureStream == nullptr) {
-        /* stm exit capture mode */
-        return RT_ERROR_STREAM_CAPTURE_EXIT;
-    }
-
-    COND_PROC_RETURN_ERROR(IsTaskGroupBreak(), RT_ERROR_STREAM_TASKGRP_INTR,
-        SetTaskGroupErrCode(RT_ERROR_STREAM_TASKGRP_INTR), "the task group interrupted.");
-
-    if ((curCaptureStream->GetCaptureSqeNum() + CAPTURE_TASK_RESERVED_NUM + Runtime::macroValue_.expandStreamRsvTaskNum) >=
-         curCaptureStream->GetSqDepth()) {
-        Stream *newCaptureStream = nullptr;
-        Context * const ctx = Context_();
-        if (ctx == nullptr) {
-            SingleStreamTerminateCapture();
-            RT_LOG(RT_LOG_ERROR, "context is null, device_id=%u, original stream_id=%d.",
-                device_->Id_(), Id_());
-            return RT_ERROR_CONTEXT_NULL;
-        }
-        rtError_t error = AllocCascadeCaptureStream(newCaptureStream, curCaptureStream);
-        COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
-        error = CondStreamActive(newCaptureStream, curCaptureStream);
-        if (error != RT_ERROR_NONE) {
-            ctx->FreeCascadeCaptureStream(newCaptureStream);
-            SingleStreamTerminateCapture();
-            RT_LOG(RT_LOG_ERROR, "stream active failed, device_id=%u, original stream_id=%d.", device_->Id_(), Id_());
-            return error;
-        }
-        UpdateCascadeCaptureStreamInfo(newCaptureStream, curCaptureStream);
-        curCaptureStream = newCaptureStream;
-    }
-    rtError_t errCode = RT_ERROR_TASK_NEW;
-    if (curCaptureStream->taskResMang_ == nullptr) {
-        *task = device_->GetTaskFactory()->Alloc(curCaptureStream, taskType, errCode);
-    }
-    if (*task != nullptr) {
-        curCaptureStream->AddCaptureSqeNum(sqeNum);
-        (*task)->stream = curCaptureStream;
-        Runtime::Instance()->AllocTaskSn((*task)->taskSn); // 只有A5用了这个字段，其他形态的分配了不用
-        Model *m = curCaptureStream->Model_();
-        if ((m != nullptr) && (m->GetModelType() == RT_MODEL_CAPTURE_MODEL)) {
-            (*task)->modelSeqId = dynamic_cast<CaptureModel *>(m)->GenerateSeqId();
-        }
-    } else {
-        SingleStreamTerminateCapture();
-        return errCode;
-    }
-
-    RT_LOG(RT_LOG_INFO,
-        "Alloc task in capture stream successfully, device id=%u, origin stream_id=%d, capture stream_id=%d, "
-        "task sequence id=%u.", device_->Id_(), Id_(), curCaptureStream->Id_(), (*task)->modelSeqId);
-    return RT_ERROR_NONE;
-}
-
-rtError_t Stream::AllocCaptureTask(tsTaskType_t taskType, uint32_t sqeNum, TaskInfo **task, bool isNeedLock)
-{
-    if (isNeedLock) {
-        return AllocCaptureTaskWithLock(taskType, sqeNum, task);
-    } else {
-        return AllocCaptureTaskWithoutLock(taskType, sqeNum, task);
-    }
-}
-
 rtError_t Stream::UpdateTask(TaskInfo** updateTask)
 {
     *updateTask = nullptr;
@@ -4473,53 +4364,6 @@ rtError_t Stream::TaskReclaim(void)
     return error;
 }
 
-void Stream::EnterCapture(const Stream * const captureStream)
-{
-    /* enter capture status */
-    CaptureModel *captureMdl = RtPtrToPtr<CaptureModel *>(captureStream->Model_());
-    if (captureMdl != nullptr) {
-        captureMdl->EnterCaptureNotify(Id_(), captureStream->Id_());
-    }
-
-    std::unique_lock<std::mutex> lk(captureLock_);
-    UpdateCaptureStream(captureStream);
-    SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_ACTIVE);
-
-    if (captureStream->IsOrigCaptureStream()) {
-        captureMdl->SetModelCacheOpInfoSwitch(GetStreamCacheOpInfoOriginSwitch());
-    } else {
-        SetStreamCacheOpInfoSwitch(captureMdl->GetModelCacheOpInfoSwitch());
-    }
-
-    return;
-}
-
-void Stream::ResetCaptureInfo()
-{
-    /* exit capture status */
-    std::unique_lock<std::mutex> lk(captureLock_);
-    UpdateCaptureStream(nullptr);
-    SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_NONE);
-
-    return;
-}
-
-void Stream::ExitCapture()
-{
-    /* exit capture status */
-    Stream *captureStream = GetCaptureStream();
-    if (captureStream != nullptr) {
-        CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(captureStream->Model_());
-        if (captureMdl != nullptr) {
-            captureMdl->ExitCaptureNotify();
-            captureMdl->SetModelCacheOpInfoSwitch(0);
-        }
-    }
-
-    ResetCaptureInfo();
-    return;
-}
-
 bool Stream::IsStreamFull(const uint32_t head, const uint32_t tail, const uint32_t depth, const uint32_t addCnt)
 {
     if ((tail < head) && (tail + addCnt >= head)) {
@@ -4602,7 +4446,7 @@ rtError_t Stream::AllocSoftwareSqAddr(uint32_t additionalSqeNum)
 
         // stars v2要求sq深度必须是8的整数倍+1，调用者给additionalSqeNum加了8个，结合sq addr mem pool的各个内存梯度，
         // 可以保证这里再减7也能放的下全部的sqe，同时满足stars v2的要求。
-        SetSqDepth(sqDepthAfterUpdate - Runtime::macroValue_.expandStreamSqDepthAdapt);
+        SetSqDepth(sqDepthAfterUpdate - device_->GetDevProperties().expandStreamSqDepthAdapt);
     }
 
     return ret;

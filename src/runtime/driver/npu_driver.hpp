@@ -41,6 +41,7 @@ public:
     rtError_t GetChipFromDevice(const uint32_t deviceId, uint32_t * const chipId) override;
     bool IsSupportFeature(RtOptionalFeatureType f) const override;
     const DevProperties& GetDevProperties(void) const override;
+    void RefreshDevProperties(const DevProperties& props) override;
     rtError_t GetDeviceIDs(uint32_t * const deviceIds, const uint32_t len) override;
 
     // Alloc page-locked host memory.
@@ -49,6 +50,7 @@ public:
     rtError_t AllocFastRingBufferAndDispatch(void ** const dptr, const uint64_t size, const uint32_t deviceId,
         const uint16_t moduleId = MODULEID_RUNTIME) override;
     void FreeFastRingBuffer(void * const ptr, const uint64_t size, const uint32_t deviceId) override;
+    rtError_t SetMemSharing(void *ptr, const uint64_t size, const uint32_t deviceId);
 
     // Free host memory.
     rtError_t HostMemFree(void * const dptr) override;

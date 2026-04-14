@@ -323,12 +323,7 @@ rtError_t RingBufferMaintainTaskInit(TaskInfo *taskInfo, const void *const addr,
 rtError_t WriteValueTaskInit(TaskInfo *taskInfo, uint64_t addr, WriteValueSize size,
                              uint8_t *value, TaskWrCqeFlag cqeFlag);
 rtError_t WriteValuePtrTaskInit(TaskInfo *taskInfo, const void * const pointedAddr, TaskWrCqeFlag cqeFlag);
-rtError_t CmoTaskInit(TaskInfo *taskInfo, const rtCmoTaskInfo_t *const cmoTaskInfo, const Stream * const stm,
-                      const uint32_t flag);
 void CcuLaunchTaskInit(TaskInfo *taskInfo, rtCcuTaskInfo_t *const ccuInfo);
-rtError_t CmoAddrTaskInit(TaskInfo *taskInfo, void *cmoAddrInfo, const rtCmoOpCode_t cmoOpCode);
-rtError_t BarrierTaskInit(TaskInfo *taskInfo, const rtBarrierTaskInfo_t *const barrierTaskInfo, const Stream *const stm,
-                          const uint32_t flag);
 rtError_t SetStreamModeTaskInit(TaskInfo *taskInfo, const uint64_t mode);
 void CommonCmdTaskInit(TaskInfo * const taskInfo, const PhCmdType cmdType, const CommonCmdTaskInfo *cmdInfo);
 
@@ -427,7 +422,7 @@ bool IsSupportType(const uint16_t sqeType);
 uint16_t GetAICpuQos(const TaskInfo * const taskInfo);
 uint32_t GetSendSqeNumForDirectWqeTask(const TaskInfo * const taskInfo);
 uint32_t GetSendSqeNumForAsyncDmaTask(const TaskInfo * const taskInfo);
-rtError_t UbDbSendTaskInit(TaskInfo *taskInfo, const rtUbDbInfo_t *dbInfo);
+rtError_t UbDbSendTaskInit(TaskInfo *taskInfo, const rtUbDbInfo_t *dbInfo, const uint16_t source);
 void UbDirectSendTaskInit(TaskInfo *taskInfo, rtUbWqeInfo_t *wqeInfo);
 bool IsDavidUbDma(const uint32_t copyTypeFlag);
 rtError_t ModelTaskUpdateInit(TaskInfo *taskInfo, uint16_t desStreamId, uint32_t destaskId, uint16_t exeStreamId,

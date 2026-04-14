@@ -1032,14 +1032,18 @@ TEST_F(TaskTestV201, TestDqsAdspcTaskWithCqeDepthError)
     delete stm;
 }
 
-TEST_F(TaskTestV201, Test_MacroInit)
+TEST_F(TaskTestV201, Test_UpdateDevProperties)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     EXPECT_NE(rtInstance, nullptr);
 
-    rtInstance->MacroInit(CHIP_MC62CM12A);
-    EXPECT_EQ(Runtime::macroValue_.rtsqDepth, 4089);
-    EXPECT_EQ(Runtime::macroValue_.rtcqDepth, 1024);
+    rtInstance->UpdateDevProperties(CHIP_MC62CM12A, "MC62CM12AA");
+
+    DevProperties props = {};
+    EXPECT_EQ(GET_DEV_PROPERTIES(CHIP_MC62CM12A, props), RT_ERROR_NONE);
+    EXPECT_EQ(props.rtsqDepth, 4089U);
+    EXPECT_EQ(props.maxTaskNumPerStream, 4054U);
+    EXPECT_EQ(Runtime::starsPendingMax_, props.rtsqDepth * 3U / 4U);
 }
 
 TEST_F(TaskTestV201, Test_SetSocTypeByChipType)
@@ -1196,8 +1200,8 @@ TEST_F(TaskTestV201, Test_GetIpcSqeWriteAddrForNotifyRecordTask)
 rtError_t IoctlByCmdMock(IoctlUtil *that, const stars_ioctl_cmd_t cmd, const stars_ioctl_cmd_args_t *args)
 {
     static stars_dqs_inter_chip_space_t space = {};
-    stars_dqs_inter_chip_space_result_t *result = (stars_dqs_inter_chip_space_result_t *)args->output_ptr;
-    result->inter_chip_space_va = &space;
+    stars_dqs_ctrl_space_result_t *result = (stars_dqs_ctrl_space_result_t *)args->output_ptr;
+    result->cs_va = &space;
     return RT_ERROR_NONE;
 }
 

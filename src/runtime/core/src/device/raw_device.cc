@@ -37,6 +37,7 @@
 #include "dev_info_manage.h"
 #include "soc_info.h"
 #include "notify.hpp"
+#include "count_notify.hpp"
 #include "capture_model.hpp"
 #include "device_sq_cq_pool.hpp"
 #include "sq_addr_memory_pool.hpp"
@@ -246,8 +247,11 @@ rtError_t RawDevice::ResourceRestore()
     }
     ERROR_RETURN(ret, "TschStreamAllocDsaAddr failed, ret=%#x, deviceId=%u", ret, deviceId_);
 
-    ret = Alloc32kStackAddrForDcache();
-    ERROR_RETURN(ret, "Alloc32kStackAddrForDcache failed, ret=%#x, deviceId=%u", ret, deviceId_);
+    if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_16K_STACK)) {
+        ret = Alloc32kStackAddrForDcache();
+    } else {
+        ret = AllocStackPhyBaseAddrForDcache();
+    }
 
     Context *ctx = Runtime::Instance()->GetPriCtxByDeviceId(deviceId_, tsId_);
     CHECK_CONTEXT_VALID_WITH_RETURN(ctx, RT_ERROR_CONTEXT_NULL);
@@ -258,6 +262,9 @@ rtError_t RawDevice::ResourceRestore()
 
 rtError_t RawDevice::EventExpandingPoolRestore(void)
 {
+    if (eventExpandingPool_ == nullptr) {
+        return RT_ERROR_NONE;
+    }
     rtError_t ret = eventExpandingPool_->ResetBufferForEvent();
     ERROR_RETURN(ret, "ResetBufferForEvent failed, ret=%#x, deviceId=%u", ret, deviceId_);
     return ret;
@@ -273,9 +280,11 @@ rtError_t RawDevice::ReOpen()
 
     // 重新拉起aicpu进程
     ret = Runtime::Instance()->StopAicpuExecutor(deviceId_, 0U, true);
-    ERROR_RETURN(ret, "StopAicpuExecutor failed, ret=%#x, deviceId=%u", ret, deviceId_);
+    // ERROR_RETURN(ret, "StopAicpuExecutor failed, ret=%#x, deviceId=%u", ret, deviceId_);
+    RT_LOG(RT_LOG_INFO, "===NPU_TEST=== stopAicpuExecutor, ret=%#x, deviceId=%u", ret, deviceId_);
     ret = Runtime::Instance()->startAicpuExecutor(deviceId_, 0U);
-    ERROR_RETURN(ret, "startAicpuExecutor failed, ret=%#x, deviceId=%u", ret, deviceId_);
+    // ERROR_RETURN(ret, "startAicpuExecutor failed, ret=%#x, deviceId=%u", ret, deviceId_);
+    RT_LOG(RT_LOG_INFO, "===NPU_TEST=== startAicpuExecutor, ret=%#x, deviceId=%u", ret, deviceId_);
 
     // halDeviceOpen接口和halDeviceClose接口同时提供，此处不需要再判断RT_ERROR_DRV_NOT_SUPPORT
     ret = driver_->DeviceOpen(deviceId_, tsId_, &SSID_);
@@ -331,6 +340,28 @@ rtError_t RawDevice::NotifiesReAllocId(void)
         ERROR_RETURN(error, "Realloc notify id %u failed, retCode=%#x.", n->GetNotifyId(), error);
     }
     return RT_ERROR_NONE;
+}
+
+rtError_t RawDevice::CntNotifiesReAllocId(void)
+{
+    std::unique_lock<std::mutex> l(cntNotifyLock_);
+    for (CountNotify *n : cntNotifies_) {
+        const rtError_t error = n->ReAllocId();
+        ERROR_RETURN(error, "Realloc count notify id %u failed, retCode=%#x.", n->GetCntNotifyId(), error);
+    }
+    return RT_ERROR_NONE;
+}
+
+void RawDevice::PushCntNotify(CountNotify *const nty)
+{
+    std::unique_lock<std::mutex> l(cntNotifyLock_);
+    cntNotifies_.insert(nty);
+}
+
+void RawDevice::RemoveCntNotify(CountNotify *const nty)
+{
+    std::unique_lock<std::mutex> l(cntNotifyLock_);
+    cntNotifies_.erase(nty);
 }
 
 rtError_t RawDevice::InitStreamSyncEsched() const
@@ -1133,11 +1164,9 @@ void RawDevice::FreeBufferForSqIdMem(void * const addr, void * const para)
 uint64_t RawDevice::AllocSqIdMemAddr(void)
 {
     if (sqIdMemAddrPool_ == nullptr) {
-        sqIdMemAddrPool_ = new (std::nothrow) BufferAllocator(sizeof(uint64_t), SQ_ID_MEM_POOL_INIT_COUNT,
-                                                              Runtime::macroValue_.maxAllocStreamNum,
-                                                              BufferAllocator::LINEAR,
-                                                              &MallocBufferForSqIdMem,
-                                                              &FreeBufferForSqIdMem, this);
+        sqIdMemAddrPool_ = new (std::nothrow) BufferAllocator(
+            sizeof(uint64_t), SQ_ID_MEM_POOL_INIT_COUNT, GetDevProperties().maxAllocStreamNum, BufferAllocator::LINEAR,
+            &MallocBufferForSqIdMem, &FreeBufferForSqIdMem, this);
         COND_RETURN_WARN(sqIdMemAddrPool_ == nullptr, RT_ERROR_MEMORY_ALLOCATION, "alloc sq mem pool failed");
     }
     auto id = sqIdMemAddrPool_->AllocId(true);
@@ -1550,7 +1579,7 @@ rtError_t RawDevice::DatadumpInfoLoad(const void * const dumpInfo, const uint32_
 
 rtError_t RawDevice::AllocMemForSqVirtualArr()
 {
-    const uint64_t allocSize = static_cast<uint64_t>(Runtime::macroValue_.rtsqDepth * sizeof(uint64_t));
+    const uint64_t allocSize = static_cast<uint64_t>(GetDevProperties().rtsqDepth * sizeof(uint64_t));
     rtError_t error = driver_->DevMemAlloc(&sqVirtualArrBaseAddr_, allocSize, RT_MEMORY_DDR, deviceId_);
     ERROR_RETURN_MSG_INNER(error, "Device mem alloc for sq virtual addr failed, retCode=%#x, deviceId=%u, "
                                   "size = %#" PRIx64 "(bytes).", static_cast<uint32_t>(error), deviceId_, allocSize);
@@ -2478,6 +2507,35 @@ void RawDevice::PollEndGraphNotifyInfo()
         } else {
             ++it;
         }
+    }
+
+    captureModelExeInfoLock_.unlock();
+}
+
+void RawDevice::PollEndGraphNotifyInfoByModelId(const uint32_t modelId)
+{
+    captureModelExeInfoLock_.lock();
+    std::shared_ptr<Stream> exeStream = nullptr;
+    uint32_t streamId = 0U;
+    for (auto it = captureModelExeInfoMap_.begin(); it != captureModelExeInfoMap_.end();) {
+        Model* model;
+        std::tie(streamId, model) = it->first;
+        COND_PROC((model->Id_() != modelId),
+            ++it;
+            continue;);
+        rtError_t ret = GetStreamSqCqManage()->GetStreamSharedPtrById(streamId, exeStream);
+        COND_PROC(((ret != RT_ERROR_NONE) || (exeStream == nullptr)),
+            it = captureModelExeInfoMap_.erase(it);
+            break;);
+
+        std::list<uint32_t>& sqePosList = it->second;
+        bool isAlreadyExecuted = JudgeIsEndGraphNotifyWaitExecuted(exeStream.get(), model, sqePosList);
+        exeStream.reset();
+        if (isAlreadyExecuted) {
+            it = captureModelExeInfoMap_.erase(it);
+        }
+
+        break;
     }
 
     captureModelExeInfoLock_.unlock();

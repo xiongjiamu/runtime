@@ -194,7 +194,8 @@ const std::unordered_set<RtOptionalFeatureType> CHIP_DAVID_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_NOTIFY_RESET,
     RtOptionalFeatureType::RT_FEATURE_STREAM_EXTENSION,
     RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE,
-    RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ
+    RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ,
+    RtOptionalFeatureType::RT_FEATURE_DFX_PROCESS_SNAPSHOT
 };
 
 REGISTER_CHIP_FEATURE_SET(CHIP_DAVID, CHIP_DAVID_FEATURE);
@@ -321,7 +322,7 @@ static const DevProperties CHIP_DAVID_PROPERTIES = {
     .checkArchVersionCompatibility = CheckArchVersionCompatibility::Arch_Version_Compat_DEFAULT,
     .dcacheLockMixType = DcacheLockMixType::DCACHE_LOCK_MIX_TYPE_FROM_STARS_V2,
     .kernelFuncType = KernelFuncType::Kernel_FUC_TYPE_SUPP_AICORE,
-    .taskPoolSizeFromMacroValue = true,
+    .taskPoolSizeFromRtsqDepth = true,
     .taskPoolSize = 0U,
     .getTsMemTypeMethod = GetTsMemTypeMethod::GET_TS_MEM_TYPE_STATIC,
     .enabledTSNum = ENABLED_TS_NUM_1,
@@ -344,6 +345,22 @@ static const DevProperties CHIP_DAVID_PROPERTIES = {
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
     .hostAtomicCapabilities = GetDavidAtomicCaps(),
     .p2pAtomicCapabilities = GetDavidAtomicCaps(),
+    .maxPersistTaskNum = 60000U,
+    .maxSupportTaskNum = 134215680U,
+    .stubEventCount = 131072U,
+    .maxReportTimeoutCnt = 36,
+    .rtcqDepth = 2049U,
+    .baseAicpuStreamId = 1024U,
+    .expandStreamRsvTaskNum = 8U,
+    .expandStreamSqDepthAdapt = 7U,
+    .expandStreamAdditionalSqeNum = 8U,
+    .rsvAicpuStreamNum = 0U,
+    .maxPhysicalStreamNum = 2016U,
+    .maxAllocStreamNum = 65535U,
+    .rtsqDepth = 2049U,
+    .maxTaskNumPerStream = 2014U,
+    .maxTaskNumPerHugeStream = 0U,
+    .rtsqReservedTaskNum = 35U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_DAVID, CHIP_DAVID_PROPERTIES);

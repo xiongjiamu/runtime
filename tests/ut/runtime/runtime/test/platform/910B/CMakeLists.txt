@@ -38,8 +38,10 @@ set(runtimeut_common_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci_multiple_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/stars_common_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/random_num_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/barrier_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/barrier/barrier_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/barrier/barrier_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo/cmo_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo/cmo_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_maintaince_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/notify_record_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/timeout_set_task.cc
@@ -85,9 +87,23 @@ set(runtimeut_src_api_list
 set(runtimeut_src_context_list
     ${TOP_DIR}/src/runtime/core/src/context/context.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/context_standard_soc_aclgraph.cc
     ${TOP_DIR}/src/runtime/feature/ffts/context_ffts_standard_soc.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_manage.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_protect.cc
+)
+
+set(runtimeut_src_aclgraph_list
+    ${TOP_DIR}/src/runtime/feature/aclgraph/api_decorator_aclgraph.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/v100/api_impl_aclgraph.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/v100/api_impl_capture_event.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/api_error_aclgraph.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/context_aclgraph.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/model_aclgraph.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/capture_model.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/capture_model_utils.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/event_capture.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/stream_capture.cc
 )
 
 set(runtimeut_common_src_stream_list
@@ -183,23 +199,13 @@ set(runtimeut_platform_list
     ${TOP_DIR}/src/runtime/config/nano/dev_info_reg.cc
     ${TOP_DIR}/src/runtime/config/tiny/dev_info_reg.cc
     ${TOP_DIR}/src/runtime/config/910_96/dev_info_reg.cc
-    ${TOP_DIR}/src/runtime/config/610_lite/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/950/dev_info_proc_func.cc
     ${TOP_DIR}/src/runtime/config/910_B_93/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/as31xm1/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/cloud/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/dc/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/mc62cm12a/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/adc/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/mini/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/mini_v3/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/tiny/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/910_96/dev_info_proc_func.cc
 )
 
 set(runtimeut_910b_src_list
     ${runtimeut_src_task_list}
     ${runtimeut_src_api_list}
+    ${runtimeut_src_aclgraph_list}
     ${runtimeut_src_context_list}
     ${runtimeut_src_stream_list}
     ${runtimeut_src_profile_list}
@@ -234,10 +240,9 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_common.cpp
     ${TOP_DIR}/src/runtime/core/src/model/model.cc
     ${TOP_DIR}/src/runtime/core/src/model/model_rebuild.cc
-    ${TOP_DIR}/src/runtime/core/src/model/capture_model.cc
-    ${TOP_DIR}/src/runtime/core/src/model/capture_model_utils.cc
     ${TOP_DIR}/src/runtime/core/src/model/v100/capture_adapt.cc
-    ${TOP_DIR}/src/runtime/core/src/model/v100/capture_model_adapt.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/v100/capture_adapt_v100.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/v100/capture_model_adapt_v100.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/args/args_handle_allocator.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/args/para_convertor.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/binary_loader.cc
@@ -263,6 +268,7 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/core/src/event/ipc_event.cc
     ${TOP_DIR}/src/runtime/core/src/engine/logger.cc
     ${TOP_DIR}/src/runtime/core/src/runtime.cc
+    ${TOP_DIR}/src/runtime/core/src/device/ini_parse_utils.cc
     ${TOP_DIR}/src/runtime/core/src/memory/mem_type.cc
     ${TOP_DIR}/src/runtime/core/src/plugin_manage/runtime_keeper.cc
     ${TOP_DIR}/src/runtime/core/src/plugin_manage/v100/plugin_old_arch.cc
@@ -365,6 +371,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/core/inc/context
     ${TOP_DIR}/src/runtime/core/inc/spec
     ${TOP_DIR}/src/runtime/core/inc/common
+    ${TOP_DIR}/src/runtime/inc/device
     ${TOP_DIR}/src/runtime/inc/sqe
     ${TOP_DIR}/src/runtime/core/inc/sqe/v200_base
     ${TOP_DIR}/src/runtime/core/inc/runtime
