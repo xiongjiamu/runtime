@@ -55,6 +55,7 @@
 #include "kernel.hpp"
 #include "stream_mem_pool.hpp"
 #include "api_impl_soma.hpp"
+#include "device_error_proc.hpp"
 
 namespace cce {
 namespace runtime {
@@ -5763,7 +5764,9 @@ void Runtime::ProcHBMRas(const uint32_t devId)
         SetRasInfo(devId, timeUs);
         // all context enter context fail mode
         ContextManage::SetGlobalFailureErr(devId, RT_ERROR_MEM_RAS_ERROR);
-        ContextManage::DeviceSetFaultType(devId, DeviceFaultType::HBM_UCE_ERROR);
+        if ((!IsHitBlacklist(devId, g_mulBitEccEventId)) && (!IsSmmuFault(devId))) {
+            ContextManage::DeviceSetFaultType(devId, DeviceFaultType::HBM_UCE_ERROR);
+        }
         RT_LOG(RT_LOG_ERROR, "get syscnt, device_id=%u, time us=%" PRIu64 ".", devId, timeUs);
         RT_LOG_CALL_MSG(ERR_MODULE_DRV,
             "HBM MULTI BIT ECC, Uncorrectable ECC, device_id=%u, event_id=0x%x, time us=%" PRIu64 ".",
