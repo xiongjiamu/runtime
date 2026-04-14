@@ -307,6 +307,86 @@ rtError_t GetMemUceInfoProc(const uint32_t deviceId, rtErrorInfo * const errorIn
     return RT_ERROR_NONE;
 }
 
+rtError_t GetMemUceInfoProcWithCheck(const uint32_t deviceId, rtErrorInfo * const errorInfo)
+{
+    rtError_t error = RT_ERROR_NONE;
+
+    // Step 1: Get fault event and check multi-bit ECC
+    constexpr uint32_t maxFaultNum = 128U;
+    rtDmsFaultEvent faultEventInfo[maxFaultNum] = {};
+    uint32_t eventCount = 0UL;
+    string faultInfo;
+
+    error = NpuDriver::GetAllFaultEvent(deviceId, faultEventInfo, maxFaultNum, &eventCount);
+    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
+                     "Not support get fault event");
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "can not get fault event of device_id=%u, error=%d", deviceId, error);
+        return error;
+    }
+
+    for (uint32_t faultIndex = 0; faultIndex < eventCount; faultIndex++) {
+        RT_LOG(RT_LOG_INFO, "eventId=0x%x", faultEventInfo[faultIndex].eventId);
+        if (g_mulBitEccEventId.find(faultEventInfo[faultIndex].eventId) != g_mulBitEccEventId.end()) {
+            std::ostringstream oss;
+            oss << std::hex << faultEventInfo[faultIndex].eventId;
+            faultInfo = faultInfo + "[0x" + oss.str() + "]"
+                + faultEventInfo[faultIndex].eventName + ";";
+            break;
+        }
+    }
+
+    // Step 2: Check SMMU fault
+    bool isSmmuFault = false;
+    error = NpuDriver::GetSmmuFaultValid(deviceId, isSmmuFault);
+    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
+                     "Not support get fault smmu valid");
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "can not get smmu of device_id=%u, error=%d", deviceId, error);
+        return error;
+    }
+
+    // Step 3: Handle fault
+    if ((!faultInfo.empty()) || isSmmuFault) {
+        RT_LOG(RT_LOG_ERROR, "Error message is: [%s],isSmmuFault=%d.", faultInfo.c_str(), isSmmuFault);
+        return RT_ERROR_DRV_ERR;
+    }
+
+    // Step 4: Get memory UCE info
+    rtMemUceInfo memUceInfo = {};
+    GlobalContainer::UceMutexLock();
+    if (GlobalContainer::FindMemUceInfo(deviceId)) {
+        errno_t ret = memcpy_s(&memUceInfo, sizeof(rtMemUceInfo), GlobalContainer::GetMemUceInfo(deviceId),
+            sizeof(rtMemUceInfo));
+        COND_PROC(ret != 0, error = RT_ERROR_SEC_HANDLE; RT_LOG(RT_LOG_ERROR, "memcpy_s failed, err=%d.", ret));
+    } else {
+        error = NpuDriver::GetMemUceInfo(deviceId, &memUceInfo);
+        if (error == RT_ERROR_NONE && memUceInfo.count != 0) {
+            GlobalContainer::InsertMemUceInfo(deviceId, &memUceInfo);
+        }
+    }
+    GlobalContainer::UceMutexUnlock();
+    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Not support get mem uce info.");
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "GetMemUceInfo failed, drv devId=%u, error=%d.", deviceId, error);
+        return error;
+    }
+    RT_LOG(RT_LOG_INFO, "drv devId=%u, count=%u.", memUceInfo.devid, memUceInfo.count);
+
+    // Step 5: Fill errorInfo
+    rtMemUceArray *memUceArray = &(errorInfo->detail.uceInfo);
+    memUceArray->arraySize = memUceInfo.count;
+    const errno_t ret = memcpy_s(memUceArray->repairAddrArray, sizeof(memUceArray->repairAddrArray),
+                            memUceInfo.repairAddr, sizeof(memUceInfo.repairAddr));
+    COND_RETURN_ERROR(ret != 0, RT_ERROR_INVALID_VALUE, "memcpy_s failed, err=%d.", ret);
+
+    errorInfo->tryRepair = 1U;
+    errorInfo->hasDetail = 1U;
+
+    return RT_ERROR_NONE;
+}
+
 rtError_t MemUceErrorResume(Device * const dev, const uint32_t deviceId, const rtErrorInfo * const errorInfo)
 {
     rtMemUceInfo memUceInfo = {};
