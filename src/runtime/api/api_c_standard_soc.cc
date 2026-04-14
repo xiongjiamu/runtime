@@ -292,7 +292,7 @@ rtError_t rtIpcOpenNotify(rtNotify_t *notify, const char_t *name)
     const rtError_t error = apiInstance->IpcOpenNotify(RtPtrToPtr<Notify **>(notify), name);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     Notify *realNotify = static_cast<Notify *>(*notify);
-    *notify = reinterpret_cast<rtNotify_t>(realNotify->GetInnerHandle());
+    *notify = RtPtrToPtr<rtNotify_t>(realNotify->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
 
@@ -313,7 +313,7 @@ rtError_t rtIpcOpenNotifyWithFlag(rtNotify_t *notify, const char_t *name, uint32
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     Notify *realNotify = static_cast<Notify *>(*notify);
-    *notify = reinterpret_cast<rtNotify_t>(realNotify->GetInnerHandle());
+    *notify = RtPtrToPtr<rtNotify_t>(realNotify->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
 
@@ -1347,7 +1347,7 @@ rtError_t rtIpcOpenEventHandle(rtIpcEventHandle_t handle, rtEvent_t *event)
     const rtError_t error = apiInstance->IpcOpenEventHandle(eventHandle, RtPtrToPtr<IpcEvent **>(event));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     IpcEvent *realEvent = static_cast<IpcEvent *>(*event);
-    *event = reinterpret_cast<rtEvent_t>(realEvent->GetInnerHandle());
+    *event = RtPtrToPtr<rtEvent_t>(realEvent->GetInnerHandle());
     RT_LOG(RT_LOG_INFO, "rtIpcOpenEventHandle end");
     return error;
 }
@@ -1521,7 +1521,7 @@ rtError_t rtModelGetStreams(rtModel_t const mdl, rtStream_t *streams, uint32_t *
     const rtError_t error = apiInstance->ModelGetStreams(static_cast<Model *>(mdl), streamVec.data(), numStreams);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     for (uint32_t i = 0U; i < *numStreams; ++i) {
-        streams[i] = (streamVec[i] == nullptr) ? nullptr : reinterpret_cast<rtStream_t>(streamVec[i]->GetInnerHandle());
+        streams[i] = (streamVec[i] == nullptr) ? nullptr : RtPtrToPtr<rtStream_t>(streamVec[i]->GetInnerHandle());
     }
     return ACL_RT_SUCCESS;
 }
