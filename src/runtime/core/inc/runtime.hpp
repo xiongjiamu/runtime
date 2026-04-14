@@ -241,7 +241,7 @@ public:
     }
 
     rtError_t MallocProgramAndReg(const rtDevBinary_t *const bin, Program **const newProg) const;
-    rtKernelAttrType Runtime::Magic2KernelAttrType(const uint32_t magic);
+    rtKernelAttrType Magic2KernelAttrType(const uint32_t magic);
     rtError_t MallocProgramAndRegMixKernel(
         const void *data, const uint64_t length, Program **const newProg) const;
     rtError_t ProgramRegister(const rtDevBinary_t *bin, Program **result);
@@ -252,7 +252,7 @@ public:
                              const void * const kernelInfoExt, const uint32_t funcMode = 0U);
     rtError_t KernelRegisterV2(Program *prog, const void *stubFunc, const char_t *stubName,
                                const char_t *kernelInfoExt, const uint32_t funcMode = 0U);
-    rtError_t AllKernelRegister(Program * const prog) const;
+    rtError_t AllKernelRegister(Program * const prog, const bool isHostApiReg) const;
     rtError_t AllKernelRegisterV2(Program * const prog, const bool isHostApiReg = false);
     rtError_t MixKernelRegister(Program * const prog);
     const Kernel *KernelLookup(const void * const stub);
