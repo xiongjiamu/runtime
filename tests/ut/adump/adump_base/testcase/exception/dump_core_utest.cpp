@@ -25,7 +25,9 @@ using namespace Adx;
 
 class DUMP_CORE_UTEST : public testing::Test {
 protected:
-    virtual void SetUp() {}
+    virtual void SetUp() {
+        MOCKER(&Adx::KernelInfoCollector::ParseKernelSymbols).stubs().will(invoke(Adx::ParseKernelSymbolsStub));
+    }
     virtual void TearDown() {
         DumpManager::Instance().Reset();
         FreeExceptionRegInfo();
@@ -100,16 +102,21 @@ std::vector<uint8_t> GetTensorData(T &tensor)
     return tensorData;
 }
 
-TEST_F(DUMP_CORE_UTEST, TEST_CORE_DUMP)
+void EnableCoreDump(uint32_t chipType)
 {
-    uint32_t type = 5; // CHIP_CLOUD_V2
+    uint32_t type = 5;
     MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(type)).will(returnValue(true));
-    MOCKER(&Adx::KernelInfoCollector::ParseKernelSymbols).stubs().will(invoke(Adx::ParseKernelSymbolsStub));
-
     DumpConfig dumpConf;
     dumpConf.dumpPath = "/tmp/adump_coredump_utest";
     dumpConf.dumpStatus = "on";
     EXPECT_EQ(AdumpSetDumpConfig(DumpType::AIC_ERR_DETAIL_DUMP, dumpConf), ADUMP_SUCCESS);
+}
+
+void CoreDumpBaseProcess(uint32_t chipType)
+{
+    uint32_t type = chipType;
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(type)).will(returnValue(true));
+    MOCKER(&Adx::KernelInfoCollector::ParseKernelSymbols).stubs().will(invoke(Adx::ParseKernelSymbolsStub));
     rtSetDevice(0);
     rtDeviceReset(0);
     rtSetDevice(0);
@@ -272,6 +279,22 @@ TEST_F(DUMP_CORE_UTEST, TEST_CORE_DUMP)
     EXPECT_EQ(0, system("readelf /tmp/adump_coredump_utest/*.core -p .ascend.local.1"));
 
     system("rm -r /tmp/adump_coredump_utest");
+}
+
+TEST_F(DUMP_CORE_UTEST, TEST_CORE_DUMP_A2A3)
+{
+    // CHIP_CLOUD_V2
+    uint32_t type = 5;
+    EnableCoreDump(type);
+    CoreDumpBaseProcess(type);
+}
+
+TEST_F(DUMP_CORE_UTEST, TEST_CORE_DUMP_A5)
+{
+    // CHIP_CLOUD_V4
+    uint32_t type = 15;
+    EnableCoreDump(type);
+    CoreDumpBaseProcess(type);
 }
 
 TEST_F(DUMP_CORE_UTEST, TEST_CORE_DUMP_OLD)
