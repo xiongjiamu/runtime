@@ -307,6 +307,11 @@ rtError_t GetMemUceInfoProc(const uint32_t deviceId, rtErrorInfo * const errorIn
     return RT_ERROR_NONE;
 }
 
+rtError_t GetMemUceInfoProcWithCheck(const uint32_t deviceId, rtErrorInfo * const errorInfo)
+{
+
+}
+
 rtError_t MemUceErrorResume(Device * const dev, const uint32_t deviceId, const rtErrorInfo * const errorInfo)
 {
     rtMemUceInfo memUceInfo = {};
