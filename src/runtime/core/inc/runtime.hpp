@@ -241,7 +241,7 @@ public:
     }
 
     rtError_t MallocProgramAndReg(const rtDevBinary_t *const bin, Program **const newProg) const;
-    rtKernelAttrType Runtime::Magic2KernelAttrType(const uint32_t magic);
+    rtKernelAttrType Magic2KernelAttrType(const uint32_t magic);
     rtError_t MallocProgramAndRegMixKernel(
         const void *data, const uint64_t length, Program **const newProg) const;
     rtError_t ProgramRegister(const rtDevBinary_t *bin, Program **result);

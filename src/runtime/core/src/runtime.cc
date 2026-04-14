@@ -1398,7 +1398,7 @@ rtError_t Runtime::WaitMonitorExit() const
     return RT_ERROR_NONE;
 }
 
-static rtKernelAttrType Magic2KernelAttrType(const uint32_t magic)
+rtKernelAttrType Runtime::Magic2KernelAttrType(const uint32_t magic)
 {
     rtKernelAttrType kernelAttrType;
 
