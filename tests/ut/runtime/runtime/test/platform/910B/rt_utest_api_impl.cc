@@ -1965,3 +1965,196 @@ TEST_F(CloudV2ApiImplTest, ModelDestroyRegisterCallbackApiDecorator)
     error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
+
+TEST_F(CloudV2ApiImplTest, GetErrorVerbose_01)
+{
+    ApiImpl apiImpl;
+    rtError_t error = RT_ERROR_NONE;
+    rtErrorInfo errorInfo = {0};
+    uint32_t deviceId = 0;
+
+    // B1: Context 为空 - 返回 RT_ERROR_CONTEXT_NULL
+    MOCKER_CPP(&ApiImpl::CurrentContext).stubs().will(returnValue(nullptr));
+    error = apiImpl.GetErrorVerbose(deviceId, &errorInfo);
+    EXPECT_EQ(error, RT_ERROR_CONTEXT_NULL);
+    GlobalMockObject::verify();
+}
+
+TEST_F(CloudV2ApiImplTest, GetErrorVerbose_02)
+{
+    ApiImpl apiImpl;
+    rtError_t error = RT_ERROR_NONE;
+    rtErrorInfo errorInfo = {0};
+    uint32_t deviceId = 0;
+
+    // B2: Device 为空 - 返回 RT_ERROR_DEVICE_NULL
+    Context *mockCtx = reinterpret_cast<Context *>(0x1);
+    MOCKER_CPP(&ApiImpl::CurrentContext).stubs().will(returnValue(mockCtx));
+    MOCKER_CPP_VIRTUAL(mockCtx, &Context::Device_).stubs().will(returnValue(nullptr));
+    
+    error = apiImpl.GetErrorVerbose(deviceId, &errorInfo);
+    EXPECT_EQ(error, RT_ERROR_DEVICE_NULL);
+    GlobalMockObject::verify();
+}
+
+TEST_F(CloudV2ApiImplTest, GetErrorVerbose_03)
+{
+    ApiImpl apiImpl;
+    rtError_t error = RT_ERROR_NONE;
+    rtErrorInfo errorInfo = {0};
+    uint32_t deviceId = 0;
+
+    // B3: faultType = HBM_UCE_ERROR - 调用 GetMemUceInfoProc
+    Context *mockCtx = reinterpret_cast<Context *>(0x1);
+    Device *mockDev = reinterpret_cast<Device *>(0x2);
+    
+    MOCKER_CPP(&ApiImpl::CurrentContext).stubs().will(returnValue(mockCtx));
+    MOCKER_CPP_VIRTUAL(mockCtx, &Context::Device_).stubs().will(returnValue(mockDev));
+    MOCKER_CPP_VIRTUAL(mockDev, &Device::GetDeviceFaultType).stubs().will(returnValue(DeviceFaultType::HBM_UCE_ERROR));
+    MOCKER_CPP(&GetMemUceInfoProc).stubs().will(returnValue(RT_ERROR_NONE));
+    
+    errorInfo.errorType = RT_NO_ERROR;
+    error = apiImpl.GetErrorVerbose(deviceId, &errorInfo);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(errorInfo.errorType, RT_ERROR_MEMORY);
+    GlobalMockObject::verify();
+}
+
+TEST_F(CloudV2ApiImplTest, GetErrorVerbose_04)
+{
+    ApiImpl apiImpl;
+    rtError_t error = RT_ERROR_NONE;
+    rtErrorInfo errorInfo = {0};
+    uint32_t deviceId = 0;
+
+    // B4: faultType = LINK_ERROR - errorType = RT_ERROR_LINK, tryRepair = 1
+    Context *mockCtx = reinterpret_cast<Context *>(0x1);
+    Device *mockDev = reinterpret_cast<Device *>(0x2);
+    
+    MOCKER_CPP(&ApiImpl::CurrentContext).stubs().will(returnValue(mockCtx));
+    MOCKER_CPP_VIRTUAL(mockCtx, &Context::Device_).stubs().will(returnValue(mockDev));
+    MOCKER_CPP_VIRTUAL(mockDev, &Device::GetDeviceFaultType).stubs().will(returnValue(DeviceFaultType::LINK_ERROR));
+    
+    errorInfo.tryRepair = 0;
+    error = apiImpl.GetErrorVerbose(deviceId, &errorInfo);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(errorInfo.errorType, RT_ERROR_LINK);
+    EXPECT_EQ(errorInfo.tryRepair, 1U);
+    GlobalMockObject::verify();
+}
+
+TEST_F(CloudV2ApiImplTest, GetErrorVerbose_05)
+{
+    ApiImpl apiImpl;
+    rtError_t error = RT_ERROR_NONE;
+    rtErrorInfo errorInfo = {0};
+    uint32_t deviceId = 0;
+
+    // B5: faultType = 其他(AICORE_UNKNOWN_ERROR) 且 GetFailureError() == RT_NO_ERROR
+    Context *mockCtx = reinterpret_cast<Context *>(0x1);
+    Device *mockDev = reinterpret_cast<Device *>(0x2);
+    
+    MOCKER_CPP(&ApiImpl::CurrentContext).stubs().will(returnValue(mockCtx));
+    MOCKER_CPP_VIRTUAL(mockCtx, &Context::Device_).stubs().will(returnValue(mockDev));
+    MOCKER_CPP_VIRTUAL(mockDev, &Device::GetDeviceFaultType).stubs().will(returnValue(DeviceFaultType::AICORE_UNKNOWN_ERROR));
+    MOCKER_CPP_VIRTUAL(mockCtx, &Context::GetFailureError).stubs().will(returnValue(RT_ERROR_NONE));
+    
+    error = apiImpl.GetErrorVerbose(deviceId, &errorInfo);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(errorInfo.errorType, RT_NO_ERROR);
+    GlobalMockObject::verify();
+}
+
+TEST_F(CloudV2ApiImplTest, GetErrorVerbose_06)
+{
+    ApiImpl apiImpl;
+    rtError_t error = RT_ERROR_NONE;
+    rtErrorInfo errorInfo = {0};
+    uint32_t deviceId = 0;
+
+    // B6: faultType = 其他(AICORE_UNKNOWN_ERROR) 且 GetFailureError() != RT_NO_ERROR
+    Context *mockCtx = reinterpret_cast<Context *>(0x1);
+    Device *mockDev = reinterpret_cast<Device *>(0x2);
+    
+    MOCKER_CPP(&ApiImpl::CurrentContext).stubs().will(returnValue(mockCtx));
+    MOCKER_CPP_VIRTUAL(mockCtx, &Context::Device_).stubs().will(returnValue(mockDev));
+    MOCKER_CPP_VIRTUAL(mockDev, &Device::GetDeviceFaultType).stubs().will(returnValue(DeviceFaultType::AICORE_UNKNOWN_ERROR));
+    MOCKER_CPP_VIRTUAL(mockCtx, &Context::GetFailureError).stubs().will(returnValue(RT_ERROR_AICORE));
+    
+    error = apiImpl.GetErrorVerbose(deviceId, &errorInfo);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(errorInfo.errorType, RT_ERROR_OTHERS);
+    GlobalMockObject::verify();
+}
+
+TEST_F(CloudV2ApiImplTest, RepairError)
+{
+    ApiImpl apiImpl;
+    rtError_t error = RT_ERROR_NONE;
+    rtErrorInfo errorInfo = {0};
+    uint32_t deviceId = 0;
+
+    // B1: Context 为空 - 返回 RT_ERROR_CONTEXT_NULL
+    {
+        MOCKER_CPP(&ApiImpl::CurrentContext).stubs().will(returnValue(nullptr));
+        error = apiImpl.RepairError(deviceId, &errorInfo);
+        EXPECT_EQ(error, RT_ERROR_CONTEXT_NULL);
+        GlobalMockObject::verify();
+    }
+
+    // B2: Device 为空 - 返回 RT_ERROR_DEVICE_NULL
+    {
+        Context *mockCtx = reinterpret_cast<Context *>(0x1);
+        MOCKER_CPP(&ApiImpl::CurrentContext).stubs().will(returnValue(mockCtx));
+        MOCKER_CPP_VIRTUAL(mockCtx, &Context::Device_).stubs().will(returnValue(nullptr));
+        
+        error = apiImpl.RepairError(deviceId, &errorInfo);
+        EXPECT_EQ(error, RT_ERROR_DEVICE_NULL);
+        GlobalMockObject::verify();
+    }
+
+    // B3: errorType = RT_ERROR_MEMORY - 调用 MemUceErrorResume
+    {
+        Context *mockCtx = reinterpret_cast<Context *>(0x1);
+        Device *mockDev = reinterpret_cast<Device *>(0x2);
+        
+        MOCKER_CPP(&ApiImpl::CurrentContext).stubs().will(returnValue(mockCtx));
+        MOCKER_CPP_VIRTUAL(mockCtx, &Context::Device_).stubs().will(returnValue(mockDev));
+        
+        errorInfo.errorType = RT_ERROR_MEMORY;
+        MOCKER_CPP(&MemUceErrorResume).stubs().will(returnValue(RT_ERROR_NONE));
+        
+        error = apiImpl.RepairError(deviceId, &errorInfo);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+        GlobalMockObject::verify();
+    }
+
+    // B4: errorType = RT_ERROR_LINK - 设置 DeviceFaultType = NO_ERROR
+    {
+        Context *mockCtx = reinterpret_cast<Context *>(0x1);
+        Device *mockDev = reinterpret_cast<Device *>(0x2);
+        
+        MOCKER_CPP(&ApiImpl::CurrentContext).stubs().will(returnValue(mockCtx));
+        MOCKER_CPP_VIRTUAL(mockCtx, &Context::Device_).stubs().will(returnValue(mockDev));
+        MOCKER_CPP_VIRTUAL(mockDev, &Device::SetDeviceFaultType).stubs().will(ignoreReturnValue());
+        
+        errorInfo.errorType = RT_ERROR_LINK;
+        error = apiImpl.RepairError(deviceId, &errorInfo);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+        GlobalMockObject::verify();
+    }
+
+    // B5: errorType = 其他 - 返回 RT_ERROR_INVALID_VALUE
+    {
+        Context *mockCtx = reinterpret_cast<Context *>(0x1);
+        Device *mockDev = reinterpret_cast<Device *>(0x2);
+        
+        MOCKER_CPP(&ApiImpl::CurrentContext).stubs().will(returnValue(mockCtx));
+        MOCKER_CPP_VIRTUAL(mockCtx, &Context::Device_).stubs().will(returnValue(mockDev));
+        
+        errorInfo.errorType = RT_ERROR_AICORE;
+        error = apiImpl.RepairError(deviceId, &errorInfo);
+        EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+        GlobalMockObject::verify();
+    }
+}
