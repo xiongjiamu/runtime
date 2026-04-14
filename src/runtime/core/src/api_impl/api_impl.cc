@@ -73,6 +73,7 @@
 #include "utils.h"
 #include "platform_manager_v2.h"
 #include "xpu_aicpu_c.hpp"
+#include "fast_recover.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -8485,18 +8486,63 @@ rtError_t ApiImpl::FuncGetName(const Kernel * const kernel, const uint32_t maxLe
     return RT_ERROR_NONE;
 }
 
+static void UnknowErrorProc(const Context * const curCtx, rtErrorInfo * const errorInfo)
+{
+    if (curCtx->GetFailureError() == RT_ERROR_NONE) {
+        errorInfo->errorType = RT_NO_ERROR;
+    } else {
+        RT_LOG(RT_LOG_WARNING, "this error type is not supported, marking it as RT_ERROR_OTHERS. error_type=%d", curCtx->GetFailureError());
+        errorInfo->errorType = RT_ERROR_OTHERS;
+    }
+}
+
 rtError_t ApiImpl::GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * const errorInfo)
 {
-    UNUSED(deviceId);
-    UNUSED(errorInfo);
-    return RT_ERROR_NONE;
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    Device * const dev = curCtx->Device_();
+    NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
+
+    rtError_t error = RT_ERROR_NONE;
+    const DeviceFaultType faultType = dev->GetDeviceFaultType();
+    RT_LOG(RT_LOG_DEBUG, "start GetErrorVerbose, device_id=%u, type=%u", deviceId, faultType);
+    errorInfo->hasDetail = 0U;
+    errorInfo->tryRepair = 0U;
+    switch (faultType) {
+        case DeviceFaultType::HBM_UCE_ERROR:
+            error = GetMemUceInfoProc(deviceId, errorInfo);
+            errorInfo->errorType = RT_ERROR_MEMORY;
+            break;
+        case DeviceFaultType::LINK_ERROR:
+            errorInfo->errorType = RT_ERROR_LINK;
+            errorInfo->tryRepair = 1U;
+            break;
+        default:
+            UnknowErrorProc(curCtx, errorInfo);
+            break;
+    }
+    return error;
 }
 
 rtError_t ApiImpl::RepairError(const uint32_t deviceId, const rtErrorInfo * const errorInfo)
 {
-    UNUSED(deviceId);
-    UNUSED(errorInfo);
-    return RT_ERROR_NONE;
+    rtError_t error = RT_ERROR_NONE;
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    Device * const dev = curCtx->Device_();
+    NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
+    switch (errorInfo->errorType) {
+        case RT_ERROR_MEMORY:
+            error = MemUceErrorResume(dev, deviceId, errorInfo);
+            break;
+        case RT_ERROR_LINK:
+            dev->SetDeviceFaultType(DeviceFaultType::NO_ERROR);
+        default:
+            error = RT_ERROR_INVALID_VALUE;
+            RT_LOG(RT_LOG_ERROR, "Not support current error type [%d]", errorInfo->errorType);
+            break;
+    }
+    return error;
 }
 
 rtError_t ApiImpl::StarsLaunchEventProc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, const uint64_t threadId)
