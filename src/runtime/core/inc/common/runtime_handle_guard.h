@@ -7,8 +7,8 @@ THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, E
 INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 See LICENSE in the root of the software repository for the full text of the License.
 */
-#ifndef RUNTIME_INTERNAL_H
-#define RUNTIME_INTERNAL_H
+#ifndef RUNTIME_HANDLE_GUARD_H
+#define RUNTIME_HANDLE_GUARD_H
 
 #include <atomic>
 #include <cstdint>
@@ -59,7 +59,7 @@ struct rtInnerObject {
     void *object;
 };
 
-rtError_t GetValidatedObjectImpl(void *handle, uint64_t expectedMagic, void *&outRealObj, bool defaultObject);
+rtError_t GetValidatedObjectImpl(void *handle, uint64_t expectedMagic, void *&outRealObj);
 
 template <typename T>
 void InitEmbeddedInnerHandle(T *realObj)
@@ -79,11 +79,11 @@ void ResetEmbeddedInnerHandle(T *realObj)
 
 // Validate object
 template <typename T>
-rtError_t GetValidatedObject(void *handle, T *&outRealObj, bool defaultObject = false)
+rtError_t GetValidatedObject(void *handle, T *&outRealObj)
 {
     constexpr uint64_t expectedMagic = RtMagicTraits<T>::value;
     void *realObj = nullptr;
-    const rtError_t ret = GetValidatedObjectImpl(handle, expectedMagic, realObj, defaultObject);
+    const rtError_t ret = GetValidatedObjectImpl(handle, expectedMagic, realObj);
     if (ret != RT_ERROR_NONE) {
         return ret;
     }
@@ -115,7 +115,7 @@ rtError_t GetValidatedObjectArray(HandleT *handles, size_t count, std::vector<T 
     return RT_ERROR_NONE;
 }
 
- #define RT_GET_AND_VALIDATE_OBJECT(_handle, _Type, _outPtr, ...)          \
+ #define RT_VALIDATE_AND_UNWRAP_OBJECT(_handle, _Type, _outPtr, ...)          \
     _Type *_outPtr = nullptr;                                              \
     do {                                                                   \
         const rtError_t _ret =                                             \
@@ -125,7 +125,7 @@ rtError_t GetValidatedObjectArray(HandleT *handles, size_t count, std::vector<T 
         }                                                                  \
     } while (false)
 
-#define RT_GET_AND_VALIDATE_OBJECT_ARRAY(_handles, _count, _Type, _outVec)   \
+#define RT_VALIDATE_AND_UNWRAP_OBJECT_ARRAY(_handles, _count, _Type, _outVec)   \
     std::vector<_Type *> _outVec;                                            \
     do {                                                                     \
         const rtError_t _ret =                                               \
@@ -138,4 +138,4 @@ rtError_t GetValidatedObjectArray(HandleT *handles, size_t count, std::vector<T 
 } // namespace runtime
 } // namespace cce
 
-#endif // RUNTIME_INTERNAL_H
+#endif // RUNTIME_HANDLE_GUARD_H

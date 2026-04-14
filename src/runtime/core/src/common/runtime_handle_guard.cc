@@ -9,7 +9,7 @@ See LICENSE in the root of the software repository for the full text of the Lice
 */
 #include <cinttypes>
 
-#include "internal.h"
+#include "runtime_handle_guard.h"
 
 namespace cce {
 namespace runtime {
@@ -51,15 +51,11 @@ rtError_t ValidateInnerObject(const void *handle, const uint64_t expectedMagic)
 
 } // namespace
 
-rtError_t GetValidatedObjectImpl(void *handle, uint64_t expectedMagic, void *&outRealObj, bool defaultObject)
+rtError_t GetValidatedObjectImpl(void *handle, uint64_t expectedMagic, void *&outRealObj)
 {
     if (handle == nullptr) {
-        if (defaultObject) {
-            outRealObj = nullptr;
-            return RT_ERROR_NONE;
-        }
-        RT_LOG(RT_LOG_ERROR, "Check param failed, handle can not be null.");
-        return RT_ERROR_INVALID_VALUE;
+        outRealObj = nullptr;
+        return RT_ERROR_NONE;
     }
 
     const rtError_t ret = ValidateInnerObject(handle, expectedMagic);
