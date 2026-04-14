@@ -33,13 +33,10 @@ protected:
     }
 
     virtual void SetUp()
-    {
-        cce::tprt::TprtManage::tprt_ = new (std::nothrow) cce::tprt::TprtManage();
-    }
+    {}
 
     virtual void TearDown()
     {
-        DELETE_O(cce::tprt::TprtManage::tprt_);
         GlobalMockObject::verify();
     }
 };
