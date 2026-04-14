@@ -416,19 +416,25 @@ void DumpCore::DumpWorkSpace(const DumpArgs &args, std::vector<GlobalMemInfo> &m
 void DumpCore::DumpStack(const rtBinHandle &binHandle, std::vector<GlobalMemInfo> &memInfoList)
 {
     for (uint16_t aicId : aiCoreIds_) {
-        DumpCoreStack(binHandle, CORE_TYPE_AIC, aicId, memInfoList);
+        DumpCoreStack(binHandle, CORE_TYPE_AIC, aicId, RT_STACK_TYPE_SCALAR, DfxTensorType::STACK, memInfoList);
+        DumpCoreStack(binHandle, CORE_TYPE_AIC, aicId, RT_STACK_TYPE_SIMT, DfxTensorType::SIMT_STACK, memInfoList);
     }
     for (uint16_t aivId : aiVectorCoreIds_) {
-        DumpCoreStack(binHandle, CORE_TYPE_AIV, aivId, memInfoList);
+        DumpCoreStack(binHandle, CORE_TYPE_AIV, aivId, RT_STACK_TYPE_SCALAR, DfxTensorType::STACK, memInfoList);
+        DumpCoreStack(binHandle, CORE_TYPE_AIV, aivId, RT_STACK_TYPE_SCALAR, DfxTensorType::SIMT_STACK, memInfoList);
     }
 }
 
-void DumpCore::DumpCoreStack(const rtBinHandle &binHandle, uint8_t coreType, uint16_t coreId,
-    std::vector<GlobalMemInfo> &memInfoList)
+void DumpCore::DumpCoreStack(const rtBinHandle& binHandle, const uint8_t coreType, const uint16_t coreId,
+    const rtStackType_t rtStackType, DfxTensorType dumpStackType, std::vector<GlobalMemInfo> &memInfoList)
 {
     const void *stackAddr = nullptr;
     uint32_t stackSize = 0;
-    rtError_t rtRet = rtGetStackBuffer(binHandle, 0U, RT_STACK_TYPE_SCALAR, coreType, coreId, &stackAddr, &stackSize);
+    rtError_t rtRet = rtGetStackBuffer(binHandle, 0U, rtStackType, coreType, coreId, &stackAddr, &stackSize);
+    if (rtRet == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
+        IDE_LOGW("RTS does not support rtGetStackBuffer feature. stackType: %d, ret: %d", rtStackType, rtRet);
+        return;
+    }
     if ((rtRet != RT_ERROR_NONE) || (stackAddr == nullptr)) {
         IDE_LOGE("Call rtGetStackBuffer to get stack data failed, coreType: %hhu coreId: %hu, ret: %d",
             coreType, coreId, static_cast<int32_t>(rtRet));
@@ -438,7 +444,7 @@ void DumpCore::DumpCoreStack(const rtBinHandle &binHandle, uint8_t coreType, uin
         .devAddr = reinterpret_cast<uint64_t>(stackAddr),
         .size = stackSize,
         .sectionIndex = 0,
-        .type = DfxTensorType::STACK,
+        .type = dumpStackType,
         .reserve = 0,
         .extraInfo = {.coreInfo = {ConvertCoreId(coreType, coreId)}}
     };
