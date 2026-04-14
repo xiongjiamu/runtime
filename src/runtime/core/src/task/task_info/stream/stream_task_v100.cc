@@ -69,28 +69,6 @@ void ConstructSqeForSetSqLockUnlockTask(TaskInfo* taskInfo, rtStarsSqe_t *const 
 #endif
 
 #if F_DESC("StreamActiveTask")
-rtError_t FreeFuncCallMemForStreamActiveTask(TaskInfo * const taskInfo)
-{
-    StreamActiveTaskInfo *streamActiveTask = &(taskInfo->u.streamactiveTask);
-    if (streamActiveTask->baseFuncCallSvmMem != nullptr) {
-        const auto dev = taskInfo->stream->Device_();
-        const rtError_t ret = dev->Driver_()->DevMemFree(streamActiveTask->baseFuncCallSvmMem, dev->Id_());
-        COND_RETURN_ERROR(ret != RT_ERROR_NONE, ret,
-            "Free func call svm mem free failed,retCode=%#x,dev_id=%u.", ret, dev->Id_());
-        streamActiveTask->baseFuncCallSvmMem = nullptr;
-        streamActiveTask->funcCallSvmMem = nullptr;
-        streamActiveTask->dfxPtr = nullptr;
-    }
-
-    streamActiveTask->funCallMemSize = 0UL;
-    return RT_ERROR_NONE;
-}
-
-void StreamActiveTaskUnInit(TaskInfo * const taskInfo)
-{
-    (void)FreeFuncCallMemForStreamActiveTask(taskInfo);
-}
-
 void ConstructSqeForStreamActiveTask(TaskInfo* taskInfo, rtStarsSqe_t * const command)
 {
     StreamActiveTaskInfo *streamActiveTask = &(taskInfo->u.streamactiveTask);
@@ -118,25 +96,6 @@ void ConstructSqeForStreamActiveTask(TaskInfo* taskInfo, rtStarsSqe_t * const co
         stream->Id_(), taskInfo->id, streamActiveTask->activeStreamId);
 }
 
-void PrintErrorInfoForStreamActiveTask(TaskInfo* taskInfo, const uint32_t devId)
-{
-    const uint32_t taskId = taskInfo->id;
-    const int32_t streamId = taskInfo->stream->Id_();
-    Stream *const reportStream = GetReportStream(taskInfo->stream);
-    if (taskInfo->stream->Device_()->IsStarsPlatform()) {
-        uint64_t dfx[8U];
-        (void)taskInfo->stream->Device_()->Driver_()->MemCopySync(dfx, sizeof(dfx), taskInfo->u.streamactiveTask.dfxPtr,
-            sizeof(dfx), RT_MEMCPY_DEVICE_TO_HOST);
-        RT_LOG(RT_LOG_ERROR, "stream_id=%u,task_id=%u,active_sq_id=%u,sqid=%" PRIu64 ",fsm_state=%" PRIu64
-            ",enable=%" PRIu64 ",head=%" PRIu64 ",tail=%" PRIu64, streamId, taskId,
-            taskInfo->u.streamactiveTask.activeStreamSqId,
-            dfx[0U] & 0xFFFU, dfx[0U] >> 32U, dfx[1U], dfx[2U] >> 48U, dfx[3U] >> 48U);
-    }
-
-    STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_GE,
-        "StreamActiveTask execute failed,device_id=%u,stream_id=%d,%s=%u",
-        devId, streamId, TaskIdDesc(), taskId);
-}
 #endif
 
 #if F_DESC("OverflowSwitchSetTask")
