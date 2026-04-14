@@ -64,7 +64,7 @@ static rtError_t CheckDynSizeValid(TaskInfo* taskInfo, const Kernel * const kern
     return CheckAndGetTotalShareMemorySize(kernel, aicTaskInfo->dynamicShareMemSize, aicTaskInfo->simtDcuSmSize);
 }
 
-static void SetArgsAix(const rtArgsEx_t * const argsInfo, TaskInfo * const taskInfo, DavidArgLoaderResult * const result)
+static void SetArgsAix(const rtArgsEx_t* const argsInfo, TaskInfo* const taskInfo, StarsArgLoaderResult* const result)
 {
     AicTaskInfo *aicTask = &(taskInfo->u.aicTaskInfo);
     aicTask->comm.argsSize = argsInfo->argsSize;
@@ -244,7 +244,7 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     Stream *stm, const uint32_t flag, const rtTaskCfgInfo_t * const cfgInfo)
 {
     uint32_t kernelType = 0U;
-    DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX, nullptr, nullptr};
+    StarsArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX, nullptr, nullptr};
     uint64_t addr1 = 0ULL;
     uint64_t addr2 = 0ULL;
     uint8_t mixType = NO_MIX;
@@ -345,7 +345,7 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
     NULL_PTR_RETURN_MSG_OUTER(progHandle, RT_ERROR_PROGRAM_NULL);
 
     uint32_t kernelType = 0U;
-    DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX, nullptr, nullptr};
+    StarsArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX, nullptr, nullptr};
     uint8_t mixType = static_cast<uint8_t>(NO_MIX);
     uint64_t addr1 = 0ULL;
     uint64_t addr2 = 0ULL;
@@ -476,7 +476,7 @@ rtError_t StreamLaunchKernelV2(Kernel * const kernel, const uint32_t coreDim, St
     uint64_t kernelPc2 = 0ULL;
     const uint8_t mixType = kernel->GetMixType();
     const uint32_t kernelType = kernel->KernelType_();
-    DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX, nullptr, nullptr};
+    StarsArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX, nullptr, nullptr};
     TaskInfo *kernelTask = nullptr;
 
     COND_RETURN_ERROR((extendAgrs == nullptr), RT_ERROR_INVALID_VALUE, "Launch kernel failed, extendAgrs is nullptr.");
