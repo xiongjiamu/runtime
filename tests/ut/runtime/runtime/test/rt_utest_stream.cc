@@ -40,6 +40,7 @@
 #include "capture_model_utils.hpp"
 #include "thread_local_container.hpp"
 #include "capture_adapt.hpp"
+#include "stream_task.h"
 using namespace testing;
 using namespace cce::runtime;
 
