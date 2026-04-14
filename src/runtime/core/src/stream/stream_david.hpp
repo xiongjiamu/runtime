@@ -89,7 +89,6 @@ private:
     Atomic<uint32_t> recordVersion_{0U};
     uint32_t publicQueueHead_{0U};
     uint32_t publicQueueTail_{0U};
-    void ReleaseStreamArgRes() override;
 };
 
 }  // namespace runtime

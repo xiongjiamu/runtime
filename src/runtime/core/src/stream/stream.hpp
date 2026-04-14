@@ -1581,7 +1581,7 @@ public:
     void *memContainOverflowAddr_{nullptr};
     bool isRecycleThreadProc_{false};
 protected:
-    virtual void ReleaseStreamArgRes();
+    void ReleaseStreamArgRes();
     StarsArgManager* argManage_{nullptr};
     bool isHasArgPool_{false};
     bool isCtrlStream_;
