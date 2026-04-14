@@ -12,6 +12,8 @@
 
 #include "driver.hpp"
 #include "stars.hpp"
+#include "task_info.hpp"
+#include "hwts.hpp"
 
 namespace cce {
 namespace runtime {
@@ -21,6 +23,8 @@ rtError_t SqLockUnlockTaskInit(TaskInfo* taskInfo, const bool isLock);
 rtError_t StreamActiveTaskInit(TaskInfo* taskInfo, const Stream * const stm);
 rtError_t ReConstructStreamActiveTaskFc(TaskInfo* taskInfo);
 void ToCommandBodyForStreamActiveTask(TaskInfo* taskInfo, rtCommand_t * const command);
+void StreamActiveTaskUnInit(TaskInfo * const taskInfo);
+void PrintErrorInfoForStreamActiveTask(TaskInfo* taskInfo, const uint32_t devId);
 rtError_t ActiveAicpuStreamTaskInit(TaskInfo* taskInfo, const uint64_t argsParam, const uint32_t argsSizeLen,
                                     const uint64_t func, const uint32_t kernelTypeId);
 void ToCmdBodyForActiveAicpuStreamTask(TaskInfo* const taskInfo, rtCommand_t *const command);
