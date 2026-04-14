@@ -36,7 +36,7 @@ rtError_t rtCntNotifyCreate(const int32_t deviceId, rtCntNotify_t * const cntNot
     const rtError_t error = apiInstance->CntNotifyCreate(deviceId, RtPtrToPtr<CountNotify **>(cntNotify));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     CountNotify *realCountNotify = static_cast<CountNotify *>(*cntNotify);
-    *cntNotify = reinterpret_cast<rtCntNotify_t>(realCountNotify->GetInnerHandle());
+    *cntNotify = RtPtrToPtr<rtCntNotify_t>(realCountNotify->GetInnerHandle());
     return error;
 }
 
@@ -48,7 +48,7 @@ rtError_t rtCntNotifyCreateWithFlag(const int32_t deviceId, rtCntNotify_t * cons
     const rtError_t error = apiInstance->CntNotifyCreate(deviceId, RtPtrToPtr<CountNotify **>(cntNotify), flags);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     CountNotify *realCountNotify = static_cast<CountNotify *>(*cntNotify);
-    *cntNotify = reinterpret_cast<rtCntNotify_t>(realCountNotify->GetInnerHandle());
+    *cntNotify = RtPtrToPtr<rtCntNotify_t>(realCountNotify->GetInnerHandle());
     return error;
 }
 

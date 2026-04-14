@@ -650,7 +650,7 @@ rtError_t rtEventCreateWithFlag(rtEvent_t *evt, uint32_t flag)
     TIMESTAMP_END(rtEventCreate);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     Event *realEvent = static_cast<Event *>(*evt);
-    *evt = reinterpret_cast<rtEvent_t>(realEvent->GetInnerHandle());
+    *evt = RtPtrToPtr<rtEvent_t>(realEvent->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
 
@@ -664,7 +664,7 @@ rtError_t rtEventCreateExWithFlag(rtEvent_t *evt, uint32_t flag)
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     Event *realEvent = static_cast<Event *>(*evt);
-    *evt = reinterpret_cast<rtEvent_t>(realEvent->GetInnerHandle());
+    *evt = RtPtrToPtr<rtEvent_t>(realEvent->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
 
@@ -1895,7 +1895,7 @@ rtError_t rtNotifyCreate(int32_t deviceId, rtNotify_t *notify)
     const rtError_t error = apiInstance->NotifyCreate(deviceId, RtPtrToPtr<Notify **>(notify));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     Notify *realNotify = static_cast<Notify *>(*notify);
-    *notify = reinterpret_cast<rtNotify_t>(realNotify->GetInnerHandle());
+    *notify = RtPtrToPtr<rtNotify_t>(realNotify->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
 
@@ -1910,7 +1910,7 @@ rtError_t rtNotifyCreateWithFlag(int32_t deviceId, rtNotify_t *notify, uint32_t 
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     Notify *realNotify = static_cast<Notify *>(*notify);
-    *notify = reinterpret_cast<rtNotify_t>(realNotify->GetInnerHandle());
+    *notify = RtPtrToPtr<rtNotify_t>(realNotify->GetInnerHandle());
 
     return ACL_RT_SUCCESS;
 }
@@ -4021,7 +4021,7 @@ rtError_t rtCtxGetCurrentDefaultStream(rtStream_t *stm)
     const rtError_t error = apiInstance->CtxGetCurrentDefaultStream(RtPtrToPtr<Stream **>(stm));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     Stream *realStream = static_cast<Stream *>(*stm);
-    *stm = (realStream == nullptr) ? nullptr : reinterpret_cast<rtStream_t>(realStream->GetInnerHandle());
+    *stm = (realStream == nullptr) ? nullptr : RtPtrToPtr<rtStream_t>(realStream->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
 
