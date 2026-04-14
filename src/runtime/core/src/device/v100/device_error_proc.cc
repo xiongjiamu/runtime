@@ -44,21 +44,22 @@ uint16_t GetMteErrWaitCount()
 
 void MteErrorProc(const TaskInfo * const errTaskPtr, const Device * const dev, const int32_t errorCode, bool &hasSpecialErrorCode)
 {
-    UNUSED(dev);
     UNUSED(errorCode);
-    UNUSED(hasSpecialErrorCode);
     if ((errTaskPtr->stream != nullptr) && (errTaskPtr->stream->Context_() != nullptr) &&
         (errTaskPtr->stream->Device_() != nullptr)) {
         (RtPtrToUnConstPtr<TaskInfo *>(errTaskPtr))->stream->SetAbortStatus(errorCode);
         (RtPtrToUnConstPtr<TaskInfo *>(errTaskPtr))->stream->Context_()->SetFailureError(errorCode);
         (RtPtrToUnConstPtr<TaskInfo *>(errTaskPtr))->stream->Device_()->SetDeviceStatus(errorCode);
     }
+    SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, hasSpecialErrorCode);
 }
 
 void SetDeviceFaultTypeByErrorType(const Device * const dev, const rtErrorType errorType, bool &hasSpecialErrorCode)
 {
-    UNUSED(dev);
     UNUSED(errorType);
+    if (!HasMemUceErr(dev->Id_(), g_mulBitEccEventId)) {
+        (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
+    }
     hasSpecialErrorCode = true;
 }
  
