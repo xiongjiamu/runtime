@@ -41,11 +41,11 @@ set(_cmake_arg_version_info "${VERSION_INFO}")
 #include(${RUNTIME_DIR}/cmake/third_party/protobuf.cmake)
 #include(${RUNTIME_DIR}/cmake/third_party/json.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/acl_compat.cmake)
-include(${RUNTIME_DIR}/cmake/third_party/csec.cmake)
+#include(${RUNTIME_DIR}/cmake/third_party/csec.cmake)
 
 add_cann_third_party(protobuf)
 add_cann_third_party(json)
-#add_cann_third_party(csec)
+add_cann_third_party(csec)
 
 include(version.cmake)
 check_cann_pkg_build_deps("npu-runtime")
