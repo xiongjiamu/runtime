@@ -106,14 +106,14 @@ public:
         return name_;
     }
 
-    void SetKernelType_(const uint32_t kernelType)
+    void SetAicpuKernelType_(const uint32_t type)
     {
-        kernelType_ = kernelType;
+        aicpuKernelType_ = type;
     }
 
-    uint32_t KernelType_() const
+    uint32_t GetAicpuKernelType_() const
     {
-        return kernelType_;
+        return aicpuKernelType_;
     }
 
     void SetKernelAttrType(const rtKernelAttrType kernelAttrType)
@@ -416,7 +416,7 @@ public:
     }
 private:
     Program *program_;
-    uint32_t kernelType_;   // TODO 待删除
+    uint32_t aicpuKernelType_;
     rtKernelAttrType kernelAttrType_ = static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID); //当前是kernel launch劫持用的，后续可以用于sqe填写
     const void *stubFun_;
     std::string name_;
@@ -525,7 +525,7 @@ private:
 
 rtError_t GetPrefetchCnt(const Program *prog, Kernel * const kernel);
 
-rtError_t GetPrefetchCntAndMixTypeWithKernel(const Kernel * const kernelPtr, uint32_t machine,
+rtError_t GetPrefetchCntAndMixTypeWithKernel(const Kernel * const kernelPtr,
     uint32_t &icachePrefetchCnt1, uint32_t &icachePrefetchCnt2, uint8_t &mixType);
 }
 }

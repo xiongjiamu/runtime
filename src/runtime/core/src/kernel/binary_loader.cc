@@ -37,32 +37,6 @@ BinaryLoader::BinaryLoader(const void * const data, const uint64_t length,
     this->binaryBuffer_ = const_cast<void *>(data);
 }
 
-static uint32_t Magic2Machine(const uint32_t magic)
-{
-    uint32_t machine = Program::MACH_INVALID_CPU;
-    switch (magic) {
-        case RT_DEV_BINARY_MAGIC_ELF: {
-            if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_KERNEL_BINARY_MACHINE_CVMIX)) {
-                machine = Program::MACH_AI_CVMIX;
-            } else {
-                machine = Program::MACH_AI_CORE;
-            }
-            break;
-        }
-        case RT_DEV_BINARY_MAGIC_ELF_AICUBE:
-            machine = Program::MACH_AI_CORE;
-            break;
-        case RT_DEV_BINARY_MAGIC_ELF_AIVEC:
-            machine = Program::MACH_AI_VECTOR;
-            break;
-        default:
-            RT_LOG(RT_LOG_ERROR, "Invalid magic: %#x should be {%#x, %#x, %#x}", magic, RT_DEV_BINARY_MAGIC_ELF,
-                RT_DEV_BINARY_MAGIC_ELF_AICUBE, RT_DEV_BINARY_MAGIC_ELF_AIVEC);
-            break;
-    }
-    return machine;
-}
-
 static uint32_t ConvertMagic(const std::string &magicStr)
 {
     if (magicStr == "RT_DEV_BINARY_MAGIC_ELF") {

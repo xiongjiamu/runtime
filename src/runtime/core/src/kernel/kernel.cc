@@ -353,7 +353,7 @@ void KernelTable::ResetAllKernelNameId()
     kernelMapLock_.Unlock();
 }
 
-rtError_t GetPrefetchCntAndMixTypeWithKernel(const Kernel * const kernelPtr, uint32_t machine,
+rtError_t GetPrefetchCntAndMixTypeWithKernel(const Kernel * const kernelPtr,
     uint32_t &icachePrefetchCnt1, uint32_t &icachePrefetchCnt2, uint8_t &mixType)
 {
     // 32KB, K=1024. aicore can prefetch 32KB at most.
@@ -364,10 +364,6 @@ rtError_t GetPrefetchCntAndMixTypeWithKernel(const Kernel * const kernelPtr, uin
     constexpr uint32_t aicpuIcachePrefetchSizeMax = 0U;
     icachePrefetchCnt2 = 0U;
 
-    if (machine == Program::MACH_AI_MIX_KERNEL) {
-        machine = kernelPtr->KernelType_();
-    }
-
     uint32_t restSize1 = 0U;
     uint32_t restSize2 = 0U;
     kernelPtr->GetKernelLength(restSize1, restSize2);
@@ -375,32 +371,23 @@ rtError_t GetPrefetchCntAndMixTypeWithKernel(const Kernel * const kernelPtr, uin
 
     uint32_t prefetchMaxSize1 = 0U;
     uint32_t prefetchMaxSize2 = 0U;
-    if (mixType == static_cast<uint8_t>(MIX_AIC)) {
-        prefetchMaxSize1 = aicoreIcachePrefetchSizeMax;
-    } else if (mixType == static_cast<uint8_t>(MIX_AIV)) {
-        prefetchMaxSize1 = aivectorIcachePrefetchSizeMax;
-    } else if (mixType == static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIC) ||
-               mixType == static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIV)) {
-        prefetchMaxSize1 = aicoreIcachePrefetchSizeMax;
-        prefetchMaxSize2 = aivectorIcachePrefetchSizeMax;
-    } else {
-        switch (machine) {
-            case Program::MACH_AI_CPU:
-                prefetchMaxSize1 = aicpuIcachePrefetchSizeMax;
-                break;
-            case Program::MACH_AI_CORE:
-                prefetchMaxSize1 = aicoreIcachePrefetchSizeMax;
-                break;
-            case Program::MACH_AI_CVMIX:
-                prefetchMaxSize1 = aicoreIcachePrefetchSizeMax;
-                break;
-            case Program::MACH_AI_VECTOR:
-                prefetchMaxSize1 = aivectorIcachePrefetchSizeMax;
-                break;
-            default:
-                RT_LOG(RT_LOG_ERROR, "get prefetch cnt failed, machine=%u.", machine);
-                return RT_ERROR_INVALID_VALUE;
-        }
+    switch (kernelPtr->GetKernelAttrType()) {
+        case RT_KERNEL_ATTR_TYPE_AICPU:
+            prefetchMaxSize1 = aicpuIcachePrefetchSizeMax;
+            break;
+        case RT_KERNEL_ATTR_TYPE_AICORE:
+        case RT_KERNEL_ATTR_TYPE_CUBE:
+            prefetchMaxSize1 = aicoreIcachePrefetchSizeMax;
+            break;
+        case RT_KERNEL_ATTR_TYPE_VECTOR:
+            prefetchMaxSize1 = aivectorIcachePrefetchSizeMax;
+        case RT_KERNEL_ATTR_TYPE_MIX:
+            prefetchMaxSize1 = aicoreIcachePrefetchSizeMax;
+            prefetchMaxSize2 = aivectorIcachePrefetchSizeMax;
+            break;
+        default:
+            RT_LOG(RT_LOG_ERROR, "get prefetch cnt failed, kernelAttrType=%u.", kernelPtr->GetKernelAttrType());
+            return RT_ERROR_INVALID_VALUE;
     }
     // Icache_prefetch_cnt:aic aiv prefetch instruction length, the unit is 2KB, K=1024
     constexpr uint32_t prefetchUnits = 2048U;

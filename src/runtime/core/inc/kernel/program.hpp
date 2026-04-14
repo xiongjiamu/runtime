@@ -82,7 +82,7 @@ public:
     static constexpr uint32_t PROGRAM_MEM_DDR  = 0U;
     static constexpr uint32_t PROGRAM_MEM_FAST = 1U;
 
-    explicit Program(const uint32_t progMachine = MACH_AI_CORE);
+    explicit Program(const rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE);
     ~Program() override;
 
     // derenference for force free
@@ -399,8 +399,8 @@ private:
 
 class PlainProgram : public Program {
 public:
-    explicit PlainProgram(const uint32_t machine = MACH_AI_CORE);
-    explicit PlainProgram(const KernelRegisterType kernelRegType, const uint32_t machine = MACH_AI_CPU);
+    explicit PlainProgram(const rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE);
+    explicit PlainProgram(const KernelRegisterType kernelRegType, const rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICPU);
     ~PlainProgram() override;
     uint32_t SymbolOffset(const void * const symbol, uint32_t &length) override;
     void KernelContent(const void * const symbol, rtKernelContent *info) override;
@@ -421,7 +421,7 @@ public:
 
 class ElfProgram : public Program {
 public:
-    explicit ElfProgram(const uint32_t machine = MACH_AI_CORE);
+    explicit ElfProgram(const rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE);
     ~ElfProgram() override;
     uint32_t SymbolOffset(const void * const symbol, uint32_t &length) override;
     void KernelContent(const void * const symbol, rtKernelContent *info) override;
