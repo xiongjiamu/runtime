@@ -44,21 +44,37 @@ uint16_t GetMteErrWaitCount()
 
 void MteErrorProc(const TaskInfo * const errTaskPtr, const Device * const dev, const int32_t errorCode, bool &hasSpecialErrorCode)
 {
-    UNUSED(dev);
     UNUSED(errorCode);
-    UNUSED(hasSpecialErrorCode);
     if ((errTaskPtr->stream != nullptr) && (errTaskPtr->stream->Context_() != nullptr) &&
         (errTaskPtr->stream->Device_() != nullptr)) {
         (RtPtrToUnConstPtr<TaskInfo *>(errTaskPtr))->stream->SetAbortStatus(errorCode);
         (RtPtrToUnConstPtr<TaskInfo *>(errTaskPtr))->stream->Context_()->SetFailureError(errorCode);
         (RtPtrToUnConstPtr<TaskInfo *>(errTaskPtr))->stream->Device_()->SetDeviceStatus(errorCode);
     }
+    SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, hasSpecialErrorCode);
 }
 
 void SetDeviceFaultTypeByErrorType(const Device * const dev, const rtErrorType errorType, bool &hasSpecialErrorCode)
 {
-    UNUSED(dev);
     UNUSED(errorType);
+    constexpr uint32_t maxFaultNum = 128U;
+    rtDmsFaultEvent *faultEventInfo = new (std::nothrow)rtDmsFaultEvent[maxFaultNum];
+    COND_RETURN_VOID((faultEventInfo == nullptr), "new rtDmsFaultEvent failed.");
+    const size_t totalSize = maxFaultNum * sizeof(rtDmsFaultEvent);
+    (void)memset_s(faultEventInfo, totalSize, 0, totalSize);
+
+    const std::function<void()> releaseFunc = [&faultEventInfo]() { DELETE_A(faultEventInfo); };
+    ScopeGuard faultEventInfoRelease(releaseFunc);
+    uint32_t eventCount = 0U;
+    rtError_t error = GetDeviceFaultEvents(dev->Id_(), faultEventInfo, eventCount, maxFaultNum);
+    if (error != RT_ERROR_NONE) {
+        return;
+    }
+
+    if ((!IsHitBlacklist(faultEventInfo, eventCount, g_mulBitEccEventId)) && (!IsSmmuFault(dev->Id_()))) {
+        RT_LOG(RT_LOG_DEBUG, "devid=%u, set HBM_UCE_ERROR", dev->Id_());
+        (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
+    }
     hasSpecialErrorCode = true;
 }
  
