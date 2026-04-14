@@ -10,7 +10,7 @@
 
 #include "api_impl_david.hpp"
 #include "ccu_stream.hpp"
-#include "internal.h"
+#include "runtime_handle_guard.h"
 #include "context.hpp"
 #include "stream_c.hpp"
 #include "aix_c.hpp"

@@ -18,7 +18,7 @@
 #include "context.hpp"
 #include "device.hpp"
 #include "task.hpp"
-#include "internal.h"
+#include "runtime_handle_guard.h"
 
 namespace cce {
 namespace runtime {

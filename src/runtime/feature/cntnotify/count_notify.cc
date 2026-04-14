@@ -9,7 +9,7 @@
  */
 
 #include "count_notify.hpp"
-#include "internal.h"
+#include "runtime_handle_guard.h"
 #include "device.hpp"
 #include "osal.hpp"
 #include "runtime.hpp"
