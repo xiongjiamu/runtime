@@ -2084,7 +2084,7 @@ rtError_t rtLabelCreateV2(rtLabel_t *lbl, rtModel_t mdl)
     const rtError_t error = apiInstance->LabelCreate(RtPtrToPtr<Label **>(lbl), realModel);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     Label *realLabel = RtPtrToPtr<Label *>(*lbl);
-    *lbl = RtPtrToPtr<rtLabel_t>(realLabel->GetInnerHandle());
+    *lbl = ExportEmbeddedHandle<rtLabel_t>(realLabel);
     return ACL_RT_SUCCESS;
 }
 
@@ -2277,7 +2277,7 @@ rtError_t rtLabelCreateExV2(rtLabel_t *lbl, rtModel_t mdl, rtStream_t stm)
         static_cast<Stream *>(stm));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     Label *realLabel = RtPtrToPtr<Label *>(*lbl);
-    *lbl = RtPtrToPtr<rtLabel_t>(realLabel->GetInnerHandle());
+    *lbl = ExportEmbeddedHandle<rtLabel_t>(realLabel);
     return ACL_RT_SUCCESS;
 }
 
