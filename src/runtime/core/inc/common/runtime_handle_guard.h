@@ -104,15 +104,11 @@ inline void ResetEmbeddedInnerHandle(T *realObj)
 
 // Validate object
 template <typename T>
-rtError_t GetValidatedObject(void *handle, T *&outRealObj, bool defaultObject = false)
+rtError_t GetValidatedObject(void *handle, T *&outRealObj)
 {
     if (handle == nullptr) {
-        if (defaultObject) {
-            outRealObj = nullptr; // support default object
-            return RT_ERROR_NONE;
-        }
-        RT_LOG(RT_LOG_ERROR, "Check param failed, handle can not be null.");
-        return RT_ERROR_INVALID_VALUE;
+        outRealObj = nullptr;
+        return RT_ERROR_NONE;
     }
     constexpr uint64_t expectedMagic = RtMagicTraits<T>::value;
     const rtError_t ret = ValidateInnerObject(handle, expectedMagic);
@@ -124,11 +120,11 @@ rtError_t GetValidatedObject(void *handle, T *&outRealObj, bool defaultObject = 
     return RT_ERROR_NONE;
 }
 
-#define RT_VALIDATE_AND_UNWRAP_OBJECT(_handle, _Type, _outPtr, ...)           \
+#define RT_VALIDATE_AND_UNWRAP_OBJECT(_handle, _Type, _outPtr)             \
     _Type *_outPtr = nullptr;                                              \
     do {                                                                   \
         const rtError_t _ret =                                             \
-            cce::runtime::GetValidatedObject<_Type>((_handle), (_outPtr), ##__VA_ARGS__); \
+            cce::runtime::GetValidatedObject<_Type>((_handle), (_outPtr)); \
         if (_ret != RT_ERROR_NONE) {                                       \
             ERROR_RETURN_WITH_EXT_ERRCODE(_ret);                           \
         }                                                                  \
