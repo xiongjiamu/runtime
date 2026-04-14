@@ -89,7 +89,7 @@ set(common_src_files
     ${RUNTIME_CORE_DIR}/src/common/rt_log.cc
     ${RUNTIME_CORE_DIR}/src/common/dev_info_manage.cc
     ${RUNTIME_CORE_DIR}/src/common/global_state_manager.cc
-    ${RUNTIME_CORE_DIR}/src/common/internal.cc
+    ${RUNTIME_CORE_DIR}/src/common/runtime_handle_guard.cc
     ${RUNTIME_CORE_DIR}/src/common/register_memory.cc
 )
 
