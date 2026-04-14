@@ -82,7 +82,7 @@ public:
     static constexpr uint32_t PROGRAM_MEM_DDR  = 0U;
     static constexpr uint32_t PROGRAM_MEM_FAST = 1U;
 
-    explicit Program(const uint32_t progMachine = MACH_AI_CORE);
+    explicit Program(const rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE);
     ~Program() override;
 
     // derenference for force free
@@ -276,6 +276,11 @@ public:
         return kernelNameMap_;
     }
 
+    void SetDefaultKernelAttrType(rtKernelAttrType type)
+    {
+        defaultBinaryType_ = type;
+    }
+
     rtError_t Register(const void *data, const uint64_t length, const bool isLoadFromFile = false);
     // register only cpu kernel by json
     rtError_t RegisterCpuKernel(const std::vector<CpuKernelInfo> &kernelInfos);
@@ -349,7 +354,6 @@ public:
     rtKernelArray_t *KernelTable_;
     uint32_t kernelCount_;
     uint32_t kernelPos_;
-    bool isSupportMix_;     // TODO 待删除
     void *binary_;
     uint64_t binarySize_;
     uint32_t machine_;
@@ -395,8 +399,8 @@ private:
 
 class PlainProgram : public Program {
 public:
-    explicit PlainProgram(const uint32_t machine = MACH_AI_CORE);
-    explicit PlainProgram(const KernelRegisterType kernelRegType, const uint32_t machine = MACH_AI_CPU);
+    explicit PlainProgram(const rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE);
+    explicit PlainProgram(const KernelRegisterType kernelRegType, const rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICPU);
     ~PlainProgram() override;
     uint32_t SymbolOffset(const void * const symbol, uint32_t &length) override;
     void KernelContent(const void * const symbol, rtKernelContent *info) override;
@@ -417,7 +421,7 @@ public:
 
 class ElfProgram : public Program {
 public:
-    explicit ElfProgram(const uint32_t machine = MACH_AI_CORE);
+    explicit ElfProgram(const rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE);
     ~ElfProgram() override;
     uint32_t SymbolOffset(const void * const symbol, uint32_t &length) override;
     void KernelContent(const void * const symbol, rtKernelContent *info) override;
@@ -455,11 +459,6 @@ public:
     uint32_t GetKernelsCount()
     {
         return elfData_->kernel_num;
-    }
-
-    bool ContainsAscendMeta() const
-    {
-        return elfData_->containsAscendMeta;
     }
 
     uint32_t GetElfMagic() const
@@ -500,7 +499,6 @@ private:
     rtElfData *elfData_;
     RtKernel *kernels_;
     uint32_t magic_;
-    rtKernelAttrType defaultBinaryType_;
 };
 }
 }

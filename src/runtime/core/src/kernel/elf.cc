@@ -20,7 +20,6 @@ namespace {
 constexpr int32_t ELF_SUCCESS = 0;
 constexpr int32_t ELF_FAIL = 1;
 const std::string ELF_SECTION_DATA = ".data";
-const std::string ELF_SECTION_CCE_KERNEL_META_DATA = "__CCE_KernelMetaData";
 const std::string ELF_SECTION_PREFIX_ASCEND_META = ".ascend.meta.";
 const std::string ELF_SECTION_ASCEND_META = ".ascend.meta";
 const std::string ELF_SECTION_ASCEND_STACK_SIZE_RECORD  = ".ascend.stack.size.record";
@@ -782,12 +781,7 @@ static void ParseKernelMetaData(rtElfData * const elfData, Elf_Internal_Shdr *se
         RT_LOG(RT_LOG_INFO, "dataFlag=%u", elfData->dataFlag);
     }
     RT_LOG(RT_LOG_INFO, "section name = %s.", stringTab.c_str());
-    if (stringTab.compare(ELF_SECTION_CCE_KERNEL_META_DATA) == 0) {
-        uint32_t *degenerateFlag = RtPtrToPtr<uint32_t *>(RtPtrToPtr<uint8_t *>(elfData->obj_ptr_origin) +
-            section->sh_offset);
-        elfData->degenerateFlag = static_cast<bool>(*degenerateFlag);
-        RT_LOG(RT_LOG_DEBUG, "Get degenerate symbol value is %u", *degenerateFlag);
-    } else if (stringTab.find(ELF_SECTION_PREFIX_ASCEND_META) != std::string::npos) {
+    if (stringTab.find(ELF_SECTION_PREFIX_ASCEND_META) != std::string::npos) {
         std::string kernelName;
         const size_t kernelNameLen = stringTab.size() - ELF_SECTION_PREFIX_ASCEND_META.size();
         if (unlikely((kernelNameLen >= static_cast<size_t>(NAME_MAX_LENGTH))) || (kernelNameLen == 0U)) {

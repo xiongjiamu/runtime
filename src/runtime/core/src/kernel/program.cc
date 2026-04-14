@@ -937,8 +937,14 @@ rtError_t ElfProgram::ParserBinary()
     const Runtime * const rtInstance = Runtime::Instance();
     const rtChipType_t chipType = rtInstance->GetChipType();
     if (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_ELF_AICPU_MACHINE)) {
-        machine_ = (elfData_->elf_header.e_machine == 183U) ? MACH_AI_CPU : MACH_AI_CORE; // 183:aicpu machine
+        if (elfData_->elf_header.e_machine == 183U) { // 183:aicpu machine
+            SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_AICPU);
+        } else {
+            SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_AICORE);
+        }
     }
+
+    SetMachine(elfData_->elf_header.e_machine);
 
     if (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_ELF_16K_STACK)) {
         SetStackSize(elfData_->stackSize);
@@ -1923,10 +1929,11 @@ Kernel *ElfProgram::BuildNewKernel(const std::string tripKernelName, const RtKer
         tilingKey = metaInfo->functionEntry;
     }
 
-    Kernel *kernelObj = new (std::nothrow) Kernel(nullptr, tripKernelName.c_str(), tilingKey, this,
+    Kernel *kernelObj = new (std::nothrow) Kernel(tripKernelName.c_str(), this, kernelAttrType
         static_cast<uint32_t>(elfkernelInfo->offset), 0U, mixType);
     COND_RETURN_ERROR((kernelObj == nullptr), nullptr, "allocate new Kernel failed");
 
+    kernelObj->TilingKey = tilingKey;
     // set other attrs
     SetKernelAttribute(elfkernelInfo, kernelObj, kernelAttrType);
     (void)GetPrefetchCnt(static_cast<Program *>(this), kernelObj);
@@ -1974,6 +1981,8 @@ rtError_t ElfProgram::MergeKernel(const RtKernel * const elfkernelInfo, Kernel *
         oldKernel->SetOffset2(static_cast<uint32_t>(elfkernelInfo->offset));
         oldKernel->SetKernelLength2(static_cast<uint32_t>(elfkernelInfo->length));
         oldKernel->SetMinStackSize2(metaInfo->minStackSize);
+
+        // kernelVfType && shareMemSize is used for smit, need set value with aiv kernel
         oldKernel->SetKernelVfType_(metaInfo->kernelVfType);
         oldKernel->SetShareMemSize_(metaInfo->shareMemSize);
     }
@@ -2035,8 +2044,4 @@ rtError_t ElfProgram::RegisterAllKernelCommon(void)
             "Add kernel failed, retCode=%#x.", static_cast<uint32_t>(error));
     }
     return RT_ERROR_NONE;
-}
-
-
-}
 }
