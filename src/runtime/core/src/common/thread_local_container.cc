@@ -122,11 +122,13 @@ void GlobalContainer::SetSocVersion(const std::string &socVersion)
 
 std::string GlobalContainer::GetHardwareSocVersion(void)
 {
+    const std::lock_guard<std::mutex> lock(socVersionMutex_);
     return hardwareSocVersion_;
 }
 
 void GlobalContainer::SetHardwareSocVersion(const std::string &socVersion)
 {
+    const std::lock_guard<std::mutex> lock(socVersionMutex_);
     hardwareSocVersion_ = socVersion;
 }
 
