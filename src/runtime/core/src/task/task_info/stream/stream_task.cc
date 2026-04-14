@@ -419,6 +419,20 @@ rtError_t ActiveAicpuStreamTaskInit(TaskInfo* taskInfo, const uint64_t argsParam
     return RT_ERROR_NONE;
 }
 
+void ToCmdBodyForActiveAicpuStreamTask(TaskInfo* const taskInfo, rtCommand_t *const command)
+{
+    command->u.kernelTask.priority = taskInfo->stream->Priority();
+    command->u.kernelTask.L2_size = 0U;
+    command->u.kernelTask.L2PreloadCtrl = 0UL;
+    command->u.kernelTask.funcPtr = taskInfo->u.activeAicpuStreamTask.funcName;
+    command->u.kernelTask.funcDesc = taskInfo->u.activeAicpuStreamTask.args;
+    command->u.kernelTask.literalSrcAddr = 0UL;
+    command->u.kernelTask.literalDstBase = taskInfo->u.activeAicpuStreamTask.kernelType;
+    command->u.kernelTask.literalSize = taskInfo->u.activeAicpuStreamTask.argsSize;
+    command->u.kernelTask.blockDim = 1U;
+    command->u.kernelTask.l2PreloadVirAddr = MAX_UINT32_NUM >> 6U; // move right 6 bits
+}
+
 #endif
 
 #if F_DESC("OverflowSwitchSetTask")
