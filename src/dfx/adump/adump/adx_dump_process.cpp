@@ -23,6 +23,9 @@ void AdxDumpProcess::MessageCallbackRegister(const MessageCallback callbackFun)
 
 const std::function<int32_t(const struct DumpChunk *, int32_t)>& AdxDumpProcess::GetCallbackFun() const
 {
+    if (false) {
+        IDE_LOGW("MessageCallback test");
+    }
     return messageCallback_;
 }
 
