@@ -168,6 +168,7 @@ void SetStarsResultForDavinciTask(TaskInfo* taskInfo, const rtLogicCqReport_t &l
                 taskInfo->errorCode = TS_ERROR_AICPU_HCCL_OP_RETRY_FAILED;
             } else {
                 if (HasMteErr(taskInfo->stream->Device_())) {
+                    // aicpu 和 notify 处理公共逻辑
                     taskInfo->errorCode = TS_ERROR_SDMA_POISON_ERROR;
                 } else if (!HasMemUceErr(taskInfo->stream->Device_()->Id_())) {
                     taskInfo->errorCode = TS_ERROR_SDMA_LINK_ERROR;
