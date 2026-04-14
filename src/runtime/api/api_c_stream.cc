@@ -82,7 +82,7 @@ rtError_t rtStreamCreateWithFlags(rtStream_t *stm, int32_t priority, uint32_t fl
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     Stream *realStream = static_cast<Stream *>(*stm);
-    *stm = (realStream == nullptr) ? nullptr : reinterpret_cast<rtStream_t>(realStream->GetInnerHandle());
+    *stm = (realStream == nullptr) ? nullptr : RtPtrToPtr<rtStream_t>(realStream->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
 
@@ -540,7 +540,7 @@ RTS_API rtError_t rtStreamCreateByGrp(rtStream_t *stm, int32_t priority, uint32_
     TIMESTAMP_END(rtStreamCreateByGrp);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     Stream *realStream = static_cast<Stream *>(*stm);
-    *stm = (realStream == nullptr) ? nullptr : reinterpret_cast<rtStream_t>(realStream->GetInnerHandle());
+    *stm = (realStream == nullptr) ? nullptr : RtPtrToPtr<rtStream_t>(realStream->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
 

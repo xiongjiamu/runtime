@@ -55,7 +55,7 @@ rtError_t rtsEventCreate(rtEvent_t *evt, uint64_t flag)
     TIMESTAMP_END(rtsEventCreate);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     Event *realEvent = static_cast<Event *>(*evt);
-    *evt = reinterpret_cast<rtEvent_t>(realEvent->GetInnerHandle());
+    *evt = RtPtrToPtr<rtEvent_t>(realEvent->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
 
@@ -72,7 +72,7 @@ rtError_t rtsEventCreateEx(rtEvent_t *evt, uint64_t flag)
     const rtError_t error = apiInstance->EventCreateEx(RtPtrToPtr<Event **>(evt), flag);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     Event *realEvent = static_cast<Event *>(*evt);
-    *evt = reinterpret_cast<rtEvent_t>(realEvent->GetInnerHandle());
+    *evt = RtPtrToPtr<rtEvent_t>(realEvent->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
 
@@ -157,7 +157,7 @@ rtError_t rtsNotifyCreate(rtNotify_t *notify, uint64_t flag)
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     Notify *realNotify = static_cast<Notify *>(*notify);
-    *notify = reinterpret_cast<rtNotify_t>(realNotify->GetInnerHandle());
+    *notify = RtPtrToPtr<rtNotify_t>(realNotify->GetInnerHandle());
     return ACL_RT_SUCCESS;
 }
 
