@@ -55,6 +55,7 @@
 #include "task_info.hpp"
 #include "printf.hpp"
 #include "cmo_task.h"
+#include "stream_task.h"
 
 using namespace testing;
 using namespace cce::runtime;
