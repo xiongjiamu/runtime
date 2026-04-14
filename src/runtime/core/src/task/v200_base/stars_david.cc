@@ -1161,7 +1161,6 @@ static void ConstructDavidMixSqeForDavinciTask(TaskInfo *taskInfo, rtDavidSqe_t 
     RT_LOG(RT_LOG_INFO, "set cfgInfo schemMode=%u, sqe_schem=%u, taskType=%u, ratio=%u, mix=%u, loose=%u, piMix=%u,"
         "aivSimtDcuSmSize=%u, featureFlag=0x%x.", schemMode, sqe->schem, taskInfo->type, sqe->ratio,
         sqe->mix, sqe->loose, sqe->piMix, sqe->aivSimtDcuSmSize, sqe->featureFlag);
-
     PrintDavidSqe(command, "MIX Task");
 
     return;
@@ -1170,10 +1169,10 @@ static void ConstructDavidMixSqeForDavinciTask(TaskInfo *taskInfo, rtDavidSqe_t 
 static void ConstructDavidAicAivSqeForDavinciTask(TaskInfo * const taskInfo, rtDavidSqe_t * const command,
     uint64_t sqBaseAddr)
 {
-    RT_LOG(RT_LOG_INFO, "DavinciKernelTask::ConstructSqe, type=%u.", taskInfo->type);
     AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
     const uint8_t mixType = (aicTaskInfo->kernel != nullptr) ? aicTaskInfo->kernel->GetMixType() :
         static_cast<uint8_t>(NO_MIX);
+    RT_LOG(RT_LOG_INFO, "DavinciKernelTask::ConstructSqe, type=%u, mixType=%hhu.", taskInfo->type, mixType);
     if (mixType != NO_MIX) {
         ConstructDavidMixSqeForDavinciTask(taskInfo, command, sqBaseAddr);
     } else {
