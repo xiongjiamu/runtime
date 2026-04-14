@@ -55,7 +55,7 @@ struct rtInnerObject {
     void *object;
 };
 
-const char *GetResourceNameByMagic(const uint64_t magic)
+static inline const char *GetResourceNameByMagic(const uint64_t magic)
 {
     switch (magic) {
         case RT_STREAM_MAGIC:
@@ -124,7 +124,7 @@ rtError_t GetValidatedObject(void *handle, T *&outRealObj, bool defaultObject = 
     return RT_ERROR_NONE;
 }
 
-#define RT_GET_AND_VALIDATE_OBJECT(_handle, _Type, _outPtr, ...)           \
+#define RT_VALIDATE_AND_UNWRAP_OBJECT(_handle, _Type, _outPtr, ...)           \
     _Type *_outPtr = nullptr;                                              \
     do {                                                                   \
         const rtError_t _ret =                                             \
