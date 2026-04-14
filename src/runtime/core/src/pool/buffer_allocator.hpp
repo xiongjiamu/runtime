@@ -11,6 +11,9 @@
 #define CCE_RUNTIME_BUFFER_ALLOCATOR_HPP
 
 #include <cmath>
+#include <atomic>
+#include <mutex>
+#include <condition_variable>
 #include "bitmap.hpp"
 #include "securec.h"
 
@@ -120,6 +123,12 @@ private:
     const FreeFuncPtr freeFunc_;
     std::atomic<bool> allocFuncState_;
     Bitmap *hugeBitmap_{nullptr};
+    std::atomic<uint32_t> refCount_;
+    std::mutex dtorMutex_;
+    std::mutex poolMutex_;
+    std::condition_variable poolCond_;
+    std::mutex hugeBitmapMutex_;
+    bool isDestructing_;
 };
 }
 }
