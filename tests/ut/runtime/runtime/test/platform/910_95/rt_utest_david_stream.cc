@@ -48,7 +48,7 @@
 #include "aix_c.hpp"
 #include "aicpu_c.hpp"
 #include "thread_local_container.hpp"
-#include "config_define.hpp"
+#include "../../rt_utest_config_define.hpp"
 #include "event_c.hpp"
 #include "api_impl_david.hpp"
 #include "api_error.hpp"
