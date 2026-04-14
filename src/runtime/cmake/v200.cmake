@@ -532,8 +532,10 @@ macro(add_runtime_v200_library target_name)
     )
 
     target_compile_options(${target_name} PRIVATE
-        $<$<CONFIG:Debug>:-O0>
-        $<$<NOT:$<CONFIG:Debug>>:-O3>
+        # $<$<CONFIG:Debug>:-O0>
+        # $<$<NOT:$<CONFIG:Debug>>:-O3>
+        -g
+        -O0
         -fvisibility=hidden
         -fno-common
         -fno-strict-aliasing
@@ -640,8 +642,10 @@ macro(add_runtime_v201_library target_name)
     )
 
     target_compile_options(${target_name} PRIVATE
-        $<$<CONFIG:Debug>:-O0>
-        $<$<NOT:$<CONFIG:Debug>>:-O3>
+        # $<$<CONFIG:Debug>:-O0>
+        # $<$<NOT:$<CONFIG:Debug>>:-O3>
+        -g
+        -O0
         -fvisibility=hidden
         -fno-common
         -fno-strict-aliasing
