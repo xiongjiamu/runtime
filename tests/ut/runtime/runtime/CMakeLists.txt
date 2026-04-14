@@ -180,6 +180,7 @@ set(runtimeut_src_common_list
     ${TOP_DIR}/src/runtime/core/src/common/dev_info_manage.cc
     ${TOP_DIR}/src/runtime/core/src/common/global_state_manager.cc
     ${TOP_DIR}/src/runtime/core/src/common/register_memory.cc
+    ${TOP_DIR}/src/runtime/core/src/common/runtime_handle_guard.cc
 )
 
 set(runtimeut_platform_list
