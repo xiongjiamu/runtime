@@ -1265,14 +1265,14 @@ void ElfProgram::SetKernelAttribute(const RtKernel * const kernel, Kernel * cons
     kernelObj->SetDfxAddr(metaInfo->dfxAddr);
     kernelObj->SetElfDataFlag(metaInfo->elfDataFlag);
     kernelObj->SetKernelLength1(static_cast<uint32_t>(kernel->length));
-    kernelObj->SetMinStackSize1(kernel->minStackSize);
-    kernelObj->SetUserParaNum(kernel->userArgsNum);
-    kernelObj->SetKernelVfType_(kernel->kernelVfType);
-    kernelObj->SetShareMemSize_(kernel->shareMemSize);
-    kernelObj->SetSchedMode(kernel->schedMode);
-    kernelObj->SetFunctionEntryType(kernel->funcEntryType);
-    kernelObj->SetFuncType(kernel->funcType);
-    kernelObj->SetTaskRation(kernel->taskRation);
+    kernelObj->SetMinStackSize1(metaInfo->minStackSize);	 
+    kernelObj->SetUserParaNum(metaInfo->userArgsNum);	 
+    kernelObj->SetKernelVfType_(metaInfo->kernelVfType);	 
+    kernelObj->SetShareMemSize_(metaInfo->shareMemSize);	 
+    kernelObj->SetSchedMode(metaInfo->schedMode);	 
+    kernelObj->SetFunctionEntryType(metaInfo->funcEntryType);	 
+    kernelObj->SetFuncType(metaInfo->funcType);	 
+    kernelObj->SetTaskRation(metaInfo->taskRation);
 
     uint16_t sysParamNum = 0U;
     if (kernelObj->IsSupportOverFlow()) {
