@@ -11,7 +11,6 @@
 #define __CCE_RUNTIME_ARG_LOADER_UB_HPP__
 
 #include "driver.hpp"
-#include "runtime.hpp"
 #include "h2d_copy_mgr.hpp"
 
 namespace cce {

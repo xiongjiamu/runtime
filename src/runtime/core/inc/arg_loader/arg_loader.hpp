@@ -16,7 +16,7 @@
 #include "base.hpp"
 #include "osal.hpp"
 #include "driver.hpp"
-#include "runtime.hpp"
+#include "device.hpp"
 #include "h2d_copy_mgr.hpp"
 
 namespace cce {

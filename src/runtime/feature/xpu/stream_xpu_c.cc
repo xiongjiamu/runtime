@@ -9,6 +9,7 @@
  */
 #include "stream_xpu_c.hpp"
 #include "stream_xpu.hpp"
+#include "kernel.hpp"
 
 namespace cce {
 namespace runtime {

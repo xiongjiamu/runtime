@@ -820,28 +820,6 @@ void Stream::ArgReleaseMultipleTask(TaskInfo* const taskInfo)
     UNUSED(taskInfo);
 }
 
-rtError_t Stream::LoadArgsInfo(
-    const rtArgsEx_t* argsInfo, const bool useArgPool, StarsArgLoaderResult* const result, const LoadPolicy policy)
-{
-    if (argManage_ != nullptr) {
-        const ArgsLoadConfig config = ArgsLoadConfig::FromPolicy(policy);
-        return argManage_->LoadArgs(argsInfo, useArgPool, result, config);
-    }
-    result->kerArgs = argsInfo->args;
-    return RT_ERROR_NONE;
-}
-
-rtError_t Stream::LoadArgsInfo(const rtAicpuArgsEx_t *argsInfo, const bool useArgPool, StarsArgLoaderResult *const result,
-    const LoadPolicy policy)
-{
-    if (argManage_ != nullptr) {
-        const ArgsLoadConfig config = ArgsLoadConfig::FromPolicy(policy);
-        return argManage_->LoadArgs(argsInfo, useArgPool, result, config);
-    }
-    result->kerArgs = argsInfo->args;
-    return RT_ERROR_NONE;
-}
-
 rtError_t Stream::SetupWithoutBindSq()
 {
     rtError_t error;

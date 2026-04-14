@@ -14,6 +14,7 @@
 #include "npu_driver.hpp"
 #include "error_message_manage.hpp"
 #include "arg_loader_ub.hpp"
+#include "runtime.hpp"
 
 namespace cce {
 

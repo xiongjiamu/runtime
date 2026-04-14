@@ -75,16 +75,6 @@ public:
         return argManage_;
     }
 
-    template<typename T>
-    rtError_t LoadArgsInfo(const T* argsInfo, const bool useArgPool, StarsArgLoaderResult* const result)
-    {
-        if (argManage_ != nullptr) {
-            return argManage_->LoadArgs(argsInfo, useArgPool, result);
-        }
-        result->kerArgs = argsInfo->args;
-        return RT_ERROR_NONE;
-    }
-
     uint32_t GetArgPos() const override;
     void ArgReleaseSingleTask(TaskInfo* const taskInfo, bool freeStmPool) override;
     void ArgReleaseStmPool(TaskInfo* const taskInfo) const override;

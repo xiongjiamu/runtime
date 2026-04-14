@@ -12,6 +12,7 @@
 #include "device.hpp"
 #include "stream.hpp"
 #include "stars_arg_manager.hpp"
+#include "runtime.hpp"
 
 namespace cce {
 namespace runtime {

@@ -27,6 +27,7 @@
 #include "sq_addr_memory_pool.hpp"
 #include "task_info.hpp"
 #include "event.h"
+#include "stars_arg_manager.hpp"
 
 constexpr size_t PTE_LENGTH = 16U;
 
@@ -70,9 +71,6 @@ class StreamSqCqManage;
 class EngineStreamObserver;
 class TaskAllocator;
 class CaptureModel;
-class StarsArgManager;
-struct StarsArgLoaderResult;
-enum class LoadPolicy : uint8_t;
 
 typedef enum TagtsSqAllocType {
     SQ_ALLOC_TYPE_RT_DEFAULT = 0,
@@ -182,10 +180,17 @@ public:
     virtual void ArgReleaseMultipleTask(TaskInfo* const taskInfo);
 
     // kernel参数加载统一入口：通过 ArgManager 4 步流程（copy 判定→分配→地址修复→H2D 拷贝）
-    rtError_t LoadArgsInfo(
-        const rtArgsEx_t* argsInfo, bool useArgPool, StarsArgLoaderResult* result, const LoadPolicy policy);
-    rtError_t LoadArgsInfo(
-        const rtAicpuArgsEx_t* argsInfo, bool useArgPool, StarsArgLoaderResult* result, const LoadPolicy policy);
+    template <typename T>
+    rtError_t LoadArgsInfo(const T* argsInfo, const bool useArgPool, StarsArgLoaderResult* const result,
+        const LoadPolicy policy = LoadPolicy{})
+    {
+        if (argManage_ != nullptr) {
+            const ArgsLoadConfig config = ArgsLoadConfig::FromPolicy(policy);
+            return argManage_->LoadArgs(argsInfo, useArgPool, result, config);
+        }
+        result->kerArgs = argsInfo->args;
+        return RT_ERROR_NONE;
+    }
 
     // init L2 addr
     rtError_t SetL2Addr();
