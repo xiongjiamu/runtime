@@ -135,6 +135,26 @@ void ToCommandBodyForStreamActiveTask(TaskInfo* taskInfo, rtCommand_t * const co
 
 #endif
 
+rtError_t ReConstructStreamActiveTaskFc(TaskInfo* taskInfo)
+{
+    RtStarsStreamActiveFc fc = {};
+    rtStarsStreamActiveFcPara_t fcPara = {};
+
+    const rtChipType_t chipType = taskInfo->stream->Device_()->GetChipType();
+
+    rtError_t ret = InitFuncCallParaForStreamActiveTask(taskInfo, fcPara, chipType);
+    COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "Init func call para failed,retCode=%#x.", ret);
+
+    ConstructStreamActiveFc(fc, fcPara, 0U);
+
+    const rtMemcpyKind_t kind = (
+        taskInfo->stream->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_MEM_COPY_DOT_D2D_ONLY)) ? 
+        RT_MEMCPY_DEVICE_TO_DEVICE : RT_MEMCPY_HOST_TO_DEVICE;
+    ret = taskInfo->stream->Device_()->Driver_()->MemCopySync(taskInfo->u.streamactiveTask.funcCallSvmMem,
+        taskInfo->u.streamactiveTask.funCallMemSize, &fc, sizeof(RtStarsStreamActiveFc), kind);
+    return ret;
+}
+
 #if F_DESC("ActiveAicpuStreamTask")
 rtError_t ActiveAicpuStreamTaskInit(TaskInfo* taskInfo, const uint64_t argsParam, const uint32_t argsSizeLen,
                                     const uint64_t func, const uint32_t kernelTypeId)
