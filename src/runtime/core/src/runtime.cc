@@ -1436,33 +1436,27 @@ static rtKernelAttrType Magic2KernelAttrType(const uint32_t magic)
 rtError_t Runtime::MallocProgramAndReg(const rtDevBinary_t * const bin, Program ** const newProg) const
 {
     Program *prog = nullptr;
+    rtKernelAttrType kernelAttrType = Magic2KernelAttrType(bin->magic);
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
-    if (bin->magic == RT_DEV_BINARY_MAGIC_PLAIN) {
-        prog = new (std::nothrow) PlainProgram(Program::MACH_AI_CORE);
-        RT_LOG(RT_LOG_INFO, "MAGIC_PLAIN new PlainProgram ok, Runtime_alloc_size %zu", sizeof(PlainProgram));
-    } else if (bin->magic == RT_DEV_BINARY_MAGIC_PLAIN_AICPU) {
-        prog = new (std::nothrow) PlainProgram(Program::MACH_AI_CPU);
-        RT_LOG(RT_LOG_INFO, "MAGIC_PLAIN_AICPU new PlainProgram ok, Runtime_alloc_size %zu", sizeof(PlainProgram));
-    } else if (bin->magic == RT_DEV_BINARY_MAGIC_PLAIN_AIVEC) {
-        prog = new (std::nothrow) PlainProgram(Program::MACH_AI_VECTOR);
-        RT_LOG(RT_LOG_INFO, "MAGIC_PLAIN_AIVEC new PlainProgram ok, Runtime_alloc_size %zu", sizeof(PlainProgram));
-    } else if (bin->magic == RT_DEV_BINARY_MAGIC_ELF) {
-        const uint32_t machine = (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_BINARY_MACHINE_CVMIX)) ?
-                                 Program::MACH_AI_CVMIX : Program::MACH_AI_CORE;
-        prog = new (std::nothrow) ElfProgram(machine);
-        RT_LOG(RT_LOG_INFO, "MAGIC_ELF new ElfProgram ok, Runtime_alloc_size %zu", sizeof(ElfProgram));
-    } else if (bin->magic == RT_DEV_BINARY_MAGIC_ELF_AICUBE) {
-        prog = new (std::nothrow) ElfProgram(Program::MACH_AI_CORE);
-        RT_LOG(RT_LOG_INFO, "MAGIC_ELF_AICUBE new ElfProgram ok, Runtime_alloc_size %zu", sizeof(ElfProgram));
-    } else if (bin->magic == RT_DEV_BINARY_MAGIC_ELF_AICPU) {
-        prog = new (std::nothrow) ElfProgram(Program::MACH_AI_CPU);
-        RT_LOG(RT_LOG_INFO, "MAGIC_ELF_AICPU new ElfProgram ok, Runtime_alloc_size %zu", sizeof(ElfProgram));
-    } else if (bin->magic == RT_DEV_BINARY_MAGIC_ELF_AIVEC) {
-        prog = new (std::nothrow) ElfProgram(Program::MACH_AI_VECTOR);
-        RT_LOG(RT_LOG_INFO, "MAGIC_ELF_AIVEC new ElfProgram ok, Runtime_alloc_size %zu", sizeof(ElfProgram));
-    } else {
-        RT_LOG_CALL_MSG(ERR_MODULE_GE, "Program register failed, magic error, magic: %#x", bin->magic);
-        return RT_ERROR_INVALID_VALUE;
+    switch (bin->magic) {
+        case RT_DEV_BINARY_MAGIC_PLAIN:
+        case RT_DEV_BINARY_MAGIC_PLAIN_AICPU:
+        case RT_DEV_BINARY_MAGIC_PLAIN_AIVEC:
+            prog = new (std::nothrow) PlainProgram(kernelAttrType);
+            RT_LOG(RT_LOG_INFO, "new PlainProgram ok, magic=%#x, kernelAttrType=%u, Runtime_alloc_size=%zu",
+                bin->magic, kernelAttrType, sizeof(PlainProgram));
+            break;
+        case RT_DEV_BINARY_MAGIC_ELF:
+        case RT_DEV_BINARY_MAGIC_ELF_AICUBE:
+        case RT_DEV_BINARY_MAGIC_ELF_AICPU:
+        case RT_DEV_BINARY_MAGIC_ELF_AIVEC:
+            prog = new (std::nothrow) ElfProgram(kernelAttrType);
+            RT_LOG(RT_LOG_INFO, "new ElfProgram ok, magic=%#x, kernelAttrType=%u, Runtime_alloc_size=%zu",
+                bin->magic, kernelAttrType, sizeof(ElfProgram));
+            break;
+        default:
+            RT_LOG_CALL_MSG(ERR_MODULE_GE, "Program register failed, magic error, magic: %#x", bin->magic);
+            return RT_ERROR_INVALID_VALUE;
     }
 
     ElfProgram * const elfProg = dynamic_cast<ElfProgram *>(prog);
@@ -1477,11 +1471,6 @@ rtError_t Runtime::MallocProgramAndReg(const rtDevBinary_t * const bin, Program 
         delete prog;
         prog = nullptr;
         return error;
-    }
-
-    RT_LOG(RT_LOG_INFO, "isSupportMix=%u, kernelType=%u", prog->GetSupportMix(), prog->Machine());
-    if ((prog->GetSupportMix()) && (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_REGISTER_V2))) {
-        prog->SetMachine(Program::MACH_AI_MIX_KERNEL);
     }
 
     *newProg = prog;
@@ -1687,7 +1676,7 @@ void Runtime::KernelSetDfx(Program * const prog, const void * const kernelInfoEx
     }
 }
 
-rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const char_t *stubName,
+rtError_t Runtime::KernelRegisterOld(Program *prog, const void *stubFunc, const char_t *stubName,
                                   const void * const kernelInfoExt, const uint32_t funcMode)
 {
     rtKernelContent info1 = {0, 0, false, 0};
@@ -1776,11 +1765,37 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
     rtError_t error = RegisterAllKernelCommon();
     ERROR_RETURN(error, "register all kernel failed, retCode=%#x.", static_cast<uint32_t>(error));
 
-     const Kernel * const kernelObj = const_cast<Kernel*>(elfProg->GetKernelByName(kernelInfoExt.c_str()));
+    const bool kernelInfoExtVaild = (kernelInfoExt != nullptr) && (strnlen(kernelInfoExt, KERNEL_INFO_EXT_MAX) != 0);
+    const char_t *kernelName = kernelInfoExt;
+    // kernelInfoExtVaild=false,历史遗留场景, 视为找到注册第一个kernel.
+    if (!kernelInfoExtVaild) {
+        const RtKernel * const kernels = elfProg->GetKernels();
+        const RtKernel * const elfKernelInfo = &kernels_[0];
+
+        /* 去掉kernelName的_mix_aic/_mix_aiv的后缀 */
+        const std::string tripKernelName = AdjustKernelName(elfKernelInfo->name);
+        COND_RETURN_ERROR(tripKernelName.empty(), RT_ERROR_INVALID_VALUE, "KernelName cannot be empty.");
+        kernelName = tripKernelName.c_str();
+    }
+    Kernel* kernelObj = const_cast<Kernel*>(elfProg->GetKernelByName(kernelName));
     if (kernelObj == nullptr) {
         RT_LOG(RT_LOG_ERROR, "kernel register fail stubFunc=%p, stubName=%s, kernelInfoExt=%s.",
             stubFunc, stubName, kernelInfoExt);
         return RT_ERROR_KERNEL_NAME;
+    }
+
+    kernelObj->stubFun_ = stubFunc;
+    kernelObj->name_ = stubName;
+    if (kernelInfoExt != nullptr) {
+        kernelObj->kernelInfoExt_ = std::string(kernelInfoExt);
+    }
+
+    const uint32_t funcModeInner = (funcMode & 0xFFFFU);
+    if ((funcModeInner == FUNC_MODE_PCTRACE_USERPROFILE_RECORDLOOP) ||
+        (funcModeInner == FUNC_MODE_PCTRACE_USERPROFILE_SKIPLOOP) ||
+        (funcModeInner == FUNC_MODE_PCTRACE_CYCLECNT_RECORDLOOP) ||
+        (funcModeInner == FUNC_MODE_PCTRACE_CYCLECNT_SKIPLOOP)) {
+        kernelPtr->SetPctraceFlag(funcModeInner);
     }
 
     /* add kernel to runtime KernelTable */

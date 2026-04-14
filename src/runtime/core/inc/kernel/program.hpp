@@ -202,11 +202,6 @@ public:
         return binPath_;
     }
 
-    bool GetSupportMix() const
-    {
-        return isSupportMix_;
-    }
-
     void SetStackSize(uint64_t stackSize)
     {
         stackSize_ = stackSize;
