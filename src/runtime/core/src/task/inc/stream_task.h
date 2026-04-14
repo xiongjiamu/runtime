@@ -16,6 +16,7 @@
 namespace cce {
 namespace runtime {
 void ToCommandBodyForCreateStreamTask(TaskInfo * const taskInfo, rtCommand_t *const command);
+void ToCmdBodyForActiveAicpuStreamTask(TaskInfo* const taskInfo, rtCommand_t *const command);
 void ToCmdBodyForSetStreamModeTask(TaskInfo* taskInfo, rtCommand_t *const command);
 void ToCommandBodyForStreamActiveTask(TaskInfo* taskInfo, rtCommand_t * const command);
 void ConstructSqeForOverflowSwitchSetTask(TaskInfo* taskInfo, rtStarsSqe_t *const command);

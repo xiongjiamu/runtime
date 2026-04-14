@@ -94,7 +94,6 @@ set(david_series_common_task_src_file
     # mechanism dependance
     ${RUNTIME_CORE_DIR}/src/task/task_info/barrier/barrier_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cmo/cmo_task_v100.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/stream/stream_task_v100.cc
 )
 
 set(libruntime_v200_task_src_files
