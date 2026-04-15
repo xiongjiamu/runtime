@@ -20,7 +20,11 @@
 #include "notify_c.hpp"
 #include "ctrl_sq.hpp"
 #include "cmo_task.h"
+<<<<<<< HEAD
 #include "stream_task.h"
+=======
+#include "dump_task.h"
+>>>>>>> c3676a40 (refactor: dump task分层重构 - 按版本拆分dump_task.cc为基础层/v100层/v200_base层)
 
 namespace cce {
 namespace runtime {

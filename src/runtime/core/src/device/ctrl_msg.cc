@@ -10,7 +10,11 @@
 #include "ctrl_msg.hpp"
 #include "ctrl_sq.hpp"
 #include "task_info.hpp"
+<<<<<<< HEAD
 #include "stream_task.h"
+=======
+#include "dump_task.h"
+>>>>>>> c3676a40 (refactor: dump task分层重构 - 按版本拆分dump_task.cc为基础层/v100层/v200_base层)
 #include "model.hpp"
 #include "stream.hpp"
 #include "raw_device.hpp"

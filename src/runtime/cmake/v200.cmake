@@ -53,7 +53,8 @@ set(david_series_common_task_src_file
     ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_label_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_stream_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/profiling_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/dump_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/dump/dump_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/dump/dump_task_v200_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/stream/stream_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/stream/stream_task_v200_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_execute_time.cc
@@ -95,7 +96,11 @@ set(david_series_common_task_src_file
     # mechanism dependance
     ${RUNTIME_CORE_DIR}/src/task/task_info/barrier/barrier_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cmo/cmo_task_v100.cc
+<<<<<<< HEAD
     ${RUNTIME_CORE_DIR}/src/task/task_info/stream/stream_task_v100.cc
+=======
+    ${RUNTIME_CORE_DIR}/src/task/task_info/dump/dump_task_v100.cc
+>>>>>>> c3676a40 (refactor: dump task分层重构 - 按版本拆分dump_task.cc为基础层/v100层/v200_base层)
 )
 
 set(libruntime_v200_task_src_files

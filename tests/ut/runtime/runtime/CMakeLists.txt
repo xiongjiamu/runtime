@@ -30,7 +30,7 @@ set(runtimeut_common_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cond_op/cond_op_label_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cond_op/cond_op_stream_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/profiling_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/dump_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/dump/dump_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/stream/stream_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci_multiple_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/stars_common_task.cc
@@ -56,7 +56,11 @@ set(runtimeut_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/v100/memory_corruption_checker.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/barrier/barrier_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo/cmo_task_v100.cc
+<<<<<<< HEAD
     ${TOP_DIR}/src/runtime/core/src/task/task_info/stream/stream_task_v100.cc
+=======
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/dump/dump_task_v100.cc
+>>>>>>> c3676a40 (refactor: dump task分层重构 - 按版本拆分dump_task.cc为基础层/v100层/v200_base层)
 )
 
 set(runtimeut_david_series_common_src_task_list
@@ -89,12 +93,20 @@ set(runtimeut_david_series_common_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/v200_base/stars_david.cc
     ${TOP_DIR}/src/runtime/feature/ccu/ccu_sqe.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo/cmo_task_v200_base.cc
+<<<<<<< HEAD
     ${TOP_DIR}/src/runtime/core/src/task/task_info/stream/stream_task_v200_base.cc
+=======
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/dump/dump_task_v200_base.cc
+>>>>>>> c3676a40 (refactor: dump task分层重构 - 按版本拆分dump_task.cc为基础层/v100层/v200_base层)
 
     # mechanism dependance
     ${TOP_DIR}/src/runtime/core/src/task/task_info/barrier/barrier_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo/cmo_task_v100.cc
+<<<<<<< HEAD
     ${TOP_DIR}/src/runtime/core/src/task/task_info/stream/stream_task_v100.cc
+=======
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/dump/dump_task_v100.cc
+>>>>>>> c3676a40 (refactor: dump task分层重构 - 按版本拆分dump_task.cc为基础层/v100层/v200_base层)
 )
 
 set(runtimeut_david_src_task_list
