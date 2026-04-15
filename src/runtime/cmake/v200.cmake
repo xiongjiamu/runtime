@@ -231,7 +231,6 @@ set(libruntime_v200_v201_common_src_files
     ${RUNTIME_FEATURE_DIR}/aclgraph/v100/api_impl_capture_event.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_mbuf.cc
     ${RUNTIME_CORE_DIR}/src/uvm/uvm_callback.cc
-    ${RUNTIME_CORE_DIR}/src/config.cc
     ${RUNTIME_CORE_DIR}/src/context/context.cc
     ${RUNTIME_CORE_DIR}/src/device/device.cc
     ${RUNTIME_CORE_DIR}/src/device/raw_device.cc
@@ -250,10 +249,10 @@ set(libruntime_v200_v201_common_src_files
     ${RUNTIME_CORE_DIR}/src/pool/memory_pool.cc
     ${RUNTIME_CORE_DIR}/src/pool/memory_pool_manager.cc
     ${RUNTIME_DIR}/src/runtime/driver/driver.cc
-    ${RUNTIME_CORE_DIR}/src/model/model.cc
+    ${RUNTIME_FEATURE_DIR}/model/model.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/model_aclgraph.cc
-    ${RUNTIME_CORE_DIR}/src/model/model_rebuild.cc
-    ${RUNTIME_CORE_DIR}/src/model/v200/capture_adapt.cc
+    ${RUNTIME_FEATURE_DIR}/model/model_rebuild.cc
+    ${RUNTIME_FEATURE_DIR}/model/v200/capture_adapt.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v200/capture_adapt_v200.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v200/capture_model_adapt_v200.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/capture_model.cc
@@ -328,7 +327,7 @@ set(libruntime_v200_v201_common_src_files
     ${RUNTIME_FEATURE_DIR}/ccu/ccu_device_error_proc.cc
     ${RUNTIME_CORE_DIR}/src/event/event_c.cc
     ${RUNTIME_CORE_DIR}/src/launch/memcpy_starsv2.cc
-    ${RUNTIME_CORE_DIR}/src/model/model_c.cc
+    ${RUNTIME_FEATURE_DIR}/model/model_c.cc
     ${RUNTIME_CORE_DIR}/src/notify/notify_c.cc
     ${RUNTIME_CORE_DIR}/src/profiler/profiler_c.cc
     ${RUNTIME_CORE_DIR}/src/memory/mem_type.cc
@@ -381,6 +380,7 @@ set(libruntime_v201_src_files
     ${libruntime_v200_callback_files}
     ${xpu_tprt_api_file}
     ${RUNTIME_CORE_DIR}/src/plugin_manage/v100/plugin_old_arch.cc
+    ${RUNTIME_CORE_DIR}/src/launch/xpu_aicpu_c_stub.cc
     $<$<NOT:$<STREQUAL:${PRODUCT},ascend031>>:${libruntime_v200_src_files_exclude_for_tiny}>
 )
 #---------------------------------------------------------------------------------------
