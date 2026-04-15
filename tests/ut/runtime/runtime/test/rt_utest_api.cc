@@ -8301,11 +8301,11 @@ TEST_F(ApiTest, register_all_kernel)
         .with(mockcpp::any(), outBoundP(&program, sizeof(program)))
         .will(returnValue(RT_ERROR_NONE));
 
-    MOCKER_CPP(&Runtime::AllKernelRegisterV2).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&Runtime::AllKernelRegister).stubs().will(returnValue(RT_ERROR_NONE));
     error = apiDec.RegisterAllKernel(&devBin ,&program);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    MOCKER_CPP(&Runtime::KernelRegisterV2).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&Runtime::KernelRegister).stubs().will(returnValue(RT_ERROR_NONE));
     error = apiDec.FunctionRegister(program, "stubFunc", "stubName", nullptr, 1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 

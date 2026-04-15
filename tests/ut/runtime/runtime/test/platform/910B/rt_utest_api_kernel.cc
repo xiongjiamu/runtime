@@ -480,9 +480,9 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetSizeWithOnlyAiv)
 
 TEST_F(CloudV2ApiKernelTest, TestFuncGetSizeWithOnlyAivWithKernelType)
 {
-    ElfProgram program(Program::MACH_AI_MIX_KERNEL);
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_VECTOR);
     Kernel kernelObj(nullptr, "testKernelName", 1, &program, 2048, 0, 0, 0, 0);
-    kernelObj.SetKernelType_(Program::MACH_AI_VECTOR);
+    kernelObj.kernelObj.SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
     kernelObj.SetKernelLength1(10);
 
     size_t aicSize = 0;

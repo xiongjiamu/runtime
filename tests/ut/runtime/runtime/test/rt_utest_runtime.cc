@@ -207,80 +207,6 @@ TEST_F(RuntimeTest, CheckHaveDevice)
     ret = rtInstance->CheckHaveDevice();
 }
 
-TEST_F(RuntimeTest, ut_JudgeOffsetByMixType_mix)
-{
-    rtError_t error;
-    Program *program = nullptr;
-    rtDevBinary_t bin;
-    uint8_t mixType = 0;
-
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-
-    MOCKER(drvMemAllocL2buffAddr).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
-
-    bin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-    bin.version = 1;
-    bin.data = &bin;
-    bin.length = sizeof(bin);
-    error = rtInstance->ProgramRegister(&bin, &program);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    rtKernelContent kernelInfo1;
-    rtKernelContent kernelInfo2;
-
-    error = rtInstance->JudgeOffsetByMixType(program, "abc", mixType, &kernelInfo1, &kernelInfo2);
-    EXPECT_NE(error, RT_ERROR_NONE);
-}
-
-TEST_F(RuntimeTest, ut_JudgeOffsetByMixType)
-{
-    rtError_t error;
-    Program *program = nullptr;
-    rtDevBinary_t bin;
-    uint8_t mixType = 0;
-
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    bin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-    bin.version = 1;
-    bin.data = &bin;
-    bin.length = sizeof(bin);
-    error = rtInstance->ProgramRegister(&bin, &program);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    rtKernelContent kernelInfo1;
-    rtKernelContent kernelInfo2;
-
-    MOCKER_CPP_VIRTUAL(program, &Program::HasMixKernel).stubs().will(returnValue(true));
-    error = rtInstance->JudgeOffsetByMixType(program, "abc", mixType, &kernelInfo1, &kernelInfo2);
-    EXPECT_NE(error, RT_ERROR_NONE);
-}
-
-TEST_F(RuntimeTest, ut_GetOffsetByCustomKernelType_mix)
-{
-    rtError_t error;
-    Program *program = nullptr;
-    rtDevBinary_t bin;
-
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-
-    MOCKER(drvMemAllocL2buffAddr).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
-
-    bin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-    bin.version = 1;
-    bin.data = &bin;
-    bin.length = sizeof(bin);
-    error = rtInstance->ProgramRegister(&bin, &program);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    rtKernelContent kernelInfo1;
-    rtKernelContent kernelInfo2;
-    uint32_t mixType = 9U;
-
-    error = rtInstance->GetOffsetByCustomKernelType(program, mixType, "abc", &kernelInfo1, &kernelInfo2);
-    EXPECT_EQ(error, RT_ERROR_KERNEL_OFFSET);
-
-}
-
 TEST_F(RuntimeTest, CheckHaveDeviceNotSupport)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
@@ -303,7 +229,7 @@ TEST_F(RuntimeTest, ut_AllKernelRegister_GetKernelsCount_2)
     RtKernel kernel = {name, 10, 10, nullptr};
     prog.elfData_->kernel_num = 1;
     prog.kernels_ = &kernel;
-    rtError_t error = Runtime::Instance()->AllKernelRegister(&prog, false);
+    rtError_t error = Runtime::Instance()->AllKernelRegister(&prog);
     EXPECT_EQ(error, RT_ERROR_NONE);
     prog.kernels_ = nullptr;
     prog.elfData_->kernel_num = 0;
@@ -318,7 +244,7 @@ TEST_F(RuntimeTest, ut_AllKernelRegister_GetKernelsCount_invalid01)
     RtKernel kernel = {name, 10, 10, nullptr};
     prog.elfData_->kernel_num = 1;
     prog.kernels_ = &kernel;
-    rtError_t error = Runtime::Instance()->AllKernelRegister(&prog, false);
+    rtError_t error = Runtime::Instance()->AllKernelRegister(&prog);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
     prog.kernels_ = nullptr;
     prog.elfData_->kernel_num = 0;
@@ -333,7 +259,7 @@ TEST_F(RuntimeTest, ut_AllKernelRegister_GetKernelsCount_invalid02)
     RtKernel kernel = {name, 10, 10, nullptr};
     prog.elfData_->kernel_num = 1;
     prog.kernels_ = &kernel;
-    rtError_t error = Runtime::Instance()->AllKernelRegister(&prog, false);
+    rtError_t error = Runtime::Instance()->AllKernelRegister(&prog);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
     prog.kernels_ = nullptr;
     prog.elfData_->kernel_num = 0;
@@ -348,7 +274,7 @@ TEST_F(RuntimeTest, ut_AllKernelRegister_GetKernelsCount_invalid03)
     RtKernel kernel = {name, 10, 10, nullptr};
     prog.elfData_->kernel_num = 1;
     prog.kernels_ = &kernel;
-    rtError_t error = Runtime::Instance()->AllKernelRegister(&prog, false);
+    rtError_t error = Runtime::Instance()->AllKernelRegister(&prog);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
     prog.kernels_ = nullptr;
     prog.elfData_->kernel_num = 0;
@@ -371,7 +297,7 @@ TEST_F(RuntimeTest, ut_AllKernelRegister)
     error = rtInstance->ProgramRegister(&bin, &program);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtInstance->AllKernelRegister(program, false);
+    error = rtInstance->AllKernelRegister(program);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 

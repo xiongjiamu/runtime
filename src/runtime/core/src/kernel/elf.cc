@@ -1243,7 +1243,7 @@ static rtError_t SetKernelSchedMode(RtKernel * const kernels, const ElfKernelInf
 }
 
 /* Dump the symbol table.  */
-static RtKernel *ProcessSymbolTable(rtElfData * const elfData, const uint32_t progType)
+static RtKernel *ProcessSymbolTable(rtElfData * const elfData)
 {
     Elf_Internal_Shdr *section = nullptr;
 
@@ -1417,7 +1417,7 @@ static void ProcessSymbolTableGetOffset(rtElfData *elfData, uint32_t* offset)
     return;
 }
 
-RtKernel *ProcessObject(char_t * const objBuf, rtElfData * const elfData, const uint32_t progType)
+RtKernel *ProcessObject(char_t * const objBuf, rtElfData * const elfData)
 {
     if (objBuf == nullptr) {
         RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
@@ -1436,7 +1436,7 @@ RtKernel *ProcessObject(char_t * const objBuf, rtElfData * const elfData, const 
         return nullptr;
     }
 
-    RtKernel * const kernels = ProcessSymbolTable(elfData, progType);
+    RtKernel * const kernels = ProcessSymbolTable(elfData);
     return kernels;
 }
 

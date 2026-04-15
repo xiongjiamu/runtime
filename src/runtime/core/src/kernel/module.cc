@@ -79,8 +79,8 @@ rtError_t Module::Load(Program * const prog)
     bool isPoolMem = true;
     NULL_PTR_RETURN_MSG(prog, RT_ERROR_PROGRAM_NULL);
 
-    const uint32_t machineType = prog->Machine();
-    if (machineType == Program::MACH_AI_CPU) {
+    const rtKernelAttrType kernelAttrType = prog->GetDefaultKernelAttrType();
+    if (kernelAttrType == RT_KERNEL_ATTR_TYPE_AICPU) {
         size = prog->GetBinarySize();
         data = prog->GetBinary();
 
