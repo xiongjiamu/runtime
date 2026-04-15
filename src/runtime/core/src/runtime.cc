@@ -648,6 +648,9 @@ rtError_t Runtime::GetSocVersionByHardwareVer(int64_t hardwareVersion, int64_t a
         case CHIP_MC32DM11A:
             socVersion_ = "MC32DM11AA";
             break;
+        case CHIP_DV100_LITE:
+            socVersion_ = "Ascend350";
+            break;
         case CHIP_X90:
             socVersion_ = "KirinX90";
             break;
