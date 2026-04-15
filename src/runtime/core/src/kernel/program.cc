@@ -391,8 +391,8 @@ void Program::DependencyRegister(Program * const prog)
 
 void Program::LoadDependencies(Context * const ctxItem)
 {
-    const uint32_t machineType = Machine();
-    if (machineType == Program::MACH_AI_CPU) {
+    rtKernelAttrType kernelAttrType = prog->GetDefaultKernelAttrType();
+    if (kernelAttrType == RT_KERNEL_ATTR_TYPE_AICPU) {
         for (Program * const prog : dependencies_) {
             Module *moduleItem = RtPtrToPtr<Module *>(ctxItem->GetModule(prog));
             COND_LOG_DEBUG(moduleItem == nullptr, "get module failed, progId_=%u", prog->progId_);
@@ -875,7 +875,7 @@ rtError_t Program::RegisterSingleCpuKernel(const char *const funcName, const cha
     kernel->SetUserParaNum(USER_ARGS_MAX_NUM);
     kernel->SetIsNeedSetFftsAddrInArg(false);
     kernel->SetIsSupportOverFlow(false);
-    kernel->SetKernelType_(static_cast<uint32_t>(KERNEL_TYPE_AICPU_CUSTOM));
+    kernel->SetAicpuKernelType_(static_cast<uint32_t>(KERNEL_TYPE_AICPU_CUSTOM));
     kernel->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_AICPU);
  
     // Aicpu算子注册时，把KernelName, soname存储至device侧，并把devAddr记录至kernel，从而args区无须填入kernelName, soname
@@ -931,7 +931,7 @@ rtError_t ElfProgram::ParserBinary()
     static const std::string property("exclusive");
 
     elfData_->obj_size = binarySize_;
-    kernels_ = ProcessObject(RtPtrToPtr<char_t *>(binary_), elfData_, Machine());
+    kernels_ = ProcessObject(RtPtrToPtr<char_t *>(binary_), elfData_);
     NULL_PTR_RETURN_MSG_OUTER(kernels_, RT_ERROR_INVALID_VALUE);
 
     const Runtime * const rtInstance = Runtime::Instance();
@@ -1294,29 +1294,12 @@ void ElfProgram::SetKernelAttribute(const RtKernel * const kernel, Kernel * cons
         sysParamNum++;
     }
     kernelObj->SetSystemParaNum(sysParamNum);
-    RT_LOG(RT_LOG_INFO, "kernel_name=%s, kernelType=%u, userParamNum=%hu, sysParamNum=%hu, IsNeedSetFftsAddrInArg=%u, "
+    RT_LOG(RT_LOG_INFO, "kernel_name=%s, kernelAttrType=%u, userParamNum=%hu, sysParamNum=%hu, IsNeedSetFftsAddrInArg=%u, "
         "isSupportOverFlow=%u, elfDataFlag=%d",
-        kernel->name, kernelObj->KernelType_(), kernelObj->GetUserParaNum(), kernelObj->GetSystemParaNum(),
+        kernel->name, kernelObj->GetKernelAttrType(), kernelObj->GetUserParaNum(), kernelObj->GetSystemParaNum(),
         kernelObj->IsNeedSetFftsAddrInArg(), kernelObj->IsSupportOverFlow(), kernelObj->ElfDataFlag());
 
     return;
-}
-
-rtError_t ElfProgram::CreateNewKernel(const RtKernel * const kernel, const std::string &kernelName,
-                                      const uint8_t mixType, const uint64_t tilingKey, Kernel *&kernelObj)
-{
-    kernelObj = new (std::nothrow) Kernel(nullptr, kernelName.c_str(), tilingKey, this,
-        static_cast<uint32_t>(kernel->offset), 0U, mixType);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, kernelObj == nullptr, RT_ERROR_KERNEL_NEW,
-        "Kernel register failed, allocate new Kernel failed.");
-
-    RT_LOG(RT_LOG_INFO, "new kernel size %zu, original kernel_name=%s, register kernel_name=%s, tilingKey=%" PRIu64
-        ", machine=%u, funcType=%u, mixType=%hu, taskRation=%u, offset=%u, dfxAddr=%#" PRIu64
-        ", dfxSize=%u",
-        sizeof(Kernel), kernel->name, kernelName.c_str(), tilingKey, Machine(), kernel->funcType, mixType,
-        kernel->taskRation, static_cast<uint32_t>(kernel->offset),
-        static_cast<uint64_t>(RtPtrToPtr<uintptr_t>(kernel->dfxAddr)), kernel->dfxSize);
-    return RT_ERROR_NONE;
 }
 
 rtError_t ElfProgram::KernelAdd(Kernel *kernelPtr, const rtError_t tilingKeyParseRet)
@@ -1341,85 +1324,6 @@ rtError_t ElfProgram::KernelAdd(Kernel *kernelPtr, const rtError_t tilingKeyPars
     if (error != RT_ERROR_NONE) {
         (void)MixKernelRemove(kernelPtr);
         return error;
-    }
-    return RT_ERROR_NONE;
-}
-
-rtError_t ElfProgram::UnifiedOneKernelRegister(const RtKernel * const kernel)
-{
-    std::string kernelName;
-    Kernel *kernelObj;
-    uint32_t kernelType = 0U;
-    uint64_t tilingKey = 0ULL;
-    uint8_t mixType = static_cast<uint8_t>(NO_MIX);
-
-    if (machine_ == Program::MACH_AI_MIX_KERNEL) { /* Use metainfo, such as funcType, taskRation... */
-        if (Runtime::Instance()->CheckMixKernelType(kernel) != RT_ERROR_NONE) {
-            return RT_ERROR_INVALID_VALUE;
-        }
-        if (Runtime::Instance()->GetMixTypeAndKernelType(kernel, mixType, kernelType) != RT_ERROR_NONE) {
-            return RT_ERROR_INVALID_VALUE;
-        }
-
-        // Remove mix_aic or mix_aiv from kernel name. Keep the tilingKey (e.g. _0123123).
-        uint32_t mixProcVersion = MIX_KERNEL_PROC_V2;
-        if (kernel->funcType == static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_AICORE)) {
-            kernelName = AdjustKernelNameAndGetMixType(kernel, mixType);
-            mixProcVersion = MIX_KERNEL_PROC_V1;
-        } else {
-            kernelName = Runtime::Instance()->AdjustKernelName(kernel, mixType);
-        }
-
-        if (kernelName.empty()) {
-            return RT_ERROR_INVALID_VALUE;
-        }
-
-        if (FindAndProcMixKernel(kernel, kernelName, mixType, mixProcVersion)) {
-            return RT_ERROR_NONE;
-        }
-    } else { /* No metainfo, this is the traditional kernel register way. */
-        // Remove mix_aic or mix_aiv from kernel name. Get mixType
-        kernelName = AdjustKernelNameAndGetMixType(kernel, mixType);
-        if (kernelName.empty()) {
-            return RT_ERROR_INVALID_VALUE;
-        }
-
-        if (FindAndProcMixKernel(kernel, kernelName, mixType, MIX_KERNEL_PROC_V1)) {
-            return RT_ERROR_NONE;
-        }
-    }
-
-    // 1. not support function entry info but support old tilingKey process
-    rtError_t tilingKeyParseRet = ParseTilingKey(kernelName, tilingKey);
-    // 2. support function entry info
-    if (kernel->funcEntryType == KernelFunctionEntryType::KERNEL_TYPE_FUNCTION_ENTRY) {
-        RT_LOG(RT_LOG_INFO, "support function entry mode.");
-        tilingKey = kernel->functionEntry;
-        tilingKeyParseRet = RT_ERROR_NONE;
-    }
-    rtError_t ret = CreateNewKernel(kernel, kernelName, mixType, tilingKey, kernelObj);
-    if (ret != RT_ERROR_NONE) {
-        return ret;
-    }
-
-    // set other attrs
-    SetKernelAttribute(kernel, kernelObj, kernelType);
-    (void)GetPrefetchCnt(static_cast<Program *>(this), kernelObj);
-
-    // 3. not support tilingKey and not support function entry
-    if (kernel->funcEntryType == KernelFunctionEntryType::KERNEL_TYPE_NOT_SUPPORT_FUNCTION_ENTRY) {
-        // add to program kernel map, key is kernel name
-        const rtError_t error = MixKernelAdd(kernelObj);
-        COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
-        return RT_ERROR_NONE;
-    }
-
-    ret = KernelAdd(kernelObj, tilingKeyParseRet);
-    if (ret != RT_ERROR_NONE) {
-        delete kernelObj;
-        kernelObj = nullptr;
-        RT_LOG(RT_LOG_ERROR, "create new kernel failed, kernel name=[%s]", kernel->name);
-        return ret;
     }
     return RT_ERROR_NONE;
 }

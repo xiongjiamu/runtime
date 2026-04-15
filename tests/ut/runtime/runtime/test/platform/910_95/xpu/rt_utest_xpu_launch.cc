@@ -143,7 +143,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_Success_01)
     void* stubFunc = nullptr;
     Kernel * kernel = new (std::nothrow) Kernel(stubFunc, stub, static_cast<uint64_t>(0), program, 0);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
-    kernel->SetKernelType_(KERNEL_TYPE_AICPU);
+    kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
     rtStream_t stream;
     rtsStreamCreate(&stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -197,7 +197,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_Success_argSize_MoreThan4K)
     void* stubFunc = nullptr;
     Kernel * kernel = new (std::nothrow) Kernel(stubFunc, stub, static_cast<uint64_t>(0), program, 0);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
-    kernel->SetKernelType_(KERNEL_TYPE_AICPU);
+    kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
     rtStream_t stream;
     error = rtsStreamCreate(&stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -252,7 +252,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_Failed_01)
     void* stubFunc = nullptr;
     Kernel * kernel = new (std::nothrow) Kernel(stubFunc, stub, static_cast<uint64_t>(0), program, 0);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_NON_CPU);
-    kernel->SetKernelType_(KERNEL_TYPE_AICPU);
+    kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
     rtStream_t stream;
     error = rtsStreamCreate(&stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -306,7 +306,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_NonCpu)
     void* stubFunc = nullptr;
     Kernel * kernel = new (std::nothrow) Kernel(stubFunc, stub, static_cast<uint64_t>(0), program, 0);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
-    kernel->SetKernelType_(KERNEL_TYPE_AICPU);
+    kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
     rtStream_t stream;
     error = rtsStreamCreate(&stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -360,7 +360,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_DumpEnable)
     void* stubFunc = nullptr;
     Kernel * kernel = new (std::nothrow) Kernel(stubFunc, stub, static_cast<uint64_t>(0), program, 0);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
-    kernel->SetKernelType_(KERNEL_TYPE_AICPU);
+    kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
     rtStream_t stream;
     error = rtsStreamCreate(&stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -414,7 +414,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_LoadArgsInfo_Dev_Fail)
     void* stubFunc = nullptr;
     Kernel * kernel = new (std::nothrow) Kernel(stubFunc, stub, static_cast<uint64_t>(0), program, 0);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
-    kernel->SetKernelType_(KERNEL_TYPE_AICPU);
+    kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
     rtStream_t stream;
     error = rtsStreamCreate(&stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -468,7 +468,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_LoadArgsInfo_Fail)
     void* stubFunc = nullptr;
     Kernel * kernel = new (std::nothrow) Kernel(stubFunc, stub, static_cast<uint64_t>(0), program, 0);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
-    kernel->SetKernelType_(KERNEL_TYPE_AICPU);
+    kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
     rtStream_t stream;
     error = rtsStreamCreate(&stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -521,7 +521,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_XpuAllocTaskInfo_Fail)
     void* stubFunc = nullptr;
     Kernel * kernel = new (std::nothrow) Kernel(stubFunc, stub, static_cast<uint64_t>(0), program, 0);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
-    kernel->SetKernelType_(KERNEL_TYPE_AICPU);
+    kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
     rtStream_t stream;
     error = rtsStreamCreate(&stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -574,7 +574,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_XpuSendTask_Fail)
     void* stubFunc = nullptr;
     Kernel * kernel = new (std::nothrow) Kernel(stubFunc, stub, static_cast<uint64_t>(0), program, 0);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
-    kernel->SetKernelType_(KERNEL_TYPE_AICPU);
+    kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
     rtStream_t stream;
     error = rtsStreamCreate(&stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -629,7 +629,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_NoMocker_Success)
     void* stubFunc = nullptr;
     Kernel * kernel = new (std::nothrow) Kernel(stubFunc, stub, static_cast<uint64_t>(0), program, 0);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
-    kernel->SetKernelType_(KERNEL_TYPE_AICPU);
+    kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
     kernel->SetKernelLiteralNameDevAddr(nullptr, (void *)(&AicpuFuncSuccessMock), 0);
     rtStream_t stream;
     rtsStreamCreate(&stream, nullptr);
@@ -676,7 +676,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_NoMocker_Fail)
     void* stubFunc = nullptr;
     Kernel * kernel = new (std::nothrow) Kernel(stubFunc, stub, static_cast<uint64_t>(0), program, 0);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
-    kernel->SetKernelType_(KERNEL_TYPE_AICPU);
+    kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
     kernel->SetKernelLiteralNameDevAddr(nullptr, (void *)(&AicpuFuncFailMock), 0);
     rtStream_t stream;
     rtsStreamCreate(&stream, nullptr);
