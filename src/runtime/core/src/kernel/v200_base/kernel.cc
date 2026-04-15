@@ -17,12 +17,8 @@ namespace runtime {
 
 rtError_t GetPrefetchCnt(const Program *prog, Kernel * const kernel)
 {
-    uint32_t machine = prog->Machine();
-    if (machine == Program::MACH_AI_CPU) {
+    if (kernel->GetKernelAttrType() == RT_KERNEL_ATTR_TYPE_AICPU) {
         return RT_ERROR_NONE;
-    }
-    if (machine == Program::MACH_AI_MIX_KERNEL) {
-        machine = kernel->KernelType_();
     }
 
     uint32_t icachePrefetchCnt1 = 0U;

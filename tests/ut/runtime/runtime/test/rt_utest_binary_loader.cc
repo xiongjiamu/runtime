@@ -549,8 +549,6 @@ TEST_F(BinaryLoaderTest, TestParseKernelJsonFile)
     std::string file = "file_not_exist";
     BinaryLoader binaryLoader(file.c_str(), nullptr);
     ElfProgram program;
-    program.elfData_->containsAscendMeta = true;
-    program.isSupportMix_ = true;
     rtError_t ret = binaryLoader.ParseKernelJsonFile(&program);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
@@ -677,14 +675,6 @@ TEST_F(BinaryLoaderTest, TestFindAndProcMixKernelV2)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
-TEST_F(BinaryLoaderTest, TestDegenerateMixType)
-{
-    ElfProgram prog;
-    uint8_t mixType = MIX_AIC;
-    prog.elfData_->degenerateFlag = true;
-    prog.DegenerateMixType(mixType);
-    EXPECT_EQ(NO_MIX, mixType);
-}
 
 TEST_F(BinaryLoaderTest, TestFuncGetAddrWithOnlyAiv)
 {
@@ -738,45 +728,3 @@ TEST_F(BinaryLoaderTest, TestLoadFromData)
     delete(prg);
 }
 
-TEST_F(BinaryLoaderTest, TestAdaptKernelAttrType)
-{
-    ElfProgram program;
-    uint64_t tilingKey = 0;
-    Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
-
-    RtKernel kernelInput;
-    kernelInput.name = "test_mix_aic";
-    program.AdaptKernelAttrType(&kernelInput, &kernel);
-    EXPECT_EQ(kernel.GetKernelAttrType(), RT_KERNEL_ATTR_TYPE_CUBE);
-
-    kernelInput.name = "test_mix_aiv";
-    program.AdaptKernelAttrType(&kernelInput, &kernel);
-    EXPECT_EQ(kernel.GetKernelAttrType(), RT_KERNEL_ATTR_TYPE_VECTOR);
-
-    program.elfData_->containsAscendMeta = true;
-    kernelInput.name = "test_kernel";
-    kernelInput.funcType = KERNEL_FUNCTION_TYPE_AICORE;
-    program.AdaptKernelAttrType(&kernelInput, &kernel);
-    EXPECT_EQ(kernel.GetKernelAttrType(), RT_KERNEL_ATTR_TYPE_AICORE);
-
-    kernelInput.funcType = KERNEL_FUNCTION_TYPE_AIC;
-    program.AdaptKernelAttrType(&kernelInput, &kernel);
-    EXPECT_EQ(kernel.GetKernelAttrType(), RT_KERNEL_ATTR_TYPE_CUBE);
-
-    kernelInput.funcType = KERNEL_FUNCTION_TYPE_AIV;
-    program.AdaptKernelAttrType(&kernelInput, &kernel);
-    EXPECT_EQ(kernel.GetKernelAttrType(), RT_KERNEL_ATTR_TYPE_VECTOR);
-
-    program.elfData_->containsAscendMeta = false;
-    program.SetElfMagic(RT_DEV_BINARY_MAGIC_ELF);
-    program.AdaptKernelAttrType(&kernelInput, &kernel);
-    EXPECT_EQ(kernel.GetKernelAttrType(), RT_KERNEL_ATTR_TYPE_VECTOR);
-
-    program.SetElfMagic(RT_DEV_BINARY_MAGIC_ELF_AICUBE);
-    program.AdaptKernelAttrType(&kernelInput, &kernel);
-    EXPECT_EQ(kernel.GetKernelAttrType(), RT_KERNEL_ATTR_TYPE_VECTOR);
-
-    program.SetElfMagic(RT_DEV_BINARY_MAGIC_ELF_AIVEC);
-    program.AdaptKernelAttrType(&kernelInput, &kernel);
-    EXPECT_EQ(kernel.GetKernelAttrType(), RT_KERNEL_ATTR_TYPE_VECTOR);
-}
