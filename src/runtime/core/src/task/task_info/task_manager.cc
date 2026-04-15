@@ -548,7 +548,7 @@ uint32_t CovertToFlipTaskId(const TaskInfo* const taskInfo, const uint32_t taskI
     if (taskInfo != nullptr) {
         return GetFlipTaskId(taskInfo->id, taskInfo->flipNum);
     } else {
-        RT_LOG(RT_LOG_WARNING, "taskInfo==nullptr, taskId=%u", taskId);
+        RT_LOG(RT_LOG_WARNING, "taskInfo==nullptr, task_id=%u", taskId);
         return taskId;
     }
 }
@@ -1082,6 +1082,8 @@ static void RegWaitAsyncCpCompleteFunc(const std::vector<rtChipType_t> &chipType
         waitAsyncCpCompleteFunc[TS_TASK_TYPE_KERNEL_AIVEC] = &WaitAsyncCopyCompleteForDavinciTask;
         waitAsyncCpCompleteFunc[TS_TASK_TYPE_KERNEL_AICORE] = &WaitAsyncCopyCompleteForDavinciTask;
         waitAsyncCpCompleteFunc[TS_TASK_TYPE_MULTIPLE_TASK] = &WaitAsyncCopyCompleteForDavinciMultipleTask;
+        waitAsyncCpCompleteFunc[TS_TASK_TYPE_MEMCPY] = &WaitAsyncCopyCompleteForMemcpyTask;
+        waitAsyncCpCompleteFunc[TS_TASK_TYPE_TASK_SQE_UPDATE] = &WaitAsyncCopyCompleteForUpdateTask;
     }
 }
 

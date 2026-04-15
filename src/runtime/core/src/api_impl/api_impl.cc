@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -70,6 +70,8 @@
 #include "uvm_callback.hpp"
 #include "api_soma.hpp"
 #include "utils.h"
+#include "platform_manager_v2.h"
+#include "xpu_aicpu_c.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -1203,12 +1205,19 @@ rtError_t ApiImpl::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, cons
 
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    Device * const dev = curCtx->Device_();
+    NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
 
     Stream *curStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
     NULL_STREAM_PTR_RETURN_MSG(curStm);
 
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "Kernel launch with handle failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
+
+    if (IS_SUPPORT_CHIP_FEATURE(dev->GetChipType(), RtOptionalFeatureType::RT_FEATURE_XPU)) {
+        return XpuLaunchKernelV2(kernel, blockDim, argsWithType, stm, taskCfg);
+    }
+
     if (!kernel->Program_()->IsDeviceSoAndNameValid(curCtx->Device_()->Id_())) {
         RT_LOG(RT_LOG_WARNING, "kernel is invalid, device_id=%d", curCtx->Device_()->Id_());
         return RT_ERROR_KERNEL_INVALID;
@@ -1466,76 +1475,6 @@ rtError_t ApiImpl::StreamDestroy(Stream * const stm, bool flag)
     return error;
 }
 
-rtError_t ApiImpl::GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt,
-    const bool isNewEvt)
-{
-    std::lock_guard<std::mutex> lock(evt->GetCaptureMutex());
-    Event *curEvent = evt->GetCaptureEvent();
-    if ((!isNewEvt) && (curEvent != nullptr)) {
-        RT_LOG(RT_LOG_INFO, "Capture event has been created, event_id=[%d->%d].",
-            evt->EventId_(), curEvent->EventId_());
-        *captureEvt = curEvent;
-        return RT_ERROR_NONE;
-    }
-    rtError_t error = RT_ERROR_NONE;
-    const int32_t eventId = (curEvent != nullptr) ? curEvent->EventId_() : INVALID_EVENT_ID;
-    Stream *captureStm = stm->GetCaptureStream();
-    COND_RETURN_ERROR_MSG_INNER((captureStm == nullptr), RT_ERROR_STREAM_NULL,
-        "Capture stream is invalid, stream_id=%d, event_id=[%d->%d].",
-        stm->Id_(), evt->EventId_(), eventId);
-
-    Model* mdl = captureStm->Model_();
-    COND_RETURN_ERROR_MSG_INNER((mdl == nullptr), RT_ERROR_MODEL_NULL,
-        "Capture model is invalid, stream_id=[%d->%d], event_id=[%d->%d].",
-        stm->Id_(), captureStm->Id_(), evt->EventId_(), eventId);
-
-    Event *newEvent = nullptr;
-    if (GlobalContainer::IsEventHardMode()) {
-        error = EventCreate(&newEvent, RT_EVENT_WITH_FLAG);
-    } else {
-        error = EventCreateEx(&newEvent, RT_EVENT_WITH_FLAG);
-    }
-
-    COND_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE || newEvent == nullptr), error,
-        "Create capture event failed, stream_id=[%d->%d], event_id=[%d->%d], error=%d.",
-        stm->Id_(), captureStm->Id_(), evt->EventId_(), eventId, error);
-
-    evt->SetCaptureEvent(newEvent);
-    CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(mdl);
-    captureMdl->InsertSingleOperEvent(evt);
-    newEvent->SetCaptureStream(captureStm);
-    captureMdl->InsertCaptureEvent(newEvent);
-
-    RT_LOG(RT_LOG_INFO, "Capture event_id=[%d->%d], model_id=%u, isNewEvt=%d, stream_id=[%d->%d].",
-        ((curEvent != nullptr) ? eventId : evt->EventId_()), newEvent->EventId_(),
-        captureMdl->Id_(), isNewEvt, stm->Id_(), captureStm->Id_());
-    *captureEvt = newEvent;
-    return RT_ERROR_NONE;
-}
-
-rtError_t ApiImpl::CaptureEventWait(Context * const ctx, Stream * const stm, Event * const evt,
-    const uint32_t timeout)
-{
-    Stream *captureStm = nullptr;
-    rtError_t error = GetCaptureStream(ctx, stm, evt, &captureStm);
-    ERROR_RETURN_MSG_INNER(error, "Create capture stream failed, stream_id=%d, event_id=%d, error=%d.",
-        stm->Id_(), evt->EventId_(), error);
-    Event *captureEvt = nullptr;
-    error = GetCaptureEvent(stm, evt, &captureEvt);
-    ERROR_RETURN_MSG_INNER(error, "Create capture event failed, stream_id=%d, event_id=%d, error=%d.",
-        stm->Id_(), evt->EventId_(), error);
-    COND_RETURN_ERROR_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
-        RT_ERROR_STREAM_CAPTURE_CONFLICT, "Capture event and capture stream is cross-model.");
-
-    error = stm->WaitEvent(captureEvt, timeout);
-    ERROR_RETURN_MSG_INNER(error, "Capture stream wait event failed, stream_id=[%d->%d], error=%d.",
-        stm->Id_(), captureStm->Id_(), error);
-    captureEvt->InsertWaitTaskStream(captureStm);
-    RT_LOG(RT_LOG_DEBUG, "stream_id=[%d->%d], event_id=[%d->%d].",
-        stm->Id_(), captureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
-    return RT_ERROR_NONE;
-}
-
 rtError_t ApiImpl::StreamWaitEvent(Stream * const stm, Event * const evt, const uint32_t timeout)
 {
     RT_LOG(RT_LOG_DEBUG, "Stream wait event, timeout=%us.", timeout);
@@ -1672,7 +1611,6 @@ rtError_t ApiImpl::StreamSynchronize(Stream * const stm, const int32_t timeout)
     return errCode;
 }
 
-
 rtError_t ApiImpl::StreamQuery(Stream * const stm)
 {
     RT_LOG(RT_LOG_DEBUG, "Query stream.");
@@ -1694,7 +1632,6 @@ rtError_t ApiImpl::StreamQuery(Stream * const stm)
 
 rtError_t ApiImpl::GetStreamId(Stream * const stm, int32_t * const streamId)
 {
-
     Stream *curStm = stm;
     if (curStm == nullptr) {
         Context * const curCtx = CurrentContext();
@@ -1766,20 +1703,19 @@ rtError_t ApiImpl::GetMaxStreamAndTask(const uint32_t streamType, uint32_t * con
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
 
+    const DevProperties &props = rt->GetCurChipProperties();
     if (streamType == RT_HUGE_STREAM) {
-        DevProperties props;
-        GET_DEV_PROPERTIES(rt->GetChipType(), props);
         if (props.maxAllocHugeStreamNum == 0U) {
             RT_LOG(RT_LOG_WARNING, "Get max stream and task failed, unsupported huge stream mode in chipType=%d, "
                                    "streamType=%u", rt->GetChipType(), streamType);
             return RT_ERROR_FEATURE_NOT_SUPPORT;
         }
         *maxStrCount = props.maxAllocHugeStreamNum;
-        *maxTaskCount = Runtime::macroValue_.maxTaskNumPerHugeStream;
+        *maxTaskCount = props.maxTaskNumPerHugeStream;
         return RT_ERROR_NONE;
     }
-    *maxStrCount = Runtime::macroValue_.maxPhysicalStreamNum;
-    *maxTaskCount = Runtime::macroValue_.maxTaskNumPerStream;
+    *maxStrCount = props.maxPhysicalStreamNum;
+    *maxTaskCount = props.maxTaskNumPerStream;
     RT_LOG(RT_LOG_INFO, "Max streamNum=%u, max TaskNum=%u", *maxStrCount, *maxTaskCount);
     return RT_ERROR_NONE;
 }
@@ -1791,19 +1727,18 @@ rtError_t ApiImpl::GetAvailStreamNum(const uint32_t streamType, uint32_t * const
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     const uint32_t deviceId = curCtx->Device_()->Id_();
     const uint32_t tsId = curCtx->Device_()->DevGetTsId();
+    const Runtime * const rt = Runtime::Instance();
+    const rtChipType_t chipType = rt->GetChipType();
+    const DevProperties &props = rt->GetCurChipProperties();
     if (streamType == RT_HUGE_STREAM) {
-        const Runtime * const rt = Runtime::Instance();
-        DevProperties props;
-        GET_DEV_PROPERTIES(rt->GetChipType(), props);
         COND_RETURN_ERROR_MSG_INNER(props.maxAllocHugeStreamNum == 0U,
             RT_ERROR_FEATURE_NOT_SUPPORT,
             "Get max stream and task failed, unsupported huge stream mode in chipType=%d, streamType=%u",
-            rt->GetChipType(), streamType);
+            chipType, streamType);
         *streamCount = props.maxAllocHugeStreamNum;
         return RT_ERROR_NONE;
     }
-    *streamCount = Runtime::macroValue_.maxAllocStreamNum;
-    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+    *streamCount = props.maxAllocStreamNum;
     if (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_DEVICE_GET_RESOURCE_NUM_DYNAMIC)) {
         return NpuDriver::GetAvailStreamNum(deviceId, tsId, streamCount);
     }
@@ -1828,8 +1763,10 @@ rtError_t ApiImpl::GetAvailEventNum(uint32_t * const eventCount)
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     const uint32_t deviceId = curCtx->Device_()->Id_();
     const uint32_t tsId = curCtx->Device_()->DevGetTsId();
-    *eventCount = Runtime::macroValue_.stubEventCount;
-    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+    const Runtime * const rt = Runtime::Instance();
+    const rtChipType_t chipType = rt->GetChipType();
+    const DevProperties &eventProps = rt->GetCurChipProperties();
+    *eventCount = eventProps.stubEventCount;
     if (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_DEVICE_GET_RESOURCE_NUM_DYNAMIC)) {
         Driver* driver = curCtx->Device_()->Driver_();
         NULL_PTR_RETURN_MSG_OUTER(driver, RT_ERROR_INVALID_VALUE);
@@ -2028,46 +1965,6 @@ rtError_t ApiImpl::EventDestroySync(Event *evt)
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::CaptureEventRecord(Context * const ctx, Event * const evt, Stream * const stm)
-{
-    Stream *captureStm = nullptr;
-    rtError_t error = GetCaptureStream(ctx, stm, evt, &captureStm);
-    ERROR_RETURN_MSG_INNER(error, "Create capture stream failed, stream_id=%d, event_id=%d, error=%d.",
-            stm->Id_(), evt->EventId_(), error);
-
-    bool isNewEvt = false;
-    if (GlobalContainer::IsEventHardMode()) {
-        Event * const captureEvt = evt->GetCaptureEvent();
-        if ((captureEvt == nullptr) || (!(captureEvt->HasRecord()))) {
-            evt->InitEventAllocFlag(stm->Id_());
-        }
-        if ((captureEvt == nullptr) || (captureEvt->HasRecord())) {
-            isNewEvt = evt->IsIdAllocFromDrv();
-        }
-    } else {
-        isNewEvt = true;
-    }
-
-    Event *captureEvt = nullptr;
-    error = GetCaptureEvent(stm, evt, &captureEvt, isNewEvt);
-    ERROR_RETURN_MSG_INNER(error, "Create capture event failed, stream_id=%d, event_id=%d, error=%d.",
-        stm->Id_(), evt->EventId_(), error);
-
-    COND_RETURN_ERROR_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
-        RT_ERROR_STREAM_CAPTURE_CONFLICT, "Capture event and capture stream is cross-model.");
-
-    error = captureEvt->Record(stm, true);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR,
-            "Stream record capture event failed, stream_id=[%d->%d], error=%d.",
-            stm->Id_(), captureStm->Id_(), error);
-    } else {
-        RT_LOG(RT_LOG_DEBUG, "stream_id=[%d->%d], event_id=[%d->%d].",
-            stm->Id_(), captureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
-    }
-    return error;
-}
-
 rtError_t ApiImpl::EventRecord(Event * const evt, Stream * const stm)
 {
     RT_LOG(RT_LOG_DEBUG, "event record.");
@@ -2115,29 +2012,6 @@ rtError_t ApiImpl::EventRecord(Event * const evt, Stream * const stm)
 rtError_t ApiImpl::GetEventID(Event * const evt, uint32_t * const evtId)
 {
     return evt->GetEventID(evtId);
-}
-
-rtError_t ApiImpl::CaptureEventReset(const Event * const evt, Stream * const stm)
-{
-    Event * const captureEvt = evt->GetCaptureEvent();
-    NULL_PTR_RETURN_MSG(captureEvt, RT_ERROR_EVENT_NULL);
-
-    const Stream * const captureStm = stm->GetCaptureStream();
-    NULL_STREAM_PTR_RETURN_MSG(captureStm);
-
-    COND_RETURN_ERROR_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
-        RT_ERROR_STREAM_CAPTURE_CONFLICT, "Capture event and capture stream is cross-model.");
-
-    const rtError_t error = captureEvt->Reset(stm);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR,
-            "Stream reset capture event failed, stream_id=[%d->%d], error=%d.",
-            stm->Id_(), captureStm->Id_(), error);
-    } else {
-        RT_LOG(RT_LOG_DEBUG, "stream_id=[%d->%d], event_id=[%d->%d].",
-            stm->Id_(), captureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
-    }
-    return error;
 }
 
 rtError_t ApiImpl::EventReset(Event * const evt, Stream * const stm)
@@ -2282,7 +2156,6 @@ rtError_t ApiImpl::DevMalloc(void ** const devPtr, const uint64_t size, const rt
     auto driver = curCtx->Device_()->Driver_();
     uint32_t devId = curCtx->Device_()->Id_();
     rtError_t ret = driver->DevMemAlloc(devPtr, tmpSize, type, devId, moduleId);
-
     if (ret != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_INFO, "DevMemAlloc first try failed, ret=%d, trigger implicit mempool trim.", ret);
         rtError_t trimRet = Runtime::Instance()->ApiSoma_()->MemPoolTrimImplicit(true);
@@ -2300,7 +2173,6 @@ rtError_t ApiImpl::DevFree(void * const devPtr)
     RT_LOG(RT_LOG_INFO, "device free mem=0x%llx", reinterpret_cast<uint64_t *>(devPtr));
     Context * const curCtx = CurrentContext(false);
     rtError_t error = DevFreeStatic(devPtr, curCtx);
-
     if ((error == RT_ERROR_NONE) && Runtime::Instance()->ApiSoma_()->InMemPoolRegion(devPtr)) {
         RT_LOG(RT_LOG_INFO, "Pointer %#" PRIx64 " is in SOMA memory pool range, assuming it's allocated by async api.",
             RtPtrToValue(devPtr));
@@ -2519,10 +2391,10 @@ rtError_t ApiImpl::HostRegisterV2(void *ptr, uint64_t size, uint32_t flag)
     if ((flag & (RT_MEM_HOST_REGISTER_MAPPED | RT_MEM_HOST_REGISTER_IOMEMORY | RT_MEM_HOST_REGISTER_READONLY)) != 0U) {
         uint32_t typeMask = static_cast<uint32_t>(RT_HOST_REGISTER_MAPPED);
         if ((flag & RT_MEM_HOST_REGISTER_IOMEMORY) != 0U) {
-            typeMask |= RT_HOST_REGISTER_IOMEMORY;
+            typeMask |= static_cast<uint32_t>(RT_HOST_REGISTER_IOMEMORY);
         }
         if ((flag & RT_MEM_HOST_REGISTER_READONLY) != 0U) {
-            typeMask |= RT_HOST_REGISTER_READONLY;
+            typeMask |= static_cast<uint32_t>(RT_HOST_REGISTER_READONLY);
         }
         error = dev->Driver_()->HostRegister(ptr, size, static_cast<rtHostRegisterType>(typeMask), pDevice,
             deviceId);
@@ -4545,89 +4417,6 @@ rtError_t ApiImpl::SetIpcMemPid(const char_t * const name, int32_t pid[], const 
     return curCtx->Device_()->Driver_()->SetIpcMemPid(name, pid, num);
 }
 
-rtError_t ApiImpl::GetAiCoreCount(uint32_t * const aiCoreCnt)
-{
-    const Runtime * const rt = Runtime::Instance();
-    if (!rt->HaveDevice()) {
-        RT_LOG(RT_LOG_WARNING, "Aicore count cannot be gotten in no device scenarios.");
-        return RT_ERROR_FEATURE_NOT_SUPPORT;
-    }
-    Context * const curCtx = CurrentContext();
-    int64_t val = 0;
-    rtError_t error = RT_ERROR_NONE;
-    uint32_t curDrvDeviceId = RT_DEV_ZERO;
-
-    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
-    if (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_DEVICE_DOT_GET_GROUP_AIC_NUM)) {
-        error = DavidGetGroupAccNum(static_cast<int32_t>(MODULE_TYPE_AICORE),
-            static_cast<int32_t>(INFO_TYPE_CORE_NUM), &val);
-        if (error == RT_ERROR_NONE) {
-            *aiCoreCnt = static_cast<uint32_t>(val);
-            RT_LOG(RT_LOG_DEBUG, "aicore cnt is %u.", *aiCoreCnt);
-            return RT_ERROR_NONE;
-        }
-    }
-
-    if (ContextManage::CheckContextIsValid(curCtx, true)) {
-        const ContextProtect cp(curCtx);
-        curDrvDeviceId = curCtx->Device_()->Id_();
-    }
-    Driver* const curDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
-    NULL_PTR_RETURN_MSG(curDrv, RT_ERROR_DRV_NULL);
-    error = curDrv->GetDevInfo(curDrvDeviceId, static_cast<int32_t>(MODULE_TYPE_AICORE),
-        static_cast<int32_t>(INFO_TYPE_CORE_NUM), &val);
-    if (error != RT_ERROR_NONE) {
-        return error;
-    }
-
-    if ((val < 0) || (val > static_cast<int64_t>(UINT32_MAX))) {
-        error = RT_ERROR_DRV_ERR;
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Get aicore cnt failed, cnt=%" PRId64 " is out of range[0, %#x]",
-                         val, UINT32_MAX);
-    } else {
-        *aiCoreCnt = static_cast<uint32_t>(val);
-        if (curDrv->GetDevProperties().reduceAicNum && (*aiCoreCnt == RT_AICORE_NUM_25)) {
-            *aiCoreCnt = RT_AICORE_NUM_25 - 1U;
-        } else {
-            RT_LOG(RT_LOG_DEBUG, "it is not belong to 910B1.");
-        }
-        RT_LOG(RT_LOG_DEBUG, "aicore cnt is %u.", *aiCoreCnt);
-    }
-    return error;
-}
-
-rtError_t ApiImpl::GetAiCpuCount(uint32_t * const aiCpuCnt)
-{
-    const Runtime * const rt = Runtime::Instance();
-    if (!rt->HaveDevice()) {
-        RT_LOG(RT_LOG_WARNING, "Aicpu count cannot be gotten in offline or no device scenarios.");
-        return RT_ERROR_FEATURE_NOT_SUPPORT;
-    }
-    int64_t val = 0;
-    Context * const curContext = CurrentContext();
-    uint32_t deviceId = RT_DEV_ZERO;
-    if (ContextManage::CheckContextIsValid(curContext, true)) {
-        const ContextProtect cp(curContext);
-        deviceId = curContext->Device_()->Id_();
-    }
-
-    Driver* const curDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
-    NULL_PTR_RETURN_MSG(curDrv, RT_ERROR_DRV_NULL);
-    rtError_t error = curDrv->GetDevInfo(deviceId, static_cast<int32_t>(MODULE_TYPE_AICPU),
-        static_cast<int32_t>(INFO_TYPE_CORE_NUM), &val);
-    if (error != RT_ERROR_NONE) {
-        return error;
-    }
-
-    if ((val < 0) || (val > static_cast<int64_t>(UINT32_MAX))) {
-        error = RT_ERROR_DRV_ERR;
-        RT_LOG_OUTER_MSG_INVALID_PARAM(val, "[0, " + std::to_string(static_cast<int64_t>(UINT32_MAX)) + "]");
-    } else {
-        *aiCpuCnt = static_cast<uint32_t>(val);
-    }
-    return error;
-}
-
 rtError_t ApiImpl::NotifyCreate(const int32_t deviceId, Notify ** const retNotify, uint64_t flag)
 {
     RT_LOG(RT_LOG_INFO, "Notify create.");
@@ -5378,6 +5167,47 @@ rtError_t ApiImpl::GetAicpuDeploy(rtAicpuDeployType_t * const deployType)
                                 " valid deployType range is [0, %d]",
                                 type, AICPU_DEPLOY_RESERVED);
     *deployType = static_cast<rtAicpuDeployType_t>(type);
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::GetAiCoreCount(uint32_t * const aiCoreCnt)
+{
+    const Runtime * const rtInstance = Runtime::Instance();
+    std::string socVersion = rtInstance->GetSocVersion();
+    std::string result = "";
+    const std::string label = "SoCInfo";
+    const std::string key = "ai_core_cnt";
+    int32_t ret = PlatformManagerV2::Instance().GetSocSpec(socVersion, label, key, result);
+    COND_RETURN_ERROR(ret != RT_ERROR_NONE, ret, "Get soc spec failed, ret = %u, please check.", ret);
+    try {
+        const uint32_t aiCoreCount = std::stoi(result);
+        *aiCoreCnt = aiCoreCount;
+    } catch (...) {
+        RT_LOG(RT_LOG_ERROR, "ai_core_cnt [%s] is invalid.", result.c_str());
+        return RT_ERROR_INVALID_VALUE;
+    }
+    
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::GetAiCpuCount(uint32_t * const aiCpuCnt)
+{
+    const Runtime * const rtInstance = Runtime::Instance();
+    std::string socVersion = rtInstance->GetSocVersion();
+    std::string result = "";
+    const std::string label = "SoCInfo";
+    const std::string key = "ai_cpu_cnt";
+    const int32_t ret = PlatformManagerV2::Instance().GetSocSpec(socVersion, label, key, result);
+    COND_RETURN_ERROR(ret != RT_ERROR_NONE, ret, "Get soc spec failed, ret = %u, please check.", ret);
+    
+    try {
+        const uint32_t aiCpuCount = std::stoi(result);
+        *aiCpuCnt = aiCpuCount;
+    } catch (...) {
+        RT_LOG(RT_LOG_ERROR, "ai_cpu_cnt [%s] is invalid.", result.c_str());
+        return RT_ERROR_INVALID_VALUE;
+    }
+    
     return RT_ERROR_NONE;
 }
 
@@ -7023,16 +6853,36 @@ rtError_t ApiImpl::GetDevArgsAddr(Stream * const stm, rtArgsEx_t * const argsInf
     return curCtx->GetDevArgsAddr(stm, argsInfo, devArgsAddr, argsHandle);
 }
 
-rtError_t ApiImpl::ModelCheckArchVersion(const char_t *omArchVersion, const rtArchType_t archType)
+rtError_t ApiImpl::ModelCheckArchVersion(const char_t *omsocVersion)
 {
-    RT_LOG(RT_LOG_INFO, "Start to check omArchVersion=%s, archType=%d", omArchVersion, archType);
-    rtError_t error = RT_ERROR_NONE;
-    if (omArchVersion[0U] == '\0') {
-        RT_LOG(RT_LOG_WARNING, "Old version no need to compare, default is consistent.");
-    } else {
-        error = Runtime::Instance()->ModelCheckArchVersion(omArchVersion, archType);
+    Runtime * const rtInstance = Runtime::Instance();
+    const std::string socVersion = rtInstance->GetSocVersion();
+    RT_LOG(RT_LOG_INFO, "Start to check omArchVersion=%s, socVersion=%s", omsocVersion, socVersion.c_str());
+    // Get the NpuArch to the omSocVersion
+    int32_t inputNpuArch;
+    rtError_t ret = GetNpuArchByName(omsocVersion, &inputNpuArch);
+    if (ret != RT_ERROR_NONE) {
+        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Soc version [%s] is invalid", omsocVersion);
+        return RT_ERROR_INVALID_VALUE;
     }
-    return error;
+
+    // Get the NpuArch to the hardwareSocVersion
+    int32_t hardwareNpuArch;
+    ret = GetNpuArchByName(socVersion.c_str(), &hardwareNpuArch);
+    if (ret != RT_ERROR_NONE) {
+        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Soc version [%s] is invalid", socVersion.c_str());
+        return RT_ERROR_INVALID_VALUE;
+    }
+
+    if (inputNpuArch != hardwareNpuArch) {
+        RT_LOG(
+            RT_LOG_INFO,
+            "ModelCheckArchVersion: inputNpuArch not equal hardwareNpuArch, inputNpuArch=%d, hardwareNpuArch=%d",
+            inputNpuArch, hardwareNpuArch);
+        return RT_ERROR_INSTANCE_VERSION;
+    }
+
+    return RT_ERROR_NONE;
 }
 
 rtError_t ApiImpl::ReserveMemAddress(void** devPtr, size_t size, size_t alignment, void *devAddr, uint64_t flags)
@@ -7534,14 +7384,12 @@ static rtError_t UpdatePlatformRes(fe::PlatFormInfos &platformInfos, const rtDev
 static rtError_t SetDeviceResLimitByFe(const uint32_t devId, const rtDevResLimitType_t type, const uint32_t value)
 {
     Runtime *const rt = Runtime::Instance();
-    const rtSocType_t socType = rt->GetSocType();
-    const std::string socVersion = GetSocVersionStrByType(socType);
+    const std::string socVersion = rt->GetSocVersion();
     uint32_t platformRet = fe::PlatformInfoManager::GeInstance().InitRuntimePlatformInfos(socVersion);
     if (platformRet != 0U) {
         RT_LOG(RT_LOG_ERROR,
-            "InitRuntime PlatformInfos failed, drv devId=%u, socType=%d, socVersion=%s, platformRet=%u",
+            "InitRuntime PlatformInfos failed, drv devId=%u, socVersion=%s, platformRet=%u",
             devId,
-            socType,
             socVersion.c_str(),
             platformRet);
         return RT_ERROR_INVALID_VALUE;
@@ -7811,77 +7659,6 @@ rtError_t ApiImpl::GetUserDevIdByLogicDevId(const int32_t logicDevId, int32_t * 
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode)
-{
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        "stream is not in current ctx, stream_id=%d.", stm->Id_());
-    COND_RETURN_ERROR_MSG_INNER(stm->Model_() != nullptr, RT_ERROR_STREAM_MODEL,
-        "stream is binded, stream_id=%d, model_id=%u.", stm->Id_(), stm->Model_()->Id_());
-    COND_RETURN_ERROR_MSG_INNER((stm == curCtx->DefaultStream_()), RT_ERROR_FEATURE_NOT_SUPPORT,
-        "the default stream cannot be captured.");
-
-    return curCtx->StreamBeginCapture(stm, mode);
-}
-
-rtError_t ApiImpl::StreamEndCapture(Stream * const stm, Model ** const captureMdl)
-{
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        "stream is not in current ctx, stream_id=%d.", stm->Id_());
-    COND_RETURN_ERROR_MSG_INNER(stm->Model_() != nullptr, RT_ERROR_STREAM_MODEL,
-        "stream is binded, stream_id=%d, model_id=%u.", stm->Id_(), stm->Model_()->Id_());
-    COND_RETURN_ERROR_MSG_INNER((stm == curCtx->DefaultStream_()), RT_ERROR_FEATURE_NOT_SUPPORT,
-        "the default stream cannot be captured.");
-
-    return curCtx->StreamEndCapture(stm, captureMdl);
-}
-
-rtError_t ApiImpl::StreamBeginTaskUpdate(Stream * const stm, TaskGroup * handle)
-{
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        "stream is not in current ctx, stream_id=%d.", stm->Id_());
-    return curCtx->StreamBeginTaskUpdate(stm, handle);
-}
-
-rtError_t ApiImpl::StreamEndTaskUpdate(Stream * const stm)
-{
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        "stream is not in current ctx, stream_id=%d.", stm->Id_());
-    return curCtx->StreamEndTaskUpdate(stm);
-}
-
-rtError_t ApiImpl::StreamGetCaptureInfo(const Stream * const stm, rtStreamCaptureStatus * const status,
-                                        Model ** const captureMdl)
-{
-    Stream *captureStream = stm->GetCaptureStream();
-    const rtStreamCaptureStatus statusTmp = stm->GetCaptureStatus();
-    Model *mdlTmp = nullptr;
-
-    if ((statusTmp != RT_STREAM_CAPTURE_STATUS_NONE) && (captureStream != nullptr)) {
-        mdlTmp = captureStream->Model_();
-        if (mdlTmp == nullptr) {
-            RT_LOG(RT_LOG_WARNING, "stream is not in capture status, stream_id=%d.", stm->Id_());
-        }
-    }
-
-    if (status != nullptr) {
-        *status = statusTmp;
-    }
-
-    if (captureMdl != nullptr) {
-        *captureMdl = mdlTmp;
-    }
-
-    return RT_ERROR_NONE;
-}
-
 rtError_t ApiImpl::SetStreamCacheOpInfoSwitch(const Stream * const stm, uint32_t cacheOpInfoSwitch)
 {
     // The ctx is not checked for performance.
@@ -7908,52 +7685,6 @@ rtError_t ApiImpl::GetStreamCacheOpInfoSwitch(const Stream * const stm, uint32_t
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::ModelGetNodes(const Model * const mdl, uint32_t * const num)
-{
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_ERROR_MSG_INNER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT,
-        "model context is not current ctx, model_id=%u.", mdl->Id_());
-
-    return curCtx->ModelGetNodes(mdl, num);
-}
-
-rtError_t ApiImpl::ModelDebugDotPrint(const Model * const mdl)
-{
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_ERROR_MSG_INNER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT,
-        "model context is not current ctx, model_id=%u.", mdl->Id_());
-
-    return curCtx->ModelDebugDotPrint(mdl);
-}
-
-rtError_t ApiImpl::ModelDebugJsonPrint(const Model * const mdl, const char* path, const uint32_t flags)
-{
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_ERROR_MSG_INNER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT,
-        "model context is not current ctx, model_id=%u.", mdl->Id_());
-
-    return curCtx->ModelDebugJsonPrint(mdl, path, flags);
-}
-
-rtError_t ApiImpl::StreamAddToModel(Stream * const stm, Model * const captureMdl)
-{
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        "stream is not in current ctx, stream_id=%d.", stm->Id_());
-    COND_RETURN_ERROR_MSG_INNER(stm->Model_() != nullptr, RT_ERROR_STREAM_MODEL,
-        "stream is binded, stream_id=%d, model_id=%u.", stm->Id_(), stm->Model_()->Id_());
-    COND_RETURN_ERROR_MSG_INNER(captureMdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT,
-        "model context is not current ctx, model_id=%u.", captureMdl->Id_());
-    COND_RETURN_ERROR_MSG_INNER((stm == curCtx->DefaultStream_()), RT_ERROR_FEATURE_NOT_SUPPORT,
-        "the default stream cannot be captured.");
-
-    return curCtx->StreamAddToModel(stm, captureMdl);
-}
-
 rtError_t ApiImpl::ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr)
 {
     return mdl->ModelDestroyRegisterCallback(fn, ptr);
@@ -7962,34 +7693,6 @@ rtError_t ApiImpl::ModelDestroyRegisterCallback(Model * const mdl, const rtCallb
 rtError_t ApiImpl::ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn)
 {
     return mdl->ModelDestroyUnregisterCallback(fn);
-}
-
-rtError_t ApiImpl::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
-{
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-
-    return curCtx->ThreadExchangeCaptureMode(mode);
-}
-
-rtError_t ApiImpl::StreamBeginTaskGrp(Stream * const stm)
-{
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-
-    COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        "stream is not in current ctx, stream_id=%d.", stm->Id_());
-    return curCtx->StreamBeginTaskGrp(stm);
-}
-
-rtError_t ApiImpl::StreamEndTaskGrp(Stream * const stm, TaskGroup ** const handle)
-{
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-
-    COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        "stream is not in current ctx, stream_id=%d.", stm->Id_());
-    return curCtx->StreamEndTaskGrp(stm, handle);
 }
 
 rtError_t ApiImpl::ParseMallocCfg(const rtMallocConfig_t * const cfg, rtConfigValue_t *cfgVal) const
@@ -9029,7 +8732,7 @@ rtError_t ApiImpl::TaskSetParams(rtTask_t task, rtTaskParams* const params)
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(taskInfo->stream->Model_());
     NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
 
-    captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_UPDATING);
+    captureModel->SetCaptureModelStatus(RtCaptureModelStatus::UPDATING);
 
     switch (params->type) {
         case RT_TASK_KERNEL:
@@ -9052,7 +8755,7 @@ rtError_t ApiImpl::TaskSetParams(rtTask_t task, rtTaskParams* const params)
             error = RT_ERROR_INVALID_VALUE;
             break;
     }
-    ERROR_PROC_RETURN_MSG_INNER(error, captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_FAULT);,
+    ERROR_PROC_RETURN_MSG_INNER(error, captureModel->SetCaptureModelStatus(RtCaptureModelStatus::FAULT);,
         "task set params failed");
     taskInfo->updateFlag = RT_TASK_UPDATE;
     RT_LOG(
@@ -9069,11 +8772,11 @@ rtError_t ApiImpl::ModelUpdate(Model* mdl)
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
 
-    if (captureModel->GetCaptureModelStatus() == RT_CAPTURE_MODEL_STATUS_READY) {
+    if (captureModel->GetCaptureModelStatus() == RtCaptureModelStatus::READY) {
         return RT_ERROR_NONE;
     }
 
-    if (captureModel->GetCaptureModelStatus() != RT_CAPTURE_MODEL_STATUS_UPDATING) {
+    if (captureModel->GetCaptureModelStatus() != RtCaptureModelStatus::UPDATING) {
         RT_LOG(
             RT_LOG_ERROR, "model is not ready for update, model_id=%u, current status=%d", captureModel->Id_(),
             captureModel->GetCaptureModelStatus());
@@ -9082,9 +8785,9 @@ rtError_t ApiImpl::ModelUpdate(Model* mdl)
 
     rtError_t ret = captureModel->Update();
     if (ret == RT_ERROR_NONE) {
-        captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_READY);
+        captureModel->SetCaptureModelStatus(RtCaptureModelStatus::READY);
     } else {
-        captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_FAULT);
+        captureModel->SetCaptureModelStatus(RtCaptureModelStatus::FAULT);
     }
     return ret;
 }
@@ -9134,14 +8837,14 @@ rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(taskInfo->stream->Model_());
     NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
 
-    captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_UPDATING);
+    captureModel->SetCaptureModelStatus(RtCaptureModelStatus::UPDATING);
 
     rtTaskType taskType = RT_TASK_DEFAULT;
     error = ConvertTaskType(taskInfo, &taskType);
     ERROR_PROC_RETURN_MSG_INNER(error,
-        captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_FAULT);,
+        captureModel->SetCaptureModelStatus(RtCaptureModelStatus::FAULT);,
         "get task type failed, retCode=%#x.", error);
-    COND_PROC(taskType == RT_TASK_DEFAULT, captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_FAULT));
+    COND_PROC(taskType == RT_TASK_DEFAULT, captureModel->SetCaptureModelStatus(RtCaptureModelStatus::FAULT));
     COND_RETURN_AND_MSG_OUTER((taskType == RT_TASK_DEFAULT), RT_ERROR_INVALID_VALUE,
         ErrorCode::EE1001, "current task type can not be RT_TASK_DEFAULT.");
 
@@ -9284,8 +8987,8 @@ rtError_t ApiImpl::TaskGetSeqId(rtTask_t task, uint32_t *id)
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     const Model* mdl = stm->Model_();
     NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
-    COND_RETURN_ERROR(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE,
-        "Now only support aclGraph to get sequence id");
+    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_FEATURE_NOT_SUPPORT, 
+        ErrorCode::EE1006, __func__, "non aclGraph mode");
     *id = taskInfo->modelSeqId;
     RT_LOG(RT_LOG_INFO, "Get task sequence id=%u, streamId=%d, taskId=%u.", *id, stm->Id_(), taskInfo->id);
     return RT_ERROR_NONE;

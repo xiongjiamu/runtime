@@ -262,7 +262,7 @@ rtError_t AllocTaskInfo(TaskInfo **taskInfo, Stream * const stm, uint32_t &pos, 
         Runtime::Instance()->AllocTaskSn((*taskInfo)->taskSn);
     }
 
-    RT_LOG(RT_LOG_DEBUG, "alloc taskinfo success, stream_id=%d, task_id=%u, dfx_Id=%u.",
+    RT_LOG(RT_LOG_DEBUG, "alloc taskinfo success, stream_id=%d, task_id=%hu, task_sn=%u.",
         stmId, (*taskInfo)->id, (*taskInfo)->taskSn);
 
     return error;
@@ -411,7 +411,7 @@ static void SetFlipTaskNum(Stream *const stream, uint32_t prePos, uint32_t sqeNu
         return;
     }
 
-    if ((prePos + sqeNum) < Runtime::macroValue_.rtsqDepth) {
+    if ((prePos + sqeNum) < stream->Device_()->GetDevProperties().rtsqDepth) {
         return;
     }
 
