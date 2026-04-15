@@ -2156,7 +2156,7 @@ rtError_t RawDevice::WriteDevValue(void * const dest, const size_t size, const v
     return RT_ERROR_NONE;
 }
 
-rtError_t RawDevice::InitPrintInfo(bool needDebugAddr)
+rtError_t RawDevice::InitPrintInfo()
 {
     Runtime *rt = Runtime::Instance();
     COND_RETURN_ERROR_MSG_INNER(rt == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null.");
@@ -2168,7 +2168,7 @@ rtError_t RawDevice::InitPrintInfo(bool needDebugAddr)
     COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "Malloc mem failed, device_id=%u, ret=%u.", deviceId_, ret);
 
     // 如果初始化失败，需要free后返回
-    ret = InitPrintf(printfAddr_, printblockLen_, driver_, deviceId_, needDebugAddr);
+    ret = InitPrintf(printfAddr_, printblockLen_, driver_);
     if (ret != RT_ERROR_NONE) {
         (void)driver_->DevMemFree(printfAddr_, deviceId_);
         printfAddr_ = nullptr;
@@ -2274,14 +2274,14 @@ void RawDevice::WaitForParsePrintf()
 }
 
 
-rtError_t RawDevice::GetPrintFifoAddress(uint64_t * const addr, const uint32_t model, bool needDebugAddr)
+rtError_t RawDevice::GetPrintFifoAddress(uint64_t * const addr, const uint32_t model)
 {
     std::unique_lock<std::mutex> l(printfMtx_);
     rtError_t ret = RT_ERROR_NONE;
     if (model == PRINT_SIMD) {
         simdEnable_ = true;
         if (printfAddr_ == nullptr) {
-            ret = InitPrintInfo(needDebugAddr);
+            ret = InitPrintInfo();
             COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitPrintInfo failed, device_id=%u, ret=%u.", 
                 deviceId_, ret);
             ret = engine_->CreatePrintfThread();
