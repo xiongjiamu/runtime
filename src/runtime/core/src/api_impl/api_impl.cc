@@ -340,7 +340,7 @@ rtError_t ApiImpl::RegisterAllKernel(const rtDevBinary_t * const bin, Program **
         RT_LOG(RT_LOG_WARNING, "register program failed, reCode=%#x", error);
         return error;
     } else {
-        return Runtime::Instance()->AllKernelRegister(programPtr, false);
+        return Runtime::Instance()->AllKernelRegister(programPtr);
     }
 }
 

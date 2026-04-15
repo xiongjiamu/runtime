@@ -136,7 +136,7 @@ TEST_F(CloudV2RuntimeTest, ut_AllKernelRegister_mix_degenerate)
     RtKernel kernel = {name, 10, 10, nullptr};
     prog.elfData_->kernel_num = 1;
     prog.kernels_ = &kernel;
-    rtError_t ret = rtInstance->AllKernelRegister(&prog, false);
+    rtError_t ret = rtInstance->AllKernelRegister(&prog);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     prog.kernels_ = nullptr;
@@ -176,7 +176,7 @@ TEST_F(CloudV2RuntimeTest, ut_AllKernelRegister_2)
     error = rtInstance->ProgramRegister(&bin, &program);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtInstance->AllKernelRegister(program, false);
+    error = rtInstance->AllKernelRegister(program);
 
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
@@ -198,7 +198,7 @@ TEST_F(CloudV2RuntimeTest, ut_AllKernelRegister_3)
     error = rtInstance->ProgramRegister(&bin, &program);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtInstance->AllKernelRegister(program, true);
+    error = rtInstance->AllKernelRegister(program);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 

@@ -303,7 +303,7 @@ TEST_F(RuntimeTest, ut_AllKernelRegister_GetKernelsCount_2)
     RtKernel kernel = {name, 10, 10, nullptr};
     prog.elfData_->kernel_num = 1;
     prog.kernels_ = &kernel;
-    rtError_t error = Runtime::Instance()->AllKernelRegister(&prog, false);
+    rtError_t error = Runtime::Instance()->AllKernelRegister(&prog);
     EXPECT_EQ(error, RT_ERROR_NONE);
     prog.kernels_ = nullptr;
     prog.elfData_->kernel_num = 0;
@@ -318,7 +318,7 @@ TEST_F(RuntimeTest, ut_AllKernelRegister_GetKernelsCount_invalid01)
     RtKernel kernel = {name, 10, 10, nullptr};
     prog.elfData_->kernel_num = 1;
     prog.kernels_ = &kernel;
-    rtError_t error = Runtime::Instance()->AllKernelRegister(&prog, false);
+    rtError_t error = Runtime::Instance()->AllKernelRegister(&prog);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
     prog.kernels_ = nullptr;
     prog.elfData_->kernel_num = 0;
@@ -333,7 +333,7 @@ TEST_F(RuntimeTest, ut_AllKernelRegister_GetKernelsCount_invalid02)
     RtKernel kernel = {name, 10, 10, nullptr};
     prog.elfData_->kernel_num = 1;
     prog.kernels_ = &kernel;
-    rtError_t error = Runtime::Instance()->AllKernelRegister(&prog, false);
+    rtError_t error = Runtime::Instance()->AllKernelRegister(&prog);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
     prog.kernels_ = nullptr;
     prog.elfData_->kernel_num = 0;
@@ -348,7 +348,7 @@ TEST_F(RuntimeTest, ut_AllKernelRegister_GetKernelsCount_invalid03)
     RtKernel kernel = {name, 10, 10, nullptr};
     prog.elfData_->kernel_num = 1;
     prog.kernels_ = &kernel;
-    rtError_t error = Runtime::Instance()->AllKernelRegister(&prog, false);
+    rtError_t error = Runtime::Instance()->AllKernelRegister(&prog);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
     prog.kernels_ = nullptr;
     prog.elfData_->kernel_num = 0;
@@ -371,7 +371,7 @@ TEST_F(RuntimeTest, ut_AllKernelRegister)
     error = rtInstance->ProgramRegister(&bin, &program);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtInstance->AllKernelRegister(program, false);
+    error = rtInstance->AllKernelRegister(program);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
