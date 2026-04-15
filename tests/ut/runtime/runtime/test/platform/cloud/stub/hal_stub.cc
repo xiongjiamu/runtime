@@ -26,6 +26,7 @@
 #include "task_info.hpp"
 #include "stars_base.hpp"
 #include "../../../rt_utest_config_define.hpp"
+#include "driver/hal_pkg/dpa_pkg.h"
 
 #if defined(__cplusplus)
 extern "C" {
@@ -1559,6 +1560,11 @@ drvError_t halAsyncDmaDestory(uint32_t devId, halAsyncDmaDestoryPara *para)
 }
 
 drvError_t halResAddrUnmap(unsigned int devId, struct res_addr_info *res_info)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halResMap(unsigned int devId, struct res_map_info *res_info, unsigned long *va, unsigned int *len)
 {
     return DRV_ERROR_NONE;
 }
