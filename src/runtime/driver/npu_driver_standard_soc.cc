@@ -684,7 +684,7 @@ rtError_t NpuDriver::MemPoolExportPointer(rtMemPoolSharePtr *exportData, uint64_
         "[drv api] halMemExportToShareableHandle does not exist");
     
     soma_mem_pool_ptr_export_data *halexportdata = RtPtrToPtr<soma_mem_pool_ptr_export_data *>(exportData);
-    printf("Deviceid: %" PRIu32 "\n", halexportdata->devid);
+    printf("Deviceid: %" PRIu32 "\n", halexportdata->devId);
     error = halMemPoolExportPointer(halexportdata, va);
     COND_RETURN_WARN(error == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] halMemPoolExportPointer does not support.");
     if (error != DRV_ERROR_NONE) {

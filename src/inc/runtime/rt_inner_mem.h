@@ -85,7 +85,7 @@ typedef struct rtMemManagedLocation{
 } rtMemManagedLocation;
 
 typedef struct {
-    uint32_t devid;
+    uint32_t devId;
     uint32_t shareId;
     uint64_t offset;
     uint64_t size;
