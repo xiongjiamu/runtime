@@ -451,7 +451,7 @@ public:
     virtual rtError_t ParseSimdPrintInfo() = 0;
     virtual void WaitForParsePrintf() = 0;
     virtual void WakeUpPrintf() = 0;
-    virtual rtError_t GetPrintFifoAddress(uint64_t * const addr, const uint32_t model, bool needDebugAddr = false) = 0;
+    virtual rtError_t GetPrintFifoAddress(uint64_t * const addr, const uint32_t model) = 0;
     virtual rtError_t StoreEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos) = 0;
     virtual rtError_t DeleteEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos) = 0;
     virtual rtError_t ClearEndGraphNotifyInfoByModel(Model* captureModel) = 0;
