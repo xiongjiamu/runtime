@@ -89,7 +89,6 @@ typedef struct {
     uint32_t shareId;
     uint64_t offset;
     uint64_t size;
-    unsigned char reserve[40];
 } rtMemPoolSharePtr;
 
 /**

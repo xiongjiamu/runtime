@@ -5628,11 +5628,10 @@ typedef struct {
 } soma_mem_pool_share_handle_t;
 
 typedef struct {
-    int dev_id;
-    int shareId;
+    uint32_t dev_id;
+    uint32_t shareId;
     uint64_t offset;
     uint64_t size;
-    unsigned char reserve[40];
 } soma_mem_pool_ptr_export_data;
  
 typedef enum {
