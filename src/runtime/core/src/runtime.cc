@@ -1311,7 +1311,7 @@ rtKernelAttrType Runtime::GetDefaultKernelAttrType(void)
 
 rtKernelAttrType Runtime::Magic2KernelAttrType(const uint32_t magic)
 {
-    rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_INVALID;
+    rtKernelAttrType kernelAttrType = static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID);
 
     switch (magic) {
         case RT_DEV_BINARY_MAGIC_ELF: {
@@ -1515,7 +1515,7 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
         const RtKernel * const elfKernelInfo = &kernels_[0];
 
         /* 去掉kernelName的_mix_aic/_mix_aiv的后缀 */
-        const std::string tripKernelName = AdjustKernelName(elfKernelInfo->name);
+        const std::string tripKernelName = elfProg->AdjustKernelName(elfKernelInfo->name);
         COND_RETURN_ERROR(tripKernelName.empty(), RT_ERROR_INVALID_VALUE, "KernelName cannot be empty.");
         kernelName = tripKernelName.c_str();
     }
@@ -1594,50 +1594,6 @@ rtError_t Runtime::AllKernelRegister(Program * const prog) const
     }
 
     return RT_ERROR_NONE;
-}
-
-std::string Runtime::AdjustKernelName(const RtKernel * const kernel, uint8_t mixType) const
-{
-    uint32_t funcType = kernel->funcType;
-    std::string kernelName = kernel->name;
-    std::string mixName;
-
-    switch (funcType) {
-        case KERNEL_FUNCTION_TYPE_AICORE:
-        case KERNEL_FUNCTION_TYPE_AIC:
-        case KERNEL_FUNCTION_TYPE_AIV:
-            return kernelName;
-
-        case KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN:
-        case KERNEL_FUNCTION_TYPE_MIX_AIV_MAIN:
-            if (mixType == static_cast<uint8_t>(MIX_AIC)) {
-                mixName = "_mix_aic";
-            } else {
-                mixName = "_mix_aiv";
-            }
-            break;
-        case KERNEL_FUNCTION_TYPE_AIC_ROLLBACK:
-            mixName = "_mix_aic";
-            break;
-        case KERNEL_FUNCTION_TYPE_AIV_ROLLBACK:
-            mixName = "_mix_aiv";
-            break;
-
-        default:
-            return "";
-    }
-
-    const auto pos = kernelName.rfind(mixName);
-    if (pos != std::string::npos) {
-        (void)kernelName.erase(pos, mixName.length());
-    } else {
-        RT_LOG(RT_LOG_ERROR, "Get kernel name failed, kerneName=%s, funcType=%u, "
-            "crossCoreSync=%u, mixType=%u.",
-            kernel->name, funcType, kernel->crossCoreSync, mixType);
-        return "";
-    }
-
-    return kernelName;
 }
 
 rtError_t Runtime::MixKernelRegister(Program * const prog)

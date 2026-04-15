@@ -526,7 +526,6 @@ public:
     rtError_t GetKernelBinByFileName(const char_t *const binFileName, char_t **const buffer, uint32_t *length) const;
     rtError_t GetTilingValue(const std::string &kernelInfoExt, uint64_t &tilingValue) const;
     std::string GetTilingKeyFromKernel(const std::string &kernelName, uint8_t &mixType) const;
-    std::string AdjustKernelName(const RtKernel * const kernel, uint8_t mixType) const;
     void ReportSoftwareSqEnableToMsprof(void) const;
 
     void StreamSyncEschedLock(void);

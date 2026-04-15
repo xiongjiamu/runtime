@@ -234,7 +234,7 @@ rtError_t BinaryLoader::ParseKernelJsonFile(ElfProgram * const prog) const
     const uint32_t jsonMagic = ParseMagic(kernelJsonObj);
     if (jsonMagic != 0U) {
         rtKernelAttrType kernelAttrType = Runtime::Instance()->Magic2KernelAttrType(jsonMagic);
-        if (kernelAttrType != RT_KERNEL_ATTR_TYPE_INVALID) {
+        if (kernelAttrType != static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID)) {
             prog->SetElfMagic(jsonMagic);
             prog->SetDefaultKernelAttrType(kernelAttrType);
             RT_LOG(RT_LOG_INFO, "Load binary from file, jsonMagic=%u, kernelAttrType=%u", jsonMagic, kernelAttrType);
@@ -268,7 +268,7 @@ ElfProgram* BinaryLoader::LoadFromFile()
     // If user give the specified magic param, use to set the kernelAttrType.
     if (magic_ != 0) {
         kernelAttrType = Runtime::Instance()->Magic2KernelAttrType(magic_);
-        if (kernelAttrType == RT_KERNEL_ATTR_TYPE_INVALID) {
+        if (kernelAttrType == static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID)) {
             kernelAttrType = Runtime::Instance()->GetDefaultKernelAttrType();
         }
     }
@@ -338,7 +338,7 @@ ElfProgram* BinaryLoader::LoadFromData() const
     // If user give the specified magic param, use to set the kernelAttrType.
     if (magic_ != 0) {
         kernelAttrType = Runtime::Instance()->Magic2KernelAttrType(magic_);
-        if (kernelAttrType == RT_KERNEL_ATTR_TYPE_INVALID) {
+        if (kernelAttrType == static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID)) {
             kernelAttrType = Runtime::Instance()->GetDefaultKernelAttrType();
         }
         prog->SetElfMagic(magic_);

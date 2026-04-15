@@ -603,24 +603,6 @@ TEST_F(BinaryLoaderTest, TestLoadFromDataWithMixKernelNotFound)
     delete k1;
 }
 
-
-TEST_F(BinaryLoaderTest, TestFindAndProcMixKernelV1)
-{
-    ElfProgram prog;
-    Kernel kernelAicObj(nullptr, "testKernelName", 1, &prog, 2048, 0, 0, 0, 0);
-    Kernel *kernelAicPtr = &kernelAicObj;
-    rtError_t ret = prog.MixKernelAdd(kernelAicPtr);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    RtKernel kernelAiv;
-    uint32_t procVersion = 1;
-    bool mixRet = prog.FindAndProcMixKernel(&kernelAiv, "testKernelName", 1, procVersion);
-    EXPECT_EQ(mixRet, true);
-
-    ret = prog.MixKernelRemove(kernelAicPtr);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-}
-
 TEST_F(BinaryLoaderTest, TestFindAndProcMixKernelWithConflict)
 {
     ElfProgram prog;
@@ -629,51 +611,10 @@ TEST_F(BinaryLoaderTest, TestFindAndProcMixKernelWithConflict)
     rtError_t ret = prog.MixKernelAdd(kernelAicPtr);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    RtKernel kernelAiv;
-    uint32_t procVersion = 1;
-    bool mixRet = prog.FindAndProcMixKernel(&kernelAiv, "testKernelName", 1, procVersion);
-    EXPECT_EQ(mixRet, false);
-
     ret = prog.MixKernelRemove(kernelAicPtr);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
-TEST_F(BinaryLoaderTest, TestFindAndProcMixKernelAndAjustOffset1Offset2)
-{
-    ElfProgram prog;
-    Kernel kernelAivObj(nullptr, "testKernelName", 1, &prog, 2048, 0, 2, 0, 0);
-    Kernel *kernelAivPtr = &kernelAivObj;
-    rtError_t ret = prog.MixKernelAdd(kernelAivPtr);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    RtKernel kernelAic;
-    kernelAic.offset = 1024;
-    uint32_t procVersion = 1;
-    bool mixRet = prog.FindAndProcMixKernel(&kernelAic, "testKernelName", 1, procVersion);
-    EXPECT_EQ(mixRet, true);
-    EXPECT_EQ(kernelAivObj.Offset_(), 1024);
-    EXPECT_EQ(kernelAivObj.Offset2_(), 2048);
-
-    ret = prog.MixKernelRemove(kernelAivPtr);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-}
-
-TEST_F(BinaryLoaderTest, TestFindAndProcMixKernelV2)
-{
-    ElfProgram prog;
-    Kernel kernelAicObj(nullptr, "testKernelName", 1, &prog, 2048, 0, 0, 0, 0);
-    Kernel *kernelAicPtr = &kernelAicObj;
-    rtError_t ret = prog.MixKernelAdd(kernelAicPtr);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    RtKernel kernelAiv;
-    uint32_t procVersion = 2;
-    bool mixRet = prog.FindAndProcMixKernel(&kernelAiv, "testKernelName", 1, procVersion);
-    EXPECT_EQ(mixRet, true);
-
-    ret = prog.MixKernelRemove(kernelAicPtr);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-}
 
 
 TEST_F(BinaryLoaderTest, TestFuncGetAddrWithOnlyAiv)

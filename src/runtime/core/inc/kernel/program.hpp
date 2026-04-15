@@ -368,7 +368,6 @@ private:
     uint32_t progMemType_;
     bool unRegisteringFlag_ = false;
     rtKernelAttrType defaultBinaryType_;
-
     std::vector<Program *> dependencies_;
     std::map<Module **, Context *> mapUsedCtx_;
     SpinLock mapLock_;
@@ -471,7 +470,6 @@ protected:
 private:
     void SetKernelAttribute(const RtKernel * const kernel, Kernel * const kernelObj, const uint32_t kernelType);
     rtError_t ParseTilingKey(const std::string &kernelName, uint64_t &tilingKey) const;
-
     std::string AdjustKernelName(const std::string kernelName) const;
     rtError_t GetKernelTypeAndMixTypeByMetaInfo(const RtKernel * const elfkernelInfo,
         rtKernelAttrType &kernelAttrType, uint8_t &mixType);
@@ -479,7 +477,7 @@ private:
         rtKernelAttrType &kernelAttrType, uint8_t &mixType);
     rtError_t GetKernelTypeAndMixType(const RtKernel * const elfkernelInfo,
         rtKernelAttrType &kernelAttrType, uint8_t &mixType);
-    rtError_t BuildNewKernel(const std::string tripkernelName, const RtKernel * const elfkernelInfo);
+    Kernel* BuildNewKernel(const std::string tripKernelName, const RtKernel * const elfkernelInfo);
     rtError_t MergeKernel(const RtKernel * const elfkernelInfo, Kernel *oldKernel);
     rtError_t RegisterAllKernelCommon(void);
 

@@ -1112,7 +1112,6 @@ static void SwapMixKernelOffsetAndLength(Kernel * const kernelTmp, const RtKerne
 
 void ElfProgram::SetKernelAttribute(const RtKernel * const kernel, Kernel * const kernelObj, const uint32_t kernelType)
 {
-    /* kernelAttrType待适配，TODO */
     const RtKernelMetaInfo * const metaInfo = &(kernel->metaInfo);
     const uint32_t nameOffset = AppendKernelName(kernel->name);
     kernelObj->SetNameOffset(nameOffset);
@@ -1157,7 +1156,7 @@ rtError_t ElfProgram::UnifiedKernelRegister()
 
     const std::map<std::string, Kernel *>& kernelNameMap = prog->GetKernelNameMap();
     for (auto iter = kernelNameMap.begin(); iter != kernelNameMap.end(); ++iter) {
-        const Kernel * const kernelObj = iter->second;
+        Kernel* kernelObj = iter->second;
         /* not support tilingKey and not support function entry */
         if (kernelObj->GetFunctionEntryType() == KernelFunctionEntryType::KERNEL_TYPE_NOT_SUPPORT_FUNCTION_ENTRY) {
             continue;
@@ -1513,7 +1512,7 @@ rtError_t Program::BinaryPoolMemCopySync(void * const devMem, const uint32_t siz
 /* 剥离掉kernelName的_mix_aic/_mix_aiv的后缀 */
 std::string ElfProgram::AdjustKernelName(const std::string kernelName) const
 {
-    std::string tripKernelName = kernel->name;
+    std::string tripKernelName = kernelName;
     const std::string mixAicName = "_mix_aic";
     const std::string mixAivName = "_mix_aiv";
 
@@ -1548,7 +1547,7 @@ std::string ElfProgram::AdjustKernelName(const std::string kernelName) const
    add_mic_aic   AIC_ROLLBACK        YES              RT_KERNEL_ATTR_TYPE_CUBE      MIX_AIC
    add_mic_aiv   AIV_ROLLBACK        YES              RT_KERNEL_ATTR_TYPE_VECTOR    MIX_AIV
  */
-void ElfProgram::GetKernelTypeAndMixTypeByMetaInfo(const RtKernel * const elfkernelInfo,
+rtError_t ElfProgram::GetKernelTypeAndMixTypeByMetaInfo(const RtKernel * const elfkernelInfo,
     rtKernelAttrType &kernelAttrType, uint8_t &mixType)
 {
     const RtKernelMetaInfo * const metaInfo = &(elfkernelInfo->metaInfo);
@@ -1634,21 +1633,21 @@ rtError_t ElfProgram::GetKernelTypeAndMixType(const RtKernel * const elfkernelIn
     rtKernelAttrType &kernelAttrType, uint8_t &mixType)
 {
     const RtKernelMetaInfo * const metaInfo = &(elfkernelInfo->metaInfo);
-    kernelAttrType = RT_KERNEL_ATTR_TYPE_INVALID;
+    kernelAttrType = static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID);
     mixType = static_cast<uint8_t>(NO_MIX);
     rtError_t error = GetKernelTypeAndMixTypeByMetaInfo(elfkernelInfo, kernelAttrType, mixType);
     ERROR_RETURN(error, "Ger kernel type and mix type failed, retCode=%#x.", static_cast<uint32_t>(error));
 
-    COND_RETURN_INFO((kernelAttrType != RT_KERNEL_ATTR_TYPE_INVALID), RT_ERROR_NONE,
+    COND_RETURN_INFO((kernelAttrType != static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID)), RT_ERROR_NONE,
         "Get kernel type success, kerneName=%s, funcType=%u, kernelAttrType=%u, mixType=%hhu",
         elfkernelInfo->name, metaInfo->funcType, kernelAttrType, mixType);
 
     GetKernelTypeAndMixTypeByName(elfkernelInfo->name, kernelAttrType, mixType);
-    COND_RETURN_INFO((kernelAttrType != RT_KERNEL_ATTR_TYPE_INVALID), RT_ERROR_NONE,
+    COND_RETURN_INFO((kernelAttrType != static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID)), RT_ERROR_NONE,
         "Get kernel type success, kerneName=%s, funcType=%u, kernelAttrType=%u, mixType=%hhu",
         elfkernelInfo->name, metaInfo->funcType, kernelAttrType, mixType);
 
-    kernelAttrType = defaultBinaryType_;
+    kernelAttrType = GetDefaultKernelAttrType();
 
     RT_LOG(RT_LOG_INFO, "Get kernel type success, kerneName=%s, funcType=%u, kernelAttrType=%u, mixType=%hhu",
         elfkernelInfo->name, metaInfo->funcType, kernelAttrType, mixType);
@@ -1659,7 +1658,7 @@ rtError_t ElfProgram::GetKernelTypeAndMixType(const RtKernel * const elfkernelIn
 Kernel *ElfProgram::BuildNewKernel(const std::string tripKernelName, const RtKernel * const elfkernelInfo)
 {
     const RtKernelMetaInfo * const metaInfo = &(elfkernelInfo->metaInfo);
-    rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_INVALID;
+    rtKernelAttrType kernelAttrType = static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID);
     uint8_t mixType = static_cast<uint8_t>(NO_MIX);
     uint64_t tilingKey = 0UL;
 
@@ -1697,7 +1696,7 @@ Kernel *ElfProgram::BuildNewKernel(const std::string tripKernelName, const RtKer
 rtError_t ElfProgram::MergeKernel(const RtKernel * const elfkernelInfo, Kernel *oldKernel)
 {
     const RtKernelMetaInfo * const metaInfo = &(elfkernelInfo->metaInfo);
-    rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_INVALID;
+    rtKernelAttrType kernelAttrType = static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID);
     rtKernelAttrType oldKernelAttrType = oldKernel->GetKernelAttrType();
     uint8_t oldMixType = oldKernel->GetMixType();
     uint8_t mixType = static_cast<uint8_t>(NO_MIX);
@@ -1796,3 +1795,6 @@ rtError_t ElfProgram::RegisterAllKernelCommon(void)
     }
     return RT_ERROR_NONE;
 }
+
+}  // namespace runtime
+}  // namespace cce
