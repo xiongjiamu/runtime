@@ -26,7 +26,7 @@
 #include "heterogenous.h"
 #include "runtime_keeper.h"
 #include "global_state_manager.hpp"
-#include "runtime_handle_guard.h"
+#include "api_handle_guard.h"
 
 using namespace cce::runtime;
 

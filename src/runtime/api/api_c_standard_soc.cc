@@ -28,7 +28,7 @@
 #include "global_state_manager.hpp"
 #include "platform_manager_v2.h"
 #include "kernel_dfx_info.hpp"
-#include "runtime_handle_guard.h"
+#include "api_handle_guard.h"
 
 using namespace cce::runtime;
 namespace cce {
@@ -727,7 +727,7 @@ rtError_t rtStreamEndCapture(rtStream_t stm, rtModel_t *captureMdl)
     const rtError_t error = apiInstance->StreamEndCapture(static_cast<Stream *>(stm),
                                                           RtPtrToPtr<Model **>(captureMdl));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    StoreOptionalEmbeddedHandle<rtModel_t>(RtPtrToPtr<Model *>(*captureMdl), captureMdl);
+    *captureMdl = ExportEmbeddedHandle<rtModel_t>(RtPtrToPtr<Model *>(*captureMdl));
     return ACL_RT_SUCCESS;
 }
 

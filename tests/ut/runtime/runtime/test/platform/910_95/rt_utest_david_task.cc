@@ -1803,7 +1803,7 @@ TEST_F(TaskTestDavid, rtCacheLastTaskExtendInfo_debug_json_success_950)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Stream* const stm = static_cast<Stream*>(stream);
-    Model* const mdl = static_cast<Model*>(model);
+    Model * const mdl = rt_ut::UnwrapOrNull<Model>(model);
     stm->SetModel(mdl);
     stm->SetLatestModlId(mdl->Id_());
 
