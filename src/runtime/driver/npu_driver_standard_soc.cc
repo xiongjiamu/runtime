@@ -685,7 +685,14 @@ rtError_t NpuDriver::MemPoolExportPointer(rtMemPoolSharePtr *exportData, uint64_
     
     soma_mem_pool_ptr_export_data *halexportdata = RtPtrToPtr<soma_mem_pool_ptr_export_data *>(exportData);
     printf("Deviceid: %" PRIu32 "\n", halexportdata->devId);
-    error = halMemPoolExportPointer(halexportdata, va);
+    soma_mem_pool_ptr_export_data tmp;
+    tmp.devId = exportData->devId;
+    printf("=========================Deviceid: %" PRIu32 "\n", tmp.devId);
+    error = halMemPoolExportPointer(&tmp, va);
+    exportData->offset = tmp.offset;
+    exportData->shareId = tmp.shareId;
+    exportData->size = tmp.size;
+
     COND_RETURN_WARN(error == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] halMemPoolExportPointer does not support.");
     if (error != DRV_ERROR_NONE) {
         DRV_ERROR_PROCESS(error, "[drv api] halMemPoolExportPointer failed. drvRetCode=%d.",
@@ -707,7 +714,13 @@ rtError_t NpuDriver::MemPoolImportPointer(const uint32_t deviceId, const uint64_
         .poolId = poolId,
         .devId = deviceId
     };
-    error = halMemPoolImportPointer(pool, RtPtrToPtr<soma_mem_pool_ptr_export_data *>(exportData));
+    soma_mem_pool_ptr_export_data tmp {
+        .devId = exportData->devId,
+        .shareId = exportData->shareId,
+        .offset = exportData->offset,
+        .size = exportData->size
+    };
+    error = halMemPoolImportPointer(pool, &tmp);
     COND_RETURN_WARN(error == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] halMemPoolImportPointer does not support.");
     if (error != DRV_ERROR_NONE) {
         DRV_ERROR_PROCESS(error, "[drv api] halMemPoolImportPointer failed. drvRetCode=%d.",
