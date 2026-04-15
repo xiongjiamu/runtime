@@ -198,11 +198,11 @@ TEST_F(DavidTaskSendTest, AllocTaskAndSendDavid_aicpu)
     MOCKER_CPP_VIRTUAL(device_->Driver_(), &Driver::CmoIdFree).stubs().will(returnValue(RT_ERROR_NONE));
     res = rtModelCreate(&rtModel, 0);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    (rt_ut::UnwrapOrNull<Stream>(stream))->SetModel((Model*)rtModel);
-    (rt_ut::UnwrapOrNull<Stream>(stream))->SetLatestModlId(((Model*)rtModel)->Id_());
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetModel((Model *)rtModel);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetLatestModlId(((Model *)rtModel)->Id_());
     res = SubmitTaskDavid(task, rt_ut::UnwrapOrNull<Stream>(stream), -1);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    (rt_ut::UnwrapOrNull<Stream>(stream))->DelModel((Model*)rtModel);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->DelModel((Model *)rtModel);
     res = rtModelDestroy(rtModel);
     EXPECT_EQ(res, RT_ERROR_NONE);
     rtStreamDestroy(stream);
@@ -237,7 +237,7 @@ TEST_F(DavidTaskSendTest, AllocTaskAndSendDavid_full)
     EXPECT_EQ(res, RT_ERROR_NONE);
     taskInfo.stream = rt_ut::UnwrapOrNull<Stream>(stream);
     task->type = TS_TASK_TYPE_NOTIFY_RECORD;
-    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
     MOCKER_CPP(&TaskResManageDavid::AllocTaskInfoAndPos).stubs().will(returnValue(RT_ERROR_TASKRES_QUEUE_FULL));
     res = SubmitTaskDavid(task, rt_ut::UnwrapOrNull<Stream>(stream), -1);
     EXPECT_NE(res, RT_ERROR_NONE);
@@ -254,13 +254,13 @@ TEST_F(DavidTaskSendTest, AllocTaskAndSendDavid_full_check)
     EXPECT_EQ(res, RT_ERROR_NONE);
     taskInfo.stream = rt_ut::UnwrapOrNull<Stream>(stream);
     task->type = TS_TASK_TYPE_NOTIFY_RECORD;
-    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
     MOCKER_CPP(&TaskResManageDavid::AllocTaskInfoAndPos).stubs().will(returnValue(RT_ERROR_TASKRES_QUEUE_FULL)).then(returnValue(RT_ERROR_DRV_ERR));
     (rt_ut::UnwrapOrNull<Stream>(stream))->Context_()->SetCtxMode(STOP_ON_FAILURE);
     MOCKER_CPP_VIRTUAL(stream_->Device_(), &Device::GetDevStatus)
-        .stubs()
-        .will(returnValue(RT_ERROR_NONE))
-        .then(returnValue(RT_ERROR_DRV_ERR));
+    .stubs()
+    .will(returnValue(RT_ERROR_NONE))
+    .then(returnValue(RT_ERROR_DRV_ERR)); 
     res = SubmitTaskDavid(task, rt_ut::UnwrapOrNull<Stream>(stream), -1);
     EXPECT_EQ(res, RT_ERROR_DRV_ERR);
     taskResMang->ResetTaskRes();
@@ -276,7 +276,7 @@ TEST_F(DavidTaskSendTest, AllocTaskAndSendDavid_full_failmode)
     EXPECT_EQ(res, RT_ERROR_NONE);
     taskInfo.stream = rt_ut::UnwrapOrNull<Stream>(stream);
     task->type = TS_TASK_TYPE_NOTIFY_RECORD;
-    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
     MOCKER_CPP(&TaskResManageDavid::AllocTaskInfoAndPos).stubs().will(returnValue(RT_ERROR_TASKRES_QUEUE_FULL));
     rt_ut::UnwrapOrNull<Stream>(stream)->SetFailureMode(ABORT_ON_FAILURE);
     res = SubmitTaskDavid(task, rt_ut::UnwrapOrNull<Stream>(stream), -1);
@@ -294,9 +294,9 @@ TEST_F(DavidTaskSendTest, AllocTaskAndSendDavid_sqaddr)
     EXPECT_EQ(res, RT_ERROR_NONE);
     taskInfo.stream = rt_ut::UnwrapOrNull<Stream>(stream);
     task->type = TS_TASK_TYPE_NOTIFY_RECORD;
-    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
     TaskInfo addr[2] = {};
-    (rt_ut::UnwrapOrNull<Stream>(stream))->sqAddr_ = reinterpret_cast<uint64_t>(reinterpret_cast<void*>(addr));
+    (rt_ut::UnwrapOrNull<Stream>(stream))->sqAddr_ = reinterpret_cast<uint64_t>(reinterpret_cast<void *>(addr));
     res = SubmitTaskDavid(task, rt_ut::UnwrapOrNull<Stream>(stream), -1);
     EXPECT_EQ(res, RT_ERROR_NONE);
     taskResMang->ResetTaskRes();

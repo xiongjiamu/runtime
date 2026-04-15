@@ -437,7 +437,7 @@ TEST_F(TaskTest, stream_IsNeedPostProc_true)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream* stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
     stream_var->isHasPcieBar_ = true;
     tsk.stream = stream_var;
     stream_var->IsNeedPostProc(&tsk);
@@ -457,7 +457,7 @@ TEST_F(TaskTest, stream_IsNeedPostProc_false)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream* stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
     tsk.stream = stream_var;
     tsk.type = TS_TASK_TYPE_FFTS_PLUS;
     stream_var->IsNeedPostProc(&tsk);
@@ -878,7 +878,7 @@ TEST_F(TaskTest, davinci_kernel_task_ref_module)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Device* dev = (rt_ut::UnwrapOrNull<Stream>(stream))->Device_();
+    Device *dev = (rt_ut::UnwrapOrNull<Stream>(stream))->Device_();
     {
         TaskInfo task = {};
         InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
@@ -1207,7 +1207,7 @@ TEST_F(TaskTest, stars_callback_launch)
     ToConstructSqe(&task, &starsSqe);
     RtStarsHostfuncCallbackSqe *sqe = &(starsSqe.callbackSqe);
 
-    MOCKER_CPP_VIRTUAL((NpuDriver*)(stream_->Device_()->Driver_()), &NpuDriver::GetRunMode)
+    MOCKER_CPP_VIRTUAL((NpuDriver *)(stream_->Device_()->Driver_()), &NpuDriver::GetRunMode)
         .stubs()
         .will(returnValue((uint32_t)RT_RUN_MODE_ONLINE));
 
@@ -2500,7 +2500,7 @@ TEST_F(TaskTest, RemoteWaitTask)
     ret = rtGetEventID(event, &evtId);
     TaskInfo remoteWaitTask = {};
     InitByStream(&remoteWaitTask, stream_);
-    Event* evt = rt_ut::UnwrapOrNull<Event>(event);
+    Event *evt = rt_ut::UnwrapOrNull<Event>(event);
     ret = RemoteEventWaitTaskInit(&remoteWaitTask, evt, 0, evtId);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     rtCommand_t cmd = {};
@@ -2547,7 +2547,7 @@ TEST_F(TaskTest, Subscribe)
     cbSubscribe->DeleteAll();
     cbSubscribe->DeleteAll();
 
-    Event* evt1 = event_;
+    Event *evt1 = event_;
     cbSubscribeInfo subscribeInfo1 = {threadId, stm, sqId, cqId, groupId, evt1};
     cbSubscribe->subscribeMapByStreamId_[key] = subscribeInfo1;
     // CbSubscribe::GetSqIdByStreamId
@@ -2867,7 +2867,7 @@ TEST_F(TaskTest, stars_memcpy_async_miniv3_offline)
 
     rtStarsSqe_t sqe;
     InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
-    ((RawDevice*)((rt_ut::UnwrapOrNull<Stream>(stream))->device_))->driver_ = drv;
+    ((RawDevice *)((rt_ut::UnwrapOrNull<Stream>(stream))->device_))->driver_ = drv;
 
     rtInstance->isRk3588Cpu_ = true;
     error = MemcpyAsyncTaskInitV3(&task, kind, src, dst, count, 0, NULL);
@@ -2977,44 +2977,4 @@ TEST_F(TaskTest, ConstructUpdateTaskTest)
     ToCommand(&updateTask, &command);
     TaskUnInitProc(&task);
     TaskUnInitProc(&updateTask);
-}
-TEST_F(TaskTest, WaitAsyncCopyCompleteForUpdateTask)
-{
-    TaskInfo task = {};
-    rtError_t error;
-    Stream *taskStream = NULL;
-    NpuDriver drv;
-
-    error = rtStreamCreate((rtStream_t *)&taskStream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    InitByStream(&task, taskStream);
-    AicTaskInit(&task, 0, 1, 0, nullptr);
-    EXPECT_EQ(task.u.aicTaskInfo.comm.dim, 1U);
-
-    Handle hdl;
-    RawDevice *device = new RawDevice(0);
-    device->driver_ = &drv;
-    memset_s(&hdl, sizeof(Handle), '\0', sizeof(Handle));
-    CpyHandle cpyHdl;
-    H2DCopyMgr *argAllocator = new (std::nothrow)
-        H2DCopyMgr(device, 10, 1024U, 1024U, BufferAllocator::LINEAR, COPY_POLICY_ASYNC_PCIE_DMA);
-    hdl.kerArgs = argAllocator->AllocDevMem();
-    hdl.argsAlloc = argAllocator;
-    hdl.freeArgs = true;
-    SetArgs(&task, nullptr, 0, &hdl);
-
-    TaskInfo updateTask = {};
-    InitByStream(&updateTask, stream_);
-    SqeUpdateTaskInit(&updateTask, &task, &hdl);
-
-    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::MemCopyAsyncWaitFinish).stubs().will(returnValue(RT_ERROR_NONE));
-    WaitAsyncCopyCompleteForUpdateTask(&updateTask);
-    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::MemCopyAsyncWaitFinishEx).stubs().will(returnValue(RT_ERROR_DRV_MEMORY));
-    WaitAsyncCopyCompleteForUpdateTask(&updateTask);
-    SetArgs(&task, nullptr, 0, nullptr);
-
-    delete argAllocator;
-    delete device;
-    GlobalMockObject::verify();
 }

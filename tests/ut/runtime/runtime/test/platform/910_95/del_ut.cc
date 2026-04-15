@@ -15,7 +15,7 @@ TEST_F(ApiDavidTest, AllocTaskInfoForCapture_UpdateTask)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     error = (rt_ut::UnwrapOrNull<Stream>(stream))->UpdateTaskGroupStatus(StreamTaskGroupStatus::UPDATE);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream* dstStm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream *dstStm = rt_ut::UnwrapOrNull<Stream>(stream);
     uint32_t pos = 0;
 
     error = AllocTaskInfoForCapture(&task, rt_ut::UnwrapOrNull<Stream>(stream), pos, dstStm);
@@ -96,7 +96,7 @@ TEST_F(ApiDCDisableThreadTest, kernel_launch_normal_test)
     rtStream_t liteStream;
     error = rtStreamCreateWithFlags(&liteStream, 0, RT_STREAM_FAST_LAUNCH);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream* stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
     EXPECT_EQ(stm->isHasPcieBar_, false);
 
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, liteStream);

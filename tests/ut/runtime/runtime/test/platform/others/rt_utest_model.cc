@@ -125,7 +125,7 @@ TEST_F(ChipModelTest, TestSynchronizeExecuteTimeout)
     const bool flag = Runtime::Instance()->GetDisableThread();
     Runtime::Instance()->SetDisableThread(true);
     MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask).stubs().will(returnValue(RT_ERROR_NONE));
-    Stream* stream_var = rt_ut::UnwrapOrNull<Stream>(rtStream);
+    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(rtStream);
     MOCKER_CPP_VIRTUAL(stream_var, &Stream::Synchronize)
         .stubs()
         .will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT));

@@ -308,7 +308,7 @@ TEST_F(EventTest910, UpdateTimelineWithNoTask)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream * stm = rt_ut::UnwrapOrNull<Stream>(stream);
     int32_t streamId = stm->Id_();
     event = rt_ut::UnwrapOrNull<Event>(eventPtr);
 
@@ -347,7 +347,7 @@ TEST_F(EventTest910, TestWaitSendCheck)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream * stm = rt_ut::UnwrapOrNull<Stream>(stream);
     event = rt_ut::UnwrapOrNull<Event>(eventPtr);
 
     stm->bindFlag_.Set(true);
@@ -374,7 +374,7 @@ TEST_F(EventTest910, UpdateTimelineWithRecordTask)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     error = rtEventRecord(eventPtr, stream);
-    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream * stm = rt_ut::UnwrapOrNull<Stream>(stream);
     int32_t streamId = stm->Id_();
     event = rt_ut::UnwrapOrNull<Event>(eventPtr);
 
@@ -473,7 +473,7 @@ TEST_F(EventTest910, event_TimeStamp_arg)
 
     error = rtEventCreate(&start);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-    Event* eventObj = rt_ut::UnwrapOrNull<Event>(start);
+    Event *eventObj = rt_ut::UnwrapOrNull<Event>(start);
     eventObj->hasRecord_.Set(true);
     eventObj->timestamp_ = UINT64_MAX;
     eventObj->timeline_ = UINT64_MAX;
@@ -499,7 +499,7 @@ TEST_F(EventTest910, event_sync_01)
 
     error = rtStreamWaitEvent(stream, event);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-    Event* evt = rt_ut::UnwrapOrNull<Event>(event);
+    Event *evt= rt_ut::UnwrapOrNull<Event>(event);
     MOCKER_CPP_VIRTUAL(evt, &Event::WaitTask).stubs().will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT));
     error = rtEventSynchronize(event);
     EXPECT_EQ(error, ACL_ERROR_RT_EVENT_SYNC_TIMEOUT);

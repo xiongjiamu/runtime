@@ -60,7 +60,7 @@ TEST_F(CloudV2AicpuErrMsgTest, SetStarsResultForDavinciTask)
     rtStream_t newStream;
     auto ret = rtStreamCreate(&newStream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream* stream = rt_ut::UnwrapOrNull<Stream>(newStream);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(newStream);
 
     TaskInfo taskInfo = {};
     taskInfo.type = TS_TASK_TYPE_KERNEL_AICPU;
