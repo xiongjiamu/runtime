@@ -90,7 +90,7 @@ CloudV4Register::CloudV4Register()
 }
 
 void CloudV4Register::GenAICDbgAddr(){
-    std::vector<RegisterTable> &regTab =  {
+    std::vector<RegisterTable> regTab =  {
         {0X10000000000000, 32, 32},
         {0X10000000000040, 32, 15},
         {0X10000000000080, 32, 12},
@@ -155,7 +155,7 @@ void CloudV4Register::GenAICDbgAddr(){
 }
 
 void CloudV4Register::GenAIVDbgAddr(){
-    std::vector<RegisterTable> &regTab =  {
+    std::vector<RegisterTable> regTab =  {
         {0X10000000000000, 32, 32},
         {0X10000000000040, 32, 15},
         {0X10000000000080, 32, 12},
