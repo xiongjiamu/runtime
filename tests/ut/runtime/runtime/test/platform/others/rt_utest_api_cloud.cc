@@ -65,7 +65,7 @@ class ApiTest2 : public testing::Test
 protected:
     static void SetUpTestCase()
     {
-        (void)rtSetSocVersion("Ascend910A");
+        (void)rtSetSocVersion("Ascend910");
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetChipType(CHIP_CLOUD);
@@ -77,8 +77,8 @@ protected:
     static void TearDownTestCase()
     {
         rtDeviceReset(0);
-        (void)rtSetSocVersion("");
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
+        (void)rtSetSocVersion("");
     }
 
     virtual void SetUp()

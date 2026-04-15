@@ -68,8 +68,8 @@ TEST_F(ChipModelTest, TestCmoIdFree)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Model* model = static_cast<Model *>(rtModel);
-    rtChipType_t chipType = ((RawDevice*)device)->chipType_;
-    ((RawDevice*)device)->chipType_ = CHIP_AS31XM1;
+    rtPlatformType_t prePlatform = ((RawDevice*)device)->platformType_;
+    ((RawDevice*)device)->platformType_ = PLATFORM_AS31XM1X;
     rtChipType_t preChipType = rtInstance->GetChipType();
     rtInstance->SetChipType(CHIP_MINI_V3);
     GlobalContainer::SetRtChipType(CHIP_MINI_V3);
@@ -79,7 +79,7 @@ TEST_F(ChipModelTest, TestCmoIdFree)
     model->CmoIdFree();
     rtInstance->SetChipType(preChipType);
     GlobalContainer::SetRtChipType(preChipType);
-    ((RawDevice*)device)->chipType_ = chipType;
+    ((RawDevice*)device)->platformType_ = prePlatform;
 
     error = rtModelDestroy(rtModel);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -340,7 +340,6 @@ TEST_F(ChipModelTest, l1fusiondumpaddrset)
 
     error = rtCtxDestroy(ctx);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
 }
 
 TEST_F(ChipModelTest, model_stream_offline_ok)
@@ -361,7 +360,7 @@ TEST_F(ChipModelTest, model_stream_offline_ok)
     rtChipType_t oldChipType = rtInstance->GetChipType();
     rtInstance->SetChipType(CHIP_DC);
     GlobalContainer::SetRtChipType(CHIP_DC);
-    GlobalContainer::SetSocVersion("");
+    GlobalContainer::SetSocType(SOC_BEGIN);
     error = rtModelCreate(&model, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -400,7 +399,7 @@ TEST_F(ChipModelTest, model_stream_offline_fail)
     rtChipType_t oldChipType = rtInstance->GetChipType();
     rtInstance->SetChipType(CHIP_DC);
     GlobalContainer::SetRtChipType(CHIP_DC);
-    GlobalContainer::SetSocVersion("");
+    GlobalContainer::SetSocType(SOC_BEGIN);
     error = rtModelCreate(&model1, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 

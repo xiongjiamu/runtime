@@ -77,8 +77,8 @@ protected:
     static void TearDownTestCase()
     {
         rtDeviceReset(0);
-        (void)rtSetSocVersion("");
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
+        (void)rtSetSocVersion("");
     }
 
     virtual void SetUp()

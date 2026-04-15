@@ -65,7 +65,7 @@ protected:
         Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
         EXPECT_NE(rtInstance, nullptr);
 
-        GlobalContainer::SetHardwareSocVersion("");
+        GlobalContainer::SetHardwareChipType(CHIP_END);
 		GlobalMockObject::verify();
     }
 
@@ -779,7 +779,7 @@ TEST_F(CloudV2DeviceTest, module_alloc_03)
 
     RawDevice *dev = new RawDevice(1);
     dev->Init();
-    dev->chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x00)));
+    dev->platformConfig_ = 0x00;
     dev->l2buffer_ = &bin;
 
     NpuDriver drv;
@@ -893,11 +893,6 @@ TEST_F(CloudV2DeviceTest, module_alloc_05)
     uint32_t cnt2 = 0U;
     Kernel *kernel = (Kernel *)malloc(sizeof(Kernel));
     module1->GetPrefetchCnt(kernel, cnt1, cnt2);
-
-    std::size_t hashKeyNum = 0U;
-    error = module1->CalModuleHash(hashKeyNum);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_NE(hashKeyNum, 0U);
 
     module2 = dev->ModuleAlloc(program);
     EXPECT_EQ(module2, module1);
@@ -2233,7 +2228,7 @@ TEST_F(CloudV2DeviceTest, AddAddrKernelNameMapTableTest)
 {
     RawDevice dev(0);
     dev.Init();
-    dev.chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x500)));
+    dev.platformConfig_ = 0x500;
     rtAddrKernelName_t mapInfo;
     mapInfo.addr = 0;
     mapInfo.kernelName = "testKernel";
@@ -2456,7 +2451,7 @@ TEST_F(CloudV2DeviceTest, TschStreamTest)
     dev.Init();
     rtError_t ret = dev.TschStreamAllocDsaAddr();
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    dev.chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x500)));
+    dev.platformConfig_ = 0x500;
     MOCKER_CPP_VIRTUAL(*(dev.Driver_()),&Driver::LogicCqAllocate)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));

@@ -51,7 +51,7 @@
 #include "npu_driver.hpp"
 #include "task_submit.hpp"
 #include "thread_local_container.hpp"
-#include "../../rt_utest_config_define.hpp"
+#include "config_define.hpp"
 #include "task_res_da.hpp"
 #include "task_manager_david.h"
 #include "stars_model_execute_cond_isa_define.hpp"
@@ -144,9 +144,9 @@ protected:
         rtSetDevice(0);
 
         (void)rtSetSocVersion("Ascend950PR_9599");
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
+
         device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-        device_->SetChipType(CHIP_DAVID);
+        device_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
         engine_ = ((RawDevice *)device_)->engine_;
 
         rtError_t res = rtStreamCreate(&streamHandle_, 0);
@@ -173,7 +173,6 @@ protected:
         stream_ = nullptr;
         engine_ = nullptr;
         ((Runtime *)Runtime::Instance())->DeviceRelease(device_);
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         rtDeviceReset(0);
         GlobalMockObject::reset();
     }
@@ -1478,48 +1477,6 @@ TEST_F(TaskTestDavid, TestSyncTaskSuccess) {
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtStreamDestroy(stream);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-}
-
-TEST_F(TaskTestDavid, TestAllocAutoSplitTaskInfo)
-{
-    TaskInfo *taskInfo = nullptr;
-    Device *dev;
-    rtError_t res;
-    rtStream_t stream;
- 
-    MOCKER_CPP_VIRTUAL(device_, &Device::CheckFeatureSupport)
-        .stubs()
-        .will(returnValue(true));
-    res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_PERSISTENT);
-    MOCKER_CPP(&Stream::IsSeparateSendAndRecycle).stubs().will(returnValue(true));
-    MOCKER_CPP(&Runtime::AllocTaskSn).stubs().will(ignoreReturnValue());
-
-    uint32_t pos = 0xFFFFU;
-    Stream *dstStm = static_cast<Stream *>(stream);
-    rtError_t error = AllocTaskInfoForCapture(&taskInfo, static_cast<Stream *>(stream), pos, dstStm, 1U, true);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    rtStreamDestroy(stream);
-}
-
-TEST_F(TaskTestDavid, TestAllocAutoSplitTaskInfo2)
-{
-    TaskInfo *taskInfo = nullptr;
-    Device *dev;
-    rtError_t res;
-    rtStream_t stream;
-
-    MOCKER_CPP_VIRTUAL(device_, &Device::CheckFeatureSupport)
-        .stubs()
-        .will(returnValue(true));
-    res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_PERSISTENT);
-    MOCKER_CPP(&Stream::IsSeparateSendAndRecycle).stubs().will(returnValue(true));
-    MOCKER_CPP(&Runtime::AllocTaskSn).stubs().will(ignoreReturnValue());
-
-    uint32_t pos = 0xFFFFU;
-    Stream *dstStm = static_cast<Stream *>(stream);
-    rtError_t error = AllocTaskInfoForCapture(&taskInfo, static_cast<Stream *>(stream), pos, dstStm, 3270U, true);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    rtStreamDestroy(stream);
 }
 
 TEST_F(TaskTestDavid, TestTaskInfoAllocationWithQueueFull)

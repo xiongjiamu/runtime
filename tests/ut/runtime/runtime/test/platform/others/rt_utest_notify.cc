@@ -43,8 +43,7 @@ protected:
 
     virtual void SetUp()
     {
-        (void)rtSetSocVersion("Ascend910B1");
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
+        (void)rtSetSocVersion("Ascend910");
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetChipType(CHIP_CLOUD);
     GlobalContainer::SetRtChipType(CHIP_CLOUD);
@@ -56,7 +55,6 @@ protected:
         GlobalMockObject::verify();
         rtDeviceReset(0);
         (void)rtSetSocVersion("");
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
     }
 };
 

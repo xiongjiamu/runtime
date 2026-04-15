@@ -21,17 +21,9 @@
 #include "raw_device.hpp"
 #include "platform/platform_info.h"
 #include "soc_info.h"
-#include "dev_info_manage.h"
 #include "thread_local_container.hpp"
-#include "../../rt_utest_config_define.hpp"
 
 #undef private
-
-namespace cce {
-namespace runtime {
-void ParseIniFile(const std::string& socVersion, RtIniAttributes& iniAttrs);
-}
-}
 
 using namespace testing;
 using namespace cce::runtime;
@@ -168,109 +160,45 @@ TEST_F(ChipRuntimeTest, SocTypeInit)
     rtInstance->CheckVirtualMachineMode(aicoreNum, virAicoreNum);
 }
 
-TEST_F(ChipRuntimeTest, UpdateDevProperties)
+
+TEST_F(ChipRuntimeTest, MacroInit)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     EXPECT_NE(rtInstance, nullptr);
 
-    rtInstance->UpdateDevProperties(CHIP_CLOUD, "Ascend910A");
+    rtInstance->MacroInit(CHIP_CLOUD);
 
-    // Verify DevProperties values after UpdateDevProperties for CHIP_CLOUD
-    DevProperties cloudProps;
-    EXPECT_EQ(GET_DEV_PROPERTIES(CHIP_CLOUD, cloudProps), RT_ERROR_NONE);
-    EXPECT_EQ(cloudProps.rtsqDepth, 4096U);
-    EXPECT_EQ(Runtime::starsPendingMax_, cloudProps.rtsqDepth * 3U / 4U);
+    rtInstance->MacroInit(CHIP_ADC);
 
-    rtInstance->UpdateDevProperties(CHIP_ADC, "Ascend610");
+    rtInstance->MacroInit(CHIP_DC);
 
-    rtInstance->UpdateDevProperties(CHIP_DC, "Ascend310P3");
+    rtInstance->MacroInit(CHIP_END);
 
-    rtInstance->UpdateDevProperties(CHIP_END, "Ascend910A");
+    rtInstance->MacroInit(CHIP_AS31XM1);
 
-    rtInstance->UpdateDevProperties(CHIP_AS31XM1, "AS31XM1X");
+    rtInstance->MacroInit(CHIP_610LITE);
 
-    rtInstance->UpdateDevProperties(CHIP_610LITE, "Ascend610Lite");
+    rtInstance->MacroInit(CHIP_END);
 
-    rtInstance->UpdateDevProperties(CHIP_END, "Ascend910A");
+    rtInstance->MacroInit(CHIP_AS31XM1);
 
-    rtInstance->UpdateDevProperties(CHIP_AS31XM1, "AS31XM1X");
-
-    rtInstance->UpdateDevProperties(CHIP_610LITE, "Ascend610Lite");
-}
-
-TEST_F(ChipRuntimeTest, UpdateDevPropertiesFromIniAttrs_PartialOverride)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-
-    DevProperties origProps;
-    EXPECT_EQ(GET_DEV_PROPERTIES(CHIP_CLOUD, origProps), RT_ERROR_NONE);
-
-    // Only set normalStreamDepth, leave others as 0 (should not override)
-    RtIniAttributes iniAttrs = {};
-    iniAttrs.normalStreamDepth = 8192U;
-
-    rtInstance->UpdateDevPropertiesFromIniAttrs(CHIP_CLOUD, iniAttrs);
-
-    DevProperties updatedProps;
-    EXPECT_EQ(GET_DEV_PROPERTIES(CHIP_CLOUD, updatedProps), RT_ERROR_NONE);
-    // normalStreamDepth overrides rtsqDepth
-    EXPECT_EQ(updatedProps.rtsqDepth, 8192U);
-    // normalStreamNum was 0, should keep original
-    EXPECT_EQ(updatedProps.maxAllocStreamNum, origProps.maxAllocStreamNum);
-    // hugeStreamNum was 0, should keep original
-    EXPECT_EQ(updatedProps.maxAllocHugeStreamNum, origProps.maxAllocHugeStreamNum);
-
-    // Restore original props
-    SET_DEV_PROPERTIES(CHIP_CLOUD, origProps);
-}
-
-TEST_F(ChipRuntimeTest, ParseIniFile_Success)
-{
-    RtIniAttributes iniAttrs = {};
-    ParseIniFile("LLT_ParseIniFile_Success", iniAttrs);
-
-    EXPECT_EQ(iniAttrs.normalStreamNum, 64U);
-    EXPECT_EQ(iniAttrs.normalStreamDepth, 8192U);
-    EXPECT_EQ(iniAttrs.hugeStreamNum, 16U);
-    EXPECT_EQ(iniAttrs.hugeStreamDepth, 4096U);
-}
-
-TEST_F(ChipRuntimeTest, ParseIniFile_MixedInvalidInput_KeepDefaultForBadFields)
-{
-    RtIniAttributes iniAttrs = {};
-    ParseIniFile("LLT_ParseIniFile_Mixed", iniAttrs);
-
-    EXPECT_EQ(iniAttrs.normalStreamNum, 0U);
-    EXPECT_EQ(iniAttrs.normalStreamDepth, 0U);
-    EXPECT_EQ(iniAttrs.hugeStreamNum, 0U);
-    EXPECT_EQ(iniAttrs.hugeStreamDepth, 256U);
-}
-
-TEST_F(ChipRuntimeTest, ParseIniFile_QueryError_SkipRemainingFields)
-{
-    RtIniAttributes iniAttrs = {};
-    ParseIniFile("LLT_ParseIniFile_QueryError", iniAttrs);
-
-    EXPECT_EQ(iniAttrs.normalStreamNum, 0U);
-    EXPECT_EQ(iniAttrs.normalStreamDepth, 0U);
-    EXPECT_EQ(iniAttrs.hugeStreamNum, 0U);
-    EXPECT_EQ(iniAttrs.hugeStreamDepth, 0U);
+    rtInstance->MacroInit(CHIP_610LITE);
 }
 
 TEST_F(ChipRuntimeTest, AicpuCntInitTest_02)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    std::string socVersion = rtInstance->GetSocVersion();
+    rtSocType_t socType = rtInstance->GetSocType();
     rtChipType_t chipType = rtInstance->GetChipType();
     rtInstance->SetChipType(CHIP_CLOUD);
     GlobalContainer::SetRtChipType(CHIP_CLOUD);
-    rtInstance->SetSocVersion("AS31XM1X");
+    rtInstance->SetSocType(SOC_AS31XM1X);
     rtInstance->SetChipType(CHIP_ADC);
     GlobalContainer::SetRtChipType(CHIP_ADC);
     MOCKER(halGetDeviceInfo).stubs().will(returnValue(DRV_ERROR_INVALID_DEVICE));
     rtError_t error  = rtInstance->InitAiCpuCnt();
     EXPECT_EQ(error, RT_ERROR_DRV_INVALID_DEVICE);
-    rtInstance->SetSocVersion(socVersion);
+    rtInstance->SetSocType(socType);
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
 }
@@ -278,75 +206,75 @@ TEST_F(ChipRuntimeTest, AicpuCntInitTest_02)
 TEST_F(ChipRuntimeTest, AicpuCntInitTest_03)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    std::string socVersion = rtInstance->GetSocVersion();
+    rtSocType_t socType = rtInstance->GetSocType();
     rtChipType_t chipType = rtInstance->GetChipType();
     rtInstance->SetChipType(CHIP_CLOUD);
     GlobalContainer::SetRtChipType(CHIP_CLOUD);
-    rtInstance->SetSocVersion("AS31XM1X");
+    rtInstance->SetSocType(SOC_AS31XM1X);
     rtInstance->SetChipType(CHIP_ADC);
     GlobalContainer::SetRtChipType(CHIP_ADC);
     rtError_t error  = rtInstance->InitAiCpuCnt();
     EXPECT_EQ(error, RT_ERROR_NONE);
-    rtInstance->SetSocVersion(socVersion);
+    rtInstance->SetSocType(socType);
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
 }
 
-TEST_F(ChipRuntimeTest, ut_GetSocVersionByHardwareVer)
+TEST_F(ChipRuntimeTest, ut_SetSocTypeByChipType)
 {
     Runtime *rtInstance = ((Runtime *)Runtime::Instance());
     rtChipType_t oriChipType = rtInstance->GetChipType();
-    std::string oriSocVersion = rtInstance->GetSocVersion();
+    rtSocType_t oriSocType = rtInstance->GetSocType();
     rtInstance->SetChipType(CHIP_ADC);
     GlobalContainer::SetRtChipType(CHIP_ADC);
-    rtError_t ret = rtInstance->GetSocVersionByHardwareVer(PLAT_COMBINE(ARCH_V200, CHIP_ADC, VER_LITE), 0, 0);
+    rtError_t ret = rtInstance->SetSocTypeByChipType(PLAT_COMBINE(ARCH_V200, CHIP_ADC, VER_LITE), 0, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     rtInstance->SetChipType(oriChipType);
     GlobalContainer::SetRtChipType(oriChipType);
-    rtInstance->SetSocVersion(oriSocVersion);
+    rtInstance->SetSocType(oriSocType);
 }
 
-TEST_F(ChipRuntimeTest, ut_GetSocVersionByHardwareVer_as31xm1)
+TEST_F(ChipRuntimeTest, ut_SetSocTypeByChipType_as31xm1)
 {
     Runtime *rtInstance = ((Runtime *)Runtime::Instance());
     rtChipType_t oriChipType = rtInstance->GetChipType();
-    std::string oriSocVersion = rtInstance->GetSocVersion();
+    rtSocType_t oriSocType = rtInstance->GetSocType();
     rtInstance->SetChipType(CHIP_AS31XM1);
     GlobalContainer::SetRtChipType(CHIP_AS31XM1);
-    rtError_t ret = rtInstance->GetSocVersionByHardwareVer(PLAT_COMBINE(ARCH_M300, CHIP_AS31XM1, VER_NA), 0, 0);
+    rtError_t ret = rtInstance->SetSocTypeByChipType(PLAT_COMBINE(ARCH_M300, CHIP_AS31XM1, VER_NA), 0, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     rtInstance->SetChipType(oriChipType);
     GlobalContainer::SetRtChipType(oriChipType);
-    rtInstance->SetSocVersion(oriSocVersion);
+    rtInstance->SetSocType(oriSocType);
 }
 
 
-TEST_F(ChipRuntimeTest, ut_GetSocVersionByHardwareVer_610lite)
+TEST_F(ChipRuntimeTest, ut_SetSocTypeByChipType_610lite)
 {
     Runtime *rtInstance = ((Runtime *)Runtime::Instance());
     rtChipType_t oriChipType = rtInstance->GetChipType();
-    std::string oriSocVersion = rtInstance->GetSocVersion();
+    rtSocType_t oriSocType = rtInstance->GetSocType();
     rtInstance->SetChipType(CHIP_610LITE);
     GlobalContainer::SetRtChipType(CHIP_610LITE);
-    rtError_t ret = rtInstance->GetSocVersionByHardwareVer(PLAT_COMBINE(ARCH_M310, CHIP_610LITE, VER_NA), 0, 0);
+    rtError_t ret = rtInstance->SetSocTypeByChipType(PLAT_COMBINE(ARCH_M310, CHIP_610LITE, VER_NA), 0, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     rtInstance->SetChipType(oriChipType);
     GlobalContainer::SetRtChipType(oriChipType);
-    rtInstance->SetSocVersion(oriSocVersion);
+    rtInstance->SetSocType(oriSocType);
 }
 
-TEST_F(ChipRuntimeTest, ut_GetSocVersionByHardwareVer02)
+TEST_F(ChipRuntimeTest, ut_SetSocTypeByChipType02)
 {
     Runtime *rtInstance = ((Runtime *)Runtime::Instance());
     rtChipType_t oriChipType = rtInstance->GetChipType();
-    std::string oriSocVersion = rtInstance->GetSocVersion();
+    rtSocType_t oriSocType = rtInstance->GetSocType();
     rtInstance->SetChipType(CHIP_ADC);
     GlobalContainer::SetRtChipType(CHIP_ADC);
-    rtError_t ret = rtInstance->GetSocVersionByHardwareVer(PLAT_COMBINE(ARCH_V300, CHIP_ADC, VER_310M1), 0, 0);
+    rtError_t ret = rtInstance->SetSocTypeByChipType(PLAT_COMBINE(ARCH_V300, CHIP_ADC, VER_310M1), 0, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     rtInstance->SetChipType(oriChipType);
     GlobalContainer::SetRtChipType(oriChipType);
-    rtInstance->SetSocVersion(oriSocVersion);
+    rtInstance->SetSocType(oriSocType);
 }
 
 
@@ -356,6 +284,30 @@ TEST_F(ChipRuntimeTest, ut_InitSocTypeFromVersion)
     EXPECT_NE(rtInstance, nullptr);
     rtInstance->InitSocTypeFrom310BVersion((PLAT_COMBINE(ARCH_V300, CHIP_MINI_V3, RT_VER_BIN4)));
     rtInstance->InitSocTypeFrom310BVersion((PLAT_COMBINE(ARCH_END, CHIP_END, RT_VER_END)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN0)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN1)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN2)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN3)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN4)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN5)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN6)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN7)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN11)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN12)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN13)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN14)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN15)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN16)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN17)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN18)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN19)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN20)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN21)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN22)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN23)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN24)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN34)));
+    rtInstance->InitSocTypeFrom910Version((PLAT_COMBINE(ARCH_V100, CHIP_DAVID, PG_VER_BIN35)));
 }
 
 

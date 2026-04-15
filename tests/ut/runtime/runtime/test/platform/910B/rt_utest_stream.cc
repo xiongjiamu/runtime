@@ -66,7 +66,7 @@ protected:
         Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
         EXPECT_NE(rtInstance, nullptr);
 
-        GlobalContainer::SetHardwareSocVersion("");
+        GlobalContainer::SetHardwareChipType(CHIP_END);
         std::cout<<"ut test start."<<std::endl;
     }
 
@@ -252,14 +252,14 @@ TEST_F(CloudV2StreamTest, Query_test)
     std::unique_ptr<Stream> stream = std::make_unique<Stream>(device.get(), 0);
 
     Runtime::Instance()->SetDisableThread(true);
-    rtChipType_t oldChipType = device->chipType_;
+    rtPlatformType_t oldPlatForm = device->platformType_;
     uint16_t sqHead = 0U;
     uint16_t sqTail = 1U;
-    device->chipType_ = CHIP_910_B_93;
+    device->platformType_ = PLATFORM_CLOUD_V2;
     rtError_t ret = stream->Query();
     EXPECT_NE(ret, RT_ERROR_NONE);
 
-    device->chipType_ = oldChipType;
+    device->platformType_ = oldPlatForm;
     Runtime::Instance()->SetDisableThread(olgFlag);
     GlobalMockObject::verify();
 }

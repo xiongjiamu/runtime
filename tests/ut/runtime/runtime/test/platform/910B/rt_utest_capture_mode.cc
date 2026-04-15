@@ -32,7 +32,6 @@
 #include "davinci_kernel_task.h"
 #include "profiler.hpp"
 #include "rdma_task.h"
-#include "stream_task.h"
 #include "thread_local_container.hpp"
 #undef private
 #undef protected
@@ -83,8 +82,8 @@ TEST_F(CloudV2CaptureModelTest, SUBMIT_RDMA_PI_VALUE_MODIFY_TASK)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
-    std::string socVersion = GlobalContainer::GetSocVersion();
-    GlobalContainer::SetSocVersion("Ascend910B2");
+    rtSocType_t socType = GlobalContainer::GetSocType();
+    GlobalContainer::SetSocType(SOC_ASCEND910B2);
 
     rtContext_t ctx;
     rtError_t ret = rtCtxCreate(&ctx, 0, 0);
@@ -123,15 +122,15 @@ TEST_F(CloudV2CaptureModelTest, SUBMIT_RDMA_PI_VALUE_MODIFY_TASK)
 
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    GlobalContainer::SetSocVersion(socVersion);
+    GlobalContainer::SetSocType(socType);
     GlobalMockObject::verify();
 }
 
 TEST_F(CloudV2CaptureModelTest, PRINT_DFX_INFO)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    std::string socVersion = GlobalContainer::GetSocVersion();
-    GlobalContainer::SetSocVersion("Ascend910B2");
+    rtSocType_t socType = GlobalContainer::GetSocType();
+    GlobalContainer::SetSocType(SOC_ASCEND910B2);
 
     rtContext_t ctx;
     rtError_t ret = rtCtxCreate(&ctx, 0, 0);
@@ -188,15 +187,15 @@ TEST_F(CloudV2CaptureModelTest, PRINT_DFX_INFO)
     curCtx->models_.clear();
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    GlobalContainer::SetSocVersion(socVersion);
+    GlobalContainer::SetSocType(socType);
     GlobalMockObject::verify();
 }
 
 TEST_F(CloudV2CaptureModelTest, PRINT_DFX_DEBUG_INFO)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    std::string socVersion = GlobalContainer::GetSocVersion();
-    GlobalContainer::SetSocVersion("Ascend910B2");
+    rtSocType_t socType = GlobalContainer::GetSocType();
+    GlobalContainer::SetSocType(SOC_ASCEND910B2);
 
     rtContext_t ctx;
     rtError_t ret = rtCtxCreate(&ctx, 0, 0);
@@ -244,15 +243,15 @@ TEST_F(CloudV2CaptureModelTest, PRINT_DFX_DEBUG_INFO)
     curCtx->models_.clear();
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    GlobalContainer::SetSocVersion(socVersion);
+    GlobalContainer::SetSocType(socType);
     GlobalMockObject::verify();
 }
 
 TEST_F(CloudV2CaptureModelTest, PRINT_DFX_INFO_FAIL)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    std::string socVersion = GlobalContainer::GetSocVersion();
-    GlobalContainer::SetSocVersion("Ascend910B2");
+    rtSocType_t socType = GlobalContainer::GetSocType();
+    GlobalContainer::SetSocType(SOC_ASCEND910B2);
 
     rtContext_t ctx;
     rtError_t ret = rtCtxCreate(&ctx, 0, 0);
@@ -287,15 +286,15 @@ TEST_F(CloudV2CaptureModelTest, PRINT_DFX_INFO_FAIL)
     curCtx->models_.clear();
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    GlobalContainer::SetSocVersion(socVersion);
+    GlobalContainer::SetSocType(socType);
     GlobalMockObject::verify();
 }
 
 TEST_F(CloudV2CaptureModelTest, PRINT_DFX_DEBUG_INFO_NONE)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    std::string socVersion = GlobalContainer::GetSocVersion();
-    GlobalContainer::SetSocVersion("Ascend910B2");
+    rtSocType_t socType = GlobalContainer::GetSocType();
+    GlobalContainer::SetSocType(SOC_ASCEND910B2);
 
     rtContext_t ctx;
     rtError_t ret = rtCtxCreate(&ctx, 0, 0);
@@ -333,15 +332,15 @@ TEST_F(CloudV2CaptureModelTest, PRINT_DFX_DEBUG_INFO_NONE)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    GlobalContainer::SetSocVersion(socVersion);
+    GlobalContainer::SetSocType(socType);
     GlobalMockObject::verify();
 }
 
 TEST_F(CloudV2CaptureModelTest, PRINT_DFX_DEBUG_ZERO)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    std::string socVersion = GlobalContainer::GetSocVersion();
-    GlobalContainer::SetSocVersion("Ascend910B2");
+    rtSocType_t socType = GlobalContainer::GetSocType();
+    GlobalContainer::SetSocType(SOC_ASCEND910B2);
 
     rtContext_t ctx;
     rtError_t ret = rtCtxCreate(&ctx, 0, 0);
@@ -383,15 +382,15 @@ TEST_F(CloudV2CaptureModelTest, PRINT_DFX_DEBUG_ZERO)
     curCtx->models_.clear();
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    GlobalContainer::SetSocVersion(socVersion);
+    GlobalContainer::SetSocType(socType);
     GlobalMockObject::verify();
 }
 
 TEST_F(CloudV2CaptureModelTest, PRINT_DFX_DEBUG_INFO_COPY_FAIL)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    std::string socVersion = GlobalContainer::GetSocVersion();
-    GlobalContainer::SetSocVersion("Ascend910B2");
+    rtSocType_t socType = GlobalContainer::GetSocType();
+    GlobalContainer::SetSocType(SOC_ASCEND910B2);
 
     rtContext_t ctx;
     rtError_t ret = rtCtxCreate(&ctx, 0, 0);
@@ -439,7 +438,7 @@ TEST_F(CloudV2CaptureModelTest, PRINT_DFX_DEBUG_INFO_COPY_FAIL)
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    GlobalContainer::SetSocVersion(socVersion);
+    GlobalContainer::SetSocType(socType);
     GlobalMockObject::verify();
 }
 
@@ -1280,11 +1279,6 @@ TEST_F(CloudV2CaptureModelTest, poll_end_graph_notify)
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 100);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    uint32_t modelId;
-    error = rtModelGetId(model1, &modelId);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    rawDevice->PollEndGraphNotifyInfoByModelId(1000);
-    rawDevice->PollEndGraphNotifyInfoByModelId(modelId);
     rawDevice->PollEndGraphNotifyInfo();
 
     error = rawDevice->StoreEndGraphNotifyInfo(streamId, RtPtrToPtr<CaptureModel *>(model1), 120);
@@ -1327,8 +1321,8 @@ void StubAddCaptureSqeNum(Stream* ptr, uint32_t sqeNum)
 TEST_F(CloudV2CaptureModelTest, cascade_stream)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    std::string socVersion = GlobalContainer::GetSocVersion();
-    GlobalContainer::SetSocVersion("Ascend910B2");
+    rtSocType_t socType = GlobalContainer::GetSocType();
+    GlobalContainer::SetSocType(SOC_ASCEND910B2);
 
     rtContext_t ctx;
     rtError_t ret = rtCtxCreate(&ctx, 0, 0);
@@ -1389,7 +1383,7 @@ TEST_F(CloudV2CaptureModelTest, cascade_stream)
 
     ret = rtCtxDestroy(ctx);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    GlobalContainer::SetSocVersion(socVersion);
+    GlobalContainer::SetSocType(socType);
     GlobalMockObject::verify();
 }
 

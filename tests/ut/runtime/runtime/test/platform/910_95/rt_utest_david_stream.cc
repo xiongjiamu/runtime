@@ -48,7 +48,7 @@
 #include "aix_c.hpp"
 #include "aicpu_c.hpp"
 #include "thread_local_container.hpp"
-#include "../../rt_utest_config_define.hpp"
+#include "config_define.hpp"
 #include "event_c.hpp"
 #include "api_impl_david.hpp"
 #include "api_error.hpp"
@@ -131,10 +131,9 @@ protected:
         rtSetDevice(0);
 
         (void)rtSetSocVersion("Ascend950PR_9599");
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
 
         device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-        device_->SetChipType(CHIP_DAVID);
+        device_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
         engine_ = ((RawDevice *)device_)->engine_;
 
         rtError_t res = rtStreamCreate(&streamHandle_, 0);
@@ -167,7 +166,6 @@ protected:
         stream_ = nullptr;
         engine_ = nullptr;
         ((Runtime *)Runtime::Instance())->DeviceRelease(device_);
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         rtDeviceReset(0);
         GlobalMockObject::reset();
     }
@@ -353,89 +351,6 @@ TEST_F(DavidStreamTest, setup_persisit_modelexe_suc)
     rtStreamDestroy(stream);
 }
 
-TEST_F(DavidStreamTest, auto_split_stream_destroy)
-{
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::DevMemAlloc)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::GetSqRegVirtualAddrBySqid)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::MemCopySync)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::SqSwitchStreamBatch)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP(&SqAddrMemoryOrder::FreeSqAddr)
-        .stubs()
-        .will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP(&DeviceSqCqPool::FreeSqCqToDrv)
-        .stubs()
-        .will(returnValue(RT_ERROR_NONE));
-    rtStream_t stream = 0;
-    rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_PERSISTENT);
-    EXPECT_EQ(res, RT_ERROR_NONE);
-    ((Stream *)stream)->SetAutoSplitSq(true);
-    AutoSplitSqContext *autoSplitCtx_ = new (std::nothrow) AutoSplitSqContext();
-    autoSplitCtx_->masterStream = nullptr;
-    autoSplitCtx_->curStreamSqeCount = 0U;
-    ((Stream *)stream)->SetIsSlaveStream(false);
-    ((Stream *)stream)->SetAutoSplitCtx(autoSplitCtx_);
-    ((Stream *)stream)->SetSqBaseAddr(100);
-    ((Stream *)stream)->streamSwitchInfo_ = new (std::nothrow) struct sq_switch_stream_info[1U]();
-    Stream *stream2 = nullptr;
-    ((Stream *)stream)->Context_()->CreateAutoSplitSlaveStream(((Stream *)stream), &stream2);
-    autoSplitCtx_->slaveStreams.push_back((Stream *)stream2);
-    rtStreamDestroy(stream);
-}
-
-TEST_F(DavidStreamTest, auto_split_task_clean)
-{
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::DevMemAlloc)
-        .stubs()
-        .will(returnValue(0));
-    bool enable = false;
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::GetSqEnable)
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(enable))
-        .will(returnValue(0));
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::MemCopySync)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::SqSwitchStreamBatch)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP(&Model::UnbindStream).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP(&Model::ModelUnBindTaskSubmit).stubs().will(returnValue(RT_ERROR_NONE));
-    rtStream_t stream = 0;
-    rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_PERSISTENT);
-    EXPECT_EQ(res, RT_ERROR_NONE);
-    ((Stream *)stream)->SetAutoSplitSq(true);
-    AutoSplitSqContext *autoSplitCtx_ = new (std::nothrow) AutoSplitSqContext();
-    ((Stream *)stream)->SetIsSlaveStream(false);
-    ((Stream *)stream)->SetAutoSplitCtx(autoSplitCtx_);
-    ((Stream *)stream)->SetSqBaseAddr(100);
-    autoSplitCtx_->masterStream = nullptr;
-    autoSplitCtx_->curStreamSqeCount = 0U;
-    ((Stream *)stream)->streamSwitchInfo_ = new (std::nothrow) struct sq_switch_stream_info[1U]();
-    rtModel_t rtModel;
-    rtError_t error = rtModelCreate(&rtModel, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtModelBindStream(rtModel, stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream2 = nullptr;
-    ((Stream *)stream)->Context_()->CreateAutoSplitSlaveStream(((Stream *)stream), &stream2);
-    autoSplitCtx_->slaveStreams.push_back((Stream *)stream2);
-    MOCKER_CPP_VIRTUAL(((Stream *)stream)->Context_(), &Context::TearDownStream)
-        .stubs()
-        .will(returnValue(0));
-    error= ((DavidStream *)stream)->StreamTaskClean();
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    rtModelUnbindStream(rtModel, stream);
-    rtStreamDestroy(stream);
-}
-
 TEST_F(DavidStreamTest, setup_aicpu)
 {
     DavidStream *stream = new DavidStream(device_, 0, RT_STREAM_AICPU, nullptr);
@@ -494,7 +409,7 @@ TEST_F(DavidStreamTest, public_queue)
     ((Stream *)stream)->taskPublicBuffSize_ = 0U;
     res = ((DavidStream *)stream)->DavidUpdatePublicQueue();
     EXPECT_NE(res, RT_ERROR_NONE);
-    ((Stream*)stream)->taskPublicBuffSize_ = 4096U;
+    ((Stream *)stream)->taskPublicBuffSize_ = Runtime::macroValue_.rtsqDepth;
     res = ((DavidStream *)stream)->DavidUpdatePublicQueue();
     EXPECT_NE(res, RT_ERROR_NONE);
     ((DavidStream *)stream)->publicQueueHead_ = 0;
@@ -815,19 +730,6 @@ TEST_F(DavidStreamTest, TestCreateStreamAndGet)
         .will(returnValue(true));
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_CP_PROCESS_USE);
-    EXPECT_EQ(res, RT_ERROR_NONE);
-    res = rtStreamDestroy(stream);
-    EXPECT_EQ(res, RT_ERROR_NONE);
-    GlobalMockObject::verify();
-}
-
-TEST_F(DavidStreamTest, TestCreateAutoSplitStreamAndGet)
-{
-    MOCKER_CPP_VIRTUAL(device_, &Device::CheckFeatureSupport)
-        .stubs()
-        .will(returnValue(true));
-    rtStream_t stream = 0;
-    rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_PERSISTENT);
     EXPECT_EQ(res, RT_ERROR_NONE);
     res = rtStreamDestroy(stream);
     EXPECT_EQ(res, RT_ERROR_NONE);

@@ -402,19 +402,19 @@ void initUpdateDsaSqe(uint32_t *hostAddr, rtStarsDsaSqe_t* dsaSqe)
     }
 }
 
-std::string g_StubSocType;
+rtSocType_t g_StubSocType = SOC_BEGIN;
 
 struct RtUtestStubHardwareInfo {
-    std::string socVersion;
+    int32_t socType;
     int32_t aicoreNum;
     int32_t aicoreFreq;
     int32_t tsNum;
     int64_t hardwareVersion;
 };
 
-void drvStubInit(const std::string& socVersion)
+void drvStubInit(rtSocType_t socType)
 {
-    g_StubSocType = socVersion;
+    g_StubSocType = socType;
 }
 rtStream_t ApiTest::stream_ = NULL;
 rtEvent_t ApiTest::event_ = NULL;
