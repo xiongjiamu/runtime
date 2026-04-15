@@ -548,15 +548,6 @@ TEST_F(BinaryLoaderTest, TestFindAndProcMixKernelV2)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
-TEST_F(BinaryLoaderTest, TestDegenerateMixType)
-{
-    ElfProgram prog;
-    uint8_t mixType = MIX_AIC;
-    prog.elfData_->degenerateFlag = true;
-    prog.DegenerateMixType(mixType);
-    EXPECT_EQ(NO_MIX, mixType);
-}
-
 TEST_F(BinaryLoaderTest, TestFuncGetAddrWithOnlyAiv)
 {
     ElfProgram prog;
@@ -574,8 +565,7 @@ TEST_F(BinaryLoaderTest, TestFuncGetAddrWithOnlyAivWithKernelType)
 {
     ElfProgram prog;
     Kernel kernelObj(nullptr, "testKernelName", 1, &prog, 2048, 0, 0, 0, 0);
-    prog.SetMachine(Program::MACH_AI_MIX_KERNEL);
-    kernelObj.SetKernelType_(Program::MACH_AI_VECTOR);
+    kernelObj.SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
 
     void *aicAddr;
     void *aivAddr;

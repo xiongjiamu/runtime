@@ -74,8 +74,6 @@ public:
     static constexpr uint32_t MACH_AI_CVMIX    = 3U;
     static constexpr uint32_t MACH_INVALID_CPU = 4U;
 
-    static constexpr uint32_t MACH_AI_MIX_KERNEL = 255U;  /* all kernel mix in one program, delete */
-
     static constexpr uint32_t PLAIN_PROGRAM    = 0U;
     static constexpr uint32_t ELF_PROGRAM      = 1U;
 
@@ -150,11 +148,6 @@ public:
     void SetMetadata(const std::string &metadata)
     {
         metadata_ = metadata;
-    }
-
-    uint32_t Machine() const
-    {
-        return machine_;
     }
 
     void SetMachine(const uint32_t machine)
@@ -281,6 +274,11 @@ public:
         defaultBinaryType_ = type;
     }
 
+    rtKernelAttrType GetDefaultKernelAttrType(void) const
+    {
+        return defaultBinaryType_;
+    }
+
     rtError_t Register(const void *data, const uint64_t length, const bool isLoadFromFile = false);
     // register only cpu kernel by json
     rtError_t RegisterCpuKernel(const std::vector<CpuKernelInfo> &kernelInfos);
@@ -320,7 +318,6 @@ public:
     virtual rtError_t BinaryGetMetaNum(const rtBinaryMetaType type, size_t *numOfMeta) = 0;
     virtual rtError_t BinaryGetMetaInfo(const rtBinaryMetaType type, const size_t numOfMeta, void **data,
                                         const size_t *dataSize) = 0;
-    virtual void AdaptKernelAttrType(const RtKernel * const kernelInput, Kernel *kernelOutput) = 0;
     virtual rtError_t FunctionGetMetaInfo(const std::string &kernelName, const rtFunctionMetaType type,
                                           void *data, const uint32_t length) = 0;
 
@@ -416,7 +413,6 @@ public:
                                 const size_t *dataSize) override;
     rtError_t FunctionGetMetaInfo(const std::string &kernelName, const rtFunctionMetaType type,
                                   void *data, const uint32_t length) override;
-    void AdaptKernelAttrType(const RtKernel * const kernelInput, Kernel *kernelOutput) override;
 };
 
 class ElfProgram : public Program {
@@ -439,8 +435,6 @@ public:
                                   void *data, const uint32_t length) override;
 
     rtError_t UnifiedKernelRegister();
-
-    void AdaptKernelAttrType(const RtKernel * const kernelInput, Kernel *kernelOutput) override;
 
     bool IsMetaFlagSupprotFfts() const
     {
@@ -475,15 +469,8 @@ protected:
     rtError_t ParserBinary() override;
 
 private:
-    bool FindAndProcMixKernel(const RtKernel * const kernel, const std::string &kernelName, const uint8_t mixType,
-                              const uint32_t mixProcVersion);
     void SetKernelAttribute(const RtKernel * const kernel, Kernel * const kernelObj, const uint32_t kernelType);
-    std::string AdjustKernelNameAndGetMixType(const RtKernel * const kernel, uint8_t &mixType) const;
     rtError_t ParseTilingKey(const std::string &kernelName, uint64_t &tilingKey) const;
-    rtError_t CreateNewKernel(const RtKernel * const kernel, const std::string &kernelName, const uint8_t mixType,
-                              const uint64_t tilingKey, Kernel *&kernelObj);
-    rtError_t KernelAdd(Kernel *kernelPtr, const rtError_t tilingKeyParseRet);
-    rtError_t UnifiedOneKernelRegister(const RtKernel * const kernel);
 
     std::string AdjustKernelName(const std::string kernelName) const;
     rtError_t GetKernelTypeAndMixTypeByMetaInfo(const RtKernel * const elfkernelInfo,

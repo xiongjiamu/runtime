@@ -265,7 +265,7 @@ ElfProgram* BinaryLoader::LoadFromFile()
     }
 
     rtKernelAttrType kernelAttrType = Runtime::Instance()->GetDefaultKernelAttrType();
-    // If user give the specified magic param, use to set the machine.
+    // If user give the specified magic param, use to set the kernelAttrType.
     if (magic_ != 0) {
         kernelAttrType = Runtime::Instance()->Magic2KernelAttrType(magic_);
         if (kernelAttrType == RT_KERNEL_ATTR_TYPE_INVALID) {
@@ -273,7 +273,7 @@ ElfProgram* BinaryLoader::LoadFromFile()
         }
     }
 
-    // MACH_AI_MIX_KERNEL meanings all kinds of kernel in one .o file, each kernel's machine type is defined in metainfo
+    // MACH_AI_MIX_KERNEL meanings all kinds of kernel in one .o file, each kernel's kernelAttrType is defined in metainfo
     ElfProgram *prog = new (std::nothrow) ElfProgram(kernelAttrType);
     if (prog == nullptr) {
         RT_LOG(RT_LOG_ERROR, "Malloc new ElfProgram failed");
@@ -335,7 +335,7 @@ PlainProgram* BinaryLoader::LoadCpuKernelFromData()
 ElfProgram* BinaryLoader::LoadFromData() const
 {
     rtKernelAttrType kernelAttrType = Runtime::Instance()->GetDefaultKernelAttrType();
-    // If user give the specified magic param, use to set the machine.
+    // If user give the specified magic param, use to set the kernelAttrType.
     if (magic_ != 0) {
         kernelAttrType = Runtime::Instance()->Magic2KernelAttrType(magic_);
         if (kernelAttrType == RT_KERNEL_ATTR_TYPE_INVALID) {

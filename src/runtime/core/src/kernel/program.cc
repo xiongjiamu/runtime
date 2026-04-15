@@ -391,8 +391,8 @@ void Program::DependencyRegister(Program * const prog)
 
 void Program::LoadDependencies(Context * const ctxItem)
 {
-    const uint32_t machineType = Machine();
-    if (machineType == Program::MACH_AI_CPU) {
+    rtKernelAttrType kernelAttrType = prog->GetDefaultKernelAttrType();
+    if (kernelAttrType == RT_KERNEL_ATTR_TYPE_AICPU) {
         for (Program * const prog : dependencies_) {
             Module *moduleItem = RtPtrToPtr<Module *>(ctxItem->GetModule(prog));
             COND_LOG_DEBUG(moduleItem == nullptr, "get module failed, progId_=%u", prog->progId_);
@@ -782,13 +782,6 @@ rtError_t PlainProgram::RefreshSymbolAddr()
     return RT_ERROR_NONE;
 }
 
-void PlainProgram::AdaptKernelAttrType(const RtKernel * const kernelInput, Kernel *kernelOutput)
-{
-    UNUSED(kernelInput);
-    UNUSED(kernelOutput);
-    return;
-}
-
 rtError_t PlainProgram::BinaryGetMetaNum(const rtBinaryMetaType type, size_t *numOfMeta)
 {
     UNUSED(type);
@@ -875,7 +868,7 @@ rtError_t Program::RegisterSingleCpuKernel(const char *const funcName, const cha
     kernel->SetUserParaNum(USER_ARGS_MAX_NUM);
     kernel->SetIsNeedSetFftsAddrInArg(false);
     kernel->SetIsSupportOverFlow(false);
-    kernel->SetKernelType_(static_cast<uint32_t>(KERNEL_TYPE_AICPU_CUSTOM));
+    kernel->SetAicpuKernelType_(static_cast<uint32_t>(KERNEL_TYPE_AICPU_CUSTOM));
     kernel->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_AICPU);
  
     // Aicpu算子注册时，把KernelName, soname存储至device侧，并把devAddr记录至kernel，从而args区无须填入kernelName, soname
@@ -931,7 +924,7 @@ rtError_t ElfProgram::ParserBinary()
     static const std::string property("exclusive");
 
     elfData_->obj_size = binarySize_;
-    kernels_ = ProcessObject(RtPtrToPtr<char_t *>(binary_), elfData_, Machine());
+    kernels_ = ProcessObject(RtPtrToPtr<char_t *>(binary_), elfData_);
     NULL_PTR_RETURN_MSG_OUTER(kernels_, RT_ERROR_INVALID_VALUE);
 
     const Runtime * const rtInstance = Runtime::Instance();
@@ -1076,36 +1069,6 @@ bool ElfProgram::IsReadOnly()
 }
 
 /**
- * 1. Get mixType
- * 2. Remove mix_aic or mix_aiv from kernel name. Keep the tilingKey (e.g. _0123123).
- */
-std::string ElfProgram::AdjustKernelNameAndGetMixType(const RtKernel * const kernel, uint8_t &mixType) const
-{
-    std::string kernelName = kernel->name;
-    const std::string mixAicName = "_mix_aic";
-    const std::string mixAivName = "_mix_aiv";
-    const auto aicPos = kernelName.rfind(mixAicName);
-    const auto aivPos = kernelName.rfind(mixAivName);
-
-    const bool isAic = (aicPos != std::string::npos);
-    const bool isAiv = (aivPos != std::string::npos);
-    if (isAic && isAiv) { // this case seems impossible
-        mixType = static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIC);
-        (void)kernelName.erase(aicPos, mixAicName.length());
-        (void)kernelName.erase(kernelName.rfind(mixAivName), mixAivName.length());
-    } else if (isAic) {
-        mixType = static_cast<uint8_t>(MIX_AIC);
-        (void)kernelName.erase(aicPos, mixAicName.length());
-    } else if (isAiv) {
-        mixType = static_cast<uint8_t>(MIX_AIV);
-        (void)kernelName.erase(aivPos, mixAivName.length());
-    } else {
-        RT_LOG(RT_LOG_DEBUG, "Not contains aic or aiv");
-    }
-    return kernelName;
-}
-
-/**
  * Parse tiling key from kernel name. Make sure mix_aic/mix_aiv has been removed from the kernel name.
  * if there is no valid tiling key, will return RT_ERROR_INVALID_VALUE
  */
@@ -1147,121 +1110,6 @@ static void SwapMixKernelOffsetAndLength(Kernel * const kernelTmp, const RtKerne
     kernelTmp->SetKernelLength2(kernelLen1);
 }
 
-// Search kernel from registered kernels. If the mixType is different, combine offset2 to make a mix kernel.
-bool ElfProgram::FindAndProcMixKernel(const RtKernel * const kernel, const std::string &kernelName,
-                                      const uint8_t mixType, const uint32_t mixProcVersion)
-{
-    if (!IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_KERNEL_MIX)) {
-        return false;
-    }
-
-    Kernel *kernelTmp = const_cast<Kernel*>(GetKernelByName(kernelName.c_str()));
-    if (kernelTmp == nullptr) {     // cann not found the previous mix kernel to combine with
-        return false;
-    }
-
-    if ((kernelTmp->Offset2_() != 0ULL) || (kernelTmp->GetMixType() == mixType)) {
-        RT_LOG(RT_LOG_WARNING, "found the previous mix kernel but conflict. found kernel name=[%s], mixType=%hu, "
-            "offset2=%u, current kernel name=[%s], mixType=%hu", kernelTmp->Name_().c_str(), mixType,
-            kernelTmp->Offset2_(), kernel->name, mixType);
-        return false;
-    }
-
-    const uint16_t kernelTmpMixType = kernelTmp->GetMixType();
-    if (unlikely(kernelTmp->GetMixType() == static_cast<uint8_t>(MIX_AIV))) {
-        // make sure offset1 is always mix_aic and offset2 is mix_aiv.
-        SwapMixKernelOffsetAndLength(kernelTmp, kernel);
-    } else {
-        // this is the major case.
-        kernelTmp->SetOffset2(static_cast<uint32_t>(kernel->offset));
-        kernelTmp->SetKernelLength2(static_cast<uint32_t>(kernel->length));
-        kernelTmp->SetMinStackSize2(kernel->minStackSize);
-        kernelTmp->SetKernelVfType_(kernel->kernelVfType);
-        kernelTmp->SetShareMemSize_(kernel->shareMemSize);
-    }
-    kernelTmp->SetMixMinStackSize();
-
-    uint8_t type;
-    if (mixProcVersion == MIX_KERNEL_PROC_V1) { // old and traditional mix kernels, only judge by name
-        type = static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIC);
-    } else {    // mix kernels, judge by functionType and kernel name
-        type = (kernel->funcType == static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN)) ?
-        static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIC) : static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIV);
-    }
-    kernelTmp->SetMixType(type);
-    (void)GetPrefetchCnt(static_cast<Program *>(this), kernelTmp);
-    kernelTmp->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_MIX);
-
-    RT_LOG(RT_LOG_INFO, "proc mix kernel register, kernel name=[%s], offset1=%u, offset2=%u, mixType1=%hu, "
-        "mixType2=%hu, final mixType=%hu version=%u, kernelVfType=%u, shareMemSize=%u", kernel->name,
-        kernelTmp->Offset_(), kernelTmp->Offset2_(), kernelTmpMixType, 
-        mixType, kernelTmp->GetMixType(), mixProcVersion, kernelTmp->KernelVfType_(), kernelTmp->ShareMemSize_());
-    return true;
-}
-
-rtError_t SetKernelTypeByMetaInfo(uint32_t funcType, Kernel *kernelOutput)
-{
-    switch (funcType) {
-        case KERNEL_FUNCTION_TYPE_AICORE:
-        case KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN:
-        case KERNEL_FUNCTION_TYPE_MIX_AIV_MAIN:
-            kernelOutput->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_AICORE);
-            break;
-        case KERNEL_FUNCTION_TYPE_AIC:
-        case KERNEL_FUNCTION_TYPE_AIC_ROLLBACK:
-            kernelOutput->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_CUBE);
-            break;
-        case KERNEL_FUNCTION_TYPE_AIV:
-        case KERNEL_FUNCTION_TYPE_AIV_ROLLBACK:
-            kernelOutput->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
-            break;
-        default:
-            // 走到这里表示没配置functype
-            return RT_ERROR_INVALID_VALUE;
-            break;
-    }
-
-    return RT_ERROR_NONE;
-}
-
-void ElfProgram::AdaptKernelAttrType(const RtKernel * const kernelInput, Kernel *kernelOutput)
-{
-    std::string kernelName;
-    uint8_t mixType = static_cast<uint8_t>(NO_MIX);
-    /* 这里只刷新算子第一次注册时的类型，肯定是非mix，mix算子的type在第二次刷新offset2时刷。
-     * 1、首先严格按照算子名中的_mix_aic/_mic_aiv进行匹配是哪种非mix算子
-     * 2、根据metainfo刷新，只关注枚举2、3，枚举4/5/6/7对应的kernel name肯定会带_mix_aic/_mic_aiv，在第一点中能匹配
-     * 3、根据magic字段匹配
-     */
-
-    kernelName = AdjustKernelNameAndGetMixType(kernelInput, mixType);
-    if (mixType == static_cast<uint8_t>(MIX_AIC)) {
-        kernelOutput->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_CUBE);
-        return;
-    } else if (mixType == static_cast<uint8_t>(MIX_AIV)) {
-        kernelOutput->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
-        return;
-    }
-
-    if (kernelInput->funcType != KERNEL_FUNCTION_TYPE_INVALID) {
-        rtError_t error = SetKernelTypeByMetaInfo(kernelInput->funcType, kernelOutput);
-        COND_RETURN_NORMAL(error == RT_ERROR_NONE, "funcType=%u", kernelInput->funcType);
-    }
-
-    uint32_t magic = GetElfMagic();
-    if (magic == RT_DEV_BINARY_MAGIC_ELF) {
-        kernelOutput->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_AICORE);
-    } else if (magic == RT_DEV_BINARY_MAGIC_ELF_AICUBE) {
-        kernelOutput->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_CUBE);
-    } else if (magic == RT_DEV_BINARY_MAGIC_ELF_AIVEC) {
-        kernelOutput->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
-    }
-
-    RT_LOG(RT_LOG_DEBUG, "adapt function type mixType=%hu, funtype=%u, magic=%u",
-        mixType, kernelInput->funcType, magic);
-    return;
-}
-
 void ElfProgram::SetKernelAttribute(const RtKernel * const kernel, Kernel * const kernelObj, const uint32_t kernelType)
 {
     /* kernelAttrType待适配，TODO */
@@ -1294,134 +1142,12 @@ void ElfProgram::SetKernelAttribute(const RtKernel * const kernel, Kernel * cons
         sysParamNum++;
     }
     kernelObj->SetSystemParaNum(sysParamNum);
-    RT_LOG(RT_LOG_INFO, "kernel_name=%s, kernelType=%u, userParamNum=%hu, sysParamNum=%hu, IsNeedSetFftsAddrInArg=%u, "
+    RT_LOG(RT_LOG_INFO, "kernel_name=%s, kernelAttrType=%u, userParamNum=%hu, sysParamNum=%hu, IsNeedSetFftsAddrInArg=%u, "
         "isSupportOverFlow=%u, elfDataFlag=%d",
-        kernel->name, kernelObj->KernelType_(), kernelObj->GetUserParaNum(), kernelObj->GetSystemParaNum(),
+        kernel->name, kernelObj->GetKernelAttrType(), kernelObj->GetUserParaNum(), kernelObj->GetSystemParaNum(),
         kernelObj->IsNeedSetFftsAddrInArg(), kernelObj->IsSupportOverFlow(), kernelObj->ElfDataFlag());
 
     return;
-}
-
-rtError_t ElfProgram::CreateNewKernel(const RtKernel * const kernel, const std::string &kernelName,
-                                      const uint8_t mixType, const uint64_t tilingKey, Kernel *&kernelObj)
-{
-    kernelObj = new (std::nothrow) Kernel(nullptr, kernelName.c_str(), tilingKey, this,
-        static_cast<uint32_t>(kernel->offset), 0U, mixType);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, kernelObj == nullptr, RT_ERROR_KERNEL_NEW,
-        "Kernel register failed, allocate new Kernel failed.");
-
-    RT_LOG(RT_LOG_INFO, "new kernel size %zu, original kernel_name=%s, register kernel_name=%s, tilingKey=%" PRIu64
-        ", machine=%u, funcType=%u, mixType=%hu, taskRation=%u, offset=%u, dfxAddr=%#" PRIu64
-        ", dfxSize=%u",
-        sizeof(Kernel), kernel->name, kernelName.c_str(), tilingKey, Machine(), kernel->funcType, mixType,
-        kernel->taskRation, static_cast<uint32_t>(kernel->offset),
-        static_cast<uint64_t>(RtPtrToPtr<uintptr_t>(kernel->dfxAddr)), kernel->dfxSize);
-    return RT_ERROR_NONE;
-}
-
-rtError_t ElfProgram::KernelAdd(Kernel *kernelPtr, const rtError_t tilingKeyParseRet)
-{
-    // add to program kernel map, key is kernel name
-    rtError_t error = MixKernelAdd(kernelPtr);
-    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
-
-    // If tilingKey is invalid, just skip.
-    COND_RETURN_WITH_NOLOG((tilingKeyParseRet != RT_ERROR_NONE), RT_ERROR_NONE);
-
-    /* kernelTable_ will maintain kernel and the function PutProgram() will release memory. */
-    if (KernelTable_ == nullptr) {
-        KernelTable_ = new (std::nothrow) rtKernelArray_t[GetKernelsCount()];
-        COND_PROC_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, KernelTable_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-            (void)MixKernelRemove(kernelPtr), "new rtKernelArray_t fail, kernelCount=%u.", GetKernelsCount());
-    }
-
-    // If tiling key is valid, then register kernel to program kernel map. Insert key is tilingKey.
-    bool isRepeated = false;
-    error = AllKernelAdd(kernelPtr, isRepeated);
-    if (error != RT_ERROR_NONE) {
-        (void)MixKernelRemove(kernelPtr);
-        return error;
-    }
-    return RT_ERROR_NONE;
-}
-
-rtError_t ElfProgram::UnifiedOneKernelRegister(const RtKernel * const kernel)
-{
-    std::string kernelName;
-    Kernel *kernelObj;
-    uint32_t kernelType = 0U;
-    uint64_t tilingKey = 0ULL;
-    uint8_t mixType = static_cast<uint8_t>(NO_MIX);
-
-    if (machine_ == Program::MACH_AI_MIX_KERNEL) { /* Use metainfo, such as funcType, taskRation... */
-        if (Runtime::Instance()->CheckMixKernelType(kernel) != RT_ERROR_NONE) {
-            return RT_ERROR_INVALID_VALUE;
-        }
-        if (Runtime::Instance()->GetMixTypeAndKernelType(kernel, mixType, kernelType) != RT_ERROR_NONE) {
-            return RT_ERROR_INVALID_VALUE;
-        }
-
-        // Remove mix_aic or mix_aiv from kernel name. Keep the tilingKey (e.g. _0123123).
-        uint32_t mixProcVersion = MIX_KERNEL_PROC_V2;
-        if (kernel->funcType == static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_AICORE)) {
-            kernelName = AdjustKernelNameAndGetMixType(kernel, mixType);
-            mixProcVersion = MIX_KERNEL_PROC_V1;
-        } else {
-            kernelName = Runtime::Instance()->AdjustKernelName(kernel, mixType);
-        }
-
-        if (kernelName.empty()) {
-            return RT_ERROR_INVALID_VALUE;
-        }
-
-        if (FindAndProcMixKernel(kernel, kernelName, mixType, mixProcVersion)) {
-            return RT_ERROR_NONE;
-        }
-    } else { /* No metainfo, this is the traditional kernel register way. */
-        // Remove mix_aic or mix_aiv from kernel name. Get mixType
-        kernelName = AdjustKernelNameAndGetMixType(kernel, mixType);
-        if (kernelName.empty()) {
-            return RT_ERROR_INVALID_VALUE;
-        }
-
-        if (FindAndProcMixKernel(kernel, kernelName, mixType, MIX_KERNEL_PROC_V1)) {
-            return RT_ERROR_NONE;
-        }
-    }
-
-    // 1. not support function entry info but support old tilingKey process
-    rtError_t tilingKeyParseRet = ParseTilingKey(kernelName, tilingKey);
-    // 2. support function entry info
-    if (kernel->funcEntryType == KernelFunctionEntryType::KERNEL_TYPE_FUNCTION_ENTRY) {
-        RT_LOG(RT_LOG_INFO, "support function entry mode.");
-        tilingKey = kernel->functionEntry;
-        tilingKeyParseRet = RT_ERROR_NONE;
-    }
-    rtError_t ret = CreateNewKernel(kernel, kernelName, mixType, tilingKey, kernelObj);
-    if (ret != RT_ERROR_NONE) {
-        return ret;
-    }
-
-    // set other attrs
-    SetKernelAttribute(kernel, kernelObj, kernelType);
-    (void)GetPrefetchCnt(static_cast<Program *>(this), kernelObj);
-
-    // 3. not support tilingKey and not support function entry
-    if (kernel->funcEntryType == KernelFunctionEntryType::KERNEL_TYPE_NOT_SUPPORT_FUNCTION_ENTRY) {
-        // add to program kernel map, key is kernel name
-        const rtError_t error = MixKernelAdd(kernelObj);
-        COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
-        return RT_ERROR_NONE;
-    }
-
-    ret = KernelAdd(kernelObj, tilingKeyParseRet);
-    if (ret != RT_ERROR_NONE) {
-        delete kernelObj;
-        kernelObj = nullptr;
-        RT_LOG(RT_LOG_ERROR, "create new kernel failed, kernel name=[%s]", kernel->name);
-        return ret;
-    }
-    return RT_ERROR_NONE;
 }
 
 rtError_t ElfProgram::UnifiedKernelRegister()
@@ -1807,20 +1533,20 @@ std::string ElfProgram::AdjustKernelName(const std::string kernelName) const
 }
 
 /* the relation of kernelName/func type/kernel type/mix type:
-   kernelName    funcType            coreCrossSync    kernelType      mixType
-   add           AICORE              NO               MACH_AI_CORE    NO_MIX
-   add           AIC                 NO               MACH_AI_CORE    NO_MIX
-   add           AIV                 NO               MACH_AI_VECTOR  NO_MIX
-   add           AIC                 YES              MACH_AI_CORE    MIX_AIC
-   add           AIV                 YES              MACH_AI_CORE    MIX_AIV
-   add_mic_aic   AIC_MAIN            /                MACH_AI_CORE    MIX_AIC_AIV_MAIN_AIC
-   add_mic_aiv   AIC_MAIN            /                MACH_AI_CORE    MIX_AIC_AIV_MAIN_AIC
-   add_mic_aic   AIV_MAIN            /                MACH_AI_CORE    MIX_AIC_AIV_MAIN_AIV
-   add_mic_aiv   AIV_MAIN            /                MACH_AI_CORE    MIX_AIC_AIV_MAIN_AIV
-   add_mic_aic   AIC_ROLLBACK        NO               MACH_AI_CORE    NO_MIX
-   add_mic_aiv   AIV_ROLLBACK        NO               MACH_AI_VECTOR  NO_MIX
-   add_mic_aic   AIC_ROLLBACK        YES              MACH_AI_CORE    MIX_AIC
-   add_mic_aiv   AIV_ROLLBACK        YES              MACH_AI_CORE    MIX_AIV
+   kernelName    funcType            coreCrossSync    kernelType                    mixType
+   add           AICORE              NO               RT_KERNEL_ATTR_TYPE_AICORE    NO_MIX
+   add           AIC                 NO               RT_KERNEL_ATTR_TYPE_CUBE      NO_MIX
+   add           AIV                 NO               RT_KERNEL_ATTR_TYPE_VECTOR    NO_MIX
+   add           AIC                 YES              RT_KERNEL_ATTR_TYPE_CUBE      MIX_AIC
+   add           AIV                 YES              RT_KERNEL_ATTR_TYPE_VECTOR    MIX_AIV
+   add_mic_aic   AIC_MAIN            /                RT_KERNEL_ATTR_TYPE_MIX       MIX_AIC_AIV_MAIN_AIC
+   add_mic_aiv   AIC_MAIN            /                RT_KERNEL_ATTR_TYPE_MIX       MIX_AIC_AIV_MAIN_AIC
+   add_mic_aic   AIV_MAIN            /                RT_KERNEL_ATTR_TYPE_MIX       MIX_AIC_AIV_MAIN_AIV
+   add_mic_aiv   AIV_MAIN            /                RT_KERNEL_ATTR_TYPE_MIX       MIX_AIC_AIV_MAIN_AIV
+   add_mic_aic   AIC_ROLLBACK        NO               RT_KERNEL_ATTR_TYPE_CUBE      NO_MIX
+   add_mic_aiv   AIV_ROLLBACK        NO               RT_KERNEL_ATTR_TYPE_VECTOR    NO_MIX
+   add_mic_aic   AIC_ROLLBACK        YES              RT_KERNEL_ATTR_TYPE_CUBE      MIX_AIC
+   add_mic_aiv   AIV_ROLLBACK        YES              RT_KERNEL_ATTR_TYPE_VECTOR    MIX_AIV
  */
 void ElfProgram::GetKernelTypeAndMixTypeByMetaInfo(const RtKernel * const elfkernelInfo,
     rtKernelAttrType &kernelAttrType, uint8_t &mixType)
