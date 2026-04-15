@@ -2313,6 +2313,7 @@ aclError aclrtMemPoolImportPointerImpl(void **ptr, aclrtMemPool memPool, aclrtMe
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolImportPointer);
     ACL_LOG_DEBUG("start to execute aclrtMemPoolImportPointer");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(memPool);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(exportData);
 
