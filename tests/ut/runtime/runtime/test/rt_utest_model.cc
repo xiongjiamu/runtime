@@ -593,7 +593,7 @@ TEST_F(ModelTest, CacheTaskTrackReport)
 
     error = rtModelLoadComplete(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
 
     // synchronize execute
     error = rtModelExecute(model, syncStream, 0);
@@ -919,7 +919,7 @@ TEST_F(ModelTest, model_stream_unbind_stream_fail_01)
 
     ((Model *)model)->SetNeedSubmitTask(true);
 
-    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
     //((Model *)model)->UnbindStream(NULL , true);
 
     error = rtModelDestroy(model);
@@ -952,7 +952,7 @@ TEST_F(ModelTest, model_stream_unbind_stream_fail_02)
 
     ((Model *)model)->SetNeedSubmitTask(true);
 
-    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
 
     //Model model;
     ((Model *)model)->UnbindStream(NULL , false);
@@ -983,7 +983,7 @@ TEST_F(ModelTest, model_stream_unbind_stream_fail_03)
 
     GlobalMockObject::verify();
 
-    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
     MOCKER_CPP_VIRTUAL(stream_var, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
     error = ((Model *)model)->UnbindStream(stream_var , false);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
@@ -1037,7 +1037,7 @@ TEST_F(ModelTest, save_aicpu_stream_task)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
 
     command.taskID = 1;
 
@@ -1306,7 +1306,7 @@ TEST_F(ModelTest, model_disable_sq)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
 
     error = rtCtxCreate(&ctx, RT_CTX_NORMAL_MODE, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);

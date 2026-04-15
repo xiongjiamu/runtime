@@ -187,7 +187,7 @@ TEST_F(EventTest, TestInsertToNotifierMapAndDeleteFromNotifierMap)
     rtEvent_t event;
 
     error = rtEventCreate(&event);
-    Event *eventObj = rt_ut::UnwrapOrNull<Event>(event);
+    Event* eventObj = rt_ut::UnwrapOrNull<Event>(event);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Notifier *notifier;

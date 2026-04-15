@@ -53,14 +53,8 @@ public:
     Event();
     Event(Device *device, uint64_t eventFlag, Context *ctx, bool isSync = false, bool isNewMode = false);
     ~Event() noexcept override;
-    rtInnerObject *GetInnerHandle()
-    {
-        return &handle_;
-    }
-    const rtInnerObject *GetInnerHandle() const
-    {
-        return &handle_;
-    }
+    rtInnerObject* GetInnerHandle() { return &handle_; }
+    const rtInnerObject* GetInnerHandle() const { return &handle_; }
 
     // interface for api_imp
     virtual rtError_t GenEventId();
@@ -286,7 +280,7 @@ private:
     bool             isNotify_;
     bool             isEventSyncTimeout_;
     bool             isIdAllocFromDrv_;
-    Atomic<bool>     isSync_;
+    Atomic<bool> isSync_;
     Atomic<bool>     hasRecord_;
     std::string      name_;
     Atomic<bool>     hasReset_;

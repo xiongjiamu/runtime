@@ -21,14 +21,8 @@ class CountNotify : public NoCopy {
 public:
     CountNotify(const uint32_t devId, const uint32_t taskSchId);
     ~CountNotify() noexcept override;
-    rtInnerObject *GetInnerHandle()
-    {
-        return &handle_;
-    }
-    const rtInnerObject *GetInnerHandle() const
-    {
-        return &handle_;
-    }
+    rtInnerObject* GetInnerHandle() { return &handle_; }
+    const rtInnerObject* GetInnerHandle() const { return &handle_; }
     rtError_t GetCntNotifyAddress(uint64_t &addr, rtNotifyType_t regType);
     rtError_t Record(Stream * const streamIn, const rtCntNtyRecordInfo_t * const info);
     rtError_t Setup();

@@ -29,14 +29,8 @@ class Notify : public NoCopy {
 public:
     Notify(const uint32_t devId, const uint32_t taskSchId);
     ~Notify() noexcept override;
-    rtInnerObject *GetInnerHandle()
-    {
-        return &handle_;
-    }
-    const rtInnerObject *GetInnerHandle() const
-    {
-        return &handle_;
-    }
+    rtInnerObject* GetInnerHandle() { return &handle_; }
+    const rtInnerObject* GetInnerHandle() const { return &handle_; }
     rtError_t GetNotifyAddress(Stream * const streamIn, uint64_t &addr);
     rtError_t Record(Stream * const streamIn);
     rtError_t Setup();

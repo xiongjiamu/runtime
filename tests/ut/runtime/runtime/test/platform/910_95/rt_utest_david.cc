@@ -412,7 +412,7 @@ protected:
         dev_->SetPlatformType(PLATFORM_SOLOMON);
         rtError_t error = rtStreamCreate(&streamHandle_, 0);
         ASSERT_EQ(error, RT_ERROR_NONE);
-        stream_ = static_cast<DavidStream *>(rt_ut::UnwrapOrNull<Stream>(streamHandle_));
+        stream_ = static_cast<DavidStream*>(rt_ut::UnwrapOrNull<Stream>(streamHandle_));
         ASSERT_NE(stream_, nullptr);
         MOCKER(StreamNopTask).stubs().will(returnValue(RT_ERROR_NONE));
     }
@@ -1827,7 +1827,7 @@ TEST_F(DavidTaskTest, base_task_ubdma_doorbell)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
     InitByStream(&task, streamObj);
     task.id = 0;
     UbDbSendTaskInit(&task, &dbInfo, 0);
@@ -2964,7 +2964,7 @@ TEST_F(DavidTaskTest, base_task_ubdma_direct)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
     InitByStream(&task, streamObj);
     TaskCommonInfoInit(&task);
     DirectSendTaskInfo *directSend = &(task.u.directSendTask);
@@ -3004,7 +3004,7 @@ TEST_F(DavidTaskTest, toConstructDavidSqeForModelUpdateTask)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
     InitByStream(&task, streamObj);
     uint16_t desStreamId = 0;
     uint16_t destaskId = 0;
@@ -3049,7 +3049,7 @@ TEST_F(DavidTaskTest, toConstructDavidSqeForAicpuInfoLoadTask)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
     InitByStream(&task, streamObj);
     const void *const aicpuInfo = nullptr;
     uint32_t length = 0;
@@ -3088,7 +3088,7 @@ TEST_F(DavidTaskTest, toConstructDavidSqeForNopTask)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
     InitByStream(&task, streamObj);
     rtError_t ret = NopTaskInit(&task);
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(sizeof(rtDavidSqe_t));
@@ -4159,7 +4159,7 @@ TEST_F(DavidApiTest, test_memcpy_async_ptr_for_david)
     rtError_t error;
     rtStream_t stream;
     EXPECT_EQ(rtStreamCreate(&stream, 0), RT_ERROR_NONE);
-    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
     streamObj->SetSqMemAttr(false);
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)(malloc(sizeof(rtDavidSqe_t)));
     uint64_t oldSqAddr = streamObj->GetSqBaseAddr();
@@ -4187,7 +4187,7 @@ TEST_F(DavidApiTest, test_judge_head_tail_pos_for_david0)
     rtEventStatus_t status;
     EXPECT_EQ(rtStreamCreate(&stream, 0), RT_ERROR_NONE);
 
-    Stream *davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
     davidStream->SetSqMemAttr(false);
 
     NpuDriver drv;
@@ -4229,7 +4229,7 @@ TEST_F(DavidApiTest, test_judge_head_tail_pos_for_david00)
     rtEventStatus_t status;
     EXPECT_EQ(rtStreamCreate(&stream, 0), RT_ERROR_NONE);
 
-    Stream *davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
     davidStream->SetSqMemAttr(false);
 
     NpuDriver drv;
@@ -4274,13 +4274,13 @@ TEST_F(DavidApiTest, test_judge_head_tail_pos_for_david1)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    Stream *davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
     davidStream->SetSqMemAttr(false);
 
     error = rtEventCreateWithFlag(&event, RT_EVENT_WITH_FLAG);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    Event *eventObj = rt_ut::UnwrapOrNull<Event>(event);
+    Event* eventObj = rt_ut::UnwrapOrNull<Event>(event);
     eventObj->SetRecord(true);
     eventObj->Context_()->SetCtxMode(CONTINUE_ON_FAILURE);
     error = rtEventQueryStatus(event, &status);
@@ -4307,7 +4307,7 @@ TEST_F(DavidApiTest, test_judge_head_tail_pos_for_david2)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-    Stream *davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
     davidStream->SetSqMemAttr(false);
     NpuDriver drv;
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::GetSqHead).stubs().will(returnValue((int32_t)RT_ERROR_NONE));
@@ -4328,7 +4328,7 @@ TEST_F(DavidApiTest, test_judge_head_tail_pos_for_david3)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-    Stream *davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
     davidStream->SetSqMemAttr(false);
     NpuDriver drv;
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::GetSqHead).stubs().will(returnValue((int32_t)RT_ERROR_NONE));
@@ -4355,7 +4355,7 @@ TEST_F(DavidApiTest, test_query_wait_task_for_david0)
     bool isWaitFlag = false;
     EXPECT_EQ(rtStreamCreate(&stream, 0), RT_ERROR_NONE);
 
-    Stream *davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
     davidStream->SetSqMemAttr(false);
 
     error = davidStream->GetLastTaskIdFromRtsq(taskId);
@@ -4401,7 +4401,7 @@ TEST_F(DavidApiTest, test_query_wait_task_for_david1)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-    Stream *davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
     davidStream->SetSqMemAttr(false);
 
     struct halSqCqQueryInfo queryInfoIn = {};
@@ -4444,7 +4444,7 @@ TEST_F(DavidApiTest, test_query_wait_task_for_david2)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-    Stream *davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
     davidStream->SetSqMemAttr(false);
     NpuDriver drv;
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::GetSqHead).stubs().will(returnValue((int32_t)RT_ERROR_NONE));
@@ -4538,8 +4538,8 @@ TEST_F(DavidTaskTest, CheckTaskCanSend_device_down)
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_DEFAULT);
     EXPECT_EQ(res, RT_ERROR_NONE);
 
-    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
-    Engine *engine = ((RawDevice *)(streamObj->Device_()))->Engine_();
+    Stream* streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    Engine* engine = ((RawDevice*)(streamObj->Device_()))->Engine_();
     engine->GetDevice()->SetDevStatus(RT_ERROR_LOST_HEARTBEAT);
     rtError_t error = rtCmoTaskLaunch(&cmoTask, nullptr, 0);
     EXPECT_EQ(error, ACL_ERROR_RT_LOST_HEARTBEAT);
@@ -4557,7 +4557,7 @@ TEST_F(DavidTaskTest, CheckTaskCanSend_abortStatus_abnormal)
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_DEFAULT);
     EXPECT_EQ(res, RT_ERROR_NONE);
 
-    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
     streamObj->Device_()->SetDeviceStatus(RT_ERROR_DEVICE_TASK_ABORT);
     rtError_t error = rtCmoTaskLaunch(&cmoTask, stream, 0);
     EXPECT_EQ(error, ACL_ERROR_RT_DEVICE_TASK_ABORT);
@@ -4609,7 +4609,7 @@ TEST_F(DavidTaskTest, test_enter_failure0)
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_DEFAULT);
     EXPECT_EQ(res, RT_ERROR_NONE);
 
-    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
     streamObj->Context_()->SetCtxMode(STOP_ON_FAILURE);
     streamObj->EnterFailureAbort();
     EXPECT_EQ(streamObj->GetFailureMode(), 2);
@@ -4622,7 +4622,7 @@ TEST_F(DavidTaskTest, test_enter_failure1)
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_DEFAULT);
     EXPECT_EQ(res, RT_ERROR_NONE);
 
-    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
     streamObj->Context_()->SetCtxMode(CONTINUE_ON_FAILURE);
     streamObj->SetContext(nullptr);
     streamObj->EnterFailureAbort();

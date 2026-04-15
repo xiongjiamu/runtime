@@ -236,7 +236,7 @@ TEST_F(UbStreamTest, LaunchKernel_1)
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stream_->SetSqBaseAddr(newSqAddr);
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), nullptr, streamHandle_);
+    error = rtKernelLaunch(&function_, 1, (void*)args, sizeof(args), nullptr, streamHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtStreamSynchronize(streamHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -244,7 +244,7 @@ TEST_F(UbStreamTest, LaunchKernel_1)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_DRV_ERR));
-    error = rtKernelLaunch(&function_, 2, (void *)args, sizeof(args), nullptr, streamHandle_);
+    error = rtKernelLaunch(&function_, 2, (void*)args, sizeof(args), nullptr, streamHandle_);
     EXPECT_EQ(error, ACL_ERROR_RT_DRV_INTERNAL_ERROR);
     stream_->SetSqBaseAddr(oldSqAddr);
     Context *curCtx = Runtime::Instance()->CurrentContext();
@@ -4767,7 +4767,7 @@ TEST_F(UbStreamTest, LaunchKernel_HostApi)
 
     error = rtLaunchKernelExByFuncHandle(func_handle, &launchConfig, argsHandle, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
+    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
     taskResMang->ResetTaskRes();
     error = rtLaunchKernelExByFuncHandle(func_handle, &launchConfig, argsHandle, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -4949,7 +4949,7 @@ TEST_F(UbStreamTest1, LaunchKernel_Lite)
     rtStream_t liteStream;
     error = rtStreamCreateWithFlags(&liteStream, 0, RT_STREAM_FAST_LAUNCH);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
     stm->SetSqMemAttr(false);
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(2 * sizeof(rtDavidSqe_t));
     uint64_t oldSqAddr = stm->GetSqBaseAddr();
@@ -4957,13 +4957,13 @@ TEST_F(UbStreamTest1, LaunchKernel_Lite)
     stm->SetSqBaseAddr(newSqAddr);
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), nullptr, liteStream);
+    error = rtKernelLaunch(&function_, 1, (void*)args, sizeof(args), nullptr, liteStream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     uint32_t sqId = 0U;
     error = rtStreamGetSqid(liteStream, &sqId);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(liteStream)->taskResMang_ ));
+    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(rt_ut::UnwrapOrNull<Stream>(liteStream)->taskResMang_));
     MOCKER_CPP_VIRTUAL(device_->Driver_(),
             &Driver::GetSqHead).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(taskResMang->GetTaskPosTail()))
             .will(returnValue(RT_ERROR_NONE));
@@ -4987,7 +4987,7 @@ TEST_F(UbStreamTest1, LaunchKernel_Lite_Sync)
     rtStream_t liteStream;
     error = rtStreamCreateWithFlags(&liteStream, 0, RT_STREAM_FAST_LAUNCH|RT_STREAM_FAST_SYNC);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
     stm->SetSqMemAttr(false);
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
@@ -4995,7 +4995,7 @@ TEST_F(UbStreamTest1, LaunchKernel_Lite_Sync)
     uint64_t oldSqAddr = stm->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stm->SetSqBaseAddr(newSqAddr);
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), nullptr, liteStream);
+    error = rtKernelLaunch(&function_, 1, (void*)args, sizeof(args), nullptr, liteStream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     uint32_t sqId = 0U;
@@ -5006,7 +5006,7 @@ TEST_F(UbStreamTest1, LaunchKernel_Lite_Sync)
     EXPECT_EQ(error, RT_ERROR_NONE);
     stm->SetSqBaseAddr(oldSqAddr);
 
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(liteStream)->taskResMang_ ));
+    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(rt_ut::UnwrapOrNull<Stream>(liteStream)->taskResMang_));
     MOCKER_CPP_VIRTUAL(device_->Driver_(),
             &Driver::GetSqHead).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(taskResMang->GetTaskPosTail()))
             .will(returnValue(RT_ERROR_NONE));
@@ -5417,7 +5417,7 @@ TEST_F(UbStreamTestLite, LaunchKernel_Lite)
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stream_->SetSqBaseAddr(newSqAddr);
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), nullptr, streamHandle_);
+    error = rtKernelLaunch(&function_, 1, (void*)args, sizeof(args), nullptr, streamHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);
     stream_->SetSqBaseAddr(oldSqAddr);
     TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream_)->taskResMang_));
@@ -9278,8 +9278,9 @@ TEST_F(UbStreamTestLite, LaunchCpuKernel_Lite)
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stream_->SetSqBaseAddr(newSqAddr);
-    error = rtCpuKernelLaunchWithFlag(reinterpret_cast<const void *>(soName.c_str()),
-        reinterpret_cast<const void *>(kernelName.c_str()), 1, &argsInfo, nullptr, streamHandle_, 2);
+    error = rtCpuKernelLaunchWithFlag(
+        reinterpret_cast<const void*>(soName.c_str()), reinterpret_cast<const void*>(kernelName.c_str()), 1, &argsInfo,
+        nullptr, streamHandle_, 2);
     EXPECT_EQ(error, RT_ERROR_NONE);
     stream_->SetSqBaseAddr(oldSqAddr);
     TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream_)->taskResMang_));
@@ -9876,7 +9877,7 @@ TEST_F(UbStreamTestLite, LaunchKernel_HostApi_Lite)
     error = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_FAST_LAUNCH|RT_STREAM_FAST_SYNC);
     EXPECT_EQ(error, RT_ERROR_NONE);
     (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqMemAttr(false);
-    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(2 * sizeof(rtDavidSqe_t));
+    rtDavidSqe_t* sqe = (rtDavidSqe_t*)malloc(2 * sizeof(rtDavidSqe_t));
     uint64_t oldSqAddr = (rt_ut::UnwrapOrNull<Stream>(stream))->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(newSqAddr);
@@ -14029,9 +14030,9 @@ TEST_F(UbStreamTest3, fusion_launch_api_test_ub_stream_error)
     error = rtFusionLaunch((void *)(&fusionInfo), streamHandle_, &argsInfo);
     EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
     pTask->isUpdateSinkSqe = 1U;
-    stream_->SetModel(static_cast<Model *>(model));
-    (rt_ut::UnwrapOrNull<Stream>(stream))->SetModel(static_cast<Model *>(model));
-    (rt_ut::UnwrapOrNull<Stream>(stream))->SetLatestModlId(((Model *)model)->Id_());
+    stream_->SetModel(static_cast<Model*>(model));
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetModel(static_cast<Model*>(model));
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetLatestModlId(((Model*)model)->Id_());
     error = rtFusionLaunch((void *)(&fusionInfo), streamHandle_, &argsInfo);
     EXPECT_EQ(error, ACL_ERROR_RT_STREAM_MODEL);
     stream_->models_.clear();
@@ -14160,8 +14161,9 @@ TEST_F(UbStreamTest3, multi_ccu_subtasks_for_fusion_kernel_launch_single_die)
 
     Driver *drv = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
     TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(stream_->taskResMang_));
-    MOCKER_CPP_VIRTUAL(drv,
-        &Driver::GetSqHead).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(taskResMang->GetTaskPosTail()))
+    MOCKER_CPP_VIRTUAL(drv, &Driver::GetSqHead)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(taskResMang->GetTaskPosTail()))
         .will(returnValue(RT_ERROR_NONE));
     error = rtStreamSynchronize(streamHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);

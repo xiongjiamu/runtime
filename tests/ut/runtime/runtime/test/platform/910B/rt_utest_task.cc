@@ -140,7 +140,7 @@ TEST_F(CloudV2TaskTest, stream_IsReclaimAsync)
     TaskInfo tsk = {};
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
     tsk.type = TS_TASK_TYPE_FFTS_PLUS;
     stream_var->IsReclaimAsync(&tsk);
     tsk.type = TS_TASK_TYPE_NOTIFY_WAIT;

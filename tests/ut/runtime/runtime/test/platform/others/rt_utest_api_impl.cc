@@ -207,7 +207,7 @@ TEST_F(ApiImplTest, PROCESS_REPORT)
     rtStreamCreate(&stream, 0);
     rtSubscribeReport(123, stream);
     MOCKER_CPP(&Stream::IsHostFuncCbReg).stubs().will(returnValue(true));
-    Stream * stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     stm->IsHostFuncCbReg();
     rtCallback_t stub_func = (rtCallback_t)0x12345;
     rtCallbackLaunch(stub_func, nullptr, stream, true);
@@ -398,7 +398,7 @@ TEST_F(ApiImplTest, apiimpl_stream_test)
     rtStream_t rt_stream;
 
     rtStreamCreate(&rt_stream, 0);
-    Stream *stream = rt_ut::UnwrapOrNull<Stream>(rt_stream);
+    Stream* stream = rt_ut::UnwrapOrNull<Stream>(rt_stream);
     Context *context = (Context *)stream->Context_();
     sleep(1);
     error = rtStreamQuery(rt_stream);
@@ -470,10 +470,10 @@ TEST_F(ApiImplTest, stream_create_with_priority_out_of_range)
     ApiImpl impl;
 	ApiErrorDecorator api(&impl);
     rtError_t error;
-    Stream *stream = nullptr;
-	int32_t priority = -1;
+    Stream* stream = nullptr;
+    int32_t priority = -1;
 
-	error = api.StreamCreate(&stream, priority, 0, nullptr);
+    error = api.StreamCreate(&stream, priority, 0, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamDestroy(reinterpret_cast<rtStream_t>(stream->GetInnerHandle()));
