@@ -5531,7 +5531,7 @@ DLLEXPORT DV_ONLINE DVresult halMemBindSibling(
  * @param [out] len: resource addr len
  * @return   0 for success, others for fail
  */
-DLLEXPORT DV_ONLINE drvError_t halResMap(
+DLLEXPORT drvError_t halResMap(
     unsigned int devId, struct res_map_info *res_info, unsigned long *va, unsigned int *len);
 
 /**
