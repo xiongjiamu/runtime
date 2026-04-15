@@ -349,14 +349,10 @@ rtError_t RefreshSymbolAddress(rtElfData *elfData)
     uint64_t sourceAddr = 0;
     if (((elfData->ascendMetaFlag & KERNEL_PRINT_FIFO_ADDR_BIT) != 0) && (elfData->symbolAddr.g_sysPrintFifoSpace != nullptr)) {
         uint64_t *addr = elfData->symbolAddr.g_sysPrintFifoSpace;
-        bool needDebugAddr = (elfData->ascendMetaFlag & KERNEL_DBG_ADDR_BIT) != 0;
-        const rtError_t error = curCtx->Device_()->GetPrintFifoAddress(&sourceAddr, PRINT_SIMD, needDebugAddr);
+        const rtError_t error = curCtx->Device_()->GetPrintFifoAddress(&sourceAddr, PRINT_SIMD);
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get printf fifo space address failed!");
         *addr = sourceAddr;
         RT_LOG(RT_LOG_DEBUG, "Set global variable address in binary, g_sysPrintFifoSpace = %p, addr = %p", *addr, addr);
-        if (needDebugAddr) {
-            RT_LOG(RT_LOG_INFO, "Enable debug addr for each core");
-        }
     }
     if (((elfData->ascendMetaFlag & KERNEL_FFTS_ADDR_BIT) != 0) && (elfData->symbolAddr.g_sysFftsAddr != nullptr)) {
         uint64_t *addr = elfData->symbolAddr.g_sysFftsAddr;
@@ -503,10 +499,6 @@ static void setMetaFlag(rtElfData * const elfData, uint32_t type)
         case KERNEL_SIMT_PRINT_FIFO_ADDR:
             bit = KERNEL_SIMT_PRINT_FIFO_ADDR_BIT;
             RT_LOG(RT_LOG_INFO, "Enable simt print fifo addr flag");
-            break;
-        case KERNEL_DBG_ADDR:
-            bit = KERNEL_DBG_ADDR_BIT;
-            RT_LOG(RT_LOG_INFO, "Enable debug addr flag");
             break;
         default:
             break;
