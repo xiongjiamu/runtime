@@ -26,9 +26,10 @@ ArgPtr LoadRuntimeDll(const char *dllName)
     ArgPtr handle = LoadLibrary(dllName);
 #endif
     if (handle == NULL) {
-        SELF_LOG_WARN("load %s, strerr=%s.", dllName, strerror(ToolGetErrorCode()));
+        SELF_LOG_WARN("cannot load %s: %s.", dllName, dlerror());
         return NULL;
     }
+    SELF_LOG_INFO("load %s successfully.", dllName);
     return handle;
 }
 
@@ -73,7 +74,7 @@ int32_t LoadDllFunc(ArgPtr handle, SymbolInfo *symbolInfos, uint32_t symbolNum)
         ArgPtr value = GetProcAddress(handle, symbol);
 #endif
         if (value == NULL) {
-            SELF_LOG_INFO("can not find function %s symbol, strerr=%s.", symbol, strerror(ToolGetErrorCode()));
+            SELF_LOG_INFO("cannot find function %s symbol: %s.", symbol, dlerror());
             continue;
         }
         symbolInfos[i].handle = value;
@@ -98,7 +99,7 @@ ArgPtr LoadDllFuncSingle(ArgPtr handle, const char *symbol)
     ArgPtr function = GetProcAddress(handle, symbol);
 #endif
     if (function == NULL) {
-        SELF_LOG_WARN("can not find function %s symbol, strerr=%s.", symbol, strerror(ToolGetErrorCode()));
+        SELF_LOG_WARN("cannot find function %s symbol: %s.", symbol, dlerror());
     }
     return function;
 }
