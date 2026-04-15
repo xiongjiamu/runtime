@@ -23,6 +23,8 @@
 #include "hifloat.h"
 #include "external/graph/types.h"
 #include "runtime/rt_inner_dfx.h"
+#include "driver/ascend_hal_base.h"
+#include "driver/hal_pkg/dpa_pkg.h"
 
 namespace cce {
 namespace runtime {
@@ -1006,7 +1008,24 @@ void PrintBlockInfo(const uint8_t *blockData, const uint32_t blockId, const uint
 }
 } // namespace
 
-rtError_t InitPrintf(void *addr, const size_t blockSize, Driver *curDrv)
+static rtError_t GetDebugAddrForCore(uint32_t deviceId, uint16_t coreId, uint64_t &dbgVa)
+{
+    struct res_map_info resInfo;
+    resInfo.target_proc_type = PROCESS_CP1;
+    resInfo.res_type = RES_DBG_ADDR;
+    resInfo.res_id = static_cast<unsigned int>(coreId);
+    resInfo.flag = 0U;
+    resInfo.rsv[0] = 0U;
+    
+    uint32_t dbgLen = 0;
+    const drvError_t drvRet = halResMap(deviceId, &resInfo, &dbgVa, &dbgLen);
+    DRV_ERROR_PROCESS(drvRet, "halResMap failed for core %u, device_id=%u", coreId, deviceId);
+    RT_LOG(RT_LOG_INFO, "halResMap success for core %u, device_id=%u, va=0x%llx, len=%u", 
+        coreId, deviceId, dbgVa, dbgLen);
+    return RT_ERROR_NONE;
+}
+
+rtError_t InitPrintf(void *addr, const size_t blockSize, Driver *curDrv, uint32_t deviceId)
 {
     NULL_PTR_RETURN(curDrv, RT_ERROR_DRV_NULL);
     auto props = curDrv->GetDevProperties();
@@ -1023,6 +1042,11 @@ rtError_t InitPrintf(void *addr, const size_t blockSize, Driver *curDrv)
         blockInfo->remainLen = static_cast<uint32_t>(blockSize - sizeof(BlockInfo) - sizeof(BlockReadInfo) - sizeof(BlockWriteInfo));
         blockInfo->magic = MAGIC_NUM;
         blockInfo->dumpAddr = RtPtrToValue(addr) + blockSize * i + sizeof(BlockInfo) + sizeof(BlockReadInfo);
+
+        uint64_t dbgVa = 0;
+        if (GetDebugAddrForCore(deviceId, static_cast<uint16_t>(i), dbgVa) == RT_ERROR_NONE) {
+            blockInfo->dbgAddr = dbgVa;
+        }
 
         BlockReadInfo *readInfo = RtPtrToPtr<BlockReadInfo *>(blockAddr + sizeof(BlockInfo));
         readInfo->dumpType = DumpType::DUMP_BUFO;
