@@ -1,17 +1,25 @@
-"""
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
-"""
-
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# ----------------------------------------------------------------------------
+# Copyright (c) 2025 Huawei Technologies Co., Ltd.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+# ----------------------------------------------------------------------------
+
 import os
 import re
 import datetime
+import logging
 from collections import defaultdict
 from dataclasses import dataclass, field
 
@@ -19,8 +27,6 @@ os.environ.pop('http_proxy', None)
 os.environ.pop('https_proxy', None)
 os.environ.pop('HTTP_PROXY', None)
 os.environ.pop('HTTPS_PROXY', None)
-
-LOG_FILE = None
 
 
 @dataclass
@@ -34,26 +40,28 @@ class RegisterProcessorContext:
 
 
 def setup_logging(log_file_path):
-    global LOG_FILE
-    LOG_FILE = log_file_path
     try:
-        with open(LOG_FILE, 'w', encoding='utf-8') as f:
-            f.write("=== Register Code Generator Log ===\n")
-            f.write(f"Started at: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n")
+        logging.basicConfig(
+            level=logging.INFO,
+            format='[%(asctime)s] %(message)s',
+            datefmt='%Y-%m-%d %H:%M:%S',
+            handlers=[
+                logging.FileHandler(log_file_path, mode='w', encoding='utf-8'),
+                logging.StreamHandler()
+            ]
+        )
+        logging.info("=== Register Code Generator Log ===")
     except Exception as e:
-        print(f"Error setting up log file: {e}")
+        logging.basicConfig(
+            level=logging.INFO,
+            format='[%(asctime)s] %(message)s',
+            datefmt='%Y-%m-%d %H:%M:%S'
+        )
+        logging.error(f"Error setting up log file: {e}")
 
 
 def log_msg(message):
-    timestamp = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-    log_message = f"[{timestamp}] {message}"
-    
-    if LOG_FILE:
-        try:
-            with open(LOG_FILE, 'a', encoding='utf-8') as f:
-                f.write(log_message + '\n')
-        except Exception as e:
-            print(f"Error writing to log file: {e}")
+    logging.info(message)
 
 
 def parse_bit_width(bit_width_str):
@@ -266,7 +274,7 @@ def generate_cpp_output(all_normal_registers, all_debug_registers, output_file):
         for reg_type, ranges in merged.items():
             if reg_type not in merged_all_debug:
                 merged_all_debug[reg_type] = []
-                merged_all_debug[reg_type].extend(ranges)
+            merged_all_debug[reg_type].extend(ranges)
     
     total_normal = sum(len(regs) for regs in all_normal_registers)
     total_debug = sum(len(regs) for regs in all_debug_registers)
@@ -284,9 +292,10 @@ def generate_cpp_output(all_normal_registers, all_debug_registers, output_file):
         ranges = sorted(ranges, key=lambda x: x['start'])
         
         if ranges:
-            cpp_lines.append("        {" + reg_type + ", {")
+            cpp_lines.append(f"        {{{reg_type}, {{")
             for reg_range in ranges:
-                cpp_lines.append("            {0x" + format(reg_range['start'], 'x') + ", " + str(reg_range['count']) + " },\n")
+                line = f"            {{0x{reg_range['start']:x}, {reg_range['count']}}},"
+                cpp_lines.append(line)
             cpp_lines.append("        },")
     
     for reg_type in sorted(merged_all_debug.keys()):
@@ -294,9 +303,10 @@ def generate_cpp_output(all_normal_registers, all_debug_registers, output_file):
         ranges = sorted(ranges, key=lambda x: x['start'])
         
         if ranges:
-            cpp_lines.append("        {" + reg_type + ", {")
+            cpp_lines.append(f"        {{{reg_type}, {{")
             for reg_range in ranges:
-                cpp_lines.append("            {0x" + format(reg_range['start'], 'x') + ", " + str(reg_range['count']) + " },\n")
+                line = f"            {{0x{reg_range['start']:x}, {reg_range['count']}}},"
+                cpp_lines.append(line)
             cpp_lines.append("        },")
     
     cpp_lines.append("    };")
