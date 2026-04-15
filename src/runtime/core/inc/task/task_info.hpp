@@ -241,10 +241,10 @@ void TaskTriggerEvent(TaskInfo * const taskInfo);
 rtError_t FillKernelLaunchPara(const rtKernelLaunchNames_t * const launchNames,
                                TaskInfo* taskInfo, ArgLoader * const devArgLdr);
 void AicpuTaskInit(TaskInfo *taskInfo, const uint16_t dimNum, const uint32_t flag);
-void AicTaskInit(TaskInfo *taskInfo, const uint32_t mach,
+void AicTaskInit(TaskInfo *taskInfo, const rtKernelAttrType kernelAttrType,
                  const uint16_t dimNum, const uint32_t flag,
                  const TaskCfg * const taskcfg, const bool isNeedAllocSqeDevBuf = false);
-void AicTaskInitV2(TaskInfo *taskInfo, const uint32_t mach,
+void AicTaskInitV2(TaskInfo *taskInfo, const rtKernelAttrType kernelAttrType,
     const uint16_t dimNum, const uint32_t flag,
     const LaunchTaskCfgInfo_t * const launchTaskCfg);
 rtError_t CheckMixKernelValid(const uint8_t mixType, const uint64_t func2);
