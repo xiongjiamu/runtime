@@ -39,14 +39,6 @@ class Program;
 
 class Kernel {
 public:
-    // TODO 待删除
-    Kernel(const void * const stubFunc, const char_t * const kernelName, const char_t * const kernelInfoExtern,
-        Program * const prog, const uint32_t funcOffset1, const uint32_t funcOffset2 = 0U,
-        const uint8_t mixType = 0U, const uint32_t taskRation = NONE_TASK_RATION, const uint32_t funcType = 0);
-    Kernel(const void * const stubFunc, const char_t * const kernelName, const uint64_t key, Program * const prog,
-        const uint32_t funcOffset1, const uint32_t funcOffset2 = 0U, const uint8_t mixType = 0U,
-        const uint32_t taskRation = NONE_TASK_RATION, const uint32_t funcType = 0);
-
     Kernel(const char_t * const kernelName, Program * const prog, rtKernelAttrType kernelAttrType,
         const uint32_t funcOffset1, const uint32_t funcOffset2, const uint8_t mixType,
         const uint32_t taskRation, const uint32_t funcType);
@@ -124,16 +116,6 @@ public:
     rtKernelAttrType GetKernelAttrType() const
     {
         return kernelAttrType_;
-    }
-
-    void SetKernelType_(const uint32_t kernelType)
-    {
-        kernelType_ = kernelType;
-    }
-
-    rtKernelAttrType KernelType_() const
-    {
-        return kernelType_;
     }
 
     const char_t *KernelInfoExt_() const
@@ -426,7 +408,6 @@ public:
     }
 private:
     Program *program_;
-    uint32_t kernelType_;
     uint32_t aicpuKernelType_;
     rtKernelAttrType kernelAttrType_ = static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID); //当前是kernel launch劫持用的，后续可以用于sqe填写
     const void *stubFun_;

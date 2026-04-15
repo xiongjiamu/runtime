@@ -1647,7 +1647,7 @@ rtError_t ElfProgram::GetKernelTypeAndMixType(const RtKernel * const elfkernelIn
         "Get kernel type success, kerneName=%s, funcType=%u, kernelAttrType=%u, mixType=%hhu",
         elfkernelInfo->name, metaInfo->funcType, kernelAttrType, mixType);
 
-    kernelAttrType = defaultBinaryType_;
+    kernelAttrType = GetDefaultKernelAttrType();
 
     RT_LOG(RT_LOG_INFO, "Get kernel type success, kerneName=%s, funcType=%u, kernelAttrType=%u, mixType=%hhu",
         elfkernelInfo->name, metaInfo->funcType, kernelAttrType, mixType);

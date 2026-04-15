@@ -361,14 +361,13 @@ public:
     Device *devicePtr_[RT_MAX_DEV_NUM] = {nullptr};
     rtOpExceptionCallback opExceptionCallback_{nullptr};
     void *opExceptionCallbackUserData_{nullptr};
-    rtKernelAttrType defaultBinaryType_;
 
 private:
     uint32_t progId_;
     uint32_t progType_;
     uint32_t progMemType_;
     bool unRegisteringFlag_ = false;
-
+    rtKernelAttrType defaultBinaryType_;
     std::vector<Program *> dependencies_;
     std::map<Module **, Context *> mapUsedCtx_;
     SpinLock mapLock_;
