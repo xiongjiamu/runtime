@@ -3111,7 +3111,7 @@ TEST_F(DavidTaskTest, AixKernelTaskInitForFusion_test)
     EXPECT_EQ(task.u.fusionKernelTask.aicAivType, 1U);
 
     info.mixType = NO_MIX;
-    info.mach = Program::MACH_AI_VECTOR;
+    info.kernelAttrType = RT_KERNEL_ATTR_TYPE_VECTOR;
     AixKernelTaskInitForFusion(&task, &info, &cfg);
     EXPECT_EQ(task.u.fusionKernelTask.aicAivType, 1U);
 }

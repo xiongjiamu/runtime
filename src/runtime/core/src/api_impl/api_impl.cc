@@ -340,7 +340,7 @@ rtError_t ApiImpl::RegisterAllKernel(const rtDevBinary_t * const bin, Program **
         RT_LOG(RT_LOG_WARNING, "register program failed, reCode=%#x", error);
         return error;
     } else {
-        return Runtime::Instance()->AllKernelRegister(programPtr, false);
+        return Runtime::Instance()->AllKernelRegister(programPtr);
     }
 }
 
@@ -388,7 +388,7 @@ rtError_t ApiImpl::FunctionRegister(Program * const prog, const void * const stu
     const void * const kernelInfoExt, const uint32_t funcMode)
 {
     RT_LOG(RT_LOG_DEBUG, "register function, type=%u, stubFunc=%p, funcMode=%u, funcName=%s, kernelInfoExt=%s.",
-        prog->Machine(), stubFunc, funcMode, (stubName != nullptr) ? stubName : "(none)", kernelInfoExt);
+        prog->GetDefaultKernelAttrType(), stubFunc, funcMode, (stubName != nullptr) ? stubName : "(none)", kernelInfoExt);
     return Runtime::Instance()->KernelRegister(prog, stubFunc, stubName, kernelInfoExt, funcMode);
 }
 
@@ -883,8 +883,6 @@ rtError_t ApiImpl::BinaryGetFunction(const Program * const prog, const uint64_t 
         return RT_ERROR_INVALID_VALUE;
     }
 
-    kerneltmp->SetKernelType_(prog->Machine());
-
     *funcHandle = kerneltmp;
     RT_LOG(RT_LOG_DEBUG, "prog hdl=0x%x, tilingKey=%llu, funcHandle=0x%x.", prog, tilingKey, kerneltmp);
     return RT_ERROR_NONE;
@@ -1069,10 +1067,8 @@ rtError_t ApiImpl::BinaryLoadFromData(const void * const data, const uint64_t le
 // check if kernel is for vector core
 static bool CheckVectorKernel(const Kernel * const kernel)
 {
-    const uint32_t machine = kernel->Program_()->Machine();
     // 1. common aiv kernel
-    if ((machine == Program::MACH_AI_VECTOR) ||
-        ((machine == Program::MACH_AI_MIX_KERNEL) && (kernel->KernelType_() == Program::MACH_AI_VECTOR))) {
+    if (kernel->GetKernelAttrType() == RT_KERNEL_ATTR_TYPE_VECTOR) {
         return true;
     }
     // 2. mix aiv only kernel

@@ -241,10 +241,7 @@ public:
     void PutProgram(const Program *const programPtr, bool isUnRegisterApi = false);
     rtError_t KernelRegister(Program *prog, const void *stubFunc, const char_t *stubName,
                              const void * const kernelInfoExt, const uint32_t funcMode = 0U);
-    rtError_t KernelRegisterV2(Program *prog, const void *stubFunc, const char_t *stubName,
-                               const char_t *kernelInfoExt, const uint32_t funcMode = 0U);
-    rtError_t AllKernelRegister(Program * const prog, const bool isHostApiReg) const;
-    rtError_t AllKernelRegisterV2(Program * const prog, const bool isHostApiReg = false);
+    rtError_t AllKernelRegister(Program * const prog) const;
     rtError_t MixKernelRegister(Program * const prog);
     const Kernel *KernelLookup(const void * const stub);
     const void *StubFuncLookup(const char_t * const name);
@@ -860,26 +857,8 @@ private:
     void NotifyProcWhenNewDevice(const uint32_t devId);
     void NotifyProcWhenReleaseDevice(const uint32_t devId) const;
     void MsProfNotifyWhenSetDevice(const uint32_t devId) const;
-    void InitKernel(
-        Program * const prog, const void * const kernelInfoExt, const uint8_t mixType, Kernel *kernelPtr);
-    void BuildMixKernel(Program * const prog, const void * const kernelInfoExt, Kernel *kernelPtr, const uint8_t idx,
-        bool isAic) const;
     void InitAtrace(Device* dev, TraHandle &curAtraceHandle) const;
     void KernelSetDfx(Program * const prog, const void * const kernelInfoExt, Kernel *kernelPtr) const;
-    rtError_t JudgeOffsetByMixType(Program * const prog, const void * const kernelInfoExt, uint8_t &mixType,
-                                   rtKernelContent *info1, rtKernelContent *info2);
-    rtError_t GetOffsetByCustomKernelType(Program *prog, const uint32_t kernelType,
-        const void * const kernelInfoExt, rtKernelContent *info1, rtKernelContent *info2) const;
-    rtError_t CheckSetKernelAndMixType(
-        const RtKernel * const kernel, uint8_t& mixType, uint32_t& kernelType, std::string& kernelName);
-    rtError_t CheckSetKernelAndMixTypeV2(const RtKernel * const kernel, uint8_t& mixType,
-        uint32_t& kernelType, uint64_t& tilingValue, std::string& kernelName);
-    bool IsFoundKernelByTilingKey(Program * const prog, const RtKernel * const kernel,
-        const uint64_t tilingValue, const uint8_t mixType);
-    rtError_t AllocAndAddKernel(Program *prog, Kernel **kernelPtr, const RtKernelCombine& kernelCombine,
-        const void * const kernelInfoExt, const char_t *stubName, const uint32_t funcModeInner);
-    rtError_t AllocAndAddKernelV2(Program *prog, Kernel **kernelPtr, const RtKernelCombine& kernelCombine,
-        const std::string& kernelName);
     void PrimaryContextCallBack(const Context * const ctx, const uint32_t devId);
     void PrimaryContextCallBackAfterTeardown(const uint32_t devId) const;
     void ProcContexRelease(Context *const ctx, const uint32_t devId, const bool isForceReset);
@@ -919,8 +898,6 @@ private:
     rtError_t isOperateAllDevice(int32_t * const numsDev, bool &flag);
     rtError_t CheckStaticKernelName(const RtKernel * const kernels, const uint32_t kernelCount,
                                     const bool isHostApiRegister, bool &staticKernel) const;
-    rtError_t CheckKernelsName(const RtKernel * const kernels, const uint32_t kernelCount,
-                               const bool isHostApiRegister, bool &staticKernel) const;
     rtError_t GetVisibleDevices();
     bool IsNeedChangeDeviceId(const uint32_t userDevId, const bool isDeviceSetResetOp) const;
     void ReadStreamSyncModeFromConfigIni(void);
