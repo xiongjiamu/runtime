@@ -24,6 +24,7 @@
 #include "rt_utest_stub.h"
 #include "task_info.hpp"
 #include "stars_base.hpp"
+#include "driver/hal_pkg/dpa_pkg.h"
 
 
 #define MAX_DEVICE_NUM  2
@@ -1697,6 +1698,11 @@ drvError_t halStreamRestore(uint32_t dev_id, struct stream_backup_info *in)
 }
 
 drvError_t halDrvEventThreadInit(const uint32_t dev_id)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halResMap(unsigned int devId, struct res_map_info *res_info, unsigned long *va, unsigned int *len)
 {
     return DRV_ERROR_NONE;
 }
