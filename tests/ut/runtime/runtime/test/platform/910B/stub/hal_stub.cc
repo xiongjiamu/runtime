@@ -27,6 +27,8 @@
 #include "stars_base.hpp"
 #include "../../../rt_utest_config_define.hpp"
 #include "task_info_base.hpp"
+#include "config_define.hpp"
+#include "driver/hal_pkg/dpa_pkg.h"
 
 #if defined(__cplusplus)
 extern "C" {
@@ -1992,6 +1994,11 @@ DVresult halMemManagedPrefetchBatch(DVdeviceptr* devPtrs, size_t* sizes, size_t 
 int halGetCurrentThreadNumaNode(void)
 {
     return 1;
+}
+
+drvError_t halResMap(unsigned int devId, struct res_map_info *res_info, unsigned long *va, unsigned int *len)
+{
+    return DRV_ERROR_NONE;
 }
 
 #if defined(__cplusplus)

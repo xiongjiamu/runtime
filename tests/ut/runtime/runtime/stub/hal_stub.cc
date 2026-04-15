@@ -12,6 +12,7 @@
 #include "securec.h"
 #include "driver/ascend_hal.h"
 #include "driver/ascend_inpackage_hal.h"
+#include "driver/hal_pkg/dpa_pkg.h"
 #include "hwts.hpp"
 #include "stars.hpp"
 #include "base.hpp"
@@ -1697,6 +1698,11 @@ drvError_t halStreamRestore(uint32_t dev_id, struct stream_backup_info *in)
 }
 
 drvError_t halDrvEventThreadInit(const uint32_t dev_id)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halResMap(unsigned int devId, struct res_map_info *res_info, unsigned long *va, unsigned int *len)
 {
     return DRV_ERROR_NONE;
 }
