@@ -133,7 +133,10 @@ rtError_t ApiErrorDecorator::CCULaunch(rtCcuTaskInfo_t *taskInfo,  Stream * cons
         taskInfo->instCnt, "not equal to 0");
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((taskInfo->instStartId >= RT_CCU_INST_START_MAX), RT_ERROR_INVALID_VALUE, 
         taskInfo->instStartId, "[0, " + std::to_string(RT_CCU_INST_START_MAX) + ")");
-        
+    if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_DEVICE_1U1D)) {
+        ZERO_RETURN_AND_MSG_OUTER(taskInfo->dieId);
+    }
+
     // 1 or 13 to sqe ccu size
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
         (taskInfo->argSize != RT_CCU_SQE_ARGS_LEN) && (taskInfo->argSize != RT_CCU_SQE_ARGS_LEN_32B), RT_ERROR_INVALID_VALUE, 
@@ -176,7 +179,12 @@ rtError_t ApiErrorDecorator::UbDbSend(rtUbDbInfo_t *const dbInfo, Stream *const 
 {
     NULL_PTR_RETURN_MSG(dbInfo, RT_ERROR_INVALID_VALUE);
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((dbInfo->dbNum != UB_DOORBELL_NUM_MIN) && (dbInfo->dbNum != UB_DOORBELL_NUM_MAX), 
-        RT_ERROR_INVALID_VALUE, dbInfo->dbNum, "1 or 2");    
+        RT_ERROR_INVALID_VALUE, dbInfo->dbNum, "1 or 2");
+    if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_DEVICE_1U1D)) {
+        for (uint8_t i = 0; i < dbInfo->dbNum; i++) {
+            ZERO_RETURN_AND_MSG_OUTER(static_cast<uint32_t>(dbInfo->info[i].dieId));
+        }
+    }
     if (dbInfo->dbNum == UB_DOORBELL_NUM_MAX) {
         COND_RETURN_OUT_ERROR_MSG_CALL((dbInfo->info[0].dieId == dbInfo->info[1].dieId) &&
                                        (dbInfo->info[0].jettyId == dbInfo->info[1].jettyId) &&
@@ -194,6 +202,9 @@ rtError_t ApiErrorDecorator::UbDirectSend(rtUbWqeInfo_t * const wqeInfo, Stream 
     COND_RETURN_OUT_ERROR_MSG_CALL((wqeInfo->wqeSize == 0 && wqeInfo->wqePtrLen != UB_DIRECT_WQE_MIN_LEN) ||
         (wqeInfo->wqeSize == 1 && wqeInfo->wqePtrLen != UB_DIRECT_WQE_MAX_LEN), RT_ERROR_INVALID_VALUE,
         "Invalid parameter. wqeSize:%u and wqePtrLen:%u do not match.", wqeInfo->wqeSize, wqeInfo->wqePtrLen);
+    if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_DEVICE_1U1D)) {
+        ZERO_RETURN_AND_MSG_OUTER(static_cast<uint32_t>(wqeInfo->dieId));
+    }
     return impl_->UbDirectSend(wqeInfo, stm);
 }
 
@@ -264,6 +275,13 @@ rtError_t ApiErrorDecorator::FusionLaunch(void * const fusionInfo, Stream * cons
         COND_RETURN_OUT_ERROR_MSG_CALL((subKernelType >= RT_FUSION_END), RT_ERROR_INVALID_VALUE,
             "The value range of attribute type %u of parameter subtask whose index is %u should be (0, %d).",
             static_cast<uint32_t>(subKernelType), idx, RT_FUSION_END);
+        if ((subKernelType == RT_FUSION_CCU) &&
+            (IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_DEVICE_1U1D))) {
+            for (uint32_t i = 0; i < fusionTask->subTask[idx].task.ccuInfo.taskNum; i++) {
+                ZERO_RETURN_AND_MSG_OUTER(fusionTask->subTask[idx].task.ccuInfo.ccuTaskInfo[i].dieId);
+            }
+        }
+
         fusionList += g_fusionSubTypeStr[subKernelType];
     }
 
