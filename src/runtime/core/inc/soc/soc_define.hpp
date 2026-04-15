@@ -35,6 +35,7 @@ typedef enum tagRtChipType {
     CHIP_CLOUD_V5 = 16,
     CHIP_MC62CM12A = 17,  /* MC62CM12A */
     CHIP_MC32DM11A = 18,  /* MC32DM11A */
+    CHIP_DV100_LITE = 19, /* DV100 lite */
     CHIP_X90,  /* KirinX90 */
     CHIP_9030,  /* Kirin9030 */
     CHIP_XPU,
