@@ -26,6 +26,7 @@
 #include "task_info.hpp"
 #include "stars_base.hpp"
 #include "../../../rt_utest_config_define.hpp"
+#include "driver/hal_pkg/dpa_pkg.h"
 
 
 #define MAX_DEVICE_NUM  2
@@ -1770,6 +1771,11 @@ drvError_t halGetTsegInfoByVa(uint32_t devid, uint64_t va, uint64_t size, uint32
 
 
 DLLEXPORT drvError_t halPutTsegInfo(uint32_t devid, struct halTsegInfo *tsegInfo)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halResMap(unsigned int devId, struct res_map_info *res_info, unsigned long *va, unsigned int *len)
 {
     return DRV_ERROR_NONE;
 }
