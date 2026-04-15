@@ -332,7 +332,7 @@ rtError_t ApiImplSoma::MemPoolExportPointer(rtMemPoolSharePtr *exportData, void 
 {   
     COND_RETURN_ERROR(!InMemPoolRegion(ptr), RT_ERROR_INVALID_VALUE, "Ptr not in SOMA region.");
     uint64_t va = RtPtrToValue(ptr);
-    exportData->dev_id = Runtime::Instance()->CurrentContext()->Device_()->Id_();
+    exportData->devid = Runtime::Instance()->CurrentContext()->Device_()->Id_();
     rtError_t error = NpuDriver::MemPoolExportPointer(exportData, va);
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     return error;

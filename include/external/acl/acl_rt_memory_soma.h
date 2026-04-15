@@ -40,7 +40,7 @@ typedef struct {
 } aclrtMemPoolProps;
 
 typedef struct {
-    uint32_t dev_id;
+    uint32_t devid;
     uint32_t shareId;
     uint64_t offset;
     uint64_t size;
