@@ -16,10 +16,10 @@ namespace cce {
 namespace runtime {
 
 static constexpr rtSocInfo_t CHIP_DC_SOC_INFO[] = {
-    {SOC_ASCEND310P3, CHIP_DC, ARCH_V200, "Ascend310P3"},
-    {SOC_ASCEND310P1, CHIP_DC, ARCH_V200, "Ascend310P1"},
-    {SOC_ASCEND310P5, CHIP_DC, ARCH_V200, "Ascend310P5"},
-    {SOC_ASCEND310P7, CHIP_DC, ARCH_V200, "Ascend310P7"},
+    {CHIP_DC, "Ascend310P3"},
+    {CHIP_DC, "Ascend310P1"},
+    {CHIP_DC, "Ascend310P5"},
+    {CHIP_DC, "Ascend310P7"},
 };
 
 BATCH_REGISTER_SOC_INFO(CHIP_DC_SOC_INFO, sizeof(CHIP_DC_SOC_INFO) / sizeof(rtSocInfo_t));
@@ -106,6 +106,7 @@ static constexpr double RT_HWTS_310P_TASK_KERNEL_CREDIT_SCALE_US = 2147483.648; 
 static const DevProperties CHIP_DC_PROPERTIES = {
     .engineType = "HWTS",
     .isStars = false,
+    .isStarsV2 = false,
     .pthreadStackSize = 0U,
     .eventWaitTimeout = EventWaitTimeoutType::SET_OP_WAIT_TIMEOUT_NEED_TS_VERSION,
     .tsCount = 1U,
@@ -176,7 +177,7 @@ static const DevProperties CHIP_DC_PROPERTIES = {
     .checkArchVersionCompatibility = CheckArchVersionCompatibility::Arch_Version_Compat_DEFAULT,
     .dcacheLockMixType = DcacheLockMixType::DCACHE_LOCK_MIX_TYPE_FROM_DEFAULT,
     .kernelFuncType = KernelFuncType::Kernel_FUC_TYPE_OTHER_AICORE,
-    .taskPoolSizeFromMacroValue = false,
+    .taskPoolSizeFromRtsqDepth = false,
     .taskPoolSize = 1024U,
     .getTsMemTypeMethod = GetTsMemTypeMethod::GET_TS_MEM_TYPE_JUDGE_FROM_DRIVER,
     .enabledTSNum = ENABLED_TS_NUM_1,
@@ -199,6 +200,22 @@ static const DevProperties CHIP_DC_PROPERTIES = {
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
     .hostAtomicCapabilities = {},
     .p2pAtomicCapabilities = {},
+    .maxPersistTaskNum = 32760U,
+    .maxSupportTaskNum = 2091008U,
+    .stubEventCount = 1024U,
+    .maxReportTimeoutCnt = 36,
+    .rtcqDepth = 0U,
+    .baseAicpuStreamId = 1024U,
+    .expandStreamRsvTaskNum = 0U,
+    .expandStreamSqDepthAdapt = 0U,
+    .expandStreamAdditionalSqeNum = 0U,
+    .rsvAicpuStreamNum = 0U,
+    .maxPhysicalStreamNum = 992U,
+    .maxAllocStreamNum = 992U,
+    .rtsqDepth = 2048U,
+    .maxTaskNumPerStream = 2042U,
+    .maxTaskNumPerHugeStream = 0U,
+    .rtsqReservedTaskNum = 6U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_DC, CHIP_DC_PROPERTIES);
