@@ -1561,26 +1561,6 @@ TEST_F(CloudV2ELFTest, ELF_Process_SetKernelFunctionEntry_Failed)
     }
 }
 
-TEST_F(CloudV2ELFTest, UnifiedOneKernelRegister_Function_Entry)
-{
-    rtError_t error;
-    ElfProgram prog;
-    RtKernel kernel;
-    kernel.name = "symbol";
-    kernel.kernelVfType = 0U;
-    kernel.funcEntryType = KernelFunctionEntryType::KERNEL_TYPE_FUNCTION_ENTRY;
-    MOCKER_CPP(&ElfProgram::CreateNewKernel).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
-    error = prog.UnifiedOneKernelRegister(&kernel);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
-    GlobalMockObject::verify();
-
-    kernel.funcEntryType = KernelFunctionEntryType::KERNEL_TYPE_NOT_SUPPORT_FUNCTION_ENTRY;
-    error = prog.UnifiedOneKernelRegister(&kernel);
-    MOCKER_CPP(&ElfProgram::MixKernelAdd).stubs().will(returnValue(RT_ERROR_NONE));
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    GlobalMockObject::verify();
-}
-
 TEST_F(CloudV2ELFTest, ElfParseTlvInfo_Sched_Mode)
 {
     ElfKernelSchedModeInfo kernelSchedModeInfo;

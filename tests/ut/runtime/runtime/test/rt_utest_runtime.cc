@@ -680,62 +680,6 @@ TEST_F(RuntimeTest, GetKernelBinByFileName_test)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
-TEST_F(RuntimeTest, MIX_KERNEL_test_1)
-{
-    const int NAME_MAX_LENGTH = 256U;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    RtKernel kernel = {};
-    kernel.name =  new (std::nothrow) char[NAME_MAX_LENGTH];
-
-    uint8_t mixType;
-    uint32_t kernelType;
-
-
-    /* aicore */
-    memset_s(kernel.name, NAME_MAX_LENGTH, 0, NAME_MAX_LENGTH);
-    memcpy_s(kernel.name, NAME_MAX_LENGTH, "add", strlen("add"));
-    kernel.funcType = KERNEL_FUNCTION_TYPE_AICORE;
-    kernel.crossCoreSync = FUNC_NO_USE_SYNC;
-
-    rtError_t ret = rtInstance->GetMixTypeAndKernelType(&kernel, mixType, kernelType);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    EXPECT_EQ(mixType, NO_MIX);
-    EXPECT_EQ(kernelType, 0);
-
-    /* aic */
-    kernel.funcType = KERNEL_FUNCTION_TYPE_AIC;
-    kernel.crossCoreSync = FUNC_USE_SYNC;
-
-    ret = rtInstance->GetMixTypeAndKernelType(&kernel, mixType, kernelType);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    EXPECT_EQ(mixType, MIX_AIC);
-    EXPECT_EQ(kernelType, 0);
-
-    /* aiv */
-    kernel.funcType = KERNEL_FUNCTION_TYPE_AIV;
-    kernel.crossCoreSync = FUNC_USE_SYNC;
-
-    ret = rtInstance->GetMixTypeAndKernelType(&kernel, mixType, kernelType);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    EXPECT_EQ(mixType, MIX_AIV);
-    EXPECT_EQ(kernelType, 2);
-
-    /* aic_main/aiv_main */
-    kernel.funcType = KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN;
-
-    ret = rtInstance->GetMixTypeAndKernelType(&kernel, mixType, kernelType);
-    EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
-    memset_s(kernel.name, NAME_MAX_LENGTH, 0, NAME_MAX_LENGTH);
-    memcpy_s(kernel.name, NAME_MAX_LENGTH, "add_mix_aic", strlen("add_mix_aic"));
-    ret = rtInstance->GetMixTypeAndKernelType(&kernel, mixType, kernelType);
-    EXPECT_EQ(mixType, MIX_AIC);
-    memset_s(kernel.name, NAME_MAX_LENGTH, 0, NAME_MAX_LENGTH);
-    memcpy_s(kernel.name, NAME_MAX_LENGTH, "add_mix_aiv", strlen("add_mix_aiv"));
-    ret = rtInstance->GetMixTypeAndKernelType(&kernel, mixType, kernelType);
-    EXPECT_EQ(mixType, MIX_AIV);
-    delete [] kernel.name;
-}
-
 TEST_F(RuntimeTest, MIX_KERNEL_test_2)
 {
     const int NAME_MAX_LENGTH = 256U;

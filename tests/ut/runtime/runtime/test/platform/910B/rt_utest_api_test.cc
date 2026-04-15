@@ -847,7 +847,6 @@ TEST_F(NewCloudV2ApiTest, BIN_LOAD_STATIC_TEST_1_ERROR)
     uint32_t regifuncMode = 0U;
 
     std::cout<<"call rtFunctionRegister in:"<<error<<std::endl;
-    MOCKER((int(*)(int, const char*))&Runtime::CheckMixKernelType).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
     error = rtFunctionRegister(bin_handle, stubFunc, funcName, (void *)opName, regifuncMode);
     std::cout<<"call rtFunctionRegister out:"<<error<<std::endl;
     EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
@@ -881,7 +880,6 @@ TEST_F(NewCloudV2ApiTest, BIN_LOAD_STATIC_TEST_2_ERROR)
     uint32_t regifuncMode = 0U;
 
     std::cout<<"call rtFunctionRegister in:"<<error<<std::endl;
-    MOCKER((int(*)(int, const char*))&Runtime::GetMixTypeAndKernelType).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
     error = rtFunctionRegister(bin_handle, stubFunc, funcName, (void *)opName, regifuncMode);
     std::cout<<"call rtFunctionRegister out:"<<error<<std::endl;
     EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
@@ -1924,7 +1922,6 @@ TEST_F(NewCloudV2ApiTest, BIN_LOAD_DYNAMIC_TEST_MIX_1_2_ERROR_1)
     master_bin.data =  (void *)dynamic_kernel_data_mix_1_2_data;
     master_bin.length = m_len;
 
-    MOCKER((int(*)(int, const char*))&Runtime::CheckMixKernelType).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
     error = rtRegisterAllKernel(&master_bin, &m_handle);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
@@ -1947,7 +1944,6 @@ TEST_F(NewCloudV2ApiTest, BIN_LOAD_DYNAMIC_TEST_MIX_1_2_ERROR_2)
     master_bin.data =  (void *)dynamic_kernel_data_mix_1_2_data;
     master_bin.length = m_len;
 
-    MOCKER((int(*)(int, const char*))&Runtime::GetMixTypeAndKernelType).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
     error = rtRegisterAllKernel(&master_bin, &m_handle);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 

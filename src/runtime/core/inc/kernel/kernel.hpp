@@ -126,6 +126,16 @@ public:
         return kernelAttrType_;
     }
 
+    void SetKernelType_(const uint32_t kernelType)
+    {
+        kernelType_ = kernelType;
+    }
+
+    rtKernelAttrType KernelType_() const
+    {
+        return kernelType_;
+    }
+
     const char_t *KernelInfoExt_() const
     {
         return kernelInfoExt_.c_str();
@@ -416,6 +426,7 @@ public:
     }
 private:
     Program *program_;
+    uint32_t kernelType_;
     uint32_t aicpuKernelType_;
     rtKernelAttrType kernelAttrType_ = static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID); //当前是kernel launch劫持用的，后续可以用于sqe填写
     const void *stubFun_;
@@ -449,7 +460,7 @@ private:
     uint32_t prefetchCnt2_;
     uint32_t schedMode_{static_cast<uint32_t>(RT_SCHEM_MODE_NORMAL)};
     KernelRegisterType kernelRegisterType_ = KernelRegisterType::RT_KERNEL_REG_TYPE_NON_CPU;
-    KernelFunctionEntryType funcEntryType_ = KERNEL_TYPE_TILING_KEY;
+    KernelFunctionEntryType funcEntryType_ = KernelFunctionEntryType::KERNEL_TYPE_TILING_KEY;
 
     // user for cpu Kernel
     std::string cpuOpType_;
