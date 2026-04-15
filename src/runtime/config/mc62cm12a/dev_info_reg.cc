@@ -17,7 +17,7 @@ namespace cce {
 namespace runtime {
 
 static constexpr rtSocInfo_t CHIP_MC62CM12A_SOC_INFO[] = {
-    {SOC_MC62CM12A, CHIP_MC62CM12A, ARCH_M510, "MC62CM12AA"},
+    {CHIP_MC62CM12A, "MC62CM12AA"},
 };
 
 BATCH_REGISTER_SOC_INFO(CHIP_MC62CM12A_SOC_INFO, sizeof(CHIP_MC62CM12A_SOC_INFO) / sizeof(rtSocInfo_t));
@@ -103,6 +103,7 @@ static constexpr uint32_t CQE_DEPTH = 1024U;
 static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .engineType = "STARS",
     .isStars = true,
+    .isStarsV2 = true,
     .pthreadStackSize = PTHREAD_STACK_SIZE,
     .eventWaitTimeout = EventWaitTimeoutType::SET_OP_WAIT_TIMEOUT_CONFIG,
     .tsCount = 2U,
@@ -176,7 +177,7 @@ static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .checkArchVersionCompatibility = CheckArchVersionCompatibility::Arch_Version_Compat_DEFAULT,
     .dcacheLockMixType = DcacheLockMixType::DCACHE_LOCK_MIX_TYPE_FROM_DEFAULT,
     .kernelFuncType = KernelFuncType::Kernel_FUC_TYPE_SUPP_AICORE,
-    .taskPoolSizeFromMacroValue = true,
+    .taskPoolSizeFromRtsqDepth = true,
     .taskPoolSize = 0U,
     .getTsMemTypeMethod = GetTsMemTypeMethod::GET_TS_MEM_TYPE_STATIC,
     .enabledTSNum = ENABLED_TS_NUM_2,
@@ -199,6 +200,22 @@ static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
     .hostAtomicCapabilities = {},
     .p2pAtomicCapabilities = {},
+    .maxPersistTaskNum = 32760U,
+    .maxSupportTaskNum = 2000000U,
+    .stubEventCount = 512U,
+    .maxReportTimeoutCnt = 1,
+    .rtcqDepth = 1024U,
+    .baseAicpuStreamId = 1024U,
+    .expandStreamRsvTaskNum = 0U,
+    .expandStreamSqDepthAdapt = 0U,
+    .expandStreamAdditionalSqeNum = 0U,
+    .rsvAicpuStreamNum = 0U,
+    .maxPhysicalStreamNum = 159U,
+    .maxAllocStreamNum = 159U,
+    .rtsqDepth = 4089U,
+    .maxTaskNumPerStream = 4054U,
+    .maxTaskNumPerHugeStream = 0U,
+    .rtsqReservedTaskNum = 35U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_MC62CM12A, CHIP_MC62CM12A_PROPERTIES);

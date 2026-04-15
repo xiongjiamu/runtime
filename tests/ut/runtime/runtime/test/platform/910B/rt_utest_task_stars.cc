@@ -30,7 +30,7 @@
 #include "raw_device.hpp"
 #include "task_execute_time.h"
 #include "capture_model_utils.hpp"
-#include "config_define.hpp"
+#include "../../rt_utest_config_define.hpp"
 #include "task_res.hpp"
 #include "davinci_kernel_task.h"
 #include "dvpp_c.hpp"
@@ -60,26 +60,27 @@ protected:
     virtual void SetUp()
     {
         GlobalMockObject::verify();
-        MOCKER(GetHardVerBySocVer).stubs().will(invoke(stubGetHardVerBySocVer));
         (void)rtSetSocVersion("Ascend910B1");
+        ((Runtime*)Runtime::Instance())->SetIsUserSetSocVersion(false);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         int32_t devId = -1;
         rtSetDevice(0);
         rtGetDevice(&devId);
         dev_ = ((Runtime *)Runtime::Instance())->DeviceRetain(devId, 0);
-        old = dev_->GetPlatformType();
-        dev_->SetPlatformType(PLATFORM_CLOUD_V2);
+        old = dev_->GetChipType();
+        dev_->SetChipType(CHIP_910_B_93);
 
         rtStreamCreate((rtStream_t*)&stream_, 0);
         ctx_ = Runtime::Instance()->CurrentContext();
-        std::cout<<"RtsStApi test start start. old platform="<<old<<std::endl;
+        std::cout<<"RtsStApi test start start. old chiptype="<<old<<std::endl;
     }
     virtual void TearDown()
     {
         GlobalMockObject::verify();
         rtStreamDestroy(stream_);
-        dev_->SetPlatformType(old);
+        dev_->SetChipType(old);
         ((Runtime *)Runtime::Instance())->DeviceRelease(dev_);
+        ((Runtime*)Runtime::Instance())->SetIsUserSetSocVersion(false);
         rtDeviceReset(0);
         stream_ = nullptr;
         dev_ = nullptr;
@@ -91,7 +92,7 @@ protected:
     Stream *stream_ = nullptr;
     Device *dev_ = nullptr;
     Context *ctx_ = nullptr;
-    rtPlatformType_t old;
+    rtChipType_t old;
     static bool flag;
 };
 bool StarsTaskTest::flag = false;
@@ -1337,7 +1338,7 @@ TEST_F(StarsTaskTest, TransExeTimeoutCfgToKernelCredit_Test)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     rtSocType_t socType = rtInstance->GetSocType();
-    rtInstance->SetSocType(SOC_AS31XM1X);
+    rtInstance->SetSocType("SOC_AS31XM1X");
     RtTimeoutConfig originTimeout;
     originTimeout.isCfgOpExcTaskTimeout = Runtime::Instance()->timeoutConfig_.isCfgOpExcTaskTimeout;
     originTimeout.opExcTaskTimeout = Runtime::Instance()->timeoutConfig_.opExcTaskTimeout;
