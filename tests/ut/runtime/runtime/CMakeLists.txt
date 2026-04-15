@@ -683,6 +683,7 @@ set(stub_src_list
     stub/log_stub.cc
     stub/prof_stub.cc
     stub/platform_stub.cc
+    stub/hal_stub.cc
 )
 add_library(runtime_ut_stub_static_lib STATIC ${stub_src_list})
 

@@ -332,6 +332,7 @@ set(runtimeut_910b_stub_list
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/log_stub.cc
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/prof_stub.cc
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/platform_stub.cc
+    ${TOP_DIR}/tests/ut/runtime/runtime/stub/hal_stub.cc
 )
 
 add_library(runtimeut_910b_stub_static_lib STATIC ${runtimeut_910b_stub_list})
