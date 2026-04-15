@@ -493,6 +493,18 @@ void Runtime::CheckVirtualMachineMode(uint32_t &aicoreNum, int64_t &vmAicoreNum)
     }
 }
 
+void Runtime::InitSocTypeFrom350BVersion(const int64_t hardwareVersion)
+{
+    const rtPGVersion_t pgVer = static_cast<rtPGVersion_t>(PLAT_GET_VER(static_cast<uint64_t>(hardwareVersion)));
+    if (pgVer == PGLITE_VER_BIN0) {
+        socType_ = SOC_ASCEND350_354F;
+    } else if (pgVer == PGLITE_VER_BIN1) {
+        socType_ = SOC_ASCEND350_355E;
+    } else {
+        RT_LOG_CALL_MSG(ERR_MODULE_GE, "faultVersion(%#" PRIx64 ") from driver", static_cast<uint64_t>(hardwareVersion));
+    }
+}
+
 void Runtime::InitSocTypeFrom310BVersion(const int64_t hardwareVersion)
 {
     const rtPGVersion_t pgVer = static_cast<rtPGVersion_t>(PLAT_GET_VER(static_cast<uint64_t>(hardwareVersion)));
@@ -647,6 +659,9 @@ rtError_t Runtime::GetSocVersionByHardwareVer(int64_t hardwareVersion, int64_t a
             break;
         case CHIP_MC32DM11A:
             socVersion_ = "MC32DM11AA";
+            break;
+        case CHIP_DV100_LITE:
+            InitSocTypeFrom350BVersion(hardwareVersion);
             break;
         case CHIP_X90:
             socVersion_ = "KirinX90";
