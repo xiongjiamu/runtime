@@ -28,7 +28,7 @@
 #include "global_state_manager.hpp"
 #include "platform_manager_v2.h"
 #include "kernel_dfx_info.hpp"
-#include "runtime_handle_guard.h"
+#include "api_handle_guard.h"
 
 using namespace cce::runtime;
 namespace cce {
