@@ -9,8 +9,8 @@
 # -----------------------------------------------------------------------------------------------------------
 set(MSPROF_SOURCE_DIR ${TOP_DIR}/src/dfx/msprof/collector)
 
-include_directories(${OPEN_SOURCE_DIR}/boost-1.87.0)
-include_directories(${OPEN_SOURCE_DIR}/mockcpp_src/include)
+include_directories(${CANN_3RD_LIB_PATH}/boost-1.87.0)
+include_directories(${CANN_3RD_LIB_PATH}/mockcpp_src/include)
 
 ############# intf_llt_pub ####################
 add_library(msprof_intf_llt_pub INTERFACE)
@@ -43,7 +43,7 @@ link_directories(${TOP_DIR}/output/third_party)
 
 target_link_libraries(msprof_intf_llt_pub INTERFACE
     GTest::gtest
-    ${OPEN_SOURCE_DIR}/mockcpp/lib/libmockcpp.a
+    ${CANN_3RD_LIB_PATH}/mockcpp/lib/libmockcpp.a
     dl
     -lpthread
     $<$<BOOL:${ENABLE_GCOV}>:-lgcov>
@@ -86,10 +86,10 @@ add_subdirectory(profhal)
 add_subdirectory(streamio)
 add_subdirectory(stub_utest)
 add_subdirectory(transport)
-# add_subdirectory(st/cli)
-# add_subdirectory(st/geoption)
-# add_subdirectory(st/acljson)
-# add_subdirectory(st/api)
+add_subdirectory(st/cli)
+add_subdirectory(st/geoption)
+add_subdirectory(st/acljson)
+add_subdirectory(st/api)
 
 ###################################################################################################
 
@@ -110,7 +110,7 @@ set(MSPROF_TARGET
     streamio_common_utest
     stub_file_utest
     transport
-    # cli_stest
+    cli_stest
     # geoption_stest
     # acljson_stest
     # proftransport_st_static
@@ -123,6 +123,5 @@ set(MSPROF_TARGET
     # api_mdc_stest
     # acl_api_stest
     # api_tiny_stest
-    # profapi_share_st
 )
 add_custom_target(msprof_ut DEPENDS ${MSPROF_TARGET})

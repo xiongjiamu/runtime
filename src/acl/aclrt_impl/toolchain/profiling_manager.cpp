@@ -196,7 +196,9 @@ namespace acl {
         {AclProfType::AclrtCmoWaitBarrier,                      "aclrtCmoWaitBarrier"},
         {AclProfType::AclrtGetDevicesTopo,                      "aclrtGetDevicesTopo"},
         {AclProfType::AclrtMemcpyBatch,                         "aclrtMemcpyBatch"},
+        {AclProfType::AclrtMemcpyBatchV2,                       "aclrtMemcpyBatchV2"},
         {AclProfType::AclrtMemcpyBatchAsync,                    "aclrtMemcpyBatchAsync"},
+        {AclProfType::AclrtMemcpyBatchAsyncV2,                  "aclrtMemcpyBatchAsyncV2"},
         {AclProfType::AclrtIpcMemGetExportKey,                  "aclrtIpcMemGetExportKey"},
         {AclProfType::AclrtIpcMemClose,                         "aclrtIpcMemClose"},
         {AclProfType::AclrtIpcMemImportByKey,                   "aclrtIpcMemImportByKey"},
@@ -296,6 +298,8 @@ namespace acl {
         {AclProfType::AclrtMemManagedGetAttrs,                  "aclrtMemManagedGetAttrs"},
         {AclProfType::AclrtMemManagedPrefetchAsync,             "aclrtMemManagedPrefetchAsync"},
         {AclProfType::AclrtMemManagedPrefetchBatchAsync,        "aclrtMemManagedPrefetchBatchAsync"},
+        {AclProfType::AclrtDeviceGetHostAtomicCapabilities,     "aclrtDeviceGetHostAtomicCapabilities"},
+        {AclProfType::AclrtDeviceGetP2PAtomicCapabilities,      "aclrtDeviceGetP2PAtomicCapabilities"},
 };
 
 aclError RegisterType(const uint32_t index) {

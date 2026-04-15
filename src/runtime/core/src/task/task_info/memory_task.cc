@@ -1366,7 +1366,7 @@ rtError_t MixKernelUpdatePrepare(TaskInfo * const updateTask, void ** const host
 
 #if F_DESC("SqeUpdateH2DTask")
 rtError_t SqeUpdateH2DTaskInit(TaskInfo * const taskInfo, void *srcAddr,
-                               void *dstAddr, const uint64_t cpySize, void *releaseArgHandle)
+                               void *dstAddr, const uint64_t cpySize, void *releaseArgHandle, void * const updateArgHandle)
 {
     NULL_PTR_RETURN(srcAddr, RT_ERROR_MEMORY_ALLOCATION);
     NULL_PTR_RETURN(dstAddr, RT_ERROR_MEMORY_ALLOCATION);
@@ -1387,6 +1387,7 @@ rtError_t SqeUpdateH2DTaskInit(TaskInfo * const taskInfo, void *srcAddr,
     memcpyAsyncTask->isSqeUpdateH2D = true;
     memcpyAsyncTask->dmaKernelConvertFlag = true;
     memcpyAsyncTask->releaseArgHandle = releaseArgHandle;
+    memcpyAsyncTask->updateArgHandle = updateArgHandle;
 
     RT_LOG(RT_LOG_INFO, "device_id=%d, stream_id=%u", devId, stream->Id_());
 
@@ -1514,8 +1515,9 @@ void DoCompleteSuccessForIpcRecordTask(TaskInfo* taskInfo, const uint32_t devId)
     Stream * const stream = taskInfo->stream;
     COND_RETURN_VOID(memWriteValueTask->event == nullptr, "event is nullptr");
     IpcEvent *event = dynamic_cast<IpcEvent *>(memWriteValueTask->event);
-    COND_RETURN_VOID(event->GetIpcHandleVa() == nullptr, "ipcHandleVa is nullptr");
+    COND_RETURN_VOID(event == nullptr, "dynamic_cast failed: event is not IpcEvent");
     IpcHandleVa *vaHandle = event->GetIpcHandleVa();
+    COND_RETURN_VOID(event->GetIpcHandleVa() == nullptr, "ipcHandleVa is nullptr");
     uint16_t curIndex = memWriteValueTask->curIndex;
     event->IpcVaLock();
     if (vaHandle->deviceMemRef[curIndex] > 0U) { // do complete success call
@@ -1560,6 +1562,74 @@ void MemWaitTaskUnInit(TaskInfo *taskInfo)
     }
 
     memWaitValueTask->funCallMemSize2 = 0UL;
+}
+
+void StarsV2IpcEventWaitTaskUnInit(TaskInfo* taskInfo)
+{
+    MemWaitValueTaskInfo *memWaitValueTask = &taskInfo->u.memWaitValueTask;
+    Stream * const stream = taskInfo->stream;
+    COND_RETURN_VOID(memWaitValueTask->event == nullptr, "event is nullptr");
+    IpcEvent *event = dynamic_cast<IpcEvent *>(memWaitValueTask->event);
+    COND_RETURN_VOID(event == nullptr, "dynamic_cast failed: event is not IpcEvent");
+    IpcHandleVa *vaHandle = event->GetIpcHandleVa();
+    COND_RETURN_VOID(event->GetIpcHandleVa() == nullptr, "ipcHandleVa is nullptr");
+    uint16_t curIndex = memWaitValueTask->curIndex;
+    event->IpcVaLock();
+    if (vaHandle->deviceMemRef[curIndex] > 0U) {
+        vaHandle->deviceMemRef[curIndex]--;
+    } else {
+        RT_LOG(RT_LOG_ERROR, "device_id=%u, event_id=%u, current_id=%u, count already is zero",
+            stream->Device_()->Id_(), curIndex, vaHandle->currentIndex);
+    }
+    if (vaHandle->deviceMemRef[curIndex] == 0U) {
+        uint8_t* addr = event->GetCurrentHostMem() + curIndex;
+        (void)memset_s(RtPtrToPtr<void*>(addr), sizeof(uint8_t), 0, sizeof(uint8_t));
+    }
+    event->IpcEventCountSub();
+    event->IpcVaUnLock();
+ 
+    IpcEventDestroy(&event, MAX_INT32_NUM, false);
+ 
+    if (memWaitValueTask->baseFuncCallSvmMem != nullptr) {
+        const auto dev = taskInfo->stream->Device_();
+        (void)dev->Driver_()->DevMemFree(memWaitValueTask->baseFuncCallSvmMem, dev->Id_());
+        memWaitValueTask->baseFuncCallSvmMem = nullptr;
+        memWaitValueTask->funcCallSvmMem2 = nullptr;
+        memWaitValueTask->writeValueAddr = nullptr;
+    }
+    memWaitValueTask->funCallMemSize2 = 0UL;
+    RT_LOG(RT_LOG_INFO, "device_id=%u, stream_id=%d, task_id=%hu, event_id=%u",
+        stream->Device_()->Id_(), stream->Id_(), taskInfo->id, curIndex);
+}
+ 
+void StarsV2IpcEventRecordTaskUnInit(TaskInfo* taskInfo)
+{
+    MemWriteValueTaskInfo *memWriteValueTask = &taskInfo->u.memWriteValueTask;
+    Stream * const stream = taskInfo->stream;
+    COND_RETURN_VOID(memWriteValueTask->event == nullptr, "event is nullptr");
+    IpcEvent *event = dynamic_cast<IpcEvent *>(memWriteValueTask->event);
+    COND_RETURN_VOID(event == nullptr, "dynamic_cast failed: event is not IpcEvent");
+    IpcHandleVa *vaHandle = event->GetIpcHandleVa();
+    COND_RETURN_VOID(event->GetIpcHandleVa() == nullptr, "ipcHandleVa is nullptr");
+    uint16_t curIndex = memWriteValueTask->curIndex;
+    event->IpcVaLock();
+    if (vaHandle->deviceMemRef[curIndex] > 0U) {
+        vaHandle->deviceMemRef[curIndex]--;
+    } else {
+        RT_LOG(RT_LOG_ERROR, "device_id=%u, event_id=%u, current_id=%u, count already is zero",
+            stream->Device_()->Id_(), curIndex, vaHandle->currentIndex);
+    }
+    if (vaHandle->deviceMemRef[curIndex] == 0U) {
+        uint8_t* addr = event->GetCurrentHostMem() + curIndex;
+        event->SetIpcFinished();
+        (void)memset_s(RtPtrToPtr<void*>(addr), sizeof(uint8_t), 0, sizeof(uint8_t));
+    }
+    event->IpcEventCountSub();
+    event->IpcVaUnLock();
+ 
+    IpcEventDestroy(&event, MAX_INT32_NUM, false);
+    RT_LOG(RT_LOG_INFO, "ipc wait complete, device_id=%u, stream_id=%d, task_id=%hu, event_id=%u",
+        stream->Device_()->Id_(), stream->Id_(), taskInfo->id, curIndex);
 }
 
 uint32_t GetSendSqeNumForMemWaitTask(const TaskInfo * const taskInfo)
@@ -1695,7 +1765,7 @@ rtError_t MemWaitValueTaskInit(TaskInfo *taskInfo, const void * const devAddr,
     ret = stream->Device_()->Driver_()->DevMemAlloc(&addr, static_cast<uint64_t>(sizeof(uint64_t)), RT_MEMORY_HBM, devId);
     ERROR_PROC_RETURN_MSG_INNER(ret,
         MemWaitTaskUnInit(taskInfo),
-        "alloc mem failed, device_id=%u, retCode=%#x", devId, static_cast<uint32_t>(ret));
+        "Alloc mem failed, device_id=%u, retCode=%#x", devId, static_cast<uint32_t>(ret));
 
     uint64_t initValue = 0UL;
     (void)stream->Device_()->Driver_()->MemCopySync(addr, sizeof(uint64_t), static_cast<const void *>(&initValue),
@@ -1836,8 +1906,9 @@ void DoCompleteSuccessForIpcWaitTask(TaskInfo* taskInfo, const uint32_t devId)
     Stream * const stream = taskInfo->stream;
     COND_RETURN_VOID(memWaitValueTask->event == nullptr, "event is nullptr");
     IpcEvent *event = dynamic_cast<IpcEvent *>(memWaitValueTask->event);
-    COND_RETURN_VOID(event->GetIpcHandleVa() == nullptr, "ipcHandleVa is nullptr");
+    COND_RETURN_VOID(event == nullptr, "dynamic_cast failed: event is not IpcEvent");
     IpcHandleVa *vaHandle = event->GetIpcHandleVa();
+    COND_RETURN_VOID(event->GetIpcHandleVa() == nullptr, "ipcHandleVa is nullptr");
     uint16_t curIndex = memWaitValueTask->curIndex;
     event->IpcVaLock();
     if (vaHandle->deviceMemRef[curIndex] > 0U) { // do complete success call
@@ -1854,7 +1925,7 @@ void DoCompleteSuccessForIpcWaitTask(TaskInfo* taskInfo, const uint32_t devId)
     event->IpcVaUnLock();
 
     IpcEventDestroy(&event, MAX_INT32_NUM, false);
-    RT_LOG(RT_LOG_INFO, "ipc wait complete device_id=%u, stream_id=%d, task_id=%hu, event_id=%u",
+    RT_LOG(RT_LOG_INFO, "Ipc wait complete device_id=%u, stream_id=%d, task_id=%hu, event_id=%u",
         devId, stream->Id_(), taskInfo->id, curIndex);
 }
 
@@ -2016,7 +2087,7 @@ rtError_t UpdateTaskH2DSubmit(TaskInfo * const updateTask, Stream * const stm, v
         return error;
     }
  
-    error = SqeUpdateH2DTaskInit(rtMemcpyAsyncTask, hostAddr, sqeDeviceAddr, copySize, nullptr);
+    error = SqeUpdateH2DTaskInit(rtMemcpyAsyncTask, hostAddr, sqeDeviceAddr, copySize, nullptr, nullptr);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "device_id=%u, stream_id=%d, allocSize=%llu, retCode=%#x.",
             stm->Device_()->Id_(), stm->Id_(), copySize, error);
@@ -2160,12 +2231,13 @@ rtError_t UpdateWaitValueTaskParams(TaskInfo* const taskInfo, rtTaskParams* cons
     ERROR_RETURN(CheckUpdatingTaskParams(taskInfo, params), "task type or input params is invalid");
 
     TaskUnInitProc(taskInfo);
+    // 需要先赋值类型，此类型会影响Init中的内存申请方式
+    taskInfo->type = TS_TASK_TYPE_MEM_WAIT_VALUE;
+    taskInfo->typeName = "MEM_WAIT_VALUE";
     rtError_t error = MemWaitValueTaskInit(taskInfo, params->valueWaitTaskParams.devAddr,
         params->valueWaitTaskParams.value, params->valueWaitTaskParams.flag);
     ERROR_RETURN_MSG_INNER(error, "mem wait value init failed, retCode=%#x.", error);
     taskInfo->u.memWaitValueTask.awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_64BIT;
-    taskInfo->type = TS_TASK_TYPE_MEM_WAIT_VALUE;
-    taskInfo->typeName = "MEM_WAIT_VALUE";
 
     Stream* stm = taskInfo->stream;
     Device* dev = stm->Device_();
@@ -2179,5 +2251,23 @@ rtError_t UpdateWaitValueTaskParams(TaskInfo* const taskInfo, rtTaskParams* cons
 
 #endif
 
+rtError_t WaitAsyncCopyCompleteForMemcpyTask(TaskInfo* taskInfo)
+{
+    MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo = &(taskInfo->u.memcpyAsyncTaskInfo);
+    if (memcpyAsyncTaskInfo->updateArgHandle == nullptr) {
+        return RT_ERROR_NONE;
+    }
+    Handle *argHdl = static_cast<Handle *>(memcpyAsyncTaskInfo->updateArgHandle);
+    if (!(argHdl->freeArgs) || argHdl->argsAlloc == nullptr || argHdl->kerArgs == nullptr) {
+        return RT_ERROR_NONE;
+    }
+    const rtError_t error = argHdl->argsAlloc->H2DMemCopyWaitFinish(argHdl->kerArgs);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "H2DMemCopyWaitFinish for args cpy result failed, retCode=%#x.", static_cast<uint32_t>(error));
+        return error;
+    }
+
+    return RT_ERROR_NONE;
+}
 }  // namespace runtime
 }  // namespace cce

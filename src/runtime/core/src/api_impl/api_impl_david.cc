@@ -9,6 +9,7 @@
  */
 
 #include "api_impl_david.hpp"
+#include "ccu_stream.hpp"
 #include "context.hpp"
 #include "stream_c.hpp"
 #include "aix_c.hpp"
@@ -16,6 +17,7 @@
 #include "fusion_c.hpp"
 #include "dvpp_c.hpp"
 #include "event_c.hpp"
+#include "ipc_event.hpp"
 #include "memcpy_c.hpp"
 #include "notify_c.hpp"
 #include "count_notify.hpp"
@@ -428,94 +430,31 @@ rtError_t ApiImplDavid::EventCreateEx(Event ** const evt, const uint64_t flag)
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     Device * const dev = curCtx->Device_();
     COND_RETURN_ERROR(dev == nullptr, RT_ERROR_INVALID_VALUE, "device is NULL.");
-    *evt = new (std::nothrow) DavidEvent(dev, flag, curCtx, true);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *evt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
+
+    if (flag == RT_EVENT_IPC) {
+        *evt = new (std::nothrow) IpcEvent(dev, flag, curCtx);
+        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *evt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
+        const rtError_t error = (*evt)->Setup();
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*evt);,
+                            "setup failed, retCode=%#x", error);
+    } else {
+        *evt = new (std::nothrow) DavidEvent(dev, flag, curCtx, true);
+        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *evt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
+    }
     return RT_ERROR_NONE;
 }
 
 rtError_t ApiImplDavid::EventDestroy(Event *evt)
 {
-    RT_LOG(RT_LOG_INFO, "event destroy event_id=%d.", evt->EventId_());
-    TryToFreeEventIdAndDestroyEvent(&evt, evt->EventId_(), true);
-    return RT_ERROR_NONE;
-}
-
-rtError_t ApiImplDavid::GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt, const bool isNewEvt)
-{
-    std::lock_guard<std::mutex> lock(evt->GetCaptureMutex());
-    Event *curEvent = evt->GetCaptureEvent();
-    if ((!isNewEvt) && (curEvent != nullptr)) {
-        RT_LOG(RT_LOG_INFO, "Capture event has been created, event_id=[%d->%d].",
-            evt->EventId_(), curEvent->EventId_());
-        *captureEvt = curEvent;
-        return RT_ERROR_NONE;
-    }
-
-    Stream *captureStm = stm->GetCaptureStream();
-    COND_RETURN_ERROR_MSG_INNER((captureStm == nullptr), RT_ERROR_STREAM_NULL,
-        "Capture stream is invalid, stream_id=%d, event_id=%d.", stm->Id_(), evt->EventId_());
-
-    Model* mdl = captureStm->Model_();
-    COND_RETURN_ERROR_MSG_INNER((mdl == nullptr), RT_ERROR_MODEL_NULL,
-        "Capture model is invalid, stream_id=[%d->%d], event_id=%d.", stm->Id_(), captureStm->Id_(), evt->EventId_());
-
-    Event *newEvent = nullptr;
-    rtError_t error;
-    if (GlobalContainer::IsEventHardMode()) {
-         // hardware mode, use single bit notify
-        error = EventCreate(&newEvent, RT_EVENT_WITH_FLAG);
+    if (evt->GetEventFlag() == RT_EVENT_IPC) {
+        IpcEvent *eventIpc = dynamic_cast<IpcEvent *>(evt);
+        IpcEventDestroy(&eventIpc, MAX_INT32_NUM, true);
     } else {
-        // software mode, use memory wait
-        error = EventCreate(&newEvent, RT_EVENT_DEFAULT);
-    }
-    COND_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE || newEvent == nullptr), error,
-        "Create capture event failed, stream_id=[%d->%d], event_id=%d, error=%d.",
-        stm->Id_(), captureStm->Id_(), evt->EventId_(), error);
-
-    evt->SetCaptureEvent(newEvent);
-    CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(mdl);
-    captureMdl->InsertSingleOperEvent(evt);
-    newEvent->SetCaptureStream(captureStm);
-    captureMdl->InsertCaptureEvent(newEvent);
-
-    RT_LOG(RT_LOG_INFO, "Capture event_id=[%d->%d], model_id=%u, stream_id=[%d->%d].",
-        evt->EventId_(), newEvent->EventId_(), captureMdl->Id_(), stm->Id_(), captureStm->Id_());
-    *captureEvt = newEvent;
-    return RT_ERROR_NONE;
-}
-
-rtError_t ApiImplDavid::CaptureRecordEvent(Context * const ctx, Event * const evt, Stream * const stm)
-{
-    Stream *captureStm = nullptr;
-    rtError_t error = GetCaptureStream(ctx, stm, evt, &captureStm);
-    ERROR_RETURN_MSG_INNER(error, "Create capture stream failed, stream_id=%d, event_id=%d, error=%d.",
-            stm->Id_(), evt->EventId_(), error);
-
-    Event *captureEvt = nullptr;
-    error = GetCaptureEvent(stm, evt, &captureEvt, true);
-    ERROR_RETURN_MSG_INNER(error, "Create capture event failed, stream_id=%d, event_id=%d, error=%d.",
-        stm->Id_(), evt->EventId_(), error);
-
-    COND_RETURN_ERROR_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
-        RT_ERROR_STREAM_CAPTURE_CONFLICT, "Capture event and capture stream is cross-model.");
-
-    if (GlobalContainer::IsEventHardMode()) {
-        error = EvtRecord(captureEvt, stm);
-    } else {
-        error = EvtRecordSoftwareMode(captureEvt, stm);
+        RT_LOG(RT_LOG_INFO, "event destroy event_id=%d.", evt->EventId_());
+        TryToFreeEventIdAndDestroyEvent(&evt, evt->EventId_(), true);
     }
     
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR,
-            "Stream record capture event failed, stream_id=[%d->%d], error=%d.",
-            stm->Id_(), captureStm->Id_(), error);
-    } else {
-        const Stream * const newCaptureStm = stm->GetCaptureStream();
-        RT_LOG(RT_LOG_DEBUG, "stream_id=[%d->%d], event_id=[%d->%d].",
-            stm->Id_(), newCaptureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
-    }
-
-    return error;
+    return RT_ERROR_NONE;
 }
 
 rtError_t ApiImplDavid::EventRecord(Event * const evt, Stream * const stm)
@@ -549,36 +488,11 @@ rtError_t ApiImplDavid::EventRecord(Event * const evt, Stream * const stm)
             return RT_ERROR_NONE;
         }
     }
-    return EvtRecord(evt, curStm);
-}
-
-rtError_t ApiImplDavid::CaptureResetEvent(const Event * const evt, Stream * const stm)
-{
-    Event * const captureEvt = evt->GetCaptureEvent();
-    NULL_PTR_RETURN_MSG(captureEvt, RT_ERROR_EVENT_NULL);
-
-    const Stream * const captureStm = stm->GetCaptureStream();
-    NULL_STREAM_PTR_RETURN_MSG(captureStm);
-
-    COND_RETURN_ERROR_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
-        RT_ERROR_STREAM_CAPTURE_CONFLICT, "Capture event and capture stream is cross-model.");
-
-    rtError_t error;
-    if (GlobalContainer::IsEventHardMode()) {
-        error = EvtReset(captureEvt, stm);
+    if (evt->GetEventFlag() == RT_EVENT_IPC) {
+        return (dynamic_cast<IpcEvent *>(evt))->IpcEventRecordStarsV2(curStm);
     } else {
-        error = EvtResetSoftwareMode(captureEvt, stm);
+        return EvtRecord(evt, curStm);
     }
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR,
-            "Stream reset capture event failed, stream_id=[%d->%d], error=%d.",
-            stm->Id_(), captureStm->Id_(), error);
-    } else {
-        const Stream * const newCaptureStm = stm->GetCaptureStream();
-        RT_LOG(RT_LOG_DEBUG, "stream_id=[%d->%d], event_id=[%d->%d].",
-            stm->Id_(), newCaptureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
-    }
-    return error;
 }
 
 rtError_t ApiImplDavid::EventReset(Event * const evt, Stream * const stm)
@@ -619,35 +533,6 @@ rtError_t ApiImplDavid::EventReset(Event * const evt, Stream * const stm)
         }
     }
     return EvtReset(evt, curStm);
-}
-
-rtError_t ApiImplDavid::CaptureWaitEvent(Context * const ctx, Stream * const stm, Event * const evt,
-    const uint32_t timeout)
-{
-    Stream *captureStm = nullptr;
-    rtError_t error = GetCaptureStream(ctx, stm, evt, &captureStm);
-    ERROR_RETURN_MSG_INNER(error, "Create capture stream failed, stream_id=%d, event_id=%d, error=%d.",
-        stm->Id_(), evt->EventId_(), error);
-
-    Event *captureEvt = nullptr;
-    error = GetCaptureEvent(stm, evt, &captureEvt);
-    ERROR_RETURN_MSG_INNER(error, "Create capture event failed, stream_id=%d, event_id=%d, error=%d.",
-        stm->Id_(), evt->EventId_(), error);
-
-    COND_RETURN_ERROR_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
-        RT_ERROR_STREAM_CAPTURE_CONFLICT, "Capture event and capture stream is cross-model.");
-    if (GlobalContainer::IsEventHardMode()) {
-        error = EvtWait(captureEvt, stm, timeout);
-    } else {
-        error = EvtWaitSoftwareMode(captureEvt, stm);
-    }
-    ERROR_RETURN_MSG_INNER(error, "Capture stream wait event failed, stream_id=[%d->%d], error=%d.",
-        stm->Id_(), captureStm->Id_(), error);
-    captureEvt->InsertWaitTaskStream(captureStm);
-    Stream * const newCaptureStm = stm->GetCaptureStream();
-    RT_LOG(RT_LOG_DEBUG, "stream_id=[%d->%d], event_id=[%d->%d].",
-        stm->Id_(), newCaptureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
-    return RT_ERROR_NONE;
 }
 
 rtError_t ApiImplDavid::LaunchKernelByArgsWithType(Kernel * const kernel, const uint32_t coreDim, Stream *stm,
@@ -730,9 +615,15 @@ rtError_t ApiImplDavid::StreamWaitEvent(Stream * const stm, Event * const evt, c
             }
         }
     }
-    const rtError_t error = EvtWait(evt, curStm, timeout);
-    COND_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE), error, "Stream wait event failed.");
-    return RT_ERROR_NONE;
+    
+    rtError_t error = RT_ERROR_NONE;
+    if (evt->GetEventFlag() == RT_EVENT_IPC) {
+        error = (dynamic_cast<IpcEvent *>(evt))->IpcEventWaitStarsV2(curStm);
+    } else {
+        error = EvtWait(evt, curStm, timeout);
+    }
+    ERROR_RETURN(error, "Stream wait event failed.");
+    return error;
 }
 
 rtError_t ApiImplDavid::MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax,
@@ -1098,11 +989,8 @@ rtError_t ApiImplDavid::NotifyReset(Notify * const inNotify)
 {
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Stream *curStm = curCtx->DefaultStream_();
+    Stream *curStm = curCtx->GetCtrlSQStream();
     NULL_STREAM_PTR_RETURN_MSG(curStm);
-    COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-                                "Notify reset failed, stream is not in current ctx, device_id=%u, stream_id=%d.",
-                                curStm->Device_()->Id_(), curStm->Id_());
 
     const uint32_t notifyId = inNotify->GetNotifyId();
     const rtError_t error = NtyReset(inNotify, curStm);
@@ -1297,7 +1185,7 @@ rtError_t ApiImplDavid::UbDbSend(rtUbDbInfo_t * const dbInfo, Stream * const stm
 
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "Ub send failed, stream is not in current ctx.");
-    return StreamUbDbSend(dbInfo, curStm);
+    return StreamUbDbSend(dbInfo, curStm, RT_UBDMA_SOURCE_API);
 }
 
 rtError_t ApiImplDavid::UbDirectSend(rtUbWqeInfo_t * const wqeInfo, Stream * const stm)
@@ -1725,15 +1613,15 @@ static rtError_t SetLimitSizeByType(const rtLimitType_t type, const uint32_t val
     Runtime *rt = Runtime::Instance();
     uint32_t alignVal = (val + STACK_PHY_BASE_ALIGN_LEN - 1U) / STACK_PHY_BASE_ALIGN_LEN * STACK_PHY_BASE_ALIGN_LEN;
     switch (type) {
-        case RT_LIMIT_TYPE_SIMT_WARP_STACK_SIZE:
-            rt->SetSimtWarpStkSize(alignVal);
+        case RT_LIMIT_TYPE_SIMT_STACK_SIZE:
+            rt->SetSimtWarpStkSize(alignVal * RT_MAX_THREAD_NUM_PER_WARP);
             break;
         case RT_LIMIT_TYPE_SIMT_DVG_WARP_STACK_SIZE:
             rt->SetSimtDvgWarpStkSize(alignVal);
             break;
         default:
             RT_LOG_OUTER_MSG_INVALID_PARAM(type,
-               std::to_string(RT_LIMIT_TYPE_SIMT_WARP_STACK_SIZE) + " or " + std::to_string(RT_LIMIT_TYPE_SIMT_DVG_WARP_STACK_SIZE));
+               std::to_string(RT_LIMIT_TYPE_SIMT_STACK_SIZE) + " or " + std::to_string(RT_LIMIT_TYPE_SIMT_DVG_WARP_STACK_SIZE));
             return RT_ERROR_DEVICE_LIMIT;
     }
     COND_RETURN_OUT_ERROR_MSG_CALL(((rt->GetSimtWarpStkSize() == 0) && (rt->GetSimtDvgWarpStkSize() == 0)),

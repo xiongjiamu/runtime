@@ -25,7 +25,7 @@
 #include "rt_utest_stub.h"
 #include "task_info.hpp"
 #include "stars_base.hpp"
-#include "config_define.hpp"
+#include "../../../rt_utest_config_define.hpp"
 #include "task_info_base.hpp"
 
 #if defined(__cplusplus)
@@ -944,6 +944,11 @@ drvError_t drvCustomCall(uint32_t devid, uint32_t cmd, void *para)
 }
 
 drvError_t halHostRegister(void *hostPtr, UINT64 size, UINT32 flag, UINT32 devid, void **devPtr)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemHostGetDevPointer(void *srcPtr, UINT32 devid, void **dstPtr)
 {
     return DRV_ERROR_NONE;
 }

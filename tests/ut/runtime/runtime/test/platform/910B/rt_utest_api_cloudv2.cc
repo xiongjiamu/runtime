@@ -241,9 +241,6 @@ TEST_F(RtApiTest, capture_api_08)
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
 
-    uint32_t rtsqDepth = Runtime::macroValue_.rtsqDepth;
-    Runtime::macroValue_.rtsqDepth = 32;
-
     MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
 
     error = rtStreamCreate(&stream, 0);
@@ -263,8 +260,6 @@ TEST_F(RtApiTest, capture_api_08)
 
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
-
-    Runtime::macroValue_.rtsqDepth = rtsqDepth;
 }
 
 TEST_F(RtApiTest, capture_api_09)
@@ -278,9 +273,6 @@ TEST_F(RtApiTest, capture_api_09)
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
     MOCKER_CPP(&CondStreamActive).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
 
-    uint32_t rtsqDepth = Runtime::macroValue_.rtsqDepth;
-    Runtime::macroValue_.rtsqDepth = 32;
-
     MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
 
     error = rtStreamCreate(&stream, 0);
@@ -300,8 +292,6 @@ TEST_F(RtApiTest, capture_api_09)
 
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
-
-    Runtime::macroValue_.rtsqDepth = rtsqDepth;
 }
 
 TEST_F(RtApiTest, capture_api_15)
@@ -1009,12 +999,24 @@ TEST_F(RtApiTest, capture_api_mutil_thread_2)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
+drvError_t halMemHostGetDevPointer_not_support_stub(void *srcPtr, uint32_t devid, void **dstPtr)
+{
+    UNUSED(srcPtr);
+    UNUSED(devid);
+    UNUSED(dstPtr);
+    return DRV_ERROR_NOT_SUPPORT;
+}
+
 TEST_F(RtApiTest, host_register_pinned)
 {
     rtError_t error;
     auto ptr = std::make_unique<uint32_t>();
     uintptr_t value = 0x123U;
     void **devPtr = (void **)&value;
+
+    MOCKER(&halMemHostGetDevPointer)
+        .stubs()
+        .will(invoke(halMemHostGetDevPointer_not_support_stub));
 
     error = rtHostRegisterV2(ptr.get(), sizeof(uint32_t), RT_MEM_HOST_REGISTER_PINNED);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
@@ -1067,6 +1069,9 @@ TEST_F(RtApiTest, host_register_pinned_mapped)
     MOCKER(&halHostRegister)
         .stubs()
         .will(invoke(halHostRegister_stub));
+    MOCKER(&halMemHostGetDevPointer)
+        .stubs()
+        .will(invoke(halMemHostGetDevPointer_not_support_stub));
 
     error = rtHostRegisterV2(ptr.get(), sizeof(uint32_t), RT_MEM_HOST_REGISTER_MAPPED | RT_MEM_HOST_REGISTER_PINNED);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
@@ -1122,6 +1127,9 @@ TEST_F(RtApiTest, host_register_atomic)
     MOCKER(&halHostRegister)
         .stubs()
         .will(invoke(halHostRegister_stub));
+    MOCKER(&halMemHostGetDevPointer)
+        .stubs()
+        .will(invoke(halMemHostGetDevPointer_not_support_stub));
 
     error = rtHostRegisterV2(ptr.get(), sizeof(uint32_t), RT_MEM_HOST_REGISTER_PINNED);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
@@ -1142,6 +1150,9 @@ TEST_F(RtApiTest, host_register_iomemory_readonly)
     MOCKER(&halHostRegister)
         .stubs()
         .will(invoke(halHostRegister_flag_stub));
+    MOCKER(&halMemHostGetDevPointer)
+        .stubs()
+        .will(invoke(halMemHostGetDevPointer_not_support_stub));
 
     auto readOnlyPtr = std::make_unique<uint32_t>();
     void **readOnlyDevPtr = reinterpret_cast<void **>(&value);

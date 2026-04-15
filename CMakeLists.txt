@@ -9,16 +9,14 @@
 # -----------------------------------------------------------------------------------------------------------
 
 cmake_minimum_required(VERSION 3.14)
+include(cmake/fetch_cann_cmake.cmake)
 project (rts)
 
-if(POLICY CMP0135)
-    cmake_policy(SET CMP0135 NEW)
-endif()
+init_cann_project()
 
 set(RUNTIME_DIR "${CMAKE_CURRENT_SOURCE_DIR}" CACHE PATH "Project top directory")
 include(cmake/func.cmake)
-set_common_params("${RUNTIME_DIR}")
-set_runtime_params()
+set_runtime_params("${RUNTIME_DIR}")
 
 if (ENABLE_COV OR ENABLE_UT)
     set(DEFAULT_BUILD_TYPE "Debug")
@@ -34,21 +32,30 @@ if(NOT DEFINED PRODUCT_SIDE)
     set(PRODUCT_SIDE host)
 endif()
 
+# Mark cache entries as consumed even when the current configuration path does not use them.
+set(_cmake_arg_enable_sign "${ENABLE_SIGN}")
+set(_cmake_arg_custom_sign_script "${CUSTOM_SIGN_SCRIPT}")
+set(_cmake_arg_version_info "${VERSION_INFO}")
+
 # third_party
 include(${RUNTIME_DIR}/cmake/third_party/protobuf.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/json.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/acl_compat.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/csec.cmake)
 
+include(version.cmake)
+check_cann_pkg_build_deps("npu-runtime")
+add_cann_version_info_targets()
+
 add_subdirectory(src)
 
 if (ENABLE_COV OR ENABLE_UT)
 
     set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_LIST_DIR}/cmake/modules 
-        ${OPEN_SOURCE_DIR}/cmake/modules
+        ${CANN_3RD_LIB_PATH}/cmake/modules
     )
-    set(CMAKE_PREFIX_PATH ${OPEN_SOURCE_DIR}/json 
-        ${OPEN_SOURCE_DIR}/gtest_shared/lib64/cmake/GTest
+    set(CMAKE_PREFIX_PATH ${CANN_3RD_LIB_PATH}/json 
+        ${CANN_3RD_LIB_PATH}/gtest_shared/lib64/cmake/GTest
         ${ASCEND_INSTALL_PATH}
         ${RUNTIME_DIR}/cmake
     )
@@ -84,7 +91,7 @@ if(ENABLE_DEVICE)
             -DTOOLCHAIN_DIR=${TOOLCHAIN_DIR}
             -DCMAKE_INSTALL_PREFIX=${CMAKE_BINARY_DIR}/device_install
             -DCMAKE_TOOLCHAIN_FILE=${RUNTIME_DIR}/cmake/aarch64-hcc-toolchain.cmake
-            -DOPEN_SOURCE_DIR=${OPEN_SOURCE_DIR}
+            -DCANN_3RD_LIB_PATH=${CANN_3RD_LIB_PATH}
             -DCMAKE_C_AR=${CMAKE_C_AR}
             -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER_}
             -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER_}
@@ -113,24 +120,17 @@ if (TOPLEVEL_PROJECT AND NOT ENABLE_COV AND NOT ENABLE_UT)
     set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
     set(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-${CMAKE_SYSTEM_NAME}")
 
-    set(CPACK_INSTALL_PREFIX "/")
-
     set(CPACK_CMAKE_SOURCE_DIR "${CMAKE_SOURCE_DIR}")
     set(CPACK_CMAKE_BINARY_DIR "${CMAKE_BINARY_DIR}")
     set(CPACK_CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
     set(CPACK_CMAKE_CURRENT_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
-    set(CPACK_ARCH "${TARGET_ARCH}")
     set(CPACK_ENABLE_DEVICE "${ENABLE_DEVICE}")
-    set(CPACK_SET_DESTDIR ON)
     set(CPACK_GENERATOR External)
     set(CPACK_EXTERNAL_PACKAGE_SCRIPT "${CMAKE_SOURCE_DIR}/cmake/makeself.cmake")
     set(CPACK_EXTERNAL_ENABLE_STAGING true)
     set(CPACK_PACKAGE_DIRECTORY "${CMAKE_BINARY_DIR}")
     set(CPACK_MAKESELF_PATH "${MAKESELF_PATH}")
     set(CPACK_PACKAGE_PARAM_NAME "runtime")
-    set(CPACK_VERSION_DEST "${CPACK_CMAKE_BINARY_DIR}/_CPack_Packages/makeself_staging/runtime")
-    set(CPACK_VERSION_SRC "${CPACK_CMAKE_BINARY_DIR}/runtime_version.h")
-    set(CPACK_EXTRA_VERSION_FILES "${CPACK_CMAKE_BINARY_DIR}/cann_version.h")
     set(CPACK_BUILD_MODE "RUN_COPY")
     include(CPack)
 endif()

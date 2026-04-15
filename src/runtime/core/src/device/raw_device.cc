@@ -41,6 +41,7 @@
 #include "device_sq_cq_pool.hpp"
 #include "sq_addr_memory_pool.hpp"
 #include "printf.hpp"
+#include "task_manager.h"
 
 namespace cce {
 namespace runtime {
@@ -66,8 +67,7 @@ RawDevice::RawDevice(const uint32_t devId)
       SSID_(0U),
       TCR_(0U),
       l2buffer_(nullptr),
-      platformConfig_(0U),
-      platformType_(PLATFORM_END),
+      chipType_(CHIP_END),
       onProfEnable_(false),
       tsId_(0U),
       taskFactory_(nullptr),
@@ -213,7 +213,9 @@ rtError_t RawDevice::InitRawDriver()
                            static_cast<uint32_t>(error), deviceId_);
 
     // fix drvMemGetAttribute bug
-    isDrvSupportUserMem_ = NpuDriver::CheckIsSupportFeature(deviceId_, 2); // 2 is FEATURE_SVM_GET_USER_MALLOC_ATTR
+    isDrvSupportUserMem_ = NpuDriver::CheckIsSupportFeature(deviceId_, FEATURE_SVM_GET_USER_MALLOC_ATTR);
+
+    isDrvSupportRegisterQueryAndGetAttr_ = NpuDriver::CheckIsSupportFeature(deviceId_, FEATURE_SVM_MEM_REGISTER_QUERY_AND_GET_ATTR);
 
     driver_ = devDrv;
     return error;
@@ -522,6 +524,8 @@ rtError_t RawDevice::Init()
 
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
 
+    RefreshTaskFuncPointer(chipType);
+
     error = GET_CHIP_FEATURE_SET(chipType, featureSet_);
     ERROR_RETURN_MSG_INNER(error, "Failed to get feature, chipType=%d, device_id=%u, retCode=%#x", chipType,
         deviceId_, static_cast<uint32_t>(error));
@@ -566,19 +570,10 @@ rtError_t RawDevice::Init()
     // get runMode to runMode_
     uint32_t runMode = driver_->GetRunMode();
     SetRunMode(runMode);
-    
-    int64_t hardwareVersion = 0;
-    error = GetHardVerBySocVer(deviceId_, hardwareVersion);
-    ERROR_GOTO_MSG_INNER(error, L2_FREE, "Failed to get device info, device id=%u.", deviceId_);
-    RT_LOG(RT_LOG_INFO, "GetDevInfo, device_id=%u, hardwareVersion=%#x.", deviceId_, hardwareVersion);
     driver_->SetAllocNumaTsSupported();
-
-    platformConfig_ = static_cast<uint32_t>(hardwareVersion);
-    platformType_ = Runtime::Instance()->Config_()->GetPlatformTypeByConfig(platformConfig_);
-    if (platformType_ == PLATFORM_END) {
-        RT_LOG(RT_LOG_WARNING, "fail to get platform type, platformConfig_ = 0x%x", platformConfig_);
-    }
-    GlobalContainer::SetHardwareChipType(GetChipType());
+    chipType_ = chipType;
+    socVersion_ = Runtime::Instance()->GetSocVersion();
+    GlobalContainer::SetHardwareSocVersion(Runtime::Instance()->GetRawSocVersion());
     halCapabilityInfo capabilityInfo;
     error = driver_->GetChipCapability(deviceId_, &capabilityInfo);
     ERROR_GOTO_MSG_INNER(error, L2_FREE, "Failed to init dev capability, retCode=%#x, deviceId=%u.",
@@ -1033,6 +1028,9 @@ rtError_t RawDevice::Start()
 
     error = SetSupportHcomcpuFlag();
     ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "Set support hcom cpu flag failed, retCode=%#x.", static_cast<uint32_t>(error));
+    
+    error = InitCtrlSQ();
+    ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "Ctrl SQ init failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     error = GetStarsVersion();
     ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "Get Stars version failed, retCode=%#x.", static_cast<uint32_t>(error));
@@ -1045,8 +1043,6 @@ rtError_t RawDevice::Start()
     }
 
     InitResource();
-    error = InitCtrlSQ();
-    ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "Ctrl SQ init failed, retCode=%#x.", static_cast<uint32_t>(error));
 
 #ifndef CFG_DEV_PLATFORM_PC
     if (GetDevProperties().ringbufSize != 0) {
@@ -1127,11 +1123,9 @@ void RawDevice::FreeBufferForSqIdMem(void * const addr, void * const para)
 uint64_t RawDevice::AllocSqIdMemAddr(void)
 {
     if (sqIdMemAddrPool_ == nullptr) {
-        sqIdMemAddrPool_ = new (std::nothrow) BufferAllocator(sizeof(uint64_t), SQ_ID_MEM_POOL_INIT_COUNT,
-                                                              Runtime::macroValue_.maxAllocStreamNum,
-                                                              BufferAllocator::LINEAR,
-                                                              &MallocBufferForSqIdMem,
-                                                              &FreeBufferForSqIdMem, this);
+        sqIdMemAddrPool_ = new (std::nothrow) BufferAllocator(
+            sizeof(uint64_t), SQ_ID_MEM_POOL_INIT_COUNT, GetDevProperties().maxAllocStreamNum, BufferAllocator::LINEAR,
+            &MallocBufferForSqIdMem, &FreeBufferForSqIdMem, this);
         COND_RETURN_WARN(sqIdMemAddrPool_ == nullptr, RT_ERROR_MEMORY_ALLOCATION, "alloc sq mem pool failed");
     }
     auto id = sqIdMemAddrPool_->AllocId(true);
@@ -1544,7 +1538,7 @@ rtError_t RawDevice::DatadumpInfoLoad(const void * const dumpInfo, const uint32_
 
 rtError_t RawDevice::AllocMemForSqVirtualArr()
 {
-    const uint64_t allocSize = static_cast<uint64_t>(Runtime::macroValue_.rtsqDepth * sizeof(uint64_t));
+    const uint64_t allocSize = static_cast<uint64_t>(GetDevProperties().rtsqDepth * sizeof(uint64_t));
     rtError_t error = driver_->DevMemAlloc(&sqVirtualArrBaseAddr_, allocSize, RT_MEMORY_DDR, deviceId_);
     ERROR_RETURN_MSG_INNER(error, "Device mem alloc for sq virtual addr failed, retCode=%#x, deviceId=%u, "
                                   "size = %#" PRIx64 "(bytes).", static_cast<uint32_t>(error), deviceId_, allocSize);
@@ -1668,6 +1662,15 @@ Stream* RawDevice::GetCtrlStream(Stream * const stream) const
         && (CtrlStream_() != nullptr)) {
         return CtrlStream_();
     } else if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ) && (ctrlSQ_.get() != nullptr)) {
+        return GetCtrlSQ().GetStream();
+    } else {
+        return stream;
+    }
+}
+
+Stream* RawDevice::GetCtrlSQStream(Stream * const stream) const
+{
+    if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ) && (ctrlSQ_.get() != nullptr)) {
         return GetCtrlSQ().GetStream();
     } else {
         return stream;
@@ -1952,8 +1955,8 @@ rtError_t RawDevice::GetStarsVersion()
     if (!IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_GET_STARS_VERSION)) {
         return RT_ERROR_NONE;
     }
-
-    COND_RETURN_INFO(primaryStream_ == nullptr, RT_ERROR_NONE, "primary stream is null");
+    Stream* stream = GetCtrlStream(PrimaryStream_());
+    COND_RETURN_INFO(stream == nullptr, RT_ERROR_NONE, "primary stream is null");
 
     rtError_t error = RT_ERROR_NONE;
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_TS_COMMON_CPU)) {
@@ -1963,9 +1966,9 @@ rtError_t RawDevice::GetStarsVersion()
             SetTschVersion(tsfwVersion);
         }
     } else {
-        error = primaryStream_->GetStarsVersion();
+        error = stream->GetStarsVersion();
     }
-    RT_LOG(RT_LOG_INFO, "send alloc get stars version task, stream_id=%d, retCode:%d", primaryStream_->Id_(), error);
+    RT_LOG(RT_LOG_INFO, "send alloc get stars version task, stream_id=%d, retCode:%d", stream->Id_(), error);
     return error;
 #else
     return RT_ERROR_NONE;
@@ -2463,6 +2466,35 @@ void RawDevice::PollEndGraphNotifyInfo()
         } else {
             ++it;
         }
+    }
+
+    captureModelExeInfoLock_.unlock();
+}
+
+void RawDevice::PollEndGraphNotifyInfoByModelId(const uint32_t modelId)
+{
+    captureModelExeInfoLock_.lock();
+    std::shared_ptr<Stream> exeStream = nullptr;
+    uint32_t streamId = 0U;
+    for (auto it = captureModelExeInfoMap_.begin(); it != captureModelExeInfoMap_.end();) {
+        Model* model;
+        std::tie(streamId, model) = it->first;
+        COND_PROC((model->Id_() != modelId),
+            ++it;
+            continue;);
+        rtError_t ret = GetStreamSqCqManage()->GetStreamSharedPtrById(streamId, exeStream);
+        COND_PROC(((ret != RT_ERROR_NONE) || (exeStream == nullptr)),
+            it = captureModelExeInfoMap_.erase(it);
+            break;);
+
+        std::list<uint32_t>& sqePosList = it->second;
+        bool isAlreadyExecuted = JudgeIsEndGraphNotifyWaitExecuted(exeStream.get(), model, sqePosList);
+        exeStream.reset();
+        if (isAlreadyExecuted) {
+            it = captureModelExeInfoMap_.erase(it);
+        }
+
+        break;
     }
 
     captureModelExeInfoLock_.unlock();

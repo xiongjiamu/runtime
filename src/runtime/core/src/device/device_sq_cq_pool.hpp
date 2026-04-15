@@ -14,6 +14,7 @@
 #include <mutex>
 #include "base.hpp"
 #include "driver.hpp"
+#include "stream_sqcq_manage.hpp"
 
 namespace cce {
 namespace runtime {
@@ -33,6 +34,7 @@ public:
     rtError_t Init(void) const;
     void PreAllocSqCq(void);
     rtError_t AllocSqCq(const uint32_t allcocNum, rtDeviceSqCqInfo_t * const sqCqList);
+    rtError_t AllocSqCqForAutoSplit(rtDeviceSqCqInfo_t * const sqCqInfo);
 
     // Release sqcqs in bulk, only releasing them to the pool;
     // actual resources are not released to the driver, making it convenient for future requests of sqcqs.
@@ -56,6 +58,7 @@ public:
         const std::list<rtDeviceSqCqInfo_t>::iterator end) const;
 
 private:
+    void FillStreamAttrSimt(rtStreamInfoExMsg_t &infoEX) const;
     Device *device_;
     std::mutex deviceSqCqLock_;
     std::list<rtDeviceSqCqInfo_t> deviceSqCqFreeList_;

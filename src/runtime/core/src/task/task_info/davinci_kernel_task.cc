@@ -414,26 +414,6 @@ void SetResultForDavinciTask(TaskInfo* taskInfo, const void *const data, const u
            payLoad, highTaskId, deviceId, retCode, taskId, streamId);
 }
 
-void ShowDavinciTaskMixDebug(const rtFftsPlusMixAicAivCtx_t * const fftsCtx)
-{
-    if (CheckLogLevel(static_cast<int32_t>(RUNTIME), DLOG_INFO) == 0) {
-        return;
-    }
-
-    const uint32_t * const buf = RtPtrToPtr<const uint32_t *>(fftsCtx);
-    RT_LOG(RT_LOG_INFO, "The DavinciTask Mix context-buf:"
-        "%#010x, %#010x, %#010x, %#010x, %#010x, %#010x, %#010x, %#010x, "
-        "%#010x, %#010x, %#010x, %#010x, %#010x, %#010x, %#010x, %#010x, "
-        "%#010x, %#010x, %#010x, %#010x, %#010x, %#010x, %#010x, %#010x, "
-        "%#010x, %#010x, %#010x, %#010x, %#010x, %#010x, %#010x, %#010x, ",
-        buf[0], buf[1], buf[2], buf[3], buf[4], buf[5], buf[6], buf[7],
-        buf[8], buf[9], buf[10], buf[11], buf[12], buf[13], buf[14], buf[15],
-        buf[16], buf[17], buf[18], buf[19], buf[20], buf[21], buf[22], buf[23],
-        buf[24], buf[25], buf[26], buf[27], buf[28], buf[29], buf[30], buf[31]);
-
-    return;
-}
-
 void SetPcTrace(TaskInfo *taskInfo, std::shared_ptr<PCTrace> pcTracePtr)
 {
     taskInfo->pcTrace = std::move(pcTracePtr);
@@ -479,145 +459,6 @@ uint16_t GetAICpuQos(const TaskInfo * const taskInfo)
     return taskInfo->stream->Device_()->GetTsdQos();
 }
 
-
-void FillFftsPlusMixSqeSubtask(const AicTaskInfo *taskInfo, uint8_t *const subtype)
-{
-    *subtype = 0U;
-    switch (taskInfo->kernel->GetMixType()) {
-        case MIX_AIC:
-            *subtype = RT_CTX_TYPE_MIX_AIC;
-            break;
-        case MIX_AIV:
-            *subtype = RT_CTX_TYPE_MIX_AIV;
-            break;
-        case MIX_AIC_AIV_MAIN_AIC:
-            *subtype = RT_CTX_TYPE_MIX_AIC;
-            break;
-        case MIX_AIC_AIV_MAIN_AIV:
-            *subtype = RT_CTX_TYPE_MIX_AIV;
-            break;
-        default:
-            break;
-    }
-    return;
-}
-
-void FillFftsMixSqeForDavinciTask(TaskInfo* taskInfo, rtStarsSqe_t *const command, uint32_t minStackSize, rtError_t copyRet)
-{
-    rtFftsPlusSqe_t *sqe = &(command->fftsPlusSqe);
-    AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
-    Stream * const stm = taskInfo->stream;
-    Device *dev = stm->Device_();
-    uint64_t stackSize = KERNEL_STACK_SIZE_32K;
-    uint64_t stackPhyBase = RtPtrToValue(dev->GetStackPhyBase32k());
-    Program *programPtr = nullptr;
-    const Kernel *kernelPtr = aicTaskInfo->kernel;
-    if (kernelPtr != nullptr) {
-        programPtr = kernelPtr->Program_();
-        if (programPtr != nullptr) {
-            stackSize = programPtr->GetStackSize();
-            RT_LOG(
-                RT_LOG_INFO, "kernelNames_=%s, stackSize=%lu.", programPtr->GetKernelNamesBuffer().c_str(), stackSize);
-        }
-    }
-
-    if (likely(minStackSize == 0)) {
-        if (stackSize == KERNEL_STACK_SIZE_16K) {
-            stackPhyBase = RtPtrToValue(dev->GetStackPhyBase16k());
-        }
-        RT_LOG(RT_LOG_INFO, "stackSize=%uByte, stackPhyBase=%#llx", stackSize, stackPhyBase);
-    } else {
-        if (minStackSize <= KERNEL_STACK_SIZE_32K) {
-            stackPhyBase = RtPtrToValue(dev->GetStackPhyBase32k());
-            stackSize = KERNEL_STACK_SIZE_32K;
-        } else {
-            stackPhyBase = RtPtrToValue(dev->GetCustomerStackPhyBase());
-            stackSize = Runtime::Instance()->GetDeviceCustomerStackSize();
-        }
-        RT_LOG(RT_LOG_INFO,
-            "minStackSize=%uByte, stackSize=%uByte, stackPhyBase=%#llx",
-            minStackSize,
-            stackSize,
-            stackPhyBase);
-    }
-
-    for (size_t i = 0LU; i < (sizeof(sqe->reserved16) / sizeof(sqe->reserved16[0])); i++) {
-        sqe->reserved16[i] = 0U;
-    }
-    rtStarsFftsPlusHeader_t *sqeHeader = RtPtrToPtr<rtStarsFftsPlusHeader_t *>(&(sqe->sqeHeader));
-    sqeHeader->type = 0U;
-    // if h2d copy fail, change sqe type to 63 STARS_SQE_TYPE_INVALID
-    if (copyRet != RT_ERROR_NONE) {
-        sqeHeader->type = 63U;
-    }
-    sqeHeader->ie = 0U;
-    sqeHeader->preP = 0U;
-    sqeHeader->postP = 0U;
-    if ((aicTaskInfo->comm.kernelFlag & RT_KERNEL_DUMPFLAG) != 0U) {
-        if (stm->IsOverflowEnable()) {
-            sqeHeader->preP = RT_STARS_SQE_INT_DIR_TO_TSCPU;
-        }
-        sqeHeader->postP = RT_STARS_SQE_INT_DIR_TO_TSCPU;
-        sqe->reserved16[1U] = sqe->reserved16[1U] | SQE_BIZ_FLAG_DATADUMP;
-    }
-    if ((stm->IsDebugRegister() && (!stm->GetBindFlag()))) {
-        sqeHeader->postP = RT_STARS_SQE_INT_DIR_TO_TSCPU;
-    }
-    sqeHeader->wrCqe = stm->GetStarsWrCqeFlag();
-
-    sqeHeader->rtStreamId = static_cast<uint16_t>(stm->Id_());
-    sqeHeader->taskId = taskInfo->id;
-    sqeHeader->overflowEn = stm->IsOverflowEnable();
-    sqeHeader->blockDim = aicTaskInfo->comm.dim;
-    sqe->fftsType = RT_FFTS_PLUS_TYPE;
-    sqe->kernelCredit = static_cast<uint8_t>(GetAicoreKernelCredit(aicTaskInfo->timeout));
-    FillFftsPlusMixSqeSubtask(aicTaskInfo, &sqe->subType);
-    const Stream *dsaStm = stm->Device_()->TsFFtsDsaStream_();
-
-    uint16_t dsaSqId = 0U;
-    if (dsaStm != nullptr) {
-        dsaSqId = static_cast<uint16_t>(dsaStm->GetSqId());
-    }
-
-    sqe->dsaSqId = dsaSqId;
-    sqe->totalContextNum = 1U;
-    sqe->readyContextNum = 1U;
-    sqe->preloadContextNum = 1U;
-    sqe->stackPhyBaseL = static_cast<uint32_t>(stackPhyBase);
-    sqe->stackPhyBaseH = static_cast<uint32_t>(stackPhyBase >> UINT32_BIT_NUM);
-    const uint64_t devMemAddr = RtPtrToValue(aicTaskInfo->descAlignBuf);
-    sqe->contextAddressBaseL = static_cast<uint32_t>(devMemAddr);
-    sqe->contextAddressBaseH =
-        (static_cast<uint32_t>(devMemAddr >> UINT32_BIT_NUM)) & MASK_17_BIT;
-
-    if (Runtime::Instance()->GetL2CacheProfFlag()) {
-        sqeHeader->postP = RT_STARS_SQE_INT_DIR_TO_TSCPU;
-        sqe->reserved16[1U] = sqe->reserved16[1U] | SQE_BIZ_FLAG_L2CACHE;
-    }
-
-    if ((!stm->GetBindFlag()) && (Runtime::Instance()->GetBiuperfProfFlag())) {
-        if (sqeHeader->postP == RT_STARS_SQE_INT_DIR_TO_TSCPU) {
-            RT_LOG(RT_LOG_WARNING, "post-p has already be set, service scenarios conflict.");
-        } else {
-            sqeHeader->preP = RT_STARS_SQE_INT_DIR_TO_TSCPU;
-            sqeHeader->postP = RT_STARS_SQE_INT_DIR_TO_TSCPU;
-            sqe->reserved16[1U] = sqe->reserved16[1U] | SQE_BIZ_FLAG_BIUPERF;
-        }
-    }
-
-    if (programPtr != nullptr && programPtr->IsDcacheLockOp()) {
-        sqeHeader->postP = RT_STARS_SQE_INT_DIR_TO_TSCPU;
-        sqe->subType = RT_STARS_DCACHE_LOCK_OP;
-    }
-
-    RT_LOG(RT_LOG_INFO, "kernelFlag=%d, l2CacheProfFlag=%d, bindFlag=%d, biuperfProfFlag=%d, postP=%u, subType=0x%x, "
-        "kernelCredit=%u",
-        aicTaskInfo->comm.kernelFlag, Runtime::Instance()->GetL2CacheProfFlag(), stm->GetBindFlag(),
-        Runtime::Instance()->GetBiuperfProfFlag(), sqeHeader->postP, sqe->subType, sqe->kernelCredit);
-
-    PrintSqe(command, "MixTask");
-    return;
-}
 
 static QosMasterType GetQosMasterTypeForCtx(const rtFftsPlusMixAicAivCtx_t *fftsCtx)
 {
@@ -921,7 +762,7 @@ void ConstructAICpuSqeForDavinciTask(TaskInfo* taskInfo, rtStarsSqe_t *const com
         ((sqe->kernel_type == KERNEL_TYPE_AICPU_KFC) || (sqe->kernel_type == KERNEL_TYPE_CUSTOM_KFC));
     const bool isNeedNoTimeout = ((aicpuTaskInfo->timeout > RUNTIME_DAVINCI_MAX_TIMEOUT) && isSupportTimeout) ||
         (aicpuTaskInfo->timeout == MAX_UINT64_NUM);
-    sqe->kernel_credit = isNeedNoTimeout ? 0xFFU : static_cast<uint8_t>(GetAicpuKernelCredit(aicpuTaskInfo->timeout));
+    sqe->kernel_credit = isNeedNoTimeout ? RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT : static_cast<uint8_t>(GetAicpuKernelCredit(aicpuTaskInfo->timeout));
 
     // old tsagent not suport config aicpu timeout  to  0xFF
     sqe->kernel_credit = (isNeedNoTimeout && (!isNewVersion)) ? RT_STARS_MAX_KERNEL_CREDIT : sqe->kernel_credit;
@@ -1641,44 +1482,6 @@ void PrintErrorInfoForDavinciTask(TaskInfo* taskInfo, const uint32_t devId)
             HandleSimtPrintErrorInfo(dev); 
         }
     }
-}
-
-void PrintErrorInfoForCmoTask(TaskInfo* taskInfo, const uint32_t devId)
-{
-    const auto dev = taskInfo->stream->Device_();
-    CmoAddrTaskInfo *cmoAddrTaskInfo = &(taskInfo->u.cmoAddrTaskInfo);
-    Stream * const stream = taskInfo->stream;
-    const int32_t streamId = stream->Id_();
-    const uint32_t taskId = taskInfo->id;
-    if (stream->Model_() == nullptr) {
-        return;
-    }
-
-    void *hostMemSrc = nullptr;
-    constexpr uint64_t rtCmoAddrInfoSize = sizeof(rtCmoAddrInfo);
-    rtError_t error = dev->Driver_()->HostMemAlloc(&hostMemSrc, rtCmoAddrInfoSize, dev->Id_());
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Malloc host memory for args failed, retCode=%#x", static_cast<uint32_t>(error));
-        return;
-    }
-    error = dev->Driver_()->MemCopySync(hostMemSrc, rtCmoAddrInfoSize,
-        cmoAddrTaskInfo->cmoAddrInfo, rtCmoAddrInfoSize, RT_MEMCPY_DEVICE_TO_HOST);
-    if (error != RT_ERROR_NONE) {
-        (void)dev->Driver_()->HostMemFree(hostMemSrc);
-        RT_LOG(RT_LOG_ERROR, "Memcpy failed, size=%lu(bytes), type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x",
-            rtCmoAddrInfoSize, static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST), static_cast<uint32_t>(error));
-        return;
-    }
-
-    const uint32_t * const cmd = RtPtrToPtr<const uint32_t * const>(hostMemSrc);
-    RT_LOG(RT_LOG_ERROR, "Sdma for CmoAddrTask in model stream execute failed, device_id=%u, stream_id=%d, task_id=%u",
-        devId, streamId, taskId);
-    for (size_t i = 0UL; i < (sizeof(rtCmoAddrInfo) / sizeof(uint32_t)); i += 8U) {
-        RT_LOG(RT_LOG_ERROR, "%s: %08x %08x %08x %08x %08x %08x %08x %08x", "rtCmoAddrInfo",
-            cmd[i], cmd[i + 1U], cmd[i + 2U], cmd[i + 3U], cmd[i + 4U], cmd[i + 5U], cmd[i + 6U],
-            cmd[i + 7U]);
-    }
-    (void)dev->Driver_()->HostMemFree(hostMemSrc);
 }
 
 bool CheckErrPrint(const uint32_t errorCode)

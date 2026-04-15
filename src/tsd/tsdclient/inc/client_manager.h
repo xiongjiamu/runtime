@@ -12,7 +12,7 @@
 
 #include <mmpa/mmpa_api.h>
 #include <atomic>
-#include "inc/internal_api.h"
+#include "tsd_util_func.h"
 #include "proto/tsd_message.pb.h"
 #include "tsd/status.h"
 #include "tsd/tsd_client.h"
@@ -29,7 +29,6 @@ enum class RunningMode {
     UNSET_MODE = 0,
     PROCESS_MODE,
     THREAD_MODE,
-    AICPU_THREAD_MODE,
 };
 
 typedef enum tagChipType {
@@ -45,6 +44,7 @@ typedef enum tagChipType {
     CHIP_ASCEND_950 = 15,
     CHIP_CLOUD_V5 = 16,
     CHIP_MC62CM12A = 17,  /* MC62CM12A */
+    CHIP_MC32DM11A = 18,  /* CHIP_MC32DM11A */
     CHIP_END
 } ChipType_t;
 
@@ -161,11 +161,7 @@ public:
  
     static uint32_t GetPlatInfoChipType();
 
-    virtual TSD_StatusT NotifyPmToStartTsdaemon() = 0;
-
     virtual TSD_StatusT ProcessCloseSubProcList(const ProcStatusParam *closeList, const uint32_t listSize) = 0;
-
-    static TSD_StatusT GetDriverVersion(uint64_t *driverVersion);
 
     static bool IsNumeric(const std::string& str);
 
@@ -230,7 +226,6 @@ private:
     ClientManager &operator=(ClientManager &) = delete;
     ClientManager &operator=(ClientManager &&) = delete;
     bool GetPackagePath(std::string &packagePath, const uint32_t packageType) const;
-    static bool ResetClientManagerByConfig(RunningMode &runningMode);
     bool CheckPackageExistsOnce(const uint32_t packageType);
     std::string packagePattern_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_MAX)];
 };

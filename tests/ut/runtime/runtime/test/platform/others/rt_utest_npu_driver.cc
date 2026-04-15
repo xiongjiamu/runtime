@@ -17,7 +17,6 @@
 #include "runtime/dev.h"
 #include "runtime/mem.h"
 #include "runtime.hpp"
-#include "config.hpp"
 #include "cmodel_driver.h"
 #include "raw_device.hpp"
 #include "thread_local_container.hpp"
@@ -25,6 +24,8 @@
 
 using namespace testing;
 using namespace cce::runtime;
+
+DVresult drvMemGetAttribute_9(DVdeviceptr vptr, struct DVattribute *attr);
 
 class NpuDriverTest : public testing::Test
 {
@@ -57,6 +58,7 @@ protected:
     static void SetUpTestCase()
     {
         (void)rtSetSocVersion("Ascend910");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetChipType(CHIP_CLOUD);
         GlobalContainer::SetRtChipType(CHIP_CLOUD);
@@ -69,8 +71,8 @@ protected:
     {
         rtDeviceReset(0);
         (void)rtSetSocVersion("");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         std::cout<<"Driver test start end"<<std::endl;
-
     }
 
     virtual void SetUp()
@@ -92,6 +94,7 @@ protected:
     {
         GlobalMockObject::reset();
         (void)rtSetSocVersion("Ascend610");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         ((Runtime *)Runtime::Instance())->SetDisableThread(true);       // Recover.
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetChipType(CHIP_ADC);
@@ -105,6 +108,7 @@ protected:
     {
         rtDeviceReset(0);
         (void)rtSetSocVersion("");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         ((Runtime *)Runtime::Instance())->SetDisableThread(false);      // Recover.
         std::cout<<"Driver test start end"<<std::endl;
     }
@@ -127,6 +131,7 @@ protected:
     static void SetUpTestCase()
     {
         (void)rtSetSocVersion("Hi3796CV300ES");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetChipType(CHIP_LHISI);
     GlobalContainer::SetRtChipType(CHIP_LHISI);
@@ -139,8 +144,8 @@ protected:
     {
         rtDeviceReset(0);
         (void)rtSetSocVersion("");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         std::cout<<"Driver test start end"<<std::endl;
-
     }
 
     virtual void SetUp()
@@ -159,6 +164,7 @@ class NpuDriverTest5 : public testing::Test {
  protected:
   static void SetUpTestCase() {
     (void)rtSetSocVersion("Ascend310P3");
+    ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     rtInstance->SetChipType(CHIP_DC);
     GlobalContainer::SetRtChipType(CHIP_DC);
@@ -169,6 +175,7 @@ class NpuDriverTest5 : public testing::Test {
   static void TearDownTestCase() {
     rtDeviceReset(0);
     (void)rtSetSocVersion("");
+    ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
     std::cout << "Driver test start end" << std::endl;
   }
 
@@ -361,6 +368,38 @@ TEST_F(NpuDriverTest, memory_attributes_fail)
 
     error = rawDrv->PointerGetAttributes(&attributes,NULL);
     EXPECT_NE(error, RT_ERROR_NONE);
+
+    delete rawDrv;
+}
+
+TEST_F(NpuDriverTest, memory_attributes_user_register)
+{
+    NpuDriver *rawDrv = new NpuDriver();
+    rtPointerAttributes_t ptrAttr = {};
+    rtPtrAttributes_t locationAttr = {};
+    rtMemLocationType location = RT_MEMORY_LOC_MAX;
+    rtMemLocationType realLocation = RT_MEMORY_LOC_MAX;
+    uint32_t dummy = 0U;
+    const void *ptr = &dummy;
+
+    MOCKER(drvMemGetAttribute)
+        .stubs()
+        .will(invoke(drvMemGetAttribute_9));
+
+    rtError_t error = rawDrv->PointerGetAttributes(&ptrAttr, ptr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(ptrAttr.memoryType, RT_MEMORY_TYPE_USER);
+    EXPECT_EQ(ptrAttr.locationType, RT_MEMORY_LOC_HOST);
+
+    error = rawDrv->PtrGetAttributes(ptr, &locationAttr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(locationAttr.location.type, RT_MEMORY_LOC_HOST);
+    EXPECT_EQ(locationAttr.location.id, 0U);
+
+    error = rawDrv->PtrGetRealLocation(ptr, location, realLocation);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(location, RT_MEMORY_LOC_HOST);
+    EXPECT_EQ(realLocation, RT_MEMORY_LOC_HOST);
 
     delete rawDrv;
 }
@@ -4072,6 +4111,11 @@ DVresult drvMemGetAttribute_1(DVdeviceptr vptr, struct DVattribute *attr)
 DVresult drvMemGetAttribute_2(DVdeviceptr vptr, struct DVattribute *attr)
 {
     attr->memType = DV_MEM_LOCK_HOST;
+    return DRV_ERROR_NONE;
+}
+DVresult drvMemGetAttribute_9(DVdeviceptr vptr, struct DVattribute *attr)
+{
+    attr->memType = DV_MEM_USER_REGISTER;
     return DRV_ERROR_NONE;
 }
 TEST_F(NpuDriverTest, host_register_06)

@@ -261,13 +261,13 @@ remove_stub_softlink() {
 filelist_remove_acl_empty_headers() {
     local curpath=$(dirname $(readlink -f "$0"))
     chmod u+w "$curpath" "$curpath/filelist.csv" 2> /dev/null
-    sed -i 's/.*\/include\/external\/acl\/\(acl_base_mdl\|acl_mdl\|acl_op\)\.h/# &/' $curpath/filelist.csv
+    sed -i 's/.*\/include\/acl\/\(acl_base_mdl\|acl_mdl\|acl_op\)\.h/# &/' $curpath/filelist.csv
 }
 
 filelist_recover_acl_empty_headers() {
     local curpath=$(dirname $(readlink -f "$0"))
     chmod u+w "$curpath" "$curpath/filelist.csv" 2> /dev/null
-    sed -i 's/^# \(.*\/include\/external\/acl\/\(acl_base_mdl\|acl_mdl\|acl_op\)\.h\)/\1/' $curpath/filelist.csv
+    sed -i 's/^# \(.*\/include\/acl\/\(acl_base_mdl\|acl_mdl\|acl_op\)\.h\)/\1/' $curpath/filelist.csv
 }
 
 filelist_update() {
@@ -276,6 +276,8 @@ filelist_update() {
     if [ -f "$install_dir/share/info/ge-executor/version.info" ] && \
        [ -f "$install_dir/share/info/ge-executor/ascend_install.info" ]; then # if ge-executor package installed
         filelist_remove_acl_empty_headers
+        find . -maxdepth 5 -type f \( -name "acl_mdl.h" -o -name "acl_op.h" -o -name "acl_base_mdl.h" \) -print0 2>/dev/null | \
+            xargs -0 rm -f 2>/dev/null
     elif [ "$stage" = "uninstall" ]; then
         filelist_recover_acl_empty_headers
     fi

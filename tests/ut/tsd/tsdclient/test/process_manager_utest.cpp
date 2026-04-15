@@ -13,7 +13,6 @@
 #include "tsd/status.h"
 #define private public
 #define protected public
-#include "inc/process_util_common.h"
 #include "inc/package_process_config.h"
 #include "inc/client_manager.h"
 #include "inc/process_mode_manager.h"
@@ -1105,7 +1104,7 @@ TEST_F(ProcessManagerTest, LoadCannHsPkgToDeviceSuccess)
 
     MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface).stubs().will(returnValue(true));
     std::string hashVal = "12345";
-    MOCKER_CPP(&ProcessUtilCommon::CalFileSha256HashValue).stubs().will(returnValue(hashVal));
+    MOCKER(CalFileSha256HashValue).stubs().will(returnValue(hashVal));
     MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&HdcClient::SendMsg, tsd::TSD_StatusT(HdcClient::*)(const uint32_t, const HDCMessage&, const bool))
         .stubs().will(returnValue(tsd::TSD_OK));
@@ -1159,7 +1158,7 @@ TEST_F(ProcessManagerTest, LoadCannHsPkgToDeviceSendFileFailed)
     MOCKER(drvHdcSendFileV2).stubs().will(returnValue(1));
     MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface).stubs().will(returnValue(true));
     std::string hashVal = "12345";
-    MOCKER_CPP(&ProcessUtilCommon::CalFileSha256HashValue).stubs().will(returnValue(hashVal));
+    MOCKER(CalFileSha256HashValue).stubs().will(returnValue(hashVal));
     MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&HdcClient::SendMsg, tsd::TSD_StatusT(HdcClient::*)(const uint32_t, const HDCMessage&, const bool))
         .stubs().will(returnValue(tsd::TSD_OK));
@@ -1183,7 +1182,7 @@ TEST_F(ProcessManagerTest, LoadCannHsPkgToDeviceRspFail)
 
     MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface).stubs().will(returnValue(true));
     std::string hashVal = "123456";
-    MOCKER_CPP(&ProcessUtilCommon::CalFileSha256HashValue).stubs().will(returnValue(hashVal));
+    MOCKER(CalFileSha256HashValue).stubs().will(returnValue(hashVal));
     MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&HdcClient::SendMsg, tsd::TSD_StatusT(HdcClient::*)(const uint32_t, const HDCMessage&, const bool))
         .stubs().will(returnValue(tsd::TSD_OK));
@@ -1208,7 +1207,7 @@ TEST_F(ProcessManagerTest, LoadCannHsPkgToDeviceInitClientFail)
     MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(1U));
     MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface).stubs().will(returnValue(true));
     std::string hashVal = "123456";
-    MOCKER_CPP(&ProcessUtilCommon::CalFileSha256HashValue).stubs().will(returnValue(hashVal));
+    MOCKER(CalFileSha256HashValue).stubs().will(returnValue(hashVal));
     MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&HdcClient::SendMsg, tsd::TSD_StatusT(HdcClient::*)(const uint32_t, const HDCMessage&, const bool))
         .stubs().will(returnValue(tsd::TSD_OK));
@@ -1610,15 +1609,6 @@ TEST_F(ProcessManagerTest, GetSubProcListStatus)
     pidInfo.procType = TSD_SUB_PROC_COMPUTE;
     auto ret = processModeManager.GetSubProcListStatus(&pidInfo, 1U);
     EXPECT_EQ(ret, tsd::TSD_OK);
-    GlobalMockObject::verify();
-}
-
-TEST_F(ProcessManagerTest, GetCurDriverPkgVersion_03)
-{
-    ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER(&halGetAPIVersion).stubs().will(returnValue(1));
-    auto ret = processModeManager.GetCurDriverPkgVersion(0UL);
-    EXPECT_EQ(ret, TSD_INTERNAL_ERROR);
     GlobalMockObject::verify();
 }
 
@@ -2500,18 +2490,6 @@ TEST_F(ProcessManagerTest, GetHdcConctStatus_002)
     EXPECT_EQ(hdcSessStat, HDC_SESSION_STATUS_CLOSE);
 }
 
-TEST_F(ProcessManagerTest, GetCurDriverPkgVersion_VersionNok)
-{
-    uint64_t result = 0;
-    uint64_t *ptr = &result;
-    uint64_t ptrRes = static_cast<uint64_t>((reinterpret_cast<uintptr_t>(ptr)));
-    ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ClientManager::GetDriverVersion).stubs().will(returnValue(1));
-    auto ret = processModeManager.GetCurDriverPkgVersion(ptrRes);
-    EXPECT_EQ(ret, TSD_INTERNAL_ERROR);
-    GlobalMockObject::verify();
-}
-
 TEST_F(ProcessManagerTest, SaveDeviceCheckCode_normalpackage)
 {
     HDCMessage msg;
@@ -2748,7 +2726,7 @@ TEST_F(ProcessManagerTest, LoadPackageToDeviceByConfig_failed)
         .stubs()
         .will(returnValue(true));
     std::string hashcode = "12345666";
-    MOCKER_CPP(&ProcessUtilCommon::CalFileSha256HashValue)
+    MOCKER(CalFileSha256HashValue)
         .stubs()
         .will(returnValue(hashcode));
     MOCKER_CPP(&ProcessModeManager::IsCommonSinkHostAndDevicePkgSame).stubs().will(returnValue(false));
@@ -2911,7 +2889,7 @@ TEST_F(ProcessManagerTest, LoadPackageToDeviceByConfig_not_support_load)
         .stubs()
         .will(returnValue(false));
     std::string hashcode = "12345666";
-    MOCKER_CPP(&ProcessUtilCommon::CalFileSha256HashValue)
+    MOCKER(CalFileSha256HashValue)
         .stubs()
         .will(returnValue(hashcode));
     MOCKER_CPP(&ProcessModeManager::IsCommonSinkHostAndDevicePkgSame).stubs().will(returnValue(false));
@@ -2946,7 +2924,7 @@ TEST_F(ProcessManagerTest, LoadPackageToDeviceByConfig_hash_code_same)
         .stubs()
         .will(returnValue(true));
     std::string hashcode = "12345666";
-    MOCKER_CPP(&ProcessUtilCommon::CalFileSha256HashValue)
+    MOCKER(CalFileSha256HashValue)
         .stubs()
         .will(returnValue(hashcode));
     MOCKER_CPP(&ProcessModeManager::IsCommonSinkHostAndDevicePkgSame).stubs().will(returnValue(true));
@@ -2981,7 +2959,7 @@ TEST_F(ProcessManagerTest, LoadPackageToDeviceByConfig_load_finish)
         .stubs()
         .will(returnValue(true));
     std::string hashcode = "12345666";
-    MOCKER_CPP(&ProcessUtilCommon::CalFileSha256HashValue)
+    MOCKER(CalFileSha256HashValue)
         .stubs()
         .will(returnValue(hashcode));
     MOCKER_CPP(&ProcessModeManager::IsCommonSinkHostAndDevicePkgSame).stubs().will(returnValue(false));
@@ -3023,4 +3001,15 @@ TEST_F(ProcessManagerTest, GetShortSocVersion_GetPlatformInfos_Failed)
     std::string shortSocVersion;
     const auto ret = processModeManager.GetShortSocVersion(shortSocVersion);
     EXPECT_EQ(ret, false);
+}
+
+TEST_F(ProcessManagerTest, GetDriverVersion)
+{
+    uint64_t result = 1UL;
+    uint64_t *ptr = &result;
+    uint64_t ptrRes = static_cast<uint64_t>((reinterpret_cast<uintptr_t>(ptr)));
+    ProcessModeManager processModeManager(deviceId, 0);
+    EXPECT_TRUE(processModeManager.UseStoredCapabityInfo(TSD_CAPABILITY_DRIVER_VERSION, ptrRes));
+    EXPECT_EQ(result, 0UL);
+    GlobalMockObject::verify();
 }

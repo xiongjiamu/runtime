@@ -69,7 +69,7 @@ add_executable(c_feature_linux_utest
 
 target_compile_options(c_feature_linux_utest PRIVATE
     $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address,-fsanitize=leak>
-    $<$<BOOL:${ENABLE_GCOV}>:--coverage,-fprofile-arcs,-ftest-coverage>
+    $<$<BOOL:${ENABLE_COV}>:--coverage -fprofile-arcs -ftest-coverage>
     -g
     -Wall
     -Wextra
@@ -123,7 +123,7 @@ add_executable(c_feature_liteos_utest
 
 target_compile_options(c_feature_liteos_utest PRIVATE
     $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address,-fsanitize=leak>
-    $<$<BOOL:${ENABLE_GCOV}>:--coverage,-fprofile-arcs,-ftest-coverage>
+    $<$<BOOL:${ENABLE_COV}>:--coverage -fprofile-arcs -ftest-coverage>
     -g
     -Wall
     -Wextra
@@ -157,5 +157,5 @@ target_link_libraries(c_feature_liteos_utest
     PUBLIC
 )
 
-include_directories(${OPEN_SOURCE_DIR}/boost-1.87.0)
-include_directories(${OPEN_SOURCE_DIR}/mockcpp_src/include)
+include_directories(${CANN_3RD_LIB_PATH}/boost-1.87.0)
+include_directories(${CANN_3RD_LIB_PATH}/mockcpp_src/include)
