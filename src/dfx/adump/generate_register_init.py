@@ -13,6 +13,7 @@ import os
 import re
 import datetime
 from collections import defaultdict
+from dataclasses import dataclass, field
 
 os.environ.pop('http_proxy', None)
 os.environ.pop('https_proxy', None)
@@ -20,6 +21,17 @@ os.environ.pop('HTTP_PROXY', None)
 os.environ.pop('HTTPS_PROXY', None)
 
 LOG_FILE = None
+
+
+@dataclass
+class RegisterProcessorContext:
+    file_type: str
+    normal_registers: list = field(default_factory=list)
+    debug_registers: list = field(default_factory=list)
+    seen_normal_addresses: set = field(default_factory=set)
+    seen_debug_addresses: set = field(default_factory=set)
+    duplicate: dict = field(default_factory=lambda: {'normal': [], 'debug': [], 'file': ''})
+
 
 def setup_logging(log_file_path):
     global LOG_FILE
@@ -29,7 +41,8 @@ def setup_logging(log_file_path):
             f.write("=== Register Code Generator Log ===\n")
             f.write(f"Started at: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n")
     except Exception as e:
-        pass
+        print(f"Error setting up log file: {e}")
+
 
 def log_msg(message):
     timestamp = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
@@ -39,8 +52,9 @@ def log_msg(message):
         try:
             with open(LOG_FILE, 'a', encoding='utf-8') as f:
                 f.write(log_message + '\n')
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"Error writing to log file: {e}")
+
 
 def parse_bit_width(bit_width_str):
     match = re.match(r'(\d+):(\d+)', bit_width_str)
@@ -50,10 +64,12 @@ def parse_bit_width(bit_width_str):
         return high - low + 1
     return 32
 
+
 def get_register_type(file_type='AIC', is_debug=False):
     if is_debug:
         return f'RegisterType::{file_type}_DBG'
     return f'RegisterType::{file_type}_OFFSET'
+
 
 def merge_consecutive_addresses(registers, address_gap):
     if not registers:
@@ -93,13 +109,6 @@ def merge_consecutive_addresses(registers, address_gap):
     
     return merged_by_type
 
-def _initialize_reginfo_data(input_file):
-    normal_registers = []
-    debug_registers = []
-    seen_normal_addresses = set()
-    seen_debug_addresses = set()
-    duplicate_info = {'normal': [], 'debug': [], 'file': os.path.basename(input_file)}
-    return normal_registers, debug_registers, seen_normal_addresses, seen_debug_addresses, duplicate_info
 
 def _read_reginfo_file(input_file):
     try:
@@ -112,6 +121,7 @@ def _read_reginfo_file(input_file):
         log_msg(f"Error opening file {input_file}: {e}")
         return None
 
+
 def _should_skip_line(line):
     if not line or line.startswith('#'):
         return True
@@ -120,16 +130,20 @@ def _should_skip_line(line):
         return True
     return False
 
+
 def _should_skip_operation(operation):
     return operation in ['judge', 'end', 'lookup']
+
 
 def _should_skip_register(reg_name):
     return reg_name in ['SC_SYSCTRL_LOCK', 'SYSCTRL_LOCK']
 
+
 def _is_debug_register(reg_name):
     return 'SC_DBG' in reg_name
 
-def _process_debug_address_pair(lines, i, parts, file_type, seen_debug_addresses, duplicate_info, debug_registers):
+
+def _process_debug_address_pair(lines, i, parts, context):
     if i + 1 >= len(lines):
         return None
     
@@ -148,15 +162,15 @@ def _process_debug_address_pair(lines, i, parts, file_type, seen_debug_addresses
     
     debug_addr = (high_value << 32) | low_value
     
-    if debug_addr in seen_debug_addresses:
+    if debug_addr in context.seen_debug_addresses:
         log_msg(f"Warning: Duplicate debug address 0x{debug_addr:x} skipped (line {i+1})")
-        duplicate_info['debug'].append({'address': debug_addr, 'line': i + 1})
+        context.duplicate['debug'].append({'address': debug_addr, 'line': i + 1})
         return None
     
-    seen_debug_addresses.add(debug_addr)
-    debug_type = get_register_type(file_type, is_debug=True)
+    context.seen_debug_addresses.add(debug_addr)
+    debug_type = get_register_type(context.file_type, is_debug=True)
     
-    debug_registers.append({
+    context.debug_registers.append({
         'name': 'Debug',
         'address': debug_addr,
         'bit_width': parse_bit_width(parts[3]),
@@ -165,37 +179,38 @@ def _process_debug_address_pair(lines, i, parts, file_type, seen_debug_addresses
     
     return 1
 
-def _process_normal_register(reg_name, reg_addr, bit_width, file_type, seen_normal_addresses, duplicate_info, normal_registers, line_num):
+
+def _process_normal_register(reg_name, reg_addr, bit_width, context, line_num):
     try:
         normal_addr = int(reg_addr, 16)
     except ValueError as e:
         log_msg(f"Error parsing register address at line {line_num}: {e}")
         return False
     
-    if normal_addr in seen_normal_addresses:
+    if normal_addr in context.seen_normal_addresses:
         log_msg(f"Warning: Duplicated normal address 0x{normal_addr:x} ({reg_name}) skipped (line {line_num+1})")
-        duplicate_info['normal'].append({'address': normal_addr, 'name': reg_name, 'line': line_num + 1})
+        context.duplicate['normal'].append({'address': normal_addr, 'name': reg_name, 'line': line_num + 1})
         return False
     
-    seen_normal_addresses.add(normal_addr)
+    context.seen_normal_addresses.add(normal_addr)
     
-    normal_registers.append({
+    context.normal_registers.append({
         'name': reg_name,
         'address': normal_addr,
         'bit_width': parse_bit_width(bit_width),
-        'type': get_register_type(file_type, is_debug=False)
+        'type': get_register_type(context.file_type, is_debug=False)
     })
     
     return True
 
+
 def process_reginfo(input_file, file_type='AIC'):
-    normal_registers, debug_registers, seen_normal_addresses, seen_debug_addresses, duplicate_info = _initialize_reginfo_data(input_file)
+    context = RegisterProcessorContext(file_type=file_type)
+    context.duplicate['file'] = os.path.basename(input_file)
     
     lines = _read_reginfo_file(input_file)
     if lines is None:
-        return [], [], duplicate_info
-    
-
+        return [], [], context.duplicate
     
     i = 0
     while i < len(lines):
@@ -221,7 +236,7 @@ def process_reginfo(input_file, file_type='AIC'):
             continue
         
         if reg_name == 'SC_DBG_ADDR_L':
-            skip = _process_debug_address_pair(lines, i, parts, file_type, seen_debug_addresses, duplicate_info, debug_registers)
+            skip = _process_debug_address_pair(lines, i, parts, context)
             if skip is not None:
                 i += skip + 1
                 continue
@@ -230,10 +245,11 @@ def process_reginfo(input_file, file_type='AIC'):
             i += 1
             continue
         
-        _process_normal_register(reg_name, reg_addr, bit_width, file_type, seen_normal_addresses, duplicate_info, normal_registers, i)
+        _process_normal_register(reg_name, reg_addr, bit_width, context, i)
         i += 1
     
-    return normal_registers, debug_registers, duplicate_info
+    return context.normal_registers, context.debug_registers, context.duplicate
+
 
 def generate_cpp_output(all_normal_registers, all_debug_registers, output_file):
     merged_all_normal = {}
@@ -292,6 +308,7 @@ def generate_cpp_output(all_normal_registers, all_debug_registers, output_file):
     log_msg(f"Generated {output_file}")
     log_msg(f"Total normal registers: {total_normal}")
     log_msg(f"Total debug registers: {total_debug}")
+
 
 def main():
     import glob
