@@ -1149,6 +1149,7 @@ add_library(runtime_utest_intf_pub INTERFACE)
 target_compile_definitions(runtime_utest_intf_pub INTERFACE
     __RUNTIME_PRODUCT_DRV_MINI__
     _GLIBCXX_USE_CXX11_ABI=0
+    RT_UT_TEST
     FEATURE_NOTIFY
     FEATURE_PCTRACE
     FEATURE_DEBUG
@@ -1234,6 +1235,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/metadef/inc/external
     ${TOP_DIR}/pkg_inc/aicpu_sched/common
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/
+    ${TOP_DIR}/tests/ut/runtime/runtime/test
     ${TOP_DIR}/include
     ${TOP_DIR}/pkg_inc/tsd
     ${TOP_DIR}/pkg_inc/trace
@@ -1520,6 +1522,7 @@ add_library(runtime_utest_v201_intf_pub INTERFACE)
 
 target_compile_definitions(runtime_utest_v201_intf_pub INTERFACE
     __RUNTIME_PRODUCT_DRV_MINI__
+    RT_UT_TEST
     FEATURE_NOTIFY
     FEATURE_PCTRACE
     FEATURE_DEBUG
