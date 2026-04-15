@@ -133,7 +133,7 @@ void HcclSoManager::UnLoadHcclSo()
         (void)dlclose(hcclSoHandle_);
         hcclSoHandle_ = nullptr;
     }
-    aicpusd_info("Unload mc2_server.so success");
+    aicpusd_info("Unload libhccl.so success");
 }
 void HcclSoManager::UnloadSo()
 {
