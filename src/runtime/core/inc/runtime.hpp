@@ -857,24 +857,8 @@ private:
     void NotifyProcWhenNewDevice(const uint32_t devId);
     void NotifyProcWhenReleaseDevice(const uint32_t devId) const;
     void MsProfNotifyWhenSetDevice(const uint32_t devId) const;
-    void InitKernel(
-        Program * const prog, const void * const kernelInfoExt, const uint8_t mixType, Kernel *kernelPtr);
-    void BuildMixKernel(Program * const prog, const void * const kernelInfoExt, Kernel *kernelPtr, const uint8_t idx,
-        bool isAic) const;
     void InitAtrace(Device* dev, TraHandle &curAtraceHandle) const;
     void KernelSetDfx(Program * const prog, const void * const kernelInfoExt, Kernel *kernelPtr) const;
-    rtError_t JudgeOffsetByMixType(Program * const prog, const void * const kernelInfoExt, uint8_t &mixType,
-                                   rtKernelContent *info1, rtKernelContent *info2);
-    rtError_t GetOffsetByCustomKernelType(Program *prog, const uint32_t kernelType,
-        const void * const kernelInfoExt, rtKernelContent *info1, rtKernelContent *info2) const;
-    rtError_t CheckSetKernelAndMixType(
-        const RtKernel * const kernel, uint8_t& mixType, uint32_t& kernelType, std::string& kernelName);
-    bool IsFoundKernelByTilingKey(Program * const prog, const RtKernel * const kernel,
-        const uint64_t tilingValue, const uint8_t mixType);
-    rtError_t AllocAndAddKernel(Program *prog, Kernel **kernelPtr, const RtKernelCombine& kernelCombine,
-        const void * const kernelInfoExt, const char_t *stubName, const uint32_t funcModeInner);
-    rtError_t AllocAndAddKernelV2(Program *prog, Kernel **kernelPtr, const RtKernelCombine& kernelCombine,
-        const std::string& kernelName);
     void PrimaryContextCallBack(const Context * const ctx, const uint32_t devId);
     void PrimaryContextCallBackAfterTeardown(const uint32_t devId) const;
     void ProcContexRelease(Context *const ctx, const uint32_t devId, const bool isForceReset);

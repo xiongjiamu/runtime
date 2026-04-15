@@ -152,10 +152,6 @@ TEST_F(CloudV2RuntimeTest, ut_KernelRegister_mix_degenerate)
 
     ElfProgram prog;
     prog.elfData_->kernel_num = 1;
-    MOCKER_CPP(&Runtime::JudgeOffsetByMixType)
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any(), outBound(mixType), mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
     rtError_t ret = error = rtInstance->KernelRegister(&prog, (const void *)stubFunc, "repeat_mix_aic", "repeat_mix_aic", 196608);
 }
 
@@ -415,10 +411,6 @@ TEST_F(CloudV2RuntimeTest, ut_KernelRegister_mix_aic)
 
     ElfProgram prog;
     prog.elfData_->kernel_num = 1;
-    MOCKER_CPP(&Runtime::JudgeOffsetByMixType)
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any(), outBound(mixType), mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
     error = rtInstance->KernelRegister(&prog, (const void *)stubFunc, "repeat_mix_aic", "repeat_mix_aic", 196608);
 }
 
@@ -431,10 +423,6 @@ TEST_F(CloudV2RuntimeTest, ut_KernelRegister_mix_aic2)
 
     ElfProgram prog;
     prog.elfData_->kernel_num = 1;
-    MOCKER_CPP(&Runtime::JudgeOffsetByMixType)
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any(), outBound(mixType), mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
     error = rtInstance->KernelRegister(&prog, (const void *)stubFunc, "repeat_mix_aic", "repeat_mix_aic", 196608);
     ContextManage::TryToRecycleCtxMdlPool();
 }
