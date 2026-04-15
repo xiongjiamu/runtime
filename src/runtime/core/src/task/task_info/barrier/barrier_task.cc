@@ -56,4 +56,4 @@ rtError_t BarrierTaskInit(TaskInfo *taskInfo, const rtBarrierTaskInfo_t *const b
 #endif
 
 }  // namespace runtime
-} // namespace cce
+}  // namespace cce
