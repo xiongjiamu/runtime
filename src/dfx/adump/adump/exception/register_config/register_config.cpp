@@ -122,7 +122,7 @@ void CloudV4Register::GenAICDbgAddr(){
         {0Xe0000000000400, 32, 1}, {0Xe0000000000500, 32, 9},
         {0Xe0000000000600, 32, 16},
     };
-    registerTableMap_[RgisterType::AIC_DBG] = regTab;            
+    registerTableMap_[RegisterType::AIC_DBG] = regTab;            
 }
 
 void CloudV4Register::GenAIVDbgAddr(){
@@ -172,7 +172,7 @@ void CloudV4Register::GenAIVDbgAddr(){
         {0Xd0000000000010, 32, 1}, {0Xd0000000000018, 32, 1}, {0Xd0000000000020, 32, 1},
         {0Xd0000000000028, 32, 1}, {0Xd0000000000030, 32, 1}, {0Xd0000000000038, 32, 1},       
     };
-    registerTableMap_[RgisterType::AIV_DBG] = regTab;            
+    registerTableMap_[RegisterType::AIV_DBG] = regTab;            
 }
 
 uint64_t CloudV4Register::GetAddr(uint64_t type, uint64_t regAddrHigh, uint64_t regAddrLow) const {
