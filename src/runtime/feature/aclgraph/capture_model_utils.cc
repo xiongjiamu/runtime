@@ -154,7 +154,7 @@ rtError_t CheckCaptureModelSupportSoftwareSq(Device* const dev)
 
     return RT_ERROR_NONE;
 }
-rtError_t CheckCaptureModelForUpdate(Stream* stm) {
+rtError_t CheckCaptureModelForUpdate(const Stream* stm) {
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     Device* dev = stm->Device_();
     static rtError_t isSupportResult = CheckCaptureModelSupportSoftwareSq(dev);
@@ -162,8 +162,8 @@ rtError_t CheckCaptureModelForUpdate(Stream* stm) {
 
     Model* const mdl = stm->Model_();
     NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
-    COND_RETURN_ERROR(
-        mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph.");
+    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_FEATURE_NOT_SUPPORT, 
+        ErrorCode::EE1006, __func__, "non aclGraph mode");
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
     NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
     if (!captureModel->CanUpdate()) {

@@ -12,6 +12,7 @@
 #include "context/context.hpp"
 #include "stream.hpp"
 #include "task/task_info.hpp"
+#include "stream_task.h"
 #include "error_message_manage.hpp"
 #include "rt_log.h"
 #include "task/task.hpp"
@@ -99,8 +100,9 @@ ERROR_RECYCLE:
     return error;
 }
 
-rtError_t CondStreamActive(const Stream* const activeStream, Stream* const stm, Context* const ctx)
+rtError_t CondStreamActive(const Stream* const activeStream, Stream* const stm, Context* const ctx, const bool alreadyCascaded)
 {
+    UNUSED(alreadyCascaded);
     Context* curCtx = ctx;
     if (curCtx == nullptr) {
         curCtx = stm->Context_();

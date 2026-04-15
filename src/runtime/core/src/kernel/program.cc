@@ -1806,6 +1806,22 @@ std::string ElfProgram::AdjustKernelName(const std::string kernelName) const
     return tripKernelName;
 }
 
+/* the relation of kernelName/func type/kernel type/mix type:
+   kernelName    funcType            coreCrossSync    kernelType      mixType
+   add           AICORE              NO               MACH_AI_CORE    NO_MIX
+   add           AIC                 NO               MACH_AI_CORE    NO_MIX
+   add           AIV                 NO               MACH_AI_VECTOR  NO_MIX
+   add           AIC                 YES              MACH_AI_CORE    MIX_AIC
+   add           AIV                 YES              MACH_AI_CORE    MIX_AIV
+   add_mic_aic   AIC_MAIN            /                MACH_AI_CORE    MIX_AIC_AIV_MAIN_AIC
+   add_mic_aiv   AIC_MAIN            /                MACH_AI_CORE    MIX_AIC_AIV_MAIN_AIC
+   add_mic_aic   AIV_MAIN            /                MACH_AI_CORE    MIX_AIC_AIV_MAIN_AIV
+   add_mic_aiv   AIV_MAIN            /                MACH_AI_CORE    MIX_AIC_AIV_MAIN_AIV
+   add_mic_aic   AIC_ROLLBACK        NO               MACH_AI_CORE    NO_MIX
+   add_mic_aiv   AIV_ROLLBACK        NO               MACH_AI_VECTOR  NO_MIX
+   add_mic_aic   AIC_ROLLBACK        YES              MACH_AI_CORE    MIX_AIC
+   add_mic_aiv   AIV_ROLLBACK        YES              MACH_AI_CORE    MIX_AIV
+ */
 void ElfProgram::GetKernelTypeAndMixTypeByMetaInfo(const RtKernel * const elfkernelInfo,
     rtKernelAttrType &kernelAttrType, uint8_t &mixType)
 {
@@ -1821,6 +1837,11 @@ void ElfProgram::GetKernelTypeAndMixTypeByMetaInfo(const RtKernel * const elfker
     switch (funcType) {
         case KERNEL_FUNCTION_TYPE_AICORE:
             kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE;
+            if (kernelName.rfind(mixAicName) != std::string::npos) {
+                mixType = static_cast<uint8_t>(MIX_AIC);
+            } else if (kernelName.rfind(mixAivName) != std::string::npos) {
+                mixType = static_cast<uint8_t>(MIX_AIV);
+            }
             break;
         case KERNEL_FUNCTION_TYPE_AIC:
         case KERNEL_FUNCTION_TYPE_AIC_ROLLBACK:
@@ -1951,29 +1972,31 @@ rtError_t ElfProgram::MergeKernel(const RtKernel * const elfkernelInfo, Kernel *
 {
     const RtKernelMetaInfo * const metaInfo = &(elfkernelInfo->metaInfo);
     rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_INVALID;
+    rtKernelAttrType oldKernelAttrType = oldKernel->GetKernelAttrType();
+    uint8_t oldMixType = oldKernel->GetMixType();
     uint8_t mixType = static_cast<uint8_t>(NO_MIX);
 
     /* 获取kernelType和mixType */
     rtError_t error = GetKernelTypeAndMixType(elfkernelInfo, kernelAttrType, mixType);
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
-    /* kernelName is same, check mix type
-       1. mixType cannot be NO_MIX
-       2. mixType cannot is same
-       3. old kernel offset2 must be 0
+    /* kernelName is same, check mix type and kernelAttrType
+       1. old kernel offset2 must be 0
+       2. kernelAttrType is RT_KERNEL_ATTR_TYPE_MIX, kernelAttrType == oldKernelAttrType
+       3. mixType is cannot be no_mix, mix type must be mix_aic/mix_aiv
      */
-    if ((oldKernel->Offset2_() != 0ULL) || (oldKernel->GetMixType() == mixType) ||
-        (mixType == static_cast<uint8_t>(NO_MIX))) {
+    if ((oldKernel->Offset2_() != 0ULL) || (oldMixType == mixType) || (mixType == static_cast<uint8_t>(NO_MIX)) ||
+        ((oldKernelAttrType == RT_KERNEL_ATTR_TYPE_MIX) && (kernelAttrType != oldKernelAttrType))) {
         RT_LOG(RT_LOG_ERROR, "found the previous mix kernel but conflict. "
             "found kernel name=[%s], kernelAttrType=%u, mixType=%hu, offset2=%u, "
             "current kernel name=[%s], kernelAttrType=%u, mixType=%hu",
-            oldKernel->Name_().c_str(), oldKernel->GetKernelAttrType(), oldKernel->GetMixType(), oldKernel->Offset2_(),
+            oldKernel->Name_().c_str(), oldKernelAttrType, oldMixType, oldKernel->Offset2_(),
             elfkernelInfo->name, kernelAttrType, mixType);
         return RT_ERROR_INVALID_VALUE;
     }
 
     const uint16_t kernelTmpMixType = oldKernel->GetMixType();
-    if (unlikely(oldKernel->GetMixType() == static_cast<uint8_t>(MIX_AIV))) {
+    if (unlikely(oldMixType == static_cast<uint8_t>(MIX_AIV))) {
         // make sure offset1 is always mix_aic and offset2 is mix_aiv.
         SwapMixKernelOffsetAndLength(oldKernel, elfkernelInfo);
     } else {
@@ -1988,19 +2011,21 @@ rtError_t ElfProgram::MergeKernel(const RtKernel * const elfkernelInfo, Kernel *
     }
     oldKernel->SetMixMinStackSize();
 
-    uint8_t mergeMixType;
-    if ((metaInfo->funcType == static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_INVALID)) &&
-        (oldKernel->GetFuncType == static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_INVALID))) {
-        // case 1: old and traditional mix kernels, only judge by name
-        mergeMixType = static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIC);
-    } else {
-        // case 2: judge by functionType
-        mergeMixType = (metaInfo->funcType == static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN)) ?
+    if (!IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_CV_SEPARATED_ARCH)) {
+        // case 1: cv is not separated
+        oldMixType->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_AICORE);
+        oldKernel->SetMixType(static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIC));
+    } else if (oldKernelAttrType == RT_KERNEL_ATTR_TYPE_MIX) {
+        // case 2: cv is separated, judge by functionType
+        uint8_t mergeMixType = (metaInfo->funcType == static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN)) ?
             static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIC) : static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIV);
+        oldKernel->SetMixType(mergeMixType);
+    } else {
+        // case 3: cv is separated, old and traditional mix kernels, only judge by name
+        oldKernel->SetMixType(static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIC));
+        oldKernel->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_MIX);
     }
 
-    oldKernel->SetMixType(mergeMixType);
-    oldKernel->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_MIX);
     (void)GetPrefetchCnt(static_cast<Program *>(this), oldKernel);
 
     RT_LOG(RT_LOG_INFO, "proc mix kernel register, kernel name=[%s], offset1=%u, offset2=%u, mixType1=%hu, "
