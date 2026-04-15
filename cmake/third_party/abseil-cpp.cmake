@@ -38,7 +38,7 @@ endif()
 # 检查用户是否提供了 abseil-cpp 并复制到 abseil-cpp 目录
 if(EXISTS "${CANN_3RD_LIB_PATH}/${ABSEIL_VERSION_PKG}")
     message(STATUS "[ThirdPartyLib][abseil-cpp] Found abseil-cpp in ${CANN_3RD_LIB_PATH} and moving to ${ABSEIL_VERSION_PKG}/pkg/")
-    file(MAKE_DIRECTORY "${CANN_3RD_LIB_PATH}/pkg")
+    file(MAKE_DIRECTORY "${CANN_3RD_LIB_PATH}/abseil-cpp")
     file(RENAME "${CANN_3RD_LIB_PATH}/${ABSEIL_VERSION_PKG}" "${CANN_3RD_LIB_PATH}/abseil-cpp/${ABSEIL_VERSION_PKG}")
 endif()
 
