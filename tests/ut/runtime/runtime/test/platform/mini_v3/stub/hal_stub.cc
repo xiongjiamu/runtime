@@ -28,6 +28,7 @@
 #include "config_define.hpp"
 #include "task_info_base.hpp"
 #include "config_define_mini.hpp"
+#include "driver/hal_pkg/dpa_pkg.h"
 
 #define MAX_DEVICE_NUM  2
 #define MAX_LOG_BUF_SIZE 2048
@@ -1876,6 +1877,11 @@ drvError_t halStreamBackup(uint32_t dev_id, struct stream_backup_info *in)
     return DRV_ERROR_NONE;
 }
 drvError_t halStreamRestore(uint32_t dev_id, struct stream_backup_info *in)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halResMap(unsigned int devId, struct res_map_info *res_info, unsigned long *va, unsigned int *len)
 {
     return DRV_ERROR_NONE;
 }
