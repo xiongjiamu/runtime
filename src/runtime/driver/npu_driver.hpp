@@ -41,6 +41,7 @@ public:
     rtError_t GetChipFromDevice(const uint32_t deviceId, uint32_t * const chipId) override;
     bool IsSupportFeature(RtOptionalFeatureType f) const override;
     const DevProperties& GetDevProperties(void) const override;
+    void RefreshDevProperties(const DevProperties& props) override;
     rtError_t GetDeviceIDs(uint32_t * const deviceIds, const uint32_t len) override;
 
     // Alloc page-locked host memory.
@@ -176,7 +177,6 @@ public:
                            const uint32_t streamFlag = 0) override;
 
     rtError_t StreamIdReservedFree(const int32_t id, const uint32_t deviceId, const uint32_t tsId) override;
-
 
     // Alloc event ID.
     rtError_t EventIdAlloc(int32_t * const id, const uint32_t deviceId, const uint32_t tsId,
