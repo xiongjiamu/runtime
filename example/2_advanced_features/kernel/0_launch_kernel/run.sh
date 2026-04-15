@@ -46,9 +46,9 @@ while :; do
     esac
 done
 
-# 编译前拦截，若 RUN_MODE 不为 simple、placeholder或者为空字符串，则报错终止
-if [ "$RUN_MODE" != "simple" ] && [ "$RUN_MODE" != "placeholder" ] && [ "$RUN_MODE" != "" ]; then
-    echo "[ERROR]: Invalid run mode: $RUN_MODE , mode must be simple or placeholder"
+# 编译前拦截，若 RUN_MODE 不为 simple、placeholder、v2、host_args 或为空字符串，则报错终止
+if [ "$RUN_MODE" != "simple" ] && [ "$RUN_MODE" != "placeholder" ] && [ "$RUN_MODE" != "v2" ] && [ "$RUN_MODE" != "host_args" ] && [ "$RUN_MODE" != "" ]; then
+    echo "[ERROR]: Invalid run mode: $RUN_MODE , mode must be simple, placeholder, v2 or host_args"
     exit 1
 fi
 

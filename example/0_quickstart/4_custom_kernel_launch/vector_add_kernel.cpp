@@ -16,8 +16,10 @@
 extern "C" __global__ __aicore__ void VectorAddKernel(
     __gm__ float* srcA, __gm__ float* srcB, __gm__ float* dst, float alpha, uint32_t elementCount)
 {
-    uint32_t idx = block_idx;
-    if (idx < elementCount) {
+    // Static Tensor style kernels must reset AI Core global state explicitly.
+    AscendC::InitSocState();
+
+    for (uint32_t idx = 0; idx < elementCount; ++idx) {
         dst[idx] = srcA[idx] + alpha * srcB[idx];
     }
 }

@@ -24,13 +24,11 @@ cmake --install build
 file_path=output_msg.txt
 ./build/main | tee $file_path
 
-source_value=$(grep "Source data:" $file_path | awk -F':' '{gsub(/^ +| +$/, "", $2); print $2}' | head -n 1)
-destination_value=$(grep "Destination data:" $file_path | awk -F':' '{gsub(/^ +| +$/, "", $2); print $2}' | head -n 1)
-
-if [ "$source_value" = "$destination_value" ]; then
-    echo "[SUCCESS] Memory copy successfully. Values at source and destination are equal: $source_value"
+if grep -q "All asynchronous memory copy paths finished successfully" $file_path; then
+    echo "[SUCCESS] Memory copy successfully. All asynchronous paths passed verification."
 else
-    echo "[FAILURE] Memory copy failed. Value at source is $source_value, but value at destination is $destination_value"
+    echo "[FAILURE] Memory copy failed. Please check ${file_path} for details."
+    exit 1
 fi
 
 exit 0

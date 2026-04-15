@@ -8,14 +8,23 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <cstdio>
 #include "acl/acl.h"
 #include "callback_sample.h"
 using namespace std;
 
 int main()
 {
-    CallBackSpace::CallBackSample callBackSample;
-    (void)callBackSample.Init();
-    (void)callBackSample.Callback();
+    (void)setvbuf(stdout, nullptr, _IOLBF, 0);
+    {
+        CallBackSpace::CallBackSample callBackSample;
+        if (callBackSample.Init() != 0) {
+            return -1;
+        }
+        if (callBackSample.Callback() != 0) {
+            return -1;
+        }
+    }
+    INFO_LOG("Run the simple_callback sample successfully.");
     return 0;
 }

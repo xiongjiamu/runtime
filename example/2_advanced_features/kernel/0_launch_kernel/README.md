@@ -36,14 +36,19 @@
   3.执行以下命令运行样例。
   ```bash
   # 当前用例依赖 numpy 模块，运行时会检查该模块是否存在，如存在则导入，不存在则安装该模块。
-  # bash run.sh -r <mode> ，mode 参数可以选 simple和placeholder。若不指定直接执行 bash run.sh 运行样例，则使用simple 模式。
+  # bash run.sh -r <mode> ，mode 参数可以选 simple、placeholder、v2 和 host_args。
+  # 若不指定直接执行 bash run.sh 运行样例，则使用 simple 模式。
   bash run.sh -r simple
   ```
-   mode可选simple和placeholder两种模式：
+   mode 可选四种模式：
     1. simple模式
-    指指针类型参数，其值为Device内存地址。一般来说，算子的输入、输出是该种类型的参数，用户需提前调用Device内存申请接口（例如aclrtMalloc接口）申请内存，并自行拷贝数据至Device侧。
+    指指针类型参数，其值为Device内存地址。该模式通过 `aclrtLaunchKernelWithConfig` 下发任务，并通过 `aclrtKernelArgsParaUpdate` 动态更新输出参数地址。
     2. placeholder模式
     也是指针类型参数，但区别在于，用户无需手动将参数数据复制到Device，这项操作由Runtime完成。在追加参数时Runtime并不会填写真实的Device地址，而是在Launch Kernel时才会刷新为真实的Device地址，所以称之为placeholder。
+    3. v2模式
+    通过 `aclrtLaunchKernelV2` 直接传入原始参数块完成任务下发。
+    4. host_args模式
+    通过 `aclrtLaunchKernelWithHostArgs` 直接传入 Host 侧参数块完成任务下发。
 
 ## CANN RUNTIME API
 在该Sample中，涉及的关键功能点及其关键接口，如下所示：
@@ -67,12 +72,16 @@
 - Kernel加载与执行
     - 调用aclrtBinaryLoadFromFile从文件加载并解析算子二进制文件。
     - 调用aclrtBinaryGetFunction获取核函数句柄。
+    - 调用aclrtGetFunctionAttribute查询核函数属性。
     - 调用aclrtKernelArgsInit根据核函数句柄初始化参数列表，并获取标识参数列表的句柄。
     - 调用aclrtKernelArgsAppend将用户设置的参数值追加拷贝到argsHandle指向的参数数据区域。
     - 调用aclrtKernelArgsAppendPlaceHolder对于placeholder参数，调用本接口占位。
     - 调用aclrtKernelArgsGetPlaceHolderBuffer根据用户指定的内存大小，获取paramHandle占位符指向的内存地址。
+    - 调用aclrtKernelArgsParaUpdate动态更新已追加的输出参数地址。
     - 调用aclrtKernelArgsFinalize标识参数组装完毕。
     - 调用aclrtLaunchKernelWithConfig指定任务下发的配置信息，并启动对应算子的计算任务。
+    - 调用aclrtLaunchKernelV2通过原始参数块启动核函数。
+    - 调用aclrtLaunchKernelWithHostArgs通过Host侧参数块启动核函数。
     - 调用aclrtBinaryUnLoad卸载算子二进制文件。
 
 ## 已知issue

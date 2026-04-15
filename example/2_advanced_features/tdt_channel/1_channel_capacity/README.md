@@ -21,6 +21,10 @@
 - 调用 SliceInfo、TensorType 和 DatasetName 查询接口补充检查。
 - 完成 Channel 清理、停止和销毁。
 
+## 说明
+
+在未启用容量受限 TDT Channel 的 Runtime 构建或产品环境中，`acltdtCreateChannelWithCapacity` 可能返回 `nullptr`。样例当前会将该情况记录为告警，跳过容量受限演示流程，并在完成清理后正常退出。
+
 ## 编译运行
 
 环境安装详情以及运行详情请见 example 目录下的 [README](../../../README.md)。

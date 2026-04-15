@@ -18,18 +18,32 @@ constexpr uint32_t UINT8_DATA_LEN = 256;
 
 int32_t main(int argc, const char *argv[])
 {
+    constexpr int32_t kSrcDeviceId = 0;
+    constexpr int32_t kPeerDeviceId = 1;
     INFO_LOG("Start to run device_P2P sample.");
     CHECK_ERROR(aclInit(NULL));
-    CHECK_ERROR(aclrtSetDevice(0));
+
+    uint32_t deviceCount = 0;
+    CHECK_ERROR(aclrtGetDeviceCount(&deviceCount));
+    INFO_LOG("Detected deviceCount=%u.", deviceCount);
+    if (deviceCount <= static_cast<uint32_t>(kPeerDeviceId)) {
+        WARN_LOG(
+            "device_P2P sample requires at least 2 available devices, but only %u device(s) are visible. Skip.",
+            deviceCount);
+        CHECK_ERROR(aclFinalize());
+        return 0;
+    }
+
+    CHECK_ERROR(aclrtSetDevice(kSrcDeviceId));
 
     int32_t canAccessPeer = 0;
     // Query whether data interaction is supported between device 0 and device 1
-    CHECK_ERROR(aclrtDeviceCanAccessPeer(&canAccessPeer, 0, 1));
+    CHECK_ERROR(aclrtDeviceCanAccessPeer(&canAccessPeer, kSrcDeviceId, kPeerDeviceId));
 
     // 1 represents support for data interaction
     if (canAccessPeer == 1) {
         // Enable data interaction between the current Device and the specified Device
-        CHECK_ERROR(aclrtDeviceEnablePeerAccess(1, 0));
+        CHECK_ERROR(aclrtDeviceEnablePeerAccess(kPeerDeviceId, 0));
 
         void *dev0, *dev1, *host;
         uint32_t memSize = 10;
@@ -39,9 +53,9 @@ int32_t main(int argc, const char *argv[])
         CHECK_ERROR(aclrtMemset(dev0, memSize, randValue, memSize));
 
         // Switch to device 1
-        CHECK_ERROR(aclrtSetDevice(1));
+        CHECK_ERROR(aclrtSetDevice(kPeerDeviceId));
         // Enable data interaction between the current Device and the specified Device
-        CHECK_ERROR(aclrtDeviceEnablePeerAccess(0, 0));
+        CHECK_ERROR(aclrtDeviceEnablePeerAccess(kSrcDeviceId, 0));
 
         CHECK_ERROR(aclrtMalloc(&dev1, memSize, ACL_MEM_MALLOC_HUGE_FIRST_P2P));
         CHECK_ERROR(aclrtMemset(dev1, memSize, 0, memSize));
@@ -64,18 +78,20 @@ int32_t main(int argc, const char *argv[])
 
         CHECK_ERROR(aclrtSynchronizeDevice());
 
-        CHECK_ERROR(aclrtDeviceDisablePeerAccess(0));
+        CHECK_ERROR(aclrtDeviceDisablePeerAccess(kSrcDeviceId));
         CHECK_ERROR(aclrtFreeHost(host));
         CHECK_ERROR(aclrtFree(dev1));
-        CHECK_ERROR(aclrtResetDeviceForce(1));
+        CHECK_ERROR(aclrtResetDeviceForce(kPeerDeviceId));
 
         // Switch to device 0
-        CHECK_ERROR(aclrtSetDevice(0));
-        CHECK_ERROR(aclrtDeviceDisablePeerAccess(1));
+        CHECK_ERROR(aclrtSetDevice(kSrcDeviceId));
+        CHECK_ERROR(aclrtDeviceDisablePeerAccess(kPeerDeviceId));
         CHECK_ERROR(aclrtFree(dev0));
-        CHECK_ERROR(aclrtResetDeviceForce(0));
+        CHECK_ERROR(aclrtResetDeviceForce(kSrcDeviceId));
     } else {
-        ERROR_LOG("The device does not support peer access feature.");
+        WARN_LOG("Device %d and device %d do not support peer access in the current environment. Skip.",
+            kSrcDeviceId,
+            kPeerDeviceId);
     }
 
     CHECK_ERROR(aclFinalize());

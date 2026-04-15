@@ -12,6 +12,11 @@
 | Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
 | Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
 
+## 说明
+
+- 本示例将模型级 Dump 配置接口用于单算子 API 场景，便于补充 `adump` 目录中的配置式 Dump 用法。
+- 配置文件 `acl.json` 采用单算子 Dump 场景推荐的 `dump_op_switch: on` 配置。
+
 ## 编译运行
 环境安装详情以及运行详情请见example目录下的[README](../../../README.md)。
 
@@ -55,11 +60,6 @@ bash run.sh
     - 调用aclrtFree接口释放Device上的内存。
 - 数据传输
     - 调用aclrtMemcpy接口通过内存复制的方式实现数据传输。
-
-## 说明
-
-- 本示例将模型级 Dump 配置接口用于单算子 API 场景，便于补充 `adump` 目录中的配置式 Dump 用法。
-- 配置文件 `acl.json` 采用单算子 Dump 场景推荐的 `dump_op_switch: on` 配置。
 
 ## 已知issue
 

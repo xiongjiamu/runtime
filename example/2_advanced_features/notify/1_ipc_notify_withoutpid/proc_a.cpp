@@ -17,74 +17,132 @@
 #include <cstdio>
 #include <cstring>
 #include "acl/acl.h"
+#include "ipc_notify_withoutpid_utils.h"
 #include "kernel_func/kernel_ops.h"
 #include "utils.h"
 #include "mem_utils.h"
 
 int32_t main()
 {
-    aclInit(nullptr);
-    int32_t deviceId = 2;
-    aclrtSetDevice(deviceId);
+    (void)setvbuf(stdout, nullptr, _IOLBF, 0);
+    const char *processName = "Process A";
+    const int32_t deviceId = notify_sample::kProcessADeviceId;
+    const int32_t peerDeviceId = notify_sample::kProcessBDeviceId;
     aclrtStream stream = nullptr;
-    aclrtCreateStream(&stream);
+    int32_t exitCode = 0;
+    bool runtimeInitialized = false;
+    bool deviceSet = false;
+    bool peerAccessEnabled = false;
+    bool memKeyExported = false;
+    bool notifyCreated = false;
+    int *devPtr = nullptr;
+    aclrtNotify notify = nullptr;
+    char memName[256] = "name";
+    char notifyName[256] = "name";
 
-    int32_t canAccessPeer = 0;
-    int32_t peerDeviceId = 3;
-    // Check if data interaction is supported between the target devices
-    CHECK_ERROR(aclrtDeviceCanAccessPeer(&canAccessPeer, deviceId, peerDeviceId));
+    if (!notify_sample::CheckAclCall(aclInit(nullptr), "aclInit(nullptr)")) {
+        return -1;
+    }
+    runtimeInitialized = true;
 
-    // canAccessPeer = 1 indicates data interaction is supported between the target devices.
-    if (canAccessPeer == 1) {
-        // Enable data interaction between the target devices
-        CHECK_ERROR(aclrtDeviceEnablePeerAccess(peerDeviceId, 0));
-        INFO_LOG("Process A: enable data interaction between device %d and device %d", deviceId, peerDeviceId);
+    int status = notify_sample::EnsureVisibleDevices(processName, deviceId, peerDeviceId);
+    if (status != notify_sample::kStatusReady) {
+        exitCode = (status == notify_sample::kStatusError) ? -1 : 0;
+        goto cleanup;
+    }
 
-        // Allocate memory on the device
-        uint64_t size = 1 * 1024 * 1024;
-        int *devPtr = nullptr;
-        CHECK_ERROR(aclrtMalloc((void**)&devPtr, size, ACL_MEM_MALLOC_HUGE_FIRST));
+    if (!notify_sample::CheckAclCall(aclrtSetDevice(deviceId), "aclrtSetDevice(deviceId)")) {
+        exitCode = -1;
+        goto cleanup;
+    }
+    deviceSet = true;
 
-        // Export a shareable identifier for IPC memory sharing
-        char memName[256] = "name";
-        size_t lenName = 65;
-        CHECK_ERROR(aclrtIpcMemGetExportKey(devPtr, size, memName, lenName, 1));
-        INFO_LOG("Process A: get a shareable identifier for IPC memory sharing successfully, shareable identifier = %s", memName);
+    if (!notify_sample::CheckAclCall(aclrtCreateStream(&stream), "aclrtCreateStream(&stream)")) {
+        exitCode = -1;
+        goto cleanup;
+    }
 
-        // Transfer the shareable identifier to Process B by writing it to the file
+    status = notify_sample::EnsurePeerAccess(processName, deviceId, peerDeviceId, &peerAccessEnabled);
+    if (status != notify_sample::kStatusReady) {
+        exitCode = (status == notify_sample::kStatusError) ? -1 : 0;
+        goto cleanup;
+    }
+
+    {
+        const uint64_t size = 1 * 1024 * 1024;
+        const size_t lenName = 65;
+        const uint64_t flag = 2;
+        if (!notify_sample::CheckAclCall(aclrtMalloc((void**)&devPtr, size, ACL_MEM_MALLOC_HUGE_FIRST),
+            "aclrtMalloc((void**)&devPtr, size, ACL_MEM_MALLOC_HUGE_FIRST)")) {
+            exitCode = -1;
+            goto cleanup;
+        }
+
+        if (!notify_sample::CheckAclCall(aclrtIpcMemGetExportKey(devPtr, size, memName, lenName, 1),
+            "aclrtIpcMemGetExportKey(devPtr, size, memName, lenName, 1)")) {
+            exitCode = -1;
+            goto cleanup;
+        }
+        memKeyExported = true;
+        INFO_LOG("%s: get a shareable identifier for IPC memory sharing successfully, shareable identifier = %s",
+            processName,
+            memName);
+
         memory::WriteFile("file/memName.bin", "file/memName.bin.done", memName, strlen(memName));
 
-        // Create notify
-        aclrtNotify notify = nullptr;
-        CHECK_ERROR(aclrtCreateNotify(&notify, 0));
+        if (!notify_sample::CheckAclCall(aclrtCreateNotify(&notify, 0), "aclrtCreateNotify(&notify, 0)")) {
+            exitCode = -1;
+            goto cleanup;
+        }
+        notifyCreated = true;
 
-        // Export a shareable identifier for IPC notify sharing
-        char notifyName[256] = "name";
-        uint64_t flag = 2;
-        CHECK_ERROR(aclrtNotifyGetExportKey(notify, notifyName, lenName, flag));
-        INFO_LOG("Process A: get a shareable identifier for IPC notify sharing successfully, shareable identifier = %s", notifyName);
+        if (!notify_sample::CheckAclCall(aclrtNotifyGetExportKey(notify, notifyName, lenName, flag),
+            "aclrtNotifyGetExportKey(notify, notifyName, lenName, flag)")) {
+            exitCode = -1;
+            goto cleanup;
+        }
+        INFO_LOG("%s: get a shareable identifier for IPC notify sharing successfully, shareable identifier = %s",
+            processName,
+            notifyName);
 
-        // Transfer the shareable identifier to Process B by writing it to the file
         memory::WriteFile("file/notifyName.bin", "file/notifyName.bin.done", notifyName, strlen(notifyName));
 
-        // Dispatch the waiting task
-        CHECK_ERROR(aclrtWaitAndResetNotify(notify, stream, 0));
+        if (!notify_sample::CheckAclCall(aclrtWaitAndResetNotify(notify, stream, 0),
+            "aclrtWaitAndResetNotify(notify, stream, 0)")) {
+            exitCode = -1;
+            goto cleanup;
+        }
 
-        // Check whether Process A's waiting task is truly blocked before Process B's task ends
-        // If the waiting task is blocked, it should read the value written by Process B
-        uint32_t blockDim = 1;
+        constexpr uint32_t blockDim = 1;
         ReadDo(blockDim, stream, devPtr);
 
-        // Release notify and memory resources
-        CHECK_ERROR(aclrtSynchronizeStream(stream));
-        CHECK_ERROR(aclrtIpcMemClose(memName));
-        CHECK_ERROR(aclrtFree(devPtr));
-        CHECK_ERROR(aclrtDestroyNotify(notify));
-    } else {
-        ERROR_LOG("The target devices do not support data interaction");
+        if (!notify_sample::CheckAclCall(aclrtSynchronizeStream(stream), "aclrtSynchronizeStream(stream)")) {
+            exitCode = -1;
+            goto cleanup;
+        }
     }
-    aclrtDestroyStreamForce(stream);
-    aclrtResetDeviceForce(deviceId);
-    aclFinalize();
-    return 0;
+
+cleanup:
+    if (memKeyExported) {
+        CHECK_ERROR_WITHOUT_RETURN(aclrtIpcMemClose(memName));
+    }
+    if (notifyCreated) {
+        CHECK_ERROR_WITHOUT_RETURN(aclrtDestroyNotify(notify));
+    }
+    if (devPtr != nullptr) {
+        CHECK_ERROR_WITHOUT_RETURN(aclrtFree(devPtr));
+    }
+    if (peerAccessEnabled) {
+        CHECK_ERROR_WITHOUT_RETURN(aclrtDeviceDisablePeerAccess(peerDeviceId));
+    }
+    if (stream != nullptr) {
+        CHECK_ERROR_WITHOUT_RETURN(aclrtDestroyStreamForce(stream));
+    }
+    if (deviceSet) {
+        CHECK_ERROR_WITHOUT_RETURN(aclrtResetDeviceForce(deviceId));
+    }
+    if (runtimeInitialized) {
+        CHECK_ERROR_WITHOUT_RETURN(aclFinalize());
+    }
+    return exitCode;
 }

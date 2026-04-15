@@ -166,6 +166,7 @@ int32_t RunMsproftxSample()
     CHECK_ERROR(aclrtResetDeviceForce(deviceIdList[0]));
     CHECK_ERROR(aclFinalize());
     INFO_LOG("-------- End --------");
+    INFO_LOG("Run the msproftx sample successfully.");
     return 0;
 }
 } // namespace

@@ -62,5 +62,6 @@ int main(int argc, char *argv[]) {
     aclrtResetDeviceForce(deviceIdList[0]);
     aclFinalize();
     INFO_LOG("-------- End --------");
+    INFO_LOG("Run the create_config sample successfully.");
     return 0;
 }

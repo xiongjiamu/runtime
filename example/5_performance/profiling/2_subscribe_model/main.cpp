@@ -132,5 +132,6 @@ int main(int argc, char *argv[])
     aclrtResetDeviceForce(deviceIdList[0]);
     aclFinalize();
     INFO_LOG("-------- End -------- \n");
+    INFO_LOG("Run the subscribe_model sample successfully.");
     return 0;
 }

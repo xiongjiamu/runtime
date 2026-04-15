@@ -88,5 +88,6 @@ int main()
     CHECK_ACL_RETURN(aclrtResetDeviceForce(deviceId));
     CHECK_ACL_RETURN(aclFinalize());
     INFO_LOG("ACL finalize successfully");
+    INFO_LOG("Run the error_handling sample successfully.");
     return 0;
 }

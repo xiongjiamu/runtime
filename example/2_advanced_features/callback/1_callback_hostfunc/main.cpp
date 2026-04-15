@@ -53,5 +53,6 @@ int main()
     CHECK_ERROR(aclrtResetDeviceForce(deviceId));
     aclFinalize();
     INFO_LOG("Resource cleanup completed.");
+    INFO_LOG("Run the callback_hostfunc sample successfully.");
     return 0;
 }

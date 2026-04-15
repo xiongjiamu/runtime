@@ -147,5 +147,6 @@ int main()
     CHECK_ERROR(aclrtDestroyContext(context));
     CHECK_ERROR(aclrtResetDeviceForce(deviceId));
     CHECK_ERROR(aclFinalize());
+    INFO_LOG("Run the model_update sample successfully.");
     return 0;
 }

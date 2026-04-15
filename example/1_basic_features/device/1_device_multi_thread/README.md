@@ -48,6 +48,8 @@ bash run.sh
     - 调用aclrtGetDeviceUtilizationRate接口查询Device上Cube、Vector、AI CPU等的利用率。
     - 调用aclrtDeviceGetStreamPriorityRange接口查询硬件支持的Stream最小、最大优先级。
     - 调用aclrtGetDeviceInfo接口获取指定Device的信息。
+    - 调用aclrtSetDeviceSatMode和aclrtGetDeviceSatMode接口切换并读取当前Device饱和模式。
+    - 调用aclrtGetOverflowStatus和aclrtResetOverflowStatus接口查询并重置当前Stream上的溢出状态。
     - 调用aclrtResetDeviceForce接口强制复位当前运算的Device，回收Device上的资源。
     - 调用aclrtSetDeviceResLimit接口设置当前进程的Device资源限制。
     - 调用aclrtGetDeviceResLimit接口获取当前进程的Device资源限制。

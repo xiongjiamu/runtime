@@ -100,5 +100,6 @@ int32_t main()
 
     aclrtResetDeviceForce(deviceId);
     aclFinalize();
+    INFO_LOG("Run the multistream_sync_memory sample successfully.");
     return 0;
 }

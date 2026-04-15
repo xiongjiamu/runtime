@@ -191,9 +191,10 @@ namespace {
 int main()
 {
     // 每个函数代表一种同步的方法
-    
-    (void)StreamSynchronization();
-    (void)EventSynchronization();
-    (void)NotifySynchronization();
+
+    CHECK_ERROR(StreamSynchronization());
+    CHECK_ERROR(EventSynchronization());
+    CHECK_ERROR(NotifySynchronization());
+    INFO_LOG("Run the multi_stream sample successfully.");
     return 0;
 }

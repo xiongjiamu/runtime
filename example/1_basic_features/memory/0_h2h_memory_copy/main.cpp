@@ -53,5 +53,6 @@ int32_t main()
     aclrtFreeHost(hostPtrB);
     aclrtResetDeviceForce(deviceId);
     aclFinalize();
+    INFO_LOG("Run the h2h_memory_copy sample successfully.");
     return 0;
 }

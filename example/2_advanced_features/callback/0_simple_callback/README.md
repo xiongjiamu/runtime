@@ -1,7 +1,7 @@
 # 0_simple_callback
 
 ## 描述
-本样例展示了如何为同一个 Stream 同时注册 Report 回调线程和 HostFunc 处理线程，并通过 `aclrtLaunchCallback` 与 `aclrtLaunchHostFunc` 观察两类回调在用户指定线程上的执行行为。
+本样例展示了如何通过两条独立的 Stream 分别演示 `aclrtLaunchCallback` 与 `aclrtLaunchHostFunc` 的执行行为。其中，Report callback 在用户订阅的线程中执行，HostFunc callback 由 Runtime 管理的回调线程执行。
 
 ## 产品支持情况
 
@@ -13,10 +13,16 @@
 | aclrtProcessReport | √ | √ |
 | aclrtUnSubscribeReport | √ | √ |
 | aclrtLaunchCallback | √ | √ |
-| aclrtSubscribeHostFunc | x | x |
-| aclrtProcessHostFunc | x | x |
-| aclrtUnSubscribeHostFunc | x | x |
 | aclrtLaunchHostFunc | √ | √ |
+
+## 说明
+
+`aclrtLaunchCallback` 配套的 `aclrtSubscribeReport` / `aclrtProcessReport` 机制，与 `aclrtLaunchHostFunc` 属于两套不同的 callback 机制。对于同一条 Stream，这两套机制不能混用。
+
+因此本样例使用两条独立 Stream：
+
+- report stream：用于 `aclrtSubscribeReport` + `aclrtLaunchCallback`
+- hostfunc stream：用于 `aclrtLaunchHostFunc`
 
 ## 编译运行
 环境安装详情以及运行详情请见 example 目录下的 [README](../../../README.md)。
@@ -50,12 +56,33 @@ bash run.sh
 - 控制回调
   - `aclrtSubscribeReport` / `aclrtProcessReport` / `aclrtUnSubscribeReport`
   - `aclrtLaunchCallback`
-  - `aclrtSubscribeHostFunc` / `aclrtProcessHostFunc` / `aclrtUnSubscribeHostFunc`
   - `aclrtLaunchHostFunc`
 - 内存与数据传输
   - `aclrtMalloc` / `aclrtFree`
   - `aclrtMemcpy`
   - `aclrtSynchronizeStream`
+
+## 运行结果
+
+样例会打印主线程、Report 回调线程以及 HostFunc callback 的执行日志。线程 ID 每次运行都会不同，典型输出如下：
+
+```text
+[INFO]  The main thread id is 140220456003392
+[INFO]  The created report thread id is 140220455773888
+[INFO]  The subscribed report callback user thread id is 140220455773888
+[INFO]  After begin tasks, launch one hostfunc on the dedicated hostfunc stream and five callbacks on the report stream.
+[INFO]  Report callback thread id is 140220455773888
+[INFO]  This callback before task, result: user data is: 520.
+[INFO]  Hostfunc callback thread id is 140220447381184
+[INFO]  Hostfunc executed in runtime-managed callback thread, user data is: 520.
+[INFO]  Report callback thread id is 140220455773888
+[INFO]  This callback after task and loop five times, result: user data is: 520.
+[INFO]  ...
+[INFO]  After assigning the hostfunc stream task, the current int is: 1.
+[INFO]  After assigning the report stream task, the current int is: 1.
+[INFO]  Report callback thread exit
+[INFO]  Run the simple_callback sample successfully.
+```
 
 ## 已知 issue
 

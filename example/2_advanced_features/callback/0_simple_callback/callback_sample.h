@@ -25,7 +25,6 @@ namespace CallBackSpace {
             int Callback();
             int Destroy();
             static void ThreadFunc(void *arg);
-            static void HostFuncThreadFunc(void *arg);
             static void CallBackFunc(void *arg);
             static void CallBackBeforeLaunchFunc(void *arg);
             static void HostFunc(void *arg);

@@ -55,5 +55,6 @@ int32_t main()
     aclrtFree(devPtrB);
     aclrtResetDeviceForce(deviceId);
     aclFinalize();
+    INFO_LOG("Run the h2d_sync_memory_copy sample successfully.");
     return 0;
 }

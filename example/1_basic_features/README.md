@@ -4,11 +4,8 @@
 
 ## 样例列表
 
+- [context](./context/README.md)：Context 生命周期、切换与进程级 / Context 级参数项。
 - [device](./device/README.md)：设备初始化、切换、多线程与多 Device 数据交互。
 - [stream](./stream/README.md)：默认流、普通流、多流同步、失败模式控制。
 - [event](./event/README.md)：事件状态、时间戳与同步行为。
 - [memory](./memory/README.md)：Host/Device 数据拷贝、共享内存、IPC 与多流内存同步。
-
-## 相关主题
-
-- [context](./context/README.md)：Context 生命周期、切换与复用。

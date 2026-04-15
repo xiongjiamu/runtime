@@ -11,11 +11,13 @@
 #ifndef CALLBACK_UTILS_H
 #define CALLBACK_UTILS_H
 
+#include <cstdint>
 #include <thread>
 #include <string>
 
 namespace CallbackUtils {
     bool IsLoopFlag(void *arg);
+    uint64_t GetCurrentUserThreadId();
     std::string GetThreadId(std::thread::id tid);
 }
 

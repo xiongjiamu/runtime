@@ -129,5 +129,6 @@ int main()
     CHECK_ERROR(aclrtDestroyContext(context));
     CHECK_ERROR(aclrtResetDeviceForce(deviceId));
     CHECK_ERROR(aclFinalize());
+    INFO_LOG("Run the simple_model sample successfully.");
     return 0;
 }

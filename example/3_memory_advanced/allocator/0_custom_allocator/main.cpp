@@ -68,5 +68,5 @@ int main()
     aclrtAllocatorBlock block = allocFunc(allocatorOut, 256); CHECK_NOT_NULL(block, "Custom block"); void *addr = getAddrFunc(block); CHECK_NOT_NULL(addr, "Custom block addr"); std::fill_n(static_cast<unsigned char *>(addr), 256, static_cast<unsigned char>(0xAB));
     aclrtAllocatorBlock advisedBlock = nullptr; if (allocAdviseFunc != nullptr) { advisedBlock = allocAdviseFunc(allocatorOut, 128, nullptr); if (advisedBlock != nullptr) { freeFunc(allocatorOut, advisedBlock); } }
     freeFunc(allocatorOut, block); INFO_LOG("Allocator desc queried: descOut=%p allocCount=%u freeCount=%u", descOut, state.allocCount, state.freeCount);
-    CHECK_ERROR(aclrtAllocatorUnregister(stream)); CHECK_ERROR(aclrtAllocatorDestroyDesc(desc)); CHECK_ERROR(aclrtDestroyStream(stream)); CHECK_ERROR(aclrtDestroyContext(context)); CHECK_ERROR(aclrtResetDeviceForce(deviceId)); CHECK_ERROR(aclFinalize()); return 0;
+    CHECK_ERROR(aclrtAllocatorUnregister(stream)); CHECK_ERROR(aclrtAllocatorDestroyDesc(desc)); CHECK_ERROR(aclrtDestroyStream(stream)); CHECK_ERROR(aclrtDestroyContext(context)); CHECK_ERROR(aclrtResetDeviceForce(deviceId)); CHECK_ERROR(aclFinalize()); INFO_LOG("Run the custom_allocator sample successfully."); return 0;
 }

@@ -252,5 +252,6 @@ int main()
     CHECK_ERROR(aclrtResetDeviceForce(deviceId));
     // 去初始化
     CHECK_ERROR(aclFinalize());
+    INFO_LOG("Run the model_switch sample successfully.");
     return 0;
 }

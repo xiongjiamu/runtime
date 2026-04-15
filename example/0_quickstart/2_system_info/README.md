@@ -2,7 +2,7 @@
 
 ## 概述
 
-本示例演示 Runtime 基础系统信息查询与常用数据类型工具接口，适合作为设备查询类示例前的预热样例。
+本示例演示 Runtime 基础系统信息查询、CANN 环境能力探测与常用数据类型工具接口，适合作为设备查询类示例前的预热样例。
 
 ## 功能说明
 
@@ -12,6 +12,7 @@
 3. 调用 `aclrtGetRunMode` 判断当前软件栈运行在 Host 还是 Device 模式。
 4. 调用 `aclFloatToFloat16` 和 `aclFloat16ToFloat` 演示 float16/float32 转换。
 5. 调用 `aclDataTypeSize` 查询常见 `aclDataType` 的字节大小。
+6. 调用 `aclGetCannAttributeList` 和 `aclGetCannAttribute` 查询当前环境可用的 CANN 能力项。
 
 ## 产品支持情况
 
@@ -50,6 +51,9 @@ bash run.sh
     - 调用 `aclrtGetRunMode` 接口判断当前运行在 Host 还是 Device 模式。
     - 调用 `aclFloatToFloat16` 和 `aclFloat16ToFloat` 接口完成 float16/float32 相互转换。
     - 调用 `aclDataTypeSize` 接口查询常见 `aclDataType` 的字节大小。
+- CANN 环境能力探测
+    - 调用 `aclGetCannAttributeList` 接口获取当前环境可查询的 CANN 能力项列表。
+    - 调用 `aclGetCannAttribute` 接口查询单个 CANN 能力项是否可用。
 
 ## 示例输出
 
@@ -60,6 +64,8 @@ bash run.sh
 [INFO]  Current run mode: ACL_HOST
 [INFO]  Float conversion: 1.625000 -> 0x3e80 -> 1.625000
 [INFO]  Data type size: ACL_FLOAT=4, ACL_FLOAT16=2, ACL_INT64=8
+[INFO]  Available CANN attribute count: 3
+[INFO]  CANN attribute ACL_CANN_ATTR_INF_NAN availability: 1
 ```
 
 ## 已知 issue

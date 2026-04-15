@@ -28,7 +28,7 @@ constexpr uint32_t kElementCount = 8;
 int main()
 {
     const int32_t deviceId = 0;
-    const uint32_t blockDim = kElementCount;
+    const uint32_t blockDim = 1;
     const size_t bufferSize = kElementCount * sizeof(float);
     const float alpha = 1.0f;
 

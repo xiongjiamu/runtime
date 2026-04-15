@@ -92,5 +92,6 @@ int main()
     CHECK_ERROR(aclrtResetDeviceForce(deviceId));
     aclFinalize();
     INFO_LOG("Resource cleanup completed.");
+    INFO_LOG("Run the event_timestamp sample successfully.");
     return 0;
 }

@@ -76,5 +76,6 @@ int main()
     CHECK_ERROR(aclrtResetDeviceForce(deviceId));
     aclFinalize();
     INFO_LOG("Resource cleanup completed.");
+    INFO_LOG("Run the simple_stream sample successfully.");
     return 0;
 }

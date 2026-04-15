@@ -19,6 +19,20 @@ const char *RunModeToString(aclrtRunMode runMode)
     return runMode == ACL_HOST ? "ACL_HOST" : "ACL_DEVICE";
 }
 
+const char *CannAttrToString(aclCannAttr attr)
+{
+    switch (attr) {
+        case ACL_CANN_ATTR_INF_NAN:
+            return "ACL_CANN_ATTR_INF_NAN";
+        case ACL_CANN_ATTR_BF16:
+            return "ACL_CANN_ATTR_BF16";
+        case ACL_CANN_ATTR_JIT_COMPILE:
+            return "ACL_CANN_ATTR_JIT_COMPILE";
+        default:
+            return "ACL_CANN_ATTR_UNDEFINED";
+    }
+}
+
 aclError PrintCannVersionInfo()
 {
     char pkgName[] = "runtime";
@@ -68,7 +82,18 @@ int main()
         aclDataTypeSize(aclDataType::ACL_FLOAT), aclDataTypeSize(aclDataType::ACL_FLOAT16),
         aclDataTypeSize(aclDataType::ACL_INT64));
 
+    const aclCannAttr *cannAttrList = nullptr;
+    size_t cannAttrNum = 0;
+    CHECK_ERROR(aclGetCannAttributeList(&cannAttrList, &cannAttrNum));
+    INFO_LOG("Available CANN attribute count: %zu", cannAttrNum);
+    for (size_t i = 0; i < cannAttrNum; ++i) {
+        int32_t attrAvailable = 0;
+        CHECK_ERROR(aclGetCannAttribute(cannAttrList[i], &attrAvailable));
+        INFO_LOG("CANN attribute %s availability: %d", CannAttrToString(cannAttrList[i]), attrAvailable);
+    }
+
     CHECK_ERROR(aclFinalize());
     INFO_LOG("ACL finalize successfully");
+    INFO_LOG("Run the system_info sample successfully.");
     return 0;
 }

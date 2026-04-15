@@ -73,6 +73,7 @@ int main()
     aclrtDestroyStream(stream);
     aclrtResetDeviceForce(0);
     aclFinalize();
+    printf("Run the reduce_task sample successfully.\n");
 
     return 0;
 }

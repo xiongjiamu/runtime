@@ -49,5 +49,6 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ERROR(aclrtDestroyStreamForce(stream));
     CHECK_ERROR(aclrtResetDeviceForce(deviceId));
     CHECK_ERROR(aclFinalize());
+    INFO_LOG("Run the launch_kernel_with_reslimit sample successfully.");
     return 0;
 }

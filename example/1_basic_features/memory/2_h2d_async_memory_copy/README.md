@@ -1,7 +1,7 @@
 ## 2_h2d_async_memory_copy
 
 ## 描述
-本样例展示了Host到Device的内存复制，使用aclrtMemcpyAsync内存复制接口。
+本样例展示了 Host 到 Device 的多种异步拷贝方式，包括基础异步拷贝、批量异步拷贝，以及 offset / descriptor / condition 变体。
 
 ## 产品支持情况
 
@@ -52,6 +52,10 @@ bash run.sh
     - 调用aclrtFree接口释放Device上的内存。
 - 数据传输
     - 调用aclrtMemcpyAsync接口通过内存复制的方式实现Host-to-Device数据传输。
+    - 调用aclrtMemcpyBatchAsync接口执行批量 Host-to-Device 异步拷贝。
+    - 调用aclrtMemcpyAsyncWithOffset接口执行带偏移量的异步拷贝。
+    - 调用aclrtGetMemcpyDescSize、aclrtSetMemcpyDesc和aclrtMemcpyAsyncWithDesc接口执行 descriptor 方式的异步拷贝。
+    - 调用aclrtMemcpyAsyncWithCondition接口执行条件异步拷贝。
 
 ## 已知issue
 

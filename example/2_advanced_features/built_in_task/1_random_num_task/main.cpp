@@ -152,6 +152,7 @@ int main()
     aclrtDestroyStream(stream);
     aclrtResetDeviceForce(0);
     aclFinalize();
+    printf("Run the random_num_task sample successfully.\n");
 
     return 0;
 }

@@ -12,6 +12,10 @@
 | Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
 | Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
 
+## 说明
+
+本样例要求同一进程内至少可见 2 个 Device。若当前环境少于 2 个 Device，或者 device 0 与 device 1 之间不支持 P2P 访问，样例会记录告警并正常退出。
+
 ## 编译运行
 环境安装详情以及运行详情请见example目录下的[README](../../../README.md)。
 
@@ -33,6 +37,7 @@ export ASCENDC_CMAKE_DIR=${cmake_path}
 # 编译运行
 bash run.sh
 ```
+
 ## CANN RUNTIME API
 
 在该sample中，涉及的关键功能点及其关键接口，如下所示：

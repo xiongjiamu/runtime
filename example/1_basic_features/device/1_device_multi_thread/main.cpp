@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <cstring>
 #include <iostream>
 #include <thread>
 #include "acl/acl.h"
@@ -17,6 +18,22 @@
 using namespace std;
 
 namespace {
+    constexpr size_t kOverflowStatusBufferSize = 64;
+
+    const char *OverflowModeToString(aclrtFloatOverflowMode mode)
+    {
+        switch (mode) {
+            case ACL_RT_OVERFLOW_MODE_SATURATION:
+                return "ACL_RT_OVERFLOW_MODE_SATURATION";
+            case ACL_RT_OVERFLOW_MODE_INFNAN:
+                return "ACL_RT_OVERFLOW_MODE_INFNAN";
+            case ACL_RT_OVERFLOW_MODE_UNDEF:
+                return "ACL_RT_OVERFLOW_MODE_UNDEF";
+            default:
+                return "ACL_RT_OVERFLOW_MODE_UNKNOWN";
+        }
+    }
+
     int Init(aclrtStream* stream)
     {
         CHECK_ERROR(aclrtSetDevice(0));
@@ -68,6 +85,42 @@ namespace {
         return 0;
     }
 
+    int DemoSaturationAndOverflow(aclrtStream stream)
+    {
+        aclrtFloatOverflowMode originalMode = ACL_RT_OVERFLOW_MODE_UNDEF;
+        aclrtFloatOverflowMode currentMode = ACL_RT_OVERFLOW_MODE_UNDEF;
+        uint32_t overflowFlag = 0;
+        uint8_t overflowStatusHost[kOverflowStatusBufferSize] = {};
+        uint8_t *overflowStatusDevice = nullptr;
+
+        CHECK_ERROR(aclrtGetDeviceSatMode(&originalMode));
+        CHECK_ERROR(aclrtSetDeviceSatMode(ACL_RT_OVERFLOW_MODE_SATURATION));
+        CHECK_ERROR(aclrtGetDeviceSatMode(&currentMode));
+        INFO_LOG(
+            "Device saturation mode switched from %s to %s.",
+            OverflowModeToString(originalMode),
+            OverflowModeToString(currentMode));
+
+        CHECK_ERROR(aclrtMalloc(
+            reinterpret_cast<void **>(&overflowStatusDevice), kOverflowStatusBufferSize, ACL_MEM_MALLOC_HUGE_FIRST));
+        CHECK_ERROR(aclrtGetOverflowStatus(overflowStatusDevice, kOverflowStatusBufferSize, stream));
+        CHECK_ERROR(aclrtSynchronizeStream(stream));
+        CHECK_ERROR(aclrtMemcpy(
+            overflowStatusHost,
+            kOverflowStatusBufferSize,
+            overflowStatusDevice,
+            kOverflowStatusBufferSize,
+            ACL_MEMCPY_DEVICE_TO_HOST));
+        std::memcpy(&overflowFlag, overflowStatusHost, sizeof(overflowFlag));
+        INFO_LOG("Current overflow status flag is %u.", overflowFlag);
+
+        CHECK_ERROR(aclrtResetOverflowStatus(stream));
+        CHECK_ERROR(aclrtSynchronizeStream(stream));
+        CHECK_ERROR(aclrtSetDeviceSatMode(originalMode));
+        CHECK_ERROR(aclrtFree(overflowStatusDevice));
+        return 0;
+    }
+
     void RunThread()
     {
         aclrtStream stream = nullptr;
@@ -79,6 +132,11 @@ namespace {
         }
 
         ret = DeviceInfoQuery();
+        if (ret != 0) {
+            return;
+        }
+
+        ret = DemoSaturationAndOverflow(stream);
         if (ret != 0) {
             return;
         }
@@ -126,6 +184,7 @@ namespace {
         aclrtFree(devDst);
         aclrtFreeHost(hostSrcA);
         aclrtFreeHost(hostSrcB);
+        aclrtFreeHost(hostDst);
 
         aclrtDestroyStream(stream);
         aclrtResetDeviceForce(0);
