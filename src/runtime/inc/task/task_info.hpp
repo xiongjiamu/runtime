@@ -23,6 +23,12 @@ enum TaskUpdateFlag : uint8_t {
     RT_TASK_DISABLE
 };
 
+enum TaskSource : uint8_t {
+    RT_TASK_UNKNOWN,
+    RT_TASK_USER,
+    RT_TASK_INNER,
+};
+
 /**
  * @ingroup
  * @brief the struct define of task
@@ -59,7 +65,8 @@ typedef struct tagTaskInfoStru {
     uint8_t isRingbufferGet : 1;
     uint8_t isUpdateSinkSqe : 1;
     uint8_t isNoRingbuffer : 1;
-    uint8_t resv : 5;
+    uint8_t taskSource : 1;
+    uint8_t resv : 4;
     uint8_t sqeNum : 7;
     uint8_t needPostProc : 1;
     /*-------------------------tmp begine---------------------------------------*/
