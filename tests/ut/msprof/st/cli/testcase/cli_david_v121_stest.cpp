@@ -76,8 +76,8 @@ TEST_F(CliDavidV121Stest, CliTaskTime)
     // TaskTime
     const char* argv[] = {DAVID_V121_OUTPUT_DIR, "--task-time=on"};
     std::vector<std::string> dataList = {"ffts_profile.data", "stars_soc.data", "ts_track.data", "ccu0.instr",
-        "ccu1.instr"};
-    std::vector<std::string> blackDataList = {"stars_soc_profile.data"};
+        "ccu1.instr", "stars_soc_profile.data"};
+    std::vector<std::string> blackDataList = {};
     MsprofMgr().SetDeviceCheckList(dataList, blackDataList);
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().MsprofStartByAppMode(sizeof(argv) / sizeof(char *), argv));
 }
@@ -87,8 +87,8 @@ TEST_F(CliDavidV121Stest, CliTaskTimeTwo)
     // TaskTime
     const char* argv[] = {DAVID_V121_OUTPUT_DIR, "cli",};
     std::vector<std::string> dataList = {"ffts_profile.data", "stars_soc.data","ts_track.data", "lpmFreqConv.data",
-        "ccu0.instr", "ccu1.instr"};
-    std::vector<std::string> blackDataList = {"stars_soc_profile.data"};
+        "ccu0.instr", "ccu1.instr", "stars_soc_profile.data"};
+    std::vector<std::string> blackDataList = {};
     MsprofMgr().SetDeviceCheckList(dataList, blackDataList);
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().MsprofStartByAppModeTwo(sizeof(argv) / sizeof(char *), argv));
 }

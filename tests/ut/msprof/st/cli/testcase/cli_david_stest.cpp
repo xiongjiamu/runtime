@@ -76,8 +76,8 @@ TEST_F(CliDavidStest, CliTaskTime)
     // TaskTime
     const char* argv[] = {DAVID_OUTPUT_DIR, "--task-time=on"};
     std::vector<std::string> dataList = {"ffts_profile.data", "stars_soc.data","ts_track.data", "lpmFreqConv.data",
-        "ccu0.instr", "ccu1.instr"};
-    std::vector<std::string> blackDataList = {"stars_soc_profile.data"};
+        "ccu0.instr", "ccu1.instr", "stars_soc_profile.data"};
+    std::vector<std::string> blackDataList = {};
     MsprofMgr().SetDeviceCheckList(dataList, blackDataList);
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().MsprofStartByAppMode(sizeof(argv) / sizeof(char *), argv));
 }
@@ -87,8 +87,8 @@ TEST_F(CliDavidStest, CliTaskTimeTwo)
     // david: TaskTime
     const char* argv[] = {DAVID_OUTPUT_DIR, "cli",};
     std::vector<std::string> dataList = {"ffts_profile.data", "stars_soc.data","ts_track.data", "lpmFreqConv.data",
-        "ccu0.instr", "ccu1.instr"};
-    std::vector<std::string> blackDataList = {"stars_soc_profile.data"};
+        "ccu0.instr", "ccu1.instr", "stars_soc_profile.data"};
+    std::vector<std::string> blackDataList = {};
     MsprofMgr().SetDeviceCheckList(dataList, blackDataList);
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().MsprofStartByAppModeTwo(sizeof(argv) / sizeof(char *), argv));
 }
@@ -524,21 +524,21 @@ TEST_F(CliDavidStest, CliTaskTimeL3)
 TEST_F(CliDavidStest, CliFwkScheduleOff)
 {
     // david: Task-based AI core/vector metrics: ArithmeticUtilization
-    const char* argv[] = {DAVID_OUTPUT_DIR, "--fwk-schedule=off", };
+    const char* argv[] = {DAVID_OUTPUT_DIR, "--ge-api=off", };
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().MsprofStartByAppMode(sizeof(argv) / sizeof(char *), argv));
 }
 
 TEST_F(CliDavidStest, CliFwkScheduleOn)
 {
     // david: Task-based AI core/vector metrics: ArithmeticUtilization
-    const char* argv[] = {DAVID_OUTPUT_DIR, "--fwk-schedule=l0", };
+    const char* argv[] = {DAVID_OUTPUT_DIR, "--ge-api=l0", };
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().MsprofStartByAppMode(sizeof(argv) / sizeof(char *), argv));
 }
 
 TEST_F(CliDavidStest, CliFwkScheduleERROR)
 {
     // david: Task-based AI core/vector metrics: ArithmeticUtilization
-    const char* argv[] = {DAVID_OUTPUT_DIR, "--fwk-schedule=L1", };
+    const char* argv[] = {DAVID_OUTPUT_DIR, "--ge-api=L1", };
     EXPECT_EQ(PROFILING_FAILED, MsprofMgr().MsprofStartByAppMode(sizeof(argv) / sizeof(char *), argv));
 }
 
