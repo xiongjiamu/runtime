@@ -27,7 +27,7 @@
 #include "sq_addr_memory_pool.hpp"
 #include "task_info.hpp"
 #include "event.h"
-#include "internal.h"
+#include "runtime_handle_guard.h"
 
 constexpr size_t PTE_LENGTH = 16U;
 

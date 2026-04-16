@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "notify.hpp"
-#include "internal.h"
+#include "runtime_handle_guard.h"
 
 #include "device.hpp"
 #include "osal.hpp"

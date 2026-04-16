@@ -13,7 +13,7 @@
 #include <string>
 #include "context.hpp"
 #include "device.hpp"
-#include "internal.h"
+#include "runtime_handle_guard.h"
 
 #define RT_NOTIFY_GET_EVENT_ID(key) ((key) & 0x3FFU)
 #define RT_NOTIFY_FLAG_SHR_ID_SHADOW (0x1U << 6)

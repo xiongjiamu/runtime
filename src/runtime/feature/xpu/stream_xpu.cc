@@ -19,7 +19,7 @@
 #include "xpu_context.hpp"
 #include "thread_local_container.hpp"
 #include "task_xpu_recycle.hpp"
-#include "internal.h"
+#include "runtime_handle_guard.h"
 
 namespace cce {
 namespace runtime {
