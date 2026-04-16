@@ -90,6 +90,16 @@ struct RtStarsDqsConditionCopyPara {
     uint64_t count;
 };
 
+struct CondMbufTraceParam {
+    uint64_t traceBlockSizeAddr;
+    uint64_t traceBaseAddr;
+    uint64_t lpSysCntAddr;
+    uint64_t qidAddr;
+    uint64_t opQidOffset;
+    uint64_t opTypeOffset;
+    uint64_t updateTimeOffset;    
+};
+
 struct RtStarsDqsInterChipPreProcPara {
     uint64_t dstMbufHandleAddr;
     uint64_t dstMbuffAllocAddr;
@@ -98,9 +108,10 @@ struct RtStarsDqsInterChipPreProcPara {
     uint64_t dstMbufDataBlockSizeAddr;
     uint64_t dstMbufHeadBaseAddr;
     uint64_t dstMbufDataBaseAddr;
-
     uint64_t mbufDataSdmaSqeAddr; // mbuf data sdma
     uint64_t mbufHeadSdmaSqeAddr; // mbuf head sdma
+
+    CondMbufTraceParam condMbufTracePara;
 };
 
 struct RtStarsDqsInterChipPostProcPara {
@@ -111,6 +122,9 @@ struct RtStarsDqsInterChipPostProcPara {
     uint64_t srcMbufFreeAddr;
     uint64_t dstMbufFreeAddr;
     uint64_t dstQmngrOwAddr;
+    CondMbufTraceParam dstProdEnqueMbufTracePara;
+    CondMbufTraceParam srcConsFreeMbufTracePara;
+    CondMbufTraceParam dstProdFreeMbufTracePara;
 };
 
 struct RtStarsDqsAdspcFcPara {
