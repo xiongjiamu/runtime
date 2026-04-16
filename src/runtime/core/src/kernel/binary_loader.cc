@@ -108,11 +108,19 @@ static rtError_t ParseDebugOptions(const nlohmann::json &kernelJson)
     if (kernelJson.find("debugOptions") == kernelJson.end()) {
         return RT_ERROR_NONE;
     }
-    const auto &debugOptions = kernelJson["debugOptions"].get<std::string>();
-    if (debugOptions.find("printf") != std::string::npos) {
-        RT_LOG(RT_LOG_ERROR, "kernel debug option 'printf' does not support, debugOptions=[%s]", debugOptions.c_str());
+
+    const auto &debugOptions = kernelJson["debugOptions"];
+    if (!debugOptions.is_string()) {
+        RT_LOG(RT_LOG_ERROR, "kernel debug option value is not string.");
+        return RT_ERROR_INVALID_VALUE;
+    }
+
+    const auto &debugOptionsVal = debugOptions.get<std::string>();
+    if (debugOptionsVal.find("printf") != std::string::npos) {
+        RT_LOG(RT_LOG_ERROR, "kernel debug option 'printf' does not support, debugOptions=[%s]", debugOptionsVal.c_str());
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
+
     return RT_ERROR_NONE;
 }
 
