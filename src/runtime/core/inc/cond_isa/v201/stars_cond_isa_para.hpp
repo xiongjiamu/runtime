@@ -24,6 +24,7 @@ struct RtDqsMbufFreeFcPara {
     uint16_t mbufPoolIndexMax; // pool的下标 和 mbufHandle的下标一致
     uint8_t schedType;
     uint8_t sizeofHandleCache;
+    CondMbufTraceParam freeMbufTracePara;
 };
 
 struct RtStarsDqsFcPara {
@@ -41,6 +42,9 @@ struct RtStarsDqsFcPara {
     uint64_t realEnqueMbufCntAddr;
     uint32_t sqId;
     RtDqsMbufFreeFcPara mbufFreePara;
+    CondMbufTraceParam owFreeMbufTracePara;
+    CondMbufTraceParam enqueMbufTracePara;
+    CondMbufTraceParam dequeMbufTracePara;
 };
 
 struct RtStarsDqsBatchDeqFcPara {
@@ -54,6 +58,8 @@ struct RtStarsDqsBatchDeqFcPara {
     uint8_t cntOffset;
 	uint8_t sizeofHandleCache;
 	uint16_t mbufPoolIndexMax;
+
+    CondMbufTraceParam batchDequeMbufTracePara;
 };
 
 struct RtStarsDqsPrepareFcPara {
@@ -90,6 +96,16 @@ struct RtStarsDqsConditionCopyPara {
     uint64_t count;
 };
 
+struct CondMbufTraceParam {
+    uint64_t traceBlockSizeAddr;
+    uint64_t traceBaseAddr;
+    uint64_t lpSysCntAddr;
+    uint64_t qidAddr;
+    uint64_t opQidOffset;
+    uint64_t opTypeOffset;
+    uint64_t updateTimeOffset;    
+};
+
 struct RtStarsDqsInterChipPreProcPara {
     uint64_t dstMbufHandleAddr;
     uint64_t dstMbuffAllocAddr;
@@ -98,9 +114,10 @@ struct RtStarsDqsInterChipPreProcPara {
     uint64_t dstMbufDataBlockSizeAddr;
     uint64_t dstMbufHeadBaseAddr;
     uint64_t dstMbufDataBaseAddr;
-
     uint64_t mbufDataSdmaSqeAddr; // mbuf data sdma
     uint64_t mbufHeadSdmaSqeAddr; // mbuf head sdma
+
+    CondMbufTraceParam allocMbufTracePara;
 };
 
 struct RtStarsDqsInterChipPostProcPara {
@@ -111,6 +128,9 @@ struct RtStarsDqsInterChipPostProcPara {
     uint64_t srcMbufFreeAddr;
     uint64_t dstMbufFreeAddr;
     uint64_t dstQmngrOwAddr;
+    CondMbufTraceParam dstProdEnqueMbufTracePara;
+    CondMbufTraceParam srcConsFreeMbufTracePara;
+    CondMbufTraceParam dstProdFreeMbufTracePara;
 };
 
 struct RtStarsDqsAdspcFcPara {
