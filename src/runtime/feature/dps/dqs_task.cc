@@ -68,6 +68,10 @@ static rtError_t InitFuncCallParaForDqsEnqueueTask(TaskInfo* taskInfo, RtStarsDq
     offset = offsetof(stars_dqs_ctrl_space_t, output_mbuf_free_addrs); // 这里使用ctrlSpace地址，是共享内存，内核态做了映射
     fcPara.mbufFreePara.mbufFreeAddr = fcPara.ctrlSpaceAddr + static_cast<uint64_t>(offset);
 
+    offset = offsetof(stars_dqs_ctrl_space_t, mbuf_list_op_snapshot);
+    offset += offsetof(mbuf_list_op_snapshot_info, real_enqueque_output_mbuf_cnt);
+    fcPara.realEnqueMbufCntAddr = fcPara.ctrlSpaceAddr + static_cast<uint64_t>(offset);
+
     return RT_ERROR_NONE;
 }
 
@@ -163,6 +167,10 @@ static rtError_t InitFuncCallParaForDqsDequeueTask(TaskInfo* taskInfo, RtStarsDq
 
     offset = offsetof(stars_dqs_ctrl_space_t, input_queue_gqm_base_addrs);
     fcPara.gqmAddr = fcPara.ctrlSpaceAddr + static_cast<uint64_t>(offset);
+
+    offset = offsetof(stars_dqs_ctrl_space_t, mbuf_list_op_snapshot);
+    offset = offset + offsetof(mbuf_list_op_snapshot_info, real_input_mbuf_cnt);
+    fcPara.realInputMbufCntAddr = fcPara.ctrlSpaceAddr + static_cast<uint64_t>(offset);
 
     RT_LOG(RT_LOG_INFO,"gqmAddr=%#llx, inputMbufHandleAddr=%#llx", fcPara.gqmAddr, fcPara.inputMbufHandleAddr);
 
@@ -461,6 +469,11 @@ static rtError_t InitFuncCallParaForDqsMbufFreeTask(TaskInfo* const taskInfo, Rt
     fcPara.schedType = ctrlSpacePtr->type;
     fcPara.lastMbufHandleAddr = RtPtrToValue(&ctrlSpacePtr->input_mbuf_cache_list[0].last_used_handle);
     fcPara.sizeofHandleCache = static_cast<uint8_t>(sizeof(input_mbuf_cache_t));
+
+    offset = offsetof(stars_dqs_ctrl_space_t, mbuf_list_op_snapshot);
+    offset = offset + offsetof(mbuf_list_op_snapshot_info, real_free_input_mbuf_cnt);
+    fcPara.realFreeMbufCntAddr = fcPara.ctrlSpaceAddr + static_cast<uint64_t>(offset);
+
     return RT_ERROR_NONE;
 }
 
@@ -749,7 +762,8 @@ rtError_t DqsZeroCopyTaskInit(TaskInfo *taskInfo, const Stream * const stream, c
     taskInfo->typeName = "ZeroCopyTask";
     DqsCommonTaskInfo *const commonTaskInfo = &(taskInfo->u.dqsZeroCopyTask.commonTaskInfo);
     InitDqsCommonTaskInfo(commonTaskInfo, sizeof(RtStarsDqsZeroCopyFc), stream->GetSqId());
-
+    // 需要区分IN & OUT
+    taskInfo->u.dqsZeroCopyTask.copyType = cfg->zeroCopyCfg->copyType;
     const rtError_t error = PrepareSqeInfoForDqsZeroCopyTask(taskInfo, cfg);
     ERROR_RETURN_MSG_INNER(error, "Init for DqsZeroCopyTask failed, retCode=%#x.", static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
@@ -993,7 +1007,9 @@ void ConstructSqeForDqsZeroCopyTask(TaskInfo * const taskInfo, rtDavidSqe_t * co
     RtDavidStarsFunctionCallSqe &sqe = davidSqe->fuctionCallSqe;
     DqsZeroCopyTaskInfo *dqsZeroCopyTask = &(taskInfo->u.dqsZeroCopyTask);
     const Stream *const stm = taskInfo->stream;
-    InitDqsFunctionCallSqe(sqe, stm->GetStarsWrCqeFlag(), stm->Id_(), taskInfo->id, CONDS_SUB_TYPE_DQS_ZERO_COPY);
+    const RtCondsSubType zeroCopyType = (taskInfo->u.dqsZeroCopyTask.copyType == RT_DQS_ZERO_COPY_INPUT) ?
+        CONDS_SUB_TYPE_DQS_ZERO_COPY_IN : CONDS_SUB_TYPE_DQS_ZERO_COPY_OUT;
+    InitDqsFunctionCallSqe(sqe, stm->GetStarsWrCqeFlag(), stm->Id_(), taskInfo->id, zeroCopyType);
 
     DqsCommonTaskInfo *const commonTaskInfo = &(dqsZeroCopyTask->commonTaskInfo);
     const uint64_t funcAddr = RtPtrToValue(commonTaskInfo->funcCallSvmMem);
@@ -1027,15 +1043,54 @@ void ConstructSqeForDqsConditionCopyTask(TaskInfo * const taskInfo, rtDavidSqe_t
         stm->Device_()->Id_(), stm->Id_(), taskInfo->id);
 }
 
+static void ResetMbufListOpSnapshot(const rtStarsCondIsaRegister_t dstReg, uint64_t mbufListOpSnapshotAddr, RtDavidStarsDqsSchedEndSqe &sqe)
+{
+    constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
+
+    ConstructLLWI(dstReg, mbufListOpSnapshotAddr, sqe.llwiMbufOpSnapshotAddr);
+    ConstructLHWI(dstReg, mbufListOpSnapshotAddr, sqe.lhwiMbufOpSnapshotAddr);
+    ConstructStore(dstReg, r0, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, sqe.resetSnapShot);
+
+    return;
+}
+
+static void ConstructDqsSchedEndInstr(const uint16_t sqId, const uint64_t mbufListOpSnapshotAddr, RtDavidStarsDqsSchedEndSqe &sqe)
+{
+    constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
+    constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
+    constexpr rtStarsCondIsaRegister_t r2 = RT_STARS_COND_ISA_REGISTER_R1;
+
+    // 调度完成，对快照统计信息做重置
+    ResetMbufListOpSnapshot(r1, mbufListOpSnapshotAddr, sqe);
+
+    ConstructLHWI(r2, sqId, sqe.lhwi);
+    ConstructLLWI(r2, sqId, sqe.llwi);
+    ConstructGotoR(r2, r0, sqe.gotor);
+
+    // NOP
+    for (RtStarsCondOpNop &nop : sqe.nop) {
+        ConstructNop(nop);
+    }
+}
+
 void ConstructSqeForDqsSchedEndTask(TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
     RtDavidStarsDqsSchedEndSqe &sqe = davidSqe->dqsSchedEndSqe;
     DqsSchedEndTaskInfo *const dqsSchedEndTask = &(taskInfo->u.dqsSchedEndTask);
-    const Stream *const stream = dqsSchedEndTask->stream;
+    Stream *stream = dqsSchedEndTask->stream;
     const uint16_t sqId = stream->GetSqId();
-    ConstructDqsSchedEndInstr(sqId, sqe);
-    const Stream *const stm = taskInfo->stream;
+
+    StreamWithDqs *stm = dynamic_cast<StreamWithDqs *>(stream);
+    COND_RETURN_VOID(stm == nullptr, "stm is not stream with dqs.");
+    stars_dqs_ctrl_space_t *ctrlSpacePtr = stm->GetDqsCtrlSpace();
+    COND_RETURN_VOID(ctrlSpacePtr == nullptr, "ctrl space is nullptr.");
+
+    const uint64_t ctrlSpacePtrVal = RtPtrToValue(ctrlSpacePtr);
+    const uint64_t offset = offsetof(stars_dqs_ctrl_space_t, mbuf_list_op_snapshot);
+    const uint64_t mbufListOpSnapshotAddr = ctrlSpacePtrVal + static_cast<uint64_t>(offset);
+    ConstructDqsSchedEndInstr(sqId, mbufListOpSnapshotAddr, sqe);
+
     InitDqsFunctionCallSqe(sqe, stm->GetStarsWrCqeFlag(), stm->Id_(), taskInfo->id, CONDS_SUB_TYPE_DQS_SCHED_END);
     PrintDavidSqe(davidSqe, "DqsSchedEnd");
     RT_LOG(RT_LOG_INFO, "DqsSchedEnd, deviceId=%u, streamId=%d, taskId=%hu, sqId=%u", 
@@ -1130,6 +1185,10 @@ static rtError_t InitFuncCallParaForDqsPrepareTask(TaskInfo *taskInfo, RtStarsDq
 
     offset = offsetof(stars_dqs_ctrl_space_t, output_head_pool_block_size_list);
     fcPara.csPtrOutputHeadPoolBlockSize = fcPara.ctrlSpacePtr + static_cast<uint64_t>(offset);
+
+    offset = offsetof(stars_dqs_ctrl_space_t, mbuf_list_op_snapshot);
+    offset += offsetof(mbuf_list_op_snapshot_info, real_output_alloc_mbuf_cnt);
+    fcPara.realOutputAllocMbufCntAddr = fcPara.ctrlSpacePtr + static_cast<uint64_t>(offset);
 
     RT_LOG(RT_LOG_INFO, "init dqs prepare function call params, dfxPoolIdx=%#llx, dfxMbufAllocRes=%#llx, "
         "ctrlSpace=%#llx, inputMbufHandle=%#llx, inputHeadPoolBase=%#llx, inputHeadPoolBlkSize=%#llx, "

@@ -14,7 +14,7 @@
 namespace cce {
 namespace runtime {
 
-static constexpr rtSocInfo_t CHIP_AS31XM1_SOC_INFO[] = {{SOC_AS31XM1X, CHIP_AS31XM1, ARCH_M300, "AS31XM1X"}};
+static constexpr rtSocInfo_t CHIP_AS31XM1_SOC_INFO[] = {{CHIP_AS31XM1, "AS31XM1X"}};
 BATCH_REGISTER_SOC_INFO(CHIP_AS31XM1_SOC_INFO, sizeof(CHIP_AS31XM1_SOC_INFO) / sizeof(rtSocInfo_t));
 
 REGISTER_PLATFORM_LIB_INFO(CHIP_AS31XM1, "libruntime_v100.so");
@@ -81,6 +81,7 @@ static constexpr uint64_t ENGINE_WAIT_COMPLETION_TIMEOUT = 2000UL; //2000ms
 static const DevProperties CHIP_AS31XM1_PROPERTIES = {
     .engineType = "STARS",
     .isStars = true,
+    .isStarsV2 = false,
     .pthreadStackSize = PTHREAD_STACK_SIZE,
     .eventWaitTimeout = EventWaitTimeoutType::SET_OP_WAIT_TIMEOUT_CONFIG,
     .tsCount = 1U,
@@ -108,7 +109,6 @@ static const DevProperties CHIP_AS31XM1_PROPERTIES = {
     .memInfoType = RT_MEM_INFO_TYPE_DDR_SIZE,
     .taskPrefetchCount = PREFETCH_CNT_8,
     .maxAllocHugeStreamNum = DEFAULT,
-    .resetMaxModelNum = DEFAULT,
     .reduceAicNum = false,
     .timeoutUpdateMethod = TimeoutUpdateMethod::TIMEOUT_SET_WITH_AICPU,
     .hugePolicyFlag = TS_4G_CONTIGUOUS_PHY,
@@ -155,7 +155,7 @@ static const DevProperties CHIP_AS31XM1_PROPERTIES = {
     .checkArchVersionCompatibility = CheckArchVersionCompatibility::Arch_Version_Compat_DEFAULT,
     .dcacheLockMixType = DcacheLockMixType::DCACHE_LOCK_MIX_TYPE_FROM_DEFAULT,
     .kernelFuncType = KernelFuncType::Kernel_FUC_TYPE_OTHER_AICORE,
-    .taskPoolSizeFromMacroValue = false,
+    .taskPoolSizeFromRtsqDepth = false,
     .taskPoolSize = 0U,
     .getTsMemTypeMethod = GetTsMemTypeMethod::GET_TS_MEM_TYPE_JUDGE_FROM_DRIVER,
     .enabledTSNum = ENABLED_TS_NUM_1,
@@ -178,6 +178,22 @@ static const DevProperties CHIP_AS31XM1_PROPERTIES = {
     .reportWaitTimeout = RT_REPORT_MDC_TIMEOUT_TIME,
     .hostAtomicCapabilities = {},
     .p2pAtomicCapabilities = {},
+    .maxPersistTaskNum = 32760U,
+    .maxSupportTaskNum = 2000000U,
+    .stubEventCount = 65536U,
+    .maxReportTimeoutCnt = 1,
+    .rtcqDepth = 0U,
+    .baseAicpuStreamId = 1024U,
+    .expandStreamRsvTaskNum = 0U,
+    .expandStreamSqDepthAdapt = 0U,
+    .expandStreamAdditionalSqeNum = 0U,
+    .rsvAicpuStreamNum = 0U,
+    .maxPhysicalStreamNum = 64U,
+    .maxAllocStreamNum = 64U,
+    .rtsqDepth = 4096U,
+    .maxTaskNumPerStream = 4058U,
+    .maxTaskNumPerHugeStream = 0U,
+    .rtsqReservedTaskNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_AS31XM1, CHIP_AS31XM1_PROPERTIES);

@@ -119,8 +119,8 @@ rtError_t GetKernelTaskParams(const TaskInfo* const taskInfo, rtTaskParams* cons
     Stream* stm = taskInfo->stream;
     Model* mdl = stm->Model_();
     NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
-    COND_RETURN_ERROR(
-        mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph");
+    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_FEATURE_NOT_SUPPORT, 
+        ErrorCode::EE1006, __func__, "non aclGraph mode");
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
     const TaskGroup* taskGroup = captureModel->GetTaskGroup(stm->Id_(), taskInfo->id);
     params->taskGrp = static_cast<void*>(RtPtrToUnConstPtr<TaskGroup*>(taskGroup));
@@ -196,18 +196,18 @@ rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const param
 {
     COND_RETURN_AND_MSG_OUTER(
         (taskInfo->type != TS_TASK_TYPE_KERNEL_AICORE && taskInfo->type != TS_TASK_TYPE_KERNEL_AIVEC),
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, __func__, "now only support update kernel to kernel.");
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "now only support update kernel to kernel");
     COND_RETURN_AND_MSG_OUTER((params->taskGrp != nullptr),
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, __func__, "taskGrp must be nullptr.");
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "taskGrp must be nullptr");
 
     const rtKernelTaskParams* kernelTaskParams = &(params->kernelTaskParams);
     Kernel* const kernel = RtPtrToPtr<Kernel*>(kernelTaskParams->funcHandle);
     COND_RETURN_AND_MSG_OUTER((kernel == nullptr),
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, __func__, "funcHandle cannot be nullptr.");
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "funcHandle cannot be nullptr");
     COND_RETURN_AND_MSG_OUTER((kernelTaskParams->args == nullptr),
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, __func__, "args cannot be nullptr.");
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "args cannot be nullptr");
     COND_RETURN_AND_MSG_OUTER((kernelTaskParams->argsSize == 0U),
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, __func__, "argsSize cannot be 0.");
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "argsSize cannot be 0");
 
     TaskCfg taskCfg = {};
     rtError_t error = ConvertLaunchCfgToTaskCfg(taskCfg, kernelTaskParams->cfg);
@@ -225,8 +225,8 @@ rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const param
     Stream* stm = taskInfo->stream;
     Model* mdl = stm->Model_();
     NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
-    COND_RETURN_ERROR(
-        mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, "now only support aclGraph");
+    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_FEATURE_NOT_SUPPORT, 
+        ErrorCode::EE1006, __func__, "non aclGraph mode");
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
 
     if (params->opInfoPtr != nullptr && params->opInfoSize != 0) {

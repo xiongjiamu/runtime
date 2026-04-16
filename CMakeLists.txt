@@ -9,11 +9,10 @@
 # -----------------------------------------------------------------------------------------------------------
 
 cmake_minimum_required(VERSION 3.14)
+include(cmake/fetch_cann_cmake.cmake)
 project (rts)
 
-if(POLICY CMP0135)
-    cmake_policy(SET CMP0135 NEW)
-endif()
+init_cann_project()
 
 set(RUNTIME_DIR "${CMAKE_CURRENT_SOURCE_DIR}" CACHE PATH "Project top directory")
 include(cmake/func.cmake)
@@ -43,6 +42,10 @@ include(${RUNTIME_DIR}/cmake/third_party/protobuf.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/json.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/acl_compat.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/csec.cmake)
+
+include(version.cmake)
+check_cann_pkg_build_deps("npu-runtime")
+add_cann_version_info_targets()
 
 add_subdirectory(src)
 
@@ -117,24 +120,17 @@ if (TOPLEVEL_PROJECT AND NOT ENABLE_COV AND NOT ENABLE_UT)
     set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
     set(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-${CMAKE_SYSTEM_NAME}")
 
-    set(CPACK_INSTALL_PREFIX "/")
-
     set(CPACK_CMAKE_SOURCE_DIR "${CMAKE_SOURCE_DIR}")
     set(CPACK_CMAKE_BINARY_DIR "${CMAKE_BINARY_DIR}")
     set(CPACK_CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
     set(CPACK_CMAKE_CURRENT_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
-    set(CPACK_ARCH "${TARGET_ARCH}")
     set(CPACK_ENABLE_DEVICE "${ENABLE_DEVICE}")
-    set(CPACK_SET_DESTDIR ON)
     set(CPACK_GENERATOR External)
     set(CPACK_EXTERNAL_PACKAGE_SCRIPT "${CMAKE_SOURCE_DIR}/cmake/makeself.cmake")
     set(CPACK_EXTERNAL_ENABLE_STAGING true)
     set(CPACK_PACKAGE_DIRECTORY "${CMAKE_BINARY_DIR}")
     set(CPACK_MAKESELF_PATH "${MAKESELF_PATH}")
     set(CPACK_PACKAGE_PARAM_NAME "runtime")
-    set(CPACK_VERSION_DEST "${CPACK_CMAKE_BINARY_DIR}/_CPack_Packages/makeself_staging/${CMAKE_SYSTEM_PROCESSOR}-linux/include/version")
-    set(CPACK_VERSION_SRC "${CPACK_CMAKE_BINARY_DIR}/runtime_version.h")
-    set(CPACK_EXTRA_VERSION_FILES "${CPACK_CMAKE_BINARY_DIR}/cann_version.h")
     set(CPACK_BUILD_MODE "RUN_COPY")
     include(CPack)
 endif()

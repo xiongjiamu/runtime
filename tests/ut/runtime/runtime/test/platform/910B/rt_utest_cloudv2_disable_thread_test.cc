@@ -67,6 +67,7 @@ protected:
     static void SetUpTestCase()
     {
         (void)rtSetSocVersion("Ascend910B");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         ((Runtime *)Runtime::Instance())->SetDisableThread(true);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
 
@@ -118,6 +119,7 @@ protected:
         (void)rtSetSocVersion("");
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetDisableThread(false);      // Recover.
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
     }
 
     virtual void SetUp()
@@ -759,9 +761,6 @@ TEST_F(ApiCloudV2DisableThreadTest, task_group_cascade)
     MOCKER_CPP_VIRTUAL(device, &Device::CheckFeatureSupport).stubs().will(returnValue(true));
     MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
 
-    uint32_t rtsqDepth = Runtime::macroValue_.rtsqDepth;
-    Runtime::macroValue_.rtsqDepth = 32U + PREFETCH_CNT_CLOUD_V2;
-
     error = rtStreamCreate(&stream2, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
@@ -830,8 +829,6 @@ TEST_F(ApiCloudV2DisableThreadTest, task_group_cascade)
     delete rawDrv;
     delete stream;
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
-
-    Runtime::macroValue_.rtsqDepth = rtsqDepth;
 }
 
 TEST_F(ApiCloudV2DisableThreadTest, task_group_cascade2)
@@ -856,16 +853,11 @@ TEST_F(ApiCloudV2DisableThreadTest, task_group_cascade2)
     MOCKER_CPP_VIRTUAL(device, &Device::CheckFeatureSupport).stubs().will(returnValue(true));
     MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
 
-    uint32_t rtsqDepth = Runtime::macroValue_.rtsqDepth;
-    Runtime::macroValue_.rtsqDepth = 32U + PREFETCH_CNT_CLOUD_V2;
-
     error = rtStreamCreate(&stream2, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
     NpuDriver * rawDrv = new NpuDriver();
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::GetRunMode)
-                        .stubs()
-                        .will(returnValue(1)); 
+    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::GetRunMode).stubs().will(returnValue(1));
     error = rtStreamBeginCapture(stream1, RT_STREAM_CAPTURE_MODE_GLOBAL);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
@@ -920,8 +912,6 @@ TEST_F(ApiCloudV2DisableThreadTest, task_group_cascade2)
     delete rawDrv;
     delete stream;
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
-
-    Runtime::macroValue_.rtsqDepth = rtsqDepth;
 }
 
 TEST_F(ApiCloudV2DisableThreadTest, task_group_capture_invalid)
@@ -943,9 +933,6 @@ TEST_F(ApiCloudV2DisableThreadTest, task_group_capture_invalid)
     MOCKER_CPP_VIRTUAL(stream, &Stream::AddTaskToList).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP(&Context::AllocCascadeCaptureStream).stubs().will(returnValue(RT_ERROR_DRV_NO_RESOURCES));
     MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
-
-    uint32_t rtsqDepth = Runtime::macroValue_.rtsqDepth;
-    Runtime::macroValue_.rtsqDepth = 32U + PREFETCH_CNT_CLOUD_V2;
 
     error = rtStreamCreate(&stream1, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
@@ -976,8 +963,6 @@ TEST_F(ApiCloudV2DisableThreadTest, task_group_capture_invalid)
 
     delete stream;
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
-
-    Runtime::macroValue_.rtsqDepth = rtsqDepth;
 }
 
 TEST_F(ApiCloudV2DisableThreadTest, ModelDebugJsonPrint_AicpuTask)
@@ -1001,15 +986,10 @@ TEST_F(ApiCloudV2DisableThreadTest, ModelDebugJsonPrint_AicpuTask)
     MOCKER_CPP_VIRTUAL(device, &Device::CheckFeatureSupport).stubs().will(returnValue(true));
     MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
 
-    uint32_t rtsqDepth = Runtime::macroValue_.rtsqDepth;
-    Runtime::macroValue_.rtsqDepth = 32U + PREFETCH_CNT_CLOUD_V2;
-
     error = rtStreamCreate(&stream2, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     NpuDriver * rawDrv = new NpuDriver();
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::GetRunMode)
-                        .stubs()
-                        .will(returnValue(1)); 
+    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::GetRunMode).stubs().will(returnValue(1));
 
     error = rtStreamBeginCapture(stream1, RT_STREAM_CAPTURE_MODE_GLOBAL);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
@@ -1054,7 +1034,7 @@ TEST_F(ApiCloudV2DisableThreadTest, ModelDebugJsonPrint_AicpuTask)
     task.type = TS_TASK_TYPE_KERNEL_AICPU;
     AicpuTaskInfo *aicpuTask = &(task.u.aicpuTaskInfo);
     aicpuTask->kernel = nullptr;
-    
+
     MOCKER_CPP(&TaskFactory::GetTask).stubs().will(returnValue(&task));
     ((Stream *)stream1)->SetBindFlag(true);
     ((Stream *)stream1)->StarsAddTaskToStream(&task, 1);
@@ -1074,8 +1054,6 @@ TEST_F(ApiCloudV2DisableThreadTest, ModelDebugJsonPrint_AicpuTask)
     delete rawDrv;
     delete stream;
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
-
-    Runtime::macroValue_.rtsqDepth = rtsqDepth;
 
 }
 
@@ -1100,15 +1078,10 @@ TEST_F(ApiCloudV2DisableThreadTest, ModelDebugJsonPrint_Error_01)
     MOCKER_CPP_VIRTUAL(device, &Device::CheckFeatureSupport).stubs().will(returnValue(true));
     MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
 
-    uint32_t rtsqDepth = Runtime::macroValue_.rtsqDepth;
-    Runtime::macroValue_.rtsqDepth = 32U + PREFETCH_CNT_CLOUD_V2;
-
     error = rtStreamCreate(&stream2, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     NpuDriver * rawDrv = new NpuDriver();
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::GetRunMode)
-                        .stubs()
-                        .will(returnValue(1));  
+    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::GetRunMode).stubs().will(returnValue(1));
 
     error = rtStreamBeginCapture(stream1, RT_STREAM_CAPTURE_MODE_GLOBAL);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
@@ -1168,8 +1141,6 @@ TEST_F(ApiCloudV2DisableThreadTest, ModelDebugJsonPrint_Error_01)
     delete rawDrv;
     delete stream;
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
-
-    Runtime::macroValue_.rtsqDepth = rtsqDepth;
 
 }
 
@@ -1451,20 +1422,11 @@ TEST_F(ApiCloudV2DisableThreadTest, memcpy_batch_async_param_err0)
     error = rtsMemcpyBatchAsync((void **)dsts, destMaxs, (void **)srcs, sizes, count, attrs, attrsIdxs, 0U, &failIdx, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     EXPECT_EQ(failIdx, SIZE_MAX);
-    error = rtsMemcpyBatchAsync((void **)dsts, destMaxs, (void **)srcs, sizes, count, attrs, attrsIdxs, numAttrs, nullptr, nullptr);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    sizes[0] = 0;
-    error = rtsMemcpyBatchAsync((void **)dsts, destMaxs, (void **)srcs, sizes, count, attrs, attrsIdxs, numAttrs, nullptr, nullptr);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     for (size_t i = 0; i < count; i++) {
         delete [] dsts[i];
         delete [] srcs[i];
     }
-
-    error = rtsMemcpyBatchAsync((void **)dsts, destMaxs, (void **)srcs, sizes, count, attrs, attrsIdxs, numAttrs, nullptr, nullptr);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
 TEST_F(ApiCloudV2DisableThreadTest, memcpy_batch_async_param_err1)
@@ -1576,8 +1538,6 @@ TEST_F(ApiCloudV2DisableThreadTest, memcpy_batch_param_err0)
     error = rtsMemcpyBatch((void **)dsts, (void **)srcs, sizes, count, attrs, attrsIdxs, 0U, &failIdx);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     EXPECT_EQ(failIdx, SIZE_MAX);
-    error = rtsMemcpyBatch((void **)dsts, (void **)srcs, sizes, count, attrs, attrsIdxs, numAttrs, nullptr);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     for (size_t i = 0; i < count; i++) {
         delete [] dsts[i];

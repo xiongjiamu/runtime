@@ -44,7 +44,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "thread_local_container.hpp"
-#include "config_define.hpp"
+#include "../../rt_utest_config_define.hpp"
 #include "task_res.hpp"
 #include "task_david.hpp"
 #include "task_recycle.hpp"
@@ -65,6 +65,7 @@
 #include "stream_sqcq_manage.hpp"
 #include "stars_cond_isa_helper.hpp"
 #include "capture_model_utils.hpp"
+#include "cmo_task.h"
 #undef protected
 #undef private
 
@@ -3940,8 +3941,9 @@ protected:
                 .will(returnValue(RT_ERROR_NONE));
         rtSetDevice(0);
         (void)rtSetSocVersion("Ascend950PR_9599");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-        device_->SetPlatformType(PLATFORM_DAVID_950PR_9599);
+        device_->SetChipType(CHIP_DAVID);
         engine_ = ((RawDevice *)device_)->engine_;
 
         rtError_t res = rtStreamCreateWithFlags(&streamHandle_, 0, 0);
@@ -3987,6 +3989,7 @@ protected:
         stream_ = nullptr;
         engine_ = nullptr;
         ((Runtime *)Runtime::Instance())->DeviceRelease(device_);
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
 
         MOCKER_CPP_VIRTUAL(driver, &Driver::GetRunMode)
                         .stubs()
@@ -5005,6 +5008,101 @@ TEST_F(ApiDavidTest, test_model_kinds_task_on_david1)
     EXPECT_EQ(error, RT_ERROR_NONE);
     stream_->SetSqBaseAddr(oldSqAddr);
     defaultStm->SetSqBaseAddr(oldSqAddr);
+
+    error = rtFree(devPtr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtFree(hostPtr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    free(sqe);
+    sqe = nullptr;
+}
+
+static void MockBeforeLoadComplete(Stream *stream, rtDavidSqe_t *sqe) {
+    uint16_t head = 4U;
+    Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    MOCKER(GetDrvSqHead).stubs()
+        .with(mockcpp::any(), outBound(head))
+        .will(returnValue(RT_ERROR_NONE));
+    Context *curCtx = Runtime::Instance()->CurrentContext();
+    Stream *defaultStm = curCtx->DefaultStream_();
+    MOCKER_CPP_VIRTUAL(defaultStm, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
+    TaskInfo task = {};
+    MOCKER(ModelExecuteTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(driver, &Driver::GetSqTail).stubs().will(returnValue(1));
+    MOCKER_CPP_VIRTUAL((NpuDriver *)driver, &NpuDriver::SqSwitchStreamBatch)
+        .stubs()
+        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL((NpuDriver *)driver, &NpuDriver::StreamTaskFill)
+        .stubs()
+        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&Model::BindSqPerStream).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&Model::UnBindSqPerStream).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&CaptureModel::ConfigSqTail).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&DavidStream::RecordPosToTaskIdMap).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&StreamSqCqManage::GetStreamById).stubs()
+        .with(mockcpp::any(), outBoundP(&stream))
+        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&TaskFactory::GetTask).stubs().will(returnValue(&task));
+    rtPointerAttributes_t rtAttributes;
+    rtAttributes.deviceID = 0;
+    rtAttributes.memoryType = RT_MEMORY_TYPE_DEVICE;
+    rtAttributes.locationType = RT_MEMORY_LOC_DEVICE;
+    MOCKER_CPP_VIRTUAL((NpuDriver *)driver, &NpuDriver::PointerGetAttributes).stubs()
+        .with(outBoundP(&rtAttributes, sizeof(rtAttributes)), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
+    stream->SetAutoSplitSq(true);
+    stream->SetIsSlaveStream(false);
+    uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
+    uint64_t *addr = (uint64_t *)newSqAddr;
+    MOCKER_CPP(&SqAddrMemoryOrder::AllocSqAddr).stubs()
+        .with(mockcpp::any(), outBoundP(&addr))
+        .will(returnValue(RT_ERROR_NONE));
+    defaultStm->SetSqBaseAddr(newSqAddr);
+}
+
+TEST_F(ApiDavidTest, test_auto_split_model_load_complete)
+{
+    void *hostPtr;
+    void *devPtr;
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(7 * sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    Stream *defaultStm = Runtime::Instance()->CurrentContext()->DefaultStream_();
+    rtError_t error = rtMalloc(&hostPtr, 64, RT_MEMORY_HBM, DEFAULT_MODULEID);//RT_MEMORY_TYPE_HOST
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtMalloc(&devPtr, 64, RT_MEMORY_HBM, DEFAULT_MODULEID);//RT_MEMORY_TYPE_DEVICE
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    MockBeforeLoadComplete(stream_, sqe);
+    rtModel_t model;
+    error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint32_t oldFlags = stream_->Flags();
+    stream_->flags_ = oldFlags | RT_STREAM_PERSISTENT;
+    AutoSplitSqContext *autoSplitCtx_ = new (std::nothrow) AutoSplitSqContext();
+    stream_->SetAutoSplitCtx(autoSplitCtx_);
+    ((Model *)model)->SetAutoSplitSq(true);
+    error = rtModelBindStream(model, stream_, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtEndGraphEx(model, stream_, 2);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    stream_->SetSqBaseAddr(0);
+    error = rtModelLoadComplete(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtModelExecute(model, stream_->Context_()->DefaultStream_(), 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtModelUnbindStream(model, stream_);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtModelDestroy(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    stream_->SetSqBaseAddr(oldSqAddr);
+    defaultStm->SetSqBaseAddr(oldSqAddr);
+    stream_->SetAutoSplitSq(false);
+    stream_->SetAutoSplitCtx(nullptr);
+    stream_->flags_ = oldFlags;
+    delete autoSplitCtx_;
 
     error = rtFree(devPtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -7151,30 +7249,6 @@ TEST_F(ApiDavidTest, test_StreamSwitchN)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
-TEST_F(ApiDavidTest, test_GetHardVerBySocVer)
-{
-    int64_t hardwareVersion = 0;
-    rtError_t ret = GetHardVerBySocVer(0, hardwareVersion);
-    EXPECT_EQ(hardwareVersion, PLATFORMCONFIG_DAVID_950PR_9599);
-    GlobalMockObject::verify();
-    char *socVer = "Ascend950PR_950z";
-    MOCKER(halGetSocVersion).stubs().with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_950z")), mockcpp::any()).will(returnValue(DRV_ERROR_NONE));
-    hardwareVersion = 0;
-    ret = GetHardVerBySocVer(0, hardwareVersion);
-    EXPECT_EQ(hardwareVersion, PLATFORMCONFIG_DAVID_950PR_950Z);
-    GlobalMockObject::verify();
-    MOCKER(halGetDeviceInfo).stubs().will(invoke(stubDavidGetDeviceInfo));
-    MOCKER(halGetSocVersion).stubs().will(returnValue(DRV_ERROR_NOT_SUPPORT));
-    hardwareVersion = 0;
-    ret = GetHardVerBySocVer(0, hardwareVersion);
-    EXPECT_EQ(hardwareVersion, PLATFORMCONFIG_DAVID_950PR_9599);
-    GlobalMockObject::verify();
-    MOCKER(halGetSocVersion).stubs().will(returnValue(DRV_ERROR_NO_PROCESS));
-    hardwareVersion = 0;
-    ret = GetHardVerBySocVer(0, hardwareVersion);
-    EXPECT_EQ(hardwareVersion, 0);
-}
-
 TEST_F(ApiDavidTest, rtsGetErrorVerbosefaulterror)
 {
     rtError_t error;
@@ -7717,7 +7791,7 @@ TEST_F(ApiDavidTest, captureEvent4)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
     ((Stream *)stream1)->SetModel(static_cast<Model *>(captureModel));
-    captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE);
+    captureModel->SetCaptureModelStatus(RtCaptureModelStatus::CAPTURE_ACTIVE);
     ((Stream *)stream)->UpdateCaptureStream((Stream *)stream1);
     ((Stream *)stream)->SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_ACTIVE);
 
@@ -7756,7 +7830,7 @@ TEST_F(ApiDavidTest, captureEvent6)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
     ((Stream *)stream1)->SetModel(static_cast<Model *>(captureModel));
-    captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE);
+    captureModel->SetCaptureModelStatus(RtCaptureModelStatus::CAPTURE_ACTIVE);
     ((Stream *)stream)->UpdateCaptureStream((Stream *)stream1);
     ((Stream *)stream)->SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_ACTIVE);
 
@@ -7915,9 +7989,6 @@ TEST_F(ApiDavidTest, modelDebugDotPrintApi)
 
 TEST_F(ApiDavidTest, captureStreamCascade)
 {
-    uint32_t rtsqDepth = Runtime::macroValue_.rtsqDepth;
-    Runtime::macroValue_.rtsqDepth = 32;
-    
     rtContext_t current = NULL;
     rtError_t error = rtCtxGetCurrent(&current);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -7936,7 +8007,7 @@ TEST_F(ApiDavidTest, captureStreamCascade)
 
     CaptureModel *mdl = dynamic_cast<CaptureModel *>(model);
     ((Stream *)stream1)->SetModel(model);
-    mdl->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE);
+    mdl->SetCaptureModelStatus(RtCaptureModelStatus::CAPTURE_ACTIVE);
     ((Stream *)stream)->UpdateCaptureStream((Stream *)stream1);
     ((Stream *)stream)->SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_ACTIVE);
 
@@ -7957,7 +8028,7 @@ TEST_F(ApiDavidTest, captureStreamCascade)
     ((Event *)event)->SetCaptureEvent(nullptr);
     ((Stream *)stream)->UpdateCaptureStream(nullptr);
     ((Stream *)stream1)->DelModel(mdl);
-    mdl->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_NONE);
+    mdl->SetCaptureModelStatus(RtCaptureModelStatus::NONE);
     ((Stream *)stream)->SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_NONE);
     error = ctx->ModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -7967,8 +8038,6 @@ TEST_F(ApiDavidTest, captureStreamCascade)
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtEventDestroy(event);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-
-    Runtime::macroValue_.rtsqDepth = rtsqDepth;
 }
 
 TEST_F(ApiDavidTest, captureReduceAsync)

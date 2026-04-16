@@ -20,6 +20,9 @@
 #include "task_execute_time.h"
 #include "task_res_da.hpp"
 #include "fusion_c.hpp"
+#include "fusion_sqe.hpp"
+#include "aic_aiv_sqe_common.hpp"
+#include "ccu_sqe.hpp"
 #include "device/device_error_proc.hpp"
 
 namespace cce {
@@ -68,43 +71,11 @@ uint8_t GetHeadUpdateFlag(uint64_t allocTimes)
 rtDavidSqe_t *GetSqPosAddr(uint64_t sqBaseAddr, uint32_t pos)
 {
     uint32_t temp = pos;
-    if (temp >= Runtime::macroValue_.rtsqDepth) {
-        temp -= Runtime::macroValue_.rtsqDepth;
+    const uint32_t rtsqDepth = Runtime::Instance()->GetCurChipProperties().rtsqDepth;
+    if (temp >= rtsqDepth) {
+        temp -= rtsqDepth;
     }
     return RtValueToPtr<rtDavidSqe_t *>(sqBaseAddr + (temp << SHIFT_SIX_SIZE));
-}
-
-static uint16_t GetSchemMode(const Kernel * const kernel, uint8_t schemMode)
-{
-    // cfg配置的优先级最高 其次是meta section段配置 最后是默认的 normal mode
-    if (schemMode == RT_SCHEM_MODE_END) {
-        if (kernel != nullptr) {
-            return static_cast<uint16_t>(kernel->GetSchedMode());
-        } else {
-            return static_cast<uint16_t>(RT_SCHEM_MODE_NORMAL);
-        }
-    }
-    return static_cast<uint16_t>(schemMode);
-}
-
-static void CheckBlockDim(const Stream *const stm, const uint16_t sqeType, const uint16_t blockDim)
-{
-    rtDevResLimitType_t coreType = RT_DEV_RES_TYPE_MAX;
-    if (sqeType == RT_DAVID_SQE_TYPE_AIC) {
-        coreType = RT_DEV_RES_CUBE_CORE;
-    } else if (sqeType == RT_DAVID_SQE_TYPE_AIV) {
-        coreType = RT_DEV_RES_VECTOR_CORE;
-    } else {
-        return;
-    }
-
-    const uint32_t coreNum = stm->Device_()->GetResInitValue(coreType);
-    COND_RETURN_VOID_WARN(blockDim > coreNum,
-        "blockDim exceeds coreNum, drv deviceId=%u, coreType=%d, blockDim=%hu, coreNum=%u",
-        stm->Device_()->Id_(),
-        coreType,
-        blockDim,
-        coreNum);
 }
 
 void ToConstructDavidSqe(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe, uint64_t sqBaseAddr)
@@ -143,58 +114,6 @@ void ConstructDavidSqeForHeadCommon(const TaskInfo *taskInfo, rtDavidSqe_t * con
     sqe->commonSqe.sqeHeader.wrCqe = stream->GetStarsWrCqeFlag();
     sqe->commonSqe.sqeHeader.rtStreamId = static_cast<uint16_t>(taskInfo->taskSn & 0xFFFFULL);
     sqe->commonSqe.sqeHeader.taskId = static_cast<uint16_t>((taskInfo->taskSn & 0xFFFF0000ULL) >> UINT16_BIT_NUM);
-}
-
-void AixKernelTaskInitForFusion(TaskInfo * const taskInfo, const rtAicAivFusionInfo_t * const aicAivInfo,
-    const LaunchTaskCfgInfo_t * const launchTaskCfg)
-{
-    FusionTaskInfo *fusionTaskInfo = &(taskInfo->u.fusionKernelTask);
-    FusionTaskInfoAicPart *aicPart = &(fusionTaskInfo->aicPart);
-
-    GetAicAivTypeForFusion(aicAivInfo->mixType, aicAivInfo->mach, fusionTaskInfo->aicAivType);
-
-    aicPart->dim = aicAivInfo->dimNum;
-    aicPart->kernel = aicAivInfo->kernel;
-
-    aicPart->kernelFlag = static_cast<uint8_t>(launchTaskCfg->dumpflag & 0xFFU);
-    aicPart->qos = launchTaskCfg->qos;
-    aicPart->partId = launchTaskCfg->partId;
-    aicPart->schemMode = launchTaskCfg->schemMode;
-
-    aicPart->dynamicShareMemSize = 0U;
-    aicPart->simtDcuSmSize = RT_SIMT_UB_SIZE;
-    aicPart->groupDim = 0U;
-    aicPart->groupBlockDim = 0U;
-    aicPart->funcAddr = aicAivInfo->funcAddr;
-    aicPart->funcAddr1 = aicAivInfo->funcAddr1;
-    rtArgsSizeInfo_t &argsSize = ThreadLocalContainer::GetArgsSizeInfo();
-    if (argsSize.infoAddr != nullptr) {
-        aicPart->inputArgsSize.infoAddr = argsSize.infoAddr;
-        aicPart->inputArgsSize.atomicIndex = argsSize.atomicIndex;
-        argsSize.infoAddr = nullptr;
-        argsSize.atomicIndex = 0U;
-        RT_LOG(RT_LOG_INFO, "infoAddr=%p, atomicIndex=%u.",
-            aicPart->inputArgsSize.infoAddr, aicPart->inputArgsSize.atomicIndex);
-    } else {
-        aicPart->inputArgsSize.infoAddr = nullptr;
-        aicPart->inputArgsSize.atomicIndex = 0U;
-    }
-    RT_LOG(RT_LOG_INFO, "aicAivType=%hhu, taskRation=%u, kernelFlag=0x%x, qos=%u,"
-        " partId=%u, schemMode=%u.", fusionTaskInfo->aicAivType, aicPart->kernel->GetTaskRation(),
-        aicPart->kernelFlag, aicPart->qos, aicPart->partId,
-        aicPart->schemMode);
-}
-
-void FusionKernelTaskInit(TaskInfo *taskInfo)
-{
-    TaskCommonInfoInit(taskInfo);
-    FusionTaskInfo *fusionTaskInfo = &(taskInfo->u.fusionKernelTask);
-
-    taskInfo->type = TS_TASK_TYPE_FUSION_KERNEL;
-    taskInfo->typeName = const_cast<char_t*>("FUSION_KERNEL");
-    fusionTaskInfo->argHandle = nullptr;
-    fusionTaskInfo->argsInfo = nullptr;
-    return;
 }
 
 static void ConstructDavidDvppSqe(TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe, uint32_t idx,
@@ -244,7 +163,7 @@ static void ConstructDavidDvppSqe(TaskInfo * const taskInfo, rtDavidSqe_t * cons
     }
     davinciMultiTaskInfo->cmdListVec->push_back(cmdList);
     PrintDavidSqe(sqeAddr, "DavinciMultipleTask-DVPP");
-    RT_LOG(RT_LOG_INFO, "DavinciMultipleTask Dvpp, deviceId=%u, streamId=%d, taskId=%hu.",
+    RT_LOG(RT_LOG_INFO, "DavinciMultipleTask Dvpp, device_id=%u, stream_id=%d, task_id=%hu.",
         taskInfo->stream->Device_()->Id_(), stream->Id_(), taskInfo->id);
 }
 static void CommonConstructDavidAICpuSqe(TaskInfo* const taskInfo, rtDavidSqe_t *const command,
@@ -462,7 +381,7 @@ static void ConstructDavidSqeForModelMaintainceTask(TaskInfo * const taskInfo, r
             sqe->u.modelMaintainceInfo.streamExecTimesAddr = modelMaintainceTaskInfo->execTimesSvmOffset;
             modelMaintainceTaskInfo->opStream->SetBindFlag(true);
             PrintDavidSqe(davidSqe, "ModelBindTask");
-            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, deviceId=%u, bind streamId=%hu to modelId=%hu, taskId=%hu",
+            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, device_id=%u, bind stream_id=%hu to modelId=%hu, task_id=%hu",
                 type, taskInfo->stream->Device_()->Id_(), sqe->u.modelMaintainceInfo.streamId,
                 sqe->u.modelMaintainceInfo.modelId, taskInfo->id);
             break;
@@ -470,8 +389,8 @@ static void ConstructDavidSqeForModelMaintainceTask(TaskInfo * const taskInfo, r
             sqe->header.preP = 1U;
             modelMaintainceTaskInfo->opStream->SetBindFlag(false);
             PrintDavidSqe(davidSqe, "ModelUnbindTask");
-            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, deviceId=%u, unbind streamId=%hu from modelId=%hu,"
-                "taskId=%hu", type, taskInfo->stream->Device_()->Id_(), sqe->u.modelMaintainceInfo.streamId,
+            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, device_id=%u, unbind stream_id=%hu from modelId=%hu,"
+                "task_id=%hu", type, taskInfo->stream->Device_()->Id_(), sqe->u.modelMaintainceInfo.streamId,
                 sqe->u.modelMaintainceInfo.modelId, taskInfo->id);
             break;
         case MMT_MODEL_PRE_PROC:
@@ -480,31 +399,34 @@ static void ConstructDavidSqeForModelMaintainceTask(TaskInfo * const taskInfo, r
             if (modelMaintainceTaskInfo->model->ModelExecuteType() == EXECUTOR_AICPU) {
                 sqe->u.modelMaintainceInfo.executorFlag = MODEL_EXECUTOR_AICPU;
             } else {
+                if (modelMaintainceTaskInfo->model->GetModelType() == RT_MODEL_CAPTURE_MODEL) {
+                    sqe->u.modelMaintainceInfo.executorFlag = MODEL_EXECUTOR_CAPTURE;
+                }
                 sqe->u.modelMaintainceInfo.endgraphNotifyId =
                     static_cast<uint16_t>(modelMaintainceTaskInfo->model->GetEndGraphNotify()->GetNotifyId());
             }
             PrintDavidSqe(davidSqe, "ModelPreProcTask");
-            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, deviceId=%u, pre proc streamId=%hu of modelId=%hu,"
-                "endgraphNotifyId=%hu, taskId=%hu", type, taskInfo->stream->Device_()->Id_(),
+            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, device_id=%u, pre proc stream_id=%hu of modelId=%hu,"
+                "endgraphNotifyId=%hu, taskId=%hu, executorFlag=%u.", type, taskInfo->stream->Device_()->Id_(),
                 sqe->u.modelMaintainceInfo.streamId, sqe->u.modelMaintainceInfo.modelId,
-                sqe->u.modelMaintainceInfo.endgraphNotifyId, taskInfo->id);
+                sqe->u.modelMaintainceInfo.endgraphNotifyId, taskInfo->id, sqe->u.modelMaintainceInfo.executorFlag);
             break;
         case MMT_MODEL_LOAD_COMPLETE:
             PrintDavidSqe(davidSqe, "ModelLoadCompleteTask");
-            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, deviceId=%u, load complete streamId=%hu of modelId=%hu,"
-                "taskId=%hu", type, taskInfo->stream->Device_()->Id_(), sqe->u.modelMaintainceInfo.streamId,
+            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, device_id=%u, load complete stream_id=%hu of modelId=%hu,"
+                "task_id=%hu", type, taskInfo->stream->Device_()->Id_(), sqe->u.modelMaintainceInfo.streamId,
                 sqe->u.modelMaintainceInfo.modelId, taskInfo->id);
             break;
         case MMT_MODEL_ABORT:
             sqe->header.preP = 1U;
             PrintDavidSqe(davidSqe, "ModelAbortTask");
-            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, deviceId=%u, abort streamId=%hu of modelId=%hu, taskId=%hu",
+            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, device_id=%u, abort stream_id=%hu of modelId=%hu, task_id=%hu",
                 type, taskInfo->stream->Device_()->Id_(), sqe->u.modelMaintainceInfo.streamId,
                 sqe->u.modelMaintainceInfo.modelId, taskInfo->id);
             break;
         default:
             PrintDavidSqe(davidSqe, "ModelMaintainceTask");
-            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, deviceId=%u, streamId=%hu, modelId=%hu, taskId=%hu",
+            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, device_id=%u, stream_id=%hu, modelId=%hu, task_id=%hu",
                 type, taskInfo->stream->Device_()->Id_(), sqe->u.modelMaintainceInfo.streamId,
                 sqe->u.modelMaintainceInfo.modelId, taskInfo->id);
             break;
@@ -556,7 +478,7 @@ static void ConstructDavidSqeForProfilingEnableTask(TaskInfo * const taskInfo, r
     sqe->u.dynamicProfilingInfo.isTaskBasedProfEn = profilingEnableTaskInfo->isTaskBasedProfEn;
     sqe->u.dynamicProfilingInfo.isSocLogEn = profilingEnableTaskInfo->isHwtsLogEn;
     PrintDavidSqe(davidSqe, "DynamicProfilingEnableTask");
-    RT_LOG(RT_LOG_INFO, "ProfilingEnableTask, deviceId=%u, streamId=%d, taskId=%hu, pid=%llu."
+    RT_LOG(RT_LOG_INFO, "ProfilingEnableTask, device_id=%u, stream_id=%d, task_id=%hu, pid=%llu."
         "isSocLogEn=%hhu, isTaskBasedProfEn=%hhu.",
         taskInfo->stream->Device_()->Id_(), stream->Id_(), taskInfo->id, profilingEnableTaskInfo->pid,
         sqe->u.dynamicProfilingInfo.isSocLogEn, sqe->u.dynamicProfilingInfo.isTaskBasedProfEn);
@@ -579,7 +501,7 @@ static void ConstructDavidSqeForProfilingDisableTask(TaskInfo * const taskInfo, 
     sqe->u.dynamicProfilingInfo.isTaskBasedProfEn = profilingDisableTaskInfo->isTaskBasedProfEn;
     sqe->u.dynamicProfilingInfo.isSocLogEn = profilingDisableTaskInfo->isHwtsLogEn;
     PrintDavidSqe(davidSqe, "DynamicProfilingDisableTask");
-    RT_LOG(RT_LOG_INFO, "ProfilingDisableTask, deviceId=%u, streamId=%d, taskId=%hu, pid=%u, "
+    RT_LOG(RT_LOG_INFO, "ProfilingDisableTask, device_id=%u, stream_id=%d, task_id=%hu, pid=%u, "
         "isSocLogEn=%hhu, isTaskBasedProfEn=%hhu.",
         taskInfo->stream->Device_()->Id_(), stream->Id_(), taskInfo->id,
         sqe->u.dynamicProfilingInfo.pid, sqe->u.dynamicProfilingInfo.isSocLogEn,
@@ -660,27 +582,6 @@ static void ConstructDavidSqeForStarsCommonTask(TaskInfo * const taskInfo, rtDav
         stm->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn);
 }
 
-static void ConstructDavidSqeForOverflowSwitchSetTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe,
-    uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidPlaceHolderSqe * const sqe = &(davidSqe->phSqe);
-    OverflowSwitchSetTaskInfo * const overflowSwiSet = &(taskInfo->u.overflowSwitchSetTask);
-    sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
-    sqe->header.preP = 1U;
-    sqe->taskType = TS_TASK_TYPE_SET_OVERFLOW_SWITCH;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
-
-    sqe->u.streamOverflowSwitchInfo.streamId = static_cast<uint16_t>(overflowSwiSet->targetStm->Id_());
-    sqe->u.streamOverflowSwitchInfo.isSwitchOn = overflowSwiSet->switchFlag ? 1U : 0U;
-
-    PrintDavidSqe(davidSqe, "OverflowSwitchSetTask");
-    RT_LOG(RT_LOG_INFO, "OverflowSwitchSetTask target, device_id=%u, stream_id=%d, target_stream_id=%d, task_id=%hu,"
-        "task_sn=%u, switch %s.", taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(), overflowSwiSet->targetStm->Id_(),
-        taskInfo->id, taskInfo->taskSn, overflowSwiSet->switchFlag ? "on" : "off");
-}
-
 static void ConstructDavidSqeForNpuGetFloatStaTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe,
     uint64_t sqBaseAddr)
 {
@@ -705,27 +606,6 @@ static void ConstructDavidSqeForNpuGetFloatStaTask(TaskInfo * const taskInfo, rt
     RT_LOG(RT_LOG_INFO, "NpuGetFloatStatusTask finish, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, "
         "debugFlag=%hhu.", taskInfo->stream->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn,
         sqe.debugFlag);
-}
-static void ConstructDavidSqeForStreamTagSetTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe,
-    uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    StreamTagSetTaskInfo * const stmTagSetTsk = &(taskInfo->u.stmTagSetTask);
-    RtDavidPlaceHolderSqe * const sqe = &(davidSqe->phSqe);
-    sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
-    sqe->header.preP = 1U;
-    sqe->taskType = TS_TASK_TYPE_SET_STREAM_GE_OP_TAG;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
-
-    sqe->u.streamSetTagInfo.streamId = static_cast<uint16_t>(stmTagSetTsk->targetStm->Id_());
-    sqe->u.streamSetTagInfo.geOpTag = stmTagSetTsk->geOpTag;
-
-    PrintDavidSqe(davidSqe, "StreamTagSetTask");
-    RT_LOG(RT_LOG_INFO, "StreamTagSetTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, target_stream_id=%d, "
-        "sqe_stream_id=%hu, geOpTag=%u.", taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(),
-        taskInfo->id, taskInfo->taskSn, stmTagSetTsk->targetStm->Id_(), sqe->header.rtStreamId,
-        stmTagSetTsk->geOpTag);
 }
 
 static void ConstructDavidSqeForNpuClrFloatStaTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe,
@@ -994,9 +874,9 @@ static void ConstructDavidSqeForAddEndGraphTask(TaskInfo * const taskInfo, rtDav
     sqe->res5 = 0xFFFFU;
 
     PrintDavidSqe(davidSqe, "AddEndGraphTask");
-    RT_LOG(RT_LOG_INFO, "AddEndGraphTask:ConstructDavidSqe, topicType=%u, sqe addr=%p, device_id=%u, stream_id=%d,"
-        "task_id=%hu", static_cast<uint32_t>(sqe->topicType), davidSqe, taskInfo->stream->Device_()->Id_(),
-        stm->Id_(), taskInfo->id);
+    RT_LOG(RT_LOG_INFO, "AddEndGraphTask, topicType=%u, device_id=%u, stream_id=%d,"
+        "task_id=%hu, task_sn=%u.", static_cast<uint32_t>(sqe->topicType), taskInfo->stream->Device_()->Id_(),
+        stm->Id_(), taskInfo->id, taskInfo->taskSn);
 }
 
 static void ConstructDavidSqeForModelToAicpuTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe,
@@ -1038,9 +918,9 @@ static void ConstructDavidSqeForModelToAicpuTask(TaskInfo * const taskInfo, rtDa
 
     sqe->destPid = 0U;
     PrintDavidSqe(davidSqe, "ModelToAicpuTask");
-    RT_LOG(RT_LOG_INFO, "ModelToAicpuTask:ConstructDavidSqe, topic_type=%u, cmd_type=%u, device_id=%u,"
-        "stream_id=%d, task_id=%hu", static_cast<uint32_t>(sqe->topicType),
-        taskInfo->u.modelToAicpuTask.cmdType, taskInfo->stream->Device_()->Id_(), stm->Id_(), taskInfo->id);
+    RT_LOG(RT_LOG_INFO, "ModelToAicpuTask, topic_type=%u, cmd_type=%u, device_id=%u,"
+        "stream_id=%d, task_id=%hu, task_sn=%u.", static_cast<uint32_t>(sqe->topicType), taskInfo->u.modelToAicpuTask.cmdType,
+        taskInfo->stream->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn);
 }
 
 static void ConstructDavidSqeForDebugRegisterForStreamTask(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe,
@@ -1099,50 +979,6 @@ static void ConstructDavidSqeBase(TaskInfo *taskInfo, rtDavidSqe_t * const david
         taskInfo->id, taskInfo->taskSn);
 }
 
-static void ConstructDavidSqeForCcuLaunchTask(TaskInfo *taskInfo, rtDavidSqe_t * const command, uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    ConstructDavidSqeForHeadCommon(taskInfo, command);
-    RtDavidStarsCcuSqe * const sqe = &(command->ccuSqe);
-    Stream * const stream = taskInfo->stream;
-    sqe->header.type = RT_DAVID_SQE_TYPE_CCU;
-
-    CcuLaunchTaskInfo *tskinfo = &(taskInfo->u.ccuLaunchTask);
-    sqe->resv.ccuResvDesc2.missionId = tskinfo->missionId;
-    sqe->resv.ccuResvDesc2.dieId = tskinfo->dieId;
-    sqe->resv.ccuResvDesc2.ccuSize = tskinfo->ccu_size;
-    sqe->kernelCredit = RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT;
-    sqe->timeout = tskinfo->timeout;
-    sqe->sqeLength = 1U;
-    sqe->instStartId = tskinfo->instStartId;
-    sqe->instCnt = tskinfo->instCnt;
-    sqe->instAddrKeyValue = tskinfo->key;
-
-    uint32_t *args = tskinfo->args;
-    for (uint32_t i = 0U; i < CCU_1ST_SQE_ARGS_LEN; i++) {
-        sqe->usrData[i] = args[i];
-    }
-    rtDavidSqe_t *sqeAddr = command + 1U;
-    if (sqBaseAddr != 0ULL) {
-        const uint32_t pos = taskInfo->id + 1U;
-        sqeAddr = GetSqPosAddr(sqBaseAddr, pos);
-    }
-    const errno_t ret = memcpy_s(sqeAddr, sizeof(rtDavidStarsCommonSqe_t),
-        (args + CCU_1ST_SQE_ARGS_LEN), (sizeof(uint32_t) * CCU_2ND_SQE_LEFT_LEN));
-    if (ret != EOK) {
-        sqe->header.type = RT_DAVID_SQE_TYPE_INVALID;
-        RT_LOG(RT_LOG_ERROR, "copy to starsSqe failed, ret=%d, src size=%zu, dst size=%zu",
-            ret, sizeof(rtDavidStarsCommonSqe_t), (sizeof(uint32_t) * CCU_2ND_SQE_LEFT_LEN));
-        return;
-    }
-    PrintDavidSqe(command, "CcuLaunchTask Part0");
-    PrintDavidSqe(sqeAddr, "CcuLaunchTask Part1");
-    RT_LOG(RT_LOG_INFO, "device_id=%u, stream_id=%hu, task_id=%hu, missionId=%hu, dieId=%hu, instStartId=%hu, "
-        "instCnt=%hu", stream->Device_()->Id_(), stream->Id_(), taskInfo->id, tskinfo->missionId, tskinfo->dieId,
-        tskinfo->instStartId, tskinfo->instCnt);
-    return;
-}
-
 static void ConstructDavidSqeForTimeoutSetTask(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe,
     uint64_t sqBaseAddr)
 {
@@ -1190,340 +1026,6 @@ static void ConstructDavidSqeForTimeoutSetTask(TaskInfo *taskInfo, rtDavidSqe_t 
         static_cast<uint32_t>(sqe->topicType), sqe->usrData.cmdType);
 }
 
-static void ConfigDieFriendly(const TaskInfo* taskInfo, RtDavidStarsAicAivKernelSqe * const sqe, const Stream * const stm)
-{
-    sqe->dieFriendly = 1U;
-#ifndef CFG_DEV_PLATFORM_PC
-    const uint8_t dieNum = stm->Device_()->GetDavidDieNum();
-    if (dieNum <= 1U) {
-        sqe->dieFriendly = 0U; // 单die产品无需做亲die调度。
-    }
-#else
-    UNUSED(stm);
-#endif
-
-    const bool aicTask = (taskInfo->type == TS_TASK_TYPE_KERNEL_AICORE) || (taskInfo->type == TS_TASK_TYPE_KERNEL_AIVEC);
-    uint16_t blkDim = 0U;
-    uint16_t groupDim = 0U;
-    uint16_t groupBlockDim = 0U;
-    if (aicTask) {
-        blkDim = taskInfo->u.aicTaskInfo.comm.dim;
-        groupDim = taskInfo->u.aicTaskInfo.groupDim;
-        groupBlockDim = taskInfo->u.aicTaskInfo.groupBlockDim;
-    } else {
-        blkDim = taskInfo->u.fusionKernelTask.aicPart.dim;
-        groupDim = taskInfo->u.fusionKernelTask.aicPart.groupDim;
-        groupBlockDim = taskInfo->u.fusionKernelTask.aicPart.groupBlockDim;
-    }
-
-    if (groupDim != 0) { // active mode
-        sqe->groupDim = groupDim;
-        sqe->groupBlockdim = groupBlockDim;
-        sqe->header.blockDim = groupDim * groupBlockDim;
-        return;
-    }
-
-    // passive mode
-    sqe->groupDim = static_cast<uint16_t>(sqe->header.blockDim <= 1U ? 1U : 2U);
-    const uint16_t value = static_cast<uint16_t>( blkDim / sqe->groupDim ) ;
-    sqe->groupBlockdim = (static_cast<uint16_t>(sqe->header.blockDim % sqe->groupDim) == 0U) ? value : (value + 1U);
-}
-
-template<typename T>
-static void ConstructAivSqePart(const T * const kernelInfo, RtDavidStarsAicAivKernelSqe * const sqe, uint64_t addr,
-    const Stream *const stm)
-{
-    const uint64_t funcAddr = kernelInfo->funcAddr;
-    uint8_t schemMode = kernelInfo->schemMode;
-    const Kernel *kernel = kernelInfo->kernel;
-    uint32_t prefetchCnt1 = 0U;
-    if (kernel != nullptr) {
-        prefetchCnt1 = kernel->PrefetchCnt1_();
-    }
-    /* word0-1 */
-    sqe->header.type = RT_DAVID_SQE_TYPE_AIV;
-
-    /* word6 */
-    sqe->aicPmg = 0U;
-    sqe->aicPartId = 0U;
-    sqe->piMix = 0U;
-    sqe->aicQos = 0U;
-    sqe->aicWrrRd = 0U;
-    sqe->aicWrrWr = 0U;
-    sqe->aicIcachePrefetchCnt = 0U;
-    sqe->aivIcachePrefetchCnt = static_cast<uint16_t>(prefetchCnt1);
-
-    /* word7 */
-    sqe->aivPmg = 0U;
-    sqe->aivPartId = kernelInfo->partId;
-    sqe->res4 = 0U;
-    sqe->aivQos = kernelInfo->qos;
-    sqe->aivWrrRd = RT_DAVID_AIV_WRR_RD;
-    sqe->aivWrrWr = RT_DAVID_AIV_WRR_WR;
-    uint16_t curSchemMode = GetSchemMode(kernel, schemMode);
-    sqe->schem = curSchemMode;
-    if (curSchemMode == RT_SCHEM_MODE_BATCH) {
-        const uint16_t sqeType = sqe->header.type;
-        const uint16_t blockDim = sqe->header.blockDim;
-        CheckBlockDim(stm, sqeType, blockDim);
-    }
-    sqe->ratio = 1U;            // only ratio is 1.
-
-    /* word8-9 */
-    sqe->aicStartPcLow = 0U;
-    sqe->aivStartPcLow = static_cast<uint32_t>(funcAddr);
-
-    /* word10 */
-    sqe->aicStartPcHigh = 0U;
-    sqe->aivStartPcHigh = static_cast<uint16_t>(funcAddr >> UINT32_BIT_NUM);
-
-    /* word11-15 */
-    sqe->aivSimtDcuSmSize = kernelInfo->simtDcuSmSize;
-    sqe->aicTaskParamPtrLow = 0U;
-    sqe->aicTaskParamPtrHigh = 0U;
-    sqe->aivTaskParamPtrLow = static_cast<uint32_t>(addr);
-    sqe->aivTaskParamPtrHigh = (sqe->aivTaskParamPtrHigh & 0xFFF00000U) | static_cast<uint32_t>(addr >> UINT32_BIT_NUM);
-    RT_LOG(RT_LOG_INFO, "set cfgInfo schemMode=%u, sqe_schem=%u, ratio=%u, aivSimtDcuSmSize=%u.",
-        schemMode, sqe->schem, sqe->ratio, sqe->aivSimtDcuSmSize);
-}
-
-template<typename T>
-static void ConstructCommonAicAivSqePart(const T * const kernelInfo, RtDavidStarsAicAivKernelSqe * const sqe,
-    const TaskInfo *taskInfo, const Stream *const stm)
-{
-    const Kernel *kernelPtr = taskInfo->u.aicTaskInfo.kernel;
-    uint32_t minStackSize = 0U;
-    if (kernelPtr != nullptr) {
-        minStackSize = kernelPtr->GetMinStackSize1();
-    }
-    /* word0-1 */
-    if (((kernelInfo->kernelFlag & RT_KERNEL_DUMPFLAG) != 0U) ||
-        (stm->IsDebugRegister() && (!stm->GetBindFlag()))) {
-        sqe->header.postP = RT_STARS_SQE_INT_DIR_TO_TSCPU;
-    }
-    sqe->header.blockDim = kernelInfo->dim;
-
-    /* word2-3 */
-    ConfigDieFriendly(taskInfo, sqe, stm);
-    sqe->kernelCredit = static_cast<uint8_t>(GetAicoreKernelCredit(taskInfo->u.aicTaskInfo.timeout));
-    sqe->mix = 0U;
-    sqe->loose = 1U;
-    sqe->sqeLength = 0U;
-
-    if ((!stm->GetBindFlag()) && (Runtime::Instance()->GetBiuperfProfFlag())) {
-        if (sqe->header.postP == RT_STARS_SQE_INT_DIR_TO_TSCPU) {
-            RT_LOG(RT_LOG_WARNING, "post-p has already be set, service scenarios conflict.");
-        } else {
-            sqe->header.postP = RT_STARS_SQE_INT_DIR_TO_TSCPU;
-            sqe->featureFlag = static_cast<uint8_t>(sqe->featureFlag | SQE_BIZ_FLAG_BIUPERF);
-        }
-    }
-
-    if ((kernelInfo->kernelFlag & RT_KERNEL_DUMPFLAG) != 0U) {
-        if (stm->IsOverflowEnable()) {
-            sqe->header.preP = RT_STARS_SQE_INT_DIR_TO_TSCPU;
-        }
-        sqe->featureFlag = static_cast<uint8_t>(sqe->featureFlag | SQE_BIZ_FLAG_DATADUMP);
-    }
-
-    if (Runtime::Instance()->GetL2CacheProfFlag()) {
-        sqe->header.postP = RT_STARS_SQE_INT_DIR_TO_TSCPU;
-        sqe->featureFlag = static_cast<uint8_t>(sqe->featureFlag | SQE_BIZ_FLAG_L2CACHE);
-    }
-
-    RT_LOG(RT_LOG_INFO, "sqe dieFriendly=%u, blockdim=%u, groupDim=%u, groupBlockDim=%u, featureFlag=%u.",
-        sqe->dieFriendly, sqe->header.blockDim, sqe->groupDim, sqe->groupBlockdim, sqe->featureFlag);
-    /* word4-5 */
-    uint64_t stackPhyBase = RtPtrToValue(stm->Device_()->GetStackPhyBase32k());
-    if (unlikely(minStackSize > KERNEL_STACK_SIZE_32K)) {
-        stackPhyBase = RtPtrToValue(stm->Device_()->GetCustomerStackPhyBase());
-        const uint32_t stackLevel = stm->Device_()->GetDeviceCustomerStackLevel();
-        sqe->aicTaskParamPtrHigh = (sqe->aicTaskParamPtrHigh & 0x000FFFFFU) | (stackLevel << 20U);
-        sqe->aivTaskParamPtrHigh = (sqe->aivTaskParamPtrHigh & 0x000FFFFFU) | (stackLevel << 20U);
-    }
-    sqe->stackPhyBaseLow = static_cast<uint32_t>(stackPhyBase);
-    sqe->stackPhyBaseHigh = static_cast<uint32_t>(stackPhyBase >> UINT32_BIT_NUM);
-    return;
-}
-
-template<typename T>
-static void ConstructMixSqePart(T * const kernelInfo, RtDavidStarsAicAivKernelSqe * const sqe, uint64_t addr)
-{
-    /* word11 */
-    uint8_t mixType = static_cast<uint8_t>(NO_MIX);
-    const uint64_t funcAddr = kernelInfo->funcAddr;
-    const uint64_t funcAddr2 = kernelInfo->funcAddr1;
-    uint32_t prefetchCnt1 = 0U;
-    uint32_t prefetchCnt2 = 0U;
-    if (kernelInfo->kernel != nullptr) {
-        mixType = kernelInfo->kernel->GetMixType();
-        prefetchCnt1 = kernelInfo->kernel->PrefetchCnt1_();
-        prefetchCnt2 = kernelInfo->kernel->PrefetchCnt2_();
-    }
-    sqe->mix = 0U;
-    sqe->piMix = 0U;
-    sqe->aivSimtDcuSmSize = kernelInfo->simtDcuSmSize;
-    switch (mixType) {
-        case MIX_AIC:
-            /* word6 */
-            sqe->aicPmg = 0U;
-            sqe->aicPartId = kernelInfo->partId;
-            sqe->aicQos = kernelInfo->qos;
-            sqe->aicWrrRd = RT_DAVID_AIC_WRR_RD;
-            sqe->aicWrrWr = RT_DAVID_AIC_WRR_WR;
-            sqe->aicIcachePrefetchCnt = static_cast<uint16_t>(prefetchCnt1);
-            sqe->aivIcachePrefetchCnt = 0U;
-
-            /* word7 */
-            sqe->aivPmg = 0U;
-            sqe->aivPartId = 0U;
-            sqe->res4 = 0U;
-            sqe->aivQos = 0U;
-            sqe->aivWrrRd = 0U;
-            sqe->aivWrrWr = 0U;
-
-            /* word8-9 */
-            sqe->aicStartPcLow = static_cast<uint32_t>(funcAddr);
-            sqe->aivStartPcLow = 0U;
-
-            /* word10 */
-            sqe->aicStartPcHigh = static_cast<uint16_t>(funcAddr >> UINT32_BIT_NUM);
-            sqe->aivStartPcHigh = 0U;
-
-            sqe->aicTaskParamPtrLow = static_cast<uint32_t>(addr);
-            sqe->aicTaskParamPtrHigh = (sqe->aicTaskParamPtrHigh & 0xFFF00000U) | static_cast<uint32_t>(addr >> UINT32_BIT_NUM);
-            sqe->aivTaskParamPtrLow = 0U;
-            sqe->aivTaskParamPtrHigh = 0U;
-            break;
-        case MIX_AIV:
-            /* word6 */
-            sqe->aicPmg = 0U;
-            sqe->aicPartId = 0U;
-            sqe->aicQos = 0U;
-            sqe->aicWrrRd = 0U;
-            sqe->aicWrrWr = 0U;
-            sqe->aicIcachePrefetchCnt = 0U;
-            sqe->aivIcachePrefetchCnt = static_cast<uint16_t>(prefetchCnt1);
-
-            /* word7 */
-            sqe->aivPmg = 0U;
-            sqe->aivPartId = kernelInfo->partId;
-            sqe->res4 = 0U;
-            sqe->aivQos = kernelInfo->qos;
-            sqe->aivWrrRd = RT_DAVID_AIV_WRR_RD;
-            sqe->aivWrrWr = RT_DAVID_AIV_WRR_WR;
-
-            /* word8-9 */
-            sqe->aicStartPcLow = 0U;
-            sqe->aivStartPcLow = static_cast<uint32_t>(funcAddr);
-
-            /* word10 */
-            sqe->aicStartPcHigh = 0U;
-            sqe->aivStartPcHigh = static_cast<uint16_t>(funcAddr >> UINT32_BIT_NUM);
-
-            sqe->aicTaskParamPtrLow = 0U;
-            sqe->aicTaskParamPtrHigh = 0U;
-            sqe->aivTaskParamPtrLow = static_cast<uint32_t>(addr);
-            sqe->aivTaskParamPtrHigh = (sqe->aivTaskParamPtrHigh & 0xFFF00000U) | static_cast<uint32_t>(addr >> UINT32_BIT_NUM);
-            break;
-        case MIX_AIC_AIV_MAIN_AIC:
-        case MIX_AIC_AIV_MAIN_AIV:
-            sqe->mix = 1U;
-
-            /* word6 */
-            sqe->aicPmg = 0U;
-            sqe->aicPartId = kernelInfo->partId;
-            sqe->piMix = 1U;
-            sqe->aicQos = kernelInfo->qos;
-            sqe->aicWrrRd = RT_DAVID_AIC_WRR_RD;
-            sqe->aicWrrWr = RT_DAVID_AIC_WRR_WR;
-            sqe->aicIcachePrefetchCnt = static_cast<uint16_t>(prefetchCnt1);
-            sqe->aivIcachePrefetchCnt = static_cast<uint16_t>(prefetchCnt2);
-
-            /* word7 */
-            sqe->aivPmg = 0U;
-            sqe->aivPartId = kernelInfo->partId;
-            sqe->res4 = 0U;
-            sqe->aivQos = kernelInfo->qos;
-            sqe->aivWrrRd = RT_DAVID_AIV_WRR_RD;
-            sqe->aivWrrWr = RT_DAVID_AIV_WRR_WR;
-
-            /* word8-9 */
-            sqe->aicStartPcLow = static_cast<uint32_t>(funcAddr & MASK_32_BIT);
-            sqe->aivStartPcLow = static_cast<uint32_t>(funcAddr2 & MASK_32_BIT);
-
-            /* word10 */
-            sqe->aicStartPcHigh = static_cast<uint16_t>((funcAddr >> UINT32_BIT_NUM) & MASK_32_BIT);
-            sqe->aivStartPcHigh = static_cast<uint16_t>((funcAddr2 >> UINT32_BIT_NUM) & MASK_32_BIT);
-
-            sqe->aicTaskParamPtrLow = static_cast<uint32_t>(addr);
-            sqe->aicTaskParamPtrHigh = (sqe->aicTaskParamPtrHigh & 0xFFF00000U) | static_cast<uint32_t>(addr >> UINT32_BIT_NUM);
-            sqe->aivTaskParamPtrLow = static_cast<uint32_t>(addr);
-            sqe->aivTaskParamPtrHigh = (sqe->aivTaskParamPtrHigh & 0xFFF00000U) | static_cast<uint32_t>(addr >> UINT32_BIT_NUM);
-            break;
-        default:
-            RT_LOG(RT_LOG_ERROR, "DavinciKernelTask mix error. ");
-            return;
-    }
-}
-
-template<typename T>
-static void ConstructAicSqePart(T * const kernelInfo, RtDavidStarsAicAivKernelSqe * const sqe, uint64_t addr,
-    const Stream *const stm)
-{
-    uint8_t schemMode = kernelInfo->schemMode;
-    const Kernel *kernel = kernelInfo->kernel;
-    const uint64_t funcAddr = kernelInfo->funcAddr;
-    uint32_t prefetchCnt1 = 0U;
-    if (kernel != nullptr) {
-        prefetchCnt1 = kernel->PrefetchCnt1_();
-    }
-    /* word0-1 */
-    sqe->header.type = RT_DAVID_SQE_TYPE_AIC;
-
-    /* word6 */
-    sqe->aicPmg = 0U;
-    sqe->aicPartId = kernelInfo->partId;
-    sqe->piMix = 0U;
-    sqe->aicQos = kernelInfo->qos;
-    sqe->aicWrrRd = RT_DAVID_AIC_WRR_RD;
-    sqe->aicWrrWr = RT_DAVID_AIC_WRR_WR;
-    sqe->aicIcachePrefetchCnt = static_cast<uint16_t>(prefetchCnt1);
-    sqe->aivIcachePrefetchCnt = 0U;
-
-    /* word7 */
-    sqe->aivPmg = 0U;
-    sqe->aivPartId = 0U;
-    sqe->res4 = 0U;
-    sqe->aivQos = 0U;
-    sqe->aivWrrRd = 0U;
-    sqe->aivWrrWr = 0U;
-    uint16_t curSchemMode = GetSchemMode(kernel, schemMode);
-    sqe->schem = curSchemMode;
-    if (curSchemMode == RT_SCHEM_MODE_BATCH) {
-        const uint16_t sqeType = sqe->header.type;
-        const uint16_t blockDim = sqe->header.blockDim;
-        CheckBlockDim(stm, sqeType, blockDim);
-    }
-    sqe->ratio = 1U;            // only ratio is 1.
-    RT_LOG(RT_LOG_INFO, "set cfgInfo schemMode=%u, sqe_schem=%u, ratio=%u", schemMode, sqe->schem, sqe->ratio);
-
-    /* word8-9 */
-    sqe->aicStartPcLow = static_cast<uint32_t>(funcAddr);
-    sqe->aivStartPcLow = 0U;
-
-    /* word10 */
-    sqe->aicStartPcHigh = static_cast<uint16_t>(funcAddr >> UINT32_BIT_NUM);
-    sqe->aivStartPcHigh = 0U;
-
-    /* word11-15 */
-    sqe->aivSimtDcuSmSize = kernelInfo->simtDcuSmSize;
-    sqe->aicTaskParamPtrLow = static_cast<uint32_t>(addr);
-    sqe->aicTaskParamPtrHigh = (sqe->aicTaskParamPtrHigh & 0xFFF00000U) | static_cast<uint32_t>(addr >> UINT32_BIT_NUM);
-    sqe->aivTaskParamPtrLow = 0U;
-    sqe->aivTaskParamPtrHigh = 0U;
-}
-
 static void ConstructDavidCommonSqeForDavinciTask(TaskInfo *taskInfo, rtDavidSqe_t * const command,
     uint64_t sqBaseAddr)
 {
@@ -1545,7 +1047,7 @@ static void ConstructDavidAICoreSqeForDavinciTask(TaskInfo *taskInfo, rtDavidSqe
     const uint64_t addr = RtPtrToValue(aicTaskInfo->comm.args);
     Stream * const stm = taskInfo->stream;
     ConstructAicSqePart(aicTaskInfo, sqe, addr, stm);
-
+    UpdateDavidAICoreSqeForDavinciTask(sqe);
     PrintDavidSqe(command, "AICore Task");
     return;
 }
@@ -1627,7 +1129,6 @@ static void ConstructDavidMixSqeForDavinciTask(TaskInfo *taskInfo, rtDavidSqe_t 
 static void ConstructDavidAicAivSqeForDavinciTask(TaskInfo * const taskInfo, rtDavidSqe_t * const command,
     uint64_t sqBaseAddr)
 {
-    RT_LOG(RT_LOG_INFO, "DavinciKernelTask::ConstructSqe, type=%u.", taskInfo->type);
     AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
     const uint8_t mixType = (aicTaskInfo->kernel != nullptr) ? aicTaskInfo->kernel->GetMixType() :
         static_cast<uint8_t>(NO_MIX);
@@ -1695,356 +1196,6 @@ static void ConstructDavidSqeForCallbackLaunchTask(TaskInfo * const taskInfo, rt
     RT_LOG(RT_LOG_INFO, "CallbackLaunch, stream_id=%hu, task_id=%hu, notify_id=%hu, isBlock=%hu, pid=%u",
         sqe->u.callBackInfo.streamId, taskInfo->id, sqe->u.callBackInfo.notifyId, sqe->u.callBackInfo.isBlock,
         sqe->u.callBackInfo.destPid);
-}
-
-static void ConstructCommonAicAivSubSqe(const TaskInfo* taskInfo, rtDavidSqe_t * const davidSqe)
-{
-    RtDavidStarsAicAivKernelSqe *sqe = &(davidSqe->aicAivSqe);
-    const FusionTaskInfo * const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
-    Stream * const stm = taskInfo->stream;
-    ConstructCommonAicAivSqePart(&(fusionKernelTask->aicPart), sqe, taskInfo, stm);
-    return;
-}
-
-static void ConstructAicSubSqe(const TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe, uint32_t idx, uint64_t sqBaseAddr)
-{
-    rtDavidSqe_t *sqeAddr = &davidSqe[idx];
-    if (sqBaseAddr != 0ULL) {
-        const uint32_t pos = taskInfo->id + idx;
-        sqeAddr = GetSqPosAddr(sqBaseAddr, pos);
-    }
-    ConstructDavidSqeForHeadCommon(taskInfo, sqeAddr);
-    ConstructCommonAicAivSubSqe(taskInfo, sqeAddr);
-
-    RtDavidStarsAicAivKernelSqe *sqe = &(sqeAddr->aicAivSqe);
-    const FusionTaskInfo * const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
-    const uint64_t addr = RtPtrToValue(fusionKernelTask->args);
-    Stream * const stm = taskInfo->stream;
-    ConstructAicSqePart(&(fusionKernelTask->aicPart), sqe, addr, stm);
-
-    PrintDavidSqe(sqeAddr, "FusionKernelTask-Aic");
-    return;
-}
-
-static void ConstructAivSubSqe(const TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe, uint32_t idx, uint64_t sqBaseAddr)
-{
-    rtDavidSqe_t *sqeAddr = &davidSqe[idx];
-    if (sqBaseAddr != 0ULL) {
-        const uint32_t pos = taskInfo->id + idx;
-        sqeAddr = GetSqPosAddr(sqBaseAddr, pos);
-    }
-    ConstructDavidSqeForHeadCommon(taskInfo, sqeAddr);
-    ConstructCommonAicAivSubSqe(taskInfo, sqeAddr);
-    RtDavidStarsAicAivKernelSqe *sqe = &(sqeAddr->aicAivSqe);
-    const FusionTaskInfo * const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
-    const uint64_t addr = RtPtrToValue(fusionKernelTask->args);
-    Stream * const stm = taskInfo->stream;
-    ConstructAivSqePart(&(fusionKernelTask->aicPart), sqe, addr, stm);
-
-    PrintDavidSqe(sqeAddr, "FusionKernelTask-Aiv");
-    return;
-}
-
-static void SetMixStartPcAndParamForFusionKernel(const TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe)
-{
-    RtDavidStarsAicAivKernelSqe *sqe = &(davidSqe->aicAivSqe);
-    const FusionTaskInfo * const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
-    const uint64_t addr = RtPtrToValue(fusionKernelTask->args);
-    ConstructMixSqePart(&(fusionKernelTask->aicPart), sqe, addr);
-    return;
-}
-
-static void ConstructMixSubSqe(const TaskInfo *const taskInfo, rtDavidSqe_t * const davidSqe, uint32_t idx,
-    uint64_t sqBaseAddr)
-{
-    rtDavidSqe_t *sqeAddr = &davidSqe[idx];
-    if (sqBaseAddr != 0ULL) {
-        const uint32_t pos = taskInfo->id + idx;
-        sqeAddr = GetSqPosAddr(sqBaseAddr, pos);
-    }
-    ConstructDavidSqeForHeadCommon(taskInfo, sqeAddr);
-    ConstructCommonAicAivSubSqe(taskInfo, sqeAddr);
-
-    RtDavidStarsAicAivKernelSqe *sqe = &(sqeAddr->aicAivSqe);
-    Stream * const stm = taskInfo->stream;
-    const FusionTaskInfo * const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
-    const FusionTaskInfoAicPart *aicPart = &(fusionKernelTask->aicPart);
-    uint8_t taskRation = 0U;
-    uint8_t mixType = static_cast<uint8_t>(NO_MIX);
-    uint8_t schemMode = aicPart->schemMode;
-    const Kernel *kernel = aicPart->kernel;
-    if (kernel != nullptr) {
-        taskRation = static_cast<uint8_t>(kernel->GetTaskRation());
-        mixType = kernel->GetMixType();
-    }
-
-    /* word0-1 */
-    if ((mixType == static_cast<uint8_t>(MIX_AIC)) || (mixType == static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIC))) {
-        sqe->header.type = RT_DAVID_SQE_TYPE_AIC;
-    } else {
-        sqe->header.type = RT_DAVID_SQE_TYPE_AIV;
-    }
-
-    SetMixStartPcAndParamForFusionKernel(taskInfo, sqeAddr);
-
-    uint16_t curSchemMode = GetSchemMode(kernel, schemMode);
-    sqe->schem = curSchemMode;
-    if (curSchemMode == RT_SCHEM_MODE_BATCH) {
-        const uint16_t sqeType = sqe->header.type;
-        const uint16_t blockDim = sqe->header.blockDim;
-        CheckBlockDim(stm, sqeType, blockDim);
-    }
-    sqe->ratio = 1U;            // only ratio is 1.
-    if (sqe->mix == 1U) {
-        sqe->ratio = taskRation;    // ratio from elf
-        if ((sqe->header.type == RT_DAVID_SQE_TYPE_AIC) && (sqe->ratio == DEFAULT_TASK_RATION)) {
-            sqe->loose = 0U;
-        }
-    }
-    RT_LOG(RT_LOG_INFO, "sqeIndex=%u, mixType=%u, cfgInfo schemMode=%u, sqe_schem=%hu, ratio=%hhu, loose=%u, piMix=%u, "
-        "aivSimtDcuSmSize=%u.", idx, mixType, schemMode, sqe->schem, sqe->ratio, sqe->loose, sqe->piMix,
-        sqe->aivSimtDcuSmSize);
-
-    PrintDavidSqe(sqeAddr, "FusionKernelTask-Mix");
-    return;
-}
-
-static void UpdateHeaderForFusionKernel(const TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe,
-    const uint32_t sqeIndex, const uint64_t sqBaseAddr)
-{
-    rtDavidSqe_t *sqeHeadAddr = &davidSqe[0];
-    rtDavidSqe_t *sqeAixAddr = &davidSqe[sqeIndex];
-    if (sqBaseAddr != 0ULL) {
-        sqeHeadAddr = GetSqPosAddr(sqBaseAddr, static_cast<uint32_t>(taskInfo->id));
-        sqeAixAddr = GetSqPosAddr(sqBaseAddr, static_cast<uint32_t>(taskInfo->id) + sqeIndex);
-    }
-    rtDavidStarsCommonSqe_t *sqeHead = &(sqeHeadAddr->commonSqe);
-    RtDavidStarsAicAivKernelSqe *sqeAix = &(sqeAixAddr->aicAivSqe);
-    // now only support datadump and overflow
-    if ((sqeAix->featureFlag & SQE_BIZ_FLAG_DATADUMP) == 0U) {
-        return;
-    }
-    sqeHead->sqeHeader.preP = sqeAix->header.preP;
-    sqeHead->sqeHeader.postP = sqeAix->header.postP;
-    PrintDavidSqe(sqeHeadAddr, "FusionKernelTask-FirstSqe");
-}
-
-static void ConstructAicAivSubSqe(const TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe, uint32_t &sqeIndex,
-    const uint64_t sqBaseAddr)
-{
-    const FusionTaskInfoAicPart *aicPart = &(taskInfo->u.fusionKernelTask.aicPart);
-    const uint8_t mixType = (aicPart->kernel != nullptr) ? aicPart->kernel->GetMixType() : static_cast<uint8_t>(NO_MIX);
-    if (mixType != static_cast<uint8_t>(NO_MIX)) {
-        ConstructMixSubSqe(taskInfo, davidSqe, sqeIndex, sqBaseAddr);
-    } else {
-        if (taskInfo->u.fusionKernelTask.aicAivType == 0) {
-            ConstructAicSubSqe(taskInfo, davidSqe, sqeIndex, sqBaseAddr);
-        } else {
-            ConstructAivSubSqe(taskInfo, davidSqe, sqeIndex, sqBaseAddr);
-        }
-    }
-    RT_LOG(RT_LOG_INFO, "sqeIndex=%u, mixType=%hhu, aicAivType=%hhu.", sqeIndex, mixType,
-        taskInfo->u.fusionKernelTask.aicAivType);
-
-    UpdateHeaderForFusionKernel(taskInfo, davidSqe, sqeIndex, sqBaseAddr);
-    sqeIndex++;
-    return;
-}
-
-template<typename T>
-static void FusionCcuSubSqeCommonInit(const rtCcuTaskInfo_t * const subInfo, const TaskInfo *const taskInfo, uint8_t taskCnt,
-    T  const sqe)
-{
-    const FusionTaskInfo * const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
-    Stream *const stm = taskInfo->stream;
-
-    /* word0-1 */
-    sqe->header.type = RT_DAVID_SQE_TYPE_FUSION;
-    sqe->header.lock = 0U;
-    sqe->header.unlock = 0U;
-    sqe->header.ie = RT_STARS_SQE_INT_DIR_NO;
-    sqe->header.preP = RT_STARS_SQE_INT_DIR_NO;
-    sqe->header.postP = RT_STARS_SQE_INT_DIR_NO;
-    sqe->header.wrCqe = stm->GetStarsWrCqeFlag();
-    sqe->header.ptrMode = 0U;
-    sqe->header.rttMode = 0U;
-    sqe->header.headUpdate = 0U;
-    sqe->header.reserved = 0U;
-    sqe->header.blockDim = 0U;
-    sqe->header.rtStreamId = static_cast<uint16_t>(taskInfo->taskSn & 0xFFFFULL);
-    sqe->header.taskId = static_cast<uint16_t>((taskInfo->taskSn & 0xFFFF0000ULL) >> UINT16_BIT_NUM);
-
-    /* word2 */
-    sqe->taskCnt = taskCnt - 1U;
-    sqe->resv.ccuResvDesc1.missionId = subInfo->missionId;
-    sqe->resv.ccuResvDesc1.dieId = subInfo->dieId;
-    sqe->resv.ccuResvDesc1.res1 = 0U;
-    sqe->resv.ccuResvDesc1.aic = fusionKernelTask->aicAivType;
-    sqe->resv.ccuResvDesc1.subType = fusionKernelTask->sqeSubType;
-    sqe->resv.ccuResvDesc1.ccuSize = (sqe->taskCnt == 0U) ? 0U : 1U;
-
-    /* word3 */
-    sqe->sqeLength = fusionKernelTask->sqeLen - 1U;
-    sqe->kernelCredit = RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT;
-    sqe->timeout = subInfo->timeout;
-    sqe->res4 = 0U;
-
-    /* word4-5 */
-    sqe->instStartId = subInfo->instStartId;
-    sqe->instCnt = subInfo->instCnt;
-    sqe->instAddrKeyValue = subInfo->key;
-
-    return;
-}
-
-static rtError_t ConstructCcuSubSqeFor128B(const rtCcuTaskInfo_t * const subInfo, rtDavidSqe_t * const davidSqe,
-    const TaskInfo * const taskInfo, uint32_t &sqeIndex, uint8_t taskCnt, uint64_t sqBaseAddr)
-{
-    rtDavidSqe_t *sqeAddr = &davidSqe[sqeIndex];
-    uint32_t pos = taskInfo->id + sqeIndex;
-    if (sqBaseAddr != 0ULL) {
-        sqeAddr = GetSqPosAddr(sqBaseAddr, pos);
-    }
-    RtDavidStarsCcuSqe * const sqe = &(sqeAddr->ccuSqe);
-    FusionCcuSubSqeCommonInit(subInfo, taskInfo, taskCnt, sqe);
-
-    /* word6-15 memcpy, 10*4=40B */
-    constexpr size_t firstCpySize = sizeof(uint32_t) * 10ULL;
-    errno_t ret = memcpy_s(RtPtrToPtr<uint8_t *>(sqe) + sizeof(rtDavidSqe_t)-firstCpySize, firstCpySize,
-        RtPtrToPtr<const uint8_t *>(subInfo->args), firstCpySize);
-    COND_RETURN_OUT_ERROR_MSG_CALL(ret != EOK, RT_ERROR_SEC_HANDLE, "Memcpy_s part1 failed,retCode=%d,"
-        " size=%zu.", ret, firstCpySize);
-
-    /* second ccu sqe part: 16*4=64 Byte */
-    constexpr size_t secondCpySize = sizeof(rtDavidSqe_t);
-    rtDavidSqe_t *sqeAddr1 = davidSqe + sqeIndex + 1U;
-    if (sqBaseAddr != 0ULL) {
-        pos = taskInfo->id + sqeIndex + 1U;
-        sqeAddr1 = GetSqPosAddr(sqBaseAddr, pos);
-    }
-
-    ret = memcpy_s(sqeAddr1, sizeof(rtDavidSqe_t),
-        (RtPtrToPtr<const uint8_t *>(&(subInfo->args[firstCpySize/8U]))), secondCpySize);
-    COND_RETURN_OUT_ERROR_MSG_CALL(ret != EOK, RT_ERROR_SEC_HANDLE, "Memcpy_s part2 failed, retCode=%d,"
-        " size=%zu.", ret, secondCpySize);
-
-    RT_LOG(RT_LOG_INFO, "taskIdx=%d, sqeIndex=%u, missionId=%hhu, dieId=%hhu, instStartId=%hd, instCnt=%hu,"
-        "instAddrKeyValue=%u.", taskInfo->id, sqeIndex, subInfo->missionId, subInfo->dieId, subInfo->instStartId,
-        subInfo->instCnt, subInfo->key);
-
-    PrintDavidSqe(sqeAddr,  "128B FusionKernelTask-Ccu-1part");
-    PrintDavidSqe(sqeAddr1,  "128B FusionKernelTask-Ccu-2part");
-
-    sqeIndex += 2U;
-    return RT_ERROR_NONE;
-}
-
-static rtError_t ConstructCcuSubSqeFor32B(const rtCcuTaskInfo_t * const subInfo, rtDavidSqe_t * const davidSqe,
-    const TaskInfo * const taskInfo, uint32_t sqeIndex, uint32_t idx, uint8_t taskCnt, uint64_t sqBaseAddr)
-{
-    rtDavidSqe_t *sqeAddr = &davidSqe[sqeIndex];
-    if (sqBaseAddr != 0ULL) {
-        const uint32_t pos = taskInfo->id + sqeIndex;
-        sqeAddr = GetSqPosAddr(sqBaseAddr, pos);
-    }
-    /* word6-7 memcpy, 2*4=8B */
-    constexpr uint8_t cpySize = sizeof(uint32_t) * 2;
-    constexpr int32_t moveSize = static_cast<int32_t>(sizeof(RtDavidStarsCcuSqe32B) - cpySize);
-
-    RtDavidStarsCcuSqe32B * const sqe = &(sqeAddr->ccuSqe32B[idx]);
-    FusionCcuSubSqeCommonInit(subInfo, taskInfo, taskCnt, sqe);
-
-    const errno_t ret = memcpy_s(RtPtrToPtr<uint8_t *>(sqe) + moveSize, cpySize, subInfo->args, cpySize);
-    COND_RETURN_OUT_ERROR_MSG_CALL(ret != EOK, RT_ERROR_SEC_HANDLE, "Memcpy_s failed,retCode=%d, Size=%d(bytes).",
-        ret, cpySize);
-
-    RT_LOG(RT_LOG_INFO, "taskIdx=%u, sqeIndex=%u, missionId=%hhu, dieId=%hhu, instStartId=%hu, instCnt=%hu,"
-        "instAddrKeyValue=%u.", taskInfo->id, sqeIndex, subInfo->missionId, subInfo->dieId, subInfo->instStartId,
-        subInfo->instCnt, subInfo->key);
-
-    PrintDavidSqe(sqeAddr, "32B FusionKernelTask-Ccu", sizeof(RtDavidStarsCcuSqe32B));
-    return RT_ERROR_NONE;
-}
-
-static rtError_t ConstructCcuSubSqe(const TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe, uint32_t &sqeIndex,
-    const uint32_t taskIdx, const uint64_t sqBaseAddr)
-{
-    rtError_t error = RT_ERROR_NONE;
-    const FusionTaskInfo * const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
-    rtFunsionTaskInfo_t * const fusionKernelInfo =
-        static_cast<rtFunsionTaskInfo_t *>(const_cast<void *>(fusionKernelTask->fusionKernelInfo));
-    rtCcuTaskGroup_t * const ccuInfo = &(fusionKernelInfo->subTask[taskIdx].task.ccuInfo);
-
-    // 双die num奇数返错 0x18 -> 11000
-    const bool isDoubleDie = (fusionKernelTask->sqeSubType & 0x18U) == 0x18U ? true : false;
-    const uint8_t taskNum = static_cast<uint8_t>(ccuInfo->taskNum);
-    const uint8_t taskCnt = isDoubleDie ? taskNum / 2U : taskNum;
-
-    if (ccuInfo->ccuTaskInfo[0].argSize == RT_CCU_SQE32B_ARGS_SIZE) {
-        uint32_t taskNum32B = ccuInfo->taskNum;
-        const bool isOddNum = (taskNum32B % 2U == 1U);
-        taskNum32B = isOddNum ? (taskNum32B - 1U) : taskNum32B;
-        for (uint32_t i = 0U; i < taskNum32B; i += TASK_SQE_NUM_TWO) {
-            error = ConstructCcuSubSqeFor32B(&(ccuInfo->ccuTaskInfo[i]), davidSqe, taskInfo, sqeIndex, 0, taskCnt,
-                                             sqBaseAddr);
-            ERROR_RETURN(error, "ConstructCcuSubSqeFor32B failed.");
-            error = ConstructCcuSubSqeFor32B(&(ccuInfo->ccuTaskInfo[i + 1U]), davidSqe, taskInfo, sqeIndex, 1, taskCnt,
-                                             sqBaseAddr);
-            ERROR_RETURN(error, "ConstructCcuSubSqeFor32B failed.");
-            sqeIndex += 1U;
-        }
-        // 32B sqe 是单数
-        if (isOddNum) {
-            error = ConstructCcuSubSqeFor32B(&(ccuInfo->ccuTaskInfo[taskNum]), davidSqe, taskInfo, sqeIndex, 0,
-                                             taskCnt, sqBaseAddr);
-            ERROR_RETURN(error, "ConstructCcuSubSqeFor32B failed.");
-        }
-    } else {
-        for (uint32_t i = 0;i < ccuInfo->taskNum; i++) {
-            error = ConstructCcuSubSqeFor128B(&(ccuInfo->ccuTaskInfo[i]), davidSqe, taskInfo, sqeIndex, taskCnt,
-                                              sqBaseAddr);
-            ERROR_RETURN(error, "ConstructCcuSubSqeFor128B failed.");
-        }
-    }
-    sqeIndex = 4U;
-    return error;
-}
-
-static void ConstructDavidSqeForFusionKernelTask(TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe,
-    uint64_t sqBaseAddr)
-{
-    rtError_t error = RT_ERROR_NONE;
-    FusionTaskInfo * const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
-    rtFunsionTaskInfo_t * const fusionKernelInfo =
-        static_cast<rtFunsionTaskInfo_t *>(fusionKernelTask->fusionKernelInfo);
-    uint32_t aicpuIndex = 0U;
-    uint32_t sqeIndex = 0U;
-
-    for (uint32_t idx = 0U; idx < fusionKernelInfo->subTaskNum; idx++) {
-        switch (fusionKernelInfo->subTask[idx].type) {
-            case RT_FUSION_AICORE:
-                ConstructAicAivSubSqe(taskInfo, davidSqe, sqeIndex, sqBaseAddr);
-                break;
-            case RT_FUSION_AICPU:
-            case RT_FUSION_HCOM_CPU:
-                ConstructAicpuSubSqe(taskInfo, davidSqe, sqeIndex, aicpuIndex, idx, sqBaseAddr);
-                aicpuIndex++;
-                break;
-            case RT_FUSION_CCU:
-                error = ConstructCcuSubSqe(taskInfo, davidSqe, sqeIndex, idx, sqBaseAddr);
-                break;
-            default:
-                // do nothing
-                break;
-        }
-        if (error != RT_ERROR_NONE) {
-            davidSqe->commonSqe.sqeHeader.type = RT_DAVID_SQE_TYPE_INVALID;
-            RT_LOG(RT_LOG_ERROR, "Fusion kernel sqe proc failed, ret=%#x.", error);
-        }
-    }
-    RT_LOG(RT_LOG_INFO, "FusionTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, sub_type=%hhu.",
-        taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(), taskInfo->id, taskInfo->taskSn,
-        fusionKernelTask->sqeSubType);
 }
 
 static void ConstructDavidSqeForAicpuMsgVersionTask(TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe,
