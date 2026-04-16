@@ -549,6 +549,25 @@ static rtError_t InitFuncCallParaForDqsInterChipPreProcTask(TaskInfo* const task
     offset = offsetof(stars_dqs_inter_chip_space_t, dst_mbuf_data_pool_base_addr);
     fcPara.dstMbufDataBaseAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
 
+    offset = offsetof(stars_dqs_inter_chip_space_t, dst_prod_trace_blk_size);
+    fcPara.condMbufTracePara.traceBlockSizeAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    offset = offsetof(stars_dqs_inter_chip_space_t, dst_prod_trace_base_addr);
+    fcPara.condMbufTracePara.traceBaseAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    offset = offsetof(stars_dqs_inter_chip_space_t, dst_lp_sys_cnt_addr);
+    fcPara.condMbufTracePara.lpSysCntAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    offset = offsetof(stars_dqs_inter_chip_space_t, dst_qid);
+    fcPara.condMbufTracePara.qidAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    fcPara.condMbufTracePara.updateTimeOffset = offsetof(dqs_mbuf_prod_trace, alloc_req_time);
+
+    offset = offsetof(dqs_mbuf_prod_trace, prod_owner_info);
+    offset = offset + offsetof(dqs_mbuf_owner_info, bits);
+    fcPara.condMbufTracePara.opTypeOffset = offset + offsetof(mbuf_owner_info, op_type);
+    cPara.condMbufTracePara.opQidOffset = offset + offsetof(mbuf_owner_info, op_qid);
+
     offset = offsetof(stars_dqs_inter_chip_space_t, mbuf_data_memcpy_sqe);
     fcPara.mbufDataSdmaSqeAddr = interChipSpaceAddr + static_cast<uint64_t>(offset + dstAddrOffset);
 
@@ -616,6 +635,79 @@ static rtError_t PrepareSqeInfoForDqsInterChipMemcpyTask(TaskInfo* const taskInf
     return RT_ERROR_NONE;
 }
 
+static void InitDstProdEnqueMbufTracePara(CondMbufTraceParam &para, const uint64_t interChipSpaceAddr)
+{
+    size_t offset = offsetof(stars_dqs_inter_chip_space_t, dst_prod_trace_blk_size);
+    para.traceBlockSizeAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    offset = offsetof(stars_dqs_inter_chip_space_t, dst_prod_trace_base_addr);
+    para.traceBaseAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    offset = offsetof(stars_dqs_inter_chip_space_t, dst_lp_sys_cnt_addr);
+    para.lpSysCntAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    offset = offsetof(stars_dqs_inter_chip_space_t, dst_qid);
+    para.qidAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    para.updateTimeOffset = offsetof(dqs_mbuf_prod_trace, alloc_req_time);
+
+    offset = offsetof(dqs_mbuf_prod_trace, prod_owner_info);
+    offset = offset + offsetof(dqs_mbuf_owner_info, bits);
+    para.opTypeOffset = offset + offsetof(mbuf_owner_info, op_type);
+    para.opQidOffset = offset + offsetof(mbuf_owner_info, op_qid);
+
+    return;
+}
+
+static void InitSrcConsFreeMbufTracePara(CondMbufTraceParam &para, const uint64_t interChipSpaceAddr)
+{
+    size_t offset = offsetof(stars_dqs_inter_chip_space_t, src_cons_trace_blk_size);
+    para.traceBlockSizeAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    offset = offsetof(stars_dqs_inter_chip_space_t, src_cons_trace_base_addr);
+    para.traceBaseAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    offset = offsetof(stars_dqs_inter_chip_space_t, src_lp_sys_cnt_addr);
+    para.lpSysCntAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    offset = offsetof(stars_dqs_inter_chip_space_t, src_cons_qid);
+    para.qidAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    para.updateTimeOffset = offsetof(dqs_mbuf_cons_trace, cons_free_time);
+
+    offset = offsetof(dqs_mbuf_cons_trace, cons_owner_info);
+    offset = offset + offsetof(dqs_mbuf_owner_info, bits);
+    para.opTypeOffset = offset + offsetof(mbuf_owner_info, op_type);
+    para.opQidOffset = offset + offsetof(mbuf_owner_info, op_qid);
+
+    return;
+}
+
+
+static void InitDstProdFreeMbufTracePara(CondMbufTraceParam &para, const uint64_t interChipSpaceAddr)
+{
+    size_t offset = offsetof(stars_dqs_inter_chip_space_t, dst_prod_trace_blk_size);
+    para.traceBlockSizeAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    offset = offsetof(stars_dqs_inter_chip_space_t, dst_prod_trace_base_addr);
+    para.traceBaseAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    offset = offsetof(stars_dqs_inter_chip_space_t, dst_lp_sys_cnt_addr);
+    para.lpSysCntAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    offset = offsetof(stars_dqs_inter_chip_space_t, dst_prod_qid);
+    para.qidAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    para.updateTimeOffset = offsetof(dqs_mbuf_prod_trace, prod_free_time);
+
+    offset = offsetof(dqs_mbuf_prod_trace, cons_owner_info);
+    offset = offset + offsetof(dqs_mbuf_owner_info, bits);
+    para.opTypeOffset = offset + offsetof(mbuf_owner_info, op_type);
+    para.opQidOffset = offset + offsetof(mbuf_owner_info, op_qid);
+
+    return;
+}
+
 static rtError_t InitFuncCallParaForDqsInterChipPostProcTask(TaskInfo* const taskInfo, RtStarsDqsInterChipPostProcPara &fcPara)
 {
     StreamWithDqs *stm = dynamic_cast<StreamWithDqs *>(taskInfo->stream);
@@ -642,6 +734,10 @@ static rtError_t InitFuncCallParaForDqsInterChipPostProcTask(TaskInfo* const tas
 
     offset = offsetof(stars_dqs_inter_chip_space_t, dst_qmngr_ow_addr);
     fcPara.dstQmngrOwAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    InitDstProdEnqueMbufTracePara(fcPara.dstProdEnqueMbufTracePara, interChipSpaceAddr);
+    InitSrcConsFreeMbufTracePara(fcPara.srcConsFreeMbufTracePara, interChipSpaceAddr);
+    InitDstProdFreeMbufTracePara(fcPara.dstProdFreeMbufTracePara, interChipSpaceAddr);
 
     RT_LOG(RT_LOG_INFO, "Init dqs inter-chip post-proc params: groupIdx=%u, interChipSpaceAddr=%#llx, "
         "srcMbufHandle=%#llx, dstMbufHandle=%#llx, srcMbufFreeAddr=%#llx, dstMbufFreeAddr=%#llx, dstQmngrEnQueueAddr=%#llx, "
@@ -1088,7 +1184,7 @@ void ConstructSqeForDqsSchedEndTask(TaskInfo * const taskInfo, rtDavidSqe_t * co
 
     const uint64_t ctrlSpacePtrVal = RtPtrToValue(ctrlSpacePtr);
     const uint64_t offset = offsetof(stars_dqs_ctrl_space_t, mbuf_list_op_snapshot);
-    const uint64_t mbufListOpSnapshotAddr = ctrlSpacePtrVal + static_cast<uint64_t>(offset);
+    const uint64_t mbufListOpSnapshotAddr = ctrlSpacePtrVal + offset;
     ConstructDqsSchedEndInstr(sqId, mbufListOpSnapshotAddr, sqe);
 
     InitDqsFunctionCallSqe(sqe, stm->GetStarsWrCqeFlag(), stm->Id_(), taskInfo->id, CONDS_SUB_TYPE_DQS_SCHED_END);
