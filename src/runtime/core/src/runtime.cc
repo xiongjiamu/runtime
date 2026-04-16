@@ -1503,10 +1503,10 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
     prog->kernelCount_ = elfProg->GetKernelsCount();
     RT_LOG(RT_LOG_DEBUG, "kernelCount=%u.", prog->kernelCount_);
 
-    rtError_t error = RegisterAllKernelCommon();
+    rtError_t error = elfProg->RegisterAllKernelCommon();
     ERROR_RETURN(error, "register all kernel failed, retCode=%#x.", static_cast<uint32_t>(error));
 
-    const char_t *kernelName = static_cast<const char_t *>kernelInfoExt;
+    const char_t *kernelName = static_cast<const char_t *>(kernelInfoExt);
     const bool kernelInfoExtVaild = (kernelInfoExt != nullptr) && (strnlen(kernelName, KERNEL_INFO_EXT_MAX) != 0);
 
     // kernelInfoExtVaild=false,历史遗留场景, 视为找到注册第一个kernel.
@@ -1529,7 +1529,7 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
     kernelObj->SetStub_(stubFunc);
     kernelObj->SetName_(stubName);
     if (kernelInfoExt != nullptr) {
-        kernelObj->SetKernelInfoExt(kernelInfoExt);
+        kernelObj->SetKernelInfoExt(static_cast<const char_t *>(kernelInfoExt));
     }
 
     const uint32_t funcModeInner = (funcMode & 0xFFFFU);
@@ -1543,7 +1543,6 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
     /* add kernel to runtime KernelTable */
     error = kernelTable_.Add(kernelObj);
     ERROR_RETURN(error, "add kernel to kernel table failed, kernel_name=%s.", kernelObj->Name_().c_str());
-    
     RT_LOG(RT_LOG_INFO, "kernel name=%s, mix type =%u, minStackSize1=%u, minStackSize2=%u.",
         kernelObj->Name_().c_str(), kernelObj->GetMixType(), kernelObj->GetMinStackSize1(),
         kernelObj->GetMinStackSize2());
@@ -1577,13 +1576,13 @@ rtError_t Runtime::AllKernelRegister(Program * const prog) const
 
     const std::map<std::string, Kernel *>& kernelNameMap = prog->GetKernelNameMap();
     for (auto iter = kernelNameMap.begin(); iter != kernelNameMap.end(); ++iter) {
-        const Kernel * const kernelObj = iter->second;
+        Kernel * kernelObj = iter->second;
 
         /* kernelTable_ will maintain kernel and the function PutProgram() will release memory. */
-        if (kernelTable_ == nullptr) {
-            kernelTable_ = new (std::nothrow) rtKernelArray_t[prog->kernelCount_()];
-            COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, kernelTable_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-                "new rtKernelArray_t fail, kernelCount=%u.", GetKernelsCount());    
+        if (prog->KernelTable_) {
+            prog->KernelTable_ = new (std::nothrow) rtKernelArray_t[prog->kernelCount_];
+            COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, prog->KernelTable_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
+                "new rtKernelArray_t fail, kernelCount=%u.", prog->kernelCount_);
         }
 
         /* add kernel to KernelTable */

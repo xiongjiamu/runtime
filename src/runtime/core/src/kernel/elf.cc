@@ -922,7 +922,6 @@ rtError_t ConvertTaskRation(ElfKernelInfo * elfKernelInfo, uint32_t& taskRation)
 rtError_t UpdateKernelsMinStackSizeInfo(RtKernel * const kernels, const ElfKernelInfo * const elfKernelInfo)
 {
     const Runtime * const rtInstance = Runtime::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     if (!IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(),
         RtOptionalFeatureType::RT_FEATURE_KERNEL_META_TYPE_SU_STACK_SIZE)) {
         return RT_ERROR_NONE;

@@ -18,8 +18,8 @@
 namespace cce {
 namespace runtime {
 Kernel::KernelKernel(const char_t * const kernelName, const uint64_t key, Program * const prog,
-    rtKernelAttrType kernelAttrType,const uint32_t funcOffset1, const uint32_t funcOffset2 = 0U,
-    const uint8_t mixType = 0U, const uint32_t taskRation = NONE_TASK_RATION, const uint32_t funcType = 0);
+    rtKernelAttrType kernelAttrType, const uint32_t funcOffset1, const uint32_t funcOffset2,
+    const uint8_t mixType, const uint32_t taskRation, const uint32_t funcType)
     : name_(kernelName), program_(prog), kernelAttrType_(kernelAttrType), stubFun_(nullptr),  tilingKey_(key),
       offset1_(funcOffset1), offset2_(funcOffset2), length1_(0U), length2_(0U),
       pctraceFlag_(0U), nameOffset_(0U), mixType_(mixType),

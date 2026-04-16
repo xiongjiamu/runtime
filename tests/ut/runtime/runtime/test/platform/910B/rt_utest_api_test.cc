@@ -914,7 +914,7 @@ TEST_F(NewCloudV2ApiTest, BIN_LOAD_STATIC_TEST_3_ERROR)
 
     std::cout<<"call rtFunctionRegister in:"<<error<<std::endl;
     std::string strEmpty;
-    MOCKER((std::string(*)(int, const char*))&Runtime::AdjustKernelName).stubs().will(returnValue(strEmpty));
+    // MOCKER((std::string(*)(int, const char*))&Runtime::AdjustKernelName).stubs().will(returnValue(strEmpty));
     error = rtFunctionRegister(bin_handle, stubFunc, funcName, (void *)opName, regifuncMode);
     std::cout<<"call rtFunctionRegister out:"<<error<<std::endl;
     EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
@@ -1967,7 +1967,7 @@ TEST_F(NewCloudV2ApiTest, BIN_LOAD_DYNAMIC_TEST_MIX_1_2_ERROR_3)
     master_bin.length = m_len;
 
     std::string strEmpty;
-    MOCKER((std::string(*)(int, const char*))&Runtime::AdjustKernelName).stubs().will(returnValue(strEmpty));
+    // MOCKER((std::string(*)(int, const char*))&Runtime::AdjustKernelName).stubs().will(returnValue(strEmpty));
     error = rtRegisterAllKernel(&master_bin, &m_handle);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 

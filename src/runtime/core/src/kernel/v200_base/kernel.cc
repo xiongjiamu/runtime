@@ -15,7 +15,7 @@
 namespace cce {
 namespace runtime {
 
-rtError_t GetPrefetchCnt(const Program *prog, Kernel * const kernel)
+rtError_t GetPrefetchCnt(Kernel * const kernel)
 {
     if (kernel->GetKernelAttrType() == RT_KERNEL_ATTR_TYPE_AICPU) {
         return RT_ERROR_NONE;
@@ -43,12 +43,13 @@ rtError_t GetPrefetchCnt(const Program *prog, Kernel * const kernel)
             break;
         case RT_KERNEL_ATTR_TYPE_VECTOR:
             prefetchMaxSize1 = aivectorIcachePrefetchSizeMax;
+            break;
         case RT_KERNEL_ATTR_TYPE_MIX:
             prefetchMaxSize1 = aicoreIcachePrefetchSizeMax;
             prefetchMaxSize2 = aivectorIcachePrefetchSizeMax;
             break;
         default:
-            RT_LOG(RT_LOG_ERROR, "get prefetch cnt failed, kernelAttrType=%u.", kernelPtr->GetKernelAttrType());
+            RT_LOG(RT_LOG_ERROR, "get prefetch cnt failed, kernelAttrType=%u.", kernel->GetKernelAttrType());
             return RT_ERROR_INVALID_VALUE;
     }
 
