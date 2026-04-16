@@ -556,7 +556,7 @@ TEST_F(BinaryLoaderTest, TestParseKernelJsonFile)
 TEST_F(BinaryLoaderTest, TestCheckLoaded2DeviceSuccess)
 {
     MOCKER_CPP(&Runtime::BinaryLoad).stubs().will(returnValue(RT_ERROR_NONE));
-    ElfProgram program(Program::MACH_AI_MIX_KERNEL);
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
     program.SetIsLazyLoad(true);
     rtError_t ret = program.CheckLoaded2Device();
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -565,7 +565,7 @@ TEST_F(BinaryLoaderTest, TestCheckLoaded2DeviceSuccess)
 TEST_F(BinaryLoaderTest, TestCheckLoaded2DeviceFailed)
 {
     MOCKER_CPP(&Runtime::BinaryLoad).stubs().will(returnValue(RT_ERROR_PROGRAM_SIZE));
-    ElfProgram program(Program::MACH_AI_MIX_KERNEL);
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
     program.SetIsLazyLoad(true);
     rtError_t ret = program.CheckLoaded2Device();
     EXPECT_EQ(ret, RT_ERROR_PROGRAM_SIZE);
@@ -621,7 +621,7 @@ TEST_F(BinaryLoaderTest, TestFuncGetAddrWithOnlyAiv)
 {
     ElfProgram prog;
     Kernel kernelAicObj(nullptr, "testKernelName", 1, &prog, 2048, 0, 0, 0, 0);
-    prog.SetMachine(Program::MACH_AI_VECTOR);
+    prog.SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
 
     void *aicAddr;
     void *aivAddr;
@@ -634,8 +634,8 @@ TEST_F(BinaryLoaderTest, TestFuncGetAddrWithOnlyAivWithKernelType)
 {
     ElfProgram prog;
     Kernel kernelObj(nullptr, "testKernelName", 1, &prog, 2048, 0, 0, 0, 0);
-    prog.SetMachine(Program::MACH_AI_MIX_KERNEL);
-    kernelObj.SetKernelType_(Program::MACH_AI_VECTOR);
+    prog.SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_AICORE);
+    kernelObj.SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
 
     void *aicAddr;
     void *aivAddr;
@@ -648,7 +648,7 @@ TEST_F(BinaryLoaderTest, TestFuncGetAddrWithMixOnlyAiv)
 {
     ElfProgram prog;
     Kernel kernelObj(nullptr, "testKernelName", 1, &prog, 2048, 0, 0, 0, 0);
-    prog.SetMachine(Program::MACH_AI_CORE);
+    prog.SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_AICORE);
     kernelObj.SetMixType(MIX_AIV);
 
     void *aicAddr;

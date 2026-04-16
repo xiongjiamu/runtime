@@ -3419,7 +3419,7 @@ TEST_F(CloudV2ContextTest, MixKernelUpdate_test_3)
 
     const void *stubFunc = (void *)0x03;
     const char *stubName = "abcd";
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', '\0'};
     Kernel *kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
@@ -3497,7 +3497,7 @@ TEST_F(CloudV2ContextTest, UpdateTaskPrepare_test_1)
 
     const void *stubFunc = (void *)0x03;
     const char *stubName = "abcd";
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', '\0'};
     Kernel *kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);

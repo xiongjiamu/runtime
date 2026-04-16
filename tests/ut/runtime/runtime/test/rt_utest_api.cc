@@ -7152,7 +7152,7 @@ TEST_F(ApiTest, BIN_LOAD_MIX_KERNEL_TEST_2)
     apiInstance->BinaryLoadWithoutTilingKey((void *)&data[0], 0, &prog);
     EXPECT_EQ(prog, nullptr);
 
-    prog = new (std::nothrow) ElfProgram(Program::MACH_AI_MIX_KERNEL);
+    prog = new (std::nothrow) ElfProgram(RT_KERNEL_ATTR_TYPE_AICORE);
     rtError_t error = profiler->apiProfileDecorator_->BinaryGetFunctionByName(prog, "abc", &kernel);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
@@ -7636,7 +7636,7 @@ TEST_F(ApiTest, rtsDvppLaunch_test_02)
 TEST_F(ApiTest, create_args_test_01)
 {
     rtError_t error;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
     Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
@@ -7703,7 +7703,7 @@ TEST_F(ApiTest, create_args_test_01)
 TEST_F(ApiTest, create_args_test_03)
 {
     rtError_t error;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
     Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
@@ -8292,9 +8292,9 @@ TEST_F(ApiTest, register_all_kernel)
     devBin.version = 1;
     devBin.length = sizeof(binary);
     devBin.data = binary;
-    PlainProgram stubProg(Program::MACH_AI_MIX_KERNEL);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
-    program->SetMachine(Program::MACH_AI_MIX_KERNEL);
+    program->SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_AICORE);
 
     MOCKER_CPP(&Runtime::ProgramRegister)
         .stubs()

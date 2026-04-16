@@ -92,7 +92,7 @@ TEST_F(XpuLaunchTest, XpuCheckTaskCanSend_Success_01)
     TaskInfo taskInfo = TaskInfo{};
     TaskInfo *taskInfoPtr = &taskInfo;
     taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{};
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
@@ -137,7 +137,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_Success_01)
     .stubs()
     .will(returnValue(RT_ERROR_NONE));
 
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
@@ -191,7 +191,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_Success_argSize_MoreThan4K)
     .stubs()
     .will(returnValue(RT_ERROR_NONE));
 
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
@@ -246,7 +246,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_Failed_01)
     .stubs()
     .will(returnValue(RT_ERROR_NONE));
 
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
@@ -300,7 +300,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_NonCpu)
     .stubs()
     .will(returnValue(RT_ERROR_NONE));
 
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
@@ -354,7 +354,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_DumpEnable)
     .stubs()
     .will(returnValue(RT_ERROR_NONE));
 
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
@@ -408,7 +408,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_LoadArgsInfo_Dev_Fail)
     .stubs()
     .will(returnValue(RT_ERROR_NONE));
 
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
@@ -462,7 +462,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_LoadArgsInfo_Fail)
     .stubs()
     .will(returnValue(RT_ERROR_NONE));
 
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
@@ -515,7 +515,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_XpuAllocTaskInfo_Fail)
     .stubs()
     .will(returnValue(RT_ERROR_NONE));
 
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
@@ -568,7 +568,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_XpuSendTask_Fail)
     .stubs()
     .will(returnValue(RT_ERROR_INVALID_VALUE));
 
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
@@ -623,7 +623,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_NoMocker_Success)
     rtError_t error = rtSetXpuDevice(RT_DEV_TYPE_DPU, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
@@ -670,7 +670,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_NoMocker_Fail)
     rtError_t error = rtSetXpuDevice(RT_DEV_TYPE_DPU, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;

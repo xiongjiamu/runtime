@@ -1522,7 +1522,7 @@ TEST_F(ProfilerTest, DevBinaryRegister_ProfileLog)
     devBin.length = sizeof(binary);
     devBin.data = binary;
 
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
 
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
@@ -2425,7 +2425,7 @@ TEST_F(ProfilerTest, RegisterAllKernel)
     devBin.version = 1;
     devBin.length = sizeof(binary);
     devBin.data = binary;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     ApiImpl* apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::RegisterAllKernel).stubs().will(returnValue(RT_ERROR_NONE));
@@ -2459,7 +2459,7 @@ TEST_F(ProfilerTest, BinaryLoad)
     devBin.version = 1;
     devBin.length = sizeof(binary);
     devBin.data = binary;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     ApiImpl* apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::BinaryLoad).stubs().will(returnValue(RT_ERROR_NONE));
@@ -2481,7 +2481,7 @@ TEST_F(ProfilerTest, BinaryLoad_02)
     devBin.version = 1;
     devBin.length = sizeof(binary);
     devBin.data = binary;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     ApiImpl* apiImpl_ = new ApiImpl();
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
@@ -2503,7 +2503,7 @@ TEST_F(ProfilerTest, BinaryLoad_03)
     devBin.version = 1;
     devBin.length = sizeof(binary);
     devBin.data = binary;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     ApiImpl* apiImpl_ = new ApiImpl();
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;

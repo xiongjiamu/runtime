@@ -42,7 +42,7 @@ protected:
 
 TEST_F(KernelTest, kernel_create)
 {
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
     Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
@@ -57,7 +57,7 @@ TEST_F(KernelTest, kernel_create)
 
 TEST_F(KernelTest, kernel_create_second)
 {
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
     Kernel * k1 = new Kernel(&fun1, "f1", 1, program, 10);
@@ -73,7 +73,7 @@ TEST_F(KernelTest, kernel_create_second)
 
 TEST_F(KernelTest, kernel_create_third)
 {
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
     Kernel * k1 = new Kernel(&fun1, "f1", 1, program, 10);
@@ -94,7 +94,7 @@ TEST_F(KernelTest, kernel_lookup)
 {
     rtError_t error;
     KernelTable table;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1, fun2;
 
@@ -124,7 +124,7 @@ TEST_F(KernelTest, kernel_remove)
 {
     rtError_t error;
     KernelTable table;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1, fun2;
 
@@ -153,7 +153,7 @@ TEST_F(KernelTest, kernel_alloc_kernel_arr)
 {
     rtError_t error;
     KernelTable table;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun[2049], f[2049];
     Kernel * k[2049];
@@ -175,10 +175,10 @@ TEST_F(KernelTest, kernel_all_kernel_add)
     rtError_t error;
     KernelTable table;
 
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
 
-    PlainProgram stubProg2(Program::MACH_AI_CPU);
+    PlainProgram stubProg2(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program2 = &stubProg2;
     uint64_t key1 = 1U;
     uint64_t key2 = 2U;
@@ -228,7 +228,7 @@ TEST_F(KernelTest, kernel_info_extern_lookup)
 {
     rtError_t error;
     KernelTable table;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1, fun2;
 

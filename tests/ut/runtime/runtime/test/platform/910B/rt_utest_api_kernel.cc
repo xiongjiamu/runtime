@@ -123,7 +123,7 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetAddr)
 
 TEST_F(CloudV2ApiKernelTest, TestFuncGetSize)
 {
-    ElfProgram program(Program::MACH_AI_VECTOR);
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_VECTOR);
     uint64_t tilingKey = 0;
     Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
 
@@ -372,7 +372,7 @@ TEST_F(CloudV2ApiKernelTest, MemcpyBatchAsync)
 
 TEST_F(CloudV2ApiKernelTest, TestFuncGetAttribute)
 {
-    ElfProgram program(Program::MACH_AI_MIX_KERNEL);
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
     uint64_t tilingKey = 0;
     Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
 
@@ -400,7 +400,7 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetAttribute)
 
 TEST_F(CloudV2ApiKernelTest, TestFuncGetAttribute2)
 {
-    ElfProgram program(Program::MACH_AI_MIX_KERNEL);
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
     uint64_t tilingKey = 0;
     Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
     kernel.SetMixType(NO_MIX);
@@ -440,7 +440,7 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetAttribute2)
 
 TEST_F(CloudV2ApiKernelTest, TestFunctionGetBinary)
 {
-    ElfProgram program(Program::MACH_AI_MIX_KERNEL);
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
     uint64_t tilingKey = 0;
     Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
     rtBinHandle binHandle = nullptr;
@@ -467,7 +467,7 @@ TEST_F(CloudV2ApiKernelTest, TestFunctionGetBinary)
 
 TEST_F(CloudV2ApiKernelTest, TestFuncGetSizeWithOnlyAiv)
 {
-    ElfProgram program(Program::MACH_AI_VECTOR);
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_VECTOR);
     Kernel kernelAicObj(nullptr, "testKernelName", 1, &program, 2048, 0, 0, 0, 0);
     kernelAicObj.SetKernelLength1(10);
 
@@ -494,7 +494,7 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetSizeWithOnlyAivWithKernelType)
 
 TEST_F(CloudV2ApiKernelTest, TestFuncGetSizeWithMixOnlyAiv)
 {
-    ElfProgram program(Program::MACH_AI_CORE);
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
     Kernel kernelObj(nullptr, "testKernelName", 1, &program, 2048, 0, 0, 0, 0);
     kernelObj.SetMixType(MIX_AIV);
     kernelObj.SetKernelLength1(10);

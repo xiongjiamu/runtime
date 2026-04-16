@@ -1554,7 +1554,7 @@ TEST_F(StarsTaskTest, SQE_SET_SchedMode)
 {
     TaskInfo taskInfo{};
     AicTaskInfo aicTaskInfo;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
     Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
@@ -1594,7 +1594,7 @@ TEST_F(StarsTaskTest, SchedMode_CheckBlockDim)
 {
     TaskInfo taskInfo{};
     AicTaskInfo aicTaskInfo;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
     Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);

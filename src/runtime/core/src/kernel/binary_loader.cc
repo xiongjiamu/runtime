@@ -274,7 +274,6 @@ ElfProgram* BinaryLoader::LoadFromFile()
         }
     }
 
-    // MACH_AI_MIX_KERNEL meanings all kinds of kernel in one .o file, each kernel's kernelAttrType is defined in metainfo
     ElfProgram *prog = new (std::nothrow) ElfProgram(kernelAttrType);
     if (prog == nullptr) {
         RT_LOG(RT_LOG_ERROR, "Malloc new ElfProgram failed");

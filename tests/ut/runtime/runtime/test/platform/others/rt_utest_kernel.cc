@@ -46,7 +46,7 @@ TEST_F(ChipKernelTest, kernel_create_for_solomon)
     rtChipType_t curChipType = rtInstance->GetChipType();
     rtInstance->SetChipType(CHIP_CLOUD_V5);
     GlobalContainer::SetRtChipType(CHIP_CLOUD_V5);
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
     Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
@@ -65,7 +65,7 @@ TEST_F(ChipKernelTest, kernel_create_for_second_solomon)
     rtChipType_t curChipType = rtInstance->GetChipType();
     rtInstance->SetChipType(CHIP_CLOUD_V5);
     GlobalContainer::SetRtChipType(CHIP_CLOUD_V5);
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
     Kernel * k1 = new Kernel(&fun1, "f1", 1, program, 10);
