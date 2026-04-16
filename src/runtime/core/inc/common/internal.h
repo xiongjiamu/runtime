@@ -55,33 +55,8 @@ struct rtInnerObject {
     void *object;
 };
 
-static inline const char *GetResourceNameByMagic(const uint64_t magic)
-{
-    static const std::map<uint64_t, const char *> kResourceNameMap = {
-        {RT_STREAM_MAGIC, "stream"},
-        {RT_EVENT_MAGIC, "event"},
-        {RT_NOTIFY_MAGIC, "notify"},
-        {RT_CNTNOTIFY_MAGIC, "cntnotify"},
-    };
-
-    const auto it = kResourceNameMap.find(magic);
-    return it != kResourceNameMap.end() ? it->second : "unknown";
-}
-
-// Validate inner object by magic constant
-static inline rtError_t ValidateInnerObject(const void *handle, const uint64_t expectedMagic)
-{
-    const char * const objectName = GetResourceNameByMagic(expectedMagic);
-    const auto * const innerObject = static_cast<const rtInnerObject *>(handle);
-    const uint64_t actualMagic = innerObject->magic.load();
-
-    if (actualMagic != expectedMagic) {
-        RT_LOG(RT_LOG_ERROR, "Validate %s failed, magic mismatch, expected=%#" PRIx64 ", actual=%#" PRIx64 ". %s",
-               objectName, expectedMagic, actualMagic, (actualMagic == 0 ? "(Already destroyed)" : ""));
-        return RT_ERROR_INVALID_VALUE; 
-    }
-    return RT_ERROR_NONE;
-}
+const char *GetResourceNameByMagic(const uint64_t magic);
+rtError_t ValidateInnerObject(const void *handle, const uint64_t expectedMagic);
 
 template <typename T>
 inline void InitEmbeddedInnerHandle(T *realObj)
@@ -101,15 +76,11 @@ inline void ResetEmbeddedInnerHandle(T *realObj)
 
 // Validate object
 template <typename T>
-rtError_t GetValidatedObject(void *handle, T *&outRealObj, bool defaultObject = false)
+rtError_t GetValidatedObject(void *handle, T *&outRealObj)
 {
     if (handle == nullptr) {
-        if (defaultObject) {
-            outRealObj = nullptr; // support default object
-            return RT_ERROR_NONE;
-        }
-        RT_LOG(RT_LOG_ERROR, "Check param failed, handle can not be null.");
-        return RT_ERROR_INVALID_VALUE;
+        outRealObj = nullptr;
+        return RT_ERROR_NONE;
     }
     constexpr uint64_t expectedMagic = RtMagicTraits<T>::value;
     const rtError_t ret = ValidateInnerObject(handle, expectedMagic);
@@ -121,11 +92,11 @@ rtError_t GetValidatedObject(void *handle, T *&outRealObj, bool defaultObject = 
     return RT_ERROR_NONE;
 }
 
-#define RT_GET_AND_VALIDATE_OBJECT(_handle, _Type, _outPtr, ...)           \
+#define RT_VALIDATE_AND_UNWRAP_OBJECT(_handle, _Type, _outPtr)             \
     _Type *_outPtr = nullptr;                                              \
     do {                                                                   \
         const rtError_t _ret =                                             \
-            cce::runtime::GetValidatedObject<_Type>((_handle), (_outPtr), ##__VA_ARGS__); \
+            cce::runtime::GetValidatedObject<_Type>((_handle), (_outPtr)); \
         if (_ret != RT_ERROR_NONE) {                                       \
             ERROR_RETURN_WITH_EXT_ERRCODE(_ret);                           \
         }                                                                  \
