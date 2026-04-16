@@ -12,6 +12,10 @@
 #include "api_global_err.h"
 #include "errcode_manage.hpp"
 #include "error_message_manage.hpp"
+#include "count_notify.hpp"
+#include "event.hpp"
+#include "notify.hpp"
+#include "stream.hpp"
 
 namespace cce {
 namespace runtime {
@@ -26,10 +30,11 @@ rtError_t ReportApiHandleValidationError(const rtError_t errCode, const char_t *
     return GetRtExtErrCodeAndSetGlobalErr(errCode);
 }
 
-template <typename T, typename HandleT>
-rtError_t ValidateHandleForApi(HandleT handle, T *&outRealObj, const char_t *callerFuncName)
+} // namespace
+
+rtError_t ValidateStreamHandleForApi(rtStream_t handle, Stream *&outRealObj, const char_t *callerFuncName)
 {
-    const rtError_t ret = GetValidatedObject<T>(handle, outRealObj);
+    const rtError_t ret = GetValidatedObject<Stream>(handle, outRealObj);
     if (ret == RT_ERROR_NONE) {
         return RT_ERROR_NONE;
     } else {
@@ -37,26 +42,34 @@ rtError_t ValidateHandleForApi(HandleT handle, T *&outRealObj, const char_t *cal
     }
 }
 
-} // namespace
-
-rtError_t ValidateStreamHandleForApi(rtStream_t handle, Stream *&outRealObj, const char_t *callerFuncName)
-{
-    return ValidateHandleForApi<Stream>(handle, outRealObj, callerFuncName);
-}
-
 rtError_t ValidateEventHandleForApi(rtEvent_t handle, Event *&outRealObj, const char_t *callerFuncName)
 {
-    return ValidateHandleForApi<Event>(handle, outRealObj, callerFuncName);
+    const rtError_t ret = GetValidatedObject<Event>(handle, outRealObj);
+    if (ret == RT_ERROR_NONE) {
+        return RT_ERROR_NONE;
+    } else {
+        return ReportApiHandleValidationError(ret, callerFuncName);
+    }
 }
 
 rtError_t ValidateNotifyHandleForApi(rtNotify_t handle, Notify *&outRealObj, const char_t *callerFuncName)
 {
-    return ValidateHandleForApi<Notify>(handle, outRealObj, callerFuncName);
+    const rtError_t ret = GetValidatedObject<Notify>(handle, outRealObj);
+    if (ret == RT_ERROR_NONE) {
+        return RT_ERROR_NONE;
+    } else {
+        return ReportApiHandleValidationError(ret, callerFuncName);
+    }
 }
 
 rtError_t ValidateCountNotifyHandleForApi(rtCntNotify_t handle, CountNotify *&outRealObj, const char_t *callerFuncName)
 {
-    return ValidateHandleForApi<CountNotify>(handle, outRealObj, callerFuncName);
+    const rtError_t ret = GetValidatedObject<CountNotify>(handle, outRealObj);
+    if (ret == RT_ERROR_NONE) {
+        return RT_ERROR_NONE;
+    } else {
+        return ReportApiHandleValidationError(ret, callerFuncName);
+    }
 }
 
 } // namespace runtime
