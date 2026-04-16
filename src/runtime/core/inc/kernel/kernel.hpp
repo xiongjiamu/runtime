@@ -38,7 +38,7 @@ enum KernelRegisterType : int32_t {
 class Program;
 
 class Kernel {
-public:  
+public:
     Kernel(const char_t * const kernelName, const uint64_t key, Program * const prog,
         rtKernelAttrType kernelAttrType,const uint32_t funcOffset1, const uint32_t funcOffset2 = 0U,
         const uint8_t mixType = 0U, const uint32_t taskRation = NONE_TASK_RATION, const uint32_t funcType = 0);
@@ -93,9 +93,9 @@ public:
         return program_;
     }
 
-    const SetName_(const char_t *stubName) const
+    void SetName_(const char_t *stubName)
     {
-        return name_ = stubName;
+        name_ = std::string(stubName);
     }
 
     const std::string &Name_() const
@@ -175,9 +175,9 @@ public:
         return tilingKey_;
     }
 
-    void SetStub_(const void *stub) const
+    void SetStub_(const void *stub)
     {
-        return stubFun_ = stub;
+        stubFun_ = stub;
     }
 
     const void *Stub_() const
@@ -525,7 +525,7 @@ private:
     uint32_t kernelArrAllocTimes_;
 };
 
-rtError_t GetPrefetchCnt(const Program *prog, Kernel * const kernel);
+rtError_t GetPrefetchCnt(Kernel * const kernel);
 
 rtError_t GetPrefetchCntAndMixTypeWithKernel(const Kernel * const kernelPtr,
     uint32_t &icachePrefetchCnt1, uint32_t &icachePrefetchCnt2, uint8_t &mixType);

@@ -431,6 +431,7 @@ public:
 
     rtError_t UnifiedKernelRegister();
     rtError_t RegisterAllKernelCommon(void);
+    std::string AdjustKernelName(const std::string kernelName) const;
 
     bool IsMetaFlagSupprotFfts() const
     {
@@ -467,7 +468,6 @@ protected:
 private:
     void SetKernelAttribute(const RtKernel * const kernel, Kernel * const kernelObj);
     rtError_t ParseTilingKey(const std::string &kernelName, uint64_t &tilingKey) const;
-    std::string AdjustKernelName(const std::string kernelName) const;
     rtError_t GetKernelTypeAndMixTypeByMetaInfo(const RtKernel * const elfkernelInfo,
         rtKernelAttrType &kernelAttrType, uint8_t &mixType);
     void GetKernelTypeAndMixTypeByName(const std::string kernelName,

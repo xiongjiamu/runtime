@@ -1777,7 +1777,7 @@ rtError_t Context::GetDevArgsAddr(Stream * const stm, const rtArgsEx_t * const a
     void ** const argsHandle) const
 {
     ArgLoaderResult result = {};
-    const rtError_t error = stm->Device_()->ArgLoader_()->Load(0U, argsInfo, stm, &result);
+    const rtError_t error = stm->Device_()->ArgLoader_()->Load(argsInfo, stm, &result);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Failed to load args, stream_id=%d,"
     " retCode=%#x.", stm->Id_(), error);
 

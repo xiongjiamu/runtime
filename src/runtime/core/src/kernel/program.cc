@@ -391,7 +391,7 @@ void Program::DependencyRegister(Program * const prog)
 
 void Program::LoadDependencies(Context * const ctxItem)
 {
-    rtKernelAttrType kernelAttrType = prog->GetDefaultKernelAttrType();
+    rtKernelAttrType kernelAttrType = GetDefaultKernelAttrType();
     if (kernelAttrType == RT_KERNEL_ATTR_TYPE_AICPU) {
         for (Program * const prog : dependencies_) {
             Module *moduleItem = RtPtrToPtr<Module *>(ctxItem->GetModule(prog));
@@ -811,7 +811,7 @@ rtError_t Program::RegisterCpuKernel(const std::vector<CpuKernelInfo> &kernelInf
             continue;
         }
 
-        Kernel *kernel = new (std::nothrow) Kernel(key.c_str(), defaultTilingKey, this, 0U, 0U);
+        Kernel *kernel = new (std::nothrow) Kernel(key.c_str(), defaultTilingKey, this, 0, 0U);
         if (unlikely(kernel == nullptr)) {
             RT_LOG(RT_LOG_WARNING, "kernel new failed, continue");
             continue;
@@ -841,7 +841,7 @@ rtError_t Program::RegisterSingleCpuKernel(const char *const funcName, const cha
         return RT_ERROR_NONE;
     }
 
-    Kernel *kernel = new (std::nothrow) Kernel(kernelName, 0U, this, 0U, 0U);
+    Kernel *kernel = new (std::nothrow) Kernel(kernelName, 0U, this, 0, 0U);
     COND_PROC_RETURN_ERROR(kernel == nullptr, RT_ERROR_MEMORY_ALLOCATION, kernelMapLock_.Unlock();,
             "kernel new failed, return.");
 
@@ -1641,13 +1641,13 @@ Kernel *ElfProgram::BuildNewKernel(const std::string tripKernelName, const RtKer
 
     // set other attrs
     SetKernelAttribute(elfkernelInfo, kernelObj);
-    (void)GetPrefetchCnt(static_cast<Program *>(this), kernelObj);
+    (void)GetPrefetchCnt(kernelObj);
 
     RT_LOG(RT_LOG_INFO, "new kernel size=%zu, original kernel_name=%s, register kernel_name=%s, tilingKey=%llu, "
         "functionEntry=%llu, funcType=%u, kernelAttrType=%u, mixType=%hu, taskRation=%u, offset=%u, dfxAddr=%#" PRIu64
         ", dfxSize=%u",
         sizeof(Kernel), elfkernelInfo->name, tripKernelName.c_str(), tilingKey, metaInfo->functionEntry,
-        metaInfo->funcType, kernelAttrType, mixType, metaInfo->taskRation, static_cast<uint32_t>(kernel->offset),
+        metaInfo->funcType, kernelAttrType, mixType, metaInfo->taskRation, static_cast<uint32_t>(elfkernelInfo->offset),
         static_cast<uint64_t>(RtPtrToPtr<uintptr_t>(metaInfo->dfxAddr)), metaInfo->dfxSize);
     return kernelObj;
 }
@@ -1710,7 +1710,7 @@ rtError_t ElfProgram::MergeKernel(const RtKernel * const elfkernelInfo, Kernel *
         oldKernel->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_MIX);
     }
 
-    (void)GetPrefetchCnt(static_cast<Program *>(this), oldKernel);
+    (void)GetPrefetchCnt(oldKernel);
 
     RT_LOG(RT_LOG_INFO, "proc mix kernel register, kernel name=[%s], offset1=%u, offset2=%u, mixType1=%hu, "
         "mixType2=%hu, final mixType=%hu, kernelVfType=%u, shareMemSize=%u",

@@ -2469,12 +2469,12 @@ TEST_F(TaskTest, TransDavinciTaskToVectorCore)
     uint64_t addr2 = 0x100;
     uint64_t addr1 = 0x200;
     uint8_t mixType = 1;
-    uint32_t kernelType = 0;
+    rtKernelAttrType kernelAttrType = 0xFF;
 
-    TransDavinciTaskToVectorCore(0x1000, addr2, addr1, mixType, kernelType, true);
+    TransDavinciTaskToVectorCore(0x1000, addr2, addr1, mixType, kernelAttrType, true);
     EXPECT_EQ(addr1, 0x100);
     EXPECT_EQ(mixType, 0);
-    EXPECT_EQ(kernelType, 2);
+    EXPECT_EQ(kernelAttrType, 2);
 }
 
 TEST_F(TaskTest, RemoteWaitTask)

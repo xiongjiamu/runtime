@@ -230,10 +230,11 @@ rtError_t BinaryLoader::ParseKernelJsonFile(ElfProgram * const prog) const
     error = ParseDebugOptions(kernelJsonObj);
     ERROR_RETURN(error, "Parse degbug options failed, json=[%s]", jsonFileRealPath.c_str());
 
+    rtKernelAttrType kernelAttrType = static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID);
     /* jsonMagic > optionMagic > defaultMagic */
     const uint32_t jsonMagic = ParseMagic(kernelJsonObj);
     if (jsonMagic != 0U) {
-        rtKernelAttrType kernelAttrType = Runtime::Instance()->Magic2KernelAttrType(jsonMagic);
+        kernelAttrType = Runtime::Instance()->Magic2KernelAttrType(jsonMagic);
         if (kernelAttrType != static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID)) {
             prog->SetElfMagic(jsonMagic);
             prog->SetDefaultKernelAttrType(kernelAttrType);
@@ -244,7 +245,7 @@ rtError_t BinaryLoader::ParseKernelJsonFile(ElfProgram * const prog) const
 
     const uint32_t optionMagic = magic_;
     if (optionMagic == 0U) {
-        rtKernelAttrType kernelAttrType = Runtime::Instance()->GetDefaultKernelAttrType();
+        kernelAttrType = Runtime::Instance()->GetDefaultKernelAttrType();
         prog->SetDefaultKernelAttrType(kernelAttrType);
         RT_LOG(RT_LOG_INFO, "Load binary from file, kernelAttrType=%u", jsonMagic);
         return RT_ERROR_NONE;
@@ -341,7 +342,6 @@ ElfProgram* BinaryLoader::LoadFromData() const
         if (kernelAttrType == static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID)) {
             kernelAttrType = Runtime::Instance()->GetDefaultKernelAttrType();
         }
-        prog->SetElfMagic(magic_);
     }
 
     ElfProgram *prog = new (std::nothrow) ElfProgram(kernelAttrType);
@@ -351,6 +351,10 @@ ElfProgram* BinaryLoader::LoadFromData() const
     }
     RT_LOG(RT_LOG_INFO, "New ElfProgram ok, magic=%u, kernelAttrType=%u, Runtime_alloc_size=%zu",
         magic_, kernelAttrType, sizeof(ElfProgram));
+
+    if (magic_ != 0) {
+        prog->SetElfMagic(magic_);   // ?? magic 只有非0 才设置，没有初始值。
+    }
 
     const rtError_t ret = prog->Register(binaryBuffer_, static_cast<uint64_t>(binarySize_));
     if (ret != RT_ERROR_NONE) {

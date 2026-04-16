@@ -522,7 +522,7 @@ public:
     rtError_t LaunchUpdateKernelSubmit(TaskInfo * const updateTask, Stream * const stm, const rtArgsEx_t * const argsInfo,
                                        ArgLoaderResult &result);
     rtError_t UpdateTaskPrepare(TaskInfo * const updateTask, const Kernel * const kernel,
-                                const Stream * const stm) const
+                                const Stream * const stm) const;
     rtError_t UpdateMixKernelTask(TaskInfo * const updateTask, Stream * const stm, void * const updateArgHandle) const;
     rtError_t UpdateNormalKernelTask(TaskInfo * const updateTask, Stream * const stm, void * const updateArgHandle) const;
     rtError_t UpdateNormalKernelTaskH2DSubmit(TaskInfo * const updateTask, Stream * const stm, void * const updateArgHandle) const;
