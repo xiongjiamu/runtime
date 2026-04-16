@@ -139,3 +139,42 @@ TEST_F(RegisterManagerPlatformUtest, Test_GetRegisterTwice)
     EXPECT_NE(reg1, nullptr);
     EXPECT_EQ(reg1, reg2);
 }
+
+TEST_F(RegisterManagerPlatformUtest, Test_CreateRegisterMultipleTypes)
+{
+    uint32_t types[] = {0, 1, 2, 3, 4, static_cast<uint32_t>(PlatformType::CHIP_DC_TYPE), 
+                         static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V2),
+                         static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4), 10, 15, 255};
+    
+    for (uint32_t type : types) {
+        RegisterManager registerManager = RegisterManager();
+        MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(type)).will(returnValue(true));
+        registerManager.CreateRegister();
+        
+        if (type == static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V2) || 
+            type == static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4)) {
+            EXPECT_NE(registerManager.GetRegister(), nullptr);
+        } else {
+            EXPECT_EQ(registerManager.GetRegister(), nullptr);
+        }
+    }
+}
+
+TEST_F(RegisterManagerPlatformUtest, Test_GetRegisterBeforeCreate)
+{
+    RegisterManager registerManager = RegisterManager();
+    EXPECT_EQ(registerManager.GetRegister(), nullptr);
+}
+
+TEST_F(RegisterManagerPlatformUtest, Test_CreateRegisterCalledTwice)
+{
+    uint32_t v4type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v4type)).will(returnValue(true));
+    RegisterManager registerManager = RegisterManager();
+    registerManager.CreateRegister();
+    auto reg1 = registerManager.GetRegister();
+    registerManager.CreateRegister();
+    auto reg2 = registerManager.GetRegister();
+    EXPECT_NE(reg1, nullptr);
+    EXPECT_EQ(reg1, reg2);
+}
