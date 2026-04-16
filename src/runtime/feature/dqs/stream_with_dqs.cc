@@ -252,7 +252,7 @@ static rtError_t GetOutputQueMbufPoolInfo(const uint16_t *queueIds, uint8_t queu
     return RT_ERROR_NONE;    
 }
 
-static stars_queue_bind_mbuf_pool_item_t* GetMbufPoolInfoByPid(const uint16_t qid,
+static stars_queue_bind_mbuf_pool_item_t* GetMbufPoolInfoByQid(const uint16_t qid,
     stars_dqs_queue_mbuf_pool_result_t &result)
 {
     for (uint8_t idx = 0U; idx < result.count; idx++) {
@@ -309,7 +309,7 @@ rtError_t StreamWithDqs::SetCtrlSpaceOutputQueInfo(const rtDqsSchedCfg_t * const
         dqsCtrlSpace_->output_qmngr_enqueue_addrs[i] = queInfo.enqueOpAddr;
         dqsCtrlSpace_->output_qmngr_ow_addrs[i] = queInfo.prodqOwAddr;
 
-        const stars_queue_bind_mbuf_pool_item_t * const item = GetMbufPoolInfoByPid(qid, result);
+        const stars_queue_bind_mbuf_pool_item_t * const item = GetMbufPoolInfoByQid(qid, result);
         COND_RETURN_ERROR_MSG_INNER(item == nullptr, RT_ERROR_INVALID_VALUE,
             "The mbuf pool info corresponding to qid %u does not exist. Check the configuration process.", qid);
 

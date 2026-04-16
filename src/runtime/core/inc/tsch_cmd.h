@@ -362,6 +362,11 @@ typedef struct {
 } stars_memcpy_ptr_sdma_sqe_t;
 
 typedef struct {
+    uint16_t src_prod_qid;
+    uint16_t src_cons_qid;
+    uint16_t dst_prod_qid;
+    uint16_t rsv1;
+
     uint32_t src_mbuf_handle;                               // 本片出队的mbuf handle
     uint32_t dst_mbuf_handle;                               // 对片申请的mbuf handle
     uint64_t src_mbuf_free_addr;                            // 本片mbuf释放操作寄存器
@@ -372,13 +377,23 @@ typedef struct {
 
     uint32_t src_mbuf_head_pool_block_size;                 // 本片mbuf pool head block大小
     uint32_t src_mbuf_data_pool_block_size;                 // 本片mbuf pool data block大小
+    uint32_t src_prod_trace_blk_size;
+    uint32_t src_cons_trace_blk_size;
+
     uint64_t src_mbuf_head_pool_base_addr;                  // 本片mbuf pool head基地址
     uint64_t src_mbuf_data_pool_base_addr;                  // 本片mbuf pool data基地址
+    uint64_t src_prod_trace_base_addr;
+    uint64_t src_cons_trace_base_addr;
+    uint64_t src_lp_sys_cnt_addr;
 
     uint32_t dst_mbuf_head_pool_block_size;                 // 对片mbuf pool head block大小
     uint32_t dst_mbuf_data_pool_block_size;                 // 对片mbuf pool data block大小
+    uint32_t dst_prod_trace_blk_size;
+    uint32_t rsv2;
     uint64_t dst_mbuf_head_pool_base_addr;                  // 对片mbuf pool head基地址
     uint64_t dst_mbuf_data_pool_base_addr;                  // 对片mbuf pool data基地址
+    uint64_t dst_prod_trace_base_addr;
+    uint64_t dst_lp_sys_cnt_addr;
 
     /* SDMA拷贝SQE：用于拷贝mbuf private info数据, 必须64B对齐 */
     __attribute__((aligned(64))) stars_memcpy_ptr_sdma_sqe_t mbuf_head_memcpy_sqe;
