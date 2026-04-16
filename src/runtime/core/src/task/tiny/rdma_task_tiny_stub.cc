@@ -30,7 +30,7 @@ rtError_t SubmitRdmaPiValueModifyTask(
     return RT_ERROR_NONE;
 }
 
-void ConstructSqeRdmaPiValueModifyTask(TaskInfo *taskInfo, rtStarsSqe_t *const command)
+void ConstructSqeRdmaPiValueModifyTask(const TaskInfo *taskInfo, rtStarsSqe_t *const command)
 {
     UNUSED(taskInfo);
     UNUSED(command);
@@ -53,19 +53,19 @@ uint32_t GetSendSqeNumForRdmaDbSendTask(TaskInfo * const taskInfo)
     return 1U;
 }
 
-void ToCommandBodyForRdmaSendTask(TaskInfo* taskInfo, rtCommand_t *const command)
+void ToCommandBodyForRdmaSendTask(const TaskInfo* taskInfo, rtCommand_t *const command)
 {
     UNUSED(taskInfo);
     UNUSED(command);
 }
 
-void ToCommandBodyForRdmaDbSendTask(TaskInfo* taskInfo, rtCommand_t * const command)
+void ToCommandBodyForRdmaDbSendTask(const TaskInfo* taskInfo, rtCommand_t * const command)
 {
     UNUSED(taskInfo);
     UNUSED(command);
 }
 
-void ConstructSqeForRdmaDbSendTask(TaskInfo* taskInfo, rtStarsSqe_t * const command)
+void ConstructSqeForRdmaDbSendTask(const TaskInfo* taskInfo, rtStarsSqe_t * const command)
 {
     UNUSED(taskInfo);
     UNUSED(command);

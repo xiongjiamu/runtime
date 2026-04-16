@@ -31,7 +31,7 @@ rtError_t RdmaSendTaskInit(TaskInfo* taskInfo, const uint32_t sqId, const uint32
     return RT_ERROR_NONE;
 }
 
-void ToCommandBodyForRdmaSendTask(TaskInfo* taskInfo, rtCommand_t *const command)
+void ToCommandBodyForRdmaSendTask(const TaskInfo* taskInfo, rtCommand_t *const command)
 {
     RT_LOG(RT_LOG_INFO, "index=0x%x, wqe_index=%u.",
         taskInfo->u.rdmaSendTask.sqIndex, taskInfo->u.rdmaSendTask.wqeIndex);
@@ -72,7 +72,7 @@ rtError_t RdmaDbSendTaskInit(TaskInfo* taskInfo, const uint32_t dbIndex, const u
     return RT_ERROR_NONE;
 }
 
-void ToCommandBodyForRdmaDbSendTask(TaskInfo* taskInfo, rtCommand_t * const command)
+void ToCommandBodyForRdmaDbSendTask(const TaskInfo* taskInfo, rtCommand_t * const command)
 {
     RdmaDbSendTaskInfo* rdmaDbSend = &taskInfo->u.rdmaDbSendTask;
 
@@ -216,7 +216,7 @@ void ConstructSqeNoSinkModeForRdmaDbSendTask(TaskInfo* taskInfo, rtStarsSqe_t * 
         taskInfo->id, taskInfo->u.rdmaDbSendTask.taskDbInfo.cmd.sqProducerIdx, dbAddr, dbVal);
 }
 
-void ConstructSqeForRdmaDbSendTask(TaskInfo* taskInfo, rtStarsSqe_t * const command)
+void ConstructSqeForRdmaDbSendTask(const TaskInfo* taskInfo, rtStarsSqe_t * const command)
 {
     RdmaDbSendTaskInfo *rdmaDbSendTask = &(taskInfo->u.rdmaDbSendTask);
     if (taskInfo->bindFlag != 0U) {
