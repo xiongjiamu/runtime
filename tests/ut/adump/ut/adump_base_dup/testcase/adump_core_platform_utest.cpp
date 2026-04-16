@@ -211,6 +211,67 @@ TEST_F(DupDumpCoreUtest, Test_DumpRegisterV4AIVCore)
     core.DumpRegister(coreType, coreId);
 }
 
+TEST_F(DupDumpCoreUtest, Test_DumpV4RegisterEmptyRegData)
+{
+    DumpCore core("", 10);
+    uint32_t v4type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v4type)).will(returnValue(true));
+    MOCKER_CPP(&Adx::RegisterInterface::GetRegisterTypes).stubs().will(returnValue(std::vector<uint32_t>()));
+    RegisterManager registerManager = RegisterManager();
+    registerManager.CreateRegister();
+    core.DumpRegister(0, 0);
+}
+
+TEST_F(DupDumpCoreUtest, Test_DumpV4RegisterEmptyRegisterTable)
+{
+    DumpCore core("", 10);
+    uint32_t v4type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    std::vector<uint32_t> regTypes = {0};
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v4type)).will(returnValue(true));
+    MOCKER_CPP(&Adx::RegisterInterface::GetRegisterTypes).stubs().will(returnValue(regTypes));
+    MOCKER_CPP(&Adx::RegisterInterface::GetRegisterTable).stubs().will(returnValue(std::vector<RegisterTable>()));
+    RegisterManager registerManager = RegisterManager();
+    registerManager.CreateRegister();
+    core.DumpRegister(0, 0);
+}
+
+TEST_F(DupDumpCoreUtest, Test_DumpV4DebugRegisterTableNumZero)
+{
+    DumpCore core("", 10);
+    uint32_t v4type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    std::vector<uint32_t> regTypes = {0};
+    std::vector<RegisterTable> tables;
+    RegisterTable table;
+    table.num = 0;
+    tables.push_back(table);
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v4type)).will(returnValue(true));
+    MOCKER_CPP(&Adx::RegisterInterface::GetRegisterTypes).stubs().will(returnValue(regTypes));
+    MOCKER_CPP(&Adx::RegisterInterface::GetRegisterTable).stubs().will(returnValue(tables));
+    RegisterManager registerManager = RegisterManager();
+    registerManager.CreateRegister();
+    core.DumpRegister(0, 0);
+}
+
+TEST_F(DupDumpCoreUtest, Test_ConvertCoreIdAllBranches)
+{
+    DumpCore core("", 10);
+    
+    uint32_t v2type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V2);
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v2type)).will(returnValue(true));
+    EXPECT_EQ(core.ConvertCoreId(CORE_TYPE_AIC, 0), 0);
+    EXPECT_EQ(core.ConvertCoreId(1, 0), static_cast<uint16_t>(CORE_SIZE_AIC));
+    
+    uint32_t v4type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v4type)).will(returnValue(true));
+    EXPECT_EQ(core.ConvertCoreId(CORE_TYPE_AIC, 5), 5);
+    EXPECT_EQ(core.ConvertCoreId(1, 5), static_cast<uint16_t>(CORE_SIZE_AIC_DAVID + 5));
+    
+    uint32_t unknownType = 255;
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(unknownType)).will(returnValue(true));
+    EXPECT_EQ(core.ConvertCoreId(0, 10), 10);
+    EXPECT_EQ(core.ConvertCoreId(1, 10), 10);
+}
+
 
 // TEST_F(DUMP_CORE_UTEST, TEST_CORE_DUMP_DAVID)
 // {
