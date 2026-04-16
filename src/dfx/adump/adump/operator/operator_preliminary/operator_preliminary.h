@@ -76,6 +76,7 @@ struct KfcDumpOpInitParam {
 };
 
 extern const std::map<PlatformType, std::string> BIN_NAME_MAP;
+extern const std::map<PlatformType, uint64_t> STACK_SIZE_MAP;
 
 class OperatorPreliminary {
 public:

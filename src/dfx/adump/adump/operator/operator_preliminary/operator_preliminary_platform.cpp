@@ -21,7 +21,7 @@ constexpr uint32_t INTEGER_KILOBYTE = 1024;
 constexpr const char *const KFC_OPERATOR_STUB_NAME = "kfc_dump_stat_stub";
 constexpr const char *const KFC_OPERATOR_NAME = "kfc_dump_stat";
 
-static const std::map<PlatformType, uint64_t> STACK_SIZE_MAP = {
+const std::map<PlatformType, uint64_t> STACK_SIZE_MAP = {
     {PlatformType::CHIP_DC_TYPE,  OP_STACK_310P * BLOCK_MIN_SIZE * INTEGER_KILOBYTE},
     {PlatformType::CHIP_CLOUD_V2, OP_STACK_910B * BLOCK_MIN_SIZE * INTEGER_KILOBYTE},
     {PlatformType::CHIP_CLOUD_V4, OP_STACK_950 * BLOCK_MIN_SIZE * INTEGER_KILOBYTE}
