@@ -111,6 +111,16 @@ public:
         return isHasHbmRas_;
     }
 
+    bool GetMteError(void) const override 
+    {
+        return isHasMteError_;
+    }
+
+    void SetMteError(const bool value) override 
+    {
+        isHasMteError_ = value;
+    }
+
 private:
     rtError_t FillCache(struct capability_group_info capGroupInfos[], const uint32_t groupCount);
     rtError_t QueryGroupInfo();
