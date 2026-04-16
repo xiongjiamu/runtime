@@ -610,6 +610,43 @@ typedef struct {
     unsigned long long copyRefOpAddr;
 } DqsPoolInfo;
 
+enum mbuf_op_type {
+    C_CORE_ALLOC,
+    C_CORE_ENQUE_PRODQ,
+    C_CORE_DEQUE_CONSQ,
+    C_CORE_FREE
+};
+
+struct mbuf_owner_info {
+    unsigned long long op_type : 8;
+    unsigned long long owner_id: 40;
+    unsigned long long op_qid : 16;
+};
+
+struct mbuf_owner_info_ext {
+    unsigned char op_type;
+    unsigned char rsv[5];
+    unsigned short op_qid;
+};
+
+typedef union dqs_mbuf_owner_info {
+    struct mbuf_owner_info bits;
+    unsigned long long u64;
+} dqs_mbuf_owner_info_t;
+
+struct dqs_mbuf_prod_trace {
+    union dqs_mbuf_owner_info prod_owner_info;
+    unsigned long long alloc_req_time;
+    unsigned long long prodq_enque_time;
+    unsigned long long prod_free_time;
+};
+
+struct dqs_mbuf_cons_trace {
+    union dqs_mbuf_owner_info cons_owner_info;
+    unsigned long long cons_deque_copy_ref_time;
+    unsigned long long cons_free_time;
+};
+
 /*=========================== Memory Manage ===========================*/
 /*
  * each bit of flag
