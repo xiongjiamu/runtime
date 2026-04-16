@@ -859,6 +859,9 @@ typedef struct ProfStepInfoCmd {
     void *stream;
 } ProfStepInfoCmd_t;
 
+/**
+ * @brief  the struct of raw data, using in acp, acp will be discarded in later versions.
+ */
 enum RawDataType {
     API_DATA_TYPE = 0,
     EVENT_DATA_TYPE = 1,
