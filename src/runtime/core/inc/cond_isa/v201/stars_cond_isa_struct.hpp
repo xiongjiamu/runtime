@@ -395,19 +395,76 @@ struct RtStarsDqsConditionCopyFc {
     RtStarsCondOpNop               end;
 };
 
+struct CondMbufTraceParam {
+    rtStarsCondIsaRegister_t block_id_reg;
+    rtStarsCondIsaRegister_t avail_reg1;
+    rtStarsCondIsaRegister_t avail_reg2;
+    rtStarsCondIsaRegister_t avail_reg3;
+    rtStarsCondIsaRegister_t avail_reg4;
+    rtStarsCondIsaRegister_t avail_reg5;
+
+    uint64_t opType;
+};
+
+struct CondMbufTraceFc {
+    RtStarsCondOpLLWI              llwiLpSysCntAddr;
+    RtStarsCondOpLHWI              lhwiLpSysCntAddr;
+    RtStarsCondOpLoad              ldrLpSysCntAddr;
+    RtStarsCondOpSystemCsr         csrrcForLpSysCntAddr;
+    RtStarsCondOpLoad              ldrLpSysCnt;
+    RtStarsCondOpSystemCsr         csrrsForLpSysCntAddr;
+
+    RtStarsCondOpLLWI              llwiTraceBaseAddr;
+    RtStarsCondOpLHWI              lhwiTraceBaseAddr;
+    RtStarsCondOpLoad              ldrTraceBaseAddr;
+
+    RtStarsCondOpLLWI              llwiTraceBlockSizeAddr;
+    RtStarsCondOpLHWI              lhwiTraceBlockSizeAddr;
+    RtStarsCondOpLoad              ldrTraceBlockSizeAddr;
+
+    RtStarsCondOpOp                muliGetOffset;
+    RtStarsCondOpOp                addiGetTraceAddr;
+
+    RtStarsCondOpLLWI              llwiOpTypeOffset;
+    RtStarsCondOpLHWI              lhwiOpTypeOffset;
+    RtStarsCondOpOp                addiGetOpTypeAddr;
+
+    RtStarsCondOpLLWI              llwiOpType;
+    RtStarsCondOpLHWI              lhwiOpType;
+    RtStarsCondOpStore             storeOpType;
+
+    RtStarsCondOpLLWI              llwiQidOffset;
+    RtStarsCondOpLHWI              lhwiQidOffset;
+    RtStarsCondOpOp                addiGetQidAddr;
+    RtStarsCondOpLLWI              llwiDstQidAddr;
+    RtStarsCondOpLHWI              lhwiDstQidAddr;
+    RtStarsCondOpLoad              ldrDstQid;
+    RtStarsCondOpStore             storeQid;
+
+    RtStarsCondOpLLWI              llwiUpdateTimeOffset;
+    RtStarsCondOpLHWI              lhwiUpdateTimeOffset;
+    RtStarsCondOpOp                addiGetUpdateTimeAddr;
+    RtStarsCondOpStore             storeUpdateTime;
+};
+
 struct RtStarsDqsInterChipPreProcFc {
     RtStarsCondOpLLWI              llwi;
     RtStarsCondOpLLWI              llwi1;
     RtStarsCondOpLHWI              lhwi1;
+
     RtStarsCondOpLoad              ldr1;
     RtStarsCondOpSystemCsr         csrrc;
     RtStarsCondOpLoad              ldr2;
     RtStarsCondOpSystemCsr         csrrs;
+
     RtStarsCondOpImmSLLI           slli1;
     RtStarsCondOpImmSLLI           srli1;
-
     RtStarsSetCsrJumpPc            jumpPc1;
     RtStarsCondOpBranch            bne1;
+
+    CondMbufTraceFc                allocmbufTracefc;
+
+
     RtStarsCondOpImmSLLI           slli2;
     RtStarsCondOpImmSLLI           srli2;
 
@@ -490,9 +547,15 @@ struct RtStarsDqsInterChipPostProcFc {
     RtStarsCondOpLLWI              llwi6;
     RtStarsCondOpLHWI              lhwi6;
     RtStarsCondOpOp                and1;
+
     RtStarsCondOpSystemCsr         csrrc1;
     RtStarsCondOpStore             sw1;
     RtStarsCondOpSystemCsr         csrrs1;
+
+
+    RtStarsCondOpImmSLLI           slliAndGetBlkId;
+    CondMbufTraceFc                dstProdFreeMbufTracefc;
+
     RtStarsCondOpLLWI              llwi7;
     RtStarsCondOpLHWI              lhwi7;
     RtStarsCondOpLoad              ldr4;
@@ -503,6 +566,9 @@ struct RtStarsDqsInterChipPostProcFc {
     RtStarsCondOpStore             sw2;
     RtStarsCondOpSystemCsr         csrrs2;
 
+    RtStarsCondOpImmSLLI           slliAndGetBlkId1;
+    CondMbufTraceFc                dstProdEnquembufTracefc;
+
     RtStarsCondOpLLWI              llwi9;
     RtStarsCondOpLHWI              lhwi9;
     RtStarsCondOpLoad              ldr6;
@@ -512,6 +578,9 @@ struct RtStarsDqsInterChipPostProcFc {
     RtStarsCondOpSystemCsr         csrrc3;
     RtStarsCondOpStore             sw3;
     RtStarsCondOpSystemCsr         csrrs3;
+
+    RtStarsCondOpImmSLLI           slliAndGetBlkId2;
+    CondMbufTraceFc                srcConsFreembufTracefc;
 
     RtStarsSetCsrJumpPc            jumpPc4;
     RtStarsCondOpBranch            beq3;
