@@ -95,6 +95,8 @@ private:
     void InitErrorRegisterMap();
     void GenAICDbgAddr();
     void GenAIVDbgAddr();
+    void GenAICOffsetAddr();
+    void GenAIVOffsetAddr();
 };
 
 class RegisterManager {
