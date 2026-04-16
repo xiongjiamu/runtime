@@ -233,6 +233,24 @@ struct RtStarsDqsMbufFreeFc {
     RtStarsCondOpNop               end;  // end of func, must be the last instruction
 };
 
+struct mbuf_owner_info {
+    uint64_t op_type : 8;
+    uint64_t owner_id: 40;
+    uint64_t op_qid : 16;
+};
+
+union dqs_mbuf_owner_info {
+    mbuf_owner_info bits;
+    uint64_t u64;
+};
+
+struct dqs_mbuf_prod_trace {
+    dqs_mbuf_owner_info prod_owner_info;
+    uint64_t alloc_req_time;
+    uint64_t prodq_enque_time;
+    uint64_t prod_free_time;
+}
+
 #pragma pack(pop)
 }
 }

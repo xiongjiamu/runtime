@@ -1099,6 +1099,7 @@ void ConstructDqsInterChipPreProcFc(RtStarsDqsInterChipPreProcFc &fc, const RtSt
     constexpr rtStarsCondIsaRegister_t r5 = RT_STARS_COND_ISA_REGISTER_R5;
     constexpr rtStarsCondIsaRegister_t r6 = RT_STARS_COND_ISA_REGISTER_R6;
     constexpr rtStarsCondIsaRegister_t r7 = RT_STARS_COND_ISA_REGISTER_R7;
+    constexpr rtStarsCondIsaRegister_t r8 = RT_STARS_COND_ISA_REGISTER_R7;
 
     constexpr uint64_t axiUserVaCfgMask = 0x900000009ULL; // [0]VA, [3]Read-Allocate
     // read immd reg va cfg mask
@@ -1107,11 +1108,18 @@ void ConstructDqsInterChipPreProcFc(RtStarsDqsInterChipPreProcFc &fc, const RtSt
     // r1: dstMbufAllocAddr
     ConstructLLWI(r1, funcCallPara.dstMbuffAllocAddr, fc.llwi1);
     ConstructLHWI(r1, funcCallPara.dstMbuffAllocAddr, fc.lhwi1);
+
+    ConstructLLWI(r8, funcCallPara.dstLpSysCntAddr, fc.llwiLpSysCntAddr);
+    ConstructLHWI(r8, funcCallPara.dstLpSysCntAddr, fc.lhwiLpSysCntAddr);
+
     // r1: dstMbufHandle
     ConstructLoad(r1, 0U, r1, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr1);
+    ConstructLoad(r8, 0U, r8, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrLpSysCntAddr);
+
     // cfg use PA
     ConstructSystemCsr(r6, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRC, fc.csrrc);
     ConstructLoad(r1, 0U, r1, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr2);
+    ConstructLoad(r8, 0U, r8, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrLpSysCnt);
     // restore to use VA
     ConstructSystemCsr(r6, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRS, fc.csrrs);
 
@@ -1123,6 +1131,7 @@ void ConstructDqsInterChipPreProcFc(RtStarsDqsInterChipPreProcFc &fc, const RtSt
     offset = offset / sizeof(uint32_t);
     ConstructSetJumpPcFc(r7, offset, fc.jumpPc1);
     ConstructBranch(r2, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BNE, offset, fc.bne1);
+
     // r1：mbuf_handle=[block_id:pool_id], bits[16:0]
     ConstructOpImmSlli(r1, r1, 47U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli2);
     ConstructOpImmSlli(r1, r1, 47U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli2);
@@ -1152,6 +1161,21 @@ void ConstructDqsInterChipPreProcFc(RtStarsDqsInterChipPreProcFc &fc, const RtSt
     ConstructLoad(r2, 0U, r2, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr5);
     ConstructOpImmSlli(r2, r2, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli3);
     ConstructOpImmSlli(r2, r2, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli4);
+
+    // TODO: 写时间戳到mbuf trace
+    ConstructLLWI(r5, funcCallPara.dstProdTraceBaseAddr, fc.llwiDstProdTraceBaseAddr);
+    ConstructLHWI(r5, funcCallPara.dstProdTraceBaseAddr, fc.lhwiDstProdTraceBaseAddr);
+    ConstructLoad(r5, 0U, r5, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.DstProdTraceBaseAddr);
+
+    // r6 trace blk size
+    ConstructLLWI(r6, funcCallPara.dstProdTraceBlockSizeAddr, fc.llwiDstProdTraceBlockSizeAddr);
+    ConstructLHWI(r6, funcCallPara.dstProdTraceBlockSizeAddr, fc.lhwiDstProdTraceBlockSizeAddr);
+    ConstructLoad(r6, 0U, r6, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrDstProdTraceBlockSizeAddr);
+    // r2 blk id trace_blk_size * blk_id
+    ConstructOpOp(r2, r6, r6, RT_STARS_COND_ISA_OP_FUNC3_MUL, RT_STARS_COND_ISA_OP_FUNC7_MUL, fc.muliGetOffset);
+    // r6为操作的地址
+    ConstructOpOp(r5, r6, r6, RT_STARS_COND_ISA_OP_FUNC3_ADD, RT_STARS_COND_ISA_OP_FUNC7_ADD, fc.addiGetTraceAddr);
+    
 
     // r5: temp1 = dstMbufHeadBlockSize * dstMbufHeadId = r2 * r4
     ConstructOpOp(r2, r4, r5, RT_STARS_COND_ISA_OP_FUNC3_MUL, RT_STARS_COND_ISA_OP_FUNC7_MUL, fc.mul1);

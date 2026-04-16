@@ -399,15 +399,30 @@ struct RtStarsDqsInterChipPreProcFc {
     RtStarsCondOpLLWI              llwi;
     RtStarsCondOpLLWI              llwi1;
     RtStarsCondOpLHWI              lhwi1;
+
+    RtStarsCondOpLLWI              llwiLpSysCntAddr;
+    RtStarsCondOpLHWI              lhwiLpSysCntAddr;
+
     RtStarsCondOpLoad              ldr1;
+    RtStarsCondOpLoad              ldrLpSysCntAddr;
     RtStarsCondOpSystemCsr         csrrc;
     RtStarsCondOpLoad              ldr2;
+    RtStarsCondOpLoad              ldrLpSysCnt;
     RtStarsCondOpSystemCsr         csrrs;
     RtStarsCondOpImmSLLI           slli1;
     RtStarsCondOpImmSLLI           srli1;
 
     RtStarsSetCsrJumpPc            jumpPc1;
     RtStarsCondOpBranch            bne1;
+
+    RtStarsCondOpLLWI              llwiDstProdTraceBaseAddr;
+    RtStarsCondOpLHWI              lhwiDstProdTraceBaseAddr;
+    RtStarsCondOpLoad              ldrDstProdTraceBaseAddr;
+
+    RtStarsCondOpLLWI              llwiDstProdTraceBlockSizeAddr;
+    RtStarsCondOpLHWI              lhwiDstProdTraceBlockSizeAddr;
+    RtStarsCondOpLoad              ldrDstProdTraceBlockSizeAddr;
+
     RtStarsCondOpImmSLLI           slli2;
     RtStarsCondOpImmSLLI           srli2;
 
