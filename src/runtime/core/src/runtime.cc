@@ -1516,6 +1516,7 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
         COND_RETURN_ERROR(tripKernelName.empty(), RT_ERROR_INVALID_VALUE, "KernelName cannot be empty.");
         kernelName = tripKernelName.c_str();
     }
+
     Kernel* kernelObj = const_cast<Kernel*>(elfProg->GetKernelByName(kernelName));
     if (kernelObj == nullptr) {
         RT_LOG(RT_LOG_ERROR, "kernel register fail stubFunc=%p, stubName=%s, kernelInfoExt=%s.",
@@ -1523,10 +1524,31 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
         return RT_ERROR_KERNEL_NAME;
     }
 
-    kernelObj->SetStub_(stubFunc);
-    kernelObj->SetName_(stubName);
+    Kernel * updateKernel = kernelObj;
+    // const Kernel * kernelTmp = kernelTable_.Lookup(stubFunc);
+    // if (kernelTmp != nullptr) {
+    //     RT_LOG(RT_LOG_ERROR, "kernel had registerd, stubFunc=%p, stubName=%s, kernelInfoExt=%s.",
+    //         stubFunc, stubName, kernelInfoExt);
+    //     return RT_ERROR_KERNEL_DUPLICATE;
+    // }
+
+
+    // Kernel *kernelTmp = new (std::nothrow) Kernel(kernelName, 0ULL, prog, kernelObj->GetKernelAttrType(),
+    //     kernelObj->Offset_(), kernelObj->Offset2_(), kernelObj->GetMixType());
+    // COND_RETURN_ERROR((kernelTmp == nullptr), nullptr, "allocate new Kernel failed");
+
+
+    if ((kernelObj->Stub_() != nullptr) && (kernelObj->Stub_() != stubFunc)) {
+        updateKernel = new (std::nothrow) Kernel(kernelName, 0ULL, prog, kernelObj->GetKernelAttrType(),
+            kernelObj->Offset_(), kernelObj->Offset2_(), kernelObj->GetMixType());
+        COND_RETURN_ERROR((updateKernel == nullptr), nullptr, "allocate new Kernel failed");
+        // InitUpdateKernl();
+    }
+
+    updateKernel->SetStub_(stubFunc);
+    updateKernel->SetStubName_(stubName);
     if (kernelInfoExt != nullptr) {
-        kernelObj->SetKernelInfoExt(static_cast<const char_t *>(kernelInfoExt));
+        updateKernel->SetKernelInfoExt(static_cast<const char_t *>(kernelInfoExt));
     }
 
     const uint32_t funcModeInner = (funcMode & 0xFFFFU);
@@ -1534,15 +1556,15 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
         (funcModeInner == FUNC_MODE_PCTRACE_USERPROFILE_SKIPLOOP) ||
         (funcModeInner == FUNC_MODE_PCTRACE_CYCLECNT_RECORDLOOP) ||
         (funcModeInner == FUNC_MODE_PCTRACE_CYCLECNT_SKIPLOOP)) {
-        kernelObj->SetPctraceFlag(funcModeInner);
+        updateKernel->SetPctraceFlag(funcModeInner);
     }
 
     /* add kernel to runtime KernelTable */
-    rtError_t error = kernelTable_.Add(kernelObj);
-    ERROR_RETURN(error, "add kernel to kernel table failed, kernel_name=%s.", kernelObj->Name_().c_str());
+    rtError_t error = kernelTable_.Add(updateKernel);
+    ERROR_RETURN(error, "add kernel to kernel table failed, kernel_name=%s.", updateKernel->Name_().c_str());
     RT_LOG(RT_LOG_INFO, "kernel name=%s, mix type =%u, minStackSize1=%u, minStackSize2=%u.",
-        kernelObj->Name_().c_str(), kernelObj->GetMixType(), kernelObj->GetMinStackSize1(),
-        kernelObj->GetMinStackSize2());
+        updateKernel->Name_().c_str(), updateKernel->GetMixType(), updateKernel->GetMinStackSize1(),
+        updateKernel->GetMinStackSize2());
     return RT_ERROR_NONE;
 }
 

@@ -367,7 +367,7 @@ rtError_t ApiImpl::DevBinaryUnRegister(Program * const prog)
     RT_LOG(RT_LOG_DEBUG, "unregister binary.");
     prog->Dereference();
     prog->SetUnRegisteringFlag();
-    // Runtime::Instance()->PutProgram(prog, true);
+    Runtime::Instance()->PutProgram(prog, true);
     return RT_ERROR_NONE;
 }
 

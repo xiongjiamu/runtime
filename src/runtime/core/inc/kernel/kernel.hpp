@@ -93,14 +93,19 @@ public:
         return program_;
     }
 
-    void SetName_(const char_t *stubName)
-    {
-        name_ = std::string(stubName);
-    }
-
     const std::string &Name_() const
     {
         return name_;
+    }
+
+    void SetStubName_(const char_t *stubName)
+    {
+        stubName_ = std::string(stubName);
+    }
+
+    const std::string &StubName_() const
+    {
+        return stubName_;
     }
 
     void SetAicpuKernelType_(const uint32_t type)
@@ -422,6 +427,7 @@ private:
     rtKernelAttrType kernelAttrType_ = static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID); //当前是kernel launch劫持用的，后续可以用于sqe填写
     const void *stubFun_;
     std::string name_;
+    std::string stubName_;
     std::string kernelInfoExt_;
     uint64_t tilingKey_;
     uint32_t offset1_;

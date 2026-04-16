@@ -183,7 +183,7 @@ rtError_t KernelTable::Add(Kernel *&addKernel)
     rtError_t error = RT_ERROR_NONE;
     rtHalfSearchResult_t halfSearchResult;
     const void *stub = addKernel->Stub_();
-    const std::string kernelName = addKernel->Name_();
+    const std::string stubName = addKernel->StubName_();
     const char_t *kernelInfoExt = addKernel->KernelInfoExt_();
 
     kernelMapLock_.Lock();
@@ -195,7 +195,7 @@ rtError_t KernelTable::Add(Kernel *&addKernel)
         error = ArrayInsert(halfSearchResult.matchIndex, stub, addKernel);
         COND_PROC_RETURN_ERROR(error != 0, static_cast<uint32_t>(error), kernelMapLock_.Unlock(),
             "KernelTable ArrayInsert failed, retCode=%#x.", static_cast<uint32_t>(error));
-        invKernelMap_[kernelName] = stub;
+        invKernelMap_[stubName] = stub;
         kernelInfoExtMap_[kernelInfoExt] = addKernel;
         const Program *prog = addKernel->Program_();
         (void)programStubMultiMap_.insert({prog, stub});
@@ -209,7 +209,7 @@ rtError_t KernelTable::Add(Kernel *&addKernel)
     }
     kernelMapLock_.Unlock();
 
-    RT_LOG(RT_LOG_DEBUG, "KernelTable add kernel %s success.", kernelName.c_str());
+    RT_LOG(RT_LOG_DEBUG, "KernelTable add kernel %s success.", stubName.c_str());
     return error;
 }
 
@@ -236,6 +236,8 @@ rtError_t KernelTable::RemoveAll(const Program * const prog)
                     "Call memmove_s failed, copy size is %u", copySize);
             }
 
+            // 当前 delKernel 被Program kernelNameMap_创建持有, 需要从列表在中移除。防止重复释放
+            prog->GetKernelNameMap().erase(delKernel->Name_());
             delete delKernel;
             rtKernelArrPos_ -= 1;
         }
