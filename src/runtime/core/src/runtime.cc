@@ -5807,6 +5807,22 @@ void Runtime::ReportHBMRasProc(void)
     }
 }
 
+void Runtime::ReportUBMemRasProc(void)
+{
+    rtDmsEventFilter filter;
+    filter.filterFlag = static_cast<uint64_t>(RT_DSM_EVENT_FILTER_FLAG_EVENT_ID);
+    filter.eventId = UB_MEM_NETWORK_EXCEPTION_EVENT_ID;
+    rtDmsFaultEvent dmsEvent;
+    const rtError_t error = NpuDriver::ReadFaultEvent(-1, READ_FAULT_EVENT_TIMEOUT, &filter, &dmsEvent);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_EVENT, "not find ras, event id=0x%u, error=0x%u", filter.eventId, error);
+        return;
+    }
+    ContextManage::SetGlobalFailureErr(dmsEvent.deviceId, RT_ERROR_L3_PORT_ERROR);
+    ContextManage::DeviceSetFaultType(dmsEvent.deviceId, DeviceFaultType::L3_PORT_ERROR);
+    RT_LOG(RT_LOG_EVENT, "set fault type for ub mem, device id=%u, event id=0x%x.", dmsEvent.deviceId, dmsEvent.eventId);
+}
+
 void Runtime::ReportPageFaultProc(void)
 {
     mmTimeval time = {};

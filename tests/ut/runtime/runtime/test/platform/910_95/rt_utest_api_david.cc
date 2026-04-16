@@ -7773,6 +7773,40 @@ TEST_F(ApiDavidTest, rtsRepairErrorForAicError)
     GlobalContainer::SetRtChipType(type);
 }
 
+TEST_F(ApiDavidTest, rtsRepairErrorForL3PortError)
+{
+    rtError_t error;
+    rtErrorInfo errorInfo = {};
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    rtChipType_t type = rtInstance->chipType_;
+
+    rtInstance->SetChipType(CHIP_MINI);
+    GlobalContainer::SetRtChipType(CHIP_MINI);
+    error = rtsGetErrorVerbose(0, &errorInfo);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    error = rtsRepairError(0, &errorInfo);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+
+    rtInstance->SetChipType(CHIP_DAVID);
+    GlobalContainer::SetRtChipType(CHIP_DAVID);
+    Device *device = rtInstance->DeviceRetain(0, 0);
+    device->SetDeviceFaultType(DeviceFaultType::L3_PORT_ERROR);
+    error = rtsGetErrorVerbose(0, &errorInfo);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(errorInfo.errorType, RT_ERROR_L3_PORT);
+    EXPECT_EQ(errorInfo.tryRepair, 1);
+
+    MOCKER(halRepairFault)
+        .stubs()
+        .will(returnValue(DRV_ERROR_NONE));
+
+    error = rtsRepairError(0, &errorInfo);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    rtInstance->chipType_ = type;
+    GlobalContainer::SetRtChipType(type);
+}
+
 TEST_F(ApiDavidTest, captureEvent4)
 {
     rtContext_t current = NULL;
