@@ -98,7 +98,7 @@ rtError_t rtsGetPrimaryCtxState(const int32_t devId, uint32_t *flags, int32_t *a
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->GetPrimaryCtxState(devId, flags, active);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
+    return ACL_RT_SUCCESS; 
 }
 
 #ifdef __cplusplus
