@@ -1088,7 +1088,7 @@ void ConstructSqeForDqsSchedEndTask(TaskInfo * const taskInfo, rtDavidSqe_t * co
 
     const uint64_t ctrlSpacePtrVal = RtPtrToValue(ctrlSpacePtr);
     const uint64_t offset = offsetof(stars_dqs_ctrl_space_t, mbuf_list_op_snapshot);
-    const uint64_t mbufListOpSnapshotAddr = ctrlSpacePtrVal + static_cast<uint64_t>(offset);
+    const uint64_t mbufListOpSnapshotAddr = ctrlSpacePtrVal + offset;
     ConstructDqsSchedEndInstr(sqId, mbufListOpSnapshotAddr, sqe);
 
     InitDqsFunctionCallSqe(sqe, stm->GetStarsWrCqeFlag(), stm->Id_(), taskInfo->id, CONDS_SUB_TYPE_DQS_SCHED_END);
