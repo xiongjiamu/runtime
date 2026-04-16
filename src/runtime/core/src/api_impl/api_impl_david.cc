@@ -1855,6 +1855,10 @@ rtError_t ApiImplDavid::GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * c
             errorInfo->errorType = RT_ERROR_LINK;
             errorInfo->tryRepair = 1U;
             break;
+        case DeviceFaultType::L3_PORT_ERROR:
+            errorInfo->errorType = RT_ERROR_L3_PORT;
+            errorInfo->tryRepair = 1U;
+            break;
         default:
             UnknowErrorProc(curCtx, errorInfo);
             break;
@@ -1894,6 +1898,20 @@ static rtError_t UBMemErrorResume(Device * const dev)
     return error;
 }
 
+static rtError_t L3PortRepairResume(Device * const dev, const uint32_t deviceId, const rtErrorInfo * const errorInfo)
+{
+    // const rtError_t error = NpuDriver::L3PortRepair();
+    // COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, 
+    //     "Not support l3 prot resume.");
+    // COND_PROC((error != RT_ERROR_NONE),
+    //     RT_LOG(RT_LOG_ERROR, "l3 prot err repair failed, deviceId=%u, retCode=%#x.",
+    //         dev->Id_(), static_cast<uint32_t>(error)));
+    // dev->SetDeviceFaultType(DeviceFaultType::NO_ERROR);
+
+    rtError_t error = RT_ERROR_NONE;
+    return error;
+}
+
 rtError_t ApiImplDavid::RepairError(const uint32_t deviceId, const rtErrorInfo * const errorInfo)
 {
     rtError_t error = RT_ERROR_NONE;
@@ -1914,6 +1932,9 @@ rtError_t ApiImplDavid::RepairError(const uint32_t deviceId, const rtErrorInfo *
             break;
         case RT_ERROR_LINK:
             error = UBMemErrorResume(dev);
+            break;
+        case RT_ERROR_L3_PORT:
+            error = L3PortRepairResume(dev);
             break;
         default:
             error = RT_ERROR_INVALID_VALUE;

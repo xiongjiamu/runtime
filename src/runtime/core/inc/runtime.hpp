@@ -62,6 +62,7 @@ constexpr uint32_t UB_POISON_ERROR_EVENT_ID = 0x81AF8009U;
 constexpr uint32_t HBM_ECC_NOTIFY_EVENT_ID = 0x80E18400U; // for ReadFaultEvent
 constexpr uint32_t HBM_ECC_EVENT_ID = 0x80E01801U;
 constexpr uint32_t L2_BUFFER_ECC_EVENT_ID = 0x80CD8008U;
+constexpr uint32_t UB_MEM_FAULT_EVENT_ID = 0x1U; // 需要修改数值
 constexpr uint16_t RT_DSM_EVENT_FILTER_FLAG_EVENT_ID = 1U;
 constexpr uint16_t READ_FAULT_EVENT_TIMEOUT = 1000U;
 

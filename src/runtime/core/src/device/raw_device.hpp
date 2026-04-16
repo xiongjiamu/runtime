@@ -171,7 +171,10 @@ public:
 
     void SetDeviceFaultType(const DeviceFaultType type) override
     {
-        deviceFaultType_.Set(type);
+        // fault type no coverage
+        if （type == DeviceFaultType::NO_ERROR || GetDeviceFaultType() == DeviceFaultType::NO_ERROR）{
+            deviceFaultType_.Set(type);
+        }
     }
 
     DeviceFaultType GetDeviceFaultType() const override
