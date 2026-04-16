@@ -5719,7 +5719,7 @@ void Runtime::ReportRasRun(void)
             static_cast<int32_t>(GetChipType()));
         return;
     }
-
+    bool printLogFlag = false;
     GlobalStateManager::GetInstance().IncBackgroundThreadCount(__func__);
     while (hbmRasThreadRunFlag_ && !isExiting_ && threadGuard_->GetMonitorStatus()) {
         GlobalStateManager::GetInstance().BackgroundThreadWaitIfLocked(__func__);
