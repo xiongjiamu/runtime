@@ -309,10 +309,16 @@ rtError_t ApiImpl::DevBinaryRegister(const rtDevBinary_t * const bin, Program **
         RT_LOG(RT_LOG_WARNING, "register program failed, retCode=%#x", error);
         return error;
     } else {
+        ElfProgram * const elfProg = dynamic_cast<ElfProgram *>(prog);
+        if (elfProg != nullptr) {
+            error = elfProg->RegisterAllKernelCommon();
+            ERROR_RETURN(error, "register kernel failed, retCode=%#x.", static_cast<uint32_t>(error));
+        }
         *prog = programPtr;
         return RT_ERROR_NONE;
     }
 }
+
 rtError_t ApiImpl::GetNotifyAddress(Notify *const notify, uint64_t * const notifyAddress)
 {
     uint64_t addr;

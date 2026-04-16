@@ -1503,9 +1503,6 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
     prog->kernelCount_ = elfProg->GetKernelsCount();
     RT_LOG(RT_LOG_DEBUG, "kernelCount=%u.", prog->kernelCount_);
 
-    rtError_t error = elfProg->RegisterAllKernelCommon();
-    ERROR_RETURN(error, "register all kernel failed, retCode=%#x.", static_cast<uint32_t>(error));
-
     const char_t *kernelName = static_cast<const char_t *>(kernelInfoExt);
     const bool kernelInfoExtVaild = (kernelInfoExt != nullptr) && (strnlen(kernelName, KERNEL_INFO_EXT_MAX) != 0);
 

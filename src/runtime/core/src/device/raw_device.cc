@@ -432,6 +432,12 @@ rtError_t RawDevice::RegisterDcacheLockOp(Program *&dcacheLockOpProgram)
         return error;
     }
 
+    ElfProgram * const elfProg = dynamic_cast<ElfProgram *>(dcacheLockOpProgram);
+    if (elfProg != nullptr) {
+        error = elfProg->RegisterAllKernelCommon();
+        ERROR_RETURN(error, "register kernel failed, retCode=%#x.", static_cast<uint32_t>(error));
+    }
+    
     dcacheLockOpProgram->SetIsDcacheLockOp(true);
     void *funcAddr = static_cast<void *>(dcacheLockOpProgram);
     const std::string dcacheLockMixFuncName = "preload_stack_16KB";
