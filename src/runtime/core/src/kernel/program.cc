@@ -801,6 +801,7 @@ rtError_t PlainProgram::FunctionGetMetaInfo(const std::string &kernelName, const
 rtError_t Program::RegisterCpuKernel(const std::vector<CpuKernelInfo> &kernelInfos)
 {
     constexpr uint64_t defaultTilingKey = 0ULL; // cpu kernel不使用tiling key，所以默认填值0
+    rtKernelAttrType kernelAttrType = static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID);
     kernelMapLock_.Lock();
     
     for (auto kernelInfo : kernelInfos) {	
@@ -811,7 +812,7 @@ rtError_t Program::RegisterCpuKernel(const std::vector<CpuKernelInfo> &kernelInf
             continue;
         }
 
-        Kernel *kernel = new (std::nothrow) Kernel(key.c_str(), defaultTilingKey, this, 0, 0U);
+        Kernel *kernel = new (std::nothrow) Kernel(key.c_str(), defaultTilingKey, this, kernelAttrType, 0U);
         if (unlikely(kernel == nullptr)) {
             RT_LOG(RT_LOG_WARNING, "kernel new failed, continue");
             continue;
@@ -832,6 +833,7 @@ rtError_t Program::RegisterCpuKernel(const std::vector<CpuKernelInfo> &kernelInf
 rtError_t Program::RegisterSingleCpuKernel(const char *const funcName, const char *const kernelName, Kernel **kernelHandle)
 {
     *kernelHandle = nullptr;
+    rtKernelAttrType kernelAttrType = static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID);
     kernelMapLock_.Lock();
     const auto iter = kernelNameMap_.find(kernelName);  // 如果已经注册，不重复注册
     if (iter != kernelNameMap_.end()) {
@@ -841,7 +843,7 @@ rtError_t Program::RegisterSingleCpuKernel(const char *const funcName, const cha
         return RT_ERROR_NONE;
     }
 
-    Kernel *kernel = new (std::nothrow) Kernel(kernelName, 0U, this, 0, 0U);
+    Kernel *kernel = new (std::nothrow) Kernel(kernelName, 0U, this, kernelAttrType, 0U);
     COND_PROC_RETURN_ERROR(kernel == nullptr, RT_ERROR_MEMORY_ALLOCATION, kernelMapLock_.Unlock();,
             "kernel new failed, return.");
 
