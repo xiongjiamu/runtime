@@ -34,6 +34,7 @@ typedef enum {
     STARS_IOCTL_CMD_BIND_FRAME_ALIGN_INFO = 0x107, /* bind frame algin cfg */
     STARS_IOCTL_CMD_UNBIND_FRAME_ALIGN_INFO = 0x108, /* unbind frame algin cfg */
     STARS_IOCTL_CMD_UPDATE_CS_FRAME_ALIGN_INFO = 0x109, /* update ctrl space frame align cfg */
+    STARS_IOCTL_CMD_UPDATE_CS_MBUF_TRACE_CFG = 0x10A, /* update ctrl space mbuf trace cfg */
     STARS_IOCTL_CMD_ACC_SUBSCRIBE_QUEUE = 0x200, /* dqs acc subscribe, nn/dss/vpc+q */
     STARS_IOCTL_CMD_INTERCHIP_SUBSCRIBE_QUEUE = 0x201, /* dqs inter chip subscribe */
     STARS_IOCTL_CMD_DQS_CONTROL_SPACE = 0x300, /* create or delete dqs ctrl space shm for nn/dss/vpc+q */
@@ -115,10 +116,13 @@ typedef struct {
     uint32_t mbuf_head_pool_blk_size;
     uint32_t mbuf_data_pool_offset;
     uint32_t mbuf_head_pool_offset;
+    uint32_t mbuf_trace_blk_offset;
+    uint32_t mbuf_trace_blk_size;
     uint64_t mbuf_head_pool_base_addr;
     uint64_t mbuf_data_pool_base_addr;
     uint64_t mbuf_free_op_addr;
     uint64_t mbuf_alloc_op_addr;
+    uint64_t mbuf_trace_base_uaddr;
 } stars_queue_bind_mbuf_pool_item_t;
 
 typedef struct {
@@ -242,6 +246,12 @@ typedef struct {
     uint16_t rsv;
 } stars_dqs_update_cs_frame_align_info_t;
 
+typedef struct {
+    uint8_t ts_id;
+    uint8_t stream_id;
+    uint16_t rsv;
+} stars_dqs_update_cs_mbuf_cfg_t;
+
 #define MAX_CACHE_SIZE 2
 
 typedef struct {
@@ -277,15 +287,18 @@ typedef struct {
 
     uint32_t input_data_pool_block_size_list[STARS_DQS_MAX_INPUT_QUEUE_NUM];    // 输入mbuf data pool block大小
     uint32_t input_head_pool_block_size_list[STARS_DQS_MAX_INPUT_QUEUE_NUM];    // 输入mbuf head pool block大小
+    uint32_t input_mbuf_trace_block_size_list[STARS_DQS_MAX_INPUT_QUEUE_NUM];   // 输入mbuf trace block大小
 
     uint32_t output_data_pool_block_size_list[STARS_DQS_MAX_OUTPUT_QUEUE_NUM];  // 输出mbuf data pool block大小
     uint32_t output_head_pool_block_size_list[STARS_DQS_MAX_OUTPUT_QUEUE_NUM];  // 输出mbuf head pool block大小
+    uint32_t output_mbuf_trace_block_size_list[STARS_DQS_MAX_OUTPUT_QUEUE_NUM];  // 输出mbuf trace block大小
 
     uint64_t input_addr_list[STARS_DQS_MAX_INPUT_QUEUE_NUM];                    // 模型、VPC或DSS输入数据地址列表
     uint64_t input_data_pool_base_addrs[STARS_DQS_MAX_INPUT_QUEUE_NUM];         // 输入mbuf data地址，注意，这里已经加了偏移 dataPoolOffset
     uint64_t input_head_pool_base_addrs[STARS_DQS_MAX_INPUT_QUEUE_NUM];         // 输入mbuf head地址，注意，这里已经加了偏移 headPoolOffset
     uint64_t input_queue_gqm_base_addrs[STARS_DQS_MAX_INPUT_QUEUE_NUM];         // 输入队列gqm基地址
     uint64_t input_mbuf_free_addrs[STARS_DQS_MAX_INPUT_QUEUE_NUM];              // 输入队列mbuf释放操作寄存器地址
+    uint64_t input_trace_base_addrs[STARS_DQS_MAX_INPUT_QUEUE_NUM];       // 输入队列trace操作的基地址 uva
 
     uint64_t output_addr_list[STARS_DQS_MAX_OUTPUT_QUEUE_NUM];                  // 模型、VPC输出数据地址列表
     uint64_t output_data_pool_base_addrs[STARS_DQS_MAX_OUTPUT_QUEUE_NUM];       // 输出mbuf data地址，注意，这里已经加了偏移 dataPoolOffset
@@ -294,6 +307,8 @@ typedef struct {
     uint64_t output_qmngr_ow_addrs[STARS_DQS_MAX_OUTPUT_QUEUE_NUM];             // 输出队列qmngr overwrite操作寄存器地址
     uint64_t output_mbuf_alloc_addrs[STARS_DQS_MAX_OUTPUT_QUEUE_NUM];           // 输出队列mbuf申请操作寄存器地址
     uint64_t output_mbuf_free_addrs[STARS_DQS_MAX_OUTPUT_QUEUE_NUM];            // 输出队列mbuf释放操作寄存器地址
+    uint64_t output_trace_base_addrs[STARS_DQS_MAX_OUTPUT_QUEUE_NUM];      // 输出队列trace操作的基地址 uva
+    uint64_t lp_sys_cnt_addr;                                               // LP sys cnt基地址
 
     stars_dqs_frame_align_mode_t frame_align_mode;
     stars_dqs_frame_align_timeout_mode_t frame_align_timeout_mode;
@@ -362,6 +377,11 @@ typedef struct {
 } stars_memcpy_ptr_sdma_sqe_t;
 
 typedef struct {
+    uint16_t src_prod_qid;
+    uint16_t src_cons_qid;
+    uint16_t dst_prod_qid;
+    uint16_t rsv1;
+
     uint32_t src_mbuf_handle;                               // 本片出队的mbuf handle
     uint32_t dst_mbuf_handle;                               // 对片申请的mbuf handle
     uint64_t src_mbuf_free_addr;                            // 本片mbuf释放操作寄存器
@@ -372,13 +392,27 @@ typedef struct {
 
     uint32_t src_mbuf_head_pool_block_size;                 // 本片mbuf pool head block大小
     uint32_t src_mbuf_data_pool_block_size;                 // 本片mbuf pool data block大小
+    uint32_t src_prod_trace_blk_size;
+    uint32_t src_cons_trace_blk_size;
+
     uint64_t src_mbuf_head_pool_base_addr;                  // 本片mbuf pool head基地址
     uint64_t src_mbuf_data_pool_base_addr;                  // 本片mbuf pool data基地址
+    uint64_t src_prod_trace_base_addr;
+    uint64_t src_cons_trace_base_addr;
 
     uint32_t dst_mbuf_head_pool_block_size;                 // 对片mbuf pool head block大小
     uint32_t dst_mbuf_data_pool_block_size;                 // 对片mbuf pool data block大小
+    uint32_t dst_prod_trace_blk_size;
+    uint32_t rsv2;
     uint64_t dst_mbuf_head_pool_base_addr;                  // 对片mbuf pool head基地址
     uint64_t dst_mbuf_data_pool_base_addr;                  // 对片mbuf pool data基地址
+
+    uint64_t src_prod_trace_base_uaddr;                     // 本片生产者队列trace基地址 user va
+    uint64_t src_cons_trace_base_uaddr;                     // 本片消费者队列trace基地址 user va
+    uint64_t dst_prod_trace_base_uaddr;                     // 对片生产者队列trace基地址 user va
+    uint64_t src_lp_sys_cnt_addr;                           // 本片LP sys cnt基地址
+    uint64_t dst_lp_sys_cnt_addr;                           // 对片LP sys cnt基地址
+    
 
     /* SDMA拷贝SQE：用于拷贝mbuf private info数据, 必须64B对齐 */
     __attribute__((aligned(64))) stars_memcpy_ptr_sdma_sqe_t mbuf_head_memcpy_sqe;
