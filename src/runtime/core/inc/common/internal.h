@@ -7,13 +7,13 @@ THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, E
 INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 See LICENSE in the root of the software repository for the full text of the License.
 */
-#ifndef RUNTIME_INTERNAL_H
-#define RUNTIME_INTERNAL_H
+#ifndef RUNTIME_HANDLE_GUARD_H
+#define RUNTIME_HANDLE_GUARD_H
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
-#include <cinttypes>
-#include <map>
+#include <vector>
 #include "base.hpp"
 
 namespace cce {
@@ -55,54 +55,62 @@ struct rtInnerObject {
     void *object;
 };
 
-const char *GetResourceNameByMagic(const uint64_t magic);
-rtError_t ValidateInnerObject(const void *handle, const uint64_t expectedMagic);
+rtError_t GetValidatedObjectImpl(void *handle, uint64_t expectedMagic, void *&outRealObj);
 
 template <typename T>
-inline void InitEmbeddedInnerHandle(T *realObj)
+void InitEmbeddedInnerHandle(T *realObj)
 {
-    auto *inner = realObj->GetInnerHandle();
+    rtInnerObject *inner = realObj->GetInnerHandle();
     inner->object = static_cast<void *>(realObj);
     inner->magic.store(RtMagicTraits<T>::value);
 }
 
 template <typename T>
-inline void ResetEmbeddedInnerHandle(T *realObj)
+void ResetEmbeddedInnerHandle(T *realObj)
 {
-    auto *inner = realObj->GetInnerHandle();
+    rtInnerObject *inner = realObj->GetInnerHandle();
     inner->magic.store(0U);
     inner->object = nullptr;
 }
 
-// Validate object
 template <typename T>
 rtError_t GetValidatedObject(void *handle, T *&outRealObj)
 {
-    if (handle == nullptr) {
-        outRealObj = nullptr;
-        return RT_ERROR_NONE;
-    }
     constexpr uint64_t expectedMagic = RtMagicTraits<T>::value;
-    const rtError_t ret = ValidateInnerObject(handle, expectedMagic);
+    void *realObj = nullptr;
+    const rtError_t ret = GetValidatedObjectImpl(handle, expectedMagic, realObj);
     if (ret != RT_ERROR_NONE) {
         return ret;
     }
-    const auto *inner = static_cast<const rtInnerObject *>(handle);
-    outRealObj = static_cast<T *>(inner->object);
+    outRealObj = static_cast<T *>(realObj);
     return RT_ERROR_NONE;
 }
 
-#define RT_VALIDATE_AND_UNWRAP_OBJECT(_handle, _Type, _outPtr)             \
-    _Type *_outPtr = nullptr;                                              \
-    do {                                                                   \
-        const rtError_t _ret =                                             \
-            cce::runtime::GetValidatedObject<_Type>((_handle), (_outPtr)); \
-        if (_ret != RT_ERROR_NONE) {                                       \
-            ERROR_RETURN_WITH_EXT_ERRCODE(_ret);                           \
-        }                                                                  \
-    } while (false)
+template <typename T, typename HandleT>
+rtError_t GetValidatedObjectArray(HandleT *handles, size_t count, std::vector<T *> &outRealObjs)
+{
+    outRealObjs.clear();
+    if (count == 0U) {
+        return RT_ERROR_NONE;
+    }
+    if (handles == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "Check param failed, handles can not be null.");
+        return RT_ERROR_INVALID_VALUE;
+    }
+
+    outRealObjs.reserve(count);
+    for (size_t i = 0U; i < count; ++i) {
+        T *realObj = nullptr;
+        const rtError_t ret = GetValidatedObject<T>(RtPtrToPtr<void *>(handles[i]), realObj);
+        if (ret != RT_ERROR_NONE) {
+            return ret;
+        }
+        outRealObjs.push_back(realObj);
+    }
+    return RT_ERROR_NONE;
+}
 
 } // namespace runtime
 } // namespace cce
 
-#endif // RUNTIME_INTERNAL_H
+#endif // RUNTIME_HANDLE_GUARD_H

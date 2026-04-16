@@ -8,3 +8,56 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "api_handle_guard.h"
+
+#include "api_global_err.h"
+#include "errcode_manage.hpp"
+#include "error_message_manage.hpp"
+
+namespace cce {
+namespace runtime {
+namespace {
+
+rtError_t ReportApiHandleValidationError(const rtError_t errCode, const char_t *callerFuncName)
+{
+    const std::string errorStr = RT_GET_ERRDESC(errCode);
+    RT_LOG(RT_LOG_ERROR, "%s", errorStr.c_str());
+    ErrorMessageUtils::FuncErrorReason(errCode, callerFuncName);
+    RT_LOG_FLUSH();
+    return GetRtExtErrCodeAndSetGlobalErr(errCode);
+}
+
+template <typename T, typename HandleT>
+rtError_t ValidateHandleForApi(HandleT handle, T *&outRealObj, const char_t *callerFuncName)
+{
+    const rtError_t ret = GetValidatedObject<T>(handle, outRealObj);
+    if (ret == RT_ERROR_NONE) {
+        return RT_ERROR_NONE;
+    } else {
+        return ReportApiHandleValidationError(ret, callerFuncName);
+    }
+}
+
+} // namespace
+
+rtError_t ValidateStreamHandleForApi(rtStream_t handle, Stream *&outRealObj, const char_t *callerFuncName)
+{
+    return ValidateHandleForApi<Stream>(handle, outRealObj, callerFuncName);
+}
+
+rtError_t ValidateEventHandleForApi(rtEvent_t handle, Event *&outRealObj, const char_t *callerFuncName)
+{
+    return ValidateHandleForApi<Event>(handle, outRealObj, callerFuncName);
+}
+
+rtError_t ValidateNotifyHandleForApi(rtNotify_t handle, Notify *&outRealObj, const char_t *callerFuncName)
+{
+    return ValidateHandleForApi<Notify>(handle, outRealObj, callerFuncName);
+}
+
+rtError_t ValidateCountNotifyHandleForApi(rtCntNotify_t handle, CountNotify *&outRealObj, const char_t *callerFuncName)
+{
+    return ValidateHandleForApi<CountNotify>(handle, outRealObj, callerFuncName);
+}
+
+} // namespace runtime
+} // namespace cce
