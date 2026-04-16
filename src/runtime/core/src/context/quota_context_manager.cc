@@ -110,7 +110,7 @@ rtError_t QuotaCtxManager::QuotaCtxCreate(QuotaCtx **ctx, const rtDevResource_t 
     uint32_t deviceId = device_->Id_();
     QuotaCtx* newQuotaCtx = new QuotaCtx(quotaCtxId, poolId, deviceId, bitmap, coreNr, context_);
     quotaCtxs_.push_back(newQuotaCtx);
-
+    RT_LOG(RT_LOG_INFO, "[CHR]QuotaCtxCreate quotaCtxs_ size %u.", quotaCtxs_.size());
     // create qouta stream
     if (quotaStream_ == nullptr) {
         error = context_->StreamCreate(0U, RT_STREAM_DEFAULT, &quotaStream_);
@@ -168,6 +168,7 @@ rtError_t QuotaCtxManager::QuotaCtxChange(QuotaCtx *ctx, const rtDevResource_t *
 
 rtError_t QuotaCtxManager::QuotaCtxDestroy(QuotaCtx *ctx)
 {
+    RT_LOG(RT_LOG_INFO, "[CHR]QuotaCtxDestroy start.");
     rtError_t error = RT_ERROR_NONE;
     if (ctx == nullptr)
     {
@@ -198,6 +199,7 @@ rtError_t QuotaCtxManager::QuotaCtxDestroy(QuotaCtx *ctx)
 
     ctx->context = nullptr;
     quotaCtxs_.remove(ctx);
+    RT_LOG(RT_LOG_INFO, "[CHR]QuotaCtxDestroy quotaCtxs_ size %u.", quotaCtxs_.size());
     delete ctx;
     ctx = nullptr;
 
@@ -273,7 +275,7 @@ rtError_t QuotaCtxManager::PrepareQuotaMemory()
 rtError_t QuotaCtxManager::ReleaseQuotaMemory()
 {
     rtError_t freeError = RT_ERROR_NONE;
-
+    RT_LOG(RT_LOG_INFO, "[CHR]ReleaseQuotaMemory start");
     if (g_str_buffer) {
         freeError = device_->Driver_()->DevMemFree(g_str_buffer, device_->Id_());
         COND_LOG(freeError != RT_ERROR_NONE, "free quota device buffer failed, retCode=%#x.", freeError); 
@@ -285,7 +287,7 @@ rtError_t QuotaCtxManager::ReleaseQuotaMemory()
         COND_LOG(freeError != RT_ERROR_NONE, "free quota host buffer failed, retCode=%#x.", freeError); 
         g_str_buffer_host = nullptr;
     }
-
+    RT_LOG(RT_LOG_INFO, "[CHR]ReleaseQuotaMemory success");
     return freeError;
 }
 

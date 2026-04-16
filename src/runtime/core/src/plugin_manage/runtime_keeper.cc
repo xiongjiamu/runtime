@@ -239,6 +239,7 @@ static void DestroyRuntimeImpl(Runtime *rt, void *soHandle)
 
 static void DestroyQuotaCtxManagerImpl(void *soHandle)
 {
+    RT_LOG(RT_LOG_INFO, "[CHR]Destroy QuotaCtxManager static start.");
     if (soHandle == nullptr) {
         RT_LOG(RT_LOG_INFO, "soHandle is nullptr.");
         return;
