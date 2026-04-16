@@ -78,9 +78,9 @@ TEST_F(DupAdumpPlatformApiUtest, Test_GetUBSizeAndCoreNumV4Success)
     PlatformType platform = PlatformType::CHIP_CLOUD_V4;
     PlatformData platformData;
     
-    MOCKER_CPP(&fe::PlatformInfoManager::GeInstance().InitializePlatformInfo)
+    MOCKER_CPP(&fe::PlatformInfoManager::InitializePlatformInfo)
         .stubs().will(returnValue(0U));
-    MOCKER_CPP(&fe::PlatformInfoManager::GeInstance().GetPlatformInfo)
+    MOCKER_CPP(&fe::PlatformInfoManager::GetPlatformInfo)
         .stubs().will(returnValue(0U));
     
     EXPECT_EQ(AdumpPlatformApi::GetUBSizeAndCoreNum(socVersion, platform, platformData), true);
@@ -92,9 +92,9 @@ TEST_F(DupAdumpPlatformApiUtest, Test_GetUBSizeAndCoreNumV2Success)
     PlatformType platform = PlatformType::CHIP_CLOUD_V2;
     PlatformData platformData;
     
-    MOCKER_CPP(&fe::PlatformInfoManager::GeInstance().InitializePlatformInfo)
+    MOCKER_CPP(&fe::PlatformInfoManager::InitializePlatformInfo)
         .stubs().will(returnValue(0U));
-    MOCKER_CPP(&fe::PlatformInfoManager::GeInstance().GetPlatformInfo)
+    MOCKER_CPP(&fe::PlatformInfoManager::GetPlatformInfo)
         .stubs().will(returnValue(0U));
     
     EXPECT_EQ(AdumpPlatformApi::GetUBSizeAndCoreNum(socVersion, platform, platformData), true);
@@ -106,9 +106,9 @@ TEST_F(DupAdumpPlatformApiUtest, Test_GetUBSizeAndCoreNumDCSuccess)
     PlatformType platform = PlatformType::CHIP_DC_TYPE;
     PlatformData platformData;
     
-    MOCKER_CPP(&fe::PlatformInfoManager::GeInstance().InitializePlatformInfo)
+    MOCKER_CPP(&fe::PlatformInfoManager::InitializePlatformInfo)
         .stubs().will(returnValue(0U));
-    MOCKER_CPP(&fe::PlatformInfoManager::GeInstance().GetPlatformInfo)
+    MOCKER_CPP(&fe::PlatformInfoManager::GetPlatformInfo)
         .stubs().will(returnValue(0U));
     
     EXPECT_EQ(AdumpPlatformApi::GetUBSizeAndCoreNum(socVersion, platform, platformData), true);
@@ -120,7 +120,7 @@ TEST_F(DupAdumpPlatformApiUtest, Test_GetUBSizeAndCoreNumInitFail)
     PlatformType platform = PlatformType::CHIP_CLOUD_V4;
     PlatformData platformData;
     
-    MOCKER_CPP(&fe::PlatformInfoManager::GeInstance().InitializePlatformInfo)
+    MOCKER_CPP(&fe::PlatformInfoManager::InitializePlatformInfo)
         .stubs().will(returnValue(1U));
     
     EXPECT_EQ(AdumpPlatformApi::GetUBSizeAndCoreNum(socVersion, platform, platformData), false);
@@ -131,7 +131,7 @@ TEST_F(DupAdumpPlatformApiUtest, Test_GetAicoreSizeInfoFail)
     const std::string socVersion("test");
     BufferSize bufferSize{};
     
-    MOCKER_CPP(&fe::PlatformInfoManager::GeInstance().InitializePlatformInfo)
+    MOCKER_CPP(&fe::PlatformInfoManager::InitializePlatformInfo)
         .stubs().will(returnValue(1U));
     
     EXPECT_EQ(AdumpPlatformApi::GetAicoreSizeInfo(socVersion, bufferSize), false);
@@ -142,9 +142,9 @@ TEST_F(DupAdumpPlatformApiUtest, Test_GetAicoreSizeInfoGetPlatformInfoFail)
     const std::string socVersion("test");
     BufferSize bufferSize{};
     
-    MOCKER_CPP(&fe::PlatformInfoManager::GeInstance().InitializePlatformInfo)
+    MOCKER_CPP(&fe::PlatformInfoManager::InitializePlatformInfo)
         .stubs().will(returnValue(0U));
-    MOCKER_CPP(&fe::PlatformInfoManager::GeInstance().GetPlatformInfo)
+    MOCKER_CPP(&fe::PlatformInfoManager::GetPlatformInfo)
         .stubs().will(returnValue(1U));
     
     EXPECT_EQ(AdumpPlatformApi::GetAicoreSizeInfo(socVersion, bufferSize), false);
@@ -152,9 +152,9 @@ TEST_F(DupAdumpPlatformApiUtest, Test_GetAicoreSizeInfoGetPlatformInfoFail)
 
 TEST_F(DupAdumpPlatformApiUtest, Test_GetUBSizeAndCoreNumAllPlatformsSuccess)
 {
-    MOCKER_CPP(&fe::PlatformInfoManager::GeInstance().InitializePlatformInfo)
+    MOCKER_CPP(&fe::PlatformInfoManager::InitializePlatformInfo)
         .stubs().will(returnValue(0U));
-    MOCKER_CPP(&fe::PlatformInfoManager::GeInstance().GetPlatformInfo)
+    MOCKER_CPP(&fe::PlatformInfoManager::GetPlatformInfo)
         .stubs().will(returnValue(0U));
     
     const std::string socVersion("Ascend950");
