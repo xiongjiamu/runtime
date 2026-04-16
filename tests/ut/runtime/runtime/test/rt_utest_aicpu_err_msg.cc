@@ -334,7 +334,7 @@ TEST_F(AicpuErrMsgTest, FaultForAiCore1)
 
     AicTaskInit(kernTask, (uint32_t)0, (uint16_t)1, (uint32_t)0, nullptr);
     EXPECT_EQ(kernTask->type, TS_TASK_TYPE_KERNEL_AICORE);
-    Kernel *kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    Kernel *kernel = new (std::nothrow) Kernel(stubName, 0, program, 0, 0);
     kernTask->u.aicTaskInfo.kernel = kernel;
 
     MOCKER_CPP_VIRTUAL(Runtime::Instance(), &Runtime::GetPriCtxByDeviceId).stubs().will(returnValue((Context *)(0x02)));

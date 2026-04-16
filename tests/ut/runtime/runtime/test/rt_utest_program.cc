@@ -724,46 +724,6 @@ TEST_F(ProgramTest, MIX_KERNEL_TEST_1)
     delete program;
 }
 
-TEST_F(ProgramTest, KERNEL_CONTENT_FAIL)
-{
-    uint32_t error;
-    uint64_t tilingValue = 0ULL;
-    rtKernelContent info = {UINT32_MAX, 0, false, 0};
-    ElfProgram* program = new ElfProgram();
-    program->KernelContent(nullptr, &info);
-    EXPECT_EQ(info.offset, UINT32_MAX);
-    delete program->elfData_;
-    program->elfData_ = nullptr;
-    program->KernelContent(nullptr, &info);
-    EXPECT_EQ(info.offset, 0U);
-    program->KernelContent(nullptr, nullptr);
-
-    delete program;
-}
-
-TEST_F(ProgramTest, KERNEL_CONTENT_TEST)
-{
-    uint32_t error;
-    uint64_t tilingValue = 0ULL;
-    rtKernelContent info = {UINT32_MAX, 0, false, 0};
-    ElfProgram* program = new ElfProgram();
-    char symbol[]="conv";
-    const std::string opName ="conv";
-    program->elfData_->kernel_num = 1U;
-    program->kernels_ = new (std::nothrow) RtKernel[program->elfData_->kernel_num];
-    program->kernels_->name = new char[10U];
-    strcpy(program->kernels_->name, "conv");
-    program->kernels_->length = 0U;
-    program->kernels_->offset = 2U;
-    program->kernels_->kernelVfType = 0U;
-    program->kernels_->shareMemSize = 0U;
- 
-    program->KernelContent(symbol, &info);
-    EXPECT_EQ(info.offset, 2U);
- 
-    delete program;
-}
-
 TEST_F(ProgramTest, CPU_KERNEL_REG)
 {
     Context *const curCtx = Runtime::Instance()->CurrentContext();
