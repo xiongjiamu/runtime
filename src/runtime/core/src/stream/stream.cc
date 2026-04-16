@@ -9,7 +9,7 @@
  */
 #include <iomanip>
 #include "stream.hpp"
-#include "internal.h"
+#include "runtime_handle_guard.h"
 #include "stream_sqcq_manage.hpp"
 #include "cond_c.hpp"
 #include "runtime.hpp"
