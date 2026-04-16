@@ -709,10 +709,10 @@ TEST_F(ProgramTest, MIX_KERNEL_TEST_1)
 
     EXPECT_NE(kernelPtr, nullptr);
 
-    error = program->MixKernelAdd(kernelPtr);
+    error = program->KernelNameMapAdd(kernelPtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = program->MixKernelAdd(kernelPtr);
+    error = program->KernelNameMapAdd(kernelPtr);
     EXPECT_EQ(error, RT_ERROR_KERNEL_DUPLICATE);
 
     const Kernel *getKernel = program->GetKernelByName("abc");

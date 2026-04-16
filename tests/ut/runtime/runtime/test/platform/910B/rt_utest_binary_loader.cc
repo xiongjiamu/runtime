@@ -472,7 +472,7 @@ TEST_F(BinaryLoaderTest, TestLoadFromDataWithMixKernelNotFound)
 {
     ElfProgram prog;
     Kernel * k1 = new Kernel(nullptr, "f1", "", &prog, 10);
-    rtError_t ret = prog.MixKernelRemove(k1);
+    rtError_t ret = prog.KernelNameMapRemove(k1);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     delete k1;
 }

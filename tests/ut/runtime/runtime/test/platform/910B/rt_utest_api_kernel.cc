@@ -113,7 +113,7 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetAddr)
 {
     ElfProgram program;
     uint64_t tilingKey = 0;
-    Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
+    Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
 
     void* func1;
     void* func2;
@@ -125,7 +125,7 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetSize)
 {
     ElfProgram program(RT_KERNEL_ATTR_TYPE_VECTOR);
     uint64_t tilingKey = 0;
-    Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
+    Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
 
     size_t aicSize = 0;
     size_t aivSize = 0;
@@ -158,7 +158,7 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetName)
 {
     ElfProgram program;
     uint64_t tilingKey = 0;
-    Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
+    Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
     char_t name[128];
     rtError_t error = rtsFuncGetName(&kernel, 128, name);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -169,7 +169,7 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetNameFail)
     ApiImpl apiImpl;
     ElfProgram program;
     uint64_t tilingKey = 0;
-    Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
+    Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
     MOCKER(memcpy_s).stubs().will(returnValue(1));
     char_t name[128];
     rtError_t error = apiImpl.FuncGetName(&kernel,128, name);
@@ -180,7 +180,7 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetNameMaxLenFail)
 {
     ElfProgram program;
     uint64_t tilingKey = 0;
-    Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
+    Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
     char_t name[128];
     rtError_t error = rtsFuncGetName(&kernel, 1, name);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
@@ -283,7 +283,7 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetAddrWithProgramNull)
     ApiImpl apiImpl;
     ElfProgram program;
     uint64_t tilingKey = 0;
-    Kernel kernel(nullptr, "testKernelName", tilingKey, nullptr, 2048, 1024, 0, 0, 0);
+    Kernel kernel("testKernelName", tilingKey, nullptr, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
 
     void* func1;
     void* func2;
@@ -374,7 +374,7 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetAttribute)
 {
     ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
     uint64_t tilingKey = 0;
-    Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
+    Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
 
     int64_t attrValue = 0;
     rtError_t error = rtFunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_TYPE, &attrValue);
@@ -402,7 +402,7 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetAttribute2)
 {
     ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
     uint64_t tilingKey = 0;
-    Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
+    Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
     kernel.SetMixType(NO_MIX);
     kernel.SetTaskRation(0);
 
@@ -442,7 +442,7 @@ TEST_F(CloudV2ApiKernelTest, TestFunctionGetBinary)
 {
     ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
     uint64_t tilingKey = 0;
-    Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
+    Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
     rtBinHandle binHandle = nullptr;
 
     int64_t attrValue = 0;

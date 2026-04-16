@@ -495,7 +495,7 @@ TEST_F(DavidTest, GetPrefetchCnt_program_kernel)
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     uint64_t tilingKey = 0;
-    Kernel kernel(nullptr, "GetPrefetchCnt_program_kernel", tilingKey, program, 2048, 1024, 0, 0, 0);
+    Kernel kernel("GetPrefetchCnt_program_kernel", tilingKey, program, RT_KERNEL_ATTR_TYPE_AICPU, 2048, 1024, 0, 0, 0);
     kernel.SetKernelLength1(10240); // 10k < 16k
     kernel.SetKernelLength2(18432); // 16k < 18k < 32k
     // RT_KERNEL_ATTR_TYPE_AICPU
