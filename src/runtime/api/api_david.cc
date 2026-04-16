@@ -9,7 +9,7 @@
  */
 #include "api_c.h"
 #include "api.hpp"
-#include "runtime_handle_guard.h"
+#include "api_handle_guard.h"
 #include "base.hpp"
 #include "error_message_manage.hpp"
 #include "errcode_manage.hpp"
@@ -34,8 +34,8 @@ rtError_t rtCntNotifyCreate(const int32_t deviceId, rtCntNotify_t * const cntNot
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->CntNotifyCreate(deviceId, RtPtrToPtr<CountNotify **>(cntNotify));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    CountNotify *realCountNotify = static_cast<CountNotify *>(*cntNotify);
-    *cntNotify = RtPtrToPtr<rtCntNotify_t>(realCountNotify->GetInnerHandle());
+    CountNotify *realCountNotify = RtPtrToPtr<CountNotify *>(*cntNotify);
+    *cntNotify = ExportEmbeddedHandle<rtCntNotify_t>(realCountNotify);
     return error;
 }
 
@@ -46,8 +46,8 @@ rtError_t rtCntNotifyCreateWithFlag(const int32_t deviceId, rtCntNotify_t * cons
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->CntNotifyCreate(deviceId, RtPtrToPtr<CountNotify **>(cntNotify), flags);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    CountNotify *realCountNotify = static_cast<CountNotify *>(*cntNotify);
-    *cntNotify = RtPtrToPtr<rtCntNotify_t>(realCountNotify->GetInnerHandle());
+    CountNotify *realCountNotify = RtPtrToPtr<CountNotify *>(*cntNotify);
+    *cntNotify = ExportEmbeddedHandle<rtCntNotify_t>(realCountNotify);
     return error;
 }
 

@@ -10,7 +10,7 @@
 
 #include "api_c.h"
 #include "api.hpp"
-#include "runtime_handle_guard.h"
+#include "api_handle_guard.h"
 #include "osal.hpp"
 #include "thread_local_container.hpp"
 #include "notify.hpp"
@@ -54,8 +54,8 @@ rtError_t rtsEventCreate(rtEvent_t *evt, uint64_t flag)
     const rtError_t error = apiInstance->EventCreate(RtPtrToPtr<Event **>(evt), flag);
     TIMESTAMP_END(rtsEventCreate);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    Event *realEvent = static_cast<Event *>(*evt);
-    *evt = RtPtrToPtr<rtEvent_t>(realEvent->GetInnerHandle());
+    Event *realEvent = RtPtrToPtr<Event *>(*evt);
+    *evt = ExportEmbeddedHandle<rtEvent_t>(realEvent);
     return ACL_RT_SUCCESS;
 }
 
@@ -71,8 +71,8 @@ rtError_t rtsEventCreateEx(rtEvent_t *evt, uint64_t flag)
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->EventCreateEx(RtPtrToPtr<Event **>(evt), flag);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    Event *realEvent = static_cast<Event *>(*evt);
-    *evt = RtPtrToPtr<rtEvent_t>(realEvent->GetInnerHandle());
+    Event *realEvent = RtPtrToPtr<Event *>(*evt);
+    *evt = ExportEmbeddedHandle<rtEvent_t>(realEvent);
     return ACL_RT_SUCCESS;
 }
 
@@ -156,8 +156,8 @@ rtError_t rtsNotifyCreate(rtNotify_t *notify, uint64_t flag)
     const rtError_t error = apiInstance->NotifyCreate(deviceId, RtPtrToPtr<Notify **>(notify), flag);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    Notify *realNotify = static_cast<Notify *>(*notify);
-    *notify = RtPtrToPtr<rtNotify_t>(realNotify->GetInnerHandle());
+    Notify *realNotify = RtPtrToPtr<Notify *>(*notify);
+    *notify = ExportEmbeddedHandle<rtNotify_t>(realNotify);
     return ACL_RT_SUCCESS;
 }
 

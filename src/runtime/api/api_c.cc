@@ -10,7 +10,7 @@
 
 #include "api_c.h"
 #include "api.hpp"
-#include "runtime_handle_guard.h"
+#include "api_handle_guard.h"
 #include "stream.hpp"
 #include "base.hpp"
 #include "prof_ctrl_callback_manager.hpp"
@@ -648,8 +648,8 @@ rtError_t rtEventCreateWithFlag(rtEvent_t *evt, uint32_t flag)
     const rtError_t error = apiInstance->EventCreate(RtPtrToPtr<Event **>(evt), static_cast<uint64_t>(flag));
     TIMESTAMP_END(rtEventCreate);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    Event *realEvent = static_cast<Event *>(*evt);
-    *evt = RtPtrToPtr<rtEvent_t>(realEvent->GetInnerHandle());
+    Event *realEvent = RtPtrToPtr<Event *>(*evt);
+    *evt = ExportEmbeddedHandle<rtEvent_t>(realEvent);
     return ACL_RT_SUCCESS;
 }
 
@@ -662,8 +662,8 @@ rtError_t rtEventCreateExWithFlag(rtEvent_t *evt, uint32_t flag)
     const rtError_t error = apiInstance->EventCreateEx(RtPtrToPtr<Event **>(evt), static_cast<uint64_t>(flag));
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    Event *realEvent = static_cast<Event *>(*evt);
-    *evt = RtPtrToPtr<rtEvent_t>(realEvent->GetInnerHandle());
+    Event *realEvent = RtPtrToPtr<Event *>(*evt);
+    *evt = ExportEmbeddedHandle<rtEvent_t>(realEvent);
     return ACL_RT_SUCCESS;
 }
 
@@ -1893,8 +1893,8 @@ rtError_t rtNotifyCreate(int32_t deviceId, rtNotify_t *notify)
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->NotifyCreate(deviceId, RtPtrToPtr<Notify **>(notify));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    Notify *realNotify = static_cast<Notify *>(*notify);
-    *notify = RtPtrToPtr<rtNotify_t>(realNotify->GetInnerHandle());
+    Notify *realNotify = RtPtrToPtr<Notify *>(*notify);
+    *notify = ExportEmbeddedHandle<rtNotify_t>(realNotify);
     return ACL_RT_SUCCESS;
 }
 
@@ -1908,8 +1908,8 @@ rtError_t rtNotifyCreateWithFlag(int32_t deviceId, rtNotify_t *notify, uint32_t 
     const rtError_t error = apiInstance->NotifyCreate(deviceId, RtPtrToPtr<Notify **>(notify), static_cast<uint64_t>(flag));
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    Notify *realNotify = static_cast<Notify *>(*notify);
-    *notify = RtPtrToPtr<rtNotify_t>(realNotify->GetInnerHandle());
+    Notify *realNotify = RtPtrToPtr<Notify *>(*notify);
+    *notify = ExportEmbeddedHandle<rtNotify_t>(realNotify);
 
     return ACL_RT_SUCCESS;
 }
@@ -4009,8 +4009,8 @@ rtError_t rtCtxGetCurrentDefaultStream(rtStream_t *stm)
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->CtxGetCurrentDefaultStream(RtPtrToPtr<Stream **>(stm));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    Stream *realStream = static_cast<Stream *>(*stm);
-    *stm = (realStream == nullptr) ? nullptr : RtPtrToPtr<rtStream_t>(realStream->GetInnerHandle());
+    StoreOptionalEmbeddedHandle<rtStream_t>(
+        ((stm == nullptr) || (*stm == nullptr)) ? nullptr : RtPtrToPtr<Stream *>(*stm), stm);
     return ACL_RT_SUCCESS;
 }
 

@@ -9,7 +9,7 @@
  */
 #include "api_c.h"
 #include "api.hpp"
-#include "runtime_handle_guard.h"
+#include "api_handle_guard.h"
 #include "base.hpp"
 #include "prof_ctrl_callback_manager.hpp"
 #include "error_message_manage.hpp"
@@ -291,8 +291,8 @@ rtError_t rtIpcOpenNotify(rtNotify_t *notify, const char_t *name)
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->IpcOpenNotify(RtPtrToPtr<Notify **>(notify), name);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    Notify *realNotify = static_cast<Notify *>(*notify);
-    *notify = RtPtrToPtr<rtNotify_t>(realNotify->GetInnerHandle());
+    Notify *realNotify = RtPtrToPtr<Notify *>(*notify);
+    *notify = ExportEmbeddedHandle<rtNotify_t>(realNotify);
     return ACL_RT_SUCCESS;
 }
 
@@ -312,8 +312,8 @@ rtError_t rtIpcOpenNotifyWithFlag(rtNotify_t *notify, const char_t *name, uint32
     const rtError_t error = apiInstance->IpcOpenNotify(RtPtrToPtr<Notify **>(notify), name, flag);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    Notify *realNotify = static_cast<Notify *>(*notify);
-    *notify = RtPtrToPtr<rtNotify_t>(realNotify->GetInnerHandle());
+    Notify *realNotify = RtPtrToPtr<Notify *>(*notify);
+    *notify = ExportEmbeddedHandle<rtNotify_t>(realNotify);
     return ACL_RT_SUCCESS;
 }
 
@@ -1346,8 +1346,8 @@ rtError_t rtIpcOpenEventHandle(rtIpcEventHandle_t handle, rtEvent_t *event)
     rtIpcEventHandle_t *eventHandle = &handle;
     const rtError_t error = apiInstance->IpcOpenEventHandle(eventHandle, RtPtrToPtr<IpcEvent **>(event));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    IpcEvent *realEvent = static_cast<IpcEvent *>(*event);
-    *event = RtPtrToPtr<rtEvent_t>(realEvent->GetInnerHandle());
+    IpcEvent *realEvent = RtPtrToPtr<IpcEvent *>(*event);
+    *event = ExportEmbeddedHandle<rtEvent_t>(realEvent);
     RT_LOG(RT_LOG_INFO, "rtIpcOpenEventHandle end");
     return error;
 }
@@ -1521,7 +1521,7 @@ rtError_t rtModelGetStreams(rtModel_t const mdl, rtStream_t *streams, uint32_t *
     const rtError_t error = apiInstance->ModelGetStreams(static_cast<Model *>(mdl), streamVec.data(), numStreams);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     for (uint32_t i = 0U; i < *numStreams; ++i) {
-        streams[i] = (streamVec[i] == nullptr) ? nullptr : RtPtrToPtr<rtStream_t>(streamVec[i]->GetInnerHandle());
+        streams[i] = ExportEmbeddedHandle<rtStream_t>(streamVec[i]);
     }
     return ACL_RT_SUCCESS;
 }
