@@ -38,10 +38,14 @@ set(_cmake_arg_custom_sign_script "${CUSTOM_SIGN_SCRIPT}")
 set(_cmake_arg_version_info "${VERSION_INFO}")
 
 # third_party
-include(${RUNTIME_DIR}/cmake/third_party/protobuf.cmake)
-include(${RUNTIME_DIR}/cmake/third_party/json.cmake)
+#include(${RUNTIME_DIR}/cmake/third_party/protobuf.cmake)
+#include(${RUNTIME_DIR}/cmake/third_party/json.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/acl_compat.cmake)
-include(${RUNTIME_DIR}/cmake/third_party/csec.cmake)
+#include(${RUNTIME_DIR}/cmake/third_party/csec.cmake)
+
+add_cann_third_party(protobuf)
+add_cann_third_party(json)
+add_cann_third_party(csec)
 
 include(version.cmake)
 check_cann_pkg_build_deps("npu-runtime")
@@ -62,9 +66,14 @@ if (ENABLE_COV OR ENABLE_UT)
 
     include(CMakePrintHelpers)
     find_package(Threads)
-    include(cmake/third_party/boost.cmake)
-    include(cmake/third_party/mockcpp.cmake)
-    include(cmake/third_party/gtest_shared.cmake)
+    #include(cmake/third_party/boost.cmake)
+    #include(cmake/third_party/mockcpp.cmake)
+    #include(cmake/third_party/gtest_shared.cmake)
+
+    add_cann_third_party(boost)
+    add_cann_third_party(mockcpp)
+    add_cann_third_party(gtest_shared)
+
     add_dependencies(GTest::gtest mockcpp)
 
     add_subdirectory(tests)
@@ -113,7 +122,9 @@ if(ENABLE_DEVICE)
 endif()
 
 if (TOPLEVEL_PROJECT AND NOT ENABLE_COV AND NOT ENABLE_UT)
-    include(${RUNTIME_DIR}/cmake/makeself-fetch.cmake)
+    #include(${RUNTIME_DIR}/cmake/makeself-fetch.cmake)
+    add_cann_third_party(makeself-fetch)
+
     # ============= CPack =============
     # acl-compat do not need pack
     set(CPACK_PACKAGE_NAME "${PROJECT_NAME}")
