@@ -10,6 +10,7 @@
 #ifndef CCE_RUNTIME_DEV_INFO_H
 #define CCE_RUNTIME_DEV_INFO_H
 #include <cstdint>
+#include <string>
 #include "base.hpp"
 
 namespace cce {
@@ -34,10 +35,16 @@ struct RtMacroValue {
 };
 
 using MACRO_VALUE_INIT_FUNC = void (*)(rtSocType_t, RtMacroValue &);
+using INIT_PLATFORM_INFO_FUNC = uint32_t (*)();
+using LOAD_PLATFORM_INFOS_FUNC = uint32_t (*)(const std::string &socVersion);
+using GET_PLATFORM_RES_FUNC = bool (*)(const std::string &label, const std::string &key, std::string &val);
 
 // Dynamic attribute processing, which is registered in the SO opened in dlopen mode,
 struct DevDynInfoProcFunc {
     MACRO_VALUE_INIT_FUNC macroInitFunc;
+    INIT_PLATFORM_INFO_FUNC initPlatformInfoFunc;
+    LOAD_PLATFORM_INFOS_FUNC loadPlatformInfosFunc;
+    GET_PLATFORM_RES_FUNC getPlatformResFunc;
 };
 }  // namespace runtime
 }  // namespace cce

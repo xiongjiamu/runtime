@@ -28,6 +28,7 @@ void ConstructConditionCopyFc(RtStarsDqsConditionCopyFc &fc, const RtStarsDqsCon
 void ConstructDqsInterChipPreProcFc(RtStarsDqsInterChipPreProcFc &fc, const RtStarsDqsInterChipPreProcPara &funcCallPara);
 void ConstructDqsInterChipPostProcFc(RtStarsDqsInterChipPostProcFc &fc, const RtStarsDqsInterChipPostProcPara &funcCallPara);
 void ConstructDqsAdspcFc(RtStarsDqsAdspcFc &fc, const RtStarsDqsAdspcFcPara &fcPara);
+void ConstructBubbleSortFc(RtStarsBubbleSortFc &fc, const RtStarsBubbleSortFcPara &fcPara);
 
 template<typename T>
 void ConstructDqsSchedEndInstr(const uint16_t sqId, T &sqe)

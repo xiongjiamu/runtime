@@ -15,12 +15,17 @@
 #include "base.hpp"
 #include "driver/ascend_hal.h"
 #include "thread_local_container.hpp"
+#include "device/dev_info.h"
 
 namespace cce {
 namespace runtime {
 rtError_t GetSocInfoByName(const char_t * const socName, rtSocInfo_t& info);
 std::string GetSocVersionStrByType(const rtSocType_t socType);
 rtError_t GetNpuArchByName(const char_t* const socName, int32_t* hardwareNpuArch);
+void ParseIniFileWithCallback(rtSocType_t socType, RtMacroValue &value,
+                              INIT_PLATFORM_INFO_FUNC initFunc,
+                              LOAD_PLATFORM_INFOS_FUNC loadFunc,
+                              GET_PLATFORM_RES_FUNC getResFunc);
 }
 }
 #endif

@@ -576,6 +576,38 @@ struct RtStarsDqsAdspcFc {
     RtStarsCondOpNop              end;
 };
 
+struct RtStarsBubbleSortFc {
+    RtStarsCondOpLLWI             llwiBaseAddr;
+    RtStarsCondOpLHWI             lhwiBaseAddr;
+    RtStarsCondOpLLWI             llwiLen;
+    RtStarsCondOpLHWI             lhwiLen;
+    RtStarsCondOpImm              andiI;
+    RtStarsCondOpImm              andiJ;
+    RtStarsCondOpImmSLLI          slliJ;
+    RtStarsCondOpOp               addAddrJ;
+    RtStarsCondOpLoad             loadJ;
+    RtStarsCondOpImmSLLI          slliTrimJ;
+    RtStarsCondOpImmSLLI          srliTrimJ;
+    RtStarsCondOpImm              addiJ1Addr;
+    RtStarsCondOpLoad             loadJ1;
+    RtStarsCondOpImmSLLI          slliTrimJ1;
+    RtStarsCondOpImmSLLI          srliTrimJ1;
+    RtStarsSetCsrJumpPc           jumpPcSkip;
+    RtStarsCondOpBranch           bltSkip;
+    RtStarsCondOpStore            storeJ1;
+    RtStarsCondOpStore            storeJ;
+    RtStarsCondOpImm              addiJInc;
+    RtStarsCondOpOp               subInnerLimit;
+    RtStarsCondOpImm              addiInnerLimitAdj;
+    RtStarsSetCsrJumpPc           jumpPcInner;
+    RtStarsCondOpBranch           bltuInner;
+    RtStarsCondOpImm              addiIInc;
+    RtStarsCondOpImm              addiOuterLimit;
+    RtStarsSetCsrJumpPc           jumpPcOuter;
+    RtStarsCondOpBranch           bltuOuter;
+    RtStarsCondOpNop              end;
+};
+
 #pragma pack(pop)
 }
 }
