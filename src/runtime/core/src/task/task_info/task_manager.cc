@@ -9,6 +9,7 @@
  */
 
 #include "task_manager.h"
+#include "task_info_v100.h"
 #include "stream.hpp"
 #include "runtime.hpp"
 #include "thread_local_container.hpp"
@@ -547,7 +548,7 @@ uint32_t CovertToFlipTaskId(const TaskInfo* const taskInfo, const uint32_t taskI
     if (taskInfo != nullptr) {
         return GetFlipTaskId(taskInfo->id, taskInfo->flipNum);
     } else {
-        RT_LOG(RT_LOG_WARNING, "taskInfo==nullptr, taskId=%u", taskId);
+        RT_LOG(RT_LOG_WARNING, "taskInfo==nullptr, task_id=%u", taskId);
         return taskId;
     }
 }
@@ -642,7 +643,7 @@ void GetExceptionArgs(TaskInfo* taskInfo, rtExceptionArgsInfo_t *argsInfo)
 
 void TaskFailCallBack(const uint32_t streamId, const uint32_t taskId,
                       const uint32_t threadId, const uint32_t retCode,
-                      const Device * const dev)
+                      const Device * const dev, bool isNeedTransTaskId)
 {
     COND_RETURN_DEBUG(((retCode == static_cast<uint32_t>(RT_ERROR_NONE)) || (retCode == TS_ERROR_END_OF_SEQUENCE) ||
                        (retCode == TS_MODEL_ABORT_NORMAL)), ,
@@ -660,7 +661,7 @@ void TaskFailCallBack(const uint32_t streamId, const uint32_t taskId,
     TaskInfo *workTask = nullptr;
     uint32_t exceptionTaskId = 0xFFFFFFFFU;
     if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
-        workTask = GetTaskInfo(dev, streamId, taskId);
+        workTask = GetTaskInfo(dev, streamId, taskId, isNeedTransTaskId);
         if (workTask != nullptr) {
             exceptionTaskId = workTask->taskSn;
         }
@@ -674,13 +675,14 @@ void TaskFailCallBack(const uint32_t streamId, const uint32_t taskId,
     GetExceptionArgs(workTask, &(exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs));
     exceptionInfo.retcode = static_cast<uint32_t>(RT_TRANS_EXT_ERRCODE(rtErrCode));
     exceptionInfo.taskid = exceptionTaskId;
-    exceptionInfo.streamid = streamId;
+    uint32_t exposedStreamId = workTask != nullptr ? workTask->stream->GetExposedStreamId() : streamId;
+    exceptionInfo.streamid = exposedStreamId;
     exceptionInfo.tid = threadId;
     exceptionInfo.deviceid = dev->Id_();
     exceptionInfo.expandInfo.type = type;
 
-    RT_LOG(RT_LOG_WARNING, "stream_id=%u, exception_task_id=%u, retCode=%#x,[%s]",
-        streamId, exceptionTaskId, rtErrCode, retDes);
+    RT_LOG(RT_LOG_WARNING, "stream_id=%u, exposed_stream_id=%u, exception_task_id=%u, retCode=%#x,[%s]",
+        streamId, exposedStreamId, exceptionTaskId, rtErrCode, retDes);
 
     TaskFailCallBackNotify(&exceptionInfo);
     if (exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName != nullptr) {
@@ -1081,6 +1083,8 @@ static void RegWaitAsyncCpCompleteFunc(const std::vector<rtChipType_t> &chipType
         waitAsyncCpCompleteFunc[TS_TASK_TYPE_KERNEL_AIVEC] = &WaitAsyncCopyCompleteForDavinciTask;
         waitAsyncCpCompleteFunc[TS_TASK_TYPE_KERNEL_AICORE] = &WaitAsyncCopyCompleteForDavinciTask;
         waitAsyncCpCompleteFunc[TS_TASK_TYPE_MULTIPLE_TASK] = &WaitAsyncCopyCompleteForDavinciMultipleTask;
+        waitAsyncCpCompleteFunc[TS_TASK_TYPE_MEMCPY] = &WaitAsyncCopyCompleteForMemcpyTask;
+        waitAsyncCpCompleteFunc[TS_TASK_TYPE_TASK_SQE_UPDATE] = &WaitAsyncCopyCompleteForUpdateTask;
     }
 }
 

@@ -62,12 +62,10 @@ public:
     bool RegisterSocInfo(const rtSocInfo_t &conf);
     bool BatchRegSocInfo(const rtSocInfo_t *conf, size_t size);
     rtError_t GetSocInfo(const char_t *const socName, rtSocInfo_t &info);
-    rtError_t GetSocInfo(const rtSocType_t socType, rtSocInfo_t &info);
-    rtError_t GetSocInfo(rtChipType_t chipType, rtArchType_t archType, rtSocInfo_t &info);
 
-    bool RegisterDevInfo(const RtDevInfo &conf);
-    bool BatchRegDevInfo(const RtDevInfo *conf, size_t size);
-    rtError_t GetDevInfo(const char_t *socName, RtDevInfo &info);
+    bool RegisterDevInfo(const rtSocInfo_t &conf);
+    bool BatchRegDevInfo(const rtSocInfo_t *conf, size_t size);
+    rtError_t GetDevInfo(const char_t *socName, rtSocInfo_t &info);
 
     bool RegPlatformSoNameInfo(rtChipType_t chip, const std::string &soName);
     rtError_t GetPlatformSoName(rtChipType_t chip, std::string &soName);
@@ -77,6 +75,7 @@ public:
     bool IsSupportChipFeature(rtChipType_t chip, RtOptionalFeatureType f);
     bool RegDevProperties(const rtChipType_t chip, const DevProperties& properties);
     rtError_t GetDevProperties(const rtChipType_t chip, DevProperties& properties);
+    rtError_t SetDevProperties(const rtChipType_t chip, const DevProperties& properties);
     rtError_t GetAllDevProperties(std::unordered_map<rtChipType_t, DevProperties> &properties);
 
     bool RegDevInfoProcFunc(const rtChipType_t chip, const DevDynInfoProcFunc& func);
@@ -90,7 +89,7 @@ private:
     std::atomic<bool> isDestroy{false};
     std::mutex info_lock;
     mmRWLock_t devInfoLock;
-    std::vector<RtDevInfo> devInfos;
+    std::vector<rtSocInfo_t> devInfos;
     mmRWLock_t socInfoLock;
     std::vector<rtSocInfo_t> socInfos;
 
@@ -155,6 +154,9 @@ private:
 
 #define GET_DEV_PROPERTIES(chipType, properties) \
     cce::runtime::DevInfoManage::Instance().GetDevProperties((chipType), (properties))
+
+#define SET_DEV_PROPERTIES(chipType, properties) \
+    cce::runtime::DevInfoManage::Instance().SetDevProperties((chipType), (properties))
 
 #define GET_ALL_DEV_PROPERTIES(properties) \
     cce::runtime::DevInfoManage::Instance().GetAllDevProperties(properties)

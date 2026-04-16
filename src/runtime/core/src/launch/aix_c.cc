@@ -132,7 +132,8 @@ static rtError_t ConvertAsyncDmaForSoftWareSq(MemcpyAsyncTaskInfo * const cpyAsy
     Stream *updateStm = updateTask->stream;
     Driver * const curDrv = updateStm->Device_()->Driver_();
     if (updateStm->GetSqBaseAddr() == 0ULL) {
-        error = updateStm->AllocSoftwareSqAddr(CAPTURE_TASK_RESERVED_NUM + Runtime::macroValue_.expandStreamRsvTaskNum);
+        error = updateStm->AllocSoftwareSqAddr(
+            CAPTURE_TASK_RESERVED_NUM + updateStm->Device_()->GetDevProperties().expandStreamRsvTaskNum);
         COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "AllocSoftwareSqAddr failed, device_id=%d, stream_id=%d, retCode=%#x.",
             updateStm->Device_()->Id_(), updateStm->Id_(), static_cast<uint32_t>(error));
     }
@@ -296,8 +297,8 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     AicTaskInit(kernelTask, kernelType, static_cast<uint16_t>(coreDim), flag, &taskCfg, false);
     // for simt
     error = CheckDynSizeValid(kernelTask, registeredKernel);
-    ERROR_RETURN_MSG_INNER(error, "Failed to check SimtSmSize, stream_id=%d, retCode=%#x.", stm->Id_(),
-        static_cast<uint32_t>(error));
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "check simtSmSize failed, stream_id=%d, kernel_name=%s, retCode=%#x.",
+        stm->Id_(), registeredKernel->Name_().c_str(), static_cast<uint32_t>(error));
     error = static_cast<DavidStream *>(dstStm)->LoadArgsInfo(argsInfo, useArgPool, &result);
     ERROR_RETURN_MSG_INNER(error, "Failed to load args, stream_id=%d, useArgPool=%u, retCode=%#x.",
         stm->Id_(), useArgPool, static_cast<uint32_t>(error));
@@ -331,7 +332,7 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d submit task failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
     stm->StreamUnLock();
-    SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), kernelTask->taskSn);
+    SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), kernelTask->taskSn);
     rt->PutProgram(prog);
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "kernel launch submit fail, stream_id=%d, retCode=%#x.",
@@ -406,8 +407,8 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
     }
     AicTaskInit(kernelTask, kernelType, static_cast<uint16_t>(coreDim), flag, &taskCfg, false);
     error = CheckDynSizeValid(kernelTask, registeredKernel);
-    ERROR_RETURN_MSG_INNER(error, "Failed to check SimtSmSize, stream_id=%d, retCode=%#x.",
-        stm->Id_(), static_cast<uint32_t>(error));
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "check simtSmSize failed, stream_id=%d, kernel_name=%s, retCode=%#x.",
+        stm->Id_(), name.c_str(), static_cast<uint32_t>(error));
     error = static_cast<DavidStream *>(dstStm)->LoadArgsInfo(argsInfo, useArgPool, &result);
     ERROR_RETURN_MSG_INNER(error, "Failed to load args, stream_id=%d, useArgPool=%u, retCode=%#x.",
         stm->Id_(), useArgPool, static_cast<uint32_t>(error));
@@ -419,7 +420,7 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
     aicTask->funcAddr = addr1;
     aicTask->funcAddr1 = addr2;
     RT_LOG(RT_LOG_INFO, "stream_id=%d, kernel_name=%s, kernelType=%u, funcType=%u, "
-           "arg_size=%u, mixType=%u, taskRation=%u, kernelVfType=%u, dynamicSmSize=%u, addr1=0x%llx, addr2=0x%llx, "
+           "arg_size=%u, mixType=%hhu, taskRation=%u, kernelVfType=%u, dynamicSmSize=%u, addr1=0x%llx, addr2=0x%llx, "
            "flag=%u, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%u.",
            stm->Id_(), name.c_str(), kernelType, funcType, argsInfo->argsSize, mixType, taskRation,
            kernelVfType, aicTask->dynamicShareMemSize, addr1, addr2, flag, aicTask->comm.kernelFlag, aicTask->qos,
@@ -439,7 +440,7 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
         static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
     stm->StreamUnLock();
-    SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), kernelTask->taskSn);
+    SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), kernelTask->taskSn);
     rt->PutProgram(prog);
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "kernel launch submit fail, stream_id=%d, retCode=%#x.", stm->Id_(),
@@ -517,8 +518,8 @@ rtError_t StreamLaunchKernelV2(Kernel * const kernel, const uint32_t coreDim, St
     AicTaskInitByExtendAgrs(kernelTask, kernelType, coreDim, extendAgrs);
 
     error = CheckDynSizeValid(kernelTask, kernel);
-    ERROR_RETURN_MSG_INNER(error, "Failed to SetSimtSmSize, stream_id=%d, retCode=%#x.",
-        stm->Id_(), static_cast<uint32_t>(error));
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "check simtSmSize failed, stream_id=%d, kernel_name=%s, retCode=%#x.",
+        stm->Id_(), kernel->Name_().c_str(), static_cast<uint32_t>(error));
     error = static_cast<DavidStream *>(dstStm)->LoadArgsInfo(argsInfo, useArgPool, &result);
     ERROR_RETURN_MSG_INNER(error, "Failed to load args, stream_id=%d, useArgPool=%u, retCode=%#x.",
         stm->Id_(), useArgPool, static_cast<uint32_t>(error));
@@ -529,11 +530,11 @@ rtError_t StreamLaunchKernelV2(Kernel * const kernel, const uint32_t coreDim, St
     aicTask->funcAddr1 = kernelPc2;
     SetArgsAix(argsInfo, kernelTask, &result);
 
-    RT_LOG(RT_LOG_INFO, "stream_id=%d, kernel_name=%s, kernelType=%u, funcType=%u, arg_size=%u, "
+    RT_LOG(RT_LOG_INFO, "stream_id=%d, kernel_name=%s, kernelType=%u, funcType=%u, arg_size=%u, mixType=%hhu, "
         "coreDim=%u, taskRation=%u, kernelVfType=%u, dynamicSmSize=%u, addr1=0x%llx, addr2=0x%llx, "
         "kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%u, "
         "groupDim=%u, groupBlockDim=%u.",
-        stm->Id_(), kernel->Name_().c_str(), kernelType, kernel->GetFuncType(), argsInfo->argsSize,
+        stm->Id_(), kernel->Name_().c_str(), kernelType, kernel->GetFuncType(), argsInfo->argsSize, mixType,
         coreDim, kernel->GetTaskRation(), kernel->KernelVfType_(),
         aicTask->dynamicShareMemSize, kernelPc1, kernelPc2, aicTask->comm.kernelFlag, aicTask->qos,
         aicTask->partId, aicTask->schemMode, aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex,
@@ -554,7 +555,7 @@ rtError_t StreamLaunchKernelV2(Kernel * const kernel, const uint32_t coreDim, St
         static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
     stm->StreamUnLock();
-    SET_THREAD_TASKID_AND_STREAMID(dstStm->Id_(), kernelTask->taskSn);
+    SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), kernelTask->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "kernel launch submit fail, stream_id=%d, retCode=%#x.", stm->Id_(),
         static_cast<uint32_t>(error));

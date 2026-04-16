@@ -15,10 +15,10 @@
 namespace cce {
 namespace runtime {
 static constexpr rtSocInfo_t CHIP_MINI_V3_SOC_INFO[] = {
-    {SOC_ASCEND310B1, CHIP_MINI_V3, ARCH_V300, "Ascend310B1"},
-    {SOC_ASCEND310B2, CHIP_MINI_V3, ARCH_V300, "Ascend310B2"},
-    {SOC_ASCEND310B3, CHIP_MINI_V3, ARCH_V300, "Ascend310B3"},
-    {SOC_ASCEND310B4, CHIP_MINI_V3, ARCH_V300, "Ascend310B4"},
+    {CHIP_MINI_V3, "Ascend310B1"},
+    {CHIP_MINI_V3, "Ascend310B2"},
+    {CHIP_MINI_V3, "Ascend310B3"},
+    {CHIP_MINI_V3, "Ascend310B4"},
 };
 
 BATCH_REGISTER_SOC_INFO(CHIP_MINI_V3_SOC_INFO, sizeof(CHIP_MINI_V3_SOC_INFO) / sizeof(rtSocInfo_t));
@@ -84,6 +84,7 @@ static constexpr uint32_t KERNEL_CUSTOM_STACK_SIZE_MAX = 7864320U; // 7680KB
 static const DevProperties CHIP_MINI_V3_PROPERTIES = {
     .engineType = "STARS",
     .isStars = true,
+    .isStarsV2 = false,
     .pthreadStackSize = PTHREAD_STACK_SIZE,
     .eventWaitTimeout = EventWaitTimeoutType::SET_OP_WAIT_TIMEOUT_CONFIG,
     .tsCount = 1U,
@@ -111,7 +112,6 @@ static const DevProperties CHIP_MINI_V3_PROPERTIES = {
     .memInfoType = RT_MEM_INFO_TYPE_DDR_SIZE,
     .taskPrefetchCount = PREFETCH_CNT_8,
     .maxAllocHugeStreamNum = DEFAULT,
-    .resetMaxModelNum = NUM_RESET_WITH_DRIVER,
     .reduceAicNum = false,
     .timeoutUpdateMethod = TimeoutUpdateMethod::DEFAULT_METHOD,
     .hugePolicyFlag = TS_4G_CONTIGUOUS_PHY,
@@ -158,7 +158,7 @@ static const DevProperties CHIP_MINI_V3_PROPERTIES = {
     .checkArchVersionCompatibility = CheckArchVersionCompatibility::Arch_Version_Compat_DEFAULT,
     .dcacheLockMixType = DcacheLockMixType::DCACHE_LOCK_MIX_TYPE_FROM_DEFAULT,
     .kernelFuncType = KernelFuncType::Kernel_FUC_TYPE_OTHER_AICORE,
-    .taskPoolSizeFromMacroValue = false,
+    .taskPoolSizeFromRtsqDepth = false,
     .taskPoolSize = 0U,
     .getTsMemTypeMethod = GetTsMemTypeMethod::GET_TS_MEM_TYPE_JUDGE_FROM_DRIVER,
     .enabledTSNum = ENABLED_TS_NUM_1,
@@ -181,6 +181,22 @@ static const DevProperties CHIP_MINI_V3_PROPERTIES = {
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
     .hostAtomicCapabilities = {},
     .p2pAtomicCapabilities = {},
+    .maxPersistTaskNum = 65535U,
+    .maxSupportTaskNum = 2000000U,
+    .stubEventCount = 65536U,
+    .maxReportTimeoutCnt = 360,
+    .rtcqDepth = 0U,
+    .baseAicpuStreamId = 1024U,
+    .expandStreamRsvTaskNum = 0U,
+    .expandStreamSqDepthAdapt = 0U,
+    .expandStreamAdditionalSqeNum = 0U,
+    .rsvAicpuStreamNum = 0U,
+    .maxPhysicalStreamNum = 480U,
+    .maxAllocStreamNum = 480U,
+    .rtsqDepth = 2048U,
+    .maxTaskNumPerStream = 2010U,
+    .maxTaskNumPerHugeStream = 0U,
+    .rtsqReservedTaskNum = 38U,
 };
 REGISTER_DEV_PROPERTIES(CHIP_MINI_V3, CHIP_MINI_V3_PROPERTIES);
 }

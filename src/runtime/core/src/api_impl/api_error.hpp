@@ -296,8 +296,6 @@ public:
     rtError_t SnapShotProcessRestore() override;
     rtError_t SnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void *args) override;
     rtError_t SnapShotCallbackUnregister(rtSnapShotStage stage, rtSnapShotCallBack callback) override;
-    rtError_t DeviceGetStreamlist(int32_t devId, rtStreamlistType_t type, rtStreamlist_t *stmList) override;
-    rtError_t DeviceGetModelList(int32_t devId, rtModelList_t *mdlList) override;
     rtError_t DeviceGetStreamPriorityRange(int32_t * const leastPriority, int32_t * const greatestPriority) override;
     rtError_t GetDeviceInfo(const uint32_t deviceId, const int32_t moduleType, const int32_t infoType,
         int64_t * const val) override;
@@ -324,7 +322,7 @@ public:
         int64_t * const val) override;
     rtError_t GetDeviceCapability(const int32_t deviceId, const int32_t moduleType, const int32_t featureType,
         int32_t * const val) override;
-    rtError_t ModelCheckArchVersion(const char_t *omArchVersion, const rtArchType_t archType) override;
+    rtError_t ModelCheckArchVersion(const char_t *omsocVersion) override;
     rtError_t CheckArchCompatibility(const char_t *socVersion, const char_t *omSocVersion, int32_t *canCompatible) override;
     rtError_t DeviceStatusQuery(const uint32_t devId, rtDeviceStatus *deviceStatus) override;
     rtError_t GetFaultEvent(const int32_t deviceId, rtDmsEventFilter *filter, rtDmsFaultEvent *dmsEvent,
@@ -391,7 +389,6 @@ public:
     rtError_t GetFreeStreamNum(uint32_t * const streamCount) override;
     rtError_t GetAvailEventNum(uint32_t * const eventCount) override;
     rtError_t GetTaskIdAndStreamID(uint32_t * const taskId, uint32_t * const streamId) override;
-    rtError_t GetMaxModelNum(uint32_t * const maxModelCount) override;
 
     rtError_t IpcSetMemoryName(const void * const ptr, const uint64_t byteCount, char_t * const name,
         const uint32_t len, const uint64_t flags) override;
@@ -404,8 +401,6 @@ public:
 
     rtError_t SetIpcNotifyPid(const char_t * const name, int32_t pid[], const int32_t num) override;
     rtError_t SetIpcMemPid(const char_t * const name, int32_t pid[], const int32_t num) override;
-    rtError_t GetAiCoreCount(uint32_t * const aiCoreCnt) override;
-    rtError_t GetAiCpuCount(uint32_t * const aiCpuCnt) override;
     rtError_t SetDeviceSatMode(const rtFloatOverflowMode_t floatOverflowMode) override;
     rtError_t GetDeviceSatMode(rtFloatOverflowMode_t * const floatOverflowMode) override;
     rtError_t GetDeviceSatModeForStream(Stream * const stm, rtFloatOverflowMode_t * const floatOverflowMode) override;
@@ -523,6 +518,8 @@ public:
     rtError_t UnSubscribeReport(const uint64_t threadId, Stream * const stm) override;
     rtError_t GetRunMode(rtRunMode * const runMode) override;
     rtError_t GetAicpuDeploy(rtAicpuDeployType_t * const deployType) override;
+    rtError_t GetAiCoreCount(uint32_t * const aiCoreCnt) override;
+    rtError_t GetAiCpuCount(uint32_t * const aiCpuCnt) override;
     rtError_t LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData) override;
     rtError_t XpuProfilingCommandHandle(uint32_t type, void *data, uint32_t len) override;
     // stream label func

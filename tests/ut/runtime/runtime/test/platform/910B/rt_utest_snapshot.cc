@@ -19,6 +19,7 @@
 #include "rts_snapshot.h"
 #include "global_state_manager.hpp"
 #include "api_decorator.hpp"
+#include "snapshot_process_helper.hpp"
 #undef private
 #undef protected
 
@@ -351,6 +352,18 @@ TEST_F(SnapshotTest, GetPoolIndex_AfterAlloc) {
     EXPECT_GE(poolIndex, 0U);
 }
 
+TEST_F(SnapshotTest, SaveModelDataInfoToList) {
+    PlainProgram prog;
+    prog.SetKernelRegType(RT_KERNEL_REG_TYPE_CPU);
+    rtFuncHandle funcHandle = nullptr;
+    funcHandle = nullptr;
+    auto error = rtsRegisterCpuFunc(&prog, "RunCpuKernel", "Abs", &funcHandle);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    EXPECT_EQ(true, funcHandle != nullptr);
+    error = Runtime::Instance()->SaveModelDataInfoToList(&prog);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
 TEST_F(SnapshotTest, SnapShotProcessRestore1)
 {
     rtContext_t ctx;
@@ -411,7 +424,7 @@ TEST_F(SnapshotTest, SnapShotProcessRestore3)
     captureModel->context_ = curCtx;
     captureModel->isSoftwareSqEnable_ = true;
     captureModel->modelType_ = ModelType::RT_MODEL_CAPTURE_MODEL;
-    captureModel->captureModelStatus_ = RtCaptureModelStatus::RT_CAPTURE_MODEL_STATUS_READY;
+    captureModel->captureModelStatus_ = RtCaptureModelStatus::READY;
     captureModel1->modelType_ = ModelType::RT_MODEL_NORMAL;
     captureModel1->context_ = curCtx;
     curCtx->models_.push_back(captureModel1);
@@ -439,4 +452,18 @@ TEST_F(SnapshotTest, SnapShotProcessRestore3)
     captureModel->ModelRemoveStream(stm);
     delete captureModel;
     delete captureModel1;
+}
+
+TEST_F(SnapshotTest, SnapShotProcessRestore4)
+{
+    MOCKER_CPP(&SnapShotDeviceRestore).stubs()
+        .will(returnValue(RT_ERROR_NONE))
+        .then(returnValue(RT_ERROR_DRV_NOT_SUPPORT));
+    MOCKER_CPP(&SnapShotResourceRestore).stubs()
+        .will(returnValue(RT_ERROR_DRV_NOT_SUPPORT));  
+    rtError_t error = ContextManage::SnapShotProcessRestore();
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    error = ContextManage::SnapShotProcessRestore();
+    EXPECT_EQ(error, RT_ERROR_DRV_NOT_SUPPORT);
 }

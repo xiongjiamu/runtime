@@ -34,7 +34,6 @@
 #include "ctrl_stream.hpp"
 #include "runtime.hpp"
 #include "runtime_keeper.h"
-#include "config.hpp"
 #include "mockcpp/mockcpp.hpp"
 #include "uma_arg_loader.hpp"
 #include "driver/ascend_hal.h"
@@ -55,6 +54,9 @@
 #include "stub_task.hpp"
 #include "task_info.hpp"
 #include "printf.hpp"
+#include "cmo_task.h"
+#include "stream_task.h"
+#include "task_info.h"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -1153,7 +1155,6 @@ TEST_F(TaskTest, stars_stream_activate_sqe)
     rtError_t error;
     rtStream_t stream = NULL;
     uint32_t event_id = 0;
-    (void)rtSetSocVersion("AS31XM1X");
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -1165,6 +1166,7 @@ TEST_F(TaskTest, stars_stream_activate_sqe)
     rtStarsStreamActiveFcPara_t fcPara = {};
     error = InitFuncCallParaForStreamActiveTask(&task, fcPara, CHIP_MINI_V3);
     rtStreamDestroy(stream);
+    ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
 }
 
 TEST_F(TaskTest, stars_ph_sqe)
@@ -1368,12 +1370,13 @@ TEST_F(TaskTest, do_complete_success)
     error = rtStreamCreate((rtStream_t *)&taskStream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     InitByStream(&task, taskStream);
-    EventResetTaskInit(&task, nullptr, false, -1);
+    Event event(dev_, 0, ctx_);
+    EventResetTaskInit(&task, &event, false, -1);
 
-    rtSocType_t socType = rtInstance->GetSocType();
-    rtInstance->SetSocType(SOC_ASCEND910B1);
+    std::string socVersion = rtInstance->GetSocVersion();
+    rtInstance->SetSocVersion("Ascend910B1");
     Complete(&task, 0);
-    rtInstance->SetSocType(socType);
+    rtInstance->SetSocVersion(socVersion);
 }
 
 TEST_F(TaskTest, kernel_task_async_copy_wait)
@@ -2256,38 +2259,6 @@ TEST_F(TaskTest, DoCompleteSuccess_1)
     delete device;
 }
 
-TEST_F(TaskTest, TryAgainAlloc)
-{
-    RawDevice *device = new RawDevice(0);
-    MOCKER_CPP(&Stream::CheckASyncRecycle).stubs().will(returnValue(false));
-
-    device->Init();
-    EXPECT_NE(device->engine_, nullptr);
-    MOCKER_CPP_VIRTUAL(device->engine_, &Engine::WakeUpRecycleThread).stubs();
-
-    Stream *stream = new Stream(device, 0);
-    stream->Setup();
-
-    MOCKER_CPP(&TaskAllocator::AllocId).stubs().will(returnValue(-1)).then(returnValue(0));
-    rtError_t error = RT_ERROR_NONE;
-    TaskInfo *task = device->GetTaskFactory()->Alloc(stream, TS_TASK_TYPE_MEMCPY, error);
-    EXPECT_NE(task, nullptr);
-    InitByStream(task, stream);
-    MemcpyAsyncTaskInitV1(task, nullptr, RT_MEMCPY_HOST_TO_DEVICE);
-    MemcpyAsyncTaskInfo *memcpyAsyncTsk = &task->u.memcpyAsyncTaskInfo;
-
-    NpuDriver drv;
-    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::GetRunMode).stubs().will(returnValue((uint32_t)1));  // RT_RUN_MODE_ONLINE
-
-    task->errorCode = 0;
-    memcpyAsyncTsk->copyType = RT_MEMCPY_DIR_H2D;
-    Complete(task, 0);
-    device->GetTaskFactory()->Recycle(task);
-
-    delete stream;
-    delete device;
-}
-
 TEST_F(TaskTest, SetStreamModeTask)
 {
     TaskInfo tsk = {};
@@ -2995,4 +2966,45 @@ TEST_F(TaskTest, ConstructUpdateTaskTest)
     ToCommand(&updateTask, &command);
     TaskUnInitProc(&task);
     TaskUnInitProc(&updateTask);
+}
+
+TEST_F(TaskTest, WaitAsyncCopyCompleteForUpdateTask)
+{
+    TaskInfo task = {};
+    rtError_t error;
+    Stream *taskStream = NULL;
+    NpuDriver drv;
+
+    error = rtStreamCreate((rtStream_t *)&taskStream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    InitByStream(&task, taskStream);
+    AicTaskInit(&task, 0, 1, 0, nullptr);
+    EXPECT_EQ(task.u.aicTaskInfo.comm.dim, 1U);
+
+    Handle hdl;
+    RawDevice *device = new RawDevice(0);
+    device->driver_ = &drv;
+    memset_s(&hdl, sizeof(Handle), '\0', sizeof(Handle));
+    CpyHandle cpyHdl;
+    H2DCopyMgr *argAllocator = new (std::nothrow)
+        H2DCopyMgr(device, 10, 1024U, 1024U, BufferAllocator::LINEAR, COPY_POLICY_ASYNC_PCIE_DMA);
+    hdl.kerArgs = argAllocator->AllocDevMem();
+    hdl.argsAlloc = argAllocator;
+    hdl.freeArgs = true;
+    SetArgs(&task, nullptr, 0, &hdl);
+
+    TaskInfo updateTask = {};
+    InitByStream(&updateTask, stream_);
+    SqeUpdateTaskInit(&updateTask, &task, &hdl);
+
+    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::MemCopyAsyncWaitFinish).stubs().will(returnValue(RT_ERROR_NONE));
+    WaitAsyncCopyCompleteForUpdateTask(&updateTask);
+    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::MemCopyAsyncWaitFinishEx).stubs().will(returnValue(RT_ERROR_DRV_MEMORY));
+    WaitAsyncCopyCompleteForUpdateTask(&updateTask);
+    SetArgs(&task, nullptr, 0, nullptr);
+
+    delete argAllocator;
+    delete device;
+    GlobalMockObject::verify();
 }

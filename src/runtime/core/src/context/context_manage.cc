@@ -107,7 +107,8 @@ rtError_t ContextManage::DeviceQuery(const int32_t devId, const uint32_t step, c
     const uint64_t startTime = (static_cast<uint64_t>(startTv.tv_sec) * RT_MS_PER_S) +
                                (static_cast<uint64_t>(startTv.tv_usec) / RT_US_TO_MS);
     rtError_t error = RT_ERROR_CONTEXT_NULL;
-    const ReadProtect wp(&g_ctxMan.GetSetRwLock());
+    const ReadProtect rp(&g_ctxMan.GetSetRwLock());
+    COND_RETURN_WITH_NOLOG(g_ctxMan.GetSetObj().empty(), RT_ERROR_NONE);
     bool flag = true;
     while (flag) {
         uint32_t status;
@@ -332,7 +333,7 @@ void ContextManage::DeviceSetFaultType(const uint32_t devId, DeviceFaultType dev
     return;
 }
 
-void ContextManage::DeviceGetStreamlist(int32_t devId, rtStreamlistType_t type, rtStreamlist_t *stmList)
+void ContextManage::DeviceGetStreamlist(int32_t devId, rtStreamlistType_t type, StreamList_t *stmList)
 {
     RT_LOG(RT_LOG_INFO, "start");
     const ReadProtect rp(&(g_ctxMan.GetSetRwLock()));
@@ -343,7 +344,7 @@ void ContextManage::DeviceGetStreamlist(int32_t devId, rtStreamlistType_t type, 
     }
 }
 
-void ContextManage::DeviceGetModelList(int32_t devId, rtModelList_t *mdlList)
+void ContextManage::DeviceGetModelList(int32_t devId, ModelList_t *mdlList)
 {
     RT_LOG(RT_LOG_INFO, "start");
     const ReadProtect rp(&(g_ctxMan.GetSetRwLock()));
@@ -459,7 +460,7 @@ rtError_t ContextManage::SinkTaskMemoryBackup(const int32_t devId)
 
 rtError_t ContextManage::ModelBackup(const int32_t devId)
 {
-    auto mdlList = std::make_unique<rtModelList_t>();
+    auto mdlList = std::make_unique<ModelList_t>();
     NULL_PTR_RETURN(mdlList, RT_ERROR_MEMORY_ALLOCATION);
     DeviceGetModelList(devId, mdlList.get());
     COND_RETURN_DEBUG((mdlList->mdlNum == 0U),
@@ -488,7 +489,7 @@ rtError_t ContextManage::ModelBackup(const int32_t devId)
 
 rtError_t ContextManage::ModelRestore(const int32_t devId)
 {
-    auto mdlList = std::make_unique<rtModelList_t>();
+    auto mdlList = std::make_unique<ModelList_t>();
     NULL_PTR_RETURN(mdlList, RT_ERROR_MEMORY_ALLOCATION);
     DeviceGetModelList(devId, mdlList.get());
     COND_RETURN_DEBUG((mdlList->mdlNum == 0U),
