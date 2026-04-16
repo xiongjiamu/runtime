@@ -275,6 +275,7 @@ rtError_t Module::GetPrefetchCnt(const Kernel * const kernelIn, uint32_t &icache
             break;
         case RT_KERNEL_ATTR_TYPE_VECTOR:
             prefetchMaxSize = aivectorIcachePrefetchSizeMax;
+            break;
         case RT_KERNEL_ATTR_TYPE_MIX:
             prefetchMaxSize = aicoreIcachePrefetchSizeMax;
             break;
@@ -327,6 +328,7 @@ rtError_t Module::GetPrefetchCnt(const Kernel * const kernelIn, uint32_t &icache
             break;
         case RT_KERNEL_ATTR_TYPE_VECTOR:
             prefetchMaxSize1 = aivectorIcachePrefetchSizeMax;
+            break;
         case RT_KERNEL_ATTR_TYPE_MIX:
             prefetchMaxSize1 = aicoreIcachePrefetchSizeMax;
             prefetchMaxSize2 = aivectorIcachePrefetchSizeMax;

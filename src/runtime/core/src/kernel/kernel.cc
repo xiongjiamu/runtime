@@ -17,7 +17,7 @@
 
 namespace cce {
 namespace runtime {
-Kernel::KernelKernel(const char_t * const kernelName, const uint64_t key, Program * const prog,
+Kernel::Kernel(const char_t * const kernelName, const uint64_t key, Program * const prog,
     rtKernelAttrType kernelAttrType, const uint32_t funcOffset1, const uint32_t funcOffset2,
     const uint8_t mixType, const uint32_t taskRation, const uint32_t funcType)
     : name_(kernelName), program_(prog), kernelAttrType_(kernelAttrType), stubFun_(nullptr),  tilingKey_(key),
@@ -339,6 +339,7 @@ rtError_t GetPrefetchCntAndMixTypeWithKernel(const Kernel * const kernelPtr,
             break;
         case RT_KERNEL_ATTR_TYPE_VECTOR:
             prefetchMaxSize1 = aivectorIcachePrefetchSizeMax;
+            break;
         case RT_KERNEL_ATTR_TYPE_MIX:
             prefetchMaxSize1 = aicoreIcachePrefetchSizeMax;
             prefetchMaxSize2 = aivectorIcachePrefetchSizeMax;
