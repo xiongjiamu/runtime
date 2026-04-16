@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
@@ -10,7 +10,7 @@
 
 #include "api_c.h"
 #include "api.hpp"
-#include "internal.h"
+#include "api_handle_guard.h"
 #include "osal.hpp"
 #include "thread_local_container.hpp"
 #include "notify.hpp"
@@ -51,11 +51,11 @@ rtError_t rtsEventCreate(rtEvent_t *evt, uint64_t flag)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtsEventCreate);
-    Event *realEvent = nullptr;
-    const rtError_t error = apiInstance->EventCreate(&realEvent, flag);
+    const rtError_t error = apiInstance->EventCreate(RtPtrToPtr<Event **>(evt), flag);
     TIMESTAMP_END(rtsEventCreate);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    *evt = reinterpret_cast<rtEvent_t>(realEvent->GetInnerHandle());
+    Event *realEvent = RtPtrToPtr<Event *>(*evt);
+    *evt = ExportEmbeddedHandle<rtEvent_t>(realEvent);
     return ACL_RT_SUCCESS;
 }
 
@@ -69,10 +69,10 @@ rtError_t rtsEventCreateEx(rtEvent_t *evt, uint64_t flag)
     }
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Event *realEvent = nullptr;
-    const rtError_t error = apiInstance->EventCreateEx(&realEvent, flag);
+    const rtError_t error = apiInstance->EventCreateEx(RtPtrToPtr<Event **>(evt), flag);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    *evt = reinterpret_cast<rtEvent_t>(realEvent->GetInnerHandle());
+    Event *realEvent = RtPtrToPtr<Event *>(*evt);
+    *evt = ExportEmbeddedHandle<rtEvent_t>(realEvent);
     return ACL_RT_SUCCESS;
 }
 
@@ -153,11 +153,11 @@ rtError_t rtsNotifyCreate(rtNotify_t *notify, uint64_t flag)
     
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Notify *realNotify = nullptr;
-    const rtError_t error = apiInstance->NotifyCreate(deviceId, &realNotify, flag);
+    const rtError_t error = apiInstance->NotifyCreate(deviceId, RtPtrToPtr<Notify **>(notify), flag);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    *notify = reinterpret_cast<rtNotify_t>(realNotify->GetInnerHandle());
+    Notify *realNotify = RtPtrToPtr<Notify *>(*notify);
+    *notify = ExportEmbeddedHandle<rtNotify_t>(realNotify);
     return ACL_RT_SUCCESS;
 }
 
@@ -225,7 +225,7 @@ rtError_t rtsNotifyGetExportKey(rtNotify_t notify, char_t *key,  uint32_t len, u
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    RT_GET_AND_VALIDATE_OBJECT(notify, Notify, notifyPtr);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(notify, Notify, notifyPtr);
     const rtError_t error = apiInstance->IpcSetNotifyName(notifyPtr, key, len, flag);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
