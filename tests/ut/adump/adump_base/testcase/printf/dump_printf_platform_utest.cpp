@@ -87,3 +87,48 @@ TEST_F(DumpPrintfPlatformUtest, Test_GetStreamSynchronizeTimeout_Non950)
     setenv("ADX_LLT_SOC_VERSION", "Ascend910B", 1);
     EXPECT_EQ(GetStreamSynchronizeTimeout(), 60000U);
 }
+
+TEST_F(DumpPrintfPlatformUtest, Test_AdxIsAscend950_RtGetSocVersionFail)
+{
+    setenv("ADX_LLT_SOC_VERSION", "", 1);
+    MOCKER_CPP(&rtGetSocVersion).stubs().will(returnValue(RT_ERROR_GENERIC));
+    EXPECT_EQ(AdxIsAscend950(), false);
+}
+
+TEST_F(DumpPrintfPlatformUtest, Test_AdxIsAscend950_PartialMatch)
+{
+    setenv("ADX_LLT_SOC_VERSION", "Ascend95", 1);
+    EXPECT_EQ(AdxIsAscend950(), false);
+}
+
+TEST_F(DumpPrintfPlatformUtest, Test_AdxIsAscend950_DifferentPrefix)
+{
+    setenv("ADX_LLT_SOC_VERSION", "Ascend910", 1);
+    EXPECT_EQ(AdxIsAscend950(), false);
+}
+
+TEST_F(DumpPrintfPlatformUtest, Test_EnableSimtDump_ExactThreshold)
+{
+    size_t threshold = AdxGetBlockNum() * (1024U * 1024U);
+    EXPECT_EQ(AdxEnableSimtDump(threshold), false);
+}
+
+TEST_F(DumpPrintfPlatformUtest, Test_EnableSimtDump_LargeWorkspace)
+{
+    setenv("ADX_LLT_SOC_VERSION", "Ascend950PR_9599", 1);
+    EXPECT_EQ(AdxEnableSimtDump(1024U * 1024U * 500U), true);
+}
+
+TEST_F(DumpPrintfPlatformUtest, Test_GetCoreTypeIDOffset_MultipleCalls)
+{
+    setenv("ADX_LLT_SOC_VERSION", "Ascend950PR_9599", 1);
+    EXPECT_EQ(AdxGetCoreTypeIDOffset(), 72U);
+    EXPECT_EQ(AdxGetCoreTypeIDOffset(), 72U);
+}
+
+TEST_F(DumpPrintfPlatformUtest, Test_GetBlockNum_MultipleCalls)
+{
+    setenv("ADX_LLT_SOC_VERSION", "Ascend950PR_9599", 1);
+    EXPECT_EQ(AdxGetBlockNum(), 108U);
+    EXPECT_EQ(AdxGetBlockNum(), 108U);
+}
