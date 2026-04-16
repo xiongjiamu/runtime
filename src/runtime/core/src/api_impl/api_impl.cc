@@ -304,12 +304,12 @@ rtError_t ApiImpl::DevBinaryRegister(const rtDevBinary_t * const bin, Program **
 {
     Program *programPtr = nullptr;
 
-    const rtError_t error = Runtime::Instance()->ProgramRegister(bin, &programPtr);
+    rtError_t error = Runtime::Instance()->ProgramRegister(bin, &programPtr);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_WARNING, "register program failed, retCode=%#x", error);
         return error;
     } else {
-        ElfProgram * const elfProg = dynamic_cast<ElfProgram *>(prog);
+        ElfProgram * const elfProg = RtPtrToPtr<ElfProgram *>(prog);
         if (elfProg != nullptr) {
             error = elfProg->RegisterAllKernelCommon();
             ERROR_RETURN(error, "register kernel failed, retCode=%#x.", static_cast<uint32_t>(error));

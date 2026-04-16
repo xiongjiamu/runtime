@@ -1538,7 +1538,7 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
     }
 
     /* add kernel to runtime KernelTable */
-    error = kernelTable_.Add(kernelObj);
+    rtError_t error = kernelTable_.Add(kernelObj);
     ERROR_RETURN(error, "add kernel to kernel table failed, kernel_name=%s.", kernelObj->Name_().c_str());
     RT_LOG(RT_LOG_INFO, "kernel name=%s, mix type =%u, minStackSize1=%u, minStackSize2=%u.",
         kernelObj->Name_().c_str(), kernelObj->GetMixType(), kernelObj->GetMinStackSize1(),
