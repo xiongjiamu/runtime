@@ -30,7 +30,7 @@ rtError_t SubmitRdmaPiValueModifyTask(
     return RT_ERROR_NONE;
 }
 
-void ConstructSqeRdmaPiValueModifyTask(TaskInfo *taskInfo, rtStarsSqe_t *const command)
+void ConstructSqeRdmaPiValueModifyTask(const TaskInfo *taskInfo, rtStarsSqe_t *const command)
 {
     UNUSED(taskInfo);
     UNUSED(command);

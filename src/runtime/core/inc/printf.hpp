@@ -103,10 +103,10 @@ constexpr uint32_t RT_KERNEL_DFX_INFO_CORE_TYPE_AIC = 0U;
 constexpr uint32_t RT_KERNEL_DFX_INFO_CORE_TYPE_AIV = 1U;
 constexpr uint32_t RT_KERNEL_DFX_INFO_CORE_TYPE_SIMT = 2U;
 
-rtError_t InitPrintf(void *addr, const size_t blockSize, Driver *curDrv);
-rtError_t InitSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv);
-rtError_t ParsePrintf(void *addr, const size_t blockSize, Driver *curDrv);
-rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, const Device * const dev);
+rtError_t InitPrintf(const void *addr, const size_t blockSize, Driver *curDrv);
+rtError_t InitSimtPrintf(const void *addr, const size_t blockSize, Driver *curDrv);
+rtError_t ParsePrintf(const void *addr, const size_t blockSize, Driver *curDrv);
+rtError_t ParseSimtPrintf(const void *addr, const size_t blockSize, Driver *curDrv, const Device * const dev);
 } // runtime
 } // cce
  

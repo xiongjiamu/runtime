@@ -28,7 +28,7 @@ void GetRdmaTaskInfoFromFftsPlusTask (const rtFftsPlusTaskInfo_t *const fftsPlus
     const void *deviceDescAlignBuf, std::vector<uint64_t> &rdmaPiValueDeviceAddrVec);
 rtError_t SubmitRdmaPiValueModifyTask(
     Stream *const stm, const rtFftsPlusTaskInfo_t *const fftsPlusTaskInfo, const void *deviceDescAlignBuf);
-void ConstructSqeRdmaPiValueModifyTask(TaskInfo *taskInfo, rtStarsSqe_t *const command);
+void ConstructSqeRdmaPiValueModifyTask(const TaskInfo *taskInfo, rtStarsSqe_t *const command);
 void RdmaPiValueModifyTaskUnInit(TaskInfo *taskInfo);
 void PrintErrorInfoForRDMAPiValueModifyTask(TaskInfo *const taskInfo, const uint32_t devId);
 void PrintDfxInfoForRdmaPiValueModifyTask(const TaskInfo *taskInfo, const uint32_t devId);
