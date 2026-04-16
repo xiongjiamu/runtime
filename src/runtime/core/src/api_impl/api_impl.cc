@@ -312,7 +312,12 @@ rtError_t ApiImpl::DevBinaryRegister(const rtDevBinary_t * const bin, Program **
         ElfProgram * const elfProg = RtPtrToPtr<ElfProgram *>(programPtr);
         if (elfProg != nullptr) {
             error = elfProg->RegisterAllKernelCommon();
-            ERROR_RETURN(error, "register kernel failed, retCode=%#x.", static_cast<uint32_t>(error));
+            if (error != RT_ERROR_NONE) {
+                delete programPtr;
+                programPtr = nullptr;
+                RT_LOG(RT_LOG_ERROR, "register kernel failed, retCode=%#x.", static_cast<uint32_t>(error));
+                return error;
+            }
         }
         *prog = programPtr;
         return RT_ERROR_NONE;
@@ -362,7 +367,7 @@ rtError_t ApiImpl::DevBinaryUnRegister(Program * const prog)
     RT_LOG(RT_LOG_DEBUG, "unregister binary.");
     prog->Dereference();
     prog->SetUnRegisteringFlag();
-    Runtime::Instance()->PutProgram(prog, true);
+    // Runtime::Instance()->PutProgram(prog, true);
     return RT_ERROR_NONE;
 }
 
