@@ -39,6 +39,7 @@ TEST_F(DumpPrintfPlatformUtest, Test_DumpPrintfPlatform)
 
 TEST_F(DumpPrintfPlatformUtest, Test_Ascend950Platform)
 {
+    setenv("ADX_LLT_SOC_VERSION", "Ascend950PR_9599", 1);
     EXPECT_EQ(AdxIsAscend950(), true);
     EXPECT_EQ(AdxGetCoreTypeIDOffset(), 72U);
     EXPECT_EQ(AdxGetBlockNum(), 108U);
@@ -48,6 +49,7 @@ TEST_F(DumpPrintfPlatformUtest, Test_Ascend950Platform)
 
 TEST_F(DumpPrintfPlatformUtest, Test_EnableSimtDumpThreshold)
 {
+    setenv("ADX_LLT_SOC_VERSION", "Ascend950PR_9599", 1);
     size_t threshold = AdxGetBlockNum() * (1024U * 1024U);
     EXPECT_EQ(AdxEnableSimtDump(threshold - 1), false);
     EXPECT_EQ(AdxEnableSimtDump(threshold + 1), true);
