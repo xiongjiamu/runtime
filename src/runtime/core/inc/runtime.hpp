@@ -59,6 +59,10 @@ constexpr uint32_t RECYCLE_POOL_ISOLATION_WIDTH = 1;
 constexpr uint32_t LOG_SAVE_MODE_DEF_RUN = 33792U;
 
 constexpr uint32_t UB_POISON_ERROR_EVENT_ID = 0x81AF8009U;
+constexpr uint32_t UB_REMOTE_DATA_EXCEPTION = 0x81AF8610U;
+constexpr uint32_t UB_NETWORK_TIMEOUT = 0x81AF8612U;
+constexpr uint32_t UB_REMOTE_CONFIGURATION_ERROR = 0x81AF8613U;
+constexpr uint32_t UB_LOCAL_CONFIGURATION_ERROR = 0x81AF8614U;
 constexpr uint32_t HBM_ECC_NOTIFY_EVENT_ID = 0x80E18400U; // for ReadFaultEvent
 constexpr uint32_t HBM_ECC_EVENT_ID = 0x80E01801U;
 constexpr uint32_t L2_BUFFER_ECC_EVENT_ID = 0x80CD8008U;
@@ -932,6 +936,7 @@ private:
     rtError_t GetEnvPath(std::string &binaryPath) const;
     rtError_t GetDcacheLockMixOpPath(std::string &dcacheLockMixOpPath) const;
     void ReportHBMRasProc();
+    void ReportUBRasProc(bool &printLogFlag);
     void ProcHBMRas(const uint32_t devId);
     void ReportPageFaultProc();
     void ProcPageFault(Device * const device, const uint32_t value);
