@@ -544,6 +544,65 @@ TEST_F(BinaryLoaderTest, TestLoadFromFileWithNoPrintfError)
     DeleteFile(jsonFile);
 }
 
+TEST_F(BinaryLoaderTest, TestParseDebugOptions_NoDebugOptionsField)
+{
+    std::string file = "llt/ace/npuruntime/runtime/ut/runtime/test/data/elf.o";
+    std::string jsonFile = "llt/ace/npuruntime/runtime/ut/runtime/test/data/elf.json";
+    std::string content = "{\"binFileName\":\"test_kernel\",\"binFileSuffix\":\".o\",\"blockDim\":40,\"coreType\":\"VectorCore\",\"deterministic\":\"ignore\",\"intercoreSync\":0,\"kernelName\":\"test_kernel\",\"magic\":\"RT_DEV_BINARY_MAGIC_ELF\",\"memoryStamping\":[],\"opParaSize\":0,\"parameters\":[null,null],\"sha256\":\"23673556afa3860402a84eda043f19ffbd350a39a08ac94635dbbfeb35a2024d\"}";
+    CreateFile(jsonFile, content);
+    MOCKER_CPP(&Program::Register).stubs().will(returnValue(RT_ERROR_NONE));
+    BinaryLoader binaryLoader(file.c_str(), nullptr);
+    Program *prog;
+    rtError_t ret = binaryLoader.Load(&prog);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    delete prog;
+    DeleteFile(jsonFile);
+}
+
+TEST_F(BinaryLoaderTest, TestParseDebugOptions_EmptyString)
+{
+    std::string file = "llt/ace/npuruntime/runtime/ut/runtime/test/data/elf.o";
+    std::string jsonFile = "llt/ace/npuruntime/runtime/ut/runtime/test/data/elf.json";
+    std::string content = "{\"binFileName\":\"test_kernel\",\"binFileSuffix\":\".o\",\"blockDim\":40,\"coreType\":\"VectorCore\",\"deterministic\":\"ignore\",\"intercoreSync\":0,\"kernelName\":\"test_kernel\",\"magic\":\"RT_DEV_BINARY_MAGIC_ELF\",\"memoryStamping\":[],\"opParaSize\":0,\"parameters\":[null,null],\"debugOptions\":\"\",\"sha256\":\"23673556afa3860402a84eda043f19ffbd350a3939a08ac94635dbbfeb35a2024d\"}";
+    CreateFile(jsonFile, content);
+    MOCKER_CPP(&Program::Register).stubs().will(returnValue(RT_ERROR_NONE));
+    BinaryLoader binaryLoader(file.c_str(), nullptr);
+    Program *prog;
+    rtError_t ret = binaryLoader.Load(&prog);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    delete prog;
+    DeleteFile(jsonFile);
+}
+
+TEST_F(BinaryLoaderTest, TestParseDebugOptions_ValidString)
+{
+    std::string file = "llt/ace/npuruntime/runtime/ut/runtime/test/data/elf.o";
+    std::string jsonFile = "llt/ace/npuruntime/runtime/ut/runtime/test/data/elf.json";
+    std::string content = "{\"binFileName\":\"test_kernel\",\"binFileSuffix\":\".o\",\"blockDim\":40,\"coreType\":\"VectorCore\",\"deterministic\":\"ignore\",\"intercoreSync\":0,\"kernelName\":\"test_kernel\",\"magic\":\"RT_DEV_BINARY_MAGIC_ELF\",\"memoryStamping\":[],\"opParaSize\":0,\"parameters\":[null,null],\"debugOptions\":\"debug\",\"sha256\":\"23673556afa3860402a84eda043f19ffbd350a39a08ac94635dbbfeb35a2024d\"}";
+    CreateFile(jsonFile, content);
+    MOCKER_CPP(&Program::Register).stubs().will(returnValue(RT_ERROR_NONE));
+    BinaryLoader binaryLoader(file.c_str(), nullptr);
+    Program *prog;
+    rtError_t ret = binaryLoader.Load(&prog);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    delete prog;
+    DeleteFile(jsonFile);
+}
+
+TEST_F(BinaryLoaderTest, TestParseDebugOptions_NotStringType)
+{
+    std::string file = "llt/ace/npuruntime/runtime/ut/runtime/test/data/elf.o";
+    std::string jsonFile = "llt/ace/npuruntime/runtime/ut/runtime/test/data/elf.json";
+    std::string content = "{\"binFileName\":\"test_kernel\",\"binFileSuffix\":\".o\",\"blockDim\":40,\"coreType\":\"VectorCore\",\"deterministic\":\"ignore\",\"intercoreSync\":0,\"kernelName\":\"test_kernel\",\"magic\":\"RT_DEV_BINARY_MAGIC_ELF\",\"memoryStamping\":[],\"opParaSize\":0,\"parameters\":[null,null],\"debugOptions\":123,\"sha256\":\"23673556afa3860402a84eda043f19ffbd350a39a08ac94635dbbfeb35a2024d\"}";
+    CreateFile(jsonFile, content);
+    BinaryLoader binaryLoader(file.c_str(), nullptr);
+    Program *prog;
+    rtError_t ret = binaryLoader.Load(&prog);
+    EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
+    delete prog;
+    DeleteFile(jsonFile);
+}
+
 TEST_F(BinaryLoaderTest, TestParseKernelJsonFile)
 {
     std::string file = "file_not_exist";

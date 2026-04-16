@@ -549,6 +549,25 @@ static rtError_t InitFuncCallParaForDqsInterChipPreProcTask(TaskInfo* const task
     offset = offsetof(stars_dqs_inter_chip_space_t, dst_mbuf_data_pool_base_addr);
     fcPara.dstMbufDataBaseAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
 
+    offset = offsetof(stars_dqs_inter_chip_space_t, dst_prod_trace_blk_size);
+    fcPara.dstProdTraceBlockSizeAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    offset = offsetof(stars_dqs_inter_chip_space_t, dst_prod_trace_base_addr);
+    fcPara.dstProdTraceBaseAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    offset = offsetof(stars_dqs_inter_chip_space_t, dst_lp_sys_cnt_addr);
+    fcPara.dstLpSysCntAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    offset = offsetof(stars_dqs_inter_chip_space_t, dst_qid);
+    fcPara.dstDstQidAddr = interChipSpaceAddr + static_cast<uint64_t>(offset);
+
+    fcPara.allocReqTimeOffset = offsetof(dqs_mbuf_prod_trace, alloc_req_time);
+
+    offset = offsetof(dqs_mbuf_prod_trace, prod_owner_info);
+    offset = offset + offsetof(dqs_mbuf_owner_info, bits);
+    fcPara.opTypeOffset = offset + offsetof(mbuf_owner_info, op_type);
+    fcPara.opQidOffset = offset + offsetof(mbuf_owner_info, op_qid);
+
     offset = offsetof(stars_dqs_inter_chip_space_t, mbuf_data_memcpy_sqe);
     fcPara.mbufDataSdmaSqeAddr = interChipSpaceAddr + static_cast<uint64_t>(offset + dstAddrOffset);
 
@@ -1088,7 +1107,7 @@ void ConstructSqeForDqsSchedEndTask(TaskInfo * const taskInfo, rtDavidSqe_t * co
 
     const uint64_t ctrlSpacePtrVal = RtPtrToValue(ctrlSpacePtr);
     const uint64_t offset = offsetof(stars_dqs_ctrl_space_t, mbuf_list_op_snapshot);
-    const uint64_t mbufListOpSnapshotAddr = ctrlSpacePtrVal + static_cast<uint64_t>(offset);
+    const uint64_t mbufListOpSnapshotAddr = ctrlSpacePtrVal + offset;
     ConstructDqsSchedEndInstr(sqId, mbufListOpSnapshotAddr, sqe);
 
     InitDqsFunctionCallSqe(sqe, stm->GetStarsWrCqeFlag(), stm->Id_(), taskInfo->id, CONDS_SUB_TYPE_DQS_SCHED_END);

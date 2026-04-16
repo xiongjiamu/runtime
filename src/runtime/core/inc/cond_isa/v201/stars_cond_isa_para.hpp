@@ -99,8 +99,17 @@ struct RtStarsDqsInterChipPreProcPara {
     uint64_t dstMbufHeadBaseAddr;
     uint64_t dstMbufDataBaseAddr;
 
+    uint64_t dstProdTraceBlockSizeAddr;
+    uint64_t dstProdTraceBaseAddr;
+    uint64_t dstLpSysCntAddr;
+    uint64_t dstDstQidAddr;
+
     uint64_t mbufDataSdmaSqeAddr; // mbuf data sdma
     uint64_t mbufHeadSdmaSqeAddr; // mbuf head sdma
+
+    uint64_t opQidOffset;
+    uint64_t opTypeOffset;
+    uint64_t allocReqTimeOffset;
 };
 
 struct RtStarsDqsInterChipPostProcPara {
