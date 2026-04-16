@@ -106,3 +106,36 @@ TEST_F(RegisterManagerPlatformUtest, Test_CreateRegisterDCType)
     registerManager.CreateRegister();
     EXPECT_EQ(registerManager.GetRegister(), nullptr);
 }
+
+TEST_F(RegisterManagerPlatformUtest, Test_CreateRegisterAllUnsupportedTypes)
+{
+    uint32_t unsupportedType = 1;
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(unsupportedType)).will(returnValue(true));
+    RegisterManager registerManager = RegisterManager();
+    registerManager.CreateRegister();
+    EXPECT_EQ(registerManager.GetRegister(), nullptr);
+    
+    unsupportedType = 2;
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(unsupportedType)).will(returnValue(true));
+    RegisterManager registerManager2 = RegisterManager();
+    registerManager2.CreateRegister();
+    EXPECT_EQ(registerManager2.GetRegister(), nullptr);
+    
+    unsupportedType = 3;
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(unsupportedType)).will(returnValue(true));
+    RegisterManager registerManager3 = RegisterManager();
+    registerManager3.CreateRegister();
+    EXPECT_EQ(registerManager3.GetRegister(), nullptr);
+}
+
+TEST_F(RegisterManagerPlatformUtest, Test_GetRegisterTwice)
+{
+    uint32_t v4type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v4type)).will(returnValue(true));
+    RegisterManager registerManager = RegisterManager();
+    registerManager.CreateRegister();
+    auto reg1 = registerManager.GetRegister();
+    auto reg2 = registerManager.GetRegister();
+    EXPECT_NE(reg1, nullptr);
+    EXPECT_EQ(reg1, reg2);
+}

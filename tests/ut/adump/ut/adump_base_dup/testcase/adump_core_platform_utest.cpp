@@ -164,6 +164,53 @@ TEST_F(DupDumpCoreUtest, Test_ConvertCoreIdCloudV4AICore)
     EXPECT_EQ(core.ConvertCoreId(coreType, coreId), 10);
 }
 
+TEST_F(DupDumpCoreUtest, Test_DumpV4RegisterAddSectionFail)
+{
+    DumpCore core("", 10);
+    uint32_t v4type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v4type)).will(returnValue(true));
+    MOCKER_CPP(&Adx::ELF::DumpELF::AddSection).stubs().will(returnValue(nullptr));
+    RegisterManager registerManager = RegisterManager();
+    registerManager.CreateRegister();
+    core.DumpRegister(0, 0);
+}
+
+TEST_F(DupDumpCoreUtest, Test_ConvertCoreIdDefaultBranch)
+{
+    uint32_t unsupportedType = 100;
+    uint8_t coreType = 0;
+    uint16_t coreId = 10;
+    DumpCore core("", 10);
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(unsupportedType)).will(returnValue(true));
+    EXPECT_EQ(core.ConvertCoreId(coreType, coreId), 10);
+    coreType = 1;
+    EXPECT_EQ(core.ConvertCoreId(coreType, coreId), 10);
+}
+
+TEST_F(DupDumpCoreUtest, Test_DumpRegisterV2AIVCore)
+{
+    DumpCore core("", 10);
+    uint32_t v2type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V2);
+    uint8_t coreType = 1;
+    uint16_t coreId = 5;
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v2type)).will(returnValue(true));
+    RegisterManager registerManager = RegisterManager();
+    registerManager.CreateRegister();
+    core.DumpRegister(coreType, coreId);
+}
+
+TEST_F(DupDumpCoreUtest, Test_DumpRegisterV4AIVCore)
+{
+    DumpCore core("", 10);
+    uint32_t v4type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    uint8_t coreType = 1;
+    uint16_t coreId = 5;
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v4type)).will(returnValue(true));
+    RegisterManager registerManager = RegisterManager();
+    registerManager.CreateRegister();
+    core.DumpRegister(coreType, coreId);
+}
+
 
 // TEST_F(DUMP_CORE_UTEST, TEST_CORE_DUMP_DAVID)
 // {

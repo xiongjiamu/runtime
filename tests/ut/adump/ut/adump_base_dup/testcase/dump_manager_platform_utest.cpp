@@ -74,3 +74,17 @@ TEST_F(DupDumpManagerUtest, Test_CheckCoredumpSupportedPlatformBothV2V4)
     MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v4type)).will(returnValue(true));
     EXPECT_EQ(DumpManager::Instance().CheckCoredumpSupportedPlatform(), true);
 }
+
+TEST_F(DupDumpManagerUtest, Test_CheckCoredumpSupportedPlatform310P)
+{
+    uint32_t type310P = 4;
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(type310P)).will(returnValue(true));
+    EXPECT_EQ(DumpManager::Instance().CheckCoredumpSupportedPlatform(), false);
+}
+
+TEST_F(DupDumpManagerUtest, Test_CheckCoredumpSupportedPlatformUnknown)
+{
+    uint32_t unknownType = 255;
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(unknownType)).will(returnValue(true));
+    EXPECT_EQ(DumpManager::Instance().CheckCoredumpSupportedPlatform(), false);
+}
