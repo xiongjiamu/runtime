@@ -10,7 +10,7 @@
 
 #include "api_c.h"
 #include "api.hpp"
-#include "runtime_handle_guard.h"
+#include "api_handle_guard.h"
 #include "errcode_manage.hpp"
 #include "error_code.h"
 #include "driver/ascend_hal.h"

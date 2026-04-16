@@ -10,15 +10,26 @@
 #ifndef API_HANDLE_GUARD_H
 #define API_HANDLE_GUARD_H
 
+#include <vector>
+
 #include "runtime_handle_guard.h"
 
 namespace cce {
 namespace runtime {
 
+rtError_t ValidateStreamHandleForApi(rtStream_t handle, Stream *&outRealObj, const char_t *callerFuncName);
+rtError_t ValidateEventHandleForApi(rtEvent_t handle, Event *&outRealObj, const char_t *callerFuncName);
+rtError_t ValidateNotifyHandleForApi(rtNotify_t handle, Notify *&outRealObj, const char_t *callerFuncName);
+rtError_t ValidateCountNotifyHandleForApi(rtCntNotify_t handle, CountNotify *&outRealObj, const char_t *callerFuncName);
+
 template <typename HandleT, typename ObjectT>
 HandleT ExportEmbeddedHandle(ObjectT *realObj)
 {
-    return (realObj == nullptr) ? nullptr : RtPtrToPtr<HandleT>(realObj->GetInnerHandle());
+    if (realObj == nullptr) {
+        return nullptr;
+    } else {
+        return RtPtrToPtr<HandleT>(realObj->GetInnerHandle());
+    }
 }
 
 template <typename HandleT, typename ObjectT>
@@ -28,6 +39,15 @@ void StoreOptionalEmbeddedHandle(ObjectT *realObj, HandleT *handleOut)
         *handleOut = ExportEmbeddedHandle<HandleT>(realObj);
     }
 }
+
+#define RT_VALIDATE_AND_UNWRAP_OBJECT(_handle, _Type, _outPtr, ...)                                       \
+    _Type *_outPtr = nullptr;                                                                              \
+    do {                                                                                                   \
+        const rtError_t _ret = cce::runtime::Validate##_Type##HandleForApi((_handle), (_outPtr), __func__); \
+        if (_ret != RT_ERROR_NONE) {                                                                       \
+            return _ret;                                                                                   \
+        }                                                                                                  \
+    } while (false)
 
 } // namespace runtime
 } // namespace cce

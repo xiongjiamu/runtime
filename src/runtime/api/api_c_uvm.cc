@@ -9,7 +9,7 @@
  */
 #include "api_c.h"
 #include "api.hpp"
-#include "runtime_handle_guard.h"
+#include "api_handle_guard.h"
 #include "base.hpp"
 #include "osal.hpp"
 #include "global_state_manager.hpp"
