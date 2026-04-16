@@ -44,7 +44,7 @@ acltdtDataset *CreateDataset(std::vector<float> &values)
     return dataset;
 }
 
-void DestroyDataset(acltdtDataset *dataset)
+void DestroyUserOwnedDataset(acltdtDataset *dataset)
 {
     if (dataset == nullptr) {
         return;
@@ -56,6 +56,14 @@ void DestroyDataset(acltdtDataset *dataset)
         if (item != nullptr) {
             (void)acltdtDestroyDataItem(item);
         }
+    }
+    (void)acltdtDestroyDataset(dataset);
+}
+
+void DestroyReceivedDataset(acltdtDataset *dataset)
+{
+    if (dataset == nullptr) {
+        return;
     }
     (void)acltdtDestroyDataset(dataset);
 }
@@ -92,57 +100,95 @@ int DumpDataset(const acltdtDataset *dataset)
     return 0;
 }
 
+void UpdateFinalResultOnError(const char *apiName, aclError ret, int32_t &finalResult)
+{
+    if (ret == ACL_SUCCESS) {
+        return;
+    }
+    ERROR_LOG("Operation failed: %s returned error code %d", apiName, static_cast<int32_t>(ret));
+    finalResult = -1;
+}
+
 } // namespace
 
 int main()
 {
     const uint32_t deviceId = 0;
+    constexpr size_t kChannelCapacity = 2;
+    constexpr int32_t kTimeoutMs = 1000;
     std::vector<float> hostTensor = {1.0F, 2.0F, 3.0F, 4.0F};
     acltdtDataset *sendDataset = nullptr;
     acltdtDataset *recvDataset = nullptr;
     acltdtChannelHandle *channel = nullptr;
+    bool aclInitialized = false;
+    bool deviceSet = false;
 
-    CHECK_ERROR(aclInit(nullptr));
-    CHECK_ERROR(aclrtSetDevice(deviceId));
+    const int32_t result = [&]() -> int32_t {
+        CHECK_ERROR(aclInit(nullptr));
+        aclInitialized = true;
+        CHECK_ERROR(aclrtSetDevice(deviceId));
+        deviceSet = true;
 
-    channel = acltdtCreateChannel(deviceId, "simple_tdt_channel");
-    if (!tdt::CheckNotNull(channel, "acltdtCreateChannel")) {
-        return -1;
+        channel = acltdtCreateChannelWithCapacity(deviceId, "simple_tdt_channel", kChannelCapacity);
+        if (channel == nullptr) {
+            WARN_LOG(
+                "acltdtCreateChannelWithCapacity returned nullptr: this sample needs a queue-backed TDT channel "
+                "so it can send and receive within one host process");
+            return 0;
+        }
+
+        sendDataset = CreateDataset(hostTensor);
+        if (!tdt::CheckNotNull(sendDataset, "sendDataset")) {
+            return -1;
+        }
+
+        recvDataset = acltdtCreateDataset();
+        if (!tdt::CheckNotNull(recvDataset, "acltdtCreateDataset")) {
+            return -1;
+        }
+
+        if (DumpDataset(sendDataset) != 0) {
+            return -1;
+        }
+
+        CHECK_ERROR(acltdtSendTensor(channel, sendDataset, kTimeoutMs));
+
+        size_t channelSize = 0;
+        CHECK_ERROR(acltdtQueryChannelSize(channel, &channelSize));
+        INFO_LOG("Channel size after send: %zu", channelSize);
+
+        CHECK_ERROR(acltdtReceiveTensor(channel, recvDataset, kTimeoutMs));
+
+        if (DumpDataset(recvDataset) != 0) {
+            return -1;
+        }
+
+        CHECK_ERROR(acltdtQueryChannelSize(channel, &channelSize));
+        INFO_LOG("Channel size after receive: %zu", channelSize);
+        return 0;
+    }();
+
+    int32_t finalResult = result;
+    if (channel != nullptr) {
+        UpdateFinalResultOnError("acltdtCleanChannel(channel)", acltdtCleanChannel(channel), finalResult);
+        UpdateFinalResultOnError("acltdtStopChannel(channel)", acltdtStopChannel(channel), finalResult);
+        UpdateFinalResultOnError("acltdtDestroyChannel(channel)", acltdtDestroyChannel(channel), finalResult);
     }
 
-    sendDataset = CreateDataset(hostTensor);
-    if (!tdt::CheckNotNull(sendDataset, "sendDataset")) {
-        return -1;
+    DestroyReceivedDataset(recvDataset);
+    DestroyUserOwnedDataset(sendDataset);
+
+    if (deviceSet) {
+        UpdateFinalResultOnError(
+            "aclrtResetDeviceForce(static_cast<int32_t>(deviceId))",
+            aclrtResetDeviceForce(static_cast<int32_t>(deviceId)),
+            finalResult);
     }
-
-    recvDataset = acltdtCreateDataset();
-    if (!tdt::CheckNotNull(recvDataset, "acltdtCreateDataset")) {
-        return -1;
+    if (aclInitialized) {
+        UpdateFinalResultOnError("aclFinalize()", aclFinalize(), finalResult);
     }
-
-    if (DumpDataset(sendDataset) != 0) {
-        return -1;
+    if (finalResult == 0 && channel != nullptr) {
+        INFO_LOG("Run the simple_channel sample successfully.");
     }
-
-    CHECK_ERROR(acltdtSendTensor(channel, sendDataset, 1000));
-    CHECK_ERROR(acltdtReceiveTensor(channel, recvDataset, 1000));
-
-    if (DumpDataset(recvDataset) != 0) {
-        return -1;
-    }
-
-    size_t channelSize = 0;
-    CHECK_ERROR(acltdtQueryChannelSize(channel, &channelSize));
-    INFO_LOG("Channel size after send/receive: %zu", channelSize);
-
-    CHECK_ERROR(acltdtStopChannel(channel));
-    CHECK_ERROR(acltdtCleanChannel(channel));
-    CHECK_ERROR(acltdtDestroyChannel(channel));
-
-    DestroyDataset(recvDataset);
-    DestroyDataset(sendDataset);
-
-    CHECK_ERROR(aclrtResetDeviceForce(static_cast<int32_t>(deviceId)));
-    CHECK_ERROR(aclFinalize());
-    return 0;
+    return finalResult;
 }
