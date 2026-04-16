@@ -1006,7 +1006,7 @@ void PrintBlockInfo(const uint8_t *blockData, const uint32_t blockId, const uint
 }
 } // namespace
 
-rtError_t InitPrintf(void *addr, const size_t blockSize, Driver *curDrv)
+rtError_t InitPrintf(const void *addr, const size_t blockSize, Driver *curDrv)
 {
     NULL_PTR_RETURN(curDrv, RT_ERROR_DRV_NULL);
     auto props = curDrv->GetDevProperties();
@@ -1040,7 +1040,7 @@ rtError_t InitPrintf(void *addr, const size_t blockSize, Driver *curDrv)
     return RT_ERROR_NONE;
 }
 
-rtError_t InitSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv)
+rtError_t InitSimtPrintf(const void *addr, const size_t blockSize, Driver *curDrv)
 {
     const uint64_t totalLen = blockSize;
     std::vector<uint8_t> hostData(totalLen, 0);
@@ -1069,7 +1069,7 @@ rtError_t InitSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv)
     return RT_ERROR_NONE;
 }
 
-rtError_t ParsePrintf(void *addr, const size_t blockSize, Driver *curDrv)
+rtError_t ParsePrintf(const void *addr, const size_t blockSize, Driver *curDrv)
 {
     NULL_PTR_RETURN(curDrv, RT_ERROR_DRV_NULL);
     auto props = curDrv->GetDevProperties();
@@ -1147,7 +1147,7 @@ static rtError_t CollectDumpInfoFromBuffer(const uint8_t* dumpReadStartAddr,
     return RT_ERROR_NONE;
 }
 
-rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, const Device * const dev)
+rtError_t ParseSimtPrintf(const void *addr, const size_t blockSize, Driver *curDrv, const Device * const dev)
 {
     NULL_PTR_RETURN(curDrv, RT_ERROR_DRV_NULL);
     // D2H拷贝
