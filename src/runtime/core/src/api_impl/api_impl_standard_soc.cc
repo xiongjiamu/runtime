@@ -287,7 +287,11 @@ static bool CheckSomaHalApi()
            &halMemPoolFree != nullptr &&
            &halMemPoolTrim != nullptr &&
            &halMemPoolSetAccess != nullptr &&
-           &halMemPoolGetAccess != nullptr;
+           &halMemPoolGetAccess != nullptr &&
+           &halMemPoolExportToShareableHandle != nullptr &&
+           &halMemPoolImportFromShareableHandle != nullptr &&
+           &halMemPoolExportPointer != nullptr &&
+           &halMemPoolImportPointer != nullptr;
 }
 
 rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, int64_t *val)
