@@ -203,7 +203,6 @@ drvError_t __attribute__((weak)) halMemPoolTrim(soma_mem_pool_t pool, uint64_t *
 drvError_t __attribute__((weak)) halDeviceEnableP2PNotify(uint32_t phy_dev, uint32_t peer_phy_dev, uint32_t flag);
 drvError_t __attribute__((weak)) halResAddrMapV2(unsigned int devId, struct res_map_info_in *res_info_in,
     struct res_map_info_out *res_info_out);
-drvError_t __attribute__((weak)) halResMap(unsigned int devId, struct res_map_info *res_info, unsigned long *va, unsigned int *len);
 drvError_t __attribute__((weak)) halMemHostGetDevPointer(void *srcPtr, uint32_t devid, void **dstPtr);
 };
 

@@ -23,8 +23,6 @@
 #include "hifloat.h"
 #include "external/graph/types.h"
 #include "runtime/rt_inner_dfx.h"
-#include "driver/ascend_hal.h"
-#include "driver/ascend_hal_pkg.h"
 
 namespace cce {
 namespace runtime {
@@ -1008,30 +1006,7 @@ void PrintBlockInfo(const uint8_t *blockData, const uint32_t blockId, const uint
 }
 } // namespace
 
-rtError_t GetDebugAddrForCore(uint32_t deviceId, uint16_t coreId, uint64_t &dbgVa)
-{
-    struct res_map_info resInfo;
-    resInfo.target_proc_type = PROCESS_CP1;
-    resInfo.res_type = RES_DBG_ADDR;
-    resInfo.res_id = static_cast<unsigned int>(coreId);
-    resInfo.flag = 0U;
-    resInfo.rsv[0] = 0U;
-    
-    uint32_t dbgLen = 0;
-    RT_LOG(RT_LOG_DEBUG, "halResMap input: deviceId=%u, coreId=%u, resInfo{target_proc_type=%u, res_type=%u, res_id=%u, flag=%u}",
-        deviceId, coreId, resInfo.target_proc_type, resInfo.res_type, resInfo.res_id, resInfo.flag);
-    const drvError_t drvRet = halResMap(deviceId, &resInfo, &dbgVa, &dbgLen);
-    if (drvRet != DRV_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "halResMap failed for core %u, device_id=%u, drvRetCode=%d",
-            coreId, deviceId, static_cast<int32_t>(drvRet));
-        return RT_GET_DRV_ERRCODE(drvRet);
-    }
-    RT_LOG(RT_LOG_INFO, "halResMap success for core %u, device_id=%u, va=0x%llx, len=%u", 
-        coreId, deviceId, dbgVa, dbgLen);
-    return RT_ERROR_NONE;
-}
-
-rtError_t InitPrintf(void *addr, const size_t blockSize, Driver *curDrv, uint32_t deviceId)
+rtError_t InitPrintf(void *addr, const size_t blockSize, Driver *curDrv)
 {
     NULL_PTR_RETURN(curDrv, RT_ERROR_DRV_NULL);
     auto props = curDrv->GetDevProperties();
@@ -1048,16 +1023,6 @@ rtError_t InitPrintf(void *addr, const size_t blockSize, Driver *curDrv, uint32_
         blockInfo->remainLen = static_cast<uint32_t>(blockSize - sizeof(BlockInfo) - sizeof(BlockReadInfo) - sizeof(BlockWriteInfo));
         blockInfo->magic = MAGIC_NUM;
         blockInfo->dumpAddr = RtPtrToValue(addr) + blockSize * i + sizeof(BlockInfo) + sizeof(BlockReadInfo);
-
-        uint64_t dbgVa = 0;
-        const rtError_t dbgRet = GetDebugAddrForCore(deviceId, static_cast<uint16_t>(i), dbgVa);
-        if (dbgRet != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "GetDebugAddrForCore failed for core %zu, device_id=%u, ret=%d",
-                i, deviceId, static_cast<int32_t>(dbgRet));
-            blockInfo->dbgAddr = 0;
-        } else {
-            blockInfo->dbgAddr = dbgVa;
-        }
 
         BlockReadInfo *readInfo = RtPtrToPtr<BlockReadInfo *>(blockAddr + sizeof(BlockInfo));
         readInfo->dumpType = DumpType::DUMP_BUFO;
