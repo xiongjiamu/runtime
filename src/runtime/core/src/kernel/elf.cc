@@ -919,6 +919,61 @@ rtError_t ConvertTaskRation(ElfKernelInfo * elfKernelInfo, uint32_t& taskRation)
     return result;
 }
 
+rtError_t UpdateKernelsMinStackSizeInfo(RtKernel * const kernels, const ElfKernelInfo * const elfKernelInfo)
+{
+    const Runtime * const rtInstance = Runtime::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
+    if (!IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(),
+        RtOptionalFeatureType::RT_FEATURE_KERNEL_META_TYPE_SU_STACK_SIZE)) {
+        return RT_ERROR_NONE;
+    }
+
+    const uint32_t customerStackSize = rtInstance->GetDeviceCustomerStackSize();
+    RtKernelMetaInfo * const metaInfo = &(kernels->metaInfo);
+
+    metaInfo->minStackSize = elfKernelInfo->minStackSize;
+    if (metaInfo->minStackSize > customerStackSize) {
+        RT_LOG(RT_LOG_ERROR,
+            "kernel_name:%s min stack size is %u, larger than current process default size %u. "
+            "Please modify aclInit json, and reboot process.",
+            kernels->name,
+            metaInfo->minStackSize,
+            customerStackSize);
+        return RT_ERROR_INVALID_VALUE;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t SetKernelFunctionEntry(RtKernel * const kernels, const ElfKernelInfo * const elfKernelInfo)
+{
+    RtKernelMetaInfo * const metaInfo = &(kernels->metaInfo);
+    if (!elfKernelInfo->isSupportFuncEntry) {
+        metaInfo->funcEntryType = KernelFunctionEntryType::KERNEL_TYPE_TILING_KEY;
+        return RT_ERROR_NONE;
+    }
+    const uint8_t functionEntryFlag = elfKernelInfo->functionEntryFlag;
+    if (functionEntryFlag == 0U) {
+        metaInfo->functionEntry = elfKernelInfo->functionEntry;
+        metaInfo->funcEntryType = KernelFunctionEntryType::KERNEL_TYPE_FUNCTION_ENTRY;
+    } else if (functionEntryFlag == KERNEL_FUNCTION_ENTRY_DISABLE) {
+        metaInfo->funcEntryType = KernelFunctionEntryType::KERNEL_TYPE_NOT_SUPPORT_FUNCTION_ENTRY;
+    } else {
+        RT_LOG(RT_LOG_ERROR, "kernel function meta info error! kernel name=%s, functionEntryFlag=%u",
+            kernels->name, functionEntryFlag);
+        return RT_ERROR_INVALID_VALUE;
+    }
+    return RT_ERROR_NONE;
+}
+
+static rtError_t SetKernelSchedMode(RtKernel * const kernels, const ElfKernelInfo * const elfKernelInfo)
+{
+    COND_RETURN_ERROR(elfKernelInfo->schedMode >= RT_SCHEM_MODE_END, RT_ERROR_INVALID_VALUE,
+            "unsupport schedMode: %u, valid range is [0, %d)", elfKernelInfo->schedMode, RT_SCHEM_MODE_END);
+    RtKernelMetaInfo * const metaInfo = &(kernels->metaInfo);
+    metaInfo->schedMode = elfKernelInfo->schedMode;
+    return RT_ERROR_NONE;
+}
+
 rtError_t UpdateKernelsInfo(std::map<std::string, ElfKernelInfo *>& kernelInfoMap,
                             RtKernel * const kernels, rtElfData * const elfData)
 {
@@ -955,11 +1010,11 @@ rtError_t UpdateKernelsInfo(std::map<std::string, ElfKernelInfo *>& kernelInfoMa
         COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
         /* update funcEntry */
-        error = SetKernelFunctionEntry(&(kernels[index]), iter->second));
+        error = SetKernelFunctionEntry(&(kernels[index]), iter->second);
         COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
         /* update schedMode */
-        error = SetKernelSchedMode(&(kernels[index]), iter->second));
+        error = SetKernelSchedMode(&(kernels[index]), iter->second);
         COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
         RT_LOG(RT_LOG_INFO, "update meta info, kernel_name=%s, dfxAddr=0x%llx, dfxSize=%u, funcType=%u, "
@@ -977,33 +1032,10 @@ rtError_t UpdateKernelsInfo(std::map<std::string, ElfKernelInfo *>& kernelInfoMa
             (!isSupportKernelTaskRation)) {
             continue;
         }
-        rtError_t error = ConvertTaskRation(iter->second, metaInfo->taskRation);
+        error = ConvertTaskRation(iter->second, metaInfo->taskRation);
         COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
     }
 
-    return RT_ERROR_NONE;
-}
-
-rtError_t UpdateKernelsMinStackSizeInfo(RtKernel * const kernels, const ElfKernelInfo * const elfKernelInfo)
-{
-    if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_KERNEL_META_TYPE_SU_STACK_SIZE)) {
-        return RT_ERROR_NONE;
-    }
-
-    const Runtime *const rtInstance = Runtime::Instance();
-    const uint32_t customerStackSize = rtInstance->GetDeviceCustomerStackSize();
-    RtKernelMetaInfo * const metaInfo = &(kernels->metaInfo);
-
-    metaInfo->minStackSize = elfKernelInfo->minStackSize;
-    if (metaInfo->minStackSize > customerStackSize) {
-        RT_LOG(RT_LOG_ERROR,
-            "kernel_name:%s min stack size is %u, larger than current process default size %u. "
-            "Please modify aclInit json, and reboot process.",
-            kernels->name,
-            metaInfo->minStackSize,
-            customerStackSize);
-        return RT_ERROR_INVALID_VALUE;
-    }
     return RT_ERROR_NONE;
 }
 
@@ -1112,7 +1144,7 @@ RtKernel *GetKernels(rtElfData * const elfData)
             COND_LOG(rc != EOK, "strncpy_s failed, size=%zu, strTabSize=%u, retCode=%d.", len + 1U, strTabSize, rc);
             kernels[kernelNum].offset = static_cast<int32_t>(psym->st_value);
             kernels[kernelNum].length = static_cast<int32_t>(psym->st_size);
-            kernels[kernelNum].userArgsNum = USER_ARGS_MAX_NUM;
+            kernels[kernelNum].metaInfo.userArgsNum = USER_ARGS_MAX_NUM;
 
             /* metaInfo init */
             KernelMetaInfoInit(&(kernels[kernelNum].metaInfo));
@@ -1212,36 +1244,6 @@ static int32_t GetStringTable(const rtElfData * const elfData, std::unique_ptr<c
     return ELF_SUCCESS;
 }
 
-rtError_t SetKernelFunctionEntry(RtKernel * const kernels, const ElfKernelInfo * const elfKernelInfo)
-{
-    RtKernelMetaInfo * const metaInfo = &(kernels->metaInfo);
-    if (!elfKernelInfo->isSupportFuncEntry) {
-        metaInfo->funcEntryType = KernelFunctionEntryType::KERNEL_TYPE_TILING_KEY;
-        return RT_ERROR_NONE;
-    }
-    const uint8_t functionEntryFlag = elfKernelInfo->functionEntryFlag;
-    if (functionEntryFlag == 0U) {
-        metaInfo->functionEntry = elfKernelInfo->functionEntry;
-        metaInfo->funcEntryType = KernelFunctionEntryType::KERNEL_TYPE_FUNCTION_ENTRY;
-    } else if (functionEntryFlag == KERNEL_FUNCTION_ENTRY_DISABLE) {
-        metaInfo->funcEntryType = KernelFunctionEntryType::KERNEL_TYPE_NOT_SUPPORT_FUNCTION_ENTRY;
-    } else {
-        RT_LOG(RT_LOG_ERROR, "kernel function meta info error! kernel name=%s, functionEntryFlag=%u",
-            kernels->name, functionEntryFlag);
-        return RT_ERROR_INVALID_VALUE;
-    }
-    return RT_ERROR_NONE;
-}
-
-static rtError_t SetKernelSchedMode(RtKernel * const kernels, const ElfKernelInfo * const elfKernelInfo)
-{
-    COND_RETURN_ERROR(elfKernelInfo->schedMode >= RT_SCHEM_MODE_END, RT_ERROR_INVALID_VALUE,
-            "unsupport schedMode: %u, valid range is [0, %d)", elfKernelInfo->schedMode, RT_SCHEM_MODE_END);
-    RtKernelMetaInfo * const metaInfo = &(kernels->metaInfo);
-    metaInfo->schedMode = elfKernelInfo->schedMode;
-    return RT_ERROR_NONE;
-}
-
 /* Dump the symbol table.  */
 static RtKernel *ProcessSymbolTable(rtElfData * const elfData)
 {
@@ -1251,7 +1253,6 @@ static RtKernel *ProcessSymbolTable(rtElfData * const elfData)
     std::unique_ptr<char_t[]> strTbl = nullptr;
     uint64_t strTblSize = 0UL;
     char_t *stringTbl = nullptr;
-    bool isUpdate = false;
 
     const char_t *dynamicStrings = nullptr;
     uint64_t dynamicStringsLength = 0UL;

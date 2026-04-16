@@ -1300,7 +1300,7 @@ rtError_t Runtime::WaitMonitorExit() const
     return RT_ERROR_NONE;
 }
 
-rtKernelAttrType Runtime::GetDefaultKernelAttrType(void)
+rtKernelAttrType Runtime::GetDefaultKernelAttrType(void) const
 {
     if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_CV_SEPARATED_ARCH)) {
         return RT_KERNEL_ATTR_TYPE_CUBE;
@@ -1309,7 +1309,7 @@ rtKernelAttrType Runtime::GetDefaultKernelAttrType(void)
     }
 }
 
-rtKernelAttrType Runtime::Magic2KernelAttrType(const uint32_t magic)
+rtKernelAttrType Runtime::Magic2KernelAttrType(const uint32_t magic) const
 {
     rtKernelAttrType kernelAttrType = static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID);
 
@@ -1346,7 +1346,6 @@ rtError_t Runtime::MallocProgramAndReg(const rtDevBinary_t * const bin, Program 
 {
     Program *prog = nullptr;
     rtKernelAttrType kernelAttrType = Magic2KernelAttrType(bin->magic);
-    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
     switch (bin->magic) {
         case RT_DEV_BINARY_MAGIC_PLAIN:
         case RT_DEV_BINARY_MAGIC_PLAIN_AICPU:
@@ -1485,12 +1484,12 @@ void Runtime::KernelSetDfx(Program * const prog, const void * const kernelInfoEx
     }
     for (uint32_t idx = 0U; idx < kernelCount; idx++) {
         if (strcmp(kernels[idx].name, RtPtrToPtr<const char_t *>(kernelInfoExt)) == 0) {
-            kernelPtr->SetDfxSize(kernels[idx].dfxSize);
-            kernelPtr->SetDfxAddr(kernels[idx].dfxAddr);
-            kernelPtr->SetElfDataFlag(kernels[idx].elfDataFlag);
+            kernelPtr->SetDfxSize(kernels[idx].metaInfo.dfxSize);
+            kernelPtr->SetDfxAddr(kernels[idx].metaInfo.dfxAddr);
+            kernelPtr->SetElfDataFlag(kernels[idx].metaInfo.elfDataFlag);
             RT_LOG(RT_LOG_INFO, "kernel_name=%s, dfxAddr=%#" PRIu64 ", dfxSize=%u, elfDataFlag=%d",
-                kernels[idx].name, RtPtrToValue<const void *>(kernels[idx].dfxAddr),
-                kernels[idx].dfxSize, kernels[idx].elfDataFlag);
+                kernels[idx].name, RtPtrToValue<const void *>(kernels[idx].metaInfo.dfxAddr),
+                kernels[idx].metaInfo.dfxSize, kernels[idx].metaInfo.elfDataFlag);
         }
     }
 }
@@ -1507,12 +1506,13 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
     rtError_t error = RegisterAllKernelCommon();
     ERROR_RETURN(error, "register all kernel failed, retCode=%#x.", static_cast<uint32_t>(error));
 
-    const bool kernelInfoExtVaild = (kernelInfoExt != nullptr) && (strnlen(kernelInfoExt, KERNEL_INFO_EXT_MAX) != 0);
-    const char_t *kernelName = kernelInfoExt;
+    const char_t *kernelName = static_cast<const char_t *>kernelInfoExt;
+    const bool kernelInfoExtVaild = (kernelInfoExt != nullptr) && (strnlen(kernelName, KERNEL_INFO_EXT_MAX) != 0);
+
     // kernelInfoExtVaild=false,历史遗留场景, 视为找到注册第一个kernel.
     if (!kernelInfoExtVaild) {
         const RtKernel * const kernels = elfProg->GetKernels();
-        const RtKernel * const elfKernelInfo = &kernels_[0];
+        const RtKernel * const elfKernelInfo = &kernels[0];
 
         /* 去掉kernelName的_mix_aic/_mix_aiv的后缀 */
         const std::string tripKernelName = elfProg->AdjustKernelName(elfKernelInfo->name);
@@ -1526,10 +1526,10 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
         return RT_ERROR_KERNEL_NAME;
     }
 
-    kernelObj->stubFun_ = stubFunc;
-    kernelObj->name_ = stubName;
+    kernelObj->SetStub_(stubFunc);
+    kernelObj->SetName_(stubName);
     if (kernelInfoExt != nullptr) {
-        kernelObj->kernelInfoExt_ = std::string(kernelInfoExt);
+        kernelObj->SetKernelInfoExt(kernelInfoExt);
     }
 
     const uint32_t funcModeInner = (funcMode & 0xFFFFU);
@@ -1537,11 +1537,11 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
         (funcModeInner == FUNC_MODE_PCTRACE_USERPROFILE_SKIPLOOP) ||
         (funcModeInner == FUNC_MODE_PCTRACE_CYCLECNT_RECORDLOOP) ||
         (funcModeInner == FUNC_MODE_PCTRACE_CYCLECNT_SKIPLOOP)) {
-        kernelPtr->SetPctraceFlag(funcModeInner);
+        kernelObj->SetPctraceFlag(funcModeInner);
     }
 
     /* add kernel to runtime KernelTable */
-    const rtError_t error = kernelTable_.Add(kernelObj);
+    error = kernelTable_.Add(kernelObj);
     ERROR_RETURN(error, "add kernel to kernel table failed, kernel_name=%s.", kernelObj->Name_().c_str());
     
     RT_LOG(RT_LOG_INFO, "kernel name=%s, mix type =%u, minStackSize1=%u, minStackSize2=%u.",
@@ -1572,7 +1572,7 @@ rtError_t Runtime::AllKernelRegister(Program * const prog) const
     prog->kernelCount_ = elfProg->GetKernelsCount();
     RT_LOG(RT_LOG_DEBUG, "kernelCount=%u.", prog->kernelCount_);
 
-    rtError_t error = RegisterAllKernelCommon();
+    rtError_t error = elfProg->RegisterAllKernelCommon();
     ERROR_RETURN(error, "register all kernel failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     const std::map<std::string, Kernel *>& kernelNameMap = prog->GetKernelNameMap();
@@ -1580,15 +1580,15 @@ rtError_t Runtime::AllKernelRegister(Program * const prog) const
         const Kernel * const kernelObj = iter->second;
 
         /* kernelTable_ will maintain kernel and the function PutProgram() will release memory. */
-        if (KernelTable_ == nullptr) {
-            KernelTable_ = new (std::nothrow) rtKernelArray_t[GetKernelsCount()];
-            COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, KernelTable_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
+        if (kernelTable_ == nullptr) {
+            kernelTable_ = new (std::nothrow) rtKernelArray_t[prog->kernelCount_()];
+            COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, kernelTable_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
                 "new rtKernelArray_t fail, kernelCount=%u.", GetKernelsCount());    
         }
 
         /* add kernel to KernelTable */
         bool isRepeated = false;
-        error = AllKernelAdd(kernelObj, isRepeated);
+        error = prog->AllKernelAdd(kernelObj, isRepeated);
         ERROR_RETURN(error, "add kernel to tilingKey table failed, kernel_name=%s, tilingKey=%llu.",
             kernelObj->Name_().c_str(), kernelObj->TilingKey());
     }

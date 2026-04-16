@@ -306,8 +306,6 @@ public:
 
     const std::string &GetKernelNamesBuffer() const;
     virtual uint32_t SymbolOffset(const void * const symbol, uint32_t &length) = 0;
-    virtual void KernelContent(const void *symbol, rtKernelContent *info) = 0;
-
     virtual uint32_t LoadSize() = 0;
     virtual bool IsReadOnly() = 0;
     virtual rtError_t LoadExtract(void *output, uint32_t size) = 0;
@@ -399,7 +397,6 @@ public:
     explicit PlainProgram(const KernelRegisterType kernelRegType, const rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICPU);
     ~PlainProgram() override;
     uint32_t SymbolOffset(const void * const symbol, uint32_t &length) override;
-    void KernelContent(const void * const symbol, rtKernelContent *info) override;
     uint32_t LoadSize() override;
     bool IsReadOnly() override;
     rtError_t LoadExtract(void * const output, const uint32_t size) override;
@@ -419,7 +416,6 @@ public:
     explicit ElfProgram(const rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE);
     ~ElfProgram() override;
     uint32_t SymbolOffset(const void * const symbol, uint32_t &length) override;
-    void KernelContent(const void * const symbol, rtKernelContent *info) override;
     uint32_t LoadSize() override;
     bool IsReadOnly() override;
     rtError_t LoadExtract(void * const output, const uint32_t size) override;
@@ -434,6 +430,7 @@ public:
                                   void *data, const uint32_t length) override;
 
     rtError_t UnifiedKernelRegister();
+    rtError_t RegisterAllKernelCommon(void);
 
     bool IsMetaFlagSupprotFfts() const
     {
@@ -468,7 +465,7 @@ protected:
     rtError_t ParserBinary() override;
 
 private:
-    void SetKernelAttribute(const RtKernel * const kernel, Kernel * const kernelObj, const uint32_t kernelType);
+    void SetKernelAttribute(const RtKernel * const kernel, Kernel * const kernelObj);
     rtError_t ParseTilingKey(const std::string &kernelName, uint64_t &tilingKey) const;
     std::string AdjustKernelName(const std::string kernelName) const;
     rtError_t GetKernelTypeAndMixTypeByMetaInfo(const RtKernel * const elfkernelInfo,
@@ -479,7 +476,6 @@ private:
         rtKernelAttrType &kernelAttrType, uint8_t &mixType);
     Kernel* BuildNewKernel(const std::string tripKernelName, const RtKernel * const elfkernelInfo);
     rtError_t MergeKernel(const RtKernel * const elfkernelInfo, Kernel *oldKernel);
-    rtError_t RegisterAllKernelCommon(void);
 
     rtElfData *elfData_;
     RtKernel *kernels_;

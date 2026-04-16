@@ -38,10 +38,10 @@ enum KernelRegisterType : int32_t {
 class Program;
 
 class Kernel {
-public:
-    Kernel(const char_t * const kernelName, Program * const prog, rtKernelAttrType kernelAttrType,
-        const uint32_t funcOffset1, const uint32_t funcOffset2, const uint8_t mixType,
-        const uint32_t taskRation, const uint32_t funcType);
+public:  
+    Kernel(const char_t * const kernelName, const uint64_t key, Program * const prog,
+        rtKernelAttrType kernelAttrType,const uint32_t funcOffset1, const uint32_t funcOffset2 = 0U,
+        const uint8_t mixType = 0U, const uint32_t taskRation = NONE_TASK_RATION, const uint32_t funcType = 0);
     Kernel(const std::string &cpuKernelSo, const std::string &cpuFunctionName, const std::string &cpuOpType);
 
     Kernel(const Kernel &) = delete;
@@ -91,6 +91,11 @@ public:
     Program *Program_() const
     {
         return program_;
+    }
+
+    const SetName_(const char_t *stubName) const
+    {
+        return name_ = stubName;
     }
 
     const std::string &Name_() const
@@ -168,6 +173,11 @@ public:
     uint64_t TilingKey() const
     {
         return tilingKey_;
+    }
+
+    void SetStub_(const void *stub) const
+    {
+        return stubFun_ = stub;
     }
 
     const void *Stub_() const

@@ -1751,7 +1751,7 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
 
     error = rtRegisterAllKernel(&master_bin, &m_handle);
     m_prog = (Program *)m_handle;
-    Kernel *kernelPtr = new (std::nothrow) Kernel(NULL, "", 355, m_prog, 10);
+    Kernel *kernelPtr = new (std::nothrow) Kernel("", 355, m_prog, 0, 10);
     uint64_t arg = 0x1234567890;
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &arg;
@@ -4689,7 +4689,7 @@ TEST_F(ContextTest, UpdateTaskPrepare_test_1)
     updateTask.u.aicTaskInfo.kernel = kernel;
     updateTask.u.aicTaskInfo.kernel->mixType_ = MIX_AIC;
 
-    error = ctx->UpdateTaskPrepare(&updateTask, nullptr, 0, updateStream);
+    error = ctx->UpdateTaskPrepare(&updateTask, nullptr, updateStream);
     EXPECT_EQ(error, RT_ERROR_MODEL_NULL);
     ((Runtime *)Runtime::Instance())->DeviceRelease(deviceStub);
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);

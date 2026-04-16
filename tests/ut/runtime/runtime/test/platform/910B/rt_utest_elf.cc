@@ -385,7 +385,7 @@ TEST_F(CloudV2ELFTest, ELF_Process_Object_01)
 
     elfData = new rtElfData;
 
-    kernels = ProcessObject(bindata, elfData, 0);
+    kernels = ProcessObject(bindata, elfData);
     EXPECT_EQ(elfData->kernel_num, 1);
 
     if(NULL != elfData->section_headers)
@@ -428,7 +428,7 @@ TEST_F(CloudV2ELFTest, ELF_Process_Object_02)
     RtKernel    *kernels;
 
     elfData = new rtElfData;
-    kernels = ProcessObject(bindata, elfData, 0);
+    kernels = ProcessObject(bindata, elfData);
     if(NULL != elfData->section_headers)
     {
         delete [] elfData->section_headers;
@@ -441,7 +441,7 @@ TEST_F(CloudV2ELFTest, ELF_Process_Object_02)
     }
     delete [] kernels;
     kernels = NULL;
-    kernels = ProcessObject(bindata, elfData, 0);
+    kernels = ProcessObject(bindata, elfData);
 
     EXPECT_EQ(elfData->kernel_num,1);
 
@@ -486,7 +486,7 @@ TEST_F(CloudV2ELFTest, ELF_Process_Object_03)
     RtKernel    *kernels;
 
     elfData = new rtElfData;
-    kernels = ProcessObject(bindata, elfData, 0);
+    kernels = ProcessObject(bindata, elfData);
     EXPECT_EQ(elfData->kernel_num, 1);
     if(NULL == kernels)
     {
@@ -533,7 +533,7 @@ TEST_F(CloudV2ELFTest, ELF_Process_Object_04)
     RtKernel    *kernels;
 
     elfData = new rtElfData;
-    kernels = ProcessObject(bindata, elfData, 0);
+    kernels = ProcessObject(bindata, elfData);
     EXPECT_EQ(elfData->kernel_num, 0);
 
     if(NULL == kernels)
@@ -581,7 +581,7 @@ TEST_F(CloudV2ELFTest, ELF_Process_Object_05)
     RtKernel    *kernels;
 
     elfData = new rtElfData;
-    kernels = ProcessObject(bindata, elfData, 0);
+    kernels = ProcessObject(bindata, elfData);
     EXPECT_EQ(elfData->kernel_num,0);
 
     if(NULL != elfData->section_headers)
@@ -620,7 +620,7 @@ TEST_F(CloudV2ELFTest, ELF_Process_Object_06)
     RtKernel    *kernels;
 
     elfData = new rtElfData;
-    kernels = ProcessObject(bindata, elfData, 0);
+    kernels = ProcessObject(bindata, elfData);
     EXPECT_EQ(elfData->kernel_num,0);
 
     if(NULL != elfData->section_headers)
@@ -659,7 +659,7 @@ TEST_F(CloudV2ELFTest, ELF_Process_Object_07)
     RtKernel    *kernels;
 
     elfData = new rtElfData;
-    kernels = ProcessObject(bindata, elfData, 0);
+    kernels = ProcessObject(bindata, elfData);
     EXPECT_EQ(elfData->kernel_num,0);
 
     if(NULL != elfData->section_headers)
@@ -972,7 +972,7 @@ TEST_F(CloudV2ELFTest, ELF_Process_Object_08)
     section_headers->sh_size = 0;
     elfData->section_headers = section_headers;
 
-    kernels = ProcessObject(bindata, elfData, 0);
+    kernels = ProcessObject(bindata, elfData);
     EXPECT_EQ(elfData->kernel_num,1);
     delete [] kernels[0].name;
     if(NULL != elfData->section_headers)
@@ -1031,7 +1031,7 @@ TEST_F(CloudV2ELFTest, ELF_Process_Object_09)
 
     MOCKER(malloc).stubs().will(invoke(malloc_stub_elf));
 
-    kernels = ProcessObject(bindata, elfData, 0);
+    kernels = ProcessObject(bindata, elfData);
     EXPECT_EQ(elfData->kernel_num,1);
     if(NULL != elfData->section_headers)
     {
@@ -1080,7 +1080,7 @@ TEST_F(CloudV2ELFTest, ELF_Process_Object_10)
     Elf_Internal_Shdr *section_headers = new Elf_Internal_Shdr;
     section_headers->sh_size = 0;
     elfData->section_headers = section_headers;
-    kernels = ProcessObject(bindata, elfData, 0);
+    kernels = ProcessObject(bindata, elfData);
     EXPECT_EQ(elfData->kernel_num,1);
     if(NULL != elfData->section_headers)
     {
@@ -1131,7 +1131,7 @@ TEST_F(CloudV2ELFTest, ELF_Process_Object_11)
     section_headers->sh_size = 0;
     elfData->section_headers = section_headers;
 
-    kernels = ProcessObject(bindata, elfData, 0);
+    kernels = ProcessObject(bindata, elfData);
     EXPECT_EQ(elfData->kernel_num,0);
     if(NULL != elfData->section_headers)
     {
@@ -1175,7 +1175,7 @@ TEST_F(CloudV2ELFTest, ELF_Process_Object_12)
     elfData = new rtElfData;
     memset(elfData, '\0', sizeof(rtElfData));
 
-    kernels = ProcessObject(bindata, elfData, 0);
+    kernels = ProcessObject(bindata, elfData);
 
     EXPECT_NE(elfData->so_name, (char *)NULL);
 
@@ -1539,7 +1539,7 @@ TEST_F(CloudV2ELFTest, ELF_Process_SetKernelFunctionEntry_Failed)
     elfData = new rtElfData;
 
     MOCKER(SetKernelFunctionEntry).stubs().will(returnValue(1));
-    kernels = ProcessObject(bindata, elfData, 0);
+    kernels = ProcessObject(bindata, elfData);
     if (nullptr == kernels) {
         printf("SUCC no kernel!\n");
     } else {

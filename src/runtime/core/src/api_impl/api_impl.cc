@@ -330,18 +330,18 @@ rtError_t ApiImpl::GetNotifyAddress(Notify *const notify, uint64_t * const notif
     *notifyAddress = addr;
     return RT_ERROR_NONE;
 }
+
 rtError_t ApiImpl::RegisterAllKernel(const rtDevBinary_t * const bin, Program ** const prog)
 {
     Program *programPtr = nullptr;
-    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
-
     const rtError_t error = Runtime::Instance()->ProgramRegister(bin, &programPtr);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_WARNING, "register program failed, reCode=%#x", error);
         return error;
-    } else {
-        return Runtime::Instance()->AllKernelRegister(programPtr);
     }
+
+    *prog = programPtr;
+    return Runtime::Instance()->AllKernelRegister(programPtr);
 }
 
 rtError_t ApiImpl::BinaryRegisterToFastMemory(Program * const prog)
@@ -847,7 +847,7 @@ rtError_t ApiImpl::BinaryLoad(const rtDevBinary_t * const bin, Program ** const 
         return error;
     }
 
-    error = Runtime::Instance()->AllKernelRegister(programPtr, true);
+    error = Runtime::Instance()->AllKernelRegister(programPtr);
     if (error != RT_ERROR_NONE) {
         delete programPtr;
         RT_LOG(RT_LOG_WARNING, "AllKernelRegister failed, reCode=%#x", error);

@@ -37,9 +37,6 @@ rtError_t GetPrefetchCnt(const Program *prog, Kernel * const kernel)
 
     const uint8_t mixtype = kernel->GetMixType();
     switch (kernel->GetKernelAttrType()) {
-        case RT_KERNEL_ATTR_TYPE_AICPU:
-            prefetchMaxSize1 = aicpuIcachePrefetchSizeMax;
-            break;
         case RT_KERNEL_ATTR_TYPE_AICORE:
         case RT_KERNEL_ATTR_TYPE_CUBE:
             prefetchMaxSize1 = aicoreIcachePrefetchSizeMax;
