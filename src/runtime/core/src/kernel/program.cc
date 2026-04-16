@@ -51,11 +51,11 @@ Program::Program(const rtKernelAttrType kernelAttrType)
       binary_(nullptr),
       binarySize_(0UL),
       machine_(0UL),
-      defaultBinaryType_(kernelAttrType),
       kernelNames_(),
       progId_(UINT32_MAX),
       progType_(PLAIN_PROGRAM),
-      progMemType_(PROGRAM_MEM_DDR)
+      progMemType_(PROGRAM_MEM_DDR),
+      defaultBinaryType_(kernelAttrType)
 {
     kernelNameMap_.clear();
     for (uint32_t i = 0U; i < RT_MAX_DEV_NUM; i++) {
