@@ -130,7 +130,7 @@ static void DestroyQuotaCtxManagerImpl(void *soHandle)
     }
 
     quotaMgr.ReleaseQuotaMemory();
-
+    quotaMgr.DestroyQuotaCtxManager();
     RT_LOG(RT_LOG_INFO, "Destroy QuotaCtxManager success.");
 }
 

@@ -16,6 +16,9 @@
 namespace cce {
 namespace runtime {
 
+std::once_flag QuotaCtxManager::initFlag_;
+QuotaCtxManager* QuotaCtxManager::quotaCtxMgr_ = nullptr;
+
 // #define LOG_SIZE_PER_CPU (1024 * 1024) // 1 MB
 #define LOG_SIZE_PER_CPU (4 * 256) // 1 KB (示例值，根据实际调整)
 #define CPU_NR 1

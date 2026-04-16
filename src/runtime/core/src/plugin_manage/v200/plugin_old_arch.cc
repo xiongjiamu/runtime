@@ -69,6 +69,7 @@ VISIBILITY_DEFAULT void DestroyQuotaCtxManagerImpl()
     }
 
     quotaMgr.ReleaseQuotaMemory();
+    quotaMgr.DestroyQuotaCtxManager();
     RT_LOG(RT_LOG_INFO, "Destroy QuotaCtxManager success.");
 }
 
