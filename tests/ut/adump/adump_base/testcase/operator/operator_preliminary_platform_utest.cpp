@@ -134,7 +134,7 @@ TEST_F(OperatorPreliminaryPlatformUtest, Test_BinNameMapContainsAllKeys)
 
 TEST_F(OperatorPreliminaryPlatformUtest, Test_BinNameMapValuesCorrect)
 {
-    EXPECT_EQ(BIN_NAME_MAP[PlatformType::CHIP_DC_TYPE], "kfc_dump_stat_ascend310p3.o");
-    EXPECT_EQ(BIN_NAME_MAP[PlatformType::CHIP_CLOUD_V2], "kfc_dump_stat_ascend910B.o");
-    EXPECT_EQ(BIN_NAME_MAP[PlatformType::CHIP_CLOUD_V4], "kfc_dump_stat_ascend950.o");
+    EXPECT_EQ(BIN_NAME_MAP.at(PlatformType::CHIP_DC_TYPE), "kfc_dump_stat_ascend310p3.o");
+    EXPECT_EQ(BIN_NAME_MAP.at(PlatformType::CHIP_CLOUD_V2), "kfc_dump_stat_ascend910B.o");
+    EXPECT_EQ(BIN_NAME_MAP.at(PlatformType::CHIP_CLOUD_V4), "kfc_dump_stat_ascend950.o");
 }
