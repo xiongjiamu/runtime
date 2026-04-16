@@ -501,7 +501,7 @@ TEST_F(DavidTest, GetPrefetchCnt_program_kernel)
     // RT_KERNEL_ATTR_TYPE_AICPU
     kernel.SetPrefetchCnt1_(0);
     kernel.SetPrefetchCnt2_(0);
-    ret = GetPrefetchCnt(program, &kernel);
+    ret = GetPrefetchCnt(&kernel);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(kernel.PrefetchCnt1_(), 0);
     EXPECT_EQ(kernel.PrefetchCnt2_(), 0);
@@ -511,7 +511,7 @@ TEST_F(DavidTest, GetPrefetchCnt_program_kernel)
     kernel.SetPrefetchCnt2_(0);
     kernel.SetMixType(static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIC));
     program->SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_AICORE);
-    ret = GetPrefetchCnt(program, &kernel);
+    ret = GetPrefetchCnt(&kernel);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(kernel.PrefetchCnt1_(), 5);
     EXPECT_EQ(kernel.PrefetchCnt2_(), 8);
@@ -521,7 +521,7 @@ TEST_F(DavidTest, GetPrefetchCnt_program_kernel)
     kernel.SetPrefetchCnt2_(0);
     kernel.SetMixType(static_cast<uint8_t>(MIX_AIC));
     program->SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_MIX);
-    ret = GetPrefetchCnt(program, &kernel);
+    ret = GetPrefetchCnt(&kernel);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(kernel.PrefetchCnt1_(), 5);
     EXPECT_EQ(kernel.PrefetchCnt2_(), 0);
@@ -531,7 +531,7 @@ TEST_F(DavidTest, GetPrefetchCnt_program_kernel)
     kernel.SetPrefetchCnt2_(0);
     kernel.SetMixType(static_cast<uint8_t>(MIX_AIV));
     program->SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_MIX);
-    ret = GetPrefetchCnt(program, &kernel);
+    ret = GetPrefetchCnt(&kernel);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(kernel.PrefetchCnt1_(), 5);
     EXPECT_EQ(kernel.PrefetchCnt2_(), 0);
@@ -541,7 +541,7 @@ TEST_F(DavidTest, GetPrefetchCnt_program_kernel)
     kernel.SetPrefetchCnt2_(0);
     kernel.SetMixType(static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIV));
     program->SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_MIX);
-    ret = GetPrefetchCnt(program, &kernel);
+    ret = GetPrefetchCnt(&kernel);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(kernel.PrefetchCnt1_(), 5);
     EXPECT_EQ(kernel.PrefetchCnt2_(), 0);
@@ -551,7 +551,7 @@ TEST_F(DavidTest, GetPrefetchCnt_program_kernel)
     kernel.SetPrefetchCnt2_(0);
     kernel.SetMixType(static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIV));
     program->SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
-    ret = GetPrefetchCnt(program, &kernel);
+    ret = GetPrefetchCnt(&kernel);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(kernel.PrefetchCnt1_(), 5);
     EXPECT_EQ(kernel.PrefetchCnt2_(), 0);
@@ -561,7 +561,7 @@ TEST_F(DavidTest, GetPrefetchCnt_program_kernel)
     kernel.SetPrefetchCnt2_(0);
     kernel.SetMixType(static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIV));
     program->SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_INVALID);
-    ret = GetPrefetchCnt(program, &kernel);
+    ret = GetPrefetchCnt(&kernel);
     EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
     EXPECT_EQ(kernel.PrefetchCnt1_(), 0);
     EXPECT_EQ(kernel.PrefetchCnt2_(), 0);
