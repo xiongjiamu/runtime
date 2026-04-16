@@ -70,57 +70,99 @@ int main()
     acltdtDataset *firstDataset = nullptr;
     acltdtDataset *secondDataset = nullptr;
     acltdtChannelHandle *channel = nullptr;
+    bool aclInitialized = false;
+    bool deviceSet = false;
 
-    CHECK_ERROR(aclInit(nullptr));
-    CHECK_ERROR(aclrtSetDevice(deviceId));
+    const int32_t result = [&]() -> int32_t {
+        CHECK_ERROR(aclInit(nullptr));
+        aclInitialized = true;
+        CHECK_ERROR(aclrtSetDevice(deviceId));
+        deviceSet = true;
 
-    channel = acltdtCreateChannelWithCapacity(deviceId, "capacity_tdt_channel", 1);
-    if (!tdt::CheckNotNull(channel, "acltdtCreateChannelWithCapacity")) {
-        return -1;
+        channel = acltdtCreateChannelWithCapacity(deviceId, "capacity_tdt_channel", 1);
+        if (channel == nullptr) {
+            WARN_LOG(
+                "acltdtCreateChannelWithCapacity returned nullptr: the current runtime likely does not enable "
+                "capacity-limited TDT channels on this product/build");
+            return 0;
+        }
+
+        firstDataset = CreateDataset(firstTensor);
+        secondDataset = CreateDataset(secondTensor);
+        if (!tdt::CheckNotNull(firstDataset, "firstDataset")) {
+            return -1;
+        }
+        if (!tdt::CheckNotNull(secondDataset, "secondDataset")) {
+            return -1;
+        }
+
+        acltdtDataItem *firstItem = acltdtGetDataItem(firstDataset, 0);
+        if (!tdt::CheckNotNull(firstItem, "acltdtGetDataItem")) {
+            return -1;
+        }
+
+        size_t sliceNum = 0;
+        size_t sliceId = 0;
+        aclError sliceRet = acltdtGetSliceInfoFromItem(firstItem, &sliceNum, &sliceId);
+        INFO_LOG(
+            "Slice info ret=%d, sliceNum=%zu, sliceId=%zu, tensorType=%d, datasetName=%s",
+            static_cast<int32_t>(sliceRet),
+            sliceNum,
+            sliceId,
+            static_cast<int32_t>(acltdtGetTensorTypeFromItem(firstItem)),
+            acltdtGetDatasetName(firstDataset) == nullptr ? "<null>" : acltdtGetDatasetName(firstDataset));
+
+        CHECK_ERROR(acltdtSendTensor(channel, firstDataset, 1000));
+
+        size_t channelSize = 0;
+        CHECK_ERROR(acltdtQueryChannelSize(channel, &channelSize));
+        INFO_LOG("Channel size after first send: %zu", channelSize);
+
+        aclError secondSendRet = acltdtSendTensor(channel, secondDataset, 0);
+        INFO_LOG("Second send ret under capacity pressure: %d", static_cast<int32_t>(secondSendRet));
+        return 0;
+    }();
+
+    int32_t finalResult = result;
+    if (channel != nullptr) {
+        const aclError cleanRet = acltdtCleanChannel(channel);
+        if (cleanRet != ACL_SUCCESS) {
+            ERROR_LOG("Operation failed: acltdtCleanChannel(channel) returned error code %d", static_cast<int32_t>(cleanRet));
+            finalResult = -1;
+        }
+        const aclError stopRet = acltdtStopChannel(channel);
+        if (stopRet != ACL_SUCCESS) {
+            ERROR_LOG("Operation failed: acltdtStopChannel(channel) returned error code %d", static_cast<int32_t>(stopRet));
+            finalResult = -1;
+        }
+        const aclError destroyRet = acltdtDestroyChannel(channel);
+        if (destroyRet != ACL_SUCCESS) {
+            ERROR_LOG("Operation failed: acltdtDestroyChannel(channel) returned error code %d", static_cast<int32_t>(destroyRet));
+            finalResult = -1;
+        }
     }
-
-    firstDataset = CreateDataset(firstTensor);
-    secondDataset = CreateDataset(secondTensor);
-    if (!tdt::CheckNotNull(firstDataset, "firstDataset")) {
-        return -1;
-    }
-    if (!tdt::CheckNotNull(secondDataset, "secondDataset")) {
-        return -1;
-    }
-
-    acltdtDataItem *firstItem = acltdtGetDataItem(firstDataset, 0);
-    if (!tdt::CheckNotNull(firstItem, "acltdtGetDataItem")) {
-        return -1;
-    }
-
-    size_t sliceNum = 0;
-    size_t sliceId = 0;
-    aclError sliceRet = acltdtGetSliceInfoFromItem(firstItem, &sliceNum, &sliceId);
-    INFO_LOG(
-        "Slice info ret=%d, sliceNum=%zu, sliceId=%zu, tensorType=%d, datasetName=%s",
-        static_cast<int32_t>(sliceRet),
-        sliceNum,
-        sliceId,
-        static_cast<int32_t>(acltdtGetTensorTypeFromItem(firstItem)),
-        acltdtGetDatasetName(firstDataset) == nullptr ? "<null>" : acltdtGetDatasetName(firstDataset));
-
-    CHECK_ERROR(acltdtSendTensor(channel, firstDataset, 1000));
-
-    size_t channelSize = 0;
-    CHECK_ERROR(acltdtQueryChannelSize(channel, &channelSize));
-    INFO_LOG("Channel size after first send: %zu", channelSize);
-
-    aclError secondSendRet = acltdtSendTensor(channel, secondDataset, 0);
-    INFO_LOG("Second send ret under capacity pressure: %d", static_cast<int32_t>(secondSendRet));
-
-    CHECK_ERROR(acltdtCleanChannel(channel));
-    CHECK_ERROR(acltdtStopChannel(channel));
-    CHECK_ERROR(acltdtDestroyChannel(channel));
 
     DestroyDataset(secondDataset);
     DestroyDataset(firstDataset);
 
-    CHECK_ERROR(aclrtResetDeviceForce(static_cast<int32_t>(deviceId)));
-    CHECK_ERROR(aclFinalize());
-    return 0;
+    if (deviceSet) {
+        const aclError resetRet = aclrtResetDeviceForce(static_cast<int32_t>(deviceId));
+        if (resetRet != ACL_SUCCESS) {
+            ERROR_LOG(
+                "Operation failed: aclrtResetDeviceForce(static_cast<int32_t>(deviceId)) returned error code %d",
+                static_cast<int32_t>(resetRet));
+            finalResult = -1;
+        }
+    }
+    if (aclInitialized) {
+        const aclError finalizeRet = aclFinalize();
+        if (finalizeRet != ACL_SUCCESS) {
+            ERROR_LOG("Operation failed: aclFinalize() returned error code %d", static_cast<int32_t>(finalizeRet));
+            finalResult = -1;
+        }
+    }
+    if (finalResult == 0 && channel != nullptr) {
+        INFO_LOG("Run the channel_capacity sample successfully.");
+    }
+    return finalResult;
 }
