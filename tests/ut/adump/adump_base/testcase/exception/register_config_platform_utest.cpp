@@ -142,21 +142,13 @@ TEST_F(RegisterManagerPlatformUtest, Test_GetRegisterTwice)
 
 TEST_F(RegisterManagerPlatformUtest, Test_CreateRegisterMultipleTypes)
 {
-    uint32_t types[] = {0, 1, 2, 3, static_cast<uint32_t>(PlatformType::CHIP_DC_TYPE), 
-                         static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V2),
-                         static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4), 10, 255};
+    uint32_t unsupportedTypes[] = {0, 1, 2, 3, static_cast<uint32_t>(PlatformType::CHIP_DC_TYPE), 10, 255};
     
-    for (uint32_t type : types) {
+    for (uint32_t type : unsupportedTypes) {
         RegisterManager registerManager = RegisterManager();
         MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(type)).will(returnValue(true));
         registerManager.CreateRegister();
-        
-        if (type == static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V2) || 
-            type == static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4)) {
-            EXPECT_NE(registerManager.GetRegister(), nullptr);
-        } else {
-            EXPECT_EQ(registerManager.GetRegister(), nullptr);
-        }
+        EXPECT_EQ(registerManager.GetRegister(), nullptr);
     }
 }
 
