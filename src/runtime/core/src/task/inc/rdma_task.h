@@ -30,7 +30,7 @@ rtError_t SubmitRdmaPiValueModifyTask(
     Stream *const stm, const rtFftsPlusTaskInfo_t *const fftsPlusTaskInfo, const void *deviceDescAlignBuf);
 void ConstructSqeRdmaPiValueModifyTask(TaskInfo *taskInfo, rtStarsSqe_t *const command);
 void RdmaPiValueModifyTaskUnInit(TaskInfo *taskInfo);
-void PrintErrorInfoForRDMAPiValueModifyTask(const TaskInfo *taskInfo, const uint32_t devId);
+void PrintErrorInfoForRDMAPiValueModifyTask(TaskInfo *const taskInfo, const uint32_t devId);
 void PrintDfxInfoForRdmaPiValueModifyTask(const TaskInfo *taskInfo, const uint32_t devId);
 }  // namespace runtime
 }  // namespace cce

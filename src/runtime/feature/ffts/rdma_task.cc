@@ -132,7 +132,7 @@ rtError_t RdmaPiValueModifyTaskInit(TaskInfo *const taskInfo, const std::vector<
     return RT_ERROR_NONE;
 }
 
-void PrintErrorInfoForRDMAPiValueModifyTask(const TaskInfo *taskInfo, const uint32_t devId)
+void PrintErrorInfoForRDMAPiValueModifyTask(TaskInfo *const taskInfo, const uint32_t devId)
 {
     const RdmaPiValueModifyInfo &rdmaPiValueModifyInfo = taskInfo->u.rdmaPiValueModifyInfo;
     const void *dfxAddr = rdmaPiValueModifyInfo.dfxAddr;

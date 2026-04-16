@@ -15,7 +15,7 @@
 namespace cce {
 namespace runtime {
 
-void PrintErrorInfoForRDMAPiValueModifyTask(const TaskInfo *taskInfo, const uint32_t devId)
+void PrintErrorInfoForRDMAPiValueModifyTask(TaskInfo *const taskInfo, const uint32_t devId)
 {
     UNUSED(taskInfo);
     UNUSED(devId);
