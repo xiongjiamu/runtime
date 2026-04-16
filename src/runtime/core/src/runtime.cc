@@ -5719,7 +5719,7 @@ void Runtime::ReportRasRun(void)
             static_cast<int32_t>(GetChipType()));
         return;
     }
-
+    bool printLogFlag = false;
     GlobalStateManager::GetInstance().IncBackgroundThreadCount(__func__);
     while (hbmRasThreadRunFlag_ && !isExiting_ && threadGuard_->GetMonitorStatus()) {
         GlobalStateManager::GetInstance().BackgroundThreadWaitIfLocked(__func__);
@@ -5729,6 +5729,7 @@ void Runtime::ReportRasRun(void)
         if (pageFaultSupportFlag_) {
             ReportPageFaultProc();
         }
+        ReportUBRasProc(printLogFlag);
         (void)mmSleep(10U); // 每10ms进行一次检测
     }
     GlobalStateManager::GetInstance().DecBackgroundThreadCount(__func__);
@@ -5804,6 +5805,42 @@ void Runtime::ReportHBMRasProc(void)
         SetRasInfo(dmsEvent.deviceId, 0U);
     } else {
         // no op
+    }
+}
+
+void Runtime::ReportUBRasProc(bool& printLogFlag)
+{
+    if (printLogFlag) {
+        return;
+    }
+    static const std::unordered_map<uint32_t, std::string> ubRasEventIdAndDesc = {
+        {0x1, "Desc1, remote memory synchronous access，network timeout occurred"},
+        {0x2, "Desc2, remote memory synchronous access，local configuration error"},
+        {0x3, "Desc3, remote memory synchronous access，remote configuration error"},
+        {0x4, "Desc4, remote memory synchronous access，remote data error"},
+    };
+    for (const auto iter = ubRasEventIdAndDesc.begin(); iter != ubRasEventIdAndDesc.end(); ++iter) {
+        rtDmsEventFilter filter;
+        filter.filterFlag = static_cast<uint64_t>(RT_DSM_EVENT_FILTER_FLAG_PID) |
+                        static_cast<uint64_t>(RT_DSM_EVENT_FILTER_FLAG_EVENT_ID);
+        filter.eventId = iter->first;
+        rtDmsFaultEvent dmsEvent;
+        const rtError_t error = NpuDriver::ReadFaultEvent(-1, READ_FAULT_EVENT_TIMEOUT, &filter, &dmsEvent);
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_EVENT, "not find ras, event id=0x%u, error=0x%u", iter->first, error);
+            continue;
+        }
+        bool isHasMteEror = false;
+        Device* dev = GetDevice(dmsEvent.deviceId, 0U);
+        if (dev != nullptr) {
+            isHasMteEror = dev->GetMteError();
+        }
+        if (dmsEvent.eventId == iter->first && isHasMteEror) {
+            printLogFlag = true;
+            RT_LOG(RT_LOG_ERROR, "%s, device id=%u, ras code=0x%x, event id=0x%x.", iter->second, dmsEvent.deviceId,
+                getRasCode(dmsEvent), dmsEvent.eventId);
+            break;
+        }
     }
 }
 
