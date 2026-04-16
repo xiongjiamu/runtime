@@ -8789,6 +8789,7 @@ rtError_t ApiImpl::StarsLaunchEventProc(Stream * const stm, const rtCallback_t c
     rtError_t ret = RT_ERROR_NONE;
     Event *curEvent = nullptr;
     ret = CallbackLaunchWithEvent(callBackFunc, fnData, stm, true, &curEvent, threadId);
+    curEvent->SetEventSource(EventSource::EVENT_INNER);
     ERROR_RETURN(ret, "Call CallbackLaunch failed for block callback, ret=%#x.", ret);
     ret = stm->WaitEvent(curEvent, 0U);
     ERROR_RETURN(ret, "Call WaitEvent failed for block callback, ret=%#x.", ret);
@@ -8997,10 +8998,8 @@ rtError_t ApiImpl::TaskGetParams(rtTask_t task, rtTaskParams* const params)
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     rtError_t error = CheckCaptureModelSupportSoftwareSq(stm->Device_());
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
-
     (void)memset_s(params, sizeof(rtTaskParams), 0, sizeof(rtTaskParams));
-    error = ConvertTaskType(taskInfo, &params->type);
-    ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
+
     switch (taskInfo->type) {
         case TS_TASK_TYPE_KERNEL_AICORE:
         case TS_TASK_TYPE_KERNEL_AIVEC:
@@ -9039,6 +9038,13 @@ rtError_t ApiImpl::TaskGetParams(rtTask_t task, rtTaskParams* const params)
             error = RT_ERROR_INVALID_VALUE;
     }
 
+    if (taskInfo->taskSource == TaskSource::RT_TASK_INNER) {
+        params->type = rtTaskType::RT_TASK_DEFAULT;
+        RT_LOG(RT_LOG_INFO, "streamId=%d, taskId=%u, alloc taskType=%d, taskName=%s, taskSource=%hu, convert to rtTaskType=%d.",
+            taskInfo->stream->Id_(), taskInfo->id, taskInfo->type, taskInfo->typeName, taskInfo->taskSource, params->type);
+        return error;
+    }
+    
     return error;
 }
 
