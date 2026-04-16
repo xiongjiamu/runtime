@@ -94,6 +94,8 @@ private:
     void GenAddrByStep(RegisterType regType, const std::vector<RegisterStepTable> &regStepTab);
     void GenAICDbgAddr();
     void GenAIVDbgAddr();
+    void GenAICOffsetAddr();
+    void GenAIVOffsetAddr();
 };
 
 class RegisterManager {
