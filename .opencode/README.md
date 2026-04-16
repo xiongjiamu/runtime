@@ -6,18 +6,18 @@
 
 - [x] **gitcode-issue** — 读取 Issue 详情、读取和回复评论，触发指令 `读取issue 168，并提交pr修复`
 - [x] **gitcode-pr** — 创建 PR、提交行内检视意见、cherry-pick 代码到商用分支，触发指令`检视pr 1437` 或 `创建pr到develop分支`
-- [x] **superpowers** — 需求开发（生成软件设计文档、编码、生成测试用例），触发指令`开发需求，要求……`
-- [ ] **runtime-reviewer** — 遵循各种编码规范、编码军规、模块软件设计约束检视代码
+- [ ] **superpowers** — 需求开发（生成软件设计文档、编码、生成测试用例），触发指令`开发需求，要求……`
+- [ ] **runtime-reviewser** — 遵循各种编码规范、编码军规、模块软件设计约束检视代码
 - [ ] **gitcode-pipeline** — 触发流水线任务、查询流水线状态、获取失败任务日志
-- [x] **runtime-dt-runner** — 编译和执行 UT/ST 用例
+- [ ] **runtime-dt-runner** — 编译和执行 UT/ST 用例
 - [ ] **runtime-tester** — 生成用例，在带有npu的环境上执行用例
 - [ ] **api-doc-generator** — 对外api生成文档
-- [x] **install-cann-toolkit** — 下载最新cann toolkit包，安装
+- [ ] **install-cann-toolkit** — 下载最新cann toolkit包，安装
 
 ## agent要支持的流程
 
-- 需求开发：使用superpower完成从软件设计到编码再到验证完整流程，使用gitcode-pr提较pr，个人检视代码，gitcode-pipeline触发流水线，并定时获取结果，如果流水线失败，，可获取对应失败任务日志，本地修改代码，再次提交pr监控流水线。
-- 问题单修改：使用或者不使用superpower修改代码，后续提交pr流程与上面一致。
+- 需求开发：完成从软件设计到编码再到验证完整流程，使用gitcode-pr提较pr，个人检视代码，gitcode-pipeline触发流水线，并定时获取结果，如果流水线失败，，可获取对应失败任务日志，本地修改代码，再次提交pr监控流水线。
+- 问题单修改：修改代码，后续提交pr流程与上面一致。
 - 解决issue：使用gitcode-issue读取issue及评论，如果涉及修改代码或文档，与上述流程一致。
 - 执行测试用例或样例：使用runtime-test在真实环境中执行用例
 
@@ -44,12 +44,12 @@ flowchart TB
     end
 
     subgraph 设计阶段
-        C1[superpower<br/>软件设计<br/>需求规格]
+        C1[软件设计<br/>需求规格]
     end
 
     subgraph 编码验证阶段
-        D1[superpower<br/>编写代码]
-        D2[runtime-dt-runner<br/>执行ut/st]
+        D1[编写代码]
+        D2[执行ut/st]
         D3[runtime-reviewer<br/>agent检视代码]
         D4[runtime-tester<br/>本地验证]
     end
