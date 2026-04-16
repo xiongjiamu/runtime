@@ -1055,12 +1055,6 @@ int32_t ProfAclMgr::ProfStartAscendProfHalTask(const uint64_t dataTypeConfig, co
         MSPROF_LOGI("Collect aicpu data from driver channel.");
         return PROFILING_SUCCESS;
     }
-    if (!Platform::instance()->PlatformIsHelperHostSide() && (dataTypeConfig & PROF_AICPU_TRACE_MASK) != 0) {
-        ret = ProfStartHostServer(PROF_HAL_AICPU, devNums, devIdList);
-        if (ret != PROFILING_SUCCESS) {
-            return ret;
-        }
-    }
     return PROFILING_SUCCESS;
 }
 
@@ -2131,6 +2125,13 @@ int32_t ProfAclMgr::MsprofResetDeviceHandle(uint32_t devId)
         return MSPROF_ERROR_NONE;
     }
     devTask->second.params->isCancel = true;
+    SHARED_PTR_ALIA<Uploader> uploader = nullptr;
+    UploaderMgr::instance()->GetUploader(std::to_string(devId), uploader);
+    if (uploader != nullptr) {
+        uploader->SetTransportStopped();
+        MSPROF_LOGI("Device %u set uploader stopped", devId);
+    }
+
     if (ProfManager::instance()->IdeCloudProfileProcess(devTask->second.params) != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to stop profiling on device %u", devId);
         MSPROF_INNER_ERROR("EK9999", "Failed to stop profiling on device %u", devId);
@@ -2457,7 +2458,7 @@ int32_t ProfAclMgr::ProfStopCommon(const MsprofConfig *config)
     MSPROF_EVENT("Received ProfAclStop request from acl");
     UploaderMgr::instance()->SetAllUploaderTransportStopped();
     std::lock_guard<std::mutex> lk(mtx_);
-    for (auto i = 0; i < devIds.size(); i++) {
+    for (size_t i = 0; i < devIds.size(); i++) {
         uint32_t devId = devIds[i];
         auto iter = devTasks_.find(devId);
         if (iter != devTasks_.end()) {

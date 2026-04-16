@@ -43,7 +43,7 @@
 #include "task_info.hpp"
 #include "platform/platform_info.h"
 #include "soc_info.h"
-#include "config_define.hpp"
+#include "../../rt_utest_config_define.hpp"
 #include "api_impl_david.hpp"
 #include "thread_local_container.hpp"
 #include "stream_c.hpp"
@@ -119,7 +119,7 @@ TEST_F(ApiImplTest, apiImpl_ts_model_abort_as31xm1)
     GlobalContainer::SetRtChipType(CHIP_AS31XM1);
 
     error = apiImpl.ModelAbort(model);
-    EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
@@ -152,7 +152,7 @@ TEST_F(ApiImplTest, apiImpl_ts_model_abort_610lite)
     GlobalContainer::SetRtChipType(CHIP_610LITE);
 
     error = apiImpl.ModelAbort(model);
-    EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
@@ -183,7 +183,7 @@ TEST_F(ApiImplTest, apiImpl_ts_model_abort_old_ver)
     GlobalContainer::SetRtChipType(CHIP_ADC);
 
     error = apiImpl.ModelAbort(model);
-    EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
@@ -311,24 +311,6 @@ TEST_F(ApiImplTest, rtGetDevMsgOffline)
     GlobalMockObject::verify();
 }
 
-TEST_F(ApiImplTest, GetMaxModelNum)
-{
-    rtError_t error;
-    ApiImpl apiImpl;
-    Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
-    rtInstance->SetChipType(CHIP_CLOUD);
-    GlobalContainer::SetRtChipType(CHIP_CLOUD);
-    Device* device = rtInstance->DeviceRetain(0, 0);
-    device->SetTschVersion(TS_VERSION_EXPEND_MODEL_ID);
-    uint32_t maxModelCount;
-    Context context(device, false);
-    context.Init();
-    MOCKER(ContextManage::CheckContextIsValid).stubs().will(returnValue(true));
-    MOCKER_CPP(&ApiImpl::CurrentContext).stubs().will(returnValue(&context));
-    error = apiImpl.GetMaxModelNum(&maxModelCount);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
 TEST_F(ApiImplTest, IPC_ADAPT)
 {
     ApiImpl apiImpl;
@@ -422,6 +404,10 @@ TEST_F(ApiImplTest, apiimpl_stream_test)
     EXPECT_EQ(error, RT_ERROR_NONE);
     Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
     rtChipType_t chipType = rtInstance->GetChipType();
+    std::string originSocVersion = rtInstance->GetSocVersion();
+    if (originSocVersion.empty()) {
+        originSocVersion = "Ascend910A";
+    }
 
     uint32_t maxStrCount;
     uint32_t maxTaskCount;
@@ -429,14 +415,17 @@ TEST_F(ApiImplTest, apiimpl_stream_test)
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtInstance->SetChipType(CHIP_ADC);
     GlobalContainer::SetRtChipType(CHIP_ADC);
+    rtInstance->UpdateDevProperties(CHIP_ADC, "Ascend610");
     error = apiImpl.GetMaxStreamAndTask(0, &maxStrCount, &maxTaskCount);
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtInstance->SetChipType(CHIP_610LITE);
     GlobalContainer::SetRtChipType(CHIP_610LITE);
+    rtInstance->UpdateDevProperties(CHIP_610LITE, "Ascend610Lite");
     error = apiImpl.GetMaxStreamAndTask(1, &maxStrCount, &maxTaskCount);
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
+    rtInstance->UpdateDevProperties(chipType, originSocVersion);
 
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -546,7 +535,7 @@ TEST_F(ApiImplTest, apiImpl_ts_model_abort_adc)
     GlobalContainer::SetRtChipType(CHIP_ADC);
 
     error = apiImpl.ModelAbort(model);
-    EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
@@ -563,16 +552,6 @@ TEST_F(ApiImplTest, decorator_david)
     Api *oldApi_= const_cast<Api *>(Runtime::runtime_->api_);
     ApiDecorator *apiDecorator_ = new ApiDecorator(oldApi_);
     error = apiDecorator_->WriteValuePtr(nullptr, nullptr, nullptr);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
-
-    error = apiDecorator_->DeviceGetStreamlist(0, RT_STREAM_TYPE_MAX, nullptr);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
-
-    rtModelList_t myModelList = {0, {nullptr}};
-    error = apiDecorator_->DeviceGetModelList(0, &myModelList);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = apiDecorator_->DeviceGetModelList(0, nullptr);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
     error = apiDecorator_->CntNotifyCreate(0, nullptr);
@@ -785,7 +764,7 @@ TEST_F(ApiImplTest, api_DvppGroupCreate)
 
     Runtime *rtInstance = ((Runtime *)Runtime::Instance());
     rtChipType_t oriChipType = rtInstance->GetChipType();
-    rtSocType_t oriSocType = rtInstance->GetSocType();
+    std::string socVersion = rtInstance->GetSocVersion();
     rtInstance->SetChipType(CHIP_CLOUD);
     GlobalContainer::SetRtChipType(CHIP_CLOUD);
 
@@ -794,7 +773,7 @@ TEST_F(ApiImplTest, api_DvppGroupCreate)
 
     rtInstance->SetChipType(oriChipType);
     GlobalContainer::SetRtChipType(oriChipType);
-    rtInstance->SetSocType(oriSocType);
+    rtInstance->SetSocVersion(socVersion);
 }
 
 TEST_F(ApiImplTest, api_rtStarsTaskLaunch)
@@ -803,7 +782,7 @@ TEST_F(ApiImplTest, api_rtStarsTaskLaunch)
 
     Runtime *rtInstance = ((Runtime *)Runtime::Instance());
     rtChipType_t oriChipType = rtInstance->GetChipType();
-    rtSocType_t oriSocType = rtInstance->GetSocType();
+    std::string socVersion = rtInstance->GetSocVersion();
     rtInstance->SetChipType(CHIP_CLOUD);
     GlobalContainer::SetRtChipType(CHIP_CLOUD);
 
@@ -815,7 +794,7 @@ TEST_F(ApiImplTest, api_rtStarsTaskLaunch)
 
     rtInstance->SetChipType(oriChipType);
     GlobalContainer::SetRtChipType(oriChipType);
-    rtInstance->SetSocType(oriSocType);
+    rtInstance->SetSocVersion(socVersion);
 }
 
 TEST_F(ApiImplTest, stub_david_test_SendTopicMsgVersionToAicpuDavid)

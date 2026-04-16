@@ -17,7 +17,7 @@ namespace cce {
 namespace runtime {
 
 static constexpr rtSocInfo_t SOC_INFO_910_96[] = {
-    {SOC_ASCEND910_5591, CHIP_CLOUD_V5, ARCH_V100, "Ascend910_5591"},
+    {CHIP_CLOUD_V5, "Ascend910_5591"},
 };
 
 BATCH_REGISTER_SOC_INFO(SOC_INFO_910_96, sizeof(SOC_INFO_910_96) / sizeof(rtSocInfo_t));
@@ -110,6 +110,7 @@ constexpr uint32_t TASK_RATION = 1U;
 static const DevProperties CHIP_CLOUD_V5_PROPERTIES = {
     .engineType = "STARS",
     .isStars = true,
+    .isStarsV2 = true,
     .pthreadStackSize = 0U,
     .eventWaitTimeout = EventWaitTimeoutType::SET_OP_WAIT_TIMEOUT_CONFIG,
     .tsCount = 1U,
@@ -137,7 +138,6 @@ static const DevProperties CHIP_CLOUD_V5_PROPERTIES = {
     .memInfoType = RT_MEM_INFO_TYPE_HBM_SIZE,
     .taskPrefetchCount = PREFETCH_CNT_8,
     .maxAllocHugeStreamNum = DEFAULT,
-    .resetMaxModelNum = NUM_RESET_WITH_DRIVER,
     .reduceAicNum = false,
     .timeoutUpdateMethod = TimeoutUpdateMethod::DEFAULT_METHOD,
     .hugePolicyFlag = DEFAULT,
@@ -184,7 +184,7 @@ static const DevProperties CHIP_CLOUD_V5_PROPERTIES = {
     .checkArchVersionCompatibility = CheckArchVersionCompatibility::Arch_Version_Compat_DEFAULT,
     .dcacheLockMixType = DcacheLockMixType::DCACHE_LOCK_MIX_TYPE_FROM_DEFAULT,
     .kernelFuncType = KernelFuncType::Kernel_FUC_TYPE_SUPP_AICORE,
-    .taskPoolSizeFromMacroValue = true,
+    .taskPoolSizeFromRtsqDepth = true,
     .taskPoolSize = 0U,
     .getTsMemTypeMethod = GetTsMemTypeMethod::GET_TS_MEM_TYPE_STATIC,
     .enabledTSNum = ENABLED_TS_NUM_1,
@@ -207,6 +207,22 @@ static const DevProperties CHIP_CLOUD_V5_PROPERTIES = {
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
     .hostAtomicCapabilities = {},
     .p2pAtomicCapabilities = {},
+    .maxPersistTaskNum = 60000U,
+    .maxSupportTaskNum = 1000000U,
+    .stubEventCount = 131072U,
+    .maxReportTimeoutCnt = 36,
+    .rtcqDepth = 2049U,
+    .baseAicpuStreamId = 1024U,
+    .expandStreamRsvTaskNum = 0U,
+    .expandStreamSqDepthAdapt = 0U,
+    .expandStreamAdditionalSqeNum = 0U,
+    .rsvAicpuStreamNum = 0U,
+    .maxPhysicalStreamNum = 2016U,
+    .maxAllocStreamNum = 2016U,
+    .rtsqDepth = 2049U,
+    .maxTaskNumPerStream = 2014U,
+    .maxTaskNumPerHugeStream = 0U,
+    .rtsqReservedTaskNum = 35U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_CLOUD_V5, CHIP_CLOUD_V5_PROPERTIES);

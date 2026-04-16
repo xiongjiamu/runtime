@@ -268,7 +268,7 @@ rtError_t ApiDecorator::FuncGetAddr(const Kernel * const funcHandle, void ** con
     return impl_->FuncGetAddr(funcHandle, aicAddr, aivAddr);
 }
 
-rtError_t ApiDecorator::FuncGetSize(const Kernel * const funcHandle, size_t *aicSize, size_t *aivSize)
+rtError_t ApiDecorator::FuncGetSize(const Kernel * const funcHandle, size_t * const aicSize, size_t * const aivSize)
 {
     return impl_->FuncGetSize(funcHandle, aicSize, aivSize);
 }
@@ -386,11 +386,6 @@ rtError_t ApiDecorator::GetAvailEventNum(uint32_t * const eventCount)
 rtError_t ApiDecorator::GetTaskIdAndStreamID(uint32_t * const taskId, uint32_t * const streamId)
 {
     return impl_->GetTaskIdAndStreamID(taskId, streamId);
-}
-
-rtError_t ApiDecorator::GetMaxModelNum(uint32_t * const maxModelCount)
-{
-    return impl_->GetMaxModelNum(maxModelCount);
 }
 
 rtError_t ApiDecorator::GetStreamId(Stream * const stm, int32_t * const streamId)
@@ -1063,16 +1058,6 @@ rtError_t ApiDecorator::ModelBindQueue(Model * const mdl, const uint32_t queueId
     return impl_->ModelBindQueue(mdl, queueId, flag);
 }
 
-rtError_t ApiDecorator::GetAiCoreCount(uint32_t * const aiCoreCnt)
-{
-    return impl_->GetAiCoreCount(aiCoreCnt);
-}
-
-rtError_t ApiDecorator::GetAiCpuCount(uint32_t * const aiCpuCnt)
-{
-    return impl_->GetAiCpuCount(aiCpuCnt);
-}
-
 rtError_t ApiDecorator::SetExceptCallback(const rtErrorCallback callback)
 {
     return impl_->SetExceptCallback(callback);
@@ -1279,6 +1264,16 @@ rtError_t ApiDecorator::GetRunMode(rtRunMode * const runMode)
 rtError_t ApiDecorator::GetAicpuDeploy(rtAicpuDeployType_t * const deployType)
 {
     return impl_->GetAicpuDeploy(deployType);
+}
+
+rtError_t ApiDecorator::GetAiCoreCount(uint32_t * const aiCoreCnt)
+{
+    return impl_->GetAiCoreCount(aiCoreCnt);
+}
+
+rtError_t ApiDecorator::GetAiCpuCount(uint32_t * const aiCpuCnt)
+{
+    return impl_->GetAiCpuCount(aiCpuCnt);
 }
 
 rtError_t ApiDecorator::StartOnlineProf(Stream * const stm, const uint32_t sampleNum)
@@ -1876,9 +1871,9 @@ rtError_t ApiDecorator::EschedQueryInfo(const uint32_t devId, const rtEschedQuer
     return impl_->EschedQueryInfo(devId, type, inPut, outPut);
 }
 
-rtError_t ApiDecorator::ModelCheckArchVersion(const char_t *omArchVersion, const rtArchType_t archType)
+rtError_t ApiDecorator::ModelCheckArchVersion(const char_t *omsocVersion)
 {
-    return impl_->ModelCheckArchVersion(omArchVersion, archType);
+    return impl_->ModelCheckArchVersion(omsocVersion);
 }
 
 rtError_t ApiDecorator::ReserveMemAddress(void** devPtr, size_t size, size_t alignment, void *devAddr, uint64_t flags)
@@ -2186,22 +2181,6 @@ rtError_t ApiDecorator::GetDeviceUuid(const int32_t devId, rtUuid_t *uuid)
     return impl_->GetDeviceUuid(devId, uuid);
 }
 
-rtError_t ApiDecorator::StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode)
-{
-    return impl_->StreamBeginCapture(stm, mode);
-}
-
-rtError_t ApiDecorator::StreamEndCapture(Stream * const stm, Model ** const captureMdl)
-{
-    return impl_->StreamEndCapture(stm, captureMdl);
-}
-
-rtError_t ApiDecorator::StreamGetCaptureInfo(const Stream * const stm, rtStreamCaptureStatus * const status,
-                                             Model ** const captureMdl)
-{
-    return impl_->StreamGetCaptureInfo(stm, status, captureMdl);
-}
-
 rtError_t ApiDecorator::SetStreamCacheOpInfoSwitch(const Stream * const stm, uint32_t cacheOpInfoSwitch)
 {
     return impl_->SetStreamCacheOpInfoSwitch(stm, cacheOpInfoSwitch);
@@ -2210,36 +2189,6 @@ rtError_t ApiDecorator::SetStreamCacheOpInfoSwitch(const Stream * const stm, uin
 rtError_t ApiDecorator::GetStreamCacheOpInfoSwitch(const Stream * const stm, uint32_t * const cacheOpInfoSwitch)
 {
     return impl_->GetStreamCacheOpInfoSwitch(stm, cacheOpInfoSwitch);
-}
-
-rtError_t ApiDecorator::StreamBeginTaskUpdate(Stream * const stm, TaskGroup * handle)
-{
-    return impl_->StreamBeginTaskUpdate(stm, handle);
-}
-
-rtError_t ApiDecorator::StreamEndTaskUpdate(Stream * const stm)
-{
-    return impl_->StreamEndTaskUpdate(stm);
-}
-
-rtError_t ApiDecorator::ModelGetNodes(const Model * const mdl, uint32_t * const num)
-{
-    return impl_->ModelGetNodes(mdl, num);
-}
-
-rtError_t ApiDecorator::ModelDebugDotPrint(const Model * const mdl)
-{
-    return impl_->ModelDebugDotPrint(mdl);
-}
-
-rtError_t ApiDecorator::ModelDebugJsonPrint(const Model * const mdl, const char* path, const uint32_t flags)
-{
-    return impl_->ModelDebugJsonPrint(mdl, path, flags);
-}
-
-rtError_t ApiDecorator::StreamAddToModel(Stream * const stm, Model * const captureMdl)
-{
-    return impl_->StreamAddToModel(stm, captureMdl);
 }
 
 rtError_t ApiDecorator::ModelUpdate(Model* mdl)
@@ -2257,25 +2206,10 @@ rtError_t ApiDecorator::ModelDestroyUnregisterCallback(Model * const mdl, const 
     return impl_->ModelDestroyUnregisterCallback(mdl, fn);
 }
 
-rtError_t ApiDecorator::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
-{
-    return impl_->ThreadExchangeCaptureMode(mode);
-}
-
 rtError_t ApiDecorator::DevMalloc(void ** const devPtr, const uint64_t size, rtMallocPolicy policy, rtMallocAdvise advise, const rtMallocConfig_t * const cfg)
 {
     return impl_->DevMalloc(devPtr, size, policy, advise, cfg);
 }
-rtError_t ApiDecorator::StreamBeginTaskGrp(Stream * const stm)
-{
-    return impl_->StreamBeginTaskGrp(stm);
-}
-
-rtError_t ApiDecorator::StreamEndTaskGrp(Stream * const stm, TaskGroup ** const handle)
-{
-    return impl_->StreamEndTaskGrp(stm, handle);
-}
-
 rtError_t ApiDecorator::MemReserveAddress(void** virPtr, size_t size, rtMallocPolicy policy, void *expectAddr, rtMallocConfig_t *cfg)
 {
     return impl_->MemReserveAddress(virPtr, size, policy, expectAddr, cfg);
@@ -2347,16 +2281,6 @@ rtError_t ApiDecorator::WriteValuePtr(void * const writeValueInfo, Stream * cons
     void * const pointedAddr)
 {
     return impl_->WriteValuePtr(writeValueInfo, stm, pointedAddr);
-}
-
-rtError_t ApiDecorator::DeviceGetStreamlist(int32_t devId, rtStreamlistType_t type, rtStreamlist_t *stmList)
-{
-    return impl_->DeviceGetStreamlist(devId, type, stmList);
-}
-
-rtError_t ApiDecorator::DeviceGetModelList(int32_t devId, rtModelList_t *mdlList)
-{
-    return impl_->DeviceGetModelList(devId, mdlList);
 }
 
 rtError_t ApiDecorator::CntNotifyCreate(const int32_t deviceId, CountNotify ** const retCntNotify, const uint32_t flag)

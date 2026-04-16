@@ -20,24 +20,6 @@
 namespace cce {
 namespace runtime {
 
-void ConstructDavidSqeForCmoTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    Stream * const stm = taskInfo->stream;
-    Model *cmoModel = stm->Model_();
-    CmoTaskInfo * const cmoTsk = &(taskInfo->u.cmoTask);
-    if ((cmoModel != nullptr) && (cmoModel->GetModelType() == RT_MODEL_NORMAL)){
-        // CmoTask for model stream.
-        ConstructDavidCmoAddrSqe(taskInfo, davidSqe, sqBaseAddr);
-    } else {
-        if ((cmoTsk->cmoSqeInfo.opCode == RT_CMO_PREFETCH) || (cmoTsk->cmoSqeInfo.opCode == RT_CMO_WRITEBACK)) {
-            ConstructDavidCmoSqe(taskInfo, davidSqe, sqBaseAddr);
-        } else {
-            ConstructDavidCmoSdmaSqe(taskInfo, davidSqe, sqBaseAddr);
-        }
-    }
-}
-
 static void ConstructDavidPcieDmaSqe(TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
@@ -107,6 +89,7 @@ static void ConstructDavidAsyncUbDbSqe(TaskInfo * const taskInfo, rtDavidSqe_t *
     sqe->header.wrCqe = 0U;
     sqe->mode = RT_DAVID_SQE_DOORBELL_MODE;
     sqe->doorbellNum = UB_DOORBELL_NUM_MIN;
+    sqe->source = RT_UBDMA_SOURCE_MODEL_ASYNC;
     sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
     sqe->sqeLength = 0U;
     sqe->jettyId1 = memcpyAsyncTaskInfo->ubDma.jettyId;
@@ -176,9 +159,10 @@ void ConstructDavidSqeForMemcpyAsyncTask(TaskInfo * const taskInfo, rtDavidSqe_t
         ConstructDavidMemcpySqeForOpCode(taskInfo, davidSqe, stream);
     }
 
-    RT_LOG(RT_LOG_INFO, "MemcpyAsyncTask, deviceId=%u, streamId=%d, taskId=%u, copyType=%u",
+    RT_LOG(RT_LOG_INFO, "MemcpyAsyncTask, device_id=%u, stream_id=%d, task_id=%hu, copyType=%u",
         taskInfo->stream->Device_()->Id_(), static_cast<int32_t>(stream->Id_()), static_cast<uint32_t>(taskInfo->id),
         memcpyAsyncTaskInfo->copyType);
 }
+
 }  // namespace runtime
 }  // namespace cce

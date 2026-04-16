@@ -762,7 +762,7 @@ void ConstructAICpuSqeForDavinciTask(TaskInfo* taskInfo, rtStarsSqe_t *const com
         ((sqe->kernel_type == KERNEL_TYPE_AICPU_KFC) || (sqe->kernel_type == KERNEL_TYPE_CUSTOM_KFC));
     const bool isNeedNoTimeout = ((aicpuTaskInfo->timeout > RUNTIME_DAVINCI_MAX_TIMEOUT) && isSupportTimeout) ||
         (aicpuTaskInfo->timeout == MAX_UINT64_NUM);
-    sqe->kernel_credit = isNeedNoTimeout ? 0xFFU : static_cast<uint8_t>(GetAicpuKernelCredit(aicpuTaskInfo->timeout));
+    sqe->kernel_credit = isNeedNoTimeout ? RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT : static_cast<uint8_t>(GetAicpuKernelCredit(aicpuTaskInfo->timeout));
 
     // old tsagent not suport config aicpu timeout  to  0xFF
     sqe->kernel_credit = (isNeedNoTimeout && (!isNewVersion)) ? RT_STARS_MAX_KERNEL_CREDIT : sqe->kernel_credit;
@@ -1482,44 +1482,6 @@ void PrintErrorInfoForDavinciTask(TaskInfo* taskInfo, const uint32_t devId)
             HandleSimtPrintErrorInfo(dev); 
         }
     }
-}
-
-void PrintErrorInfoForCmoTask(TaskInfo* taskInfo, const uint32_t devId)
-{
-    const auto dev = taskInfo->stream->Device_();
-    CmoAddrTaskInfo *cmoAddrTaskInfo = &(taskInfo->u.cmoAddrTaskInfo);
-    Stream * const stream = taskInfo->stream;
-    const int32_t streamId = stream->Id_();
-    const uint32_t taskId = taskInfo->id;
-    if (stream->Model_() == nullptr) {
-        return;
-    }
-
-    void *hostMemSrc = nullptr;
-    constexpr uint64_t rtCmoAddrInfoSize = sizeof(rtCmoAddrInfo);
-    rtError_t error = dev->Driver_()->HostMemAlloc(&hostMemSrc, rtCmoAddrInfoSize, dev->Id_());
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Malloc host memory for args failed, retCode=%#x", static_cast<uint32_t>(error));
-        return;
-    }
-    error = dev->Driver_()->MemCopySync(hostMemSrc, rtCmoAddrInfoSize,
-        cmoAddrTaskInfo->cmoAddrInfo, rtCmoAddrInfoSize, RT_MEMCPY_DEVICE_TO_HOST);
-    if (error != RT_ERROR_NONE) {
-        (void)dev->Driver_()->HostMemFree(hostMemSrc);
-        RT_LOG(RT_LOG_ERROR, "Memcpy failed, size=%lu(bytes), type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x",
-            rtCmoAddrInfoSize, static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST), static_cast<uint32_t>(error));
-        return;
-    }
-
-    const uint32_t * const cmd = RtPtrToPtr<const uint32_t * const>(hostMemSrc);
-    RT_LOG(RT_LOG_ERROR, "Sdma for CmoAddrTask in model stream execute failed, device_id=%u, stream_id=%d, task_id=%u",
-        devId, streamId, taskId);
-    for (size_t i = 0UL; i < (sizeof(rtCmoAddrInfo) / sizeof(uint32_t)); i += 8U) {
-        RT_LOG(RT_LOG_ERROR, "%s: %08x %08x %08x %08x %08x %08x %08x %08x", "rtCmoAddrInfo",
-            cmd[i], cmd[i + 1U], cmd[i + 2U], cmd[i + 3U], cmd[i + 4U], cmd[i + 5U], cmd[i + 6U],
-            cmd[i + 7U]);
-    }
-    (void)dev->Driver_()->HostMemFree(hostMemSrc);
 }
 
 bool CheckErrPrint(const uint32_t errorCode)

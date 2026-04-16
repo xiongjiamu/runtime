@@ -16,7 +16,7 @@ namespace cce {
 namespace runtime {
 
 static constexpr rtSocInfo_t CHIP_5612_SOC_INFO[] = {
-    {SOC_ASCEND320T, CHIP_ASCEND_031, ARCH_T300, "Ascend031"},
+    {CHIP_ASCEND_031, "Ascend031"},
 };
 
 BATCH_REGISTER_SOC_INFO(CHIP_5612_SOC_INFO, sizeof(CHIP_5612_SOC_INFO) / sizeof(rtSocInfo_t));
@@ -66,6 +66,7 @@ static constexpr uint32_t TINY_ARG_MAX_ENTRY_INIT_NUM = 4U;
 static const DevProperties CHIP_5612_PROPERTIES = {
     .engineType = "STARS",
     .isStars = true,
+    .isStarsV2 = false,
     .pthreadStackSize = PTHREAD_STACK_SIZE,
     .eventWaitTimeout = EventWaitTimeoutType::SET_OP_WAIT_TIMEOUT_CONFIG,
     .tsCount = 1U,
@@ -93,7 +94,6 @@ static const DevProperties CHIP_5612_PROPERTIES = {
     .memInfoType = RT_MEM_INFO_TYPE_DDR_SIZE,
     .taskPrefetchCount = PREFETCH_CNT_8,
     .maxAllocHugeStreamNum = DEFAULT,
-    .resetMaxModelNum = NUM_RESET_WITH_DRIVER,
     .reduceAicNum = false,
     .timeoutUpdateMethod = TimeoutUpdateMethod::DEFAULT_METHOD,
     .hugePolicyFlag = DEFAULT,
@@ -137,7 +137,7 @@ static const DevProperties CHIP_5612_PROPERTIES = {
     .checkArchVersionCompatibility = CheckArchVersionCompatibility::Arch_Version_Compat_DEFAULT,
     .dcacheLockMixType = DcacheLockMixType::DCACHE_LOCK_MIX_TYPE_FROM_DEFAULT,
     .kernelFuncType = KernelFuncType::Kernel_FUC_TYPE_OTHER_AICORE,
-    .taskPoolSizeFromMacroValue = false,
+    .taskPoolSizeFromRtsqDepth = false,
     .taskPoolSize = 0U,
     .getTsMemTypeMethod = GetTsMemTypeMethod::GET_TS_MEM_TYPE_JUDGE_FROM_DRIVER,
     .enabledTSNum = ENABLED_TS_NUM_1,
@@ -160,6 +160,22 @@ static const DevProperties CHIP_5612_PROPERTIES = {
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
     .hostAtomicCapabilities = {},
     .p2pAtomicCapabilities = {},
+    .maxPersistTaskNum = 65535U,
+    .maxSupportTaskNum = 2000000U,
+    .stubEventCount = 1024U,
+    .maxReportTimeoutCnt = 360,
+    .rtcqDepth = 0U,
+    .baseAicpuStreamId = 1024U,
+    .expandStreamRsvTaskNum = 0U,
+    .expandStreamSqDepthAdapt = 0U,
+    .expandStreamAdditionalSqeNum = 0U,
+    .rsvAicpuStreamNum = 0U,
+    .maxPhysicalStreamNum = 480U,
+    .maxAllocStreamNum = 480U,
+    .rtsqDepth = 2048U,
+    .maxTaskNumPerStream = 2010U,
+    .maxTaskNumPerHugeStream = 0U,
+    .rtsqReservedTaskNum = 38U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_ASCEND_031, CHIP_5612_PROPERTIES);

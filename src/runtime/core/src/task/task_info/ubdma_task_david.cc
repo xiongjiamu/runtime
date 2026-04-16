@@ -53,7 +53,7 @@ void ConstructDavidSqeForUbDirectSendTask(TaskInfo *taskInfo, rtDavidSqe_t * con
         descInfo << "UbDirectSend Part " << (i + 1U); 
         PrintDavidSqe(sqeAddr, descInfo.str().c_str());
     }
-    RT_LOG(RT_LOG_INFO, "UbDirectSendTask stream_id=%d task_id=%hu wqeSize=%u",
+    RT_LOG(RT_LOG_INFO, "UbDirectSendTask stream_id=%d, task_id=%hu, wqeSize=%u.",
         stream->Id_(), taskInfo->id, sqe->wqeSize);
 }
 
@@ -67,6 +67,7 @@ void ConstructDavidSqeForUbDbSendTask(TaskInfo *taskInfo, rtDavidSqe_t * const c
     sqe->header.wrCqe = 0U;
     sqe->mode = RT_DAVID_SQE_DOORBELL_MODE;
     sqe->doorbellNum = taskInfo->u.ubSendTask.dbNum;
+    sqe->source = taskInfo->u.ubSendTask.source;
     sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
     sqe->sqeLength = 0U;
     sqe->jettyId1 = taskInfo->u.ubSendTask.info[0].jettyId;
@@ -80,7 +81,7 @@ void ConstructDavidSqeForUbDbSendTask(TaskInfo *taskInfo, rtDavidSqe_t * const c
         sqe->dieId2 = taskInfo->u.ubSendTask.info[1].dieId;
     }
     PrintDavidSqe(command, "UbDbSend");
-    RT_LOG(RT_LOG_INFO, "UbDbSendTask stream_id=%d taskId=%hu dbNum=%u",
+    RT_LOG(RT_LOG_INFO, "UbDbSendTask stream_id=%d, task_id=%hu, dbNum=%u.",
         stream->Id_(), taskInfo->id, taskInfo->u.ubSendTask.dbNum);
 }
 

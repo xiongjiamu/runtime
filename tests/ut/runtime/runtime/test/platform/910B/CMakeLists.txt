@@ -35,11 +35,14 @@ set(runtimeut_common_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/task_info/profiling_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/dump_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/stream/stream_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/stream/stream_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci_multiple_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/stars_common_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/random_num_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/barrier_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/barrier/barrier_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/barrier/barrier_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo/cmo_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo/cmo_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_maintaince_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/notify_record_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/timeout_set_task.cc
@@ -53,7 +56,7 @@ set(runtimeut_common_src_task_list
 set(runtimeut_src_task_list
     ${runtimeut_common_src_task_list}
     ${TOP_DIR}/src/runtime/core/src/task/v100/davinci_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v100/task_proc_func_register.cc
+    ${TOP_DIR}/src/runtime/core/src/task/v100/task_proc_func_register_xpu.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/task_checker.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/memory_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/memory_corruption_checker.cc
@@ -85,9 +88,23 @@ set(runtimeut_src_api_list
 set(runtimeut_src_context_list
     ${TOP_DIR}/src/runtime/core/src/context/context.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_standard_soc.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/context_standard_soc_aclgraph.cc
     ${TOP_DIR}/src/runtime/feature/ffts/context_ffts_standard_soc.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_manage.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_protect.cc
+)
+
+set(runtimeut_src_aclgraph_list
+    ${TOP_DIR}/src/runtime/feature/aclgraph/api_decorator_aclgraph.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/v100/api_impl_aclgraph.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/v100/api_impl_capture_event.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/api_error_aclgraph.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/context_aclgraph.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/model_aclgraph.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/capture_model.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/capture_model_utils.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/event_capture.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/stream_capture.cc
 )
 
 set(runtimeut_common_src_stream_list
@@ -183,23 +200,13 @@ set(runtimeut_platform_list
     ${TOP_DIR}/src/runtime/config/nano/dev_info_reg.cc
     ${TOP_DIR}/src/runtime/config/tiny/dev_info_reg.cc
     ${TOP_DIR}/src/runtime/config/910_96/dev_info_reg.cc
-    ${TOP_DIR}/src/runtime/config/610_lite/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/950/dev_info_proc_func.cc
     ${TOP_DIR}/src/runtime/config/910_B_93/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/as31xm1/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/cloud/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/dc/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/mc62cm12a/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/adc/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/mini/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/mini_v3/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/tiny/dev_info_proc_func.cc
-    ${TOP_DIR}/src/runtime/config/910_96/dev_info_proc_func.cc
 )
 
 set(runtimeut_910b_src_list
     ${runtimeut_src_task_list}
     ${runtimeut_src_api_list}
+    ${runtimeut_src_aclgraph_list}
     ${runtimeut_src_context_list}
     ${runtimeut_src_stream_list}
     ${runtimeut_src_profile_list}
@@ -218,7 +225,6 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_error_uvm.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_impl_uvm.cc
     ${TOP_DIR}/src/runtime/core/src/uvm/uvm_callback.cc
-    ${TOP_DIR}/src/runtime/core/src/config.cc
     ${TOP_DIR}/src/runtime/core/src/context/context.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_standard_soc.cc
     ${TOP_DIR}/src/runtime/core/src/device/device.cc
@@ -232,19 +238,17 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/core/src/device/ctrl_msg.cc
     ${TOP_DIR}/src/runtime/driver/driver.cc
     ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_common.cpp
-    ${TOP_DIR}/src/runtime/core/src/model/model.cc
-    ${TOP_DIR}/src/runtime/core/src/model/model_rebuild.cc
-    ${TOP_DIR}/src/runtime/core/src/model/capture_model.cc
-    ${TOP_DIR}/src/runtime/core/src/model/capture_model_utils.cc
-    ${TOP_DIR}/src/runtime/core/src/model/v100/capture_adapt.cc
-    ${TOP_DIR}/src/runtime/core/src/model/v100/capture_model_adapt.cc
+    ${TOP_DIR}/src/runtime/feature/model/model.cc
+    ${TOP_DIR}/src/runtime/feature/model/model_rebuild.cc
+    ${TOP_DIR}/src/runtime/feature/model/v100/capture_adapt.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/v100/capture_adapt_v100.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/v100/capture_model_adapt_v100.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/args/args_handle_allocator.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/args/para_convertor.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/binary_loader.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/elf.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/kernel.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/module.cc
-    ${TOP_DIR}/src/runtime/core/src/kernel/v100/program_plat.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/program.cc
     ${TOP_DIR}/src/runtime/feature/soma/soma.cc
     ${TOP_DIR}/src/runtime/feature/soma/stream_mem_pool.cc
@@ -263,9 +267,10 @@ set(runtimeut_910b_src_list
     ${TOP_DIR}/src/runtime/core/src/event/ipc_event.cc
     ${TOP_DIR}/src/runtime/core/src/engine/logger.cc
     ${TOP_DIR}/src/runtime/core/src/runtime.cc
+    ${TOP_DIR}/src/runtime/core/src/device/ini_parse_utils.cc
     ${TOP_DIR}/src/runtime/core/src/memory/mem_type.cc
     ${TOP_DIR}/src/runtime/core/src/plugin_manage/runtime_keeper.cc
-    ${TOP_DIR}/src/runtime/core/src/plugin_manage/v100/plugin_old_arch.cc
+    ${TOP_DIR}/src/runtime/core/src/plugin_manage/v200/plugin_old_arch.cc
     ${TOP_DIR}/src/runtime/core/src/utils/capability.cc
     ${TOP_DIR}/src/runtime/core/src/task/ctrl_res_pool.cpp
     ${TOP_DIR}/src/runtime/core/src/utils/osal.cc
@@ -305,14 +310,43 @@ set(runtimeut_910b_src_list
     ${runtimeut_src_common_list}
     ${runtimeut_platform_list}
     ${TOP_DIR}/src/runtime/feature/xpu/api_decorator_xpu.cc
-    ${TOP_DIR}/src/runtime/core/src/api_impl/v100/api_impl_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/api_impl/v100/api_impl_v100_xpu.cc
     ${TOP_DIR}/src/runtime/feature/xpu/api_error_xpu.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_impl_creator.cc
  	${TOP_DIR}/src/runtime/core/src/api_impl/v100/api_impl_creator_c.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/json_parse.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/program_common.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/kernel_utils.cc
-    ${TOP_DIR}/src/runtime/core/src/runtime_v100/runtime_adapt.cc
+    ${TOP_DIR}/src/runtime/api/api_c_xpu.cc
+    ${TOP_DIR}/src/runtime/core/src/runtime_v200/runtime_adapt.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/task_xpu.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/task_manager_xpu.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/xpu_kernel_task.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/task_xpu_recycle.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/xpu_context.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/stream_sqcq_manage_xpu.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_res_manage/v200/task_res_da.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/stream_xpu.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/stream_xpu_c.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/xpu_device.cc
+    ${TOP_DIR}/src/runtime/core/src/pool/h2h_copy_mgr.cc
+    ${TOP_DIR}/src/runtime/driver/xpu_driver.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/arg_loader_xpu.cc
+    ${TOP_DIR}/src/runtime/core/src/kernel/arg_loader/arg_manage_david.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/arg_manage_xpu.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/xpu_aicpu_c.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/program_plat.cc
+    ${TOP_DIR}/src/runtime/core/src/kernel/json_parse.cc
+    ${TOP_DIR}/src/runtime/feature/xpu/runtime_xpu_adapt.cc
+    ${TOP_DIR}/src/tprt/c/tprt_api.cc
+    ${TOP_DIR}/src/tprt/feature/src/tprt.cc
+    ${TOP_DIR}/src/tprt/feature/src/tprt_cqhandle.cc
+    ${TOP_DIR}/src/tprt/feature/src/tprt_device.cc
+    ${TOP_DIR}/src/tprt/feature/src/tprt_log.cc
+    ${TOP_DIR}/src/tprt/feature/src/tprt_sqhandle.cc
+    ${TOP_DIR}/src/tprt/feature/src/tprt_worker.cc
+    ${TOP_DIR}/src/tprt/feature/src/tprt_timer.cc
+    ${TOP_DIR}/src/tprt/feature/src/tprt_profiling.cc
 )
 ###################################################################################################
 add_library(runtime_ut_910b_static_lib STATIC ${runtimeut_910b_src_list})
@@ -320,6 +354,11 @@ add_library(runtime_ut_910b_static_lib STATIC ${runtimeut_910b_src_list})
 target_compile_definitions(runtime_ut_910b_static_lib PUBLIC
     TEMP_PERFORMANCE
     TEMP_PERFORMANCE_NOT_OUTPUT
+)
+
+target_include_directories(runtime_ut_910b_static_lib PRIVATE
+    ${TOP_DIR}/src/tprt/inc/external
+    ${TOP_DIR}/src/tprt/feature/inc
 )
 
 target_link_libraries(runtime_ut_910b_static_lib PRIVATE $<BUILD_INTERFACE:runtime_ut_910b_intf_pub>)
@@ -360,33 +399,35 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/tsd/tsdclient/inc
     ${TOP_DIR}/inc/external
     ${TOP_DIR}/abl/libc_sec/include
-    ${TOP_DIR}/src/runtime/inc
+    ${TOP_DIR}/src/runtime/core/inc
     ${TOP_DIR}/src/runtime/core/inc_c
-    ${TOP_DIR}/src/runtime/inc/context
-    ${TOP_DIR}/src/runtime/inc/spec
-    ${TOP_DIR}/src/runtime/inc/common
-    ${TOP_DIR}/src/runtime/inc/sqe/v200_base
-    ${TOP_DIR}/src/runtime/inc/runtime
+    ${TOP_DIR}/src/runtime/core/inc/context
+    ${TOP_DIR}/src/runtime/core/inc/spec
+    ${TOP_DIR}/src/runtime/core/inc/common
     ${TOP_DIR}/src/runtime/inc/device
-    ${TOP_DIR}/src/runtime/inc/drv
-    ${TOP_DIR}/src/runtime/inc/task
-    ${TOP_DIR}/src/runtime/inc/utils
-    ${TOP_DIR}/src/runtime/inc/engine
-    ${TOP_DIR}/src/runtime/inc/dfx
-    ${TOP_DIR}/src/runtime/inc/kernel
-    ${TOP_DIR}/src/runtime/inc/soc
-    ${TOP_DIR}/src/runtime/inc/stars
-    ${TOP_DIR}/src/runtime/inc/stream
-    ${TOP_DIR}/src/runtime/inc/launch
+    ${TOP_DIR}/src/runtime/inc/sqe
+    ${TOP_DIR}/src/runtime/core/inc/sqe/v200_base
+    ${TOP_DIR}/src/runtime/core/inc/runtime
+    ${TOP_DIR}/src/runtime/core/inc/device
+    ${TOP_DIR}/src/runtime/core/inc/drv
+    ${TOP_DIR}/src/runtime/core/inc/task
+    ${TOP_DIR}/src/runtime/core/inc/utils
+    ${TOP_DIR}/src/runtime/core/inc/engine
+    ${TOP_DIR}/src/runtime/core/inc/dfx
+    ${TOP_DIR}/src/runtime/core/inc/kernel
+    ${TOP_DIR}/src/runtime/core/inc/soc
+    ${TOP_DIR}/src/runtime/core/inc/stars
+    ${TOP_DIR}/src/runtime/core/inc/stream
+    ${TOP_DIR}/src/runtime/core/inc/launch
     ${TOP_DIR}/src/runtime/core/inc_c
-    ${TOP_DIR}/src/runtime/inc/model
-    ${TOP_DIR}/src/runtime/inc/event
-    ${TOP_DIR}/src/runtime/inc/arg_loader
-    ${TOP_DIR}/src/runtime/inc/notify
-    ${TOP_DIR}/src/runtime/inc/profiler
+    ${TOP_DIR}/src/runtime/core/inc/model
+    ${TOP_DIR}/src/runtime/core/inc/event
+    ${TOP_DIR}/src/runtime/core/inc/arg_loader
+    ${TOP_DIR}/src/runtime/core/inc/notify
+    ${TOP_DIR}/src/runtime/core/inc/profiler
     ${TOP_DIR}/src/runtime/feature/cntnotify
-    ${TOP_DIR}/src/runtime/inc/engine/hwts
-    ${TOP_DIR}/src/runtime/inc/dqs
+    ${TOP_DIR}/src/runtime/core/inc/engine/hwts
+    ${TOP_DIR}/src/runtime/core/inc/dqs
     ${TOP_DIR}/src/runtime/api
     ${TOP_DIR}/src/runtime/core/src/api_impl
     ${TOP_DIR}/src/runtime/core/src/engine
@@ -446,8 +487,8 @@ set(RUNTIME_TEST_INC_DIR_COMMON
 
 set(RUNTIME_TEST_INC_DIR
     ${RUNTIME_TEST_INC_DIR_COMMON}
-    ${TOP_DIR}/src/runtime/inc/sqe/v200
-    ${TOP_DIR}/src/runtime/inc/cond_isa/v100
+    ${TOP_DIR}/src/runtime/core/inc/sqe/v200
+    ${TOP_DIR}/src/runtime/core/inc/cond_isa/v100
 )
 
 target_include_directories(runtime_ut_910b_intf_pub INTERFACE
@@ -638,6 +679,46 @@ target_compile_definitions(runtime_utest_api_910B PUBLIC
 )
 
 target_link_libraries(runtime_utest_api_910B PRIVATE
+    $<BUILD_INTERFACE:runtime_ut_910b_intf_pub>
+    -Wl,--whole-archive
+     runtime_ut_910b_static_lib
+     runtimeut_910b_stub_static_lib
+    -Wl,--no-whole-archive
+)
+###################################################################################################
+add_executable(runtime_utest_xpu_910B
+    ${runtime_raw_device_adpt_common_list}
+    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
+    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
+    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
+    ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
+    ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
+    stub/hal_stub.cc
+    stub/xpu_stub.cc
+    stub/rt_utest_api_common_defination.cc
+    main.cc
+    rt_utest_xpu_api_impl.cc
+    rt_utest_xpu_aicpu_c_stub.cc
+    rt_utest_task_proc_func_register_xpu.cc
+)
+
+target_include_directories(runtime_utest_xpu_910B PRIVATE
+    ${TOP_DIR}/tests/ut/runtime/runtime
+    ${TOP_DIR}/src/tprt/inc/external
+    ${TOP_DIR}/src/tprt/feature/inc
+    stub
+)
+
+target_compile_definitions(runtime_utest_xpu_910B PUBLIC
+    TEMP_PERFORMANCE
+    TEMP_PERFORMANCE_NOT_OUTPUT
+)
+
+target_link_libraries(runtime_utest_xpu_910B PRIVATE
     $<BUILD_INTERFACE:runtime_ut_910b_intf_pub>
     -Wl,--whole-archive
      runtime_ut_910b_static_lib
