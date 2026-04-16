@@ -85,3 +85,54 @@ TEST_F(DupAdumpPlatformApiUtest, Test_GetUBSizeAndCoreNumV4Success)
     
     EXPECT_EQ(AdumpPlatformApi::GetUBSizeAndCoreNum(socVersion, platform, platformData), true);
 }
+
+TEST_F(DupAdumpPlatformApiUtest, Test_GetUBSizeAndCoreNumV2Success)
+{
+    const std::string socVersion("Ascend910B");
+    PlatformType platform = PlatformType::CHIP_CLOUD_V2;
+    PlatformData platformData;
+    
+    MOCKER_CPP(&fe::PlatformInfoManager::GeInstance().InitializePlatformInfo)
+        .stubs().will(returnValue(0U));
+    MOCKER_CPP(&fe::PlatformInfoManager::GeInstance().GetPlatformInfo)
+        .stubs().will(returnValue(0U));
+    
+    EXPECT_EQ(AdumpPlatformApi::GetUBSizeAndCoreNum(socVersion, platform, platformData), true);
+}
+
+TEST_F(DupAdumpPlatformApiUtest, Test_GetUBSizeAndCoreNumDCSuccess)
+{
+    const std::string socVersion("Ascend310P");
+    PlatformType platform = PlatformType::CHIP_DC_TYPE;
+    PlatformData platformData;
+    
+    MOCKER_CPP(&fe::PlatformInfoManager::GeInstance().InitializePlatformInfo)
+        .stubs().will(returnValue(0U));
+    MOCKER_CPP(&fe::PlatformInfoManager::GeInstance().GetPlatformInfo)
+        .stubs().will(returnValue(0U));
+    
+    EXPECT_EQ(AdumpPlatformApi::GetUBSizeAndCoreNum(socVersion, platform, platformData), true);
+}
+
+TEST_F(DupAdumpPlatformApiUtest, Test_GetUBSizeAndCoreNumInitFail)
+{
+    const std::string socVersion("Ascend950");
+    PlatformType platform = PlatformType::CHIP_CLOUD_V4;
+    PlatformData platformData;
+    
+    MOCKER_CPP(&fe::PlatformInfoManager::GeInstance().InitializePlatformInfo)
+        .stubs().will(returnValue(1U));
+    
+    EXPECT_EQ(AdumpPlatformApi::GetUBSizeAndCoreNum(socVersion, platform, platformData), false);
+}
+
+TEST_F(DupAdumpPlatformApiUtest, Test_GetAicoreSizeInfoFail)
+{
+    const std::string socVersion("test");
+    BufferSize bufferSize{};
+    
+    MOCKER_CPP(&fe::PlatformInfoManager::GeInstance().InitializePlatformInfo)
+        .stubs().will(returnValue(1U));
+    
+    EXPECT_EQ(AdumpPlatformApi::GetAicoreSizeInfo(socVersion, bufferSize), false);
+}
