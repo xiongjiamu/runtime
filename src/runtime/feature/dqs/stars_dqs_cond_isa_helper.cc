@@ -161,7 +161,7 @@ void ConstructMbufFreeInstrFc(RtStarsDqsMbufFreeFc &fc, const RtDqsMbufFreeFcPar
     // r8 = read immd reg va cfg mask
     ConstructLLWI(r8, axiUserVaCfgMask, fc.llwi);
     ConstructLHWI(r8, axiUserVaCfgMask, fc.lhwi);
-    // r6 作为inpu queue num 的下标，从0开始
+    // r6 作为input queue num 的下标，从0开始
     ConstructOpImmAndi(r0, r6, 0, RT_STARS_COND_ISA_OP_IMM_FUNC3_ANDI, fc.andi);
 
     // 加载mbuf pool操作寄存器的地址到 r1 寄存器 (input_mbuf_free_addrs)
@@ -317,6 +317,15 @@ void ConstructDqsEnqueueFc(RtStarsDqsEnqueueFc &fc, const RtStarsDqsFcPara &func
     ConstructStore(r7, r8, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.owfree);
     // restore to use VA
     ConstructSystemCsr(r5, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRS, fc.csrrs);
+
+    // r5 is blockid
+    ConstructOpImmSlli(r8, r5, dqsBlockIdOffset, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI,
+        RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.slriAndGetBlkId);
+
+    CCoreMbufTraceInstrParam param = {
+        .loop_index_reg = r10, .avail_reg0 = r5, .avail_reg1 = r6, .avail_reg2 = r7, .avail_reg3 = r8
+    };
+    ConstructMbufTrace(fc.dstProdAllocmbufTracefc, funcCallPara.dstProdAllocMbufTracePara, param);
 
     // load mbufHandle into R6
     ConstructLoad(r2, 0U, r6, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr4);
@@ -1089,6 +1098,108 @@ void ConstructConditionCopyFc(RtStarsDqsConditionCopyFc &fc, const RtStarsDqsCon
     }
 }
 
+static void ConstructMbufTrace(CondMbufTraceFc &fc, const CondMbufTraceParam &funcCallPara, CCoreMbufTraceInstrParam &param)
+{
+    // avail_reg0 初始值 为block id，block id寄存器使用完不再使用方可复用
+    // loop_index_reg不可修改，只读
+    constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
+
+    constexpr uint64_t axiUserVaCfgMask = 0x900000009ULL; // [0]VA, [3]Read-Allocate
+    constexpr uint64_t traceAddrOffset = 8ULL;                   // 地址为U64
+    constexpr uint64_t qidOffset = 2ULL;
+    constexpr uint64_t blkSizeOffset = 4ULL;
+
+    // 加载trace地址偏移，在ctrl space中为u64数组，偏移为8个字节
+    ConstructLLWI(param.avail_reg1, traceAddrOffset, fc.llwiAddrOffset);
+    ConstructLLWI(param.avail_reg1, traceAddrOffset, fc.lhwiAddrOffset);
+    // 计算基于基地址的偏移存入avail_reg1 = 地址偏移[8] * loop_index
+    ConstructOpMul(param.avail_reg1, param.loop_index_reg, param.avail_reg1, fc.multGetAddrOffset);
+
+    // 执行执行完后，avail_reg2为trace地址数组的基地址
+    ConstructLLWI(param.avail_reg2, funcCallPara.traceBaseAddr, fc.llwiTraceBaseAddr);
+    ConstructLHWI(param.avail_reg2, funcCallPara.traceBaseAddr, fc.lhwiTraceBaseAddr);
+    // 基地址 + avail_reg1（地址偏移）= 实际在ctrl space trace地址数组偏移后的地址, 记录到avail_reg2
+    ConstructOpAdd(param.avail_reg2, param.avail_reg1, param.avail_reg2, fc.addiGetRealOpTraceAddr);
+    // 此运算完成后avail_reg2为对应qid trace在share pool中数据的基地址
+    ConstructLoad(param.avail_reg2, 0U, param.avail_reg2, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrTraceOpAddr);
+
+    // 读取TraceBlockSize基地址到avail_reg3，在ctrl space为数组
+    ConstructLLWI(param.avail_reg3, funcCallPara.traceBlockSizeAddr, fc.llwiTraceBlockSizeAddr);
+    ConstructLHWI(param.avail_reg3, funcCallPara.traceBlockSizeAddr, fc.lhwiTraceBlockSizeAddr);
+    // 加载blk size offset偏移
+    ConstructLLWI(param.avail_reg1, blkSizeOffset, fc.llwiBlkSizeOffset);
+    ConstructLLWI(param.avail_reg1, blkSizeOffset, fc.lhwiBlkSizeOffset);
+    // 计算基于基地址的blk size offset偏移存入avail_reg1 = 地址偏移 * loop_index
+    ConstructOpMul(param.avail_reg1, param.loop_index_reg, param.avail_reg1, fc.multGetBlkSizeOffset);
+
+    // 基地址avail_reg3 + avail_reg1（地址偏移）= 在ctrl space中的数组地址偏移avail_reg3
+    ConstructOpAdd(param.avail_reg3, param.avail_reg1, param.avail_reg3, fc.addiGetRealOpBlockAddr);
+
+    // 读取当前qid对应的的mbuf blk size值到avail_reg3
+    ConstructLoad(param.avail_reg3, 0U, param.avail_reg3, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrTraceBlockSizeAddr);
+
+    // 计算偏移trace_blk_size * blk_id，结果存储到avail_reg3
+    ConstructOpMul(param.avail_reg0, param.avail_reg3, param.avail_reg3, fc.muliGetOffset);
+    // 计算当前需要操作trace share pool地址，结果存储到avail_reg2 [后续都基于此地址在结构体内做操作]
+    ConstructOpAdd(param.avail_reg3, param.avail_reg2, param.avail_reg2, fc.addiGetTraceAddr);
+
+    // 计算opTypeOffset的地址并存储在avail_reg3， 【avail_reg2为trace结构体基地址】
+    ConstructLLWI(param.avail_reg3, funcCallPara.opTypeOffset, fc.llwiOpTypeOffset);
+    ConstructLHWI(param.avail_reg3, funcCallPara.opTypeOffset, fc.lhwiOpTypeOffset);
+    ConstructOpAdd(param.avail_reg2, param.avail_reg3, param.avail_reg3, fc.addiGetOpTypeAddr);
+
+    // 读取opType到avail_reg1
+    ConstructLLWI(param.avail_reg1, param.opType, fc.llwiOpType);
+    ConstructLHWI(param.avail_reg1, param.opType, fc.lhwiOpType);
+    // avail_reg3为trace中op type的地址， 将avail_reg1中的op type内存写入avail_reg3
+    ConstructStore(param.avail_reg3, param.avail_reg1, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SB, fc.storeOpType);
+
+    // 加载qid数组偏移, qid 类型为U16
+    ConstructLLWI(param.avail_reg3, qidOffset, fc.llwiQidAddrOffset);
+    ConstructLLWI(param.avail_reg3, qidOffset, fc.llwiQidAddrOffset);
+    // 计算基于基地址的偏移存入avail_reg3 = 地址偏移【2字节】 * loop_index
+    ConstructOpMul(param.loop_index_reg, param.avail_reg3, param.avail_reg3, fc.multGetQidOffset);
+
+    // 获取qid地址到avail_reg1
+    ConstructLLWI(param.avail_reg1, funcCallPara.qidAddr, fc.llwiQidBaseAddr);
+    ConstructLHWI(param.avail_reg1, funcCallPara.qidAddr, fc.lhwiQidBaseAddr);
+    ConstructOpAdd(param.avail_reg1, param.avail_reg3, param.avail_reg1, fc.addiGetOpQidAddr);
+    // 读取qid的值到avail_reg1
+    ConstructLoad(param.avail_reg1, 0U, param.avail_reg1, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrDstQid);
+
+    // avail_reg2为mbuf trace数据结构的基地址， 将opQidOffset读取到avail_reg3
+    ConstructLLWI(param.avail_reg3, funcCallPara.opQidOffset, fc.llwiQidOffset);
+    ConstructLHWI(param.avail_reg3, funcCallPara.opQidOffset, fc.lhwiQidOffset);
+    // avail_reg3为真正qid在trace结构体中的地址
+    ConstructOpAdd(param.avail_reg2, param.avail_reg3, param.avail_reg3, fc.addiGetQidAddr);
+
+    // avail_reg1为trace中op_qid的地址，avail_reg1为qid的值
+    ConstructStore(param.avail_reg3, param.avail_reg1, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SH, fc.storeQid);
+
+    ConstructLLWI(param.avail_reg1, funcCallPara.updateTimeOffset, fc.llwiUpdateTimeOffset);
+    ConstructLHWI(param.avail_reg1, funcCallPara.updateTimeOffset, fc.lhwiUpdateTimeOffset);
+    ConstructOpAdd(param.avail_reg2, param.avail_reg1, param.avail_reg1,  fc.addiGetUpdateTimeAddr);
+
+    // read immd reg va cfg mask
+    ConstructLLWI(param.avail_reg0, axiUserVaCfgMask, fc.llwi);
+
+    ConstructLLWI(param.avail_reg3, funcCallPara.lpSysCntAddr, fc.llwiLpSysCntAddr);
+    ConstructLHWI(param.avail_reg3, funcCallPara.lpSysCntAddr, fc.lhwiLpSysCntAddr);
+    ConstructLoad(param.avail_reg3, 0U, param.avail_reg3, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrLpSysCntAddr);
+
+    // cfg use PA
+    ConstructSystemCsr(param.avail_reg0, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRC, fc.csrrcForLpSysCntAddr);
+    // 读取sys cnt
+    ConstructLoad(param.avail_reg3, 0U, param.avail_reg3, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrLpSysCnt);
+    // restore to use VA
+    ConstructSystemCsr(param.avail_reg0, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRS, fc.csrrsForLpSysCntAddr);
+
+    // avail_reg1为trace中更新时间的地址, avail_reg3为lp syscnt值
+    ConstructStore(param.avail_reg1, param.avail_reg3, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SD, fc.storeUpdateTime);
+
+    return;
+}
+
 void ConstructDqsInterChipPreProcFc(RtStarsDqsInterChipPreProcFc &fc, const RtStarsDqsInterChipPreProcPara &funcCallPara)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
@@ -1099,16 +1210,22 @@ void ConstructDqsInterChipPreProcFc(RtStarsDqsInterChipPreProcFc &fc, const RtSt
     constexpr rtStarsCondIsaRegister_t r5 = RT_STARS_COND_ISA_REGISTER_R5;
     constexpr rtStarsCondIsaRegister_t r6 = RT_STARS_COND_ISA_REGISTER_R6;
     constexpr rtStarsCondIsaRegister_t r7 = RT_STARS_COND_ISA_REGISTER_R7;
+    constexpr rtStarsCondIsaRegister_t r8 = RT_STARS_COND_ISA_REGISTER_R8;
+    constexpr rtStarsCondIsaRegister_t r9 = RT_STARS_COND_ISA_REGISTER_R9;
+    constexpr rtStarsCondIsaRegister_t r10 = RT_STARS_COND_ISA_REGISTER_R10;
 
     constexpr uint64_t axiUserVaCfgMask = 0x900000009ULL; // [0]VA, [3]Read-Allocate
+
     // read immd reg va cfg mask
     ConstructLLWI(r6, axiUserVaCfgMask, fc.llwi);
 
     // r1: dstMbufAllocAddr
     ConstructLLWI(r1, funcCallPara.dstMbuffAllocAddr, fc.llwi1);
     ConstructLHWI(r1, funcCallPara.dstMbuffAllocAddr, fc.lhwi1);
+
     // r1: dstMbufHandle
     ConstructLoad(r1, 0U, r1, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr1);
+
     // cfg use PA
     ConstructSystemCsr(r6, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRC, fc.csrrc);
     ConstructLoad(r1, 0U, r1, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr2);
@@ -1123,6 +1240,7 @@ void ConstructDqsInterChipPreProcFc(RtStarsDqsInterChipPreProcFc &fc, const RtSt
     offset = offset / sizeof(uint32_t);
     ConstructSetJumpPcFc(r7, offset, fc.jumpPc1);
     ConstructBranch(r2, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BNE, offset, fc.bne1);
+
     // r1：mbuf_handle=[block_id:pool_id], bits[16:0]
     ConstructOpImmSlli(r1, r1, 47U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli2);
     ConstructOpImmSlli(r1, r1, 47U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli2);
@@ -1152,6 +1270,11 @@ void ConstructDqsInterChipPreProcFc(RtStarsDqsInterChipPreProcFc &fc, const RtSt
     ConstructLoad(r2, 0U, r2, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr5);
     ConstructOpImmSlli(r2, r2, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli3);
     ConstructOpImmSlli(r2, r2, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli4);
+
+    CCoreMbufTraceInstrParam param = {
+        .loop_index_reg = r0, .avail_reg0 = r5, .avail_reg2 = r6, .avail_reg3 = r8, .opType = 1ULL
+    };
+    ConstructMbufTrace(fc.dstProdAllocmbufTracefc, funcCallPara.dstProdAllocMbufTracePara, param);
 
     // r5: temp1 = dstMbufHeadBlockSize * dstMbufHeadId = r2 * r4
     ConstructOpOp(r2, r4, r5, RT_STARS_COND_ISA_OP_FUNC3_MUL, RT_STARS_COND_ISA_OP_FUNC7_MUL, fc.mul1);
@@ -1215,6 +1338,10 @@ void ConstructDqsInterChipPostProcFc(RtStarsDqsInterChipPostProcFc &fc, const Rt
     constexpr rtStarsCondIsaRegister_t r4 = RT_STARS_COND_ISA_REGISTER_R4;
     constexpr rtStarsCondIsaRegister_t r5 = RT_STARS_COND_ISA_REGISTER_R5;
     constexpr rtStarsCondIsaRegister_t r6 = RT_STARS_COND_ISA_REGISTER_R6;
+    constexpr rtStarsCondIsaRegister_t r7 = RT_STARS_COND_ISA_REGISTER_R7;
+    constexpr rtStarsCondIsaRegister_t r8 = RT_STARS_COND_ISA_REGISTER_R8;
+    constexpr rtStarsCondIsaRegister_t r9 = RT_STARS_COND_ISA_REGISTER_R9;
+
     constexpr uint64_t axiUserVaCfgMask = 0x900000009ULL;
     // r4: read immd reg va cfg mask
     ConstructLLWI(r4, axiUserVaCfgMask, fc.llwi1);
@@ -1275,6 +1402,14 @@ void ConstructDqsInterChipPostProcFc(RtStarsDqsInterChipPostProcFc &fc, const Rt
     // restore to use VA
     ConstructSystemCsr(r4, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRS, fc.csrrs1);
 
+    // r7 is blockid
+    ConstructOpImmSlli(r3, r7, 10U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slliAndGetBlkId);
+
+    CCoreMbufTraceInstrParam dstProdFreePara = {
+        .loop_index_reg = r0, .avail_reg0 = r1, .avail_reg1 = r2, .avail_reg2 = r2, .avail_reg3 = r3, .opType = 4ULL  // C_CORE_FREE
+    };
+    ConstructMbufTrace(fc.dstProdFreeMbufTracefc, funcCallPara.dstProdFreeMbufTracePara, dstProdFreePara);
+
     // r1: dstMbufHandleAddr
     ConstructLLWI(r1, funcCallPara.dstMbufHandleAddr, fc.llwi7);
     ConstructLHWI(r1, funcCallPara.dstMbufHandleAddr, fc.lhwi7);
@@ -1294,6 +1429,14 @@ void ConstructDqsInterChipPostProcFc(RtStarsDqsInterChipPostProcFc &fc, const Rt
     // restore to use VA
     ConstructSystemCsr(r4, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRS, fc.csrrs2);
 
+    // r1 is blockid
+    ConstructOpImmSlli(r1, r1, dqsBlockIdOffset, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI,
+        RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srliAndGetBlkId1);
+    CCoreMbufTraceInstrParam dstProdEnquePara = {
+        .loop_index_reg = r0, .avail_reg0 = r1, .avail_reg1 = r2, .avail_reg2 = r3, .avail_reg3 = r8, .opType = 2ULL  // C_CORE_ENQUE_PRODQ
+    };
+    ConstructMbufTrace(fc.dstProdEnquembufTracefc, funcCallPara.dstProdEnqueMbufTracePara, dstProdEnquePara);
+
     // r3: srcMbufHandleAddr
     ConstructLLWI(r3, funcCallPara.srcMbufHandleAddr, fc.llwi9);
     ConstructLHWI(r3, funcCallPara.srcMbufHandleAddr, fc.lhwi9);
@@ -1312,6 +1455,15 @@ void ConstructDqsInterChipPostProcFc(RtStarsDqsInterChipPostProcFc &fc, const Rt
     ConstructStore(r1, r3, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.sw3);
     // restore to use VA
     ConstructSystemCsr(r4, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRS, fc.csrrs3);
+
+    // r1为blk id
+    ConstructOpImmSlli(r3, r1, dqsBlockIdOffset, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI,
+        RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srliAndGetBlkId2);
+
+    CCoreMbufTraceInstrParam srcConsFreePara = {
+        .loop_index_reg = r0, .avail_reg0 = r1, .avail_reg1 = r2, .avail_reg2 = r3, .avail_reg3 = r7, .opType = 2ULL  // C_CORE_ENQUE_PRODQ
+    };
+    ConstructMbufTrace(fc.srcConsFreembufTracefc, funcCallPara.srcConsFreeMbufTracePara, srcConsFreePara);
 
     // skip error
     offset = offsetof(RtStarsDqsInterChipPostProcFc, end);
