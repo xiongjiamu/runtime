@@ -29,7 +29,7 @@ bash build.sh --help
 # 安装第三方依赖
 bash install_deps.sh
 
-# 下载第三方库
+# 下载第三方库（仅在本地网络不通时使用，网络通畅时不需要）
 python3 download_3rd_party.py
 ```
 
