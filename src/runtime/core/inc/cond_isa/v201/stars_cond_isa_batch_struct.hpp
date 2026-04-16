@@ -80,6 +80,8 @@ struct RtStarsDqsBatchDequeueFc {
     RtStarsCondOpImmSLLI srliHandleValue;
     RtStarsCondOpBranch bneErrHandle;
 
+    CondMbufTraceFc                dequeMbufTracefc;
+
     RtStarsCondOpImm ldrHandleCacheAddr;
     RtStarsCondOpLLWI llwiHandleCnt;
     RtStarsCondOpLHWI lhwiHandleCnt;
@@ -218,6 +220,8 @@ struct RtStarsDqsMbufFreeFc {
     RtStarsCondOpSystemCsr         csrrc; // use PA
     RtStarsCondOpStore             sw3;
     RtStarsCondOpSystemCsr         csrrs; // restore to VA
+
+    CondMbufTraceFc                freeMbufTracefc;
     RtStarsCondOpImm               addi2;
     RtStarsCondOpImm               addi3;
     RtStarsCondOpImm               addi4;
