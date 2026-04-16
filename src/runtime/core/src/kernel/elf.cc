@@ -881,7 +881,8 @@ rtError_t ConvertTaskRation(ElfKernelInfo * elfKernelInfo, uint32_t& taskRation)
     if (elfKernelInfo->funcType == KERNEL_FUNCTION_TYPE_AIC ||
         elfKernelInfo->funcType == KERNEL_FUNCTION_TYPE_AIV ||
         elfKernelInfo->funcType == KERNEL_FUNCTION_TYPE_AIC_ROLLBACK ||
-        elfKernelInfo->funcType == KERNEL_FUNCTION_TYPE_AIV_ROLLBACK) {
+        elfKernelInfo->funcType == KERNEL_FUNCTION_TYPE_AIV_ROLLBACK ||
+        elfKernelInfo->funcType == static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_INVALID)) {
         taskRation = 0U;
         return RT_ERROR_NONE;
     }
