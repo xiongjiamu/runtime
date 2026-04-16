@@ -701,7 +701,7 @@ TEST_F(SomaTest, sharing_pointer)
     uint64_t mallocsize = 3UL * 1024 * 1024 * 1024;
     error = rtMemPoolMallocAsync(&ptr, mallocsize, memPool, streamId);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    rtMemPoolSharePtr exportdata = {.dev_id = 0, .shareId = 0, .offset = 100, .size = sizeof(ptr), {0}};
+    rtMemPoolSharePtr exportdata = {.devId = 0, .shareId = 0, .offset = 100, .size = sizeof(ptr)};
     error = rtMemPoolExportPointer(&exportdata, ptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -751,12 +751,12 @@ TEST_F(SomaTest, sharing_pointer_multi_times)
     uint64_t mallocsize = 3UL * 1024 * 1024 * 1024;
     error = rtMemPoolMallocAsync(&ptr, mallocsize, memPool, streamId);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    rtMemPoolSharePtr exportdata = {.dev_id = 0, .shareId = 100, .offset = 0, .size = 3UL * 1024 * 1024 * 1024, {0}};
+    rtMemPoolSharePtr exportdata = {.devId = 0, .shareId = 100, .offset = 0, .size = 3UL * 1024 * 1024 * 1024};
     error = rtMemPoolExportPointer(&exportdata, ptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtMemPoolMallocAsync(&ptr1, mallocsize, memPool, streamId);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    rtMemPoolSharePtr exportdata1 = {.dev_id = 0, .shareId = 100, .offset = 3UL * 1024 * 1024 * 1024, .size = 3UL * 1024 * 1024 * 1024, {0}};
+    rtMemPoolSharePtr exportdata1 = {.devId = 0, .shareId = 100, .offset = 3UL * 1024 * 1024 * 1024, .size = 3UL * 1024 * 1024 * 1024};
     error = rtMemPoolExportPointer(&exportdata1, ptr1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
