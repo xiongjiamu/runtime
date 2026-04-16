@@ -23,6 +23,12 @@ enum TaskUpdateFlag : uint8_t {
     RT_TASK_DISABLE
 };
 
+enum rtTaskSource_t {
+    NONE,
+    USER,
+    INNER,
+};
+
 /**
  * @ingroup
  * @brief the struct define of task
@@ -62,6 +68,7 @@ typedef struct tagTaskInfoStru {
     uint8_t resv : 5;
     uint8_t sqeNum : 7;
     uint8_t needPostProc : 1;
+    rtTaskSource_t taskSource{NONE};
     /*-------------------------tmp begine---------------------------------------*/
     // DavinciMultiTaskInfo、PCTraceTaskInfo:
     std::shared_ptr<PCTrace> pcTrace;

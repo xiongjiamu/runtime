@@ -41,6 +41,12 @@ enum rtEventState_t {
     RECORDED,
 };
 
+enum rtEventSource_t {
+    NONE,
+    USER,
+    INNER,
+};
+
 struct RecordTaskInfo {
     int32_t streamId;
     uint32_t taskId;
@@ -160,6 +166,14 @@ public:
     void SetRecord(bool flag)
     {
         return hasRecord_.Set(flag);
+    }
+    void SetEventSource(rtEventSource_t source)
+    {
+        eventSource_ = source;
+    }
+    rtEventSource_t EventSource_() const
+    {
+        return eventSource_;
     }
     bool HasReset() const
     {
@@ -289,6 +303,7 @@ private:
     std::mutex waitStmMutex_;
     std::unordered_map<int32_t, uint32_t> idMap_;
     std::unordered_map<uint32_t, Notifier *> notifierMap_;
+    rtEventSource_t eventSource_{NONE};
 };
 }
 }
