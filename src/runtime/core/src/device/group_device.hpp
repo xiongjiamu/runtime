@@ -111,6 +111,16 @@ public:
         return isHasHbmRas_;
     }
 
+    bool GetMteError(void) const override 
+    {
+        return isHasMteError_;
+    }
+
+    void SetMteError(const bool value) override 
+    {
+        isHasMteError_ = value;
+    }
+
 private:
     rtError_t FillCache(struct capability_group_info capGroupInfos[], const uint32_t groupCount);
     rtError_t QueryGroupInfo();
@@ -123,6 +133,7 @@ private:
     std::atomic<bool> monitorExitFlag_{false};
     std::atomic<bool> isHasTaskError_{false};
     std::atomic<bool> isHasHbmRas_{false};
+    std::atomic<bool> isHasMteError_{false};
     TraHandle runtimeAtrace_{-1};
     TraEventHandle runtimeAtraceEventHandle_{-1};
     uint8_t lastGroupId_ = UNINIT_GROUP_ID;
