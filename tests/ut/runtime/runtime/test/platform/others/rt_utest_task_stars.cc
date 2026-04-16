@@ -30,7 +30,7 @@
 #include "raw_device.hpp"
 #include "task_execute_time.h"
 #include "capture_model_utils.hpp"
-#include "config_define.hpp"
+ #include "../../rt_utest_config_define.hpp"
 #include "common/rt_unwrap.h"
 using namespace testing;
 using namespace cce::runtime;
