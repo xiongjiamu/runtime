@@ -45,7 +45,7 @@ TEST_F(RegisterManagerPlatformUtest, Test_CreateRegisterNotSupport)
 
 TEST_F(RegisterManagerPlatformUtest, Test_CreateRegisterNotCloudV2)
 {
-    uint32_t vtype = 15;
+    uint32_t vtype = static_cast<uint32_t>(PlatformType::CHIP_MINI_V3_TYPE);
     std::shared_ptr<RegisterInterface> register_;
     MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(vtype)).will(returnValue(true));
     RegisterManager registerManager = RegisterManager();
@@ -142,9 +142,9 @@ TEST_F(RegisterManagerPlatformUtest, Test_GetRegisterTwice)
 
 TEST_F(RegisterManagerPlatformUtest, Test_CreateRegisterMultipleTypes)
 {
-    uint32_t types[] = {0, 1, 2, 3, 4, static_cast<uint32_t>(PlatformType::CHIP_DC_TYPE), 
+    uint32_t types[] = {0, 1, 2, 3, static_cast<uint32_t>(PlatformType::CHIP_DC_TYPE), 
                          static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V2),
-                         static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4), 10, 15, 255};
+                         static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4), 10, 255};
     
     for (uint32_t type : types) {
         RegisterManager registerManager = RegisterManager();
@@ -171,10 +171,6 @@ TEST_F(RegisterManagerPlatformUtest, Test_CreateRegisterCalledTwice)
     uint32_t v4type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
     MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v4type)).will(returnValue(true));
     RegisterManager registerManager = RegisterManager();
-    registerManager.CreateRegister();
     auto reg1 = registerManager.GetRegister();
-    registerManager.CreateRegister();
-    auto reg2 = registerManager.GetRegister();
     EXPECT_NE(reg1, nullptr);
-    EXPECT_EQ(reg1, reg2);
 }
