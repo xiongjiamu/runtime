@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
@@ -10,7 +10,7 @@
 
 #include "api_c.h"
 #include "api.hpp"
-#include "internal.h"
+#include "api_handle_guard.h"
 #include "osal.hpp"
 #include "thread_local_container.hpp"
 #include "rts/rts.h"
@@ -55,7 +55,7 @@ rtError_t rtsLaunchKernelWithHostArgs(rtFuncHandle funcHandle, uint32_t numBlock
     RtArgsWithType argsWithType = {};
     rtArgsEx_t argsInfo = {};
     rtCpuKernelArgs_t cpuArgsInfo = {};
-    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
     if (regType == RT_KERNEL_REG_TYPE_NON_CPU) {
         argsInfo.args = hostArgs;
         argsInfo.argsSize = argsSize;
@@ -102,7 +102,7 @@ rtError_t rtsLaunchCpuKernel(const rtFuncHandle funcHandle, uint32_t numBlocks, 
     RtArgsWithType argsWithType = {};
     argsWithType.type = RT_ARGS_CPU_EX;
     argsWithType.args.cpuArgsInfo = argsInfo;
-    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
     const rtError_t ret = apiInstance->LaunchKernelV2(kernel, numBlocks, &argsWithType,
         exeStream, cfg);
     (void)AwdStopThreadWatchdog(watchDogHandle);
@@ -126,7 +126,7 @@ rtError_t rtsLaunchKernelWithConfig(rtFuncHandle funcHandle, uint32_t numBlocks,
     RtArgsWithType argsWithType = {};
     argsWithType.type = RT_ARGS_HANDLE;
     argsWithType.args.argHandle = RtPtrToPtr<RtArgsHandle *>(argsHandle);
-    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
     const rtError_t ret = apiInstance->LaunchKernelV2(RtPtrToPtr<Kernel *>(funcHandle), numBlocks, &argsWithType,
         exeStream, cfg);
     (void)AwdStopThreadWatchdog(watchDogHandle);
@@ -168,7 +168,7 @@ rtError_t rtsLaunchKernelWithDevArgs(rtFuncHandle funcHandle, uint32_t numBlocks
         argsWithType.args.cpuArgsInfo = &cpuArgsInfo;
     }
 
-    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
     const rtError_t ret = apiInstance->LaunchKernelV2(RtPtrToPtr<Kernel *>(funcHandle), numBlocks, &argsWithType,
         exeStream, cfg);
     (void)AwdStopThreadWatchdog(watchDogHandle);
@@ -194,7 +194,7 @@ rtError_t rtLaunchDvppTask(const void *sqe, uint32_t sqeLen, rtStream_t stm, rtD
     TIMESTAMP_BEGIN(rtLaunchDvppTask);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
-    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
 
     const rtError_t error = apiInstance->LaunchDvppTask(sqe, sqeLen, exeStream, cfg);
 
@@ -217,7 +217,7 @@ rtError_t rtsLaunchRandomNumTask(const rtRandomNumTaskInfo_t *taskInfo, const rt
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
-    RT_GET_AND_VALIDATE_OBJECT(stm, Stream, exeStream, true);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
     const rtError_t error = apiInstance->LaunchRandomNumTask(taskInfo, exeStream, reserve);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
