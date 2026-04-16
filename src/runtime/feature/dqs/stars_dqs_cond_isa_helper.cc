@@ -1089,6 +1089,63 @@ void ConstructConditionCopyFc(RtStarsDqsConditionCopyFc &fc, const RtStarsDqsCon
     }
 }
 
+static void ConstructMbufTraceInstrForInterChipPreproc(RtStarsDqsInterChipPreProcFc &fc,
+    const RtStarsDqsInterChipPreProcPara &funcCallPara)
+{
+    // 当前r4为blk_id, r8为lp syscnt
+    constexpr rtStarsCondIsaRegister_t r4 = RT_STARS_COND_ISA_REGISTER_R4;
+    constexpr rtStarsCondIsaRegister_t r5 = RT_STARS_COND_ISA_REGISTER_R5;
+    constexpr rtStarsCondIsaRegister_t r6 = RT_STARS_COND_ISA_REGISTER_R6;
+    constexpr rtStarsCondIsaRegister_t r8 = RT_STARS_COND_ISA_REGISTER_R8;
+    constexpr rtStarsCondIsaRegister_t r9 = RT_STARS_COND_ISA_REGISTER_R9;
+
+    constexpr uint64_t ccoreAllocType =   1ULL;
+
+    // 写trace
+    ConstructLLWI(r5, funcCallPara.dstProdTraceBaseAddr, fc.llwiDstProdTraceBaseAddr);
+    ConstructLHWI(r5, funcCallPara.dstProdTraceBaseAddr, fc.lhwiDstProdTraceBaseAddr);
+    ConstructLoad(r5, 0U, r5, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.DstProdTraceBaseAddr);
+
+    // r6 trace blk size
+    ConstructLLWI(r6, funcCallPara.dstProdTraceBlockSizeAddr, fc.llwiDstProdTraceBlockSizeAddr);
+    ConstructLHWI(r6, funcCallPara.dstProdTraceBlockSizeAddr, fc.lhwiDstProdTraceBlockSizeAddr);
+    ConstructLoad(r6, 0U, r6, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrDstProdTraceBlockSizeAddr);
+    // r2 blk id trace_blk_size * blk_id
+    ConstructOpOp(r4, r6, r6, RT_STARS_COND_ISA_OP_FUNC3_MUL, RT_STARS_COND_ISA_OP_FUNC7_MUL, fc.muliGetOffset);
+    // r6为trace操作的地址
+    ConstructOpOp(r5, r6, r6, RT_STARS_COND_ISA_OP_FUNC3_ADD, RT_STARS_COND_ISA_OP_FUNC7_ADD, fc.addiGetTraceAddr);
+
+    ConstructLLWI(r9, funcCallPara.opTypeOffset, fc.llwiOpTypeOffset);
+    ConstructLHWI(r9, funcCallPara.opTypeOffset, fc.lhwiOpTypeOffset);
+    ConstructOpOp(r6, r9, r9, RT_STARS_COND_ISA_OP_FUNC3_ADD, RT_STARS_COND_ISA_OP_FUNC7_ADD, fc.addiGetOpTypeAddr);
+    ConstructLLWI(r5, ccoreAllocType, fc.llwiOpType);
+    ConstructLHWI(r5, ccoreAllocType, fc.lhwiOpType);
+    // r9为trace中op type的地址
+    ConstructStore(r9, r5, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SB, fc.storeOpType);
+
+    ConstructLLWI(r9, funcCallPara.opQidOffset, fc.llwiQidOffset);
+    ConstructLHWI(r9, funcCallPara.opQidOffset, fc.lhwiQidOffset);
+    ConstructOpOp(r6, r9, r9, RT_STARS_COND_ISA_OP_FUNC3_ADD, RT_STARS_COND_ISA_OP_FUNC7_ADD, fc.addiGetQidAddr);
+
+    // 获取dst qid地址到r5
+    ConstructLLWI(r5, funcCallPara.dstDstQidAddr, fc.llwiDstQidAddr);
+    ConstructLHWI(r5, funcCallPara.dstDstQidAddr, fc.lhwiDstQidAddr);
+    // 读取dst qid到r5
+    ConstructLoad(r5, 0U, r5, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrDstQid);
+    // r9为trace中op_qid的地址
+    ConstructStore(r9, r5, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SH, fc.storeQid);
+
+    ConstructLLWI(r5, funcCallPara.allocReqTimeOffset, fc.llwiAllocReqTimeOffset);
+    ConstructLHWI(r5, funcCallPara.allocReqTimeOffset, fc.lhwiAllocReqTimeOffset);
+    ConstructOpOp(r6, r5, r5, RT_STARS_COND_ISA_OP_FUNC3_ADD, RT_STARS_COND_ISA_OP_FUNC7_ADD, fc.addiGetAllocReqTimeAddr);
+    // r9为trace中alloc time的地址, r8为lp syscnt值
+    ConstructStore(r9, r8, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SD, fc.storeAllocReqTime);
+
+    return;
+    
+}
+
+
 void ConstructDqsInterChipPreProcFc(RtStarsDqsInterChipPreProcFc &fc, const RtStarsDqsInterChipPreProcPara &funcCallPara)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
@@ -1099,19 +1156,29 @@ void ConstructDqsInterChipPreProcFc(RtStarsDqsInterChipPreProcFc &fc, const RtSt
     constexpr rtStarsCondIsaRegister_t r5 = RT_STARS_COND_ISA_REGISTER_R5;
     constexpr rtStarsCondIsaRegister_t r6 = RT_STARS_COND_ISA_REGISTER_R6;
     constexpr rtStarsCondIsaRegister_t r7 = RT_STARS_COND_ISA_REGISTER_R7;
+    constexpr rtStarsCondIsaRegister_t r8 = RT_STARS_COND_ISA_REGISTER_R8;
 
     constexpr uint64_t axiUserVaCfgMask = 0x900000009ULL; // [0]VA, [3]Read-Allocate
+
     // read immd reg va cfg mask
     ConstructLLWI(r6, axiUserVaCfgMask, fc.llwi);
 
     // r1: dstMbufAllocAddr
     ConstructLLWI(r1, funcCallPara.dstMbuffAllocAddr, fc.llwi1);
     ConstructLHWI(r1, funcCallPara.dstMbuffAllocAddr, fc.lhwi1);
+
+    ConstructLLWI(r8, funcCallPara.dstLpSysCntAddr, fc.llwiLpSysCntAddr);
+    ConstructLHWI(r8, funcCallPara.dstLpSysCntAddr, fc.lhwiLpSysCntAddr);
+
     // r1: dstMbufHandle
     ConstructLoad(r1, 0U, r1, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr1);
+    ConstructLoad(r8, 0U, r8, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrLpSysCntAddr);
+
     // cfg use PA
     ConstructSystemCsr(r6, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRC, fc.csrrc);
     ConstructLoad(r1, 0U, r1, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr2);
+    // 读取sys cnt
+    ConstructLoad(r8, 0U, r8, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrLpSysCnt);
     // restore to use VA
     ConstructSystemCsr(r6, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRS, fc.csrrs);
 
@@ -1123,6 +1190,7 @@ void ConstructDqsInterChipPreProcFc(RtStarsDqsInterChipPreProcFc &fc, const RtSt
     offset = offset / sizeof(uint32_t);
     ConstructSetJumpPcFc(r7, offset, fc.jumpPc1);
     ConstructBranch(r2, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BNE, offset, fc.bne1);
+
     // r1：mbuf_handle=[block_id:pool_id], bits[16:0]
     ConstructOpImmSlli(r1, r1, 47U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli2);
     ConstructOpImmSlli(r1, r1, 47U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli2);
@@ -1152,6 +1220,8 @@ void ConstructDqsInterChipPreProcFc(RtStarsDqsInterChipPreProcFc &fc, const RtSt
     ConstructLoad(r2, 0U, r2, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr5);
     ConstructOpImmSlli(r2, r2, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli3);
     ConstructOpImmSlli(r2, r2, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli4);
+
+    ConstructMbufTraceInstrForInterChipPreproc(fc, funcCallPara);
 
     // r5: temp1 = dstMbufHeadBlockSize * dstMbufHeadId = r2 * r4
     ConstructOpOp(r2, r4, r5, RT_STARS_COND_ISA_OP_FUNC3_MUL, RT_STARS_COND_ISA_OP_FUNC7_MUL, fc.mul1);
