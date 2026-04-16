@@ -370,6 +370,8 @@ public:
     virtual bool GetHasTaskError(void) = 0;
     virtual void SetDeviceRas(const bool value) = 0;
     virtual bool GetDeviceRas(void) const = 0;
+    virtual void SetMteError(const bool value) = 0;
+    virtual bool GetMteError(void) const = 0;
     virtual SpinLock *GetAiCpuSdLock() = 0;
     virtual void SetIsAiCpuSdStarted(const bool value) = 0;
     virtual bool IsAiCpuSdStarted() const = 0;

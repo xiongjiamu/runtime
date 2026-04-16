@@ -932,6 +932,7 @@ private:
     rtError_t GetEnvPath(std::string &binaryPath) const;
     rtError_t GetDcacheLockMixOpPath(std::string &dcacheLockMixOpPath) const;
     void ReportHBMRasProc();
+    void ReportUBRasProc(bool &printLogFlag);
     void ProcHBMRas(const uint32_t devId);
     void ReportPageFaultProc();
     void ProcPageFault(Device * const device, const uint32_t value);
