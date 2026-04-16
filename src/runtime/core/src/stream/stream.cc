@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "stream.hpp"
+#include "runtime_handle_guard.h"
 #include "stream_sqcq_manage.hpp"
 #include "cond_c.hpp"
 #include "runtime.hpp"
@@ -154,6 +155,7 @@ Stream::Stream(const Context * const stmCtx, const uint32_t prio,
 
 Stream::~Stream()
 {
+    ResetEmbeddedInnerHandle<Stream>(this);
     if (device_ != nullptr) {
         if ((device_->GetDevStatus() != RT_ERROR_NONE) && (this->GetBindFlag())) {
             RT_LOG(RT_LOG_WARNING, "Device fault and the model binds this stream, device_id=%u, stream_id=%d, "
@@ -641,6 +643,7 @@ rtError_t Stream::Setup()
     if ((flags_ & RT_STREAM_FORBIDDEN_DEFAULT) != 0U) {
         streamId_ = static_cast<int32_t>(MAX_INT32_NUM);
         RT_LOG(RT_LOG_DEBUG, "create a forbidden stream, stream_id=%u", streamId_);
+        InitEmbeddedInnerHandle<Stream>(this);
         StreamStateCallbackManager::Instance().Notify(this, true);
         return RT_ERROR_NONE;
     }
@@ -648,6 +651,7 @@ rtError_t Stream::Setup()
         error = Runtime::Instance()->AllocAiCpuStreamId(streamId_);
         ERROR_RETURN_MSG_INNER(error, "Failed to alloc aicpu stream id, retCode=%#x, stream_id=%d.",
             static_cast<uint32_t>(error), streamId_);
+        InitEmbeddedInnerHandle<Stream>(this);
         StreamStateCallbackManager::Instance().Notify(this, true);
         return RT_ERROR_NONE; // AiCpuStream not participate in scheduling
     }
@@ -756,6 +760,7 @@ rtError_t Stream::Setup()
 
     RT_LOG(RT_LOG_INFO, "stream setup end, stream_id=%d, IsTaskSink=%d, sqId=%u, cqId=%u, deviceId=%u, streamResId=%u",
            streamId_, static_cast<int32_t>(IsTaskSink()), sqId_, cqId_, device_->Id_(), streamResId);
+    InitEmbeddedInnerHandle<Stream>(this);
     StreamStateCallbackManager::Instance().Notify(this, true);
     return RT_ERROR_NONE;
 }
@@ -844,6 +849,7 @@ rtError_t Stream::SetupWithoutBindSq()
     RT_LOG(RT_LOG_INFO, "stream setup end, stream_id=%d, IsTaskSink=%d, sqId=%u, cqId=%u, deviceId=%u, streamResId=%u, sqAddr=0x%llx",
            streamId_, static_cast<int32_t>(IsTaskSink()), sqId_, cqId_, device_->Id_(), streamResId, sqAddr_);
 
+    InitEmbeddedInnerHandle<Stream>(this);
     StreamStateCallbackManager::Instance().Notify(this, true);
     return RT_ERROR_NONE;
 }

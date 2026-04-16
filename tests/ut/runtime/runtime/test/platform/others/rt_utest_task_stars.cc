@@ -30,7 +30,8 @@
 #include "raw_device.hpp"
 #include "task_execute_time.h"
 #include "capture_model_utils.hpp"
-#include "../../rt_utest_config_define.hpp"
+ #include "../../rt_utest_config_define.hpp"
+#include "common/rt_unwrap.h"
 using namespace testing;
 using namespace cce::runtime;
 
@@ -50,23 +51,34 @@ protected:
     {
         oriChipType = GlobalContainer::GetRtChipType();
         int32_t devId = -1;
-        rtSetDevice(0);
-        rtGetDevice(&devId);
+        ASSERT_EQ(rtSetDevice(0), RT_ERROR_NONE);
+        ASSERT_EQ(rtGetDevice(&devId), RT_ERROR_NONE);
         dev_ = ((Runtime *)Runtime::Instance())->DeviceRetain(devId, 0);
-        old = dev_->GetChipType();
+        ASSERT_NE(dev_, nullptr);
+        old = dev_->GetPlatformType();
 
-        rtStreamCreate((rtStream_t*)&stream_, 0);
+        const rtError_t streamRet = rtStreamCreate(&streamHandle_, 0);
+        ASSERT_EQ(streamRet, RT_ERROR_NONE);
+        if (streamRet == RT_ERROR_NONE) {
+            stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
+            ASSERT_NE(stream_, nullptr);
+        } else {
+            stream_ = nullptr;
+        }
         ctx_ = Runtime::Instance()->CurrentContext();
-        std::cout<<"RtsStApi test start start. old chiptype="<<old<<std::endl;
+        std::cout<<"RtsStApi test start start. old platform="<<old<<std::endl;
     }
     virtual void TearDown()
     {
         GlobalMockObject::verify();
-        rtStreamDestroy(stream_);
-        dev_->SetChipType(old);
+        if (streamHandle_ != nullptr) {
+            rtStreamDestroy(streamHandle_);
+        }
+        dev_->SetPlatformType(old);
         ((Runtime *)Runtime::Instance())->DeviceRelease(dev_);
         rtDeviceReset(0);
         stream_ = nullptr;
+        streamHandle_ = nullptr;
         dev_ = nullptr;
         GlobalContainer::SetRtChipType(oriChipType);
         std::cout<<"RtsStApi test start end"<<std::endl;
@@ -75,30 +87,39 @@ protected:
 protected:
     rtChipType_t oriChipType;
     Stream *stream_ = nullptr;
+    rtStream_t streamHandle_ = nullptr;
     Device *dev_ = nullptr;
     Context *ctx_ = nullptr;
-    rtChipType_t old;
+    rtPlatformType_t old;
     static bool flag;
 };
 
 TEST_F(StarsTaskTest, DoCompleteStarsError_david)
 {
-    Runtime* rtInstance = (Runtime*)Runtime::Instance();
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
     rtChipType_t oriChipType = rtInstance->GetChipType();
     rtInstance->SetChipType(CHIP_DAVID);
     GlobalContainer::SetRtChipType(CHIP_DAVID);
 
     rtError_t ret;
-    Model* model;
-    Stream* stream;
-    Notify* notify;
+    Model *model = nullptr;
+    Stream *stream;
+    Notify *notify;
+    rtStream_t streamHandle = nullptr;
+    rtNotify_t notifyHandle = nullptr;
+    Api *apiInstance = Api::Instance();
+    ASSERT_NE(apiInstance, nullptr);
 
-    ret = rtStreamCreate((rtStream_t*)&stream, 0);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtModelCreate((rtModel_t*)&model, 0);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtNotifyCreate(0, (rtNotify_t*)&notify);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtStreamCreate(&streamHandle, 0);
+    ASSERT_EQ(ret, RT_ERROR_NONE);
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    ASSERT_NE(stream, nullptr);
+    ret = apiInstance->ModelCreate(&model, 0);
+    ASSERT_EQ(ret, RT_ERROR_NONE);
+    ret = rtNotifyCreate(0, &notifyHandle);
+    ASSERT_EQ(ret, RT_ERROR_NONE);
+    notify = rt_ut::UnwrapOrNull<Notify>(notifyHandle);
+    ASSERT_NE(notify, nullptr);
     notify->SetEndGraphModel(model);
 
     TaskInfo task = {};
@@ -116,16 +137,18 @@ TEST_F(StarsTaskTest, DoCompleteStarsError_david)
     wait_cqe.errorType = 1U;
     wait_cqe.errorCode = 1U;
 
-    TaskInfo* errTask = dev_->GetTaskFactory()->Alloc(stream_, TS_TASK_TYPE_KERNEL_AICORE, ret);
-    dev_->GetTaskFactory()->SetSerialId(stream_, errTask);
+    TaskFactory *taskFactory = stream->Device_()->GetTaskFactory();
+    ASSERT_NE(taskFactory, nullptr);
+    TaskInfo *errTask = taskFactory->Alloc(stream, TS_TASK_TYPE_KERNEL_AICORE, ret);
+    taskFactory->SetSerialId(stream, errTask);
     AicTaskInit(errTask, 0, 1, 0, nullptr);
     EXPECT_EQ(errTask->type, TS_TASK_TYPE_KERNEL_AICORE);
 
     rtStarsCqeSwStatus_t sw_status;
     sw_status.model_exec.stream_id = errTask->stream->Id_();
     sw_status.model_exec.task_id = errTask->id;
-    GetRealReportFaultTask(&task, static_cast<const void*>(&sw_status));
-    (void)dev_->GetTaskFactory()->Recycle(errTask);
+    GetRealReportFaultTask(&task, static_cast<const void *>(&sw_status));
+    (void)taskFactory->Recycle(errTask);
     SetStarsResult(&task, wait_cqe);
     Complete(&task, 0);
 
@@ -136,11 +159,11 @@ TEST_F(StarsTaskTest, DoCompleteStarsError_david)
     cqe.errorType = 1U;
     SetStarsResult(&execTask, cqe);
 
-    ret = rtNotifyDestroy(notify);
+    ret = rtNotifyDestroy(notifyHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtStreamDestroy(stream);
+    ret = rtStreamDestroy(streamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtModelDestroy(model);
+    ret = apiInstance->ModelDestroy(model);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     rtInstance->SetChipType(oriChipType);
     GlobalContainer::SetRtChipType(oriChipType);
