@@ -418,7 +418,7 @@ void SetPcTrace(TaskInfo *taskInfo, std::shared_ptr<PCTrace> pcTracePtr)
     taskInfo->pcTrace = std::move(pcTracePtr);
 }
 
-static void ConstructFFTSPlusFFTSType(const rtKernelAttrType kernelAttrType, const uint32_t type, RtFftsPlusKernelSqe * const sqe)
+static void ConstructFFTSPlusFFTSType(const rtKernelAttrType kernelAttrType, RtFftsPlusKernelSqe * const sqe)
 {
     switch (kernelAttrType) {
         case RT_KERNEL_ATTR_TYPE_VECTOR:
@@ -920,7 +920,7 @@ void ConstructAICoreSqeForDavinciTask(TaskInfo* const taskInfo, rtStarsSqe_t *co
         }
     }
     sqe->header.task_id = taskInfo->id;
-    ConstructFFTSPlusFFTSType(aicTaskInfo->kernel->GetKernelAttrType(), funcType, sqe);
+    ConstructFFTSPlusFFTSType(aicTaskInfo->kernel->GetKernelAttrType(), sqe);
     sqe->header.wr_cqe = stm->GetStarsWrCqeFlag();
     sqe->header.block_dim = aicTaskInfo->comm.dim;
     sqe->header.rt_stream_id = static_cast<uint16_t>(stm->Id_());
