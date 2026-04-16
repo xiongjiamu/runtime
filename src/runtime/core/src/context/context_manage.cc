@@ -333,6 +333,21 @@ void ContextManage::DeviceSetFaultType(const uint32_t devId, DeviceFaultType dev
     return;
 }
 
+void ContextManage::DeviceSetFaultTypeNoCoverage(const uint32_t devId, DeviceFaultType deviceFaultType)
+{
+    const ReadProtect wp(&g_ctxMan.GetSetRwLock());
+    for (Context *const ctx : g_ctxMan.GetSetObj()) {
+        if (ctx != nullptr && ctx->Device_() != nullptr) {
+            COND_PROC((ctx->Device_()->Id_() != devId), continue);
+            if (ctx->Device_()->SetDeviceFaultTypeNoCoverage(deviceFaultType)) {
+                RT_LOG(RT_LOG_EVENT, "SetDeviceFaultTypeNoCoverage success, device_id=%u, fault_type=%d.",
+                    devId, static_cast<int32_t>(deviceFaultType));
+            }
+        }
+    }
+    return;
+}
+
 void ContextManage::DeviceGetStreamlist(int32_t devId, rtStreamlistType_t type, StreamList_t *stmList)
 {
     RT_LOG(RT_LOG_INFO, "start");
