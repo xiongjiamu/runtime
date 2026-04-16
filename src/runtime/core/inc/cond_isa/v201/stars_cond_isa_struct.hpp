@@ -399,15 +399,52 @@ struct RtStarsDqsInterChipPreProcFc {
     RtStarsCondOpLLWI              llwi;
     RtStarsCondOpLLWI              llwi1;
     RtStarsCondOpLHWI              lhwi1;
+
+    RtStarsCondOpLLWI              llwiLpSysCntAddr;
+    RtStarsCondOpLHWI              lhwiLpSysCntAddr;
     RtStarsCondOpLoad              ldr1;
+    RtStarsCondOpLoad              ldrLpSysCntAddr;
     RtStarsCondOpSystemCsr         csrrc;
     RtStarsCondOpLoad              ldr2;
+    RtStarsCondOpLoad              ldrLpSysCnt;
     RtStarsCondOpSystemCsr         csrrs;
+
     RtStarsCondOpImmSLLI           slli1;
     RtStarsCondOpImmSLLI           srli1;
-
     RtStarsSetCsrJumpPc            jumpPc1;
     RtStarsCondOpBranch            bne1;
+
+    RtStarsCondOpLLWI              llwiDstProdTraceBaseAddr;
+    RtStarsCondOpLHWI              lhwiDstProdTraceBaseAddr;
+    RtStarsCondOpLoad              ldrDstProdTraceBaseAddr;
+
+    RtStarsCondOpLLWI              llwiDstProdTraceBlockSizeAddr;
+    RtStarsCondOpLHWI              lhwiDstProdTraceBlockSizeAddr;
+    RtStarsCondOpLoad              ldrDstProdTraceBlockSizeAddr;
+    RtStarsCondOpOp                muliGetOffset;
+    RtStarsCondOpOp                addiGetTraceAddr;
+
+    RtStarsCondOpLLWI              llwiOpTypeOffset;
+    RtStarsCondOpLHWI              lhwiOpTypeOffset;
+    RtStarsCondOpOp                addiGetOpTypeAddr;
+
+    RtStarsCondOpLLWI              llwiOpType;
+    RtStarsCondOpLHWI              lhwiOpType;
+    RtStarsCondOpStore             storeOpType;
+
+    RtStarsCondOpLLWI              llwiQidOffset;
+    RtStarsCondOpLHWI              lhwiQidOffset;
+    RtStarsCondOpOp                addiGetQidAddr;
+    RtStarsCondOpLLWI              llwiDstQidAddr;
+    RtStarsCondOpLHWI              lhwiDstQidAddr;
+    RtStarsCondOpLoad              ldrDstQid;
+    RtStarsCondOpStore             storeQid;
+
+    RtStarsCondOpLLWI              llwiAllocReqTimeOffset;
+    RtStarsCondOpLHWI              lhwiAllocReqTimeOffset;
+    RtStarsCondOpOp                addiGetAllocReqTimeAddr;
+    RtStarsCondOpStore             storeAllocReqTime;
+
     RtStarsCondOpImmSLLI           slli2;
     RtStarsCondOpImmSLLI           srli2;
 
