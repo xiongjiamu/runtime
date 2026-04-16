@@ -31,7 +31,7 @@ TEST_F(OperatorPreliminaryPlatformUtest, Test_CalcStackSize)
     DumpSetting dumpSetting = DumpSetting();
     OperatorPreliminary opIniter = OperatorPreliminary(dumpSetting, 0);
     EXPECT_EQ(opIniter.CalcStackSize(), 0);
-    opIniter.setting_.platformType_ = 4U;
+    opIniter.setting_.platformType_ = static_cast<uint32_t>(PlatformType::CHIP_DC_TYPE);
     EXPECT_EQ(opIniter.CalcStackSize(), 2 * 32 * 1024);
     opIniter.setting_.platformType_ = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V2);
     EXPECT_EQ(opIniter.CalcStackSize(), 75 * 32 * 1024);
