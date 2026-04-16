@@ -15,6 +15,7 @@
 #include "mockcpp/mockcpp.hpp"
 #include "runtime/dev.h"
 #include "runtime/rt.h"
+#include "acl/error_codes/rt_error_codes.h"
 #include "dump_printf_platform.h"
 
 class DumpPrintfPlatformUtest : public testing::Test {
@@ -91,7 +92,7 @@ TEST_F(DumpPrintfPlatformUtest, Test_GetStreamSynchronizeTimeout_Non950)
 TEST_F(DumpPrintfPlatformUtest, Test_AdxIsAscend950_RtGetSocVersionFail)
 {
     setenv("ADX_LLT_SOC_VERSION", "", 1);
-    MOCKER_CPP(&rtGetSocVersion).stubs().will(returnValue(RT_ERROR_GENERIC));
+    MOCKER_CPP(&rtGetSocVersion).stubs().will(returnValue(ACL_ERROR_RT_SOC_VERSION));
     EXPECT_EQ(AdxIsAscend950(), false);
 }
 
