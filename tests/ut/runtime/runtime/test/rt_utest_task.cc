@@ -1368,7 +1368,8 @@ TEST_F(TaskTest, do_complete_success)
     error = rtStreamCreate((rtStream_t *)&taskStream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     InitByStream(&task, taskStream);
-    EventResetTaskInit(&task, nullptr, false, -1);
+    Event event(dev_, 0, ctx_);
+    EventResetTaskInit(&task, &event, false, -1);
 
     rtSocType_t socType = rtInstance->GetSocType();
     rtInstance->SetSocType(SOC_ASCEND910B1);
