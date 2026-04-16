@@ -1370,7 +1370,8 @@ TEST_F(TaskTest, do_complete_success)
     error = rtStreamCreate((rtStream_t *)&taskStream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     InitByStream(&task, taskStream);
-    EventResetTaskInit(&task, nullptr, false, -1);
+    Event event;
+    EventResetTaskInit(&task, &event, false, -1);
 
     std::string socVersion = rtInstance->GetSocVersion();
     rtInstance->SetSocVersion("Ascend910B1");
