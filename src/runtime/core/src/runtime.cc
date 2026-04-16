@@ -1541,7 +1541,7 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
     if ((kernelObj->Stub_() != nullptr) && (kernelObj->Stub_() != stubFunc)) {
         updateKernel = new (std::nothrow) Kernel(kernelName, 0ULL, prog, kernelObj->GetKernelAttrType(),
             kernelObj->Offset_(), kernelObj->Offset2_(), kernelObj->GetMixType());
-        COND_RETURN_ERROR((updateKernel == nullptr), nullptr, "allocate new Kernel failed");
+        COND_RETURN_ERROR((updateKernel == nullptr), RT_ERROR_MEMORY_ALLOCATION, "allocate new Kernel failed");
         // InitUpdateKernl();
     }
 

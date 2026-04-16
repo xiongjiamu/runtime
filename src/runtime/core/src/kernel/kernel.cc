@@ -237,7 +237,7 @@ rtError_t KernelTable::RemoveAll(const Program * const prog)
             }
 
             // 当前 delKernel 被Program kernelNameMap_创建持有, 需要从列表在中移除。防止重复释放
-            prog->GetKernelNameMap().erase(delKernel->Name_());
+            prog->KernelNameMapRemove(delKernel);
             delete delKernel;
             rtKernelArrPos_ -= 1;
         }

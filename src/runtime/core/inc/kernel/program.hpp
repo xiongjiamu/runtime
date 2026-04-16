@@ -287,8 +287,8 @@ public:
     rtError_t AllKernelAdd(Kernel *&addKernel, bool &isRepeated);
     Kernel *AllKernelLookup(const uint64_t tilingKey, const bool getProgFlag = true);
     const Kernel *GetKernelByTillingKey(const uint64_t tilingKey);
-    rtError_t MixKernelAdd(Kernel *&addKernel);
-    rtError_t MixKernelRemove(Kernel *&delKernel);
+    rtError_t KernelNameMapAdd(Kernel *&addKernel);
+    rtError_t KernelNameMapRemove(Kernel *&delKernel);
     const Kernel *GetKernelByName(const char_t *kernelName);
 
     void DependencyRegister(Program * const prog);

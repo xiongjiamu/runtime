@@ -5155,7 +5155,7 @@ TEST_F(CloudV2ApiTest6, BIN_LOAD_MIX_KERNEL_TEST_5)
 
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
 
-    MOCKER_CPP(&Program::MixKernelAdd).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+    MOCKER_CPP(&Program::KernelNameMapAdd).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
 
     error = rtBinaryLoadWithoutTilingKey(m_mix_kernel_data, m_len, &bin_handle);
     EXPECT_NE(error, RT_ERROR_NONE);

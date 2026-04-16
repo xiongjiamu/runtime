@@ -598,7 +598,7 @@ TEST_F(BinaryLoaderTest, TestLoadFromDataWithMixKernelNotFound)
 {
     ElfProgram prog;
     Kernel * k1 = new Kernel(nullptr, "f1", "", &prog, 10);
-    rtError_t ret = prog.MixKernelRemove(k1);
+    rtError_t ret = prog.KernelNameMapRemove(k1);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     delete k1;
 }
@@ -608,10 +608,10 @@ TEST_F(BinaryLoaderTest, TestFindAndProcMixKernelWithConflict)
     ElfProgram prog;
     Kernel kernelAicObj(nullptr, "testKernelName", 1, &prog, 2048, 1024, 0, 0, 0);
     Kernel *kernelAicPtr = &kernelAicObj;
-    rtError_t ret = prog.MixKernelAdd(kernelAicPtr);
+    rtError_t ret = prog.KernelNameMapAdd(kernelAicPtr);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    ret = prog.MixKernelRemove(kernelAicPtr);
+    ret = prog.KernelNameMapRemove(kernelAicPtr);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
