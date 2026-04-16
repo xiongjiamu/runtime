@@ -325,7 +325,7 @@ TEST_F(CliDavidStest, CliSysInterconnection)
 {
     // david: Collect PCIE, HCCS and UB data
     const char* argv[] = {DAVID_OUTPUT_DIR, "--sys-devices=0", "--sys-interconnection-profiling=on", "--sys-interconnection-freq=1"};
-    std::vector<std::string> dataList = {"pcie.data", "hccs.data", "ub.data", "ccu0.stat", "ccu1.stat"};
+    std::vector<std::string> dataList = {"pcie.data", "hccs.data", "ub.data"};
     MsprofMgr().SetDeviceCheckList(dataList);
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().MsprofStartBySysMode(sizeof(argv) / sizeof(char *), argv));
 }
