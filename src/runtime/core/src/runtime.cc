@@ -282,6 +282,11 @@ void Runtime::MacroInit(const rtChipType_t chipTypeValue)
         return;
     }
     func.macroInitFunc(socType_, macroValue_);
+    if (func.initPlatformInfoFunc != nullptr && func.loadPlatformInfosFunc != nullptr &&
+        func.getPlatformResFunc != nullptr) {
+        ParseIniFileWithCallback(socType_, macroValue_, func.initPlatformInfoFunc,
+                                 func.loadPlatformInfosFunc, func.getPlatformResFunc);
+    }
     starsPendingMax_ = macroValue_.rtsqDepth * 3U / 4U;
     return;
 }

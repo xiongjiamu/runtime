@@ -108,5 +108,86 @@ rtError_t GetNpuArchByName(const char_t* const socName, int32_t* hardwareNpuArch
     }
     return RT_ERROR_NONE;
 }
+
+void ParseIniFileWithCallback(rtSocType_t socType, RtMacroValue &value,
+                              INIT_PLATFORM_INFO_FUNC initFunc,
+                              LOAD_PLATFORM_INFOS_FUNC loadFunc,
+                              GET_PLATFORM_RES_FUNC getResFunc)
+{
+    const std::string socVersion = GetSocVersionStrByType(socType);
+    if (socVersion.empty()) {
+        RT_LOG(RT_LOG_WARNING, "Get socversion failed.");
+        return;
+    }
+
+    if (initFunc != nullptr && initFunc() != 0U) {
+        RT_LOG(RT_LOG_WARNING, "init platform info failed.");
+        return;
+    }
+
+    if (loadFunc != nullptr && loadFunc(socVersion) != 0U) {
+        RT_LOG(RT_LOG_WARNING, "load platform infos failed.");
+        return;
+    }
+
+    if (getResFunc != nullptr) {
+        std::string taskNumStr;
+        uint32_t taskNum = 0U;
+        if (getResFunc("SoCInfo", "task_num", taskNumStr)) {
+            try {
+                taskNum = static_cast<uint32_t>(std::stoi(taskNumStr));
+            } catch (...) {
+                RT_LOG(RT_LOG_EVENT, "taskNumStr[%s] is inValid.", taskNumStr.c_str());
+            }
+            value.maxTaskNumPerStream = (taskNum == 0U) ? value.maxTaskNumPerStream : taskNum;
+        }
+
+        std::string normalNumStr;
+        uint32_t normalNum = 0U;
+        if (getResFunc("SoCInfo", "normal_stream_num", normalNumStr)) {
+            try {
+                normalNum = static_cast<uint32_t>(std::stoi(normalNumStr));
+            } catch (...) {
+                RT_LOG(RT_LOG_EVENT, "normalNumStr[%s] is inValid.", normalNumStr.c_str());
+            }
+            value.maxAllocStreamNum = (normalNum == 0U) ? value.maxAllocStreamNum : normalNum;
+        }
+
+        std::string normalDepthStr;
+        uint32_t normalDepth = 0U;
+        if (getResFunc("SoCInfo", "normal_stream_depth", normalDepthStr)) {
+            try {
+                normalDepth = static_cast<uint32_t>(std::stoi(normalDepthStr));
+            } catch (...) {
+                RT_LOG(RT_LOG_EVENT, "normalDepthStr[%s] is inValid.", normalDepthStr.c_str());
+            }
+            value.maxTaskNumPerStream = (normalDepth == 0U) ? value.maxTaskNumPerStream : normalDepth;
+        }
+
+        std::string hugeNumStr;
+        uint32_t hugeNum = 0U;
+        if (getResFunc("SoCInfo", "huge_stream_num", hugeNumStr)) {
+            try {
+                hugeNum = static_cast<uint32_t>(std::stoi(hugeNumStr));
+            } catch (...) {
+                RT_LOG(RT_LOG_EVENT, "hugeNumStr[%s] is inValid.", hugeNumStr.c_str());
+            }
+            value.maxAllocHugeStreamNum = (hugeNum == 0U) ? value.maxAllocHugeStreamNum : hugeNum;
+        }
+
+        std::string hugeDepthStr;
+        uint32_t hugeDepth = 0U;
+        if (getResFunc("SoCInfo", "huge_stream_depth", hugeDepthStr)) {
+            try {
+                hugeDepth = static_cast<uint32_t>(std::stoi(hugeDepthStr));
+            } catch (...) {
+                RT_LOG(RT_LOG_EVENT, "hugeDepthStr[%s] is inValid.", hugeDepthStr.c_str());
+            }
+            value.maxTaskNumPerHugeStream = (hugeDepth == 0U) ? value.maxTaskNumPerHugeStream : hugeDepth;
+        }
+    }
+
+    return;
+}
 }
 }

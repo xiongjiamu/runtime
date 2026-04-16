@@ -1431,5 +1431,82 @@ void ConstructDqsAdspcFc(RtStarsDqsAdspcFc &fc, const RtStarsDqsAdspcFcPara &fcP
     }
 }
 
+void ConstructBubbleSortFc(RtStarsBubbleSortFc &fc, const RtStarsBubbleSortFcPara &fcPara)
+{
+    constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
+    constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
+    constexpr rtStarsCondIsaRegister_t r2 = RT_STARS_COND_ISA_REGISTER_R2;
+    constexpr rtStarsCondIsaRegister_t r3 = RT_STARS_COND_ISA_REGISTER_R3;
+    constexpr rtStarsCondIsaRegister_t r4 = RT_STARS_COND_ISA_REGISTER_R4;
+    constexpr rtStarsCondIsaRegister_t r5 = RT_STARS_COND_ISA_REGISTER_R5;
+    constexpr rtStarsCondIsaRegister_t r6 = RT_STARS_COND_ISA_REGISTER_R6;
+    constexpr rtStarsCondIsaRegister_t r7 = RT_STARS_COND_ISA_REGISTER_R7;
+    constexpr rtStarsCondIsaRegister_t r8 = RT_STARS_COND_ISA_REGISTER_R8;
+
+    ConstructLLWI(r1, fcPara.arrayAddr, fc.llwiBaseAddr);
+    ConstructLHWI(r1, fcPara.arrayAddr, fc.lhwiBaseAddr);
+
+    ConstructLLWI(r2, static_cast<uint64_t>(fcPara.arrayLen), fc.llwiLen);
+    ConstructLHWI(r2, static_cast<uint64_t>(fcPara.arrayLen), fc.lhwiLen);
+
+    ConstructOpImmAndi(r0, r3, 0U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ANDI, fc.andiI);
+
+    ConstructOpImmAndi(r0, r4, 0U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ANDI, fc.andiJ);
+
+    ConstructOpImmSlli(r4, r5, 2U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI,
+                       RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slliJ);
+
+    ConstructOpAdd(r1, r5, r5, fc.addAddrJ);
+
+    ConstructLoad(r5, 0U, r6, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.loadJ);
+    ConstructOpImmSlli(r6, r6, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI,
+                       RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slliTrimJ);
+    ConstructOpImmSlli(r6, r6, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI,
+                       RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srliTrimJ);
+
+    ConstructOpImmAndi(r5, r5, 4U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addiJ1Addr);
+
+    ConstructLoad(r5, 0U, r7, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.loadJ1);
+    ConstructOpImmSlli(r7, r7, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI,
+                       RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slliTrimJ1);
+    ConstructOpImmSlli(r7, r7, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI,
+                       RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srliTrimJ1);
+
+    uint64_t offsetSkip = offsetof(RtStarsBubbleSortFc, addiJInc);
+    offsetSkip = offsetSkip / sizeof(uint32_t);
+    ConstructSetJumpPcFc(r8, offsetSkip, fc.jumpPcSkip);
+    ConstructBranch(r6, r7, RT_STARS_COND_ISA_BRANCH_FUNC3_BLT, static_cast<uint8_t>(offsetSkip), fc.bltSkip);
+
+    ConstructStore(r5, r7, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.storeJ1);
+    ConstructStore(r5, r6, 4U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.storeJ);
+
+    ConstructOpImmAndi(r4, r4, 1U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addiJInc);
+
+    ConstructOpOp(r2, r3, r8, RT_STARS_COND_ISA_OP_FUNC3_SUB,
+                  RT_STARS_COND_ISA_OP_FUNC7_SUB, fc.subInnerLimit);
+    ConstructOpImmAndi(r8, r8, 1U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addiInnerLimitAdj);
+
+    uint64_t offsetInner = offsetof(RtStarsBubbleSortFc, andiJ);
+    offsetInner = offsetInner / sizeof(uint32_t);
+    ConstructSetJumpPcFc(r7, offsetInner, fc.jumpPcInner);
+    ConstructBranch(r4, r8, RT_STARS_COND_ISA_BRANCH_FUNC3_BLTU, static_cast<uint8_t>(offsetInner), fc.bltuInner);
+
+    ConstructOpImmAndi(r3, r3, 1U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addiIInc);
+
+    ConstructOpImmAndi(r2, r8, 1U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addiOuterLimit);
+
+    uint64_t offsetOuter = offsetof(RtStarsBubbleSortFc, andiJ);
+    offsetOuter = offsetOuter / sizeof(uint32_t);
+    ConstructSetJumpPcFc(r6, offsetOuter, fc.jumpPcOuter);
+    ConstructBranch(r3, r8, RT_STARS_COND_ISA_BRANCH_FUNC3_BLTU, static_cast<uint8_t>(offsetOuter), fc.bltuOuter);
+
+    ConstructNop(fc.end);
+
+    const uint32_t * const cmd = RtPtrToPtr<const uint32_t *>(&fc);
+    for (size_t i = 0UL; i < (sizeof(RtStarsBubbleSortFc) / sizeof(uint32_t)); i++) {
+        RT_LOG(RT_LOG_DEBUG, "bubble sort: instr[%zu]=0x%08x", i, *(cmd + i));
+    }
+}
+
 } // namespace runtime
 } // namespace cce 
