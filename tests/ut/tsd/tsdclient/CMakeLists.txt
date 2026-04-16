@@ -9,8 +9,8 @@
 # -----------------------------------------------------------------------------------------------------------
 set(TSD_CLIENT_SRC_FILE
     ${TSD_SRC_PATH}/tsdclient/src/client_manager.cpp
-    ${TSD_SRC_PATH}/tsdclient/src/env_internal_api.cpp
-    ${TSD_SRC_PATH}/tsdclient/src/env_internal_api.h
+    ${TSD_SRC_PATH}/pub_facility/env_manager/env_internal_api.cpp
+    ${TSD_SRC_PATH}/pub_facility/env_manager/env_internal_api.h
     ${TSD_SRC_PATH}/tsdclient/src/process_mode_base.cpp
     ${TSD_SRC_PATH}/tsdclient/src/process_mode_manager.cpp
     ${TSD_SRC_PATH}/tsdclient/src/process_mode_msg_parse.cpp
@@ -94,6 +94,7 @@ target_include_directories(tsd_client_utest PRIVATE
     ${RUNTIME_DIR}/src/tsd/
     ${RUNTIME_DIR}/src/tsd/pub_facility/tsdlog/
     ${RUNTIME_DIR}/src/tsd/pub_facility/util_func/
+    ${RUNTIME_DIR}/src/tsd/pub_facility/env_manager/
     ${RUNTIME_DIR}/src/tsd/client/common/inc/
     ${RUNTIME_DIR}/src/tsd/client/common/inc/stub/
     ${RUNTIME_DIR}/src/inc/
