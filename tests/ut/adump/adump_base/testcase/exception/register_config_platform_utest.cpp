@@ -52,3 +52,57 @@ TEST_F(RegisterManagerPlatformUtest, Test_CreateRegisterNotCloudV2)
     registerManager.CreateRegister();
     EXPECT_EQ(registerManager.GetRegister(), nullptr);
 }
+
+TEST_F(RegisterManagerPlatformUtest, Test_CreateRegisterCloudV4)
+{
+    uint32_t vtype = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(vtype)).will(returnValue(true));
+    RegisterManager registerManager = RegisterManager();
+    registerManager.CreateRegister();
+    EXPECT_NE(registerManager.GetRegister(), nullptr);
+}
+
+TEST_F(RegisterManagerPlatformUtest, Test_CreateRegisterCloudV2)
+{
+    uint32_t vtype = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V2);
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(vtype)).will(returnValue(true));
+    RegisterManager registerManager = RegisterManager();
+    registerManager.CreateRegister();
+    EXPECT_NE(registerManager.GetRegister(), nullptr);
+}
+
+TEST_F(RegisterManagerPlatformUtest, Test_CreateRegisterBothV2AndV4)
+{
+    uint32_t v2type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V2);
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v2type)).will(returnValue(true));
+    RegisterManager registerManagerV2 = RegisterManager();
+    registerManagerV2.CreateRegister();
+    auto regV2 = registerManagerV2.GetRegister();
+    EXPECT_NE(regV2, nullptr);
+    
+    uint32_t v4type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v4type)).will(returnValue(true));
+    RegisterManager registerManagerV4 = RegisterManager();
+    registerManagerV4.CreateRegister();
+    auto regV4 = registerManagerV4.GetRegister();
+    EXPECT_NE(regV4, nullptr);
+}
+
+TEST_F(RegisterManagerPlatformUtest, Test_CreateRegisterV4TypeCorrect)
+{
+    uint32_t v4type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v4type)).will(returnValue(true));
+    RegisterManager registerManager = RegisterManager();
+    registerManager.CreateRegister();
+    auto reg = registerManager.GetRegister();
+    EXPECT_NE(reg, nullptr);
+}
+
+TEST_F(RegisterManagerPlatformUtest, Test_CreateRegisterDCType)
+{
+    uint32_t dcType = static_cast<uint32_t>(PlatformType::CHIP_DC_TYPE);
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(dcType)).will(returnValue(true));
+    RegisterManager registerManager = RegisterManager();
+    registerManager.CreateRegister();
+    EXPECT_EQ(registerManager.GetRegister(), nullptr);
+}

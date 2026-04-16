@@ -91,6 +91,79 @@ TEST_F(DupDumpCoreUtest, Test_ConvertCoreId)
     EXPECT_EQ(core.ConvertCoreId(coreType, coreId), 26);
 }
 
+TEST_F(DupDumpCoreUtest, Test_ConvertCoreIdCloudV4)
+{
+    uint32_t v4type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    uint8_t coreType = 0;
+    uint16_t coreId = 1;
+    DumpCore core("", 10);
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v4type)).will(returnValue(true));
+    EXPECT_EQ(core.ConvertCoreId(coreType, coreId), 1);
+    coreType = 1;
+    EXPECT_EQ(core.ConvertCoreId(coreType, coreId), static_cast<uint16_t>(CORE_SIZE_AIC_DAVID + coreId));
+}
+
+TEST_F(DupDumpCoreUtest, Test_DumpRegisterCloudV4)
+{
+    DumpCore core("", 10);
+    uint32_t v4type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v4type)).will(returnValue(true));
+    RegisterManager registerManager = RegisterManager();
+    registerManager.CreateRegister();
+    core.DumpRegister(0, 0);
+}
+
+TEST_F(DupDumpCoreUtest, Test_DumpRegisterCloudV4ReadAICoreFail)
+{
+    DumpCore core("", 10);
+    uint32_t v4type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    MOCKER_CPP(&rtDebugReadAICore).stubs().will(returnValue(1));
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v4type)).will(returnValue(true));
+    RegisterManager registerManager = RegisterManager();
+    registerManager.CreateRegister();
+    core.DumpRegister(0, 0);
+}
+
+TEST_F(DupDumpCoreUtest, Test_DumpRegisterCloudV4MemCpyFail)
+{
+    DumpCore core("", 10);
+    uint32_t v4type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    MOCKER_CPP(&memcpy_s).stubs().will(returnValue(1));
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v4type)).will(returnValue(true));
+    RegisterManager registerManager = RegisterManager();
+    registerManager.CreateRegister();
+    core.DumpRegister(0, 0);
+}
+
+TEST_F(DupDumpCoreUtest, Test_DumpRegisterCloudV4GetRegisterFail)
+{
+    DumpCore core("", 10);
+    uint32_t v4type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v4type)).will(returnValue(true));
+    core.DumpRegister(0, 0);
+}
+
+TEST_F(DupDumpCoreUtest, Test_ConvertCoreIdCloudV4VectorCore)
+{
+    uint32_t v4type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    uint8_t coreType = 1;
+    uint16_t coreId = 5;
+    DumpCore core("", 10);
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v4type)).will(returnValue(true));
+    uint16_t expectedId = static_cast<uint16_t>(CORE_SIZE_AIC_DAVID + coreId);
+    EXPECT_EQ(core.ConvertCoreId(coreType, coreId), expectedId);
+}
+
+TEST_F(DupDumpCoreUtest, Test_ConvertCoreIdCloudV4AICore)
+{
+    uint32_t v4type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    uint8_t coreType = 0;
+    uint16_t coreId = 10;
+    DumpCore core("", 10);
+    MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v4type)).will(returnValue(true));
+    EXPECT_EQ(core.ConvertCoreId(coreType, coreId), 10);
+}
+
 
 // TEST_F(DUMP_CORE_UTEST, TEST_CORE_DUMP_DAVID)
 // {

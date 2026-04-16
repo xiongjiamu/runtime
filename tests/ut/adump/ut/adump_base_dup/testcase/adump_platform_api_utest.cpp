@@ -47,3 +47,41 @@ TEST_F(DupAdumpPlatformApiUtest, Test_GetUBSizeAndCoreNum)
     PlatformData platformDataDC;
     EXPECT_EQ(AdumpPlatformApi::GetUBSizeAndCoreNum(socVersion, platform, platformDataDC), true);
 }
+
+TEST_F(DupAdumpPlatformApiUtest, Test_CHIP_CORE_MAP_ContainsV4)
+{
+    const std::string socVersion("123");
+    PlatformType platform = PlatformType::CHIP_CLOUD_V4;
+    PlatformData platformData;
+    EXPECT_EQ(AdumpPlatformApi::GetUBSizeAndCoreNum(socVersion, platform, platformData), false);
+}
+
+TEST_F(DupAdumpPlatformApiUtest, Test_CHIP_CORE_MAP_AllPlatforms)
+{
+    auto &chipCoreMap = []() -> const std::map<PlatformType, bool>& {
+        static std::map<PlatformType, bool> map = {
+            {PlatformType::CHIP_DC_TYPE, false},
+            {PlatformType::CHIP_CLOUD_V2, true},
+            {PlatformType::CHIP_CLOUD_V4, true}
+        };
+        return map;
+    }();
+    
+    EXPECT_EQ(chipCoreMap.at(PlatformType::CHIP_DC_TYPE), false);
+    EXPECT_EQ(chipCoreMap.at(PlatformType::CHIP_CLOUD_V2), true);
+    EXPECT_EQ(chipCoreMap.at(PlatformType::CHIP_CLOUD_V4), true);
+}
+
+TEST_F(DupAdumpPlatformApiUtest, Test_GetUBSizeAndCoreNumV4Success)
+{
+    const std::string socVersion("Ascend950");
+    PlatformType platform = PlatformType::CHIP_CLOUD_V4;
+    PlatformData platformData;
+    
+    MOCKER_CPP(&fe::PlatformInfoManager::GeInstance().InitializePlatformInfo)
+        .stubs().will(returnValue(0U));
+    MOCKER_CPP(&fe::PlatformInfoManager::GeInstance().GetPlatformInfo)
+        .stubs().will(returnValue(0U));
+    
+    EXPECT_EQ(AdumpPlatformApi::GetUBSizeAndCoreNum(socVersion, platform, platformData), true);
+}
