@@ -7,10 +7,13 @@ THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, E
 INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 See LICENSE in the root of the software repository for the full text of the License.
 */
+#include <cinttypes>
+
 #include "runtime_handle_guard.h"
 
 namespace cce {
 namespace runtime {
+namespace {
 
 const char *GetResourceNameByMagic(const uint64_t magic)
 {
@@ -32,13 +35,31 @@ rtError_t ValidateInnerObject(const void *handle, const uint64_t expectedMagic)
 {
     const auto * const innerObject = static_cast<const rtInnerObject *>(handle);
     const uint64_t actualMagic = innerObject->magic.load();
-
     if (actualMagic != expectedMagic) {
         const char * const objectName = GetResourceNameByMagic(expectedMagic);
         RT_LOG(RT_LOG_ERROR, "Validate %s failed, magic mismatch, expected=%#" PRIx64 ", actual=%#" PRIx64 ". %s",
-               objectName, expectedMagic, actualMagic, (actualMagic == 0 ? "(Already destroyed)" : ""));
+            objectName, expectedMagic, actualMagic, (actualMagic == 0U) ? "(Already destroyed)" : "");
         return RT_ERROR_INVALID_VALUE;
     }
+    return RT_ERROR_NONE;
+}
+
+} // namespace
+
+rtError_t GetValidatedObjectImpl(void *handle, uint64_t expectedMagic, void *&outRealObj)
+{
+    if (handle == nullptr) {
+        outRealObj = nullptr;
+        return RT_ERROR_NONE;
+    }
+
+    const rtError_t ret = ValidateInnerObject(handle, expectedMagic);
+    if (ret != RT_ERROR_NONE) {
+        return ret;
+    }
+
+    const auto * const innerObject = static_cast<const rtInnerObject *>(handle);
+    outRealObj = innerObject->object;
     return RT_ERROR_NONE;
 }
 
