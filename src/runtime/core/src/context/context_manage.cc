@@ -74,6 +74,7 @@ rtError_t ContextManage::DeviceAbort(const int32_t devId)
     for (Context *const ctx : g_ctxMan.GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
         ctx->Device_()->SetDeviceStatus(RT_ERROR_DEVICE_TASK_ABORT);
+        ctx->Device_()->SetMteError(false);
         ctx->SetFailureError(RT_ERROR_DEVICE_TASK_ABORT);
         ctx->SetStreamsStatus(RT_ERROR_DEVICE_TASK_ABORT);
         error = ctx->StreamsCleanSq();
