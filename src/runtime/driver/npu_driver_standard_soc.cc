@@ -676,59 +676,44 @@ rtError_t NpuDriver::MemPoolImportFromShareableHandle(const uint32_t deviceId, c
     return RT_GET_DRV_ERRCODE(error);
 }
 
-rtError_t NpuDriver::MemPoolExportPointer(rtMemPoolSharePtr *exportData, uint64_t va)
-{
-    drvError_t error = DRV_ERROR_NONE;
-
-    COND_RETURN_WARN(&halMemPoolExportPointer == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "[drv api] halMemExportToShareableHandle does not exist");
-    
-    soma_mem_pool_ptr_export_data *halexportdata = RtPtrToPtr<soma_mem_pool_ptr_export_data *>(exportData);
-    printf("Deviceid: %" PRIu32 "\n", halexportdata->devId);
-    soma_mem_pool_ptr_export_data tmp;
-    tmp.devId = exportData->devId;
-    printf("=========================Deviceid: %" PRIu32 "\n", tmp.devId);
-    error = halMemPoolExportPointer(&tmp, va);
-    exportData->offset = tmp.offset;
-    exportData->shareId = tmp.shareId;
-    exportData->size = tmp.size;
-
-    COND_RETURN_WARN(error == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] halMemPoolExportPointer does not support.");
-    if (error != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(error, "[drv api] halMemPoolExportPointer failed. drvRetCode=%d.",
-            static_cast<int32_t>(error));
-    }
-
-    return RT_GET_DRV_ERRCODE(error);
-}
-
-rtError_t NpuDriver::MemPoolImportPointer(const uint32_t deviceId, const uint64_t poolId, rtMemPoolSharePtr *exportData)
-{
-    drvError_t error = DRV_ERROR_NONE;
-
-    COND_RETURN_WARN(&halMemPoolImportPointer == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "[drv api] halMemExportToShareableHandle does not exist");
-
-    
-    soma_mem_pool_t pool = {
-        .poolId = poolId,
-        .devId = deviceId
-    };
-    soma_mem_pool_ptr_export_data tmp {
-        .devId = exportData->devId,
-        .shareId = exportData->shareId,
-        .offset = exportData->offset,
-        .size = exportData->size
-    };
-    error = halMemPoolImportPointer(pool, &tmp);
-    COND_RETURN_WARN(error == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] halMemPoolImportPointer does not support.");
-    if (error != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(error, "[drv api] halMemPoolImportPointer failed. drvRetCode=%d.",
-            static_cast<int32_t>(error));
-    }
-
-    return RT_GET_DRV_ERRCODE(error);
-}
+ rtError_t NpuDriver::MemPoolExportPointer(rtMemPoolSharePtr *exportData, uint64_t va)
+ 	 {
+ 	     drvError_t error = DRV_ERROR_NONE;
+ 	 
+ 	     COND_RETURN_WARN(&halMemPoolExportPointer == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
+ 	         "[drv api] halMemExportToShareableHandle does not exist");
+ 	 
+ 	     error = halMemPoolExportPointer(RtPtrToPtr<soma_mem_pool_ptr_export_data *>(exportData), va);
+ 	     COND_RETURN_WARN(error == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] halMemPoolExportPointer does not support.");
+ 	     if (error != DRV_ERROR_NONE) {
+ 	         DRV_ERROR_PROCESS(error, "[drv api] halMemPoolExportPointer failed. drvRetCode=%d.",
+ 	             static_cast<int32_t>(error));
+ 	     }
+ 	 
+ 	     return RT_GET_DRV_ERRCODE(error);
+ 	 }
+ 	 
+ 	 rtError_t NpuDriver::MemPoolImportPointer(const uint32_t deviceId, const uint64_t poolId, rtMemPoolSharePtr *exportData)
+ 	 {
+ 	     drvError_t error = DRV_ERROR_NONE;
+ 	 
+ 	     COND_RETURN_WARN(&halMemPoolImportPointer == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
+ 	         "[drv api] halMemExportToShareableHandle does not exist");
+ 	 
+ 	     
+ 	     soma_mem_pool_t pool = {
+ 	         .poolId = poolId,
+ 	         .devId = deviceId
+ 	     };
+ 	     error = halMemPoolImportPointer(pool, RtPtrToPtr<soma_mem_pool_ptr_export_data *>(exportData));
+ 	     COND_RETURN_WARN(error == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] halMemPoolImportPointer does not support.");
+ 	     if (error != DRV_ERROR_NONE) {
+ 	         DRV_ERROR_PROCESS(error, "[drv api] halMemPoolImportPointer failed. drvRetCode=%d.",
+ 	             static_cast<int32_t>(error));
+ 	     }
+ 	 
+ 	     return RT_GET_DRV_ERRCODE(error);
+ 	 }
 
 }
 }
