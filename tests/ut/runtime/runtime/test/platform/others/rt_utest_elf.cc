@@ -69,7 +69,6 @@ TEST_F(ChipELFTest, UpdateKernelsInfoMiniV3)
 
     rtElfData elfData = {};
     elfData.kernel_num = 1;
-    bool isSupportMix = true;
 
     RtKernel newKernels;
     newKernels.name = new (std::nothrow) char[5];
@@ -96,7 +95,7 @@ TEST_F(ChipELFTest, UpdateKernelsInfoMiniV3)
     std::string kernelName = "test";
     kernelInfoMap[kernelName] = kernelInfo;
 
-    rtError_t rtn = UpdateKernelsInfo(kernelInfoMap, &newKernels, &elfData, &isSupportMix);
+    rtError_t rtn = UpdateKernelsInfo(kernelInfoMap, &newKernels, &elfData);
     EXPECT_EQ(rtn, RT_ERROR_NONE);
     delete [] newKernels.name;
     delete kernelInfo;
@@ -755,7 +754,7 @@ TEST_F(ChipELFTest, ELF_Process_Object_14)
     GlobalContainer::SetRtChipType(CHIP_DC);
 
     elfData = new rtElfData;
-    kernels = ProcessObject((char_t *)bindata, elfData, 0);
+    kernels = ProcessObject((char_t *)bindata, elfData);
     EXPECT_EQ(elfData->kernel_num, 8);
     if(NULL != elfData->section_headers)
     {

@@ -2338,7 +2338,7 @@ TEST_F(NewCloudV2ApiTest, create_args_test_02)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     rtError_t error;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
     Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);

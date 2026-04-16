@@ -29,7 +29,7 @@ using namespace cce::runtime;
 
 namespace {
 uint64_t stubArgs = 0x1234567890;
-PlainProgram stubProgram(Program::MACH_AI_CPU);
+PlainProgram stubProgram(RT_KERNEL_ATTR_TYPE_AICPU);
 int32_t stubFun = 0;
 std::queue<rtError_t> expectedSubmitTaskResults = {};
 

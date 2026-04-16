@@ -605,7 +605,7 @@ TEST_F(ELFTest, ELF_Process_Object_Error)
     {
         memset_s(elfData,sizeof(rtElfData),'\0',sizeof(rtElfData));
     }
-    out = ProcessObject(obj_buf, elfData, 0);
+    out = ProcessObject(obj_buf, elfData);
     EXPECT_EQ(elfData->kernel_num,0);
     if (NULL != elfData)
     {
@@ -919,7 +919,7 @@ TEST_F(ELFTest, ELF_Process_Object_15)
 
     elfData = new rtElfData;
 
-    kernels = ProcessObject(bindata, elfData, false);
+    kernels = ProcessObject(bindata, elfData);
     if(nullptr  == kernels) {
         printf("SUCC no kernel!\n");
     } else {

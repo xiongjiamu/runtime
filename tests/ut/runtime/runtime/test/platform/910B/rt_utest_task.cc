@@ -167,18 +167,18 @@ TEST_F(CloudV2TaskTest, stars_timeout_sqe)
     Complete(&task, 0);
 
     InitByStream(&task1, stream_);
-    AicTaskInit(&task1, Program::MACH_AI_VECTOR, 1, 1, nullptr);
+    AicTaskInit(&task1, RT_KERNEL_ATTR_TYPE_VECTOR, 1, 1, nullptr);
     ToConstructSqe(&task1, &sqe2);
 
     TaskCfg taskcfg = {};
     taskcfg.isBaseValid = 1U;
     taskcfg.base.dumpflag = RT_KERNEL_DUMPFLAG;
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, &taskcfg);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, &taskcfg);
     EXPECT_EQ(task.u.aicTaskInfo.comm.kernelFlag, RT_KERNEL_DUMPFLAG);
 
     LaunchTaskCfgInfo_t launchTaskCfg = {};
     launchTaskCfg.dumpflag = RT_KERNEL_DUMPFLAG;
-    AicTaskInitV2(&task, Program::MACH_AI_CORE, 1, 1, &launchTaskCfg);
+    AicTaskInitV2(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, &launchTaskCfg);
     EXPECT_EQ(task.u.aicTaskInfo.comm.kernelFlag, RT_KERNEL_DUMPFLAG);
 }
 
@@ -195,7 +195,7 @@ TEST_F(CloudV2TaskTest, stars_mix_sqe_1)
     rtStarsSqe_t sqe;
 
     InitByStream(&task, (Stream *)stream);
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     ToConstructSqe(&task, &sqe);
     TaskUnInitProc(&task);
 
@@ -216,7 +216,7 @@ TEST_F(CloudV2TaskTest, stars_mix_sqe_2)
     rtStarsSqe_t sqe;
 
     InitByStream(&task, (Stream *)stream);
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     ToConstructSqe(&task, &sqe);
     TaskUnInitProc(&task);
 
@@ -236,7 +236,7 @@ TEST_F(CloudV2TaskTest, stars_mix_sqe_3)
     rtStarsSqe_t sqe;
 
     InitByStream(&task, (Stream *)stream);
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     ToConstructSqe(&task, &sqe);
     TaskUnInitProc(&task);
 
@@ -256,7 +256,7 @@ TEST_F(CloudV2TaskTest, stars_mix_sqe_4)
     rtStarsSqe_t sqe;
 
     InitByStream(&task, (Stream *)stream);
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     ToConstructSqe(&task, &sqe);
     TaskUnInitProc(&task);
 
@@ -275,7 +275,7 @@ TEST_F(CloudV2TaskTest, stars_mix_sqe_biu)
     rtStarsSqe_t sqe;
 
     InitByStream(&task, stream_);
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
     Driver *driver_ = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
     MOCKER_CPP_VIRTUAL(driver_, &Driver::DevMemAlloc)
@@ -301,7 +301,7 @@ TEST_F(CloudV2TaskTest, stars_mix_sqe_l2_cache)
     rtStarsSqe_t sqe;
 
     InitByStream(&task, (Stream *)stream);
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     ToConstructSqe(&task, &sqe);
     TaskUnInitProc(&task);
 

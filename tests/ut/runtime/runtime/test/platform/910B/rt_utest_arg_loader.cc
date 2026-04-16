@@ -238,7 +238,7 @@ TEST_F(CloudV2ArgLoaderTest, uma_arg_loader_with_memcpy_fail)
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
-    error = loader->Load(Program::MACH_AI_CORE, &argsInfo, stream, &result);
+    error = loader->Load(&argsInfo, stream, &result);
     EXPECT_NE(error, RT_ERROR_SEC_HANDLE);
 
     delete loader;
@@ -430,7 +430,7 @@ TEST_F(CloudV2ArgLoaderTest, uma_arg_loader_rollback)
 
     MOCKER_CPP(&H2DCopyMgr::AllocDevMem, void* (H2DCopyMgr::*)(const bool)).stubs().will(returnValue((void *)NULL));
 
-    error = loader->Load(Program::MACH_AI_CORE, &argsInfo, stream, &result);
+    error = loader->Load(&argsInfo, stream, &result);
     EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
 
     delete loader;

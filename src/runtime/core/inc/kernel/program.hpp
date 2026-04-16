@@ -67,13 +67,6 @@ struct CpuKernelInfo {
 
 class Program : public NoCopy {
 public:
-    // TODO 待删除
-    static constexpr uint32_t MACH_AI_CORE     = 0U;
-    static constexpr uint32_t MACH_AI_CPU      = 1U;
-    static constexpr uint32_t MACH_AI_VECTOR   = 2U;
-    static constexpr uint32_t MACH_AI_CVMIX    = 3U;
-    static constexpr uint32_t MACH_INVALID_CPU = 4U;
-
     static constexpr uint32_t PLAIN_PROGRAM    = 0U;
     static constexpr uint32_t ELF_PROGRAM      = 1U;
 
