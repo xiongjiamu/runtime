@@ -575,6 +575,6 @@ TEST_F(CustomerStackSize, UpdateKernelsMinStackSizeInfo)
     std::map<std::string, ElfKernelInfo *> kernelInfoMap = {{"stackSizeTest", &elfKernelInfo}};
     RtKernel kernel;
     kernel.name = "stackSizeTest";
-    auto error = UpdateKernelsMinStackSizeInfo(kernelInfoMap, &kernel, 1);
+    auto error = UpdateKernelsMinStackSizeInfo(&kernel, &elfKernelInfo);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }

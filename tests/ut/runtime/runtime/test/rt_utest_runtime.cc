@@ -301,34 +301,6 @@ TEST_F(RuntimeTest, ut_AllKernelRegister)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(RuntimeTest, ut_CheckKernelsName)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    RtKernel kernels = {};
-    bool staticKernel = false;
-    kernels.name = new (std::nothrow) char[256];
-    strcpy(kernels.name, "Diag_10f221e28fd08dee9977262d2fb6c36e_high_performance_mix_aic_mix_aiv__kernel0");
-    rtError_t error = rtInstance->CheckKernelsName(&kernels, 1, true, staticKernel);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    strcpy(kernels.name, "Diag_10f221e28fd08dee9977262d2fb6c36e_high_performance_mix_aiv_mix_aic__kernel0");
-    error = rtInstance->CheckKernelsName(&kernels, 1, true, staticKernel);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    strcpy(kernels.name, "Diag_10f221e28fd08dee9977262d2fb6c36e_high_performance__kernel0_mix_aic");
-    error = rtInstance->CheckKernelsName(&kernels, 1, true, staticKernel);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    strcpy(kernels.name, "Diag_10f221e28fd08dee9977262d2fb6c36e_high_performance_0");
-    error = rtInstance->CheckKernelsName(&kernels, 1, true, staticKernel);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    strcpy(kernels.name, "12345_9_mix_aic");
-    error = rtInstance->CheckKernelsName(&kernels, 1, true, staticKernel);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    delete [] kernels.name;
-}
-
 TEST_F(RuntimeTest, ut_GetTilingKeyFromKernel)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();

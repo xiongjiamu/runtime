@@ -181,12 +181,12 @@ TEST_F(DeviceTest, module_alloc_02_test_001)
     uint32_t cnt2 = 0U;
     Kernel *kernel = (Kernel *)malloc(sizeof(Kernel));
 
-    module1->GetProgram()->SetMachine(Program::MACH_AI_MIX_KERNEL);
+    module1->GetProgram()->SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_AICORE);
     module1->GetPrefetchCnt(kernel, cnt);
 
     rtError_t errNum = RT_ERROR_NONE;
     kernel->SetMixType(NO_MIX);
-    module1->GetProgram()->SetMachine(Program::MACH_INVALID_CPU);
+    module1->GetProgram()->SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_INVALID);
     errNum = module1->GetPrefetchCnt(kernel, cnt1, cnt2);
     EXPECT_EQ(errNum, RT_ERROR_INVALID_VALUE);
     EXPECT_EQ(cnt1, 0);

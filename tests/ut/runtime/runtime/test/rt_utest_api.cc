@@ -5739,7 +5739,6 @@ TEST_F(ApiTest, api_register_all_kernel)
 
 
     Program *reg_unreg_prog;
-    MOCKER_CPP(&Runtime::CheckKernelsName).stubs().will(returnValue(RT_ERROR_NONE));
 
     Stream *stream = static_cast<Stream *>(stream_);
     MOCKER_CPP_VIRTUAL(impl, &ApiImpl::KernelLaunchWithHandle).stubs().will(returnValue(RT_ERROR_NONE));

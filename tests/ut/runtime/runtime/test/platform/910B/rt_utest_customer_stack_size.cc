@@ -518,9 +518,8 @@ TEST_F(CloudV2CustomerStackSize, UpdateKernelsMinStackSizeInfo)
 {
     ElfKernelInfo elfKernelInfo;
     elfKernelInfo.minStackSize = 102400;
-    std::map<std::string, ElfKernelInfo *> kernelInfoMap = {{"stackSizeTest", &elfKernelInfo}};
     RtKernel kernel;
     kernel.name = "stackSizeTest";
-    auto error = UpdateKernelsMinStackSizeInfo(kernelInfoMap, &kernel, 1);
+    auto error = UpdateKernelsMinStackSizeInfo(&kernel, &elfKernelInfo);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }

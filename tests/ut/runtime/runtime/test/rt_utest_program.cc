@@ -80,8 +80,8 @@ TEST_F(ProgramTest, Program_Process_ELF)
         error = program->Register(binary.data, binary.length);
         EXPECT_EQ(error, RT_ERROR_NONE);
 
-        uint32_t elfMachine = program->Machine();
-        printf("machine244:%d\n",elfMachine);
+        rtKernelAttrType kernelAttrType = program->GetDefaultKernelAttrType();
+        printf("machine244:%d\n",kernelAttrType);
 
         char kernelName[] = "_Z15executor_conv2dPDhj";
         printf("kernelName:%s\n",kernelName);
@@ -204,8 +204,8 @@ TEST_F(ProgramTest, Program_Process_ELF_No_Kernel)
         error = program->Register(binary.data, binary.length);
         EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
-        uint32_t elfMachine = program->Machine();
-        printf("machine244:%d\n",elfMachine);
+        rtKernelAttrType kernelAttrType = program->GetDefaultKernelAttrType();
+        printf("machine244:%d\n",kernelAttrType);
 
         char kernelName[] = "_Z15executor_conv2dPDhj";
         printf("kernelName:%s\n",kernelName);
@@ -281,8 +281,8 @@ TEST_F(ProgramTest, Program_Process_ELF_No_Kernel_For_David)
         error = program->Register(binary.data, binary.length);
         EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
-        uint32_t elfMachine = program->Machine();
-        printf("machine244:%d\n",elfMachine);
+        rtKernelAttrType kernelAttrType = program->GetDefaultKernelAttrType();
+        printf("machine244:%d\n",kernelAttrType);
 
         char kernelName[] = "_Z15executor_conv2dPDhj";
         printf("kernelName:%s\n",kernelName);
@@ -377,8 +377,8 @@ TEST_F(ProgramTest, Program_Process_ELF_Output_Error)
         error = program->Register(binary.data, binary.length);
         EXPECT_EQ(error, RT_ERROR_NONE);
 
-        uint32_t elfMachine = program->Machine();
-        printf("machine244:%d\n",elfMachine);
+        rtKernelAttrType kernelAttrType = program->GetDefaultKernelAttrType();
+        printf("machine244:%d\n",kernelAttrType);
 
         const void * kernelName = "_Z15executor_conv2dPDhj";
         uint32_t length = 0;
@@ -437,8 +437,8 @@ TEST_F(ProgramTest, Program_Process_ELF_Name_Error)
         error = program->Register(binary.data, binary.length);
         EXPECT_EQ(error, RT_ERROR_NONE);
 
-        uint32_t elfMachine = program->Machine();
-        printf("machine244:%d\n",elfMachine);
+        rtKernelAttrType kernelAttrType = program->GetDefaultKernelAttrType();
+        printf("machine244:%d\n",kernelAttrType);
 
         char kernelName[] = "onv";
         printf("kernelName:%s\n",kernelName);

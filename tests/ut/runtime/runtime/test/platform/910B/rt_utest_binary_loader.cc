@@ -447,24 +447,25 @@ TEST_F(BinaryLoaderTest, TestCheckLoaded2DeviceFailed)
 TEST_F(BinaryLoaderTest, TestAdjustKernelNameAndGetMixType)
 {
     RtKernel kernel;
+    rtKernelAttrType kernelAttrType = static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID);
     uint8_t mixType = 0;
     ElfProgram program;
 
     char *name = "test_kernel_mix_aiv_00001";
     kernel.name = "test_kernel_mix_aiv_00001";
-    std::string kernelName = program.AdjustKernelNameAndGetMixType(&kernel, mixType);
+    std::string kernelName = program.AdjustKernelName(kernel.name);
     EXPECT_EQ(kernelName, "test_kernel_00001");
+    program.GetKernelTypeAndMixTypeByName(kernel.name, kernelAttrType, mixType);
     EXPECT_EQ(mixType, MIX_AIV);
+    EXPECT_EQ(kernelAttrType, RT_KERNEL_ATTR_TYPE_VECTOR);
 
     kernel.name = "test_kernel_mix_aic_00001";
-    kernelName = program.AdjustKernelNameAndGetMixType(&kernel, mixType);
+    std::string kernelName = program.AdjustKernelName(kernel.name);
     EXPECT_EQ(kernelName, "test_kernel_00001");
+    program.GetKernelTypeAndMixTypeByName(kernel.name, kernelAttrType, mixType);
     EXPECT_EQ(mixType, MIX_AIC);
+    EXPECT_EQ(kernelAttrType, RT_KERNEL_ATTR_TYPE_CUBE);
 
-    kernel.name = "test_kernel_mix_aic_mix_aiv_00001";
-    kernelName = program.AdjustKernelNameAndGetMixType(&kernel, mixType);
-    EXPECT_EQ(kernelName, "test_kernel_00001");
-    EXPECT_EQ(mixType, MIX_AIC_AIV_MAIN_AIC);
 }
 
 TEST_F(BinaryLoaderTest, TestLoadFromDataWithMixKernelNotFound)

@@ -385,7 +385,6 @@ struct rtElfData {
     uint32_t kernel_num;
     uint32_t func_num;
     const char_t *so_name;
-    bool degenerateFlag;
     uint64_t stackSize;
     bool dataFlag = false;
     uint32_t ascendMetaFlag = 0;

@@ -1621,13 +1621,13 @@ TEST_F(StarsTaskTest, SchedMode_CheckBlockDim)
     ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
 
     // sqeType
-    taskInfo.u.aicTaskInfo.machine = 2;
+    k1->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
     ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
 
-    taskInfo.u.aicTaskInfo.machine = 3;
+    k1->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_AICORE);
     ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
 
-    taskInfo.u.aicTaskInfo.machine = 4;
+    k1->SetKernelAttrType(static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID));
     ConstructAicAivSqeForDavinciTask(&taskInfo, &sqe);
 
     rtFftsPlusMixAicAivCtx_t fftsCtx;

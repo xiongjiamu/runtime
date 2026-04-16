@@ -20,7 +20,7 @@ namespace runtime {
 Kernel::Kernel(const char_t * const kernelName, const uint64_t key, Program * const prog,
     rtKernelAttrType kernelAttrType, const uint32_t funcOffset1, const uint32_t funcOffset2,
     const uint8_t mixType, const uint32_t taskRation, const uint32_t funcType)
-    : name_(kernelName), program_(prog), kernelAttrType_(kernelAttrType), stubFun_(nullptr),  tilingKey_(key),
+    : program_(prog), kernelAttrType_(kernelAttrType), stubFun_(nullptr), name_(kernelName), tilingKey_(key),
       offset1_(funcOffset1), offset2_(funcOffset2), length1_(0U), length2_(0U),
       pctraceFlag_(0U), nameOffset_(0U), mixType_(mixType),
       taskRation_(taskRation), funcType_(funcType), dfxAddr_(nullptr), dfxSize_(0), elfDataFlag_(0), nameId_(0U),

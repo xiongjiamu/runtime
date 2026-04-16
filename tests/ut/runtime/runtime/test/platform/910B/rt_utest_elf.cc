@@ -342,7 +342,7 @@ unsigned char static_kernel_data[] = {
 
     elfData = new rtElfData;
     MOCKER(ConvertTaskRation).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
-    kernels = ProcessObject((char_t *)static_kernel_data, elfData, 0);
+    kernels = ProcessObject((char_t *)static_kernel_data, elfData);
 
     if(NULL != elfData->section_headers)
     {
@@ -900,7 +900,7 @@ TEST_F(CloudV2ELFTest, ELF_Process_Object_Error)
     {
         memset_s(elfData,sizeof(rtElfData),'\0',sizeof(rtElfData));
     }
-    out = ProcessObject(obj_buf, elfData, 0);
+    out = ProcessObject(obj_buf, elfData);
     EXPECT_EQ(elfData->kernel_num,0);
     if (NULL != elfData)
     {
@@ -1215,7 +1215,7 @@ TEST_F(CloudV2ELFTest, ELF_Process_Object_15)
 
     elfData = new rtElfData;
 
-    kernels = ProcessObject(bindata, elfData, false);
+    kernels = ProcessObject(bindata, elfData);
     if(nullptr  == kernels) {
         printf("SUCC no kernel!\n");
     } else {
@@ -1316,7 +1316,6 @@ TEST_F(CloudV2ELFTest, UpdateKernelsInfo)
 {
     rtElfData elfData = {};
     elfData.kernel_num = 1;
-    bool isSupportMix = true;
 
     RtKernel newKernels;
     newKernels.name = new (std::nothrow) char[5];
@@ -1343,7 +1342,7 @@ TEST_F(CloudV2ELFTest, UpdateKernelsInfo)
     std::string kernelName = "test-update-kernels-info";
     kernelInfoMap[kernelName] = kernelInfo;
 
-    rtError_t rtn = UpdateKernelsInfo(kernelInfoMap, &newKernels, &elfData, &isSupportMix);
+    rtError_t rtn = UpdateKernelsInfo(kernelInfoMap, &newKernels, &elfData);
     EXPECT_EQ(rtn, RT_ERROR_NONE);
     delete [] newKernels.name;
     delete kernelInfo;
@@ -1495,24 +1494,23 @@ TEST_F(CloudV2ELFTest, SetKernelFunctionEntry)
     RtKernel kernel[kernelsNum];
     kernel[0].name = "symbol00";
     kernel[1].name = "symbol01";
-    std::map<std::string, ElfKernelInfo *> kernelInfoMap;
     ElfKernelInfo info1;
     info1.functionEntryFlag = 0U;
     info1.isSupportFuncEntry = true;
-    kernelInfoMap["symbol00"] = &info1;
     ElfKernelInfo info2;
     info2.functionEntryFlag = KERNEL_FUNCTION_ENTRY_DISABLE;
     info2.isSupportFuncEntry = true;
-    kernelInfoMap["symbol01"] = &info2;
 
-    error = SetKernelFunctionEntry(kernel, kernelsNum, kernelInfoMap);
+    error = SetKernelFunctionEntry(&kernel[0], &info1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = SetKernelFunctionEntry(&kernel[1], &info2);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     RtKernel kernelArr[1];
     kernelArr[0].name = "symbol00";
     info1.functionEntryFlag = 1U;
 
-    error = SetKernelFunctionEntry(kernelArr, 1, kernelInfoMap);
+    error = SetKernelFunctionEntry(kernelArr, &info1);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }
 
