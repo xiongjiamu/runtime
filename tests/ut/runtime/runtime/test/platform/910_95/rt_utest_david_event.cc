@@ -773,33 +773,51 @@ TEST_F(EventTestDavid, event_resetnull)
 
 TEST_F(EventTestDavid, GetCaptureEvent1)
 {
-    MOCKER(GlobalContainer::IsEventHardMode)
-        .stubs()
-        .will(returnValue(false));
-
     rtEvent_t event;
     rtStream_t stream;
+    rtStream_t captureStream;
     ApiImplDavid apiImpl;
 
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
+    evt->SoftwareModeEnable();
     rtStreamCreate(&stream, 0);
     Stream* stm = (Stream *)stream;
+
+    rtStreamCreate(&captureStream, 0);
+    Stream* stmCapture = (Stream *)captureStream;
+    stm->UpdateCaptureStream(stmCapture);
+    stm->SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_ACTIVE);
+    CaptureModel* captureModel = new CaptureModel();
+    stmCapture->SetModel(static_cast<Model *>(captureModel));
+    captureModel->context_ = stm->Context_();
+
     Event *curEvent = evt->GetCaptureEvent();
 
     rtError_t error = apiImpl.GetCaptureEvent(stm, evt, &curEvent);
+    EXPECT_EQ(error,RT_ERROR_NONE);
+
+    error = apiImpl.CaptureRecordEvent(stm->Context_(), evt, stm);
     EXPECT_NE(error,RT_ERROR_NONE);
+
+    error = apiImpl.CaptureWaitEvent(stm->Context_(), stm, evt, 0U);
+    EXPECT_NE(error,RT_ERROR_NONE);
+
+    error = apiImpl.CaptureResetEvent(evt, stm);
+    EXPECT_NE(error,RT_ERROR_NONE);
+
+    stmCapture->SetModel(nullptr);
+    stm->UpdateCaptureStream(nullptr);
+    stm->SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_NONE);
     rtEventDestroy(event);
+    rtStreamDestroy(captureStream);
     rtStreamDestroy(stream);
     delete curEvent;
+    delete captureModel;
 }
 
 TEST_F(EventTestDavid, GetCaptureEvent2)
 {
-    MOCKER(GlobalContainer::IsEventHardMode)
-        .stubs()
-        .will(returnValue(true));
-
     rtEvent_t event;
     rtStream_t stream;
     ApiImplDavid apiImpl;
@@ -819,16 +837,13 @@ TEST_F(EventTestDavid, GetCaptureEvent2)
 
 TEST_F(EventTestDavid, CaptureResetEvent1)
 {
-    MOCKER(GlobalContainer::IsEventHardMode)
-        .stubs()
-        .will(returnValue(false));
-
     rtEvent_t event;
     rtStream_t stream;
     ApiImplDavid apiImpl;
 
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
+    evt->SoftwareModeEnable();
     rtStreamCreate(&stream, 0);
     Stream* stm = (Stream *)stream;
 
@@ -840,10 +855,6 @@ TEST_F(EventTestDavid, CaptureResetEvent1)
 
 TEST_F(EventTestDavid, CaptureResetEvent2)
 {
-    MOCKER(GlobalContainer::IsEventHardMode)
-        .stubs()
-        .will(returnValue(true));
-
     rtEvent_t event;
     rtStream_t stream;
     ApiImplDavid apiImpl;
