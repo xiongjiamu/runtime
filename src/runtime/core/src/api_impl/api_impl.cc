@@ -896,7 +896,7 @@ rtError_t ApiImpl::BinaryGetFunction(const Program * const prog, const uint64_t 
 
     *funcHandle = kerneltmp;
     RT_LOG(RT_LOG_DEBUG, "prog=0x%x, programId=%u, tilingKey=%llu, funcHandle=0x%x.",
-        prog, prog->Id_(), tilingKey,kerneltmp);
+        prog, prog->Id_(), tilingKey, kerneltmp);
     return RT_ERROR_NONE;
 }
 
