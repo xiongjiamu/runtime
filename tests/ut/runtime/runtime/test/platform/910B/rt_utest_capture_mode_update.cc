@@ -195,6 +195,76 @@ TEST_F(CloudV2CaptureModelUpdateTest, rtModelTaskSetParams_Success)
     GlobalMockObject::verify();
 }
 
+void CreateKernelTaskModel(rtContext_t& ctx, rtStream_t& stream, rtModel_t& model, char& function)
+{
+    rtError_t ret = rtCtxCreate(&ctx, 0, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
+
+    void* args[] = {&ret, NULL};
+    ret = rtKernelLaunch(&function, 1, (void*)args, sizeof(args), NULL, stream);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtStreamEndCapture(stream, &model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2CaptureModelUpdateTest, rtKernelTaskGetAttribute001)
+{
+    rtContext_t ctx;
+    rtStream_t stream;
+    rtModel_t model;
+    CreateKernelTaskModel(ctx, stream, model);
+
+    uint32_t numStreams = 1;
+    rtStream_t inputStreams[numStreams];
+    rtError_t ret = rtModelGetStreams(model, inputStreams, &numStreams, function_);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    EXPECT_EQ(numStreams, 1);
+
+    uint32_t numTask = 2;
+    rtTask_t inputTasks[numTask];
+    ret = rtStreamGetTasks(inputStreams[0], inputTasks, &numTask);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    rtTaskParams params;
+    ret = rtModelTaskGetParams(inputTasks[0], &params);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    EXPECT_EQ(params.type, RT_TASK_KERNEL);
+
+    rtLaunchKernelAttrVal_t attrValue;
+    ret = rtKernelTaskGetAttribute(inputTasks[0], RT_LAUNCH_KERNEL_ATTR_SCHEM_MODE, &attrValue);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    rtLaunchKernelAttr_t attr = {RT_LAUNCH_KERNEL_ATTR_SCHEM_MODE, 1};
+    rtKernelLaunchCfg_t cfg = {&attr, 1};
+    params.kernelTaskParams.cfg = &cfg;
+    ret = rtModelTaskSetParams(inputTasks[0], &params);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtKernelTaskGetAttribute(inputTasks[0], RT_LAUNCH_KERNEL_ATTR_SCHEM_MODE, &attrValue);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    EXPECT_EQ(attrValue.schemMode, 1);
+
+    ret = rtModelDestroy(model);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtStreamDestroy(stream);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    ret = rtCtxDestroy(ctx);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    GlobalMockObject::verify();
+}
+
 TEST_F(CloudV2CaptureModelUpdateTest, rtModelUpdate_Success)
 {
     rtContext_t ctx;
