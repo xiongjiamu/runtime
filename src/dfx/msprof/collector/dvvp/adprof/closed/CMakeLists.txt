@@ -82,9 +82,12 @@ target_link_libraries(adprof PRIVATE
     $<$<STREQUAL:${PRODUCT},ascend910_96>:urma_common>
     $<$<STREQUAL:${PRODUCT},ascend910_96esl>:urma>
     $<$<STREQUAL:${PRODUCT},ascend910_96esl>:urma_common>
+    $<$<STREQUAL:${PRODUCT},ascend350>:urma>
+    $<$<STREQUAL:${PRODUCT},ascend350>:urma_common>
 )
 
-if ((PRODUCT IN_LIST ASCEND950_PRODUCT_LIST) OR (PRODUCT IN_LIST ASCEND910_96_PRODUCT_LIST))
+if ((PRODUCT IN_LIST ASCEND950_PRODUCT_LIST) OR (PRODUCT IN_LIST ASCEND910_96_PRODUCT_LIST) OR
+    (PRODUCT IN_LIST ASCEND950_PRODUCT_LIST))
     target_link_directories(adprof PRIVATE
         ${CMAKE_INSTALL_PREFIX}/lib
     )
