@@ -35,11 +35,11 @@
 #include <utility>  // For std::pair and std::make_pair.
 #include "rt_stars_define.h"
 #include "thread_local_container.hpp"
+#include "common/rt_unwrap.h"
 #include "task_res.hpp"
 #include "task_execute_time.h"
 #include "model.hpp"
 #include "stub_task.hpp"
-#include "common/rt_unwrap.h"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -1572,11 +1572,10 @@ TEST_F(CloudV2StarsEngineTest, StarsResumeRtsq_01)
     rtError_t ret;
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     StarsEngine engine(device);
-    Stream *stream = nullptr;
     rtStream_t streamHandle = nullptr;
     ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
     stream->device_ = device;
 
     MOCKER_CPP_VIRTUAL(device->Driver_(), &Driver::GetSqEnable)
@@ -1803,4 +1802,3 @@ TEST_F(CloudV2StarsEngineTest, MonitorForWatchDog_02)
     engine.MonitorForWatchDog(device_);
     delete errorProc;
 }
-

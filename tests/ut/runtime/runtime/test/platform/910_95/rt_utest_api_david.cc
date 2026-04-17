@@ -5089,18 +5089,19 @@ TEST_F(ApiDavidTest, test_auto_split_model_load_complete)
     AutoSplitSqContext *autoSplitCtx_ = new (std::nothrow) AutoSplitSqContext();
     stream_->SetAutoSplitCtx(autoSplitCtx_);
     ((Model *)model)->SetAutoSplitSq(true);
-    error = rtModelBindStream(model, stream_, 0);
+    error = rtModelBindStream(model, streamHandle_, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtEndGraphEx(model, stream_, 2);
+    error = rtEndGraphEx(model, streamHandle_, 2);
     EXPECT_EQ(error, RT_ERROR_NONE);
     stream_->SetSqBaseAddr(0);
     error = rtModelLoadComplete(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtModelExecute(model, stream_->Context_()->DefaultStream_(), 0);
+    rtStream_t defaultStmHandle = reinterpret_cast<rtStream_t>(defaultStm->GetInnerHandle());
+    error = rtModelExecute(model, defaultStmHandle, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtModelUnbindStream(model, stream_);
+    error = rtModelUnbindStream(model, streamHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -7802,17 +7803,10 @@ TEST_F(ApiDavidTest, captureEvent4)
     error = rtStreamCreateWithFlags(&stream1, 0, RT_STREAM_PERSISTENT);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-<<<<<<< HEAD
-    ((Stream *)stream1)->SetModel(static_cast<Model *>(captureModel));
-    captureModel->SetCaptureModelStatus(RtCaptureModelStatus::CAPTURE_ACTIVE);
-    ((Stream *)stream)->UpdateCaptureStream((Stream *)stream1);
-    ((Stream *)stream)->SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_ACTIVE);
-=======
     (rt_ut::UnwrapOrNull<Stream>(stream1))->SetModel(static_cast<Model *>(captureModel));
-    captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE);
+    captureModel->SetCaptureModelStatus(RtCaptureModelStatus::CAPTURE_ACTIVE);
     (rt_ut::UnwrapOrNull<Stream>(stream))->UpdateCaptureStream(rt_ut::UnwrapOrNull<Stream>(stream1));
     (rt_ut::UnwrapOrNull<Stream>(stream))->SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_ACTIVE);
->>>>>>> c123a48f (Prevent UAF)
 
     rtEvent_t event;
     error = rtEventCreateExWithFlag(&event, RT_EVENT_DDSYNC);
@@ -7848,17 +7842,10 @@ TEST_F(ApiDavidTest, captureEvent6)
     error = rtStreamCreateWithFlags(&stream1, 0, RT_EVENT_DDSYNC);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-<<<<<<< HEAD
-    ((Stream *)stream1)->SetModel(static_cast<Model *>(captureModel));
-    captureModel->SetCaptureModelStatus(RtCaptureModelStatus::CAPTURE_ACTIVE);
-    ((Stream *)stream)->UpdateCaptureStream((Stream *)stream1);
-    ((Stream *)stream)->SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_ACTIVE);
-=======
     (rt_ut::UnwrapOrNull<Stream>(stream1))->SetModel(static_cast<Model *>(captureModel));
-    captureModel->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE);
+    captureModel->SetCaptureModelStatus(RtCaptureModelStatus::CAPTURE_ACTIVE);
     (rt_ut::UnwrapOrNull<Stream>(stream))->UpdateCaptureStream(rt_ut::UnwrapOrNull<Stream>(stream1));
     (rt_ut::UnwrapOrNull<Stream>(stream))->SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_ACTIVE);
->>>>>>> c123a48f (Prevent UAF)
 
     rtEvent_t event;
     error = rtEventCreateWithFlag(&event, RT_EVENT_WITH_FLAG);
@@ -8032,17 +8019,10 @@ TEST_F(ApiDavidTest, captureStreamCascade)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
     CaptureModel *mdl = dynamic_cast<CaptureModel *>(model);
-<<<<<<< HEAD
-    ((Stream *)stream1)->SetModel(model);
-    mdl->SetCaptureModelStatus(RtCaptureModelStatus::CAPTURE_ACTIVE);
-    ((Stream *)stream)->UpdateCaptureStream((Stream *)stream1);
-    ((Stream *)stream)->SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_ACTIVE);
-=======
     (rt_ut::UnwrapOrNull<Stream>(stream1))->SetModel(model);
-    mdl->SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE);
+    mdl->SetCaptureModelStatus(RtCaptureModelStatus::CAPTURE_ACTIVE);
     (rt_ut::UnwrapOrNull<Stream>(stream))->UpdateCaptureStream(rt_ut::UnwrapOrNull<Stream>(stream1));
     (rt_ut::UnwrapOrNull<Stream>(stream))->SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_ACTIVE);
->>>>>>> c123a48f (Prevent UAF)
 
     rtEvent_t event;
     error = rtEventCreateWithFlag(&event, RT_EVENT_WITH_FLAG);

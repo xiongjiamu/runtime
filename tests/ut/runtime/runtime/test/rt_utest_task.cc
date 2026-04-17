@@ -2978,8 +2978,6 @@ TEST_F(TaskTest, ConstructUpdateTaskTest)
     TaskUnInitProc(&task);
     TaskUnInitProc(&updateTask);
 }
-<<<<<<< HEAD
-
 TEST_F(TaskTest, WaitAsyncCopyCompleteForUpdateTask)
 {
     TaskInfo task = {};
@@ -3020,5 +3018,3 @@ TEST_F(TaskTest, WaitAsyncCopyCompleteForUpdateTask)
     delete device;
     GlobalMockObject::verify();
 }
-=======
->>>>>>> c123a48f (Prevent UAF)

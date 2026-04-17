@@ -54,6 +54,7 @@
 #include "runtime/rts/rts_device.h"
 #include "runtime/rts/rts_stream.h"
 #include "api_c.h"
+#include "common/rt_unwrap.h"
 #include "../../rt_utest_api.hpp"
 #include "cond_c.hpp"
 #undef protected
@@ -382,7 +383,7 @@ TEST_F(RtApiTest, capture_api_20)
     error = rtCtxGetCurrent(&current);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * streamEx = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream *streamEx = rt_ut::UnwrapOrNull<Stream>(stream);
     Model * modelEx = static_cast<Model *>(model);
     Context * ctx = static_cast<Context *>(current);
     error = ctx->StreamAddToCaptureModelProc(streamEx, modelEx);
@@ -417,7 +418,7 @@ TEST_F(RtApiTest, capture_api_21)
     error = rtCtxGetCurrent(&current);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * streamEx = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream *streamEx = rt_ut::UnwrapOrNull<Stream>(stream);
     Model * modelEx = static_cast<Model *>(model);
     Context * ctx = static_cast<Context *>(current);
     error = ctx->StreamAddToCaptureModelProc(streamEx, modelEx);
@@ -452,7 +453,7 @@ TEST_F(RtApiTest, capture_api_22)
     error = rtCtxGetCurrent(&current);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * streamEx = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream *streamEx = rt_ut::UnwrapOrNull<Stream>(stream);
     Model * modelEx = static_cast<Model *>(captureMdl);
     Context * ctx = static_cast<Context *>(current);
     error = ctx->StreamAddToCaptureModelProc(streamEx, modelEx);

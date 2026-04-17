@@ -31,8 +31,8 @@
 #include "logger.hpp"
 #include "toolchain/prof_api.h"
 #include "thread_local_container.hpp"
-#include "onlineprof.hpp"
 #include "common/rt_unwrap.h"
+#include "onlineprof.hpp"
 #undef protected
 #undef private
 
@@ -50,12 +50,10 @@ int32_t MsprofReporterCallbackStub(uint32_t moduleId, uint32_t type, void *data,
     std::cout << "MsprofCtrlCallbackStub moduleId=" << moduleId << ", type=" << type << ", len=" << len << std::endl;
     return MSPROF_ERROR_NONE;
 }
-
 void SetEnvVarOn()
 {
     setenv(ENV_VAR_NAME, PROF_SWITCH_ON, 1);
 }
-
 void SetEnvVarOff()
 {
     setenv(ENV_VAR_NAME, PROF_SWITCH_OFF, 1);
@@ -479,7 +477,6 @@ TEST_F(ProfilerTest, UnSubscribeReport)
     RawDevice * device = new RawDevice(0);
     device->Init();
     Stream * stream = new Stream(device, 0);
-    InitEmbeddedInnerHandle<Stream>(stream);
 
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::UnSubscribeReport).stubs().will(returnValue(RT_ERROR_NONE));
     error = profiler->apiProfileDecorator_->UnSubscribeReport((uint64_t)pthread_self(), stream);
@@ -767,7 +764,6 @@ TEST_F(ProfilerTest, LaunchKernelV3)
     RawDevice * device = new RawDevice(0);
     device->Init();
     Stream * stream = new Stream(device, 0);
-    InitEmbeddedInnerHandle<Stream>(stream);
     Api *oldApi_ = const_cast<Api *>(Runtime::runtime_->api_);
     ApiDecorator *apiDecorator_ = new ApiDecorator(oldApi_);
     error = apiDecorator_->LaunchKernelV3(nullptr, &argsInfo, nullptr, nullptr);
@@ -1600,7 +1596,6 @@ TEST_F(ProfilerTest, RDMASend_ProfileLog)
     RawDevice * device = new RawDevice(0);
     device->Init();
     Stream * stream = new Stream(device, 0);
-    InitEmbeddedInnerHandle<Stream>(stream);
 
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
 
@@ -1619,7 +1614,6 @@ TEST_F(ProfilerTest, RdmaDbSend_ProfileLog)
     RawDevice * device = new RawDevice(0);
     device->Init();
     Stream * stream = new Stream(device, 0);
-    InitEmbeddedInnerHandle<Stream>(stream);
 
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
 
@@ -1638,7 +1632,6 @@ TEST_F(ProfilerTest, StreamDestroy_ProfileLog)
     RawDevice * device = new RawDevice(0);
     device->Init();
     Stream * stream = new Stream(device, 0);
-    InitEmbeddedInnerHandle<Stream>(stream);
 
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
 
@@ -1661,7 +1654,6 @@ TEST_F(ProfilerTest, EventCreate_ProfileLog)
     RawDevice * device = new RawDevice(0);
     device->Init();
     Stream * stream = new Stream(device, 0);
-    InitEmbeddedInnerHandle<Stream>(stream);
 
     Event * evt = new Event();
     Event * evt2 = new Event();
@@ -1700,7 +1692,6 @@ TEST_F(ProfilerTest, RDMASend_Profiler)
     RawDevice * device = new RawDevice(0);
     device->Init();
     Stream * stream = new Stream(device, 0);
-    InitEmbeddedInnerHandle<Stream>(stream);
 
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
 
@@ -1720,7 +1711,6 @@ TEST_F(ProfilerTest, RdmaDbSend_Profiler)
     RawDevice * device = new RawDevice(0);
     device->Init();
     Stream * stream = new Stream(device, 0);
-    InitEmbeddedInnerHandle<Stream>(stream);
 
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
 
@@ -1740,7 +1730,6 @@ TEST_F(ProfilerTest, GetNotifyAddress_Profiler)
     RawDevice * device = new RawDevice(0);
     device->Init();
     Stream * stream = new Stream(device, 0);
-    InitEmbeddedInnerHandle<Stream>(stream);
 
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
 
@@ -1774,7 +1763,6 @@ TEST_F(ProfilerTest, ModelBindStream_ProfilerLog)
     RawDevice * device = new RawDevice(0);
     device->Init();
     Stream * stream = new Stream(device, 0);
-    InitEmbeddedInnerHandle<Stream>(stream);
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::ModelBindStream).stubs().will(returnValue(RT_ERROR_NONE));
@@ -1798,7 +1786,6 @@ TEST_F(ProfilerTest, ModelUnbindStream_ProfilerLog)
     RawDevice * device = new RawDevice(0);
     device->Init();
     Stream * stream = new Stream(device, 0);
-    InitEmbeddedInnerHandle<Stream>(stream);
 
 
     ApiImpl *apiImpl_ = new ApiImpl();
@@ -1822,7 +1809,6 @@ TEST_F(ProfilerTest, ModelExecute_ProfilerLog)
     RawDevice * device = new RawDevice(0);
     device->Init();
     Stream * stream = new Stream(device, 0);
-    InitEmbeddedInnerHandle<Stream>(stream);
 
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
 
@@ -1846,7 +1832,6 @@ TEST_F(ProfilerTest, StreamWaitEvent_ProfilerLog)
     RawDevice * device = new RawDevice(0);
     device->Init();
     Stream * stream = new Stream(device, 0);
-    InitEmbeddedInnerHandle<Stream>(stream);
 
     error = rtEventCreate(&event);
 
@@ -1854,7 +1839,8 @@ TEST_F(ProfilerTest, StreamWaitEvent_ProfilerLog)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::StreamWaitEvent).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileLogDecorator_->StreamWaitEvent(stream, rt_ut::UnwrapOrNull<Event>(event), 0);
+    error = profiler->apiProfileLogDecorator_->StreamWaitEvent(stream,
+                                                               rt_ut::UnwrapOrNull<Event>(event), 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtEventDestroy(event);
@@ -1872,7 +1858,6 @@ TEST_F(ProfilerTest, NotifyCreate_ProfilerLog)
     RawDevice * device = new RawDevice(0);
     device->Init();
     Stream * stream = new Stream(device, 0);
-    InitEmbeddedInnerHandle<Stream>(stream);
 
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
 
@@ -1893,7 +1878,6 @@ TEST_F(ProfilerTest, NotifyDestroy_ProfilerLog)
     RawDevice * device = new RawDevice(0);
     device->Init();
     Stream * stream = new Stream(device, 0);
-    InitEmbeddedInnerHandle<Stream>(stream);
 
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
 
