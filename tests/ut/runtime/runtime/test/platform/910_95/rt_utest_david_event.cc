@@ -773,16 +773,13 @@ TEST_F(EventTestDavid, event_resetnull)
 
 TEST_F(EventTestDavid, GetCaptureEvent1)
 {
-    MOCKER(GlobalContainer::IsEventHardMode)
-        .stubs()
-        .will(returnValue(false));
-
     rtEvent_t event;
     rtStream_t stream;
     ApiImplDavid apiImpl;
 
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
+    evt->SetSoftwareMode();
     rtStreamCreate(&stream, 0);
     Stream* stm = (Stream *)stream;
     Event *curEvent = evt->GetCaptureEvent();
@@ -796,10 +793,6 @@ TEST_F(EventTestDavid, GetCaptureEvent1)
 
 TEST_F(EventTestDavid, GetCaptureEvent2)
 {
-    MOCKER(GlobalContainer::IsEventHardMode)
-        .stubs()
-        .will(returnValue(true));
-
     rtEvent_t event;
     rtStream_t stream;
     ApiImplDavid apiImpl;
@@ -819,16 +812,13 @@ TEST_F(EventTestDavid, GetCaptureEvent2)
 
 TEST_F(EventTestDavid, CaptureResetEvent1)
 {
-    MOCKER(GlobalContainer::IsEventHardMode)
-        .stubs()
-        .will(returnValue(false));
-
     rtEvent_t event;
     rtStream_t stream;
     ApiImplDavid apiImpl;
 
     rtEventCreate(&event);
     DavidEvent *evt = (DavidEvent *)event;
+    evt->SetSoftwareMode();
     rtStreamCreate(&stream, 0);
     Stream* stm = (Stream *)stream;
 
@@ -840,10 +830,6 @@ TEST_F(EventTestDavid, CaptureResetEvent1)
 
 TEST_F(EventTestDavid, CaptureResetEvent2)
 {
-    MOCKER(GlobalContainer::IsEventHardMode)
-        .stubs()
-        .will(returnValue(true));
-
     rtEvent_t event;
     rtStream_t stream;
     ApiImplDavid apiImpl;
