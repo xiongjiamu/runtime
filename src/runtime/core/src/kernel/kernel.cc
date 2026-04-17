@@ -89,12 +89,15 @@ KernelTable::KernelTable():kernelArr_(nullptr), rtKernelArrPos_(0UL), kernelArrA
 
 KernelTable::~KernelTable()
 {
-    for (uint32_t i = 0U; i < rtKernelArrPos_; i++) {
-        const Kernel * const delKernel = kernelArr_[i].kernel;
-        delete delKernel;
+    kernelMapLock_.Lock();
+    for (auto iter = additionalMap_.begin(); iter != additionalMap_.end(); ++iter) {
+        const Kernel * const kernel = iter->second;
+        delete kernel;
     }
+
     delete [] kernelArr_;
     kernelArr_ = nullptr;
+    kernelMapLock_.Unlock();
 }
 
 void KernelTable::HalfSearch(const uint32_t searchLen, const void * const stub,
@@ -178,7 +181,7 @@ rtError_t KernelTable::AllocKernelArr()
     return RT_ERROR_NONE;
 }
 
-rtError_t KernelTable::Add(Kernel *&addKernel)
+rtError_t KernelTable::Add(Kernel *&addKernel, bool isAdditional)
 {
     rtError_t error = RT_ERROR_NONE;
     rtHalfSearchResult_t halfSearchResult;
@@ -200,6 +203,9 @@ rtError_t KernelTable::Add(Kernel *&addKernel)
         const Program *prog = addKernel->Program_();
         (void)programStubMultiMap_.insert({prog, stub});
         rtKernelArrPos_ += 1;
+        if (isAdditional) {
+            additionalMap_[stub] = addKernel;
+        }
     } else {
         const std::string temp = kernelArr_[halfSearchResult.matchIndex].kernel->Name_();
         RT_LOG(RT_LOG_WARNING, "Add kernel failed, using registered stubfun=%p --> kernel_name=%s",
@@ -236,9 +242,13 @@ rtError_t KernelTable::RemoveAll(Program * const prog)
                     "Call memmove_s failed, copy size is %u", copySize);
             }
 
-            // 当前 delKernel 被Program kernelNameMap_创建持有, 需要从列表在中移除。防止重复释放
-            prog->KernelNameMapRemove(delKernel);
-            delete delKernel;
+            // 只删除静态接口单独创建的Kernel。被Program kernelNameMap_创建持有的在 KernelNameMap_ 释放
+            const void * stubFunc = delKernel.Stub_();
+            const auto iter = additionalMap_.find(stubFunc);
+            if (iter != additionalMap_.end()) {
+                additionalMap_.erase(stubFunc);
+                delete delKernel;
+            }
             rtKernelArrPos_ -= 1;
         }
     }

@@ -513,7 +513,7 @@ public:
     rtError_t ArrayInsert(const int32_t insertIndex, const void * const stub,
                           Kernel *&addKernel);
     rtError_t AllocKernelArr();
-    rtError_t Add(Kernel *&addKernel);
+    rtError_t Add(Kernel *&addKernel,  bool isAdditional);
     rtError_t RemoveAll(Program * const prog);
 
     Kernel *Lookup(const void * const stub);
@@ -526,6 +526,7 @@ private:
     std::map<std::string, Kernel *> kernelInfoExtMap_;
     std::map<std::string, const void *> invKernelMap_;
     std::multimap<const Program *, const void *> programStubMultiMap_;
+    std::map<const void *, Kernel *> additionalMap_;
     rtKernelArr_t *kernelArr_;
     uint32_t rtKernelArrPos_;
     uint32_t kernelArrAllocTimes_;
