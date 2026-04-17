@@ -381,24 +381,26 @@ TEST_F(ProfilerTest, LabelDestroy)
 
 TEST_F(ProfilerTest, StreamMode)
 {
-    RawDevice * device = new RawDevice(0);
-    device->Init();
-
-    Stream * stream = new Stream(device, 0);
+    rtStream_t streamHandle = nullptr;
+    rtError_t error = rtStreamCreate(&streamHandle, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    ASSERT_NE(stream, nullptr);
 
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
     ApiImpl *apiImpl_ = new ApiImpl();
     uint64_t mode = 0;
 
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::StreamSetMode).stubs().will(returnValue(RT_ERROR_NONE));
-    profiler->apiProfileDecorator_->StreamSetMode(stream, 0);
+    error = profiler->apiProfileDecorator_->StreamSetMode(stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::StreamGetMode).stubs().will(returnValue(RT_ERROR_NONE));
-    rtError_t error = profiler->apiProfileDecorator_->StreamGetMode(stream, &mode);
+    error = profiler->apiProfileDecorator_->StreamGetMode(stream, &mode);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete apiImpl_;
-    delete stream;
-    delete device;
+    error = rtStreamDestroy(streamHandle);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(ProfilerTest, NameResource)
@@ -477,17 +479,19 @@ TEST_F(ProfilerTest, UnSubscribeReport)
     rtError_t error;
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
     ApiImpl *apiImpl_ = new ApiImpl();
-    RawDevice * device = new RawDevice(0);
-    device->Init();
-    Stream * stream = new Stream(device, 0);
+    rtStream_t streamHandle = nullptr;
+    error = rtStreamCreate(&streamHandle, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    ASSERT_NE(stream, nullptr);
 
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::UnSubscribeReport).stubs().will(returnValue(RT_ERROR_NONE));
     error = profiler->apiProfileDecorator_->UnSubscribeReport((uint64_t)pthread_self(), stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete apiImpl_;
-    delete stream;
-    delete device;
+    error = rtStreamDestroy(streamHandle);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(ProfilerTest, FunctionRegister)
@@ -689,9 +693,11 @@ TEST_F(ProfilerTest, KernelLaunch_2)
 
 TEST_F(ProfilerTest, KernelLaunchWithHandle_FlowCtrl)
 {
-    RawDevice * device = new RawDevice(0);
-    device->Init();
-    Stream *stream = new Stream(device, 0);
+    rtStream_t streamHandle = nullptr;
+    rtError_t error = rtStreamCreate(&streamHandle, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    ASSERT_NE(stream, nullptr);
     stream->SetFlowCtrlFlag();
 
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
@@ -703,22 +709,24 @@ TEST_F(ProfilerTest, KernelLaunchWithHandle_FlowCtrl)
     argsInfo.hostInputInfoNum = 4;
     profiler->SetProfLogEnable(true);
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::KernelLaunchWithHandle).stubs().will(returnValue(RT_ERROR_NONE));
-    rtError_t error = profiler->apiProfileDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, stream, nullptr);
+    error = profiler->apiProfileDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = profiler->apiProfileLogDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete apiImpl_;
-    delete stream;
-    delete device;
+    error = rtStreamDestroy(streamHandle);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(ProfilerTest, KernelLaunch_FlowCtrl)
 {
-    RawDevice * device = new RawDevice(0);
-    device->Init();
-    Stream *stream = new Stream(device, 0);
+    rtStream_t streamHandle = nullptr;
+    rtError_t error = rtStreamCreate(&streamHandle, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    ASSERT_NE(stream, nullptr);
     stream->SetFlowCtrlFlag();
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
     profiler->SetApiProfEnable(true);
@@ -729,14 +737,14 @@ TEST_F(ProfilerTest, KernelLaunch_FlowCtrl)
     argsInfo.hostInputInfoNum = 4;
     profiler->SetProfLogEnable(true);
     MOCKER_CPP_VIRTUAL(api, &ApiImpl::KernelLaunch).stubs().will(returnValue(RT_ERROR_NONE));
-    rtError_t error = profiler->apiProfileDecorator_->KernelLaunch(nullptr, 1, &argsInfo, stream, 0);
+    error = profiler->apiProfileDecorator_->KernelLaunch(nullptr, 1, &argsInfo, stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = profiler->apiProfileLogDecorator_->KernelLaunch(nullptr, 1, &argsInfo,stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete api;
-    delete stream;
-    delete device;
+    error = rtStreamDestroy(streamHandle);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(ProfilerTest, Stars_Launch)
@@ -764,9 +772,6 @@ TEST_F(ProfilerTest, LaunchKernelV3)
     argsInfo.argsSize = 1025;
     argsInfo.hostInputInfoNum = 4;
 
-    RawDevice * device = new RawDevice(0);
-    device->Init();
-    Stream * stream = new Stream(device, 0);
     Api *oldApi_ = const_cast<Api *>(Runtime::runtime_->api_);
     ApiDecorator *apiDecorator_ = new ApiDecorator(oldApi_);
     error = apiDecorator_->LaunchKernelV3(nullptr, &argsInfo, nullptr, nullptr);
@@ -806,8 +811,6 @@ TEST_F(ProfilerTest, LaunchKernelV3)
     delete profiler;
     delete apiDecorator_;
     delete apiImpl_;
-    delete stream;
-    delete device;
 }
 
 class ProfilerLogTest : public testing::Test
@@ -1428,21 +1431,17 @@ TEST_F(ProfilerTest, tsprofilerstart2_profiler)
 TEST_F(ProfilerTest, tsprofilerstart3_profiler)
 {
     GlobalMockObject::verify();
-    int32_t devId;
     rtError_t error;
-    Context *ctx;
+    Context *ctx = nullptr;
+    error = rtSetDevice(0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = ((Runtime *)Runtime::Instance())->Api_()->ContextGetCurrent(&ctx);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    ASSERT_NE(ctx, nullptr);
+    RawDevice *device = static_cast<RawDevice *>(ctx->device_);
+    ASSERT_NE(device, nullptr);
+    ASSERT_NE(device->Driver_(), nullptr);
 
-    error = rtGetDevice(&devId);
-    RawDevice *device = new RawDevice(0);
-    EXPECT_NE(device, nullptr);
-
-    uint64_t tempMem[8];
-    device->Init();
-    Stream *stream = new Stream(device, 0);
-    EXPECT_NE(stream, nullptr);
-
-    device->primaryStream_ = stream;
-    stream->taskResMang_ = (TaskResManage *)&tempMem;
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
     profiler->TsProfilerStart(0xFF, 0, device);
     EXPECT_EQ(profiler->profCfg_.isRtsProfEn, 0);
@@ -1456,10 +1455,6 @@ TEST_F(ProfilerTest, tsprofilerstart3_profiler)
     profiler->TsProfilerStop(0xFF, 0, device, false);
     ((Runtime *)Runtime::Instance())->chipType_ = preVal;
     GlobalContainer::SetRtChipType(preVal);
-    stream->taskResMang_  = nullptr;
-    device->primaryStream_ = nullptr;
-    delete stream;
-    delete device;
     GlobalMockObject::verify();
 }
 
@@ -1480,21 +1475,17 @@ TEST_F(ProfilerTest, tsprofilerstop2_profiler)
 TEST_F(ProfilerTest, tsprofilerstop3_profiler)
 {
     GlobalMockObject::verify();
-    int32_t devId;
     rtError_t error;
-    Context *ctx;
+    Context *ctx = nullptr;
+    error = rtSetDevice(0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = ((Runtime *)Runtime::Instance())->Api_()->ContextGetCurrent(&ctx);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    ASSERT_NE(ctx, nullptr);
+    RawDevice *device = static_cast<RawDevice *>(ctx->device_);
+    ASSERT_NE(device, nullptr);
+    ASSERT_NE(device->Driver_(), nullptr);
 
-    error = rtGetDevice(&devId);
-    RawDevice *device = new RawDevice(0);
-    EXPECT_NE(device, nullptr);
-
-    uint64_t tempMem[8];
-    device->Init();
-    Stream *stream = new Stream(device, 0);
-    EXPECT_NE(stream, nullptr);
-
-    device->primaryStream_ = stream;
-    stream->taskResMang_ = (TaskResManage *)&tempMem;
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
     profiler->TsProfilerStop(0xFF, 0, device);
     EXPECT_EQ(profiler->profCfg_.isRtsProfEn, 0);
@@ -1507,10 +1498,6 @@ TEST_F(ProfilerTest, tsprofilerstop3_profiler)
 
     ((Runtime *)Runtime::Instance())->chipType_ = preVal;
     GlobalContainer::SetRtChipType(preVal);
-    stream->taskResMang_  = nullptr;
-    device->primaryStream_ = nullptr;
-    delete stream;
-    delete device;
     GlobalMockObject::verify();
 }
 

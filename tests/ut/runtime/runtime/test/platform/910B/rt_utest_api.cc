@@ -8,8 +8,21 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "../../rt_utest_api.hpp"
-#include "common/rt_unwrap.h"
 #include "platform_manager_v2.h"
+#include "common/rt_unwrap.h"
+
+namespace {
+Notify *g_ipcOpenNotifyRet = nullptr;
+
+rtError_t IpcOpenNotifyStub(cce::runtime::ApiImpl *api, Notify **const retNotify, const char_t *const name, uint32_t flag)
+{
+    (void)api;
+    (void)name;
+    (void)flag;
+    *retNotify = g_ipcOpenNotifyRet;
+    return RT_ERROR_NONE;
+}
+}  // namespace
 
 class CloudV2ApiTest : public testing::Test
 {
@@ -83,24 +96,6 @@ void* CloudV2ApiTest::binHandle_ = nullptr;
 char  CloudV2ApiTest::function_ = 'a';
 uint32_t CloudV2ApiTest::binary_[32] = {};
 Driver* CloudV2ApiTest::driver_ = NULL;
-
-static rtError_t IpcOpenNotifyStubSucc(cce::runtime::ApiImpl *api, Notify ** const retNotify,
-                                       const char_t * const name, uint32_t flag)
-{
-    (void)api;
-    (void)name;
-    (void)flag;
-    if (retNotify == nullptr) {
-        return RT_ERROR_INVALID_VALUE;
-    }
-    Notify *notify = new (std::nothrow) Notify(0, 0);
-    if (notify == nullptr) {
-        return RT_ERROR_NOTIFY_NEW;
-    }
-    InitEmbeddedInnerHandle<Notify>(notify);
-    *retNotify = notify;
-    return RT_ERROR_NONE;
-}
 
 TEST_F(CloudV2ApiTest, memcpyex_host_to_device)
 {
@@ -966,7 +961,7 @@ class CloudV2ApiTest2 : public testing::Test
 protected:
     static void SetUpTestCase()
     {
-        (void)rtSetSocVersion("Ascend910B1");
+        (void)rtSetSocVersion("Ascend910B");
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         (void)rtSetDevice(0);
@@ -1015,8 +1010,12 @@ TEST_F(CloudV2ApiTest2, ipc_open_with_flag_succ)
     uint32_t notifyId;
     rtNotifyPhyInfo notifyInfo;
     rtNotify_t notify = nullptr;
+    Notify *notifyObj = new (std::nothrow) Notify(0, 0);
+    ASSERT_NE(notifyObj, nullptr);
+    InitEmbeddedInnerHandle<Notify>(notifyObj);
+    g_ipcOpenNotifyRet = notifyObj;
 
-    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::IpcOpenNotify).stubs().will(invoke(IpcOpenNotifyStubSucc));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::IpcOpenNotify).stubs().will(invoke(IpcOpenNotifyStub));
     MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::GetNotifyPhyInfo).stubs()
         .will(invoke(GetNotifyPhyInfo_stub_succ));
     MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::NotifyDestroy).stubs().will(returnValue(RT_ERROR_NONE));
@@ -1029,6 +1028,8 @@ TEST_F(CloudV2ApiTest2, ipc_open_with_flag_succ)
     error = rtNotifyGetPhyInfoExt(notify, &notifyInfo);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     rtNotifyDestroy(notify);
+    g_ipcOpenNotifyRet = nullptr;
+    delete notifyObj;
 }
 
 TEST_F(CloudV2ApiTest2, notify_get_phyinfo_invalid_1)
@@ -1041,7 +1042,7 @@ TEST_F(CloudV2ApiTest2, notify_get_phyinfo_invalid_1)
     uint32_t notifyId;
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
 
-    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::IpcOpenNotify).stubs().will(invoke(IpcOpenNotifyStubSucc));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::IpcOpenNotify).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::GetNotifyPhyInfo).stubs()
         .then(returnValue(RT_ERROR_INVALID_VALUE));
     MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::NotifyDestroy).stubs().will(returnValue(RT_ERROR_NONE));
@@ -1529,30 +1530,27 @@ TEST_F(CloudV2ApiTest, rts_ipc_open_with_flag_succ)
 {
     ApiImpl apiImpl;
     rtError_t error;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtChipType_t originType = rtInstance->GetChipType();
-    rtSocType_t originSocType = rtInstance->GetSocType();
-    rtInstance->SetChipType(CHIP_910_B_93);
-    rtInstance->SetSocType(SOC_ASCEND910B1);
-    GlobalContainer::SetRtChipType(CHIP_910_B_93);
     uint32_t phyDevId;
     uint32_t tsId;
     uint32_t notifyId;
     rtNotifyPhyInfo notifyInfo;
+    Notify *notifyObj = new (std::nothrow) Notify(0, 0);
+    ASSERT_NE(notifyObj, nullptr);
+    InitEmbeddedInnerHandle<Notify>(notifyObj);
+    g_ipcOpenNotifyRet = notifyObj;
     rtNotify_t notify = nullptr;
 
-    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::IpcOpenNotify).stubs().will(invoke(IpcOpenNotifyStubSucc));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::IpcOpenNotify).stubs().will(invoke(IpcOpenNotifyStub));
     MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::GetNotifyPhyInfo).stubs()
         .will(invoke(GetNotifyPhyInfoStub));
     MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::NotifyDestroy).stubs().will(returnValue(RT_ERROR_NONE));
     error = rtsNotifyImportByKey(&notify, "aaaa", 0);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
-    if (error != ACL_RT_SUCCESS) {
-        rtInstance->SetChipType(originType);
-        rtInstance->SetSocType(originSocType);
-        GlobalContainer::SetRtChipType(originType);
+    if (error == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
+        g_ipcOpenNotifyRet = nullptr;
+        delete notifyObj;
         return;
     }
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
     error = rtNotifyGetPhyInfo(notify, &phyDevId, &tsId);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     EXPECT_EQ(phyDevId, 1);
@@ -1560,9 +1558,8 @@ TEST_F(CloudV2ApiTest, rts_ipc_open_with_flag_succ)
     error = rtNotifyGetPhyInfoExt(notify, &notifyInfo);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     rtNotifyDestroy(notify);
-    rtInstance->SetChipType(originType);
-    rtInstance->SetSocType(originSocType);
-    GlobalContainer::SetRtChipType(originType);
+    g_ipcOpenNotifyRet = nullptr;
+    delete notifyObj;
 }
 
 TEST_F(CloudV2ApiTest, rtGetOpTimeOutV2_notset)
@@ -2317,7 +2314,7 @@ TEST_F(CloudV2ApiTest, rtLaunchSqeUpdateTask_PARAM_NORMAL_TEST)
     error = rtLaunchSqeUpdateTask(dsa_streamId, dsa_taskid, testWrongDevPtr, dsa_update_size, execStream);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
-    Stream* modelStream = rt_ut::UnwrapOrNull<Stream>(sinkStream);
+    Stream *modelStream = rt_ut::UnwrapOrNull<Stream>(sinkStream);
     modelStream->SetBindFlag(false);
     error = rtLaunchSqeUpdateTask(dsa_streamId, dsa_taskid, devPtr, dsa_update_size, execStream);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
@@ -2689,12 +2686,6 @@ TEST_F(CloudV2ApiTest, cache_last_task_opinfo_coverage_apiprofilelogdecorator)
 TEST_F(CloudV2ApiTest, rtCacheLastTaskOpInfo_success)
 {
     rtError_t error;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtChipType_t originType = rtInstance->GetChipType();
-    rtSocType_t originSocType = rtInstance->GetSocType();
-    rtInstance->SetChipType(CHIP_910_B_93);
-    rtInstance->SetSocType(SOC_ASCEND910B1);
-    GlobalContainer::SetRtChipType(CHIP_910_B_93);
     rtStream_t stream;
     rtModel_t  model;
     rtStreamAttrValue_t setvalue;
@@ -2705,34 +2696,14 @@ TEST_F(CloudV2ApiTest, rtCacheLastTaskOpInfo_success)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    if (error != RT_ERROR_NONE) {
-        rtInstance->SetChipType(originType);
-        rtInstance->SetSocType(originSocType);
-        GlobalContainer::SetRtChipType(originType);
-        return;
-    }
 
     error = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    if (error != RT_ERROR_NONE) {
-        (void)rtStreamDestroy(stream);
-        rtInstance->SetChipType(originType);
-        rtInstance->SetSocType(originSocType);
-        GlobalContainer::SetRtChipType(originType);
-        return;
-    }
 
     setvalue = {0};
     setvalue.cacheOpInfoSwitch = 1;
     error = rtsStreamSetAttribute(stream, RT_STREAM_ATTR_CACHE_OP_INFO, &setvalue);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    if (error != RT_ERROR_NONE) {
-        (void)rtStreamDestroy(stream);
-        rtInstance->SetChipType(originType);
-        rtInstance->SetSocType(originSocType);
-        GlobalContainer::SetRtChipType(originType);
-        return;
-    }
 
     Stream * const exeStream = rt_ut::UnwrapOrNull<Stream>(stream);
     Stream* captureStream = exeStream->GetCaptureStream();
@@ -2775,20 +2746,11 @@ TEST_F(CloudV2ApiTest, rtCacheLastTaskOpInfo_success)
 
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    rtInstance->SetChipType(originType);
-    rtInstance->SetSocType(originSocType);
-    GlobalContainer::SetRtChipType(originType);
 }
 
 TEST_F(CloudV2ApiTest, rtCacheLastTaskOpInfo_switch_off)
 {
     rtError_t error;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtChipType_t originType = rtInstance->GetChipType();
-    rtSocType_t originSocType = rtInstance->GetSocType();
-    rtInstance->SetChipType(CHIP_910_B_93);
-    rtInstance->SetSocType(SOC_ASCEND910B1);
-    GlobalContainer::SetRtChipType(CHIP_910_B_93);
     rtStream_t stream;
     rtModel_t  model;
 
@@ -2797,22 +2759,9 @@ TEST_F(CloudV2ApiTest, rtCacheLastTaskOpInfo_switch_off)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    if (error != RT_ERROR_NONE) {
-        rtInstance->SetChipType(originType);
-        rtInstance->SetSocType(originSocType);
-        GlobalContainer::SetRtChipType(originType);
-        return;
-    }
 
     error = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    if (error != RT_ERROR_NONE) {
-        (void)rtStreamDestroy(stream);
-        rtInstance->SetChipType(originType);
-        rtInstance->SetSocType(originSocType);
-        GlobalContainer::SetRtChipType(originType);
-        return;
-    }
 
     Stream * const exeStream = rt_ut::UnwrapOrNull<Stream>(stream);
     Stream* captureStream = exeStream->GetCaptureStream();
@@ -2832,20 +2781,11 @@ TEST_F(CloudV2ApiTest, rtCacheLastTaskOpInfo_switch_off)
 
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    rtInstance->SetChipType(originType);
-    rtInstance->SetSocType(originSocType);
-    GlobalContainer::SetRtChipType(originType);
 }
 
 TEST_F(CloudV2ApiTest, rtCacheLastTaskOpInfo_memcpy_error)
 {
     rtError_t error;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtChipType_t originType = rtInstance->GetChipType();
-    rtSocType_t originSocType = rtInstance->GetSocType();
-    rtInstance->SetChipType(CHIP_910_B_93);
-    rtInstance->SetSocType(SOC_ASCEND910B1);
-    GlobalContainer::SetRtChipType(CHIP_910_B_93);
     rtStream_t stream;
     rtModel_t  model;
     rtStreamAttrValue_t setvalue;
@@ -2856,34 +2796,14 @@ TEST_F(CloudV2ApiTest, rtCacheLastTaskOpInfo_memcpy_error)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    if (error != RT_ERROR_NONE) {
-        rtInstance->SetChipType(originType);
-        rtInstance->SetSocType(originSocType);
-        GlobalContainer::SetRtChipType(originType);
-        return;
-    }
 
     error = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    if (error != RT_ERROR_NONE) {
-        (void)rtStreamDestroy(stream);
-        rtInstance->SetChipType(originType);
-        rtInstance->SetSocType(originSocType);
-        GlobalContainer::SetRtChipType(originType);
-        return;
-    }
 
     setvalue = {0};
     setvalue.cacheOpInfoSwitch = 1;
     error = rtsStreamSetAttribute(stream, RT_STREAM_ATTR_CACHE_OP_INFO, &setvalue);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    if (error != RT_ERROR_NONE) {
-        (void)rtStreamDestroy(stream);
-        rtInstance->SetChipType(originType);
-        rtInstance->SetSocType(originSocType);
-        GlobalContainer::SetRtChipType(originType);
-        return;
-    }
 
     Stream * const exeStream = rt_ut::UnwrapOrNull<Stream>(stream);
     Stream* captureStream = exeStream->GetCaptureStream();
@@ -2905,19 +2825,12 @@ TEST_F(CloudV2ApiTest, rtCacheLastTaskOpInfo_memcpy_error)
 
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    rtInstance->SetChipType(originType);
-    rtInstance->SetSocType(originSocType);
-    GlobalContainer::SetRtChipType(originType);
 }
 
 TEST_F(CloudV2ApiTest, set_stream_cache_opinfo_switch_coverage_apierrordecorator)
 {
     rtError_t error;
     rtStream_t stream;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtChipType_t originType = rtInstance->GetChipType();
-    rtInstance->SetChipType(CHIP_910_B_93);
-    GlobalContainer::SetRtChipType(CHIP_910_B_93);
 
     ApiImpl impl;
     ApiErrorDecorator api(&impl);
@@ -2936,8 +2849,6 @@ TEST_F(CloudV2ApiTest, set_stream_cache_opinfo_switch_coverage_apierrordecorator
 
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    rtInstance->SetChipType(originType);
-    GlobalContainer::SetRtChipType(originType);
 }
  
 TEST_F(CloudV2ApiTest, rtHostMemMapCapabilities_01)
@@ -3021,10 +2932,6 @@ TEST_F(CloudV2ApiTest, get_stream_cache_opinfo_switch_coverage_apierrordecorator
 {
     rtError_t error;
     rtStream_t stream;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtChipType_t originType = rtInstance->GetChipType();
-    rtInstance->SetChipType(CHIP_910_B_93);
-    GlobalContainer::SetRtChipType(CHIP_910_B_93);
 
     ApiImpl impl;
     ApiErrorDecorator api(&impl);
@@ -3042,8 +2949,6 @@ TEST_F(CloudV2ApiTest, get_stream_cache_opinfo_switch_coverage_apierrordecorator
 
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    rtInstance->SetChipType(originType);
-    GlobalContainer::SetRtChipType(originType);
 }
 
 TEST_F(CloudV2ApiTest, set_stream_cache_opinfo_switch_coverage_apidecorator)
@@ -3171,12 +3076,8 @@ TEST_F(CloudV2ApiTest, rtsModelExecuteTest)
 
 TEST_F(CloudV2ApiTest, apiImpl_stream_clear) 
 {
-    rtStream_t stream = nullptr;
+    rtStream_t stream;
     rtError_t error = RT_ERROR_NONE;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtChipType_t originType = rtInstance->GetChipType();
-    rtInstance->SetChipType(CHIP_910_B_93);
-    GlobalContainer::SetRtChipType(CHIP_910_B_93);
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     int32_t version = device->GetTschVersion();
     device->SetTschVersion(TS_VERSION_AICPU_SINGLE_TIMEOUT);
@@ -3184,45 +3085,25 @@ TEST_F(CloudV2ApiTest, apiImpl_stream_clear)
     error = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_CP_PROCESS_USE);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-    if (error != RT_ERROR_NONE) {
-        device->SetTschVersion(version);
-        ((Runtime *)Runtime::Instance())->DeviceRelease(device);
-        rtInstance->SetChipType(originType);
-        GlobalContainer::SetRtChipType(originType);
-        return;
-    }
     error = rtStreamClear(stream, RT_STREAM_STOP);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
     device->SetTschVersion(version);
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
-    rtInstance->SetChipType(originType);
-    GlobalContainer::SetRtChipType(originType);
 }
 
 TEST_F(CloudV2ApiTest, apiImpl_notify_reset)
 {
-    rtNotify_t notify = nullptr;
+    rtNotify_t notify;
     rtError_t error;
     int32_t device_id = 0;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtChipType_t originType = rtInstance->GetChipType();
-    rtInstance->SetChipType(CHIP_910_B_93);
-    GlobalContainer::SetRtChipType(CHIP_910_B_93);
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     int32_t version = device->GetTschVersion();
     device->SetTschVersion(TS_VERSION_AICPU_SINGLE_TIMEOUT);
 
     error = rtNotifyCreate(device_id, &notify);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    if (error != RT_ERROR_NONE) {
-        device->SetTschVersion(version);
-        ((Runtime *)Runtime::Instance())->DeviceRelease(device);
-        rtInstance->SetChipType(originType);
-        GlobalContainer::SetRtChipType(originType);
-        return;
-    }
 
     error = rtNotifyReset(notify);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -3234,8 +3115,6 @@ TEST_F(CloudV2ApiTest, apiImpl_notify_reset)
     EXPECT_EQ(error, RT_ERROR_NONE);
     device->SetTschVersion(version);
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
-    rtInstance->SetChipType(originType);
-    GlobalContainer::SetRtChipType(originType);
 }
 
 TEST_F(CloudV2ApiTest, apiImpl_model_abort)

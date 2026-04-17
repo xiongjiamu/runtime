@@ -24,6 +24,7 @@
 #include "dev_info_manage.h"
 #include "thread_local_container.hpp"
 #include <dlfcn.h>
+#include <filesystem>
 
 #undef private
 
@@ -774,6 +775,10 @@ TEST_F(CloudV2RuntimeTest, ut_GetDcacheLockMixPath_CloudV2_FileExistsInSoDir) {
     size_t pos;
     while ((pos = binaryPath.find("//")) != std::string::npos) {
         binaryPath.replace(pos, 2, "/");
+    }
+    if (!binaryPath.empty() && binaryPath[0] != '/') {
+        const std::filesystem::path absPath = std::filesystem::absolute(binaryPath).lexically_normal();
+        binaryPath = absPath.string();
     }
 
     // 清理

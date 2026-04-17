@@ -3341,9 +3341,11 @@ TEST_F(ApiTest, LAUNCH_KERNEL_TEST_3)
     PCTrace* pctraceHandle = new PCTrace();
     RawDevice *stubDevice = new RawDevice(0);
     stubDevice->Init();
+    Stream *realStream = rt_ut::UnwrapOrNull<Stream>(stream_);
+    ASSERT_NE(realStream, nullptr);
 
     TaskInfo *pctraceTask = (const_cast<TaskFactory *>(stubDevice->GetTaskFactory()))->Alloc(
-        (cce::runtime::Stream*)stream_, TS_TASK_TYPE_PCTRACE_ENABLE, error);
+        realStream, TS_TASK_TYPE_PCTRACE_ENABLE, error);
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
     MOCKER_CPP(&Context::GetModule).stubs().will(returnValue((Module *)NULL));
@@ -4635,7 +4637,9 @@ TEST_F(ApiTest, memcpy_batch_async)
 
 TEST_F(ApiTest, ipc_set_notify_pid3)
 {
-    rtNotify_t notify = nullptr;
+    Notify notifyObj(0, 0);
+    InitEmbeddedInnerHandle<Notify>(&notifyObj);
+    rtNotify_t notify = reinterpret_cast<rtNotify_t>(notifyObj.GetInnerHandle());
     rtError_t error;
     int32_t pid[]={1};
     int num = 1;
@@ -4644,7 +4648,7 @@ TEST_F(ApiTest, ipc_set_notify_pid3)
     rtChipType_t chipType = rtInstance->GetChipType();
     rtInstance->SetChipType(CHIP_DAVID);
     GlobalContainer::SetRtChipType(CHIP_DAVID);
-    error = rtsNotifySetImportPid(notify, pid,num);
+    error = rtsNotifySetImportPid(notify, nullptr, num);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     rtInstance->SetChipType(chipType);
@@ -7179,9 +7183,6 @@ TEST_F(ApiTest, rtGetOpTimeOutInterval)
     GlobalContainer::SetRtChipType(oriChipType);
     rtInstance->SetSocVersion(socVersion);
 }
-<<<<<<< HEAD
-=======
-
 TEST_F(ApiTest, rtSetOpExecuteTimeOutV2)
 {
     rtError_t error;
@@ -7191,9 +7192,9 @@ TEST_F(ApiTest, rtSetOpExecuteTimeOutV2)
     rtChipType_t oriChipType = rtInstance->GetChipType();
     rtInstance->SetChipType(CHIP_610LITE);
     GlobalContainer::SetRtChipType(CHIP_610LITE);
-    rtSocType_t socType = rtInstance->GetSocType();
-    rtInstance->SetSocType(SOC_ASCEND910B1);
-    rtInstance->InitChipAndSocType();
+    std::string socVersion = rtInstance->GetSocVersion();
+    rtInstance->SetSocVersion("Ascend910B1");
+    rtInstance->InitChipTypeAndSocVersion();
     error= rtSetOpExecuteTimeOutV2(timeout, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID); // nullptr
     Runtime::Instance()->timeoutConfig_.isInit = false;
@@ -7211,7 +7212,7 @@ TEST_F(ApiTest, rtSetOpExecuteTimeOutV2)
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
     rtInstance->SetChipType(oriChipType);
     GlobalContainer::SetRtChipType(oriChipType);
-    rtInstance->SetSocType(socType);
+    rtInstance->SetSocVersion(socVersion);
 }
 
 TEST_F(ApiTest, CheckMemCpyAttr_NumaCoverage) 
@@ -7233,4 +7234,3 @@ TEST_F(ApiTest, CheckMemCpyAttr_NumaCoverage)
     EXPECT_EQ(error, RT_ERROR_NONE);
     GlobalMockObject::verify();
 }
->>>>>>> c123a48f (Prevent UAF)

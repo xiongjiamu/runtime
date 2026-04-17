@@ -967,11 +967,13 @@ TEST_F(ApiCloudV2DisableThreadTest, task_group_capture_invalid)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
     // 将 capture stream 的 sqDepth 设置为较小值，使 cascade capture 条件触发
-    Stream *captureStm = ((Stream *)stream1)->GetCaptureStream();
+    Stream *realStream1 = rt_ut::UnwrapOrNull<Stream>(stream1);
+    ASSERT_NE(realStream1, nullptr);
+    Stream *captureStm = realStream1->GetCaptureStream();
     if (captureStm != nullptr) {
         captureStm->SetSqDepth(CAPTURE_TASK_RESERVED_NUM);
     }
-    ((Stream *)stream1)->SetSqDepth(CAPTURE_TASK_RESERVED_NUM);
+    realStream1->SetSqDepth(CAPTURE_TASK_RESERVED_NUM);
 
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), nullptr, stream1);
     EXPECT_EQ(error, ACL_ERROR_RT_RESOURCE_ALLOC_FAIL);
