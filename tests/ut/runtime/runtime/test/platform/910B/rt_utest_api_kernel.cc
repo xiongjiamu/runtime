@@ -468,7 +468,7 @@ TEST_F(CloudV2ApiKernelTest, TestFunctionGetBinary)
 TEST_F(CloudV2ApiKernelTest, TestFuncGetSizeWithOnlyAiv)
 {
     ElfProgram program(RT_KERNEL_ATTR_TYPE_VECTOR);
-    Kernel kernelAicObj(nullptr, "testKernelName", 1, &program, 2048, 0, 0, 0, 0);
+    Kernel kernelAicObj("testKernelName", 1, &program, RT_KERNEL_ATTR_TYPE_VECTOR, 2048, 0, 0, 0, 0);
     kernelAicObj.SetKernelLength1(10);
 
     size_t aicSize = 0;
@@ -481,7 +481,7 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetSizeWithOnlyAiv)
 TEST_F(CloudV2ApiKernelTest, TestFuncGetSizeWithOnlyAivWithKernelType)
 {
     ElfProgram program(RT_KERNEL_ATTR_TYPE_VECTOR);
-    Kernel kernelObj(nullptr, "testKernelName", 1, &program, 2048, 0, 0, 0, 0);
+    Kernel kernelObj("testKernelName", 1, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 0, 0, 0, 0);
     kernelObj.kernelObj.SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
     kernelObj.SetKernelLength1(10);
 
@@ -495,7 +495,7 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetSizeWithOnlyAivWithKernelType)
 TEST_F(CloudV2ApiKernelTest, TestFuncGetSizeWithMixOnlyAiv)
 {
     ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
-    Kernel kernelObj(nullptr, "testKernelName", 1, &program, 2048, 0, 0, 0, 0);
+    Kernel kernelObj("testKernelName", 1, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 0, 0, 0, 0);
     kernelObj.SetMixType(MIX_AIV);
     kernelObj.SetKernelLength1(10);
 

@@ -180,7 +180,7 @@ TEST_F(ProgramTest, Program_Process_ELF_No_Kernel)
         Program* program = new ElfProgram();
         program->SetIsNewBinaryLoadFlow(true);
         int32_t fun1;
-        Kernel * kernel2 = new Kernel(&fun1, "f1", "", program, 10);
+        Kernel * kernel2 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
         TilingTabl *tilingTab2 = nullptr;
         uint32_t kernelLen2 = 0U;
         program->kernelNameMap_["test1"] = kernel2;
@@ -329,7 +329,7 @@ TEST_F(ProgramTest, Program_build_tiling_tbl_For_David)
         Module *mdl = new Module(device);
         program->KernelTable_ = new (std::nothrow) rtKernelArray_t[1U];
         int32_t fun1;
-        Kernel * kernel2 = new Kernel(&fun1, "f1", "", program, 10);
+        Kernel * kernel2 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
         program->KernelTable_->kernel = kernel2;
  
         TilingTablForDavid *tilingTabForDavid2 = nullptr;
@@ -705,7 +705,7 @@ TEST_F(ProgramTest, MIX_KERNEL_TEST_1)
     uint64_t tilingValue = 0ULL;
 
     ElfProgram* program = new ElfProgram(1);
-    Kernel *kernelPtr = new (std::nothrow) Kernel(nullptr, "abc", tilingValue, program, 0, 0, NO_MIX);
+    Kernel *kernelPtr = new (std::nothrow) Kernel("abc", tilingValue, program, RT_KERNEL_ATTR_TYPE_AICORE, 0, 0, NO_MIX);
 
     EXPECT_NE(kernelPtr, nullptr);
 
@@ -761,7 +761,7 @@ TEST_F(ProgramTest, Program_build_tiling_tbl_For_David_NewFlow)
     Module* mdl = new Module(device);
     program->KernelTable_ = new (std::nothrow) rtKernelArray_t[1U];
     int32_t fun1;
-    Kernel* kernel2 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel* kernel2 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     program->KernelTable_->kernel = kernel2;
     program->KernelTable_->TilingKey = 1U;
 

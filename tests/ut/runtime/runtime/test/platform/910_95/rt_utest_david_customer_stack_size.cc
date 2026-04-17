@@ -276,7 +276,7 @@ TEST_F(CustomerStackSize, ConstructDavidMixSqeForDavinciTask5)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ElfProgram prog(0);
-    Kernel kernelPtr(NULL, "", 355, &prog, 10);
+    Kernel kernelPtr("", 355, &prog, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     kernelPtr.SetMinStackSize1(KERNEL_STACK_SIZE_32K + 1024);
     kernelPtr.SetMinStackSize2(KERNEL_STACK_SIZE_32K + 1024);
     kernelPtr.SetMixType(MIX_AIV);
