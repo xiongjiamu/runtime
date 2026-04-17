@@ -17,16 +17,16 @@ namespace cce {
 namespace runtime {
 
 static constexpr rtSocInfo_t SOC_INFO_KIRIN9030[] = {
-    {SOC_KIRIN9030, CHIP_9030, ARCH_L311, "Kirin9030"}
+    {CHIP_9030, "Kirin9030"}
 };
 
 BATCH_REGISTER_SOC_INFO(SOC_INFO_KIRIN9030, sizeof(SOC_INFO_KIRIN9030) / sizeof(rtSocInfo_t));
 
-constexpr RtDevInfo DEV_INFO_KIRIN9030[] = {
-    {CHIP_9030, ARCH_L311, PG_VER_BIN1, "Kirin9030"},
+constexpr rtSocInfo_t DEV_INFO_KIRIN9030[] = {
+    {CHIP_9030, "Kirin9030"},
 };
 
-BATCH_REGISTER_DEV_INFO(DEV_INFO_KIRIN9030, sizeof(DEV_INFO_KIRIN9030) / sizeof(RtDevInfo));
+BATCH_REGISTER_DEV_INFO(DEV_INFO_KIRIN9030, sizeof(DEV_INFO_KIRIN9030) / sizeof(rtSocInfo_t));
 
 REGISTER_PLATFORM_LIB_INFO(CHIP_9030, "libruntime_v100.so");
 
@@ -44,6 +44,7 @@ static constexpr float64_t RT_STARS_TASK_KERNEL_CREDIT_SCALE_MIN = 0.001F;  // 0
 static const DevProperties CHIP_KIRIN9030_PROPERTIES = {
     .engineType = "STARS",
     .isStars = true,
+    .isStarsV2 = false,
     .pthreadStackSize = 0U,
     .eventWaitTimeout = EventWaitTimeoutType::SET_OP_WAIT_TIMEOUT_CONFIG,
     .tsCount = 1U,
@@ -117,7 +118,7 @@ static const DevProperties CHIP_KIRIN9030_PROPERTIES = {
     .checkArchVersionCompatibility = CheckArchVersionCompatibility::Arch_Version_Compat_DEFAULT,
     .dcacheLockMixType = DcacheLockMixType::DCACHE_LOCK_MIX_TYPE_FROM_DEFAULT,
     .kernelFuncType = KernelFuncType::Kernel_FUC_TYPE_SUPP_AICORE,
-    .taskPoolSizeFromMacroValue = true,
+    .taskPoolSizeFromRtsqDepth = true,
     .taskPoolSize = 0U,
     .getTsMemTypeMethod = GetTsMemTypeMethod::GET_TS_MEM_TYPE_STATIC,
     .enabledTSNum = ENABLED_TS_NUM_1,
@@ -140,6 +141,22 @@ static const DevProperties CHIP_KIRIN9030_PROPERTIES = {
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
     .hostAtomicCapabilities = {},
     .p2pAtomicCapabilities = {},
+    .maxPersistTaskNum = 15000U,
+    .maxSupportTaskNum = 65535U,
+    .stubEventCount = 512U,
+    .maxReportTimeoutCnt = 36,
+    .rtcqDepth = 0U,
+    .baseAicpuStreamId = 1024U,
+    .expandStreamRsvTaskNum = 0U,
+    .expandStreamSqDepthAdapt = 0U,
+    .expandStreamAdditionalSqeNum = 0U,
+    .rsvAicpuStreamNum = 0U,
+    .maxPhysicalStreamNum = 56U,
+    .maxAllocStreamNum = 56U,
+    .rtsqDepth = 4096U,
+    .maxTaskNumPerStream = 1018U,
+    .maxTaskNumPerHugeStream = 0U,
+    .rtsqReservedTaskNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_9030, CHIP_KIRIN9030_PROPERTIES);

@@ -16,26 +16,32 @@
 namespace cce {
 namespace runtime {
 static constexpr rtSocInfo_t SOC_910B_INFO[] = {
-    {SOC_ASCEND910B1, CHIP_910_B_93, ARCH_C220, "Ascend910B1"},
-    {SOC_ASCEND910B2, CHIP_910_B_93, ARCH_C220, "Ascend910B2"},
-    {SOC_ASCEND910B3, CHIP_910_B_93, ARCH_C220, "Ascend910B3"},
-    {SOC_ASCEND910B4, CHIP_910_B_93, ARCH_C220, "Ascend910B4"},  // hardversion 910_93 same as 910B4
-    {SOC_ASCEND910B2C, CHIP_910_B_93, ARCH_C220, "Ascend910B2C"},
-    {SOC_ASCEND910B4_1, CHIP_910_B_93, ARCH_C220, "Ascend910B4-1"},
+    {CHIP_910_B_93, "Ascend910B1"},
+    {CHIP_910_B_93, "Ascend910B2"},
+    {CHIP_910_B_93, "Ascend910B3"},
+    {CHIP_910_B_93, "Ascend910B4"},  // hardversion 910_93 same as 910B4
+    {CHIP_910_B_93, "Ascend910B2C"},
+    {CHIP_910_B_93, "Ascend910B4-1"},
+    {CHIP_910_B_93, "Ascend910_9362"},
+    {CHIP_910_B_93, "Ascend910_9372"},
+    {CHIP_910_B_93, "Ascend910_9381"},
+    {CHIP_910_B_93, "Ascend910_9382"},
+    {CHIP_910_B_93, "Ascend910_9391"},
+    {CHIP_910_B_93, "Ascend910_9392"},
 };
 
 BATCH_REGISTER_SOC_INFO(SOC_910B_INFO, (sizeof(SOC_910B_INFO) / sizeof(rtSocInfo_t)));
 
-constexpr RtDevInfo DEV_INFO_910_93[] = {
-    {CHIP_910_B_93, ARCH_V100, PG_VER_BIN10, "Ascend910_9362"},
-    {CHIP_910_B_93, ARCH_V100, PG_VER_BIN3, "Ascend910_9372"},
-    {CHIP_910_B_93, ARCH_V100, PG_VER_BIN2, "Ascend910_9381"},
-    {CHIP_910_B_93, ARCH_V100, PG_VER_BIN2, "Ascend910_9382"},
-    {CHIP_910_B_93, ARCH_V100, PG_VER_BIN1, "Ascend910_9391"},
-    {CHIP_910_B_93, ARCH_V100, PG_VER_BIN1, "Ascend910_9392"},
+constexpr rtSocInfo_t DEV_INFO_910_93[] = {
+    {CHIP_910_B_93, "Ascend910_9362"},
+    {CHIP_910_B_93, "Ascend910_9372"},
+    {CHIP_910_B_93, "Ascend910_9381"},
+    {CHIP_910_B_93, "Ascend910_9382"},
+    {CHIP_910_B_93, "Ascend910_9391"},
+    {CHIP_910_B_93, "Ascend910_9392"},
 };
 
-BATCH_REGISTER_DEV_INFO(DEV_INFO_910_93, sizeof(DEV_INFO_910_93) / sizeof(RtDevInfo));
+BATCH_REGISTER_DEV_INFO(DEV_INFO_910_93, sizeof(DEV_INFO_910_93) / sizeof(rtSocInfo_t));
 
 REGISTER_PLATFORM_LIB_INFO(CHIP_910_B_93, "libruntime_v100.so");
 
@@ -172,6 +178,7 @@ static constexpr std::array<uint32_t, RT_ATOMIC_OPERATION_MAX_VAL> GetStarsP2PAt
 static const DevProperties CHIP_CLOUD_V2_PROPERTIES = {
     .engineType = "STARS",
     .isStars = true,
+    .isStarsV2 = false,
     .pthreadStackSize = 0U,
     .eventWaitTimeout = EventWaitTimeoutType::SET_OP_WAIT_TIMEOUT_CONFIG,
     .tsCount = 1U,
@@ -245,7 +252,7 @@ static const DevProperties CHIP_CLOUD_V2_PROPERTIES = {
     .checkArchVersionCompatibility = CheckArchVersionCompatibility::Arch_Version_Compat_V220,
     .dcacheLockMixType = DcacheLockMixType::DCACHE_LOCK_MIX_TYPE_FROM_910_B_93,
     .kernelFuncType = KernelFuncType::Kernel_FUC_TYPE_SUPP_AICORE,
-    .taskPoolSizeFromMacroValue = true,
+    .taskPoolSizeFromRtsqDepth = true,
     .taskPoolSize = 0U,
     .getTsMemTypeMethod = GetTsMemTypeMethod::GET_TS_MEM_TYPE_STATIC,
     .enabledTSNum = ENABLED_TS_NUM_1,
@@ -268,6 +275,22 @@ static const DevProperties CHIP_CLOUD_V2_PROPERTIES = {
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
     .hostAtomicCapabilities = {},
     .p2pAtomicCapabilities = GetStarsP2PAtomicCaps(),
+    .maxPersistTaskNum = 60000U,
+    .maxSupportTaskNum = 67108864U,
+    .stubEventCount = 65536U,
+    .maxReportTimeoutCnt = 360,
+    .rtcqDepth = 0U,
+    .baseAicpuStreamId = 2048U,
+    .expandStreamRsvTaskNum = 0U,
+    .expandStreamSqDepthAdapt = 0U,
+    .expandStreamAdditionalSqeNum = 1U,
+    .rsvAicpuStreamNum = 1024U,
+    .maxPhysicalStreamNum = 2038U,
+    .maxAllocStreamNum = 32768U,
+    .rtsqDepth = 2048U,
+    .maxTaskNumPerStream = 2013U,
+    .maxTaskNumPerHugeStream = 0U,
+    .rtsqReservedTaskNum = 35U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_910_B_93, CHIP_CLOUD_V2_PROPERTIES);

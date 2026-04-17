@@ -47,7 +47,7 @@ CaptureModel::~CaptureModel() noexcept
     DeconstructSqCq();
     ClearStreamActiveTask();
     DELETE_A(switchInfo_);
-    isSqeSendFinish_ = false;
+    SetIsSendSqe(false);
     
     const std::list<Stream *> streamsCpy(StreamList_());
     // all stream need unbind first
@@ -184,7 +184,7 @@ rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const
         return RT_ERROR_MODEL_CAPTURED;
     }
 
-    if (captureModelStatus_ != RT_CAPTURE_MODEL_STATUS_READY) {
+    if (captureModelStatus_ != RtCaptureModelStatus::READY) {
         RT_LOG(RT_LOG_ERROR, "model is not ready, can't execute, model_id=%u, status=%d", Id_(), captureModelStatus_);
         return RT_ERROR_MODEL_EXE_FAILED;
     }
@@ -265,12 +265,13 @@ rtError_t CaptureModel::AddStreamToCaptureModel(Stream * const stm)
 
 void CaptureModel::EnterCaptureNotify(const int32_t singleOperStmId, const int32_t captureStmId)
 {
-    SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_CAPTURE_ACTIVE);
+    SetCaptureModelStatus(RtCaptureModelStatus::CAPTURE_ACTIVE);
     InsertSingleOperStmIdAndCaptureStmId(singleOperStmId, captureStmId);
 }
+
 void CaptureModel::ExitCaptureNotify()
 {
-    SetCaptureModelStatus(RT_CAPTURE_MODEL_STATUS_READY);
+    SetCaptureModelStatus(RtCaptureModelStatus::READY);
 
     Device * const dev = Context_()->Device_();
     for (const auto& iter: singleOperStmIdAndCaptureStmIdMap_) {
@@ -599,19 +600,8 @@ rtError_t CaptureModel::ReleaseSqCq(uint32_t &releaseNum)
 
     return RT_ERROR_NONE;
 }
-rtError_t CaptureModel::ConfigSqTail(void) const
-{
-    rtError_t error = RT_ERROR_NONE;
-    Device * const dev = Context_()->Device_();
-    /* config sq tail */
-    for (auto stm : StreamList_()) {
-        error = dev->Driver_()->SetSqTail(dev->Id_(), dev->DevGetTsId(), stm->GetSqId(), stm->GetCurSqPos());
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-            "set sq tail failed, device_id=%u, model_id=%u, stream_id=%d, sqId=%u, retCode=%#x.",
-            dev->Id_(), Id_(), stm->Id_(), stm->GetSqId(), static_cast<uint32_t>(error));
-    }
-    return error;
-}
+
+
 rtError_t CaptureModel::BindStreamToModel(void)
 {
     rtError_t error = RT_ERROR_NONE;
@@ -625,6 +615,7 @@ rtError_t CaptureModel::BindStreamToModel(void)
     }
     return error;
 }
+
 rtError_t CaptureModel::BindSqCq(void)
 {
     rtError_t error = RT_ERROR_NONE;
@@ -766,36 +757,16 @@ rtError_t CaptureModel::AllocSqAddr(void) const
     const uint32_t deviceId = Context_()->Device_()->Id_();
 
     for (auto stm : StreamList_()) {
-        rtError_t ret = stm->AllocSoftwareSqAddr(Runtime::macroValue_.expandStreamAdditionalSqeNum);
+        rtError_t ret =
+            stm->AllocSoftwareSqAddr(Context_()->Device_()->GetDevProperties().expandStreamAdditionalSqeNum);
         COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "AllocSoftwareSqAddr failed. device_id=%u, stream_id=%d, "
             "model_id=%u, retCode=%#x.", deviceId, stm->Id_(), Id_(), static_cast<uint32_t>(ret));
     }
 
     return RT_ERROR_NONE;
 }
-rtError_t CaptureModel::SendSqe(void)
-{
-    COND_PROC((isSqeSendFinish_ == true), return RT_ERROR_NONE);
-    const uint32_t deviceId = Context_()->Device_()->Id_();
 
-    for (auto stm : StreamList_()) {
-        const uint32_t totalSqeNum = stm->GetDelayRecycleTaskSqeNum();
-        if (totalSqeNum != 0U) {
-            const rtError_t ret = Context_()->Device_()->Driver_()->StreamTaskFill(deviceId,
-                static_cast<uint32_t>(stm->Id_()),
-                RtValueToPtr<void *>(stm->GetSqBaseAddr()), RtPtrToPtr<void *, uint8_t *>(stm->GetSqeBuffer()),
-                totalSqeNum);
-            COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "StreamTaskFill fail. device_id=%u, "
-                "stream_id=%d, model_id=%u, retCode=%#x.", deviceId, stm->Id_(), Id_(), static_cast<uint32_t>(ret));
-        }
 
-        RT_LOG(RT_LOG_INFO, "send sqe success, device_id=%u, stream_id=%d, model_id=%u, sqeNum=%u, sqAddr=0x%llx.",
-            deviceId, stm->Id_(), Id_(), totalSqeNum, stm->GetSqBaseAddr());
-    }
-
-    isSqeSendFinish_ = true;
-    return RT_ERROR_NONE;
-}
 void CaptureModel::BackupArgHandle(const uint16_t streamId, const uint16_t taskId)
 {
     void* argHandle = GetAndEraseArgHandle(streamId, taskId);
@@ -822,7 +793,7 @@ rtError_t CaptureModel::Update(void)
         }
     }
 
-    isSqeSendFinish_ = false;
+    SetIsSendSqe(false);
     RT_LOG(RT_LOG_INFO, "update finish, model_id=%u, releaseNum=%u.", Id_(), releaseNum);
     return RT_ERROR_NONE;
 }
@@ -976,7 +947,7 @@ rtError_t CaptureModel::RestoreForSoftwareSq(Device * const dev)
     DELETE_A(sqCqArray_);
     sqCqNum_ = 0U;
     DELETE_A(switchInfo_);
-    isSqeSendFinish_ = false;
+    SetIsSendSqe(false);
     refCount_ = 0;
     return RT_ERROR_NONE;
 }

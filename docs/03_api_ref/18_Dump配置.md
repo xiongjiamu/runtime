@@ -14,7 +14,7 @@
 
 <a id="aclmdlInitDump"></a>
 
-# aclmdlInitDump
+## aclmdlInitDump
 
 ```c
 aclError aclmdlInitDump()
@@ -60,7 +60,7 @@ Dump初始化。
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -80,7 +80,7 @@ Dump初始化。
 
 <a id="aclmdlSetDump"></a>
 
-# aclmdlSetDump
+## aclmdlSetDump
 
 ```c
 aclError aclmdlSetDump(const char *dumpCfgPath)
@@ -113,7 +113,7 @@ aclError aclmdlSetDump(const char *dumpCfgPath)
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -371,7 +371,7 @@ Atlas A2 训练系列产品/Atlas A2 推理系列产品
 
 <a id="acldumpRegCallback"></a>
 
-# acldumpRegCallback
+## acldumpRegCallback
 
 ```c
 aclError acldumpRegCallback(int32_t (* const messageCallback)(const acldumpChunk *, int32_t len), int32_t flag)
@@ -418,7 +418,7 @@ Dump数据回调函数注册接口。
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -429,7 +429,7 @@ Dump数据回调函数注册接口。
 
 <a id="acldumpUnregCallback"></a>
 
-# acldumpUnregCallback
+## acldumpUnregCallback
 
 ```c
 void acldumpUnregCallback()
@@ -475,7 +475,7 @@ Dump数据回调函数取消注册接口。acldumpUnregCallback需要和acldumpR
 
 <a id="acldumpGetPath"></a>
 
-# acldumpGetPath
+## acldumpGetPath
 
 ```c
 const char* acldumpGetPath(acldumpType dumpType)
@@ -501,7 +501,7 @@ const char* acldumpGetPath(acldumpType dumpType)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| dumpType | 输入 | Dump类型。类型定义请参见[acldumpType](24_数据类型及其操作接口.md#acldumpType)。 |
+| dumpType | 输入 | Dump类型。类型定义请参见[acldumpType](25_数据类型及其操作接口.md#acldumpType)。 |
 
 ### 返回值说明
 
@@ -516,7 +516,7 @@ const char* acldumpGetPath(acldumpType dumpType)
 
 <a id="aclmdlFinalizeDump"></a>
 
-# aclmdlFinalizeDump
+## aclmdlFinalizeDump
 
 ```c
 aclError aclmdlFinalizeDump()
@@ -562,7 +562,7 @@ Dump去初始化。
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 参考资源
 
@@ -577,7 +577,7 @@ Dump去初始化。
 
 <a id="aclopStartDumpArgs"></a>
 
-# aclopStartDumpArgs
+## aclopStartDumpArgs
 
 ```c
 aclError aclopStartDumpArgs(uint32_t dumpType, const char *path)
@@ -608,7 +608,7 @@ aclError aclopStartDumpArgs(uint32_t dumpType, const char *path)
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -623,7 +623,7 @@ aclError aclopStartDumpArgs(uint32_t dumpType, const char *path)
 
 <a id="aclopStopDumpArgs"></a>
 
-# aclopStopDumpArgs
+## aclopStopDumpArgs
 
 ```c
 aclError aclopStopDumpArgs(uint32_t dumpType)
@@ -653,7 +653,7 @@ aclError aclopStopDumpArgs(uint32_t dumpType)
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 

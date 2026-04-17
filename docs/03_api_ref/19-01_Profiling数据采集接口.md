@@ -1,4 +1,4 @@
-# 19-01 Profiling数据采集接口
+﻿# 19-01 Profiling数据采集接口
 
 本章节描述 Profiling 数据采集的核心接口，用于性能采集的初始化、配置、启停控制。
 
@@ -13,7 +13,7 @@
 
 ### 总体约束
 
-不能与[订阅算子信息](订阅算子信息.md)的接口交叉调用：[aclprofInit](#aclprofInit)接口和[aclprofFinalize](#aclprofFinalize)接口之间不能调用[aclprofModelSubscribe](19-03_订阅算子信息.md#aclprofModelSubscribe)接口、aclprofGet\*接口、[aclprofModelUnSubscribe](19-03_订阅算子信息.md#aclprofModelUnSubscribe)接口。
+不能与[订阅算子信息](19-03_订阅算子信息.md)的接口交叉调用：[aclprofInit](#aclprofInit)接口和[aclprofFinalize](#aclprofFinalize)接口之间不能调用[aclprofModelSubscribe](19-03_订阅算子信息.md#aclprofModelSubscribe)接口、aclprofGet\*接口、[aclprofModelUnSubscribe](19-03_订阅算子信息.md#aclprofModelUnSubscribe)接口。
 
 ### 接口约束说明
 
@@ -38,7 +38,7 @@
 -   **接口调用顺序**：
     -   **建议的接口调用顺序如下**，以“一个用户APP进程内采集多个模型推理时的性能数据”为例：
 
-        [aclInit](02_初始化与去初始化.md#aclInit)接口--\>[aclprofInit](#aclprofInit)接口--\>**[aclprofStart](#aclprofStart)接口**\(指定Device 0和Device 1\)--\>模型1加载--\>模型1执行--\>**[aclprofStop](#aclprofStop)接口**\(与[aclprofStart](#aclprofStart)接口的[aclprofConfig](24_数据类型及其操作接口.md#aclprofConfig)数据保持一致\)--\>**[aclprofStart](#aclprofStart)接口**\(指定Device 1和Device 2\)--\>模型2加载--\>模型2执行--\>**[aclprofStop](#aclprofStop)接口**\(与[aclprofStart](#aclprofStart)接口的[aclprofConfig](24_数据类型及其操作接口.md#aclprofConfig)数据保持一致\)--\>[aclprofFinalize](#aclprofFinalize)接口--\>执行其它任务--\>模型卸载--\>[aclFinalize](02_初始化与去初始化.md#aclFinalize)接口
+        [aclInit](02_初始化与去初始化.md#aclInit)接口--\>[aclprofInit](#aclprofInit)接口--\>**[aclprofStart](#aclprofStart)接口**\(指定Device 0和Device 1\)--\>模型1加载--\>模型1执行--\>**[aclprofStop](#aclprofStop)接口**\(与[aclprofStart](#aclprofStart)接口的[aclprofConfig](25_数据类型及其操作接口.md#aclprofConfig)数据保持一致\)--\>**[aclprofStart](#aclprofStart)接口**\(指定Device 1和Device 2\)--\>模型2加载--\>模型2执行--\>**[aclprofStop](#aclprofStop)接口**\(与[aclprofStart](#aclprofStart)接口的[aclprofConfig](25_数据类型及其操作接口.md#aclprofConfig)数据保持一致\)--\>[aclprofFinalize](#aclprofFinalize)接口--\>执行其它任务--\>模型卸载--\>[aclFinalize](02_初始化与去初始化.md#aclFinalize)接口
 
     -   **错误的接口调用顺序示例如下**，以“一个用户APP进程内，如果连续调用多次[aclprofStart](#aclprofStart)接口，指定的Device重复”为例：
 
@@ -49,7 +49,7 @@
 
 <a id="aclprofInit"></a>
 
-# aclprofInit
+## aclprofInit
 
 ```c
 aclError aclprofInit(const char *profilerResultPath, size_t length)
@@ -78,7 +78,7 @@ aclError aclprofInit(const char *profilerResultPath, size_t length)
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -93,7 +93,7 @@ aclError aclprofInit(const char *profilerResultPath, size_t length)
 
 <a id="aclprofSetConfig"></a>
 
-# aclprofSetConfig
+## aclprofSetConfig
 
 ```c
 aclError aclprofSetConfig(aclprofConfigType configType, const char *config, size_t configLength)
@@ -119,13 +119,13 @@ aclprofCreateConfig接口的扩展接口，用于设置性能数据采集参数�
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| configType | 输入 | 作为configType参数值。每个枚举表示不同采集配置，若要使用该接口下不同的选项采集多种性能数据，则需要多次调用该接口，详细请参见[aclprofConfigType](24_数据类型及其操作接口.md#aclprofConfigType)。 |
+| configType | 输入 | 作为configType参数值。每个枚举表示不同采集配置，若要使用该接口下不同的选项采集多种性能数据，则需要多次调用该接口，详细请参见[aclprofConfigType](25_数据类型及其操作接口.md#aclprofConfigType)。 |
 | config | 输入 | 指定配置项参数值。 |
 | configLength | 输入 | config的长度，单位为Byte，最大长度不超过256字节。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -140,7 +140,7 @@ aclprofCreateConfig接口的扩展接口，用于设置性能数据采集参数�
 
 <a id="aclprofStart"></a>
 
-# aclprofStart
+## aclprofStart
 
 ```c
 aclError aclprofStart(const aclprofConfig *profilerConfig)
@@ -166,11 +166,11 @@ aclError aclprofStart(const aclprofConfig *profilerConfig)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| profilerConfig | 输入 | 指定Profiling配置数据。类型定义请参见[aclprofConfig](24_数据类型及其操作接口.md#aclprofConfig)。<br>需提前调用[aclprofCreateConfig](24_数据类型及其操作接口.md#aclprofCreateConfig)接口创建aclprofConfig类型的数据。 |
+| profilerConfig | 输入 | 指定Profiling配置数据。类型定义请参见[aclprofConfig](25_数据类型及其操作接口.md#aclprofConfig)。<br>需提前调用[aclprofCreateConfig](25_数据类型及其操作接口.md#aclprofCreateConfig)接口创建aclprofConfig类型的数据。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -185,7 +185,7 @@ aclError aclprofStart(const aclprofConfig *profilerConfig)
 
 <a id="aclprofStop"></a>
 
-# aclprofStop
+## aclprofStop
 
 ```c
 aclError aclprofStop(const aclprofConfig *profilerConfig)
@@ -209,11 +209,11 @@ aclError aclprofStop(const aclprofConfig *profilerConfig)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| profilerConfig | 输入 | 指定停止Profiling数据采集的配置。类型定义请参见[aclprofConfig](24_数据类型及其操作接口.md#aclprofConfig)。<br>与[aclprofStart](#aclprofStart)接口中的[aclprofConfig](24_数据类型及其操作接口.md#aclprofConfig)类型数据保持一致。 |
+| profilerConfig | 输入 | 指定停止Profiling数据采集的配置。类型定义请参见[aclprofConfig](25_数据类型及其操作接口.md#aclprofConfig)。<br>与[aclprofStart](#aclprofStart)接口中的[aclprofConfig](25_数据类型及其操作接口.md#aclprofConfig)类型数据保持一致。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -228,7 +228,7 @@ aclError aclprofStop(const aclprofConfig *profilerConfig)
 
 <a id="aclprofFinalize"></a>
 
-# aclprofFinalize
+## aclprofFinalize
 
 ```c
 aclError aclprofFinalize()
@@ -253,7 +253,7 @@ aclError aclprofFinalize()
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -268,7 +268,7 @@ aclError aclprofFinalize()
 
 <a id="aclprofStr2Id"></a>
 
-# aclprofStr2Id
+## aclprofStr2Id
 
 ```c
 uint64_t aclprofStr2Id(const char *message)
@@ -301,3 +301,4 @@ msproftx用于将字符串转化为哈希ID。
 ### 约束说明
 
 与[aclprofRangePushEx](19-02_msproftx扩展接口.md#aclprofRangePushEx)和[aclprofRangePop](19-02_msproftx扩展接口.md#aclprofRangePop)接口配合使用，在[aclprofRangePushEx](19-02_msproftx扩展接口.md#aclprofRangePushEx)接口调用之前调用。
+

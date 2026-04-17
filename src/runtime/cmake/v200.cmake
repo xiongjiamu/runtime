@@ -53,8 +53,10 @@ set(david_series_common_task_src_file
     ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_label_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_stream_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/profiling_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/dump_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/dump/dump_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/dump/dump_task_v200_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/stream/stream_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/stream/stream_task_v200_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_execute_time.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/davinci_multiple_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/stars_common_task.cc
@@ -94,6 +96,8 @@ set(david_series_common_task_src_file
     # mechanism dependance
     ${RUNTIME_CORE_DIR}/src/task/task_info/barrier/barrier_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cmo/cmo_task_v100.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/stream/stream_task_v100.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/dump/dump_task_v100.cc
 )
 
 set(libruntime_v200_task_src_files
@@ -114,11 +118,11 @@ set(libruntime_v201_task_src_files
 
     # v201 专用差异化文件
     ${RUNTIME_CORE_DIR}/src/task/v201/task_proc_func_register.cc
-    ${RUNTIME_FEATURE_DIR}/dps/dqs_task.cc
+    ${RUNTIME_FEATURE_DIR}/dqs/dqs_task.cc
     ${RUNTIME_CORE_DIR}/src/task/v201/memcpy_task_to_sqe.cc
     ${RUNTIME_CORE_DIR}/src/task/v201/task_checker.cc
     ${RUNTIME_CORE_DIR}/src/task/v201/aix_task_to_sqe.cc
-    ${RUNTIME_FEATURE_DIR}/dps/dqs_c.cc
+    ${RUNTIME_FEATURE_DIR}/dqs/dqs_c.cc
     ${RUNTIME_CORE_DIR}/src/task/v201/notify_task_to_sqe.cc
     ${RUNTIME_CORE_DIR}/src/task/v201/memory_corruption_checker.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cmo/cmo_task_v201.cc
@@ -159,7 +163,7 @@ set(libruntime_v201_stream_src_files
     ${RUNTIME_CORE_DIR}/src/stream/stream_c.cc
     ${RUNTIME_FEATURE_DIR}/ccu/ccu_stream.cc
     ${RUNTIME_CORE_DIR}/src/stream/stream_david.cc
-    ${RUNTIME_FEATURE_DIR}/dps/stream_with_dqs.cc
+    ${RUNTIME_FEATURE_DIR}/dqs/stream_with_dqs.cc
     ${RUNTIME_CORE_DIR}/src/stream/v201/stream_creator_c.cc
 )
 
@@ -231,7 +235,6 @@ set(libruntime_v200_v201_common_src_files
     ${RUNTIME_FEATURE_DIR}/aclgraph/v100/api_impl_capture_event.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_mbuf.cc
     ${RUNTIME_CORE_DIR}/src/uvm/uvm_callback.cc
-    ${RUNTIME_CORE_DIR}/src/config.cc
     ${RUNTIME_CORE_DIR}/src/context/context.cc
     ${RUNTIME_CORE_DIR}/src/device/device.cc
     ${RUNTIME_CORE_DIR}/src/device/raw_device.cc
@@ -250,10 +253,10 @@ set(libruntime_v200_v201_common_src_files
     ${RUNTIME_CORE_DIR}/src/pool/memory_pool.cc
     ${RUNTIME_CORE_DIR}/src/pool/memory_pool_manager.cc
     ${RUNTIME_DIR}/src/runtime/driver/driver.cc
-    ${RUNTIME_CORE_DIR}/src/model/model.cc
+    ${RUNTIME_FEATURE_DIR}/model/model.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/model_aclgraph.cc
-    ${RUNTIME_CORE_DIR}/src/model/model_rebuild.cc
-    ${RUNTIME_CORE_DIR}/src/model/v200/capture_adapt.cc
+    ${RUNTIME_FEATURE_DIR}/model/model_rebuild.cc
+    ${RUNTIME_FEATURE_DIR}/model/v200/capture_adapt.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v200/capture_adapt_v200.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v200/capture_model_adapt_v200.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/capture_model.cc
@@ -303,6 +306,7 @@ set(libruntime_v200_v201_common_src_files
     ${RUNTIME_CORE_DIR}/src/utils/aicpu_scheduler_agent.cc
     ${RUNTIME_CORE_DIR}/src/device/device_msg_handler.cc
     ${RUNTIME_CORE_DIR}/src/device/aicpu_err_msg.cc
+    ${RUNTIME_CORE_DIR}/src/device/ini_parse_utils.cc
     ${RUNTIME_CORE_DIR}/src/task/host_task.cc
     ${RUNTIME_CORE_DIR}/src/stream/dvpp_grp.cc
     ${RUNTIME_CORE_DIR}/src/task/ctrl_res_pool.cpp
@@ -327,7 +331,7 @@ set(libruntime_v200_v201_common_src_files
     ${RUNTIME_FEATURE_DIR}/ccu/ccu_device_error_proc.cc
     ${RUNTIME_CORE_DIR}/src/event/event_c.cc
     ${RUNTIME_CORE_DIR}/src/launch/memcpy_starsv2.cc
-    ${RUNTIME_CORE_DIR}/src/model/model_c.cc
+    ${RUNTIME_FEATURE_DIR}/model/model_c.cc
     ${RUNTIME_CORE_DIR}/src/notify/notify_c.cc
     ${RUNTIME_CORE_DIR}/src/profiler/profiler_c.cc
     ${RUNTIME_CORE_DIR}/src/memory/mem_type.cc
@@ -368,7 +372,7 @@ set(libruntime_v201_src_files
     ${RUNTIME_CORE_DIR}/src/api_impl/v201/api_impl_v200_adapt.cc
     ${RUNTIME_CORE_DIR}/src/common/ioctl/v201/ioctl_utils.cc
     ${RUNTIME_DIR}/src/runtime/driver/v201/npu_driver.cc
-    ${RUNTIME_FEATURE_DIR}/dps/stars_dqs_cond_isa_helper.cc
+    ${RUNTIME_FEATURE_DIR}/dqs/stars_dqs_cond_isa_helper.cc
     ${RUNTIME_CORE_DIR}/src/kernel/v100/program_plat.cc
     ${RUNTIME_FEATURE_DIR}/snapshot/device_snapshot.cc
     ${RUNTIME_FEATURE_DIR}/snapshot/snapshot_process_helper.cc
@@ -380,6 +384,7 @@ set(libruntime_v201_src_files
     ${libruntime_v200_callback_files}
     ${xpu_tprt_api_file}
     ${RUNTIME_CORE_DIR}/src/plugin_manage/v100/plugin_old_arch.cc
+    ${RUNTIME_CORE_DIR}/src/launch/xpu_aicpu_c_stub.cc
     $<$<NOT:$<STREQUAL:${PRODUCT},ascend031>>:${libruntime_v200_src_files_exclude_for_tiny}>
 )
 #---------------------------------------------------------------------------------------
@@ -401,7 +406,7 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${RUNTIME_DIR}/src/runtime/core/inc/device
     ${RUNTIME_DIR}/src/runtime/core/inc/dfx
     ${RUNTIME_DIR}/src/runtime/core/inc/dqs
-    ${RUNTIME_FEATURE_DIR}/dps
+    ${RUNTIME_FEATURE_DIR}/dqs
     ${RUNTIME_DIR}/src/runtime/core/inc/drv
     ${RUNTIME_DIR}/src/runtime/core/inc/engine
     ${RUNTIME_DIR}/src/runtime/core/inc/engine/hwts
@@ -415,6 +420,7 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${RUNTIME_DIR}/src/runtime/core/inc/spec
     ${RUNTIME_DIR}/src/runtime/core/inc/sqe/v200_base
     ${RUNTIME_DIR}/src/runtime/core/inc/sqe
+    ${RUNTIME_DIR}/src/runtime/inc/device
     ${RUNTIME_DIR}/src/runtime/inc/sqe
     ${RUNTIME_DIR}/src/runtime/core/inc/stars
     ${RUNTIME_DIR}/src/runtime/core/inc/stream
@@ -428,7 +434,7 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${RUNTIME_CORE_DIR}/src/stream
     ${RUNTIME_CORE_DIR}/src/task/inc
     ${RUNTIME_FEATURE_DIR}/ffts
-    ${RUNTIME_FEATURE_DIR}/dps
+    ${RUNTIME_FEATURE_DIR}/dqs
     ${RUNTIME_CORE_DIR}/src/profiler
     ${RUNTIME_CORE_DIR}/src/pool
     ${RUNTIME_CORE_DIR}/src/ttlv
@@ -478,29 +484,17 @@ set(RUNTIME_INC_DIR_V201
     ${RUNTIME_INC_DIR_COMMON_V200}
     ${RUNTIME_DIR}/src/runtime/core/inc/sqe/v201
     ${RUNTIME_DIR}/src/runtime/core/inc/cond_isa/v201
-    ${RUNTIME_FEATURE_DIR}/dps
+    ${RUNTIME_FEATURE_DIR}/dqs
     ${RUNTIME_CORE_DIR}/src/stream/v201
-    ${RUNTIME_FEATURE_DIR}/dps
+    ${RUNTIME_FEATURE_DIR}/dqs
     ${RUNTIME_CORE_DIR}/src/common/ioctl/v201
 )
 
 set(libruntime_v200_dev_info_src_files
-    ${RUNTIME_DIR}/src/runtime/config/950/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/910_96/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/610_lite/dev_info_proc_func.cc
     ${RUNTIME_DIR}/src/runtime/config/910_B_93/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/as31xm1/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/cloud/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/dc/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/adc/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/mini/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/mini_v3/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/tiny/dev_info_proc_func.cc
 )
 
 set(libruntime_v201_dev_info_src_files
-    ${RUNTIME_DIR}/src/runtime/config/mc62cm12a/dev_info_proc_func.cc
-    ${RUNTIME_DIR}/src/runtime/config/mc32dm11a/dev_info_proc_func.cc
 )
 
 #------------------------- runtime -------------------------

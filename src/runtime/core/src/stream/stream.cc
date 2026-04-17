@@ -28,6 +28,7 @@
 #include "stream_state_callback_manager.hpp"
 #include "thread_local_container.hpp"
 #include "inner_thread_local.hpp"
+#include "stream_task.h"
 #include "error_code.h"
 #include "capture_model.hpp"
 #include "task_david.hpp"
@@ -75,11 +76,12 @@ __THREAD_LOCAL__ bool Stream::isNeedStreamAsyncRecycle_ = false;
 
 constexpr uint64_t TASK_SENDING_WAIT_CHECK_TIME = 840000U;
 constexpr uint16_t TASK_SENDING_WAIT_CHECK_COUNT = 2U;
+constexpr uint16_t SQE_DEPTH_1k = 1024U;
 Stream::Stream(Device * const dev, const uint32_t prio) : Stream(dev, prio, 0U)
 {
 }
 
-Stream::Stream(Device * const dev, const uint32_t prio, const uint32_t stmFlags, DvppGrp * const dvppGrp)
+Stream::Stream(Device* const dev, const uint32_t prio, const uint32_t stmFlags, DvppGrp* const dvppGrp)
     : NoCopy(),
       device_(dev),
       streamId_(-1),
@@ -124,7 +126,7 @@ Stream::Stream(Device * const dev, const uint32_t prio, const uint32_t stmFlags,
       taskPosTail_(0U),
       context_(nullptr),
       satMode_(RT_OVERFLOW_MODE_SATURATION),
-      sqDepth_(Runtime::macroValue_.rtsqDepth),
+      sqDepth_((device_ != nullptr) ? device_->GetDevProperties().rtsqDepth : 0U),
       pendingNum_(0U),
       argRecycleList_(nullptr),
       argRecycleListHead_(0U),
@@ -253,6 +255,7 @@ Stream::~Stream()
         DELETE_A(sqeBuffer_);
     } catch(...) {
     }
+
     latestModelId_ = MAX_INT32_NUM;
 }
 
@@ -269,7 +272,7 @@ void Stream::FreeStreamId() const
         Runtime::Instance()->FreeAiCpuStreamId(streamId_);
     } else {
         RT_LOG(RT_LOG_INFO, "Free stream_id=%d.", streamId_);
-        if (!IsSoftwareSqEnable()) {
+        if (!IsSoftwareSqEnable() && !IsAutoSplitSq()) {
             TIMESTAMP_BEGIN(rtStreamDestroy_drvStreamIdFree);
             uint32_t drvFlag = ((flags_ & RT_STREAM_CP_PROCESS_USE) != 0) ?
                 static_cast<uint32_t>(TSDRV_FLAG_REMOTE_ID) : 0U;
@@ -585,9 +588,11 @@ rtError_t Stream::EschedManage(const bool enFlag) const
 rtError_t Stream::Setup()
 {
     rtError_t error;
-    const uint32_t rtsqDepth = (((flags_ & RT_STREAM_HUGE) != 0U) && (Runtime::macroValue_.maxTaskNumPerHugeStream != 0)) ?
-        Runtime::macroValue_.maxTaskNumPerHugeStream : Runtime::macroValue_.rtsqDepth;
-    SetSqDepth(rtsqDepth); 
+    const uint32_t rtsqDepth =
+        (((flags_ & RT_STREAM_HUGE) != 0U) && (device_->GetDevProperties().maxTaskNumPerHugeStream != 0)) ?
+            device_->GetDevProperties().maxTaskNumPerHugeStream :
+            device_->GetDevProperties().rtsqDepth;
+    SetSqDepth(rtsqDepth);
 
     const bool isDisableThread = Runtime::Instance()->GetDisableThread();
 
@@ -716,7 +721,7 @@ rtError_t Stream::Setup()
                                                               sqId_, &sqRegVirtualAddr_, &addrLen);
         ERROR_RETURN_MSG_INNER(error, "Fail to get sq reg virtual addr, deviceId=%u, sqId=%u.", device_->Id_(), sqId_);
         RT_LOG(RT_LOG_INFO, "Success to get sq=%u sq reg virtual addr length=%u.", sqId_, addrLen);
-        if (device_->GetPlatformType() == PLATFORM_ASCEND_031) {
+        if (device_->GetSocVersion() == "Ascend031") {
             sqRegVirtualAddr_ = RT_STARS_BASE_ADDR_78000000 + RT_SIMPLE_SQ0_STARS_P0_SQ_CFG4_0_REG +
                     sqId_ * RT_SIMPLE_SQ_OFFSET_1000 - STARS_SIMPLE_SQ_HEAD_OFFSET;
         }
@@ -838,6 +843,143 @@ rtError_t Stream::SetupWithoutBindSq()
     SetSqIdMemAddr(sqIdMemAddr);
     RT_LOG(RT_LOG_INFO, "stream setup end, stream_id=%d, IsTaskSink=%d, sqId=%u, cqId=%u, deviceId=%u, streamResId=%u, sqAddr=0x%llx",
            streamId_, static_cast<int32_t>(IsTaskSink()), sqId_, cqId_, device_->Id_(), streamResId, sqAddr_);
+
+    StreamStateCallbackManager::Instance().Notify(this, true);
+    return RT_ERROR_NONE;
+}
+
+rtError_t Stream::InitAutoSplitBasicParams()
+{
+    SetSqDepth(STREAM_SQ_MAX_DEPTH);
+    SetIsSupportASyncRecycle(false);
+    streamSwitchInfo_ = new (std::nothrow) struct sq_switch_stream_info[1U]();
+    COND_RETURN_ERROR(streamSwitchInfo_ == nullptr, RT_ERROR_STREAM_NEW,
+                "new sq switch info failed, stream_id=%u.", Id_()); 
+    return RT_ERROR_NONE;
+}
+
+rtError_t Stream::AllocPosToTaskIdMap()
+{
+    posToTaskIdMapSize_ = GetSqDepth();
+    posToTaskIdMap_ = new (std::nothrow) uint16_t[posToTaskIdMapSize_];
+    COND_RETURN_ERROR(posToTaskIdMap_ == nullptr, RT_ERROR_STREAM_NEW,
+        "new posToTaskIdMap_ failed, size=%u", posToTaskIdMapSize_);
+
+    errno_t ret = memset_s(posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), 0XFF,
+        posToTaskIdMapSize_ * sizeof(uint16_t));
+    COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW,
+        "Memset posToTaskIdMap failed, retCode=%d.", ret);
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t Stream::AllocAutoSplitContext()
+{
+    autoSplitCtx_ = new (std::nothrow) AutoSplitSqContext();
+    COND_RETURN_ERROR(autoSplitCtx_ == nullptr, RT_ERROR_STREAM_NEW,
+        "new AutoSplitSqContext failed");
+
+    autoSplitCtx_->masterStream = nullptr;  // master stream 此字段为空
+    autoSplitCtx_->exposedStreamId = streamId_;
+    autoSplitCtx_->curStreamSqeCount = 0U;
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t Stream::AllocSqeBufferForAutoSplit()
+{
+    sqeBufferSize_ = STREAM_SQE_BUFFER_INIT_SIZE;
+    sqeBuffer_ = new (std::nothrow) uint8_t[sqeBufferSize_];
+    COND_RETURN_ERROR(sqeBuffer_ == nullptr, RT_ERROR_STREAM_NEW,
+        "new sqeBuffer_ failed, size=%u", sqeBufferSize_);
+
+    errno_t ret = memset_s(sqeBuffer_, sqeBufferSize_, 0U, sqeBufferSize_);
+    COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW,
+        "Memset sqeBuffer_ failed, retCode=%d.", ret);
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t Stream::AllocStreamIdForAutoSplit()
+{
+    TIMESTAMP_BEGIN(rtStreamCreate_drvStreamIdAlloc);
+    rtError_t error = device_->Driver_()->StreamIdAlloc(&streamId_, device_->Id_(), device_->DevGetTsId(), priority_);
+    device_->GetStreamSqCqManage()->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this);
+    TIMESTAMP_END(rtStreamCreate_drvStreamIdAlloc);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
+        "Failed to alloc stream id, retCode=%#x.", error);
+    RT_LOG(RT_LOG_DEBUG, "Alloc stream for auto split, master_stream_id=%d, cur_stream_id=%d",
+        GetExposedStreamId(), Id_());
+    return RT_ERROR_NONE;
+}
+
+rtError_t Stream::AllocSqCqForAutoSplitWithRetry()
+{
+    rtDeviceSqCqInfo_t sqCqInfo = {};
+    rtError_t error = device_->GetDeviceSqCqManage()->AllocSqCqForAutoSplit(&sqCqInfo);
+    if (error == RT_ERROR_DRV_NO_RESOURCES) {
+        RT_LOG(RT_LOG_DEBUG, "Auto-split SQ/CQ alloc no resources, retry recycling, master_stream_id=%d, cur_stream_id=%d",
+            GetExposedStreamId(), Id_());
+        DeviceSqCqPool *sqcqPool = device_->GetDeviceSqCqManage();
+        if ((sqcqPool->GetSqCqPoolFreeResNum() == 0U) && (Context_() != nullptr)) {
+            Context_()->TryRecycleCaptureModelResource(1U, 0U, nullptr);
+        }
+
+        if ((sqcqPool != nullptr) && (sqcqPool->GetSqCqPoolFreeResNum() != 0U)) {
+            if (sqcqPool->TryFreeSqCqToDrv() == RT_ERROR_NONE) {
+                error = device_->GetDeviceSqCqManage()->AllocSqCqForAutoSplit(&sqCqInfo);
+            }
+        }
+    }
+
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
+        "[SqCqManage]Alloc sq cq fail, stream_id=%d, retCode=%#x.", streamId_, static_cast<uint32_t>(error));
+
+    UpdateSqCq(&sqCqInfo);
+    return RT_ERROR_NONE;
+}
+
+rtError_t Stream::SetupForAutoSplit()
+{
+    RT_LOG(RT_LOG_DEBUG, "Enter SetupForAutoSplit, master_stream_id=%d, cur_stream_id=%d",
+        GetExposedStreamId(), Id_());
+    const bool isDisableThread = Runtime::Instance()->GetDisableThread();
+
+    rtError_t error = InitAutoSplitBasicParams();
+    ERROR_RETURN_MSG_INNER(error, "Init auto split basic params failed, retCode=%#x.",
+        static_cast<uint32_t>(error));
+
+    error = AllocPosToTaskIdMap();
+    ERROR_RETURN_MSG_INNER(error, "Alloc pos to task id map failed, retCode=%#x.",
+        static_cast<uint32_t>(error));
+
+    error = CreateStreamArgRes();
+    ERROR_RETURN_MSG_INNER(error, "Create stream arg res failed.");
+
+    error = AllocStreamIdForAutoSplit();
+    ERROR_RETURN_MSG_INNER(error, "Failed to alloc stream id for auto split.");
+
+    error = AllocExecutedTimesSvm();
+    ERROR_RETURN_MSG_INNER(error, "Failed to alloc svm for executed times, retCode=%#x.",
+        static_cast<uint32_t>(error));
+
+    SetSatMode(device_->GetSatMode());
+
+    error = AllocAutoSplitContext();
+    ERROR_RETURN_MSG_INNER(error, "Alloc auto split context failed.");
+
+    error = AllocSqeBufferForAutoSplit();
+    ERROR_RETURN_MSG_INNER(error, "Alloc sqe buffer failed.");
+
+    error = AllocSqCqForAutoSplitWithRetry();
+    ERROR_RETURN_MSG_INNER(error, "Alloc sq cq for auto split failed.");
+
+    SetMaxTaskId(isDisableThread);
+    isFlowCtrl = false;
+    BufferAllocator::OpenHugeBuff();
+
+    RT_LOG(RT_LOG_INFO, "stream setup for auto split end, master_stream_id=%d, cur_stream_id=%d, sq_id=%u, cq_id=%u, deviceId=%u, sqeBufferSize=%u",
+           GetExposedStreamId(), Id_(), sqId_, cqId_, device_->Id_(), sqeBufferSize_);
 
     StreamStateCallbackManager::Instance().Notify(this, true);
     return RT_ERROR_NONE;
@@ -1559,8 +1701,10 @@ rtError_t Stream::CheckContextTaskSend(const TaskInfo * const workTask) const
 rtError_t Stream::GetFinishedTaskIdBySqHead(const uint16_t sqHead, uint32_t &finishedId)
 {
     // sqHead indicates the current position of execution; it has not yet been completed.
-    const uint32_t rtsqDepth = (((flags_ & RT_STREAM_HUGE) != 0U) && (Runtime::macroValue_.maxTaskNumPerHugeStream != 0)) ?
-                               Runtime::macroValue_.maxTaskNumPerHugeStream : Runtime::macroValue_.rtsqDepth;
+    const uint32_t rtsqDepth =
+        (((flags_ & RT_STREAM_HUGE) != 0U) && (device_->GetDevProperties().maxTaskNumPerHugeStream != 0)) ?
+            device_->GetDevProperties().maxTaskNumPerHugeStream :
+            device_->GetDevProperties().rtsqDepth;
     const uint32_t posTail = GetTaskPosTail();
     const uint32_t posHead = GetTaskPosHead();
     if (((posTail + rtsqDepth - sqHead) % rtsqDepth) >= (posTail + rtsqDepth - posHead) % rtsqDepth) {
@@ -1572,7 +1716,8 @@ rtError_t Stream::GetFinishedTaskIdBySqHead(const uint16_t sqHead, uint32_t &fin
 
     const uint16_t finishedPos = static_cast<uint16_t>((sqHead + rtsqDepth - 1) % rtsqDepth);
     (void)GetTaskIdByPos(finishedPos, endTaskId); // sqhead-1 is finished pos.
-    RT_LOG(RT_LOG_INFO, "sqHead=%u, nextTaskId=%u, finishedPos=%u, endTaskId=%u", sqHead, nextTaskId, finishedPos, endTaskId);
+    RT_LOG(RT_LOG_INFO, "stream_id=%d, sq_id=%u, sqHead=%u, nextTaskId=%u, finishedPos=%u, endTaskId=%u",
+        streamId_, sqId_, sqHead, nextTaskId, finishedPos, endTaskId);
 
     // In scenarios with multiple SQEs, ffts+, mem wait, determine whether a task has been completed.
     // If the task IDs before and after are the same, it is considered that the task has not been completed.
@@ -2789,7 +2934,7 @@ rtError_t Stream::SetSqRegVirtualAddrToDevice(uint64_t sqRegVirtualAddr) const
 bool Stream::IsPersistentTaskFull()
 {
     const std::lock_guard<std::mutex> stmLock(persistentTaskMutex_);
-    return (persistentTaskid_.size() >= Runtime::macroValue_.maxPersistTaskNum);
+    return (persistentTaskid_.size() >= device_->GetDevProperties().maxPersistTaskNum);
 }
 
 void Stream::InsertPendingList(uint32_t hostTaskType, HostTaskBase *base)
@@ -2870,8 +3015,10 @@ void Stream::StarsShowStmDfxInfo(void)
         "davinciTaskHead=%u, davinciTaskTail=%u, taskHead=%u, taskTail=%u, taskPosHead=%u, taskPosTail=%u,",
         finishTaskId_, lastTaskId_, pendingNum_.Value(), davinciTaskHead_, davinciTaskTail_, taskHead_, taskTail_,
         taskPosHead_.Value(), taskPosTail_.Value());
-    const uint32_t rtsqDepth = (((flags_ & RT_STREAM_HUGE) != 0U) && (Runtime::macroValue_.maxTaskNumPerHugeStream != 0)) ?
-        Runtime::macroValue_.maxTaskNumPerHugeStream : GetSqDepth();
+    const uint32_t rtsqDepth =
+        (((flags_ & RT_STREAM_HUGE) != 0U) && (device_->GetDevProperties().maxTaskNumPerHugeStream != 0)) ?
+            device_->GetDevProperties().maxTaskNumPerHugeStream :
+            GetSqDepth();
 
     const uint32_t headStart = (taskPosHead_.Value() + rtsqDepth - 5U) % rtsqDepth;
     const uint32_t tailStart = (taskPosTail_.Value() + rtsqDepth - 5U) % rtsqDepth;
@@ -3066,8 +3213,10 @@ rtError_t Stream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t send
     NULL_PTR_RETURN_MSG(tsk, RT_ERROR_TASK_NULL);
     const bool bind = GetBindFlag();
     const uint32_t posTail = bind ? taskPersistentTail_.Value() : taskPosTail_.Value();
-    const uint32_t rtsqDepth = (((flags_ & RT_STREAM_HUGE) != 0U) && (Runtime::macroValue_.maxTaskNumPerHugeStream != 0)) ?
-        Runtime::macroValue_.maxTaskNumPerHugeStream : GetSqDepth();
+    const uint32_t rtsqDepth =
+        (((flags_ & RT_STREAM_HUGE) != 0U) && (device_->GetDevProperties().maxTaskNumPerHugeStream != 0)) ?
+            device_->GetDevProperties().maxTaskNumPerHugeStream :
+            GetSqDepth();
     const uint32_t newPosTail = (posTail + sendSqeNum) % rtsqDepth;
 
     if (bind) {
@@ -3687,8 +3836,10 @@ rtError_t Stream::StarsWaitForTask(const uint32_t taskId, const bool isNeedWaitS
 
 rtError_t Stream::GetTaskIdByPos(const uint16_t recycleHead, uint32_t &taskId)
 {
-    const uint32_t rtsqDepth = (((flags_ & RT_STREAM_HUGE) != 0U) && (Runtime::macroValue_.maxTaskNumPerHugeStream != 0)) ?
-        Runtime::macroValue_.maxTaskNumPerHugeStream : GetSqDepth();
+    const uint32_t rtsqDepth =
+        (((flags_ & RT_STREAM_HUGE) != 0U) && (device_->GetDevProperties().maxTaskNumPerHugeStream != 0)) ?
+            device_->GetDevProperties().maxTaskNumPerHugeStream :
+            GetSqDepth();
 
     posToTaskIdMapLock_.lock();
     if (unlikely(recycleHead >= rtsqDepth) || (posToTaskIdMap_[recycleHead] == MAX_UINT16_NUM)) {
@@ -3979,8 +4130,10 @@ void Stream::SetContextFailureCode()
 
 void Stream::DelPosToTaskIdMap(uint16_t pos) const
 {
-    const uint32_t rtsqDepth = (((flags_ & RT_STREAM_HUGE) != 0U) && (Runtime::macroValue_.maxTaskNumPerHugeStream != 0)) ?
-        Runtime::macroValue_.maxTaskNumPerHugeStream : GetSqDepth();
+    const uint32_t rtsqDepth =
+        (((flags_ & RT_STREAM_HUGE) != 0U) && (device_->GetDevProperties().maxTaskNumPerHugeStream != 0)) ?
+            device_->GetDevProperties().maxTaskNumPerHugeStream :
+            GetSqDepth();
     if (pos >= rtsqDepth) {
         return;
     }
@@ -4433,9 +4586,38 @@ rtError_t Stream::AllocSoftwareSqAddr(uint32_t additionalSqeNum)
 
         // stars v2要求sq深度必须是8的整数倍+1，调用者给additionalSqeNum加了8个，结合sq addr mem pool的各个内存梯度，
         // 可以保证这里再减7也能放的下全部的sqe，同时满足stars v2的要求。
-        SetSqDepth(sqDepthAfterUpdate - Runtime::macroValue_.expandStreamSqDepthAdapt);
+        SetSqDepth(sqDepthAfterUpdate - device_->GetDevProperties().expandStreamSqDepthAdapt);
     }
 
+    return ret;
+}
+
+rtError_t Stream::AllocAutoSplitSqAddr()
+{
+    rtError_t ret = RT_ERROR_NONE;
+    const uint32_t deviceId = Context_()->Device_()->Id_();
+    SqAddrMemoryOrder *sqAddrMemoryManage = Context_()->Device_()->GetSqAddrMemoryManage();
+    COND_RETURN_ERROR((sqAddrMemoryManage == nullptr), RT_ERROR_INVALID_VALUE,
+        "sqAddrMemoryManage is null. device_id=%u", deviceId);
+    uint32_t sqeNum = GetDelayRecycleTaskSqeNum() + Device_()->GetDevProperties().expandStreamAdditionalSqeNum;
+
+    // 按1k粒度向上取整
+    uint32_t sqDepth = (sqeNum + SQE_DEPTH_1k - 1U) / SQE_DEPTH_1k * SQE_DEPTH_1k;
+    sqDepth = sqDepth > STREAM_SQ_MAX_DEPTH ? STREAM_SQ_MAX_DEPTH : sqDepth;
+    if (GetSqBaseAddr() == 0ULL) {
+        const uint32_t allocMemSize = sqDepth * sizeof(rtStarsSqe_t);
+        const uint32_t memOrderType = sqAddrMemoryManage->GetMemOrderTypeByMemSize(allocMemSize);
+        uint64_t *sqBaseAddr = nullptr;
+        ret = Context_()->Device_()->GetSqAddrMemoryManage()->AllocSqAddr(memOrderType, &sqBaseAddr);
+        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "AllocSqAddr failed. device_id=%u, stream_id=%d, "
+            "retCode=%#x,", deviceId, Id_(), ret);
+        
+        SetSqMemOrderType(memOrderType);
+        SetSqBaseAddr(RtPtrToValue(sqBaseAddr));
+    }
+        
+    // stars v2要求sq深度必须是8的整数倍+1
+    SetSqDepth(sqDepth - Device_()->GetDevProperties().expandStreamSqDepthAdapt);
     return ret;
 }
 
@@ -4780,6 +4962,24 @@ rtError_t Stream::StreamTaskClean(void)
     error = device_->Driver_()->SetSqHead(devId, tsId, sqId_, 0U);
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "SetSqHead fail, retCode=%#x.", static_cast<uint32_t>(error));
     RT_LOG(RT_LOG_INFO, "stream task clean finish, stream_id=%d", streamId_);
+    return error;
+}
+
+rtError_t Stream::ReBuildStreamId()
+{
+    rtError_t error = RT_ERROR_NONE;
+    if (GetSqBaseAddr() != 0U) {
+        streamSwitchInfo_[0].stream_id = UINT32_MAX;
+        streamSwitchInfo_[0].sq_id = GetSqId();
+        streamSwitchInfo_[0].sq_depth = GetSqDepth();
+        streamSwitchInfo_[0].stream_mem = RtValueToPtr<void *>(GetSqBaseAddr());
+        /* stream unbind sq */
+        error = device_->Driver_()->SqSwitchStreamBatch(device_->Id_(), streamSwitchInfo_, 1U);
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "stream unbind sq failed, stream_id=%u, sq_id=%u, retCode=%#x.", Id_(), GetSqId(), static_cast<uint32_t>(error));
+    }
+    error = ReBuildDriverStreamResource();
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "free stream id and realloc stream id failed, stream_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+    SetSqDepth(STREAM_SQ_MAX_DEPTH);
     return error;
 }
 

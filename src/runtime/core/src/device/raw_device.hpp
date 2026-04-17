@@ -268,17 +268,17 @@ public:
 
     rtChipType_t GetChipType() const override
     {
-        return static_cast<rtChipType_t>(PLAT_GET_CHIP(platformConfig_));
+        return chipType_;
     }
 
-    void SetPlatformType(rtPlatformType_t platformType) override
+    void SetChipType(const rtChipType_t& chipType) override
     {
-        platformType_ = platformType;
+        chipType_ = chipType;
     }
 
-    rtPlatformType_t GetPlatformType() const override
+    std::string GetSocVersion() const override
     {
-        return platformType_;
+        return socVersion_;
     }
 
     void SetDevProfStatus(uint64_t profConfigType, bool isSet) override
@@ -778,11 +778,11 @@ public:
         return deviceSnapshot_;
     }
     rtError_t ParsePrintInfo() override;
-    rtError_t ParseSimtPrintInfo() override;
-    rtError_t ParseSimdPrintInfo() override;
+    rtError_t ParseSimdPrintInfoWithLock() override;
     void WaitForParsePrintf() override;
     void WakeUpPrintf() override;
-    rtError_t GetPrintFifoAddress(uint64_t * const addr, const uint32_t model) override;
+    rtError_t GetPrintSimdAddress(uint64_t *const addr) override;
+    rtError_t GetPrintFifoAddrAndCreateThread(uint64_t * const addr, const uint32_t model) override;
 
     rtError_t StoreEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos) override;
     rtError_t DeleteEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos) override;
@@ -824,6 +824,11 @@ public:
     const DevProperties& GetDevProperties(void) const override
     {
         return properties_;
+    }
+
+    void RefreshDevProperties(const DevProperties& props) override
+    {
+        properties_ = props;
     }
 
     std::map<std::pair<uint32_t, uint32_t>, std::vector<rtExceptionErrRegInfo_t>>& GetExceptionRegMap() override
@@ -907,6 +912,9 @@ private:
     rtError_t InitQosCfg();
     rtError_t GetQosInfoByIpc();
 
+    rtError_t ParseSimtPrintInfo();
+    rtError_t ParseSimdPrintInfo();
+
     Stream *primaryStream_;
     Stream *tsFftsDsaStream_;
     Stream *ctrlStream_;
@@ -927,8 +935,8 @@ private:
     uint32_t SSID_;
     uint64_t TCR_;
     void *l2buffer_;
-    uint32_t platformConfig_;
-    rtPlatformType_t platformType_;
+    std::string socVersion_;
+    rtChipType_t chipType_;
 
     Atomic<bool> onProfEnable_;
     Atomic<uint64_t> devFailureMode_{0};  // device级别的遇错即停状态

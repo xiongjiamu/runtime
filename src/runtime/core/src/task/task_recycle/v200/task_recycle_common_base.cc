@@ -212,7 +212,7 @@ rtError_t AdjustRecycleTaskID(const Stream * const stm, const uint32_t endTaskId
 {
     COND_RETURN_ERROR(stm->taskResMang_ == nullptr, RT_ERROR_INVALID_VALUE, "taskResMang_ of stm is nullptr");
 
-    const uint32_t rtsqDepth = Runtime::macroValue_.rtsqDepth;
+    const uint32_t rtsqDepth = stm->Device_()->GetDevProperties().rtsqDepth;
     const uint16_t nextPos = ((recyclePos + 1) % rtsqDepth);
     bool taskIsFinished = true;
     uint16_t nextTaskId = 0;
@@ -291,7 +291,7 @@ TaskInfo* GetTaskInfo(const Device * const dev, uint32_t streamId, uint32_t pos,
     (void)dev->GetStreamSqCqManage()->GetStreamById(streamId, &recycleStm);
     COND_PROC((recycleStm == nullptr), return nullptr;);
 
-    if (recycleStm->IsSoftwareSqEnable()) {
+    if (recycleStm->IsSoftwareSqEnable() || recycleStm->IsAutoSplitSq()) {
         uint32_t task_id = pos;
         COND_PROC(posIsSqHead, recycleStm->GetTaskIdByPos(static_cast<uint16_t>(pos), task_id););
         return dev->GetTaskFactory()->GetTask(static_cast<int32_t>(streamId), static_cast<uint16_t>(task_id));

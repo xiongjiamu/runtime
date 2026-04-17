@@ -25,6 +25,7 @@
 #include "npu_driver.hpp"
 #include "onlineprof.hpp"
 #include "task.hpp"
+#include "dump_task.h"
 #include "osal.hpp"
 #include "error_message_manage.hpp"
 #include "profiler.hpp"
@@ -32,6 +33,7 @@
 #include "inner_thread_local.hpp"
 #include "dvpp_grp.hpp"
 #include "task_info.hpp"
+#include "stream_task.h"
 #include "task_submit.hpp"
 #include "task_to_sqe.hpp"
 #include "stream_state_callback_manager.hpp"
@@ -54,6 +56,7 @@
 #include "ctrl_sq.hpp"
 #include "raw_device.hpp"
 #include "cmo_task.h"
+#include "aicpu_c.hpp"
 
 namespace cce {
 namespace runtime {
@@ -67,7 +70,6 @@ constexpr int32_t CONTEXT_STREAM_SYNC_TIMEOUT = (36 * 60 * 1000); // 36min
 constexpr uint64_t STREAM_ABORT_TIMEOUT = (60UL * RT_MS_PER_S); // 60s
 constexpr uint64_t REDUCE_ALIGN_SIZE = 0x4ULL;
 constexpr uint64_t REDUCE16_ALIGN_SIZE = 0x2ULL;
-constexpr uint64_t LOAD_CPU_SO_KERNEL_TIMEOUT = 60U * RT_MS_PER_S * RT_US_TO_MS;
 
 rtError_t CheckMemoryParam(const rtDebugMemoryParam_t *const param)
 {
@@ -118,7 +120,8 @@ rtError_t CheckMemAddrAlign2B(const uint64_t memAddr)
 }
 } // namespace
 
-static rtError_t LaunchAicpuKernelForCpuSoImpl(const rtKernelLaunchNames_t * const launchNames, const rtArgsEx_t * const argsInfo, Stream * const stm)
+static rtError_t LaunchAicpuKernelForCpuSoImpl(const rtKernelLaunchNames_t * const launchNames,
+    const rtArgsEx_t * const argsInfo, Stream * const stm, const uint64_t timeout)
 {
     rtError_t error = RT_ERROR_NONE;
     Device *device = stm->Device_();
@@ -149,11 +152,7 @@ static rtError_t LaunchAicpuKernelForCpuSoImpl(const rtKernelLaunchNames_t * con
 
     // Set kernel type and flags
     aicpuTaskInfo->aicpuKernelType = static_cast<uint8_t>(TS_AICPU_KERNEL_AICPU);
-
-    // for batchLoadsoFrombuf and deleteCustOp set timeout 60s
-    if (Runtime::Instance()->IsSupportOpTimeoutMs()) {
-        aicpuTaskInfo->timeout = LOAD_CPU_SO_KERNEL_TIMEOUT;
-    }
+    aicpuTaskInfo->timeout = timeout;
 
     error = stm->Device_()->SubmitTask(tsk);
     COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, device->GetTaskFactory()->Recycle(tsk),
@@ -163,10 +162,15 @@ static rtError_t LaunchAicpuKernelForCpuSoImpl(const rtKernelLaunchNames_t * con
 
 rtError_t LaunchAicpuKernelForCpuSo(const rtKernelLaunchNames_t * const launchNames, const rtArgsEx_t * const argsInfo, Stream * const stm) {
     rtError_t error = RT_ERROR_NONE;
+    uint64_t timeout = 0UL;
+    // for batchLoadsoFrombuf and deleteCustOp set never timeout
+    if (Runtime::Instance()->IsSupportOpTimeoutMs()) {
+        timeout = MAX_UINT64_NUM;
+    }
     if (stm->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL_DOT_CPUKERNEL)) {
-        error = StreamLaunchCpuKernel(launchNames, 1, argsInfo, stm, RT_KERNEL_DEFAULT);
+        error = StreamLaunchCpuKernel(launchNames, 1, argsInfo, stm, RT_KERNEL_DEFAULT, timeout);
     } else {
-        error = LaunchAicpuKernelForCpuSoImpl(launchNames, argsInfo, stm);
+        error = LaunchAicpuKernelForCpuSoImpl(launchNames, argsInfo, stm, timeout);
     }
     return error;
 }
@@ -707,6 +711,7 @@ rtError_t Context::Synchronize(int32_t timeout)
     return SyncStreamsWithTimeout(syncStreams, timeout, startTime);
 }
 
+
 TIMESTAMP_EXTERN(rtKernelLaunch_KernelLookup);
 TIMESTAMP_EXTERN(rtKernelLaunch_ALLKernelLookup);
 TIMESTAMP_EXTERN(rtKernelLaunch_GetModule);
@@ -850,7 +855,7 @@ rtError_t Context::UpdateTaskPrepare(TaskInfo * const updateTask, const Kernel *
     return RT_ERROR_NONE;
 }
 
-rtError_t Context::UpdateMixKernelTask(TaskInfo * const updateTask, Stream * const stm) const
+rtError_t Context::UpdateMixKernelTask(TaskInfo * const updateTask, Stream * const stm, void * const updateArgHandle) const
 {
     TaskInfo submitTask = {};
     rtError_t errorReason;
@@ -871,7 +876,7 @@ rtError_t Context::UpdateMixKernelTask(TaskInfo * const updateTask, Stream * con
         goto ERROR_RECYCLE;
     }
 
-    error = SqeUpdateH2DTaskInit(rtMemcpyAsyncTask, hostAddr, dstContextAddr, copySize, oldArgHandle);
+    error = SqeUpdateH2DTaskInit(rtMemcpyAsyncTask, hostAddr, dstContextAddr, copySize, oldArgHandle, updateArgHandle);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "device_id=%u, stream_id=%d, allocSize=%llu, retCode=%#x.",
             device_->Id_(), stm->Id_(), copySize, error);
@@ -897,7 +902,7 @@ ERROR_RECYCLE:
     return error;
 }
 
-rtError_t Context::UpdateNormalKernelTaskH2DSubmitComm(TaskInfo * const updateTask, Stream * const stm, void * const targetAddrOfUpdatedSqe) const
+rtError_t Context::UpdateNormalKernelTaskH2DSubmitComm(TaskInfo * const updateTask, Stream * const stm, void * const targetAddrOfUpdatedSqe, void * const updateArgHandle) const
 {
     TaskInfo submitTask = {};
     rtError_t errorReason;
@@ -917,7 +922,7 @@ rtError_t Context::UpdateNormalKernelTaskH2DSubmitComm(TaskInfo * const updateTa
         goto ERROR_RECYCLE;
     }
 
-    error = SqeUpdateH2DTaskInit(rtMemcpyAsyncTask, hostAddr, targetAddrOfUpdatedSqe, allocSize, oldArgHandle);
+    error = SqeUpdateH2DTaskInit(rtMemcpyAsyncTask, hostAddr, targetAddrOfUpdatedSqe, allocSize, oldArgHandle, updateArgHandle);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "device_id=%u, stream_id=%d, allocSize=%llu, retCode=%#x.",
             device_->Id_(), stm->Id_(), allocSize, error);
@@ -943,11 +948,11 @@ ERROR_RECYCLE:
     return error;
 }
 
-rtError_t Context::UpdateNormalKernelTaskH2DSubmit(TaskInfo * const updateTask, Stream * const stm) const
+rtError_t Context::UpdateNormalKernelTaskH2DSubmit(TaskInfo * const updateTask, Stream * const stm, void * const updateArgHandle) const
 {
     AicTaskInfo *aicTaskInfo = &(updateTask->u.aicTaskInfo);
     void *targetAddrOfUpdatedSqe = aicTaskInfo->sqeDevBuf;
-    return UpdateNormalKernelTaskH2DSubmitComm(updateTask, stm, targetAddrOfUpdatedSqe);
+    return UpdateNormalKernelTaskH2DSubmitComm(updateTask, stm, targetAddrOfUpdatedSqe, updateArgHandle);
 }
 
 rtError_t Context::UpdateNormalKernelTaskD2HSubmit(TaskInfo * const updateTask, Stream * const stm) const
@@ -986,7 +991,7 @@ ERROR_RECYCLE:
     return error;
 }
 
-rtError_t Context::UpdateNormalKernelTaskForSoftwareSq(TaskInfo * const updateTask, Stream * const stm) const
+rtError_t Context::UpdateNormalKernelTaskForSoftwareSq(TaskInfo * const updateTask, Stream * const stm, void * const updateArgHandle) const
 {
     if (updateTask->stream->GetSqBaseAddr() == 0ULL) {
         /* 
@@ -994,17 +999,17 @@ rtError_t Context::UpdateNormalKernelTaskForSoftwareSq(TaskInfo * const updateTa
          * 但存在update task在capture mode执行前下发的场景，需要提前申请SqMem
          * 预留的CAPTURE_TASK_RESERVED_NUM(32)个SQE用于CaptureModel执行时申请的LoadComplete等SQE
          */
-        const rtError_t ret = updateTask->stream->AllocSoftwareSqAddr(CAPTURE_TASK_RESERVED_NUM +
-            Runtime::macroValue_.expandStreamRsvTaskNum); 
+        const rtError_t ret = updateTask->stream->AllocSoftwareSqAddr(
+            CAPTURE_TASK_RESERVED_NUM + device_->GetDevProperties().expandStreamRsvTaskNum);
         COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "AllocSoftwareSqAddr failed. device_id=%u, stream_id=%d, "
             "retCode=%#x,", device_->Id_(), updateTask->stream->Id_(), ret);
     }
 
     void *targetAddrOfUpdatedSqe = RtValueToPtr<void *>(updateTask->stream->GetSqBaseAddr() + (updateTask->pos * sizeof(rtStarsSqe_t)));
-    return UpdateNormalKernelTaskH2DSubmitComm(updateTask, stm, targetAddrOfUpdatedSqe);
+    return UpdateNormalKernelTaskH2DSubmitComm(updateTask, stm, targetAddrOfUpdatedSqe, updateArgHandle);
 }
 
-rtError_t Context::UpdateNormalKernelTaskByTS(TaskInfo * const updateTask, Stream * const stm) const
+rtError_t Context::UpdateNormalKernelTaskByTS(TaskInfo * const updateTask, Stream * const stm, void * const updateArgHandle) const
 {
     rtError_t errorReason;
     TaskInfo submitTask = {};
@@ -1017,7 +1022,7 @@ rtError_t Context::UpdateNormalKernelTaskByTS(TaskInfo * const updateTask, Strea
     };
     ScopeGuard taskGuarder(kernTaskRecycle);
 
-    errorReason = SqeUpdateTaskInit(kernTask, updateTask);
+    errorReason = SqeUpdateTaskInit(kernTask, updateTask, updateArgHandle);
     COND_RETURN_WITH_NOLOG((errorReason != RT_ERROR_NONE), errorReason);
     errorReason = device_->SubmitTask(kernTask, taskGenCallback_);
     COND_RETURN_WITH_NOLOG((errorReason != RT_ERROR_NONE), errorReason);
@@ -1027,11 +1032,11 @@ rtError_t Context::UpdateNormalKernelTaskByTS(TaskInfo * const updateTask, Strea
     return RT_ERROR_NONE;
 }
 
-rtError_t Context::UpdateNormalKernelTask(TaskInfo * const updateTask, Stream * const stm) const
+rtError_t Context::UpdateNormalKernelTask(TaskInfo * const updateTask, Stream * const stm, void * const updateArgHandle) const
 {
     rtError_t error = RT_ERROR_NONE;
     if (!Runtime::Instance()->ChipIsHaveStars()) {
-        error = UpdateNormalKernelTaskByTS(updateTask, stm);
+        error = UpdateNormalKernelTaskByTS(updateTask, stm, updateArgHandle);
         if (error != RT_ERROR_NONE) {
             RT_LOG(RT_LOG_ERROR, "submit SqeUpdate task failed, device_id=%u, stream_id=%d, retCode=%#x.",
                 device_->Id_(), stm->Id_(), error);
@@ -1039,7 +1044,7 @@ rtError_t Context::UpdateNormalKernelTask(TaskInfo * const updateTask, Stream * 
         return error;
     }
     if (updateTask->stream->IsSoftwareSqEnable()) {
-        error = UpdateNormalKernelTaskForSoftwareSq(updateTask, stm);
+        error = UpdateNormalKernelTaskForSoftwareSq(updateTask, stm, updateArgHandle);
         if (error != RT_ERROR_NONE) {
             RT_LOG(RT_LOG_ERROR, "submit D2H task failed, device_id=%u, stream_id=%d, retCode=%#x.",
                 device_->Id_(), stm->Id_(), error);
@@ -1047,7 +1052,7 @@ rtError_t Context::UpdateNormalKernelTask(TaskInfo * const updateTask, Stream * 
         return error;
     }
 
-    error = UpdateNormalKernelTaskH2DSubmit(updateTask, stm);
+    error = UpdateNormalKernelTaskH2DSubmit(updateTask, stm, updateArgHandle);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "submit H2D task failed, device_id=%u, stream_id=%d, retCode=%#x.",
             device_->Id_(), stm->Id_(), error);
@@ -1072,7 +1077,7 @@ rtError_t Context::LaunchUpdateKernelSubmit(TaskInfo * const updateTask, Stream 
     rtError_t error;
     Model *model = updateTask->stream->Model_();
     ArgLoader * const argLoaderObj = Device_()->ArgLoader_();
-
+    void * updateArgHandle = result.handle;
     if (result.handle != nullptr) {
         /* get old argHandle */
         void *oldArgHandle = model->GetArgHandle(static_cast<uint16_t>(updateTask->stream->Id_()), updateTask->id);
@@ -1085,9 +1090,9 @@ rtError_t Context::LaunchUpdateKernelSubmit(TaskInfo * const updateTask, Stream 
     }
 
     if (updateTask->u.aicTaskInfo.kernel->GetMixType() != NO_MIX) {
-        error = UpdateMixKernelTask(updateTask, stm);
+        error = UpdateMixKernelTask(updateTask, stm, updateArgHandle);
     } else {
-        error = UpdateNormalKernelTask(updateTask, stm);
+        error = UpdateNormalKernelTask(updateTask, stm, updateArgHandle);
     }
 
     if ((error != RT_ERROR_NONE) && (updateTask->u.aicTaskInfo.oldArgHandle != nullptr)) {
@@ -2209,7 +2214,7 @@ rtError_t Context::MemsetAsync(void * const ptr, const uint64_t destMax, const u
 }
 
 rtError_t Context::StreamCreate(const uint32_t prio, const uint32_t flag, Stream ** const result, DvppGrp *grp,
-    const bool isSoftWareSqEnable)
+    const bool isSoftWareSqEnable, const bool isAutoSplitEnable)
 {
     rtError_t error = RT_ERROR_NONE;
     if ((flag & RT_STREAM_CP_PROCESS_USE) != 0U) {
@@ -2231,11 +2236,20 @@ rtError_t Context::StreamCreate(const uint32_t prio, const uint32_t flag, Stream
     }
 
     newStream->SetContext(this);
-    if (!isSoftWareSqEnable) {
-        error = newStream->Setup();
-    } else {
+    if (isAutoSplitEnable) {
+        newStream->SetAutoSplitSq(true);
+        error = newStream->SetupForAutoSplit();
+        RT_LOG(RT_LOG_INFO, "Stream setup with auto split, stream_id=%d, prio=%u, flag=%u.",
+            newStream->Id_(), prio, flag);
+    } else if (isSoftWareSqEnable) {
         newStream->SetSoftWareSqEnable();
         error = newStream->SetupWithoutBindSq();
+        RT_LOG(RT_LOG_INFO, "Stream setup without bind sq, stream_id=%d, prio=%u, flag=%u.",
+            newStream->Id_(), prio, flag);
+    } else {
+        error = newStream->Setup();
+        RT_LOG(RT_LOG_INFO, "Stream setup normal, stream_id=%d, prio=%u, flag=%u.",
+            newStream->Id_(), prio, flag);
     }
 
     ERROR_GOTO(error, ERROR_RECYCLE, "Setup stream failed, retCode=%#x.", error);
@@ -2262,6 +2276,46 @@ rtError_t Context::StreamDestroy(Stream * const stm, bool flag)
     taskLock.unlock();
     error = TearDownStream(stm, flag);
     return error;
+}
+
+rtError_t Context::CreateAutoSplitSlaveStream(Stream * const masterStm, Stream **newSlaveStream)
+{
+    COND_RETURN_ERROR(masterStm == nullptr, RT_ERROR_INVALID_VALUE, "Master stream is null");
+    COND_RETURN_ERROR(newSlaveStream == nullptr, RT_ERROR_INVALID_VALUE, "Output stream pointer is null");
+    RT_LOG(RT_LOG_DEBUG, "Enter CreateAutoSplitSlaveStream, master_stream_id=%d",
+        masterStm->GetExposedStreamId());
+
+    Stream *slaveStream = nullptr;
+    rtError_t error = StreamCreate(masterStm->Priority(), masterStm->Flags(), &slaveStream, nullptr, false, true);
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Create slave stream failed, retCode=%#x.", error);
+
+    // 设置 slave stream 的 AutoSplitCtx 关联信息
+    AutoSplitSqContext *slaveCtx = slaveStream->GetAutoSplitCtx();
+    slaveCtx->masterStream = masterStm;
+    slaveCtx->exposedStreamId = masterStm->Id_();
+    slaveStream->SetAutoSplitSq(true);
+    slaveStream->SetIsSlaveStream(true);
+    // 绑定 slave stream 到 master stream 所在的 model
+    Model *model = masterStm->Model_();
+    if (model == nullptr) {
+        StreamDestroy(slaveStream, true);
+        RT_LOG(RT_LOG_ERROR, "Master stream has no model, master_stream_id=%d, slave_stream_id=%d.",
+            masterStm->GetExposedStreamId(), slaveStream->Id_());
+        return RT_ERROR_INVALID_VALUE;
+    }
+    
+    error = ModelAddStream(model, slaveStream, RT_INVALID_FLAG);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Add stream to model failed, master_stream_id=%d, slave_stream_id=%d, retCode=%#x.",
+            masterStm->GetExposedStreamId(), slaveStream->Id_(), error);
+        (void)StreamDestroy(slaveStream, true);
+        return error;
+    }
+
+    *newSlaveStream = slaveStream;
+    RT_LOG(RT_LOG_INFO, "Created slave stream, master_stream_id=%d, slave_stream_id=%d",
+        masterStm->GetExposedStreamId(), slaveStream->Id_());
+    return RT_ERROR_NONE;
 }
 
 void Context::SetStreamsStatus(rtError_t status)
@@ -2447,6 +2501,8 @@ bool Context::TearDownIsCanExecute()
 rtError_t Context::ModelCreate(Model ** const result, ModelType type)
 {
     rtError_t error = RT_ERROR_NONE;
+    const bool isHostSupport = device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_PERSISTENT_STREAM_UNLIMITED_DEPTH);
+    const bool isTsSupport = device_->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE);
     Model *newModel = (type == RT_MODEL_CAPTURE_MODEL) ?
         new (std::nothrow) CaptureModel() :
         new (std::nothrow) Model();
@@ -2455,6 +2511,10 @@ rtError_t Context::ModelCreate(Model ** const result, ModelType type)
 
     error = newModel->Setup(this);
     ERROR_GOTO(error, ERROR_RECYCLE, "Setup model failed, retCode=%#x.", error);
+
+    if (type == RT_MODEL_NORMAL && isHostSupport && isTsSupport && !(Runtime::Instance()->GetConnectUbFlag())) {
+        newModel->SetAutoSplitSq(true);
+    }
     modelLock_.Lock();
     models_.push_back(newModel);
     modelLock_.Unlock();
@@ -2511,7 +2571,7 @@ rtError_t Context::ModelUnbindStream(Model * const mdl, Stream * const stm)
     ERROR_GOTO_MSG_INNER(error, COMPLETE, "Unbind stream failed, model_id=%u, stream_id=%d, retCode=%#x.",
         modelId, streamId, error);
 
-    if (stm->GetModelNum() == 0) {
+    if (stm->GetModelNum() == 0 && !(stm->IsAutoSplitSq() && stm->IsSlaveStream())) {
         streams_.push_back(stm);
     }
 COMPLETE:

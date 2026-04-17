@@ -12,7 +12,7 @@
 
 <a id="aclrtCntNotifyCreate"></a>
 
-# aclrtCntNotifyCreate
+## aclrtCntNotifyCreate
 
 ```c
 aclError aclrtCntNotifyCreate(aclrtCntNotify *cntNotify, uint64_t flag)
@@ -38,12 +38,12 @@ CntNotify通常也用于Device与Device之间的状态/动作通信通知。但C
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| cntNotify | 输出 | CntNotify的指针。类型定义请参见[aclrtCntNotify](24_数据类型及其操作接口.md#aclrtCntNotify)。 |
+| cntNotify | 输出 | CntNotify的指针。类型定义请参见[aclrtCntNotify](25_数据类型及其操作接口.md#aclrtCntNotify)。 |
 | flag | 输入 | 预留参数，当前固定配置为0。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -54,7 +54,7 @@ CntNotify通常也用于Device与Device之间的状态/动作通信通知。但C
 
 <a id="aclrtCntNotifyRecord"></a>
 
-# aclrtCntNotifyRecord
+## aclrtCntNotifyRecord
 
 ```c
 aclError aclrtCntNotifyRecord(aclrtCntNotify cntNotify, aclrtStream stream, aclrtCntNotifyRecordInfo *info)
@@ -80,13 +80,13 @@ aclrtCntNotifyRecord接口与aclrtCntNotifyWaitWithTimeout接口配合使用时�
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| cntNotify | 输入 | 需记录的CntNotify。类型定义请参见[aclrtCntNotify](24_数据类型及其操作接口.md#aclrtCntNotify)。 |
-| stream | 输入 | 指定Stream。类型定义请参见[aclrtStream](24_数据类型及其操作接口.md#aclrtStream)。<br>如果使用默认Stream，此处设置为NULL。<br>多Stream同步等待场景下，例如，Stream2等Stream1的场景，此处配置为Stream1。 |
-| info | 输入 | 控制Record的行为模式。类型定义请参见[aclrtCntNotifyRecordInfo](24_数据类型及其操作接口.md#aclrtCntNotifyRecordInfo)。 |
+| cntNotify | 输入 | 需记录的CntNotify。类型定义请参见[aclrtCntNotify](25_数据类型及其操作接口.md#aclrtCntNotify)。 |
+| stream | 输入 | 指定Stream。类型定义请参见[aclrtStream](25_数据类型及其操作接口.md#aclrtStream)。<br>如果使用默认Stream，此处设置为NULL。<br>多Stream同步等待场景下，例如，Stream2等Stream1的场景，此处配置为Stream1。 |
+| info | 输入 | 控制Record的行为模式。类型定义请参见[aclrtCntNotifyRecordInfo](25_数据类型及其操作接口.md#aclrtCntNotifyRecordInfo)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -97,7 +97,7 @@ aclrtCntNotifyRecord接口与aclrtCntNotifyWaitWithTimeout接口配合使用时�
 
 <a id="aclrtCntNotifyWaitWithTimeout"></a>
 
-# aclrtCntNotifyWaitWithTimeout
+## aclrtCntNotifyWaitWithTimeout
 
 ```c
 aclError aclrtCntNotifyWaitWithTimeout(aclrtCntNotify cntNotify, aclrtStream stream, aclrtCntNotifyWaitInfo *info)
@@ -121,13 +121,13 @@ aclError aclrtCntNotifyWaitWithTimeout(aclrtCntNotify cntNotify, aclrtStream str
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| cntNotify | 输入 | 需等待的CntNotify。类型定义请参见[aclrtCntNotify](24_数据类型及其操作接口.md#aclrtCntNotify)。 |
-| stream | 输入 | 指定Stream。类型定义请参见[aclrtStream](24_数据类型及其操作接口.md#aclrtStream)。<br>如果使用默认Stream，此处设置为NULL。<br>多Stream同步等待场景下，例如，Stream2等Stream1的场景，此处配置为Stream2。 |
-| info | 输入 | 控制Wait的行为模式。类型定义请参见[aclrtCntNotifyWaitInfo](24_数据类型及其操作接口.md#aclrtCntNotifyWaitInfo)。 |
+| cntNotify | 输入 | 需等待的CntNotify。类型定义请参见[aclrtCntNotify](25_数据类型及其操作接口.md#aclrtCntNotify)。 |
+| stream | 输入 | 指定Stream。类型定义请参见[aclrtStream](25_数据类型及其操作接口.md#aclrtStream)。<br>如果使用默认Stream，此处设置为NULL。<br>多Stream同步等待场景下，例如，Stream2等Stream1的场景，此处配置为Stream2。 |
+| info | 输入 | 控制Wait的行为模式。类型定义请参见[aclrtCntNotifyWaitInfo](25_数据类型及其操作接口.md#aclrtCntNotifyWaitInfo)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -138,7 +138,7 @@ aclError aclrtCntNotifyWaitWithTimeout(aclrtCntNotify cntNotify, aclrtStream str
 
 <a id="aclrtCntNotifyReset"></a>
 
-# aclrtCntNotifyReset
+## aclrtCntNotifyReset
 
 ```c
 aclError aclrtCntNotifyReset(aclrtCntNotify cntNotify, aclrtStream stream)
@@ -162,12 +162,12 @@ aclError aclrtCntNotifyReset(aclrtCntNotify cntNotify, aclrtStream stream)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| cntNotify | 输入 | CntNotify的指针。类型定义请参见[aclrtCntNotify](24_数据类型及其操作接口.md#aclrtCntNotify)。 |
-| stream | 输入 | 指定Stream。类型定义请参见[aclrtStream](24_数据类型及其操作接口.md#aclrtStream)。<br>如果使用默认Stream，此处设置为NULL。<br>多Stream同步等待场景下，例如，Stream2等Stream1的场景，此处配置为Stream2。 |
+| cntNotify | 输入 | CntNotify的指针。类型定义请参见[aclrtCntNotify](25_数据类型及其操作接口.md#aclrtCntNotify)。 |
+| stream | 输入 | 指定Stream。类型定义请参见[aclrtStream](25_数据类型及其操作接口.md#aclrtStream)。<br>如果使用默认Stream，此处设置为NULL。<br>多Stream同步等待场景下，例如，Stream2等Stream1的场景，此处配置为Stream2。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -178,7 +178,7 @@ aclError aclrtCntNotifyReset(aclrtCntNotify cntNotify, aclrtStream stream)
 
 <a id="aclrtCntNotifyGetId"></a>
 
-# aclrtCntNotifyGetId
+## aclrtCntNotifyGetId
 
 ```c
 aclError aclrtCntNotifyGetId(aclrtCntNotify cntNotify, uint32_t *notifyId)
@@ -202,12 +202,12 @@ aclError aclrtCntNotifyGetId(aclrtCntNotify cntNotify, uint32_t *notifyId)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| cntNotify | 输入 | cntNotify的指针。类型定义请参见[aclrtCntNotify](24_数据类型及其操作接口.md#aclrtCntNotify)。 |
+| cntNotify | 输入 | cntNotify的指针。类型定义请参见[aclrtCntNotify](25_数据类型及其操作接口.md#aclrtCntNotify)。 |
 | notifyId | 输出 | cntNotify ID。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -218,7 +218,7 @@ aclError aclrtCntNotifyGetId(aclrtCntNotify cntNotify, uint32_t *notifyId)
 
 <a id="aclrtCntNotifyDestroy"></a>
 
-# aclrtCntNotifyDestroy
+## aclrtCntNotifyDestroy
 
 ```c
 aclError aclrtCntNotifyDestroy(aclrtCntNotify cntNotify)
@@ -242,8 +242,8 @@ aclError aclrtCntNotifyDestroy(aclrtCntNotify cntNotify)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| cntNotify | 输入 | CntNotify的指针。类型定义请参见[aclrtCntNotify](24_数据类型及其操作接口.md#aclrtCntNotify)。 |
+| cntNotify | 输入 | CntNotify的指针。类型定义请参见[aclrtCntNotify](25_数据类型及其操作接口.md#aclrtCntNotify)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。

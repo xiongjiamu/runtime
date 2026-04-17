@@ -16,9 +16,9 @@ namespace cce {
 namespace runtime {
 
 static constexpr rtSocInfo_t CHIP_NANO_SOC_INFO[] = {
-    {SOC_ASCEND035, CHIP_NANO, ARCH_N350, "Ascend035"},
-    {SOC_ASCEND035A, CHIP_NANO, ARCH_N350, "Ascend035A"},
-    {SOC_ASCEND035B, CHIP_NANO, ARCH_N350, "Ascend035B"},
+    {CHIP_NANO, "Ascend035"},
+    {CHIP_NANO, "Ascend035A"},
+    {CHIP_NANO, "Ascend035B"},
 };
 
 BATCH_REGISTER_SOC_INFO(CHIP_NANO_SOC_INFO, sizeof(CHIP_NANO_SOC_INFO) / sizeof(rtSocInfo_t));
@@ -66,6 +66,7 @@ static constexpr uint32_t CQE_DEPTH = 1024U;
 static const DevProperties CHIP_NANO_PROPERTIES = {
     .engineType = "HWTS",
     .isStars = false,
+    .isStarsV2 = false,
     .pthreadStackSize = PTHREAD_STACK_SIZE,
     .eventWaitTimeout = EventWaitTimeoutType::SET_OP_WAIT_TIMEOUT_CONFIG,
     .tsCount = 1U,
@@ -136,7 +137,7 @@ static const DevProperties CHIP_NANO_PROPERTIES = {
     .checkArchVersionCompatibility = CheckArchVersionCompatibility::Arch_Version_Compat_DEFAULT,
     .dcacheLockMixType = DcacheLockMixType::DCACHE_LOCK_MIX_TYPE_FROM_DEFAULT,
     .kernelFuncType = KernelFuncType::Kernel_FUC_TYPE_OTHER_AICORE,
-    .taskPoolSizeFromMacroValue = false,
+    .taskPoolSizeFromRtsqDepth = false,
     .taskPoolSize = 0U,
     .getTsMemTypeMethod = GetTsMemTypeMethod::GET_TS_MEM_TYPE_JUDGE_FROM_DRIVER,
     .enabledTSNum = ENABLED_TS_NUM_1,
@@ -159,6 +160,22 @@ static const DevProperties CHIP_NANO_PROPERTIES = {
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
     .hostAtomicCapabilities = {},
     .p2pAtomicCapabilities = {},
+    .maxPersistTaskNum = 15000U,
+    .maxSupportTaskNum = 65535U,
+    .stubEventCount = 512U,
+    .maxReportTimeoutCnt = 36,
+    .rtcqDepth = 0U,
+    .baseAicpuStreamId = 1024U,
+    .expandStreamRsvTaskNum = 0U,
+    .expandStreamSqDepthAdapt = 0U,
+    .expandStreamAdditionalSqeNum = 0U,
+    .rsvAicpuStreamNum = 0U,
+    .maxPhysicalStreamNum = 56U,
+    .maxAllocStreamNum = 56U,
+    .rtsqDepth = 4096U,
+    .maxTaskNumPerStream = 1018U,
+    .maxTaskNumPerHugeStream = 0U,
+    .rtsqReservedTaskNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_NANO, CHIP_NANO_PROPERTIES);

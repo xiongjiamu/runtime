@@ -1,4 +1,4 @@
-# 7. Event管理
+﻿# 7. Event管理
 
 本章节描述 CANN Runtime 的 Event 管理接口，用于事件的创建、记录、同步、计时及 IPC 跨进程共享。
 
@@ -26,7 +26,7 @@
 
 <a id="aclrtCreateEvent"></a>
 
-# aclrtCreateEvent
+## aclrtCreateEvent
 
 ```c
 aclError aclrtCreateEvent(aclrtEvent *event)
@@ -50,11 +50,11 @@ aclError aclrtCreateEvent(aclrtEvent *event)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| event | 输出 | Event的指针。类型定义请参见[aclrtEvent](24_数据类型及其操作接口.md#aclrtEvent)。 |
+| event | 输出 | Event的指针。类型定义请参见[aclrtEvent](25_数据类型及其操作接口.md#aclrtEvent)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -78,7 +78,7 @@ aclError aclrtCreateEvent(aclrtEvent *event)
 
 <a id="aclrtCreateEventWithFlag"></a>
 
-# aclrtCreateEventWithFlag
+## aclrtCreateEventWithFlag
 
 ```c
 aclError aclrtCreateEventWithFlag(aclrtEvent *event, uint32_t flag)
@@ -102,12 +102,12 @@ aclError aclrtCreateEventWithFlag(aclrtEvent *event, uint32_t flag)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| event | 输出 | Event的指针。类型定义请参见[aclrtEvent](24_数据类型及其操作接口.md#aclrtEvent)。 |
+| event | 输出 | Event的指针。类型定义请参见[aclrtEvent](25_数据类型及其操作接口.md#aclrtEvent)。 |
 | flag | 输入 | Event指针的flag。<br>当前支持将flag设置为如下宏：<br><br>  - ACL_EVENT_TIME_LINE：使能该bit表示创建的Event需要记录时间戳信息。注意：使能时间戳功能会影响Event相关接口的性能。<br><br><br>  - ACL_EVENT_SYNC：使能该bit表示创建的Event支持多Stream间的同步。<br>  - ACL_EVENT_CAPTURE_STREAM_PROGRESS：使能该bit表示创建的Event用于跟踪stream的任务执行进度。<br>  - ACL_EVENT_EXTERNAL：使能该bit表示创建的Event用于任务捕获场景下的任务更新功能，相关说明请参见[aclmdlRICaptureBegin](15_模型运行实例管理.md#aclmdlRICaptureBegin)。注意：该flag不支持与其他flag进行位或操作。<br>  - ACL_EVENT_DEVICE_USE_ONLY：使能该bit表示创建的Event仅在Device上调用。仅如下型号支持ACL_EVENT_DEVICE_USE_ONLY：<br>Ascend 950PR/Ascend 950DT<br>Atlas A3 训练系列产品/Atlas A3 推理系列产品<br>Atlas A2 训练系列产品/Atlas A2 推理系列产品<br><br><br>宏的定义如下：<br>#define ACL_EVENT_TIME_LINE 0x00000008U<br>#define ACL_EVENT_SYNC 0x00000001U<br>#define ACL_EVENT_CAPTURE_STREAM_PROGRESS 0x00000002U<br>#define ACL_EVENT_EXTERNAL  0x00000020U<br>#define ACL_EVENT_DEVICE_USE_ONLY  0x00000010U |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -129,7 +129,7 @@ aclError aclrtCreateEventWithFlag(aclrtEvent *event, uint32_t flag)
 
 <a id="aclrtCreateEventExWithFlag"></a>
 
-# aclrtCreateEventExWithFlag
+## aclrtCreateEventExWithFlag
 
 ```c
 aclError aclrtCreateEventExWithFlag(aclrtEvent *event, uint32_t flag)
@@ -153,16 +153,16 @@ aclError aclrtCreateEventExWithFlag(aclrtEvent *event, uint32_t flag)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| event | 输出 | Event的指针。类型定义请参见[aclrtEvent](24_数据类型及其操作接口.md#aclrtEvent)。 |
-| flag | 输入 | Event指针的flag。<br>当前支持将flag设置为如下宏：<br><br>  - ACL_EVENT_TIME_LINE：使能该bit表示创建的Event需要记录时间戳信息。注意：使能时间戳功能会影响Event相关接口的性能。<br><br><br>  - ACL_EVENT_SYNC：使能该bit表示创建的Event支持多Stream间的同步。<br>  - ACL_EVENT_CAPTURE_STREAM_PROGRESS：使能该bit表示创建的Event用于跟踪stream的任务执行进度。<br>  - ACL_EVENT_IPC：使能该bit表示创建的Event用于进程间通信，详细说明请参见[aclrtIpcGetEventHandle](#aclrtIpcGetEventHandle)。注意：该flag不支持与其他flag进行位或操作。本flag创建出来的Event不支持在以下接口或场景中使用：[aclrtResetEvent](#aclrtResetEvent)、[aclrtQueryEvent](aclrtQueryEvent（废弃）.md)、[aclrtQueryEventWaitStatus](#aclrtQueryEventWaitStatus)、[aclrtEventElapsedTime](#aclrtEventElapsedTime)、[aclrtEventGetTimestamp](#aclrtEventGetTimestamp)、[aclrtGetEventId](#aclrtGetEventId)、模型捕获场景（参见[aclmdlRICaptureBegin](15_模型运行实例管理.md#aclmdlRICaptureBegin)中的说明），否则返回报错。<br><br><br>宏的定义如下：<br>#define ACL_EVENT_TIME_LINE 0x00000008U<br>#define ACL_EVENT_SYNC 0x00000001U<br>#define ACL_EVENT_CAPTURE_STREAM_PROGRESS 0x00000002U<br>#define ACL_EVENT_IPC 0x00000040U |
+| event | 输出 | Event的指针。类型定义请参见[aclrtEvent](25_数据类型及其操作接口.md#aclrtEvent)。 |
+| flag | 输入 | Event指针的flag。<br>当前支持将flag设置为如下宏：<br><br>  - ACL_EVENT_TIME_LINE：使能该bit表示创建的Event需要记录时间戳信息。注意：使能时间戳功能会影响Event相关接口的性能。<br><br><br>  - ACL_EVENT_SYNC：使能该bit表示创建的Event支持多Stream间的同步。<br>  - ACL_EVENT_CAPTURE_STREAM_PROGRESS：使能该bit表示创建的Event用于跟踪stream的任务执行进度。<br>  - ACL_EVENT_IPC：使能该bit表示创建的Event用于进程间通信，详细说明请参见[aclrtIpcGetEventHandle](#aclrtIpcGetEventHandle)。注意：该flag不支持与其他flag进行位或操作。本flag创建出来的Event不支持在以下接口或场景中使用：[aclrtResetEvent](#aclrtResetEvent)、[aclrtQueryEvent](#aclrtQueryEvent（废弃）)、[aclrtQueryEventWaitStatus](#aclrtQueryEventWaitStatus)、[aclrtEventElapsedTime](#aclrtEventElapsedTime)、[aclrtEventGetTimestamp](#aclrtEventGetTimestamp)、[aclrtGetEventId](#aclrtGetEventId)、模型捕获场景（参见[aclmdlRICaptureBegin](15_模型运行实例管理.md#aclmdlRICaptureBegin)中的说明），否则返回报错。<br><br><br>宏的定义如下：<br>#define ACL_EVENT_TIME_LINE 0x00000008U<br>#define ACL_EVENT_SYNC 0x00000001U<br>#define ACL_EVENT_CAPTURE_STREAM_PROGRESS 0x00000002U<br>#define ACL_EVENT_IPC 0x00000040U |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
-采用本API创建的Event，不支持在以下接口中使用：[aclrtResetEvent](#aclrtResetEvent)、[aclrtQueryEvent](aclrtQueryEvent（废弃）.md)、[aclrtQueryEventWaitStatus](#aclrtQueryEventWaitStatus)，否则返回报错。
+采用本API创建的Event，不支持在以下接口中使用：[aclrtResetEvent](#aclrtResetEvent)、[aclrtQueryEvent](#aclrtQueryEvent（废弃）)、[aclrtQueryEventWaitStatus](#aclrtQueryEventWaitStatus)，否则返回报错。
 
 调用本接口创建Event时，flag为bitmap，支持将flag设置为单个宏、或者对多个宏进行或操作。若flag参数值**不包含**ACL\_EVENT\_SYNC宏，则不支持在[aclrtStreamWaitEvent](#aclrtStreamWaitEvent)接口中使用本接口创建的Event。若flag参数值**包含**ACL\_EVENT\_SYNC宏，并不会实际申请Event资源，只有在调用[aclrtRecordEvent](#aclrtRecordEvent)接口时，才会进行资源申请，因此在调用[aclrtRecordEvent](#aclrtRecordEvent)时，可能会出现线程阻塞，等待Event资源的释放。
 
@@ -182,7 +182,7 @@ aclError aclrtCreateEventExWithFlag(aclrtEvent *event, uint32_t flag)
 
 <a id="aclrtDestroyEvent"></a>
 
-# aclrtDestroyEvent
+## aclrtDestroyEvent
 
 ```c
 aclError aclrtDestroyEvent(aclrtEvent event)
@@ -206,11 +206,11 @@ aclError aclrtDestroyEvent(aclrtEvent event)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| event | 输入 | 待销毁的Event。类型定义请参见[aclrtEvent](24_数据类型及其操作接口.md#aclrtEvent)。 |
+| event | 输入 | 待销毁的Event。类型定义请参见[aclrtEvent](25_数据类型及其操作接口.md#aclrtEvent)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -225,7 +225,7 @@ aclError aclrtDestroyEvent(aclrtEvent event)
 
 <a id="aclrtRecordEvent"></a>
 
-# aclrtRecordEvent
+## aclrtRecordEvent
 
 ```c
 aclError aclrtRecordEvent(aclrtEvent event, aclrtStream stream)
@@ -258,12 +258,12 @@ aclrtRecordEvent接口与aclrtStreamWaitEvent接口配合使用时，主要用�
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| event | 输入 | 待记录的Event。类型定义请参见[aclrtEvent](24_数据类型及其操作接口.md#aclrtEvent)。 |
-| stream | 输入 | 指定Stream。类型定义请参见[aclrtStream](24_数据类型及其操作接口.md#aclrtStream)。<br>多Stream同步等待场景下，例如，Stream2等待Stream1的场景，此处配置为Stream1。 |
+| event | 输入 | 待记录的Event。类型定义请参见[aclrtEvent](25_数据类型及其操作接口.md#aclrtEvent)。 |
+| stream | 输入 | 指定Stream。类型定义请参见[aclrtStream](25_数据类型及其操作接口.md#aclrtStream)。<br>多Stream同步等待场景下，例如，Stream2等待Stream1的场景，此处配置为Stream1。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -274,7 +274,7 @@ aclrtRecordEvent接口与aclrtStreamWaitEvent接口配合使用时，主要用�
 
 <a id="aclrtResetEvent"></a>
 
-# aclrtResetEvent
+## aclrtResetEvent
 
 ```c
 aclError aclrtResetEvent(aclrtEvent event, aclrtStream stream)
@@ -300,18 +300,18 @@ aclError aclrtResetEvent(aclrtEvent event, aclrtStream stream)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| event | 输入 | 待复位的Event。类型定义请参见[aclrtEvent](24_数据类型及其操作接口.md#aclrtEvent)。 |
-| stream | 输入 | 指定Stream。类型定义请参见[aclrtStream](24_数据类型及其操作接口.md#aclrtStream)。<br>多个Stream间任务同步的场景，例如，Stream2中的任务依赖Stream1中的任务时，此处配置为Stream2。 |
+| event | 输入 | 待复位的Event。类型定义请参见[aclrtEvent](25_数据类型及其操作接口.md#aclrtEvent)。 |
+| stream | 输入 | 指定Stream。类型定义请参见[aclrtStream](25_数据类型及其操作接口.md#aclrtStream)。<br>多个Stream间任务同步的场景，例如，Stream2中的任务依赖Stream1中的任务时，此处配置为Stream2。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
 仅支持复位由[aclrtCreateEventWithFlag](#aclrtCreateEventWithFlag)接口创建的、带有ACL\_EVENT\_SYNC标志的Event。
 
-**注意，**在多个Stream中的任务需要等待同一个Event的情况下，不建议使用调用此接口来复位Event。如图所示，如果在stream2中的aclrtStreamWaitEvent接口之后调用aclrtResetEvent接口，Event将被复位，这会导致stream3中的aclrtStreamWaitEvent接口无法成功。
+**注意** ，在多个Stream中的任务需要等待同一个Event的情况下，不建议使用调用此接口来复位Event。如图所示，如果在stream2中的aclrtStreamWaitEvent接口之后调用aclrtResetEvent接口，Event将被复位，这会导致stream3中的aclrtStreamWaitEvent接口无法成功。
 
 ![](figures/Device-Context-Stream之间的关系-1.png)
 
@@ -324,7 +324,7 @@ aclError aclrtResetEvent(aclrtEvent event, aclrtStream stream)
 
 <a id="aclrtQueryEvent（废弃）"></a>
 
-# aclrtQueryEvent（废弃）
+## aclrtQueryEvent（废弃）
 
 ```c
 aclError aclrtQueryEvent(aclrtEvent event, aclrtEventStatus *status)
@@ -350,12 +350,12 @@ aclError aclrtQueryEvent(aclrtEvent event, aclrtEventStatus *status)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| event | 输入 | 指定待查询的Event。类型定义请参见[aclrtEvent](24_数据类型及其操作接口.md#aclrtEvent)。 |
-| status | 输出 | Event状态的指针。类型定义请参见[aclrtEventStatus](24_数据类型及其操作接口.md#aclrtEventStatus)。 |
+| event | 输入 | 指定待查询的Event。类型定义请参见[aclrtEvent](25_数据类型及其操作接口.md#aclrtEvent)。 |
+| status | 输出 | Event状态的指针。类型定义请参见[aclrtEventStatus](25_数据类型及其操作接口.md#aclrtEventStatus)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -366,7 +366,7 @@ aclError aclrtQueryEvent(aclrtEvent event, aclrtEventStatus *status)
 
 <a id="aclrtQueryEventStatus"></a>
 
-# aclrtQueryEventStatus
+## aclrtQueryEventStatus
 
 ```c
 aclError aclrtQueryEventStatus(aclrtEvent event, aclrtEventRecordedStatus *status)
@@ -390,12 +390,12 @@ aclError aclrtQueryEventStatus(aclrtEvent event, aclrtEventRecordedStatus *statu
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| event | 输入 | 指定待查询的Event。类型定义请参见[aclrtEvent](24_数据类型及其操作接口.md#aclrtEvent)。 |
-| status | 输出 | Event状态的指针。类型定义请参见[aclrtEventRecordedStatus](24_数据类型及其操作接口.md#aclrtEventRecordedStatus)。<br>如果该Event捕获的所有任务都已经执行完成则返回ACL_EVENT_RECORDED_STATUS_COMPLETE，如果有任何一个任务未执行完成则返回ACL_EVENT_RECORDED_STATUS_NOT_READY。 |
+| event | 输入 | 指定待查询的Event。类型定义请参见[aclrtEvent](25_数据类型及其操作接口.md#aclrtEvent)。 |
+| status | 输出 | Event状态的指针。类型定义请参见[aclrtEventRecordedStatus](25_数据类型及其操作接口.md#aclrtEventRecordedStatus)。<br>如果该Event捕获的所有任务都已经执行完成则返回ACL_EVENT_RECORDED_STATUS_COMPLETE，如果有任何一个任务未执行完成则返回ACL_EVENT_RECORDED_STATUS_NOT_READY。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -410,7 +410,7 @@ aclError aclrtQueryEventStatus(aclrtEvent event, aclrtEventRecordedStatus *statu
 
 <a id="aclrtQueryEventWaitStatus"></a>
 
-# aclrtQueryEventWaitStatus
+## aclrtQueryEventWaitStatus
 
 ```c
 aclError aclrtQueryEventWaitStatus(aclrtEvent event, aclrtEventWaitStatus *status)
@@ -434,12 +434,12 @@ aclError aclrtQueryEventWaitStatus(aclrtEvent event, aclrtEventWaitStatus *statu
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| event | 输入 | 指定待查询的Event。类型定义请参见[aclrtEvent](24_数据类型及其操作接口.md#aclrtEvent)。 |
-| status | 输出 | Event状态的指针。类型定义请参见[aclrtEventWaitStatus](24_数据类型及其操作接口.md#aclrtEventWaitStatus)。 |
+| event | 输入 | 指定待查询的Event。类型定义请参见[aclrtEvent](25_数据类型及其操作接口.md#aclrtEvent)。 |
+| status | 输出 | Event状态的指针。类型定义请参见[aclrtEventWaitStatus](25_数据类型及其操作接口.md#aclrtEventWaitStatus)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -454,7 +454,7 @@ aclError aclrtQueryEventWaitStatus(aclrtEvent event, aclrtEventWaitStatus *statu
 
 <a id="aclrtSynchronizeEvent"></a>
 
-# aclrtSynchronizeEvent
+## aclrtSynchronizeEvent
 
 ```c
 aclError aclrtSynchronizeEvent(aclrtEvent event)
@@ -478,11 +478,11 @@ aclError aclrtSynchronizeEvent(aclrtEvent event)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| event | 输入 | 需等待的Event。类型定义请参见[aclrtEvent](24_数据类型及其操作接口.md#aclrtEvent)。 |
+| event | 输入 | 需等待的Event。类型定义请参见[aclrtEvent](25_数据类型及其操作接口.md#aclrtEvent)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -493,7 +493,7 @@ aclError aclrtSynchronizeEvent(aclrtEvent event)
 
 <a id="aclrtSynchronizeEventWithTimeout"></a>
 
-# aclrtSynchronizeEventWithTimeout
+## aclrtSynchronizeEventWithTimeout
 
 ```c
 aclError aclrtSynchronizeEventWithTimeout(aclrtEvent event, int32_t timeout)
@@ -517,12 +517,12 @@ aclError aclrtSynchronizeEventWithTimeout(aclrtEvent event, int32_t timeout)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| event | 输入 | 需等待的Event。类型定义请参见[aclrtEvent](24_数据类型及其操作接口.md#aclrtEvent)。 |
+| event | 输入 | 需等待的Event。类型定义请参见[aclrtEvent](25_数据类型及其操作接口.md#aclrtEvent)。 |
 | timeout | 输入 | 接口的超时时间。<br>取值说明如下：<br><br>  - -1：表示永久等待，和接口[aclrtSynchronizeEvent](#aclrtSynchronizeEvent)功能一样。<br>  - >0：配置具体的超时时间，单位是毫秒。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -533,7 +533,7 @@ aclError aclrtSynchronizeEventWithTimeout(aclrtEvent event, int32_t timeout)
 
 <a id="aclrtEventElapsedTime"></a>
 
-# aclrtEventElapsedTime
+## aclrtEventElapsedTime
 
 ```c
 aclError aclrtEventElapsedTime(float *ms, aclrtEvent startEvent, aclrtEvent endEvent)
@@ -560,12 +560,12 @@ aclError aclrtEventElapsedTime(float *ms, aclrtEvent startEvent, aclrtEvent endE
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
 | ms | 输出 | 表示两个Event之间耗时的指针，单位为毫秒。 |
-| startEvent | 输入 | 起始Event。类型定义请参见[aclrtEvent](24_数据类型及其操作接口.md#aclrtEvent)。 |
-| endEvent | 输入 | 结尾Event。类型定义请参见[aclrtEvent](24_数据类型及其操作接口.md#aclrtEvent)。 |
+| startEvent | 输入 | 起始Event。类型定义请参见[aclrtEvent](25_数据类型及其操作接口.md#aclrtEvent)。 |
+| endEvent | 输入 | 结尾Event。类型定义请参见[aclrtEvent](25_数据类型及其操作接口.md#aclrtEvent)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -576,7 +576,7 @@ aclError aclrtEventElapsedTime(float *ms, aclrtEvent startEvent, aclrtEvent endE
 
 <a id="aclrtStreamWaitEvent"></a>
 
-# aclrtStreamWaitEvent
+## aclrtStreamWaitEvent
 
 ```c
 aclError aclrtStreamWaitEvent(aclrtStream stream, aclrtEvent event)
@@ -602,12 +602,12 @@ aclError aclrtStreamWaitEvent(aclrtStream stream, aclrtEvent event)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| stream | 输入 | 指定Stream。类型定义请参见[aclrtStream](24_数据类型及其操作接口.md#aclrtStream)。<br>多Stream同步等待场景下，例如，Stream2等待Stream1的场景，此处配置为Stream2。 |
-| event | 输入 | 需等待的Event。类型定义请参见[aclrtEvent](24_数据类型及其操作接口.md#aclrtEvent)。 |
+| stream | 输入 | 指定Stream。类型定义请参见[aclrtStream](25_数据类型及其操作接口.md#aclrtStream)。<br>多Stream同步等待场景下，例如，Stream2等待Stream1的场景，此处配置为Stream2。 |
+| event | 输入 | 需等待的Event。类型定义请参见[aclrtEvent](25_数据类型及其操作接口.md#aclrtEvent)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -622,7 +622,7 @@ aclError aclrtStreamWaitEvent(aclrtStream stream, aclrtEvent event)
 
 <a id="aclrtStreamWaitEventWithTimeout"></a>
 
-# aclrtStreamWaitEventWithTimeout
+## aclrtStreamWaitEventWithTimeout
 
 ```c
 aclError aclrtStreamWaitEventWithTimeout(aclrtStream stream, aclrtEvent event, int32_t timeout)
@@ -646,13 +646,13 @@ aclError aclrtStreamWaitEventWithTimeout(aclrtStream stream, aclrtEvent event, i
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| stream | 输入 | 指定Stream。类型定义请参见[aclrtStream](24_数据类型及其操作接口.md#aclrtStream)。<br>多Stream同步等待场景下，例如，Stream2等待Stream1的场景，此处配置为Stream2。 |
-| event | 输入 | 需等待的Event。类型定义请参见[aclrtEvent](24_数据类型及其操作接口.md#aclrtEvent)。 |
+| stream | 输入 | 指定Stream。类型定义请参见[aclrtStream](25_数据类型及其操作接口.md#aclrtStream)。<br>多Stream同步等待场景下，例如，Stream2等待Stream1的场景，此处配置为Stream2。 |
+| event | 输入 | 需等待的Event。类型定义请参见[aclrtEvent](25_数据类型及其操作接口.md#aclrtEvent)。 |
 | timeout | 输入 | 超时时间。<br>取值>0，用于配置具体的超时时间，单位是毫秒。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -663,7 +663,7 @@ aclError aclrtStreamWaitEventWithTimeout(aclrtStream stream, aclrtEvent event, i
 
 <a id="aclrtSetOpWaitTimeout"></a>
 
-# aclrtSetOpWaitTimeout
+## aclrtSetOpWaitTimeout
 
 ```c
 aclError aclrtSetOpWaitTimeout(uint32_t timeout)
@@ -693,7 +693,7 @@ aclError aclrtSetOpWaitTimeout(uint32_t timeout)
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -708,7 +708,7 @@ aclError aclrtSetOpWaitTimeout(uint32_t timeout)
 
 <a id="aclrtEventGetTimestamp"></a>
 
-# aclrtEventGetTimestamp
+## aclrtEventGetTimestamp
 
 ```c
 aclError aclrtEventGetTimestamp(aclrtEvent event, uint64_t *timestamp)
@@ -734,12 +734,12 @@ aclError aclrtEventGetTimestamp(aclrtEvent event, uint64_t *timestamp)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| event | 输入 | 查询的Event。类型定义请参见[aclrtEvent](24_数据类型及其操作接口.md#aclrtEvent)。 |
+| event | 输入 | 查询的Event。类型定义请参见[aclrtEvent](25_数据类型及其操作接口.md#aclrtEvent)。 |
 | timestamp | 输出 | Event执行结束的时间点，单位为微秒。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -750,7 +750,7 @@ aclError aclrtEventGetTimestamp(aclrtEvent event, uint64_t *timestamp)
 
 <a id="aclrtGetEventId"></a>
 
-# aclrtGetEventId
+## aclrtGetEventId
 
 ```c
 aclError aclrtGetEventId(aclrtEvent event, uint32_t *eventId)
@@ -774,12 +774,12 @@ aclError aclrtGetEventId(aclrtEvent event, uint32_t *eventId)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| event | 输入 | 指定要查询的Event。类型定义请参见[aclrtEvent](24_数据类型及其操作接口.md#aclrtEvent)。 |
+| event | 输入 | 指定要查询的Event。类型定义请参见[aclrtEvent](25_数据类型及其操作接口.md#aclrtEvent)。 |
 | eventId | 输出 | Event ID。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -790,7 +790,7 @@ aclError aclrtGetEventId(aclrtEvent event, uint32_t *eventId)
 
 <a id="aclrtGetEventAvailNum"></a>
 
-# aclrtGetEventAvailNum
+## aclrtGetEventAvailNum
 
 ```c
 aclError aclrtGetEventAvailNum(uint32_t *eventCount)
@@ -818,7 +818,7 @@ aclError aclrtGetEventAvailNum(uint32_t *eventCount)
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -829,7 +829,7 @@ aclError aclrtGetEventAvailNum(uint32_t *eventCount)
 
 <a id="aclrtIpcGetEventHandle"></a>
 
-# aclrtIpcGetEventHandle
+## aclrtIpcGetEventHandle
 
 ```c
 aclError aclrtIpcGetEventHandle(aclrtEvent event, aclrtIpcEventHandle *handle)
@@ -850,6 +850,8 @@ aclError aclrtIpcGetEventHandle(aclrtEvent event, aclrtIpcEventHandle *handle)
 
 **本接口需与以下其它关键接口配合使用**，此处以A进程、B进程为例：
 
+<a id="li288673614297"></a>
+<a id="li288673614297"></a>
 1.  A进程中：
     1.  调用[aclrtCreateEventExWithFlag](#aclrtCreateEventExWithFlag)接口创建flag为ACL\_EVENT\_IPC的Event。
     2.  调用aclrtIpcGetEventHandle接口获取用于进程间通信的Event句柄。
@@ -865,12 +867,12 @@ aclError aclrtIpcGetEventHandle(aclrtEvent event, aclrtIpcEventHandle *handle)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| event | 输入 | 指定Event。类型定义请参见[aclrtEvent](24_数据类型及其操作接口.md#aclrtEvent)。<br>仅支持通过[aclrtCreateEventExWithFlag](#aclrtCreateEventExWithFlag)接口创建的、flag为ACL_EVENT_IPC的Event。 |
-| handle | 输出 | 进程间通信的Event句柄。类型定义请参见[aclrtIpcEventHandle](24_数据类型及其操作接口.md#aclrtIpcEventHandle)。 |
+| event | 输入 | 指定Event。类型定义请参见[aclrtEvent](25_数据类型及其操作接口.md#aclrtEvent)。<br>仅支持通过[aclrtCreateEventExWithFlag](#aclrtCreateEventExWithFlag)接口创建的、flag为ACL_EVENT_IPC的Event。 |
+| handle | 输出 | 进程间通信的Event句柄。类型定义请参见[aclrtIpcEventHandle](25_数据类型及其操作接口.md#aclrtIpcEventHandle)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -881,7 +883,7 @@ aclError aclrtIpcGetEventHandle(aclrtEvent event, aclrtIpcEventHandle *handle)
 
 <a id="aclrtIpcOpenEventHandle"></a>
 
-# aclrtIpcOpenEventHandle
+## aclrtIpcOpenEventHandle
 
 ```c
 aclError aclrtIpcOpenEventHandle(aclrtIpcEventHandle handle, aclrtEvent *event)
@@ -907,9 +909,10 @@ aclError aclrtIpcOpenEventHandle(aclrtIpcEventHandle handle, aclrtEvent *event)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| handle | 输入 | Event句柄。类型定义请参见[aclrtIpcEventHandle](24_数据类型及其操作接口.md#aclrtIpcEventHandle)。<br>必须先调用[aclrtIpcGetEventHandle](#aclrtIpcGetEventHandle)接口获取指定Event的句柄，再作为入参传入。 |
-| event | 输出 | Event指针。类型定义请参见[aclrtEvent](24_数据类型及其操作接口.md#aclrtEvent)。 |
+| handle | 输入 | Event句柄。类型定义请参见[aclrtIpcEventHandle](25_数据类型及其操作接口.md#aclrtIpcEventHandle)。<br>必须先调用[aclrtIpcGetEventHandle](#aclrtIpcGetEventHandle)接口获取指定Event的句柄，再作为入参传入。 |
+| event | 输出 | Event指针。类型定义请参见[aclrtEvent](25_数据类型及其操作接口.md#aclrtEvent)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
+

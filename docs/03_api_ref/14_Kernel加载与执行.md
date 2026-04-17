@@ -1,6 +1,42 @@
-# 14. Kernel加载与执行
+﻿# 14. Kernel加载与执行
 
 本章节描述 CANN Runtime 的 Kernel 加载与执行接口，包括二进制加载、函数获取、参数组装及 Kernel 启动。
+
+---
+
+- [概念及使用说明](#概念及使用说明)
+- [`aclError aclrtBinaryLoadFromFile(const char* binPath, aclrtBinaryLoadOptions *options, aclrtBinHandle *binHandle)`](#aclrtBinaryLoadFromFile)：从文件加载并解析算子二进制文件，输出指向算子二进制的binHandle。
+- [`aclError aclrtBinaryLoadFromData(const void *data, size_t length, const aclrtBinaryLoadOptions *options, aclrtBinHandle *binHandle)`](#aclrtBinaryLoadFromData)：从内存加载并解析算子二进制数据，输出指向算子二进制的binHandle。
+- [`aclError aclrtBinaryGetFunction(const aclrtBinHandle binHandle, const char *kernelName, aclrtFuncHandle *funcHandle)`](#aclrtBinaryGetFunction)：根据核函数名称，查找到对应的核函数，并使用funcHandle表达。
+- [`aclError aclrtBinaryGetFunctionByEntry(aclrtBinHandle binHandle, uint64_t funcEntry, aclrtFuncHandle *funcHandle)`](#aclrtBinaryGetFunctionByEntry)：根据Function Entry获取核函数句柄。
+- [`aclError aclrtBinaryGetDevAddress(const aclrtBinHandle binHandle, void **binAddr, size_t *binSize)`](#aclrtBinaryGetDevAddress)：获取算子二进制数据在Device上的内存地址及内存大小。
+- [`aclError aclrtBinarySetExceptionCallback(aclrtBinHandle binHandle, aclrtOpExceptionCallback callback, void *userData)`](#aclrtBinarySetExceptionCallback)：调用本接口注册回调函数。若多次设置回调函数，以最后一次设置为准。
+- [`aclError aclrtGetArgsFromExceptionInfo(const aclrtExceptionInfo *info, void **devArgsPtr, uint32_t *devArgsLen)`](#aclrtGetArgsFromExceptionInfo)：从aclrtExceptionInfo异常信息中获取用户下发算子执行任务时的参数。
+- [`aclError aclrtGetFuncHandleFromExceptionInfo(const aclrtExceptionInfo *info, aclrtFuncHandle *func)`](#aclrtGetFuncHandleFromExceptionInfo)：从aclrtExceptionInfo异常信息中获取核函数句柄。
+- [`aclError aclrtGetFunctionAddr(aclrtFuncHandle funcHandle, void **aicAddr, void **aivAddr)`](#aclrtGetFunctionAddr)：根据核函数句柄获取Device侧算子起始地址。
+- [`aclError aclrtGetFunctionSize(aclrtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize)`](#aclrtGetFunctionSize)：根据核函数句柄获取核函数代码段的大小。
+- [`aclError aclrtGetFunctionName(aclrtFuncHandle funcHandle, uint32_t maxLen, char *name)`](#aclrtGetFunctionName)：根据核函数句柄获取核函数名称。
+- [`aclError aclrtGetFunctionAttribute(aclrtFuncHandle funcHandle, aclrtFuncAttribute attrType, int64_t *attrValue)`](#aclrtGetFunctionAttribute)：根据核函数句柄获取核函数属性信息。
+- [`aclError aclrtGetHardwareSyncAddr(void **addr)`](#aclrtGetHardwareSyncAddr)：获取Cube Core、Vector Core之间的同步地址。
+- [`aclError aclrtRegisterCpuFunc(const aclrtBinHandle handle, const char *funcName, const char *kernelName, aclrtFuncHandle *funcHandle)`](#aclrtRegisterCpuFunc)：若使用[aclrtBinaryLoadFromData](#aclrtBinaryLoadFromData)接口加载AI CPU算子二进制数据，还需配合使用本接口注册AI CPU算子信息，得到对应的funcHandle。
+- [`aclError aclrtKernelArgsInit(aclrtFuncHandle funcHandle, aclrtArgsHandle *argsHandle)`](#aclrtKernelArgsInit)：根据核函数句柄初始化参数列表，并获取标识参数列表的句柄。
+- [`aclError aclrtKernelArgsInitByUserMem(aclrtFuncHandle funcHandle, aclrtArgsHandle argsHandle, void *userHostMem, size_t actualArgsSize)`](#aclrtKernelArgsInitByUserMem)：根据核函数句柄初始化参数列表，并获取标识参数列表的句柄。
+- [`aclError aclrtKernelArgsGetMemSize(aclrtFuncHandle funcHandle, size_t userArgsSize, size_t *actualArgsSize)`](#aclrtKernelArgsGetMemSize)：获取Kernel Launch时参数列表所需内存的实际大小。
+- [`aclError aclrtKernelArgsGetHandleMemSize(aclrtFuncHandle funcHandle, size_t *memSize)`](#aclrtKernelArgsGetHandleMemSize)：获取参数列表句柄占用的内存大小。
+- [`aclError aclrtKernelArgsAppend(aclrtArgsHandle argsHandle, void *param, size_t paramSize, aclrtParamHandle *paramHandle)`](#aclrtKernelArgsAppend)：调用本接口将用户设置的参数值追加拷贝到argsHandle指向的参数数据区域。若参数列表中有多个参数，则需按顺序追加参数。
+- [`aclError aclrtKernelArgsAppendPlaceHolder(aclrtArgsHandle argsHandle, aclrtParamHandle *paramHandle)`](#aclrtKernelArgsAppendPlaceHolder)：对于placeholder参数，调用本接口先占位，返回的是paramHandle占位符。
+- [`aclError aclrtKernelArgsGetPlaceHolderBuffer(aclrtArgsHandle argsHandle, aclrtParamHandle paramHandle, size_t dataSize, void **bufferAddr)`](#aclrtKernelArgsGetPlaceHolderBuffer)：根据用户指定的内存大小，获取paramHandle占位符指向的内存地址。
+- [`aclError aclrtKernelArgsParaUpdate(aclrtArgsHandle argsHandle, aclrtParamHandle paramHandle, void *param, size_t paramSize)`](#aclrtKernelArgsParaUpdate)：通过aclrtKernelArgsAppend接口追加的参数，可调用本接口更新参数值。
+- [`aclError aclrtKernelArgsFinalize(aclrtArgsHandle argsHandle)`](#aclrtKernelArgsFinalize)：在所有参数追加完成后，调用本接口以标识参数组装完毕。
+- [`aclError aclrtLaunchKernel(aclrtFuncHandle funcHandle, uint32_t numBlocks, const void *argsData, size_t argsSize, aclrtStream stream)`](#aclrtLaunchKernel)：启动对应算子的计算任务，异步接口。此处的算子为使用Ascend C语言开发的自定义算子。
+- [`aclError aclrtLaunchKernelV2(aclrtFuncHandle funcHandle, uint32_t numBlocks, const void *argsData, size_t argsSize, aclrtLaunchKernelCfg *cfg, aclrtStream stream)`](#aclrtLaunchKernelV2)：指定任务下发的配置信息，并启动对应算子的计算任务。异步接口。
+- [`aclError aclrtLaunchKernelWithConfig(aclrtFuncHandle funcHandle, uint32_t numBlocks, aclrtStream stream, aclrtLaunchKernelCfg *cfg, aclrtArgsHandle argsHandle, void *reserve)`](#aclrtLaunchKernelWithConfig)：指定任务下发的配置信息，并启动对应算子的计算任务。异步接口。
+- [`aclError aclrtLaunchKernelWithHostArgs(aclrtFuncHandle funcHandle, uint32_t numBlocks, aclrtStream stream, aclrtLaunchKernelCfg *cfg, void *hostArgs, size_t argsSize, aclrtPlaceHolderInfo *placeHolderArray, size_t placeHolderNum)`](#aclrtLaunchKernelWithHostArgs)：指定任务下发的配置信息，并启动对应算子的计算任务。异步接口。
+- [`aclrtBinary aclrtCreateBinary(const void *data, size_t dataLen)`](#aclrtCreateBinary)：创建aclrtBinary类型的数据，该数据类型用于描述算子二进制信息。此处的算子为使用Ascend C语言开发的自定义算子。
+- [`aclError aclrtDestroyBinary(aclrtBinary binary)`](#aclrtDestroyBinary)：销毁通过[aclrtCreateBinary](#aclrtCreateBinary)接口创建的aclrtBinary类型的数据。
+- [`aclError aclrtBinaryLoad(const aclrtBinary binary, aclrtBinHandle *binHandle)`](#aclrtBinaryLoad)：解析、加载算子二进制文件，输出指向算子二进制的binHandle，同时将算子二进制文件数据拷贝至当前Context对应的Device上。
+- [`aclError aclrtBinaryUnLoad(aclrtBinHandle binHandle)`](#aclrtBinaryUnLoad)：删除binHandle指向的算子二进制数据，同时也删除加载算子二进制文件时拷贝到Device上的算子二进制数据。
+- [`aclError aclrtFunctionGetBinary(const aclrtFuncHandle funcHandle, aclrtBinHandle *binHandle)`](#aclrtFunctionGetBinary)：根据核函数句柄获取算子二进制句柄。
 
 ## 概念及使用说明
 
@@ -61,45 +97,9 @@
 8.  释放运行时资源，包括调用[aclrtDestroyStream](06_Stream管理.md#aclrtDestroyStream)接口释放Stream、调用[aclrtResetDevice](04_Device管理.md#aclrtResetDevice)接口释放Device上的资源。
 9.  调用[aclFinalize](02_初始化与去初始化.md#aclFinalize)接口去初始化。
 
----
-
-- [`aclError aclrtBinaryLoadFromFile(const char* binPath, aclrtBinaryLoadOptions *options, aclrtBinHandle *binHandle)`](#aclrtBinaryLoadFromFile)：从文件加载并解析算子二进制文件，输出指向算子二进制的binHandle。
-- [`aclError aclrtBinaryLoadFromData(const void *data, size_t length, const aclrtBinaryLoadOptions *options, aclrtBinHandle *binHandle)`](#aclrtBinaryLoadFromData)：从内存加载并解析算子二进制数据，输出指向算子二进制的binHandle。
-- [`aclError aclrtBinaryGetFunction(const aclrtBinHandle binHandle, const char *kernelName, aclrtFuncHandle *funcHandle)`](#aclrtBinaryGetFunction)：根据核函数名称，查找到对应的核函数，并使用funcHandle表达。
-- [`aclError aclrtBinaryGetFunctionByEntry(aclrtBinHandle binHandle, uint64_t funcEntry, aclrtFuncHandle *funcHandle)`](#aclrtBinaryGetFunctionByEntry)：根据Function Entry获取核函数句柄。
-- [`aclError aclrtBinaryGetDevAddress(const aclrtBinHandle binHandle, void **binAddr, size_t *binSize)`](#aclrtBinaryGetDevAddress)：获取算子二进制数据在Device上的内存地址及内存大小。
-- [`aclError aclrtBinarySetExceptionCallback(aclrtBinHandle binHandle, aclrtOpExceptionCallback callback, void *userData)`](#aclrtBinarySetExceptionCallback)：调用本接口注册回调函数。若多次设置回调函数，以最后一次设置为准。
-- [`aclError aclrtGetArgsFromExceptionInfo(const aclrtExceptionInfo *info, void **devArgsPtr, uint32_t *devArgsLen)`](#aclrtGetArgsFromExceptionInfo)：从aclrtExceptionInfo异常信息中获取用户下发算子执行任务时的参数。
-- [`aclError aclrtGetFuncHandleFromExceptionInfo(const aclrtExceptionInfo *info, aclrtFuncHandle *func)`](#aclrtGetFuncHandleFromExceptionInfo)：从aclrtExceptionInfo异常信息中获取核函数句柄。
-- [`aclError aclrtGetFunctionAddr(aclrtFuncHandle funcHandle, void **aicAddr, void **aivAddr)`](#aclrtGetFunctionAddr)：根据核函数句柄获取Device侧算子起始地址。
-- [`aclError aclrtGetFunctionSize(aclrtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize)`](#aclrtGetFunctionSize)：根据核函数句柄获取核函数代码段的大小。
-- [`aclError aclrtGetFunctionName(aclrtFuncHandle funcHandle, uint32_t maxLen, char *name)`](#aclrtGetFunctionName)：根据核函数句柄获取核函数名称。
-- [`aclError aclrtGetFunctionAttribute(aclrtFuncHandle funcHandle, aclrtFuncAttribute attrType, int64_t *attrValue)`](#aclrtGetFunctionAttribute)：根据核函数句柄获取核函数属性信息。
-- [`aclError aclrtGetHardwareSyncAddr(void **addr)`](#aclrtGetHardwareSyncAddr)：获取Cube Core、Vector Core之间的同步地址。
-- [`aclError aclrtRegisterCpuFunc(const aclrtBinHandle handle, const char *funcName, const char *kernelName, aclrtFuncHandle *funcHandle)`](#aclrtRegisterCpuFunc)：若使用[aclrtBinaryLoadFromData](#aclrtBinaryLoadFromData)接口加载AI CPU算子二进制数据，还需配合使用本接口注册AI CPU算子信息，得到对应的funcHandle。
-- [`aclError aclrtKernelArgsInit(aclrtFuncHandle funcHandle, aclrtArgsHandle *argsHandle)`](#aclrtKernelArgsInit)：根据核函数句柄初始化参数列表，并获取标识参数列表的句柄。
-- [`aclError aclrtKernelArgsInitByUserMem(aclrtFuncHandle funcHandle, aclrtArgsHandle argsHandle, void *userHostMem, size_t actualArgsSize)`](#aclrtKernelArgsInitByUserMem)：根据核函数句柄初始化参数列表，并获取标识参数列表的句柄。
-- [`aclError aclrtKernelArgsGetMemSize(aclrtFuncHandle funcHandle, size_t userArgsSize, size_t *actualArgsSize)`](#aclrtKernelArgsGetMemSize)：获取Kernel Launch时参数列表所需内存的实际大小。
-- [`aclError aclrtKernelArgsGetHandleMemSize(aclrtFuncHandle funcHandle, size_t *memSize)`](#aclrtKernelArgsGetHandleMemSize)：获取参数列表句柄占用的内存大小。
-- [`aclError aclrtKernelArgsAppend(aclrtArgsHandle argsHandle, void *param, size_t paramSize, aclrtParamHandle *paramHandle)`](#aclrtKernelArgsAppend)：调用本接口将用户设置的参数值追加拷贝到argsHandle指向的参数数据区域。若参数列表中有多个参数，则需按顺序追加参数。
-- [`aclError aclrtKernelArgsAppendPlaceHolder(aclrtArgsHandle argsHandle, aclrtParamHandle *paramHandle)`](#aclrtKernelArgsAppendPlaceHolder)：对于placeholder参数，调用本接口先占位，返回的是paramHandle占位符。
-- [`aclError aclrtKernelArgsGetPlaceHolderBuffer(aclrtArgsHandle argsHandle, aclrtParamHandle paramHandle, size_t dataSize, void **bufferAddr)`](#aclrtKernelArgsGetPlaceHolderBuffer)：根据用户指定的内存大小，获取paramHandle占位符指向的内存地址。
-- [`aclError aclrtKernelArgsParaUpdate(aclrtArgsHandle argsHandle, aclrtParamHandle paramHandle, void *param, size_t paramSize)`](#aclrtKernelArgsParaUpdate)：通过aclrtKernelArgsAppend接口追加的参数，可调用本接口更新参数值。
-- [`aclError aclrtKernelArgsFinalize(aclrtArgsHandle argsHandle)`](#aclrtKernelArgsFinalize)：在所有参数追加完成后，调用本接口以标识参数组装完毕。
-- [`aclError aclrtLaunchKernel(aclrtFuncHandle funcHandle, uint32_t numBlocks, const void *argsData, size_t argsSize, aclrtStream stream)`](#aclrtLaunchKernel)：启动对应算子的计算任务，异步接口。此处的算子为使用Ascend C语言开发的自定义算子。
-- [`aclError aclrtLaunchKernelV2(aclrtFuncHandle funcHandle, uint32_t numBlocks, const void *argsData, size_t argsSize, aclrtLaunchKernelCfg *cfg, aclrtStream stream)`](#aclrtLaunchKernelV2)：指定任务下发的配置信息，并启动对应算子的计算任务。异步接口。
-- [`aclError aclrtLaunchKernelWithConfig(aclrtFuncHandle funcHandle, uint32_t numBlocks, aclrtStream stream, aclrtLaunchKernelCfg *cfg, aclrtArgsHandle argsHandle, void *reserve)`](#aclrtLaunchKernelWithConfig)：指定任务下发的配置信息，并启动对应算子的计算任务。异步接口。
-- [`aclError aclrtLaunchKernelWithHostArgs(aclrtFuncHandle funcHandle, uint32_t numBlocks, aclrtStream stream, aclrtLaunchKernelCfg *cfg, void *hostArgs, size_t argsSize, aclrtPlaceHolderInfo *placeHolderArray, size_t placeHolderNum)`](#aclrtLaunchKernelWithHostArgs)：指定任务下发的配置信息，并启动对应算子的计算任务。异步接口。
-- [`aclrtBinary aclrtCreateBinary(const void *data, size_t dataLen)`](#aclrtCreateBinary)：创建aclrtBinary类型的数据，该数据类型用于描述算子二进制信息。此处的算子为使用Ascend C语言开发的自定义算子。
-- [`aclError aclrtDestroyBinary(aclrtBinary binary)`](#aclrtDestroyBinary)：销毁通过[aclrtCreateBinary](#aclrtCreateBinary)接口创建的aclrtBinary类型的数据。
-- [`aclError aclrtBinaryLoad(const aclrtBinary binary, aclrtBinHandle *binHandle)`](#aclrtBinaryLoad)：解析、加载算子二进制文件，输出指向算子二进制的binHandle，同时将算子二进制文件数据拷贝至当前Context对应的Device上。
-- [`aclError aclrtBinaryUnLoad(aclrtBinHandle binHandle)`](#aclrtBinaryUnLoad)：删除binHandle指向的算子二进制数据，同时也删除加载算子二进制文件时拷贝到Device上的算子二进制数据。
-- [`aclError aclrtFunctionGetBinary(const aclrtFuncHandle funcHandle, aclrtBinHandle *binHandle)`](#aclrtFunctionGetBinary)：根据核函数句柄获取算子二进制句柄。
-
-
 <a id="aclrtBinaryLoadFromFile"></a>
 
-# aclrtBinaryLoadFromFile
+## aclrtBinaryLoadFromFile
 
 ```c
 aclError aclrtBinaryLoadFromFile(const char* binPath, aclrtBinaryLoadOptions *options, aclrtBinHandle *binHandle)
@@ -126,12 +126,12 @@ aclError aclrtBinaryLoadFromFile(const char* binPath, aclrtBinaryLoadOptions *op
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
 | binPath | 输入 | 算子二进制文件（*.o文件）的路径，要求绝对路径。<br>对于AI CPU算子，该参数支持传算子信息库文件（*.json）。 |
-| options | 输入 | 加载算子二进制文件的可选参数。类型定义请参见[aclrtBinaryLoadOptions](24_数据类型及其操作接口.md#aclrtBinaryLoadOptions)。 |
-| binHandle | 输出 | 标识算子二进制的句柄。类型定义请参见[aclrtBinHandle](24_数据类型及其操作接口.md#aclrtBinHandle)。 |
+| options | 输入 | 加载算子二进制文件的可选参数。类型定义请参见[aclrtBinaryLoadOptions](25_数据类型及其操作接口.md#aclrtBinaryLoadOptions)。 |
+| binHandle | 输出 | 标识算子二进制的句柄。类型定义请参见[aclrtBinHandle](25_数据类型及其操作接口.md#aclrtBinHandle)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -146,7 +146,7 @@ aclError aclrtBinaryLoadFromFile(const char* binPath, aclrtBinaryLoadOptions *op
 
 <a id="aclrtBinaryLoadFromData"></a>
 
-# aclrtBinaryLoadFromData
+## aclrtBinaryLoadFromData
 
 ```c
 aclError aclrtBinaryLoadFromData(const void *data, size_t length, const aclrtBinaryLoadOptions *options, aclrtBinHandle *binHandle)
@@ -165,7 +165,7 @@ aclError aclrtBinaryLoadFromData(const void *data, size_t length, const aclrtBin
 
 从内存加载并解析算子二进制数据，输出指向算子二进制的binHandle。
 
-调用本接口用于加载AI CPU算子信息（[aclrtBinaryLoadOption](24_数据类型及其操作接口.md#aclrtBinaryLoadOption).type包含ACL\_RT\_BINARY\_LOAD\_OPT\_CPU\_KERNEL\_MODE）时，还需配合使用[aclrtRegisterCpuFunc](#aclrtRegisterCpuFunc)接口注册AI CPU算子。
+调用本接口用于加载AI CPU算子信息（[aclrtBinaryLoadOption](25_数据类型及其操作接口.md#aclrtBinaryLoadOption).type包含ACL\_RT\_BINARY\_LOAD\_OPT\_CPU\_KERNEL\_MODE）时，还需配合使用[aclrtRegisterCpuFunc](#aclrtRegisterCpuFunc)接口注册AI CPU算子。
 
 注意，系统仅将算子加载至当前Context所对应的Device上，因此在调用[aclrtLaunchKernelWithConfig](#aclrtLaunchKernelWithConfig)接口启动算子计算任务时，所在的Device必须与算子加载时的Device相同。
 
@@ -176,12 +176,12 @@ aclError aclrtBinaryLoadFromData(const void *data, size_t length, const aclrtBin
 | --- | :---: | --- |
 | data | 输入 | 存放算子二进制数据的Host内存地址，不能为空。 |
 | length | 输入 | 算子二进制数据的内存大小，必须大于0，单位Byte。 |
-| options | 输入 | 加载算子二进制文件的可选参数。类型定义请参见[aclrtBinaryLoadOptions](24_数据类型及其操作接口.md#aclrtBinaryLoadOptions)。 |
-| binHandle | 输出 | 标识算子二进制的句柄。类型定义请参见[aclrtBinHandle](24_数据类型及其操作接口.md#aclrtBinHandle)。 |
+| options | 输入 | 加载算子二进制文件的可选参数。类型定义请参见[aclrtBinaryLoadOptions](25_数据类型及其操作接口.md#aclrtBinaryLoadOptions)。 |
+| binHandle | 输出 | 标识算子二进制的句柄。类型定义请参见[aclrtBinHandle](25_数据类型及其操作接口.md#aclrtBinHandle)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -192,7 +192,7 @@ aclError aclrtBinaryLoadFromData(const void *data, size_t length, const aclrtBin
 
 <a id="aclrtBinaryGetFunction"></a>
 
-# aclrtBinaryGetFunction
+## aclrtBinaryGetFunction
 
 ```c
 aclError aclrtBinaryGetFunction(const aclrtBinHandle binHandle, const char *kernelName, aclrtFuncHandle *funcHandle)
@@ -218,13 +218,13 @@ aclError aclrtBinaryGetFunction(const aclrtBinHandle binHandle, const char *kern
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| binHandle | 输入 | 算子二进制句柄。类型定义请参见[aclrtBinHandle](24_数据类型及其操作接口.md#aclrtBinHandle)。<br>调用[aclrtBinaryLoadFromFile](#aclrtBinaryLoadFromFile)接口或[aclrtBinaryLoadFromData](#aclrtBinaryLoadFromData)接口获取算子二进制句柄，再将其作为入参传入本接口。 |
+| binHandle | 输入 | 算子二进制句柄。类型定义请参见[aclrtBinHandle](25_数据类型及其操作接口.md#aclrtBinHandle)。<br>调用[aclrtBinaryLoadFromFile](#aclrtBinaryLoadFromFile)接口或[aclrtBinaryLoadFromData](#aclrtBinaryLoadFromData)接口获取算子二进制句柄，再将其作为入参传入本接口。 |
 | kernelName | 输入 | 核函数名称。 |
-| funcHandle | 输出 | 核函数句柄。类型定义请参见[aclrtFuncHandle](24_数据类型及其操作接口.md#aclrtFuncHandle)。 |
+| funcHandle | 输出 | 核函数句柄。类型定义请参见[aclrtFuncHandle](25_数据类型及其操作接口.md#aclrtFuncHandle)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -235,7 +235,7 @@ aclError aclrtBinaryGetFunction(const aclrtBinHandle binHandle, const char *kern
 
 <a id="aclrtBinaryGetFunctionByEntry"></a>
 
-# aclrtBinaryGetFunctionByEntry
+## aclrtBinaryGetFunctionByEntry
 
 ```c
 aclError aclrtBinaryGetFunctionByEntry(aclrtBinHandle binHandle, uint64_t funcEntry, aclrtFuncHandle *funcHandle)
@@ -254,13 +254,13 @@ aclError aclrtBinaryGetFunctionByEntry(aclrtBinHandle binHandle, uint64_t funcEn
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| binHandle | 输入 | 算子二进制句柄。类型定义请参见[aclrtBinHandle](24_数据类型及其操作接口.md#aclrtBinHandle)。<br>调用[aclrtBinaryLoadFromFile](#aclrtBinaryLoadFromFile)接口或[aclrtBinaryLoadFromData](#aclrtBinaryLoadFromData)接口获取算子二进制句柄，再将其作为入参传入本接口。 |
+| binHandle | 输入 | 算子二进制句柄。类型定义请参见[aclrtBinHandle](25_数据类型及其操作接口.md#aclrtBinHandle)。<br>调用[aclrtBinaryLoadFromFile](#aclrtBinaryLoadFromFile)接口或[aclrtBinaryLoadFromData](#aclrtBinaryLoadFromData)接口获取算子二进制句柄，再将其作为入参传入本接口。 |
 | funcEntry | 输入 | 标识核函数的关键字。 |
-| funcHandle | 输出 | 核函数句柄。类型定义请参见[aclrtFuncHandle](24_数据类型及其操作接口.md#aclrtFuncHandle)。 |
+| funcHandle | 输出 | 核函数句柄。类型定义请参见[aclrtFuncHandle](25_数据类型及其操作接口.md#aclrtFuncHandle)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -271,7 +271,7 @@ aclError aclrtBinaryGetFunctionByEntry(aclrtBinHandle binHandle, uint64_t funcEn
 
 <a id="aclrtBinaryGetDevAddress"></a>
 
-# aclrtBinaryGetDevAddress
+## aclrtBinaryGetDevAddress
 
 ```c
 aclError aclrtBinaryGetDevAddress(const aclrtBinHandle binHandle, void **binAddr, size_t *binSize)
@@ -295,13 +295,13 @@ aclError aclrtBinaryGetDevAddress(const aclrtBinHandle binHandle, void **binAddr
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| binHandle | 输入 | 算子二进制句柄。类型定义请参见[aclrtBinHandle](24_数据类型及其操作接口.md#aclrtBinHandle)。<br>调用[aclrtBinaryLoadFromFile](#aclrtBinaryLoadFromFile)接口或[aclrtBinaryLoadFromData](#aclrtBinaryLoadFromData)接口获取算子二进制句柄，再将其作为入参传入本接口。 |
-| binAddr | 输出 | 算子二进制数据在Device上的内存地址。<br>如果加载算子二进制时设置了懒加载标识（将aclrtBinaryLoadOptions.[aclrtBinaryLoadOption](24_数据类型及其操作接口.md#aclrtBinaryLoadOption).isLazyLoad设置为1），那么调用本接口获取到的binAddr为空指针。 |
+| binHandle | 输入 | 算子二进制句柄。类型定义请参见[aclrtBinHandle](25_数据类型及其操作接口.md#aclrtBinHandle)。<br>调用[aclrtBinaryLoadFromFile](#aclrtBinaryLoadFromFile)接口或[aclrtBinaryLoadFromData](#aclrtBinaryLoadFromData)接口获取算子二进制句柄，再将其作为入参传入本接口。 |
+| binAddr | 输出 | 算子二进制数据在Device上的内存地址。<br>如果加载算子二进制时设置了懒加载标识（将aclrtBinaryLoadOptions.[aclrtBinaryLoadOption](25_数据类型及其操作接口.md#aclrtBinaryLoadOption).isLazyLoad设置为1），那么调用本接口获取到的binAddr为空指针。 |
 | binSize | 输出 | 算子二进制数据的大小，单位Byte。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -312,7 +312,7 @@ aclError aclrtBinaryGetDevAddress(const aclrtBinHandle binHandle, void **binAddr
 
 <a id="aclrtBinarySetExceptionCallback"></a>
 
-# aclrtBinarySetExceptionCallback
+## aclrtBinarySetExceptionCallback
 
 ```c
 aclError aclrtBinarySetExceptionCallback(aclrtBinHandle binHandle, aclrtOpExceptionCallback callback, void *userData)
@@ -338,13 +338,13 @@ aclError aclrtBinarySetExceptionCallback(aclrtBinHandle binHandle, aclrtOpExcept
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| binHandle | 输入 | 算子二进制句柄。<br>调用[aclrtBinaryLoadFromFile](#aclrtBinaryLoadFromFile)接口或[aclrtBinaryLoadFromData](#aclrtBinaryLoadFromData)接口获取算子二进制句柄，再将其作为入参传入本接口。<br>取值详见[aclrtBinHandle](24_数据类型及其操作接口.md#aclrtBinHandle)。 |
+| binHandle | 输入 | 算子二进制句柄。<br>调用[aclrtBinaryLoadFromFile](#aclrtBinaryLoadFromFile)接口或[aclrtBinaryLoadFromData](#aclrtBinaryLoadFromData)接口获取算子二进制句柄，再将其作为入参传入本接口。<br>取值详见[aclrtBinHandle](25_数据类型及其操作接口.md#aclrtBinHandle)。 |
 | callback | 输入 | 指定要注册的回调函数。<br>回调函数的函数原型为：<br>typedef void (*aclrtOpExceptionCallback)(aclrtExceptionInfo *exceptionInfo, void *userData); |
 | userData | 输入 | 待传递给回调函数的用户数据的指针。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -355,7 +355,7 @@ aclError aclrtBinarySetExceptionCallback(aclrtBinHandle binHandle, aclrtOpExcept
 
 <a id="aclrtGetArgsFromExceptionInfo"></a>
 
-# aclrtGetArgsFromExceptionInfo
+## aclrtGetArgsFromExceptionInfo
 
 ```c
 aclError aclrtGetArgsFromExceptionInfo(const aclrtExceptionInfo *info, void **devArgsPtr, uint32_t *devArgsLen)
@@ -385,7 +385,7 @@ aclError aclrtGetArgsFromExceptionInfo(const aclrtExceptionInfo *info, void **de
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -396,7 +396,7 @@ aclError aclrtGetArgsFromExceptionInfo(const aclrtExceptionInfo *info, void **de
 
 <a id="aclrtGetFuncHandleFromExceptionInfo"></a>
 
-# aclrtGetFuncHandleFromExceptionInfo
+## aclrtGetFuncHandleFromExceptionInfo
 
 ```c
 aclError aclrtGetFuncHandleFromExceptionInfo(const aclrtExceptionInfo *info, aclrtFuncHandle *func)
@@ -421,11 +421,11 @@ aclError aclrtGetFuncHandleFromExceptionInfo(const aclrtExceptionInfo *info, acl
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
 | info | 输入 | 异常信息的指针。 |
-| func | 输出 | 核函数句柄。类型定义请参见[aclrtFuncHandle](24_数据类型及其操作接口.md#aclrtFuncHandle)。 |
+| func | 输出 | 核函数句柄。类型定义请参见[aclrtFuncHandle](25_数据类型及其操作接口.md#aclrtFuncHandle)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -436,7 +436,7 @@ aclError aclrtGetFuncHandleFromExceptionInfo(const aclrtExceptionInfo *info, acl
 
 <a id="aclrtGetFunctionAddr"></a>
 
-# aclrtGetFunctionAddr
+## aclrtGetFunctionAddr
 
 ```c
 aclError aclrtGetFunctionAddr(aclrtFuncHandle funcHandle, void **aicAddr, void **aivAddr)
@@ -455,20 +455,20 @@ aclError aclrtGetFunctionAddr(aclrtFuncHandle funcHandle, void **aicAddr, void *
 
 根据核函数句柄获取Device侧算子起始地址。
 
-不同产品上的AI数据处理核心单元不同，关于Core的定义及详细说明，请参见[aclrtDevAttr](24_数据类型及其操作接口.md#aclrtDevAttr)。
+不同产品上的AI数据处理核心单元不同，关于Core的定义及详细说明，请参见[aclrtDevAttr](25_数据类型及其操作接口.md#aclrtDevAttr)。
 
 ### 参数说明
 
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](24_数据类型及其操作接口.md#aclrtFuncHandle)。 |
+| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](25_数据类型及其操作接口.md#aclrtFuncHandle)。 |
 | aicAddr | 输出 | AI Core或Cube Core上的算子起始地址。<br><br>  - 对于以下产品，此处返回的是Cube Core上的算子起始地址。Ascend 950PR/Ascend 950DT<br>Atlas A3 训练系列产品/Atlas A3 推理系列产品<br>Atlas A2 训练系列产品/Atlas A2 推理系列产品 |
 | aivAddr | 输出 | Vector Core上的算子起始地址。<br>若通过本接口获取到aivAddr为空，则表示该算子不在Vector Core上执行。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -479,7 +479,7 @@ aclError aclrtGetFunctionAddr(aclrtFuncHandle funcHandle, void **aicAddr, void *
 
 <a id="aclrtGetFunctionSize"></a>
 
-# aclrtGetFunctionSize
+## aclrtGetFunctionSize
 
 ```c
 aclError aclrtGetFunctionSize(aclrtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize)
@@ -503,13 +503,13 @@ aclError aclrtGetFunctionSize(aclrtFuncHandle funcHandle, size_t *aicSize, size_
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](24_数据类型及其操作接口.md#aclrtFuncHandle)。 |
+| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](25_数据类型及其操作接口.md#aclrtFuncHandle)。 |
 | aicSize | 输出 | 在AI Core或Cube Core上执行算子的代码段大小，单位Byte。<br>如果算子仅在Vector Core上执行，则该值为0。 |
 | aivSize | 输出 | 在Vector Core上执行算子的代码段大小，单位Byte。<br>如果算子仅在AI Core或Cube Core上执行，则该值为0。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -520,7 +520,7 @@ aclError aclrtGetFunctionSize(aclrtFuncHandle funcHandle, size_t *aicSize, size_
 
 <a id="aclrtGetFunctionName"></a>
 
-# aclrtGetFunctionName
+## aclrtGetFunctionName
 
 ```c
 aclError aclrtGetFunctionName(aclrtFuncHandle funcHandle, uint32_t maxLen, char *name)
@@ -544,13 +544,13 @@ aclError aclrtGetFunctionName(aclrtFuncHandle funcHandle, uint32_t maxLen, char 
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](24_数据类型及其操作接口.md#aclrtFuncHandle)。 |
+| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](25_数据类型及其操作接口.md#aclrtFuncHandle)。 |
 | maxLen | 输入 | 用户申请用于存储核函数名称的最大内存大小，单位Byte。 |
 | name | 输出 | 核函数名称。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -561,7 +561,7 @@ aclError aclrtGetFunctionName(aclrtFuncHandle funcHandle, uint32_t maxLen, char 
 
 <a id="aclrtGetFunctionAttribute"></a>
 
-# aclrtGetFunctionAttribute
+## aclrtGetFunctionAttribute
 
 ```c
 aclError aclrtGetFunctionAttribute(aclrtFuncHandle funcHandle, aclrtFuncAttribute attrType, int64_t *attrValue)
@@ -585,13 +585,13 @@ aclError aclrtGetFunctionAttribute(aclrtFuncHandle funcHandle, aclrtFuncAttribut
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](24_数据类型及其操作接口.md#aclrtFuncHandle)。 |
-| attrType | 输入 | 指定属性。类型定义请参见[aclrtFuncAttribute](24_数据类型及其操作接口.md#aclrtFuncAttribute)。 |
+| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](25_数据类型及其操作接口.md#aclrtFuncHandle)。 |
+| attrType | 输入 | 指定属性。类型定义请参见[aclrtFuncAttribute](25_数据类型及其操作接口.md#aclrtFuncAttribute)。 |
 | attrValue | 输出 | 获取属性值。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -602,7 +602,7 @@ aclError aclrtGetFunctionAttribute(aclrtFuncHandle funcHandle, aclrtFuncAttribut
 
 <a id="aclrtGetHardwareSyncAddr"></a>
 
-# aclrtGetHardwareSyncAddr
+## aclrtGetHardwareSyncAddr
 
 ```c
 aclError aclrtGetHardwareSyncAddr(void **addr)
@@ -630,7 +630,7 @@ aclError aclrtGetHardwareSyncAddr(void **addr)
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -641,7 +641,7 @@ aclError aclrtGetHardwareSyncAddr(void **addr)
 
 <a id="aclrtRegisterCpuFunc"></a>
 
-# aclrtRegisterCpuFunc
+## aclrtRegisterCpuFunc
 
 ```c
 aclError aclrtRegisterCpuFunc(const aclrtBinHandle handle, const char *funcName, const char *kernelName, aclrtFuncHandle *funcHandle)
@@ -667,14 +667,14 @@ aclError aclrtRegisterCpuFunc(const aclrtBinHandle handle, const char *funcName,
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| handle | 输入 | 算子二进制句柄。类型定义请参见[aclrtBinHandle](24_数据类型及其操作接口.md#aclrtBinHandle)。<br>调用[aclrtBinaryLoadFromData](#aclrtBinaryLoadFromData)接口获取算子二进制句柄，再将其作为入参传入本接口。 |
+| handle | 输入 | 算子二进制句柄。类型定义请参见[aclrtBinHandle](25_数据类型及其操作接口.md#aclrtBinHandle)。<br>调用[aclrtBinaryLoadFromData](#aclrtBinaryLoadFromData)接口获取算子二进制句柄，再将其作为入参传入本接口。 |
 | funcName | 输入 | 执行AI CPU算子的入口函数。不能为空。 |
 | kernelName | 输入 | AI CPU算子的opType。不能为空。 |
-| funcHandle | 输出 | 函数句柄。类型定义请参见[aclrtFuncHandle](24_数据类型及其操作接口.md#aclrtFuncHandle)。 |
+| funcHandle | 输出 | 函数句柄。类型定义请参见[aclrtFuncHandle](25_数据类型及其操作接口.md#aclrtFuncHandle)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -685,7 +685,7 @@ aclError aclrtRegisterCpuFunc(const aclrtBinHandle handle, const char *funcName,
 
 <a id="aclrtKernelArgsInit"></a>
 
-# aclrtKernelArgsInit
+## aclrtKernelArgsInit
 
 ```c
 aclError aclrtKernelArgsInit(aclrtFuncHandle funcHandle, aclrtArgsHandle *argsHandle)
@@ -711,12 +711,12 @@ aclError aclrtKernelArgsInit(aclrtFuncHandle funcHandle, aclrtArgsHandle *argsHa
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](24_数据类型及其操作接口.md#aclrtFuncHandle)。<br>调用[aclrtBinaryGetFunctionByEntry](#aclrtBinaryGetFunctionByEntry)或[aclrtBinaryGetFunction](#aclrtBinaryGetFunction)获取核函数句柄，再将其作为入参传入本接口。 |
-| argsHandle | 输出 | 参数列表句柄。类型定义请参见[aclrtArgsHandle](24_数据类型及其操作接口.md#aclrtArgsHandle)。 |
+| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](25_数据类型及其操作接口.md#aclrtFuncHandle)。<br>调用[aclrtBinaryGetFunctionByEntry](#aclrtBinaryGetFunctionByEntry)或[aclrtBinaryGetFunction](#aclrtBinaryGetFunction)获取核函数句柄，再将其作为入参传入本接口。 |
+| argsHandle | 输出 | 参数列表句柄。类型定义请参见[aclrtArgsHandle](25_数据类型及其操作接口.md#aclrtArgsHandle)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -727,7 +727,7 @@ aclError aclrtKernelArgsInit(aclrtFuncHandle funcHandle, aclrtArgsHandle *argsHa
 
 <a id="aclrtKernelArgsInitByUserMem"></a>
 
-# aclrtKernelArgsInitByUserMem
+## aclrtKernelArgsInitByUserMem
 
 ```c
 aclError aclrtKernelArgsInitByUserMem(aclrtFuncHandle funcHandle, aclrtArgsHandle argsHandle, void *userHostMem, size_t actualArgsSize)
@@ -753,14 +753,14 @@ aclError aclrtKernelArgsInitByUserMem(aclrtFuncHandle funcHandle, aclrtArgsHandl
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](24_数据类型及其操作接口.md#aclrtFuncHandle)。<br>调用[aclrtBinaryGetFunctionByEntry](#aclrtBinaryGetFunctionByEntry)或[aclrtBinaryGetFunction](#aclrtBinaryGetFunction)获取核函数句柄，再将其作为入参传入本接口。 |
-| argsHandle | 输出 | 参数列表句柄。类型定义请参见[aclrtArgsHandle](24_数据类型及其操作接口.md#aclrtArgsHandle)。<br>需提前调用[aclrtKernelArgsGetHandleMemSize](#aclrtKernelArgsGetHandleMemSize)接口获取内存大小，申请Host内存，再将Host内存地址作为入参传入此处。 |
+| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](25_数据类型及其操作接口.md#aclrtFuncHandle)。<br>调用[aclrtBinaryGetFunctionByEntry](#aclrtBinaryGetFunctionByEntry)或[aclrtBinaryGetFunction](#aclrtBinaryGetFunction)获取核函数句柄，再将其作为入参传入本接口。 |
+| argsHandle | 输出 | 参数列表句柄。类型定义请参见[aclrtArgsHandle](25_数据类型及其操作接口.md#aclrtArgsHandle)。<br>需提前调用[aclrtKernelArgsGetHandleMemSize](#aclrtKernelArgsGetHandleMemSize)接口获取内存大小，申请Host内存，再将Host内存地址作为入参传入此处。 |
 | userHostMem | 输入 | Host内存地址。<br>需提前调用[aclrtKernelArgsGetMemSize](#aclrtKernelArgsGetMemSize)接口获取内存大小，申请Host内存，再将Host内存地址作为入参传入此处。 |
 | actualArgsSize | 输入 | 内存大小。<br>需提前调用[aclrtKernelArgsGetMemSize](#aclrtKernelArgsGetMemSize)接口获取内存大小，再将其作为入参传入此处。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -771,7 +771,7 @@ aclError aclrtKernelArgsInitByUserMem(aclrtFuncHandle funcHandle, aclrtArgsHandl
 
 <a id="aclrtKernelArgsGetMemSize"></a>
 
-# aclrtKernelArgsGetMemSize
+## aclrtKernelArgsGetMemSize
 
 ```c
 aclError aclrtKernelArgsGetMemSize(aclrtFuncHandle funcHandle, size_t userArgsSize, size_t *actualArgsSize)
@@ -795,13 +795,13 @@ aclError aclrtKernelArgsGetMemSize(aclrtFuncHandle funcHandle, size_t userArgsSi
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](24_数据类型及其操作接口.md#aclrtFuncHandle)。 |
+| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](25_数据类型及其操作接口.md#aclrtFuncHandle)。 |
 | userArgsSize | 输入 | 在内存中存放参数列表数据所需的大小，单位为Byte。<br>每个参数数据的内存大小都需要8字节对齐，这里的userArgsSize是这些对齐后的参数数据内存大小相加的总和。 |
 | actualArgsSize | 输出 | Kernel Launch时参数列表所需内存的实际大小，单位为Byte。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -812,7 +812,7 @@ aclError aclrtKernelArgsGetMemSize(aclrtFuncHandle funcHandle, size_t userArgsSi
 
 <a id="aclrtKernelArgsGetHandleMemSize"></a>
 
-# aclrtKernelArgsGetHandleMemSize
+## aclrtKernelArgsGetHandleMemSize
 
 ```c
 aclError aclrtKernelArgsGetHandleMemSize(aclrtFuncHandle funcHandle, size_t *memSize)
@@ -836,12 +836,12 @@ aclError aclrtKernelArgsGetHandleMemSize(aclrtFuncHandle funcHandle, size_t *mem
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](24_数据类型及其操作接口.md#aclrtFuncHandle)。 |
+| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](25_数据类型及其操作接口.md#aclrtFuncHandle)。 |
 | memSize | 输出 | 参数列表句柄占用的内存大小，单位为Byte。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -852,7 +852,7 @@ aclError aclrtKernelArgsGetHandleMemSize(aclrtFuncHandle funcHandle, size_t *mem
 
 <a id="aclrtKernelArgsAppend"></a>
 
-# aclrtKernelArgsAppend
+## aclrtKernelArgsAppend
 
 ```c
 aclError aclrtKernelArgsAppend(aclrtArgsHandle argsHandle, void *param, size_t paramSize, aclrtParamHandle *paramHandle)
@@ -878,14 +878,14 @@ aclError aclrtKernelArgsAppend(aclrtArgsHandle argsHandle, void *param, size_t p
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| argsHandle | 输入 | 参数列表句柄。类型定义请参见[aclrtArgsHandle](24_数据类型及其操作接口.md#aclrtArgsHandle)。 |
+| argsHandle | 输入 | 参数列表句柄。类型定义请参见[aclrtArgsHandle](25_数据类型及其操作接口.md#aclrtArgsHandle)。 |
 | param | 输入 | 待追加参数值的内存地址。<br>此处为Host内存地址。 |
 | paramSize | 输入 | 内存大小，单位Byte。 |
-| paramHandle | 输出 | 参数句柄。类型定义请参见[aclrtParamHandle](24_数据类型及其操作接口.md#aclrtParamHandle)。 |
+| paramHandle | 输出 | 参数句柄。类型定义请参见[aclrtParamHandle](25_数据类型及其操作接口.md#aclrtParamHandle)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -896,7 +896,7 @@ aclError aclrtKernelArgsAppend(aclrtArgsHandle argsHandle, void *param, size_t p
 
 <a id="aclrtKernelArgsAppendPlaceHolder"></a>
 
-# aclrtKernelArgsAppendPlaceHolder
+## aclrtKernelArgsAppendPlaceHolder
 
 ```c
 aclError aclrtKernelArgsAppendPlaceHolder(aclrtArgsHandle argsHandle, aclrtParamHandle *paramHandle)
@@ -922,12 +922,12 @@ aclError aclrtKernelArgsAppendPlaceHolder(aclrtArgsHandle argsHandle, aclrtParam
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| argsHandle | 输入 | 参数列表句柄。类型定义请参见[aclrtArgsHandle](24_数据类型及其操作接口.md#aclrtArgsHandle)。 |
-| paramHandle | 输出 | 参数句柄。类型定义请参见[aclrtParamHandle](24_数据类型及其操作接口.md#aclrtParamHandle)。 |
+| argsHandle | 输入 | 参数列表句柄。类型定义请参见[aclrtArgsHandle](25_数据类型及其操作接口.md#aclrtArgsHandle)。 |
+| paramHandle | 输出 | 参数句柄。类型定义请参见[aclrtParamHandle](25_数据类型及其操作接口.md#aclrtParamHandle)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -938,7 +938,7 @@ aclError aclrtKernelArgsAppendPlaceHolder(aclrtArgsHandle argsHandle, aclrtParam
 
 <a id="aclrtKernelArgsGetPlaceHolderBuffer"></a>
 
-# aclrtKernelArgsGetPlaceHolderBuffer
+## aclrtKernelArgsGetPlaceHolderBuffer
 
 ```c
 aclError aclrtKernelArgsGetPlaceHolderBuffer(aclrtArgsHandle argsHandle, aclrtParamHandle paramHandle, size_t dataSize, void **bufferAddr)
@@ -962,14 +962,14 @@ aclError aclrtKernelArgsGetPlaceHolderBuffer(aclrtArgsHandle argsHandle, aclrtPa
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| argsHandle | 输入 | 参数列表句柄。类型定义请参见[aclrtArgsHandle](24_数据类型及其操作接口.md#aclrtArgsHandle)。 |
-| paramHandle | 输入 | 参数句柄。类型定义请参见[aclrtParamHandle](24_数据类型及其操作接口.md#aclrtParamHandle)。<br>此处的paramHandle需与[aclrtKernelArgsAppendPlaceHolder](#aclrtKernelArgsAppendPlaceHolder)接口中的paramHandle保持一致。 |
+| argsHandle | 输入 | 参数列表句柄。类型定义请参见[aclrtArgsHandle](25_数据类型及其操作接口.md#aclrtArgsHandle)。 |
+| paramHandle | 输入 | 参数句柄。类型定义请参见[aclrtParamHandle](25_数据类型及其操作接口.md#aclrtParamHandle)。<br>此处的paramHandle需与[aclrtKernelArgsAppendPlaceHolder](#aclrtKernelArgsAppendPlaceHolder)接口中的paramHandle保持一致。 |
 | dataSize | 输入 | 内存大小。 |
 | bufferAddr | 输出 | paramHandle占位符指向的内存地址。<br>后续由用户管理该内存中的数据，但无需管理该内存的生命周期。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -980,7 +980,7 @@ aclError aclrtKernelArgsGetPlaceHolderBuffer(aclrtArgsHandle argsHandle, aclrtPa
 
 <a id="aclrtKernelArgsParaUpdate"></a>
 
-# aclrtKernelArgsParaUpdate
+## aclrtKernelArgsParaUpdate
 
 ```c
 aclError aclrtKernelArgsParaUpdate(aclrtArgsHandle argsHandle, aclrtParamHandle paramHandle, void *param, size_t paramSize)
@@ -1004,14 +1004,14 @@ aclError aclrtKernelArgsParaUpdate(aclrtArgsHandle argsHandle, aclrtParamHandle 
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| argsHandle | 输入 | 参数列表句柄。类型定义请参见[aclrtArgsHandle](24_数据类型及其操作接口.md#aclrtArgsHandle)。 |
-| paramHandle | 输入 | 参数句柄。类型定义请参见[aclrtParamHandle](24_数据类型及其操作接口.md#aclrtParamHandle)。 |
+| argsHandle | 输入 | 参数列表句柄。类型定义请参见[aclrtArgsHandle](25_数据类型及其操作接口.md#aclrtArgsHandle)。 |
+| paramHandle | 输入 | 参数句柄。类型定义请参见[aclrtParamHandle](25_数据类型及其操作接口.md#aclrtParamHandle)。 |
 | param | 输入 | 待更新参数值的内存地址。<br>此处为Host内存地址。 |
 | paramSize | 输入 | 内存大小，单位Byte。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -1022,7 +1022,7 @@ aclError aclrtKernelArgsParaUpdate(aclrtArgsHandle argsHandle, aclrtParamHandle 
 
 <a id="aclrtKernelArgsFinalize"></a>
 
-# aclrtKernelArgsFinalize
+## aclrtKernelArgsFinalize
 
 ```c
 aclError aclrtKernelArgsFinalize(aclrtArgsHandle argsHandle)
@@ -1046,11 +1046,11 @@ aclError aclrtKernelArgsFinalize(aclrtArgsHandle argsHandle)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| argsHandle | 输入 | 参数列表句柄。类型定义请参见[aclrtArgsHandle](24_数据类型及其操作接口.md#aclrtArgsHandle)。 |
+| argsHandle | 输入 | 参数列表句柄。类型定义请参见[aclrtArgsHandle](25_数据类型及其操作接口.md#aclrtArgsHandle)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -1061,7 +1061,7 @@ aclError aclrtKernelArgsFinalize(aclrtArgsHandle argsHandle)
 
 <a id="aclrtLaunchKernel"></a>
 
-# aclrtLaunchKernel
+## aclrtLaunchKernel
 
 ```c
 aclError aclrtLaunchKernel(aclrtFuncHandle funcHandle, uint32_t numBlocks, const void *argsData, size_t argsSize, aclrtStream stream)
@@ -1085,15 +1085,15 @@ aclError aclrtLaunchKernel(aclrtFuncHandle funcHandle, uint32_t numBlocks, const
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](24_数据类型及其操作接口.md#aclrtFuncHandle)。<br>调用[aclrtBinaryGetFunction](#aclrtBinaryGetFunction)接口根据kernelName获取funcHandle。 |
+| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](25_数据类型及其操作接口.md#aclrtFuncHandle)。<br>调用[aclrtBinaryGetFunction](#aclrtBinaryGetFunction)接口根据kernelName获取funcHandle。 |
 | numBlocks | 输入 | 指定核函数将会在几个核上执行。 |
-| argsData | 输入 | 存放核函数所有入参数据的Device内存地址指针。<br>内存申请接口请参见[内存管理](内存管理.md)。<br>注意，执行本接口下发任务的Device需与argsData中使用的Device内存要是同一个Device。 |
+| argsData | 输入 | 存放核函数所有入参数据的Device内存地址指针。<br>内存申请接口请参见[内存管理](11_内存管理.md)。<br>注意，执行本接口下发任务的Device需与argsData中使用的Device内存要是同一个Device。 |
 | argsSize | 输入 | argsData参数值的大小，单位为Byte。 |
-| stream | 输入 | 指定执行任务的Stream。类型定义请参见[aclrtStream](24_数据类型及其操作接口.md#aclrtStream)。 |
+| stream | 输入 | 指定执行任务的Stream。类型定义请参见[aclrtStream](25_数据类型及其操作接口.md#aclrtStream)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 参考资源
 
@@ -1116,7 +1116,7 @@ aclError aclrtLaunchKernel(aclrtFuncHandle funcHandle, uint32_t numBlocks, const
 
 <a id="aclrtLaunchKernelV2"></a>
 
-# aclrtLaunchKernelV2
+## aclrtLaunchKernelV2
 
 ```c
 aclError aclrtLaunchKernelV2(aclrtFuncHandle funcHandle, uint32_t numBlocks, const void *argsData, size_t argsSize, aclrtLaunchKernelCfg *cfg, aclrtStream stream)
@@ -1140,16 +1140,16 @@ aclError aclrtLaunchKernelV2(aclrtFuncHandle funcHandle, uint32_t numBlocks, con
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](24_数据类型及其操作接口.md#aclrtFuncHandle)。 |
+| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](25_数据类型及其操作接口.md#aclrtFuncHandle)。 |
 | numBlocks | 输入 | 指定核函数将会在几个核上执行。 |
-| argsData | 输入 | 存放核函数所有入参数据的Device内存地址指针。<br>内存申请接口请参见[内存管理](内存管理.md)。<br>注意，执行本接口下发任务的Device需与argsData中使用的Device内存要是同一个Device。 |
+| argsData | 输入 | 存放核函数所有入参数据的Device内存地址指针。<br>内存申请接口请参见[内存管理](11_内存管理.md)。<br>注意，执行本接口下发任务的Device需与argsData中使用的Device内存要是同一个Device。 |
 | argsSize | 输入 | argsData参数值的大小，单位为Byte。 |
-| cfg | 输入 | 任务下发的配置信息。类型定义请参见[aclrtLaunchKernelCfg](24_数据类型及其操作接口.md#aclrtLaunchKernelCfg)。<br>不指定配置时，此处可传NULL。 |
-| stream | 输入 | 指定执行任务的Stream。类型定义请参见[aclrtStream](24_数据类型及其操作接口.md#aclrtStream)。 |
+| cfg | 输入 | 任务下发的配置信息。类型定义请参见[aclrtLaunchKernelCfg](25_数据类型及其操作接口.md#aclrtLaunchKernelCfg)。<br>不指定配置时，此处可传NULL。 |
+| stream | 输入 | 指定执行任务的Stream。类型定义请参见[aclrtStream](25_数据类型及其操作接口.md#aclrtStream)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 参考资源
 
@@ -1172,7 +1172,7 @@ aclError aclrtLaunchKernelV2(aclrtFuncHandle funcHandle, uint32_t numBlocks, con
 
 <a id="aclrtLaunchKernelWithConfig"></a>
 
-# aclrtLaunchKernelWithConfig
+## aclrtLaunchKernelWithConfig
 
 ```c
 aclError aclrtLaunchKernelWithConfig(aclrtFuncHandle funcHandle, uint32_t numBlocks, aclrtStream stream, aclrtLaunchKernelCfg *cfg, aclrtArgsHandle argsHandle, void *reserve)
@@ -1198,16 +1198,16 @@ aclError aclrtLaunchKernelWithConfig(aclrtFuncHandle funcHandle, uint32_t numBlo
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](24_数据类型及其操作接口.md#aclrtFuncHandle)。 |
+| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](25_数据类型及其操作接口.md#aclrtFuncHandle)。 |
 | numBlocks | 输入 | 指定核函数将会在几个核上执行。 |
-| stream | 输入 | 指定执行任务的Stream。类型定义请参见[aclrtStream](24_数据类型及其操作接口.md#aclrtStream)。 |
-| cfg | 输入 | 任务下发的配置信息。类型定义请参见[aclrtLaunchKernelCfg](24_数据类型及其操作接口.md#aclrtLaunchKernelCfg)。<br>不指定配置时，此处可传NULL。 |
-| argsHandle | 输入 | 参数列表句柄。类型定义请参见[aclrtArgsHandle](24_数据类型及其操作接口.md#aclrtArgsHandle)。 |
+| stream | 输入 | 指定执行任务的Stream。类型定义请参见[aclrtStream](25_数据类型及其操作接口.md#aclrtStream)。 |
+| cfg | 输入 | 任务下发的配置信息。类型定义请参见[aclrtLaunchKernelCfg](25_数据类型及其操作接口.md#aclrtLaunchKernelCfg)。<br>不指定配置时，此处可传NULL。 |
+| argsHandle | 输入 | 参数列表句柄。类型定义请参见[aclrtArgsHandle](25_数据类型及其操作接口.md#aclrtArgsHandle)。 |
 | reserve | 输入 | 预留参数。当前固定传NULL。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 参考资源
 
@@ -1230,7 +1230,7 @@ aclError aclrtLaunchKernelWithConfig(aclrtFuncHandle funcHandle, uint32_t numBlo
 
 <a id="aclrtLaunchKernelWithHostArgs"></a>
 
-# aclrtLaunchKernelWithHostArgs
+## aclrtLaunchKernelWithHostArgs
 
 ```c
 aclError aclrtLaunchKernelWithHostArgs(aclrtFuncHandle funcHandle, uint32_t numBlocks, aclrtStream stream, aclrtLaunchKernelCfg *cfg, void *hostArgs, size_t argsSize, aclrtPlaceHolderInfo *placeHolderArray, size_t placeHolderNum)
@@ -1254,10 +1254,10 @@ aclError aclrtLaunchKernelWithHostArgs(aclrtFuncHandle funcHandle, uint32_t numB
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](24_数据类型及其操作接口.md#aclrtFuncHandle)。 |
+| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](25_数据类型及其操作接口.md#aclrtFuncHandle)。 |
 | numBlocks | 输入 | 指定核函数将会在几个核上执行。 |
-| stream | 输入 | 指定执行任务的Stream。类型定义请参见[aclrtStream](24_数据类型及其操作接口.md#aclrtStream)。 |
-| cfg | 输入 | 任务下发的配置信息。类型定义请参见[aclrtLaunchKernelCfg](24_数据类型及其操作接口.md#aclrtLaunchKernelCfg)。<br>不指定配置时，此处可传NULL。 |
+| stream | 输入 | 指定执行任务的Stream。类型定义请参见[aclrtStream](25_数据类型及其操作接口.md#aclrtStream)。 |
+| cfg | 输入 | 任务下发的配置信息。类型定义请参见[aclrtLaunchKernelCfg](25_数据类型及其操作接口.md#aclrtLaunchKernelCfg)。<br>不指定配置时，此处可传NULL。 |
 | hostArgs | 输入 | 存放核函数所有入参数据的Host内存地址指针。 |
 | argsSize | 输入 | hostArgs参数值的大小，单位为Byte。 |
 | placeHolderArray | 输入 | placeholder参数数组。<br>aclrtPlaceHolderInfo定义如下：<br>typedef struct {<br>   uint32_t addrOffset;<br>   uint32_t dataOffset;<br>} aclrtPlaceHolderInfo;<br>成员变量说明如下：<br><br>  - addrOffset：placeholder指向的数据区拷贝到Device后，其真实Device内存地址在launch时需要刷新到hostArgs中，该参数用于指定需刷新的位置偏移<br>  - dataOffset：placeholder指向的数据区需拷贝到Device侧，该参数用于指定数据区基于hostArgs的地址偏移 |
@@ -1265,7 +1265,7 @@ aclError aclrtLaunchKernelWithHostArgs(aclrtFuncHandle funcHandle, uint32_t numB
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 参考资源
 
@@ -1288,7 +1288,7 @@ aclError aclrtLaunchKernelWithHostArgs(aclrtFuncHandle funcHandle, uint32_t numB
 
 <a id="aclrtCreateBinary"></a>
 
-# aclrtCreateBinary
+## aclrtCreateBinary
 
 ```c
 aclrtBinary aclrtCreateBinary(const void *data, size_t dataLen)
@@ -1330,7 +1330,7 @@ aclrtBinary aclrtCreateBinary(const void *data, size_t dataLen)
 
 <a id="aclrtDestroyBinary"></a>
 
-# aclrtDestroyBinary
+## aclrtDestroyBinary
 
 ```c
 aclError aclrtDestroyBinary(aclrtBinary binary)
@@ -1360,7 +1360,7 @@ aclError aclrtDestroyBinary(aclrtBinary binary)
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -1371,7 +1371,7 @@ aclError aclrtDestroyBinary(aclrtBinary binary)
 
 <a id="aclrtBinaryLoad"></a>
 
-# aclrtBinaryLoad
+## aclrtBinaryLoad
 
 ```c
 aclError aclrtBinaryLoad(const aclrtBinary binary, aclrtBinHandle *binHandle)
@@ -1396,11 +1396,11 @@ aclError aclrtBinaryLoad(const aclrtBinary binary, aclrtBinHandle *binHandle)
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
 | binary | 输入 | 算子二进制信息。<br>此处需先调用[aclrtCreateBinary](#aclrtCreateBinary)接口，获取aclrtBinary类型数据的指针。 |
-| binHandle | 输出 | 指向二进制的handle。类型定义请参见[aclrtBinHandle](24_数据类型及其操作接口.md#aclrtBinHandle)。 |
+| binHandle | 输出 | 指向二进制的handle。类型定义请参见[aclrtBinHandle](25_数据类型及其操作接口.md#aclrtBinHandle)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -1411,7 +1411,7 @@ aclError aclrtBinaryLoad(const aclrtBinary binary, aclrtBinHandle *binHandle)
 
 <a id="aclrtBinaryUnLoad"></a>
 
-# aclrtBinaryUnLoad
+## aclrtBinaryUnLoad
 
 ```c
 aclError aclrtBinaryUnLoad(aclrtBinHandle binHandle)
@@ -1435,11 +1435,11 @@ aclError aclrtBinaryUnLoad(aclrtBinHandle binHandle)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| binHandle | 输入 | 算子二进制句柄。类型定义请参见[aclrtBinHandle](24_数据类型及其操作接口.md#aclrtBinHandle)。<br>该handle在调用[aclrtBinaryLoadFromFile](#aclrtBinaryLoadFromFile)、[aclrtBinaryLoadFromData](#aclrtBinaryLoadFromData)或者[aclrtBinaryLoad](#aclrtBinaryLoad)接口时生成。 |
+| binHandle | 输入 | 算子二进制句柄。类型定义请参见[aclrtBinHandle](25_数据类型及其操作接口.md#aclrtBinHandle)。<br>该handle在调用[aclrtBinaryLoadFromFile](#aclrtBinaryLoadFromFile)、[aclrtBinaryLoadFromData](#aclrtBinaryLoadFromData)或者[aclrtBinaryLoad](#aclrtBinaryLoad)接口时生成。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -1454,7 +1454,7 @@ aclError aclrtBinaryUnLoad(aclrtBinHandle binHandle)
 
 <a id="aclrtFunctionGetBinary"></a>
 
-# aclrtFunctionGetBinary
+## aclrtFunctionGetBinary
 
 ```c
 aclError aclrtFunctionGetBinary(const aclrtFuncHandle funcHandle, aclrtBinHandle *binHandle)
@@ -1478,9 +1478,10 @@ aclError aclrtFunctionGetBinary(const aclrtFuncHandle funcHandle, aclrtBinHandle
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](24_数据类型及其操作接口.md#aclrtFuncHandle)。 |
-| binHandle | 输出 | 算子二进制的句柄。类型定义请参见[aclrtBinHandle](24_数据类型及其操作接口.md#aclrtBinHandle)。 |
+| funcHandle | 输入 | 核函数句柄。类型定义请参见[aclrtFuncHandle](25_数据类型及其操作接口.md#aclrtFuncHandle)。 |
+| binHandle | 输出 | 算子二进制的句柄。类型定义请参见[aclrtBinHandle](25_数据类型及其操作接口.md#aclrtBinHandle)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
+

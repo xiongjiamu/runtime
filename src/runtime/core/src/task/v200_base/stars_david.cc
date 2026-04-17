@@ -71,8 +71,9 @@ uint8_t GetHeadUpdateFlag(uint64_t allocTimes)
 rtDavidSqe_t *GetSqPosAddr(uint64_t sqBaseAddr, uint32_t pos)
 {
     uint32_t temp = pos;
-    if (temp >= Runtime::macroValue_.rtsqDepth) {
-        temp -= Runtime::macroValue_.rtsqDepth;
+    const uint32_t rtsqDepth = Runtime::Instance()->GetCurChipProperties().rtsqDepth;
+    if (temp >= rtsqDepth) {
+        temp -= rtsqDepth;
     }
     return RtValueToPtr<rtDavidSqe_t *>(sqBaseAddr + (temp << SHIFT_SIX_SIZE));
 }
@@ -162,7 +163,7 @@ static void ConstructDavidDvppSqe(TaskInfo * const taskInfo, rtDavidSqe_t * cons
     }
     davinciMultiTaskInfo->cmdListVec->push_back(cmdList);
     PrintDavidSqe(sqeAddr, "DavinciMultipleTask-DVPP");
-    RT_LOG(RT_LOG_INFO, "DavinciMultipleTask Dvpp, deviceId=%u, streamId=%d, taskId=%hu.",
+    RT_LOG(RT_LOG_INFO, "DavinciMultipleTask Dvpp, device_id=%u, stream_id=%d, task_id=%hu.",
         taskInfo->stream->Device_()->Id_(), stream->Id_(), taskInfo->id);
 }
 static void CommonConstructDavidAICpuSqe(TaskInfo* const taskInfo, rtDavidSqe_t *const command,
@@ -380,7 +381,7 @@ static void ConstructDavidSqeForModelMaintainceTask(TaskInfo * const taskInfo, r
             sqe->u.modelMaintainceInfo.streamExecTimesAddr = modelMaintainceTaskInfo->execTimesSvmOffset;
             modelMaintainceTaskInfo->opStream->SetBindFlag(true);
             PrintDavidSqe(davidSqe, "ModelBindTask");
-            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, deviceId=%u, bind streamId=%hu to modelId=%hu, taskId=%hu",
+            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, device_id=%u, bind stream_id=%hu to modelId=%hu, task_id=%hu",
                 type, taskInfo->stream->Device_()->Id_(), sqe->u.modelMaintainceInfo.streamId,
                 sqe->u.modelMaintainceInfo.modelId, taskInfo->id);
             break;
@@ -388,8 +389,8 @@ static void ConstructDavidSqeForModelMaintainceTask(TaskInfo * const taskInfo, r
             sqe->header.preP = 1U;
             modelMaintainceTaskInfo->opStream->SetBindFlag(false);
             PrintDavidSqe(davidSqe, "ModelUnbindTask");
-            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, deviceId=%u, unbind streamId=%hu from modelId=%hu,"
-                "taskId=%hu", type, taskInfo->stream->Device_()->Id_(), sqe->u.modelMaintainceInfo.streamId,
+            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, device_id=%u, unbind stream_id=%hu from modelId=%hu,"
+                "task_id=%hu", type, taskInfo->stream->Device_()->Id_(), sqe->u.modelMaintainceInfo.streamId,
                 sqe->u.modelMaintainceInfo.modelId, taskInfo->id);
             break;
         case MMT_MODEL_PRE_PROC:
@@ -405,27 +406,27 @@ static void ConstructDavidSqeForModelMaintainceTask(TaskInfo * const taskInfo, r
                     static_cast<uint16_t>(modelMaintainceTaskInfo->model->GetEndGraphNotify()->GetNotifyId());
             }
             PrintDavidSqe(davidSqe, "ModelPreProcTask");
-            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, deviceId=%u, pre proc streamId=%hu of modelId=%hu,"
+            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, device_id=%u, pre proc stream_id=%hu of modelId=%hu,"
                 "endgraphNotifyId=%hu, taskId=%hu, executorFlag=%u.", type, taskInfo->stream->Device_()->Id_(),
                 sqe->u.modelMaintainceInfo.streamId, sqe->u.modelMaintainceInfo.modelId,
                 sqe->u.modelMaintainceInfo.endgraphNotifyId, taskInfo->id, sqe->u.modelMaintainceInfo.executorFlag);
             break;
         case MMT_MODEL_LOAD_COMPLETE:
             PrintDavidSqe(davidSqe, "ModelLoadCompleteTask");
-            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, deviceId=%u, load complete streamId=%hu of modelId=%hu,"
-                "taskId=%hu", type, taskInfo->stream->Device_()->Id_(), sqe->u.modelMaintainceInfo.streamId,
+            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, device_id=%u, load complete stream_id=%hu of modelId=%hu,"
+                "task_id=%hu", type, taskInfo->stream->Device_()->Id_(), sqe->u.modelMaintainceInfo.streamId,
                 sqe->u.modelMaintainceInfo.modelId, taskInfo->id);
             break;
         case MMT_MODEL_ABORT:
             sqe->header.preP = 1U;
             PrintDavidSqe(davidSqe, "ModelAbortTask");
-            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, deviceId=%u, abort streamId=%hu of modelId=%hu, taskId=%hu",
+            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, device_id=%u, abort stream_id=%hu of modelId=%hu, task_id=%hu",
                 type, taskInfo->stream->Device_()->Id_(), sqe->u.modelMaintainceInfo.streamId,
                 sqe->u.modelMaintainceInfo.modelId, taskInfo->id);
             break;
         default:
             PrintDavidSqe(davidSqe, "ModelMaintainceTask");
-            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, deviceId=%u, streamId=%hu, modelId=%hu, taskId=%hu",
+            RT_LOG(RT_LOG_INFO, "model maintaince type=%d, device_id=%u, stream_id=%hu, modelId=%hu, task_id=%hu",
                 type, taskInfo->stream->Device_()->Id_(), sqe->u.modelMaintainceInfo.streamId,
                 sqe->u.modelMaintainceInfo.modelId, taskInfo->id);
             break;
@@ -477,7 +478,7 @@ static void ConstructDavidSqeForProfilingEnableTask(TaskInfo * const taskInfo, r
     sqe->u.dynamicProfilingInfo.isTaskBasedProfEn = profilingEnableTaskInfo->isTaskBasedProfEn;
     sqe->u.dynamicProfilingInfo.isSocLogEn = profilingEnableTaskInfo->isHwtsLogEn;
     PrintDavidSqe(davidSqe, "DynamicProfilingEnableTask");
-    RT_LOG(RT_LOG_INFO, "ProfilingEnableTask, deviceId=%u, streamId=%d, taskId=%hu, pid=%llu."
+    RT_LOG(RT_LOG_INFO, "ProfilingEnableTask, device_id=%u, stream_id=%d, task_id=%hu, pid=%llu."
         "isSocLogEn=%hhu, isTaskBasedProfEn=%hhu.",
         taskInfo->stream->Device_()->Id_(), stream->Id_(), taskInfo->id, profilingEnableTaskInfo->pid,
         sqe->u.dynamicProfilingInfo.isSocLogEn, sqe->u.dynamicProfilingInfo.isTaskBasedProfEn);
@@ -500,7 +501,7 @@ static void ConstructDavidSqeForProfilingDisableTask(TaskInfo * const taskInfo, 
     sqe->u.dynamicProfilingInfo.isTaskBasedProfEn = profilingDisableTaskInfo->isTaskBasedProfEn;
     sqe->u.dynamicProfilingInfo.isSocLogEn = profilingDisableTaskInfo->isHwtsLogEn;
     PrintDavidSqe(davidSqe, "DynamicProfilingDisableTask");
-    RT_LOG(RT_LOG_INFO, "ProfilingDisableTask, deviceId=%u, streamId=%d, taskId=%hu, pid=%u, "
+    RT_LOG(RT_LOG_INFO, "ProfilingDisableTask, device_id=%u, stream_id=%d, task_id=%hu, pid=%u, "
         "isSocLogEn=%hhu, isTaskBasedProfEn=%hhu.",
         taskInfo->stream->Device_()->Id_(), stream->Id_(), taskInfo->id,
         sqe->u.dynamicProfilingInfo.pid, sqe->u.dynamicProfilingInfo.isSocLogEn,
@@ -536,24 +537,6 @@ static void ConstructDavidSqeForModelExecuteTask(TaskInfo * const taskInfo, rtDa
         taskInfo->stream->Device_()->Id_(), stream->Id_(), taskInfo->id, taskInfo->taskSn, sqe.reserved0);
 }
 
-static void ConstructDavidSqeForDebugUnRegisterForStreamTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe,
-    uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidPlaceHolderSqe *const sqe = &(davidSqe->phSqe);
-    Stream * const stm = taskInfo->stream;
-    sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
-    sqe->header.preP = 1U;
-    sqe->taskType = TS_TASK_TYPE_DEBUG_UNREGISTER_FOR_STREAM;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
-    sqe->u.streamDebugRegisterInfo.streamId = taskInfo->u.debugUnRegisterForStreamTask.streamId;
-
-    PrintDavidSqe(davidSqe, "DebugUnRegisterForStream");
-    RT_LOG(RT_LOG_INFO, "DebugUnRegisterForStreamTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u.",
-        taskInfo->stream->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn);
-}
-
 static void ConstructDavidSqeForStarsCommonTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe,
     uint64_t sqBaseAddr)
 {
@@ -581,27 +564,6 @@ static void ConstructDavidSqeForStarsCommonTask(TaskInfo * const taskInfo, rtDav
         stm->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn);
 }
 
-static void ConstructDavidSqeForOverflowSwitchSetTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe,
-    uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidPlaceHolderSqe * const sqe = &(davidSqe->phSqe);
-    OverflowSwitchSetTaskInfo * const overflowSwiSet = &(taskInfo->u.overflowSwitchSetTask);
-    sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
-    sqe->header.preP = 1U;
-    sqe->taskType = TS_TASK_TYPE_SET_OVERFLOW_SWITCH;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
-
-    sqe->u.streamOverflowSwitchInfo.streamId = static_cast<uint16_t>(overflowSwiSet->targetStm->Id_());
-    sqe->u.streamOverflowSwitchInfo.isSwitchOn = overflowSwiSet->switchFlag ? 1U : 0U;
-
-    PrintDavidSqe(davidSqe, "OverflowSwitchSetTask");
-    RT_LOG(RT_LOG_INFO, "OverflowSwitchSetTask target, device_id=%u, stream_id=%d, target_stream_id=%d, task_id=%hu,"
-        "task_sn=%u, switch %s.", taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(), overflowSwiSet->targetStm->Id_(),
-        taskInfo->id, taskInfo->taskSn, overflowSwiSet->switchFlag ? "on" : "off");
-}
-
 static void ConstructDavidSqeForNpuGetFloatStaTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe,
     uint64_t sqBaseAddr)
 {
@@ -626,27 +588,6 @@ static void ConstructDavidSqeForNpuGetFloatStaTask(TaskInfo * const taskInfo, rt
     RT_LOG(RT_LOG_INFO, "NpuGetFloatStatusTask finish, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, "
         "debugFlag=%hhu.", taskInfo->stream->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn,
         sqe.debugFlag);
-}
-static void ConstructDavidSqeForStreamTagSetTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe,
-    uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    StreamTagSetTaskInfo * const stmTagSetTsk = &(taskInfo->u.stmTagSetTask);
-    RtDavidPlaceHolderSqe * const sqe = &(davidSqe->phSqe);
-    sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
-    sqe->header.preP = 1U;
-    sqe->taskType = TS_TASK_TYPE_SET_STREAM_GE_OP_TAG;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
-
-    sqe->u.streamSetTagInfo.streamId = static_cast<uint16_t>(stmTagSetTsk->targetStm->Id_());
-    sqe->u.streamSetTagInfo.geOpTag = stmTagSetTsk->geOpTag;
-
-    PrintDavidSqe(davidSqe, "StreamTagSetTask");
-    RT_LOG(RT_LOG_INFO, "StreamTagSetTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, target_stream_id=%d, "
-        "sqe_stream_id=%hu, geOpTag=%u.", taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(),
-        taskInfo->id, taskInfo->taskSn, stmTagSetTsk->targetStm->Id_(), sqe->header.rtStreamId,
-        stmTagSetTsk->geOpTag);
 }
 
 static void ConstructDavidSqeForNpuClrFloatStaTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe,
@@ -783,47 +724,6 @@ static void ConstructDavidSqeForWriteValueTask(TaskInfo * const taskInfo, rtDavi
     RT_LOG(RT_LOG_DEBUG, "WriteValueTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, "
         "addr=%#." PRIx64, taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(),
         taskInfo->id, taskInfo->taskSn, writeValTsk->addr);
-}
-
-static void ConstructDavidSqeForDebugRegisterTask(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe,
-    uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    Stream * const stm = taskInfo->stream;
-    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidPlaceHolderSqe *const sqe = &(davidSqe->phSqe);
-    sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
-    sqe->header.preP = 1U;
-    sqe->taskType = TS_TASK_TYPE_DEBUG_REGISTER;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
-
-    sqe->u.modelDebugRegisterInfo.addr = taskInfo->u.debugRegisterTask.addr;
-    sqe->u.modelDebugRegisterInfo.modelId = taskInfo->u.debugRegisterTask.modelId;
-    sqe->u.modelDebugRegisterInfo.flag = taskInfo->u.debugRegisterTask.flag;
-
-    PrintDavidSqe(davidSqe, "DebugRegister");
-    RT_LOG(RT_LOG_INFO, "DebugRegisterTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u.",
-        stm->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn);
-}
-
-static void ConstructDavidSqeForDebugUnRegisterTask(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe,
-    uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    Stream * const stm = taskInfo->stream;
-    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidPlaceHolderSqe * const sqe = &(davidSqe->phSqe);
-    sqe->header.type = RT_STARS_SQE_TYPE_PLACE_HOLDER;
-    sqe->header.preP = 1U;
-    sqe->taskType = TS_TASK_TYPE_DEBUG_UNREGISTER;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
-
-    sqe->u.modelDebugRegisterInfo.modelId = taskInfo->u.debugUnRegisterTask.modelId;
-
-    PrintDavidSqe(davidSqe, "DebugUnRegister");
-    RT_LOG(RT_LOG_INFO, "DebugUnRegisterTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, "
-        "model_id=%u.", stm->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn,
-        taskInfo->u.debugUnRegisterTask.modelId);
 }
 
 static void ConstructDavidSqeForProfilerTraceExTask(TaskInfo *taskInfo, rtDavidSqe_t *const davidSqe,
@@ -964,49 +864,6 @@ static void ConstructDavidSqeForModelToAicpuTask(TaskInfo * const taskInfo, rtDa
     RT_LOG(RT_LOG_INFO, "ModelToAicpuTask, topic_type=%u, cmd_type=%u, device_id=%u,"
         "stream_id=%d, task_id=%hu, task_sn=%u.", static_cast<uint32_t>(sqe->topicType), taskInfo->u.modelToAicpuTask.cmdType,
         taskInfo->stream->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn);
-}
-
-static void ConstructDavidSqeForDebugRegisterForStreamTask(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe,
-    uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    Stream * const stm = taskInfo->stream;
-    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidPlaceHolderSqe * const sqe = &(davidSqe->phSqe);
-    sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
-    sqe->header.preP = 1U;
-    sqe->taskType = TS_TASK_TYPE_DEBUG_REGISTER_FOR_STREAM;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
-    sqe->u.streamDebugRegisterInfo.addr = taskInfo->u.debugRegisterForStreamTask.addr;
-    sqe->u.streamDebugRegisterInfo.streamId = taskInfo->u.debugRegisterForStreamTask.streamId;
-    sqe->u.streamDebugRegisterInfo.flag = taskInfo->u.debugRegisterForStreamTask.flag;
-
-    PrintDavidSqe(davidSqe, "DebugRegisterForStream");
-    RT_LOG(RT_LOG_INFO, "DebugRegisterForStreamTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u.",
-        stm->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn);
-}
-
-static void ConstructDavidSqeForDataDumpLoadInfoTask(TaskInfo *taskInfo, rtDavidSqe_t *const davidSqe,
-    uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    Stream * const stm = taskInfo->stream;
-    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidPlaceHolderSqe * const sqe = &(davidSqe->phSqe);
-    sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
-    sqe->header.preP = 1U;
-    sqe->taskType = TS_TASK_TYPE_DATADUMP_LOADINFO;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
-    sqe->u.dataDumpLoadInfo.dumpinfoPtr = taskInfo->u.dataDumpLoadInfoTask.dumpInfo;
-    sqe->u.dataDumpLoadInfo.length = taskInfo->u.dataDumpLoadInfoTask.length;
-    sqe->u.dataDumpLoadInfo.streamId = static_cast<uint16_t>(stm->Id_());
-    sqe->u.dataDumpLoadInfo.taskId = taskInfo->id;
-    sqe->u.dataDumpLoadInfo.kernelType = taskInfo->u.dataDumpLoadInfoTask.kernelType;
-    sqe->u.dataDumpLoadInfo.reserved = 0U;
-
-    PrintDavidSqe(davidSqe, "DataDumpLoadInfoTask");
-    RT_LOG(RT_LOG_INFO, "DataDumpLoadInfoTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u.",
-        stm->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn);
 }
 
 static void ConstructDavidSqeBase(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe, uint64_t sqBaseAddr)
@@ -1173,7 +1030,6 @@ static void ConstructDavidMixSqeForDavinciTask(TaskInfo *taskInfo, rtDavidSqe_t 
 static void ConstructDavidAicAivSqeForDavinciTask(TaskInfo * const taskInfo, rtDavidSqe_t * const command,
     uint64_t sqBaseAddr)
 {
-    RT_LOG(RT_LOG_INFO, "DavinciKernelTask::ConstructSqe, type=%u.", taskInfo->type);
     AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
     const uint8_t mixType = (aicTaskInfo->kernel != nullptr) ? aicTaskInfo->kernel->GetMixType() :
         static_cast<uint8_t>(NO_MIX);

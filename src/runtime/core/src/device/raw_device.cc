@@ -67,8 +67,7 @@ RawDevice::RawDevice(const uint32_t devId)
       SSID_(0U),
       TCR_(0U),
       l2buffer_(nullptr),
-      platformConfig_(0U),
-      platformType_(PLATFORM_END),
+      chipType_(CHIP_END),
       onProfEnable_(false),
       tsId_(0U),
       taskFactory_(nullptr),
@@ -571,19 +570,10 @@ rtError_t RawDevice::Init()
     // get runMode to runMode_
     uint32_t runMode = driver_->GetRunMode();
     SetRunMode(runMode);
-    
-    int64_t hardwareVersion = 0;
-    error = GetHardVerBySocVer(deviceId_, hardwareVersion);
-    ERROR_GOTO_MSG_INNER(error, L2_FREE, "Failed to get device info, device id=%u.", deviceId_);
-    RT_LOG(RT_LOG_INFO, "GetDevInfo, device_id=%u, hardwareVersion=%#x.", deviceId_, hardwareVersion);
     driver_->SetAllocNumaTsSupported();
-
-    platformConfig_ = static_cast<uint32_t>(hardwareVersion);
-    platformType_ = Runtime::Instance()->Config_()->GetPlatformTypeByConfig(platformConfig_);
-    if (platformType_ == PLATFORM_END) {
-        RT_LOG(RT_LOG_WARNING, "fail to get platform type, platformConfig_ = 0x%x", platformConfig_);
-    }
-    GlobalContainer::SetHardwareChipType(GetChipType());
+    chipType_ = chipType;
+    socVersion_ = Runtime::Instance()->GetSocVersion();
+    GlobalContainer::SetHardwareSocVersion(Runtime::Instance()->GetRawSocVersion());
     halCapabilityInfo capabilityInfo;
     error = driver_->GetChipCapability(deviceId_, &capabilityInfo);
     ERROR_GOTO_MSG_INNER(error, L2_FREE, "Failed to init dev capability, retCode=%#x, deviceId=%u.",
@@ -1133,11 +1123,9 @@ void RawDevice::FreeBufferForSqIdMem(void * const addr, void * const para)
 uint64_t RawDevice::AllocSqIdMemAddr(void)
 {
     if (sqIdMemAddrPool_ == nullptr) {
-        sqIdMemAddrPool_ = new (std::nothrow) BufferAllocator(sizeof(uint64_t), SQ_ID_MEM_POOL_INIT_COUNT,
-                                                              Runtime::macroValue_.maxAllocStreamNum,
-                                                              BufferAllocator::LINEAR,
-                                                              &MallocBufferForSqIdMem,
-                                                              &FreeBufferForSqIdMem, this);
+        sqIdMemAddrPool_ = new (std::nothrow) BufferAllocator(
+            sizeof(uint64_t), SQ_ID_MEM_POOL_INIT_COUNT, GetDevProperties().maxAllocStreamNum, BufferAllocator::LINEAR,
+            &MallocBufferForSqIdMem, &FreeBufferForSqIdMem, this);
         COND_RETURN_WARN(sqIdMemAddrPool_ == nullptr, RT_ERROR_MEMORY_ALLOCATION, "alloc sq mem pool failed");
     }
     auto id = sqIdMemAddrPool_->AllocId(true);
@@ -1550,7 +1538,7 @@ rtError_t RawDevice::DatadumpInfoLoad(const void * const dumpInfo, const uint32_
 
 rtError_t RawDevice::AllocMemForSqVirtualArr()
 {
-    const uint64_t allocSize = static_cast<uint64_t>(Runtime::macroValue_.rtsqDepth * sizeof(uint64_t));
+    const uint64_t allocSize = static_cast<uint64_t>(GetDevProperties().rtsqDepth * sizeof(uint64_t));
     rtError_t error = driver_->DevMemAlloc(&sqVirtualArrBaseAddr_, allocSize, RT_MEMORY_DDR, deviceId_);
     ERROR_RETURN_MSG_INNER(error, "Device mem alloc for sq virtual addr failed, retCode=%#x, deviceId=%u, "
                                   "size = %#" PRIx64 "(bytes).", static_cast<uint32_t>(error), deviceId_, allocSize);
@@ -2247,6 +2235,12 @@ rtError_t RawDevice::ParseSimdPrintInfo()
     return RT_ERROR_NONE;
 }
 
+rtError_t RawDevice::ParseSimdPrintInfoWithLock()
+{
+    std::unique_lock<std::mutex> l(printfMtx_);
+    return ParseSimdPrintInfo();
+}
+
 rtError_t RawDevice::ParsePrintInfo()
 {
     std::unique_lock<std::mutex> l(printfMtx_);
@@ -2285,24 +2279,37 @@ void RawDevice::WaitForParsePrintf()
     RT_LOG(RT_LOG_DEBUG, "Wait for the last print thread, suss, print count=%llu!", curParseCounter);
 }
 
+rtError_t RawDevice::GetPrintSimdAddress(uint64_t *const addr)
+{
+    std::unique_lock<std::mutex> l(printfMtx_);
+    rtError_t ret = RT_ERROR_NONE;
+    if (printfAddr_ == nullptr) {
+        ret = InitPrintInfo();
+        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitPrintInfo failed, device_id=%u, ret=%u.", 
+            deviceId_, ret);
+    }
+    simdEnable_ = true;
+    *addr = RtPtrToPtr<uint64_t>(printfAddr_);
+    return ret;
+}
 
-rtError_t RawDevice::GetPrintFifoAddress(uint64_t * const addr, const uint32_t model)
+rtError_t RawDevice::GetPrintFifoAddrAndCreateThread(uint64_t * const addr, const uint32_t model)
 {
     std::unique_lock<std::mutex> l(printfMtx_);
     rtError_t ret = RT_ERROR_NONE;
     if (model == PRINT_SIMD) {
-        simdEnable_ = true;
         if (printfAddr_ == nullptr) {
             ret = InitPrintInfo();
             COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitPrintInfo failed, device_id=%u, ret=%u.", 
                 deviceId_, ret);
-            ret = engine_->CreatePrintfThread();
-            COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "CreatePrintfThread failed, device_id=%y, ret=%u.", 
-                deviceId_, ret);
         }
+        // 内部会判空保证不重复创建线程
+        ret = engine_->CreatePrintfThread();
+        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "CreatePrintfThread failed, device_id=%y, ret=%u.", 
+            deviceId_, ret);
+        simdEnable_ = true;
         *addr = RtPtrToPtr<uint64_t>(printfAddr_);
     } else if (model == PRINT_SIMT) {
-        simtEnable_ = true;
         if (simtPrintfAddr_ == nullptr) {
             ret = InitSimtPrintInfo();
             COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitSimtPrintInfo failed, device_id=%u, ret=%u.", 
@@ -2311,6 +2318,7 @@ rtError_t RawDevice::GetPrintFifoAddress(uint64_t * const addr, const uint32_t m
             COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "CreatePrintfThread failed, device_id=%u, ret=%u.",
                 deviceId_, ret);
         }
+        simtEnable_ = true;
         *addr = RtPtrToPtr<uint64_t>(simtPrintfAddr_);
     } else {
         ret = RT_ERROR_INVALID_VALUE;

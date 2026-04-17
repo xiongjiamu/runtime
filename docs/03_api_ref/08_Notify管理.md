@@ -16,7 +16,7 @@
 
 <a id="aclrtCreateNotify"></a>
 
-# aclrtCreateNotify
+## aclrtCreateNotify
 
 ```c
 aclError aclrtCreateNotify(aclrtNotify *notify, uint64_t flag)
@@ -40,12 +40,12 @@ aclError aclrtCreateNotify(aclrtNotify *notify, uint64_t flag)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| notify | 输出 | Notify的指针。类型定义请参见[aclrtNotify](24_数据类型及其操作接口.md#aclrtNotify)。 |
+| notify | 输出 | Notify的指针。类型定义请参见[aclrtNotify](25_数据类型及其操作接口.md#aclrtNotify)。 |
 | flag | 输入 | Notify指针的flag。<br>当前支持将flag设置为如下宏：<br><br>  - ACL_NOTIFY_DEFAULT：使能该bit表示创建的Notify默认在Host上调用。<br><br><br>  - ACL_NOTIFY_DEVICE_USE_ONLY：使能该bit表示创建的Notify仅在Device上调用。<br><br><br>宏的定义如下：<br>#define ACL_NOTIFY_DEFAULT 0x00000000U<br>#define ACL_NOTIFY_DEVICE_USE_ONLY 0x00000001U |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -66,7 +66,7 @@ aclError aclrtCreateNotify(aclrtNotify *notify, uint64_t flag)
 
 <a id="aclrtDestroyNotify"></a>
 
-# aclrtDestroyNotify
+## aclrtDestroyNotify
 
 ```c
 aclError aclrtDestroyNotify(aclrtNotify notify)
@@ -90,11 +90,11 @@ aclError aclrtDestroyNotify(aclrtNotify notify)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| notify | 输入 | 待销毁的Notify。类型定义请参见[aclrtNotify](24_数据类型及其操作接口.md#aclrtNotify)。 |
+| notify | 输入 | 待销毁的Notify。类型定义请参见[aclrtNotify](25_数据类型及其操作接口.md#aclrtNotify)。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -105,7 +105,7 @@ aclError aclrtDestroyNotify(aclrtNotify notify)
 
 <a id="aclrtRecordNotify"></a>
 
-# aclrtRecordNotify
+## aclrtRecordNotify
 
 ```c
 aclError aclrtRecordNotify(aclrtNotify notify, aclrtStream stream)
@@ -131,12 +131,12 @@ aclrtRecordNotify接口与aclrtWaitAndResetNotify接口配合使用时，主要�
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| notify | 输入 | 待记录的Notify。类型定义请参见[aclrtNotify](24_数据类型及其操作接口.md#aclrtNotify)。 |
-| stream | 输入 | 指定Stream。类型定义请参见[aclrtStream](24_数据类型及其操作接口.md#aclrtStream)。<br>多Stream同步等待场景下，例如，Stream2等Stream1的场景，此处配置为Stream1。 |
+| notify | 输入 | 待记录的Notify。类型定义请参见[aclrtNotify](25_数据类型及其操作接口.md#aclrtNotify)。 |
+| stream | 输入 | 指定Stream。类型定义请参见[aclrtStream](25_数据类型及其操作接口.md#aclrtStream)。<br>多Stream同步等待场景下，例如，Stream2等Stream1的场景，此处配置为Stream1。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -147,7 +147,7 @@ aclrtRecordNotify接口与aclrtWaitAndResetNotify接口配合使用时，主要�
 
 <a id="aclrtWaitAndResetNotify"></a>
 
-# aclrtWaitAndResetNotify
+## aclrtWaitAndResetNotify
 
 ```c
 aclError aclrtWaitAndResetNotify(aclrtNotify notify, aclrtStream stream, uint32_t timeout)
@@ -171,13 +171,13 @@ aclError aclrtWaitAndResetNotify(aclrtNotify notify, aclrtStream stream, uint32_
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| notify | 输入 | 需等待的Notify。类型定义请参见[aclrtNotify](24_数据类型及其操作接口.md#aclrtNotify)。 |
-| stream | 输入 | 指定Stream。类型定义请参见[aclrtStream](24_数据类型及其操作接口.md#aclrtStream)。<br>多Stream同步等待场景下，例如，Stream2等Stream1的场景，此处配置为Stream2。 |
+| notify | 输入 | 需等待的Notify。类型定义请参见[aclrtNotify](25_数据类型及其操作接口.md#aclrtNotify)。 |
+| stream | 输入 | 指定Stream。类型定义请参见[aclrtStream](25_数据类型及其操作接口.md#aclrtStream)。<br>多Stream同步等待场景下，例如，Stream2等Stream1的场景，此处配置为Stream2。 |
 | timeout | 输入 | 等待的超时时间。<br>取值说明如下：<br><br>  - 0：表示永久等待；<br>  - >0：配置具体的超时时间，单位是秒。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -188,7 +188,7 @@ aclError aclrtWaitAndResetNotify(aclrtNotify notify, aclrtStream stream, uint32_
 
 <a id="aclrtGetNotifyId"></a>
 
-# aclrtGetNotifyId
+## aclrtGetNotifyId
 
 ```c
 aclError aclrtGetNotifyId(aclrtNotify notify, uint32_t *notifyId)
@@ -212,12 +212,12 @@ aclError aclrtGetNotifyId(aclrtNotify notify, uint32_t *notifyId)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| notify | 输入 | 指定要查询的Notify。类型定义请参见[aclrtNotify](24_数据类型及其操作接口.md#aclrtNotify)。 |
+| notify | 输入 | 指定要查询的Notify。类型定义请参见[aclrtNotify](25_数据类型及其操作接口.md#aclrtNotify)。 |
 | notifyId | 输出 | Notify ID。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -228,7 +228,7 @@ aclError aclrtGetNotifyId(aclrtNotify notify, uint32_t *notifyId)
 
 <a id="aclrtNotifyBatchReset"></a>
 
-# aclrtNotifyBatchReset
+## aclrtNotifyBatchReset
 
 ```c
 aclError aclrtNotifyBatchReset(aclrtNotify *notifies, size_t num)
@@ -252,12 +252,12 @@ aclError aclrtNotifyBatchReset(aclrtNotify *notifies, size_t num)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| notifies | 输入 | Notify数组。类型定义请参见[aclrtNotify](24_数据类型及其操作接口.md#aclrtNotify)。 |
+| notifies | 输入 | Notify数组。类型定义请参见[aclrtNotify](25_数据类型及其操作接口.md#aclrtNotify)。 |
 | num | 输入 | Notify数组的长度。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -272,7 +272,7 @@ aclError aclrtNotifyBatchReset(aclrtNotify *notifies, size_t num)
 
 <a id="aclrtNotifyGetExportKey"></a>
 
-# aclrtNotifyGetExportKey
+## aclrtNotifyGetExportKey
 
 ```c
 aclError aclrtNotifyGetExportKey(aclrtNotify notify, char *key, size_t len, uint64_t flags)
@@ -321,14 +321,14 @@ aclError aclrtNotifyGetExportKey(aclrtNotify notify, char *key, size_t len, uint
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| notify | 输入 | 指定Notify。类型定义请参见[aclrtNotify](24_数据类型及其操作接口.md#aclrtNotify)。 |
+| notify | 输入 | 指定Notify。类型定义请参见[aclrtNotify](25_数据类型及其操作接口.md#aclrtNotify)。 |
 | key | 输出 | Notify共享名称。 |
 | len | 输入 | Notify共享名称的长度，最小长度为65。 |
 | flags | 输入 | 是否启用进程白名单校验。<br>取值为如下宏：<br><br>  - ACL_RT_NOTIFY_EXPORT_FLAG_DEFAULT：默认值，启用进程白名单校验。配置为该值时，需单独调用[aclrtNotifySetImportPid](#aclrtNotifySetImportPid)接口将使用Notify共享名称的进程ID设置为白名单。<br>  - ACL_RT_NOTIFY_EXPORT_FLAG_DISABLE_PID_VALIDATION：关闭进程白名单校验。配置为该值时，则无需调用[aclrtNotifySetImportPid](#aclrtNotifySetImportPid)接口。<br><br><br>宏的定义如下：<br>#define ACL_RT_NOTIFY_EXPORT_FLAG_DEFAULT  0x0UL<br>#define ACL_RT_NOTIFY_EXPORT_FLAG_DISABLE_PID_VALIDATION 0x02UL |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -343,7 +343,7 @@ aclError aclrtNotifyGetExportKey(aclrtNotify notify, char *key, size_t len, uint
 
 <a id="aclrtNotifySetImportPid"></a>
 
-# aclrtNotifySetImportPid
+## aclrtNotifySetImportPid
 
 ```c
 aclError aclrtNotifySetImportPid(aclrtNotify notify, int32_t *pid, size_t num)
@@ -360,7 +360,7 @@ aclError aclrtNotifySetImportPid(aclrtNotify notify, int32_t *pid, size_t num)
 
 ### 功能说明
 
-设置共享Notify的进程白名单**。**
+设置共享Notify的进程白名单。
 
 本接口需与其它接口配合使用，以便实现多Device上不同进程间的任务同步，请参见[aclrtNotifyGetExportKey](#aclrtNotifyGetExportKey)接口处的说明。
 
@@ -369,13 +369,13 @@ aclError aclrtNotifySetImportPid(aclrtNotify notify, int32_t *pid, size_t num)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| notify | 输入 | 指定Notify。类型定义请参见[aclrtNotify](24_数据类型及其操作接口.md#aclrtNotify)。<br>与[aclrtNotifyGetExportKey](#aclrtNotifyGetExportKey)接口中的Notify保持一致。 |
+| notify | 输入 | 指定Notify。类型定义请参见[aclrtNotify](25_数据类型及其操作接口.md#aclrtNotify)。<br>与[aclrtNotifyGetExportKey](#aclrtNotifyGetExportKey)接口中的Notify保持一致。 |
 | pid | 输入 | 用于存放白名单进程ID的数组。<br>进程ID可调用[aclrtDeviceGetBareTgid](04_Device管理.md#aclrtDeviceGetBareTgid)接口获取，Docker场景下获取到的是物理机上的进程ID，非Docker场景下获取到的是进程ID。 |
 | num | 输入 | 白名单进程数量，与pid参数数组的大小保持一致。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 
@@ -390,7 +390,7 @@ aclError aclrtNotifySetImportPid(aclrtNotify notify, int32_t *pid, size_t num)
 
 <a id="aclrtNotifySetImportPidInterServer"></a>
 
-# aclrtNotifySetImportPidInterServer
+## aclrtNotifySetImportPidInterServer
 
 ```c
 aclError aclrtNotifySetImportPidInterServer(aclrtNotify notify, aclrtServerPid *serverPids, size_t num)
@@ -416,13 +416,13 @@ aclError aclrtNotifySetImportPidInterServer(aclrtNotify notify, aclrtServerPid *
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| notify | 输入 | 指定Notify。类型定义请参见[aclrtNotify](24_数据类型及其操作接口.md#aclrtNotify)。<br>必须先调用[aclrtNotifyGetExportKey](#aclrtNotifyGetExportKey)接口获取指定Notify的共享名称，再作为入参传入。 |
-| serverPids | 输入 | 白名单信息数组。类型定义请参见[aclrtServerPid](24_数据类型及其操作接口.md#aclrtServerPid)。 |
+| notify | 输入 | 指定Notify。类型定义请参见[aclrtNotify](25_数据类型及其操作接口.md#aclrtNotify)。<br>必须先调用[aclrtNotifyGetExportKey](#aclrtNotifyGetExportKey)接口获取指定Notify的共享名称，再作为入参传入。 |
+| serverPids | 输入 | 白名单信息数组。类型定义请参见[aclrtServerPid](25_数据类型及其操作接口.md#aclrtServerPid)。 |
 | num | 输入 | serverPids数组的大小。 |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 
 <br>
@@ -433,7 +433,7 @@ aclError aclrtNotifySetImportPidInterServer(aclrtNotify notify, aclrtServerPid *
 
 <a id="aclrtNotifyImportByKey"></a>
 
-# aclrtNotifyImportByKey
+## aclrtNotifyImportByKey
 
 ```c
 aclError aclrtNotifyImportByKey(aclrtNotify *notify, const char *key, uint64_t flags)
@@ -459,13 +459,13 @@ aclError aclrtNotifyImportByKey(aclrtNotify *notify, const char *key, uint64_t f
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| notify | 输出 | Notify指针。类型定义请参见[aclrtNotify](24_数据类型及其操作接口.md#aclrtNotify)。 |
+| notify | 输出 | Notify指针。类型定义请参见[aclrtNotify](25_数据类型及其操作接口.md#aclrtNotify)。 |
 | key | 输入 | Notify共享名称。<br>必须先调用[aclrtNotifyGetExportKey](#aclrtNotifyGetExportKey)接口获取指定Notify的共享名称，再作为入参传入。 |
 | flags | 输入 | 是否开启两个Device之间的数据交互。<br>取值为如下宏：<br><br>  - ACL_RT_NOTIFY_IMPORT_FLAG_DEFAULT：默认值，关闭两个Device之间的数据交互。配置为该值时，需单独调用[aclrtDeviceEnablePeerAccess](04_Device管理.md#aclrtDeviceEnablePeerAccess)接口开启两个Device之间的数据交互。<br>  - ACL_RT_NOTIFY_IMPORT_FLAG_ENABLE_PEER_ACCESS：开启两个Device之间的数据交互。配置为该值时，则无需调用[aclrtDeviceEnablePeerAccess](04_Device管理.md#aclrtDeviceEnablePeerAccess)接口。<br><br><br>宏的定义如下：<br>#define ACL_RT_NOTIFY_IMPORT_FLAG_DEFAULT  0x0UL<br>#define ACL_RT_NOTIFY_IMPORT_FLAG_ENABLE_PEER_ACCESS 0x02UL |
 
 ### 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见[aclError](24_数据类型及其操作接口.md#aclError)。
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
 ### 约束说明
 

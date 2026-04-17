@@ -28,6 +28,7 @@
 #include "davinci_multiple_task.h"
 #include "stars_common_task.h"
 #include "cmo_task.h"
+#include "dump_task.h"
 #include "barrier_task.h"
 #include "model_maintaince_task.h"
 #include "notify_record_task.h"
@@ -548,7 +549,7 @@ uint32_t CovertToFlipTaskId(const TaskInfo* const taskInfo, const uint32_t taskI
     if (taskInfo != nullptr) {
         return GetFlipTaskId(taskInfo->id, taskInfo->flipNum);
     } else {
-        RT_LOG(RT_LOG_WARNING, "taskInfo==nullptr, taskId=%u", taskId);
+        RT_LOG(RT_LOG_WARNING, "taskInfo==nullptr, task_id=%u", taskId);
         return taskId;
     }
 }
@@ -675,13 +676,14 @@ void TaskFailCallBack(const uint32_t streamId, const uint32_t taskId,
     GetExceptionArgs(workTask, &(exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs));
     exceptionInfo.retcode = static_cast<uint32_t>(RT_TRANS_EXT_ERRCODE(rtErrCode));
     exceptionInfo.taskid = exceptionTaskId;
-    exceptionInfo.streamid = streamId;
+    uint32_t exposedStreamId = workTask != nullptr ? workTask->stream->GetExposedStreamId() : streamId;
+    exceptionInfo.streamid = exposedStreamId;
     exceptionInfo.tid = threadId;
     exceptionInfo.deviceid = dev->Id_();
     exceptionInfo.expandInfo.type = type;
 
-    RT_LOG(RT_LOG_WARNING, "stream_id=%u, exception_task_id=%u, retCode=%#x,[%s]",
-        streamId, exceptionTaskId, rtErrCode, retDes);
+    RT_LOG(RT_LOG_WARNING, "stream_id=%u, exposed_stream_id=%u, exception_task_id=%u, retCode=%#x,[%s]",
+        streamId, exposedStreamId, exceptionTaskId, rtErrCode, retDes);
 
     TaskFailCallBackNotify(&exceptionInfo);
     if (exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName != nullptr) {
@@ -1082,6 +1084,8 @@ static void RegWaitAsyncCpCompleteFunc(const std::vector<rtChipType_t> &chipType
         waitAsyncCpCompleteFunc[TS_TASK_TYPE_KERNEL_AIVEC] = &WaitAsyncCopyCompleteForDavinciTask;
         waitAsyncCpCompleteFunc[TS_TASK_TYPE_KERNEL_AICORE] = &WaitAsyncCopyCompleteForDavinciTask;
         waitAsyncCpCompleteFunc[TS_TASK_TYPE_MULTIPLE_TASK] = &WaitAsyncCopyCompleteForDavinciMultipleTask;
+        waitAsyncCpCompleteFunc[TS_TASK_TYPE_MEMCPY] = &WaitAsyncCopyCompleteForMemcpyTask;
+        waitAsyncCpCompleteFunc[TS_TASK_TYPE_TASK_SQE_UPDATE] = &WaitAsyncCopyCompleteForUpdateTask;
     }
 }
 
