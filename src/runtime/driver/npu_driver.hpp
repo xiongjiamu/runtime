@@ -376,6 +376,7 @@ public:
     static rtError_t GetPhyDevIdByIpcMemName(const char *name, uint32_t *const phyDevId);
     static rtError_t SetMemShareHandleDisablePidVerify(uint64_t shareableHandle);
     static rtError_t GetPhyDevIdByMemShareHandle(uint64_t shareableHandle, uint32_t *const peerPhyDevId);
+    static rtError_t GetAvailEventNum(const uint32_t deviceId, const uint32_t tsId, uint32_t * const eventCount);
     rtError_t DeviceGetBareTgid(uint32_t * const pid) const override;
     static Driver *Instance_();
 
