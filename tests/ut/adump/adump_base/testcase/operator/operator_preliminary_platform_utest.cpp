@@ -31,10 +31,110 @@ TEST_F(OperatorPreliminaryPlatformUtest, Test_CalcStackSize)
     DumpSetting dumpSetting = DumpSetting();
     OperatorPreliminary opIniter = OperatorPreliminary(dumpSetting, 0);
     EXPECT_EQ(opIniter.CalcStackSize(), 0);
-    opIniter.setting_.platformType_ = 4U;
+    opIniter.setting_.platformType_ = static_cast<uint32_t>(PlatformType::CHIP_DC_TYPE);
     EXPECT_EQ(opIniter.CalcStackSize(), 2 * 32 * 1024);
-    opIniter.setting_.platformType_ = 5U;
+    opIniter.setting_.platformType_ = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V2);
     EXPECT_EQ(opIniter.CalcStackSize(), 75 * 32 * 1024);
-    opIniter.setting_.platformType_ = 14U;
+    opIniter.setting_.platformType_ = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    EXPECT_EQ(opIniter.CalcStackSize(), 108 * 32 * 1024);
+    opIniter.setting_.platformType_ = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V3);
     EXPECT_EQ(opIniter.CalcStackSize(), 0);
+}
+
+TEST_F(OperatorPreliminaryPlatformUtest, Test_CalcStackSizeCloudV4)
+{
+    DumpSetting dumpSetting = DumpSetting();
+    OperatorPreliminary opIniter = OperatorPreliminary(dumpSetting, 0);
+    opIniter.setting_.platformType_ = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    uint64_t expectedSize = 108 * 32 * 1024;
+    EXPECT_EQ(opIniter.CalcStackSize(), expectedSize);
+}
+
+TEST_F(OperatorPreliminaryPlatformUtest, Test_GetBinNameCloudV4)
+{
+    DumpSetting dumpSetting = DumpSetting();
+    OperatorPreliminary opIniter = OperatorPreliminary(dumpSetting, 0);
+    opIniter.setting_.platformType_ = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    auto it = BIN_NAME_MAP.find(PlatformType::CHIP_CLOUD_V4);
+    EXPECT_NE(it, BIN_NAME_MAP.end());
+    EXPECT_EQ(it->second, "kfc_dump_stat_ascend950.o");
+}
+
+TEST_F(OperatorPreliminaryPlatformUtest, Test_GetBinNameAllPlatforms)
+{
+    EXPECT_NE(BIN_NAME_MAP.find(PlatformType::CHIP_DC_TYPE), BIN_NAME_MAP.end());
+    EXPECT_EQ(BIN_NAME_MAP.at(PlatformType::CHIP_DC_TYPE), "kfc_dump_stat_ascend310p3.o");
+    
+    EXPECT_NE(BIN_NAME_MAP.find(PlatformType::CHIP_CLOUD_V2), BIN_NAME_MAP.end());
+    EXPECT_EQ(BIN_NAME_MAP.at(PlatformType::CHIP_CLOUD_V2), "kfc_dump_stat_ascend910B.o");
+    
+    EXPECT_NE(BIN_NAME_MAP.find(PlatformType::CHIP_CLOUD_V4), BIN_NAME_MAP.end());
+    EXPECT_EQ(BIN_NAME_MAP.at(PlatformType::CHIP_CLOUD_V4), "kfc_dump_stat_ascend950.o");
+}
+
+TEST_F(OperatorPreliminaryPlatformUtest, Test_CalcStackSizeDCType)
+{
+    DumpSetting dumpSetting = DumpSetting();
+    OperatorPreliminary opIniter = OperatorPreliminary(dumpSetting, 0);
+    opIniter.setting_.platformType_ = static_cast<uint32_t>(PlatformType::CHIP_DC_TYPE);
+    uint64_t expectedSize = 2 * 32 * 1024;
+    EXPECT_EQ(opIniter.CalcStackSize(), expectedSize);
+}
+
+TEST_F(OperatorPreliminaryPlatformUtest, Test_CalcStackSizeCloudV2)
+{
+    DumpSetting dumpSetting = DumpSetting();
+    OperatorPreliminary opIniter = OperatorPreliminary(dumpSetting, 0);
+    opIniter.setting_.platformType_ = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V2);
+    uint64_t expectedSize = 75 * 32 * 1024;
+    EXPECT_EQ(opIniter.CalcStackSize(), expectedSize);
+}
+
+TEST_F(OperatorPreliminaryPlatformUtest, Test_StackSizeMapContainsAllPlatforms)
+{
+    auto findDC = STACK_SIZE_MAP.find(PlatformType::CHIP_DC_TYPE);
+    EXPECT_NE(findDC, STACK_SIZE_MAP.end());
+    
+    auto findV2 = STACK_SIZE_MAP.find(PlatformType::CHIP_CLOUD_V2);
+    EXPECT_NE(findV2, STACK_SIZE_MAP.end());
+    
+    auto findV4 = STACK_SIZE_MAP.find(PlatformType::CHIP_CLOUD_V4);
+    EXPECT_NE(findV4, STACK_SIZE_MAP.end());
+}
+
+TEST_F(OperatorPreliminaryPlatformUtest, Test_CalcStackSizeInvalidPlatform)
+{
+    DumpSetting dumpSetting = DumpSetting();
+    OperatorPreliminary opIniter = OperatorPreliminary(dumpSetting, 0);
+    opIniter.setting_.platformType_ = static_cast<uint32_t>(255);
+    EXPECT_EQ(opIniter.CalcStackSize(), 0);
+}
+
+TEST_F(OperatorPreliminaryPlatformUtest, Test_CalcStackSizeAllPlatforms)
+{
+    DumpSetting dumpSetting = DumpSetting();
+    OperatorPreliminary opIniter = OperatorPreliminary(dumpSetting, 0);
+    
+    opIniter.setting_.platformType_ = static_cast<uint32_t>(PlatformType::CHIP_DC_TYPE);
+    EXPECT_EQ(opIniter.CalcStackSize(), 2 * 32 * 1024);
+    
+    opIniter.setting_.platformType_ = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V2);
+    EXPECT_EQ(opIniter.CalcStackSize(), 75 * 32 * 1024);
+    
+    opIniter.setting_.platformType_ = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
+    EXPECT_EQ(opIniter.CalcStackSize(), 108 * 32 * 1024);
+}
+
+TEST_F(OperatorPreliminaryPlatformUtest, Test_BinNameMapContainsAllKeys)
+{
+    EXPECT_EQ(BIN_NAME_MAP.count(PlatformType::CHIP_DC_TYPE), 1);
+    EXPECT_EQ(BIN_NAME_MAP.count(PlatformType::CHIP_CLOUD_V2), 1);
+    EXPECT_EQ(BIN_NAME_MAP.count(PlatformType::CHIP_CLOUD_V4), 1);
+}
+
+TEST_F(OperatorPreliminaryPlatformUtest, Test_BinNameMapValuesCorrect)
+{
+    EXPECT_EQ(BIN_NAME_MAP.at(PlatformType::CHIP_DC_TYPE), "kfc_dump_stat_ascend310p3.o");
+    EXPECT_EQ(BIN_NAME_MAP.at(PlatformType::CHIP_CLOUD_V2), "kfc_dump_stat_ascend910B.o");
+    EXPECT_EQ(BIN_NAME_MAP.at(PlatformType::CHIP_CLOUD_V4), "kfc_dump_stat_ascend950.o");
 }
