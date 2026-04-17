@@ -16,7 +16,7 @@
 #include "inc/package_process_config.h"
 #include "inc/client_manager.h"
 #include "inc/process_mode_manager.h"
-#include "inc/hdc_client.h"
+#include "hdc_client.h"
 #include "inc/weak_ascend_hal.h"
 #include "env_internal_api.h"
 #include "platform_manager_v2.h"

@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "inc/hdc_client.h"
+#include "hdc_client.h"
 #include <thread>
 #include "driver/ascend_hal.h"
 #include "driver/ascend_hal_define.h"
