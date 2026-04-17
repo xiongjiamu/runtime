@@ -1103,11 +1103,11 @@ void ElfProgram::SetKernelAttribute(const RtKernel * const kernel, Kernel * cons
         sysParamNum++;
     }
     kernelObj->SetSystemParaNum(sysParamNum);
-    RT_LOG(RT_LOG_INFO, "kernel_name=%s, kernelAttrType=%u, userParamNum=%hu, sysParamNum=%hu, IsNeedSetFftsAddrInArg=%u, "
-        "isSupportOverFlow=%u, elfDataFlag=%d",
-        kernel->name, static_cast<uint32_t>(kernelObj->GetKernelAttrType()), kernelObj->GetUserParaNum(), kernelObj->GetSystemParaNum(),
-        kernelObj->IsNeedSetFftsAddrInArg(), kernelObj->IsSupportOverFlow(), kernelObj->ElfDataFlag());
-
+    RT_LOG(RT_LOG_INFO, "kernel_name=%s, kernelAttrType=%u, userParamNum=%hu, sysParamNum=%hu, "
+        "IsNeedSetFftsAddrInArg=%u, isSupportOverFlow=%u, elfDataFlag=%d",
+        kernel->name, static_cast<uint32_t>(kernelObj->GetKernelAttrType()), kernelObj->GetUserParaNum(),
+        kernelObj->GetSystemParaNum(), kernelObj->IsNeedSetFftsAddrInArg(), kernelObj->IsSupportOverFlow(),
+        kernelObj->ElfDataFlag());
     return;
 }
 
