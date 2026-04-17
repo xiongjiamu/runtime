@@ -12,7 +12,9 @@
 #define INNER_INC_PROCESS_MODE_MANAGER_H
 
 #include "inc/client_manager.h"
-#include "inc/hdc_client.h"
+#include "device_comm.h"
+#include "hdc_client.h"
+#include "message_build_adapter.h"
 #include "proto/tsd_message.pb.h"
 
 namespace tsd {
@@ -210,6 +212,27 @@ public:
      * @return TSD_OK when SUCCESS
      */
     TSD_StatusT InitTsdClient();
+
+    /**
+     * @ingroup ProcessModeManager
+     * @brief 通过DeviceComm发送HDCMessage，内部使用MessageBuildAdapter进行序列化
+     * @param [in] sessionId : 会话ID
+     * @param [in] msg : 待发送的HDCMessage
+     * @param [in] isClose : 是否关闭标记
+     * @return TSD_OK when SUCCESS
+     */
+    TSD_StatusT SendMsgToDevice(const uint32_t sessionId, const HDCMessage& msg, const bool isClose = false);
+
+    /**
+     * @ingroup ProcessModeManager
+     * @brief 通过DeviceComm接收数据并反序列化为HDCMessage，触发消息处理
+     * @param [in] sessionId : 会话ID
+     * @param [in] ignoreRecvErr : 是否忽略接收错误
+     * @param [in] timeout : 超时时间(ms)
+     * @return TSD_OK when SUCCESS
+     */
+    TSD_StatusT RecvDataFromDevice(const uint32_t sessionId, const bool ignoreRecvErr = false,
+                                    const uint32_t timeout = 0U);
 
     TSD_StatusT OpenNetService(const NetServiceOpenArgs *args) override;
 
@@ -476,7 +499,7 @@ private:
 
     std::string logLevel_;
     uint32_t tsdSessionId_;
-    std::shared_ptr<HdcClient> hdcTsdClient_;
+    std::shared_ptr<DeviceComm> deviceComm_;
     process_sign procSign_;
     std::string errMsg_;
     std::string errorLog_;
