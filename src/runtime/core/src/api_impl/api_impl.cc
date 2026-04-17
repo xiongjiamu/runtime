@@ -881,7 +881,7 @@ rtError_t ApiImpl::BinaryLoad(const rtDevBinary_t * const bin, Program ** const 
 rtError_t ApiImpl::BinaryGetFunction(const Program * const prog, const uint64_t tilingKey,
                                      Kernel ** const funcHandle)
 {
-    RT_LOG(RT_LOG_DEBUG, "BinaryGetFunction prog=0x%x, tilingKey=%llu", prog, tilingKey);
+    RT_LOG(RT_LOG_DEBUG, "BinaryGetFunction prog=0x%llx, tilingKey=%llu", prog, tilingKey);
     Kernel *kerneltmp = nullptr;
     *funcHandle = nullptr;
     Context * const curCtx = CurrentContext();
@@ -889,13 +889,13 @@ rtError_t ApiImpl::BinaryGetFunction(const Program * const prog, const uint64_t 
 
     const rtError_t error = Runtime::Instance()->BinaryGetFunction(prog, tilingKey, &kerneltmp);
     if (error != RT_ERROR_NONE) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "BinaryGetFunction failed, tilingKey=%" PRIu64 ", retCode=%#x",
-            tilingKey, static_cast<uint32_t>(error));
+        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "BinaryGetFunction failed, programId=%u, "
+            "tilingKey=%" PRIu64 ", retCode=%#x", prog->Id_(), tilingKey, static_cast<uint32_t>(error));
         return RT_ERROR_INVALID_VALUE;
     }
 
     *funcHandle = kerneltmp;
-    RT_LOG(RT_LOG_DEBUG, "prog hdl=0x%x, tilingKey=%llu, funcHandle=0x%x.", prog, tilingKey, kerneltmp);
+    RT_LOG(RT_LOG_DEBUG, "prog=0x%x, programId=%u, tilingKey=%llu, funcHandle=0x%x.", prog, prog->Id_(), kerneltmp);
     return RT_ERROR_NONE;
 }
 

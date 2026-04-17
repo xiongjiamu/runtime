@@ -4534,14 +4534,7 @@ rtError_t Runtime::BinaryGetFunction(const Program * const prog, const uint64_t 
                                      Kernel ** const funcHandle) const
 {
     Program * const progTmp = const_cast<Program *>(prog);
-    const uint32_t kernelCount = progTmp->kernelPos_;
-    const Kernel *kernel = nullptr;
-    if (kernelCount == 1U) {
-        // static kernel, tilingkey is 0
-        kernel = progTmp->GetKernelByTillingKey(0U);
-    } else {
-        kernel = progTmp->GetKernelByTillingKey(tilingKey);
-    }
+    const Kernel *kernel = progTmp->GetKernelByTillingKey(tilingKey);
     COND_RETURN_ERROR_MSG_INNER(kernel == nullptr, RT_ERROR_KERNEL_NULL,
         "Can not find kernel by tilingKey[%" PRIu64 "].", tilingKey);
     *funcHandle = const_cast<Kernel *>(kernel);

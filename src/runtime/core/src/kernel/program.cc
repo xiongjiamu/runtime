@@ -1105,7 +1105,7 @@ void ElfProgram::SetKernelAttribute(const RtKernel * const kernel, Kernel * cons
     kernelObj->SetSystemParaNum(sysParamNum);
     RT_LOG(RT_LOG_INFO, "kernel_name=%s, kernelAttrType=%u, userParamNum=%hu, sysParamNum=%hu, IsNeedSetFftsAddrInArg=%u, "
         "isSupportOverFlow=%u, elfDataFlag=%d",
-        kernel->name, kernelObj->GetKernelAttrType(), kernelObj->GetUserParaNum(), kernelObj->GetSystemParaNum(),
+        kernel->name, static_cast<uint32_t>(kernelObj->GetKernelAttrType()), kernelObj->GetUserParaNum(), kernelObj->GetSystemParaNum(),
         kernelObj->IsNeedSetFftsAddrInArg(), kernelObj->IsSupportOverFlow(), kernelObj->ElfDataFlag());
 
     return;
@@ -1602,17 +1602,17 @@ rtError_t ElfProgram::GetKernelTypeAndMixType(const RtKernel * const elfkernelIn
 
     COND_RETURN_INFO((kernelAttrType != static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID)), RT_ERROR_NONE,
         "Get kernel type success, kerneName=%s, funcType=%u, kernelAttrType=%u, mixType=%hhu",
-        elfkernelInfo->name, metaInfo->funcType, kernelAttrType, mixType);
+        elfkernelInfo->name, metaInfo->funcType, static_cast<uint32_t>(kernelAttrType), mixType);
 
     GetKernelTypeAndMixTypeByName(elfkernelInfo->name, kernelAttrType, mixType);
     COND_RETURN_INFO((kernelAttrType != static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID)), RT_ERROR_NONE,
         "Get kernel type success, kerneName=%s, funcType=%u, kernelAttrType=%u, mixType=%hhu",
-        elfkernelInfo->name, metaInfo->funcType, kernelAttrType, mixType);
+        elfkernelInfo->name, metaInfo->funcType, static_cast<uint32_t>(kernelAttrType), mixType);
 
     kernelAttrType = GetDefaultKernelAttrType();
 
     RT_LOG(RT_LOG_INFO, "Get kernel type success, kerneName=%s, funcType=%u, kernelAttrType=%u, mixType=%hhu",
-        elfkernelInfo->name, metaInfo->funcType, kernelAttrType, mixType);
+        elfkernelInfo->name, metaInfo->funcType, static_cast<uint32_t>(kernelAttrType), mixType);
 
     return RT_ERROR_NONE;
 }
@@ -1645,11 +1645,12 @@ Kernel *ElfProgram::BuildNewKernel(const std::string tripKernelName, const RtKer
     SetKernelAttribute(elfkernelInfo, kernelObj);
     (void)GetPrefetchCnt(kernelObj);
 
-    RT_LOG(RT_LOG_INFO, "new kernel size=%zu, original kernel_name=%s, register kernel_name=%s, tilingKey=%llu, "
-        "functionEntry=%llu, funcType=%u, kernelAttrType=%u, mixType=%hu, taskRation=%u, offset=%u, dfxAddr=%#" PRIu64
-        ", dfxSize=%u",
-        sizeof(Kernel), elfkernelInfo->name, tripKernelName.c_str(), tilingKey, metaInfo->functionEntry,
-        metaInfo->funcType, kernelAttrType, mixType, metaInfo->taskRation, static_cast<uint32_t>(elfkernelInfo->offset),
+    RT_LOG(RT_LOG_INFO, "new kernel size=%zu, programId=%u, original kernel_name=%s, register kernel_name=%s, "
+        "tilingKey=%llu, functionEntry=%llu, funcType=%u, kernelAttrType=%u, mixType=%hu, taskRation=%u, "
+        "offset=%u, dfxAddr=%#" PRIu64 ", dfxSize=%u",
+        sizeof(Kernel), Id_(), elfkernelInfo->name, tripKernelName.c_str(), tilingKey, metaInfo->functionEntry,
+        metaInfo->funcType, static_cast<uint32_t>(kernelAttrType), mixType, metaInfo->taskRation,
+        static_cast<uint32_t>(elfkernelInfo->offset),
         static_cast<uint64_t>(RtPtrToPtr<uintptr_t>(metaInfo->dfxAddr)), metaInfo->dfxSize);
     return kernelObj;
 }
@@ -1676,8 +1677,8 @@ rtError_t ElfProgram::MergeKernel(const RtKernel * const elfkernelInfo, Kernel *
         RT_LOG(RT_LOG_ERROR, "found the previous mix kernel but conflict. "
             "found kernel name=[%s], kernelAttrType=%u, mixType=%hu, offset2=%u, "
             "current kernel name=[%s], kernelAttrType=%u, mixType=%hu",
-            oldKernel->Name_().c_str(), oldKernelAttrType, oldMixType, oldKernel->Offset2_(),
-            elfkernelInfo->name, kernelAttrType, mixType);
+            oldKernel->Name_().c_str(), static_cast<uint32_t>(oldKernelAttrType), oldMixType, oldKernel->Offset2_(),
+            elfkernelInfo->name, static_cast<uint32_t>(kernelAttrType), mixType);
         return RT_ERROR_INVALID_VALUE;
     }
 
@@ -1714,11 +1715,11 @@ rtError_t ElfProgram::MergeKernel(const RtKernel * const elfkernelInfo, Kernel *
 
     (void)GetPrefetchCnt(oldKernel);
 
-    RT_LOG(RT_LOG_INFO, "proc mix kernel register, kernel name=[%s], offset1=%u, offset2=%u, mixType1=%hu, "
-        "mixType2=%hu, final mixType=%hu, kernelVfType=%u, shareMemSize=%u",
-        oldKernel->Name_().c_str(),
-        oldKernel->Offset_(), oldKernel->Offset2_(), kernelTmpMixType,
-        mixType, oldKernel->GetMixType(), oldKernel->KernelVfType_(), oldKernel->ShareMemSize_());
+    RT_LOG(RT_LOG_INFO, "proc mix kernel register, programId=%u, kernel name=[%s], offset1=%u, offset2=%u, "
+        "mixType1=%hu, mixType2=%hu, final mixType=%hu, final kernelAttrType=%u, kernelVfType=%u, shareMemSize=%u",
+        Id_(), oldKernel->Name_().c_str(), oldKernel->Offset_(), oldKernel->Offset2_(), kernelTmpMixType,
+        mixType, oldKernel->GetMixType(), static_cast<uint32_t>(oldKernel->GetKernelAttrType()),
+        oldKernel->KernelVfType_(), oldKernel->ShareMemSize_());
     return RT_ERROR_NONE;
 }
 
