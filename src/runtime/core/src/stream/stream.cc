@@ -984,6 +984,7 @@ rtError_t Stream::SetupForAutoSplit()
     SetMaxTaskId(isDisableThread);
     isFlowCtrl = false;
     BufferAllocator::OpenHugeBuff();
+    InitEmbeddedInnerHandle<Stream>(this);
 
     RT_LOG(RT_LOG_INFO, "stream setup for auto split end, master_stream_id=%d, cur_stream_id=%d, sq_id=%u, cq_id=%u, deviceId=%u, sqeBufferSize=%u",
            GetExposedStreamId(), Id_(), sqId_, cqId_, device_->Id_(), sqeBufferSize_);
