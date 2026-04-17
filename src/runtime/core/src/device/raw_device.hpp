@@ -268,17 +268,17 @@ public:
 
     rtChipType_t GetChipType() const override
     {
-        return chipType_;
+        return static_cast<rtChipType_t>(PLAT_GET_CHIP(platformConfig_));
     }
 
-    void SetChipType(const rtChipType_t& chipType) override
+    void SetPlatformType(rtPlatformType_t platformType) override
     {
-        chipType_ = chipType;
+        platformType_ = platformType;
     }
 
-    std::string GetSocVersion() const override
+    rtPlatformType_t GetPlatformType() const override
     {
-        return socVersion_;
+        return platformType_;
     }
 
     void SetDevProfStatus(uint64_t profConfigType, bool isSet) override
@@ -788,7 +788,6 @@ public:
     rtError_t DeleteEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos) override;
     rtError_t ClearEndGraphNotifyInfoByModel(Model* captureModel) override;
     void PollEndGraphNotifyInfo();
-    void PollEndGraphNotifyInfoByModelId(const uint32_t modelId);
 
     bool IsSupportStopOnStreamError(void) override
     {
@@ -824,11 +823,6 @@ public:
     const DevProperties& GetDevProperties(void) const override
     {
         return properties_;
-    }
-
-    void RefreshDevProperties(const DevProperties& props) override
-    {
-        properties_ = props;
     }
 
     std::map<std::pair<uint32_t, uint32_t>, std::vector<rtExceptionErrRegInfo_t>>& GetExceptionRegMap() override
@@ -935,8 +929,8 @@ private:
     uint32_t SSID_;
     uint64_t TCR_;
     void *l2buffer_;
-    std::string socVersion_;
-    rtChipType_t chipType_;
+    uint32_t platformConfig_;
+    rtPlatformType_t platformType_;
 
     Atomic<bool> onProfEnable_;
     Atomic<uint64_t> devFailureMode_{0};  // device级别的遇错即停状态
