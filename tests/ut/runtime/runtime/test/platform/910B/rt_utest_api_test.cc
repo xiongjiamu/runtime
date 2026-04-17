@@ -2339,7 +2339,7 @@ TEST_F(NewCloudV2ApiTest, create_args_test_02)
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel * k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
     // only support CLOUDV2
     k1->userParaNum_ = 3;
     k1->systemParaNum_ = 2;

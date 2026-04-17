@@ -224,7 +224,7 @@ TEST_F(ApiTest, rtLaunchKernelExByFuncHandle)
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel *kernel = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel *kernel = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
 
     error = rtLaunchKernelExByFuncHandle(nullptr, &launchConfig, argsHandle, stream);
     EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);

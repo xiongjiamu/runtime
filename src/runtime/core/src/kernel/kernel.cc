@@ -213,7 +213,7 @@ rtError_t KernelTable::Add(Kernel *&addKernel)
     return error;
 }
 
-rtError_t KernelTable::RemoveAll(const Program * const prog)
+rtError_t KernelTable::RemoveAll(Program * const prog)
 {
     kernelMapLock_.Lock();
     const auto iterRange = programStubMultiMap_.equal_range(prog);
@@ -222,7 +222,7 @@ rtError_t KernelTable::RemoveAll(const Program * const prog)
         rtHalfSearchResult_t halfSearchResult;
         HalfSearch(rtKernelArrPos_, stub, &halfSearchResult);
         if (halfSearchResult.matchFlag) {
-            const Kernel * const delKernel = kernelArr_[halfSearchResult.matchIndex].kernel;
+            Kernel * delKernel = kernelArr_[halfSearchResult.matchIndex].kernel;
             (void)invKernelMap_.erase(delKernel->Name_());
             (void)kernelInfoExtMap_.erase(delKernel->KernelInfoExt_());
             const uint32_t copySize = sizeof(rtKernelArr_t) *

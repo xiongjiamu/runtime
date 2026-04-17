@@ -49,7 +49,7 @@ TEST_F(ChipKernelTest, kernel_create_for_solomon)
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel * k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
 
     EXPECT_EQ(k1->Name_(), "f1");
     EXPECT_EQ(k1->Stub_(), &fun1);
@@ -68,7 +68,7 @@ TEST_F(ChipKernelTest, kernel_create_for_second_solomon)
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", 1, program, 10);
+    Kernel * k1 = new Kernel("f1", 1, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
 
     EXPECT_EQ(k1->Name_(), "f1");
     EXPECT_EQ(k1->Stub_(), &fun1);
