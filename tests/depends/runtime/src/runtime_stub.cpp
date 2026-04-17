@@ -1327,7 +1327,7 @@ rtError_t aclStub::rtCacheLastTaskOpInfo(const void * const infoPtr, const size_
     return RT_ERROR_NONE;
 }
 
-rtError_t aclStub::rtCacheLastTaskExtendInfo(const char * const extendInfoPtr, const size_t infoSize)
+rtError_t aclStub::rtCacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize)
 {
     (void)extendInfoPtr;
     (void)infoSize;
@@ -3667,7 +3667,7 @@ rtError_t rtCacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSiz
     return MockFunctionTest::aclStubInstance().rtCacheLastTaskOpInfo(infoPtr, infoSize);
 }
 
-rtError_t rtCacheLastTaskExtendInfo(const char * const extendInfoPtr, const size_t infoSize)
+rtError_t rtCacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize)
 {
     return MockFunctionTest::aclStubInstance().rtCacheLastTaskExtendInfo(extendInfoPtr, infoSize);
 }

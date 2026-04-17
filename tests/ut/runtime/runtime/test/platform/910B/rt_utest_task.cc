@@ -1528,8 +1528,8 @@ TEST_F(CloudV2TaskTest, rtCacheLastTaskExtendInfo_debug_json_success)
     error = rtModelCreate(&model, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * const stm = static_cast<Stream *>(stream);
-    Model * const mdl = static_cast<Model *>(model);
+    Stream* const stm = static_cast<Stream*>(stream);
+    Model* const mdl = static_cast<Model*>(model);
     stm->SetModel(mdl);
     stm->SetLatestModlId(mdl->Id_());
 
@@ -1590,15 +1590,13 @@ TEST_F(CloudV2TaskTest, rtCacheLastTaskExtendInfo_api_impl_abnormal)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * const stm = static_cast<Stream *>(stream);
-    Context * const curCtx = Runtime::Instance()->CurrentContext();
+    Stream* const stm = static_cast<Stream*>(stream);
+    Context* const curCtx = Runtime::Instance()->CurrentContext();
 
     SET_THREAD_TASKID_AND_STREAMID(stm->Id_(), 1U);
     const char extendInfo[] = "extend";
 
-    MOCKER_CPP(&StreamSqCqManage::GetStreamById)
-        .stubs()
-        .will(returnValue(RT_ERROR_INVALID_VALUE));
+    MOCKER_CPP(&StreamSqCqManage::GetStreamById).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
     EXPECT_EQ(impl.CacheLastTaskExtendInfo(extendInfo, sizeof(extendInfo) - 1U), RT_ERROR_INVALID_VALUE);
 
     GlobalMockObject::verify();
@@ -1611,7 +1609,7 @@ TEST_F(CloudV2TaskTest, rtCacheLastTaskExtendInfo_api_impl_abnormal)
 
     error = rtModelCreate(&model, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Model * const mdl = static_cast<Model *>(model);
+    Model* const mdl = static_cast<Model*>(model);
     stm->SetModel(mdl);
     stm->SetLatestModlId(mdl->Id_());
     EXPECT_EQ(impl.CacheLastTaskExtendInfo(extendInfo, sizeof(extendInfo) - 1U), RT_ERROR_NONE);

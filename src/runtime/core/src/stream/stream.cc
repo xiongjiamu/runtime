@@ -4727,7 +4727,7 @@ std::string Stream::GetTaskTypeForMixKernel(const uint8_t mixType, const std::st
     }
 }
 
-void Stream::FillTaskExtendInfo(const TaskInfo* task, TraceEvent &record) const
+void Stream::FillTaskExtendInfo(const TaskInfo* task, TraceEvent& record) const
 {
     record.args.extendInfo.clear();
     Model* mdl = Model_();

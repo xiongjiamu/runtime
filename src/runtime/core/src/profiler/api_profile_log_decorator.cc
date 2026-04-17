@@ -914,14 +914,6 @@ rtError_t ApiProfileLogDecorator::CacheLastTaskOpInfo(const void * const infoPtr
     return error;
 }
 
-rtError_t ApiProfileLogDecorator::CacheLastTaskExtendInfo(const char * const extendInfoPtr, const size_t infoSize)
-{
-    ProfileLogRecord record(RT_PROF_API_CACHE_LAST_TASK_EXTEND_INFO, profiler_);
-    const rtError_t error = impl_->CacheLastTaskExtendInfo(extendInfoPtr, infoSize);
-    record.SaveRecord();
-    return error;
-}
-
 rtError_t ApiProfileLogDecorator::GetHostAtomicCapabilities(
     uint32_t* capabilities, const rtAtomicOperation* operations, const uint32_t count, int32_t deviceId)
 {
