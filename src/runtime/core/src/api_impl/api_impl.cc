@@ -1777,9 +1777,7 @@ rtError_t ApiImpl::GetAvailEventNum(uint32_t * const eventCount)
     const DevProperties &eventProps = rt->GetCurChipProperties();
     *eventCount = eventProps.stubEventCount;
     if (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_DEVICE_GET_RESOURCE_NUM_DYNAMIC)) {
-        Driver* driver = curCtx->Device_()->Driver_();
-        NULL_PTR_RETURN_MSG_OUTER(driver, RT_ERROR_INVALID_VALUE);
-        return driver->GetAvailEventNum(deviceId, tsId, eventCount);
+        return NpuDriver::GetAvailEventNum(deviceId, tsId, eventCount);
     }
     RT_LOG(RT_LOG_INFO, "get avail event num is gen");
     return RT_ERROR_NONE;

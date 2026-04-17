@@ -376,6 +376,7 @@ public:
     static rtError_t GetPhyDevIdByIpcMemName(const char *name, uint32_t *const phyDevId);
     static rtError_t SetMemShareHandleDisablePidVerify(uint64_t shareableHandle);
     static rtError_t GetPhyDevIdByMemShareHandle(uint64_t shareableHandle, uint32_t *const peerPhyDevId);
+    static rtError_t GetAvailEventNum(const uint32_t deviceId, const uint32_t tsId, uint32_t * const eventCount);
     rtError_t DeviceGetBareTgid(uint32_t * const pid) const override;
     static Driver *Instance_();
 
@@ -485,7 +486,6 @@ public:
     rtError_t GetSqRegVirtualAddrBySqid(const int32_t deviceId, const uint32_t tsId, const uint32_t sqId,
                                         uint64_t * const addr, uint32_t * const len) override;
     rtError_t UnmapSqRegVirtualAddrBySqid(const int32_t deviceId, const uint32_t tsId, const uint32_t sqId) override;
-    rtError_t GetAvailEventNum(const uint32_t deviceId, const uint32_t tsId, uint32_t * const eventCount) override;
     rtError_t CheckSupportPcieBarCopy(const uint32_t deviceId, uint32_t &val, const bool need4KAsync = true) override;
 
     rtError_t PcieHostRegister(void *const addr, const uint64_t size, const uint32_t deviceId, void *&outAddr) override;
