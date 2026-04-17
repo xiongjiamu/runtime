@@ -22,8 +22,10 @@ set(libruntime_cmodel_v100_task_src_files
     ${RUNTIME_CORE_DIR}/src/task/task_info/event_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/memory_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/reduce_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_label_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_stream_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_stream_task_v100.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_label_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_label_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/profiling_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/dump/dump_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/dump/dump_task_v100.cc
@@ -68,8 +70,10 @@ set(david_series_common_task_src_file_cmodel
     ${RUNTIME_CORE_DIR}/src/task/task_info/david_event_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/memory_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/reduce_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_label_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_stream_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_stream_task_v200_base.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_label_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_label_task_v200_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/profiling_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/dump/dump_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/dump/dump_task_v200_base.cc
@@ -83,7 +87,6 @@ set(david_series_common_task_src_file_cmodel
     ${RUNTIME_CORE_DIR}/src/task/task_info/cmo/cmo_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cmo/cmo_task_v200_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/ubdma_task_david.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_task_david.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_maintaince_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/notify_record_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/timeout_set_task.cc
@@ -116,6 +119,8 @@ set(david_series_common_task_src_file_cmodel
     ${RUNTIME_CORE_DIR}/src/task/task_info/cmo/cmo_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/stream/stream_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/dump/dump_task_v100.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_stream_task_v100.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_label_task_v100.cc
 )
 
 set(libruntime_cmodel_v200_task_src_files
