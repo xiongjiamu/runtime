@@ -309,7 +309,7 @@ rtError_t ApiImpl::DevBinaryRegister(const rtDevBinary_t * const bin, Program **
         RT_LOG(RT_LOG_WARNING, "register program failed, retCode=%#x", error);
         return error;
     } else {
-        ElfProgram * const elfProg = RtPtrToPtr<ElfProgram *>(programPtr);
+        ElfProgram * const elfProg = dynamic_cast<ElfProgram *>(programPtr);
         if (elfProg != nullptr) {
             error = elfProg->RegisterAllKernelCommon();
             if (error != RT_ERROR_NONE) {
