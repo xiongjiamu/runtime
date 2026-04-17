@@ -442,9 +442,6 @@ public:
 
     uint32_t GetKernelsCount()
     {
-        if (elfData_ == nullptr) {
-            return 0U;
-        }
         return elfData_->kernel_num;
     }
 
