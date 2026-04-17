@@ -1639,7 +1639,7 @@ Kernel *ElfProgram::BuildNewKernel(const std::string tripKernelName, const RtKer
 
     Kernel *kernelObj = new (std::nothrow) Kernel(tripKernelName.c_str(), tilingKey, this, kernelAttrType,
         static_cast<uint32_t>(elfkernelInfo->offset), 0U, mixType);
-    COND_RETURN_ERROR((kernelObj == nullptr), RT_ERROR_MEMORY_ALLOCATION, "allocate new Kernel failed");
+    COND_RETURN_ERROR((kernelObj == nullptr), nullptr, "allocate new Kernel failed");
 
     // set other attrs
     SetKernelAttribute(elfkernelInfo, kernelObj);
@@ -1749,7 +1749,7 @@ rtError_t ElfProgram::RegisterAllKernelCommon(void)
         COND_RETURN_ERROR(kernelObj == nullptr, RT_ERROR_KERNEL_NEW,
             "Kernel register failed, build new Kernel failed, kerneName=%s.", elfKernelInfo->name);
 
-        error = KernelMapAdd(kernelObj);
+        error = KernelNameMapAdd(kernelObj);
         COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error,
             DELETE_O(kernelObj);,
             "Add kernel failed, retCode=%#x.", static_cast<uint32_t>(error));

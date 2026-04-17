@@ -1598,7 +1598,7 @@ rtError_t Runtime::AllKernelRegister(Program * const prog) const
         Kernel * kernelObj = iter->second;
 
         /* kernelTable_ will maintain kernel and the function PutProgram() will release memory. */
-        if (prog->KernelTable_) {
+        if (prog->KernelTable_ == nullptr) {
             prog->KernelTable_ = new (std::nothrow) rtKernelArray_t[prog->kernelCount_];
             COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, prog->KernelTable_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
                 "new rtKernelArray_t fail, kernelCount=%u.", prog->kernelCount_);
