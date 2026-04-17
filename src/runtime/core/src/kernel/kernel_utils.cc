@@ -232,6 +232,71 @@ rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const param
     return RT_ERROR_NONE;
 }
 
+// api:   0:   永不超时,  其他值:    超时时间,  不传timeout: 默认超时时间
+// inner: 全F: 永不超时,  其他非零值: 超时时间,  0:          默认超时时间
+static void ConvertTimeoutToApi(uint64_t timeout, rtLaunchKernelAttrVal_t *attrValue, bool inUs)
+{
+    uint64_t timeoutApi;
+    if (timeout == MAX_UINT64_NUM) {
+        timeoutApi = 0;
+    } else if (timeout == (MAX_UINT64_NUM - 1)) {
+        timeoutApi = MAX_UINT64_NUM;
+    } else if (timeout == 0) {
+        // 默认超时
+        timeoutApi = 0;
+    } else {
+        timeoutApi = timeout;
+    }
+
+    if (!inUs) {
+        attrValue->timeout = timeoutApi;
+    } else {
+        const uint8_t TIME_HIGH_OFFSET = 32U;
+        attrValue->timeoutUs.timeoutLow = static_cast<uint32_t>(timeoutApi);
+        attrValue->timeoutUs.timeoutHigh = static_cast<uint32_t>(timeoutApi >> TIME_HIGH_OFFSET);
+    }
+}
+
+rtError_t GetKernelAttrubute(const TaskInfo* const taskInfo, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t *attrValue)
+{
+    COND_RETURN_AND_MSG_OUTER(
+        (taskInfo->type != TS_TASK_TYPE_KERNEL_AICORE && taskInfo->type != TS_TASK_TYPE_KERNEL_AIVEC),
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "the task type should be AICORE or AIVEC");
+    const AicTaskInfo* aicTaskInfo = &(taskInfo->u.aicTaskInfo);
+
+    switch (attrId) {
+        case RT_LAUNCH_KERNEL_ATTR_SCHEM_MODE:
+            // attrValue->schemMode = aicTaskInfo->schemMode;
+            attrValue->schemMode = GetSchemMode(aicTaskInfo);
+            if (aicTaskInfo->schemMode == RT_SCHEM_MODE_END && aicTaskInfo->kernel != nullptr) {
+                attrValue->schemMode = aicTaskInfo->kernel->GetSchedMode();
+            } else {
+                attrValue->schemMode = aicTaskInfo->schemMode;
+            }
+            break;
+        case RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE:
+            attrValue->dynUBufSize = aicTaskInfo->dynamicShareMemSize;
+            break;
+        case RT_LAUNCH_KERNEL_ATTR_BLOCKDIM_OFFSET: // 挪下去不支持？
+            break;
+        case RT_LAUNCH_KERNEL_ATTR_DATA_DUMP:
+            // 设置的时候，在taskcfg里面将1(enable)转成了RT_KERNEL_DUMPFLAG，0(disable)转成了RT_KERNEL_DEFAULT
+            attrValue->isDataDump = (aicTaskInfo->comm.kernelFlag & RT_KERNEL_DUMPFLAG != 0) ? 1 : 0;
+            break;
+        case RT_LAUNCH_KERNEL_ATTR_TIMEOUT:
+            ConvertTimeoutToApi(aicTaskInfo->timeout, attrValue, false);
+            break;
+        case RT_LAUNCH_KERNEL_ATTR_TIMEOUT_US:
+            ConvertTimeoutToApi(aicTaskInfo->timeout, attrValue, true);
+            break;
+        case RT_LAUNCH_KERNEL_ATTR_ENGINE_TYPE:
+        case RT_LAUNCH_KERNEL_ATTR_BLOCK_TASK_PREFETCH:
+            break;
+        default:
+            break;
+    }
+}
+
 rtError_t GetOpExecuteMsTimeout(uint32_t *const timeout)
 {
     *timeout = 0U;
