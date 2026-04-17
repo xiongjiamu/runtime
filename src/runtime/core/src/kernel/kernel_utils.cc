@@ -232,6 +232,92 @@ rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const param
     return RT_ERROR_NONE;
 }
 
+//              API     TaskInfo
+// 永不超时       0        全F(真正配置全F的时候，会存成 全F - 1)
+// 默认超时     不配置      0
+// 其他超时     其他值    其他值
+static rtError_t ConvertTimeoutToApi(uint64_t timeout, rtLaunchKernelAttrVal_t *attrValue, bool timeoutInUs)
+{
+    const uint64_t transMsToUs = 1000U;
+    const uint32_t transUsToS = 1000000U;
+    const uint8_t timeOffset = 32U;
+
+    uint64_t timeoutApi;  // us
+    if (timeout == MAX_UINT64_NUM) {
+        timeoutApi = 0;
+    } else if (timeout == (MAX_UINT64_NUM - 1)) {
+        timeoutApi = MAX_UINT64_NUM;
+    } else if (timeout == 0) {
+        // 默认超时，获取系统超时时间
+        uint32_t opTimeout = 0;
+        rtError_t error = GetOpExecuteMsTimeout(&opTimeout);
+        ERROR_RETURN(error, "the kernel timeout is not config and cannot get op execute timeout");
+        timeoutApi = transMsToUs * opTimeout;
+    } else {
+        timeoutApi = timeout;
+    }
+
+    if (!timeoutInUs) {
+        attrValue->timeout = static_cast<uint16_t>(timeoutApi / transUsToS);
+    } else {
+        attrValue->timeoutUs.timeoutLow = static_cast<uint32_t>(timeoutApi);
+        attrValue->timeoutUs.timeoutHigh = static_cast<uint32_t>(timeoutApi >> timeOffset);
+    }
+    RT_LOG(RT_LOG_INFO, "timeout(us) in config=%llu, to api=%llu", timeout, timeoutApi);
+    return RT_ERROR_NONE;
+}
+
+rtError_t GetKernelAttrubute(const TaskInfo* const taskInfo, rtLaunchKernelAttrId attrId,
+    rtLaunchKernelAttrVal_t *attrValue)
+{
+    COND_RETURN_AND_MSG_OUTER(  // TODO: EE1017？
+        (taskInfo->type != TS_TASK_TYPE_KERNEL_AICORE && taskInfo->type != TS_TASK_TYPE_KERNEL_AIVEC),
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "the task type should be AICORE or AIVEC");
+    
+    RT_LOG(RT_LOG_INFO, "get kernel attrId=%d", attrId);
+    const AicTaskInfo* aicTaskInfo = &(taskInfo->u.aicTaskInfo);
+    rtError_t ret = RT_ERROR_NONE;
+    switch (attrId) {
+        case RT_LAUNCH_KERNEL_ATTR_SCHEM_MODE:
+            // RT_SCHEM_MODE_END表示未通过API配置此属性
+            if (aicTaskInfo->schemMode == RT_SCHEM_MODE_END) {
+                // kernel为空则返回默认Mode(0)
+                attrValue->schemMode = (aicTaskInfo->kernel == nullptr) ? 0U : aicTaskInfo->kernel->GetSchedMode();
+            } else {
+                attrValue->schemMode = aicTaskInfo->schemMode;
+            }
+            RT_LOG(RT_LOG_INFO, "aicTaskInfo->schemMode=%d, attrValue->schemMode=%u",
+                aicTaskInfo->schemMode, attrValue->schemMode);
+            break;
+        case RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE:
+            attrValue->dynUBufSize = aicTaskInfo->dynamicShareMemSize;
+            break;
+        case RT_LAUNCH_KERNEL_ATTR_BLOCKDIM_OFFSET: // TODO: 挪下去不支持？
+            RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1001, "the current attrId is invalid");
+            break;
+        case RT_LAUNCH_KERNEL_ATTR_DATA_DUMP:
+            // 设置的时候，在taskcfg里面将1(enable)转成了RT_KERNEL_DUMPFLAG，0(disable)转成了RT_KERNEL_DEFAULT
+            attrValue->isDataDump = (aicTaskInfo->comm.kernelFlag & RT_KERNEL_DUMPFLAG != 0) ? 1U : 0U;
+            break;
+        case RT_LAUNCH_KERNEL_ATTR_TIMEOUT:
+            ret = ConvertTimeoutToApi(aicTaskInfo->timeout, attrValue, false);
+            break;
+        case RT_LAUNCH_KERNEL_ATTR_TIMEOUT_US:
+            ret = ConvertTimeoutToApi(aicTaskInfo->timeout, attrValue, true);
+            break;
+        case RT_LAUNCH_KERNEL_ATTR_ENGINE_TYPE:
+        case RT_LAUNCH_KERNEL_ATTR_BLOCK_TASK_PREFETCH:
+            RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1001, "the current attrId is invalid");
+            ret = RT_ERROR_INVALID_VALUE;
+            break;
+        default:
+            RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1001, "the attrId is invalid");
+            ret = RT_ERROR_INVALID_VALUE;
+            break;
+    }
+    return ret;
+}
+
 rtError_t GetOpExecuteMsTimeout(uint32_t *const timeout)
 {
     *timeout = 0U;
