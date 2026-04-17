@@ -43,19 +43,18 @@ aclError aclrtResetDevice(int32_t deviceId)
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetDevice(int32_t* deviceId)
+aclError aclrtGetDevice(int32_t *deviceId)
 {
-    if (deviceId == NULL) {
-        ACL_LOG_ERROR("deviceId is NULL");
-        return ACL_ERROR_INVALID_PARAM;
-    }
-    const rtError_t rtErr = rtGetDevice(deviceId);
-    if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_INFO("can not get device id, rt ret = %d.", (int32_t)(rtErr));
-        return rtErr;
-    }
-    ACL_LOG_INFO("get device success, deviceId = %d.", *deviceId);
-    return ACL_SUCCESS;
+  if (deviceId == NULL) {
+    ACL_LOG_ERROR("deviceId is NULL");
+    return ACL_ERROR_INVALID_PARAM;
+  }
+  const rtError_t rtErr = rtGetDevice(deviceId);
+  if (rtErr != RT_ERROR_NONE) {
+    ACL_LOG_INFO("can not get device id, rt ret = %d.", (int32_t)(rtErr));
+    return rtErr;
+  }
+  return ACL_SUCCESS;
 }
 
 aclError aclrtGetRunMode(aclrtRunMode* runMode)
