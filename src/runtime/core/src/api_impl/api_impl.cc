@@ -8768,6 +8768,17 @@ rtError_t ApiImpl::TaskSetParams(rtTask_t task, rtTaskParams* const params)
     return RT_ERROR_NONE;
 }
 
+rtError_t ApiImpl::KernelTaskGetAttribute(rtTask_t task, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t *attrValue)
+{
+    const TaskInfo* const taskInfo = static_cast<const TaskInfo *>(task);
+    const Stream* stm = taskInfo->stream;
+    NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
+    rtError_t error = CheckCaptureModelSupportSoftwareSq(stm->Device_());
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+
+    return GetKernelAttribute(taskInfo, attrId, attrValue);
+}
+
 rtError_t ApiImpl::ModelUpdate(Model* mdl)
 {
     const Stream* stm = mdl->StreamList_().back();
