@@ -242,8 +242,6 @@ void UploaderDumper::AddToUploader(SHARED_PTR_ALIA<analysis::dvvp::ProfileFileCh
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("UploaderDumper::AddToUploader, UploadData failed, fileName:%s, chunkLen:%zu bytes",
                     module_.c_str(), message->chunkSize);
-        MSPROF_INNER_ERROR("EK9999", "UploaderDumper::AddToUploader, UploadData failed, fileName:%s, "
-            "chunkLen:%zu bytes", module_.c_str(), message->chunkSize);
     }
 }
 }

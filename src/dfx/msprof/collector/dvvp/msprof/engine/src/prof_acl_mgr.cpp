@@ -330,7 +330,6 @@ int32_t ProfAclMgr::ProfAclInit(const std::string &profResultPath)
     std::lock_guard<std::mutex> lk(mtx_);
     if (!isReady_) {
         MSPROF_LOGE("Profiling is not ready");
-        MSPROF_INNER_ERROR("EK9999", "Profiling is not ready");
         return ACL_ERROR_PROFILING_FAILURE;
     }
     if (mode_ != WORK_MODE_OFF) {
@@ -343,7 +342,6 @@ int32_t ProfAclMgr::ProfAclInit(const std::string &profResultPath)
     std::string path = Utils::RelativePathToAbsolutePath(profResultPath);
     if (path.empty()) {
         MSPROF_LOGE("Input profResultPath is empty");
-        MSPROF_INNER_ERROR("EK9999", "Input profResultPath is empty");
         return ACL_ERROR_INVALID_FILE;
     }
     if (!Utils::CheckPathWithInvalidChar(path)) {
@@ -351,7 +349,14 @@ int32_t ProfAclMgr::ProfAclInit(const std::string &profResultPath)
     }
     if (Utils::CreateDir(path) != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to create dir: %s", Utils::BaseName(path).c_str());
-        MSPROF_INNER_ERROR("EK9999", "Failed to create dir: %s", Utils::BaseName(path).c_str());
+        char errBuf[MAX_ERR_STRING_LEN + 1] = {0};
+        int32_t errorNo = OsalGetErrorCode();
+        std::string value = path;
+        std::string reason = "The operation create dir on directory " + path +
+            " is abnormal. [Error " + std::to_string(errorNo) + "] " +
+            std::string(OsalGetErrorFormatMessage(errorNo, errBuf, MAX_ERR_STRING_LEN));
+        MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
+            std::vector<std::string>({value, "output", reason}));
         return ACL_ERROR_INVALID_FILE;
     }
     path = Utils::CanonicalizePath(path);
@@ -412,7 +417,6 @@ int32_t ProfAclMgr::ProfAclFinalize()
         iter->second.params->isCancel = true;
         if (ProfManager::instance()->IdeCloudProfileProcess(iter->second.params) != PROFILING_SUCCESS) {
             MSPROF_LOGE("Failed to finalize profiling on device %u", iter->first);
-            MSPROF_INNER_ERROR("EK9999", "Failed to finalize profiling on device %u", iter->first);
         }
     }
     UploaderMgr::instance()->DelAllUploader();
@@ -572,7 +576,10 @@ int32_t ProfAclMgr::CheckSubscribeConfig(const MsprofConfig *config) const
     }
     if (!static_cast<bool>(config->cacheFlag) && config->metrics == PROF_AICORE_NONE) {
         MSPROF_LOGE("SubscribeConfig is invalid");
-        MSPROF_INNER_ERROR("EK9999", "SubscribeConfig is invalid");
+        std::string value = std::to_string(config->cacheFlag);
+        std::string reason = "The time info switch should be 1.";
+        MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
+            std::vector<std::string>({value, "timeInfo", reason}));
         return ACL_ERROR_INVALID_PARAM;
     }
     return ACL_SUCCESS;
@@ -894,9 +901,16 @@ int32_t ProfAclMgr::InitApiCtrlUploader(const std::string& devIdStr)
         devUuid_[devIdStr] = Utils::CreateResultPath(devIdStr);
         std::string devDir = GenerateProfDirName(devIdStr);
         if (Utils::CreateDir(devDir) != PROFILING_SUCCESS) {
-            MSPROF_LOGE("Failed to create device dir: %s", Utils::BaseName(devDir).c_str());
-            MSPROF_INNER_ERROR("EK9999", "Failed to create device dir: %s", Utils::BaseName(devDir).c_str());
-            Utils::PrintSysErrorMsg();
+            char errBuf[MAX_ERR_STRING_LEN + 1] = {0};
+            int32_t errorNo = OsalGetErrorCode();
+            MSPROF_LOGE("Failed to create device dir: %s. [Error %d] %s.", Utils::BaseName(devDir).c_str(),
+                errorNo, OsalGetErrorFormatMessage(errorNo, errBuf, MAX_ERR_STRING_LEN));
+            std::string value = baseDir_;
+            std::string reason = "The operation create dir on directory " + baseDir_ +
+                " is abnormal. [Error " + std::to_string(errorNo) + "] " +
+                std::string(OsalGetErrorFormatMessage(errorNo, errBuf, MAX_ERR_STRING_LEN));
+            MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
+                std::vector<std::string>({value, "output", reason}));
             return ACL_ERROR_INVALID_FILE;
         }
         std::string outPutStr = baseDir_;
@@ -971,7 +985,10 @@ int32_t ProfAclMgr::CheckDeviceTask(const MsprofConfig *config)
                 continue;
             }
             MSPROF_LOGE("Device %u already started", devId);
-            MSPROF_INNER_ERROR("EK9999", "Device %u already started", devId);
+            std::string value = std::to_string(devId);
+            std::string reason = "The profiling task on device " + value + " is already started.";
+            MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
+                std::vector<std::string>({value, "device id", reason}));
             return ACL_ERROR_PROF_ALREADY_RUN;
         }
         devIds.push_back(devId);
@@ -1178,7 +1195,6 @@ int32_t ProfAclMgr::StartDeviceTask(const uint32_t devId,
     // start profiling process
     if (ProfManager::instance()->IdeCloudProfileProcess(paramsHandled) != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to start profiling on device %u", devId);
-        MSPROF_INNER_ERROR("EK9999", "Failed to start profiling on device %u", devId);
         HandleResponse(devId);
         return ACL_ERROR_PROFILING_FAILURE;
     }
@@ -1224,8 +1240,11 @@ int32_t ProfAclMgr::UpdateSubscribeInfo(const std::string &key, const uint32_t d
     if (iterDev->second.dataTypeConfig != dataTypeConfig) {
         MSPROF_LOGE("Subscribe config %x is different from previous one: %x",
             dataTypeConfig, iterDev->second.dataTypeConfig);
-        MSPROF_INNER_ERROR("EK9999", "Subscribe config %" PRIu64 " is different from previous one: %" PRIu64,
-            dataTypeConfig, iterDev->second.dataTypeConfig);
+        std::string value = std::to_string(dataTypeConfig);
+        std::string reason = "Subscribe config " + value + " is different from previous one " +
+            std::to_string(iterDev->second.dataTypeConfig) + ".";
+        MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
+            std::vector<std::string>({value, "dataTypeConfig", reason}));
         return ACL_ERROR_INVALID_PROFILING_CONFIG;
     }
     // check aicore
@@ -1240,7 +1259,10 @@ int32_t ProfAclMgr::UpdateSubscribeInfo(const std::string &key, const uint32_t d
     }
     if (iterDev->second.count + 1 == 0) {
         MSPROF_LOGE("Subscribe count is too large");
-        MSPROF_INNER_ERROR("EK9999", "Subscribe count is too large");
+        std::string value = std::to_string(iterDev->second.count);
+        std::string reason = "Subscribe count is too large, which should be less than UINT32_MAX.";
+        MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
+            std::vector<std::string>({value, "count", reason}));
         return ACL_ERROR_INVALID_PROFILING_CONFIG;
     }
     iterDev->second.count++;
@@ -1307,7 +1329,6 @@ int32_t ProfAclMgr::StartDeviceSubscribeTask(const std::string &key, const uint3
     auto paramsHandled = ProfManager::instance()->HandleProfilingParams(devId, params->ToString());
     if (ProfManager::instance()->IdeCloudProfileProcess(paramsHandled) != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to start profiling on device %u", devId);
-        MSPROF_INNER_ERROR("EK9999", "Failed to start profiling on device %u", devId);
         HandleResponse(devId);
         return ACL_ERROR_PROFILING_FAILURE;
     }
@@ -1794,6 +1815,10 @@ int32_t ProfAclMgr::MsprofGeOptionMetricsConstruct(NanoJson::Json &geoptionCfg)
             MSPROF_LOGE("The aic_metrics[%s] of input geconfig is invalid", aiCoreMetrics.c_str());
             MSPROF_INNER_ERROR("EK9999", "The aic_metrics[%s] of input geconfig is invalid",
                 aiCoreMetrics.c_str());
+            std::string value = std::to_string(iterDev->second.count);
+            std::string reason = "Subscribe count is too large, which should be less than UINT32_MAX.";
+            MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
+                std::vector<std::string>({value, "count", reason}));
             return MSPROF_ERROR_CONFIG_INVALID;
         }
         params_->ai_core_profiling = MSVP_PROF_ON;
@@ -1843,7 +1868,7 @@ int32_t ProfAclMgr::MsprofInitGeOptions(VOID_PTR data, uint32_t len)
     uint32_t structLen = sizeof(struct MsprofGeOptions);
     if (data == nullptr || len != structLen) {
         MSPROF_LOGE("MsprofInitGeOptions input arguments is invalid, len:%u bytes, structLen:%u bytes", len, structLen);
-        MSPROF_INNER_ERROR("EK9999", "MsprofInitGeOptions input arguments is invalid, len:%u bytes, structLen:%u bytes",
+        MSPROF_INNER_ERROR("EK9999", "Failed to parse param from ge options, input len %u bytes, expect %u bytes.",
             len, structLen);
         return MSPROF_ERROR_CONFIG_INVALID;
     }
@@ -2108,7 +2133,6 @@ void ProfAclMgr::MsprofHostHandle(void)
     auto ret = DoHostHandle();
     if (ret == PROFILING_FAILED) {
         MSPROF_LOGE("[MsprofHostHandle] host profiling handle failed, ret is %d", ret);
-        MSPROF_INNER_ERROR("EK9999", "host profiling handle failed, ret is %d", ret);
     }
 }
 
@@ -2133,7 +2157,6 @@ int32_t ProfAclMgr::MsprofResetDeviceHandle(uint32_t devId)
     devTask->second.params->isCancel = true;
     if (ProfManager::instance()->IdeCloudProfileProcess(devTask->second.params) != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to stop profiling on device %u", devId);
-        MSPROF_INNER_ERROR("EK9999", "Failed to stop profiling on device %u", devId);
         return MSPROF_ERROR;
     }
     return MSPROF_ERROR_NONE;
@@ -2157,13 +2180,13 @@ void ProfAclMgr::DoFinalizeHandle(void) const
         geRet = CommandHandleProfStop(devIdList, 1, dataTypeConfig, profSwitchHi);
         if (geRet != PROFILING_SUCCESS) {
             MSPROF_LOGE("Failed to CommandHandleProfStop on device:%u", devId);
-            MSPROF_INNER_ERROR("EK9999", "Failed to CommandHandleProfStop on device:%u", devId);
+            MSPROF_INNER_ERROR("EK9999", "Failed to callback stop on device %u.", devId);
         }
     }
     geRet = CommandHandleProfFinalize();
     if (geRet != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to CommandHandleProfFinalize");
-        MSPROF_INNER_ERROR("EK9999", "Failed to CommandHandleProfFinalize");
+        MSPROF_INNER_ERROR("EK9999", "Failed to callback finalize.");
     }
 
     Msprof::Engine::FlushAllModule();
@@ -2188,7 +2211,6 @@ int32_t ProfAclMgr::MsprofFinalizeHandle(void)
         iter->second.params->isCancel = true;
         if (ProfManager::instance()->IdeCloudProfileProcess(iter->second.params) != PROFILING_SUCCESS) {
             MSPROF_LOGE("Failed to finalize profiling on device %u", iter->first);
-            MSPROF_INNER_ERROR("EK9999", "Failed to finalize profiling on device %u", iter->first);
         }
         MSPROF_LOGI("save hash data in MsprofFinalizeHandle");
         // save hash data after IdeCloudProfileProcess
@@ -2221,7 +2243,6 @@ int32_t ProfAclMgr::MsprofSetDeviceImpl(uint32_t devId)
     int32_t ret = StartDeviceTask(devId, params_);
     if (ret != ACL_SUCCESS) {
         MSPROF_LOGE("MsprofSetDeviceImpl, StartDeviceTask failed, devId:%u, mode:%d", devId, mode_);
-        MSPROF_INNER_ERROR("EK9999", "MsprofSetDeviceImpl, StartDeviceTask failed, devId:%u, mode:%d", devId, mode_);
         return PROFILING_FAILED;
     }
     // dump start info file in no acl prof warmup scene
@@ -2382,7 +2403,6 @@ int32_t ProfAclMgr::ProfStartCommon(const uint32_t *devIdList, uint32_t devNums)
     for (uint32_t devId : notifyList) {
         if (!(ProfManager::instance()->CheckIfDevicesOnline(std::to_string(devId), info))) {
             MSPROF_LOGE("DevId:%u is not online, error info:%s", devId, info.c_str());
-            MSPROF_INNER_ERROR("EK9999", "DevId:%u is not online, error info:%s", devId, info.c_str());
             return MSPROF_ERROR;
         }
     }
@@ -2411,7 +2431,7 @@ int32_t ProfAclMgr::ProfStartCommon(const uint32_t *devIdList, uint32_t devNums)
         int32_t ret = CommandHandleProfInit();
         if (ret != ACL_SUCCESS) {
             MSPROF_LOGE("Failed to execute CommandHandleProfInit.");
-            MSPROF_INNER_ERROR("EK9999", "CommandHandleProfInit failed");
+            MSPROF_INNER_ERROR("EK9999", "Failed to callback init.");
             return MSPROF_ERROR;
         }
         // callback start handle
@@ -2424,7 +2444,7 @@ int32_t ProfAclMgr::ProfStartCommon(const uint32_t *devIdList, uint32_t devNums)
         ret = CommandHandleProfStart(startDevIdList, 1, profSwitch, profSwitchHi);
         if (ret != ACL_SUCCESS) {
             MSPROF_LOGE("Failed to execute CommandHandleProfStart.");
-            MSPROF_INNER_ERROR("EK9999", "CommandHandleProfStart failed, devId:%u", devId);
+            MSPROF_INNER_ERROR("EK9999", "Failed to callback start on device %u.", devId);
             return MSPROF_ERROR;
         }
     }
@@ -2466,7 +2486,6 @@ int32_t ProfAclMgr::ProfStopCommon(const MsprofConfig *config)
             iter->second.params->isCancel = true;
             if (ProfManager::instance()->IdeCloudProfileProcess(iter->second.params) != PROFILING_SUCCESS) {
                 MSPROF_LOGE("Failed to stop profiling on device %u", devId);
-                MSPROF_INNER_ERROR("EK9999", "Failed to stop profiling on device %u", devId);
                 return ACL_ERROR_PROFILING_FAILURE;
             }
             MSPROF_LOGI("save hash data in ProfStopCommon");
@@ -2725,7 +2744,8 @@ int32_t ProfAclMgr::ProfStartAclSubscribe(const MsprofConfig *config)
     auto iter = subscribeInfos_.find(subscribePtr->key);
     if (iter != subscribeInfos_.end() && iter->second.subscribed) {
         MSPROF_LOGE("%s has been subscribed", subscribePtr->keyInfo.c_str());
-        MSPROF_INNER_ERROR("EK9999", "%s has been subscribed", subscribePtr->keyInfo.c_str());
+        MSPROF_INNER_ERROR("EK9999", "Failed to pass subscribe check, key %s has been subscribed",
+            subscribePtr->keyInfo.c_str());
         return ACL_ERROR_PROF_REPEAT_SUBSCRIBE;
     }
 
@@ -2745,7 +2765,6 @@ int32_t ProfAclMgr::ProfStartAclSubscribe(const MsprofConfig *config)
         // start subscribe device
         if (StartDeviceSubscribeTask(subscribePtr->key, id, config) != ACL_SUCCESS) {
             MSPROF_LOGE("StartDeviceSubscribeTask failed, %s", subscribePtr->keyInfo.c_str());
-            MSPROF_INNER_ERROR("EK9999", "StartDeviceSubscribeTask failed, %s", subscribePtr->keyInfo.c_str());
             return ACL_ERROR_PROFILING_FAILURE;
         }
     }
@@ -2796,7 +2815,6 @@ int32_t ProfAclMgr::PrepareStopAclSubscribe(const MsprofConfig *config) const
                 std::vector<std::string>({"aclprofModelUnSubscribe", "aclprofModelSubscribe"}));
             return ACL_ERROR_INVALID_MODEL_ID;
         } else {
-            MSPROF_INNER_ERROR("EK9999", "%s is not subscribed when unsubcribed", subscribePtr->keyInfo.c_str());
             return ACL_ERROR_PROFILING_FAILURE;
         }
     }

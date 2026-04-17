@@ -145,7 +145,6 @@ aclError ProfFinalize(ProfType type)
     ret = ProfAclMgr::instance()->ProfAclFinalize();
     if (ret != ACL_SUCCESS) {
         MSPROF_LOGE("Failed to finalize profiling, profiling result = %d", ret);
-        MSPROF_INNER_ERROR("EK9999", "Failed to finalize profiling, profiling result = %d", ret);
         return ret;
     }
 
@@ -227,7 +226,6 @@ aclError ProfWarmup(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
         sizeof(cfg));
     if (ret != ACL_SUCCESS) {
         MSPROF_LOGE("Start profiling failed, ret: %d", ret);
-        MSPROF_INNER_ERROR("EK9999", "Start profiling failed, ret: %d", ret);
         return ret;
     }
     MSPROF_LOGI("Acl has been allocated warmup profiling config, successfully execute %s%s",
@@ -301,7 +299,6 @@ aclError ProfStart(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
             sizeof(cfg));
         if (ret != ACL_SUCCESS) {
             MSPROF_LOGE("Start profiling failed, ret: %d", ret);
-            MSPROF_INNER_ERROR("EK9999", "Start profiling failed, ret: %d", ret);
             return ret;
         }
     }
@@ -494,7 +491,6 @@ aclError ProfSubscribe(ProfType type, const uint32_t modelId, const uint32_t dev
         sizeof(cfg));
     if (ret != ACL_SUCCESS) {
         MSPROF_LOGE("Subscribe model (Graph) info failed, ret: %d", ret);
-        MSPROF_INNER_ERROR("EK9999", "Subscribe model (Graph) info failed, ret: %d", ret);
         return ret;
     }
 
@@ -545,7 +541,6 @@ aclError ProfUnSubscribe(ProfType type, const uint32_t modelId, const uint32_t d
         sizeof(cfg));
     if (ret != ACL_SUCCESS) {
         MSPROF_LOGE("Unsubscribe model (Graph) info failed, ret: %d", ret);
-        MSPROF_INNER_ERROR("EK9999", "Unsubscribe model (Graph) info failed, ret: %d", ret);
         return ret;
     }
 
@@ -587,7 +582,7 @@ size_t ProfGetModelId(ProfType type, CONST_VOID_PTR opInfo, size_t opInfoLen, ui
     int32_t ret = OpDescParser::GetModelId(opInfo, opInfoLen, index, &result);
     if (ret != ACL_SUCCESS) {
         MSPROF_LOGE("Failed execute %s%s", g_subscribeTypeMap[type].c_str(), __func__);
-        MSPROF_INNER_ERROR("EK9999", "Failed execute aclprofGetModelId");
+        MSPROF_INNER_ERROR("EK9999", "Failed to get model id on type %s and index %u.");
         return static_cast<size_t>(ret);
     }
     MSPROF_LOGD("Successfully execute %s%s", g_subscribeTypeMap[type].c_str(), __func__);

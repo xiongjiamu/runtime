@@ -283,7 +283,6 @@ void ProcTimerHandler::SendData(CONST_UNSIGNED_CHAR_PTR buf, uint32_t size)
         int32_t ret = upLoader_->UploadData(fileChunk);
         if (ret != PROFILING_SUCCESS) {
             MSPROF_LOGE("[ProcTimerHandler::SendData] Upload Data Failed");
-            MSPROF_INNER_ERROR("EK9999", "Upload Data Failed");
         }
     }
 }
@@ -872,13 +871,11 @@ int32_t NetDevStatsHandler::Init()
 {
     if (isInited_) {
         MSPROF_LOGE("NetDevStatsHandler is inited");
-        MSPROF_INNER_ERROR("EK9999", "NetDevStatsHandler is inited");
         return PROFILING_FAILED;
     }
     auto ret = LoadDcmiApi();
     if (ret == PROFILING_FAILED) {
         MSPROF_LOGE("NetDevStatsHandler dcmi init failed");
-        MSPROF_INNER_ERROR("EK9999", "NetDevStatsHandler load dcmi failed");
         return PROFILING_FAILED;
     } else if (ret == PROFILING_NOTSUPPORT) {
         return PROFILING_NOTSUPPORT;
@@ -886,13 +883,11 @@ int32_t NetDevStatsHandler::Init()
     if (isDcmiV2Supported_) {
         if (dcmiV2Init_() != PROFILING_SUCCESS) {
             MSPROF_LOGE("NetDevStatsHandler dcmi init failed");
-            MSPROF_INNER_ERROR("EK9999", "NetDevStatsHandler dcmi init failed");
             return PROFILING_FAILED;
         }
     } else {
         if (dcmiInit_() != PROFILING_SUCCESS) {
             MSPROF_LOGE("NetDevStatsHandler dcmi init failed");
-            MSPROF_INNER_ERROR("EK9999", "NetDevStatsHandler dcmi init failed");
             return PROFILING_FAILED;
         }
     }
@@ -1056,7 +1051,6 @@ void NetDevStatsHandler::SendData(uint32_t devId, CONST_UNSIGNED_CHAR_PTR buf, s
 
     if (upLoader->UploadData(fileChunk) != PROFILING_SUCCESS) {
         MSPROF_LOGE("NetDevStatsHandler::SendData Upload Data Failed");
-        MSPROF_INNER_ERROR("EK9999", "Upload Data Failed");
     }
 }
 
@@ -1336,7 +1330,6 @@ void TimerManager::StartProfTimer()
         MSVP_MAKE_SHARED1(profTimer_, ProfTimer, timerParam, return);
         if (profTimer_->Start() != PROFILING_SUCCESS) {
             MSPROF_LOGE("StartProfTimer failed");
-            MSPROF_INNER_ERROR("EK9999", "StartProfTimer failed");
             return;
         }
         MSPROF_LOGI("StartProfTimer end");
@@ -1353,7 +1346,6 @@ void TimerManager::StopProfTimer()
         int32_t ret = profTimer_->Stop();
         if (ret != PROFILING_SUCCESS) {
             MSPROF_LOGE("StopProfTimer failed");
-            MSPROF_INNER_ERROR("EK9999", "StopProfTimer failed");
         }
         MSPROF_LOGI("StopProfTimer end");
     }

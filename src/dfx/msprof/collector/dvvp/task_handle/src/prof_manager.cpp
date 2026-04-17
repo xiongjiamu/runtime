@@ -68,7 +68,6 @@ bool ProfManager::CreateDoneFile(const std::string &absolutePath, const std::str
     file.open(absolutePath, std::ios::out);
     if (!file.is_open()) {
         MSPROF_LOGE("[CreateDoneFile]Failed to open %s", Utils::BaseName(absolutePath).c_str());
-        MSPROF_INNER_ERROR("EK9999", "Failed to open %s", Utils::BaseName(absolutePath).c_str());
         return false;
     }
     if (OsalChmod(absolutePath.c_str(), 0640) != OSAL_EN_OK) {
@@ -94,13 +93,11 @@ int32_t ProfManager::WriteCtrlDataToFile(const std::string &absolutePath, const 
     }
     if (data.empty() || dataLen <= 0) {
         MSPROF_LOGE("[WriteCtrlDataToFile]Failed to open %s", Utils::BaseName(absolutePath).c_str());
-        MSPROF_INNER_ERROR("EK9999", "Failed to open %s", Utils::BaseName(absolutePath).c_str());
         return PROFILING_FAILED;
     }
     file.open(absolutePath, std::ios::out | std::ios::trunc);
     if (!file.is_open()) {
         MSPROF_LOGE("[WriteCtrlDataToFile]Failed to open %s", Utils::BaseName(absolutePath).c_str());
-        MSPROF_INNER_ERROR("EK9999", "Failed to open %s", Utils::BaseName(absolutePath).c_str());
         return PROFILING_FAILED;
     }
     if (OsalChmod(absolutePath.c_str(), 0640) != OSAL_EN_OK) {
@@ -396,7 +393,7 @@ SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> ProfManager::ValidateAnd
     if (!Platform::instance()->CheckIfRpcHelper()) {
         if (!CreateSampleJsonFile(params, params->result_dir)) {
             MSPROF_LOGE("Failed to create sample.json");
-            MSPROF_INNER_ERROR("EK9999", "Failed to create sample.json");
+            MSPROF_INNER_ERROR("EK9999", "Failed to create sample.json.");
             return nullptr;
         }
     } else {
@@ -469,7 +466,6 @@ bool ProfManager::CheckIfDevicesOnline(const std::string paramsDevices, std::str
     std::vector<int32_t> devIds;
     if (!PreGetDeviceList(devIds)) {
         MSPROF_LOGE("Get DevList failed.");
-        MSPROF_INNER_ERROR("EK9999", "Get DevList failed.");
         return false;
     }
 

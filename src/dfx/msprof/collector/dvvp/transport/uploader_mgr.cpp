@@ -200,7 +200,6 @@ int32_t UploaderMgr::UploadData(const std::string &id, CONST_VOID_PTR data, uint
     }
 
     MSPROF_LOGE("Get id[%s] uploader failed, dataLen:%d bytes", id.c_str(), dataLen);
-    MSPROF_INNER_ERROR("EK9999", "Get id[%s] uploader failed, dataLen:%u bytes", id.c_str(), dataLen);
     return PROFILING_FAILED;
 }
 
@@ -218,7 +217,6 @@ int32_t UploaderMgr::UploadData(const std::string &id, SHARED_PTR_ALIA<analysis:
     }
 
     MSPROF_LOGE("Get id[%s] uploader failed", id.c_str());
-    MSPROF_INNER_ERROR("EK9999", "Get id[%s] uploader failed", id.c_str());
     return PROFILING_FAILED;
 }
 

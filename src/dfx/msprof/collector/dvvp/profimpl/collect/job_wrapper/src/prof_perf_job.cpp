@@ -57,13 +57,11 @@ int32_t PerfExtraTask::Init()
 
     if (isInited_) {
         MSPROF_LOGE("The PerfExtraTask is inited");
-        MSPROF_INNER_ERROR("EK9999", "The PerfExtraTask is inited");
         return PROFILING_FAILED;
     }
 
     if (!buf_.Init()) {
         MSPROF_LOGE("Buf init failed");
-        MSPROF_INNER_ERROR("EK9999", "Buf init failed");
         return PROFILING_FAILED;
     }
 
