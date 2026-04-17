@@ -1598,7 +1598,7 @@ rtError_t Runtime::AllKernelRegister(Program * const prog) const
         Kernel * kernelObj = iter->second;
 
         /* kernelTable_ will maintain kernel and the function PutProgram() will release memory. */
-        if (prog->KernelTable_) {
+        if (prog->KernelTable_ == nullptr) {
             prog->KernelTable_ = new (std::nothrow) rtKernelArray_t[prog->kernelCount_];
             COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, prog->KernelTable_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
                 "new rtKernelArray_t fail, kernelCount=%u.", prog->kernelCount_);
@@ -4534,14 +4534,7 @@ rtError_t Runtime::BinaryGetFunction(const Program * const prog, const uint64_t 
                                      Kernel ** const funcHandle) const
 {
     Program * const progTmp = const_cast<Program *>(prog);
-    const uint32_t kernelCount = progTmp->kernelPos_;
-    const Kernel *kernel = nullptr;
-    if (kernelCount == 1U) {
-        // static kernel, tilingkey is 0
-        kernel = progTmp->GetKernelByTillingKey(0U);
-    } else {
-        kernel = progTmp->GetKernelByTillingKey(tilingKey);
-    }
+    const Kernel *kernel = progTmp->GetKernelByTillingKey(tilingKey);
     COND_RETURN_ERROR_MSG_INNER(kernel == nullptr, RT_ERROR_KERNEL_NULL,
         "Can not find kernel by tilingKey[%" PRIu64 "].", tilingKey);
     *funcHandle = const_cast<Kernel *>(kernel);
