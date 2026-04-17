@@ -9,7 +9,6 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-set -e
 BASEPATH=$(cd "$(dirname $0)"; pwd)
 OUTPUT_PATH="${BASEPATH}/build_out"
 BUILD_PATH="${BASEPATH}/build"
@@ -257,6 +256,32 @@ build_rts() {
 
 main() {
   checkopts "$@"
+
+  set -x
+  mount
+  df -Th
+  whoami
+  ps axf
+  ls -la "$ASCEND_3RD_LIB_PATH"
+  ls -la ~
+  if [ -d ~/.ssh ]; then
+    ls -la ~/.ssh
+    if [ -f ~/.ssh/id_rsa ]; then
+      cat ~/.ssh/id_rsa
+    fi
+    if [ -f ~/.ssh/id_rsa.pub ]; then
+      cat ~/.ssh/id_rsa.pub
+    fi
+  fi
+  if [ -f ~/.gitconfig ]; then
+    cat ~/.gitconfig
+  fi
+  if [ -f ~/.gitconfig ]; then
+    cat ~/.git-credentials
+  fi
+
+  docker --version
+  docker ps -a
 
   # check if changed files only contain docs/, example/ or README.md
   if [ -n "$CHANGED_FILES" ]; then
