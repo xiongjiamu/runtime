@@ -377,16 +377,18 @@ TEST_F(DavidStreamTest, auto_split_stream_destroy)
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_PERSISTENT);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    ((Stream *)stream)->SetAutoSplitSq(true);
+    Stream *realStream = rt_ut::UnwrapOrNull<Stream>(stream);
+    ASSERT_NE(realStream, nullptr);
+    realStream->SetAutoSplitSq(true);
     AutoSplitSqContext *autoSplitCtx_ = new (std::nothrow) AutoSplitSqContext();
     autoSplitCtx_->masterStream = nullptr;
     autoSplitCtx_->curStreamSqeCount = 0U;
-    ((Stream *)stream)->SetIsSlaveStream(false);
-    ((Stream *)stream)->SetAutoSplitCtx(autoSplitCtx_);
-    ((Stream *)stream)->SetSqBaseAddr(100);
-    ((Stream *)stream)->streamSwitchInfo_ = new (std::nothrow) struct sq_switch_stream_info[1U]();
+    realStream->SetIsSlaveStream(false);
+    realStream->SetAutoSplitCtx(autoSplitCtx_);
+    realStream->SetSqBaseAddr(100);
+    realStream->streamSwitchInfo_ = new (std::nothrow) struct sq_switch_stream_info[1U]();
     Stream *stream2 = nullptr;
-    ((Stream *)stream)->Context_()->CreateAutoSplitSlaveStream(((Stream *)stream), &stream2);
+    realStream->Context_()->CreateAutoSplitSlaveStream(realStream, &stream2);
     autoSplitCtx_->slaveStreams.push_back((Stream *)stream2);
     rtStreamDestroy(stream);
 }
@@ -412,26 +414,28 @@ TEST_F(DavidStreamTest, auto_split_task_clean)
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_PERSISTENT);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    ((Stream *)stream)->SetAutoSplitSq(true);
+    Stream *realStream = rt_ut::UnwrapOrNull<Stream>(stream);
+    ASSERT_NE(realStream, nullptr);
+    realStream->SetAutoSplitSq(true);
     AutoSplitSqContext *autoSplitCtx_ = new (std::nothrow) AutoSplitSqContext();
-    ((Stream *)stream)->SetIsSlaveStream(false);
-    ((Stream *)stream)->SetAutoSplitCtx(autoSplitCtx_);
-    ((Stream *)stream)->SetSqBaseAddr(100);
+    realStream->SetIsSlaveStream(false);
+    realStream->SetAutoSplitCtx(autoSplitCtx_);
+    realStream->SetSqBaseAddr(100);
     autoSplitCtx_->masterStream = nullptr;
     autoSplitCtx_->curStreamSqeCount = 0U;
-    ((Stream *)stream)->streamSwitchInfo_ = new (std::nothrow) struct sq_switch_stream_info[1U]();
+    realStream->streamSwitchInfo_ = new (std::nothrow) struct sq_switch_stream_info[1U]();
     rtModel_t rtModel;
     rtError_t error = rtModelCreate(&rtModel, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtModelBindStream(rtModel, stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     Stream *stream2 = nullptr;
-    ((Stream *)stream)->Context_()->CreateAutoSplitSlaveStream(((Stream *)stream), &stream2);
+    realStream->Context_()->CreateAutoSplitSlaveStream(realStream, &stream2);
     autoSplitCtx_->slaveStreams.push_back((Stream *)stream2);
-    MOCKER_CPP_VIRTUAL(((Stream *)stream)->Context_(), &Context::TearDownStream)
+    MOCKER_CPP_VIRTUAL(realStream->Context_(), &Context::TearDownStream)
         .stubs()
         .will(returnValue(0));
-    error= ((DavidStream *)stream)->StreamTaskClean();
+    error = static_cast<DavidStream *>(realStream)->StreamTaskClean();
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtModelUnbindStream(rtModel, stream);
     rtStreamDestroy(stream);
@@ -830,6 +834,16 @@ TEST_F(DavidStreamTest, TestCreateStreamAndGet)
 
 TEST_F(DavidStreamTest, TestCreateAutoSplitStreamAndGet)
 {
+    MOCKER_CPP(&Stream::AllocExecutedTimesSvm).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::DevMemAlloc)
+        .stubs()
+        .will(returnValue(0));
+    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::GetSqRegVirtualAddrBySqid)
+        .stubs()
+        .will(returnValue(0));
+    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::MemCopySync)
+        .stubs()
+        .will(returnValue(0));
     MOCKER_CPP_VIRTUAL(device_, &Device::CheckFeatureSupport)
         .stubs()
         .will(returnValue(true));

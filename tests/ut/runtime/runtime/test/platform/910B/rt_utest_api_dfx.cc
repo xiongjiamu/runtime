@@ -38,8 +38,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "thread_local_container.hpp"
-#include "runtime/rt_inner_dfx.h"
 #include "common/rt_unwrap.h"
+#include "runtime/rt_inner_dfx.h"
 #undef protected
 #undef private
 
@@ -69,7 +69,6 @@ protected:
         (void)rtSetTSDevice(0);
         rtError_t error1 = rtStreamCreateWithFlags(&stream_, 0, RT_STREAM_FAST_LAUNCH);
         rtError_t error2 = rtEventCreate(&event_);
-        setupSuccess_ = (error1 == RT_ERROR_NONE) && (error2 == RT_ERROR_NONE);
 
         for (uint32_t i = 0; i < sizeof(binary_)/sizeof(uint32_t); i++)
         {
@@ -90,29 +89,19 @@ protected:
 
     static void TearDownTestCase()
     {
-        rtError_t error1 = RT_ERROR_NONE;
-        rtError_t error2 = RT_ERROR_NONE;
-        rtError_t error3 = RT_ERROR_NONE;
-        if (stream_ != nullptr) {
-            error1 = rtStreamDestroy(stream_);
-        }
-        if (event_ != nullptr) {
-            error2 = rtEventDestroy(event_);
-        }
-        if (binHandle_ != nullptr) {
-            error3 = rtDevBinaryUnRegister(binHandle_);
-        }
+        rtError_t error1 = rtStreamDestroy(stream_);
+        rtError_t error2 = rtEventDestroy(event_);
+        rtError_t error3 = rtDevBinaryUnRegister(binHandle_);
         std::cout<<"api test start end : "<<error1<<", "<<error2<<", "<<error3<<std::endl;
         rtDeviceReset(0);
         (void)rtSetSocVersion("");
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
-        rtInstance->SetChipType(originType_);
+        rtInstance->SetDisableThread(false);      // Recover.
+    }
+
     virtual void SetUp()
     {
-        if (!setupSuccess_) {
-            GTEST_SKIP() << "fixture setup failed";
-        }
     }
 
     virtual void TearDown()
@@ -128,7 +117,6 @@ public:
     static uint32_t   binary_[32];
     static rtChipType_t originType_;
     static Driver    *driver_;
-    static bool setupSuccess_;
 };
 
 rtStream_t ApiCloudDisableThreadDfxTest::stream_ = nullptr;
@@ -138,14 +126,10 @@ char  ApiCloudDisableThreadDfxTest::function_ = 'a';
 uint32_t ApiCloudDisableThreadDfxTest::binary_[32] = {};
 rtChipType_t ApiCloudDisableThreadDfxTest::originType_ = CHIP_CLOUD;
 Driver* ApiCloudDisableThreadDfxTest::driver_ = nullptr;
-bool ApiCloudDisableThreadDfxTest::setupSuccess_ = false;
 
 TEST_F(ApiCloudDisableThreadDfxTest, kernel_launch_with_handle_task_full)
 {
     Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream_);
-    if ((stm == nullptr) || (event_ == nullptr)) {
-        GTEST_SKIP() << "stream/event create failed in fixture setup";
-    }
     stm->SetLimitFlag(true);
     stm->SetRecycleFlag(false);
     Context* context = stm->Context_();
@@ -162,25 +146,16 @@ TEST_F(ApiCloudDisableThreadDfxTest, kernel_launch_with_handle_task_full)
 TEST_F(ApiCloudDisableThreadDfxTest, streamCreateFail1)
 {
     rtStream_t stm;
-    Stream *const streamObj = rt_ut::UnwrapOrNull<Stream>(stream_);
-    if ((streamObj == nullptr) || (event_ == nullptr)) {
-        GTEST_SKIP() << "stream/event create failed in fixture setup";
-    }
     MOCKER_CPP(&TaskResManage::AllocTaskInfoByTaskResId)
         .stubs()
         .will(returnValue(static_cast<TaskInfo *>(nullptr)));
-    MOCKER_CPP_VIRTUAL(streamObj->Device_(), &Device::GetDevStatus)
+    MOCKER_CPP_VIRTUAL(rt_ut::UnwrapOrNull<Stream>(stream_)->Device_(), &Device::GetDevStatus)
     .stubs()
     .will(returnValue(RT_ERROR_NONE))
     .then(returnValue(RT_ERROR_LOST_HEARTBEAT));
     rtError_t error1 = rtEventRecord(event_, stream_);
 
     EXPECT_EQ(error1, ACL_ERROR_RT_LOST_HEARTBEAT);
-    (void)rtDeviceReset(0);
-    (void)rtSetDevice(0);
-    (void)rtSetTSDevice(0);
-    stream_ = nullptr;
-    event_ = nullptr;
     GlobalMockObject::verify();
 }
 
