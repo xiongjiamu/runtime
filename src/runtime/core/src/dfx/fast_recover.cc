@@ -184,6 +184,7 @@ rtError_t DeviceTaskSendResume(const int32_t devId, const uint64_t timeRemain)
         ERROR_RETURN(error, "ctx resume fail, retCode=%#x.", error);
         dev->SetDeviceStatus(RT_ERROR_NONE);
         dev->SetHasTaskError(false);
+        dev->SetDeviceRas(false);
         dev->SetMonitorExitFlag(false);
     }
     for (Context *const ctx : ContextDataManage::Instance().GetSetObj()) {
