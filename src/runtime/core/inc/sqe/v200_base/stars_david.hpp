@@ -441,11 +441,16 @@ struct RtDavidStarsDqsSchedEndSqe {
     uint8_t kernelCredit;
     uint8_t reserved3 : 5;
     uint8_t sqeLength : 3;  // use reserved filed
- 
+
+    // 用于确定性调度mbuf统计快照信息重置
+    RtStarsCondOpLHWI          lhwiMbufOpSnapshotAddr;
+    RtStarsCondOpLLWI          llwiMbufOpSnapshotAddr;
+    RtStarsCondOpStore         resetSnapShot;
+
     RtStarsCondOpLLWI          llwi;
     RtStarsCondOpLHWI          lhwi;
     RtStarsCondOpStreamGotoR   gotor;
-    RtStarsCondOpNop           nop[8];
+    RtStarsCondOpNop           nop[4];
 };
 
 union rtDavidSqe_t {
@@ -539,6 +544,8 @@ void ConstructDavidSqeForUbDirectSendTask(TaskInfo *taskInfo, rtDavidSqe_t * con
 void ConstructDavidSqeForUbDbSendTask(TaskInfo *taskInfo, rtDavidSqe_t * const command, uint64_t sqBaseAddr);
 void ConstructDavidSqeForLabelSetTask(TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe, uint64_t sqBaseAddr);
 void ConstructDavidSqeForStreamActiveTask(TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe, uint64_t sqBaseAddr);
+void ConstructDavidSqeForOverflowSwitchSetTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr);
+void ConstructDavidSqeForStreamTagSetTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr);
 void ConstructDavidSqeForStreamSwitchTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr);
 void ConstructDavidSqeForStreamLabelSwitchByIndexTask(TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe, uint64_t sqBaseAddr);
 void ConstructDavidSqeForAicpuInfoLoadTask(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe, uint64_t sqBaseAddr);
