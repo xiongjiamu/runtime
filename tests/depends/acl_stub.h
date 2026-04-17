@@ -350,6 +350,7 @@ public:
     virtual rtError_t rtTaskGetSeqId(rtTask_t task, uint32_t *id);
     virtual rtError_t rtModelTaskGetParams(rtTask_t task, rtTaskParams* params);
     virtual rtError_t rtModelTaskSetParams(rtTask_t task, rtTaskParams* params);
+    virtual rtError_t rtKernelTaskGetAttribute(rtTask_t task, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t *attrValue);
     virtual rtError_t rtModelTaskDisable(rtTask_t task);
     virtual rtError_t rtModelUpdate(rtModel_t mdl);
 
@@ -828,6 +829,7 @@ public:
     MOCK_METHOD2(rtTaskGetSeqId, rtError_t(rtTask_t task, uint32_t *id));
     MOCK_METHOD2(rtModelTaskGetParams, rtError_t(rtTask_t task, rtTaskParams* params));
     MOCK_METHOD2(rtModelTaskSetParams, rtError_t(rtTask_t task, rtTaskParams* params));
+    MOCK_METHOD3(rtKernelTaskGetAttribute, rtError_t(rtTask_t task, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t *attrValue));
     MOCK_METHOD1(rtModelTaskDisable, rtError_t(rtTask_t task));
     MOCK_METHOD1(rtModelUpdate, rtError_t(rtModel_t mdl));
 
