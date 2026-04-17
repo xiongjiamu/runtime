@@ -19,6 +19,7 @@ namespace runtime {
     rtError_t ConvertTaskType(const TaskInfo * const task, rtTaskType *type);
     rtError_t GetKernelTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params);
     rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const params);
+    rtError_t GetKernelAttrubute(const TaskInfo* const taskInfo, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t *attrValue);
 }  // namespace runtime
 }  // namespace cce
 #endif  // __CCE_RUNTIME_KERNEL_UTILS_HPP__
