@@ -86,7 +86,7 @@ static drvError_t stubDavidGetDeviceInfo(uint32_t devId, int32_t moduleType, int
     return DRV_ERROR_NONE;
 }
 
-static TaskInfo BuildDebugJsonAicpuTask(Stream * const stm)
+static TaskInfo BuildDebugJsonAicpuTask(Stream* const stm)
 {
     TaskInfo task = {};
     InitByStream(&task, stm);
@@ -1801,8 +1801,8 @@ TEST_F(TaskTestDavid, rtCacheLastTaskExtendInfo_debug_json_success_950)
     error = rtModelCreate(&model, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * const stm = static_cast<Stream *>(stream);
-    Model * const mdl = static_cast<Model *>(model);
+    Stream* const stm = static_cast<Stream*>(stream);
+    Model* const mdl = static_cast<Model*>(model);
     stm->SetModel(mdl);
     stm->SetLatestModlId(mdl->Id_());
 

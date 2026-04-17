@@ -219,7 +219,6 @@ public:
     rtError_t UbDbSend(rtUbDbInfo_t * const dbInfo, Stream * const stm) override;
     rtError_t UbDirectSend(rtUbWqeInfo_t * const wqeInfo, Stream * const stm) override;
     rtError_t CacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize) override;
-    rtError_t CacheLastTaskExtendInfo(const char * const extendInfoPtr, const size_t infoSize) override;
 private:
     Profiler *profiler_;
 };

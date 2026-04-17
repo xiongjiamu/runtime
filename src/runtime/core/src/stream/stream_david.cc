@@ -336,16 +336,17 @@ void DavidStream::DebugDotPrintForModelStm()
     }
 }
 
-static TraceEvent BuildTraceEventWithTaskName(const std::string &taskName, TaskInfo *task, const pid_t pid,
-    uint32_t &taskDur, const uint32_t modelId, const int32_t streamId, Stream *stream)
+static TraceEvent BuildTraceEventWithTaskName(
+    const std::string& taskName, TaskInfo* task, const pid_t pid, uint32_t& taskDur, const uint32_t modelId,
+    const int32_t streamId, Stream* stream)
 {
     TraceEvent record;
     record.name = taskName;
     record.pid = std::to_string(pid) + " aclGraph";
     record.tid = "stream" + std::to_string(streamId);
     record.ts = taskDur;
-    taskDur += 10;  // ts表示每个节点的显示位置，表明了流内任务的先后顺序，按照10递增
-    record.dur = 9.5;   // 表示节点的显示宽度，固定为9.5
+    taskDur += 10;    // ts表示每个节点的显示位置，表明了流内任务的先后顺序，按照10递增
+    record.dur = 9.5; // 表示节点的显示宽度，固定为9.5
     record.ph = "X";
     record.args.modelId = modelId;
     record.args.streamId = streamId;

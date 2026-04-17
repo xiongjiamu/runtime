@@ -2083,7 +2083,7 @@ rtError_t Model::ModelDestroyCallback()
     return RT_ERROR_NONE;
 }
 
-rtError_t Model::CacheLastTaskExtendInfo(const Stream * const stm, const char* infoPtr, const size_t infoSize)
+rtError_t Model::CacheLastTaskExtendInfo(const Stream* const stm, const char* infoPtr, const size_t infoSize)
 {
     const uint32_t taskId = InnerThreadLocalContainer::GetLastTaskId();
 
@@ -2093,7 +2093,7 @@ rtError_t Model::CacheLastTaskExtendInfo(const Stream * const stm, const char* i
     return RT_ERROR_NONE;
 }
 
-rtError_t Model::GetTaskExtendInfo(int32_t streamId, uint32_t taskId, std::string &info) const
+rtError_t Model::GetTaskExtendInfo(int32_t streamId, uint32_t taskId, std::string& info) const
 {
     const std::lock_guard<std::mutex> lock(extendInfosMutex_);
     auto itStream = this->extendInfos_.find(streamId);
@@ -2125,5 +2125,5 @@ void Model::ClearTaskExtendInfo(const int32_t streamId, const uint32_t taskId)
         }
     }
 }
-}
-}
+} // namespace runtime
+} // namespace cce

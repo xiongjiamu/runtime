@@ -230,7 +230,7 @@ uint64_t GetQuickHash(const void *data, const size_t size)
     return hash;
 }
 
-std::string EscapeJsonString(const std::string &value)
+std::string EscapeJsonString(const std::string& value)
 {
     std::ostringstream oss;
     for (unsigned char ch : value) {
@@ -258,8 +258,7 @@ std::string EscapeJsonString(const std::string &value)
                 break;
             default:
                 if (ch < 0x20U) {
-                    oss << "\\u"
-                        << std::hex << std::setw(4) << std::setfill('0') << static_cast<uint32_t>(ch)
+                    oss << "\\u" << std::hex << std::setw(4) << std::setfill('0') << static_cast<uint32_t>(ch)
                         << std::dec << std::setfill(' ');
                 } else {
                     oss << static_cast<char>(ch);

@@ -690,11 +690,11 @@ aclError aclrtCacheLastTaskOpInfoImpl(const void * const infoPtr, const size_t i
     return ACL_SUCCESS;
 }
 
-aclError aclrtCacheLastTaskExtendInfoImpl(const char * const extendInfoPtr, const size_t infoSize)
+aclError aclrtCacheLastTaskExtendInfoImpl(const char* const extendInfoPtr, const size_t infoSize)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCacheLastTaskExtendInfo);
     ACL_LOG_INFO("start to execute aclrtCacheLastTaskExtendInfo");
-    
+
     const rtError_t rtErr = rtCacheLastTaskExtendInfo(extendInfoPtr, infoSize);
     if (rtErr != RT_ERROR_NONE) {
         if (rtErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {

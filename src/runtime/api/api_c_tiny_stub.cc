@@ -936,7 +936,7 @@ rtError_t rtCacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSiz
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtCacheLastTaskExtendInfo(const char * const extendInfoPtr, const size_t infoSize)
+rtError_t rtCacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize)
 {
     (void)extendInfoPtr;
     (void)infoSize;

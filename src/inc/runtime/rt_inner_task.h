@@ -143,7 +143,7 @@ RTS_API rtError_t rtModelTaskDisable(rtTask_t task);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtCacheLastTaskExtendInfo(const char * const extendInfoPtr, const size_t infoSize);
+RTS_API rtError_t rtCacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize);
 
 #if defined(__cplusplus)
 }
