@@ -571,7 +571,6 @@ public:
     virtual rtError_t UnmapSqRegVirtualAddrBySqid(const int32_t deviceId, const uint32_t tsId, const uint32_t sqId) = 0;
     virtual rtError_t CheckSupportPcieBarCopy(const uint32_t deviceId, uint32_t &val,
         const bool need4KAsync = true) = 0;
-    virtual rtError_t GetAvailEventNum(const uint32_t deviceId, const uint32_t tsId, uint32_t * const eventCount) = 0;
     virtual rtError_t PcieHostRegister(void *addr, uint64_t size, const uint32_t deviceId, void *&outAddr) = 0;
 
     virtual rtError_t PcieHostUnRegister(void *addr, const uint32_t deviceId) = 0;
