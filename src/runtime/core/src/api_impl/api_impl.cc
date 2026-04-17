@@ -3207,10 +3207,7 @@ rtError_t ApiImpl::GetDevice(int32_t * const devId)
     }
     const ContextProtect cp(curCtx);
 
-    uint32_t deviceId;
-    const uint32_t drvDeviceId = curCtx->Device_()->Id_();
-    rtError_t error = rtInstance->GetUserDevIdByDeviceId(drvDeviceId, &deviceId);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get drvDeviceId:%u is err:%#x", drvDeviceId, static_cast<uint32_t>(error));
+    const uint32_t deviceId = curCtx->UserDeviceId();
     *devId = static_cast<int32_t>(deviceId);
 
     return RT_ERROR_NONE;
