@@ -1498,7 +1498,7 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
                                   const void * const kernelInfoExt, const uint32_t funcMode)
 {
     ElfProgram * const elfProg = dynamic_cast<ElfProgram *>(prog);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, elfProg == nullptr, RT_ERROR_NONE, "can't dynamic_cast program.");
+    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, elfProg == nullptr, RT_ERROR_INVALID_VALUE, "can't dynamic_cast program.");
 
     prog->kernelCount_ = elfProg->GetKernelsCount();
     RT_LOG(RT_LOG_DEBUG, "kernelCount=%u.", prog->kernelCount_);
@@ -1525,23 +1525,12 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
     }
 
     Kernel * updateKernel = kernelObj;
-    // const Kernel * kernelTmp = kernelTable_.Lookup(stubFunc);
-    // if (kernelTmp != nullptr) {
-    //     RT_LOG(RT_LOG_ERROR, "kernel had registerd, stubFunc=%p, stubName=%s, kernelInfoExt=%s.",
-    //         stubFunc, stubName, kernelInfoExt);
-    //     return RT_ERROR_KERNEL_DUPLICATE;
-    // }
-
-
-    // Kernel *kernelTmp = new (std::nothrow) Kernel(kernelName, 0ULL, prog, kernelObj->GetKernelAttrType(),
-    //     kernelObj->Offset_(), kernelObj->Offset2_(), kernelObj->GetMixType());
-    // COND_RETURN_ERROR((kernelTmp == nullptr), nullptr, "allocate new Kernel failed");
-
-
+    bool isAdditional = false;
     if ((kernelObj->Stub_() != nullptr) && (kernelObj->Stub_() != stubFunc)) {
         updateKernel = new (std::nothrow) Kernel(kernelName, 0ULL, prog, kernelObj->GetKernelAttrType(),
             kernelObj->Offset_(), kernelObj->Offset2_(), kernelObj->GetMixType());
         COND_RETURN_ERROR((updateKernel == nullptr), RT_ERROR_MEMORY_ALLOCATION, "allocate new Kernel failed");
+        isAdditional = true;
         // InitUpdateKernl();
     }
 
@@ -1560,8 +1549,14 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
     }
 
     /* add kernel to runtime KernelTable */
-    rtError_t error = kernelTable_.Add(updateKernel);
-    ERROR_RETURN(error, "add kernel to kernel table failed, kernel_name=%s.", updateKernel->Name_().c_str());
+    rtError_t error = kernelTable_.Add(updateKernel, isAdditional);
+    if (isAdditional) {
+        COND_PROC_RETURN_ERROR((error != RT_ERROR_NONE), error, delete(updateKernel), 
+            "add kernel to kernel table failed, kernel_name=%s.", updateKernel->Name_().c_str());
+    } else {
+        ERROR_RETURN(error, "add kernel to kernel table failed, kernel_name=%s.", updateKernel->Name_().c_str());
+    }
+
     RT_LOG(RT_LOG_INFO, "kernel name=%s, mix type =%u, minStackSize1=%u, minStackSize2=%u.",
         updateKernel->Name_().c_str(), updateKernel->GetMixType(), updateKernel->GetMinStackSize1(),
         updateKernel->GetMinStackSize2());
