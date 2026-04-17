@@ -462,6 +462,10 @@ rtError_t Context::Setup()
     if (isPrimary_) {
         defaultStream_ = device_->PrimaryStream_();
         COND_RETURN_ERROR_MSG_INNER(defaultStream_ == nullptr, RT_ERROR_CONTEXT_DEFAULT_STREAM_NULL, "Set up failed, default stream is null.");
+        Stream * ctrlSQStream = device_->GetCtrlSQStream(nullptr);
+        if (ctrlSQStream != nullptr) {
+            ctrlSQStream->SetContext(this);
+        }
     } else {
         uint32_t stmFlag = RT_STREAM_PRIMARY_DEFAULT;
         if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
