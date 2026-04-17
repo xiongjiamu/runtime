@@ -45,7 +45,7 @@ TEST_F(KernelTest, kernel_create)
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel * k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
 
     EXPECT_EQ(k1->Name_(), "f1");
     EXPECT_EQ(k1->Stub_(), &fun1);
@@ -60,7 +60,7 @@ TEST_F(KernelTest, kernel_create_second)
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", 1, program, 10);
+    Kernel * k1 = new Kernel("f1", 1, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
 
     EXPECT_EQ(k1->Name_(), "f1");
     EXPECT_EQ(k1->Stub_(), &fun1);
@@ -76,7 +76,7 @@ TEST_F(KernelTest, kernel_create_third)
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", 1, program, 10);
+    Kernel * k1 = new Kernel("f1", 1, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
     k1->SetMixType(3);
     k1->SetOffset2(11);
     EXPECT_EQ(k1->Name_(), "f1");
@@ -102,8 +102,8 @@ TEST_F(KernelTest, kernel_lookup)
         .stubs()
         .will(returnValue(true));
 
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
-    Kernel * k2 = new Kernel(&fun2, "f2", "", program, 10);
+    Kernel * k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    Kernel * k2 = new Kernel("f2", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
 
     error = table.Add(k1);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -128,8 +128,8 @@ TEST_F(KernelTest, kernel_remove)
     Program *program = &stubProg;
     int32_t fun1, fun2;
 
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
-    Kernel * k2 = new Kernel(&fun2, "f2", "", program, 10);
+    Kernel * k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    Kernel * k2 = new Kernel("f2", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
 
     error = table.Add(k1);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -160,7 +160,7 @@ TEST_F(KernelTest, kernel_alloc_kernel_arr)
 
     for(int i = 0; i < 2049; i++)
     {
-        k[i] = new Kernel(&fun[i], "f[i]", "", program, 10);
+        k[i] = new Kernel("f[i]", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
 
         error = table.Add(k[i]);
         EXPECT_EQ(error, RT_ERROR_NONE);
@@ -182,9 +182,9 @@ TEST_F(KernelTest, kernel_all_kernel_add)
     Program *program2 = &stubProg2;
     uint64_t key1 = 1U;
     uint64_t key2 = 2U;
-    Kernel *k1 = new Kernel(nullptr, "", key1, program, 10);
-    Kernel *k2 = new Kernel(nullptr, "", key2, program, 10);
-    Kernel *k3 = new Kernel(nullptr, "", key1, program2, 10);
+    Kernel *k1 = new Kernel("", key1, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    Kernel *k2 = new Kernel("", key2, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    Kernel *k3 = new Kernel("", key1, program2, RT_KERNEL_ATTR_TYPE_AICPU, 10);
     bool addKernelFlag = true;
 
     program->kernelCount_ = 2;
@@ -235,7 +235,7 @@ TEST_F(KernelTest, kernel_info_extern_lookup)
     MOCKER_CPP(&Runtime::GetProgram)
         .stubs()
         .will(returnValue(true));
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel * k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
     error = table.Add(k1);
     const char_t * const stubFunc = "test";
     const Kernel *tempKernel = table.KernelInfoExtLookup(stubFunc);

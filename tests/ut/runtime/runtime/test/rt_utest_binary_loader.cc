@@ -597,7 +597,7 @@ TEST_F(BinaryLoaderTest, TestAdjustKernelNameAndGetMixType)
 TEST_F(BinaryLoaderTest, TestLoadFromDataWithMixKernelNotFound)
 {
     ElfProgram prog;
-    Kernel * k1 = new Kernel(nullptr, "f1", "", &prog, 10);
+    Kernel * k1 = new Kernel("f1", 0ULL, &prog, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     rtError_t ret = prog.KernelNameMapRemove(k1);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     delete k1;
@@ -606,7 +606,7 @@ TEST_F(BinaryLoaderTest, TestLoadFromDataWithMixKernelNotFound)
 TEST_F(BinaryLoaderTest, TestFindAndProcMixKernelWithConflict)
 {
     ElfProgram prog;
-    Kernel kernelAicObj(nullptr, "testKernelName", 1, &prog, 2048, 1024, 0, 0, 0);
+    Kernel kernelAicObj("testKernelName", 1, &prog, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
     Kernel *kernelAicPtr = &kernelAicObj;
     rtError_t ret = prog.KernelNameMapAdd(kernelAicPtr);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -620,7 +620,7 @@ TEST_F(BinaryLoaderTest, TestFindAndProcMixKernelWithConflict)
 TEST_F(BinaryLoaderTest, TestFuncGetAddrWithOnlyAiv)
 {
     ElfProgram prog;
-    Kernel kernelAicObj(nullptr, "testKernelName", 1, &prog, 2048, 0, 0, 0, 0);
+    Kernel kernelAicObj("testKernelName", 1, &prog, RT_KERNEL_ATTR_TYPE_VECTOR, 2048, 0, 0, 0, 0);
     prog.SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
 
     void *aicAddr;
@@ -633,7 +633,7 @@ TEST_F(BinaryLoaderTest, TestFuncGetAddrWithOnlyAiv)
 TEST_F(BinaryLoaderTest, TestFuncGetAddrWithOnlyAivWithKernelType)
 {
     ElfProgram prog;
-    Kernel kernelObj(nullptr, "testKernelName", 1, &prog, 2048, 0, 0, 0, 0);
+    Kernel kernelObj("testKernelName", 1, &prog, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 0, 0, 0, 0);
     prog.SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_AICORE);
     kernelObj.SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
 
@@ -647,7 +647,7 @@ TEST_F(BinaryLoaderTest, TestFuncGetAddrWithOnlyAivWithKernelType)
 TEST_F(BinaryLoaderTest, TestFuncGetAddrWithMixOnlyAiv)
 {
     ElfProgram prog;
-    Kernel kernelObj(nullptr, "testKernelName", 1, &prog, 2048, 0, 0, 0, 0);
+    Kernel kernelObj("testKernelName", 1, &prog, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 0, 0, 0, 0);
     prog.SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_AICORE);
     kernelObj.SetMixType(MIX_AIV);
 

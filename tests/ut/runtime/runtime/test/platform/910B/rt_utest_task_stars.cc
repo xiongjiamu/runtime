@@ -1557,7 +1557,7 @@ TEST_F(StarsTaskTest, SQE_SET_SchedMode)
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel * k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
 
     k1->SetMixType(NO_MIX);
 
@@ -1597,7 +1597,7 @@ TEST_F(StarsTaskTest, SchedMode_CheckBlockDim)
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel * k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
 
     k1->SetMixType(NO_MIX);
     k1->SetSchedMode(RT_SCHEM_MODE_BATCH);

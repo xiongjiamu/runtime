@@ -685,7 +685,7 @@ TEST_F(TaskTest, davinci_kernel_task_print7)
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * kernel = new Kernel(&fun1, "f1", 1, program, 10);
+    Kernel * kernel = new Kernel("f1", 1, program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     kernel->SetMixType(0);
     AicTaskInfo *aicTaskInfo = &(task.u.aicTaskInfo);
     aicTaskInfo->kernel = kernel;

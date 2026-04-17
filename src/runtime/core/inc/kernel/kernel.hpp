@@ -514,7 +514,7 @@ public:
                           Kernel *&addKernel);
     rtError_t AllocKernelArr();
     rtError_t Add(Kernel *&addKernel);
-    rtError_t RemoveAll(const Program * const prog);
+    rtError_t RemoveAll(Program * const prog);
 
     Kernel *Lookup(const void * const stub);
     const void *InvLookup(const char_t * const name);
