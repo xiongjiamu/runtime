@@ -1484,7 +1484,7 @@ void ConstructStreamSwitchFc(rtStarsStreamSwitchFc_t &fc, const rtStarsStreamSwi
 void ConstructStreamSwitchExFc(rtStarsStreamSwitchExFc_t &fc,
                                                    const rtStarsStreamSwitchExFcPara_t &fcPara)
 {
-    constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
+    constexpr rtStarsCondIsaRegister_t r5 = RT_STARS_COND_ISA_REGISTER_R5;
     constexpr rtStarsCondIsaRegister_t r2 = RT_STARS_COND_ISA_REGISTER_R2;
     constexpr rtStarsCondIsaRegister_t r3 = RT_STARS_COND_ISA_REGISTER_R3;
 
@@ -1496,8 +1496,8 @@ void ConstructStreamSwitchExFc(rtStarsStreamSwitchExFc_t &fc,
         (fcPara.dataType == RT_SWITCH_INT32) ? RT_STARS_COND_ISA_LOAD_IMM_FUNC3_LW :
         RT_STARS_COND_ISA_LOAD_IMM_FUNC3_LD;
 
-    // LD_I R1 var ptr
-    ConstructLoadImm(r1, fcPara.varPtr, loadImmFunc3, fc.loadVar_i);
+    // LD_I R5 var ptr
+    ConstructLoadImm(r5, fcPara.varPtr, loadImmFunc3, fc.loadVar_i);
 
     // LD_I R2 value ptr
     ConstructLoadImm(r2, fcPara.valPtr, loadImmFunc3, fc.loadVal_i);
@@ -1506,12 +1506,12 @@ void ConstructStreamSwitchExFc(rtStarsStreamSwitchExFc_t &fc,
     offset = offset/sizeof(uint32_t);
     ConstructSetJumpPcFc(r3, offset, fc.jumpPc0);
 
-    // BNE R1 R2
+    // BNE R5 R2
     if (isNeedReverse) {
         // if need converse, swap var reg and value reg
-        ConstructBranch(r2, r1, branchFunc3, offset, fc.bne0);
+        ConstructBranch(r2, r5, branchFunc3, offset, fc.bne0);
     } else {
-        ConstructBranch(r1, r2, branchFunc3, offset, fc.bne0);
+        ConstructBranch(r5, r2, branchFunc3, offset, fc.bne0);
     }
 
     // streamActive
