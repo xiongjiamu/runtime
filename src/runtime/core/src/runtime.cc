@@ -5839,18 +5839,17 @@ void Runtime::ReportUBRasProc(bool &printLogFlag)
         const rtError_t error = NpuDriver::ReadFaultEvent(-1, READ_FAULT_EVENT_TIMEOUT, &filter, &dmsEvent);
         if (error == RT_ERROR_DRV_NO_RESOURCES || error == RT_ERROR_FEATURE_NOT_SUPPORT) {
             printLogFlag = true;
-            RT_LOG(RT_LOG_EVENT, "read fault event not support, event id=0x%u, error=0x%u", filter.eventId, error);
             return;
         }
-        if (error == RT_ERROR_NONE) {
+        if (error == RT_ERROR_NONE && dmsEvent.eventId == filter.eventId) {
             bool isHasMteEror = false;
             Device* dev = GetDevice(dmsEvent.deviceId, 0U);
-            if (dev != nullptr) {
+            if (dev != nullptr && !dev->IsDeviceRelease()) {
                 isHasMteEror = dev->GetMteError();
             }
             if (isHasMteEror) {
                 printLogFlag = true;
-                RT_LOG(RT_LOG_ERROR, "%s, device id=%u, ras code=0x%x, event id=0x%x.", iter->second, dmsEvent.deviceId,
+                RT_LOG(RT_LOG_ERROR, "%s, device id=%u, ras code=0x%x, event id=0x%x.", iter->second.c_str(), dmsEvent.deviceId,
                     getRasCode(dmsEvent), dmsEvent.eventId);
                 break;
             }
