@@ -43,7 +43,7 @@ target_link_libraries(runtime_utest_dc PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
     -lgcov
     -Wl,--whole-archive
-    runtimeut_src_static_lib
+    runtimeut_runtime_utest_dc_min_static_lib
     runtime_ut_stub_static_lib
     -Wl,--no-whole-archive
 )

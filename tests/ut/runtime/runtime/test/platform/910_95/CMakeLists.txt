@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------------------------------------
 include_directories(${CANN_3RD_LIB_PATH}/boost-1.87.0)
 include_directories(${CANN_3RD_LIB_PATH}/mockcpp_src/include)
+
 ##################################################################################################
 add_executable(runtime_utest_api_david
     ${runtimeut_david_src_list}
@@ -35,7 +36,7 @@ target_link_libraries(runtime_utest_api_david PRIVATE
     -lgcov
     -Wl,--whole-archive
      runtime_ut_stub_static_lib
-     runtime_ut_david_static_lib
+     runtimeut_runtime_utest_api_david_min_static_lib
     -Wl,--no-whole-archive
 )
 ##################################################################################################
@@ -70,7 +71,7 @@ target_link_libraries(runtime_utest_task_david PRIVATE
     -Wl,--whole-archive
     -lgcov
     runtime_ut_stub_static_lib
-    runtime_ut_david_static_lib
+    runtimeut_runtime_utest_task_david_min_static_lib
     -Wl,--no-whole-archive
 )
 ###################################################################################################
@@ -125,7 +126,7 @@ target_link_libraries(runtime_utest_xpu PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
     -Wl,--whole-archive
     runtime_ut_stub_static_lib
-    runtime_ut_david_static_lib
+    runtimeut_runtime_utest_xpu_min_static_lib
     -Wl,--no-whole-archive
 )
 

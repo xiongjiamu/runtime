@@ -377,6 +377,66 @@ add_library(runtimeut_910b_stub_static_lib STATIC ${runtimeut_910b_stub_list})
 
 target_link_libraries(runtimeut_910b_stub_static_lib PRIVATE $<BUILD_INTERFACE:runtime_ut_910b_intf_pub>)
 ##################################################################################################
+
+function(runtimeut_add_910b_min_src_library target_name)
+    set(runtimeut_target_src_list ${runtimeut_910b_src_list})
+    list(REMOVE_ITEM runtimeut_target_src_list ${ARGN})
+    add_library(${target_name} STATIC ${runtimeut_target_src_list})
+    target_compile_definitions(${target_name} PUBLIC
+        TEMP_PERFORMANCE
+        TEMP_PERFORMANCE_NOT_OUTPUT
+    )
+    target_include_directories(${target_name} PRIVATE
+        ${TOP_DIR}/src/tprt/inc/external
+        ${TOP_DIR}/src/tprt/feature/inc
+    )
+    target_link_libraries(${target_name} PRIVATE $<BUILD_INTERFACE:runtime_ut_910b_intf_pub>)
+endfunction()
+
+runtimeut_add_910b_min_src_library(runtimeut_runtime_utest_task_910b_min_static_lib
+    ${TOP_DIR}/src/runtime/api/api_c_context.cc
+    ${TOP_DIR}/src/runtime/api/api_c_dqs.cc
+    ${TOP_DIR}/src/runtime/api/api_c_soma.cc
+    ${TOP_DIR}/src/runtime/api/api_c_uvm.cc
+    ${TOP_DIR}/src/runtime/api/api_c_xpu.cc
+    ${TOP_DIR}/src/runtime/config/910_B_93/dev_info_proc_func.cc
+    ${TOP_DIR}/src/runtime/core/src/device/aicpu_err_msg.cc
+    ${TOP_DIR}/src/runtime/core/src/plugin_manage/v200/plugin_old_arch.cc
+    ${TOP_DIR}/src/tprt/feature/src/tprt_log.cc
+)
+
+runtimeut_add_910b_min_src_library(runtimeut_runtime_utest_api_910b_min_static_lib
+    ${TOP_DIR}/src/runtime/api/api_c_dqs.cc
+    ${TOP_DIR}/src/runtime/api/api_c_mbuf.cc
+    ${TOP_DIR}/src/runtime/api/api_c_task.cc
+    ${TOP_DIR}/src/runtime/api/api_c_xpu.cc
+    ${TOP_DIR}/src/runtime/api/api_david.cc
+    ${TOP_DIR}/src/runtime/api/api_preload_task.cc
+    ${TOP_DIR}/src/runtime/config/910_B_93/dev_info_proc_func.cc
+    ${TOP_DIR}/src/runtime/core/src/plugin_manage/v200/plugin_old_arch.cc
+    ${TOP_DIR}/src/tprt/feature/src/tprt_log.cc
+)
+
+runtimeut_add_910b_min_src_library(runtimeut_runtime_utest_xpu_910b_min_static_lib
+    ${TOP_DIR}/src/runtime/api/api_c_context.cc
+    ${TOP_DIR}/src/runtime/api/api_c_dqs.cc
+    ${TOP_DIR}/src/runtime/api/api_c_event.cc
+    ${TOP_DIR}/src/runtime/api/api_c_kernel.cc
+    ${TOP_DIR}/src/runtime/api/api_c_mbuf.cc
+    ${TOP_DIR}/src/runtime/api/api_c_model.cc
+    ${TOP_DIR}/src/runtime/api/api_c_snapshot.cc
+    ${TOP_DIR}/src/runtime/api/api_c_soma.cc
+    ${TOP_DIR}/src/runtime/api/api_c_task.cc
+    ${TOP_DIR}/src/runtime/api/api_c_uvm.cc
+    ${TOP_DIR}/src/runtime/api/api_c_xpu.cc
+    ${TOP_DIR}/src/runtime/api/api_david.cc
+    ${TOP_DIR}/src/runtime/api/api_preload_task.cc
+    ${TOP_DIR}/src/runtime/config/910_B_93/dev_info_proc_func.cc
+    ${TOP_DIR}/src/runtime/core/src/device/aicpu_err_msg.cc
+    ${TOP_DIR}/src/runtime/core/src/plugin_manage/v200/plugin_old_arch.cc
+    ${TOP_DIR}/src/tprt/feature/src/tprt_log.cc
+)
+
 add_library(runtime_ut_910b_intf_pub INTERFACE)
 
 target_compile_definitions(runtime_ut_910b_intf_pub INTERFACE
@@ -606,7 +666,7 @@ target_compile_definitions(runtime_utest_task_910B PUBLIC
 target_link_libraries(runtime_utest_task_910B PRIVATE
     $<BUILD_INTERFACE:runtime_ut_910b_intf_pub>
     -Wl,--whole-archive
-     runtime_ut_910b_static_lib
+     runtimeut_runtime_utest_task_910b_min_static_lib
      runtimeut_910b_stub_static_lib
     -Wl,--no-whole-archive
 )
@@ -680,7 +740,7 @@ target_compile_definitions(runtime_utest_api_910B PUBLIC
 target_link_libraries(runtime_utest_api_910B PRIVATE
     $<BUILD_INTERFACE:runtime_ut_910b_intf_pub>
     -Wl,--whole-archive
-     runtime_ut_910b_static_lib
+     runtimeut_runtime_utest_api_910b_min_static_lib
      runtimeut_910b_stub_static_lib
     -Wl,--no-whole-archive
 )
@@ -720,7 +780,7 @@ target_compile_definitions(runtime_utest_xpu_910B PUBLIC
 target_link_libraries(runtime_utest_xpu_910B PRIVATE
     $<BUILD_INTERFACE:runtime_ut_910b_intf_pub>
     -Wl,--whole-archive
-     runtime_ut_910b_static_lib
+     runtimeut_runtime_utest_xpu_910b_min_static_lib
      runtimeut_910b_stub_static_lib
     -Wl,--no-whole-archive
 )
