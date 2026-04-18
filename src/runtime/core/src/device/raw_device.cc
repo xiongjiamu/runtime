@@ -245,8 +245,24 @@ rtError_t RawDevice::ResourceRestore()
     }
     ERROR_RETURN(ret, "TschStreamAllocDsaAddr failed, ret=%#x, deviceId=%u", ret, deviceId_);
 
-    ret = Alloc32kStackAddrForDcache();
+    if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_DCACHE_LOCK_DOT_ALLOC_STACK)) {
+        if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_16K_STACK)) {
+            RT_LOG(RT_LOG_INFO, "Alloc32kStackAddrForDcache...");
+            ret = Alloc32kStackAddrForDcache();
+        }
+        RT_LOG(RT_LOG_INFO, "AllocStackPhyBaseDavid...");
+        ret = AllocStackPhyBaseDavid();
+    }
+
     ERROR_RETURN(ret, "Alloc32kStackAddrForDcache failed, ret=%#x, deviceId=%u", ret, deviceId_);
+
+    if (!IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_AICPUSD_LATER_PROCEDURE)) {
+        ret = SendTopicMsgVersionToAicpu();
+        ERROR_RETURN(ret, "Send topic msg version to aicpu failed, retCode=%#x.", static_cast<uint32_t>(ret));
+    }
+
+    ret = UpdateTimeoutConfig();
+    ERROR_RETURN(ret, "UpdateTimeoutConfig failed, ret=%#x, deviceId=%u", ret, deviceId_);
 
     Context *ctx = Runtime::Instance()->GetPriCtxByDeviceId(deviceId_, tsId_);
     CHECK_CONTEXT_VALID_WITH_RETURN(ctx, RT_ERROR_CONTEXT_NULL);
@@ -257,6 +273,9 @@ rtError_t RawDevice::ResourceRestore()
 
 rtError_t RawDevice::EventExpandingPoolRestore(void)
 {
+    if (eventExpandingPool_ == nullptr) {
+        return RT_ERROR_NONE;
+    }
     rtError_t ret = eventExpandingPool_->ResetBufferForEvent();
     ERROR_RETURN(ret, "ResetBufferForEvent failed, ret=%#x, deviceId=%u", ret, deviceId_);
     return ret;
@@ -264,16 +283,22 @@ rtError_t RawDevice::EventExpandingPoolRestore(void)
 
 rtError_t RawDevice::ReOpen()
 {
+    RT_LOG(RT_LOG_INFO, "HostDeviceClose111...");
     rtError_t ret = driver_->HostDeviceClose(deviceId_);
+    RT_LOG(RT_LOG_INFO, "HostDeviceClose222...");
     if (ret == RT_ERROR_DRV_NOT_SUPPORT) {
         return ret;
     }
     ERROR_RETURN(ret, "HostDeviceClose failed, ret=%#x, deviceId=%u", ret, deviceId_);
 
     // 重新拉起aicpu进程
+    RT_LOG(RT_LOG_INFO, "StopAicpuExecutor111...");
     ret = Runtime::Instance()->StopAicpuExecutor(deviceId_, 0U, true);
+    RT_LOG(RT_LOG_INFO, "StopAicpuExecutor222...");
     ERROR_RETURN(ret, "StopAicpuExecutor failed, ret=%#x, deviceId=%u", ret, deviceId_);
+    RT_LOG(RT_LOG_INFO, "startAicpuExecutor111...");
     ret = Runtime::Instance()->startAicpuExecutor(deviceId_, 0U);
+    RT_LOG(RT_LOG_INFO, "startAicpuExecutor222...");
     ERROR_RETURN(ret, "startAicpuExecutor failed, ret=%#x, deviceId=%u", ret, deviceId_);
 
     // halDeviceOpen接口和halDeviceClose接口同时提供，此处不需要再判断RT_ERROR_DRV_NOT_SUPPORT
