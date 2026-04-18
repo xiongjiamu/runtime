@@ -48,7 +48,7 @@ target_compile_definitions(runtime_utest_adc PUBLIC
 target_link_libraries(runtime_utest_adc PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
     -Wl,--whole-archive
-     runtimeut_src_static_lib
+     runtimeut_runtime_utest_adc_min_static_lib
      runtime_ut_stub_static_lib
     -Wl,--no-whole-archive
 )
