@@ -5896,7 +5896,7 @@ rtError_t Runtime::SaveModelAllDataToHost(void)
     return ret;
 }
 
-rtError_t Runtime::SaveModelAicpuInfo(const Module* const module, const uint32_t devId, Driver* curDrv)
+rtError_t Runtime::SaveModuleAicpuInfo(const Module* const module, const uint32_t devId, Driver* curDrv)
 {
     void *soNameBase = nullptr;
     void *kernelNameBase = nullptr;
@@ -5907,13 +5907,13 @@ rtError_t Runtime::SaveModelAicpuInfo(const Module* const module, const uint32_t
     module->GetAicpuLoadInfo(&soNameBase, &soNameSize, &kernelNameBase, &kenelNameSize);
 
     // back aicpu so name
-    std::unique_ptr<ModuleMemInfo> soNameMemInfo(std::make_unique<ModuleMemInfo>(devId, soNameSize, soNameBase, curDrv));
+    std::unique_ptr<ModuleMemInfo> soNameMemInfo(std::make_unique<ModuleMemInfo>(devId, soNameSize, soNameBase, curDrv, false));
     COND_PROC(soNameMemInfo == nullptr, ret = RT_ERROR_MEMORY_ALLOCATION);
     NULL_PTR_RETURN(soNameMemInfo, RT_ERROR_MEMORY_ALLOCATION);
     COND_PROC(soNameBase != nullptr, moduleBackupList_.push_back(std::move(soNameMemInfo)));
 
     // backup aicpu kernel info
-    std::unique_ptr<ModuleMemInfo> kernelNameMemInfo(std::make_unique<ModuleMemInfo>(devId, kenelNameSize, kernelNameBase, curDrv));
+    std::unique_ptr<ModuleMemInfo> kernelNameMemInfo(std::make_unique<ModuleMemInfo>(devId, kenelNameSize, kernelNameBase, curDrv, false));
     COND_PROC(kernelNameMemInfo == nullptr, ret = RT_ERROR_MEMORY_ALLOCATION);
     NULL_PTR_RETURN(kernelNameMemInfo, RT_ERROR_MEMORY_ALLOCATION);
     COND_PROC(kernelNameBase != nullptr, moduleBackupList_.push_back(std::move(kernelNameMemInfo)));
@@ -5921,14 +5921,13 @@ rtError_t Runtime::SaveModelAicpuInfo(const Module* const module, const uint32_t
     return ret;
 }
 
-rtError_t Runtime::SaveModelDataInfoToList(Program *prog)
+rtError_t Runtime::SaveModuleDataInfoToList(Program *prog)
 {
-    rtError_t ret = RT_ERROR_NONE;
+    bool readonly = prog->IsReadOnly();
     for (uint32_t i = 0U; i < RT_MAX_DEV_NUM; i++) {
         if (prog->GetBinAlignBaseAddr(i) != nullptr) {
             // save program load addr
-            std::unique_ptr<ModuleMemInfo> progMemInfo(std::make_unique<ModuleMemInfo>(i, prog->LoadSize(),
-                prog->GetBinAlignBaseAddr(i), nullptr));
+            std::unique_ptr<ModuleMemInfo> progMemInfo(std::make_unique<ModuleMemInfo>(i, prog->LoadSize(), prog->GetBinAlignBaseAddr(i), nullptr, readonly));
             NULL_PTR_RETURN(progMemInfo, RT_ERROR_MEMORY_ALLOCATION);
             moduleBackupList_.push_back(std::move(progMemInfo));
         }
@@ -5938,12 +5937,10 @@ rtError_t Runtime::SaveModelDataInfoToList(Program *prog)
             const std::string& soName = iter.first;
             void* soNameDevAddr = iter.second;
             if (soNameDevAddr != nullptr) {
-                std::unique_ptr<ModuleMemInfo> progMemInfo(
-                    std::make_unique<ModuleMemInfo>(i, soName.size() + 1, soNameDevAddr, nullptr));
+                std::unique_ptr<ModuleMemInfo> progMemInfo(std::make_unique<ModuleMemInfo>(i, soName.size() + 1, soNameDevAddr, nullptr, false));
                 NULL_PTR_RETURN(progMemInfo, RT_ERROR_MEMORY_ALLOCATION);
                 moduleBackupList_.push_back(std::move(progMemInfo));
-                RT_LOG(
-                    RT_LOG_INFO, "prog id=%u, soName=%s, soNameDevAddr=%p", prog->Id_(), soName.c_str(), soNameDevAddr);
+                RT_LOG(RT_LOG_INFO, "prog id=%u, soName=%s, soNameDevAddr=%p", prog->Id_(), soName.c_str(), soNameDevAddr);
             }
         }
 
@@ -5952,13 +5949,10 @@ rtError_t Runtime::SaveModelDataInfoToList(Program *prog)
             const std::string& funcName = iter.first;
             void* funcNameDevAddr = iter.second;
             if (funcNameDevAddr != nullptr) {
-                std::unique_ptr<ModuleMemInfo> progMemInfo(
-                    std::make_unique<ModuleMemInfo>(i, funcName.size() + 1, funcNameDevAddr, nullptr));
+                std::unique_ptr<ModuleMemInfo> progMemInfo(std::make_unique<ModuleMemInfo>(i, funcName.size() + 1, funcNameDevAddr, nullptr, false));
                 NULL_PTR_RETURN(progMemInfo, RT_ERROR_MEMORY_ALLOCATION);
                 moduleBackupList_.push_back(std::move(progMemInfo));
-                RT_LOG(
-                    RT_LOG_INFO, "prog id=%u, funcName=%s, funcNameDevAddr=%p", prog->Id_(), funcName.c_str(),
-                    funcNameDevAddr);
+                RT_LOG(RT_LOG_INFO, "prog id=%u, funcName=%s, funcNameDevAddr=%p", prog->Id_(), funcName.c_str(), funcNameDevAddr);
             }
         }
     }
@@ -5972,23 +5966,19 @@ rtError_t Runtime::SaveModelDataInfoToList(Program *prog)
 
         Driver* curDrv = dereferenceCtx->Device_()->Driver_();
         const uint32_t devId = dereferenceCtx->Device_()->Id_();
-        const void* devAddr = nullptr;
-        uint32_t memSize = 0U;
-        devAddr = module->GetBaseAddr();
-        memSize = module->GetBaseAddrSize();
+        const void* devAddr = module->GetBaseAddr();
+        uint32_t memSize = module->GetBaseAddrSize();
         // The address in the module may be the same as that in the prog.
-        std::unique_ptr<ModuleMemInfo> kernelMemInfo(std::make_unique<ModuleMemInfo>(
-                devId, memSize, devAddr, curDrv));
-        COND_PROC(kernelMemInfo == nullptr, ret = RT_ERROR_MEMORY_ALLOCATION);
+        std::unique_ptr<ModuleMemInfo> kernelMemInfo(std::make_unique<ModuleMemInfo>(devId, memSize, devAddr, curDrv, readonly));
         NULL_PTR_RETURN(kernelMemInfo, RT_ERROR_MEMORY_ALLOCATION);
         COND_PROC((prog->GetBinAlignBaseAddr(devId) != devAddr && prog->LoadSize() != memSize),
             moduleBackupList_.push_back(std::move(kernelMemInfo)));
 
-        ret = SaveModelAicpuInfo(module, devId, curDrv);
+        rtError_t ret = SaveModuleAicpuInfo(module, devId, curDrv);
         COND_PROC(ret != RT_ERROR_NONE, return ret);
     }
 
-    return ret;
+    return RT_ERROR_NONE;
 }
 
 rtError_t Runtime::SaveModule(void)
@@ -6031,7 +6021,7 @@ rtError_t Runtime::SaveModule(void)
             COND_PROC(prog == nullptr, continue);
             
             RT_LOG(RT_LOG_DEBUG, "prog ctx cnt=%u, prog id=%u",   prog->GetCtxMap().size(), prog->Id_());
-            ret = SaveModelDataInfoToList(prog);
+            ret = SaveModuleDataInfoToList(prog);
             COND_PROC(ret != RT_ERROR_NONE, return ret);
         }
     }
@@ -6055,6 +6045,40 @@ rtError_t Runtime::RestoreModule(void) const
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
             "device=%u MemCopySync fail! src=%p, dest=%p, len=%u", node->devId, hostAddr, devAddr, memSize);
         RT_LOG(RT_LOG_DEBUG,"baseAddr=0x%llx, hostMem=0x%llx.", devAddr, hostAddr);
+    }
+    	 
+    std::set<void*> advisedAddrs;
+    for (const auto& node : moduleBackupList_) {
+        Driver* curDrv = (node->drv != nullptr ? node->drv : devDrv);
+        void* devAddr = const_cast<void *>(node->devAddr);
+        uint32_t memSize = node->memSize;
+
+        if (!node->readonly || advisedAddrs.find(devAddr) != advisedAddrs.end()) {
+            continue;
+        }
+
+        Device* device = const_cast<Runtime*>(this)->GetDevice(node->devId, 0U);
+        if (device != nullptr && device->GetKernelMemoryPool() != nullptr) {
+            void* baseAddr = const_cast<void *>(device->GetKernelMemoryPool()->GetMemoryPoolBaseAddr(devAddr));
+            if (baseAddr != nullptr && advisedAddrs.find(baseAddr) == advisedAddrs.end()) {
+                rtError_t adviseError = curDrv->MemAdvise(baseAddr, static_cast<uint64_t>(memSize), RT_ADVISE_ACCESS_READONLY, node->devId);
+                if ((adviseError != RT_ERROR_NONE) && (adviseError != RT_ERROR_DRV_NOT_SUPPORT) && (adviseError != RT_ERROR_DRV_INPUT)) {
+                    RT_LOG(RT_LOG_ERROR, "advise memory failed, error=%u, dev_mem=%p, dev_size=%u, "
+                        "advise_type=%d, device_id=%u.", adviseError, devAddr, memSize, static_cast<int32_t>(RT_ADVISE_ACCESS_READONLY), node->devId);
+                    return adviseError;
+                }
+                advisedAddrs.insert(baseAddr);
+                continue;
+            }
+        }
+        
+        rtError_t adviseError = curDrv->MemAdvise(devAddr, static_cast<uint64_t>(memSize), RT_ADVISE_ACCESS_READONLY, node->devId);
+        if ((adviseError != RT_ERROR_NONE) && (adviseError != RT_ERROR_DRV_NOT_SUPPORT) && (adviseError != RT_ERROR_DRV_INPUT)) {
+            RT_LOG(RT_LOG_ERROR, "advise memory failed, error=%u, dev_mem=%p, dev_size=%u, "
+                "advise_type=%d, device_id=%u.", adviseError, devAddr, memSize, static_cast<int32_t>(RT_ADVISE_ACCESS_READONLY), node->devId);
+            return adviseError;
+        }
+        advisedAddrs.insert(devAddr);
     }
     RT_LOG(RT_LOG_DEBUG, "backup work finish");    
     return ret;
