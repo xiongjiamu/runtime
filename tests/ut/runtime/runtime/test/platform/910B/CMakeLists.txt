@@ -563,7 +563,7 @@ target_link_libraries(intf_910b_llt_pub INTERFACE
     $<$<BOOL:${ENABLE_GCOV}>:-lgcov>
 )
 ###################################################################################################
-add_executable(runtime_utest_task_910B
+set(runtimeut_exec_910b_common_src_list
     ${runtime_raw_device_adpt_common_list}
     ${TOP_DIR}/src/runtime/driver/npu_driver.cc
     ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
@@ -574,9 +574,22 @@ add_executable(runtime_utest_task_910B
     ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
+)
+
+add_library(runtimeut_exec_910b_common_static_lib STATIC ${runtimeut_exec_910b_common_src_list})
+target_link_libraries(runtimeut_exec_910b_common_static_lib PRIVATE $<BUILD_INTERFACE:runtime_ut_910b_intf_pub>)
+
+set(runtimeut_exec_910b_entry_src_list
     stub/hal_stub.cc
     stub/rt_utest_api_common_defination.cc
     main.cc
+)
+
+add_library(runtimeut_exec_910b_entry_static_lib STATIC ${runtimeut_exec_910b_entry_src_list})
+target_link_libraries(runtimeut_exec_910b_entry_static_lib PRIVATE $<BUILD_INTERFACE:runtime_ut_910b_intf_pub>)
+
+###################################################################################################
+add_executable(runtime_utest_task_910B
     rt_utest_api_device_limit.cc
     rt_utest_api_stream_limit.cc
     rt_utest_api_test6.cc
@@ -597,6 +610,8 @@ add_executable(runtime_utest_task_910B
     rt_utest_task_res.cc
     rt_utest_task.cc
     rt_utest_task_stars.cc
+    ${runtimeut_exec_910b_common_src_list}
+    ${runtimeut_exec_910b_entry_src_list}
 )
 
 target_compile_definitions(runtime_utest_task_910B PUBLIC
@@ -613,19 +628,6 @@ target_link_libraries(runtime_utest_task_910B PRIVATE
 )
 ###################################################################################################
 add_executable(runtime_utest_api_910B
-    ${runtime_raw_device_adpt_common_list}
-    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
-    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
-    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
-    ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
-    stub/hal_stub.cc
-    stub/rt_utest_api_common_defination.cc
-    main.cc
     rt_utest_api_cloudv2.cc
     rt_utest_api.cc
     rt_utest_api_test.cc
@@ -684,23 +686,12 @@ target_link_libraries(runtime_utest_api_910B PRIVATE
      runtime_ut_910b_static_lib
      runtimeut_910b_stub_static_lib
     -Wl,--no-whole-archive
+    runtimeut_exec_910b_common_static_lib
+    runtimeut_exec_910b_entry_static_lib
 )
 ###################################################################################################
 add_executable(runtime_utest_xpu_910B
-    ${runtime_raw_device_adpt_common_list}
-    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
-    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
-    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
-    ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
-    stub/hal_stub.cc
     stub/xpu_stub.cc
-    stub/rt_utest_api_common_defination.cc
-    main.cc
     rt_utest_xpu_api_impl.cc
     rt_utest_xpu_aicpu_c_stub.cc
     rt_utest_task_proc_func_register_xpu.cc
@@ -721,7 +712,9 @@ target_compile_definitions(runtime_utest_xpu_910B PUBLIC
 target_link_libraries(runtime_utest_xpu_910B PRIVATE
     $<BUILD_INTERFACE:runtime_ut_910b_intf_pub>
     -Wl,--whole-archive
-     runtime_ut_910b_static_lib
+    runtime_ut_910b_static_lib
      runtimeut_910b_stub_static_lib
     -Wl,--no-whole-archive
+    runtimeut_exec_910b_common_static_lib
+    runtimeut_exec_910b_entry_static_lib
 )

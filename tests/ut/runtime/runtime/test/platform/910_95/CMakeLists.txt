@@ -9,13 +9,19 @@
 # -----------------------------------------------------------------------------------------------------------
 include_directories(${CANN_3RD_LIB_PATH}/boost-1.87.0)
 include_directories(${CANN_3RD_LIB_PATH}/mockcpp_src/include)
-##################################################################################################
-add_executable(runtime_utest_api_david
-    ${runtimeut_david_src_list}
+
+set(runtimeut_exec_david_common_src_list
     ${TOP_DIR}/src/runtime/driver/npu_driver.cc
     ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
     stub/hal_stub.cc
     main.cc
+)
+
+add_library(runtimeut_exec_david_common_static_lib STATIC ${runtimeut_exec_david_common_src_list})
+target_link_libraries(runtimeut_exec_david_common_static_lib PRIVATE $<BUILD_INTERFACE:runtime_utest_intf_pub>)
+##################################################################################################
+add_executable(runtime_utest_api_david
+    ${runtimeut_david_src_list}
     rt_utest_david.cc
     rt_utest_arg_manage_david.cc
     rt_utest_ub_api.cc
@@ -37,15 +43,12 @@ target_link_libraries(runtime_utest_api_david PRIVATE
      runtime_ut_stub_static_lib
      runtime_ut_david_static_lib
     -Wl,--no-whole-archive
+    runtimeut_exec_david_common_static_lib
 )
 ##################################################################################################
 
 ###################################################################################################
 add_executable(runtime_utest_task_david
-    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
-    stub/hal_stub.cc
-    main.cc
     rt_utest_david_task_recycle.cc
     rt_utest_david_task_send.cc
     rt_utest_david_task.cc
@@ -72,16 +75,13 @@ target_link_libraries(runtime_utest_task_david PRIVATE
     runtime_ut_stub_static_lib
     runtime_ut_david_static_lib
     -Wl,--no-whole-archive
+    runtimeut_exec_david_common_static_lib
 )
 ###################################################################################################
 
 ###################################################################################################
 add_executable(runtime_utest_xpu
-    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
-    stub/hal_stub.cc
     stub/xpu_stub.cc
-    main.cc
     tprt/rt_utest_xpu_tprt_worker.cc
     tprt/rt_utest_xpu_tprt_sqhandle.cc
     tprt/rt_utest_xpu_tprt_cqhandle.cc
@@ -127,6 +127,7 @@ target_link_libraries(runtime_utest_xpu PRIVATE
     runtime_ut_stub_static_lib
     runtime_ut_david_static_lib
     -Wl,--no-whole-archive
+    runtimeut_exec_david_common_static_lib
 )
 
 ###################################################################################################
