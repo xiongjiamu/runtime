@@ -159,7 +159,7 @@ rtError_t Module::Load(Program * const prog)
         }
 
         if (isPoolMem) {
-            error = prog->BinaryPoolMemCopySync(baseAddrAlign_, size, data, device_, readonly);
+            error = Program::BinaryPoolMemCopySync(baseAddrAlign_, size, data, device_, readonly);
         } else {
             uint32_t adviseSize = devSize + INSTR_ALIGN_SIZE;
             error = prog->BinaryMemCopySync(baseAddrAlign_, adviseSize, size, data, device_, readonly);
