@@ -1494,6 +1494,35 @@ void Runtime::KernelSetDfx(Program * const prog, const void * const kernelInfoEx
     }
 }
 
+void Runtime::InitUpdateKernel(Kernel * &updateKernel, Kernel * kernelObj)
+{
+    updateKernel->SetNameOffset(kernelObj->NameOffset());
+    updateKernel->SetDfxSize(kernelObj->DfxSize());
+    updateKernel->SetDfxAddr(kernelObj->DfxAddr());
+    updateKernel->SetElfDataFlag(kernelObj->ElfDataFlag());
+    uint32_t length1 = 0U;
+    uint32_t length2 = 0U;
+    kernelObj->GetKernelLength(length1, length2);
+    updateKernel->SetKernelLength1(length1);
+    updateKernel->SetKernelLength2(length2);
+    updateKernel->SetMinStackSize1(kernelObj->GetMinStackSize1());
+    updateKernel->SetMinStackSize2(kernelObj->GetMinStackSize2());
+    updateKernel->SetMixMinStackSize();
+    updateKernel->SetUserParaNum(kernelObj->GetUserParaNum());
+    updateKernel->SetKernelVfType_(kernelObj->KernelVfType_());
+    updateKernel->SetShareMemSize_(kernelObj->ShareMemSize_());
+    updateKernel->SetSchedMode(kernelObj->GetSchedMode());
+    updateKernel->SetFunctionEntryType(kernelObj->GetFunctionEntryType());
+    updateKernel->SetFuncType(kernelObj->GetFuncType());
+    updateKernel->SetTaskRation(kernelObj->GetTaskRation());
+    updateKernel->SetIsSupportOverFlow(kernelObj->IsSupportOverFlow());
+    updateKernel->SetIsSupportOverFlow(kernelObj->IsSupportOverFlow());
+    updateKernel->SetIsNeedSetFftsAddrInArg(kernelObj->IsNeedSetFftsAddrInArg());
+    updateKernel->SetSystemParaNum(kernelObj->GetSystemParaNum());
+    updateKernel->SetPrefetchCnt1_(kernelObj->PrefetchCnt1_());
+    updateKernel->SetPrefetchCnt2_(kernelObj->PrefetchCnt2_());
+}
+
 rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const char_t *stubName,
                                   const void * const kernelInfoExt, const uint32_t funcMode)
 {
@@ -1531,7 +1560,7 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
             kernelObj->Offset_(), kernelObj->Offset2_(), kernelObj->GetMixType());
         COND_RETURN_ERROR((updateKernel == nullptr), RT_ERROR_MEMORY_ALLOCATION, "allocate new Kernel failed");
         isAdditional = true;
-        // InitUpdateKernl();
+        InitUpdateKernel(updateKernel, kernelObj);
     }
 
     updateKernel->SetStub_(stubFunc);
