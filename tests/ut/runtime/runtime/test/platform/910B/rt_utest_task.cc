@@ -1535,7 +1535,7 @@ TEST_F(CloudV2TaskTest, rtCacheLastTaskExtendInfo_debug_json_success)
     error = rtModelCreate(&model, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream* const stm = static_cast<Stream*>(stream);
+    Stream* const stm = rt_ut::UnwrapOrNull<Stream>(stream);
     Model* const mdl = static_cast<Model*>(model);
     stm->SetModel(mdl);
     stm->SetLatestModlId(mdl->Id_());
@@ -1597,7 +1597,7 @@ TEST_F(CloudV2TaskTest, rtCacheLastTaskExtendInfo_api_impl_abnormal)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream* const stm = static_cast<Stream*>(stream);
+    Stream* const stm = rt_ut::UnwrapOrNull<Stream>(stream);
     Context* const curCtx = Runtime::Instance()->CurrentContext();
 
     SET_THREAD_TASKID_AND_STREAMID(stm->Id_(), 1U);
