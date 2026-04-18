@@ -810,7 +810,7 @@ target_compile_definitions(runtime_utest PUBLIC
 target_link_libraries(runtime_utest PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
     -Wl,--whole-archive
-     runtimeut_src_static_lib
+     runtimeut_runtime_utest_min_static_lib
      runtime_ut_stub_static_lib
     -Wl,--no-whole-archive
 )
@@ -841,7 +841,7 @@ target_compile_definitions(runtime_utest_camodel PUBLIC
 target_link_libraries(runtime_utest_camodel PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
     -Wl,--whole-archive
-    runtimeut_camodel_src_static_lib
+    runtimeut_runtime_utest_camodel_min_static_lib
     runtime_ut_stub_static_lib
     -Wl,--no-whole-archive
 )
@@ -872,7 +872,7 @@ target_compile_definitions(runtime_camodel_utest_v200 PUBLIC
 target_link_libraries(runtime_camodel_utest_v200 PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
     -Wl,--whole-archive
-    runtimeut_camodel_src_v200_static_lib
+    runtimeut_runtime_camodel_utest_v200_min_static_lib
     runtime_ut_stub_static_lib
     -Wl,--no-whole-archive
 )
@@ -905,7 +905,7 @@ target_compile_definitions(runtime_utest_model PUBLIC
 target_link_libraries(runtime_utest_model PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
     -Wl,--whole-archive
-     runtimeut_src_static_lib
+     runtimeut_runtime_utest_model_min_static_lib
      runtime_ut_stub_static_lib
     -Wl,--no-whole-archive
 )
@@ -941,7 +941,7 @@ target_compile_definitions(runtime_utest_engine PUBLIC
 target_link_libraries(runtime_utest_engine PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
     -Wl,--whole-archive
-     runtimeut_src_static_lib
+     runtimeut_runtime_utest_engine_min_static_lib
      runtime_ut_stub_static_lib
     -Wl,--no-whole-archive
 )
@@ -983,7 +983,7 @@ target_compile_definitions(runtime_utest_api PUBLIC
 target_link_libraries(runtime_utest_api PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
     -Wl,--whole-archive
-     runtimeut_src_static_lib
+     runtimeut_runtime_utest_api_min_static_lib
      runtime_ut_stub_static_lib
     -Wl,--no-whole-archive
 )
@@ -1025,7 +1025,7 @@ target_compile_definitions(runtime_utest_api_ext_others PUBLIC
 target_link_libraries(runtime_utest_api_ext_others PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
     -Wl,--whole-archive
-     runtimeut_src_static_lib
+     runtimeut_runtime_utest_api_ext_others_min_static_lib
      runtime_ut_stub_static_lib
     -Wl,--no-whole-archive
 )
@@ -1055,7 +1055,7 @@ target_compile_definitions(runtime_utest_task_normal PUBLIC
 target_link_libraries(runtime_utest_task_normal PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
     -Wl,--whole-archive
-     runtimeut_src_static_lib
+     runtimeut_runtime_utest_task_normal_min_static_lib
      runtime_ut_stub_static_lib
     -Wl,--no-whole-archive
 )
@@ -1088,7 +1088,7 @@ target_compile_definitions(runtime_utest_dfx PUBLIC
 target_link_libraries(runtime_utest_dfx PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
     -Wl,--whole-archive
-     runtimeut_src_static_lib
+     runtimeut_runtime_utest_dfx_min_static_lib
      runtime_ut_stub_static_lib
     -Wl,--no-whole-archive
 )
@@ -1324,6 +1324,8 @@ target_link_options(intf_llt_pub INTERFACE
 
 target_link_directories(intf_llt_pub INTERFACE
 )
+
+include(${CMAKE_CURRENT_LIST_DIR}/target_min_src.cmake)
 
 target_link_libraries(intf_llt_pub INTERFACE
     GTest::gtest
@@ -1595,7 +1597,7 @@ target_compile_definitions(runtime_utest_api_normal PUBLIC
 target_link_libraries(runtime_utest_api_normal PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
     -Wl,--whole-archive
-     runtimeut_src_static_lib
+     runtimeut_runtime_utest_api_normal_min_static_lib
      runtime_ut_stub_static_lib
     -Wl,--no-whole-archive
     -lgcov
@@ -1634,7 +1636,7 @@ target_compile_definitions(runtime_utest_api_others PUBLIC
 target_link_libraries(runtime_utest_api_others PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
     -Wl,--whole-archive
-     runtimeut_src_static_lib
+     runtimeut_runtime_utest_api_others_min_static_lib
      runtime_ut_stub_static_lib
     -Wl,--no-whole-archive
 )
