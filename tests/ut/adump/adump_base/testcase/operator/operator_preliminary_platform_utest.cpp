@@ -41,6 +41,7 @@ TEST_F(OperatorPreliminaryPlatformUtest, Test_CalcStackSizeDCType)
     DumpConfig dumpConfig;
     dumpConfig.dumpStatus = "on";
     dumpConfig.dumpPath = "/path/to/dump";
+    dumpConfig.dumpMode = "all";
     dumpSetting.Init(DumpType::OPERATOR, dumpConfig);
     OperatorPreliminary opIniter = OperatorPreliminary(dumpSetting, 0);
     EXPECT_EQ(opIniter.CalcStackSize(), 2 * 32 * 1024);
@@ -54,6 +55,7 @@ TEST_F(OperatorPreliminaryPlatformUtest, Test_CalcStackSizeCloudV2)
     DumpConfig dumpConfig;
     dumpConfig.dumpStatus = "on";
     dumpConfig.dumpPath = "/path/to/dump";
+    dumpConfig.dumpMode = "all";
     dumpSetting.Init(DumpType::OPERATOR, dumpConfig);
     OperatorPreliminary opIniter = OperatorPreliminary(dumpSetting, 0);
     EXPECT_EQ(opIniter.CalcStackSize(), 75 * 32 * 1024);
@@ -67,6 +69,7 @@ TEST_F(OperatorPreliminaryPlatformUtest, Test_CalcStackSizeCloudV4)
     DumpConfig dumpConfig;
     dumpConfig.dumpStatus = "on";
     dumpConfig.dumpPath = "/path/to/dump";
+    dumpConfig.dumpMode = "all";
     dumpSetting.Init(DumpType::OPERATOR, dumpConfig);
     OperatorPreliminary opIniter = OperatorPreliminary(dumpSetting, 0);
     EXPECT_EQ(opIniter.CalcStackSize(), 108 * 32 * 1024);
@@ -80,6 +83,7 @@ TEST_F(OperatorPreliminaryPlatformUtest, Test_CalcStackSizeCloudV3)
     DumpConfig dumpConfig;
     dumpConfig.dumpStatus = "on";
     dumpConfig.dumpPath = "/path/to/dump";
+    dumpConfig.dumpMode = "all";
     dumpSetting.Init(DumpType::OPERATOR, dumpConfig);
     OperatorPreliminary opIniter = OperatorPreliminary(dumpSetting, 0);
     EXPECT_EQ(opIniter.CalcStackSize(), 0);
