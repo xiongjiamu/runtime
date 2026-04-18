@@ -68,10 +68,14 @@ STATIC void PlogUnlock(void)
 STATIC void PlogChildUnlock(void)
 {
     g_alogFlushTid = 0;
-    PlogUnlock();
-    /* Fix: reinitialize file heads with the child's own PID so the child's
+    /* Clean up inherited buffers while still holding the lock so the child
+     * does not flush stale parent log data into its own files. */
+    PlogCleanUpBuff(BUFFER_TYPE_WRITE);
+    PlogCleanUpBuff(BUFFER_TYPE_SEND);
+    /* Reinitialize file heads with the child's own PID so the child's
      * logs land in a file named after the child PID, not the parent PID. */
     PlogReinitFileHeadsForChild();
+    PlogUnlock();
 }
 
 STATIC void PlogAtForkCallback(int32_t type)

@@ -89,6 +89,7 @@ STATIC void DlogAtForkChild(void)
     if (g_dlogCallback.funcAtFork != NULL) {
         g_dlogCallback.funcAtFork(ATFORK_CHILD);
     }
+    DlogSetCurrPid(); /* sync child PID so CheckPid() won't retrigger the LOG_FORK callback */
     SlogUnlock();
 }
 

@@ -510,11 +510,26 @@ LogStatus PlogWriteDeviceLog(char *msg, const PlogDeviceLogInfo *info)
     }
 
     uint32_t deviceId = info->deviceId;
+    PlogFileList *devList = &(g_plogFileList->deviceLogList[num][deviceId]);
+
+    /* Lazy reinit after fork: if this entry still carries the parent PID,
+     * update pid / fileHead / fileNum now so the child writes to its own file. */
+    uint32_t currPid = (uint32_t)ToolGetPid();
+    if (devList->pid != currPid) {
+        devList->pid = currPid;
+        devList->fileNum = 0;
+        if ((devList->aucFileName != NULL) && (devList->currIndex < devList->maxFileNum)) {
+            (void)memset_s(devList->aucFileName[devList->currIndex],
+                           MAX_FILENAME_LEN + 1U, 0, MAX_FILENAME_LEN + 1U);
+        }
+        (void)PlogInitDeviceLogFileHead(devList->aucFileHead, MAX_NAME_HEAD_LEN + 1U, currPid);
+    }
+
     StLogDataBlock stLogData = { 0 };
     stLogData.ucDeviceID = deviceId;
     stLogData.ulDataLen = info->len;
     stLogData.paucData = msg;
-    return PlogWriteFile(&(g_plogFileList->deviceLogList[num][deviceId]), &stLogData);
+    return PlogWriteFile(devList, &stLogData);
 }
 
 /**
@@ -900,23 +915,9 @@ void PlogReinitFileHeadsForChild(void)
         (void)PlogInitHostLogFileHead(list->aucFileHead, MAX_NAME_HEAD_LEN + 1U, childPid);
     }
 
-    /* Re-init device log file heads */
-    for (uint32_t iType = 0; iType < (uint32_t)LOG_TYPE_NUM; iType++) {
-        if (g_plogFileList->deviceLogList[iType] == NULL) {
-            continue;
-        }
-        for (uint32_t idx = 0; idx < g_plogFileList->deviceNum; idx++) {
-            PlogFileList *list = &(g_plogFileList->deviceLogList[iType][idx]);
-            list->pid = childPid;
-            list->fileNum = 0;
-            if ((list->aucFileName != NULL) && (list->currIndex < list->maxFileNum)) {
-                (void)memset_s(list->aucFileName[list->currIndex],
-                               MAX_FILENAME_LEN + 1U, 0, MAX_FILENAME_LEN + 1U);
-            }
-            (void)PlogInitDeviceLogFileHead(list->aucFileHead, MAX_NAME_HEAD_LEN + 1U, childPid);
-        }
-    }
-    SELF_LOG_INFO("plog file heads reinitialized for child process, child_pid=%u.", childPid);
+    /* Device log file heads are re-initialized lazily in PlogWriteDeviceLog()
+     * when a pid mismatch is detected. This avoids iterating 3 × MAX_DEV_NUM
+     * (= 192) entries in the fork handler for devices the child may never use. */
 }
 
 /**
