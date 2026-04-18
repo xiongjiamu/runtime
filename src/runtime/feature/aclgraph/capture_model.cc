@@ -40,7 +40,7 @@ CaptureModel::~CaptureModel() noexcept
     for (Event *evt : captureEvents_) {
         evt->SetCaptureStream(nullptr);
         TryToFreeEventIdAndDestroyEvent(&evt, evt->EventId_(), true, true);
-    }
+    } 
     captureEvents_.clear();
 
     refCount_ = 0U;
