@@ -1729,6 +1729,7 @@ TEST_F(CloudV2StarsEngineTest, ReportRasProc)
     SetTaskMteErr(&task, &device);
 }
 
+
 TEST_F(CloudV2StarsEngineTest, ReportRasProc_no_support)
 {
     reportRasProcFlag = 2;
@@ -1738,6 +1739,18 @@ TEST_F(CloudV2StarsEngineTest, ReportRasProc_no_support)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     mmSleep(400U);
     ((Runtime *)Runtime::Instance())->DestroyReportRasThread();
+    reportRasProcFlag = 0;
+}
+
+TEST_F(CloudV2StarsEngineTest, ReportUBRasProc_mte_error_log_and_break)
+{
+    reportRasProcFlag = 5;
+    ((RawDevice*)device_)->SetMteError(true);
+    rtError_t ret = ((Runtime*)Runtime::Instance())->CreateReportRasThread();
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    mmSleep(400U);
+    ((Runtime*)Runtime::Instance())->DestroyReportRasThread();
+    EXPECT_EQ(((RawDevice*)device_)->GetMteError(), true);
     reportRasProcFlag = 0;
 }
 
