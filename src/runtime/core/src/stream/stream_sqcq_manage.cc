@@ -259,7 +259,58 @@ rtError_t StreamSqCqManage::ReAllocSqCqId(const Stream * const newStm)
            device_->Id_(), streamId, sqId, cqId, logicCqId);
     return RT_ERROR_NONE;
 }
+
+rtError_t StreamSqCqManage::ReAllocDavidSqCqId(const Stream * const newStm)
+{
+    uint32_t info[SQCQ_RTS_INFO_LENGTH] = {};
+    const uint32_t streamId = static_cast<uint32_t>(newStm->Id_());
+    uint32_t sqId = newStm->GetSqId();
+    uint32_t cqId = newStm->GetCqId();
+    uint32_t logicCqId = newStm->GetLogicalCqId();
+    rtStreamAllocInfo_t * const infoPtr = RtPtrToPtr<rtStreamAllocInfo_t *>(info);
+    rtStreamInfoExMsg_t infoEx;
+    (void)memset_s(&infoEx, sizeof(rtStreamInfoExMsg_t), 0, sizeof(rtStreamInfoExMsg_t));
+    infoPtr->streamId = streamId;
+    infoPtr->priority = newStm->GetPriority();
+    infoPtr->satMode = (device_->GetSatMode() == RT_OVERFLOW_MODE_INFNAN) ? 1U : 0U;
+    infoPtr->overflowEn = newStm->IsOverflowEnable();
+    infoPtr->threadDisableFlag = static_cast<uint32_t>(Runtime::Instance()->GetDisableThread());
+    infoPtr->shareSqId = device_->GetShareSqId();
+    infoPtr->tsSqType = newStm->GetTsSqAllocType();
+    infoPtr->swsqFlag = false;
+
+    const std::lock_guard<std::mutex> stmLock(streamMapLock_);
+    FillStreamInfoEx(newStm, infoEx);
+    uint32_t drvFlag = (TSDRV_FLAG_SPECIFIED_SQ_ID | TSDRV_FLAG_SPECIFIED_CQ_ID);
+    if (newStm->GetTsSqAllocType() == SQ_ALLOC_TYPE_TS_FFTS_DSA) {
+        drvFlag |= TSDRV_FLAG_ONLY_SQCQ_ID;
+    }
+    rtError_t error = device_->Driver_()->NormalSqCqAllocate(device_->Id_(), device_->DevGetTsId(), drvFlag,
+        &sqId, &cqId, info, sizeof(info), RtPtrToPtr<uint32_t *>(&infoEx), sizeof(rtStreamInfoExMsg_t));
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "NormalSqCqAllocate fail, retCode=%#x.", error);
+    COND_RETURN_ERROR(((newStm->GetSqId() != sqId) || (newStm->GetCqId() != cqId)), RT_ERROR_DRV_ERR,
+        "stream_id=%u, sqId=%u, cqId=%u, tmp_sq_id=%u, tmp_cq_id=%u.",
+        streamId, newStm->GetSqId(), newStm->GetCqId(), sqId, cqId);
+
+    if (newStm->GetTsSqAllocType() != SQ_ALLOC_TYPE_TS_FFTS_DSA) {
+        drvFlag = TSDRV_FLAG_SPECIFIED_CQ_ID;
+        error = device_->Driver_()->LogicCqAllocateV2(
+            device_->Id_(), device_->DevGetTsId(), streamId, logicCqId, newStm->IsBindDvppGrp(), drvFlag);
+        COND_RETURN_ERROR(((error != RT_ERROR_NONE) || (newStm->GetLogicalCqId() != logicCqId)), error,
+            "LogicCqAllocateV2 fail, stream_id=%u, logicCqId=%u, tmpLogicCqId=%u, retCode=%d.",
+            streamId, newStm->GetLogicalCqId(), logicCqId, error);
  
+        error = device_->Driver_()->StreamBindLogicCq(device_->Id_(), device_->DevGetTsId(), streamId, logicCqId);
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
+            "StreamBindLogicCq failed, streamId=%d, deviceId=%u, sqId=%u, logicCqId=%u, ret=%d.",
+            streamId, device_->Id_(), newStm->GetSqId(), logicCqId, error);
+    }
+
+    RT_LOG(RT_LOG_DEBUG, "ReAllocSqCqId sq cq success: device_id=%u, stream_id=%u, sq_id=%u, cq_id=%u, logicCqId=%u.",
+           device_->Id_(), streamId, sqId, cqId, logicCqId);
+    return RT_ERROR_NONE;
+}
+
 rtError_t StreamSqCqManage::Add(const uint32_t streamId, uint32_t drvFlag, uint32_t &sqId, uint32_t &cqId,
                                 uint32_t * const info, const uint32_t len, uint32_t * const msg,
                                 const uint32_t msgLen)
