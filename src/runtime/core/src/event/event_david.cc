@@ -397,5 +397,26 @@ bool DavidEvent::IsEventInModel()
     return false;
 }
 
+rtError_t DavidEvent::ReAllocId()
+{
+    // 加一个特殊判断 cntnotify 流上的 不需要在realloc
+    if (IsEventWithoutWaitTask() || isNewMode_ || eventFlag_ == RT_EVENT_DEFAULT || eventFlag_ == RT_EVENT_IPC) {
+        RT_LOG(RT_LOG_INFO, "Stars not need to realloc id in this flag=%u", eventFlag_);
+        return RT_ERROR_NONE;
+    }
+
+    Runtime * const rt = Runtime::Instance();
+    Driver *devDrv = rt->driverFactory_.GetDriver(NPU_DRIVER);
+    NULL_PTR_RETURN_MSG(devDrv, RT_ERROR_DRV_NULL);
+    const rtError_t error = devDrv->ReAllocResourceId(device_->Id_(), device_->DevGetTsId(), 0U,
+        static_cast<uint32_t>(eventId_), DRV_NOTIFY_ID);
+    ERROR_RETURN(error, "Realloc event id failed, eventId=%d, deviceId=%u, retCode=%d.",
+        eventId_, device_->Id_(), error);
+
+    RT_LOG(RT_LOG_INFO, "Event id re alloc success, device_id=%u, tsId=%u, event_id=%d",
+        device_->Id_(), device_->DevGetTsId(), eventId_);
+    return error;
+}
+
 }
 }

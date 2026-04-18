@@ -120,5 +120,28 @@ rtError_t RawDevice::SendTopicMsgVersionToAicpu(void)
 {
     return SendTopicMsgVersionToAicpuDavid(primaryStream_);
 }
+
+rtError_t RawDevice::CntNotifiesReAllocId(void)
+{
+    std::unique_lock<std::mutex> l(cntNotifyLock_);
+    for (CountNotify *n : cntNotifies_) {
+        const rtError_t error = n->ReAllocId();
+        ERROR_RETURN(error, "Realloc count notify id %u failed, retCode=%#x.", n->GetCntNotifyId(), error);
+    }
+    return RT_ERROR_NONE;
+}
+
+void RawDevice::PushCntNotify(CountNotify *const nty)
+{
+    std::unique_lock<std::mutex> l(cntNotifyLock_);
+    cntNotifies_.insert(nty);
+}
+
+void RawDevice::RemoveCntNotify(CountNotify *const nty)
+{
+    std::unique_lock<std::mutex> l(cntNotifyLock_);
+    cntNotifies_.erase(nty);
+}
+
 }
 }
