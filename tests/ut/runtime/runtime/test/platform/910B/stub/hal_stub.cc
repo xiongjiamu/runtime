@@ -1776,6 +1776,12 @@ drvError_t halReadFaultEvent(
     if (reportRasProcFlag == 4) {
         return DRV_ERROR_INVALID_VALUE;
     }
+    if (reportRasProcFlag == 5) {
+        eventInfo->event_id = filter->event_id;
+        eventInfo->deviceid = 0;
+        eventInfo->assertion = 1;
+        return DRV_ERROR_NONE;
+    }
     if (devId == 0) {
         return DRV_ERROR_NOT_SUPPORT;
     }
