@@ -93,6 +93,9 @@ TEST_F(RtErrorCodeTest, PrintErrMsgToLog)
     std::vector<std::string> values1011 = {"rtMemCpy", "0", "size", "size is not 0"};
     PrintErrMsgToLog(ErrorCode::EE1011, "file", 1000, "func", values1011);
 
+    std::vector<std::string> values1015 = {"rtsIpcMemImportByKey", "The driver interface halShmemInfoGet does not exist."};
+    PrintErrMsgToLog(ErrorCode::EE1015, "file", 1000, "func", values1015);
+
     std::vector<std::string> values1017 = {"rtMemCpy", "size", "size is not 0"};
     PrintErrMsgToLog(ErrorCode::EE1017, "file", 1000, "func", values1017);
 
