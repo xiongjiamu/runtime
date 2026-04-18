@@ -33,7 +33,6 @@ TEST_F(DupDumpCoreUtest, Test_DumpRegisterNotSupport)
     DumpCore core("", 10);
     uint32_t v4type = static_cast<uint32_t>(PlatformType::CHIP_CLOUD_V4);
     MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(v4type)).will(returnValue(true));
-    std::shared_ptr<RegisterInterface> register_ = std::make_shared<CloudV2Register>();
     core.DumpRegister(0, 0);
 }
 

@@ -46,7 +46,6 @@ TEST_F(RegisterManagerPlatformUtest, Test_CreateRegisterNotSupport)
 TEST_F(RegisterManagerPlatformUtest, Test_CreateRegisterNotCloudV2)
 {
     uint32_t vtype = static_cast<uint32_t>(PlatformType::CHIP_MINI_V3_TYPE);
-    std::shared_ptr<RegisterInterface> register_;
     MOCKER_CPP(&Adx::AdumpDsmi::DrvGetPlatformType).stubs().with(outBound(vtype)).will(returnValue(true));
     RegisterManager registerManager = RegisterManager();
     registerManager.CreateRegister();
