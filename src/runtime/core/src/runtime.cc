@@ -92,10 +92,10 @@ static const char_t* g_snapShotStageStr[] = {
 };
 
 static const std::unordered_map<uint32_t, std::string> ubRasEventIdAndDesc = {
-    {UB_REMOTE_DATA_EXCEPTION, "node type=UB, sensor type=RAS State, event state=remote data exception occurs during remote memory synchronous access"},
-    {UB_NETWORK_TIMEOUT, "node type=UB, sensor type=RAS State, event state=network timeout occurs during remote memory synchronous access"},
-    {UB_LOCAL_CONFIGURATION_ERROR, "node type=UB, sensor type=RAS State, event state=local configuration error occurs during remote memory synchronous access"},
-    {UB_REMOTE_CONFIGURATION_ERROR, "node type=UB, sensor type=RAS State, event state=remote configuration error occurs during remote memory synchronous access"},
+    {UB_REMOTE_DATA_EXCEPTION, "node type=UB, sensor type=Safety State, event state=remote data exception occurs during remote memory synchronous access"},
+    {UB_NETWORK_TIMEOUT, "node type=UB, sensor type=Safety State, event state=network timeout occurs during remote memory synchronous access"},
+    {UB_REMOTE_CONFIGURATION_ERROR, "node type=UB, sensor type=Safety State, event state=remote configuration error occurs during remote memory synchronous access"},
+    {UB_LOCAL_CONFIGURATION_ERROR, "node type=UB, sensor type=Safety State, event state=local configuration error occurs during remote memory synchronous access"},
 };
 
 static const char_t* GetSnapShotStageString(rtSnapShotStage stage)
@@ -5743,6 +5743,52 @@ void Runtime::ReportRasRun(void)
     RT_LOG(RT_LOG_EVENT, "Report ras thread exits normally!");
 }
 
+static uint32_t GetRasCode(const rtDmsFaultEvent& event)
+{
+    uint32_t rasCode = 0;
+    rasCode |= static_cast<uint32_t>(event.rasCode[0]) << 24;
+    rasCode |= static_cast<uint32_t>(event.rasCode[1]) << 16;
+    rasCode |= static_cast<uint32_t>(event.rasCode[2]) << 8;
+    rasCode |= static_cast<uint32_t>(event.rasCode[3]);
+    return rasCode;
+}
+
+void Runtime::ReportUBRasProc(bool &printLogFlag)
+{
+    if (printLogFlag) {
+        return;
+    }
+    for (const auto& item : ubRasEventIdAndDesc) {
+        if (isExiting_) {
+            return;
+        }
+        rtDmsEventFilter filter;
+        filter.filterFlag = static_cast<uint64_t>(RT_DSM_EVENT_FILTER_FLAG_PID) |
+                            static_cast<uint64_t>(RT_DSM_EVENT_FILTER_FLAG_EVENT_ID);
+        filter.eventId = item.first;
+        rtDmsFaultEvent dmsEvent;
+        const rtError_t error = NpuDriver::ReadFaultEvent(-1, READ_FAULT_EVENT_TIMEOUT, &filter, &dmsEvent);
+        if (error == RT_ERROR_DRV_NO_RESOURCES || error == RT_ERROR_FEATURE_NOT_SUPPORT) {
+            printLogFlag = true;
+            RT_LOG(RT_LOG_EVENT, "read fault event not support, event id=0x%x, error=0x%x", filter.eventId, error);
+            return;
+        }
+        if (error == RT_ERROR_NONE && dmsEvent.eventId == filter.eventId) {
+            bool isHasMteEror = false;
+            Device* dev = GetDevice(dmsEvent.deviceId, 0U);
+            if (dev != nullptr && !dev->IsDeviceRelease()) {
+                isHasMteEror = dev->GetMteError();
+            }
+            if (isHasMteEror) {
+                printLogFlag = true;
+                RT_LOG(RT_LOG_ERROR, "%s, device id=%u, ras code=0x%x, event id=0x%x.", item.second.c_str(), dmsEvent.deviceId,
+                    GetRasCode(dmsEvent), dmsEvent.eventId);
+                break;
+            }
+        }
+    }
+}
+
 void Runtime::ProcHBMRas(const uint32_t devId)
 {
     RT_LOG(RT_LOG_ERROR, "ProcHBMRas start, device_id=%u.", devId);
@@ -5812,49 +5858,6 @@ void Runtime::ReportHBMRasProc(void)
         SetRasInfo(dmsEvent.deviceId, 0U);
     } else {
         // no op
-    }
-}
-
-static uint32_t getRasCode(const rtDmsFaultEvent& event)
-{
-    uint32_t rasCode = 0;
-    rasCode |= static_cast<uint32_t>(event.rasCode[0]) << 24;
-    rasCode |= static_cast<uint32_t>(event.rasCode[1]) << 16;
-    rasCode |= static_cast<uint32_t>(event.rasCode[2]) << 8;
-    rasCode |= static_cast<uint32_t>(event.rasCode[3]);
-    return rasCode;
-}
-
-void Runtime::ReportUBRasProc(bool &printLogFlag)
-{
-    if (printLogFlag) {
-        return;
-    }
-    for (auto iter = ubRasEventIdAndDesc.begin(); iter != ubRasEventIdAndDesc.end(); ++iter) {
-        rtDmsEventFilter filter;
-        filter.filterFlag = static_cast<uint64_t>(RT_DSM_EVENT_FILTER_FLAG_PID) |
-                            static_cast<uint64_t>(RT_DSM_EVENT_FILTER_FLAG_EVENT_ID);
-        filter.eventId = iter->first;
-        rtDmsFaultEvent dmsEvent;
-        const rtError_t error = NpuDriver::ReadFaultEvent(-1, READ_FAULT_EVENT_TIMEOUT, &filter, &dmsEvent);
-        if (error == RT_ERROR_DRV_NO_RESOURCES || error == RT_ERROR_FEATURE_NOT_SUPPORT) {
-            printLogFlag = true;
-            RT_LOG(RT_LOG_EVENT, "read fault event not support, event id=0x%u, error=0x%u", filter.eventId, error);
-            return;
-        }
-        if (error == RT_ERROR_NONE) {
-            bool isHasMteEror = false;
-            Device* dev = GetDevice(dmsEvent.deviceId, 0U);
-            if (dev != nullptr) {
-                isHasMteEror = dev->GetMteError();
-            }
-            if (isHasMteEror) {
-                printLogFlag = true;
-                RT_LOG(RT_LOG_ERROR, "%s, device id=%u, ras code=0x%x, event id=0x%x.", iter->second, dmsEvent.deviceId,
-                    getRasCode(dmsEvent), dmsEvent.eventId);
-                break;
-            }
-        }
     }
 }
 
