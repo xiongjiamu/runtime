@@ -31,20 +31,23 @@ rtError_t SnapShotPreProcessBackup(ContextDataManage &ctxMan)
 rtError_t SnapShotDeviceRestore()
 {
     // 先重新打开所有device
+    RT_LOG(RT_LOG_INFO, "SnapShotDeviceRestore...");
     for (int32_t devId = 0; devId < static_cast<int32_t>(RT_MAX_DEV_NUM); ++devId) {
         Device *dev = Runtime::Instance()->GetDevice(devId, 0U);
         if (dev == nullptr) {
             continue;
         }
-
+        RT_LOG(RT_LOG_INFO, "dev->ReOpen()...");
         const rtError_t ret = dev->ReOpen();
         if (ret == RT_ERROR_DRV_NOT_SUPPORT) {
+            RT_LOG(RT_LOG_ERROR, "DeviceReOpen driver not support, ret=%#x, devId=%d.", ret, devId);
             return ret;
         }
         ERROR_RETURN(ret, "DeviceOpen failed, ret=%#x, devId=%d.", ret, devId);
     }
 
     // 恢复进程上所有的页表信息
+    RT_LOG(RT_LOG_INFO, "ProcessResRestore...");
     return NpuDriver::ProcessResRestore();
 }
 
@@ -73,6 +76,9 @@ rtError_t SnapShotResourceRestore(ContextDataManage &ctxMan)
 
         ret = dev->NotifiesReAllocId();
         ERROR_RETURN(ret, "Realloc notify id failed, ret=%#x.", ret);
+
+        ret = dev->CntNotifiesReAllocId();
+        ERROR_RETURN(ret, "Realloc count notify id failed, ret=%#x.", ret);
 
         ret = dev->ResourceRestore();
         ERROR_RETURN(ret, "Device resource restore failed, devId=%d, ret=%#x.", devId, ret);
