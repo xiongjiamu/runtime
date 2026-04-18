@@ -65,13 +65,27 @@ STATIC void PlogUnlock(void)
     UNLOCK_WARN_LOG(&g_plogMutex);
 }
 
+/**
+ * @brief       clean up buffer before start thread in child_process
+ */
+STATIC void PlogCleanUpBuff(int32_t bufferType)
+{
+    for (int32_t type = (int32_t)DEBUG_LOG; type < (int32_t)LOG_TYPE_NUM; type++) {
+        PlogBuffReset(bufferType, SORT_LOG_TYPE[type]);
+    }
+}
+
 STATIC void PlogChildUnlock(void)
 {
     g_alogFlushTid = 0;
-    PlogUnlock();
-    /* Fix: reinitialize file heads with the child's own PID so the child's
+    /* Clean up inherited buffers while still holding the lock so the child
+     * does not flush stale parent log data into its own files. */
+    PlogCleanUpBuff(BUFFER_TYPE_WRITE);
+    PlogCleanUpBuff(BUFFER_TYPE_SEND);
+    /* Reinitialize file heads with the child's own PID so the child's
      * logs land in a file named after the child PID, not the parent PID. */
     PlogReinitFileHeadsForChild();
+    PlogUnlock();
 }
 
 STATIC void PlogAtForkCallback(int32_t type)
@@ -237,16 +251,6 @@ STATIC int32_t PlogWriteCallback(const char *data, uint32_t dataLen, LogType typ
     int32_t ret = PlogBuffWrite(type, data, dataLen);
     PlogUnlock();
     return ret;
-}
-
-/**
- * @brief       clean up buffer before start thread in child_process
- */
-STATIC void PlogCleanUpBuff(int32_t bufferType)
-{
-    for (int32_t type = (int32_t)DEBUG_LOG; type < (int32_t)LOG_TYPE_NUM; type++) {
-        PlogBuffReset(bufferType, SORT_LOG_TYPE[type]);
-    }
 }
 
 /**

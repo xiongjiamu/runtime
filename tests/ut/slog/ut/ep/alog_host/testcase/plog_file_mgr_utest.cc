@@ -148,10 +148,11 @@ TEST_F(PlogFileMgrUtest, ReinitForChild_UpdatesAllHostLogPidAndFileHead)
 }
 
 /* ══════════════════════════════════════════════════════════════════════════ *
- * TC-03: After reinit, all deviceLogList entries carry the child's PID in   *
- *        the pid field and in aucFileHead.                                   *
+ * TC-03: After reinit, deviceLogList entries are NOT updated eagerly.        *
+ *        They still carry the parent PID and will be lazily re-initialized   *
+ *        by PlogWriteDeviceLog() on first write.                            *
  * ══════════════════════════════════════════════════════════════════════════ */
-TEST_F(PlogFileMgrUtest, ReinitForChild_UpdatesAllDeviceLogPidAndFileHead)
+TEST_F(PlogFileMgrUtest, ReinitForChild_DeviceLogDeferredToLazyInit)
 {
     ASSERT_EQ(LOG_SUCCESS, PlogFileMgrInit());
     PlogFileMgrInfo *fileList = PlogGetFileMgrInfo();
@@ -165,20 +166,15 @@ TEST_F(PlogFileMgrUtest, ReinitForChild_UpdatesAllDeviceLogPidAndFileHead)
     PlogReinitFileHeadsForChild();
     fileList = PlogGetFileMgrInfo();
 
+    /* Device entries should still carry the parent PID after reinit,
+     * because device reinit is now deferred to PlogWriteDeviceLog(). */
     for (uint32_t type = 0; type < (uint32_t)LOG_TYPE_NUM; type++) {
         ASSERT_NE(nullptr, fileList->deviceLogList[type]);
         for (uint32_t idx = 0; idx < fileList->deviceNum; idx++) {
             PlogFileList *list = &fileList->deviceLogList[type][idx];
-            EXPECT_EQ(fakePid, list->pid)
-                << "deviceLogList[" << type << "][" << idx << "].pid not updated";
-
-            const char *head = list->aucFileHead;
-            EXPECT_EQ(0, strncmp(head, DEV_FILE_HEAD_PREFIX, strlen(DEV_FILE_HEAD_PREFIX)))
-                << "deviceLogList[" << type << "][" << idx << "].aucFileHead prefix wrong";
-            EXPECT_TRUE(FileHeadContainsPid(head, fakePid))
-                << "deviceLogList[" << type << "][" << idx << "] should contain child pid";
-            EXPECT_FALSE(FileHeadContainsPid(head, parentPid))
-                << "deviceLogList[" << type << "][" << idx << "] still contains parent pid";
+            EXPECT_EQ(parentPid, list->pid)
+                << "deviceLogList[" << type << "][" << idx
+                << "].pid should remain parent pid (lazy init)";
         }
     }
 
