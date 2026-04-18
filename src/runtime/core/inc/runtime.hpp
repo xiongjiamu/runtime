@@ -305,6 +305,7 @@ public:
     rtError_t GetBinBuffer(const rtBinHandle binHandle, const rtBinBufferType_t type, void **bin,
                            uint32_t *binSize) const;
     rtError_t FreeKernelBin(char_t * const buffer) const override;
+    void InitUpdateKernel(Kernel * &updateKernel, Kernel * kernelObj);
     const RtTimeoutConfig& GetTimeoutConfig() const
     {
         return timeoutConfig_;
