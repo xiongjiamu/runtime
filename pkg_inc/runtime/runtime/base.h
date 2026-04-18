@@ -799,6 +799,10 @@ RTS_API rtError_t rtGetTaskIdAndStreamID(uint32_t *taskId, uint32_t *streamId);
  */
 RTS_API rtError_t rtStreamSetMode(rtStream_t stm, const uint64_t stmMode);
 
+
+
+
+
 /**
  * @ingroup dvrt_base
  * @brief get stream mode

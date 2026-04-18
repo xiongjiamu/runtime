@@ -15,17 +15,6 @@ set(runtime_raw_device_adpt_common_list
 )
 
 add_executable(runtime_utest_cloud
-    ${runtime_raw_device_adpt_common_list}
-    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
-    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
-    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
-    ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
-    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
     stub/hal_stub.cc
     main.cc
     rt_utest_model_api.cc
@@ -44,5 +33,6 @@ target_link_libraries(runtime_utest_cloud PRIVATE
     -Wl,--whole-archive
     runtimeut_src_static_lib
     runtime_ut_stub_static_lib
+    runtimeut_exec_v100_common_static_lib
     -Wl,--no-whole-archive
 )

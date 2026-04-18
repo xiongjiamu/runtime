@@ -77,6 +77,10 @@ typedef struct tagRtAiCoreSpec {
     rtVecFracVmulMKNInt8_t vecFracVmulMKNInt8;
 } rtAiCoreSpec_t;
 
+
+
+
+
 typedef struct tagRtAiCoreRatesPara {
     uint32_t ddrRate;
     uint32_t l2Rate;
