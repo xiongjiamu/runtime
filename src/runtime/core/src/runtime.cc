@@ -5850,7 +5850,7 @@ void Runtime::ReportUBRasProc(bool &printLogFlag)
             }
             if (isHasMteEror) {
                 printLogFlag = true;
-                RT_LOG(RT_LOG_ERROR, "%s, device id=%u, ras code=0x%x, event id=0x%x.", iter->second, dmsEvent.deviceId,
+                RT_LOG(RT_LOG_ERROR, "%s, device id=%u, ras code=0x%x, event id=0x%x.", iter->second.c_str(), dmsEvent.deviceId,
                     getRasCode(dmsEvent), dmsEvent.eventId);
                 break;
             }
