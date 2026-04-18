@@ -1551,7 +1551,7 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
     /* add kernel to runtime KernelTable */
     rtError_t error = kernelTable_.Add(updateKernel, isAdditional);
     if (isAdditional) {
-        COND_PROC_RETURN_ERROR((error != RT_ERROR_NONE), error, delete(updateKernel), 
+        COND_PROC_RETURN_ERROR((error != RT_ERROR_NONE), error, delete(updateKernel),
             "add kernel to kernel table failed, kernel_name=%s.", updateKernel->Name_().c_str());
     } else {
         ERROR_RETURN(error, "add kernel to kernel table failed, kernel_name=%s.", updateKernel->Name_().c_str());

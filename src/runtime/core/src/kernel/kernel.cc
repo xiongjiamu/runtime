@@ -243,7 +243,7 @@ rtError_t KernelTable::RemoveAll(Program * const prog)
             }
 
             // 只删除静态接口单独创建的Kernel。被Program kernelNameMap_创建持有的在 KernelNameMap_ 释放
-            const void * stubFunc = delKernel.Stub_();
+            const void * stubFunc = delKernel->Stub_();
             const auto iter = additionalMap_.find(stubFunc);
             if (iter != additionalMap_.end()) {
                 additionalMap_.erase(stubFunc);
