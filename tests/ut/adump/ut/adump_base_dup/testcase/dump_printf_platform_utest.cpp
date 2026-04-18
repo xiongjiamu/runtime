@@ -89,14 +89,12 @@ TEST_F(DupDumpPrintfPlatformUtest, Test_AdxEnableSimtDumpBoundaryValues)
 TEST_F(DupDumpPrintfPlatformUtest, Test_AdxGetCoreTypeIDOffsetReturnValue)
 {
     uint32_t offset = AdxGetCoreTypeIDOffset();
-    EXPECT_TRUE(offset >= 0);
     EXPECT_TRUE(offset <= 100);
 }
 
 TEST_F(DupDumpPrintfPlatformUtest, Test_AdxGetBlockNumReturnValue)
 {
     uint32_t blockNum = AdxGetBlockNum();
-    EXPECT_TRUE(blockNum >= 0);
     EXPECT_TRUE(blockNum <= 200);
 }
 
