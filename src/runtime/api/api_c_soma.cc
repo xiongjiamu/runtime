@@ -102,6 +102,7 @@ rtError_t rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPo
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
  
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(exeStream);
     TIMESTAMP_BEGIN(rtMemPoolMallocAsync);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
