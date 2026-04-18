@@ -65,6 +65,16 @@ STATIC void PlogUnlock(void)
     UNLOCK_WARN_LOG(&g_plogMutex);
 }
 
+/**
+ * @brief       clean up buffer before start thread in child_process
+ */
+STATIC void PlogCleanUpBuff(int32_t bufferType)
+{
+    for (int32_t type = (int32_t)DEBUG_LOG; type < (int32_t)LOG_TYPE_NUM; type++) {
+        PlogBuffReset(bufferType, SORT_LOG_TYPE[type]);
+    }
+}
+
 STATIC void PlogChildUnlock(void)
 {
     g_alogFlushTid = 0;
@@ -241,16 +251,6 @@ STATIC int32_t PlogWriteCallback(const char *data, uint32_t dataLen, LogType typ
     int32_t ret = PlogBuffWrite(type, data, dataLen);
     PlogUnlock();
     return ret;
-}
-
-/**
- * @brief       clean up buffer before start thread in child_process
- */
-STATIC void PlogCleanUpBuff(int32_t bufferType)
-{
-    for (int32_t type = (int32_t)DEBUG_LOG; type < (int32_t)LOG_TYPE_NUM; type++) {
-        PlogBuffReset(bufferType, SORT_LOG_TYPE[type]);
-    }
 }
 
 /**
