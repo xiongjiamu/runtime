@@ -522,7 +522,10 @@ LogStatus PlogWriteDeviceLog(char *msg, const PlogDeviceLogInfo *info)
             (void)memset_s(devList->aucFileName[devList->currIndex],
                            MAX_FILENAME_LEN + 1U, 0, MAX_FILENAME_LEN + 1U);
         }
-        (void)PlogInitDeviceLogFileHead(devList->aucFileHead, MAX_NAME_HEAD_LEN + 1U, currPid);
+        int32_t err = snprintf_s(devList->aucFileHead, MAX_NAME_HEAD_LEN + 1U,
+                                 MAX_NAME_HEAD_LEN, "%s%u_", DEVICE_HEAD, currPid);
+        NO_ACT_ERR_LOG(err == -1, "snprintf_s device file head failed, result=%d, strerr=%s.",
+                       err, strerror(ToolGetErrorCode()));
     }
 
     StLogDataBlock stLogData = { 0 };
