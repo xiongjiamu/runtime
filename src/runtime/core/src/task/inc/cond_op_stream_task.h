@@ -26,16 +26,16 @@ rtError_t StreamLabelSwitchByIndexTaskInit(TaskInfo* taskInfo, void * const idPt
     void * const labelPtr);
 rtError_t StreamLabelGotoTaskInit(TaskInfo* taskInfo, const uint16_t lblId);
 
-void ToCommandBodyForStreamSwitchTask(TaskInfo* taskInfo, rtCommand_t *const command);
-void ToCommandBodyForStreamSwitchNTask(TaskInfo *taskInfo, rtCommand_t *const command);
 void ToCmdBodyForStreamLabelSwitchByIndexTask(TaskInfo* taskInfo, rtCommand_t *const command);
 void ToCmdBodyForStreamLabelGotoTask(TaskInfo* taskInfo, rtCommand_t *const command);
+void ToCommandBodyForStreamSwitchTask(TaskInfo* taskInfo, rtCommand_t *const command);
+void ToCommandBodyForStreamSwitchNTask(TaskInfo *taskInfo, rtCommand_t *const command);
 
 void StreamSwitchTaskUnInit(TaskInfo * const taskInfo);
 void StreamLabelSwitchByIndexTaskUnInit(TaskInfo * const taskInfo);
 
-void PrintErrorInfoForStreamSwitchTask(TaskInfo* taskInfo, const uint32_t devId);
 void PrintErrorInfoForStreamLabelSwitchByIndexTask(TaskInfo* taskInfo, const uint32_t devId);
+void PrintErrorInfoForStreamSwitchTask(TaskInfo* taskInfo, const uint32_t devId);
 
 }  // namespace runtime
 }  // namespace cce
