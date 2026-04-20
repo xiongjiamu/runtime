@@ -1588,7 +1588,7 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
         kernelName = tripKName.c_str();
     }
 
-    return elfProg->RegisterKernelByStubFunc(stubFunc, stubName, kernelInfoExt, funcMode, kernelName);
+    return elfProg->RegisterKernelByStubFunc(elfProg, stubFunc, stubName, kernelInfoExt, funcMode, kernelName);
 }
 
 rtError_t Runtime::AllKernelRegister(Program * const prog) const
