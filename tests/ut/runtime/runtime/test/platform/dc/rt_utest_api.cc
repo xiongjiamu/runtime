@@ -19,6 +19,7 @@
 #include "context.hpp"
 #include "api_error.hpp"
 #include "api_impl.hpp"
+#include "rt_unwrap.h"
 
 using namespace cce::runtime;
 class ApiTest : public testing::Test {
@@ -144,7 +145,7 @@ TEST_F(ApiTest, StreamRecoverNotSupport)
     rtError_t error = RT_ERROR_NONE;
     
     error = rtStreamCreate(&stream, 0);
-    stream_ = (Stream *)stream;
+    stream_ = rt_ut::UnwrapOrNull<Stream>(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = apiErrorDec.StreamRecover(stream_);
@@ -187,7 +188,7 @@ TEST_F(ApiTest, rtLaunchKernelExByFuncHandle)
     uint32_t blockDim = 32;
     rtStream_t stream;
     error = rtStreamCreate(&stream, 0);
-    ((Stream *)stream)->SetSqMemAttr(false);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqMemAttr(false);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     rtLaunchAttribute_t* attrs = (rtLaunchAttribute_t*)malloc(sizeof(rtLaunchAttribute_t) *
