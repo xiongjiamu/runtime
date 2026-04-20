@@ -182,21 +182,24 @@ int32_t Get64bitSectionHeaders(rtElfData * const elfData)
 
     /* Cope with unexpected section header sizes.  */
     if ((size == 0U) || (num == 0U) || (num > ((~(static_cast<uint64_t>(0))) / size))) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-            "The value of e_shentsize field or e_shnum is incorrect, e_shentsize = %u, e_shnum = %u",
-            size, num);
+
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
+            "The value " + std::to_string(size) + " of e_shentsize or the value " + std::to_string(num) + 
+            " of e_shnum in the operator binary ELF file header is incorrect. The expected value complies the following rule: "
+            "both e_shentsize and e_shnum are not 0, and the product of the values of e_shnum and e_shentsize cannot be greater than the maximum value of uint64_t.");
         return ELF_FAIL;
     }
 
     if (size != sizeof(*shdrs)) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-            "The value of e_shentsize field is inconsistent with the size of an ELF section header.");
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
+            "The value " + std::to_string(size) + " of e_shentsize in the operator binary ELF file header must be equal to the size " + 
+            std::to_string(sizeof(*shdrs)) + " of the ELF section header.");
         return ELF_FAIL;
     }
 
     shdrs = RtPtrToPtr<Elf64_External_Shdr *>(elfData->obj_ptr_origin + elfData->elf_header.e_shoff);
     if (shdrs == nullptr) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "shdrs is null");
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, "The ELF section header address in the operator binary ELF file header cannot be empty.");
         return ELF_FAIL;
     }
 
@@ -210,9 +213,9 @@ int32_t Get64bitSectionHeaders(rtElfData * const elfData)
     for (i = 0U; (i < num) && (GetByte != nullptr); i++) {
         const uint64_t objOffset = RtPtrToValue(shdrs + (i + 1)) - RtPtrToValue(elfData->obj_ptr_origin);
         if (objOffset > elfData->obj_size) {
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Section %u is out of obj, num:%u, e_shoff:%" PRIu64 ", "
-                "Elf64_External_Shdr size:%zu, obj size:%" PRIu64 ".", i, num, elfData->elf_header.e_shoff,
-                sizeof(Elf64_External_Shdr), elfData->obj_size);
+            RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
+                "The offset " + std::to_string(objOffset) + " of the section ranked " + std::to_string(i) + 
+                " exceeds the size " + std::to_string(elfData->obj_size) + " of the ELF object.");
             return ELF_FAIL;
         }
 
@@ -227,10 +230,9 @@ int32_t Get64bitSectionHeaders(rtElfData * const elfData)
         internalShdrs->sh_offset = GetByte(static_cast<const uint8_t *>(shdrs[i].sh_offset), 8);
         internalShdrs->sh_addralign = GetByte(static_cast<const uint8_t *>(shdrs[i].sh_addralign), 8);
         if (internalShdrs->sh_link > num) {
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-                " Section %u sh_link value is invalid, current sh_link value is %u,"
-                "valid sh_link value range is [%u, %u]!",
-                i, internalShdrs->sh_link, 0U, num);
+            RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
+                "The value " + std::to_string(internalShdrs->sh_link) + " of sh_link in the section ranked " + std::to_string(i) + 
+                " is invalid. The valid value range is [0, " + std::to_string(num) + "].");
             return ELF_FAIL;
         }
         internalShdrs++;
@@ -254,23 +256,24 @@ std::unique_ptr<Elf_Internal_Sym[]> Get64bitElfSymbols(const rtElfData * const e
     *numSymsReturn = 0UL;
 
     if (section->sh_size == 0ULL) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Section->shsize: %" PRIu64 " is NULL.",
-            section->sh_size);
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
+            "The value 0 of section->sh_size is invalid. The valid value must be greater than 0.");
         return nullptr;
     }
 
     /* Run some sanity checks first.  */
     if ((section->sh_entsize == 0ULL) || (section->sh_entsize > section->sh_size)) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Section has an out of range, current sh_entsize: %" PRIu64
-            "range is (%u, %" PRIu64 "]!", section->sh_entsize, 0U, section->sh_size);
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
+            "The value " + std::to_string(section->sh_entsize) + " of section->sh_entsize is invalid. The valid value range is (0, " + 
+            std::to_string(section->sh_size) + "].");
         return nullptr;
     }
     number = section->sh_size / section->sh_entsize;
 
     if ((number * sizeof(Elf64_External_Sym)) > (section->sh_size + 1ULL)) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-            "Section has an out of range Elf64_External_Sym: %zu!",
-            sizeof(Elf64_External_Sym));
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
+            "The value " + std::to_string(section->sh_size) + " of section->sh_size is invalid. The valid value must be greater than or equal to " + 
+            std::to_string(number * sizeof(Elf64_External_Sym) - 1) + ".");
         return nullptr;
     }
 
@@ -290,9 +293,9 @@ std::unique_ptr<Elf_Internal_Sym[]> Get64bitElfSymbols(const rtElfData * const e
     for (j = 0U; (j < number) && (GetByte != nullptr); j++) {
         const uint64_t objOffset = RtPtrToValue(esyms + (j + 1)) - RtPtrToValue(elfData->obj_ptr_origin);
         if (objOffset > elfData->obj_size) {
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-                "j:%u, number:%" PRIu64 ", Elf64_External_Sym size:%zu, sh_offset:%" PRIu64 ", obj_size:%" PRIu64 ".",
-                j, number, sizeof(Elf64_External_Sym), section->sh_offset, elfData->obj_size);
+            RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
+                "The offset " + std::to_string(objOffset) + " of the sh_ent ranked " + std::to_string(j) + 
+                " exceeds the size " + std::to_string(elfData->obj_size) + " of the ELF object.");
             return nullptr;
         }
 
@@ -1360,10 +1363,10 @@ static RtKernel *ProcessSymbolTable(rtElfData * const elfData, const uint32_t pr
                 elfData->text_offset = section->sh_offset;
             }
             if ((MAX_UINT64_NUM - section->sh_size) < (section->sh_offset - elfData->text_offset)) {
-                RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "elfData->text_size invalid value, current size is %" PRIu64
-                    "valid range is [0, %" PRIu64 "]",
-                    (section->sh_offset + section->sh_size - elfData->text_offset),
-                    static_cast<uint64_t>(MAX_UINT64_NUM));
+                RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
+                    "The value " + std::to_string(section->sh_offset + section->sh_size - elfData->text_offset) + 
+                    " of elfData->text_size is invalid. The valid value range is (0, " + 
+                    std::to_string(static_cast<uint64_t>(MAX_UINT64_NUM)) + "].");
                 KernelInfoMapRelease(kernelInfoMap);
                 return nullptr;
             }
@@ -1458,8 +1461,7 @@ static int32_t GetFileHeader(rtElfData * const elfData)
 
     /* Read in the rest of the header.  */
     if (is32bitElf) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-            "Elf can no be 32bit.");
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, "The ELF file must be a 64-bit file.");
         return ELF_FAIL;
     } else {
         const size_t tmpSize = sizeof(Elf64_External_Ehdr) - static_cast<size_t>(EI_NIDENT);
