@@ -9086,6 +9086,9 @@ rtError_t ApiImpl::QuotaCtxCreate(QuotaCtx **ctx, const rtDevResource_t *resourc
         "Create quotaCtx failed");
  
     RT_LOG(RT_LOG_INFO, "Success to create quotaCtx, curContext=%d", curCtx);
+    return error;
+}
+
 rtError_t ApiImpl::QuotaCtxSetCurrent(QuotaCtx *ctx)
 {
     TIMESTAMP_NAME(__func__);
