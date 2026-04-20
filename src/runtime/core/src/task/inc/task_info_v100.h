@@ -33,6 +33,24 @@ void ConstructSqeForDebugRegisterTask(TaskInfo* taskInfo, rtStarsSqe_t *const co
 void ConstructSqeForDebugUnRegisterTask(TaskInfo* taskInfo, rtStarsSqe_t *const command);
 void ConstructSqeForDebugRegisterForStreamTask(TaskInfo* taskInfo, rtStarsSqe_t *const command);
 void ConstructSqeForDebugUnRegisterForStreamTask(TaskInfo* taskInfo, rtStarsSqe_t *const command);
+
+// ============================================================================
+// TS_TASK_TYPE_MEMCPY (MemcpyAsyncTask)
+// ============================================================================
+void ConstructSqeForMemcpyAsyncTask(TaskInfo * const taskInfo, rtStarsSqe_t *const command);
+rtError_t WaitAsyncCopyCompleteForMemcpyTask(TaskInfo* taskInfo);
+void MemcpyAsyncTaskUnInit(TaskInfo * const taskInfo);
+void DoCompleteSuccessForMemcpyAsyncTask(TaskInfo * const taskInfo, const uint32_t devId);
+
+// ============================================================================
+// TS_TASK_TYPE_MEM_WRITE_VALUE (MemWriteValueTask)
+// ============================================================================
+void ConstructSqeForMemWriteValueTask(TaskInfo* taskInfo, rtStarsSqe_t *const command);
+
+// ============================================================================
+// TS_TASK_TYPE_MEM_WAIT_VALUE (MemWaitValueTask)
+// ============================================================================
+void ConstructSqeForMemWaitValueTask(TaskInfo* taskInfo, rtStarsSqe_t *const command);
 }  // namespace runtime
 }  // namespace cce
 #endif  // TASK_INFO_V100_H
