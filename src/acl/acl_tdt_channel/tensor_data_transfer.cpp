@@ -346,7 +346,7 @@ namespace acl {
                     itemVec[i].dataPtr_, itemVec[i].dataLen_);
                 if (item == nullptr) {
                     ACL_LOG_INNER_ERROR("[Check][Item]TensorDatasetDeserializes alloc failed");
-                    ret = ACL_ERROR_BAD_ALLOC;
+                    ACL_CHECK_MALLOC_RESULT_REPORT(item, sizeof(item));
                     break;
                 }
                 dataset->blobs.push_back(item);
@@ -493,7 +493,7 @@ namespace acl {
             itemVec[i].ctrlInfo.dynamicBitSize = alignedSize - sizeof(ItemInfo);
             std::shared_ptr<uint8_t> ctrlSharedPtr(
                 new (std::nothrow) uint8_t[alignedSize], std::default_delete<uint8_t[]>());
-            ACL_CHECK_MALLOC_RESULT(ctrlSharedPtr);
+            ACL_CHECK_MALLOC_RESULT_REPORT(ctrlSharedPtr, alignedSize);
             void *ctrlPtr = ctrlSharedPtr.get();
             ACL_LOG_DEBUG("TensorDataitemSerialize alignedSize is %zu, ctrlSize is %zu, dynamicBitSize is %u, i is %zu,"
                 " lastDataSize is %zu, shape size is %zu", alignedSize, ctrlSize, itemVec[i].ctrlInfo.dynamicBitSize,
@@ -580,6 +580,7 @@ namespace acl {
 
     aclError acltdtSendTensorV2(const acltdtChannelHandle *handle, const acltdtDataset *dataset, int32_t timeout)
     {
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(handle);
         std::vector<acl::aclTdtDataItemInfo> itemVec;
         auto ret = acl::TensorDatasetSerializesV2(dataset, itemVec);
         if (ret != ACL_SUCCESS) {
@@ -667,6 +668,7 @@ namespace acl {
 
     aclError acltdtReceiveTensorV2(const acltdtChannelHandle *handle, acltdtDataset *dataset, int32_t timeout)
     {
+        ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(handle);
         size_t bufLen = 0;
         auto ret = rtMemQueuePeek(handle->devId, handle->qid, &bufLen, timeout);
         if (ret == ACL_ERROR_RT_QUEUE_EMPTY) {
@@ -723,9 +725,9 @@ acltdtTensorType acltdtGetTensorTypeFromItem(const acltdtDataItem *dataItem)
 {
     if (dataItem == nullptr) {
         ACL_LOG_ERROR("[Check][Dataitem]param [dataItem] must not be null.");
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
-            std::vector<const char *>({"param"}),
-            std::vector<const char *>({"dataItem"}));
+        acl::AclErrorLogManager::ReportInputError("EE1004",
+            std::vector<const char *>({"func", "param"}),
+            std::vector<const char *>({__func__, "dataItem"}));
         return ACL_TENSOR_DATA_UNDEFINED;
     }
     return dataItem->tdtType;
@@ -735,9 +737,9 @@ aclDataType acltdtGetDataTypeFromItem(const acltdtDataItem *dataItem)
 {
     if (dataItem == nullptr) {
         ACL_LOG_ERROR("[Check][Dataitem]param [dataItem] must not be null.");
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
-            std::vector<const char *>({"param"}),
-            std::vector<const char *>({"dataItem"}));
+        acl::AclErrorLogManager::ReportInputError("EE1004",
+            std::vector<const char *>({"func", "param"}),
+            std::vector<const char *>({__func__, "dataItem"}));
         return ACL_DT_UNDEFINED;
     }
     return dataItem->dataType;
@@ -745,7 +747,7 @@ aclDataType acltdtGetDataTypeFromItem(const acltdtDataItem *dataItem)
 
 void *acltdtGetDataAddrFromItem(const acltdtDataItem *dataItem)
 {
-    ACL_REQUIRES_NOT_NULL_RET_NULL(dataItem);
+    ACL_REQUIRES_NOT_NULL_RET_NULL_INPUT_REPORT(dataItem);
     if (dataItem->priorityData_ != nullptr) {
         return dataItem->priorityData_;
     }
@@ -756,9 +758,9 @@ size_t acltdtGetDataSizeFromItem(const acltdtDataItem *dataItem)
 {
     if (dataItem == nullptr) {
         ACL_LOG_ERROR("[Check][Dataitem]param [dataItem] must not be null.");
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
-            std::vector<const char *>({"param"}),
-            std::vector<const char *>({"dataItem"}));
+        acl::AclErrorLogManager::ReportInputError("EE1004",
+            std::vector<const char *>({"func", "param"}),
+            std::vector<const char *>({__func__, "dataItem"}));
         return 0;
     }
     return dataItem->dataLen;
@@ -768,9 +770,9 @@ size_t acltdtGetDimNumFromItem(const acltdtDataItem *dataItem)
 {
     if (dataItem == nullptr) {
         ACL_LOG_ERROR("[Check][Dataitem]param [dataItem] must not be null.");
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
-            std::vector<const char *>({"param"}),
-            std::vector<const char *>({"dataItem"}));
+        acl::AclErrorLogManager::ReportInputError("EE1004",
+            std::vector<const char *>({"func", "param"}),
+            std::vector<const char *>({__func__, "dataItem"}));
         return 0;
     }
     return dataItem->dims.size();
@@ -790,14 +792,32 @@ aclError acltdtGetDimsFromItem(const acltdtDataItem *dataItem, int64_t *dims, si
 {
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dataItem);
     // check dims and dimNum
-    if ((dims == nullptr && dimNum != 0) || (dims != nullptr && dimNum == 0)) {
-        ACL_LOG_INNER_ERROR("[Check][Params]acltdtGetDimsFromItem failed, invalid dims and dimNum[%zu]", dimNum);
+    if (dims == nullptr && dimNum != 0) {
+        ACL_LOG_ERROR("[Check][Params]acltdtGetDimsFromItem failed, invalid dims and dimNum[%zu]", dimNum);
+        std::string value = std::to_string(*dims) + "/" + std::to_string(dimNum);
+        acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, value.c_str(), "dims/dimNum", "If dims is nullptr, dimNum should be 0"}));
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
+    if (dims != nullptr && dimNum == 0) {
+        ACL_LOG_ERROR("[Check][Params]acltdtGetDimsFromItem failed, invalid dims and dimNum[%zu]", dimNum);
+        std::string value = std::to_string(*dims) + "/" + std::to_string(dimNum);
+        acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, value.c_str(), "dims/dimNum", "If dims is not nullptr, dimNum should be greater than 0"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
     if (dimNum < dataItem->dims.size()) {
-        ACL_LOG_INNER_ERROR("[Check][dimNum]output dimNum[%zu] cannot be less than dims number[%zu]",
+        ACL_LOG_ERROR("[Check][dimNum]output dimNum[%zu] cannot be less than dims number[%zu]",
             dimNum, dataItem->dims.size());
+        std::string errMsg = acl::AclErrorLogManager::FormatStr("dimNum %zu cannot be less than the size of dataItem's dims %zu",
+            dimNum, dataItem->dims.size());
+        acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(dimNum).c_str(), "dimNum", errMsg.c_str()}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -812,8 +832,8 @@ const char *acltdtGetDatasetName(const acltdtDataset *dataset)
 {
     if (dataset == nullptr) {
         ACL_LOG_ERROR("[Check][dataset]param [dataset] must not be null.");
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
-            std::vector<const char *>({"param"}), std::vector<const char *>({"dataset"}));
+        acl::AclErrorLogManager::ReportInputError("EE1004",
+            std::vector<const char *>({"func", "param"}), std::vector<const char *>({__func__, "dataset"}));
         return nullptr;
     }
     return dataset->name.c_str();
@@ -822,21 +842,42 @@ const char *acltdtGetDatasetName(const acltdtDataset *dataset)
 acltdtDataItem *acltdtCreateDataItem(acltdtTensorType tdtType,
     const int64_t *dims, size_t dimNum, aclDataType dataType, void *data, size_t size)
 {
-    if ((dims == nullptr && dimNum != 0) || (dims != nullptr && dimNum == 0)) {
-        ACL_LOG_INNER_ERROR("[Check][Params]acltdtCreateDataItem failed, invalid dims and dimNum[%zu]", dimNum);
+    if (dims == nullptr && dimNum != 0) {
+        ACL_LOG_ERROR("[Check][Params]acltdtCreateDataItem failed, invalid dims and dimNum[%zu]", dimNum);
+        std::string value = std::to_string(*dims) + "/" + std::to_string(dimNum);
+        acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, value.c_str(), "dims/dimNum", "If dims is nullptr, dimNum should be 0"}));
         return nullptr;
     }
+
+    if (dims != nullptr && dimNum == 0) {
+        ACL_LOG_ERROR("[Check][Params]acltdtCreateDataItem failed, invalid dims and dimNum[%zu]", dimNum);
+        std::string value = std::to_string(*dims) + "/" + std::to_string(dimNum);
+        acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, value.c_str(), "dims/dimNum", "If dims is not nullptr, dimNum should be greater than 0"}));
+        return nullptr;
+    }
+
     constexpr size_t MAX_DIM_CNT = 128UL;
     if (dimNum > MAX_DIM_CNT) {
-        ACL_LOG_INNER_ERROR("[Check][Dimnum]acltdtCreateDataItem failed, dimNum[%zu] can't be larger than "
+        ACL_LOG_ERROR("[Check][Dimnum]acltdtCreateDataItem failed, dimNum[%zu] can't be larger than "
             "MAX_DIM_CNT[%zu]", dimNum, MAX_DIM_CNT);
+        std::string expect = "less than or equal to" + std::to_string(MAX_DIM_CNT);
+        acl::AclErrorLogManager::ReportInputError("EH0007",
+ 	            std::vector<const char *>({"func", "value", "param", "expect"}),
+ 	            std::vector<const char *>({__func__, std::to_string(dimNum).c_str(), "dimNum", expect.c_str()}));
         return nullptr;
     }
 
     if (tdtType != ACL_TENSOR_DATA_TENSOR) {
         if (dims != nullptr) {
-            ACL_LOG_INNER_ERROR("[Check][Dims]acltdtCreateDataItem failed, "
+            ACL_LOG_ERROR("[Check][Dims]acltdtCreateDataItem failed, "
                 "dims must be nullptr. tdtType is %d", tdtType);
+            acl::AclErrorLogManager::ReportInputError("EH0007",
+ 	             std::vector<const char *>({"func", "value", "param", "expect"}),
+ 	             std::vector<const char *>({__func__, std::to_string(tdtType).c_str(), "tdtType", "ACL_TENSOR_DATA_TENSOR"}));
             return nullptr;
         }
         return new(std::nothrow) acltdtDataItem(tdtType, dims, dimNum, "[]", ACL_DT_UNDEFINED, "", nullptr, 0);
@@ -860,7 +901,7 @@ acltdtDataItem *acltdtCreateDataItem(acltdtTensorType tdtType,
 
 aclError acltdtDestroyDataItem(acltdtDataItem *dataItem)
 {
-    ACL_REQUIRES_NOT_NULL(dataItem);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dataItem);
     ACL_DELETE_AND_SET_NULL(dataItem);
     return ACL_SUCCESS;
 }
@@ -872,17 +913,18 @@ acltdtDataset *acltdtCreateDataset()
 
 aclError acltdtDestroyDataset(acltdtDataset *dataset)
 {
-    ACL_REQUIRES_NOT_NULL(dataset);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dataset);
     ACL_DELETE_AND_SET_NULL(dataset);
     return ACL_SUCCESS;
 }
 
 aclError acltdtAddDataItem(acltdtDataset *dataset, acltdtDataItem *dataItem)
 {
-    ACL_REQUIRES_NOT_NULL(dataset);
-    ACL_REQUIRES_NOT_NULL(dataItem);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dataset);
+ 	ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dataItem);
     if (dataset->freeSelf) {
         ACL_LOG_INNER_ERROR("[Check][Freeself]item cannot be added, because internal item already exists");
+        // TO 待整改
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
     datasetMemType currentMemType = MEM_UNKNOWN;
@@ -902,7 +944,11 @@ aclError acltdtAddDataItem(acltdtDataset *dataset, acltdtDataItem *dataItem)
 
     if ((dataset->memType != MEM_UNKNOWN) && (currentMemType != MEM_UNKNOWN)) {
         if (dataset->memType != currentMemType) {
-            ACL_LOG_ERROR("dataitem must be all host addr or all device addr in one dataset");
+            ACL_LOG_ERROR("The memTypes in the dataset must be all host-side or device-side address");
+            acl::AclErrorLogManager::ReportInputError("EH0009",
+                    std::vector<const char *>({"func", "value", "param", "reason"}),
+                    std::vector<const char *>({__func__,  std::to_string(dataset->memType).c_str(),
+                        "dataset->memType", "The memTypes in the dataset must be all host-side or device-side address"}));
             return ACL_ERROR_INVALID_PARAM;
         }
     }
@@ -912,8 +958,13 @@ aclError acltdtAddDataItem(acltdtDataset *dataset, acltdtDataItem *dataItem)
 
 acltdtDataItem *acltdtGetDataItem(const acltdtDataset *dataset, size_t index)
 {
-    if ((dataset == nullptr) || (index >= dataset->blobs.size())) {
-        ACL_LOG_INNER_ERROR("[Check][Dataset]input param is invalid, index[%zu]", index);
+    ACL_REQUIRES_NOT_NULL_RET_NULL_INPUT_REPORT(dataset);
+    if (index >= dataset->blobs.size()) {
+        std::string errMsg =
+            acl::AclErrorLogManager::FormatStr("index greater than or equal to dataset->blobs.size() , size=%zu", dataset->blobs.size());
+        acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(index).c_str(), "index", "", errMsg.c_str()}));
         return nullptr;
     }
 
@@ -924,8 +975,8 @@ size_t acltdtGetDatasetSize(const acltdtDataset *dataset)
 {
     if (dataset == nullptr) {
         ACL_LOG_ERROR("[Check][Dataset]dataset is null.");
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_NULL_POINTER_MSG,
-            std::vector<const char *>({"param"}), std::vector<const char *>({"dataset"}));
+        acl::AclErrorLogManager::ReportInputError("EE1004",
+            std::vector<const char *>({"func", "param"}), std::vector<const char *>({__func__, "dataset"}));
         return 0;
     }
     return dataset->blobs.size();
@@ -962,7 +1013,7 @@ acltdtChannelHandle *acltdtCreateChannel(uint32_t deviceId, const char *name)
 
 acltdtChannelHandle *acltdtCreateChannelWithCapacity(uint32_t deviceId, const char *name, size_t capacity)
 {
-    ACL_REQUIRES_NOT_NULL_RET_NULL(name);
+    ACL_REQUIRES_NOT_NULL_RET_NULL_INPUT_REPORT(name);
     ACL_LOG_INFO("acltdtCreateChannelWithCapacity devId is %u, name is %s, capacity is %zu", deviceId, name, capacity);
     if (strlen(name) + 1 > RT_MQ_MAX_NAME_LEN) {
         ACL_LOG_ERROR("name [%s] length %zu can not be larger than %d", name, (strlen(name) + 1U), RT_MQ_MAX_NAME_LEN);
@@ -971,6 +1022,7 @@ acltdtChannelHandle *acltdtCreateChannelWithCapacity(uint32_t deviceId, const ch
     acltdtChannelHandle *handle = new(std::nothrow) acltdtChannelHandle(deviceId, name);
     if (handle == nullptr) {
         ACL_LOG_INNER_ERROR("acltdtChannelHandle is nullptr");
+        // TO 待整改 new/alloc错误码
         return nullptr;
     }
     handle->isTdtProcess = false;
@@ -1011,7 +1063,7 @@ acltdtChannelHandle *acltdtCreateChannelWithCapacity(uint32_t deviceId, const ch
 
 aclError acltdtStopChannel(acltdtChannelHandle *handle)
 {
-    ACL_REQUIRES_NOT_NULL(handle);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(handle);
     ACL_LOG_INFO("start to acltdtStopChannel, device is %u, name is %s",
         handle->devId, handle->name.c_str());
     if (!handle->isTdtProcess) {
@@ -1038,7 +1090,7 @@ aclError acltdtStopChannel(acltdtChannelHandle *handle)
 
 aclError acltdtDestroyChannel(acltdtChannelHandle *handle)
 {
-    ACL_REQUIRES_NOT_NULL(handle);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(handle);
     ACL_LOG_INFO("start to acltdtDestroyChannel, device is %u, name is %s",
         handle->devId, handle->name.c_str());
     if (!handle->isTdtProcess) {
@@ -1067,7 +1119,7 @@ aclError acltdtDestroyChannel(acltdtChannelHandle *handle)
 
 aclError acltdtCleanChannel(acltdtChannelHandle *handle)
 {
-  ACL_REQUIRES_NOT_NULL(handle);
+  ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(handle);
   ACL_LOG_INFO("start to acltdtCleanChannel, device is %u, name is %s",
                handle->devId, handle->name.c_str());
   if (!handle->isTdtProcess) {
@@ -1093,9 +1145,10 @@ aclError acltdtSendTensor(const acltdtChannelHandle *handle, const acltdtDataset
     if (timeout != -1) {
         ACL_LOG_ERROR("[Check][Timeout]only infinite wait is supported, "
             "it can only be set to -1, timeout[%d].", timeout);
-        std::string errMsg = acl::AclErrorLogManager::FormatStr("it can only be set to -1, timeout[%d].", timeout);
-        acl::AclErrorLogManager::ReportInputError(acl::UNSUPPORTED_FEATURE_MSG,
-            std::vector<const char *>({"feature", "reason"}), std::vector<const char *>({"timeout", errMsg.c_str()}));
+        std::string errMsg = acl::AclErrorLogManager::FormatStr("Only never timeout is supported, timeout can only be set to -1");
+        acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(timeout).c_str(), "timeout", errMsg.c_str()}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
@@ -1138,20 +1191,16 @@ aclError acltdtReceiveTensor(const acltdtChannelHandle *handle, acltdtDataset *d
     if (timeout != -1) {
         ACL_LOG_ERROR("[Check][Timeout]only infinite wait is supported, "
             "it can only be set to -1, timeout[%d]", timeout);
-        std::string errMsg = acl::AclErrorLogManager::FormatStr("it can only be set to -1, timeout[%d].", timeout);
-        acl::AclErrorLogManager::ReportInputError(acl::UNSUPPORTED_FEATURE_MSG,
-            std::vector<const char *>({"feature", "reason"}), std::vector<const char *>({"timeout", errMsg.c_str()}));
+        std::string errMsg = acl::AclErrorLogManager::FormatStr("Only never timeout is supported, timeout can only be set to -1");
+        acl::AclErrorLogManager::ReportInputError("EH0009",
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, std::to_string(timeout).c_str(), "timeout", errMsg.c_str()}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
     if (handle->recvName.empty()) {
         ACL_LOG_ERROR("[Check][Recvname]it is not a receive channel, failed to receive, device is %u, name is %s",
             handle->devId, handle->name.c_str());
-        std::string errMsg = acl::AclErrorLogManager::FormatStr("failed to receive, device is %u, name is %s",
-            handle->devId, handle->name.c_str());
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-            std::vector<const char *>({"param", "value", "reason"}),
-            std::vector<const char *>({"receive channel", "", errMsg.c_str()}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
