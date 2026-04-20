@@ -1318,8 +1318,9 @@ rtError_t Context::StreamCreate(const uint32_t prio, const uint32_t flag, Stream
     }
 
     ERROR_GOTO(error, ERROR_RECYCLE, "Setup stream failed, retCode=%#x.", error);
+
+    //===============================quotaCtx change start=================================
     newStream->SetContext(this);
-    //===============================change start=================================
     if (curQuotaCtx != nullptr) {
         // dispatch aicpu operator
         error = quotaMgr.ExecuteAicoreKernelDrive(MY_LOG_DEBUG, FUNC_SET_SQ_POOL_ID, curQuotaCtx->poolId,
@@ -1334,7 +1335,7 @@ rtError_t Context::StreamCreate(const uint32_t prio, const uint32_t flag, Stream
                 curQuotaCtx->quotaCtxId, curQuotaCtx->aicBitmap);
         }
     }
-    //==============================change finish=================================
+    //==============================quotaCtx change finish=================================
     if ((flag & RT_STREAM_FORBIDDEN_DEFAULT) == 0U) {
         std::unique_lock<std::mutex> taskLock(streamLock_);
         streams_.push_back(newStream);

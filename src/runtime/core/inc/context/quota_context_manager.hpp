@@ -52,10 +52,18 @@ struct QuotaCtx {
 class QuotaCtxManager : public NoCopy {
 public:
     static QuotaCtxManager& GetInstance() {
-        static QuotaCtxManager instance;
-        return instance;
+        std::call_once(initFlag_, []() {
+            quotaCtxMgr_ = new QuotaCtxManager();
+        });
+        return *quotaCtxMgr_;
     }
 
+    static void DestroyQuotaCtxManager() {
+        if (quotaCtxMgr_ != nullptr) {
+            delete quotaCtxMgr_;
+            quotaCtxMgr_ = nullptr;
+        }
+    }
     rtError_t Init(Context* context);
     rtError_t QuotaCtxCreate(QuotaCtx **ctx, const rtDevResource_t *resource, uint32_t nrRes);
     rtError_t SetCurQuotaCtx(QuotaCtx *quotaCtx);
@@ -101,6 +109,8 @@ private:
     Stream *quotaStream_ = nullptr;
     std::mutex quotaCtxsLock_;
     QuotaCtx* curQuotaCtx_ = nullptr;
+    static QuotaCtxManager *quotaCtxMgr_;
+    static std::once_flag initFlag_;
 };
 
 } // namespace runtime
