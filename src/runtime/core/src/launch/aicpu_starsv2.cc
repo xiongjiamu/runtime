@@ -304,7 +304,7 @@ rtError_t StreamLaunchCpuKernelExWithArgs(const uint32_t coreDim, const rtAicpuA
     Kernel *newKernel = nullptr;
     if (kernel != nullptr) {
         newKernel =  new (std::nothrow) Kernel(kernel->GetCpuKernelSo(), kernel->GetCpuFuncName(), kernel->GetCpuOpType());
-        NULL_PTR_RETURN_MSG(newKernel, RT_ERROR_KERNEL_NEW);
+        COND_RETURN_AND_MSG_OUTER(newKernel == nullptr, RT_ERROR_KERNEL_NEW, ErrorCode::EE1013, std::to_string(sizeof(Kernel)));
     }
 
     Stream *dstStm = stm;
