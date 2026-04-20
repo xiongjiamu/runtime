@@ -9779,9 +9779,10 @@ TEST_F(ApiDavidTest, modelDebugJsonPrintApi)
     memWaitTask->u.memWaitValueTask.devAddr = 0x9876543210FEDCBA;
 
     // 测试JSON打印
-    EXPECT_EQ(ctx->ModelDebugJsonPrint(model, "./test.json", 0), RT_ERROR_NONE);
+    const std::string debugJsonPath = "./test_" + std::to_string(getpid()) + ".json";
+    EXPECT_EQ(ctx->ModelDebugJsonPrint(model, debugJsonPath.c_str(), 0), RT_ERROR_NONE);
     ((Stream *)stream)->SetBindFlag(true);
-    EXPECT_EQ(ctx->ModelDebugJsonPrint(model, "./test.json", 0), RT_ERROR_NONE);
+    EXPECT_EQ(ctx->ModelDebugJsonPrint(model, debugJsonPath.c_str(), 0), RT_ERROR_NONE);
 
     // 清理资源
     taskResMng->ResetTaskRes();
