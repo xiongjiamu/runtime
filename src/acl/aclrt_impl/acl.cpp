@@ -551,10 +551,20 @@ aclError aclFinalizeInternal()
     }
 
     if (acl::AclDump::GetInstance().GetAdxInitFromAclInitFlag()) {
-        const int32_t adxRet = AdxDataDumpServerUnInit();
-        if (adxRet != 0) {
-            ACL_LOG_CALL_ERROR("[Generate][DumpFile]generate dump file failed in disk, adx errorCode = %d", adxRet);
-            return ACL_ERROR_INTERNAL_ERROR;
+        auto& dumpLib = AscendDumpLibrary::GetInstance();
+        if (dumpLib.IsLoaded()) {
+            if (dumpLib.AdxDataDumpServerUnInitPtr_) {
+                constexpr int32_t ADX_ERROR_NONE = 0;
+                const int32_t adxRet = dumpLib.AdxDataDumpServerUnInitPtr_();
+                if (adxRet != ADX_ERROR_NONE) {
+                    ACL_LOG_CALL_ERROR("[Generate][DumpFile]generate dump file failed in disk, adx errorCode = %d", adxRet);
+                    return ACL_ERROR_INTERNAL_ERROR;
+                }
+            } else {
+                ACL_LOG_WARN("AdxDataDumpServerUnInit function not available.");
+            }
+        } else {
+            ACL_LOG_WARN("libascend_dump.so not available, skipping AdxDataDumpServerUnInit.");
         }
     }
 
