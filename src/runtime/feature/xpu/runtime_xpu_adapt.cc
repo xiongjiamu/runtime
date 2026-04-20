@@ -23,20 +23,30 @@ rtError_t Runtime::PrimaryXpuContextRelease(const uint32_t devId)
     const std::unique_lock<std::mutex> xpuSetDevLock(XpuSetDevMutex());
     Context *ctx = GetXpuCtxt();
     COND_RETURN_WARN((ctx == nullptr), RT_ERROR_NONE, "context is null");
-    if (unlikely(!ContextManage::CheckContextIsValid(ctx, true))) {
+    if (unlikely(!ContextManage::CheckContextIsValid(ctx, true, ContextAccessMode::INTERNAL))) {
         RT_LOG(RT_LOG_ERROR, "context is deleted.");
         return RT_ERROR_NONE;
     }
     ctx->SetContextForceReset(true);
-    {
-        const ContextProtect cp(ctx);
-        (void)ctx->TearDown();
+    if (!ctx->TearDownIsCanExecute()) {
+        return RT_ERROR_NONE;
     }
-    if (ContextManage::EraseContextFromSet(ctx) != RT_ERROR_CONTEXT_NULL) {
-        if (ctx->ContextOutUse() == 0ULL) {
-            delete ctx;
-            ctx = nullptr;
+    bool tearDownSuccess = false;
+    {
+        const ContextProtect cp(ctx, ContextProtect::RefMode::EXISTING_IN_USE_REF);
+        ctx->WaitUntilInUseCount(1U);
+        if (ctx->TearDown() == RT_ERROR_NONE) {
+            ctx->SetTearDownExecuteResult(TEARDOWN_SUCCESS);
+            (void)ContextManage::EraseContextFromSet(ctx);
+            (void)ctx->TryDeleteIfNeeded();
+            tearDownSuccess = true;
+        } else {
+            ctx->SetTearDownExecuteResult(TEARDOWN_ERROR);
         }
+    }
+    if (!tearDownSuccess) {
+        RT_LOG(RT_LOG_ERROR, "Primary xpu context teardown failed, devId=%u.", devId);
+        return RT_ERROR_CONTEXT_DEL;
     }
     xpuDevice_ = nullptr;
     xpuCtxt_ = nullptr;
