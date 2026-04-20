@@ -128,7 +128,7 @@ void CloudV4Register::InitErrorRegisterMap()
 }
 
 void CloudV4Register::GenAICDbgAddr(){
-    std::vector<RegisterTable> regTab =  {
+    std::vector<RegisterTable> regAICDbgTab =  {
         {0X10000000000000, 32, 32}, {0X10000000000040, 32, 15}, 
         {0X10000000000080, 32, 12}, {0X15000000000000, 32, 1},
         {0X15800000000000, 32, 1}, {0X16000000000000, 32, 1},
@@ -160,11 +160,11 @@ void CloudV4Register::GenAICDbgAddr(){
         {0Xe0000000000400, 32, 1}, {0Xe0000000000500, 32, 9},
         {0Xe0000000000600, 32, 16},
     };
-    registerTableMap_[RegisterType::AIC_DBG] = regTab;            
+    registerTableMap_[RegisterType::AIC_DBG] = regAICDbgTab;            
 }
 
 void CloudV4Register::GenAIVDbgAddr(){
-    std::vector<RegisterTable> regTab =  {
+    std::vector<RegisterTable> regAIVDbgTab =  {
         {0X10000000000000, 32, 32}, {0X10000000000040, 32, 15}, {0X10000000000080, 32, 12},
         {0X15000000000000, 32, 1}, {0X15800000000000, 32, 1}, {0X16000000000000, 32, 1},
         {0X16800000000000, 32, 1}, {0X21000000000000, 32, 1}, {0X22000000000000, 32, 32},       
@@ -210,11 +210,11 @@ void CloudV4Register::GenAIVDbgAddr(){
         {0Xd0000000000010, 32, 1}, {0Xd0000000000018, 32, 1}, {0Xd0000000000020, 32, 1},
         {0Xd0000000000028, 32, 1}, {0Xd0000000000030, 32, 1}, {0Xd0000000000038, 32, 1},       
     };
-    registerTableMap_[RegisterType::AIV_DBG] = regTab;            
+    registerTableMap_[RegisterType::AIV_DBG] = regAIVDbgTab;            
 }
 
 void CloudV4Register::GenAICOffsetAddr(){
-    std::vector<RegisterTable> regTab =  {
+    std::vector<RegisterTable> regAICOffsetTab =  {
         {0X80, 32, 30}, {0X1000, 32, 3}, {0X11f0, 32, 1}, 
         {0X1200, 32, 2}, {0X1210, 32, 1}, {0X1400, 32, 5}, 
         {0X1500, 32, 4}, {0X2000, 32, 1}, {0X2010, 32, 1}, 
@@ -259,21 +259,21 @@ void CloudV4Register::GenAICOffsetAddr(){
         {0Xaa00, 32, 1}, {0Xb000, 32, 14}, 
         {0Xb070, 32, 2}, {0Xb080, 32, 14}, 
     };
-    registerTableMap_[RegisterType::AIC] = regTab;            
+    registerTableMap_[RegisterType::AIC] = regAICOffsetTab;            
 }
 
 void CloudV4Register::GenAIVOffsetAddr(){
-    std::vector<RegisterTable> regTab =  {
+    std::vector<RegisterTable> regAIVOffsetTab =  {
         {0X80, 32, 30}, {0X1000, 32, 3}, {0X11f0, 32, 1}, 
+        {0X1500, 32, 4}, {0X2000, 32, 1}, {0X2010, 32, 1},         
         {0X1200, 32, 2}, {0X1210, 32, 1}, {0X1400, 32, 5}, 
-        {0X1500, 32, 4}, {0X2000, 32, 1}, {0X2010, 32, 1}, 
-        {0X2020, 32, 1}, {0X2030, 32, 2}, {0X2400, 32, 1}, 
-        {0X2410, 32, 2}, {0X2808, 32, 1}, {0X4000, 32, 5}, 
+        {0X2020, 32, 1}, {0X2030, 32, 2}, {0X2400, 32, 1},         
         {0X4020, 32, 9}, {0X4050, 32, 4}, {0X4070, 32, 2}, 
+        {0X2410, 32, 2}, {0X2808, 32, 1}, {0X4000, 32, 5}, 
         {0X40f0, 32, 2}, {0X4140, 32, 1}, {0X4200, 32, 4}, 
-        {0X4260, 32, 4}, {0X42a0, 32, 6}, {0X4700, 32, 1}, 
-        {0X4720, 32, 1}, {0X4730, 32, 2}, {0X4750, 32, 3}, 
+        {0X4260, 32, 4}, {0X42a0, 32, 6}, {0X4700, 32, 1},         
         {0X4760, 32, 1}, {0X48a0, 32, 3}, {0X48b0, 32, 1}, 
+        {0X4720, 32, 1}, {0X4730, 32, 2}, {0X4750, 32, 3}, 
         {0X4980, 32, 1}, {0X4990, 32, 1}, {0X4998, 32, 1}, 
         {0X5000, 32, 1}, {0X5008, 32, 2}, {0X5020, 32, 2}, 
         {0X5030, 32, 1}, {0X5040, 32, 2}, {0X5050, 32, 3}, 
@@ -308,7 +308,7 @@ void CloudV4Register::GenAIVOffsetAddr(){
         {0Xb000, 32, 14}, {0Xb070, 32, 2}, 
         {0Xb080, 32, 14}, 
     };
-    registerTableMap_[RegisterType::AIV] = regTab;            
+    registerTableMap_[RegisterType::AIV] = regAIVOffsetTab;            
 }
 
 uint64_t CloudV4Register::GetAddr(uint64_t type, uint64_t regAddrHigh, uint64_t regAddrLow) const 
