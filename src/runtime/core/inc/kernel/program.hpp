@@ -425,6 +425,8 @@ public:
     rtError_t UnifiedKernelRegister();
     rtError_t RegisterAllKernelCommon(void);
     std::string AdjustKernelName(const std::string kernelName) const;
+    Kernel* BuildNewKernel(const std::string tripKernelName, const RtKernel * const elfkernelInfo);
+    rtError_t MergeKernel(const RtKernel * const elfkernelInfo, Kernel *oldKernel);
     rtError_t RegisterKernelByStubFunc(const void *stubFunc, const char_t *stubName,
         const void * const kernelInfoExt, const uint32_t funcMode, const char_t *kernelName);
 
@@ -469,9 +471,6 @@ private:
         rtKernelAttrType &kernelAttrType, uint8_t &mixType);
     rtError_t GetKernelTypeAndMixType(const RtKernel * const elfkernelInfo,
         rtKernelAttrType &kernelAttrType, uint8_t &mixType);
-    Kernel* BuildNewKernel(const std::string tripKernelName, const RtKernel * const elfkernelInfo);
-    rtError_t MergeKernel(const RtKernel * const elfkernelInfo, Kernel *oldKernel);
-    bool IsKernelMatch(const char_t *kernelName, const char_t *tripKernelName) const;
 
     rtElfData *elfData_;
     RtKernel *kernels_;

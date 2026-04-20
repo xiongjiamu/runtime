@@ -1494,23 +1494,80 @@ void Runtime::KernelSetDfx(Program * const prog, const void * const kernelInfoEx
     }
 }
 
+rtError_t Runtime::RegisterKernelByStubFunc(ElfProgram *elfProg, const void *stubFunc, const char_t *stubName,
+    const void * const kernelInfoExt, const uint32_t funcMode, const char_t *kernelName)
+{
+    uint32_t kernelCount = elfProg->GetKernelsCount();
+    bool isKernelFound = false;
+    for (uint32_t idx = 0U; idx < kernelCount; idx++) {
+        const RtKernel * const elfKernelInfo = &kernels_[idx];
+
+        /* 去掉kernelName的_mix_aic/_mix_aiv的后缀 */
+        rtError_t error;
+        const std::string tripKernelName = elfProg->AdjustKernelName(elfKernelInfo->name);
+        if (strcmp(kernelName, tripKernelName.c_str()) != 0) {
+            continue;
+        }
+
+        Kernel * kernelTmp = kernelTable_.Lookup(stubFunc);
+        if (kernelTmp != nullptr) {
+            PutProgram(kernelObj->Program());
+            error = elfProg->MergeKernel(elfKernelInfo, kernelTmp);
+            ERROR_RETURN(error, "merge kernel failed, kerneName=%s. retCode=%#x.",
+                tripKernelName.c_str(), static_cast<uint32_t>(error));
+            return RT_ERROR_NONE;
+        }
+
+        isKernelFound = true;
+        Kernel * kernelObj = elfProg->BuildNewKernel(tripKernelName, elfKernelInfo);
+        COND_RETURN_ERROR(kernelObj == nullptr, RT_ERROR_KERNEL_NEW,
+            "Kernel register failed, build new Kernel failed, kerneName=%s.", elfKernelInfo->name);
+
+        kernelObj->SetStub_(stubFunc);
+        kernelObj->SetStubName_(stubName);
+        if (kernelInfoExt != nullptr) {
+            kernelObj->SetKernelInfoExt(static_cast<const char_t *>(kernelInfoExt));
+        }
+
+        const uint32_t funcModeInner = (funcMode & 0xFFFFU);
+        if ((funcModeInner == FUNC_MODE_PCTRACE_USERPROFILE_RECORDLOOP) ||
+            (funcModeInner == FUNC_MODE_PCTRACE_USERPROFILE_SKIPLOOP) ||
+            (funcModeInner == FUNC_MODE_PCTRACE_CYCLECNT_RECORDLOOP) ||
+            (funcModeInner == FUNC_MODE_PCTRACE_CYCLECNT_SKIPLOOP)) {
+            kernelObj->SetPctraceFlag(funcModeInner);
+        }
+
+        /* add kernel to runtime KernelTable */
+        error = kernelTable_.Add(kernelObj);
+        COND_PROC_RETURN_ERROR((error != RT_ERROR_NONE), error, DELETE_O(kernelObj),
+            "kernel add fail, stubFunc=%p, stubName=%s, kernelInfoExt=%s, kernelName=%s.",
+            stubFunc, stubName, kernelInfoExt, kernelName);
+    }
+
+    COND_RETURN_ERROR((!isKernelFound), RT_ERROR_KERNEL_NAME, "kernel register fail, stubFunc=%p, "
+        "stubName=%s, kernelInfoExt=%s.", stubFunc, stubName, kernelInfoExt);
+    return RT_ERROR_NONE;
+}
+
 rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const char_t *stubName,
                                   const void * const kernelInfoExt, const uint32_t funcMode)
 {
     Kernel * kernelObj = kernelTable_.Lookup(stubFunc);
     if (kernelObj != nullptr) {
+        PutProgram(kernelObj->Program());
         RT_LOG(RT_LOG_WARNING, "kernel is registerd, stubFunc=%p, stubName=%s, kernelInfoExt=%s.",
             stubFunc, stubName, kernelInfoExt);
         return RT_ERROR_KERNEL_DUPLICATE;
     }
 
     ElfProgram * const elfProg = dynamic_cast<ElfProgram *>(prog);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, elfProg == nullptr, RT_ERROR_INVALID_VALUE, "can't dynamic_cast program.");
+    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, elfProg == nullptr, RT_ERROR_INVALID_VALUE,
+        "can't dynamic_cast program.");
 
     uint32_t kernelCount = elfProg->GetKernelsCount();
     if ((elfProg->GetKernels() == nullptr) || (kernelCount == 0U)) {
-        RT_LOG(RT_LOG_INFO, "kernels is empty, kernelCount=%u", kernelCount);
-        return RT_ERROR_NONE;
+        RT_LOG(RT_LOG_ERROR, "progam kernels is empty, programId=%u, kernelCount=%u", elfProg->Id_(), kernelCount);
+        return RT_ERROR_PROGRAM_DATA;
     }
 
     prog->kernelCount_ = kernelCount;
@@ -1633,11 +1690,6 @@ std::string Runtime::GetTilingKeyFromKernel(const std::string &kernelName, uint8
     const auto pos = temp.rfind('_');
     RT_LOG(RT_LOG_INFO, "kernelName substr=%s, pos=%zu", temp.substr(pos + 1U).c_str(), pos);
     return temp.substr(pos + 1U);
-}
-
-rtError_t Runtime::KernelTableAdd(Kernel *&addKernel)
-{
-    return kernelTable_.Add(addKernel);
 }
 
 const Kernel *Runtime::KernelLookup(const void * const stub)
