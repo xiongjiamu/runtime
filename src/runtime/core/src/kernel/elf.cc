@@ -154,7 +154,7 @@ std::unique_ptr<char_t[]> GetStringTableCopy(const char_t * const src, const uin
     /* + 1 so that we can '\0' terminate invalid string table sections.  */
     std::unique_ptr<char_t[]> strTbl(new (std::nothrow) char_t[size + 1UL]);
     if (strTbl == nullptr) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Get string table copy failed, new failed, size = %" PRIu64, size);
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1013, std::to_string(size + 1UL));
         return nullptr;
     }
 
@@ -202,7 +202,7 @@ int32_t Get64bitSectionHeaders(rtElfData * const elfData)
 
     elfData->section_headers = new (std::nothrow) Elf_Internal_Shdr[num];
     if (elfData->section_headers == nullptr) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "New section headers failed, num = %u", num);
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1013, std::to_string(sizeof(Elf_Internal_Shdr) * num));
         return ELF_FAIL;
     }
 
@@ -282,7 +282,7 @@ std::unique_ptr<Elf_Internal_Sym[]> Get64bitElfSymbols(const rtElfData * const e
 
     std::unique_ptr<Elf_Internal_Sym[]> isyms(new (std::nothrow) Elf_Internal_Sym[number]);
     if (isyms == nullptr) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "New symbols failed, num = %" PRIu64, number);
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1013, std::to_string(sizeof(Elf_Internal_Sym) * number));
         return nullptr;
     }
 
