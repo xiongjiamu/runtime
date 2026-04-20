@@ -5755,10 +5755,12 @@ static uint32_t GetRasCode(const rtDmsFaultEvent& event)
 
 void Runtime::ReportUBRasProc(bool &printLogFlag)
 {
+    RT_LOG(RT_LOG_EVENT, "enter ReportUBRasProc");
     if (printLogFlag) {
         return;
     }
     for (const auto& item : ubRasEventIdAndDesc) {
+        RT_LOG(RT_LOG_EVENT, "enter for");
         if (isExiting_) {
             return;
         }
