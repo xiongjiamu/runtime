@@ -1508,8 +1508,8 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, elfProg == nullptr, RT_ERROR_INVALID_VALUE, "can't dynamic_cast program.");
 
     uint32_t kernelCount = elfProg->GetKernelsCount();
-    if ((elfProg->kernels_ == nullptr) || (kernelCount == 0U)) {
-        RT_LOG(RT_LOG_INFO, "kernels is empty, kernelCount=%u", GetKernelsCount());
+    if ((elfProg->GetKernels() == nullptr) || (kernelCount == 0U)) {
+        RT_LOG(RT_LOG_INFO, "kernels is empty, kernelCount=%u", kernelCount);
         return RT_ERROR_NONE;
     }
 
@@ -1633,6 +1633,11 @@ std::string Runtime::GetTilingKeyFromKernel(const std::string &kernelName, uint8
     const auto pos = temp.rfind('_');
     RT_LOG(RT_LOG_INFO, "kernelName substr=%s, pos=%zu", temp.substr(pos + 1U).c_str(), pos);
     return temp.substr(pos + 1U);
+}
+
+rtError_t Runtime::KernelTableAdd(Kernel *&addKernel)
+{
+    return kernelTable_.Add(addKernel);
 }
 
 const Kernel *Runtime::KernelLookup(const void * const stub)

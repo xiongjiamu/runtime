@@ -90,8 +90,8 @@ KernelTable::KernelTable():kernelArr_(nullptr), rtKernelArrPos_(0UL), kernelArrA
 KernelTable::~KernelTable()
 {
     kernelMapLock_.Lock();
-    for (uint32_t i = 0U; i < rtKernelArrPos_; i++) {	 
-         const Kernel * const delKernel = kernelArr_[i].kernel;	 
+    for (uint32_t i = 0U; i < rtKernelArrPos_; i++) {
+         const Kernel * const delKernel = kernelArr_[i].kernel;
          delete delKernel;
     }
 
