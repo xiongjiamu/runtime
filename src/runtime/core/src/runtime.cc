@@ -1499,8 +1499,9 @@ rtError_t Runtime::RegisterKernelByStubFunc(ElfProgram *elfProg, const void *stu
 {
     uint32_t kernelCount = elfProg->GetKernelsCount();
     bool isKernelFound = false;
+    const RtKernel * kernels = elfProg->GetKernels();
     for (uint32_t idx = 0U; idx < kernelCount; idx++) {
-        const RtKernel * const elfKernelInfo = &kernels_[idx];
+        const RtKernel * const elfKernelInfo = &kernels[idx];
 
         /* 去掉kernelName的_mix_aic/_mix_aiv的后缀 */
         rtError_t error;
@@ -1511,7 +1512,7 @@ rtError_t Runtime::RegisterKernelByStubFunc(ElfProgram *elfProg, const void *stu
 
         Kernel * kernelTmp = kernelTable_.Lookup(stubFunc);
         if (kernelTmp != nullptr) {
-            PutProgram(kernelObj->Program());
+            PutProgram(kernelTmp->Program_());
             error = elfProg->MergeKernel(elfKernelInfo, kernelTmp);
             ERROR_RETURN(error, "merge kernel failed, kerneName=%s. retCode=%#x.",
                 tripKernelName.c_str(), static_cast<uint32_t>(error));
@@ -1554,7 +1555,7 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
 {
     Kernel * kernelObj = kernelTable_.Lookup(stubFunc);
     if (kernelObj != nullptr) {
-        PutProgram(kernelObj->Program());
+        PutProgram(kernelObj->Program_());
         RT_LOG(RT_LOG_WARNING, "kernel is registerd, stubFunc=%p, stubName=%s, kernelInfoExt=%s.",
             stubFunc, stubName, kernelInfoExt);
         return RT_ERROR_KERNEL_DUPLICATE;
@@ -1587,7 +1588,7 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
         kernelName = tripKName.c_str();
     }
 
-    return elfProg->RegisterKernelByStubFunc(stubFunc, stubName, kernelInfoExt, funcMode, kernelName);
+    return elfProg->RegisterKernelByStubFunc(elfProg, stubFunc, stubName, kernelInfoExt, funcMode, kernelName);
 }
 
 rtError_t Runtime::AllKernelRegister(Program * const prog) const

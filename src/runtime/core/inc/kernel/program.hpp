@@ -427,8 +427,6 @@ public:
     std::string AdjustKernelName(const std::string kernelName) const;
     Kernel* BuildNewKernel(const std::string tripKernelName, const RtKernel * const elfkernelInfo);
     rtError_t MergeKernel(const RtKernel * const elfkernelInfo, Kernel *oldKernel);
-    rtError_t RegisterKernelByStubFunc(const void *stubFunc, const char_t *stubName,
-        const void * const kernelInfoExt, const uint32_t funcMode, const char_t *kernelName);
 
     bool IsMetaFlagSupprotFfts() const
     {
