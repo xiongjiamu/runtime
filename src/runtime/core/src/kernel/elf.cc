@@ -878,14 +878,6 @@ rtError_t ConvertTaskRation(ElfKernelInfo * elfKernelInfo, uint32_t& taskRation)
         RT_LOG(RT_LOG_ERROR, "elfKernelInfo is null");
         return RT_ERROR_INVALID_VALUE;
     }
-    if (elfKernelInfo->funcType == KERNEL_FUNCTION_TYPE_AIC ||
-        elfKernelInfo->funcType == KERNEL_FUNCTION_TYPE_AIV ||
-        elfKernelInfo->funcType == KERNEL_FUNCTION_TYPE_AIC_ROLLBACK ||
-        elfKernelInfo->funcType == KERNEL_FUNCTION_TYPE_AIV_ROLLBACK ||
-        elfKernelInfo->funcType == static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_INVALID)) {
-        taskRation = 0U;
-        return RT_ERROR_NONE;
-    }
 
     std::vector<uint32_t> targetFuncTypeList;
     rtError_t result = RT_ERROR_NONE;
@@ -893,25 +885,19 @@ rtError_t ConvertTaskRation(ElfKernelInfo * elfKernelInfo, uint32_t& taskRation)
     RT_LOG(RT_LOG_DEBUG, "functionType=%u, ratioValue=%u", elfKernelInfo->funcType, ratioEnum);
     switch (ratioEnum) {
         case RATION_TYPE_ONE_RATIO_TWO:
-            targetFuncTypeList.push_back(KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN);
-            result = SetTaskRationAndResult(elfKernelInfo->funcType, targetFuncTypeList, 2U, &taskRation);
+            taskRation = 2U;
             break;
         case RATION_TYPE_TWO_RATIO_ONE:
-            targetFuncTypeList.push_back(KERNEL_FUNCTION_TYPE_MIX_AIV_MAIN);
-            result = SetTaskRationAndResult(elfKernelInfo->funcType, targetFuncTypeList, 2U, &taskRation);
+            taskRation = 2U;
             break;
         case RATION_TYPE_ONE_RATIO_ONE:
-            targetFuncTypeList.push_back(KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN);
-            targetFuncTypeList.push_back(KERNEL_FUNCTION_TYPE_MIX_AIV_MAIN);
-            result = SetTaskRationAndResult(elfKernelInfo->funcType, targetFuncTypeList, 1U, &taskRation);
+            taskRation = 1U;
             break;
         case RATION_TYPE_ONE_RATIO_ZERO:
-            targetFuncTypeList.push_back(KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN);
-            result = SetTaskRationAndResult(elfKernelInfo->funcType, targetFuncTypeList, 0U, &taskRation);
+            taskRation = 0U;
             break;
         case RATION_TYPE_ZERO_RATIO_ONE:
-            targetFuncTypeList.push_back(KERNEL_FUNCTION_TYPE_MIX_AIV_MAIN);
-            result = SetTaskRationAndResult(elfKernelInfo->funcType, targetFuncTypeList, 0U, &taskRation);
+            taskRation = 0U;
             break;
         default:
             result = RT_ERROR_INVALID_VALUE;
@@ -1033,7 +1019,9 @@ rtError_t UpdateKernelsInfo(std::map<std::string, ElfKernelInfo *>& kernelInfoMa
             continue;
         }
         error = ConvertTaskRation(iter->second, metaInfo->taskRation);
-        COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+        ERROR_RETURN(error, "parse ratio failed, kernel_name=%s, funcType=%u, "
+            "taskRation_0=%hu, taskRation_1=%hu.",
+            kernels[index].name, metaInfo->funcType, iter->second->taskRation[0], iter->second->taskRation[1]);
     }
 
     return RT_ERROR_NONE;
@@ -1144,7 +1132,6 @@ RtKernel *GetKernels(rtElfData * const elfData)
             COND_LOG(rc != EOK, "strncpy_s failed, size=%zu, strTabSize=%u, retCode=%d.", len + 1U, strTabSize, rc);
             kernels[kernelNum].offset = static_cast<int32_t>(psym->st_value);
             kernels[kernelNum].length = static_cast<int32_t>(psym->st_size);
-            kernels[kernelNum].metaInfo.userArgsNum = USER_ARGS_MAX_NUM;
 
             /* metaInfo init */
             KernelMetaInfoInit(&(kernels[kernelNum].metaInfo));

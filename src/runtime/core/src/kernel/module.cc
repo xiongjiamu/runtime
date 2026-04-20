@@ -243,7 +243,9 @@ rtError_t Module::GetFunction(const Kernel * const kernelIn, uint64_t * const fu
 {
     *function1 = RtPtrToPtr<uintptr_t, void *>(baseAddrAlign_) + kernelIn->Offset_();
     *function2 = 0UL;
-    if (kernelIn->Offset2_() != 0UL) {
+    // 只有 MIX_AIC_AIV_MAIN_AIC/MIX_AIC_AIV_MAIN_AIV 场景才会出现两个offset都存在的情况
+    // 但是可能编译时aiv在前，aic在后，导致offset2 == 0，属于正常场景。
+    if ((kernelIn->GetMixType() == MIX_AIC_AIV_MAIN_AIC) || (kernelIn->GetMixType() == MIX_AIC_AIV_MAIN_AIV)) {
         *function2 = RtPtrToPtr<uintptr_t, void *>(baseAddrAlign_) + kernelIn->Offset2_();
     }
 

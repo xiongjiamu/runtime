@@ -1516,7 +1516,6 @@ void Runtime::InitUpdateKernel(Kernel * &updateKernel, Kernel * kernelObj)
     updateKernel->SetFuncType(kernelObj->GetFuncType());
     updateKernel->SetTaskRation(kernelObj->GetTaskRation());
     updateKernel->SetIsSupportOverFlow(kernelObj->IsSupportOverFlow());
-    updateKernel->SetIsSupportOverFlow(kernelObj->IsSupportOverFlow());
     updateKernel->SetIsNeedSetFftsAddrInArg(kernelObj->IsNeedSetFftsAddrInArg());
     updateKernel->SetSystemParaNum(kernelObj->GetSystemParaNum());
     updateKernel->SetPrefetchCnt1_(kernelObj->PrefetchCnt1_());
@@ -1534,14 +1533,14 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
 
     const char_t *kernelName = static_cast<const char_t *>(kernelInfoExt);
     const bool kernelInfoExtVaild = (kernelInfoExt != nullptr) && (strnlen(kernelName, KERNEL_INFO_EXT_MAX) != 0);
-
+    std::string tripKernelName;
     // kernelInfoExtVaild=false,历史遗留场景, 视为找到注册第一个kernel.
     if (!kernelInfoExtVaild) {
         const RtKernel * const kernels = elfProg->GetKernels();
         const RtKernel * const elfKernelInfo = &kernels[0];
 
         /* 去掉kernelName的_mix_aic/_mix_aiv的后缀 */
-        const std::string tripKernelName = elfProg->AdjustKernelName(elfKernelInfo->name);
+        tripKernelName = elfProg->AdjustKernelName(elfKernelInfo->name);
         COND_RETURN_ERROR(tripKernelName.empty(), RT_ERROR_INVALID_VALUE, "KernelName cannot be empty.");
         kernelName = tripKernelName.c_str();
     }
@@ -1556,6 +1555,7 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
     Kernel * updateKernel = kernelObj;
     bool isAdditional = false;
     if ((kernelObj->Stub_() != nullptr) && (kernelObj->Stub_() != stubFunc)) {
+        // 静态算子相同bin，一个Kernel，stubFunc不同，stubName 和 kernelInfoExt 可能相同的情况。允许重复创建Kernel。
         updateKernel = new (std::nothrow) Kernel(kernelName, 0ULL, prog, kernelObj->GetKernelAttrType(),
             kernelObj->Offset_(), kernelObj->Offset2_(), kernelObj->GetMixType());
         COND_RETURN_ERROR((updateKernel == nullptr), RT_ERROR_MEMORY_ALLOCATION, "allocate new Kernel failed");
