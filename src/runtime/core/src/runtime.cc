@@ -5755,6 +5755,7 @@ static uint32_t GetRasCode(const rtDmsFaultEvent& event)
 
 void Runtime::ReportUBRasProc(bool &printLogFlag)
 {
+    RT_LOG(RT_LOG_EVENT, "enter ReportUBRasProc");
     if (printLogFlag) {
         return;
     }
@@ -5765,6 +5766,7 @@ void Runtime::ReportUBRasProc(bool &printLogFlag)
         rtDmsEventFilter filter;
         filter.filterFlag = static_cast<uint64_t>(RT_DSM_EVENT_FILTER_FLAG_PID) |
                             static_cast<uint64_t>(RT_DSM_EVENT_FILTER_FLAG_EVENT_ID);
+        RT_LOG(RT_LOG_EVENT, "enter for");
         filter.eventId = item.first;
         rtDmsFaultEvent dmsEvent;
         const rtError_t error = NpuDriver::ReadFaultEvent(-1, READ_FAULT_EVENT_TIMEOUT, &filter, &dmsEvent);
