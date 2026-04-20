@@ -11,7 +11,7 @@
 #include "cmo_task.h"
 #include "profiling_task.h"
 #include "rt_utest_config_define.hpp"
-#include "common/rt_unwrap.h"
+#include "rt_unwrap.h"
 
 class ApiTest7 : public testing::Test
 {

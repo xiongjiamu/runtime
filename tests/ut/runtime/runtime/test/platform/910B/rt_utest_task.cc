@@ -59,7 +59,6 @@
 #include "inner_thread_local.hpp"
 #include <fstream>
 #include <cstdio>
-#include "common/rt_unwrap.h"
 
 using namespace testing;
 using namespace cce::runtime;

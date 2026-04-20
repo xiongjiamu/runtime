@@ -52,7 +52,7 @@
 #include "event_c.hpp"
 #include "api_impl_david.hpp"
 #include "api_error.hpp"
-#include "common/rt_unwrap.h"
+#include "rt_unwrap.h"
 
 using namespace testing;
 using namespace cce::runtime;

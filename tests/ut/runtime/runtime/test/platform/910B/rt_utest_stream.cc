@@ -38,7 +38,7 @@
 #include "npu_driver.hpp"
 #include "task_submit.hpp"
 #include "capture_model_utils.hpp"
-#include "common/rt_unwrap.h"
+#include "rt_unwrap.h"
 #include "thread_local_container.hpp"
 #include "capture_adapt.hpp"
 using namespace testing;

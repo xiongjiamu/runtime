@@ -29,7 +29,7 @@
 #include "api_impl.hpp"
 #include "aicpu_err_msg.hpp"
 #include "thread_local_container.hpp"
-#include "common/rt_unwrap.h"
+#include "rt_unwrap.h"
 #include "stream_mem_pool.hpp"
 #undef private
 #undef protected

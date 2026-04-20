@@ -13,6 +13,7 @@
 #include "driver/ascend_hal.h"
 #include "runtime/rt.h"
 #include "gtest/gtest.h"
+#include "rt_unwrap.h"
 #include "mockcpp/mockcpp.hpp"
 #define private public
 #define protected public
@@ -43,7 +44,6 @@
 #include "thread_local_container.hpp"
 #include "../../rt_utest_config_define.hpp"
 #include "task_res_da.hpp"
-#include "common/rt_unwrap.h"
 
 
 using namespace testing;

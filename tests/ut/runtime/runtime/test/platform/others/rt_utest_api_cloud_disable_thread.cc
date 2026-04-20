@@ -54,7 +54,7 @@
 #include "runtime/rts/rts_device.h"
 #include "runtime/rts/rts_stream.h"
 #include "api_c.h"
-#include "common/rt_unwrap.h"
+#include "rt_unwrap.h"
 #undef protected
 #undef private
 

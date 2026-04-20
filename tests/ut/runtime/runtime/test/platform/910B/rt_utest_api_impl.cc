@@ -38,7 +38,6 @@
 #include "stub_task.hpp"
 #include "device_error_proc.hpp"
 #include "snapshot_process_helper.hpp"
-#include "common/rt_unwrap.h"
 #undef private
 #include <string>
 #include "driver/ascend_hal.h"

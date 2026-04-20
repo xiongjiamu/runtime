@@ -36,7 +36,6 @@
 #include "rt_utest_config_define.hpp"
 #include "task_res.hpp"
 #include "dvpp_c.hpp"
-#include "common/rt_unwrap.h"
 using namespace testing;
 using namespace cce::runtime;
 
