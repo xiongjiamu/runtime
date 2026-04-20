@@ -11,6 +11,7 @@
 #include "internal_error_define.hpp"
 #include "label_c.hpp"
 #include "dvpp_c.hpp"
+#include "spec/base_info.hpp"
 #include "stars_common_task.h"
 #include "cmo_barrier_c.hpp"
 #include "api_impl.hpp"
@@ -4201,6 +4202,35 @@ rtError_t ApiImpl::ModelSetSchGroupId(Model * const mdl, const int16_t schGrpId)
     return RT_ERROR_NONE;
 }
 
+rtError_t ApiImpl::CacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize)
+{
+    const uint32_t lastStreamId = InnerThreadLocalContainer::GetLastStreamId();
+    RT_LOG(RT_LOG_DEBUG, "CacheLastTaskExtendInfo Received data: infoSize=%zu, stream_id=%u", infoSize, lastStreamId);
+
+    Context* const curContext = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curContext, RT_ERROR_CONTEXT_NULL);
+
+    Device* const dev = curContext->Device_();
+    StreamSqCqManage* const streamSqCqManagePtr = dev->GetStreamSqCqManage();
+    NULL_PTR_RETURN_MSG_OUTER(streamSqCqManagePtr, RT_ERROR_INVALID_VALUE);
+
+    Stream* stm = nullptr;
+    rtError_t error = streamSqCqManagePtr->GetStreamById(lastStreamId, &stm);
+    COND_RETURN_ERROR_MSG_INNER(
+        ((error != RT_ERROR_NONE) || (stm == nullptr)), error,
+        "Query stream failed, dev_id=%u, stream_id=%u, retCode=%#x.", dev->Id_(), lastStreamId,
+        static_cast<uint32_t>(error));
+
+    COND_RETURN_ERROR_MSG_INNER(
+        stm->Context_() != curContext, RT_ERROR_STREAM_CONTEXT, "Stream is not in current ctx, stream_id=%u.",
+        lastStreamId);
+
+    Model* model = stm->Model_();
+    NULL_PTR_RETURN_MSG_OUTER(model, RT_ERROR_MODEL_NULL);
+
+    return model->CacheLastTaskExtendInfo(stm, extendInfoPtr, infoSize);
+}
+
 rtError_t ApiImpl::GetModelTaskUpdateIsSupport(const int32_t deviceId, int32_t * const val)
 {
     UNUSED(deviceId);
@@ -5809,48 +5839,7 @@ rtError_t ApiImpl::GetOpExecuteTimeOut(uint32_t * const timeout)
 
 rtError_t ApiImpl::GetOpExecuteTimeoutV2(uint32_t *const timeout)
 {
-    *timeout = 0U;
-    float64_t timeoutUs = 0.0F;
-    Runtime *const rtInstance = Runtime::Instance();
-    NULL_PTR_RETURN_MSG(rtInstance, RT_ERROR_INSTANCE_NULL);
-
-    const RtTimeoutConfig &timeoutCfg = rtInstance->GetTimeoutConfig();
-    const float64_t kernelCreditScaleUS = rtInstance->GetKernelCreditScaleUS();
-    const uint32_t defaultKernelCredit = rtInstance->GetDefaultKernelCredit();
-    const float64_t maxKernelCredit = static_cast<float64_t>(rtInstance->GetMaxKernelCredit());
-
-    // Get different ChipType of kernel credit scale and default kernel credit.
-    const rtChipType_t chipType = rtInstance->GetChipType();
-    if (defaultKernelCredit == 0U || (kernelCreditScaleUS < std::numeric_limits<double>::epsilon())) {
-        RT_LOG(RT_LOG_WARNING, "Unsupported chip type, chipType=%d.", chipType);
-        return RT_ERROR_FEATURE_NOT_SUPPORT;
-    }
-
-    // Calculate timeout based on different conditions.
-    if (timeoutCfg.isCfgOpExcTaskTimeout) {
-        const float64_t timeoutTmpUs = static_cast<float64_t>(timeoutCfg.opExcTaskTimeout);
-        if ((timeoutCfg.opExcTaskTimeout == 0U) || (timeoutTmpUs > kernelCreditScaleUS * maxKernelCredit)) {
-            // If timeout is 0 or timeouttmp > the maximum timeout period, it is considered as the maximum timeout
-            // period.​
-            timeoutUs = kernelCreditScaleUS * maxKernelCredit;
-        } else {
-            // Round up to get the hardware effective time.
-            const uint64_t kernelCreditTmp = static_cast<uint64_t>((timeoutTmpUs + kernelCreditScaleUS - 1) / kernelCreditScaleUS);
-            timeoutUs = kernelCreditScaleUS * static_cast<float64_t>(kernelCreditTmp);
-        }
-    } else {
-        // ​​If timeout is not set, use AIC default timeout.​
-        timeoutUs = kernelCreditScaleUS * static_cast<float64_t>(defaultKernelCredit);
-    }
-
-    if ((timeoutCfg.isOpTimeoutMs) && (timeoutCfg.isCfgOpExcTaskTimeout) &&
-        (timeoutCfg.opExcTaskTimeout == 0UL)) {
-        *timeout = UINT32_MAX; // never timeout
-    } else {
-        *timeout = static_cast<uint32_t>(ceil(timeoutUs / static_cast<float64_t>(RT_TIMEOUT_MS_TO_US)));
-    }
-    RT_LOG(RT_LOG_INFO, "get OP execute timeout=%u ms.", *timeout);
-    return RT_ERROR_NONE;
+    return GetOpExecuteMsTimeout(timeout);
 }
 
 rtError_t ApiImpl::CheckArchCompatibility(const char_t *socVersion, const char_t *omSocVersion, int32_t *canCompatible)
@@ -8624,6 +8613,10 @@ rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute
             RT_LOG(RT_LOG_DEBUG, "mixType=%u, ratio[0]=%u, ratio[1]=%u.", mixType, ratio[0], ratio[1]);
             break;
         }
+        case RT_FUNCTION_ATTR_KERNEL_SCHED_MODE: {
+            *attrValue = static_cast<int64_t>(kernel->GetSchedMode());
+            break;
+        }
         default: {
             RT_LOG(RT_LOG_WARNING, "Invalid attrType attrType=%d", attrType);
             break;
@@ -8876,7 +8869,7 @@ rtError_t ApiImpl::TaskGetType(rtTask_t task, rtTaskType *type)
 rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
 {
     TaskInfo* const taskInfo = static_cast<TaskInfo *>(task);
- 	rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
+    rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
     ERROR_RETURN(error, "check capture model failed");
 
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(taskInfo->stream->Model_());
@@ -8893,10 +8886,12 @@ rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
     COND_RETURN_AND_MSG_OUTER((taskType == RT_TASK_DEFAULT), RT_ERROR_INVALID_VALUE,
         ErrorCode::EE1001, "current task type can not be RT_TASK_DEFAULT.");
 
-    captureModel->ClearShapeInfo(taskInfo->stream->Id_(), taskInfo->id);
+    captureModel->ClearShapeInfo(taskInfo->stream->Id_(), GetTaskId(taskInfo));
+    captureModel->ClearTaskExtendInfo(taskInfo->stream->Id_(), GetTaskId(taskInfo));
     taskInfo->updateFlag = RT_TASK_DISABLE;
-    RT_LOG(RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d",
- 	        taskInfo->stream->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type);
+    RT_LOG(
+        RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d", taskInfo->stream->Id_(),
+        GetTaskId(taskInfo), taskInfo->typeName, taskInfo->type);
     return RT_ERROR_NONE;
 }
 

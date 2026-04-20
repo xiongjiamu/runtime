@@ -30,7 +30,7 @@ set(runtimeut_common_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cond_op/cond_op_label_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cond_op/cond_op_stream_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/profiling_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/dump_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/dump/dump_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/stream/stream_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci_multiple_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/stars_common_task.cc
@@ -57,6 +57,7 @@ set(runtimeut_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/task_info/barrier/barrier_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo/cmo_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/stream/stream_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/dump/dump_task_v100.cc
 )
 
 set(runtimeut_david_series_common_src_task_list
@@ -90,11 +91,13 @@ set(runtimeut_david_series_common_src_task_list
     ${TOP_DIR}/src/runtime/feature/ccu/ccu_sqe.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo/cmo_task_v200_base.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/stream/stream_task_v200_base.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/dump/dump_task_v200_base.cc
 
     # mechanism dependance
     ${TOP_DIR}/src/runtime/core/src/task/task_info/barrier/barrier_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo/cmo_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/stream/stream_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/dump/dump_task_v100.cc
 )
 
 set(runtimeut_david_src_task_list
@@ -1170,7 +1173,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/core/inc_c
     ${TOP_DIR}/src/runtime/feature/fusion
     ${TOP_DIR}/src/runtime/feature/xpu
-    ${TOP_DIR}/src/runtime/feature/dps
+    ${TOP_DIR}/src/runtime/feature/dqs
     ${TOP_DIR}/src/runtime/core/inc/context
     ${TOP_DIR}/src/runtime/core/inc/spec
     ${TOP_DIR}/src/runtime/core/inc/common
@@ -1205,7 +1208,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/src/runtime/core/src/stream
     ${TOP_DIR}/src/runtime/core/src/task/inc
     ${TOP_DIR}/src/runtime/feature/ffts
-    ${TOP_DIR}/src/runtime/feature/dps
+    ${TOP_DIR}/src/runtime/feature/dqs
     ${TOP_DIR}/src/runtime/core/src/profiler
     ${TOP_DIR}/src/runtime/core/src/pool
     ${TOP_DIR}/src/runtime/core/src/ttlv
@@ -1337,7 +1340,7 @@ set(runtimeut_v201_src_stream_list
     ${runtimeut_common_src_stream_list}
 
     ${TOP_DIR}/src/runtime/core/src/stream/stream_david.cc
-    ${TOP_DIR}/src/runtime/feature/dps/stream_with_dqs.cc
+    ${TOP_DIR}/src/runtime/feature/dqs/stream_with_dqs.cc
     ${TOP_DIR}/src/runtime/core/src/stream/v201/stream_creator_c.cc
 )
 
@@ -1348,8 +1351,8 @@ set(runtimeut_v201_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/v201/memcpy_task_to_sqe.cc
     ${TOP_DIR}/src/runtime/core/src/task/v201/aix_task_to_sqe.cc
     ${TOP_DIR}/src/runtime/core/src/task/v201/task_checker.cc
-    ${TOP_DIR}/src/runtime/feature/dps/dqs_task.cc
-    ${TOP_DIR}/src/runtime/feature/dps/dqs_c.cc
+    ${TOP_DIR}/src/runtime/feature/dqs/dqs_task.cc
+    ${TOP_DIR}/src/runtime/feature/dqs/dqs_c.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/v201/api_impl_v200_adapt.cc
     ${TOP_DIR}/src/runtime/core/src/task/v201/notify_task_to_sqe.cc
     ${TOP_DIR}/src/runtime/core/src/task/v201/memory_corruption_checker.cc
@@ -1453,7 +1456,7 @@ set(runtimeut_v201_src_list
     ${TOP_DIR}/src/runtime/core/src/device/v200_base/device_error_proc.cc
     ${TOP_DIR}/src/runtime/core/src/device/device_error_core_proc
     ${TOP_DIR}/src/runtime/core/src/task/stars_cond_isa_helper.cc
-    ${TOP_DIR}/src/runtime/feature/dps/stars_dqs_cond_isa_helper.cc
+    ${TOP_DIR}/src/runtime/feature/dqs/stars_dqs_cond_isa_helper.cc
     ${TOP_DIR}/src/runtime/core/src/common/thread_local_container.cc
     ${TOP_DIR}/src/runtime/core/src/common/inner_thread_local.cpp
     ${TOP_DIR}/src/runtime/core/src/utils/aicpu_scheduler_agent.cc
@@ -1533,9 +1536,9 @@ set(RUNTIME_V201_INC_DIR
     ${RUNTIME_TEST_INC_DIR_COMMON}
     ${TOP_DIR}/src/runtime/core/inc/sqe/v201
     ${TOP_DIR}/src/runtime/core/inc/cond_isa/v201
-    ${TOP_DIR}/src/runtime/feature/dps
+    ${TOP_DIR}/src/runtime/feature/dqs
     ${TOP_DIR}/src/runtime/core/src/api_impl/v201
-    ${TOP_DIR}/src/runtime/feature/dps
+    ${TOP_DIR}/src/runtime/feature/dqs
     ${TOP_DIR}/src/runtime/core/src/common/ioctl/v201
 )
 

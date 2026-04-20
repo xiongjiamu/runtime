@@ -441,11 +441,16 @@ struct RtDavidStarsDqsSchedEndSqe {
     uint8_t kernelCredit;
     uint8_t reserved3 : 5;
     uint8_t sqeLength : 3;  // use reserved filed
- 
+
+    // 用于确定性调度mbuf统计快照信息重置
+    RtStarsCondOpLHWI          lhwiMbufOpSnapshotAddr;
+    RtStarsCondOpLLWI          llwiMbufOpSnapshotAddr;
+    RtStarsCondOpStore         resetSnapShot;
+
     RtStarsCondOpLLWI          llwi;
     RtStarsCondOpLHWI          lhwi;
     RtStarsCondOpStreamGotoR   gotor;
-    RtStarsCondOpNop           nop[8];
+    RtStarsCondOpNop           nop[4];
 };
 
 union rtDavidSqe_t {
@@ -566,6 +571,18 @@ void ConstructDavidMemcpySqe(TaskInfo * const taskInfo, rtDavidSqe_t *const davi
 
 void PrintErrorInfoForDavidCmoTask(TaskInfo* taskInfo, const uint32_t devId);
 void UpdateDavidAICoreSqeForDavinciTask(RtDavidStarsAicAivKernelSqe * const sqe);
+void UpdateDavidAICpuSqeForDavinciTask(RtDavidStarsAicpuKernelSqe * const sqe);
+void UpdateDavidAICpuControlSqeForDavinciTask(RtDavidStarsAicpuControlSqe * const sqe);
+void ConstructDavidSqeForDebugUnRegisterForStreamTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe,
+    uint64_t sqBaseAddr);
+void ConstructDavidSqeForDebugRegisterTask(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe,
+    uint64_t sqBaseAddr);
+void ConstructDavidSqeForDebugUnRegisterTask(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe,
+    uint64_t sqBaseAddr);
+void ConstructDavidSqeForDebugRegisterForStreamTask(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe,
+    uint64_t sqBaseAddr);
+void ConstructDavidSqeForDataDumpLoadInfoTask(TaskInfo *taskInfo, rtDavidSqe_t *const davidSqe,
+    uint64_t sqBaseAddr);
 }  // namespace runtime
 }  // namespace cce
 #endif  // __CCE_RUNTIME_STARS_DAVID_HPP__

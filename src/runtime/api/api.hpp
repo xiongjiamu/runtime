@@ -557,7 +557,7 @@ public:
     virtual rtError_t RegStreamStateCallback(const char_t *regName, void *callback, void *args,
         StreamStateCallback type) = 0;
     virtual rtError_t XpuSetTaskFailCallback(
-        const rtXpuDevType devType, const char_t *regName, void *callback) = 0;
+        const rtXpuDevType devType, const char_t *moduleName, void *callback) = 0;
 
     // IPC API
     virtual rtError_t IpcSetMemoryName(const void * const ptr, const uint64_t byteCount, char_t * const name,
@@ -815,6 +815,8 @@ public:
     virtual rtError_t SetStreamCacheOpInfoSwitch(const Stream * const stm, uint32_t cacheOpInfoSwitch) = 0;
     virtual rtError_t GetStreamCacheOpInfoSwitch(const Stream * const stm, uint32_t * const cacheOpInfoSwitch) = 0;
     virtual rtError_t CacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize) = 0;
+
+    virtual rtError_t CacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize) = 0;
 
     virtual rtError_t LaunchHostFunc(Stream * const stm, rtCallback_t const callBackFunc, void * const fnData) = 0;
 
