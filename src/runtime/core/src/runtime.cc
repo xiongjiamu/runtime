@@ -95,7 +95,7 @@ static const std::unordered_map<uint32_t, std::string> ubRasEventIdAndDesc = {
     {UB_REMOTE_DATA_EXCEPTION, "node type=UB, sensor type=Safety State, event state=remote data exception occurs during remote memory synchronous access"},
     {UB_NETWORK_TIMEOUT, "node type=UB, sensor type=Safety State, event state=network timeout occurs during remote memory synchronous access"},
     {UB_REMOTE_CONFIGURATION_ERROR, "node type=UB, sensor type=Safety State, event state=remote configuration error occurs during remote memory synchronous access"},
-    {UB_LOCAL_CONFIGURATION_ERROR, "node type=UB, sensor type=Safety State, event state=local configuration error occurs during remote memory synchronous access"},
+    {UB_LOCAL_CONFIGURATION_ERROR, "node type=UB, sensor type=Safety State, event state=local configuration error occurs during remote memory synchronous access"}
 };
 
 static const char_t* GetSnapShotStageString(rtSnapShotStage stage)
@@ -5755,6 +5755,7 @@ static uint32_t GetRasCode(const rtDmsFaultEvent& event)
 
 void Runtime::ReportUBRasProc(bool &printLogFlag)
 {
+    RT_LOG(RT_LOG_EVENT, "enter ReportUBRasProc");
     if (printLogFlag) {
         return;
     }
@@ -5765,6 +5766,7 @@ void Runtime::ReportUBRasProc(bool &printLogFlag)
         rtDmsEventFilter filter;
         filter.filterFlag = static_cast<uint64_t>(RT_DSM_EVENT_FILTER_FLAG_PID) |
                             static_cast<uint64_t>(RT_DSM_EVENT_FILTER_FLAG_EVENT_ID);
+        RT_LOG(RT_LOG_EVENT, "enter for, map.size=%u, event id=%#x", ubRasEventIdAndDesc.size(), item.first);
         filter.eventId = item.first;
         rtDmsFaultEvent dmsEvent;
         const rtError_t error = NpuDriver::ReadFaultEvent(-1, READ_FAULT_EVENT_TIMEOUT, &filter, &dmsEvent);
@@ -5787,6 +5789,7 @@ void Runtime::ReportUBRasProc(bool &printLogFlag)
             }
         }
     }
+    RT_LOG(RT_LOG_EVENT, "end enter for");
 }
 
 void Runtime::ProcHBMRas(const uint32_t devId)
