@@ -112,7 +112,6 @@ void ProfAclMgr::PrintWorkMode(WorkMode mode)
         MSPROF_LOGW("%s, mode:%d", iter->second.c_str(), mode);
     } else {
         MSPROF_LOGE("Find WorkModeStr failed, mode:%d", mode);
-        MSPROF_INNER_ERROR("EK9999", "Find WorkModeStr failed, mode:%d", mode);
     }
 }
 
@@ -150,15 +149,17 @@ int32_t ProfAclMgr::ProfInitPrecheck() const
     }
     if (mode_ == WORK_MODE_CMD) {
         MSPROF_LOGW("Acl profiling api mode is disabled because working on cmd mode");
+        MSPROF_INNER_ERROR("EK0007", std::vector<std::string>({"mode1", "mode2"}),
+            std::vector<std::string>({"acl api", "cmd, acljson or geoption"}));
         return ACL_ERROR_PROF_ALREADY_RUN;
     }
     if (mode_ == WORK_MODE_API_CTRL) {
         MSPROF_LOGE("Acl profiling is already inited");
-        MSPROF_INNER_ERROR("EK9999", "Acl profiling is already inited");
+        MSPROF_INNER_ERROR("EK0002", std::vector<std::string>({"intf1", "intf2"}),
+            std::vector<std::string>({"aclprofInit", "aclprofStart"}));
         return ACL_ERROR_REPEAT_INITIALIZE;
     }
     MSPROF_LOGE("Acl profiling api mode conflict with other api mode %d", mode_);
-    MSPROF_INNER_ERROR("EK9999", "Acl profiling api mode conflict with other api mode %d", mode_);
     return ACL_ERROR_PROF_API_CONFLICT;
 }
 
@@ -169,14 +170,17 @@ int32_t ProfAclMgr::ProfStartPrecheck() const
     }
     if (mode_ == WORK_MODE_CMD) {
         MSPROF_LOGW("Acl profiling api mode is disabled because working on cmd mode");
+        MSPROF_INNER_ERROR("EK0007", std::vector<std::string>({"mode1", "mode2"}),
+            std::vector<std::string>({"acl api", "cmd, acljson or geoption"}));
         return ACL_ERROR_PROF_ALREADY_RUN;
     }
     if (mode_ == WORK_MODE_OFF) {
         MSPROF_LOGE("Acl profiling api mode is not inited");
+        MSPROF_INNER_ERROR("EK0002", std::vector<std::string>({"intf1", "intf2"}),
+            std::vector<std::string>({"aclprofInit", "aclprofStart"}));
         return ACL_ERROR_PROF_NOT_RUN;
     }
     MSPROF_LOGE("Acl profiling api ctrl conflicts with other api mode %d", mode_);
-    MSPROF_INNER_ERROR("EK9999", "Acl profiling api ctrl conflicts with other api mode %d", mode_);
     return ACL_ERROR_PROF_API_CONFLICT;
 }
 
@@ -205,10 +209,13 @@ int32_t ProfAclMgr::ProfSubscribePrecheck() const
     }
     if (mode_ == WORK_MODE_CMD) {
         MSPROF_LOGW("Acl profiling api mode is disabled because working on cmd mode");
+        MSPROF_INNER_ERROR("EK0007", std::vector<std::string>({"mode1", "mode2"}),
+            std::vector<std::string>({"subscribe", "cmd, acljson or geoption"}));
         return ACL_ERROR_PROF_ALREADY_RUN;
     }
     MSPROF_LOGE("Acl profiling api subscribe conflicts with other api mode %d", mode_);
-    MSPROF_INNER_ERROR("EK9999", "Acl profiling api subscribe conflicts with other api mode %d", mode_);
+    MSPROF_INNER_ERROR("EK0007", std::vector<std::string>({"mode1", "mode2"}),
+        std::vector<std::string>({"subscribe", "acl api"}));
     return ACL_ERROR_PROF_API_CONFLICT;
 }
 
@@ -305,7 +312,6 @@ int32_t ProfAclMgr::Init()
 
     if (ProfManager::instance()->AclInit() != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to init ProfManager");
-        MSPROF_INNER_ERROR("EK9999", "Failed to init ProfManager");
         return PROFILING_FAILED;
     }
 
@@ -334,7 +340,6 @@ int32_t ProfAclMgr::ProfAclInit(const std::string &profResultPath)
     }
     if (mode_ != WORK_MODE_OFF) {
         MSPROF_LOGE("Profiling already inited");
-        MSPROF_INNER_ERROR("EK9999", "Profiling already inited");
         return ACL_ERROR_REPEAT_INITIALIZE;
     }
 
@@ -458,7 +463,6 @@ uint64_t ProfAclMgr::ProfAclGetDataTypeConfig(const MsprofConfig *config) const
 {
     if (config == nullptr) {
         MSPROF_LOGE("SubscribeConfig is nullptr");
-        MSPROF_INNER_ERROR("EK9999", "SubscribeConfig is nullptr");
         return 0;
     }
     uint64_t dataTypeConfig = 0;
@@ -571,7 +575,8 @@ int32_t ProfAclMgr::CheckSubscribeConfig(const MsprofConfig *config) const
 {
     if (reinterpret_cast<void*>(config->fd) == nullptr) {
         MSPROF_LOGE("SubscribeConfig is nullptr");
-        MSPROF_INNER_ERROR("EK9999", "SubscribeConfig is nullptr");
+        MSPROF_INPUT_ERROR("EK0006", std::vector<std::string>({"api", "param"}),
+            std::vector<std::string>({"aclprofModelSubscribe", "fd"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     if (!static_cast<bool>(config->cacheFlag) && config->metrics == PROF_AICORE_NONE) {
@@ -765,8 +770,6 @@ int32_t SendHelperData(SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> fileChu
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("Uploader::HelperUploader, UploadData failed, fileName:%s, chunkLen:%zu",
                     fileChunkReq->fileName.c_str(), fileChunkReq->chunkSize);
-        MSPROF_INNER_ERROR("EK9999", "Uploader::HelperUploader, UploadData failed, fileName:%s, chunkLen:%zu",
-            fileChunkReq->fileName.c_str(), fileChunkReq->chunkSize);
         return PROFILING_FAILED;
     }
     return PROFILING_SUCCESS;
@@ -788,7 +791,6 @@ int32_t ProfAclMgr::InitUploader(const std::string& devIdStr)
         ret = InitSubscribeUploader(devIdStr);
     } else {
         MSPROF_LOGE("Profiling mode is off, no uploader can be inited");
-        MSPROF_INNER_ERROR("EK9999", "Profiling mode is off, no uploader can be inited");
         ret = ACL_ERROR_PROFILING_FAILURE;
     }
     UploaderMgr::instance()->RegisterAllUploaderTransportGenHashIdFuncPtr(HashDataGenHashIdWrapper);
@@ -919,7 +921,6 @@ int32_t ProfAclMgr::InitApiCtrlUploader(const std::string& devIdStr)
         transport = FileTransportFactory().CreateFileTransport(devDir, storageLimit_, true);
         if (transport == nullptr) {
             MSPROF_LOGE("Failed to create transport for device %s", devIdStr.c_str());
-            MSPROF_INNER_ERROR("EK9999", "Failed to create transport for device %s", devIdStr.c_str());
             return ACL_ERROR_INVALID_FILE;
         }
     }
@@ -927,7 +928,6 @@ int32_t ProfAclMgr::InitApiCtrlUploader(const std::string& devIdStr)
     int32_t ret = UploaderMgr::instance()->CreateUploader(devIdStr, transport, uploaderCapacity);
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to create uploader for device %s", devIdStr.c_str());
-        MSPROF_INNER_ERROR("EK9999", "Failed to create uploader for device %s", devIdStr.c_str());
         return ACL_ERROR_PROFILING_FAILURE;
     }
     setUploaderPipeTransport(devIdStr);
@@ -952,7 +952,6 @@ int32_t ProfAclMgr::InitSubscribeUploader(const std::string &devIdStr)
         }
         if (parserTransport == nullptr) {
             MSPROF_LOGE("Failed to create parsertransport for subscribe");
-            MSPROF_INNER_ERROR("EK9999", "Failed to create parsertransport for subscribe");
             return ACL_ERROR_PROFILING_FAILURE;
         }
         parserTransport->SetDevId(devIdStr);
@@ -961,7 +960,6 @@ int32_t ProfAclMgr::InitSubscribeUploader(const std::string &devIdStr)
         int32_t ret = UploaderMgr::instance()->CreateUploader(devIdStr, parserTransport, capacity);
         if (ret != PROFILING_SUCCESS) {
             MSPROF_LOGE("Failed to create uploader for subscribe");
-            MSPROF_INNER_ERROR("EK9999", "Failed to create uploader for subscribe");
             return ACL_ERROR_PROFILING_FAILURE;
         }
     }
@@ -1010,8 +1008,6 @@ int32_t ProfAclMgr::ProcessHelperHostConfig(const char * config, size_t configLe
     const size_t structLen = sizeof(struct MsprofConfigParam);
     if (config == nullptr || configLength != structLen) {
         MSPROF_LOGE("MsprofSetConfig input arguments is invalid, len:%zu bytes, structLen:%zu bytes",
-            configLength, structLen);
-        MSPROF_INNER_ERROR("EK9999", "MsprofSetConfig input arguments is invalid, len:%zu bytes, structLen:%zu bytes",
             configLength, structLen);
         return MSPROF_ERROR_CONFIG_INVALID;
     }
@@ -1253,8 +1249,6 @@ int32_t ProfAclMgr::UpdateSubscribeInfo(const std::string &key, const uint32_t d
     if (iterDev->second.params->ai_core_metrics != aicoreMetrics) {
         MSPROF_LOGE("Subscribe aicore metrics %s is different from previous one: %s", aicoreMetrics.c_str(),
             iterDev->second.params->ai_core_metrics.c_str());
-        MSPROF_INNER_ERROR("EK9999", "Subscribe aicore metrics %s is different from previous one: %s",
-            aicoreMetrics.c_str(), iterDev->second.params->ai_core_metrics.c_str());
         return ACL_ERROR_INVALID_PROFILING_CONFIG;
     }
     if (iterDev->second.count + 1 == 0) {
@@ -1620,7 +1614,10 @@ int32_t ProfAclMgr::MsprofInitAclJson(VOID_PTR data, uint32_t len)
     static uint32_t ACL_CFG_LEN_MAX = 1024 * 1024;  // max input cfg len is 1024 * 1024
     if (data == nullptr || len > ACL_CFG_LEN_MAX) {
         MSPROF_LOGE("Length of acl json config is too large: %u", len);
-        MSPROF_INNER_ERROR("EK9999", "Length of acl json config is too large: %u", len);
+        std::string value = std::to_string(len);
+        std::string reason = "Length of acl json config should be less than " + std::to_string(ACL_CFG_LEN_MAX);
+        MSPROF_INPUT_ERROR("EK0003", std::vector<std::string>({"config", "value", "reason"}),
+            std::vector<std::string>({"length of acl json config", value, reason}));
         return MSPROF_ERROR_CONFIG_INVALID;
     }
     std::lock_guard<std::mutex> lk(mtx_);
@@ -1813,12 +1810,9 @@ int32_t ProfAclMgr::MsprofGeOptionMetricsConstruct(NanoJson::Json &geoptionCfg)
         ret = Platform::instance()->GetAicoreEvents(aiVectMetrics, params_->aiv_profiling_events);
         if (ret != PROFILING_SUCCESS) {
             MSPROF_LOGE("The aic_metrics[%s] of input geconfig is invalid", aiCoreMetrics.c_str());
-            MSPROF_INNER_ERROR("EK9999", "The aic_metrics[%s] of input geconfig is invalid",
-                aiCoreMetrics.c_str());
-            std::string value = std::to_string(iterDev->second.count);
-            std::string reason = "Subscribe count is too large, which should be less than UINT32_MAX.";
+            std::string reason = "Aicore metrics not supported on current platform.";
             MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
-                std::vector<std::string>({value, "count", reason}));
+                std::vector<std::string>({aiCoreMetrics, "aic_metrics", reason}));
             return MSPROF_ERROR_CONFIG_INVALID;
         }
         params_->ai_core_profiling = MSVP_PROF_ON;
@@ -1868,8 +1862,8 @@ int32_t ProfAclMgr::MsprofInitGeOptions(VOID_PTR data, uint32_t len)
     uint32_t structLen = sizeof(struct MsprofGeOptions);
     if (data == nullptr || len != structLen) {
         MSPROF_LOGE("MsprofInitGeOptions input arguments is invalid, len:%u bytes, structLen:%u bytes", len, structLen);
-        MSPROF_INNER_ERROR("EK9999", "Failed to parse param from ge options, input len %u bytes, expect %u bytes.",
-            len, structLen);
+        MSPROF_INNER_ERROR("EK9999", "Params created by ge can not be analyzed by "
+            "prof shared library in runtime.");
         return MSPROF_ERROR_CONFIG_INVALID;
     }
     std::lock_guard<std::mutex> lk(mtx_);
@@ -1920,7 +1914,8 @@ int32_t ProfAclMgr::MsprofInitAclEnv(const std::string &envValue)
     }
     if (!params_->FromString(envValue)) {
         MSPROF_LOGE("ProfileParams Parse Failed %s", envValue.c_str());
-        MSPROF_INNER_ERROR("EK9999", "ProfileParams Parse Failed %s", envValue.c_str());
+        MSPROF_INNER_ERROR("EK9999", "Params created by msprof in oam-tools can not be analyzed by "
+            "prof shared library in runtime.");
         return MSPROF_ERROR;
     }
     params_->host_sys_pid = Utils::GetPid();
@@ -1942,7 +1937,6 @@ int32_t ProfAclMgr::MsprofInitAclEnv(const std::string &envValue)
     baseDir_ = Utils::CreateProfDir(0);
     if (!ParamValidation::instance()->CheckStorageLimit(params_)) {
         MSPROF_LOGE("storage_limit para is invalid");
-        MSPROF_INNER_ERROR("EK9999", "storage_limit para is invalid");
         return MSPROF_ERROR_CONFIG_INVALID;
     }
     storageLimit_ = params_->storageLimit;
@@ -1968,7 +1962,6 @@ int32_t ProfAclMgr::MsprofHelperParamConstruct(const std::string &msprofPath, co
     baseDir_ = Utils::CreateProfDir(0);
     if (!ParamValidation::instance()->CheckStorageLimit(params_)) {
         MSPROF_LOGE("storage_limit para is invalid");
-        MSPROF_INNER_ERROR("EK9999", "storage_limit para is invalid");
         return MSPROF_ERROR_CONFIG_INVALID;
     }
     storageLimit_ = params_->storageLimit;
@@ -1981,8 +1974,6 @@ int32_t ProfAclMgr::MsprofInitHelper(VOID_PTR data, uint32_t len)
     uint32_t structLen = sizeof(struct MsprofCommandHandleParams);
     if (data == nullptr || len != structLen) {
         MSPROF_LOGE("MsprofInitHelper input arguments is invalid, len:%u bytes, structLen:%u bytes", len, structLen);
-        MSPROF_INNER_ERROR("EK9999", "MsprofInitHelper input arguments is invalid, len:%u bytes, structLen:%u bytes",
-            len, structLen);
         return MSPROF_ERROR_CONFIG_INVALID;
     }
     std::lock_guard<std::mutex> lk(mtx_);
@@ -2028,7 +2019,6 @@ int32_t ProfAclMgr::MsprofPureCpuParamConstruct(std::string &msprofPath, const s
     baseDir_ = Utils::CreateProfDir(0);
     if (!ParamValidation::instance()->CheckStorageLimit(params_)) {
         MSPROF_LOGE("storage_limit para is invalid");
-        MSPROF_INNER_ERROR("EK9999", "storage_limit para is invalid");
         return MSPROF_ERROR_CONFIG_INVALID;
     }
     storageLimit_ = params_->storageLimit;
@@ -2053,8 +2043,6 @@ int32_t ProfAclMgr::MsprofInitPureCpu(VOID_PTR data, uint32_t len)
     uint32_t structLen = sizeof(struct MsprofCommandHandleParams);
     if (data == nullptr || len != structLen) {
         MSPROF_LOGE("MsprofInitPureCpu input arguments is invalid, len:%u bytes, structLen:%u bytes", len, structLen);
-        MSPROF_INNER_ERROR("EK9999", "MsprofInitPureCpu input arguments is invalid, len:%u bytes, structLen:%u bytes",
-            len, structLen);
         return MSPROF_ERROR_CONFIG_INVALID;
     }
     std::lock_guard<std::mutex> lk(mtx_);
@@ -2255,7 +2243,6 @@ int32_t ProfAclMgr::MsprofSetDeviceImpl(uint32_t devId)
     ret = ProfStartAscendProfHalTask(dataTypeConfig_, 1, devIdList);
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to start ascendprofhal task");
-        MSPROF_INNER_ERROR("EK9999", "Failed to start ascendprofhal task");
     }
     return ret;
 }
@@ -2726,7 +2713,6 @@ int32_t ProfAclMgr::PrepareStartAclSubscribe(const MsprofConfig *config)
     ret = HashData::instance()->Init();
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("HashData init failed in aclprofModelSubscribe");
-        MSPROF_INNER_ERROR("EK9999", "HashData init failed in aclprofModelSubscribe");
         return ACL_ERROR_PROFILING_FAILURE;
     }
     return ACL_SUCCESS;

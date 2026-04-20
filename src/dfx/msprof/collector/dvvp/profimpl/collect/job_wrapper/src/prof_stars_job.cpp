@@ -242,7 +242,6 @@ int32_t ProfFftsProfileJob::Uninit()
     const int32_t ret = DrvStop(collectionJobCfg_->comParams->devId, channelId_);
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("[ProfFftsProfileJob]Uninit failed, ret:%d", ret);
-        MSPROF_INNER_ERROR("EK9999", "Uninit failed, ret:%d", ret);
     }
     RemoveReader(collectionJobCfg_->comParams->params->job_id, collectionJobCfg_->comParams->devId, channelId_);
     collectionJobCfg_->jobParams.events.reset();

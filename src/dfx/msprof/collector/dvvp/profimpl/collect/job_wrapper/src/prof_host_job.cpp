@@ -75,7 +75,6 @@ int32_t ProfHostDataBase::Init(const SHARED_PTR_ALIA<CollectionJobCfg> cfg)
     analysis::dvvp::transport::UploaderMgr::instance()->GetUploader(cfg->comParams->params->job_id, upLoader_);
     if (upLoader_ == nullptr) {
         MSPROF_LOGE("Failed to get host upLoader, job_id=%s", cfg->comParams->params->job_id.c_str());
-        MSPROF_INNER_ERROR("EK9999", "Failed to get host upLoader, job_id=%s", cfg->comParams->params->job_id.c_str());
         return PROFILING_FAILED;
     }
     // default 20ms collecttion interval
@@ -331,7 +330,6 @@ int32_t ProfHostSysCallsJob::Uninit()
     MSPROF_LOGI("Start ProfHostSysCallsJob Uninit");
     if (profHostService_ == nullptr) {
         MSPROF_LOGE("ProfHostSysCallsJob profHostService_ is null");
-        MSPROF_INNER_ERROR("EK9999", "ProfHostSysCallsJob profHostService_ is null");
         return PROFILING_FAILED;
     }
     profHostService_->WakeupTimeoutEnd();
@@ -386,7 +384,6 @@ int32_t ProfHostPthreadJob::Uninit()
     MSPROF_LOGI("Start ProfHostPthreadJob Uninit");
     if (profHostService_ == nullptr) {
         MSPROF_LOGE("ProfHostPthreadJob profHostService_ is null");
-        MSPROF_INNER_ERROR("EK9999", "ProfHostPthreadJob profHostService_ is null");
         return PROFILING_FAILED;
     }
     profHostService_->WakeupTimeoutEnd();
@@ -441,7 +438,6 @@ int32_t ProfHostDiskJob::Uninit()
     MSPROF_LOGI("Start ProfHostDiskJob Uninit");
     if (profHostService_ == nullptr) {
         MSPROF_LOGE("ProfHostDiskJob profHostService_ is null");
-        MSPROF_INNER_ERROR("EK9999", "ProfHostDiskJob profHostService_ is null");
         return PROFILING_FAILED;
     }
     profHostService_->WakeupTimeoutEnd();
@@ -485,7 +481,6 @@ int32_t ProfHostService::Process()
     int32_t ret = GetCmdStr(hostSysPid, profHostCmd);
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("Get profHostCmd failed,toolName:%s", toolName_.c_str());
-        MSPROF_INNER_ERROR("EK9999", "Get profHostCmd failed,toolName:%s", toolName_.c_str());
         return PROFILING_FAILED;
     }
     if (profHostCmd.size() > 0) {
@@ -493,7 +488,6 @@ int32_t ProfHostService::Process()
         std::vector<std::string> params = analysis::dvvp::common::utils::Utils::Split(profHostCmd.c_str());
         if (params.empty()) {
             MSPROF_LOGE("profHostCmd:%s empty", toolName_.c_str());
-            MSPROF_INNER_ERROR("EK9999", "profHostCmd:%s empty", toolName_.c_str());
             return PROFILING_FAILED;
         }
         std::string cmd = params[0];
@@ -594,7 +588,6 @@ int32_t ProfHostService::GetCollectSysCallsCmd(int32_t pid, std::string &profHos
 {
     if (pid < 0) {
         MSPROF_LOGE("ProfHostSysCallsJob pid: %d is invalid.", pid);
-        MSPROF_INNER_ERROR("EK9999", "ProfHostSysCallsJob pid: %d is invalid.", pid);
         return PROFILING_FAILED;
     }
 
@@ -613,7 +606,6 @@ int32_t ProfHostService::GetCollectPthreadsCmd(int32_t pid, std::string &profHos
 {
     if (pid < 0) {
         MSPROF_LOGE("ProfHostPthreadJob pid: %d is invalid.", pid);
-        MSPROF_INNER_ERROR("EK9999", "ProfHostPthreadJob pid: %d is invalid.", pid);
         return PROFILING_FAILED;
     }
 
@@ -632,7 +624,6 @@ int32_t ProfHostService::GetCollectIOTopCmd(int32_t pid, std::string &profHostCm
 {
     if (pid < 0) {
         MSPROF_LOGE("ProfHostDiskJob pid: %d is invalid.", pid);
-        MSPROF_INNER_ERROR("EK9999", "ProfHostDiskJob pid: %d is invalid.", pid);
         return PROFILING_FAILED;
     }
     std::stringstream ssPerfHostCmd;
@@ -669,7 +660,6 @@ int32_t ProfHostService::Start()
     MSPROF_LOGI("Start ProfHostService begin, toolName:%s", toolName_.c_str());
     if (!isStarted_) {
         MSPROF_LOGE("ProfHostService not started, toolName:%s", toolName_.c_str());
-        MSPROF_INNER_ERROR("EK9999", "ProfHostService not started, toolName:%s", toolName_.c_str());
         return PROFILING_FAILED;
     }
     std::string threadName = "MSVP_PORF_HOST_TOOL_TIMER";
@@ -678,7 +668,6 @@ int32_t ProfHostService::Start()
     if (ret != PROFILING_SUCCESS) {
         isStarted_ = false;
         MSPROF_LOGE("Thread start failed, toolName:%s", toolName_.c_str());
-        MSPROF_INNER_ERROR("EK9999", "Thread start failed, toolName:%s", toolName_.c_str());
         return PROFILING_FAILED;
     }
 
@@ -691,7 +680,6 @@ int32_t ProfHostService::Stop()
     MSPROF_LOGI("Stop ProfHostService begin, toolName:%s", toolName_.c_str());
     if (!isStarted_) {
         MSPROF_LOGE("ProfHostService not started, toolName:%s", toolName_.c_str());
-        MSPROF_INNER_ERROR("EK9999", "ProfHostService not started, toolName:%s", toolName_.c_str());
         return PROFILING_FAILED;
     }
     isStarted_ = false;
@@ -699,7 +687,6 @@ int32_t ProfHostService::Stop()
     int32_t ret = analysis::dvvp::common::thread::Thread::Stop();
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("Thread stop failed, toolName:%s", toolName_.c_str());
-        MSPROF_INNER_ERROR("EK9999", "Thread stop failed, toolName:%s", toolName_.c_str());
         return PROFILING_FAILED;
     }
     MSPROF_LOGI("Stop ProfHostService success, toolName:%s", toolName_.c_str());

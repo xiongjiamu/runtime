@@ -213,7 +213,6 @@ void ChannelReader::UploadData()
     int32_t ret = UploaderMgr::instance()->UploadData(jobCtx_->job_id, fileChunkReq);
     if (ret == PROFILING_FAILED) {
         MSPROF_LOGE("Upload data failed, jobId: %s", jobCtx_->job_id.c_str());
-        MSPROF_INNER_ERROR("EK9999", "Upload data failed, jobId: %s", jobCtx_->job_id.c_str());
     } else if (ret == PROFILING_IN_WARMUP) {
         warmupSize_ += static_cast<long long>(dataSize_);
     }
