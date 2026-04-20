@@ -92,7 +92,6 @@ target_link_libraries(acl_rt_impl PRIVATE
     unified_dlog
     profapi_share
     platform
-    ascend_dump
     json
     error_manager
     -Wl,--as-needed
