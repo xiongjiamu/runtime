@@ -425,6 +425,7 @@ public:
     rtError_t UnifiedKernelRegister();
     rtError_t RegisterAllKernelCommon(void);
     std::string AdjustKernelName(const std::string kernelName) const;
+    bool IsKernelMatch(const char_t *kernelName, const char_t *tripKernelName) const;
 
     bool IsMetaFlagSupprotFfts() const
     {
