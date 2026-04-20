@@ -11,19 +11,21 @@
 #include "runtime/base.h"
 #include "dump_common.h"
 #include "register_config.h"
+#include "acc_error_info.h"
+#include "adump_dsmi.h"
 
 namespace Adx {
 
 const std::vector<RegisterTable>& RegisterInterface::GetRegisterTable(RegisterType type) const
 {
     static std::vector<RegisterTable> defaultTables = {};
-    return registerTableMap_.find(type) != registerTableMap_.end() ? registerTableMap_.at(type): defaultTables;
+    return registerTableMap_.find(type) != registerTableMap_.end() ? registerTableMap_.at(type) : defaultTables;
 }
 
 const std::vector<RegisterType>& RegisterInterface::GetRegisterTypes(uint8_t coreType) const
 {
     static std::vector<RegisterType> defaultTypes = {};
-    return registerTypeMap_.find(coreType) != registerTypeMap_.end() ? registerTypeMap_.at(coreType): defaultTypes;
+    return registerTypeMap_.find(coreType) != registerTypeMap_.end() ? registerTypeMap_.at(coreType) : defaultTypes;
 }
 
 const std::vector<ErrorRegisterTable>& RegisterInterface::GetErrorRegisterTable() const
@@ -33,50 +35,45 @@ const std::vector<ErrorRegisterTable>& RegisterInterface::GetErrorRegisterTable(
 
 CloudV2Register::CloudV2Register()
 {
-    registerTableMap_ = {
-        {RegisterType::SU, {{GetAddr(0, 0), 32, 8},           // GPR0 - GPR31
-                            {GetAddr(0, 64), 1, 8},           // PC
-                            {GetAddr(0, 66), 8, 8},           // 66-73
-                            {GetAddr(0, 75), 4, 8},           // 75-78
-                            {GetAddr(0, 128), 12, 8}}},       // 128-139
-        {RegisterType::VEC, {{GetAddr(256, 0), 2, 16},        // MASK CMPMASK
-                             {GetAddr(256, 2), 14, 8},        // 2-15
-                             {GetAddr(257, 0), 8, 16}}},      // VARF0 - VARF7
-        {RegisterType::MTE, {{GetAddr(515, 0), 17, 8},        // 0-16
-                             {GetAddr(515, 23), 25, 8}}},     // AIPP_SPR_0 - AIPP_SPR_24
-        {RegisterType::CUBE, {{GetAddr(768, 0), 1, 8},        // LOW_PRE_TBL
-                              {GetAddr(768, 0x2000), 1, 8},   // SMASK_INDEX
-                              {GetAddr(768, 0x4000), 1, 8}}}, // FIXP_PRE_BUF
-    };
-    registerTypeMap_  = {
-        {CORE_TYPE_AIC, {RegisterType::SU, RegisterType::MTE, RegisterType::CUBE, RegisterType::BIU}},
-        {CORE_TYPE_AIV, {RegisterType::SU, RegisterType::VEC, RegisterType::BIU}}
-    };
-    ErrorRegisterMap_ = {
-        {RT_V100_AIC_ERR_0, 0x00000700, 4, "AIC_ERROR_0"},
-        {RT_V100_AIC_ERR_1, 0x00000704, 4, "AIC_ERROR_1"},
-        {RT_V100_AIC_ERR_2, 0x00000760, 4, "AIC_ERROR_2"},
-        {RT_V100_AIC_ERR_3, 0x00000764, 4, "AIC_ERROR_3"},
-        {RT_V100_AIC_ERR_4, 0x00000780, 4, "AIC_ERROR_4"},
-        {RT_V100_AIC_ERR_5, 0x00000790, 4, "AIC_ERROR_5"},
-        {RT_V100_BIU_ERR_0, 0x00000710, 4, "BIU_ERR_INFO_0"},
-        {RT_V100_BIU_ERR_1, 0x00000714, 4, "BIU_ERR_INFO_1"},
-        {RT_V100_CCU_ERR_0, 0x00000718, 4, "CCU_ERR_INFO_0"},
-        {RT_V100_CCU_ERR_1, 0x0000071C, 4, "CCU_ERR_INFO_1"},
-        {RT_V100_IFU_ERR_0, 0x00000728, 4, "IFU_ERR_INFO_0"},
-        {RT_V100_IFU_ERR_1, 0x0000072C, 4, "IFU_ERR_INFO_1"},
-        {RT_V100_MTE_ERR_0, 0x00000730, 4, "MTE_ERR_INFO_0"},
-        {RT_V100_MTE_ERR_1, 0x00000734, 4, "MTE_ERR_INFO_1"},
-        {RT_V100_VEC_ERR_0, 0x00000738, 4, "VEC_ERR_INFO_0"},
-        {RT_V100_VEC_ERR_1, 0x0000073C, 4, "VEC_ERR_INFO_1"},
-        {RT_V100_FIXP_ERR_0, 0x0000078C, 4, "FIXP_ERR_INFO_0"},
-        {RT_V100_FIXP_ERR_1, 0x000007C8, 4, "FIXP_ERR_INFO_1"},
-        {RT_V100_CUBE_ERR_0, 0x00000720, 4, "CUBE_ERR_INFO"},
-    };
+ 	registerTableMap_ = {
+ 	    {RegisterType::SU,
+ 	        {{GetAddr(0, 0), 32, 8},     // GPR0 - GPR31
+ 	         {GetAddr(0, 64), 1, 8},     // PC
+ 	         {GetAddr(0, 66), 8, 8},     // 66-73
+ 	         {GetAddr(0, 75), 4, 8},     // 75-78
+ 	         {GetAddr(0, 128), 12, 8}}}, // 128-139
+ 	    {RegisterType::VEC,
+ 	        {{GetAddr(256, 0), 2, 16},   // MASK CMPMASK
+ 	         {GetAddr(256, 2), 14, 8},   // 2-15
+ 	         {GetAddr(257, 0), 8, 16}}}, // VARF0 - VARF7
+ 	    {RegisterType::MTE,
+ 	        {{GetAddr(515, 0), 17, 8},    // 0-16
+ 	         {GetAddr(515, 23), 25, 8}}}, // AIPP_SPR_0 - AIPP_SPR_24
+ 	    {RegisterType::CUBE,
+ 	        {{GetAddr(768, 0), 1, 8},        // LOW_PRE_TBL
+ 	         {GetAddr(768, 0x2000), 1, 8},   // SMASK_INDEX
+ 	         {GetAddr(768, 0x4000), 1, 8}}}, // FIXP_PRE_BUF
+ 	     };
+ 	registerTypeMap_ = {
+ 	    {CORE_TYPE_AIC, {RegisterType::SU, RegisterType::MTE, RegisterType::CUBE, RegisterType::BIU}},
+ 	    {CORE_TYPE_AIV, {RegisterType::SU, RegisterType::VEC, RegisterType::BIU}}};  
+ 	ErrorRegisterMap_ = {
+ 	    {RT_V100_AIC_ERR_0, 0x00000700, 4, "AIC_ERROR_0"},      {RT_V100_AIC_ERR_1, 0x00000704, 4, "AIC_ERROR_1"},
+ 	    {RT_V100_AIC_ERR_2, 0x00000760, 4, "AIC_ERROR_2"},      {RT_V100_AIC_ERR_3, 0x00000764, 4, "AIC_ERROR_3"},
+ 	    {RT_V100_AIC_ERR_4, 0x00000780, 4, "AIC_ERROR_4"},      {RT_V100_AIC_ERR_5, 0x00000790, 4, "AIC_ERROR_5"},
+ 	    {RT_V100_BIU_ERR_0, 0x00000710, 4, "BIU_ERR_INFO_0"},   {RT_V100_BIU_ERR_1, 0x00000714, 4, "BIU_ERR_INFO_1"},
+ 	    {RT_V100_CCU_ERR_0, 0x00000718, 4, "CCU_ERR_INFO_0"},   {RT_V100_CCU_ERR_1, 0x0000071C, 4, "CCU_ERR_INFO_1"},
+ 	    {RT_V100_IFU_ERR_0, 0x00000728, 4, "IFU_ERR_INFO_0"},   {RT_V100_IFU_ERR_1, 0x0000072C, 4, "IFU_ERR_INFO_1"},
+ 	    {RT_V100_MTE_ERR_0, 0x00000730, 4, "MTE_ERR_INFO_0"},   {RT_V100_MTE_ERR_1, 0x00000734, 4, "MTE_ERR_INFO_1"},
+ 	    {RT_V100_VEC_ERR_0, 0x00000738, 4, "VEC_ERR_INFO_0"},   {RT_V100_VEC_ERR_1, 0x0000073C, 4, "VEC_ERR_INFO_1"},
+ 	    {RT_V100_FIXP_ERR_0, 0x0000078C, 4, "FIXP_ERR_INFO_0"}, {RT_V100_FIXP_ERR_1, 0x000007C8, 4, "FIXP_ERR_INFO_1"},
+ 	    {RT_V100_CUBE_ERR_0, 0x00000720, 4, "CUBE_ERR_INFO"},
+ 	};
 }
 
-uint64_t CloudV2Register::GetAddr(uint64_t regAddrHigh, uint64_t regAddrLow) const {
-    return (regAddrHigh << HIGH_ADDR_SHIFT) | regAddrLow;
+uint64_t CloudV2Register::GetAddr(uint64_t regAddrHigh, uint64_t regAddrLow) const
+{
+ 	return (regAddrHigh << HIGH_ADDR_SHIFT) | regAddrLow;
 }
 
 CloudV4Register::CloudV4Register()
@@ -314,17 +311,37 @@ void CloudV4Register::GenAIVOffsetAddr(){
     registerTableMap_[RegisterType::AIV] = regTab;            
 }
 
-uint64_t CloudV4Register::GetAddr(uint64_t type, uint64_t regAddrHigh, uint64_t regAddrLow) const {
+uint64_t CloudV4Register::GetAddr(uint64_t type, uint64_t regAddrHigh, uint64_t regAddrLow) const 
+{
     return (type << MOUDLE_TYPE_SHIFT) | (regAddrHigh << HIGH_ADDR_SHIFT) | regAddrLow;
 }
 
-void CloudV4Register::GenAddrByStep(RegisterType regType, const std::vector<RegisterStepTable> &regStepTab){
-    for (const auto &stepTable: regStepTab){
+void CloudV4Register::GenAddrByStep(RegisterType regType, const std::vector<RegisterStepTable>& regStepTab)
+{
+    for (const auto& stepTable : regStepTab) {
         uint64_t curStartAddr = stepTable.startAddr;
-        for (uint32_t i = 0; i < stepTable.num; i++){
-            registerTableMap_[regType].emplace_back(curStartAddr, 1, stepTable.byteWith);
+        for (uint32_t i = 0; i < stepTable.num; i++) {
+            registerTableMap_[regType].emplace_back(curStartAddr, 1, stepTable.byteWidth);
             curStartAddr += stepTable.step;
         }
+    }
+}
+
+void RegisterManager::CreateRegister()
+{
+    uint32_t type = 0;
+    if (!AdumpDsmi::DrvGetPlatformType(type)) {
+        return;
+    }
+    switch (static_cast<PlatformType>(type)) {
+        case PlatformType::CHIP_CLOUD_V2:
+            register_ = std::make_shared<CloudV2Register>();
+            break;
+        case PlatformType::CHIP_CLOUD_V4:
+            register_ = std::make_shared<CloudV4Register>();
+            break;
+        default:
+            break;
     }
 }
 
