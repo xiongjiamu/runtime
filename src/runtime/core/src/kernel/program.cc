@@ -259,7 +259,8 @@ rtError_t Program::ArrayInsert(const int32_t insertIndex, const uint64_t tilingK
         const errno_t ret = memmove_s(KernelTable_ + insertIndex + 1, copySize, KernelTable_ + insertIndex, copySize);
 
         COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE,
-            "Call memmove_s failed, copy size is %u", copySize);
+            "Failed to call memmove_s to move kernel table, dest=%p, destsz=%u, src=%p, count=%u, retCode=%d",
+            KernelTable_ + insertIndex + 1, copySize, KernelTable_ + insertIndex, copySize, ret);
     }
 
     KernelTable_[insertIndex].TilingKey = tilingKey;
