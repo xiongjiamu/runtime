@@ -32,7 +32,8 @@ set(runtimeut_common_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/task_info/reduce_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cond_op/cond_op_label_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cond_op/cond_op_stream_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/profiling_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/profiling/profiling_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/profiling/profiling_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/dump/dump_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/dump/dump_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/stream/stream_task.cc
@@ -79,6 +80,7 @@ set(runtimeut_src_api_list
     ${TOP_DIR}/src/runtime/api/api_c_event.cc
     ${TOP_DIR}/src/runtime/api/api_c_mbuf.cc
     ${TOP_DIR}/src/runtime/api/inner.cc
+    ${TOP_DIR}/src/runtime/api/api_handle_guard.cc
     ${TOP_DIR}/src/runtime/api/api_global_err.cc
     ${TOP_DIR}/src/runtime/api/api_c_soc.cc
     ${TOP_DIR}/src/runtime/api/api_c_dqs.cc
@@ -183,6 +185,7 @@ set(runtimeut_src_common_list
     ${TOP_DIR}/src/runtime/core/src/common/rt_log.cc
     ${TOP_DIR}/src/runtime/core/src/common/dev_info_manage.cc
     ${TOP_DIR}/src/runtime/core/src/common/global_state_manager.cc
+    ${TOP_DIR}/src/runtime/core/src/common/runtime_handle_guard.cc
     ${TOP_DIR}/src/runtime/core/src/common/register_memory.cc
 )
 
@@ -459,6 +462,7 @@ set(RUNTIME_TEST_INC_DIR_COMMON
     ${TOP_DIR}/metadef/inc/external
     ${TOP_DIR}/pkg_inc/aicpu_sched/common
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/
+    ${TOP_DIR}/tests/ut/runtime/runtime/test/common
     ${TOP_DIR}/include
     ${TOP_DIR}/pkg_inc/tsd
     ${TOP_DIR}/pkg_inc/trace
@@ -667,6 +671,7 @@ add_executable(runtime_utest_api_910B
     rt_utest_uvm.cc
     rt_utest_api_soma.cc
     rt_utest_soma.cc
+    rt_utest_api_impl_task_source.cc
 )
 
 target_include_directories(runtime_utest_api_910B PRIVATE

@@ -23,6 +23,11 @@ enum TaskUpdateFlag : uint8_t {
     RT_TASK_DISABLE
 };
 
+enum TaskOwner : uint8_t {
+    RT_TASK_USER,
+    RT_TASK_INNER,
+};
+
 /**
  * @ingroup
  * @brief the struct define of task
@@ -59,7 +64,8 @@ typedef struct tagTaskInfoStru {
     uint8_t isRingbufferGet : 1;
     uint8_t isUpdateSinkSqe : 1;
     uint8_t isNoRingbuffer : 1;
-    uint8_t resv : 5;
+    uint8_t taskOwner : 1; // 默认是user，使用此标记需关注其实际值
+    uint8_t resv : 4;
     uint8_t sqeNum : 7;
     uint8_t needPostProc : 1;
     /*-------------------------tmp begine---------------------------------------*/
@@ -275,17 +281,6 @@ rtError_t MaintenanceTaskInit(TaskInfo * const taskInfo, const MtType type, cons
                               bool flag, const uint32_t idType = UINT32_MAX);
 rtError_t CreateL2AddrTaskInit(TaskInfo * const taskInfo, const uint64_t ptePtrAddr);
 rtError_t KernelFusionTaskInit(TaskInfo * const taskInfo, const FusionFlag fusFlag);
-rtError_t DynamicProfilingEnableTaskInit(TaskInfo * const taskInfo, const uint64_t processId,
-    const rtProfCfg_t *const profCfg);
-rtError_t DynamicProfilingDisableTaskInit(TaskInfo * const taskInfo, const uint64_t processId,
-    const rtProfCfg_t *const profCfg);
-rtError_t ProfilingEnableTaskInit(TaskInfo * const taskInfo, const uint64_t processId,
-    const rtProfCfg_t *const profCfg);
-rtError_t ProfilingDisableTaskInit(TaskInfo * const taskInfo, const uint64_t processId,
-    const rtProfCfg_t *const profCfg);
-rtError_t OnlineProfEnableTaskInit(TaskInfo * const taskInfo, const uint64_t onlineProfilingAddr);
-rtError_t OnlineProfDisableTaskInit(TaskInfo * const taskInfo, const uint64_t onlineProfilingAddr);
-rtError_t AdcProfTaskInit(TaskInfo * const taskInfo, const uint64_t address, const uint32_t len);
 rtError_t PCTraceTaskInit(TaskInfo * const taskInfo, const uint16_t enableTaskIndex,
                           const uint16_t coreDims, std::shared_ptr<PCTrace> pcTracePtr);
 rtError_t ModelMaintainceTaskInit(TaskInfo * const taskInfo, const MmtType mType,
@@ -341,8 +336,6 @@ rtError_t LabelSetTaskInit(TaskInfo* taskInfo, const uint16_t labelIndex, void *
 rtError_t LabelSwitchTaskInit(TaskInfo* taskInfo, const void *const ptr, const rtCondition_t cond,
     const uint32_t val, const uint16_t labelId);
 rtError_t LabelGotoTaskInit(TaskInfo* taskInfo, const uint16_t lblId);
-rtError_t ProfilerTraceTaskInit(TaskInfo* taskInfo, const uint64_t id, const bool notifyFlag, const uint32_t flags);
-rtError_t ProfilerTraceExTaskInit(TaskInfo* taskInfo, const uint64_t id, const uint64_t mdlId, const uint16_t tag);
 rtError_t AicpuInfoLoadTaskInit(TaskInfo* taskInfo, const void *const aicpuInfo, const uint32_t len);
 rtError_t TimeoutSetTaskInit(TaskInfo* taskInfo, const rtTaskTimeoutType_t type, const uint32_t timeout);
 rtError_t GetDevMsgTaskInit(TaskInfo* taskInfo, const void *const devMemAddr,
@@ -413,6 +406,7 @@ void ReportErrorInfoForModelExecuteTask(TaskInfo * const taskInfo, const uint32_
 void ReportModelEndGraphErrorForNotifyWaitTask(TaskInfo *taskInfo, const uint32_t devId);
 bool IsDvppTask(const uint16_t sqeType);
 uint32_t GetProfTaskId(const TaskInfo * const taskInfo);
+uint32_t GetTaskId(const TaskInfo* const taskInfo);
 int32_t GetTaskIdBitWidth();
 const char_t* TaskIdDesc();
 const char_t* TaskIdCamelbackNaming();

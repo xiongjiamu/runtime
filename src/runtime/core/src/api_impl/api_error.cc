@@ -3776,9 +3776,9 @@ rtError_t ApiErrorDecorator::LabelGotoEx(Label * const lbl, Stream * const stm)
 rtError_t ApiErrorDecorator::LabelListCpy(Label ** const lbl, const uint32_t labelNumber, void * const dst,
     const uint32_t dstMax)
 {
+    ZERO_RETURN_AND_MSG_OUTER(labelNumber);
     NULL_PTR_RETURN_MSG_OUTER(lbl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
-    ZERO_RETURN_AND_MSG_OUTER(labelNumber);
 
     const uint64_t labelSize = sizeof(rtLabelDevInfo) * labelNumber;
     COND_RETURN_OUT_ERROR_MSG_CALL(labelSize != static_cast<uint64_t>(dstMax), RT_ERROR_INVALID_VALUE,
@@ -3805,8 +3805,6 @@ rtError_t ApiErrorDecorator::LabelSwitchListCreate(Label ** const labels, const 
 {
     NULL_PTR_RETURN_MSG_OUTER(labels, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(labelList, RT_ERROR_INVALID_VALUE);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((num == 0U) || (num > static_cast<size_t>(MAX_UINT16_NUM))), RT_ERROR_INVALID_VALUE, 
-        num, "(0, " + std::to_string(MAX_UINT16_NUM) + "]");
     return impl_->LabelSwitchListCreate(labels, num, labelList);
 }
 
@@ -6159,6 +6157,20 @@ rtError_t ApiErrorDecorator::CacheLastTaskOpInfo(const void * const infoPtr, con
 	COND_RETURN_AND_MSG_OUTER_WITH_PARAM((infoSize == 0U || infoSize > MAX_SHAPE_INFO_SIZE), RT_ERROR_INVALID_VALUE, 
         infoSize, "(0, " + std::to_string(MAX_SHAPE_INFO_SIZE) + "]");
     return impl_->CacheLastTaskOpInfo(infoPtr, infoSize);
+}
+
+rtError_t ApiErrorDecorator::CacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize)
+{
+    NULL_PTR_RETURN_MSG_OUTER(extendInfoPtr, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((infoSize == 0U), RT_ERROR_INVALID_VALUE, infoSize, "not equal to 0");
+    constexpr size_t maxExtendInfoSize = 4096U;
+    if (infoSize > maxExtendInfoSize) {
+        RT_LOG(
+            RT_LOG_WARNING, "extend info size=%zu exceeds max size=%zu, only the first %zu bytes will be cached.",
+            infoSize, maxExtendInfoSize, maxExtendInfoSize);
+    }
+    const size_t validSize = (infoSize > maxExtendInfoSize) ? maxExtendInfoSize : infoSize;
+    return impl_->CacheLastTaskExtendInfo(extendInfoPtr, validSize);
 }
 
 rtError_t ApiErrorDecorator::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue)

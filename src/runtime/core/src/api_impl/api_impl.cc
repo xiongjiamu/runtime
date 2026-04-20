@@ -11,6 +11,7 @@
 #include "internal_error_define.hpp"
 #include "label_c.hpp"
 #include "dvpp_c.hpp"
+#include "spec/base_info.hpp"
 #include "stars_common_task.h"
 #include "cmo_barrier_c.hpp"
 #include "api_impl.hpp"
@@ -3207,10 +3208,13 @@ rtError_t ApiImpl::GetDevice(int32_t * const devId)
     }
     const ContextProtect cp(curCtx);
 
-    uint32_t deviceId;
-    const uint32_t drvDeviceId = curCtx->Device_()->Id_();
-    rtError_t error = rtInstance->GetUserDevIdByDeviceId(drvDeviceId, &deviceId);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get drvDeviceId:%u is err:%#x", drvDeviceId, static_cast<uint32_t>(error));
+    uint32_t deviceId = curCtx->UserDeviceId();
+    rtError_t error = RT_ERROR_NONE;
+    COND_PROC(deviceId == MAX_UINT32_NUM,
+        error = rtInstance->GetUserDevIdByDeviceId(curCtx->Device_()->Id_(), &deviceId));
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get drvDeviceId:%u is err:%#x",
+        curCtx->Device_()->Id_(), static_cast<uint32_t>(error));
+
     *devId = static_cast<int32_t>(deviceId);
 
     return RT_ERROR_NONE;
@@ -4199,6 +4203,35 @@ rtError_t ApiImpl::ModelSetSchGroupId(Model * const mdl, const int16_t schGrpId)
         "SetSchGroupId failed, model is not in current ctx.");
     mdl->SetSchGroupId(schGrpId);
     return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::CacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize)
+{
+    const uint32_t lastStreamId = InnerThreadLocalContainer::GetLastStreamId();
+    RT_LOG(RT_LOG_DEBUG, "CacheLastTaskExtendInfo Received data: infoSize=%zu, stream_id=%u", infoSize, lastStreamId);
+
+    Context* const curContext = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curContext, RT_ERROR_CONTEXT_NULL);
+
+    Device* const dev = curContext->Device_();
+    StreamSqCqManage* const streamSqCqManagePtr = dev->GetStreamSqCqManage();
+    NULL_PTR_RETURN_MSG_OUTER(streamSqCqManagePtr, RT_ERROR_INVALID_VALUE);
+
+    Stream* stm = nullptr;
+    rtError_t error = streamSqCqManagePtr->GetStreamById(lastStreamId, &stm);
+    COND_RETURN_ERROR_MSG_INNER(
+        ((error != RT_ERROR_NONE) || (stm == nullptr)), error,
+        "Query stream failed, dev_id=%u, stream_id=%u, retCode=%#x.", dev->Id_(), lastStreamId,
+        static_cast<uint32_t>(error));
+
+    COND_RETURN_ERROR_MSG_INNER(
+        stm->Context_() != curContext, RT_ERROR_STREAM_CONTEXT, "Stream is not in current ctx, stream_id=%u.",
+        lastStreamId);
+
+    Model* model = stm->Model_();
+    NULL_PTR_RETURN_MSG_OUTER(model, RT_ERROR_MODEL_NULL);
+
+    return model->CacheLastTaskExtendInfo(stm, extendInfoPtr, infoSize);
 }
 
 rtError_t ApiImpl::GetModelTaskUpdateIsSupport(const int32_t deviceId, int32_t * const val)
@@ -8475,6 +8508,7 @@ rtError_t ApiImpl::StarsLaunchEventProc(Stream * const stm, const rtCallback_t c
     Event *curEvent = nullptr;
     ret = CallbackLaunchWithEvent(callBackFunc, fnData, stm, true, &curEvent, threadId);
     ERROR_RETURN(ret, "Call CallbackLaunch failed for block callback, ret=%#x.", ret);
+    curEvent->SetEventOwner(EventOwner::EVENT_INNER);
     ret = stm->WaitEvent(curEvent, 0U);
     ERROR_RETURN(ret, "Call WaitEvent failed for block callback, ret=%#x.", ret);
     ret = curEvent->Reset(stm);
@@ -8583,6 +8617,10 @@ rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute
             RT_LOG(RT_LOG_DEBUG, "mixType=%u, ratio[0]=%u, ratio[1]=%u.", mixType, ratio[0], ratio[1]);
             break;
         }
+        case RT_FUNCTION_ATTR_KERNEL_SCHED_MODE: {
+            *attrValue = static_cast<int64_t>(kernel->GetSchedMode());
+            break;
+        }
         default: {
             RT_LOG(RT_LOG_WARNING, "Invalid attrType attrType=%d", attrType);
             break;
@@ -8683,6 +8721,13 @@ rtError_t ApiImpl::TaskGetParams(rtTask_t task, rtTaskParams* const params)
     rtError_t error = CheckCaptureModelSupportSoftwareSq(stm->Device_());
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
+    if (taskInfo->taskOwner == static_cast<uint8_t>(TaskOwner::RT_TASK_INNER)) {
+        RT_LOG(RT_LOG_ERROR,
+            "streamId=%d, taskId=%u, alloc taskType=%d, taskName=%s, taskOwner=%d.",
+            taskInfo->stream->Id_(), taskInfo->id, taskInfo->type, taskInfo->typeName, static_cast<int32_t>(taskInfo->taskOwner));
+        return RT_ERROR_INVALID_VALUE;
+    }
+
     (void)memset_s(params, sizeof(rtTaskParams), 0, sizeof(rtTaskParams));
     error = ConvertTaskType(taskInfo, &params->type);
     ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
@@ -8717,13 +8762,15 @@ rtError_t ApiImpl::TaskGetParams(rtTask_t task, rtTaskParams* const params)
             error = GetWaitValueTaskParams(taskInfo, params);
             break;
         default:
+            RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1017, "rtModelTaskGetParams", "task->type",
+                "The current task type RT_TASK_DEFAULT does not support obtaining of parameters."
+                " Only task types other than RT_TASK_DEFAULT supports obtaining of parameters");
             RT_LOG(
                 RT_LOG_ERROR,
                 "now this task doesn't support get params, stream_id=%d, task_id=%hu, typeName=%s, task type=%d",
                 stm->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type);
             error = RT_ERROR_INVALID_VALUE;
     }
-
     return error;
 }
 
@@ -8835,7 +8882,7 @@ rtError_t ApiImpl::TaskGetType(rtTask_t task, rtTaskType *type)
 rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
 {
     TaskInfo* const taskInfo = static_cast<TaskInfo *>(task);
- 	rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
+    rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
     ERROR_RETURN(error, "check capture model failed");
 
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(taskInfo->stream->Model_());
@@ -8852,10 +8899,12 @@ rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
     COND_RETURN_AND_MSG_OUTER((taskType == RT_TASK_DEFAULT), RT_ERROR_INVALID_VALUE,
         ErrorCode::EE1001, "current task type can not be RT_TASK_DEFAULT.");
 
-    captureModel->ClearShapeInfo(taskInfo->stream->Id_(), taskInfo->id);
+    captureModel->ClearShapeInfo(taskInfo->stream->Id_(), GetTaskId(taskInfo));
+    captureModel->ClearTaskExtendInfo(taskInfo->stream->Id_(), GetTaskId(taskInfo));
     taskInfo->updateFlag = RT_TASK_DISABLE;
-    RT_LOG(RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d",
- 	        taskInfo->stream->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type);
+    RT_LOG(
+        RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d", taskInfo->stream->Id_(),
+        GetTaskId(taskInfo), taskInfo->typeName, taskInfo->type);
     return RT_ERROR_NONE;
 }
 
