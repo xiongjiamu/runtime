@@ -162,8 +162,8 @@ std::unique_ptr<char_t[]> GetStringTableCopy(const char_t * const src, const uin
     stringTbl[size] = '\0';
     const errno_t ret = memcpy_s(stringTbl, size, src, size);
     if (ret != EOK) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Get string table copy failed, memcpy_s failed, size=%" PRIu64 ", retCode=%d",
-            size, ret);
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call memcpy_s to copy string table, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d",
+            stringTbl, size, src, size, ret);
         return nullptr;
     }
     return strTbl;
@@ -1450,7 +1450,8 @@ static int32_t GetFileHeader(rtElfData * const elfData)
     errno_t ret = memcpy_s(elfData->elf_header.e_ident, static_cast<size_t>(EI_NIDENT), elfData->obj_ptr,
         static_cast<size_t>(EI_NIDENT));
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, ELF_FAIL,
-        "Get file header failed, memcpy_s failed, size=%zu, retCode=%d!", static_cast<size_t>(EI_NIDENT), ret);
+        "Failed to call memcpy_s to copy the elf_header.e_ident, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d",
+        elfData->elf_header.e_ident, static_cast<size_t>(EI_NIDENT), elfData->obj_ptr, static_cast<size_t>(EI_NIDENT), ret);
     elfData->obj_ptr += EI_NIDENT;
 
     /* Determine how to read the rest of the header.  */
@@ -1468,7 +1469,8 @@ static int32_t GetFileHeader(rtElfData * const elfData)
         uint8_t hdr[tmpSize];
         ret = memcpy_s(&hdr[0], tmpSize, elfData->obj_ptr, tmpSize);
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, ELF_FAIL,
-            "Get file header failed, second memcpy_s failed, size=%zu, retCode=%d!", tmpSize, ret);
+            "Failed to call memcpy_s to copy elf header, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d",
+            &hdr[0], tmpSize, elfData->obj_ptr, tmpSize, ret);
         elfData->obj_ptr += tmpSize;
         elfData->elf_header.e_type = static_cast<uint16_t>(GetByte(static_cast<const uint8_t *>(&hdr[0]), 2));
         elfData->elf_header.e_machine = static_cast<uint16_t>(GetByte(static_cast<const uint8_t *>(hdr + 2), 2));
@@ -1701,7 +1703,7 @@ rtError_t GetBinaryMetaInfo(const rtElfData * const elfData, const uint16_t type
 
         const errno_t ret = memcpy_s(data[i], dataSize[i], metaInfo[i].first, metaInfo[i].second);
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, ELF_FAIL,
-            "Call memcpy_s failed, dst addr=%p, dst size=%zu, src addr=%p, src size=%u, retCode=%d!", 
+            "Failed to call memcpy_s to copy metaInfo, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d",
             data[i], dataSize[i], metaInfo[i].first, metaInfo[i].second, ret);
 
         RT_LOG(RT_LOG_INFO, "Get meta info segment, type=%u, size=%zu", type, dataSize[i]);

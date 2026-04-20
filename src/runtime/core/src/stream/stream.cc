@@ -637,7 +637,9 @@ rtError_t Stream::Setup()
     const errno_t ret = memset_s(posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), 0XFF,
         posToTaskIdMapSize_ * sizeof(uint16_t));
     if (ret != EOK) {
-        RT_LOG(RT_LOG_ERROR, "Memset posToTaskIdMap failed, retCode=%d.", ret);
+        RT_LOG_INNER_MSG(RT_LOG_ERROR,
+            "Failed to call memset_s to set posToTaskIdMap_, dest=%p, dest_max=%zu, c=0xFF, count=%zu, retCode=%d",
+            posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), posToTaskIdMapSize_ * sizeof(uint16_t), ret);
         return RT_ERROR_SEC_HANDLE;
     }
 
@@ -813,7 +815,9 @@ rtError_t Stream::SetupWithoutBindSq()
 
     errno_t ret = memset_s(posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), 0XFF,
         posToTaskIdMapSize_ * sizeof(uint16_t));
-    COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW, "Memset posToTaskIdMap failed, retCode=%d.", ret);
+    COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_STREAM_NEW,
+        "Failed to call memset_s to set posToTaskIdMap_, dest=%p, dest_max=%zu, c=0xFF, count=%zu, retCode=%d",
+        posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), posToTaskIdMapSize_ * sizeof(uint16_t), ret);
 
     error = CreateStreamArgRes(); // only for stars v2
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "new args res manage fail.");
@@ -848,7 +852,9 @@ rtError_t Stream::SetupWithoutBindSq()
         "new sqeBuffer_ failed, size=%u", sqeBufferSize_);
 
     ret = memset_s(sqeBuffer_, sqeBufferSize_, 0U, sqeBufferSize_);
-    COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW, "Memset sqeBuffer failed, retCode=%d.", ret);
+    COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_STREAM_NEW,
+        "Failed to call memset_s to set sqeBuffer_, dest=%p, dest_max=%zu, c=0, count=%zu, retCode=%d",
+        sqeBuffer_, sqeBufferSize_, sqeBufferSize_, ret);
 
     /* pre alloc sq and cq */
     device_->GetDeviceSqCqManage()->PreAllocSqCq();
@@ -883,8 +889,9 @@ rtError_t Stream::AllocPosToTaskIdMap()
 
     errno_t ret = memset_s(posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), 0XFF,
         posToTaskIdMapSize_ * sizeof(uint16_t));
-    COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW,
-        "Memset posToTaskIdMap failed, retCode=%d.", ret);
+    COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_STREAM_NEW,
+        "Failed to call memset_s to set posToTaskIdMap_, dest=%p, dest_max=%zu, c=0xFF, count=%zu, retCode=%d",
+        posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), posToTaskIdMapSize_ * sizeof(uint16_t), ret);
 
     return RT_ERROR_NONE;
 }
@@ -910,8 +917,9 @@ rtError_t Stream::AllocSqeBufferForAutoSplit()
         "new sqeBuffer_ failed, size=%u", sqeBufferSize_);
 
     errno_t ret = memset_s(sqeBuffer_, sqeBufferSize_, 0U, sqeBufferSize_);
-    COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW,
-        "Memset sqeBuffer_ failed, retCode=%d.", ret);
+    COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_STREAM_NEW,
+        "Failed to call memset_s to set sqeBuffer_, dest=%p, dest_max=%zu, c=0, count=%zu, retCode=%d",
+        sqeBuffer_, sqeBufferSize_, sqeBufferSize_, ret);
 
     return RT_ERROR_NONE;
 }
@@ -3321,11 +3329,11 @@ rtError_t Stream::HandleTaskUpdate(
     auto ret = memcpy_s(
         RtPtrToPtr<void*>(sqeBufferBackup + sizeof(rtStarsSqe_t) * workTask->pos), sendSqeNum * sizeof(rtStarsSqe_t),
         RtPtrToPtr<void*, rtStarsSqe_t*>(cmdLocal.cmdBuf.u.starsSqe), sendSqeNum * sizeof(rtStarsSqe_t));
+    COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_INVALID_VALUE,
+        "Failed to call memcpy_s, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d, device_id=%u, stream_id=%d, task_id=%hu, task_type=%d(%s)",
+        sqeBufferBackup + sizeof(rtStarsSqe_t) * workTask->pos, sendSqeNum * sizeof(rtStarsSqe_t),
+        cmdLocal.cmdBuf.u.starsSqe, sendSqeNum * sizeof(rtStarsSqe_t), ret, device_->Id_(), streamId_, workTask->id, workTask->type, workTask->typeName);    
 
-    COND_RETURN_ERROR(
-        ret != EOK, RT_ERROR_INVALID_VALUE,
-        "memcpy_s failed, device_id=%u, stream_id=%d, task_id=%hu, task_type=%d(%s), error=%d", device_->Id_(),
-        streamId_, workTask->id, workTask->type, workTask->typeName, ret);
     Complete(workTask, device_->Id_());
     RT_LOG(
         RT_LOG_INFO, "update task finish, stream_id=%d, task_id=%hu, task_type=%d(%s).",
@@ -3363,11 +3371,10 @@ rtError_t Stream::HandleTaskDefault(TaskInfo* workTask, CaptureModel* model, uin
     auto ret = memcpy_s(
         RtPtrToPtr<void*>(sqeBufferBackup + sizeof(rtStarsSqe_t) * workTask->pos), sendSqeNum * sizeof(rtStarsSqe_t),
         RtPtrToPtr<void*>(oldhostSqeAddr), sendSqeNum * sizeof(rtStarsSqe_t));
-
-    COND_RETURN_ERROR(
-        ret != EOK, RT_ERROR_INVALID_VALUE,
-        "memcpy_s failed, device_id=%u, stream_id=%d, task_id=%hu, task_type=%d(%s), error=%d", device_->Id_(),
-        streamId_, workTask->id, workTask->type, workTask->typeName, ret);
+    COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_INVALID_VALUE,
+        "Failed to call memcpy_s, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d, device_id=%u, stream_id=%d, task_id=%hu, task_type=%d(%s)",
+        sqeBufferBackup + sizeof(rtStarsSqe_t) * workTask->pos, sendSqeNum * sizeof(rtStarsSqe_t),
+        oldhostSqeAddr, sendSqeNum * sizeof(rtStarsSqe_t), ret, device_->Id_(), streamId_, workTask->id, workTask->type, workTask->typeName);
     RT_LOG(
         RT_LOG_INFO, "handle default task finish, stream_id=%d, task_id=%hu, task_type=%d(%s).", streamId_,
         workTask->id, workTask->type, workTask->typeName);
@@ -3381,17 +3388,23 @@ rtError_t Stream::UpdateAllPersistentTask()
     taskPersistentHead_.Set(0U);
     taskPersistentTail_.Set(0U);
     errno_t ret = memset_s(taskPersistentBuff_, sizeof(taskPersistentBuff_), 0U, sizeof(taskPersistentBuff_));
-    COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW, "Memset taskPersistentBuff_ failed, retCode=%d.", ret);
+    COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_STREAM_NEW,
+        "Failed to call memset_s to set taskPersistentBuff_, dest=%p, dest_max=%zu, c=0, count=%zu, retCode=%d",
+         taskPersistentBuff_, sizeof(taskPersistentBuff_), sizeof(taskPersistentBuff_), ret);
     ret =
         memset_s(posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), 0XFF, posToTaskIdMapSize_ * sizeof(uint16_t));
-    COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW, "Memset posToTaskIdMap failed, retCode=%d.", ret);
+    COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_STREAM_NEW,
+        "Failed to call memset_s to set posToTaskIdMap_, dest=%p, dest_max=%zu, c=0xFF, count=%zu, retCode=%d",
+        posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), posToTaskIdMapSize_ * sizeof(uint16_t), ret);
     Model* mdl = Model_();
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
     // 存在融合后sqe变多的场景
     std::unique_ptr<uint8_t[]> sqeBufferBackup(new (std::nothrow) uint8_t[sqeBufferSize_]);
     COND_RETURN_ERROR(!sqeBufferBackup, RT_ERROR_STREAM_NEW, "New sqeBufferBackup failed, size=%u", sqeBufferSize_);
     ret = memset_s(sqeBufferBackup.get(), sqeBufferSize_, 0U, sqeBufferSize_);
-    COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW, "Memset sqeBufferBackup failed, retCode=%d.", ret);
+    COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_STREAM_NEW,
+        "Failed to call memset_s to set sqeBufferBackup, dest=%p, dest_max=%zu, c=0, count=%zu, retCode=%d",
+        sqeBufferBackup.get(), sqeBufferSize_, sqeBufferSize_, ret);
 
     uint32_t totalSendSqeNum = 0U;
     rtError_t error = RT_ERROR_NONE;
@@ -3445,17 +3458,18 @@ rtError_t Stream::UpdateAllPersistentTask()
         ret = memcpy_s(
             RtPtrToPtr<void*>(sqeBuffer_), totalSendSqeNum * sizeof(rtStarsSqe_t), sqeBufferBackup.get(),
             totalSendSqeNum * sizeof(rtStarsSqe_t));
-        COND_RETURN_ERROR(
-            ret != EOK, RT_ERROR_STREAM_NEW, "memcpy_s failed, device_id=%u, stream_id=%d, totalSendSqeNum, error=%d",
-            device_->Id_(), streamId_, totalSendSqeNum, ret);
+        COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_STREAM_NEW,
+            "Failed to call memcpy_s to copy sqebuffer, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d, device_id=%u, stream_id=%d, totalSendSqeNum=%u.",
+            sqeBuffer_, totalSendSqeNum * sizeof(rtStarsSqe_t),
+            sqeBufferBackup.get(), totalSendSqeNum * sizeof(rtStarsSqe_t), ret, device_->Id_(), streamId_, totalSendSqeNum);
 
         taskPersistentHead_.Set(taskPersistentTail_.Value());
     } else {
         ret = memset_s(sqeBuffer_, sqeBufferSize_, 0U, sqeBufferSize_);
-        COND_RETURN_ERROR(
+        COND_RETURN_ERROR_MSG_INNER(
             ret != EOK, RT_ERROR_STREAM_NEW,
-            "memset sqeBuffer failed, device_id=%u, stream_id=%d, totalSendSqeNum, error=%d", device_->Id_(), streamId_,
-            totalSendSqeNum, ret);
+            "Failed to call memset_s to set sqeBuffer_, dest=%p, dest_max=%zu, c=0, count=%zu, retCode=%d", sqeBuffer_,
+            sqeBufferSize_, sqeBufferSize_, ret);
         taskPersistentHead_.Set(0U);
         taskPersistentTail_.Set(0U);
     }
