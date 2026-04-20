@@ -1769,7 +1769,7 @@ bool ElfProgram::IsKernelMatch(const char_t *kernelName, const char_t *tripKerne
 rtError_t ElfProgram::RegisterKernelByStubFunc(const void *stubFunc, const char_t *stubName,
     const void * const kernelInfoExt, const uint32_t funcMode, const char_t *kernelName)
 {
-    uint32_t kernelCount = elfProg->GetKernelsCount();
+    uint32_t kernelCount = GetKernelsCount();
     bool isKernelFound = false;
     for (uint32_t idx = 0U; idx < kernelCount; idx++) {
         const RtKernel * const elfKernelInfo = &kernels_[idx];
@@ -1781,9 +1781,9 @@ rtError_t ElfProgram::RegisterKernelByStubFunc(const void *stubFunc, const char_
             continue;
         }
 
-        Kernel * kernelTmp = kernelTable_.Lookup(stubFunc);
+        const Kernel * kernelTmp = Runtime::Instance()->KernelLookup(stubFunc);
         if (kernelTmp != nullptr) {
-            error = MergeKernel(elfKernelInfo, kernelTmp);
+            error = MergeKernel(elfKernelInfo, RtPtrToUnConstPtr<Kernel *>(kernelTmp));
             ERROR_RETURN(error, "merge kernel failed, kerneName=%s. retCode=%#x.",
                 tripKernelName.c_str(), static_cast<uint32_t>(error));
             return RT_ERROR_NONE;
@@ -1809,7 +1809,7 @@ rtError_t ElfProgram::RegisterKernelByStubFunc(const void *stubFunc, const char_
         }
 
         /* add kernel to runtime KernelTable */
-        rtError_t error = kernelTable_.Add(kernelObj);
+        error = Runtime::Instance()->KernelTableAdd(kernelObj);
         ERROR_RETURN(error, "kernel add fail, stubFunc=%p, stubName=%s, kernelInfoExt=%s.",
             stubFunc, stubName, kernelInfoExt);
     }

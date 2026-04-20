@@ -243,6 +243,7 @@ public:
                              const void * const kernelInfoExt, const uint32_t funcMode = 0U);
     rtError_t AllKernelRegister(Program * const prog) const;
     rtError_t MixKernelRegister(Program * const prog);
+    rtError_t KernelTableAdd(Kernel *&addKernel);
     const Kernel *KernelLookup(const void * const stub);
     const void *StubFuncLookup(const char_t * const name);
     rtError_t LookupAddrByFun(const void * const stubFunc, Context * const ctx, void ** const addr);
