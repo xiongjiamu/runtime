@@ -153,7 +153,7 @@ TEST_F(NewCloudV2ApiTest, LAUNCH_ALL_KERNEL_KernelExpandCopy_error)
 
     // constructing dynamic shape kernel
     prog = (Program *)handle;
-    Kernel *kernelPtr = new (std::nothrow) Kernel(NULL, "", 355, prog, 10);
+    Kernel *kernelPtr = new (std::nothrow) Kernel("", 355, prog, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     if (NULL == kernelPtr)
     {
         error = rtStreamSynchronize(NULL);
@@ -234,7 +234,7 @@ TEST_F(NewCloudV2ApiTest, LAUNCH_ALL_KERNEL_TEST_2_V2_KernelExpandCopy_error)
 
     // constructing dynamic shape kernel
     prog = (Program *)handle;
-    Kernel *kernelPtr = new (std::nothrow) Kernel(NULL, "", 355, prog, 10);
+    Kernel *kernelPtr = new (std::nothrow) Kernel("", 355, prog, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     if (NULL == kernelPtr)
     {
         error = rtStreamSynchronize(NULL);
