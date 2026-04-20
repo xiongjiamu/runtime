@@ -25,6 +25,7 @@ set(ascendDumpHeaderList
 )
 
 list(REMOVE_ITEM ascendDumpSrcList
+    ${ADUMP_ADUMP_DIR}/operator/operator_preliminary/operator_preliminary.cpp
     ${ADUMP_ADUMP_DIR}/operator/operator_preliminary/operator_preliminary_platform.cpp
 )
 list(APPEND ascendDumpSrcList
