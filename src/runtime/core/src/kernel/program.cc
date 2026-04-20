@@ -1546,10 +1546,11 @@ rtError_t ElfProgram::GetKernelTypeAndMixTypeByMetaInfo(const RtKernel * const e
             break;
         case KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN:
         case KERNEL_FUNCTION_TYPE_MIX_AIV_MAIN:
-            kernelAttrType = RT_KERNEL_ATTR_TYPE_MIX;
             if (kernelName.rfind(mixAicName) != std::string::npos) {
+                kernelAttrType = RT_KERNEL_ATTR_TYPE_CUBE;
                 mixType = static_cast<uint8_t>(MIX_AIC);
             } else if (kernelName.rfind(mixAivName) != std::string::npos) {
+                kernelAttrType = RT_KERNEL_ATTR_TYPE_VECTOR;
                 mixType = static_cast<uint8_t>(MIX_AIV);
             } else {
                 result = RT_ERROR_INVALID_VALUE;
@@ -1669,11 +1670,9 @@ rtError_t ElfProgram::MergeKernel(const RtKernel * const elfkernelInfo, Kernel *
 
     /* kernelName is same, check mix type and kernelAttrType
        1. old kernel offset2 must be 0
-       2. kernelAttrType is RT_KERNEL_ATTR_TYPE_MIX, kernelAttrType == oldKernelAttrType
-       3. mixType is cannot be no_mix, mix type must be mix_aic/mix_aiv
+       2. mixType is cannot be no_mix, mix type must be mix_aic/mix_aiv
      */
-    if ((oldKernel->Offset2_() != 0ULL) || (oldMixType == mixType) || (mixType == static_cast<uint8_t>(NO_MIX)) ||
-        ((oldKernelAttrType == RT_KERNEL_ATTR_TYPE_MIX) && (kernelAttrType != oldKernelAttrType))) {
+    if ((oldKernel->Offset2_() != 0ULL) || (oldMixType == mixType) || (mixType == static_cast<uint8_t>(NO_MIX))) {
         RT_LOG(RT_LOG_ERROR, "found the previous mix kernel but conflict. "
             "found kernel name=[%s], kernelAttrType=%u, mixType=%hu, offset2=%u, "
             "current kernel name=[%s], kernelAttrType=%u, mixType=%hu",
@@ -1702,11 +1701,13 @@ rtError_t ElfProgram::MergeKernel(const RtKernel * const elfkernelInfo, Kernel *
         // case 1: cv is not separated
         oldKernel->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_AICORE);
         oldKernel->SetMixType(static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIC));
-    } else if (oldKernelAttrType == RT_KERNEL_ATTR_TYPE_MIX) {
+    } else if ((oldKernel->GetFuncType() == KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN) ||
+               (oldKernel->GetFuncType() == KERNEL_FUNCTION_TYPE_MIX_AIV_MAIN)) {
         // case 2: cv is separated, judge by functionType
         uint8_t mergeMixType = (metaInfo->funcType == static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_MIX_AIC_MAIN)) ?
             static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIC) : static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIV);
         oldKernel->SetMixType(mergeMixType);
+        oldKernel->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_MIX);
     } else {
         // case 3: cv is separated, old and traditional mix kernels, only judge by name
         oldKernel->SetMixType(static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIC));
