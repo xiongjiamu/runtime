@@ -82,14 +82,12 @@ set(operator_kernel_src_file
     ${CMAKE_CURRENT_SOURCE_DIR}/core/operator_kernel/control_flow/operator_kernel_active_entry_stream.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/operator_kernel/control_flow/operator_kernel_active_model.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/operator_kernel/control_flow/operator_kernel_end_graph.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/core/operator_kernel/control_flow/operator_kernel_lock_table.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/operator_kernel/control_flow/operator_kernel_mark_step.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/operator_kernel/control_flow/operator_kernel_model_repeat.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/operator_kernel/control_flow/operator_kernel_model_report_status.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/operator_kernel/control_flow/operator_kernel_model_wait_end_graph.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/operator_kernel/control_flow/operator_kernel_record_notify.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/operator_kernel/control_flow/operator_kernel_stream_repeat.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/core/operator_kernel/control_flow/operator_kernel_unlock_table.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/operator_kernel/control_flow/operator_kernel_wait_notify.cpp
     # dequeue
     ${CMAKE_CURRENT_SOURCE_DIR}/core/operator_kernel/dequeue/operator_kernel_dequeue_base.cpp

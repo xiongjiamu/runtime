@@ -228,20 +228,6 @@ TEST_F(AicpuEventProcessTEST, AICPUEventPrepareMem) {
     EXPECT_EQ(ret, static_cast<int32_t>(AICPU_SCHEDULE_OK));
 }
 
-TEST_F(AicpuEventProcessTEST, AICPUEventTableUnlock_success) {
-    AicpuModel aicpuModel;
-    aicpuModel.modelId_ = 0U;
-    std::vector<AicpuModel*> aicpuModels = {&aicpuModel};
-    MOCKER_CPP(&AicpuModelManager::GetModelsByTableId).stubs().will(returnValue(aicpuModels));
-    MOCKER_CPP(&AicpuModel::RecoverStream).stubs().will(returnValue(AICPU_SCHEDULE_OK));
-
-    bool needWait = false;
-    EventWaitManager::TableUnlockWaitManager().WaitEvent(0, 0, needWait);
-    AICPUSubEventInfo subEventInfo = {};
-    auto ret = AicpuEventProcess::GetInstance().AICPUEventTableUnlock(subEventInfo);
-    EXPECT_EQ(ret, static_cast<int32_t>(AICPU_SCHEDULE_OK));
-}
-
 TEST_F(AicpuEventProcessTEST, AICPUEventSupplyEnque_success) {
     AicpuModel aicpuModel;
     aicpuModel.modelId_ = 0U;

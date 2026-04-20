@@ -172,17 +172,6 @@ namespace AicpuSchedule {
         return nullptr;
     }
 
-    std::vector<AicpuModel*> AicpuModelManager::GetModelsByTableId(const uint32_t tableId)
-    {
-        std::vector<AicpuModel*> models;
-        for (size_t i = 0U; i < static_cast<size_t>(MAX_MODEL_COUNT); ++i) {
-            if (allModel_[i].IsValid() && (allModel_[i].GetTableTryLock() == static_cast<int64_t>(tableId))) {
-                models.emplace_back(&allModel_[i]);
-            }
-        }
-        return models;
-    }
-
     int32_t AicpuModelManager::Exit()
     {
         int32_t ret = AICPU_SCHEDULE_OK;

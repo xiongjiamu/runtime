@@ -309,12 +309,12 @@ namespace aicpu {
 
         aeStatus_t LoadSoStub(MultiSoManager *This, const aicpu::KernelType kernelType, const std::string &soName, SingleSoManager *&soMgr)
         {
-            soMgr = &g_singleSoManager;
+            soMgr = new SingleSoManager();
             return AE_STATUS_SUCCESS;
         }
         aeStatus_t CreateSingleSoMgrStub(MultiSoManager *This, const aicpu::KernelType kernelType, const std::string &soName, SingleSoManager *&soMgr)
         {
-            soMgr = &g_singleSoManager;
+            soMgr = new SingleSoManager();
             return AE_STATUS_SUCCESS;
         }
 
