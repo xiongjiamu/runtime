@@ -47,7 +47,6 @@ int32_t ProfHelperServer::Init(const int32_t logicDevId)
     if (!analysis::dvvp::common::utils::Utils::CheckStringIsNonNegativeIntNum(logicDevIdStr_) ||
         logicDevId_ >= MSVP_MAX_DEV_NUM) {
         MSPROF_LOGE("[ProfHelperServer]devId: %d is not valid!", logicDevId_);
-        MSPROF_INNER_ERROR("EK9999", "devId: %d is not valid!", logicDevId_);
         return PROFILING_FAILED;
     }
     server_ = Analysis::Dvvp::Adx::AdxHdcServerCreate(logicDevId_, HDC_SERVICE_TYPE_IDE1);
@@ -58,7 +57,6 @@ int32_t ProfHelperServer::Init(const int32_t logicDevId)
 
     if (Thread::Start() != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to start the logicDevId:%d in ProfHelperServer", logicDevId_);
-        MSPROF_INNER_ERROR("EK9999", "Failed to start the logicDevId:%d in ProfHelperServer", logicDevId_);
         return PROFILING_FAILED;
     } else {
         MSPROF_LOGI("Succeeded in starting the logicDevId:%d in ProfHelperServer", logicDevId_);
@@ -127,8 +125,6 @@ int32_t ProfHelperServer::ReceiveStreamData(CONST_VOID_PTR data, uint32_t dataLe
     if ((data == nullptr) || (dataLen == 0) || (dataLen > analysis::dvvp::common::config::PROFILING_PACKET_MAX_LEN)) {
         MSPROF_LOGE("receive helper data, args invalid, data=%d, dataLen=%d.",
             ((data == nullptr) ? 0 : 1), dataLen);
-        MSPROF_INNER_ERROR("EK9999", "receive helper data, args invalid, data=%d, dataLen=%d.",
-            ((data == nullptr) ? 0 : 1), dataLen);
         return PROFILING_FAILED;
     }
 
@@ -149,7 +145,6 @@ int32_t ProfHelperServer::ReceiveStreamData(CONST_VOID_PTR data, uint32_t dataLe
         uint32_t ret = setHelperDirCallback_(id);
         if (ret != PROFILING_SUCCESS) {
             MSPROF_LOGE("Device(%d) Create Helper dir failed", logicDevId_);
-            MSPROF_INNER_ERROR("EK9999", "Device(%d) Create Helper dir failed", logicDevId_);
         }
         return PROFILING_SUCCESS;
     }
