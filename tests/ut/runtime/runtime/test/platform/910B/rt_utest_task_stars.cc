@@ -37,7 +37,6 @@
 #include "task_res.hpp"
 #include "davinci_kernel_task.h"
 #include "dvpp_c.hpp"
-#include "common/rt_unwrap.h"
 using namespace testing;
 using namespace cce::runtime;
 

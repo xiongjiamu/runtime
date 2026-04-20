@@ -67,7 +67,6 @@
 #include "inner_kernel.h"
 #include "rt_inner_model.h"
 #include "soma.hpp"
-#include "common/rt_unwrap.h"
 #undef protected
 #undef private
 

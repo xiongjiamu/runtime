@@ -39,7 +39,7 @@
 #undef protected
 #undef private
 #include "xpu_stub.h"
-#include "common/rt_unwrap.h"
+#include "rt_unwrap.h"
 
 using namespace cce::runtime;
 class XpuLaunchTest : public testing::Test {

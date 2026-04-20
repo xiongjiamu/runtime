@@ -11,7 +11,7 @@
 #include "profiling_task.h"
 #include "../../data/elf.h"
 #include "../../rt_utest_config_define.hpp"
-#include "common/rt_unwrap.h"
+#include "rt_unwrap.h"
 
 static rtError_t IpcOpenNotifyStubSucc(cce::runtime::ApiImpl *api, Notify ** const retNotify,
                                        const char_t * const name, uint32_t flag)

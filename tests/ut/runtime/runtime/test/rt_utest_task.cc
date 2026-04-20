@@ -60,7 +60,6 @@
 #include "cmo_task.h"
 #include "stream_task.h"
 #include "task_info.h"
-#include "common/rt_unwrap.h"
 using namespace testing;
 using namespace cce::runtime;
 

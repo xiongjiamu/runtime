@@ -24,11 +24,10 @@
 #include "profiler_struct.hpp"
 #include "thread_local_container.hpp"
 #include "toolchain/prof_api.h"
-#include "common/rt_unwrap.h"
+#include "rt_unwrap.h"
 #undef protected
 #undef private
 #include "model_c.hpp"
-#include "rt_unwrap.h"
 
 using namespace testing;
 using namespace cce::runtime;

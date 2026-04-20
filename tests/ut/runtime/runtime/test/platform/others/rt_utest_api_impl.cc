@@ -50,7 +50,7 @@
 #include "fast_recover.hpp"
 #include "rts.h"
 #include "heterogenous.h"
-#include "common/rt_unwrap.h"
+#include "rt_unwrap.h"
 
 using namespace testing;
 using namespace cce::runtime;

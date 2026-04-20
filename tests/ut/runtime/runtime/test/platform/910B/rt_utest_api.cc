@@ -9,7 +9,7 @@
  */
 #include "../../rt_utest_api.hpp"
 #include "platform_manager_v2.h"
-#include "common/rt_unwrap.h"
+#include "rt_unwrap.h"
 
 namespace {
 Notify *g_ipcOpenNotifyRet = nullptr;

@@ -52,7 +52,7 @@
 #include "stream_c.hpp"
 #include "npu_driver_dcache_lock.hpp"
 #include "thread_local_container.hpp"
-#include "common/rt_unwrap.h"
+#include "rt_unwrap.h"
 #undef protected
 #undef private
 

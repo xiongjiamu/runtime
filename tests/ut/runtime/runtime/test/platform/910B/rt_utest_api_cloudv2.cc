@@ -55,7 +55,6 @@
 #include "runtime/rts/rts_device.h"
 #include "runtime/rts/rts_stream.h"
 #include "api_c.h"
-#include "common/rt_unwrap.h"
 #include "../../rt_utest_api.hpp"
 #include "cond_c.hpp"
 #undef protected

@@ -67,7 +67,6 @@
 #include "stars_cond_isa_helper.hpp"
 #include "capture_model_utils.hpp"
 #include "cmo_task.h"
-#include "common/rt_unwrap.h"
 #undef protected
 #undef private
 

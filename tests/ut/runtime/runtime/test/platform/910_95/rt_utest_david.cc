@@ -40,7 +40,7 @@
 #include "task_recycle.hpp"
 #include "stream_david.hpp"
 #include "subscribe.hpp"
-#include "common/rt_unwrap.h"
+#include "rt_unwrap.h"
 #include "task_david.hpp"
 #include "model_c.hpp"
 #include "device_error_proc_c.hpp"
@@ -51,7 +51,6 @@
 #include "kernel.hpp"
 #include "cmo_task.h"
 #include "stream_task.h"
-#include "rt_unwrap.h"
 #undef protected
 #undef private
 
