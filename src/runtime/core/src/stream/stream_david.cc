@@ -28,6 +28,7 @@
 #include "stream_c.hpp"
 #include "stream_state_callback_manager.hpp"
 #include "fusion_task_david.hpp"
+#include "context_guard.hpp"
 #include <thread>
 #include "raw_device.hpp"
 
@@ -341,7 +342,7 @@ static TraceEvent BuildTraceEventForTask(TaskInfo* task, pid_t pid, uint32_t& ta
     std::string taskName;
     const Kernel *kernel = nullptr;
     
-    // 获取任务名称
+    // Resolve the task name.
     if ((task->type == TS_TASK_TYPE_KERNEL_AICORE) || (task->type == TS_TASK_TYPE_KERNEL_AIVEC)) {
         AicTaskInfo *aicTaskInfo = &(task->u.aicTaskInfo);
         kernel = aicTaskInfo->kernel;
@@ -359,7 +360,7 @@ static TraceEvent BuildTraceEventForTask(TaskInfo* task, pid_t pid, uint32_t& ta
         taskName = task->typeName;
     }
 
-    // 获取事件ID和通知ID
+    // Resolve event or notify metadata.
     int32_t eventId = INVALID_EVENT_ID;
     uint32_t notifyId = MAX_UINT32_NUM;
     uint32_t countValue = MAX_UINT32_NUM;
@@ -367,7 +368,7 @@ static TraceEvent BuildTraceEventForTask(TaskInfo* task, pid_t pid, uint32_t& ta
     uint64_t devAddr = MAX_UINT64_NUM;
     GetEventIdOrNotifyId(task, eventId, isCountNotify, countValue, notifyId, devAddr);  
     
-    // 构建完整的任务名称
+    // Append event or notify suffix to the task name.
     if (eventId != INVALID_EVENT_ID) {
         if (isCountNotify == 1U) {
             taskName += "_" + std::to_string(eventId) + "_" + std::to_string(countValue);
@@ -382,14 +383,14 @@ static TraceEvent BuildTraceEventForTask(TaskInfo* task, pid_t pid, uint32_t& ta
         // no op
     }
 
-    // 构建TraceEvent记录
+    // Build the trace record.
     TraceEvent record;
     record.name = taskName;
     record.pid = std::to_string(pid) + " aclGraph";
     record.tid = "stream" + std::to_string(streamId);
     record.ts = taskDur;
-    taskDur += 10;  // ts表示每个节点的显示位置，表明了流内任务的先后顺序，按照10递增
-    record.dur = 9.5;   // 表示节点的显示宽度，固定为9.5
+    taskDur += 10;  // Keep task order stable within the stream timeline.
+    record.dur = 9.5;   // Use a fixed visual width for each node.
     record.ph = "X";
     record.args.modelId = modelId;
     record.args.streamId = streamId;
@@ -406,7 +407,7 @@ void DavidStream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uin
         return;
     }
     
-    // 获取任务队列的头尾指针
+    // Get the task queue head and tail.
     uint16_t head = 0U;
     uint16_t tail = 0U;
     GetTaskQueueHeadTail(head, tail);
@@ -414,7 +415,7 @@ void DavidStream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uin
     RT_LOG(RT_LOG_DEBUG, "Model debug json print, device_id=%u, stream_id=%d, head=%hu, tail=%hu.", 
         device_->Id_(), Id_(), head, tail);
     
-    // 构建TraceEvent记录数组
+    // Build the trace-event array.
     std::vector<TraceEvent> recordArray;
     pid_t pid = getpid();
     uint32_t taskDur = 0;
@@ -428,12 +429,12 @@ void DavidStream::DebugJsonPrintForModelStm(std::ofstream& outputFile, const uin
         i = IsSoftwareSqEnable() ? (static_cast<uint32_t>(nextTask->id) + 1U) :
             (static_cast<uint32_t>(nextTask->id) + nextTask->sqeNum);
         
-        // 构建并添加TraceEvent记录
+        // Append one trace-event record.
         TraceEvent record = BuildTraceEventForTask(nextTask, pid, taskDur, modelId, streamId_);
         recordArray.emplace_back(record);
     }
 
-    // 转换为JSON并写入文件
+    // Serialize JSON and write it to the output file.
     std::ostringstream json_array;
     for (size_t i = 0; i < recordArray.size(); ++i) {
         json_array << TraceEventToJson(recordArray[i]);
@@ -457,9 +458,14 @@ rtError_t DavidStream::TearDown(const bool terminal, bool flag)
     uint32_t tryWaitCnt = 0U;
 
     if (IsAutoSplitSq() && autoSplitCtx_ != nullptr && !isSlaveStream_) {
+        const ContextAcquire ctxGuard(context_);
+        Context * const ctx = ctxGuard.get();
+        COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+            "Stream teardown failed, invalid context, stream_id=%d, retCode=%#x.", streamId_,
+            static_cast<uint32_t>(ctxGuard.error()));
         for (Stream *slave : autoSplitCtx_->slaveStreams) {
             if (slave != nullptr) {
-                (void)Context_()->TearDownStream(slave, true);
+                (void)ctx->TearDownStream(slave, true);
             }
         }
         autoSplitCtx_->slaveStreams.clear();
@@ -571,7 +577,11 @@ rtError_t DavidStream::SetupByFlagAndCheck(void)
     if (error == RT_ERROR_DRV_NO_RESOURCES) {
         DeviceSqCqPool *sqcqPool = device_->GetDeviceSqCqManage();
         if ((sqcqPool->GetSqCqPoolFreeResNum() == 0U) && (Context_() != nullptr)) {
-            Context_()->TryRecycleCaptureModelResource(1U, 0U, nullptr);
+            const ContextAcquire ctxGuard(context_);
+            Context * const ctx = ctxGuard.get();
+            if (ctxGuard) {
+                ctx->TryRecycleCaptureModelResource(1U, 0U, nullptr);
+            }
         }
 
         if ((sqcqPool != nullptr) && (sqcqPool->GetSqCqPoolFreeResNum() != 0U)) {
@@ -650,7 +660,7 @@ rtError_t DavidStream::AddTaskToList(const TaskInfo * const tsk)
 void DavidStream::RecordPosToTaskIdMap(TaskInfo * const tsk, const uint32_t sendSqeNum)
 {
     const uint32_t rtsqDepth = GetSqDepth();
-    // 正常不会翻转，申请task的地方，如果task超规格会申请级联流
+    // No wrap-around is expected here; oversized tasks should use cascade streams.
     const uint32_t posTail = taskPersistentTail_.Value();
     const uint32_t newPosTail = (posTail + sendSqeNum) % rtsqDepth;
     taskPersistentTail_.Set(newPosTail);
@@ -693,7 +703,7 @@ rtError_t DavidStream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t
     if (IsSoftwareSqEnable() || IsAutoSplitSq()) {
         RecordPosToTaskIdMap(tsk, sendSqeNum);
     } else {
-        SetEndGraphNotifyWaitSqPos(tsk, tsk->id); // 非aclgraph模型流，task->id就是pos
+        SetEndGraphNotifyWaitSqPos(tsk, tsk->id); // For non-aclgraph model streams, task->id is the position.
     }
 
     return RT_ERROR_NONE;
@@ -1152,10 +1162,15 @@ rtError_t DavidStream::StreamTaskClean()
         "Sq must be disable when clean task, device_id=%u, ts_id=%d, stream_id=%d, sq_id=%d",
         devId, tsId, streamId_, sqId_);
     if (IsAutoSplitSq() && !IsSlaveStream() && autoSplitCtx_ != nullptr) {
+        const ContextAcquire ctxGuard(context_);
+        Context * const ctx = ctxGuard.get();
+        COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+            "Stream task clean failed, invalid context, stream_id=%d, retCode=%#x.", streamId_,
+            static_cast<uint32_t>(ctxGuard.error()));
         for (Stream *slave : autoSplitCtx_->slaveStreams) {
             error = Model_()->UnbindStream(slave, true);
             COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "UnbindStream failed, stream_id=%u, retCode=%#x.", slave->Id_(), static_cast<uint32_t>(error));
-            (void)Context_()->TearDownStream(slave, true);
+            (void)ctx->TearDownStream(slave, true);
         }
         error = Model_()->ModelUnBindTaskSubmit(this, true);
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Stream unbind failed, stream_id=%d, retCode=%#x!", Id_(), static_cast<uint32_t>(error));

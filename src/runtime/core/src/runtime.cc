@@ -4864,6 +4864,20 @@ Context *Runtime::GetPriCtxByDeviceId(const uint32_t deviceId, uint32_t tsId)
     return refObj.GetPrimaryCtxCallBackFlag() ? refObj.GetVal(false) : refObj.GetVal();
 }
 
+void Runtime::SetInternalThreadContext(Context * const ctx)
+{
+    Context *validCtx = nullptr;
+    if (ContextManage::CheckContextIsValid(ctx, false, ContextAccessMode::INTERNAL)) {
+        validCtx = ctx;
+    }
+    InnerThreadLocalContainer::SetCurCtx(validCtx, true);
+}
+
+void Runtime::SetInternalThreadPrimaryContext(const uint32_t deviceId, const uint32_t tsId)
+{
+    SetInternalThreadContext(GetPriCtxByDeviceId(deviceId, tsId));
+}
+
 RefObject<Context *> *Runtime::GetRefPriCtx(const uint32_t deviceId, const uint32_t tsId)
 {
     if (deviceId >= RT_MAX_DEV_NUM) {
