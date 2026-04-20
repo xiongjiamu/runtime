@@ -54,6 +54,7 @@ endif()
 set(ABS_INSTALL_DIR ${CMAKE_BINARY_DIR}/abseil-cpp)
 ExternalProject_Add(abseil_build
     URL ${REQ_URL}
+    URL_HASH SHA256=987ce98f02eefbaf930d6e38ab16aa05737234d7afbab2d5c4ea7adbe50c28ed
     DOWNLOAD_DIR ${CANN_3RD_LIB_PATH}/abseil-cpp
     SOURCE_DIR ${ABS_INSTALL_DIR}
     TLS_VERIFY OFF
