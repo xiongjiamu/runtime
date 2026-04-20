@@ -314,13 +314,10 @@ rtError_t NpuDriver::SqArgsCopyWithUb(uint32_t devId, struct halSqTaskArgsInfo *
     drvRet = halSqTaskArgsAsyncCopy(devId, sqArgs);
     COND_RETURN_ERROR(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halSqTaskArgsAsyncCopy does not support.");
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halSqTaskArgsAsyncCopy failed, drvRetCode=%d.",
-            static_cast<int32_t>(drvRet));
-        return RT_GET_DRV_ERRCODE(drvRet);
-    }
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halSqTaskArgsAsyncCopy failed, drvRetCode=%d.",
+        static_cast<int32_t>(drvRet));
 
-    return RT_GET_DRV_ERRCODE(drvRet);
+    return RT_ERROR_NONE;
 }
 
 rtError_t NpuDriver::SetSqTail(const uint32_t deviceId, const uint32_t tsId,
@@ -540,10 +537,9 @@ rtError_t NpuDriver::StreamMemPoolCreate(const uint32_t deviceId, const uint64_t
     COND_RETURN_WARN(&halMemPoolCreate == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
     "[drv api] halMemPoolCreate does not exist");
     drvRet = halMemPoolCreate(pool, prop);
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halMemPoolCreate failed, drvRetCode=%d.", static_cast<int32_t>(drvRet));
-    }
-    return RT_GET_DRV_ERRCODE(drvRet);
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halMemPoolCreate failed, drvRetCode=%d.",
+        static_cast<int32_t>(drvRet));
+    return RT_ERROR_NONE;
 }
 
 rtError_t NpuDriver::StreamMemPoolDestroy(const uint32_t deviceId, const uint64_t poolId)
@@ -558,10 +554,9 @@ rtError_t NpuDriver::StreamMemPoolDestroy(const uint32_t deviceId, const uint64_
     COND_RETURN_WARN(&halMemPoolDestroy == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
     "[drv api] halMemPoolFree does not exist");
     drvRet = halMemPoolDestroy(pool);
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halMemPoolDestroy failed, drvRetCode=%d.", static_cast<int32_t>(drvRet));
-    }
-    return RT_GET_DRV_ERRCODE(drvRet);
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halMemPoolDestroy failed, drvRetCode=%d.",
+        static_cast<int32_t>(drvRet));
+    return RT_ERROR_NONE;
 }
 
 rtError_t NpuDriver::StreamMemPoolTrim(const uint32_t deviceId, const uint64_t poolId, uint64_t *size, uint64_t poolUsedSize, uint64_t poolFreeSize)
@@ -573,11 +568,9 @@ rtError_t NpuDriver::StreamMemPoolTrim(const uint32_t deviceId, const uint64_t p
         .devId = deviceId
     };
     drvError_t drvRet = halMemPoolTrim(pool, size, poolUsedSize, poolFreeSize);
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halMemPoolTrim failed, drvRetCode=%d.", static_cast<int32_t>(drvRet));
-    }
-    return RT_GET_DRV_ERRCODE(drvRet);
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halMemPoolTrim failed, drvRetCode=%d.",
+        static_cast<int32_t>(drvRet));
+    return RT_ERROR_NONE;
 }
-
 }
 }
