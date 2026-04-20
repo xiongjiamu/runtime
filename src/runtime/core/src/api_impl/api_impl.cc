@@ -236,6 +236,7 @@ TIMESTAMP_EXTERN(rtHostRegisterV2);
 TIMESTAMP_EXTERN(rtHostGetDevicePointer);
 
 TIMESTAMP_EXTERN(TIMESTAMPs_DUMP);
+FORDUMP_EXTERN(rtIpcOpenEventHandle);
 
 rtError_t ApiImpl::CheckCurCtxValid(const int32_t devId)
 {
@@ -3403,6 +3404,7 @@ void ApiImpl::DumpTimeStampPart1() const
     TIMESTAMP_DUMP(ModuleMemAlloc);
     TIMESTAMP_DUMP(ModuleMemCpy);
     TIMESTAMP_DUMP(PushTask);
+    FORDUMPEX(rtIpcOpenEventHandle);
 }
 
 void ApiImpl::DumpTimeStampPart2() const
