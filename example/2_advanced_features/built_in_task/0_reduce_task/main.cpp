@@ -74,5 +74,6 @@ int main()
     aclrtResetDeviceForce(0);
     aclFinalize();
 
+    printf("Sample Run Successfully.\n");
     return 0;
 }
