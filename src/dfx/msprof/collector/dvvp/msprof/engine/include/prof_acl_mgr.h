@@ -154,6 +154,10 @@ void DeviceResponse(int32_t devId);
 
 class ProfAclMgr : public analysis::dvvp::common::singleton::Singleton<ProfAclMgr> {
 public:
+    using ProfSignalHandler = void (*)(int);
+    static ProfSignalHandler oldSigHandler;
+
+public:
     ProfAclMgr();
     ~ProfAclMgr() override;
 

@@ -54,12 +54,10 @@ using namespace Analysis::Dvvp::JobWrapper;
 using namespace Analysis::Dvvp::MsprofErrMgr;
 using namespace Analysis::Dvvp::ProfilerCommon;
 using namespace Collector::Dvvp::Mstx;
-using ProfSignalHandler = void (*)(int);
-
-static ProfSignalHandler oldSigHandler = nullptr;
 
 namespace Msprofiler {
 namespace Api {
+ProfAclMgr::ProfSignalHandler ProfAclMgr::oldSigHandler = nullptr;
 // callback of Device
 void DeviceResponse(int32_t devId)
 {
@@ -280,15 +278,15 @@ static void newSigHandler(int signum) {
     if (profAclMgrObjPtr != NULL) {
         profAclMgrObjPtr->MsprofFinalizeHandle();
     }
-    if(oldSigHandler && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
-        oldSigHandler(signum);
+    if(ProfAclMgr::oldSigHandler && ProfAclMgr::oldSigHandler != SIG_IGN && ProfAclMgr::oldSigHandler != newSigHandler) {
+        ProfAclMgr::oldSigHandler(signum);
     }
 }
 
 static void RegisterSiganlHandler(ProfAclMgr* ptr) {
-    if (oldSigHandler != NULL) return;
-    oldSigHandler = signal(SIGINT, newSigHandler);
     profAclMgrObjPtr = ptr;
+    if (ProfAclMgr::oldSigHandler != NULL) return;
+    ProfAclMgr::oldSigHandler = signal(SIGINT, newSigHandler);
     MSPROF_LOGI("RegisterSiganlHandler done");
 }
 
