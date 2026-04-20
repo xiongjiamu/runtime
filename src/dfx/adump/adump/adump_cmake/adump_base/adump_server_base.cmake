@@ -23,6 +23,9 @@ set(adumpServerBaseSrcList
     ${ADUMP_ADUMP_DIR}/adx_dump_record.cpp
     ${ADUMP_ADUMP_DIR}/common/adump_dsmi.cpp
     ${ADUMP_ADUMP_DIR}/common/sys_utils.cpp
+    ${ADUMP_ADUMP_DIR}/host/adx_dump_receive.cpp
+    ${ADUMP_ADUMP_DIR}/host/adx_datadump_callback.cpp
+    ${ADUMP_ADUMP_DIR}/host/adx_datadump_server.cpp
 )
 
 set(adumpServerBaseCompileOptions
@@ -65,6 +68,10 @@ set(adumpServerBaseLinkLibraries
         ascend_protobuf
     PUBLIC
         adump_headers
+)
+
+set(adumpServerStubSrcList
+    ${ADUMP_ADUMP_DIR}/host/adx_datadump_server_stub.cpp
 )
 
 set(adumpServerStubHeaderList

@@ -15,8 +15,7 @@ set(ascendDumpSrcList
     ${adumpServerSrcList}
     ${adumpBaseProtoSrcs}
     ${adumpHostProtoSrcs}
-    ${ADUMP_ADUMP_DIR}/common/adump_platform_api/adump_platform_api.cpp
-    ${ascendDumpBaseSrcList}
+    ${ascendDumpDeCoupleBaseSrcList}
 )
 
 set(ascendDumpHeaderList

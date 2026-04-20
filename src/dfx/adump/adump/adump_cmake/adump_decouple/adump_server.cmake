@@ -17,9 +17,6 @@ set(adumpServerHeaderList
 
 set(adumpServerSrcList
     ${adumpServerBaseSrcList}
-    ${ADUMP_ADUMP_DIR}/host/adx_dump_receive.cpp
-    ${ADUMP_ADUMP_DIR}/host/adx_datadump_callback.cpp
-    ${ADUMP_ADUMP_DIR}/host/adx_datadump_server.cpp
 )
 
 add_library(adump_server STATIC

@@ -15,12 +15,8 @@ set(adumpServerHeaderList
     ${PROJECT_TOP_DIR}/include/external
 )
 
-set(adumpServerSrcList
-    ${ADUMP_ADUMP_DIR}/host/adx_datadump_server_stub.cpp
-)
-
 add_library(adump_server STATIC
-    ${adumpServerSrcList}
+    ${adumpServerStubSrcList}
 )
 
 target_include_directories(adump_server PRIVATE
@@ -73,14 +69,6 @@ target_link_libraries(adump_server
 ################### libadump_server.a end ############################
 
 ################ libadump_server_stub.a begin ########################
-set(adumpServerStubSrcList
-    ${ADUMP_ADUMP_DIR}/host/adx_datadump_server_stub.cpp
-)
-
-set(adumpServerStubHeaderList
-    ${ADUMP_DIR}/external
-)
-
 add_library(adump_server_stub STATIC
     ${adumpServerStubSrcList}
 )
