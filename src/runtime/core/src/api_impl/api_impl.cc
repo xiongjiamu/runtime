@@ -83,6 +83,26 @@ constexpr uint32_t MEM_POLICY_MASK = 0xFFU;
 constexpr uint32_t MEM_TYPE_MASK = 0xFF00U;
 constexpr int32_t MEMCPY_BATCH_ASYNC_FEATURE = 3;
 
+rtError_t SubmitCallbackTaskWithStreamContext(Device * const dev, Stream * const stm, TaskInfo * const task)
+{
+    Context * const streamCtx = (stm == nullptr) ? nullptr : stm->Context_();
+    const ContextAcquire ctxGuard(streamCtx, ContextAccessMode::USER);
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(),
+        "Callback launch failed, stream context is invalid, stream_id=%d.",
+        (stm != nullptr) ? stm->Id_() : -1);
+    return dev->SubmitTask(task, ctxGuard->TaskGenCallback_());
+}
+
+rtError_t CheckOptionalEventContextStatus(Context * const eventCtx)
+{
+    if (eventCtx == nullptr) {
+        return RT_ERROR_NONE;
+    }
+    const ContextAcquire ctxGuard(eventCtx, ContextAccessMode::USER);
+    COND_RETURN_ERROR_MSG_INNER(!ctxGuard, ctxGuard.error(), "Event context is invalid, ctx=%p.", eventCtx);
+    return ctxGuard->CheckStatus();
+}
+
 }
 
 namespace cce {
@@ -1187,7 +1207,7 @@ rtError_t ApiImpl::LaunchNonKernelByHandle(Kernel * const kernel, uint32_t block
         rtHostInputInfo_t specialArgsInfos[SPECIAL_ARGS_MAX_CNT];
         error = ConvertArgsByArgsHandle(argsInfo, argHandle, specialArgsInfos, SPECIAL_ARGS_MAX_CNT);
         ERROR_RETURN_MSG_INNER(error, "convert args failed, error=%#x", error);
-        return curStm->Context_()->LaunchKernel(kernel, blockDim, &argsInfo, curStm, &taskCfg, isVecLaunch);
+        return curCtx->LaunchKernel(kernel, blockDim, &argsInfo, curStm, &taskCfg, isVecLaunch);
     }
 
     rtHostInputInfo_t *hostArgsInfos = new (std::nothrow) rtHostInputInfo_t[phNum];
@@ -1195,7 +1215,7 @@ rtError_t ApiImpl::LaunchNonKernelByHandle(Kernel * const kernel, uint32_t block
         hostArgsInfos == nullptr, RT_ERROR_MEMORY_ALLOCATION, "new specialArgsInfos failed,phNum=%u", phNum);
     error = ConvertArgsByArgsHandle(argsInfo, argHandle, hostArgsInfos, phNum);
     COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_A(hostArgsInfos), "covert args failed.");
-    error = curStm->Context_()->LaunchKernel(kernel, blockDim, &argsInfo, curStm, &taskCfg, isVecLaunch);
+    error = curCtx->LaunchKernel(kernel, blockDim, &argsInfo, curStm, &taskCfg, isVecLaunch);
     DELETE_A(hostArgsInfos);
     ERROR_RETURN_MSG_INNER(error, "launch kernel failed, error=%#x", error);
 
@@ -2077,11 +2097,8 @@ rtError_t ApiImpl::EventReset(Event * const evt, Stream * const stm)
 rtError_t ApiImpl::EventSynchronize(Event * const evt, const int32_t timeout)
 {
     Context *eventCtx = evt->Context_();
-    rtError_t error = RT_ERROR_NONE;
-    if (eventCtx != nullptr) {
-        error = eventCtx->CheckStatus();
-        ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
-    }
+    rtError_t error = CheckOptionalEventContextStatus(eventCtx);
+    ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
     RT_LOG(RT_LOG_DEBUG, "Event synchronize entry, timeout=%dms.", timeout);
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
         error = (dynamic_cast<IpcEvent *>(evt))->IpcEventSync(timeout);
@@ -2101,20 +2118,16 @@ rtError_t ApiImpl::EventSynchronize(Event * const evt, const int32_t timeout)
 rtError_t ApiImpl::EventQuery(Event * const evt)
 {
     Context *eventCtx = evt->Context_();
-    if (eventCtx != nullptr) {
-        const rtError_t error = eventCtx->CheckStatus();
-        ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
-    }
+    const rtError_t error = CheckOptionalEventContextStatus(eventCtx);
+    ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
     return evt->Query();
 }
 
 rtError_t ApiImpl::EventQueryStatus(Event * const evt, rtEventStatus_t * const status)
 {
     Context *eventCtx = evt->Context_();
-    if (eventCtx != nullptr) {
-        const rtError_t error = eventCtx->CheckStatus();
-        ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
-    }
+    const rtError_t error = CheckOptionalEventContextStatus(eventCtx);
+    ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
     *status = RT_EVENT_INIT;
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
         return (dynamic_cast<IpcEvent *>(evt))->IpcEventQuery(status);
@@ -5002,7 +5015,7 @@ rtError_t ApiImpl::CallbackLaunchWithEvent(const rtCallback_t callBackFunc, void
 
     (void)CallbackLaunchTaskInit(rtCbLaunchTask, callBackFunc, fnData, isBlock, static_cast<int32_t>(curEventId));
 
-    ret = dev->SubmitTask(rtCbLaunchTask, (stm->Context_())->TaskGenCallback_());
+    ret = SubmitCallbackTaskWithStreamContext(dev, stm, rtCbLaunchTask);
     ERROR_RETURN(ret, "Callback launch task submit failed, "
         "drv devId=%u, original stream_id=%d, launch stream_id=%d, retCode=%#x",
         dev->Id_(), stm->Id_(), launchStm->Id_(), ret);
@@ -5053,7 +5066,7 @@ rtError_t ApiImpl::CallbackLaunchWithoutEvent(const rtCallback_t callBackFunc, v
 
     (void)CallbackLaunchTaskInit(rtCbLaunchTask, callBackFunc, fnData, isBlock, INVALID_EVENT_ID);
 
-    ret = dev->SubmitTask(rtCbLaunchTask, (stm->Context_())->TaskGenCallback_());
+    ret = SubmitCallbackTaskWithStreamContext(dev, stm, rtCbLaunchTask);
     ERROR_RETURN(ret, "Callback launch task submit failed, "
         "drv devId=%u, original stream_id=%d, launch stream_id=%d, retCode=%#x",
         dev->Id_(), stm->Id_(), launchStm->Id_(), ret);

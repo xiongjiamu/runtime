@@ -22,8 +22,31 @@
 #include "task_submit.hpp"
 #include "task_recycle.hpp"
 #include "stream_sqcq_manage.hpp"
+#include "context_manage.hpp"
 namespace cce {
 namespace runtime {
+namespace {
+rtError_t GetStreamCtxModeForDavid(Stream * const stm, TsStreamFailureMode &ctxMode)
+{
+    ctxMode = CONTINUE_ON_FAILURE;
+    if (stm == nullptr) {
+        return RT_ERROR_CONTEXT_NULL;
+    }
+
+    Context * const ctx = stm->Context_();
+    if (ctx == nullptr) {
+        return RT_ERROR_NONE;
+    }
+
+    rtError_t errorCode = RT_ERROR_NONE;
+    if (!ContextManage::CheckContextIsValid(ctx, true, ContextAccessMode::USER, &errorCode)) {
+        return errorCode;
+    }
+    const ContextProtect protect(ctx, ContextProtect::RefMode::EXISTING_IN_USE_REF);
+    ctxMode = ctx->GetCtxMode();
+    return RT_ERROR_NONE;
+}
+}
 
 DavidEvent::DavidEvent(Device * device, uint64_t eventFlag, Context *ctx, bool isNewMode)
     : Event(device, eventFlag, ctx, false, isNewMode)
@@ -262,7 +285,10 @@ rtError_t DavidEvent::WaitTask(const int32_t timeout)
                                 "Query stream failed, stream_id=%d, retCode=%#x.",
                                 streamId, static_cast<uint32_t>(error));
     // if set stream fail mode, need to reclaim task to update error info
-    bool isReclaim = (stm->Context_()->GetCtxMode() == STOP_ON_FAILURE);    
+    TsStreamFailureMode ctxMode = CONTINUE_ON_FAILURE;
+    error = GetStreamCtxModeForDavid(stm.get(), ctxMode);
+    ERROR_RETURN(error, "Get stream context mode failed, status=%#x.", static_cast<uint32_t>(error));
+    bool isReclaim = (ctxMode == STOP_ON_FAILURE);
     error = stm->WaitTask(isReclaim, taskId, timeout);
     stm.reset();
     return error;
