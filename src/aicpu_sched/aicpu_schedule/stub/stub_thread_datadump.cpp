@@ -106,11 +106,5 @@ namespace AicpuSchedule {
     {
         static EventWaitManager anyQueNotEmptyWaitInstance("AnyQueNotEmpty", waitIdCount);
         return anyQueNotEmptyWaitInstance;
-    }
-
-    EventWaitManager &EventWaitManager::TableUnlockWaitManager(const uint32_t waitIdCount)
-    {
-        static EventWaitManager tableUnlockWaitInstance("TableUnlock", waitIdCount);
-        return tableUnlockWaitInstance;
-    }
+}
 }

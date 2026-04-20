@@ -889,7 +889,6 @@ namespace AicpuSchedule {
         (void)EventWaitManager::EndGraphWaitManager().ClearBatch({modelId_});
         (void)EventWaitManager::PrepareMemWaitManager().ClearBatch({modelId_});
         (void)EventWaitManager::AnyQueNotEmptyWaitManager().ClearBatch({modelId_});
-        (void)EventWaitManager::TableUnlockWaitManager().ClearBatch({modelId_});
         {
             const std::unique_lock<std::mutex> lockForModelNotifyId(mutexForModelNotifyId_);
             (void)EventWaitManager::NotifyWaitManager().ClearBatch(modelNotifyId_);
@@ -934,7 +933,6 @@ namespace AicpuSchedule {
             }
         }
 
-        ClearAllLockedTable();
         return AICPU_SCHEDULE_OK;
     }
 
@@ -1553,46 +1551,6 @@ namespace AicpuSchedule {
         }
         gatheredMbuf_.clear();
         gatheredMbufCntList_.clear();
-    }
-
-    void AicpuModel::RecordLockedTable(const uint32_t tableId)
-    {
-        if (tableLocked_.find(tableId) == tableLocked_.end()) {
-            tableLocked_[tableId] = 1U;
-        } else {
-            tableLocked_[tableId]++;
-        }
-    }
-
-    void AicpuModel::ClearLockedTable(const uint32_t tableId)
-    {
-        if ((tableLocked_.find(tableId) == tableLocked_.end()) || (tableLocked_[tableId] == 0U)) {
-            return;
-        }
-
-        if (--tableLocked_[tableId] == 0U) {
-            (void)tableLocked_.erase(tableId);
-        }
-    }
-
-    bool AicpuModel::IsTableLocked(const uint32_t tableId)
-    {
-        return tableLocked_.find(tableId) != tableLocked_.end();
-    }
-
-    void AicpuModel::ClearAllLockedTable()
-    {
-        for (auto iter = tableLocked_.begin(); iter != tableLocked_.end(); iter++) {
-            aicpusd_run_info("Model[%u] has locked table[%u] %u times.", modelId_, iter->first, iter->second);
-            for (uint32_t i = 0U; i < iter->second; i++) {
-                TableLockManager::GetInstance().UnLockTable(iter->first);
-            }
-        }
-        tableLocked_.clear();
-        if (tableTryLock_ != INVALID_TABLE_ID) {
-            aicpusd_run_info("Model[%u] was trying to lock table[%d]", modelId_, tableTryLock_);
-            tableTryLock_ = INVALID_TABLE_ID;
-        }
     }
 
     uint32_t &AicpuModel::GetInputConsumeNumRef()

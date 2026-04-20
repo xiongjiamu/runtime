@@ -232,8 +232,6 @@ namespace AicpuSchedule {
          */
         int32_t AICPUEventPrepareMem(const AICPUSubEventInfo &subEventInfo) const;
 
-        int32_t AICPUEventTableUnlock(const AICPUSubEventInfo &subEventInfo) const;
-
         int32_t AICPUEventSupplyEnque(const AICPUSubEventInfo &subEventInfo) const;
 
         /**

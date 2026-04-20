@@ -358,24 +358,6 @@ namespace AicpuSchedule {
 
         GatherResult SelectGatheredMbuf(Mbuf ***const mbufPptr, const int32_t timeOut, const uint32_t cacheNum);
 
-        void RecordLockedTable(const uint32_t tableId);
-
-        void ClearLockedTable(const uint32_t tableId);
-
-        bool IsTableLocked(const uint32_t tableId);
-
-        void ClearAllLockedTable();
-
-        inline void SetTableTryLock(const int64_t tableId)
-        {
-            tableTryLock_ = tableId;
-        }
-
-        inline int64_t GetTableTryLock() const
-        {
-            return tableTryLock_;
-        }
-
         uint32_t &GetInputConsumeNumRef();
 
         inline uint32_t GetActiveStreamNum() const
@@ -587,8 +569,6 @@ namespace AicpuSchedule {
         std::atomic<bool> nullDataFlag_{false};
         std::vector<std::string> groupList_;
         std::unordered_map<uint64_t, std::unordered_map<uint32_t, QueueMbufStore>> gatheredMbuf_;
-        std::unordered_map<uint32_t, uint32_t> tableLocked_;
-        int64_t tableTryLock_{INVALID_TABLE_ID};
         // num of times when report status fail
         uint32_t inputConsumeNum_ {0U};
         uint32_t activeStreamNum_{0U};

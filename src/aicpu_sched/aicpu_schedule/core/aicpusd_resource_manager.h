@@ -145,8 +145,6 @@ namespace AicpuSchedule {
 
         static EventWaitManager &AnyQueNotEmptyWaitManager(const uint32_t waitIdCount = MAX_MODEL_COUNT);
 
-        static EventWaitManager &TableUnlockWaitManager(const uint32_t waitIdCount = MAX_MODEL_COUNT);
-
         ~EventWaitManager() = default;
 
         // not allow copy constructor and assignment operators
@@ -254,47 +252,6 @@ namespace AicpuSchedule {
         mutable std::mutex streamInfoMtx_;
         // streamId: {modelId, streamFlag}
         std::unordered_map<uint32_t, std::pair<uint32_t, uint32_t>> streamInfos_;
-    };
-
-    class RwLock {
-    public:
-        RwLock() = default;
-
-        ~RwLock() = default;
-
-        void Init();
-
-        bool RdLock();
-
-        bool WrLock();
-
-        void UnLock();
-
-    private:
-        std::mutex mu_;
-        uint32_t readCount_;
-        uint32_t writeCount_;
-    };
-
-    class TableLockManager {
-    public:
-        static TableLockManager &GetInstance();
-
-        ~TableLockManager() = default;
-
-        bool RdLockTable(const uint32_t tableId);
-
-        bool WrLockTable(const uint32_t tableId);
-
-        void UnLockTable(const uint32_t tableId);
-
-    private:
-        TableLockManager() = default;
-
-        RwLock &GetTableLock(const uint32_t tableId);
-
-        std::mutex mutexForLockMap_;
-        std::unordered_map<uint32_t, RwLock> tableLocks_;
     };
 }
 

@@ -409,21 +409,6 @@ TEST_F(AICPUModelExecuteTEST, EndGraph_Success)
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, Exit_success) {
-    AicpuModel *aicpuModel = new AicpuModel();
-    aicpuModel->isValid = true;
-    MOCKER_CPP(&AicpuModel::ReleaseModelResource)
-            .stubs()
-            .will(returnValue(0));
-    aicpuModel->RecordLockedTable(5);
-    aicpuModel->RecordLockedTable(5);
-    aicpuModel->ClearLockedTable(1);
-    auto ret = aicpuModel->Exit();
-    EXPECT_EQ(ret, 0);
-    delete aicpuModel;
-    aicpuModel = nullptr;
-}
- 
 TEST_F(AICPUModelExecuteTEST, AICPUModelClearInputAndRestart_Success)
 {
     ReDeployConfig *config = new ReDeployConfig();
@@ -1585,31 +1570,6 @@ TEST_F(AICPUModelExecuteTEST, DestoryModelGroupsFail) {
 
     aicpuModel.DestroyModelGroups();
     EXPECT_EQ(aicpuModel.groupList_.size(), 0);
-}
-
-TEST_F(AICPUModelExecuteTEST, ClearAllLockedTableSuccess) {
-    AicpuModel aicpuModel;
-    aicpuModel.tableLocked_.emplace(100, 101);
-    aicpuModel.ClearAllLockedTable();
-    EXPECT_EQ(aicpuModel.tableLocked_.size(), 0);
-}
-
-TEST_F(AICPUModelExecuteTEST, ClearAllLockedTableFail) {
-    AicpuModel aicpuModel;
-    aicpuModel.tableTryLock_ = 101;
-    aicpuModel.tableLocked_.emplace(100, 101);
-    aicpuModel.ClearAllLockedTable();
-    EXPECT_EQ(aicpuModel.tableLocked_.size(), 0);
-    EXPECT_EQ(aicpuModel.tableTryLock_, INVALID_TABLE_ID);
-}
-
-TEST_F(AICPUModelExecuteTEST, GetModelsByTableIdSuccess) {
-    AicpuModelManager modelMgr;
-    modelMgr.allModel_[0].isValid = true;
-    const int64_t tableId = 101;
-    modelMgr.allModel_[0].tableTryLock_ = tableId;
-    auto ret = modelMgr.GetModelsByTableId(tableId);
-    EXPECT_EQ(ret.size(), 1);
 }
 
 TEST_F(AICPUModelExecuteTEST, AddAsyncTask_success)

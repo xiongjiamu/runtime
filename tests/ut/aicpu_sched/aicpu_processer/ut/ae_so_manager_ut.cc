@@ -127,6 +127,9 @@ namespace aicpu {
             MOCKER(SingleSoManager::OpenSo)
                 .stubs()
                 .will(invoke(OpenSoStub));
+            MOCKER(dlclose)
+                .stubs()
+                .will(returnValue(0));
             auto ret = singleSoManager.Init(guardDirName, soFile);
             EXPECT_EQ(AE_STATUS_SUCCESS, ret);
         }
@@ -232,6 +235,9 @@ namespace aicpu {
             singleSoManager.soHandle_ = &addr;
             char_t * const soNamePtr = nullptr;
             void *funcAddrPtr = nullptr;
+            MOCKER(dlclose)
+                .stubs()
+                .will(returnValue(0));
             auto ret = singleSoManager.GetApi(soNamePtr, "test", &funcAddrPtr);
             EXPECT_EQ(AE_STATUS_SUCCESS, ret);
             MOCKER(SingleSoManager::GetFunc)
@@ -245,6 +251,9 @@ namespace aicpu {
         {
             SingleSoManager singleSoManager;
             singleSoManager.soHandle_ = &addr;
+            MOCKER(dlclose)
+                .stubs()
+                .will(returnValue(0));
             MOCKER(SingleSoManager::GetFunc)
                 .stubs()
                 .will(returnValue(AE_STATUS_INNER_ERROR));
@@ -615,7 +624,6 @@ namespace aicpu {
             auto ret = multiSoManager.GetCustSoPath(soPath);
             EXPECT_EQ(AE_STATUS_SUCCESS, ret);
         }
-
         TEST_F(SoManagerUTest, multi_so_mgr_init_success_getrunmode_fail)
         {
             setenv("ASCEND_AICPU_KERNEL_PATH", "/usr/lib64/", 1);

@@ -431,7 +431,6 @@ namespace AicpuSchedule {
             (void) EventWaitManager::QueueNotFullWaitManager(DEFAULT_QUEUE_COUNT);
             (void) EventWaitManager::PrepareMemWaitManager(MAX_MODEL_COUNT);
             (void) EventWaitManager::AnyQueNotEmptyWaitManager(MAX_MODEL_COUNT);
-            (void) EventWaitManager::TableUnlockWaitManager(MAX_MODEL_COUNT);
         }
         return AICPU_SCHEDULE_OK;
     }
