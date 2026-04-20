@@ -102,7 +102,6 @@ TEST_F(StarsTaskTest, DoCompleteStarsError_david)
     GlobalContainer::SetRtChipType(CHIP_DAVID);
 
     rtError_t ret;
-<<<<<<< HEAD
     Model* model;
     Stream* stream;
     Notify* notify;
