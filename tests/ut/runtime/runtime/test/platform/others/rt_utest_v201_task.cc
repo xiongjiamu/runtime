@@ -63,7 +63,7 @@
 #include "fusion_c.hpp"
 #include "para_convertor.hpp"
 #include "api_decorator.hpp"
-#include "common/rt_unwrap.h"
+#include "rt_unwrap.h"
 
 using namespace testing;
 using namespace cce::runtime;

@@ -33,7 +33,7 @@
 #include "device_sq_cq_pool.hpp"
 #include "sq_addr_memory_pool.hpp"
 #include "platform/platform_info.h"
-#include "common/rt_unwrap.h"
+#include "rt_unwrap.h"
 
 using namespace testing;
 using namespace cce::runtime;

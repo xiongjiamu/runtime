@@ -18,7 +18,7 @@
 #include "device_error_info.hpp"
 #include "davinci_kernel_task.h"
 #include "thread_local_container.hpp"
-#include "common/rt_unwrap.h"
+#include "rt_unwrap.h"
 
 using namespace testing;
 using namespace cce::runtime;

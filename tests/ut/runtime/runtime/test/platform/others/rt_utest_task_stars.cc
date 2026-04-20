@@ -32,7 +32,6 @@
 #include "task_execute_time.h"
 #include "capture_model_utils.hpp"
 #include "../../rt_utest_config_define.hpp"
-#include "common/rt_unwrap.h"
 using namespace testing;
 using namespace cce::runtime;
 
@@ -102,7 +101,6 @@ TEST_F(StarsTaskTest, DoCompleteStarsError_david)
     GlobalContainer::SetRtChipType(CHIP_DAVID);
 
     rtError_t ret;
-<<<<<<< HEAD
     Model* model;
     Stream* stream;
     Notify* notify;

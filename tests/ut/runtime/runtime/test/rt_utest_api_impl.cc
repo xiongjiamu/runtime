@@ -36,7 +36,6 @@
 #include "dqs/task_dqs.hpp"
 #include "stub_task.hpp"
 #include "device_error_proc.hpp"
-#include "common/rt_unwrap.h"
 #undef private
 #include <string>
 #include "driver/ascend_hal.h"

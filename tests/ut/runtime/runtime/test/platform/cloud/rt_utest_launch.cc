@@ -14,7 +14,7 @@
 #include "device.hpp"
 #include "event.hpp"
 #include "context.hpp"
-#include "common/rt_unwrap.h"
+#include "rt_unwrap.h"
 
 using namespace cce::runtime;
 namespace {

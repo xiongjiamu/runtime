@@ -35,7 +35,6 @@
 #include "rdma_task.h"
 #include "stream_task.h"
 #include "thread_local_container.hpp"
-#include "common/rt_unwrap.h"
 #undef private
 #undef protected
 

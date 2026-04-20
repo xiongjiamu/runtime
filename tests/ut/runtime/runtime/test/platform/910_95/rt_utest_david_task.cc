@@ -68,7 +68,6 @@
 #include "memory_task.h"
 #include "inner_kernel.h"
 #include "inner_thread_local.hpp"
-#include "common/rt_unwrap.h"
 
 using namespace testing;
 using namespace cce::runtime;

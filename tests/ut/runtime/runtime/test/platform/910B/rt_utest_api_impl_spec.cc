@@ -48,7 +48,6 @@
 #include "cond_op_task.h"
 #include "stream_task.h"
 #include "memcpy_c.hpp"
-#include "common/rt_unwrap.h"
 using namespace testing;
 using namespace cce::runtime;
 

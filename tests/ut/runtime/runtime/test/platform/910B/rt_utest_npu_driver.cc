@@ -21,7 +21,7 @@
 #include "cmodel_driver.h"
 #include "raw_device.hpp"
 #include "thread_local_container.hpp"
-#include "common/rt_unwrap.h"
+#include "rt_unwrap.h"
 #include "uvm_callback.hpp"
 
 using namespace testing;

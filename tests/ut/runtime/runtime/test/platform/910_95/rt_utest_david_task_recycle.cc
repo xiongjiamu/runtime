@@ -38,7 +38,6 @@
 #include "task_info.h"
 #include "memory_task.h"
 #include "thread_local_container.hpp"
-#include "common/rt_unwrap.h"
 #include "device_error_info.hpp"
 #include "task_scheduler_error.h"
 using namespace testing;
