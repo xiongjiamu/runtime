@@ -197,7 +197,10 @@ rtError_t StreamWithDqs::SetCtrlSpaceInputQueInfo(const rtDqsSchedCfg_t * const 
 
     const errno_t err = memcpy_s(dqsCtrlSpace_->input_queue_ids, sizeof(dqsCtrlSpace_->input_queue_ids),
         dqsSchedCfg->inputQueueIds, sizeof(dqsSchedCfg->inputQueueIds));
-    COND_RETURN_ERROR(err != EOK, RT_ERROR_SEC_HANDLE, "memcpy_s failed, retCode=%d", err);
+    COND_RETURN_ERROR_MSG_INNER(err != EOK, RT_ERROR_SEC_HANDLE,
+        "Failed to call memcpy_s to copy input queue ids, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d",
+        dqsCtrlSpace_->input_queue_ids, sizeof(dqsCtrlSpace_->input_queue_ids),
+        dqsSchedCfg->inputQueueIds, sizeof(dqsSchedCfg->inputQueueIds), err);
 
     // set input queue gqm base addr to control space
     DqsQueueInfo queInfo = {};
@@ -226,7 +229,9 @@ static rtError_t GetOutputQueMbufPoolInfo(const uint16_t *queueIds, uint8_t queu
     stars_get_queue_mbuf_pool_info_param_t param = {};
     param.count = queueNum;
     errno_t err = memcpy_s(param.queue_list, sizeof(param.queue_list), queueIds, sizeof(param.queue_list));
-    COND_RETURN_ERROR(err != EOK, RT_ERROR_SEC_HANDLE, "memcpy_s failed, retCode=%d", err);
+    COND_RETURN_ERROR_MSG_INNER(err != EOK, RT_ERROR_SEC_HANDLE,
+        "Failed to call memcpy_s to copy queue list, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d",
+        param.queue_list, sizeof(param.queue_list), queueIds, sizeof(param.queue_list), err);
 
     args.input_ptr = &param;
     args.input_len = sizeof(stars_get_queue_mbuf_pool_info_param_t);
@@ -277,7 +282,10 @@ rtError_t StreamWithDqs::SetCtrlSpaceOutputQueInfo(const rtDqsSchedCfg_t * const
     dqsCtrlSpace_->output_queue_num = dqsSchedCfg->outputQueueNum;
     const errno_t err = memcpy_s(dqsCtrlSpace_->output_queue_ids, sizeof(dqsCtrlSpace_->output_queue_ids),
        dqsSchedCfg->outputQueueIds, sizeof(dqsSchedCfg->outputQueueIds));
-    COND_RETURN_ERROR(err != EOK, RT_ERROR_SEC_HANDLE, "memcpy_s failed, retCode=%d", err);
+    COND_RETURN_ERROR_MSG_INNER(err != EOK, RT_ERROR_SEC_HANDLE,
+        "Failed to call memcpy_s to copy output queue ids, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d",
+        dqsCtrlSpace_->output_queue_ids, sizeof(dqsCtrlSpace_->output_queue_ids),
+        dqsSchedCfg->outputQueueIds, sizeof(dqsSchedCfg->outputQueueIds), err);
 
     stars_dqs_queue_mbuf_pool_result_t result = {};
     rtError_t ret = GetOutputQueMbufPoolInfo(dqsSchedCfg->outputQueueIds, dqsCtrlSpace_->output_queue_num, &result);
