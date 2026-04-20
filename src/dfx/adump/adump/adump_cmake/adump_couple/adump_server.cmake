@@ -8,6 +8,8 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
+include(${ADUMP_CMAKE_DIR}/adump_base/adump_server_base.cmake)
+
 ################### libadump_server.a begin ############################
 set(adumpServerHeaderList
     ${ADUMP_DIR}/external
@@ -16,7 +18,7 @@ set(adumpServerHeaderList
 )
 
 set(adumpServerSrcList
-    ${ADUMP_ADUMP_DIR}/host/adx_datadump_server_stub.cpp
+    ${adumpServerStubSrcList}
 )
 
 add_library(adump_server STATIC
@@ -73,16 +75,8 @@ target_link_libraries(adump_server
 ################### libadump_server.a end ############################
 
 ################ libadump_server_stub.a begin ########################
-set(adumpServerStubSrcList
-    ${ADUMP_ADUMP_DIR}/host/adx_datadump_server_stub.cpp
-)
-
-set(adumpServerStubHeaderList
-    ${ADUMP_DIR}/external
-)
-
 add_library(adump_server_stub STATIC
-    ${adumpServerStubSrcList}
+    ${adumpServerSrcList}
 )
 
 target_include_directories(adump_server_stub PRIVATE

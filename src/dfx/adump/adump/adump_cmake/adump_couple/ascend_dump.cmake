@@ -15,20 +15,12 @@ set(ascendDumpSrcList
     ${adumpServerSrcList}
     ${adumpBaseProtoSrcs}
     ${adumpHostProtoSrcs}
-    ${ADUMP_ADUMP_DIR}/common/adump_platform_api/adump_platform_api_device.cpp
-    ${ascendDumpBaseSrcList}
+    ${ascendDumpCoupleBaseSrcList}
 )
 
 set(ascendDumpHeaderList
     ${adumpServerHeaderList}
     ${ascendDumpBaseHeaderList}
-)
-
-list(REMOVE_ITEM ascendDumpSrcList
-    ${ADUMP_ADUMP_DIR}/operator/operator_preliminary/operator_preliminary_platform.cpp
-)
-list(APPEND ascendDumpSrcList
-    ${ADUMP_ADUMP_DIR}/operator/operator_preliminary/operator_preliminary_device.cpp
 )
 
 add_library(ascend_dump SHARED

@@ -44,12 +44,23 @@ set(ascendDumpBaseSrcList
     ${ADUMP_ADUMP_DIR}/manage/dump_manager/dump_manager_platform.cpp
     ${ADUMP_ADUMP_DIR}/operator/operator_dumper.cpp
     ${ADUMP_ADUMP_DIR}/operator/kernel_dfx_dumper.cpp
-    ${ADUMP_ADUMP_DIR}/operator/operator_preliminary/operator_preliminary.cpp
-    ${ADUMP_ADUMP_DIR}/operator/operator_preliminary/operator_preliminary_platform.cpp
     ${ADUMP_ADUMP_DIR}/printf/dump_printf/dump_printf.cpp
     ${ADUMP_ADUMP_DIR}/printf/dump_printf/dump_printf_platform.cpp
     ${ADUMP_ADUMP_DIR}/printf/fp16_t.cpp
     ${ADUMP_ADUMP_DIR}/printf/hifloat.cpp
+)
+
+set(ascendDumpCoupleBaseSrcList
+    ${ascendDumpBaseSrcList}
+    ${ADUMP_ADUMP_DIR}/common/adump_platform_api/adump_platform_api_device.cpp
+    ${ADUMP_ADUMP_DIR}/operator/operator_preliminary/operator_preliminary_device.cpp
+)
+
+set(ascendDumpDeCoupleBaseSrcList
+    ${ascendDumpBaseSrcList}
+    ${ADUMP_ADUMP_DIR}/common/adump_platform_api/adump_platform_api.cpp
+    ${ADUMP_ADUMP_DIR}/operator/operator_preliminary/operator_preliminary.cpp
+    ${ADUMP_ADUMP_DIR}/operator/operator_preliminary/operator_preliminary_platform.cpp
 )
 
 set(ascendDumpBaseHeaderList
