@@ -614,7 +614,6 @@ TEST_F(StarsTaskTest, WaitEndgraphError)
 
 TEST_F(StarsTaskTest, DoCompleteStarsError)
 {
-    rtError_t ret;
     Model *model;
     rtModel_t modelHandle = nullptr;
     Stream *stream;
@@ -622,7 +621,7 @@ TEST_F(StarsTaskTest, DoCompleteStarsError)
     rtStream_t streamHandle = nullptr;
     rtNotify_t notifyHandle = nullptr;
 
-    ret = rtStreamCreate(&streamHandle, 0);
+    rtError_t ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
