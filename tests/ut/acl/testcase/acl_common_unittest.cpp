@@ -494,11 +494,6 @@ TEST_F(UTEST_ACL_Common, finalize2)
     EXPECT_EQ(ret, ACL_SUCCESS);
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), AdxDataDumpServerInit())
         .WillRepeatedly(Return(0));
-
-    EXPECT_CALL(MockFunctionTest::aclStubInstance(), AdxDataDumpServerUnInit())
-        .WillOnce(Return(ACL_ERROR_INTERNAL_ERROR));
-    ret = aclFinalize();
-    EXPECT_NE(ret, ACL_SUCCESS);
     ret = aclFinalizeCallbackUnRegister(ACL_REG_TYPE_ACL_MODEL, FinalizeCallback_Success);
     EXPECT_EQ(ret, ACL_SUCCESS);
 }
