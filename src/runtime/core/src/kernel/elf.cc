@@ -832,26 +832,6 @@ static void KernelInfoMapRelease(std::map<std::string, ElfKernelInfo *>& kernelI
     }
 }
 
-static rtError_t SetTaskRationAndResult(uint32_t funcType, std::vector<uint32_t>& funcTypeList,
-    uint32_t resRation, uint32_t* taskRation)
-{
-    bool found = false;
-    rtError_t result = RT_ERROR_NONE;
-    for (auto it = funcTypeList.begin(); it != funcTypeList.end(); ++it) {
-        if (*it  == funcType) {
-            found = true;
-            *taskRation = resRation;
-            break;
-        }
-    }
-    if (!found) {
-        RT_LOG(RT_LOG_ERROR, "error funcType=%u", funcType);
-        result = RT_ERROR_INVALID_VALUE;
-    }
-    funcTypeList.clear();
-    return result;
-}
-
 uint32_t GetRatioEnum(ElfKernelInfo * elfKernelInfo)
 {
     std::map<std::string, Ratio> ratioMap {{"1:2", RATION_TYPE_ONE_RATIO_TWO},
@@ -1013,8 +993,8 @@ rtError_t UpdateKernelsInfo(std::map<std::string, ElfKernelInfo *>& kernelInfoMa
             metaInfo->funcEntryType, metaInfo->functionEntry, metaInfo->schedMode,
             iter->second->taskRation[0], iter->second->taskRation[1]);
 
-        // section no taskRation
-        if ((iter->second->taskRation[0] == 0U) && (iter->second->taskRation[1] == 0U) &&
+        // section no taskRation && not support mix ratio
+        if (((iter->second->taskRation[0] == 0U) && (iter->second->taskRation[1] == 0U)) ||
             (!isSupportKernelTaskRation)) {
             continue;
         }
