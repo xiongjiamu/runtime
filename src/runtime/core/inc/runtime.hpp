@@ -243,7 +243,7 @@ public:
                              const void * const kernelInfoExt, const uint32_t funcMode = 0U);
     rtError_t AllKernelRegister(Program * const prog) const;
     rtError_t MixKernelRegister(Program * const prog);
-    rtError_t RegisterKernelByStubFunc(const void *stubFunc, const char_t *stubName,
+    rtError_t RegisterKernelByStubFunc(ElfProgram *elfProg, const void *stubFunc, const char_t *stubName,
         const void * const kernelInfoExt, const uint32_t funcMode, const char_t *kernelName);
     const Kernel *KernelLookup(const void * const stub);
     const void *StubFuncLookup(const char_t * const name);
