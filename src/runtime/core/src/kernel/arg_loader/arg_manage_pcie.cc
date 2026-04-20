@@ -80,7 +80,8 @@ rtError_t PcieArgManage::H2DArgCopy(const DavidArgLoaderResult * const result, v
     } else {
         const errno_t ret = memcpy_s(result->kerArgs, static_cast<uint64_t>(size), args, static_cast<uint64_t>(size));
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_DRV_MEMORY,
-            "Pcie bar memcpy failed, kind=%d, ret=%d.", RT_MEMCPY_HOST_TO_DEVICE, ret);
+            "Failed to call memcpy_s to copy args, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d",
+            result->kerArgs, static_cast<uint64_t>(size), args, static_cast<uint64_t>(size), ret);
     }
     return error;
 }
