@@ -658,6 +658,64 @@
     },
     {
       "errClass": "RTS Errors",
+<<<<<<< HEAD
+=======
+      "errTitle": "Resource_Error_Insufficient_Host_Memory",
+      "ErrCode": "EE1013",
+      "ErrMessage": "Failed to allocate %s host memory for RTS.",
+      "Arglist": "buf_size",
+      "suggestion": {
+        "Possible Cause": "N/A",
+        "Solution": "NA"
+      }
+    },
+    {
+      "errClass": "RTS Errors",
+      "errTitle": "File_Operation_Error_Parse",
+      "ErrCode": "EE1014",
+      "ErrMessage": "Failed to parse the binary file of the operator. Reason: %s.",
+      "Arglist": "reason",
+      "suggestion": {
+        "Possible Cause": "1. The binary file of the operator is damaged. 2. The build parameter is incorrect.",
+        "Solution": "1. Rebuild and load the binary file of the operator."
+      }
+    },
+    {
+      "errClass": "RTS Errors",
+      "errTitle": "Invalid_Argument",
+      "ErrCode": "EE1017",
+      "ErrMessage": "%s Failed. Parameter %s is invalid. Reason: %s.",
+      "Arglist": "func, param, reason",
+      "suggestion": {
+        "Possible Cause": "NA",
+        "Solution": "NA"
+      }
+    },
+    {
+      "errClass": "RTS Errors",
+      "errTitle": "Invalid_Argument_API_Call_Sequence",
+      "ErrCode": "EE1018",
+      "ErrMessage": "%s failed. Reason: %s.",
+      "Arglist": "func, reason",
+      "suggestion": {
+        "Possible Cause": "N/A",
+        "Solution": "NA"
+      }
+    },
+    {
+      "errClass": "RTS Errors",
+      "errTitle": "Invalid_Argument",
+      "ErrCode": "EE1012",
+      "ErrMessage": "%s failed. Value %s for %s is invalid. Reason: %s.",
+      "Arglist": "func, value, param, reason",
+      "suggestion": {
+        "Possible Cause": "N/A",
+        "Solution": "NA"
+      }
+    },
+    {
+      "errClass": "RTS Errors",
+>>>>>>> 41361a9b9 (elf错误码修改)
       "errTitle": "Profiling_Enable_Errors",
       "ErrCode": "EE4004",
       "ErrMessage": "Failed to enable profiling.  %s",
