@@ -1494,116 +1494,43 @@ void Runtime::KernelSetDfx(Program * const prog, const void * const kernelInfoEx
     }
 }
 
-void Runtime::InitUpdateKernel(Kernel * &updateKernel, Kernel * kernelObj)
-{
-    updateKernel->SetNameOffset(kernelObj->NameOffset());
-    updateKernel->SetDfxSize(kernelObj->DfxSize());
-    updateKernel->SetDfxAddr(kernelObj->DfxAddr());
-    updateKernel->SetElfDataFlag(kernelObj->ElfDataFlag());
-    uint32_t length1 = 0U;
-    uint32_t length2 = 0U;
-    kernelObj->GetKernelLength(length1, length2);
-    updateKernel->SetKernelLength1(length1);
-    updateKernel->SetKernelLength2(length2);
-    updateKernel->SetMinStackSize1(kernelObj->GetMinStackSize1());
-    updateKernel->SetMinStackSize2(kernelObj->GetMinStackSize2());
-    updateKernel->SetMixMinStackSize();
-    updateKernel->SetUserParaNum(kernelObj->GetUserParaNum());
-    updateKernel->SetKernelVfType_(kernelObj->KernelVfType_());
-    updateKernel->SetShareMemSize_(kernelObj->ShareMemSize_());
-    updateKernel->SetSchedMode(kernelObj->GetSchedMode());
-    updateKernel->SetFunctionEntryType(kernelObj->GetFunctionEntryType());
-    updateKernel->SetFuncType(kernelObj->GetFuncType());
-    updateKernel->SetTaskRation(kernelObj->GetTaskRation());
-    updateKernel->SetIsSupportOverFlow(kernelObj->IsSupportOverFlow());
-    updateKernel->SetIsNeedSetFftsAddrInArg(kernelObj->IsNeedSetFftsAddrInArg());
-    updateKernel->SetSystemParaNum(kernelObj->GetSystemParaNum());
-    updateKernel->SetPrefetchCnt1_(kernelObj->PrefetchCnt1_());
-    updateKernel->SetPrefetchCnt2_(kernelObj->PrefetchCnt2_());
-}
-
 rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const char_t *stubName,
                                   const void * const kernelInfoExt, const uint32_t funcMode)
 {
+    Kernel * kernelObj = kernelTable_.Lookup(stubFunc);
+    if (kernelObj != nullptr) {
+        RT_LOG(RT_LOG_WARNING, "kernel is registerd, stubFunc=%p, stubName=%s, kernelInfoExt=%s.",
+            stubFunc, stubName, kernelInfoExt);
+        return RT_ERROR_KERNEL_DUPLICATE;
+    }
+
     ElfProgram * const elfProg = dynamic_cast<ElfProgram *>(prog);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, elfProg == nullptr, RT_ERROR_INVALID_VALUE, "can't dynamic_cast program.");
 
-    prog->kernelCount_ = elfProg->GetKernelsCount();
+    uint32_t kernelCount = elfProg->GetKernelsCount();
+    if ((elfProg->kernels_ == nullptr) || (kernelCount == 0U)) {
+        RT_LOG(RT_LOG_INFO, "kernels is empty, kernelCount=%u", GetKernelsCount());
+        return RT_ERROR_NONE;
+    }
+
+    prog->kernelCount_ = kernelCount;
     RT_LOG(RT_LOG_DEBUG, "kernelCount=%u.", prog->kernelCount_);
 
-    const char_t *kernelName = static_cast<const char_t *>(kernelInfoExt);
+    const char_t *kernelName = RtPtrToPtr<const char_t *>(kernelInfoExt);
     const bool kernelInfoExtVaild = (kernelInfoExt != nullptr) && (strnlen(kernelName, KERNEL_INFO_EXT_MAX) != 0);
-    std::string tripKernelName;
+    std::string tripKName;
     // kernelInfoExtVaild=false,历史遗留场景, 视为找到注册第一个kernel.
     if (!kernelInfoExtVaild) {
         const RtKernel * const kernels = elfProg->GetKernels();
         const RtKernel * const elfKernelInfo = &kernels[0];
 
         /* 去掉kernelName的_mix_aic/_mix_aiv的后缀 */
-        tripKernelName = elfProg->AdjustKernelName(elfKernelInfo->name);
-        COND_RETURN_ERROR(tripKernelName.empty(), RT_ERROR_INVALID_VALUE, "KernelName cannot be empty.");
-        kernelName = tripKernelName.c_str();
+        tripKName = elfProg->AdjustKernelName(elfKernelInfo->name);
+        COND_RETURN_ERROR(tripKName.empty(), RT_ERROR_INVALID_VALUE, "KernelName cannot be empty.");
+        kernelName = tripKName.c_str();
     }
 
-    Kernel* kernelObj = const_cast<Kernel*>(elfProg->GetKernelByName(kernelName));
-    if (kernelObj == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "kernel register fail stubFunc=%p, stubName=%s, kernelInfoExt=%s.",
-            stubFunc, stubName, kernelInfoExt);
-        return RT_ERROR_KERNEL_NAME;
-    }
-
-    Kernel * updateKernel = kernelObj;
-    bool isAdditional = false;
-    if ((kernelObj->Stub_() != nullptr) && (kernelObj->Stub_() != stubFunc)) {
-        // 静态算子相同bin，一个Kernel，stubFunc不同，stubName 和 kernelInfoExt 可能相同的情况。允许重复创建Kernel。
-        updateKernel = new (std::nothrow) Kernel(kernelName, 0ULL, prog, kernelObj->GetKernelAttrType(),
-            kernelObj->Offset_(), kernelObj->Offset2_(), kernelObj->GetMixType());
-        COND_RETURN_ERROR((updateKernel == nullptr), RT_ERROR_MEMORY_ALLOCATION, "allocate new Kernel failed");
-        isAdditional = true;
-        InitUpdateKernel(updateKernel, kernelObj);
-    }
-
-    updateKernel->SetStub_(stubFunc);
-    updateKernel->SetStubName_(stubName);
-    if (kernelInfoExt != nullptr) {
-        updateKernel->SetKernelInfoExt(static_cast<const char_t *>(kernelInfoExt));
-    }
-
-    const uint32_t funcModeInner = (funcMode & 0xFFFFU);
-    if ((funcModeInner == FUNC_MODE_PCTRACE_USERPROFILE_RECORDLOOP) ||
-        (funcModeInner == FUNC_MODE_PCTRACE_USERPROFILE_SKIPLOOP) ||
-        (funcModeInner == FUNC_MODE_PCTRACE_CYCLECNT_RECORDLOOP) ||
-        (funcModeInner == FUNC_MODE_PCTRACE_CYCLECNT_SKIPLOOP)) {
-        updateKernel->SetPctraceFlag(funcModeInner);
-    }
-
-    /* add kernel to runtime KernelTable */
-    rtError_t error = kernelTable_.Add(updateKernel, isAdditional);
-    if (isAdditional) {
-        COND_PROC_RETURN_ERROR((error != RT_ERROR_NONE), error, delete(updateKernel),
-            "add kernel to kernel table failed, kernel_name=%s.", updateKernel->Name_().c_str());
-    } else {
-        ERROR_RETURN(error, "add kernel to kernel table failed, kernel_name=%s.", updateKernel->Name_().c_str());
-    }
-
-    RT_LOG(RT_LOG_INFO, "kernel name=%s, mix type =%u, minStackSize1=%u, minStackSize2=%u.",
-        updateKernel->Name_().c_str(), updateKernel->GetMixType(), updateKernel->GetMinStackSize1(),
-        updateKernel->GetMinStackSize2());
-    return RT_ERROR_NONE;
-}
-
-bool IsKernelMatch(const char_t *kernelInfoExt, const char_t *kernelName)
-{
-    size_t kernelInfoExtSize = strnlen(kernelInfoExt, KERNEL_INFO_EXT_MAX);
-    if (strncmp(kernelName, kernelInfoExt, kernelInfoExtSize) != 0) {
-        return false;
-    }
-    size_t kernelNameSize = strnlen(kernelName, KERNEL_INFO_EXT_MAX);
-    const std::string mixAicName = "_mix_aic";
-    if ((kernelInfoExtSize != kernelNameSize) && (kernelNameSize != kernelInfoExtSize + mixAicName.length())) {
-        return false;
-    }
-    return true;
+    return elfProg->RegisterKernelByStubFunc(stubFunc, stubName, kernelInfoExt, funcMode, kernelName);
 }
 
 rtError_t Runtime::AllKernelRegister(Program * const prog) const
