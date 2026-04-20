@@ -568,6 +568,7 @@ aclError aclrtDestroyQuotaCtxImpl(aclrtQuotaCtx ctx)
     }
 
     ACL_LOG_INFO("successfully execute aclrtDestroyQuotaCtx");
+    ACL_ADD_RELEASE_SUCCESS_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_QUOTA_CONTEXT);
     return ACL_SUCCESS;
 }
 
