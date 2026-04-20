@@ -32,7 +32,8 @@ set(runtimeut_common_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/task_info/reduce_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cond_op/cond_op_label_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cond_op/cond_op_stream_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/profiling_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/profiling/profiling_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/profiling/profiling_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/dump/dump_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/dump/dump_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/stream/stream_task.cc
@@ -667,6 +668,7 @@ add_executable(runtime_utest_api_910B
     rt_utest_uvm.cc
     rt_utest_api_soma.cc
     rt_utest_soma.cc
+    rt_utest_api_impl_task_source.cc
 )
 
 target_include_directories(runtime_utest_api_910B PRIVATE

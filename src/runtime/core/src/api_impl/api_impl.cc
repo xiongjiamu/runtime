@@ -8505,6 +8505,7 @@ rtError_t ApiImpl::StarsLaunchEventProc(Stream * const stm, const rtCallback_t c
     Event *curEvent = nullptr;
     ret = CallbackLaunchWithEvent(callBackFunc, fnData, stm, true, &curEvent, threadId);
     ERROR_RETURN(ret, "Call CallbackLaunch failed for block callback, ret=%#x.", ret);
+    curEvent->SetEventOwner(EventOwner::EVENT_INNER);
     ret = stm->WaitEvent(curEvent, 0U);
     ERROR_RETURN(ret, "Call WaitEvent failed for block callback, ret=%#x.", ret);
     ret = curEvent->Reset(stm);
@@ -8717,6 +8718,13 @@ rtError_t ApiImpl::TaskGetParams(rtTask_t task, rtTaskParams* const params)
     rtError_t error = CheckCaptureModelSupportSoftwareSq(stm->Device_());
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
+    if (taskInfo->taskOwner == static_cast<uint8_t>(TaskOwner::RT_TASK_INNER)) {
+        RT_LOG(RT_LOG_ERROR,
+            "streamId=%d, taskId=%u, alloc taskType=%d, taskName=%s, taskOwner=%d.",
+            taskInfo->stream->Id_(), taskInfo->id, taskInfo->type, taskInfo->typeName, static_cast<int32_t>(taskInfo->taskOwner));
+        return RT_ERROR_INVALID_VALUE;
+    }
+
     (void)memset_s(params, sizeof(rtTaskParams), 0, sizeof(rtTaskParams));
     error = ConvertTaskType(taskInfo, &params->type);
     ERROR_RETURN(error, "get task type failed, retCode=%d.", error);
@@ -8751,13 +8759,15 @@ rtError_t ApiImpl::TaskGetParams(rtTask_t task, rtTaskParams* const params)
             error = GetWaitValueTaskParams(taskInfo, params);
             break;
         default:
+            RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1017, "rtModelTaskGetParams", "task->type",
+                "The current task type RT_TASK_DEFAULT does not support obtaining of parameters."
+                " Only task types other than RT_TASK_DEFAULT supports obtaining of parameters");
             RT_LOG(
                 RT_LOG_ERROR,
                 "now this task doesn't support get params, stream_id=%d, task_id=%hu, typeName=%s, task type=%d",
                 stm->Id_(), taskInfo->id, taskInfo->typeName, taskInfo->type);
             error = RT_ERROR_INVALID_VALUE;
     }
-
     return error;
 }
 
