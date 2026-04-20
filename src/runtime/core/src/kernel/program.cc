@@ -1317,8 +1317,7 @@ rtError_t ElfProgram::CreateNewKernel(const RtKernel * const kernel, const std::
 {
     kernelObj = new (std::nothrow) Kernel(nullptr, kernelName.c_str(), tilingKey, this,
         static_cast<uint32_t>(kernel->offset), 0U, mixType);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, kernelObj == nullptr, RT_ERROR_KERNEL_NEW,
-        "Kernel register failed, allocate new Kernel failed.");
+    COND_RETURN_AND_MSG_OUTER(kernelObj == nullptr, RT_ERROR_KERNEL_NEW, ErrorCode::EE1013, std::to_string(sizeof(Kernel)));
 
     RT_LOG(RT_LOG_INFO, "new kernel size %zu, original kernel_name=%s, register kernel_name=%s, tilingKey=%" PRIu64
         ", machine=%u, funcType=%u, mixType=%hu, taskRation=%u, offset=%u, dfxAddr=%#" PRIu64
@@ -1341,8 +1340,8 @@ rtError_t ElfProgram::KernelAdd(Kernel *kernelPtr, const rtError_t tilingKeyPars
     /* kernelTable_ will maintain kernel and the function PutProgram() will release memory. */
     if (KernelTable_ == nullptr) {
         KernelTable_ = new (std::nothrow) rtKernelArray_t[GetKernelsCount()];
-        COND_PROC_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, KernelTable_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-            (void)MixKernelRemove(kernelPtr), "new rtKernelArray_t fail, kernelCount=%u.", GetKernelsCount());
+        COND_PROC_RETURN_AND_MSG_OUTER(KernelTable_ == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013,
+            (void)MixKernelRemove(kernelPtr), std::to_string(sizeof(rtKernelArray_t) * GetKernelsCount()));
     }
 
     // If tiling key is valid, then register kernel to program kernel map. Insert key is tilingKey.
