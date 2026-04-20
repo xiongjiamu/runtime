@@ -9,14 +9,14 @@
  */
 
 #include "dump.h"
+#include "ascend_dump_library.h"
 
 #include <mutex>
 #include <sstream>
 #include <set>
+#include <dlfcn.h>
 
 #include "mmpa/mmpa_api.h"
-#include "adx_datadump_server.h"
-#include "adump_pub.h"
 
 #include "common/json_parser.h"
 #include "common/error_codes_inner.h"
@@ -24,12 +24,71 @@
 #include "common/log_inner.h"
 #include "utils/string_utils.h"
 #include "aclrt_impl/acl_rt_impl_base.h"
-#include "acl_rt_impl.h"
+#include "aclrt_impl.h"
+
+AscendDumpLibrary& AscendDumpLibrary::GetInstance() {
+    static AscendDumpLibrary instance;
+    return instance;
+}
+
+bool AscendDumpLibrary::IsLoaded() const {
+    return handle_ != nullptr;
+}
+
+bool AscendDumpLibrary::Load() {
+    if (handle_) {
+        return true;
+    }
+    
+    constexpr const char* kAscendDumpLibName = "libascend_dump.so";
+    handle_ = dlopen(kAscendDumpLibName, RTLD_LAZY);
+    if (!handle_) {
+        ACL_LOG_WARN("Failed to load %s: %s", kAscendDumpLibName, dlerror());
+        return false;
+    }
+    
+    AdxDataDumpServerInitPtr_ = reinterpret_cast<int32_t (*)()>(dlsym(handle_, "AdxDataDumpServerInit"));
+    AdxDataDumpServerUnInitPtr_ = reinterpret_cast<int32_t (*)()>(dlsym(handle_, "AdxDataDumpServerUnInit"));
+    AdumpSetDumpConfigPtr_ = reinterpret_cast<int32_t (*)(void*)>(dlsym(handle_, "Adx_AdumpSetDumpConfig"));
+    AdumpUnSetDumpPtr_ = reinterpret_cast<int32_t (*)()>(dlsym(handle_, "Adx_AdumpUnSetDump"));
+    
+    if (!AdxDataDumpServerInitPtr_ || !AdxDataDumpServerUnInitPtr_ || 
+        !AdumpSetDumpConfigPtr_ || !AdumpUnSetDumpPtr_) {
+        ACL_LOG_WARN("Failed to load functions from %s: %s", kAscendDumpLibName, dlerror());
+        dlclose(handle_);
+        handle_ = nullptr;
+        return false;
+    }
+    
+    return true;
+}
+
+void AscendDumpLibrary::Unload() {
+    if (handle_) {
+        dlclose(handle_);
+        handle_ = nullptr;
+        AdxDataDumpServerInitPtr_ = nullptr;
+        AdxDataDumpServerUnInitPtr_ = nullptr;
+        AdumpSetDumpConfigPtr_ = nullptr;
+        AdumpUnSetDumpPtr_ = nullptr;
+    }
+}
+
+AscendDumpLibrary::~AscendDumpLibrary() {
+    Unload();
+}
 
 namespace {
+    struct DumpConfigInfo {
+        const char* dumpConfigPath;
+        const char* dumpConfigData;
+        size_t dumpConfigSize;
+    };
+    
     bool aclmdlInitDumpFlag = false;
     std::mutex aclDumpMutex;
     constexpr int32_t ADX_ERROR_NONE = 0;
+    constexpr int32_t ADX_ERROR_INVALID_CONFIG = 1;
 }
 
 namespace acl {
@@ -43,7 +102,14 @@ namespace acl {
     {
         ACL_LOG_INFO("start to execute HandleDumpCommand.");
 
-        int32_t adxRet = AdxDataDumpServerInit();
+        auto& dumpLib = AscendDumpLibrary::GetInstance();
+        if (!dumpLib.Load()) {
+            ACL_LOG_WARN("libascend_dump.so not available, skipping dump initialization.");
+            acl::AclDump::GetInstance().SetAdxInitFromAclInitFlag(false);
+            return ACL_SUCCESS;
+        }
+
+        int32_t adxRet = dumpLib.AdxDataDumpServerInitPtr_();
         if (adxRet != ADX_ERROR_NONE) {
             ACL_LOG_INNER_ERROR("[AdxDataDumpServer][Init]dump server run failed, adx errorCode = %d", adxRet);
             return ACL_ERROR_INTERNAL_ERROR;
@@ -51,14 +117,14 @@ namespace acl {
         acl::AclDump::GetInstance().SetAdxInitFromAclInitFlag(true);
 
         // base dump
-        Adx::DumpConfigInfo configInfo;
+        DumpConfigInfo configInfo;
         configInfo.dumpConfigPath = configPath;
         configInfo.dumpConfigData = configStr;
         configInfo.dumpConfigSize = size;
-        adxRet = Adx::AdumpSetDumpConfig(configInfo);
+        adxRet = dumpLib.AdumpSetDumpConfigPtr_(&configInfo);
         if (adxRet != ADX_ERROR_NONE) {
             auto ret =
-                (adxRet == Adx::ADUMP_INPUT_FAILED) ? ACL_ERROR_INVALID_DUMP_CONFIG : ACL_ERROR_INTERNAL_ERROR;
+                (adxRet == ADX_ERROR_INVALID_CONFIG) ? ACL_ERROR_INVALID_DUMP_CONFIG : ACL_ERROR_INTERNAL_ERROR;
             ACL_LOG_INNER_ERROR("[Set][Dump]set dump config failed, adx errorCode = %d", adxRet);
             return ret;
         }
@@ -105,7 +171,14 @@ aclError aclmdlInitDumpImpl()
         return ACL_ERROR_REPEAT_INITIALIZE;
     }
 
-    const int32_t adxRet = AdxDataDumpServerInit();
+    auto& dumpLib = AscendDumpLibrary::GetInstance();
+    if (!dumpLib.Load()) {
+        ACL_LOG_WARN("libascend_dump.so not available, skipping dump initialization.");
+        aclmdlInitDumpFlag = true;
+        return ACL_SUCCESS;
+    }
+
+    const int32_t adxRet = dumpLib.AdxDataDumpServerInitPtr_();
     if (adxRet != ADX_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("[AdxDataDumpServer][Init]dump server run failed, adx errorCode = %d", adxRet);
         return ACL_ERROR_INTERNAL_ERROR;
@@ -142,16 +215,21 @@ aclError aclmdlSetDumpImpl(const char *dumpCfgPath)
     // base dump
     if (!configStr.empty()) {
         ACL_LOG_INFO("Start to set dump.");
-        Adx::DumpConfigInfo configInfo;
-        configInfo.dumpConfigPath = dumpCfgPath;
-        configInfo.dumpConfigData = configStr.c_str();
-        configInfo.dumpConfigSize = configStr.size();
-        const auto adxRet = Adx::AdumpSetDumpConfig(configInfo);
-        if (adxRet != ADX_ERROR_NONE) {
-            ret =
-                (adxRet == Adx::ADUMP_INPUT_FAILED) ? ACL_ERROR_INVALID_DUMP_CONFIG : ACL_ERROR_INTERNAL_ERROR;
-            ACL_LOG_INNER_ERROR("[Set][Dump]set dump config failed, adx errorCode = %d", adxRet);
-            return ret;
+        auto& dumpLib = AscendDumpLibrary::GetInstance();
+        if (dumpLib.Load()) {
+            DumpConfigInfo configInfo;
+            configInfo.dumpConfigPath = dumpCfgPath;
+            configInfo.dumpConfigData = configStr.c_str();
+            configInfo.dumpConfigSize = configStr.size();
+            const auto adxRet = dumpLib.AdumpSetDumpConfigPtr_(&configInfo);
+            if (adxRet != ADX_ERROR_NONE) {
+                ret =
+                    (adxRet == ADX_ERROR_INVALID_CONFIG) ? ACL_ERROR_INVALID_DUMP_CONFIG : ACL_ERROR_INTERNAL_ERROR;
+                ACL_LOG_INNER_ERROR("[Set][Dump]set dump config failed, adx errorCode = %d", adxRet);
+                return ret;
+            }
+        } else {
+            ACL_LOG_WARN("libascend_dump.so not available, skipping dump configuration.");
         }
     }
     ACL_LOG_INFO("set dump config successfully.");
@@ -174,17 +252,24 @@ aclError aclmdlFinalizeDumpImpl()
     }
 
     // close adump opened
-    int32_t adxRet = Adx::AdumpUnSetDump();
-    if (adxRet != ADX_ERROR_NONE) {
-        ACL_LOG_INNER_ERROR("[Set][Dump]set dump off failed, adx errorCode = %d", adxRet);
-        return ACL_ERROR_INTERNAL_ERROR;
-    }
+    auto& dumpLib = AscendDumpLibrary::GetInstance();
+    if (dumpLib.IsLoaded()) {
+        int32_t adxRet = dumpLib.AdumpUnSetDumpPtr_();
+        if (adxRet != ADX_ERROR_NONE) {
+            ACL_LOG_INNER_ERROR("[Set][Dump]set dump off failed, adx errorCode = %d", adxRet);
+            return ACL_ERROR_INTERNAL_ERROR;
+        }
 
-    // close dump server
-    adxRet = AdxDataDumpServerUnInit();
-    if (adxRet != ADX_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("[AdxDataDumpServer][UnInit]generate dump file failed in disk, adx errorCode = %d", adxRet);
-        return ACL_ERROR_INTERNAL_ERROR;
+        // close dump server
+        adxRet = dumpLib.AdxDataDumpServerUnInitPtr_();
+        if (adxRet != ADX_ERROR_NONE) {
+            ACL_LOG_CALL_ERROR("[AdxDataDumpServer][UnInit]generate dump file failed in disk, adx errorCode = %d", adxRet);
+            return ACL_ERROR_INTERNAL_ERROR;
+        }
+        
+        dumpLib.Unload();
+    } else {
+        ACL_LOG_WARN("libascend_dump.so not available, skipping dump finalization.");
     }
 
     aclmdlInitDumpFlag = false;
