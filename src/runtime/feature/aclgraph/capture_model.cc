@@ -849,18 +849,15 @@ rtError_t CaptureModel::SetShapeInfo(const Stream* const stm, const uint32_t tas
 
     uint8_t* headerCursor = shapeInfo->data;
     auto err = memcpy_s(headerCursor, MS_PROF_SHAPE_HEADER_SIZE, &header, MS_PROF_SHAPE_HEADER_SIZE);
-    if (err != EOK) {
-        RT_LOG(RT_LOG_ERROR, "Memcpy header failed, err=%d", err);
-        return RT_ERROR_SEC_HANDLE;
-    }
-    
+    COND_RETURN_ERROR_MSG_INNER(err != EOK, RT_ERROR_SEC_HANDLE,
+        "Failed to call memcpy_s to copy header, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d",
+        headerCursor, MS_PROF_SHAPE_HEADER_SIZE, &header, MS_PROF_SHAPE_HEADER_SIZE, err);
+
     const uint64_t offset = RtPtrToValue(shapeInfo->data) + MS_PROF_SHAPE_HEADER_SIZE;
     err = memcpy_s(RtValueToPtr<void *>(offset), infoSize, infoPtr, infoSize);
-    if (err != EOK) {
-        RT_LOG(RT_LOG_ERROR, "Memcpy shapeInfo data failed, device_id=%u, stream_id=%u, task_id=%u, size=%zu,"
-            "error=%d.", header.deviceId, header.streamId, header.taskId, infoSize, err);
-        return RT_ERROR_SEC_HANDLE;
-    }
+    COND_RETURN_ERROR_MSG_INNER(err != EOK, RT_ERROR_SEC_HANDLE,
+        "Failed to call memcpy_s to copy shapeInfo data, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d",
+        RtValueToPtr<void *>(offset), infoSize, infoPtr, infoSize, err);
 
     shapeInfo->dataLen = static_cast<uint32_t>(MS_PROF_SHAPE_HEADER_SIZE + infoSize);
 
@@ -914,7 +911,7 @@ void CaptureModel::ReportShapeInfoForProfiling() const
             }
 
             MsprofShapeHeader header = {};
-            auto err = memcpy_s(&header, MS_PROF_SHAPE_HEADER_SIZE, shapeInfo->data, MS_PROF_SHAPE_HEADER_SIZE);
+            auto err = memcpy_s(&header, MS_PROF_SHAPE_HEADER_SIZE, shapeInfo->data, MS_PROF_SHAPE_HEADER_SIZE);          
             if (err != EOK) {
                 RT_LOG(RT_LOG_ERROR, "Memcpy shape header failed.");
                 continue;
