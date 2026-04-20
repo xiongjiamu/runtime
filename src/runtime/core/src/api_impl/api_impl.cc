@@ -9280,8 +9280,8 @@ rtError_t ApiImpl::QuotaCtxStreamCreate(Stream ** const stm, QuotaCtx *ctx, cons
         "quotaCtx stream create failed, quotaCtx is not in current ctx, quotaCtx_id=%d.", ctx->quotaCtxId);
 
     QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
- 	QuotaCtx *curQuotaCtx = quotaMgr.CurQuotaCtx_();
- 	quotaMgr.SetCurQuotaCtx(ctx);
+    QuotaCtx *curQuotaCtx = quotaMgr.CurQuotaCtx_();
+    quotaMgr.SetCurQuotaCtx(ctx);
 
     rtError_t error = StreamCreate(stm, priority, flags, grp);
 
@@ -9302,7 +9302,7 @@ rtError_t ApiImpl::QuotaCtxCreate(QuotaCtx **ctx, const rtDevResource_t *resourc
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
     QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
- 	rtError_t error = quotaMgr.QuotaCtxCreate(ctx, resource, nrRes);
+    rtError_t error = quotaMgr.QuotaCtxCreate(ctx, resource, nrRes);
 
     COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "Create quotaCtx failed");
@@ -9321,7 +9321,7 @@ rtError_t ApiImpl::QuotaCtxSetCurrent(QuotaCtx *ctx)
         "set current quotaCtx failed, quotaCtx is not in current ctx, quotaCtx_id=%d.", ctx->quotaCtxId);
 
     QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
- 	rtError_t error = quotaMgr.SetCurQuotaCtx(ctx);
+    rtError_t error = quotaMgr.SetCurQuotaCtx(ctx);
 
     RT_LOG(RT_LOG_INFO, "Success to set current quotaCtx, curContext=%d", curCtx);
     return error;
@@ -9336,7 +9336,7 @@ rtError_t ApiImpl::QuotaCtxChange(QuotaCtx *ctx, const rtDevResource_t *resource
         "change quotaCtx resource failed, quotaCtx is not in current ctx, quotaCtx_id=%d.", ctx->quotaCtxId);
  
     QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
- 	rtError_t error = quotaMgr.QuotaCtxChange(ctx, resource, nrRes);
+    rtError_t error = quotaMgr.QuotaCtxChange(ctx, resource, nrRes);
  
     COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
                      "change quota context failed");
@@ -9355,7 +9355,7 @@ rtError_t ApiImpl::QuotaCtxDestroy(QuotaCtx *ctx)
         "destroy quotaCtx failed, quotaCtx is not in current ctx, quotaCtx_id=%d.", ctx->quotaCtxId);
  
     QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
- 	rtError_t error = quotaMgr.QuotaCtxDestroy(ctx);
+    rtError_t error = quotaMgr.QuotaCtxDestroy(ctx);
  
     COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
                      "destroy quota context failed");
@@ -9449,7 +9449,7 @@ rtError_t ApiImpl::StreamGetQuotaCtx(Stream *stm, QuotaCtx **ctx)
         "stream get quota contxt, stream is not in current ctx, stream_id=%d.", stm->Id_());
 
     QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
- 	rtError_t error = quotaMgr.StreamGetQuotaCtx(stm, ctx);
+    rtError_t error = quotaMgr.StreamGetQuotaCtx(stm, ctx);
     COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "Get quotaCtx from stream failed");
     ERROR_RETURN(error, "Get quotaCtx failed.");

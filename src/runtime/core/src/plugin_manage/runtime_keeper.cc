@@ -123,14 +123,18 @@ static void DestroyQuotaCtxManagerImpl(void *soHandle)
     RT_LOG(RT_LOG_INFO, "Start to destroy all QuotaCtx resources.");
     QuotaCtxManager& quotaMgr = QuotaCtxManager::GetInstance();
     auto it = quotaMgr.quotaCtxs_.begin();
+    RT_LOG(RT_LOG_INFO, "[Quota]Destroy all QuotaCtx, num=%u.", quotaMgr.quotaCtxs_.size());
+    uint32_t round = 0;
     while (it != quotaMgr.quotaCtxs_.end()) {
+        round++;
+        RT_LOG(RT_LOG_DEBUG, "[Quota]DestroyQuotaCtxManagerImpl round=%u, quotaCtxs num=%u.", round, quotaMgr.quotaCtxs_.size());
         QuotaCtx* ctx = *it;
         ++it;
         quotaMgr.QuotaCtxDestroy(ctx);
     }
 
     quotaMgr.ReleaseQuotaMemory();
-
+    quotaMgr.DestroyQuotaCtxManager();
     RT_LOG(RT_LOG_INFO, "Destroy QuotaCtxManager success.");
 }
 
@@ -239,6 +243,7 @@ static void DestroyRuntimeImpl(Runtime *rt, void *soHandle)
 
 static void DestroyQuotaCtxManagerImpl(void *soHandle)
 {
+    RT_LOG(RT_LOG_DEBUG, "[Quota]Destroy QuotaCtxManager static start.");
     if (soHandle == nullptr) {
         RT_LOG(RT_LOG_INFO, "soHandle is nullptr.");
         return;
