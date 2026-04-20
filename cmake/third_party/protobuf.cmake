@@ -135,6 +135,7 @@ if(NEED_BUILD_PROTOBUF)
     endif()
     ExternalProject_Add(protobuf_src
             URL ${PROTOBUF_PATH}
+            URL_HASH SHA256=9bd87b8280ef720d3240514f884e56a712f2218f0d693b48050c836028940a42
             DOWNLOAD_DIR ${CANN_3RD_LIB_PATH}/protobuf
             TLS_VERIFY OFF
             SOURCE_DIR ${PROTOBUF_SRC_DIR}
@@ -212,6 +213,7 @@ else()
             -DLIB_PREFIX=ascend_
             -DCMAKE_SKIP_RPATH=TRUE
             -Dprotobuf_BUILD_TESTS=OFF
+            -DABSL_PROPAGATE_CXX_STD=ON
             -DCMAKE_CXX_FLAGS=${HOST_PROTOBUF_SHARED_CXXFLAGS}
             -DCMAKE_INSTALL_PREFIX=${PROTOBUF_SHARED_PKG_DIR}
             -Dprotobuf_BUILD_PROTOC_BINARIES=OFF
@@ -247,6 +249,7 @@ else()
             -DCMAKE_INSTALL_PREFIX=${PROTOBUF_HOST_DIR}
             -Dprotobuf_BUILD_TESTS=OFF
             -Dprotobuf_WITH_ZLIB=OFF
+            -DABSL_PROPAGATE_CXX_STD=ON
             -DABSL_ROOT_DIR=${ABS_INSTALL_DIR}
             <SOURCE_DIR>
         BUILD_COMMAND $(MAKE) protoc
@@ -297,6 +300,7 @@ else()
             -DLIB_PREFIX=ascend_
             -DCMAKE_SKIP_RPATH=TRUE
             -Dprotobuf_BUILD_TESTS=OFF
+            -DABSL_PROPAGATE_CXX_STD=ON
             -DCMAKE_CXX_FLAGS=${HOST_PROTOBUF_STATIC_CXXFLAGS}
             -DCMAKE_INSTALL_PREFIX=${PROTOBUF_STATIC_PKG_DIR}
             -Dprotobuf_BUILD_PROTOC_BINARIES=OFF
@@ -351,6 +355,7 @@ else()
             -DLIB_PREFIX=host_ascend_
             -DCMAKE_SKIP_RPATH=TRUE
             -Dprotobuf_BUILD_TESTS=OFF
+            -DABSL_PROPAGATE_CXX_STD=ON
             -DCMAKE_CXX_FLAGS=${HOST_PROTOBUF_STATIC_CXXFLAGS}
             -DCMAKE_INSTALL_PREFIX=${PROTOBUF_HOST_STATIC_PKG_DIR}
             -Dprotobuf_BUILD_PROTOC_BINARIES=OFF
