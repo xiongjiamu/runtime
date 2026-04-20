@@ -429,6 +429,7 @@ static void AixLinkErrProc(const Device * const dev, const StarsDeviceErrorInfo 
 
 static void SetDeviceFaultTypeByAixErrClass(const Device * const dev, const StarsDeviceErrorInfo * const info, TaskInfo *errTaskPtr)
 {
+    (RtPtrToUnConstPtr<Device *>(dev))->SetMteError(true);
     switch (static_cast<AixErrClass>(info->u.coreErrorInfo.comm.flag)) {
         case AixErrClass::AIX_MTE_POISON_ERROR: {
             (RtPtrToUnConstPtr<Device *>(dev))->SetMteError(true);
