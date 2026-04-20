@@ -41,7 +41,7 @@ class Label;
 class Stream;
 class Event;
 class Notify;
-class CntNotify;
+class CountNotify;
 
 // Register all magic constants
 REGISTER_RT_MAGIC(Model,     RT_MODEL_MAGIC)
