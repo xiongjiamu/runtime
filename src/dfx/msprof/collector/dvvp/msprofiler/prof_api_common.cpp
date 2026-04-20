@@ -37,7 +37,7 @@ aclprofSubscribeConfig *aclprofCreateSubscribeConfig(
     if (subscribeConfig == nullptr) {
         MSPROF_LOGE("new aclprofSubscribeConfig failed");
         MSPROF_ENV_ERROR("EK0201", std::vector<std::string>({"buf_size"}),
-            std::vector<std::string>({std::to_string(sizeof(aclprofSubscribeConfig))}));
+            std::vector<std::string>({std::to_string(sizeof(aclprofSubscribeConfig)) + "B"}));
         return nullptr;
     }
     subscribeConfig->config.timeInfo = opTimeSwitch;

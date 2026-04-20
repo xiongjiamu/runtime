@@ -47,7 +47,6 @@ int32_t ProfHdcServer::Init(const int32_t logicDevId)
     if (!analysis::dvvp::common::utils::Utils::CheckStringIsNonNegativeIntNum(logicDevIdStr_) ||
         logicDevId >= MSVP_MAX_DEV_NUM) {
         MSPROF_LOGE("[ProfHdcServer]devId: %d is not valid!", logicDevId);
-        MSPROF_INNER_ERROR("EK9999", "devId: %d is not valid!", logicDevId);
         return PROFILING_FAILED;
     }
     server_ = Analysis::Dvvp::Adx::AdxHdcServerCreate(logicDevId, HDC_SERVICE_TYPE_PROFILING);
@@ -58,7 +57,6 @@ int32_t ProfHdcServer::Init(const int32_t logicDevId)
 
     if (Thread::Start() != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to start the logicDevId:%d in ProfHdcServer", logicDevId_);
-        MSPROF_INNER_ERROR("EK9999", "Failed to start the logicDevId:%d in ProfHdcServer", logicDevId_);
         return PROFILING_FAILED;
     } else {
         MSPROF_LOGI("Succeeded in starting the logicDevId:%d in ProfHdcServer", logicDevId_);
@@ -103,15 +101,12 @@ int32_t ProfHdcServer::ReceiveStreamData(CONST_VOID_PTR data, uint32_t dataLen)
     if ((data == nullptr) || (dataLen == 0) || (dataLen > analysis::dvvp::common::config::PROFILING_PACKET_MAX_LEN)) {
         MSPROF_LOGE("receive stream data, args invalid, data=%d, dataLen=%d.",
             ((data == nullptr) ? 0 : 1), dataLen);
-        MSPROF_INNER_ERROR("EK9999", "receive stream data, args invalid, data=%d, dataLen=%d.",
-            ((data == nullptr) ? 0 : 1), dataLen);
         return PROFILING_FAILED;
     }
     auto message = std::dynamic_pointer_cast<analysis::dvvp::proto::FileChunkReq>(
             analysis::dvvp::message::DecodeMessage(std::string(static_cast<CONST_CHAR_PTR>(data), dataLen)));
     if (message == nullptr) {
         MSPROF_LOGE("receive stream data, message = nullptr");
-        MSPROF_INNER_ERROR("EK9999", "receive stream data, message = nullptr");
         return PROFILING_FAILED;
     }
     if (message->islastchunk() && message->chunksizeinbytes() == 0) {
@@ -121,8 +116,6 @@ int32_t ProfHdcServer::ReceiveStreamData(CONST_VOID_PTR data, uint32_t dataLen)
     analysis::dvvp::message::JobContext jobCtx;
     if (!jobCtx.FromString(message->hdr().job_ctx())) {
         MSPROF_LOGE("Failed to parse jobCtx:%s, devId:%d", message->hdr().job_ctx().c_str(), logicDevId_);
-        MSPROF_INNER_ERROR("EK9999", "Failed to parse jobCtx:%s, devId:%d",
-            message->hdr().job_ctx().c_str(), logicDevId_);
         return PROFILING_FAILED;
     }
     SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> fileChunkReq;
@@ -142,7 +135,6 @@ void ProfHdcServer::Run(const struct error_message::Context &errorContext)
     MsprofErrorManager::instance()->SetErrorContext(errorContext);
     if (!dataInitialized_) {
         MSPROF_LOGE("ProfHdcServer is not inited, logicDevId:%d", logicDevId_);
-        MSPROF_INNER_ERROR("EK9999", "ProfHdcServer is not inited, logicDevId:%d", logicDevId_);
         return;
     }
 
@@ -172,7 +164,6 @@ void ProfHdcServer::Run(const struct error_message::Context &errorContext)
                 ret = ReceiveStreamData(packet->value, packet->len);
                 if (ret != PROFILING_SUCCESS) {
                     MSPROF_LOGE("Device(%d) ReceiveStreamData failed", this->logicDevId_);
-                    MSPROF_INNER_ERROR("EK9999", "Device(%d) ReceiveStreamData failed", this->logicDevId_);
                 }
                 dataTran->DestroyPacket(packet);
                 packet = nullptr;

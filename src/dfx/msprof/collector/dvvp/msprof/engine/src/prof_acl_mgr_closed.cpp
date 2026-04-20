@@ -100,6 +100,8 @@ void ProfAclMgr::TaskBasedCfgTrfToReq(const uint64_t dataTypeConfig, ProfAicoreM
 
 void ProfAclMgr::AicoreMetricsEnumToName(ProfAicoreMetrics aicMetrics, std::string &name) const
 {
+    std::string value = std::to_string(aicMetrics);
+    std::string reason = "Aicore metrics enum is not supported on current platform.";
     switch (aicMetrics) {
         case PROF_AICORE_ARITHMETIC_UTILIZATION:
             name = ARITHMETIC_UTILIZATION;
@@ -128,7 +130,8 @@ void ProfAclMgr::AicoreMetricsEnumToName(ProfAicoreMetrics aicMetrics, std::stri
                 ConfigManager::instance()->GetPlatformType() == PlatformType::DC_TYPE ||
                 ConfigManager::instance()->GetPlatformType() == PlatformType::MDC_TYPE) {
                 MSPROF_LOGE("Invalid aicore metrics enum: %u", static_cast<uint32_t>(aicMetrics));
-                MSPROF_INNER_ERROR("EK9999", "Invalid aicore metrics enum: %u", static_cast<uint32_t>(aicMetrics));
+                MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
+                    std::vector<std::string>({value, "aicoreMetrics", reason}));
                 break;
             }
             name = L2_CACHE;
@@ -136,7 +139,8 @@ void ProfAclMgr::AicoreMetricsEnumToName(ProfAicoreMetrics aicMetrics, std::stri
         case PROF_AICORE_MEMORY_ACCESS:
             if (ConfigManager::instance()->GetPlatformType() != PlatformType::CHIP_V4_1_0) {
                 MSPROF_LOGE("Invalid aicore metrics enum: %u", static_cast<uint32_t>(aicMetrics));
-                MSPROF_INNER_ERROR("EK9999", "Invalid aicore metrics enum: %u", static_cast<uint32_t>(aicMetrics));
+                MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
+                    std::vector<std::string>({value, "aicoreMetrics", reason}));
                 break;
             }
             name = MEMORY_ACCESS;
@@ -145,7 +149,8 @@ void ProfAclMgr::AicoreMetricsEnumToName(ProfAicoreMetrics aicMetrics, std::stri
             break;
         default:
             MSPROF_LOGE("Invalid aicore metrics enum: %u", static_cast<uint32_t>(aicMetrics));
-            MSPROF_INNER_ERROR("EK9999", "Invalid aicore metrics enum: %u", static_cast<uint32_t>(aicMetrics));
+            MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
+                std::vector<std::string>({value, "aicoreMetrics", reason}));
     }
 }
 
