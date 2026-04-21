@@ -344,30 +344,12 @@ rtError_t ApiImplDavid::UbDevQueryInfo(rtUbDevQueryCmd cmd, void * devInfo)
 
 rtError_t ApiImplDavid::GetDevResAddress(const rtDevResInfo * const resInfo, rtDevResAddrInfo * const addrInfo)
 {
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Device * const dev = curCtx->Device_();
-    NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
-    uint64_t resAddr = 0U;
-    uint32_t len = 0U;
-
-    const rtError_t error = NpuDriver::GetDevResAddress(dev->Id_(), resInfo, &resAddr, &len);
-    if (error == RT_ERROR_NONE) {
-        *(addrInfo->resAddress) = resAddr;
-        *(addrInfo->len) = len;
-    }
-
-    return error;
+    return ApiImpl::GetDevResAddress(resInfo, addrInfo);
 }
 
 rtError_t ApiImplDavid::ReleaseDevResAddress(rtDevResInfo * const resInfo)
 {
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Device * const dev = curCtx->Device_();
-    NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
-
-    return NpuDriver::ReleaseDevResAddress(dev->Id_(), resInfo);
+    return ApiImpl::ReleaseDevResAddress(resInfo);
 }
 
 rtError_t ApiImplDavid::CmoTaskLaunch(const rtCmoTaskInfo_t * const taskInfo, Stream * const stm, const uint32_t flag)
