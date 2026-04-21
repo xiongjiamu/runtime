@@ -64,8 +64,8 @@ namespace AicpuSchedule {
         constexpr uint32_t BIT_8 = 8;
         constexpr uint32_t TIMEOUT_LOOP_MAX_INTERVAL = 40U;
         constexpr uint32_t EVENT_PROXY_MSG = static_cast<uint32_t>(EVENT_ID::EVENT_USR_START) + 8U;
-        constexpr uint8_t VERSION_0 = 0;
-        constexpr uint8_t VERSION_1 = 1;
+        constexpr uint8_t CTRL_MSG_VERSION_0 = 0;
+        constexpr uint8_t CTRL_MSG_VERSION_1 = 1;
 
         constexpr uint32_t AICPU_TOPIC_USER_DATA_PAYLOAD_LEN = 40U;
         constexpr uint32_t AICPU_TOPIC_DEFAULT_KERNEL_TYPE = 127U;
@@ -278,7 +278,7 @@ namespace AicpuSchedule {
         }
     }
 
-    int32_t AicpuEventManager::ProcessTsAicpuModelDestroy(const AicpuSqeAdapter::AicpuModelOperateInfo &info) const
+    int32_t AicpuEventManager::ProcessTsAicpuModelDestroy(const AicpuModelOperateInfo &info) const
     {
         const uint32_t modelId = static_cast<uint32_t>(info.model_id);
         const AicpuModelStatus modelStatus = AicpuModelManager::GetInstance().GetModelStatus(modelId);
@@ -305,7 +305,7 @@ namespace AicpuSchedule {
      * @param [in] info : the information of task.
      * @return AICPU_SCHEDULE_OK: success, other: error code
      */
-    int32_t AicpuEventManager::EventDistribution(const AicpuSqeAdapter::AicpuModelOperateInfo &info) const
+    int32_t AicpuEventManager::EventDistribution(const AicpuModelOperateInfo &info) const
     {
         int32_t ret = AICPU_SCHEDULE_OK;
         const uint32_t cmdType = static_cast<uint32_t>(info.cmd_type);
@@ -356,7 +356,7 @@ namespace AicpuSchedule {
      * @brief it use to abort task.
      * @return AICPU_SCHEDULE_OK: success, other: error code
      */
-    int32_t AicpuEventManager::TsControlTaskAbort(const AicpuSqeAdapter::AicpuModelOperateInfo &info) const
+    int32_t AicpuEventManager::TsControlTaskAbort(const AicpuModelOperateInfo &info) const
     {
         const uint32_t modelId = static_cast<uint32_t>(info.model_id);
         AicpuModel * const model = AicpuModelManager::GetInstance().GetModel(modelId);
@@ -376,9 +376,9 @@ namespace AicpuSchedule {
      * @param [in] subEvent : it is used to store subeventid which is in receive struct.
      * @return AICPU_SCHEDULE_OK: success, other: error code
      */
-    int32_t AicpuEventManager::ProcessModelEvent(AicpuSqeAdapter &aicpuSqeAdapter, const uint32_t subEvent)
+    int32_t AicpuEventManager::ProcessModelEvent(TsMsgAdapter &aicpuSqeAdapter, const uint32_t subEvent)
     {
-        AicpuSqeAdapter::AicpuModelOperateInfo info{};
+        AicpuModelOperateInfo info{};
         aicpuSqeAdapter.GetAicpuModelOperateInfo(info);
         int32_t ret = EventDistribution(info);
 
@@ -398,25 +398,30 @@ namespace AicpuSchedule {
         // for the msg is address of array, it is not a nullptr.
         // so the info is not used to judge whether is nullptr;
         const TsAicpuSqe * const ctrlMsg = PtrToPtr<const char_t, const TsAicpuSqe>(drvEventInfo.priv.msg);
+        TsMsgAdapterFactory adapterFactory;
+        std::unique_ptr<TsMsgAdapter> adapter = adapterFactory.CreateAdapter(drvEventInfo.priv.msg);
+        if (adapter == nullptr) {
+            aicpusd_err("Create adapter failed in ProcessHWTSControlEventV0.");
+            return AICPU_SCHEDULE_ERROR_INNER_ERROR;
+        }
         const uint16_t version = FeatureCtrl::GetTsMsgVersion();
-        AicpuSqeAdapter aicpuSqeAdapter(*ctrlMsg, version);
-        uint8_t cmdType = aicpuSqeAdapter.GetCmdType();
+        const uint8_t cmdType = ctrlMsg->cmd_type;
         aicpusd_info("Begin to process version[%hu] ctrl msg, cmd type[%u].", version, cmdType);
         int32_t ret = AICPU_SCHEDULE_OK;
         switch (cmdType) {
                 case AICPU_MSG_VERSION : {
-                    ret = AicpuEventProcess::GetInstance().ProcessMsgVersionEvent(aicpuSqeAdapter);
+                    ret = AicpuEventProcess::GetInstance().ProcessMsgVersionEvent(*adapter);
                     break;
                 }
                 case AICPU_MODEL_OPERATE: {
-                    ret = ProcessModelEvent(aicpuSqeAdapter, drvEventInfo.comm.subevent_id);
+                    ret = ProcessModelEvent(*adapter, drvEventInfo.comm.subevent_id);
                     if (ret != AICPU_SCHEDULE_OK) {
                         return ret;
                     }
                     break;
                 }
                 case AIC_TASK_REPORT: {
-                    ret = AicpuEventProcess::GetInstance().ProcessTaskReportEvent(aicpuSqeAdapter);
+                    ret = AicpuEventProcess::GetInstance().ProcessTaskReportEvent(*adapter);
                     if (ret != AICPU_SCHEDULE_OK) {
                         aicpusd_err("Failed to execute task report from ts.");
                         return ret;
@@ -428,23 +433,26 @@ namespace AicpuSchedule {
                 case AICPU_NOTIFY_RECORD:
                     break;
                 case AICPU_DATADUMP_REPORT: // dump data
-                    ret = AicpuEventProcess::GetInstance().ProcessDumpDataEvent(aicpuSqeAdapter);
+                    ret = AicpuEventProcess::GetInstance().ProcessDumpDataEvent(*adapter);
                     break;
                 case AICPU_DATADUMP_LOADINFO: // load op mapping info for dump
-                    ret = AicpuEventProcess::GetInstance().ProcessLoadOpMappingEvent(aicpuSqeAdapter);
+                    ret = AicpuEventProcess::GetInstance().ProcessLoadOpMappingEvent(*adapter);
                     break;
                 case AICPU_TIMEOUT_CONFIG: // set op execute timeout config send by ts: include execute and wait timeout
-                    ret = AicpuEventProcess::GetInstance().ProcessSetTimeoutEvent(aicpuSqeAdapter);
+                    ret = AicpuEventProcess::GetInstance().ProcessSetTimeoutEvent(*adapter);
                     break;
                 case AICPU_FFTS_PLUS_DATADUMP_REPORT: // dump FFTSPlus data
-                    ret = AicpuEventProcess::GetInstance().ProcessDumpFFTSPlusDataEvent(aicpuSqeAdapter);
+                {
+                    TsAicpuSqeAdapter sqeAdapter(*ctrlMsg);
+                    ret = AicpuEventProcess::GetInstance().ProcessDumpFFTSPlusSqeEvent(sqeAdapter);
                     break;
+                }
                 case AICPU_INFO_LOAD: // load platform info from buf
-                    ret = AicpuEventProcess::GetInstance().ProcessLoadPlatformFromBuf(aicpuSqeAdapter);
+                    ret = AicpuEventProcess::GetInstance().ProcessLoadPlatformFromBuf(*adapter);
                     break;
                 case AIC_ERROR_REPORT: {
-                    AicpuSqeAdapter::AicErrReportInfo reportInfo;
-                    aicpuSqeAdapter.GetAicErrReportInfo(reportInfo);
+                    AicErrReportInfo reportInfo;
+                    adapter->GetAicErrReportInfo(reportInfo);
                     aicpu::OpEventParam param = {};
                     param.resultCode = static_cast<uint32_t>(reportInfo.u.aicError.result_code);
                     param.aivErrorBitMap = reportInfo.u.aicError.aiv_err_bitmap;
@@ -471,22 +479,27 @@ namespace AicpuSchedule {
         // for the msg is address of array, it is not a nullptr.
         // so the info is not used to judge whether is nullptr;
         const TsAicpuMsgInfo * const msgInfo = PtrToPtr<const char_t, const TsAicpuMsgInfo>(drvEventInfo.priv.msg);
+        TsMsgAdapterFactory adapterFactory;
+        std::unique_ptr<TsMsgAdapter> adapter = adapterFactory.CreateAdapter(drvEventInfo.priv.msg);
+        if (adapter == nullptr) {
+            aicpusd_err("Create adapter failed in ProcessHWTSControlEventV1.");
+            return AICPU_SCHEDULE_ERROR_INNER_ERROR;
+        }
         const uint16_t version = FeatureCtrl::GetTsMsgVersion();
-        AicpuSqeAdapter aicpuSqeAdapter(*msgInfo, version);
-        uint8_t cmdType = aicpuSqeAdapter.GetCmdType();
+        const uint8_t cmdType = msgInfo->cmd_type;
         aicpusd_info("Begin to process version[%hu] ctrl msg, cmd type[%u].", version, cmdType);
         int32_t ret = AICPU_SCHEDULE_OK;
         switch (cmdType) {
             case TS_AICPU_MSG_VERSION: {
-                ret = AicpuEventProcess::GetInstance().ProcessMsgVersionEvent(aicpuSqeAdapter);
+                ret = AicpuEventProcess::GetInstance().ProcessMsgVersionEvent(*adapter);
                 break;
             }
             case TS_AICPU_MODEL_OPERATE: {
-                ret = ProcessModelEvent(aicpuSqeAdapter, drvEventInfo.comm.subevent_id);
+                ret = ProcessModelEvent(*adapter, drvEventInfo.comm.subevent_id);
                 break;
             }
             case TS_AICPU_TASK_REPORT: {
-                ret = AicpuEventProcess::GetInstance().ProcessTaskReportEvent(aicpuSqeAdapter);
+                ret = AicpuEventProcess::GetInstance().ProcessTaskReportEvent(*adapter);
                 if (ret != AICPU_SCHEDULE_OK) {
                     aicpusd_err("Failed to execute task report from ts.");
                     return ret;
@@ -497,24 +510,24 @@ namespace AicpuSchedule {
             }
             case TS_AICPU_NORMAL_DATADUMP_REPORT:
             case TS_AICPU_DEBUG_DATADUMP_REPORT: {
-                ret = AicpuEventProcess::GetInstance().ProcessDumpDataEvent(aicpuSqeAdapter);
+                ret = AicpuEventProcess::GetInstance().ProcessDumpDataEvent(*adapter);
                 break;
             }
             case TS_AICPU_DATADUMP_INFO_LOAD: {
-                ret = AicpuEventProcess::GetInstance().ProcessLoadOpMappingEvent(aicpuSqeAdapter);
+                ret = AicpuEventProcess::GetInstance().ProcessLoadOpMappingEvent(*adapter);
                 break;
             }
             case TS_AICPU_TIMEOUT_CONFIG: {
-                ret = AicpuEventProcess::GetInstance().ProcessSetTimeoutEvent(aicpuSqeAdapter);
+                ret = AicpuEventProcess::GetInstance().ProcessSetTimeoutEvent(*adapter);
                 break;
             }
             case TS_AICPU_INFO_LOAD: {
-                ret = AicpuEventProcess::GetInstance().ProcessLoadPlatformFromBuf(aicpuSqeAdapter);
+                ret = AicpuEventProcess::GetInstance().ProcessLoadPlatformFromBuf(*adapter);
                 break;
             }
             case TS_AIC_ERROR_REPORT: {
-                AicpuSqeAdapter::AicErrReportInfo reportInfo;
-                aicpuSqeAdapter.GetAicErrReportInfo(reportInfo);
+                AicErrReportInfo reportInfo;
+                adapter->GetAicErrReportInfo(reportInfo);
                 aicpu::OpEventParam param = {};
                 PrintAicErrReportInfo(reportInfo);
                 break;
@@ -532,8 +545,8 @@ namespace AicpuSchedule {
     */
     void  AicpuEventManager::InitControlVersionFunc() 
     {
-        controlEventVersionFuncMap_[VERSION_0] = &AicpuEventManager::ProcessHWTSControlEventV0;
-        controlEventVersionFuncMap_[VERSION_1] = &AicpuEventManager::ProcessHWTSControlEventV1;
+        controlEventVersionFuncMap_[CTRL_MSG_VERSION_0] = &AicpuEventManager::ProcessHWTSControlEventV0;
+        controlEventVersionFuncMap_[CTRL_MSG_VERSION_1] = &AicpuEventManager::ProcessHWTSControlEventV1;
         return;
     }
     /**
@@ -541,7 +554,7 @@ namespace AicpuSchedule {
      * @brief print aic error report info
      * @param [in] reportInfo : info from aicpu sd adapter.
      */
-    void  AicpuEventManager::PrintAicErrReportInfo(const AicpuSqeAdapter::AicErrReportInfo &reportInfo)
+    void  AicpuEventManager::PrintAicErrReportInfo(const AicErrReportInfo &reportInfo)
     {
         TsToAicpuAicErrMsgReport aicErrMsg = reportInfo.u.aicErrorMsg;
         uint16_t aicBitmapNum = aicErrMsg.aic_bitmap_num;
@@ -590,7 +603,7 @@ namespace AicpuSchedule {
             taskId = static_cast<uint32_t>(tsKernel.taskID);
         }
         uint16_t version = FeatureCtrl::GetTsMsgVersion();
-        if (version == VERSION_0) {
+        if (version == CTRL_MSG_VERSION_0) {
             streamId = tmpStreamId;
         } else {
             streamId = INVALID_VAL;

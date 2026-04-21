@@ -66,7 +66,6 @@ static void MOCK_DUMP()
     
 }
 
-
 TEST_F(MsgInfoMessageAdapterTEST, ProcessHWTSControlEventModelOperate) 
 {
     MOCK();

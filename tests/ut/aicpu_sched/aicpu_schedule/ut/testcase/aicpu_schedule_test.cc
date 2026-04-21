@@ -858,7 +858,7 @@ TEST_F(AICPUScheduleTEST, ModelLoopTimeOutTestTrue) {
 }
 
 TEST_F(AICPUScheduleTEST,EventDistributionTest) {
-    AicpuSqeAdapter::AicpuModelOperateInfo info = {0};
+    AicpuModelOperateInfo info = {0};
     info.cmd_type = TS_AICPU_MODEL_EXECUTE;
     int ret = AicpuEventManager::GetInstance().EventDistribution(info);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_MODEL_NOT_FOUND);
@@ -964,7 +964,7 @@ TEST_F(AICPUScheduleTEST, ProcessHWTSControlEventV1ReportErrLogTest) {
     ErrLogRptInfo reportInfo = {};
     TsAicpuMsgInfo info = {0};
     info.cmd_type = TS_AICPU_TASK_REPORT;
-    AicpuSqeAdapter adapter(info, 1U);
+    TsAicpuMsgInfoAdapter adapter(info);
     MOCKER(tsDevSendMsgAsync).stubs().will(invoke(tsDevSendMsgAsyncreporterrlogV1Success));
     const auto ret = AicpuModelErrProc::GetInstance().ReportErrLog(reportInfo, adapter);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
@@ -973,7 +973,7 @@ TEST_F(AICPUScheduleTEST, ProcessHWTSControlEventV1ReportErrLogTest) {
 TEST_F(AICPUScheduleTEST, ProcessHWTSControlEventV0ReportErrLogTest) {
     TsAicpuSqe info = {0};
     ErrLogRptInfo reportInfo = {};
-    AicpuSqeAdapter adapter(info, 0U);
+    TsAicpuSqeAdapter adapter(info);
     MOCKER(tsDevSendMsgAsync).stubs().will(invoke(tsDevSendMsgAsyncModelreporterrlogV0Success));
     const auto ret = AicpuModelErrProc::GetInstance().ReportErrLog(reportInfo, adapter);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
@@ -982,7 +982,7 @@ TEST_F(AICPUScheduleTEST, ProcessHWTSControlEventV0ReportErrLogTest) {
 TEST_F(AICPUScheduleTEST, ProcessHWTSControlDumpRspV1Test) {
     TsAicpuMsgInfo info{0};
     info.cmd_type = TS_AICPU_DEBUG_DATADUMP_REPORT;
-    AicpuSqeAdapter adapter(info, 1U);
+    TsAicpuMsgInfoAdapter adapter(info);
     MOCKER(tsDevSendMsgAsync).stubs().will(invoke(tsDevSendMsgAsyncDumpResponseV1Success));
     const auto ret = adapter.AicpuDumpResponseToTs(0);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
@@ -990,7 +990,7 @@ TEST_F(AICPUScheduleTEST, ProcessHWTSControlDumpRspV1Test) {
 
 TEST_F(AICPUScheduleTEST, ProcessHWTSControlDumpRspV0Test) {
     TsAicpuSqe info = {0};
-    AicpuSqeAdapter adapter(info, 0U);
+    TsAicpuSqeAdapter adapter(info);
     MOCKER(tsDevSendMsgAsync).stubs().will(invoke(tsDevSendMsgAsyncDumpResponseV0Success));
     const auto ret = adapter.AicpuDumpResponseToTs(0);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
@@ -998,7 +998,7 @@ TEST_F(AICPUScheduleTEST, ProcessHWTSControlDumpRspV0Test) {
 
 TEST_F(AICPUScheduleTEST, ProcessHWTSControlNoticeTsPidResponseV1Test) {
     TsAicpuMsgInfo info{0};
-    AicpuSqeAdapter adapter(info, 1U);
+    TsAicpuMsgInfoAdapter adapter(info);
     MOCKER(tsDevSendMsgAsync).stubs().will(returnValue(0));                
     const auto ret = adapter.AicpuNoticeTsPidResponse(0);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
@@ -1006,7 +1006,7 @@ TEST_F(AICPUScheduleTEST, ProcessHWTSControlNoticeTsPidResponseV1Test) {
 
 TEST_F(AICPUScheduleTEST, ProcessHWTSControlNoticeTsPidResponseV0Test) {
     TsAicpuSqe info = {0};
-    AicpuSqeAdapter adapter(info, 0U);
+    TsAicpuSqeAdapter adapter(info);
     MOCKER(tsDevSendMsgAsync).stubs().will(invoke(tsDevSendMsgAsyncNoticeTsPidResponseV0Success));
     const auto ret = adapter.AicpuNoticeTsPidResponse(0);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
@@ -1014,17 +1014,17 @@ TEST_F(AICPUScheduleTEST, ProcessHWTSControlNoticeTsPidResponseV0Test) {
 
 TEST_F(AICPUScheduleTEST, ProcessHWTSControlRecordResponseV1Test) {
     TsAicpuMsgInfo info{0};
-    AicpuSqeAdapter adapter(info, 1U);
+    TsAicpuMsgInfoAdapter adapter(info);
     MOCKER(tsDevSendMsgAsync).stubs().will(invoke(tsDevSendMsgAsyncRecordResponseV1Success));
-    AicpuSqeAdapter::AicpuRecordInfo info1(0,0,0,0,0,0,0);
+    AicpuRecordInfo info1(0, 0, 0, 0, 0, 0, 0);
     const auto ret = adapter.AicpuRecordResponseToTs(info1);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
 
 TEST_F(AICPUScheduleTEST, ProcessHWTSControlRecordResponseV0Test) {
     TsAicpuSqe info = {0};
-    AicpuSqeAdapter adapter(info, 0U);
-    AicpuSqeAdapter::AicpuRecordInfo info1(0,0,0,0,0,0,0);
+    TsAicpuSqeAdapter adapter(info);
+    AicpuRecordInfo info1(0, 0, 0, 0, 0, 0, 0);
     MOCKER(tsDevSendMsgAsync).stubs().will(invoke(tsDevSendMsgAsyncRecordResponseV0Success));
     const auto ret = adapter.AicpuRecordResponseToTs(info1);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
@@ -1033,7 +1033,7 @@ TEST_F(AICPUScheduleTEST, ProcessHWTSControlRecordResponseV0Test) {
 TEST_F(AICPUScheduleTEST, ProcessHWTSControlTimeOutConfigResponseV1Test) {
     TsAicpuMsgInfo info{0};
     info.cmd_type = TS_AICPU_TIMEOUT_CONFIG;
-    AicpuSqeAdapter adapter(info, 1U);
+    TsAicpuMsgInfoAdapter adapter(info);
     MOCKER(tsDevSendMsgAsync).stubs().will(invoke(tsDevSendMsgAsyncAicpuTimeOutConfigResponseV1Success));
     const auto ret = adapter.AicpuTimeOutConfigResponseToTs(0);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
@@ -1041,7 +1041,7 @@ TEST_F(AICPUScheduleTEST, ProcessHWTSControlTimeOutConfigResponseV1Test) {
 
 TEST_F(AICPUScheduleTEST, ProcessHWTSControlTimeOutConfigResponseV0Test) {
     TsAicpuSqe info = {0};
-    AicpuSqeAdapter adapter(info, 0U);
+    TsAicpuSqeAdapter adapter(info);
     MOCKER(tsDevSendMsgAsync).stubs().will(invoke(tsDevSendMsgAsyncAicpuTimeOutConfigResponseV0Success));
     const auto ret = adapter.AicpuTimeOutConfigResponseToTs(0);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
@@ -1050,7 +1050,7 @@ TEST_F(AICPUScheduleTEST, ProcessHWTSControlTimeOutConfigResponseV0Test) {
 TEST_F(AICPUScheduleTEST, ProcessHWTSControlInfoLoadResponseV1Test) {
     TsAicpuMsgInfo info{0};
     info.cmd_type = TS_AICPU_INFO_LOAD;
-    AicpuSqeAdapter adapter(info, 1U);
+    TsAicpuMsgInfoAdapter adapter(info);
     MOCKER(tsDevSendMsgAsync).stubs().will(invoke(tsDevSendMsgAsyncInfoLoadResponseV1Success));
     const auto ret = adapter.AicpuInfoLoadResponseToTs(0);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
@@ -1058,7 +1058,7 @@ TEST_F(AICPUScheduleTEST, ProcessHWTSControlInfoLoadResponseV1Test) {
 
 TEST_F(AICPUScheduleTEST, ProcessHWTSControlInfoLoadResponseV0Test) {
     TsAicpuSqe info = {0};
-    AicpuSqeAdapter adapter(info, 0U);
+    TsAicpuSqeAdapter adapter(info);
     MOCKER(tsDevSendMsgAsync).stubs().will(invoke(tsDevSendMsgAsyncInfoLoadResponseV0Success));
     const auto ret = adapter.AicpuInfoLoadResponseToTs(0);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
@@ -1651,7 +1651,7 @@ TEST_F(AICPUScheduleTEST, DumpDataSeccTEST) {
     eventMsgDumpData.u.ts_to_aicpu_datadump.task_id = taskId;
     OpDumpTaskManager &opDumpTaskMgr = OpDumpTaskManager::GetInstance();
     EXPECT_EQ(opDumpTaskMgr.DumpOpInfo(streamId, taskId), AICPU_SCHEDULE_OK);
-    AicpuSqeAdapter adapter(eventMsgDumpData, 0U);
+    TsAicpuSqeAdapter adapter(eventMsgDumpData);
     auto ret = AicpuEventProcess::GetInstance().ProcessDumpDataEvent(adapter);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 
@@ -1674,7 +1674,7 @@ TEST_F(AICPUScheduleTEST, DumpDataSeccTEST) {
     eventMsgLoadOpMappingInfo.u.ts_to_aicpu_datadumploadinfo.length = opMappingInfoStr.length();
     eventMsgLoadOpMappingInfo.u.ts_to_aicpu_datadumploadinfo.stream_id = 10;
     eventMsgLoadOpMappingInfo.u.ts_to_aicpu_datadumploadinfo.task_id = 10;
-    AicpuSqeAdapter adapter1(eventMsgLoadOpMappingInfo, 0U);
+    TsAicpuSqeAdapter adapter1(eventMsgLoadOpMappingInfo);
     EXPECT_EQ(LoadOpMappingInfo(opMappingInfoStr.c_str(), opMappingInfoStr.length()), AICPU_SCHEDULE_OK);
     ret = AicpuEventProcess::GetInstance().ProcessLoadOpMappingEvent(adapter1);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
@@ -1821,7 +1821,7 @@ TEST_F(AICPUScheduleTEST, DumpDataFailedByInvalidStreamId) {
     eventMsgDumpData.u.ts_to_aicpu_datadump.stream_id1 = INVALID_VAL;
     eventMsgDumpData.u.ts_to_aicpu_datadump.task_id1 = 2;
     MOCKER(tsDevSendMsgAsync).stubs().will(invoke(tsDevSendMsgAsyncSuccess));
-    AicpuSqeAdapter ada(eventMsgDumpData, 0U);
+    TsAicpuSqeAdapter ada(eventMsgDumpData);
     const auto ret = AicpuEventProcess::GetInstance().ProcessDumpDataEvent(ada);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
@@ -1838,7 +1838,7 @@ TEST_F(AICPUScheduleTEST, DumpDataFailedByInvalidTaskId) {
     eventMsgDumpData.u.ts_to_aicpu_datadump.stream_id1 = 2;
     eventMsgDumpData.u.ts_to_aicpu_datadump.task_id1 = INVALID_VAL;
     MOCKER(tsDevSendMsgAsync).stubs().will(invoke(tsDevSendMsgAsyncSuccess));
-    AicpuSqeAdapter ada(eventMsgDumpData, 0U);
+    TsAicpuSqeAdapter ada(eventMsgDumpData);
     const auto ret = AicpuEventProcess::GetInstance().ProcessDumpDataEvent(ada);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
@@ -1855,7 +1855,7 @@ TEST_F(AICPUScheduleTEST, DumpDataFailedByInvalidModelId) {
     eventMsgDumpData.u.ts_to_aicpu_datadump.stream_id1 = 2;
     eventMsgDumpData.u.ts_to_aicpu_datadump.task_id1 = 2;
     MOCKER(tsDevSendMsgAsync).stubs().will(invoke(tsDevSendMsgAsyncSuccess));
-    AicpuSqeAdapter ada(eventMsgDumpData, 0U);
+    TsAicpuSqeAdapter ada(eventMsgDumpData);
     const auto ret = AicpuEventProcess::GetInstance().ProcessDumpDataEvent(ada);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
@@ -1872,8 +1872,8 @@ TEST_F(AICPUScheduleTEST, DumpFftsDataFailedByInvalidStreamId) {
     eventMsgDumpData.u.ts_to_aicpu_datadump.stream_id1 = INVALID_VAL;
     eventMsgDumpData.u.ts_to_aicpu_datadump.task_id1 = 2;
     MOCKER(tsDevSendMsgAsync).stubs().will(invoke(tsDevSendMsgAsyncDataDumpStub));
-    AicpuSqeAdapter ada(eventMsgDumpData, 0U);
-    const auto ret = AicpuEventProcess::GetInstance().ProcessDumpFFTSPlusDataEvent(ada);
+    TsAicpuSqeAdapter ada(eventMsgDumpData);
+    const auto ret = AicpuEventProcess::GetInstance().ProcessDumpFFTSPlusSqeEvent(ada);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
 
@@ -1888,9 +1888,9 @@ TEST_F(AICPUScheduleTEST, DumpFftsDataFailedByInvalidTaskId) {
     eventMsgDumpData.u.ts_to_aicpu_datadump.task_id = INVALID_VAL;
     eventMsgDumpData.u.ts_to_aicpu_datadump.stream_id1 = 2;
     eventMsgDumpData.u.ts_to_aicpu_datadump.task_id1 = INVALID_VAL;
-    AicpuSqeAdapter ada(eventMsgDumpData, 0U);
+    TsAicpuSqeAdapter ada(eventMsgDumpData);
     MOCKER(tsDevSendMsgAsync).stubs().will(invoke(tsDevSendMsgAsyncDataDumpStub));
-    const auto ret = AicpuEventProcess::GetInstance().ProcessDumpFFTSPlusDataEvent(ada);
+    const auto ret = AicpuEventProcess::GetInstance().ProcessDumpFFTSPlusSqeEvent(ada);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
 
@@ -2163,8 +2163,8 @@ TEST_F(AICPUScheduleTEST, FftsPlusDumpDebugInfoTEST) {
     eventMsgDumpData.u.ts_to_aicpu_ffts_plus_datadump.task_id = taskId+1;
     eventMsgDumpData.u.ts_to_aicpu_ffts_plus_datadump.stream_id1 = streamId+1;
     eventMsgDumpData.u.ts_to_aicpu_ffts_plus_datadump.task_id1 = taskId+1;
-    AicpuSqeAdapter ada(eventMsgDumpData, 0U);
-    AicpuEventProcess::GetInstance().ProcessDumpFFTSPlusDataEvent(ada);
+    TsAicpuSqeAdapter ada(eventMsgDumpData);
+    AicpuEventProcess::GetInstance().ProcessDumpFFTSPlusSqeEvent(ada);
 }
 
 TEST_F(AICPUScheduleTEST, ProcessInputDump_output_with_0) {
@@ -4010,8 +4010,8 @@ TEST_F(AICPUScheduleTEST, FFTSPlusOpDebugProcessDumpFFTSPlusDataEventFailTestCon
     eventMsgDumpData.u.ts_to_aicpu_ffts_plus_datadump.task_id1 = taskId+1;
     eventMsgDumpData.u.ts_to_aicpu_ffts_plus_datadump.context_id = INVALID_VAL;
     eventMsgDumpData.u.ts_to_aicpu_ffts_plus_datadump.thread_id = 0;
-    AicpuSqeAdapter ada(eventMsgDumpData, 0U);
-    EXPECT_EQ(AicpuEventProcess::GetInstance().ProcessDumpFFTSPlusDataEvent(ada), AICPU_SCHEDULE_OK);
+    TsAicpuSqeAdapter ada(eventMsgDumpData);
+    EXPECT_EQ(AicpuEventProcess::GetInstance().ProcessDumpFFTSPlusSqeEvent(ada), AICPU_SCHEDULE_OK);
 }
 
 TEST_F(AICPUScheduleTEST, FFTSPlusOpDebugProcessDumpFFTSPlusDataEventFailTestThreadIsINVALID) {
@@ -4093,8 +4093,8 @@ TEST_F(AICPUScheduleTEST, FFTSPlusOpDebugProcessDumpFFTSPlusDataEventFailTestThr
     eventMsgDumpData.u.ts_to_aicpu_ffts_plus_datadump.task_id1 = taskId+1;
     eventMsgDumpData.u.ts_to_aicpu_ffts_plus_datadump.context_id = 0;
     eventMsgDumpData.u.ts_to_aicpu_ffts_plus_datadump.thread_id = INVALID_VAL;
-    AicpuSqeAdapter ada(eventMsgDumpData, 0U);
-    EXPECT_EQ(AicpuEventProcess::GetInstance().ProcessDumpFFTSPlusDataEvent(ada), AICPU_SCHEDULE_OK);
+    TsAicpuSqeAdapter ada(eventMsgDumpData);
+    EXPECT_EQ(AicpuEventProcess::GetInstance().ProcessDumpFFTSPlusSqeEvent(ada), AICPU_SCHEDULE_OK);
 
     // unload model
     opMappingInfo.set_flag(0x00);
@@ -4956,7 +4956,7 @@ TEST_F(AICPUScheduleTEST, ProcessHWTSControlEventFftsDatadumpReport) {
     ts_aicpu_sqe_t *ctrlMsg = reinterpret_cast<ts_aicpu_sqe_t *>(eventInfo.priv.msg);
     ctrlMsg->cmd_type = AICPU_FFTS_PLUS_DATADUMP_REPORT;
     ctrlMsg->u.ts_to_aicpu_info.length = 0U;
-    MOCKER_CPP(&AicpuEventProcess::ProcessDumpFFTSPlusDataEvent).stubs().will(returnValue(AICPU_SCHEDULE_OK));
+    MOCKER_CPP(&AicpuEventProcess::ProcessDumpFFTSPlusSqeEvent).stubs().will(returnValue(AICPU_SCHEDULE_OK));
     int ret = AicpuEventManager::GetInstance().ProcessHWTSControlEvent(eventInfo);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
