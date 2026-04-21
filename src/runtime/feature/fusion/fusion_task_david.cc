@@ -75,10 +75,11 @@ static rtError_t GetArgsInfoForFusionKernelTask(TaskInfo* taskInfo)
         std::stringstream ss;
         size_t i = 0U;
         uint32_t curLen = totalLen > (j * ARGS_PER_STRING_MAX_LEN) ? (j * ARGS_PER_STRING_MAX_LEN) : totalLen;
-        for (i = (j - 1) * ARGS_PER_STRING_MAX_LEN; i < curLen; ++i) {
+        for (i = (j - 1) * ARGS_PER_STRING_MAX_LEN; i < curLen - 1; ++i) {
             ss << RtPtrToPtr<uint64_t *, uint64_t>(*(RtPtrToPtr<uint64_t *, void *>(hostMem) + i)) << ", ";
         }
-        RT_LOG(RT_LOG_ERROR, "[FUSION_KERNEL_INFO] args(%u to %u) after execute:%s ",
+        ss << RtPtrToPtr<uint64_t *, uint64_t>(*(RtPtrToPtr<uint64_t *, void *>(hostMem) + i));
+        RT_LOG(RT_LOG_ERROR, "[FUSION_KERNEL_INFO] args(%u to %u) after execute:%s",
             (j - 1) * ARGS_PER_STRING_MAX_LEN, curLen, ss.str().c_str());
     }
     RT_LOG(RT_LOG_ERROR, "fusion kernel print %u Times totalLen=(%u*8), argsSize=%u", argsTimes, totalLen,
