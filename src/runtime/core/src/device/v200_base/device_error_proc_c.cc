@@ -324,6 +324,34 @@ static const std::map<uint64_t, std::string> g_davidErrorMapInfo = {
     {VEC_ERR_DVG_ECC_MBERR_T0, "Multi-bit ECC error when the VEC accesses the DVG stack."},
 };
 
+static const std::unordered_map<uint32_t, std::string> ubRasEventIdAndDesc = {
+    {UB_REMOTE_DATA_EXCEPTION, "node type=UB, sensor type=Safety State, event state=remote data exception occurs during remote memory synchronous access"},
+    {UB_NETWORK_TIMEOUT, "node type=UB, sensor type=Safety State, event state=network timeout occurs during remote memory synchronous access"},
+    {UB_REMOTE_CONFIGURATION_ERROR, "node type=UB, sensor type=Safety State, event state=remote configuration error occurs during remote memory synchronous access"},
+    {UB_LOCAL_CONFIGURATION_ERROR, "node type=UB, sensor type=Safety State, event state=local configuration error occurs during remote memory synchronous access"}
+};
+
+static void CheckAndPrintRasInfo(const Device * const dev)
+{
+    if (dev == nullptr) {
+        return;
+    }
+    
+    const uint32_t maxQueryCount = 20U;
+    const uint32_t queryIntervalMs = 10U;
+    
+    for (uint32_t queryCount = 0U; queryCount < maxQueryCount; ++queryCount) {
+        for (const auto& item : ubRasEventIdAndDesc) {
+            uint32_t eventId = item.first;
+            if (dev->HasRasEventId(eventId)) {
+                RT_LOG(RT_LOG_ERROR, "RAS event detected: event_id=0x%x, description=%s", eventId, item.second.c_str());
+                return;
+            }
+        }
+        (void)mmSleep(queryIntervalMs);
+    }
+}
+
 uint32_t GetRingbufferElementNum()
 {
     return RINGBUFFER_LEN_DAVID;
@@ -439,6 +467,7 @@ static void SetDeviceFaultTypeByAixErrClass(const Device * const dev, const Star
                 RT_LOG(RT_LOG_ERROR, "mte error, stream_id=%hu, task_id=%hu, errorCode=%u.",
                     info->u.coreErrorInfo.comm.streamId, info->u.coreErrorInfo.comm.taskId, errTaskPtr->mte_error);
             }
+            CheckAndPrintRasInfo(dev);
             break;
         }
         case AixErrClass::AIX_HW_L_ERROR:
@@ -462,6 +491,7 @@ static void SetDeviceFaultTypeByAixErrClass(const Device * const dev, const Star
             break;
         case AixErrClass::AIX_LINK_ERROR:
             AixLinkErrProc(dev, info, errTaskPtr);
+            CheckAndPrintRasInfo(dev);
             break;
         default:
             break;
