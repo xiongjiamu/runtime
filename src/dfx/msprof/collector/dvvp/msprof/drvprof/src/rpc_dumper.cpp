@@ -9,7 +9,7 @@
  */
 #include "rpc_dumper.h"
 #include <algorithm>
-#include "codec.h"
+// #include "codec.h"
 #include "config/config.h"
 #include "error_code.h"
 #include "prof_params.h"
@@ -220,40 +220,40 @@ int32_t RpcDumper::Stop()
 
 void RpcDumper::WriteDone()
 {
-    SHARED_PTR_ALIA<FileChunkReq> fileChunk;
-    MSVP_MAKE_SHARED0(fileChunk, FileChunkReq, return);
-    fileChunk->set_filename(module_);
-    fileChunk->set_datamodule(analysis::dvvp::common::config::FileChunkDataModule::PROFILING_IS_FROM_MSPROF);
-    fileChunk->set_islastchunk(true);
-    fileChunk->set_needack(false);
-    fileChunk->set_offset(-1);
-    fileChunk->set_chunksizeinbytes(0);
+    // SHARED_PTR_ALIA<FileChunkReq> fileChunk;
+    // MSVP_MAKE_SHARED0(fileChunk, FileChunkReq, return);
+    // fileChunk->set_filename(module_);
+    // fileChunk->set_datamodule(analysis::dvvp::common::config::FileChunkDataModule::PROFILING_IS_FROM_MSPROF);
+    // fileChunk->set_islastchunk(true);
+    // fileChunk->set_needack(false);
+    // fileChunk->set_offset(-1);
+    // fileChunk->set_chunksizeinbytes(0);
 
-    SHARED_PTR_ALIA<analysis::dvvp::message::JobContext> jobCtx = nullptr;
-    MSVP_MAKE_SHARED0(jobCtx, analysis::dvvp::message::JobContext, return);
-    jobCtx->module = module_;
-    jobCtx->dataModule = analysis::dvvp::common::config::FileChunkDataModule::PROFILING_IS_FROM_MSPROF;
-    MSPROF_LOGI("RpcDumper WriteDone for module %s", moduleNameWithId_.c_str());
+    // SHARED_PTR_ALIA<analysis::dvvp::message::JobContext> jobCtx = nullptr;
+    // MSVP_MAKE_SHARED0(jobCtx, analysis::dvvp::message::JobContext, return);
+    // jobCtx->module = module_;
+    // jobCtx->dataModule = analysis::dvvp::common::config::FileChunkDataModule::PROFILING_IS_FROM_MSPROF;
+    // MSPROF_LOGI("RpcDumper WriteDone for module %s", moduleNameWithId_.c_str());
 
-    auto iter = devIds_.begin();
-    for (; iter != devIds_.end(); iter++) {
-        jobCtx->dev_id = *iter;
-        fileChunk->mutable_hdr()->set_job_ctx(jobCtx->ToString());
+    // auto iter = devIds_.begin();
+    // for (; iter != devIds_.end(); iter++) {
+    //     jobCtx->dev_id = *iter;
+    //     fileChunk->mutable_hdr()->set_job_ctx(jobCtx->ToString());
 
-        std::string data = analysis::dvvp::message::EncodeMessage(fileChunk);
-        if (data.size() > 0) {
-            if (dataHandle_->SendData(data.c_str(), data.size(), module_.c_str(), jobCtx->ToString().c_str())
-                != PROFILING_SUCCESS) {
-                MSPROF_LOGE("send last FileChunk package failed");
-                MSPROF_INNER_ERROR("EK9999", "send last FileChunk package failed");
-                continue;
-            }
-        } else {
-            MSPROF_LOGE("Encode the last FileChunk failed");
-            MSPROF_INNER_ERROR("EK9999", "Encode the last FileChunk failed");
-            continue;
-        }
-    }
+    //     std::string data = analysis::dvvp::message::EncodeMessage(fileChunk);
+    //     if (data.size() > 0) {
+    //         if (dataHandle_->SendData(data.c_str(), data.size(), module_.c_str(), jobCtx->ToString().c_str())
+    //             != PROFILING_SUCCESS) {
+    //             MSPROF_LOGE("send last FileChunk package failed");
+    //             MSPROF_INNER_ERROR("EK9999", "send last FileChunk package failed");
+    //             continue;
+    //         }
+    //     } else {
+    //         MSPROF_LOGE("Encode the last FileChunk failed");
+    //         MSPROF_INNER_ERROR("EK9999", "Encode the last FileChunk failed");
+    //         continue;
+    //     }
+    // }
 }
 
 /**
@@ -286,49 +286,49 @@ void RpcDumper::TimedTask()
 */
 int32_t RpcDumper::DumpData(std::vector<ReporterDataChunk> &message, SHARED_PTR_ALIA<FileChunkReq> fileChunk)
 {
-    if (fileChunk == nullptr) {
-        MSPROF_LOGE("fileChunk or dataPool is nullptr");
-        return PROFILING_FAILED;
-    }
-    SHARED_PTR_ALIA<analysis::dvvp::message::JobContext> jobCtx = nullptr;
-    MSVP_MAKE_SHARED0(jobCtx, analysis::dvvp::message::JobContext, return PROFILING_FAILED);
-    size_t chunkLen = 0;
-    std::string chunk = "";
-    bool isFirstMessage = true;
-    for (size_t i = 0; i < message.size(); i++) {
-        size_t messageLen = static_cast<size_t>(message[i].dataLen);
-        CHAR_PTR dataPtr = reinterpret_cast<CHAR_PTR>(&message[i].data[0]);
-        if (dataPtr == nullptr) {
-            return PROFILING_FAILED;
-        }
-        if (isFirstMessage) { // deal with the data only need to init once
-            jobCtx->dev_id = std::to_string(DEFAULT_HOST_ID);
-            jobCtx->tag = std::string(message[i].tag, strlen(message[i].tag));
-            fileChunk->set_filename(moduleName_);
-            fileChunk->set_offset(-1);
-            chunkLen = messageLen;
-            chunk = std::string(dataPtr, chunkLen);
-            fileChunk->set_islastchunk(false);
-            fileChunk->set_needack(false);
-            fileChunk->set_tag(std::string(message[i].tag, strlen(message[i].tag)));
-            fileChunk->set_tagsuffix(jobCtx->dev_id);
-            fileChunk->set_chunkstarttime(message[i].reportTime);
-            fileChunk->set_chunkendtime(message[i].reportTime);
-            isFirstMessage = false;
-            devIds_.insert(jobCtx->dev_id);
-        } else { // deal with the data need to update according every message
-            chunk.insert(chunkLen, std::string(dataPtr, messageLen));
-            chunkLen += messageLen;
-            fileChunk->set_chunkendtime(message[i].reportTime);
-        }
-    }
-    jobCtx->module = moduleName_;
-    jobCtx->chunkStartTime = fileChunk->chunkstarttime();
-    jobCtx->chunkEndTime = fileChunk->chunkendtime();
-    jobCtx->dataModule = analysis::dvvp::common::config::FileChunkDataModule::PROFILING_IS_FROM_MSPROF_HOST;
-    fileChunk->mutable_hdr()->set_job_ctx(jobCtx->ToString());
-    fileChunk->set_chunk(chunk);
-    fileChunk->set_chunksizeinbytes(chunkLen);
+    // if (fileChunk == nullptr) {
+    //     MSPROF_LOGE("fileChunk or dataPool is nullptr");
+    //     return PROFILING_FAILED;
+    // }
+    // SHARED_PTR_ALIA<analysis::dvvp::message::JobContext> jobCtx = nullptr;
+    // MSVP_MAKE_SHARED0(jobCtx, analysis::dvvp::message::JobContext, return PROFILING_FAILED);
+    // size_t chunkLen = 0;
+    // std::string chunk = "";
+    // bool isFirstMessage = true;
+    // for (size_t i = 0; i < message.size(); i++) {
+    //     size_t messageLen = static_cast<size_t>(message[i].dataLen);
+    //     CHAR_PTR dataPtr = reinterpret_cast<CHAR_PTR>(&message[i].data[0]);
+    //     if (dataPtr == nullptr) {
+    //         return PROFILING_FAILED;
+    //     }
+    //     if (isFirstMessage) { // deal with the data only need to init once
+    //         jobCtx->dev_id = std::to_string(DEFAULT_HOST_ID);
+    //         jobCtx->tag = std::string(message[i].tag, strlen(message[i].tag));
+    //         fileChunk->set_filename(moduleName_);
+    //         fileChunk->set_offset(-1);
+    //         chunkLen = messageLen;
+    //         chunk = std::string(dataPtr, chunkLen);
+    //         fileChunk->set_islastchunk(false);
+    //         fileChunk->set_needack(false);
+    //         fileChunk->set_tag(std::string(message[i].tag, strlen(message[i].tag)));
+    //         fileChunk->set_tagsuffix(jobCtx->dev_id);
+    //         fileChunk->set_chunkstarttime(message[i].reportTime);
+    //         fileChunk->set_chunkendtime(message[i].reportTime);
+    //         isFirstMessage = false;
+    //         devIds_.insert(jobCtx->dev_id);
+    //     } else { // deal with the data need to update according every message
+    //         chunk.insert(chunkLen, std::string(dataPtr, messageLen));
+    //         chunkLen += messageLen;
+    //         fileChunk->set_chunkendtime(message[i].reportTime);
+    //     }
+    // }
+    // jobCtx->module = moduleName_;
+    // jobCtx->chunkStartTime = fileChunk->chunkstarttime();
+    // jobCtx->chunkEndTime = fileChunk->chunkendtime();
+    // jobCtx->dataModule = analysis::dvvp::common::config::FileChunkDataModule::PROFILING_IS_FROM_MSPROF_HOST;
+    // fileChunk->mutable_hdr()->set_job_ctx(jobCtx->ToString());
+    // fileChunk->set_chunk(chunk);
+    // fileChunk->set_chunksizeinbytes(chunkLen);
     return PROFILING_SUCCESS;
 }
 
@@ -347,33 +347,33 @@ int32_t RpcDumper::Dump(std::vector<SHARED_PTR_ALIA<ProfileFileChunk>> &message)
 int32_t RpcDumper::Dump(std::vector<SHARED_PTR_ALIA<FileChunkReq>> &messages)
 {
     int32_t ret = PROFILING_SUCCESS;
-    if (!(dataHandle_->IsReady()) && (messages.size() > 0)) {
-        dataHandle_->TryToConnect();
-    }
-    for (size_t i = 0; i < messages.size(); i++) {
-        if (messages[i] == nullptr) {
-            continue;
-        }
-        std::string tag = messages[i]->tag();
-        if (!ParamValidation::instance()->CheckDataTagIsValid(tag)) {
-            MSPROF_LOGE("UploaderDumper::Dump, Check tag failed, module:%s, tag:%s",
-                module_.c_str(), messages[i]->tag().c_str());
-            MSPROF_INNER_ERROR("EK9999", "UploaderDumper::Dump, Check tag failed, module:%s, tag:%s",
-                module_.c_str(), messages[i]->tag().c_str());
-            continue;
-        }
-        messages[i]->set_datamodule(FileChunkDataModule::PROFILING_IS_FROM_MSPROF);
-        // update total_size
-        std::string encoded = analysis::dvvp::message::EncodeMessage(messages[i]);
-        std::string fileName = module_ + "." + messages[i]->tag() + "." + messages[i]->tagsuffix();
-        ret = dataHandle_->SendData(encoded.c_str(), encoded.size(), fileName, messages[i]->hdr().job_ctx().c_str());
-        if (ret != PROFILING_SUCCESS) {
-            MSPROF_LOGE("RpcDumper::Dump, UploadData failed, fileName:%s, chunkLen:%d",
-                module_.c_str(), messages[i]->chunksizeinbytes());
-            MSPROF_INNER_ERROR("EK9999", "RpcDumper::Dump, UploadData failed, fileName:%s, chunkLen:%d",
-                module_.c_str(), messages[i]->chunksizeinbytes());
-        }
-    }
+    // if (!(dataHandle_->IsReady()) && (messages.size() > 0)) {
+    //     dataHandle_->TryToConnect();
+    // }
+    // for (size_t i = 0; i < messages.size(); i++) {
+    //     if (messages[i] == nullptr) {
+    //         continue;
+    //     }
+    //     std::string tag = messages[i]->tag();
+    //     if (!ParamValidation::instance()->CheckDataTagIsValid(tag)) {
+    //         MSPROF_LOGE("UploaderDumper::Dump, Check tag failed, module:%s, tag:%s",
+    //             module_.c_str(), messages[i]->tag().c_str());
+    //         MSPROF_INNER_ERROR("EK9999", "UploaderDumper::Dump, Check tag failed, module:%s, tag:%s",
+    //             module_.c_str(), messages[i]->tag().c_str());
+    //         continue;
+    //     }
+    //     messages[i]->set_datamodule(FileChunkDataModule::PROFILING_IS_FROM_MSPROF);
+    //     // update total_size
+    //     std::string encoded = analysis::dvvp::message::EncodeMessage(messages[i]);
+    //     std::string fileName = module_ + "." + messages[i]->tag() + "." + messages[i]->tagsuffix();
+    //     ret = dataHandle_->SendData(encoded.c_str(), encoded.size(), fileName, messages[i]->hdr().job_ctx().c_str());
+    //     if (ret != PROFILING_SUCCESS) {
+    //         MSPROF_LOGE("RpcDumper::Dump, UploadData failed, fileName:%s, chunkLen:%d",
+    //             module_.c_str(), messages[i]->chunksizeinbytes());
+    //         MSPROF_INNER_ERROR("EK9999", "RpcDumper::Dump, UploadData failed, fileName:%s, chunkLen:%d",
+    //             module_.c_str(), messages[i]->chunksizeinbytes());
+    //     }
+    // }
     return ret;
 }
 }
