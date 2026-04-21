@@ -145,7 +145,7 @@ TEST_F(CloudV2StarsEngineTest, StateDown)
     rtError_t error = RT_ERROR_NONE;
     TaskInfo task0 = {};
     task0.stream = stream_;
-    AicTaskInit(&task0, 0, 1, 0, nullptr);
+    AicTaskInit(&task0, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0, nullptr);
     EXPECT_EQ(task0.type, TS_TASK_TYPE_KERNEL_AICORE);
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     const bool flag = rtInstance->GetDisableThread();
@@ -163,7 +163,7 @@ TEST_F(CloudV2StarsEngineTest, SubmitNormalTask_01)
     rtError_t error = RT_ERROR_NONE;
     TaskInfo task0 = {};
     task0.stream = stream_;
-    AicTaskInit(&task0, 0, 1, 0, nullptr);
+    AicTaskInit(&task0, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0, nullptr);
     EXPECT_EQ(task0.type, TS_TASK_TYPE_KERNEL_AICORE);
 
     MOCKER(WaitAsyncCopyComplete).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
@@ -1612,7 +1612,7 @@ TEST_F(CloudV2StarsEngineTest, WaitTask3)
     rtError_t ret;
     TaskInfo task0 = {};
     task0.stream = stream_;
-    AicTaskInit(&task0, Program::MACH_AI_CORE, 1, 0, nullptr);
+    AicTaskInit(&task0, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0, nullptr);
     ret = engine_->SubmitTask(&task0);
 
     MOCKER_CPP_VIRTUAL(engine_, &Engine::SubmitTask).stubs().will(returnValue(RT_ERROR_STREAM_ABORT_SEND_TASK_FAIL));
@@ -1627,7 +1627,7 @@ TEST_F(CloudV2StarsEngineTest, WaitTask4)
     rtError_t ret;
     TaskInfo task0 = {};
     task0.stream = stream_;
-    AicTaskInit(&task0, Program::MACH_AI_CORE, 1, 0, nullptr);
+    AicTaskInit(&task0, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0, nullptr);
     ret = engine_->SubmitTask(&task0);
 
     MOCKER_CPP_VIRTUAL(engine_, &Engine::SubmitTask).stubs().will(returnValue(RT_ERROR_STREAM_ABORT_SYNC_TASK_FAIL));
@@ -1642,7 +1642,7 @@ TEST_F(CloudV2StarsEngineTest, WaitTask5)
     rtError_t ret;
     TaskInfo task0 = {};
     task0.stream = stream_;
-    AicTaskInit(&task0, Program::MACH_AI_CORE, 1, 0, nullptr);
+    AicTaskInit(&task0, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0, nullptr);
     ret = engine_->SubmitTask(&task0);
 
     MOCKER_CPP_VIRTUAL(engine_, &Engine::SubmitTask).stubs().will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT));
