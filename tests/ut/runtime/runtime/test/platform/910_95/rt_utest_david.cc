@@ -4738,3 +4738,52 @@ TEST_F(DavidTaskTest, rtDeviceGetP2PAtomicCapabilities_ub)
 
     VerifyDavidAtomicCapabilities(capabilities, 21);
 }
+
+TEST_F(DavidTaskTest, ReportUBRasProc_AddRasEventId_Success)
+{
+    rtDmsEventFilter filter;
+    rtDmsFaultEvent dmsEvent;
+    dmsEvent.deviceId = 0;
+    dmsEvent.eventId = UB_REMOTE_DATA_EXCEPTION;
+    
+    MOCKER(NpuDriver::ReadFaultEvent).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(device_, &Device::AddRasEventId).stubs();
+    
+    Runtime::Instance()->ReportUBRasProc();
+    
+    GlobalMockObject::verify();
+}
+
+TEST_F(DavidTaskTest, ReportUBRasProc_RemoveRasEventId_Success)
+{
+    rtDmsEventFilter filter;
+    rtDmsFaultEvent dmsEvent;
+    dmsEvent.deviceId = 0;
+    
+    MOCKER(NpuDriver::ReadFaultEvent).stubs().will(returnValue(RT_ERROR_DRV_NO_RESOURCES));
+    MOCKER_CPP_VIRTUAL(device_, &Device::RemoveRasEventId).stubs();
+    
+    Runtime::Instance()->ReportUBRasProc();
+    
+    GlobalMockObject::verify();
+}
+
+TEST_F(DavidTaskTest, CheckAndPrintRasInfo_DevNull)
+{
+    CheckAndPrintRasInfo(nullptr);
+}
+
+TEST_F(DavidTaskTest, CheckAndPrintRasInfo_HasEvent)
+{
+    MOCKER_CPP_VIRTUAL(device_, &Device::HasRasEventId).stubs().will(returnValue(true));
+    CheckAndPrintRasInfo(device_);
+    GlobalMockObject::verify();
+}
+
+TEST_F(DavidTaskTest, CheckAndPrintRasInfo_NoEvent)
+{
+    MOCKER_CPP_VIRTUAL(device_, &Device::HasRasEventId).stubs().will(returnValue(false));
+    MOCKER(mmSleep).stubs();
+    CheckAndPrintRasInfo(device_);
+    GlobalMockObject::verify();
+}
