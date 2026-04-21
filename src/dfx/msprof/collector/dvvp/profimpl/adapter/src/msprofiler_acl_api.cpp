@@ -254,11 +254,14 @@ static void newSigHandler(int signum) {
 }
 
 static void RegisterSiganlHandler(void ) {
+    MSPROF_LOGI("enter RegisterSiganlHandler");
     oldSigHandler = signal(SIGINT, newSigHandler);
     MSPROF_LOGI("RegisterSiganlHandler done");
     if(oldSigHandler && oldSigHandler != SIG_IGN) {
         MSPROF_LOGI("Store oldSigHandler");
     }
+    MSPROF_LOGI("oldSigHandler:%p", ProfAclMgr::oldSigHandler);
+    MSPROF_LOGI("newSigHandler:%p", ProfAclMgr::newSigHandler);
 }
 
 aclError ProfStart(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
