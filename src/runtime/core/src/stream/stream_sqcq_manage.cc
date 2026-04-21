@@ -590,7 +590,7 @@ rtError_t StreamSqCqManage::UnbindandFreeLogicCq(const uint32_t streamId)
     if (device_->IsStarsPlatform()) {
         ret = device_->Driver_()->StreamUnBindLogicCq(device_->Id_(), device_->DevGetTsId(), streamId, info.logicCqId);
         if (ret != RT_ERROR_NONE) {
-            RT_LOG_INNER_MSG(RT_LOG_ERROR,
+            RT_LOG(RT_LOG_ERROR,
                 "Error(%#x), StreamUnBindLogicCq failed, devId(%u), tsId(%u), streamId(%u), cqId(%u)",
                 static_cast<uint32_t>(ret), device_->Id_(), device_->DevGetTsId(), streamId, info.logicCqId);
             return ret;
@@ -599,7 +599,7 @@ rtError_t StreamSqCqManage::UnbindandFreeLogicCq(const uint32_t streamId)
 
     ret = device_->Driver_()->LogicCqFree(device_->Id_(), device_->DevGetTsId(), info.logicCqId);
     if (ret != RT_ERROR_NONE) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR,
+        RT_LOG(RT_LOG_ERROR,
             "Error(%#x), LogicCqFree failed, threadId(%" PRIu64 "),devId(%u),tsId(%u),cqId(%u), isFastCq(%u)",
             static_cast<uint32_t>(ret), threadId, device_->Id_(), device_->DevGetTsId(), info.logicCqId, info.isFastCq);
         return ret;
@@ -640,7 +640,7 @@ rtError_t StreamSqCqManage::FreeLogicCq(const uint32_t streamId)
             ret = device_->Driver_()->StreamUnBindLogicCq(device_->Id_(), device_->DevGetTsId(), streamId,
                 logicCqInfo.logicCqId, logicCqInfo.remoteFlag);
             if (ret != RT_ERROR_NONE) {
-                RT_LOG_INNER_MSG(RT_LOG_ERROR,
+                RT_LOG(RT_LOG_ERROR,
                     "Error(%#x), StreamUnBindLogicCq failed, devId(%u), tsId(%u), streamId(%u), cqId(%u)",
                     static_cast<uint32_t>(ret), device_->Id_(), device_->DevGetTsId(), streamId, logicCqInfo.logicCqId);
                 break;
@@ -650,7 +650,7 @@ rtError_t StreamSqCqManage::FreeLogicCq(const uint32_t streamId)
         ret = device_->Driver_()->LogicCqFree(device_->Id_(), device_->DevGetTsId(), logicCqInfo.logicCqId,
             logicCqInfo.remoteFlag);
         if (ret != RT_ERROR_NONE) {
-            RT_LOG_INNER_MSG(RT_LOG_ERROR, "Error(%#x), LogicCqFree failed, threadIdentifier(%" PRIu64 "), devId(%u), "
+            RT_LOG(RT_LOG_ERROR, "Error(%#x), LogicCqFree failed, threadIdentifier(%" PRIu64 "), devId(%u), "
                 "tsId(%u), cqId(%u), isFastCq(%u)", static_cast<uint32_t>(ret), logicCq.first, device_->Id_(),
                 device_->DevGetTsId(), logicCqInfo.logicCqId, logicCqInfo.isFastCq);
             break;
