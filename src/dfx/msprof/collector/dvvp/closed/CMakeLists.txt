@@ -300,7 +300,7 @@ set(devprofimplCpp
     ../depend/stub/error_manager/msprof_error_manager_stub.cpp
     ../driver/devmgmt/ai_drv_dev_api.cpp
     ../driver/devmgmt/ai_drv_dev_api_closed.cpp
-    ../message/codec.cpp
+    # ../message/codec.cpp
     ../common/json/json.cpp
     ../transport/hdc/helper_transport.cpp
     ../transport/uploader.cpp
