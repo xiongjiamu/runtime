@@ -85,7 +85,7 @@ TEST_F(AicpuEventProcessTEST, ProcessTaskReportEvent_failed1) {
         .will(returnValue(model));
     TsAicpuSqe sqe{};
     sqe.u.ts_to_aicpu_task_report.model_id = info.model_id;
-    AicpuSqeAdapter ada(sqe, 0U);
+    TsAicpuSqeAdapter ada(sqe);
     int ret = AicpuEventProcess::GetInstance().ProcessTaskReportEvent(ada);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_MODEL_NOT_FOUND);
 }
@@ -100,7 +100,7 @@ TEST_F(AicpuEventProcessTEST, ProcessTaskReportEvent_failed2) {
         .will(returnValue(model));
     TsAicpuSqe sqe{};
     sqe.u.ts_to_aicpu_task_report.model_id = info.model_id;
-    AicpuSqeAdapter ada(sqe, 0U);
+    TsAicpuSqeAdapter ada(sqe);
     int ret = AicpuEventProcess::GetInstance().ProcessTaskReportEvent(ada);
 
     delete model;
@@ -119,7 +119,7 @@ TEST_F(AicpuEventProcessTEST, ProcessTaskReportEvent_failed3) {
     AicpuEventProcess::GetInstance().exitQueueFlag_ = false;
     TsAicpuSqe sqe{};
     sqe.u.ts_to_aicpu_task_report.model_id = info.model_id;
-    AicpuSqeAdapter ada(sqe, 0U);
+    TsAicpuSqeAdapter ada(sqe);
     int ret = AicpuEventProcess::GetInstance().ProcessTaskReportEvent(ada);
 
     delete model;
@@ -138,7 +138,7 @@ TEST_F(AicpuEventProcessTEST, ProcessTaskReportEvent_failed4) {
     TsAicpuSqe sqe{};
     sqe.u.ts_to_aicpu_task_report.model_id = info.model_id;
     sqe.u.ts_to_aicpu_task_report.result_code = info.result_code;
-    AicpuSqeAdapter ada(sqe, 0U);
+    TsAicpuSqeAdapter ada(sqe);
     int ret = AicpuEventProcess::GetInstance().ProcessTaskReportEvent(ada);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_MODEL_STATUS_NOT_ALLOW_OPERATE);
 
@@ -160,7 +160,7 @@ TEST_F(AicpuEventProcessTEST, ProcessTaskReportEvent_failed6) {
         .will(returnValue(0));
     TsAicpuSqe sqe{};
     sqe.u.ts_to_aicpu_task_report.model_id = info.model_id;
-    AicpuSqeAdapter ada(sqe, 0U);
+    TsAicpuSqeAdapter ada(sqe);
     int ret = AicpuEventProcess::GetInstance().ProcessTaskReportEvent(ada);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
     delete model;
@@ -178,7 +178,7 @@ TEST_F(AicpuEventProcessTEST, ProcessTaskReportEvent_failed5) {
     TsAicpuSqe sqe{};
     sqe.u.ts_to_aicpu_task_report.model_id = info.model_id;
     sqe.u.ts_to_aicpu_task_report.result_code = info.result_code;
-    AicpuSqeAdapter ada(sqe, 0U);
+    TsAicpuSqeAdapter ada(sqe);
     int ret = AicpuEventProcess::GetInstance().ProcessTaskReportEvent(ada);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_MODEL_STATUS_NOT_ALLOW_OPERATE);
 
@@ -296,7 +296,7 @@ TEST_F(AicpuEventProcessTEST, AICPUEventSupplyEnque_fail_RecoverStream) {
 TEST_F(AicpuEventProcessTEST, SendLoadPlatformFromBufMsgRsp_01) {
     TsAicpuSqe ctrlMsg = {};
     MOCKER(tsDevSendMsgAsync).stubs().will(returnValue(0));
-    AicpuSqeAdapter adapter(ctrlMsg, 0U);
+    TsAicpuSqeAdapter adapter(ctrlMsg);
     auto ret = AicpuEventProcess::GetInstance().SendLoadPlatformFromBufMsgRsp(123, adapter);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
     GlobalMockObject::verify();
@@ -305,7 +305,7 @@ TEST_F(AicpuEventProcessTEST, SendLoadPlatformFromBufMsgRsp_01) {
 TEST_F(AicpuEventProcessTEST, SendLoadPlatformFromBufMsgRsp_02) {
     TsAicpuSqe ctrlMsg = {};
     MOCKER(tsDevSendMsgAsync).stubs().will(returnValue(1));
-    AicpuSqeAdapter adapter(ctrlMsg, 0U);
+    TsAicpuSqeAdapter adapter(ctrlMsg);
     auto ret = AicpuEventProcess::GetInstance().SendLoadPlatformFromBufMsgRsp(123, adapter);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_INNER_ERROR);
     GlobalMockObject::verify();
@@ -313,7 +313,7 @@ TEST_F(AicpuEventProcessTEST, SendLoadPlatformFromBufMsgRsp_02) {
 
 TEST_F(AicpuEventProcessTEST, ProcessLoadPlatformFromBuf) {
     TsAicpuSqe ctrlMsg = {};
-    AicpuSqeAdapter adapter(ctrlMsg, 0U);
+    TsAicpuSqeAdapter adapter(ctrlMsg);
     auto ret = AicpuEventProcess::GetInstance().ProcessLoadPlatformFromBuf(adapter);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
 }
@@ -348,11 +348,11 @@ TEST_F(AicpuEventProcessTEST, ProcessLoadPlatformFromBuf_01) {
     MOCKER(tsDevSendMsgAsync).stubs().will(returnValue(0));
     TsAicpuSqe ctrlMsg = {};
     ctrlMsg.u.ts_to_aicpu_info.length = 0U;
-    AicpuSqeAdapter adapter1(ctrlMsg, 0U);
+    TsAicpuSqeAdapter adapter1(ctrlMsg);
     auto ret = AicpuEventProcess::GetInstance().ProcessLoadPlatformFromBuf(adapter1);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
     ctrlMsg.u.ts_to_aicpu_info.length = 10U;
-    AicpuSqeAdapter adapter2(ctrlMsg, 0U);
+    TsAicpuSqeAdapter adapter2(ctrlMsg);
     ret = AicpuEventProcess::GetInstance().ProcessLoadPlatformFromBuf(adapter2);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }

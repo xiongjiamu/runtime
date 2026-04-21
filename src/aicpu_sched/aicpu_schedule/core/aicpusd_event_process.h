@@ -25,7 +25,9 @@
 #include "event_custom_api_struct.h"
 #include "ts_api.h"
 #include "aicpu_engine.h"
-#include "aicpusd_sqe_adapter.h"
+#include "ts_aicpu_sqe_adapter.h"
+#include "ts_msg_adapter.h"
+#include "ts_msg_adapter_common.h"
 
 namespace AicpuSchedule {
     using AicpuExtendSoPlatformFuncPtr = int32_t(*)(uint64_t, uint32_t);
@@ -72,7 +74,7 @@ namespace AicpuSchedule {
          * @param [in] noThreadFlag : no thread flag.
          * @return AICPU_SCHEDULE_OK: success, other: error code
          */
-        int32_t ProcessResponseInfo(AicpuSqeAdapter &adapter,
+        int32_t ProcessResponseInfo(TsMsgAdapter &adapter,
                                     const uint16_t resultCode,
                                     const uint32_t subEvent,
                                     const bool noThreadFlag) const;
@@ -83,7 +85,7 @@ namespace AicpuSchedule {
          * @param [in] info : the information of task.
          * @return AICPU_SCHEDULE_OK: success, other: error code
          */
-        int32_t ProcessTaskReportEvent(AicpuSqeAdapter &aicpuSqeAdapter) const;
+        int32_t ProcessTaskReportEvent(TsMsgAdapter &aicpuSqeAdapter) const;
 
         /**
          * @ingroup AicpuEventProcess
@@ -91,7 +93,7 @@ namespace AicpuSchedule {
          * @param [in] info : the information of task.
          * @return AICPU_SCHEDULE_OK: success, other: error code
          */
-        int32_t ProcessMsgVersionEvent(AicpuSqeAdapter &aicpuSqeAdapter) const;
+        int32_t ProcessMsgVersionEvent(TsMsgAdapter &aicpuSqeAdapter) const;
 
         /**
          * @ingroup AicpuEventProcess
@@ -99,7 +101,7 @@ namespace AicpuSchedule {
          * @param [in] ctrlMsg : the struct of control task.
          * @return AICPU_SCHEDULE_OK: success, other: error code
          */
-        int32_t ProcessDumpDataEvent(AicpuSqeAdapter &aicpuSqeAdapter) const;
+        int32_t ProcessDumpDataEvent(TsMsgAdapter &aicpuSqeAdapter) const;
 
         /**
          * @ingroup AicpuEventProcess
@@ -107,7 +109,7 @@ namespace AicpuSchedule {
          * @param [in] ctrlMsg : the struct of control task.
          * @return AICPU_SCHEDULE_OK: success, other: error code
          */
-        int32_t ProcessLoadOpMappingEvent(AicpuSqeAdapter &aicpuSqeAdapter) const;
+        int32_t ProcessLoadOpMappingEvent(TsMsgAdapter &aicpuSqeAdapter) const;
 
         /**
          * @ingroup AicpuEventProcess
@@ -122,7 +124,7 @@ namespace AicpuSchedule {
          * @param [in] ctrlMsg : the struct of control task.
          * @return AICPU_SCHEDULE_OK: success, other: error code
          */
-        int32_t ProcessDumpFFTSPlusDataEvent(AicpuSqeAdapter &aicpuSqeAdapter) const;
+        int32_t ProcessDumpFFTSPlusSqeEvent(TsAicpuSqeAdapter &aicpuSqeAdapter) const;
 
         /**
          * @ingroup AicpuEventProcess
@@ -138,7 +140,7 @@ namespace AicpuSchedule {
          * @param [in] ctrlMsg : the struct of control task..
          * @return AICPU_SCHEDULE_OK: success, other: error code
          */
-        int32_t ProcessSetTimeoutEvent(AicpuSqeAdapter &aicpuSqeAdapter) const;
+        int32_t ProcessSetTimeoutEvent(TsMsgAdapter &aicpuSqeAdapter) const;
 
         /**
          * @ingroup AicpuEventProcess
@@ -162,9 +164,9 @@ namespace AicpuSchedule {
          * @param [in] TsAicpuSqe &ctrlMsg
          * @return AICPU_SCHEDULE_OK: success, other: error code
          */
-        int32_t ProcessLoadPlatformFromBuf(AicpuSqeAdapter &aicpuSqeAdapter);
+        int32_t ProcessLoadPlatformFromBuf(TsMsgAdapter &aicpuSqeAdapter);
 
-        int32_t SendLoadPlatformFromBufMsgRsp(const int32_t resultCode, AicpuSqeAdapter &aicpuSqeAdapter) const;
+        int32_t SendLoadPlatformFromBufMsgRsp(const int32_t resultCode, TsMsgAdapter &aicpuSqeAdapter) const;
 
     private:
 
@@ -254,7 +256,7 @@ namespace AicpuSchedule {
          * @param dumpRet Dump Result
          * @return AICPU_SCHEDULE_OK: success, other: error code
          */
-        int32_t SendDumpResponceInfo(AicpuSqeAdapter &adapter,  const int32_t &dumpRet) const;
+        int32_t SendDumpResponceInfo(TsMsgAdapter &adapter,  const int32_t &dumpRet) const;
 
         AicpuExtendSoPlatformFuncPtr GetAicpuExtendSoPlatformFuncPtr();
 
