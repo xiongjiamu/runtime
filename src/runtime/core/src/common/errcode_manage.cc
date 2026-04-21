@@ -562,7 +562,7 @@ RtInnerErrcodeType ErrorcodeManage::GetDrvErrCode(const DrvErrcodeType drvErrcod
 {
     const auto it = drvErrMap_.find(drvErrcode);
     if (it == drvErrMap_.end()) {
-        return RT_ERROR_DRV_ERR;
+        return drvErrcode;
     }
 
     return it->second;
