@@ -275,6 +275,7 @@ STATIC void* DlogReportRecvThread(void *pArgs)
 
 int32_t DlogReportStartInner(int32_t devId, int32_t mode)
 {
+        return SYS_OK;
     if ((devId >= HOST_MAX_DEV_NUM) || (devId < 0)) {
         SELF_LOG_ERROR("start report failed, device id is invalid, devId=%d.", devId);
         return SYS_ERROR;
@@ -307,6 +308,7 @@ int32_t DlogReportStartInner(int32_t devId, int32_t mode)
 
 void DlogReportStopInner(int32_t devId)
 {
+        return SYS_OK;
     if ((devId >= HOST_MAX_DEV_NUM) || (devId < 0)) {
         SELF_LOG_ERROR("stop report failed, device id is invalid, devId=%d.", devId);
         return;
