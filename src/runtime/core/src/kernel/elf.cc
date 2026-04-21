@@ -278,7 +278,7 @@ std::unique_ptr<Elf_Internal_Sym[]> Get64bitElfSymbols(const rtElfData * const e
 
     esyms = RtPtrToPtr<Elf64_External_Sym *>(elfData->obj_ptr_origin + section->sh_offset);
     if (esyms == nullptr) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "esyms is null");
+        RT_LOG(RT_LOG_ERROR, "esyms is null");
         return nullptr;
     }
 
@@ -326,7 +326,7 @@ static uint32_t GetSymbolName(const char_t *stringTab, const Elf_Internal_Sym * 
     uint64_t si;
     const Elf_Internal_Sym *internalSym = psym;
     Runtime *rtInstance = Runtime::Instance();
-    COND_RETURN_ERROR_MSG_INNER(rtInstance == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null");
+    COND_RETURN_ERROR(rtInstance == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null");
     if (stringTab == nullptr) {
         return RT_ERROR_NONE;
     }
@@ -1055,7 +1055,7 @@ RtKernel *GetKernels(rtElfData * const elfData)
         uint64_t numSyms = 0UL;
         const std::unique_ptr<Elf_Internal_Sym[]> symTab = Get64bitElfSymbols(elfData, section, &numSyms);
         if (symTab == nullptr) {
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Get 64bit elf symbols failed");
+            RT_LOG(RT_LOG_ERROR, "Get 64bit elf symbols failed");
             section++;
             continue;
         }
@@ -1398,7 +1398,7 @@ static void ProcessSymbolTableGetOffset(rtElfData *elfData, uint32_t* offset)
 RtKernel *ProcessObject(char_t * const objBuf, rtElfData * const elfData)
 {
     if (objBuf == nullptr) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
+        RT_LOG(RT_LOG_ERROR,
             "read ELF buffer failed");
         return nullptr;
     }
@@ -1409,7 +1409,7 @@ RtKernel *ProcessObject(char_t * const objBuf, rtElfData * const elfData)
     elfData->stackSize = 0ULL;
 
     if (GetFileHeader(elfData) == ELF_FAIL) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
+        RT_LOG(RT_LOG_ERROR,
             "read object header failed");
         return nullptr;
     }

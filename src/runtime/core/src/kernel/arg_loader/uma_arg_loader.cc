@@ -172,7 +172,7 @@ rtError_t UmaArgLoader::LoadInputOutputArgsHuge(const Stream * const stm, void *
         UpdateArgsAddr(umaArgAllocator->GetDevAddr(kerArgs), argsInfo);
         const uint64_t cpySize = static_cast<uint64_t>(size);
         error = umaArgAllocator->H2DMemCopy(kerArgs, args, cpySize);
-        ERROR_RETURN_MSG_INNER(error, "H2DMemCopy, kind=%d, retCode=%#x.",
+        ERROR_RETURN(error, "H2DMemCopy, kind=%d, retCode=%#x.",
             static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
     }
 
@@ -200,7 +200,7 @@ rtError_t UmaArgLoader::LoadInputOutputArgs(const Stream * const stm, void *&ker
         const uint64_t cpySize = ((argItemSize > size) ?
             static_cast<uint64_t>(size) : static_cast<uint64_t>(argItemSize));
         error = umaArgAllocator->H2DMemCopy(kerArgs, args, cpySize);
-        ERROR_RETURN_MSG_INNER(error, "H2DMemCopy, kind=%d, retCode=%#x.",
+        ERROR_RETURN(error, "H2DMemCopy, kind=%d, retCode=%#x.",
             static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
     }
 
@@ -219,7 +219,7 @@ rtError_t UmaArgLoader::LoadInputOutputArgsForMix(const Stream * const stm, void
         copyArgs = true;
         UpdateArgsAddr(devAddr, argsInfo);
         error = umaArgAllocator->H2DMemCopy(devAddr, args, size);
-        ERROR_RETURN_MSG_INNER(error, "H2DMemCopy, kind=%d, retCode=%#x.",
+        ERROR_RETURN(error, "H2DMemCopy, kind=%d, retCode=%#x.",
             static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
     }
 
@@ -399,7 +399,7 @@ rtError_t UmaArgLoader::PureLoad(const uint32_t size, const void * const args, A
     const uint32_t argItemSize = (size > itemSize_) ? maxItemSize_ : itemSize_;
     const uint64_t cpySize = ((argItemSize > size) ? static_cast<uint64_t>(size) : static_cast<uint64_t>(argItemSize));
     error = umaArgAllocator->H2DMemCopy(kerArgs, args, cpySize);
-    ERROR_RETURN_MSG_INNER(error, "H2DMemCopy, kind=%d, retCode=%#x.",
+    ERROR_RETURN(error, "H2DMemCopy, kind=%d, retCode=%#x.",
         static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), error);
 
     argHandle->kerArgs = kerArgs;
@@ -443,7 +443,7 @@ rtError_t UmaArgLoader::LoadCpuKernelArgs(const rtArgsEx_t * const argsInfo, Str
 
         copyArgs = true;
         error = umaArgAllocator->H2DMemCopy(kerArgs, argsInfo->args, cpySize);
-        ERROR_GOTO_MSG_CALL(ERR_MODULE_DRV, error, RECYCLE, "Synchronize memcpy failed, kind=%d, retCode=%#x.",
+        ERROR_GOTO(error, RECYCLE, "Synchronize memcpy failed, kind=%d, retCode=%#x.",
             static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
     }
 
@@ -517,7 +517,7 @@ rtError_t UmaArgLoader::LoadCpuKernelArgsEx(const rtAicpuArgsEx_t * const argsIn
         copyArgs = true;
         RT_LOG(RT_LOG_DEBUG, "H2DMemCopy src:%p, dst:%p, size:%u.", argsInfo->args, kerArgs, size);
         error = umaArgAllocator->H2DMemCopy(kerArgs, argsInfo->args, cpySize);
-        ERROR_GOTO_MSG_CALL(ERR_MODULE_DRV, error, RECYCLE, "Load cpu kernel args failed, kind=%d, retCode=%#x.",
+        ERROR_GOTO(error, RECYCLE, "Load cpu kernel args failed, kind=%d, retCode=%#x.",
             static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
     }
 
@@ -556,9 +556,9 @@ rtError_t UmaArgLoader::GetKernelInfoDevAddr(const char_t * const name, const Ke
             break;
         }
         default: {
-            RT_LOG_OUTER_MSG_INVALID_PARAM(type,
-                "[" + std::to_string(static_cast<int32_t>(SO_NAME)) + ", " +
-                std::to_string(static_cast<int32_t>(MAX_NAME)) + ")");
+            RT_LOG(RT_LOG_ERROR, "Invalid kernel info type=%d, valid type is [%d, %d).",
+                static_cast<int32_t>(type), static_cast<int32_t>(SO_NAME),
+                static_cast<int32_t>(MAX_NAME));
             error = RT_ERROR_KERNEL_TYPE;
             break;
         }
@@ -592,7 +592,7 @@ void UmaArgLoader::GetKernelInfoFromAddr(std::string &name, const KernelInfoType
             break;
         }
         default: {
-            RT_LOG_INNER_MSG(RT_LOG_ERROR,
+            RT_LOG(RT_LOG_ERROR,
                              "Invalid kernel info type, current type = %d, valid type is %d or %d.",
                              static_cast<int32_t>(type), static_cast<int32_t>(SO_NAME),
                              static_cast<int32_t>(KERNEL_NAME));
@@ -733,7 +733,7 @@ rtError_t UmaArgLoader::FindOrInsertDevAddr(const char_t * const name,
 
     if (error != RT_ERROR_NONE) {
         kernelInfoAllocator_->FreeByItem(devAddr);
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "MemCopySync for so name %s failed, retCode=%#x",
+        RT_LOG(RT_LOG_ERROR, "MemCopySync for so name %s failed, retCode=%#x",
                          name, static_cast<uint32_t>(error));
         return error;
     }
