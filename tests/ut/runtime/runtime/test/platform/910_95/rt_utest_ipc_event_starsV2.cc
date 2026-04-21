@@ -30,6 +30,7 @@
 #include "memory_task.h"
 #include "common/internal_error_define.hpp"
 #include "rt_unwrap.h"
+#include "stars_david.hpp"
 
 using namespace testing;
 using namespace cce::runtime;
