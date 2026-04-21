@@ -179,7 +179,7 @@ rtError_t QuotaCtxManager::QuotaCtxDestroy(QuotaCtx *ctx)
         return error;
     }
 
-    std::unique_lock<std::mutex> taskLock(context_->streamLock_);
+    // std::unique_lock<std::mutex> taskLock(context_->streamLock_);
     for (Stream * const tdStream : ctx->streams) {
         RT_LOG(RT_LOG_INFO, "Tear down stream abandon, stream_id=%d.", tdStream->Id_());
         context_->RemoveStreamList(tdStream);
@@ -187,7 +187,7 @@ rtError_t QuotaCtxManager::QuotaCtxDestroy(QuotaCtx *ctx)
         ERROR_RETURN_MSG_INNER(error, "Failed to teardown stream, retCode=%#x", error);
     }
     ctx->streams.clear();
-    taskLock.unlock();
+    // taskLock.unlock();
 
     int32_t poolId = ctx->poolId;
     if (UpdatePoolFlag(poolId, false) == false) {
