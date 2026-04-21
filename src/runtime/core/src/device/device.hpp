@@ -470,6 +470,10 @@ public:
     virtual rtError_t RestoreSqCqPool() = 0;
     virtual void SetDeviceFaultInfo(const DeviceFaultInfo& info) = 0;
     virtual DeviceFaultInfo GetDeviceFaultInfo() const = 0;
+    virtual void AddRasEventId(uint32_t eventId, uint32_t rasCode) = 0;
+    virtual bool HasRasEventId(uint32_t eventId) const = 0;
+    virtual void RemoveRasEventId(uint32_t eventId) = 0;
+    virtual uint32_t GetRasCode(uint32_t eventId) const = 0;
 
     inline std::mutex& GetHcclStreamIndexMutex(void)
     {

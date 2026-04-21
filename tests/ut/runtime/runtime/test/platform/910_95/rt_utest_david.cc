@@ -1166,6 +1166,26 @@ TEST_F(DavidTaskTest, construct_davidsqe_for_common_task)
     EXPECT_EQ(sqe1.commonSqe.sqeHeader.type, RT_DAVID_SQE_TYPE_VPC);
 }
 
+TEST_F(DavidTaskTest, CheckAndPrintRasInfo_nullptr)
+{
+    CheckAndPrintRasInfo(nullptr);
+}
+
+TEST_F(DavidTaskTest, CheckAndPrintRasInfo_with_ras_event)
+{
+    MOCKER_CPP_VIRTUAL(dev_, &Device::HasRasEventId).stubs().will(returnValue(true));
+    MOCKER_CPP_VIRTUAL(dev_, &Device::GetRasCode).stubs().will(returnValue(0x12345678));
+    CheckAndPrintRasInfo(dev_);
+    GlobalMockObject::verify();
+}
+
+TEST_F(DavidTaskTest, CheckAndPrintRasInfo_without_ras_event)
+{
+    MOCKER_CPP_VIRTUAL(dev_, &Device::HasRasEventId).stubs().will(returnValue(false));
+    CheckAndPrintRasInfo(dev_);
+    GlobalMockObject::verify();
+}
+
 TEST_F(DavidTaskTest, construct_davidsqe_for_model_to_aicpu)
 {
     TaskInfo task = {};
