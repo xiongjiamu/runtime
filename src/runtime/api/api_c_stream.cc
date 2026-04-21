@@ -338,6 +338,7 @@ rtError_t rtStreamSwitchN(void *ptr, uint32_t size, void *valuePtr, rtStream_t *
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(trueStreamPtr, RT_ERROR_INVALID_VALUE);
     std::vector<Stream *> realTrueStreams(elementSize);
     for (uint32_t i = 0U; i < elementSize; ++i) {
         RT_VALIDATE_AND_UNWRAP_OBJECT(trueStreamPtr[i], Stream, trueExeStream);
