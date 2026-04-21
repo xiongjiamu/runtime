@@ -5039,6 +5039,7 @@ rtError_t Stream::StreamTaskClean(void)
 
 rtError_t Stream::ReBuildStreamId()
 {
+    // xxxzzz
     rtError_t error = RT_ERROR_NONE;
     if (GetSqBaseAddr() != 0U) {
         streamSwitchInfo_[0].stream_id = UINT32_MAX;
@@ -5056,7 +5057,7 @@ rtError_t Stream::ReBuildStreamId()
 }
 
 rtError_t Stream::UpdateSnapShotSqe()
-{    
+{    // zzzzzzzzzzz
     const size_t size = delayRecycleTaskid_.size();
     for (size_t i = 0U; i < size; i++) {
         const uint16_t taskId = delayRecycleTaskid_[i];
