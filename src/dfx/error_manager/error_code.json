@@ -573,28 +573,6 @@
     },
     {
       "errClass": "RTS Errors",
-      "errTitle": "Invalid_Argument",
-      "ErrCode": "EE4003",
-      "ErrMessage": "%s failed because stream is not bound to any model. %s",
-      "Arglist": "func, extend_info",
-      "suggestion": {
-        "Possible Cause": "The stream has not been bound to a model before calling model exit.",
-        "Solution": "NA"
-      }
-    },
-    {
-      "errClass": "RTS Errors",
-      "errTitle": "Invalid_Argument",
-      "ErrCode": "EE4005",
-      "ErrMessage": "%s failed because stream is bound to a different model. %s",
-      "Arglist": "func, extend_info",
-      "suggestion": {
-        "Possible Cause": "The stream is bound to a model that does not match the model being exited.",
-        "Solution": "NA"
-      }
-    },
-    {
-      "errClass": "RTS Errors",
       "errTitle": "Not_Supported",
       "ErrCode": "WE0001",
       "ErrMessage": "Failed to %s because %s is not supported.",
