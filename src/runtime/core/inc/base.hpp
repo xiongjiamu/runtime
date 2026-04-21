@@ -553,6 +553,33 @@ inline TO RtPtrToUnConstPtr(TI ptr)
     return const_cast<TO>(ptr);
 }
 
+#define FORDUMP_BEGIN(VAR)              \
+    do {                                  \
+        VAR##Time.fetch_sub(GetWallUs()); \
+    } while (false)
+
+#define FORDUMP_END(VAR)                \
+    do {                                  \
+        VAR##Time.fetch_add(GetWallUs()); \
+        VAR##Count.fetch_add(1);          \
+    } while (false)
+
+#define FORDUMP_DEFINE(VAR) \
+    __THREAD_LOCAL__ std::atomic<int32_t> VAR##Count{0};       \
+    __THREAD_LOCAL__ std::atomic<long long> VAR##Time{0};
+
+#define FORDUMP_EXTERN(VAR) \
+    extern __THREAD_LOCAL__ std::atomic<int32_t> VAR##Count;    \
+    extern __THREAD_LOCAL__ std::atomic<long long> VAR##Time;
+
+#define FORDUMPEX(VAR)                                                                                     \
+    do {                                                                                                        \
+        int32_t count = VAR##Count;                                                                             \
+        long long totalTime = VAR##Time;                                                                        \
+        RT_LOG(RT_LOG_ERROR, "[" #VAR "] TIME = %.3f us, COUNT = %d", count ? (float64_t)totalTime / count : 0, \
+               count);                                                                                          \
+    } while (false)
+
 }
 }
 #endif // __CCE_RUNTIME_BASE_HPP__

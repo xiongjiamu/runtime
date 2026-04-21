@@ -39,6 +39,8 @@ TIMESTAMP_EXTERN(CmoAddrTaskLaunch);
 TIMESTAMP_EXTERN(CmoTaskLaunch);
 TIMESTAMP_EXTERN(rtNpuGetFloatStatus);
 TIMESTAMP_EXTERN(rtNpuClearFloatStatus);
+FORDUMP_EXTERN(rtIpcOpenEventHandle);
+FORDUMP_EXTERN(rtIpcGetEventHandle);
 }
 }
 
@@ -1294,25 +1296,29 @@ rtError_t rtEventWorkModeGet(uint8_t *mode)
 VISIBILITY_DEFAULT
 rtError_t rtIpcGetEventHandle(rtEvent_t event, rtIpcEventHandle_t *handle)
 {
-    const Runtime * const rtInstance = Runtime::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
-    const rtChipType_t chipType = rtInstance->GetChipType();
-    if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_IPC_EVENT)) {
-        RT_LOG(RT_LOG_WARNING, "Chip type(%d) does not support rtIpcGetEventHandle api.", chipType);
-        return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
+    FORDUMP_BEGIN(rtIpcGetEventHandle);
+    for (int i= 0; i < 1000; i++) {
+        const Runtime * const rtInstance = Runtime::Instance();
+        NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
+        const rtChipType_t chipType = rtInstance->GetChipType();
+        if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_IPC_EVENT)) {
+            RT_LOG(RT_LOG_WARNING, "Chip type(%d) does not support rtIpcGetEventHandle api.", chipType);
+            return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
+        }
+        Api * const apiInstance = Api::Instance();
+        NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+        IpcEvent * const eventPtr = static_cast<IpcEvent *>(event);
+        const rtError_t error = apiInstance->IpcGetEventHandle(eventPtr, handle);
+        ERROR_RETURN_WITH_EXT_ERRCODE(error);
     }
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    IpcEvent * const eventPtr = static_cast<IpcEvent *>(event);
-    const rtError_t error = apiInstance->IpcGetEventHandle(eventPtr, handle);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-
-    return error;
+    FORDUMP_END(rtIpcGetEventHandle);
+    return RT_ERROR_NONE;
 }
 
 VISIBILITY_DEFAULT
 rtError_t rtIpcOpenEventHandle(rtIpcEventHandle_t handle, rtEvent_t *event)
 {
+    FORDUMP_BEGIN(rtIpcOpenEventHandle);
     RT_LOG(RT_LOG_INFO, "rtIpcOpenEventHandle start");
     const Runtime * const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
@@ -1327,6 +1333,7 @@ rtError_t rtIpcOpenEventHandle(rtIpcEventHandle_t handle, rtEvent_t *event)
     const rtError_t error = apiInstance->IpcOpenEventHandle(eventHandle, RtPtrToPtr<IpcEvent **>(event));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     RT_LOG(RT_LOG_INFO, "rtIpcOpenEventHandle end");
+    FORDUMP_END(rtIpcOpenEventHandle);
     return error;
 }
 
