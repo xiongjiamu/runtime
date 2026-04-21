@@ -100,7 +100,7 @@ TEST_F(XpuRecycleTest, xpu_recycle_test_02)
     TaskInfo taskInfo = TaskInfo{};
     TaskInfo *taskInfoPtr = &taskInfo;
     taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{};
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;

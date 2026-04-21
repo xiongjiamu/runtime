@@ -112,7 +112,7 @@ TEST_F(CustomerStackSize, ConstructDavidMixSqeForDavinciTask1)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ElfProgram program(0);
-    Kernel kernel(NULL, "", 355, &program, 10);
+    Kernel kernel("", 355, &program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     kernel.SetMinStackSize1(KERNEL_STACK_SIZE_32K + 1024);
     kernel.SetMinStackSize2(KERNEL_STACK_SIZE_32K + 1024);
     kernel.SetMixType(MIX_AIC_AIV_MAIN_AIC);
@@ -153,7 +153,7 @@ TEST_F(CustomerStackSize, ConstructDavidMixSqeForDavinciTask2)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ElfProgram program(0);
-    Kernel kernel(NULL, "", 355, &program, 10);
+    Kernel kernel("", 355, &program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     kernel.SetMinStackSize1(KERNEL_STACK_SIZE_32K);
     kernel.SetMinStackSize2(KERNEL_STACK_SIZE_32K);
     kernel.SetMixType(MIX_AIC_AIV_MAIN_AIC);
@@ -194,7 +194,7 @@ TEST_F(CustomerStackSize, ConstructDavidMixSqeForDavinciTask3)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ElfProgram program(0);
-    Kernel kernel(NULL, "", 355, &program, 10);
+    Kernel kernel("", 355, &program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     kernel.SetMinStackSize1(KERNEL_STACK_SIZE_32K + 1024);
     kernel.SetMinStackSize2(KERNEL_STACK_SIZE_32K);
     kernel.SetMixType(MIX_AIC);
@@ -235,7 +235,7 @@ TEST_F(CustomerStackSize, ConstructDavidMixSqeForDavinciTask4)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ElfProgram program(0);
-    Kernel kernel(NULL, "", 355, &program, 10);
+    Kernel kernel("", 355, &program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     kernel.SetMinStackSize1(KERNEL_STACK_SIZE_32K + 1024);
     kernel.SetMinStackSize2(KERNEL_STACK_SIZE_32K + 1024);
     kernel.SetMixType(MIX_AIV);
@@ -276,7 +276,7 @@ TEST_F(CustomerStackSize, ConstructDavidMixSqeForDavinciTask5)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ElfProgram prog(0);
-    Kernel kernelPtr(NULL, "", 355, &prog, 10);
+    Kernel kernelPtr("", 355, &prog, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     kernelPtr.SetMinStackSize1(KERNEL_STACK_SIZE_32K + 1024);
     kernelPtr.SetMinStackSize2(KERNEL_STACK_SIZE_32K + 1024);
     kernelPtr.SetMixType(MIX_AIV);
@@ -334,7 +334,7 @@ TEST_F(CustomerStackSize, ConstructDavidAICoreSqeForDavinciTask1)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ElfProgram program(0);
-    Kernel kernel(NULL, "", 355, &program, 10);
+    Kernel kernel("", 355, &program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     kernel.SetMinStackSize1(KERNEL_STACK_SIZE_32K + 1024);
     kernel.SetMinStackSize2(KERNEL_STACK_SIZE_32K + 1024);
     kernel.SetMixType(NO_MIX);
@@ -375,7 +375,7 @@ TEST_F(CustomerStackSize, ConstructDavidAICoreSqeForDavinciTask2)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ElfProgram program(0);
-    Kernel kernel(NULL, "", 355, &program, 10);
+    Kernel kernel("", 355, &program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     kernel.SetMinStackSize1(KERNEL_STACK_SIZE_32K);
     kernel.SetMinStackSize2(KERNEL_STACK_SIZE_32K);
     kernel.SetMixType(NO_MIX);
@@ -416,7 +416,7 @@ TEST_F(CustomerStackSize, ConstructDavidAivSqeForDavinciTask1)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ElfProgram program(0);
-    Kernel kernel(NULL, "", 355, &program, 10);
+    Kernel kernel("", 355, &program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     kernel.SetMinStackSize1(KERNEL_STACK_SIZE_32K + 1024);
     kernel.SetMinStackSize2(KERNEL_STACK_SIZE_32K + 1024);
     kernel.SetMixType(NO_MIX);
@@ -457,7 +457,7 @@ TEST_F(CustomerStackSize, ConstructDavidAivSqeForDavinciTask2)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
     ElfProgram program(0);
-    Kernel kernel(NULL, "", 355, &program, 10);
+    Kernel kernel("", 355, &program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     kernel.SetMinStackSize1(KERNEL_STACK_SIZE_32K);
     kernel.SetMinStackSize2(KERNEL_STACK_SIZE_32K);
     kernel.SetMixType(NO_MIX);
@@ -575,6 +575,6 @@ TEST_F(CustomerStackSize, UpdateKernelsMinStackSizeInfo)
     std::map<std::string, ElfKernelInfo *> kernelInfoMap = {{"stackSizeTest", &elfKernelInfo}};
     RtKernel kernel;
     kernel.name = "stackSizeTest";
-    auto error = UpdateKernelsMinStackSizeInfo(kernelInfoMap, &kernel, 1);
+    auto error = UpdateKernelsMinStackSizeInfo(&kernel, &elfKernelInfo);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }
