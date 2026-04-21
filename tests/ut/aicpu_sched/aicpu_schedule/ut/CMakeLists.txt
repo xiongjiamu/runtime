@@ -285,8 +285,8 @@ set(LOCAL_SRC_FILES
 
     testcase/aicpu_context.cc
     testcase/aicpu_schedule_test.cc
-    testcase/ts_to_aicpu_message_adapter/msg_info_adapter_process_ctrl_event_test.cc
-    testcase/ts_to_aicpu_message_adapter/sqe_adapter_process_ctrl_event_test.cc
+    testcase/ts_to_aicpu_message_adapter/msg_info_adapter_interface_behavior_test.cc
+    testcase/ts_to_aicpu_message_adapter/sqe_adapter_interface_behavior_test.cc
     testcase/ts_to_aicpu_message_adapter/msg_adapter_factory_test.cpp
     testcase/ts_to_aicpu_message_adapter/msg_adapter_test.cpp
     testcase/ts_to_aicpu_message_adapter/msg_info_adapter_test.cpp

@@ -54,6 +54,7 @@
 #include "aicpu_engine.h"
 #include "aicpusd_so_manager.h"
 #include "aicpusd_cust_dump_process.h"
+#include "ts_msg_adapter_factory.h"
 #undef private
 using namespace AicpuSchedule;
 using namespace aicpu;
@@ -860,10 +861,9 @@ TEST_F(AiCPUThreadDatadumpUt, WorkTest_LoadUt_failed) {
     MOCKER_CPP(&OpDumpTaskManager::GetDumpStepFromString).stubs().will(returnValue(false));
     OpDumpTaskManager &opDumpTaskMgr = OpDumpTaskManager::GetInstance();
     aicpu::dump::OpMappingInfo opMappingInfo;
-    const uint32_t streamId = 0;
-    const uint32_t taskId = 0;
-    AicpuSqeAdapter ada(0U);
-    int32_t ret = opDumpTaskMgr.Load(opMappingInfo, ada);
+    TsMsgAdapterFactory adapterFactory;
+    std::unique_ptr<TsMsgAdapter> adapter = adapterFactory.CreateAdapter();
+    int32_t ret = opDumpTaskMgr.Load(opMappingInfo, *adapter);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_DUMP_FAILED);
     ret = opDumpTaskMgr.DoDump(opMappingInfo);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_DUMP_FAILED);

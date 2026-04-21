@@ -27,6 +27,7 @@
 #include "type_def.h"
 #include "datadump_kfc_interface.h"
 #include "aicpusd_sqe_adapter.h"
+#include "ts_msg_adapter.h"
 
 #define DATADUMP_MAKE_SHARED(exec_expr0, exec_expr1)                     \
   try {                                                                              \
@@ -381,7 +382,7 @@ public:
      * @param  len info length
      * @return whather load success
      */
-    int32_t LoadOpMappingInfo(const char_t * const infoAddr, const uint32_t len, AicpuSqeAdapter &aicpuSqeAdapter);
+    int32_t LoadOpMappingInfo(const char_t * const infoAddr, const uint32_t len, TsMsgAdapter &aicpuSqeAdapter);
 
     int32_t LoadOpMappingInfo(const char_t * const infoAddr, const uint32_t len);
 
@@ -471,14 +472,14 @@ private:
      * @param  opMappingInfo op mapping info proto
      * @return whather load success
      */
-    int32_t Load(const aicpu::dump::OpMappingInfo &opMappingInfo, AicpuSqeAdapter &aicpuSqeAdapter);
+    int32_t Load(const aicpu::dump::OpMappingInfo &opMappingInfo, TsMsgAdapter &aicpuSqeAdapter);
 
     /**
      * unload mapping info
      * @param  opMappingInfo op mapping info proto
      * @return whather unload success
      */
-    int32_t Unload(const aicpu::dump::OpMappingInfo &opMappingInfo, AicpuSqeAdapter &aicpuSqeAdapter);
+    int32_t Unload(const aicpu::dump::OpMappingInfo &opMappingInfo, TsMsgAdapter &aicpuSqeAdapter);
 
     /**
      * clear baseDumpData

@@ -12,6 +12,7 @@
 #include "gtest/gtest.h"
 #include "mockcpp/mockcpp.hpp"
 #include "Eigen/Dense"
+#include "ts_aicpu_msg_info_adapter.h"
 #define private public
 #define protected public
 #include "dump_task.h"
@@ -534,6 +535,50 @@ TEST_F(AicpuDumpTaskTest, LoadOpMappingInfoSuccess02) {
 
     OpDumpTaskManager taskManager;
     const int32_t ret = taskManager.LoadOpMappingInfo(opMappingInfoStr.c_str(), opMappingInfoStr.length());
+    EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
+}
+
+TEST_F(AicpuDumpTaskTest, LoadOpMappingInfoWithMsgInfoAdapterLoadAndUnloadSuccess) {
+    const uint32_t modelId = 1U;
+    const uint64_t stepId = 0UL;
+    const uint64_t iterationsPerLoop = 1UL;
+    const uint64_t loopCond = 1UL;
+    const uint32_t streamId = 8U;
+    const uint32_t taskId = 9U;
+
+    aicpu::dump::OpMappingInfo opMappingInfo;
+    opMappingInfo.set_dump_path("dump_path");
+    opMappingInfo.set_model_name("model1");
+    opMappingInfo.set_model_id(modelId);
+    opMappingInfo.set_step_id_addr(reinterpret_cast<uint64_t>(&stepId));
+    opMappingInfo.set_iterations_per_loop_addr(reinterpret_cast<uint64_t>(&iterationsPerLoop));
+    opMappingInfo.set_loop_cond_addr(reinterpret_cast<uint64_t>(&loopCond));
+    opMappingInfo.set_flag(0x01U);
+    aicpu::dump::Task *task = opMappingInfo.add_task();
+    task->set_task_id(taskId);
+    task->set_stream_id(streamId);
+
+    std::string opMappingInfoStr;
+    opMappingInfo.SerializeToString(&opMappingInfoStr);
+
+    TsAicpuMsgInfo msgInfo = {};
+    msgInfo.cmd_type = TS_AICPU_DATADUMP_INFO_LOAD;
+    msgInfo.u.ts_to_aicpu_datadump_info_load.dumpinfoPtr = reinterpret_cast<uint64_t>(opMappingInfoStr.c_str());
+    msgInfo.u.ts_to_aicpu_datadump_info_load.length = opMappingInfoStr.length();
+    msgInfo.u.ts_to_aicpu_datadump_info_load.stream_id = streamId;
+    msgInfo.u.ts_to_aicpu_datadump_info_load.task_id = taskId;
+    TsAicpuMsgInfoAdapter adapter(msgInfo);
+
+    OpDumpTaskManager taskManager;
+    int32_t ret = taskManager.LoadOpMappingInfo(opMappingInfoStr.c_str(), opMappingInfoStr.length(), adapter);
+    EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
+
+    opMappingInfo.set_flag(0x00U);
+    opMappingInfo.SerializeToString(&opMappingInfoStr);
+    msgInfo.u.ts_to_aicpu_datadump_info_load.dumpinfoPtr = reinterpret_cast<uint64_t>(opMappingInfoStr.c_str());
+    msgInfo.u.ts_to_aicpu_datadump_info_load.length = opMappingInfoStr.length();
+    TsAicpuMsgInfoAdapter unloadAdapter(msgInfo);
+    ret = taskManager.LoadOpMappingInfo(opMappingInfoStr.c_str(), opMappingInfoStr.length(), unloadAdapter);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
 

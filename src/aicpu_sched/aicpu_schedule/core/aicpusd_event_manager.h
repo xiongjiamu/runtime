@@ -23,6 +23,9 @@
 #include "ascend_hal.h"
 #include "event_custom_api_struct.h"
 #include "aicpusd_sqe_adapter.h"
+#include "ts_msg_adapter.h"
+#include "ts_msg_adapter_common.h"
+#include "ts_msg_adapter_factory.h"
 #include "ts_api.h"
 
 namespace AicpuSchedule {
@@ -126,7 +129,7 @@ namespace AicpuSchedule {
         * @brief print aic error report info
         * @param [in] reportInfo : info from aicpu sd adapter.
         */
-        void PrintAicErrReportInfo(const AicpuSqeAdapter::AicErrReportInfo &reportInfo);
+        void PrintAicErrReportInfo(const AicErrReportInfo &reportInfo);
         /**
          * @ingroup AicpuEventManager
          * @brief it use to get running flag
@@ -168,7 +171,7 @@ namespace AicpuSchedule {
          * @param [in] info : the information of task.
          * @return AICPU_SCHEDULE_OK: success, other: error code
          */
-        int32_t TsControlTaskAbort(const AicpuSqeAdapter::AicpuModelOperateInfo &info) const;
+        int32_t TsControlTaskAbort(const AicpuModelOperateInfo &info) const;
 
         /**
          * @ingroup AicpuEventManager
@@ -176,7 +179,7 @@ namespace AicpuSchedule {
          * @param [in] info : the information of task.
          * @return AICPU_SCHEDULE_OK: success, other: error code
          */
-        int32_t EventDistribution(const AicpuSqeAdapter::AicpuModelOperateInfo &info) const;
+        int32_t EventDistribution(const AicpuModelOperateInfo &info) const;
 
         /**
          * @ingroup AicpuEventManager
@@ -184,7 +187,7 @@ namespace AicpuSchedule {
          * @param [in] info : the information of task.
          * @return AICPU_SCHEDULE_OK: success, other: error code
          */
-        int32_t ProcessTsAicpuModelDestroy(const AicpuSqeAdapter::AicpuModelOperateInfo &info) const;
+        int32_t ProcessTsAicpuModelDestroy(const AicpuModelOperateInfo &info) const;
 
         /**
          * @ingroup AicpuEventManager
@@ -193,7 +196,7 @@ namespace AicpuSchedule {
          * @param [in] subEvent : it is used to store subeventid which is in receive struct.
          * @return AICPU_SCHEDULE_OK: success, other: error code
          */
-        int32_t ProcessModelEvent(AicpuSqeAdapter &aicpuSqeAdapter, const uint32_t subEvent);
+        int32_t ProcessModelEvent(TsMsgAdapter &aicpuSqeAdapter, const uint32_t subEvent);
 
         /**
         * @ingroup AicpuEventManager

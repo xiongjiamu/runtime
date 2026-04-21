@@ -68,22 +68,29 @@ namespace AicpuSchedule {
         // for the msg is address of array, it is not a nullptr.
         // so the info is not used to judge whether is nullptr;
         const TsAicpuSqe * const ctrlMsg = PtrToPtr<const char_t, const TsAicpuSqe>(drvEventInfo.priv.msg);
-        const uint16_t version = FeatureCtrl::GetTsMsgVersion();
-        AicpuSqeAdapter aicpuSqeAdapter(*ctrlMsg, version);
-        uint8_t cmdType = aicpuSqeAdapter.GetCmdType();
+        TsMsgAdapterFactory adapterFactory;
+        std::unique_ptr<TsMsgAdapter> adapter = adapterFactory.CreateAdapter(drvEventInfo.priv.msg);
+        if (adapter == nullptr) {
+            aicpusd_err("Create adapter failed in ProcessHWTSControlEvent.");
+            return AICPU_SCHEDULE_ERROR_INNER_ERROR;
+        }
+        uint8_t cmdType = ctrlMsg->cmd_type;
         aicpusd_info("Begin to process ctrl msg, cmd type[%u].", cmdType);
         int32_t ret = AICPU_SCHEDULE_OK;
         switch (cmdType) {
             case AICPU_DATADUMP_REPORT: // dump data
-                ret = AicpuEventProcess::GetInstance().ProcessDumpDataEvent(aicpuSqeAdapter);
+                ret = AicpuEventProcess::GetInstance().ProcessDumpDataEvent(*adapter);
                 break;
             case AICPU_DATADUMP_LOADINFO: // load op mapping info for dump
-                ret = AicpuEventProcess::GetInstance().ProcessLoadOpMappingEvent(aicpuSqeAdapter);
+                ret = AicpuEventProcess::GetInstance().ProcessLoadOpMappingEvent(*adapter);
                 break;
 
             case AICPU_FFTS_PLUS_DATADUMP_REPORT: // dump FFTSPlus data
-                ret = AicpuEventProcess::GetInstance().ProcessDumpFFTSPlusDataEvent(aicpuSqeAdapter);
+            {
+                TsAicpuSqeAdapter sqeAdapter(*ctrlMsg);
+                ret = AicpuEventProcess::GetInstance().ProcessDumpFFTSPlusSqeEvent(sqeAdapter);
                 break;
+            }
             default:
                 aicpusd_err("The event is not found, cmd type[%u]", cmdType);
                 ret = AICPU_SCHEDULE_ERROR_NOT_FOUND_EVENT;
