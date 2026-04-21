@@ -165,33 +165,33 @@ void RpcDumper::Run(const struct error_message::Context &errorContext)
 
 void RpcDumper::DoReportRun()
 {
-    std::vector<SHARED_PTR_ALIA<FileChunkReq> > fileChunks;
-    unsigned long sleepIntevalNs = 50000000; // 50,000,000 : 50ms
-    timeStamp_ = analysis::dvvp::common::utils::Utils::GetClockMonotonicRaw();
+    // std::vector<SHARED_PTR_ALIA<FileChunkReq> > fileChunks;
+    // unsigned long sleepIntevalNs = 50000000; // 50,000,000 : 50ms
+    // timeStamp_ = analysis::dvvp::common::utils::Utils::GetClockMonotonicRaw();
 
-    for (;;) {
-        fileChunks.clear();
-        // RunDefaultProfileData(fileChunks);
-        size_t size = fileChunks.size();
-        if (size == 0) {
-            SetBufferEmptyEvent();
-            if (stopped_) {
-                WriteDone();
-                MSPROF_LOGI("Exit the Run thread");
-                break;
-            }
-            analysis::dvvp::common::utils::Utils::UsleepInterupt(SLEEP_INTEVAL_US);
-            unsigned long long curTimeStamp = analysis::dvvp::common::utils::Utils::GetClockMonotonicRaw();
-            if ((curTimeStamp - timeStamp_) >= sleepIntevalNs || (timeStamp_ == 0)) {
-                TimedTask();
-                timeStamp_ = curTimeStamp;
-            }
-            continue;
-        }
-        if (Dump(fileChunks) != PROFILING_SUCCESS) {
-            MSPROF_LOGE("Dump Received Data failed");
-        }
-    }
+    // for (;;) {
+    //     fileChunks.clear();
+    //     // RunDefaultProfileData(fileChunks);
+    //     size_t size = fileChunks.size();
+    //     if (size == 0) {
+    //         SetBufferEmptyEvent();
+    //         if (stopped_) {
+    //             WriteDone();
+    //             MSPROF_LOGI("Exit the Run thread");
+    //             break;
+    //         }
+    //         analysis::dvvp::common::utils::Utils::UsleepInterupt(SLEEP_INTEVAL_US);
+    //         unsigned long long curTimeStamp = analysis::dvvp::common::utils::Utils::GetClockMonotonicRaw();
+    //         if ((curTimeStamp - timeStamp_) >= sleepIntevalNs || (timeStamp_ == 0)) {
+    //             TimedTask();
+    //             timeStamp_ = curTimeStamp;
+    //         }
+    //         continue;
+    //     }
+    //     if (Dump(fileChunks) != PROFILING_SUCCESS) {
+    //         MSPROF_LOGE("Dump Received Data failed");
+    //     }
+    // }
 }
 
 /**
