@@ -51,6 +51,7 @@
 #include "cmo_barrier_c.hpp"
 #include "barrier_task.h"
 #include "stream_task.h"
+#include "../../data/elf.h"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -509,13 +510,13 @@ public:
         return RT_ERROR_NONE;
     }
 
-    rtError_t Load(uint32_t kernelType, const rtArgsEx_t *argsInfo, Stream *stream,
+    rtError_t Load(const rtArgsEx_t *argsInfo, Stream *stream,
         ArgLoaderResult *result) override
     {
         return RT_ERROR_INVALID_VALUE;
     }
 
-    rtError_t LoadForMix(uint32_t kernelType, const rtArgsEx_t *argsInfo, Stream *stream,
+    rtError_t LoadForMix(const rtArgsEx_t *argsInfo, Stream *stream,
         ArgLoaderResult *result, bool &mixOpt) override
     {
         return RT_ERROR_INVALID_VALUE;
@@ -1391,7 +1392,7 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
 
     error = rtRegisterAllKernel(&master_bin, &m_handle);
     m_prog = (Program *)m_handle;
-    Kernel *kernelPtr = new (std::nothrow) Kernel(NULL, "", 355, m_prog, 10);
+    Kernel *kernelPtr = new (std::nothrow) Kernel("", 355, m_prog, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     uint64_t arg = 0x1234567890;
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &arg;
@@ -1953,10 +1954,10 @@ protected:
         uint32_t binary[32];
         rtDevBinary_t devBin;
 
-        devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-        devBin.version = 1;
-        devBin.length = sizeof(binary);
-        devBin.data = binary;
+        devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+        devBin.version = 2;
+        devBin.data = (void*)elf_o;
+        devBin.length = elf_o_len;
 
         rtError_t error1, error2;
         error1 = rtDevBinaryRegister(&devBin, &binHandle_);
@@ -3422,10 +3423,11 @@ TEST_F(CloudV2ContextTest, MixKernelUpdate_test_3)
 
     const void *stubFunc = (void *)0x03;
     const char *stubName = "abcd";
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', '\0'};
-    Kernel *kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    Kernel *kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     TaskInfo taskInfo = {};
     taskInfo.stream = updateStream;
@@ -3500,10 +3502,11 @@ TEST_F(CloudV2ContextTest, UpdateTaskPrepare_test_1)
 
     const void *stubFunc = (void *)0x03;
     const char *stubName = "abcd";
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', '\0'};
-    Kernel *kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    Kernel *kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     TaskInfo taskInfo = {};
     taskInfo.stream = updateStream;
@@ -3517,7 +3520,7 @@ TEST_F(CloudV2ContextTest, UpdateTaskPrepare_test_1)
     updateTask.u.aicTaskInfo.kernel = kernel;
     updateTask.u.aicTaskInfo.kernel->mixType_ = MIX_AIC;
 
-    error = ctx->UpdateTaskPrepare(&updateTask, nullptr, 0, updateStream);
+    error = ctx->UpdateTaskPrepare(&updateTask, nullptr, updateStream);
     EXPECT_EQ(error, RT_ERROR_MODEL_NULL);
     ((Runtime *)Runtime::Instance())->DeviceRelease(deviceStub);
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
