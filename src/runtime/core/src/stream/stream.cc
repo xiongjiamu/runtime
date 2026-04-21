@@ -1900,7 +1900,7 @@ rtError_t Stream::Synchronize(const bool isNeedWaitSyncCq, int32_t timeout)
         "stream_id=%u is ABORT, Synchronize return", Id_());
 
     Event *event = new (std::nothrow) Event(device_, RT_EVENT_DEFAULT, Context_(), true);
-    NULL_PTR_RETURN_MSG(event, RT_ERROR_EVENT_NEW);
+    COND_RETURN_AND_MSG_OUTER(event == nullptr, RT_ERROR_EVENT_NEW, ErrorCode::EE1013, std::to_string(sizeof(Event)));
     uint32_t tryCount = 50U;
 
     while (tryCount > 0U) {
