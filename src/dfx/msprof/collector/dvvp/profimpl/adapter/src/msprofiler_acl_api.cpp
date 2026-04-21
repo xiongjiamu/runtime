@@ -45,8 +45,6 @@ using namespace Analysis::Dvvp::Host::Adapter;
 
 using ProfSignalHandler = void (*)(int);
 
-static ProfSignalHandler oldSigHandler = nullptr;
-
 std::mutex g_profMutex;
 std::map<uint32_t, std::string> g_subscribeTypeMap = {
     {ACL_API_TYPE, "acl"},
@@ -245,25 +243,10 @@ static void newSigHandler(int signum) {
     } else {
         MSPROF_LOGE("Msprof SignalHandler failed");
     }
-    
-    if(oldSigHandler && oldSigHandler != SIG_IGN) {
-        MSPROF_LOGI("old SignalHandler start");
-        oldSigHandler(signum);
-        MSPROF_LOGI("old SignalHandler end");
-    }
-}
-
-static void RegisterSiganlHandler(void ) {
-    oldSigHandler = signal(SIGINT, newSigHandler);
-    MSPROF_LOGI("RegisterSiganlHandler done");
-    if(oldSigHandler && oldSigHandler != SIG_IGN) {
-        MSPROF_LOGI("Store oldSigHandler");
-    }
 }
 
 aclError ProfStart(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
 {
-    RegisterSiganlHandler();
     PROF_CONFIG_CONST_PTR config = profilerConfig;
     if (profilerConfig == nullptr) {
         config = ProfSetDefaultConfig();

@@ -11,6 +11,8 @@
 #include "prof_acl_mgr.h"
 #include <iomanip>
 #include <algorithm>
+#include <atomic>
+#include <csignal>
 #include "config/config.h"
 #include "config_manager.h"
 #include "errno/error_code.h"
@@ -56,7 +58,9 @@ using namespace Analysis::Dvvp::ProfilerCommon;
 using namespace Collector::Dvvp::Mstx;
 using ProfSignalHandler = void (*)(int);
 
-static ProfSignalHandler oldSigHandler = nullptr;
+static std::atomic<ProfSignalHandler> oldSigHandler{nullptr};
+static std::atomic<bool> g_sig_handler_registered{false};
+static std::atomic<ProfAclMgr*> profAclMgrObjPtr{nullptr};
 
 namespace Msprofiler {
 namespace Api {
@@ -274,22 +278,36 @@ bool ProfAclMgr::IsPureCpuMode()
     return false;
 }
 
-static ProfAclMgr* profAclMgrObjPtr = NULL;
-
-static void newSigHandler(int signum) {
-    if (profAclMgrObjPtr != NULL) {
-        profAclMgrObjPtr->MsprofFinalizeHandle();
-    }
-    if(oldSigHandler && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
-        oldSigHandler(signum);
-    }
-}
-
 static void RegisterSiganlHandler(ProfAclMgr* ptr) {
-    if (oldSigHandler != NULL) return;
-    oldSigHandler = signal(SIGINT, newSigHandler);
-    profAclMgrObjPtr = ptr;
-    MSPROF_LOGI("RegisterSiganlHandler done");
+    bool expected = false;
+    if (!g_sig_handler_registered.compare_exchange_strong(expected, true)) {
+        return;
+    }
+
+    profAclMgrObjPtr.store(ptr, std::memory_order_release);
+
+    struct sigaction sa, old_sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = [](int signum) {
+        ProfAclMgr* mgr = profAclMgrObjPtr.load(std::memory_order_acquire);
+        if (mgr != nullptr) {
+            mgr->MsprofFinalizeHandle();
+        }
+
+        ProfSignalHandler handler = oldSigHandler.load(std::memory_order_acquire);
+        if (handler && handler != SIG_IGN) {
+            handler(signum);
+        }
+    };
+
+    sigemptyset(&sa.sa_mask);
+    sigaddset(&sa.sa_mask, SIGINT);
+    sa.sa_flags = SA_RESTART;
+
+    if (sigaction(SIGINT, &sa, &old_sa) == 0) {
+        oldSigHandler.store(old_sa.sa_handler, std::memory_order_release);
+        MSPROF_LOGI("RegisterSiganlHandler done");
+    }
 }
 
 /**
