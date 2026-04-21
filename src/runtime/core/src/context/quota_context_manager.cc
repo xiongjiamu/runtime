@@ -12,6 +12,7 @@
 #include "config.h"
 #include "error_message_manage.hpp"
 #include "context.hpp"
+#include "runtime_keeper.h"
 
 namespace cce {
 namespace runtime {
@@ -179,7 +180,8 @@ rtError_t QuotaCtxManager::QuotaCtxDestroy(QuotaCtx *ctx)
         return error;
     }
 
-    std::unique_lock<std::mutex> taskLock(context_->streamLock_);
+    RT_LOG(RT_LOG_DEBUG, "[Quota]QuotaCtxDestroy AAA start.");
+    // std::unique_lock<std::mutex> taskLock(context_->streamLock_);
     for (Stream * const tdStream : ctx->streams) {
         RT_LOG(RT_LOG_INFO, "Tear down stream abandon, stream_id=%d.", tdStream->Id_());
         context_->RemoveStreamList(tdStream);
@@ -187,7 +189,7 @@ rtError_t QuotaCtxManager::QuotaCtxDestroy(QuotaCtx *ctx)
         ERROR_RETURN_MSG_INNER(error, "Failed to teardown stream, retCode=%#x", error);
     }
     ctx->streams.clear();
-    taskLock.unlock();
+    // taskLock.unlock();
 
     int32_t poolId = ctx->poolId;
     if (UpdatePoolFlag(poolId, false) == false) {
@@ -205,6 +207,7 @@ rtError_t QuotaCtxManager::QuotaCtxDestroy(QuotaCtx *ctx)
     delete ctx;
     ctx = nullptr;
 
+    RT_LOG(RT_LOG_DEBUG, "[Quota]Destroy quota  ExecuteAicoreKernelDrive start.");
     uint32_t bitmap = 0;
     error = ExecuteAicoreKernelDrive(MY_LOG_DEBUG, FUNC_SET_POOL_RES, poolId, bitmap, DEFAULT_SQ_ID, device_->Id_(),
         quotaStream_);
@@ -214,6 +217,29 @@ rtError_t QuotaCtxManager::QuotaCtxDestroy(QuotaCtx *ctx)
     RT_LOG(RT_LOG_INFO, "destroy QuotaCtx success, quotaCtxId=%d, curr quotaCtx num=%u", poolId, quotaCtxs_.size());
     return error;
 }
+
+rtError_t QuotaCtxManager::QuotaCtxFinalClean(QuotaCtx *ctx)
+{
+    RT_LOG(RT_LOG_DEBUG, "[Quota]QuotaCtxFinalClean Destroy quota start.");
+    rtError_t error = RT_ERROR_NONE;
+    if (ctx == nullptr) {
+        RT_LOG(RT_LOG_WARNING, "QuotaCtxFinalClean QuotaCtx is nullptr");
+        return error;
+    }
+
+    RT_LOG(RT_LOG_DEBUG, "[Quota]QuotaCtxFinalClean ExecuteAicoreKernelDrive start.");
+    uint32_t bitmap = 0;
+    int32_t curPoolId = ctx->poolId;
+    error = ExecuteAicoreKernelDrive(MY_LOG_DEBUG, FUNC_SET_POOL_RES, curPoolId, bitmap, DEFAULT_SQ_ID, device_->Id_(),
+        quotaStream_);
+    ERROR_RETURN_MSG_INNER(error, "Failed destroy quotaCtx, retCode=%#x, quotaCtxId=%d, curr quotaCtx num=%u",
+        error, curPoolId, quotaCtxs_.size());
+
+    RT_LOG(RT_LOG_INFO, "[Quota]QuotaCtxFinalClean destroy QuotaCtx success, quotaCtxId=%d, curr quotaCtx num=%u",
+        curPoolId, quotaCtxs_.size());
+    return error;
+}
+
 
 rtError_t QuotaCtxManager::FindAvailablePoolId(uint32_t &poolId)
 {
