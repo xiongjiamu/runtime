@@ -25,6 +25,8 @@
 #include "rdma_task.h"
 #include "stream_task.h"
 #include "dump_task.h"
+#include "model_execute_task.h"
+#include "model_maintaince_task.h"
 #include "context.hpp"
 #include "runtime.hpp"
 #include "uma_arg_loader.hpp"
