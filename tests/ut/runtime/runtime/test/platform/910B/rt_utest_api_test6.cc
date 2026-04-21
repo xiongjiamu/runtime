@@ -5155,7 +5155,7 @@ TEST_F(CloudV2ApiTest6, BIN_LOAD_MIX_KERNEL_TEST_5)
 
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
 
-    MOCKER_CPP(&Program::MixKernelAdd).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+    MOCKER_CPP(&Program::KernelNameMapAdd).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
 
     error = rtBinaryLoadWithoutTilingKey(m_mix_kernel_data, m_len, &bin_handle);
     EXPECT_NE(error, RT_ERROR_NONE);
@@ -5168,9 +5168,6 @@ TEST_F(CloudV2ApiTest6, BIN_LOAD_MIX_KERNEL_TEST_6)
     rtBinHandle bin_handle = nullptr;
 
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-
-    MOCKER_CPP(&Runtime::GetMixTypeAndKernelType).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
-
     error = rtBinaryLoadWithoutTilingKey(m_mix_kernel_data, m_len, &bin_handle);
     EXPECT_NE(error, RT_ERROR_NONE);
 }
@@ -5187,7 +5184,7 @@ TEST_F(CloudV2ApiTest6, BIN_LOAD_MIX_KERNEL_TEST_7)
     error = api.BinaryLoadWithoutTilingKey(m_mix_kernel_data, 0, &m_prog);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
-    Program *prog = new (std::nothrow) ElfProgram(Program::MACH_AI_MIX_KERNEL);
+    Program *prog = new (std::nothrow) ElfProgram(RT_KERNEL_ATTR_TYPE_AICORE);
 
     error = api.BinaryGetFunctionByName(prog, "abc", &funcHandle);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);

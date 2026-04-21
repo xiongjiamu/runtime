@@ -816,8 +816,8 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_SNAPSHOT_001)
     const char *stubName = "abc";
     TaskInfo task3 = {};
     InitByStream(&task3, (Stream *)sinkStm);
-    AicTaskInit(&task3, Program::MACH_AI_CORE, 1, 1, nullptr);
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    AicTaskInit(&task3, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', 'd', '\0'};
     Kernel *kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);

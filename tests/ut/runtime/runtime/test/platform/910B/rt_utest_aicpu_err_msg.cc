@@ -347,7 +347,7 @@ TEST_F(CloudV2AicpuErrMsgTest, FaultForAiCore1)
     EXPECT_NE(device, nullptr);
     const void *stubFunc = (void *)0x03;
     const char *stubName = "abcd";
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', '\0'};
 
