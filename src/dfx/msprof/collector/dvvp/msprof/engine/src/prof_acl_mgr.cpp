@@ -302,7 +302,7 @@ static void newSigHandler(int signum) {
 // 该函数只在ProfAclMgr::Init()时调用，保证全局只注册一次
 static void RegisterSiganlHandler(ProfAclMgr* ptr) {
     // 防止重复注册（初始化后oldSigHandler不为NULL）
-    if (oldSigHandler != NULL) return;
+    //if (oldSigHandler != NULL) return;
 
     // 保存ProfAclMgr实例指针到原子变量
     // 供信号处理器访问调用MsprofFinalizeHandle()
