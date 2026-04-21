@@ -10,11 +10,39 @@
 
 #include "log_print_syslog.h"
 #include "log_system_api.h"
+#include <stdio.h>
+#include <time.h>
+#include <stdarg.h>
+#include <string.h>
 
-void LogPrintSys(int32_t priority, const char *format, ...)
-{
+// 定义日志文件路径
+const char* LOG_FILE_PATH = "/var/log/myapp.log";
+
+// 自定义日志函数，模拟 syslog 的行为
+void LogPrintSys(int32_t priority, const char* format, ...) {
+    FILE* fp = fopen(LOG_FILE_PATH, "a"); // 以追加模式打开
+    if (fp == NULL) {
+        // 如果连日志文件都打不开，打印到 stderr 防止静默失败
+        fprintf(stderr, "Error: Cannot open log file %s\n", LOG_FILE_PATH);
+        return;
+    }
+
+    // 1. 获取当前时间
+    time_t now = time(NULL);
+    struct tm* tm_info = localtime(&now);
+    char time_buffer[20];
+    strftime(time_buffer, 20, "%Y-%m-%d %H:%M:%S", tm_info);
+
+    // 2. 格式化日志内容
     va_list args;
     va_start(args, format);
-    vsyslog(priority, format, args);
+    
+    // 打印时间戳 + 优先级 + 内容
+    fprintf(fp, "[%s] [%d] ", time_buffer, priority);
+    vfprintf(fp, format, args); // 支持变长参数
+    fprintf(fp, "\n"); // 换行
+
     va_end(args);
+
+    fclose(fp);
 }
