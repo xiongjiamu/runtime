@@ -152,6 +152,7 @@ static const std::unordered_set<RtOptionalFeatureType> CHIP_CLOUD_V2_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_DEVICE_FLOAT_STATUS,
     RtOptionalFeatureType::RT_FEATURE_DEVICE_EVENT_POOL,
     RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ,
+    RtOptionalFeatureType::RT_FEATURE_CV_SEPARATED_ARCH,
     RtOptionalFeatureType::RT_FEATURE_MEM_WAIT_PROF
 };
 
