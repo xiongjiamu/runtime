@@ -11,6 +11,8 @@
 #include "prof_acl_mgr.h"
 #include <iomanip>
 #include <algorithm>
+#include <atomic>
+#include <csignal>
 #include "config/config.h"
 #include "config_manager.h"
 #include "errno/error_code.h"
@@ -56,7 +58,12 @@ using namespace Analysis::Dvvp::ProfilerCommon;
 using namespace Collector::Dvvp::Mstx;
 using ProfSignalHandler = void (*)(int);
 
+// SIGINT信号处理：保存原始信号处理器，用于链式调用
 static ProfSignalHandler oldSigHandler = nullptr;
+
+// SIGINT信号处理：保存ProfAclMgr实例指针，供信号处理器调用清理函数
+// 使用std::atomic保证线程安全，防止竞态条件
+static std::atomic<ProfAclMgr*> profAclMgrObjPtr{nullptr};
 
 namespace Msprofiler {
 namespace Api {
@@ -274,22 +281,46 @@ bool ProfAclMgr::IsPureCpuMode()
     return false;
 }
 
-static ProfAclMgr* profAclMgrObjPtr = NULL;
-
+// SIGINT信号处理器：清理profiling资源并调用前一个处理器
+// 注意：该函数会被信号处理上下文调用，需要保证线程安全
 static void newSigHandler(int signum) {
-    if (profAclMgrObjPtr != NULL) {
-        profAclMgrObjPtr->MsprofFinalizeHandle();
+    // 从原子变量安全读取ProfAclMgr指针
+    ProfAclMgr* ptr = profAclMgrObjPtr.load();
+    if (ptr != NULL) {
+        // 调用清理函数，释放profiling资源
+        ptr->MsprofFinalizeHandle();
     }
+    // 调用前一个信号处理器，保证信号处理链完整
     if(oldSigHandler && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
         oldSigHandler(signum);
     }
 }
 
+// 注册SIGINT(Ctrl+C)信号处理器
+// 该函数只在ProfAclMgr::Init()时调用，保证全局只注册一次
 static void RegisterSiganlHandler(ProfAclMgr* ptr) {
+    // 防止重复注册（初始化后oldSigHandler不为NULL）
     if (oldSigHandler != NULL) return;
-    oldSigHandler = signal(SIGINT, newSigHandler);
-    profAclMgrObjPtr = ptr;
-    MSPROF_LOGI("RegisterSiganlHandler done");
+
+    // 保存ProfAclMgr实例指针到原子变量
+    // 供信号处理器访问调用MsprofFinalizeHandle()
+    profAclMgrObjPtr.store(ptr);
+
+    // 使用sigaction()替代signal()以获得更好的可控性和兼容性
+    struct sigaction sa, old_sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = newSigHandler;
+    sigemptyset(&sa.sa_mask);
+    // 防止SIGINT嵌套：信号处理期间屏蔽相同的SIGINT信号
+    sigaddset(&sa.sa_mask, SIGINT);
+    // SA_RESTART：被信号中断的系统调用自动重启，避免EINTR错误
+    sa.sa_flags = SA_RESTART;
+
+    // 注册新的信号处理器，并保存原始处理器以供链式调用
+    if (sigaction(SIGINT, &sa, &old_sa) == 0) {
+        oldSigHandler = old_sa.sa_handler;
+        MSPROF_LOGI("RegisterSiganlHandler done with sigaction");
+    }
 }
 
 /**
