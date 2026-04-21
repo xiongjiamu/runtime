@@ -260,8 +260,6 @@ static void RegisterSiganlHandler(void ) {
     if(oldSigHandler && oldSigHandler != SIG_IGN) {
         MSPROF_LOGI("Store oldSigHandler");
     }
-    MSPROF_LOGI("oldSigHandler:%p", ProfAclMgr::oldSigHandler);
-    MSPROF_LOGI("newSigHandler:%p", ProfAclMgr::newSigHandler);
 }
 
 aclError ProfStart(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
