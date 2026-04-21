@@ -17,6 +17,7 @@
 #include "aicpusd_status.h"
 #include "aicpu_async_event.h"
 #include "aicpusd_context.h"
+#include "ts_msg_adapter_factory.h"
 #include "type_def.h"
 
 namespace AicpuSchedule {
@@ -27,6 +28,12 @@ thread_local AICPUTsDevSendMsgAsync g_tsDevSendMsgAsync = {};
 constexpr uint32_t AICPU_KERNEL_END_OF_SEQUENCE_FLAG = 201U;
 constexpr uint32_t TSDEV_SEND_MSG_ASYNC_RETRY_NUM = 10U;
 constexpr uint32_t TSDEV_SEND_MSG_ASYNC_RETRY_INTERVAL = 1000U; // sleep 1ms to retry
+
+std::unique_ptr<TsMsgAdapter> CreateDefaultAdapter()
+{
+    TsMsgAdapterFactory adapterFactory;
+    return adapterFactory.CreateAdapter();
+}
 }
 
 void AicpuMsgSend::SetSchedSubmitEvent(const uint32_t devId, const event_summary &event)
@@ -188,12 +195,16 @@ void AicpuMsgSend::AicpuReportNotifyInfo(const aicpu::AsyncNotifyInfo &notifyInf
 {
     aicpusd_err("Send aicpu notify info to ts, streamId=%u, taskId=%lu, retcode=%u.",
                 notifyInfo.streamId, notifyInfo.taskId, notifyInfo.retCode);
-    
-    AicpuSqeAdapter aicpuSqeAdapter(FeatureCtrl::GetTsMsgVersion());
-    AicpuSqeAdapter::AicpuRecordInfo recordInfo(notifyInfo.waitId, notifyInfo.waitType, notifyInfo.retCode,
-                                                static_cast<uint8_t>(notifyInfo.ctx.tsId), notifyInfo.taskId,
-                                                notifyInfo.streamId, notifyInfo.ctx.deviceId);
-    const int32_t ret =  aicpuSqeAdapter.AicpuRecordResponseToTs(recordInfo);
+
+    std::unique_ptr<TsMsgAdapter> adapter = CreateDefaultAdapter();
+    if (adapter == nullptr) {
+        aicpusd_err("Create default ts message adapter failed.");
+        return;
+    }
+    AicpuRecordInfo recordInfo(notifyInfo.waitId, notifyInfo.waitType, notifyInfo.retCode,
+                               static_cast<uint8_t>(notifyInfo.ctx.tsId), notifyInfo.taskId,
+                               notifyInfo.streamId, notifyInfo.ctx.deviceId);
+    const int32_t ret = adapter->AicpuRecordResponseToTs(recordInfo);
     if (ret != AICPU_SCHEDULE_OK) {
         aicpusd_err("AicpuRecordResponseToTs failed. ret=%d, streamId=%u, taskId=%lu.",
                     ret, notifyInfo.streamId, notifyInfo.taskId);
@@ -226,11 +237,15 @@ void AicpuMsgSend::SendAicpuRecordMsg(const void *const notifyParam, const uint3
     retCode = retSucc ? (notifyInfo->retCode) : (isRetEndSequence
                                                 ? static_cast<uint16_t>(TS_ERROR_END_OF_SEQUENCE)
                                                 : static_cast<uint16_t>(TS_ERROR_AICPU_EXCEPTION));
-    AicpuSqeAdapter aicpuSqeAdapter(FeatureCtrl::GetTsMsgVersion());
-    AicpuSqeAdapter::AicpuRecordInfo recordInfo(notifyInfo->waitId, notifyInfo->waitType, retCode,
-                                                static_cast<uint8_t>(notifyInfo->ctx.tsId), notifyInfo->taskId,
-                                                notifyInfo->streamId, notifyInfo->ctx.deviceId);
-    sendRet = aicpuSqeAdapter.AicpuRecordResponseToTs(recordInfo);
+    std::unique_ptr<TsMsgAdapter> adapter = CreateDefaultAdapter();
+    if (adapter == nullptr) {
+        aicpusd_err("Create default ts message adapter failed.");
+        return;
+    }
+    AicpuRecordInfo recordInfo(notifyInfo->waitId, notifyInfo->waitType, retCode,
+                               static_cast<uint8_t>(notifyInfo->ctx.tsId), notifyInfo->taskId,
+                               notifyInfo->streamId, notifyInfo->ctx.deviceId);
+    sendRet = adapter->AicpuRecordResponseToTs(recordInfo);
     if (sendRet != static_cast<uint32_t>(AICPU_SCHEDULE_OK)) {
         aicpusd_err("Send event notify to ts failed, sendRet=%d, notifyId=%u, retVal=%d.", sendRet, notifyInfo->waitId,
             notifyInfo->retCode);

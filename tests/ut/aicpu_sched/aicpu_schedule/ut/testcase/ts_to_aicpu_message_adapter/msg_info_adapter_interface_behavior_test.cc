@@ -321,3 +321,131 @@ TEST_F(MsgInfoMessageAdapterTEST, ProcessHWTSControlInfoLoad)
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
     ClearMsgAndSqe();
 }
+
+TEST_F(MsgInfoMessageAdapterTEST, AicpuReportNotifyInfoRecordResponse)
+{
+    uint16_t version = 1;
+    AicpuDrvManager::GetInstance().isInit_ = true;
+    AicpuDrvManager::GetInstance().hostPid_ = 1;
+    AicpuDrvManager::GetInstance().vfId_ = 2;
+    MOCKER_CPP(&FeatureCtrl::GetTsMsgVersion).stubs().will(returnValue(version));
+    MOCKER(tsDevSendMsgAsync).stubs().will(invoke(MsgInfoRecordTsDevSendMsgAsyncStub));
+
+    AsyncNotifyInfo notifyInfo = {};
+    notifyInfo.waitType = 2;
+    notifyInfo.waitId = 11;
+    notifyInfo.taskId = 22;
+    notifyInfo.streamId = 33;
+    notifyInfo.retCode = 44;
+    notifyInfo.ctx.tsId = 5;
+    notifyInfo.ctx.deviceId = 6;
+
+    expMsg_.pid = 1;
+    expMsg_.vf_id = 2;
+    expMsg_.tid = 0;
+    expMsg_.ts_id = 5;
+    expMsg_.cmd_type = TS_AICPU_RECORD;
+    expMsg_.u.aicpu_record.record_id = 11;
+    expMsg_.u.aicpu_record.record_type = 2;
+    expMsg_.u.aicpu_record.ret_code = 44;
+    expMsg_.u.aicpu_record.fault_task_id = 22;
+
+    AicpuMsgSend::AicpuReportNotifyInfo(notifyInfo);
+    ClearMsgAndSqe();
+}
+
+TEST_F(MsgInfoMessageAdapterTEST, SendAicpuRecordMsgSuccess)
+{
+    uint16_t version = 1;
+    AicpuDrvManager::GetInstance().isInit_ = true;
+    AicpuDrvManager::GetInstance().hostPid_ = 1;
+    AicpuDrvManager::GetInstance().vfId_ = 2;
+    MOCKER_CPP(&FeatureCtrl::GetTsMsgVersion).stubs().will(returnValue(version));
+    MOCKER(tsDevSendMsgAsync).stubs().will(invoke(MsgInfoRecordTsDevSendMsgAsyncStub));
+
+    AsyncNotifyInfo notifyInfo = {};
+    notifyInfo.waitType = 2;
+    notifyInfo.waitId = 11;
+    notifyInfo.taskId = 22;
+    notifyInfo.streamId = 33;
+    notifyInfo.retCode = 0;
+    notifyInfo.ctx.tsId = 5;
+    notifyInfo.ctx.deviceId = 6;
+
+    expMsg_.pid = 1;
+    expMsg_.vf_id = 2;
+    expMsg_.tid = 0;
+    expMsg_.ts_id = 5;
+    expMsg_.cmd_type = TS_AICPU_RECORD;
+    expMsg_.u.aicpu_record.record_id = 11;
+    expMsg_.u.aicpu_record.record_type = 2;
+    expMsg_.u.aicpu_record.ret_code = 0;
+    expMsg_.u.aicpu_record.fault_task_id = 22;
+
+    AicpuMsgSend::SendAicpuRecordMsg(&notifyInfo, sizeof(AsyncNotifyInfo));
+    ClearMsgAndSqe();
+}
+
+TEST_F(MsgInfoMessageAdapterTEST, SendAicpuRecordMsgEndOfSequence)
+{
+    uint16_t version = 1;
+    AicpuDrvManager::GetInstance().isInit_ = true;
+    AicpuDrvManager::GetInstance().hostPid_ = 1;
+    AicpuDrvManager::GetInstance().vfId_ = 2;
+    MOCKER_CPP(&FeatureCtrl::GetTsMsgVersion).stubs().will(returnValue(version));
+    MOCKER(tsDevSendMsgAsync).stubs().will(invoke(MsgInfoRecordTsDevSendMsgAsyncStub));
+
+    AsyncNotifyInfo notifyInfo = {};
+    notifyInfo.waitType = 2;
+    notifyInfo.waitId = 11;
+    notifyInfo.taskId = 22;
+    notifyInfo.streamId = 33;
+    notifyInfo.retCode = 201;
+    notifyInfo.ctx.tsId = 5;
+    notifyInfo.ctx.deviceId = 6;
+
+    expMsg_.pid = 1;
+    expMsg_.vf_id = 2;
+    expMsg_.tid = 0;
+    expMsg_.ts_id = 5;
+    expMsg_.cmd_type = TS_AICPU_RECORD;
+    expMsg_.u.aicpu_record.record_id = 11;
+    expMsg_.u.aicpu_record.record_type = 2;
+    expMsg_.u.aicpu_record.ret_code = TS_ERROR_END_OF_SEQUENCE;
+    expMsg_.u.aicpu_record.fault_task_id = 22;
+
+    AicpuMsgSend::SendAicpuRecordMsg(&notifyInfo, sizeof(AsyncNotifyInfo));
+    ClearMsgAndSqe();
+}
+
+TEST_F(MsgInfoMessageAdapterTEST, SendAicpuRecordMsgException)
+{
+    uint16_t version = 1;
+    AicpuDrvManager::GetInstance().isInit_ = true;
+    AicpuDrvManager::GetInstance().hostPid_ = 1;
+    AicpuDrvManager::GetInstance().vfId_ = 2;
+    MOCKER_CPP(&FeatureCtrl::GetTsMsgVersion).stubs().will(returnValue(version));
+    MOCKER(tsDevSendMsgAsync).stubs().will(invoke(MsgInfoRecordTsDevSendMsgAsyncStub));
+
+    AsyncNotifyInfo notifyInfo = {};
+    notifyInfo.waitType = 2;
+    notifyInfo.waitId = 11;
+    notifyInfo.taskId = 22;
+    notifyInfo.streamId = 33;
+    notifyInfo.retCode = 202;
+    notifyInfo.ctx.tsId = 5;
+    notifyInfo.ctx.deviceId = 6;
+
+    expMsg_.pid = 1;
+    expMsg_.vf_id = 2;
+    expMsg_.tid = 0;
+    expMsg_.ts_id = 5;
+    expMsg_.cmd_type = TS_AICPU_RECORD;
+    expMsg_.u.aicpu_record.record_id = 11;
+    expMsg_.u.aicpu_record.record_type = 2;
+    expMsg_.u.aicpu_record.ret_code = TS_ERROR_AICPU_EXCEPTION;
+    expMsg_.u.aicpu_record.fault_task_id = 22;
+
+    AicpuMsgSend::SendAicpuRecordMsg(&notifyInfo, sizeof(AsyncNotifyInfo));
+    ClearMsgAndSqe();
+}

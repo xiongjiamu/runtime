@@ -21,11 +21,10 @@
 #include "common/aicpusd_util.h"
 #include "securec.h"
 #include "external/graph/types.h"
+#include "ts_msg_adapter_factory.h"
 
 namespace AicpuSchedule {
 const size_t INTERNAL_STEP_SIZE = 2U;
-const uint32_t VERSION_0 = 0U;
-
 OpDumpTaskManager &OpDumpTaskManager::GetInstance()
 {
     static OpDumpTaskManager instance;
@@ -68,7 +67,7 @@ int32_t OpDumpTaskManager::CreateOpDumpTask(std::shared_ptr<OpDumpTask> &opDumpT
     return AICPU_SCHEDULE_OK;
 }
 
-int32_t OpDumpTaskManager::Load(const aicpu::dump::OpMappingInfo &opMappingInfo, AicpuSqeAdapter &aicpuSqeAdapter)
+int32_t OpDumpTaskManager::Load(const aicpu::dump::OpMappingInfo &opMappingInfo, TsMsgAdapter &aicpuSqeAdapter)
 {
     const std::string dumpPath = opMappingInfo.dump_path();
     MappingInfoOptionalParam optionalParam;
@@ -77,8 +76,8 @@ int32_t OpDumpTaskManager::Load(const aicpu::dump::OpMappingInfo &opMappingInfo,
 
     uint32_t streamId  = INVALID_VAL;
     uint32_t taskId = INVALID_VAL;
-    if (!aicpuSqeAdapter.IsAdapterInvalidParameter()) {
-        AicpuSqeAdapter::AicpuDataDumpInfoLoad info {};
+    if (!aicpuSqeAdapter.IsAdapterInvaildParameter()) {
+        AicpuDataDumpInfoLoad info {};
         aicpuSqeAdapter.GetAicpuDataDumpInfoLoad(info);
         streamId = info.stream_id;
         taskId = info.task_id;
@@ -98,7 +97,7 @@ int32_t OpDumpTaskManager::Load(const aicpu::dump::OpMappingInfo &opMappingInfo,
         for (int32_t i = 0; i < opMappingInfo.task_size(); ++i) {
             aicpu::dump::Task task = opMappingInfo.task(i);
             aicpusd_info("Get load dump data from proto task id[%u], stream id[%u]", task.task_id(), task.stream_id());
-            AicpuSqeAdapter::AicpuOpMappingDumpTaskInfo opmappingInfo(task.task_id(), task.stream_id(), taskId, streamId);
+            AicpuOpMappingDumpTaskInfo opmappingInfo(task.task_id(), task.stream_id(), taskId, streamId);
             const bool isOpMappingDumpTaskInfoVaild = 
                                             aicpuSqeAdapter.IsOpMappingDumpTaskInfoVaild(opmappingInfo);
             if (!isOpMappingDumpTaskInfoVaild) {
@@ -106,7 +105,7 @@ int32_t OpDumpTaskManager::Load(const aicpu::dump::OpMappingInfo &opMappingInfo,
                             "streamId[%u], taskId[%u]", opmappingInfo.proto_info_task_id, 
                             opmappingInfo.proto_info_stream_id, opmappingInfo.stream_id, opmappingInfo.task_id);
             }
-            AicpuSqeAdapter::AicpuDumpTaskInfo dumpTaskInfo{};
+            AicpuDumpTaskInfo dumpTaskInfo{};
             aicpuSqeAdapter.GetAicpuDumpTaskInfo(opmappingInfo, dumpTaskInfo);
             uint32_t contextIdTmp = INVALID_VAL;
             uint32_t threadIdTmp = INVALID_VAL;
@@ -207,21 +206,21 @@ void OpDumpTaskManager::UnloadClearTaskInfo(const TaskInfo &dumpTaskInfo)
 }
 
 int32_t OpDumpTaskManager::Unload(const aicpu::dump::OpMappingInfo &opMappingInfo,
-                                  AicpuSqeAdapter &aicpuSqeAdapter)
+                                  TsMsgAdapter &aicpuSqeAdapter)
 {
     const std::lock_guard<std::mutex> mapLock(dumpTaskMapMtx_);
     uint32_t streamId  = INVALID_VAL;
     uint32_t taskId = INVALID_VAL;
-    if (!aicpuSqeAdapter.IsAdapterInvalidParameter()) {
-        AicpuSqeAdapter::AicpuDataDumpInfoLoad info {};
+    if (!aicpuSqeAdapter.IsAdapterInvaildParameter()) {
+        AicpuDataDumpInfoLoad info {};
         aicpuSqeAdapter.GetAicpuDataDumpInfoLoad(info);
         streamId = info.stream_id;
         taskId = info.task_id;
     }
     for (int32_t i = 0; i < opMappingInfo.task_size(); ++i) {
         const aicpu::dump::Task task = opMappingInfo.task(i);
-        AicpuSqeAdapter::AicpuOpMappingDumpTaskInfo opmappingInfo(task.task_id(), task.stream_id(), taskId, streamId);
-        AicpuSqeAdapter::AicpuDumpTaskInfo taskInfo{};
+        AicpuOpMappingDumpTaskInfo opmappingInfo(task.task_id(), task.stream_id(), taskId, streamId);
+        AicpuDumpTaskInfo taskInfo{};
         aicpuSqeAdapter.GetAicpuDumpTaskInfo(opmappingInfo, taskInfo);
         uint32_t contextIdTmp = INVALID_VAL;
         uint32_t threadIdTmp = INVALID_VAL;
@@ -269,16 +268,21 @@ int32_t OpDumpTaskManager::Unload(const aicpu::dump::OpMappingInfo &opMappingInf
 
 int32_t OpDumpTaskManager::LoadOpMappingInfo(const char_t * const infoAddr, const uint32_t len)
 {
-    AicpuSqeAdapter aicpuSqeAdapter(0U);
-    return LoadOpMappingInfo(infoAddr, len, aicpuSqeAdapter);
+    TsMsgAdapterFactory adapterFactory;
+    std::unique_ptr<TsMsgAdapter> adapter = adapterFactory.CreateAdapter();
+    if (adapter == nullptr) {
+        aicpusd_err("Create adapter failed when report err log.");
+        return AICPU_SCHEDULE_ERROR_INNER_ERROR;
+    }
+    return LoadOpMappingInfo(infoAddr, len, *adapter);
 }
 
-int32_t OpDumpTaskManager::LoadOpMappingInfo(const char_t * const infoAddr, const uint32_t len, AicpuSqeAdapter &aicpuSqeAdapter)
+int32_t OpDumpTaskManager::LoadOpMappingInfo(const char_t * const infoAddr, const uint32_t len, TsMsgAdapter &aicpuSqeAdapter)
 {
     uint32_t streamId  = INVALID_VAL;
     uint64_t taskId = INVALID_VAL;
-    if (!aicpuSqeAdapter.IsAdapterInvalidParameter()) {
-        AicpuSqeAdapter::AicpuDataDumpInfoLoad info {};
+    if (!aicpuSqeAdapter.IsAdapterInvaildParameter()) {
+        AicpuDataDumpInfoLoad info {};
         aicpuSqeAdapter.GetAicpuDataDumpInfoLoad(info);
         streamId = info.stream_id;
         taskId = info.task_id;
@@ -448,10 +452,15 @@ int32_t OpDumpTaskManager::DoDump(const aicpu::dump::OpMappingInfo &opMappingInf
             opMappingInfo.DebugString().c_str());
         return ret;
     }
-    AicpuSqeAdapter adapter(FeatureCtrl::GetTsMsgVersion());
-    AicpuSqeAdapter::AicpuOpMappingDumpTaskInfo opmappingInfo(task.task_id(), task.stream_id(), INVALID_VAL, INVALID_VAL);
-    AicpuSqeAdapter::AicpuDumpTaskInfo taskInfo{};
-    adapter.GetAicpuDumpTaskInfo(opmappingInfo, taskInfo);
+    TsMsgAdapterFactory adapterFactory;
+    std::unique_ptr<TsMsgAdapter> adapter = adapterFactory.CreateAdapter();
+    if (adapter == nullptr) {
+        aicpusd_err("Create default ts message adapter failed.");
+        return AICPU_SCHEDULE_ERROR_DUMP_FAILED;
+    }
+    AicpuOpMappingDumpTaskInfo opmappingInfo(task.task_id(), task.stream_id(), INVALID_VAL, INVALID_VAL);
+    AicpuDumpTaskInfo taskInfo{};
+    adapter->GetAicpuDumpTaskInfo(opmappingInfo, taskInfo);
     auto startTime = std::chrono::steady_clock::now();
     aicpusd_run_info("start to dump op info, op name=%s", opDumpTaskPtr->GetOpName().c_str());
     const KfcDumpTask kfcDumpTaskinfo(taskInfo.stream_id, taskInfo.task_id, 0);

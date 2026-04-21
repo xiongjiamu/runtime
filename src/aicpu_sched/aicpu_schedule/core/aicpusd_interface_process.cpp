@@ -38,6 +38,7 @@
 #include "aicpusd_mc2_maintenance_thread.h"
 #include "aicpusd_period_statistic.h"
 #include "aicpusd_model_statistic.h"
+#include "ts_msg_adapter_factory.h"
 #include "aicpusd_feature_ctrl.h"
 #include "hwts_kernel_register.h"
 #include "operator_kernel_register.h"
@@ -224,8 +225,13 @@ namespace AicpuSchedule {
     void AicpuScheduleInterface::SendMsgToTsCpu(const uint32_t deviceId) const
     {
         // send msg to tscpu
-        AicpuSqeAdapter aicpuadapter(FeatureCtrl::GetTsMsgVersion());
-        const int32_t ret = aicpuadapter.AicpuNoticeTsPidResponse(deviceId);
+        TsMsgAdapterFactory adapterFactory;
+        std::unique_ptr<TsMsgAdapter> adapter = adapterFactory.CreateAdapter();
+        if (adapter == nullptr) {
+            aicpusd_run_warn("Create default ts message adapter failed.");
+            return;
+        }
+        const int32_t ret = adapter->AicpuNoticeTsPidResponse(deviceId);
         if (ret != AICPU_SCHEDULE_OK) {
             aicpusd_run_warn("AicpuNoticeTsPidResponse ret:%d.", ret);
         }
