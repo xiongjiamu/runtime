@@ -5727,13 +5727,14 @@ void Runtime::ReportRasRun(void)
     GlobalStateManager::GetInstance().IncBackgroundThreadCount(__func__);
     while (hbmRasThreadRunFlag_ && !isExiting_ && threadGuard_->GetMonitorStatus()) {
         GlobalStateManager::GetInstance().BackgroundThreadWaitIfLocked(__func__);
+        RT_LOG(RT_LOG_INFO, "AAAAAA enter while"); // test
+        ReportUBRasProc();
         if ((hbmRasProcFlag_ != HBM_RAS_END) && (hbmRasProcFlag_ != HBM_RAS_NOT_SUPPORT)) {
             ReportHBMRasProc();
         }
         if (pageFaultSupportFlag_) {
             ReportPageFaultProc();
         }
-        ReportUBRasProc();
         (void)mmSleep(10U); // 每10ms进行一次检测
     }
     GlobalStateManager::GetInstance().DecBackgroundThreadCount(__func__);
@@ -5760,17 +5761,23 @@ void Runtime::ReportUBRasProc()
         filter.eventId = eventId;
         rtDmsFaultEvent dmsEvent;
         rtError_t error = NpuDriver::ReadFaultEvent(-1, READ_FAULT_EVENT_TIMEOUT, &filter, &dmsEvent);
-        if (error == RT_ERROR_NONE && dmsEvent.eventId == filter.eventId) {
-            Device* dev = GetDevice(dmsEvent.deviceId, 0U);
-            if (dev != nullptr && !dev->IsDeviceRelease()) {
-                dev->AddRasEventId(dmsEvent.eventId, GetRasCode(dmsEvent));
-            }
-        } else {
-            Device* dev = GetDevice(dmsEvent.deviceId, 0U);
-            if (dev != nullptr && !dev->IsDeviceRelease()) {
-                dev->RemoveRasEventId(filter.eventId);
-            }
+        Device* dev = GetDevice(0, 0U);
+        if (dev != nullptr && !dev->IsDeviceRelease()) {
+             dev->AddRasEventId(filter.eventId, GetRasCode(dmsEvent)); // test
+            RT_LOG(RT_LOG_INFO, "AAAAA ras thread set event id"); // test
         }
+
+        // if (error == RT_ERROR_NONE && dmsEvent.eventId == filter.eventId) {
+        //     Device* dev = GetDevice(dmsEvent.deviceId, 0U);
+        //     if (dev != nullptr && !dev->IsDeviceRelease()) {
+        //         dev->AddRasEventId(dmsEvent.eventId, GetRasCode(dmsEvent));
+        //     }
+        // } else {
+        //     Device* dev = GetDevice(dmsEvent.deviceId, 0U);
+        //     if (dev != nullptr && !dev->IsDeviceRelease()) {
+        //         dev->RemoveRasEventId(filter.eventId);
+        //     }
+        // }
     }
 }
 
