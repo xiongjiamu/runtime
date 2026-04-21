@@ -63,6 +63,9 @@ static ProfSignalHandler oldSigHandler = nullptr;
 
 namespace Msprofiler {
 namespace Api {
+// 前向声明ProfAclMgr，因为它在后面才定义
+class ProfAclMgr;
+
 // SIGINT信号处理：保存ProfAclMgr实例指针，供信号处理器调用清理函数
 // 使用std::atomic保证线程安全，防止竞态条件
 static std::atomic<ProfAclMgr*> profAclMgrObjPtr{nullptr};
