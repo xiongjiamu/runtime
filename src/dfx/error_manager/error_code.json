@@ -511,6 +511,39 @@
     },
     {
       "errClass": "RTS Errors",
+      "errTitle": "Resource_Error_Insufficient_Host_Memory",
+      "ErrCode": "EE1013",
+      "ErrMessage": "Failed to allocate %s host memory for RTS.",
+      "Arglist": "buf_size",
+      "suggestion": {
+        "Possible Cause": "Allocation failed due to insufficient host memory.",
+        "Solution": "Stop unnecessary processes and ensure that the required memory is available."
+      }
+    },
+    {
+      "errClass": "RTS Errors",
+      "errTitle": "Invalid_Argument",
+      "ErrCode": "EE1017",
+      "ErrMessage": "%s failed. Parameter %s is invalid. Reason: %s.",
+      "Arglist": "func, param, reason",
+      "suggestion": {
+        "Possible Cause": "NA",
+        "Solution": "NA"
+      }
+    },
+    {
+      "errClass": "RTS Errors",
+      "errTitle": "Execution_Error",
+      "ErrCode": "EE1018",
+      "ErrMessage": "%s (for delivering tasks to the stream) failed. Reason: %s.",
+      "Arglist": "func, reason",
+      "suggestion": {
+        "Possible Cause": "NA",
+        "Solution": "1. Reduce the number of tasks delivered to the same stream. 2.Use multiple streams to submit tasks in parallel. 3.Before submitting a new task, call aclrtSynchronize Stream to wait until the submitted task is complete."
+      }
+    },
+    {
+      "errClass": "RTS Errors",
       "errTitle": "Config_Error_Invalid_Environment_Variable",
       "ErrCode": "EE2002",
       "ErrMessage": "Value %s for environment variable %s is invalid. Expected value: %s.",
@@ -536,6 +569,28 @@
       "suggestion": {
         "Possible Cause": "1.The stream to be unbound is not bound to the model.   2.The model is running.",
         "Solution": "1.Check the code to ensure that the stream to be unbound is bound to the model.    2.Ensure that the model is not running."
+      }
+    },
+    {
+      "errClass": "RTS Errors",
+      "errTitle": "Invalid_Argument",
+      "ErrCode": "EE4003",
+      "ErrMessage": "%s failed because stream is not bound to any model. %s",
+      "Arglist": "func, extend_info",
+      "suggestion": {
+        "Possible Cause": "The stream has not been bound to a model before calling model exit.",
+        "Solution": "NA"
+      }
+    },
+    {
+      "errClass": "RTS Errors",
+      "errTitle": "Invalid_Argument",
+      "ErrCode": "EE4005",
+      "ErrMessage": "%s failed because stream is bound to a different model. %s",
+      "Arglist": "func, extend_info",
+      "suggestion": {
+        "Possible Cause": "The stream is bound to a model that does not match the model being exited.",
+        "Solution": "NA"
       }
     },
     {
