@@ -254,6 +254,7 @@ static void newSigHandler(int signum) {
 }
 
 static void RegisterSiganlHandler(void ) {
+    MSPROF_LOGI("enter RegisterSiganlHandler");
     oldSigHandler = signal(SIGINT, newSigHandler);
     MSPROF_LOGI("RegisterSiganlHandler done");
     if(oldSigHandler && oldSigHandler != SIG_IGN) {

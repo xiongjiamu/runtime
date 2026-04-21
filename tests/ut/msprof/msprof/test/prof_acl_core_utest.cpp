@@ -371,7 +371,7 @@ static void CustomerSigHandler(int signum) {
 
 TEST_F(MSPROF_ACL_CORE_UTEST, RegisterSignalHandlerTwice) {
     signal(SIGINT, CustomerSigHandler);
-    EXPECT_EQ(Msprofiler::Api::ProfAclMgr::oldSigHandler, NULL);
+    EXPECT_EQ(Msprofiler::Api::ProfAclMgr::oldSigHandler, nullptr);
     RegisterSiganlHandler();
     EXPECT_EQ(Msprofiler::Api::ProfAclMgr::oldSigHandler, CustomerSigHandler);
     RegisterSiganlHandler();
