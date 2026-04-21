@@ -429,8 +429,11 @@ static void AixLinkErrProc(const Device * const dev, const StarsDeviceErrorInfo 
 
 static void SetDeviceFaultTypeByAixErrClass(const Device * const dev, const StarsDeviceErrorInfo * const info, TaskInfo *errTaskPtr)
 {
+    (RtPtrToUnConstPtr<Device *>(dev))->SetMteError(true); // 需要删除
+    RT_LOG(RT_LOG_ERROR, "AAAAA stream sync mte error, has mte=%d, device id=%u", dev->GetMteError(), dev->Id_()); // 需要删除
     switch (static_cast<AixErrClass>(info->u.coreErrorInfo.comm.flag)) {
         case AixErrClass::AIX_MTE_POISON_ERROR: {
+            (RtPtrToUnConstPtr<Device *>(dev))->SetMteError(true);
             bool hasSpecialErrorCode = false;
             COND_PROC((errTaskPtr == nullptr) && (Runtime::Instance()->GetHbmRasProcFlag() == HBM_RAS_NOT_SUPPORT),
                 SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, hasSpecialErrorCode));
@@ -461,6 +464,7 @@ static void SetDeviceFaultTypeByAixErrClass(const Device * const dev, const Star
             }
             break;
         case AixErrClass::AIX_LINK_ERROR:
+            (RtPtrToUnConstPtr<Device *>(dev))->SetMteError(true);
             AixLinkErrProc(dev, info, errTaskPtr);
             break;
         default:

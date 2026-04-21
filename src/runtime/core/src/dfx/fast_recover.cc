@@ -192,6 +192,7 @@ rtError_t DeviceTaskSendResume(const int32_t devId, const uint64_t timeRemain)
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
         ctx->SetStreamsStatus(RT_ERROR_NONE);
         ctx->SetFailureError(RT_ERROR_NONE);
+        ctx->Device_()->SetMteError(false);
     }
     count = ClockGetTimeIntervalUs(startTime);
     COND_RETURN_ERROR(((timeRemain != 0U) && (count >= timeRemain)),
