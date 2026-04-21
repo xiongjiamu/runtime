@@ -179,7 +179,7 @@ rtError_t QuotaCtxManager::QuotaCtxDestroy(QuotaCtx *ctx)
         return error;
     }
 
-    std::unique_lock<std::mutex> taskLock(context_->streamLock_);
+    // std::unique_lock<std::mutex> taskLock(context_->streamLock_);
     for (Stream * const tdStream : ctx->streams) {
         RT_LOG(RT_LOG_INFO, "Tear down stream abandon, stream_id=%d.", tdStream->Id_());
         context_->RemoveStreamList(tdStream);
