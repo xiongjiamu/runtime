@@ -1466,3 +1466,52 @@ TEST_F(ApiTestUb1, api_rts_rtsCallbackLaunch_david2)
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
+
+TEST_F(CloudV2StarsEngineTest, ReportUBRasProc_AddRasEventId_Success)
+{
+    rtDmsEventFilter filter;
+    rtDmsFaultEvent dmsEvent;
+    dmsEvent.deviceId = 0;
+    dmsEvent.eventId = UB_REMOTE_DATA_EXCEPTION;
+    
+    MOCKER(NpuDriver::ReadFaultEvent).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(device_, &Device::AddRasEventId).stubs().will(returnValue(true));
+    
+    Runtime::Instance()->ReportUBRasProc();
+    
+    GlobalMockObject::verify();
+}
+
+TEST_F(CloudV2StarsEngineTest, ReportUBRasProc_RemoveRasEventId_Success)
+{
+    rtDmsEventFilter filter;
+    rtDmsFaultEvent dmsEvent;
+    dmsEvent.deviceId = 0;
+    
+    MOCKER(NpuDriver::ReadFaultEvent).stubs().will(returnValue(RT_ERROR_DRV_NO_RESOURCES));
+    MOCKER_CPP_VIRTUAL(device_, &Device::RemoveRasEventId).stubs().will(returnValue(true));
+    
+    Runtime::Instance()->ReportUBRasProc();
+    
+    GlobalMockObject::verify();
+}
+
+TEST_F(CloudV2StarsEngineTest, CheckAndPrintRasInfo_DevNull)
+{
+    CheckAndPrintRasInfo(nullptr);
+}
+
+TEST_F(CloudV2StarsEngineTest, CheckAndPrintRasInfo_HasEvent)
+{
+    MOCKER_CPP_VIRTUAL(device_, &Device::HasRasEventId).stubs().will(returnValue(true));
+    CheckAndPrintRasInfo(device_);
+    GlobalMockObject::verify();
+}
+
+TEST_F(CloudV2StarsEngineTest, CheckAndPrintRasInfo_NoEvent)
+{
+    MOCKER_CPP_VIRTUAL(device_, &Device::HasRasEventId).stubs().will(returnValue(false));
+    MOCKER(mmSleep).stubs();
+    CheckAndPrintRasInfo(device_);
+    GlobalMockObject::verify();
+}
