@@ -4738,3 +4738,23 @@ TEST_F(DavidTaskTest, rtDeviceGetP2PAtomicCapabilities_ub)
 
     VerifyDavidAtomicCapabilities(capabilities, 21);
 }
+
+TEST_F(DavidTaskTest, CheckAndPrintRasInfo_DevNull)
+{
+    CheckAndPrintRasInfo(nullptr);
+}
+
+TEST_F(DavidTaskTest, CheckAndPrintRasInfo_HasEvent)
+{
+    MOCKER_CPP_VIRTUAL(device_, &Device::HasRasEventId).stubs().will(returnValue(true));
+    CheckAndPrintRasInfo(device_);
+    GlobalMockObject::verify();
+}
+
+TEST_F(DavidTaskTest, CheckAndPrintRasInfo_NoEvent)
+{
+    MOCKER_CPP_VIRTUAL(device_, &Device::HasRasEventId).stubs().will(returnValue(false));
+    MOCKER(mmSleep).stubs();
+    CheckAndPrintRasInfo(device_);
+    GlobalMockObject::verify();
+}
