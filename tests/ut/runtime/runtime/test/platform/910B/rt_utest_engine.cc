@@ -426,7 +426,7 @@ TEST_F(EngineTest, engine_GetKernelNameForAiCoreorAiv)
     const void *stubFunc = (void *)0x03;
     const char *stubName = "efg";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     program->kernelNames_ = {'e', 'f', 'g', 'h', '\0'};
 
@@ -1231,7 +1231,7 @@ TEST_F(EngineTest, ProcessOverFlowReport_TS_TASK_TYPE_KERNEL_AICORE_1)
     const void *stubFunc = (void *)0x03;
     const char *stubName = "efg";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     program->kernelNames_ = {'e', 'f', 'g', 'h', '\0'};
 
@@ -1285,7 +1285,7 @@ TEST_F(EngineTest, ProcessOverFlowReport_TS_TASK_TYPE_KERNEL_AICORE_2)
     const void *stubFunc = (void *)0x03;
     const char *stubName = "efgexample";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     program->kernelNames_ = {'e', 'f', 'g', 'h', '\0'};
 
