@@ -333,6 +333,7 @@ static const std::unordered_map<uint32_t, std::string> ubRasEventIdAndDesc = {
 
 static void CheckAndPrintRasInfo(const Device * const dev)
 {
+    RT_LOG(RT_LOG_INFO, "enter CheckAndPrintRasInfo"); // test
     if (dev == nullptr) {
         return;
     }
@@ -458,6 +459,7 @@ static void AixLinkErrProc(const Device * const dev, const StarsDeviceErrorInfo 
 
 static void SetDeviceFaultTypeByAixErrClass(const Device * const dev, const StarsDeviceErrorInfo * const info, TaskInfo *errTaskPtr)
 {
+    CheckAndPrintRasInfo(dev); // test
     switch (static_cast<AixErrClass>(info->u.coreErrorInfo.comm.flag)) {
         case AixErrClass::AIX_MTE_POISON_ERROR: {
             bool hasSpecialErrorCode = false;
