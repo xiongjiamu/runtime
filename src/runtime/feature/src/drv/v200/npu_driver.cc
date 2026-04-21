@@ -49,8 +49,8 @@ bool IsOfflineNotSupportMemType(const rtMemType_t &type)
     return false;
 }
 
-rtError_t GetIpcNotifyVa(const uint32_t notifyId, Driver * const curDrv, const uint32_t deviceId, const uint32_t phyId,
-    uint64_t &Va)
+rtError_t GetIpcNotifyVa(const uint32_t notifyId, Driver * const curDrv,
+    const uint32_t deviceId, const uint32_t phyId, uint64_t &Va)
 {
     COND_RETURN_WARN(&halResAddrMapV2 == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halResAddrMapV2 does not exist");
