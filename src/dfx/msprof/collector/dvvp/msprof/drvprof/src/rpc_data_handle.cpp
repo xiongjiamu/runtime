@@ -14,13 +14,13 @@
 #include "transport/hdc/hdc_transport.h"
 #include "transport/uploader.h"
 #include "transport/uploader_mgr.h"
-#include "message/codec.h"
+// #include "message/codec.h"
 #include "adx_prof_api.h"
-#include "proto/profiler.pb.h"
+// #include "proto/profiler.pb.h"
 
 namespace Msprof {
 namespace Engine {
-using namespace analysis::dvvp::proto;
+// using namespace analysis::dvvp::proto;
 using namespace Analysis::Dvvp::Common::Statistics;
 using namespace analysis::dvvp::common::config;
 using namespace analysis::dvvp::transport;
@@ -77,29 +77,30 @@ int32_t HdcDataHandle::Flush()
 int32_t HdcDataHandle::SendData(CONST_VOID_PTR data, uint32_t dataLen, const std::string fileName,
     const std::string jobCtx)
 {
-    if (data == nullptr || dataLen == 0 || dataLen > PROFILING_PACKET_MAX_LEN || hdcSender_ == nullptr) {
-        MSPROF_LOGE("HdcDataHandle SendData failed, dataLen:%d", dataLen);
-        return PROFILING_FAILED;
-    }
-    auto message = analysis::dvvp::message::DecodeMessage(std::string((CONST_CHAR_PTR)data, dataLen));
-    if (message == nullptr) {
-        MSPROF_LOGE("receive stream data, message = nullptr");
-        return PROFILING_FAILED;
-    }
-    auto fileChunkReq = std::dynamic_pointer_cast<FileChunkReq>(message);
-    struct DataChunk dataChunk;
-    if (fileChunkReq->islastchunk() && fileChunkReq->chunksizeinbytes() == 0) {
-        dataChunk.isLastChunk = 1;
-        dataChunk.bufLen = 0;
-        dataChunk.dataBuf = nullptr;
-    } else {
-        dataChunk.isLastChunk = 0;
-        dataChunk.bufLen = fileChunkReq->chunksizeinbytes();
-        dataChunk.dataBuf = reinterpret_cast<UNSIGNED_CHAR_PTR>(const_cast<CHAR_PTR>(fileChunkReq->chunk().c_str()));
-    }
-    dataChunk.offset = -1;
-    dataChunk.relativeFileName = const_cast<CHAR_PTR>(fileName.c_str());
-    return hdcSender_->SendData(jobCtx, dataChunk);
+    // if (data == nullptr || dataLen == 0 || dataLen > PROFILING_PACKET_MAX_LEN || hdcSender_ == nullptr) {
+    //     MSPROF_LOGE("HdcDataHandle SendData failed, dataLen:%d", dataLen);
+    //     return PROFILING_FAILED;
+    // }
+    // auto message = analysis::dvvp::message::DecodeMessage(std::string((CONST_CHAR_PTR)data, dataLen));
+    // if (message == nullptr) {
+    //     MSPROF_LOGE("receive stream data, message = nullptr");
+    //     return PROFILING_FAILED;
+    // }
+    // auto fileChunkReq = std::dynamic_pointer_cast<FileChunkReq>(message);
+    // struct DataChunk dataChunk;
+    // if (fileChunkReq->islastchunk() && fileChunkReq->chunksizeinbytes() == 0) {
+    //     dataChunk.isLastChunk = 1;
+    //     dataChunk.bufLen = 0;
+    //     dataChunk.dataBuf = nullptr;
+    // } else {
+    //     dataChunk.isLastChunk = 0;
+    //     dataChunk.bufLen = fileChunkReq->chunksizeinbytes();
+    //     dataChunk.dataBuf = reinterpret_cast<UNSIGNED_CHAR_PTR>(const_cast<CHAR_PTR>(fileChunkReq->chunk().c_str()));
+    // }
+    // dataChunk.offset = -1;
+    // dataChunk.relativeFileName = const_cast<CHAR_PTR>(fileName.c_str());
+    // return hdcSender_->SendData(jobCtx, dataChunk);
+    return PROFILING_SUCCESS;
 }
 
 RpcDataHandle::RpcDataHandle(const std::string &moduleNameWithId, const std::string &module,

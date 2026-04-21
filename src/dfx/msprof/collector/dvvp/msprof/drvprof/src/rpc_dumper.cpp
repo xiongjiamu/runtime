@@ -158,10 +158,10 @@ void RpcDumper::Run(const struct error_message::Context &errorContext)
 *             the read data times is MAX_LOOP_TIMES
 * @param [out] fileChunks: data from user to write to local file or send to remote host
 */
-void RpcDumper::RunDefaultProfileData(const std::vector<SHARED_PTR_ALIA<FileChunkReq>>& fileChunks) const
-{
-    (void)fileChunks;
-}
+// void RpcDumper::RunDefaultProfileData(const std::vector<SHARED_PTR_ALIA<FileChunkReq>>& fileChunks) const
+// {
+//     (void)fileChunks;
+// }
 
 void RpcDumper::DoReportRun()
 {
@@ -171,7 +171,7 @@ void RpcDumper::DoReportRun()
 
     for (;;) {
         fileChunks.clear();
-        RunDefaultProfileData(fileChunks);
+        // RunDefaultProfileData(fileChunks);
         size_t size = fileChunks.size();
         if (size == 0) {
             SetBufferEmptyEvent();
@@ -284,8 +284,8 @@ void RpcDumper::TimedTask()
 * @param [out] fileChunk: data build from message for store or send
 * @return : success return PROFILING_SUCCESS, failed return PROFILING_FAILED
 */
-int32_t RpcDumper::DumpData(std::vector<ReporterDataChunk> &message, SHARED_PTR_ALIA<FileChunkReq> fileChunk)
-{
+// int32_t RpcDumper::DumpData(std::vector<ReporterDataChunk> &message, SHARED_PTR_ALIA<FileChunkReq> fileChunk)
+// {
     // if (fileChunk == nullptr) {
     //     MSPROF_LOGE("fileChunk or dataPool is nullptr");
     //     return PROFILING_FAILED;
@@ -329,8 +329,8 @@ int32_t RpcDumper::DumpData(std::vector<ReporterDataChunk> &message, SHARED_PTR_
     // fileChunk->mutable_hdr()->set_job_ctx(jobCtx->ToString());
     // fileChunk->set_chunk(chunk);
     // fileChunk->set_chunksizeinbytes(chunkLen);
-    return PROFILING_SUCCESS;
-}
+//     return PROFILING_SUCCESS;
+// }
 
 int32_t RpcDumper::Dump(std::vector<SHARED_PTR_ALIA<ProfileFileChunk>> &message)
 {
@@ -344,9 +344,9 @@ int32_t RpcDumper::Dump(std::vector<SHARED_PTR_ALIA<ProfileFileChunk>> &message)
 * @param [in] messages: the vector saved the user datas to be write to local files
 * @return : success return PROFILING_SUCCESS, failed return PROFIING_FAILED
 */
-int32_t RpcDumper::Dump(std::vector<SHARED_PTR_ALIA<FileChunkReq>> &messages)
-{
-    int32_t ret = PROFILING_SUCCESS;
+// int32_t RpcDumper::Dump(std::vector<SHARED_PTR_ALIA<FileChunkReq>> &messages)
+// {
+//     int32_t ret = PROFILING_SUCCESS;
     // if (!(dataHandle_->IsReady()) && (messages.size() > 0)) {
     //     dataHandle_->TryToConnect();
     // }
@@ -374,7 +374,7 @@ int32_t RpcDumper::Dump(std::vector<SHARED_PTR_ALIA<FileChunkReq>> &messages)
     //             module_.c_str(), messages[i]->chunksizeinbytes());
     //     }
     // }
-    return ret;
-}
+//     return ret;
+// }
 }
 }
