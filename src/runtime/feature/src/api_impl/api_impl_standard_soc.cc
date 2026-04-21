@@ -134,9 +134,20 @@ rtError_t ApiImpl::UbDevQueryInfo(rtUbDevQueryCmd cmd, void * devInfo)
 
 rtError_t ApiImpl::GetDevResAddress(const rtDevResInfo * const resInfo, rtDevResAddrInfo * const addrInfo)
 {
-    UNUSED(resInfo);
-    UNUSED(addrInfo);
-    return RT_ERROR_FEATURE_NOT_SUPPORT;    
+    const Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    const Device * const dev = curCtx->Device_();
+    NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
+
+    uint64_t resAddr = 0U;
+    uint32_t resLen = 0U;
+    const rtError_t error = NpuDriver::GetDevResAddress(dev->Id_(), resInfo, &resAddr, &resLen);
+    if (error == RT_ERROR_NONE) {
+        *(addrInfo->resAddress) = resAddr;
+        *(addrInfo->len) = resLen;
+    }
+
+    return error;
 }
 
 rtError_t ApiImpl::ReleaseDevResAddress(rtDevResInfo * const resInfo)
