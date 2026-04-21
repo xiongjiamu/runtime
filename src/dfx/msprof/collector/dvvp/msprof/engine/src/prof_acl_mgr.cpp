@@ -61,12 +61,11 @@ using ProfSignalHandler = void (*)(int);
 // SIGINT信号处理：保存原始信号处理器，用于链式调用
 static ProfSignalHandler oldSigHandler = nullptr;
 
+namespace Msprofiler {
+namespace Api {
 // SIGINT信号处理：保存ProfAclMgr实例指针，供信号处理器调用清理函数
 // 使用std::atomic保证线程安全，防止竞态条件
 static std::atomic<ProfAclMgr*> profAclMgrObjPtr{nullptr};
-
-namespace Msprofiler {
-namespace Api {
 // callback of Device
 void DeviceResponse(int32_t devId)
 {
