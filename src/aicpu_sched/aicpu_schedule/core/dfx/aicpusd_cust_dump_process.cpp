@@ -19,7 +19,7 @@
 #include "aicpusd_interface_process.h"
 #include "type_def.h"
 #include "dump_task.h"
-#include "aicpusd_sqe_adapter.h"
+#include "ts_msg_adapter_common.h"
 
 namespace AicpuSchedule {
     namespace {
@@ -230,8 +230,8 @@ namespace AicpuSchedule {
         const uint32_t threadIndex = info->threadIndex;
         const uint32_t devId = deviceId_;
         const int32_t custPid = AicpuScheduleInterface::GetInstance().GetAicpuCustSdProcId();
-        if (FeatureCtrl::GetTsMsgVersion() == AicpuSqeAdapter::VERSION_1) {
-            streamId = AicpuSqeAdapter::INVALID_VALUE16;
+        if (FeatureCtrl::GetTsMsgVersion() == VERSION_1) {
+            streamId = INVALID_VALUE16;
         }
         aicpusd_info("begin cust data dump streamid:%u, taskid:%u, threadindex:%u, custpid:%d, ackStreamId:%d",
                      streamId, taskId, threadIndex, custPid, ackStreamId);

@@ -66,7 +66,6 @@ static void MOCK_DUMP()
     
 }
 
-
 TEST_F(MsgInfoMessageAdapterTEST, ProcessHWTSControlEventModelOperate) 
 {
     MOCK();
@@ -163,7 +162,7 @@ TEST_F(MsgInfoMessageAdapterTEST, ProcessHWTSControlDataDumpReport)
 
     info->u.ts_to_aicpu_normal_datadump.dump_type = 0;
     info->u.ts_to_aicpu_normal_datadump.dump_task_id = 8;
-    info->u.ts_to_aicpu_normal_datadump.dump_stream_id = UINT16_MAX;
+    info->u.ts_to_aicpu_normal_datadump.dump_stream_id = 8;
     info->u.ts_to_aicpu_normal_datadump.is_model = 0;
 
     MOCKER_CPP(static_cast<int32_t(OpDumpTaskManager::*)(TaskInfoExt &, const DumpFileName &)>(&OpDumpTaskManager::DumpOpInfo))
@@ -176,7 +175,7 @@ TEST_F(MsgInfoMessageAdapterTEST, ProcessHWTSControlDataDumpReport)
     expMsg_.cmd_type = TS_AICPU_NORMAL_DATADUMP_REPORT;
 
     expMsg_.u.aicpu_resp.result_code = 0;
-    expMsg_.u.aicpu_resp.stream_id = UINT16_MAX;
+    expMsg_.u.aicpu_resp.stream_id = 8;
     expMsg_.u.aicpu_resp.task_id = 8;
     expMsg_.u.aicpu_resp.reserved = 0;
     int ret = AicpuEventManager::GetInstance().ProcessHWTSControlEvent(eventInfo);
@@ -239,7 +238,7 @@ TEST_F(MsgInfoMessageAdapterTEST, ProcessHWTSControlDataDumpLoadInfoReport)
     info->u.ts_to_aicpu_datadump_info_load.task_id = 8;
     info->u.ts_to_aicpu_datadump_info_load.stream_id = 8;
 
-    MOCKER_CPP(static_cast<int32_t(OpDumpTaskManager::*)(const char_t * const, const uint32_t, AicpuSqeAdapter &)>(&OpDumpTaskManager::LoadOpMappingInfo))
+    MOCKER_CPP(static_cast<int32_t(OpDumpTaskManager::*)(const char_t * const, const uint32_t, TsMsgAdapter &)>(&OpDumpTaskManager::LoadOpMappingInfo))
         .stubs()
         .will(returnValue(0));
     MOCKER_CPP(GetAicpuRunMode)

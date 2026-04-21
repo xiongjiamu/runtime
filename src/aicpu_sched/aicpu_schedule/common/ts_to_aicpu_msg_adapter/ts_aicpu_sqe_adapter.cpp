@@ -335,7 +335,7 @@ void TsAicpuSqeAdapter::GetAicErrReportInfo(AicErrReportInfo& info)
 
 int32_t TsAicpuSqeAdapter::AicpuRecordResponseToTs(AicpuRecordInfo& info) 
 {
-    TsAicpuSqe aicpuSqe;
+    TsAicpuSqe aicpuSqe{};
     aicpuSqe.pid = static_cast<uint32_t>(AicpuDrvManager::GetInstance().GetHostPid());
     aicpuSqe.cmd_type = AICPU_RECORD;
     aicpuSqe.vf_id = static_cast<uint8_t>(AicpuDrvManager::GetInstance().GetVfId());

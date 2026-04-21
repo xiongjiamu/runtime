@@ -35,6 +35,17 @@ protected:
     }
 };
 
+inline unsigned int expHandleId_ = 0U;
+
+static int32_t SqetsDevSendMsgAsyncWithHandleStub(
+    unsigned int devId, unsigned int tsId, char* msg, unsigned int msgLen, unsigned handleId)
+{
+    TsAicpuSqe* ctrlMsg = reinterpret_cast<TsAicpuSqe*>(msg);
+    EXPECT_EQ(std::memcmp(ctrlMsg, &expSqe_, sizeof(TsAicpuSqe)), 0);
+    EXPECT_EQ(handleId, expHandleId_);
+    return AICPU_SCHEDULE_OK;
+}
+
 static void MOCK()
 {
     uint16_t version = 0;
@@ -180,6 +191,7 @@ TEST_F(SqeMessageAdapterTEST, ProcessHWTSControlDataDumpReport)
     info->u.ts_to_aicpu_datadump.task_id1 = UINT16_MAX;
     info->u.ts_to_aicpu_datadump.ack_stream_id = 8;
     info->u.ts_to_aicpu_datadump.ack_task_id = 8;
+    info->u.ts_to_aicpu_datadump.reserved[0] = 0x5A;
     expSqe_.pid = 1;
     expSqe_.vf_id = 2;
     expSqe_.tid = 3;
@@ -189,6 +201,9 @@ TEST_F(SqeMessageAdapterTEST, ProcessHWTSControlDataDumpReport)
     expSqe_.u.aicpu_dump_resp.cmd_type = AICPU_DATADUMP_REPORT;
     expSqe_.u.aicpu_dump_resp.stream_id = 8;
     expSqe_.u.aicpu_dump_resp.task_id = 8;
+    expSqe_.u.aicpu_dump_resp.reserved = 0x5A;
+    expHandleId_ = UINT16_MAX;
+    MOCKER(tsDevSendMsgAsync).stubs().will(invoke(SqetsDevSendMsgAsyncWithHandleStub));
     MOCKER_CPP(
         static_cast<int32_t (OpDumpTaskManager::*)(TaskInfoExt&, const DumpFileName&)>(&OpDumpTaskManager::DumpOpInfo))
         .stubs()
@@ -258,7 +273,7 @@ TEST_F(SqeMessageAdapterTEST, ProcessHWTSControlDataDumpLoadInfoReport)
     info->u.ts_to_aicpu_datadumploadinfo.stream_id = 8;
 
     MOCKER_CPP(
-        static_cast<int32_t (OpDumpTaskManager::*)(const char_t* const, const uint32_t, AicpuSqeAdapter&)>(
+        static_cast<int32_t (OpDumpTaskManager::*)(const char_t* const, const uint32_t, TsMsgAdapter&)>(
             &OpDumpTaskManager::LoadOpMappingInfo))
         .stubs()
         .will(returnValue(0));
@@ -323,11 +338,12 @@ TEST_F(SqeMessageAdapterTEST, ProcessHWTSControlFftsPlusDataDumpReport)
     info->ts_id = 4;
     info->cmd_type = AICPU_FFTS_PLUS_DATADUMP_REPORT;
 
-    info->u.ts_to_aicpu_ffts_plus_datadump.model_id = UINT16_MAX;
+    info->u.ts_to_aicpu_ffts_plus_datadump.model_id = 77;
     info->u.ts_to_aicpu_ffts_plus_datadump.stream_id = 8;
     info->u.ts_to_aicpu_ffts_plus_datadump.task_id = 8;
     info->u.ts_to_aicpu_ffts_plus_datadump.stream_id1 = UINT16_MAX;
     info->u.ts_to_aicpu_ffts_plus_datadump.task_id1 = UINT16_MAX;
+    info->u.ts_to_aicpu_ffts_plus_datadump.reserved[0] = 0x5A;
     expSqe_.pid = 1;
     expSqe_.vf_id = 2;
     expSqe_.tid = 3;
@@ -338,6 +354,51 @@ TEST_F(SqeMessageAdapterTEST, ProcessHWTSControlFftsPlusDataDumpReport)
     expSqe_.u.aicpu_dump_resp.cmd_type = AICPU_DATADUMP_REPORT;
     expSqe_.u.aicpu_dump_resp.task_id = 8;
     expSqe_.u.aicpu_dump_resp.stream_id = 8;
+    expSqe_.u.aicpu_dump_resp.reserved = 0x5A;
+    expHandleId_ = 77;
+    MOCKER(tsDevSendMsgAsync).stubs().will(invoke(SqetsDevSendMsgAsyncWithHandleStub));
+    MOCKER_CPP(
+        static_cast<int32_t (OpDumpTaskManager::*)(TaskInfoExt&, const DumpFileName&)>(&OpDumpTaskManager::DumpOpInfo))
+        .stubs()
+        .will(returnValue(0));
+
+    int ret = AicpuEventManager::GetInstance().ProcessHWTSControlEvent(eventInfo);
+    EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
+    ClearMsgAndSqe();
+}
+
+TEST_F(SqeMessageAdapterTEST, ProcessHWTSControlFftsPlusDataDumpReportUseId1)
+{
+    MOCK();
+    event_info eventInfo{};
+    eventInfo.priv.msg_len = sizeof(TsAicpuSqe);
+    TsAicpuSqe* info = reinterpret_cast<TsAicpuSqe*>(eventInfo.priv.msg);
+
+    info->pid = 1;
+    info->vf_id = 2;
+    info->tid = 3;
+    info->ts_id = 4;
+    info->cmd_type = AICPU_FFTS_PLUS_DATADUMP_REPORT;
+
+    info->u.ts_to_aicpu_ffts_plus_datadump.model_id = 78;
+    info->u.ts_to_aicpu_ffts_plus_datadump.stream_id = 8;
+    info->u.ts_to_aicpu_ffts_plus_datadump.task_id = 8;
+    info->u.ts_to_aicpu_ffts_plus_datadump.stream_id1 = 9;
+    info->u.ts_to_aicpu_ffts_plus_datadump.task_id1 = 10;
+    info->u.ts_to_aicpu_ffts_plus_datadump.reserved[0] = 0x6B;
+    expSqe_.pid = 1;
+    expSqe_.vf_id = 2;
+    expSqe_.tid = 3;
+    expSqe_.ts_id = 4;
+    expSqe_.cmd_type = AICPU_DATADUMP_RESPONSE;
+
+    expSqe_.u.aicpu_dump_resp.result_code = 0;
+    expSqe_.u.aicpu_dump_resp.cmd_type = AICPU_DATADUMP_REPORT;
+    expSqe_.u.aicpu_dump_resp.task_id = 10;
+    expSqe_.u.aicpu_dump_resp.stream_id = 9;
+    expSqe_.u.aicpu_dump_resp.reserved = 0x6B;
+    expHandleId_ = 78;
+    MOCKER(tsDevSendMsgAsync).stubs().will(invoke(SqetsDevSendMsgAsyncWithHandleStub));
     MOCKER_CPP(
         static_cast<int32_t (OpDumpTaskManager::*)(TaskInfoExt&, const DumpFileName&)>(&OpDumpTaskManager::DumpOpInfo))
         .stubs()

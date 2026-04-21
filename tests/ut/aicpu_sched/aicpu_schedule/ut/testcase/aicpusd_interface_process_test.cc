@@ -574,7 +574,7 @@ TEST_F(AICPUScheduleInterfaceTEST, ProcessDumpDataEvent_failed1)
     MOCKER(tsDevSendMsgAsync)
         .stubs()
         .will(returnValue(10));
-    AicpuSqeAdapter ada(ctrlMsg, 0U);
+    TsAicpuSqeAdapter ada(ctrlMsg);
     int32_t ret = AicpuEventProcess::GetInstance().ProcessDumpDataEvent(ada);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_INNER_ERROR);
 }
@@ -593,10 +593,10 @@ TEST_F(AICPUScheduleInterfaceTEST, ProcessLoadOpMappingEvent_failed1)
     MOCKER_CPP(&OpDumpTaskManager::LoadOpMappingInfo,int32_t(OpDumpTaskManager::*)(const char_t * const, const uint32_t))
             .stubs()
             .will(returnValue(0));
-    MOCKER_CPP(&OpDumpTaskManager::LoadOpMappingInfo,int32_t(OpDumpTaskManager::*)(const char_t * const, const uint32_t, AicpuSqeAdapter &))
+    MOCKER_CPP(&OpDumpTaskManager::LoadOpMappingInfo,int32_t(OpDumpTaskManager::*)(const char_t * const, const uint32_t, TsMsgAdapter &))
             .stubs()
             .will(returnValue(0));
-    AicpuSqeAdapter ada(ctrlMsg, 0U);
+    TsAicpuSqeAdapter ada(ctrlMsg);
     int32_t ret = AicpuEventProcess::GetInstance().ProcessLoadOpMappingEvent(ada);
     EXPECT_EQ(ret, 0);
 }

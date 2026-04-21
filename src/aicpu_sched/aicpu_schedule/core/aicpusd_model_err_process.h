@@ -16,7 +16,8 @@
 #include "aicpusd_common.h"
 #include "aicpusd_util.h"
 #include "aicpu_sched/common/aicpu_task_struct.h"
-#include "aicpusd_sqe_adapter.h"
+#include "ts_msg_adapter.h"
+#include "ts_msg_adapter_common.h"
 
 namespace AicpuSchedule {
 #pragma pack(push, 1)
@@ -60,7 +61,7 @@ namespace AicpuSchedule {
         * @brief Aicore OP log process.
         * @param [in] info : the information of aicore stream ops.
         */
-        void RecordAicoreOpErrLog(const AicpuSqeAdapter::AicpuTaskReportInfo &info, AicpuSqeAdapter &aicpuSqeAdapter);
+        void RecordAicoreOpErrLog(const AicpuTaskReportInfo &info, TsMsgAdapter &aicpuSqeAdapter);
 
         /**
         * @ingroup RecordAicpuOpErrLog
@@ -141,10 +142,10 @@ namespace AicpuSchedule {
         /**
         * @ingroup ReportErrLog
         * @brief report an ERR log to TS.
-        * @param [in] reportInfo : the error info report to TS. AicpuSqeAdapter: aicpu sqe adapter.
+        * @param [in] reportInfo : the error info report to TS. TsMsgAdapter: ts message adapter.
         * @return AICPU_SCHEDULE_OK: success, other: error code
         */
-        uint32_t ReportErrLog(const ErrLogRptInfo &reportInfo, AicpuSqeAdapter &aicpuSqeAdapterPtr) const;
+        uint32_t ReportErrLog(const ErrLogRptInfo &reportInfo, TsMsgAdapter &aicpuSqeAdapterPtr) const;
 
         /**
         * @ingroup ReportErrLog
