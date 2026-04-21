@@ -22,14 +22,14 @@ set(hdcCpp
 
 ####################### libascend_devprof.so #########################
 
-if (PRODUCT)
-if (${PRODUCT} STREQUAL "ascend310Brc" OR
-    ${PRODUCT} STREQUAL "ascend310Brcesl" OR
-    ${PRODUCT} STREQUAL "helper310p" OR
-    ${PRODUCT} STREQUAL "ascend610" OR
-    ${PRODUCT} STREQUAL "ascend610Lite" OR
-    ${PRODUCT} STREQUAL "ascend610Liteesl" OR
-    ${PRODUCT} STREQUAL "as31xm1")
+# if (PRODUCT)
+# if (${PRODUCT} STREQUAL "ascend310Brc" OR
+#     ${PRODUCT} STREQUAL "ascend310Brcesl" OR
+#     ${PRODUCT} STREQUAL "helper310p" OR
+#     ${PRODUCT} STREQUAL "ascend610" OR
+#     ${PRODUCT} STREQUAL "ascend610Lite" OR
+#     ${PRODUCT} STREQUAL "ascend610Liteesl" OR
+#     ${PRODUCT} STREQUAL "as31xm1")
 
 set(msprofCpp
     ../common/src/receive_data.cpp
@@ -173,44 +173,44 @@ target_link_libraries(ascend_devprof PRIVATE
     $<$<STREQUAL:${TARGET_SYSTEM_NAME},Android>:log>
 )
 
-add_dependencies(ascend_devprof profiler_proto)
+# add_dependencies(ascend_devprof profiler_proto)
 
-else()
+# else()
 
-    add_library(ascend_devprof SHARED
-        ../devprof/src/devprof_api.cpp
-    )
+#     add_library(ascend_devprof SHARED
+#         ../devprof/src/devprof_api.cpp
+#     )
 
-    target_include_directories(ascend_devprof PRIVATE
-        ../devprof/include
-        ../../common
-        ../../common/logger
-        ../../common/errno
-    )
+#     target_include_directories(ascend_devprof PRIVATE
+#         ../devprof/include
+#         ../../common
+#         ../../common/logger
+#         ../../common/errno
+#     )
 
-    target_compile_options(ascend_devprof PRIVATE
-        -fPIC
-        -fstack-protector-all
-        -fvisibility-inlines-hidden
-        -fno-strict-aliasing
-        -fno-common
-        -Wfloat-equal
-        -Wextra
-        -Wall
-    )
-    target_compile_definitions(ascend_devprof PRIVATE
-        MSPROF_LIB
-        google=ascend_private
-        EP_MODE
-    )
-    target_link_libraries(ascend_devprof PRIVATE
-        $<BUILD_INTERFACE:intf_pub>
-        $<BUILD_INTERFACE:slog_headers>
-        $<BUILD_INTERFACE:msprof_headers>
-        unified_dlog
-    )
+#     target_compile_options(ascend_devprof PRIVATE
+#         -fPIC
+#         -fstack-protector-all
+#         -fvisibility-inlines-hidden
+#         -fno-strict-aliasing
+#         -fno-common
+#         -Wfloat-equal
+#         -Wextra
+#         -Wall
+#     )
+#     target_compile_definitions(ascend_devprof PRIVATE
+#         MSPROF_LIB
+#         google=ascend_private
+#         EP_MODE
+#     )
+#     target_link_libraries(ascend_devprof PRIVATE
+#         $<BUILD_INTERFACE:intf_pub>
+#         $<BUILD_INTERFACE:slog_headers>
+#         $<BUILD_INTERFACE:msprof_headers>
+#         unified_dlog
+#     )
 
-endif()
+# endif()
     
 target_link_options(ascend_devprof PRIVATE
     -Wl,-z,relro,-z,now,-z,noexecstack
@@ -227,5 +227,5 @@ set_target_properties(ascend_devprof
 install(TARGETS ascend_devprof OPTIONAL
     LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR}
 )
-endif()
+# endif()
 ####################### libascend_devprof.so ###########################
