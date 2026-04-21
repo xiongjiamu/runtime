@@ -10,7 +10,7 @@
 #include "hdc_sender.h"
 #include "config/config.h"
 #include "errno/error_code.h"
-#include "message/codec.h"
+// #include "message/codec.h"
 #include "utils/utils.h"
 
 namespace analysis {

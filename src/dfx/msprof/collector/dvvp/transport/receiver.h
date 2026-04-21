@@ -10,7 +10,7 @@
 #ifndef ANALYSIS_DVVP_DEVICE_RECEIVER_H
 #define ANALYSIS_DVVP_DEVICE_RECEIVER_H
 
-#include "message/codec.h"
+// #include "message/codec.h"
 #include "message/dispatcher.h"
 #include "prof_msg_handler.h"
 #include "prof_job_handler.h"
@@ -29,7 +29,7 @@ public:
     int32_t Init(int32_t devId);
     int32_t Uinit();
     const SHARED_PTR_ALIA<analysis::dvvp::transport::AdxTransport> GetTransport();
-    int32_t SendMessage(SHARED_PTR_ALIA<google::protobuf::Message> message);
+    // int32_t SendMessage(SHARED_PTR_ALIA<google::protobuf::Message> message);
     void SetDevIdOnHost(int32_t devIdOnHost);
 protected:
     void Run(const struct error_message::Context &errorContext);

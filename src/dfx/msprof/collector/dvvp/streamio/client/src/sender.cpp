@@ -10,13 +10,13 @@
 #include "sender.h"
 #include "config/config.h"
 #include "errno/error_code.h"
-#include "message/codec.h"
+// #include "message/codec.h"
 #include "message/prof_params.h"
 #include "securec.h"
 
-#include "proto/profiler.pb.h"
+// #include "proto/profiler.pb.h"
 
-using namespace analysis::dvvp::proto;
+// using namespace analysis::dvvp::proto;
 
 namespace analysis {
 namespace dvvp {
@@ -287,45 +287,45 @@ int32_t Sender::SendData(CONST_CHAR_PTR buffer, int32_t size)
 
 SHARED_PTR_ALIA<std::string> Sender::EncodeData(SHARED_PTR_ALIA<File> file) const
 {
-    SHARED_PTR_ALIA<FileChunkReq> fileChunk;
-    MSVP_MAKE_SHARED0(fileChunk, FileChunkReq, return nullptr);
+    // SHARED_PTR_ALIA<FileChunkReq> fileChunk;
+    // MSVP_MAKE_SHARED0(fileChunk, FileChunkReq, return nullptr);
 
-    if (file != nullptr) {
-        auto chunk = file->GetChunk();
+    // if (file != nullptr) {
+    //     auto chunk = file->GetChunk();
 
-        // fill the jobCtxJson
-        fileChunk->mutable_hdr()->set_job_ctx(file->GetJobCtx());
-        fileChunk->set_filename(file->GetModule());
-        fileChunk->set_offset(-1);
-        fileChunk->set_chunksizeinbytes(chunk->GetUsedSize());
-        fileChunk->set_datamodule(file->GetChunkDataModule());
-        fileChunk->set_needack(false);
-        if (chunk->GetUsedSize() == 0) {
-            fileChunk->set_islastchunk(true);
-        } else {
-            fileChunk->set_islastchunk(false);
-            fileChunk->set_chunk((UNSIGNED_CHAR_PTR)chunk->GetBuffer(), chunk->GetUsedSize());
-            fileChunk->set_tag(file->GetTag());
-            fileChunk->set_chunkstarttime(file->GetChunkStartTime());
-            fileChunk->set_chunkendtime(file->GetChunkEndTime());
-        }
-    }
+    //     // fill the jobCtxJson
+    //     fileChunk->mutable_hdr()->set_job_ctx(file->GetJobCtx());
+    //     fileChunk->set_filename(file->GetModule());
+    //     fileChunk->set_offset(-1);
+    //     fileChunk->set_chunksizeinbytes(chunk->GetUsedSize());
+    //     fileChunk->set_datamodule(file->GetChunkDataModule());
+    //     fileChunk->set_needack(false);
+    //     if (chunk->GetUsedSize() == 0) {
+    //         fileChunk->set_islastchunk(true);
+    //     } else {
+    //         fileChunk->set_islastchunk(false);
+    //         fileChunk->set_chunk((UNSIGNED_CHAR_PTR)chunk->GetBuffer(), chunk->GetUsedSize());
+    //         fileChunk->set_tag(file->GetTag());
+    //         fileChunk->set_chunkstarttime(file->GetChunkStartTime());
+    //         fileChunk->set_chunkendtime(file->GetChunkEndTime());
+    //     }
+    // }
 
-    return analysis::dvvp::message::EncodeMessageShared(fileChunk);
+    // return analysis::dvvp::message::EncodeMessageShared(fileChunk);
 }
 
 void Sender::ExecuteStreamMode(SHARED_PTR_ALIA<File> file)
 {
-    auto encode = EncodeData(file);
-    FUNRET_CHECK_EXPR_ACTION(encode == nullptr, return, "[Sender::ExecuteStreamMode] Failed to encode data, "
-        "fileName: %s", file->GetFileName().c_str());
-    const int32_t currentSize = encode->size();
-    MSPROF_LOGD("[Sender::ExecuteStreamMode] fileName = %s", file->GetFileName().c_str());
-    const int32_t ret = SendData(encode->c_str(), currentSize);
-    if (ret < currentSize) {
-        MSPROF_LOGE("[%s] send data size = %u", engineName_.c_str(), ret);
-        return;
-    }
+    // auto encode = EncodeData(file);
+    // FUNRET_CHECK_EXPR_ACTION(encode == nullptr, return, "[Sender::ExecuteStreamMode] Failed to encode data, "
+    //     "fileName: %s", file->GetFileName().c_str());
+    // const int32_t currentSize = encode->size();
+    // MSPROF_LOGD("[Sender::ExecuteStreamMode] fileName = %s", file->GetFileName().c_str());
+    // const int32_t ret = SendData(encode->c_str(), currentSize);
+    // if (ret < currentSize) {
+    //     MSPROF_LOGE("[%s] send data size = %u", engineName_.c_str(), ret);
+    //     return;
+    // }
 }
 
 void Sender::ExecuteFileMode(SHARED_PTR_ALIA<File> file)

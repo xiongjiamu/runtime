@@ -415,7 +415,6 @@ target_link_libraries(profimpl_share_device PRIVATE
     unified_dlog
     mmpa
     ascend_hal_stub
-    ascend_protobuf_static
 )
  
 install(TARGETS profimpl_share_device OPTIONAL
