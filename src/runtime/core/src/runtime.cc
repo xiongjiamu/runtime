@@ -5724,7 +5724,6 @@ void Runtime::ReportRasRun(void)
             static_cast<int32_t>(GetChipType()));
         return;
     }
-
     GlobalStateManager::GetInstance().IncBackgroundThreadCount(__func__);
     while (hbmRasThreadRunFlag_ && !isExiting_ && threadGuard_->GetMonitorStatus()) {
         GlobalStateManager::GetInstance().BackgroundThreadWaitIfLocked(__func__);
@@ -5734,10 +5733,35 @@ void Runtime::ReportRasRun(void)
         if (pageFaultSupportFlag_) {
             ReportPageFaultProc();
         }
+        ReportUBRasProc();
         (void)mmSleep(10U); // 每10ms进行一次检测
     }
     GlobalStateManager::GetInstance().DecBackgroundThreadCount(__func__);
     RT_LOG(RT_LOG_EVENT, "Report ras thread exits normally!");
+}
+
+void Runtime::ReportUBRasProc()
+{
+    std::vector<uint32_t> eventIds = {UB_REMOTE_DATA_EXCEPTION, UB_NETWORK_TIMEOUT, UB_REMOTE_CONFIGURATION_ERROR, UB_LOCAL_CONFIGURATION_ERROR};
+    for (const auto& eventId : eventIds) {
+        rtDmsEventFilter filter;
+        filter.filterFlag = static_cast<uint64_t>(RT_DSM_EVENT_FILTER_FLAG_PID) |
+                            static_cast<uint64_t>(RT_DSM_EVENT_FILTER_FLAG_EVENT_ID);
+        filter.eventId = eventId;
+        rtDmsFaultEvent dmsEvent;
+        rtError_t error = NpuDriver::ReadFaultEvent(-1, READ_FAULT_EVENT_TIMEOUT, &filter, &dmsEvent);
+        if (error == RT_ERROR_NONE && dmsEvent.eventId == filter.eventId) {
+            Device* dev = GetDevice(dmsEvent.deviceId, 0U);
+            if (dev != nullptr && !dev->IsDeviceRelease()) {
+                dev->AddRasEventId(dmsEvent.eventId);
+            }
+        } else {
+            Device* dev = GetDevice(dmsEvent.deviceId, 0U);
+            if (dev != nullptr && !dev->IsDeviceRelease()) {
+                dev->RemoveRasEventId(filter.eventId);
+            }
+        }
+    }
 }
 
 void Runtime::ProcHBMRas(const uint32_t devId)
