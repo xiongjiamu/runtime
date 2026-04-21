@@ -100,7 +100,7 @@
 
 1. **安装CANN toolkit包**
 
-    单击[下载链接](https://ascend.devcloud.huaweicloud.com/cann/run/software/8.5.0-beta.1)，根据实际环境架构，获取对应的`Ascend-cann-toolkit_${cann_version}_linux-${arch}.run`包。
+    单击[下载链接](https://ascend.devcloud.huaweicloud.com/artifactory/cann-run/software/)，根据实际环境架构和[release仓库](https://gitcode.com/cann/release-management)中的版本说明，获取对应的`Ascend-cann-toolkit_${cann_version}_linux-${arch}.run`包。
 
     ```bash
     # 确保安装包具有可执行权限
@@ -120,7 +120,7 @@
     # 默认路径安装，以root用户为例（非root用户，将/usr/local替换为${HOME}）  
     source /usr/local/Ascend/cann/set_env.sh
     # 指定路径安装
-    # source ${install_path}/cann/set_env.sh
+    source ${install_path}/cann/set_env.sh
     ```
 
 3. **下载源码**
@@ -157,7 +157,7 @@ Runtime在编译时，依赖的第三方开源软件列表如下：
 | openssl | 3.0.9 | [openssl-openssl-3.0.9.tar.gz](https://gitcode.com/cann-src-third-party/openssl/releases/download/openssl-3.0.9/openssl-openssl-3.0.9.tar.gz) |
 | protobuf | 25.1 | [protobuf-25.1.tar.gz](https://gitcode.com/cann-src-third-party/protobuf/releases/download/v25.1/protobuf-25.1.tar.gz) |
 | makeself | 2.5.0 | [makeself-release-2.5.0-patch1.tar.gz](https://gitcode.com/cann-src-third-party/makeself/releases/download/release-2.5.0-patch1.0/makeself-release-2.5.0-patch1.tar.gz) |
-| cann-cmake | master-001 | [cmake-master-001.tar.gz](https://cann-3rd.obs.cn-north-4.myhuaweicloud.com/cmake/cmake-master-001.tar.gz) |
+| cann-cmake | master-002 | [cmake-master-002.tar.gz](https://cann-3rd.obs.cn-north-4.myhuaweicloud.com/cmake/cmake-master-002.tar.gz) |
 
 > [!NOTE]注意
 > 如果您从其他地址下载，请确保版本号一致。

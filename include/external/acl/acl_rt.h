@@ -77,6 +77,10 @@ extern "C" {
 #define ACL_HOST_REG_READONLY 0x8UL    // Register as read-only memory
 #define ACL_HOST_REG_PINNED   0x10000000UL  // Pin memory to prevent swapping
 
+// flags for aclmdlRIDebugJsonPrint
+#define ACL_MDLRI_DEBUG_JSON_PRINT_SUMMARY 0x0UL
+#define ACL_MDLRI_DEBUG_JSON_PRINT_VERBOSE 0x1UL
+
 #define ACL_RT_MAX_RECORD_PA_NUM_PER_DEV 20U
 
 #define ACL_IPC_EVENT_HANDLE_SIZE 64U
@@ -825,6 +829,7 @@ typedef int32_t (*aclrtDeviceTaskAbortCallback)(int32_t deviceId, aclrtDeviceTas
 typedef enum {
     ACL_FUNC_ATTR_KERNEL_TYPE = 1,
     ACL_FUNC_ATTR_KERNEL_RATIO = 2,
+    ACL_FUNC_ATTR_KERNEL_SCHED_MODE = 3,
 } aclrtFuncAttribute;
 
 typedef enum {
@@ -4364,7 +4369,7 @@ ACL_FUNC_VISIBILITY aclError aclmdlRIDebugPrint(aclmdlRI modelRI);
  * @brief print model information
  * @param modelRI [IN] model runtime instance
  * @param path [IN] json file path
- * @param flags [IN] reserve
+ * @param flags [IN] flags for print mode
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
@@ -5202,6 +5207,20 @@ ACL_FUNC_VISIBILITY aclError aclrtCacheLastTaskOpInfo(const void * const infoPtr
 
 /**
  * @ingroup AscendCL
+ * @brief cache extended info for the last task for debugging
+ *
+ * @param [in]  extendInfoPtr  pointer to the extended task information buffer
+ * @param [in]  infoSize       size of the buffer
+ *
+ * @note At most 4096 bytes are cached. If infoSize is greater than 4096, only the first 4096 bytes are used.
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure.
+ */
+ACL_FUNC_VISIBILITY aclError aclrtCacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize);
+
+/**
+ * @ingroup AscendCL
  * @brief get function attribute by attribute type.
  *
  * @param [in]  funcHandle function handle
@@ -5356,4 +5375,3 @@ ACL_FUNC_VISIBILITY aclError aclrtMemManagedPrefetchBatchAsync(const void** ptrs
 #endif
 
 #endif // INC_EXTERNAL_ACL_ACL_RT_H_
-

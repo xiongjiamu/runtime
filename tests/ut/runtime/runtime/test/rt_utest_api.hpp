@@ -24,6 +24,7 @@
 #include <cstdlib>
 #include <cstring>
 #include "runtime.hpp"
+#include "profiling_task.h"
 #include "api.hpp"
 #include "api_mbuf.hpp"
 #include "api_impl.hpp"
@@ -32,6 +33,7 @@
 #include "api_soma.hpp"
 #include "api_impl_soma.hpp"
 #include "program.hpp"
+#include "rt_unwrap.h"
 #include "context.hpp"
 #include "raw_device.hpp"
 #include "logger.hpp"

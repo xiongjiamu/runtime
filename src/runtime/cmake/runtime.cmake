@@ -25,12 +25,17 @@ set(libruntime_v100_task_src_files
     ${RUNTIME_CORE_DIR}/src/task/task_info/davinci_kernel_task.cc
     ${RUNTIME_FEATURE_DIR}/ffts/davinci_kernel_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/event_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/memory_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/memory/memory_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/memory/memory_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/reduce_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_label_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_stream_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/profiling_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/dump_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_stream_task_v100.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_label_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_label_task_v100.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/profiling/profiling_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/profiling/profiling_task_v100.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/dump/dump_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/dump/dump_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/stream/stream_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/stream/stream_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_execute_time.cc
@@ -53,7 +58,6 @@ set(libruntime_v100_task_src_files
     ${RUNTIME_CORE_DIR}/src/task/v100/davinci_task.cc
     ${RUNTIME_CORE_DIR}/src/task/v100/task_proc_func_register_xpu.cc
     ${RUNTIME_CORE_DIR}/src/task/v100/task_checker.cc
-    ${RUNTIME_CORE_DIR}/src/task/v100/memory_task.cc
     ${RUNTIME_CORE_DIR}/src/task/v100/memory_corruption_checker.cc
 )
 
@@ -69,6 +73,7 @@ set(libruntime_api_src_files
     ${RUNTIME_DIR}/src/runtime/api/api_c_event.cc
     ${RUNTIME_DIR}/src/runtime/api/api_c_mbuf.cc
     ${RUNTIME_DIR}/src/runtime/api/inner.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_handle_guard.cc
     ${RUNTIME_DIR}/src/runtime/api/api_global_err.cc
     ${RUNTIME_DIR}/src/runtime/api/api_c_soc.cc
 )
@@ -90,6 +95,7 @@ set(common_src_files
     ${RUNTIME_CORE_DIR}/src/common/rt_log.cc
     ${RUNTIME_CORE_DIR}/src/common/dev_info_manage.cc
     ${RUNTIME_CORE_DIR}/src/common/global_state_manager.cc
+    ${RUNTIME_CORE_DIR}/src/common/runtime_handle_guard.cc
     ${RUNTIME_CORE_DIR}/src/common/register_memory.cc
 )
 
@@ -412,7 +418,6 @@ macro(add_runtime_common_library target_name)
     )
 
     target_compile_definitions(${target_name} PRIVATE
-        LOG_CPP
         -DSTATIC_RT_LIB=0
         -DRUNTIME_API=0
     )
@@ -496,7 +501,6 @@ macro(add_runtime_api_library target_name)
     )
 
     target_compile_definitions(${target_name} PRIVATE
-        LOG_CPP
         -DSTATIC_RT_LIB=0  # set 1 when not split so
         -DRUNTIME_API=1  # set 1 when split so and in libruntime.so
     )
@@ -596,7 +600,6 @@ macro(add_runtime_v100_library target_name)
     )
 
     target_compile_definitions(${target_name} PRIVATE
-        LOG_CPP
         -DSTATIC_RT_LIB=0
         -DRUNTIME_API=0
     )
