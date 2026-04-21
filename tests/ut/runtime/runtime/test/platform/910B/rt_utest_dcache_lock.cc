@@ -555,7 +555,7 @@ TEST_F(CloudV2DcacheLockFillFftsMixSqeForDavinciTaskTest, FillFftsMixSqeForDavin
 
     ElfProgram program(0);
     program.isDcacheLockOp_ = true;
-    Kernel kernel(NULL, "", 355, &program, 10);
+    Kernel kernel("", 355, &program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
 
     TaskInfo taskInfo = {};
     taskInfo.type = TS_TASK_TYPE_FFTS_PLUS;
