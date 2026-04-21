@@ -508,8 +508,8 @@ rtError_t CaptureModel::BuildSqCq(Stream * const exeStream)
     }
 
     sqCqArray_ = new (std::nothrow) rtDeviceSqCqInfo_t[streamNum];
-    COND_RETURN_ERROR(sqCqArray_ == nullptr, RT_ERROR_STREAM_NEW,
-        "new sq cq array failed, sqNum=%u", streamNum);
+    COND_RETURN_AND_MSG_OUTER(sqCqArray_ == nullptr, RT_ERROR_STREAM_NEW, ErrorCode::EE1013, 
+        std::to_string(sizeof(rtDeviceSqCqInfo_t) * streamNum));
 
     rtError_t error = AllocSqCqProc(streamNum);
     ERROR_PROC_RETURN_MSG_INNER(error, DELETE_A(sqCqArray_);,
@@ -628,8 +628,7 @@ rtError_t CaptureModel::BindSqCq(void)
 
     if (switchInfo_ == nullptr) {
         switchInfo_ = new (std::nothrow) struct sq_switch_stream_info[sqCqNum_]();
-        COND_RETURN_ERROR(switchInfo_ == nullptr, RT_ERROR_STREAM_NEW,
-            "new sq switch info failed, sqNum=%u", sqCqNum_);
+        COND_RETURN_AND_MSG_OUTER(switchInfo_ == nullptr, RT_ERROR_STREAM_NEW, ErrorCode::EE1013, std::to_string(sizeof(sq_switch_stream_info) * sqCqNum_));
     }
 
     /* bind sq to stream */
@@ -829,7 +828,7 @@ rtError_t CaptureModel::SetShapeInfo(const Stream* const stm, const uint32_t tas
     const size_t totalSize = MS_PROF_SHAPE_INFO_SIZE + MS_PROF_SHAPE_HEADER_SIZE + infoSize;
     auto rawMemPtr = std::make_unique<uint8_t []>(totalSize);
     if (unlikely(rawMemPtr == nullptr)) {
-        RT_LOG(RT_LOG_ERROR, "New memory failed, stream_id=%d, task_id=%u.", stm->Id_(), taskId);
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1013, std::to_string(totalSize));
         return RT_ERROR_MEMORY_ALLOCATION;
     }
     MsprofShapeInfo *shapeInfo = RtPtrToPtr<MsprofShapeInfo *, uint8_t *>(rawMemPtr.get());
