@@ -4763,8 +4763,8 @@ TEST_F(UbStreamTest, LaunchKernel_HostApi)
     launchConfig.numAttrs = 2;
     launchConfig.attrs = attrs;
 
-    Kernel* kernel = reinterpret_cast<Kernel *>(func_handle);
-    kernel->SetKernelType_(Program::MACH_AI_VECTOR);
+Kernel* kernel = reinterpret_cast<Kernel *>(func_handle);
+    kernel->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
     kernel->SetKernelVfType_(static_cast<uint32_t>(AivTypeFlag::AIV_TYPE_SIMT_VF_ONLY));
 
     TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream)->taskResMang_));
@@ -5024,7 +5024,7 @@ TEST_F(UbStreamTest1, AIC_SQE)
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
     InitByStream(&task, (Stream *)stream_);
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
 
     rtDavidSqe_t sqe = {};
@@ -5042,7 +5042,7 @@ TEST_F(UbStreamTest1, AIV_SQE)
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
     InitByStream(&task, (Stream *)stream_);
-    AicTaskInit(&task, Program::MACH_AI_VECTOR, 1, 1, nullptr);
+AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AIVEC);
 
     rtDavidSqe_t sqe = {};
@@ -5057,9 +5057,10 @@ TEST_F(UbStreamTest1, MIX_AIC_SQE)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel(stubName, 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     TaskInfo task = {};
     void * args[] = {nullptr, nullptr, nullptr, nullptr};
@@ -5067,7 +5068,7 @@ TEST_F(UbStreamTest1, MIX_AIC_SQE)
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
     InitByStream(&task, (Stream *)stream_);
-    AicTaskInit(&task, Program::MACH_AI_VECTOR, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AIVEC);
     task.u.aicTaskInfo.kernel = kernel;
     task.u.aicTaskInfo.kernel->mixType_ = MIX_AIC;
@@ -5085,9 +5086,10 @@ TEST_F(UbStreamTest1, MIX_AIV_SQE)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel(stubName, 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     TaskInfo task = {};
     void * args[] = {nullptr, nullptr, nullptr, nullptr};
@@ -5095,7 +5097,7 @@ TEST_F(UbStreamTest1, MIX_AIV_SQE)
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
     InitByStream(&task, (Stream *)stream_);
-    AicTaskInit(&task, Program::MACH_AI_VECTOR, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AIVEC);
     task.u.aicTaskInfo.kernel = kernel;
     task.u.aicTaskInfo.kernel->mixType_ = MIX_AIV;
@@ -5113,9 +5115,10 @@ TEST_F(UbStreamTest1, MIX_AIC_AIV_MAIN_AIC_SQE)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel(stubName, 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     TaskInfo task = {};
     void * args[] = {nullptr, nullptr, nullptr, nullptr};
@@ -5123,7 +5126,7 @@ TEST_F(UbStreamTest1, MIX_AIC_AIV_MAIN_AIC_SQE)
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
     InitByStream(&task, (Stream *)stream_);
-    AicTaskInit(&task, Program::MACH_AI_VECTOR, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AIVEC);
     task.u.aicTaskInfo.kernel = kernel;
     task.u.aicTaskInfo.kernel->mixType_ = MIX_AIC_AIV_MAIN_AIC;
@@ -5195,7 +5198,7 @@ TEST_F(UbStreamTest1, DieFriendly_SQE)
     launchTaskCfg.blockDim = 1U;
     launchTaskCfg.Group.groupDim = 2U;
     launchTaskCfg.Group.groupBlockDim = 3U;
-    AicTaskInitV2(&task, Program::MACH_AI_CORE, launchTaskCfg.blockDim, 1, &launchTaskCfg);
+AicTaskInitV2(&task, RT_KERNEL_ATTR_TYPE_AICORE, launchTaskCfg.blockDim, 1, &launchTaskCfg);
     rtDavidSqe_t sqe = {};
     uint64_t sqBaseAddr = 0U;
     ToConstructDavidSqe(&task, &sqe, sqBaseAddr);
@@ -5206,7 +5209,7 @@ TEST_F(UbStreamTest1, DieFriendly_SQE)
 
     launchTaskCfg.blockDim = 4U;
     launchTaskCfg.Group.groupDim = 0U;
-    AicTaskInitV2(&task, Program::MACH_AI_CORE, launchTaskCfg.blockDim, 1, &launchTaskCfg);
+    AicTaskInitV2(&task, RT_KERNEL_ATTR_TYPE_AICORE, launchTaskCfg.blockDim, 1, &launchTaskCfg);
     ToConstructDavidSqe(&task, &sqe, sqBaseAddr);
     EXPECT_EQ(sqe.aicAivSqe.header.blockDim, 4);
     EXPECT_EQ(sqe.aicAivSqe.groupDim, 2);
@@ -5220,9 +5223,10 @@ TEST_F(UbStreamTest1, PiMix_SQE)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel(stubName, 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     TaskInfo task = {};
     AicTaskInfo *aicTaskInfo = &(task.u.aicTaskInfo);
@@ -5232,7 +5236,7 @@ TEST_F(UbStreamTest1, PiMix_SQE)
     launchTaskCfg.blockDim = 1U;
     launchTaskCfg.Group.groupDim = 2U;
     launchTaskCfg.Group.groupBlockDim = 3U;
-    AicTaskInitV2(&task, Program::MACH_AI_CORE, launchTaskCfg.blockDim, 1, &launchTaskCfg);
+    AicTaskInitV2(&task, RT_KERNEL_ATTR_TYPE_AICORE, launchTaskCfg.blockDim, 1, &launchTaskCfg);
     aicTaskInfo->kernel = kernel;
     aicTaskInfo->kernel->SetMixType(MIX_AIC_AIV_MAIN_AIC);
     aicTaskInfo->kernel->taskRation_ = 2;
@@ -5247,8 +5251,8 @@ TEST_F(UbStreamTest1, PiMix_SQE)
     EXPECT_EQ(sqe.aicAivSqe.piMix, 1);
     EXPECT_EQ(sqe.aicAivSqe.loose, 1);
 
-    aicTaskInfo->kernel->taskRation_ = 2;
-    AicTaskInitV2(&task, Program::MACH_AI_CORE, launchTaskCfg.blockDim, 1, &launchTaskCfg);
+aicTaskInfo->kernel->taskRation_ = 2;
+    AicTaskInitV2(&task, RT_KERNEL_ATTR_TYPE_AICORE, launchTaskCfg.blockDim, 1, &launchTaskCfg);
     aicTaskInfo->kernel->SetMixType(NO_MIX);
     ToConstructDavidSqe(&task, &sqe, sqBaseAddr);
     EXPECT_EQ(sqe.aicAivSqe.piMix, 0);
@@ -9912,10 +9916,10 @@ TEST_F(UbStreamTestLite, LaunchKernel_HostApi_Lite)
     launchConfig.numAttrs = RT_LAUNCH_ATTRIBUTE_MAX;
     launchConfig.attrs = attrs;
 
-    Kernel* kernel = reinterpret_cast<Kernel *>(func_handle);
+Kernel* kernel = reinterpret_cast<Kernel *>(func_handle);
     kernel->SetKernelVfType_(static_cast<uint32_t>(AivTypeFlag::AIV_TYPE_SIMT_VF_ONLY));
     kernel->SetShareMemSize_(2048);
-    kernel->SetKernelType_(Program::MACH_AI_VECTOR);
+    kernel->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
 
     attrs[1].id = RT_LAUNCH_ATTRIBUTE_DYN_UBUF_SIZE;
     attrs[1].value.dynUBufSize = 256U * 1024U;
@@ -13997,12 +14001,13 @@ TEST_F(UbStreamTest3, fusion_launch_api_test_ub_stream_error)
     TaskResManageDavid *taskResMng = ((TaskResManageDavid *)(static_cast<Stream *>(stream)->taskResMang_));
     error = taskResMng->AllocTaskInfoAndPos(2U, pos, &pTask);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    const void *stubFunc = (void *)0x02;
+const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel(stubName, 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
     pTask->stream = (Stream *)stream;
     pTask->isUpdateSinkSqe = 1U;
     pTask->u.fusionKernelTask.sqeLen = 2U;
