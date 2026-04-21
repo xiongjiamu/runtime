@@ -75,7 +75,7 @@ rtError_t PcieArgManage::H2DArgCopy(const DavidArgLoaderResult * const result, v
     Handle *handle = static_cast<Handle *>(result->handle);
     if (handle != nullptr) {
         error = handle->argsAlloc->H2DMemCopy(result->kerArgs, args, static_cast<uint64_t>(size));
-        ERROR_RETURN_MSG_INNER(error, "H2DMemCopy failed, kind=%d, retCode=%#x.",
+        ERROR_RETURN(error, "H2DMemCopy failed, kind=%d, retCode=%#x.",
             static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
     } else {
         const errno_t ret = memcpy_s(result->kerArgs, static_cast<uint64_t>(size), args, static_cast<uint64_t>(size));

@@ -80,7 +80,7 @@ rtError_t CondLabelListCpy(
             tempLabelInfo.labelId, tempLabelInfo.modelId, tempLabelInfo.streamId, labelStep);
         if ((device->GetTschVersion() >= TS_VERSION_MORE_LABEL) || (device->IsDavidPlatform())) {
             error = labelList[idx]->SetLabelDevAddr(devAddr);
-            ERROR_RETURN_MSG_INNER(
+            ERROR_RETURN(
                 error,
                 "Label list copy failed, have same labels in label list, label_id=%hu,"
                 " model_id=%hu, label_step=%u, retCode=%#x",
