@@ -438,7 +438,7 @@ TEST_F(EngineTest, engine_GetKernelNameForAiCoreorAiv)
     const void *stubFunc = (void *)0x03;
     const char *stubName = "efg";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     program->kernelNames_ = {'e', 'f', 'g', 'h', '\0'};
 
@@ -448,7 +448,8 @@ TEST_F(EngineTest, engine_GetKernelNameForAiCoreorAiv)
     MOCKER_CPP(&Runtime::PutProgram)
         .stubs()
         .will(ignoreReturnValue());
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel(stubName, 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    kernel->SetStub_(stubFunc);
     ((Runtime *)Runtime::Instance())->kernelTable_.Add(kernel);
 
     std::unique_ptr<DirectHwtsEngine> aicpuErrObj = std::make_unique<DirectHwtsEngine>(device_);
@@ -1268,7 +1269,7 @@ TEST_F(EngineTest, ProcessOverFlowReport_TS_TASK_TYPE_KERNEL_AICORE_1)
     const void *stubFunc = (void *)0x03;
     const char *stubName = "efg";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     program->kernelNames_ = {'e', 'f', 'g', 'h', '\0'};
 
@@ -1278,7 +1279,8 @@ TEST_F(EngineTest, ProcessOverFlowReport_TS_TASK_TYPE_KERNEL_AICORE_1)
     MOCKER_CPP(&Runtime::PutProgram)
         .stubs()
         .will(ignoreReturnValue());
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel(stubName, 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    kernel->SetStub_(stubFunc);
     ((Runtime *)Runtime::Instance())->kernelTable_.Add(kernel);
 
     Stream *stream = new Stream(device, 0);
@@ -1322,7 +1324,7 @@ TEST_F(EngineTest, ProcessOverFlowReport_TS_TASK_TYPE_KERNEL_AICORE_2)
     const void *stubFunc = (void *)0x03;
     const char *stubName = "efgexample";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     program->kernelNames_ = {'e', 'f', 'g', 'h', '\0'};
 
@@ -1332,7 +1334,8 @@ TEST_F(EngineTest, ProcessOverFlowReport_TS_TASK_TYPE_KERNEL_AICORE_2)
     MOCKER_CPP(&Runtime::PutProgram)
         .stubs()
         .will(ignoreReturnValue());
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel(stubName, 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    kernel->SetStub_(stubFunc);
     ((Runtime *)Runtime::Instance())->kernelTable_.Add(kernel);
 
     Stream *stream = new Stream(device, 0);
