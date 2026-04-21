@@ -5760,17 +5760,23 @@ void Runtime::ReportUBRasProc()
         filter.eventId = eventId;
         rtDmsFaultEvent dmsEvent;
         rtError_t error = NpuDriver::ReadFaultEvent(-1, READ_FAULT_EVENT_TIMEOUT, &filter, &dmsEvent);
-        if (error == RT_ERROR_NONE && dmsEvent.eventId == filter.eventId) {
-            Device* dev = GetDevice(dmsEvent.deviceId, 0U);
-            if (dev != nullptr && !dev->IsDeviceRelease()) {
-                dev->AddRasEventId(dmsEvent.eventId, GetRasCode(dmsEvent));
-            }
-        } else {
-            Device* dev = GetDevice(dmsEvent.deviceId, 0U);
-            if (dev != nullptr && !dev->IsDeviceRelease()) {
-                dev->RemoveRasEventId(filter.eventId);
-            }
+        Device* dev = GetDevice(0, 0U);
+        if (dev != nullptr && !dev->IsDeviceRelease()) {
+             dev->AddRasEventId(filter.eventId, GetRasCode(dmsEvent)); // test
+            RT_LOG(RT_LOG_INFO, "AAAAA ras thread set event id"); // test
         }
+
+        // if (error == RT_ERROR_NONE && dmsEvent.eventId == filter.eventId) {
+        //     Device* dev = GetDevice(dmsEvent.deviceId, 0U);
+        //     if (dev != nullptr && !dev->IsDeviceRelease()) {
+        //         dev->AddRasEventId(dmsEvent.eventId, GetRasCode(dmsEvent));
+        //     }
+        // } else {
+        //     Device* dev = GetDevice(dmsEvent.deviceId, 0U);
+        //     if (dev != nullptr && !dev->IsDeviceRelease()) {
+        //         dev->RemoveRasEventId(filter.eventId);
+        //     }
+        // }
     }
 }
 

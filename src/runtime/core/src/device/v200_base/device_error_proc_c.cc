@@ -330,6 +330,7 @@ static const std::unordered_map<uint32_t, std::string> ubRasEventIdAndDesc = {
 
 void CheckAndPrintRasInfo(const Device * const dev)
 {
+    RT_LOG(RT_LOG_INFO, "AAAAA enter CheckAndPrintRasInfo"); // test
     if (dev == nullptr) {
         return;
     }
@@ -341,7 +342,7 @@ void CheckAndPrintRasInfo(const Device * const dev)
         for (const auto& item : ubRasEventIdAndDesc) {
             uint32_t eventId = item.first;
             if (dev->HasRasEventId(eventId)) {
-                RT_LOG(RT_LOG_ERROR, "RAS event detected: event_id=0x%x, ras_code=0x%x, description=%s", 
+                RT_LOG(RT_LOG_ERROR, "AAAAA RAS event detected: event_id=0x%x, ras_code=0x%x, description=%s", 
                     eventId, dev->GetRasCode(eventId), item.second.c_str());
                 return;
             }
