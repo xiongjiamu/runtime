@@ -132,7 +132,7 @@ rtError_t CondStreamActive(const Stream* const activeStream, Stream* const stm, 
         NULL_PTR_RETURN_MSG(tsk, errorReason);
 
         error = mdl->MallocDevValue(&activeStreamId, static_cast<uint32_t>(sizeof(int32_t)), &args);
-        ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Active task malloc device value failed, retCode=%#x.", error);
+        ERROR_GOTO(error, ERROR_RECYCLE, "Active task malloc device value failed, retCode=%#x.", error);
 
         (void)ActiveAicpuStreamTaskInit(
             tsk, RtPtrToValue<void*>(args), static_cast<uint32_t>(sizeof(int32_t)), RtPtrToValue<const void*>(funcName),

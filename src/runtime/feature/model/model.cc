@@ -560,7 +560,7 @@ rtError_t Model::ModelUnBindTaskSubmit(Stream * const streamIn, const bool force
 
 rtError_t Model::UnbindStream(Stream * const streamIn, const bool force)
 {
-    NULL_PTR_RETURN_MSG(streamIn, RT_ERROR_STREAM_NULL);
+    NULL_PTR_RETURN(streamIn, RT_ERROR_STREAM_NULL);
 
     const int32_t streamId = streamIn->Id_();
     RT_LOG(RT_LOG_DEBUG, "unbind stream start, stream_id=%d, model_id=%d.", streamId, id_);
@@ -618,7 +618,7 @@ rtError_t Model::AddStream(Stream * const streamIn, const uint32_t flag)
 
 rtError_t Model::DelStream(Stream * const streamIn)
 {
-    NULL_PTR_RETURN_MSG(streamIn, RT_ERROR_STREAM_NULL);
+    NULL_PTR_RETURN(streamIn, RT_ERROR_STREAM_NULL);
 
     const int32_t streamId = streamIn->Id_();
     RT_LOG(RT_LOG_DEBUG, "del stream from model start, stream_id=%d, model_id=%d.", streamId, id_);
@@ -1218,7 +1218,7 @@ ERROR_RELEASE:
                        static_cast<uint32_t>(error2));
     }
 
-    RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to execute model, model_id=%d!", id_);
+    RT_LOG(RT_LOG_ERROR, "Failed to execute model, model_id=%d!", id_);
     SetExeStream(nullptr);
     return error;
 }
@@ -1296,7 +1296,7 @@ ERROR_RELEASE:
                        static_cast<uint32_t>(error2));
     }
 
-    RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to execute model, model_id=%d!", id_);
+    RT_LOG(RT_LOG_ERROR, "Failed to execute model, model_id=%d!", id_);
     SetExeStream(nullptr);
     return error;
 }
@@ -1520,7 +1520,7 @@ rtError_t Model::PacketQueueInfo(rtAicpuModelInfo_t * const aicpuModelInfoIn)
     if (dev->Driver_()->GetRunMode() == static_cast<uint32_t>(RT_RUN_MODE_ONLINE)) {
         error = dev->Driver_()->MemCopySync(queueInfoPtr_, queueInfoSize, &queueInfo_[0U],
             queueInfoSize, RT_MEMCPY_HOST_TO_DEVICE);
-        ERROR_GOTO_MSG_INNER(error, FAIL_ALLOC, "Failed to memory copy queue information, modelId=%d, deviceId=%u, "
+        ERROR_GOTO(error, FAIL_ALLOC, "Failed to memory copy queue information, modelId=%d, deviceId=%u, "
             "size=%" PRIu64 "(bytes), retCode=%#x!", id_, dev->Id_(), queueInfoSize, static_cast<uint32_t>(error));
         error = dev->Driver_()->DevMemFlushCache(RtPtrToValue(queueInfoPtr_), static_cast<size_t>(queueInfoSize));
         ERROR_GOTO_MSG_INNER(error, FAIL_ALLOC, "Failed to flush queue information, modelId=%d, deviceId=%u, "
@@ -1528,7 +1528,7 @@ rtError_t Model::PacketQueueInfo(rtAicpuModelInfo_t * const aicpuModelInfoIn)
     } else {
         error = dev->Driver_()->MemCopySync(queueInfoPtr_, queueInfoSize,
             &queueInfo_[0U], queueInfoSize, RT_MEMCPY_DEVICE_TO_DEVICE);
-        ERROR_GOTO_MSG_INNER(error, FAIL_ALLOC, "Failed to copy queue information, modelId=%d, deviceId=%u, "
+        ERROR_GOTO(error, FAIL_ALLOC, "Failed to copy queue information, modelId=%d, deviceId=%u, "
             "size=%" PRIu64 "(bytes), retCode=%#x!", id_, dev->Id_(), queueInfoSize, static_cast<uint32_t>(error));
     }
 
@@ -1765,13 +1765,13 @@ rtError_t Model::MallocDevString(const char_t * const str, void **ptr) const
 
     error = deviceDrv->MemSetSync(*ptr, devStrBufLen, 0U, devStrBufLen);
     if (error != RT_ERROR_NONE) {
-        ERROR_GOTO_MSG_INNER(error, FAIL_ALLOC, "Memset string failed, string=%s, size=%zu, retCode=%#x!",
+        ERROR_GOTO(error, FAIL_ALLOC, "Memset string failed, string=%s, size=%zu, retCode=%#x!",
                              str, devStrBufLen, static_cast<uint32_t>(error));
     }
 
     error = deviceDrv->MemCopySync(*ptr, devStrLen, str, devStrLen, RT_MEMCPY_HOST_TO_DEVICE);
     if (error != RT_ERROR_NONE) {
-        ERROR_GOTO_MSG_INNER(error, FAIL_ALLOC, "Memory copy string failed, string=%s, size=%zu, retCode=%#x!",
+        ERROR_GOTO(error, FAIL_ALLOC, "Memory copy string failed, string=%s, size=%zu, retCode=%#x!",
                              str, devStrLen, static_cast<uint32_t>(error));
     }
 
@@ -1802,14 +1802,14 @@ rtError_t Model::MallocDevValue(const void * const data, const uint32_t size, vo
 
     error = deviceDrv->MemSetSync(*ptr, static_cast<uint64_t>(size), 0U, static_cast<uint64_t>(size));
     if (error != RT_ERROR_NONE) {
-        ERROR_GOTO_MSG_INNER(error, FAIL_ALLOC, "Memset value failed, size=%u, retCode=%#x!", size,
+        ERROR_GOTO(error, FAIL_ALLOC, "Memset value failed, size=%u, retCode=%#x!", size,
                              static_cast<uint32_t>(error));
     }
 
     error = deviceDrv->MemCopySync(
         *ptr, static_cast<uint64_t>(size), data, static_cast<uint64_t>(size), RT_MEMCPY_HOST_TO_DEVICE);
     if (error != RT_ERROR_NONE) {
-        ERROR_GOTO_MSG_INNER(error, FAIL_ALLOC,
+        ERROR_GOTO(error, FAIL_ALLOC,
             "Memory copy value failed, size=%u(bytes), kind=%d(RT_MEMCPY_HOST_TO_DEVICE), retCode=%#x!",
             size, static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
     }
