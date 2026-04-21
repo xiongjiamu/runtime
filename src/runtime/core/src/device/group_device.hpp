@@ -111,6 +111,21 @@ public:
         return isHasHbmRas_;
     }
 
+    bool AddRasEventId(uint32_t eventId) {
+        std::lock_guard<std::mutex> lock(rasEventIdsMux_);
+        return rasEventIds.insert(eventId).second;
+    }
+
+    bool HasRasEventId(uint32_t eventId) const {
+        std::lock_guard<std::mutex> lock(rasEventIdsMux_);
+        return rasEventIds.find(eventId) != rasEventIds.end();
+    }
+
+    bool RemoveRasEventId(uint32_t eventId) {
+        std::lock_guard<std::mutex> lock(rasEventIdsMux_);
+        return rasEventIds.erase(eventId) > 0;
+    }
+
 private:
     rtError_t FillCache(struct capability_group_info capGroupInfos[], const uint32_t groupCount);
     rtError_t QueryGroupInfo();
@@ -123,6 +138,8 @@ private:
     std::atomic<bool> monitorExitFlag_{false};
     std::atomic<bool> isHasTaskError_{false};
     std::atomic<bool> isHasHbmRas_{false};
+    std::mutex rasEventIdsMux_;
+    std::unordered_set<uint32_t> rasEventIds;
     TraHandle runtimeAtrace_{-1};
     TraEventHandle runtimeAtraceEventHandle_{-1};
     uint8_t lastGroupId_ = UNINIT_GROUP_ID;

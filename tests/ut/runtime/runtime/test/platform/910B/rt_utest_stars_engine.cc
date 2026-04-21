@@ -480,6 +480,35 @@ TEST_F(CloudV2StarsEngineTest, MonitorForWatchDog_03)
     delete errorProc;
 }
 
+TEST_F(CloudV2StarsEngineTest, ReportUBRasProc_AddRasEventId_Success)
+{
+    rtDmsEventFilter filter;
+    rtDmsFaultEvent dmsEvent;
+    dmsEvent.deviceId = 0;
+    dmsEvent.eventId = UB_REMOTE_DATA_EXCEPTION;
+    
+    MOCKER(NpuDriver::ReadFaultEvent).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(device_, &Device::AddRasEventId).stubs().will(returnValue(true));
+    
+    Runtime::Instance()->ReportUBRasProc();
+    
+    GlobalMockObject::verify();
+}
+
+TEST_F(CloudV2StarsEngineTest, ReportUBRasProc_RemoveRasEventId_Success)
+{
+    rtDmsEventFilter filter;
+    rtDmsFaultEvent dmsEvent;
+    dmsEvent.deviceId = 0;
+    
+    MOCKER(NpuDriver::ReadFaultEvent).stubs().will(returnValue(RT_ERROR_DRV_NO_RESOURCES));
+    MOCKER_CPP_VIRTUAL(device_, &Device::RemoveRasEventId).stubs().will(returnValue(true));
+    
+    Runtime::Instance()->ReportUBRasProc();
+    
+    GlobalMockObject::verify();
+}
+
 TEST_F(CloudV2StarsEngineTest, SyncTask)
 {
     rtError_t error = RT_ERROR_NONE;
