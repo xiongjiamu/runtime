@@ -12,9 +12,7 @@
 
 #include "collection_register.h"
 #include "job_adapter.h"
-// #include "message/codec.h"
 #include "message/prof_params.h"
-// #include "proto/profiler.pb.h"
 
 namespace Analysis {
 namespace Dvvp {
@@ -28,14 +26,6 @@ public:
     int32_t StartProf(SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> params) override;
     int32_t StopProf(void) override;
 
-// private:
-//     int32_t SendMsgAndHandleResponse(SHARED_PTR_ALIA<google::protobuf::Message> msg);
-//     void BuildStartReplayMessage(SHARED_PTR_ALIA<PMUEventsConfig> cfg,
-//                                 SHARED_PTR_ALIA<analysis::dvvp::proto::ReplayStartReq> startReplayMessage) const;
-//     void BuildCtrlCpuEventMessage(SHARED_PTR_ALIA<PMUEventsConfig> cfg,
-//                                 SHARED_PTR_ALIA<analysis::dvvp::proto::ReplayStartReq> startReplayMessage) const;
-//     void BuildLlcEventMessage(SHARED_PTR_ALIA<PMUEventsConfig> cfg,
-//                                 SHARED_PTR_ALIA<analysis::dvvp::proto::ReplayStartReq> startReplayMessage) const;
 private:
     int32_t indexId_;
     SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> params_;

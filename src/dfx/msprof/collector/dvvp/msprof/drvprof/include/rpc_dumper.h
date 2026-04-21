@@ -14,11 +14,9 @@
 #include "data_dumper.h"
 #include "receive_data.h"
 #include "rpc_data_handle.h"
-// #include "proto/profiler.pb.h"
 
 namespace Msprof {
 namespace Engine {
-// using namespace analysis::dvvp::proto;
 class RpcDumper : public DataDumper {
 public:
     /**

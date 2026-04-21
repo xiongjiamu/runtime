@@ -421,10 +421,10 @@ install(FILES
 )
 
 # cpu scheduler targets 
-# install(TARGETS ${SCHED_TARGETS}
-#     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
-#     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
-# )
+install(TARGETS ${SCHED_TARGETS}
+    LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
+    ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
+)
 
 install(TARGETS alog unified_dlog
     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
@@ -436,8 +436,7 @@ install(TARGETS adcore ascend_dump adump_server ascend_dump_static
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
 
-# install(TARGETS profapi_share msprofiler_fwk_share profimpl_fwk_share
-install(TARGETS profapi_share msprofiler_fwk_share profimpl_share_device ascend_devprof
+install(TARGETS profapi_share msprofiler_fwk_share profimpl_fwk_share
     LIBRARY DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
     ARCHIVE DESTINATION ${INSTALL_DIR} ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )

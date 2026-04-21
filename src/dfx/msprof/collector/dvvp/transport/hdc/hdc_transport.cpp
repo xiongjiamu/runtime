@@ -12,14 +12,11 @@
 #include "utils/utils.h"
 #include "errno/error_code.h"
 #include "adx_prof_api.h"
-// #include "proto/profiler.pb.h"
-// #include "message/codec.h"
 #include "message/message.h"
 
 namespace analysis {
 namespace dvvp {
 namespace transport {
-// using namespace analysis::dvvp::proto;
 using namespace analysis::dvvp::common::error;
 using namespace analysis::dvvp::common::config;
 using namespace analysis::dvvp::common::utils;
@@ -73,33 +70,7 @@ int32_t HDCTransport::SendAdxBuffer(IdeBuffT out, int32_t outLen)
 
 int32_t HDCTransport::SendBuffer(SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> fileChunkReq)
 {
-    // SHARED_PTR_ALIA<analysis::dvvp::proto::FileChunkReq> fileChunk;
-    // MSVP_MAKE_SHARED0(fileChunk, analysis::dvvp::proto::FileChunkReq, return PROFILING_FAILED);
-    // SHARED_PTR_ALIA<analysis::dvvp::message::JobContext> jobCtx = nullptr;
-    // MSVP_MAKE_SHARED0(jobCtx, analysis::dvvp::message::JobContext, return PROFILING_FAILED);
-    // if (fileChunkReq->extraInfo.empty()) {
-    //     MSPROF_LOGE("FileChunk info is empty in HDC SendBuffer");
-    //     return PROFILING_FAILED;
-    // }
-    // jobCtx->job_id = Utils::GetInfoPrefix(fileChunkReq->extraInfo);
-    // jobCtx->dev_id = Utils::GetInfoSuffix(fileChunkReq->extraInfo);
-    // jobCtx->tag = Utils::GetInfoSuffix(fileChunkReq->fileName);
-    // std::string fileNameOri = Utils::GetInfoPrefix(fileChunkReq->fileName);
-    // fileChunk->set_filename(fileNameOri);
-    // fileChunk->set_offset(fileChunkReq->offset);
-    // fileChunk->set_chunk(fileChunkReq->chunk.c_str(), fileChunkReq->chunkSize);
-    // fileChunk->set_chunksizeinbytes(fileChunkReq->chunkSize);
-    // fileChunk->set_islastchunk(fileChunkReq->isLastChunk);
-    // fileChunk->set_needack(false);
-    // fileChunk->set_datamodule(fileChunkReq->chunkModule);
-    // fileChunk->mutable_hdr()->set_job_ctx(jobCtx->ToString());
-    // std::string encoded = analysis::dvvp::message::EncodeMessage(fileChunk);
-    // const int32_t length = static_cast<int32_t>(encoded.size());
-    // auto sentLen = SendBufferWithFixedLength(*this, static_cast<void *>(const_cast<CHAR_PTR>(encoded.c_str())), length);
-    // MSPROF_LOGD("SendBuffer size %d/%d", sentLen, length);
-    // if (sentLen != length) {
-    //     return PROFILING_FAILED;
-    // }
+    (void)fileChunkReq;
     return PROFILING_SUCCESS;
 }
 

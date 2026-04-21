@@ -18,8 +18,8 @@ endif()
 
 include(CMakePackageConfigHelpers)
 
-# add_subdirectory(tsdclient)
-# install_package(
-#     PACKAGE tsd
-#     TARGETS tsdclient
-# )
+add_subdirectory(tsdclient)
+install_package(
+    PACKAGE tsd
+    TARGETS tsdclient
+)
