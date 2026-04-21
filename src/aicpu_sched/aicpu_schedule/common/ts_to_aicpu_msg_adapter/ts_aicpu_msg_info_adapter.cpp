@@ -285,7 +285,7 @@ void TsAicpuMsgInfoAdapter::GetAicpuTimeOutConfigInfo(AicpuTimeOutConfigInfo& in
 
 int32_t TsAicpuMsgInfoAdapter::AicpuTimeOutConfigResponseToTs(const int32_t result) 
 {
-    TsAicpuMsgInfo msgInfo;
+    TsAicpuMsgInfo msgInfo{};
     msgInfo.pid = static_cast<uint32_t>(AicpuDrvManager::GetInstance().GetHostPid());
     msgInfo.cmd_type = cmdType_;
     msgInfo.vf_id = static_cast<uint8_t>(AicpuDrvManager::GetInstance().GetVfId());
@@ -349,7 +349,7 @@ void TsAicpuMsgInfoAdapter::GetAicErrReportInfo(AicErrReportInfo& info)
 // record
 int32_t TsAicpuMsgInfoAdapter::AicpuRecordResponseToTs(AicpuRecordInfo& info) 
 {
-    TsAicpuMsgInfo msgInfo;
+    TsAicpuMsgInfo msgInfo{};
     msgInfo.pid = static_cast<uint32_t>(AicpuDrvManager::GetInstance().GetHostPid());
     msgInfo.cmd_type = TS_AICPU_RECORD;
     msgInfo.vf_id = static_cast<uint8_t>(AicpuDrvManager::GetInstance().GetVfId());

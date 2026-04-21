@@ -11,6 +11,7 @@
 #include "aicpusd_model_err_process.h"
 #include "aicpusd_model_execute.h"
 #include "aicpusd_drv_manager.h"
+#include "ts_msg_adapter_factory.h"
 #include "securec.h"
 #include "ts_api.h"
 #include "type_def.h"
@@ -183,8 +184,8 @@ uint32_t AicpuModelErrProc::AddErrLog(const aicpu::AicpuErrMsgInfo &errLog, cons
     return AICPU_SCHEDULE_OK;
 }
 
-void AicpuModelErrProc::RecordAicoreOpErrLog(const AicpuSqeAdapter::AicpuTaskReportInfo &info, 
-                                             AicpuSqeAdapter &aicpuSqeAdapter)
+void AicpuModelErrProc::RecordAicoreOpErrLog(const AicpuTaskReportInfo &info,
+                                             TsMsgAdapter &aicpuSqeAdapter)
 {
     if (static_cast<int32_t>(info.result_code) == AICPU_SCHEDULE_OK) {
         return;
@@ -296,13 +297,12 @@ void AicpuModelErrProc::RecordAicpuOpErrLog(const RunContext &taskContext, const
     return;
 }
 
-uint32_t AicpuModelErrProc::ReportErrLog(const ErrLogRptInfo &reportInfo, AicpuSqeAdapter &aicpuSqeAdapterPtr) const
+uint32_t AicpuModelErrProc::ReportErrLog(const ErrLogRptInfo &reportInfo, TsMsgAdapter &aicpuSqeAdapterPtr) const
 {
     aicpusd_info("Begin to report log, tsId[%u], modelId[%u], streamId[%u], taskId[%u], offset[%u].",
                  reportInfo.tsId, reportInfo.modelId, reportInfo.streamId, reportInfo.taskId, reportInfo.offset);
-    AicpuSqeAdapter::ErrMsgRspInfo errMsgRspInfo(reportInfo.offset, reportInfo.errCode, reportInfo.streamId, 
-                                                 reportInfo.taskId, reportInfo.modelId, reportInfo.tsId);
-    AicpuSqeAdapter aicpuSqeAdapter(FeatureCtrl::GetTsMsgVersion());
+    ErrMsgRspInfo errMsgRspInfo(reportInfo.offset, reportInfo.errCode, reportInfo.streamId,
+                                reportInfo.taskId, reportInfo.modelId, reportInfo.tsId);
     const int32_t ret = aicpuSqeAdapterPtr.ErrorMsgResponseToTs(errMsgRspInfo);
     aicpusd_info("Finished to send logmsg report information, ret[%d].", ret);
     return ret;
@@ -310,7 +310,12 @@ uint32_t AicpuModelErrProc::ReportErrLog(const ErrLogRptInfo &reportInfo, AicpuS
 
 uint32_t AicpuModelErrProc::ReportErrLog(const ErrLogRptInfo &reportInfo) const
 {
-    AicpuSqeAdapter aicpuSqeAdapter(FeatureCtrl::GetTsMsgVersion());
-    return ReportErrLog(reportInfo, aicpuSqeAdapter);
+    TsMsgAdapterFactory adapterFactory;
+    std::unique_ptr<TsMsgAdapter> adapter = adapterFactory.CreateAdapter();
+    if (adapter == nullptr) {
+        aicpusd_err("Create adapter failed when report err log.");
+        return AICPU_SCHEDULE_ERROR_INNER_ERROR;
+    }
+    return ReportErrLog(reportInfo, *adapter);
 }
 } // namespace AicpuSchedule

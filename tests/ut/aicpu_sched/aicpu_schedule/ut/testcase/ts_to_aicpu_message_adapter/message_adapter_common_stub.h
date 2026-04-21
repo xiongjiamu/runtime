@@ -83,6 +83,38 @@ using namespace aicpu;
 inline TsAicpuMsgInfo expMsg_;
 inline TsAicpuSqe expSqe_;
 constexpr int32_t MAX_MSG_LEN = 128;
+
+inline void PrintMsgInfoTiemoutBytes(const char *name, const TsAicpuMsgInfo &msg)
+{
+    std::cout << name << " raw:";
+    const auto *bytes = reinterpret_cast<const unsigned char *>(&msg);
+    for (size_t i = 0; i < sizeof(TsAicpuMsgInfo); ++i) {
+        if ((i % 16U) == 0U) {
+            std::cout << "\n  [" << i << "]";
+        }
+        std::cout << " " << std::hex << std::setw(2) << std::setfill('0')
+                  << static_cast<uint32_t>(bytes[i]);
+    }
+    std::cout << std::dec << std::setfill(' ') << std::endl;
+}
+
+inline void PrintMsgInfoTiemoutFields(const char *name, const TsAicpuMsgInfo &msg)
+{
+    std::cout << name
+              << " pid=" << msg.pid
+              << " cmd_type=" << static_cast<uint32_t>(msg.cmd_type)
+              << " vf_id=" << static_cast<uint32_t>(msg.vf_id)
+              << " tid=" << static_cast<uint32_t>(msg.tid)
+              << " ts_id=" << static_cast<uint32_t>(msg.ts_id)
+              << std::endl;
+    std::cout << name
+              << ".u.aicpu_resp"
+              << " task_id=" << msg.u.aicpu_resp.task_id
+              << " result_code=" << msg.u.aicpu_resp.result_code
+              << " stream_id=" << msg.u.aicpu_resp.stream_id
+              << " reserved=" << static_cast<uint32_t>(msg.u.aicpu_resp.reserved)
+              << std::endl;
+}
 // tsDevSendMsgAsync
 inline int32_t SqetsDevSendMsgAsyncStub(unsigned int devId, unsigned int tsId, char *msg, unsigned int msgLen, unsigned handleId)
 {
@@ -94,6 +126,13 @@ inline int32_t SqetsDevSendMsgAsyncStub(unsigned int devId, unsigned int tsId, c
 inline int32_t MsgInfotsDevSendMsgAsyncStub(unsigned int devId, unsigned int tsId, char *msg, unsigned int msgLen, unsigned handleId)
 {
     TsAicpuMsgInfo *ctrlMsg = reinterpret_cast<TsAicpuMsgInfo *>(msg);
+    if ((ctrlMsg->cmd_type == TS_AICPU_TIMEOUT_CONFIG) &&
+        (std::memcmp(ctrlMsg, &expMsg_, sizeof(TsAicpuMsgInfo)) != 0)) {
+        PrintMsgInfoTiemoutFields("actual", *ctrlMsg);
+        PrintMsgInfoTiemoutFields("expect", expMsg_);
+        PrintMsgInfoTiemoutBytes("actual", *ctrlMsg);
+        PrintMsgInfoTiemoutBytes("expect", expMsg_);
+    }
     EXPECT_EQ(std::memcmp(ctrlMsg, &expMsg_, sizeof(TsAicpuMsgInfo)), 0);
     return AICPU_SCHEDULE_OK;
 }
