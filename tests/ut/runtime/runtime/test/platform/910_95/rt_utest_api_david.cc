@@ -8012,10 +8012,10 @@ TEST_F(ApiDavidTest, TestLaunchNonKernelByHandle)
     Context * ctx = static_cast<Context *>(current);
     stream->SetContext(ctx);
  
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel *k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel *k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
     k1->userParaNum_ = 0;
     k1->systemParaNum_ = 0;
     k1->isSupportOverFlow_ = false;
@@ -8093,10 +8093,10 @@ TEST_F(ApiDavidTest, TestLaunchAicpuKernelByHandle)
     Context * ctx = static_cast<Context *>(current);
     stream->SetContext(ctx);
  
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel *k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel *k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
     k1->userParaNum_ = 0;
     k1->systemParaNum_ = 0;
     k1->isSupportOverFlow_ = false;
@@ -8122,7 +8122,7 @@ TEST_F(ApiDavidTest, TestLaunchAicpuKernelByHandle)
     taskCfg.extend.timeout = 1000U;
     taskCfg.isBaseValid = 1U;
     taskCfg.base.dumpflag = 0U;
-    k1->SetKernelType_(KERNEL_TYPE_AICPU);
+    k1->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
 
     ApiImplDavid impl;
     error = impl.LaunchKernelByHandle(k1, 1U, argsInfo, stream, taskCfg);
@@ -8164,10 +8164,10 @@ TEST_F(ApiDavidTest, TestLaunchKernelV2)
     Context * ctx = static_cast<Context *>(current);
     stream->SetContext(ctx);
  
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel *k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel *k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
     k1->userParaNum_ = 0;
     k1->systemParaNum_ = 0;
     k1->isSupportOverFlow_ = false;
@@ -8334,10 +8334,10 @@ TEST_F(ApiDavidTest, StreamLaunchKernel_aclgraph_update)
     Context * ctx = static_cast<Context *>(current);
     stream->SetContext(ctx);
  
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel *k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel *k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
     k1->userParaNum_ = 0;
     k1->systemParaNum_ = 0;
     k1->isSupportOverFlow_ = false;
@@ -8370,7 +8370,7 @@ TEST_F(ApiDavidTest, StreamLaunchKernel_aclgraph_update)
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtBinaryRegisterToFastMemory(binHandle_);
     error = rtFunctionRegister(binHandle_, &function_, "foo", NULL, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_NE(error, RT_ERROR_NONE);
 
     stream->UpdateTaskGroupStatus(StreamTaskGroupStatus::UPDATE);
 
@@ -8406,7 +8406,7 @@ TEST_F(ApiDavidTest, StreamLaunchKernel_aclgraph_update)
 
     ApiImplDavid impl;
     error = impl.KernelLaunch(&function_, 1 /* coredim */, &wwargsInfo, stream, 0, nullptr, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_NE(error, RT_ERROR_NONE);
 
     delete stream;
     delete capStream;
@@ -8444,10 +8444,10 @@ TEST_F(ApiDavidTest, StreamLaunchKernelWithHandle_aclgraph_update)
     Context * ctx = static_cast<Context *>(current);
     stream->SetContext(ctx);
  
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel *k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel *k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
     k1->userParaNum_ = 0;
     k1->systemParaNum_ = 0;
     k1->isSupportOverFlow_ = false;
@@ -8572,10 +8572,10 @@ TEST_F(ApiDavidTest, StreamLaunchKernelWithHandle_aclgraph_update_taskMismatch)
     Context * ctx = static_cast<Context *>(current);
     stream->SetContext(ctx);
  
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_MIX);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel *k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel *k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_MIX, 10);
     k1->userParaNum_ = 0;
     k1->systemParaNum_ = 0;
     k1->isSupportOverFlow_ = false;
@@ -8672,10 +8672,10 @@ TEST_F(ApiDavidTest, StreamLaunchKernelWithHandle_aclgraph_update_TaskSubmitFail
     Context * ctx = static_cast<Context *>(current);
     stream->SetContext(ctx);
  
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_MIX);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel *k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel *k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_MIX, 10);
     k1->userParaNum_ = 0;
     k1->systemParaNum_ = 0;
     k1->isSupportOverFlow_ = false;
@@ -8773,10 +8773,10 @@ TEST_F(ApiDavidTest, StreamLaunchKernelWithHandle_aclgraph_update_allocTaskFail)
     Context * ctx = static_cast<Context *>(current);
     stream->SetContext(ctx);
  
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_MIX);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel *k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel *k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_MIX, 10);
     k1->userParaNum_ = 0;
     k1->systemParaNum_ = 0;
     k1->isSupportOverFlow_ = false;
@@ -8898,10 +8898,10 @@ TEST_F(ApiDavidTest, StreamLaunchKernelWithHandle_aclgraph_update_CaptureStreamE
     Context * ctx = static_cast<Context *>(current);
     stream->SetContext(ctx);
  
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel *k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel *k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
     k1->userParaNum_ = 0;
     k1->systemParaNum_ = 0;
     k1->isSupportOverFlow_ = false;
