@@ -5759,6 +5759,8 @@ void Runtime::ReportUBRasProc()
                             static_cast<uint64_t>(RT_DSM_EVENT_FILTER_FLAG_EVENT_ID);
         filter.eventId = eventId;
         rtDmsFaultEvent dmsEvent;
+        dev->AddRasEventId(dmsEvent.eventId, GetRasCode(dmsEvent)); // test
+        RT_LOG(RT_LOG_INFO, "ras thread set event id"); // test
         rtError_t error = NpuDriver::ReadFaultEvent(-1, READ_FAULT_EVENT_TIMEOUT, &filter, &dmsEvent);
         if (error == RT_ERROR_NONE && dmsEvent.eventId == filter.eventId) {
             Device* dev = GetDevice(dmsEvent.deviceId, 0U);
