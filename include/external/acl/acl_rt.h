@@ -1811,9 +1811,10 @@ ACL_FUNC_VISIBILITY aclError aclrtMallocAlign32(void **devPtr,
  *
  * @see aclrtFree | aclrtMalloc
  */
+ACL_DEPRECATED_MESSAGE("aclrtMallocCached is deprecated, use aclrtMalloc instead")
 ACL_FUNC_VISIBILITY aclError aclrtMallocCached(void **devPtr,
-                                               size_t size,
-                                               aclrtMemMallocPolicy policy);
+                                                size_t size,
+                                                aclrtMemMallocPolicy policy);
 
 /**
  * @ingroup AscendCL
@@ -2007,6 +2008,7 @@ ACL_FUNC_VISIBILITY aclError aclrtStreamGetId(aclrtStream stream,
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
+ACL_DEPRECATED_MESSAGE("aclrtMemFlush is deprecated")
 ACL_FUNC_VISIBILITY aclError aclrtMemFlush(void *devPtr, size_t size);
 
 /**
@@ -2019,6 +2021,7 @@ ACL_FUNC_VISIBILITY aclError aclrtMemFlush(void *devPtr, size_t size);
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
+ACL_DEPRECATED_MESSAGE("aclrtMemInvalidate is deprecated")
 ACL_FUNC_VISIBILITY aclError aclrtMemInvalidate(void *devPtr, size_t size);
 
 /**
@@ -2218,12 +2221,13 @@ ACL_FUNC_VISIBILITY aclError aclrtMemcpyAsync(void *dst,
  *
  * @see aclrtSynchronizeStream
  */
+ACL_DEPRECATED_MESSAGE("aclrtMemcpyAsyncWithCondition is deprecated, use aclrtMemcpyAsync instead")
 ACL_FUNC_VISIBILITY aclError aclrtMemcpyAsyncWithCondition(void *dst,
-                                                           size_t destMax,
-                                                           const void *src,
-                                                           size_t count,
-                                                           aclrtMemcpyKind kind,
-                                                           aclrtStream stream);
+                                                            size_t destMax,
+                                                            const void *src,
+                                                            size_t count,
+                                                            aclrtMemcpyKind kind,
+                                                            aclrtStream stream);
 
 /**
  * @ingroup AscendCL
@@ -3508,6 +3512,7 @@ ACL_FUNC_VISIBILITY aclError aclrtValueWait(void* devAddr, uint64_t value, uint3
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
+ACL_DEPRECATED_MESSAGE("aclrtGetStreamAvailableNum is deprecated")
 ACL_FUNC_VISIBILITY aclError aclrtGetStreamAvailableNum(uint32_t *streamCount);
 
 /**
@@ -4631,6 +4636,7 @@ ACL_FUNC_VISIBILITY aclError aclmdlRITaskGetSeqId(aclmdlRITask task, uint32_t *i
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
+ACL_DEPRECATED_MESSAGE("aclrtGetVersion is deprecated, use aclSysGetVersion instead")
 ACL_FUNC_VISIBILITY aclError aclrtGetVersion(int32_t *majorVersion, int32_t *minorVersion, int32_t *patchVersion);
 
 /**
