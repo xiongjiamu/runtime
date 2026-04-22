@@ -555,6 +555,17 @@
     },
     {
       "errClass": "RTS Errors",
+      "errTitle": "Invalid_Argument",
+      "ErrCode": "EE1020",
+      "ErrMessage": "%s failed. Reason: 标准函数%s 失败，[Errno %s] %s. %s",
+      "Arglist": "func1, func2, ret_code, reason, extend_info",
+      "suggestion": {
+        "Possible Cause": "N/A",
+        "Solution": "N/A"
+      }
+    },
+    {
+      "errClass": "RTS Errors",
       "errTitle": "Config_Error_Invalid_Environment_Variable",
       "ErrCode": "EE2002",
       "ErrMessage": "Value %s for environment variable %s is invalid. Expected value: %s.",
