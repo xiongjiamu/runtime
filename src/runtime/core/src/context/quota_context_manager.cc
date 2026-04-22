@@ -12,6 +12,7 @@
 #include "config.h"
 #include "error_message_manage.hpp"
 #include "context.hpp"
+#include "runtime_keeper.h"
 
 namespace cce {
 namespace runtime {
@@ -179,39 +180,44 @@ rtError_t QuotaCtxManager::QuotaCtxDestroy(QuotaCtx *ctx)
         return error;
     }
 
-    // std::unique_lock<std::mutex> taskLock(context_->streamLock_);
-    for (Stream * const tdStream : ctx->streams) {
-        RT_LOG(RT_LOG_INFO, "Tear down stream abandon, stream_id=%d.", tdStream->Id_());
-        context_->RemoveStreamList(tdStream);
-        error = context_->TearDownStream(tdStream);
-        ERROR_RETURN_MSG_INNER(error, "Failed to teardown stream, retCode=%#x", error);
+    if (!IsRuntimeKeeperExiting()) {
+        RT_LOG(RT_LOG_DEBUG, "[Quota]QuotaCtxDestroy AAA start.");
+        // std::unique_lock<std::mutex> taskLock(context_->streamLock_);
+        for (Stream * const tdStream : ctx->streams) {
+            RT_LOG(RT_LOG_INFO, "Tear down stream abandon, stream_id=%d.", tdStream->Id_());
+            context_->RemoveStreamList(tdStream);
+            error = context_->TearDownStream(tdStream);
+            ERROR_RETURN_MSG_INNER(error, "Failed to teardown stream, retCode=%#x", error);
+        }
+        ctx->streams.clear();
+        // taskLock.unlock();
+
+        int32_t poolId = ctx->poolId;
+        if (UpdatePoolFlag(poolId, false) == false) {
+            RT_LOG(RT_LOG_ERROR, "poolId out of bounds");
+        }
+
+        std::lock_guard<std::mutex> lock(quotaCtxsLock_);
+        if (curQuotaCtx_ == ctx) {
+            curQuotaCtx_ = nullptr;
+            RT_LOG(RT_LOG_DEBUG, "current quota context is nullptr");
+        }
+
+        ctx->context = nullptr;
+        quotaCtxs_.remove(ctx);
+        delete ctx;
+        ctx = nullptr;
     }
-    ctx->streams.clear();
-    // taskLock.unlock();
 
-    int32_t poolId = ctx->poolId;
-    if (UpdatePoolFlag(poolId, false) == false) {
-        RT_LOG(RT_LOG_ERROR, "poolId out of bounds");
-    }
-
-    std::lock_guard<std::mutex> lock(quotaCtxsLock_);
-    if (curQuotaCtx_ == ctx) {
-        curQuotaCtx_ = nullptr;
-        RT_LOG(RT_LOG_DEBUG, "current quota context is nullptr");
-    }
-
-    ctx->context = nullptr;
-    quotaCtxs_.remove(ctx);
-    delete ctx;
-    ctx = nullptr;
-
+    RT_LOG(RT_LOG_DEBUG, "[Quota]Destroy quota  ExecuteAicoreKernelDrive start.");
     uint32_t bitmap = 0;
-    error = ExecuteAicoreKernelDrive(MY_LOG_DEBUG, FUNC_SET_POOL_RES, poolId, bitmap, DEFAULT_SQ_ID, device_->Id_(),
+    int32_t curPoolId = ctx->poolId;
+    error = ExecuteAicoreKernelDrive(MY_LOG_DEBUG, FUNC_SET_POOL_RES, curPoolId, bitmap, DEFAULT_SQ_ID, device_->Id_(),
         quotaStream_);
     ERROR_RETURN_MSG_INNER(error, "Failed destroy quotaCtx, retCode=%#x, quotaCtxId=%d, curr quotaCtx num=%u",
-        error, poolId, quotaCtxs_.size());
+        error, curPoolId, quotaCtxs_.size());
 
-    RT_LOG(RT_LOG_INFO, "destroy QuotaCtx success, quotaCtxId=%d, curr quotaCtx num=%u", poolId, quotaCtxs_.size());
+    RT_LOG(RT_LOG_INFO, "destroy QuotaCtx success, quotaCtxId=%d, curr quotaCtx num=%u", curPoolId, quotaCtxs_.size());
     return error;
 }
 
