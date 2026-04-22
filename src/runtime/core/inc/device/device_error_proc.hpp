@@ -235,6 +235,7 @@ uint16_t GetMteErrWaitCount();
 void MteErrorProc(const TaskInfo * const errTaskPtr, const Device * const dev,
     const int32_t errorCode, bool &hasSpecialErrorCode);
 void SetDeviceFaultTypeByErrorType(const Device * const dev, const rtErrorType errorType, bool &hasSpecialErrorCode);
+void CheckAndPrintRasInfo(const Device * const dev);
 }
 }
 #endif // CCE_RUNTIME_DEVICE_ERROR_PROC_HPP
