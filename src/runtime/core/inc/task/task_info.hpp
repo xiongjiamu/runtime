@@ -167,6 +167,7 @@ typedef struct tagTaskInfoStru {
         DqsInterChipProcTaskInfo dqsInterChipPostProcTask;
         DqsAdspcTaskInfo dqsAdspcTaskInfo;
         SqeUpdateTaskInfo sqeUpdateTask;
+        CaptureConditionTaskInfo captureCondTask;
     } u;
 
     rtPkgDesc pkgStat[RT_PACKAGE_TYPE_BUTT];

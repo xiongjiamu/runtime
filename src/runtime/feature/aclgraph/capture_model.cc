@@ -78,6 +78,12 @@ CaptureModel::~CaptureModel() noexcept
         (void)argLoaderObj->Release(argHandle);
     }
     argLoaderBackup_.clear();
+
+    for (auto condHandle : condHandles_()) {
+         DELETE_O(condHandle);
+    }
+    condHandles_.clear(); 
+
 }
 rtError_t CaptureModel::SetNotifyBeforeExecute(Stream * const exeStm, CaptureModel* const captureMdl)
 {
@@ -950,6 +956,24 @@ rtError_t CaptureModel::RestoreForSoftwareSq(Device * const dev)
     SetIsSendSqe(false);
     refCount_ = 0;
     return RT_ERROR_NONE;
+}
+
+bool CaptureModel::CheckSubModesIsEndCapture()
+{
+    bool isEndCapture = true;
+    for (const auto &it : this->GetTaskPosCondHandleMap()) {
+        for (const auto &mdl : it.second->GetSubCaptureModels()) {
+            CaptureModel *captureModel = RtPtrToPtr<CaptureModel *, Model *>(mdl);
+            isEndCapture = captureModel->CheckSubModesIsEndCapture();
+            COND_RETURN_ERROR(!isEndCapture, false,
+                "sub capture model is not end capture, capture model_id=%d.", captureModel->Id_());
+            if (captureModel->GetCaptureModelStatus() != RtCaptureModelStatus::READY) {
+                return false;
+            }
+        }
+    }
+
+    return isEndCapture;
 }
 
 } // namespace runtime

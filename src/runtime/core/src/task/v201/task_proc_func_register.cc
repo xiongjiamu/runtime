@@ -85,6 +85,7 @@ static void UpdateTaskUninitFunc(const std::vector<rtChipType_t> &chipTypes)
         taskUnInitFunc[TS_TASK_TYPE_DQS_BATCH_DEQUEUE] = &DqsBatchDequeTaskUnInit;
         taskUnInitFunc[TS_TASK_TYPE_DQS_CONDITION_COPY] = &DqsConditionCopyTaskUnInit;
         taskUnInitFunc[TS_TASK_TYPE_DQS_FRAME_ALIGN] = &DqsFrameAlignTaskUnInit;
+        taskUnInitFunc[TS_TASK_TYPE_CAPTURE_CONDITION] = &CaptureModelCondTaskUnInit;
     }
 
     return;
