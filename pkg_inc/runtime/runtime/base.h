@@ -802,6 +802,10 @@ RTS_API rtError_t rtStreamSetMode(rtStream_t stm, const uint64_t stmMode);
  */
 RTS_API rtError_t rtStreamGetMode(rtStream_t const stm, uint64_t * const stmMode);
 
+
+
+
+
 #define RT_PROCESS_SIGN_LENGTH (49)
 
 typedef enum tagRtDevDrvProcessType {
@@ -823,6 +827,8 @@ typedef struct tagRtBindHostpidInfo {
     uint32_t len;
     char sign[RT_PROCESS_SIGN_LENGTH];
 } rtBindHostpidInfo;
+
+
 
 /**
  * @ingroup dvrt_base
