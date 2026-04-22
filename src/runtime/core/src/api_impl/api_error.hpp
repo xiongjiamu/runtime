@@ -364,7 +364,6 @@ public:
 
     // resource name
     rtError_t NameStream(Stream * const stm, const char_t * const name) override;
-    rtError_t NameEvent(Event * const evt, const char_t * const name) override;
 
     rtError_t ProfilerStart(const uint64_t profConfig, const int32_t numsDev,
         uint32_t * const deviceList, const uint32_t cacheFlag, const uint64_t profSwitchHi) override;
@@ -508,7 +507,7 @@ public:
     rtError_t RegProfCtrlCallback(const uint32_t moduleId, const rtProfCtrlHandle callback) override;
     rtError_t RegStreamStateCallback(const char_t *regName, void *callback, void *args,
         StreamStateCallback type) override;
-    rtError_t XpuSetTaskFailCallback(const rtXpuDevType devType, const char_t *regName, void *callback) override;
+    rtError_t XpuSetTaskFailCallback(const rtXpuDevType devType, const char_t *moduleName, void *callback) override;
 
     // callback api
     rtError_t SubscribeReport(const uint64_t threadId, Stream * const stm) override;
@@ -732,6 +731,7 @@ private:
 
     // aclgraph caching shape for profiling
     rtError_t CacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize) override;
+    rtError_t CacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize) override;
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
     rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) override;
 

@@ -21,11 +21,14 @@
 #include "runtime.hpp"
 #include "context.hpp"
 #include "context_protect.hpp"
+#include "profiling_task.h"
+#include "cond_op_stream_task.h"
 #include "raw_device.hpp"
 #include "kernel.hpp"
 #include "module.hpp"
 #include "stream.hpp"
 #include "task_info.hpp"
+#include "dump_task.h"
 #include "arg_loader.hpp"
 #include "stream.hpp"
 #include "stream_sqcq_manage.hpp"
@@ -2107,7 +2110,7 @@ TEST_F(CloudV2ContextTest, context_labelCreate)
 {
     MOCKER_CPP(&Label::LabelIdAlloc).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
     rtError_t error;
-    rtLabel_t label;
+    Label *label = nullptr;
 
     int32_t devId;
     Context *ctx = NULL;
@@ -2117,10 +2120,10 @@ TEST_F(CloudV2ContextTest, context_labelCreate)
 
     ctx = (Context *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
 
-    error = CondLabelCreate((Label**)&label, NULL, ctx);
+    error = CondLabelCreate(&label, NULL, ctx);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = CondLabelDestroy((Label*)label);
+    error = CondLabelDestroy(label);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     ((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);

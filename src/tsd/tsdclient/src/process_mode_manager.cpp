@@ -63,6 +63,7 @@ constexpr uint32_t DEFUALT_NET_SERVICE = 2U;
 constexpr uint32_t SOC_VERSION_LEN = 50U;
 const std::map<std::string, std::vector<tsd::ChipType_t>> PKG_CHIP_SUPPORT_MAP = {
     {"aicpu_hccl.tar.gz", {tsd::CHIP_ASCEND_910B, tsd::CHIP_ASCEND_950, tsd::CHIP_CLOUD_V5}},
+    {"mc2_server.tar.gz", {tsd::CHIP_ASCEND_950}},
     {"aicpu_hcomm.tar.gz", {tsd::CHIP_DC, tsd::CHIP_ASCEND_910B, tsd::CHIP_ASCEND_950, tsd::CHIP_CLOUD_V5}},
     {"cann-hcomm-compat.tar.gz", {tsd::CHIP_ASCEND_950, tsd::CHIP_CLOUD_V5}},
     {HCCD_PKG_NAME, {tsd::CHIP_ASCEND_910B}},
@@ -400,6 +401,7 @@ TSD_StatusT ProcessModeManager::SendMsgAndHostPackage(const int32_t peerNode, co
     }
 
     if (SendAICPUPackageSimple(peerNode, orgFile, dstFile, useCannPath) != TSD_OK) {
+        REPORT_INPUT_ERROR("E39006", std::vector<std::string>(), std::vector<std::string>());
         return TSD_INTERNAL_ERROR;
     }
 
@@ -2204,7 +2206,7 @@ bool ProcessModeManager::SupportLoadPkg(const std::string &pkgName) const
 {
     const auto iter = PKG_CHIP_SUPPORT_MAP.find(pkgName);
     if (iter == PKG_CHIP_SUPPORT_MAP.end()) {
-        TSD_INFO("current package:%s dose not need to check chiptype", pkgName.c_str());
+        TSD_INFO("current package:%s does not need to check chiptype", pkgName.c_str());
         return true;
     }
 
@@ -2256,7 +2258,7 @@ TSD_StatusT ProcessModeManager::LoadPackageToDeviceByConfig()
         std::string dstFile = dstDirPreFix;
         TSD_RUN_INFO("begin to load package:%s to device:%u", pkgPureName.c_str(), logicDeviceId_);
         if ((!iter->second.loadAsPerSocFlag) && (!SupportLoadPkg(pkgPureName))) {
-            TSD_RUN_INFO("current package package:%s dose not need to load to device:%u", pkgPureName.c_str(), logicDeviceId_);
+            TSD_RUN_INFO("current package package:%s does not need to load to device:%u", pkgPureName.c_str(), logicDeviceId_);
             continue;
         }
         if (pkgConInst->GetPkgHostAndDeviceDstPath(iter->first, orgFile, dstFile, procSign_.tgid) != TSD_OK) {

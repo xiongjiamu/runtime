@@ -23,6 +23,11 @@ enum TaskUpdateFlag : uint8_t {
     RT_TASK_DISABLE
 };
 
+enum TaskOwner : uint8_t {
+    RT_TASK_USER,
+    RT_TASK_INNER,
+};
+
 /**
  * @ingroup
  * @brief the struct define of task
@@ -59,7 +64,8 @@ typedef struct tagTaskInfoStru {
     uint8_t isRingbufferGet : 1;
     uint8_t isUpdateSinkSqe : 1;
     uint8_t isNoRingbuffer : 1;
-    uint8_t resv : 5;
+    uint8_t taskOwner : 1; // 默认是user，使用此标记需关注其实际值
+    uint8_t resv : 4;
     uint8_t sqeNum : 7;
     uint8_t needPostProc : 1;
     /*-------------------------tmp begine---------------------------------------*/
@@ -275,17 +281,6 @@ rtError_t MaintenanceTaskInit(TaskInfo * const taskInfo, const MtType type, cons
                               bool flag, const uint32_t idType = UINT32_MAX);
 rtError_t CreateL2AddrTaskInit(TaskInfo * const taskInfo, const uint64_t ptePtrAddr);
 rtError_t KernelFusionTaskInit(TaskInfo * const taskInfo, const FusionFlag fusFlag);
-rtError_t DynamicProfilingEnableTaskInit(TaskInfo * const taskInfo, const uint64_t processId,
-    const rtProfCfg_t *const profCfg);
-rtError_t DynamicProfilingDisableTaskInit(TaskInfo * const taskInfo, const uint64_t processId,
-    const rtProfCfg_t *const profCfg);
-rtError_t ProfilingEnableTaskInit(TaskInfo * const taskInfo, const uint64_t processId,
-    const rtProfCfg_t *const profCfg);
-rtError_t ProfilingDisableTaskInit(TaskInfo * const taskInfo, const uint64_t processId,
-    const rtProfCfg_t *const profCfg);
-rtError_t OnlineProfEnableTaskInit(TaskInfo * const taskInfo, const uint64_t onlineProfilingAddr);
-rtError_t OnlineProfDisableTaskInit(TaskInfo * const taskInfo, const uint64_t onlineProfilingAddr);
-rtError_t AdcProfTaskInit(TaskInfo * const taskInfo, const uint64_t address, const uint32_t len);
 rtError_t PCTraceTaskInit(TaskInfo * const taskInfo, const uint16_t enableTaskIndex,
                           const uint16_t coreDims, std::shared_ptr<PCTrace> pcTracePtr);
 rtError_t ModelMaintainceTaskInit(TaskInfo * const taskInfo, const MmtType mType,
@@ -298,7 +293,6 @@ rtError_t DavidModelMaintainceTaskInit(TaskInfo * const taskInfo, const MmtType 
 rtError_t ModelExecuteTaskInit(TaskInfo * const taskInfo, Model *const modelPtr, const uint32_t modelIndex,
                                const uint32_t firstTaskIndex);
 // task init func
-rtError_t DebugUnRegisterForStreamTaskInit(TaskInfo* taskInfo, const uint32_t stmId);
 rtError_t AddEndGraphTaskInit(TaskInfo* taskInfo, const uint32_t modelId, const uint32_t exeFlag,
                               const uint64_t argParam, const uint64_t endGraphName,
                               const uint8_t flags);
@@ -307,9 +301,6 @@ rtError_t ModelToAicpuTaskInit(TaskInfo* taskInfo, const uint32_t modelIndex, co
                                const uint32_t exeFlag, const uint64_t modelPtr);
 rtError_t CallbackLaunchTaskInit(TaskInfo* taskInfo, const rtCallback_t callBackFunction, void *const functionData,
                                  const bool isBlockFlag, const int32_t evtId);
-rtError_t StreamLabelSwitchByIndexTaskInit(TaskInfo* taskInfo, void * const idPtr, const uint32_t maxIndex,
-                                           void * const labelPtr);
-rtError_t StreamLabelGotoTaskInit(TaskInfo* taskInfo, const uint16_t lblId);
 rtError_t NpuGetFloatStaTaskInit(TaskInfo *taskInfo, void * const outputAddrPtr,
                                  const uint64_t outputSize, const uint32_t checkMode,
                                  bool debugFlag = false);
@@ -330,33 +321,10 @@ rtError_t NotifyWaitTaskInit(TaskInfo *taskInfo, const uint32_t notifyIndex, con
     const CountNotifyWaitInfo * const cntNtfyInfo, void * const inNotify, const bool isCountNotify = false);
 rtError_t NotifyResetTaskInit(TaskInfo *taskInfo, const uint32_t notifyIndex,
     const SingleBitNotifyRecordInfo * const singleInfo, void * const notify);
-rtError_t StreamSwitchTaskInitV1(TaskInfo *taskInfo, const void *const ptrAddr,
-    const rtCondition_t condi, const int64_t valueNum, const Stream * const trueStream);
-rtError_t StreamSwitchTaskInitV2(TaskInfo *taskInfo, const void *const ptrAddr,
-    const rtCondition_t condi, const Stream * const trueStream,
-    const void *const valPtr, const rtSwitchDataType_t taskDataType);
-rtError_t StreamSwitchNTaskInit(TaskInfo *taskInfo, const void *const ptrAddr, const uint32_t ptrSize,
-    const void *const valPtr, const void *const trueStream,
-    const uint32_t eleSize, const rtSwitchDataType_t taskDataType);
-rtError_t LabelSetTaskInit(TaskInfo* taskInfo, const uint16_t labelIndex, void * const devDestAddr);
-rtError_t LabelSwitchTaskInit(TaskInfo* taskInfo, const void *const ptr, const rtCondition_t cond,
-    const uint32_t val, const uint16_t labelId);
-rtError_t LabelGotoTaskInit(TaskInfo* taskInfo, const uint16_t lblId);
-rtError_t ProfilerTraceTaskInit(TaskInfo* taskInfo, const uint64_t id, const bool notifyFlag, const uint32_t flags);
-rtError_t ProfilerTraceExTaskInit(TaskInfo* taskInfo, const uint64_t id, const uint64_t mdlId, const uint16_t tag);
-rtError_t FusionDumpAddrSetTaskInit(TaskInfo* taskInfo, const uint16_t modelIndex, const void *const address,
-    const uint32_t dumpDataSize, const uint32_t fusionFlag);
-rtError_t DataDumpLoadInfoTaskInit(TaskInfo* taskInfo, const void *const dumpInfoPtr,
-    const uint32_t len, const uint16_t kernelType);
 rtError_t AicpuInfoLoadTaskInit(TaskInfo* taskInfo, const void *const aicpuInfo, const uint32_t len);
-rtError_t DebugRegisterTaskInit(TaskInfo* taskInfo, const uint32_t mdlId, const void *const address,
-    const uint32_t curFlag);
-rtError_t DebugUnRegisterTaskInit(TaskInfo* taskInfo, const uint32_t mdlId);
 rtError_t TimeoutSetTaskInit(TaskInfo* taskInfo, const rtTaskTimeoutType_t type, const uint32_t timeout);
 rtError_t GetDevMsgTaskInit(TaskInfo* taskInfo, const void *const devMemAddr,
     const uint32_t devMemSize, const rtGetDevMsgType_t messageType);
-rtError_t DebugRegisterForStreamTaskInit(TaskInfo* taskInfo, const uint32_t stmId, const void *const address,
-    const uint32_t curFlag);
 uint32_t CovertToFlipTaskId(const int32_t streamId, const uint32_t taskId, const Device * const dev);
 uint32_t CovertToFlipTaskId(const TaskInfo* const taskInfo, const uint32_t taskId);
 void FlipTaskInit(TaskInfo* taskInfo, const uint16_t flipNum);
@@ -398,7 +366,6 @@ rtError_t StarsVersionTaskInit(TaskInfo * const taskInfo);
 void SetStarsResultForStarsVersionTask(TaskInfo* taskInfo, const rtLogicCqReport_t &logicCq);
 void DoCompleteSuccessForStarsVersionTask(TaskInfo* taskInfo, const uint32_t devId);
 void TryToFreeEventIdAndDestroyEvent(Event **eventPtr, int32_t freeId, bool isNeedDestroy, bool isCaptureDestroy = false);
-void IpcEventDestroy(IpcEvent **eventPtr, int32_t freeId, bool isNeedDestroy);
 rtError_t DestroyEventSync(Event *evt);
 rtError_t NopTaskInit(TaskInfo* taskInfo);
 rtError_t UpdateAddressTaskInit(TaskInfo* taskInfo, uint64_t devAddr, uint64_t len);
@@ -423,6 +390,7 @@ void ReportErrorInfoForModelExecuteTask(TaskInfo * const taskInfo, const uint32_
 void ReportModelEndGraphErrorForNotifyWaitTask(TaskInfo *taskInfo, const uint32_t devId);
 bool IsDvppTask(const uint16_t sqeType);
 uint32_t GetProfTaskId(const TaskInfo * const taskInfo);
+uint32_t GetTaskId(const TaskInfo* const taskInfo);
 int32_t GetTaskIdBitWidth();
 const char_t* TaskIdDesc();
 const char_t* TaskIdCamelbackNaming();

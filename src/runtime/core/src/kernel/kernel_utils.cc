@@ -13,6 +13,7 @@
 #include "capture_model.hpp"
 #include "arg_loader.hpp"
 #include "error_message_manage.hpp"
+#include "task/task_info.hpp"
 
 namespace cce {
 namespace runtime {
@@ -65,7 +66,15 @@ rtError_t ConvertTaskType(const TaskInfo * const task, rtTaskType *type)
         RT_LOG(RT_LOG_ERROR, "The stream associated with the task does not exist, taskId=%u.", task->id);
         return RT_ERROR_INVALID_VALUE;
     }
+
     rtTaskType taskType = rtTaskType::RT_TASK_DEFAULT;
+    if (task->taskOwner == static_cast<uint8_t>(TaskOwner::RT_TASK_INNER)) {
+        *type = taskType;
+        RT_LOG(RT_LOG_INFO, "end to get task type, streamId=%d, taskId=%u, alloc taskType=%d, taskName=%s, taskOwner=%d, convert to rtTaskType=%d.",
+            task->stream->Id_(), task->id, task->type, task->typeName, static_cast<int32_t>(task->taskOwner), *type);
+        return RT_ERROR_NONE;
+    }
+
     switch(task->type) {
         case TS_TASK_TYPE_KERNEL_AICORE: 
         case TS_TASK_TYPE_KERNEL_AIVEC:
@@ -117,7 +126,7 @@ rtError_t GetKernelTaskParams(const TaskInfo* const taskInfo, rtTaskParams* cons
     const TaskGroup* taskGroup = captureModel->GetTaskGroup(stm->Id_(), taskInfo->id);
     params->taskGrp = static_cast<void*>(RtPtrToUnConstPtr<TaskGroup*>(taskGroup));
     size_t infoSize = 0;
-    params->opInfoPtr = captureModel->GetShapeInfo(stm->Id_(), taskInfo->id, infoSize);
+    params->opInfoPtr = captureModel->GetShapeInfo(stm->Id_(), GetTaskId(taskInfo), infoSize);
     params->opInfoSize = infoSize;
 
     RT_LOG(
@@ -223,14 +232,59 @@ rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const param
 
     if (params->opInfoPtr != nullptr && params->opInfoSize != 0) {
         taskInfo->taskTrackTimeStamp = MsprofSysCycleTime();
-        error = captureModel->SetShapeInfo(stm, taskInfo->id, params->opInfoPtr, params->opInfoSize);
-        ERROR_RETURN(error, "update shape info failed, stream_id=%d, task_id=%u.", stm->Id_(), taskInfo->id);
+        error = captureModel->SetShapeInfo(stm, GetTaskId(taskInfo), params->opInfoPtr, params->opInfoSize);
+        ERROR_RETURN(error, "update shape info failed, stream_id=%d, task_id=%u.", stm->Id_(), GetTaskId(taskInfo));
     } else {
-        captureModel->ClearShapeInfo(stm->Id_(), taskInfo->id);
+        captureModel->ClearShapeInfo(stm->Id_(), GetTaskId(taskInfo));
     }
 
     return RT_ERROR_NONE;
 }
 
+rtError_t GetOpExecuteMsTimeout(uint32_t *const timeout)
+{
+    *timeout = 0U;
+    float64_t timeoutUs = 0.0F;
+    Runtime *const rtInstance = Runtime::Instance();
+    NULL_PTR_RETURN_MSG(rtInstance, RT_ERROR_INSTANCE_NULL);
+
+    const RtTimeoutConfig &timeoutCfg = rtInstance->GetTimeoutConfig();
+    const float64_t kernelCreditScaleUS = rtInstance->GetKernelCreditScaleUS();
+    const uint32_t defaultKernelCredit = rtInstance->GetDefaultKernelCredit();
+    const float64_t maxKernelCredit = static_cast<float64_t>(rtInstance->GetMaxKernelCredit());
+
+    // Get different ChipType of kernel credit scale and default kernel credit.
+    const rtChipType_t chipType = rtInstance->GetChipType();
+    if (defaultKernelCredit == 0U || (kernelCreditScaleUS < std::numeric_limits<double>::epsilon())) {
+        RT_LOG(RT_LOG_WARNING, "Unsupported chip type, chipType=%d.", chipType);
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
+
+    // Calculate timeout based on different conditions.
+    if (timeoutCfg.isCfgOpExcTaskTimeout) {
+        const float64_t timeoutTmpUs = static_cast<float64_t>(timeoutCfg.opExcTaskTimeout);
+        if ((timeoutCfg.opExcTaskTimeout == 0U) || (timeoutTmpUs > kernelCreditScaleUS * maxKernelCredit)) {
+            // If timeout is 0 or timeouttmp > the maximum timeout period, it is considered as the maximum timeout
+            // period.​
+            timeoutUs = kernelCreditScaleUS * maxKernelCredit;
+        } else {
+            // Round up to get the hardware effective time.
+            const uint64_t kernelCreditTmp = static_cast<uint64_t>((timeoutTmpUs + kernelCreditScaleUS - 1) / kernelCreditScaleUS);
+            timeoutUs = kernelCreditScaleUS * static_cast<float64_t>(kernelCreditTmp);
+        }
+    } else {
+        // ​​If timeout is not set, use AIC default timeout.​
+        timeoutUs = kernelCreditScaleUS * static_cast<float64_t>(defaultKernelCredit);
+    }
+
+    if ((timeoutCfg.isOpTimeoutMs) && (timeoutCfg.isCfgOpExcTaskTimeout) &&
+        (timeoutCfg.opExcTaskTimeout == 0UL)) {
+        *timeout = UINT32_MAX; // never timeout
+    } else {
+        *timeout = static_cast<uint32_t>(ceil(timeoutUs / static_cast<float64_t>(RT_TIMEOUT_MS_TO_US)));
+    }
+    RT_LOG(RT_LOG_INFO, "get OP execute timeout=%u ms.", *timeout);
+    return RT_ERROR_NONE;
+}
 }
 }

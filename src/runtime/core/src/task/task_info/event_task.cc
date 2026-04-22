@@ -291,6 +291,11 @@ rtError_t EventResetTaskInit(TaskInfo * const taskInfo, Event *const eventPtr,
     eventResetTaskInfo->isNotify = isNotifyFlag;
     eventResetTaskInfo->eventid = eventIndex;
     eventResetTaskInfo->event = eventPtr;
+    if (eventPtr != nullptr) {
+        taskInfo->taskOwner =
+            (eventPtr->EventOwner_() == EventOwner::EVENT_INNER) ?
+            static_cast<uint8_t>(TaskOwner::RT_TASK_INNER) : taskInfo->taskOwner;
+    }
     return RT_ERROR_NONE;
 }
 
@@ -492,6 +497,11 @@ rtError_t EventWaitTaskInit(TaskInfo * const taskInfo, Event *const eventRec, co
     eventWaitTaskInfo->eventId = eventIndex;
     eventWaitTaskInfo->timeout = timeout;
     eventWaitTaskInfo->eventWaitFlag = waitFlag;
+    if (eventRec != nullptr) {
+        taskInfo->taskOwner =
+            (eventRec->EventOwner_() == EventOwner::EVENT_INNER) ?
+            static_cast<uint8_t>(TaskOwner::RT_TASK_INNER) : taskInfo->taskOwner;
+    }
 
     return RT_ERROR_NONE;
 }
