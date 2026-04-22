@@ -751,19 +751,63 @@ static void ConstructDavidMixSqeForDavinciTask(TaskInfo *taskInfo, rtDavidSqe_t 
     return;
 }
 
-static void ConstructDavidAicAivSqeForDavinciTask(TaskInfo * const taskInfo, rtDavidSqe_t * const command,
-    uint64_t sqBaseAddr)
+static void ConstructDavidPrefetchCmoTaskSqeForAiCoreKernelTask(const TaskInfo* const taskInfo, rtDavidSqe_t* const davidSqe)
 {
-    AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
-    const uint8_t mixType = (aicTaskInfo->kernel != nullptr) ? aicTaskInfo->kernel->GetMixType() :
-        static_cast<uint8_t>(NO_MIX);
+    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
+    RtDavidStarsCmoSqe* const sqe = &(davidSqe->cmoSqe);
+    sqe->header.type = RT_DAVID_SQE_TYPE_CMO;
+    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    constexpr uint8_t CMO_TYPE_PREFETCH = 2U;
+    sqe->cmoType = CMO_TYPE_PREFETCH;
+    // The cmoid is not used in the cmo task, but is used in the cmo task kill process.
+    // 这个可能反转
+    sqe->cmoId = static_cast<uint8_t>(static_cast<uint32_t>(taskInfo->stream->Id_()) + 1U);
+    sqe->opcode = RT_CMO_PREFETCH;
+    const AicTaskInfo* aicTaskInfo = &(taskInfo->u.aicTaskInfo);
+    const uint64_t addr = RtPtrToValue(aicTaskInfo->comm.args);
+    sqe->u.strideMode0.lengthMove = aicTaskInfo->comm.argsSize;
+    sqe->u.strideMode0.srcAddrLow = static_cast<uint32_t>(addr);
+    sqe->u.strideMode0.srcAddrHigh = static_cast<uint32_t>(addr >> UINT32_BIT_NUM);
+    sqe->qos = 0U;
+    sqe->mapamPartId = 0U;
+    sqe->srcStreamId = 0U;
+    sqe->srcSubStreamId = 0U;
+    sqe->ie2 = 0U;
+    sqe->sssv = 1U;
+    sqe->dssv = 1U;
+    sqe->sns = 1U;
+    sqe->dns = 1U;
+    sqe->sro = 0U;
+    sqe->dro = 0U;
+    sqe->mpamns = 0U;
+    sqe->stride = 0U;
+    sqe->compEn = 0U;
+    sqe->pmg = 0U;
+    RT_LOG(
+        RT_LOG_INFO, "ptrMode=%u, lengthMove=%u, opcode=0x%x, deviceId=%u, streamId=%d, taskId=%hu cmoId=%u.",
+        static_cast<uint32_t>(sqe->header.ptrMode), static_cast<uint32_t>(sqe->u.strideMode0.lengthMove),
+        static_cast<uint32_t>(sqe->opcode), taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(), taskInfo->id,
+        sqe->cmoId);
+    PrintDavidSqe(davidSqe, "PrefetchCmoTask");
+}
+
+static void ConstructDavidAicAivSqeForDavinciTask(TaskInfo* const taskInfo, rtDavidSqe_t* davidSqe, uint64_t sqBaseAddr)
+{
+    RT_LOG(RT_LOG_INFO, "DavinciKernelTask::ConstructSqe, type=%u.", taskInfo->type);
+    if (taskInfo->sqeNum == 2U) {
+        ConstructDavidPrefetchCmoTaskSqeForAiCoreKernelTask(taskInfo, davidSqe);
+        davidSqe = &davidSqe[1U];
+    }
+    AicTaskInfo* aicTaskInfo = &(taskInfo->u.aicTaskInfo);
+    const uint8_t mixType =
+        (aicTaskInfo->kernel != nullptr) ? aicTaskInfo->kernel->GetMixType() : static_cast<uint8_t>(NO_MIX);
     if (mixType != NO_MIX) {
-        ConstructDavidMixSqeForDavinciTask(taskInfo, command, sqBaseAddr);
+        ConstructDavidMixSqeForDavinciTask(taskInfo, davidSqe, sqBaseAddr);
     } else {
         if (taskInfo->type == TS_TASK_TYPE_KERNEL_AICORE) {
-            ConstructDavidAICoreSqeForDavinciTask(taskInfo, command, sqBaseAddr);
+            ConstructDavidAICoreSqeForDavinciTask(taskInfo, davidSqe, sqBaseAddr);
         } else {
-            ConstructDavidAivSqeForDavinciTask(taskInfo, command, sqBaseAddr);
+            ConstructDavidAivSqeForDavinciTask(taskInfo, davidSqe, sqBaseAddr);
         }
     }
 
