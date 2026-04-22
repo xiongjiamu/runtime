@@ -504,6 +504,10 @@ struct prof_sample_start_para {
     int target_pid;
     void *user_data;       /* sample configuration information */
     unsigned int user_data_len;     /* sample length of the configuration data */
+    bool is_support_host_move;
+    void *out_data;        /* device buff info, host sample use */
+    unsigned int out_data_len; /* device buff info, host sample use */
+    unsigned int out_data_max_len;
     unsigned int rsv[PROF_SAMPLE_RSV_NUM];
 };
 
@@ -526,9 +530,17 @@ struct prof_sample_flush_para {
     unsigned int rsv[PROF_SAMPLE_RSV_NUM];
 };
 
+typedef enum {
+    PROF_STOP_STAGE_DEFAULT = 0,
+    PROF_STOP_STAGE_PAUSE,
+    PROF_STOP_STAGE_RELEASE,
+    PROF_STOP_STAGE_PAUSE_AND_RELEASE
+} prof_stop_stage;
+
 struct prof_sample_stop_para {
     unsigned int dev_id;
     unsigned int sub_chan_id;
+    prof_stop_stage flag;
     unsigned int rsv[PROF_SAMPLE_RSV_NUM];
 };
 
@@ -542,6 +554,7 @@ struct prof_sample_ops {
 struct prof_sample_register_para {
     unsigned int sub_chan_num;              /* multi-instance */
     struct prof_sample_ops ops;
+    unsigned int sample_buff_size{0};
 };
 
 /**
