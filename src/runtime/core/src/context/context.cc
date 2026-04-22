@@ -42,7 +42,7 @@
 #include "stream_state_callback_manager.hpp"
 #if (!defined(CFG_VECTOR_CAST))
 #include <algorithm>
-#endif
+#endif 
 #include "heterogenous.h"
 #include "notify_record_task.h"
 #include "capture_model.hpp"
