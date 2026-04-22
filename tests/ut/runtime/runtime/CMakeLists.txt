@@ -702,10 +702,10 @@ target_compile_definitions(runtime_ut_david_static_lib PUBLIC
 )
 target_link_libraries(runtime_ut_david_static_lib PRIVATE $<BUILD_INTERFACE:runtime_utest_intf_pub>)
 ###################################################################################################
-add_library(runtimeut_src_static_lib STATIC ${runtimeut_src_list})
+add_library(runtimeut_src_obj OBJECT ${runtimeut_src_list})
 
 target_include_directories(
-    runtimeut_src_static_lib PUBLIC 
+    runtimeut_src_obj PUBLIC 
     ${TOP_DIR}/src/tprt/inc/external
     ${TOP_DIR}/src/tprt/feature/inc
     ${TOP_DIR}/abl/slog/inc
@@ -713,12 +713,13 @@ target_include_directories(
     ${TOP_DIR}/abl/libc_sec/include
 )
 
-target_compile_definitions(runtimeut_src_static_lib PUBLIC
+target_compile_definitions(runtimeut_src_obj PUBLIC
     TEMP_PERFORMANCE
     TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
-target_link_libraries(runtimeut_src_static_lib PRIVATE $<BUILD_INTERFACE:runtime_utest_intf_pub>)
+target_link_libraries(runtimeut_src_obj PRIVATE $<BUILD_INTERFACE:runtime_utest_intf_pub>)
+set_target_properties(runtimeut_src_obj PROPERTIES POSITION_INDEPENDENT_CODE ON)
 ###################################################################################################
 set(stub_src_list
     stub/atrace_stub.cc
@@ -729,26 +730,27 @@ set(stub_src_list
     stub/prof_stub.cc
     stub/platform_stub.cc
 )
-add_library(runtime_ut_stub_static_lib STATIC ${stub_src_list})
+add_library(runtime_ut_stub_obj OBJECT ${stub_src_list})
 
-target_link_libraries(runtime_ut_stub_static_lib PRIVATE $<BUILD_INTERFACE:runtime_utest_intf_pub>)
+target_link_libraries(runtime_ut_stub_obj PRIVATE $<BUILD_INTERFACE:runtime_utest_intf_pub>)
 
 #########   library for camodel specific features;
 set(runtimeut_camodel_src_list ${runtimeut_src_list})
 list(REMOVE_ITEM runtimeut_camodel_src_list
     "${TOP_DIR}/src/runtime/core/src/device/raw_device_res.cc"
 )
-add_library(runtimeut_camodel_src_static_lib STATIC
+add_library(runtimeut_camodel_src_obj OBJECT
     ${runtimeut_camodel_src_list}
     ${TOP_DIR}/src/runtime/core/src/device/raw_device_res_camodel.cc
 )
 
-target_compile_definitions(runtimeut_camodel_src_static_lib PUBLIC
+target_compile_definitions(runtimeut_camodel_src_obj PUBLIC
     TEMP_PERFORMANCE
     TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
-target_link_libraries(runtimeut_camodel_src_static_lib PRIVATE $<BUILD_INTERFACE:runtime_utest_intf_pub>)
+target_link_libraries(runtimeut_camodel_src_obj PRIVATE $<BUILD_INTERFACE:runtime_utest_intf_pub>)
+set_target_properties(runtimeut_camodel_src_obj PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 ###################################################################################################
 
@@ -757,21 +759,23 @@ list(REMOVE_ITEM runtimeut_camodel_src_list_v200
     "${TOP_DIR}/src/runtime/core/src/device/raw_device_res.cc"
     "${TOP_DIR}/src/runtime/core/src/task/v100/task_proc_func_register.cc"
 )
-add_library(runtimeut_camodel_src_v200_static_lib STATIC
+add_library(runtimeut_camodel_src_v200_obj OBJECT
     ${runtimeut_camodel_src_list_v200}
     ${TOP_DIR}/src/runtime/core/src/device/raw_device_res_camodel.cc
     ${TOP_DIR}/src/runtime/core/src/task/v200_base/task_proc_func_register.cc
 )
 
-target_compile_definitions(runtimeut_camodel_src_v200_static_lib PUBLIC
+target_compile_definitions(runtimeut_camodel_src_v200_obj PUBLIC
     TEMP_PERFORMANCE
     TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
-target_link_libraries(runtimeut_camodel_src_v200_static_lib PRIVATE $<BUILD_INTERFACE:runtime_utest_intf_pub>)
+target_link_libraries(runtimeut_camodel_src_v200_obj PRIVATE $<BUILD_INTERFACE:runtime_utest_intf_pub>)
+set_target_properties(runtimeut_camodel_src_v200_obj PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 ###################################################################################################
-add_executable(runtime_utest
+
+set(runtime_ut_common_driver_src_list
     ${runtime_raw_device_adpt_common_list}
     ${TOP_DIR}/src/runtime/driver/npu_driver.cc
     ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
@@ -784,6 +788,21 @@ add_executable(runtime_utest
     ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
     ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
     stub/hal_stub.cc
+)
+
+add_library(runtime_ut_common_driver_obj OBJECT ${runtime_ut_common_driver_src_list})
+target_compile_definitions(runtime_ut_common_driver_obj PUBLIC
+    TEMP_PERFORMANCE
+    TEMP_PERFORMANCE_NOT_OUTPUT
+)
+target_link_libraries(runtime_ut_common_driver_obj PRIVATE $<BUILD_INTERFACE:runtime_utest_intf_pub>)
+set_target_properties(runtime_ut_common_driver_obj PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+###################################################################################################
+add_executable(runtime_utest
+    $<TARGET_OBJECTS:runtime_ut_common_driver_obj>
+    $<TARGET_OBJECTS:runtimeut_src_obj>
+    $<TARGET_OBJECTS:runtime_ut_stub_obj>
     test/main.cc
     test/rt_utest_ctrl_stream.cc
     test/rt_utest_kernellaunch.cc
@@ -837,26 +856,13 @@ target_compile_definitions(runtime_utest PUBLIC
 
 target_link_libraries(runtime_utest PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
-    -Wl,--whole-archive
-     runtimeut_src_static_lib
-     runtime_ut_stub_static_lib
-    -Wl,--no-whole-archive
 )
 
 ##### build ut target specific for camodel;
 add_executable(runtime_utest_camodel
-    ${runtime_raw_device_adpt_common_list}
-    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
-    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
-    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
-    ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
-    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
-    stub/hal_stub.cc
+    $<TARGET_OBJECTS:runtime_ut_common_driver_obj>
+    $<TARGET_OBJECTS:runtimeut_camodel_src_obj>
+    $<TARGET_OBJECTS:runtime_ut_stub_obj>
     test/main.cc
     test/rt_utest_device.cc
 )
@@ -868,26 +874,13 @@ target_compile_definitions(runtime_utest_camodel PUBLIC
 
 target_link_libraries(runtime_utest_camodel PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
-    -Wl,--whole-archive
-    runtimeut_camodel_src_static_lib
-    runtime_ut_stub_static_lib
-    -Wl,--no-whole-archive
 )
 
 ###################################################################################################
 add_executable(runtime_camodel_utest_v200
-    ${runtime_raw_device_adpt_common_list}
-    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
-    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
-    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
-    ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
-    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
-    stub/hal_stub.cc
+    $<TARGET_OBJECTS:runtime_ut_common_driver_obj>
+    $<TARGET_OBJECTS:runtimeut_camodel_src_v200_obj>
+    $<TARGET_OBJECTS:runtime_ut_stub_obj>
     test/main.cc
     test/rt_utest_camodel_v200.cc
 )
@@ -899,26 +892,11 @@ target_compile_definitions(runtime_camodel_utest_v200 PUBLIC
 
 target_link_libraries(runtime_camodel_utest_v200 PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
-    -Wl,--whole-archive
-    runtimeut_camodel_src_v200_static_lib
-    runtime_ut_stub_static_lib
-    -Wl,--no-whole-archive
 )
 
 ###################################################################################################
 add_executable(runtime_utest_model
-    ${runtime_raw_device_adpt_common_list}
-    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
-    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
-    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
-    ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
-    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
-    stub/hal_stub.cc
+    $<TARGET_OBJECTS:runtime_ut_common_driver_obj>
     test/main.cc
     test/rt_utest_label.cc
     test/rt_utest_model.cc
@@ -932,26 +910,13 @@ target_compile_definitions(runtime_utest_model PUBLIC
 
 target_link_libraries(runtime_utest_model PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
-    -Wl,--whole-archive
-     runtimeut_src_static_lib
-     runtime_ut_stub_static_lib
-    -Wl,--no-whole-archive
+    $<TARGET_OBJECTS:runtimeut_src_obj>
+    $<TARGET_OBJECTS:runtime_ut_stub_obj>
 )
 
 ###################################################################################################
 add_executable(runtime_utest_engine
-    ${runtime_raw_device_adpt_common_list}
-    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
-    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
-    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
-    ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
-    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
-    stub/hal_stub.cc
+    $<TARGET_OBJECTS:runtime_ut_common_driver_obj>
     test/main.cc
     test/rt_utest_engine.cc
     test/platform/others/rt_utest_stars_engine.cc
@@ -968,25 +933,12 @@ target_compile_definitions(runtime_utest_engine PUBLIC
 
 target_link_libraries(runtime_utest_engine PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
-    -Wl,--whole-archive
-     runtimeut_src_static_lib
-     runtime_ut_stub_static_lib
-    -Wl,--no-whole-archive
+    $<TARGET_OBJECTS:runtimeut_src_obj>
+    $<TARGET_OBJECTS:runtime_ut_stub_obj>
 )
 ###################################################################################################
 add_executable(runtime_utest_api
-    ${runtime_raw_device_adpt_common_list}
-    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
-    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
-    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
-    ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
-    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
-    stub/hal_stub.cc
+    $<TARGET_OBJECTS:runtime_ut_common_driver_obj>
     test/main.cc
     test/rt_utest_api_common_defination.cc
     test/rt_utest_api_can_not_run.cc
@@ -1010,10 +962,8 @@ target_compile_definitions(runtime_utest_api PUBLIC
 
 target_link_libraries(runtime_utest_api PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
-    -Wl,--whole-archive
-     runtimeut_src_static_lib
-     runtime_ut_stub_static_lib
-    -Wl,--no-whole-archive
+    $<TARGET_OBJECTS:runtimeut_src_obj>
+    $<TARGET_OBJECTS:runtime_ut_stub_obj>
 )
 
 target_include_directories(runtime_utest_api PRIVATE
@@ -1022,18 +972,7 @@ target_include_directories(runtime_utest_api PRIVATE
 )
 ###################################################################################################
 add_executable(runtime_utest_api_ext_others
-    ${runtime_raw_device_adpt_common_list}
-    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
-    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
-    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
-    ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
-    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
-    stub/hal_stub.cc
+    $<TARGET_OBJECTS:runtime_ut_common_driver_obj>
     test/main.cc
     test/platform/others/rt_utest_api_dfx.cc
     test/platform/others/rt_utest_api_kernel.cc
@@ -1052,25 +991,12 @@ target_compile_definitions(runtime_utest_api_ext_others PUBLIC
 
 target_link_libraries(runtime_utest_api_ext_others PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
-    -Wl,--whole-archive
-     runtimeut_src_static_lib
-     runtime_ut_stub_static_lib
-    -Wl,--no-whole-archive
+    $<TARGET_OBJECTS:runtimeut_src_obj>
+    $<TARGET_OBJECTS:runtime_ut_stub_obj>
 )
 ###################################################################################################
 add_executable(runtime_utest_task_normal
-    ${runtime_raw_device_adpt_common_list}
-    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
-    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
-    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
-    ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
-    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
-    stub/hal_stub.cc
+    $<TARGET_OBJECTS:runtime_ut_common_driver_obj>
     test/main.cc
     test/rt_utest_task.cc
 )
@@ -1082,26 +1008,13 @@ target_compile_definitions(runtime_utest_task_normal PUBLIC
 
 target_link_libraries(runtime_utest_task_normal PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
-    -Wl,--whole-archive
-     runtimeut_src_static_lib
-     runtime_ut_stub_static_lib
-    -Wl,--no-whole-archive
+    $<TARGET_OBJECTS:runtimeut_src_obj>
+    $<TARGET_OBJECTS:runtime_ut_stub_obj>
 )
 ###################################################################################################
 
 add_executable(runtime_utest_dfx
-    ${runtime_raw_device_adpt_common_list}
-    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
-    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
-    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
-    ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
-    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
-    stub/hal_stub.cc
+    $<TARGET_OBJECTS:runtime_ut_common_driver_obj>
     test/main.cc
     test/rt_utest_pctrace.cc
     test/rt_utest_dfx_api.cc
@@ -1115,10 +1028,8 @@ target_compile_definitions(runtime_utest_dfx PUBLIC
 
 target_link_libraries(runtime_utest_dfx PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
-    -Wl,--whole-archive
-     runtimeut_src_static_lib
-     runtime_ut_stub_static_lib
-    -Wl,--no-whole-archive
+    $<TARGET_OBJECTS:runtimeut_src_obj>
+    $<TARGET_OBJECTS:runtime_ut_stub_obj>
 )
 target_include_directories(runtime_utest_dfx PRIVATE
     ${TOP_DIR}/src/inc
@@ -1167,9 +1078,7 @@ target_compile_definitions(runtime_utest_tiny_stub PUBLIC
 
 target_link_libraries(runtime_utest_tiny_stub PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
-    -Wl,--whole-archive
-     runtime_ut_stub_static_lib
-    -Wl,--no-whole-archive
+    $<TARGET_OBJECTS:runtime_ut_stub_obj>
 )
 ##################################################################################################
 add_library(runtime_utest_intf_pub INTERFACE)
@@ -1540,9 +1449,7 @@ target_compile_definitions(runtime_utest_task_v201 PUBLIC
 
 target_link_libraries(runtime_utest_task_v201 PRIVATE
     $<BUILD_INTERFACE:runtime_utest_v201_intf_pub>
-    -Wl,--whole-archive
-     runtime_ut_stub_static_lib
-    -Wl,--no-whole-archive
+    $<TARGET_OBJECTS:runtime_ut_stub_obj>
 )
 
 add_library(runtime_utest_v201_intf_pub INTERFACE)
@@ -1598,18 +1505,7 @@ target_link_options(runtime_utest_v201_intf_pub INTERFACE
 )
 ###################################################################################################
 add_executable(runtime_utest_api_normal
-    ${runtime_raw_device_adpt_common_list}
-    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
-    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
-    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
-    ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
-    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
-    stub/hal_stub.cc
+    $<TARGET_OBJECTS:runtime_ut_common_driver_obj>
     test/main.cc
     test/rt_utest_api_common_defination.cc
     #test/rt_utest_api.cc
@@ -1623,26 +1519,13 @@ target_compile_definitions(runtime_utest_api_normal PUBLIC
 
 target_link_libraries(runtime_utest_api_normal PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
-    -Wl,--whole-archive
-     runtimeut_src_static_lib
-     runtime_ut_stub_static_lib
-    -Wl,--no-whole-archive
+    $<TARGET_OBJECTS:runtimeut_src_obj>
+    $<TARGET_OBJECTS:runtime_ut_stub_obj>
     -lgcov
 )
 ###################################################################################################
 add_executable(runtime_utest_api_others
-    ${runtime_raw_device_adpt_common_list}
-    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
-    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
-    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
-    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
-    ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
-    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
-    stub/hal_stub.cc
+    $<TARGET_OBJECTS:runtime_ut_common_driver_obj>
     test/main.cc
     test/rt_utest_api_common_defination.cc
     test/platform/others/rt_utest_api.cc
@@ -1662,10 +1545,8 @@ target_compile_definitions(runtime_utest_api_others PUBLIC
 
 target_link_libraries(runtime_utest_api_others PRIVATE
     $<BUILD_INTERFACE:runtime_utest_intf_pub>
-    -Wl,--whole-archive
-     runtimeut_src_static_lib
-     runtime_ut_stub_static_lib
-    -Wl,--no-whole-archive
+    $<TARGET_OBJECTS:runtimeut_src_obj>
+    $<TARGET_OBJECTS:runtime_ut_stub_obj>
 )
 
 ###################################################################################################
