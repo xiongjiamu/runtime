@@ -1185,6 +1185,7 @@ void RegTaskToDavidSqefunc(void)
  	g_toDavidSqeFunc[TS_TASK_TYPE_CAPTURE_WAIT] = &ConstructDavidSqeForMemWaitValueTask;
     g_toDavidSqeFunc[TS_TASK_TYPE_IPC_RECORD] = &ConstructDavidSqeForMemWriteValueTask;
     g_toDavidSqeFunc[TS_TASK_TYPE_IPC_WAIT] = &ConstructDavidSqeForMemWaitValueTask;
+    g_toDavidSqeFunc[TS_TASK_TYPE_CAPTURE_CONDITION] = &ConstructDavidSqeForCaptureModelCondTask;
 }
 
 }  // namespace runtime

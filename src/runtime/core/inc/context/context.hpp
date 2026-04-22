@@ -171,7 +171,7 @@ public:
 
     rtError_t StreamsUpdate(void);
 
-    rtError_t StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode);
+    rtError_t StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode, Model * const mdl = nullptr);
 
     rtError_t StreamEndCapture(Stream * const stm, Model ** const captureMdl);
 
@@ -181,6 +181,8 @@ public:
     rtError_t StreamBeginTaskUpdate(Stream * const stm, TaskGroup * handle) const;
 
     rtError_t StreamEndTaskUpdate(Stream * const stm) const;
+
+    rtError_t StreamAddCondTask(CondHandle *condHandle, rtCondTaskParams params, Stream * const stm, uint32_t flag);
 
     rtError_t ModelGetNodes(const Model * const mdl, uint32_t * const num);
 

@@ -193,6 +193,16 @@ public:
         return taskGroupErrCode_;
     }
 
+    const std::map<uint32_t, CondHandle *> &GetTaskPosCondHandleMap()
+    {
+        return taskPosCondHandleMap_;
+    }
+
+    void SetTaskPosCondHandleMap(uint32_t taskId, CondHandle *condHandle)
+    {
+        taskPosCondHandleMap_[taskId] = condHandle;
+    }
+
     void DebugDotPrintTaskGroups(const uint32_t deviceId) const;
     void ReportedStreamInfoForProfiling() const;
     void EraseStreamInfoForProfiling() const;
@@ -257,6 +267,31 @@ public:
         return seqId_++;
     }
 
+    const std::list<condHandle *> CondHandle_() const
+    {
+        return condHandles_;
+    }
+
+    void ModelEraseCondHandle(CondHandle * const condHandle)
+    {
+        condHandles_.erase(condHandle);
+    }
+
+    void ModelPushBackCondHandle(CondHandle * const condHandle)
+    {
+        condHandles_.push_back(condHandle);
+    }
+
+    bool IsSubCaptureModel(void) const
+    {
+        return isSubCaptureModel_;
+    }
+
+    void SetSubCaptureModel(void)
+    {
+        isSubCaptureModel_ = true;
+    }
+
     const TaskGroup* GetTaskGroup(uint16_t streamId, uint16_t taskId);
     void BackupArgHandle(const uint16_t streamId, const uint16_t taskId);
     rtError_t Update(void);
@@ -307,12 +342,15 @@ private:
     std::mutex streamActiveTaskListMutex_;
     std::vector<TaskInfo *> streamActiveTaskList_;
     std::mutex sqBindMutex_;
+    std::list<CondHandle *> condHandles_;
     uint32_t refCount_{0U};
     bool isNeedUpdateEndGraph_{false};
     uint64_t beginCaptureTimeStamp_{0UL};
     bool trackDataReportFlag_{false};
     std::atomic<uint32_t> seqId_{0};
     std::set<void *> argLoaderBackup_;
+    std::map<uint32_t, CondHandle *> taskPosCondHandleMap_; // condition taskPos, condHandle
+    bool isSubCaptureModel_{false};
 };
 }
 }

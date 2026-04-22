@@ -21,6 +21,7 @@ rtError_t ValidateModelHandleForApi(rtModel_t handle, Model *&outRealObj, const 
 rtError_t ValidateLabelHandleForApi(rtLabel_t handle, Label *&outRealObj, const char_t *callerFuncName);
 rtError_t ValidateLabelHandleArrayForApi(rtLabel_t *handles, size_t count, std::vector<Label *> &outRealObjs,
     const char_t *callerFuncName);
+rtError_t ValidateCondHandleHandleForApi(rtCondHandle_t handle, CondHandle *&outRealObj, const char_t *callerFuncName);
 
 template <typename HandleT, typename ObjectT>
 HandleT ExportEmbeddedHandle(ObjectT *realObj)

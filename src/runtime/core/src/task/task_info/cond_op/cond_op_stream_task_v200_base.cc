@@ -70,5 +70,30 @@ void ConstructDavidSqeForStreamSwitchTask(TaskInfo * const taskInfo, rtDavidSqe_
     return;
 }
 
+void ConstructDavidSqeForCaptureModelCondTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr)
+{
+    UNUSED(sqBaseAddr);
+    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
+    RtDavidStarsFunctionCallSqe &sqe = davidSqe->fuctionCallSqe;
+
+    sqe.header.type = RT_DAVID_SQE_TYPE_COND;
+    sqe.condsSubType = CONDS_SUB_TYPE_CAPTURE_MODEL_COND;
+
+    sqe.kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe.sqeLength = 0U;
+    sqe.csc = 1U;
+
+    CaptureConditionTaskInfo * const captureCondTask = &(taskInfo->u.captureCondTask);
+    const uint64_t funcAddr = RtPtrToValue(captureCondTask->funcCallSvmMem);
+
+    // func call size is rs2[19:0]*4Byte
+    ConstructFunctionCallInstr(funcAddr, (captureCondTask->funCallMemSize / 4UL), sqe);
+
+    PrintDavidSqe(davidSqe, "CaptureModelCondTask");
+    RT_LOG(RT_LOG_INFO, "CaptureModelCondTask, deviceId=%u, streamId=%d, taskId=%hu.",
+        taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(), taskInfo->id);
+    return;
+}
+
 }  // namespace runtime
 }  // namespace cce

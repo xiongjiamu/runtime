@@ -179,5 +179,37 @@ rtError_t CondMemWaitValue(const void * const devAddr, const uint64_t value,
     return RT_ERROR_NONE;
 }
 
+rtError_t StreamAddCondTask(CondHandle *condHandle, rtCondTaskParams params, Stream * const stm, uint32_t flag)
+{
+    int32_t stram_id = stm->Id_();
+    rtError_t error = CheckTaskCanSend(stm);
+    ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", streamId, static_cast<uint32_t>(error));
+
+    TaskInfo *CaptureCondTask = nullptr;
+    uint32_t pos = 0xFFFFU;
+    Stream *dstStm = stm;
+    std::function<void()> const errRecycle = [&CaptureCondTask, &stm, &pos, &dstStm]() {
+        TaskUnInitProc(CaptureCondTask);
+        TaskRollBack(dstStm, pos);
+        stm->StreamUnLock();
+    };
+    stm->StreamLock();
+    error = AllocTaskInfoForCapture(&CaptureCondTask, stm, pos, dstStm, CAPTURE_MODEL_COND_TASK_SQE_NUM);
+    ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
+        streamId, static_cast<uint32_t>(error));
+    ScopeGuard tskErrRecycle(errRecycle);
+    SaveTaskCommonInfo(CaptureCondTask, dstStm, pos, CAPTURE_MODEL_COND_TASK_SQE_NUM);
+    CaptureCondTaskInit(CaptureCondTask, params);
+
+    error = DavidSendTask(CaptureCondTask, dstStm);
+    ERROR_RETURN_MSG_INNER(error, "Capture model condition task submit task failed, stream_id=%d, pos=%u, retCode=%#x.",
+        streamId, pos, static_cast<uint32_t>(error));
+    tskErrRecycle.ReleaseGuard();
+    stm->StreamUnLock();
+    SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), CaptureCondTask->taskSn);
+    error = SubmitTaskPostProc(dstStm, pos);
+    ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", streamId, static_cast<uint32_t>(error));
+    return RT_ERROR_NONE;
+}
 }  // namespace runtime
 }  // namespace cce

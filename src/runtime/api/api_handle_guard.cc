@@ -14,6 +14,7 @@
 #include "error_message_manage.hpp"
 #include "label.hpp"
 #include "model.hpp"
+#include "cond_handle/cond_handle.hpp"
 
 namespace cce {
 namespace runtime {
@@ -59,6 +60,16 @@ rtError_t ValidateLabelHandleArrayForApi(rtLabel_t *handles, size_t count, std::
     } else {
         return ReportApiHandleValidationError(ret, callerFuncName);
     }
+}
+
+rtError_t ValidateCondHandleHandleForApi(rtCondHandle_t handle, CondHandle *&outRealObj, const char_t *callerFuncName)
+{
+    const rtError_t ret = GetValidatedObject<CondHandle>(handle, outRealObj);
+    if (ret != RT_ERROR_NONE) {
+        return ReportApiHandleValidationError(ret, callerFuncName);
+    }
+
+    return RT_ERROR_NONE;
 }
 
 } // namespace runtime
