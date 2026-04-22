@@ -90,7 +90,7 @@ int32_t UploaderMgr::CreateUploader(const std::string &id, SHARED_PTR_ALIA<ITran
     int32_t ret = uploader->Init(queueSize);
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to init uploader");
-        MSPROF_INPUT_ERROR("EK0201", std::vector<std::string>({"buf_size"}),
+        MSPROF_ENV_ERROR("EK0201", std::vector<std::string>({"buf_size"}),
             std::vector<std::string>({std::to_string(queueSize) + "B"}));
         return ret;
     }
@@ -100,7 +100,7 @@ int32_t UploaderMgr::CreateUploader(const std::string &id, SHARED_PTR_ALIA<ITran
     ret = uploader->Start();
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to start uploader thread");
-        MSPROF_INPUT_ERROR("EK0203", std::vector<std::string>({"reason"}),
+        MSPROF_ENV_ERROR("EK0203", std::vector<std::string>({"reason"}),
             std::vector<std::string>({std::to_string(ret) + " returned when the pthread_create API is called."}));
         return ret;
     }

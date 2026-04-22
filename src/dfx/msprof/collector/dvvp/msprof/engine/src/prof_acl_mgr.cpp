@@ -149,7 +149,7 @@ int32_t ProfAclMgr::ProfInitPrecheck() const
     }
     if (mode_ == WORK_MODE_CMD) {
         MSPROF_LOGW("Acl profiling api mode is disabled because working on cmd mode");
-        MSPROF_INNER_ERROR("EK0007", std::vector<std::string>({"mode1", "mode2"}),
+        MSPROF_INPUT_ERROR("EK0007", std::vector<std::string>({"mode1", "mode2"}),
             std::vector<std::string>({"acl api", "cmd, acljson or geoption"}));
         return ACL_ERROR_PROF_ALREADY_RUN;
     }
@@ -170,7 +170,7 @@ int32_t ProfAclMgr::ProfStartPrecheck() const
     }
     if (mode_ == WORK_MODE_CMD) {
         MSPROF_LOGW("Acl profiling api mode is disabled because working on cmd mode");
-        MSPROF_INNER_ERROR("EK0007", std::vector<std::string>({"mode1", "mode2"}),
+        MSPROF_INPUT_ERROR("EK0007", std::vector<std::string>({"mode1", "mode2"}),
             std::vector<std::string>({"acl api", "cmd, acljson or geoption"}));
         return ACL_ERROR_PROF_ALREADY_RUN;
     }
@@ -209,12 +209,12 @@ int32_t ProfAclMgr::ProfSubscribePrecheck() const
     }
     if (mode_ == WORK_MODE_CMD) {
         MSPROF_LOGW("Acl profiling api mode is disabled because working on cmd mode");
-        MSPROF_INNER_ERROR("EK0007", std::vector<std::string>({"mode1", "mode2"}),
+        MSPROF_INPUT_ERROR("EK0007", std::vector<std::string>({"mode1", "mode2"}),
             std::vector<std::string>({"subscribe", "cmd, acljson or geoption"}));
         return ACL_ERROR_PROF_ALREADY_RUN;
     }
     MSPROF_LOGE("Acl profiling api subscribe conflicts with other api mode %d", mode_);
-    MSPROF_INNER_ERROR("EK0007", std::vector<std::string>({"mode1", "mode2"}),
+    MSPROF_INPUT_ERROR("EK0007", std::vector<std::string>({"mode1", "mode2"}),
         std::vector<std::string>({"subscribe", "acl api"}));
     return ACL_ERROR_PROF_API_CONFLICT;
 }
@@ -2571,7 +2571,7 @@ int32_t ProfAclMgr::PrepareStartAclApi(const MsprofConfig *config)
     // check if 51 helper scene
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("Acl api not support in helper");
-        MSPROF_ENV_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofStart"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
@@ -2639,7 +2639,7 @@ int32_t ProfAclMgr::PrepareStopAclApi(const MsprofConfig *config)
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("Acl api not support in helper");
-        MSPROF_ENV_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofStop"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
@@ -2647,7 +2647,7 @@ int32_t ProfAclMgr::PrepareStopAclApi(const MsprofConfig *config)
     int32_t ret = ProfStopPrecheck();
     if (ret != ACL_SUCCESS) {
         if (ret == ACL_ERROR_PROF_NOT_RUN) {
-            MSPROF_INPUT_ERROR("EK0002", std::vector<std::string>({"intf", "platform"}),
+            MSPROF_INPUT_ERROR("EK0002", std::vector<std::string>({"intf1", "intf2"}),
                 std::vector<std::string>({"aclprofStop", "SocCloud"}));
         }
         return ret;
@@ -2699,7 +2699,7 @@ int32_t ProfAclMgr::PrepareStartAclSubscribe(const MsprofConfig *config)
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("Acl api not support in helper");
-        MSPROF_ENV_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofModelSubscribe"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
@@ -2774,7 +2774,7 @@ int32_t ProfAclMgr::PrepareStopAclSubscribe(const MsprofConfig *config) const
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("acl api not support in helper");
-        MSPROF_ENV_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofModelUnSubscribe"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }

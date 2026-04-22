@@ -59,7 +59,7 @@ aclError ProfInit(ProfType type, CONST_CHAR_PTR profilerResultPath, size_t lengt
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("acl api not support in helper");
-        MSPROF_ENV_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofInit"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
@@ -120,7 +120,7 @@ aclError ProfFinalize(ProfType type)
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("acl api not support in helper");
-        MSPROF_ENV_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofFinalize"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
@@ -407,7 +407,7 @@ aclError ProfSetConfig(aclprofConfigType configType, const char *config, size_t 
     }
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("acl api not support in helper");
-        MSPROF_ENV_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofSetConfig"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
@@ -433,7 +433,7 @@ SHARED_PTR_ALIA<ITransport> CreateParserTransport()
     int32_t ret = pipeUploader->Init(subscribeUploaderCapacity);
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to init uploader for subscribe");
-        MSPROF_INPUT_ERROR("EK0201", std::vector<std::string>({"buf_size"}),
+        MSPROF_ENV_ERROR("EK0201", std::vector<std::string>({"buf_size"}),
             std::vector<std::string>({std::to_string(subscribeUploaderCapacity) + "B"}));
         return nullptr;
     }
@@ -443,7 +443,7 @@ SHARED_PTR_ALIA<ITransport> CreateParserTransport()
     ret = pipeUploader->Start();
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to start uploader thread");
-        MSPROF_INPUT_ERROR("EK0203", std::vector<std::string>({"reason"}),
+        MSPROF_ENV_ERROR("EK0203", std::vector<std::string>({"reason"}),
             std::vector<std::string>({std::to_string(ret) + " returned when the pthread_create API is called."}));
         return nullptr;
     }
@@ -572,7 +572,7 @@ size_t ProfGetModelId(ProfType type, CONST_VOID_PTR opInfo, size_t opInfoLen, ui
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("acl api not support in helper");
-        MSPROF_ENV_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofGetModelId"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
@@ -652,7 +652,7 @@ int32_t ProfAclGetOpVal(uint32_t type, CONST_VOID_PTR opInfo, size_t opInfoLen, 
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("acl api not support in helper");
-        MSPROF_ENV_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofAclGetOpVal"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
@@ -681,7 +681,7 @@ uint64_t ProfAclGetOpTime(uint32_t type, CONST_VOID_PTR opInfo, size_t opInfoLen
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("acl api not support in helper");
-        MSPROF_ENV_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofAclGetOpTime"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
@@ -702,7 +702,7 @@ const char *ProfAclGetOpAttriVal(uint32_t type, const void *opInfo, size_t opInf
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("acl api not support in helper");
-        MSPROF_ENV_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofAclGetOpAttriVal"}));
         return nullptr;
     }
