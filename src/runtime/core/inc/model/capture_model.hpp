@@ -193,6 +193,16 @@ public:
         return taskGroupErrCode_;
     }
 
+    const std::map<uint32_t, CondHandle *> &GetTaskPosCondHandleMap()
+    {
+        return taskPosCondHandleMap_;
+    }
+
+    void SetTaskPosCondHandleMap(uint32_t taskId, CondHandle *condHandle)
+    {
+        taskPosCondHandleMap_[taskId] = condHandle;
+    }
+
     void DebugDotPrintTaskGroups(const uint32_t deviceId) const;
     void ReportedStreamInfoForProfiling() const;
     void EraseStreamInfoForProfiling() const;
@@ -257,17 +267,84 @@ public:
         return seqId_++;
     }
 
+    const std::list<condHandle *> CondHandle_() const
+    {
+        return condHandles_;
+    }
+
+    void ModelEraseCondHandle(CondHandle * const condHandle)
+    {
+        condHandles_.erase(condHandle);
+    }
+
+    void ModelPushBackCondHandle(CondHandle * const condHandle)
+    {
+        condHandles_.push_back(condHandle);
+    }
+
+    bool IsSubCaptureModel(void) const
+    {
+        return isSubCaptureModel_;
+    }
+
+    void SetSubCaptureModel(void)
+    {
+        isSubCaptureModel_ = true;
+    }
+
+    uint64_t GetResourceGroupId() const
+    {
+        return resourceGroupId_;
+    }
+
+    void SetResourceGroupId(uint64_t groupId)
+    {
+        resourceGroupId_ = groupId;
+    }
+
+    void SetCondHandle(rtCondHandle_t condHandle)
+    {
+        condHandle_ = condHandle;
+    }
+
+    rtCondHandle_t GetCondHandle()
+    {
+        return condHandle_;
+    }
+
+    void SetIsNeedUpdateEndGraph(bool isNeedUpdateEndGraph)
+    {
+        isNeedUpdateEndGraph_ = isNeedUpdateEndGraph;
+    }
+
+    uint32_t GetLoadCompltetNotifyid() const
+    {
+        return loadCompltetNotifyid_;
+    }
+
     const TaskGroup* GetTaskGroup(uint16_t streamId, uint16_t taskId);
     void BackupArgHandle(const uint16_t streamId, const uint16_t taskId);
     rtError_t Update(void);
 
-    rtError_t ReleaseNotifyId(void);
+    rtError_t ReleaseNotifyId(uint32_t &releaseNum);
     rtError_t UpdateNotifyId(Stream * const exeStream);
     // endGraph + alloc sq cq + Send sqe + bind sq cq + load complete + update task
     rtError_t BuildSqCq(Stream * const exeStream);
     void DeconstructSqCq(void);
     rtError_t ReleaseSqCq(uint32_t &releaseNum);
     void CaptureModelExecuteFinish(void);
+    
+    // 子模型资源管理相关方法
+    rtError_t ModelEndGraph();
+    rtError_t SendLoadCompleteEndGraph();
+    rtError_t AllocSqCqAndBindInternal();
+    rtError_t AllocAllSqCq();
+    rtError_t ReleaseSqCqInternal(uint32_t &releaseNum);
+    rtError_t ReleaseAllSqCq(uint32_t &releaseNum);
+    rtError_t LoadCompleteAll(uint32_t loadCompltetNotifyid);
+    rtError_t UpdateNotifyIdAll(Stream * const exeStream);
+    rtError_t UpdateStreamActiveTaskFuncCallMemAll();
+    
     rtError_t MarkStreamActiveTask(TaskInfo *streamActiveTask); // the task of stream active is need updated
                                                                 // after sq cq is allocated
     rtError_t RestoreForSoftwareSq(Device * const dev);
@@ -284,7 +361,7 @@ private:
     rtError_t BindSqCqAndSendSqe(void);
     rtError_t BindStreamToModel(void);
     void ReportCacheTrackData();
-
+    
     RtCaptureModelStatus captureModelStatus_{RtCaptureModelStatus::NONE};
     mutable uint32_t cacheOpInfoSwitch_{0U}; // aclgraph stream status: 0: false, 1:true
     std::map<int32_t, std::map<uint32_t, std::unique_ptr<uint8_t []>>> shapeInfos_;
@@ -307,12 +384,18 @@ private:
     std::mutex streamActiveTaskListMutex_;
     std::vector<TaskInfo *> streamActiveTaskList_;
     std::mutex sqBindMutex_;
+    std::list<CondHandle *> condHandles_;
     uint32_t refCount_{0U};
     bool isNeedUpdateEndGraph_{false};
     uint64_t beginCaptureTimeStamp_{0UL};
     bool trackDataReportFlag_{false};
     std::atomic<uint32_t> seqId_{0};
     std::set<void *> argLoaderBackup_;
+    std::map<uint32_t, CondHandle *> taskPosCondHandleMap_; // condition taskPos, condHandle
+    bool isSubCaptureModel_{false};
+    uint64_t resourceGroupId_{0U};  // 资源组ID，同一父子关系网共享
+    rtCondHandle_t condHandle_ = nullptr;
+    uint32_t loadCompltetNotifyid_{0UL};
 };
 }
 }

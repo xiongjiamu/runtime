@@ -491,6 +491,15 @@ struct SqeUpdateTaskInfo {
     void *updateArgHandle;
 };
 
+struct CaptureConditionTaskInfo {
+    void *funcCallSvmMem;
+    void *baseFuncCallSvmMem;
+    void *dfxPtr;
+    uint64_t funCallMemSize;
+    enum rtCondTaskType_t type; // condition type
+    uint32_t size; //condition number, 1 or 2 for if condition, 1 for while condition, greater than 0 for switch condition
+};
+
 }
 }
 #endif  // CCE_RUNTIME_TASK_INFO_STRUCT_HPP

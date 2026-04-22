@@ -59,6 +59,7 @@ extern "C" {
 #define  ACL_ERROR_RT_STREAM_CAPTURE_WRONG_THREAD 107038 // the thread of end capture and begin capture is not same
 #define  ACL_ERROR_RT_INSUFFICIENT_INPUT_ARRAY   107039 // input array capacity insufficient
 #define  ACL_ERROR_RT_MODEL_UPDATE_FAILED        107040 // the model update failed
+#define  ACL_ERROR_RT_STREAM_NOT_SUPPORT_OPERA   107041 // stream does not support this operation
 
 #define  ACL_ERROR_RT_FEATURE_NOT_SUPPORT        207000 // feature not support
 #define  ACL_ERROR_RT_MEMORY_ALLOCATION          207001 // memory allocation error, only used by out of memory

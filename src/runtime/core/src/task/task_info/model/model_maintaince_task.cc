@@ -81,6 +81,20 @@ void ToCommandBodyForModelMaintainceTask(TaskInfo * const taskInfo, rtCommand_t 
     }
 }
 
+uint32_t GetEndGraphNotifyId(const Model * const mdl)
+{
+    if (mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL) {
+        return mdl->GetEndGraphNotify()->GetNotifyId();
+    }
+
+    CaptureModel *captureModel = dynamic_cast<CaptureModel*>(mdl);
+    if (captureModel->IsSubCaptureModel()) {
+        return captureModel->GetLoadCompltetNotifyid();
+    }
+
+    return mdl->GetEndGraphNotify()->GetNotifyId();
+}
+
 void ConstructSqeForModelMaintainceTask(TaskInfo * const taskInfo, rtStarsSqe_t * const command)
 {
     ModelMaintainceTaskInfo *modelMaintainceTaskInfo = &(taskInfo->u.modelMaintainceTaskInfo);
@@ -121,8 +135,7 @@ void ConstructSqeForModelMaintainceTask(TaskInfo * const taskInfo, rtStarsSqe_t 
             if (modelMaintainceTaskInfo->model->ModelExecuteType() == EXECUTOR_AICPU) {
                 sqe->u.model_maintaince_info.executor_flag = MODEL_EXECUTOR_AICPU;
             } else {
-                sqe->u.model_maintaince_info.endgraph_notify_id =
-                    static_cast<uint16_t>(modelMaintainceTaskInfo->model->GetEndGraphNotify()->GetNotifyId());
+                sqe->u.model_maintaince_info.endgraph_notify_id = GetEndGraphNotifyId(modelMaintainceTaskInfo->model);
             }
             PrintSqe(command, "ModelPreProcTask");
             RT_LOG(RT_LOG_INFO, "model maintaince type=%u, pre proc stream_id=%hu of model_id=%hu, endgraph_notify_id"

@@ -167,6 +167,7 @@ typedef struct tagTaskInfoStru {
         DqsInterChipProcTaskInfo dqsInterChipPostProcTask;
         DqsAdspcTaskInfo dqsAdspcTaskInfo;
         SqeUpdateTaskInfo sqeUpdateTask;
+        CaptureConditionTaskInfo captureCondTask;
     } u;
 
     rtPkgDesc pkgStat[RT_PACKAGE_TYPE_BUTT];
@@ -287,6 +288,7 @@ rtError_t ModelMaintainceTaskInit(TaskInfo * const taskInfo, const MmtType mType
                                   Model *const modelPtr, Stream *const opStreamPtr,
                                   const rtModelStreamType_t modelStreamType,
                                   const uint32_t firstTaskIndex);
+uint32_t GetEndGraphNotifyId(const Model * const mdl);
 rtError_t DavidModelMaintainceTaskInit(TaskInfo * const taskInfo, const MmtType mType,
     Model *const modelPtr, Stream *const opStreamPtr, const rtModelStreamType_t modelStreamType,
     const uint32_t firstTaskIndex);

@@ -25,6 +25,7 @@ constexpr uint64_t RT_STREAM_MAGIC    = 0x5354524Dull; // STRM
 constexpr uint64_t RT_EVENT_MAGIC     = 0x45564E54ull; // EVNT
 constexpr uint64_t RT_NOTIFY_MAGIC    = 0x4E544659ull; // NTFY
 constexpr uint64_t RT_CNTNOTIFY_MAGIC = 0x434E5446ull; // CNTF
+constexpr uint64_t RT_COND_HANDLE_MAGIC = 0x434F4E44ull; // COND
 
 template <typename T>
 struct RtMagicTraits;
@@ -41,6 +42,7 @@ class Stream;
 class Event;
 class Notify;
 class CntNotify;
+class CondHandle;
 
 // Register all magic constants
 REGISTER_RT_MAGIC(Model,     RT_MODEL_MAGIC)
@@ -49,6 +51,7 @@ REGISTER_RT_MAGIC(Stream,    RT_STREAM_MAGIC)
 REGISTER_RT_MAGIC(Event,     RT_EVENT_MAGIC)
 REGISTER_RT_MAGIC(Notify,    RT_NOTIFY_MAGIC)
 REGISTER_RT_MAGIC(CntNotify, RT_CNTNOTIFY_MAGIC)
+REGISTER_RT_MAGIC(CondHandle, RT_COND_HANDLE_MAGIC)
 
 /**
  * @ingroup

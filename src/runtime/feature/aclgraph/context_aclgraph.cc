@@ -23,6 +23,7 @@
 #include "capture_adapt.hpp"
 #include "buffer_allocator.hpp"
 #include "memcpy_c.hpp"
+#include "cond_op_stream_task.h"
 
 namespace cce {
 namespace runtime {
@@ -219,9 +220,9 @@ bool Context::IsCaptureModeSupport(void) const
     return true;
 }
 
-rtError_t Context::StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode)
+rtError_t Context::StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode, Model * const mdl)
 {
-    Model *captureModel = nullptr;
+    Model *captureModel = mdl;
 
     BufferAllocator::OpenHugeBuff();
 
@@ -238,11 +239,15 @@ rtError_t Context::StreamBeginCapture(Stream * const stm, const rtStreamCaptureM
     }
 
     /* create capture model */
-    rtError_t error = ModelCreate(&captureModel, RT_MODEL_CAPTURE_MODEL);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Capture model create failed, device_id=%u, original stream_id=%d, retCode=%#x.",
-            device_->Id_(), streamId, error);
-        return error;
+    if (captureModel == nullptr) {
+        rtError_t error = ModelCreate(&captureModel, RT_MODEL_CAPTURE_MODEL);
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "Capture model create failed, device_id=%u, original stream_id=%d, retCode=%#x.",
+                device_->Id_(), streamId, error);
+            return error;
+        }
+        CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(captureModel);
+        captureMdl->SetResourceGroupId(AllocateResourceGroupId());
     }
 
     if ((stm->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE)) && 
@@ -398,6 +403,19 @@ static inline void ClearCaptureModel(Context * const ctx, Stream * const stm, Mo
     }
 }
 
+bool Context::CheckSubModesIsEndCapture(Stream * const captureStream)
+{
+    Model *captureModel = captureStream->Model_();
+    COND_RETURN_ERROR(captureModel == nullptr, false,
+        "capture model is null, capture stream_id=%d.", captureStream->Id_());
+
+    bool isEndCapture = captureModel->CheckSubModesIsEndCapture();
+    COND_RETURN_ERROR(!isEndCapture, false,
+        "sub capture model is not end capture, capture model_id=%d.", captureModel->Id_());
+
+    return true;
+}
+
 rtError_t Context::StreamEndCapture(Stream * const stm, Model ** const captureMdl)
 {
     RT_LOG(RT_LOG_INFO, "capture end, device_id=%u, original stream_id=%d.", device_->Id_(), stm->Id_());
@@ -417,6 +435,22 @@ rtError_t Context::StreamEndCapture(Stream * const stm, Model ** const captureMd
         RT_LOG(RT_LOG_ERROR, "The capture was not initiated in this stream. device_id=%u, stream_id=%d.",
             device_->Id_(), stm->Id_());
         return RT_ERROR_STREAM_CAPTURE_UNMATCHED;
+    }
+
+    // todo q00587603 循环遍历condHandle map，查看子图是否已经endcap GetCaptureModelStatus，READY表示执行过endcap，否则就等待 xxs
+    bool isEndGraph = false;
+    uint32_t count = 0U;
+    while (!isEndGraph) {
+        count++;
+        if (count > 1000) {
+            return RT_ERROR_STREAM_CAPTURED;
+        }
+        bool isEndGraph = CheckSubModesIsEndCapture(captureStream);
+        COND_RETURN_ERROR(!isEndGraph, RT_ERROR_STREAM_CAPTURED,
+            "sub capture model is not endgraph, stream_id=%d, capture stream_id=%d.", stm->Id_(), captureStream->Id_());
+        if (!isEndGraph) {
+            std::this_thread::sleep_for(std::chrono::microseconds(LARGER_THRESHOLD * SLEEP_UNIT));
+        }
     }
 
     rtError_t error = CheckCaptureStreamThreadIsMatch(stm);
@@ -633,6 +667,10 @@ rtError_t Context::StreamBeginTaskGrp(Stream * const stm)
     CaptureModel *mdl = dynamic_cast<CaptureModel *>(captureStream->Model_());
     NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
 
+    COND_RETURN_ERROR_MSG_INNER(captureStream->IsSubCaptureModel(), RT_ERROR_STREAM_NOT_SUPPORT_OPERA,
+        "sub capture model does not support task group, origin stream_id=%d, capture stream_id=%d, model_id=%u.",
+        stm->Id_(), captureStream->Id_(), mdl->Id_());
+
     std::unique_ptr<TaskGroup> taskGrp(new (std::nothrow) TaskGroup);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, taskGrp == nullptr,
         RT_ERROR_MEMORY_ALLOCATION, "Create task group object failed.");
@@ -657,16 +695,21 @@ rtError_t Context::StreamEndTaskGrp(Stream * const stm, TaskGroup ** const handl
 {
     *handle = nullptr;
     const std::lock_guard<std::mutex> tskGrpLock(stm->GetTaskGrpMutex());
-    const StreamTaskGroupStatus status = stm->GetTaskGroupStatus();
-    COND_RETURN_ERROR_MSG_INNER(status != StreamTaskGroupStatus::SAMPLE,
-        RT_ERROR_STREAM_TASKGRP_STATUS,
-        "The end operation cannot be performed on a stream that has not started a task group.");
 
     Stream * const captureStream = stm->GetCaptureStream();
     NULL_PTR_RETURN(captureStream, RT_ERROR_STREAM_NOT_CAPTURED);
 
     CaptureModel *mdl = dynamic_cast<CaptureModel *>(captureStream->Model_());
     NULL_PTR_RETURN(mdl, RT_ERROR_MODEL_NULL);
+
+    COND_RETURN_ERROR_MSG_INNER(captureStream->IsSubCaptureModel(), RT_ERROR_STREAM_NOT_SUPPORT_OPERA,
+        "sub capture model does not support task group, origin stream_id=%d, capture stream_id=%d, model_id=%u.",
+        stm->Id_(), captureStream->Id_(), mdl->Id_());
+
+    const StreamTaskGroupStatus status = stm->GetTaskGroupStatus();
+    COND_RETURN_ERROR_MSG_INNER(status != StreamTaskGroupStatus::SAMPLE,
+        RT_ERROR_STREAM_TASKGRP_STATUS,
+        "The end operation cannot be performed on a stream that has not started a task group.");
 
     std::unique_ptr<TaskGroup> &taskGrp = captureStream->GetCurrentTaskGroup();
     NULL_PTR_RETURN(taskGrp, RT_ERROR_STREAM_TASKGRP_NULL);
@@ -724,6 +767,155 @@ rtError_t Context::StreamEndTaskUpdate(Stream * const stm) const
     stm->ResetUpdateTaskGroup();
     RT_LOG(RT_LOG_INFO, "stream_id=%d update tasks result: total=%zu, success=%zu, remain=%zu",
         stm->Id_(), updateTaskGroup->taskIds.size(), taskIndex, (updateTaskGroup->taskIds.size() - taskIndex));
+    return RT_ERROR_NONE;
+}
+
+rtError_t Context::CheckParamsSize(rtCondTaskParams params)
+{
+    rtError_t ret;
+
+    RT_LOG(RT_LOG_DEBUG, "condition type=%u, condition size=%u", params.type, params.size);
+    switch (params.type) {
+        case RT_COND_TASK_TYPE_IF:
+            ret = ((params.size != RT_COND_NUMBER_ONE) && (params.size != RT_COND_NUMBER_TWO)) ?
+                RT_ERROR_INVALID_VALUE : RT_ERROR_NONE;
+            break;
+        case RT_COND_TASK_TYPE_WHILE:
+            ret = (params.size != RT_COND_NUMBER_ONE) ? RT_ERROR_INVALID_VALUE : RT_ERROR_NONE;
+            break;
+        case RT_COND_TASK_TYPE_SWITCH:
+            ret = (params.size == RT_COND_NUMBER_ZERO) ? RT_ERROR_INVALID_VALUE : RT_ERROR_NONE;
+            break;
+        default:
+            ret = RT_ERROR_INVALID_VALUE;
+            break;
+    }
+
+    return ret;
+}
+
+rtError_t Context::CreateSubCaptureModels(CondHandle *condHandle, rtCondTaskParams params, Stream * const stm)
+{
+    CaptureModel *parentCaptureModel = dynamic_cast<CaptureModel *>(stm->GetCaptureStream()->Model_());
+    uint64_t parentGroupId = 0U;
+    if (parentCaptureModel != nullptr) {
+        parentGroupId = parentCaptureModel->GetResourceGroupId();
+    }
+
+    for (uint32_t loop = 0; loop < params.size; loop++) {
+        Model *subModel = nullptr;
+        rtError_t ret = ModelCreate(&subModel, RT_MODEL_CAPTURE_MODEL);
+        if (ret != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "Capture model create failed, device_id=%u, original stream_id=%d, size=%u, retCode=%#x.",
+                stm->Device_()->Id_(), stm->Id_(), params.size, ret);
+            condHandle->SubModelDestroy();
+            memset_s(params.modelRIArray, params.size * sizeof(rtModel_t), 0x0, loop * sizeof(rtModel_t));
+            return ret;
+        }
+
+        models_.remove(subModel); // capture model资源回收不遍历子模型，context析构也不遍历子图，都靠父模型递归完成。
+        subModel->SetSubCaptureModel();
+        CaptureModel *subCaptureModel = dynamic_cast<CaptureModel *>(subModel);
+        if (subCaptureModel != nullptr) {
+            subCaptureModel->SetResourceGroupId(parentGroupId);
+        }
+        subCaptureModel->SetCondHandle(params.handle);
+        condHandle->PushBackSubModel(subModel);
+        params.modelRIArray[loop] = static_cast<rtModel_t>(subModel);
+    }
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t Context::StreamAddCondTask(CondHandle *condHandle, rtCondTaskParams params, Stream * const stm, uint32_t flag)
+{
+    rtError_t error = CheckParamsSize(params);
+    ERROR_RETURN_MSG_INNER(error, "Failed to check condition task params, condition type=%u, condition size=%u, retCode=%#x.",
+        params.type, params.size, static_cast<uint32_t>(error));
+    CreateSubCaptureModels(condHandle, params, stm);
+    // todo 在capture model中新增标记，表示是aclgraph的子图。子图不支持一堆操作。
+    // todo 在capture model中新增标记，表示子图是否endcapture。父图end时需要校验所有子图都endcapture
+
+
+    // 创建 condition task 把对应的condition信息存到task中
+    // 记录下来task pos。在capture model stm->GetCaptureStream()->Model_() 中记录pos + condHandle的vector， 用于end graph时刷新对应的sqe
+    // 分配一个notify
+
+    // 两个vector或者map都存放在其对应的父model中，1.pos + condHandle；2.condHandle + models
+    // condHandle -> 子 models 的映射
+    // std::map<CondHandle *, std::vector<Model *>> condHandleModelsMap_;
+
+    // pos -> condHandle 的映射（用于 end graph 刷新 SQE）
+    // std::map<uint32_t, CondHandle *> taskPosCondHandleMap_;
+
+    Device * const dev = stm->Device_();
+    TaskInfo *tsk = nullptr;
+    TaskInfo submitTask = {};
+    rtError_t errorReason;
+    tsk = stm->AllocTask(&submitTask, TS_TASK_TYPE_CAPTURE_CONDITION, errorReason, CAPTURE_MODEL_COND_TASK_SQE_NUM); // todo 考虑下while是几个sqe
+    COND_RETURN_ERROR_MSG_INNER((tsk == nullptr), errorReason, "task alloc fail err:%#x", static_cast<uint32_t>(errorReason));
+    std::function<void()> const errRecycle = [&dev, &tsk]() {
+        (void)dev->GetTaskFactory()->Recycle(tsk);
+    };
+    ScopeGuard tskErrRecycle(errRecycle);
+
+    CaptureCondTaskInit(tsk, params);
+    error = dev->SubmitTask(tsk, taskGenCallback_);
+    ERROR_RETURN_MSG_INNER(error, "Failed to submit capture model cond task, retCode=%#x.",
+                         static_cast<uint32_t>(error));
+    GET_THREAD_TASKID_AND_STREAMID(tsk, stm->AllocTaskStreamId());
+
+    RT_LOG(RT_LOG_INFO, "capture model cond task submit, device_id=%u, stream_id=%d, task_id=%d",
+        device_->Id_(), stm->Id_(), tsk->id);
+
+    // 存储id, handle到capture model中
+    CaptureModel *captureModel = dynamic_cast<CaptureModel *>(stm->GetCaptureStream()->Model_());
+    captureModel->SetTaskPosCondHandleMap(tsk->id, condHandle);
+
+    tskErrRecycle.ReleaseGuard();
+    return RT_ERROR_NONE;
+}
+
+uint64_t Context::AllocateResourceGroupId()
+{
+    return ++resourceGroupIdCounter_;
+}
+
+rtError_t Context::SendNotifyWaitforSubModels(CondHandle *condHandle, rtCondTaskParams params, Stream * const stm)
+{
+    rtError_t error;
+    Notify *notify = const_cast<Notify *>(condHandle->GetEndGraphNotify());
+    if (notify == nullptr) {
+        RT_LOG(RT_LOG_INFO, "create notify, stream_id=%d", stm->Id_());
+        notify = new (std::nothrow) Notify(device_->Id_(), device_->DevGetTsId());
+        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, notify == nullptr, RT_ERROR_NOTIFY_NEW,
+            "Add end graph of model failed, new notify failed.");
+        error = notify->Setup();
+        COND_PROC_RETURN_WARN(error != RT_ERROR_NONE, error, DELETE_O(notify), "Notify setup, retCode=%#x", error);
+    }
+
+    condHandle->SetEndGraphNotify(notify);
+
+    auto &subModels = condHandle->GetSubCaptureModels();
+    Model *firstSubModel = subModels.empty() ? nullptr : subModels[0];
+    notify->SetEndGraphModel(firstSubModel);
+
+    error = NtyWait(condHandle->GetEndGraphNotify(), stm, MAX_UINT32_NUM, true, this);
+    ERROR_RETURN_MSG_INNER(error, "Failed to wait notify, retCode=%#x.", static_cast<uint32_t>(error));
+
+    error = condHandle->GetEndGraphNotify()->FreeId(); // 释放掉，等模型执行时重新分配
+    COND_PROC(error != RT_ERROR_NONE, RT_LOG(RT_LOG_WARNING, "Free notify %u failed", GetEndGraphNotify()->GetNotifyId()));
+
+    for (Model *mdl : condHandle->GetSubCaptureModels()) {
+        CaptureModel *subModel = dynamic_cast<CaptureModel *>(mdl);
+        if (subModel == nullptr) {
+            continue;
+        }
+
+        subModel->SetEndGraphNotify(notify); // 用于loadcomplete时下发notify
+        COND_PROC(error == RT_ERROR_NONE, subModel->SetIsNeedUpdateEndGraph(true));
+    }
+
     return RT_ERROR_NONE;
 }
 

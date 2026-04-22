@@ -402,8 +402,7 @@ static void ConstructDavidSqeForModelMaintainceTask(TaskInfo * const taskInfo, r
                 if (modelMaintainceTaskInfo->model->GetModelType() == RT_MODEL_CAPTURE_MODEL) {
                     sqe->u.modelMaintainceInfo.executorFlag = MODEL_EXECUTOR_CAPTURE;
                 }
-                sqe->u.modelMaintainceInfo.endgraphNotifyId =
-                    static_cast<uint16_t>(modelMaintainceTaskInfo->model->GetEndGraphNotify()->GetNotifyId());
+                sqe->u.modelMaintainceInfo.endgraphNotifyId = GetEndGraphNotifyId(modelMaintainceTaskInfo->model);
             }
             PrintDavidSqe(davidSqe, "ModelPreProcTask");
             RT_LOG(RT_LOG_INFO, "model maintaince type=%d, device_id=%u, pre proc stream_id=%hu of modelId=%hu,"
@@ -1185,6 +1184,7 @@ void RegTaskToDavidSqefunc(void)
  	g_toDavidSqeFunc[TS_TASK_TYPE_CAPTURE_WAIT] = &ConstructDavidSqeForMemWaitValueTask;
     g_toDavidSqeFunc[TS_TASK_TYPE_IPC_RECORD] = &ConstructDavidSqeForMemWriteValueTask;
     g_toDavidSqeFunc[TS_TASK_TYPE_IPC_WAIT] = &ConstructDavidSqeForMemWaitValueTask;
+    g_toDavidSqeFunc[TS_TASK_TYPE_CAPTURE_CONDITION] = &ConstructDavidSqeForCaptureModelCondTask;
 }
 
 }  // namespace runtime
