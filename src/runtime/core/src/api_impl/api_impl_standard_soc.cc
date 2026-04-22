@@ -368,13 +368,13 @@ rtError_t ApiImpl::QueryNpuArchByDeviceId(uint32_t deviceId, int64_t *val)
             socVersion = socVersionBuf;
         } else {
             RT_LOG(RT_LOG_WARNING,
-                "[drv api] halGetSocVersion failed, device_id=%u, drv_ret=%d, use runtime socType to query socVersion.",
+                "[drv api] halGetSocVersion failed, device_id=%u, drv_ret=%d, use runtime socVersion.",
                 deviceId, static_cast<int32_t>(drvRet));
         }
     }
 
     if (socVersion.empty()) {
-        socVersion = GetSocVersionStrByType(rt->GetSocType());
+        socVersion = rt->GetSocVersion();
     }
     COND_RETURN_ERROR_MSG_INNER(socVersion.empty(), RT_ERROR_INVALID_VALUE,
         "Get NPU arch failed, invalid socVersion, drv devId=%u.", deviceId);
