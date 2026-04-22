@@ -711,7 +711,7 @@ rtError_t Stream::Setup()
 
     TIMESTAMP_END(rtStreamCreate_AllocStreamSqCq);
     if (error != RT_ERROR_NONE) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "[SqCqManage]Alloc sq cq fail, stream_id=%d, retCode=%#x.", streamId_,
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Alloc sq cq failed, stream_id=%d, retCode=%#x.", streamId_,
             static_cast<uint32_t>(error));
         device_->GetStreamSqCqManage()->DelStreamIdToStream(static_cast<uint32_t>(streamId_));
         (void)device_->Driver_()->StreamIdFree(streamId_, device_->Id_(), device_->DevGetTsId());
@@ -742,14 +742,14 @@ rtError_t Stream::Setup()
         error = device_->Driver_()->GetSqRegVirtualAddrBySqid(static_cast<int32_t>(device_->Id_()),
                                                               device_->DevGetTsId(),
                                                               sqId_, &sqRegVirtualAddr_, &addrLen);
-        ERROR_RETURN_MSG_INNER(error, "Fail to get sq reg virtual addr, deviceId=%u, sqId=%u.", device_->Id_(), sqId_);
+        ERROR_RETURN_MSG_INNER(error, "Failed to get sq reg virtual addr, deviceId=%u, sqId=%u.", device_->Id_(), sqId_);
         RT_LOG(RT_LOG_INFO, "Success to get sq=%u sq reg virtual addr length=%u.", sqId_, addrLen);
         if (device_->GetSocVersion() == "Ascend031") {
             sqRegVirtualAddr_ = RT_STARS_BASE_ADDR_78000000 + RT_SIMPLE_SQ0_STARS_P0_SQ_CFG4_0_REG +
                     sqId_ * RT_SIMPLE_SQ_OFFSET_1000 - STARS_SIMPLE_SQ_HEAD_OFFSET;
         }
         error = SetSqRegVirtualAddrToDevice(sqRegVirtualAddr_);
-        ERROR_RETURN_MSG_INNER(error, "Fail to copy sqid=%u virtual addr to device, error=%#x.", sqId_,
+        ERROR_RETURN_MSG_INNER(error, "Failed to copy virtual addr to device, sqid=%u, error=%#x.", sqId_,
             static_cast<uint32_t>(error));
     }
 
@@ -865,8 +865,8 @@ rtError_t Stream::SetupWithoutBindSq()
     /* pre alloc sq and cq */
     device_->GetDeviceSqCqManage()->PreAllocSqCq();
     const uint64_t sqIdMemAddr = device_->AllocSqIdMemAddr();
-    COND_RETURN_ERROR((sqIdMemAddr == 0UL), RT_ERROR_MEMORY_ALLOCATION,
-        "sq id mem alloc failed, device_id=%u, stream_id=%d.", device_->Id_(), Id_());
+    COND_RETURN_ERROR_MSG_INNER((sqIdMemAddr == 0UL), RT_ERROR_MEMORY_ALLOCATION,
+        "failed to allocate memory for sq id, device_id=%u, stream_id=%d.", device_->Id_(), Id_());
 
     SetSqIdMemAddr(sqIdMemAddr);
     RT_LOG(RT_LOG_INFO, "stream setup end, stream_id=%d, IsTaskSink=%d, sqId=%u, cqId=%u, deviceId=%u, streamResId=%u, sqAddr=0x%llx",
@@ -1215,15 +1215,15 @@ rtError_t Stream::SqCqUpdate()
     /**** update sq cq id *****/
     const auto stmSqCqManage = const_cast<StreamSqCqManage *>(device_->GetStreamSqCqManage());
     rtError_t error = stmSqCqManage->UpdateStreamSqCq(this);
-    ERROR_RETURN_MSG_INNER(error, "deviceId=%u, streamId=%d, sqId=%u.", device_->Id_(), streamId_, sqId_);
+    ERROR_RETURN_MSG_INNER(error, "failed to update sq/cq, deviceId=%u, streamId=%d, sqId=%u.", device_->Id_(), streamId_, sqId_);
 
     uint32_t addrLen = 0U;
     error = device_->Driver_()->GetSqRegVirtualAddrBySqid(static_cast<int32_t>(device_->Id_()),
         device_->DevGetTsId(), sqId_, &sqRegVirtualAddr_, &addrLen);
-    ERROR_RETURN_MSG_INNER(error, "Fail to get sq reg virtual addr, deviceId=%u, sqId=%u.", device_->Id_(), sqId_);
+    ERROR_RETURN_MSG_INNER(error, "Failed to get sq reg virtual addr, deviceId=%u, sqId=%u.", device_->Id_(), sqId_);
 
     error = SetSqRegVirtualAddrToDevice(sqRegVirtualAddr_);
-    ERROR_RETURN_MSG_INNER(error, "Fail to copy sqid=%u virtual addr to device, error=%#x.", sqId_,
+    ERROR_RETURN_MSG_INNER(error, "Failed to copy virtual addr to device, sqid=%u, error=%#x.", sqId_,
         static_cast<uint32_t>(error));
     return error;
 }
@@ -1243,10 +1243,10 @@ rtError_t Stream::ReAllocStreamId()
     uint32_t addrLen = 0U;
     error = device_->Driver_()->GetSqRegVirtualAddrBySqid(static_cast<int32_t>(device_->Id_()),
         device_->DevGetTsId(), sqId_, &sqRegVirtualAddr_, &addrLen);
-    ERROR_RETURN_MSG_INNER(error, "Fail to get sq reg virtual addr, deviceId=%u, sqId=%u.", device_->Id_(), sqId_);
+    ERROR_RETURN_MSG_INNER(error, "Failed to get sq reg virtual addr, deviceId=%u, sqId=%u.", device_->Id_(), sqId_);
 
     error = SetSqRegVirtualAddrToDevice(sqRegVirtualAddr_);
-    ERROR_RETURN_MSG_INNER(error, "Fail to copy sqid=%u virtual addr to device, error=%d.", sqId_, error);
+    ERROR_RETURN_MSG_INNER(error, "Failed to copy virtual addr to device, sqid=%u, error=%d.", sqId_, error);
     return error;
 }
 
@@ -1284,7 +1284,8 @@ rtError_t Stream::SetL2Addr()
     // alloc device mem, max L2 size is 32M ,need 16 page table
     TIMESTAMP_BEGIN(rtStreamCreate_drvMemAllocHugePageManaged_drvMemAllocManaged_drvMemAdvise);
     rtError_t error = device_->Driver_()->DevMemAlloc(&pteVA_, memSize, RT_MEMORY_HBM, device_->Id_());
-    ERROR_RETURN(error, "Failed to malloc device memory for L2 address.");
+    ERROR_RETURN_MSG_INNER(error, "Failed to allocate device memory for L2 address, size=%u, device_id=%u, retCode=%#x.",
+        memSize, device_->Id_(), error);
     TIMESTAMP_END(rtStreamCreate_drvMemAllocHugePageManaged_drvMemAllocManaged_drvMemAdvise);
 
     // cpy pte to device mem
@@ -1331,10 +1332,12 @@ rtError_t Stream::SubmitCreateStreamTask()
     NULL_PTR_RETURN_MSG(createStmTsk, errorReason);
 
     rtError_t error = CreateStreamTaskInit(createStmTsk, flags_);
-    ERROR_GOTO_MSG_INNER(error, ERROR_TASK, "Failed to init create stream task.");
+    ERROR_GOTO_MSG_INNER(error, ERROR_TASK, "Failed to init task, task_id=%hu, stream_id=%d, retCode=%#x.",
+        submitTask.id, streamId_, error);
 
     error = device_->SubmitTask(createStmTsk);
-    ERROR_GOTO_MSG_INNER(error, ERROR_TASK, "Failed to submit create stream task.");
+    ERROR_GOTO_MSG_INNER(error, ERROR_TASK, "Failed to submit task, task_id=%hu, stream_id=%d, retCode=%#x.",
+        submitTask.id, streamId_, error);
     return RT_ERROR_NONE;
 
 ERROR_TASK:
@@ -1362,8 +1365,8 @@ rtError_t Stream::SubmitStreamRecycle(Stream* exeStream, bool isForceRecycle, ui
     rtError_t error = device_->SubmitTask(maintenanceTsk);
     if (error != RT_ERROR_NONE) {
         (void)device_->GetTaskFactory()->Recycle(maintenanceTsk);
-        RT_LOG(RT_LOG_ERROR, "Failed to submit task, retCode=%#x, stream_id=%d, task_id=%u.",
-            error, streamId_, static_cast<uint32_t>(maintenanceTsk->id));
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to submit task, stream_id=%d, task_id=%u, retCode=%#x.",
+            streamId_, static_cast<uint32_t>(maintenanceTsk->id), error);
     }
     return error;
 }
@@ -2616,12 +2619,12 @@ rtError_t Stream::ProcRecordTask(TaskInfo *&tsk)
         lastHalfRecord_ = new (std::nothrow) Event(device_, RT_EVENT_STREAM_MARK, Context_(), true);
         NULL_PTR_RETURN_MSG(lastHalfRecord_, RT_ERROR_EVENT_NEW);
         error = lastHalfRecord_->GenEventId();
-        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(lastHalfRecord_), "Gen event id failed");
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(lastHalfRecord_), "Alloc event id failed");
     }
 
     TaskInfo *eventRecordTsk = AllocTask(tsk, TS_TASK_TYPE_EVENT_RECORD, errorReason, 1U, UpdateTaskFlag::NOT_SUPPORT_AND_SKIP);
     COND_PROC_RETURN_ERROR(eventRecordTsk == nullptr, errorReason, DELETE_O(lastHalfRecord_),
-                           "Task new failed");
+                           "Alloc task failed");
     tsk = eventRecordTsk;
 
     error = EventRecordTaskInit(eventRecordTsk, lastHalfRecord_, true, lastHalfRecord_->EventId_());
@@ -2706,7 +2709,7 @@ rtError_t Stream::WaitTask(bool const isReclaim, const uint32_t taskId, const in
                      static_cast<uint64_t>(endTimeSpec.tv_nsec) / RT_MS_TO_NS;
             count = endCnt > beginCnt ? (endCnt - beginCnt) : 0;
             if (count >= static_cast<uint64_t>(timeout)) {
-                RT_LOG(RT_LOG_ERROR, "stream sync timeout, device_id=%u, stream_id=%d, time=%lums, timeout=%dms",
+                RT_LOG_INNER_MSG(RT_LOG_ERROR, "Stream synchronize timeout, device_id=%u, stream_id=%d, time=%lums, timeout=%dms",
                     deviceId, streamId_, count, timeout);
                 return RT_ERROR_STREAM_SYNC_TIMEOUT;
             }
@@ -2836,8 +2839,8 @@ rtError_t Stream::WaitForTask(const uint32_t taskId, const bool isNeedWaitSyncCq
         if (tryCount >= maxTryCount) {
             if (timeout > 0) {
                 uint64_t count = GetTimeInterval(beginTimeSpec);
-                COND_RETURN_ERROR((count >= static_cast<uint64_t>(timeout)), RT_ERROR_STREAM_SYNC_TIMEOUT,
-                    "Stream sync timeout, device_id=%u, stream_id=%d, time=%lums, timeout=%dms, tryCount=%u",
+                COND_RETURN_ERROR_MSG_INNER((count >= static_cast<uint64_t>(timeout)), RT_ERROR_STREAM_SYNC_TIMEOUT,
+                    "Stream synchronize timeout, device_id=%u, stream_id=%d, time=%lums, timeout=%dms, tryCount=%u",
                     deviceId, streamId_, count, timeout, tryCount);
                 timeout = (timeout - static_cast<int32_t>(count));
             }
@@ -2855,8 +2858,8 @@ rtError_t Stream::WaitForTask(const uint32_t taskId, const bool isNeedWaitSyncCq
         if ((tryCount % perSchedYield) == 0) {
             if (timeout > 0) {
                 uint64_t count = GetTimeInterval(beginTimeSpec);
-                COND_RETURN_ERROR((count >= static_cast<uint64_t>(timeout)), RT_ERROR_STREAM_SYNC_TIMEOUT,
-                    "SchedYield stream sync timeout, device_id=%u, stream_id=%d, time=%lums, timeout=%dms, "
+                COND_RETURN_ERROR_MSG_INNER((count >= static_cast<uint64_t>(timeout)), RT_ERROR_STREAM_SYNC_TIMEOUT,
+                    "Stream synchronize timeout, device_id=%u, stream_id=%d, time=%lums, timeout=%dms, "
                     "tryCount=%u, RunningState=%u",
                     deviceId, streamId_, count, timeout, tryCount, device_->GetDevRunningState());
             }
@@ -2876,7 +2879,7 @@ rtError_t Stream::WaitForTask(const uint32_t taskId, const bool isNeedWaitSyncCq
     bool isFastCq = false;
 
     StreamSqCqManage * const stmSqCqManage = const_cast<StreamSqCqManage *>(device_->GetStreamSqCqManage());
-    COND_RETURN_ERROR_MSG_INNER(stmSqCqManage == nullptr, RT_ERROR_INVALID_VALUE, "Get manage fail.");
+    COND_RETURN_ERROR_MSG_INNER(stmSqCqManage == nullptr, RT_ERROR_INVALID_VALUE, "Failed to get SqCqManager.");
     error = stmSqCqManage->AllocLogicCq(static_cast<uint32_t>(streamId_),
         IsSteamNeedFastCq(), logicCqId, isFastCq);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "alloc logic cq failed.");
@@ -2897,10 +2900,10 @@ rtError_t Stream::WaitForTask(const uint32_t taskId, const bool isNeedWaitSyncCq
         return error;
     }
     COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        (void)device_->GetTaskFactory()->Recycle(tsk), "fail to submit EventRecordTask");
+        (void)device_->GetTaskFactory()->Recycle(tsk), "failed to submit EventRecordTask");
 
     error =  stmSqCqManage->FreeLogicCqByThread(static_cast<uint32_t>(streamId_));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "free logic cq failed.");
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "failed to free logical cq.");
 
     return error;
 }
@@ -2924,8 +2927,8 @@ rtError_t Stream::AllocExecutedTimesSvm()
 
         error = device_->Driver_()->DevMemAlloc(RtPtrToPtr<void **>(&executedTimesSvm_), sizeof(uint16_t),
             memType, device_->Id_());
-        COND_RETURN_ERROR((error != RT_ERROR_NONE) || (executedTimesSvm_ == nullptr), error,
-            "Alloc SVM to save stream executed times failed, retCode=%#x.", error);
+        COND_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE) || (executedTimesSvm_ == nullptr), error,
+            "Failed to Allocate SVM, retCode=%#x.", error);
         RT_LOG(RT_LOG_INFO, "stream_id=%d.", streamId_);
 
         error = device_->Driver_()->MemSetSync(executedTimesSvm_, sizeof(uint16_t), 0xFFU, sizeof(uint16_t));
@@ -3254,11 +3257,11 @@ rtError_t Stream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t send
     if (bind) {
         // If model stream is already full, return STREAM_FULL. PendingNum add 1 in TaskSubmited. Because the task will
         // not be sent, pendingNum sub 1 is performed.
-        COND_PROC_RETURN_ERROR(posTail + sendSqeNum >= rtsqDepth, RT_ERROR_STREAM_FULL, pendingNum_.Sub(1),
-                               "model stream full, stream_id=%d, task_id=%u, posTail=%u, sendSqeNum=%u, rtsqDepth=%u",
+        COND_RETURN_ERROR_MSG_INNER(posTail + sendSqeNum >= rtsqDepth, RT_ERROR_STREAM_FULL, pendingNum_.Sub(1),
+                               "The model stream is full, stream_id=%d, task_id=%u, posTail=%u, sendSqeNum=%u, rtsqDepth=%u",
                                streamId_, tsk->id, posTail, sendSqeNum, rtsqDepth);
         const rtError_t ret = PackingTaskGroup(tsk, static_cast<uint16_t>(streamId_));
-        COND_PROC_RETURN_ERROR(ret != RT_ERROR_NONE, ret, SetTaskGroupErrCode(ret),
+        COND_RETURN_ERROR_MSG_INNER(ret != RT_ERROR_NONE, ret, SetTaskGroupErrCode(ret),
             "pack task group failed, stream_id=%d, task_id=%hu.", streamId_, tsk->id);
         taskPersistentTail_.Set(newPosTail);
         delayRecycleTaskid_.push_back(tsk->id);
@@ -3299,9 +3302,9 @@ rtError_t Stream::StarsAddTaskToStreamForModelUpdate(TaskInfo* const tsk, const 
     const uint32_t rtsqDepth = GetSqDepth();
     const uint32_t newPosTail = (posTail + sendSqeNum) % rtsqDepth;
     // If model stream is already full, return STREAM_FULL.
-    COND_RETURN_ERROR(
+    COND_RETURN_ERROR_MSG_INNER(
         (posTail + sendSqeNum >= rtsqDepth), RT_ERROR_STREAM_FULL,
-        "model stream full, stream_id=%d, task_id=%u, posTail=%u, sendSqeNum=%u, rtsqDepth=%u", streamId_, tsk->id,
+        "The model stream is full, stream_id=%d, task_id=%u, posTail=%u, sendSqeNum=%u, rtsqDepth=%u", streamId_, tsk->id,
         posTail, sendSqeNum, rtsqDepth);
     taskPersistentTail_.Set(newPosTail);
     delayRecycleTaskid_.push_back(tsk->id);
@@ -3332,7 +3335,7 @@ rtError_t Stream::HandleTaskUpdate(
     // Update the host-side head and tail
     // 这里的pending num再发生错误的时候不需要减1
     rtError_t error = StarsAddTaskToStreamForModelUpdate(workTask, sendSqeNum);
-    ERROR_RETURN(error, "Add task failed stream_id=%d, task_id=%u.", streamId_, workTask->id);
+    ERROR_RETURN_MSG_INNER(error, "Add task to stream failed, stream_id=%d, task_id=%u.", streamId_, workTask->id);
 
     auto ret = memcpy_s(
         RtPtrToPtr<void*>(sqeBufferBackup + sizeof(rtStarsSqe_t) * workTask->pos), sendSqeNum * sizeof(rtStarsSqe_t),
@@ -3374,7 +3377,7 @@ rtError_t Stream::HandleTaskDefault(TaskInfo* workTask, CaptureModel* model, uin
     }
     // Update the host-side head and tail
     rtError_t error = StarsAddTaskToStreamForModelUpdate(workTask, sendSqeNum);
-    ERROR_RETURN(error, "Add task failed stream_id=%d, task_id=%u.", streamId_, workTask->id);
+    ERROR_RETURN_MSG_INNER(error, "Add task to stream failed, stream_id=%d, task_id=%u.", streamId_, workTask->id);
 
     auto ret = memcpy_s(
         RtPtrToPtr<void*>(sqeBufferBackup + sizeof(rtStarsSqe_t) * workTask->pos), sendSqeNum * sizeof(rtStarsSqe_t),
@@ -3418,17 +3421,18 @@ rtError_t Stream::UpdateAllPersistentTask()
     rtError_t error = RT_ERROR_NONE;
     for (uint16_t taskId : taskIdVec) {
         TaskInfo* workTask = device_->GetTaskFactory()->GetTask(streamId_, taskId);
-        COND_RETURN_ERROR(
-            workTask == nullptr, RT_ERROR_TASK_NULL, "GetTask failed, stream_id=%d, task_id=%hu", streamId_, taskId);
+        COND_RETURN_ERROR_MSG_INNER(
+            workTask == nullptr, RT_ERROR_TASK_NULL, "Get task failed, stream_id=%d, task_id=%hu", streamId_, taskId);
         const uint32_t sendSqeNum = GetSendSqeNum(workTask);
-        COND_RETURN_ERROR(
+        COND_RETURN_ERROR_MSG_INNER(
             sendSqeNum > SQE_NUM_PER_STARS_TASK_MAX, RT_ERROR_INVALID_VALUE,
-            "sendSqeNum %u more than max num %u. task_id=%hu, task_type=%d(%s).", sendSqeNum,
-            SQE_NUM_PER_STARS_TASK_MAX, workTask->id, workTask->type, workTask->typeName);
+            "Value %u of sendSqeNum cannot be greater than the maximum number (%u) of SQEs allowed by the task. task_id=%hu, task_type=%d(%s).",
+            sendSqeNum, SQE_NUM_PER_STARS_TASK_MAX, workTask->id, workTask->type, workTask->typeName);
         if (workTask->updateFlag == RT_TASK_UPDATE || workTask->updateFlag == RT_TASK_KEEP) {
-            COND_RETURN_ERROR(
+            COND_RETURN_ERROR_MSG_INNER(
                 (totalSendSqeNum + sendSqeNum) >= STREAM_SQ_MAX_DEPTH, RT_ERROR_STREAM_FULL,
-                "Total stream tasks exceed %u due to many VALUE_WAIT tasks.", STREAM_SQ_MAX_DEPTH);
+                "The total number of SQEs(%u) cannot be greater than or equal to the SQ depth %u.",
+                totalSendSqeNum + sendSqeNum, STREAM_SQ_MAX_DEPTH);
         }
         switch (workTask->updateFlag) {
             case RT_TASK_UPDATE:
@@ -3665,8 +3669,8 @@ rtError_t Stream::ModelWaitForTask(const uint32_t taskId, const bool isNeedWaitS
    TaskInfo * const preTask = device_->GetTaskFactory()->GetTask(streamId_, static_cast<uint16_t>(taskId));
 
     while (!isNeedWaitSyncCq) {
-        COND_RETURN_ERROR((device_->GetDevRunningState() == static_cast<uint32_t>(DEV_RUNNING_DOWN)),
-            RT_ERROR_DRV_ERR, "device_id=%u is down, stream_id=%u", device_->Id_(), streamId_);
+        COND_RETURN_ERROR_MSG_INNER((device_->GetDevRunningState() == static_cast<uint32_t>(DEV_RUNNING_DOWN)),
+            RT_ERROR_DRV_ERR, "Device %u is unavailable, stream_id=%u", device_->Id_(), streamId_);
 
         const rtError_t error = device_->Driver_()->GetSqTail(devId, tsId, sqId_, sqTail);
         ERROR_RETURN_MSG_INNER(error, "Failed to get sq tail, stream_id=%d, task_id=%u, dev_id=%u, ts_id=%u",
@@ -3835,8 +3839,8 @@ rtError_t Stream::StarsWaitForTask(const uint32_t taskId, const bool isNeedWaitS
         if (tryCount >= maxTryCount) {
             if (timeout > 0) {
                 uint64_t count = GetTimeInterval(beginTime);
-                COND_RETURN_ERROR((count >= static_cast<uint64_t>(timeout)), RT_ERROR_STREAM_SYNC_TIMEOUT,
-                    "Stream sync timeout, device_id=%u, stream_id=%d, time=%lums, timeout=%dms, tryCount=%u",
+                COND_RETURN_ERROR_MSG_INNER((count >= static_cast<uint64_t>(timeout)), RT_ERROR_STREAM_SYNC_TIMEOUT,
+                    "Stream synchronize timeout, device_id=%u, stream_id=%d, time=%lums, timeout=%dms, tryCount=%u",
                     deviceId, streamId_, count, timeout, tryCount);
                 timeout = (timeout - static_cast<int32_t>(count));
             }
@@ -4040,7 +4044,8 @@ void* Stream::GetDvppRRTaskAddr(void)
     const rtError_t error = device_->Driver_()->DevMemAlloc(&dvppRRTaskAddr_, DVPP_RR_WRITE_VALUE_LEN,
         RT_MEMORY_DEFAULT, device_->Id_());
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Failed to malloc mem for dvpp rr task, stream_id=%d, retCode=%#x", streamId_, error);
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to allocate device memory, stream_id=%d, size=%u, retCode=%#x",
+            streamId_, DVPP_RR_WRITE_VALUE_LEN, error);
         return nullptr;
     }
 
@@ -4260,7 +4265,7 @@ rtError_t Stream::ModelTaskUpdate(const Stream * desStm, uint32_t desTaskId, voi
     TaskInfo taskSubmit = {};
     rtError_t errorReason = RT_ERROR_NONE;
     TaskInfo *tsk = AllocTask(&taskSubmit, TS_TASK_TYPE_MODEL_TASK_UPDATE, errorReason);
-    NULL_PTR_RETURN(tsk, errorReason);
+    NULL_PTR_RETURN_MSG(tsk, errorReason);
 
     auto * const factory = device_->GetTaskFactory();
     rtError_t error = ModelTaskUpdateInit(tsk, static_cast<uint16_t>(desStm->Id_()), desTaskId, 
@@ -4391,8 +4396,8 @@ rtError_t Stream::ResClear(uint64_t timeout)
     startTime= static_cast<uint64_t>(startCnt.tv_sec) * RT_MS_PER_S +
                static_cast<uint64_t>(startCnt.tv_nsec) / RT_MS_TO_NS;
     while (pendingNum_.Value() > 0U) {
-        COND_RETURN_ERROR((device_->GetDevRunningState() == static_cast<uint32_t>(DEV_RUNNING_DOWN)), RT_ERROR_DRV_ERR,
-            "device_id=%u is down, clear stream_id=%u", device_->Id_(), streamId_);
+        COND_RETURN_ERROR_MSG_INNER((device_->GetDevRunningState() == static_cast<uint32_t>(DEV_RUNNING_DOWN)), RT_ERROR_DRV_ERR,
+            "Device %u is unavailable, clear stream_id=%u", device_->Id_(), streamId_);
         if (IsSeparateSendAndRecycle()) {
             isForceRecycle_ = true;
             SetNeedRecvCqeFlag(false);
@@ -4460,14 +4465,14 @@ rtError_t Stream::UpdateTask(TaskInfo** updateTask)
     TaskGroup *updateTaskGroup = GetUpdateTaskGroup();
 
     if (updateTaskGroup == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "updateTaskGroup is nullptr");
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "updateTaskGroup is nullptr");
         return RT_ERROR_INVALID_VALUE;
     }
 
     uint32_t taskIndex = updateTaskGroup->updateTaskIndex;
     if (taskIndex >= updateTaskGroup->taskIds.size()) {
-        RT_LOG(RT_LOG_ERROR,
-            "task num exceed task group size, current task index=%u, task group size=%u.",
+        RT_LOG_INNER_MSG(RT_LOG_ERROR,
+            "The number of tasks cannot exceed the size of the task group, current task index=%u, task group size=%u.",
             taskIndex,
             updateTaskGroup->taskIds.size());
         return RT_ERROR_STREAM_TASKGRP_UPDATE;
@@ -4479,8 +4484,8 @@ rtError_t Stream::UpdateTask(TaskInfo** updateTask)
 
     TaskInfo* taskInfo = GetStreamTaskInfo(device_, streamId, taskId);
     if (unlikely(taskInfo == nullptr)) {
-        RT_LOG(RT_LOG_ERROR,
-            "update task stream_id or task_id is invalid, stream_id=%hu, task_id=%hu.", streamId, taskId);
+        RT_LOG_INNER_MSG(RT_LOG_ERROR,
+            "stream_id or task_id is invalid, stream_id=%hu, task_id=%hu.", streamId, taskId);
         return RT_ERROR_STREAM_TASKGRP_UPDATE;
     }
 
@@ -5045,9 +5050,9 @@ rtError_t Stream::StreamTaskClean(void)
     COND_RETURN_ERROR(
         (error != RT_ERROR_NONE), error, "Get sq enable status fail, drv devId=%u, tsId=%u, stream_id=%d, sq_id=%u",
         devId, tsId, streamId_, sqId_);
-    COND_RETURN_ERROR(
+    COND_RETURN_ERROR_MSG_INNER(
         (enable != false), RT_ERROR_STREAM_INVALID,
-        "Sq must be disable when clean task, drv devId=%u, tsId=%u, stream_id=%d, sq_id=%u", devId, tsId, streamId_,
+        "During task cleaning, the SQ must be disabled, drv devId=%u, tsId=%u, stream_id=%d, sq_id=%u", devId, tsId, streamId_,
         sqId_);
     RecycleModelDelayRecycleTask();
     // set head and tail to 0
@@ -5112,8 +5117,8 @@ rtError_t Stream::SubmitMemCpyAsyncTask(TaskInfo * const updateTask)
 
     error = device_->Driver_()->DevMemAlloc(
         &sqeDeviceAddr, static_cast<uint64_t>(sizeof(rtStarsSqe_t)), RT_MEMORY_HBM, device_->Id_());
-    COND_RETURN_ERROR((error != RT_ERROR_NONE) || (sqeDeviceAddr == nullptr), error,
-            "DevMemAlloc failed, retCode=%#x.", error);
+    COND_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE) || (sqeDeviceAddr == nullptr), error,
+            "Failed to allocate device memory, retCode=%#x.", error);
     updateTask->stream->RecordDevMemAddr(sqeDeviceAddr);
 
     error = UpdateTaskH2DSubmit(updateTask, context_->GetCtrlSQStream(), sqeDeviceAddr);
