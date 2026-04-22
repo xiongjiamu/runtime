@@ -46,7 +46,6 @@ CondHandle::~CondHandle() noexcept
             (void)dev->Driver_->DevMemFree(devAddr_, dev->Id_());
         }
     }
-
     devAddr_ = nullptr;
     context_ = nullptr;
     model_ = nullptr;
