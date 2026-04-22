@@ -157,7 +157,7 @@ int32_t ProfAclMgr::ProfInitPrecheck() const
     }
     if (mode_ == WORK_MODE_API_CTRL) {
         MSPROF_LOGE("Acl profiling is already inited");
-        MSPROF_INNER_ERROR("EK0002", std::vector<std::string>({"intf1", "intf2"}),
+        MSPROF_INPUT_ERROR("EK0002", std::vector<std::string>({"intf1", "intf2"}),
             std::vector<std::string>({"aclprofInit", "aclprofStart"}));
         return ACL_ERROR_REPEAT_INITIALIZE;
     }
@@ -178,7 +178,7 @@ int32_t ProfAclMgr::ProfStartPrecheck() const
     }
     if (mode_ == WORK_MODE_OFF) {
         MSPROF_LOGE("Acl profiling api mode is not inited");
-        MSPROF_INNER_ERROR("EK0002", std::vector<std::string>({"intf1", "intf2"}),
+        MSPROF_INPUT_ERROR("EK0002", std::vector<std::string>({"intf1", "intf2"}),
             std::vector<std::string>({"aclprofInit", "aclprofStart"}));
         return ACL_ERROR_PROF_NOT_RUN;
     }
@@ -2489,7 +2489,7 @@ int32_t ProfAclMgr::PrepareStartAclApi(const MsprofConfig *config)
     // check if 51 helper scene
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("Acl api not support in helper");
-        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INPUT_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofStart"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
@@ -2557,7 +2557,7 @@ int32_t ProfAclMgr::PrepareStopAclApi(const MsprofConfig *config)
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("Acl api not support in helper");
-        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INPUT_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofStop"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
@@ -2617,7 +2617,7 @@ int32_t ProfAclMgr::PrepareStartAclSubscribe(const MsprofConfig *config)
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("Acl api not support in helper");
-        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INPUT_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofModelSubscribe"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
@@ -2692,7 +2692,7 @@ int32_t ProfAclMgr::PrepareStopAclSubscribe(const MsprofConfig *config) const
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("acl api not support in helper");
-        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INPUT_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofModelUnSubscribe"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }

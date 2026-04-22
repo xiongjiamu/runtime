@@ -55,7 +55,7 @@ aclError ProfInit(ProfType type, CONST_CHAR_PTR profilerResultPath, size_t lengt
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("acl api not support in helper");
-        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INPUT_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofInit"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
@@ -116,7 +116,7 @@ aclError ProfFinalize(ProfType type)
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("acl api not support in helper");
-        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INPUT_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofFinalize"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
@@ -376,7 +376,7 @@ aclError ProfSetConfig(aclprofConfigType configType, const char *config, size_t 
     }
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("acl api not support in helper");
-        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INPUT_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofSetConfig"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
@@ -541,7 +541,7 @@ size_t ProfGetModelId(ProfType type, CONST_VOID_PTR opInfo, size_t opInfoLen, ui
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("acl api not support in helper");
-        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INPUT_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofGetModelId"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
@@ -550,7 +550,8 @@ size_t ProfGetModelId(ProfType type, CONST_VOID_PTR opInfo, size_t opInfoLen, ui
     int32_t ret = OpDescParser::GetModelId(opInfo, opInfoLen, index, &result);
     if (ret != ACL_SUCCESS) {
         MSPROF_LOGE("Failed execute %s%s", g_subscribeTypeMap[type].c_str(), __func__);
-        MSPROF_INNER_ERROR("EK9999", "Failed to get model id on type %s and index %u.");
+        MSPROF_INNER_ERROR("EK9999", "Failed to get model id on type %s and index %u.",
+            g_subscribeTypeMap[type].c_str(), index);
         return static_cast<size_t>(ret);
     }
     MSPROF_LOGD("Successfully execute %s%s", g_subscribeTypeMap[type].c_str(), __func__);
@@ -621,7 +622,7 @@ int32_t ProfAclGetOpVal(uint32_t type, CONST_VOID_PTR opInfo, size_t opInfoLen, 
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("acl api not support in helper");
-        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INPUT_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofAclGetOpVal"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
@@ -650,7 +651,7 @@ uint64_t ProfAclGetOpTime(uint32_t type, CONST_VOID_PTR opInfo, size_t opInfoLen
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("acl api not support in helper");
-        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INPUT_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofAclGetOpTime"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
@@ -671,7 +672,7 @@ const char *ProfAclGetOpAttriVal(uint32_t type, const void *opInfo, size_t opInf
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("acl api not support in helper");
-        MSPROF_INNER_ERROR("EK0004", std::vector<std::string>({"intf"}),
+        MSPROF_INPUT_ERROR("EK0004", std::vector<std::string>({"intf"}),
             std::vector<std::string>({"aclprofAclGetOpAttriVal"}));
         return nullptr;
     }
