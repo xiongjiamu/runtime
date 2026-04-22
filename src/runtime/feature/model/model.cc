@@ -173,8 +173,7 @@ rtError_t Model::Setup(Context * const contextIn)
     } else {
         labelAllocator_ = new (std::nothrow) LabelAllocator(static_cast<uint16_t>(RT_MAX_LABEL_NUM));
     }
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, labelAllocator_ == nullptr, RT_ERROR_LABEL_ALLOCATOR,
-                               "Setup model failed, new LabelAllocator failed.");
+    COND_RETURN_AND_MSG_OUTER(labelAllocator_ == nullptr, RT_ERROR_LABEL_ALLOCATOR, ErrorCode::EE1013, std::to_string(sizeof(LabelAllocator)));
 
     if (dev->IsStarsPlatform()) {
         error = dev->Driver_()->DevMemAlloc(&labelCountPtr_, sizeof(uint64_t), RT_MEMORY_DDR, dev->Id_());
@@ -1392,9 +1391,7 @@ rtError_t Model::PacketAllStreamInfo(rtAicpuModelInfo_t * const aicpuModelInfoIn
 {
     const size_t streamInfoSize = aicpuModelInfoIn->streamInfoNum * sizeof(rtModelStreamInfo_t);
     rtModelStreamInfo_t *streamInfo = new (std::nothrow)rtModelStreamInfo_t[aicpuModelInfoIn->streamInfoNum];
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, streamInfo == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-        "Packet all stream info failed, failed to new streamInfo, size=%zu(bytes).", streamInfoSize);
-    RT_LOG(RT_LOG_INFO, "new rtModelStreamInfo_t success, Runtime_alloc_size %zu.", streamInfoSize);
+    COND_RETURN_AND_MSG_OUTER(streamInfo == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013, std::to_string(sizeof(rtModelStreamInfo_t) * aicpuModelInfoIn->streamInfoNum));
 
     rtModelStreamInfo_t *curStreamInfo = streamInfo;
     for (Stream * const streamObj : streams_) {
@@ -1453,10 +1450,7 @@ rtError_t Model::PacketAicpuTaskInfo(rtAicpuModelInfo_t * const infoAicpuModel)
     const uint64_t aicpuTaskSize = infoAicpuModel->aicpuTaskNum * sizeof(rtAicpuTaskInfo_t);
 
     rtAicpuTaskInfo_t *taskInfo = new (std::nothrow)rtAicpuTaskInfo_t[infoAicpuModel->aicpuTaskNum];
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, taskInfo == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-                               "New aicpu taskInfo failed, num=%u.",
-                               static_cast<uint32_t>(infoAicpuModel->aicpuTaskNum));
-
+    COND_RETURN_AND_MSG_OUTER(taskInfo == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013, std::to_string(sizeof(rtAicpuTaskInfo_t) * infoAicpuModel->aicpuTaskNum));
     rtAicpuTaskInfo_t *curTaskInfo = taskInfo;
     for (auto &iter : mapAicpuTask_) {
         for (auto &tempTask : iter.second) {
