@@ -31,10 +31,10 @@ errTitle按照新的错误码分类，按照Error msg规范整改error Code，�
 
 ### (d) 宏合理性
 检查使用的宏是否合理，优先使用专用的宏来替换，如果没有合适的专用宏，也不要强制手动拆分，首先要先分析当前宏的合理性，如果不合理且没有替代的宏可用，需要给出建议。
+请参考Runtime错误处理宏的使用说明文档： docs\errorMacro.md 来检查使用的宏是否合理。hok
 
-### (e) memcpy_s 安全函数
-对于memcpy_s等安全函数，若入参为内部参数，上报内部错误，若入参为用户传入的参数，使用兜底用的EE1001错误码。
-调用memcpy_s函数拷贝soc type失败，目的地址为%s, 源地址为%s, 最大拷贝长度为%u, 返回值为%#x。
+### (e) memcpy_s、strcpy_s等安全函数
+对于memcpy_s安全函数，若入参为内部参数，上报内部错误；若入参为用户传入的参数，上报用户错误；对于不太确定是用户错误还是内部错误的场景，一律按照优先按照用户错误处理。memcpy_s的用户错误：使用EE1020,在reason里把参数补齐（src=%p, dest=%p, dest_max=%u, count=%u.）
 调用strcpy_s拷贝xxx失败，拷贝大小为%zu, 返回值为%d。
 注：其他安全函数同上，"调用XX失败，XX参数为%u,返回值为%d"
 
@@ -53,7 +53,7 @@ new/malloc失败，统一按照用户错误打印，使用错误码EE1013（`Fai
 不能修改函数的返回值与业务逻辑。
 
 ### (j) 第一现场打印错误日志
-上报内部错误的源头需要打印日志，即第一现场需要打印错误日志。
+如果上报的是内部错误，要分析上下文调用链，找到上报的源头，并打印日志，即第一现场需要打印错误日志。
 
 ### (j-2) 流同步超时→EE1002
 流同步超时的场景需要上报结构化错误码 EE1002（`Stream synchronize timeout. %s.`），使用 `COND_RETURN_AND_MSG_OUTER(COND, RTERRCODE, ErrorCode::EE1002, "reason描述")` 宏。
@@ -78,7 +78,7 @@ new/malloc失败，统一按照用户错误打印，使用错误码EE1013（`Fai
 用户传入的参数值不在合法范围内时（非空指针问题），需要上报结构化错误码 EE1003（`%s failed because value %s for parameter %s is invalid. Expected value: %s.`），优先使用专用宏 `COND_RETURN_AND_MSG_OUTER_WITH_PARAM(COND, RTERRCODE, param, expect)`。当无法使用该宏时（如需要 if/else 判断不同参数），可使用 `RT_LOG_OUTER_MSG_INVALID_PARAM(param, expect)` 替代。典型场景包括：参数值超范围、参数值为0（不允许）、枚举值越界、flag值不合法、参数大小不匹配等。EE1003 关注参数值的取值范围/合法性，与 EE1004（null pointer）互补。
 
 ### (o) 特性不支持→EE1006
-特性或功能不支持的场景需要上报结构化错误码 EE1006（`%s execution failed because %s is not supported.`），使用 `RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, description)` 宏。
+特性或功能不支持的场景(以错误码RT_ERROR_FEATURE_NOT_SUPPORT为准)需要上报结构化错误码 EE1006（`%s execution failed because %s is not supported.`），使用 `RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, description)` 宏。
 
 ### (p) 空指针参数→EE1004
 用户传入的指针参数为null时，需要上报结构化错误码 EE1004（`%s failed because %s cannot be a NULL pointer.`），使用专用宏 `NULL_PTR_RETURN_MSG_OUTER(PTR, RET_CODE)` 或 `PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(PTR, RET_CODE)`。EE1004 仅用于用户参数边界校验，不用于内部指针检查。
@@ -89,6 +89,12 @@ new/malloc失败，统一按照用户错误打印，使用错误码EE1013（`Fai
 
 ### (r) 检查用户类错误非EX9XXX使用的合理性
 参考规则b 和规则b-2
+
+### (s) ACL Graph大小写规范
+Error Msg日志中涉及aclgraph的描述，统一使用"ACL Graph"大小写格式
+
+### (t) 枚举值参数打印描述
+用户错误码上报时，如果参数是枚举值，需要打印枚举的描述信息，而不是直接打印枚举值，以提高错误信息的可读性。
 
 ## 备注信息
 
