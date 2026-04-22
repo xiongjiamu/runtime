@@ -61,7 +61,7 @@ int32_t FileAgeing::Init2()
                 availableVolume, (availableVolume >> MOVE_BIT));
             std::string reason = "The remaining disk space of the system is " +
                 std::to_string((availableVolume >> MOVE_BIT)) + "MB, which is less than 20MB";
-            MSPROF_INPUT_ERROR("EK0204", std::vector<std::string>({"reason"}),
+            MSPROF_ENV_ERROR("EK0204", std::vector<std::string>({"reason"}),
                     std::vector<std::string>(reason));
             return PROFILING_FAILED;
         }
