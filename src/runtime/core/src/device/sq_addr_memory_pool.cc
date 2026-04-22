@@ -190,7 +190,7 @@ rtError_t SqAddrMemoryOrder::FreeSqAddr(const uint64_t *sqAddr, const uint32_t m
 
     const int32_t id = sqAddrAllocator->GetIdByItem(RtPtrToPtr<const void *const, const uint64_t *>(sqAddr));
     if (id < 0) {
-        RT_LOG(RT_LOG_EVENT, "Free SqAddr fail, sqAddr=%p, id=%d", sqAddr, id);
+        RT_LOG(RT_LOG_DEBUG, "not free sq addr, sqAddr=%p, id=%d, memOrderType=%u.", sqAddr, id, memOrderType);
         return RT_ERROR_INVALID_VALUE;
     }
 
