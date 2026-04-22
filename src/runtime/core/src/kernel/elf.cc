@@ -531,6 +531,61 @@ static void ElfParseBinaryTlvInfo(rtElfData * const elfData, uint16_t tlvType, c
     }
 }
 
+static void ElfParseParamSummary(const uint8_t *buf, ElfKernelInfo *tlvInfo)
+{
+    const ElfParamSummary *paramSummary = RtPtrToPtr<const ElfParamSummary *>(buf);
+    tlvInfo->paramCount = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramSummary->paraNums)), sizeof(uint32_t)));
+    tlvInfo->paramTotalSize = GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramSummary->paramTotalSize)), sizeof(uint64_t));
+    tlvInfo->hasParamInfo = true;
+    if (tlvInfo->paramCount > 0U) {
+        tlvInfo->paramInfos = new (std::nothrow) ElfParamInfo[tlvInfo->paramCount];
+        if (tlvInfo->paramInfos == nullptr) {
+            RT_LOG(RT_LOG_ERROR, "Failed to allocate memory for paramInfos, paramCount=%u.", tlvInfo->paramCount);
+            tlvInfo->paramCount = 0U;
+            tlvInfo->hasParamInfo = false;
+        }
+    }
+    RT_LOG(RT_LOG_INFO, "paramCount=%u, paramTotalSize=%llu.", tlvInfo->paramCount, tlvInfo->paramTotalSize);
+}
+
+static void ElfParseParamInfo(const uint8_t *buf, ElfKernelInfo *tlvInfo)
+{
+    if (!tlvInfo->hasParamInfo) {
+        return;
+    }
+    const ElfParamInfo *paramInfo = RtPtrToPtr<const ElfParamInfo *>(buf);
+    uint32_t ordinal = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->ordinal)), sizeof(uint32_t)));
+    if ((tlvInfo->paramInfos == nullptr) || (ordinal >= tlvInfo->paramCount)) {
+        return;
+    }
+    tlvInfo->paramInfos[ordinal].head.type = static_cast<uint16_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->head.type)), sizeof(uint16_t)));
+    tlvInfo->paramInfos[ordinal].head.length = static_cast<uint16_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->head.length)), sizeof(uint16_t)));
+    tlvInfo->paramInfos[ordinal].index = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->index)), sizeof(uint32_t)));
+    tlvInfo->paramInfos[ordinal].ordinal = ordinal;
+    tlvInfo->paramInfos[ordinal].offset = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->offset)), sizeof(uint32_t)));
+    tlvInfo->paramInfos[ordinal].size = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->size)), sizeof(uint32_t)));
+    tlvInfo->paramInfos[ordinal].align = static_cast<uint16_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->align)), sizeof(uint16_t)));
+    tlvInfo->paramInfos[ordinal].paramType = static_cast<uint16_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->paramType)), sizeof(uint16_t)));
+    tlvInfo->paramInfos[ordinal].spaceIndex = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->spaceIndex)), sizeof(uint32_t)));
+    tlvInfo->paramInfos[ordinal].spaceType = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->spaceType)), sizeof(uint32_t)));
+    tlvInfo->paramInfos[ordinal].space = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->space)), sizeof(uint32_t)));
+    tlvInfo->paramInfos[ordinal].resv = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->resv)), sizeof(uint32_t)));
+}
+
 static rtError_t ElfParseTlvInfo(uint16_t tlvType, const uint8_t *buf, ElfKernelInfo *tlvInfo)
 {
     const ElfFuncTypeInfo *typeInfo = nullptr;
@@ -608,6 +663,12 @@ static rtError_t ElfParseTlvInfo(uint16_t tlvType, const uint8_t *buf, ElfKernel
             tlvInfo->schedMode = static_cast<uint32_t>(
                 GetByte(RtPtrToPtr<const uint8_t *, const uint32_t *>(&(schedModeInfo->schedMode)), tlvLength));
             RT_LOG(RT_LOG_INFO, "tlvLength=%u, schedMode=%u.", tlvLength, tlvInfo->schedMode);
+            break;
+        case FUNC_META_TYPE_PARAM_SUMMARY:
+            ElfParseParamSummary(buf, tlvInfo);
+            break;
+        case FUNC_META_TYPE_PARAM_INFO:
+            ElfParseParamInfo(buf, tlvInfo);
             break;
         default:
             break;
@@ -757,6 +818,10 @@ static void kernelInfoInit(rtElfData * const elfData, Elf_Internal_Shdr *section
     kernelInfo->functionEntryFlag = KERNEL_FUNCTION_ENTRY_DISABLE;
     kernelInfo->isSupportFuncEntry = false;
     kernelInfo->schedMode = static_cast<uint32_t>(RT_SCHEM_MODE_NORMAL);
+    kernelInfo->paramInfos = nullptr;
+    kernelInfo->paramCount = 0U;
+    kernelInfo->paramTotalSize = 0ULL;
+    kernelInfo->hasParamInfo = false;
 }
 
 static void ParseKernelMetaData(rtElfData * const elfData, Elf_Internal_Shdr *section,
@@ -835,8 +900,11 @@ static void ParseKernelMetaData(rtElfData * const elfData, Elf_Internal_Shdr *se
 static void KernelInfoMapRelease(std::map<std::string, ElfKernelInfo *>& kernelInfoMap)
 {
     for (auto iter = kernelInfoMap.begin(); iter != kernelInfoMap.end(); ++iter) {
-        const ElfKernelInfo * const kernelInfo = iter->second;
-        delete kernelInfo;
+        ElfKernelInfo * const kernelInfo = iter->second;
+        if (kernelInfo != nullptr) {
+            DELETE_A(kernelInfo->paramInfos);
+            delete kernelInfo;
+        }
     }
 }
 
@@ -967,7 +1035,7 @@ rtError_t UpdateKernelsInfo(std::map<std::string, ElfKernelInfo *>& kernelInfoMa
             continue;
         }
 
-        RtKernelMetaInfo * const metaInfo = &(kernels[index].metaInfo);
+RtKernelMetaInfo * const metaInfo = &(kernels[index].metaInfo);
         metaInfo->dfxAddr = iter->second->dfxAddr;
         metaInfo->dfxSize = iter->second->dfxSize;
         metaInfo->elfDataFlag = iter->second->elfDataFlag;
@@ -978,6 +1046,27 @@ rtError_t UpdateKernelsInfo(std::map<std::string, ElfKernelInfo *>& kernelInfoMa
         metaInfo->taskRation = DEFAULT_TASK_RATION;
         metaInfo->kernelVfType = iter->second->kernelVfType;
         metaInfo->shareMemSize = iter->second->shareMemSize;
+        
+        /* update kernel params info */
+        metaInfo->hasParamInfo = iter->second->hasParamInfo;
+        metaInfo->paramCount = iter->second->paramCount;
+        metaInfo->paramTotalSize = iter->second->paramTotalSize;
+        if (iter->second->hasParamInfo && (iter->second->paramCount > 0U) && (iter->second->paramInfos != nullptr)) {
+            metaInfo->paramInfos = new (std::nothrow) ElfParamInfo[iter->second->paramCount];
+            if (metaInfo->paramInfos != nullptr) {
+                const errno_t ret = memcpy_s(metaInfo->paramInfos,
+                    sizeof(ElfParamInfo) * iter->second->paramCount,
+                    iter->second->paramInfos, sizeof(ElfParamInfo) * iter->second->paramCount);
+                if (ret != EOK) {
+                    RT_LOG(RT_LOG_ERROR, "memcpy_s failed for paramInfos, ret=%d.", ret);
+                    DELETE_A(metaInfo->paramInfos);
+                    metaInfo->paramCount = 0U;
+                    metaInfo->hasParamInfo = false;
+                }
+            }
+        } else {
+            metaInfo->paramInfos = nullptr;
+        }
 
         /* update minStackSize */
         rtError_t error = UpdateKernelsMinStackSizeInfo(&(kernels[index]), iter->second);
@@ -994,15 +1083,15 @@ rtError_t UpdateKernelsInfo(std::map<std::string, ElfKernelInfo *>& kernelInfoMa
         RT_LOG(RT_LOG_INFO, "update meta info, kernel_name=%s, dfxAddr=0x%llx, dfxSize=%u, funcType=%u, "
             "elfDataFlag=%d, userArgsNum=%hu, crossCoreSync=%u, kernelVfType=%u, shareMemSize=%u, "
             "minStackSize=%u, funcEntryType=%u, functionEntry=%lu, schedMode=%u, "
-            "taskRation_0=%hu, taskRation_1=%hu.",
+            "taskRation_0=%hu, taskRation_1=%hu, hasParamInfo=%d, paramCount=%u, paramTotalSize=%llu.",
             kernels[index].name, metaInfo->dfxAddr, metaInfo->dfxSize, metaInfo->funcType,
             metaInfo->elfDataFlag, metaInfo->userArgsNum, metaInfo->crossCoreSync,
             metaInfo->kernelVfType, metaInfo->shareMemSize, metaInfo->minStackSize,
             metaInfo->funcEntryType, metaInfo->functionEntry, metaInfo->schedMode,
-            iter->second->taskRation[0], iter->second->taskRation[1]);
+            iter->second->taskRation[0], iter->second->taskRation[1],
+            metaInfo->hasParamInfo, metaInfo->paramCount, metaInfo->paramTotalSize);
 
         // section no taskRation && not support mix ratio
-        if (((iter->second->taskRation[0] == 0U) && (iter->second->taskRation[1] == 0U)) ||
             (!isSupportKernelTaskRation)) {
             continue;
         }

@@ -5266,6 +5266,32 @@ ACL_FUNC_VISIBILITY aclError aclrtFunctionGetBinary(const aclrtFuncHandle funcHa
 
 /**
  * @ingroup AscendCL
+ * @brief get parameter count from function handle.
+ *
+ * @param [in] funcHandle   function handle
+ * @param [out] paramCount  parameter count
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtFunctionGetParamCount(const aclrtFuncHandle funcHandle, size_t *paramCount);
+
+/**
+ * @ingroup AscendCL
+ * @brief get parameter info from function handle by index.
+ *
+ * @param [in] funcHandle   function handle
+ * @param [in] paramIndex   parameter index
+ * @param [out] paramOffset parameter offset
+ * @param [out] paramSize   parameter size
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtFunctionGetParamInfo(const aclrtFuncHandle funcHandle, size_t paramIndex,
+                                                        size_t *paramOffset, size_t *paramSize);
+/**
+ * @ingroup AscendCL
  * @brief get an interprocess handle for a previously allocated event.
  *
  * @param [in]  event  event allocated with ACL_EVENT_IPC flags
