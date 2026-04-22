@@ -571,25 +571,15 @@ rtError_t RawDevice::Init()
     // get runMode to runMode_
     uint32_t runMode = driver_->GetRunMode();
     SetRunMode(runMode);
-    int64_t hardwareVersion = 0;
-    error = GetHardVerBySocVer(deviceId_, hardwareVersion);
-    ERROR_GOTO_MSG_INNER(error, L2_FREE, "Failed to get device info, device id=%u.", deviceId_);
-    RT_LOG(RT_LOG_INFO, "GetDevInfo, device_id=%u, hardwareVersion=%#x.", deviceId_, hardwareVersion);
     driver_->SetAllocNumaTsSupported();
     chipType_ = chipType;
     socVersion_ = Runtime::Instance()->GetSocVersion();
     GlobalContainer::SetHardwareSocVersion(Runtime::Instance()->GetRawSocVersion());
-    platformConfig_ = static_cast<uint32_t>(hardwareVersion);
-    platformType_ = Runtime::Instance()->Config_()->GetPlatformTypeByConfig(platformConfig_);
-    if (platformType_ == PLATFORM_END) {
-        RT_LOG(RT_LOG_WARNING, "fail to get platform type, platformConfig_ = 0x%x", platformConfig_);
-    }
     error = InitNpuArch();
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_WARNING, "Init NPU arch failed, device_id=%u, ret=%#x.", deviceId_, static_cast<uint32_t>(error));
         hasNpuArch_ = false;
     }
-    GlobalContainer::SetHardwareChipType(GetChipType());
     halCapabilityInfo capabilityInfo;
     error = driver_->GetChipCapability(deviceId_, &capabilityInfo);
     ERROR_GOTO_MSG_INNER(error, L2_FREE, "Failed to init dev capability, retCode=%#x, deviceId=%u.",

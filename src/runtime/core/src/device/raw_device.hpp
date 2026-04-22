@@ -951,8 +951,6 @@ private:
     void *l2buffer_;
     std::string socVersion_;
     rtChipType_t chipType_;
-    uint32_t platformConfig_;
-    rtPlatformType_t platformType_;
     int64_t npuArch_{0};
     bool hasNpuArch_{false};
 
