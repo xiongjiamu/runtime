@@ -983,6 +983,12 @@ typedef enum aclrtAtomicOperation {
     ACL_RT_ATOMIC_OPERATION_SIMD_SCALAR_EXCH = 44,
 } aclrtAtomicOperation;
 
+typedef void* aclmdlRICondHandle;
+
+typedef enum aclmdlRICondHandleFlag {
+    ACL_CODN_HANDLE_ASSIGN_DEFAULT = 1,
+} aclmdlRICondHandleFlag;
+
 /**
  * @ingroup AscendCL
  * @brief acl initialize
@@ -5014,6 +5020,28 @@ ACL_FUNC_VISIBILITY aclError aclrtCheckArchCompatibility(const char *socVersion,
  * @retval OtherValues Failure
  */
 ACL_FUNC_VISIBILITY aclError aclmdlRIAbort(aclmdlRI modelRI);
+
+/**
+ * @ingroup AscendCL
+ * @brief create condition handle
+ * @param [in] modelRI  model to create handle
+ * @param [in] defaultLaunchValue  当flag置为ACL_CODN_HANDLE_ASSIGN_DEFAULT，条件变量在每次模型执行开始时被置为该初始值
+ * @param [in] flag  当前只支持ACL_CODN_HANDLE_ASSIGN_DEFAULT或0
+ * @param [out] handle  条件句柄
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRICondHandleCreate(aclmdlRI modelRI, int32_t defaultLaunchValue, aclmdlRICondHandleFlag flag, aclmdlRICondHandle *handle);
+
+/**
+ * @ingroup AscendCL
+ * @brief create condition handle
+ * @param [in] handle  条件句柄
+ * @param [out] devicePtr  device ptr用于存放条件值
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRICondHandleGetCondPtr(aclmdlRICondHandle handle, uint64_t **devicePtr);
 
 /**
  * @ingroup AscendCL

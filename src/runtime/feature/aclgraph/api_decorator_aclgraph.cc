@@ -74,5 +74,21 @@ rtError_t ApiDecorator::StreamEndTaskGrp(Stream * const stm, TaskGroup ** const 
     return impl_->StreamEndTaskGrp(stm, handle);
 }
 
+rtError_t ApiDecorator::ModelCondHandleCreate(Model * const mdl, int32_t defaultValue,
+    rtCondHandleFlag_t flag, CondHandle ** const handle)
+{
+    return impl_->ModelCondHandleCreate(mdl, defaultValue, flag, handle);
+}
+
+rtError_t ApiDecorator::ModelCondHandleDestroy(CondHandle * const handle)
+{
+    return impl_->ModelCondHandleDestroy(handle);
+}
+
+rtError_t ApiDecorator::ModelCondHandleGetCondPtr(CondHandle * const handle, void ** const devPtr)
+{
+    return impl_->ModelCondHandleGetCondPtr(handle, devPtr);
+}
+
 } // namespace runtime
 } // namespace cce

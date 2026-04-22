@@ -290,6 +290,8 @@ namespace acl {
         {AclProfType::AclmdlRITaskGetType,                      "aclmdlRITaskGetType"},
         {AclProfType::AclmdlRIDestroyRegisterCallback,          "aclmdlRIDestroyRegisterCallback"},
         {AclProfType::AclmdlRIDestroyUnregisterCallback,        "aclmdlRIDestroyUnregisterCallback"},
+        {AclProfType::AclmdlRICondHandleCreate,                 "aclmdlRICondHandleCreate"},
+        {AclProfType::AclmdlRICondHandleGetCondPtr,             "aclmdlRICondHandleGetCondPtr"},
         {AclProfType::AclmdlRITaskGetParams,                    "aclmdlRITaskGetParams"},
         {AclProfType::AclmdlRITaskSetParams,                    "aclmdlRITaskSetParams"},
         {AclProfType::AclmdlRIUpdate,                           "aclmdlRIUpdate"},

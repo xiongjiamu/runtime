@@ -756,6 +756,42 @@ rtError_t rtStreamGetCaptureInfo(rtStream_t stm, rtStreamCaptureStatus * const s
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtModelCondHandleCreate(rtModel_t mdl, int32_t defaultLaunchValue, rtCondHandleFlag_t flag,
+    rtCondHandle_t *handle)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(mdl, Model, realModel);
+    CondHandle *condHandle = nullptr;
+    const rtError_t error = apiInstance->ModelCondHandleCreate(realModel, defaultLaunchValue, flag, &condHandle);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    *handle = ExportEmbeddedHandle<rtCondHandle_t>(condHandle);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtModelCondHandleDestroy(rtCondHandle_t handle)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(handle, CondHandle, realHandle);
+    const rtError_t error = apiInstance->ModelCondHandleDestroy(realHandle);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtModelCondHandleGetCondPtr(rtCondHandle_t handle, void **devPtr)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(handle, CondHandle, realHandle);
+    const rtError_t error = apiInstance->ModelCondHandleGetCondPtr(realHandle, devPtr);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtCmoAsync(void *srcAddrPtr, size_t srcLen, rtCmoOpCode_t cmoType, rtStream_t stm)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();

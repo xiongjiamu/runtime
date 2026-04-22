@@ -257,6 +257,21 @@ public:
         return seqId_++;
     }
 
+    const std::list<condHandle *> CondHandle_() const
+    {
+        return condHandles_;
+    }
+
+    void ModelRemoveCondHandle(CondHandle * const condHandle)
+    {
+        condHandles_.remove(condHandle);
+    }
+
+    void ModelPushFrontCondHandle(CondHandle * const condHandle)
+    {
+        condHandles_.push_front(condHandle);
+    }
+
     const TaskGroup* GetTaskGroup(uint16_t streamId, uint16_t taskId);
     void BackupArgHandle(const uint16_t streamId, const uint16_t taskId);
     rtError_t Update(void);
@@ -307,6 +322,7 @@ private:
     std::mutex streamActiveTaskListMutex_;
     std::vector<TaskInfo *> streamActiveTaskList_;
     std::mutex sqBindMutex_;
+    std::list<CondHandle *> condHandles_;
     uint32_t refCount_{0U};
     bool isNeedUpdateEndGraph_{false};
     uint64_t beginCaptureTimeStamp_{0UL};

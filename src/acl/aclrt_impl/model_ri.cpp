@@ -447,3 +447,43 @@ aclError aclmdlRIDestroyUnregisterCallbackImpl(aclmdlRI modelRI, aclrtCallback f
 
     return ACL_SUCCESS;
 }
+
+aclError aclmdlRICondHandleCreateImpl(aclmdlRI modelRI, int32_t defaultLaunchValue,
+    aclmdlRICondHandleFlag flag, aclmdlRICondHandle *handle)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRICondHandleCreate);
+    ACL_LOG_INFO("start to execute aclmdlRICondHandleCreate");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(modelRI);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(handle);
+
+    const rtError_t rtErr = rtModelCondHandleCreate(static_cast<rtModel_t>(modelRI),
+        defaultLaunchValue, static_cast<rtCondHandleFlag_t>(flag),
+        reinterpret_cast<rtCondHandle_t *>(handle));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtsModelCondHandleCreate failed, runtime result = %d",
+            static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    ACL_LOG_INFO("successfully execute aclmdlRICondHandleCreate");
+    return ACL_SUCCESS;
+}
+
+aclError aclmdlRICondHandleGetCondPtrImpl(aclmdlRICondHandle handle, uint64_t **devicePtr)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRICondHandleGetCondPtr);
+    ACL_LOG_INFO("start to execute aclmdlRICondHandleGetCondPtr");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(handle);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(devicePtr);
+
+    const rtError_t rtErr = rtModelCondHandleGetCondPtr(static_cast<rtCondHandle_t>(handle),
+        reinterpret_cast<void **>(devicePtr));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtModelCondHandleGetCondPtr failed, runtime result = %d",
+            static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    ACL_LOG_INFO("successfully execute aclmdlRICondHandleGetCondPtr");
+    return ACL_SUCCESS;
+}

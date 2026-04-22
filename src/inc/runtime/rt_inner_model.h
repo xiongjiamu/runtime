@@ -60,6 +60,29 @@ RTS_API rtError_t rtModelDestroyUnregisterCallback(rtModel_t const mdl, rtCallba
  */
 RTS_API rtError_t rtModelUpdate(rtModel_t mdl);
 
+/**
+ * @ingroup AscendCL
+ * @brief create condition handle
+ * @param [in] modelRI  model to create handle
+ * @param [in] defaultLaunchValue  当flag置为ACL_CODN_HANDLE_ASSIGN_DEFAULT，条件变量在每次模型执行开始时被置为该初始值
+ * @param [in] flag  当前只支持ACL_CODN_HANDLE_ASSIGN_DEFAULT或0
+ * @param [out] handle  条件句柄
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+RTS_API rtError_t rtModelCondHandleCreate(rtModel_t mdl, int32_t defaultLaunchValue,
+    rtCondHandleFlag_t flag, rtCondHandle_t *handle);
+
+/**
+ * @ingroup AscendCL
+ * @brief create condition handle
+ * @param [in] handle  条件句柄
+ * @param [out] devicePtr  device ptr用于存放条件值
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+RTS_API rtError_t rtModelCondHandleGetCondPtr(rtCondHandle_t handle, void **devPtr);
+
 #if defined(__cplusplus)
 }
 #endif

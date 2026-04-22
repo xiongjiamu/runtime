@@ -291,6 +291,8 @@ namespace acl {
         AclmdlRITaskGetType,
         AclmdlRIDestroyRegisterCallback,
         AclmdlRIDestroyUnregisterCallback,
+        AclmdlRICondHandleCreate,
+        AclmdlRICondHandleGetCondPtr,
         AclmdlRITaskGetParams,
         AclmdlRITaskSetParams,
         AclmdlRIUpdate,

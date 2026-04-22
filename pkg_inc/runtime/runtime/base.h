@@ -100,6 +100,12 @@ typedef enum tagRtCondition {
     RT_LESS_OR_EQUAL
 } rtCondition_t;
 
+typedef void *rtCondHandle_t;
+
+typedef enum tagRtCondHandleFlag {
+    RT_COND_HANDLE_ASSIGN_DEFAULT = 1,
+} rtCondHandleFlag_t;
+
 typedef enum schemModeType {
     RT_SCHEM_MODE_NORMAL = 0,
     RT_SCHEM_MODE_BATCH,

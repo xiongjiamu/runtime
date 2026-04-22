@@ -11,6 +11,7 @@
 #include "api_impl.hpp"
 #include "context.hpp"
 #include "stream.hpp"
+#include "cond_handle/cond_handle.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -169,6 +170,43 @@ rtError_t ApiImpl::StreamEndTaskGrp(Stream * const stm, TaskGroup ** const handl
     COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "stream is not in current ctx, stream_id=%d.", stm->Id_());
     return curCtx->StreamEndTaskGrp(stm, handle);
+}
+
+rtError_t ApiImpl::ModelCondHandleCreate(Model * const mdl, int32_t defaultValue,
+    rtCondHandleFlag_t flag, CondHandle ** const handle)
+{
+    Runtime *runtime = Runtime::Instance();
+    NULL_PTR_RETURN_MSG(runtime, RT_ERROR_INSTANCE_NULL);
+    Context *ctx = runtime->CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(ctx, RT_ERROR_CONTEXT_NULL);
+
+    CondHandle *condHandle = new (std::nothrow) CondHandle(mdl, defaultValue, flag);
+    NULL_PTR_RETURN_MSG(condHandle, RT_ERROR_MEMORY_ALLOC);
+
+    rtError_t error = condHandle->Setup(ctx);
+    if (error != RT_ERROR_NONE) {
+        DELETE_O(condHandle);
+        return error;
+    }
+
+    *handle = condHandle;
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::ModelCondHandleDestroy(CondHandle * const handle)
+{
+    if (handle == nullptr) {
+        return RT_ERROR_NONE;
+    }
+    rtError_t error = handle->Destroy();
+    DELETE_O(handle);
+    return error;
+}
+
+rtError_t ApiImpl::ModelCondHandleGetCondPtr(CondHandle * const handle, void ** const devPtr)
+{
+    *devPtr = handle->GetDevAddr();
+    return RT_ERROR_NONE;
 }
 
 } // namespace runtime

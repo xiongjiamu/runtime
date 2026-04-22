@@ -448,6 +448,10 @@ public:
     rtError_t ModelTaskDisable(rtTask_t task) override;
     rtError_t ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr) override;
     rtError_t ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn) override;
+    rtError_t ModelCondHandleCreate(Model * const mdl, int32_t defaultValue,
+        rtCondHandleFlag_t flag, CondHandle ** const handle) override;
+    rtError_t ModelCondHandleDestroy(CondHandle * const handle) override;
+    rtError_t ModelCondHandleGetCondPtr(CondHandle * const handle, void ** const devPtr) override;
 
     // Notify api
     rtError_t NotifyCreate(const int32_t deviceId, Notify ** const retNotify,

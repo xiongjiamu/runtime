@@ -133,5 +133,28 @@ rtError_t ApiErrorDecorator::StreamEndTaskGrp(Stream * const stm, TaskGroup ** c
     return impl_->StreamEndTaskGrp(stm, handle);
 }
 
+rtError_t ApiErrorDecorator::ModelCondHandleCreate(Model * const mdl, int32_t defaultValue,
+    rtCondHandleFlag_t flag, CondHandle ** const handle)
+{
+    NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(handle, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_ERROR_MSG_INNER(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE,
+        "model does not support create condition handle, modelType=%d .", mdl->GetModelType());
+    return impl_->ModelCondHandleCreate(mdl, defaultValue, flag, handle);
+}
+
+rtError_t ApiErrorDecorator::ModelCondHandleDestroy(CondHandle * const handle)
+{
+    NULL_PTR_RETURN_MSG_OUTER(handle, RT_ERROR_INVALID_VALUE);
+    return impl_->ModelCondHandleDestroy(handle);
+}
+
+rtError_t ApiErrorDecorator::ModelCondHandleGetCondPtr(CondHandle * const handle, void ** const devPtr)
+{
+    NULL_PTR_RETURN_MSG_OUTER(handle, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(devPtr, RT_ERROR_INVALID_VALUE);
+    return impl_->ModelCondHandleGetCondPtr(handle, devPtr);
+}
+
 } // namespace runtime
 } // namespace cce

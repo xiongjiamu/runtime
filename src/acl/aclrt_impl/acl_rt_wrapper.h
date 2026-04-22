@@ -363,6 +363,8 @@
     _(aclError, aclmdlRITaskDisable, (aclmdlRITask task), (task)) \
     _(aclError, aclmdlRIDestroyRegisterCallback, (aclmdlRI modelRI, aclrtCallback func, void *userData), (modelRI, func, userData)) \
     _(aclError, aclmdlRIDestroyUnregisterCallback, (aclmdlRI modelRI, aclrtCallback func), (modelRI, func)) \
+    _(aclError, aclmdlRICondHandleCreate, (aclmdlRI modelRI, int32_t defaultLaunchValue, aclmdlRICondHandleFlag flag, aclmdlRICondHandle *handle), (modelRI, defaultLaunchValue, flag, handle)) \
+    _(aclError, aclmdlRICondHandleGetCondPtr, (aclmdlRICondHandle handle, uint64_t **devicePtr), (handle, devicePtr)) \
     
 // aclmdl interface map list
 #define ACL_MDL_FUNC_MAP(_)  \

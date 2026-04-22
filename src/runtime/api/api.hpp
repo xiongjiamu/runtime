@@ -110,6 +110,7 @@ class Context;
 class Notify;
 class DvppGrp;
 class CountNotify;
+class CondHandle;
 
 // Runtime interface
 class Api {
@@ -537,6 +538,10 @@ public:
     virtual rtError_t ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr) = 0;
     virtual rtError_t ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn) = 0;
     virtual rtError_t ModelTaskDisable(rtTask_t task) = 0;
+    virtual rtError_t ModelCondHandleCreate(Model * const mdl, int32_t defaultValue,
+        rtCondHandleFlag_t flag, CondHandle ** const handle) = 0;
+    virtual rtError_t ModelCondHandleDestroy(CondHandle * const handle) = 0;
+    virtual rtError_t ModelCondHandleGetCondPtr(CondHandle * const handle, void ** const devPtr) = 0;
 
     /* hardware Info */
     virtual rtError_t SetDeviceSatMode(const rtFloatOverflowMode_t floatOverflowMode) = 0;
