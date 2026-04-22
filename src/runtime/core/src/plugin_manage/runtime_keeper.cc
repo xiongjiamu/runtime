@@ -130,7 +130,7 @@ static void DestroyQuotaCtxManagerImpl(void *soHandle)
         RT_LOG(RT_LOG_DEBUG, "[Quota]DestroyQuotaCtxManagerImpl round=%u, quotaCtxs num=%u.", round, quotaMgr.quotaCtxs_.size());
         QuotaCtx* ctx = *it;
         ++it;
-        quotaMgr.QuotaCtxDestroy(ctx);
+        quotaMgr.QuotaCtxFinalClean(ctx);
     }
 
     quotaMgr.ReleaseQuotaMemory();

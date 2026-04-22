@@ -69,6 +69,7 @@ public:
     rtError_t SetCurQuotaCtx(QuotaCtx *quotaCtx);
     rtError_t QuotaCtxChange(QuotaCtx *ctx, const rtDevResource_t *resource, uint32_t nrRes);
     rtError_t QuotaCtxDestroy(QuotaCtx *ctx);
+    rtError_t QuotaCtxFinalClean(QuotaCtx *ctx);
     rtError_t FindAvailablePoolId(uint32_t &poolId);
     rtError_t StreamGetQuotaCtx(Stream *stm, QuotaCtx **ctx);
     rtError_t PrepareQuotaMemory();
