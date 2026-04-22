@@ -379,6 +379,7 @@ set(RUNTIME_INC_DIR_OPEN
     ${RUNTIME_DIR}/src/runtime/core/inc/cond_handle
     ${RUNTIME_DIR}/src/runtime/core/inc/task
     ${RUNTIME_DIR}/src/runtime/core/inc/utils
+    ${RUNTIME_DIR}/src/runtime/core/inc/cond_handle
     ${RUNTIME_DIR}/src/runtime/api
     ${RUNTIME_CORE_DIR}/src/api_impl
     ${RUNTIME_CORE_DIR}/src/engine

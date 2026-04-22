@@ -966,7 +966,6 @@ rtError_t CaptureModel::ModelEndGraph()
     Stream *origCaptureStream = GetOriginalCaptureStream();
     COND_RETURN_ERROR_MSG_INNER((origCaptureStream == nullptr), RT_ERROR_STREAM_NULL,
         "Original capture stream is a NULL pointer, model_id=%u.", Id_());
-    
     Api *apiObj = Runtime::Instance()->ApiImpl_();
     rtError_t error = RT_ERROR_NONE;
     uint32_t loopCnt = 0U;
@@ -1050,11 +1049,11 @@ rtError_t CaptureModel::AllocSqCqAndBindInternal()
     error = AllocSqAddr();
     ERROR_PROC_RETURN_MSG_INNER(error, DELETE_A(sqCqArray_); sqCqNum_ = 0U;,
         "alloc sq addr failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
-    
+
     error = BindSqCqAndSendSqe();
     ERROR_PROC_RETURN_MSG_INNER(error, DELETE_A(sqCqArray_); sqCqNum_ = 0U;,
         "bind sq cq failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
-    
+
     SetFirstExecute(true);
     return RT_ERROR_NONE;
 }
@@ -1165,7 +1164,6 @@ rtError_t CaptureModel::UpdateNotifyIdAll(Stream * const exeStream)
 {
     if (isNeedUpdateEndGraph_) {
         rtError_t error = UpdateNotifyId(exeStream);
-        if (error != RT_ERROR_NONE) {
         ERROR_RETURN_MSG_INNER(error, "capture model update notify failed, model_id=%u, retCode=%#x.",
             Id_(), static_cast<uint32_t>(error));
         RT_LOG(RT_LOG_WARNING, "model_id=%u Alloc endgraph notify_id=%u", Id_(), GetEndGraphNotify()->GetNotifyId());

@@ -124,6 +124,9 @@ rtError_t ApiErrorDecorator::StreamAddToModel(Stream * const stm, Model * const 
     COND_RETURN_ERROR_MSG_INNER(dynamic_cast<CaptureModel*>(captureMdl))->IsSubCaptureModel(), RT_ERROR_INVALID_VALUE,
         "sub model does not support stream to model, model_id=%u.", captureMdl->Id_());
 
+    COND_RETURN_ERROR_MSG_INNER(dynamic_cast<CaptureModel*>(captureMdl))->IsSubCaptureModel(), RT_ERROR_INVALID_VALUE,
+        "sub model does not support stream to model, model_id=%u.", captureMdl->Id_());
+
     return impl_->StreamAddToModel(stm, captureMdl);
 }
 

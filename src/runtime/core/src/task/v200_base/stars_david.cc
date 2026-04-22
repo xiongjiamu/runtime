@@ -117,7 +117,6 @@ void ConstructDavidSqeForHeadCommon(const TaskInfo *taskInfo, rtDavidSqe_t * con
     sqe->commonSqe.sqeHeader.taskId = static_cast<uint16_t>((taskInfo->taskSn & 0xFFFF0000ULL) >> UINT16_BIT_NUM);
 }
 
-
 static void ConstructDavidSqeBase(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
