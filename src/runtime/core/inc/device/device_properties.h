@@ -31,7 +31,8 @@ constexpr int32_t MAX_GROUP_ID = 3;
 constexpr uint32_t MAP_WHEN_GET_INFO = 0x1U;
 constexpr uint32_t MAP_WHEN_SET_INFO = 0x2U;
 
-constexpr uint32_t MULTI_GRAPH_ARG_ENTRY_SIZE_OTH = 6208U; // 5120 + 1024(tiling) + 64(host mem)
+// constexpr uint32_t MULTI_GRAPH_ARG_ENTRY_SIZE_OTH = 6208U; // 5120 + 1024(tiling) + 64(host mem)
+constexpr uint32_t MULTI_GRAPH_ARG_ENTRY_SIZE_OTH = 4096U;
 constexpr uint32_t DEFAULT_INIT_CNT_OTH = 1024U;
 constexpr uint32_t SUPER_ARG_AllOC_SIZE_8 = 8U;
 constexpr uint32_t SUPER_ARG_AllOC_SIZE_128 = 128U;
