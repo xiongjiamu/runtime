@@ -11,6 +11,7 @@
 #include "api_impl.hpp"
 #include "context.hpp"
 #include "stream.hpp"
+#include "cond_handle/cond_handle.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -26,7 +27,7 @@ constexpr int32_t MEMCPY_BATCH_ASYNC_FEATURE = 3;
 namespace cce {
 namespace runtime {
 
-rtError_t ApiImpl::StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode)
+rtError_t ApiImpl::StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode, Model * const mdl)
 {
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
@@ -37,7 +38,7 @@ rtError_t ApiImpl::StreamBeginCapture(Stream * const stm, const rtStreamCaptureM
     COND_RETURN_ERROR_MSG_INNER((stm == curCtx->DefaultStream_()), RT_ERROR_FEATURE_NOT_SUPPORT,
         "the default stream cannot be captured.");
 
-    return curCtx->StreamBeginCapture(stm, mode);
+    return curCtx->StreamBeginCapture(stm, mode, mdl);
 }
 
 rtError_t ApiImpl::StreamEndCapture(Stream * const stm, Model ** const captureMdl)
@@ -169,6 +170,58 @@ rtError_t ApiImpl::StreamEndTaskGrp(Stream * const stm, TaskGroup ** const handl
     COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "stream is not in current ctx, stream_id=%d.", stm->Id_());
     return curCtx->StreamEndTaskGrp(stm, handle);
+}
+
+rtError_t ApiImpl::ModelCondHandleCreate(Model * const mdl, int32_t defaultValue,
+    rtCondHandleFlag_t flag, CondHandle ** const handle)
+{
+    Runtime *runtime = Runtime::Instance();
+    NULL_PTR_RETURN_MSG(runtime, RT_ERROR_INSTANCE_NULL);
+    Context *ctx = runtime->CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(ctx, RT_ERROR_CONTEXT_NULL);
+
+    CondHandle *condHandle = new (std::nothrow) CondHandle(mdl, defaultValue, flag);
+    NULL_PTR_RETURN_MSG(condHandle, RT_ERROR_MEMORY_ALLOC);
+
+    rtError_t error = condHandle->Setup(ctx);
+    if (error != RT_ERROR_NONE) {
+        DELETE_O(condHandle);
+        return error;
+    }
+
+    *handle = condHandle;
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::ModelCondHandleDestroy(CondHandle * const handle)
+{
+    if (handle == nullptr) {
+        return RT_ERROR_NONE;
+    }
+    rtError_t error = handle->Destroy();
+    DELETE_O(handle);
+    return error;
+}
+
+rtError_t ApiImpl::ModelCondHandleGetCondPtr(CondHandle * const handle, void ** const devPtr)
+{
+    *devPtr = handle->GetDevAddr();
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::StreamAddCondTask(rtCondTaskParams params, Stream * const stm, uint32_t flag)
+{
+    RT_VALIDATE_AND_UNWRAP_OBJECT(params->handle, CondHandle, realHandle);
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
+        "stream is not in current ctx, stream_id=%d.", stm->Id_());
+    COND_RETURN_ERROR_MSG_INNER(!stm->IsCapturing(), RT_ERROR_STREAM_NOT_CAPTURED,
+        "stream is not in capturing state, stream_id=%d.", stm->Id_());
+    COND_RETURN_ERROR_MSG_INNER(stm->Model_() == nullptr, RT_ERROR_STREAM_NOT_CAPTURED,
+        "stream is not binded, stream_id=%d.", stm->Id_());
+
+    return curCtx->StreamAddCondTask(realHandle, params, stm, flag);
 }
 
 } // namespace runtime

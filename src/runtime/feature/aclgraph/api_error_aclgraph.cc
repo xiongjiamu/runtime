@@ -14,7 +14,7 @@
 namespace cce {
 namespace runtime {
 
-rtError_t ApiErrorDecorator::StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode)
+rtError_t ApiErrorDecorator::StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode, Model * const mdl)
 {
     NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((mode >= RT_STREAM_CAPTURE_MODE_MAX) || (mode < RT_STREAM_CAPTURE_MODE_GLOBAL)), 
@@ -22,7 +22,7 @@ rtError_t ApiErrorDecorator::StreamBeginCapture(Stream * const stm, const rtStre
         + std::to_string(RT_STREAM_CAPTURE_MODE_MAX) +")");  
     COND_RETURN_ERROR_MSG_INNER(!StreamFlagIsSupportCapture(stm->Flags()), RT_ERROR_STREAM_INVALID,
         "stream flag does not support capture to model, flag=%u.", stm->Flags());
-    return impl_->StreamBeginCapture(stm, mode);
+    return impl_->StreamBeginCapture(stm, mode, mdl);
 }
 
 rtError_t ApiErrorDecorator::StreamEndCapture(Stream * const stm, Model ** const captureMdl)
@@ -131,6 +131,42 @@ rtError_t ApiErrorDecorator::StreamEndTaskGrp(Stream * const stm, TaskGroup ** c
     COND_RETURN_ERROR_MSG_INNER((!stm->IsCapturing()),
         RT_ERROR_STREAM_NOT_CAPTURED, "the stream is not captured.");
     return impl_->StreamEndTaskGrp(stm, handle);
+}
+
+rtError_t ApiErrorDecorator::ModelCondHandleCreate(Model * const mdl, int32_t defaultValue,
+    rtCondHandleFlag_t flag, CondHandle ** const handle)
+{
+    NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(handle, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_ERROR_MSG_INNER(static_cast<uint32_t>(flag) > RT_COND_HANDLE_ASSIGN_DEFAULT, RT_ERROR_INVALID_VALUE,
+        "[0, " + std::to_string(RT_COND_HANDLE_ASSIGN_DEFAULT) + "]" + ", flag=%d .", flag);
+    COND_RETURN_ERROR_MSG_INNER(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE,
+        "model does not support create condition handle, modelType=%d .", mdl->GetModelType());
+    return impl_->ModelCondHandleCreate(mdl, defaultValue, flag, handle);
+}
+
+rtError_t ApiErrorDecorator::ModelCondHandleDestroy(CondHandle * const handle)
+{
+    NULL_PTR_RETURN_MSG_OUTER(handle, RT_ERROR_INVALID_VALUE);
+    return impl_->ModelCondHandleDestroy(handle);
+}
+
+rtError_t ApiErrorDecorator::ModelCondHandleGetCondPtr(CondHandle * const handle, void ** const devPtr)
+{
+    NULL_PTR_RETURN_MSG_OUTER(handle, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(devPtr, RT_ERROR_INVALID_VALUE);
+    return impl_->ModelCondHandleGetCondPtr(handle, devPtr);
+}
+
+rtError_t ApiErrorDecorator::StreamAddCondTask(rtCondTaskParams params, Stream * const stm, uint32_t flag)
+{
+    NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((static_cast<uint32_t>(params->type) > RT_COND_TASK_TYPE_SWITCH), RT_ERROR_INVALID_VALUE,
+        static_cast<int32_t>(params->type), "[0, " + std::to_string(RT_COND_TASK_TYPE_SWITCH) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((params->size <= 0), RT_ERROR_INVALID_VALUE, params->size, "(0, INT32_MAX]");
+    NULL_PTR_RETURN_MSG_OUTER(params->modelRIArray, RT_ERROR_INVALID_VALUE);
+
+    return impl_->StreamAddCondTask(params, stm, flag);
 }
 
 } // namespace runtime

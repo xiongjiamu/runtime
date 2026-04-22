@@ -78,6 +78,11 @@ CaptureModel::~CaptureModel() noexcept
         (void)argLoaderObj->Release(argHandle);
     }
     argLoaderBackup_.clear();
+
+    for (auto condHandle : condHandles_()) {
+         DELETE_O(condHandle);
+    }
+
 }
 rtError_t CaptureModel::SetNotifyBeforeExecute(Stream * const exeStm, CaptureModel* const captureMdl)
 {

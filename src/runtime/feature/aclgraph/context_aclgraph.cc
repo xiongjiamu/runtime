@@ -219,9 +219,9 @@ bool Context::IsCaptureModeSupport(void) const
     return true;
 }
 
-rtError_t Context::StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode)
+rtError_t Context::StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode, Model * const mdl)
 {
-    Model *captureModel = nullptr;
+    Model *captureModel = mdl;
 
     BufferAllocator::OpenHugeBuff();
 
@@ -238,11 +238,13 @@ rtError_t Context::StreamBeginCapture(Stream * const stm, const rtStreamCaptureM
     }
 
     /* create capture model */
-    rtError_t error = ModelCreate(&captureModel, RT_MODEL_CAPTURE_MODEL);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Capture model create failed, device_id=%u, original stream_id=%d, retCode=%#x.",
-            device_->Id_(), streamId, error);
-        return error;
+    if (captureModel == nullptr) {
+        rtError_t error = ModelCreate(&captureModel, RT_MODEL_CAPTURE_MODEL);
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "Capture model create failed, device_id=%u, original stream_id=%d, retCode=%#x.",
+                device_->Id_(), streamId, error);
+            return error;
+        }
     }
 
     if ((stm->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE)) && 
@@ -724,6 +726,11 @@ rtError_t Context::StreamEndTaskUpdate(Stream * const stm) const
     stm->ResetUpdateTaskGroup();
     RT_LOG(RT_LOG_INFO, "stream_id=%d update tasks result: total=%zu, success=%zu, remain=%zu",
         stm->Id_(), updateTaskGroup->taskIds.size(), taskIndex, (updateTaskGroup->taskIds.size() - taskIndex));
+    return RT_ERROR_NONE;
+}
+
+rtError_t Context::StreamAddCondTask(CondHandle condHandle, rtCondTaskParams params, Stream * const stm, uint32_t flag)
+{
     return RT_ERROR_NONE;
 }
 
