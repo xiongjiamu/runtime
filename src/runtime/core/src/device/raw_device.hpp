@@ -773,6 +773,19 @@ public:
 
     rtError_t EnableP2PWithOtherDevice(const uint32_t peerPhyDeviceId) override;
     bool IsSupportFeature(RtOptionalFeatureType f) const override;
+    rtError_t GetNpuArch(int64_t &npuArch) const override
+    {
+        if (!hasNpuArch_) {
+            return RT_ERROR_INVALID_VALUE;
+        }
+        npuArch = npuArch_;
+        return RT_ERROR_NONE;
+    }
+    void SetNpuArch(int64_t npuArch) override
+    {
+        npuArch_ = npuArch;
+        hasNpuArch_ = true;
+    }
     DeviceSnapshot *GetDeviceSnapShot(void) override
     {
         return deviceSnapshot_;
@@ -906,6 +919,7 @@ private:
     rtError_t InitRawDriver();
     rtError_t InitStreamSyncEsched() const;
     rtError_t InitTsdQos();
+    rtError_t InitNpuArch();
     rtError_t InitPrintInfo();
     rtError_t InitSimtPrintInfo();
     rtError_t InitCtrlSQ();
@@ -937,6 +951,8 @@ private:
     void *l2buffer_;
     std::string socVersion_;
     rtChipType_t chipType_;
+    int64_t npuArch_{0};
+    bool hasNpuArch_{false};
 
     Atomic<bool> onProfEnable_;
     Atomic<uint64_t> devFailureMode_{0};  // device级别的遇错即停状态
