@@ -362,7 +362,7 @@ int32_t ProfHostCcaMsJob::Init(const SHARED_PTR_ALIA<CollectionJobCfg> cfg)
     }
 
     collectionJobCfg_ = cfg;
-    if (collectionJobCfg_->comParams->params->host_cpu_profiling.compare(MSVP_PROF_ON) != 0) {
+    if (collectionJobCfg_->comParams->params->host_platform_profiling.compare(MSVP_PROF_ON) != 0) {
         MSPROF_LOGI("Host_CcaMS_profiling not enabled");
         return PROFILING_FAILED;
     }
@@ -401,8 +401,8 @@ int32_t ProfHostCcaMsJob::Uninit()
     profHostService_->WakeupTimeoutEnd();
     int32_t ret = profHostService_->Stop();
     if (ret == PROFILING_FAILED) {
-        MSPROF_LOGE("[HostSysCalls]Failed Stop profHostService_");
-        MSPROF_INNER_ERROR("EK9999", "[HostSysCalls]Failed Stop profHostService_");
+        MSPROF_LOGE("[HostCcaMs]Failed Stop profHostService_");
+        MSPROF_INNER_ERROR("EK9999", "[HostCcaMs]Failed Stop profHostService_");
     }
     return ret;
 }
