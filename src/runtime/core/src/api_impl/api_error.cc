@@ -2922,12 +2922,6 @@ rtError_t ApiErrorDecorator::ProfilerStop(const uint64_t profConfig, const int32
     return impl_->ProfilerStop(profConfig, numsDev, deviceList, profSwitchHi);
 }
 
-rtError_t ApiErrorDecorator::ProfilerTrace(const uint64_t id, const bool notifyFlag, const uint32_t flags,
-    Stream * const stm)
-{
-    return impl_->ProfilerTrace(id, notifyFlag, flags, stm);
-}
-
 rtError_t ApiErrorDecorator::ProfilerTraceEx(const uint64_t id, const uint64_t modelId, const uint16_t tagId,
     Stream * const stm)
 {

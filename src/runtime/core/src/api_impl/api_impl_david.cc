@@ -1440,23 +1440,6 @@ rtError_t ApiImplDavid::LabelSet(Label * const lbl, Stream * const stm)
     return CondLabelSet(lbl, stm);
 }
 
-rtError_t ApiImplDavid::ProfilerTrace(const uint64_t id, const bool notifyFlag, const uint32_t flags, Stream * const stm)
-{
-    UNUSED(id);
-    UNUSED(notifyFlag);
-    UNUSED(flags);
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-
-    Stream *curStm = stm;
-    if (curStm == nullptr) {
-        curStm = curCtx->DefaultStream_();
-        NULL_STREAM_PTR_RETURN_MSG(curStm);
-    }
-    COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-                                "Profiler trace failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
-    return RT_ERROR_NONE;
-}
 
 rtError_t ApiImplDavid::ProfilerTraceEx(const uint64_t id, const uint64_t modelId, const uint16_t tagId, Stream *stm)
 {

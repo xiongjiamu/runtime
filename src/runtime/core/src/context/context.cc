@@ -2892,29 +2892,6 @@ rtError_t Context::ModelBindQueue(Model * const mdl, const uint32_t queueId, con
     return error;
 }
 
-rtError_t Context::ProfilerTrace(const uint64_t id, const bool notifyFlag, const uint32_t flags, Stream * const stm)
-{
-    rtError_t error;
-    TaskInfo submitTask = {};
-    rtError_t errorReason;
-    TaskInfo *rtProfTraceTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_PROFILER_TRACE, errorReason);
-    NULL_PTR_RETURN_MSG(rtProfTraceTask, errorReason);
-
-    error = ProfilerTraceTaskInit(rtProfTraceTask, id, notifyFlag, flags);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
-        "task init failed, id=%" PRIu64 ", notifyFlag=%d, flags=%u, retCode=%#x.",
-        id, static_cast<int32_t>(notifyFlag), flags, error);
-
-    error = device_->SubmitTask(rtProfTraceTask, taskGenCallback_);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "task submit failed, retCode=%#x.", error);
-
-    return error;
-
-ERROR_RECYCLE:
-    (void)device_->GetTaskFactory()->Recycle(rtProfTraceTask);
-    return error;
-}
-
 rtError_t Context::ProfilerTraceEx(const uint64_t id, const uint64_t modelId, const uint16_t tagId, Stream *stm)
 {
     RT_LOG(RT_LOG_INFO, "id=%" PRIu64 ", modelId=%" PRIu64 ", tagId=%hu, streamId=%d.",
