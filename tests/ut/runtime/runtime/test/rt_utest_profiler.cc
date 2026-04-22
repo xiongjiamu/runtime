@@ -14,6 +14,7 @@
 #define private public
 #define protected public
 #include "runtime.hpp"
+#include "rt_unwrap.h"
 #include "profiler.hpp"
 #include "api_profile_decorator.hpp"
 #include "api_profile_log_decorator.hpp"
@@ -365,14 +366,14 @@ TEST_F(ProfilerTest, LaunchKernel)
 TEST_F(ProfilerTest, LabelDestroy)
 {
     rtError_t error;
-    rtLabel_t label;
+    Label *label = nullptr;
 
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
 
     ApiImpl* apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::LabelDestroy).stubs().will(returnValue(RT_ERROR_NONE));
 
-    error = profiler->apiProfileDecorator_->LabelDestroy((Label*)label);
+    error = profiler->apiProfileDecorator_->LabelDestroy(label);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete apiImpl_;
@@ -398,65 +399,6 @@ TEST_F(ProfilerTest, StreamMode)
     delete apiImpl_;
     delete stream;
     delete device;
-}
-
-TEST_F(ProfilerTest, NameResource)
-{
-    rtError_t error;
-    rtStream_t stream;
-    rtEvent_t event;
-    uint16_t name_length;
-    char stream_name[16];
-    char event_name[16];
-
-    Api *api_ = ((Runtime *)Runtime::Instance())->api_;
-    ((Runtime *)Runtime::Instance())->api_ = ((Runtime *)Runtime::Instance())->profiler_->apiProfileDecorator_;
-
-    error = rtStreamCreate(&stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtNameStream(stream, "ssstttrrreeeaaam");
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameStream(NULL, "stream1");
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameStream(stream, NULL);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameStream(stream, "stream1");
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtEventCreate(&event);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtNameEvent(event, "eeevvveeennnttt1");
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameEvent(event, NULL);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameEvent(event, NULL);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameEvent(event, "event1");
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    Event *eventPtr = (Event*)event;
-    if (eventPtr->Name_())
-    {
-        name_length = strlen(eventPtr->Name_());
-        strncpy_s(event_name, 16, eventPtr->Name_(), name_length);
-        EXPECT_EQ(strcmp(event_name, "event1"), 0);
-    }
-
-    ((Runtime *)Runtime::Instance())->api_ = api_;
-
-    error = rtEventDestroy(event);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtStreamDestroy(stream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(ProfilerTest, FftsPlusTaskLaunch)
@@ -1820,7 +1762,7 @@ TEST_F(ProfilerTest, ModelBindStream_ProfilerLog)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::ModelBindStream).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileLogDecorator_->ModelBindStream((Model *)model, (Stream *)stream, 0);
+    error = profiler->apiProfileLogDecorator_->ModelBindStream(rt_ut::UnwrapOrNull<Model>(model), (Stream *)stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelDestroy(model);
@@ -1844,7 +1786,7 @@ TEST_F(ProfilerTest, ModelUnbindStream_ProfilerLog)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::ModelUnbindStream).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileLogDecorator_->ModelUnbindStream((Model *)model, (Stream *)stream);
+    error = profiler->apiProfileLogDecorator_->ModelUnbindStream(rt_ut::UnwrapOrNull<Model>(model), (Stream *)stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelDestroy(model);
@@ -1868,7 +1810,7 @@ TEST_F(ProfilerTest, ModelExecute_ProfilerLog)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::ModelExecute).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileLogDecorator_->ModelExecute((Model *)model, (Stream *)stream, 0);
+    error = profiler->apiProfileLogDecorator_->ModelExecute(rt_ut::UnwrapOrNull<Model>(model), (Stream *)stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelDestroy(model);
@@ -2074,23 +2016,6 @@ TEST_F(ProfilerTest, NameStream_ProfilerLog)
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
 
     error = profiler->apiProfileLogDecorator_->NameStream(nullptr, nullptr);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
-
-    delete stream;
-    delete device;
-}
-
-TEST_F(ProfilerTest, NameEvent_ProfilerLog)
-{
-    rtError_t error;
-
-    RawDevice * device = new RawDevice(0);
-    device->Init();
-    Stream * stream = new Stream(device, 0);
-    uint64_t mode = 0LLU;
-    Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
-
-    error = profiler->apiProfileLogDecorator_->NameEvent(nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
     delete stream;

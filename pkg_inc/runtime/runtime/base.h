@@ -13,7 +13,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
-#include "toolchain/prof_api.h"
+#include "profiling/prof_api.h"
 
 #if defined(__cplusplus)
 extern "C" {
@@ -528,12 +528,6 @@ RTS_API rtError_t rtProfilerTrace(uint64_t id, bool notify, uint32_t flags, rtSt
  * @brief ts send keypoint profiler log.
  */
 RTS_API rtError_t rtProfilerTraceEx(uint64_t id, uint64_t modelId, uint16_t tagId, rtStream_t stm);
-
-/**
- * @ingroup profiling_base
- * @brief ts set profiling reporter callback.
- */
-RTS_API rtError_t rtSetMsprofReporterCallback(MsprofReporterCallback callback);
 
 /**
  * @ingroup profiling_base

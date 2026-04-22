@@ -17,6 +17,8 @@
 #include "thread_local_container.hpp"
 #include "inner_thread_local.hpp"
 #include "task_submit.hpp"
+#include "cond_op_label_task.h"
+#include "cond_op_stream_task.h"
 namespace cce {
 namespace runtime {
 LabelAllocator::LabelAllocator(const uint16_t labelMax)
@@ -140,7 +142,12 @@ rtError_t Label::LabelIdFree(const uint16_t idFree)
 rtError_t Label::Setup(Context * const curCtx)
 {
     context_ = curCtx;
-    return LabelIdAlloc(labelId_);
+    const rtError_t error = LabelIdAlloc(labelId_);
+    if (error != RT_ERROR_NONE) {
+        return error;
+    }
+    InitEmbeddedInnerHandle<Label>(this);
+    return RT_ERROR_NONE;
 }
 
 rtError_t Label::Set(Stream * const stm)

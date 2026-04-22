@@ -8,6 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "context.hpp"
+#include "model_graph_task.h"
+#include "dump_task.h"
 #include <cinttypes>
 #include <queue>
 #include <thread>
@@ -33,6 +35,7 @@
 #include "inner_thread_local.hpp"
 #include "dvpp_grp.hpp"
 #include "task_info.hpp"
+#include "profiling_task.h"
 #include "stream_task.h"
 #include "task_submit.hpp"
 #include "task_to_sqe.hpp"
@@ -118,6 +121,49 @@ rtError_t CheckMemAddrAlign2B(const uint64_t memAddr)
 {
     return ((memAddr % REDUCE16_ALIGN_SIZE) != 0ULL) ? RT_ERROR_MEMORY_ADDRESS_UNALIGNED : RT_ERROR_NONE;
 }
+
+void SetLaunchParams(const Stream *const stm, const rtArgsEx_t *const argsInfo, TaskInfo &task)
+{
+    // 非capture模式下，不需要设置
+    if (stm->GetCaptureStatus() == RT_STREAM_CAPTURE_STATUS_NONE) {
+        return;
+    }
+    // 非aicore任务，不需要设置
+    if ((task.type != TS_TASK_TYPE_KERNEL_AICORE) && (task.type != TS_TASK_TYPE_KERNEL_AIVEC)) {
+        return;
+    }
+    LaunchParam &launchParam = task.u.aicTaskInfo.launchParam;
+    // 若当前task已存在placeHoderPtr，应该先释放后置null
+    if (launchParam.placeHoderPtr != nullptr) {
+        delete [](launchParam.placeHoderPtr);
+        launchParam.placeHoderPtr = nullptr;
+        launchParam.placeHoderNum = 0U;
+    }
+    uint16_t placeHoderNum = argsInfo->hostInputInfoNum;
+    if (argsInfo->hasTiling) {
+        placeHoderNum++;
+    }
+    // 没有host input/tiling data的offset需要保存
+    if (placeHoderNum == 0U) {
+        return;
+    }
+
+    launchParam.placeHoderPtr = new (std::nothrow) rtHostInputInfo_t[placeHoderNum];
+    if (launchParam.placeHoderPtr == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "New rtHostInputInfo_t failed, size=%u.", placeHoderNum);
+        return;
+    }
+    launchParam.placeHoderNum = placeHoderNum;
+    size_t idx = 0;
+    for (;idx < static_cast<size_t>(argsInfo->hostInputInfoNum); ++idx) {
+        launchParam.placeHoderPtr[idx].addrOffset = argsInfo->hostInputInfoPtr[idx].addrOffset;
+        launchParam.placeHoderPtr[idx].dataOffset = argsInfo->hostInputInfoPtr[idx].dataOffset;
+    }
+    if (argsInfo->hasTiling) {
+        launchParam.placeHoderPtr[idx].addrOffset = argsInfo->tilingAddrOffset;
+        launchParam.placeHoderPtr[idx].dataOffset = argsInfo->tilingDataOffset;
+    }
+}
 } // namespace
 
 static rtError_t LaunchAicpuKernelForCpuSoImpl(const rtKernelLaunchNames_t * const launchNames,
@@ -194,8 +240,13 @@ Context::Context(Device * const ctxDevice, const bool primaryCtx)
       infMode_(true),
       failureError_(RT_ERROR_NONE),
       lastErr_(ACL_RT_SUCCESS),
-      callBackThreadExist_(false)
+      callBackThreadExist_(false),
+      userDeviceId_(MAX_UINT32_NUM)
 {
+    Runtime * const rtInstance = Runtime::Instance();
+    if (rtInstance != nullptr && device_ != nullptr) {
+        (void)rtInstance->GetUserDevIdByDeviceId(device_->Id_(), &userDeviceId_);
+    }
 }
 
 Context::~Context()
@@ -429,15 +480,10 @@ rtError_t Context::OnlineStreamInit(const rtChipType_t chipType)
     return RT_ERROR_NONE;
 }
 
-rtError_t Context::Setup()
+rtError_t Context::SetOverflowAddr()
 {
-    rtError_t error;
-    const rtChipType_t chipType = device_->GetChipType();
-
-    error = Init();
-    ERROR_RETURN_MSG_INNER(error, "Init context failed, retCode=%#x", error);
-
     // set overflow addr
+    rtError_t error = RT_ERROR_NONE;
     if (overflowAddr_ == nullptr) {
         const rtMemType_t memType =
             (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TS_MEM_4G_SPACE_FOR_OVERFLOW)) ?
@@ -459,9 +505,27 @@ rtError_t Context::Setup()
             }
         }
     }
+    return error;
+}
+
+rtError_t Context::Setup()
+{
+    rtError_t error;
+    const rtChipType_t chipType = device_->GetChipType();
+
+    error = Init();
+    ERROR_RETURN_MSG_INNER(error, "Init context failed, retCode=%#x", error);
+
+    error = SetOverflowAddr();
+    ERROR_RETURN(error, "set overflowAddr failed, retCode=%#x.", error);
+
     if (isPrimary_) {
         defaultStream_ = device_->PrimaryStream_();
         COND_RETURN_ERROR_MSG_INNER(defaultStream_ == nullptr, RT_ERROR_CONTEXT_DEFAULT_STREAM_NULL, "Set up failed, default stream is null.");
+        Stream * ctrlSQStream = device_->GetCtrlSQStream(nullptr);
+        if (ctrlSQStream != nullptr) {
+            ctrlSQStream->SetContext(this);
+        }
     } else {
         uint32_t stmFlag = RT_STREAM_PRIMARY_DEFAULT;
         if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
@@ -1114,6 +1178,7 @@ rtError_t Context::LaunchUpdateKernelSubmit(TaskInfo * const updateTask, Stream 
 rtError_t Context::LaunchKernelSubmit(TaskInfo *&submitTask, Stream *&stm, const rtArgsEx_t *&argsInfo,
     ArgLoaderResult &result, const Program * const programPtr)
 {
+    SetLaunchParams(stm, argsInfo, *submitTask);
     if (submitTask->isUpdateSinkSqe == 1U) {
         return LaunchUpdateKernelSubmit(submitTask, stm, argsInfo, result);
     }
@@ -2553,6 +2618,7 @@ rtError_t Context::ModelDestroy(Model *mdl)
     }
 
     modelLock_.Lock();
+    ResetEmbeddedInnerHandle<Model>(mdl);
     (void)mdl->TearDown();
     models_.remove(mdl);
     modelLock_.Unlock();
