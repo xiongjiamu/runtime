@@ -31,6 +31,7 @@ target_include_directories(acl_tdt_queue PRIVATE
 )
 
 target_compile_options(acl_tdt_queue PRIVATE
+    -D_FORTIFY_SOURCE=2
     -fvisibility=hidden -O2 -Werror -fno-common
     -ftrapv
 )
