@@ -23,7 +23,13 @@
 #include "raw_device.hpp"
 #include "barrier_task.h"
 #include "dump_task.h"
+#include "model_maintaince_task.h"
+#include "model_execute_task.h"
+#include "model_graph_task.h"
+#include "model_update_task.h"
 #include "profiling_task.h"
+#include "cond_op_stream_task.h"
+#include "cond_op_label_task.h"
 #include "count_notify.hpp"
 #include "ffts_task.h"
 #include "kernel.hpp"
@@ -60,6 +66,7 @@
 #include "cmo_task.h"
 #include "stream_task.h"
 #include "task_info.h"
+#include "task_info_v100.h"
 
 using namespace testing;
 using namespace cce::runtime;

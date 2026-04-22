@@ -1360,17 +1360,6 @@ rtError_t rtNameStream(rtStream_t stm, const char_t *name)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtNameEvent(rtEvent_t evt, const char_t *name)
-{
-    Event * const namedEvent = static_cast<Event *>(evt);
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->NameEvent(namedEvent, name);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
 rtError_t rtSetProfDirEx(const char_t *profDir, const char_t *address, const char_t *jobCtx)
 {
     UNUSED(profDir);
@@ -1508,19 +1497,6 @@ rtError_t rtUnsetDeviceIdByGeModelIdx(uint32_t geModelIdx, uint32_t deviceId)
         return ACL_ERROR_RT_PARAM_INVALID;
     }
     ProfMapGeModelDevice::Instance().UnsetDeviceIdByGeModelIdx(geModelIdx, realDeviceId);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtSetMsprofReporterCallback(MsprofReporterCallback callback)
-{
-    ProfCtrlCallbackManager::Instance().Notify(static_cast<uint32_t>(RT_PROF_CTRL_REPORTER),
-        RtPtrToPtr<void*, decltype(callback)>(callback),
-        sizeof(MsprofReporterCallback));
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->SetMsprofReporterCallback(callback);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
 
@@ -2424,13 +2400,6 @@ rtError_t rtSetDeviceWithoutTsd(int32_t devId)
     return ACL_RT_SUCCESS;
 }
 
-VISIBILITY_DEFAULT
-rtError_t rtGetRuntimeVersion(uint32_t *runtimeVersion)
-{
-    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(runtimeVersion, RT_ERROR_INVALID_VALUE);
-    *runtimeVersion = RUNTIME_PUBLIC_VERSION;
-    return ACL_RT_SUCCESS;
-}
 
 VISIBILITY_DEFAULT
 rtError_t rtGetFaultEvent(const int32_t deviceId, rtDmsEventFilter *filter, rtDmsFaultEvent *dmsEvent,
@@ -3247,23 +3216,6 @@ rtError_t rtMultipleTaskInfoLaunch(const void * taskInfo, rtStream_t stm)
     (void)AwdStartThreadWatchdog(watchDogHandle);
     const rtError_t ret = apiInstance->MultipleTaskInfoLaunch(
         RtPtrToPtr<const rtMultipleTaskInfo_t *>(taskInfo), exeStream, RT_DEFAULT_FLAG);
-    (void)AwdStopThreadWatchdog(watchDogHandle);
-    COND_RETURN_WITH_NOLOG(ret == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    ERROR_RETURN_WITH_EXT_ERRCODE(ret);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtMultipleTaskInfoLaunchWithFlag(const void * taskInfo, rtStream_t stm, const uint32_t flag)
-{
-    GLOBAL_STATE_WAIT_IF_LOCKED();
-    Stream * const exeStream = static_cast<Stream *>(stm);
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
-    (void)AwdStartThreadWatchdog(watchDogHandle);
-    const rtError_t ret = apiInstance->MultipleTaskInfoLaunch(
-        RtPtrToPtr<const rtMultipleTaskInfo_t *>(taskInfo), exeStream, flag);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);

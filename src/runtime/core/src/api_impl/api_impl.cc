@@ -3809,13 +3809,6 @@ rtError_t ApiImpl::NameStream(Stream * const stm, const char_t * const name)
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::NameEvent(Event * const evt, const char_t * const name)
-{
-    UNUSED(evt);
-    UNUSED(name);
-    return RT_ERROR_NONE;
-}
-
 rtError_t ApiImpl::ProfilerStart(const uint64_t profConfig, const int32_t numsDev,
     uint32_t * const deviceList, const uint32_t cacheFlag, const uint64_t profSwitchHi)
 {
@@ -8802,7 +8795,7 @@ rtError_t ApiImpl::TaskSetParams(rtTask_t task, rtTaskParams* const params)
 {
     TaskInfo* const taskInfo = static_cast<TaskInfo *>(task);
     rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
-    ERROR_RETURN(error, "check capture model failed");
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(taskInfo->stream->Model_());
     NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
@@ -8907,7 +8900,7 @@ rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
 {
     TaskInfo* const taskInfo = static_cast<TaskInfo *>(task);
     rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
-    ERROR_RETURN(error, "check capture model failed");
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(taskInfo->stream->Model_());
     NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);

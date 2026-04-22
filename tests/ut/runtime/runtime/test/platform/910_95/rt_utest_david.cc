@@ -18,7 +18,14 @@
 #include "task_submit.hpp"
 #include "rdma_task.h"
 #include "dump_task.h"
+#include "model_maintaince_task.h"
+#include "model_execute_task.h"
+#include "model_to_aicpu_task.h"
+#include "model_graph_task.h"
+#include "model_update_task.h"
 #include "profiling_task.h"
+#include "cond_op_stream_task.h"
+#include "cond_op_label_task.h"
 #include "base.hpp"
 #include "stars_david.hpp"
 #include "task_res_da.hpp"
@@ -1756,9 +1763,6 @@ TEST_F(DavidApiTest, test_some_invalid_input_for_device_api_in_david)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     error = rtGetDevMsg(RT_GET_DEV_ERROR_MSG, NULL);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtGetRuntimeVersion(NULL);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     error = rtGetDeviceCapability(0, 0, 0, NULL);
