@@ -34,10 +34,19 @@ errTitle按照新的错误码分类，按照Error msg规范整改error Code，�
 检查使用的宏是否合理，优先使用专用的宏来替换，如果没有合适的专用宏，也不要强制手动拆分，首先要先分析当前宏的合理性，如果不合理且没有替代的宏可用，需要给出建议。
 请参考Runtime错误处理宏的使用说明文档： docs\errorMacro.md 来检查使用的宏是否合理。hok
 
-### (e) memcpy_s、strcpy_s等安全函数
-对于memcpy_s安全函数，若入参为内部参数，上报内部错误；若入参为用户传入的参数，上报用户错误；对于不太确定是用户错误还是内部错误的场景，一律按照优先按照用户错误处理。memcpy_s的用户错误：使用EE1020,在reason里把参数补齐（src=%p, dest=%p, dest_max=%u, count=%u.）
-调用strcpy_s拷贝xxx失败，拷贝大小为%zu, 返回值为%d。
+### (e) memcpy_s 等安全函数
+对于memcpy_s等安全函数，若入参全部为内部参数，上报内部错误，若入参有任意一个为用户传入的参数，上报用户错误。
+（1）对于memcpy_s安全函数，若上报内部错误，错误信息为：
+`Failed to call memcpy_s to copy paramBufDesc.bufInfo, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.`
+（2）对于memcpy_s安全函数，若上报用户错误，使用EE1020错误码，错误信息为：
+`%s failed. Reason: 标准函数 %s failed, [Errno %s] %s. %s`
+其中，第一个%s为当前执行报错的函数，第二个%s为当前的安全函数，即memcpy_s，第三个%s为memcpy_s的返回码，类型为errno，第四个%s为strerror(errno错误码)，第五个%s为`src=%p, dest=%p, dest_max=%u, count=%u.`
+（3）对于strcpy_s安全函数，若上报内部错误，错误信息为：
+`Falied to call strcpy_s to copy %s, size=%zu,reCode=%d.`
+（4）对于sprintf_s安全函数，若上报内部错误，错误信息为：
+`Failed to call sprintf_s, count=%d.`
 注：其他安全函数同上，"调用XX失败，XX参数为%u,返回值为%d"
+
 
 
 ### (f) 驱动接口内部已上报结构化错误时外部不重复上报
