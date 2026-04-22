@@ -483,13 +483,14 @@ rtError_t RawDevice::RegisterAndLaunchDcacheLockOp(Context *ctx)
     error = driver_->GetDevInfo(deviceId_, MODULE_TYPE_AICORE, INFO_TYPE_CORE_NUM, &blockDim);
     ERROR_RETURN(error, "get device core num failed, retCode=%#x, blockDim=%lld", error, blockDim);
     RT_LOG(RT_LOG_DEBUG, "get device core num success, blockDim=%lld", blockDim);
-    error = DcacheLockSendTask(ctx, static_cast<uint32_t>(blockDim), funcAddr, primaryStream_);
+    Stream * stream = GetCtrlSQStream(primaryStream_);
+    error = DcacheLockSendTask(ctx, static_cast<uint32_t>(blockDim), funcAddr, stream);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "launch kernel failed, retCode=%#x", error);
         return error;
     }
 
-    error = primaryStream_->Synchronize(false, 600000);  // 600000 : 10 mins
+    error = stream->Synchronize(false, 600000);  // 600000 : 10 mins
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "stream Synchronize failed, retCode=%#x", error);
         return error;
@@ -1674,15 +1675,6 @@ Stream* RawDevice::GetCtrlSQStream(Stream * const stream) const
         return GetCtrlSQ().GetStream();
     } else {
         return stream;
-    }
-}
-
-bool RawDevice::IsCtrlSQStream(Stream * const stream) const
-{
-    if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ) && (ctrlSQ_.get() != nullptr)) {
-        return (stream == GetCtrlSQ().GetStream());
-    } else {
-        return false;
     }
 }
 
