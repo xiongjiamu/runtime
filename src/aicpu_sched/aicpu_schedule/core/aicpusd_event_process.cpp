@@ -67,7 +67,6 @@ namespace AicpuSchedule {
         eventTaskProcess_[AICPU_SUB_EVENT_UPDATE_PROFILING_MODE] = &AicpuEventProcess::AICPUEventUpdateProfilingMode;
         eventTaskProcess_[AICPU_SUB_EVENT_END_GRAPH] = &AicpuEventProcess::AICPUEventEndGraph;
         eventTaskProcess_[AICPU_SUB_EVENT_PREPARE_MEM] = &AicpuEventProcess::AICPUEventPrepareMem;
-        eventTaskProcess_[AICPU_SUB_EVENT_TABLE_UNLOCK] = &AicpuEventProcess::AICPUEventTableUnlock;
         eventTaskProcess_[AICPU_SUB_EVENT_SUPPLY_ENQUEUE] = &AicpuEventProcess::AICPUEventSupplyEnque;
     }
 
@@ -258,27 +257,6 @@ namespace AicpuSchedule {
                         modelId, waitStreamId, ret);
         }
         return ret;
-    }
-
-    int32_t AicpuEventProcess::AICPUEventTableUnlock(const AICPUSubEventInfo &subEventInfo) const
-    {
-        const uint32_t tableId = subEventInfo.para.unlockTableInfo.tableId;
-        for (const auto model : AicpuModelManager::GetInstance().GetModelsByTableId(tableId)) {
-            bool hasWait = false;
-            uint32_t waitStreamId = 0U;
-            EventWaitManager::TableUnlockWaitManager().Event(
-                static_cast<size_t>(model->GetId()), hasWait, waitStreamId);
-            if (!hasWait) {
-                continue;
-            }
-            const auto ret = model->RecoverStream(waitStreamId);
-            if (ret != AICPU_SCHEDULE_OK) {
-                aicpusd_err("TableUnlock event to recover model[%u], stream[%u] failed, ret is [%d]",
-                    model->GetId(), waitStreamId, ret);
-                return ret;
-            }
-        }
-        return AICPU_SCHEDULE_OK;
     }
 
     int32_t AicpuEventProcess::AICPUEventSupplyEnque(const AICPUSubEventInfo &subEventInfo) const

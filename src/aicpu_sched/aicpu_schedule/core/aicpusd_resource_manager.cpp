@@ -300,12 +300,6 @@ namespace AicpuSchedule {
         return anyQueNotEmptyWaitInstance;
     }
 
-    EventWaitManager &EventWaitManager::TableUnlockWaitManager(const uint32_t waitIdCount)
-    {
-        static EventWaitManager tableUnlockWaitInstance("TableUnlock", waitIdCount);
-        return tableUnlockWaitInstance;
-    }
-
     void EventWaitManager::Event(const size_t eventWaitId, bool &hasWait, uint32_t &waitStreamId)
     {
         if (CheckEvent(true, true, eventWaitId)) {
@@ -475,88 +469,5 @@ namespace AicpuSchedule {
         modelId = iter->second.first;
 
         return AICPU_SCHEDULE_OK;
-    }
-
-    TableLockManager &TableLockManager::GetInstance()
-    {
-        static TableLockManager instance;
-        return instance;
-    }
-
-    RwLock &TableLockManager::GetTableLock(const uint32_t tableId)
-    {
-        const std::unique_lock<std::mutex> lockForTableLocks(mutexForLockMap_);
-        if (tableLocks_.find(tableId) == tableLocks_.end()) {
-            tableLocks_[tableId].Init();
-        }
-        return tableLocks_[tableId];
-    }
-
-    bool TableLockManager::RdLockTable(const uint32_t tableId)
-    {
-        aicpusd_info("rdlock table %u.", tableId);
-        auto &tableLock = GetTableLock(tableId);
-        return tableLock.RdLock();
-    }
-
-    bool TableLockManager::WrLockTable(const uint32_t tableId)
-    {
-        aicpusd_info("wrlock table %u.", tableId);
-        auto &tableLock = GetTableLock(tableId);
-        return tableLock.WrLock();
-    }
-
-    void TableLockManager::UnLockTable(const uint32_t tableId)
-    {
-        aicpusd_info("unlock table %u.", tableId);
-        auto &tableLock = GetTableLock(tableId);
-        tableLock.UnLock();
-    }
-
-    void RwLock::Init()
-    {
-        readCount_ = 0U;
-        writeCount_ = 0U;
-    }
-
-    bool RwLock::RdLock()
-    {
-        const std::unique_lock<std::mutex> lockForCount(mu_);
-        if (writeCount_ > 0U) {
-            aicpusd_info("This lock has been locked by write, can not rdLock now.");
-            return false;
-        }
-        ++readCount_;
-        aicpusd_info("rdlock success");
-        return true;
-    }
-
-    bool RwLock::WrLock()
-    {
-        const std::unique_lock<std::mutex> lockForCount(mu_);
-        if ((writeCount_ > 0U) || (readCount_ > 0U)) {
-            aicpusd_info("Current writeCount[%u], readCount[%u], can not WrLock now.", writeCount_, readCount_);
-            return false;
-        }
-        ++writeCount_;
-        aicpusd_info("wrlock success");
-        return true;
-    }
-
-    void RwLock::UnLock()
-    {
-        const std::unique_lock<std::mutex> lockForCount(mu_);
-        if (writeCount_ > 0U) {
-            aicpusd_info("unlock write lock, current write count is %u", writeCount_);
-            --writeCount_;
-            return;
-        }
-
-        if (readCount_ > 0U) {
-            aicpusd_info("unlock read lock, current read count is %u", readCount_);
-            --readCount_;
-            return;
-        }
-        aicpusd_warn("Three's no lock");
     }
 }

@@ -66,8 +66,6 @@ namespace AicpuSchedule {
 
         AicpuModel *GetModelByQueueId(const uint32_t queueId);
 
-        std::vector<AicpuModel*> GetModelsByTableId(const uint32_t tableId);
-
         StatusCode ParseModelConfigTensorDesc(const AicpuModelShapeConfig &cfg);
 
         StatusCode GetModelConfigShape(const uint32_t modelId, std::vector<ModelConfigTensorDesc> &tensorDescArr);

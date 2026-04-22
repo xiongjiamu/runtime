@@ -116,14 +116,14 @@ set(operator_kernel_src_file
     ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_active_entry_stream.cpp
     ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_active_model.cpp
     ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_end_graph.cpp
-    ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_lock_table.cpp
+    
     ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_mark_step.cpp
     ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_model_repeat.cpp
     ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_model_report_status.cpp
     ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_model_wait_end_graph.cpp
     ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_record_notify.cpp
     ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_stream_repeat.cpp
-    ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_unlock_table.cpp
+    
     ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_wait_notify.cpp
     # dequeue
     ${SRC_PATH}/core/operator_kernel/dequeue/operator_kernel_dequeue_base.cpp
@@ -162,7 +162,7 @@ set(operator_kernel_test_src_file
     testcase/operator_kernel/operator_kernel_end_graph_test.cpp
     testcase/operator_kernel/operator_kernel_gather_dequeue_test.cpp
     testcase/operator_kernel/operator_kernel_get_update_req_test.cpp
-    testcase/operator_kernel/operator_kernel_lock_table_test.cpp
+    
     testcase/operator_kernel/operator_kernel_lookup_resp_test.cpp
     testcase/operator_kernel/operator_kernel_mark_step_test.cpp
     testcase/operator_kernel/operator_kernel_model_batch_dequeue_test.cpp
@@ -186,7 +186,7 @@ set(operator_kernel_test_src_file
     testcase/operator_kernel/operator_kernel_remote_comm_test.cpp
     testcase/operator_kernel/operator_kernel_set_update_resp_test.cpp
     testcase/operator_kernel/operator_kernel_stream_repeat_test.cpp
-    testcase/operator_kernel/operator_kernel_unlock_table_test.cpp
+    
     testcase/operator_kernel/operator_kernel_wait_notify_test.cpp
     testcase/operator_kernel/operator_kernel_zero_cpy_test.cpp
 )

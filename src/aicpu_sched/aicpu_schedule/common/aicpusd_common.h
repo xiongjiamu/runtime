@@ -368,15 +368,6 @@ struct GatherDequeParam {
     uint64_t deviceTypeAddr; // 指向的数据类型uint32  0 NPU 1 CPU
 };
 
-struct LockTableTaskParam {
-    int32_t lockType;  // 0:rdlock 1:rwlock
-    uint32_t tableId;
-};
-
-struct UnlockTableTaskParam {
-    uint32_t tableId;
-};
-
 // max dim size
 constexpr int64_t MAX_DIM_SIZE = 32;
 

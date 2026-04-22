@@ -196,14 +196,14 @@ set(operator_kernel_src_file
     ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_active_entry_stream.cpp
     ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_active_model.cpp
     ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_end_graph.cpp
-    ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_lock_table.cpp
+    
     ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_mark_step.cpp
     ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_model_repeat.cpp
     ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_model_report_status.cpp
     ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_model_wait_end_graph.cpp
     ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_record_notify.cpp
     ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_stream_repeat.cpp
-    ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_unlock_table.cpp
+    
     ${SRC_PATH}/core/operator_kernel/control_flow/operator_kernel_wait_notify.cpp
     # dequeue
     ${SRC_PATH}/core/operator_kernel/dequeue/operator_kernel_dequeue_base.cpp
