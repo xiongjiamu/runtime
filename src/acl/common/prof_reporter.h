@@ -264,6 +264,8 @@ namespace acl {
         AclrtFreeHostWithDevSync,
         AclrtCacheLastTaskOpInfo,
         AclrtGetFunctionAttribute,
+        AclrtFunctionGetParamCount,
+        AclrtFunctionGetParamInfo,
         AclrtIpcGetEventHandle,
         AclrtIpcOpenEventHandle,
         AclrtMemRetainAllocationHandle,

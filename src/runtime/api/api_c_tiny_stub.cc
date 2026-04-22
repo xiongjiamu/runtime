@@ -1014,6 +1014,25 @@ rtError_t rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHan
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtFunctionGetParamCount(rtFuncHandle funcHandle, size_t *paramCount)
+{
+    UNUSED(funcHandle);
+    UNUSED(paramCount);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtFunctionGetParamInfo(rtFuncHandle funcHandle, size_t paramIndex,
+                                 size_t *paramOffset, size_t *paramSize)
+{
+    UNUSED(funcHandle);
+    UNUSED(paramIndex);
+    UNUSED(paramOffset);
+    UNUSED(paramSize);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtModelTaskGetParams(rtTask_t task, rtTaskParams* params)
 {
     UNUSED(task);

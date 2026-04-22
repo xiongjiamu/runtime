@@ -267,6 +267,8 @@ namespace acl {
         {AclProfType::AclrtCacheLastTaskOpInfo,                 "aclrtCacheLastTaskOpInfo"},
         {AclProfType::AclrtCacheLastTaskExtendInfo,             "aclrtCacheLastTaskExtendInfo"},
         {AclProfType::AclrtGetFunctionAttribute,                "aclrtGetFunctionAttribute"},
+        {AclProfType::AclrtFunctionGetParamCount,               "aclrtFunctionGetParamCount"},
+        {AclProfType::AclrtFunctionGetParamInfo,                "aclrtFunctionGetParamInfo"},
         {AclProfType::AclrtIpcGetEventHandle,                   "aclrtIpcGetEventHandle"},
         {AclProfType::AclrtIpcOpenEventHandle,                  "aclrtIpcOpenEventHandle"},
         {AclProfType::AclrtMemRetainAllocationHandle,           "aclrtMemRetainAllocationHandle"},

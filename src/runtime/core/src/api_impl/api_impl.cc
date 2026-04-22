@@ -8636,6 +8636,30 @@ rtError_t ApiImpl::FunctionGetBinary(const Kernel *const funcHandle, Program **c
     return RT_ERROR_NONE;
 }
 
+rtError_t ApiImpl::FunctionGetParamCount(rtFuncHandle funcHandle, size_t *paramCount)
+{
+    const Kernel *const kernel = RtPtrToPtr<Kernel *>(funcHandle);
+    if (!kernel->HasParamInfo()) {
+        RT_LOG(RT_LOG_ERROR, "Kernel does not have param info.");
+        return RT_ERROR_INVALID_VALUE;
+    }
+    *paramCount = static_cast<size_t>(kernel->GetParamCount());
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::FunctionGetParamInfo(rtFuncHandle funcHandle, size_t paramIndex,
+                                        size_t *paramOffset, size_t *paramSize)
+{
+    const Kernel *const kernel = RtPtrToPtr<Kernel *>(funcHandle);
+    if (!kernel->HasParamInfo()) {
+        RT_LOG(RT_LOG_ERROR, "Kernel does not have param info.");
+        return RT_ERROR_INVALID_VALUE;
+    }
+    return kernel->GetParamInfo(static_cast<uint32_t>(paramIndex),
+                                RtPtrToPtr<uint32_t *>(paramOffset),
+                                RtPtrToPtr<uint32_t *>(paramSize));
+}
+
 rtError_t ApiImpl::MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle)
 {
     const rtError_t error = NpuDriver::MemRetainAllocationHandle(virPtr, handle);
