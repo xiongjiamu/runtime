@@ -1208,12 +1208,6 @@ rtError_t ApiDecorator::LabelGoto(Label * const lbl, Stream * const stm)
     return impl_->LabelGoto(lbl, stm);
 }
 
-rtError_t ApiDecorator::ProfilerTrace(const uint64_t id, const bool notifyFlag, const uint32_t flags,
-    Stream * const stm)
-{
-    return impl_->ProfilerTrace(id, notifyFlag, flags, stm);
-}
-
 rtError_t ApiDecorator::ProfilerTraceEx(const uint64_t id, const uint64_t modelId, const uint16_t tagId,
     Stream * const stm)
 {

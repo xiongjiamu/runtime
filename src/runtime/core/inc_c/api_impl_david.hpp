@@ -125,8 +125,6 @@ public:
     rtError_t LabelSet(Label * const lbl, Stream * const stm) override;
 
     rtError_t ProfilerTraceEx(const uint64_t id, const uint64_t modelId, const uint16_t tagId, Stream *stm) override;
-    rtError_t ProfilerTrace(const uint64_t id, const bool notifyFlag, const uint32_t flags,
-        Stream * const stm) override;
     rtError_t WriteValue(rtWriteValueInfo_t * const info, Stream * const stm) override;
     rtError_t WriteValuePtr(void * const writeValueInfo, Stream * const stm, void * const pointedAddr) override;
     rtError_t GetMemUceInfo(const uint32_t deviceId, rtMemUceInfo *memUceInfo) override;

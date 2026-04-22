@@ -373,8 +373,6 @@ public:
     rtError_t ProfilerStop(const uint64_t profConfig, const int32_t numsDev, uint32_t *const deviceList,
         const uint64_t profSwitchHi) override;
     rtError_t GetBinaryDeviceBaseAddr(const Program * const prog, void **deviceBase) override;
-    rtError_t ProfilerTrace(const uint64_t id, const bool notifyFlag, const uint32_t flags,
-        Stream * const stm) override;
     rtError_t ProfilerTraceEx(const uint64_t id, const uint64_t modelId, const uint16_t tagId,
         Stream * const stm) override;
 

@@ -4801,22 +4801,6 @@ rtError_t ApiImpl::LabelGoto(Label * const lbl, Stream * const stm)
     return lbl->Goto(stm);
 }
 
-rtError_t ApiImpl::ProfilerTrace(const uint64_t id, const bool notifyFlag, const uint32_t flags, Stream * const stm)
-{
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-
-    Stream *curStm = stm;
-    if (curStm == nullptr) {
-        curStm = curCtx->DefaultStream_();
-        NULL_STREAM_PTR_RETURN_MSG(curStm);
-    }
-    COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-                                "Profiler trace failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
-
-    return curCtx->ProfilerTrace(id, notifyFlag, flags, curStm);
-}
-
 rtError_t ApiImpl::ProfilerTraceEx(const uint64_t id, const uint64_t modelId, const uint16_t tagId, Stream *stm)
 {
     Context * const curCtx = CurrentContext();
