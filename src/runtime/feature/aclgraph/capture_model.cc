@@ -78,6 +78,12 @@ CaptureModel::~CaptureModel() noexcept
         (void)argLoaderObj->Release(argHandle);
     }
     argLoaderBackup_.clear();
+
+    for (auto condHandle : condHandles_()) {
+         DELETE_O(condHandle);
+    }
+    condHandles_.clear(); 
+
 }
 rtError_t CaptureModel::SetNotifyBeforeExecute(Stream * const exeStm, CaptureModel* const captureMdl)
 {
@@ -416,16 +422,29 @@ Stream* CaptureModel::GetOriginalCaptureStream(void) const
 
     return nullptr;
 }
-rtError_t CaptureModel::ReleaseNotifyId(void)
+rtError_t CaptureModel::ReleaseNotifyId(uint32_t &releaseNum)
 {
+    // 递归释放子模型的 notify
+    for (const auto &it : taskPosCondHandleMap_) {
+        CondHandle *condHandle = it.second;
+        for (Model *mdl : condHandle->GetSubCaptureModels()) {
+            CaptureModel *subModel = dynamic_cast<CaptureModel *>(mdl);
+            if (subModel != nullptr) {
+                subModel->ReleaseNotifyId(releaseNum);
+            }
+        }
+    }
+
+    COND_RETURN_WITH_NOLOG((GetEndGraphNotify()->GetNotifyId() == MAX_UINT32_NUM), RT_ERROR_NONE);
     rtError_t error = RT_ERROR_NOTIFY_NOT_COMPLETE;
-    if (GetEndGraphNotify() != nullptr && refCount_ == 0U) {
+    if ((GetEndGraphNotify() != nullptr) && (refCount_ == 0U)) {
         RT_LOG(RT_LOG_WARNING, "model_id=%u free endgraph notify_id=%u", Id_(), GetEndGraphNotify()->GetNotifyId());
         error = GetEndGraphNotify()->FreeId();
         COND_PROC(error != RT_ERROR_NONE, RT_LOG(RT_LOG_WARNING, "Free notify %u failed", GetEndGraphNotify()->GetNotifyId()));
-        COND_PROC(error == RT_ERROR_NONE, isNeedUpdateEndGraph_ = true);
+        COND_PROC(error == RT_ERROR_NONE, isNeedUpdateEndGraph_ = true; releaseNum++;);
         return error;
     }
+
     return error;
 }
 rtError_t CaptureModel::AllocSqCqProc(const uint32_t streamNum) const
@@ -460,10 +479,15 @@ rtError_t CaptureModel::UpdateNotifyId(Stream * const exeStream)
 
     rtError_t error = RT_ERROR_NONE;
     do {
+        COND_PROC(ntf->GetNotifyId() != MAX_UINT32_NUM, break;); // 所有子模型共用一个notify，其中一个申请，其他的就不用再申请了
         error = ntf->AllocId();
         COND_PROC(error != RT_ERROR_NONE, error = Context_()->TryRecycleCaptureModelResource(0U, 1U, this));
         COND_PROC(error != RT_ERROR_NONE, mmSleep(1U));
     } while (error != RT_ERROR_NONE);
+
+    if (!this->IsSubCaptureModel()) { // 只有根模型才刷新，其他各层级子模型发给ts的notify id均为根模型的id，异常时直接解执行流的endgraph wait
+        loadCompltetNotifyid_ = ntf->GetNotifyId();
+    }
 
     Context *context = origCaptureStream->Context_();
     return context->UpdateEndGraphTask(origCaptureStream, exeStream, ntf);
@@ -471,94 +495,53 @@ rtError_t CaptureModel::UpdateNotifyId(Stream * const exeStream)
 rtError_t CaptureModel::BuildSqCq(Stream * const exeStream)
 {
     COND_PROC(!IsSoftwareSqEnable(), return RT_ERROR_NONE);
-    uint32_t loopCnt = 0U;
 
     const std::unique_lock<std::mutex> lk(sqBindMutex_);
-    /* model execute repeat */
     COND_PROC_RETURN_WARN((sqCqArray_ != nullptr) && (sqCqNum_ != 0U),
-        RT_ERROR_NONE,
-        refCount_++,
-        "sqCqNum_=%u", sqCqNum_);
+        RT_ERROR_NONE, refCount_++, "sqCqNum_=%u", sqCqNum_);
 
     const uint32_t streamNum = static_cast<uint32_t>(StreamList_().size());
     COND_RETURN_AND_MSG_OUTER(streamNum == 0U, RT_ERROR_INVALID_VALUE, ErrorCode::EE1009, std::to_string(Id_()),
         "The current aclgraph model running instance neither contains any executable task nor contains any executable stream");
 
-    if (!IsModelLoadComplete()) {
-        Stream *origCaptureStream = GetOriginalCaptureStream();
-        COND_RETURN_ERROR_MSG_INNER((origCaptureStream == nullptr), RT_ERROR_STREAM_NULL,
-            "Original capture stream is a NULL pointer, model_id=%u.", Id_());
+    rtError_t error = RT_ERROR_NONE;
 
-        Api * const apiObj = Runtime::Instance()->ApiImpl_();
-        rtError_t error = RT_ERROR_NONE;
-        do {
-            error = Context_()->CheckStatus();
-            ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
-            loopCnt++;
-            error = apiObj->ModelEndGraph(this, origCaptureStream, 0U);
-            COND_PROC(error == RT_ERROR_DRV_NO_NOTIFY_RESOURCES && loopCnt == 1U, RT_LOG(RT_LOG_EVENT,
-                "Begain for trying free Notify for model %u", Id_()));
-            COND_PROC(error == RT_ERROR_DRV_NO_NOTIFY_RESOURCES, (void)mmSleep(1U));
-            COND_PROC(error == RT_ERROR_DRV_NO_NOTIFY_RESOURCES, (void)Context_()->TryRecycleCaptureModelResource(0U, 1U, this));
-        } while (error == RT_ERROR_DRV_NO_NOTIFY_RESOURCES && loopCnt < 3000U); // loop 3000 times and wait
-        COND_PROC(loopCnt > 1U, RT_LOG(RT_LOG_EVENT, "End for trying free Notify"));
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "capture model end graph failed, device_id=%u, "
-            "capture model_id=%u, original capture stream_id=%d, retCode=%#x.",
-            Context_()->Device_()->Id_(), Id_(), origCaptureStream->Id_(), static_cast<uint32_t>(error));
+    // 阶段一：Notify申请
+    error = SendLoadCompleteEndGraph();
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "alloc all notify failed, model_id=%u, retCode=%#x.",
+            Id_(), static_cast<uint32_t>(error));
+        return error;
     }
 
-    sqCqArray_ = new (std::nothrow) rtDeviceSqCqInfo_t[streamNum];
-    COND_RETURN_AND_MSG_OUTER(sqCqArray_ == nullptr, RT_ERROR_STREAM_NEW, ErrorCode::EE1013, 
-        std::to_string(sizeof(rtDeviceSqCqInfo_t) * streamNum));
-
-    rtError_t error = AllocSqCqProc(streamNum);
-    ERROR_PROC_RETURN_MSG_INNER(error, DELETE_A(sqCqArray_);,
-        "alloc sq resource failed, model_id=%u, required number=%u, current available number=%u, "
-        "maximum number=%u, retCode=%#x.",
-        Id_(), streamNum, Context_()->Device_()->GetDeviceSqCqManage()->GetSqCqPoolFreeResNum(),
-        Context_()->Device_()->GetDeviceSqCqManage()->GetSqCqPoolTotalResNum(),
-        static_cast<uint32_t>(error));
-
-    /* assign streamNum to sqCqNum_ after sq cq is allocated successfully */
-    sqCqNum_ = streamNum;
-
-    error = AllocSqAddr();
-    ERROR_PROC_RETURN_MSG_INNER(error,
-        DELETE_A(sqCqArray_);
-        sqCqNum_ = 0U;,
-        "alloc sq addr failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
-
-    error = BindSqCqAndSendSqe();
-    ERROR_PROC_RETURN_MSG_INNER(error,
-        DELETE_A(sqCqArray_);
-        sqCqNum_ = 0U;,
-        "bind sq cq failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
-
-    /* reconstruct the model execute instr */
-    SetFirstExecute(true);
-
-    if (isNeedUpdateEndGraph_) {
-        error = UpdateNotifyId(exeStream);
-        ERROR_PROC_RETURN_MSG_INNER(error,
-            DELETE_A(sqCqArray_);
-            sqCqNum_ = 0U;,
-            "capture model update notify failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
-        RT_LOG(RT_LOG_WARNING, "model_id=%u Alloc endgraph notify_id=%u", Id_(), GetEndGraphNotify()->GetNotifyId());
+    // 阶段二：SqCq申请
+    error = AllocAllSqCq();
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "alloc all sqcq failed, model_id=%u, retCode=%#x.",
+            Id_(), static_cast<uint32_t>(error));
+        return error;
+    }
+    // 阶段三：LoadComplete
+    error = UpdateNotifyIdAll(exeStream);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "update all notify id failed, model_id=%u, retCode=%#x.",
+            Id_(), static_cast<uint32_t>(error));
+        return error;
     }
 
-    if (!IsModelLoadComplete() || isNeedUpdateEndGraph_) { // send notify id to tsch
-        error = LoadComplete();
-        ERROR_PROC_RETURN_MSG_INNER(error,
-            DELETE_A(sqCqArray_);
-            sqCqNum_ = 0U;,
-            "capture model load complete failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+    error = LoadCompleteAll(loadCompltetNotifyid_);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "load complete all failed, model_id=%u, retCode=%#x.",
+            Id_(), static_cast<uint32_t>(error));
+        return error;
     }
 
-    error = UpdateStreamActiveTaskFuncCallMem();
-    ERROR_PROC_RETURN_MSG_INNER(error,
-        DELETE_A(sqCqArray_);
-        sqCqNum_ = 0U;,
-        "update stream active task failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+    error = UpdateStreamActiveTaskFuncCallMemAll();
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "update all stream active task failed, model_id=%u, retCode=%#x.",
+            Id_(), static_cast<uint32_t>(error));
+        return error;
+    }
 
     refCount_++;
     isNeedUpdateEndGraph_ = false;
@@ -582,7 +565,15 @@ rtError_t CaptureModel::ReleaseSqCq(uint32_t &releaseNum)
         return RT_ERROR_NONE;
     }
 
-    rtError_t error = UnBindSqCq();
+    // 先递归释放子模型资源
+    rtError_t error = ReleaseAllSqCq(releaseNum);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "release all sub models sqcq failed, model_id=%u, retCode=%#x.",
+            Id_(), static_cast<uint32_t>(error));
+        return error;
+    }
+
+    error = UnBindSqCq();
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
                 "unbind sq cq failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
 
@@ -590,13 +581,12 @@ rtError_t CaptureModel::ReleaseSqCq(uint32_t &releaseNum)
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
                 "free sq cq failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
 
-    releaseNum = sqCqNum_;
+    releaseNum += sqCqNum_;
     DELETE_A(sqCqArray_);
     sqCqNum_ = 0U;
 
-    // stream active task中的activeStreamSqId, 为提升性能，release后不在这里reset了
-    // 待模型重新执行时, 通过UpdateStreamActiveTaskFuncCallMem完成更新
-    (void)ReleaseNotifyId();
+    uint32_t notifReleaseNum = 0;
+    (void)ReleaseNotifyId(&notifReleaseNum);
 
     return RT_ERROR_NONE;
 }
@@ -948,6 +938,276 @@ rtError_t CaptureModel::RestoreForSoftwareSq(Device * const dev)
     DELETE_A(switchInfo_);
     SetIsSendSqe(false);
     refCount_ = 0;
+    return RT_ERROR_NONE;
+}
+
+bool CaptureModel::CheckSubModesIsEndCapture()
+{
+    bool isEndCapture = true;
+    for (const auto &it : this->GetTaskPosCondHandleMap()) {
+        for (const auto &mdl : it.second->GetSubCaptureModels()) {
+            CaptureModel *captureModel = RtPtrToPtr<CaptureModel *, Model *>(mdl);
+            isEndCapture = captureModel->CheckSubModesIsEndCapture();
+            COND_RETURN_ERROR(!isEndCapture, false,
+                "sub capture model is not end capture, capture model_id=%d.", captureModel->Id_());
+            if (captureModel->GetCaptureModelStatus() != RtCaptureModelStatus::READY) {
+                return false;
+            }
+        }
+    }
+
+    return isEndCapture;
+}
+
+// ========== 子模型资源管理相关方法实现 ==========
+
+rtError_t CaptureModel::ModelEndGraph()
+{
+    Stream *origCaptureStream = GetOriginalCaptureStream();
+    COND_RETURN_ERROR_MSG_INNER((origCaptureStream == nullptr), RT_ERROR_STREAM_NULL,
+        "Original capture stream is a NULL pointer, model_id=%u.", Id_());
+
+    Api *apiObj = Runtime::Instance()->ApiImpl_();
+    rtError_t error = RT_ERROR_NONE;
+    uint32_t loopCnt = 0U;
+    
+    do {
+        error = Context_()->CheckStatus();
+        ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
+        loopCnt++;
+        error = apiObj->ModelEndGraph(this, origCaptureStream, 0U);
+        COND_PROC(error == RT_ERROR_DRV_NO_NOTIFY_RESOURCES && loopCnt == 1U,
+            RT_LOG(RT_LOG_EVENT, "Begin for trying free Notify for model %u", Id_()));
+        COND_PROC(error == RT_ERROR_DRV_NO_NOTIFY_RESOURCES, mmSleep(1U));
+        COND_PROC(error == RT_ERROR_DRV_NO_NOTIFY_RESOURCES,
+            Context_()->TryRecycleCaptureModelResource(0U, 1U, this));
+    } while (error == RT_ERROR_DRV_NO_NOTIFY_RESOURCES && loopCnt < 3000U);
+    
+    COND_PROC(loopCnt > 1U, RT_LOG(RT_LOG_EVENT, "End for trying free Notify"));
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
+        "capture model end graph failed, device_id=%u, model_id=%u, stream_id=%d, retCode=%#x.",
+        Context_()->Device_()->Id_(), Id_(), origCaptureStream->Id_(), static_cast<uint32_t>(error));
+    
+    return RT_ERROR_NONE;
+}
+
+rtError_t CaptureModel::SendLoadCompleteEndGraph()
+{
+    if (!IsModelLoadComplete()) {
+        rtError_t error = ModelEndGraph();
+        if (error != RT_ERROR_NONE) {
+            return error;
+        }
+    }
+    
+    for (const auto &it : taskPosCondHandleMap_) {
+        CondHandle *condHandle = it.second;
+        for (Model *mdl : condHandle->GetSubCaptureModels()) {
+            CaptureModel *subModel = dynamic_cast<CaptureModel *>(mdl);
+            if (subModel == nullptr) {
+                continue;
+            }
+
+            if (!subModel->IsModelLoadComplete()) {
+                rtError_t error = subModel->ModelEndGraph();
+                if (error != RT_ERROR_NONE) {
+                    return error;
+                }
+            }
+
+            rtError_t error = subModel->SendLoadCompleteEndGraph();
+            if (error != RT_ERROR_NONE) {
+                return error;
+            }
+        }
+    }
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t CaptureModel::AllocSqCqAndBindInternal()
+{
+    const uint32_t streamNum = static_cast<uint32_t>(StreamList_().size());
+    COND_RETURN_ERROR(streamNum == 0U, RT_ERROR_INVALID_VALUE,
+        "stream num is 0, model_id=%u.", Id_());
+
+    COND_RETURN_ERROR((sqCqArray_ != nullptr) && (sqCqNum_ != 0U),
+        RT_ERROR_NONE, "sqCqNum_=%u, stream num=%u", sqCqNum_, streamNum); // 根模型走到这里肯定不满足，前面已经判断过了，子模型不关注refCount_
+
+    sqCqArray_ = new (std::nothrow) rtDeviceSqCqInfo_t[streamNum];
+    COND_RETURN_AND_MSG_OUTER(sqCqArray_ == nullptr, RT_ERROR_STREAM_NEW, ErrorCode::EE1013, 
+        std::to_string(sizeof(rtDeviceSqCqInfo_t) * streamNum));
+
+    rtError_t error = AllocSqCqProc(streamNum);
+    ERROR_PROC_RETURN_MSG_INNER(error, DELETE_A(sqCqArray_);,
+        "alloc sq resource failed, model_id=%u, required number=%u, current available number=%u, "
+        "maximum number=%u, retCode=%#x.",
+        Id_(), streamNum, Context_()->Device_()->GetDeviceSqCqManage()->GetSqCqPoolFreeResNum(),
+        Context_()->Device_()->GetDeviceSqCqManage()->GetSqCqPoolTotalResNum(),
+        static_cast<uint32_t>(error));
+
+    sqCqNum_ = streamNum;
+    error = AllocSqAddr();
+    ERROR_PROC_RETURN_MSG_INNER(error, DELETE_A(sqCqArray_); sqCqNum_ = 0U;,
+        "alloc sq addr failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+    
+    error = BindSqCqAndSendSqe();
+    ERROR_PROC_RETURN_MSG_INNER(error, DELETE_A(sqCqArray_); sqCqNum_ = 0U;,
+        "bind sq cq failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+    
+    SetFirstExecute(true);
+    return RT_ERROR_NONE;
+}
+
+rtError_t CaptureModel::AllocAllSqCq()
+{
+    rtError_t error = AllocSqCqAndBindInternal();
+    if (error != RT_ERROR_NONE) {
+        return error;
+    }
+    
+    for (const auto &it : taskPosCondHandleMap_) {
+        CondHandle *condHandle = it.second;
+        for (Model *mdl : condHandle->GetSubCaptureModels()) {
+            CaptureModel *subModel = dynamic_cast<CaptureModel *>(mdl);
+            if (subModel == nullptr) {
+                continue;
+            }
+            
+            error = subModel->AllocAllSqCq();
+            if (error != RT_ERROR_NONE) {
+                return error;
+            }
+        }
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t CaptureModel::ReleaseSqCqInternal(uint32_t &releaseNum)
+{
+    if (refCount_ > 0U) {
+        refCount_--;
+        return RT_ERROR_NONE;
+    }
+
+    if ((sqCqNum_ == 0U) || (sqCqArray_ == nullptr)) {
+        return RT_ERROR_NONE;
+    }
+
+    rtError_t error = UnBindSqCq();
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "unbind sq cq failed, model_id=%u, retCode=%#x.",
+            Id_(), static_cast<uint32_t>(error));
+        return error;
+    }
+
+    error = Context_()->Device_()->GetDeviceSqCqManage()->FreeSqCqLazy(sqCqArray_, sqCqNum_);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "free sq cq failed, model_id=%u, retCode=%#x.",
+            Id_(), static_cast<uint32_t>(error));
+        return error;
+    }
+
+    releaseNum += sqCqNum_;
+    DELETE_A(sqCqArray_);
+    sqCqNum_ = 0U;
+
+    uint32_t notifReleaseNum = 0;
+    ReleaseNotifyId(notifReleaseNum);
+    
+    return RT_ERROR_NONE;
+}
+
+rtError_t CaptureModel::ReleaseAllSqCq(uint32_t &releaseNum)
+{
+    for (const auto &it : taskPosCondHandleMap_) {
+        CondHandle *condHandle = it.second;
+        for (Model *mdl : condHandle->GetSubCaptureModels()) {
+            CaptureModel *subModel = dynamic_cast<CaptureModel *>(mdl);
+            if (subModel != nullptr) {
+                subModel->ReleaseAllSqCq(releaseNum);
+                subModel->ReleaseSqCqInternal(releaseNum);
+            }
+        }
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t CaptureModel::LoadCompleteAll(uint32_t loadCompltetNotifyid)
+{
+    if (!IsModelLoadComplete() || isNeedUpdateEndGraph_) {
+        loadCompltetNotifyid_ = loadCompltetNotifyid;
+        rtError_t error = LoadComplete();
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "load complete failed, model_id=%u, retCode=%#x.",
+                Id_(), static_cast<uint32_t>(error));
+            return error;
+        }
+    }
+    
+    for (const auto &it : taskPosCondHandleMap_) {
+        CondHandle *condHandle = it.second;
+        for (Model *mdl : condHandle->GetSubCaptureModels()) {
+            CaptureModel *subModel = dynamic_cast<CaptureModel *>(mdl);
+            if (subModel != nullptr) {
+                rtError_t error = subModel->LoadCompleteAll(loadCompltetNotifyid);
+                if (error != RT_ERROR_NONE) {
+                    return error;
+                }
+            }
+        }
+    }
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t CaptureModel::UpdateNotifyIdAll(Stream * const exeStream)
+{
+    if (isNeedUpdateEndGraph_) {
+        rtError_t error = UpdateNotifyId(exeStream);
+        ERROR_RETURN_MSG_INNER(error, "capture model update notify failed, model_id=%u, retCode=%#x.",
+            Id_(), static_cast<uint32_t>(error));
+
+        RT_LOG(RT_LOG_WARNING, "model_id=%u Alloc endgraph notify_id=%u",
+            Id_(), GetEndGraphNotify()->GetNotifyId());
+    }
+    
+    for (const auto &it : taskPosCondHandleMap_) {
+        CondHandle *condHandle = it.second;
+        for (Model *mdl : condHandle->GetSubCaptureModels()) {
+            CaptureModel *subModel = dynamic_cast<CaptureModel *>(mdl);
+            if (subModel != nullptr) {
+                rtError_t error = subModel->UpdateNotifyIdAll(exeStream);
+                if (error != RT_ERROR_NONE) {
+                    return error;
+                }
+            }
+        }
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t CaptureModel::UpdateStreamActiveTaskFuncCallMemAll()
+{
+    rtError_t error = UpdateStreamActiveTaskFuncCallMem();
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "update stream active task failed, model_id=%u, retCode=%#x.",
+            Id_(), static_cast<uint32_t>(error));
+        return error;
+    }
+    
+    for (const auto &it : taskPosCondHandleMap_) {
+        CondHandle *condHandle = it.second;
+        for (Model *mdl : condHandle->GetSubCaptureModels()) {
+            CaptureModel *subModel = dynamic_cast<CaptureModel *>(mdl);
+            if (subModel != nullptr) {
+                error = subModel->UpdateStreamActiveTaskFuncCallMemAll();
+                if (error != RT_ERROR_NONE) {
+                    return error;
+                }
+            }
+        }
+    }
     return RT_ERROR_NONE;
 }
 

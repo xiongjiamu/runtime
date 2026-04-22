@@ -472,3 +472,79 @@ aclError aclmdlRIDestroyUnregisterCallbackImpl(aclmdlRI modelRI, aclrtCallback f
 
     return ACL_SUCCESS;
 }
+
+aclError aclmdlRICondHandleCreateImpl(aclmdlRI modelRI, uint32_t defaultLaunchValue,
+    aclmdlRICondHandleFlag flag, aclmdlRICondHandle *handle)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRICondHandleCreate);
+    ACL_LOG_INFO("start to execute aclmdlRICondHandleCreate");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(modelRI);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(handle);
+
+    const rtError_t rtErr = rtModelCondHandleCreate(static_cast<rtModel_t>(modelRI),
+        defaultLaunchValue, static_cast<rtCondHandleFlag_t>(flag),
+        reinterpret_cast<rtCondHandle_t *>(handle));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtsModelCondHandleCreate failed, runtime result = %d",
+            static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    ACL_LOG_INFO("successfully execute aclmdlRICondHandleCreate");
+    return ACL_SUCCESS;
+}
+
+aclError aclmdlRICondHandleGetCondPtrImpl(aclmdlRICondHandle handle, uint64_t **ptr)
+{ 
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRICondHandleGetCondPtr);
+    ACL_LOG_INFO("start to execute aclmdlRICondHandleGetCondPtr");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(handle);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+
+    const rtError_t rtErr = rtModelCondHandleGetCondPtr(static_cast<rtCondHandle_t>(handle),
+        reinterpret_cast<void **>(ptr));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtModelCondHandleGetCondPtr failed, runtime result = %d",
+            static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    ACL_LOG_INFO("successfully execute aclmdlRICondHandleGetCondPtr");
+    return ACL_SUCCESS;
+}
+
+aclError aclmdlRIAddCondTaskImpl(aclmdlRICondTaskParams params, aclrtStream stream, uint32_t flags)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRIAddCondTask);
+    ACL_LOG_INFO("start to execute aclmdlRIAddCondTask");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream);
+
+    const rtError_t rtErr = rtStreamAddCondTask(static_cast<rtCondTaskParams>(params), static_cast<rtStream_t>(stream), flags);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtStreamAddCondTask failed, runtime result = %d",
+            static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    ACL_LOG_INFO("successfully execute aclmdlRIAddCondTask");
+    return ACL_SUCCESS;
+}
+
+aclError aclmdlRICaptureToModelRIBeginImpl(aclrtStream stream, aclmdlRI modelRI, aclmdlRICaptureMode mode)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRICaptureToModelRIBegin);
+    ACL_LOG_INFO("start to execute aclmdlRICaptureToModelRIBegin");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(modelRI);
+
+    rtError_t rtErr = rtStreamBeginCaptureToModel(static_cast<rtStream_t>(stream), static_cast<rtModel_t>(modelRI), 
+        static_cast<rtStreamCaptureMode>(mode));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtStreamBeginCaptureToModel failed, runtime result = %d",
+            static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    ACL_LOG_INFO("successfully execute aclmdlRICaptureToModelRIBegin");
+    return ACL_SUCCESS;
+}

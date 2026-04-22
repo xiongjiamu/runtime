@@ -998,6 +998,25 @@ typedef enum aclrtAtomicOperation {
     ACL_RT_ATOMIC_OPERATION_SIMD_SCALAR_EXCH = 44,
 } aclrtAtomicOperation;
 
+typedef void* aclmdlRICondHandle;
+
+typedef enum aclmdlRICondHandleFlag {
+    ACL_CODN_HANDLE_ASSIGN_DEFAULT = 1,
+} aclmdlRICondHandleFlag;
+
+typedef enum aclmdlRICondTaskType {
+    ACL_MODEL_RI_COND_TYPE_IF = 0,
+    ACL_MODEL_RI_COND_TYPE_WHILE = 1,
+    ACL_MODEL_RI_COND_TYPE_SWITCH = 2,
+} aclmdlRICondTaskType;
+
+typedef struct aclmdlRICondTaskParams {
+    aclmdlRICondHandle handle; // condition handle
+    enum aclmdlRICondTaskType type; // condition type
+    uint32_t size; //condition number, 1 or 2 for if condition, 1 for while condition, greater than 0 for switch condition
+    aclmdlRI *modelRIArray; // sub models, output parameter.
+} aclmdlRICondTaskParams;
+
 /**
  * @ingroup AscendCL
  * @brief acl initialize
@@ -5064,6 +5083,50 @@ ACL_FUNC_VISIBILITY aclError aclrtCheckArchCompatibility(const char *socVersion,
  * @retval OtherValues Failure
  */
 ACL_FUNC_VISIBILITY aclError aclmdlRIAbort(aclmdlRI modelRI);
+
+/**
+ * @ingroup AscendCL
+ * @brief create condition handle
+ * @param [in] modelRI  model to create handle
+ * @param [in] defaultLaunchValue  当flag置为ACL_CODN_HANDLE_ASSIGN_DEFAULT，条件变量在每次模型执行开始时被置为该初始值
+ * @param [in] flag  当前只支持ACL_CODN_HANDLE_ASSIGN_DEFAULT或0
+ * @param [out] handle  条件句柄
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRICondHandleCreate(aclmdlRI modelRI, uint32_t defaultLaunchValue, aclmdlRICondHandleFlag flag, aclmdlRICondHandle *handle);
+
+/**
+ * @ingroup AscendCL
+ * @brief create condition handle
+ * @param [in] handle  条件句柄
+ * @param [out] ptr  device ptr用于存放条件值
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRICondHandleGetCondPtr(aclmdlRICondHandle handle, uint64_t **ptr);
+
+/**
+ * @ingroup AscendCL
+ * @brief add condition task to stream
+ * @param [in] params  条件算子任务参数，包含条件句柄（条件值、默认值等）、条件类型，分支个数、子图等
+ * @param [in] stream  执行条件任务的流，必须是capture status active状态的aclgraph流
+ * @param [in] flags    预留参数
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRIAddCondTask(aclmdlRICondTaskParams params, aclrtStream stream, uin32_t flags);
+
+/**
+ * @ingroup AscendCL
+ * @brief begin capture
+ * @param [in] stream set the stream to be captured
+ * @param [in] modelRI father capture model
+ * @param [in] mode capture mode
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRICaptureToModelRIBegin(aclrtStream stream, aclmdlRI modelRI, aclmdlRICaptureMode mode);
 
 /**
  * @ingroup AscendCL

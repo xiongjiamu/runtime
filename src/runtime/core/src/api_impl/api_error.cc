@@ -3177,6 +3177,13 @@ rtError_t ApiErrorDecorator::ModelExecute(Model * const mdl, Stream * const stm,
         RT_ERROR_INVALID_VALUE, "The stream whose flag is %u cannot be used for model execution.", stm->Flags());
     }
 
+    if (mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL) {
+        CaptureModel* captureModelTmp = dynamic_cast<CaptureModel*>(mdl);
+        COND_RETURN_OUT_ERROR_MSG_CALL(captureModelTmp->IsSubCaptureModel(),
+            RT_ERROR_INVALID_VALUE,
+            "sub capture model does not support this operation.");
+    }
+
     const rtError_t error = impl_->ModelExecute(mdl, stm, flag, timeout);
     ERROR_RETURN(error, "Execute model failed.");
     return error;

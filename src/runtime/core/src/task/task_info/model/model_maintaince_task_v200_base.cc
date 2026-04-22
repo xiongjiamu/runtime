@@ -100,7 +100,7 @@ void ConstructDavidSqeForModelMaintainceTask(TaskInfo * const taskInfo, rtDavidS
                     sqe->u.modelMaintainceInfo.executorFlag = MODEL_EXECUTOR_CAPTURE;
                 }
                 sqe->u.modelMaintainceInfo.endgraphNotifyId =
-                    static_cast<uint16_t>(modelMaintainceTaskInfo->model->GetEndGraphNotify()->GetNotifyId());
+                    static_cast<uint16_t>(GetEndGraphNotifyId(modelMaintainceTaskInfo->model));
             }
             PrintDavidSqe(davidSqe, "ModelPreProcTask");
             RT_LOG(RT_LOG_INFO, "model maintaince type=%d, device_id=%u, pre proc stream_id=%hu of modelId=%hu,"

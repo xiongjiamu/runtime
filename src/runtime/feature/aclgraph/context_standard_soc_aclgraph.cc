@@ -27,7 +27,8 @@ rtError_t Context::TryRecycleCaptureModelResource(const uint32_t allocSqNum, con
 
             if (allocSqNum <= totalReleaseSqNum && ntfCnt <= totalReleaseNtfNum) break;
 
-            if (!captureMdl->IsSoftwareSqEnable() || (captureMdl == excludeMdl)) {
+            if (!captureMdl->IsSoftwareSqEnable() || 
+                (captureMdl->GetResourceGroupId() == excludeMdl->GetResourceGroupId())) { // 同一张父子模型网不互相释放资源
                 continue;
             }
 
@@ -43,10 +44,11 @@ rtError_t Context::TryRecycleCaptureModelResource(const uint32_t allocSqNum, con
 
             if (ntfCnt > totalReleaseNtfNum) {
                 if (captureMdl->ModelSqOperTryLock()) {
-                    error = captureMdl->ReleaseNotifyId();
+                    releaseSqNum = 0U;
+                    error = captureMdl->ReleaseNotifyId(releaseSqNum);
                     captureMdl->ModelSqOperUnLock();
                     COND_PROC(error != RT_ERROR_NONE, continue);
-                    totalReleaseNtfNum++;
+                    totalReleaseNtfNum += releaseSqNum;
                 }
             }
         }

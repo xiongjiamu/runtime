@@ -83,6 +83,20 @@ void ToCommandBodyForModelMaintainceTask(TaskInfo * const taskInfo, rtCommand_t 
     }
 }
 
+uint32_t GetEndGraphNotifyId(const Model * const mdl)
+{
+    if (mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL) {
+        return mdl->GetEndGraphNotify()->GetNotifyId();
+    }
+
+    CaptureModel *captureModel = dynamic_cast<CaptureModel*>(mdl);
+    if (captureModel->IsSubCaptureModel()) {
+        return captureModel->GetLoadCompltetNotifyid();
+    }
+
+    return mdl->GetEndGraphNotify()->GetNotifyId();
+}
+
 void PrintErrorInfoForModelMaintainceTask(TaskInfo * const taskInfo, const uint32_t devId)
 {
     ModelMaintainceTaskInfo *modelMaintainceTaskInfo = &(taskInfo->u.modelMaintainceTaskInfo);

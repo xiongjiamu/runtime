@@ -60,7 +60,7 @@ void ConstructSqeForModelMaintainceTask(TaskInfo * const taskInfo, rtStarsSqe_t 
                 sqe->u.model_maintaince_info.executor_flag = MODEL_EXECUTOR_AICPU;
             } else {
                 sqe->u.model_maintaince_info.endgraph_notify_id =
-                    static_cast<uint16_t>(modelMaintainceTaskInfo->model->GetEndGraphNotify()->GetNotifyId());
+                    static_cast<uint16_t>(GetEndGraphNotifyId(modelMaintainceTaskInfo->model));
             }
             PrintSqe(command, "ModelPreProcTask");
             RT_LOG(RT_LOG_INFO, "model maintaince type=%u, pre proc stream_id=%hu of model_id=%hu, endgraph_notify_id"
