@@ -511,6 +511,17 @@
     },
     {
       "errClass": "RTS Errors",
+      "errTitle": "Invalid_Argument",
+      "ErrCode": "EE1012",
+      "ErrMessage": "%s failed. Value %s for %s is invalid. Reason: %s.",
+      "Arglist": "func, value, param, reason",
+      "suggestion": {
+        "Possible Cause": "N/A",
+        "Solution": "NA"
+      }
+    },
+    {
+      "errClass": "RTS Errors",
       "errTitle": "Package_Error_Incorrect_Driver_Version",
       "ErrCode": "EE1015",
       "ErrMessage": "%s failed. Reason: The driver version capacity is insufficient. %s",
@@ -562,28 +573,6 @@
     },
     {
       "errClass": "RTS Errors",
-      "errTitle": "Not_Supported",
-      "ErrCode": "WE0001",
-      "ErrMessage": "Failed to %s because %s is not supported.",
-      "Arglist": "function, type",
-      "suggestion": {
-        "Possible Cause": "N/A",
-        "Solution": "NA"
-      }
-    },
-    {
-      "errClass": "RTS Errors",
-      "errTitle": "Invalid_Argument",
-      "ErrCode": "EE1012",
-      "ErrMessage": "%s failed. Value %s for %s is invalid. Reason: %s.",
-      "Arglist": "func, value, param, reason",
-      "suggestion": {
-        "Possible Cause": "N/A",
-        "Solution": "NA"
-      }
-    },
-    {
-      "errClass": "RTS Errors",
       "errTitle": "Profiling_Enable_Errors",
       "ErrCode": "EE4004",
       "ErrMessage": "Failed to enable profiling.  %s",
@@ -591,6 +580,17 @@
       "suggestion": {
         "Possible Cause": "N/A",
         "Solution": "Do not enable profiling repeatedly."
+      }
+    },
+    {
+      "errClass": "RTS Errors",
+      "errTitle": "Not_Supported",
+      "ErrCode": "WE0001",
+      "ErrMessage": "Failed to %s because %s is not supported.",
+      "Arglist": "function, type",
+      "suggestion": {
+        "Possible Cause": "N/A",
+        "Solution": "NA"
       }
     },
     {
