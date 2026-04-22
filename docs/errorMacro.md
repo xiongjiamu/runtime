@@ -1436,9 +1436,218 @@ Runtime中存在两种错误记录方式和三类错误码：
 
 ---
 
-## 十二、使用建议
+## 十二、宏替换关系表
 
-### 12.1 宏选择指南
+### 12.1 替换规则说明
+
+在进行ErrMsg整改时，需要确保：
+
+1. **返回值不变**：替换后函数返回值必须相同
+2. **GOTO目标不变**：涉及GOTO的宏，跳转标签必须相同
+3. **条件判断不变**：条件表达式必须一致
+4. **PROC执行顺序可能变化**：需确认是否影响业务逻辑
+
+### 12.2 纯Log → ErrMsg 替换关系表
+
+#### A. 第1层：基础宏替换
+
+| 纯Log宏 | ErrMsg宏 | 差异点 | 安全性 |
+|---------|---------|--------|--------|
+| `RT_LOG(RT_LOG_ERROR, format, ...)` | `RT_LOG_INNER_MSG(RT_LOG_ERROR, format, ...)` | 新增ErrMsg上报（EE9999） | ✅ 安全 |
+| `RT_LOG(RT_LOG_ERROR, format, ...)` | `RT_LOG_CALL_MSG(module_type, format, ...)` | 新增ErrMsg上报（模块调用错误码） | ⚠️ 需指定module_type |
+| `RT_LOG(RT_LOG_ERROR, format, ...)` | `RT_LOG_OUTER_MSG(error_code, format, ...)` | 新增ErrMsg上报（外部错误码） | ⚠️ 需指定error_code |
+
+#### B. 第2层：条件返回宏替换
+
+| 纯Log宏 | ErrMsg宏 | 差异点 | 安全性 |
+|---------|---------|--------|--------|
+| `COND_RETURN_ERROR(COND, ERRCODE, format, ...)` | `COND_RETURN_ERROR_MSG_INNER(COND, ERRCODE, format, ...)` | 新增ErrMsg上报 | ✅ 安全 |
+| `ERROR_RETURN(ERRCODE, format, ...)` | `ERROR_RETURN_MSG_INNER(ERRCODE, format, ...)` | 新增ErrMsg上报 | ✅ 安全 |
+| `NULL_PTR_RETURN(PTR, ERRCODE)` | `NULL_PTR_RETURN_MSG(PTR, ERRCODE)` | 新增ErrMsg上报 | ✅ 安全 |
+| `NULL_PTR_RETURN(PTR, ERRCODE)` | `NULL_PTR_RETURN_MSG_OUTER(PTR, RET_CODE)` | 新增ErrMsg上报（EE1004），参数含义变化 | ⚠️ RET_CODE≠ERRCODE |
+
+#### C. 第2层：带PROC的条件返回宏替换
+
+| 纯Log宏 | ErrMsg宏 | 差异点 | 安全性 |
+|---------|---------|--------|--------|
+| `COND_PROC_RETURN_ERROR(COND, ERRCODE, PROC, format, ...)` | `COND_PROC_RETURN_ERROR_MSG_INNER(COND, ERRCODE, PROC, format, ...)` | **PROC执行顺序变化** | ⚠️ 需确认PROC依赖 |
+| `NULL_PTR_PROC_RETURN_ERROR(PTR, ERR, PROC)` | `NULL_PTR_PROC_RETURN_ERROR_MSG_INNER(PTR, ERR, PROC)` | **PROC执行顺序变化** | ⚠️ 需确认PROC依赖 |
+
+**PROC执行顺序差异详解：**
+
+```
+纯Log版（COND_PROC_RETURN_ERROR）：
+┌─────────────────────────────────────┐
+│ if (unlikely(COND)) {               │
+│     RT_LOG(LOGTYPE, format, ...);   │ ← 先Log
+│     PROC;                           │ ← 后PROC
+│     return ERRCODE;                 │
+│ }                                   │
+└─────────────────────────────────────┘
+
+ErrMsg版（COND_PROC_RETURN_ERROR_MSG_INNER）：
+┌─────────────────────────────────────┐
+│ if (unlikely(COND)) {               │
+│     PROC;                           │ ← 先PROC
+│     RT_LOG_INNER_MSG(...);          │ ← 后ErrMsg
+│     return ERRCODE;                 │
+│ }                                   │
+└─────────────────────────────────────┘
+```
+
+#### D. 第2层：GOTO宏替换
+
+| 纯Log宏 | ErrMsg宏 | 差异点 | 安全性 |
+|---------|---------|--------|--------|
+| `ERROR_GOTO(ERRCODE, LABEL, format, ...)` | `ERROR_GOTO_MSG_INNER(ERRCODE, LABEL, format, ...)` | **ErrMsg版无ERROR赋值** | ⚠️ 需确认ERROR变量 |
+| `ERROR_GOTO(ERRCODE, LABEL, format, ...)` | `COND_GOTO_ERROR_MSG_AND_ASSIGN_INNER(ERRCODE!=RT_ERROR_NONE, LABEL, ERROR, ERRCODE, format, ...)` | ErrMsg版有ERROR赋值 | ✅ 安全（需加ERROR参数） |
+| `COND_GOTO_ERROR(COND, LABEL, ERROR, ERRCODE, format, ...)` | `COND_GOTO_ERROR_MSG_AND_ASSIGN_INNER(COND, LABEL, ERROR, ERRCODE, format, ...)` | 新增ErrMsg上报 | ✅ 安全 |
+| `ERROR_GOTO(ERRCODE, LABEL, format, ...)` | `ERROR_GOTO_MSG_CALL(MODULE_TYPE, ERRCODE, LABEL, format, ...)` | **ErrMsg版无ERROR赋值，新增MODULE_TYPE参数** | ⚠️ 参数变化+需确认ERROR |
+
+#### E. 第3层：模块调用专用替换
+
+| 纯Log宏 | ErrMsg宏 | 差异点 | 安全性 |
+|---------|---------|--------|--------|
+| `COND_RETURN_ERROR(COND, ERRCODE, format, ...)` | `COND_RETURN_ERROR_MSG_CALL(MODULE_TYPE, COND, ERRCODE, format, ...)` | 新增MODULE_TYPE参数 | ⚠️ 需指定MODULE_TYPE |
+| `ERROR_RETURN(ERRCODE, format, ...)` | `ERROR_RETURN_MSG_CALL(MODULE_TYPE, ERRCODE, format, ...)` | 新增MODULE_TYPE参数 | ⚠️ 需指定MODULE_TYPE |
+
+---
+
+### 12.3 ErrMsg → 纯Log 替换关系表
+
+#### A. 第1层：基础宏替换
+
+| ErrMsg宏 | 纯Log宏 | 差异点 | 安全性 |
+|---------|---------|--------|--------|
+| `RT_LOG_INNER_MSG(RT_LOG_ERROR, format, ...)` | `RT_LOG(RT_LOG_ERROR, format, ...)` | 删除ErrMsg上报 | ✅ 安全 |
+| `RT_LOG_CALL_MSG(module_type, format, ...)` | `RT_LOG(RT_LOG_ERROR, format, ...)` | 删除ErrMsg上报，移除module_type | ✅ 安全 |
+| `RT_LOG_OUTER_MSG(error_code, format, ...)` | `RT_LOG(RT_LOG_ERROR, format, ...)` | 删除ErrMsg上报，移除error_code | ✅ 安全 |
+| `RT_LOG_OUTER_MSG_INVALID_PARAM(parm, ...)` | `RT_LOG(RT_LOG_ERROR, "Invalid param %s, expected ...", parm, ...)` | 参数格式变化，需重写Log | ⚠️ 需重写format |
+
+#### B. 第2层：条件返回宏替换
+
+| ErrMsg宏 | 纯Log宏 | 差异点 | 安全性 |
+|---------|---------|--------|--------|
+| `COND_RETURN_ERROR_MSG_INNER(COND, ERRCODE, format, ...)` | `COND_RETURN_ERROR(COND, ERRCODE, format, ...)` | 删除ErrMsg上报 | ✅ 安全 |
+| `ERROR_RETURN_MSG_INNER(ERRCODE, format, ...)` | `ERROR_RETURN(ERRCODE, format, ...)` | 删除ErrMsg上报 | ✅ 安全 |
+| `NULL_PTR_RETURN_MSG(PTR, ERRCODE)` | `NULL_PTR_RETURN(PTR, ERRCODE)` | 删除ErrMsg上报 | ✅ 安全 |
+| `NULL_PTR_RETURN_MSG_OUTER(PTR, RET_CODE)` | `NULL_PTR_RETURN(PTR, RET_CODE)` | 删除ErrMsg上报（EE1004） | ✅ 安全 |
+
+#### C. 第2层：带PROC的条件返回宏替换
+
+| ErrMsg宏 | 纯Log宏 | 差异点 | 安全性 |
+|---------|---------|--------|--------|
+| `COND_PROC_RETURN_ERROR_MSG_INNER(COND, ERRCODE, PROC, format, ...)` | `COND_PROC_RETURN_ERROR(COND, ERRCODE, PROC, format, ...)` | **PROC执行顺序变化** | ⚠️ 需确认PROC依赖 |
+| `ERROR_PROC_RETURN_MSG_INNER(ERRCODE, PROC, format, ...)` | `COND_PROC_RETURN_ERROR(ERRCODE!=RT_ERROR_NONE, ERRCODE, PROC, format, ...)` | 需补条件表达式 | ⚠️ 需补COND |
+| `NULL_PTR_PROC_RETURN_ERROR_MSG_INNER(PTR, ERR, PROC)` | `NULL_PTR_PROC_RETURN_ERROR(PTR, ERR, PROC)` | **PROC执行顺序变化** | ⚠️ 需确认PROC依赖 |
+
+**PROC执行顺序差异详解：**
+
+```
+ErrMsg版（COND_PROC_RETURN_ERROR_MSG_INNER）：
+┌─────────────────────────────────────┐
+│ if (unlikely(COND)) {               │
+│     PROC;                           │ ← 先PROC
+│     RT_LOG_INNER_MSG(...);          │ ← 后ErrMsg
+│     return ERRCODE;                 │
+│ }                                   │
+└─────────────────────────────────────┘
+
+纯Log版（COND_PROC_RETURN_ERROR）：
+┌─────────────────────────────────────┐
+│ if (unlikely(COND)) {               │
+│     RT_LOG(LOGTYPE, format, ...);   │ ← 先Log
+│     PROC;                           │ ← 后PROC
+│     return ERRCODE;                 │
+│ }                                   │
+└─────────────────────────────────────┘
+```
+
+**替换风险分析：**
+- 若PROC是资源释放（如`free(ptr)`），顺序变化无影响
+- 若PROC涉及状态设置并依赖ErrMsg上报前的状态，可能有影响
+
+#### D. 第2层：GOTO宏替换
+
+| ErrMsg宏 | 纯Log宏 | 差异点 | 安全性 |
+|---------|---------|--------|--------|
+| `ERROR_GOTO_MSG_INNER(ERRCODE, LABEL, format, ...)` | `ERROR_GOTO(ERRCODE, LABEL, format, ...)` | 纯Log版会额外执行`ERROR = ERRCODE` | ⚠️ ERROR变量赋值新增 |
+| `ERROR_GOTO_MSG_INNER(ERRCODE, LABEL, format, ...)` | `COND_GOTO_ERROR(ERRCODE!=RT_ERROR_NONE, LABEL, ERRCODE, ERRCODE, format, ...)` | 纯Log版有ERROR赋值 | ✅ 安全（需补ERROR参数） |
+| `COND_GOTO_ERROR_MSG_AND_ASSIGN_INNER(COND, LABEL, ERROR, ERRCODE, format, ...)` | `COND_GOTO_ERROR(COND, LABEL, ERROR, ERRCODE, format, ...)` | 删除ErrMsg上报 | ✅ 安全 |
+| `NULL_PTR_GOTO_MSG_INNER(PTR, LABEL, ERROR, ERRCODE)` | `COND_GOTO_ERROR(PTR==nullptr, LABEL, ERROR, ERRCODE, "PTR is NULL!")` | Log内容变化 | ✅ 安全（Log内容可调整） |
+| `ERROR_GOTO_MSG_CALL(MODULE_TYPE, ERRCODE, LABEL, format, ...)` | `ERROR_GOTO(ERRCODE, LABEL, format, ...)` | 移除MODULE_TYPE，纯Log版有ERROR赋值 | ⚠️ 参数变化+新增ERROR赋值 |
+
+#### E. 第3层：模块调用专用替换
+
+| ErrMsg宏 | 纯Log宏 | 差异点 | 安全性 |
+|---------|---------|--------|--------|
+| `COND_RETURN_ERROR_MSG_CALL(MODULE_TYPE, COND, ERRCODE, format, ...)` | `COND_RETURN_ERROR(COND, ERRCODE, format, ...)` | 移除MODULE_TYPE | ✅ 安全 |
+| `ERROR_RETURN_MSG_CALL(MODULE_TYPE, ERRCODE, format, ...)` | `ERROR_RETURN(ERRCODE, format, ...)` | 移除MODULE_TYPE | ✅ 安全 |
+| `ERROR_GOTO_MSG_CALL(MODULE_TYPE, ERRCODE, LABEL, format, ...)` | `ERROR_GOTO(ERRCODE, LABEL, format, ...)` | 移除MODULE_TYPE，纯Log版有ERROR赋值 | ⚠️ 新增ERROR赋值 |
+| `COND_PROC_GOTO_MSG_CALL(MODULE_TYPE, COND, LABEL, PROC, format, ...)` | 无直接对应 | 需使用其他宏组合 | ⚠️ 需新组合 |
+
+#### F. 第3层：外部ErrMsg专用替换
+
+| ErrMsg宏 | 纯Log宏 | 差异点 | 安全性 |
+|---------|---------|--------|--------|
+| `COND_RETURN_AND_MSG_OUTER(COND, RTERRCODE, ERRCODE, ...)` | `COND_RETURN_ERROR(COND, RTERRCODE, format, ...)` | 移除ERRCODE，需补format | ⚠️ 需补format参数 |
+| `COND_RETURN_AND_MSG_OUTER_WITH_PARAM(COND, RTERRCODE, param, ...)` | `COND_RETURN_ERROR(COND, RTERRCODE, "Invalid param %s", param)` | 格式变化 | ⚠️ 需重写format |
+| `COND_GOTO_MSG_OUTER(COND, LABEL, ERROR, RTERRCODE, ERRCODE, ...)` | `COND_GOTO_ERROR(COND, LABEL, ERROR, RTERRCODE, format, ...)` | 移除ERRCODE，需补format | ⚠️ 需补format参数 |
+| `NULL_PTR_RETURN_MSG_OUTER(PTR, RET_CODE)` | `NULL_PTR_RETURN(PTR, RET_CODE)` | 删除ErrMsg上报（EE1004） | ✅ 安全 |
+
+---
+
+### 12.4 特殊替换场景汇总
+
+#### ⚠️ 需特别注意的替换（PROC执行顺序变化）
+
+| 原宏 | 目标宏 | 影响 | 建议 |
+|------|--------|------|------|
+| `COND_PROC_RETURN_ERROR` → `COND_PROC_RETURN_ERROR_MSG_INNER` | Log→PROC 变为 PROC→ErrMsg | PROC在Log前执行变为在ErrMsg前执行 | 确认PROC无状态依赖 |
+| `COND_PROC_RETURN_ERROR_MSG_INNER` → `COND_PROC_RETURN_ERROR` | PROC→ErrMsg 变为 Log→PROC | PROC在ErrMsg前执行变为在Log后执行 | 确认PROC无状态依赖 |
+
+#### ⚠️ 需特别注意的替换（ERROR赋值变化）
+
+| 原宏 | 目标宏 | 影响 | 建议 |
+|------|--------|------|------|
+| `ERROR_GOTO` → `ERROR_GOTO_MSG_INNER` | 有ERROR赋值 → 无ERROR赋值 | ERROR变量不再被赋值 | 确认ERROR是否需要赋值，或改用`COND_GOTO_ERROR_MSG_AND_ASSIGN_INNER` |
+| `ERROR_GOTO_MSG_INNER` → `ERROR_GOTO` | 无ERROR赋值 → 有ERROR赋值 | ERROR变量被额外赋值 | 确认是否影响后续逻辑 |
+
+#### ⚠️ 需特别注意的替换（参数变化）
+
+| 原宏 | 目标宏 | 影响 | 建议 |
+|------|--------|------|------|
+| `ERROR_GOTO(ERRCODE, LABEL, format, ...)` → `ERROR_GOTO_MSG_CALL(MODULE_TYPE, ERRCODE, LABEL, format, ...)` | 无MODULE_TYPE → 有MODULE_TYPE | 新增模块类型参数 | 指定正确的MODULE_TYPE |
+| `ERROR_GOTO_MSG_CALL(MODULE_TYPE, ERRCODE, LABEL, format, ...)` → `ERROR_GOTO(ERRCODE, LABEL, format, ...)` | 有MODULE_TYPE → 无MODULE_TYPE | 移除模块类型参数 | ✅ 直接移除 |
+
+---
+
+### 12.5 安全替换总结
+
+#### ✅ 可直接替换（无风险）
+
+| 类型 | 替换规则 |
+|------|---------|
+| **条件返回** | `COND_RETURN_ERROR` ↔ `COND_RETURN_ERROR_MSG_INNER` |
+| **错误返回** | `ERROR_RETURN` ↔ `ERROR_RETURN_MSG_INNER` |
+| **空指针返回** | `NULL_PTR_RETURN` ↔ `NULL_PTR_RETURN_MSG` |
+| **条件GOTO（带ERROR赋值）** | `COND_GOTO_ERROR` ↔ `COND_GOTO_ERROR_MSG_AND_ASSIGN_INNER` |
+| **基础日志** | `RT_LOG(RT_LOG_ERROR)` ↔ `RT_LOG_INNER_MSG(RT_LOG_ERROR)` |
+
+#### ⚠️ 需确认后替换（有风险）
+
+| 类型 | 替换规则 | 风险点 |
+|------|---------|--------|
+| **带PROC的条件返回** | `COND_PROC_RETURN_ERROR` ↔ `COND_PROC_RETURN_ERROR_MSG_INNER` | PROC执行顺序变化 |
+| **无ERROR赋值的GOTO** | `ERROR_GOTO` ↔ `ERROR_GOTO_MSG_INNER` | ERROR赋值变化 |
+| **模块调用GOTO** | `ERROR_GOTO` ↔ `ERROR_GOTO_MSG_CALL` | 参数变化+ERROR赋值变化 |
+| **EE1003专用** | `*_OUTER_MSG_INVALID_PARAM` ↔ `RT_LOG` | 格式参数完全不同 |
+
+---
+
+## 十三、使用建议
+
+### 13.1 宏选择指南
 
 | 场景 | 推荐宏 | 说明 |
 |------|--------|------|
@@ -1454,20 +1663,18 @@ Runtime中存在两种错误记录方式和三类错误码：
 | 需执行清理操作再上报ErrMsg | `COND_PROC_RETURN_ERROR_MSG_INNER` | 先PROC后ErrMsg |
 | 错误处理跳转到清理标签 | `ERROR_GOTO` 或 `ERROR_GOTO_MSG_INNER` | GOTO版本 |
 
-### 12.2 PROC执行顺序注意事项
+### 13.2 ErrMsg整改注意事项
 
-**重要：纯日志版与ErrMsg版的PROC执行顺序不同！**
+当进行ErrMsg整改时：
 
-| 宏类型 | PROC执行顺序 | 代码位置 |
-|--------|-------------|---------|
-| 纯日志版（`COND_PROC_RETURN_ERROR`） | Log → PROC → Return | base.hpp:381 |
-| ErrMsg版（`COND_PROC_RETURN_ERROR_MSG_INNER`） | PROC → ErrMsg → Return | error_message_manage.hpp:26 |
+1. **返回值不变**：新宏必须保持相同的返回值
+2. **GOTO目标不变**：涉及GOTO的宏，跳转标签不能改变
+3. **条件判断不变**：条件表达式必须一致
+4. **PROC执行顺序**：注意PROC在Log前后执行的区别，确认是否影响业务
+5. **ERROR赋值**：注意GOTO宏是否有ERROR变量赋值行为差异
+6. **Log内容一致性**：新Log内容应与原ErrMsg描述一致
 
-**场景分析：**
-- 如果PROC是资源释放（如`free(ptr)`），两种顺序均可
-- 如果PROC涉及状态设置或依赖顺序，需特别注意
-
-### 12.3 错误码选择指南
+### 13.3 错误码选择指南
 
 | 错误类型 | 错误码范围 | 使用场景 |
 |---------|-----------|---------|
@@ -1479,16 +1686,6 @@ Runtime中存在两种错误记录方式和三类错误码：
 | **EE1004** | 参数无效 | 指针为空 |
 | **EE1010** | 内存分配失败 | 申请内存失败 |
 | **WE0001** | 警告 | 非错误级别的警告 |
-
-### 12.4 ErrMsg整改注意事项
-
-当将ErrMsg上报改为纯Log时，需注意：
-
-1. **返回值不变**：新宏必须保持相同的返回值
-2. **GOTO目标不变**：涉及GOTO的宏，跳转标签不能改变
-3. **条件判断不变**：条件表达式必须一致
-4. **PROC执行顺序**：注意PROC在Log前后执行的区别
-5. **Log内容一致性**：新Log内容应与原ErrMsg描述一致
 
 ---
 
