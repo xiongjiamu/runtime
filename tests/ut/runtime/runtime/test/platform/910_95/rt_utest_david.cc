@@ -57,6 +57,7 @@
 #include "kernel.hpp"
 #include "cmo_task.h"
 #include "stream_task.h"
+#include "notify_task.h"
 #include "rt_unwrap.h"
 #undef protected
 #undef private
