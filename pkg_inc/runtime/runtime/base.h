@@ -804,6 +804,10 @@ RTS_API rtError_t rtStreamGetMode(rtStream_t const stm, uint64_t * const stmMode
 
 #define RT_PROCESS_SIGN_LENGTH (49)
 
+
+
+
+
 typedef enum tagRtDevDrvProcessType {
     RT_DEVDRV_PROCESS_CP1 = 0,   /* aicpu_scheduler */
     RT_DEVDRV_PROCESS_CP2,       /* custom_process */
