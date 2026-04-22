@@ -146,14 +146,13 @@ rtError_t CondStreamActive(const Stream* const activeStream, Stream* const stm, 
 
         error = StreamActiveTaskInit(tsk, activeStream);
         ERROR_GOTO_MSG_INNER(
-            error, ERROR_RECYCLE, "Active task init failed, stream_id=%d, task_id=%hu, retCode=%#x", streamId, tsk->id,
+            error, ERROR_RECYCLE, "init task failed, stream_id=%d, task_id=%hu, retCode=%#x", streamId, tsk->id,
             error);
     }
 
     error = curCtx->Device_()->SubmitTask(tsk, curCtx->TaskGenCallback_());
     ERROR_GOTO_MSG_INNER(
-        error, ERROR_RECYCLE, "Active task submit ActiveAicpuStreamTask or StreamActiveTask failed, retCode=%#x.",
-        error);
+        error, ERROR_RECYCLE, "submit task failed, stream_id=%d, task_id=%hu, retCode=%#x.", streamId, tsk->id, error);
 
     GET_THREAD_TASKID_AND_STREAMID(tsk, streamId);
     return error;
