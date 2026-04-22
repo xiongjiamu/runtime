@@ -19,10 +19,16 @@ rtError_t ApiErrorDecorator::StreamBeginCapture(Stream * const stm, const rtStre
     NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((mode >= RT_STREAM_CAPTURE_MODE_MAX) || (mode < RT_STREAM_CAPTURE_MODE_GLOBAL)), 
         RT_ERROR_INVALID_VALUE, mode, "[" + std::to_string(RT_STREAM_CAPTURE_MODE_GLOBAL) + ", " 
+<<<<<<< HEAD
         + std::to_string(RT_STREAM_CAPTURE_MODE_MAX) +")");
     COND_RETURN_AND_MSG_OUTER(!StreamFlagIsSupportCapture(stm->Flags()), RT_ERROR_STREAM_INVALID, ErrorCode::EE1011, __func__,
         StreamFlagsToString(stm->Flags()), "stream flag",
         "Stream " + std::to_string(stm->Id_()) + " does not support the ACL Graph"); 
+=======
+        + std::to_string(RT_STREAM_CAPTURE_MODE_MAX) +")");  
+    COND_RETURN_ERROR_MSG_INNER(!StreamFlagIsSupportCapture(stm->Flags()), RT_ERROR_STREAM_INVALID,
+        "stream flag does not support capture to model, flag=%u.", stm->Flags());
+>>>>>>> 49fc32ea... aclgraph support condition op
     COND_RETURN_ERROR_MSG_INNER((mdl != nullptr) && (mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL), RT_ERROR_INVALID_VALUE,
         "model does not a capture model, modelType=%d .", mdl->GetModelType());
 
@@ -32,6 +38,7 @@ rtError_t ApiErrorDecorator::StreamBeginCapture(Stream * const stm, const rtStre
 rtError_t ApiErrorDecorator::StreamEndCapture(Stream * const stm, Model ** const captureMdl)
 {  
     NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
+<<<<<<< HEAD
     COND_RETURN_AND_MSG_OUTER(!StreamFlagIsSupportCapture(stm->Flags()), RT_ERROR_STREAM_INVALID, ErrorCode::EE1011, __func__,
         StreamFlagsToString(stm->Flags()), "stream flag",
         "Stream " + std::to_string(stm->Id_()) + " does not support the ACL Graph");
@@ -40,6 +47,15 @@ rtError_t ApiErrorDecorator::StreamEndCapture(Stream * const stm, Model ** const
     rtError_t ret = impl_->StreamEndCapture(stm, &mdl);
     COND_PROC((ret != RT_ERROR_NONE), return ret;);
 
+=======
+    COND_RETURN_ERROR_MSG_INNER(!StreamFlagIsSupportCapture(stm->Flags()), RT_ERROR_STREAM_INVALID,
+        "stream flag does not support capture to model, flag=%u.", stm->Flags());
+
+    Model *mdl = nullptr;
+    rtError_t ret = impl_->StreamEndCapture(stm, &mdl);
+    COND_PROC((ret != RT_ERROR_NONE), return ret;);
+
+>>>>>>> 49fc32ea... aclgraph support condition op
     CaptureModel* captureModelTmp = dynamic_cast<CaptureModel*>(mdl);
     if (!captureModelTmp->IsSubCaptureModel()) {
         NULL_PTR_RETURN_MSG_OUTER(captureMdl, RT_ERROR_INVALID_VALUE);
@@ -122,7 +138,7 @@ rtError_t ApiErrorDecorator::StreamAddToModel(Stream * const stm, Model * const 
         StreamFlagsToString(stm->Flags()), "stream flag",
         "Stream " + std::to_string(stm->Id_()) + " does not support the ACL Graph");
 
-    COND_RETURN_ERROR_MSG_INNER(dynamic_cast<CaptureModel*>(captureMdl))->IsSubCaptureModel(), RT_ERROR_INVALID_VALUE,
+    COND_RETURN_ERROR_MSG_INNER((dynamic_cast<CaptureModel*>(captureMdl))->IsSubCaptureModel(), RT_ERROR_INVALID_VALUE,
         "sub model does not support stream to model, model_id=%u.", captureMdl->Id_());
 
     return impl_->StreamAddToModel(stm, captureMdl);
