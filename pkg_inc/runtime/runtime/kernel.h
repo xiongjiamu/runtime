@@ -413,6 +413,19 @@ typedef enum {
     RT_FUNCTION_ATTR_MAX,
 } rtFuncAttribute;
 
+typedef struct rtParamInfo {
+    uint32_t index;
+    uint32_t ordinal;
+    uint32_t offset;
+    uint32_t size;
+    uint16_t align;
+    uint16_t paramType;
+    uint32_t spaceIndex;
+    uint32_t spaceType;
+    uint32_t space;
+    uint32_t resv;
+} rtParamInfo_t;
+
 typedef enum {
     RT_KERNEL_ATTR_TYPE_AICORE = 0,
     RT_KERNEL_ATTR_TYPE_CUBE = 1,
@@ -1434,14 +1447,11 @@ RTS_API rtError_t rtCacheLastTaskOpInfo(const void * const infoPtr, const size_t
  */
 RTS_API rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue);
 
-/**
- * @ingroup rt_kernel
- * @brief set exception information callback handle to binHandle
- * @param [in] binHandle binary bin handle
- * @param [in] callback exception callback of binary bin handle
- * @param [in] userData exception userData of binary bin handle
- * @return RT_ERROR_NONE for ok
- */
+RTS_API rtError_t rtFunctionGetParamCount(rtFuncHandle funcHandle, size_t *paramCount);
+
+RTS_API rtError_t rtFunctionGetParamInfo(rtFuncHandle funcHandle, size_t paramIndex,
+                                         size_t *paramOffset, size_t *paramSize);
+
 RTS_API rtError_t rtBinarySetExceptionCallback(rtBinHandle binHandle, rtOpExceptionCallback callback, void *userData);
 
 /**
