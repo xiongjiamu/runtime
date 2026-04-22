@@ -6196,6 +6196,22 @@ rtError_t ApiErrorDecorator::FunctionGetBinary(const Kernel *const funcHandle, P
     return impl_->FunctionGetBinary(funcHandle, binHandle);
 }
 
+rtError_t ApiErrorDecorator::FunctionGetParamCount(rtFuncHandle funcHandle, size_t *paramCount)
+{
+    NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(paramCount, RT_ERROR_INVALID_VALUE);
+    return impl_->FunctionGetParamCount(funcHandle, paramCount);
+}
+
+rtError_t ApiErrorDecorator::FunctionGetParamInfo(rtFuncHandle funcHandle, size_t paramIndex,
+                                                   size_t *paramOffset, size_t *paramSize)
+{
+    NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_OUT_ERROR_MSG_CALL((paramOffset == nullptr) && (paramSize == nullptr),
+        RT_ERROR_INVALID_VALUE, "paramOffset and paramSize can not be nullptr at the same time.");
+    return impl_->FunctionGetParamInfo(funcHandle, paramIndex, paramOffset, paramSize);
+}
+
 rtError_t ApiErrorDecorator::MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle)
 {
     NULL_PTR_RETURN_MSG_OUTER(virPtr, RT_ERROR_INVALID_VALUE);

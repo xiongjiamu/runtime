@@ -296,6 +296,8 @@
     _(aclError, aclrtCacheLastTaskExtendInfo, (const char* const extendInfoPtr, const size_t infoSize), (extendInfoPtr, infoSize)) \
     _(aclError, aclrtGetFunctionAttribute, (aclrtFuncHandle funcHandle, aclrtFuncAttribute attrType, int64_t * attrValue), (funcHandle, attrType, attrValue)) \
     _(aclError, aclrtFunctionGetBinary, (const aclrtFuncHandle funcHandle, aclrtBinHandle *binHandle), (funcHandle, binHandle)) \
+    _(aclError, aclrtFunctionGetParamCount, (const aclrtFuncHandle funcHandle, size_t * paramCount), (funcHandle, paramCount)) \
+    _(aclError, aclrtFunctionGetParamInfo, (const aclrtFuncHandle funcHandle, size_t paramIndex, size_t * paramOffset, size_t * paramSize), (funcHandle, paramIndex, paramOffset, paramSize)) \
     _(aclError, aclrtIpcGetEventHandle, (aclrtEvent event, aclrtIpcEventHandle * handle), (event, handle)) \
     _(aclError, aclrtIpcOpenEventHandle, (aclrtIpcEventHandle handle, aclrtEvent * event), (handle, event)) \
     _(aclError, aclrtMemRetainAllocationHandle, (void* virPtr, aclrtDrvMemHandle * handle), (virPtr, handle)) \

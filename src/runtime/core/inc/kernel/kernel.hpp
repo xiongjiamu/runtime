@@ -398,6 +398,36 @@ public:
     {
         return schedMode_;
     }
+
+    ~Kernel()
+    {
+        DELETE_A(paramInfos_);
+    }
+
+    bool HasParamInfo() const
+    {
+        return hasParamInfo_;
+    }
+
+    uint32_t GetParamCount() const
+    {
+        return paramCount_;
+    }
+
+    rtError_t GetParamInfo(uint32_t paramIndex, uint32_t *paramOffset, uint32_t *paramSize) const
+    {
+        if (!hasParamInfo_ || (paramInfos_ == nullptr) || (paramIndex >= paramCount_)) {
+            return RT_ERROR_INVALID_VALUE;
+        }
+        if (paramOffset != nullptr) {
+            *paramOffset = paramInfos_[paramIndex].offset;
+        }
+        if (paramSize != nullptr) {
+            *paramSize = paramInfos_[paramIndex].size;
+        }
+        return RT_ERROR_NONE;
+    }
+
 private:
     Program *program_;
     uint32_t kernelType_;
@@ -433,8 +463,10 @@ private:
     uint32_t prefetchCnt2_;
     uint32_t schedMode_{static_cast<uint32_t>(RT_SCHEM_MODE_NORMAL)};
     KernelRegisterType kernelRegisterType_ = KernelRegisterType::RT_KERNEL_REG_TYPE_NON_CPU;
+    ElfParamInfo *paramInfos_ = nullptr;
+    uint32_t paramCount_ = 0U;
+    bool hasParamInfo_ = false;
 
-    // user for cpu Kernel
     std::string cpuOpType_;
     std::string cpuKernelSo_;
     std::string cpuFunctionName_;

@@ -759,6 +759,32 @@ aclError aclrtFunctionGetBinaryImpl(const aclrtFuncHandle funcHandle, aclrtBinHa
     return ACL_SUCCESS;
 }
 
+aclError aclrtFunctionGetParamCountImpl(const aclrtFuncHandle funcHandle, size_t *paramCount)
+{
+    ACL_LOG_INFO("start to execute aclrtFunctionGetParamCount");
+    const rtError_t rtErr = rtFunctionGetParamCount(funcHandle, paramCount);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("rtFunctionGetParamCount failed, runtime result = %d.", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    ACL_LOG_INFO("successfully execute aclrtFunctionGetParamCount, paramCount=%zu.", *paramCount);
+    return ACL_SUCCESS;
+}
+
+aclError aclrtFunctionGetParamInfoImpl(const aclrtFuncHandle funcHandle, size_t paramIndex,
+                                       size_t *paramOffset, size_t *paramSize)
+{
+    ACL_LOG_INFO("start to execute aclrtFunctionGetParamInfo, paramIndex=%zu.", paramIndex);
+    const rtError_t rtErr = rtFunctionGetParamInfo(funcHandle, paramIndex, paramOffset, paramSize);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("rtFunctionGetParamInfo failed, runtime result = %d.", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    ACL_LOG_INFO("successfully execute aclrtFunctionGetParamInfo, paramOffset=%zu, paramSize=%zu.",
+        *paramOffset, *paramSize);
+    return ACL_SUCCESS;
+}
+
 aclError aclmdlRITaskGetTypeImpl(aclmdlRITask task, aclmdlRITaskType *type)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRITaskGetType);

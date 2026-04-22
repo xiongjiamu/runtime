@@ -115,7 +115,9 @@ enum {
     FUNC_META_TYPE_AIV_TYPE_FLAG    = 12U,       // for simt, corresponding enum AivTypeFlag
     FUNCTION_META_TYPE_FUNCTION_ENTRY_INFO = 14U,
     FUNC_META_TYPE_BLOCK_DIM_INFO   = 15U,
-    FUNC_META_TYPE_SCHED_MODE_INFO   = 18U,
+    FUNC_META_TYPE_PARAM_SUMMARY    = 16U,
+    FUNC_META_TYPE_PARAM_INFO       = 17U,
+    FUNC_META_TYPE_SCHED_MODE_INFO  = 18U,
 };
 
 enum class AivTypeFlag : uint32_t {
@@ -201,6 +203,26 @@ struct ElfKernelSchedModeInfo {
     uint32_t schedMode;
 };
 
+struct ElfParamSummary {
+    ElfTlvHead head;
+    uint32_t paraNums;
+    uint64_t paramTotalSize;
+};
+
+struct ElfParamInfo {
+    ElfTlvHead head;
+    uint32_t index;
+    uint32_t ordinal;
+    uint32_t offset;
+    uint32_t size;
+    uint16_t align;
+    uint16_t paramType;
+    uint32_t spaceIndex;
+    uint32_t spaceType;
+    uint32_t space;
+    uint32_t resv;
+};
+
 struct ElfKernelInfo {
     uint32_t funcType;
     uint32_t crossCoreSync;
@@ -216,6 +238,10 @@ struct ElfKernelInfo {
     bool isSupportFuncEntry;
     uint8_t functionEntryFlag;
     uint32_t schedMode;
+    ElfParamInfo *paramInfos;
+    uint32_t paramCount;
+    uint64_t paramTotalSize;
+    bool hasParamInfo;
 };
 
 struct Elf_Internal_Ehdr {
@@ -318,24 +344,28 @@ struct Elf64_External_Dyn {
 };
 
 struct RtKernel final {
-    char_t *name;         // kernem name
-    int32_t offset;      //  The offset of current kernel in object
-    int32_t length;      //  The length of current kernel
-    void *stubAddr;  //  The address of stub function of current kernel
-    uint32_t funcType;  // The function type of kernel
-    uint32_t crossCoreSync;  // cross core sync
+    char_t *name;         // kernel name
+    int32_t offset;       // The offset of current kernel in object
+    int32_t length;       // The length of current kernel
+    void *stubAddr;       // The address of stub function of current kernel
+    uint32_t funcType;    // The function type of kernel
+    uint32_t crossCoreSync; // cross core sync
     uint32_t  taskRation; // The taskRation of aic : aiv
     const void *dfxAddr;
     uint16_t dfxSize;
-    uint8_t reserved; // 填补空间以保持四字节对齐
+    uint8_t reserved;     // 填补空间以保持四字节对齐
     uint32_t kernelVfType;
     uint32_t shareMemSize;
     int32_t elfDataFlag;
     uint16_t userArgsNum;
     uint32_t minStackSize;
-    uint64_t functionEntry;         // the same as tiling key
+    uint64_t functionEntry; // the same as tiling key
     KernelFunctionEntryType funcEntryType;
     uint32_t schedMode;
+    ElfParamInfo *paramInfos;
+    uint32_t paramCount;
+    uint64_t paramTotalSize;
+    bool hasParamInfo;
 };
 
 struct rtKernelContent {
