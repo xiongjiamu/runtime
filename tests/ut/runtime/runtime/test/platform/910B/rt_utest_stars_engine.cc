@@ -51,6 +51,14 @@ namespace {
 constexpr uint32_t TS_SDMA_STATUS_DDRC_ERROR = 0x8U;
 constexpr uint32_t TS_SDMA_STATUS_LINK_ERROR = 0x9U;
 constexpr uint32_t TS_SDMA_STATUS_POISON_ERROR = 0xAU;
+
+static rtError_t StubReadFaultEventForAddRasEventId(int32_t deviceId, uint32_t timeout,
+    const rtDmsEventFilter *filter, rtDmsFaultEvent *dmsEvent)
+{
+    dmsEvent->deviceId = 0;
+    dmsEvent->eventId = filter->eventId;
+    return RT_ERROR_NONE;
+}
 } // namespace
 
 void ReportErrorInfoForModelExecuteTask(TaskInfo * const taskInfo, const uint32_t devId);
@@ -1801,5 +1809,30 @@ TEST_F(CloudV2StarsEngineTest, MonitorForWatchDog_02)
     EXPECT_EQ(error, RT_ERROR_TASK_MONITOR);
     engine.MonitorForWatchDog(device_);
     delete errorProc;
+}
+
+TEST_F(CloudV2StarsEngineTest, ReportUBRasProc_RemoveRasEventId_Success)
+{
+    rtDmsEventFilter filter;
+    rtDmsFaultEvent dmsEvent;
+    dmsEvent.deviceId = 0;
+    
+    MOCKER(NpuDriver::ReadFaultEvent).stubs().will(returnValue(RT_ERROR_DRV_NO_RESOURCES));
+    MOCKER_CPP_VIRTUAL(device_, &Device::RemoveRasEventId).stubs();
+    
+    Runtime::Instance()->ReportUBRasProc();
+    
+    GlobalMockObject::verify();
+}
+
+TEST_F(CloudV2StarsEngineTest, ReportUBRasProc_AddRasEventId_Success)
+{
+    MOCKER(NpuDriver::ReadFaultEvent).stubs().will(invoke(StubReadFaultEventForAddRasEventId));
+    MOCKER_CPP_VIRTUAL(device_, &Device::IsDeviceRelease).stubs().will(returnValue(false));
+    MOCKER_CPP_VIRTUAL(device_, &Device::AddRasEventId).stubs();
+    
+    Runtime::Instance()->ReportUBRasProc();
+    
+    GlobalMockObject::verify();
 }
 

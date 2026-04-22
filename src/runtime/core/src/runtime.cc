@@ -5727,10 +5727,10 @@ void Runtime::ReportRasRun(void)
             static_cast<int32_t>(GetChipType()));
         return;
     }
-
     GlobalStateManager::GetInstance().IncBackgroundThreadCount(__func__);
     while (hbmRasThreadRunFlag_ && !isExiting_ && threadGuard_->GetMonitorStatus()) {
         GlobalStateManager::GetInstance().BackgroundThreadWaitIfLocked(__func__);
+        ReportUBRasProc();
         if ((hbmRasProcFlag_ != HBM_RAS_END) && (hbmRasProcFlag_ != HBM_RAS_NOT_SUPPORT)) {
             ReportHBMRasProc();
         }
@@ -5741,6 +5741,40 @@ void Runtime::ReportRasRun(void)
     }
     GlobalStateManager::GetInstance().DecBackgroundThreadCount(__func__);
     RT_LOG(RT_LOG_EVENT, "Report ras thread exits normally!");
+}
+
+static uint32_t GetRasCode(const rtDmsFaultEvent& event)
+{
+    uint32_t rasCode = 0;
+    rasCode |= static_cast<uint32_t>(event.rasCode[0]) << 24;
+    rasCode |= static_cast<uint32_t>(event.rasCode[1]) << 16;
+    rasCode |= static_cast<uint32_t>(event.rasCode[2]) << 8;
+    rasCode |= static_cast<uint32_t>(event.rasCode[3]);
+    return rasCode;
+}
+
+void Runtime::ReportUBRasProc()
+{
+    std::vector<uint32_t> eventIds = {UB_POISON_ERROR_EVENT_ID};
+    for (const auto& eventId : eventIds) {
+        rtDmsEventFilter filter;
+        filter.filterFlag = static_cast<uint64_t>(RT_DSM_EVENT_FILTER_FLAG_PID) |
+                            static_cast<uint64_t>(RT_DSM_EVENT_FILTER_FLAG_EVENT_ID);
+        filter.eventId = eventId;
+        rtDmsFaultEvent dmsEvent;
+        rtError_t error = NpuDriver::ReadFaultEvent(-1, READ_FAULT_EVENT_TIMEOUT, &filter, &dmsEvent);
+        if (error == RT_ERROR_NONE && dmsEvent.eventId == filter.eventId) {
+            Device* dev = GetDevice(dmsEvent.deviceId, 0U);
+            if (dev != nullptr && !dev->IsDeviceRelease()) {
+                dev->AddRasEventId(dmsEvent.eventId, GetRasCode(dmsEvent));
+            }
+        } else {
+            Device* dev = GetDevice(dmsEvent.deviceId, 0U);
+            if (dev != nullptr && !dev->IsDeviceRelease()) {
+                dev->RemoveRasEventId(filter.eventId);
+            }
+        }
+    }
 }
 
 void Runtime::ProcHBMRas(const uint32_t devId)
