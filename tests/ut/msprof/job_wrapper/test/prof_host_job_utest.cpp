@@ -547,9 +547,9 @@ TEST_F(JOB_WRAPPER_PROF_HOST_CCA_MS_JOB_TEST, Init) {
     collectionJobCfg_->comParams->params->hostProfiling = true;
     EXPECT_EQ(PROFILING_NOTSUPPORT, profHostCcaMsJob->Init(collectionJobCfg_));
 
-    collectionJobCfg_->comParams->params->host_cpu_profiling = "off";
+    collectionJobCfg_->comParams->params->host_platform_profiling = "off";
     EXPECT_EQ(PROFILING_FAILED, profHostCcaMsJob->Init(collectionJobCfg_));
-    collectionJobCfg_->comParams->params->host_cpu_profiling = "on";
+    collectionJobCfg_->comParams->params->host_platform_profiling = "on";
     EXPECT_EQ(PROFILING_SUCCESS, profHostCcaMsJob->Init(collectionJobCfg_));
 }
 
