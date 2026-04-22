@@ -353,6 +353,7 @@ static void PrintRasEvents(const Device * const dev, const rtDmsFaultEvent * con
 
 void CheckAndPrintRasInfo(const Device * const dev)
 {
+    RT_LOG(RT_LOG_INFO, "AAAAA enter CheckAndPrintRasInfo");
     if (dev == nullptr) {
         return;
     }
@@ -361,6 +362,7 @@ void CheckAndPrintRasInfo(const Device * const dev)
     const uint32_t queryIntervalMs = 10U;
 
     for (uint32_t queryCount = 0U; queryCount < maxQueryCount; ++queryCount) {
+        RT_LOG(RT_LOG_INFO, "AAAAA enter CheckAndPrintRasInfo, queryCount=%d", queryCount);
         constexpr uint32_t maxFaultNum = 128U;
         rtDmsFaultEvent *faultEventInfo = new (std::nothrow)rtDmsFaultEvent[maxFaultNum];
         if (faultEventInfo == nullptr) {
@@ -372,9 +374,11 @@ void CheckAndPrintRasInfo(const Device * const dev)
         ScopeGuard faultEventInfoRelease(releaseFunc);
         uint32_t eventCount = 0U;
         rtError_t error = GetDeviceFaultEvents(dev->Id_(), faultEventInfo, eventCount, maxFaultNum);
+        RT_LOG(RT_LOG_INFO, "AAAAA enter CheckAndPrintRasInfo, queryCount=%d, eventCount=%d, error=%d", queryCount, eventCount, error);
         if (error == RT_ERROR_NONE) {
             PrintRasEvents(dev, faultEventInfo, eventCount);
         }
+
         (void)mmSleep(queryIntervalMs);
     }
 }
@@ -484,6 +488,8 @@ static void AixLinkErrProc(const Device * const dev, const StarsDeviceErrorInfo 
 
 static void SetDeviceFaultTypeByAixErrClass(const Device * const dev, const StarsDeviceErrorInfo * const info, TaskInfo *errTaskPtr)
 {
+    // CheckAndPrintRasInfo(dev); //test
+ 	RtPtrToUnConstPtr<StarsDeviceErrorInfo *>(info)->u.coreErrorInfo.comm.flag = static_cast<uint8_t>(AixErrClass::AIX_MTE_POISON_ERROR);
     switch (static_cast<AixErrClass>(info->u.coreErrorInfo.comm.flag)) {
         case AixErrClass::AIX_MTE_POISON_ERROR: {
             bool hasSpecialErrorCode = false;
