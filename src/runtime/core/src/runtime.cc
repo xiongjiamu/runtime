@@ -5811,6 +5811,7 @@ void Runtime::ReportHBMRasProc(void)
 
 void Runtime::ReportUBMemRasProc(void)
 {
+    RT_LOG(RT_LOG_INFO, "AAAAA enter ReportUBMemRasProc");
     constexpr uint32_t maxFaultNum = 128U;
     rtDmsFaultEvent *faultEventInfo = new (std::nothrow)rtDmsFaultEvent[maxFaultNum];
     COND_RETURN_VOID((faultEventInfo == nullptr), "new rtDmsFaultEvent failed.");
@@ -5828,16 +5829,21 @@ void Runtime::ReportUBMemRasProc(void)
         if (error != RT_ERROR_NONE) {
             continue;
         }
+        // test code
+        ContextManage::SetGlobalFailureErr(0, RT_ERROR_L3_PORT_ERROR);
+        ContextManage::DeviceSetFaultTypeNoCoverage(0, DeviceFaultType::L3_PORT_ERROR);
+        RT_LOG(RT_LOG_INFO, "AAAAA set fault L3_PORT_ERROR, event count=%u.", eventCount);
+        // test code
         for (uint32_t faultIndex = 0U; faultIndex < eventCount; faultIndex++) {
             if (faultEventInfo[faultIndex].eventId == UB_MEM_NETWORK_EXCEPTION_EVENT_ID) {
                 ContextManage::SetGlobalFailureErr(devId, RT_ERROR_L3_PORT_ERROR);
                 ContextManage::DeviceSetFaultTypeNoCoverage(devId, DeviceFaultType::L3_PORT_ERROR);
-                RT_LOG(RT_LOG_EVENT, "set fault type for ub mem, device id=%u, event id=0x%x.",
+                RT_LOG(RT_LOG_INFO, "set fault type for ub mem, device id=%u, event id=0x%x.",
                     devId, faultEventInfo[faultIndex].eventId);
                 break;
             }
-        }
-    }
+        }   
+    } 
 }
 
 void Runtime::ReportPageFaultProc(void)
