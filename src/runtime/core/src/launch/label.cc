@@ -62,15 +62,15 @@ rtError_t LabelAllocator::LabelIdAlloc(uint16_t &idAlloc)
 rtError_t LabelAllocator::LabelIdFree(const uint16_t idFree)
 {
     if (idFree >= labelMaxNum_) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Invalid label id, label range is [0,%hu), current id=%hu!",
-            labelMaxNum_, idFree);
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Value %hu for parameter idFree is invalid. Expected value: [0, %hu).",
+            idFree, labelMaxNum_);
         return RT_ERROR_LABEL_ID;
     }
 
     mutex_.lock();
     if (labelIds_[idFree] == static_cast<uint16_t>(LABEL_FREE)) {
         mutex_.unlock();
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Repeat free label id=%hu", idFree);
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Label ID %u is released repeatedly.", idFree);
         return RT_ERROR_LABEL_FREE;
     }
     labelIds_[idFree] = static_cast<uint16_t>(LABEL_FREE);
@@ -192,7 +192,8 @@ ERROR_RECYCLE:
 
 rtError_t Label::SetStream(Stream * const stm)
 {
-    COND_RETURN_ERROR_MSG_INNER(stream_ != nullptr, RT_ERROR_LABEL_STREAM, "Create label failed, already create!");
+    COND_RETURN_ERROR_MSG_INNER(stream_ != nullptr, RT_ERROR_LABEL_STREAM,
+        "The current label has been set to another stream, label_id=%u, stream_id=%d.", Id_(), stream_->Id_());
 
     stream_ = stm;
     return RT_ERROR_NONE;
@@ -286,7 +287,7 @@ ERROR_RECYCLE:
 rtError_t Label::SetLabelDevAddr(void * const addr)
 {
     COND_RETURN_ERROR_MSG_INNER(devDstAddr_ != nullptr, RT_ERROR_SAME_LABELS_IN_SWITCH,
-        "Label addr repeat setting, maybe have same labels in switch task.");
+        "Label address is set repeatedly.");
     devDstAddr_ = addr;
     return RT_ERROR_NONE;
 }

@@ -221,7 +221,7 @@ rtError_t Model::AicpuModelDestroy()
     (void)taskGuard.release();
     error = defaultStream->Synchronize();
     if (error != RT_ERROR_NONE) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Fail to synchronize stream, model_id=%d, stream_id=%d, retCode=%#x!", id_,
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Stream synchronize failed, model_id=%d, stream_id=%d, retCode=%#x.", id_,
                          defaultStream->Id_(), static_cast<uint32_t>(error));
     }
     return error;
@@ -410,19 +410,20 @@ rtError_t Model::ModelBindTaskSubmit(Stream * const execStream, Stream * const s
         (flag == static_cast<uint32_t>(RT_HEAD_STREAM)) ? RT_MODEL_HEAD_STREAM : RT_MODEL_WAIT_ACTIVE_STREAM;
     maintainceTask = execStream->AllocTask(&submitTask, TS_TASK_TYPE_MODEL_MAINTAINCE, errorReason);
     COND_PROC_RETURN_ERROR_MSG_INNER(maintainceTask == nullptr, errorReason, streams_.remove(streamIn);,
-        "Check param failed, maintainceTask can not be null.");
+        "Failed to allocate maintenance task, stream_id=%d.", streamIn->Id_());
     rtError_t error = ModelMaintainceTaskInit(maintainceTask, MMT_STREAM_ADD, this, streamIn, streamType, 0U);
     if (error != RT_ERROR_NONE) {
         (void)devTaskFactory->Recycle(maintainceTask);
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "ModelMaintainceTaskInit failed, stream_id=%d, model_id=%d!",
-            streamIn->Id_(), id_);
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to init model maintenance task, stream_id=%d, model_id=%d, retCode=%#x.",
+            streamIn->Id_(), id_, error);
         return error;
     }
 
     error = dev->SubmitTask(maintainceTask);
     if (error != RT_ERROR_NONE) {
         (void)devTaskFactory->Recycle(maintainceTask);
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Stream bind failed, stream_id=%d, model_id=%d!", streamIn->Id_(), id_);
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to submit model maintenance task, stream_id=%d, model_id=%d, retCode=%#x.",
+            streamIn->Id_(), id_, error);
         return error;
     }
     return error;
@@ -441,7 +442,8 @@ rtError_t Model::EnterBindStream(Stream * const streamIn, const uint32_t flag)
         } else {
             Stream * const execStream = context_->DefaultStream_();
             error = ModelBindTaskSubmit(execStream, streamIn, flag);
-            ERROR_RETURN_MSG_INNER(error, "ModelBindTaskSubmit failed, modelId=%u.", Id_());
+            ERROR_RETURN_MSG_INNER(error, "Failed to submit model bind task, model_id=%u, stream_id=%d, retCode=%#x.",
+                Id_(), streamIn->Id_(), error);
             error = execStream->Synchronize();
         }
         if (error != RT_ERROR_NONE) {
@@ -457,7 +459,8 @@ rtError_t Model::EnterBindStream(Stream * const streamIn, const uint32_t flag)
     } else {
         Stream * const execStream = streamIn;
         rtError_t error = ModelBindTaskSubmit(execStream, streamIn, flag);
-        ERROR_RETURN_MSG_INNER(error, "ModelBindTaskSubmit failed, modelId=%u.", Id_());
+        ERROR_RETURN_MSG_INNER(error, "Failed to submit model bind task, model_id=%u, stream_id=%d, retCode=%#x.",
+            Id_(), streamIn->Id_(), error);
 
         streamIn->SetModel(this);
         streamIn->SetBindFlag(true); // set bind flag for alloc task resource;
@@ -532,7 +535,8 @@ rtError_t Model::ModelUnBindTaskSubmit(Stream * const streamIn, const bool force
     } else {
         syncRet = streamIn->Synchronize();
     }
-    COND_RETURN_ERROR_MSG_INNER(syncRet != RT_ERROR_NONE, syncRet, "ModelWaitForTask failed.");
+    COND_RETURN_ERROR_MSG_INNER(syncRet != RT_ERROR_NONE, syncRet, 
+        "Failed to wait for all tasks in the stream to complete, stream_id=%d.", streamIn->Id_());
     streams_.remove(streamIn);
 
     if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
@@ -551,7 +555,8 @@ rtError_t Model::ModelUnBindTaskSubmit(Stream * const streamIn, const bool force
     if ((!force) && (error != RT_ERROR_NONE)) {
         (void)devTaskFactory->Recycle(maintainceTask);
         streams_.push_front(streamIn);
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Stream unbind failed, streamId=%d, modelId=%d!", streamIn->Id_(), id_);
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to submit model maintenance task, stream_id=%d, model_id=%d, retCode=%#x.",
+            streamIn->Id_(), id_, error);
         return error;
     }
     error = (context_->DefaultStream_())->Synchronize();
@@ -572,8 +577,8 @@ rtError_t Model::UnbindStream(Stream * const streamIn, const bool force)
     streamIn->SetLatestModlId(id_);
     COND_RETURN_ERROR_MSG_INNER(streamIn->GetModelNum() == 0 || (streamIn->Model_()->Id_() != static_cast<uint32_t>(id_)),
                                 RT_ERROR_STREAM_MODEL,
-                                "Stream unbind failed, stream is not bound with specified model, stream_id=%d, "
-                                "specified model_id=%d!", streamId, id_);
+                                "Failed to unbind the stream from the model. The specified stream is not bound to the current model. "
+                                "stream_id=%d, specified model_id=%d.", streamId, id_);
 
     /* AICPU streamIn no need sent to TS */
     if ((streamIn->Flags() & RT_STREAM_AICPU) != 0U) {
@@ -585,7 +590,7 @@ rtError_t Model::UnbindStream(Stream * const streamIn, const bool force)
 
     rtError_t error = ModelUnBindTaskSubmit(streamIn, force);
     ERROR_RETURN_MSG_INNER(
-        error, "Stream unbind failed, stream_id=%d, retCode=%#x!", streamId, static_cast<uint32_t>(error));
+        error, "Failed to unbind the stream from the model, stream_id=%d, retCode=%#x.", streamId, static_cast<uint32_t>(error));
 
     streamIn->DelModel(this);
     streamIn->SetBindFlag(false);
@@ -630,8 +635,8 @@ rtError_t Model::DelStream(Stream * const streamIn)
     streamIn->SetLatestModlId(id_);
     COND_RETURN_ERROR_MSG_INNER(streamIn->GetModelNum() == 0 || (streamIn->Model_()->Id_() != static_cast<uint32_t>(id_)),
                                 RT_ERROR_STREAM_MODEL,
-                                "Stream unbind failed, stream is not bound with specified model, stream_id=%d, "
-                                "specified model_id=%d!", streamId, id_);
+                                "Failed to unbind the stream from the model. The specified stream is not bound to the current model. "
+                                "stream_id=%d, specified model_id=%d.", streamId, id_);
 
     /* AICPU streamIn no need sent to TS */
     if ((streamIn->Flags() & RT_STREAM_AICPU) != 0U) {
@@ -654,13 +659,12 @@ rtError_t Model::BindSqPerStream(Stream * const streamIn, const uint32_t flag)
 {
     Stream *execStream = context_->GetCtrlSQStream();
     rtError_t error = ModelBindTaskSubmit(execStream, streamIn, flag);
-    ERROR_RETURN_MSG_INNER(error, "ModelBindTaskSubmit failed, model_id=%d, stream_id=%d, sq_id=%u.",
+    ERROR_RETURN_MSG_INNER(error, "Failed to submit model bind task, model_id=%d, stream_id=%d, sq_id=%u.",
         id_, streamIn->Id_(), streamIn->GetSqId());
 
     error = execStream->Synchronize();
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "model bind sq failed, "
-        "model_id=%d, stream_id=%d, sq_id=%u, default stream sync error, retCode=%#x!",
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
+        "Stream synchronize failed, model_id=%d, stream_id=%d, sq_id=%u, retCode=%#x.",
         id_, streamIn->Id_(), streamIn->GetSqId(), static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
@@ -678,7 +682,9 @@ rtError_t Model::UnBindSqPerStream(Stream * const streamIn)
     }
 
     const rtError_t syncRet = streamIn->Synchronize();
-    COND_RETURN_ERROR_MSG_INNER(syncRet != RT_ERROR_NONE, syncRet, "Synchronize failed.");
+    COND_RETURN_ERROR_MSG_INNER(syncRet != RT_ERROR_NONE, syncRet,
+        "Stream Synchronize failed, model_id=%d, stream_id=%d, sq_id=%u, retCode=%#x!",
+        id_, streamIn->Id_(), streamIn->GetSqId(), static_cast<uint32_t>(error));
     Stream *execStream = context_->GetCtrlSQStream();
     TaskFactory * const devTaskFactory = context_->Device_()->GetTaskFactory();
     TaskInfo submitTask = {};
@@ -689,12 +695,13 @@ rtError_t Model::UnBindSqPerStream(Stream * const streamIn)
     (void)ModelMaintainceTaskInit(maintainceTask, MMT_STREAM_DEL, this, streamIn, RT_MODEL_HEAD_STREAM, 0U);
 
     rtError_t error = context_->Device_()->SubmitTask(maintainceTask);
-    COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, (void)devTaskFactory->Recycle(maintainceTask),
-        "model unbind sq failed, model_id=%d, stream_id=%d, sq_id=%u.",
+    COND_PROC_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, (void)devTaskFactory->Recycle(maintainceTask),
+        "Failed to submit task, model_id=%d, stream_id=%d, sq_id=%u.",
         id_, streamIn->Id_(), streamIn->GetSqId());
 
     error = execStream->Synchronize();
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "model_id=%d, stream_id=%d, sq_id=%u, retCode=%#x!",
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
+        "Stream Synchronize failed, model_id=%d, stream_id=%d, sq_id=%u, retCode=%#x!",
         id_, streamIn->Id_(), streamIn->GetSqId(), static_cast<uint32_t>(error));
 
     return error;
@@ -827,7 +834,8 @@ rtError_t Model::SendAicpuModelLoadMsg(Stream *stream) const
     rtError_t error = stream->Device_()->SubmitTask(aicpuTask);
     if (error != RT_ERROR_NONE) {
         (void)stream->Device_()->GetTaskFactory()->Recycle(aicpuTask);
-        RT_LOG(RT_LOG_ERROR, "Failed to submit aicpu model load task, model_id=%d, retCode=%#x!", id_, static_cast<uint32_t>(error));
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to submit aicpu model load task, model_id=%d, retCode=%#x!",
+            id_, static_cast<uint32_t>(error));
     }
     return error;
 }
@@ -840,16 +848,16 @@ rtError_t Model::LoadCompleteByStreamPrep(Stream * &stream)
     Device * const dev = context_->Device_();
     if (isNeedLoadAicpuModel) {
         COND_RETURN_ERROR_MSG_INNER(endGraphNum_ != 1U, RT_ERROR_MODEL_ENDGRAPH,
-            "End graph num(%u) must be equal to 1", endGraphNum_);
+            "Value %u for endGraphNum is invalid. Expect value: 1.", endGraphNum_);
         error = context_->StreamCreate(static_cast<uint32_t>(RT_STREAM_PRIORITY_DEFAULT), 0U, &stream);
-        ERROR_RETURN_MSG_INNER(error, "Fail to create model load stream, retCode=%#x!", static_cast<uint32_t>(error));
+        ERROR_RETURN_MSG_INNER(error, "Failed to create model load stream, retCode=%#x!", static_cast<uint32_t>(error));
         RT_LOG(RT_LOG_DEBUG, "create a aicpu stream for model load, model_id=%u, stream_id=%d.", Id_(), stream->Id_());
     } else if(dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        COND_RETURN_ERROR_MSG_INNER(streams_.empty(), RT_ERROR_MODEL_STREAM, "There is no stream of the model");
+        COND_RETURN_ERROR_MSG_INNER(streams_.empty(), RT_ERROR_MODEL_STREAM, "The model does not contain any stream.");
         stream = context_->GetCtrlSQStream();
         RT_LOG(RT_LOG_DEBUG, "use ctrl sq for model load");
     } else {
-        COND_RETURN_ERROR_MSG_INNER(streams_.empty(), RT_ERROR_MODEL_STREAM, "There is no stream of the model");
+        COND_RETURN_ERROR_MSG_INNER(streams_.empty(), RT_ERROR_MODEL_STREAM, "The model does not contain any stream.");
         stream = context_->DefaultStream_();
         RT_LOG(RT_LOG_DEBUG, "use default stream for model load");
     }
@@ -928,7 +936,7 @@ rtError_t Model::LoadCompleteByStream(void)
     Stream *stream = nullptr;
     rtError_t syncError = RT_ERROR_NONE;
     rtError_t error = LoadCompleteByStreamPrep(stream);
-    ERROR_RETURN_MSG_INNER(error, "LoadCompleteByStreamPrep failed, retCode=%#x!",
+    ERROR_RETURN_MSG_INNER(error, "Preprocess of load completion failed, retCode=%#x!",
         static_cast<uint32_t>(error));
     /* Mini should notify TS model load success for benchmarks,
     and decoupling model load with NPU power for lite */
@@ -988,7 +996,7 @@ rtError_t Model::LoadCompleteByStream(void)
         ERROR_RETURN_MSG_INNER(error, "SendAicpuModelLoadMsg failed, retCode=%#x!", static_cast<uint32_t>(error));
     }
     error = LoadCompleteByStreamPostp(stream);
-    ERROR_RETURN_MSG_INNER(error, "LoadCompleteByStreamPostp failed, retCode=%#x!",
+    ERROR_RETURN_MSG_INNER(error, "Postprocess of load completion failed, retCode=%#x!",
         static_cast<uint32_t>(error));
 
     return error;
@@ -1010,7 +1018,7 @@ rtError_t Model::SynchronizeExecute(Stream * const stm, int32_t timeout)
     const mmTimespec timeBegin = mmGetTickCount();
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     COND_RETURN_ERROR_MSG_INNER(stm->Context_() != context_, RT_ERROR_STREAM_CONTEXT,
-        "stream is not in current ctx, stream_id=%u.", stm->Id_());
+        "Stream does not belong to the current context, stream_id=%u.", stm->Id_());
     rtError_t error = RT_ERROR_NONE;
     const uint32_t executeType = ModelExecuteType();
     RT_LOG(RT_LOG_DEBUG, "sync execute stream, model execute type=%u, model_id=%u, stream_id=%d.",
@@ -1189,7 +1197,7 @@ rtError_t Model::GetStreamToAsyncExecute(Stream *stm)
     }
 
     error = SubmitExecuteTask(stm);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RELEASE, "Failed to submit execute task, stream_id=%d.", stm->Id_());
+    ERROR_GOTO_MSG_INNER(error, ERROR_RELEASE, "Failed to submit execution task, stream_id=%d.", stm->Id_());
 
     if ((dev->IsStarsPlatform()) && (GetModelExecutorType() != EXECUTOR_AICPU)) {
         if (modelType_ == RT_MODEL_CAPTURE_MODEL) {
@@ -1233,7 +1241,7 @@ rtError_t Model::Execute(Stream * const stm, int32_t timeout)
     Stream *curStm = stm;
 
     COND_RETURN_ERROR_MSG_INNER((curStm != nullptr) && (curStm->Context_() != context_),
-        RT_ERROR_STREAM_CONTEXT, "Stream is not in current ctx!");
+        RT_ERROR_STREAM_CONTEXT, "Stream does not belong to the current context, stream_id=%u.", stm->Id_());
 
     COND_RETURN_ERROR((GetModelExecutorType() == EXECUTOR_AICPU) && (queueInfo_.size() > 0UL),
                       RT_ERROR_MODEL_EXE_FAILED, "Repeated AICPU model execution!");
@@ -1281,7 +1289,7 @@ rtError_t Model::AiCpuModelSyncExecute()
 
     SetExeStream(stm);
     error = SubmitExecuteTask(stm);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RELEASE, "Failed to submit execute task, stream_id=%d.", stm->Id_());
+    ERROR_GOTO_MSG_INNER(error, ERROR_RELEASE, "Failed to submit execution task, stream_id=%d.", stm->Id_());
 
     if (isDelTmpStream) {
         error = context_->StreamDestroy(stm);
@@ -1324,7 +1332,7 @@ rtError_t Model::ExecuteSync(int32_t timeout)
     SetExeStream(executeStream);
     error = SynchronizeExecute(executeStream, timeout);
     if (error != RT_ERROR_NONE) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Model synchronize execute failed, model_id=%d, timeout=%dms!", id_, timeout);
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to execute model synchronously, model_id=%d, timeout=%dms.", id_, timeout);
     }
     Device* const dev = context_->Device_();
     const uint64_t time1 = GetTimeInterval(timeBegin);
@@ -1340,7 +1348,7 @@ rtError_t Model::ExecuteAsync(Stream * const stm)
     rtError_t error = RT_ERROR_NONE;
     Stream *curStm = stm;
     COND_RETURN_ERROR_MSG_INNER((curStm != nullptr) && (curStm->Context_() != context_),
-        RT_ERROR_STREAM_CONTEXT, "Stream is not in current ctx!");
+        RT_ERROR_STREAM_CONTEXT, "Stream does not belong to the current context, stream_id=%u.", stm->Id_());
     COND_RETURN_WARN(GetModelExecutorType() == EXECUTOR_AICPU, 
         RT_ERROR_FEATURE_NOT_SUPPORT, "feature does not support!");
 
@@ -1567,7 +1575,7 @@ rtError_t Model::PacketAicpuModelInfo()
     if (infoAicpuModel.streamInfoNum > 0U) {
         error = PacketAllStreamInfo(&infoAicpuModel);
         if (error != RT_ERROR_NONE) {
-            RT_LOG_INNER_MSG(RT_LOG_ERROR, "Packet all stream info, modelId=%d, deviceId=%u, retCode=%#x!",
+            RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to pack all stream info, modelId=%d, deviceId=%u, retCode=%#x!",
                 id_, dev->Id_(), static_cast<uint32_t>(error));
             return error;
         }
@@ -1673,7 +1681,7 @@ rtError_t Model::ModelAbort()
         RT_LOG(RT_LOG_DEBUG, "Submit abort task to ts");
         if (!dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_ABORT_USE_DEFAULT_STREAM)) {
             error = context_->StreamCreate(static_cast<uint32_t>(RT_STREAM_PRIORITY_DEFAULT), 0U, &streamObj);
-            ERROR_RETURN_MSG_INNER(error, "Fail to create model abort stream, retCode=%#x!",
+            ERROR_RETURN_MSG_INNER(error, "Failed to create model abort stream, retCode=%#x!",
                                    static_cast<uint32_t>(error));
         } else if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
             dev->GetCtrlSQ().SendModelAbortMsg(this);
@@ -1707,11 +1715,11 @@ rtError_t Model::ModelAbort()
     }
 
     error = context_->StreamCreate(static_cast<uint32_t>(RT_STREAM_PRIORITY_DEFAULT), 0U, &streamObj);
-    ERROR_RETURN_MSG_INNER(error, "Abort model, fail to create stream, retCode=%#x!", static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(error, "Failed to create stream, retCode=%#x.", static_cast<uint32_t>(error));
 
     executeTask = streamObj->AllocTask(&submitTask, TS_TASK_TYPE_MODEL_TO_AICPU, errorReason);
     COND_GOTO_ERROR_MSG_AND_ASSIGN_INNER(executeTask == nullptr, ERROR_DESTROY, error,
-        errorReason, "Model abort failed, task is NULL.");
+        errorReason, "Failed to allocate task, stream_id=%d.", streamObj->Id_());
 
     (void)ModelToAicpuTaskInit(executeTask, Id_(), static_cast<uint32_t>(TS_AICPU_MODEL_ABORT), executorFlag_,
                                RtPtrToValue(aicpuModelInfo_));
@@ -1755,7 +1763,7 @@ rtError_t Model::MallocDevString(const char_t * const str, void **ptr) const
     NULL_PTR_RETURN_MSG(ptr, RT_ERROR_INVALID_VALUE);
     const size_t devStrLen = strnlen(str, MALLOC_DEV_NAME_STRING_MAX);
     COND_RETURN_ERROR_MSG_INNER(devStrLen == 0UL, RT_ERROR_INVALID_VALUE,
-        "Malloc device string failed, stream length must be greater than 0.");
+        "The length of str must be greater than 0.");
 
     const size_t devStrBufLen = devStrLen + 1UL;
     Device * const dev = context_->Device_();
@@ -1792,14 +1800,14 @@ rtError_t Model::MallocDevValue(const void * const data, const uint32_t size, vo
     NULL_PTR_RETURN_MSG(data, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG(ptr, RT_ERROR_INVALID_VALUE);
     COND_RETURN_ERROR_MSG_INNER(size == 0U, RT_ERROR_INVALID_VALUE,
-        "Malloc device value failed, data size(%u) must be greater than 0.", size);
+        "Value 0 for parameter size is invalid. Expected value: greater than 0.");
 
     Device * const dev = context_->Device_();
     Driver * const deviceDrv = dev->Driver_();
 
     rtError_t error = deviceDrv->DevMemAlloc(ptr, static_cast<uint64_t>(size), RT_MEMORY_DEFAULT, dev->Id_());
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Malloc device value failed, size=%u, kind=%u(RT_MEMORY_DEFAULT), "
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to allocate device memory, size=%u, kind=%u(RT_MEMORY_DEFAULT), "
                                        "retCode=%#x!", size, RT_MEMORY_DEFAULT, static_cast<uint32_t>(error));
         return error;
     }
