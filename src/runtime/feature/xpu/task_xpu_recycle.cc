@@ -34,14 +34,16 @@ static rtError_t XpuGetDrvSqHead(const Stream * const stm, uint16_t &sqHead, boo
     const uint32_t sqId = stm->GetSqId();
     const uint32_t tsId = dev->DevGetTsId();
     const rtError_t error = dev->Driver_()->GetSqHead(dev->Id_(), tsId, sqId, sqHead, needLog);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Query sq head failed, retCode=%#x.",
+    // 9.不打屏 已修改：驱动接口调用了tprt接口，报错后做了inner打屏
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to query sq head, retCode=%#x.",
         static_cast<uint32_t>(error));
     if (needLog) {
         RT_LOG(RT_LOG_DEBUG, "deviceId=%u, sq_id=%u, sqHead=%hu.", dev->Id_(), sqId, sqHead);
     }
     TaskResManageDavid *taskManager = dynamic_cast<TaskResManageDavid *>(stm->taskResMang_);
+    // 2.内部错误修改错误信息 已修改：修改打屏信息
     COND_RETURN_ERROR_MSG_INNER(taskManager == nullptr, RT_ERROR_STREAM_INVALID, 
-        "stream_id=%d does not have task manager", stm->Id_());
+        "The stream %d does not have a corresponding task manager", stm->Id_());
 
     const bool valid = taskManager->IsRecyclePosValid(sqHead);
     if (!valid) {
@@ -171,6 +173,7 @@ static void XpuProcCqReportException(const Device * const dev, const TprtLogicCq
     if (static_cast<uint8_t>(logicCq.errorType & RT_STARS_EXIST_ERROR) == 0U) {
         return;
     }
+    // 待定：是否打屏
     RT_LOG(RT_LOG_ERROR, "Task run failed, stream_id=%hu, pos=%hu, task_sn=%u, sqe_type=%u(%s), "
         "errType=%#x(%s), errorCode=%#x.", streamId, pos, logicCq.taskSn,
         static_cast<uint32_t>(logicCq.sqeType), GetXpuSqeDescByType(logicCq.sqeType),
@@ -222,6 +225,7 @@ static rtError_t XpuStarsResumeSq(const TprtLogicCqReport_t *logicCq, const Task
         if ((cnt++ % RT_GET_HEAD_CYCLE_NUM) == 0U) {
             queryCnt++;
             error = devDrv->GetSqState(taskInfo->stream->Device_()->Id_(), taskInfo->stream->GetSqId(), status);
+            // 1.保持现状
             ERROR_RETURN_MSG_INNER(error, "Failed to get sq status, stream_id=%d.", failStm->Id_());
             if ((cnt % RT_QUERY_CNT_NUM) == 0U) {
                 RT_LOG(RT_LOG_EVENT, "dev_id=%u, stream_id=%d, status=%u",

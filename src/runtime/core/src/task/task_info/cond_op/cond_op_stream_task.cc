@@ -37,8 +37,9 @@ rtError_t InitFuncCallParaForStreamSwitchTaskV1(TaskInfo* taskInfo, rtStarsStrea
     DevProperties props;
     // 此处应该使用device中的函数，但由于UT中动态切换芯片类型，为保证UT通过使用宏
     auto error = GET_DEV_PROPERTIES(chipType, props);
+    // 2.内部错误修改错误信息 已修改：修改打屏信息，GET_DEV_PROPERTIES
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE,
-        "Failed to get properties");
+        "GetDevProperties failed, chip type=%d.", chipType);
 
     if (props.isSupportInitFuncCallPara) {
         fcPara.rtSqFsmStateAddr = props.rtsqVirtualAddr.rtSqFsmStateAddr;
@@ -58,6 +59,7 @@ rtError_t InitFuncCallParaForStreamSwitchTaskV1(TaskInfo* taskInfo, rtStarsStrea
         if (props.starsBaseAddrMethod == StarsBaseAddrMethod::STARS_BASE_CALCULATE_BY_DRIVER) {
             const uint64_t baseAddr = stm->Device_()->GetStarsRegBaseAddr();
             if (baseAddr == 0ULL) {
+                // 1.保持现状 是否打屏，基地址获取失败，是否有必要打屏--防御性编程
                 RT_LOG(RT_LOG_ERROR, "invalid device_id=%u, physic chip_id=%u, die_id=%u, stream_id=%d.",
                     stm->Device_()->Id_(), stm->Device_()->GetPhyChipId(), stm->Device_()->GetPhyDieId(), stm->Id_());
                 return RT_ERROR_DEVICE_INVALID;
@@ -96,8 +98,9 @@ rtError_t InitFuncCallParaForStreamSwitchTaskV2(TaskInfo* taskInfo, rtStarsStrea
     DevProperties props;
     // 此处应该使用device中的函数，但由于UT中动态切换芯片类型，为保证UT通过使用宏
     auto error = GET_DEV_PROPERTIES(chipType, props);
+    // 2.内部错误修改错误信息 修改打屏信息，GET_DEV_PROPERTIES
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE,
-        "Failed to get properties");
+        "GetDevProperties failed, chip type=%d.", chipType);
 
     if (props.isSupportInitFuncCallPara) {
         fcPara.rtSqFsmStateAddr = props.rtsqVirtualAddr.rtSqFsmStateAddr;
@@ -117,6 +120,7 @@ rtError_t InitFuncCallParaForStreamSwitchTaskV2(TaskInfo* taskInfo, rtStarsStrea
         if (props.starsBaseAddrMethod == StarsBaseAddrMethod::STARS_BASE_CALCULATE_BY_DRIVER) {
             const uint64_t baseAddr = stm->Device_()->GetStarsRegBaseAddr();
             if (baseAddr == 0ULL) {
+                // 1.保持现状 是否打屏，基地址获取失败，是否有必要打屏--防御性编程
                 RT_LOG(RT_LOG_ERROR, "invalid device_id=%u, physic chip_id=%u, die_id=%u, stream_id=%d.",
                     stm->Device_()->Id_(), stm->Device_()->GetPhyChipId(), stm->Device_()->GetPhyDieId(), stm->Id_());
                 return RT_ERROR_DEVICE_INVALID;
@@ -258,13 +262,16 @@ rtError_t StreamSwitchTaskInitV1(TaskInfo *taskInfo, const void *const ptrAddr,
     uint64_t physicPtr = 0UL;
     rtError_t error = taskInfo->stream->Device_()->Driver_()->MemAddressTranslate(
         static_cast<int32_t>(stm->Device_()->Id_()), streamSwitchTask->ptr, &physicPtr);
-    ERROR_RETURN_MSG_INNER(error, "Convert memory address[%#" PRIx64 "] from virtual to dma physic failed, retCode=%#x",
-                           streamSwitchTask->ptr, error);
+    // 9.不打屏 已修改
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
+        "Convert memory address[%#" PRIx64 "] from virtual to dma physic failed, retCode=%#x",
+        streamSwitchTask->ptr, error);
     streamSwitchTask->phyPtr = physicPtr;
 
     if (stm->Device_()->IsStarsPlatform()) {
         error = PrepareSqeInfoForStreamSwitchTask(taskInfo);
-        ERROR_RETURN_MSG_INNER(error, "init for stars failed,retCode=%#x.", error);
+        // 2.内部错误修改错误信息 已修改：初始化xx失败
+        ERROR_RETURN_MSG_INNER(error, "PrepareSqeInfoForStreamSwitchTask failed, retCode=%#x.", error);
     }
     return RT_ERROR_NONE;
 }
@@ -298,13 +305,16 @@ rtError_t StreamSwitchTaskInitV2(TaskInfo *taskInfo, const void *const ptrAddr,
     if (!stm->Device_()->IsDavidPlatform()) {
         uint64_t physicPtr = 0UL;
         error = taskInfo->stream->Device_()->Driver_()->MemAddressTranslate(devId, streamSwitchTask->ptr, &physicPtr);
-        ERROR_RETURN_MSG_INNER(error, "Convert memory address to dma physic failed,retCode=%#x,ptr=%#" PRIx64 ".",
+        // 9.不打屏 已修改
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
+            "Convert memory address to dma physic failed, retCode=%#x, ptr=%#" PRIx64 ".",
             error, streamSwitchTask->ptr);
 
         uint64_t physicValuePtr = 0UL;
         error = taskInfo->stream->Device_()->Driver_()->MemAddressTranslate(devId, RtPtrToValue(valPtr), &physicValuePtr);
-        ERROR_RETURN_MSG_INNER(error,
-            "Convert memory address to dma physic failed,retCode=%#x,valuePtr=%#" PRIx64 ".",
+        // 9.不打屏 已修改
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
+            "Convert memory address to dma physic failed, retCode=%#x, valuePtr=%#" PRIx64 ".",
             error, streamSwitchTask->valuePtr);
 
         streamSwitchTask->phyPtr = physicPtr;
@@ -313,7 +323,8 @@ rtError_t StreamSwitchTaskInitV2(TaskInfo *taskInfo, const void *const ptrAddr,
 
     if (stm->Device_()->IsStarsPlatform()) {
         error = PrepareSqeInfoForStreamSwitchTask(taskInfo);
-        ERROR_RETURN_MSG_INNER(error, "init for stars failed,retCode=%#x.", error);
+        // 已修改
+        ERROR_RETURN_MSG_INNER(error, "PrepareSqeInfoForStreamSwitchTask failed,retCode=%#x.", error);
     }
     return RT_ERROR_NONE;
 }
@@ -355,8 +366,9 @@ void PrintErrorInfoForStreamSwitchTask(TaskInfo* taskInfo, const uint32_t devId)
             streamId, taskId, streamSwitchTask->trueStream->GetSqId(), dfx[0U] & 0xFFFU, dfx[0U] >> 32U, dfx[1U],
             dfx[2U] >> 48U, dfx[3U] >> 48U);
     }
+    // 2.内部错误修改错误信息 已修改
     STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_GE,
-        "StreamSwitchTask execute failed,device_id=%u,stream_id=%d,%s=%u",
+        "StreamSwitchTask execution failed, device_id=%u, stream_id=%d, %s=%u",
         devId, streamId, TaskIdDesc(), taskId);
 }
 
@@ -383,21 +395,26 @@ rtError_t StreamSwitchNTaskInit(TaskInfo *taskInfo, const void *const ptrAddr, c
     const int32_t devId = static_cast<int32_t>(stream->Device_()->Id_());
     Driver * const driver = taskInfo->stream->Device_()->Driver_();
     rtError_t error = driver->MemAddressTranslate(devId, streamSwitchNTask->ptr, &pptr);
-    ERROR_RETURN_MSG_INNER(error,
-                           "Convert memory address from virtual to dma physical failed,retCode=%#x,ptr=%#" PRIx64 ".",
-                           error, streamSwitchNTask->ptr);
+    // 9.不打屏 已修改
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
+        "Convert memory address from virtual to dma physical failed, retCode=%#x, ptr=%#" PRIx64 ".",
+        error, streamSwitchNTask->ptr);
 
     uint64_t physicValuePtr = 0UL;
     error = driver->MemAddressTranslate(devId, streamSwitchNTask->valuePtr, &physicValuePtr);
-    ERROR_RETURN_MSG_INNER(error, "Convert memory address from virtual to dma physical failed, retCode=%#x,"
-                                  " valuePtr=%#" PRIx64 ".", error, streamSwitchNTask->valuePtr);
+    // 9.不打屏 已修改
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
+        "Convert memory address from virtual to dma physical failed, retCode=%#x,"
+        " valuePtr=%#" PRIx64 ".", error, streamSwitchNTask->valuePtr);
 
     uint64_t physicTrueStreamPtr = 0UL;
     error = driver->MemAddressTranslate(devId, streamSwitchNTask->trueStreamPtr,
         &physicTrueStreamPtr);
-    ERROR_RETURN_MSG_INNER(error, "Convert memory address from virtual to dma physical failed,"
-                                  " retCode=%#x,trueStreamPtr=%#" PRIx64 ".", error,
-                                  streamSwitchNTask->trueStreamPtr);
+    // 9.不打屏 已修改
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
+        "Convert memory address from virtual to dma physical failed,"
+        " retCode=%#x, trueStreamPtr=%#" PRIx64 ".", error,
+        streamSwitchNTask->trueStreamPtr);
     streamSwitchNTask->phyPtr = pptr;
     streamSwitchNTask->phyValuePtr = physicValuePtr;
     streamSwitchNTask->phyTrueStreamPtr = physicTrueStreamPtr;
@@ -540,12 +557,14 @@ rtError_t MemAddrTransForStreamLabelSwitchByIndexTask(TaskInfo* taskInfo)
     const int32_t devId = static_cast<int32_t>(taskInfo->stream->Device_()->Id_());
     rtError_t error = taskInfo->stream->Device_()->Driver_()->MemAddressTranslate(devId,
         RtPtrToValue(stmLblSwiByIdx->indexPtr), &physicIndexPtr);
-    ERROR_RETURN_MSG_INNER(error, "convert memory address from virtual to physic failed!");
+    // 9.不打屏 已修改
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "convert memory address from virtual to physic failed!");
     stmLblSwiByIdx->phyIndexPtr = physicIndexPtr;
 
     error = taskInfo->stream->Device_()->Driver_()->MemAddressTranslate(devId,
         RtPtrToValue(stmLblSwiByIdx->labelInfoPtr), &physicLabelInfoPtr);
-    ERROR_RETURN_MSG_INNER(error, "convert memory address from virtual to physic failed!");
+    // 9.不打屏 已修改
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "convert memory address from virtual to physic failed!");
     stmLblSwiByIdx->phyLabelInfoPtr = physicLabelInfoPtr;
 
     RT_LOG(RT_LOG_DEBUG, "Mem Addr Translate, phyIndexPtr:%#" PRIx64
@@ -604,8 +623,9 @@ void PrintErrorInfoForStreamLabelSwitchByIndexTask(TaskInfo* taskInfo, const uin
             ",head=%" PRIu64 "", streamId, taskId, dfx[0U], dfx[1U], dfx[2U] >> 48U, dfx[3U] >> 48U);
     }
 
+    // 2.内部错误修改错误信息 已修改
     STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_GE,
-        "LabelSwitchByIndex execute failed,device_id=%u, stream_id=%d, %s=%u",
+        "LabelSwitchByIndex execution failed, device_id=%u, stream_id=%d, %s=%u",
         devId, streamId, TaskIdDesc(), taskId);
 }
 

@@ -93,8 +93,9 @@ rtError_t rtsLaunchCpuKernel(const rtFuncHandle funcHandle, uint32_t numBlocks, 
 
     Kernel * const kernel = RtPtrToPtr<Kernel *>(funcHandle);
     const KernelRegisterType regType = kernel->GetKernelRegisterType();
-    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(regType != RT_KERNEL_REG_TYPE_CPU, RT_ERROR_INVALID_VALUE, ErrorCode::EE1001,
-        "current api only support cpu kernel");
+    // 12.整改EE1001 
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(regType != RT_KERNEL_REG_TYPE_CPU, RT_ERROR_INVALID_VALUE, ErrorCode::EE1017,
+        "rtsLaunchCpuKernel", "kernel", "current API only support CPU kernel");
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
     RtArgsWithType argsWithType = {};
@@ -334,14 +335,24 @@ rtError_t rtsKernelArgsParaUpdate(rtArgsHandle argsHandle, rtParaHandle paraHand
     RtArgsHandle *handle = RtPtrToPtr<RtArgsHandle *>(argsHandle);
     ParaDetail *pHandle = RtPtrToPtr<ParaDetail *>(paraHandle);
     // 0 is Common param, 1 is place holder param
-    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((pHandle->type != 0U) || (pHandle->paraSize != paraSize), RT_ERROR_INVALID_VALUE,
-        ErrorCode::EE1001, "invalid param, paraHandle type is " + std::to_string(pHandle->type) + ", dest paraSize is " 
-        + std::to_string(pHandle->paraSize) + ", input paraSize is " + std::to_string(paraSize) + ".");
+    // 12.整改EE1001 待评审
+    // 拆成两条？
+    // pHandle->type != 0U -----实际校验pHandle->type，打屏用paraHandle->type？用EE1003？
+    // pHandle->paraSize != paraSize -----校验的是两个输入参数不相同，怎么形容？用EE1017？
+    // paraHandle用户能不能修改？
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((pHandle->type != 0U), RT_ERROR_INVALID_VALUE, ErrorCode::EE1003,
+        "rtsKernelArgsParaUpdate", std::to_string(pHandle->type), "paraHandle->type", "0");
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((pHandle->paraSize != paraSize), RT_ERROR_INVALID_VALUE, ErrorCode::EE1017,
+        "rtsKernelArgsParaUpdate", "paraHandle->paraSize or paraSize", "The value of paraHandle->paraSize " +
+        std::to_string(pHandle->paraSize) + " must be equal to that of paraSize " + std::to_string(paraSize));
 
     const uint64_t offset = RtPtrToValue(handle->buffer) + pHandle->paraOffset;
     const errno_t ret = memcpy_s(RtValueToPtr<void *>(offset), paraSize, para, paraSize);
+    // 6.外部错误修改错误信息-memcpy_s 已修改：外部错误，仅修改打屏信息
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((ret != EOK), RT_ERROR_INVALID_VALUE,
-        ErrorCode::EE1001, "args para update, memcpy failed, retCode=" + std::to_string(ret));
+        ErrorCode::EE1020, "rtsKernelArgsParaUpdate", "memcpy_s", std::to_string(ret), strerror(ret),
+        "src=%p, dest=%p, dest_max=%zu, count=%zu.", para, RtValueToPtr<void *>(offset),
+        paraSize, paraSize);
     handle->isParamUpdating = 1U;
 
     return ACL_RT_SUCCESS;

@@ -102,6 +102,10 @@ TEST_F(RtErrorCodeTest, PrintErrMsgToLog)
     std::vector<std::string> values1017 = {"rtMemCpy", "size", "size is not 0"};
     PrintErrMsgToLog(ErrorCode::EE1017, "file", 1000, "func", values1017);
 
+    std::vector<std::string> values1020 = {"rtGetSocVersion", "memcpy_s", "1", "count is greater than dest_max",
+        "src=0x1, dest=0x2, dest_max=10, count=11."};
+    PrintErrMsgToLog(ErrorCode::EE1020, "file", 1000, "func", values1020);
+
     std::vector<std::string> values9 = {"1, 2, 2", "SetVisible", "not repeat"};
     PrintErrMsgToLog(ErrorCode::EE2002, "file", 1000, "func", values9);
 

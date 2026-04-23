@@ -45,6 +45,7 @@ void TaskFailCallBackNotify(rtExceptionInfo_t *const exceptionInfo)
     OpTaskFailCallbackNotify(exceptionInfo);
 
     Device *dev = Runtime::Instance()->GetDevice(realDeviceId, 0, false);
+    // 1.保持现状 防御性编程
     COND_RETURN_VOID(dev == nullptr, "dev is nullptr");
 
     uint32_t timeout = 0U;
@@ -95,6 +96,7 @@ void OpTaskFailCallbackNotify(rtExceptionInfo_t *const exceptionInfo)
     Program *program = RtPtrToPtr<Program *>(binHandle);
     auto callback = program->opExceptionCallback_;
     void *userData = program->opExceptionCallbackUserData_;
+    // 9.不打屏 保持现状：是否打屏--感觉不用打，这里是失败回调，如果回调函数存在，则调用
     if (callback != nullptr) {
         RT_LOG(RT_LOG_ERROR, "excute binary exception callback, binHandle=%p, binHandle_id=%u, stream_id=%u, task_id=%u, retcode=%u",
             program, program->Id_(), exceptionInfo->streamid, exceptionInfo->taskid, exceptionInfo->retcode);
