@@ -12,3 +12,10 @@ oat_reports/
 # opencode 自动安装的 skills
 .claude/skills/gitcode-pr/
 .claude/skills/gitcode-issue/
+
+# agent logs and build output
+.agents-log/
+build_output.log
+
+# generated docs
+docs/msprof_api_reference.md
