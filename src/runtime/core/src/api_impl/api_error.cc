@@ -248,6 +248,8 @@ rtError_t ApiErrorDecorator::CheckArgsWithType(const RtArgsWithType * const args
         case RT_ARGS_HANDLE:
             error = CheckNonArgsHandle(argsWithType->args.argHandle);
             break;
+        case RT_ARGS_ARRAY:
+            break;
         default:
             RT_LOG(RT_LOG_ERROR, "check args failed. type=%u", static_cast<uint32_t>(argsWithType->type));
             error = RT_ERROR_INVALID_VALUE;
@@ -712,6 +714,16 @@ rtError_t ApiErrorDecorator::LaunchKernelV2(Kernel * const kernel, uint32_t bloc
 
     rtError_t error = CheckArgsWithType(argsWithType);
     ERROR_RETURN(error, "check args with type failed, retCode=%#x.", error);
+
+    if (argsWithType->type == RT_ARGS_ARRAY) {
+        COND_RETURN_AND_MSG_OUTER(!kernel->HasParamInfo(), RT_ERROR_INVALID_VALUE,
+            "kernel does not have param info.");
+        uint32_t paramCount = kernel->GetParamCount();
+        if (paramCount > 0U) {
+            NULL_PTR_RETURN_MSG_OUTER(argsWithType->args.argsArrayInfo, RT_ERROR_INVALID_VALUE);
+        }
+    }
+
     error = CheckKernelLaunchCfg(cfg, kernel);
     ERROR_RETURN(error, "check cfgInfo failed, retCode=%#x.", error);
     error = impl_->LaunchKernelV2(kernel, blockDim, argsWithType, stm, cfg);

@@ -1658,6 +1658,7 @@ static void SetKernelAttributes(Program * const prog, Kernel *kernel, const RtKe
     kernel->SetKernelVfType_(rtKernel->kernelVfType);
     kernel->SetShareMemSize_(rtKernel->shareMemSize);
     kernel->SetSchedMode(rtKernel->schedMode);
+    kernel->SetParamTotalSize(rtKernel->paramTotalSize);
 }
 
 bool IsKernelMatch(const char_t *kernelInfoExt, const char_t *kernelName)
