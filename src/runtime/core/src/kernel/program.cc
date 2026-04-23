@@ -1040,10 +1040,18 @@ void ElfProgram::SetKernelAttribute(const RtKernel * const kernel, Kernel * cons
     kernelObj->SetUserParaNum(metaInfo->userArgsNum);
     kernelObj->SetKernelVfType_(metaInfo->kernelVfType);
     kernelObj->SetShareMemSize_(metaInfo->shareMemSize);
-    kernelObj->SetFuncType(metaInfo->funcType);
-    kernelObj->SetTaskRation(metaInfo->taskRation);
     kernelObj->SetSchedMode(metaInfo->schedMode);
     kernelObj->SetFunctionEntryType(metaInfo->funcEntryType);
+    kernelObj->SetParamTotalSize(metaInfo->paramTotalSize);
+
+    // only kernel with metainfo contains these info
+    if (Machine() == Program::MACH_AI_MIX_KERNEL) {
+        kernelObj->SetFuncType(metaInfo->funcType);
+        kernelObj->SetKernelType_(kernelType);
+        kernelObj->SetTaskRation(metaInfo->taskRation);
+    } else {
+        kernelObj->SetKernelType_(Machine());
+    }
 
     uint16_t sysParamNum = 0U;
     if (kernelObj->IsSupportOverFlow()) {

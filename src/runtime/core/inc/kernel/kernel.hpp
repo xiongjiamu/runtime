@@ -412,7 +412,7 @@ public:
         return schedMode_;
     }
 
-void SetFunctionEntryType(KernelFunctionEntryType type)
+    void SetFunctionEntryType(KernelFunctionEntryType type)
     {
         funcEntryType_ = type;
     }
@@ -437,7 +437,17 @@ void SetFunctionEntryType(KernelFunctionEntryType type)
         return paramCount_;
     }
 
-    rtError_t GetParamInfo(uint32_t paramIndex, uint32_t *paramOffset, uint32_t *paramSize) const
+    void SetParamTotalSize(uint64_t size)
+    {
+        paramTotalSize_ = size;
+    }
+
+    uint64_t GetParamTotalSize() const
+    {
+        return paramTotalSize_;
+    }
+
+rtError_t GetParamInfo(uint32_t paramIndex, uint32_t *paramOffset, uint32_t *paramSize) const
     {
         if (!hasParamInfo_ || (paramInfos_ == nullptr) || (paramIndex >= paramCount_)) {
             return RT_ERROR_INVALID_VALUE;
@@ -447,6 +457,38 @@ void SetFunctionEntryType(KernelFunctionEntryType type)
         }
         if (paramSize != nullptr) {
             *paramSize = paramInfos_[paramIndex].size;
+        }
+        return RT_ERROR_NONE;
+    }
+
+    void SetParamTotalSize(uint64_t size)
+    {
+        paramTotalSize_ = size;
+    }
+
+    uint64_t GetParamTotalSize() const
+    {
+        return paramTotalSize_;
+    }
+
+    rtError_t CopyParamsToBuffer(void **argsArray, void *dest) const
+    {
+        uint32_t paramCount = GetParamCount();
+        for (uint32_t i = 0U; i < paramCount; i++) {
+            uint32_t offset = 0U;
+            uint32_t size = 0U;
+            rtError_t error = GetParamInfo(i, &offset, &size);
+            if (error != RT_ERROR_NONE) {
+                RT_LOG_INNER_MSG(RT_LOG_ERROR, "GetParamInfo failed, index=%u, retCode=%#x.", i, static_cast<uint32_t>(error));
+                return error;
+            }
+
+            void *destAddr = static_cast<char *>(dest) + offset;
+            const errno_t ret = memcpy_s(destAddr, static_cast<size_t>(size), argsArray[i], static_cast<size_t>(size));
+            if (ret != EOK) {
+                RT_LOG_INNER_MSG(RT_LOG_ERROR, "memcpy_s failed, index=%u, offset=%u, size=%u, ret=%d.", i, offset, size, ret);
+                return RT_ERROR_SEC_HANDLE;
+            }
         }
         return RT_ERROR_NONE;
     }
@@ -489,6 +531,7 @@ private:
     KernelFunctionEntryType funcEntryType_ = KernelFunctionEntryType::KERNEL_TYPE_TILING_KEY;
     ElfParamInfo *paramInfos_ = nullptr;
     uint32_t paramCount_ = 0U;
+    uint64_t paramTotalSize_ = 0ULL;
     bool hasParamInfo_ = false;
 
     std::string cpuOpType_;

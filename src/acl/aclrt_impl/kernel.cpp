@@ -619,6 +619,32 @@ aclError aclrtLaunchKernelWithHostArgsImpl(aclrtFuncHandle funcHandle, uint32_t 
     return ACL_SUCCESS;
 }
 
+aclError aclrtLaunchKernelWithArgsArrayImpl(void *func, uint32_t numBlocks,
+                                            aclrtStream stream, aclrtLaunchKernelCfg *cfg, void **args)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtLaunchKernelWithArgsArray);
+    ACL_LOG_INFO("Start to execute aclrtLaunchKernelWithArgsArray");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(func);
+    ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(numBlocks);
+
+    rtKernelLaunchCfg_t *rt_cfg = nullptr;
+    if (cfg != nullptr) {
+        rt_cfg = reinterpret_cast<rtKernelLaunchCfg_t *>(cfg);
+    }
+
+    const rtError_t rtErr = rtLaunchKernelWithArgsArray(func, numBlocks, stream, rt_cfg, args);
+    if (rtErr != RT_ERROR_NONE) {
+        if (rtErr == ACL_ERROR_RT_INVALID_HANDLE) {
+            ACL_LOG_WARN("rtLaunchKernelWithArgsArray func is invalid, runtime result = %d.", rtErr);
+            return ACL_ERROR_RT_INVALID_HANDLE;
+        } else {
+            ACL_LOG_CALL_ERROR("rtLaunchKernelWithArgsArray failed, runtime result = %d.", rtErr);
+            return ACL_GET_ERRCODE_RTS(rtErr);
+        }
+    }
+    return ACL_SUCCESS;
+}
+
 aclError aclrtGetFloatOverflowStatusImpl(void *outputAddr, uint64_t outputSize, aclrtStream stream)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetFloatOverflowStatus);
@@ -806,10 +832,10 @@ aclError aclrtFunctionGetBinaryImpl(const aclrtFuncHandle funcHandle, aclrtBinHa
     return ACL_SUCCESS;
 }
 
-aclError aclrtFunctionGetParamCountImpl(const aclrtFuncHandle funcHandle, size_t *paramCount)
+aclError aclrtFunctionGetParamCountImpl(const void * func, size_t *paramCount)
 {
     ACL_LOG_INFO("start to execute aclrtFunctionGetParamCount");
-    const rtError_t rtErr = rtFunctionGetParamCount(funcHandle, paramCount);
+    const rtError_t rtErr = rtFunctionGetParamCount(func, paramCount);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("rtFunctionGetParamCount failed, runtime result = %d.", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
@@ -818,11 +844,11 @@ aclError aclrtFunctionGetParamCountImpl(const aclrtFuncHandle funcHandle, size_t
     return ACL_SUCCESS;
 }
 
-aclError aclrtFunctionGetParamInfoImpl(const aclrtFuncHandle funcHandle, size_t paramIndex,
+aclError aclrtFunctionGetParamInfoImpl(const void * func, size_t paramIndex,
                                        size_t *paramOffset, size_t *paramSize)
 {
     ACL_LOG_INFO("start to execute aclrtFunctionGetParamInfo, paramIndex=%zu.", paramIndex);
-    const rtError_t rtErr = rtFunctionGetParamInfo(funcHandle, paramIndex, paramOffset, paramSize);
+    const rtError_t rtErr = rtFunctionGetParamInfo(func, paramIndex, paramOffset, paramSize);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("rtFunctionGetParamInfo failed, runtime result = %d.", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
