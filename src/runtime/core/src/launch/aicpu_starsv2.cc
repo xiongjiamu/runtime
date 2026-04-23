@@ -78,7 +78,8 @@ rtError_t StreamLaunchKernelEx(const void * const args, const uint32_t argsSize,
         return StreamLaunchKernelExForAicpuStream(args, argsSize, flags, stm);
     }
     rtError_t error = CheckTaskCanSend(stm);
-    COND_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE), error, "stream_id=%d, retCode=%#x.",
+    COND_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE), error,
+        "The current stream status does not meet the conditions for sending the task, stream_id=%d, retCode=%#x.",
         streamId, static_cast<uint32_t>(error));
     uint32_t pos = 0xFFFFU;
     Stream *dstStm = stm;
@@ -108,7 +109,7 @@ rtError_t StreamLaunchKernelEx(const void * const args, const uint32_t argsSize,
     stm->StreamUnLock();
     SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), kernelTask->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
-    ERROR_RETURN_MSG_INNER(error, "kernel launch submit fail, stream_id=%d, retCode=%#x.",
+    ERROR_RETURN_MSG_INNER(error, "Post-processing after task submission failed, stream_id=%d, retCode=%#x.",
         streamId, static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
@@ -141,14 +142,15 @@ static rtError_t StreamLaunchCpuKernelForAicpuStream(const rtKernelLaunchNames_t
             error = devArgLdr->GetKernelInfoDevAddr(static_cast<const char_t *>(launchSoName),
                                                     KernelInfoType::SO_NAME, &soNameAddr);
             ERROR_PROC_RETURN_MSG_INNER(error, StreamLaunchKernelRecycle(result, kernelTask, nullptr, stm);,
-                "stream_id=%d failed to get so address by name, retCode=%#x.", streamId, static_cast<uint32_t>(error));
+                "Failed to obtain the SO address based on the SO name, so_name=%s, stream_id=%d, retCode=%#x.",
+                launchSoName, streamId, static_cast<uint32_t>(error));
         }
         if (kernelName != nullptr) {
             error = devArgLdr->GetKernelInfoDevAddr(static_cast<const char_t *>(kernelName),
                                                     KernelInfoType::KERNEL_NAME, &kernelNameAddr);
             ERROR_PROC_RETURN_MSG_INNER(error, StreamLaunchKernelRecycle(result, kernelTask, nullptr, stm);,
-                "stream_id=%d failed to get kernel address by name, retCode=%#x.",
-                streamId, static_cast<uint32_t>(error));
+                "Failed to obtain the kernel address based on the kernel name, kernel_name=%s, stream_id=%d, retCode=%#x.",
+                kernelName, streamId, static_cast<uint32_t>(error));
         }
         SetNameArgs(kernelTask, soNameAddr, kernelNameAddr);
     }
@@ -186,7 +188,9 @@ rtError_t StreamLaunchCpuKernel(const rtKernelLaunchNames_t * const launchNames,
         stm->StreamUnLock();
     };
     rtError_t error = CheckTaskCanSend(stm);
-    ERROR_RETURN_MSG_INNER(error, "stream_id=%d, retCode=%#x.", streamId, static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(error,
+        "The current stream status does not meet the conditions for sending the task. stream_id=%d, retCode=%#x.",
+        streamId, static_cast<uint32_t>(error));
     DavidStream *davidStm = static_cast<DavidStream *>(stm);
     bool useArgPool = UseArgsPool(davidStm, argsInfo, false);
 
@@ -211,14 +215,14 @@ rtError_t StreamLaunchCpuKernel(const rtKernelLaunchNames_t * const launchNames,
         if (launchSoName != nullptr) {
             error = devArgLdr->GetKernelInfoDevAddr(static_cast<const char_t *>(launchSoName),
                                                     KernelInfoType::SO_NAME, &soNameAddr);
-            ERROR_RETURN_MSG_INNER(error, "Failed to get so address by name, retCode=%#x.",
-                static_cast<uint32_t>(error));
+            ERROR_RETURN_MSG_INNER(error, "Failed to obtain the SO address based on the SO name, so_name=%s, retCode=%#x.",
+                launchSoName, static_cast<uint32_t>(error));
         }
         if (kernelName != nullptr) {
             error = devArgLdr->GetKernelInfoDevAddr(static_cast<const char_t *>(kernelName),
                                                     KernelInfoType::KERNEL_NAME, &kernelNameAddr);
-            ERROR_RETURN_MSG_INNER(error, "Failed to get kernel address by name, retCode=%#x.",
-                static_cast<uint32_t>(error));
+            ERROR_RETURN_MSG_INNER(error, "Failed to obtain the kernel address based on the kernel name, kernel_name=%s, retCode=%#x.",
+                kernelName, static_cast<uint32_t>(error));
         }
         SetNameArgs(kernelTask, soNameAddr, kernelNameAddr);
     }
@@ -240,7 +244,7 @@ rtError_t StreamLaunchCpuKernel(const rtKernelLaunchNames_t * const launchNames,
     stm->StreamUnLock();
     SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), kernelTask->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
-    ERROR_RETURN_MSG_INNER(error, "kernel launch submit fail, stream_id=%d, retCode=%#x.",
+    ERROR_RETURN_MSG_INNER(error, "Post-processing after task submission failed, stream_id=%d, retCode=%#x.",
         streamId, static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
@@ -298,7 +302,9 @@ rtError_t StreamLaunchCpuKernelExWithArgs(const uint32_t coreDim, const rtAicpuA
     DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX, nullptr, nullptr};
     TaskInfo *kernelTask = nullptr;
     rtError_t error = CheckTaskCanSend(stm);
-    ERROR_RETURN_MSG_INNER(error, "stream_id=%d, retCode=%#x.", streamId, static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(error, 
+        "The current stream status does not meet the conditions for sending the task, stream_id=%d, retCode=%#x.",
+        streamId, static_cast<uint32_t>(error));
     DavidStream *davidStm = static_cast<DavidStream *>(stm);
     bool useArgPool = UseArgsPool(davidStm, argsInfo, false);
     Kernel *newKernel = nullptr;
@@ -340,7 +346,7 @@ rtError_t StreamLaunchCpuKernelExWithArgs(const uint32_t coreDim, const rtAicpuA
     stm->StreamUnLock();
     SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), kernelTask->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
-    ERROR_RETURN_MSG_INNER(error, "kernel launch submit fail, stream_id=%d, retCode=%#x.",
+    ERROR_RETURN_MSG_INNER(error, "Post-processing after task submission failed, stream_id=%d, retCode=%#x.",
         streamId, static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
