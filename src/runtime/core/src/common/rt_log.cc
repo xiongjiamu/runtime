@@ -102,6 +102,8 @@ std::vector<std::string> GetParamNames(ErrorCode code) {
             return {"func", "param", "reason"};
         case ErrorCode::EE1018:
             return {"func", "reason"};
+        case ErrorCode::EE1020:
+            return {"func", "api_name", "errno_str", "errno_desc", "ext_info"};
         case ErrorCode::EE2002:
             return {"value", "env", "expect"};
         case ErrorCode::WE0001:
@@ -212,6 +214,13 @@ void PrintErrMsgToLog(ErrorCode errCode, const char *file, const int32_t line, c
             RecordErrorLog(file, line, func,
                 "%s (for delivering tasks to the stream) failed. Reason: %s. ErrorCode=EE1018." "\n",
                 values[0].c_str(), values[1].c_str());
+            break;
+        // Standard_Function_Error
+        case ErrorCode::EE1020:
+            RecordErrorLog(file, line, func,
+                "%s failed. Reason: standard function %s failed, [Errno %s] %s. %s ErrorCode=EE1020." "\n",
+                values[0].c_str(), values[1].c_str(), values[2].c_str(),
+                values[3].c_str(), values[4].c_str());
             break;
         // Config_Error_Invalid_Environment_Variable
         case ErrorCode::EE2002:
