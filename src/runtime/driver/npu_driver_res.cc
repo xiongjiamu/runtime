@@ -187,7 +187,7 @@ rtError_t NpuDriver::L3PortRepair(const uint32_t deviceId, halRepairFaultInfo * 
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halRepairFault does not support.");
     if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "[drv api]halRepairFault failed. drvRetCode=%d, device_id=%u.",
+        DRV_ERROR_PROCESS(drvRet, "[drv api] halRepairFault failed. drvRetCode=%d, device_id=%u.",
             static_cast<int32_t>(drvRet), deviceId);
     }
     return RT_GET_DRV_ERRCODE(drvRet);
