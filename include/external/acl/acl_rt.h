@@ -5375,7 +5375,7 @@ ACL_FUNC_VISIBILITY aclError aclrtMemManagedPrefetchBatchAsync(const void** ptrs
 template <typename T>
 static __inline__ aclError aclrtHostUnregister(T *ptr)
 {
-    return aclrtHostUnregister(static_cast<void *>(ptr));
+    return ::aclrtHostUnregister(static_cast<void *>(ptr));
 }
 
 }
