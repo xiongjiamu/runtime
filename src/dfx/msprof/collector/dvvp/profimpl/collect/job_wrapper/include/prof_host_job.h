@@ -33,6 +33,13 @@ static const std::string PROF_HOST_TOOL_NAME[PROF_HOST_MAX_TAG] = {
     "cca"
 };
 
+static const std::string PROF_HOST_PROCESS_CMD[PROF_HOST_MAX_TAG] = {
+    "perf trace -T --syscalls",
+    "ltrace -ttt -T -e pthread_",
+    "iotop -b -d",
+    "cca-ms-collector -freq "
+};
+
 const std::string PROF_HOST_OUTDATA[PROF_HOST_MAX_TAG] = {
     "data/host_syscall.data",
     "data/host_pthreadcall.data",
