@@ -680,6 +680,10 @@ rtError_t Model::UnBindSqPerStream(Stream * const streamIn)
 
     const rtError_t syncRet = streamIn->Synchronize();
     COND_RETURN_ERROR_MSG_INNER(syncRet != RT_ERROR_NONE, syncRet, "Synchronize failed.");
+
+    if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
+        return dev->GetCtrlSQ().SendModelUnbindMsgForCapture(this, streamIn);
+    }
     Stream *execStream = context_->GetCtrlSQStream();
     TaskFactory * const devTaskFactory = context_->Device_()->GetTaskFactory();
     TaskInfo submitTask = {};

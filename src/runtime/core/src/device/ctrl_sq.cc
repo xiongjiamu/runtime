@@ -38,7 +38,7 @@ rtError_t CtrlSQ::Setup()
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, stream_ == nullptr, RT_ERROR_STREAM_NEW,
         "CtrlSQ Setup failed.");
     RT_LOG(RT_LOG_INFO, "CtrlSQ create success, stream_id=%d.", stream_->Id_());
-
+    stream_->SetCtrlSQStream();
     const rtError_t error = stream_->Setup();
     ERROR_PROC_RETURN_MSG_INNER(error, DeleteStream(stream_);,
         "CtrlSQ setup failed, retCode=%#x.", error);
@@ -188,8 +188,10 @@ rtError_t CtrlSQ::SendModelUnbindMsg(Model * const mdl, Stream * const streamIn,
     param.taskType = TS_TASK_TYPE_MODEL_MAINTAINCE;
     param.modelMaintenanceParam = { MMT_STREAM_DEL, mdl, streamIn, RT_MODEL_HEAD_STREAM, 0U };
     rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_MODEL_UNBIND_STREAM, param);
-    if ((!force) && (error != RT_ERROR_NONE)) {
-        mdl->ModelPushFrontStream(streamIn);
+    if (error != RT_ERROR_NONE) {
+        if (!force) {
+            mdl->ModelPushFrontStream(streamIn);
+        }
         ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
         return error;
     }
@@ -199,6 +201,23 @@ rtError_t CtrlSQ::SendModelUnbindMsg(Model * const mdl, Stream * const streamIn,
         ERROR_RETURN_MSG_INNER(error, "Ctrl msg wait failed, retCode=%#x", static_cast<uint32_t>(error));
     }
     streamIn->SetIsTsBind(false);
+    return RT_ERROR_NONE;
+}
+
+rtError_t CtrlSQ::SendModelUnbindMsgForCapture(Model * const mdl, Stream * const streamIn)
+{
+    RtCtrlMsgParam param = {};
+    param.taskType = TS_TASK_TYPE_MODEL_MAINTAINCE;
+    param.modelMaintenanceParam = { MMT_STREAM_DEL, mdl, streamIn, RT_MODEL_HEAD_STREAM, 0U };
+    rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_MODEL_UNBIND_STREAM, param);
+    if (error != RT_ERROR_NONE) {
+        ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
+        return error;
+    }
+    error = WaitComplete();
+    if (error != RT_ERROR_NONE) {
+        ERROR_RETURN_MSG_INNER(error, "Ctrl msg wait failed, retCode=%#x", static_cast<uint32_t>(error));
+    }
     return RT_ERROR_NONE;
 }
 

@@ -510,25 +510,30 @@ rtError_t ModelLoadCompleteByStream(Model * const mdl)
         ERROR_RETURN_MSG_INNER(RT_ERROR_FEATURE_NOT_SUPPORT, "aicpu execute model not support stream reuse,"
             " retCode=%#x!", static_cast<uint32_t>(RT_ERROR_FEATURE_NOT_SUPPORT));
     }
-
-    maintainceTask = nullptr;
-    error = CheckTaskCanSend(stream);
-    ERROR_RETURN_MSG_INNER(error, "stream check failed, stream_id=%d, retCode=%#x.",
-        stream->Id_(), static_cast<uint32_t>(error));
-    stream->StreamLock();
-    error = AllocTaskInfo(&maintainceTask, stream, pos);
-    ERROR_PROC_RETURN_MSG_INNER(error, stream->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
-                                stream->Id_(), static_cast<uint32_t>(error));
-    SaveTaskCommonInfo(maintainceTask, stream, pos);
-    (void)DavidModelMaintainceTaskInit(maintainceTask,
-        MMT_MODEL_PRE_PROC, mdl, stream, RT_MODEL_HEAD_STREAM, mdl->GetFirstTaskId());
-    error = DavidSendTask(maintainceTask, stream);
-    ERROR_PROC_RETURN_MSG_INNER(error, TaskUnInitProc(maintainceTask);
-                                TaskRollBack(stream, pos);
-                                stream->StreamUnLock();,
-                                "Failed to submit stream load complete task, sink stream_id=%d, retCode=%#x",
-                                stream->Id_(), static_cast<uint32_t>(error));
-    stream->StreamUnLock();
+    Context * const context = mdl->Context_();
+    if (context->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
+        error = context->Device_()->GetCtrlSQ().SendModelLoadCompleteMsg(mdl, mdl->GetFirstTaskId());
+        ERROR_RETURN_MSG_INNER(error, "SendModelLoadCompleteMsg failed, retCode=%#x!", static_cast<uint32_t>(error));
+    } else {
+        maintainceTask = nullptr;
+        error = CheckTaskCanSend(stream);
+        ERROR_RETURN_MSG_INNER(error, "stream check failed, stream_id=%d, retCode=%#x.",
+            stream->Id_(), static_cast<uint32_t>(error));
+        stream->StreamLock();
+        error = AllocTaskInfo(&maintainceTask, stream, pos);
+        ERROR_PROC_RETURN_MSG_INNER(error, stream->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
+                                    stream->Id_(), static_cast<uint32_t>(error));
+        SaveTaskCommonInfo(maintainceTask, stream, pos);
+        (void)DavidModelMaintainceTaskInit(maintainceTask,
+            MMT_MODEL_PRE_PROC, mdl, stream, RT_MODEL_HEAD_STREAM, mdl->GetFirstTaskId());
+        error = DavidSendTask(maintainceTask, stream);
+        ERROR_PROC_RETURN_MSG_INNER(error, TaskUnInitProc(maintainceTask);
+                                    TaskRollBack(stream, pos);
+                                    stream->StreamUnLock();,
+                                    "Failed to submit stream load complete task, sink stream_id=%d, retCode=%#x",
+                                    stream->Id_(), static_cast<uint32_t>(error));
+        stream->StreamUnLock();
+    }
     mdl->SetNeedSubmitTask(true);
 
     if (isNeedLoadAicpuModel) {
