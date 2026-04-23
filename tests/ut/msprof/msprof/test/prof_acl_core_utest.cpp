@@ -9,6 +9,7 @@
  */
 #include "gtest/gtest.h"
 #include "mockcpp/mockcpp.hpp"
+#include <atomic>
 #include <cstdlib>
 #include <string.h>
 #include <google/protobuf/util/json_util.h>
@@ -369,13 +370,102 @@ static void CustomerSigHandler(int signum) {
     MSPROF_LOGI("CustomerSigHandler");
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, RegisterSignalHandlerTwice) {
+static std::atomic<bool> g_customSigHandlerCalled{false};
+static void CustomerSigHandlerWithFlag(int /*signum*/)
+{
+    g_customSigHandlerCalled = true;
+}
+
+using ProfSignalHandler = void (*)(int);
+
+TEST_F(MSPROF_ACL_CORE_UTEST, RegisterSignalHandlerTwice)
+{
     signal(SIGINT, CustomerSigHandler);
-    EXPECT_EQ(Msprofiler::Api::ProfAclMgr::oldSigHandler, NULL);
-    RegisterSiganlHandler();
-    EXPECT_EQ(Msprofiler::Api::ProfAclMgr::oldSigHandler, CustomerSigHandler);
-    RegisterSiganlHandler();
-    EXPECT_EQ(Msprofiler::Api::ProfAclMgr::oldSigHandler, CustomerSigHandler);
+
+    auto *mgr = Msprofiler::Api::ProfAclMgr::instance();
+    mgr->isReady_ = true;
+
+    // 第一次 Init：安装 newSigHandler，启动轮询线程
+    mgr->Init();
+    // 探测当前处理器：应不是 CustomerSigHandler（已被 newSigHandler 替换）
+    ProfSignalHandler firstInstalled = signal(SIGINT, SIG_IGN);
+    EXPECT_NE(firstInstalled, CustomerSigHandler);
+    EXPECT_NE(firstInstalled, SIG_DFL);
+    signal(SIGINT, firstInstalled);  // 还原 newSigHandler
+
+    // 第二次 Init：g_sigHandlerRegistered 为 true，跳过注册
+    mgr->Init();
+    ProfSignalHandler secondInstalled = signal(SIGINT, SIG_IGN);
+    EXPECT_EQ(firstInstalled, secondInstalled);  // 同一个处理器，未重复注册
+    signal(SIGINT, secondInstalled);
+
+    // UnInit：还原旧处理器、停止轮询线程
+    mgr->UnInit();
+    ProfSignalHandler restored = signal(SIGINT, CustomerSigHandler);
+    EXPECT_EQ(restored, CustomerSigHandler);  // oldSigHandler 已还原
+}
+
+TEST_F(MSPROF_ACL_CORE_UTEST, SigintWatcherThreadCallsMsprofFinalize)
+{
+    // 安装带标志的旧处理器，防止 raise(SIGINT) 触发进程退出
+    g_customSigHandlerCalled = false;
+    signal(SIGINT, CustomerSigHandlerWithFlag);
+
+    // Stub MsprofFinalizeHandle，避免真实清理逻辑
+    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::MsprofFinalizeHandle)
+        .stubs()
+        .will(returnValue(MSPROF_ERROR_NONE));
+
+    auto *mgr = Msprofiler::Api::ProfAclMgr::instance();
+    mgr->isReady_ = true;
+    mgr->Init();  // 注册 newSigHandler，启动轮询线程
+
+    // raise(SIGINT) → newSigHandler 设置 g_sigintReceived
+    // → 轮询线程（≤10ms）调用 MsprofFinalizeHandle（stubbed）
+    // → 轮询线程调用 CustomerSigHandlerWithFlag（oldSigHandler）
+    raise(SIGINT);
+
+    // 等待轮询线程完成调用链，最多 200ms
+    int waitMs = 0;
+    while (!g_customSigHandlerCalled && waitMs < 200) {
+        usleep(1000);
+        waitMs++;
+    }
+    EXPECT_TRUE(g_customSigHandlerCalled) << "CustomerSigHandlerWithFlag was not called within 200ms";
+
+    mgr->UnInit();  // 线程已退出，join() 立即返回
+    signal(SIGINT, SIG_DFL);
+}
+
+TEST_F(MSPROF_ACL_CORE_UTEST, UnregisterSigalHandlerRestoresOldHandler)
+{
+    signal(SIGINT, CustomerSigHandler);
+
+    auto *mgr = Msprofiler::Api::ProfAclMgr::instance();
+    mgr->isReady_ = true;
+    mgr->Init();    // 安装 newSigHandler
+    mgr->UnInit();  // 应还原 CustomerSigHandler
+
+    // 探测当前 SIGINT 处理器
+    ProfSignalHandler restored = signal(SIGINT, CustomerSigHandler);
+    EXPECT_EQ(restored, CustomerSigHandler) << "SIGINT handler should be restored to CustomerSigHandler";
+}
+
+TEST_F(MSPROF_ACL_CORE_UTEST, SigintWatcherThreadExitsOnUnregister)
+{
+    signal(SIGINT, CustomerSigHandler);
+
+    auto *mgr = Msprofiler::Api::ProfAclMgr::instance();
+    mgr->isReady_ = true;
+    mgr->Init();
+
+    // 不发送 SIGINT，直接 UnInit
+    // UnregisterSigalHandler 设置 g_sigWatcherQuit=true，轮询线程在下次循环退出
+    mgr->UnInit();
+
+    // 到达此处说明无死锁
+    SUCCEED();
+    signal(SIGINT, SIG_DFL);
 }
 
 TEST_F(MSPROF_ACL_CORE_UTEST, acl_api) {
