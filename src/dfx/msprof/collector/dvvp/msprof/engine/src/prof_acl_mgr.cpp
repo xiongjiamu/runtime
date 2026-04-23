@@ -279,13 +279,8 @@ static std::mutex g_sigHandlerMtx;
 static bool g_sigHandlerRegistered = false;
 
 static void newSigHandler(int signum) {
-    MSPROF_LOGI("Msprof receive signal %d", signum);
     if (profAclMgrObjPtr != NULL) {
-        MSPROF_LOGI("Start MsprofFinalizeHandle");
         profAclMgrObjPtr->MsprofFinalizeHandle();
-        MSPROF_LOGI("*********************0");
-    } else {
-        MSPROF_LOGW("profAclMgrObjPtr is nullptr");
     }
     if (oldSigHandler == SIG_DFL) {
         // restore default behavior so the process terminates as expected
@@ -2190,14 +2185,11 @@ void ProfAclMgr::DoFinalizeHandle(void) const
 
 int32_t ProfAclMgr::MsprofFinalizeHandle(void)
 {
-    MSPROF_LOGI("*********************1");
     if (ProfAclMgr::instance()->IsModeOff() || ProfAclMgr::instance()->IsSubscribeMode()) {
         MSPROF_LOGW("Finalize profiling not common or aclapi task.");
         return MSPROF_ERROR_NONE;
     }
-    MSPROF_LOGI("*********************2");
     DoFinalizeHandle();
-    MSPROF_LOGI("*********************3");
     MSPROF_EVENT("Finalize profiling");
     UploaderMgr::instance()->SetAllUploaderTransportStopped();
     std::lock_guard<std::mutex> lk(mtx_);
