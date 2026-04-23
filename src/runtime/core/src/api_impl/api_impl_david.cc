@@ -168,7 +168,7 @@ rtError_t ApiImplDavid::LaunchKernelByHandle(Kernel * const kernel, uint32_t blo
         }
         rtHostInputInfo_t *hostArgsInfos = new (std::nothrow) rtHostInputInfo_t[phNum];
         COND_RETURN_AND_MSG_OUTER(hostArgsInfos == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-            ErrorCode::EE1013, "rtHostInputInfo_t");
+            ErrorCode::EE1013, std::to_string(sizeof(rtHostInputInfo_t) * phNum));
         error = ConvertCpuArgsByArgsHandle(cpuKernelArgs, argHandle, hostArgsInfos, phNum);
         COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_A(hostArgsInfos), "convert args failed.");
         error = CpuKernelLaunchExAll(kernel, blockDim, &cpuKernelArgs, curStm, &taskCfg);
@@ -191,7 +191,7 @@ rtError_t ApiImplDavid::LaunchKernelByHandle(Kernel * const kernel, uint32_t blo
 
     rtHostInputInfo_t *hostArgsInfos = new (std::nothrow) rtHostInputInfo_t[phNum];
     COND_RETURN_AND_MSG_OUTER(hostArgsInfos == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-        ErrorCode::EE1013, "rtHostInputInfo_t");
+        ErrorCode::EE1013, std::to_string(sizeof(rtHostInputInfo_t) * phNum));
     error = ConvertArgsByArgsHandle(argsInfo, argHandle, hostArgsInfos, phNum);
     COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_A(hostArgsInfos), "convert args failed.");
     rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
@@ -414,7 +414,7 @@ rtError_t ApiImplDavid::EventCreate(Event ** const evt, const uint64_t flag)
 
     *evt = new (std::nothrow) DavidEvent(dev, flag, curCtx);
     COND_RETURN_AND_MSG_OUTER(*evt == nullptr, RT_ERROR_EVENT_NEW,
-        ErrorCode::EE1013, "DavidEvent");
+        ErrorCode::EE1013, std::to_string(sizeof(DavidEvent)));
 
     if (flag == RT_EVENT_DEFAULT) { // default flag not alloc id in create.
         return RT_ERROR_NONE;
@@ -437,14 +437,14 @@ rtError_t ApiImplDavid::EventCreateEx(Event ** const evt, const uint64_t flag)
     if (flag == RT_EVENT_IPC) {
         *evt = new (std::nothrow) IpcEvent(dev, flag, curCtx);
         COND_RETURN_AND_MSG_OUTER(*evt == nullptr, RT_ERROR_EVENT_NEW,
-            ErrorCode::EE1013, "IpcEvent");
+            ErrorCode::EE1013, std::to_string(sizeof(IpcEvent)));
         const rtError_t error = (*evt)->Setup();
         COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*evt);,
                             "setup failed, retCode=%#x", error);
     } else {
         *evt = new (std::nothrow) DavidEvent(dev, flag, curCtx, true);
         COND_RETURN_AND_MSG_OUTER(*evt == nullptr, RT_ERROR_EVENT_NEW,
-            ErrorCode::EE1013, "DavidEvent");
+            ErrorCode::EE1013, std::to_string(sizeof(DavidEvent)));
     }
     return RT_ERROR_NONE;
 }
@@ -839,7 +839,7 @@ rtError_t ApiImplDavid::CntNotifyCreate(const int32_t deviceId, CountNotify ** c
 
     *retCntNotify = new (std::nothrow) CountNotify(static_cast<uint32_t>(deviceId), dev->DevGetTsId());
     COND_RETURN_AND_MSG_OUTER(*retCntNotify == nullptr, RT_ERROR_NOTIFY_NEW,
-        ErrorCode::EE1013, "CountNotify");
+        ErrorCode::EE1013, std::to_string(sizeof(CountNotify)));
 
     (*retCntNotify)->SetNotifyFlag(flag);
     rtError_t error = (*retCntNotify)->Setup();
@@ -1759,9 +1759,16 @@ rtError_t ApiImplDavid::GetMemUceInfo(const uint32_t deviceId, rtMemUceInfo *mem
     memUceInfo->count = memUceArray->arraySize;
     errno_t ret = memcpy_s(memUceInfo->repairAddr, sizeof(memUceInfo->repairAddr),
                             memUceArray->repairAddrArray, sizeof(memUceArray->repairAddrArray));
-    COND_RETURN_AND_MSG_INNER(ret != 0, RT_ERROR_INVALID_VALUE,
-        "memcpy_s failed, dest=%p, src=%p, maxLen=%zu, ret=%d.",
-        memUceInfo->repairAddr, memUceArray->repairAddrArray, sizeof(memUceInfo->repairAddr), ret);
+    if (ret != EOK) {
+        const std::string retStr = std::to_string(ret);
+        const std::string extInfo = "src=" + std::to_string(RtPtrToValue(memUceArray->repairAddrArray)) +
+            ", dest=" + std::to_string(RtPtrToValue(memUceInfo->repairAddr)) +
+            ", dest_max=" + std::to_string(sizeof(memUceInfo->repairAddr)) +
+            ", count=" + std::to_string(sizeof(memUceArray->repairAddrArray));
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1020, __func__, "memcpy_s",
+            retStr.c_str(), strerror(ret), extInfo.c_str());
+        return RT_ERROR_INVALID_VALUE;
+    }
 
     return RT_ERROR_NONE;
 }
@@ -1980,9 +1987,10 @@ rtError_t ApiImplDavid::LaunchHostFunc(Stream * const stm, const rtCallback_t ca
     if (!curCtx->GetCallBackThreadExistFlag()) {
         if (curCtx->CreateContextCallBackThread() != RT_ERROR_NONE) {
             curCtx->callbackTheadMutex_.unlock();
-            RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1013, "callback thread");
+            RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to create callback thread.");
             return RT_ERROR_MEMORY_ALLOCATION;
         }
+        curCtx->SetCallBackThreadExistFlag();
     }
     curCtx->callbackTheadMutex_.unlock();
     // if new stream should subscribe in map first; else launchcallback Directly
