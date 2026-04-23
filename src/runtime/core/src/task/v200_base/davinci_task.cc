@@ -68,14 +68,14 @@ void MapAicpuErrorCodeForFastRecovery(TaskInfo *taskInfo, const rtLogicCqReport_
                 taskInfo->errorCode = TS_ERROR_LOCAL_MEM_ERROR;
                 (RtPtrToUnConstPtr<Device *>(stream->Device_()))->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
                 RT_LOG(RT_LOG_ERROR,
-                    "hccl aicpu task error is local mem error, device_id=%u, stream_id=%d, task_id=%hu, logicCq.errorCode=%u, logicCq.errorType=%hhu, taskInfo->errorCode=%u",
+                    "HCCL AICPU task error is local mem error, device_id=%u, stream_id=%d, task_id=%hu, logicCq.errorCode=%u, logicCq.errorType=%hhu, taskInfo->errorCode=%u",
                     stream->Device_()->Id_(), stream->Id_(), taskInfo->id, logicCq.errorCode, logicCq.errorType, taskInfo->errorCode);
         }  
     } else if (logicCq.errorCode == AICPU_HCCL_OP_UB_POISON_FAILED) {
         if (!HasMteErr(stream->Device_()) && !HasMemUceErr(stream->Device_()->Id_(), g_hcclRemoteMulBitEccEventIdBlkList)) {
                 taskInfo->errorCode = TS_ERROR_REMOTE_MEM_ERROR;
                 RT_LOG(RT_LOG_ERROR,
-                    "hccl aicpu task error is remote mem error, device_id=%u, stream_id=%d, task_id=%hu, logicCq.errorCode=%u, logicCq.errorType=%hhu, taskInfo->errorCode=%u",
+                    "HCCL AICPU task error is remote mem error, device_id=%u, stream_id=%d, task_id=%hu, logicCq.errorCode=%u, logicCq.errorType=%hhu, taskInfo->errorCode=%u",
                     stream->Device_()->Id_(), stream->Id_(), taskInfo->id, logicCq.errorCode, logicCq.errorType, taskInfo->errorCode);
         }
     } else if (logicCq.errorCode == AICPU_HCCL_OP_UB_LINK_FAILED) {
@@ -83,7 +83,7 @@ void MapAicpuErrorCodeForFastRecovery(TaskInfo *taskInfo, const rtLogicCqReport_
             taskInfo->errorCode = TS_ERROR_LINK_ERROR;
             (RtPtrToUnConstPtr<Device *>(stream->Device_()))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
             RT_LOG(RT_LOG_ERROR,
-                    "hccl aicpu task error is link error, device_id=%u, stream_id=%d, task_id=%hu, logicCq.errorCode=%u, logicCq.errorType=%hhu, taskInfo->errorCode=%u",
+                    "HCCL AICPU task error is link error, device_id=%u, stream_id=%d, task_id=%hu, logicCq.errorCode=%u, logicCq.errorType=%hhu, taskInfo->errorCode=%u",
                     stream->Device_()->Id_(), stream->Id_(), taskInfo->id, logicCq.errorCode, logicCq.errorType, taskInfo->errorCode);
         }
     }
@@ -92,7 +92,7 @@ void MapAicpuErrorCodeForFastRecovery(TaskInfo *taskInfo, const rtLogicCqReport_
 void SetStarsResultForDavinciTask(TaskInfo* taskInfo, const rtLogicCqReport_t &logicCq)
 {
     if (taskInfo->type == TS_TASK_TYPE_KERNEL_AICPU) {
-        RT_LOG(RT_LOG_DEBUG, "AICPU Kernel task happen error, retCode=%#x.", logicCq.errorCode);
+        RT_LOG(RT_LOG_DEBUG, "AICPU Kernel task execution failed, retCode=%#x.", logicCq.errorCode);
         if (logicCq.errorCode == AICPU_HCCL_OP_UB_DDRC_FAILED || logicCq.errorCode == AICPU_HCCL_OP_UB_POISON_FAILED || logicCq.errorCode == AICPU_HCCL_OP_UB_LINK_FAILED) {
             MapAicpuErrorCodeForFastRecovery(taskInfo, logicCq);
             return;
@@ -130,15 +130,15 @@ void SetStarsResultForDavinciTask(TaskInfo* taskInfo, const rtLogicCqReport_t &l
         if (taskInfo->type == TS_TASK_TYPE_KERNEL_AIVEC) {
             taskInfo->errorCode = vectorErrMap[errorIndex];
             COND_PROC(CheckErrPrint(taskInfo->errorCode), STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_TBE,
-                "AIV Kernel happen error, retCode=%#x.", taskInfo->errorCode));
+                "AIV Kernel execution failed, retCode=%#x.", taskInfo->errorCode));
         } else if (taskInfo->type == TS_TASK_TYPE_KERNEL_AICPU) {
             taskInfo->errorCode = aicpuErrMap[errorIndex];
             COND_PROC(CheckErrPrint(taskInfo->errorCode), STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_AICPU,
-                "AICPU Kernel task happen error, retCode=%#x.", taskInfo->errorCode));
+                "AICPU Kernel task execution failed, retCode=%#x.", taskInfo->errorCode));
         } else {
             taskInfo->errorCode = aicorerErrMap[errorIndex];
             COND_PROC(CheckErrPrint(taskInfo->errorCode), STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_TBE,
-                "AICORE Kernel task happen error, retCode=%#x.", taskInfo->errorCode));
+                "AICORE Kernel task execution failed, retCode=%#x.", taskInfo->errorCode));
         }
     }
 }

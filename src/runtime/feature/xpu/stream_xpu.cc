@@ -72,7 +72,7 @@ rtError_t XpuStream::Setup(void)
     taskPublicBuffSize_ = xpuDevice->GetXpuStreamDepth();
     taskPublicBuff_ = new (std::nothrow) uint32_t[taskPublicBuffSize_];
     COND_RETURN_AND_MSG_OUTER(taskPublicBuff_ == nullptr, RT_ERROR_STREAM_NEW, ErrorCode::EE1013,
-        "taskPublicBuffSize_");
+        std::to_string(sizeof(uint32_t) * taskPublicBuffSize_));
 
     rtError_t error = CreateStreamTaskRes();
     COND_RETURN_AND_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_STREAM_NEW,
