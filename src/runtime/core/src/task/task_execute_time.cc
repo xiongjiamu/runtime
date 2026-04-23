@@ -24,8 +24,9 @@ uint16_t TransKernelCreditCreditByChip(const uint16_t kernelCredit)
     if (!isGet) {
         DevProperties devProperty {};
         rtError_t error = GET_DEV_PROPERTIES(chipType, devProperty);
+        // 2.内部错误修改错误信息 已修改：修改打屏信息：GET_DEV_PROPERTIES失败
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, kernelCredit,
-            "Failed to get dev properties, chipType = %u error = %u", chipType, error);
+            "GetDevProperties failed, chip type=%d, error = %u", chipType, error);
 
         creditStartValue = devProperty.creditStartValue;
         isGet = true;
