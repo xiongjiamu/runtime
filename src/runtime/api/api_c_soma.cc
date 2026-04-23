@@ -101,7 +101,7 @@ rtError_t rtMemPoolMallocAsync(void **devPtr, const uint64_t size, const rtMemPo
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
  
     Stream * const exeStream = static_cast<Stream *>(stm);
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(exeStream);
+    NULL_PTR_RETURN_MSG_OUTER(exeStream, ACL_ERROR_RT_INTERNAL_ERROR);
     TIMESTAMP_BEGIN(rtMemPoolMallocAsync);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
