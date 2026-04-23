@@ -684,7 +684,7 @@ rtError_t Model::UnBindSqPerStream(Stream * const streamIn)
     const rtError_t syncRet = streamIn->Synchronize();
     COND_RETURN_ERROR_MSG_INNER(syncRet != RT_ERROR_NONE, syncRet,
         "Stream Synchronize failed, model_id=%d, stream_id=%d, sq_id=%u, retCode=%#x!",
-        id_, streamIn->Id_(), streamIn->GetSqId(), static_cast<uint32_t>(error));
+        id_, streamIn->Id_(), streamIn->GetSqId(), static_cast<uint32_t>(syncRet));
     Stream *execStream = context_->GetCtrlSQStream();
     TaskFactory * const devTaskFactory = context_->Device_()->GetTaskFactory();
     TaskInfo submitTask = {};
@@ -696,8 +696,8 @@ rtError_t Model::UnBindSqPerStream(Stream * const streamIn)
 
     rtError_t error = context_->Device_()->SubmitTask(maintainceTask);
     COND_PROC_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, (void)devTaskFactory->Recycle(maintainceTask),
-        "Failed to submit task, model_id=%d, stream_id=%d, sq_id=%u.",
-        id_, streamIn->Id_(), streamIn->GetSqId());
+        "Failed to submit task, model_id=%d, stream_id=%d, sq_id=%u, retCode=%#x.",
+        id_, streamIn->Id_(), streamIn->GetSqId(), static_cast<uint32_t>(error));
 
     error = execStream->Synchronize();
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
