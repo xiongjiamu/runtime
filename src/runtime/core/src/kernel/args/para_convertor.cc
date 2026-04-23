@@ -33,8 +33,8 @@ rtError_t ConvertArgsByArgsHandle(rtArgsEx_t &oldArgs, const RtArgsHandle *const
             continue;
         }
         COND_RETURN_AND_MSG_OUTER(phIndex >= arrayArgsNum, RT_ERROR_INVALID_VALUE, ErrCode::EE1017,
-            "Launch kernel", "argsWithType->args.argHandle", "The number (" + std::to_String(phIndex) +
-            ") of parameters whose para.type is place holder in argHandle must be less than " + std::to_String(arrayArgsNum));
+            "Launch kernel", "argsWithType->args.argHandle", "The number (" + std::to_string(phIndex) +
+            ") of parameters whose para.type is place holder in argHandle must be less than " + std::to_string(arrayArgsNum));
         specialArgsInfos[phIndex].dataOffset = static_cast<uint32_t>(argsHandle->para[idx].dataOffset);
         specialArgsInfos[phIndex].addrOffset = argsHandle->para[idx].paraOffset;
         phIndex++;
@@ -73,8 +73,8 @@ rtError_t ConvertCpuArgsByArgsHandle(rtCpuKernelArgs_t &oldArgs, const RtArgsHan
             continue;
         }
         COND_RETURN_AND_MSG_OUTER(phIndex >= arrayArgsNum, RT_ERROR_INVALID_VALUE, ErrCode::EE1017,
-            "Launch kernel", "argsWithType->args.argHandle", "The number (" + std::to_String(phIndex) +
-            ") of parameters whose para.type is place holder in argHandle must be less than " + std::to_String(arrayArgsNum));
+            "Launch kernel", "argsWithType->args.argHandle", "The number (" + std::to_string(phIndex) +
+            ") of parameters whose para.type is place holder in argHandle must be less than " + std::to_string(arrayArgsNum));
         specialArgsInfos[phIndex].dataOffset = argsHandle->para[idx].dataOffset;
         specialArgsInfos[phIndex].addrOffset = argsHandle->para[idx].paraOffset;
         phIndex++;
