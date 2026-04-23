@@ -431,7 +431,7 @@ aclError aclrtGetErrorVerboseImpl(int32_t deviceId, aclrtErrorInfo *errorInfo)
 }
 
 // Repair NPU malfunction implementation
-aclError aclrtRepairErrorImpl(int32_t deviceId, const aclrtErrorInfo *errorInfo)
+aclError aclrtRepairErrorImpl(int32_t deviceId, aclrtErrorInfo *errorInfo)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtRepairError);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(errorInfo);
@@ -439,7 +439,7 @@ aclError aclrtRepairErrorImpl(int32_t deviceId, const aclrtErrorInfo *errorInfo)
 
     // Type conversion adaptation
     uint32_t rtsDeviceId = static_cast<uint32_t>(deviceId);
-    const rtErrorInfo *rtsErrorInfo = reinterpret_cast<const rtErrorInfo*>(errorInfo);
+    rtErrorInfo *rtsErrorInfo = reinterpret_cast<rtErrorInfo*>(errorInfo);
 
     // Call RTS interface
     ACL_REQUIRES_CALL_RTS_OK(rtsRepairError(rtsDeviceId, rtsErrorInfo), rtsRepairError);
