@@ -279,19 +279,15 @@ static std::mutex g_sigHandlerMtx;
 static bool g_sigHandlerRegistered = false;
 
 static void newSigHandler(int signum) {
-    MSPROF_LOGI("Msprof received signal %d, starting finalize", signum);
+    MSPROF_LOGI("Msprof receive signal %d, starting finalize", signum);
     if (profAclMgrObjPtr != NULL) {
-        profAclMgrObjPtr->MsprofFinalizeHandle();
-    } else {
-        MSPROF_LOGW("profAclMgrObjPtr is null");
+        //profAclMgrObjPtr->MsprofFinalizeHandle();
     }
     if (oldSigHandler == SIG_DFL) {
-        MSPROF_LOGI("Reset SIG_DFL default behavior");
         // restore default behavior so the process terminates as expected
         signal(signum, SIG_DFL);
         raise(signum);
     } else if (oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
-        MSPROF_LOGI("Call old sig handler");
         oldSigHandler(signum);
     }
 }
