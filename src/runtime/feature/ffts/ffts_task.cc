@@ -189,8 +189,9 @@ rtError_t FillFftsPlusSqe(TaskInfo* taskInfo, const void * const devMem)
     }
     if (fftsPlusTask->errInfo == nullptr) {
         fftsPlusTask->errInfo = new (std::nothrow) std::vector<rtFftsPlusTaskErrInfo_t>();
-        COND_RETURN_ERROR_MSG_INNER(fftsPlusTask->errInfo == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-            "fftsPlusTask->errInfo new memory fail!");
+        // 10.new/malloc 已修改：new统一打屏外部错误
+        COND_RETURN_AND_MSG_OUTER(fftsPlusTask->errInfo == nullptr, RT_ERROR_MEMORY_ALLOCATION,
+            ErrCode::EE1013, std::to_string(sizeof(std::vector<rtFftsPlusTaskErrInfo_t>)));
     }
 
     return RT_ERROR_NONE;
@@ -249,7 +250,8 @@ static rtError_t FftsPlusTmpAllocH2D(TaskInfo* taskInfo, const rtFftsPlusTaskInf
     TIMESTAMP_END(FftsPlusTaskH2Dcpy);
     if (ret != RT_ERROR_NONE) {
         DeallocFftsPlusDescMem(taskInfo);
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "MemCopySync for args failed, retCode=%#x.", static_cast<uint32_t>(ret));
+        // 9.不打屏 已修改
+        RT_LOG(RT_LOG_ERROR, "MemCopySync for args failed, retCode=%#x.", static_cast<uint32_t>(ret));
         return ret;
     }
     return RT_ERROR_NONE;
@@ -277,13 +279,15 @@ static rtError_t FftsPlusTaskFillArgsAddr(TaskInfo* taskInfo, const rtFftsPlusTa
     const uint32_t argsHandleInfoNum = fftsPlusTaskInfo->argsHandleInfoNum;
     const auto dev = taskInfo->stream->Device_();
 
+    // 1.保持现状
     COND_RETURN_ERROR_MSG_INNER(dev == nullptr, RT_ERROR_INVALID_VALUE, "device is null, stream_id=%d,",
         taskInfo->stream->Id_());
 
     if ((argsHandleInfoNum != 0) && (fftsPlusTaskInfo->argsHandleInfoPtr != nullptr)) {
         taskInfo->u.fftsPlusTask.argsHandleInfoPtr = new (std::nothrow) std::vector<void *>();
-        COND_RETURN_ERROR_MSG_INNER(taskInfo->u.fftsPlusTask.argsHandleInfoPtr == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-            "alloc Mem Failed, device_id=%u, stream_id=%d", dev->Id_(), taskInfo->stream->Id_());
+        // 10.new/malloc 已修改：new统一打屏外部错误
+        COND_RETURN_AND_MSG_OUTER(taskInfo->u.fftsPlusTask.argsHandleInfoPtr == nullptr, RT_ERROR_MEMORY_ALLOCATION,
+            ErrCode::EE1013, std::string(sizeof(std::vector<void *>)));
         for (uint32_t i = 0U; i < argsHandleInfoNum; i++) {
             const Handle * const argHdl = static_cast<Handle *>(fftsPlusTaskInfo->argsHandleInfoPtr[i]);
             if (argHdl == nullptr) {
@@ -452,8 +456,10 @@ static void ConstructFftsPlusSqe(TaskInfo* taskInfo, rtStarsSqe_t * const comman
     const errno_t error = memcpy_s(command, sizeof(rtStarsSqe_t), &fftPlusTask->fftsSqe, sizeof(fftPlusTask->fftsSqe));
     if (error != EOK) {
         command->fftsPlusSqe.sqeHeader.type = RT_STARS_SQE_TYPE_INVALID;
-        RT_LOG(RT_LOG_ERROR, "copy to starsSqe failed, ret=%d, src size=%zu(bytes), dst size=%zu(bytes)",
-               error, sizeof(fftPlusTask->fftsSqe), sizeof(rtStarsSqe_t));
+        // 11.memcpy_s 已修改：拷贝的是rts内部信息，打屏内部错误，memcpy
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call memcpy_s to copy fftPlusTask->fftsSqe, src=%p, dest=%p,"
+            " dest_max=%zu, count=%zu, retCode=%#x.", &fftPlusTask->fftsSqe, command, sizeof(rtStarsSqe_t),
+            sizeof(fftPlusTask->fftsSqe), error);
     }
 
     PrintSqe(command, "FftsPlus");
@@ -668,6 +674,7 @@ void PrintAicAivErrorInfoForFftsPlusTask(TaskInfo* taskInfo, const rtFftsPlusTas
         }
     }
     if (!kernelName.empty()) {
+        // 2.内部错误修改错误信息 已修改：修改打屏信息
         STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_RTS,
             "fftsplus task execute failed, dev_id=%u, stream_id=%d, task_id=%u, context_id=%u, "
             "thread_id=%u, err_type=%u[%s], error_code=%u, pc start=%#" PRIx64 ". "
@@ -865,13 +872,16 @@ void DoCompleteSuccForFftsPlusTask(TaskInfo* taskInfo, const uint32_t devId)
 
 void PushBackErrInfoForFftsPlusTask(TaskInfo* taskInfo, const void *errInfo, uint32_t len)
 {
+    // 1.保持现状 进来之前会对info做校验，errInfo来自于info
     if (errInfo == nullptr) {
         RT_LOG(RT_LOG_ERROR, "fftsplus pushback errinfo input invalid");
         return;
     }
     rtFftsPlusTaskErrInfo_t taskErrInfo;
     if (memcpy_s(&taskErrInfo, sizeof(rtFftsPlusTaskErrInfo_t), errInfo, len) != EOK) {
-        RT_LOG(RT_LOG_ERROR, "fftsplus copy fail, input len=%u(bytes)", len);
+        // 11.memcpy_s 已修改：修改打屏信息，memcopy，内部错误
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call memcpy_s to copy errInfo, src=%p, dest=%p,"
+            " dest_max=%zu, count=%zu.", errInfo, &taskErrInfo, sizeof(rtFftsPlusTaskErrInfo_t), len);
         return;
     }
     taskInfo->u.fftsPlusTask.errInfo->push_back(taskErrInfo);

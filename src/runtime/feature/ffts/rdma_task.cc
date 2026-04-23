@@ -136,6 +136,7 @@ void PrintErrorInfoForRDMAPiValueModifyTask(TaskInfo *const taskInfo, const uint
 {
     const RdmaPiValueModifyInfo &rdmaPiValueModifyInfo = taskInfo->u.rdmaPiValueModifyInfo;
     const void *dfxAddr = rdmaPiValueModifyInfo.dfxAddr;
+    // 是否打屏--no
     RT_LOG(RT_LOG_ERROR,
         "devId=%u, task_id=%u, funCallMemAddr=%p, dfxAddr=%p, rdmaSubContextCount=%zu",
         devId,
@@ -186,6 +187,7 @@ rtError_t SubmitRdmaPiValueModifyTask(
         TaskInfo submitTask = {};
         rtError_t error = RT_ERROR_NONE;
         TaskInfo *tsk = stm->AllocTask(&submitTask, TS_TASK_TYPE_RDMA_PI_VALUE_MODIFY, error);
+        // 1.保持现状
         COND_RETURN_ERROR_MSG_INNER(
             tsk == nullptr, error, "Failed to alloc task, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
 
