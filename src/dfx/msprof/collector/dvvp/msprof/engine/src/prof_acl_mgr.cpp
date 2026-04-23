@@ -275,20 +275,28 @@ bool ProfAclMgr::IsPureCpuMode()
 }
 
 static ProfAclMgr* profAclMgrObjPtr = NULL;
+static std::mutex g_sigHandlerMtx;
+static bool g_sigHandlerRegistered = false;
 
 static void newSigHandler(int signum) {
     if (profAclMgrObjPtr != NULL) {
         profAclMgrObjPtr->MsprofFinalizeHandle();
     }
-    if(oldSigHandler && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
+    if (oldSigHandler == SIG_DFL) {
+        // restore default behavior so the process terminates as expected
+        signal(signum, SIG_DFL);
+        raise(signum);
+    } else if (oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
         oldSigHandler(signum);
     }
 }
 
 static void RegisterSiganlHandler(ProfAclMgr* ptr) {
-    if (oldSigHandler != NULL) return;
-    oldSigHandler = signal(SIGINT, newSigHandler);
+    std::lock_guard<std::mutex> lk(g_sigHandlerMtx);
+    if (g_sigHandlerRegistered) return;
     profAclMgrObjPtr = ptr;
+    oldSigHandler = signal(SIGINT, newSigHandler);
+    g_sigHandlerRegistered = true;
     MSPROF_LOGI("RegisterSiganlHandler done");
 }
 
