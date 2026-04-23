@@ -119,7 +119,7 @@ rtError_t Module::Load(Program * const prog)
     ERROR_GOTO(error, FAIL_FREE, "refresh symbol address failed!");
 
     COND_GOTO_ERROR_MSG_AND_ASSIGN_INNER(size == 0U, FAIL_FREE, error, RT_ERROR_PROGRAM_SIZE,
-        "Module load failed, prog size should be larger than 0, but current prog size is 0.");
+        "Failed to load the module because the program size (which should be greater than 0) is 0.");
     NULL_PTR_GOTO_MSG_INNER(data, FAIL_FREE, error, RT_ERROR_PROGRAM_DATA);
 
     {
