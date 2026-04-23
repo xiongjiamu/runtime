@@ -7,6 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#include <string>
 #include "model_c.hpp"
 #include "notify_c.hpp"
 #include "stream.hpp"
@@ -727,7 +728,7 @@ rtError_t MdlAddEndGraph(Model * const mdl, Stream * const stm, const uint32_t f
             RT_LOG(RT_LOG_INFO, "create notify, stream_id=%d", stm->Id_());
             notify = new (std::nothrow) Notify(stm->Device_()->Id_(), stm->Device_()->DevGetTsId());
             if (notify == nullptr) {
-                RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1013, "Notify");
+                RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1013, std::to_string(sizeof(Notify)));
                 return RT_ERROR_NOTIFY_NEW;
             }
 

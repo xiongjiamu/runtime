@@ -8,6 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <string>
+#include <cstring>
 #include "memcpy_c.hpp"
 #include "stars_david.hpp"
 #include "task_david.hpp"
@@ -380,9 +382,12 @@ rtError_t MemSetAsync(Stream * const stm, void * const ptr, const uint64_t destM
     if ((attributes.location.type == RT_MEMORY_LOC_HOST) || (attributes.location.type == RT_MEMORY_LOC_UNREGISTERED)) {
         const errno_t ret = memset_s(ptr, destMax, static_cast<int32_t>(fillVal), fillCount);
         if (ret != EOK) {
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-                "Failed to call memset_s, destMax=%" PRIu64 ", fillCount=%" PRIu64 ", retCode=%d.",
-                destMax, fillCount, ret);
+            const std::string retStr = std::to_string(ret);
+            const std::string extInfo = "dest=" + std::to_string(RtPtrToValue(ptr)) +
+                ", dest_max=" + std::to_string(destMax) +
+                ", count=" + std::to_string(fillCount);
+            RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1020, __func__, "memset_s",
+                retStr.c_str(), strerror(ret), extInfo.c_str());
             return RT_ERROR_SEC_HANDLE;
         }
     } else {
