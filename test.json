@@ -1,0 +1,14 @@
+[
+{"name":"EVENT_RECORD_0_0","pid":"3 aclGraph","tid":"stream17","ts":0,"dur":9.5,"ph":"X","args":{"Model Id":1656478042,"Stream Id":17,"Task Id":0,"Task Type":""}},
+{"name":"EVENT_WAIT_0_0","pid":"3 aclGraph","tid":"stream17","ts":10,"dur":9.5,"ph":"X","args":{"Model Id":1656478042,"Stream Id":17,"Task Id":1,"Task Type":""}},
+{"name":"EVENT_RESET_0","pid":"3 aclGraph","tid":"stream17","ts":20,"dur":9.5,"ph":"X","args":{"Model Id":1656478042,"Stream Id":17,"Task Id":2,"Task Type":""}},
+{"name":"NOTIFY_WAIT_0","pid":"3 aclGraph","tid":"stream17","ts":30,"dur":9.5,"ph":"X","args":{"Model Id":1656478042,"Stream Id":17,"Task Id":3,"Task Type":""}},
+{"name":"NOTIFY_RECORD_0","pid":"3 aclGraph","tid":"stream17","ts":40,"dur":9.5,"ph":"X","args":{"Model Id":1656478042,"Stream Id":17,"Task Id":4,"Task Type":""}},
+{"name":"AICORE_KERNEL","pid":"3 aclGraph","tid":"stream17","ts":50,"dur":9.5,"ph":"X","args":{"Model Id":1656478042,"Stream Id":17,"Task Id":5,"Task Type":""}},
+{"name":"AICPU_KERNEL","pid":"3 aclGraph","tid":"stream17","ts":60,"dur":9.5,"ph":"X","args":{"Model Id":1656478042,"Stream Id":17,"Task Id":6,"Task Type":""}},
+{"name":"FUSION_KERNEL_AICPU_AICORE","pid":"3 aclGraph","tid":"stream17","ts":70,"dur":9.5,"ph":"X","args":{"Model Id":1656478042,"Stream Id":17,"Task Id":7,"Task Type":""}},
+{"name":"FUSION_KERNEL_HCOM_CPU_AICORE","pid":"3 aclGraph","tid":"stream17","ts":80,"dur":9.5,"ph":"X","args":{"Model Id":1656478042,"Stream Id":17,"Task Id":8,"Task Type":""}},
+{"name":"FUSION_KERNEL_CCU","pid":"3 aclGraph","tid":"stream17","ts":90,"dur":9.5,"ph":"X","args":{"Model Id":1656478042,"Stream Id":17,"Task Id":9,"Task Type":""}},
+{"name":"EVENT_RECORD_1311768467294899695","pid":"3 aclGraph","tid":"stream17","ts":100,"dur":9.5,"ph":"X","args":{"Model Id":1656478042,"Stream Id":17,"Task Id":10,"Task Type":""}},
+{"name":"EVENT_WAIT_10986060915027139770","pid":"3 aclGraph","tid":"stream17","ts":110,"dur":9.5,"ph":"X","args":{"Model Id":1656478042,"Stream Id":17,"Task Id":11,"Task Type":""}}
+]

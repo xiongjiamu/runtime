@@ -5836,8 +5836,14 @@ void Runtime::ReportUBMemRasProc(void)
                     devId, faultEventInfo[faultIndex].eventId);
                 break;
             }
-        }
-    }
+            // test code
+            ContextManage::SetGlobalFailureErr(devId, RT_ERROR_L3_PORT_ERROR);
+            ContextManage::DeviceSetFaultTypeNoCoverage(devId, DeviceFaultType::L3_PORT_ERROR);
+            RT_LOG(RT_LOG_EVENT, "AAAAA set fault type for ub mem, device id=%u, event id=0x%x.",
+                devId, faultEventInfo[faultIndex].eventId);
+            // test code
+        }   
+    } 
 }
 
 void Runtime::ReportPageFaultProc(void)
