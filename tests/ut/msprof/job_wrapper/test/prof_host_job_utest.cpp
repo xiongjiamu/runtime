@@ -23,6 +23,78 @@ using namespace Analysis::Dvvp::JobWrapper;
 using namespace analysis::dvvp::common::utils;
 using namespace Analysis::Dvvp::MsprofErrMgr;
 
+class JOB_WRAPPER_PROF_HOST_DATA_BASE_TEST: public testing::Test {
+protected:
+    virtual void SetUp() {
+        collectionJobCfg_ = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCfg>();
+        std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
+            new analysis::dvvp::message::ProfileParams);
+        std::shared_ptr<analysis::dvvp::message::JobContext> jobCtx(
+            new analysis::dvvp::message::JobContext);
+        auto comParams = std::make_shared<Analysis::Dvvp::JobWrapper::CollectionJobCommonParams>();
+        comParams->params = params;
+        comParams->jobCtx = jobCtx;
+        collectionJobCfg_->comParams = comParams;
+        collectionJobCfg_->jobParams.events = std::make_shared<std::vector<std::string> >(0);
+    }
+    virtual void TearDown() {
+        collectionJobCfg_.reset();
+    }
+public:
+    std::shared_ptr<Analysis::Dvvp::JobWrapper::CollectionJobCfg> collectionJobCfg_;
+};
+
+TEST_F(JOB_WRAPPER_PROF_HOST_DATA_BASE_TEST, CheckHostProfiling) {
+    GlobalMockObject::verify();
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::RunSocSide)
+        .stubs()
+        .will(returnValue(true))
+        .then(returnValue(false));
+
+    auto profHostDataBase = std::make_shared<Analysis::Dvvp::JobWrapper::ProfHostDataBase>();
+    EXPECT_EQ(PROFILING_FAILED, profHostDataBase->CheckHostProfiling(nullptr));
+
+    EXPECT_EQ(PROFILING_NOTSUPPORT, profHostDataBase->CheckHostProfiling(collectionJobCfg_));
+
+    collectionJobCfg_->comParams->params->hostProfiling = true;
+    EXPECT_EQ(PROFILING_NOTSUPPORT, profHostDataBase->CheckHostProfiling(collectionJobCfg_));
+}
+
+TEST_F(JOB_WRAPPER_PROF_HOST_DATA_BASE_TEST, Init) {
+    GlobalMockObject::verify();
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::RunSocSide)
+        .stubs()
+        .will(returnValue(true))
+        .then(returnValue(false));
+
+    auto profHostDataBase = std::make_shared<Analysis::Dvvp::JobWrapper::ProfHostDataBase>();
+    EXPECT_EQ(PROFILING_FAILED, profHostDataBase->Init(nullptr));
+
+    EXPECT_EQ(PROFILING_NOTSUPPORT, profHostDataBase->Init(collectionJobCfg_));
+
+    collectionJobCfg_->comParams->params->hostProfiling = true;
+    EXPECT_EQ(PROFILING_NOTSUPPORT, profHostDataBase->Init(collectionJobCfg_));
+
+    auto uploader = std::make_shared<analysis::dvvp::transport::Uploader>(nullptr);
+    MOCKER_CPP(&analysis::dvvp::transport::UploaderMgr::GetUploader)
+        .stubs()
+        .with(any(), outBound(uploader));
+    analysis::dvvp::transport::UploaderMgr::instance()->AddUploader("0", uploader);
+    collectionJobCfg_->comParams->params->job_id = "0";
+    EXPECT_EQ(PROFILING_SUCCESS, profHostDataBase->Init(collectionJobCfg_));
+}
+
+TEST_F(JOB_WRAPPER_PROF_HOST_DATA_BASE_TEST, Uninit) {
+    GlobalMockObject::verify();
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::RunSocSide)
+        .stubs()
+        .will(returnValue(true))
+        .then(returnValue(false));
+
+    auto profHostDataBase = std::make_shared<Analysis::Dvvp::JobWrapper::ProfHostDataBase>();
+    EXPECT_EQ(PROFILING_SUCCESS, profHostDataBase->Uninit());
+}
+
 class JOB_WRAPPER_PROF_HOST_CPU_JOB_TEST: public testing::Test {
 protected:
     virtual void SetUp() {
