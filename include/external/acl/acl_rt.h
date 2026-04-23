@@ -5372,6 +5372,22 @@ ACL_FUNC_VISIBILITY aclError aclrtMemManagedPrefetchBatchAsync(const void** ptrs
 
 #ifdef __cplusplus
 }
+
+static inline aclError aclrtMalloc(void **devPtr, size_t size, aclrtMallocConfig *cfg = nullptr)
+{
+    return ::aclrtMallocWithCfg(devPtr, size, ACL_MEM_MALLOC_HUGE_FIRST, cfg);
+}
+
+static inline aclError aclrtMalloc(void **devPtr, size_t size, aclrtMemMallocPolicy policy, aclrtMallocConfig *cfg = nullptr)
+{
+    return ::aclrtMallocWithCfg(devPtr, size, policy, cfg);
+}
+
+static inline aclError aclrtMallocHost(void **hostPtr, size_t size, aclrtMallocConfig *cfg = nullptr)
+{
+    return ::aclrtMallocHostWithCfg(hostPtr, static_cast<uint64_t>(size), cfg);
+}
+
 #endif
 
 #endif // INC_EXTERNAL_ACL_ACL_RT_H_
