@@ -48,6 +48,7 @@
 #include "runtime_keeper.h"
 #include "utils.h"
 #include "device.hpp"
+#include "device_error_proc.hpp"
 #include "api_impl_creator.hpp"
 #include "dev_info_manage.h"
 #include "soc_info.h"
@@ -5729,6 +5730,7 @@ void Runtime::ReportRasRun(void)
         if (pageFaultSupportFlag_) {
             ReportPageFaultProc();
         }
+        ReportUBMemRasProc();
         (void)mmSleep(10U); // 每10ms进行一次检测
     }
     GlobalStateManager::GetInstance().DecBackgroundThreadCount(__func__);
@@ -5804,6 +5806,39 @@ void Runtime::ReportHBMRasProc(void)
         SetRasInfo(dmsEvent.deviceId, 0U);
     } else {
         // no op
+    }
+}
+
+void Runtime::ReportUBMemRasProc(void)
+{
+    constexpr uint32_t maxFaultNum = 128U;
+    rtDmsFaultEvent *faultEventInfo = new (std::nothrow)rtDmsFaultEvent[maxFaultNum];
+    COND_RETURN_VOID((faultEventInfo == nullptr), "new rtDmsFaultEvent failed.");
+    const size_t totalSize = maxFaultNum * sizeof(rtDmsFaultEvent);
+    (void)memset_s(faultEventInfo, totalSize, 0, totalSize);
+
+    const std::function<void()> releaseFunc = [&faultEventInfo]() { DELETE_A(faultEventInfo); };
+    ScopeGuard faultEventInfoRelease(releaseFunc);
+
+    const uint32_t devId = rasInfo_.devId;
+    Device *dev = GetDevice(devId, 0U, false);
+    if (dev == nullptr || dev->IsDeviceRelease()) {
+        RT_LOG(RT_LOG_INFO, "dev is null or release, device_id=%u.", devId);
+        return;
+    }
+    uint32_t eventCount = 0U;
+    rtError_t error = GetDeviceFaultEvents(devId, faultEventInfo, eventCount, maxFaultNum);
+    if (error != RT_ERROR_NONE) {
+        return;
+    }
+    for (uint32_t faultIndex = 0U; faultIndex < eventCount; faultIndex++) {
+        if (faultEventInfo[faultIndex].eventId == UB_MEM_NETWORK_EXCEPTION_EVENT_ID) {
+            ContextManage::SetGlobalFailureErr(rasInfo_.devId, RT_ERROR_L3_PORT_ERROR);
+            ContextManage::DeviceSetFaultType(rasInfo_.devId, DeviceFaultType::L3_PORT_ERROR);
+            RT_LOG(RT_LOG_INFO, "set fault type for ub mem, device id=%u, event id=0x%x.",
+                rasInfo_.devId, faultEventInfo[faultIndex].eventId);
+            break;
+        }
     }
 }
 
