@@ -89,8 +89,7 @@ rtError_t CondLabelListCpy(
             error = device->Driver_()->MemCopySync(
                 devAddr, static_cast<uint64_t>(labelStep), static_cast<void*>(&tempLabelInfo),
                 static_cast<uint64_t>(labelStep), RT_MEMCPY_HOST_TO_DEVICE);
-            ERROR_RETURN_MSG_INNER(
-                error,
+            ERROR_RETURN(error,
                 "Label list copy failed, mem copy stream label info failed, label_id=%hu,"
                 " model_id=%hu, label_step=%u, retCode=%#x",
                 tempLabelInfo.labelId, tempLabelInfo.modelId, labelStep, error);
@@ -99,8 +98,7 @@ rtError_t CondLabelListCpy(
             error = device->Driver_()->MemCopySync(
                 devAddr, static_cast<uint64_t>(labelStep), static_cast<void*>(&tempLabelInfo),
                 static_cast<uint64_t>(labelStep), RT_MEMCPY_DEVICE_TO_DEVICE);
-            ERROR_RETURN_MSG_INNER(
-                error,
+            ERROR_RETURN(error,
                 "Label list copy failed, mem copy stream label info failed, label_id=%u,"
                 " model_id=%u, label_step=%u, retCode=%#x",
                 tempLabelInfo.labelId, tempLabelInfo.modelId, labelStep, error);
