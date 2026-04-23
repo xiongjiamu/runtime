@@ -100,8 +100,10 @@ rtError_t SyncGetDevMsg(Device * const dev, const void * const devMemAddr, const
     // new a stream for get exception info
     std::unique_ptr<Stream, void(*)(Stream*)> stm(StreamFactory::CreateStream(dev, 0U),
                                                   [](Stream* ptr) {ptr->Destructor();});
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, stm == nullptr, RT_ERROR_STREAM_NEW, "new Stream failed.");
+    // 10.new/malloc 已修改：new Stream失败，统一打屏外部错误
+    COND_RETURN_AND_MSG_OUTER(stm == nullptr, RT_ERROR_STREAM_NEW, ErrorCode::EE1013, std:string());
     rtError_t error = stm->Setup();
+    // 1.保持现状
     ERROR_RETURN_MSG_INNER(error, "stream setup failed, retCode=%#x.", static_cast<uint32_t>(error));
     const std::function<void()> streamTearDownFunc = [&stm]() {
         const auto ret = (stm->TearDown());
@@ -121,19 +123,23 @@ rtError_t SyncGetDevMsg(Device * const dev, const void * const devMemAddr, const
 
     // init RT_GET_DEV_ERROR_MSG task
     error = GetDevMsgTaskInit(tsk, devMemAddr, devMemSize, getDevMsgType);
+    // 2.内部错误修改错误信息 已修改：修改打屏信息：初始化任务失败
     ERROR_PROC_RETURN_MSG_INNER(error,
                                 ((void)dev->GetTaskFactory()->Recycle(tsk));,
-                                "Failed to init task, stream_id=%d, task_id=%hu, retCode=%#x.",
-                                stm->Id_(), tsk->id, static_cast<uint32_t>(error));
+                                "Failed to init task, device id=%u, stream_id=%d, task_id=%hu, retCode=%#x.",
+                                dev->Id_(), stm->Id_(), tsk->id, static_cast<uint32_t>(error));
     // submit task
     error = dev->SubmitTask(tsk);
+    // 1.保持现状
     ERROR_PROC_RETURN_MSG_INNER(error,
                                 ((void)dev->GetTaskFactory()->Recycle(tsk));,
                                 "Failed to submit task, retCode=%#x, device id=%u",
                                 static_cast<uint32_t>(error), dev->Id_());
     // stream synchronize
     error = stm->Synchronize();
-    ERROR_RETURN_MSG_INNER(error, "Failed to synchronize stream, retCode=%#x.", static_cast<uint32_t>(error));
+    // 2.内部错误修改错误信息 已修改：修改打屏信息：流同步失败
+    ERROR_RETURN_MSG_INNER(error, "Failed to synchronize stream, device id=%u, stream_id=%d, retCode=%#x.",
+        dev->Id_(), stm->Id_(), static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 

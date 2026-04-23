@@ -32,11 +32,11 @@ rtError_t CmoTaskInit(TaskInfo *taskInfo, const rtCmoTaskInfo_t *const cmoTaskIn
             // sqe info copy
             const errno_t error = memcpy_s(
                 &cmoTsk->cmoSqeInfo, sizeof(rtCmoTaskInfo_t), cmoTaskInfo, sizeof(rtCmoTaskInfo_t));
-            if (error != EOK) {
-                RT_LOG(RT_LOG_ERROR, "copy to CMO Sqe info failed, ret=%d, src size=%zu(bytes), "
-                    "dst size=%zu(bytes)", error, sizeof(rtCmoTaskInfo_t), sizeof(rtCmoTaskInfo_t));
-                return RT_ERROR_SEC_HANDLE;
-            }
+            // 11.memcpy_s 已修改：新增打屏错误，内部错误
+            COND_RETURN_ERROR_MSG_INNER(error != EOK, RT_ERROR_SEC_HANDLE,
+                "Failed to call the memcpy_s function to copy cmoTaskInfo, src=%p, dest=%p,"
+                " dest_max=%u, count=%u, retCode=%#x.", cmoTaskInfo, &cmoTsk->cmoSqeInfo, sizeof(rtCmoTaskInfo_t),
+                sizeof(rtCmoTaskInfo_t), error);
 
             RT_LOG(RT_LOG_DEBUG, "CmoTask Init, opCode=%u, length=%u", cmoTsk->cmoSqeInfo.opCode,
                 cmoTsk->cmoSqeInfo.lengthInner);
@@ -46,7 +46,9 @@ rtError_t CmoTaskInit(TaskInfo *taskInfo, const rtCmoTaskInfo_t *const cmoTaskIn
             return RT_ERROR_FEATURE_NOT_SUPPORT;
         }
     } else if (cmoModel == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "CMO task stream is not in model.");
+        // 2.内部错误修改错误信息 已修改
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "The stream that delivers the CMO task is not in the model.
+            deviceId=%u, streamId=%d.", taskInfo->stream->Device_().Id_(), taskInfo->stream->Id_());
         return RT_ERROR_MODEL_NULL;
     } else {
         // no operation
@@ -55,6 +57,11 @@ rtError_t CmoTaskInit(TaskInfo *taskInfo, const rtCmoTaskInfo_t *const cmoTaskIn
     CmoTaskInfo *cmoTsk = &taskInfo->u.cmoTask;
     // sqe info copy
     const errno_t error = memcpy_s(&cmoTsk->cmoSqeInfo, sizeof(rtCmoTaskInfo_t), cmoTaskInfo, sizeof(rtCmoTaskInfo_t));
+    // 11.memcpy_s 已修改：新增打屏错误,内部错误
+    COND_RETURN_ERROR_MSG_INNER(error != EOK, RT_ERROR_SEC_HANDLE,
+        "Failed to call the memcpy_s function to copy cmoTaskInfo, src=%p, dest=%p,"
+        " dest_max=%u, count=%u, retCode=%#x.", cmoTaskInfo, &cmoTsk->cmoSqeInfo, sizeof(rtCmoTaskInfo_t),
+        sizeof(rtCmoTaskInfo_t), error);
     if (error != EOK) {
         RT_LOG(RT_LOG_ERROR, "copy to CMO Sqe info failed, ret=%d, src size=%zu(bytes), dst size=%zu(bytes)",
             error, sizeof(rtCmoTaskInfo_t), sizeof(rtCmoTaskInfo_t));
@@ -78,11 +85,10 @@ rtError_t CmoAddrTaskInit(TaskInfo *taskInfo, void *cmoAddrInfo, const rtCmoOpCo
     Stream * const stream = taskInfo->stream;
     Model *cmoModel = stream->Model_();
 
-    if (cmoModel == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "CMO Addr task stream is not in model. device_id=%d, stream_id=%d, task_id=%hu.",
-            static_cast<int32_t>(stream->Device_()->Id_()), stream->Id_(), taskInfo->id);
-        return RT_ERROR_MODEL_NULL;
-    }
+    // 2.内部错误修改错误信息 已修改：下发CmoAddr task的流不在模型中
+    COND_RETURN_ERROR_MSG_INNER((cmoModel == nullptr), RT_ERROR_MODEL_NULL,
+        "The stream that delivers the CmoAddr task is not in the model, deviceId=%u, streamId=%d, taskId=%u.",
+        taskInfo->stream->Device_().Id_(), taskInfo->stream->Id_(), taskInfo->id);
 
     CmoAddrTaskInfo *cmoAddrTask = &(taskInfo->u.cmoAddrTaskInfo);
     cmoAddrTask->cmoAddrInfo = cmoAddrInfo;

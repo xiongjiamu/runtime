@@ -23,6 +23,7 @@ namespace runtime {
 #if F_DESC("DavidEventRecordTask")
 rtError_t DavidEventRecordTaskInit(TaskInfo * const taskInfo, Event * const eventPtr, const int32_t newEventId)
 {
+    // 1.保持现状 防御性
     NULL_PTR_RETURN(eventPtr, RT_ERROR_INVALID_VALUE);
     DavidEventRecordTaskInfo *eventRecordTaskInfo = &(taskInfo->u.davidEventRecordTaskInfo);
     Stream * const stream = taskInfo->stream;
@@ -79,6 +80,7 @@ void DoCompleteSuccessForDavidEventRecordTask(TaskInfo * const taskInfo, const u
     DavidEventRecordTaskInfo *eventRecordTaskInfo = &(taskInfo->u.davidEventRecordTaskInfo);
     Stream * const stream = taskInfo->stream;
     DavidEvent *evt = dynamic_cast<DavidEvent *>(eventRecordTaskInfo->event);
+    // 1.保持现状 第一现场，但是防御性编程，到这里不可能event是nullptr
     COND_RETURN_VOID(eventRecordTaskInfo->event == nullptr, "event is nullptr");
     if (unlikely(taskInfo->errorCode != static_cast<uint32_t>(RT_ERROR_NONE))) {
         taskInfo->stream->SetErrCode(taskInfo->errorCode);
@@ -173,13 +175,18 @@ void PrintErrorInfoForDavidEventWaitTask(TaskInfo * const taskInfo, const uint32
     const int32_t streamId = taskInfo->stream->Id_();
     Stream *const reportStream = GetReportStream(taskInfo->stream);
     if (taskInfo->errorCode == TS_ERROR_AICPU_TIMEOUT) {
-        RT_LOG_OUTER_MSG(RT_AICPU_TIMEOUT_ERROR, "Aicpu execute fail, device_id=%u, stream_id=%d", devId, streamId);
+        // 6.外部错误修改错误信息 修改打屏信息，理解是为了划清界限--待审核错误信息--能不能找到算子名
+        // 试一下
+        // 待定：1.增加EE错误码 2.找AICPU增加E3错误码
+        RT_LOG_OUTER_MSG(RT_AICPU_TIMEOUT_ERROR, "Aicpu execute fail, device_id=%u, stream_id=%d, task_id=%u.", devId, streamId, taskInfo->id);
+        // 2.内部错误修改错误信息 已修改
         STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_AICPU_TIMEOUT,
-            "Task execute failed, device_id=%u, stream_id=%d, task_pos=%hu, flip_num=%hu, task_type=%d(%s).",
+            "Task execution failed, device_id=%u, stream_id=%d, task_pos=%hu, flip_num=%hu, task_type=%d(%s).",
             devId, streamId, taskInfo->id, taskInfo->flipNum, static_cast<int32_t>(taskInfo->type), taskInfo->typeName);
     } else {
+        // 2.内部错误修改错误信息 已修改
         STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_HCCL,
-            "Task execute failed, device_id=%u, stream_id=%d, task_pos=%hu, flip_num=%hu, task_type=%d(%s).",
+            "Task execution failed, device_id=%u, stream_id=%d, task_pos=%hu, flip_num=%hu, task_type=%d(%s).",
             devId, streamId, taskInfo->id, taskInfo->flipNum, static_cast<int32_t>(taskInfo->type), taskInfo->typeName);
     }
 }

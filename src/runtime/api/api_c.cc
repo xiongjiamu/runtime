@@ -559,13 +559,16 @@ rtError_t rtConfigureCall(uint32_t numBlocks, rtSmDesc_t *smDesc, rtStream_t stm
         launchArg.smUsed = true;
         ret = memcpy_s(&launchArg.smDesc, sizeof(launchArg.smDesc), smDesc,
                        sizeof(launchArg.smDesc));
-        COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE,
-            "Call memcpy_s failed, copy size is %zu.", sizeof(launchArg.smDesc));
+        // 4.内部错误修改为外部错误-memcpy_s 已修改：修改打屏信息，外部错误，源地址是外部传入的
+        COND_RETURN_AND_MSG_OUTER(ret != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, "rtConfigureCall", "memcpy_s",
+            std::string(ret), strerror(ret), "src=%p, dest=%p, dest_max=%zu, count=%zu.",
+            smDesc, &launchArg.smDesc, sizeof(launchArg.smDesc), sizeof(launchArg.smDesc));
     } else {
         launchArg.smUsed = false;
         ret = memset_s(&launchArg.smDesc, sizeof(launchArg.smDesc), 0, sizeof(launchArg.smDesc));
-        COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE, "Call memset_s failed, set size is %zu.",
-                                           sizeof(launchArg.smDesc));
+        // 4.内部错误修改为外部错误-memcpy_s 已修改：launchArg是内部参数，报内部错误
+        COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE,
+            "Failed to call memset_s, size=%zu, retCode=%#x.", sizeof(launchArg.smDesc), ret);
     }
     launchArg.isConfig = true;
     return ACL_RT_SUCCESS;
@@ -3140,7 +3143,9 @@ RTS_API rtError_t rtSetDeviceSatMode(rtFloatOverflowMode_t floatOverflowMode)
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     DevProperties prop;
     rtError_t error = GET_DEV_PROPERTIES(rtInstance->GetChipType(), prop);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    // 3.外部错误修改为内部错误 已修改
+    COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(error != RT_ERROR_NONE, error,
+        "GetDevProperties failed, chipType=%u.", chipType);
 
     if ((floatOverflowMode >= RT_OVERFLOW_MODE_SATURATION) && (floatOverflowMode < RT_OVERFLOW_MODE_UNDEF)) {
         const uint32_t mode = 1U << floatOverflowMode;
@@ -3808,8 +3813,9 @@ rtError_t rtNeedDevVA2PA(bool *need)
     rtChipType_t chipType = rtInstance->GetChipType();
     DevProperties devProperty {};
     rtError_t error = GET_DEV_PROPERTIES(chipType, devProperty);
+    // 2.内部错误修改错误信息 已修改：待修改打屏信息，GET_DEV_PROPERTIES
     COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_DRV_INVALID_DEVICE,
-        "Failed to get dev properties, chipType = %u", chipType);
+        "GetDevProperties failed, chipType=%u.", chipType);
     if (devProperty.isSupportDevVA2PA) {
         *need = true;
     }
@@ -3825,8 +3831,9 @@ rtError_t rtDevVA2PA(uint64_t devAddr, uint64_t len, rtStream_t stm, bool isAsyn
     rtChipType_t chipType = rtInstance->GetChipType();
     DevProperties devProperty {};
     rtError_t error = GET_DEV_PROPERTIES(chipType, devProperty);
+    // 2.内部错误修改错误信息 已修改：待修改打屏信息，GET_DEV_PROPERTIES
     COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_DRV_INVALID_DEVICE,
-        "Failed to get dev properties, chipType = %u", chipType);
+        "GetDevProperties failed, chipType=%u.", chipType);
     if (!(devProperty.isSupportDevVA2PA)) {
         RT_LOG(RT_LOG_ERROR, "Chip type(%d) does not support.", static_cast<int32_t>(rtInstance->GetChipType()));
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
@@ -3985,9 +3992,9 @@ rtError_t rtGetLastError(rtLastErrLevel_t level)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    COND_RETURN_ERROR((level > RT_CONTEXT_LEVEL) || (level < RT_THREAD_LEVEL), ACL_ERROR_RT_PARAM_INVALID,
-        "Invalid level, current level=%d, valid range is [%d, %d].", level,
-        RT_CONTEXT_LEVEL, RT_THREAD_LEVEL);
+    // 7.新增外部错误 已修改：改为外部错误打屏--acl校验了，防御性编程--待确认
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((level > RT_CONTEXT_LEVEL) || (level < RT_THREAD_LEVEL), ACL_ERROR_RT_PARAM_INVALID,
+        level, "[RT_CONTEXT_LEVEL, RT_THREAD_LEVEL]");
     const rtError_t error = apiInstance->GetLastErr(level);
     return error;
 }
@@ -3997,9 +4004,9 @@ rtError_t rtPeekAtLastError(rtLastErrLevel_t level)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    COND_RETURN_ERROR((level > RT_CONTEXT_LEVEL) || (level < RT_THREAD_LEVEL), ACL_ERROR_RT_PARAM_INVALID,
-        "Invalid level, current level=%d, valid range is [%d, %d].", level,
-        RT_CONTEXT_LEVEL, RT_THREAD_LEVEL);
+    // 7.新增外部错误 已修改：改为外部错误打屏--acl校验了，防御性编程--待确认
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((level > RT_CONTEXT_LEVEL) || (level < RT_THREAD_LEVEL), ACL_ERROR_RT_PARAM_INVALID,
+        level, "[RT_CONTEXT_LEVEL, RT_THREAD_LEVEL]");
     const rtError_t error = apiInstance->PeekLastErr(level);
     return error;
 }
@@ -4058,8 +4065,10 @@ rtError_t rtsProfTrace(void *userdata, int32_t length, rtStream_t stream)
 
     rtProfTraceUserData data = {0, 0, 0};
     errno_t ret = memcpy_s(&data, dataSize, userdata, length);
-    COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE,
-        "Call memcpy_s failed in rtsProfTrace, copy size is %d", dataSize);
+    // 4.内部错误修改为外部错误-memcpy_s 已修改：待修改打屏信息，外部错误
+    COND_RETURN_AND_MSG_OUTER(ret != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, "rtsProfTrace", "memcpy_s",
+        std::string(ret), strerror(ret), "src=%p, dest=%p, dest_max=%zu, count=%zu.",
+        userdata, &data, dataSize, length);
 
     Stream * const exeStream = static_cast<Stream *>(stream);
     const rtError_t error = apiInstance->ProfilerTraceEx(data.id, data.modelId, data.tagId, exeStream);

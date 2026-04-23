@@ -163,8 +163,9 @@ rtError_t InitFuncCallParaForStreamActiveTask(TaskInfo* taskInfo, rtStarsStreamA
     Driver * const driver = taskInfo->stream->Device_()->Driver_();
     DevProperties props;
     const auto error = GET_DEV_PROPERTIES(chipType, props);
+    // 2.内部错误修改错误信息 已修改：修改打屏信息：GET_DEV_PROPERTIES
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE,
-        "Failed to get properties");
+        "GetDevProperties failed, chip type=%d", chipType);
     if (props.isSupportInitFuncCallPara) {
         fcPara.rtSqFsmStateAddr = props.rtsqVirtualAddr.rtSqFsmStateAddr;
         fcPara.rtSqEnableAddr = props.rtsqVirtualAddr.rtSqEnableAddr + sqVirtualAddr;
@@ -176,9 +177,11 @@ rtError_t InitFuncCallParaForStreamActiveTask(TaskInfo* taskInfo, rtStarsStreamA
             int64_t dieId;
             const uint32_t deviceId = streamActiveTask->activeStream->Device_()->Id_();
             rtError_t error = driver->GetDevInfo(deviceId, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_CHIP_ID, &chipId);
-            ERROR_RETURN_MSG_INNER(error, "Get chip failed!, device_id=%u", deviceId);
+            // 2.内部错误修改错误信息 已修改：修改打屏信息
+            ERROR_RETURN_MSG_INNER(error, "Failed to get chip id, device_id=%u", deviceId);
             error = driver->GetDevInfo(deviceId, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_DIE_ID, &dieId);
-            ERROR_RETURN_MSG_INNER(error, "Get die id failed!, device_id=%u", deviceId);
+            // 2.内部错误修改错误信息 已修改：修改打屏信息
+            ERROR_RETURN_MSG_INNER(error, "Failed to get die id, device_id=%u", deviceId);
 
             const uint64_t chipAddr = taskInfo->stream->Device_()->GetChipAddr();
             const uint64_t chipOffset = taskInfo->stream->Device_()->GetChipOffset();
@@ -193,6 +196,7 @@ rtError_t InitFuncCallParaForStreamActiveTask(TaskInfo* taskInfo, rtStarsStreamA
 
         if (props.starsBaseAddrMethod == StarsBaseAddrMethod::STARS_BASE_CALCULATE_BY_DRIVER) {
             const uint64_t baseAddr = taskInfo->stream->Device_()->GetStarsRegBaseAddr();
+            // 9.不打屏 是否打屏，基地址获取失败，是否有必要打屏--防御性编程
             if (baseAddr == 0ULL) {
                 RT_LOG(RT_LOG_ERROR, "invalid device_id, physic chip_id=%u, die_id=%u, stream_id=%d.",
                     taskInfo->stream->Device_()->Id_(), taskInfo->stream->Device_()->GetPhyChipId(),
@@ -234,6 +238,7 @@ rtError_t PrepareSqeInfoForStreamActiveTask(TaskInfo* taskInfo)
         if (captureMdl != nullptr) {
             (void)captureMdl->MarkStreamActiveTask(taskInfo);
         } else {
+            // 1.保持现状 防御性，一部分调用点capturemodel不会为null，一部分调用点在之前已经校验过
             RT_LOG(RT_LOG_ERROR, "CaptureModel is null, active stream_id=%u, stream_id=%d, task_id=%u.",
                 streamActiveTask->activeStreamId, taskInfo->stream->Id_(), taskInfo->id);
             return RT_ERROR_MODEL_NULL;
@@ -323,8 +328,9 @@ void PrintErrorInfoForStreamActiveTask(TaskInfo* taskInfo, const uint32_t devId)
             dfx[0U] & 0xFFFU, dfx[0U] >> 32U, dfx[1U], dfx[2U] >> 48U, dfx[3U] >> 48U);
     }
 
+    // 2.内部错误修改错误信息 已修改：修改打屏信息
     STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_GE,
-        "StreamActiveTask execute failed,device_id=%u,stream_id=%d,%s=%u",
+        "StreamActiveTask execution failed, device_id=%u, stream_id=%d, %s=%u",
         devId, streamId, TaskIdDesc(), taskId);
 }
 

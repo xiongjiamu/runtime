@@ -59,7 +59,7 @@ rtError_t rtsStreamCreate(rtStream_t *stream, rtStreamCreateConfig_t *config)
                 default:
                     RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1003, config->attrs[i].id,
                         "config->attrs[" + std::to_string(i) + "].id",
-                        "[" + std::to_string(RT_STREAM_CREATE_ATTR_FLAGS) + ", " + std::to_string(RT_STREAM_CREATE_ATTR_MAX) + ")");
+                        "[RT_STREAM_CREATE_ATTR_FLAGS, " + std::to_string(RT_STREAM_CREATE_ATTR_MAX) + ")");
                     return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INVALID_VALUE);
             }
         }
@@ -434,7 +434,7 @@ rtError_t rtsStreamSetAttribute(rtStream_t stm, rtStreamAttr stmAttrId, rtStream
         }
         default: 
             RT_LOG_OUTER_MSG_INVALID_PARAM(stmAttrId,
-               "[" + std::to_string(RT_STREAM_ATTR_FAILURE_MODE) + ", " + std::to_string(RT_STREAM_ATTR_MAX) + ")");
+               "[RT_STREAM_ATTR_FAILURE_MODE, " + std::to_string(RT_STREAM_ATTR_MAX) + ")");
             error = RT_ERROR_INVALID_VALUE;
             break;
     }
@@ -476,7 +476,7 @@ rtError_t rtsStreamGetAttribute(rtStream_t stm, rtStreamAttr stmAttrId, rtStream
         }
         default: 
             RT_LOG_OUTER_MSG_INVALID_PARAM(stmAttrId,
-               "[" + std::to_string(RT_STREAM_ATTR_FAILURE_MODE) + ", " + std::to_string(RT_STREAM_ATTR_MAX) + ")");         
+               "[RT_STREAM_ATTR_FAILURE_MODE, " + std::to_string(RT_STREAM_ATTR_MAX) + ")");         
             error = RT_ERROR_INVALID_VALUE;
             break;
     }

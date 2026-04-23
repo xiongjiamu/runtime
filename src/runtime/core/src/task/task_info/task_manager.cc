@@ -328,7 +328,8 @@ void PrintErrorInfoCommon(TaskInfo *taskInfo, const uint32_t devId)
 {
     const int32_t streamId = taskInfo->stream->Id_();
     Stream *const reportStream = GetReportStream(taskInfo->stream);
-    STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_RTS, "Task execute failed, device_id=%u,"
+    // 2.内部错误修改错误信息 已修改：修改打屏信息
+    STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_RTS, "Task execution failed, device_id=%u,"
                           " stream_id=%d, %s=%hu, flip_num=%hu, task_type=%d.",
                           devId, streamId, TaskIdDesc(), taskInfo->id, taskInfo->flipNum,
                           static_cast<int32_t>(taskInfo->type));
@@ -580,8 +581,10 @@ void GetBinAndKernelNameExceptionArgs(const Kernel * const kernel, rtExceptionAr
 
     const errno_t ret = strcpy_s(const_cast<char *>(argsInfo->exceptionKernelInfo.kernelName),
         buffSize, kernelNameStr.c_str());
-    COND_PROC_RETURN_ERROR((ret != EOK), , DELETE_A(argsInfo->exceptionKernelInfo.kernelName);,
-        "strcpy_s failed, size=%zu, retCode=%d!", buffSize, ret);
+    // 8.新增内部错误 已修改
+    COND_PROC_RETURN_ERROR_MSG_INNER((ret != EOK), , DELETE_A(argsInfo->exceptionKernelInfo.kernelName);,
+        "Failed to call strcpy_s to copy %s, size=%zu, retCode=%d.",
+        kernelNameStr, buffSize, ret);
 
     argsInfo->exceptionKernelInfo.kernelNameSize = kernelNameStr.length();
     argsInfo->exceptionKernelInfo.bin = programPtr;
@@ -793,8 +796,9 @@ TaskInfo *GetRealReportFaultTask(TaskInfo *taskInfo, const void *info)
 
 void PushBackErrInfo(TaskInfo* taskInfo, const void *errInfo, uint32_t len)
 {
+    // 8.新增内部错误 已修改：非防御性编程，第一现场，打屏
     if (taskInfo == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "taskInfo is nullptr");
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "PushBackErrInfo failed because taskInfo cannot be a NULL pointer.");
         return;
     }
     const tsTaskType_t type = taskInfo->type;

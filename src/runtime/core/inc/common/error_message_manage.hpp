@@ -140,6 +140,14 @@
         return RTERRCODE; \
     }
 
+// delete
+#define COND_RETURN_AND_MSG_OUTER_1(COND, RTERRCODE, ERRCODE, PROC, ...) \
+    if (unlikely(COND)) { \
+        RT_LOG_OUTER_MSG_IMPL(ERRCODE, ##__VA_ARGS__); \
+        PROC; \
+        return RTERRCODE; \
+    }
+
 //除EE1003、EE1001之外的其他外部错误码使用
 #define COND_RETURN_AND_MSG_OUTER(COND, RTERRCODE, ERRCODE, ...) \
     if (unlikely(COND)) { \
