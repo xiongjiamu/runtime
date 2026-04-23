@@ -575,11 +575,6 @@ rtError_t RawDevice::Init()
     chipType_ = chipType;
     socVersion_ = Runtime::Instance()->GetSocVersion();
     GlobalContainer::SetHardwareSocVersion(Runtime::Instance()->GetRawSocVersion());
-    error = InitNpuArch();
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_WARNING, "Init NPU arch failed, device_id=%u, ret=%#x.", deviceId_, static_cast<uint32_t>(error));
-        hasNpuArch_ = false;
-    }
     halCapabilityInfo capabilityInfo;
     error = driver_->GetChipCapability(deviceId_, &capabilityInfo);
     ERROR_GOTO_MSG_INNER(error, L2_FREE, "Failed to init dev capability, retCode=%#x, deviceId=%u.",
@@ -756,28 +751,6 @@ L2_FREE:
     (void)driver_->DeviceClose(deviceId_, tsId_);
     driver_ = nullptr;
     return error;
-}
-
-rtError_t RawDevice::InitNpuArch()
-{
-    char_t npuArchStr[SOC_VERSION_LEN] = {};
-    const rtError_t ret = rtGetSocSpec("version", "NpuArch", npuArchStr, SOC_VERSION_LEN);
-    if (ret != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Get NpuArch by rtGetSocSpec failed, device_id=%u, ret=%#x.", deviceId_,
-            static_cast<uint32_t>(ret));
-        return ret;
-    }
-
-    try {
-        npuArch_ = std::stoll(npuArchStr);
-    } catch (...) {
-        RT_LOG(RT_LOG_ERROR, "NpuArch [%s] is invalid, device_id=%u.", npuArchStr, deviceId_);
-        hasNpuArch_ = false;
-        return RT_ERROR_INVALID_VALUE;
-    }
-
-    SetNpuArch(npuArch_);
-    return RT_ERROR_NONE;
 }
 
 rtError_t RawDevice::Alloc32kStackAddrForDcache()

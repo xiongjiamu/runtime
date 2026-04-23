@@ -346,59 +346,17 @@ rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, in
 
 rtError_t ApiImpl::GetDeviceNpuArch(uint32_t deviceId, int64_t *val)
 {
+    (void)deviceId;
     Runtime *const rt = Runtime::Instance();
     NULL_PTR_RETURN_MSG(rt, RT_ERROR_INSTANCE_NULL);
-    Device *const dev = rt->GetDevice(deviceId, 0U, false);
-    if ((dev != nullptr) && (dev->GetNpuArch(*val) == RT_ERROR_NONE)) {
-        return RT_ERROR_NONE;
-    }
-    return QueryNpuArchByDeviceId(deviceId, val);
-}
-
-rtError_t ApiImpl::QueryNpuArchByDeviceId(uint32_t deviceId, int64_t *val)
-{
-    Runtime *const rt = Runtime::Instance();
-    NULL_PTR_RETURN_MSG(rt, RT_ERROR_INSTANCE_NULL);
-
-    std::string socVersion;
-    if (halGetSocVersion != nullptr) {
-        char_t socVersionBuf[SOC_VERSION_LEN] = {};
-        const drvError_t drvRet = halGetSocVersion(deviceId, socVersionBuf, SOC_VERSION_LEN);
-        if (drvRet == DRV_ERROR_NONE) {
-            socVersion = socVersionBuf;
-        } else {
-            RT_LOG(RT_LOG_WARNING,
-                "[drv api] halGetSocVersion failed, device_id=%u, drv_ret=%d, use runtime socVersion.",
-                deviceId, static_cast<int32_t>(drvRet));
-        }
-    }
-
-    if (socVersion.empty()) {
-        socVersion = rt->GetSocVersion();
-    }
-    COND_RETURN_ERROR_MSG_INNER(socVersion.empty(), RT_ERROR_INVALID_VALUE,
-        "Get NPU arch failed, invalid socVersion, drv devId=%u.", deviceId);
-
-    std::string strVal;
-    const int32_t ret = PlatformManagerV2::Instance().GetSocSpec(socVersion, "version", "NpuArch", strVal);
-    if (ret != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Get NpuArch failed, socVersion=%s, ret=%d.", socVersion.c_str(), ret);
-        return RT_ERROR_INVALID_VALUE;
-    }
-
-    const bool isValid = !strVal.empty() &&
-        std::all_of(strVal.begin(), strVal.end(), [](const char ch) { return std::isdigit(ch) != 0; });
-    if (!isValid) {
-        RT_LOG(RT_LOG_ERROR, "NpuArch [%s] is invalid, socVersion=%s.", strVal.c_str(), socVersion.c_str());
-        return RT_ERROR_INVALID_VALUE;
-    }
-
-    try {
-        *val = std::stoll(strVal);
-    } catch (...) {
-        RT_LOG(RT_LOG_ERROR, "NpuArch [%s] is invalid, socVersion=%s.", strVal.c_str(), socVersion.c_str());
-        return RT_ERROR_INVALID_VALUE;
-    }
+    DevProperties props;
+    const rtError_t ret = GET_DEV_PROPERTIES(rt->GetChipType(), props);
+    COND_RETURN_ERROR_MSG_INNER(
+        ret != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE, "Get NPU arch failed, chipType=%d.",
+        static_cast<int32_t>(rt->GetChipType()));
+    COND_RETURN_ERROR_MSG_INNER(
+        !props.hasNpuArch, RT_ERROR_INVALID_VALUE, "Get NPU arch failed, NPU arch is not initialized.");
+    *val = props.npuArch;
     return RT_ERROR_NONE;
 }
 

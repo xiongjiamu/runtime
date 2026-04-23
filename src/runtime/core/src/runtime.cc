@@ -270,6 +270,14 @@ void Runtime::UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, 
         props.maxTaskNumPerStream = iniAttrs.normalStreamDepth;
     }
 
+    if (iniAttrs.hasNpuArch) {
+        props.npuArch = iniAttrs.npuArch;
+        props.hasNpuArch = true;
+    } else {
+        props.npuArch = 0;
+        props.hasNpuArch = false;
+    }
+
     SET_DEV_PROPERTIES(chipTypeValue, props);
 }
 

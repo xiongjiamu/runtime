@@ -326,6 +326,8 @@ struct DevProperties final {
     uint32_t maxTaskNumPerStream;
     uint32_t maxTaskNumPerHugeStream;
     uint32_t rtsqReservedTaskNum;
+    int64_t npuArch{0};
+    bool hasNpuArch{false};
 };
 }
 }
