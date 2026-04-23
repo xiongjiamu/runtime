@@ -280,14 +280,15 @@ rtError_t UmaArgLoader::LoadForMix(const rtArgsEx_t * const argsInfo,
     H2DCopyMgr *umaArgAllocator = argPcieBarAllocator_;
 
     if ((umaArgAllocator == nullptr) || (size > PCIE_BAR_COPY_SIZE)) {
-        ERROR_RETURN_MSG_INNER(RT_ERROR_INVALID_VALUE, "invalid para, byteSize=%u.", size);
+        ERROR_RETURN_MSG_INNER(RT_ERROR_INVALID_VALUE, "argsInfo->argsSize %u must be less than or equal to %u.",
+            size, PCIE_BAR_COPY_SIZE);
     }
     argHandle = static_cast<Handle *>(handleAllocator_->AllocItem());
     NULL_PTR_RETURN(argHandle, RT_ERROR_MEMORY_ALLOCATION);
     kerArgs = umaArgAllocator->AllocDevMem();
     if (kerArgs == nullptr) {
         error = RT_ERROR_MEMORY_ALLOCATION;
-        ERROR_GOTO_MSG_INNER(error, RECYCLE, "alloc kerArgs failed");
+        ERROR_GOTO_MSG_INNER(error, RECYCLE, "Failed to allocate device memory.");
     }
 
     if (argsInfo->isNoNeedH2DCopy == 0U) {

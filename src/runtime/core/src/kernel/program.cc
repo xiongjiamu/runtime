@@ -383,7 +383,7 @@ void Program::DependencyRegister(Program * const prog)
 {
     const bool success = Runtime::Instance()->GetProgram(prog);
     if (unlikely(!success)) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Dependence program may be already released");
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "The depended program may have been released.");
         return;
     }
 
