@@ -7619,3 +7619,19 @@ TEST_F(UTEST_ACL_Runtime, aclrtDeviceGetP2PAtomicCapabilities)
     ret = aclrtDeviceGetP2PAtomicCapabilities(capabilities, operations, count, srcDeviceId, dstDeviceId);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
 }
+
+TEST_F(UTEST_ACL_Runtime, aclrtMallocCxxTest)
+{
+    void *devPtr = nullptr;
+    EXPECT_EQ(aclrtMalloc(&devPtr, 1024), ACL_SUCCESS);
+    EXPECT_EQ(aclrtMalloc(&devPtr, 1024, ACL_MEM_MALLOC_HUGE_FIRST), ACL_SUCCESS);
+    EXPECT_EQ(aclrtMalloc(&devPtr, 1024, ACL_MEM_MALLOC_HUGE_FIRST, nullptr), ACL_SUCCESS);
+    EXPECT_EQ(aclrtMalloc(&devPtr, 1024, ACL_MEM_MALLOC_NORMAL_ONLY), ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMallocHostCxxTest)
+{
+    void *hostPtr = nullptr;
+    EXPECT_EQ(aclrtMallocHost(&hostPtr, 1024), ACL_SUCCESS);
+    EXPECT_EQ(aclrtMallocHost(&hostPtr, 1024, nullptr), ACL_SUCCESS);
+}
