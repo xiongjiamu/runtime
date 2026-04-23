@@ -78,8 +78,8 @@ static rtError_t CheckLaunchCfg(const LaunchTaskCfgInfo_t* const launchTaskCfg)
     }
 
     if (((groupDim != 0U) && (groupBlockDim == 0U)) || ((groupDim == 0U) && (groupBlockDim != 0U))) {
-        RT_LOG_OUTER_MSG_INVALID_PARAM(groupDim,
-            "consistent with groupBlockDim (both zero or both non-zero)");
+        RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1017, "groupDim",
+            "groupDim and groupBlockDim must both be zero or both non-zero");
         return RT_ERROR_INVALID_VALUE;
     }
 
