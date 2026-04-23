@@ -4804,6 +4804,21 @@ ACL_FUNC_VISIBILITY aclError aclrtLaunchKernelWithHostArgs(aclrtFuncHandle funcH
 
 /**
  * @ingroup AscendCL
+ * @brief launch kernel with args array
+ * @param [in] func  kernel handle
+ * @param [in] numBlocks  block count
+ * @param [in] stream  stream handle
+ * @param [in] cfg  configuration information
+ * @param [in] args  args array pointer, each element points to a parameter data
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtLaunchKernelWithArgsArray(void *func, uint32_t numBlocks,
+                                                             aclrtStream stream, aclrtLaunchKernelCfg *cfg,
+                                                             void **args);
+
+/**
+ * @ingroup AscendCL
  * @brief get context overflowAddr
  * @param [out] overflowAddr  current ctx's overflowAddr to be get
  * @retval ACL_SUCCESS The function is successfully executed.
