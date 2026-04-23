@@ -92,6 +92,8 @@ std::vector<std::string> GetParamNames(ErrorCode code) {
             return {"func", "object"};
         case ErrorCode::EE1011: 
             return {"func", "value", "param", "reason"};
+        case ErrorCode::EE1020: 
+            return {"func1", "func2", "ret_code", "reason", "extend_info"};
         case ErrorCode::EE1012: 
             return {"func", "value", "param", "reason"};
         case ErrorCode::EE1015: 
@@ -180,6 +182,11 @@ void PrintErrMsgToLog(ErrorCode errCode, const char *file, const int32_t line, c
             RecordErrorLog(file, line, func,
                 "%s failed. Value %s for parameter %s is invalid. Reason: %s. ErrorCode=EE1011." "\n",
                 values[0].c_str(), values[1].c_str(), values[2].c_str(), values[3].c_str());
+            break;
+        case ErrorCode::EE1020:
+            RecordErrorLog(file, line, func,
+                "%s failed. Reason: Standard function %s failed. [Errno %s] %s. %s ErrorCode=EE1020." "\n",
+                values[0].c_str(), values[1].c_str(), values[2].c_str(), values[3].c_str(), values[4].c_str());
             break;
         case ErrorCode::EE1012:
             RecordErrorLog(file, line, func,

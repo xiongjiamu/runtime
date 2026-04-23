@@ -225,6 +225,8 @@ constexpr const char* ErrorCodeToString(ErrorCode code) {
             return "EE1015";
         case ErrorCode::EE1017:
             return "EE1017";
+        case ErrorCode::EE1020:
+            return "EE1020";
         case ErrorCode::EE2002:
             return "EE2002";
         case ErrorCode::WE0001:

@@ -90,10 +90,12 @@ void PrintErrorInfoForModelMaintainceTask(TaskInfo * const taskInfo, const uint3
 
     const uint32_t taskId = taskInfo->id;
     const int32_t streamId = stream->Id_();
+    // 是否打屏-no
     RT_LOG(RT_LOG_ERROR, "model maintaince execute failed device_id=%u, stream_id=%d, task_id=%u, flip_num=%hu.",
         devId, streamId, taskId, taskInfo->flipNum);
     const uint32_t modelId = (modelMaintainceTaskInfo->model != nullptr) ?
         modelMaintainceTaskInfo->model->Id_() : static_cast<uint32_t>(UINT16_MAX);
+    // 是否打屏-no
     RT_LOG(RT_LOG_ERROR, "model_id=%u, operation_type=%u, stream_type=%d, op_stream_id=%u.",
         modelId, modelMaintainceTaskInfo->type, modelMaintainceTaskInfo->streamType,
         modelMaintainceTaskInfo->opStream->Id_());
