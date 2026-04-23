@@ -241,9 +241,13 @@ static rtError_t CheckUpdateDavidTaskInfo(const TaskInfo * const updateTask, con
     return RT_ERROR_NONE;
 }
 
-rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreDim, const rtArgsEx_t *argsInfo,
-    Stream *stm, const uint32_t flag, const rtTaskCfgInfo_t * const cfgInfo)
+rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreDim,
+    const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag,
+    const rtTaskCfgInfo_t * const cfgInfo, const TaskCfg * const taskCfg, const bool isLaunchVec)
 {
+    UNUSED(taskCfg);
+    UNUSED(isLaunchVec);
+
     uint32_t kernelType = 0U;
     DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX, nullptr, nullptr};
     uint64_t addr1 = 0ULL;
@@ -255,7 +259,7 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     Runtime * const rt = Runtime::Instance();
     TaskInfo *kernelTask = nullptr;
     rtError_t error = CheckTaskCanSend(stm);
-    TaskCfg taskCfg = {};
+    TaskCfg localTaskCfg = {};
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     error = StreamLaunchKernelPrepare(stm, registeredKernel, prog, kernelType, launchMdl, stubFunc,
                                       addr1, addr2, nullptr, 0);
@@ -291,10 +295,10 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     }
 
     if (cfgInfo != nullptr) {
-        taskCfg.isBaseValid = 1U;
-        taskCfg.base = *cfgInfo;
+        localTaskCfg.isBaseValid = 1U;
+        localTaskCfg.base = *cfgInfo;
     }
-    AicTaskInit(kernelTask, kernelType, static_cast<uint16_t>(coreDim), flag, &taskCfg, false);
+    AicTaskInit(kernelTask, kernelType, static_cast<uint16_t>(coreDim), flag, &localTaskCfg, false);
     // for simt
     error = CheckDynSizeValid(kernelTask, registeredKernel);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "check simtSmSize failed, stream_id=%d, kernel_name=%s, retCode=%#x.",
