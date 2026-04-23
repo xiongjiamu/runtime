@@ -147,7 +147,8 @@ rtError_t DavidStream::CreateStreamArgRes()
     } else {
         argManage_ = new (std::nothrow) PcieArgManage(this);
     }
-    COND_RETURN_AND_MSG_OUTER(argManage_ == nullptr, RT_ERROR_CALLOC, ErrorCode::EE1013, "ArgManage");
+    COND_RETURN_AND_MSG_OUTER(argManage_ == nullptr, RT_ERROR_CALLOC, ErrorCode::EE1013,
+        std::to_string(sizeof(UbArgManage)));
 
     if ((flags_ & RT_STREAM_FAST_LAUNCH) == 0U) {
         RT_LOG(RT_LOG_INFO, "Non-fast_launch stream does not alloc args res, stream_id=%d, flags=0x%x",
@@ -534,7 +535,7 @@ rtError_t DavidStream::SetupByFlagAndCheck(void)
     taskPublicBuffSize_ = GetSqDepth();
     taskPublicBuff_ = new (std::nothrow) uint32_t[taskPublicBuffSize_];
     COND_RETURN_AND_MSG_OUTER(taskPublicBuff_ == nullptr, RT_ERROR_STREAM_NEW, ErrorCode::EE1013,
-        "uint32_t[]");
+        std::to_string(sizeof(uint32_t) * taskPublicBuffSize_));
     error = CreateArgRecycleList(static_cast<uint32_t>(taskPublicBuffSize_));
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_STREAM_NEW, "Failed to create args recycle list, stream_id=%d, size=%u, retCode=%#x.",
         streamId_, taskPublicBuffSize_, static_cast<uint32_t>(error));
@@ -830,7 +831,7 @@ rtError_t DavidStream::CreateStreamTaskRes(void)
 {
     taskResMang_ = new (std::nothrow) TaskResManageDavid();
     COND_RETURN_AND_MSG_OUTER(taskResMang_ == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013,
-        "TaskResManageDavid");
+        std::to_string(sizeof(TaskResManageDavid)));
 
     const bool flag = taskResMang_->CreateTaskRes(this);
     if (!flag) {
