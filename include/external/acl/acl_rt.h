@@ -5372,6 +5372,13 @@ ACL_FUNC_VISIBILITY aclError aclrtMemManagedPrefetchBatchAsync(const void** ptrs
 
 #ifdef __cplusplus
 }
+
+template <typename T>
+static inline aclError aclrtHostUnregister(T *ptr)
+{
+    return ::aclrtHostUnregister(static_cast<void *>(ptr));
+}
+
 #endif
 
 #endif // INC_EXTERNAL_ACL_ACL_RT_H_
