@@ -49,6 +49,7 @@ void TimeoutSetTaskUpdate(TaskInfo* taskInfo, const rtTaskTimeoutType_t type, co
             timeoutSetTask->opExecuteTimeout = timeout;
             break;
         default:
+            // 防御
             RT_LOG(RT_LOG_ERROR, "Invalid task timeout type=%d", type);
             break;
     }
