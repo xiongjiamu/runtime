@@ -74,7 +74,7 @@ RawDevice::RawDevice(const uint32_t devId)
       kernelMemPoolMng_(nullptr),
       devProfStatus_(0U),
       streamSqCqManage_(nullptr),
-      tschVersion_(0U),
+      tschVersion_(static_cast<uint32_t>(TS_VERSION_LATEST)),
       deviceErrorProc_(nullptr),
       errMsgObj_(nullptr),
       fastCqFlag_(true),

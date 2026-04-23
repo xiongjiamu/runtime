@@ -1040,7 +1040,7 @@ private:
     std::mutex taskAbortMutex_;
     std::mutex snapShotCallBackMapMutex_;
     std::map<rtSnapShotStage, std::list<SnapShotCallBackInfo>> snapShotCallBackMap_;
-    uint32_t tschVersion_ = 0U;
+    uint32_t tschVersion_{static_cast<uint32_t>(TS_VERSION_LATEST)};
     uint8_t tilingKeyFlag_ = UINT8_MAX;
     ThreadGuard *threadGuard_;
     std::mutex deviceIdMutex_;
