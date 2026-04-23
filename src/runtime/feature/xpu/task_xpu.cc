@@ -95,7 +95,8 @@ rtError_t XpuSendTask(TaskInfo *taskInfo, Stream * const stm)
         
         const int32_t ret = MsprofReportCompactInfo(0, &compactInfo, static_cast<uint32_t>(sizeof(MsprofCompactInfo)));
         if (ret != MSPROF_ERROR_NONE) {
-            RT_LOG_CALL_MSG(ERR_MODULE_PROFILE, "Profiling reporter report task_track failed, ret=%d.", ret);
+            // 2.内部错误修改错误信息 已修改：修改打屏信息
+            RT_LOG_CALL_MSG(ERR_MODULE_PROFILE, "The Profiling reporter failed to report task_track, ret=%d.", ret);
             return ret;
         }
     }

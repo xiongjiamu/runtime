@@ -161,6 +161,7 @@
         RT_LOG_OUTER_MSG_IMPL(ERRCODE, ##__VA_ARGS__); \
         return RTERRCODE; \
     }
+
 //EE9999 错误码使用
 #define COND_RETURN_AND_MSG_INNER(COND, RTERRCODE, format, ...) \
     if (unlikely(COND)) { \
