@@ -1949,6 +1949,14 @@ void RawDevice::SetTschVersion(const uint32_t tschVersion)
 #endif
 }
 
+static void SetDefaultStarsVersion()
+{
+    COND_PROC(IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_STREAM_DQS_INTER_CHIP),
+        SetTschVersion(static_cast<uint32_t>(TS_VERSION_LATEST)););
+
+    return;
+}
+
 rtError_t RawDevice::GetStarsVersion()
 {
 #ifndef CFG_DEV_PLATFORM_PC
