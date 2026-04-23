@@ -46,7 +46,9 @@ rtError_t GetJsonObj(const std::string &path, std::string &jsonFileRealPath,
 void GetCpuKernelFromJson(const nlohmann::json &jsonObj, std::vector<CpuKernelInfo> &kernelInfos)
 {
     CpuKernelInfo kernelInfo{};
+    RT_LOG(RT_LOG_ERROR, "xxxxx3 kernel debug option 'printf' does not support");
     for (auto &op : jsonObj.items()) {
+        RT_LOG(RT_LOG_ERROR, "xxxxx4 kernel debug option 'printf' does not support");
         auto value = op.value();
         if (!value.contains("opInfo")) {
             RT_LOG(RT_LOG_WARNING, "opInfo does not exist, continue");
@@ -62,6 +64,7 @@ void GetCpuKernelFromJson(const nlohmann::json &jsonObj, std::vector<CpuKernelIn
 
         auto opInfo = value["opInfo"];
         try {
+            RT_LOG(RT_LOG_ERROR, "xxxxx5 kernel debug option 'printf' does not support");
             if (opInfo.contains("functionName")) {
                 kernelInfo.funcName = opInfo["functionName"].get<std::string>();
             } else {

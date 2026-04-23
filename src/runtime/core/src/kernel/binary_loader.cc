@@ -93,6 +93,7 @@ static uint32_t ParseMagic(const nlohmann::json &kernelJson)
 
     try {
         const auto &magicStr = kernelJson["magic"].get<std::string>();
+        RT_LOG(RT_LOG_ERROR, "xxxxx2 kernel debug option 'printf' does not support");
         return ConvertMagic(magicStr);
     } catch (nlohmann::json::exception &e) {
         RT_LOG(RT_LOG_ERROR, "Invalid magic in json file, because %s.", e.what());
@@ -119,6 +120,7 @@ static rtError_t ParseDebugOptions(const nlohmann::json &kernelJson)
             RT_LOG(RT_LOG_ERROR, "kernel debug option 'printf' does not support, debugOptions=[%s]", debugOptions.c_str());
             return RT_ERROR_FEATURE_NOT_SUPPORT;
         }
+        RT_LOG(RT_LOG_ERROR, "xxxxx1 kernel debug option 'printf' does not support");
     } catch (nlohmann::json::exception &e) {
         RT_LOG(RT_LOG_ERROR, "Invalid debugOptions in json file, because %s.", e.what());
         return RT_ERROR_INVALID_VALUE;
