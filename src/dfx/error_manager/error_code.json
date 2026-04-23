@@ -682,17 +682,6 @@
     },
     {
       "errClass": "RTS Errors",
-      "errTitle": "Invalid_Argument",
-      "ErrCode": "EE1017",
-      "ErrMessage": "%s Failed. Parameter %s is invalid. Reason: %s.",
-      "Arglist": "func, param, reason",
-      "suggestion": {
-        "Possible Cause": "N/A",
-        "Solution": "N/A"
-      }
-    },
-    {
-      "errClass": "RTS Errors",
       "errTitle": "Invalid_Argument_API_Call_Sequence",
       "ErrCode": "EE1018",
       "ErrMessage": "%s failed. Reason: %s.",
