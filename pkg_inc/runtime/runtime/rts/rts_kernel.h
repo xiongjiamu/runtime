@@ -349,6 +349,20 @@ RTS_API rtError_t rtsLaunchKernelWithConfig(rtFuncHandle funcHandle, uint32_t nu
 
 /**
  * @ingroup rts_kernel
+ * @brief launch kernel with args array.
+ * @param [in] func  kernel handle
+ * @param [in] numBlocks  block count
+ * @param [in] stm  associated stream
+ * @param [in] cfg task t-v config
+ * @param [in] args  args array pointer
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtLaunchKernelWithArgsArray(void *func, uint32_t numBlocks, rtStream_t stm,
+                                                rtKernelLaunchCfg_t *cfg, void **args);
+
+/**
+ * @ingroup rts_kernel
  * @brief kernel args init.
  * @param [in] funcHandle   kernel handle
  * @param [out] argsHandle   args handle

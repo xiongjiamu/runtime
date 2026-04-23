@@ -794,8 +794,8 @@ private:
         rtPtrAttributes_t &dstAttr, rtPtrAttributes_t &srcAttr);
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
     rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) override;
-    rtError_t FunctionGetParamCount(rtFuncHandle funcHandle, size_t *paramCount) override;
-    rtError_t FunctionGetParamInfo(rtFuncHandle funcHandle, size_t paramIndex,
+    rtError_t FunctionGetParamCount(const void * func, size_t *paramCount) override;
+    rtError_t FunctionGetParamInfo(const void * func, size_t paramIndex,
                                    size_t *paramOffset, size_t *paramSize) override;
     rtError_t GetAtomicDevProperties(uint32_t* capabilities, uint32_t count, DevProperties& prop);
     void FillAtomicCapabilities(uint32_t* capabilities, const rtAtomicOperation* operations, uint32_t count,

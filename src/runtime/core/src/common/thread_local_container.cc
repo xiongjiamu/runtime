@@ -17,6 +17,9 @@ __THREAD_LOCAL__ char_t ThreadLocalContainer::taskTag_[TASK_TAG_MAX_LEN] = {};
 __THREAD_LOCAL__ uint32_t ThreadLocalContainer::envFlags_ = 0U;
 __THREAD_LOCAL__ rtArgsSizeInfo_t ThreadLocalContainer::argsSize_ = {nullptr, 0};
 __THREAD_LOCAL__ AwdHandle ThreadLocalContainer::watchDogHandle_ = AWD_INVALID_HANDLE;
+__THREAD_LOCAL__ void *ThreadLocalContainer::argsBuffer_ = nullptr;
+__THREAD_LOCAL__ uint64_t ThreadLocalContainer::argsBufferSize_ = 0ULL;
+constexpr uint64_t ARGS_BUFFER_DEFAULT_SIZE = 4096ULL;
 LaunchArgment& ThreadLocalContainer::GetLaunchArg(void)
 {
     return launchArg_;
@@ -89,6 +92,29 @@ AwdHandle ThreadLocalContainer::GetOrCreateWatchDogHandle(void)
         watchDogHandle_ = AwdCreateThreadWatchdog(DEFINE_THREAD_WATCHDOG_ID(RUNTIME), runtimeWatchDogTimeout, nullptr);
     }
     return watchDogHandle_;
+}
+
+void* ThreadLocalContainer::GetOrCreateArgsBuffer(uint64_t requiredSize)
+{
+    if (argsBuffer_ != nullptr && argsBufferSize_ >= requiredSize) {
+        return argsBuffer_;
+    }
+
+    if (argsBuffer_ != nullptr) {
+        free(argsBuffer_);
+        argsBuffer_ = nullptr;
+        argsBufferSize_ = 0ULL;
+    }
+
+    uint64_t allocSize = (requiredSize > ARGS_BUFFER_DEFAULT_SIZE) ? requiredSize : ARGS_BUFFER_DEFAULT_SIZE;
+    argsBuffer_ = malloc(allocSize);
+    if (argsBuffer_ == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "malloc args buffer failed, size=%llu.", allocSize);
+        return nullptr;
+    }
+    argsBufferSize_ = allocSize;
+    RT_LOG(RT_LOG_DEBUG, "alloc args buffer success, size=%llu.", allocSize);
+    return argsBuffer_;
 }
 
 uint8_t GlobalContainer::eventWorkMode_ = 0;

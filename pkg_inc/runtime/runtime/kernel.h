@@ -1447,9 +1447,9 @@ RTS_API rtError_t rtCacheLastTaskOpInfo(const void * const infoPtr, const size_t
  */
 RTS_API rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue);
 
-RTS_API rtError_t rtFunctionGetParamCount(rtFuncHandle funcHandle, size_t *paramCount);
+RTS_API rtError_t rtFunctionGetParamCount(const void * func, size_t *paramCount);
 
-RTS_API rtError_t rtFunctionGetParamInfo(rtFuncHandle funcHandle, size_t paramIndex,
+RTS_API rtError_t rtFunctionGetParamInfo(const void * func, size_t paramIndex,
                                          size_t *paramOffset, size_t *paramSize);
 
 RTS_API rtError_t rtBinarySetExceptionCallback(rtBinHandle binHandle, rtOpExceptionCallback callback, void *userData);
