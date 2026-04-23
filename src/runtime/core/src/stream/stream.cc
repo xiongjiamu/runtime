@@ -578,7 +578,9 @@ rtError_t Stream::EschedManage(const bool enFlag) const
     }
 
     if (rtInstance->lastEschedTid_ >= STMSYNC_ESCHED_MAX_THREAD_NUM) {
-        RT_LOG(RT_LOG_ERROR, "subscribed thread num out of range (max %u).", STMSYNC_ESCHED_MAX_THREAD_NUM);
+        RT_LOG_INNER_MSG(RT_LOG_ERROR,
+            "The number of threads subscribing to synchronous scheduling exceeds the maximum value %u.",
+            STMSYNC_ESCHED_MAX_THREAD_NUM);
         rtInstance->StreamSyncEschedUnLock();
         return RT_ERROR_INVALID_VALUE;
     }
@@ -1049,13 +1051,13 @@ rtError_t Stream::TaskAbortAndQueryStatus(const uint32_t opType)
             break;
         }
 
-        COND_RETURN_ERROR((result == TS_ERROR_ILLEGAL_PARAM) || (result == TS_APP_EXIT_UNFINISHED) ||
+        COND_RETURN_ERROR_MSG_INNER((result == TS_ERROR_ILLEGAL_PARAM) || (result == TS_APP_EXIT_UNFINISHED) ||
             (result == TS_ERROR_ABORT_UNFINISHED), RT_ERROR_TSFW_ILLEGAL_PARAM,
-            "TS param invalid or abort, exit unfinished, device_id=%u, stream_id=%d, sq_id=%u, result=%u.",
+            "Failed to abort task by type, device_id=%u, stream_id=%d, sq_id=%u, result=%u.",
             device_->Id_(), streamId_, sqId_, result);
 
         count = ClockGetTimeIntervalUs(startTime);
-        COND_RETURN_ERROR((count >= ABORT_STREAM_TIMEOUT), RT_ERROR_WAIT_TIMEOUT,
+        COND_RETURN_ERROR_MSG_INNER((count >= ABORT_STREAM_TIMEOUT), RT_ERROR_WAIT_TIMEOUT,
             "Abort process timeout, device_id=%u, stream_id=%d, time=%llu us, timeout_threshold=%llu us", 
             device_->Id_(), streamId_, count, ABORT_STREAM_TIMEOUT);
         (void)mmSleep(1U);
@@ -1073,13 +1075,12 @@ rtError_t Stream::TaskAbortAndQueryStatus(const uint32_t opType)
             break;
         }
 
-        COND_RETURN_ERROR((status == DAVID_ABORT_TERMINATE_FAIL), RT_ERROR_TSFW_ILLEGAL_PARAM,
-            "Device desc status invalid or abort stream flag illegal or hccl abort process fail, "
-            "device_id=%u, stream_id=%d, sq_id=%u, status=%u.",
+        COND_RETURN_ERROR_MSG_INNER((status == DAVID_ABORT_TERMINATE_FAIL), RT_ERROR_TSFW_ILLEGAL_PARAM,
+            "The abort status queried from the device is invalid, device_id=%u, stream_id=%d, sq_id=%u, status=%u.",
             device_->Id_(), streamId_, sqId_, status);
 
         count = ClockGetTimeIntervalUs(startTime);
-        COND_RETURN_ERROR((count >= ABORT_STREAM_TIMEOUT), RT_ERROR_WAIT_TIMEOUT,
+        COND_RETURN_ERROR_MSG_INNER((count >= ABORT_STREAM_TIMEOUT), RT_ERROR_WAIT_TIMEOUT,
             "Abort query timeout, device_id=%u, stream_id=%d, time=%llu us, timeout_threshold=%llu us", 
             device_->Id_(), streamId_, count, ABORT_STREAM_TIMEOUT);
         (void)mmSleep(5U);
@@ -1580,7 +1581,7 @@ rtError_t Stream::RecycleTaskWithCtrlsq(Device * const dev, const uint32_t logic
     };
     ScopeGuard taskGuard(mtTaskRecycle);
     error = MaintenanceTaskInit(tsk, MT_STREAM_RECYCLE_TASK, static_cast<uint32_t>(streamId_), true);
-    ERROR_RETURN(error, "Failed to init maintenance task, retCode=%#x, stream_id=%d.",
+    ERROR_RETURN_MSG_INNER(error, "Failed to init maintenance task, retCode=%#x, stream_id=%d.",
         error, streamId_);
     tsk->u.maintenanceTaskInfo.waitCqId = static_cast<uint16_t>(logicCqId);
 
@@ -1588,7 +1589,7 @@ rtError_t Stream::RecycleTaskWithCtrlsq(Device * const dev, const uint32_t logic
         exeStream->streamId_, tsk->id, streamId_, pendingNum_.Value());
 
     error = dev->SubmitTask(tsk);
-    ERROR_RETURN(error, "Failed to submit maintenance task, retCode=%#x, stream_id=%d.",
+    ERROR_RETURN_MSG_INNER(error, "Failed to submit maintenance task, retCode=%#x, stream_id=%d.",
         error, streamId_);
     taskGuard.ReleaseGuard();
 
@@ -1696,9 +1697,9 @@ rtError_t Stream::CheckContextStatus(const bool isBlockDefaultStream) const
             rtError_t status = device_->GetDevStatus();
             COND_PROC_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, status != RT_ERROR_NONE, status,
                                             RT_LOG_INNER_DETAIL_MSG(RT_DRV_INNER_ERROR, {"device_id"}, {std::to_string(device_->Id_())});,
-                                            "Device[%u] fault, ret=%#x.", device_->Id_(), status);
+                                            "Device %u is faulty, ret=%#x.", device_->Id_(), status);
             status = device_->GetDeviceStatus();
-            COND_RETURN_ERROR(status != RT_ERROR_NONE, status, "device_id=%d status=%d is abnormal.",
+            COND_RETURN_ERROR_MSG_INNER(status != RT_ERROR_NONE, status, "Device %u is faulty, status=%d.",
                               device_->Id_(), status);
         }
         return RT_ERROR_NONE;
@@ -1715,9 +1716,9 @@ rtError_t Stream::CheckContextTaskSend(const TaskInfo * const workTask) const
             rtError_t status = device_->GetDevStatus();
             COND_PROC_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, status != RT_ERROR_NONE, status,
                                             RT_LOG_INNER_DETAIL_MSG(RT_DRV_INNER_ERROR, {"device_id"}, {std::to_string(device_->Id_())});,
-                                            "Device[%u] fault, ret=%#x.", device_->Id_(), status);
+                                            "Device %u is faulty, ret=%#x.", device_->Id_(), status);
             status = device_->GetDeviceStatus();
-            COND_RETURN_ERROR(status != RT_ERROR_NONE, status, "device_id=%d status=%d is abnormal.",
+            COND_RETURN_ERROR_MSG_INNER(status != RT_ERROR_NONE, status, "Device %u is faulty, status=%d.",
                               device_->Id_(), status);
         }
         return RT_ERROR_NONE;
@@ -1795,7 +1796,7 @@ rtError_t Stream::SynchronizeExecutedTask(const uint32_t taskId, const mmTimespe
     const int32_t FAST_SYNC_TIMES = 170;
     int32_t syncTimes = 0;
     while (true) {
-        COND_PROC_RETURN_ERROR((IsProcessTimeout(beginTime, timeout)), RT_ERROR_STREAM_SYNC_TIMEOUT, this->SetNeedSyncFlag(true);,
+        COND_PROC_RETURN_ERROR_MSG_INNER((IsProcessTimeout(beginTime, timeout)), RT_ERROR_STREAM_SYNC_TIMEOUT, this->SetNeedSyncFlag(true);,
                           "Stream synchronize timeout, device_id=%u, stream_id=%d, timeout=%dms.",
                           device_->Id_(), streamId_, timeout);
         if (IsProcessTimeout(beginTime, reportTime)) {
@@ -1806,11 +1807,11 @@ rtError_t Stream::SynchronizeExecutedTask(const uint32_t taskId, const mmTimespe
                 Runtime::Instance()->excptCallBack_(RT_EXCEPTION_TASK_TIMEOUT);
             }
         }
-        COND_RETURN_ERROR((abortStatus_ == RT_ERROR_STREAM_ABORT), RT_ERROR_STREAM_ABORT, "stream_id=%d is abort.", streamId_);
+        COND_RETURN_ERROR_MSG_INNER((abortStatus_ == RT_ERROR_STREAM_ABORT), RT_ERROR_STREAM_ABORT, "The stream %u is in abort state.", streamId_);
         error = CheckContextStatus(false);
         COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
-        COND_RETURN_ERROR((GetStreamStatus() != StreamStatus::NORMAL), RT_ERROR_STREAM_SYNC,
-            "stream status is %u, device_id=%u, stream_id=%d.", GetStreamStatus(), device_->Id_(), Id_());
+        COND_RETURN_ERROR_MSG_INNER((GetStreamStatus() != StreamStatus::NORMAL), RT_ERROR_STREAM_SYNC,
+            "The stream status is %u, device_id=%u, stream_id=%d.", GetStreamStatus(), device_->Id_(), Id_());
         if ((IsTaskExcuted(GetExecuteEndTaskId(), taskId)) || (sqHead == GetTaskPosTail())) {
             return RT_ERROR_NONE;
         }
@@ -1840,10 +1841,10 @@ rtError_t Stream::WaitConcernedTaskRecycled(const uint16_t taskId, const mmTimes
     constexpr uint16_t perSchedYield = 1000U;
     RT_LOG(RT_LOG_DEBUG, "stream_id=%u, task_id=%u, recycleEndTaskId_=%u.", Id_(), taskId, recycleEndTaskId_.Value());
      while (true) {
-         COND_RETURN_ERROR((IsProcessTimeout(beginTime, timeout)), RT_ERROR_STREAM_SYNC_TIMEOUT,
-                           "Stream recycle timeout, device_id=%u, stream_id=%d, timeout=%dms, tryCount=%u",
+         COND_RETURN_ERROR_MSG_INNER((IsProcessTimeout(beginTime, timeout)), RT_ERROR_STREAM_SYNC_TIMEOUT,
+                           "Task reclaim timeout, device_id=%u, stream_id=%d, timeout=%dms, tryCount=%u",
                            device_->Id_(), streamId_, timeout, tryCount);
-         COND_RETURN_ERROR((abortStatus_ == RT_ERROR_STREAM_ABORT), RT_ERROR_STREAM_ABORT, "stream_id=%d is abort.", streamId_);
+         COND_RETURN_ERROR_MSG_INNER((abortStatus_ == RT_ERROR_STREAM_ABORT), RT_ERROR_STREAM_ABORT, "The stream %u is in abort state.", streamId_);
          error = CheckContextStatus(false);
          COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
          if (IsTaskExcuted(recycleEndTaskId_.Value(), taskId)) {
@@ -1900,8 +1901,8 @@ rtError_t Stream::Synchronize(const bool isNeedWaitSyncCq, int32_t timeout)
         error = WaitForTask(lastTaskId_, isNeedWaitSyncCq, timeout);
         return GetSynchronizeError(error);
     }
-    COND_RETURN_ERROR((GetFailureMode() == ABORT_ON_FAILURE), GetError(),
-        "stream_id=%u is ABORT, Synchronize return", Id_());
+    COND_RETURN_ERROR_MSG_INNER((GetFailureMode() == ABORT_ON_FAILURE), GetError(),
+        "The stream %u is in abort state.", Id_());
 
     Event *event = new (std::nothrow) Event(device_, RT_EVENT_DEFAULT, Context_(), true);
     COND_RETURN_AND_MSG_OUTER(event == nullptr, RT_ERROR_EVENT_NEW, ErrorCode::EE1013, std::to_string(sizeof(Event)));
@@ -2674,7 +2675,7 @@ rtError_t Stream::WaitTask(bool const isReclaim, const uint32_t taskId, const in
             this->SetSyncRemainTime(-1);
             StreamSyncUnLock();
             COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-                "Query Task status failed, retCode=%#x.", static_cast<uint32_t>(error));
+                "Failed to reclaim the task, retCode=%#x.", static_cast<uint32_t>(error));
         } else {
             error = GetLastFinishTaskId(taskId, currId, timeout);
             COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get finish TaskId failed, retCode=%#x.", static_cast<uint32_t>(error));
@@ -2686,7 +2687,7 @@ rtError_t Stream::WaitTask(bool const isReclaim, const uint32_t taskId, const in
             return RT_ERROR_NONE;
         }
         if (abortStatus_ ==  RT_ERROR_STREAM_ABORT) {
-            RT_LOG(RT_LOG_ERROR, "stream status is stream abort");
+            RT_LOG_INNER_MSG(RT_LOG_ERROR, "The stream %u is in abort state.", streamId_);
             return RT_ERROR_STREAM_ABORT;
         }
         error = CheckContextStatus();
@@ -3225,7 +3226,7 @@ rtError_t Stream::PrintStmDfxAndCheckDevice(
     constexpr uint16_t perDetectTimes = 1000U;
     if ((tryCount % perDetectTimes) == 0) {
         if (device_->GetDevRunningState() == static_cast<uint32_t>(DEV_RUNNING_DOWN)) {
-            RT_LOG(RT_LOG_ERROR, "device running down, device_id=%u, stream_id=%d", device_->Id_(), Id_());
+            RT_LOG_INNER_MSG(RT_LOG_ERROR, "Device %u is unavailable, stream_id=%d", device_->Id_(), Id_());
             ShowStmDfxInfo();
             return RT_ERROR_DRV_ERR;
         } else {
@@ -3781,8 +3782,8 @@ rtError_t Stream::StarsWaitForTask(const uint32_t taskId, const bool isNeedWaitS
         //  to avoid parallelized execution with Stream::SqcqUpdate
         if (abortStatus_ == RT_ERROR_STREAM_ABORT) {
             StreamSyncUnLock();
-            RT_LOG(RT_LOG_ERROR,
-                "this stream status is stream abort, stream_id=%u, sq_id=%u, cq_id=%u.",
+            RT_LOG_INNER_MSG(RT_LOG_ERROR,
+                "The stream %u is in abort state, sq_id=%u, cq_id=%u.",
                 streamId_,
                 sqId_,
                 cqId_);
@@ -4410,7 +4411,7 @@ rtError_t Stream::ResClear(uint64_t timeout)
             endCnt = mmGetTickCount();
             endTime = static_cast<uint64_t>(endCnt.tv_sec) * RT_MS_PER_S +
             static_cast<uint64_t>(endCnt.tv_nsec) / RT_MS_TO_NS;
-            COND_RETURN_ERROR(((endTime - startTime) > timeout), RT_ERROR_WAIT_TIMEOUT, "task reclaim timeout, "
+            COND_RETURN_ERROR_MSG_INNER(((endTime - startTime) > timeout), RT_ERROR_WAIT_TIMEOUT, "Task reclaim timeout, "
                 "stream_id=%d, sq_id=%u, cq_id=%u, pendingNum=%u", streamId_, sqId_, cqId_, pendingNum_.Value());
         }
     }
@@ -4536,7 +4537,7 @@ rtError_t Stream::TaskReclaim(void)
     error = device_->TaskReclaim(static_cast<uint32_t>(streamId_), false, currId);
     StreamSyncUnLock();
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "stream_id=%d, device_id=%u, retCode=%#x.", Id_(), device_->Id_(), error);
+        "Failed to reclaim the task, stream_id=%d, device_id=%u, retCode=%#x.", Id_(), device_->Id_(), error);
     return error;
 }
 
