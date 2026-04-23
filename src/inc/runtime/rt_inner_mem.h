@@ -17,6 +17,10 @@
 extern "C" {
 #endif
 
+// for mem link
+#define RT_MEM_LINK_IDX_0 0U     // SIO
+#define RT_MEM_LINK_IDX_1 1U     // HCCS
+
 typedef struct {
     uint32_t side;
     uint32_t devId;
@@ -254,6 +258,14 @@ RTS_API rtError_t rtMemManagedPrefetchAsync(const void* ptr, size_t size, rtMemM
 RTS_API rtError_t rtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
     rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
     rtStream_t stream);
+
+/** 
+ * @ingroup rt_mem
+ * @brief Performs a batch of memory prefetches asynchronously.
+ * @return RT_ERROR_NONE for ok, errno for failed
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtMemMapSelectedLink(void *virPtr2, size_t size, void *virPtr1, uint32_t linkIdx);
 
 #if defined(__cplusplus)
 }
