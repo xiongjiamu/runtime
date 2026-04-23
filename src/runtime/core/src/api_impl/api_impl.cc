@@ -8650,6 +8650,35 @@ rtError_t ApiImpl:: MemGetAddressRange(void *ptr, void **pbase, size_t *psize)
     return error;
 }
 
+rtError_t ApiImpl::MemMapSelectedLink(void *virPtr2, size_t size, void *virPtr1, uint32_t linkIdx)
+{
+    size_t totalSize = 0U;
+    void *base = nullptr;
+    size_t baseSize = 0U;
+    rtDrvMemHandle handle = nullptr;
+    rtError_t error = RT_ERROR_NONE;
+    while (totalSize < size) {
+        MemGetAddressRange(virPtr1, &base, &baseSize);
+        COND_RETURN_ERROR(virPtr1 != base, RT_ERROR_INVALID_VALUE,
+            "The address virPtr1 is not the starting address of its corresponding memory block. virPtr1=%p, base=%p", virPtr1, base);
+        MemRetainAllocationHandle(base, &handle);
+
+        HandleAttr attrOrg;
+        HandleAttr attrNew;
+        NpuDriver::MemHandleGetAttribute(handle, HANDLE_ATTR_MEM_MAP_ROUTE, &attrOrg);
+        attrNew.mem_map_route = linkIdx;
+        NpuDriver::MemHandleSetAttribute(handle, HANDLE_ATTR_MEM_MAP_ROUTE, attrNew);
+        MapMem(virPtr2, baseSize, 0, handle, 0);
+        NpuDriver::MemHandleSetAttribute(handle, HANDLE_ATTR_MEM_MAP_ROUTE, attrOrg);
+
+        FreePhysical(handle);
+        virPtr1 = (uint8_t*)virPtr1 + baseSize;
+        virPtr2 = (uint8_t*)virPtr2 + baseSize;
+        totalSize += baseSize;
+    }
+    return RT_ERROR_NONE;
+}
+
 rtError_t ApiImpl::BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData)
 {
     return OpTaskFailCallbackReg(binHandle, callback, userData);
