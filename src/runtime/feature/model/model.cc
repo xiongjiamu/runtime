@@ -867,9 +867,9 @@ rtError_t Model::LoadCompleteByStreamPrep(Stream * &stream)
                 static_cast<uint32_t>(error));
         }
     }
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, (endGraphNotify_ == nullptr) && dev->IsStarsPlatform() &&
-        (GetModelExecutorType() != EXECUTOR_AICPU), RT_ERROR_MODEL_NOT_END,
-        "endGraphNotify_ is null, rtEndGraph must be called before rtModelLoadComplete!");
+    COND_RETURN_AND_MSG_OUTER((endGraphNotify_ == nullptr) && dev->IsStarsPlatform() &&
+        (GetModelExecutorType() != EXECUTOR_AICPU), RT_ERROR_MODEL_NOT_END, ErrCode::EE1018, "aclmdlRIBuildEnd", 
+        "Before calling aclmdlRIBuildEnd, you must call aclmdlRIEndTask to mark the end of task delivery in the stream");
     return RT_ERROR_NONE;
 }
 
@@ -1022,9 +1022,9 @@ rtError_t Model::SynchronizeExecute(Stream * const stm, int32_t timeout)
 
     stm->SetSyncMdlId(id_);
     Device * const dev = context_->Device_();
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, (endGraphNotify_ == nullptr) && dev->IsStarsPlatform() &&
-                               (executeType != EXECUTOR_AICPU), RT_ERROR_MODEL_NOT_END,
-                               "endGraphNotify_ is null, rtEndGraph must be called before rtModelExecute!");
+    COND_RETURN_AND_MSG_OUTER((endGraphNotify_ == nullptr) && dev->IsStarsPlatform() &&
+        (executeType != EXECUTOR_AICPU), RT_ERROR_MODEL_NOT_END, ErrCode::EE1018, "Model execution",
+        "Before calling rtModelExecute, you must call rtEndGraph to deliver the endgraph flag to the stream of the model");
     bool isNeedExecuteTimeoutMinotor =
         dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_EXECUTE_TIMEOUT_MONITOR);
     time1 = GetTimeInterval(timeBegin);
@@ -1182,8 +1182,9 @@ rtError_t Model::GetStreamToAsyncExecute(Stream *stm)
     SetExeStream(stm);
     /* stars wait notify, does not need to send task to tscpu */
     if ((dev->IsStarsPlatform()) && (GetModelExecutorType() != EXECUTOR_AICPU)) {
-        COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_GE, endGraphNotify_ == nullptr, ERROR_RELEASE, error,
-            RT_ERROR_MODEL_NOT_END, "endGraphNotify_ is null, rtEndGraph must be called before rtModelExecute!");
+        COND_GOTO_MSG_OUTER(endGraphNotify_ == nullptr, ERROR_RELEASE, error, RT_ERROR_MODEL_NOT_END,
+            ErrCode::EE1018, "Model execution",
+            "Before calling rtModelExecute, you must call rtEndGraph to deliver the endgraph flag to the stream of the model");
     }
 
     if ((dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_EXE_DOT_NEED_LOAD_COMPLETE)) &&
@@ -1463,8 +1464,8 @@ rtError_t Model::PacketAicpuTaskInfo(rtAicpuModelInfo_t * const infoAicpuModel)
         }
     }
 
-    COND_PROC_RETURN_ERROR_MSG_INNER((aicpuTaskInfoPtr_ != nullptr),
-        RT_ERROR_MODEL_BASE, DELETE_A(taskInfo), "Model load complete can only be executed once.");
+    COND_PROC_RETURN_AND_MSG_OUTER((aicpuTaskInfoPtr_ != nullptr), RT_ERROR_MODEL_BASE, ErrCode::1018, DELETE_A(taskInfo),
+        "modelLoadComplete", "The rtModelLoadComplete or rtStreamEndCapture API can be called only once");
     error = dev->Driver_()
         ->DevMemAlloc(&aicpuTaskInfoPtr_, aicpuTaskSize, RT_MEMORY_DEFAULT, dev->Id_());
     if (error != RT_ERROR_NONE) {
@@ -1833,8 +1834,9 @@ FAIL_ALLOC:
 rtError_t Model::LabelAlloc(Label * const labelIn, uint16_t &labelId)
 {
     const std::unique_lock<std::mutex> lk(labelMapMutex_);
-    COND_RETURN_ERROR_MSG_INNER(isModelDelete_, RT_ERROR_LABEL_ALLOCATOR,
-        "Label alloc failed, can't alloc label after model tear down.");
+
+    COND_RETURN_AND_MSG_OUTER(isModelDelete_, RT_ERROR_LABEL_ALLOCATOR, ErrCode::EE1018,
+        "Label creation", "The model associated with the label has been destroyed");
     const rtError_t ret = labelAllocator_->LabelIdAlloc(labelId);
     ERROR_RETURN_MSG_INNER(ret, "Failed to alloc label id.");
     labelMap_[labelId] = labelIn;
@@ -2056,8 +2058,9 @@ rtError_t Model::ModelDestroyRegisterCallback(const rtCallback_t fn, const void 
     const std::unique_lock<std::mutex> mdlDestroyCallbackLock(mdlDestroyCallbackMutex_);
     MdlDestroyCallbackInfo info{fn, RtPtrToUnConstPtr<void *>(ptr)};
     const auto callBackIter = mdlDestroyCallbackSet_.find(info);
-    COND_RETURN_OUT_ERROR_MSG_CALL(callBackIter != mdlDestroyCallbackSet_.end(), RT_ERROR_INVALID_VALUE,
-        "Callback function %p has been registered.", fn);
+    COND_RETURN_AND_MSG_OUTER(callBackIter != mdlDestroyCallbackSet_.end(), RT_ERROR_INVALID_VALUE, ErrCode::EE1017,
+        "rtModelDestroyRegisterCallback", "fn",
+        "The callback function fn has been registered and cannot be registered again");
     (void)mdlDestroyCallbackSet_.insert(info);
     return RT_ERROR_NONE;
 }
@@ -2067,8 +2070,8 @@ rtError_t Model::ModelDestroyUnregisterCallback(const rtCallback_t fn)
     const std::unique_lock<std::mutex> mdlDestroyCallbackLock(mdlDestroyCallbackMutex_);
     MdlDestroyCallbackInfo info{fn, nullptr};
     const auto callBackIter = mdlDestroyCallbackSet_.find(info);
-    COND_RETURN_OUT_ERROR_MSG_CALL(callBackIter == mdlDestroyCallbackSet_.end(), RT_ERROR_INVALID_VALUE,
-        "Callback function %p has not been registered.", fn);
+    COND_RETURN_AND_MSG_OUTER(callBackIter == mdlDestroyCallbackSet_.end(), RT_ERROR_INVALID_VALUE, ErrCode::EE1017,
+        "rtModelDestroyUnregisterCallback", "fn", "The callback function fn has not been registered");
     (void)mdlDestroyCallbackSet_.erase(callBackIter);
     return RT_ERROR_NONE;
 }
