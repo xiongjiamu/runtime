@@ -2438,7 +2438,7 @@ rtError_t ApiDecorator::GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * c
     return impl_->GetErrorVerbose(deviceId, errorInfo);
 }
 
-rtError_t ApiDecorator::RepairError(const uint32_t deviceId, const rtErrorInfo * const errorInfo)
+rtError_t ApiDecorator::RepairError(const uint32_t deviceId, rtErrorInfo * const errorInfo)
 {
     return impl_->RepairError(deviceId, errorInfo);
 }

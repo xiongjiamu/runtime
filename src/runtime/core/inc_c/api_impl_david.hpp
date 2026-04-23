@@ -146,7 +146,7 @@ public:
     rtError_t DeviceSetLimit(const int32_t devId, const rtLimitType_t type, const uint32_t val) override;
     rtError_t DeviceTaskAbort(const int32_t devId, const uint32_t timeout) override;
     rtError_t GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * const errorInfo) override;
-    rtError_t RepairError(const uint32_t deviceId, const rtErrorInfo * const errorInfo) override;
+    rtError_t RepairError(const uint32_t deviceId, rtErrorInfo * const errorInfo) override;
     rtError_t GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType, const uint32_t coreId,
         const void **stack, uint32_t *stackSize) override;
     rtError_t DebugReadAICore(rtDebugMemoryParam_t *const param) override;

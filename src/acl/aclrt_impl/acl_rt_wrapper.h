@@ -285,7 +285,7 @@
     _(aclError, aclrtCntNotifyGetId, (aclrtCntNotify cntNotify, uint32_t * notifyId), (cntNotify, notifyId)) \
     _(aclError, aclrtPersistentTaskClean, (aclrtStream stream), (stream)) \
     _(aclError, aclrtGetErrorVerbose, (int32_t deviceId, aclrtErrorInfo * errorInfo), (deviceId, errorInfo)) \
-    _(aclError, aclrtRepairError, (int32_t deviceId, const aclrtErrorInfo * errorInfo), (deviceId, errorInfo)) \
+    _(aclError, aclrtRepairError, (int32_t deviceId, aclrtErrorInfo * errorInfo), (deviceId, errorInfo)) \
     _(aclError, aclrtMemSetAccess, (void * virPtr, size_t size, aclrtMemAccessDesc * desc, size_t count), (virPtr, size, desc, count)) \
     _(aclError, aclrtSnapShotProcessLock, (), ()) \
     _(aclError, aclrtSnapShotProcessUnlock, (), ()) \

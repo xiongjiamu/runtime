@@ -8488,7 +8488,7 @@ rtError_t ApiImpl::GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * const 
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::RepairError(const uint32_t deviceId, const rtErrorInfo * const errorInfo)
+rtError_t ApiImpl::RepairError(const uint32_t deviceId, rtErrorInfo * const errorInfo)
 {
     UNUSED(deviceId);
     UNUSED(errorInfo);

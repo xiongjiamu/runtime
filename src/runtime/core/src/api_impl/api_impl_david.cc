@@ -1894,7 +1894,7 @@ static rtError_t UBMemErrorResume(Device * const dev)
     return error;
 }
 
-rtError_t ApiImplDavid::RepairError(const uint32_t deviceId, const rtErrorInfo * const errorInfo)
+rtError_t ApiImplDavid::RepairError(const uint32_t deviceId, rtErrorInfo * const errorInfo)
 {
     rtError_t error = RT_ERROR_NONE;
     Context * const curCtx = CurrentContext();
@@ -1904,6 +1904,7 @@ rtError_t ApiImplDavid::RepairError(const uint32_t deviceId, const rtErrorInfo *
     switch (errorInfo->errorType) {
         case RT_ERROR_L2:
             error = L2BufferErrorResume(dev, deviceId);
+            COND_PROC((error != RT_ERROR_NONE), errorInfo->errorType = DeviceFaultType::NO_ERROR);
             break;
         case RT_ERROR_AICORE:
             dev->SetAixErrRecoverCnt();
@@ -1911,9 +1912,11 @@ rtError_t ApiImplDavid::RepairError(const uint32_t deviceId, const rtErrorInfo *
             break;
         case RT_ERROR_MEMORY:
             error = MemUceErrorResume(dev, deviceId, errorInfo);
+            COND_PROC((error != RT_ERROR_NONE), errorInfo->errorType = DeviceFaultType::NO_ERROR);
             break;
         case RT_ERROR_LINK:
             error = UBMemErrorResume(dev);
+            COND_PROC((error != RT_ERROR_NONE), errorInfo->errorType = DeviceFaultType::NO_ERROR);
             break;
         default:
             error = RT_ERROR_INVALID_VALUE;

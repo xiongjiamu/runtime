@@ -717,7 +717,7 @@ public:
     rtError_t SetCmoDesc(rtCmoDesc_t cmoDesc, void *srcAddr, size_t srcLen) override;
 
     rtError_t GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * const errorInfo) override;
-    rtError_t RepairError(const uint32_t deviceId, const rtErrorInfo * const errorInfo) override;
+    rtError_t RepairError(const uint32_t deviceId, rtErrorInfo * const errorInfo) override;
 
     // dqs
     rtError_t LaunchDqsTask(Stream * const stm, const rtDqsTaskCfg_t * const taskCfg) override;

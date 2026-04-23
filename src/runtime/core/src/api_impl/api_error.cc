@@ -6079,7 +6079,7 @@ rtError_t ApiErrorDecorator::GetErrorVerbose(const uint32_t deviceId, rtErrorInf
     return impl_->GetErrorVerbose(realDeviceId, errorInfo);
 }
 
-rtError_t ApiErrorDecorator::RepairError(const uint32_t deviceId, const rtErrorInfo * const errorInfo)
+rtError_t ApiErrorDecorator::RepairError(const uint32_t deviceId, rtErrorInfo * const errorInfo)
 {
     NULL_PTR_RETURN_MSG_OUTER(errorInfo, RT_ERROR_INVALID_VALUE);
     if (errorInfo->tryRepair == 0U) {

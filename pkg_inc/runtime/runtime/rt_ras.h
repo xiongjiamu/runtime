@@ -69,12 +69,13 @@ RTS_API rtError_t rtsGetErrorVerbose(const uint32_t deviceId, rtErrorInfo * cons
  * attention:
  *  1. it's used for repair error based on verbose info when a fault event occurs.
  *  2. it must be called after the rtsGetErrorVerbose.
+ *  3. caller may modify errorInfo fields (e.g., tryRepair flag) before calling.
  * @param [in] deviceId    : device id.
- * @param [in] errorInfo   : error verbose info, obatin from rtsGetErrorVerbose.
+ * @param [in,out] errorInfo : error verbose info obtained from rtsGetErrorVerbose.
  * @return RT_ERROR_NONE for ok
  * @return other failed
  */
-RTS_API rtError_t rtsRepairError(const uint32_t deviceId, const rtErrorInfo * const errorInfo);
+RTS_API rtError_t rtsRepairError(const uint32_t deviceId, rtErrorInfo * const errorInfo);
 
 #if defined(__cplusplus)
 }

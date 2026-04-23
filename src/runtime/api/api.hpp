@@ -806,7 +806,7 @@ public:
     virtual rtError_t SetCmoDesc(rtCmoDesc_t cmoDesc, void *srcAddr, size_t srcLen) = 0;
 
     virtual rtError_t GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * const errorInfo) = 0;
-    virtual rtError_t RepairError(const uint32_t deviceId, const rtErrorInfo * const errorInfo) = 0;
+    virtual rtError_t RepairError(const uint32_t deviceId, rtErrorInfo * const errorInfo) = 0;
     // dqs
     virtual rtError_t LaunchDqsTask(Stream * const stm, const rtDqsTaskCfg_t * const taskCfg) = 0;
 

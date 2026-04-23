@@ -520,7 +520,7 @@ public:
     
     // geterror function
     virtual rtError_t rtsGetErrorVerbose(uint32_t deviceId, rtErrorInfo* errorInfo);
-    virtual rtError_t rtsRepairError(uint32_t deviceId, const rtErrorInfo* errorInfo);
+    virtual rtError_t rtsRepairError(uint32_t deviceId, rtErrorInfo* errorInfo);
     virtual rtError_t rtSnapShotProcessLock();
     virtual rtError_t rtSnapShotProcessUnlock();
     virtual rtError_t rtSnapShotProcessBackup();
@@ -1010,7 +1010,7 @@ public:
 
     // geterror function stub
     MOCK_METHOD2(rtsGetErrorVerbose, rtError_t(uint32_t deviceId, rtErrorInfo* errorInfo));
-    MOCK_METHOD2(rtsRepairError, rtError_t(uint32_t deviceId, const rtErrorInfo* errorInfo));
+    MOCK_METHOD2(rtsRepairError, rtError_t(uint32_t deviceId, rtErrorInfo* errorInfo));
     MOCK_METHOD0(rtSnapShotProcessLock, rtError_t());
     MOCK_METHOD0(rtSnapShotProcessUnlock, rtError_t());
     MOCK_METHOD0(rtSnapShotProcessBackup, rtError_t());

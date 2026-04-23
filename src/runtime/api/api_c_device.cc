@@ -878,7 +878,7 @@ rtError_t rtsGetErrorVerbose(const uint32_t deviceId, rtErrorInfo * const errorI
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsRepairError(const uint32_t deviceId, const rtErrorInfo * const errorInfo)
+rtError_t rtsRepairError(const uint32_t deviceId, rtErrorInfo * const errorInfo)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
