@@ -736,8 +736,8 @@ private:
     rtError_t CacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize) override;
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
     rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) override;
-    rtError_t FunctionGetParamCount(rtFuncHandle funcHandle, size_t *paramCount) override;
-    rtError_t FunctionGetParamInfo(rtFuncHandle funcHandle, size_t paramIndex,
+    rtError_t FunctionGetParamCount(const void * func, size_t *paramCount) override;
+    rtError_t FunctionGetParamInfo(const void * func, size_t paramIndex,
                                    size_t *paramOffset, size_t *paramSize) override;
 
     rtError_t TaskGetParams(rtTask_t task, rtTaskParams* const params) override;

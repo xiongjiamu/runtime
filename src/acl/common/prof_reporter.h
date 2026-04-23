@@ -212,6 +212,7 @@ namespace acl {
         AclrtProfTrace,
         AclrtLaunchKernelV2,
         AclrtLaunchKernelWithHostArgs,
+        AclrtLaunchKernelWithArgsArray,
         AclrtCtxGetFloatOverflowAddr,     
         AclrtGetFloatOverflowStatus,            
         AclrtResetFloatOverflowStatus,          

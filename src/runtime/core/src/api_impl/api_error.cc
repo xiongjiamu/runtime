@@ -248,6 +248,8 @@ rtError_t ApiErrorDecorator::CheckArgsWithType(const RtArgsWithType * const args
         case RT_ARGS_HANDLE:
             error = CheckNonArgsHandle(argsWithType->args.argHandle);
             break;
+        case RT_ARGS_ARRAY:
+            break;
         default:
             RT_LOG(RT_LOG_ERROR, "check args failed. type=%u", static_cast<uint32_t>(argsWithType->type));
             error = RT_ERROR_INVALID_VALUE;
@@ -705,6 +707,16 @@ rtError_t ApiErrorDecorator::LaunchKernelV2(Kernel * const kernel, uint32_t bloc
 
     rtError_t error = CheckArgsWithType(argsWithType);
     ERROR_RETURN(error, "check args with type failed, retCode=%#x.", error);
+
+    if (argsWithType->type == RT_ARGS_ARRAY) {
+        COND_RETURN_AND_MSG_OUTER(!kernel->HasParamInfo(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1001,
+            "kernel does not have param info.");
+        uint32_t paramCount = kernel->GetParamCount();
+        if (paramCount > 0U) {
+            NULL_PTR_RETURN_MSG_OUTER(argsWithType->args.argsArrayInfo, RT_ERROR_INVALID_VALUE);
+        }
+    }
+
     error = CheckKernelLaunchCfg(cfg, kernel);
     ERROR_RETURN(error, "check cfgInfo failed, retCode=%#x.", error);
     error = impl_->LaunchKernelV2(kernel, blockDim, argsWithType, stm, cfg);
@@ -6201,20 +6213,20 @@ rtError_t ApiErrorDecorator::FunctionGetBinary(const Kernel *const funcHandle, P
     return impl_->FunctionGetBinary(funcHandle, binHandle);
 }
 
-rtError_t ApiErrorDecorator::FunctionGetParamCount(rtFuncHandle funcHandle, size_t *paramCount)
+rtError_t ApiErrorDecorator::FunctionGetParamCount(const void * func, size_t *paramCount)
 {
-    NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(func, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(paramCount, RT_ERROR_INVALID_VALUE);
-    return impl_->FunctionGetParamCount(funcHandle, paramCount);
+    return impl_->FunctionGetParamCount(func, paramCount);
 }
 
-rtError_t ApiErrorDecorator::FunctionGetParamInfo(rtFuncHandle funcHandle, size_t paramIndex,
+rtError_t ApiErrorDecorator::FunctionGetParamInfo(const void * func, size_t paramIndex,
                                                    size_t *paramOffset, size_t *paramSize)
 {
-    NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(func, RT_ERROR_INVALID_VALUE);
     COND_RETURN_OUT_ERROR_MSG_CALL((paramOffset == nullptr) && (paramSize == nullptr),
         RT_ERROR_INVALID_VALUE, "paramOffset and paramSize can not be nullptr at the same time.");
-    return impl_->FunctionGetParamInfo(funcHandle, paramIndex, paramOffset, paramSize);
+    return impl_->FunctionGetParamInfo(func, paramIndex, paramOffset, paramSize);
 }
 
 rtError_t ApiErrorDecorator::MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle)
