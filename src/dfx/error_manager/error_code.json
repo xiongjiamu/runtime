@@ -662,7 +662,7 @@
 =======
       "errTitle": "Resource_Error_Insufficient_Host_Memory",
       "ErrCode": "EE1013",
-      "ErrMessage": "Failed to allocate %s host memory for RTS.",
+      "ErrMessage": "Failed to allocate %s bytes host memory for RTS.",
       "Arglist": "buf_size",
       "suggestion": {
         "Possible Cause": "N/A",
