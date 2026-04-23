@@ -687,8 +687,8 @@
       "ErrMessage": "%s Failed. Parameter %s is invalid. Reason: %s.",
       "Arglist": "func, param, reason",
       "suggestion": {
-        "Possible Cause": "NA",
-        "Solution": "NA"
+        "Possible Cause": "N/A",
+        "Solution": "N/A"
       }
     },
     {
@@ -699,7 +699,7 @@
       "Arglist": "func, reason",
       "suggestion": {
         "Possible Cause": "N/A",
-        "Solution": "NA"
+        "Solution": "N/A"
       }
     },
     {
