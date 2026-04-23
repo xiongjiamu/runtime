@@ -680,7 +680,6 @@ int32_t ProfHostService::GetCollectSysCallsCmd(int32_t pid, std::string &profHos
     ssPerfHostCmd << pid;
 
     profHostCmd = ssPerfHostCmd.str();
-    startProcessCmd_ = "perf trace -T --syscalls";
     return PROFILING_SUCCESS;
 }
 
@@ -703,7 +702,6 @@ int32_t ProfHostService::GetCollectCcaMSCmd(int32_t pid, std::string &profHostCm
     ssPerfHostCmd << pid;
 
     profHostCmd = ssPerfHostCmd.str();
-    startProcessCmd_ = "cca-ms-collector -freq ";
     return PROFILING_SUCCESS;
 }
 
@@ -722,7 +720,6 @@ int32_t ProfHostService::GetCollectPthreadsCmd(int32_t pid, std::string &profHos
     ssPerfHostCmd << pid;
 
     profHostCmd = ssPerfHostCmd.str();
-    startProcessCmd_ = "ltrace -ttt -T -e pthread_";
     return PROFILING_SUCCESS;
 }
 
@@ -740,7 +737,6 @@ int32_t ProfHostService::GetCollectIOTopCmd(int32_t pid, std::string &profHostCm
     ssPerfHostCmd << pid;
 
     profHostCmd = ssPerfHostCmd.str();
-    startProcessCmd_ = "iotop -b -d";
     return PROFILING_SUCCESS;
 }
 
@@ -756,6 +752,7 @@ int32_t ProfHostService::Init(const SHARED_PTR_ALIA<CollectionJobCfg> cfg, const
     collectionJobCfg_ = cfg;
     hostTimerTag_ = hostTimerTag;
     toolName_ = PROF_HOST_TOOL_NAME[hostTimerTag_];
+    startProcessCmd_ = PROF_HOST_PROCESS_CMD[hostTimerTag_];
     profHostOutDir_ = collectionJobCfg_->comParams->tmpResultDir + PROF_HOST_OUTDATA[hostTimerTag_];
     isStarted_ = true;
     MSPROF_LOGI("Init ProfHostService success, profHostOutDir: %s", profHostOutDir_.c_str());

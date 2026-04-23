@@ -577,7 +577,6 @@ TEST_F(JOB_WRAPPER_PROF_HOST_CCA_MS_JOB_TEST, Process) {
     profHostCcaMsJob->Init(collectionJobCfg_);
 
     EXPECT_EQ(PROFILING_FAILED, profHostCcaMsJob->Process());
-
     EXPECT_EQ(PROFILING_FAILED, profHostCcaMsJob->Process());
     EXPECT_EQ(PROFILING_SUCCESS, profHostCcaMsJob->Process());
 }
@@ -893,6 +892,13 @@ TEST_F(JOB_WRAPPER_PROF_HOST_SERVER_TEST, Init) {
     EXPECT_EQ(PROFILING_FAILED, profHostService->Init(nullptr, PROF_HOST_SYS_CALL));
     EXPECT_EQ(PROFILING_FAILED, profHostService->Init(collectionJobCfg_, PROF_HOST_MAX_TAG));
     EXPECT_EQ(PROFILING_SUCCESS, profHostService->Init(collectionJobCfg_, PROF_HOST_SYS_CALL));
+    EXPECT_EQ(PROFILING_SUCCESS, profHostService->startProcessCmd_.compare(PROF_HOST_PROCESS_CMD[PROF_HOST_SYS_CALL]));
+    EXPECT_EQ(PROFILING_SUCCESS, profHostService->Init(collectionJobCfg_, PROF_HOST_SYS_PTHREAD));
+    EXPECT_EQ(PROFILING_SUCCESS, profHostService->startProcessCmd_.compare(PROF_HOST_PROCESS_CMD[PROF_HOST_SYS_PTHREAD]));
+    EXPECT_EQ(PROFILING_SUCCESS, profHostService->Init(collectionJobCfg_, PROF_HOST_SYS_DISK));
+    EXPECT_EQ(PROFILING_SUCCESS, profHostService->startProcessCmd_.compare(PROF_HOST_PROCESS_CMD[PROF_HOST_SYS_DISK]));
+    EXPECT_EQ(PROFILING_SUCCESS, profHostService->Init(collectionJobCfg_, PROF_HOST_CCA_MS));
+    EXPECT_EQ(PROFILING_SUCCESS, profHostService->startProcessCmd_.compare(PROF_HOST_PROCESS_CMD[PROF_HOST_CCA_MS]));
 }
 
 TEST_F(JOB_WRAPPER_PROF_HOST_SERVER_TEST, GetCollectIOTopCmd) {
@@ -932,6 +938,56 @@ TEST_F(JOB_WRAPPER_PROF_HOST_SERVER_TEST, GetCollectSysCallsCmd) {
     EXPECT_EQ(PROFILING_FAILED, profHostService->GetCollectSysCallsCmd(-1, test));
 
     EXPECT_EQ(PROFILING_SUCCESS, profHostService->GetCollectSysCallsCmd(1, test));
+}
+
+TEST_F(JOB_WRAPPER_PROF_HOST_SERVER_TEST, GetCollectCcaMSCmd) {
+    GlobalMockObject::verify();
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::RunSocSide)
+        .stubs()
+        .will(returnValue(true))
+        .then(returnValue(false));
+
+    auto profHostService = std::make_shared<Analysis::Dvvp::JobWrapper::ProfHostService>();
+    profHostService->Init(collectionJobCfg_, PROF_HOST_CCA_MS);
+    std::string test = "test";
+    EXPECT_EQ(PROFILING_FAILED, profHostService->GetCollectCcaMSCmd(-1, test));
+
+    EXPECT_EQ(PROFILING_SUCCESS, profHostService->GetCollectCcaMSCmd(1, test));
+}
+
+TEST_F(JOB_WRAPPER_PROF_HOST_SERVER_TEST, GetCmdStr) {
+    GlobalMockObject::verify();
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::RunSocSide)
+        .stubs()
+        .will(returnValue(true))
+        .then(returnValue(false));
+
+    auto profHostService = std::make_shared<Analysis::Dvvp::JobWrapper::ProfHostService>();
+    profHostService->Init(collectionJobCfg_, PROF_HOST_SYS_CALL);
+    std::string test = "test";
+
+    profHostService->hostTimerTag_ = PROF_HOST_MAX_TAG;
+    EXPECT_EQ(PROFILING_FAILED, profHostService->GetCmdStr(1, test));
+
+    profHostService->hostTimerTag_ = PROF_HOST_SYS_CALL;
+    EXPECT_EQ(PROFILING_FAILED, profHostService->GetCmdStr(-1, test));
+    EXPECT_EQ(PROFILING_SUCCESS, profHostService->GetCmdStr(1, test));
+    EXPECT_EQ(true, test.find(PROF_HOST_TOOL_NAME[profHostService->hostTimerTag_]) != std::string::npos);
+
+    profHostService->hostTimerTag_ = PROF_HOST_SYS_PTHREAD;
+    EXPECT_EQ(PROFILING_FAILED, profHostService->GetCmdStr(-1, test));
+    EXPECT_EQ(PROFILING_SUCCESS, profHostService->GetCmdStr(1, test));
+    EXPECT_EQ(true, test.find(PROF_HOST_TOOL_NAME[profHostService->hostTimerTag_]) != std::string::npos);
+
+    profHostService->hostTimerTag_ = PROF_HOST_SYS_DISK;
+    EXPECT_EQ(PROFILING_FAILED, profHostService->GetCmdStr(-1, test));
+    EXPECT_EQ(PROFILING_SUCCESS, profHostService->GetCmdStr(1, test));
+    EXPECT_EQ(true, test.find(PROF_HOST_TOOL_NAME[profHostService->hostTimerTag_]) != std::string::npos);
+
+    profHostService->hostTimerTag_ = PROF_HOST_CCA_MS;
+    EXPECT_EQ(PROFILING_FAILED, profHostService->GetCmdStr(-1, test));
+    EXPECT_EQ(PROFILING_SUCCESS, profHostService->GetCmdStr(1, test));
+    EXPECT_EQ(true, test.find(PROF_HOST_TOOL_NAME[profHostService->hostTimerTag_]) != std::string::npos);
 }
 
 TEST_F(JOB_WRAPPER_PROF_HOST_SERVER_TEST, Handler) {
