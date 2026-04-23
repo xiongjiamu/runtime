@@ -8650,6 +8650,54 @@ rtError_t ApiImpl:: MemGetAddressRange(void *ptr, void **pbase, size_t *psize)
     return error;
 }
 
+rtError_t ApiImpl::MemMapSelectedLink(void *virPtr2, size_t size, void *virPtr1, uint32_t linkIdx)
+{
+    size_t totalSize = 0U;
+    void *base = nullptr;
+    size_t baseSize = 0U;
+    rtDrvMemHandle handle = nullptr;
+    rtError_t error = RT_ERROR_NONE;
+    void *virPtrOld = virPtr1;
+    void *virPtrNew = virPtr2;
+    while (totalSize < size) {
+        Runtime *rt = Runtime::Instance();
+        std::unique_lock<std::mutex> lock(rt->GetMemMapSelectedLinkMutex_());
+        RT_LOG(RT_LOG_DEBUG, "DEBUG!");     // DEBUG log
+        error = MemGetAddressRange(virPtrOld, &base, &baseSize);
+        ERROR_RETURN(error, "Call MemGetAddressRange failed, virPtrOld=%p", virPtrOld);
+        COND_RETURN_ERROR(virPtrOld != base, RT_ERROR_INVALID_VALUE,
+            "The address virPtrOld is not the starting address of its corresponding memory block. virPtrOld=%p, base=%p", virPtrOld, base);
+        error = MemRetainAllocationHandle(base, &handle); 
+        RT_LOG(RT_LOG_DEBUG, "Get Handle=%p", handle);      // DEBUG log
+        ERROR_RETURN(error, "Failed to obtain the handle from virtual pointer, ptr=%p, handle=%p.", base, handle);
+        COND_RETURN_ERROR(handle == nullptr, RT_ERROR_INVALID_VALUE, "virPtr1 can not get handle, virPtr1=%p", virPtr1);
+
+        HandleAttr attrOrg;
+        HandleAttr attrNew;
+        error = NpuDriver::MemHandleGetAttribute(handle, HANDLE_ATTR_MEM_MAP_ROUTE, &attrOrg);
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, FreePhysical(handle),
+            "Call MemHandleGetAttribute failed, handle=%p, type=%d.", handle, HANDLE_ATTR_MEM_MAP_ROUTE);
+        attrNew.mem_map_route = linkIdx;
+        error = NpuDriver::MemHandleSetAttribute(handle, HANDLE_ATTR_MEM_MAP_ROUTE, attrNew);
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, FreePhysical(handle),
+            "Call MemHandleSetAttribute failed, handle=%p, type=%d, linkIdx=%u, attrNew.mem_map_route=%u.",
+            handle, HANDLE_ATTR_MEM_MAP_ROUTE, linkIdx, attrNew.mem_map_route);
+        error = MapMem(virPtrNew, baseSize, 0, handle, 0);
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, FreePhysical(handle),
+            "Call MapMem failed, baseSize=%" PRIu64 ", ptr=%p.", baseSize, virPtrNew);
+        error = NpuDriver::MemHandleSetAttribute(handle, HANDLE_ATTR_MEM_MAP_ROUTE, attrOrg);
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, FreePhysical(handle),
+            "Call MemHandleGetAttribute failed, handle=%p, type=%d.", handle, HANDLE_ATTR_MEM_MAP_ROUTE);
+
+        error = FreePhysical(handle);
+        ERROR_RETURN(error, "Call FreePhysical failed, handle=%p.", handle);
+        virPtrOld = (uint8_t*)virPtrOld + baseSize;
+        virPtrNew = (uint8_t*)virPtrNew + baseSize;
+        totalSize += baseSize;
+    }
+    return RT_ERROR_NONE;
+}
+
 rtError_t ApiImpl::BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData)
 {
     return OpTaskFailCallbackReg(binHandle, callback, userData);
