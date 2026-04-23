@@ -24,6 +24,7 @@
 #include "runtime/rt_inner_device.h"
 #include "runtime/rt_inner_task.h"
 #include "dqs/task_dqs.hpp"
+#include "ascend_hal.h"
 
 namespace cce {
 namespace runtime {
@@ -378,6 +379,9 @@ public:
     virtual rtError_t MemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
         rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
         Stream* const stream) = 0;
+    virtual rtError_t MemMapSelectedLink(void *virPtr2, size_t size, void *virPtr1, uint32_t linkIdx) = 0;
+    virtual rtError_t MemHandleGetAttribute(rtDrvMemHandle handle, HandleAttrType type, HandleAttr *attr) = 0;
+    virtual rtError_t MemHandleSetAttribute(rtDrvMemHandle handle, HandleAttrType type, HandleAttr attr) = 0;
 
     // device API
     virtual rtError_t GetDeviceStatus(const int32_t devId, rtDevStatus_t * const status) = 0;

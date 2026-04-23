@@ -6217,6 +6217,26 @@ rtError_t ApiErrorDecorator::MemGetAddressRange(void *ptr, void **pbase, size_t 
     return impl_->MemGetAddressRange(ptr, pbase, psize);
 }
 
+rtError_t ApiErrorDecorator::MemMapSelectedLink(void *virPtr2, size_t size, void *virPtr1, uint32_t linkIdx)
+{
+    NULL_PTR_RETURN_MSG_OUTER(virPtr2, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(virPtr1, RT_ERROR_INVALID_VALUE);
+    ZERO_RETURN_AND_MSG_OUTER(size);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(linkIdx > RT_MEM_LINK_IDX_1, RT_ERROR_INVALID_VALUE, linkIdx,
+        "[" + std::to_string(RT_MEM_LINK_IDX_0) + ", " + std::to_string(RT_MEM_LINK_IDX_1) + "]");
+    return impl_->MemMapSelectedLink(virPtr2, size, virPtr1, linkIdx);
+}
+
+rtError_t ApiErrorDecorator::MemHandleGetAttribute(rtDrvMemHandle handle, HandleAttrType type, HandleAttr *attr)
+{
+    return impl_->MemHandleGetAttribute(handle, type, attr);
+}
+
+rtError_t ApiErrorDecorator::MemHandleSetAttribute(rtDrvMemHandle handle, HandleAttrType type, HandleAttr attr)
+{
+    return impl_->MemHandleSetAttribute(handle, type, attr);
+}
+
 rtError_t ApiErrorDecorator::BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData)
 {
     NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);

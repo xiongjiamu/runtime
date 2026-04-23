@@ -2498,6 +2498,21 @@ rtError_t ApiDecorator::MemGetAddressRange(void *ptr, void **pbase, size_t *psiz
     return impl_->MemGetAddressRange(ptr, pbase, psize);
 }
 
+rtError_t ApiDecorator::MemMapSelectedLink(void *virPtr2, size_t size, void *virPtr1, uint32_t linkIdx)
+{
+    return impl_->MemMapSelectedLink(virPtr2, size, virPtr1, linkIdx);
+}
+
+rtError_t ApiDecorator::MemHandleGetAttribute(rtDrvMemHandle handle, HandleAttrType type, HandleAttr *attr)
+{
+    return impl_->MemHandleGetAttribute(handle, type, attr);
+}
+
+rtError_t ApiDecorator::MemHandleSetAttribute(rtDrvMemHandle handle, HandleAttrType type, HandleAttr attr)
+{
+    return impl_->MemHandleSetAttribute(handle, type, attr);
+}
+
 rtError_t ApiDecorator::BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData)
 {
     return impl_->BinarySetExceptionCallback(binHandle, callback, userData);

@@ -919,6 +919,45 @@ rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize)
     return ACL_RT_SUCCESS;
 }
 
+VISIBILITY_DEFAULT
+RTS_API rtError_t rtMemMapSelectedLink(void *virPtr2, size_t size, void *virPtr1, uint32_t linkIdx)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->MemMapSelectedLink(virPtr2, size, virPtr1, linkIdx);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+
+#include "ascend_hal.h"
+
+VISIBILITY_DEFAULT
+RTS_API rtError_t rtMemHandleGetAttribute(rtDrvMemHandle handle, rtHandleAttrType type, rtHandleAttr *attr)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->MemHandleGetAttribute(handle, (HandleAttrType)type, RtPtrToPtr<HandleAttr*>(attr));
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+RTS_API rtError_t rtMemHandleSetAttribute(rtDrvMemHandle handle, rtHandleAttrType type, rtHandleAttr attr)
+{
+    UNUSED(handle);
+    UNUSED(type);
+    UNUSED(attr);
+    // Api * const apiInstance = Api::Instance();
+    // NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    // const rtError_t error = apiInstance->MemHandleSetAttribute(handle, (HandleAttrType)type, static_cast<HandleAttr>(attr));
+    // COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    // ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
 #ifdef __cplusplus
 }
 #endif // __cplusplus

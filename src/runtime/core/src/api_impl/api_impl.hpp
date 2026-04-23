@@ -285,6 +285,9 @@ public:
     rtError_t MemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
         rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
         Stream* const stream) override;
+    rtError_t MemMapSelectedLink(void *virPtr2, size_t size, void *virPtr1, uint32_t linkIdx) override;
+    rtError_t MemHandleGetAttribute(rtDrvMemHandle handle, HandleAttrType type, HandleAttr *attr) override;
+    rtError_t MemHandleSetAttribute(rtDrvMemHandle handle, HandleAttrType type, HandleAttr attr) override;
 
     // device API
     rtError_t GetDeviceStatus(const int32_t devId, rtDevStatus_t * const status) override;
