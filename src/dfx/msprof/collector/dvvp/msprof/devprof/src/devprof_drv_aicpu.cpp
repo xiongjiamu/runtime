@@ -306,10 +306,17 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
 
 int32_t DevprofDrvAicpu::RegisterDrvChannel(uint32_t devId, uint32_t channelId)
 {
-    ProfSampleRegisterPara registerPara = {1, {ProfStartAicpu, ProfSampleAicpu, nullptr, ProfStopAicpu}};
+    int bufferSize = 512 * 1024U;
+    ProfSampleRegisterPara registerPara = {1, {ProfStartAicpu, ProfSampleAicpu, nullptr, ProfStopAicpu}, bufferSize};
     int32_t ret = halProfSampleRegister(devId, channelId, &registerPara);
     if (ret != DRV_ERROR_NONE) {
         MSPROF_LOGE("Failed to regist aicpu sample ops, ret = %d.", ret);
+        return PROFILING_FAILED;
+    }
+
+    ret = halProfSampleRegisterEx(devId, channelId, &registerPara);
+    if (ret != DRV_ERROR_NONE) {
+        MSPROF_LOGE("Failed to regist new aicpu sample ops, ret = %d.", ret);
         return PROFILING_FAILED;
     }
     isRegister_ = true;

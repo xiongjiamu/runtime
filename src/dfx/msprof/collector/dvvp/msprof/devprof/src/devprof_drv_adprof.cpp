@@ -191,10 +191,17 @@ int32_t AdprofStartRegister(struct AdprofCallBack &adprofCallBack, uint32_t devI
 {
     MSPROF_EVENT("adprof start register");
     DevprofDrvAdprof::instance()->adprofCallBack_ = adprofCallBack;
-    ProfSampleRegisterPara registerPara = {1, {ProfStartAdprof, ProfSampleAdprof, nullptr, ProfStopAdprof}};
+    int bufferSize = 512 * 1024U;
+    ProfSampleRegisterPara registerPara = {1, {ProfStartAdprof, ProfSampleAdprof, nullptr, ProfStopAdprof}, bufferSize};
     int32_t ret = halProfSampleRegister(devId, PROF_CHANNEL_ADPROF, &registerPara);
     if (ret != DRV_ERROR_NONE) {
         MSPROF_LOGE("Failed to regist adprof sample ops, ret = %d.", ret);
+        return PROFILING_FAILED;
+    }
+
+    ret = halProfSampleRegisterEx(devId, PROF_CHANNEL_ADPROF, &registerPara);
+    if (ret != DRV_ERROR_NONE) {
+        MSPROF_LOGE("Failed to regist new adprof sample ops, ret = %d.", ret);
         return PROFILING_FAILED;
     }
 
