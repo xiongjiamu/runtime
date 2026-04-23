@@ -273,7 +273,7 @@ static rtError_t StreamLaunchCpuKernelExWithArgsForAicpuStm(const uint32_t coreD
         kernelType, flag, aicpuTask->timeout, aicpuTask->comm.kernelFlag, aicpuTask->comm.dim);
     error = ProcAicpuTask(kernelTask);
     ERROR_PROC_RETURN_MSG_INNER(error, StreamLaunchKernelRecycle(result, kernelTask, nullptr, stm);,
-        "process aicpu task failed, stream_id=%d ", streamId);
+        "process aicpu task failed, stream_id=%d", streamId);
     return RT_ERROR_NONE;
 }
 
