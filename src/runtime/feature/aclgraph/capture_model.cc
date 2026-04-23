@@ -455,8 +455,8 @@ rtError_t CaptureModel::UpdateNotifyId(Stream * const exeStream)
 {
     Stream *origCaptureStream = GetOriginalCaptureStream();
     Notify *ntf = GetEndGraphNotify();
-    COND_RETURN_ERROR((origCaptureStream == nullptr || ntf == nullptr), RT_ERROR_STREAM_NULL,
-        "capture stream is null, model_id=%u.", Id_());
+    COND_RETURN_ERROR_MSG_INNER((origCaptureStream == nullptr || ntf == nullptr), RT_ERROR_STREAM_NULL,
+        "Origin capture stream and end graph notify cannot be NULL pointers, model_id=%u.", Id_());
 
     rtError_t error = RT_ERROR_NONE;
     do {
@@ -481,13 +481,13 @@ rtError_t CaptureModel::BuildSqCq(Stream * const exeStream)
         "sqCqNum_=%u", sqCqNum_);
 
     const uint32_t streamNum = static_cast<uint32_t>(StreamList_().size());
-    COND_RETURN_ERROR(streamNum == 0U, RT_ERROR_INVALID_VALUE,
-        "stream num is 0, model_id=%u.", Id_());
+    COND_RETURN_ERROR_MSG_INNER(streamNum == 0U, RT_ERROR_INVALID_VALUE,
+        "Stream number cannot be 0, model_id=%u.", Id_());
 
     if (!IsModelLoadComplete()) {
         Stream *origCaptureStream = GetOriginalCaptureStream();
-        COND_RETURN_ERROR((origCaptureStream == nullptr), RT_ERROR_STREAM_NULL,
-            "capture stream is null, model_id=%u.", Id_());
+        COND_RETURN_ERROR_MSG_INNER((origCaptureStream == nullptr), RT_ERROR_STREAM_NULL,
+            "Original capture stream is a NULL pointer, model_id=%u.", Id_());
 
         Api * const apiObj = Runtime::Instance()->ApiImpl_();
         rtError_t error = RT_ERROR_NONE;
@@ -623,8 +623,8 @@ rtError_t CaptureModel::BindSqCq(void)
     const uint32_t streamNum = static_cast<uint32_t>(StreamList_().size());
     Device * const dev = Context_()->Device_();
 
-    COND_RETURN_ERROR((sqCqNum_ != streamNum), RT_ERROR_INVALID_VALUE,
-        "sq num is not equal to stream num, sq num=%u, stream num=%u", sqCqNum_, streamNum);
+    COND_RETURN_ERROR_MSG_INNER((sqCqNum_ != streamNum), RT_ERROR_INVALID_VALUE,
+        "SQ/CQ numbers must be equal to stream numbers, sq num=%u, stream num=%u", sqCqNum_, streamNum);
 
     if (switchInfo_ == nullptr) {
         switchInfo_ = new (std::nothrow) struct sq_switch_stream_info[sqCqNum_]();
@@ -716,7 +716,7 @@ rtError_t CaptureModel::UpdateStreamActiveTaskFuncCallMem(void)
 
     for (auto task : streamActiveTaskList_) {
         if (task == nullptr) {
-            RT_LOG(RT_LOG_ERROR, "task is nullptr, device_id=%u, model_id=%u.",
+            RT_LOG_INNER_MSG(RT_LOG_ERROR, "Task cannot be a NULL pointer, device_id=%u, model_id=%u.",
                 Context_()->Device_()->Id_(), Id_());
             return RT_ERROR_TASK_NULL;
         }
