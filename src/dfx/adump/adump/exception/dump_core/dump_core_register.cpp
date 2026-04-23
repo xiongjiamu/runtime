@@ -50,9 +50,9 @@ bool DumpCore::DumpReadDebugAICoreRegister(
 {
     data.resize(table.num * table.byteWidth);
     rtDebugMemoryType_t memType;
-    if (regType == AIC || regType == AIV) {
+    if (regType == RegisterType::AIC || regType == RegisterType::AIV) {
         memType = RT_MEM_TYPE_REGISTER_DIRECT;
-    } else if (regType == AIC_DBG || regType == AIV_DBG) {
+    } else if (regType == RegisterType::AIC_DBG || regType == RegisterType::AIV_DBG) {
         memType = RT_MEM_TYPE_REGISTER;
     } else {
         IDE_LOGE(
@@ -166,9 +166,9 @@ void DumpCore::DumpV2DebugRegister(
 {
     RegisterType regType;
     if (coreType == CORE_TYPE_AIC) {
-        regType = AIC_DBG;
+        regType = RegisterType::AIC_DBG;
     } else {
-        regType = AIV_DBG;
+        regType = RegisterType::AIV_DBG;
     }
     DumpDebugRegisterImpl(coreType, coreId, regType, tables, regData);
 }
