@@ -279,9 +279,12 @@ static std::mutex g_sigHandlerMtx;
 static bool g_sigHandlerRegistered = false;
 
 static void newSigHandler(int signum) {
-    MSPROF_LOGI("Msprof receive signal %d, starting finalize", signum);
+    MSPROF_LOGI("Msprof receive signal %d", signum);
     if (profAclMgrObjPtr != NULL) {
+        MSPROF_LOGI("Start MsprofFinalizeHandle");
         profAclMgrObjPtr->MsprofFinalizeHandle();
+    } else {
+        MSPROF_LOGW("profAclMgrObjPtr is nullptr");
     }
     if (oldSigHandler == SIG_DFL) {
         // restore default behavior so the process terminates as expected
