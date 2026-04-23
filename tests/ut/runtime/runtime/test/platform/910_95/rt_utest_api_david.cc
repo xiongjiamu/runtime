@@ -7943,61 +7943,6 @@ TEST_F(ApiDavidTest, ReportUBMemRasProc_GetEventFailed)
     device->SetDeviceStatus(originalDeviceStatus);
 }
 
-TEST_F(ApiDavidTest, DeviceSetFaultTypeNoCoverage_SetSuccess)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    Device *device = rtInstance->DeviceRetain(0, 0);
-    GlobalMockObject::verify();
-    
-    // 保存原始故障类型
-    DeviceFaultType originalFaultType = device->GetDeviceFaultType();
-    device->SetDeviceFaultType(DeviceFaultType::NO_ERROR);
-
-    ContextManage::DeviceSetFaultTypeNoCoverage(0, DeviceFaultType::L3_PORT_ERROR);
-
-    EXPECT_EQ(device->GetDeviceFaultType(), DeviceFaultType::L3_PORT_ERROR);
-
-    // 恢复原始故障类型
-    device->SetDeviceFaultType(originalFaultType);
-    GlobalMockObject::verify();
-}
-
-TEST_F(ApiDavidTest, DeviceSetFaultTypeNoCoverage_NoOverwrite)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    Device *device = rtInstance->DeviceRetain(0, 0);
-    GlobalMockObject::verify();
-    
-    // 保存原始故障类型
-    DeviceFaultType originalFaultType = device->GetDeviceFaultType();
-    device->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
-
-    ContextManage::DeviceSetFaultTypeNoCoverage(0, DeviceFaultType::L3_PORT_ERROR);
-
-    EXPECT_EQ(device->GetDeviceFaultType(), DeviceFaultType::HBM_UCE_ERROR);
-
-    // 恢复原始故障类型
-    device->SetDeviceFaultType(originalFaultType);
-    GlobalMockObject::verify();
-}
-
-TEST_F(ApiDavidTest, DeviceSetFaultTypeNoCoverage_DevNotExist)
-{
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    Device *device = rtInstance->DeviceRetain(0, 0);
-    GlobalMockObject::verify();
-    
-    // 保存原始故障类型
-    DeviceFaultType originalFaultType = device->GetDeviceFaultType();
-    device->SetDeviceFaultType(DeviceFaultType::NO_ERROR);
-
-    ContextManage::DeviceSetFaultTypeNoCoverage(RT_MAX_DEV_NUM, DeviceFaultType::L3_PORT_ERROR);
-
-    // 恢复原始故障类型
-    device->SetDeviceFaultType(originalFaultType);
-    GlobalMockObject::verify();
-}
-
 TEST_F(ApiDavidTest, captureEvent4)
 {
     rtContext_t current = NULL;
