@@ -62,7 +62,12 @@ int32_t ProfStarsSocLogJob::Process()
     DrvPeripheralProfileCfg drvPeripheralProfileCfg;
     drvPeripheralProfileCfg.profDeviceId = collectionJobCfg_->comParams->devId;
     drvPeripheralProfileCfg.profChannel = channelId_;
-    drvPeripheralProfileCfg.profSamplePeriod = JsonParser::instance()->GetJsonChannelPeroid(channelId_);
+    int32_t profSamplePeriod = JsonParser::instance()->GetJsonChannelPeroid(channelId_);
+    if (profSamplePeriod == 0 && Platform::instance()->CheckIfSupport(PLATFORM_TASK_CTRL_CPU_PERIOD)) {
+        drvPeripheralProfileCfg.profSamplePeriod = 10;
+    } else {
+        drvPeripheralProfileCfg.profSamplePeriod = profSamplePeriod;
+    }
     drvPeripheralProfileCfg.bufLen = JsonParser::instance()->GetJsonChannelDriverBufferLen(channelId_);
     int32_t ret = DrvStarsSocLogStart(drvPeripheralProfileCfg, collectionJobCfg_->comParams->params);
     MSPROF_LOGI("start profiling stars soc log, ret=%d", ret);

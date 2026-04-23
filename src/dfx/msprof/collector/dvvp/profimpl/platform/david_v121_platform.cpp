@@ -66,6 +66,7 @@ DavidV121Platform::DavidV121Platform()
         PLATFORM_TASK_INSTR_PROFILING,
         PLATFORM_TASK_PC_SAMPLING,
         PLATFORM_TASK_SCALE,
+        PLATFORM_TASK_CTRL_CPU_PERIOD,
         // Feature
         PLATFORM_MC2,
         PLATFORM_AICPU_HCCL,
