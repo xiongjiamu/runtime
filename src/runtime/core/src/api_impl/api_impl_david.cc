@@ -530,8 +530,8 @@ rtError_t ApiImplDavid::EventReset(Event * const evt, Stream * const stm)
         }
     } else {
         if ((curStm != curCtx->DefaultStream_()) && (evt->ToBeCaptured(curStm))) {
-            COND_RETURN_AND_MSG_OUTER(true, RT_ERROR_FEATURE_NOT_SUPPORT,
-                ErrorCode::EE1006, __func__, "event created without external flag in capture mode");
+            RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "event created without external flag");
+            return RT_ERROR_FEATURE_NOT_SUPPORT;
         }
     }
     return EvtReset(evt, curStm);
@@ -600,8 +600,8 @@ rtError_t ApiImplDavid::StreamWaitEvent(Stream * const stm, Event * const evt, c
     } else {
         if (curStm->IsCapturing()) { 
             if ((!(evt->IsNewMode())) && (evt->GetEventFlag() != RT_EVENT_EXTERNAL)) { 
-                COND_RETURN_AND_MSG_OUTER(true, RT_ERROR_FEATURE_NOT_SUPPORT,
-                    ErrorCode::EE1006, __func__, "event created without external flag");
+                RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "event created without external flag");
+                return RT_ERROR_FEATURE_NOT_SUPPORT;
             }
             if ((evt->IsNewMode()) && (evt->HasRecord())) { 
                 // 1.Not capture event
@@ -1981,7 +1981,7 @@ rtError_t ApiImplDavid::LaunchHostFunc(Stream * const stm, const rtCallback_t ca
         ErrorCode::EE1010, __func__, "stream");
     Runtime * const rtInstance = Runtime::Instance();
     Device * const dev = curCtx->Device_();
-    NULL_PTR_RETURN_MSG_OUTER(dev, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG(dev, RT_ERROR_INVALID_VALUE);
     // lock first Check whether the thread exists. If the thread does not exist, create a thread in context level.
     curCtx->callbackTheadMutex_.lock();
     if (!curCtx->GetCallBackThreadExistFlag()) {
