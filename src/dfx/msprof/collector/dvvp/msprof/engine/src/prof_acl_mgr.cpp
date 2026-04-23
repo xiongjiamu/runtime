@@ -281,7 +281,7 @@ static bool g_sigHandlerRegistered = false;
 static void newSigHandler(int signum) {
     MSPROF_LOGI("Msprof receive signal %d, starting finalize", signum);
     if (profAclMgrObjPtr != NULL) {
-        //profAclMgrObjPtr->MsprofFinalizeHandle();
+        profAclMgrObjPtr->MsprofFinalizeHandle();
     }
     if (oldSigHandler == SIG_DFL) {
         // restore default behavior so the process terminates as expected
