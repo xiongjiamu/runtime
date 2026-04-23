@@ -287,7 +287,7 @@ static void newSigHandler(int signum) {
         // restore default behavior so the process terminates as expected
         signal(signum, SIG_DFL);
         raise(signum);
-    } else if (oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
+    } else if (oldSigHandler != nullptr && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
         oldSigHandler(signum);
     }
 }
