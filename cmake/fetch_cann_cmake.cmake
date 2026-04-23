@@ -24,7 +24,7 @@ if(TRUE)
                 URL_HASH SHA256=115474655951d9ba6c2d82200e0cee48186417cb3f512f7e3974a468bb420230
             )
         else()
-            message("1111111111111 test: not use cache, download cmake-master")
+            message("1111111111111 test: not use cache, download cmake-master: CANN_3RD_LIB_PATH:${CANN_3RD_LIB_PATH}")
             FetchContent_Declare(
                 cann-cmake
                 GIT_REPOSITORY https://gitcode.com/cann/cmake.git
