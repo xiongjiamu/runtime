@@ -126,7 +126,7 @@ aclError ProfFinalize(ProfType type)
     if (ret != ACL_SUCCESS) {
         if (ret == ACL_ERROR_PROF_NOT_RUN) {
             MSPROF_INPUT_ERROR("EK0002", std::vector<std::string>({"intf1", "intf2"}),
-                std::vector<std::string>({"aclprofFinalize", "aclprofInit"}));
+                std::vector<std::string>({"aclprofInit", "aclprofFinalize"}));
         }
         return ret;
     }

@@ -178,8 +178,6 @@ int32_t ProfAclMgr::ProfStartPrecheck() const
     }
     if (mode_ == WORK_MODE_OFF) {
         MSPROF_LOGE("Acl profiling api mode is not inited");
-        MSPROF_INPUT_ERROR("EK0002", std::vector<std::string>({"intf1", "intf2"}),
-            std::vector<std::string>({"aclprofInit", "aclprofStart"}));
         return ACL_ERROR_PROF_NOT_RUN;
     }
     MSPROF_LOGE("Acl profiling api ctrl conflicts with other api mode %d", mode_);
@@ -462,12 +460,11 @@ int32_t ProfAclMgr::ProfAclInit(const std::string &profResultPath)
         MSPROF_LOGE("Failed to create dir: %s", Utils::BaseName(path).c_str());
         char errBuf[MAX_ERR_STRING_LEN + 1] = {0};
         int32_t errorNo = OsalGetErrorCode();
-        std::string value = path;
         std::string reason = "The operation create dir on directory " + path +
             " is abnormal. [Error " + std::to_string(errorNo) + "] " +
             std::string(OsalGetErrorFormatMessage(errorNo, errBuf, MAX_ERR_STRING_LEN));
         MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
-            std::vector<std::string>({value, "output", reason}));
+            std::vector<std::string>({path, "path of aclprofInit", reason}));
         return ACL_ERROR_INVALID_FILE;
     }
     path = Utils::CanonicalizePath(path);
@@ -476,12 +473,12 @@ int32_t ProfAclMgr::ProfAclInit(const std::string &profResultPath)
     // Check path is valid
     if (!Utils::IsDirAccessible(path)) {
         MSPROF_LOGE("Dir is not accessible: %s", Utils::BaseName(path).c_str());
-        std::string errorReason = "The operation on directory " +  path + " is abnormal. [Error 13] Permission denied";
-        if (!Utils::IsDir(path)) {
-            errorReason = "The operation on directory " +  path + " is abnormal. [Error 20] Not a directory";
-        }
-        MSPROF_INPUT_ERROR("EK0003", std::vector<std::string>({"config", "value", "reason"}),
-            std::vector<std::string>({"output", path, errorReason}));
+        int32_t errorNo = OsalGetErrorCode();
+        std::string reason = "The operation access on directory " + path +
+            " is abnormal. [Error " + std::to_string(errorNo) + "] " +
+            std::string(OsalGetErrorFormatMessage(errorNo, errBuf, MAX_ERR_STRING_LEN));
+        MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
+            std::vector<std::string>({path, "path of aclprofInit", reason}));
         return ACL_ERROR_INVALID_FILE;
     }
 
@@ -688,9 +685,9 @@ int32_t ProfAclMgr::CheckSubscribeConfig(const MsprofConfig *config) const
     if (!static_cast<bool>(config->cacheFlag) && config->metrics == PROF_AICORE_NONE) {
         MSPROF_LOGE("SubscribeConfig is invalid");
         std::string value = std::to_string(config->cacheFlag);
-        std::string reason = "The time info switch should be 1.";
+        std::string reason = "Set the timeInfo switch to 1 if you want to receive subscribe information.";
         MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
-            std::vector<std::string>({value, "timeInfo", reason}));
+            std::vector<std::string>({value, "timeInfo of aclprofCreateSubscribeConfig ", reason}));
         return ACL_ERROR_INVALID_PARAM;
     }
     return ACL_SUCCESS;
@@ -945,12 +942,11 @@ int32_t ProfAclMgr::InitApiCtrlUploader(const std::string& devIdStr)
             int32_t errorNo = OsalGetErrorCode();
             MSPROF_LOGE("Failed to create device dir: %s. [Error %d] %s.", Utils::BaseName(devDir).c_str(),
                 errorNo, OsalGetErrorFormatMessage(errorNo, errBuf, MAX_ERR_STRING_LEN));
-            std::string value = baseDir_;
             std::string reason = "The operation create dir on directory " + baseDir_ +
                 " is abnormal. [Error " + std::to_string(errorNo) + "] " +
                 std::string(OsalGetErrorFormatMessage(errorNo, errBuf, MAX_ERR_STRING_LEN));
             MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
-                std::vector<std::string>({value, "output", reason}));
+                std::vector<std::string>({baseDir_, "output", reason}));
             return ACL_ERROR_INVALID_FILE;
         }
         std::string outPutStr = baseDir_;
@@ -2498,7 +2494,7 @@ int32_t ProfAclMgr::PrepareStartAclApi(const MsprofConfig *config)
     if (ret != ACL_SUCCESS) {
         if (ret == ACL_ERROR_PROF_NOT_RUN) {
             MSPROF_INPUT_ERROR("EK0002", std::vector<std::string>({"intf1", "intf2"}),
-                std::vector<std::string>({"aclprofStart", "aclprofInit"}));
+                std::vector<std::string>({"aclprofInit", "aclprofStart"}));
         }
         return ret;
     }
@@ -2566,7 +2562,7 @@ int32_t ProfAclMgr::PrepareStopAclApi(const MsprofConfig *config)
     if (ret != ACL_SUCCESS) {
         if (ret == ACL_ERROR_PROF_NOT_RUN) {
             MSPROF_INPUT_ERROR("EK0002", std::vector<std::string>({"intf1", "intf2"}),
-                std::vector<std::string>({"aclprofStop", "SocCloud"}));
+                std::vector<std::string>({"aclprofStart", "aclprofStop"}));
         }
         return ret;
     }
@@ -2717,7 +2713,7 @@ int32_t ProfAclMgr::PrepareStopAclSubscribe(const MsprofConfig *config) const
         MSPROF_LOGE("%s is not subscribed when unsubcribed", subscribePtr->keyInfo.c_str());
         if (subscribePtr->modelId != std::numeric_limits<uint32_t>::max()) {
             MSPROF_INPUT_ERROR("EK0002", std::vector<std::string>({"intf1", "intf2"}),
-                std::vector<std::string>({"aclprofModelUnSubscribe", "aclprofModelSubscribe"}));
+                std::vector<std::string>({"aclprofModelSubscribe", "aclprofModelUnSubscribe"}));
             return ACL_ERROR_INVALID_MODEL_ID;
         } else {
             return ACL_ERROR_PROFILING_FAILURE;

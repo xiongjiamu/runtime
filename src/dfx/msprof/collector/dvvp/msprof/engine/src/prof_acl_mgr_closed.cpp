@@ -129,7 +129,7 @@ void ProfAclMgr::AicoreMetricsEnumToName(ProfAicoreMetrics aicMetrics, std::stri
                 ConfigManager::instance()->GetPlatformType() == PlatformType::CLOUD_TYPE ||
                 ConfigManager::instance()->GetPlatformType() == PlatformType::DC_TYPE ||
                 ConfigManager::instance()->GetPlatformType() == PlatformType::MDC_TYPE) {
-                value = L2_CACHE;
+                value = L2_CACHE_ENUM;
                 MSPROF_LOGE("Invalid aicore metrics enum: %s", value.c_str());
                 break;
             }
@@ -137,7 +137,7 @@ void ProfAclMgr::AicoreMetricsEnumToName(ProfAicoreMetrics aicMetrics, std::stri
             break;
         case PROF_AICORE_MEMORY_ACCESS:
             if (ConfigManager::instance()->GetPlatformType() != PlatformType::CHIP_V4_1_0) {
-                value = MEMORY_ACCESS;
+                value = MEMORY_ACCESS_ENUM;
                 MSPROF_LOGE("Invalid aicore metrics enum: %s", value.c_str());
                 break;
             }
