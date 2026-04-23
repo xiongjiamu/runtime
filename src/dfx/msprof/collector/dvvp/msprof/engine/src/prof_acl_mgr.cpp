@@ -11,6 +11,7 @@
 #include "prof_acl_mgr.h"
 #include <iomanip>
 #include <algorithm>
+#include <thread>
 #include "config/config.h"
 #include "config_manager.h"
 #include "errno/error_code.h"
@@ -274,30 +275,81 @@ bool ProfAclMgr::IsPureCpuMode()
     return false;
 }
 
-static ProfAclMgr* profAclMgrObjPtr = NULL;
-static std::mutex g_sigHandlerMtx;
-static bool g_sigHandlerRegistered = false;
+static ProfAclMgr*           profAclMgrObjPtr      = NULL;
+static std::mutex            g_sigHandlerMtx;
+static bool                  g_sigHandlerRegistered = false;
+static volatile sig_atomic_t g_sigintReceived       = 0;
+static volatile bool         g_sigWatcherQuit       = false;
+static std::thread*          g_sigWatcherThread     = nullptr;
 
-static void newSigHandler(int signum) {
+// forward declaration: SigintWatcherThread references newSigHandler by address
+static void newSigHandler(int signum);
+
+static void SigintWatcherThread()
+{
+    MSPROF_LOGI("SigintWatcherThread started");
+    while (g_sigintReceived == 0 && !g_sigWatcherQuit) {
+        usleep(10000);
+    }
+    if (g_sigWatcherQuit) {
+        MSPROF_LOGI("SigintWatcherThread: normal quit");
+        return;
+    }
+    int signum = static_cast<int>(g_sigintReceived);
+    MSPROF_LOGI("SigintWatcherThread: received signal %d, calling MsprofFinalizeHandle", signum);
     if (profAclMgrObjPtr != NULL) {
-        profAclMgrObjPtr->MsprofFinalizeHandle();
+        (void)profAclMgrObjPtr->MsprofFinalizeHandle();
     }
     if (oldSigHandler == SIG_DFL) {
-        // restore default behavior so the process terminates as expected
         signal(signum, SIG_DFL);
         raise(signum);
     } else if (oldSigHandler != nullptr && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
         oldSigHandler(signum);
     }
+    MSPROF_LOGI("SigintWatcherThread exited");
 }
 
-static void RegisterSiganlHandler(ProfAclMgr* ptr) {
+static void UnregisterSigalHandler()
+{
+    std::lock_guard<std::mutex> lk(g_sigHandlerMtx);
+    if (!g_sigHandlerRegistered) {
+        return;
+    }
+    if (oldSigHandler != nullptr) {
+        signal(SIGINT, oldSigHandler);
+        oldSigHandler = nullptr;
+    }
+    g_sigWatcherQuit = true;
+    if (g_sigWatcherThread != nullptr) {
+        if (g_sigWatcherThread->joinable()) {
+            g_sigWatcherThread->join();
+        }
+        delete g_sigWatcherThread;
+        g_sigWatcherThread = nullptr;
+    }
+    profAclMgrObjPtr       = NULL;
+    g_sigHandlerRegistered = false;
+    g_sigintReceived       = 0;
+    g_sigWatcherQuit       = false;
+    MSPROF_LOGI("UnregisterSigalHandler done");
+}
+
+static void newSigHandler(int signum)
+{
+    // Only sig_atomic_t assignment: async-signal-safe per POSIX
+    // Actual finalize is done by SigintWatcherThread in normal thread context
+    g_sigintReceived = static_cast<sig_atomic_t>(signum);
+}
+
+static void RegisterSiganlHandler(ProfAclMgr* ptr)
+{
     std::lock_guard<std::mutex> lk(g_sigHandlerMtx);
     if (g_sigHandlerRegistered) {
         MSPROF_LOGI("SIGINT handler already registered, skip");
         return;
     }
     profAclMgrObjPtr = ptr;
+    g_sigWatcherThread = new std::thread(SigintWatcherThread);
     oldSigHandler = signal(SIGINT, newSigHandler);
     g_sigHandlerRegistered = true;
     MSPROF_LOGI("RegisterSiganlHandler done, oldSigHandler is %s",
@@ -327,6 +379,7 @@ int32_t ProfAclMgr::Init()
 
 int32_t ProfAclMgr::UnInit()
 {
+    UnregisterSigalHandler();
     params_ = nullptr;
     devTasks_.clear();
     isReady_ = false;
