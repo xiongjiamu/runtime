@@ -340,7 +340,7 @@ void ContextManage::DeviceSetFaultTypeNoCoverage(const uint32_t devId, DeviceFau
         if (ctx != nullptr && ctx->Device_() != nullptr) {
             COND_PROC((ctx->Device_()->Id_() != devId), continue);
             if (ctx->Device_()->SetDeviceFaultTypeNoCoverage(deviceFaultType)) {
-                RT_LOG(RT_LOG_EVENT, "SetDeviceFaultTypeNoCoverage success, device_id=%u, fault_type=%d.",
+                RT_LOG(RT_LOG_EVENT, "AAAAA SetDeviceFaultTypeNoCoverage success, device_id=%u, fault_type=%d.",
                     devId, static_cast<int32_t>(deviceFaultType));
             }
         }
