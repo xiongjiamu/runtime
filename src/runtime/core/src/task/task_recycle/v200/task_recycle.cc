@@ -64,9 +64,10 @@ void ProcLogicCqUntilEmpty(const Stream *const stm)
         rtLogicCqReport_t reportInfo[RT_MILAN_MAX_QUERY_CQE_NUM] = {};
 
         rtError_t error = ((RawDevice*)(dev))->Engine_()->ReportHeartBreakProcV2();
+        // 2.内部错误修改错误信息 已修改：修改打屏信息：device[%u]失去了心跳
         COND_PROC_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, error == RT_ERROR_LOST_HEARTBEAT,,
             RT_LOG_INNER_DETAIL_MSG(RT_DRV_INNER_ERROR, {"device_id"}, {std::to_string(dev->Id_())});,
-            "Device[%u] lost heartbeart.", dev->Id_());
+            "Device %u loses the heartbeat.", dev->Id_());
 
         error = devDrv->LogicCqReportV2(waitInfo, RtPtrToPtr<uint8_t *, rtLogicCqReport_t *>(reportInfo), allocCnt, cnt);
         if (unlikely(((error != RT_ERROR_NONE) && (error != RT_ERROR_SOCKET_CLOSE)) || (cnt == 0U))) {
@@ -136,7 +137,8 @@ rtError_t TryRecycleTask(Stream * const stm)
     uint16_t tail = 0U;
     if (stm->StreamSyncTryLock(3U)) {   // 3ms
         const rtError_t error = GetDrvSqHead(stm, sqHead);
-        COND_PROC_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, stm->StreamSyncUnLock();,
+        // 9.不打屏 已修改
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, stm->StreamSyncUnLock();,
             "GetDrvSqHead failed, retCode=%#x.", static_cast<uint32_t>(error));
         // recycle per task, if recycleFlag is true
         if (stm->GetRecycleFlag()) {
@@ -163,10 +165,11 @@ rtError_t TryRecycleTask(Stream * const stm)
 
 rtError_t TaskReclaimByStream(const Stream *const stm, const bool limited, const bool needLog)
 {
-    if ((stm->Flags() & RT_STREAM_PERSISTENT) != 0U) {
-        RT_LOG(RT_LOG_ERROR, "persistent stream can not call this func!");
-        return RT_ERROR_STREAM_INVALID;
-    }
+    // 7.新增外部错误 待评审：第一现场，是否增加打屏--外部错误 EE1011
+    // stream %u 不支持做流任务清理
+    // 流同步时做判断，做打屏，这里不打屏：持久化流 stream %u 不支持流同步 EE1011
+    COND_RETURN_AND_MSG_OUTER((stm->Flags() & RT_STREAM_PERSISTENT) != 0U, RT_ERROR_STREAM_INVALID, ErrorCode::EE1011,
+        __func__, "RT_STREAM_PERSISTENT", "stream flag", "持久化流 stream %u 不支持做流任务清理");
 
     if (stm->IsSeparateSendAndRecycle()) {
         if (!stm->Device_()->GetIsDoingRecycling()) {
@@ -191,7 +194,8 @@ rtError_t TaskReclaimByStream(const Stream *const stm, const bool limited, const
     // get device rtsq head by drv interface
     uint16_t sqHead = 0U;
     error = GetDrvSqHead(stm, sqHead, needLog);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "GetDrvSqHead failed, retCode=%#x.",
+    // 9.不打屏 已修改
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "GetDrvSqHead failed, retCode=%#x.",
         static_cast<uint32_t>(error));
     error = SendingProcReport(stm, limited, sqHead);
     return error;
