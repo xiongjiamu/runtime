@@ -5530,7 +5530,7 @@ rtError_t Runtime::GetBinBuffer(const rtBinHandle binHandle, const rtBinBufferTy
                                 uint32_t *binSize) const
 {
     Program * const programHdl = static_cast<Program *>(binHandle);
-    RT_LOG(RT_LOG_INFO, "Start to get bin buffer, bin handle %p,  program id=%u, buffer type %d",
+    RT_LOG(RT_LOG_INFO, "Start to get bin buffer, bin handle %p, program id=%u, buffer type %d",
            binHandle, programHdl->Id_(), type);
     *binSize = programHdl->GetBinarySize();
     if (type == RT_BIN_HOST_ADDR) {
