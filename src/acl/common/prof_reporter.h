@@ -297,6 +297,7 @@ namespace acl {
         AclmdlRICaptureToModelRIBegin,
         AclmdlRITaskGetParams,
         AclmdlRITaskSetParams,
+        aclmdlRIKernelTaskGetAttribute,
         AclmdlRIUpdate,
         AclmdlRITaskDisable,
         AclrtMemManagedGetAttr,
