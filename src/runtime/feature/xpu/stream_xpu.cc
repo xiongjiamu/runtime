@@ -260,10 +260,10 @@ rtError_t XpuStream::CreateStreamArgRes()
     COND_RETURN_AND_MSG_OUTER(argManage_ == nullptr, RT_ERROR_CALLOC, ErrorCode::EE1013, sizeof(XpuArgManage));
 
     isHasArgPool_ = argManage_->CreateArgRes();
-    if (isHasArgPool_ == false) {                                                                           │
-│       RT_LOG(RT_LOG_ERROR, "Failed to create arg resource, stream_id=%d.", streamId_);                       │
-│       return RT_ERROR_CALLOC;                                                                                │
-│   }
+    if (isHasArgPool_ == false) {
+        RT_LOG(RT_LOG_ERROR, "Failed to create arg resource, stream_id=%d.", streamId_);
+        return RT_ERROR_CALLOC;
+    }
     return RT_ERROR_NONE;
 }
 
@@ -379,7 +379,7 @@ rtError_t XpuStream::GetFinishedTaskIdBySqHead(const uint16_t sqHead, uint32_t &
         endTaskId = latestRecyleTask->taskSn;
     } else {
         RT_LOG(RT_LOG_WARNING, "Failed to get task info at finishedPos, stream_id=%d, finishedPos=%u.", streamId_,
- fin        ishedPos);
+               finishedPos);
         return RT_ERROR_INVALID_VALUE;
     }
     if (sqHead == posTail || nextTaskId != endTaskId) {
