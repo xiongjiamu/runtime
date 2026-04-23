@@ -86,6 +86,7 @@ new/malloc失败，统一按照用户错误打印，使用错误码EE1013（`Fai
 
 ### (n) 参数值无效→EE1003
 用户传入的参数值不在合法范围内时（非空指针问题），需要上报结构化错误码 EE1003（`%s failed because value %s for parameter %s is invalid. Expected value: %s.`），优先使用专用宏 `COND_RETURN_AND_MSG_OUTER_WITH_PARAM(COND, RTERRCODE, param, expect)`。当无法使用该宏时（如需要 if/else 判断不同参数），可使用 `RT_LOG_OUTER_MSG_INVALID_PARAM(param, expect)` 替代。典型场景包括：参数值超范围、参数值为0（不允许）、枚举值越界、flag值不合法、参数大小不匹配等。EE1003 关注参数值的取值范围/合法性，与 EE1004（null pointer）互补。
+根据上下文和错误场景认真审视一下是否有比使用EE1003更适合的错误码，比如EE1011、EE1012或EE1017。
 
 ### (o) 特性不支持→EE1006
 特性或功能不支持的场景(以错误码RT_ERROR_FEATURE_NOT_SUPPORT为准)需要上报结构化错误码 EE1006（`%s execution failed because %s is not supported.`），使用 `RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, description)` 宏。
