@@ -34,7 +34,7 @@ rtError_t CondLabelSwitchByIndex(void* const ptr, const uint32_t maxIndex, void*
 
     rtError_t error = StreamLabelSwitchByIndexTaskInit(rtStreamLabelSwitchIndexTask, ptr, maxIndex, labelInfoPtr);
     ERROR_GOTO_MSG_INNER(
-        error, ERROR_RECYCLE, "Failed to int stream_label_switch_by_index task, stream_id=%d, task_id=%hu, retCode=%#x.",
+        error, ERROR_RECYCLE, "Failed to init stream_label_switch_by_index task, stream_id=%d, task_id=%hu, retCode=%#x.",
         streamId, rtStreamLabelSwitchIndexTask->id, error);
 
     error = ctx->Device_()->SubmitTask(rtStreamLabelSwitchIndexTask, ctx->TaskGenCallback_());

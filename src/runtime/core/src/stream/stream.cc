@@ -3259,11 +3259,11 @@ rtError_t Stream::StarsAddTaskToStream(TaskInfo * const tsk, const uint32_t send
     if (bind) {
         // If model stream is already full, return STREAM_FULL. PendingNum add 1 in TaskSubmited. Because the task will
         // not be sent, pendingNum sub 1 is performed.
-        COND_RETURN_ERROR_MSG_INNER(posTail + sendSqeNum >= rtsqDepth, RT_ERROR_STREAM_FULL, pendingNum_.Sub(1),
+        COND_PROC_RETURN_ERROR_MSG_INNER(posTail + sendSqeNum >= rtsqDepth, RT_ERROR_STREAM_FULL, pendingNum_.Sub(1),
                                "The model stream is full, stream_id=%d, task_id=%u, posTail=%u, sendSqeNum=%u, rtsqDepth=%u",
                                streamId_, tsk->id, posTail, sendSqeNum, rtsqDepth);
         const rtError_t ret = PackingTaskGroup(tsk, static_cast<uint16_t>(streamId_));
-        COND_RETURN_ERROR_MSG_INNER(ret != RT_ERROR_NONE, ret, SetTaskGroupErrCode(ret),
+        COND_PROC_RETURN_ERROR_MSG_INNER(ret != RT_ERROR_NONE, ret, SetTaskGroupErrCode(ret),
             "pack task group failed, stream_id=%d, task_id=%hu.", streamId_, tsk->id);
         taskPersistentTail_.Set(newPosTail);
         delayRecycleTaskid_.push_back(tsk->id);
