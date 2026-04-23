@@ -8650,6 +8650,12 @@ rtError_t ApiImpl:: MemGetAddressRange(void *ptr, void **pbase, size_t *psize)
     return error;
 }
 
+rtError_t ApiImpl::MemMapSelectedLink(void *virPtr2, size_t size, void *virPtr1, uint32_t linkIdx)
+{
+    
+    return RT_ERROR_NONE;
+}
+
 rtError_t ApiImpl::BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData)
 {
     return OpTaskFailCallbackReg(binHandle, callback, userData);
