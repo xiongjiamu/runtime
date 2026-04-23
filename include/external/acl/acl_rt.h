@@ -5371,6 +5371,13 @@ ACL_FUNC_VISIBILITY aclError aclrtMemManagedPrefetchBatchAsync(const void** ptrs
     aclrtStream stream);
 
 #ifdef __cplusplus
+
+template <typename T>
+static __inline__ aclError aclrtHostUnregister(T *ptr)
+{
+    return aclrtHostUnregister(static_cast<void *>(ptr));
+}
+
 }
 #endif
 

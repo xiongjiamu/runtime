@@ -7614,8 +7614,27 @@ TEST_F(UTEST_ACL_Runtime, aclrtDeviceGetP2PAtomicCapabilities)
     ret = aclrtDeviceGetP2PAtomicCapabilities(capabilities, operations, count, srcDeviceId, dstDeviceId);
     EXPECT_EQ(ret, ACL_ERROR_RT_INVALID_DEVICEID);
 
-    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceGetP2PAtomicCapabilities(_, _, _, _, _))
+EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceGetP2PAtomicCapabilities(_, _, _, _, _))
         .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
     ret = aclrtDeviceGetP2PAtomicCapabilities(capabilities, operations, count, srcDeviceId, dstDeviceId);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtHostUnregisterCxxTest)
+{
+    int *intPtr = reinterpret_cast<int *>(0x1000);
+    EXPECT_EQ(aclrtHostUnregister(intPtr), ACL_SUCCESS);
+
+    float *floatPtr = reinterpret_cast<float *>(0x2000);
+    EXPECT_EQ(aclrtHostUnregister(floatPtr), ACL_SUCCESS);
+
+    char *charPtr = reinterpret_cast<char *>(0x3000);
+    EXPECT_EQ(aclrtHostUnregister(charPtr), ACL_SUCCESS);
+
+    struct TestStruct { int a; float b; };
+    TestStruct *structPtr = reinterpret_cast<TestStruct *>(0x4000);
+    EXPECT_EQ(aclrtHostUnregister(structPtr), ACL_SUCCESS);
+
+    int *nullPtr = nullptr;
+    EXPECT_EQ(aclrtHostUnregister(nullPtr), ACL_SUCCESS);
 }
