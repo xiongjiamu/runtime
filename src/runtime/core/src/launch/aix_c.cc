@@ -300,7 +300,7 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "check simtSmSize failed, stream_id=%d, kernel_name=%s, retCode=%#x.",
         stm->Id_(), registeredKernel->Name_().c_str(), static_cast<uint32_t>(error));
     error = static_cast<DavidStream *>(dstStm)->LoadArgsInfo(argsInfo, useArgPool, &result);
-    ERROR_RETURN_MSG_INNER(error, "Failed to load args, stream_id=%d, useArgPool=%u, retCode=%#x.",
+    RT_LOG(RT_LOG_ERROR, "Failed to load args, stream_id=%d, useArgPool=%u, retCode=%#x.",
         stm->Id_(), useArgPool, static_cast<uint32_t>(error));
     SetArgsAix(argsInfo, kernelTask, &result);
     AicTaskInfo *aicTask = &(kernelTask->u.aicTaskInfo);
