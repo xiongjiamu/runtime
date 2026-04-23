@@ -7637,5 +7637,5 @@ TEST_F(UTEST_ACL_Runtime, aclrtHostUnregisterCxxTest)
     EXPECT_EQ(aclrtHostUnregister(structPtr), ACL_SUCCESS);
 
     int *nullPtr = nullptr;
-    EXPECT_EQ(aclrtHostUnregister(nullPtr), ACL_SUCCESS);
+    EXPECT_EQ(aclrtHostUnregister(nullPtr), ACL_ERROR_INVALID_PARAM);
 }
