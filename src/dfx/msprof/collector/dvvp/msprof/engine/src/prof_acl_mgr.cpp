@@ -279,6 +279,7 @@ static std::mutex g_sigHandlerMtx;
 static bool g_sigHandlerRegistered = false;
 
 static void newSigHandler(int signum) {
+    MSPROF_LOGI("Msprof received signal %d, starting finalize", signum);
     if (profAclMgrObjPtr != NULL) {
         profAclMgrObjPtr->MsprofFinalizeHandle();
     }
@@ -293,11 +294,15 @@ static void newSigHandler(int signum) {
 
 static void RegisterSiganlHandler(ProfAclMgr* ptr) {
     std::lock_guard<std::mutex> lk(g_sigHandlerMtx);
-    if (g_sigHandlerRegistered) return;
+    if (g_sigHandlerRegistered) {
+        MSPROF_LOGI("SIGINT handler already registered, skip");
+        return;
+    }
     profAclMgrObjPtr = ptr;
     oldSigHandler = signal(SIGINT, newSigHandler);
     g_sigHandlerRegistered = true;
-    MSPROF_LOGI("RegisterSiganlHandler done");
+    MSPROF_LOGI("RegisterSiganlHandler done, oldSigHandler is %s",
+        oldSigHandler == SIG_DFL ? "SIG_DFL" : (oldSigHandler == SIG_IGN ? "SIG_IGN" : "custom"));
 }
 
 /**
