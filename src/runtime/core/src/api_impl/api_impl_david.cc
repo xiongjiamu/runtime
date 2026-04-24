@@ -1855,6 +1855,9 @@ rtError_t ApiImplDavid::GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * c
             errorInfo->errorType = RT_ERROR_LINK;
             errorInfo->tryRepair = 1U;
             break;
+        case DeviceFaultType::NO_ERROR:
+            errorInfo->errorType = RT_NO_ERROR;
+            break;
         default:
             UnknowErrorProc(curCtx, errorInfo);
             break;
