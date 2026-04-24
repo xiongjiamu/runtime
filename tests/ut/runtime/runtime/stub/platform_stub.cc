@@ -133,64 +133,93 @@ namespace {
 using StubFieldMap = std::map<std::string, std::string>;
 
 struct StubVersionInfo {
-    const char *chipType;
-    const char *npuArch;
+    const char* chipType;
+    const char* npuArch;
 };
 
 const std::map<std::string, StubVersionInfo> kVersionInfoMap = {
-    {"Ascend910A", {"1", "1001"}},
-    {"Ascend910", {"1", "1001"}},
-    {"Ascend910B", {"5", "2201"}},
-    {"Ascend910B1", {"5", "2201"}},
-    {"Ascend910B2", {"5", "2201"}},
-    {"Ascend310B1", {"7", "3002"}},
-    {"Ascend310P", {"4", "2002"}},
-    {"Ascend310P1", {"4", "2002"}},
-    {"Ascend310P3", {"4", "2002"}},
-    {"Ascend310P5", {"4", "2002"}},
-    {"Ascend610", {"2", "2001"}},
-    {"BS9SX1AA", {"2", "2001"}},
-    {"BS9SX1AB", {"2", "2001"}},
-    {"BS9SX1AC", {"2", "2001"}},
-    {"AS31XM1X", {"11", "3001"}},
-    {"Ascend610Lite", {"12", "3101"}},
-    {"MC62CM12AA", {"17", "3511"}},
-    {"MC32DM11AA", {"18", "3512"}},
-    {"Ascend950PR_9599", {"15", "3510"}},
-    {"KirinX90", {"19", "3003"}},
-    {"Kirin9030", {"20", "3006"}},
+    {"Ascend910A", {"1", "1001"}},        {"Ascend910", {"1", "1001"}},   {"Ascend910B", {"5", "2201"}},
+    {"Ascend910B1", {"5", "2201"}},       {"Ascend910B2", {"5", "2201"}}, {"Ascend310B1", {"7", "3002"}},
+    {"Ascend310P", {"4", "2002"}},        {"Ascend310P1", {"4", "2002"}}, {"Ascend310P3", {"4", "2002"}},
+    {"Ascend310P5", {"4", "2002"}},       {"Ascend610", {"2", "2001"}},   {"BS9SX1AA", {"2", "2001"}},
+    {"BS9SX1AB", {"2", "2001"}},          {"BS9SX1AC", {"2", "2001"}},    {"AS31XM1X", {"11", "3001"}},
+    {"Ascend610Lite", {"12", "3101"}},    {"MC62CM12AA", {"17", "3511"}}, {"MC32DM11AA", {"18", "3512"}},
+    {"Ascend950PR_9599", {"15", "3510"}}, {"KirinX90", {"19", "3003"}},   {"Kirin9030", {"20", "3006"}},
 };
 
 const std::map<std::string, StubFieldMap> kSocInfoMap = {
-    {"Ascend610Lite", {{"normal_stream_num", "512"}, {"normal_stream_depth", "2048"},
-        {"huge_stream_num", "0"}, {"huge_stream_depth", "0"}, {"ai_core_cnt", "8"},
-        {"vector_core_cnt", "8"}, {"ai_cpu_cnt", "4"}}},
-    {"BS9SX1AA", {{"normal_stream_num", "512"}, {"normal_stream_depth", "2048"},
-        {"huge_stream_num", "0"}, {"huge_stream_depth", "0"}, {"ai_core_cnt", "8"},
-        {"vector_core_cnt", "0"}, {"ai_cpu_cnt", "4"}}},
-    {"BS9SX1AB", {{"normal_stream_num", "512"}, {"normal_stream_depth", "2048"},
-        {"huge_stream_num", "0"}, {"huge_stream_depth", "0"}, {"ai_core_cnt", "8"},
-        {"vector_core_cnt", "0"}, {"ai_cpu_cnt", "4"}}},
-    {"BS9SX1AC", {{"normal_stream_num", "512"}, {"normal_stream_depth", "2048"},
-        {"huge_stream_num", "0"}, {"huge_stream_depth", "0"}, {"ai_core_cnt", "8"},
-        {"vector_core_cnt", "0"}, {"ai_cpu_cnt", "4"}}},
-    {"AS31XM1X", {{"normal_stream_num", "1024"}, {"normal_stream_depth", "2048"},
-        {"huge_stream_num", "0"}, {"huge_stream_depth", "0"}, {"ai_core_cnt", "32"},
-        {"vector_core_cnt", "0"}, {"ai_cpu_cnt", "8"}}},
-    {"MC62CM12AA", {{"normal_stream_num", "65535"}, {"normal_stream_depth", "4089"},
-        {"huge_stream_num", "0"}, {"huge_stream_depth", "0"}, {"ai_core_cnt", "25"},
-        {"vector_core_cnt", "50"}, {"ai_cpu_cnt", "8"}}},
-    {"MC32DM11AA", {{"normal_stream_num", "65535"}, {"normal_stream_depth", "4089"},
-        {"huge_stream_num", "0"}, {"huge_stream_depth", "0"}, {"ai_core_cnt", "25"},
-        {"vector_core_cnt", "50"}, {"ai_cpu_cnt", "8"}}},
-    {"Ascend950PR_9599", {{"normal_stream_num", "65535"}, {"normal_stream_depth", "2049"},
-        {"huge_stream_num", "0"}, {"huge_stream_depth", "0"}, {"ai_core_cnt", "36"},
-        {"vector_core_cnt", "72"}, {"ai_cpu_cnt", "8"}}},
-    {"LLT_ParseIniFile_Success", {{"normal_stream_num", "64"}, {"normal_stream_depth", "8192"},
-        {"huge_stream_num", "16"}, {"huge_stream_depth", "4096"}}},
+    {"Ascend610Lite",
+     {{"normal_stream_num", "512"},
+      {"normal_stream_depth", "2048"},
+      {"huge_stream_num", "0"},
+      {"huge_stream_depth", "0"},
+      {"ai_core_cnt", "8"},
+      {"vector_core_cnt", "8"},
+      {"ai_cpu_cnt", "4"}}},
+    {"BS9SX1AA",
+     {{"normal_stream_num", "512"},
+      {"normal_stream_depth", "2048"},
+      {"huge_stream_num", "0"},
+      {"huge_stream_depth", "0"},
+      {"ai_core_cnt", "8"},
+      {"vector_core_cnt", "0"},
+      {"ai_cpu_cnt", "4"}}},
+    {"BS9SX1AB",
+     {{"normal_stream_num", "512"},
+      {"normal_stream_depth", "2048"},
+      {"huge_stream_num", "0"},
+      {"huge_stream_depth", "0"},
+      {"ai_core_cnt", "8"},
+      {"vector_core_cnt", "0"},
+      {"ai_cpu_cnt", "4"}}},
+    {"BS9SX1AC",
+     {{"normal_stream_num", "512"},
+      {"normal_stream_depth", "2048"},
+      {"huge_stream_num", "0"},
+      {"huge_stream_depth", "0"},
+      {"ai_core_cnt", "8"},
+      {"vector_core_cnt", "0"},
+      {"ai_cpu_cnt", "4"}}},
+    {"AS31XM1X",
+     {{"normal_stream_num", "1024"},
+      {"normal_stream_depth", "2048"},
+      {"huge_stream_num", "0"},
+      {"huge_stream_depth", "0"},
+      {"ai_core_cnt", "32"},
+      {"vector_core_cnt", "0"},
+      {"ai_cpu_cnt", "8"}}},
+    {"MC62CM12AA",
+     {{"normal_stream_num", "65535"},
+      {"normal_stream_depth", "4089"},
+      {"huge_stream_num", "0"},
+      {"huge_stream_depth", "0"},
+      {"ai_core_cnt", "25"},
+      {"vector_core_cnt", "50"},
+      {"ai_cpu_cnt", "8"}}},
+    {"MC32DM11AA",
+     {{"normal_stream_num", "65535"},
+      {"normal_stream_depth", "4089"},
+      {"huge_stream_num", "0"},
+      {"huge_stream_depth", "0"},
+      {"ai_core_cnt", "25"},
+      {"vector_core_cnt", "50"},
+      {"ai_cpu_cnt", "8"}}},
+    {"Ascend950PR_9599",
+     {{"normal_stream_num", "65535"},
+      {"normal_stream_depth", "2049"},
+      {"huge_stream_num", "0"},
+      {"huge_stream_depth", "0"},
+      {"ai_core_cnt", "36"},
+      {"vector_core_cnt", "72"},
+      {"ai_cpu_cnt", "8"}}},
+    {"LLT_ParseIniFile_Success",
+     {{"normal_stream_num", "64"},
+      {"normal_stream_depth", "8192"},
+      {"huge_stream_num", "16"},
+      {"huge_stream_depth", "4096"}}},
 };
 
-int32_t GetVersionSocSpec(const std::string &socVersion, const std::string &key, std::string &value)
+int32_t GetVersionSocSpec(const std::string& socVersion, const std::string& key, std::string& value)
 {
     if ((socVersion == "ChipTypeMissing") && (key == "Chip_type")) {
         return cce::runtime::RT_ERROR_NOT_FOUND;
@@ -223,7 +252,7 @@ int32_t GetVersionSocSpec(const std::string &socVersion, const std::string &key,
     return cce::runtime::RT_ERROR_NOT_FOUND;
 }
 
-int32_t GetSoCInfoSocSpec(const std::string &socVersion, const std::string &key, std::string &value)
+int32_t GetSoCInfoSocSpec(const std::string& socVersion, const std::string& key, std::string& value)
 {
     if (socVersion == "LLT_ParseIniFile_Mixed") {
         if (key == "normal_stream_num") {
@@ -279,5 +308,5 @@ int32_t stubPlatformManagerV2GetSocSpec(
 int32_t PlatformManagerV2::GetSocSpec(
     const std::string& soc_version, const std::string& label, const std::string& key, std::string& value)
 {
-  return stubPlatformManagerV2GetSocSpec(soc_version, label, key, value);
+    return stubPlatformManagerV2GetSocSpec(soc_version, label, key, value);
 }
