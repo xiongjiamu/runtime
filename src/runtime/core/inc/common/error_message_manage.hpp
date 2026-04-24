@@ -154,6 +154,34 @@
         return RTERRCODE; \
     }
 
+//EE1010 错误码专用
+#define RT_LOG_OUTER_MSG_INVALID_CONTEXT(object) \
+    RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1010, (object))
+
+#define COND_RETURN_AND_MSG_INVALID_CONTEXT(COND, RTERRCODE, object) \
+    if (unlikely(COND)) { \
+        RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1010, (object)); \
+        return RTERRCODE; \
+    }
+
+//EE1017 预留参数专用
+#define RT_LOG_OUTER_MSG_RESERVED_PARAM(param, reason) \
+    RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1017, param, reason)
+
+#define COND_RETURN_AND_MSG_RESERVED_PARAM(COND, RTERRCODE, param, reason) \
+    if (unlikely(COND)) { \
+        RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1017, param, reason); \
+        return RTERRCODE; \
+    }
+
+//EE1013 内存分配失败专用
+#define COND_PROC_RETURN_AND_MSG_ALLOC_FAILED(COND, RTERRCODE, PROC, bufSize) \
+    if (unlikely(COND)) { \
+        PROC; \
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1013, bufSize); \
+        return RTERRCODE; \
+    }
+
 #define NULL_PTR_PROC_RETURN_ERROR_MSG_CALL(MODULE_TYPE, PTR, ERR, PROC) \
     if (unlikely((PTR) == nullptr)) { \
         PROC \
