@@ -46,7 +46,6 @@ TIMESTAMP_EXTERN(AicoreLoad);
 rtError_t AllocTaskAndSend(TaskInfo *submitTask, Stream *stm, uint32_t * const flipTaskId, int32_t timeout)
 {
     if  ((!stm->IsCtrlStream()) && ((stm->Id_() == -1) || (stm->Id_() == MAX_INT32_NUM))) {
-        // 2.内部错误修改错误信息 已修改
         RT_LOG_CALL_MSG(ERR_MODULE_RTS, "stream is invalid, device_id=%u, stream_id=%d.", stm->Device_()->Id_(), stm->Id_());
         submitTask->error = static_cast<uint32_t>(TASK_ERROR_SUBMIT_FAIL);
         return RT_ERROR_STREAM_INVALID;
@@ -67,7 +66,6 @@ rtError_t LoadArgsInfoForAicoreKernelTask(TaskInfo *submitTask, Stream *stm, uin
     rtError_t error = RT_ERROR_NONE;
     if (argsInfo != nullptr) {
         error = stm->taskResMang_->Load(argsInfo, static_cast<uint32_t>(taskResId), stm, &result);
-        // 2.内部错误修改错误信息 已修改：修改打屏信息：xxx失败
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Failed to load args, device_id=%u, stream_id=%d,"
             " retCode=%#x.", stm->Device_()->Id_(), stm->Id_(), error);
         SetAicoreArgs(submitTask, result.kerArgs, argsInfo->argsSize, result.handle);
@@ -84,14 +82,12 @@ static rtError_t LoadArgsInfoForAicpuKernelTask(TaskInfo * const submitTask, Str
     rtError_t error = RT_ERROR_NONE;
     if (argsInfo != nullptr) {
         error = stm->taskResMang_->Load(argsInfo, static_cast<uint32_t>(taskResId), stm, &result);
-        // 2.内部错误修改错误信息 已修改：修改打屏信息：xxx失败
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Failed to load args, device_id=%u, stream_id=%d,"
             " retCode=%#x.", stm->Device_()->Id_(), stm->Id_(), error);
         SetAicpuArgs(submitTask, result.kerArgs, argsInfo->argsSize, result.handle);
     }
     if (aicpuArgsInfo != nullptr) {
         error = stm->taskResMang_->Load(aicpuArgsInfo, static_cast<uint32_t>(taskResId), stm, &result);
-        // 2.内部错误修改错误信息 已修改：修改打屏信息：xxx失败
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Failed to load args, device_id=%u, stream_id=%d,"
             " retCode=%#x.", stm->Device_()->Id_(), stm->Id_(), error);
         SetAicpuArgs(submitTask, result.kerArgs, aicpuArgsInfo->argsSize, result.handle);
@@ -135,7 +131,6 @@ rtError_t LoadArgsInfo(TaskInfo *submitTask, Stream *stm, uint16_t taskResId)
 
 rtError_t AllocTaskAndSendDc(TaskInfo *submitTask, Stream *stm, uint32_t * const flipTaskId)
 {
-    // 8.新增内部错误 已修改：修改打屏信息-中文怎么描述？--内部错误，RT_STREAM_CP_PROCESS_USE没有对外--不能通过api接口coprocessor stream[%u]下发kernel
     COND_RETURN_ERROR_MSG_INNER(((stm->Flags() & RT_STREAM_CP_PROCESS_USE) != 0U),
         RT_ERROR_STREAM_INVALID,
         "Kernel launch with args failed, the stm cannot be the stream whose flag is %u, stream_id=%u.",
@@ -146,7 +141,6 @@ rtError_t AllocTaskAndSendDc(TaskInfo *submitTask, Stream *stm, uint32_t * const
     TIMESTAMP_BEGIN(TryRecycleTaskV1);
     rtError_t error = engine->TryRecycleTask(stm);
     TIMESTAMP_END(TryRecycleTaskV1);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "TryRecycleTask failed, retCode=%#x.",
         static_cast<uint32_t>(error));
 
@@ -181,7 +175,6 @@ rtError_t AllocTaskAndSendDc(TaskInfo *submitTask, Stream *stm, uint32_t * const
     StreamSqCqManage * const stmSqCqManage = const_cast<StreamSqCqManage *>(dev->GetStreamSqCqManage());
     std::mutex * const sqMutex = stmSqCqManage->GetSqMutex(sqId);
     if (sqMutex == nullptr) {
-        // 1.保持现状 暂不修改打屏信息，保持现状
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "GetSqMutex failed: sqId=%u", sqId);
         return RT_ERROR_INVALID_VALUE;
     }
@@ -245,7 +238,6 @@ rtError_t AllocTaskAndSendDc(TaskInfo *submitTask, Stream *stm, uint32_t * const
     }
 
     error =  LoadArgsInfo(submitTask, stm, taskResId);
-    // 1.保持现状 暂不修改，保持现状
     COND_PROC_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE),
         error, (void)taskFactory->Recycle(taskInfo);, "LoadArgsInfo failed.");
 
@@ -406,7 +398,6 @@ rtError_t AllocTaskAndSendStars(TaskInfo *submitTask, Stream *stm, uint32_t * co
 {
     StarsEngine* engine = (StarsEngine*)(((RawDevice*)(stm->Device_()))->Engine_());
     rtError_t error = engine->TryRecycleTask(stm);
-    // 2.内部错误修改错误信息 修改打屏信息：尝试回收任务失败
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Try recycle task failed, retCode=%#x.",
         static_cast<uint32_t>(error));
 
@@ -484,7 +475,6 @@ rtError_t AllocTaskAndSendStars(TaskInfo *submitTask, Stream *stm, uint32_t * co
     }
 
     error =  LoadArgsInfo(submitTask, stm, taskResId);
-    // 1.保持现状 暂不修改，保持现状
     COND_PROC_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE),
         error, stm->StreamUnLock(); (void)taskFactory->Recycle(taskInfo);,
         "LoadArgsInfo failed.");
@@ -564,7 +554,6 @@ rtError_t AllocTaskAndSendStars(TaskInfo *submitTask, Stream *stm, uint32_t * co
                             RtPtrToPtr<void *, rtStarsSqe_t *>(starsSqe),
                             sendSqeNum * sizeof(rtStarsSqe_t));
         if (ret != EOK) {
-            // 11.memcpy_s 已修改：增加打屏&修改打屏信息，memcpy_s
             RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call memcpy_s to copy starsSqe, src=%p, dest=%p,"
                 " dest_max=%u, count=%u, device_id=%u, ts_id=%u, sq_id=%u, cq_id=%u, stream_id=%d,"
                 " task_id=%hu, task_type=%u(%s), retCode=%#x.", RtPtrToPtr<void *, rtStarsSqe_t *>(starsSqe),
@@ -682,7 +671,6 @@ rtError_t AllocAndSendFlipTask(uint16_t preTaskId, Stream *stm)
     }
     
     Engine* engine = RtPtrToPtr<Engine*>((RtPtrToPtr<RawDevice*>(stm->Device_()))->Engine_());
-    // 1.保持现状 暂不修改，保持现状
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
         "SendFlipTask failed, dev_id=%u, stream_id=%d, task_id=%hu, flipNumReport=%hu, retCode=%#x.",
         stm->Device_()->Id_(), stm->Id_(), fliptask->id, fliptask->u.flipTask.flipNumReport, error);

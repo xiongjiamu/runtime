@@ -97,7 +97,6 @@ static rtError_t PollingSqDisable(const rtLogicCqReport_t *logicCq, Stream * con
         if ((cnt++ % RT_GET_HEAD_CYCLE_NUM) == 0U) {
             queryCnt++;
             error = devDrv->GetSqEnable(devId, tsId, logicCq->sqId, enable);
-            // 9.不打屏 已修改：内部会打屏，这里不用再打
             COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error,
                 failStm->SetStreamStatus(StreamStatus::ABNORMAL);,
                 "Failed to get sq enable, device_id=%u, stream_id=%d, retCode=%#x.",
@@ -162,7 +161,6 @@ rtError_t StarsResumeRtsq(const rtLogicCqReport_t *logicCq, const TaskInfo * con
 
     RT_LOG(RT_LOG_WARNING, "Begin to query sq status, stream_id=%d.", failStm->Id_());
     error = PollingSqDisable(logicCq, failStm);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息
     ERROR_RETURN_MSG_INNER(error, "Failed to query the SQ disabling status in polling mode, retCode=%#x.",
         static_cast<uint32_t>(error));
 
@@ -181,7 +179,6 @@ rtError_t StarsResumeRtsq(const rtLogicCqReport_t *logicCq, const TaskInfo * con
         "stream is in stream abort status, device_id=%u, stream_id=%d",
         devId, failStm->Id_());
     error = devDrv->SetSqHead(devId, tsId, static_cast<uint32_t>(logicCq->sqId), head);
-    // 9.不打屏 已修改：内部已经打屏过了，这里可以不用打屏了
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
         "Failed to set sq head, stream_id=%d, sq_id=%hu, device_id=%u, retCode=%#x.",
         failStm->Id_(), logicCq->sqId, devId, static_cast<uint32_t>(error));
@@ -193,7 +190,6 @@ rtError_t StarsResumeRtsq(const rtLogicCqReport_t *logicCq, const TaskInfo * con
     }
 
     error = devDrv->EnableSq(devId, tsId, static_cast<uint32_t>(logicCq->sqId));
-    // 9.不打屏 已修改：内部已经打屏过了，这里可以不用打屏了
     COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error,
         failStm->SetStreamStatus(StreamStatus::ABNORMAL);,
         "Failed to enable sq, stream_id=%d, sq_id=%hu, device_id=%u, retCode=%#x.",

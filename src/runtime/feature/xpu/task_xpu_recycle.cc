@@ -34,14 +34,12 @@ static rtError_t XpuGetDrvSqHead(const Stream * const stm, uint16_t &sqHead, boo
     const uint32_t sqId = stm->GetSqId();
     const uint32_t tsId = dev->DevGetTsId();
     const rtError_t error = dev->Driver_()->GetSqHead(dev->Id_(), tsId, sqId, sqHead, needLog);
-    // 9.不打屏 已修改：驱动接口调用了tprt接口，报错后做了inner打屏
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to query sq head, retCode=%#x.",
         static_cast<uint32_t>(error));
     if (needLog) {
         RT_LOG(RT_LOG_DEBUG, "deviceId=%u, sq_id=%u, sqHead=%hu.", dev->Id_(), sqId, sqHead);
     }
     TaskResManageDavid *taskManager = dynamic_cast<TaskResManageDavid *>(stm->taskResMang_);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息
     COND_RETURN_ERROR_MSG_INNER(taskManager == nullptr, RT_ERROR_STREAM_INVALID, 
         "The stream %d does not have a corresponding task manager", stm->Id_());
 

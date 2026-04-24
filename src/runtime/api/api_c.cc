@@ -560,14 +560,12 @@ rtError_t rtConfigureCall(uint32_t numBlocks, rtSmDesc_t *smDesc, rtStream_t stm
         launchArg.smUsed = true;
         ret = memcpy_s(&launchArg.smDesc, sizeof(launchArg.smDesc), smDesc,
                        sizeof(launchArg.smDesc));
-        // 4.内部错误修改为外部错误-memcpy_s 已修改：修改打屏信息，外部错误，源地址是外部传入的
         COND_RETURN_AND_MSG_OUTER(ret != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, "rtConfigureCall", "memcpy_s",
             std::to_string(ret), strerror(ret), "src=%p, dest=%p, dest_max=%zu, count=%zu.",
             smDesc, &launchArg.smDesc, sizeof(launchArg.smDesc), sizeof(launchArg.smDesc));
     } else {
         launchArg.smUsed = false;
         ret = memset_s(&launchArg.smDesc, sizeof(launchArg.smDesc), 0, sizeof(launchArg.smDesc));
-        // 4.内部错误修改为外部错误-memcpy_s 已修改：launchArg是内部参数，报内部错误
         COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE,
             "Failed to call memset_s, size=%zu, retCode=%#x.", sizeof(launchArg.smDesc), ret);
     }
@@ -4066,7 +4064,6 @@ rtError_t rtsProfTrace(void *userdata, int32_t length, rtStream_t stream)
 
     rtProfTraceUserData data = {0, 0, 0};
     errno_t ret = memcpy_s(&data, dataSize, userdata, length);
-    // 4.内部错误修改为外部错误-memcpy_s 已修改：待修改打屏信息，外部错误
     COND_RETURN_AND_MSG_OUTER(ret != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, "rtsProfTrace", "memcpy_s",
         std::to_string(ret), strerror(ret), "src=%p, dest=%p, dest_max=%zu, count=%zu.",
         userdata, &data, dataSize, length);

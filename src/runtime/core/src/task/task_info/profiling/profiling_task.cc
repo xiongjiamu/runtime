@@ -34,7 +34,6 @@ rtError_t DynamicProfilingEnableTaskInit(TaskInfo * const taskInfo, const uint64
     profilingEnableTaskInfo->pid = processId;
     const errno_t ret = memcpy_s(profilingEnableTaskInfo->eventMuxConfig, static_cast<size_t>(M_PROF_EVEID_NUM),
                                  profCfg->eventId, static_cast<size_t>(M_PROF_EVEID_NUM));
-    // 11.memcpy_s 已修改：修改打屏信息，memcpy_s
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
         "Failed to call memcpy_s to copy profCfg->eventId, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
         profCfg->eventId, profilingEnableTaskInfo->eventMuxConfig, std::to_string(M_PROF_EVEID_NUM),
@@ -58,7 +57,6 @@ void ToCommandBodyForDynamicProfilingEnableTask(TaskInfo * const taskInfo, rtCom
     const errno_t ret = memcpy_s(command->u.profilingEnable.eventMuxConfig,
                                  static_cast<size_t>(M_PROF_EVEID_NUM),
                                  profilingEnableTaskInfo->eventMuxConfig, static_cast<size_t>(M_PROF_EVEID_NUM));
-    // 11.memcpy_s 已修改：打屏，修改打屏信息，memcpy_s
     if (ret != EOK) {
         RT_LOG_INNER_MSG(RT_LOG_ERROR,
             "Failed to call memcpy_s to copy profilingEnableTaskInfo->eventMuxConfig, src=%p, dest=%p,"
@@ -121,7 +119,6 @@ rtError_t ProfilingEnableTaskInit(TaskInfo * const taskInfo, const uint64_t proc
     profilingEnableTaskInfo->pid = processId;
     const errno_t ret = memcpy_s(profilingEnableTaskInfo->eventMuxConfig, static_cast<size_t>(M_PROF_EVEID_NUM),
                                  profCfg->eventId, static_cast<size_t>(M_PROF_EVEID_NUM));
-    // 11.memcpy_s 已修改：修改打屏信息，memcpy_s
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
         "Failed to call memcpy_s to copy profCfg->eventId, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
         profCfg->eventId, profilingEnableTaskInfo->eventMuxConfig, std::to_string(M_PROF_EVEID_NUM),
@@ -145,7 +142,6 @@ void ToCommandBodyForProfilingEnableTask(TaskInfo * const taskInfo, rtCommand_t 
     const errno_t ret = memcpy_s(command->u.profilingEnable.eventMuxConfig,
                                  static_cast<size_t>(M_PROF_EVEID_NUM),
                                  profilingEnableTaskInfo->eventMuxConfig, static_cast<size_t>(M_PROF_EVEID_NUM));
-    // 11.memcpy_s 已修改
     if (ret != EOK) {
          RT_LOG_INNER_MSG(RT_LOG_ERROR,
             "Failed to call memcpy_s to copy profilingEnableTaskInfo->eventMuxConfig, src=%p, dest=%p,"
