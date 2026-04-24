@@ -243,6 +243,17 @@ constexpr const char* ErrorCodeToString(ErrorCode code) {
             return "EE2002";
         case ErrorCode::WE0001:
             return "WE0001";
+<<<<<<< HEAD
+=======
+        case ErrorCode::EE1012:
+            return "EE1012";
+        case ErrorCode::EE1013:
+            return "EE1013";
+        case ErrorCode::EE1014:
+            return "EE1014";
+        case ErrorCode::EE1018:
+            return "EE1018";
+>>>>>>> fca286c9c (修复编译问题)
         default:
             return "UNKNOWN";
     }
