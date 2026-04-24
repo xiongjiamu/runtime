@@ -19,6 +19,7 @@ class ApiImplV201 : public ApiImplDavid {
 public:
     // dqs
     rtError_t LaunchDqsTask(Stream * const stm, const rtDqsTaskCfg_t * const taskCfg) override;
+    rtError_t CCULaunch(rtCcuTaskInfo_t *taskInfo,  Stream * const stm) override;
 };
 }
 }
