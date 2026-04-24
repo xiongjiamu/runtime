@@ -849,7 +849,7 @@ rtError_t CaptureModel::SetShapeInfo(const Stream* const stm, const uint32_t tas
     uint8_t* headerCursor = shapeInfo->data;
     auto err = memcpy_s(headerCursor, MS_PROF_SHAPE_HEADER_SIZE, &header, MS_PROF_SHAPE_HEADER_SIZE);
     COND_RETURN_ERROR_MSG_INNER(err != EOK, RT_ERROR_SEC_HANDLE,
-        "Failed to call memcpy_s to copy header, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d.",
+        "Failed to call memcpy_s to copy header, dest=%p, dest_max=%u, src=%p, count=%u, retCode=%d.",
         headerCursor, MS_PROF_SHAPE_HEADER_SIZE, &header, MS_PROF_SHAPE_HEADER_SIZE, err);
 
     const uint64_t offset = RtPtrToValue(shapeInfo->data) + MS_PROF_SHAPE_HEADER_SIZE;
