@@ -565,12 +565,6 @@ TEST_F(JOB_WRAPPER_PROF_HOST_CCA_MS_JOB_TEST, Process) {
 
     Analysis::Dvvp::JobWrapper::ProfHostService hostServiceThread;
 
-    MOCKER_CPP_VIRTUAL(
-            (Analysis::Dvvp::JobWrapper::ProfHostService*)&hostServiceThread, &Analysis::Dvvp::JobWrapper::ProfHostService::Start)
-        .stubs()
-        .will(returnValue(PROFILING_FAILED))
-        .then(returnValue(PROFILING_SUCCESS));
-
     collectionJobCfg_->comParams->params->hostProfiling = true;
     collectionJobCfg_->comParams->params->host_platform_profiling = "on";
     auto profHostCcaMsJob = std::make_shared<Analysis::Dvvp::JobWrapper::ProfHostCcaMsJob>();
@@ -585,18 +579,7 @@ TEST_F(JOB_WRAPPER_PROF_HOST_CCA_MS_JOB_TEST, Uninit) {
     GlobalMockObject::verify();
     Analysis::Dvvp::JobWrapper::ProfHostService hostServiceThread;
 
-    MOCKER_CPP_VIRTUAL(
-            (Analysis::Dvvp::JobWrapper::ProfHostService*)&hostServiceThread, &Analysis::Dvvp::JobWrapper::ProfHostService::Stop)
-        .stubs()
-        .will(returnValue(PROFILING_FAILED))
-        .then(returnValue(PROFILING_SUCCESS));
-
     MOCKER_CPP(&Analysis::Dvvp::JobWrapper::ProfHostService::Init)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
-
-    MOCKER_CPP_VIRTUAL(
-            (Analysis::Dvvp::JobWrapper::ProfHostService*)&hostServiceThread, &Analysis::Dvvp::JobWrapper::ProfHostService::Start)
         .stubs()
         .will(returnValue(PROFILING_SUCCESS));
 
