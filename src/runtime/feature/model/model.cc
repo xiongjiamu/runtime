@@ -872,7 +872,7 @@ rtError_t Model::LoadCompleteByStreamPrep(Stream * &stream)
         }
     }
     COND_RETURN_AND_MSG_OUTER((endGraphNotify_ == nullptr) && dev->IsStarsPlatform() &&
-        (GetModelExecutorType() != EXECUTOR_AICPU), RT_ERROR_MODEL_NOT_END, ErrCode::EE1018, "aclmdlRIBuildEnd", 
+        (GetModelExecutorType() != EXECUTOR_AICPU), RT_ERROR_MODEL_NOT_END, ErrorCode::EE1018, "aclmdlRIBuildEnd", 
         "Before calling aclmdlRIBuildEnd, you must call aclmdlRIEndTask to mark the end of task delivery in the stream");
     return RT_ERROR_NONE;
 }
@@ -1027,7 +1027,7 @@ rtError_t Model::SynchronizeExecute(Stream * const stm, int32_t timeout)
     stm->SetSyncMdlId(id_);
     Device * const dev = context_->Device_();
     COND_RETURN_AND_MSG_OUTER((endGraphNotify_ == nullptr) && dev->IsStarsPlatform() &&
-        (executeType != EXECUTOR_AICPU), RT_ERROR_MODEL_NOT_END, ErrCode::EE1018, "Model execution",
+        (executeType != EXECUTOR_AICPU), RT_ERROR_MODEL_NOT_END, ErrorCode::EE1018, "Model execution",
         "Before calling rtModelExecute, you must call rtEndGraph to deliver the endgraph flag to the stream of the model");
     bool isNeedExecuteTimeoutMinotor =
         dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_EXECUTE_TIMEOUT_MONITOR);
@@ -1187,7 +1187,7 @@ rtError_t Model::GetStreamToAsyncExecute(Stream *stm)
     /* stars wait notify, does not need to send task to tscpu */
     if ((dev->IsStarsPlatform()) && (GetModelExecutorType() != EXECUTOR_AICPU)) {
         COND_GOTO_MSG_OUTER(endGraphNotify_ == nullptr, ERROR_RELEASE, error, RT_ERROR_MODEL_NOT_END,
-            ErrCode::EE1018, "Model execution",
+            ErrorCode::EE1018, "Model execution",
             "Before calling rtModelExecute, you must call rtEndGraph to deliver the endgraph flag to the stream of the model");
     }
 
@@ -1468,7 +1468,7 @@ rtError_t Model::PacketAicpuTaskInfo(rtAicpuModelInfo_t * const infoAicpuModel)
         }
     }
 
-    COND_PROC_RETURN_AND_MSG_OUTER((aicpuTaskInfoPtr_ != nullptr), RT_ERROR_MODEL_BASE, ErrCode::1018, DELETE_A(taskInfo),
+    COND_PROC_RETURN_AND_MSG_OUTER((aicpuTaskInfoPtr_ != nullptr), RT_ERROR_MODEL_BASE, ErrorCode::EE1018, DELETE_A(taskInfo),
         "modelLoadComplete", "The rtModelLoadComplete or rtStreamEndCapture API can be called only once");
     error = dev->Driver_()
         ->DevMemAlloc(&aicpuTaskInfoPtr_, aicpuTaskSize, RT_MEMORY_DEFAULT, dev->Id_());
@@ -1839,7 +1839,7 @@ rtError_t Model::LabelAlloc(Label * const labelIn, uint16_t &labelId)
 {
     const std::unique_lock<std::mutex> lk(labelMapMutex_);
 
-    COND_RETURN_AND_MSG_OUTER(isModelDelete_, RT_ERROR_LABEL_ALLOCATOR, ErrCode::EE1018,
+    COND_RETURN_AND_MSG_OUTER(isModelDelete_, RT_ERROR_LABEL_ALLOCATOR, ErrorCode::EE1018,
         "Label creation", "The model associated with the label has been destroyed");
     const rtError_t ret = labelAllocator_->LabelIdAlloc(labelId);
     ERROR_RETURN_MSG_INNER(ret, "Failed to alloc label id.");
@@ -2062,7 +2062,7 @@ rtError_t Model::ModelDestroyRegisterCallback(const rtCallback_t fn, const void 
     const std::unique_lock<std::mutex> mdlDestroyCallbackLock(mdlDestroyCallbackMutex_);
     MdlDestroyCallbackInfo info{fn, RtPtrToUnConstPtr<void *>(ptr)};
     const auto callBackIter = mdlDestroyCallbackSet_.find(info);
-    COND_RETURN_AND_MSG_OUTER(callBackIter != mdlDestroyCallbackSet_.end(), RT_ERROR_INVALID_VALUE, ErrCode::EE1017,
+    COND_RETURN_AND_MSG_OUTER(callBackIter != mdlDestroyCallbackSet_.end(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1017,
         "rtModelDestroyRegisterCallback", "fn",
         "The callback function fn has been registered and cannot be registered again");
     (void)mdlDestroyCallbackSet_.insert(info);
@@ -2074,7 +2074,7 @@ rtError_t Model::ModelDestroyUnregisterCallback(const rtCallback_t fn)
     const std::unique_lock<std::mutex> mdlDestroyCallbackLock(mdlDestroyCallbackMutex_);
     MdlDestroyCallbackInfo info{fn, nullptr};
     const auto callBackIter = mdlDestroyCallbackSet_.find(info);
-    COND_RETURN_AND_MSG_OUTER(callBackIter == mdlDestroyCallbackSet_.end(), RT_ERROR_INVALID_VALUE, ErrCode::EE1017,
+    COND_RETURN_AND_MSG_OUTER(callBackIter == mdlDestroyCallbackSet_.end(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1017,
         "rtModelDestroyUnregisterCallback", "fn", "The callback function fn has not been registered");
     (void)mdlDestroyCallbackSet_.erase(callBackIter);
     return RT_ERROR_NONE;
