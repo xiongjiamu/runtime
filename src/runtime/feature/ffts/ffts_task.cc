@@ -873,7 +873,7 @@ void PushBackErrInfoForFftsPlusTask(TaskInfo* taskInfo, const void *errInfo, uin
     rtFftsPlusTaskErrInfo_t taskErrInfo;
     if (memcpy_s(&taskErrInfo, sizeof(rtFftsPlusTaskErrInfo_t), errInfo, len) != EOK) {
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call memcpy_s to copy errInfo, src=%p, dest=%p,"
-            " dest_max=%zu, count=%zu.", errInfo, &taskErrInfo, sizeof(rtFftsPlusTaskErrInfo_t), len);
+            " dest_max=%zu, count=%u.", errInfo, &taskErrInfo, sizeof(rtFftsPlusTaskErrInfo_t), len);
         return;
     }
     taskInfo->u.fftsPlusTask.errInfo->push_back(taskErrInfo);
