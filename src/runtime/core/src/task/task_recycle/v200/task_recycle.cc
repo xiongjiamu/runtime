@@ -163,11 +163,10 @@ rtError_t TryRecycleTask(Stream * const stm)
 
 rtError_t TaskReclaimByStream(const Stream *const stm, const bool limited, const bool needLog)
 {
-    // 7.新增外部错误 待评审：第一现场，是否增加打屏--外部错误 EE1011
-    // stream %u 不支持做流任务清理
-    // 流同步时做判断，做打屏，这里不打屏：持久化流 stream %u 不支持流同步 EE1011
-    COND_RETURN_AND_MSG_OUTER((stm->Flags() & RT_STREAM_PERSISTENT) != 0U, RT_ERROR_STREAM_INVALID, ErrorCode::EE1011,
-        __func__, "RT_STREAM_PERSISTENT", "stream flag", "持久化流 stream %u 不支持做流任务清理");
+    if ((stm->Flags() & RT_STREAM_PERSISTENT) != 0U) {	 
+        RT_LOG(RT_LOG_ERROR, "persistent stream can not call this func!");	 
+        return RT_ERROR_STREAM_INVALID;	 
+    }
 
     if (stm->IsSeparateSendAndRecycle()) {
         if (!stm->Device_()->GetIsDoingRecycling()) {

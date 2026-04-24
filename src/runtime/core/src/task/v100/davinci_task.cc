@@ -158,7 +158,6 @@ void SetStarsResultForDavinciTask(TaskInfo* taskInfo, const rtLogicCqReport_t &l
     // hccl aicpu返回的errorType为0x1
     if (taskInfo->type == TS_TASK_TYPE_KERNEL_AICPU) {
         if ((logicCq.errorCode == AICPU_HCCL_OP_RETRY_FAILED) || (logicCq.errorCode == AICPU_HCCL_OP_SDMA_LINK_FAILED)) {
-            // 待定：是否打屏
             RT_LOG(RT_LOG_ERROR,
                 "hccl aicpu task error, stream_id=%d, task_id=%hu, logicCq.errorCode=%u, logicCq.errorType=%hhu",
                 taskInfo->stream->Id_(),
