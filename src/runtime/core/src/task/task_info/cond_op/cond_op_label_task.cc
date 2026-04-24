@@ -89,7 +89,7 @@ rtError_t LabelSwitchTaskInit(TaskInfo* taskInfo, const void *const ptr, const r
         taskInfo->stream->Device_()->Driver_()->MemAddressTranslate(
             static_cast<int32_t>(taskInfo->stream->Device_()->Id_()),
             RtPtrToValue(ptr), &physicPtr);
-    COND_RETURN_ERROR((error != RT_ERROR_NONE), "Convert memory address from virtual to physic failed, retCode=%#x.",
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), "Convert memory address from virtual to physic failed, retCode=%u.",
         static_cast<uint32_t>(error));
 
     labelSwitchTask->pptr = physicPtr;
