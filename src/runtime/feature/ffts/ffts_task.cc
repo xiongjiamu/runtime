@@ -117,7 +117,7 @@ rtError_t FillFftsPlusSqe(TaskInfo* taskInfo, const void * const devMem)
     if (fftsPlusTask->errInfo == nullptr) {
         fftsPlusTask->errInfo = new (std::nothrow) std::vector<rtFftsPlusTaskErrInfo_t>();
         COND_RETURN_AND_MSG_OUTER(fftsPlusTask->errInfo == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-            ErrCode::EE1013, std::to_string(sizeof(std::vector<rtFftsPlusTaskErrInfo_t>)));
+            ErrorCode::EE1013, std::to_string(sizeof(std::vector<rtFftsPlusTaskErrInfo_t>)));
     }
 
     return RT_ERROR_NONE;
@@ -210,7 +210,7 @@ static rtError_t FftsPlusTaskFillArgsAddr(TaskInfo* taskInfo, const rtFftsPlusTa
     if ((argsHandleInfoNum != 0) && (fftsPlusTaskInfo->argsHandleInfoPtr != nullptr)) {
         taskInfo->u.fftsPlusTask.argsHandleInfoPtr = new (std::nothrow) std::vector<void *>();
         COND_RETURN_AND_MSG_OUTER(taskInfo->u.fftsPlusTask.argsHandleInfoPtr == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-            ErrCode::EE1013, std::string(sizeof(std::vector<void *>)));
+            ErrorCode::EE1013, std::to_string(sizeof(std::vector<void *>)));
         for (uint32_t i = 0U; i < argsHandleInfoNum; i++) {
             const Handle * const argHdl = static_cast<Handle *>(fftsPlusTaskInfo->argsHandleInfoPtr[i]);
             if (argHdl == nullptr) {
@@ -628,7 +628,6 @@ static void PrintSdmaErrorInfoForFftsPlusTask(TaskInfo* taskInfo, const rtFftsPl
         RT_LOG(RT_LOG_ERROR, "FftsPlusTask-%s The %u context-buf[%u]=%#010x.", "sdma type", info.contextId, j, buf[j]);
     }
 
-    //  已修改：修改打屏信息
     STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_RTS,
         "fftsplus task execution failed, dev_id=%u, stream_id=%d, task_id=%u, "
         "context_id=%u, thread_id=%u, err_type=%u[%s]", devId, taskInfo->stream->Id_(), taskInfo->id,
@@ -750,7 +749,6 @@ void PrintErrorInfoForFftsPlusTask(TaskInfo* taskInfo, const uint32_t devId)
         } else if (loop.errType == FFTS_PLUS_SDMA_ERROR) {
             PrintSdmaErrorInfoForFftsPlusTask(taskInfo, loop, devId);
         } else {
-            // 是否打屏--no，这里不会走到
             RT_LOG(RT_LOG_ERROR,
                 "fftsplus task execute failed, dev_id=%u, stream_id=%d, task_id=%u, "
                 "context_id=%u, thread_id=%u, err_type=%u[%s]", devId, streamId, taskId,
