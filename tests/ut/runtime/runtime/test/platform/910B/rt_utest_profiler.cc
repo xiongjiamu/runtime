@@ -192,20 +192,20 @@ TEST_F(ProfilerTest, SketchOneProcess)
     profiler = rt->profiler_;
 
     // api prof not enable
-    profiler->apiProfileDecorator_->CallApiBegin(RT_PROF_API_MEMCPY_ASYNC);
-    profiler->apiProfileDecorator_->CallApiEnd(RT_ERROR_NONE, 0);
+    profiler->CallApiBegin(RT_PROF_API_MEMCPY_ASYNC);
+    profiler->CallApiEnd(RT_ERROR_NONE, 0);
 
     // api prof enable
     profiler->SetApiProfEnable(true);
 
-    profiler->apiProfileDecorator_->CallApiBegin(RT_PROF_API_MEMCPY_ASYNC, 64, RT_MEMCPY_HOST_TO_DEVICE);
-    profiler->apiProfileDecorator_->CallApiEnd(RT_ERROR_NONE, 0);
+    profiler->CallApiBegin(RT_PROF_API_MEMCPY_ASYNC, 64, RT_MEMCPY_HOST_TO_DEVICE);
+    profiler->CallApiEnd(RT_ERROR_NONE, 0);
 
-    profiler->apiProfileDecorator_->CallApiBegin(RT_PROF_API_SET_DEVICE);
-    profiler->apiProfileDecorator_->CallApiEnd(RT_ERROR_NONE, 0);
+    profiler->CallApiBegin(RT_PROF_API_SET_DEVICE);
+    profiler->CallApiEnd(RT_ERROR_NONE, 0);
 
-    profiler->apiProfileDecorator_->CallApiBegin(RT_PROF_API_rtProcessReport);
-    profiler->apiProfileDecorator_->CallApiEnd(RT_ERROR_NONE, 0);
+    profiler->CallApiBegin(RT_PROF_API_rtProcessReport);
+    profiler->CallApiEnd(RT_ERROR_NONE, 0);
 
     // task track
     profiler->ReportTaskTrack(&kernelTask, 0);
@@ -315,8 +315,8 @@ TEST_F(ProfilerTest, OnlyTaskTrack)
     // tasktrace prof enable
     profiler->SetTrackProfEnable(true);
 
-    profiler->apiProfileDecorator_->CallApiBegin(RT_PROF_API_SET_DEVICE);
-    profiler->apiProfileDecorator_->CallApiEnd(RT_ERROR_NONE, 0);
+    profiler->CallApiBegin(RT_PROF_API_SET_DEVICE);
+    profiler->CallApiEnd(RT_ERROR_NONE, 0);
 
     // task track
     profiler->ReportTaskTrack(&kernelTask, 0);
