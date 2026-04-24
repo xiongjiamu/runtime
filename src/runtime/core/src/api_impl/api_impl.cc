@@ -2975,6 +2975,156 @@ rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const u
     return curCtx->MemsetAsync(ptr, destMax, val, cnt, curStm);
 }
 
+rtError_t MemsetD32OnHost(void* dst, uint64_t destMax, uint32_t value, size_t count);
+rtError_t MemsetD32OnDevice(void* dst, uint64_t destMax, uint32_t value,
+                            size_t count, Stream* stm, bool isAsync);
+
+rtError_t ApiImpl::MemsetD32(void* const dst, const uint64_t destMax,
+                             const uint32_t value, const size_t count,
+                             const uint32_t checkKind) {
+    RT_LOG(RT_LOG_DEBUG, "MemsetD32 sync, count=%zu, value=0x%x", count, value);
+
+    // 1. 基础参数校验
+    NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
+    ZERO_RETURN_AND_MSG_OUTER(count);
+
+    const uint64_t requiredBytes = static_cast<uint64_t>(count) * sizeof(uint32_t);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(requiredBytes > destMax,
+                                         RT_ERROR_INVALID_VALUE,
+                                         requiredBytes,
+                                         "required bytes exceed destMax=" + std::to_string(destMax));
+
+    // 2. 获取当前上下文和设备
+    Context* const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+
+    Device* device = curCtx->Device_();
+    NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
+
+    const rtError_t deviceStatus = device->GetDeviceStatus();
+    COND_PROC((deviceStatus == RT_ERROR_DEVICE_TASK_ABORT), return deviceStatus);
+
+    // 3. 获取内存位置属性
+    rtPtrAttributes_t attr;
+    rtError_t error = device->Driver_()->PtrGetAttributes(dst, &attr);
+    ERROR_RETURN_MSG_INNER(error, "Get pointer attribute failed, retCode=%#x.", error);
+
+    // 4. 根据内存位置选择执行路径
+    if (attr.location.type == RT_MEMORY_LOC_HOST ||
+        attr.location.type == RT_MEMORY_LOC_UNREGISTERED) {
+        return MemsetD32OnHost(dst, destMax, value, count);
+    } else {
+        return MemsetD32OnDevice(dst, destMax, value, count, nullptr, false);
+    }
+}
+
+rtError_t ApiImpl::MemsetD32Async(void* const dst, const uint64_t destMax,
+                                  const uint32_t value, const size_t count,
+                                  Stream* const stm, const uint32_t checkKind) {
+    RT_LOG(RT_LOG_DEBUG, "MemsetD32 async, count=%zu, value=0x%x", count, value);
+
+    // 1. 基础参数校验
+    NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
+    ZERO_RETURN_AND_MSG_OUTER(count);
+
+    const uint64_t requiredBytes = static_cast<uint64_t>(count) * sizeof(uint32_t);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(requiredBytes > destMax,
+                                         RT_ERROR_INVALID_VALUE,
+                                         requiredBytes,
+                                         "required bytes exceed destMax=" + std::to_string(destMax));
+
+    // 2. 获取当前上下文
+    Context* const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+
+    // 3. 获取流（如为空则使用默认流）
+    Stream* curStm = stm;
+    if (curStm == nullptr) {
+        curStm = curCtx->DefaultStream_();
+        NULL_STREAM_PTR_RETURN_MSG(curStm);
+    }
+
+    COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
+                                "Stream is not in current context, stream_id=%d.",
+                                curStm->Id_());
+
+    // 4. 获取内存位置属性
+    Device* device = curCtx->Device_();
+    NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
+
+    rtPtrAttributes_t attr;
+    rtError_t error = device->Driver_()->PtrGetAttributes(dst, &attr);
+    ERROR_RETURN_MSG_INNER(error, "Get pointer attribute failed, retCode=%#x.", error);
+
+    // 5. 根据内存位置选择执行路径
+    if (attr.location.type == RT_MEMORY_LOC_HOST ||
+        attr.location.type == RT_MEMORY_LOC_UNREGISTERED) {
+        return MemsetD32OnHost(dst, destMax, value, count);
+    } else {
+        return MemsetD32OnDevice(dst, destMax, value, count, curStm, true);
+    }
+}
+
+rtError_t MemsetD32OnHost(void* dst, uint64_t destMax, uint32_t value, size_t count) {
+    uint32_t* dstPtr = static_cast<uint32_t*>(dst);
+    try {
+        rt::simd::MemsetD32Optimized(dstPtr, value, count);
+    } catch (...) {
+        RT_LOG(RT_LOG_ERROR, "SIMD memset32 failed, dst=%p, count=%zu", dst, count);
+        return RT_ERROR_INTERNAL;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t MemsetD32OnDevice(void* dst, uint64_t destMax, uint32_t value,
+                            size_t count, Stream* stm, bool isAsync) {
+    const uint64_t totalBytes = static_cast<uint64_t>(count) * sizeof(uint32_t);
+
+    // 1. 分配临时Host锁页内存
+    void* tempHostBuf = nullptr;
+    Context* curCtx = Runtime::Instance()->CurrentContext();
+    Device* device = curCtx->Device_();
+
+    const rtError_t allocError = device->Driver_()->HostMemAlloc(
+        &tempHostBuf, totalBytes, device->Id_(), 0, 0);
+    if (allocError != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Failed to allocate temp host memory, size=%" PRIu64 ", error=%#x",
+               totalBytes, allocError);
+        return allocError;
+    }
+
+    std::shared_ptr<void> tempHostBufGuard(tempHostBuf,
+        [device](void* ptr) { device->Driver_()->HostMemFree(ptr); });
+
+    // 2. 在临时Host内存上执行SIMD填充
+    uint32_t* tempPtr = static_cast<uint32_t*>(tempHostBuf);
+    try {
+        rt::simd::MemsetD32Optimized(tempPtr, value, count);
+    } catch (...) {
+        RT_LOG(RT_LOG_ERROR, "SIMD memset32 on temp buffer failed, count=%zu", count);
+        return RT_ERROR_INTERNAL;
+    }
+
+    // 3. 执行拷贝（同步或异步）
+    rtError_t copyError = RT_ERROR_NONE;
+    if (isAsync && stm != nullptr) {
+        uint64_t realSize = 0;
+        copyError = MemcopyAsync(dst, destMax, tempHostBuf, totalBytes,
+                                 RT_MEMCPY_HOST_TO_DEVICE, stm, &realSize,
+                                 tempHostBufGuard);
+    } else {
+        copyError = device->Driver_()->MemCopySync(dst, destMax, tempHostBuf,
+                                                   totalBytes, RT_MEMCPY_HOST_TO_DEVICE);
+    }
+
+    if (copyError != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Memory copy failed, error=%#x", copyError);
+        return copyError;
+    }
+
+    return RT_ERROR_NONE;
+}
+
 rtError_t ApiImpl::MemGetInfo(size_t * const freeSize, size_t * const totalSize)
 {
     RT_LOG(RT_LOG_DEBUG, "mem get info free=%zu, total=%zu.", *freeSize, *totalSize);

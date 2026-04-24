@@ -957,6 +957,41 @@ rtError_t rtMemsetAsync(void *ptr, uint64_t destMax, uint32_t val, uint64_t cnt,
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtMemsetD32(void* dst, uint64_t destMax, uint32_t value, size_t count) {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    Api* const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_BEGIN(rtMemsetD32);
+    const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
+    (void)AwdStartThreadWatchdog(watchDogHandle);
+    const rtError_t error = apiInstance->MemsetD32(dst, destMax, value, count, 0);
+    (void)AwdStopThreadWatchdog(watchDogHandle);
+    TIMESTAMP_END(rtMemsetD32);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemsetD32Async(void* dst, uint64_t destMax, uint32_t value,
+                           size_t count, rtStream_t stm) {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    TIMESTAMP_BEGIN(rtMemsetD32Async);
+    Api* const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    Stream* const exeStream = static_cast<Stream*>(stm);
+    const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
+    (void)AwdStartThreadWatchdog(watchDogHandle);
+    const rtError_t error = apiInstance->MemsetD32Async(dst, destMax, value, count,
+                                                        exeStream, 0);
+    (void)AwdStopThreadWatchdog(watchDogHandle);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT,
+                           ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    TIMESTAMP_END(rtMemsetD32Async);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtMemGetInfo(size_t *freeSize, size_t *totalSize)
 {
     Api * const apiInstance = Api::Instance();

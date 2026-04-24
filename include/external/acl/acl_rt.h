@@ -2192,6 +2192,33 @@ ACL_FUNC_VISIBILITY aclError aclrtMemcpyAsync(void *dst,
                                               aclrtMemcpyKind kind,
                                               aclrtStream stream);
 
+
+/**
+ * @brief 使用指定的32位值同步填充设备内存区域
+ *
+ * @param ptr 目标内存起始地址（必须为通过aclrtMalloc/aclrtMallocHost分配的有效内存）
+ * @param memSize 目标缓冲区总大小，单位字节（必须 >= N * 4）
+ * @param value 要填充的32位无符号整数值
+ * @param N 要设置的32位元素数量
+ * @return ACL_SUCCESS 成功，其他错误码失败
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemsetD32(void* ptr, size_t memSize,
+                                            uint32_t value, size_t N);
+
+/**
+ * @brief 使用指定的32位值异步填充设备内存区域
+ *
+ * @param ptr 目标内存起始地址
+ * @param memSize 目标缓冲区总大小，单位字节（必须 >= N * 4）
+ * @param value 要填充的32位无符号整数值
+ * @param N 要设置的32位元素数量
+ * @param stream 异步流句柄，为NULL时使用默认流
+ * @return ACL_SUCCESS 成功，其他错误码失败
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemsetD32Async(void* ptr, size_t memSize,
+                                                 uint32_t value, size_t N,
+                                                 aclrtStream stream);
+
 /**
  * @ingroup AscendCL
  * @brief  Asynchronous memory replication between Host and Device, would

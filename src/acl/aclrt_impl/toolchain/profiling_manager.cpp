@@ -70,6 +70,8 @@ namespace acl {
         {AclProfType::AclrtMemcpy,                              "aclrtMemcpy"},
         {AclProfType::AclrtMemset,                              "aclrtMemset"},
         {AclProfType::AclrtMemcpyAsync,                         "aclrtMemcpyAsync"},
+        {AclProfType::AclrtMemsetD32,                           "aclrtMemsetD32"},
+        {AclProfType::AclrtMemsetD32Async,                      "aclrtMemsetD32Async"},
         {AclProfType::AclrtMemcpyAsyncWithCondition,            "aclrtMemcpyAsyncWithCondition"},
         {AclProfType::AclrtMemsetAsync,                         "aclrtMemsetAsync"},
         {AclProfType::AclrtDeviceCanAccessPeer,                 "aclrtDeviceCanAccessPeer"},
