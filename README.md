@@ -99,8 +99,8 @@
 #### 环境准备
 
 1. **安装CANN toolkit包**
-    
-    ***注意！*** 请根据实际环境架构和[release仓库](https://gitcode.com/cann/release-management)中的版本配套说明，获取对应的`Ascend-cann-toolkit_${cann_version}_linux-${arch}.run`包，否则可能存在版本不匹配的风险。[下载链接](https://ascend.devcloud.huaweicloud.com/artifactory/cann-run/software/)
+        
+    请单击[下载链接](https://ascend.devcloud.huaweicloud.com/artifactory/cann-run/software/)，选择最新时间版本，并根据产品型号和环境架构下载对应包。安装命令如下，更多指导参考《[CANN软件安装指南](https://www.hiascend.com/document/redirect/CannCommunityInstWizard)》。
 
     ```bash
     # 确保安装包具有可执行权限
