@@ -35,6 +35,7 @@ TIMESTAMP_EXTERN(rtsMemcpy);
 TIMESTAMP_EXTERN(rtsMemcpyBatch);
 TIMESTAMP_EXTERN(rtsMemcpyBatchAsync);
 TIMESTAMP_EXTERN(rtsMemcpyAsync);
+TIMESTAMP_EXTERN(rtsValueWait);
 TIMESTAMP_EXTERN(rtsSetMemcpyDesc);
 TIMESTAMP_EXTERN(rtsMemcpyAsyncWithDesc);
 TIMESTAMP_EXTERN(rtMemAlloc);
@@ -585,7 +586,9 @@ rtError_t rtsValueWait(const void * const devAddr, const uint64_t value, const u
 
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_BEGIN(rtsValueWait);
     const rtError_t error = apiInstance->MemWaitValue(devAddr, value, flag, static_cast<Stream *>(stm));
+    TIMESTAMP_END(rtsValueWait);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
