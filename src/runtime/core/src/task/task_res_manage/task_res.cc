@@ -52,7 +52,6 @@ rtError_t TaskResManage::LoadInputOutputArgs(const Stream * const stm, void *&ke
         TIMESTAMP_BEGIN(TaskResManage_LoadInputOutputArgs);
         const errno_t ret = memcpy_s(kerArgs, size, args, size);
         TIMESTAMP_END(TaskResManage_LoadInputOutputArgs);
-        // 11.memcpy_s待定分析 已修改：待修改打屏信息：memcpy_s 内部
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_DRV_MEMORY,
             "Failed to call memcpy_s to copy args, src=%p, dest=%p, dest_max=%u, count=%u, kind=%d, retCode=%#x.",
             args, kerArgs, size, size, RT_MEMCPY_HOST_TO_DEVICE, static_cast<uint32_t>(ret));
@@ -72,7 +71,6 @@ rtError_t TaskResManage::LoadInputOutputArgs(const Stream * const stm, void *&ke
         TIMESTAMP_BEGIN(TaskResManage_LoadInputOutputArgs);
         const errno_t ret = memcpy_s(kerArgs, size, args, size);
         TIMESTAMP_END(TaskResManage_LoadInputOutputArgs);
-        // 11.memcpy_s待定分析 已修改：待修改打屏信息：memcpy_s
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_DRV_MEMORY,
             "Failed to call memcpy_s to copy args, src=%p, dest=%p, dest_max=%u, count=%u, kind=%d, retCode=%#x.",
             args, kerArgs, size, size, RT_MEMCPY_HOST_TO_DEVICE, static_cast<uint32_t>(ret));

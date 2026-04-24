@@ -45,7 +45,6 @@ void ConstructDavidSqeForUbDirectSendTask(TaskInfo *taskInfo, rtDavidSqe_t * con
         }
         const errno_t ret = memcpy_s(sqeAddr, sizeof(rtDavidSqe_t), wqe + (i * ubWqesize), ubWqesize);
         if (ret != EOK) {
-            // 8.新增内部错误 已修改：新增打屏错误
             RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call the memcpy_s function to copy wqe,"
                 " src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.", wqe + (i * ubWqesize), sqeAddr,
                 sizeof(rtDavidSqe_t), ubWqesize, ret);

@@ -185,7 +185,6 @@ static rtError_t SetDropoutBitmaskDiffSqeInfo(const rtRandomNumTaskInfo_t *taskI
 
     const errno_t rc = memcpy_s(RtPtrToPtr<void *, uint64_t*>(&randomParam.firstParam),
         RANDOM_SINGLE_PARAM_MAX_SIZE, RtPtrToPtr<const void *, const uint8_t *>(paraInfo.valueOrAddr), paraInfo.size);
-    // 11.memcpy_s待定分析 已修改：统一打屏信息，memcpy_s
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM,
         rc != EOK, RT_ERROR_SEC_HANDLE,
         "Failed to call memcpy_s to copy paraInfo.valueOrAddr, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
@@ -460,7 +459,6 @@ rtError_t CheckRandomNumTaskInfo(const rtRandomNumTaskInfo_t *taskInfo)
             error = RT_ERROR_INVALID_VALUE;
             break;
     }
-    //  已修改：待修改打屏信息
     ERROR_RETURN_MSG_INNER(error, "Failed to check taskInfo based on funcType, retCode=%#x", static_cast<uint32_t>(error));
 
     return error;
