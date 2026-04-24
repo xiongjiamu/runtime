@@ -234,11 +234,11 @@ rtError_t Model::TearDown()
     rtError_t error = RT_ERROR_NONE;
     if (NeedLoadAicpuModelTask()) {
         error = AicpuModelDestroy();
-        ERROR_RETURN_MSG_INNER(error, "Failed to destroy aicpu model, retCode=%#x!", static_cast<uint32_t>(error));
+        ERROR_RETURN_MSG_INNER(error, "Failed to destroy aicpu model, retCode=%#x.", static_cast<uint32_t>(error));
     }
 
     error = ClearMemory();
-    ERROR_RETURN_MSG_INNER(error, "Failed to clear memory, retCode=%#x!", static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(error, "Failed to clear memory, retCode=%#x.", static_cast<uint32_t>(error));
 
     // unbind model from label
     {
@@ -277,7 +277,7 @@ rtError_t Model::ClearMemory()
 
     for (struct DMA_ADDR curDmaAddr : dmaAddrRecord_) {
         error = deviceDrv->MemDestroyAddr(&curDmaAddr);
-        ERROR_RETURN_MSG_INNER(error, "Free dma addr failed after convert memory address, retCode=%#x!",
+        ERROR_RETURN_MSG_INNER(error, "Free dma addr failed after convert memory address, retCode=%#x.",
                                static_cast<uint32_t>(error));
     }
     dmaAddrRecord_.clear();
@@ -843,14 +843,14 @@ rtError_t Model::SendAicpuModelLoadMsg(Stream *stream) const
 rtError_t Model::LoadCompleteByStreamPrep(Stream * &stream)
 {
     rtError_t error = PacketAicpuModelInfo();
-    ERROR_RETURN_MSG_INNER(error, "Fail to packet aicpu model task!");
+    ERROR_RETURN_MSG_INNER(error, "Fail to packet aicpu model task.");
     const bool isNeedLoadAicpuModel = NeedLoadAicpuModelTask();
     Device * const dev = context_->Device_();
     if (isNeedLoadAicpuModel) {
         COND_RETURN_ERROR_MSG_INNER(endGraphNum_ != 1U, RT_ERROR_MODEL_ENDGRAPH,
             "Value %u for endGraphNum is invalid. Expect value: 1.", endGraphNum_);
         error = context_->StreamCreate(static_cast<uint32_t>(RT_STREAM_PRIORITY_DEFAULT), 0U, &stream);
-        ERROR_RETURN_MSG_INNER(error, "Failed to create model load stream, retCode=%#x!", static_cast<uint32_t>(error));
+        ERROR_RETURN_MSG_INNER(error, "Failed to create model load stream, retCode=%#x.", static_cast<uint32_t>(error));
         RT_LOG(RT_LOG_DEBUG, "create a aicpu stream for model load, model_id=%u, stream_id=%d.", Id_(), stream->Id_());
     } else if(dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         COND_RETURN_ERROR_MSG_INNER(streams_.empty(), RT_ERROR_MODEL_STREAM, "The model does not contain any stream.");
@@ -867,7 +867,7 @@ rtError_t Model::LoadCompleteByStreamPrep(Stream * &stream)
         error = dev->Driver_()->MemCopySync(labelCountPtr_, sizeof(uint64_t), &labelCount_,
             sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);
         if (error != RT_ERROR_NONE) {
-            ERROR_RETURN_MSG_INNER(error, "Failed to copy label count, retCode=%#x!",
+            ERROR_RETURN_MSG_INNER(error, "Failed to copy label count, retCode=%#x.",
                 static_cast<uint32_t>(error));
         }
     }
@@ -894,7 +894,7 @@ rtError_t Model::LoadCompleteByStreamPostp(Stream *const stream)
     const bool isNeedLoadAicpuModel = NeedLoadAicpuModelTask();
     stream->isModelComplete = true;
     rtError_t error = stream->Synchronize();
-    ERROR_RETURN_MSG_INNER(error, "Failed to synchronize default stream, retCode=%#x!", static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(error, "Failed to synchronize default stream, retCode=%#x.", static_cast<uint32_t>(error));
     isModelComplete_ = true;
     SetFirstExecute(true);
 
@@ -923,7 +923,7 @@ rtError_t Model::LoadCompleteByStreamPostp(Stream *const stream)
 
     if (isNeedLoadAicpuModel) {
         error = context_->StreamDestroy(stream);
-        ERROR_RETURN_MSG_INNER(error, "Failed to destroy model load stream, retCode=%#x!",
+        ERROR_RETURN_MSG_INNER(error, "Failed to destroy model load stream, retCode=%#x.",
                                static_cast<uint32_t>(error));
         RT_LOG(RT_LOG_DEBUG, "destroy a aicpu stream for model load, model_id=%u, stream_id=%d.", Id_(), stream->Id_());
     }
@@ -936,7 +936,7 @@ rtError_t Model::LoadCompleteByStream(void)
     Stream *stream = nullptr;
     rtError_t syncError = RT_ERROR_NONE;
     rtError_t error = LoadCompleteByStreamPrep(stream);
-    ERROR_RETURN_MSG_INNER(error, "Preprocess of load completion failed, retCode=%#x!",
+    ERROR_RETURN_MSG_INNER(error, "Preprocess of load completion failed, retCode=%#x.",
         static_cast<uint32_t>(error));
     /* Mini should notify TS model load success for benchmarks,
     and decoupling model load with NPU power for lite */
@@ -962,7 +962,7 @@ rtError_t Model::LoadCompleteByStream(void)
                 MMT_STREAM_LOAD_COMPLETE, this, sinkStream, RT_MODEL_HEAD_STREAM, firstTaskId_);
 
             error = dev->SubmitTask(maintainceTask);
-            ERROR_GOTO_MSG_INNER(error, ERROR_TASK, "Failed to submit stream load complete task, retCode=%#x!",
+            ERROR_GOTO_MSG_INNER(error, ERROR_TASK, "Failed to submit stream load complete task, retCode=%#x.",
                                  static_cast<uint32_t>(error));
             error = sinkStream->Synchronize();
             syncError = ((syncError == RT_ERROR_NONE) ? error : syncError);
@@ -973,12 +973,12 @@ rtError_t Model::LoadCompleteByStream(void)
             RT_LOG(RT_LOG_EVENT, "stream[%d] reused by model[%d].", sinkStream->Id_(), id_);
         }
     }
-    ERROR_RETURN_MSG_INNER(syncError, "Failed to synchronize sink stream, retCode=%#x!",
+    ERROR_RETURN_MSG_INNER(syncError, "Failed to synchronize sink stream, retCode=%#x.",
         static_cast<uint32_t>(syncError));
 
     if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         error = dev->GetCtrlSQ().SendModelLoadCompleteMsg(this, firstTaskId_);
-        ERROR_RETURN_MSG_INNER(error, "SendModelLoadCompleteMsg failed, retCode=%#x!", static_cast<uint32_t>(error));
+        ERROR_RETURN_MSG_INNER(error, "SendModelLoadCompleteMsg failed, retCode=%#x.", static_cast<uint32_t>(error));
     } else {
         maintainceTask = stream->AllocTask(&submitTaskInfo, TS_TASK_TYPE_MODEL_MAINTAINCE, errorReason);
         NULL_PTR_RETURN_MSG(maintainceTask, errorReason);
@@ -987,16 +987,16 @@ rtError_t Model::LoadCompleteByStream(void)
             MMT_MODEL_PRE_PROC, this, stream, RT_MODEL_HEAD_STREAM, firstTaskId_);
 
         error = dev->SubmitTask(maintainceTask);
-        ERROR_GOTO_MSG_INNER(error, ERROR_TASK, "Failed to submit model pre proc task, retCode=%#x!",
+        ERROR_GOTO_MSG_INNER(error, ERROR_TASK, "Failed to submit model pre proc task, retCode=%#x.",
                             static_cast<uint32_t>(error));
     }
     SetNeedSubmitTask(true);
     if (isNeedLoadAicpuModel) {
         SendAicpuModelLoadMsg(stream);
-        ERROR_RETURN_MSG_INNER(error, "SendAicpuModelLoadMsg failed, retCode=%#x!", static_cast<uint32_t>(error));
+        ERROR_RETURN_MSG_INNER(error, "SendAicpuModelLoadMsg failed, retCode=%#x.", static_cast<uint32_t>(error));
     }
     error = LoadCompleteByStreamPostp(stream);
-    ERROR_RETURN_MSG_INNER(error, "Postprocess of load completion failed, retCode=%#x!",
+    ERROR_RETURN_MSG_INNER(error, "Postprocess of load completion failed, retCode=%#x.",
         static_cast<uint32_t>(error));
 
     return error;
@@ -1040,7 +1040,7 @@ rtError_t Model::SynchronizeExecute(Stream * const stm, int32_t timeout)
         ERROR_RETURN_MSG_INNER(error, "Failed to wait notify, retCode=%#x.", static_cast<uint32_t>(error));
 
         error = stm->Synchronize(false, timeout);
-        ERROR_RETURN_MSG_INNER(error, "Fail to synchronize forbidden stream, retCode=%#x!",
+        ERROR_RETURN_MSG_INNER(error, "Fail to synchronize forbidden stream, retCode=%#x.",
                                static_cast<uint32_t>(error));
         RT_LOG(RT_LOG_INFO, "model synchronize execute success.");
         const uint64_t time3 = GetTimeInterval(timeBegin);
@@ -1173,7 +1173,7 @@ rtError_t Model::GetStreamToAsyncExecute(Stream *stm)
     if (stm == nullptr) {
         if (NeedLoadAicpuModelTask()) {
             error = context_->StreamCreate(static_cast<uint32_t>(RT_STREAM_PRIORITY_DEFAULT), 0U, &stm);
-            ERROR_RETURN_MSG_INNER(error, "Fail to create model exe stream, retCode=%#x!",
+            ERROR_RETURN_MSG_INNER(error, "Fail to create model exe stream, retCode=%#x.",
                                    static_cast<uint32_t>(error));
             RT_LOG(RT_LOG_DEBUG, "create a aicpu stream for model execute, model_id=%u, "
                    "stream_id=%d.", modelId, stm->Id_());
@@ -1278,7 +1278,7 @@ rtError_t Model::AiCpuModelSyncExecute()
 
     if (NeedLoadAicpuModelTask()) {
         error = context_->StreamCreate(static_cast<uint32_t>(RT_STREAM_PRIORITY_DEFAULT), 0U, &stm);
-        ERROR_RETURN_MSG_INNER(error, "Fail to create model exe stream, retCode=%#x!",
+        ERROR_RETURN_MSG_INNER(error, "Fail to create model exe stream, retCode=%#x.",
                                 static_cast<uint32_t>(error));
         RT_LOG(RT_LOG_DEBUG, "create a aicpu stream for model execute, model_id=%u, "
                 "stream_id=%d.", modelId, stm->Id_());
@@ -1682,7 +1682,7 @@ rtError_t Model::ModelAbort()
         RT_LOG(RT_LOG_DEBUG, "Submit abort task to ts");
         if (!dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_ABORT_USE_DEFAULT_STREAM)) {
             error = context_->StreamCreate(static_cast<uint32_t>(RT_STREAM_PRIORITY_DEFAULT), 0U, &streamObj);
-            ERROR_RETURN_MSG_INNER(error, "Failed to create model abort stream, retCode=%#x!",
+            ERROR_RETURN_MSG_INNER(error, "Failed to create model abort stream, retCode=%#x.",
                                    static_cast<uint32_t>(error));
         } else if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
             dev->GetCtrlSQ().SendModelAbortMsg(this);
@@ -1703,11 +1703,11 @@ rtError_t Model::ModelAbort()
         }
 
         error = streamObj->Synchronize();
-        ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to synchronize model abort stream, retCode=%#x!",
+        ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to synchronize model abort stream, retCode=%#x.",
                             static_cast<uint32_t>(error));
         if (!dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_ABORT_USE_DEFAULT_STREAM)) {
             error = context_->StreamDestroy(streamObj);
-            ERROR_RETURN_MSG_INNER(error, "Failed to destroy model abort stream, retCode=%#x!",
+            ERROR_RETURN_MSG_INNER(error, "Failed to destroy model abort stream, retCode=%#x.",
                                    static_cast<uint32_t>(error));
         }
 
@@ -1726,16 +1726,16 @@ rtError_t Model::ModelAbort()
                                RtPtrToValue(aicpuModelInfo_));
 
     error = dev->SubmitTask(executeTask);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit task, retCode=%#x!", static_cast<uint32_t>(error));
+    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit task, retCode=%#x.", static_cast<uint32_t>(error));
 
     RT_LOG(RT_LOG_DEBUG, "Submit task to ts, model_id=%u, executor_flag=%u, stream_id=%d.",
            Id_(), executorFlag_, streamObj->Id_());
     error = streamObj->Synchronize();
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to synchronize model abort stream, retCode=%#x!",
+    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to synchronize model abort stream, retCode=%#x.",
                          static_cast<uint32_t>(error));
 
     error = context_->StreamDestroy(streamObj);
-    ERROR_RETURN_MSG_INNER(error, "Failed to destroy model abort stream, retCode=%#x!", static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(error, "Failed to destroy model abort stream, retCode=%#x.", static_cast<uint32_t>(error));
 
     return RT_ERROR_NONE;
 
