@@ -64,7 +64,6 @@ void ProcLogicCqUntilEmpty(const Stream *const stm)
         rtLogicCqReport_t reportInfo[RT_MILAN_MAX_QUERY_CQE_NUM] = {};
 
         rtError_t error = ((RawDevice*)(dev))->Engine_()->ReportHeartBreakProcV2();
-        // 2.内部错误修改错误信息 已修改：修改打屏信息：device[%u]失去了心跳
         COND_PROC_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, error == RT_ERROR_LOST_HEARTBEAT,,
             RT_LOG_INNER_DETAIL_MSG(RT_DRV_INNER_ERROR, {"device_id"}, {std::to_string(dev->Id_())});,
             "Device %u loses the heartbeat.", dev->Id_());
@@ -137,7 +136,6 @@ rtError_t TryRecycleTask(Stream * const stm)
     uint16_t tail = 0U;
     if (stm->StreamSyncTryLock(3U)) {   // 3ms
         const rtError_t error = GetDrvSqHead(stm, sqHead);
-        // 9.不打屏 已修改
         COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, stm->StreamSyncUnLock();,
             "GetDrvSqHead failed, retCode=%#x.", static_cast<uint32_t>(error));
         // recycle per task, if recycleFlag is true
@@ -194,7 +192,6 @@ rtError_t TaskReclaimByStream(const Stream *const stm, const bool limited, const
     // get device rtsq head by drv interface
     uint16_t sqHead = 0U;
     error = GetDrvSqHead(stm, sqHead, needLog);
-    // 9.不打屏 已修改
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "GetDrvSqHead failed, retCode=%#x.",
         static_cast<uint32_t>(error));
     error = SendingProcReport(stm, limited, sqHead);

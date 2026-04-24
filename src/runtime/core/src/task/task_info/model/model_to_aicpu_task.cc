@@ -52,7 +52,6 @@ void PrintErrorInfoForModelToAicpuTask(TaskInfo* taskInfo, const uint32_t devId)
     const uint32_t taskId = taskInfo->id;
     const int32_t streamId = taskInfo->stream->Id_();
     Stream *const reportStream = GetReportStream(taskInfo->stream);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息
     STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_AICPU,
         "ModelToAicpu task execution failed, device_id=%u, stream_id=%d, %s=%u, flip_num=%hu, "
         "model_id=%u, cmd_type=%u, executor_flag=%u",

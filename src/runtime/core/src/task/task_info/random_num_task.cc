@@ -97,7 +97,6 @@ static inline rtError_t
     GetRandomNumDataSize(rtRandomNumDataType dataType, size_t &dataSize)
 {
     const auto iter = RANDOM_DATATYPE_SIZE_MAP.find(dataType);
-    // 4.内部错误修改为外部错误 已修改：改为外部错误，EE1003，修改打屏信息
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(iter == RANDOM_DATATYPE_SIZE_MAP.end(), RT_ERROR_INVALID_VALUE,
         dataType, "[0, " + std::to_string(RT_RANDOM_NUM_DATATYPE_MAX) + ")");
 
@@ -108,13 +107,9 @@ static inline rtError_t
 
 static rtError_t CheckRandomParam(const rtRandomParaInfo_t &paramInfo, const std::string &paramName, size_t dataSize)
 {
-    // 5.外部错误修改错误码 已修改：外部错误，rtsLaunchRandomNumTask接口，使用EE1003
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((paramInfo.isAddr != RANDOM_VALUE_FLAG) && (paramInfo.isAddr != RANDOM_ADDR_FLAG),
         RT_ERROR_INVALID_VALUE, paramInfo.isAddr, std::to_string(RANDOM_VALUE_FLAG) + " or " + std::to_string(RANDOM_ADDR_FLAG));
 
-    // 6.外部错误修改错误码 已修改
-    // %s大小过大，当前大小为%hhu，期望范围为[1,%zu]
-    // EE1003
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((paramInfo.size == 0U) || (paramInfo.size > dataSize), RT_ERROR_INVALID_VALUE,
         paramInfo.size, "[1, " + std::to_string(dataSize) + "]");
 
@@ -127,7 +122,6 @@ static rtError_t CheckUniDisTaskInfo(const rtRandomNumTaskInfo_t *taskInfo, cons
     const rtRandomParaInfo_t min = uniDisParam.min;
     size_t realDataSize = (min.isAddr == RANDOM_ADDR_FLAG) ? sizeof(uint64_t) : dataSize;
     rtError_t error = CheckRandomParam(min, "min", realDataSize);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "CheckRandomParam call failed for the min parameter, dataType=%u, dataSize=%zu, isAddr=%hhu",
         static_cast<uint32_t>(taskInfo->dataType), dataSize, min.isAddr);
@@ -135,7 +129,6 @@ static rtError_t CheckUniDisTaskInfo(const rtRandomNumTaskInfo_t *taskInfo, cons
     const rtRandomParaInfo_t max = uniDisParam.max;
     realDataSize = (max.isAddr == RANDOM_ADDR_FLAG) ? sizeof(uint64_t) : dataSize;
     error = CheckRandomParam(max, "max", realDataSize);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "CheckRandomParam call failed for the max parameter, dataType=%u, dataSize=%zu, isAddr=%hhu",
         static_cast<uint32_t>(taskInfo->dataType), dataSize, max.isAddr);
@@ -150,7 +143,6 @@ static rtError_t CheckoutDropoutBitmaskTaskInfo(const rtRandomNumTaskInfo_t *tas
 
     const size_t realDataSize = (ration.isAddr == RANDOM_ADDR_FLAG) ? sizeof(uint64_t) : dataSize;
     const rtError_t error = CheckRandomParam(ration, "dropoutRation", realDataSize);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "CheckRandomParam call failed for the dropoutRation parameter, dataType=%u, dataSize=%zu, isAddr=%hhu",
         static_cast<uint32_t>(taskInfo->dataType), dataSize, ration.isAddr);
@@ -164,7 +156,6 @@ static rtError_t CheckNorDisTaskInfo(const rtRandomNumTaskInfo_t *taskInfo, cons
     const rtRandomParaInfo_t mean = norDisParam.mean;
     size_t realDataSize = (mean.isAddr == RANDOM_ADDR_FLAG) ? sizeof(uint64_t) : dataSize;
     rtError_t error = CheckRandomParam(mean, "mean", realDataSize);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "CheckRandomParam call failed for the mean parameter, dataType=%u, dataSize=%zu, isAddr=%hhu",
         static_cast<uint32_t>(taskInfo->dataType), dataSize, mean.isAddr);
@@ -172,7 +163,6 @@ static rtError_t CheckNorDisTaskInfo(const rtRandomNumTaskInfo_t *taskInfo, cons
     const rtRandomParaInfo_t stddev = norDisParam.stddev;
     realDataSize = (stddev.isAddr == RANDOM_ADDR_FLAG) ? sizeof(uint64_t) : dataSize;
     error = CheckRandomParam(stddev, "stddev", realDataSize);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "CheckRandomParam call failed for the stddev parameter, dataType=%u, dataSize=%zu, isAddr=%hhu",
         static_cast<uint32_t>(taskInfo->dataType), dataSize, stddev.isAddr);
@@ -228,7 +218,6 @@ static rtError_t SetUniDisDiffSqeInfo(const rtRandomNumTaskInfo_t *taskInfo, rtS
     errno_t rc = memcpy_s(RtPtrToPtr<void *, uint64_t*>(&randomParam.firstParam),
         RANDOM_SINGLE_PARAM_MAX_SIZE, RtPtrToPtr<const void *, const uint8_t *>(paraInfo.min.valueOrAddr),
         paraInfo.min.size);
-    // 11.memcpy_s 已修改：统一打屏信息，memcpy_s
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM,
         rc != EOK, RT_ERROR_SEC_HANDLE,
         "Failed to call memcpy_s to copy paraInfo.min.valueOrAddr, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
@@ -239,7 +228,6 @@ static rtError_t SetUniDisDiffSqeInfo(const rtRandomNumTaskInfo_t *taskInfo, rtS
     rc = memcpy_s(RtPtrToPtr<void *, uint64_t*>(&randomParam.secondParam),
         RANDOM_SINGLE_PARAM_MAX_SIZE, RtPtrToPtr<const void *, const uint8_t *>(paraInfo.max.valueOrAddr),
         paraInfo.max.size);
-    // 11.memcpy_s 已修改：统一打屏信息，memcpy_s
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM,
         rc != EOK, RT_ERROR_SEC_HANDLE,
         "Failed to call memcpy_s to copy paraInfo.max.valueOrAddr, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
@@ -268,7 +256,6 @@ static rtError_t SetNorDisDiffSqeInfo(const rtRandomNumTaskInfo_t *taskInfo, rtS
     errno_t rc = memcpy_s(RtPtrToPtr<void *, uint64_t*>(&randomParam.firstParam),
         RANDOM_SINGLE_PARAM_MAX_SIZE, RtPtrToPtr<const void *, const uint8_t *>(paraInfo.mean.valueOrAddr),
         paraInfo.mean.size);
-    // 11.memcpy_s 已修改：统一打屏信息，memcpy_s
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM,
         rc != EOK, RT_ERROR_SEC_HANDLE,
         "Failed to call memcpy_s to copy paraInfo.mean.valueOrAddr, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
@@ -279,7 +266,6 @@ static rtError_t SetNorDisDiffSqeInfo(const rtRandomNumTaskInfo_t *taskInfo, rtS
     rc = memcpy_s(RtPtrToPtr<void *, uint64_t*>(&randomParam.secondParam),
         RANDOM_SINGLE_PARAM_MAX_SIZE, RtPtrToPtr<const void *, const uint8_t *>(paraInfo.stddev.valueOrAddr),
         paraInfo.stddev.size);
-    // 11.memcpy_s 已修改：统一打屏信息，memcpy_s
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM,
         rc != EOK, RT_ERROR_SEC_HANDLE,
         "Failed to call memcpy_s to copy paraInfo.stddev.valueOrAddr, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
@@ -334,9 +320,7 @@ static rtError_t SetRandomSqeCommonInfo(const rtRandomNumTaskInfo_t * const task
     uint64_t randomSeed = 0ULL;
     errno_t ret =
         memcpy_s(&randomSeed, sizeof(uint64_t), taskInfo->randomSeed.valueOrAddr, taskInfo->randomSeed.size);
-    // 11.memcpy_s 已修改：统一打屏信息，memcpy_s
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM,
-        ret != EOK, RT_ERROR_SEC_HANDLE,
+    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
         "Failed to call memcpy_s to copy taskInfo->randomSeed.valueOrAddr, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
         taskInfo->randomSeed.valueOrAddr, &randomSeed, sizeof(uint64_t), taskInfo->randomSeed.size, ret);
     sqe.dsaCfgSeedLow = static_cast<uint32_t>(static_cast<uint64_t>(MASK_32_BIT) & randomSeed);
@@ -344,9 +328,7 @@ static rtError_t SetRandomSqeCommonInfo(const rtRandomNumTaskInfo_t * const task
 
     uint64_t randomNum = 0ULL;
     ret = memcpy_s(&randomNum, sizeof(uint64_t), taskInfo->randomNum.valueOrAddr, taskInfo->randomNum.size);
-    // 11.memcpy_s 已修改：统一打屏信息，memcpy_s
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM,
-        ret != EOK, RT_ERROR_SEC_HANDLE,
+    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
         "Failed to call memcpy_s to copy taskInfo->randomNum.valueOrAddr, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
         taskInfo->randomNum.valueOrAddr, &randomNum, sizeof(uint64_t), taskInfo->randomNum.size, ret);
     sqe.dsaCfgNumberLow = static_cast<uint32_t>(static_cast<uint64_t>(MASK_32_BIT) & randomNum);
@@ -400,11 +382,9 @@ rtError_t GetDsaSqeByRandomNumTask(const rtRandomNumTaskInfo_t *taskInfo, TaskIn
     starsCommonTask->randomDevAddr = devMem;
     RandomParamCfgInfo randomParam = {};
     error = SetRandomSqeDiffInfo(taskInfo, sqe, randomParam);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息
     ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "SetRandomSqeDiffInfo failed, retCode=%#x", static_cast<uint32_t>(error));
 
     error = SetRandomSqeCommonInfo(taskInfo, commonTask, sqe, randomParam, devMem);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息
     ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "SetRandomSqeDiffInfo failed, retCode=%#x", static_cast<uint32_t>(error));
 
     return RT_ERROR_NONE;
@@ -421,18 +401,15 @@ ERROR_FREE:
 static inline rtError_t CheckDataTypeByFuncType(rtRandomNumDataType dataType, rtRandomNumFuncType funcType)
 {
     const auto iter = FUNCTYPE_DATATYPE_MAP.find(funcType);
-    // 4.内部错误修改为外部错误 已修改：改为外部错误，EE1003
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(iter == FUNCTYPE_DATATYPE_MAP.end(), RT_ERROR_INVALID_VALUE,
         funcType, "[0, " + std::to_string(RT_RANDOM_NUM_FUNC_TYPE_MAX) + ")");
 
     const auto strMapIter = FUNCTYPE_DATATYPE_STR_MAP.find(funcType);
-    // 4.内部错误修改为外部错误 已修改：改为外部错误，EE1003
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(strMapIter == FUNCTYPE_DATATYPE_STR_MAP.end(), RT_ERROR_INVALID_VALUE,
         funcType, "[0, " + std::to_string(RT_RANDOM_NUM_FUNC_TYPE_MAX) + ")");
 
     auto sets = iter->second;
     std::string dataStr = strMapIter->second;
-    // 4.内部错误修改为外部错误 已修改：改为外部错误，EE1003
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(sets.count(dataType) == 0U, RT_ERROR_INVALID_VALUE,
         dataType, dataStr.c_str());
 
@@ -443,13 +420,11 @@ rtError_t CheckRandomNumTaskInfo(const rtRandomNumTaskInfo_t *taskInfo)
 {
     const rtRandomNumFuncType funcType = taskInfo->randomNumFuncParaInfo.funcType;
     rtError_t error = CheckDataTypeByFuncType(taskInfo->dataType, funcType);
-    // 2.内部错误修改错误信息 已修改：待修改打屏信息--不打屏
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to check data type by funcType, dataType=%d, funcType=%d, retCode=%#x",
         taskInfo->dataType, funcType, static_cast<uint32_t>(error));
 
     size_t dataSize = 0U;
     error = GetRandomNumDataSize(taskInfo->dataType, dataSize);
-    // 2.内部错误修改错误信息 已修改：--不打屏
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
         "Failed to cget random num data size, dataType=%d, retCode=%d", taskInfo->dataType, error);
 
@@ -459,13 +434,11 @@ rtError_t CheckRandomNumTaskInfo(const rtRandomNumTaskInfo_t *taskInfo)
     // 随机种子和随机数个数均为64bit
     const rtRandomParaInfo_t seed = taskInfo->randomSeed;
     error = CheckRandomParam(seed, "randomSeed", sizeof(uint64_t));
-    // 2.内部错误修改错误信息 已修改：待修改打屏信息，或可以直接不打屏
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
         "randomSeed check failed, retCode=%#x", static_cast<uint32_t>(error));
 
     const rtRandomParaInfo_t num = taskInfo->randomNum;
     error = CheckRandomParam(num, "randomNum", sizeof(uint64_t));
-    // 2.内部错误修改错误信息 已修改：待修改打屏信息
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
         "randomNum check failed, retCode=%#x", static_cast<uint32_t>(error));
 
@@ -487,7 +460,7 @@ rtError_t CheckRandomNumTaskInfo(const rtRandomNumTaskInfo_t *taskInfo)
             error = RT_ERROR_INVALID_VALUE;
             break;
     }
-    // 2.内部错误修改错误信息 已修改：待修改打屏信息
+    //  已修改：待修改打屏信息
     ERROR_RETURN_MSG_INNER(error, "Failed to check taskInfo based on funcType, retCode=%#x", static_cast<uint32_t>(error));
 
     return error;

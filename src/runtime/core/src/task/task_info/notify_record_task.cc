@@ -125,7 +125,6 @@ void ConstructNotifySqeForNotifyRecordTask(TaskInfo *taskInfo, rtStarsSqe_t *con
 rtError_t GetIpcNotifyBaseAddrForNotifyRecordTask(TaskInfo *taskInfo, uint64_t &baseAddr)
 {
     Driver *const curDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
-    // 9.不打屏 已修改 防御性编程不打屏
     COND_RETURN_ERROR((curDrv == nullptr), RT_ERROR_DRV_NULL, "Check param failed, curDrv can not be null.");
 
     NotifyRecordTaskInfo *notifyRecord = &(taskInfo->u.notifyrecordTask);
@@ -166,7 +165,6 @@ rtError_t GetIpcNotifyBaseAddrForNotifyRecordTask(TaskInfo *taskInfo, uint64_t &
         return RT_ERROR_NONE;
     }
     error = curDrv->GetTopologyType(localDevId, remoteDevId, remotePhyId, &topologyType);
-    // 9.不打屏 已修改 不打屏，调用驱动接口处已经做了处理
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
         "Failed to get topology type, retCode=%#x, remoteDevId=%u, remotePhyId=%u",
         error, remoteDevId, remotePhyId);
@@ -174,7 +172,6 @@ rtError_t GetIpcNotifyBaseAddrForNotifyRecordTask(TaskInfo *taskInfo, uint64_t &
         (topologyType == TOPOLOGY_SIO)) {
         notifyRecord->uInfo.singleBitNtfyInfo.isPcie = false;
         const rtError_t err = curDrv->GetChipIdDieId(localDevId, remoteDevId, remotePhyId, chipId, dieId);
-        // 2.内部错误修改错误信息 已修改：待修改打屏信息，调用驱动的接口处打的是warning日志
         ERROR_RETURN_MSG_INNER(err, "Failed to get chipId and dieId, retCode=%#x, deviceId=%u, phyId=%u", err, remoteDevId, remotePhyId);
 
         const uint64_t chipAddr = taskInfo->stream->Device_()->GetChipAddr();
@@ -192,7 +189,6 @@ rtError_t GetIpcNotifyBaseAddrForNotifyRecordTask(TaskInfo *taskInfo, uint64_t &
         notifyRecord->uInfo.singleBitNtfyInfo.isPcie = true;
         uint32_t localPhyId = 0U;
         error = curDrv->GetDevicePhyIdByIndex(localDevId, &localPhyId);
-        // 9.不打屏 已修改 不打屏，调用驱动接口处做了处理
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Failed to get localDevId phyId, retCode=%#x, deviceId=%u", error, localDevId);
         baseAddr = static_cast<uint64_t>(RT_STARS_PCIE_BASE_ADDR) +
             (static_cast<uint64_t>(remotePhyId) << static_cast<uint64_t>(RT_PCIE_REMOTE_DEV_OFFSET)) +
@@ -250,7 +246,6 @@ rtError_t GetIpcSqeWriteAddrForNotifyRecordTask(TaskInfo *taskInfo, uint64_t &ad
     if (taskInfo->stream->Device_()->GetDevProperties().starsResourceAddrCalculateMethod == 
         StarsResourceAddrCalculateMethod::STARS_RESOURCE_ADDR_CALCULATE_BY_DEVICE_INFO) {
         const rtError_t error = GetIpcNotifyBaseAddrForNotifyRecordTask(taskInfo, baseAddr);
-        // 2.内部错误修改错误信息 已修改 待修改打屏信息
         ERROR_RETURN_MSG_INNER(error, "GetIpcNotifyBaseAddrForNotifyRecordTask failed, retCode=%#x", static_cast<uint32_t>(error));
     }
 

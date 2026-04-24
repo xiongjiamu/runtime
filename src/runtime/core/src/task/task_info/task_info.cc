@@ -236,7 +236,6 @@ void PrintErrorInfoForNotifyWaitTask(TaskInfo *const taskInfo, const uint32_t de
     const uint32_t taskId = taskInfo->id;
     const int32_t streamId = taskInfo->stream->Id_();
     Stream *const reportStream = GetReportStream(taskInfo->stream);
-    // 2.内部错误修改错误信息 已修改：待修改打屏信息：xx任务执行失败
     STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_HCCL,
         "Notify wait execution failed, device_id=%u, stream_id=%d, %s=%u, flip_num=%hu, "
         "notify_id=%u, isCountNotify=%u.", devId, streamId, TaskIdDesc(), taskId, taskInfo->flipNum,
@@ -252,7 +251,6 @@ void MapNotifyErrorCodeForFastRecovery(TaskInfo *taskInfo, const uint32_t devId)
         if(HasMteErr(stream->Device_()) && IsEventIdAndRasCodeMatch(stream->Device_()->Id_(), g_ubNonMemPoisonRasList) && !HasMemUceErr(stream->Device_()->Id_(), g_aicOrSdmaOrHcclLocalMulBitEccEventIdBlkList)) {
             taskInfo->errorCode = TS_ERROR_LOCAL_MEM_ERROR;
             (RtPtrToUnConstPtr<Device *>(stream->Device_()))->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
-            // 待定
             RT_LOG(RT_LOG_ERROR,
                 "hccl aicpu task error is local mem error, device_id=%u, stream_id=%d, task_id=%hu, taskInfo->errorCode=%u",
                 devId, stream->Id_(), taskInfo->id, taskInfo->errorCode);
@@ -390,7 +388,6 @@ rtError_t GetDevMsgTaskInit(TaskInfo* taskInfo, const void * const devMemAddr,
             static_cast<int32_t>(taskInfo->stream->Device_()->Id_()),
             RtPtrToValue<void *>(getDevMsgTask->devMem),
             &(getDevMsgTask->offset));
-        // 9.不打屏 已修改
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
             "MemAddressTranslate address error=%#x,msg type=%d,msgBuffer length=%u",
             error, messageType, getDevMsgTask->msgBufferLen);

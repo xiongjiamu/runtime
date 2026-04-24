@@ -138,7 +138,6 @@ void ToCommandBodyForEventRecordTask(TaskInfo * const taskInfo, rtCommand_t *con
     command->u.eventRecordTask.waitCqId = eventRecordTaskInfo->waitCqId;
     command->u.eventRecordTask.threadId = PidTidFetcher::GetCurrentTid();
 
-    // 1.保持现状 第一现场，但是走到这里，不能是null了吧
     COND_RETURN_VOID(eventRecordTaskInfo->event == nullptr, "recorder is nullptr");
 
     if (Runtime::Instance()->GetDisableThread() &&
@@ -169,7 +168,6 @@ void ToCommandBodyForEventRecordTask(TaskInfo * const taskInfo, rtCommand_t *con
 
 void TryToFreeEventIdAndDestroyEvent(Event **eventPtr, int32_t freeId, bool isNeedDestroy, bool isCaptureDestroy)
 {
-    // 1.保持现状 第一现场，但是这里应该算防御性编程
     COND_RETURN_VOID(*eventPtr == nullptr, "event is nullptr");
     bool canEventbeDelete = false;
     if ((!GlobalContainer::IsEventHardMode()) && (isCaptureDestroy) && ((*eventPtr)->IsNewMode())) {
@@ -402,7 +400,6 @@ void ConstructSqeForEventResetTask(TaskInfo * const taskInfo, rtStarsSqe_t *cons
     evSqe->write_addr_low = static_cast<uint32_t>(addr & MASK_32_BIT);
     evSqe->write_addr_high = static_cast<uint32_t>((addr >> UINT32_BIT_NUM) & MASK_17_BIT);
 
-    // 1.保持现状 第一现场，防御编程
     COND_RETURN_VOID(eventResetTaskInfo->event == nullptr, "event is nullptr");
     eventResetTaskInfo->event->InsertRecordResetToMap(taskInfo);
 
@@ -480,7 +477,6 @@ void DoCompleteSuccessForRemoteEventWaitTask(TaskInfo * const taskInfo, const ui
     UNUSED(devId);
     RemoteEventWaitTaskInfo *remoteEventWaitTaskInfo = &(taskInfo->u.remoteEventWaitTaskInfo);
     Stream * const stream = taskInfo->stream;
-    // 1.保持现状 第一现场，防御编程
     COND_RETURN_VOID(remoteEventWaitTaskInfo->event == nullptr,
                 "event is nullptr, device_id=%u.", stream->Device_()->Id_());
     remoteEventWaitTaskInfo->event->DeleteWaitFromMap(taskInfo);
@@ -616,16 +612,13 @@ void PrintErrorInfoForEventWaitTask(TaskInfo * const taskInfo, const uint32_t de
     }
 
     if (taskInfo->errorCode == TS_ERROR_AICPU_TIMEOUT) {
-        // 6.外部错误修改错误信息 待方案：aicpu的谁来报
         RT_LOG_OUTER_MSG(RT_AICPU_TIMEOUT_ERROR, "Aicpu execute fail, "
             "device_id=%u, stream_id=%d", devId, streamId);
-        // 2.内部错误修改错误信息 已修改：修改打屏信息
         STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_AICPU_TIMEOUT, "Task execution failed, "
             "device_id=%u, stream_id=%d, %s=%hu, flip_num=%hu, task_type=%d(%s), event_flag=%#" PRIx64 ". ",
             devId, streamId, TaskIdDesc(), taskInfo->id, taskInfo->flipNum,
             static_cast<int32_t>(taskInfo->type), taskInfo->typeName, flag);
     } else {
-        // 2.内部错误修改错误信息 已修改：修改打屏信息
         STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_HCCL, "EventWait task execution failed, "
             "device_id=%u, stream_id=%d, %s=%hu, flip_num=%hu, task_type=%d(%s), event_flag=%#" PRIx64 ". ",
             devId, streamId, TaskIdDesc(), taskInfo->id, taskInfo->flipNum,
