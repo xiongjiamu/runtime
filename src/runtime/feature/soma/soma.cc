@@ -64,16 +64,14 @@ rtError_t SomaApi::StreamMemPoolDestroy(const rtMemPool_t memPool)
 rtError_t SomaApi::StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
 {
     std::shared_ptr<SegmentManager> curMemPool = PoolRegistry::Instance().QueryMemPool(RtPtrToPtr<SegmentManager *>(memPool));
-    COND_RETURN_ERROR(curMemPool == nullptr, RT_ERROR_MEM_POOL_NULL,
-        "Memory pool invalid or destroyed.");
+    COND_RETURN_ERROR(curMemPool == nullptr, RT_ERROR_INVALID_VALUE, "Memory pool is not created or destroyed.");
     return curMemPool->SetAttribute(attr, value);
 }
 
 rtError_t SomaApi::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
 {
     std::shared_ptr<SegmentManager> curMemPool = PoolRegistry::Instance().QueryMemPool(RtPtrToPtr<SegmentManager *>(memPool));
-    COND_RETURN_ERROR(curMemPool == nullptr, RT_ERROR_MEM_POOL_NULL,
-        "Memory pool invalid or destroyed.");
+    COND_RETURN_ERROR(curMemPool == nullptr, RT_ERROR_INVALID_VALUE, "Memory pool is not created or destroyed.");
     return curMemPool->GetAttribute(attr, value);
 }
 
