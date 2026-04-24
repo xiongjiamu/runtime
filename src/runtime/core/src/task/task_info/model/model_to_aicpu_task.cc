@@ -63,7 +63,6 @@ void PrintErrorInfoForModelToAicpuTask(TaskInfo* taskInfo, const uint32_t devId)
 void DoCompleteSuccForModelToAicpuTask(TaskInfo* taskInfo, const uint32_t devId)
 {
     if (unlikely(taskInfo->errorCode != static_cast<uint32_t>(RT_ERROR_NONE))) {
-        // 待定：是否打屏--暂时保持现状
         RT_LOG(RT_LOG_ERROR, "Model to aicpu task process error,retCode=%#x, [%s].",
                taskInfo->errorCode, GetTsErrCodeDesc(taskInfo->errorCode));
         taskInfo->stream->SetErrCode(taskInfo->errorCode);

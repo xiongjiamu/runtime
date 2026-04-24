@@ -91,14 +91,12 @@ rtError_t ConstructHostFuncParamSqe(const rtTaskInput_t* const taskInput, uint32
     const uint32_t bufferLen = taskInput->bufferLen;
     const rtParamBufDesc_t &paramBufDesc = taskInput->compilerInfo.u.nanoHostFuncTask.u.paramBufDesc;
 
-    // 待定下次看要不要打外部错误
     if (bufferLen < paramBufDesc.bufSize) {
         RT_LOG(RT_LOG_ERROR, "paramBufSize [%u] greater bufferLen [%u].", paramBufDesc.bufSize, bufferLen);
         return RT_ERROR_INVALID_VALUE;
     }
 
     const errno_t ret = memcpy_s(taskInput->dataBuffer, bufferLen, paramBufDesc.bufInfo, paramBufDesc.bufSize);
-    // 7.新增外部错误-memcpy_s 已修改：统一打屏，memcpy_s，这里打外部错误，因为目标地址是taskInput->dataBuffer
     COND_RETURN_AND_MSG_OUTER(ret != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, __func__, "memcpy_s",
         std::to_string(ret), strerror(ret), "src=%p, dest=%p, dest_max=%zu, count=%zu.",
         paramBufDesc.bufInfo, taskInput->dataBuffer, bufferLen, paramBufDesc.bufSize);

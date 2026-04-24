@@ -448,7 +448,7 @@ void PrintErrorModelExecuteTaskFuncCall(TaskInfo *const task)
     RT_LOG(RT_LOG_ERROR, "funcCallSvmMem=0x%llx, funCallMemSize=%u.", model->GetFuncCallSvmMem(), model->GetFunCallMemSize());
     uint8_t *starsModelExefuncCall = new (std::nothrow) uint8_t[model->GetFunCallMemSize()];
     if (model->GetFuncCallHostMem() == nullptr) {
-        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1013, std::string(sizeof(uint8_t) * (model->GetFunCallMemSize())));
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1013, std::to_string(sizeof(uint8_t) * (model->GetFunCallMemSize())));
         return;
     }
     COND_RETURN_VOID(starsModelExefuncCall == nullptr, "FuncCall data malloc failed, funCallMemSize=%u.",
@@ -489,7 +489,6 @@ void PrintErrorInfoForModelExecuteTask(TaskInfo * const taskInfo, const uint32_t
         PrintErrorModelExecuteTaskFuncCall(taskInfo);
     }
 
-    // 是否增加内部-no
     RT_LOG(RT_LOG_ERROR,
         "model execute task failed, device_id=%u, model stream_id=%d, model task_id=%u, flip_num=%hu, "
         "model_id=%u, first_task_id=%u", devId, streamId, taskId,
