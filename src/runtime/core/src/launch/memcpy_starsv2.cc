@@ -34,7 +34,7 @@ rtError_t MemcpyAsyncPtrForDavid(rtDavidMemcpyAddrInfo *const memcpyAddrInfo, co
     RT_LOG(RT_LOG_INFO, "memcpyAddrInfo=0x%lx , qos=%u", RtPtrToValue(memcpyAddrInfo), sdmaSqe.qos);
 
     error = dev->Driver_()->MemCopySync(memcpyAddrInfo, cpySize, &sdmaSqe, cpySize, RT_MEMCPY_HOST_TO_DEVICE);
-    ERROR_RETURN_MSG_INNER(error, "Failed to memory copy info, device_id=%u, size=%u, retCode=%#x",
+    ERROR_RETURN_MSG_INNER(error, "Failed to memory copy info, device_id=%u, size=%u, retCode=%#x.",
         dev->Id_(), cpySize, static_cast<uint32_t>(error));
     error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "stream check failed, stream_id=%d, retCode=%#x.",
@@ -57,7 +57,7 @@ rtError_t MemcpyAsyncPtrForDavid(rtDavidMemcpyAddrInfo *const memcpyAddrInfo, co
         stm->Id_(), static_cast<uint32_t>(error));
     cpyAsyncTask->stmArgPos = static_cast<DavidStream *>(dstStm)->GetArgPos();
     error = DavidSendTask(cpyAsyncTask, dstStm);
-    ERROR_RETURN_MSG_INNER(error, "task submit failed, stream_id=%d, retCode=%#x",
+    ERROR_RETURN_MSG_INNER(error, "task submit failed, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
     stm->StreamUnLock();
@@ -241,7 +241,7 @@ rtError_t MemcpyReduceAsync(void * const dst, const void * const src, const uint
     rtMemcpyAsyncTask->u.memcpyAsyncTaskInfo.copyDataType = static_cast<uint8_t>(type);
     rtMemcpyAsyncTask->stmArgPos = static_cast<DavidStream *>(dstStm)->GetArgPos();
     error = DavidSendTask(rtMemcpyAsyncTask, dstStm);
-    ERROR_RETURN_MSG_INNER(error, "stream_id=%d MemcpyAsyncTask submit error code:%#x",
+    ERROR_RETURN_MSG_INNER(error, "stream_id=%d MemcpyAsyncTask submit error code:%#x.",
         streamId, static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
     stm->StreamUnLock();
