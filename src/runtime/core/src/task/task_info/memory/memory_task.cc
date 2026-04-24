@@ -940,7 +940,7 @@ void RecycleTaskResourceForMemcpyAsyncTask(TaskInfo * const taskInfo)
                                     memcpyAsyncTaskInfo->destPtr, memcpyAsyncTaskInfo->size);
         if (rc != EOK) {
             RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call memcpy_s to copy memcpyAsyncTaskInfo->destPtr,"
-                " src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.", memcpyAsyncTaskInfo->destPtr, 
+                " src=%p, dest=%p, dest_max=%lu, count=%lu, retCode=%#x.", memcpyAsyncTaskInfo->destPtr, 
                 memcpyAsyncTaskInfo->originalDes, memcpyAsyncTaskInfo->size, memcpyAsyncTaskInfo->size, rc);
             return;
         }

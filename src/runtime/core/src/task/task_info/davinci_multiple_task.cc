@@ -98,7 +98,7 @@ void ConstructDvppSqe(TaskInfo * const taskInfo, rtStarsSqe_t *const command, si
     if (error != EOK) {
         dvppSqe->sqeHeader.type = RT_STARS_SQE_TYPE_INVALID;
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call memcpy_s to copy dvppTask.sqe,"
-            " src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.", &(dvppTask.sqe), dvppSqe,
+            " src=%p, dest=%p, dest_max=%zu, count=%zu, retCode=%#x.", &(dvppTask.sqe), dvppSqe,
             sizeof(RtStarsDvppSqe), sizeof(dvppTask.sqe), error);
         return;
     }

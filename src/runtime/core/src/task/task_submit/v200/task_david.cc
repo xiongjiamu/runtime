@@ -139,7 +139,7 @@ static rtError_t ExpandHostSqeBufferLocked(Stream * const stm)
         ret = memcpy_s(newBuffer, newSize,
             oldBuffer, ctx->curStreamSqeCount * sizeof(rtDavidSqe_t));
         COND_PROC_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_MEMORY_ALLOCATION, DELETE_A(newBuffer),
-            "Failed to call memcpy_s to copy sqeBuffer, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
+            "Failed to call memcpy_s to copy sqeBuffer, src=%p, dest=%p, dest_max=%u, count=%zu, retCode=%#x.",
             oldBuffer, newBuffer, newSize, ctx->curStreamSqeCount * sizeof(rtDavidSqe_t), ret);
         DELETE_A(oldBuffer);
     }
@@ -620,7 +620,7 @@ static rtError_t WriteAutoSplitSqeToHostBuffer(TaskInfo *taskInfo, Stream * cons
     const errno_t ret = memcpy_s(hostSqPos, taskInfo->sqeNum * sizeof(rtDavidSqe_t),
         sqeAddr, taskInfo->sqeNum * sizeof(rtDavidSqe_t));
     COND_RETURN_AND_MSG_INNER(ret != EOK, RT_ERROR_INVALID_VALUE,
-        "Failed to call memcpy_s to copy sqeAddr, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
+        "Failed to call memcpy_s to copy sqeAddr, src=%p, dest=%p, dest_max=%zu, count=%zu, retCode=%#x.",
         sqeAddr, hostSqPos, taskInfo->sqeNum * sizeof(rtDavidSqe_t), taskInfo->sqeNum * sizeof(rtDavidSqe_t), ret);
     RT_LOG(RT_LOG_DEBUG, "Auto-split SQE written to host buffer, stream_id=%d, task_id=%u, sqeNum=%u, hostPos=%u",
         stm->Id_(), taskInfo->id, taskInfo->sqeNum, hostPos);
@@ -675,7 +675,7 @@ rtError_t DavidSendTask(TaskInfo *taskInfo, Stream * const stm)
             taskInfo->sqeNum * sizeof(rtStarsSqe_t));
         if (ret != EOK) {
             RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call memcpy_s to copy sqeAddr, src=%p, dest=%p,"
-                " dest_max=%u, count=%u, device_id=%u, ts_id=%u, sq_id=%u, cq_id=%u, stream_id=%d,"
+                " dest_max=%zu, count=%zu, device_id=%u, ts_id=%u, sq_id=%u, cq_id=%u, stream_id=%d,"
                 " task_id=%hu, task_type=%u(%s), retCode=%#x.", sqeAddr,
                 stm->GetSqeBuffer() + sizeof(rtStarsSqe_t) * taskInfo->pos, taskInfo->sqeNum * sizeof(rtStarsSqe_t),
                 taskInfo->sqeNum * sizeof(rtStarsSqe_t), devId, tsId, sqId, cqId, stm->Id_(), taskInfo->id,

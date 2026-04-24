@@ -36,8 +36,7 @@ rtError_t DynamicProfilingEnableTaskInit(TaskInfo * const taskInfo, const uint64
                                  profCfg->eventId, static_cast<size_t>(M_PROF_EVEID_NUM));
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
         "Failed to call memcpy_s to copy profCfg->eventId, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
-        profCfg->eventId, profilingEnableTaskInfo->eventMuxConfig, std::to_string(M_PROF_EVEID_NUM),
-        std::to_string(M_PROF_EVEID_NUM), ret);
+        profCfg->eventId, profilingEnableTaskInfo->eventMuxConfig, M_PROF_EVEID_NUM, M_PROF_EVEID_NUM, ret);
     profilingEnableTaskInfo->startCycle = profCfg->profStartCyc;
     profilingEnableTaskInfo->stopCycle = profCfg->profStopCyc;
     profilingEnableTaskInfo->userDefinedEnable = profCfg->isUsrDefProfEn;
@@ -61,7 +60,7 @@ void ToCommandBodyForDynamicProfilingEnableTask(TaskInfo * const taskInfo, rtCom
         RT_LOG_INNER_MSG(RT_LOG_ERROR,
             "Failed to call memcpy_s to copy profilingEnableTaskInfo->eventMuxConfig, src=%p, dest=%p,"
             " dest_max=%u, count=%u, retCode=%#x.", profilingEnableTaskInfo->eventMuxConfig,
-            command->u.profilingEnable.eventMuxConfig, std::to_string(M_PROF_EVEID_NUM), std::to_string(M_PROF_EVEID_NUM), ret);
+            command->u.profilingEnable.eventMuxConfig, M_PROF_EVEID_NUM, M_PROF_EVEID_NUM, ret);
     }
     command->u.profilingEnable.startCycle = profilingEnableTaskInfo->startCycle;
     command->u.profilingEnable.stopCycle = profilingEnableTaskInfo->stopCycle;
@@ -121,8 +120,7 @@ rtError_t ProfilingEnableTaskInit(TaskInfo * const taskInfo, const uint64_t proc
                                  profCfg->eventId, static_cast<size_t>(M_PROF_EVEID_NUM));
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
         "Failed to call memcpy_s to copy profCfg->eventId, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
-        profCfg->eventId, profilingEnableTaskInfo->eventMuxConfig, std::to_string(M_PROF_EVEID_NUM),
-        std::to_string(M_PROF_EVEID_NUM), ret);
+        profCfg->eventId, profilingEnableTaskInfo->eventMuxConfig, M_PROF_EVEID_NUM, M_PROF_EVEID_NUM, ret);
     profilingEnableTaskInfo->startCycle = profCfg->profStartCyc;
     profilingEnableTaskInfo->stopCycle = profCfg->profStopCyc;
     profilingEnableTaskInfo->userDefinedEnable = profCfg->isUsrDefProfEn;
@@ -146,7 +144,7 @@ void ToCommandBodyForProfilingEnableTask(TaskInfo * const taskInfo, rtCommand_t 
          RT_LOG_INNER_MSG(RT_LOG_ERROR,
             "Failed to call memcpy_s to copy profilingEnableTaskInfo->eventMuxConfig, src=%p, dest=%p,"
             " dest_max=%u, count=%u, retCode=%#x.", profilingEnableTaskInfo->eventMuxConfig,
-            command->u.profilingEnable.eventMuxConfig, std::to_string(M_PROF_EVEID_NUM), std::to_string(M_PROF_EVEID_NUM), ret);
+            command->u.profilingEnable.eventMuxConfig, M_PROF_EVEID_NUM, M_PROF_EVEID_NUM, ret);
     }
     command->u.profilingEnable.startCycle = profilingEnableTaskInfo->startCycle;
     command->u.profilingEnable.stopCycle = profilingEnableTaskInfo->stopCycle;
