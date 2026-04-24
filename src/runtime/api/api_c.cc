@@ -3174,7 +3174,6 @@ RTS_API rtError_t rtSetDeviceSatMode(rtFloatOverflowMode_t floatOverflowMode)
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     DevProperties prop;
     rtError_t error = GET_DEV_PROPERTIES(rtInstance->GetChipType(), prop);
-    // 3.外部错误修改为内部错误 已修改
     COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(error != RT_ERROR_NONE, error,
         "GetDevProperties failed, chipType=%u.", chipType);
 
@@ -3847,7 +3846,6 @@ rtError_t rtNeedDevVA2PA(bool *need)
     rtChipType_t chipType = rtInstance->GetChipType();
     DevProperties devProperty {};
     rtError_t error = GET_DEV_PROPERTIES(chipType, devProperty);
-    // 2.内部错误修改错误信息 已修改：待修改打屏信息，GET_DEV_PROPERTIES
     COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_DRV_INVALID_DEVICE,
         "GetDevProperties failed, chipType=%u.", chipType);
     if (devProperty.isSupportDevVA2PA) {
@@ -3865,7 +3863,6 @@ rtError_t rtDevVA2PA(uint64_t devAddr, uint64_t len, rtStream_t stm, bool isAsyn
     rtChipType_t chipType = rtInstance->GetChipType();
     DevProperties devProperty {};
     rtError_t error = GET_DEV_PROPERTIES(chipType, devProperty);
-    // 2.内部错误修改错误信息 已修改：待修改打屏信息，GET_DEV_PROPERTIES
     COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_DRV_INVALID_DEVICE,
         "GetDevProperties failed, chipType=%u.", chipType);
     if (!(devProperty.isSupportDevVA2PA)) {
@@ -4031,7 +4028,6 @@ rtError_t rtGetLastError(rtLastErrLevel_t level)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    // 7.新增外部错误 已修改：改为外部错误打屏--acl校验了，防御性编程--待确认
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((level > RT_CONTEXT_LEVEL) || (level < RT_THREAD_LEVEL), ACL_ERROR_RT_PARAM_INVALID,
         level, "[RT_CONTEXT_LEVEL, RT_THREAD_LEVEL]");
     const rtError_t error = apiInstance->GetLastErr(level);
@@ -4043,7 +4039,6 @@ rtError_t rtPeekAtLastError(rtLastErrLevel_t level)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    // 7.新增外部错误 已修改：改为外部错误打屏--acl校验了，防御性编程--待确认
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((level > RT_CONTEXT_LEVEL) || (level < RT_THREAD_LEVEL), ACL_ERROR_RT_PARAM_INVALID,
         level, "[RT_CONTEXT_LEVEL, RT_THREAD_LEVEL]");
     const rtError_t error = apiInstance->PeekLastErr(level);

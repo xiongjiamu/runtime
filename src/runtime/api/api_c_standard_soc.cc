@@ -381,7 +381,6 @@ rtError_t rtsLaunchReduceAsyncTask(const rtReduceInfo_t *reduceInfo, const rtStr
     rtError_t ret = RT_ERROR_NONE;
     DevProperties properties;
     auto error = GET_DEV_PROPERTIES(rtInstance->GetChipType(), properties);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息，GET_DEV_PROPERTIES
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "GetDevProperties failed, chip type=%d.", rtInstance->GetChipType());
     if (properties.reduceOverflow == ReduceOverflowType::REDUCE_OVERFLOW_TS_VERSION_REDUCE_V2_ID ||
         properties.reduceOverflow == ReduceOverflowType::REDUCE_OVERFLOW_TS_VERSION_REDUCV2_SUPPORT_DC) {
@@ -499,7 +498,6 @@ rtError_t rtsLaunchCmoAddrTask(rtCmoDesc_t cmoDesc, rtStream_t stm, rtCmoOpCode 
 
     DevProperties properties;
     auto error = GET_DEV_PROPERTIES(Runtime::Instance()->GetChipType(), properties);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息，GET_DEV_PROPERTIES
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "GetDevProperties failed, chip type=%d.", rtInstance->GetChipType());
     const uint64_t sizeMax = properties.cmoDDRStructInfoSize;
 
@@ -568,7 +566,6 @@ rtError_t rtReduceAsyncV2(void *dst, uint64_t destMax, const void *src, uint64_t
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     DevProperties properties;
     auto error = GET_DEV_PROPERTIES(rtInstance->GetChipType(), properties);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息，GET_DEV_PROPERTIES
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "GetDevProperties failed, chip type=%d.", rtInstance->GetChipType());
     if (properties.reduceOverflow != ReduceOverflowType::REDUCE_OVERFLOW_TS_VERSION_REDUCE_V2_ID &&
         properties.reduceOverflow != ReduceOverflowType::REDUCE_OVERFLOW_TS_VERSION_REDUCV2_SUPPORT_DC) {
@@ -591,7 +588,6 @@ rtError_t rtStreamCreateWithFlagsExternal(rtStream_t *stm, int32_t priority, uin
     const Runtime * const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     const rtChipType_t chipType = rtInstance->GetChipType();
-    // 12.整改EE1001 待评审
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((priority != RT_STREAM_GREATEST_PRIORITY) && 
         (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_STREAM_CREATE_PRIORITY_GREATEST)),
         RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "The priority can be set only when chipType is " + std::to_string(CHIP_DC) + 
@@ -771,9 +767,7 @@ rtError_t rtCmoAsync(void *srcAddrPtr, size_t srcLen, rtCmoOpCode_t cmoType, rtS
         "cmoType(%d) does not support, support[PREFETCH, WRITEBACK, INVALID, FLUSH], return.",
         static_cast<int32_t>(cmoType));
 
-    // 7.新增外部错误 已修改：打屏外部错误，用EE1004
     NULL_PTR_RETURN_MSG_OUTER(srcAddrPtr, ACL_ERROR_RT_PARAM_INVALID);
-    // 7.新增外部错误 已修改：打屏外部错误，用EE1003
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((srcLen == 0), ACL_ERROR_RT_PARAM_INVALID, "greater than 0");
 
     rtCmoTaskInfo_t taskInfo = {};
@@ -1450,7 +1444,6 @@ rtError_t rtGetSocSpec(const char* label, const char* key, char* val, const uint
         "maxLen should be larger than size of query result");
 
     const errno_t rtn = memcpy_s(val, maxLen, result.c_str(), result.size() + 1U);
-    // 6.外部错误修改错误信息 已修改：拷贝结果到外部，这个算外部错误
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((rtn != EOK), RT_ERROR_INVALID_VALUE,
         ErrorCode::EE1020, "rtGetSocSpec", "memcpy_s", std::to_string(rtn), strerror(rtn),
         "src=%p, dest=%p, dest_max=%zu, count=%zu.", result.c_str(), val,
