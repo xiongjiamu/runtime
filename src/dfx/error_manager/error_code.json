@@ -511,6 +511,28 @@
     },
     {
       "errClass": "RTS Errors",
+      "errTitle": "Invalid_Argument",
+      "ErrCode": "EE1012",
+      "ErrMessage": "%s failed. Value %s for %s is invalid. Reason: %s.",
+      "Arglist": "func, value, param, reason",
+      "suggestion": {
+        "Possible Cause": "N/A",
+        "Solution": "NA"
+      }
+    },
+    {
+      "errClass": "RTS Errors",
+      "errTitle": "Resource_Error_Insufficient_Host_Memory",
+      "ErrCode": "EE1013",
+      "ErrMessage": "Failed to allocate %s host memory for RTS.",
+      "Arglist": "buf_size",
+      "suggestion": {
+        "Possible Cause": "Allocation failed due to insufficient host memory.",
+        "Solution": "Stop unnecessary processes and ensure that the required memory is available."
+      }
+    },
+    {
+      "errClass": "RTS Errors",
       "errTitle": "Package_Error_Incorrect_Driver_Version",
       "ErrCode": "EE1015",
       "ErrMessage": "%s failed. Reason: The driver version capacity is insufficient. %s",
@@ -530,6 +552,35 @@
         "Possible Cause": "N/A",
         "Solution": "N/A"
       }
+    },
+    {
+      "errClass": "RTS Errors",
+      "errTitle": "Execution_Error",
+      "ErrCode": "EE1018",
+      "ErrMessage": "%s (for delivering tasks to the stream) failed. Reason: %s.",
+      "Arglist": "func, reason",
+      "suggestion": {
+        "Possible Cause": "NA",
+        "Solution": "1. Reduce the number of tasks delivered to the same stream. 2.Use multiple streams to submit tasks in parallel. 3.Before submitting a new task, call aclrtSynchronize Stream to wait until the submitted task is complete."
+      }
+    },
+    {
+      "errClass": "RTS Errors",
+      "errTitle": "Invalid_Argument",
+      "ErrCode": "EE1020",
+      "ErrMessage": "%s failed. Reason: 标准函数%s 失败，[Errno %s] %s. %s",
+      "Arglist": "func1, func2, ret_code, reason, extend_info",
+      "suggestion": {
+        "Possible Cause": "N/A",
+        "Solution": "N/A"
+      }
+    },
+    {
+      "errClass": "RTS Errors",
+      "errTitle": "Not_Supported",
+      "ErrCode": "EE1021",
+      "ErrMessage": "%s failed. Reason: %s.",
+      "Arglist": "func, reason"
     },
     {
       "errClass": "RTS Errors",
@@ -566,17 +617,6 @@
       "ErrCode": "WE0001",
       "ErrMessage": "Failed to %s because %s is not supported.",
       "Arglist": "function, type",
-      "suggestion": {
-        "Possible Cause": "N/A",
-        "Solution": "NA"
-      }
-    },
-    {
-      "errClass": "RTS Errors",
-      "errTitle": "Invalid_Argument",
-      "ErrCode": "EE1012",
-      "ErrMessage": "%s failed. Value %s for %s is invalid. Reason: %s.",
-      "Arglist": "func, value, param, reason",
       "suggestion": {
         "Possible Cause": "N/A",
         "Solution": "NA"

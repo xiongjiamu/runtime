@@ -38,7 +38,11 @@ enum class ErrorCode
     WE0001,
     EE1012,
     EE1015,
-    EE1017
+    EE1017,
+    EE1013,
+    EE1018,
+    EE1020,
+    EE1021,
 };
 std::vector<std::string> GetParamNames(ErrorCode code);
 void PrintErrMsgToLog(ErrorCode errCode, const char *file, const int32_t line, const char *func,

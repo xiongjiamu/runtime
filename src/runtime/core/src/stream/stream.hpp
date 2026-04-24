@@ -1654,6 +1654,70 @@ public:
     Atomic<uint16_t> latestConcernedTaskId{MAX_UINT16_NUM};
 };
 
+inline std::string StreamFlagsToString(uint32_t flags) {
+    if (flags == 0U) {
+        return "RT_STREAM_DEFAULT(0x0)";
+    }
+    
+    std::string result;
+    std::vector<std::pair<uint32_t, std::string>> flagNames = {
+        {RT_STREAM_PERSISTENT, "RT_STREAM_PERSISTENT"},
+        {RT_STREAM_FORCE_COPY, "RT_STREAM_FORCE_COPY"},
+        {RT_STREAM_HUGE, "RT_STREAM_HUGE"},
+        {RT_STREAM_AICPU, "RT_STREAM_AICPU"},
+        {RT_STREAM_FORBIDDEN_DEFAULT, "RT_STREAM_FORBIDDEN_DEFAULT"},
+        {RT_STREAM_HEAD, "RT_STREAM_HEAD"},
+        {RT_STREAM_PRIMARY_DEFAULT, "RT_STREAM_PRIMARY_DEFAULT"},
+        {RT_STREAM_PRIMARY_FIRST_DEFAULT, "RT_STREAM_PRIMARY_FIRST_DEFAULT"},
+        {RT_STREAM_OVERFLOW, "RT_STREAM_OVERFLOW"},
+        {RT_STREAM_FAST_LAUNCH, "RT_STREAM_FAST_LAUNCH"},
+        {RT_STREAM_FAST_SYNC, "RT_STREAM_FAST_SYNC"},
+        {RT_STREAM_CP_PROCESS_USE, "RT_STREAM_CP_PROCESS_USE"},
+        {RT_STREAM_VECTOR_CORE_USE, "RT_STREAM_VECTOR_CORE_USE"},
+        {RT_STREAM_ACSQ_LOCK, "RT_STREAM_ACSQ_LOCK"},
+        {RT_STREAM_DQS_CTRL, "RT_STREAM_DQS_CTRL"},
+        {RT_STREAM_DQS_INTER_CHIP, "RT_STREAM_DQS_INTER_CHIP"},
+    };
+    
+    for (const auto& item : flagNames) {
+        if ((flags & item.first) != 0U) {
+            if (!result.empty()) {
+                result += "|";
+            }
+            result += item.second;
+        }
+    }
+    
+    uint32_t knownFlags = 0U;
+    for (const auto& item : flagNames) {
+        knownFlags |= item.first;
+    }
+    uint32_t unknownFlags = flags & (~knownFlags);
+    if (unknownFlags != 0U) {
+        if (!result.empty()) {
+            result += "|";
+        }
+        result += "unknown(0x" + std::to_string(unknownFlags) + ")";
+    }
+    
+    return result;
+}
+
+inline std::string CaptureModeToString(rtStreamCaptureMode mode) {
+    switch (mode) {
+        case RT_STREAM_CAPTURE_MODE_GLOBAL:
+            return "RT_STREAM_CAPTURE_MODE_GLOBAL";
+        case RT_STREAM_CAPTURE_MODE_THREAD_LOCAL:
+            return "RT_STREAM_CAPTURE_MODE_THREAD_LOCAL";
+        case RT_STREAM_CAPTURE_MODE_RELAXED:
+            return "RT_STREAM_CAPTURE_MODE_RELAXED";
+        case RT_STREAM_CAPTURE_MODE_NONE:
+            return "RT_STREAM_CAPTURE_MODE_NONE";
+        default:
+            return "unknown(" + std::to_string(static_cast<int32_t>(mode)) + ")";
+    }
+}
+
 inline void DeleteStream(Stream * &stm) {
     if (stm != nullptr) {
         stm->Destructor();
