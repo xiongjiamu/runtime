@@ -154,6 +154,16 @@
         return RTERRCODE; \
     }
 
+//EE1010 错误码专用
+#define RT_LOG_OUTER_MSG_INVALID_CONTEXT(object) \
+    RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1010, (object))
+
+#define COND_RETURN_AND_MSG_INVALID_CONTEXT(COND, RTERRCODE, object) \
+    if (unlikely(COND)) { \
+        RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1010, (object)); \
+        return RTERRCODE; \
+    }
+
 #define NULL_PTR_PROC_RETURN_ERROR_MSG_CALL(MODULE_TYPE, PTR, ERR, PROC) \
     if (unlikely((PTR) == nullptr)) { \
         PROC \
