@@ -9770,3 +9770,39 @@ TEST_F(ApiDavidTest, GetNotifyAddressApi)
     error = rtDeviceReset(devId);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
+
+TEST_F(ApiDavidTest, repair_l2_error_and_verify_no_error)
+{
+    rtError_t error;
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    rtChipType_t type = rtInstance->chipType_;
+    rtInstance->SetChipType(CHIP_DAVID);
+    GlobalContainer::SetRtChipType(CHIP_DAVID);
+    Device *device = rtInstance->DeviceRetain(0, 0);
+    rtErrorInfo errorInfo = {};
+
+    device->SetDeviceFaultType(DeviceFaultType::L2_BUFFER_ERROR);
+
+    MOCKER(halGetDeviceInfoByBuff)
+        .stubs()
+        .will(invoke(stubhalGetDeviceInfoByBuff));
+
+    error = rtsGetErrorVerbose(0, &errorInfo);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(errorInfo.errorType, RT_ERROR_L2);
+    EXPECT_EQ(errorInfo.tryRepair, 1U);
+
+    MOCKER(halSetDeviceInfoByBuff)
+        .stubs()
+        .will(returnValue(DRV_ERROR_NONE));
+
+    error = rtsRepairError(0, &errorInfo);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtsGetErrorVerbose(0, &errorInfo);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(errorInfo.errorType, RT_NO_ERROR);
+
+    rtInstance->chipType_ = type;
+    GlobalContainer::SetRtChipType(type);
+}
