@@ -317,7 +317,7 @@ rtError_t Stream::CheckGroup()
             RT_LOG(RT_LOG_WARNING, "Multiple groups have been created, but no default group exists."
                                    " Please use rtSetGroup to set a group first!");
         } else {
-            RT_LOG_OUTER_MSG_IMPL(ErrCode::EE1018,
+            RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1018,
                 "Computing power group check", 
                 "When a stream is created, the device has multiple computing power groups. "
                 "You must call the rtSetGroup API to specify the computing power group to be used for the current operation");
@@ -1100,14 +1100,14 @@ rtError_t Stream::TaskAbortAndQueryStatus(const uint32_t opType)
 rtError_t Stream::StreamStop()
 {
     if (device_->GetDeviceStatus() == RT_ERROR_DEVICE_TASK_ABORT) {
-        RT_LOG_OUTER_MSG_IMPL(ErrCode::1018, "rtsStreamStop",
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1018, "rtsStreamStop",
             "The task on device " + std::to_string(device_->Id_()) + " is in abort state, stream_id=%d, sq_id=%u, cq_id=%u",
             streamId_, sqId_, cqId_);
         return RT_ERROR_STREAM_ABORT;
     }
 
     if (GetAbortStatus() == RT_ERROR_STREAM_ABORT) {
-        RT_LOG_OUTER_MSG_IMPL(ErrCode::1018, "rtsStreamStop",
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1018, "rtsStreamStop",
             "The stream " + std::to_string(streamId_) + " is in abort state, sq_id=%u, cq_id=%u", sqId_, cqId_);
         return RT_ERROR_STREAM_ABORT;
     }
@@ -1963,7 +1963,7 @@ void Stream::StreamSyncFinishReport() const
 rtError_t Stream::Query(void) const
 {
     rtError_t error = RT_ERROR_NONE;
-    COND_RETURN_AND_MSG_OUTER(GetBindFlag(), RT_ERROR_FEATURE_NOT_SUPPORT, ErrCode::EE1017,
+    COND_RETURN_AND_MSG_OUTER(GetBindFlag(), RT_ERROR_FEATURE_NOT_SUPPORT, ErrorCode::EE1017,
         "rtStreamQuery", "stream " + std::to_string(this->Id_()),
         "The persistent stream does not support task execution status query");
 
