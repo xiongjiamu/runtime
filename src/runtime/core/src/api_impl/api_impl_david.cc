@@ -801,7 +801,7 @@ rtError_t ApiImplDavid::ModelExit(Model * const mdl, Stream * const stm)
         ErrorCode::EE1010, __func__, "model");
     const uint32_t modelExitNum = mdl->ModelExitNum_();
     COND_RETURN_AND_MSG_OUTER(modelExitNum >= 1U, RT_ERROR_MODEL_EXIT,
-        ErrorCode::EE1011, __func__, modelExitNum, "modelExitNum", "model must only exit one time");
+        ErrorCode::EE1011, __func__, modelExitNum, "modelExitNum", "model must exit only once");
     stm->SetLatestModlId(static_cast<int32_t>(mdl->Id_()));
     COND_RETURN_AND_MSG_OUTER(stm->Model_() == nullptr, RT_ERROR_MODEL_EXIT_STREAM_UNBIND,
         ErrorCode::EE1017, __func__, "stm", "stream is not bound to any model");
@@ -1216,7 +1216,6 @@ rtError_t ApiImplDavid::StreamClear(Stream * const stm, rtClearStep_t step)
     UNUSED(step);
     COND_RETURN_AND_MSG_OUTER(true, RT_ERROR_FEATURE_NOT_SUPPORT,
         ErrorCode::EE1005, __func__);
-    return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
 rtError_t ApiImplDavid::NopTask(Stream * const stm)
