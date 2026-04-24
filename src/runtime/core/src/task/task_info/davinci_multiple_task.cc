@@ -36,12 +36,10 @@ rtError_t DavinciMultipleTaskInit(TaskInfo* taskInfo, const void *const multiple
     multiTaskInfo->sqeNum = info->taskNum;
     multiTaskInfo->cmdListVec = new (std::nothrow) std::vector<void *>();
     multiTaskInfo->flag = flag;
-    // 10.new/malloc 已修改：统一改为外部错误，new
     COND_RETURN_AND_MSG_OUTER(multiTaskInfo->cmdListVec == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013,
         std::to_string(sizeof(std::vector<void *>)));
 
     multiTaskInfo->argHandleVec = new (std::nothrow) std::vector<void *>();
-    // 10.new/malloc 已修改：统一改为外部错误，new
     COND_PROC_RETURN_AND_MSG_OUTER(multiTaskInfo->argHandleVec == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013,
         DELETE_O(multiTaskInfo->cmdListVec), std::to_string(sizeof(std::vector<void *>)));
 
@@ -97,7 +95,6 @@ void ConstructDvppSqe(TaskInfo * const taskInfo, rtStarsSqe_t *const command, si
 
     RtStarsDvppSqe *const dvppSqe = &(command[idx].dvppSqe);
     const errno_t error = memcpy_s(dvppSqe, sizeof(RtStarsDvppSqe), &(dvppTask.sqe), sizeof(dvppTask.sqe));
-    // 11.memcpy_s 已修改：统一打屏，memcpy_s，内部错误
     if (error != EOK) {
         dvppSqe->sqeHeader.type = RT_STARS_SQE_TYPE_INVALID;
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call memcpy_s to copy dvppTask.sqe,"
@@ -128,7 +125,6 @@ void ConstructDvppSqe(TaskInfo * const taskInfo, rtStarsSqe_t *const command, si
     void *cmdList = reinterpret_cast<void *>(((cmdListAddrHigh << UINT32_BIT_NUM) & 0xFFFFFFFF00000000ULL) |
         (cmdListAddrLow & 0x00000000FFFFFFFFULL));
     if (cmdList == nullptr) {
-        // 1.保持现状 是否打屏--暂时保持现状，防御
         RT_LOG(RT_LOG_ERROR, "cmdList addr is null.");
         return;
     }
@@ -228,7 +224,6 @@ void ConstructAICpuSqeForDavinciMultipleTask(TaskInfo * const taskInfo, rtStarsS
         error = devArgLdr->GetKernelInfoDevAddr(static_cast<const char_t *>(aicpuTask.kernelLaunchNames.soName),
                                                 KernelInfoType::SO_NAME, &soNameAddr);
         if (error != RT_ERROR_NONE) {
-            // 1.保持现状 是否打屏--暂时保持现状
             aicpuSqe->header.type = RT_STARS_SQE_TYPE_INVALID;
             RT_LOG(RT_LOG_ERROR, "Failed to get so address by name, retCode=%#x", error);
             return;
@@ -239,7 +234,6 @@ void ConstructAICpuSqeForDavinciMultipleTask(TaskInfo * const taskInfo, rtStarsS
                                                 KernelInfoType::KERNEL_NAME, &kernelNameAddr);
         if (error != RT_ERROR_NONE) {
             aicpuSqe->header.type = RT_STARS_SQE_TYPE_INVALID;
-            // 1.保持现状 是否打屏--暂时保持现状
             RT_LOG(RT_LOG_ERROR, "Failed to get kernel address by name, retCode=%#x", error);
             return;
         }
@@ -372,7 +366,6 @@ rtError_t WaitAsyncCopyCompleteForDavinciMultipleTask(TaskInfo *taskInfo)
         }
         const rtError_t error = argHdl->argsAlloc->H2DMemCopyWaitFinish(argHdl->kerArgs);
         if (error != RT_ERROR_NONE) {
-            // 9.不打屏 已修改：不打屏，内部调用驱动接口已经打过了
             RT_LOG(RT_LOG_ERROR, "Failed to call H2DMemCopyWaitFinish to copy args, retCode=%#x.", static_cast<uint32_t>(error));
             continue;
         }
