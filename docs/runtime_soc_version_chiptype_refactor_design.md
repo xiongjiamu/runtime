@@ -103,7 +103,7 @@ rtError_t GetChipTypeFromPlatform(const std::string &socName, rtChipType_t &chip
 
 建议：
 
-- ini 新增字段统一放在 `[version]` 段，字段名按本次需求统一为 `Chip_type`，例如 `Chip_type=12`。
+- ini 新增字段统一放在 `[version]` 段，字段名按本次需求统一为 `Chip_type`，例如 `Chip_type=5`。
 - Runtime 侧语义仍然使用 `chipType`，但配置落盘字段统一使用 `Chip_type`。
 - ini 中不允许出现 `chipType` 这种拼写，平台侧结构化解析也不再为 ini 配置兼容该拼写。
 
@@ -240,7 +240,7 @@ SoC_version=Ascend910_9362
 Short_SoC_version=Ascend910B
 Arch_type=4
 NpuArch=2201
-Chip_type=12
+Chip_type=5
 ```
 
 约束：
@@ -291,6 +291,17 @@ Chip_type=12
 
 其中 `Ascend310`、`Ascend910_5591`、`Ascend950PR_958a` 不纳入补建 ini 范围，而是要求在代码中删除对应形态支持；其余仍需支持且当前仓内不存在 ini 的 SoC，如果既不在当前仓或 `modext` 仓补齐 ini、也不收敛支持范围，那么在删除 `DEV_INFO/SOC_INFO` 注册表后将无法通过 ini 取得 `chipType`。
 
+## 6.4 当前仓与 `modext` 仓的配置责任边界
+
+需要明确以下边界，避免“源码目录验收通过，但运行时实际找不到配置”的问题：
+
+- Runtime 运行时真正读取的目标不是源码树，而是最终安装产物中的 `data/platform_config/<socVersion>.ini`。
+- `PlatformManagerV2` 按 `socVersion` 精确拼接文件名读取配置，不区分该 ini 来自当前仓还是 `modext` 仓。
+- 当前仓 `src/platform/platform_config` 只承载本仓维护的 ini；`Ascend610`、`BS9SX1AA/AB/AC`、`AS31XM1X`、`Ascend610Lite`、`MC62*`、`MC32*` 等仍需支持但配置位于 `modext` 仓的 SoC，由 `modext` 仓负责补齐 `[version].Chip_type`。
+- 打包/安装阶段必须将当前仓与 `modext` 仓的 ini 聚合到同一个 `data/platform_config` 目录，Runtime 统一从该聚合目录读取。
+
+因此，本次改造的最终验收口径不能只看 `src/platform/platform_config/**/*.ini`，还必须检查最终安装产物里的聚合 `data/platform_config/**/*.ini`。
+
 ## 7. 代码改动建议
 
 ## 7.1 建议改动点
@@ -317,6 +328,13 @@ Chip_type=12
   - 建议同步支持 `Chip_type` 字段解析
   - 不再兼容 ini 中 `chipType` 的旧拼写
 
+### 测试侧
+
+- `tests/ut/runtime/runtime/test/rt_utest_api.cc`、`rt_utest_api_impl.cc` 等涉及 `BS9SX1AA/AB/AC`、`Ascend610Lite`、`AS31XM1X`、`MC62CM12AA`、`MC32DM11AA` 的用例，需要从依赖 `dev_info_reg` 静态注册表，改为验证“平台配置/平台 stub -> `Chip_type`”的新调用链。
+- `tests/ut/runtime/runtime/test/common/dev_info_manage_test.cc` 中与 `socInfo/devInfo` 查询相关的 case，需要删除或改写为新平台读取接口测试，不再继续校验 `GetSocInfo/GetDevInfo` 的旧行为。
+- 单仓 UT 不要求引入 `modext` 仓源码；对当前仓不存在 ini、但仍需支持的 SoC，统一通过 `tests/ut/runtime/runtime/stub/platform_stub.cc` 中的 `PlatformManagerV2::GetSocSpec` stub 提供 `[version].Chip_type` 和必要的 `SoCInfo` 字段，保证 Runtime 仓单独执行 UT 时不依赖外部仓。
+- 集成/打包测试则必须直接使用最终聚合后的 `data/platform_config`，验证跨仓 SoC 在真实安装形态下可以被 `PlatformManagerV2` 正常加载。
+
 ### 平台注册侧
 
 - `src/runtime/config/*/dev_info_reg.cc`
@@ -326,15 +344,160 @@ Chip_type=12
 
 ## 7.2 推荐实现顺序
 
-1. 先补齐所有 ini 中 `[version]` 段的 `Chip_type` 字段。
-2. 增加统一的 ini 读取接口和静态校验。
-3. 修改 `rtSetSocVersion` 使用 ini 取 `chipType`。
-4. 修改 Runtime 初始化路径。
-5. 收敛 `GetSocVersionByHardwareVer`。
-6. 删除 `DevInfoManage` 中 `socInfo/devInfo` 注册逻辑。
-7. 删除各平台 `dev_info_reg.cc` 中的全局映射数组。
+1. 先补齐当前仓 ini 中 `[version]` 段的 `Chip_type` 字段，并和 `modext` 仓 owner 对齐跨仓 SoC 的补齐计划。
+2. 增加统一的 ini 读取接口，并补齐当前仓源码校验与聚合产物校验脚本。
+3. 先适配 Runtime 单测 stub 与相关 UT，用例不再依赖 `dev_info_reg` 的 `socVersion -> chipType` 静态注册表。
+4. 修改 `rtSetSocVersion` 使用 ini 取 `chipType`。
+5. 修改 Runtime 初始化路径。
+6. 收敛 `GetSocVersionByHardwareVer`。
+7. 删除 `DevInfoManage` 中 `socInfo/devInfo` 注册逻辑。
+8. 删除各平台 `dev_info_reg.cc` 中的全局映射数组。
 
 这样可以避免“读取逻辑先切换，但 ini 还没补齐”导致的大面积回归。
+
+## 7.3 测试适配实现清单
+
+为避免删除 `DEV_INFO/SOC_INFO` 注册表后 Runtime 单测大面积失效，建议按以下顺序逐项改造。
+
+### 7.3.1 第一步：补齐公共 stub 能力
+
+目标文件：
+
+- `tests/ut/runtime/runtime/stub/platform_stub.cc`
+
+实现项：
+
+1. 将 `PlatformManagerV2::GetSocSpec` 的返回能力从当前零散 `if/else` 扩展为统一的 SoC 配置表，至少覆盖：
+   - `Ascend910A`
+   - `Ascend910B1`
+   - `Ascend610`
+   - `BS9SX1AA`
+   - `BS9SX1AB`
+   - `BS9SX1AC`
+   - `AS31XM1X`
+   - `Ascend610Lite`
+   - `MC62CM12AA`
+   - `MC32DM11AA`
+   - `Ascend950PR_9599`
+2. stub 至少支持以下查询键：
+   - `label="version", key="Chip_type"`
+   - `label="version", key="NpuArch"`
+   - `label="SoCInfo", key="normal_stream_num"`
+   - `label="SoCInfo", key="normal_stream_depth"`
+   - `label="SoCInfo", key="huge_stream_num"`
+   - `label="SoCInfo", key="huge_stream_depth"`
+   - 对确实被现有 UT 用到的 `ai_core_cnt`、`vector_core_cnt`、`ai_cpu_cnt`
+3. 为负向用例预留专用测试 SoC 名称或开关，支持稳定注入以下场景：
+   - `Chip_type` 不存在
+   - `Chip_type` 非数字
+   - `Chip_type` 越界
+   - `GetSocSpec` 返回 `RT_ERROR_NOT_FOUND`
+   - `GetSocSpec` 返回其他错误码
+4. 对“跨仓 SoC”的 stub 目标要明确：单仓 UT 只需模拟 `PlatformManagerV2` 的查询结果，不要求真的把 `modext` 仓 ini 拉进当前测试目录。
+5. 保持现有 `LLT_ParseIniFile_*` 三组 `SoCInfo` 测试入口可用，避免影响 `ParseIniFile` 相关 case。
+
+建议实现方式：
+
+- 在 stub 中增加统一的 `std::map<std::string, std::map<std::string, std::map<std::string, std::string>>>` 或等价静态表，避免继续堆叠 `if/else`。
+- 常规成功场景默认走表驱动；只有错误注入场景使用特殊 SoC 名称或额外 mock 覆盖。
+
+### 7.3.2 第二步：迁移 `rtSetSocVersion` 主链路测试
+
+目标文件：
+
+- `tests/ut/runtime/runtime/test/rt_utest_api_impl.cc`
+- `tests/ut/runtime/runtime/test/platform/910B/rt_utest_api_impl.cc`
+
+实现项：
+
+1. 删除或改写名称中仍带 `FeInit/FeGetPlatformInfo` 语义的 case，测试对象改为 `PlatformManagerV2::GetSocSpec` / `GetChipTypeFromPlatform` 链路。
+2. 成功场景至少保留：
+   - `rtSetSocVersion("Ascend910A")` 成功
+   - `rtSetSocVersion("Ascend610Lite")` 成功
+   - `rtSetSocVersion("BS9SX1AA")` 成功
+3. 失败场景至少覆盖：
+   - `Chip_type` 不存在
+   - `Chip_type` 非数字
+   - `Chip_type` 越界
+   - `PlatformManagerV2::GetSocSpec` 返回错误码
+4. `hardwareSocVersion` 不一致校验保留，但前置依赖要从旧 `socInfo` 查表改为新 `Chip_type` 查询。
+5. 对当前两个测试文件中“同名但期望值不同”的 case，要统一为新设计下的同一行为，不再保留一套期望成功、一套期望失败的旧路径语义。
+
+建议实现方式：
+
+- 成功场景优先直接走 `platform_stub.cc` 的默认配置表。
+- 错误注入场景优先用 `MOCKER_CPP(&PlatformManagerV2::GetSocSpec)` 覆盖；仓内已有先例，可复用 `tests/ut/runtime/runtime/test/platform/910B/rt_utest_api.cc` 中的 mock 写法。
+
+### 7.3.3 第三步：迁移 `InitSocVersionAndChipType` / `rtGetSocVersion` 相关测试
+
+目标文件：
+
+- `tests/ut/runtime/runtime/test/rt_utest_api.cc`
+- `tests/ut/runtime/runtime/test/platform/others/rt_utest_api.cc`
+
+实现项：
+
+1. 保留 `drvStubInit("BS9SX1AA/AB/AC") -> InitSocVersion -> rtGetSocVersion` 的正向校验，但要确保当 `halGetSocVersion` 返回这些 SoC 名称时，stub 能提供对应的 `Chip_type`。
+2. `rtSetSocVersion("BS9SX1AA/AB/AC")` 成功用例继续保留，但成功来源改为 `PlatformManagerV2` 的 `Chip_type` 查询，不再依赖 `BATCH_REGISTER_SOC_INFO`。
+3. `rtSetSocVersion("ERROR")` 失败用例继续保留，用来校验 `Chip_type` 查询失败后的统一返回码。
+4. 若后续 `InitSocVersionAndChipType` 对非 legacy fallback 路径引入显式报错，需同步为 `halGetSocVersion` 失败/空字符串场景补一组失败断言。
+
+### 7.3.4 第四步：替换 `DevInfoManage` 旧接口测试
+
+目标文件：
+
+- `tests/ut/runtime/runtime/test/common/dev_info_manage_test.cc`
+
+实现项：
+
+1. 删除以下与本次重构目标直接冲突的 case：
+   - `DevInfoManageDevInfo`
+   - `DevInfoManageSocInfo`
+   - `GetSocInfo`
+   - `GetSocInfo_David_V120_test`
+   - `get_david_v120_dev_info_test`
+   - 以及所有直接校验 `GetSocInfo/GetDevInfo/GetSocInfoFromRuntimeByName` 的辅助函数
+2. 保留与本次重构无关、仍然有效的测试：
+   - `RegPlatformSoNameInfo/GetPlatformSoName`
+   - `RegChipFeatureSet/IsSupportChipFeature`
+   - `GetDevProperties`
+3. 新增或迁移为以下新接口测试：
+   - `GetChipTypeFromPlatform("Ascend910A")`
+   - `GetChipTypeFromPlatform("Ascend610Lite")`
+   - `GetChipTypeFromPlatform("BS9SX1AA")`
+   - `GetChipTypeFromPlatform` 的字段缺失/非数字/越界/查询错误场景
+   - `GetNpuArchByName` 保留并补一个跨仓 SoC 样例
+
+### 7.3.5 第五步：补齐直接依赖 ini 属性的运行时测试
+
+目标文件：
+
+- `tests/ut/runtime/runtime/test/platform/others/rt_utest_runtime.cc`
+- `tests/ut/runtime/runtime/test/platform/others/rt_utest_api_impl.cc`
+- `tests/ut/runtime/runtime/test/platform/others/rt_utest_v201_task.cc`
+- `tests/ut/runtime/runtime/test/platform/others/rt_utest_v201L_task.cc`
+
+实现项：
+
+1. 对 `UpdateDevProperties(CHIP_AS31XM1, "AS31XM1X")`、`UpdateDevProperties(CHIP_610LITE, "Ascend610Lite")`、`UpdateDevProperties(CHIP_MC62CM12A, "MC62CM12AA")`、`UpdateDevProperties(CHIP_MC32DM11A, "MC32DM11AA")` 相关测试，确保 stub 中提供必要的 `SoCInfo` 字段，避免切链后默认值变化导致隐性回归。
+2. `rt_utest_v201_task.cc` 中 `rtSetSocVersion("MC62CM12AA")` 的初始化路径，改为显式依赖 stub 提供的 `version.Chip_type`。
+3. `rt_utest_v201L_task.cc` 中 `MC32DM11AA` 的准备路径，同样补齐 `version.Chip_type` 与需要的 `SoCInfo`。
+4. 如果这些测试只关心 `UpdateDevProperties` 结果、不关心 `Chip_type` 查询本身，可以在用例注释中明确“依赖 `platform_stub.cc` 中的静态平台配置表”。
+
+### 7.3.6 第六步：清理重复模式并固化测试约束
+
+建议同步做以下收尾：
+
+1. 在 Runtime UT 中统一约定：
+   - 功能正确性用例优先走 `platform_stub.cc` 的默认表驱动配置；
+   - 错误处理用例使用 `MOCKER_CPP(&PlatformManagerV2::GetSocSpec)` 做局部覆盖。
+2. 在新增用例命名中显式区分：
+   - `ByPlatformConfig`
+   - `ChipTypeMissing`
+   - `ChipTypeInvalid`
+   - `ChipTypeOutOfRange`
+   - `GetSocSpecFailed`
+3. 对所有跨仓 SoC 的单仓 UT，在用例注释中注明“配置由 stub 模拟，真实 ini 由 `modext` 仓在集成环境提供”，避免后续维护者误判为“当前仓缺文件”。
 
 ## 8. 兼容性与风险
 
@@ -371,6 +534,32 @@ Chip_type=12
 - 配置静态校验中增加禁止项，ini 中一旦出现 `chipType` 键名即报错
 - 文档与配置统一只允许使用 `Chip_type`
 
+### 风险三：跨仓配置未完成聚合
+
+影响：
+
+- 当前仓源码目录中的校验通过，但最终安装产物 `data/platform_config` 中缺少来自 `modext` 仓的同名 ini
+- `rtSetSocVersion("BS9SX1AA")`、`rtSetSocVersion("Ascend610Lite")`、`rtSetSocVersion("AS31XM1X")` 等当前仍需支持的场景在真实环境下回归
+
+措施：
+
+- 将校验口径拆分为“当前仓源码校验”和“最终聚合产物校验”两层
+- 打包/安装流程中增加当前仓与 `modext` 仓 ini 聚合检查
+- 集成测试中覆盖 `BS9SX1AA`、`Ascend610Lite`、`AS31XM1X`、`MC62CM12AA`、`MC32DM11AA` 等跨仓 SoC
+
+### 风险四：单仓 UT 仍依赖旧注册表
+
+影响：
+
+- 当前单测中的 `BS9SX1AA`、`Ascend610Lite` 等 case 主要依赖 `dev_info_reg` 静态注册表，删除注册表后会大面积失败
+- 即使功能代码已切换到 ini，新旧测试口径不一致也会误导实现回退
+
+措施：
+
+- 适配 `rt_utest_api.cc`、`rt_utest_api_impl.cc`、`common/dev_info_manage_test.cc` 等相关用例
+- 对跨仓 SoC 在单仓 UT 中统一使用 `PlatformManagerV2::GetSocSpec` stub 提供 `Chip_type`
+- 旧的 `socInfo/devInfo` 查询用例删除或迁移为新平台读取接口测试
+
 ## 9. 验证方案
 
 ## 9.1 单元测试
@@ -390,24 +579,36 @@ Chip_type=12
    - `rtSetSocVersion` 输入这些形态时返回失败；
    - `GetSocVersionByHardwareVer` 不再产出 `Ascend310`；
    - 对应注册表项、映射关系和相关代码分支已被删除。
+8. 现有依赖旧注册表的单测需要同步适配：
+   - `tests/ut/runtime/runtime/test/rt_utest_api.cc` 中 `BS9SX1AA/AB/AC` 的 `rtSetSocVersion/rtGetSocVersion` 用例，改为验证新的平台配置读取链路；
+   - `tests/ut/runtime/runtime/test/rt_utest_api_impl.cc` 中 `Ascend610Lite`、`BS9SX1AA` 等 case，改为按新设计校验平台配置成功/失败时的返回行为；
+   - `tests/ut/runtime/runtime/test/common/dev_info_manage_test.cc` 中 `socInfo/devInfo` 查询 case 删除或迁移。
+9. 单仓 UT 中，对于当前仓不存在 ini、但仍需支持的跨仓 SoC：
+   - 通过 `tests/ut/runtime/runtime/stub/platform_stub.cc` 中的 `PlatformManagerV2::GetSocSpec` stub 提供 `Chip_type`；
+   - 不要求 UT 直接依赖 `modext` 仓源码。
+10. 集成/打包测试中，必须基于最终聚合后的 `data/platform_config` 验证 `BS9SX1AA`、`Ascend610Lite`、`AS31XM1X`、`MC62CM12AA`、`MC32DM11AA` 等跨仓 SoC。
 
 ## 9.2 配置校验
 
-必须增加一次性脚本校验，作为本次改造的验收门禁：
+必须增加两层脚本校验，作为本次改造的验收门禁：
 
-1. 扫描 `src/platform/platform_config/**/*.ini`，要求所有 ini 文件的 `[version]` 段都必须存在 `Chip_type`，缺失任意一个即验收失败。
-2. 扫描 `src/platform/platform_config/**/*.ini`，要求 ini 文件中不允许出现 `chipType` 键名，出现任意一个即验收失败。
-3. 对照 `dev_info_reg.cc` 原始映射，检查 `Chip_type` 数值是否一致，不一致即验收失败。
-4. 扫描当前仍需支持的 SoC 名称，确认是否存在同名 ini，不存在即验收失败。
+1. 当前仓源码校验：扫描 `src/platform/platform_config/**/*.ini`，要求当前仓维护的所有 ini 文件的 `[version]` 段都必须存在 `Chip_type`，缺失任意一个即验收失败。
+2. 当前仓源码校验：扫描 `src/platform/platform_config/**/*.ini`，要求 ini 文件中不允许出现 `chipType` 键名，出现任意一个即验收失败。
+3. 最终聚合产物校验：扫描最终安装产物 `data/platform_config/**/*.ini`，要求聚合后的所有 ini 文件的 `[version]` 段都必须存在 `Chip_type`，缺失任意一个即验收失败。
+4. 最终聚合产物校验：扫描最终安装产物 `data/platform_config/**/*.ini`，要求 ini 文件中不允许出现 `chipType` 键名，出现任意一个即验收失败。
+5. 最终聚合产物校验：扫描当前仍需支持的 SoC 名称，确认在聚合后的 `data/platform_config` 中存在同名 ini，不存在即验收失败。
+6. 对照迁移前从 `dev_info_reg.cc` 导出的基线映射表，检查 `Chip_type` 数值是否一致，不一致即验收失败。
 
 ## 9.3 验收标准
 
 本次改造至少满足以下验收标准：
 
 1. `src/platform/platform_config/**/*.ini` 下所有 ini 文件都必须在 `[version]` 段包含 `Chip_type` 字段。
-2. 任意 ini 文件缺少 `[version]` 段或缺少 `Chip_type` 字段，都视为本次改造未完成。
-3. 任意 ini 文件中出现 `chipType` 这种键名，都视为本次改造未完成。
-4. `rtSetSocVersion` 与 Runtime 初始化路径都统一通过 ini 的 `[version]` 段读取 `Chip_type`，不再依赖 `DEV_INFO/SOC_INFO` 注册表获取 `chipType`。
+2. 最终安装产物 `data/platform_config/**/*.ini` 中，所有当前仍需支持的 SoC（包括由 `modext` 仓提供 ini 的 SoC）都必须存在同名 ini。
+3. 任意源码侧或聚合产物侧 ini 文件缺少 `[version]` 段或缺少 `Chip_type` 字段，都视为本次改造未完成。
+4. 任意源码侧或聚合产物侧 ini 文件中出现 `chipType` 这种键名，都视为本次改造未完成。
+5. `rtSetSocVersion` 与 Runtime 初始化路径都统一通过 ini 的 `[version]` 段读取 `Chip_type`，不再依赖 `DEV_INFO/SOC_INFO` 注册表获取 `chipType`。
+6. Runtime 单仓 UT 不再依赖 `BATCH_REGISTER_SOC_INFO/BATCH_REGISTER_DEV_INFO` 的旧注册表行为；跨仓 SoC 在单仓 UT 中通过 stub 验证，在集成/打包测试中通过最终聚合配置验证。
 
 ## 10. 结论
 
