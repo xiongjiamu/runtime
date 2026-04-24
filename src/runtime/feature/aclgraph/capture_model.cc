@@ -885,7 +885,7 @@ void* CaptureModel::GetShapeInfo(const int32_t streamId, const uint32_t taskId, 
 rtError_t CaptureModel::CacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize, const Stream * const stm)
 {
     if (GetModelCacheOpInfoSwitch() == 0U) {
-        RT_LOG_OUTER_MSG_IMPL(ErrCode::EE1018, "rtCacheLastTaskOpInfo",
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1018, "rtCacheLastTaskOpInfo",
             "The operator information cache function is not enabled. "
             "Call the rtSetStreamAttribute API to enable the operator information cache function first, "
             "model_id=%u, stream_id=%d.", Id_(), stm->Id_());
