@@ -171,7 +171,6 @@ static void XpuProcCqReportException(const Device * const dev, const TprtLogicCq
     if (static_cast<uint8_t>(logicCq.errorType & RT_STARS_EXIST_ERROR) == 0U) {
         return;
     }
-    // 待定：是否打屏
     RT_LOG(RT_LOG_ERROR, "Task run failed, stream_id=%hu, pos=%hu, task_sn=%u, sqe_type=%u(%s), "
         "errType=%#x(%s), errorCode=%#x.", streamId, pos, logicCq.taskSn,
         static_cast<uint32_t>(logicCq.sqeType), GetXpuSqeDescByType(logicCq.sqeType),
@@ -223,7 +222,6 @@ static rtError_t XpuStarsResumeSq(const TprtLogicCqReport_t *logicCq, const Task
         if ((cnt++ % RT_GET_HEAD_CYCLE_NUM) == 0U) {
             queryCnt++;
             error = devDrv->GetSqState(taskInfo->stream->Device_()->Id_(), taskInfo->stream->GetSqId(), status);
-            // 1.保持现状
             ERROR_RETURN_MSG_INNER(error, "Failed to get sq status, stream_id=%d.", failStm->Id_());
             if ((cnt % RT_QUERY_CNT_NUM) == 0U) {
                 RT_LOG(RT_LOG_EVENT, "dev_id=%u, stream_id=%d, status=%u",

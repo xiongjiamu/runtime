@@ -34,7 +34,6 @@ void ConstructSqeForStarsCommonTask(TaskInfo* taskInfo, rtStarsSqe_t *const comm
         sizeof(starsCommTask->commonStarsSqe.commonSqe));
     if (error != EOK) {
         command->commonSqe.sqeHeader.type = RT_STARS_SQE_TYPE_INVALID;
-        // 11.memcpy_s待定分析 已修改：统一打屏信息，一般是内部自己创建的task
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call memcpy_s to copy starsCommTask->commonStarsSqe.commonSqe,"
             " src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.", &starsCommTask->commonStarsSqe.commonSqe, command,
             sizeof(rtStarsSqe_t), sizeof(starsCommTask->commonStarsSqe.commonSqe), error);

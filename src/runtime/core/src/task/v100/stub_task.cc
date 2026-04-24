@@ -102,7 +102,6 @@ rtError_t SyncGetDevMsg(Device * const dev, const void * const devMemAddr, const
                                                   [](Stream* ptr) {ptr->Destructor();});
     COND_RETURN_AND_MSG_OUTER(stm == nullptr, RT_ERROR_STREAM_NEW, ErrorCode::EE1013, std::to_string());
     rtError_t error = stm->Setup();
-    // 1.保持现状
     ERROR_RETURN_MSG_INNER(error, "stream setup failed, retCode=%#x.", static_cast<uint32_t>(error));
     const std::function<void()> streamTearDownFunc = [&stm]() {
         const auto ret = (stm->TearDown());

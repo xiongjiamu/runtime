@@ -683,7 +683,6 @@ rtError_t rtsCmoAsyncWithBarrier(void *srcAddrPtr, size_t srcLen, rtCmoOpCode cm
     // when invalid op, logicId must set >0, other ops logicId must set 0.
     switch (cmoType){
         case RT_CMO_INVALID:
-            // 12.整改EE1001 改成EE1011
             COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(logicId == 0, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011,
                 "rtsCmoAsyncWithBarrier", "0", "logicId", "If parameter cmoType is equal to RT_CMO_INVALID"
                 ", parameter logicId cannot be 0.");
@@ -691,7 +690,6 @@ rtError_t rtsCmoAsyncWithBarrier(void *srcAddrPtr, size_t srcLen, rtCmoOpCode cm
         case RT_CMO_PREFETCH:
         case RT_CMO_WRITEBACK:
         case RT_CMO_FLUSH:
-            // 12.整改EE1001 改成EE1011
             COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(logicId != 0, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011,
                 "rtsCmoAsyncWithBarrier", std::to_string(logicId), "If parameter cmoType is equal to RT_CMO_FLUSH" 
                 ", the value of parameter logicId should be 0.");
