@@ -78,4 +78,11 @@ TEST_F(PlatformManagerGeUTest, platform_ge_instance_kirin9030) {
   uint32_t ret3 = ge_instance.UpdateRuntimePlatformInfosByDevice(0, platform_infos);
   EXPECT_EQ(ret3, 0U);
 }
+
+TEST_F(PlatformManagerGeUTest, platform_ge_instance_init_runtime_fail) {
+  PlatformInfoManager &ge_instance = PlatformInfoManager::GeInstance();
+  std::string soc_version = "Ascend910";
+  uint32_t ret = ge_instance.InitRuntimePlatformInfos(soc_version);
+  EXPECT_NE(ret, 0U);
+}
 }

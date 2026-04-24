@@ -974,7 +974,7 @@ __attribute__((visibility("default"))) uint32_t PlatformInfoManager::GetPlatform
     PlatformInfo &platform_info, OptionalInfo &opti_compilation_info) {
   std::lock_guard<std::mutex> lock_guard(pc_lock_);
   if (opti_compilation_info_.soc_version.empty()) {
-    PF_LOGW("Can not found platform_info.");
+    PF_LOGW("Cannot find platform_info.");
     return PLATFORM_FAILED;
   }
   auto iter = platform_info_map_.find(opti_compilation_info_.soc_version);
@@ -1040,7 +1040,7 @@ __attribute__((visibility("default"))) uint32_t PlatformInfoManager::GetPlatform
   auto iter = device_platform_infos_map_.find(device_id);
   if (iter == device_platform_infos_map_.end()) {
     if (opti_compilation_infos_.GetSocVersion().empty()) {
-      PF_LOGW("Not initialize soc_version of optional_infos.");
+      PF_LOGW("Did not initialize soc_version of optional_infos.");
       return PLATFORM_FAILED;
     }
     if (platform_infos_map_.find(opti_compilation_infos_.GetSocVersion()) == platform_infos_map_.end()) {
@@ -1184,7 +1184,7 @@ uint32_t PlatformInfoManager::InitRuntimePlatformInfos(const std::string &SoCVer
     args_values.push_back("SoCVersion");
     args_values.push_back("SocVersion may be incorrect");
     REPORT_PREDEFINED_ERRMSG_3PARAMS(errLevel.c_str(), args_keys, args_values);
-    PF_LOGE("Not find platformInfos, SocVersion: [%s]", SoCVersion.c_str());
+    PF_LOGE("Cannot find platformInfos, SocVersion: [%s]", SoCVersion.c_str());
     return PLATFORM_FAILED;
   }
   PlatformInfosUtils::GetInstance().Clone(runtime_platform_infos_, it->second);

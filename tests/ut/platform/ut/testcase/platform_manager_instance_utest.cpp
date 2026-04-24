@@ -225,4 +225,23 @@ TEST_F(PlatformManagerUTest, platform_instance_Trim) {
   std::string strNg = " \t \t \t \t \t                  ";
   instance.Trim(strNg);
 }
+
+TEST_F(PlatformManagerUTest, platform_instance_GetPlatformInfoWithOutSocVersion_fail) {
+  PlatformInfoManager &instance = PlatformInfoManager::Instance();
+  uint32_t ret = instance.InitializePlatformInfo();
+  EXPECT_EQ(ret, 0U);
+  PlatformInfo platform_info;
+  OptionalInfo optional_info;
+  uint32_t ret_failed = instance.GetPlatformInfoWithOutSocVersion(platform_info, optional_info);
+  EXPECT_NE(ret_failed, 0U);
+}
+
+TEST_F(PlatformManagerUTest, platform_instance_GetPlatformInstanceByDevice_fail) {
+  PlatformInfoManager &instance = PlatformInfoManager::Instance();
+  uint32_t ret = instance.InitializePlatformInfo();
+  EXPECT_EQ(ret, 0U);
+  PlatFormInfos platform_infos;
+  uint32_t ret_failed = instance.GetPlatformInstanceByDevice(0, platform_infos);
+  EXPECT_NE(ret_failed, 0U);
+}
 }
