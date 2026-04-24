@@ -62,7 +62,6 @@ rtError_t rtGetSocVersion(char_t *ver, const uint32_t maxLen)
     const std::string socName = GetSocVersionStr(isHetero);
     if (socName.empty()) {
         rc = memcpy_s(ver, static_cast<size_t>(maxLen), "UnknowSocType", sizeof("UnknowSocType"));
-        // 4.内部错误修改为外部错误-memcpy_s 已修改：修改打屏信息，外部错误，memcpy_s
         COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((rc != EOK), RT_ERROR_SEC_HANDLE,
             ErrorCode::EE1020, "rtGetSocVersion", "memcpy_s", std::to_string(rc), strerror(rc),
             "src=%p, dest=%p, dest_max=%zu, count=%zu.", "UnknowSocType", ver,
@@ -72,7 +71,6 @@ rtError_t rtGetSocVersion(char_t *ver, const uint32_t maxLen)
 
     RT_LOG(RT_LOG_DEBUG, "soc version: %s", socName.c_str());
     rc = memcpy_s(ver, static_cast<size_t>(maxLen), socName.c_str(), socName.length() + 1U);
-    // 4.内部错误修改为外部错误-memcpy_s 已修改：修改打屏信息，外部错误，memcpy_s
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((rc != EOK), RT_ERROR_SEC_HANDLE,
         ErrorCode::EE1020, "rtGetSocVersion", "memcpy_s", std::to_string(rc), strerror(rc),
         "src=%p, dest=%p, dest_max=%zu, count=%zu.", socName.c_str(), ver,
@@ -88,17 +86,11 @@ rtError_t rtSetSocVersion(const char_t *ver)
     rtSocInfo_t socInfo = {CHIP_END, nullptr};
     const rtError_t ret = GetSocInfoFromRuntimeByName(ver, socInfo);
     if (ret != RT_ERROR_NONE) {
-        // 12.整改EE1001 待评审
-        // 改成EE1011？
-        // reason怎么写？
-        // RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1011, "rtSetSocVersion", ver, "ver", "");
         RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "SoC version [%s] is invalid.", ver);
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INVALID_VALUE);
     }
     if (!GlobalContainer::GetHardwareSocVersion().empty() &&
         (strcmp(GlobalContainer::GetHardwareSocVersion().c_str(), socInfo.socName)) != 0) {
-        // 12.整改EE1001 待评审
-        // 还是ver参数无效？用EE1003？期望值就是real soc version？
         RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "The device has been set to real soc version %s, "
             "and a different soc version %s cannot be set."
             "The currently input SoC version (%s) does not match the NPU type.",

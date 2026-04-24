@@ -68,7 +68,6 @@ void SetLabelInfoForLabelSetTask(TaskInfo* taskInfo, const uint32_t pos)
     const rtError_t error = taskInfo->stream->Device_()->Driver_()->MemCopySync(devDstAddr,
         RT_CHIP_CLOUD_V2_LABEL_INFO_SIZE, static_cast<void *>(labelInfo), RT_CHIP_CLOUD_V2_LABEL_INFO_SIZE,
         RT_MEMCPY_HOST_TO_DEVICE);
-    // 9.不打屏 已修改
     COND_LOG_ERROR((error != RT_ERROR_NONE),
         "labelSetTask set label position in sq failed, label_id=%u, sq_id=%u, pos=%u, retCode=%#x",
         static_cast<uint32_t>(labelId), sqId, pos, static_cast<uint32_t>(error));
@@ -90,7 +89,6 @@ rtError_t LabelSwitchTaskInit(TaskInfo* taskInfo, const void *const ptr, const r
         taskInfo->stream->Device_()->Driver_()->MemAddressTranslate(
             static_cast<int32_t>(taskInfo->stream->Device_()->Id_()),
             RtPtrToValue(ptr), &physicPtr);
-    // 9.不打屏 已修改驱动接口处抛了
     COND_RETURN_ERROR((error != RT_ERROR_NONE), "Convert memory address from virtual to physic failed, retCode=%#x.",
         static_cast<uint32_t>(error));
 

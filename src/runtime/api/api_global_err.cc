@@ -36,7 +36,6 @@ rtError_t RtCheckDeviceIdListValid(const uint32_t * const devIdList, const uint3
     NULL_PTR_RETURN_MSG(rt, RT_ERROR_API_NULL);
     const rtError_t ret = rt->GetNpuDeviceCnt(npuDrvDevCnt);
     RT_LOG(RT_LOG_DEBUG, "npuDrvDevCnt:%u.", npuDrvDevCnt);
-    // 9.不打屏 已修改：驱动接口报错，这里只打日志
     COND_RETURN_ERROR(ret != RT_ERROR_NONE, ACL_ERROR_RT_INTERNAL_ERROR,
         "Failed to get device info count, retCode=%#x", static_cast<uint32_t>(ret));
     for (uint32_t i = 0U; i < devCnt; i++) {
@@ -53,10 +52,8 @@ rtError_t RtCheckDeviceIdValid(const uint32_t deviceId)
     NULL_PTR_RETURN_MSG(rt, RT_ERROR_API_NULL);
     const rtError_t error = rt->GetNpuDeviceCnt(npuDevCnt);
     RT_LOG(RT_LOG_DEBUG, "npuDevCnt:%u.", npuDevCnt);
-    // 9.不打屏 已修改：驱动接口报错，这里只打日志
     COND_RETURN_ERROR(error != RT_ERROR_NONE, ACL_ERROR_RT_INTERNAL_ERROR,
         "Failed to get device info count, retCode=%#x", static_cast<uint32_t>(error));
-    // 4.内部错误修改为外部错误 已修改：改为外部错误
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(deviceId >= static_cast<uint32_t>(npuDevCnt), RT_ERROR_INVALID_VALUE,
         deviceId, "[0, " + std::to_string(npuDevCnt) + ")");
     return RT_ERROR_NONE;
