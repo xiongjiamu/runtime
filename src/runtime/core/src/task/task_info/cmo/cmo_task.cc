@@ -10,6 +10,7 @@
 
 #include "cmo_task.h"
 #include "model.hpp"
+#include "error_message_manage.hpp"
 
 namespace cce {
 namespace runtime {
@@ -46,7 +47,7 @@ rtError_t CmoTaskInit(TaskInfo *taskInfo, const rtCmoTaskInfo_t *const cmoTaskIn
         }
     } else if (cmoModel == nullptr) {
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "The stream that delivers the CMO task is not in the model."
-            "deviceId=%u, streamId=%d.", taskInfo->stream->Device_().Id_(), taskInfo->stream->Id_());
+            "deviceId=%u, streamId=%d.", taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_());
         return RT_ERROR_MODEL_NULL;
     } else {
         // no operation
@@ -84,7 +85,7 @@ rtError_t CmoAddrTaskInit(TaskInfo *taskInfo, void *cmoAddrInfo, const rtCmoOpCo
 
     COND_RETURN_ERROR_MSG_INNER((cmoModel == nullptr), RT_ERROR_MODEL_NULL,
         "The stream that delivers the CmoAddr task is not in the model, deviceId=%u, streamId=%d, taskId=%u.",
-        taskInfo->stream->Device_().Id_(), taskInfo->stream->Id_(), taskInfo->id);
+        taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(), taskInfo->id);
 
     CmoAddrTaskInfo *cmoAddrTask = &(taskInfo->u.cmoAddrTaskInfo);
     cmoAddrTask->cmoAddrInfo = cmoAddrInfo;

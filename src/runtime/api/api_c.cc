@@ -3143,7 +3143,7 @@ RTS_API rtError_t rtSetDeviceSatMode(rtFloatOverflowMode_t floatOverflowMode)
     DevProperties prop;
     rtError_t error = GET_DEV_PROPERTIES(rtInstance->GetChipType(), prop);
     COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(error != RT_ERROR_NONE, error,
-        "GetDevProperties failed, chipType=%u.", chipType);
+        "GetDevProperties failed, chipType=%u.", rtInstance->GetChipType());
 
     if ((floatOverflowMode >= RT_OVERFLOW_MODE_SATURATION) && (floatOverflowMode < RT_OVERFLOW_MODE_UNDEF)) {
         const uint32_t mode = 1U << floatOverflowMode;
