@@ -90,7 +90,9 @@ rtError_t rtSetSocVersion(const char_t *ver)
     }
     if (!GlobalContainer::GetHardwareSocVersion().empty() &&
         (strcmp(GlobalContainer::GetHardwareSocVersion().c_str(), ver) != 0)) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "The device has been set to real soc version %s, "
+        RT_LOG_OUTER_MSG(
+            RT_INVALID_ARGUMENT_ERROR,
+            "The device has been set to real soc version %s, "
             "and a different soc version %s cannot be set."
             "The currently input SoC version (%s) does not match the NPU type.",
             GlobalContainer::GetHardwareSocVersion().c_str(), ver, ver);

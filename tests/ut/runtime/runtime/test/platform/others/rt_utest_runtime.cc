@@ -351,7 +351,7 @@ TEST_F(ChipRuntimeTest, ut_GetSocVersionByHardwareVer02)
 
 TEST_F(ChipRuntimeTest, ut_GetSocVersionByHardwareVerRemovedChipFallback)
 {
-    Runtime *rtInstance = ((Runtime *)Runtime::Instance());
+    Runtime* rtInstance = ((Runtime *)Runtime::Instance());
     rtChipType_t oriChipType = rtInstance->GetChipType();
     std::string oriSocVersion = rtInstance->GetSocVersion();
 
@@ -371,7 +371,6 @@ TEST_F(ChipRuntimeTest, ut_GetSocVersionByHardwareVerRemovedChipFallback)
     GlobalContainer::SetRtChipType(oriChipType);
     rtInstance->SetSocVersion(oriSocVersion);
 }
-
 
 TEST_F(ChipRuntimeTest, ut_InitSocTypeFromVersion)
 {
