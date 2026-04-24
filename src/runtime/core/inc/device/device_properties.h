@@ -326,6 +326,7 @@ struct DevProperties final {
     uint32_t maxTaskNumPerStream;
     uint32_t maxTaskNumPerHugeStream;
     uint32_t rtsqReservedTaskNum;
+    uint8_t ioDieNum;
 };
 }
 }

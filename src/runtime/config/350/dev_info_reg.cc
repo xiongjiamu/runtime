@@ -132,8 +132,7 @@ const std::unordered_set<RtOptionalFeatureType> CHIP_DAVID_LITE_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_NOTIFY_RESET,
     RtOptionalFeatureType::RT_FEATURE_STREAM_EXTENSION,
     RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE,
-    RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ,
-    RtOptionalFeatureType::RT_FEATURE_DEVICE_1U1D
+    RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ
 };
 
 REGISTER_CHIP_FEATURE_SET(CHIP_DV100_LITE, CHIP_DAVID_LITE_FEATURE);
@@ -207,8 +206,8 @@ static const DevProperties CHIP_DAVID_LITE_PROPERTIES = {
     .mc2FeatureFlag = TS_FEATURE_MC2_RTS_SUPPORT_HCCL_PROP,
     .stackPhyBase = RT_SCALAR_BUFFER_SIZE_32K_75,
     .maxCustomerStackSize = KERNEL_CUSTOM_STACK_SIZE_MAX,
-    .aicNum = RT_DAVID_LITE_AICORE_NUM,
-    .aivNum = RT_DAVID_LITE_AIVECTOR_NUM,
+    .aicNum = RT_DAVID_AICORE_NUM_PER_DIE,
+    .aivNum = RT_DAVID_AIVECTOR_NUM_PER_DIE,
     .ringbufSize = DEVICE_RINGBUFFER_SIZE_ON_95_96,
     .hugeManagedFlag = SVM_HOST_AGENT,
     .memAllocPctraceFlag = MEM_SVM_HUGE,
@@ -279,7 +278,7 @@ static const DevProperties CHIP_DAVID_LITE_PROPERTIES = {
     .eventPoolSize = 0U,
     .rtsqShamt = 0x7FFU,
     .supportCreateTaskRes = SupportCreateTaskRes::CREATE_TASK_RES_SUPPORT_WITH_OFFLINE,
-    .aicNumForCoreStack = RT_DAVID_LITE_AICORE_NUM,
+    .aicNumForCoreStack = RT_DAVID_AICORE_NUM_PER_DIE,
     .engineWaitCompletionTImeout = 0UL,
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
     .hostAtomicCapabilities = GetDavidAtomicCaps(),
@@ -300,6 +299,7 @@ static const DevProperties CHIP_DAVID_LITE_PROPERTIES = {
     .maxTaskNumPerStream = 2014U,
     .maxTaskNumPerHugeStream = 0U,
     .rtsqReservedTaskNum = 35U,
+    .ioDieNum = 0,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_DV100_LITE, CHIP_DAVID_LITE_PROPERTIES);

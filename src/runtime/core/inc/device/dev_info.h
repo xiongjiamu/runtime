@@ -19,6 +19,7 @@ struct RtIniAttributes {
     uint32_t normalStreamDepth = 0U; // ini SoCInfo.normal_stream_depth
     uint32_t hugeStreamNum = 0U;     // ini SoCInfo.huge_stream_num
     uint32_t hugeStreamDepth = 0U;   // ini SoCInfo.huge_stream_depth
+    uint8_t ioDieNum = 0U; // ini SoCInfo.io_die_num
 };
 
 struct DevProperties;
