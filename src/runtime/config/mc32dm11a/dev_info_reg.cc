@@ -214,6 +214,7 @@ static const DevProperties CHIP_MC32DM11A_PROPERTIES = {
     .maxTaskNumPerStream = 4054U,
     .maxTaskNumPerHugeStream = 0U,
     .rtsqReservedTaskNum = 35U,
+    .ioDieNum = 0,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_MC32DM11A, CHIP_MC32DM11A_PROPERTIES);

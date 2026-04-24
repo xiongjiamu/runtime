@@ -291,6 +291,7 @@ static const DevProperties CHIP_CLOUD_V2_PROPERTIES = {
     .maxTaskNumPerStream = 2013U,
     .maxTaskNumPerHugeStream = 0U,
     .rtsqReservedTaskNum = 35U,
+    .ioDieNum = 0,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_910_B_93, CHIP_CLOUD_V2_PROPERTIES);

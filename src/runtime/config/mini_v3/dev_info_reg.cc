@@ -197,6 +197,7 @@ static const DevProperties CHIP_MINI_V3_PROPERTIES = {
     .maxTaskNumPerStream = 2010U,
     .maxTaskNumPerHugeStream = 0U,
     .rtsqReservedTaskNum = 38U,
+    .ioDieNum = 0,
 };
 REGISTER_DEV_PROPERTIES(CHIP_MINI_V3, CHIP_MINI_V3_PROPERTIES);
 }

@@ -216,6 +216,7 @@ static const DevProperties CHIP_DC_PROPERTIES = {
     .maxTaskNumPerStream = 2042U,
     .maxTaskNumPerHugeStream = 0U,
     .rtsqReservedTaskNum = 6U,
+    .ioDieNum = 0,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_DC, CHIP_DC_PROPERTIES);

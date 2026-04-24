@@ -176,6 +176,7 @@ static const DevProperties CHIP_5612_PROPERTIES = {
     .maxTaskNumPerStream = 2010U,
     .maxTaskNumPerHugeStream = 0U,
     .rtsqReservedTaskNum = 38U,
+    .ioDieNum = 0,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_ASCEND_031, CHIP_5612_PROPERTIES);
