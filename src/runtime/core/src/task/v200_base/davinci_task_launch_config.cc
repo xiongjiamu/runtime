@@ -84,13 +84,15 @@ static rtError_t CheckLaunchCfg(const LaunchTaskCfgInfo_t* const launchTaskCfg)
     }
 
     if ((blockDim == 0) && (groupDim == 0)) {
-        RT_LOG_OUTER_MSG_INVALID_PARAM(blockDim, "a non-zero value");
+        RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1017, "blockDim",
+            "blockDim and groupDim cannot both be zero");
         return RT_ERROR_INVALID_VALUE;
     }
 
     if ((groupDim * groupBlockDim) > UINT16_MAX) {
-        RT_LOG_OUTER_MSG_INVALID_PARAM(groupDim,
-            "product of groupDim and groupBlockDim <= 0xffff (groupBlockDim=" + std::to_string(groupBlockDim) + ")");
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1011,
+            std::to_string(groupDim), "groupDim",
+            "the product of groupDim and groupBlockDim must not exceed 65535 (groupBlockDim=" + std::to_string(groupBlockDim) + ")");
         return RT_ERROR_INVALID_VALUE;
     }
 
