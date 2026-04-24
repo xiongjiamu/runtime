@@ -14,6 +14,7 @@
 #include <condition_variable>
 #include <chrono>
 #include <mutex>
+#include <google/protobuf/message.h>
 #include "file.h"
 #include "osal.h"
 #include "queue/bound_queue.h"

@@ -7,6 +7,13 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
+protobuf_generate(profiler_proto
+    CppPath
+    HeaderPath
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../proto/profiler.proto
+    TARGET
+)
+
 set(hdcCpp
     ../../profhal/adx/stub/adx_prof_api.cpp
     ../../profhal/adx/wrapper/hdc_api.cpp
@@ -51,6 +58,7 @@ set(msprofCpp
     ../../depend/stub/error_manager/msprof_error_manager_stub.cpp
     ../../driver/devmgmt/ai_drv_dev_api.cpp
     ../../driver/devmgmt/ai_drv_dev_api_closed.cpp
+    ../../message/codec.cpp
     ../../common/json/json.cpp
     ../../streamio/client/src/sender.cpp
     ../../transport/hdc/hdc_transport.cpp
@@ -128,6 +136,7 @@ target_include_directories(ascend_devprof PRIVATE
     ../../streamio/common/include
     ../../driver/inc
     ${CMAKE_CURRENT_SOURCE_DIR}/../
+    ${CMAKE_BINARY_DIR}/proto/profiler_proto
 )
 
 target_compile_options(ascend_devprof PRIVATE
@@ -160,8 +169,11 @@ target_link_libraries(ascend_devprof PRIVATE
     unified_dlog
     mmpa
     ascend_hal
+    ascend_protobuf_static
     $<$<STREQUAL:${TARGET_SYSTEM_NAME},Android>:log>
 )
+
+add_dependencies(ascend_devprof profiler_proto)
 
 else()
 

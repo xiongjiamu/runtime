@@ -14,9 +14,11 @@
 #include "data_dumper.h"
 #include "receive_data.h"
 #include "rpc_data_handle.h"
+#include "proto/profiler.pb.h"
 
 namespace Msprof {
 namespace Engine {
+using namespace analysis::dvvp::proto;
 class RpcDumper : public DataDumper {
 public:
     /**
@@ -68,7 +70,10 @@ private:
     * @param [in] message: the user data to be send to remote host
     * @return : success return PROFILING_SUCCESS, failed return PROFIING_FAILED
     */
+    int32_t Dump(std::vector<SHARED_PTR_ALIA<FileChunkReq>> &messages);
     int32_t Dump(std::vector<SHARED_PTR_ALIA<ProfileFileChunk>> &message) override;
+    int32_t DumpData(std::vector<ReporterDataChunk> &message, SHARED_PTR_ALIA<FileChunkReq> fileChunk);
+    void RunDefaultProfileData(const std::vector<SHARED_PTR_ALIA<FileChunkReq>>& fileChunks) const;
     void DoReportRun() override;
     void TimedTask() override;
     int32_t GetNameAndId(const std::string &module);
