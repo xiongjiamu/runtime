@@ -498,7 +498,8 @@ rtError_t rtsLaunchCmoAddrTask(rtCmoDesc_t cmoDesc, rtStream_t stm, rtCmoOpCode 
 
     DevProperties properties;
     auto error = GET_DEV_PROPERTIES(Runtime::Instance()->GetChipType(), properties);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "GetDevProperties failed, chip type=%d.", rtInstance->GetChipType());
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "GetDevProperties failed, chip type=%d.",
+        Runtime::Instance()->GetChipType());
     const uint64_t sizeMax = properties.cmoDDRStructInfoSize;
 
     return rtCmoAddrTaskLaunch(cmoDesc, sizeMax, cmoOpCode, stm, 0U);
