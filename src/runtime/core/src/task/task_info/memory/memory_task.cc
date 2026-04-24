@@ -311,7 +311,7 @@ rtError_t MemcpyAsyncTaskCommonInit(TaskInfo * const taskInfo)
     if (memcpyAsyncTaskInfo->guardMemVec == nullptr) {
         memcpyAsyncTaskInfo->guardMemVec = new (std::nothrow) std::vector<std::shared_ptr<void>>();
         COND_RETURN_AND_MSG_OUTER(memcpyAsyncTaskInfo->guardMemVec == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-            ErrorCode::EE1013, std::to_string(std::vector<std::shared_ptr<void>>));
+            ErrorCode::EE1013, std::to_string(sizeof(std::vector<std::shared_ptr<void>>)));
         taskInfo->needPostProc = true;
     }
     return RT_ERROR_NONE;
@@ -579,9 +579,11 @@ rtError_t ConvertAsyncDma(TaskInfo * const taskInfo, TaskInfo * const updateTask
         if (output.wqeLen != 0) {
             const errno_t ret = memcpy_s(memcpyAsyncTaskInfo->ubDma.wqe.data(), sizeof(rtDavidSqe_t),
                 output.wqe, static_cast<size_t>(output.wqeLen));
-            RT_LOG_INNER_MSG(ret != EOK, "Failed to call memcpy_s to copy output.wqe, src=%p, dest=%p,"
-                " dest_max=%zu, count=%zu, retCode=%#x.", output.wqe, memcpyAsyncTaskInfo->ubDma.wqe.data(),
-                sizeof(rtDavidSqe_t), static_cast<size_t>(output.wqeLen), ret);
+            if (ret != EOK) {
+                RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call memcpy_s to copy output.wqe, src=%p, dest=%p,"
+                    " dest_max=%zu, count=%zu, retCode=%#x.", output.wqe, memcpyAsyncTaskInfo->ubDma.wqe.data(),
+                    sizeof(rtDavidSqe_t), static_cast<size_t>(output.wqeLen), ret);
+            }
         }
     } else {
          memcpyAsyncTaskInfo->dmaAddr = output.dmaAddr;
