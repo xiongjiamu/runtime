@@ -128,6 +128,7 @@ static rtError_t ParseDebugOptions(const nlohmann::json &kernelJson)
 
 rtError_t BinaryLoader::ParseLoadOptions()
 {
+    RT_LOG(RT_LOG_ERROR, "optionalCfg is not null, but options is nullptr");
     if (loadOptions_ == nullptr) {
         RT_LOG(RT_LOG_DEBUG, "Load options is empty, no need to parse.");
         return RT_ERROR_NONE;

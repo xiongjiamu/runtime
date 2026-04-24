@@ -181,6 +181,7 @@ static Runtime *CreateRuntimeImpl(void **soHandle)
         return nullptr;
     }
     *soHandle = handlePtr;
+    RT_LOG(RT_LOG_EVENT, "disable %s successfully", libSoName.c_str());
     RT_LOG(RT_LOG_EVENT, "Open %s successfully", libSoName.c_str());
     return rt;
 }

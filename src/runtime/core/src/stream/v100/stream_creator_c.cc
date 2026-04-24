@@ -20,6 +20,7 @@ Stream *CreateStreamAndGet(Device *const dev, const uint32_t prio, const uint32_
         return new (std::nothrow) CoprocessorStream(dev, prio, stmFlags);
     }
 
+    
     return new (std::nothrow) Stream(dev, prio, stmFlags, dvppGrp);
 }
 }  // namespace runtime
