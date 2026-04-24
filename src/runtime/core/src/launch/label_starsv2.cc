@@ -65,7 +65,7 @@ rtError_t CondLabelSet(Label* const lbl, Stream* const stm)
     COND_RETURN_ERROR_MSG_INNER(
         (lbl->Stream_() != nullptr) && (lbl->Stream_() != stm), RT_ERROR_LABEL_STREAM,
         "Set label failed, label stream not same with create stream!");
-    COND_RETURN_ERROR_MSG_INNER(lbl->SetFlag_(), RT_ERROR_LABEL_SET, "Set label failed, label already set!");
+    COND_RETURN_ERROR_MSG_INNER(lbl->SetFlag_(), RT_ERROR_LABEL_SET, "Set label failed, label already set.");
     COND_RETURN_ERROR_MSG_INNER(
         (lbl->DevDstAddr_() == nullptr), RT_ERROR_LABEL_PHY_ADDR_NULL,
         "Need call rtLabelListCpy api before set label task.");
