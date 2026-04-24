@@ -63,6 +63,9 @@
 
 namespace cce {
 namespace runtime {
+TIMESTAMP_EXTERN(Context_MemWaitValue_AllocTask);
+TIMESTAMP_EXTERN(Context_MemWaitValue_TaskInit);
+TIMESTAMP_EXTERN(Context_MemWaitValue_SubmitTask);
 namespace {
 constexpr uint64_t DEBUG_DEVMEM_LEN = 4096U;
 constexpr uint64_t L0A_SIZE = 65536; // 同L0B_SIZE
@@ -4091,17 +4094,23 @@ rtError_t Context::MemWaitValue(const void * const devAddr, const uint64_t value
     rtError_t errorReason;
 
     TaskInfo taskSubmit = {};
+    TIMESTAMP_BEGIN(Context_MemWaitValue_AllocTask);
     TaskInfo *rtMemWaitValueTask = stm->AllocTask(&taskSubmit, TS_TASK_TYPE_MEM_WAIT_VALUE, errorReason, MEM_WAIT_SQE_NUM);
+    TIMESTAMP_END(Context_MemWaitValue_AllocTask);
     NULL_PTR_RETURN(rtMemWaitValueTask, errorReason);
 
     rtMemWaitValueTask->typeName = "MEM_WAIT_VALUE";
     rtMemWaitValueTask->type = TS_TASK_TYPE_MEM_WAIT_VALUE;
+    TIMESTAMP_BEGIN(Context_MemWaitValue_TaskInit);
     rtError_t error = MemWaitValueTaskInit(rtMemWaitValueTask, devAddr, value, flag);
+    TIMESTAMP_END(Context_MemWaitValue_TaskInit);
     MemWaitValueTaskInfo *memWaitValueTask = &rtMemWaitValueTask->u.memWaitValueTask;
     ERROR_GOTO(error, ERROR_RECYCLE, "mem wait value init failed, stream_id=%d, task_id=%hu, retCode=%#x.",
         streamId, rtMemWaitValueTask->id, static_cast<uint32_t>(error));
     memWaitValueTask->awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_64BIT;
+    TIMESTAMP_BEGIN(Context_MemWaitValue_SubmitTask);
     error = device_->SubmitTask(rtMemWaitValueTask, taskGenCallback_);
+    TIMESTAMP_END(Context_MemWaitValue_SubmitTask);
     ERROR_GOTO(error, ERROR_RECYCLE, "mem wait value task submit failed, retCode=%#x", static_cast<uint32_t>(error));
 
     GET_THREAD_TASKID_AND_STREAMID(rtMemWaitValueTask, stm->AllocTaskStreamId());
