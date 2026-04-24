@@ -116,7 +116,6 @@ void PrintErrorInfoForStarsCommonTask(TaskInfo* taskInfo, const uint32_t devId)
         errModule = ERR_MODULE_FE;
         PrintDsaErrorInfoForStarsCommonTask(taskInfo);
     }
-    // 2.内部错误修改错误信息 已修改： 待修改打屏信息
     STREAM_REPORT_ERR_MSG(reportStream, errModule, "Task execution failed, device_id=%u, stream_id=%d, %s=%hu,"
         "flip_num=%hu, task_type=%d(%s).", devId, streamId, TaskIdDesc(), taskInfo->id, taskInfo->flipNum,
         static_cast<int32_t>(taskInfo->type), taskInfo->typeName);

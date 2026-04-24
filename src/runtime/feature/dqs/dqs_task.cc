@@ -47,7 +47,6 @@ static rtError_t InitFuncCallParaForDqsEnqueueTask(TaskInfo* taskInfo, RtStarsDq
     StreamWithDqs *stm = dynamic_cast<StreamWithDqs *>(taskInfo->stream);
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     stars_dqs_ctrl_space_t *ctrlSpacePtr = stm->GetDqsCtrlSpace();
-    // 8.新增内部错误 已修改：第一现场，可以打屏
     COND_RETURN_ERROR_MSG_INNER((ctrlSpacePtr == nullptr), RT_ERROR_INVALID_VALUE,
         "InitFuncCallParaForDqsEnqueueTask failed because ctrlSpacePtr cannot be a NULL pointer.");
 
@@ -709,7 +708,6 @@ rtError_t DqsEnqueueTaskInit(TaskInfo *taskInfo, const Stream * const stream, co
     InitDqsCommonTaskInfo(dqsEnqueueTask, sizeof(RtStarsDqsEnqueueFc), stream->GetSqId());
 
     const rtError_t error = PrepareSqeInfoForDqsEnqueueTask(taskInfo);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息
     ERROR_RETURN_MSG_INNER(error, "Failed to init DqsEnqueueTask, retCode=%#x.", static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
@@ -724,7 +722,6 @@ static rtError_t DqsSingleDequeueTaskInit(TaskInfo *taskInfo, const Stream * con
     InitDqsCommonTaskInfo(dqsDequeueTask, sizeof(RtStarsDqsDequeueFc), stream->GetSqId());
 
     const rtError_t error = PrepareSqeInfoForDqsDequeueTask(taskInfo);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息：同上
     ERROR_RETURN_MSG_INNER(error, "Failed to init DqsDequeueTask, retCode=%#x.", static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
@@ -739,7 +736,6 @@ static rtError_t DqsBatchDequeueTaskInit(TaskInfo *taskInfo, const Stream * cons
     InitDqsCommonTaskInfo(dqsBatchDequeueTask, sizeof(RtStarsDqsBatchDequeueFc), stream->GetSqId());
 
     const rtError_t error = PrepareSqeInfoForDqsBatchDequeueTask(taskInfo);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息：同上
     ERROR_RETURN_MSG_INNER(error, "Failed to init BatchDequeueTask, retCode=%#x.", static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
@@ -770,7 +766,6 @@ rtError_t DqsZeroCopyTaskInit(TaskInfo *taskInfo, const Stream * const stream, c
     // 需要区分IN & OUT
     taskInfo->u.dqsZeroCopyTask.copyType = cfg->zeroCopyCfg->copyType;
     const rtError_t error = PrepareSqeInfoForDqsZeroCopyTask(taskInfo, cfg);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息：同上
     ERROR_RETURN_MSG_INNER(error, "Failed to init DqsZeroCopyTask, retCode=%#x.", static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
@@ -783,11 +778,9 @@ void DqsZeroCopyTaskUnInit(TaskInfo * const taskInfo)
 void PrintErrorInfoForDqsZeroCopyTask(TaskInfo* taskInfo, const uint32_t devId)
 {
     StreamWithDqs *streamWithDqs = dynamic_cast<StreamWithDqs *>(taskInfo->stream);
-    // 1.保持现状 防御
     COND_RETURN_VOID(streamWithDqs == nullptr, "streamWithDqs is nullptr");
 
     stars_dqs_ctrl_space_t *ctrlSpace = streamWithDqs->GetDqsCtrlSpace();
-    // 8.新增内部错误 已修改
     if (ctrlSpace == nullptr) {
         RT_LOG_INNER_MSG(RT_LOG_ERROR,
             "PrintErrorInfoForDqsZeroCopyTask failed because ctrlSpacePtr cannot be a NULL pointer, device_id=%u, stream_id=%d.",
@@ -806,7 +799,6 @@ rtError_t DqsMbufFreeTaskInit(TaskInfo *taskInfo, const Stream * const stream, c
     InitDqsCommonTaskInfo(&(taskInfo->u.dqsMbufFreeTask), sizeof(RtStarsDqsMbufFreeFc), stream->GetSqId());
 
     error = PrepareSqeInfoForDqsMbufFreeTask(taskInfo);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息：同上
     ERROR_RETURN_MSG_INNER(error, "Failed to init DqsMbufFreeTask, retCode=%#x.", static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
@@ -850,11 +842,9 @@ void DqsInterChipPreProcTaskUnInit(TaskInfo * const taskInfo)
 void PrintErrorInfoForDqsInterChipPreProcTask(TaskInfo* taskInfo, const uint32_t devId)
 {
     StreamWithDqs *streamWithDqs = dynamic_cast<StreamWithDqs *>(taskInfo->stream);
-    // 1.保持现状 防御
     COND_RETURN_VOID(streamWithDqs == nullptr, "streamWithDqs is nullptr");
 
     stars_dqs_inter_chip_space_t *interChipSpace = streamWithDqs->GetDqsInterChipSpace();
-    // 8.新增内部错误 已修改
     if (interChipSpace == nullptr) {
         RT_LOG_INNER_MSG(RT_LOG_ERROR,
             "PrintErrorInfoForDqsInterChipPreProcTask failed because interChipSpace cannot be a NULL pointer, device_id=%u, stream_id=%d.",
@@ -867,12 +857,10 @@ rtError_t DqsInterChipMemcpyTaskInit(TaskInfo *taskInfo, const uint32_t groupIdx
 {
     void *memcpyAddrInfo = nullptr;
     rtError_t error = PrepareSqeInfoForDqsInterChipMemcpyTask(taskInfo, memcpyAddrInfo, groupIdx, type);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息
     ERROR_RETURN_MSG_INNER(error, "Failed to prepare the SQE information for the DQS inter-chip memory copy task, "
         "groupIdx=%u, type=%u, retCode=%#x", groupIdx, static_cast<uint32_t>(type), static_cast<uint32_t>(error));
 
     error = MemcpyAsyncTaskInitV1(taskInfo, memcpyAddrInfo, 0ULL);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息：xxx初始化失败
     ERROR_RETURN_MSG_INNER(error, "Failed to initialize DQS inter-chip memory copy task, groupIdx=%u, type=%u, retCode=%#x",
         groupIdx, static_cast<uint32_t>(type), static_cast<uint32_t>(error));
 
@@ -1324,7 +1312,6 @@ rtError_t DqsFrameAlignTaskInit(TaskInfo *taskInfo, const Stream * const stream,
     InitDqsCommonTaskInfo(dqsFrameAlignTask, sizeof(RtStarsDqsFrameAlignFc), stream->GetSqId());
 
     const rtError_t error = PrepareSqeInfoForDqsFrameAlignTask(taskInfo);
-    // 2.内部错误修改错误信息 已修改：修改打屏信息：xxx初始化失败
     ERROR_RETURN_MSG_INNER(error, "Failed to init for FrameAlignTask, retCode=%#x.", static_cast<uint32_t>(error));
 
     return RT_ERROR_NONE;
