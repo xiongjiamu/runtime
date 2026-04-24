@@ -170,7 +170,7 @@ rtError_t CheckCaptureModelForUpdate(const Stream* stm) {
             RT_LOG_INNER_MSG(RT_LOG_ERROR,
                 "The ACL graph model %u bound to the current stream %d does not meet the update condition. "
                 "All ACL graph models in the running or capture state cannot be updated, capture_model_status=%d.",
-                captureModel->Id_(), stm->Id_(), captureModel->GetCaptureModelStatus());
+                captureModel->Id_(), stm->Id_(), static_cast<int>(captureModel->GetCaptureModelStatus()));
             return RT_ERROR_MODEL_UPDATE_FAILED;    
         }
     }

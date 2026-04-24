@@ -1579,7 +1579,7 @@ rtError_t GetBinaryMetaInfo(const rtElfData * const elfData, const uint16_t type
 
         const errno_t ret = memcpy_s(data[i], dataSize[i], metaInfo[i].first, metaInfo[i].second);
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, ELF_FAIL,
-            "Failed to call memcpy_s to copy metaInfo, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d.",
+            "Failed to call memcpy_s to copy metaInfo, dest=%p, dest_max=%zu, src=%p, count=%u, retCode=%d.",
             data[i], dataSize[i], metaInfo[i].first, metaInfo[i].second, ret);
 
         RT_LOG(RT_LOG_INFO, "Get meta info segment, type=%u, size=%zu", type, dataSize[i]);
