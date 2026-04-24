@@ -154,19 +154,19 @@ rtError_t Label::Set(Stream * const stm)
 {
     NULL_PTR_RETURN_MSG(stm->Model_(), RT_ERROR_STREAM_MODEL);
     COND_RETURN_AND_MSG_OUTER((mgrType_ == LABEL_MGR_TYPE_MODEL) && (stm->Model_() != model_),
-        RT_ERROR_LABEL_MODEL, ErrCode::EE1017, "rtLabelSet", "stream",
+        RT_ERROR_LABEL_MODEL, ErrorCode::EE1017, "rtLabelSet", "stream",
         "Model " + std::to_string(stm->Model_().Id_()) + " bound to the stream is inconsistent with model "
         + std::to_string(model_->Id_()) + " to which the label belongs");
-    COND_RETURN_AND_MSG_OUTER((stream_ != nullptr) && (stream_ != stm), RT_ERROR_LABEL_STREAM, ErrCode::EE1017,
+    COND_RETURN_AND_MSG_OUTER((stream_ != nullptr) && (stream_ != stm), RT_ERROR_LABEL_STREAM, ErrorCode::EE1017,
         "rtLabelSet", "stream", "The current stream " + std::to_string(stm->Id_()) +
         " is inconsistent with the stream " + std::to_string(stream_->Id_()) + " associated with the label");
-    COND_RETURN_AND_MSG_OUTER(setFlag_, RT_ERROR_LABEL_SET, ErrCode::EE1018,
+    COND_RETURN_AND_MSG_OUTER(setFlag_, RT_ERROR_LABEL_SET, ErrorCode::EE1018,
         "rtsLabelSet", "The label cannot be set repeatedly");
 
     Device * const dev = context_->Device_();
     COND_RETURN_AND_MSG_OUTER(((devDstAddr_ == nullptr) &&
         (dev->GetTschVersion() >= static_cast<uint32_t>(TS_VERSION_MORE_LABEL))),
-        RT_ERROR_LABEL_PHY_ADDR_NULL, ErrCode::EE1018,
+        RT_ERROR_LABEL_PHY_ADDR_NULL, ErrorCode::EE1018,
         "aclrtSetLabel", "Before setting the label using aclrtSetLabel, you need to call aclrtCreateLabelList to create a label list");
 
     TaskInfo submitTask = {};
