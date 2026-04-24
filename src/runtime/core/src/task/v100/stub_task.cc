@@ -12,7 +12,7 @@
 #include "task.hpp"
 #include "profiler.hpp"
 #include "stream_factory.hpp"
-#include "task_info_v100.h"
+#include "notify_record_task.h"
 
 namespace cce {
 namespace runtime {

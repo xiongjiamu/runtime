@@ -294,24 +294,21 @@ TEST_F(BqsMsprofManagerSTest, ReportEventPerfSuccess02)
 TEST_F(BqsMsprofManagerSTest, MsprofFinalizeNullptr)
 {
     GlobalMockObject::verify();
-    MOCKER(dlopen).stubs().will(returnValue(static_cast<void *>(nullptr)));
-    BqsMsprofApiAdapter apiAdapter;
+    BqsMsprofApiAdapter apiAdapter("libaaaaa.so");
     EXPECT_EQ(apiAdapter.MsprofFinalize(), ProfStatus::PROF_MSPROF_API_NULLPTR);
 }
 
 TEST_F(BqsMsprofManagerSTest, MsprofRegTypeInfoNullptr)
 {
     GlobalMockObject::verify();
-    MOCKER(dlopen).stubs().will(returnValue(static_cast<void *>(nullptr)));
-    BqsMsprofApiAdapter apiAdapter;
+    BqsMsprofApiAdapter apiAdapter("libaaaaa.so");
     EXPECT_EQ(apiAdapter.MsprofRegTypeInfo(0, 0, "typename"), ProfStatus::PROF_MSPROF_API_NULLPTR);
 }
 
 TEST_F(BqsMsprofManagerSTest, MsprofRegisterCallbackNullptr)
 {
     GlobalMockObject::verify();
-    MOCKER(dlopen).stubs().will(returnValue(static_cast<void *>(nullptr)));
-    BqsMsprofApiAdapter apiAdapter;
+    BqsMsprofApiAdapter apiAdapter("libaaaaa.so");
     EXPECT_EQ(apiAdapter.MsprofRegisterCallback(0, reinterpret_cast<ProfCommandHandle>(123)),
               ProfStatus::PROF_MSPROF_API_NULLPTR);
 }
@@ -319,23 +316,20 @@ TEST_F(BqsMsprofManagerSTest, MsprofRegisterCallbackNullptr)
 TEST_F(BqsMsprofManagerSTest, MsprofReportApiNullptr)
 {
     GlobalMockObject::verify();
-    MOCKER(dlopen).stubs().will(returnValue(static_cast<void *>(nullptr)));
-    BqsMsprofApiAdapter apiAdapter;
+    BqsMsprofApiAdapter apiAdapter("libaaaaa.so");
     EXPECT_EQ(apiAdapter.MsprofReportApi(0, nullptr), ProfStatus::PROF_MSPROF_API_NULLPTR);
 }
 
 TEST_F(BqsMsprofManagerSTest, MsprofReportEventNullptr)
 {
     GlobalMockObject::verify();
-    MOCKER(dlopen).stubs().will(returnValue(static_cast<void *>(nullptr)));
-    BqsMsprofApiAdapter apiAdapter;
+    BqsMsprofApiAdapter apiAdapter("libaaaaa.so");
     EXPECT_EQ(apiAdapter.MsprofReportEvent(0, nullptr), ProfStatus::PROF_MSPROF_API_NULLPTR);
 }
 
 TEST_F(BqsMsprofManagerSTest, MsprofSysCycleTimeNullptr)
 {
     GlobalMockObject::verify();
-    MOCKER(dlopen).stubs().will(returnValue(static_cast<void *>(nullptr)));
-    BqsMsprofApiAdapter apiAdapter;
+    BqsMsprofApiAdapter apiAdapter("libaaaaa.so");
     EXPECT_EQ(apiAdapter.MsprofSysCycleTime(), 0U);
 }
