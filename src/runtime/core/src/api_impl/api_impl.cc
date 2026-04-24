@@ -3297,6 +3297,16 @@ TIMESTAMP_EXTERN(halResourceIdFree);
 TIMESTAMP_EXTERN(LoadInputOutputArgsHuge);
 TIMESTAMP_EXTERN(TaskResManage_LoadInputOutputArgs);
 TIMESTAMP_EXTERN(rtsValueWait);
+TIMESTAMP_EXTERN(ApiError_MemWaitValue_PtrGetAttributes);
+TIMESTAMP_EXTERN(ApiError_MemWaitValue_Impl);
+TIMESTAMP_EXTERN(ApiImpl_MemWaitValue_CurrentContext);
+TIMESTAMP_EXTERN(ApiImpl_MemWaitValue_CtxMemWaitValue);
+TIMESTAMP_EXTERN(Context_MemWaitValue_AllocTask);
+TIMESTAMP_EXTERN(Context_MemWaitValue_TaskInit);
+TIMESTAMP_EXTERN(Context_MemWaitValue_SubmitTask);
+TIMESTAMP_EXTERN(MemWaitValueTaskInit_AllocFuncCallMem);
+TIMESTAMP_EXTERN(MemWaitValueTaskInit_DevMemAlloc);
+TIMESTAMP_EXTERN(MemWaitValueTaskInit_MemCopySync);
 void ApiImpl::DumpTimeStampPart1() const
 {
     TIMESTAMP_DUMP(rtKernelLaunch);
@@ -3402,6 +3412,16 @@ void ApiImpl::DumpTimeStampPart1() const
     TIMESTAMP_DUMP(rtsMemcpy);
     TIMESTAMP_DUMP(rtsMemcpyBatch);
     TIMESTAMP_DUMP(rtsValueWait);
+    TIMESTAMP_DUMP(ApiError_MemWaitValue_PtrGetAttributes);
+    TIMESTAMP_DUMP(ApiError_MemWaitValue_Impl);
+    TIMESTAMP_DUMP(ApiImpl_MemWaitValue_CurrentContext);
+    TIMESTAMP_DUMP(ApiImpl_MemWaitValue_CtxMemWaitValue);
+    TIMESTAMP_DUMP(Context_MemWaitValue_AllocTask);
+    TIMESTAMP_DUMP(Context_MemWaitValue_TaskInit);
+    TIMESTAMP_DUMP(Context_MemWaitValue_SubmitTask);
+    TIMESTAMP_DUMP(MemWaitValueTaskInit_AllocFuncCallMem);
+    TIMESTAMP_DUMP(MemWaitValueTaskInit_DevMemAlloc);
+    TIMESTAMP_DUMP(MemWaitValueTaskInit_MemCopySync);
     TIMESTAMP_DUMP(MemCopySync_drv);
     TIMESTAMP_DUMP(rtMemcpy2D);
     TIMESTAMP_DUMP(ModuleMemAlloc);
@@ -8472,7 +8492,9 @@ rtError_t ApiImpl::MemWriteValue(const void * const devAddr, const uint64_t valu
 
 rtError_t ApiImpl::MemWaitValue(const void * const devAddr, const uint64_t value, const uint32_t flag, Stream * const stm)
 {
+    TIMESTAMP_BEGIN(ApiImpl_MemWaitValue_CurrentContext);
     Context * const curCtx = CurrentContext();
+    TIMESTAMP_END(ApiImpl_MemWaitValue_CurrentContext);
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
     Stream *curStm = stm;
@@ -8484,7 +8506,10 @@ rtError_t ApiImpl::MemWaitValue(const void * const devAddr, const uint64_t value
     COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "mem wait value failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
 
-    return curCtx->MemWaitValue(devAddr, value, flag, curStm);
+    TIMESTAMP_BEGIN(ApiImpl_MemWaitValue_CtxMemWaitValue);
+    const rtError_t error = curCtx->MemWaitValue(devAddr, value, flag, curStm);
+    TIMESTAMP_END(ApiImpl_MemWaitValue_CtxMemWaitValue);
+    return error;
 }
 
 rtError_t ApiImpl::ModelGetName(Model * const mdl, const uint32_t maxLen, char_t * const mdlName)

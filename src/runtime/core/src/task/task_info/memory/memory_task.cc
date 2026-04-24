@@ -34,6 +34,9 @@ constexpr uint8_t DSA_SQE_UPDATE_OFFSET = 16U;
 
 TIMESTAMP_EXTERN(rtMemcpyAsync_drvDeviceGetTransWay);
 TIMESTAMP_EXTERN(rtMemcpyAsync_drvMemConvertAddr);
+TIMESTAMP_EXTERN(MemWaitValueTaskInit_AllocFuncCallMem);
+TIMESTAMP_EXTERN(MemWaitValueTaskInit_DevMemAlloc);
+TIMESTAMP_EXTERN(MemWaitValueTaskInit_MemCopySync);
 
 #if F_DESC("MemcpyAsyncTask")
 
@@ -1382,20 +1385,26 @@ rtError_t MemWaitValueTaskInit(TaskInfo *taskInfo, const void * const devAddr,
     memWaitValueTask->writeValueAddr = nullptr;
     memWaitValueTask->funCallMemSize2 = 0ULL;
     memWaitValueTask->awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_64BIT;
+    TIMESTAMP_BEGIN(MemWaitValueTaskInit_AllocFuncCallMem);
     rtError_t ret = AllocFuncCallMemForMemWaitTask(taskInfo);
+    TIMESTAMP_END(MemWaitValueTaskInit_AllocFuncCallMem);
     ERROR_RETURN(ret, "Alloc func call svm failed, retCode=%#x.", ret);
 
     Stream * const stream = taskInfo->stream;
     const uint32_t devId = stream->Device_()->Id_();
     void *addr = nullptr;
+    TIMESTAMP_BEGIN(MemWaitValueTaskInit_DevMemAlloc);
     ret = stream->Device_()->Driver_()->DevMemAlloc(&addr, static_cast<uint64_t>(sizeof(uint64_t)), RT_MEMORY_HBM, devId);
+    TIMESTAMP_END(MemWaitValueTaskInit_DevMemAlloc);
     ERROR_PROC_RETURN_MSG_INNER(ret,
         MemWaitTaskUnInit(taskInfo),
         "Alloc mem failed, device_id=%u, retCode=%#x", devId, static_cast<uint32_t>(ret));
 
     uint64_t initValue = 0UL;
+    TIMESTAMP_BEGIN(MemWaitValueTaskInit_MemCopySync);
     (void)stream->Device_()->Driver_()->MemCopySync(addr, sizeof(uint64_t), static_cast<const void *>(&initValue),
                                                     sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);    
+    TIMESTAMP_END(MemWaitValueTaskInit_MemCopySync);
     memWaitValueTask->profDisableStatusAddr = RtPtrToValue(addr);
     return RT_ERROR_NONE;
 }
