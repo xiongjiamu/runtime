@@ -12,18 +12,27 @@
 #include "api_impl.hpp"
 #include "api_impl_mbuf.hpp"
 #include "api_impl_soma.hpp"
+#include "api_impl_event.hpp"
 
 namespace cce {
 namespace runtime {
 
 ApiMbuf *CreateImplMbufAndGet()
 {
+    RT_LOG(RT_LOG_INFO, "ApiImplMbuf:Runtime_alloc_size %zu", sizeof(ApiImplMbuf));
     return new (std::nothrow) ApiImplMbuf();
 }
 
 ApiSoma *CreateImplSomaAndGet()
 {
+    RT_LOG(RT_LOG_INFO, "ApiImplSoma:Runtime_alloc_size %zu", sizeof(ApiImplSoma));
     return new (std::nothrow) ApiImplSoma();
+}
+
+ApiEvent *CreateImplEventAndGet()
+{
+    RT_LOG(RT_LOG_INFO, "ApiImplEvent:Runtime_alloc_size %zu", sizeof(ApiImplEvent));
+    return new (std::nothrow) ApiImplEvent();
 }
 }  // namespace runtime
 }  // namespace cce
