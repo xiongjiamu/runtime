@@ -857,7 +857,7 @@ rtError_t Stream::SetupWithoutBindSq()
 
     ret = memset_s(sqeBuffer_, sqeBufferSize_, 0U, sqeBufferSize_);
     COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_STREAM_NEW,
-        "Failed to call memset_s to set sqeBuffer_, dest=%p, dest_max=%zu, c=0, count=%zu, retCode=%d",
+        "Failed to call memset_s to set sqeBuffer_, dest=%p, dest_max=%u, c=0, count=%u, retCode=%d",
         sqeBuffer_, sqeBufferSize_, sqeBufferSize_, ret);
 
     /* pre alloc sq and cq */
@@ -922,7 +922,7 @@ rtError_t Stream::AllocSqeBufferForAutoSplit()
 
     errno_t ret = memset_s(sqeBuffer_, sqeBufferSize_, 0U, sqeBufferSize_);
     COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_STREAM_NEW,
-        "Failed to call memset_s to set sqeBuffer_, dest=%p, dest_max=%zu, c=0, count=%zu, retCode=%d",
+        "Failed to call memset_s to set sqeBuffer_, dest=%p, dest_max=%u, c=0, count=%u, retCode=%d",
         sqeBuffer_, sqeBufferSize_, sqeBufferSize_, ret);
 
     return RT_ERROR_NONE;
@@ -1059,7 +1059,7 @@ rtError_t Stream::TaskAbortAndQueryStatus(const uint32_t opType)
 
         count = ClockGetTimeIntervalUs(startTime);
         COND_RETURN_ERROR_MSG_INNER((count >= ABORT_STREAM_TIMEOUT), RT_ERROR_WAIT_TIMEOUT,
-            "Abort process timeout, device_id=%u, stream_id=%d, time=%llu us, timeout_threshold=%llu us", 
+            "Abort process timeout, device_id=%u, stream_id=%d, time=%lu us, timeout_threshold=%lu us", 
             device_->Id_(), streamId_, count, ABORT_STREAM_TIMEOUT);
         (void)mmSleep(1U);
     } while (result == TS_ERROR_APP_QUEUE_FULL);
@@ -1082,7 +1082,7 @@ rtError_t Stream::TaskAbortAndQueryStatus(const uint32_t opType)
 
         count = ClockGetTimeIntervalUs(startTime);
         COND_RETURN_ERROR_MSG_INNER((count >= ABORT_STREAM_TIMEOUT), RT_ERROR_WAIT_TIMEOUT,
-            "Abort query timeout, device_id=%u, stream_id=%d, time=%llu us, timeout_threshold=%lu us", 
+            "Abort query timeout, device_id=%u, stream_id=%d, time=%lu us, timeout_threshold=%lu us", 
             device_->Id_(), streamId_, count, ABORT_STREAM_TIMEOUT);
         (void)mmSleep(5U);
     } while (true);
@@ -1819,7 +1819,7 @@ rtError_t Stream::SynchronizeExecutedTask(const uint32_t taskId, const mmTimespe
         error = CheckContextStatus(false);
         COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
         COND_RETURN_ERROR_MSG_INNER((GetStreamStatus() != StreamStatus::NORMAL), RT_ERROR_STREAM_SYNC,
-            "The stream status is %u, device_id=%u, stream_id=%d.", GetStreamStatus(), device_->Id_(), Id_());
+            "The stream status is %u (NORMAL=0, ABNORMAL=1), device_id=%u, stream_id=%d.", static_cast<uint32_t>(GetStreamStatus()), device_->Id_(), Id_());
         if ((IsTaskExcuted(GetExecuteEndTaskId(), taskId)) || (sqHead == GetTaskPosTail())) {
             return RT_ERROR_NONE;
         }
@@ -3417,7 +3417,7 @@ rtError_t Stream::UpdateAllPersistentTask()
     COND_RETURN_ERROR(!sqeBufferBackup, RT_ERROR_STREAM_NEW, "New sqeBufferBackup failed, size=%u", sqeBufferSize_);
     ret = memset_s(sqeBufferBackup.get(), sqeBufferSize_, 0U, sqeBufferSize_);
     COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_STREAM_NEW,
-        "Failed to call memset_s to set sqeBufferBackup, dest=%p, dest_max=%zu, c=0, count=%u, retCode=%d",
+        "Failed to call memset_s to set sqeBufferBackup, dest=%p, dest_max=%u, c=0, count=%u, retCode=%d",
         sqeBufferBackup.get(), sqeBufferSize_, sqeBufferSize_, ret);
 
     uint32_t totalSendSqeNum = 0U;
