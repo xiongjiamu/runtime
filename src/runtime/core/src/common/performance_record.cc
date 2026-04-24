@@ -42,6 +42,7 @@ TIMESTAMP_DEFINE(rtsMemcpy);
 TIMESTAMP_DEFINE(rtsMemcpyBatch);
 TIMESTAMP_DEFINE(rtsMemcpyBatchAsync);
 TIMESTAMP_DEFINE(rtsMemcpyAsync);
+TIMESTAMP_DEFINE(rtsValueWait);
 TIMESTAMP_DEFINE(rtsSetMemcpyDesc);
 TIMESTAMP_DEFINE(rtsMemcpyAsyncWithDesc);
 TIMESTAMP_DEFINE(rtMemAlloc);
