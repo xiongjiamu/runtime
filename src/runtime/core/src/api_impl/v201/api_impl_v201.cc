@@ -21,5 +21,12 @@ rtError_t ApiImplV201::LaunchDqsTask(Stream * const stm, const rtDqsTaskCfg_t * 
     return DqsLaunchTask(stm, taskCfg);    
 }
 
+rtError_t ApiImplV201::CCULaunch(rtCcuTaskInfo_t *taskInfo,  Stream * const stm)
+{
+    UNUSED(taskInfo);
+    UNUSED(stm);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 }
 }
