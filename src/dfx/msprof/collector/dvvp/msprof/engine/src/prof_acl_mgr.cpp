@@ -300,12 +300,15 @@ static void SigintWatcherThread()
     if (profAclMgrObjPtr != NULL) {
         (void)profAclMgrObjPtr->MsprofFinalizeHandle();
     }
+    signal(signum, SIG_DFL);
+    raise(signum);
+    /*
     if (oldSigHandler == SIG_DFL) {
         signal(signum, SIG_DFL);
         raise(signum);
     } else if (oldSigHandler != nullptr && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
         oldSigHandler(signum);
-    }
+    } */
     MSPROF_LOGI("SigintWatcherThread exited");
 }
 
@@ -362,7 +365,7 @@ static void RegisterSiganlHandler(ProfAclMgr* ptr)
 int32_t ProfAclMgr::Init()
 {
     MSPROF_LOGI("ProfAclMgr Init.");
-    //RegisterSiganlHandler(this);
+    RegisterSiganlHandler(this);
     if (isReady_) {
         return PROFILING_SUCCESS;
     }
@@ -379,7 +382,7 @@ int32_t ProfAclMgr::Init()
 
 int32_t ProfAclMgr::UnInit()
 {
-    //UnregisterSigalHandler();
+    UnregisterSigalHandler();
     params_ = nullptr;
     devTasks_.clear();
     isReady_ = false;
