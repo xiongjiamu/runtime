@@ -418,6 +418,7 @@ void SetSymbolAddress(const char_t *stringTab, const Elf_Internal_Sym * const ps
             Elf_Internal_Shdr *internalShdr = elfData->section_headers + internalSym->st_shndx;
             RT_LOG(RT_LOG_DEBUG, "st_name=%s, st_value=%llu, size=%llu, idx=%u",
                 stringTab + internalSym->st_name, internalSym->st_value, internalSym->st_size, internalSym->st_shndx);
+            elfData->globalSymbolMap[symbol] = {internalSym->st_value, internalSym->st_size};
             uint64_t *addr = RtPtrToPtr<uint64_t *>(src + internalSym->st_value + internalShdr->sh_offset - internalShdr->sh_addr);
             if (((elfData->ascendMetaFlag & KERNEL_PRINT_FIFO_ADDR_BIT) != 0) && (symbol ==  "g_sysPrintFifoSpace")) {
                 // 维侧空间地址

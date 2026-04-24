@@ -202,6 +202,21 @@ aclError aclrtBinaryGetFunctionByEntryImpl(aclrtBinHandle binHandle, uint64_t fu
     return ACL_SUCCESS;
 }
 
+aclError aclrtBinaryGetGlobalImpl(aclrtBinHandle binHandle, const char *name, void **dptr, size_t *size)
+{
+    ACL_LOG_INFO("start to execute aclrtBinaryGetGlobal");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(binHandle);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(name);
+
+    const auto rtErr = rtBinaryGetGlobal(binHandle, name, dptr, size);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("Binary get global Failed, runtime result = %d", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    ACL_LOG_INFO("execute aclrtBinaryGetGlobal success, name=%s", name);
+    return ACL_SUCCESS;
+}
+
 aclError aclrtGetFunctionAddrImpl(aclrtFuncHandle funcHandle, void **aicAddr, void **aivAddr)
 {
     ACL_LOG_INFO("start to execute aclrtGetFunctionAddr");
