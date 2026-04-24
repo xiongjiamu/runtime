@@ -557,7 +557,7 @@
       "errClass": "RTS Errors",
       "errTitle": "Invalid_Argument",
       "ErrCode": "EE1020",
-      "ErrMessage": "%s failed. Reason: 标准函数%s 失败，[Errno %s] %s. %s",
+      "ErrMessage": "%s failed. Reason: standard function %s failed, [Errno %s] %s. %s",
       "Arglist": "func1, func2, ret_code, reason, extend_info",
       "suggestion": {
         "Possible Cause": "N/A",
