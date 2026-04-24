@@ -552,6 +552,18 @@ RTS_API rtError_t rtsLaunchHostFunc(rtStream_t stm, const rtCallback_t callBackF
  */
 RTS_API rtError_t rtsBinaryGetDevAddress(const rtBinHandle binHandle, void **bin, uint32_t *binSize);
 
+/**
+ * @ingroup rts_kernel
+ * @brief Get global symbol address and size from binary.
+ * @param [in] binHandle    bin handle
+ * @param [in] name         global symbol name
+ * @param [out] dptr        global symbol device address (can be nullptr)
+ * @param [out] size        global symbol size (can be nullptr)
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_GLOBAL_SYMBOL_NOT_FOUND if symbol not found
+ */
+RTS_API rtError_t rtBinaryGetGlobal(const rtBinHandle binHandle, const char *name, void **dptr, size_t *size);
+
 #if defined(__cplusplus)
 }
 #endif

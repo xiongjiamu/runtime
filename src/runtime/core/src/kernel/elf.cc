@@ -417,9 +417,12 @@ void SetSymbolAddress(const char_t *stringTab, const Elf_Internal_Sym * const ps
             (void)symbol.assign(stringTab + internalSym->st_name);
             char_t *src = elfData->obj_ptr_origin;
             Elf_Internal_Shdr *internalShdr = elfData->section_headers + internalSym->st_shndx;
-            RT_LOG(RT_LOG_DEBUG, "st_name=%s, st_value=%llu, size=%llu, idx=%u",
-                stringTab + internalSym->st_name, internalSym->st_value, internalSym->st_size, internalSym->st_shndx);
             uint64_t *addr = RtPtrToPtr<uint64_t *>(src + internalSym->st_value + internalShdr->sh_offset - internalShdr->sh_addr);
+            uint64_t offsetInCopiedContent = reinterpret_cast<uintptr_t>(addr) - reinterpret_cast<uintptr_t>(src) - elfData->text_offset;
+            RT_LOG(RT_LOG_DEBUG, "STT_OBJECT symbol=%s, offset_in_copied=%llu, size=%llu, st_value=%llu, sh_offset=%llu, sh_addr=%llu, text_offset=%llu",
+                symbol.c_str(), offsetInCopiedContent, internalSym->st_size, internalSym->st_value,
+                internalShdr->sh_offset, internalShdr->sh_addr, elfData->text_offset);
+            elfData->globalSymbolMap[symbol] = {offsetInCopiedContent, internalSym->st_size};
             if (((elfData->ascendMetaFlag & KERNEL_PRINT_FIFO_ADDR_BIT) != 0) && (symbol ==  "g_sysPrintFifoSpace")) {
                 // 维侧空间地址
                 elfData->symbolAddr.g_sysPrintFifoSpace = addr;
