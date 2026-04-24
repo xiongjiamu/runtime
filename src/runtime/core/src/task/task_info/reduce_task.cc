@@ -37,7 +37,6 @@ rtError_t ReduceAsyncV2TaskInit(TaskInfo* const taskInfo, uint32_t cpyType, cons
     reduceAsyncV2TaskInfo->overflowAddr = overflowAddr;
     if (reduceAsyncV2TaskInfo->guardMemVec == nullptr) {
         reduceAsyncV2TaskInfo->guardMemVec = new (std::nothrow) std::vector<std::shared_ptr<void>>();
-        // 10.new/malloc 已修改：new失败统一打屏外部错误
         COND_RETURN_AND_MSG_OUTER(reduceAsyncV2TaskInfo->guardMemVec == nullptr, RT_ERROR_MEMORY_ALLOCATION,
             ErrorCode::EE1013, std::to_string(sizeof(std::vector<std::shared_ptr<void>>)));
     }
@@ -101,11 +100,9 @@ void PrintErrorInfoForReduceAsyncV2Task(TaskInfo * const taskInfo, const uint32_
     const int32_t streamId = stream->Id_();
     char_t errMsg[MSG_LENGTH] = {};
     char_t * const errStr = errMsg;
-    // 1.保持现状：修改打屏信息，不一定需要修改，但是整体需要统一一下--可以先不急着改，ts错误inxi改的时候还要分析
     int32_t countNum = sprintf_s(errStr, static_cast<size_t>(MSG_LENGTH),
         "Reduce async v2 failed, device_id=%u, stream_id=%d, task_id=%u, flip_num=%hu, ",
         devId, streamId, taskId, taskInfo->flipNum);
-    // 8.新增内部错误 已修改
     if ((countNum < 0) || (countNum > MSG_LENGTH)) {
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call sprintf_s, count=%d", countNum);
         return;

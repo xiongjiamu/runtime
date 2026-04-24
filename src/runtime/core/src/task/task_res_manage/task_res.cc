@@ -126,7 +126,6 @@ void* TaskResManage::MallocPcieBarBuffer(const uint32_t size, Device* const dev,
         return nullptr;
     }
     ret = dev->Driver_()->PcieHostRegister(addr, static_cast<uint64_t>(size), dev->Id_(), outAddr);
-    // 8.新增内部错误 已修改：PcieHostRegister接口内部没有调用宏做打屏分析
     COND_PROC_RETURN_ERROR_MSG_INNER(ret != RT_ERROR_NONE, nullptr, (void)dev->Driver_()->DevMemFree(addr, dev->Id_()),
         "PcieHostRegister falied, retCode=%#x, size=%u, dev_id=%u.", ret, size, dev->Id_());
     return addr;
@@ -223,7 +222,6 @@ uint16_t TaskResManage::GetTaskPoolSizeByChipType(const rtChipType_t chipType) c
 {
     DevProperties prop;
     rtError_t ret = GET_DEV_PROPERTIES(chipType, prop);
-    // 8.新增内部错误 已修改
     COND_RETURN_ERROR_MSG_INNER(ret != RT_ERROR_NONE, 0U,
         "GetDevProperties failed, chip type=%d.", chipType);
     if (prop.taskPoolSizeFromRtsqDepth) {

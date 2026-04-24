@@ -32,7 +32,6 @@ rtError_t CmoTaskInit(TaskInfo *taskInfo, const rtCmoTaskInfo_t *const cmoTaskIn
             // sqe info copy
             const errno_t error = memcpy_s(
                 &cmoTsk->cmoSqeInfo, sizeof(rtCmoTaskInfo_t), cmoTaskInfo, sizeof(rtCmoTaskInfo_t));
-            // 11.memcpy_s 已修改：新增打屏错误，内部错误
             COND_RETURN_AND_MSG_OUTER((error != EOK), RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, 
                 "CmoTaskInit", "memcpy_s", std::to_string(error), strerror(error),
                 "src=%p, dest=%p, dest_max=%zu, count=%zu.", cmoTaskInfo, &cmoTsk->cmoSqeInfo,
@@ -46,7 +45,6 @@ rtError_t CmoTaskInit(TaskInfo *taskInfo, const rtCmoTaskInfo_t *const cmoTaskIn
             return RT_ERROR_FEATURE_NOT_SUPPORT;
         }
     } else if (cmoModel == nullptr) {
-        // 2.内部错误修改错误信息 已修改
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "The stream that delivers the CMO task is not in the model."
             "deviceId=%u, streamId=%d.", taskInfo->stream->Device_().Id_(), taskInfo->stream->Id_());
         return RT_ERROR_MODEL_NULL;
@@ -57,7 +55,6 @@ rtError_t CmoTaskInit(TaskInfo *taskInfo, const rtCmoTaskInfo_t *const cmoTaskIn
     CmoTaskInfo *cmoTsk = &taskInfo->u.cmoTask;
     // sqe info copy
     const errno_t error = memcpy_s(&cmoTsk->cmoSqeInfo, sizeof(rtCmoTaskInfo_t), cmoTaskInfo, sizeof(rtCmoTaskInfo_t));
-    // 11.memcpy_s 已修改：新增打屏错误,内部错误
     COND_RETURN_AND_MSG_OUTER((error != EOK), RT_ERROR_SEC_HANDLE, ErrorCode::EE1020,
         "CmoTaskInit", "memcpy_s", std::to_string(error), strerror(error),
         "src=%p, dest=%p, dest_max=%zu, count=%zu.", cmoTaskInfo, &cmoTsk->cmoSqeInfo,
@@ -85,7 +82,6 @@ rtError_t CmoAddrTaskInit(TaskInfo *taskInfo, void *cmoAddrInfo, const rtCmoOpCo
     Stream * const stream = taskInfo->stream;
     Model *cmoModel = stream->Model_();
 
-    // 2.内部错误修改错误信息 已修改：下发CmoAddr task的流不在模型中
     COND_RETURN_ERROR_MSG_INNER((cmoModel == nullptr), RT_ERROR_MODEL_NULL,
         "The stream that delivers the CmoAddr task is not in the model, deviceId=%u, streamId=%d, taskId=%u.",
         taskInfo->stream->Device_().Id_(), taskInfo->stream->Id_(), taskInfo->id);
