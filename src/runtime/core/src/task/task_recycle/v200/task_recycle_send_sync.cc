@@ -175,7 +175,6 @@ rtError_t SyncTaskForSeparateSendAndRecycle(Stream * const stm, const uint32_t t
     Driver * const devDrv = dev->Driver_();
     COND_RETURN_ERROR((devDrv == nullptr), RT_ERROR_NONE,
         "dev drv is null, device_id=%u, stream_id=%u.", dev->Id_(), streamId);
-    // 2.内部错误修改错误信息 已修改：待修改打屏信息
     COND_RETURN_ERROR_MSG_INNER(
         (dev->GetDeviceStatus() == RT_ERROR_DEVICE_TASK_ABORT), RT_ERROR_DEVICE_TASK_ABORT,
         "Device is in the abort state.");
@@ -204,12 +203,10 @@ rtError_t SyncTask(Stream * const stm, const uint32_t taskResPos, int32_t timeou
     Driver * const devDrv = dev->Driver_();
     COND_RETURN_ERROR((devDrv == nullptr), RT_ERROR_NONE,
         "dev drv is null, device_id=%u, stream_id=%u.", dev->Id_(), streamId);
-    // 2.内部错误修改错误信息 已修改：待修改打屏信息
     COND_RETURN_ERROR_MSG_INNER(
         (dev->GetDeviceStatus() == RT_ERROR_DEVICE_TASK_ABORT), RT_ERROR_DEVICE_TASK_ABORT,
         "The stream is in device task abort state, SyncTask failed, device_id=%u, stream_id=%d",
         dev->Id_(), streamId);
-    // 2.内部错误修改错误信息 已修改：待修改打屏信息
     COND_RETURN_ERROR_MSG_INNER((stm->GetAbortStatus() == RT_ERROR_STREAM_ABORT), RT_ERROR_STREAM_ABORT_SYNC_TASK_FAIL,
         "The stream is in stream abort state, SyncTask failed, device_id=%u, stream_id=%d",
         dev->Id_(), streamId);

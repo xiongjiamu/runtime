@@ -54,7 +54,6 @@ static rtError_t SaveFuncCallDataForModelExecuteTask(TaskInfo * const taskInfo,
 
     rtError_t ret = memcpy_s(dstMem, (headSqArrMax * sizeof(uint64_t)),
                              headSq.data(), (headSqArrMax * sizeof(uint64_t)));
-    // 11.memcpy_s 已修改：修改打屏信息
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
         "Failed to call memcpy_s to copy headSq.data(), src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
         headSq.data(), dstMem, headSqArrMax * sizeof(uint64_t), headSqArrMax * sizeof(uint64_t), ret);
@@ -63,7 +62,6 @@ static rtError_t SaveFuncCallDataForModelExecuteTask(TaskInfo * const taskInfo,
     dstMem = dstMem + headSqArrMax * sizeof(uint64_t);
     ret = memcpy_s(dstMem, (streamSvmArrMax * sizeof(uint64_t)), streamSvmAddr.data(),
         (streamSvmArrMax * sizeof(uint64_t)));
-    // 11.memcpy_s 已修改：修改打屏信息
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
         "Failed to call memcpy_s to copy streamSvmAddr.data(), src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
         streamSvmAddr.data(), dstMem, streamSvmArrMax * sizeof(uint64_t), streamSvmArrMax * sizeof(uint64_t), ret);
@@ -197,7 +195,6 @@ rtError_t AllocFuncCallMemForModelExecuteTask(TaskInfo * const taskInfo, rtStars
 
     const uint64_t headSqArrMax = headSqArr.size();
     const uint64_t streamSvmArrMax = streamSvmAddrArr.size();
-    // 8.新增内部错误 已修改：第一现场，修改打屏信息
     COND_RETURN_ERROR_MSG_INNER((headSqArrMax == 0ULL), RT_ERROR_MODEL_EXECUTOR,
         "The head stream of the model does not have the corresponding SQ id, headSqArrMax=%" PRIu64, headSqArrMax);
 
@@ -206,7 +203,6 @@ rtError_t AllocFuncCallMemForModelExecuteTask(TaskInfo * const taskInfo, rtStars
     model->SetFunCallMemSize(funCallMemSize);
 
     model->SetFuncCallHostMem(malloc(funCallMemSize));
-    // 10.new/malloc 已修改：统一打屏，malloc
     COND_RETURN_AND_MSG_OUTER(model->GetFuncCallHostMem() == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013,
         std::to_string(funCallMemSize));
 
@@ -269,7 +265,6 @@ static rtError_t ConstructFuncCallPara(TaskInfo * const taskInfo, rtStarsModelEx
         const uint64_t baseAddr = taskInfo->stream->Device_()->GetStarsRegBaseAddr();
         RT_LOG(RT_LOG_INFO, "baseAddr=0x%llx", baseAddr);    
         if (baseAddr == 0ULL) {
-            // 1.保持现状 是否打屏，基地址获取失败，是否有必要打屏--防御性编程
             RT_LOG(RT_LOG_ERROR, "invalid device_id, physic chip_id=%u, die_id=%u, stream_id=%d.",
                     taskInfo->stream->Device_()->Id_(), taskInfo->stream->Device_()->GetPhyChipId(),
                     taskInfo->stream->Device_()->GetPhyDieId(), taskInfo->stream->Id_());
@@ -329,7 +324,6 @@ rtError_t PrepareSqeInfoForModelExecuteTask(TaskInfo * const taskInfo)
             ConstrucModelExeFuncCall(funcCallPara, funcCall);
             ret = memcpy_s(model->GetFuncCallHostMem(), sizeof(RtStarsModelExeFuncCall),
                 reinterpret_cast<void *>(&funcCall), sizeof(RtStarsModelExeFuncCall));
-            // 2.内部错误修改错误信息 已修改：修改打屏信息
             COND_PROC_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE, (void)FreeFuncCallHostMemAndSvmMem(taskInfo),
                 "Failed to call memcpy_s to copy funcCall, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
                 reinterpret_cast<void *>(&funcCall), model->GetFuncCallHostMem(), sizeof(RtStarsModelExeFuncCall),
@@ -378,7 +372,6 @@ void ModelExecuteTaskUnInit(TaskInfo * const taskInfo)
 rtError_t ModelExecuteTaskInit(TaskInfo * const taskInfo, Model *const modelPtr, const uint32_t modelIndex,
                                const uint32_t firstTaskIndex)
 {
-    // 9.不打屏 已修改：防御性编程
     if (modelPtr == nullptr) {
         RT_LOG(RT_LOG_ERROR, "Failed to init ModelExecuteTask, modelPtr null.");
         return RT_ERROR_MODEL_NULL;
@@ -448,14 +441,12 @@ void PrintErrorModelExecuteTaskFuncCall(TaskInfo *const task)
 {
     ModelExecuteTaskInfo *modelExecuteTaskInfo = &(task->u.modelExecuteTaskInfo);
     Model* model = modelExecuteTaskInfo->model;
-    // 1.保持现状 第一现场，但是走到这里不应该有这种问题了
     if (model->GetFuncCallSvmMem() == 0ULL) {
         RT_LOG(RT_LOG_ERROR, "FuncCallSvmMem is nullptr.");
         return;
     }
     RT_LOG(RT_LOG_ERROR, "funcCallSvmMem=0x%llx, funCallMemSize=%u.", model->GetFuncCallSvmMem(), model->GetFunCallMemSize());
     uint8_t *starsModelExefuncCall = new (std::nothrow) uint8_t[model->GetFunCallMemSize()];
-    // 10.new/malloc 已修改：打屏，下面这些要按照外部错误打屏吗
     if (model->GetFuncCallHostMem() == nullptr) {
         RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1013, std::string(sizeof(uint8_t) * (model->GetFunCallMemSize())));
         return;
@@ -678,7 +669,6 @@ void ReportModelEndGraphErrorForNotifyWaitTask(TaskInfo *taskInfo, const uint32_
 
     RT_LOG(RT_LOG_DEBUG, "Report model endGraph errcode=0x%x.", taskInfo->errorCode);
     Model *mdl = taskInfo->u.notifywaitTask.u.notify->GetEndGraphModel();
-    // 1.保持现状 cqe返回的逻辑，此时大概率不会报错，防御性
     if (!ModelIsExistInContext(mdl, taskInfo->stream)) {
         RT_LOG(RT_LOG_ERROR, "this model is not in current context.");
         return;
