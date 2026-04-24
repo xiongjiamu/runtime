@@ -1161,6 +1161,20 @@ rtError_t ElfProgram::FunctionGetMetaInfo(const std::string &kernelName, const r
     return GetFunctionMetaInfo(elfData_, kernelName, type, data, length);
 }
 
+rtError_t ElfProgram::GetGlobalSymbol(const char *name, uint64_t *offset, uint64_t *size) const
+{
+    NULL_PTR_RETURN_MSG(elfData_, RT_ERROR_INVALID_VALUE);
+
+    auto it = elfData_->globalSymbolMap.find(name);
+    if (it == elfData_->globalSymbolMap.end()) {
+        RT_LOG(RT_LOG_ERROR, "global symbol %s not found", name);
+        return RT_ERROR_GLOBAL_SYMBOL_NOT_FOUND;
+    }
+    *offset = it->second.first;
+    *size = it->second.second;
+    return RT_ERROR_NONE;
+}
+
 void Program::RegCpuProgInfo(const void *data, const uint64_t length, const std::string &soName, const int32_t cpuRegMode,
     const bool isLoadFromFile)
 {

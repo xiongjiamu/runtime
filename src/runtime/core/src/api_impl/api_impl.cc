@@ -6869,6 +6869,35 @@ rtError_t ApiImpl::GetBinBuffer(const rtBinHandle binHandle, const rtBinBufferTy
     return Runtime::Instance()->GetBinBuffer(binHandle, type, bin, binSize);
 }
 
+rtError_t ApiImpl::BinaryGetGlobal(const rtBinHandle binHandle, const char *name, void **dptr, size_t *size)
+{
+    RT_LOG(RT_LOG_INFO, "Start to BinaryGetGlobal, name=%s", name);
+    Program *prog = RtPtrToPtr<Program *>(binHandle);
+    rtError_t ret = prog->Load2Device();
+    ERROR_RETURN(ret, "load program to device failed, retCode=%#x", ret);
+
+    Context *curCtx =  Runtime::Instance()->CurrentContext();
+    Device *dev = curCtx->Device_();
+
+    uint64_t offset = 0;
+    uint64_t symbolSize = 0;
+    ret = prog->GetGlobalSymbol(name, &offset, &symbolSize);
+    ERROR_RETURN(ret, "get global symbol %s failed, retCode=%#x", name, ret);
+
+    const void *baseAddr = prog->GetBinAlignBaseAddr(dev->Id_());
+    COND_RETURN_ERROR_MSG_INNER(baseAddr == nullptr, RT_ERROR_INVALID_VALUE,
+                                "binary not loaded to device, device_id=%u", dev->Id_());
+
+    if (dptr != nullptr) {
+        *dptr = reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(baseAddr) + offset);
+    }
+    if (size != nullptr) {
+        *size = static_cast<size_t>(symbolSize);
+    }
+    RT_LOG(RT_LOG_INFO, "BinaryGetGlobal success, name=%s", name);
+    return RT_ERROR_NONE;
+}
+
 rtError_t ApiImpl::FreeKernelBin(char_t * const buffer)
 {
     RT_LOG(RT_LOG_INFO, "FreeKernelBin");
