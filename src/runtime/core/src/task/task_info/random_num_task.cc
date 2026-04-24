@@ -107,6 +107,7 @@ static inline rtError_t
 
 static rtError_t CheckRandomParam(const rtRandomParaInfo_t &paramInfo, const std::string &paramName, size_t dataSize)
 {
+    UNUSED(paramName);
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((paramInfo.isAddr != RANDOM_VALUE_FLAG) && (paramInfo.isAddr != RANDOM_ADDR_FLAG),
         RT_ERROR_INVALID_VALUE, paramInfo.isAddr, std::to_string(RANDOM_VALUE_FLAG) + " or " + std::to_string(RANDOM_ADDR_FLAG));
 
@@ -320,7 +321,7 @@ static rtError_t SetRandomSqeCommonInfo(const rtRandomNumTaskInfo_t * const task
     errno_t ret =
         memcpy_s(&randomSeed, sizeof(uint64_t), taskInfo->randomSeed.valueOrAddr, taskInfo->randomSeed.size);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
-        "Failed to call memcpy_s to copy taskInfo->randomSeed.valueOrAddr, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
+        "Failed to call memcpy_s to copy taskInfo->randomSeed.valueOrAddr, src=%p, dest=%p, dest_max=%zu, count=%u, retCode=%#x.",
         taskInfo->randomSeed.valueOrAddr, &randomSeed, sizeof(uint64_t), taskInfo->randomSeed.size, ret);
     sqe.dsaCfgSeedLow = static_cast<uint32_t>(static_cast<uint64_t>(MASK_32_BIT) & randomSeed);
     sqe.dsaCfgSeedHigh = static_cast<uint32_t>(randomSeed >> static_cast<uint64_t>(UINT32_BIT_NUM));
@@ -328,7 +329,7 @@ static rtError_t SetRandomSqeCommonInfo(const rtRandomNumTaskInfo_t * const task
     uint64_t randomNum = 0ULL;
     ret = memcpy_s(&randomNum, sizeof(uint64_t), taskInfo->randomNum.valueOrAddr, taskInfo->randomNum.size);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
-        "Failed to call memcpy_s to copy taskInfo->randomNum.valueOrAddr, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
+        "Failed to call memcpy_s to copy taskInfo->randomNum.valueOrAddr, src=%p, dest=%p, dest_max=%zu, count=%u, retCode=%#x.",
         taskInfo->randomNum.valueOrAddr, &randomNum, sizeof(uint64_t), taskInfo->randomNum.size, ret);
     sqe.dsaCfgNumberLow = static_cast<uint32_t>(static_cast<uint64_t>(MASK_32_BIT) & randomNum);
     sqe.dsaCfgNumberHigh= static_cast<uint32_t>(randomNum >> static_cast<uint64_t>(UINT32_BIT_NUM));
