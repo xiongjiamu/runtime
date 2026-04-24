@@ -18,6 +18,8 @@
 #include <unordered_map>
 #include <bitset>
 #include <list>
+#include <memory>
+#include <atomic>
 
 #include "base.hpp"
 #include "device.hpp"
@@ -189,12 +191,14 @@ public:
     }
     rtError_t Init();
     ~PoolRegistry();
-    rtError_t CreateMemPool(uint64_t size, uint64_t device, bool canDelete, SegmentManager* &memPool);
+    rtError_t CreateMemPool(uint64_t size, uint64_t device, bool canDelete,
+                            std::shared_ptr<SegmentManager>& memPool);
     rtError_t CheckRemoveMemPool(SegmentManager *memPool);
-    rtError_t RemoveMemPool(SegmentManager* memPool);
+    rtError_t RemoveMemPool(SegmentManager* memPool,
+                            std::shared_ptr<SegmentManager>& owned);
     static inline SegmentManager* CreateManager(Segment *seg, uint32_t deviceId, bool canDeleteOutsideDestruction);
     static inline void DeleteManager(SegmentManager*& manager);
-    bool QueryMemPool(SegmentManager *p);
+    std::shared_ptr<SegmentManager> QueryMemPool(SegmentManager *p);
     std::unordered_map<std::pair<int32_t, int32_t>, uint64_t, PairHash> GetSequenceMap() const;
     std::unordered_map<int32_t, uint64_t> GetStreamSeqId() const;
     void UpdateSeqMap(const int32_t streamId, const int32_t eventId);
@@ -205,8 +209,8 @@ public:
     static void EventStateCallbackWrapper(Stream* stream, Event* event, EventStatePeriod period, void *args);
     rtError_t RegisterSomaCallBack();
     bool InMemPoolRegion(uint64_t ptr);
-    SegmentManager* FindMemPoolByPtr(uint64_t ptr);
-    std::unordered_set<SegmentManager *> EnumerateMemPools(bool includeGraphPool);
+    std::shared_ptr<SegmentManager> FindMemPoolByPtr(uint64_t ptr);
+    std::unordered_set<std::shared_ptr<SegmentManager>> EnumerateMemPools(bool includeGraphPool);
 
 private:
     PoolRegistry() = default;
@@ -215,6 +219,8 @@ private:
 
     mutable std::mutex mutex_;
     std::set<SegmentManager*, SegmentManagerComparator> entries_;
+    std::atomic<bool> alive_{true};
+    std::unordered_map<SegmentManager*, std::shared_ptr<SegmentManager>> poolOwnership_;
     Segment *globalSegment_ = nullptr;
     SegmentManager *poolAllocator_ = nullptr;
     std::unordered_map<int32_t, std::pair<int32_t, uint64_t>> eventsMap_;

@@ -28,7 +28,7 @@ rtError_t SomaApi::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProp
     ERROR_RETURN_MSG_INNER(error, "Get device totalSize failed, deviceId=%u, retCode=%#x!",
         phyDevId, static_cast<uint32_t>(error));
 
-    SegmentManager *retMemPool = nullptr;
+    std::shared_ptr<SegmentManager> retMemPool;
     error = SomaApi::CreateMemPool(curPoolProps, totalSize, retMemPool);
     ERROR_RETURN(error, "Failed to create MemPool, size=%zu, error code=%u", curPoolProps.maxSize, error);
 
@@ -36,59 +36,56 @@ rtError_t SomaApi::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProp
     error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->StreamMemPoolCreate(retMemPool->DeviceId(),
         retMemPool->MemPoolId(), retMemPool->PoolSegAddr(), retMemPool->PoolSize(), false);
     if (error != RT_ERROR_NONE) {
-        (void)SomaApi::DestroyMemPool(retMemPool);
         RT_LOG(RT_LOG_ERROR, "stream mem pool alloc failed in drv.");
         return error;
     }
 
-    *memPool = RtPtrToPtr<rtMemPool_t>(retMemPool);
+    *memPool = RtPtrToPtr<rtMemPool_t>(retMemPool.get());
     RT_LOG(RT_LOG_DEBUG, "stream mem pool create success, memPool=%p.", *memPool);
     return RT_ERROR_NONE;
 }
 
 rtError_t SomaApi::StreamMemPoolDestroy(const rtMemPool_t memPool)
 {
-    rtError_t error;
     SegmentManager *delMemPool = RtPtrToPtr<SegmentManager*>(memPool);
-    error = SomaApi::CheckMemPool(delMemPool);
+    
+    std::shared_ptr<SegmentManager> owned;
+    rtError_t error = PoolRegistry::Instance().RemoveMemPool(delMemPool, owned);
     ERROR_RETURN(error, "Failed to destroy memPoolId=%p", delMemPool);
+
     error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->StreamMemPoolDestroy(
-        delMemPool->DeviceId(), delMemPool->MemPoolId());
-    ERROR_RETURN(error, "Failed to destroy memPoolId in device, deviceId=",
-        delMemPool->DeviceId(), delMemPool->MemPoolId());
-    (void)SomaApi::DestroyMemPool(delMemPool);
-    return error;
+        owned->DeviceId(), owned->MemPoolId());
+    ERROR_RETURN(error, "Failed to destroy memPoolId in device, deviceId=%u, memPoolId=%#" PRIx64,
+        owned->DeviceId(), owned->MemPoolId());
+
+    return RT_ERROR_NONE;
 }
 
 rtError_t SomaApi::StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
 {
-    if (!PoolRegistry::Instance().QueryMemPool(RtPtrToPtr<SegmentManager *>(memPool))) {
-        RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
-        return RT_ERROR_INVALID_VALUE;
-    }
-    return RtPtrToPtr<SegmentManager *>(memPool)->SetAttribute(attr, value);
+    std::shared_ptr<SegmentManager> curMemPool = PoolRegistry::Instance().QueryMemPool(RtPtrToPtr<SegmentManager *>(memPool));
+    COND_RETURN_ERROR(curMemPool == nullptr, RT_ERROR_MEM_POOL_NULL,
+        "Memory pool invalid or destroyed.");
+    return curMemPool->SetAttribute(attr, value);
 }
 
 rtError_t SomaApi::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
 {
-    if (!PoolRegistry::Instance().QueryMemPool(RtPtrToPtr<SegmentManager *>(memPool))) {
-        RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
-        return RT_ERROR_INVALID_VALUE;
-    }
-    return RtPtrToPtr<SegmentManager *>(memPool)->GetAttribute(attr, value);
+    std::shared_ptr<SegmentManager> curMemPool = PoolRegistry::Instance().QueryMemPool(RtPtrToPtr<SegmentManager *>(memPool));
+    COND_RETURN_ERROR(curMemPool == nullptr, RT_ERROR_MEM_POOL_NULL,
+        "Memory pool invalid or destroyed.");
+    return curMemPool->GetAttribute(attr, value);
 }
 
-rtError_t SomaApi::CreateMemPool(rtMemPoolProps &poolProps, size_t totalSize, SegmentManager *&retMemPool)
+rtError_t SomaApi::CreateMemPool(rtMemPoolProps &poolProps, size_t totalSize,
+                                 std::shared_ptr<SegmentManager>& retMemPool)
 {
     if (poolProps.maxSize == 0) {
         RT_LOG(RT_LOG_DEBUG, "Create stream memory pool by default maxSize.");
-        // Align the memory pool size to DEVICE_POOL_ALIGN_SIZE with down-rounding
         poolProps.maxSize = totalSize & ~(DEVICE_POOL_ALIGN_SIZE - 1);
     } else {
-        // Align the memory pool size to DEVICE_POOL_ALIGN_SIZE with up-rounding
         poolProps.maxSize = (poolProps.maxSize + DEVICE_POOL_ALIGN_SIZE - 1) & ~(DEVICE_POOL_ALIGN_SIZE - 1);
     }
-    // Align the memory pool size to DEVICE_POOL_ALIGN_SIZE
     poolProps.maxSize = (poolProps.maxSize + DEVICE_POOL_ALIGN_SIZE - 1) & ~(DEVICE_POOL_ALIGN_SIZE - 1);
 
     COND_RETURN_ERROR(poolProps.maxSize > totalSize, RT_ERROR_MEMORY_ALLOCATION,
@@ -104,7 +101,8 @@ rtError_t SomaApi::CheckMemPool(SegmentManager *memPool)
 
 rtError_t SomaApi::DestroyMemPool(SegmentManager *memPool)
 {
-    return PoolRegistry::Instance().RemoveMemPool(memPool);
+    std::shared_ptr<SegmentManager> owned;
+    return PoolRegistry::Instance().RemoveMemPool(memPool, owned);
 }
 
 rtError_t SomaApi::AllocFromMemPool(void **ptr, uint64_t size, rtMemPool_t memPool, int32_t streamId, ReuseFlag &flag)
@@ -134,7 +132,7 @@ rtError_t SomaApi::FreeToMemPool(void *ptr, bool forceFree)
 {
     COND_RETURN_ERROR(ptr == nullptr, RT_ERROR_MEM_POOL_NULL, "Unable to free null pointer.");
     uint64_t p = RtPtrToValue(ptr);
-    SegmentManager *curMemPool = PoolRegistry::Instance().FindMemPoolByPtr(p);
+    std::shared_ptr<SegmentManager> curMemPool = PoolRegistry::Instance().FindMemPoolByPtr(p);
     COND_RETURN_ERROR(curMemPool == nullptr, RT_ERROR_POOL_PTR_NOTFOUND,
         "Unable to locate which memory pool the pointer is in, ptr=%#" PRIx64 ".", p);
  
@@ -148,7 +146,10 @@ rtError_t SomaApi::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
 {
     COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_INVALID_VALUE, "MemPoolTrimTo invalid memPool: nullptr.");
 
-    SegmentManager *curMemPool = RtPtrToPtr<SegmentManager *>(memPool);
+    std::shared_ptr<SegmentManager> curMemPool = PoolRegistry::Instance().QueryMemPool(RtPtrToPtr<SegmentManager *>(memPool));
+    COND_RETURN_ERROR(curMemPool == nullptr, RT_ERROR_MEM_POOL_NULL,
+        "Memory pool invalid or destroyed.");
+
     uint64_t poolBusySize = 0;
     uint64_t poolReservedSize = 0;
     uint32_t devId = curMemPool->DeviceId();
@@ -195,12 +196,11 @@ rtError_t SomaApi::MemPoolTrimImplicit(bool includeGraphPool)
             continue;
         }
 
-        SegmentManager* curMemPool = RtPtrToPtr<SegmentManager*>(memPool);
-        uint32_t devId = curMemPool->DeviceId();
-        uint64_t poolId = curMemPool->MemPoolId();
+        uint32_t devId = memPool->DeviceId();
+        uint64_t poolId = memPool->MemPoolId();
 
         if (!includeGraphPool) {
-            error = curMemPool->GetAttribute(rtMemPoolAttrReleaseThreshold, &releaseThreshold);
+            error = memPool->GetAttribute(rtMemPoolAttrReleaseThreshold, &releaseThreshold);
             if (error != RT_ERROR_NONE) {
                 RT_LOG(RT_LOG_WARNING, "Pool[%u:%lu] get release threshold failed, ret=%d.",
                        devId, poolId, error);
@@ -209,7 +209,7 @@ rtError_t SomaApi::MemPoolTrimImplicit(bool includeGraphPool)
             }
         }
 
-        error = MemPoolTrimTo(memPool, releaseThreshold);
+        error = MemPoolTrimTo(RtPtrToPtr<rtMemPool_t>(memPool.get()), releaseThreshold);
         if (error != RT_ERROR_NONE) {
             RT_LOG(RT_LOG_WARNING, "Pool[%u:%lu] implicit trim failed, ret=%d.",
                    devId, poolId, error);
@@ -235,7 +235,7 @@ bool SomaApi::InMemPoolRegion(void * const ptr)
     return PoolRegistry::Instance().InMemPoolRegion(p);
 }
 
-SegmentManager* SomaApi::FindMemPoolByPtr(void * const ptr)
+std::shared_ptr<SegmentManager> SomaApi::FindMemPoolByPtr(void * const ptr)
 {
     uint64_t p = RtPtrToValue(ptr);
     return PoolRegistry::Instance().FindMemPoolByPtr(p);

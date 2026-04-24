@@ -72,7 +72,7 @@ TEST_F(SomaTest, streamMemSegmentManagerNullptr)
 
 TEST_F(SomaTest, MemPoolTest)
 {
-    SegmentManager *memPool = nullptr;
+    std::shared_ptr<SegmentManager> memPool;
     rtError_t error = PoolRegistry::Instance().CreateMemPool(64U, 0U, true, memPool);
     EXPECT_EQ(error, RT_ERROR_NONE);
     ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
@@ -84,12 +84,13 @@ TEST_F(SomaTest, MemPoolTest)
     EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_NONE);
     error = memPool->SegmentFree(ptr->basePtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    PoolRegistry::Instance().RemoveMemPool(memPool);
+    std::shared_ptr<SegmentManager> owned;
+    PoolRegistry::Instance().RemoveMemPool(memPool.get(), owned);
 }
 
 TEST_F(SomaTest, PoolAllocatorSetAttributeTest)
 {
-    SegmentManager *memPool = nullptr;
+    std::shared_ptr<SegmentManager> memPool;
     rtError_t error = PoolRegistry::Instance().CreateMemPool(64U, 0U, true, memPool);
     EXPECT_EQ(error, RT_ERROR_NONE);
     memPool->isIPCPool_ = true;
@@ -115,12 +116,13 @@ TEST_F(SomaTest, PoolAllocatorSetAttributeTest)
     value = &one;
     error = memPool->SetAttribute(attr, value);
     EXPECT_EQ(error, RT_ERROR_POOL_PROP_INVALID);
-    PoolRegistry::Instance().RemoveMemPool(memPool);
+    std::shared_ptr<SegmentManager> owned;
+    PoolRegistry::Instance().RemoveMemPool(memPool.get(), owned);
 }
 
 TEST_F(SomaTest, PoolAllocatorGetAttributeTest)
 {
-    SegmentManager *memPool = nullptr;
+    std::shared_ptr<SegmentManager> memPool;
     rtError_t error = PoolRegistry::Instance().CreateMemPool(64U, 0U, true, memPool);
     EXPECT_EQ(error, RT_ERROR_NONE);
     size_t local = 0;
@@ -149,12 +151,13 @@ TEST_F(SomaTest, PoolAllocatorGetAttributeTest)
     attr = rtMemPoolAttr::rtMemPoolAttrUsedMemHigh;
     error = memPool->GetAttribute(attr, value);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    PoolRegistry::Instance().RemoveMemPool(memPool);
+    std::shared_ptr<SegmentManager> owned;
+    PoolRegistry::Instance().RemoveMemPool(memPool.get(), owned);
 }
 
 TEST_F(SomaTest, StreamInternalReuseTest_Opport_Reuse)
 {
-    SegmentManager *memPool = nullptr;
+    std::shared_ptr<SegmentManager> memPool;
     rtError_t error = PoolRegistry::Instance().CreateMemPool(64U, 0U, true, memPool);
     EXPECT_EQ(error, RT_ERROR_NONE);
     uint64_t size = 8U;
@@ -169,12 +172,13 @@ TEST_F(SomaTest, StreamInternalReuseTest_Opport_Reuse)
     Segment *segManager = memPool->StreamInternalReuse(5U, 0, true, flag);
     EXPECT_NE(segManager, nullptr);
     EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_STANDARD);
-    PoolRegistry::Instance().RemoveMemPool(memPool);
+    std::shared_ptr<SegmentManager> owned;
+    PoolRegistry::Instance().RemoveMemPool(memPool.get(), owned);
 }
 
 TEST_F(SomaTest, StreamInternalReuseTest_Internal_Reuse)
 {
-    SegmentManager *memPool = nullptr;
+    std::shared_ptr<SegmentManager> memPool;
     rtError_t error = PoolRegistry::Instance().CreateMemPool(64U, 0U, true, memPool);
     EXPECT_EQ(error, RT_ERROR_NONE);
     uint64_t size = 8U;
@@ -189,12 +193,13 @@ TEST_F(SomaTest, StreamInternalReuseTest_Internal_Reuse)
     Segment *segManager = memPool->StreamInternalReuse(5U, 0, false, flag);
     EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_INTERNAL);
     EXPECT_NE(segManager, nullptr);
-    PoolRegistry::Instance().RemoveMemPool(memPool);
+    std::shared_ptr<SegmentManager> owned;
+    PoolRegistry::Instance().RemoveMemPool(memPool.get(), owned);
 }
 
 TEST_F(SomaTest, StreamEventReuseTest_Event_Reuse)
 {
-    SegmentManager *memPool = nullptr;
+    std::shared_ptr<SegmentManager> memPool;
     rtError_t error = PoolRegistry::Instance().CreateMemPool(64U, 0U, true, memPool);
     EXPECT_EQ(error, RT_ERROR_NONE);
     uint64_t size = 8U;
@@ -213,12 +218,13 @@ TEST_F(SomaTest, StreamEventReuseTest_Event_Reuse)
     Segment *segManager = memPool->StreamEventReuse(5U, 1, flag);
     EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_STANDARD);
     EXPECT_NE(segManager, nullptr);
-    PoolRegistry::Instance().RemoveMemPool(memPool);
+    std::shared_ptr<SegmentManager> owned;
+    PoolRegistry::Instance().RemoveMemPool(memPool.get(), owned);
 }
 
 TEST_F(SomaTest, StreamEventReuseTest_Reuse_None)
 {
-    SegmentManager *memPool = nullptr;
+    std::shared_ptr<SegmentManager> memPool;
     rtError_t error = PoolRegistry::Instance().CreateMemPool(64U, 0U, true, memPool);
     EXPECT_EQ(error, RT_ERROR_NONE);
     uint64_t size = 8U;
@@ -238,41 +244,42 @@ TEST_F(SomaTest, StreamEventReuseTest_Reuse_None)
     Segment *ret = memPool->StreamEventReuse(5U, 1, flag);
     EXPECT_EQ(flag, ReuseFlag::REUSE_FLAG_NONE);
     EXPECT_EQ(ret, nullptr);
-    PoolRegistry::Instance().RemoveMemPool(memPool);
+    std::shared_ptr<SegmentManager> owned;
+    PoolRegistry::Instance().RemoveMemPool(memPool.get(), owned);
 }
 
 TEST_F(SomaTest, FindMemPoolByPtrTest)
 {
     rtError_t error = RT_ERROR_NONE;
-    SegmentManager *ret = nullptr;
     uint64_t size = DEVICE_POOL_ALIGN_SIZE;
     uint64_t ptr = 0;
 
-    SegmentManager *memPool1 = nullptr;
+    std::shared_ptr<SegmentManager> memPool1;
     error = PoolRegistry::Instance().CreateMemPool(size, 0U, true, memPool1);
     ASSERT_EQ(error, RT_ERROR_NONE);
-    ASSERT_NE(memPool1, nullptr);
+    ASSERT_TRUE(memPool1);
     ptr = memPool1->PoolSegAddr();
-    ret = PoolRegistry::Instance().FindMemPoolByPtr(ptr - 1);
-    EXPECT_NE(ret, memPool1);
-    ret = PoolRegistry::Instance().FindMemPoolByPtr(ptr);
-    EXPECT_EQ(ret, memPool1);
-    EXPECT_EQ(ret->PoolSize(), size);
-    ret = PoolRegistry::Instance().FindMemPoolByPtr(ptr + ret->PoolSize() - 1);
-    EXPECT_EQ(ret, memPool1);
-    ret = PoolRegistry::Instance().FindMemPoolByPtr(ptr + ret->PoolSize());
-    EXPECT_NE(ret, memPool1);
+    std::shared_ptr<SegmentManager> retPool = PoolRegistry::Instance().FindMemPoolByPtr(ptr - 1);
+    EXPECT_NE(retPool, memPool1);
+    retPool = PoolRegistry::Instance().FindMemPoolByPtr(ptr);
+    EXPECT_EQ(retPool, memPool1);
+    EXPECT_EQ(retPool->PoolSize(), size);
+    retPool = PoolRegistry::Instance().FindMemPoolByPtr(ptr + retPool->PoolSize() - 1);
+    EXPECT_EQ(retPool, memPool1);
+    retPool = PoolRegistry::Instance().FindMemPoolByPtr(ptr + retPool->PoolSize());
+    EXPECT_NE(retPool, memPool1);
 
-    SegmentManager *memPool2 = nullptr;
+    std::shared_ptr<SegmentManager> memPool2;
     error = PoolRegistry::Instance().CreateMemPool(size, 0U, true, memPool2);
     ASSERT_EQ(error, RT_ERROR_NONE);
-    ASSERT_NE(memPool2, nullptr);
+    ASSERT_TRUE(memPool2);
     ptr = memPool2->PoolSegAddr() + memPool2->PoolSize() / 2;
-    ret = PoolRegistry::Instance().FindMemPoolByPtr(ptr);
-    EXPECT_EQ(ret, memPool2);
+    retPool = PoolRegistry::Instance().FindMemPoolByPtr(ptr);
+    EXPECT_EQ(retPool, memPool2);
 
-    PoolRegistry::Instance().RemoveMemPool(memPool1);
-    PoolRegistry::Instance().RemoveMemPool(memPool2);
+    std::shared_ptr<SegmentManager> owned;
+    PoolRegistry::Instance().RemoveMemPool(memPool1.get(), owned);
+    PoolRegistry::Instance().RemoveMemPool(memPool2.get(), owned);
 }
 
 TEST_F(SomaTest, SomaApiTest_Create_Destory)
@@ -287,14 +294,15 @@ TEST_F(SomaTest, SomaApiTest_Create_Destory)
         .maxSize = 0,
         .reserve = 0
     };
-    SegmentManager *memPool1 = nullptr;
+    std::shared_ptr<SegmentManager> memPool1;
     error = SomaApi::CreateMemPool(poolProps, totalSize, memPool1);
     ASSERT_EQ(error, RT_ERROR_NONE);
-    ASSERT_NE(memPool1, nullptr);
+    ASSERT_TRUE(memPool1);
 
-    error = SomaApi::CheckMemPool(memPool1);
+    error = SomaApi::CheckMemPool(memPool1.get());
     ASSERT_EQ(error, RT_ERROR_NONE);
-    error = SomaApi::DestroyMemPool(memPool1);
+    std::shared_ptr<SegmentManager> owned;
+    error = SomaApi::DestroyMemPool(memPool1.get());
     ASSERT_EQ(error, RT_ERROR_NONE);
 
     rtMemPoolProps poolProps1 = {
@@ -320,20 +328,21 @@ TEST_F(SomaTest, SomaApiMemoryAlignmentTest)
         .maxSize = DEVICE_POOL_ALIGN_SIZE - 1,
         .reserve = 0
     };
-    SegmentManager *memPool = nullptr;
+    std::shared_ptr<SegmentManager> memPool;
     error = SomaApi::CreateMemPool(poolProps, totalSize, memPool);
     ASSERT_EQ(error, RT_ERROR_NONE);
-    ASSERT_NE(memPool, nullptr);
+    ASSERT_TRUE(memPool);
     ASSERT_EQ(memPool->PoolSize(), DEVICE_POOL_ALIGN_SIZE);
 
     ASSERT_EQ(error, RT_ERROR_NONE);
-    error = SomaApi::DestroyMemPool(memPool);
+    std::shared_ptr<SegmentManager> owned;
+    error = SomaApi::DestroyMemPool(memPool.get());
     ASSERT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(SomaTest, MemPoolTest_TrimTo)
 {
-    SegmentManager *memPool = nullptr;
+    std::shared_ptr<SegmentManager> memPool;
     const int streamId = 0;
     ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
 
@@ -373,13 +382,14 @@ TEST_F(SomaTest, MemPoolTest_TrimTo)
     error = memPool->TrimTo(0U);
     ASSERT_EQ(error, RT_ERROR_NONE);
 
-    error = PoolRegistry::Instance().RemoveMemPool(memPool);
+    std::shared_ptr<SegmentManager> owned;
+    error = PoolRegistry::Instance().RemoveMemPool(memPool.get(), owned);
     ASSERT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(SomaTest, MemPoolTest_TrimTo_trim_part)
 {
-    SegmentManager *memPool = nullptr;
+    std::shared_ptr<SegmentManager> memPool;
     const int streamId = 0;
     ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
 
@@ -410,13 +420,14 @@ TEST_F(SomaTest, MemPoolTest_TrimTo_trim_part)
     error = memPool->SegmentFree(ptr->basePtr);
     ASSERT_EQ(error, RT_ERROR_NONE);
 
-    error = PoolRegistry::Instance().RemoveMemPool(memPool);
+    std::shared_ptr<SegmentManager> owned;
+    error = PoolRegistry::Instance().RemoveMemPool(memPool.get(), owned);
     ASSERT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(SomaTest, MemPoolTest_TrimTo_not_trim)
 {
-    SegmentManager *memPool = nullptr;
+    std::shared_ptr<SegmentManager> memPool;
     const int streamId = 0;
     ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
 
@@ -455,13 +466,14 @@ TEST_F(SomaTest, MemPoolTest_TrimTo_not_trim)
     error = memPool->SegmentFree(ptr->basePtr);
     ASSERT_EQ(error, RT_ERROR_NONE);
 
-    error = PoolRegistry::Instance().RemoveMemPool(memPool);
+    std::shared_ptr<SegmentManager> owned;
+    error = PoolRegistry::Instance().RemoveMemPool(memPool.get(), owned);
     ASSERT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(SomaTest, MemPoolTest_TrimTo_trim_all)
 {
-    SegmentManager *memPool = nullptr;
+    std::shared_ptr<SegmentManager> memPool;
     const int streamId = 0;
     ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
 
@@ -491,13 +503,14 @@ TEST_F(SomaTest, MemPoolTest_TrimTo_trim_all)
     error = memPool->SegmentFree(ptr->basePtr);
     ASSERT_EQ(error, RT_ERROR_NONE);
 
-    error = PoolRegistry::Instance().RemoveMemPool(memPool);
+    std::shared_ptr<SegmentManager> owned;
+    error = PoolRegistry::Instance().RemoveMemPool(memPool.get(), owned);
     ASSERT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(SomaTest, MemPoolTest_TrimTo_mempools)
 {
-    SegmentManager *memPool = nullptr;
+    std::shared_ptr<SegmentManager> memPool;
     const int streamId = 0;
     ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
 
@@ -512,7 +525,7 @@ TEST_F(SomaTest, MemPoolTest_TrimTo_mempools)
     ASSERT_EQ(error, RT_ERROR_POOL_OP_INVALID);
 
     {
-        SegmentManager *memPool2 = nullptr;
+        std::shared_ptr<SegmentManager> memPool2;
         Segment *ptr2 = nullptr;
         error = PoolRegistry::Instance().CreateMemPool(100U, 0U, true, memPool2);
         ASSERT_EQ(error, RT_ERROR_NONE);
@@ -524,14 +537,16 @@ TEST_F(SomaTest, MemPoolTest_TrimTo_mempools)
         error = memPool2->TrimTo(0U);
         ASSERT_EQ(error, RT_ERROR_NONE);
 
-        error = PoolRegistry::Instance().RemoveMemPool(memPool2);
+        std::shared_ptr<SegmentManager> owned;
+        error = PoolRegistry::Instance().RemoveMemPool(memPool2.get(), owned);
         ASSERT_EQ(error, RT_ERROR_NONE);
     }
 
     error = memPool->SegmentFree(ptr->basePtr);
     ASSERT_EQ(error, RT_ERROR_NONE);
 
-    error = PoolRegistry::Instance().RemoveMemPool(memPool);
+    std::shared_ptr<SegmentManager> owned;
+    error = PoolRegistry::Instance().RemoveMemPool(memPool.get(), owned);
     ASSERT_EQ(error, RT_ERROR_NONE);
 }
 
