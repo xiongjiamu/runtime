@@ -401,6 +401,16 @@ rtError_t rtsFuncGetByName(const rtBinHandle binHandle, const char_t *kernelName
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtBinaryGetGlobal(const rtBinHandle binHandle, const char *name, void **dptr, size_t *size)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t ret = apiInstance->BinaryGetGlobal(binHandle, name, dptr, size);
+    ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtsFuncGetByEntry(const rtBinHandle binHandle, const uint64_t funcEntry, rtFuncHandle *funcHandle)
 {
     Api * const apiInstance = Api::Instance();
