@@ -53,7 +53,7 @@ rtError_t PreLoadPrefetchSqe::ConstructSqe(const rtParamBufDesc_t& paramBufDesc,
         (sizeof(rtPreLoadSqe_t)) * paramBufSize);
 
     COND_RETURN_ERROR_MSG_INNER(bufferLen < totalSize, RT_ERROR_INVALID_VALUE,
-        "The value of prefetchBufSize %u and paramBufSize %u must be greater than that of bufferLen %u.",
+        "The value of prefetchBufSize %zu and paramBufSize %zu must be greater than that of bufferLen %u.",
         sizeof(rtPrefetchSqe_t) * prefetchBufSize, paramBufSize * sizeof(uint64_t), bufferLen);
 
     for (uint16_t i = 0U; i < prefetchBufSize; i++) {

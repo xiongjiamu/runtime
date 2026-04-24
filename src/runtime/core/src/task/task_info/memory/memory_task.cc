@@ -59,7 +59,7 @@ rtError_t AllocCpyTmpMem(TaskInfo * const taskInfo, uint32_t &cpyType,
             ErrorCode::EE1013, std::to_string(size));
         errno_t rc = memcpy_s(memcpyAsyncTaskInfo->srcPtr, size, src, size);
         COND_RETURN_AND_MSG_OUTER(rc != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, __func__, "memcpy_s",
-            std::to_string(rc), strerror(rc), "src=%p, dest=%p, dest_max=%zu, count=%zu.",
+            std::to_string(rc), strerror(rc), "src=%p, dest=%p, dest_max=%" PRIu64 ", count=%" PRIu64 ".",
             src, memcpyAsyncTaskInfo->srcPtr, size, size);
         src = (void *)memcpyAsyncTaskInfo->srcPtr;
     } else if ((cpyType == RT_MEMCPY_DEVICE_TO_HOST_EX) || (cpyType == RT_MEMCPY_DEVICE_TO_HOST)) {
@@ -118,12 +118,12 @@ rtError_t AllocCpyTmpMem(TaskInfo * const taskInfo, uint32_t &cpyType,
         if (stream->Device_()->IsAddrFlatDev()) {
             COND_PROC_RETURN_AND_MSG_OUTER(rc != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020,
                 (void)driver->HostMemFree(memcpyAsyncTaskInfo->srcPtr), __func__, "memcpy_s",
-                std::to_string(rc), strerror(rc), "src=%p, dest=%p, dest_max=%zu, count=%zu.",
+                std::to_string(rc), strerror(rc), "src=%p, dest=%p, dest_max=%" PRIu64 ", count=%" PRIu64 ".",
                 srcAddr, reinterpret_cast<void *>(offset), addrSize, addrSize);
         } else {
             COND_PROC_RETURN_AND_MSG_OUTER(rc != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020,
                 free(memcpyAsyncTaskInfo->srcPtr), __func__, "memcpy_s",
-                std::to_string(rc), strerror(rc), "src=%p, dest=%p, dest_max=%zu, count=%zu.",
+                std::to_string(rc), strerror(rc), "src=%p, dest=%p, dest_max=%" PRIu64 ", count=%" PRIu64 ".",
                 srcAddr, reinterpret_cast<void *>(offset), addrSize, addrSize);
         }
         srcAddr = reinterpret_cast<void *>(offset);
@@ -220,7 +220,7 @@ rtError_t AllocCpyTmpMemFor3588(TaskInfo * const taskInfo, uint32_t &cpyType,
             error, size, stream->Device_()->Id_());
         const errno_t rc = memcpy_s(memcpyAsyncTaskInfo->srcPtr, size, src, size);
         COND_RETURN_AND_MSG_OUTER(rc != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, __func__, "memcpy_s",
-            std::to_string(rc), strerror(rc), "src=%p, dest=%p, dest_max=%zu, count=%zu.",
+            std::to_string(rc), strerror(rc), "src=%p, dest=%p, dest_max=%" PRIu64 ", count=%" PRIu64 ".",
             src, memcpyAsyncTaskInfo->srcPtr, size, size);
         src = (void *)memcpyAsyncTaskInfo->srcPtr;
     } else if ((cpyType == RT_MEMCPY_DEVICE_TO_HOST_EX) || (cpyType == RT_MEMCPY_DEVICE_TO_HOST)) {
@@ -881,7 +881,7 @@ void RecycleTaskResourceForMemcpyAsyncTask(TaskInfo * const taskInfo)
                                     memcpyAsyncTaskInfo->destPtr, memcpyAsyncTaskInfo->size);
         if (rc != EOK) {
             RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call memcpy_s to copy memcpyAsyncTaskInfo->destPtr,"
-                " src=%p, dest=%p, dest_max=%lu, count=%lu, retCode=%#x.", memcpyAsyncTaskInfo->destPtr, 
+                " src=%p, dest=%p, dest_max=%" PRIu64 ", count=%" PRIu64 ", retCode=%#x.", memcpyAsyncTaskInfo->destPtr, 
                 memcpyAsyncTaskInfo->originalDes, memcpyAsyncTaskInfo->size, memcpyAsyncTaskInfo->size, rc);
             return;
         }
