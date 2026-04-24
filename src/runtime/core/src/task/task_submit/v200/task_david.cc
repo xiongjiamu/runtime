@@ -131,7 +131,7 @@ static rtError_t ExpandHostSqeBufferLocked(Stream * const stm)
 
     errno_t ret = memset_s(newBuffer, newSize, 0U, newSize);
     COND_PROC_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_MEMORY_ALLOCATION, delete[] newBuffer,
-        "Failed to call memset_s, size=%zu, retCode=%#x.", newSize, ret);
+        "Failed to call memset_s, size=%u, retCode=%#x.", newSize, ret);
 
     // 复制原有数据
     uint8_t *oldBuffer = stm->GetSqeBuffer();
