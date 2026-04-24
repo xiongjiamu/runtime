@@ -257,6 +257,9 @@ void Runtime::UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, 
     if (iniAttrs.hugeStreamDepth != 0U) {
         props.maxTaskNumPerHugeStream = iniAttrs.hugeStreamDepth;
     }
+    if (iniAttrs.ioDieNum != 0U) {
+        props.ioDieNum = iniAttrs.ioDieNum;
+    }
 
     if ((iniAttrs.normalStreamDepth != 0U) && (props.rtsqReservedTaskNum > 0U)) {
         if (iniAttrs.normalStreamDepth <= props.rtsqReservedTaskNum) {
@@ -647,9 +650,6 @@ rtError_t Runtime::GetSocVersionByHardwareVer(int64_t hardwareVersion, int64_t a
             break;
         case CHIP_MC32DM11A:
             socVersion_ = "MC32DM11AA";
-            break;
-        case CHIP_DV100_LITE:
-            socVersion_ = "Ascend350";
             break;
         case CHIP_X90:
             socVersion_ = "KirinX90";

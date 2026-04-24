@@ -37,7 +37,6 @@ namespace cce {
 namespace runtime {
 rtError_t RawDevice::AllocSimtStackPhyBase(const rtChipType_t chipType)
 {
-    uint64_t aivCoreNum;
     UNUSED(chipType);
     if (!IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_SIMT)) {
         return RT_ERROR_NONE;
@@ -45,11 +44,7 @@ rtError_t RawDevice::AllocSimtStackPhyBase(const rtChipType_t chipType)
     const uint64_t simtWarpStkSize = Runtime::Instance()->GetSimtWarpStkSize();
     const uint32_t simtDvgWarpStkSize = Runtime::Instance()->GetSimtDvgWarpStkSize();
 
-    if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_DEVICE_1U1D)) {
-        aivCoreNum = RT_DAVID_LITE_AIVECTOR_NUM;
-    } else {
-        aivCoreNum = RT_DAVID_AIVECTOR_NUM;
-    }
+    uint64_t aivCoreNum = GetDavidDieNum() * RT_DAVID_AIVECTOR_NUM_PER_DIE;
     uint64_t stackPhySize = aivCoreNum * RT_MAX_WARP_NUM_PER_VECTOR_CORE * (simtWarpStkSize + static_cast<uint64_t>(simtDvgWarpStkSize));
     stackPhySize += static_cast<uint64_t>(STACK_PHY_BASE_ALIGN_LEN);   // 128B align
 
@@ -86,13 +81,7 @@ rtError_t RawDevice::FreeSimtStackPhyBase()
 
 rtError_t RawDevice::AllocStackPhyBaseDavid()
 {
-    uint64_t scalerBufSize;
-
-    if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_DEVICE_1U1D)) {
-        scalerBufSize = RT_DAVID_LITE_SCALAR_BUFFER_SIZE_32K;
-    } else {
-        scalerBufSize = RT_DAVID_SCALAR_BUFFER_SIZE_32K;
-    }
+    uint64_t scalerBufSize = 32U * 1024U * GetDavidDieNum() * (RT_DAVID_AICORE_NUM_PER_DIE + RT_DAVID_AIVECTOR_NUM_PER_DIE);
 
     rtError_t error = AllocAddrForDcache(deviceId_, stackPhyBase32k_, scalerBufSize, drvMemCtrlHandle_);
     if (error == RT_ERROR_NONE) {
