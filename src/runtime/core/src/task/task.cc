@@ -60,7 +60,6 @@ rtError_t TaskFactory::Init()
 {
     allocator_ = new (std::nothrow)
         TaskAllocator(GetTaskMaxSize(), INIT_TASK_CAPACITY, device_->GetDevProperties().maxSupportTaskNum);
-    // 10.new/malloc 已修改：改成外部错误，new统一
     COND_RETURN_AND_MSG_OUTER(allocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013,
         std::to_string(sizeof(TaskAllocator)));
     RT_LOG(RT_LOG_DEBUG, "TaskFactory::Init ok, alloc size is %zu.", sizeof(TaskAllocator));
@@ -225,12 +224,10 @@ TaskInfo* TaskFactory::Alloc(Stream *stream, tsTaskType_t taskType, rtError_t &e
     if (!(stream->IsTaskSink())) {
         if (unlikely(id < 0)) {
             id = TryAgainAlloc(stream, errCode);
-            // 2.内部错误修改错误信息 已修改：修改打屏信息
             COND_RETURN_ERROR_MSG_INNER(exitFlag_ || (id < 0), nullptr, "Failed to alloc task id, stream_id=%d.",
                 stream->Id_());
         }
     } else {
-        // 2.内部错误修改错误信息 已修改：修改打屏信息
         COND_RETURN_ERROR_MSG_INNER(id < 0, nullptr, "Failed to alloc task id, stream_id=%d.", stream->Id_());
         stream->PushPersistentTaskID(static_cast<uint32_t>(id));
     }

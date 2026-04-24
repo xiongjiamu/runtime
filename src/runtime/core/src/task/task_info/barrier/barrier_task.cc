@@ -27,7 +27,6 @@ rtError_t BarrierTaskInit(TaskInfo *taskInfo, const rtBarrierTaskInfo_t *const b
 
     Model *barrierModel = stm->Model_();
     rtError_t error;
-    // 8.新增内部错误 已修改:下发Barrier task的流不在模型中
     COND_RETURN_ERROR_MSG_INNER((barrierModel == nullptr), RT_ERROR_MODEL_NULL,
         "The stream that delivers the barrier task is not in the model, deviceId=%u, streamId=%d, taskId=%u.",
         taskInfo->stream->Device_().Id_(), taskInfo->stream->Id_(), taskInfo->id);
@@ -37,7 +36,6 @@ rtError_t BarrierTaskInit(TaskInfo *taskInfo, const rtBarrierTaskInfo_t *const b
     uint16_t tmpCmoId = 0U;
     for (uint8_t i = 0U; i < barrierTaskInfo->logicIdNum; i++) {
         error = barrierModel->GetCmoId(barrierTaskInfo->cmoInfo[i].logicId, tmpCmoId);
-        // 2.内部错误修改错误信息 已修改：获取xx失败
         ERROR_RETURN_MSG_INNER(error, "Failed to get CmoId, deviceId=%u, streamId=%d, taskId=%u.",
             taskInfo->stream->Device_().Id_(), taskInfo->stream->Id_(), taskInfo->id);
         taskInfo->u.barrierTask.barrierMsg.cmoInfo[i].cmoId = tmpCmoId;
