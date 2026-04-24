@@ -379,7 +379,7 @@ int32_t ProfAclMgr::Init()
 
 int32_t ProfAclMgr::UnInit()
 {
-    UnregisterSigalHandler();
+    //UnregisterSigalHandler();
     params_ = nullptr;
     devTasks_.clear();
     isReady_ = false;
