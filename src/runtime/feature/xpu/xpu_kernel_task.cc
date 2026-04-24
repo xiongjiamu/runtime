@@ -102,7 +102,6 @@ void XpuPrintAICpuErrorInfoForDavinciTask(TaskInfo *taskInfo, const uint32_t dev
     std::string kernelName = (kernel != nullptr) ? kernel->GetCpuOpType() : "";
     std::string soName = (kernel != nullptr) ? kernel->GetCpuKernelSo() : "";
 
-    // 2.内部错误修改错误信息 已修改：修改打屏信息：xxx执行失败
     RT_LOG_CALL_MSG(ERR_MODULE_AICPU, "Aicpu kernel execution failed, device_id=%u, stream_id=%d,"
         "%s=%u, soName=%s, funcName=%s, kernelName=%s, errorCode=%#x.",
         devId, streamId, TaskIdDesc(), taskId, soName.c_str(), funcName.c_str(), kernelName.c_str(), taskInfo->errorCode);
@@ -119,7 +118,6 @@ void TprtDavinciTaskUnInit(TaskInfo *taskInfo)
         aicpuTaskInfo->funcName = nullptr;
         DELETE_O(aicpuTaskInfo->kernel);
     } else {
-        // 8.新增内部错误 已修改
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "Only task type AICPU supports TprtDavinciTaskUnInit.");
     }
 }
@@ -138,7 +136,6 @@ void SetTprtResultForDavinciTask(TaskInfo* taskInfo, const TprtLogicCqReport_t &
         const uint32_t errorIndex = static_cast<uint32_t>(BitScan(static_cast<uint64_t>(logicCq.errorType)));
         if (taskInfo->type == TS_TASK_TYPE_KERNEL_AICPU) {
             taskInfo->errorCode = aicpuErrMap[errorIndex];
-            // 2.内部错误修改错误信息 已修改
             STREAM_REPORT_ERR_MSG(taskInfo->stream, ERR_MODULE_HCCL,
                 "An error occurred in the AI CPU kernel task, retCode=%#x, streamId=%d, taskId=%u.",
                 taskInfo->errorCode, taskInfo->stream->Id_(), taskInfo->id);

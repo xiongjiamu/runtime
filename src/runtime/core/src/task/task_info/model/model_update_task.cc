@@ -99,19 +99,16 @@ rtError_t ModelTaskUpdateInit(TaskInfo *taskInfo, uint16_t desStreamId, uint32_t
         rtError_t error = taskInfo->stream->Device_()->Driver_()->MemAddressTranslate(
             static_cast<int32_t>(taskInfo->stream->Device_()->Id_()),
             reinterpret_cast<uintptr_t>(para->tilingKeyAddr), &tilingKeyOffset);
-        // 9.不打屏 已修改
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "MemAddressTranslate failed, error=%d", error);
 
         error = taskInfo->stream->Device_()->Driver_()->MemAddressTranslate(
             static_cast<int32_t>(taskInfo->stream->Device_()->Id_()),
             reinterpret_cast<uintptr_t>(para->blockDimAddr), &blockDimOffset);
-        // 9.不打屏 已修改
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "MemAddressTranslate failed, error=%d", error);
 
         error = taskInfo->stream->Device_()->Driver_()->MemAddressTranslate(
             static_cast<int32_t>(taskInfo->stream->Device_()->Id_()),
             reinterpret_cast<uintptr_t>(devCopyMem), &tilingTaboffset);
-        // 9.不打屏 已修改
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "MemAddressTranslate failed, error=%d", error);
 
         if ((para->fftsPlusTaskInfo != nullptr) && (para->fftsPlusTaskInfo->descBuf != nullptr)) {
@@ -122,7 +119,6 @@ rtError_t ModelTaskUpdateInit(TaskInfo *taskInfo, uint16_t desStreamId, uint32_t
         } else {
             error = SetMixDescBufOffset(taskInfo, desStreamId, destaskId, &descBufOffset);
         }
-        // 9.不打屏 已修改
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "DescBuf MemAddressTranslate failed, error=%d", error);
 
         mdlUpdateTaskInfo->descBufOffset = descBufOffset;
