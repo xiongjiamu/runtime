@@ -34,6 +34,7 @@ enum class ErrorCode
     EE1009,
     EE1010,
     EE1011,
+    EE1013,
     EE1020,
     EE2002,
     WE0001,
