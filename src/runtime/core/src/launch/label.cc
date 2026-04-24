@@ -175,11 +175,11 @@ rtError_t Label::Set(Stream * const stm)
     NULL_PTR_RETURN_MSG(labelTask, errorReason);
 
     rtError_t error = LabelSetTaskInit(labelTask, labelId_, devDstAddr_);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Init label set task failed, retCode=%#x!",
+    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Init label set task failed, retCode=%#x.",
                          static_cast<uint32_t>(error));
 
     error = dev->SubmitTask(labelTask, context_->TaskGenCallback_());
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Submit label set task failed, retCode=%#x!",
+    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Submit label set task failed, retCode=%#x.",
                          static_cast<uint32_t>(error));
 
     setFlag_ = true;
@@ -215,11 +215,11 @@ rtError_t Label::Switch(const void * const ptr, const rtCondition_t condition, c
     NULL_PTR_RETURN_MSG(labelTask, errorReason);
 
     rtError_t error = LabelSwitchTaskInit(labelTask, ptr, condition, val, labelId_);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Init label switch task failed, retCode=%#x!",
+    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Init label switch task failed, retCode=%#x.",
                          static_cast<uint32_t>(error));
 
     error = dev->SubmitTask(labelTask, context_->TaskGenCallback_());
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Submit label switch task failed, retCode=%#x!",
+    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Submit label switch task failed, retCode=%#x.",
                          static_cast<uint32_t>(error));
 
     GET_THREAD_TASKID_AND_STREAMID(labelTask, stm->Id_());
@@ -244,11 +244,11 @@ rtError_t Label::Goto(Stream * const stm)
     NULL_PTR_RETURN_MSG(labelTask, errorReason);
 
     rtError_t error = LabelGotoTaskInit(labelTask, labelId_);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Init label goto task failed, retCode=%#x!",
+    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Init label goto task failed, retCode=%#x.",
                          static_cast<uint32_t>(error));
 
     error = dev->SubmitTask(labelTask, context_->TaskGenCallback_());
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Submit label goto task failed, retCode=%#x!",
+    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Submit label goto task failed, retCode=%#x.",
                          static_cast<uint32_t>(error));
 
     GET_THREAD_TASKID_AND_STREAMID(labelTask, stm->Id_());
@@ -275,7 +275,7 @@ rtError_t Label::StreamGoto(Stream * const stm)
 
     (void)StreamLabelGotoTaskInit(labelTask, labelId_);
     error = dev->SubmitTask(labelTask, context_->TaskGenCallback_());
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Submit stream label goto task failed, retCode=%#x!",
+    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Submit stream label goto task failed, retCode=%#x.",
                          static_cast<uint32_t>(error));
 
     GET_THREAD_TASKID_AND_STREAMID(labelTask, stm->Id_());
