@@ -581,8 +581,8 @@ void GetBinAndKernelNameExceptionArgs(const Kernel * const kernel, rtExceptionAr
     const errno_t ret = strcpy_s(const_cast<char *>(argsInfo->exceptionKernelInfo.kernelName),
         buffSize, kernelNameStr.c_str());
     COND_PROC_RETURN_ERROR_MSG_INNER((ret != EOK), , DELETE_A(argsInfo->exceptionKernelInfo.kernelName),
-        "Failed to call strcpy_s to copy %s, size=%zu, retCode=%d.",
-        kernelNameStr, buffSize, ret);
+        "Failed to call strcpy_s to copy %s, size=%zu, retCode=%#x.",
+        kernelNameStr.c_str(), buffSize, ret);
 
     argsInfo->exceptionKernelInfo.kernelNameSize = kernelNameStr.length();
     argsInfo->exceptionKernelInfo.bin = programPtr;
