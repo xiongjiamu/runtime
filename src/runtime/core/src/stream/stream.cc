@@ -1082,7 +1082,7 @@ rtError_t Stream::TaskAbortAndQueryStatus(const uint32_t opType)
 
         count = ClockGetTimeIntervalUs(startTime);
         COND_RETURN_ERROR_MSG_INNER((count >= ABORT_STREAM_TIMEOUT), RT_ERROR_WAIT_TIMEOUT,
-            "Abort query timeout, device_id=%u, stream_id=%d, time=%llu us, timeout_threshold=%llu us", 
+            "Abort query timeout, device_id=%u, stream_id=%d, time=%llu us, timeout_threshold=%lu us", 
             device_->Id_(), streamId_, count, ABORT_STREAM_TIMEOUT);
         (void)mmSleep(5U);
     } while (true);
@@ -1286,7 +1286,7 @@ rtError_t Stream::SetL2Addr()
     // alloc device mem, max L2 size is 32M ,need 16 page table
     TIMESTAMP_BEGIN(rtStreamCreate_drvMemAllocHugePageManaged_drvMemAllocManaged_drvMemAdvise);
     rtError_t error = device_->Driver_()->DevMemAlloc(&pteVA_, memSize, RT_MEMORY_HBM, device_->Id_());
-    ERROR_RETURN_MSG_INNER(error, "Failed to allocate device memory for L2 address, size=%u, device_id=%u, retCode=%#x.",
+    ERROR_RETURN_MSG_INNER(error, "Failed to allocate device memory for L2 address, size=%lu, device_id=%u, retCode=%#x.",
         memSize, device_->Id_(), error);
     TIMESTAMP_END(rtStreamCreate_drvMemAllocHugePageManaged_drvMemAllocManaged_drvMemAdvise);
 
@@ -3417,7 +3417,7 @@ rtError_t Stream::UpdateAllPersistentTask()
     COND_RETURN_ERROR(!sqeBufferBackup, RT_ERROR_STREAM_NEW, "New sqeBufferBackup failed, size=%u", sqeBufferSize_);
     ret = memset_s(sqeBufferBackup.get(), sqeBufferSize_, 0U, sqeBufferSize_);
     COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_STREAM_NEW,
-        "Failed to call memset_s to set sqeBufferBackup, dest=%p, dest_max=%zu, c=0, count=%zu, retCode=%d",
+        "Failed to call memset_s to set sqeBufferBackup, dest=%p, dest_max=%zu, c=0, count=%u, retCode=%d",
         sqeBufferBackup.get(), sqeBufferSize_, sqeBufferSize_, ret);
 
     uint32_t totalSendSqeNum = 0U;
@@ -3483,7 +3483,7 @@ rtError_t Stream::UpdateAllPersistentTask()
         ret = memset_s(sqeBuffer_, sqeBufferSize_, 0U, sqeBufferSize_);
         COND_RETURN_ERROR_MSG_INNER(
             ret != EOK, RT_ERROR_STREAM_NEW,
-            "Failed to call memset_s to set sqeBuffer_, dest=%p, dest_max=%zu, c=0, count=%zu, retCode=%d", sqeBuffer_,
+            "Failed to call memset_s to set sqeBuffer_, dest=%p, dest_max=%u, c=0, count=%u, retCode=%d", sqeBuffer_,
             sqeBufferSize_, sqeBufferSize_, ret);
         taskPersistentHead_.Set(0U);
         taskPersistentTail_.Set(0U);
@@ -4475,7 +4475,7 @@ rtError_t Stream::UpdateTask(TaskInfo** updateTask)
     uint32_t taskIndex = updateTaskGroup->updateTaskIndex;
     if (taskIndex >= updateTaskGroup->taskIds.size()) {
         RT_LOG_INNER_MSG(RT_LOG_ERROR,
-            "The number of tasks cannot exceed the size of the task group, current task index=%u, task group size=%u.",
+            "The number of tasks cannot exceed the size of the task group, current task index=%u, task group size=%lu.",
             taskIndex,
             updateTaskGroup->taskIds.size());
         return RT_ERROR_STREAM_TASKGRP_UPDATE;
