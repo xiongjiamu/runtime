@@ -55,7 +55,7 @@ static rtError_t SaveFuncCallDataForModelExecuteTask(TaskInfo * const taskInfo,
     rtError_t ret = memcpy_s(dstMem, (headSqArrMax * sizeof(uint64_t)),
                              headSq.data(), (headSqArrMax * sizeof(uint64_t)));
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
-        "Failed to call memcpy_s to copy headSq.data(), src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
+        "Failed to call memcpy_s to copy headSq.data(), src=%p, dest=%p, dest_max=%zu, count=%zu, retCode=%#x.",
         headSq.data(), dstMem, headSqArrMax * sizeof(uint64_t), headSqArrMax * sizeof(uint64_t), ret);
     
 
@@ -63,7 +63,7 @@ static rtError_t SaveFuncCallDataForModelExecuteTask(TaskInfo * const taskInfo,
     ret = memcpy_s(dstMem, (streamSvmArrMax * sizeof(uint64_t)), streamSvmAddr.data(),
         (streamSvmArrMax * sizeof(uint64_t)));
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
-        "Failed to call memcpy_s to copy streamSvmAddr.data(), src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
+        "Failed to call memcpy_s to copy streamSvmAddr.data(), src=%p, dest=%p, dest_max=%zu, count=%zu, retCode=%#x.",
         streamSvmAddr.data(), dstMem, streamSvmArrMax * sizeof(uint64_t), streamSvmArrMax * sizeof(uint64_t), ret);
     return RT_ERROR_NONE;
 }
@@ -325,7 +325,7 @@ rtError_t PrepareSqeInfoForModelExecuteTask(TaskInfo * const taskInfo)
             ret = memcpy_s(model->GetFuncCallHostMem(), sizeof(RtStarsModelExeFuncCall),
                 reinterpret_cast<void *>(&funcCall), sizeof(RtStarsModelExeFuncCall));
             COND_PROC_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE, (void)FreeFuncCallHostMemAndSvmMem(taskInfo),
-                "Failed to call memcpy_s to copy funcCall, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
+                "Failed to call memcpy_s to copy funcCall, src=%p, dest=%p, dest_max=%zu, count=%zu, retCode=%#x.",
                 reinterpret_cast<void *>(&funcCall), model->GetFuncCallHostMem(), sizeof(RtStarsModelExeFuncCall),
                 sizeof(RtStarsModelExeFuncCall), ret);
             RT_LOG(RT_LOG_DEBUG,"model first execute.funcCallHostMem=%#" PRIx64, model->GetFuncCallHostMem());
