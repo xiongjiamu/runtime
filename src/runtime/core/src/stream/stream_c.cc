@@ -879,7 +879,7 @@ rtError_t StreamWriteValuePtr(const rtWriteValueInfo_t * const writeValueInfo, S
     Device *dev = stm->Device_();
     error = dev->Driver_()->MemCopySync(pointedAddr, cpySize, &writeValueSqe, cpySize, RT_MEMCPY_HOST_TO_DEVICE);
     ERROR_RETURN_MSG_INNER(error, "Failed to memory copy info, device_id=%u, size=%u, "
-        "retCode=%#x", dev->Id_(), cpySize, static_cast<uint32_t>(error));
+        "retCode=%#x.", dev->Id_(), cpySize, static_cast<uint32_t>(error));
     error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", streamId, static_cast<uint32_t>(error));
     Stream *dstStm = stm;

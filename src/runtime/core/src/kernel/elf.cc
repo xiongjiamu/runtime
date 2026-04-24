@@ -161,7 +161,7 @@ std::unique_ptr<char_t[]> GetStringTableCopy(const char_t * const src, const uin
     stringTbl[size] = '\0';
     const errno_t ret = memcpy_s(stringTbl, size, src, size);
     if (ret != EOK) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call memcpy_s to copy string table, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d",
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call memcpy_s to copy string table, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d.",
             stringTbl, size, src, size, ret);
         return nullptr;
     }
@@ -363,7 +363,7 @@ rtError_t RefreshSymbolAddress(rtElfData *elfData)
     if (((elfData->ascendMetaFlag & KERNEL_PRINT_FIFO_ADDR_BIT) != 0) && (elfData->symbolAddr.g_sysPrintFifoSpace != nullptr)) {
         uint64_t *addr = elfData->symbolAddr.g_sysPrintFifoSpace;
         const rtError_t error = curCtx->Device_()->GetPrintFifoAddrAndCreateThread(&sourceAddr, PRINT_SIMD);
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get printf fifo space address failed!");
+        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get printf fifo space address failed.");
         *addr = sourceAddr;
         RT_LOG(RT_LOG_DEBUG, "Set global variable address in binary, g_sysPrintFifoSpace = %p, addr = %p", *addr, addr);
     }
@@ -371,7 +371,7 @@ rtError_t RefreshSymbolAddress(rtElfData *elfData)
         uint64_t *addr = elfData->symbolAddr.g_sysFftsAddr;
         uint32_t sourceAddrLen = 0;
         const rtError_t error = curDrv->GetC2cCtrlAddr(drvDeviceId, &sourceAddr, &sourceAddrLen);
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get ffts address failed!");
+        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get ffts address failed.");
         *addr = sourceAddr;
         RT_LOG(RT_LOG_DEBUG, "Set global variable address in binary, g_sysFftsAddr = %p, addr = %p", *addr, addr);
     }
@@ -382,21 +382,21 @@ rtError_t RefreshSymbolAddress(rtElfData *elfData)
         if (error == RT_ERROR_FEATURE_NOT_SUPPORT) {
             return RT_ERROR_NONE;
         }
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get L2Cache address failed!");
+        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get L2Cache address failed.");
         *addr = sourceAddr;
         RT_LOG(RT_LOG_DEBUG, "Set global variable address in binary, g_opL2CacheHintCfg = %p, addr = %p", *addr, addr);
     }
     if (((elfData->ascendMetaFlag & KERNEL_SIMT_PRINT_FIFO_ADDR_BIT) != 0) && (elfData->symbolAddr.g_sysSimtPrintFifoSpace != nullptr)) {
         uint64_t *addr = elfData->symbolAddr.g_sysSimtPrintFifoSpace;
         const rtError_t error = curCtx->Device_()->GetPrintFifoAddrAndCreateThread(&sourceAddr, PRINT_SIMT);
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get simt printf fifo space address failed!");
+        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get simt printf fifo space address failed.");
         *addr = sourceAddr;
         RT_LOG(RT_LOG_DEBUG, "Set global variable address in binary, g_sysSimtPrintFifoSpace = %p, addr = %p", *addr, addr);
     }
     if (IsAssertOnly(elfData->ascendMetaFlag) && (elfData->symbolAddr.g_sysPrintFifoSpace != nullptr)) {
         uint64_t *addr = elfData->symbolAddr.g_sysPrintFifoSpace;
         const rtError_t error = curCtx->Device_()->GetPrintSimdAddress(&sourceAddr);
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get printf fifo space address failed!");
+        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get printf fifo space address failed.");
         *addr = sourceAddr;
         RT_LOG(RT_LOG_DEBUG, "Set global variable address in binary, g_sysPrintFifoSpace=%p, addr=%p", *addr, addr);
     }
@@ -1326,7 +1326,7 @@ static int32_t GetFileHeader(rtElfData * const elfData)
     errno_t ret = memcpy_s(elfData->elf_header.e_ident, static_cast<size_t>(EI_NIDENT), elfData->obj_ptr,
         static_cast<size_t>(EI_NIDENT));
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, ELF_FAIL,
-        "Failed to call memcpy_s to copy the elf_header.e_ident, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d",
+        "Failed to call memcpy_s to copy the elf_header.e_ident, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d.",
         elfData->elf_header.e_ident, static_cast<size_t>(EI_NIDENT), elfData->obj_ptr, static_cast<size_t>(EI_NIDENT), ret);
     elfData->obj_ptr += EI_NIDENT;
 
@@ -1345,7 +1345,7 @@ static int32_t GetFileHeader(rtElfData * const elfData)
         uint8_t hdr[tmpSize];
         ret = memcpy_s(&hdr[0], tmpSize, elfData->obj_ptr, tmpSize);
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, ELF_FAIL,
-            "Failed to call memcpy_s to copy elf header, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d",
+            "Failed to call memcpy_s to copy elf header, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d.",
             &hdr[0], tmpSize, elfData->obj_ptr, tmpSize, ret);
         elfData->obj_ptr += tmpSize;
         elfData->elf_header.e_type = static_cast<uint16_t>(GetByte(static_cast<const uint8_t *>(&hdr[0]), 2));
@@ -1579,7 +1579,7 @@ rtError_t GetBinaryMetaInfo(const rtElfData * const elfData, const uint16_t type
 
         const errno_t ret = memcpy_s(data[i], dataSize[i], metaInfo[i].first, metaInfo[i].second);
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, ELF_FAIL,
-            "Failed to call memcpy_s to copy metaInfo, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d",
+            "Failed to call memcpy_s to copy metaInfo, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d.",
             data[i], dataSize[i], metaInfo[i].first, metaInfo[i].second, ret);
 
         RT_LOG(RT_LOG_INFO, "Get meta info segment, type=%u, size=%zu", type, dataSize[i]);
