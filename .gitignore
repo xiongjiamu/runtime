@@ -12,3 +12,5 @@ oat_reports/
 # opencode 自动安装的 skills
 .claude/skills/gitcode-pr/
 .claude/skills/gitcode-issue/
+
+docs/runtime_soc_version_chiptype_refactor_design.md
