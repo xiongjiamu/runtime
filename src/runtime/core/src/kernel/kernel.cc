@@ -155,7 +155,7 @@ rtError_t KernelTable::ArrayInsert(const int32_t insertIndex, const void * const
     if (copySize > 0) {
         const errno_t ret = memmove_s(kernelArr_ + insertIndex + 1, copySize, kernelArr_ + insertIndex, copySize);
         COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE,
-            "Failed to call memmove_s to move kernel array, dest=%p, destsz=%u, src=%p, count=%u, retCode=%d",
+            "Failed to call memmove_s to move kernel array, dest=%p, destsz=%u, src=%p, count=%u, retCode=%d.",
             kernelArr_ + insertIndex + 1, copySize, kernelArr_ + insertIndex, copySize, ret);
     }
 
@@ -257,7 +257,7 @@ rtError_t KernelTable::RemoveAll(const Program * const prog)
                 const errno_t ret = memmove_s(kernelArr_ + halfSearchResult.matchIndex, copySize,
                                         kernelArr_ + halfSearchResult.matchIndex + 1, copySize);
                 COND_PROC_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE, kernelMapLock_.Unlock(),
-                    "Failed to call memmove_s to move kernel array, dest=%p, destsz=%u, src=%p, count=%u, retCode=%d",
+                    "Failed to call memmove_s to move kernel array, dest=%p, destsz=%u, src=%p, count=%u, retCode=%d.",
                     kernelArr_ + halfSearchResult.matchIndex, copySize, kernelArr_ + halfSearchResult.matchIndex + 1, copySize, ret);
             }
 

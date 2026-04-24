@@ -202,7 +202,7 @@ rtError_t StreamWithDqs::SetCtrlSpaceInputQueInfo(const rtDqsSchedCfg_t * const 
     const errno_t err = memcpy_s(dqsCtrlSpace_->input_queue_ids, sizeof(dqsCtrlSpace_->input_queue_ids),
         dqsSchedCfg->inputQueueIds, sizeof(dqsSchedCfg->inputQueueIds));
     COND_RETURN_ERROR_MSG_INNER(err != EOK, RT_ERROR_SEC_HANDLE,
-        "Failed to call memcpy_s to copy input queue ids, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d",
+        "Failed to call memcpy_s to copy input queue ids, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d.",
         dqsCtrlSpace_->input_queue_ids, sizeof(dqsCtrlSpace_->input_queue_ids),
         dqsSchedCfg->inputQueueIds, sizeof(dqsSchedCfg->inputQueueIds), err);
 
@@ -235,7 +235,7 @@ static rtError_t GetOutputQueMbufPoolInfo(const uint16_t *queueIds, uint8_t queu
     param.count = queueNum;
     errno_t err = memcpy_s(param.queue_list, sizeof(param.queue_list), queueIds, sizeof(param.queue_list));
     COND_RETURN_ERROR_MSG_INNER(err != EOK, RT_ERROR_SEC_HANDLE,
-        "Failed to call memcpy_s to copy queue list, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d",
+        "Failed to call memcpy_s to copy queue list, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d.",
         param.queue_list, sizeof(param.queue_list), queueIds, sizeof(param.queue_list), err);
 
     args.input_ptr = &param;
@@ -288,7 +288,7 @@ rtError_t StreamWithDqs::SetCtrlSpaceOutputQueInfo(const rtDqsSchedCfg_t * const
     const errno_t err = memcpy_s(dqsCtrlSpace_->output_queue_ids, sizeof(dqsCtrlSpace_->output_queue_ids),
        dqsSchedCfg->outputQueueIds, sizeof(dqsSchedCfg->outputQueueIds));
     COND_RETURN_ERROR_MSG_INNER(err != EOK, RT_ERROR_SEC_HANDLE,
-        "Failed to call memcpy_s to copy output queue ids, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d",
+        "Failed to call memcpy_s to copy output queue ids, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d.",
         dqsCtrlSpace_->output_queue_ids, sizeof(dqsCtrlSpace_->output_queue_ids),
         dqsSchedCfg->outputQueueIds, sizeof(dqsSchedCfg->outputQueueIds), err);
 
