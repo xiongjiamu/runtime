@@ -87,7 +87,7 @@ rtError_t XpuStream::Setup(void)
     RT_LOG(RT_LOG_DEBUG, "Alloc stream, stream_id=%d", streamId_);
     error = stmSqCqManage->AllocXpuStreamSqCq(this);
     COND_RETURN_AND_MSG_INNER(error != RT_ERROR_NONE, error,
-        "Failed to allocate SQ/CQ resources. stream_id=%d, retCode=%#x.", streamId_, static_cast<uint32_t>(error));
+        "Failed to allocate SQ/CQ resources, stream_id=%d, retCode=%#x.", streamId_, static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 
@@ -123,7 +123,7 @@ rtError_t XpuStream::AddTaskToList(const TaskInfo *const tsk)
 rtError_t XpuStream::StarsAddTaskToStream(TaskInfo *const tsk, const uint32_t sendSqeNum)
 {
     COND_RETURN_AND_MSG_INNER(tsk == nullptr, RT_ERROR_TASK_NULL,
-        "Task info is null. stream_id=%d.", streamId_);
+        "Task info is null, stream_id=%d.", streamId_);
     const rtError_t ret = AddTaskToList(tsk);
     if (ret != RT_ERROR_NONE) {
         return ret;
@@ -282,7 +282,7 @@ rtError_t XpuStream::TearDown(const bool terminal, bool flag)
     while (!((dynamic_cast<TaskResManageDavid *>(taskResMang_))->IsEmpty())) {
         error = xpuDrv->GetSqState(Device_()->Id_(), GetSqId(), sqStatus);
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-            "Failed to query SQ status. stream_id=%d, retCode=%#x.", streamId_, static_cast<uint32_t>(error));
+            "Failed to query SQ status, stream_id=%d, retCode=%#x.", streamId_, static_cast<uint32_t>(error));
         if ((GetFailureMode() == ABORT_ON_FAILURE) && (sqStatus != static_cast<uint32_t>(TPRT_SQ_STATE_IS_QUITTED))) {
             xpuSqCqManage->SetXpuTprtSqCqStatus(Device_()->Id_(), GetSqId());
         }
@@ -421,7 +421,7 @@ rtError_t XpuStream::SynchronizeExecutedTask(const uint32_t taskId, const mmTime
 
         error = CheckContextStatus(false);
         COND_RETURN_AND_MSG_INNER(error != RT_ERROR_NONE, error,
-            "Context is in abort state. stream_id=%d, status=%#x.", streamId_, static_cast<uint32_t>(error));
+            "Context is in abort state, stream_id=%d, status=%#x.", streamId_, static_cast<uint32_t>(error));
         if (TASK_ID_GEQ(recycleFinishTaskId_, taskId) || sqHead == GetTaskPosTail()) {
             return RT_ERROR_NONE;
         }
@@ -430,7 +430,7 @@ rtError_t XpuStream::SynchronizeExecutedTask(const uint32_t taskId, const mmTime
         }
         error = Device_()->Driver_()->GetSqHead(Device_()->Id_(), Device_()->DevGetTsId(), sqId_, sqHead);
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-            "Failed to query SQ head. stream_id=%d, retCode=%#x.", streamId_, static_cast<uint32_t>(error));
+            "Failed to query SQ head, stream_id=%d, retCode=%#x.", streamId_, static_cast<uint32_t>(error));
         uint32_t finishedId = MAX_UINT32_NUM;
         error = GetFinishedTaskIdBySqHead(sqHead, finishedId);
         RT_LOG(RT_LOG_DEBUG,
