@@ -20,6 +20,7 @@ import os
 import re
 import datetime
 import logging
+import glob
 from collections import defaultdict
 from dataclasses import dataclass, field
 
@@ -212,6 +213,50 @@ def _process_normal_register(reg_name, reg_addr, bit_width, context, line_num):
     return True
 
 
+def generate_reginfo_from_excel(script_dir):
+    try:
+        from openpyxl import load_workbook
+    except ImportError:
+        log_msg("Warning: openpyxl not installed, skipping excel processing")
+        return
+    
+    excel_files = glob.glob(os.path.join(script_dir, '*DFX扫描寄存器*.xlsx')) + \
+                  glob.glob(os.path.join(script_dir, '*DFX扫描寄存器*.xls'))
+    
+    if not excel_files:
+        log_msg("No DFX扫描寄存器 excel file found")
+        return
+    
+    excel_file = excel_files[0]
+    log_msg(f"Found excel file: {excel_file}")
+    
+    try:
+        wb = load_workbook(excel_file, data_only=True)
+    except Exception as e:
+        log_msg(f"Error loading excel file: {e}")
+        return
+    
+    sheets_to_process = {'AIC': 'reginfo_AIC.txt', 'AIV': 'reginfo_AIV.txt'}
+    
+    for sheet_name, output_filename in sheets_to_process.items():
+        if sheet_name not in wb.sheetnames:
+            log_msg(f"Warning: Sheet '{sheet_name}' not found in excel")
+            continue
+        
+        sheet = wb[sheet_name]
+        output_path = os.path.join(script_dir, output_filename)
+        
+        with open(output_path, 'w', encoding='utf-8') as f:
+            for row in sheet.iter_rows(min_row=2, min_col=2, max_col=6, values_only=True):
+                line_parts = [str(cell) if cell is not None else '' for cell in row]
+                line = ' '.join(line_parts)
+                f.write(line + '\n')
+        
+        log_msg(f"Generated {output_filename} from sheet '{sheet_name}'")
+    
+    wb.close()
+
+
 def process_reginfo(input_file, file_type='AIC'):
     context = RegisterProcessorContext(file_type=file_type)
     context.duplicate['file'] = os.path.basename(input_file)
@@ -294,7 +339,7 @@ def generate_cpp_output(all_normal_registers, all_debug_registers, output_file):
         if ranges:
             cpp_lines.append(f"        {{{reg_type}, {{")
             for reg_range in ranges:
-                line = f"            {{0x{reg_range['start']:x}, {reg_range['bit_width']}, {reg_range['count']}}},"
+                line = f"            {{0x{reg_range['start']:x}, {reg_range['count']}, {reg_range['bit_width'] // 8}}},"
                 cpp_lines.append(line)
             cpp_lines.append("        },")
     
@@ -305,7 +350,7 @@ def generate_cpp_output(all_normal_registers, all_debug_registers, output_file):
         if ranges:
             cpp_lines.append(f"        {{{reg_type}, {{")
             for reg_range in ranges:
-                line = f"            {{0x{reg_range['start']:x}, {reg_range['bit_width']}, {reg_range['count']}}},"
+                line = f"            {{0x{reg_range['start']:x}, {reg_range['count']}, {reg_range['bit_width'] // 4}}},"
                 cpp_lines.append(line)
             cpp_lines.append("        },")
     
@@ -321,9 +366,10 @@ def generate_cpp_output(all_normal_registers, all_debug_registers, output_file):
 
 
 def main():
-    import glob
-    
     script_dir = os.path.dirname(os.path.abspath(__file__))
+    
+    generate_reginfo_from_excel(script_dir)
+    
     log_file_path = os.path.join(script_dir, 'generate_register_init.log')
     setup_logging(log_file_path)
     
