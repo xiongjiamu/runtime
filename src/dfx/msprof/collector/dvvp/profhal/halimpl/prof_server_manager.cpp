@@ -60,21 +60,25 @@ int32_t ServerManager::ProfServerFinal()
 
 void ServerManager::SetFlushModuleCallback(const ProfHalFlushModuleCallback func)
 {
+    UNUSED(func);
     MSPROF_LOGI("Prof flush callback is deprecated.");
 }
 
 void ServerManager::SetSendAicpuDataCallback(const ProfHalSendAicpuDataCallback func)
 {
+    UNUSED(func);
     MSPROF_LOGI("Prof aicpu callback is deprecated.");
 }
 
 void ServerManager::SetHelperDirCallback(const ProfHalHelperDirCallback func)
 {
+    UNUSED(func);
     MSPROF_LOGI("Prof helper dir callback is deprecated.");
 }
 
 void ServerManager::SetSendHelperDataCallback(const ProfHalSendHelperDataCallback func)
 {
+    UNUSED(func);
     MSPROF_LOGI("Prof helper data callback is deprecated.");
 }
 }

@@ -29,6 +29,7 @@ public:
     void SetSendHelperDataCallback(const ProfHalSendHelperDataCallback func);
 
 private:
+    int32_t ProfHelperServerInit(uint32_t devId);
     std::mutex halMtx_;
 };
 }
