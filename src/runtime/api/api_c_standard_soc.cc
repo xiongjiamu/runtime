@@ -1425,7 +1425,7 @@ rtError_t rtGetSocSpec(const char* label, const char* key, char* val, const uint
     const errno_t rtn = memcpy_s(val, maxLen, result.c_str(), result.size() + 1U);
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((rtn != EOK), RT_ERROR_INVALID_VALUE,
         ErrorCode::EE1020, "rtGetSocSpec", "memcpy_s", std::to_string(rtn), strerror(rtn),
-        "src=%p, dest=%p, dest_max=%zu, count=%zu.", result.c_str(), val,
+        "src=%p, dest=%p, dest_max=%u, count=%zu.", result.c_str(), val,
         maxLen, result.size() + 1U);
     return ACL_RT_SUCCESS;
 }
