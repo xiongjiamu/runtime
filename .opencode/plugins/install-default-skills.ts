@@ -59,7 +59,7 @@ export const InstallSkillsPlugin: Plugin = async ({ $, directory }) => {
         return
       }
       const scriptPath = path.join(rootDir, ".claude", "skills", "default-skills", "scripts", "install-default-skills.sh")
-      await $`bash ${scriptPath} > /dev/null`.timeout(60000) // 60秒超时：5秒连通性检查 + 30秒克隆
+      await $`bash ${scriptPath}`
 
       // 记录安装后两个skill文件的状态
       const afterStates: SkillState[] = skillsToCheck.map(skill => ({
