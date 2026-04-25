@@ -497,6 +497,7 @@ DLLEXPORT int drv_hw_inflate(struct drv_zip_stream *zstrm, int flush);
  */
 DLLEXPORT int drv_hw_inflateEnd(struct drv_zip_stream *zstrm);
 
+#define PROF_START_RSV_NUM_EX 4
 #define PROF_SAMPLE_RSV_NUM 8
 struct prof_sample_start_para {
     unsigned int dev_id;
@@ -508,6 +509,15 @@ struct prof_sample_start_para {
     void *out_data;        /* device buff info, host sample use */
     unsigned int out_data_len; /* device buff info, host sample use */
     unsigned int out_data_max_len;
+    unsigned int rsv[PROF_SAMPLE_RSV_NUM];
+};
+
+struct prof_sample_start_para_ex {
+    unsigned int dev_id;
+    unsigned int sub_chan_id;
+    int target_pid;
+    void *user_data;       /* sample configuration information */
+    unsigned int user_data_len;     /* sample length of the configuration data */
     unsigned int rsv[PROF_SAMPLE_RSV_NUM];
 };
 
@@ -530,17 +540,17 @@ struct prof_sample_flush_para {
     unsigned int rsv[PROF_SAMPLE_RSV_NUM];
 };
 
-typedef enum {
-    PROF_STOP_STAGE_DEFAULT = 0,
-    PROF_STOP_STAGE_PAUSE,
-    PROF_STOP_STAGE_RELEASE,
-    PROF_STOP_STAGE_PAUSE_AND_RELEASE
-} prof_stop_stage;
-
+#define PROF_STOP_RSV_NUM 7
 struct prof_sample_stop_para {
     unsigned int dev_id;
     unsigned int sub_chan_id;
-    prof_stop_stage flag;
+    unsigned int release_flag;
+    unsigned int rsv[PROF_STOP_RSV_NUM];
+};
+
+struct prof_sample_stop_para_ex {
+    unsigned int dev_id;
+    unsigned int sub_chan_id;
     unsigned int rsv[PROF_SAMPLE_RSV_NUM];
 };
 
@@ -554,7 +564,6 @@ struct prof_sample_ops {
 struct prof_sample_register_para {
     unsigned int sub_chan_num;              /* multi-instance */
     struct prof_sample_ops ops;
-    unsigned int sample_buff_size{0};
 };
 
 /**
@@ -567,6 +576,17 @@ struct prof_sample_register_para {
  * @return  0 for success, others for fail
  */
 DLLEXPORT int halProfSampleRegister(unsigned int dev_id, unsigned int chan_id, struct prof_sample_register_para *para);
+
+/**
+ * @ingroup driver
+ * @brief register prof channel sample handle
+ * @attention null
+ * @param [in] dev_id : device id
+ * @param [in] chan_id : channel id
+ * @param [in] para : information to be registered with the channel
+ * @return  0 for success, others for fail
+ */
+DLLEXPORT int halProfSampleRegisterEx(unsigned int dev_id, unsigned int chan_id, struct prof_sample_register_para *para);
 
 /**
  * @ingroup driver

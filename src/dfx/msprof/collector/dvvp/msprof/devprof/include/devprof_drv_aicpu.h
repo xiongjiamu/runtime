@@ -10,6 +10,7 @@
 #ifndef DEVPROF_DRV_AICPU_H
 #define DEVPROF_DRV_AICPU_H
 
+#include <atomic>
 #include "singleton/singleton.h"
 #include "queue/block_buffer.h"
 #include "utils/utils.h"
@@ -40,6 +41,11 @@ public:
     int32_t SendAddtionalInfo();
     void AddStr2IdIntoBuffer(std::string& str);
     int32_t ReportStr2IdInfoToHost(std::string& dataStr);
+    uint8_t* GetHostMoveBuffer() const { return hostMoveBuffer_; }
+    size_t GetHostMoveBufferSize() const { return hostMoveBufferSize_; }
+    size_t GetHostMoveWriteOffset() const { return hostMoveWriteOffset_.load(); }
+    bool IsSupportHostMove() const { return isSupportHostMove_; }
+    void SetSupportHostMove(bool support) { isSupportHostMove_ = support; }
 #ifdef __PROF_LLT
     void Reset(void);
 #endif
@@ -49,12 +55,19 @@ protected:
 
 private:
     int32_t RegisterDrvChannel(uint32_t devId, uint32_t channelId);
+    int32_t InitHostMoveBuffer();
+    void UninitHostMoveBuffer();
+    int32_t WriteToHostMoveBuffer(const MsprofAdditionalInfo *data, size_t dataSize);
 
     volatile bool stopped_;
     uint32_t devId_;
     uint32_t channelId_;
     volatile uint64_t profConfig_;
     bool isRegister_;
+    bool isSupportHostMove_;
+    uint8_t *hostMoveBuffer_;
+    size_t hostMoveBufferSize_;
+    std::atomic<size_t> hostMoveWriteOffset_;
     analysis::dvvp::common::queue::BlockBuffer<MsprofAdditionalInfo> aicpuAdditionalBuffer_{};
     MsprofCommandHandle command_;
     std::map<uint32_t, std::set<ProfCommandHandle>> moduleCallbacks_;
