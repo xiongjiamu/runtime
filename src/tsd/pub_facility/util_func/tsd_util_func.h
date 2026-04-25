@@ -73,6 +73,11 @@
 #define TSD_BITMAP_SET(val, pos) ((val) |= (1ULL << (pos)))
 
 namespace tsd {
+    // 返回给tsdclient的open/close确认码
+    enum class ResponseCode {
+        SUCCESS = 0,
+        FAIL = 1
+    };
 
     constexpr uint32_t TSD_SUPPORT_HS_AISERVER_FEATURE_BIT = 0U;
 
