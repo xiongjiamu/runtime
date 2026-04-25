@@ -288,7 +288,7 @@ static void newSigHandler(int signum);
 
 static void SigintWatcherThread()
 {
-    MSPROF_LOGI("SigintWatcherThread started");
+    MSPROF_LOGI("SigintWatcherThread started.");
     while (g_sigintReceived == 0 && !g_sigWatcherQuit.load()) {
         OsalSleep(10);
     }
@@ -311,19 +311,10 @@ static void SigintWatcherThread()
         }
         raise(signum);
     } else if (oldSigAction.sa_handler != nullptr && oldSigAction.sa_handler != SIG_IGN) {
-        struct sigaction defaultAction;
-        (void)memset_s(&defaultAction, sizeof(defaultAction), 0, sizeof(defaultAction));
-        defaultAction.sa_handler = SIG_DFL;
-        sigemptyset(&defaultAction.sa_mask);
-        if (sigaction(signum, &defaultAction, nullptr) != 0) {
-            MSPROF_LOGE("Failed to restore SIG_DFL handler");
-        }
-        raise(signum);
-        /*
         if (sigaction(signum, &oldSigAction, nullptr) != 0) {
             MSPROF_LOGE("Failed to restore custom SIGINT handler");
         }
-        raise(signum);*/
+        raise(signum);
     }
     MSPROF_LOGI("SigintWatcherThread exited");
 }
