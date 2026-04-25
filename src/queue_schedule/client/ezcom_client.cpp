@@ -1,15 +1,17 @@
-﻿/**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+/**
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "ezcom_client.h"
 
+#include <memory>
+#include <mutex>
 #include <securec.h>
 #include "easy_comm.h"
 
@@ -24,10 +26,6 @@ namespace bqs {
 int32_t EzcomClient::clientFd_(0);
 std::atomic<bool> EzcomClient::initFlag_(false);
 
-/* *
- * Create instance of EzcomClient.
- * @return EzcomClient*: success
- */
 EzcomClient *EzcomClient::GetInstance(const int32_t fd)
 {
     const std::lock_guard<std::mutex> lk(g_ezClientMut);
@@ -39,11 +37,9 @@ EzcomClient *EzcomClient::GetInstance(const int32_t fd)
     return &instance;
 }
 
-/* *
- * Assembly bind BQSMsg message
- * @return BQS_STATUS_OK: success, other: error
- */
-BqsStatus EzcomClient::SerializeBindMsg(const std::vector<BQSBindQueueItem> &bindQueueVec, BQSMsg &bqsClientMsg) const
+BqsStatus EzcomClient::SerializeBindMsg(const std::vector<BQSBindQueueItem> &bindQueueVec,
+                                        Bqs__BQSMsg &bqsClientMsg,
+                                        BindQueueMsgsBuilder &builder) const
 {
     BQS_LOG_INFO("Bind relation [add], stage [client], type [request], relation [size:%zu]", bindQueueVec.size());
     if (bindQueueVec.empty()) {
@@ -51,27 +47,23 @@ BqsStatus EzcomClient::SerializeBindMsg(const std::vector<BQSBindQueueItem> &bin
         return BQS_STATUS_PARAM_INVALID;
     }
 
-    bqsClientMsg.set_msg_type(BQSMsg::BIND);
-    BQSBindQueueMsgs * const bqsBindQueueMsgBuff = bqsClientMsg.mutable_bind_queue_msgs();
+    bqs__bqsmsg__init(&bqsClientMsg);
+    bqsClientMsg.msg_type = BQS__BQSMSG__MSG_TYPE__BIND;
+    bqsClientMsg.bind_queue_msgs = builder.Get();
 
     for (size_t i = 0U; i < bindQueueVec.size(); i++) {
-        BQSBindQueueMsg * const bqsBindQueueEzMsg = bqsBindQueueMsgBuff->add_bind_queue_vec();
-
-        bqsBindQueueEzMsg->set_src_queue_id(bindQueueVec[i].srcQueueId_);
-        bqsBindQueueEzMsg->set_dst_queue_id(bindQueueVec[i].dstQueueId_);
+        Bqs__BQSBindQueueMsg *item = builder.Add();
+        item->src_queue_id = bindQueueVec[i].srcQueueId_;
+        item->dst_queue_id = bindQueueVec[i].dstQueueId_;
         BQS_LOG_INFO("Bind relation [add], stage [client], type [request], relation [src:%u, dst:%u]",
             bindQueueVec[i].srcQueueId_, bindQueueVec[i].dstQueueId_);
     }
     return BQS_STATUS_OK;
 }
 
-/* *
- * Send BQSMsg message to server
- * @return BQS_STATUS_OK: success, other: error
- */
-BqsStatus EzcomClient::SendBqsMsg(const BQSMsg &bqsReqMsg, BQSMsg &bqsRespMsg) const
+BqsStatus EzcomClient::SendBqsMsg(const Bqs__BQSMsg &bqsReqMsg, BQSMsgHandle &bqsRespMsg) const
 {
-    const uint32_t bqsMsgLen = static_cast<uint32_t>(bqsReqMsg.ByteSizeLong());
+    const uint32_t bqsMsgLen = static_cast<uint32_t>(bqs__bqsmsg__get_packed_size(&bqsReqMsg));
     uint32_t reqLength = 0U;
     bool isOverflow = false;
     BqsCheckAssign32UAdd(bqsMsgLen, BQS_MSG_HEAD_SIZE, reqLength, isOverflow);
@@ -84,7 +76,6 @@ BqsStatus EzcomClient::SendBqsMsg(const BQSMsg &bqsReqMsg, BQSMsg &bqsRespMsg) c
         BQS_LOG_ERROR("Malloc memory error, reqData is nullptr");
         return BQS_STATUS_INNER_ERROR;
     }
-    // met Exceptions, no need to checks for security functions
     const auto ret = memset_s(reqData.get(), static_cast<size_t>(reqLength), 0, static_cast<size_t>(reqLength));
     if (ret != EOK) {
         BQS_LOG_ERROR("memset_s fail, ret is %d.", ret);
@@ -93,14 +84,15 @@ BqsStatus EzcomClient::SendBqsMsg(const BQSMsg &bqsReqMsg, BQSMsg &bqsRespMsg) c
     // Add msg length to check
     *(PtrToPtr<char_t, uint32_t>(reqData.get())) = bqsMsgLen + BQS_MSG_HEAD_SIZE;
 
-    if (!bqsReqMsg.SerializePartialToArray(reqData.get() + BQS_MSG_HEAD_SIZE, static_cast<int32_t>(bqsMsgLen))) {
-        BQS_LOG_ERROR("serialize bqsReqMsg fail.");
+    const size_t packed = bqs__bqsmsg__pack(&bqsReqMsg,
+        PtrToPtr<char_t, uint8_t>(reqData.get() + BQS_MSG_HEAD_SIZE));
+    if (packed != bqsMsgLen) {
+        BQS_LOG_ERROR("pack bqsReqMsg fail, expected=%u, actual=%zu.", bqsMsgLen, packed);
         return BQS_STATUS_INNER_ERROR;
     }
 
     EzcomRequest req = {.id = 0U, .data = PtrToPtr<char_t, uint8_t>(reqData.get()), .size = reqLength};
     struct EzcomResponse resp = { 0U };
-    // Send msg and get response
     BQS_LOG_INFO("EzcomRPCSync begin, fd:%d, msg size:%u", clientFd_, reqLength);
     int32_t err = EzcomRPCSync(clientFd_, &req, &resp);
     if (err == -EAGAIN) {
@@ -108,7 +100,6 @@ BqsStatus EzcomClient::SendBqsMsg(const BQSMsg &bqsReqMsg, BQSMsg &bqsRespMsg) c
         BQS_LOG_INFO("Need to retry ezcom send, fd=%d", clientFd_);
     }
 
-    // scope resp.data
     const ScopeGuard respDataGuard([&resp]() {
         if (resp.data != nullptr) {
             delete[] resp.data;
@@ -129,41 +120,42 @@ BqsStatus EzcomClient::SendBqsMsg(const BQSMsg &bqsReqMsg, BQSMsg &bqsRespMsg) c
 
     BQS_LOG_INFO("EzcomRPCSync end, response id:%u, response length:%u", resp.id, resp.size);
 
-    // Check response msg
     const uint32_t currMsgSize = *(PtrToPtr<uint8_t, uint32_t>(resp.data));
     if (currMsgSize != resp.size) {
         BQS_LOG_ERROR("message error, head msg content:%u, response size:%u", currMsgSize, resp.size);
         return BQS_STATUS_EASY_COMM_ERROR;
     }
 
-    // Parse response msg to BQSMsg
-    char_t * const respData = PtrToPtr<uint8_t, char_t>(resp.data);
+    const uint8_t * const respPayload = resp.data + BQS_MSG_HEAD_SIZE;
     const uint32_t parseLength = currMsgSize - BQS_MSG_HEAD_SIZE;
-    if (!bqsRespMsg.ParseFromArray(respData + BQS_MSG_HEAD_SIZE, static_cast<int32_t>(parseLength))) {
-        BQS_LOG_ERROR("parse bqsRespMsg fail.");
+    Bqs__BQSMsg *unpacked = bqs__bqsmsg__unpack(nullptr, static_cast<size_t>(parseLength), respPayload);
+    if (unpacked == nullptr) {
+        BQS_LOG_ERROR("unpack bqsRespMsg fail.");
         return BQS_STATUS_INNER_ERROR;
     }
+    bqsRespMsg.Assign(unpacked);
     return BQS_STATUS_OK;
 }
 
-/* *
- * Parse bind response BQSMsg message
- * @return number of bind relation success
- */
-uint32_t EzcomClient::ParseBindRespMsg(BQSMsg &bqsRespMsg, std::vector<BQSBindQueueResult> &bindResultVec) const
+uint32_t EzcomClient::ParseBindRespMsg(const Bqs__BQSMsg &bqsRespMsg,
+                                       std::vector<BQSBindQueueResult> &bindResultVec) const
 {
     uint32_t bindNum = 0U;
-    const BQSBindQueueRsps * const bqsBindQueueRspBuff = bqsRespMsg.mutable_resp_msgs();
+    const Bqs__BQSBindQueueRsps * const rsps = bqsRespMsg.resp_msgs;
+    if (rsps == nullptr) {
+        BQS_LOG_INFO("Bind relation [add/del], stage [client], type [response], no resp_msgs present.");
+        return 0U;
+    }
 
-    BQS_LOG_INFO("Bind relation [add/del], stage [client], type [response], relation [size:%d]",
-        bqsBindQueueRspBuff->bind_result_vec_size());
-    for (int32_t i = 0; i < bqsBindQueueRspBuff->bind_result_vec_size(); i++) {
-        const BQSBindQueueRsp bqsBindQueueEzRsp = bqsBindQueueRspBuff->bind_result_vec(i);
-        const BQSBindQueueResult bindResult = {bqsBindQueueEzRsp.bind_result()};
+    BQS_LOG_INFO("Bind relation [add/del], stage [client], type [response], relation [size:%zu]",
+        rsps->n_bind_result_vec);
+    for (size_t i = 0U; i < rsps->n_bind_result_vec; i++) {
+        const Bqs__BQSBindQueueRsp * const rsp = rsps->bind_result_vec[i];
+        const BQSBindQueueResult bindResult = {rsp->bind_result};
         bindResultVec.push_back(bindResult);
 
-        const int32_t result = bqsBindQueueEzRsp.bind_result();
-        BQS_LOG_INFO("Bind relation [add/del], stage [client], type [response], relation [index:%d, result:%d].", i,
+        const int32_t result = rsp->bind_result;
+        BQS_LOG_INFO("Bind relation [add/del], stage [client], type [response], relation [index:%zu, result:%d].", i,
             result);
         if (result == BQS_STATUS_OK) {
             bindNum++;
@@ -172,11 +164,9 @@ uint32_t EzcomClient::ParseBindRespMsg(BQSMsg &bqsRespMsg, std::vector<BQSBindQu
     return bindNum;
 }
 
-/* *
- * Assembly unbind BQSMsg message
- * @return BQS_STATUS_OK: success, other: failed
- */
-BqsStatus EzcomClient::SerializeUnbindMsg(const std::vector<BQSQueryPara> &bqsQueryParaVec, BQSMsg &bqsClientMsg) const
+BqsStatus EzcomClient::SerializeUnbindMsg(const std::vector<BQSQueryPara> &bqsQueryParaVec,
+                                          Bqs__BQSMsg &bqsClientMsg,
+                                          QueryMsgsBuilder &builder) const
 {
     BQS_LOG_INFO("Bind relation [del], stage [client], type [request], relation [size:%zu]", bqsQueryParaVec.size());
     if (bqsQueryParaVec.size() == 0U) {
@@ -184,17 +174,15 @@ BqsStatus EzcomClient::SerializeUnbindMsg(const std::vector<BQSQueryPara> &bqsQu
         return BQS_STATUS_PARAM_INVALID;
     }
 
-    bqsClientMsg.set_msg_type(BQSMsg::UNBIND);
-    BQSQueryMsgs * const bqsQueryMsgBuff = bqsClientMsg.mutable_query_msgs();
+    bqs__bqsmsg__init(&bqsClientMsg);
+    bqsClientMsg.msg_type = BQS__BQSMSG__MSG_TYPE__UNBIND;
+    bqsClientMsg.query_msgs = builder.Get();
 
     for (size_t i = 0U; i < bqsQueryParaVec.size(); i++) {
-        BQSQueryMsg * const bqsQueryEzMsg = bqsQueryMsgBuff->add_query_msg_vec();
-
-        bqsQueryEzMsg->set_key_type(static_cast<BQSQueryMsg::QsQueryType>(bqsQueryParaVec[i].keyType_));
-        BQSBindQueueMsg * const bqsBindQueueEzMsg = bqsQueryEzMsg->mutable_bind_queue_item();
-
-        bqsBindQueueEzMsg->set_src_queue_id(bqsQueryParaVec[i].bqsBindQueueItem_.srcQueueId_);
-        bqsBindQueueEzMsg->set_dst_queue_id(bqsQueryParaVec[i].bqsBindQueueItem_.dstQueueId_);
+        Bqs__BQSQueryMsg *q = builder.Add();
+        q->key_type = static_cast<Bqs__BQSQueryMsg__QsQueryType>(bqsQueryParaVec[i].keyType_);
+        q->bind_queue_item->src_queue_id = bqsQueryParaVec[i].bqsBindQueueItem_.srcQueueId_;
+        q->bind_queue_item->dst_queue_id = bqsQueryParaVec[i].bqsBindQueueItem_.dstQueueId_;
 
         BQS_LOG_INFO("Bind relation [del], stage [client], type [request], relation [type{0:src, 1:dst, 2:src-dst}:%d, "
             "src:%u, dst:%u]",
@@ -204,44 +192,42 @@ BqsStatus EzcomClient::SerializeUnbindMsg(const std::vector<BQSQueryPara> &bqsQu
     return BQS_STATUS_OK;
 }
 
-/**
- * Assembly get bind BQSMsg message
- * @return BQS_STATUS_OK: success, other: failed
- */
-BqsStatus EzcomClient::SerializeGetBindMsg(const BQSQueryPara &queryPara, BQSMsg &bqsClientMsg) const
+BqsStatus EzcomClient::SerializeGetBindMsg(const BQSQueryPara &queryPara,
+                                           Bqs__BQSMsg &bqsClientMsg,
+                                           Bqs__BQSQueryMsg &queryStorage,
+                                           Bqs__BQSBindQueueMsg &bindQueueStorage) const
 {
     BQS_LOG_INFO("Bind relation [get], stage [client], type [request]");
-    bqsClientMsg.set_msg_type(BQSMsg::GET_BIND);
-    BQSQueryMsg * const bqsQueryEzMsg = bqsClientMsg.mutable_query_msg();
+    bqs__bqsmsg__init(&bqsClientMsg);
+    bqs__bqsquery_msg__init(&queryStorage);
+    bqs__bqsbind_queue_msg__init(&bindQueueStorage);
 
-    bqsQueryEzMsg->set_key_type(static_cast<BQSQueryMsg::QsQueryType>(queryPara.keyType_));
-    BQSBindQueueMsg * const bqsBindQueueEzMsg = bqsQueryEzMsg->mutable_bind_queue_item();
+    bqsClientMsg.msg_type = BQS__BQSMSG__MSG_TYPE__GET_BIND;
+    bqsClientMsg.query_msg = &queryStorage;
 
-    bqsBindQueueEzMsg->set_src_queue_id(queryPara.bqsBindQueueItem_.srcQueueId_);
-    bqsBindQueueEzMsg->set_dst_queue_id(queryPara.bqsBindQueueItem_.dstQueueId_);
+    queryStorage.key_type = static_cast<Bqs__BQSQueryMsg__QsQueryType>(queryPara.keyType_);
+    queryStorage.bind_queue_item = &bindQueueStorage;
+    bindQueueStorage.src_queue_id = queryPara.bqsBindQueueItem_.srcQueueId_;
+    bindQueueStorage.dst_queue_id = queryPara.bqsBindQueueItem_.dstQueueId_;
+
     BQS_LOG_INFO("Bind relation [get], stage [client], type [request], relation [type{0:src, 1:dst, 2:src-dst}:%d, "
         "src:%u, dst:%u]",
         queryPara.keyType_, queryPara.bqsBindQueueItem_.srcQueueId_, queryPara.bqsBindQueueItem_.dstQueueId_);
     return BQS_STATUS_OK;
 }
 
-/**
- * Parse get bind response BQSMsg message
- * @return number of bind relation
- */
-uint32_t EzcomClient::ParseGetBindRespMsg(BQSMsg &bqsRespMsg, std::vector<BQSBindQueueItem> &bindQueueVec) const
+uint32_t EzcomClient::ParseGetBindRespMsg(const Bqs__BQSMsg &bqsRespMsg,
+                                          std::vector<BQSBindQueueItem> &bindQueueVec) const
 {
-    uint32_t bindNum = 0U;
-    const BQSBindQueueMsgs * const bqsBindQueueMsgBuff = bqsRespMsg.mutable_bind_queue_msgs();
-
-    bindNum = static_cast<uint32_t>(bqsBindQueueMsgBuff->bind_queue_vec_size());
+    const Bqs__BQSBindQueueMsgs * const msgs = bqsRespMsg.bind_queue_msgs;
+    if (msgs == nullptr) {
+        return 0U;
+    }
+    const uint32_t bindNum = static_cast<uint32_t>(msgs->n_bind_queue_vec);
     BQS_LOG_INFO("Bind relation [get], stage [client], type [response], relation [size:%u]", bindNum);
     for (uint32_t i = 0U; i < bindNum; i++) {
-        const BQSBindQueueMsg bqsBindQueueEzMsg = bqsBindQueueMsgBuff->bind_queue_vec(static_cast<int32_t>(i));
-        const BQSBindQueueItem bindItem = {
-            bqsBindQueueEzMsg.src_queue_id(),
-            bqsBindQueueEzMsg.dst_queue_id()
-        };
+        const Bqs__BQSBindQueueMsg * const m = msgs->bind_queue_vec[i];
+        const BQSBindQueueItem bindItem = { m->src_queue_id, m->dst_queue_id };
         bindQueueVec.push_back(bindItem);
         BQS_LOG_INFO(
             "Bind relation [get], stage [client], type [response], relation [index:%u, src:%u, dst:%u]", i,
@@ -250,41 +236,39 @@ uint32_t EzcomClient::ParseGetBindRespMsg(BQSMsg &bqsRespMsg, std::vector<BQSBin
     return bindNum;
 }
 
-/* *
- * Assembly get paged bind BQSMsg message
- * @return BQS_STATUS_OK: success, other: failed
- */
-BqsStatus EzcomClient::SerializeGetPagedBindMsg(const uint32_t offset, const uint32_t limit, BQSMsg &bqsClientMsg) const
+BqsStatus EzcomClient::SerializeGetPagedBindMsg(const uint32_t offset, const uint32_t limit,
+                                                Bqs__BQSMsg &bqsClientMsg,
+                                                Bqs__BQSPagedMsg &pagedStorage) const
 {
     BQS_LOG_INFO("Bind relation [get_paged], stage [client], type [request]");
-    bqsClientMsg.set_msg_type(BQSMsg::GET_ALL_BIND);
-    BQSPagedMsg * const bqsPagedEzMsg = bqsClientMsg.mutable_paged_msg();
-    bqsPagedEzMsg->set_offset(offset);
-    bqsPagedEzMsg->set_limit(limit);
+    bqs__bqsmsg__init(&bqsClientMsg);
+    bqs__bqspaged_msg__init(&pagedStorage);
+    bqsClientMsg.msg_type = BQS__BQSMSG__MSG_TYPE__GET_ALL_BIND;
+    bqsClientMsg.paged_msg = &pagedStorage;
+    pagedStorage.offset = offset;
+    pagedStorage.limit = limit;
     return BQS_STATUS_OK;
 }
 
-/**
- * Parse get paged bind response BQSMsg message
- * @return number of bind relation
- */
-uint32_t EzcomClient::ParseGetPagedBindRespMsg(BQSMsg &bqsRespMsg, std::vector<BQSBindQueueItem> &bindQueueVec,
-    uint32_t &total) const
+uint32_t EzcomClient::ParseGetPagedBindRespMsg(const Bqs__BQSMsg &bqsRespMsg,
+                                               std::vector<BQSBindQueueItem> &bindQueueVec,
+                                               uint32_t &total) const
 {
-    uint32_t bindNum = 0U;
-    const BQSBindQueueMsgs * const bqsBindQueueMsgBuff = bqsRespMsg.mutable_bind_queue_msgs();
-
-    const BQSPagedMsg * const bqsPagedEzMsg = bqsRespMsg.mutable_paged_msg();
-    total = bqsPagedEzMsg->total();
-
-    bindNum = static_cast<uint32_t>(bqsBindQueueMsgBuff->bind_queue_vec_size());
+    const Bqs__BQSBindQueueMsgs * const msgs = bqsRespMsg.bind_queue_msgs;
+    const Bqs__BQSPagedMsg * const pagedMsg = bqsRespMsg.paged_msg;
+    if (pagedMsg != nullptr) {
+        total = pagedMsg->total;
+    } else {
+        total = 0U;
+    }
+    if (msgs == nullptr) {
+        return 0U;
+    }
+    const uint32_t bindNum = static_cast<uint32_t>(msgs->n_bind_queue_vec);
     BQS_LOG_INFO("Bind relation [get_paged], stage [client], type [response], relation [size:%u]", bindNum);
     for (uint32_t i = 0U; i < bindNum; i++) {
-        const BQSBindQueueMsg bqsBindQueueEzMsg = bqsBindQueueMsgBuff->bind_queue_vec(static_cast<int32_t>(i));
-        const BQSBindQueueItem bindItem = {
-            bqsBindQueueEzMsg.src_queue_id(),
-            bqsBindQueueEzMsg.dst_queue_id()
-        };
+        const Bqs__BQSBindQueueMsg * const m = msgs->bind_queue_vec[i];
+        const BQSBindQueueItem bindItem = { m->src_queue_id, m->dst_queue_id };
         bindQueueVec.push_back(bindItem);
         BQS_LOG_INFO(
             "Bind relation [get_paged], stage [client], type [response], relation [index:%u, src:%u, dst:%u]", i,
@@ -292,4 +276,4 @@ uint32_t EzcomClient::ParseGetPagedBindRespMsg(BQSMsg &bqsRespMsg, std::vector<B
     }
     return bindNum;
 }
-} // namespace bqs
+}  // namespace bqs

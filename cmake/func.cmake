@@ -79,6 +79,106 @@ function(protobuf_generate comp c_var h_var)
     set(${h_var} ${${h_var}} PARENT_SCOPE)
 endfunction()
 
+# ----------------------------------------------------------------------------
+# protobuf_c_generate(<target_tag> <out_c_var> <out_h_var> [TARGET]
+#                    [--proto_path=...] <file1.proto> <file2.proto> ...)
+#
+# Generates <file>.pb-c.c / <file>.pb-c.h under
+#   ${CMAKE_BINARY_DIR}/proto/<target_tag>/proto[/<subdir>]/
+# Drop-in replacement for protobuf_generate() but invokes the protoc-c
+# plugin (protobuf-c) instead of the native C++ backend. The produced
+# variables follow the same naming convention (C sources in c_var,
+# headers in h_var) so callers only need to swap macro names.
+#
+# Search order for the generator:
+#   1. ${PROTOC_C_PROGRAM}           -- explicit override
+#   2. protoc-c on PATH              -- system / sysroot
+#   3. ${PROTOC_PROGRAM} + --plugin  -- native protoc driving the
+#                                        protoc-gen-c plugin
+# ----------------------------------------------------------------------------
+function(protobuf_c_generate comp c_var h_var)
+    if(NOT ARGN)
+        message(SEND_ERROR "Error: protobuf_c_generate() called without any proto files")
+        return()
+    endif()
+    set(${c_var})
+    set(${h_var})
+    set(_add_target FALSE)
+
+    # Resolve generator invocation.
+    if(DEFINED PROTOC_C_PROGRAM AND PROTOC_C_PROGRAM)
+        set(_protoc_c_cmd ${PROTOC_C_PROGRAM})
+        set(_protoc_c_depends ${PROTOC_C_PROGRAM})
+    else()
+        find_program(_protoc_c_bin NAMES protoc-c)
+        if(_protoc_c_bin)
+            set(_protoc_c_cmd ${_protoc_c_bin})
+            set(_protoc_c_depends ${_protoc_c_bin})
+        else()
+            # Fall back to protoc + plugin (requires protoc-gen-c in PATH
+            # or PROTOC_GEN_C_PLUGIN set).
+            if(ENABLE_OPEN_SRC)
+                set(_host_protoc "host_protoc")
+            else()
+                set(_host_protoc ${PROTOC_PROGRAM})
+            endif()
+            if(DEFINED PROTOC_GEN_C_PLUGIN AND PROTOC_GEN_C_PLUGIN)
+                set(_protoc_c_cmd ${_host_protoc} --plugin=protoc-gen-c=${PROTOC_GEN_C_PLUGIN})
+            else()
+                set(_protoc_c_cmd ${_host_protoc})
+            endif()
+            set(_protoc_c_depends ${_host_protoc})
+        endif()
+    endif()
+
+    set(extra_option "")
+    foreach(arg ${ARGN})
+        if("${arg}" MATCHES "--proto_path")
+            set(extra_option ${arg})
+        endif()
+    endforeach()
+
+    foreach(file ${ARGN})
+        if("${file}" STREQUAL "TARGET")
+            set(_add_target TRUE)
+            continue()
+        endif()
+        if("${file}" MATCHES "--proto_path")
+            continue()
+        endif()
+
+        get_filename_component(abs_file ${file} ABSOLUTE)
+        get_filename_component(file_name ${file} NAME_WE)
+        get_filename_component(file_dir ${abs_file} PATH)
+        get_filename_component(parent_subdir ${file_dir} NAME)
+
+        if("${parent_subdir}" STREQUAL "proto")
+            set(proto_output_path ${CMAKE_BINARY_DIR}/proto/${comp}/proto)
+        else()
+            set(proto_output_path ${CMAKE_BINARY_DIR}/proto/${comp}/proto/${parent_subdir})
+        endif()
+        list(APPEND ${c_var} "${proto_output_path}/${file_name}.pb-c.c")
+        list(APPEND ${h_var} "${proto_output_path}/${file_name}.pb-c.h")
+
+        add_custom_command(
+                OUTPUT "${proto_output_path}/${file_name}.pb-c.c" "${proto_output_path}/${file_name}.pb-c.h"
+                WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+                COMMAND ${CMAKE_COMMAND} -E make_directory "${proto_output_path}"
+                COMMAND ${CMAKE_COMMAND} -E echo "generate proto c_out ${comp} by ${abs_file}"
+                COMMAND ${_protoc_c_cmd} -I${file_dir} ${extra_option} --c_out=${proto_output_path} ${abs_file}
+                DEPENDS ${abs_file} ${_protoc_c_depends}
+                COMMENT "Running protobuf-c compiler on ${file}" VERBATIM)
+    endforeach()
+
+    if(_add_target)
+        add_custom_target(${comp} DEPENDS ${${c_var}} ${${h_var}})
+    endif()
+
+    set_source_files_properties(${${c_var}} ${${h_var}} PROPERTIES GENERATED TRUE)
+    set(${c_var} ${${c_var}} PARENT_SCOPE)
+    set(${h_var} ${${h_var}} PARENT_SCOPE)
+endfunction()
+
 macro(install_package)
     set(file_count 1)
     set(directory_count 1)

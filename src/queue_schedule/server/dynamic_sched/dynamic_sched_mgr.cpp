@@ -10,6 +10,7 @@
 
 #include "dynamic_sched_mgr.hpp"
 #include <securec.h>
+#include <cstring>
 #include "driver/ascend_hal.h"
 #include "bqs_feature_ctrl.h"
 
@@ -20,6 +21,30 @@ constexpr int32_t kDynamicSchedDuration = 2000 * kMicrosecondToNanosecond; // 2m
 constexpr int32_t kRequestCacheNum = 3;
 constexpr uint32_t KCoLocateNum = 2;
 }
+
+// DynamicSchedMgr::FlowgwRequestBuilder --------------------------------------
+DynamicSchedMgr::FlowgwRequestBuilder::FlowgwRequestBuilder()
+{
+    dynamic__flowgw_request__init(&req_);
+}
+
+Dynamic__QueueInfo *DynamicSchedMgr::FlowgwRequestBuilder::AddQueueInfo()
+{
+    auto qi = std::make_unique<Dynamic__QueueInfo>();
+    dynamic__queue_info__init(qi.get());
+    auto qa = std::make_unique<Dynamic__QueueAttrs>();
+    dynamic__queue_attrs__init(qa.get());
+    qi->queue_attrs = qa.get();
+    Dynamic__QueueInfo *raw = qi.get();
+    queueInfoPool_.emplace_back(std::move(qi));
+    queueAttrPool_.emplace_back(std::move(qa));
+    queueInfoPtrs_.push_back(raw);
+    req_.n_queue_infos = queueInfoPtrs_.size();
+    req_.queue_infos = queueInfoPtrs_.data();
+    return raw;
+}
+
+// ----------------------------------------------------------------------------
 
 // 考虑合设flowgw场景，一个flowgw可能服务两个device，默认device0
 DynamicSchedMgr &DynamicSchedMgr::GetInstance(uint32_t deviceId)
@@ -61,26 +86,26 @@ void DynamicSchedMgr::UpdateNodeId(const int32_t nodeId)
 
 void DynamicSchedMgr::GenerateRequest(const std::vector<RequestInfo> &requests,
                                       const int32_t centerResponseQueIdx,
-                                      dynamic::FlowgwRequest &flowgwRequest) const
+                                      FlowgwRequestBuilder &builder) const
 {
-    flowgwRequest.set_node_id(nodeId_);
-    flowgwRequest.set_input_index(centerResponseQueIdx);
+    Dynamic__FlowgwRequest *req = builder.Get();
+    req->node_id = nodeId_;
+    req->input_index = centerResponseQueIdx;
     for (const auto &request : requests) {
         for (const auto &decision : request.decisions) {
             for (const auto &dst : request.dsts) {
-                auto queueInfo = flowgwRequest.add_queue_infos();
-                queueInfo->set_logic_group_id(dst.logicGroupId);
-                queueInfo->set_model_uuid(request.src.modelUuid);
-                queueInfo->set_root_model_id(request.src.rootModelId);
-                queueInfo->set_trans_id(decision.transId);
-                queueInfo->set_route_label(decision.routeLabel);
+                Dynamic__QueueInfo *queueInfo = builder.AddQueueInfo();
+                queueInfo->logic_group_id = dst.logicGroupId;
+                queueInfo->model_uuid = request.src.modelUuid;
+                queueInfo->root_model_id = request.src.rootModelId;
+                queueInfo->trans_id = decision.transId;
+                queueInfo->route_label = decision.routeLabel;
                 // Compatible for old version
-                queueInfo->set_trans_id_old(static_cast<int32_t>(decision.transId));
-                queueInfo->set_route_label_old(static_cast<int32_t>(decision.routeLabel));
-                auto queueAttr = queueInfo->mutable_queue_attrs();
-                queueAttr->set_queue_id(request.src.queueId);
-                queueAttr->set_device_id(request.src.deviceId);
-                queueAttr->set_logic_id(request.src.queueLogicId);
+                queueInfo->trans_id_old = static_cast<int32_t>(decision.transId);
+                queueInfo->route_label_old = static_cast<int32_t>(decision.routeLabel);
+                queueInfo->queue_attrs->queue_id = request.src.queueId;
+                queueInfo->queue_attrs->device_id = request.src.deviceId;
+                queueInfo->queue_attrs->logic_id = request.src.queueLogicId;
             }
         }
     }
@@ -105,20 +130,20 @@ FsmStatus DynamicSchedMgr::SendRequest(const uint32_t rootModelId,
         }
         return FsmStatus::FSM_SUCCESS;
     }
-    // construct FlowgwRequest protobuf object
+    // construct FlowgwRequest protobuf-c object
     auto cacheSize = iter->second.requestCache.size();
-    dynamic::FlowgwRequest flowgwRequest;
+    FlowgwRequestBuilder builder;
     if (cacheSize == 0) {
-        GenerateRequest(requestsAfterCache, iter->second.responseQue.globalLogicId, flowgwRequest);
+        GenerateRequest(requestsAfterCache, iter->second.responseQue.globalLogicId, builder);
     } else {
-        GenerateRequest(iter->second.requestCache, iter->second.responseQue.globalLogicId, flowgwRequest);
-        GenerateRequest(requestsAfterCache, iter->second.responseQue.globalLogicId, flowgwRequest);
+        GenerateRequest(iter->second.requestCache, iter->second.responseQue.globalLogicId, builder);
+        GenerateRequest(requestsAfterCache, iter->second.responseQue.globalLogicId, builder);
     }
-    if (flowgwRequest.queue_infos_size() == 0U) {
+    if (builder.QueueInfosSize() == 0U) {
         return FsmStatus::FSM_SUCCESS;
     }
 
-    const auto enqueueRet = EnqueueRequest(flowgwRequest, iter->second.requestQue.deviceId,
+    const auto enqueueRet = EnqueueRequest(*builder.Get(), iter->second.requestQue.deviceId,
                                            iter->second.requestQue.queueId);
     if (enqueueRet != FsmStatus::FSM_SUCCESS) {
         return enqueueRet;
@@ -128,10 +153,10 @@ FsmStatus DynamicSchedMgr::SendRequest(const uint32_t rootModelId,
     return FsmStatus::FSM_SUCCESS;
 }
 
-FsmStatus DynamicSchedMgr::EnqueueRequest(const dynamic::FlowgwRequest &flowgwRequest,
+FsmStatus DynamicSchedMgr::EnqueueRequest(const Dynamic__FlowgwRequest &flowgwRequest,
                                           const uint32_t deviceId, const uint32_t queueId) const
 {
-    const auto reqSize = flowgwRequest.ByteSizeLong();
+    const size_t reqSize = dynamic__flowgw_request__get_packed_size(&flowgwRequest);
     Mbuf *mbuf = nullptr;
     auto drvRet = halMbufAlloc(reqSize, &mbuf);
     if (drvRet != DRV_ERROR_NONE) {
@@ -152,7 +177,7 @@ FsmStatus DynamicSchedMgr::EnqueueRequest(const dynamic::FlowgwRequest &flowgwRe
         DGW_LOG_ERROR("Failed to get buff addr, ret[%d].", drvRet);
         return FsmStatus::FSM_FAILED;
     }
-    flowgwRequest.SerializeToArray(buffAddr, static_cast<int32_t>(reqSize));
+    (void)dynamic__flowgw_request__pack(&flowgwRequest, static_cast<uint8_t *>(buffAddr));
     // enqueue
     drvRet = halQueueEnQueue(deviceId, queueId, mbuf);
     if (drvRet == DRV_ERROR_QUEUE_FULL) {
@@ -166,41 +191,43 @@ FsmStatus DynamicSchedMgr::EnqueueRequest(const dynamic::FlowgwRequest &flowgwRe
     return FsmStatus::FSM_SUCCESS;
 }
 
-void DynamicSchedMgr::PrintRequestLog(const dynamic::FlowgwRequest &flowgwRequest) const
+void DynamicSchedMgr::PrintRequestLog(const Dynamic__FlowgwRequest &flowgwRequest) const
 {
     if (!bqs::HostQsLog::GetInstance().CheckLogLevel(static_cast<int32_t>(AICPU), DLOG_INFO)) {
         return;
     }
-    const int32_t queue_infos_size = flowgwRequest.queue_infos_size();
-    for (int32_t queue_infos_index = 0; queue_infos_index < queue_infos_size; queue_infos_index++) {
-        const auto &queue_info = flowgwRequest.queue_infos(queue_infos_index);
+    const size_t queue_infos_size = flowgwRequest.n_queue_infos;
+    for (size_t queue_infos_index = 0U; queue_infos_index < queue_infos_size; queue_infos_index++) {
+        const Dynamic__QueueInfo *queue_info = flowgwRequest.queue_infos[queue_infos_index];
+        const Dynamic__QueueAttrs *queue_attrs = queue_info->queue_attrs;
         DGW_LOG_INFO("Dynamic sched send request, node_id=%d, input_index=%d, queue_id=%u, device_type=%d, "
             "device_id=%d, logic_id=%u, logic_group_id=%u, model_uuid=%u, trans_id=%lu, route_label=%u, "
-            "root_model_id=%u, queue_infos_index=%d.",
-            flowgwRequest.node_id(), flowgwRequest.input_index(),
-            queue_info.queue_attrs().queue_id(), queue_info.queue_attrs().device_type(),
-            queue_info.queue_attrs().device_id(), queue_info.queue_attrs().logic_id(),
-            queue_info.logic_group_id(), queue_info.model_uuid(), queue_info.trans_id(),
-            queue_info.route_label(), queue_info.root_model_id(), queue_infos_index);
+            "root_model_id=%u, queue_infos_index=%zu.",
+            flowgwRequest.node_id, flowgwRequest.input_index,
+            queue_attrs->queue_id, queue_attrs->device_type,
+            queue_attrs->device_id, queue_attrs->logic_id,
+            queue_info->logic_group_id, queue_info->model_uuid, queue_info->trans_id,
+            queue_info->route_label, queue_info->root_model_id, queue_infos_index);
     }
 }
 
-void DynamicSchedMgr::PrintResponseLog(const dynamic::FlowgwResponse &flowgwResponse) const
+void DynamicSchedMgr::PrintResponseLog(const Dynamic__FlowgwResponse &flowgwResponse) const
 {
     if (!bqs::HostQsLog::GetInstance().CheckLogLevel(static_cast<int32_t>(AICPU), DLOG_INFO)) {
         return;
     }
-    const int32_t queue_infos_size = flowgwResponse.queue_infos_size();
-    for (int32_t queue_infos_index = 0; queue_infos_index < queue_infos_size; queue_infos_index++) {
-        const auto &queue_info = flowgwResponse.queue_infos(queue_infos_index);
+    const size_t queue_infos_size = flowgwResponse.n_queue_infos;
+    for (size_t queue_infos_index = 0U; queue_infos_index < queue_infos_size; queue_infos_index++) {
+        const Dynamic__QueueInfo *queue_info = flowgwResponse.queue_infos[queue_infos_index];
+        const Dynamic__QueueAttrs *queue_attrs = queue_info->queue_attrs;
         DGW_LOG_INFO("Dynamic sched get response, queue_id=%u, device_type=%d, "
             "device_id=%d, logic_id=%u, logic_group_id=%u, model_uuid=%u, trans_id=%lu, route_label=%u, "
-            "choose_logic_id=%u, root_model_id=%u, queue_infos_index=%d, need_cache=%d.",
-            queue_info.queue_attrs().queue_id(), queue_info.queue_attrs().device_type(),
-            queue_info.queue_attrs().device_id(), queue_info.queue_attrs().logic_id(),
-            queue_info.logic_group_id(), queue_info.model_uuid(), queue_info.trans_id(),
-            queue_info.route_label(), queue_info.choose_logic_id(),
-            queue_info.root_model_id(), queue_infos_index, static_cast<int32_t>(queue_info.need_cache()));
+            "choose_logic_id=%u, root_model_id=%u, queue_infos_index=%zu, need_cache=%d.",
+            queue_attrs->queue_id, queue_attrs->device_type,
+            queue_attrs->device_id, queue_attrs->logic_id,
+            queue_info->logic_group_id, queue_info->model_uuid, queue_info->trans_id,
+            queue_info->route_label, queue_info->choose_logic_id,
+            queue_info->root_model_id, queue_infos_index, static_cast<int32_t>(queue_info->need_cache));
     }
 }
 
@@ -231,7 +258,6 @@ FsmStatus DynamicSchedMgr::GetResponse(const uint32_t rootModelId,
         auto mbufDeleter = [](Mbuf *buf) { (void)halMbufFree(buf); };
         std::unique_ptr<Mbuf, decltype(mbufDeleter)> mbufGuard(
             PtrToPtr<void, Mbuf>(mbuf) , mbufDeleter);
-        dynamic::FlowgwResponse flowgwResponse;
         void *buffer_addr = nullptr;
         uint64_t buffer_size = 0U;
         if (halMbufGetBuffAddr(PtrToPtr<void, Mbuf>(mbuf), &buffer_addr) != DRV_ERROR_NONE) {
@@ -242,24 +268,30 @@ FsmStatus DynamicSchedMgr::GetResponse(const uint32_t rootModelId,
             DGW_LOG_ERROR("halMbufGetBuffAddr failed");
             return FsmStatus::FSM_FAILED;
         };
-        google::protobuf::io::ArrayInputStream stream(buffer_addr, static_cast<int32_t>(buffer_size));
-        if (!flowgwResponse.ParseFromZeroCopyStream(&stream)) {
-            DGW_LOG_ERROR("Response ParseFromZeroCopyStream failed");
+        Dynamic__FlowgwResponse *flowgwResponse = dynamic__flowgw_response__unpack(
+            nullptr, static_cast<size_t>(buffer_size), static_cast<const uint8_t *>(buffer_addr));
+        if (flowgwResponse == nullptr) {
+            DGW_LOG_ERROR("Response unpack failed");
             return FsmStatus::FSM_FAILED;
         }
-        PrintResponseLog(flowgwResponse);
+        auto respDeleter = [](Dynamic__FlowgwResponse *p) {
+            dynamic__flowgw_response__free_unpacked(p, nullptr);
+        };
+        std::unique_ptr<Dynamic__FlowgwResponse, decltype(respDeleter)> respGuard(flowgwResponse, respDeleter);
+        PrintResponseLog(*flowgwResponse);
         // write response data
-        for (const auto &queueInfo : flowgwResponse.queue_infos()) {
+        for (size_t qiIdx = 0U; qiIdx < flowgwResponse->n_queue_infos; ++qiIdx) {
+            const Dynamic__QueueInfo *queueInfo = flowgwResponse->queue_infos[qiIdx];
             ResponseInfo responseInfo;
-            responseInfo.src.queueId = queueInfo.queue_attrs().queue_id();
-            responseInfo.src.queueLogicId = queueInfo.queue_attrs().logic_id();
-            responseInfo.src.modelUuid = queueInfo.model_uuid();
-            responseInfo.src.rootModelId = queueInfo.root_model_id();
+            responseInfo.src.queueId = queueInfo->queue_attrs->queue_id;
+            responseInfo.src.queueLogicId = queueInfo->queue_attrs->logic_id;
+            responseInfo.src.modelUuid = queueInfo->model_uuid;
+            responseInfo.src.rootModelId = queueInfo->root_model_id;
             GroupResult groupResult;
-            groupResult.logicGroupId = queueInfo.logic_group_id();
-            groupResult.index = queueInfo.choose_logic_id();
+            groupResult.logicGroupId = queueInfo->logic_group_id;
+            groupResult.index = queueInfo->choose_logic_id;
             responseInfo.groupResults.emplace_back(std::move(groupResult));
-            if (queueInfo.need_cache()) {
+            if (queueInfo->need_cache) {
                 UpdateCacheResult(responseInfo);
                 continue;
             }

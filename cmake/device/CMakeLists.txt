@@ -22,6 +22,7 @@ set_runtime_params("${RUNTIME_DIR}")
 
 # third_party
 include(${RUNTIME_DIR}/cmake/third_party/protobuf.cmake)
+include(${RUNTIME_DIR}/cmake/third_party/protobuf_c.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/csec.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/json.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/acl_compat.cmake)

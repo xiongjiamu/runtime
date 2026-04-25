@@ -16,7 +16,7 @@
 #include <string>
 #include <memory>
 
-#include "proto/tsd_message.pb.h"
+#include "proto/tsd_message_wrap.h"
 #include "hdc_common.h"
 #include "inc/message_parse_client.h"
 

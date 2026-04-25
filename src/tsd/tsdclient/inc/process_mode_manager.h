@@ -13,7 +13,7 @@
 
 #include "inc/client_manager.h"
 #include "hdc_client.h"
-#include "proto/tsd_message.pb.h"
+#include "proto/tsd_message_wrap.h"
 
 namespace tsd {
 struct TsdStartStatusInfo {
@@ -368,7 +368,7 @@ private:
      * @brief send check code msg once
      * @return TSD_OK when SUCCESS
      */
-    TSD_StatusT GetDeviceCheckCodeOnce(const HDCMessage msg);
+    TSD_StatusT GetDeviceCheckCodeOnce(const HDCMessage &msg);
 
     /**
      * @ingroup ProcessModeManager

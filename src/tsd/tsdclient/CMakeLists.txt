@@ -26,9 +26,10 @@ set(tdt_common_files
     ${BASE_DIR}/basic_component/device_comm/hdc_client.cpp
     ${BASE_DIR}/common/src/message_parse_client.cpp
     ${BASE_DIR}/common/src/version_verify.cpp
+    ${BASE_DIR}/pub_facility/proto/tsd_message_wrap.cc
 )
 
-protobuf_generate(tsd_host_proto PROTO_SRCS PROTO_HDRS ${PROTO_LIST} TARGET)
+protobuf_c_generate(tsd_host_proto PROTO_C_SRCS PROTO_C_HDRS ${PROTO_LIST} TARGET)
     
 if(${TARGET_SYSTEM_NAME} STREQUAL "Windows")
 # windows
@@ -44,7 +45,7 @@ add_library(tsdclient SHARED
     src/thread_mode_manager.cpp
     ${BASE_DIR}/pub_facility/env_manager/env_internal_api.cpp
     ${tdt_common_files}
-    ${PROTO_SRCS}
+    ${PROTO_C_SRCS}
 )
 
 add_dependencies(tsdclient tsd_host_proto)
@@ -54,6 +55,7 @@ target_include_directories(tsdclient PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/
     ${RUNTIME_DIR}/include/
+    ${RUNTIME_DIR}/src/tsd/pub_facility/
     ${RUNTIME_DIR}/src/tsd/pub_facility/tsdlog/
     ${RUNTIME_DIR}/src/tsd/pub_facility/util_func/
     ${RUNTIME_DIR}/src/tsd/pub_facility/env_manager/
@@ -91,7 +93,7 @@ target_link_options(tsdclient PRIVATE
 target_link_libraries(tsdclient PRIVATE
     $<BUILD_INTERFACE:intf_pub_cxx17>
     -Wl,--no-as-needed
-    ascend_protobuf_static
+    protobuf_c_static
     c_sec
     mmpa
     ascend_hal_stub
@@ -136,7 +138,7 @@ add_library(tsdclient SHARED
     ${BASE_DIR}/common/src/tsd_path_mgr.cpp
     $<$<NOT:$<OR:$<STREQUAL:${PRODUCT},ascend610>,$<STREQUAL:${PRODUCT},ascend610Lite>>>:${CMAKE_CURRENT_SOURCE_DIR}/src/stub/stub_dc.cpp>
     ${tdt_common_files}
-    ${PROTO_SRCS}
+    ${PROTO_C_SRCS}
     src/stub/stub_process_mode_nowin.cpp
 )
 
@@ -147,6 +149,7 @@ target_include_directories(tsdclient PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/
     ${RUNTIME_DIR}/include/
     ${RUNTIME_DIR}/src/tsd/
+    ${RUNTIME_DIR}/src/tsd/pub_facility/
     ${RUNTIME_DIR}/src/tsd/pub_facility/tsdlog/
     ${RUNTIME_DIR}/src/tsd/pub_facility/util_func/
     ${RUNTIME_DIR}/src/tsd/pub_facility/env_manager/
@@ -189,7 +192,7 @@ target_link_options(tsdclient PRIVATE
 target_link_libraries(tsdclient PRIVATE
     $<BUILD_INTERFACE:intf_pub_cxx17>
     -Wl,--no-as-needed
-    ascend_protobuf_static
+    protobuf_c_static
     c_sec 
     mmpa
     ascend_hal_stub

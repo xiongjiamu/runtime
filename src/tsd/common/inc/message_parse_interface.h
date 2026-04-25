@@ -11,8 +11,9 @@
 #ifndef TDT_COMMON_COMMON_INC_MESSAGE_PARSE_INTERFACE_H
 #define TDT_COMMON_COMMON_INC_MESSAGE_PARSE_INTERFACE_H
 
+#include <map>
 #include "driver/ascend_hal.h"
-#include "proto/tsd_message.pb.h"
+#include "proto/tsd_message_wrap.h"
 
 namespace tsd {
     using ParseFuncType = void (*)(const uint32_t sessionID, const tsd::HDCMessage& msg);

@@ -21,7 +21,7 @@ endif()
 set(PRODUCT_TYPE "DEFAULT")
 set(lhisi_product false)
 
-protobuf_generate(aicpu PROTO_SRCS PROTO_HDRS ${proto_src_files})
+protobuf_c_generate(aicpu PROTO_SRCS PROTO_HDRS ${proto_src_files})
 ###for queue_schedule so
 set (queue_schedule_server_files
     common/bqs_so_manager.cpp
@@ -174,7 +174,7 @@ target_link_libraries(queue_schedule_so PRIVATE
     $<BUILD_INTERFACE:intf_pub_cxx17>
     $<BUILD_INTERFACE:slog_headers>
     -lrt
-    ascend_protobuf_static
+    protobuf_c_static
     PUBLIC c_sec
     $<$<STREQUAL:${AICPU_USE_ASCEND_HAL_STUB},true>:ascend_hal_stub>
     $<$<STREQUAL:${LINK_TSD_EVENT_CLIENT},true>:tsd_eventclient_stub_in_qs>

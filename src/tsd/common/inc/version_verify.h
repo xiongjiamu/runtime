@@ -12,8 +12,9 @@
 #define COMMON_COMMON_INC_VERSION_VERIFY_H
 
 #include <set>
+#include <map>
 #include <atomic>
-#include "proto/tsd_message.pb.h"
+#include "proto/tsd_message_wrap.h"
 namespace tsd {
 class VersionVerify {
 public:

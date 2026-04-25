@@ -721,7 +721,7 @@ TSD_StatusT ProcessModeManager::GetHdcConctStatus(int32_t &hdcSessStat)
     return TSD_OK;
 }
 
-TSD_StatusT ProcessModeManager::GetDeviceCheckCodeOnce(const HDCMessage msg)
+TSD_StatusT ProcessModeManager::GetDeviceCheckCodeOnce(const HDCMessage &msg)
 {
     auto ret = hdcTsdClient_->SendMsg(tsdSessionId_, msg);
     if (ret != TSD_OK) {

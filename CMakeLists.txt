@@ -39,6 +39,7 @@ set(_cmake_arg_version_info "${VERSION_INFO}")
 
 # third_party
 include(${RUNTIME_DIR}/cmake/third_party/protobuf.cmake)
+include(${RUNTIME_DIR}/cmake/third_party/protobuf_c.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/json.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/acl_compat.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/csec.cmake)

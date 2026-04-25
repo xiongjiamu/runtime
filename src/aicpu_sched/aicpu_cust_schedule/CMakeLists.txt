@@ -20,7 +20,7 @@ set(proto_src_files
     ${CMAKE_CURRENT_SOURCE_DIR}/proto/op_mapping_info.proto
 )
 
-protobuf_generate(aicpu_cust PROTO_SRCS PROTO_HDRS ${proto_src_files})
+protobuf_c_generate(aicpu_cust PROTO_SRCS PROTO_HDRS ${proto_src_files})
 
 set(AICPU_TS_SRC_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/aicpusd_interface_process.cpp
@@ -95,7 +95,7 @@ target_link_libraries(aicpu_custom_scheduler_so PRIVATE
     aicpu_prof
     aicpu_sharder
     tsd_eventclient_stub
-    ascend_protobuf_static
+    protobuf_c_static
     adump_stub
     stackcore_stub
     seccomp_stub

@@ -14,7 +14,7 @@
 #include <functional>
 #include <mutex>
 #include <future>
-#include "proto/tsd_message.pb.h"
+#include "proto/tsd_message_wrap.h"
 #include "driver/ascend_hal.h"
 #include "tsd/status.h"
 #include "inc/basic_define.h"
