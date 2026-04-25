@@ -44,9 +44,9 @@ target_link_libraries(acl_rt PRIVATE
     $<BUILD_INTERFACE:intf_pub>
     -Wl,--no-as-needed
     runtime
- 	ascend_dump
+    ascend_dump
+    -lstdc++
     -Wl,--as-needed
     -ldl
     -lpthread
-    -lstdc++
 )
