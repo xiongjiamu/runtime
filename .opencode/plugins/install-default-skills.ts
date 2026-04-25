@@ -52,10 +52,17 @@ export const InstallSkillsPlugin: Plugin = async ({ $, directory }) => {
         exists: fs.existsSync(skill.path),
         hash: getFileHash(skill.path)
       }))
-      // 检测是否为Windows系统
-      const isWindows = process.platform === 'win32'
-      if (isWindows) {
-        process.stdout.write(`💡 提示：如果需要安装或更新默认skill，请输入指令"安装默认skill"\n\n`)
+      // 检测是否有 bash 环境（Windows 通常没有 bash）
+      const hasBash = (() => {
+        try {
+          require('child_process').execSync('bash --version', { stdio: 'ignore' })
+          return true
+        } catch {
+          return false
+        }
+      })()
+      if (!hasBash) {
+        process.stdout.write(`💡 提示：当前环境缺少 bash，请输入指令"安装默认skill"手动安装\n\n`)
         return
       }
       const scriptPath = path.join(rootDir, ".claude", "skills", "default-skills", "scripts", "install-default-skills.sh")

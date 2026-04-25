@@ -6,7 +6,7 @@ DEFAULT_SKILLS=("gitcode-pr" "gitcode-issue")
 
 # 超时时间（秒）
 CONNECT_TIMEOUT=5
-CLONE_TIMEOUT=30
+CLONE_TIMEOUT=20
 
 # 仓库 URL
 REPO_URL="https://gitcode.com/cann-agent/skills.git"
