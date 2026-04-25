@@ -217,9 +217,6 @@ public:
         const uint64_t cnt) override;
     rtError_t MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t val, const uint64_t cnt,
         Stream * const stm) override;
-    rtError_t MemsetD32OnHost(void* dst, uint64_t destMax, uint32_t value, size_t count);
-    rtError_t MemsetD32OnDevice(void* dst, uint64_t destMax, uint32_t value,
-                            size_t count, Stream* stm, bool isAsync);
     rtError_t MemsetD32(void* dst, uint64_t destMax, uint32_t value,
                              size_t count, uint32_t checkKind) override;
     rtError_t MemsetD32Async(void* dst, uint64_t destMax, uint32_t value,

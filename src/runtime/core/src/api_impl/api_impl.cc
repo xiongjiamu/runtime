@@ -2975,7 +2975,7 @@ rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const u
     return curCtx->MemsetAsync(ptr, destMax, val, cnt, curStm);
 }
 
-rtError_t MemsetD32OnHost(void* dst, uint64_t destMax, uint32_t value, size_t count) {
+static rtError_t MemsetD32OnHost(void* dst, uint64_t destMax, uint32_t value, size_t count) {
     uint32_t* dstPtr = static_cast<uint32_t*>(dst);
     try {
         rt::simd::MemsetD32Optimized(dstPtr, value, count);
@@ -2986,7 +2986,7 @@ rtError_t MemsetD32OnHost(void* dst, uint64_t destMax, uint32_t value, size_t co
     return RT_ERROR_NONE;
 }
 
-rtError_t MemsetD32OnDevice(void* dst, uint64_t destMax, uint32_t value,
+static rtError_t MemsetD32OnDevice(void* dst, uint64_t destMax, uint32_t value,
                             size_t count, Stream* stm, bool isAsync) {
     const uint64_t totalBytes = static_cast<uint64_t>(count) * sizeof(uint32_t);
 
