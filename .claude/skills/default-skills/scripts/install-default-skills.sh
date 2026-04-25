@@ -16,7 +16,13 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SKILLS_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 # 创建临时目录
-TEMP_DIR=$(mktemp -d)
+if command -v mktemp &> /dev/null; then
+    TEMP_DIR=$(mktemp -d)
+else
+    # Git Bash 或其他环境没有 mktemp，使用备用方案
+    TEMP_DIR="/tmp/skills_install_$$"
+    mkdir -p "$TEMP_DIR"
+fi
 trap 'rm -rf "$TEMP_DIR"' EXIT
 
 # 检查网络连通性（快速检测是否可以访问仓库）
