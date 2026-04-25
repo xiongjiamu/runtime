@@ -78,7 +78,7 @@ rtError_t rtsModelBindStream(rtModel_t mdl, rtStream_t stm, uint32_t flag)
     Stream *bindStream = RtPtrToPtr<Stream *>(stm);
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((bindStream != nullptr) &&
         ((bindStream->Flags() & RT_STREAM_PERSISTENT) == 0), RT_ERROR_INVALID_VALUE,
-        ErrorCode::EE1017, "rtsModelBindStream", "stm", "Non-persistent stream cannot be bound to a model.");
+        ErrorCode::EE1017, "rtsModelBindStream", "stm", "Non-persistent stream cannot be bound to a model");
     if ((bindStream != nullptr) && (bindStream->GetModelNum() != 0)) {
         RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1007, bindStream->Id_(),
             "The stream is bound to more than one mdlRI. Size: " + std::to_string(bindStream->GetModelNum()));
