@@ -106,13 +106,10 @@ std::vector<std::string> GetParamNames(ErrorCode code) {
             return {"func", "param", "reason"};
         case ErrorCode::EE1018:
             return {"func", "reason"};
-<<<<<<< HEAD
         case ErrorCode::EE1019:
             return {"func", "reason"};
         case ErrorCode::EE1020:
             return {"func1", "func2", "ret_code", "reason", "extend_info"};
-=======
->>>>>>> fca286c9c (修复编译问题)
         case ErrorCode::EE2002:
             return {"value", "env", "expect"};
         case ErrorCode::WE0001:
@@ -204,11 +201,7 @@ void PrintErrMsgToLog(ErrorCode errCode, const char *file, const int32_t line, c
         // Resource_Error_Insufficient_Host_Memory
         case ErrorCode::EE1013:
             RecordErrorLog(file, line, func,
-<<<<<<< HEAD
                 "Failed to allocate %s host memory for RTS. ErrorCode=EE1013." "\n",
-=======
-                "Failed to allocate %s bytes host memory for RTS. ErrorCode=EE1013." "\n",
->>>>>>> fca286c9c (修复编译问题)
                 values[0].c_str());
             break;
         // File_Operation_Error_Parse
@@ -241,7 +234,6 @@ void PrintErrMsgToLog(ErrorCode errCode, const char *file, const int32_t line, c
                 "%s failed. Reason: %s. ErrorCode=EE1018." "\n",
                 values[0].c_str(), values[1].c_str());
             break;
-<<<<<<< HEAD
         // Execution_Error
         case ErrorCode::EE1019:
             RecordErrorLog(file, line, func,
@@ -254,8 +246,6 @@ void PrintErrMsgToLog(ErrorCode errCode, const char *file, const int32_t line, c
                 "%s failed. Reason: Standard function %s failed. [Errno %s] %s. %s ErrorCode=EE1020." "\n",
                 values[0].c_str(), values[1].c_str(), values[2].c_str(), values[3].c_str(), values[4].c_str());
             break;
-=======
->>>>>>> fca286c9c (修复编译问题)
         // Config_Error_Invalid_Environment_Variable
         case ErrorCode::EE2002:
             RecordErrorLog(file, line, func,
