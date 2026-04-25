@@ -502,7 +502,7 @@ rtError_t rtAicpuKernelLaunchExWithArgs(const uint32_t kernelType, const char_t 
         (kernelType != KERNEL_TYPE_AICPU) &&
         (kernelType != KERNEL_TYPE_AICPU_CUSTOM) &&
         (kernelType != KERNEL_TYPE_AICPU_KFC)) {
-        RT_LOG_OUTER_MSG_INVALID_PARAM(kernelType, "KERNEL_TYPE_FWK、KERNEL_TYPE_AICPU、KERNEL_TYPE_AICPU_CUSTOM、KERNEL_TYPE_AICPU_KFC");
+        RT_LOG_OUTER_MSG_INVALID_PARAM(kernelType, "KERNEL_TYPE_FWK, KERNEL_TYPE_AICPU, KERNEL_TYPE_AICPU_CUSTOM, KERNEL_TYPE_AICPU_KFC");
         REPORT_FUNC_ERROR_REASON(RT_ERROR_INVALID_VALUE);
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INVALID_VALUE);
     }
@@ -560,8 +560,8 @@ rtError_t rtConfigureCall(uint32_t numBlocks, rtSmDesc_t *smDesc, rtStream_t stm
         launchArg.smUsed = true;
         ret = memcpy_s(&launchArg.smDesc, sizeof(launchArg.smDesc), smDesc,
                        sizeof(launchArg.smDesc));
-        COND_RETURN_AND_MSG_OUTER(ret != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, "rtConfigureCall", "memcpy_s",
-            std::to_string(ret), strerror(ret), "src=%p, dest=%p, dest_max=%zu, count=%zu.",
+        COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(ret != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, "rtConfigureCall",
+            "memcpy_s",std::to_string(ret), strerror(ret), "src=%p, dest=%p, dest_max=%zu, count=%zu.",
             smDesc, &launchArg.smDesc, sizeof(launchArg.smDesc), sizeof(launchArg.smDesc));
     } else {
         launchArg.smUsed = false;
@@ -3989,7 +3989,7 @@ rtError_t rtGetLastError(rtLastErrLevel_t level)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((level > RT_CONTEXT_LEVEL) || (level < RT_THREAD_LEVEL), ACL_ERROR_RT_PARAM_INVALID,
-        level, "[RT_CONTEXT_LEVEL, RT_THREAD_LEVEL]");
+        level, "[RT_THREAD_LEVEL, RT_CONTEXT_LEVEL]");
     const rtError_t error = apiInstance->GetLastErr(level);
     return error;
 }
@@ -4000,7 +4000,7 @@ rtError_t rtPeekAtLastError(rtLastErrLevel_t level)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((level > RT_CONTEXT_LEVEL) || (level < RT_THREAD_LEVEL), ACL_ERROR_RT_PARAM_INVALID,
-        level, "[RT_CONTEXT_LEVEL, RT_THREAD_LEVEL]");
+        level, "[RT_THREAD_LEVEL, RT_CONTEXT_LEVEL]");
     const rtError_t error = apiInstance->PeekLastErr(level);
     return error;
 }
@@ -4059,7 +4059,7 @@ rtError_t rtsProfTrace(void *userdata, int32_t length, rtStream_t stream)
 
     rtProfTraceUserData data = {0, 0, 0};
     errno_t ret = memcpy_s(&data, dataSize, userdata, length);
-    COND_RETURN_AND_MSG_OUTER(ret != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, "rtsProfTrace", "memcpy_s",
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(ret != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, "rtsProfTrace", "memcpy_s",
         std::to_string(ret), strerror(ret), "src=%p, dest=%p, dest_max=%d, count=%d.",
         userdata, &data, dataSize, length);
 
