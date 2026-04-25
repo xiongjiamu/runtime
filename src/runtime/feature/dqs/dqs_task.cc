@@ -858,10 +858,10 @@ rtError_t DqsInterChipMemcpyTaskInit(TaskInfo *taskInfo, const uint32_t groupIdx
     void *memcpyAddrInfo = nullptr;
     rtError_t error = PrepareSqeInfoForDqsInterChipMemcpyTask(taskInfo, memcpyAddrInfo, groupIdx, type);
     ERROR_RETURN_MSG_INNER(error, "Failed to prepare the SQE information for the DQS inter-chip memory copy task, "
-        "groupIdx=%u, type=%u, retCode=%#x", groupIdx, static_cast<uint32_t>(type), static_cast<uint32_t>(error));
+        "groupIdx=%u, type=%u, retCode=%#x.", groupIdx, static_cast<uint32_t>(type), static_cast<uint32_t>(error));
 
     error = MemcpyAsyncTaskInitV1(taskInfo, memcpyAddrInfo, 0ULL);
-    ERROR_RETURN_MSG_INNER(error, "Failed to initialize DQS inter-chip memory copy task, groupIdx=%u, type=%u, retCode=%#x",
+    ERROR_RETURN_MSG_INNER(error, "Failed to initialize DQS inter-chip memory copy task, groupIdx=%u, type=%u, retCode=%#x.",
         groupIdx, static_cast<uint32_t>(type), static_cast<uint32_t>(error));
 
     return RT_ERROR_NONE;
