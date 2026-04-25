@@ -3581,9 +3581,9 @@ rtError_t ApiImpl::GetDeviceInfo(const uint32_t deviceId, const int32_t moduleTy
     return error;
 }
 
-rtError_t ApiImpl::GetDeviceSimtInfo(uint32_t deviceId, rtDevAttr attr, int64_t *val)
+rtError_t ApiImpl::GetDeviceSimtInfo(rtDevAttr attr, int64_t *val)
 {
-    RT_LOG(RT_LOG_INFO, "get device simt info, deviceId=%u attr=%d", deviceId, attr);
+    RT_LOG(RT_LOG_INFO, "get device simt info, attr=%d", attr);
 
     *val = 0;
 

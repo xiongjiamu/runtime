@@ -317,7 +317,7 @@ rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, in
         case RT_DEV_ATTR_MAX_BLOCK_DIM_Y:
             [[fallthrough]];
         case RT_DEV_ATTR_MAX_BLOCK_DIM_Z:
-            error = GetDeviceSimtInfo(deviceId, attr, val);
+            error = GetDeviceSimtInfo(attr, val);
             break;
         case RT_DEV_ATTR_TOTAL_GLOBAL_MEM_SIZE:
             error = MemGetInfoByDeviceId(deviceId, false, &freeSize, &totalSize);
