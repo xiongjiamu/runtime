@@ -48,5 +48,4 @@ target_link_libraries(acl_rt PRIVATE
     -Wl,--as-needed
     -ldl
     -lpthread
-    -lstdc++
 )
