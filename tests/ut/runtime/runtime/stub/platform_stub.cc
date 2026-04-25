@@ -130,6 +130,9 @@ PlatformManagerV2 &PlatformManagerV2::Instance() {
 }
 
 namespace {
+using cce::runtime::RT_ERROR_INVALID_VALUE;
+using cce::runtime::RT_ERROR_NOT_FOUND;
+
 using StubFieldMap = std::map<std::string, std::string>;
 
 struct StubVersionInfo {
@@ -222,7 +225,7 @@ const std::map<std::string, StubFieldMap> kSocInfoMap = {
 int32_t GetVersionSocSpec(const std::string& socVersion, const std::string& key, std::string& value)
 {
     if ((socVersion == "ChipTypeMissing") && (key == "Chip_type")) {
-        return cce::runtime::RT_ERROR_NOT_FOUND;
+        return RT_ERROR_NOT_FOUND;
     }
     if ((socVersion == "ChipTypeInvalid") && (key == "Chip_type")) {
         value = "invalid";
@@ -233,12 +236,12 @@ int32_t GetVersionSocSpec(const std::string& socVersion, const std::string& key,
         return RT_ERROR_NONE;
     }
     if ((socVersion == "ChipTypeQueryError") && (key == "Chip_type")) {
-        return cce::runtime::RT_ERROR_INVALID_VALUE;
+        return RT_ERROR_INVALID_VALUE;
     }
 
     const auto versionIter = kVersionInfoMap.find(socVersion);
     if (versionIter == kVersionInfoMap.end()) {
-        return cce::runtime::RT_ERROR_NOT_FOUND;
+        return RT_ERROR_NOT_FOUND;
     }
 
     if (key == "Chip_type") {
@@ -249,14 +252,14 @@ int32_t GetVersionSocSpec(const std::string& socVersion, const std::string& key,
         value = versionIter->second.npuArch;
         return RT_ERROR_NONE;
     }
-    return cce::runtime::RT_ERROR_NOT_FOUND;
+    return RT_ERROR_NOT_FOUND;
 }
 
 int32_t GetSoCInfoSocSpec(const std::string& socVersion, const std::string& key, std::string& value)
 {
     if (socVersion == "LLT_ParseIniFile_Mixed") {
         if (key == "normal_stream_num") {
-            return cce::runtime::RT_ERROR_NOT_FOUND;
+            return RT_ERROR_NOT_FOUND;
         }
         if (key == "normal_stream_depth") {
             value = "invalid";
@@ -273,7 +276,7 @@ int32_t GetSoCInfoSocSpec(const std::string& socVersion, const std::string& key,
     }
     if (socVersion == "LLT_ParseIniFile_QueryError") {
         if (key == "normal_stream_num") {
-            return cce::runtime::RT_ERROR_INVALID_VALUE;
+            return RT_ERROR_INVALID_VALUE;
         }
         value = "1024";
         return RT_ERROR_NONE;
@@ -281,12 +284,12 @@ int32_t GetSoCInfoSocSpec(const std::string& socVersion, const std::string& key,
 
     const auto socInfoIter = kSocInfoMap.find(socVersion);
     if (socInfoIter == kSocInfoMap.end()) {
-        return cce::runtime::RT_ERROR_NOT_FOUND;
+        return RT_ERROR_NOT_FOUND;
     }
 
     const auto fieldIter = socInfoIter->second.find(key);
     if (fieldIter == socInfoIter->second.end()) {
-        return cce::runtime::RT_ERROR_NOT_FOUND;
+        return RT_ERROR_NOT_FOUND;
     }
     value = fieldIter->second;
     return RT_ERROR_NONE;
