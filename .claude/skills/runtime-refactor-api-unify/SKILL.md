@@ -1,6 +1,6 @@
 ---
-name: refactor-api-unify
-description: 对 Runtime 接口做"调用链归一 + 平台实现物理隔离"重构。当用户要求重构接口、归一接口、统一接口调用链时触发。
+name: runtime-refactor-api-unify
+description: 对 Runtime 接口做"调用链归一 + 平台实现物理隔离"重构。当用户要求重构 Runtime 接口、归一 Runtime 接口、统一 Runtime 接口调用链，或运行 /runtime-refactor-api-unify 时触发。
 disable-model-invocation: true
 argument-hint: <模块名> <接口列表，逗号分隔>
 ---
