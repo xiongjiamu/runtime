@@ -52,8 +52,8 @@ rtError_t ApiImplDavid::KernelLaunch(const void * const stubFunc, const uint32_t
     const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag,
     const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
 {
-    COND_RETURN_AND_MSG_OUTER(isLaunchVec, RT_ERROR_FEATURE_NOT_SUPPORT,
-        ErrorCode::EE1005, __func__);
+    COND_RETURN_WARN(isLaunchVec, RT_ERROR_FEATURE_NOT_SUPPORT, "chip type(%d) does not support.",	 
+        static_cast<int32_t>(Runtime::Instance()->GetChipType()));
     RT_LOG(RT_LOG_DEBUG, "Launch kernel, stubFunc=%p, blockDim=%u.", stubFunc, coreDim);
 
     Context * const curCtx = CurrentContext();
@@ -73,8 +73,8 @@ rtError_t ApiImplDavid::KernelLaunchWithHandle(void * const hdl, const uint64_t 
     const rtArgsEx_t * const argsInfo, Stream * const stm,
     const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
 {
-    COND_RETURN_AND_MSG_OUTER(isLaunchVec, RT_ERROR_FEATURE_NOT_SUPPORT,
-        ErrorCode::EE1005, __func__);
+    COND_RETURN_WARN(isLaunchVec, RT_ERROR_FEATURE_NOT_SUPPORT, "chip type(%d) does not support.",	 
+        static_cast<int32_t>(Runtime::Instance()->GetChipType()));
     RT_LOG(RT_LOG_DEBUG, "Launch kernel with hdl, blockDim=%u, tilingKey=%" PRIu64, coreDim, tilingKey);
 
     Context * const curCtx = CurrentContext();
@@ -470,13 +470,14 @@ rtError_t ApiImplDavid::EventRecord(Event * const evt, Stream * const stm)
     NULL_STREAM_PTR_RETURN_MSG(curStm);
     const bool supportFlag = (evt->IsNewMode() || (evt->GetEventFlag() == RT_EVENT_DEFAULT)) &&
         (curStm->GetModelNum() != 0);
-    COND_RETURN_AND_MSG_OUTER(supportFlag, RT_ERROR_FEATURE_NOT_SUPPORT,
-        ErrorCode::EE1006, __func__, "current mode bind stream");
+    COND_RETURN_WARN(supportFlag, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Not support current mode bind stm, mode=%d, flag=%" PRIu64 ", isModel=%d.",
     COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
     if (evt->ToBeCaptured(curStm)) {
-        COND_RETURN_AND_MSG_OUTER(!evt->IsNewMode(), RT_ERROR_FEATURE_NOT_SUPPORT,
-            ErrorCode::EE1006, __func__, "event created without external flag");
+        COND_RETURN_WARN(!evt->IsNewMode(), RT_ERROR_FEATURE_NOT_SUPPORT,
+            "Not support call rtEventCreate or rtEventCreateWithFlag without external flag, mode=%d",
+            evt->IsNewMode());
         COND_RETURN_ERROR_MSG_INNER(!StreamFlagIsSupportCapture(curStm->Flags()), RT_ERROR_STREAM_INVALID,
         "stream flag does not support capture to model, flag=%u.", curStm->Flags());
         COND_RETURN_ERROR_MSG_INNER(curStm == curCtx->DefaultStream_(),
@@ -530,7 +531,7 @@ rtError_t ApiImplDavid::EventReset(Event * const evt, Stream * const stm)
         }
     } else {
         if ((curStm != curCtx->DefaultStream_()) && (evt->ToBeCaptured(curStm))) {
-            RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "event created without external flag");
+            RT_LOG(RT_LOG_WARNING, "Not support call rtEventCreate or rtEventCreateWithFlag without external flag");
             return RT_ERROR_FEATURE_NOT_SUPPORT;
         }
     }
@@ -578,8 +579,9 @@ rtError_t ApiImplDavid::StreamWaitEvent(Stream * const stm, Event * const evt, c
     NULL_STREAM_PTR_RETURN_MSG(curStm);
     const bool supFlag = ((evt->IsNewMode()) || (evt->GetEventFlag() == RT_EVENT_DEFAULT)) &&
             (curStm->GetModelNum() != 0);
-    COND_RETURN_AND_MSG_OUTER(supFlag, RT_ERROR_FEATURE_NOT_SUPPORT,
-        ErrorCode::EE1006, __func__, "current mode bind stream");
+    COND_RETURN_WARN(supFlag, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Not support current mode bind stream, mode=%d, flag=%" PRIu64 ", isModel=%d.",
+        evt->IsNewMode(), evt->GetEventFlag(), (curStm->GetModelNum() != 0));
     COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
     if (evt->IsCapturing()) {
@@ -1204,8 +1206,8 @@ rtError_t ApiImplDavid::UbDirectSend(rtUbWqeInfo_t * const wqeInfo, Stream * con
         ErrorCode::EE1010, __func__, "stream");
     COND_RETURN_ERROR_MSG_INNER(curStm->GetBindFlag(), RT_ERROR_STREAM_INVALID,
         "UbDirectSend not support model stream, stream_id=%d.", curStm->Id_());
-    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
-        ErrorCode::EE1006, __func__, "UB direct task in capture mode");
+    COND_RETURN_WARN(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
+  	    "Ub direct tasks cannot be delivered in capture mode.");
 
     return StreamUbDirectSend(wqeInfo, curStm);
 }
@@ -1519,8 +1521,8 @@ rtError_t ApiImplDavid::StarsTaskLaunch(const void * const sqe, const uint32_t s
     }
     COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
-    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
-        ErrorCode::EE1006, __func__, "stars task in capture mode");
+    COND_RETURN_WARN(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
+  	    "stars task cannot be delivered in capture mode.");
     return StarsLaunch(sqe, sqeLen, curStm, flag);
 }
 
@@ -1546,8 +1548,8 @@ rtError_t ApiImplDavid::LaunchDvppTask(const void *sqe, uint32_t sqeLen, Stream 
                 curStm->Id_(), error);
 
     const uint32_t flag = isCmdListNotFree ? RT_KERNEL_CMDLIST_NOT_FREE : RT_KERNEL_DEFAULT;
-    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
-        ErrorCode::EE1006, __func__, "DVPP task in capture mode");
+    COND_RETURN_WARN(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
+  	    "DVPP tasks cannot be delivered in capture mode.");
     error = StarsTaskLaunch(sqe, sqeLen, curStm, flag);
     ERROR_RETURN(error, "Failed to launch Dvpp task");
     return error;
@@ -1596,8 +1598,8 @@ rtError_t ApiImplDavid::MultipleTaskInfoLaunch(const rtMultipleTaskInfo_t * cons
     }
     COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
-    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
-        ErrorCode::EE1006, __func__, "multiple task in capture mode");
+    COND_RETURN_WARN(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
+  	    "DVPP tasks cannot be delivered in capture mode.");
     return LaunchMultipleTaskInfo(taskInfo, curStm, flag);
 }
 
