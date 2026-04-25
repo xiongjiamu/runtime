@@ -41,6 +41,7 @@ static rtError_t CondStreamActiveForAicpuStream(const Stream * const activeStrea
     error = ProcAicpuTask(tsk);
     ERROR_PROC_RETURN_MSG_INNER(error, TaskUnInitProc(tsk);,
         "Active task submit ActiveAicpuStreamTask failed, retCode=%#x.", static_cast<uint32_t>(error));
+    SET_THREAD_TASKID_AND_STREAMID(stm->Id_(), tsk->taskSn);
     return RT_ERROR_NONE;
 }
 
