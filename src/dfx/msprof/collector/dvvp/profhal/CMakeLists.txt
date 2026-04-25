@@ -32,8 +32,6 @@ add_library(ascendprof_fwk_share SHARED
     ../transport/hdc/helper_transport.cpp
     ../transport/hdc/hdc_sender.cpp
     halimpl/prof_hal_api.cpp
-    halimpl/prof_hdc_server.cpp
-    halimpl/prof_helper_server.cpp
     halimpl/prof_server_manager.cpp
     adx/stub/adx_prof_api.cpp
     adx/wrapper/hdc_api.cpp
