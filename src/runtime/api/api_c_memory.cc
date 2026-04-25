@@ -691,8 +691,8 @@ rtError_t rtsCmoAsyncWithBarrier(void *srcAddrPtr, size_t srcLen, rtCmoOpCode cm
         case RT_CMO_WRITEBACK:
         case RT_CMO_FLUSH:
             COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(logicId != 0, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011,
-                "rtsCmoAsyncWithBarrier", std::to_string(logicId), "If parameter cmoType is equal to RT_CMO_FLUSH" 
-                ", the value of parameter logicId should be 0.");
+                "rtsCmoAsyncWithBarrier", std::to_string(logicId), "If parameter cmoType is equal to" 
+                " RT_CMO_PREFETCH, RT_CMO_FLUSH, or RT_CMO_FLUSH, the value of parameter logicId should be 0.");
             break;
         default:
             RT_LOG(RT_LOG_WARNING, "cmoType(%d) does not support, support[PREFETCH, WRITEBACK, INVALID, FLUSH]",
@@ -721,7 +721,7 @@ rtError_t rtsLaunchBarrierTask(rtBarrierTaskInfo_t *taskInfo, rtStream_t stm, ui
         auto cmoInfo = taskInfo->cmoInfo[i];
         // if cmoType!=invalid return error
         COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(cmoInfo.cmoType != RT_CMO_INVALID, RT_ERROR_INVALID_VALUE,
-            ErrorCode::EE1006, __func__, "taskInfo->cmoInfo[" + std::to_string(i) + "].cmoType=" + "RT_CMO_INVALID");
+            ErrorCode::EE1006, __func__, "taskInfo->cmoInfo[" + std::to_string(i) + "].cmoType=RT_CMO_INVALID");
         COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM(cmoInfo.logicId == 0, RT_ERROR_INVALID_VALUE, cmoInfo.logicId, "not equal to 0");
     }
     

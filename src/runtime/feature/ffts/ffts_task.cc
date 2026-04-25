@@ -633,7 +633,7 @@ void PrintAicAivErrorInfoForFftsPlusTask(TaskInfo* taskInfo, const rtFftsPlusTas
     const rtError_t ret = CopyFftsPlusContextToHost(taskInfo, info.contextId, &contextInfo);
     if (ret != RT_ERROR_NONE) {
         STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_RTS,
-            "fftsplus task execute failed, dev_id=%u, stream_id=%d, task_id=%u, "
+            "fftsplus task execution failed, dev_id=%u, stream_id=%d, task_id=%u, "
             "context_id=%u, thread_id=%u, err_type=%u[%s], error_code=%u.", devId, taskInfo->stream->Id_(),
             taskInfo->id, info.contextId, info.threadId, info.errType,
             GetErrMsgStrForFftsPlusTask(info.errType).c_str(), taskInfo->errorCode);
@@ -670,7 +670,7 @@ void PrintAicAivErrorInfoForFftsPlusTask(TaskInfo* taskInfo, const rtFftsPlusTas
     }
     if (!kernelName.empty()) {
         STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_RTS,
-            "fftsplus task execute failed, dev_id=%u, stream_id=%d, task_id=%u, context_id=%u, "
+            "fftsplus task execution failed, dev_id=%u, stream_id=%d, task_id=%u, context_id=%u, "
             "thread_id=%u, err_type=%u[%s], error_code=%u, pc start=%#" PRIx64 ". "
             "fault kernel_name=%s, blockDim=%u", devId,
             taskInfo->stream->Id_(), taskInfo->id, info.contextId, info.threadId, info.errType,
@@ -678,7 +678,7 @@ void PrintAicAivErrorInfoForFftsPlusTask(TaskInfo* taskInfo, const rtFftsPlusTas
             info.pcStart, kernelName.c_str(), blockDim);
     } else {
         STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_RTS,
-            "fftsplus task execute failed, dev_id=%u, stream_id=%d, task_id=%u, "
+            "fftsplus task execution failed, dev_id=%u, stream_id=%d, task_id=%u, "
             "context_id=%u, thread_id=%u, err_type=%u[%s], error_code=%u.", devId, taskInfo->stream->Id_(),
             taskInfo->id, info.contextId, info.threadId, info.errType,
             GetErrMsgStrForFftsPlusTask(info.errType).c_str(), taskInfo->errorCode);
@@ -690,7 +690,7 @@ static void PrintSdmaErrorInfoForFftsPlusTask(TaskInfo* taskInfo, const rtFftsPl
 {
     Stream *const reportStream = GetReportStream(taskInfo->stream);
     STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_RTS,
-        "fftsplus task execute failed, dev_id=%u, stream_id=%d, task_id=%u, "
+        "fftsplus task execution failed, dev_id=%u, stream_id=%d, task_id=%u, "
         "context_id=%u, thread_id=%u, err_type=%u[%s], error_code=%u.", devId, taskInfo->stream->Id_(),
         taskInfo->id, info.contextId, info.threadId, info.errType,
         GetErrMsgStrForFftsPlusTask(info.errType).c_str(), taskInfo->errorCode);
@@ -705,7 +705,7 @@ void PrintDsaErrorInfoForFftsPlusTask(TaskInfo* taskInfo, const rtFftsPlusTaskEr
     (void)PrintDsaErrorInfoForStarsCommonTask(&dsaTaskInfo);
     Stream *const reportStream = GetReportStream(taskInfo->stream);
     STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_FE,
-        "fftsplus task execute failed, dev_id=%u, stream_id=%d, task_id=%u, "
+        "fftsplus task execution failed, dev_id=%u, stream_id=%d, task_id=%u, "
         "context_id=%u, thread_id=%u, err_type=%u[%s], error_code=%u.", devId, taskInfo->stream->Id_(),
         taskInfo->id, info.contextId, info.threadId, info.errType,
         GetErrMsgStrForFftsPlusTask(info.errType).c_str(), taskInfo->errorCode);
@@ -819,7 +819,7 @@ void PrintErrorInfoForFftsPlusTask(TaskInfo* taskInfo, const uint32_t devId)
             // 这样即使不属于 AIC/AIV、SDMA、DSA，也还能继续做定界。
             Stream *const reportStream = GetReportStream(taskInfo->stream);
             STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_RTS,
-                "fftsplus task execute failed, dev_id=%u, stream_id=%d, task_id=%u, "
+                "fftsplus task execution failed, dev_id=%u, stream_id=%d, task_id=%u, "
                 "context_id=%u, thread_id=%u, err_type=%u[%s], error_code=%u.", devId, streamId, taskId,
                 loop.contextId, loop.threadId, loop.errType, GetErrMsgStrForFftsPlusTask(loop.errType).c_str(),
                 taskInfo->errorCode);
