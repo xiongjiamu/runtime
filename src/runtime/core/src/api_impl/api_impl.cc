@@ -3583,8 +3583,6 @@ rtError_t ApiImpl::GetDeviceInfo(const uint32_t deviceId, const int32_t moduleTy
 
 rtError_t ApiImpl::GetDeviceSimtInfo(rtDevAttr attr, int64_t *val)
 {
-    RT_LOG(RT_LOG_INFO, "get device simt info, attr=%d", attr);
-
     *val = 0;
 
     Runtime * const rt = Runtime::Instance();
