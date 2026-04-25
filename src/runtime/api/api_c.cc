@@ -4060,7 +4060,7 @@ rtError_t rtsProfTrace(void *userdata, int32_t length, rtStream_t stream)
     rtProfTraceUserData data = {0, 0, 0};
     errno_t ret = memcpy_s(&data, dataSize, userdata, length);
     COND_RETURN_AND_MSG_OUTER(ret != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, "rtsProfTrace", "memcpy_s",
-        std::to_string(ret), strerror(ret), "src=%p, dest=%p, dest_max=%zu, count=%zu.",
+        std::to_string(ret), strerror(ret), "src=%p, dest=%p, dest_max=%d, count=%d.",
         userdata, &data, dataSize, length);
 
     Stream * const exeStream = static_cast<Stream *>(stream);
