@@ -111,3 +111,37 @@ TEST_F(SigintHandlerUtest, SigintWatcherThreadExitsOnUnregister)
     SUCCEED();
     signal(SIGINT, SIG_DFL);
 }
+
+TEST_F(SigintHandlerUtest, UnregisterSignalHandlerRestoresSIGIGN)
+{
+    // 验证：当初始信号处理器是 SIG_IGN 时，
+    // 注册 ProfAclMgr 信号处理器后，注销时能正确恢复为 SIG_IGN
+
+    signal(SIGINT, SIG_IGN);
+
+    auto *mgr = ProfAclMgr::instance();
+    mgr->isReady_ = true;
+    mgr->Init();
+
+    mgr->UnInit();
+
+    ProfSignalHandler restored = signal(SIGINT, SIG_IGN);
+    EXPECT_EQ(restored, SIG_IGN) << "SIGINT handler should be restored to SIG_IGN";
+}
+
+TEST_F(SigintHandlerUtest, UnregisterSignalHandlerRestoresSIGDFL)
+{
+    // 验证：当初始信号处理器是 SIG_DFL 时，
+    // 注册 ProfAclMgr 信号处理器后，注销时能正确恢复为 SIG_DFL
+
+    signal(SIGINT, SIG_DFL);
+
+    auto *mgr = ProfAclMgr::instance();
+    mgr->isReady_ = true;
+    mgr->Init();
+
+    mgr->UnInit();
+
+    ProfSignalHandler restored = signal(SIGINT, SIG_DFL);
+    EXPECT_EQ(restored, SIG_DFL) << "SIGINT handler should be restored to SIG_DFL";
+}

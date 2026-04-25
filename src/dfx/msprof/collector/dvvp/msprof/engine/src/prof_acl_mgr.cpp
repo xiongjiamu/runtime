@@ -12,6 +12,9 @@
 #include <iomanip>
 #include <algorithm>
 #include <thread>
+#include <csignal>
+#include <cstring>
+#include "osal.h"
 #include "config/config.h"
 #include "config_manager.h"
 #include "errno/error_code.h"
@@ -55,9 +58,6 @@ using namespace Analysis::Dvvp::JobWrapper;
 using namespace Analysis::Dvvp::MsprofErrMgr;
 using namespace Analysis::Dvvp::ProfilerCommon;
 using namespace Collector::Dvvp::Mstx;
-using ProfSignalHandler = void (*)(int);
-
-static ProfSignalHandler oldSigHandler = nullptr;
 
 namespace Msprofiler {
 namespace Api {
@@ -278,9 +278,10 @@ bool ProfAclMgr::IsPureCpuMode()
 static ProfAclMgr*           profAclMgrObjPtr      = NULL;
 static std::mutex            g_sigHandlerMtx;
 static bool                  g_sigHandlerRegistered = false;
-static volatile sig_atomic_t g_sigintReceived       = 0;
-static volatile bool         g_sigWatcherQuit       = false;
+static volatile sig_atomic_t g_sigintReceived       = 0;  // 信号处理使用，符合 POSIX async-signal-safe
+static std::atomic<bool>     g_sigWatcherQuit{false};  // 改为 atomic 以符合 C++ 内存模型
 static std::thread*          g_sigWatcherThread     = nullptr;
+static struct sigaction oldSigAction;
 
 // forward declaration: SigintWatcherThread references newSigHandler by address
 static void newSigHandler(int signum);
@@ -288,10 +289,10 @@ static void newSigHandler(int signum);
 static void SigintWatcherThread()
 {
     MSPROF_LOGI("SigintWatcherThread started");
-    while (g_sigintReceived == 0 && !g_sigWatcherQuit) {
-        usleep(10000);
+    while (g_sigintReceived == 0 && !g_sigWatcherQuit.load()) {
+        OsalSleep(10);
     }
-    if (g_sigWatcherQuit) {
+    if (g_sigWatcherQuit.load()) {
         MSPROF_LOGI("SigintWatcherThread: normal quit");
         return;
     }
@@ -300,11 +301,11 @@ static void SigintWatcherThread()
     if (profAclMgrObjPtr != NULL) {
         (void)profAclMgrObjPtr->MsprofFinalizeHandle();
     }
-    if (oldSigHandler == SIG_DFL) {
+    if (oldSigAction.sa_handler == SIG_DFL) {
         signal(signum, SIG_DFL);
         raise(signum);
-    } else if (oldSigHandler != nullptr && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
-        signal(signum, oldSigHandler);
+    } else if (oldSigAction.sa_handler != nullptr && oldSigAction.sa_handler != SIG_IGN) {
+        signal(signum, oldSigAction.sa_handler);
         raise(signum);
     }
     MSPROF_LOGI("SigintWatcherThread exited");
@@ -316,11 +317,10 @@ static void UnregisterSigalHandler()
     if (!g_sigHandlerRegistered) {
         return;
     }
-    if (oldSigHandler != nullptr) {
-        signal(SIGINT, oldSigHandler);
-        oldSigHandler = nullptr;
-    }
-    g_sigWatcherQuit = true;
+    // 使用 sigaction 恢复原始信号处理器
+    sigaction(SIGINT, &oldSigAction, nullptr);
+
+    g_sigWatcherQuit.store(true);
     if (g_sigWatcherThread != nullptr) {
         if (g_sigWatcherThread->joinable()) {
             g_sigWatcherThread->join();
@@ -331,7 +331,7 @@ static void UnregisterSigalHandler()
     profAclMgrObjPtr       = NULL;
     g_sigHandlerRegistered = false;
     g_sigintReceived       = 0;
-    g_sigWatcherQuit       = false;
+    g_sigWatcherQuit.store(false);
     MSPROF_LOGI("UnregisterSigalHandler done");
 }
 
@@ -349,12 +349,43 @@ static void RegisterSiganlHandler(ProfAclMgr* ptr)
         MSPROF_LOGI("SIGINT handler already registered, skip");
         return;
     }
+
+    // 步骤1: 先创建线程（可能失败）
+    try {
+        g_sigWatcherThread = new std::thread(SigintWatcherThread);
+    } catch (const std::system_error& e) {
+        MSPROF_LOGE("Failed to create SigintWatcherThread: %s", e.what());
+        return;
+    } catch (...) {
+        MSPROF_LOGE("Failed to create SigintWatcherThread: unknown error");
+        return;
+    }
+
+    // 步骤2: 设置对象指针
     profAclMgrObjPtr = ptr;
-    g_sigWatcherThread = new std::thread(SigintWatcherThread);
-    oldSigHandler = signal(SIGINT, newSigHandler);
+
+    // 步骤3: 使用 sigaction 注册信号处理器
+    struct sigaction newAction;
+    (void)memset_s(&newAction, sizeof(newAction), 0, sizeof(newAction));
+    newAction.sa_handler = newSigHandler;
+    (void)sigemptyset(&newAction.sa_mask);
+
+    if (sigaction(SIGINT, &newAction, &oldSigAction) != 0) {
+        MSPROF_LOGE("Failed to register SIGINT handler");
+        // 清理：停止线程并删除
+        g_sigWatcherQuit.store(true);
+        if (g_sigWatcherThread != nullptr && g_sigWatcherThread->joinable()) {
+            g_sigWatcherThread->join();
+        }
+        delete g_sigWatcherThread;
+        g_sigWatcherThread = nullptr;
+        profAclMgrObjPtr = nullptr;
+        return;
+    }
+
+    // 步骤4: 标记已注册
     g_sigHandlerRegistered = true;
-    MSPROF_LOGI("RegisterSiganlHandler done, oldSigHandler is %s",
-        oldSigHandler == SIG_DFL ? "SIG_DFL" : (oldSigHandler == SIG_IGN ? "SIG_IGN" : "custom"));
+    MSPROF_LOGI("RegisterSiganlHandler done");
 }
 
 /**
@@ -362,7 +393,7 @@ static void RegisterSiganlHandler(ProfAclMgr* ptr)
  */
 int32_t ProfAclMgr::Init()
 {
-    MSPROF_LOGI("ProfAclMgr Init..");
+    MSPROF_LOGI("ProfAclMgr Init");
     RegisterSiganlHandler(this);
     if (isReady_) {
         return PROFILING_SUCCESS;
