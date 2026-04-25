@@ -26,6 +26,7 @@ ServerManager::~ServerManager()
 
 int32_t ServerManager::ProfHelperServerInit(uint32_t devId)
 {
+    UNUSED(devId);
     MSPROF_LOGI("Prof helper server is deprecated.");
     return PROFILING_SUCCESS;
 }
