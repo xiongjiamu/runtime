@@ -987,111 +987,6 @@ int32_t ProfAclMgr::CheckDeviceTask(const MsprofConfig *config)
  */
 int32_t ProfAclMgr::ProcessHelperHostConfig(const char * config, size_t configLength)
 {
-    if (!IsInited()) {
-        return PROFILING_SUCCESS;
-    }
-    const size_t structLen = sizeof(struct MsprofConfigParam);
-    if (config == nullptr || configLength != structLen) {
-        MSPROF_LOGE("MsprofSetConfig input arguments is invalid, len:%zu bytes, structLen:%zu bytes",
-            configLength, structLen);
-        MSPROF_INNER_ERROR("EK9999", "MsprofSetConfig input arguments is invalid, len:%zu bytes, structLen:%zu bytes",
-            configLength, structLen);
-        return MSPROF_ERROR_CONFIG_INVALID;
-    }
-    const MsprofConfigParam *cfgParam = reinterpret_cast<const MsprofConfigParam *>(config);
-    auto devId = cfgParam->deviceId;
-    bool channelResouce = true;
-    bool helperServer = true;
-    if (cfgParam->type == static_cast<uint32_t>(DEV_CHANNEL_RESOURCE) && cfgParam->value == 1) {
-        helperServer = false;
-    } else if (cfgParam->type == static_cast<uint32_t>(HELPER_HOST_SERVER) && cfgParam->value == 1) {
-        channelResouce = false;
-    }
-    if (channelResouce) {
-        // release channel resource if opened
-        std::vector<uint32_t> devIds;
-        GetRunningDevices(devIds);
-        auto it = std::find(devIds.begin(), devIds.end(), devId);
-        if (it != devIds.end()) {
-            auto resetRet = MsprofResetDeviceHandle(devId);
-            if (resetRet != MSPROF_ERROR_NONE) {
-                return resetRet;
-            }
-        }
-    }
-    if (helperServer) {
-        // start helper host server
-        uint64_t dataTypeConfig = 0;
-        int32_t ret = ProfStartAscendProfHalTask(dataTypeConfig, 1, &devId);
-        if (ret != PROFILING_SUCCESS) {
-            MSPROF_LOGE("Failed to start ascend profhal task on device: %u", devId);
-            return PROFILING_FAILED;
-        }
-    }
-    return PROFILING_SUCCESS;
-}
-
-/**
- * @brief Start ascendprofhal task if aicpu switch on or milan helper scene
- * @param [in] dataTypeConfig: bit switch
- * @param [in] devNums: device nums
- * @param [in] devIdList: list include all devices
- * @return: PROFILING_SUCCESS
-            PROFILING_FAILED
- */
-int32_t ProfAclMgr::ProfStartAscendProfHalTask(const uint64_t dataTypeConfig, const uint32_t devNums,
-    CONST_UINT32_T_PTR devIdList) const
-{
-    int32_t ret;
-    if (Platform::instance()->PlatformIsNeedHelperServer() &&
-        ConfigManager::instance()->GetPlatformType() == PlatformType::CHIP_V4_1_0) {
-        ret = ProfStartHostServer(PROF_HAL_HELPER, devNums, devIdList);
-        if (ret != PROFILING_SUCCESS) {
-            return ret;
-        }
-    }
-
-    if (devNums > 0 && Platform::instance()->CheckIfSupportAdprof(devIdList[0])) {
-        MSPROF_LOGI("Collect aicpu data from driver channel.");
-        return PROFILING_SUCCESS;
-    }
-    return PROFILING_SUCCESS;
-}
-
-/**
- * @brief Start ascendprofhal task
- * @param [in] devNums: device nums
- * @param [in] devIdList: list include all devices
- * @return: PROFILING_SUCCESS
-            PROFILING_FAILED
- */
-int32_t ProfAclMgr::ProfStartHostServer(uint32_t moduleType, const uint32_t devNums, CONST_UINT32_T_PTR devIdList) const
-{
-    MSPROF_LOGI("Start to process ProfStartHostServer");
-    const uint32_t configSize =
-        static_cast<uint32_t>(sizeof(ProfHalModuleConfig) + devNums * sizeof(uint32_t));
-    auto moduleConfigP = static_cast<ProfHalModuleConfig *>(malloc(configSize));
-    if (moduleConfigP == nullptr) {
-        MSPROF_LOGE("Failed to malloc configP for ProfStartHostServer");
-        return PROFILING_FAILED;
-    }
-    (void)memset_s(moduleConfigP, configSize, 0, configSize);
-    moduleConfigP->devIdList = const_cast<uint32_t *>(devIdList);
-    moduleConfigP->devIdListNums = devNums;
-    int32_t ret = ProfAPI::ProfHalPlugin::instance()->ProfHalInit(moduleType, moduleConfigP, configSize);
-    free(moduleConfigP);
-    if (ret != PROFILING_SUCCESS) {
-        MSPROF_LOGE("Failed to process ProfStartHostServer");
-        return PROFILING_FAILED;
-    }
-    // register fuction dependence
-    ProfAPI::ProfHalPlugin::instance()->ProfHalFlushModuleRegister(Msprof::Engine::FlushModule);
-    ProfAPI::ProfHalPlugin::instance()->ProfHalSendDataRegister(Msprof::Engine::SendAiCpuData);
-    ProfAPI::ProfHalPlugin::instance()->ProfHalHelperDirRegister(SetHelperDirToTransport);
-    ProfAPI::ProfHalPlugin::instance()->ProfHalSendHelperDataRegister(SendHelperData);
-    uint32_t version = 0;
-    ProfAPI::ProfHalPlugin::instance()->ProfHalGetVersion(&version);
-    MSPROF_LOGI("End to process ProfStartHostServer, Hal version: %X", version);
     return PROFILING_SUCCESS;
 }
 
@@ -2232,11 +2127,6 @@ int32_t ProfAclMgr::MsprofSetDeviceImpl(uint32_t devId)
     devTasks_[devId].dataTypeConfig = dataTypeConfig_;
     WaitDeviceResponse(devId);
     uint32_t devIdList[1] = {devId};
-    ret = ProfStartAscendProfHalTask(dataTypeConfig_, 1, devIdList);
-    if (ret != PROFILING_SUCCESS) {
-        MSPROF_LOGE("Failed to start ascendprofhal task");
-        MSPROF_INNER_ERROR("EK9999", "Failed to start ascendprofhal task");
-    }
     return ret;
 }
 
