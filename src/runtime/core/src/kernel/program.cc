@@ -1030,7 +1030,7 @@ bool ElfProgram::IsReadOnly()
 
 /**
  * Parse tiling key from kernel name. Make sure mix_aic/mix_aiv has been removed from the kernel name.
- * if there is no valid tiling key, will return RT_ERROR_INVALID_VALUE
+ * if there is no valid tiling key, will set default 0 for tilingKey.
  */
 rtError_t ElfProgram::ParseTilingKey(const std::string &kernelName, uint64_t &tilingKey) const
 {
@@ -1630,10 +1630,7 @@ rtError_t ElfProgram::BuildNewKernel(const std::string tripKernelName, const RtK
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
     // 1. not support function entry info but support old tilingKey process
-    error = ParseTilingKey(tripKernelName, tilingKey);
-    COND_RETURN_ERROR(((error != RT_ERROR_NONE) &&
-        (metaInfo->funcEntryType == KernelFunctionEntryType::KERNEL_TYPE_TILING_KEY)), error,
-         "tilingKey is invalid, programId=%u, kernel_name=%s.", Id_(), tripKernelName.c_str());
+    (void)ParseTilingKey(tripKernelName, tilingKey);
     // 2. support function entry info
     if (metaInfo->funcEntryType == KernelFunctionEntryType::KERNEL_TYPE_FUNCTION_ENTRY) {
         RT_LOG(RT_LOG_INFO, "support function entry mode.");

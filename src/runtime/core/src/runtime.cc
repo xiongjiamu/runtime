@@ -1656,10 +1656,10 @@ rtError_t Runtime::GetTilingValue(const std::string &kernelInfoExt, uint64_t &ti
     try {
         tilingValue = std::stoull(kernelInfoExt.c_str());
     } catch (const std::invalid_argument &ia) {
-        RT_LOG(RT_LOG_ERROR, "%s failed, invalid_argument, tilingValue=%s.", ia.what(), kernelInfoExt.c_str());
+        RT_LOG(RT_LOG_WARNING, "%s failed, invalid_argument, tilingValue=%s.", ia.what(), kernelInfoExt.c_str());
         return RT_ERROR_INVALID_VALUE;
     } catch (const std::out_of_range &oor) {
-        RT_LOG(RT_LOG_ERROR, "%s failed, out_of_range, tilingValue=%s.", oor.what(), kernelInfoExt.c_str());
+        RT_LOG(RT_LOG_WARNING, "%s failed, out_of_range, tilingValue=%s.", oor.what(), kernelInfoExt.c_str());
         return RT_ERROR_INVALID_VALUE;
     }
     return RT_ERROR_NONE;
