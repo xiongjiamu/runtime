@@ -349,8 +349,10 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
 }
 
 rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t tilingKey, const uint32_t coreDim,
-        const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag, const rtTaskCfgInfo_t * const cfgInfo)
+        const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag,
+        const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
 {
+    UNUSED(isLaunchVec);
     NULL_PTR_RETURN_MSG_OUTER(progHandle, RT_ERROR_PROGRAM_NULL);
 
     rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE;
