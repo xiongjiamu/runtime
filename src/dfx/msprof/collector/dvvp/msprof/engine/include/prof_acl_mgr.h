@@ -223,7 +223,6 @@ public:
     void AddOpDetailConf(uint64_t &dataTypeConfig) const;
     void AddSubscribeConf(uint64_t &dataTypeConfig) const;
     void AddLowPowerConf(NanoJson::Json &jsonCfg);
-    std::string GenerateHelperDirName(const std::string& devId, const std::string& helperDir);
     SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> PackDataTrunk() const;
     void AddCcuInstruction(SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> params) const;
 
@@ -383,9 +382,6 @@ private:
     uint32_t subscribeType_;
     ProfImplRegisterTransport createTransport_{nullptr};
 };
-static std::mutex g_helperMtx;
-int32_t SetHelperDirToTransport(const std::string id);
-int32_t SendHelperData(SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> fileChunkReq);
 } // namespace Api
 } // namespace Msprofiler
 

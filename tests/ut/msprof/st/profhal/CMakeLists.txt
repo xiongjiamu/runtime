@@ -121,7 +121,6 @@ set(src_file
 
 add_executable(prof_hal_stest
     test/main.cpp
-    test/hal_server_stest.cpp
     test/aicpu_plugin_stest.cpp
     stub/mmpa_stub.cpp
     ../stub/mmpa_stub.cpp
