@@ -863,7 +863,6 @@ void GetFirstExtendInfoForAicpuTask(TaskInfo* taskInfo, const uint32_t devId, st
     tmpArgsAddr = (tmpArgsAddr + alignBytes - 1UL) & (~(alignBytes - 1UL));
     char_t *const dataArgs = RtValueToPtr<char_t*>(tmpArgsAddr);
     rtError_t error;
-    COND_RETURN_VOID(dataArgs == nullptr, "args malloc failed, argsSize=%u.", argsSize);
     if (dataArgs == nullptr) {
         RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1013, std::to_string(buffBytes * sizeof(char_t) - alignBytes + 1));
         return;
@@ -1187,7 +1186,7 @@ void PrintErrorInfoForDavinciTask(TaskInfo* taskInfo, const uint32_t devId)
         
         if (aicTaskInfo->kernel->GetMixType() != NO_MIX) {
             ret = GetMixCtxInfo(taskInfo);
-            const std::string mixCtxInfo = (ret != RT_ERROR_NONE) ? "(no result)" : "mixCtx print end";  // mix算子运行上下文打印结束
+            const std::string mixCtxInfo = (ret != RT_ERROR_NONE) ? "(no result)" : "mixCtx print end";
             STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_TBE, "[AIC_INFO] after execute:%s", mixCtxInfo.c_str());
         }
 
