@@ -123,17 +123,17 @@ rtError_t SyncGetDevMsg(Device * const dev, const void * const devMemAddr, const
     error = GetDevMsgTaskInit(tsk, devMemAddr, devMemSize, getDevMsgType);
     ERROR_PROC_RETURN_MSG_INNER(error,
                                 ((void)dev->GetTaskFactory()->Recycle(tsk));,
-                                "Failed to init task, device id=%u, stream_id=%d, task_id=%hu, retCode=%#x.",
+                                "Failed to init task, device_id=%u, stream_id=%d, task_id=%hu, retCode=%#x.",
                                 dev->Id_(), stm->Id_(), tsk->id, static_cast<uint32_t>(error));
     // submit task
     error = dev->SubmitTask(tsk);
     ERROR_PROC_RETURN_MSG_INNER(error,
                                 ((void)dev->GetTaskFactory()->Recycle(tsk));,
-                                "Failed to submit task, retCode=%#x, device id=%u",
+                                "Failed to submit task, retCode=%#x, device_id=%u.",
                                 static_cast<uint32_t>(error), dev->Id_());
     // stream synchronize
     error = stm->Synchronize();
-    ERROR_RETURN_MSG_INNER(error, "Failed to synchronize stream, device id=%u, stream_id=%d, retCode=%#x.",
+    ERROR_RETURN_MSG_INNER(error, "Failed to synchronize stream, device_id=%u, stream_id=%d, retCode=%#x.",
         dev->Id_(), stm->Id_(), static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }

@@ -163,9 +163,9 @@ rtError_t TryRecycleTask(Stream * const stm)
 
 rtError_t TaskReclaimByStream(const Stream *const stm, const bool limited, const bool needLog)
 {
-    if ((stm->Flags() & RT_STREAM_PERSISTENT) != 0U) {	 
-        RT_LOG(RT_LOG_ERROR, "persistent stream can not call this func!");	 
-        return RT_ERROR_STREAM_INVALID;	 
+    if ((stm->Flags() & RT_STREAM_PERSISTENT) != 0U) {
+        RT_LOG(RT_LOG_ERROR, "persistent stream can not call this func!");
+        return RT_ERROR_STREAM_INVALID;
     }
 
     if (stm->IsSeparateSendAndRecycle()) {
