@@ -204,7 +204,7 @@ TSD_StatusT ProcessModeManager::Close(const uint32_t flag)
         TSD_RUN_INFO("Enable quick tsd close, close will only in host.");
     }
 
-    hdcTsdClient_->Destroy();
+    hdcTsdClient_->CommDestroy();
     hdcTsdClient_ = nullptr;
     rspCode_ = ResponseCode::FAIL;
     initFlag_ = false;
@@ -307,7 +307,7 @@ TSD_StatusT ProcessModeManager::LoadSysOpKernel()
 
 TSD_StatusT ProcessModeManager::WaitRsp(const uint32_t timeout, const bool ignoreRecvErr, const bool isClose)
 {
-    const TSD_StatusT ret = hdcTsdClient_->TsdRecvData(tsdSessionId_, ignoreRecvErr, timeout);
+    const TSD_StatusT ret = hdcTsdClient_->CommRecvData(tsdSessionId_, ignoreRecvErr, timeout);
     // 针对close消息，如果对端已经关闭了通道，则证明消息已经发送，如果没有收到此消息也按照成功处理
     if (!IsAdcEnv()) {
         if (isClose && (ret == TSD_HDC_SERVER_CLIENT_SOCKET_CLOSED)) {
@@ -520,15 +520,15 @@ TSD_StatusT ProcessModeManager::InitTsdClient()
         return TSD_DEVICEID_ERROR;
     }
     TSD_RUN_INFO("[TsdClient] deviceId[%u] begin to init hdc client", logicDeviceId_);
-    hdcTsdClient_ = HdcClient::GetInstance(logicDeviceId_, HDCServiceType::TSD);
+    hdcTsdClient_ = DeviceComm::GetInstance(logicDeviceId_, DeviceCommType::HDC);
     TSD_CHECK_NULLPTR(hdcTsdClient_, TSD_INSTANCE_NOT_FOUND, "[TsdClient] hdcTsdClient_ is null in Open function");
-    TSD_StatusT hdcRet = hdcTsdClient_->Init(static_cast<uint32_t>(procSign_.tgid), IsAdcEnv());
+    TSD_StatusT hdcRet = hdcTsdClient_->CommInit(static_cast<uint32_t>(procSign_.tgid), IsAdcEnv());
     if (hdcRet != TSD_OK) {
         TSD_ERROR("[TsdClient][deviceId=%u] Init tsdclient failed in Open function", logicDeviceId_);
         return hdcRet;
     }
     uint32_t sessionId = 0U;
-    hdcRet = hdcTsdClient_->CreateHdcSession(sessionId);
+    hdcRet = hdcTsdClient_->CommCreateSession(sessionId);
     if (hdcRet != TSD_OK) {
         TSD_ERROR("[TsdClient][deviceId=%u]CreateSession for TSD failed in Open function", logicDeviceId_);
         if (hdcRet == DRV_ERROR_REPEATED_INIT) {
@@ -630,7 +630,7 @@ TSD_StatusT ProcessModeManager::SendOpenMsg(const uint32_t rankSize, const TsdSt
             hdcMsg.set_start_hccp(true);
         }
     }
-    const TSD_StatusT ret = hdcTsdClient_->SendMsg(tsdSessionId_, hdcMsg);
+    const TSD_StatusT ret = hdcTsdClient_->CommSendMsg(tsdSessionId_, hdcMsg);
     if (ret != TSD_OK) {
         TSD_ERROR("[TsdClient][deviceId=%u][rankSize_=%u][procpid =%u] "
                   "tsdclient start hccp and computer process failed",
@@ -648,7 +648,7 @@ TSD_StatusT ProcessModeManager::SendCloseMsg()
         TSD_ERROR("ConstructCloseMsg failed");
         return TSD_INTERNAL_ERROR;
     }
-    const TSD_StatusT ret = hdcTsdClient_->SendMsg(tsdSessionId_, msg);
+    const TSD_StatusT ret = hdcTsdClient_->CommSendMsg(tsdSessionId_, msg);
     if (ret != TSD_OK) {
         TSD_ERROR("[TsdClient][deviceId=%u] tsdclient close hccp and "
                   "computer process failed",
@@ -698,7 +698,7 @@ TSD_StatusT ProcessModeManager::SendUpdateProfilingMsg(const uint32_t flag)
         return TSD_INTERNAL_ERROR;
     }
     signPid->set_proc_pid(static_cast<uint32_t>(procSign_.tgid));
-    const TSD_StatusT ret = hdcTsdClient_->SendMsg(tsdSessionId_, msg);
+    const TSD_StatusT ret = hdcTsdClient_->CommSendMsg(tsdSessionId_, msg);
     if (ret != TSD_OK) {
         TSD_ERROR("[TsdClient][deviceId=%u] tsdclient update profiling mode failed", logicDeviceId_);
         return TSD_CLT_UPDATE_PROFILING_FAILED;
@@ -710,7 +710,7 @@ TSD_StatusT ProcessModeManager::SendUpdateProfilingMsg(const uint32_t flag)
 TSD_StatusT ProcessModeManager::GetHdcConctStatus(int32_t &hdcSessStat)
 {
     if (hdcTsdClient_ != nullptr) {
-        return hdcTsdClient_->GetHdcConctStatus(hdcSessStat);
+        return hdcTsdClient_->CommGetConctStatus(hdcSessStat);
     }
     TSD_WARN("[ProcessModeManager] hdcTsdClient_ is null in Open function");
     if (IsAdcEnv()) {
@@ -723,14 +723,14 @@ TSD_StatusT ProcessModeManager::GetHdcConctStatus(int32_t &hdcSessStat)
 
 TSD_StatusT ProcessModeManager::GetDeviceCheckCodeOnce(const HDCMessage msg)
 {
-    auto ret = hdcTsdClient_->SendMsg(tsdSessionId_, msg);
+    auto ret = hdcTsdClient_->CommSendMsg(tsdSessionId_, msg);
     if (ret != TSD_OK) {
         TSD_ERROR("Send check_code search message failed.");
         return ret;
     }
 
     TSD_RUN_INFO("[TsdClient][deviceId=%u] [sessionId=%u] wait package info response", logicDeviceId_, tsdSessionId_);
-    ret = hdcTsdClient_->TsdRecvData(tsdSessionId_);
+    ret = hdcTsdClient_->CommRecvData(tsdSessionId_);
     if (ret != TSD_OK) {
         TSD_RUN_INFO("not receive TSD_CHECK_PACKAGE rsp msg, just send pkg to server");
     }
@@ -756,14 +756,14 @@ TSD_StatusT ProcessModeManager::GetDeviceCheckCode()
                       "[ProcessModeManager] hdcTsdClient_ is null in Open function");
     // tsd client only can hold one hdc session at the same time, so it need to be free before send package
     const ScopeGuard destroySessionGuard([this]() {
-        this->hdcTsdClient_->Destroy();
+        this->hdcTsdClient_->CommDestroy();
         hdcTsdClient_ = nullptr;
     });
 
     // check whether device support search checkcode before send package
     // need to be deleted in next version(accompanies with g_tdtFeatureList)
     std::shared_ptr<VersionVerify> versionVerify = nullptr;
-    (void)hdcTsdClient_->GetVersionVerify(tsdSessionId_, versionVerify);
+    (void)hdcTsdClient_->CommGetVersionVerify(tsdSessionId_, versionVerify);
     TSD_CHECK_NULLPTR(versionVerify, TSD_INTERNAL_ERROR, "no VersionVerify available.");
 
     if (!versionVerify->SpecialFeatureCheck(HDCMessage::TSD_CHECK_PACKAGE)) {
@@ -797,7 +797,7 @@ void ProcessModeManager::GetDeviceCheckCodeRetrySupport()
 {
     // check whether device support check package retry
     std::shared_ptr<VersionVerify> versionVerify = nullptr;
-    (void)hdcTsdClient_->GetVersionVerify(tsdSessionId_, versionVerify);
+    (void)hdcTsdClient_->CommGetVersionVerify(tsdSessionId_, versionVerify);
     if (versionVerify == nullptr) {
         TSD_ERROR("no VersionVerify available.");
         return;
@@ -820,7 +820,7 @@ TSD_StatusT ProcessModeManager::GetDeviceCheckCodeRetry(const HDCMessage &msg)
                       "[ProcessModeManager] hdcTsdClient_ is null in Open function");
     // tsd client only can hold one hdc session at the same time, so it need to be free before send package
     const ScopeGuard destroySessionGuard([this]() {
-        this->hdcTsdClient_->Destroy();
+        this->hdcTsdClient_->CommDestroy();
         hdcTsdClient_ = nullptr;
     });
     if (GetDeviceCheckCodeOnce(msg) != TSD_OK) {
@@ -946,7 +946,7 @@ TSD_StatusT ProcessModeManager::SendCapabilityMsg(const int32_t type)
     }
     HDCMessage msg;
     ConstructCapabilityMsg(msg, type);
-    const TSD_StatusT ret = hdcTsdClient_->SendMsg(tsdSessionId_, msg);
+    const TSD_StatusT ret = hdcTsdClient_->CommSendMsg(tsdSessionId_, msg);
     return ret;
 }
 
@@ -1172,7 +1172,7 @@ TSD_StatusT ProcessModeManager::LoadOmFileToDevice(const char_t *const filePath,
     ProcessSignPid * const signPid = msg.mutable_proc_sign_pid();
     TSD_CHECK_NULLPTR(signPid, TSD_INTERNAL_ERROR, "signPid is null.");
     signPid->set_proc_pid(static_cast<uint32_t>(procSign_.tgid));
-    ret = hdcTsdClient_->SendMsg(tsdSessionId_, msg);
+    ret = hdcTsdClient_->CommSendMsg(tsdSessionId_, msg);
     TSD_CHECK(ret == TSD_OK, ret, "send TSD_OM_PKG_DECOMPRESS_STATUS msg failed.");
     ret = WaitRsp(OMFILE_LOAD_TIMEOUT);
     TSD_CHECK(ret == TSD_OK, ret, "Wait TSD_OM_PKG_DECOMPRESS_STATUS response from device failed.");
@@ -1267,7 +1267,7 @@ TSD_StatusT ProcessModeManager::GetDeviceHsPkgCheckCode(const uint32_t checkCode
         proSignPid->set_proc_sign(signStr);
         TSD_RUN_INFO("[TsdClient] tsd get process sign procpid[%u]", static_cast<uint32_t>(procSign_.tgid));
     }
-    ret = hdcTsdClient_->SendMsg(tsdSessionId_, msg);
+    ret = hdcTsdClient_->CommSendMsg(tsdSessionId_, msg);
     if (ret != TSD_OK) {
         initFlag_ = false;
         TSD_ERROR("Send runtime checkcode failed msgtype:%u.", static_cast<uint32_t>(msgType));
@@ -1424,7 +1424,7 @@ TSD_StatusT ProcessModeManager::GetCannHsPkgCheckCode(const std::string &pkgPure
     SinkPackageHashCodeInfo *pkgHostInfo = msg.add_package_hash_code_list();
     pkgHostInfo->set_package_name(pkgPureName);
     pkgHostInfo->set_hash_code(hostPkgHash);
-    ret = hdcTsdClient_->SendMsg(tsdSessionId_, msg);
+    ret = hdcTsdClient_->CommSendMsg(tsdSessionId_, msg);
     if (ret != TSD_OK) {
         TSD_ERROR("Send cann hs check code failed");
         return TSD_INTERNAL_ERROR;
@@ -1517,7 +1517,7 @@ TSD_StatusT ProcessModeManager::SendCommonOpenMsg(const ProcOpenArgs *procArgs) 
         TSD_ERROR("construct open msg error");
         return TSD_INTERNAL_ERROR;
     }
-    const TSD_StatusT ret = hdcTsdClient_->SendMsg(tsdSessionId_, hdcMsg);
+    const TSD_StatusT ret = hdcTsdClient_->CommSendMsg(tsdSessionId_, hdcMsg);
     if (ret != TSD_OK) {
         TSD_ERROR("send msg to device error");
         return TSD_INTERNAL_ERROR;
@@ -1593,7 +1593,7 @@ TSD_StatusT ProcessModeManager::ProcessCloseSubProc(const pid_t closePid)
         hccpPid_ = 0;
     }
 
-    TSD_StatusT ret = hdcTsdClient_->SendMsg(tsdSessionId_, msg);
+    TSD_StatusT ret = hdcTsdClient_->CommSendMsg(tsdSessionId_, msg);
     if (ret != TSD_OK) {
         TSD_ERROR("[TsdClient][deviceId=%u] send remove msg to device error", logicDeviceId_);
         return TSD_INTERNAL_ERROR;
@@ -1630,7 +1630,7 @@ TSD_StatusT ProcessModeManager::GetSubProcStatus(ProcStatusInfo *pidInfo, const 
     });
     pidArry_ = pidInfo;
     pidArryLen_ = arrayLen;
-    TSD_StatusT ret = hdcTsdClient_->SendMsg(tsdSessionId_, msg);
+    TSD_StatusT ret = hdcTsdClient_->CommSendMsg(tsdSessionId_, msg);
     TSD_CHECK(ret == TSD_OK, ret, "send GetSubProcStatus msg to device failed.");
     ret = WaitRsp(0U);
     TSD_CHECK(ret == TSD_OK, ret, "Wait GetSubProcStatus response from device failed.");
@@ -1673,7 +1673,7 @@ TSD_StatusT ProcessModeManager::RemoveFileOnDevice(const char_t *const filePath,
     ProcessSignPid * const signPid = msg.mutable_proc_sign_pid();
     TSD_CHECK_NULLPTR(signPid, TSD_INTERNAL_ERROR, "signPid is null.");
     signPid->set_proc_pid(static_cast<uint32_t>(procSign_.tgid));
-    TSD_StatusT ret = hdcTsdClient_->SendMsg(tsdSessionId_, msg);
+    TSD_StatusT ret = hdcTsdClient_->CommSendMsg(tsdSessionId_, msg);
     if (ret != TSD_OK) {
         TSD_ERROR("[TsdClient][deviceId=%u] send remove msg to device error", logicDeviceId_);
         return TSD_INTERNAL_ERROR;
@@ -1703,7 +1703,7 @@ bool ProcessModeManager::IsSupportCommonInterface(const uint32_t level)
         TSD_ERROR("SendCapabilityMsg failed");
         return false;
     }
-    ret = hdcTsdClient_->TsdRecvData(tsdSessionId_, true, COMMON_SUPPORT_TIMEOUT);
+    ret = hdcTsdClient_->CommRecvData(tsdSessionId_, true, COMMON_SUPPORT_TIMEOUT);
     if (ret != TSD_OK) {
         TSD_RUN_INFO("not support TSD_CAPABILITY_LEVEL");
         return false;
@@ -1854,7 +1854,7 @@ TSD_StatusT ProcessModeManager::ExecuteClosePidList(const ProcStatusParam *close
             hccpPid_ = 0;
         }
     }
-    TSD_StatusT ret = hdcTsdClient_->SendMsg(tsdSessionId_, msg);
+    TSD_StatusT ret = hdcTsdClient_->CommSendMsg(tsdSessionId_, msg);
     if (ret != TSD_OK) {
         TSD_ERROR("[TsdClient][deviceId=%u] send close pid array msg to device error", logicDeviceId_);
         return TSD_INTERNAL_ERROR;
@@ -1892,7 +1892,7 @@ TSD_StatusT ProcessModeManager::GetSubProcListStatus(ProcStatusParam *pidInfo, c
     });
     pidList_ = pidInfo;
     pidArryLen_ = arrayLen;
-    TSD_StatusT ret = hdcTsdClient_->SendMsg(tsdSessionId_, msg);
+    TSD_StatusT ret = hdcTsdClient_->CommSendMsg(tsdSessionId_, msg);
     TSD_CHECK(ret == TSD_OK, ret, "send GetSubProcListStatus msg to device failed.");
     ret = WaitRsp(0U);
     TSD_CHECK(ret == TSD_OK, ret, "Wait GetSubProcListStatus response from device failed.");
@@ -1903,7 +1903,7 @@ TSD_StatusT ProcessModeManager::GetSubProcListStatus(ProcStatusParam *pidInfo, c
 void ProcessModeManager::DestroyHdcClientConnectChannel()
 {
     if (hdcTsdClient_ != nullptr) {
-        hdcTsdClient_->Destroy();
+        hdcTsdClient_->CommDestroy();
         hdcTsdClient_ = nullptr;
         TSD_RUN_INFO("hdcTsdClient destroy finish");
     }
@@ -2159,13 +2159,13 @@ TSD_StatusT ProcessModeManager::LoadPackageConfigInfoToDevice()
     msg.set_type(HDCMessage::TSD_UPDATE_PACKAGE_PROCESS_CONFIG);
     pkgConInst->ConstructPkgConfigMsg(msg);
 
-    ret = hdcTsdClient_->SendMsg(tsdSessionId_, msg);
+    ret = hdcTsdClient_->CommSendMsg(tsdSessionId_, msg);
     if (ret != TSD_OK) {
         TSD_ERROR("Send update package config message failed.");
         return ret;
     }
 
-    ret = hdcTsdClient_->TsdRecvData(tsdSessionId_);
+    ret = hdcTsdClient_->CommRecvData(tsdSessionId_);
     TSD_RUN_INFO("Receive load package config response result:%u", ret);
 
     hasSendConfigFile_ = true;

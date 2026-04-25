@@ -725,10 +725,10 @@ TEST_F(ProcessManagerTest, GetDeviceCheckCodeNoRspSuc)
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.aicpuPackageExistInDevice_ = false;
     processModeManager.tsdSessionId_ = 0U;
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     HDC_SESSION session = nullptr;
-    processModeManager.hdcTsdClient_->hdcClientSessionMap_[0U] = session;
-    processModeManager.hdcTsdClient_->hdcClientVerifyMap_[0U] = std::make_shared<VersionVerify>();
+    std::dynamic_pointer_cast<HdcClient>(processModeManager.hdcTsdClient_)->hdcClientSessionMap_[0U] = session;
+    std::dynamic_pointer_cast<HdcClient>(processModeManager.hdcTsdClient_)->hdcClientVerifyMap_[0U] = std::make_shared<VersionVerify>();
     MOCKER_CPP(&ProcessModeManager::InitTsdClient)
         .stubs()
         .will(returnValue(tsd::TSD_OK));
@@ -754,10 +754,10 @@ TEST_F(ProcessManagerTest, GetDeviceCheckCodeNoRspSuc2)
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.aicpuPackageExistInDevice_ = false;
     processModeManager.tsdSessionId_ = 0U;
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     HDC_SESSION session = nullptr;
-    processModeManager.hdcTsdClient_->hdcClientSessionMap_[0U] = session;
-    processModeManager.hdcTsdClient_->hdcClientVerifyMap_[0U] = std::make_shared<VersionVerify>();
+    std::dynamic_pointer_cast<HdcClient>(processModeManager.hdcTsdClient_)->hdcClientSessionMap_[0U] = session;
+    std::dynamic_pointer_cast<HdcClient>(processModeManager.hdcTsdClient_)->hdcClientVerifyMap_[0U] = std::make_shared<VersionVerify>();
     MOCKER_CPP(&ProcessModeManager::InitTsdClient)
         .stubs()
         .will(returnValue(tsd::TSD_OK));
@@ -783,10 +783,10 @@ TEST_F(ProcessManagerTest, GetDeviceCheckCodeFail002)
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.aicpuPackageExistInDevice_ = false;
     processModeManager.tsdSessionId_ = 0U;
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     HDC_SESSION session = nullptr;
-    processModeManager.hdcTsdClient_->hdcClientSessionMap_[0U] = session;
-    processModeManager.hdcTsdClient_->hdcClientVerifyMap_[0U] = std::make_shared<VersionVerify>();
+    std::dynamic_pointer_cast<HdcClient>(processModeManager.hdcTsdClient_)->hdcClientSessionMap_[0U] = session;
+    std::dynamic_pointer_cast<HdcClient>(processModeManager.hdcTsdClient_)->hdcClientVerifyMap_[0U] = std::make_shared<VersionVerify>();
     MOCKER_CPP(&ProcessModeManager::InitTsdClient)
         .stubs()
         .will(returnValue(tsd::TSD_OK));
@@ -810,7 +810,7 @@ TEST_F(ProcessManagerTest, GetDeviceCheckCodeFail002)
 TEST_F(ProcessManagerTest, waitRspCloseNoRsp)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&HdcClient::TsdRecvData)
         .stubs()
         .will(returnValue(13U));
@@ -821,7 +821,7 @@ TEST_F(ProcessManagerTest, waitRspCloseNoRsp)
 TEST_F(ProcessManagerTest, waitRspFail001)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&HdcClient::TsdRecvData)
         .stubs()
         .will(returnValue(1U));
@@ -833,7 +833,7 @@ TEST_F(ProcessManagerTest, waitRspFail001)
 TEST_F(ProcessManagerTest, waitRspFail002)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&HdcClient::TsdRecvData)
         .stubs()
         .will(returnValue(1U));
@@ -845,7 +845,7 @@ TEST_F(ProcessManagerTest, waitRspFail002)
 TEST_F(ProcessManagerTest, waitRspFail003)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&HdcClient::TsdRecvData)
         .stubs()
         .will(returnValue(1U));
@@ -857,7 +857,7 @@ TEST_F(ProcessManagerTest, waitRspFail003)
 TEST_F(ProcessManagerTest, waitRspFail004)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&HdcClient::TsdRecvData)
         .stubs()
         .will(returnValue(1U));
@@ -1110,7 +1110,7 @@ TEST_F(ProcessManagerTest, LoadCannHsPkgToDeviceSuccess)
         .stubs().will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&ProcessModeManager::LoadPackageConfigInfoToDevice).stubs().will(returnValue(tsd::TSD_OK));
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     processModeManager.rspCode_ = ResponseCode::SUCCESS;
 
     HDCMessage rspMsg = {};
@@ -1138,7 +1138,7 @@ TEST_F(ProcessManagerTest, LoadCannHsPkgToDeviceGetDrvPathFailed)
     MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface).stubs().will(returnValue(true));
     MOCKER(mmSleep).stubs().will(returnValue(0));
     std::string hashVal = "12345";
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     processModeManager.rspCode_ = ResponseCode::SUCCESS;
 
     auto ret = processModeManager.LoadRuntimePkgToDevice();
@@ -1163,7 +1163,7 @@ TEST_F(ProcessManagerTest, LoadCannHsPkgToDeviceSendFileFailed)
     MOCKER_CPP(&HdcClient::SendMsg, tsd::TSD_StatusT(HdcClient::*)(const uint32_t, const HDCMessage&))
         .stubs().will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(tsd::TSD_OK));
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     processModeManager.rspCode_ = ResponseCode::SUCCESS;
 
     auto ret = processModeManager.LoadRuntimePkgToDevice();
@@ -1187,7 +1187,7 @@ TEST_F(ProcessManagerTest, LoadCannHsPkgToDeviceRspFail)
     MOCKER_CPP(&HdcClient::SendMsg, tsd::TSD_StatusT(HdcClient::*)(const uint32_t, const HDCMessage&))
         .stubs().will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(tsd::TSD_OK));
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     processModeManager.rspCode_ = ResponseCode::FAIL;
 
     auto ret = processModeManager.LoadRuntimePkgToDevice();
@@ -1212,7 +1212,7 @@ TEST_F(ProcessManagerTest, LoadCannHsPkgToDeviceInitClientFail)
     MOCKER_CPP(&HdcClient::SendMsg, tsd::TSD_StatusT(HdcClient::*)(const uint32_t, const HDCMessage&))
         .stubs().will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(tsd::TSD_OK));
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     processModeManager.rspCode_ = ResponseCode::FAIL;
 
     auto ret = processModeManager.LoadRuntimePkgToDevice();
@@ -1438,7 +1438,7 @@ TEST_F(ProcessManagerTest, ProcessOpenSubProc004)
     closeList[0].procType = TSD_SUB_PROC_HCCP;
     closeList[0].pid = curPid;
     uint32_t listSize = 1U;
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     processModeManager.tsdSupportLevel_ = 4U;
     ret = processModeManager.ProcessCloseSubProcList(&closeList[0], listSize);
     EXPECT_EQ(ret, tsd::TSD_OK);
@@ -1460,7 +1460,7 @@ TEST_F(ProcessManagerTest, ProcessOpenSubProc005)
     processModeManager.openSubPid_ = curPid;
     auto ret = processModeManager.ProcessOpenSubProc(&openArg);
     EXPECT_EQ(ret, tsd::TSD_OK);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&HdcClient::SendMsg, tsd::TSD_StatusT(HdcClient::*)(const uint32_t, const HDCMessage&))
         .stubs().will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(tsd::TSD_OK));
@@ -1489,7 +1489,7 @@ TEST_F(ProcessManagerTest, ProcessOpenSubProc006)
     closeList[0].procType = TSD_SUB_PROC_HCCP;
     closeList[0].pid = curPid;
     uint32_t listSize = 51U;
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     processModeManager.tsdSupportLevel_ = 4U;
     ret = processModeManager.ProcessCloseSubProcList(&closeList[0], listSize);
     EXPECT_EQ(ret, 1U);
@@ -1517,7 +1517,7 @@ TEST_F(ProcessManagerTest, ProcessOpenSubProc007)
     closeList[0].procType = TSD_SUB_PROC_HCCP;
     closeList[0].pid = curPid;
     uint32_t listSize = 51U;
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     processModeManager.tsdSupportLevel_ = 4U;
     ret = processModeManager.ProcessCloseSubProcList(&closeList[0], listSize);
     EXPECT_EQ(ret, 1U);
@@ -1601,7 +1601,7 @@ TEST_F(ProcessManagerTest, GetSubProcListStatus)
 {
     MOCKER_CPP(&ProcessModeManager::IsSupportHeterogeneousInterface).stubs().will(returnValue(true));
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&HdcClient::SendMsg, tsd::TSD_StatusT(HdcClient::*)(const uint32_t, const HDCMessage&))
         .stubs().will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(tsd::TSD_OK));
@@ -2051,7 +2051,7 @@ TEST_F(ProcessManagerTest, GetHostSoPath004)
 TEST_F(ProcessManagerTest, GetDeviceCheckCodeRetrySupport001)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     processModeManager.GetDeviceCheckCodeRetrySupport();
     GlobalMockObject::verify();
     EXPECT_EQ(deviceId, 0);
@@ -2060,7 +2060,7 @@ TEST_F(ProcessManagerTest, GetDeviceCheckCodeRetrySupport001)
 TEST_F(ProcessManagerTest, GetDeviceCheckCodeRetrySupport002)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     processModeManager.tsdSessionId_ = 1U;
     processModeManager.GetDeviceCheckCodeRetrySupport();
     GlobalMockObject::verify();
@@ -2070,7 +2070,7 @@ TEST_F(ProcessManagerTest, GetDeviceCheckCodeRetrySupport002)
 TEST_F(ProcessManagerTest, GetDeviceCheckCodeRetry001)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&ProcessModeManager::InitTsdClient)
         .stubs()
         .will(returnValue(tsd::TSD_OK));
@@ -2106,7 +2106,7 @@ TEST_F(ProcessManagerTest, GetDeviceCheckCodeRetry002)
 TEST_F(ProcessManagerTest, GetDeviceCheckCodeRetry003)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&ProcessModeManager::InitTsdClient)
         .stubs()
         .will(returnValue(tsd::TSD_OK));
@@ -2126,7 +2126,7 @@ TEST_F(ProcessManagerTest, GetDeviceCheckCodeRetry003)
 TEST_F(ProcessManagerTest, GetDeviceCheckCodeRetry004)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&ProcessModeManager::InitTsdClient)
         .stubs()
         .will(returnValue(tsd::TSD_OK));
@@ -2145,7 +2145,7 @@ TEST_F(ProcessManagerTest, GetDeviceCheckCodeRetry004)
 TEST_F(ProcessManagerTest, GetDeviceCheckCodeRetry005)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&ProcessModeManager::InitTsdClient)
         .stubs()
         .will(returnValue(100U));
@@ -2164,10 +2164,10 @@ TEST_F(ProcessManagerTest, GetDeviceCheckCodeExtend_pkg)
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.aicpuPackageExistInDevice_ = false;
     processModeManager.tsdSessionId_ = 0U;
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     HDC_SESSION session = nullptr;
-    processModeManager.hdcTsdClient_->hdcClientSessionMap_[0U] = session;
-    processModeManager.hdcTsdClient_->hdcClientVerifyMap_[0U] = std::make_shared<VersionVerify>();
+    std::dynamic_pointer_cast<HdcClient>(processModeManager.hdcTsdClient_)->hdcClientSessionMap_[0U] = session;
+    std::dynamic_pointer_cast<HdcClient>(processModeManager.hdcTsdClient_)->hdcClientVerifyMap_[0U] = std::make_shared<VersionVerify>();
     processModeManager.packageName_[1] = "Ascend-aicpu_extend_syskernels.tar.gz";
     MOCKER_CPP(&ProcessModeManager::InitTsdClient)
         .stubs()
@@ -2195,10 +2195,10 @@ TEST_F(ProcessManagerTest, LoadSysOpKernel_Extend)
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.aicpuPackageExistInDevice_ = false;
     processModeManager.tsdSessionId_ = 0U;
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     HDC_SESSION session = nullptr;
-    processModeManager.hdcTsdClient_->hdcClientSessionMap_[0U] = session;
-    processModeManager.hdcTsdClient_->hdcClientVerifyMap_[0U] = std::make_shared<VersionVerify>();
+    std::dynamic_pointer_cast<HdcClient>(processModeManager.hdcTsdClient_)->hdcClientSessionMap_[0U] = session;
+    std::dynamic_pointer_cast<HdcClient>(processModeManager.hdcTsdClient_)->hdcClientVerifyMap_[0U] = std::make_shared<VersionVerify>();
     processModeManager.packageName_[1] = "Ascend-aicpu_extend_syskernels.tar.gz";
     MOCKER_CPP(&ProcessModeManager::CheckPackageExists)
         .stubs()
@@ -2264,7 +2264,7 @@ TEST_F(ProcessManagerTest, SaveDeviceCheckCode_runtime)
 TEST_F(ProcessManagerTest, SendUpdateProfilingMsgSuccess)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&HdcCommon::SendNormalMsg).stubs().will(returnValue(TSD_OK));
     const auto ret = processModeManager.SendUpdateProfilingMsg(0);
     EXPECT_EQ(ret, TSD_OK);
@@ -2273,7 +2273,7 @@ TEST_F(ProcessManagerTest, SendUpdateProfilingMsgSuccess)
 TEST_F(ProcessManagerTest, SendUpdateProfilingMsgFail)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&HdcCommon::SendNormalMsg).stubs()
         .will(returnValue(static_cast<uint32_t>(TSD_INTERNAL_ERROR)));
     const auto ret = processModeManager.SendUpdateProfilingMsg(0);
@@ -2283,7 +2283,7 @@ TEST_F(ProcessManagerTest, SendUpdateProfilingMsgFail)
 TEST_F(ProcessManagerTest, CloseSuccess2)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&ProcessModeManager::SendCloseMsg).stubs().will(returnValue(static_cast<uint32_t>(TSD_OK)));
     MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(static_cast<uint32_t>(TSD_OK)));
     processModeManager.initFlag_ = true;
@@ -2294,7 +2294,7 @@ TEST_F(ProcessManagerTest, CloseSuccess2)
 TEST_F(ProcessManagerTest, WaitRspFail)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&HdcClient::TsdRecvData).stubs().will(returnValue(static_cast<uint32_t>(TSD_OK)));
     processModeManager.rspCode_ = ResponseCode::FAIL;
     processModeManager.initFlag_ = true;
@@ -2305,7 +2305,7 @@ TEST_F(ProcessManagerTest, WaitRspFail)
 TEST_F(ProcessManagerTest, WaitRspFail1)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&HdcClient::TsdRecvData).stubs().will(returnValue(static_cast<uint32_t>(TSD_OK)));
     processModeManager.rspCode_ = ResponseCode::FAIL;
     processModeManager.initFlag_ = true;
@@ -2317,7 +2317,7 @@ TEST_F(ProcessManagerTest, WaitRspFail1)
 TEST_F(ProcessManagerTest, SendCloseMsgSuccess)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&HdcClient::SendMsg).stubs().will(returnValue(static_cast<uint32_t>(TSD_OK)));
     processModeManager.initFlag_ = true;
     const auto ret = processModeManager.SendCloseMsg();
@@ -2327,7 +2327,7 @@ TEST_F(ProcessManagerTest, SendCloseMsgSuccess)
 TEST_F(ProcessManagerTest, SendCloseMsgConstructFail)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&ProcessModeManager::ConstructCloseMsg).stubs()
         .will(returnValue(static_cast<uint32_t>(TSD_INTERNAL_ERROR)));
     MOCKER_CPP(&HdcCommon::SendNormalMsg).stubs().will(returnValue(static_cast<uint32_t>(TSD_OK)));
@@ -2339,7 +2339,7 @@ TEST_F(ProcessManagerTest, SendCloseMsgConstructFail)
 TEST_F(ProcessManagerTest, SendCloseMsgSendFail)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&HdcCommon::SendNormalMsg).stubs().will(returnValue(static_cast<uint32_t>(TSD_INTERNAL_ERROR)));
     processModeManager.initFlag_ = true;
     const auto ret = processModeManager.SendCloseMsg();
@@ -2349,7 +2349,7 @@ TEST_F(ProcessManagerTest, SendCloseMsgSendFail)
 TEST_F(ProcessManagerTest, UpdateProfilingConfSuccess)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&ProcessModeManager::SendUpdateProfilingMsg).stubs()
         .will(returnValue(static_cast<uint32_t>(TSD_OK)));
     MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(static_cast<uint32_t>(TSD_OK)));
@@ -2361,7 +2361,7 @@ TEST_F(ProcessManagerTest, UpdateProfilingConfSuccess)
 TEST_F(ProcessManagerTest, UpdateProfilingConfSendFail)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&ProcessModeManager::SendUpdateProfilingMsg).stubs()
         .will(returnValue(static_cast<uint32_t>(TSD_INTERNAL_ERROR)));
     MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs()
@@ -2374,7 +2374,7 @@ TEST_F(ProcessManagerTest, UpdateProfilingConfSendFail)
 TEST_F(ProcessManagerTest, UpdateProfilingConfWaitRspFail)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&ProcessModeManager::SendUpdateProfilingMsg).stubs()
         .will(returnValue(static_cast<uint32_t>(TSD_OK)));
     MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs()
@@ -2412,7 +2412,7 @@ TEST_F(ProcessManagerTest, InitQsRepeat)
 TEST_F(ProcessManagerTest, IsSupportCommonInterfaceFail)
 {
     ProcessModeManager processModeManager(deviceId, PROCESS_MODE);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     processModeManager.tsdSupportLevel_ = 0;
     MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(static_cast<uint32_t>(TSD_OK)));
     MOCKER_CPP(&ProcessModeManager::SendCapabilityMsg).stubs().will(returnValue(static_cast<uint32_t>(TSD_INTERNAL_ERROR)));
@@ -2423,7 +2423,7 @@ TEST_F(ProcessManagerTest, IsSupportCommonInterfaceFail)
 TEST_F(ProcessManagerTest, GetDeviceHsPkgCheckCodeInitClientFail)
 {
     ProcessModeManager processModeManager(deviceId, PROCESS_MODE);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(static_cast<uint32_t>(TSD_INTERNAL_ERROR)));
     const auto ret = processModeManager.GetDeviceHsPkgCheckCode(0U, HDCMessage::INIT, false);
     EXPECT_EQ(ret, TSD_INTERNAL_ERROR);
@@ -2432,7 +2432,7 @@ TEST_F(ProcessManagerTest, GetDeviceHsPkgCheckCodeInitClientFail)
 TEST_F(ProcessManagerTest, OpenHccpLogLevel)
 {
     ProcessModeManager processModeManager(deviceId, PROCESS_MODE);
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(static_cast<uint32_t>(TSD_INTERNAL_ERROR)));
     HDCMessage hdcMsg = {};
     ProcOpenArgs procArgs;
@@ -2683,7 +2683,7 @@ TEST_F(ProcessManagerTest, CloseNetService_01)
     MOCKER_CPP(&HdcClient::SendMsg, tsd::TSD_StatusT(HdcClient::*)(const uint32_t, const HDCMessage&))
         .stubs().will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(tsd::TSD_OK));
-    processModeManager.hdcTsdClient_ = HdcClient::GetInstance(deviceId, HDCServiceType::TSD);
+    processModeManager.hdcTsdClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     processModeManager.hccpPid_ = 123;
     EXPECT_EQ(processModeManager.CloseNetService(), tsd::TSD_OK);
     GlobalMockObject::verify();

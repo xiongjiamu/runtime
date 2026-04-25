@@ -68,7 +68,7 @@ void ProcessModeManager::Destroy()
     TSD_CHECK_NULLPTR_VOID(hdcTsdClient_);
     initFlag_ = false;
     SetTsdStartInfo(false, false, false);
-    hdcTsdClient_->Destroy();
+    hdcTsdClient_->CommDestroy();
     hdcTsdClient_ = nullptr;
     aicpuPackageExistInDevice_ = false;
 }

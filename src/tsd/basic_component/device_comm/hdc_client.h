@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2026 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #ifndef TSD_BASIC_COMPONENT_DEVICE_COMM_HDC_CLIENT_H
 #define TSD_BASIC_COMPONENT_DEVICE_COMM_HDC_CLIENT_H
@@ -17,22 +17,22 @@
 #include <memory>
 
 #include "proto/tsd_message.pb.h"
+#include "device_comm.h"
 #include "hdc_common.h"
 #include "inc/message_parse_client.h"
 
 namespace tsd {
     constexpr uint32_t HDC_CLIENT_WAIT_TIMEOUT_MS = 30000U; // 30s
     constexpr uint32_t OPEN_PKT_DEL_WAIT_TIMEOUT_MS = 120000U; // 120s
-    class HdcClient {
+    class HdcClient : public DeviceComm {
     public:
         /**
         * @ingroup HdcClient
-        * @brief hdcClient 根据devId和type获得单例类实例
+        * @brief HdcClient构造函数
         * param [in] devId : 设备device ID
-        * param [in] type : 服务类型 HDC Server Type
-        * @return  hdcClient单例类实例
+        * param [in] hdcType : 服务类型 HDC Server Type
         */
-        static std::shared_ptr<HdcClient> GetInstance(const uint32_t devId, const HDCServiceType hdcType);
+        HdcClient(const uint32_t devId, const HDCServiceType hdcType);
 
         /**
         * @ingroup HdcClient
@@ -64,8 +64,8 @@ namespace tsd {
         void Destroy();
 
         /**
-        * @ingroup HdcCommon
-        * @brief   纯虚函数 GetHdcServiceType 获得 HdcServiceType
+        * @ingroup HdcClient
+        * @brief   GetHdcServiceType 获得 HdcServiceType
         * return HdcServiceType
         */
         HDCServiceType GetHdcServiceType() const;
@@ -98,21 +98,45 @@ namespace tsd {
         * @ingroup HdcClient
         * @brief 析构函数
         */
-        ~HdcClient();
+        ~HdcClient() override;
 
-        TSD_StatusT SendMsg(const uint32_t sessionId,const HDCMessage& msg);
+        TSD_StatusT SendMsg(const uint32_t sessionId, const HDCMessage& msg);
+
+        // ===== DeviceComm 接口实现，转调到对应的非虚函数。 =====
+        TSD_StatusT CommInit(const uint32_t clientPid, const bool isAdcEnv) override
+        {
+            return Init(clientPid, isAdcEnv);
+        }
+        TSD_StatusT CommCreateSession(uint32_t& sessionId) override
+        {
+            return CreateHdcSession(sessionId);
+        }
+        void CommDestroy() override
+        {
+            Destroy();
+        }
+        TSD_StatusT CommRecvData(const uint32_t sessionId, const bool ignoreRecvErr = false,
+                                 const uint32_t timeout = 0U) override
+        {
+            return TsdRecvData(sessionId, ignoreRecvErr, timeout);
+        }
+        TSD_StatusT CommGetConctStatus(int32_t &sessStat) override
+        {
+            return GetHdcConctStatus(sessStat);
+        }
+        TSD_StatusT CommSendMsg(const uint32_t sessionId, const HDCMessage& msg) override
+        {
+            return SendMsg(sessionId, msg);
+        }
+        TSD_StatusT CommGetVersionVerify(const uint32_t sessionId,
+                                          std::shared_ptr<VersionVerify> &inspector) override
+        {
+            return GetVersionVerify(sessionId, inspector);
+        }
 
         TSD_StatusT RecvMsg(const uint32_t sessionId, HDCMessage& msg, const uint32_t timeout);
 
     private:
-        /**
-        * @ingroup HdcClient
-        * @brief HdcClient构造函数
-        * param [in] devId : 设备device ID
-        * param [in] hdcType : 服务类型 HDC Server Type
-        */
-        HdcClient(const uint32_t devId, const HDCServiceType hdcType);
-
         /**
          * @ingroup HdcClient
          * @brief 根据sessionId获取 hdcsession
@@ -124,7 +148,7 @@ namespace tsd {
 
         /**
          * @ingroup HdcClient
-         * @brief 从hdcClientMap里面删除hdcclient指针
+         * @brief 从DeviceComm::deviceCommMap_里面删除当前实例指针
          */
         void ClearClientPtr();
 
@@ -162,16 +186,8 @@ namespace tsd {
         // 维护可用sessionId number
         std::vector<uint32_t> sessionIdNumVec_;
 
-        // deviceTd、type和HdcServer指针对象的Map
-        static std::map<uint64_t, std::shared_ptr<HdcClient>> hdcClientMap_;
-        // deviceTd、type和HdcServer指针对象的Map的锁
-        static std::recursive_mutex mutexForhdcClientMap_;
-        // 设备 ID
-        uint32_t deviceId_;
         // 服务类型
         HDCServiceType type_;
-        // 设备ID和服务类型的组合数
-        uint64_t index_;
         // Client连接状态
         bool isClientClose_;
 

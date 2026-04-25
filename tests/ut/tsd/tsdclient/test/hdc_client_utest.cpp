@@ -14,6 +14,7 @@
 
 #define private public
 #define protected public
+#include "device_comm.h"
 #include "hdc_client.h"
 #undef private
 #undef protected
@@ -31,7 +32,7 @@ protected:
     virtual void SetUp()
     {
         cout << "Before HdcClientTest()" << endl;
-        HdcClient::hdcClientMap_.clear();
+        DeviceComm::deviceCommMap_.clear();
     }
 
     virtual void TearDown()
@@ -39,26 +40,26 @@ protected:
         cout << "After HdcClientTest" << endl;
         GlobalMockObject::verify();
         GlobalMockObject::reset();
-        HdcClient::hdcClientMap_.clear();
+        DeviceComm::deviceCommMap_.clear();
     }
 };
 
 TEST_F(HdcClientTest, GetInstance_DevIdOutOfRange_ReturnNull)
 {
-    auto client = HdcClient::GetInstance(129, HDCServiceType::TSD);
+    auto client = DeviceComm::GetInstance(129, DeviceCommType::HDC);
     EXPECT_EQ(client, nullptr);
 }
 
 TEST_F(HdcClientTest, GetInstance_Success)
 {
-    auto client = HdcClient::GetInstance(0, HDCServiceType::TSD);
+    auto client = DeviceComm::GetInstance(0, DeviceCommType::HDC);
     EXPECT_NE(client, nullptr);
 }
 
 TEST_F(HdcClientTest, GetInstance_Twice_ReturnSame)
 {
-    auto client1 = HdcClient::GetInstance(0, HDCServiceType::TSD);
-    auto client2 = HdcClient::GetInstance(0, HDCServiceType::TSD);
+    auto client1 = DeviceComm::GetInstance(0, DeviceCommType::HDC);
+    auto client2 = DeviceComm::GetInstance(0, DeviceCommType::HDC);
     EXPECT_EQ(client1, client2);
 }
 
@@ -73,19 +74,19 @@ TEST_F(HdcClientTest, Constructor_Success)
 
 TEST_F(HdcClientTest, GetDeviceId_Success)
 {
-    auto client = HdcClient::GetInstance(0, HDCServiceType::TSD);
+    auto client = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(0, DeviceCommType::HDC));
     EXPECT_EQ(client->GetDeviceId(), 0U);
 }
 
 TEST_F(HdcClientTest, GetHdcServiceType_Success)
 {
-    auto client = HdcClient::GetInstance(0, HDCServiceType::TSD);
+    auto client = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(0, DeviceCommType::HDC));
     EXPECT_EQ(client->GetHdcServiceType(), HDCServiceType::TSD);
 }
 
 TEST_F(HdcClientTest, InitPre_Success)
 {
-    auto client = HdcClient::GetInstance(0, HDCServiceType::TSD);
+    auto client = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(0, DeviceCommType::HDC));
     TSD_StatusT ret = client->InitPre();
     EXPECT_EQ(ret, TSD_OK);
     EXPECT_EQ(client->isClientClose_, false);
@@ -93,7 +94,7 @@ TEST_F(HdcClientTest, InitPre_Success)
 
 TEST_F(HdcClientTest, Init_Success)
 {
-    auto client = HdcClient::GetInstance(0, HDCServiceType::TSD);
+    auto client = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(0, DeviceCommType::HDC));
     TSD_StatusT ret = client->Init(1000, false);
     EXPECT_EQ(ret, TSD_OK);
     EXPECT_EQ(client->hostPid_, 1000U);
@@ -101,7 +102,7 @@ TEST_F(HdcClientTest, Init_Success)
 
 TEST_F(HdcClientTest, CreateHdcSession_ClientClosed_Fail)
 {
-    auto client = HdcClient::GetInstance(0, HDCServiceType::TSD);
+    auto client = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(0, DeviceCommType::HDC));
     uint32_t sessionId = 0;
     TSD_StatusT ret = client->CreateHdcSession(sessionId);
     EXPECT_EQ(ret, TSD_HDC_CLIENT_CLOSED);
@@ -109,7 +110,7 @@ TEST_F(HdcClientTest, CreateHdcSession_ClientClosed_Fail)
 
 TEST_F(HdcClientTest, CreateHdcSession_Success)
 {
-    auto client = HdcClient::GetInstance(0, HDCServiceType::TSD);
+    auto client = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(0, DeviceCommType::HDC));
     client->InitPre();
     StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
         StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
@@ -121,7 +122,7 @@ TEST_F(HdcClientTest, CreateHdcSession_Success)
 
 TEST_F(HdcClientTest, GetHdcSession_SessionNotExist_Fail)
 {
-    auto client = HdcClient::GetInstance(0, HDCServiceType::TSD);
+    auto client = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(0, DeviceCommType::HDC));
     HDC_SESSION session = nullptr;
     TSD_StatusT ret = client->GetHdcSession(999, session);
     EXPECT_EQ(ret, TSD_HDC_SESSION_DO_NOT_EXIST);
@@ -129,7 +130,7 @@ TEST_F(HdcClientTest, GetHdcSession_SessionNotExist_Fail)
 
 TEST_F(HdcClientTest, GetHdcSession_Success)
 {
-    auto client = HdcClient::GetInstance(0, HDCServiceType::TSD);
+    auto client = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(0, DeviceCommType::HDC));
     client->InitPre();
     StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
         StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
@@ -143,7 +144,7 @@ TEST_F(HdcClientTest, GetHdcSession_Success)
 
 TEST_F(HdcClientTest, GetVersionVerify_Success)
 {
-    auto client = HdcClient::GetInstance(0, HDCServiceType::TSD);
+    auto client = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(0, DeviceCommType::HDC));
     client->InitPre();
     StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
         StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
@@ -158,7 +159,7 @@ TEST_F(HdcClientTest, GetVersionVerify_Success)
 
 TEST_F(HdcClientTest, GetHdcConctStatus_Success)
 {
-    auto client = HdcClient::GetInstance(0, HDCServiceType::TSD);
+    auto client = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(0, DeviceCommType::HDC));
     client->InitPre();
     StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
         StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
@@ -172,7 +173,7 @@ TEST_F(HdcClientTest, GetHdcConctStatus_Success)
 
 TEST_F(HdcClientTest, SendMsg_SessionNotExist_Fail)
 {
-    auto client = HdcClient::GetInstance(0, HDCServiceType::TSD);
+    auto client = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(0, DeviceCommType::HDC));
     HDCMessage msg;
     TSD_StatusT ret = client->SendMsg(999, msg);
     EXPECT_EQ(ret, TSD_HDC_SEND_MSG_ERROR);
@@ -180,7 +181,7 @@ TEST_F(HdcClientTest, SendMsg_SessionNotExist_Fail)
 
 TEST_F(HdcClientTest, RecvMsg_SessionNotExist_Fail)
 {
-    auto client = HdcClient::GetInstance(0, HDCServiceType::TSD);
+    auto client = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(0, DeviceCommType::HDC));
     HDCMessage msg;
     TSD_StatusT ret = client->RecvMsg(999, msg, 1000);
     EXPECT_EQ(ret, TSD_HDC_RECV_MSG_ERROR);
@@ -188,7 +189,7 @@ TEST_F(HdcClientTest, RecvMsg_SessionNotExist_Fail)
 
 TEST_F(HdcClientTest, Destroy_Success)
 {
-    auto client = HdcClient::GetInstance(0, HDCServiceType::TSD);
+    auto client = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(0, DeviceCommType::HDC));
     client->InitPre();
     StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
         StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
@@ -201,7 +202,7 @@ TEST_F(HdcClientTest, Destroy_Success)
 
 TEST_F(HdcClientTest, ClearAllSession_Success)
 {
-    auto client = HdcClient::GetInstance(0, HDCServiceType::TSD);
+    auto client = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(0, DeviceCommType::HDC));
     client->InitPre();
     StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
         StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
@@ -214,16 +215,16 @@ TEST_F(HdcClientTest, ClearAllSession_Success)
 
 TEST_F(HdcClientTest, ClearClientPtr_Success)
 {
-    auto client = HdcClient::GetInstance(0, HDCServiceType::TSD);
+    auto client = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(0, DeviceCommType::HDC));
     client->InitPre();
     
     client->ClearClientPtr();
-    EXPECT_EQ(HdcClient::hdcClientMap_.find(client->index_), HdcClient::hdcClientMap_.end());
+    EXPECT_EQ(DeviceComm::deviceCommMap_.find(client->index_), DeviceComm::deviceCommMap_.end());
 }
 
 TEST_F(HdcClientTest, TsdRecvData_Success)
 {
-    auto client = HdcClient::GetInstance(0, HDCServiceType::TSD);
+    auto client = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(0, DeviceCommType::HDC));
     client->InitPre();
     StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
         StubServerMsgImpl::DefaultVersionNegotiateMsgProc);

@@ -36,17 +36,14 @@ namespace {
 }
 
 namespace tsd {
-    std::map<uint64_t, std::shared_ptr<HdcClient>> HdcClient::hdcClientMap_;
-    std::recursive_mutex HdcClient::mutexForhdcClientMap_;
     /**
     * @ingroup HdcClient
     * @brief HdcClient构造函数
     */
     HdcClient::HdcClient(const uint32_t devId, const HDCServiceType hdcType)
-        : hdcClient_(nullptr),
-          deviceId_(devId),
+        : DeviceComm(devId, DeviceCommType::HDC),
+          hdcClient_(nullptr),
           type_(hdcType),
-          index_(KeyCompose(devId, hdcType)),
           isClientClose_(true),
           hostPid_(0U),
           hdcCommon_()
@@ -55,36 +52,6 @@ namespace tsd {
         for (uint32_t i = HDC_CLIENT_DEFAULT_MAX_SESSION_NUM; i >= 1U; i--) {
             sessionIdNumVec_.push_back(i);
         }
-    }
-
-    /**
-    * @ingroup HdcClient
-    * @brief 静态函数，获得单例类实例
-    * @param [in] devId : 建立连接的Device设备ID
-    * @param [in] type : 建立的连接类型
-    * @return  HdcClient单例类实例
-    */
-    std::shared_ptr<HdcClient> HdcClient::GetInstance(const uint32_t devId, const HDCServiceType hdcType)
-    {
-        // 校验Client端，device ID范围[0-128]
-        if (devId >= MAX_DEVNUM_PER_HOST) {
-            TSD_ERROR("deviceId=%u is not supported, not in [0-128]", devId);
-            return nullptr;
-        }
-        uint64_t hdcIndex = KeyCompose(devId, hdcType);
-        std::shared_ptr<HdcClient> hdcClientPtr = nullptr;
-        {
-            const std::lock_guard<std::recursive_mutex> lk(mutexForhdcClientMap_);
-            const auto iter = hdcClientMap_.find(hdcIndex);
-            if (iter != hdcClientMap_.end()) {
-                hdcClientPtr = iter->second;
-            } else {
-                hdcClientPtr.reset(new(std::nothrow)HdcClient(devId, hdcType));
-                TSD_CHECK((hdcClientPtr != nullptr), nullptr, "Fail to create hdcClientPtr");
-                (void)hdcClientMap_.insert(std::make_pair(hdcIndex, hdcClientPtr));
-            }
-        }
-        return hdcClientPtr;
     }
 
     /**
@@ -362,18 +329,18 @@ namespace tsd {
 
     /**
      * @ingroup HdcClient
-     * @brief 从hdcClientMap里面删除hdcclient指针
+     * @brief 从DeviceComm::deviceCommMap_里面删除当前实例指针
      */
     void HdcClient::ClearClientPtr()
     {
         TSD_INFO("begin HdcClient::ClearClientPtr");
-        const std::lock_guard<std::recursive_mutex> lk(mutexForhdcClientMap_);
-        const auto iter = hdcClientMap_.find(index_);
-        if (iter == hdcClientMap_.end()) {
-            TSD_ERROR("delete the %lu hdcClientPtr from hdcClientMap_ failed", index_);
+        const std::lock_guard<std::recursive_mutex> lk(mutexForDeviceCommMap_);
+        const auto iter = deviceCommMap_.find(index_);
+        if (iter == deviceCommMap_.end()) {
+            TSD_ERROR("delete the %lu deviceCommPtr from deviceCommMap_ failed", index_);
             return;
         }
-        (void)hdcClientMap_.erase(iter);
+        (void)deviceCommMap_.erase(iter);
         TSD_INFO("end HdcClient::ClearClientPtr");
     }
 
