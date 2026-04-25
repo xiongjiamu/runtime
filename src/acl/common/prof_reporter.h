@@ -295,6 +295,7 @@ namespace acl {
         AclmdlRITaskSetParams,
         aclmdlRIKernelTaskGetAttribute,
         AclmdlRIUpdate,
+        AclmdlRIGetId,
         AclmdlRITaskDisable,
         AclrtMemManagedGetAttr,
         AclrtMemManagedGetAttrs,
