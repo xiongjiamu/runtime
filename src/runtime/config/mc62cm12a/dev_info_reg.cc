@@ -235,6 +235,18 @@ static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .maxTaskNumPerStream = 4054U,
     .maxTaskNumPerHugeStream = 0U,
     .rtsqReservedTaskNum = 35U,
+
+    .simtWarpSize = 32U,
+    .simtMaxThreadPerVectorCore = 2048U,
+    .simtUbufPerVectorCore = 216U * 1024U,
+    .simtMaxGridDimX = 65535U,
+    .simtMaxGridDimY = 65535U,
+    .simtMaxGridDimZ = 65535U,
+    .simtMaxBlockPerGrid = 65535U,
+    .simtMaxThreadsPerBlock = 2048U,
+    .simtMaxBlockDimX = 2048U,
+    .simtMaxBlockDimY = 2048U,
+    .simtMaxBlockDimZ = 2048U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_MC62CM12A, CHIP_MC62CM12A_PROPERTIES);

@@ -274,3 +274,119 @@ TEST_F(DevInfoManageTest, DevInfoManageDevPropertiesKirin9030)
     rtError_t result = info.GetDevProperties(CHIP_9030, out);
     EXPECT_NE(result, RT_ERROR_NONE);
 }
+
+TEST_F(DevInfoManageTest, DevInfoManageDevPropertiesSimtFields_David)
+{
+    DevProperties properties;
+    rtError_t result = GET_DEV_PROPERTIES(CHIP_DAVID, properties);
+    EXPECT_EQ(result, RT_ERROR_NONE);
+    EXPECT_EQ(properties.simtWarpSize, 32U);
+    EXPECT_EQ(properties.simtMaxThreadPerVectorCore, 2048U);
+    EXPECT_EQ(properties.simtUbufPerVectorCore, 216U * 1024U);
+    EXPECT_EQ(properties.simtMaxGridDimX, 65535U);
+    EXPECT_EQ(properties.simtMaxGridDimY, 65535U);
+    EXPECT_EQ(properties.simtMaxGridDimZ, 65535U);
+    EXPECT_EQ(properties.simtMaxBlockPerGrid, 65535U);
+    EXPECT_EQ(properties.simtMaxThreadsPerBlock, 2048U);
+    EXPECT_EQ(properties.simtMaxBlockDimX, 2048U);
+    EXPECT_EQ(properties.simtMaxBlockDimY, 2048U);
+    EXPECT_EQ(properties.simtMaxBlockDimZ, 2048U);
+}
+
+TEST_F(DevInfoManageTest, DevInfoManageDevPropertiesSimtFields_CloudV5)
+{
+    DevProperties properties;
+    rtError_t result = GET_DEV_PROPERTIES(CHIP_CLOUD_V5, properties);
+    EXPECT_EQ(result, RT_ERROR_NONE);
+    EXPECT_EQ(properties.simtWarpSize, 32U);
+    EXPECT_EQ(properties.simtMaxThreadPerVectorCore, 2048U);
+    EXPECT_EQ(properties.simtUbufPerVectorCore, 216U * 1024U);
+    EXPECT_EQ(properties.simtMaxGridDimX, 65535U);
+    EXPECT_EQ(properties.simtMaxGridDimY, 65535U);
+    EXPECT_EQ(properties.simtMaxGridDimZ, 65535U);
+    EXPECT_EQ(properties.simtMaxBlockPerGrid, 65535U);
+    EXPECT_EQ(properties.simtMaxThreadsPerBlock, 2048U);
+    EXPECT_EQ(properties.simtMaxBlockDimX, 2048U);
+    EXPECT_EQ(properties.simtMaxBlockDimY, 2048U);
+    EXPECT_EQ(properties.simtMaxBlockDimZ, 2048U);
+}
+
+TEST_F(DevInfoManageTest, DevInfoManageDevPropertiesSimtFields_MC62CM12A)
+{
+    DevProperties properties;
+    rtError_t result = GET_DEV_PROPERTIES(CHIP_MC62CM12A, properties);
+    EXPECT_EQ(result, RT_ERROR_NONE);
+    EXPECT_EQ(properties.simtWarpSize, 32U);
+    EXPECT_EQ(properties.simtMaxThreadPerVectorCore, 2048U);
+    EXPECT_EQ(properties.simtMaxGridDimX, 65535U);
+    EXPECT_EQ(properties.simtMaxThreadsPerBlock, 2048U);
+}
+
+TEST_F(DevInfoManageTest, DevInfoManageDevPropertiesSimtFields_MC32DM11A)
+{
+    DevProperties properties;
+    rtError_t result = GET_DEV_PROPERTIES(CHIP_MC32DM11A, properties);
+    EXPECT_EQ(result, RT_ERROR_NONE);
+    EXPECT_EQ(properties.simtWarpSize, 32U);
+    EXPECT_EQ(properties.simtMaxThreadPerVectorCore, 2048U);
+    EXPECT_EQ(properties.simtMaxGridDimX, 65535U);
+    EXPECT_EQ(properties.simtMaxThreadsPerBlock, 2048U);
+}
+
+TEST_F(DevInfoManageTest, DevInfoManageDevPropertiesSimtFields_KirinX90_NoSimtConfig)
+{
+    DevProperties properties;
+    rtError_t result = GET_DEV_PROPERTIES(CHIP_X90, properties);
+    EXPECT_EQ(result, RT_ERROR_NONE);
+    EXPECT_EQ(properties.simtWarpSize, 0U);
+    EXPECT_EQ(properties.simtMaxThreadPerVectorCore, 0U);
+    EXPECT_EQ(properties.simtUbufPerVectorCore, 0U);
+    EXPECT_EQ(properties.simtMaxGridDimX, 0U);
+    EXPECT_EQ(properties.simtMaxGridDimY, 0U);
+    EXPECT_EQ(properties.simtMaxGridDimZ, 0U);
+    EXPECT_EQ(properties.simtMaxBlockPerGrid, 0U);
+    EXPECT_EQ(properties.simtMaxThreadsPerBlock, 0U);
+    EXPECT_EQ(properties.simtMaxBlockDimX, 0U);
+    EXPECT_EQ(properties.simtMaxBlockDimY, 0U);
+    EXPECT_EQ(properties.simtMaxBlockDimZ, 0U);
+}
+
+TEST_F(DevInfoManageTest, DevInfoManageDevPropertiesSimtFields_Kirin9030_NoSimtConfig)
+{
+    DevProperties properties;
+    rtError_t result = GET_DEV_PROPERTIES(CHIP_9030, properties);
+    EXPECT_EQ(result, RT_ERROR_NONE);
+    EXPECT_EQ(properties.simtWarpSize, 0U);
+    EXPECT_EQ(properties.simtMaxThreadPerVectorCore, 0U);
+    EXPECT_EQ(properties.simtMaxGridDimX, 0U);
+    EXPECT_EQ(properties.simtMaxThreadsPerBlock, 0U);
+}
+
+TEST_F(DevInfoManageTest, DevInfoManageDevPropertiesSimtFields_Cloud_NoSimtConfig)
+{
+    DevProperties properties;
+    rtError_t result = GET_DEV_PROPERTIES(CHIP_CLOUD, properties);
+    EXPECT_EQ(result, RT_ERROR_NONE);
+    EXPECT_EQ(properties.simtWarpSize, 0U);
+    EXPECT_EQ(properties.simtMaxThreadPerVectorCore, 0U);
+    EXPECT_EQ(properties.simtMaxGridDimX, 0U);
+    EXPECT_EQ(properties.simtMaxThreadsPerBlock, 0U);
+}
+
+TEST_F(DevInfoManageTest, DevInfoManageDevPropertiesSimtFields_Mini_NoSimtConfig)
+{
+    DevProperties properties;
+    rtError_t result = GET_DEV_PROPERTIES(CHIP_MINI, properties);
+    EXPECT_EQ(result, RT_ERROR_NONE);
+    EXPECT_EQ(properties.simtWarpSize, 0U);
+    EXPECT_EQ(properties.simtMaxThreadPerVectorCore, 0U);
+    EXPECT_EQ(properties.simtMaxGridDimX, 0U);
+    EXPECT_EQ(properties.simtMaxThreadsPerBlock, 0U);
+}
+
+TEST_F(DevInfoManageTest, DevInfoManageDevPropertiesSimtFields_NoDeviceChip_NoProperties)
+{
+    DevProperties properties;
+    rtError_t result = GET_DEV_PROPERTIES(CHIP_NO_DEVICE, properties);
+    EXPECT_NE(result, RT_ERROR_NONE);
+}
