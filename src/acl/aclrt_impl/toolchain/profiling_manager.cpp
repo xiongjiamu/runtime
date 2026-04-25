@@ -179,6 +179,7 @@ namespace acl {
         {AclProfType::AclrtGetFunctionName,                     "aclrtGetFunctionName"},
         {AclProfType::AclmdlRISetName,                          "aclmdlRISetName"},
         {AclProfType::AclmdlRIGetName,                          "aclmdlRIGetName"},
+        {AclProfType::AclmdlRIGetId,                            "aclmdlRIGetId"},
         {AclProfType::AclrtGetBufFromChain,                     "aclrtGetBufFromChain"},
         {AclProfType::AclrtGetBufChainNum,                      "aclrtGetBufChainNum"},
         {AclProfType::AclrtAppendBufChain,                      "aclrtAppendBufChain"},
