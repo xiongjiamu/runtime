@@ -13,7 +13,7 @@
 #include <mmpa/mmpa_api.h>
 #include <atomic>
 #include "tsd_util_func.h"
-#include "proto/tsd_message.pb.h"
+#include "proto/tsd_message_wrap.h"
 #include "tsd/status.h"
 #include "tsd/tsd_client.h"
 #include "inc/basic_define.h"

@@ -16,10 +16,17 @@ include(${RUNTIME_DIR}/cmake/third_party/eigen.cmake)
 set(proto_src_files
     ${CMAKE_CURRENT_SOURCE_DIR}/proto/dump_data.proto
     ${CMAKE_CURRENT_SOURCE_DIR}/proto/op_mapping_info.proto
-    ${CMAKE_CURRENT_SOURCE_DIR}/proto/dynamic_sched.proto
 )
 
-protobuf_generate(aicpu PROTO_SRCS PROTO_HDRS ${proto_src_files})
+protobuf_c_generate(aicpu PROTO_SRCS PROTO_HDRS ${proto_src_files})
+
+# Generate pure C structures for dynamic_sched messages (consumed by queue_schedule via protobuf-c).
+set(protoc_src_files_c
+    ${CMAKE_CURRENT_SOURCE_DIR}/proto/dynamic_sched.proto
+)
+protobuf_c_generate(aicpu PROTO_C_SRCS PROTO_C_HDRS ${protoc_src_files_c})
+list(APPEND PROTO_SRCS ${PROTO_C_SRCS})
+list(APPEND PROTO_HDRS ${PROTO_C_HDRS})
 
 set(statistic_src_file
     ${CMAKE_CURRENT_SOURCE_DIR}/statistic/aicpusd_period_statistic.cpp
@@ -338,7 +345,7 @@ if(${PRODUCT_SIDE} STREQUAL host)
         $<BUILD_INTERFACE:intf_pub_cxx17>
         PUBLIC c_sec
         ascend_hal_stub
-        protobuf_static 
+        protobuf_c_static
         json
         mmpa
         Eigen3::Eigen
@@ -409,7 +416,7 @@ else()
         # pthread
         aicpu_processer
         ascend_hal_stub
-        ascend_protobuf_static
+        protobuf_c_static
         adump_stub
         stackcore_stub
         Eigen3::Eigen

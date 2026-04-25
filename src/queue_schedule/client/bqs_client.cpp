@@ -12,12 +12,13 @@
 
 #include <chrono>
 #include <thread>
-#include "proto/easycom_message.pb.h"
+#include "proto/easycom_message.pb-c.h"
 #include "easy_comm.h"
 
 #include "bqs_log.h"
 #include "ezcom_client.h"
 #include "bqs_feature_ctrl.h"
+#include "bqs_pbc_helper.h"
 
 namespace {
 const uint32_t MAX_PAGED_BIND_RELATION = 450U;
@@ -167,16 +168,17 @@ uint32_t BqsClient::DoBindQueue(const std::vector<BQSBindQueueItem> &bindQueueVe
     std::vector<BQSBindQueueResult> &bindResultVec) const
 {
     BQS_LOG_INFO("BqsClient DoBindQueue begin, vector size:%zu", bindQueueVec.size());
-    BQSMsg bqsReqMsg = {};
-    BQSMsg bqsRespMsg = {};
-    if (EzcomClient::GetInstance(clientFd_)->SerializeBindMsg(bindQueueVec, bqsReqMsg) != BQS_STATUS_OK) {
+    Bqs__BQSMsg bqsReqMsg;
+    BindQueueMsgsBuilder bindBuilder;
+    BQSMsgHandle bqsRespMsg;
+    if (EzcomClient::GetInstance(clientFd_)->SerializeBindMsg(bindQueueVec, bqsReqMsg, bindBuilder) != BQS_STATUS_OK) {
         return 0U;
     }
 
     if (EzcomClient::GetInstance(clientFd_)->SendBqsMsg(bqsReqMsg, bqsRespMsg) != BQS_STATUS_OK) {
         return 0U;
     }
-    return EzcomClient::GetInstance(clientFd_)->ParseBindRespMsg(bqsRespMsg, bindResultVec);
+    return EzcomClient::GetInstance(clientFd_)->ParseBindRespMsg(*bqsRespMsg.Get(), bindResultVec);
 }
 
 /**
@@ -212,16 +214,17 @@ uint32_t BqsClient::DoUnbindQueue(const std::vector<BQSQueryPara> &bqsQueryParaV
     std::vector<BQSBindQueueResult> &bindResultVec) const
 {
     BQS_LOG_INFO("BqsClient DoUnbindQueue begin, vector size:%zu", bqsQueryParaVec.size());
-    BQSMsg bqsReqMsg = {};
-    BQSMsg bqsRespMsg = {};
-    if (EzcomClient::GetInstance(clientFd_)->SerializeUnbindMsg(bqsQueryParaVec, bqsReqMsg) != BQS_STATUS_OK) {
+    Bqs__BQSMsg bqsReqMsg;
+    QueryMsgsBuilder queryBuilder;
+    BQSMsgHandle bqsRespMsg;
+    if (EzcomClient::GetInstance(clientFd_)->SerializeUnbindMsg(bqsQueryParaVec, bqsReqMsg, queryBuilder) != BQS_STATUS_OK) {
         return 0U;
     }
 
     if (EzcomClient::GetInstance(clientFd_)->SendBqsMsg(bqsReqMsg, bqsRespMsg) != BQS_STATUS_OK) {
         return 0U;
     }
-    return EzcomClient::GetInstance(clientFd_)->ParseBindRespMsg(bqsRespMsg, bindResultVec);
+    return EzcomClient::GetInstance(clientFd_)->ParseBindRespMsg(*bqsRespMsg.Get(), bindResultVec);
 }
 
 /**
@@ -231,16 +234,19 @@ uint32_t BqsClient::DoUnbindQueue(const std::vector<BQSQueryPara> &bqsQueryParaV
 uint32_t BqsClient::GetBindQueue(const BQSQueryPara &queryPara, std::vector<BQSBindQueueItem> &bindQueueVec) const
 {
     BQS_LOG_INFO("BqsClient GetBindQueue begin");
-    BQSMsg bqsReqMsg = {};
-    BQSMsg bqsRespMsg = {};
-    if (EzcomClient::GetInstance(clientFd_)->SerializeGetBindMsg(queryPara, bqsReqMsg) != BQS_STATUS_OK) {
+    Bqs__BQSMsg bqsReqMsg;
+    Bqs__BQSQueryMsg queryStorage;
+    Bqs__BQSBindQueueMsg bindQueueStorage;
+    BQSMsgHandle bqsRespMsg;
+    if (EzcomClient::GetInstance(clientFd_)->SerializeGetBindMsg(queryPara, bqsReqMsg, queryStorage,
+                                                                 bindQueueStorage) != BQS_STATUS_OK) {
         return 0U;
     }
 
     if (EzcomClient::GetInstance(clientFd_)->SendBqsMsg(bqsReqMsg, bqsRespMsg) != BQS_STATUS_OK) {
         return 0U;
     }
-    return EzcomClient::GetInstance(clientFd_)->ParseGetBindRespMsg(bqsRespMsg, bindQueueVec);
+    return EzcomClient::GetInstance(clientFd_)->ParseGetBindRespMsg(*bqsRespMsg.Get(), bindQueueVec);
 }
 
 /**
@@ -251,16 +257,18 @@ uint32_t BqsClient::GetPagedBindQueue(const uint32_t offset, const uint32_t limi
     std::vector<BQSBindQueueItem> &bindQueueVec, uint32_t &total) const
 {
     BQS_LOG_INFO("BqsClient GetPagedBindQueue begin, offset:%u, limit:%u.", offset, limit);
-    BQSMsg bqsReqMsg = {};
-    BQSMsg bqsRespMsg = {};
-    if (EzcomClient::GetInstance(clientFd_)->SerializeGetPagedBindMsg(offset, limit, bqsReqMsg) != BQS_STATUS_OK) {
+    Bqs__BQSMsg bqsReqMsg;
+    Bqs__BQSPagedMsg pagedStorage;
+    BQSMsgHandle bqsRespMsg;
+    if (EzcomClient::GetInstance(clientFd_)->SerializeGetPagedBindMsg(offset, limit, bqsReqMsg,
+                                                                      pagedStorage) != BQS_STATUS_OK) {
         return 0U;
     }
 
     if (EzcomClient::GetInstance(clientFd_)->SendBqsMsg(bqsReqMsg, bqsRespMsg) != BQS_STATUS_OK) {
         return 0U;
     }
-    return EzcomClient::GetInstance(clientFd_)->ParseGetPagedBindRespMsg(bqsRespMsg, bindQueueVec, total);
+    return EzcomClient::GetInstance(clientFd_)->ParseGetPagedBindRespMsg(*bqsRespMsg.Get(), bindQueueVec, total);
 }
 
 /**

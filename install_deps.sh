@@ -447,6 +447,37 @@ install_make() {
     fi
 }
 
+install_protobuf_c() {
+    # protobuf-c: 提供 protoc-c 代码生成器与 libprotobuf-c 运行时
+    echo -e "\n==== 检查protobuf-c ===="
+
+    if command -v protoc-c &> /dev/null; then
+        echo "protobuf-c已安装: $(protoc-c --version | head -n1)"
+        return
+    fi
+
+    echo "安装protobuf-c..."
+    case "$OS" in
+        debian)
+            run_command sudo $PKG_MANAGER update
+            run_command sudo $PKG_MANAGER install -y libprotobuf-c-dev protobuf-c-compiler
+            ;;
+        rhel|euler)
+            run_command sudo $PKG_MANAGER install -y protobuf-c-devel protobuf-c-compiler
+            ;;
+        macos)
+            run_command brew install protobuf-c
+            ;;
+    esac
+
+    if command -v protoc-c &> /dev/null; then
+        echo "protobuf-c安装成功"
+    else
+        echo "protobuf-c安装失败"
+        exit 1
+    fi
+}
+
 main() {
     echo "===================================================="
     echo "开始安装项目依赖"
@@ -462,6 +493,7 @@ main() {
     install_gperf
     install_libtool
     install_make
+    install_protobuf_c
 
     echo -e "===================================================="
     echo "所有依赖安装完成！"

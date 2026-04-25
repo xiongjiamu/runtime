@@ -11,7 +11,7 @@
 #ifndef COMMON_COMMON_INC_MSG_PARSE_REG_H
 #define COMMON_COMMON_INC_MSG_PARSE_REG_H
 
-#include "proto/tsd_message.pb.h"
+#include "proto/tsd_message_wrap.h"
 #include "inc/message_parse_client.h"
 #include "inc/message_parse_server.h"
 

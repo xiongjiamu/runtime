@@ -14,7 +14,7 @@ set(proto_src_files
     ${CMAKE_CURRENT_SOURCE_DIR}/proto/dynamic_sched_message.proto
 )
 
-protobuf_generate(aicpu PROTO_SRCS PROTO_HDRS ${proto_src_files})
+protobuf_c_generate(aicpu PROTO_SRCS PROTO_HDRS ${proto_src_files})
 
 # qs_client
 set(qs_client_files
@@ -65,7 +65,7 @@ target_link_libraries(qs_client PRIVATE
     -Wl,--no-as-needed
     unified_dlog
     -Wl,--as-needed
-    ascend_protobuf_static
+    protobuf_c_static
     $<BUILD_INTERFACE:c_sec_headers>
 )
 

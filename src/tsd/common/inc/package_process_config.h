@@ -14,9 +14,10 @@
 #include <string>
 #include <memory>
 #include <map>
+#include <unordered_set>
 #include "tsd/status.h"
 #include "log.h"
-#include "proto/tsd_message.pb.h"
+#include "proto/tsd_message_wrap.h"
 
 namespace tsd {
 enum class DeviceInstallPath {

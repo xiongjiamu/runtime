@@ -12,12 +12,13 @@
 #define DYNAMIC_SCHED_MGR_H
 
 #include <vector>
+#include <memory>
 #include <queue>
 #include <unordered_map>
 #include <map>
 #include "queue_schedule/dgw_client.h"
 #include "fsm/state_define.h"
-#include "proto/dynamic_sched_message.pb.h"
+#include "proto/dynamic_sched_message.pb-c.h"
 
 namespace dgw{
 class DynamicSchedMgr {
@@ -103,15 +104,43 @@ private:
       GroupResult result;
       uint32_t num;
     };
+
+    // RAII holder used to build a Dynamic__FlowgwRequest with dynamically
+    // allocated repeated sub-messages (protobuf-c requires `T**` arrays for
+    // repeated fields and a single-pointer for nested message fields, and
+    // the caller owns the lifetime).
+    class FlowgwRequestBuilder {
+    public:
+        FlowgwRequestBuilder();
+        ~FlowgwRequestBuilder() = default;
+        FlowgwRequestBuilder(const FlowgwRequestBuilder &) = delete;
+        FlowgwRequestBuilder &operator=(const FlowgwRequestBuilder &) = delete;
+
+        // Allocates and registers a new queue_info entry (with its nested
+        // queue_attrs already wired). Returned pointer stays valid for the
+        // lifetime of this builder.
+        Dynamic__QueueInfo *AddQueueInfo();
+        size_t QueueInfosSize() const noexcept { return req_.n_queue_infos; }
+        Dynamic__FlowgwRequest *Get() noexcept { return &req_; }
+        const Dynamic__FlowgwRequest *Get() const noexcept { return &req_; }
+
+    private:
+        Dynamic__FlowgwRequest req_;
+        std::vector<std::unique_ptr<Dynamic__QueueInfo>> queueInfoPool_;
+        std::vector<std::unique_ptr<Dynamic__QueueAttrs>> queueAttrPool_;
+        std::vector<Dynamic__QueueInfo *> queueInfoPtrs_;
+    };
+
     void GenerateRequest(const std::vector<RequestInfo> &requests,
                          const int32_t centerResponseQueIdx,
-                         dynamic::FlowgwRequest &flowgwRequest) const;
-    void PrintRequestLog(const dynamic::FlowgwRequest &flowgwRequest) const;
-    void PrintResponseLog(const dynamic::FlowgwResponse &flowgwResponse) const;
+                         FlowgwRequestBuilder &builder) const;
+    void PrintRequestLog(const Dynamic__FlowgwRequest &flowgwRequest) const;
+    void PrintResponseLog(const Dynamic__FlowgwResponse &flowgwResponse) const;
     void SendRequestToCacheResult(const std::vector<RequestInfo> &requests, std::vector<RequestInfo> &requestsAfterCache);
     void UpdateCacheResult(const ResponseInfo &getResponseInfo);
     void GetResponseFromCacheResult(std::vector<ResponseInfo> &responses);
-    FsmStatus EnqueueRequest(const dynamic::FlowgwRequest &flowgwRequest, const uint32_t deviceId, const uint32_t queueId) const;
+    FsmStatus EnqueueRequest(const Dynamic__FlowgwRequest &flowgwRequest,
+                             const uint32_t deviceId, const uint32_t queueId) const;
 
     int32_t nodeId_;
     std::unordered_map<uint32_t, RootModelInfo> rootModelInfos_;

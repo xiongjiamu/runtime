@@ -20,8 +20,7 @@
 #include <vector>
 #include "Eigen/Dense"
 #include "aicpusd_status.h"
-#include "dump_data.pb.h"
-#include "op_mapping_info.pb.h"
+#include "proto/dump_proto_wrap.h"
 #include "adump/ide_daemon_api.h"
 #include "aicpusd_common.h"
 #include "type_def.h"
