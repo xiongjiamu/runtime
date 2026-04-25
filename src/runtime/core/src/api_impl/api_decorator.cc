@@ -697,10 +697,10 @@ rtError_t ApiDecorator::MemsetAsync(void * const ptr, const uint64_t destMax, co
     return impl_->MemsetAsync(ptr, destMax, val, cnt, stm);
 }
 
-rtError_t ApiDecorator::MemsetD32Sync(void * const dst, const uint64_t destMax,
+rtError_t ApiDecorator::MemsetD32(void * const dst, const uint64_t destMax,
                                       const uint32_t value, const size_t count)
 {
-    return impl_->MemsetD32Sync(dst, destMax, value, count);
+    return impl_->MemsetD32(dst, destMax, value, count);
 }
 
 rtError_t ApiDecorator::MemsetD32Async(void * const dst, const uint64_t destMax,

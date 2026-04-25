@@ -512,11 +512,11 @@ rtError_t ApiProfileLogDecorator::MemsetAsync(void * const ptr, const uint64_t d
     return error;
 }
 
-rtError_t ApiProfileLogDecorator::MemsetD32Sync(void * const dst, const uint64_t destMax,
+rtError_t ApiProfileLogDecorator::MemsetD32(void * const dst, const uint64_t destMax,
                                                 const uint32_t value, const size_t count)
 {
     ProfileLogRecord record(PROFILE_RECORD_TYPE_RT_CALL_RT, RT_PROF_API_MemsetD32, profiler_);
-    const rtError_t error = impl_->MemsetD32Sync(dst, destMax, value, count);
+    const rtError_t error = impl_->MemsetD32(dst, destMax, value, count);
     record.SaveRecord();
     return error;
 }

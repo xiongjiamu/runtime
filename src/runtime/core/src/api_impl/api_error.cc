@@ -2414,7 +2414,7 @@ rtError_t ApiErrorDecorator::MemsetAsync(void * const ptr, const uint64_t destMa
     return error;
 }
 
-rtError_t ApiErrorDecorator::MemsetD32Sync(void * const dst, const uint64_t destMax,
+rtError_t ApiErrorDecorator::MemsetD32(void * const dst, const uint64_t destMax,
                                            const uint32_t value, const size_t count)
 {
     NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
@@ -2425,7 +2425,7 @@ rtError_t ApiErrorDecorator::MemsetD32Sync(void * const dst, const uint64_t dest
                                          requiredBytes,
                                          "required bytes exceed destMax=" + std::to_string(destMax));
 
-    const rtError_t error = impl_->MemsetD32Sync(dst, destMax, value, count);
+    const rtError_t error = impl_->MemsetD32(dst, destMax, value, count);
     ERROR_RETURN(error, "MemsetD32 sync failed, destMax=%" PRIu64 ", value=0x%x, count=%zu",
                  destMax, value, count);
     return error;
