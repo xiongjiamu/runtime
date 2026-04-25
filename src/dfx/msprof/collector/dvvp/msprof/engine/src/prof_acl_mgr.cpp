@@ -302,10 +302,18 @@ static void SigintWatcherThread()
         (void)profAclMgrObjPtr->MsprofFinalizeHandle();
     }
     if (oldSigAction.sa_handler == SIG_DFL) {
-        signal(signum, SIG_DFL);
+        struct sigaction defaultAction;
+        (void)memset_s(&defaultAction, sizeof(defaultAction), 0, sizeof(defaultAction));
+        defaultAction.sa_handler = SIG_DFL;
+        sigemptyset(&defaultAction.sa_mask);
+        if (sigaction(signum, &defaultAction, nullptr) != 0) {
+            MSPROF_LOGE("Failed to restore SIG_DFL handler");
+        }
         raise(signum);
     } else if (oldSigAction.sa_handler != nullptr && oldSigAction.sa_handler != SIG_IGN) {
-        signal(signum, oldSigAction.sa_handler);
+        if (sigaction(signum, &oldSigAction, nullptr) != 0) {
+            MSPROF_LOGE("Failed to restore custom SIGINT handler");
+        }
         raise(signum);
     }
     MSPROF_LOGI("SigintWatcherThread exited");
@@ -318,7 +326,9 @@ static void UnregisterSigalHandler()
         return;
     }
     // 使用 sigaction 恢复原始信号处理器
-    sigaction(SIGINT, &oldSigAction, nullptr);
+    if (sigaction(SIGINT, &oldSigAction, nullptr) != 0) {
+        MSPROF_LOGE("Failed to restore SIGINT handler");
+    }
 
     g_sigWatcherQuit.store(true);
     if (g_sigWatcherThread != nullptr) {
