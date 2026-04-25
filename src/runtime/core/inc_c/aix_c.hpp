@@ -26,7 +26,8 @@ namespace runtime {
         Stream *stm, const uint32_t flag, const rtTaskCfgInfo_t * const cfgInfo,
         const TaskCfg * const taskCfg, const bool isLaunchVec);
     rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t tilingKey, const uint32_t coreDim,
-        const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag, const rtTaskCfgInfo_t * const cfgInfo = nullptr);
+        const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag,
+        const rtTaskCfgInfo_t * const cfgInfo = nullptr, const bool isLaunchVec = false);
     rtError_t StreamLaunchKernelV2(Kernel * const kernel, const uint32_t coreDim, Stream *stm,
         const rtStreamLaunchKernelV2ExtendArgs_t * const extendAgrs);
     rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * const stm, uint32_t sqeLen = 1U);
