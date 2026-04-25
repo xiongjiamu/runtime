@@ -182,10 +182,11 @@ rtError_t ApiErrorDecorator::UbDbSend(rtUbDbInfo_t *const dbInfo, Stream *const 
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((dbInfo->dbNum != UB_DOORBELL_NUM_MIN) && (dbInfo->dbNum != UB_DOORBELL_NUM_MAX), 
         RT_ERROR_INVALID_VALUE, dbInfo->dbNum, "1 or 2");
 
-    const uint8_t dieNum = stm->Device_()->GetDevProperties().ioDieNum;
+    const uint32_t dieNum = stm->Device_()->GetDevProperties().ioDieNum;
     for (uint8_t i = 0; i < dbInfo->dbNum; i++) {
-        COND_RETURN_AND_MSG_OUTER_WITH_PARAM((dbInfo->info[i].dieId >= dieNum), RT_ERROR_INVALID_VALUE, 
-        dbInfo->info[i].dieId, "[0, " + std::to_string(dieNum) + ")");
+        uint32_t dieId = static_cast<uint32_t>(dbInfo->info[i].dieId);
+        COND_RETURN_AND_MSG_OUTER_WITH_PARAM((dieId >= dieNum), RT_ERROR_INVALID_VALUE,
+            dieId, "[0, " + std::to_string(dieNum) + ")");
     }
 
     if (dbInfo->dbNum == UB_DOORBELL_NUM_MAX) {
@@ -206,9 +207,10 @@ rtError_t ApiErrorDecorator::UbDirectSend(rtUbWqeInfo_t * const wqeInfo, Stream 
         (wqeInfo->wqeSize == 1 && wqeInfo->wqePtrLen != UB_DIRECT_WQE_MAX_LEN), RT_ERROR_INVALID_VALUE,
         "Invalid parameter. wqeSize:%u and wqePtrLen:%u do not match.", wqeInfo->wqeSize, wqeInfo->wqePtrLen);
 
-    const uint8_t dieNum = stm->Device_()->GetDevProperties().ioDieNum;
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((wqeInfo->dieId >= dieNum), RT_ERROR_INVALID_VALUE, 
-        wqeInfo->dieId, "[0, " + std::to_string(dieNum) + ")");
+    const uint32_t dieNum = stm->Device_()->GetDevProperties().ioDieNum;
+    uint32_t dieId = static_cast<uint32_t>(wqeInfo->dieId);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((dieId >= dieNum), RT_ERROR_INVALID_VALUE,
+        dieId, "[0, " + std::to_string(dieNum) + ")");
 
     return impl_->UbDirectSend(wqeInfo, stm);
 }
