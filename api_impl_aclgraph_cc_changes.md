@@ -1,0 +1,29 @@
+# api_impl_aclgraph.cc 修改点汇总表格
+
+| 序号 | 函数名 | 修改前代码 | 修改措施 | 更新后代码 |
+|------|--------|-----------|---------|-----------|
+| 1 | StreamBeginCapture | `COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, "stream is not in current ctx, stream_id=%d.", stm->Id_());` | 替换为 EE1010 归属关系校验宏 | `COND_RETURN_AND_MSG_INVALID_CONTEXT(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, "stream " + std::to_string(stm->Id_()));` |
+| 2 | StreamBeginCapture | `COND_RETURN_ERROR_MSG_INNER(stm->Model_() != nullptr, RT_ERROR_STREAM_MODEL, "stream is binded, stream_id=%d, model_id=%u.", stm->Id_(), stm->Model_()->Id_());` | 替换为 EE1017 宏，上报 stream 已绑定 model | `COND_RETURN_AND_MSG_OUTER(stm->Model_() != nullptr, RT_ERROR_STREAM_MODEL, ErrorCode::EE1017, __func__, "stream", "Stream " + std::to_string(stm->Id_()) + " is already bound to model " + std::to_string(stm->Model_()->Id_()));` |
+| 3 | StreamBeginCapture | `COND_RETURN_ERROR_MSG_INNER(stm == curCtx->DefaultStream_(), RT_ERROR_FEATURE_NOT_SUPPORT, "the default stream cannot be captured.");` | 替换为 EE1017 宏，上报 default stream 不支持 ACL Graph | `COND_RETURN_AND_MSG_OUTER(stm == curCtx->DefaultStream_(), RT_ERROR_FEATURE_NOT_SUPPORT, ErrorCode::EE1017, __func__, "stream", "The default stream cannot be used in the ACL Graph");` |
+| 4 | StreamEndCapture | `COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, "stream is not in current ctx, stream_id=%d.", stm->Id_());` | 替换为 EE1010 归属关系校验宏 | `COND_RETURN_AND_MSG_INVALID_CONTEXT(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, "stream " + std::to_string(stm->Id_()));` |
+| 5 | StreamEndCapture | `COND_RETURN_ERROR_MSG_INNER(stm->Model_() != nullptr, RT_ERROR_STREAM_MODEL, "stream is binded, stream_id=%d, model_id=%u.", stm->Id_(), stm->Model_()->Id_());` | 替换为 EE1017 宏，上报 stream 已绑定 model | `COND_RETURN_AND_MSG_OUTER(stm->Model_() != nullptr, RT_ERROR_STREAM_MODEL, ErrorCode::EE1017, __func__, "stream", "Stream " + std::to_string(stm->Id_()) + " is already bound to model " + std::to_string(stm->Model_()->Id_()));` |
+| 6 | StreamEndCapture | `COND_RETURN_ERROR_MSG_INNER(stm == curCtx->DefaultStream_(), RT_ERROR_FEATURE_NOT_SUPPORT, "the default stream cannot be captured.");` | 替换为 EE1017 宏，上报 default stream 不支持 ACL Graph | `COND_RETURN_AND_MSG_OUTER(stm == curCtx->DefaultStream_(), RT_ERROR_FEATURE_NOT_SUPPORT, ErrorCode::EE1017, __func__, "stream", "The default stream cannot be used in the ACL Graph");` |
+| 7 | StreamBeginTaskUpdate | `COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, "stream is not in current ctx, stream_id=%d.", stm->Id_());` | 替换为 EE1010 归属关系校验宏 | `COND_RETURN_AND_MSG_INVALID_CONTEXT(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, "stream " + std::to_string(stm->Id_()));` |
+| 8 | StreamEndTaskUpdate | `COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, "stream is not in current ctx, stream_id=%d.", stm->Id_());` | 替换为 EE1010 归属关系校验宏 | `COND_RETURN_AND_MSG_INVALID_CONTEXT(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, "stream " + std::to_string(stm->Id_()));` |
+| 9 | ModelGetNodes | `COND_RETURN_ERROR_MSG_INNER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT, "model context is not current ctx, model_id=%u.", mdl->Id_());` | 替换为 EE1010 归属关系校验宏 | `COND_RETURN_AND_MSG_INVALID_CONTEXT(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT, "model " + std::to_string(mdl->Id_()));` |
+| 10 | ModelDebugDotPrint | `COND_RETURN_ERROR_MSG_INNER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT, "model context is not current ctx, model_id=%u.", mdl->Id_());` | 替换为 EE1010 归属关系校验宏 | `COND_RETURN_AND_MSG_INVALID_CONTEXT(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT, "model " + std::to_string(mdl->Id_()));` |
+| 11 | ModelDebugJsonPrint | `COND_RETURN_ERROR_MSG_INNER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT, "model context is not current ctx, model_id=%u.", mdl->Id_());` | 替换为 EE1010 归属关系校验宏 | `COND_RETURN_AND_MSG_INVALID_CONTEXT(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT, "model " + std::to_string(mdl->Id_()));` |
+| 12 | StreamAddToModel | `COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, "stream is not in current ctx, stream_id=%d.", stm->Id_());` | 替换为 EE1010 归属关系校验宏 | `COND_RETURN_AND_MSG_INVALID_CONTEXT(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, "stream " + std::to_string(stm->Id_()));` |
+| 13 | StreamAddToModel | `COND_RETURN_ERROR_MSG_INNER(stm->Model_() != nullptr, RT_ERROR_STREAM_MODEL, "stream is binded, stream_id=%d, model_id=%u.", stm->Id_(), stm->Model_()->Id_());` | 替换为 EE1017 宏，上报 stream 已绑定 model | `COND_RETURN_AND_MSG_OUTER(stm->Model_() != nullptr, RT_ERROR_STREAM_MODEL, ErrorCode::EE1017, __func__, "stream", "Stream " + std::to_string(stm->Id_()) + " is already bound to model " + std::to_string(stm->Model_()->Id_()));` |
+| 14 | StreamAddToModel | `COND_RETURN_ERROR_MSG_INNER(captureMdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT, "model context is not current ctx, model_id=%u.", captureMdl->Id_());` | 替换为 EE1010 归属关系校验宏 | `COND_RETURN_AND_MSG_INVALID_CONTEXT(captureMdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT, "model " + std::to_string(captureMdl->Id_()));` |
+| 15 | StreamAddToModel | `COND_RETURN_ERROR_MSG_INNER(stm == curCtx->DefaultStream_(), RT_ERROR_FEATURE_NOT_SUPPORT, "the default stream cannot be captured.");` | 替换为 EE1017 宏，上报 default stream 不支持 ACL Graph | `COND_RETURN_AND_MSG_OUTER(stm == curCtx->DefaultStream_(), RT_ERROR_FEATURE_NOT_SUPPORT, ErrorCode::EE1017, __func__, "stream", "The default stream cannot be used in the ACL Graph");` |
+
+---
+
+## 修改统计
+
+- **EE1010 归属关系校验宏（stream/model context）**: 9处
+- **EE1017 预留参数/状态宏（stream 已绑定 model）**: 4处
+- **EE1017 预留参数/状态宏（default stream 不支持）**: 3处
+
+**总计**: 15个修改点
