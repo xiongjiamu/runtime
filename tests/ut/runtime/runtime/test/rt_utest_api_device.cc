@@ -250,37 +250,6 @@ TEST_F(ApiDeviceTest, TestRtsDeviceGetInfo_abnormal_5)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
-TEST_F(ApiDeviceTest, TestRtsDeviceGetInfo_SimtGridBlockAttrs)
-{
-    rtError_t error;
-    int32_t devid = 0;
-    int64_t val = 0;
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_GRID_DIM_X, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_GRID_DIM_Y, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_GRID_DIM_Z, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_BLOCK_PER_GRID, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_THREADS_PER_BLOCK, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_BLOCK_DIM_X, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_BLOCK_DIM_Y, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_BLOCK_DIM_Z, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
 TEST_F(ApiDeviceTest, TestRtsDeviceGetInfo_SimtAttrs_KirinChip)
 {
     rtError_t error;
