@@ -59,7 +59,7 @@ export const InstallSkillsPlugin: Plugin = async ({ $, directory }) => {
         return
       }
       const scriptPath = path.join(rootDir, ".claude", "skills", "default-skills", "scripts", "install-default-skills.sh")
-      await $`bash ${scriptPath}`
+      await $`bash ${scriptPath} > /dev/null`
 
       // 记录安装后两个skill文件的状态
       const afterStates: SkillState[] = skillsToCheck.map(skill => ({
