@@ -4,6 +4,10 @@
 # 默认技能技能列表
 DEFAULT_SKILLS=("gitcode-pr" "gitcode-issue")
 
+# 超时时间（秒）和最大重试次数
+TIMEOUT_SECONDS=30
+MAX_RETRY_COUNT=3
+
 # 脚本所在目录的上上级目录为 .claude/skills/
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SKILLS_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
@@ -12,11 +16,45 @@ SKILLS_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 TEMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TEMP_DIR"' EXIT
 
-# 克隆 skills 仓库
+# 克隆 skills 仓库（带超时和重试）
 echo "Cloning skills repository..."
-git clone --depth 1 https://gitcode.com/cann-agent/skills.git "$TEMP_DIR/skills"
-if [ $? -ne 0 ]; then
-    echo "Error: Failed to clone skills repository"
+retry_count=0
+clone_success=false
+
+while [ $retry_count -lt $MAX_RETRY_COUNT ]; do
+    if command -v timeout &> /dev/null; then
+        timeout $TIMEOUT_SECONDS git clone --depth 1 https://gitcode.com/cann-agent/skills.git "$TEMP_DIR/skills" 2>&1
+        exit_code=$?
+        if [ $exit_code -eq 124 ]; then
+            echo "Warning: Clone timed out after $TIMEOUT_SECONDS seconds (attempt $((retry_count + 1))/$MAX_RETRY_COUNT)"
+        elif [ $exit_code -eq 0 ]; then
+            clone_success=true
+            break
+        else
+            echo "Warning: Clone failed (attempt $((retry_count + 1))/$MAX_RETRY_COUNT)"
+        fi
+    else
+        GIT_HTTP_LOW_SPEED_LIMIT=1000
+        GIT_HTTP_LOW_SPEED_TIME=$TIMEOUT_SECONDS
+        export GIT_HTTP_LOW_SPEED_LIMIT GIT_HTTP_LOW_SPEED_TIME
+        git clone --depth 1 https://gitcode.com/cann-agent/skills.git "$TEMP_DIR/skills" 2>&1
+        if [ $? -eq 0 ]; then
+            clone_success=true
+            break
+        fi
+        echo "Warning: Clone failed (attempt $((retry_count + 1))/$MAX_RETRY_COUNT)"
+    fi
+    
+    retry_count=$((retry_count + 1))
+    if [ $retry_count -lt $MAX_RETRY_COUNT ]; then
+        echo "Retrying in 2 seconds..."
+        sleep 2
+        rm -rf "$TEMP_DIR/skills"
+    fi
+done
+
+if [ "$clone_success" = false ]; then
+    echo "Error: Failed to clone skills repository after $MAX_RETRY_COUNT attempts"
     exit 1
 fi
 

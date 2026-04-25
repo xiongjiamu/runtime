@@ -59,7 +59,7 @@ export const InstallSkillsPlugin: Plugin = async ({ $, directory }) => {
         return
       }
       const scriptPath = path.join(rootDir, ".claude", "skills", "default-skills", "scripts", "install-default-skills.sh")
-      await $`bash ${scriptPath} > /dev/null`
+      await $`bash ${scriptPath} > /dev/null`.timeout(120000) // 120秒超时，允许3次30秒重试
 
       // 记录安装后两个skill文件的状态
       const afterStates: SkillState[] = skillsToCheck.map(skill => ({
@@ -94,9 +94,13 @@ export const InstallSkillsPlugin: Plugin = async ({ $, directory }) => {
     } catch (error) {
       log(`Command failed: ${error.message}`)
       if (error.stderr) log(`stderr from error: ${error.stderr}`)
-      // 创建错误标记文件，供用户后续查看
       const errorMarkerPath = path.join(rootDir, ".opencode_skills_error")
-      const detail = error.stderr ? `${error.message}\n${error.stderr}` : error.message
+      let detail = ""
+      if (error.message && error.message.includes("timed out")) {
+        detail = `网络连接超时，无法访问远程仓库。请检查网络连接后重试。\n${error.message}`
+      } else {
+        detail = error.stderr ? `${error.message}\n${error.stderr}` : error.message
+      }
       const errorMessage = `❌ 安装默认技能时出错了，请输入指令"安装默认skill"重新安装\n错误详情: ${detail}\n`
       fs.writeFileSync(errorMarkerPath, errorMessage)
 
