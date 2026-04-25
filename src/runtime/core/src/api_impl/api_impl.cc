@@ -3586,7 +3586,9 @@ rtError_t ApiImpl::GetDeviceSimtInfo(rtDevAttr attr, int64_t *val)
     *val = 0;
 
     Runtime * const rt = Runtime::Instance();
-    NULL_PTR_RETURN_MSG(rt, RT_ERROR_DRV_NULL);
+    if (rt == nullptr) {
+        return RT_ERROR_NONE;
+    }
 
     const rtChipType_t chipType = rt->GetChipType();
     DevProperties properties;
