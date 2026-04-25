@@ -4742,6 +4742,14 @@ TEST_F(UTEST_ACL_Runtime, aclrtGetDeviceInfo_success)
     EXPECT_EQ(ret, ACL_SUCCESS);
 }
 
+TEST_F(UTEST_ACL_Runtime, aclrtGetDeviceInfo_simt_attrs_invalid_param)
+{
+    uint32_t deviceId = 0;
+    aclrtDevAttr attr = ACL_DEV_ATTR_MAX_GRID_DIM_X;
+    auto ret = aclrtGetDeviceInfo(deviceId, attr, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
 TEST_F(UTEST_ACL_Runtime, aclrtDeviceGetStreamPriorityRange_success)
 {
     int32_t leastPriority = 0;

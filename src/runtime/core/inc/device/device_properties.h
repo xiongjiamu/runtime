@@ -326,6 +326,18 @@ struct DevProperties final {
     uint32_t maxTaskNumPerStream;
     uint32_t maxTaskNumPerHugeStream;
     uint32_t rtsqReservedTaskNum;
+
+    uint32_t simtWarpSize;
+    uint32_t simtMaxThreadPerVectorCore;
+    uint32_t simtUbufPerVectorCore;
+    uint32_t simtMaxGridDimX;
+    uint32_t simtMaxGridDimY;
+    uint32_t simtMaxGridDimZ;
+    uint32_t simtMaxBlockPerGrid;
+    uint32_t simtMaxThreadsPerBlock;
+    uint32_t simtMaxBlockDimX;
+    uint32_t simtMaxBlockDimY;
+    uint32_t simtMaxBlockDimZ;
 };
 }
 }
