@@ -116,12 +116,12 @@ rtError_t AllocCpyTmpMem(TaskInfo * const taskInfo, uint32_t &cpyType,
         const errno_t rc = memcpy_s(reinterpret_cast<void *>(offset), addrSize, srcAddr, addrSize);
         if (stream->Device_()->IsAddrFlatDev()) {
             COND_PROC_RETURN_AND_MSG_OUTER(rc != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020,
-                (void)driver->HostMemFree(memcpyAsyncTaskInfo->srcPtr), __func__, "memcpy_s",
-                std::to_string(rc), strerror(rc), "src=%p, dest=%p, dest_max=%" PRIu64 ", count=%" PRIu64 ".",
+                (void)driver->HostMemFree(memcpyAsyncTaskInfo->srcPtr);memcpyAsyncTaskInfo->srcPtr = nullptr, __func__,
+                "memcpy_s",std::to_string(rc), strerror(rc), "src=%p, dest=%p, dest_max=%" PRIu64 ", count=%" PRIu64 ".",
                 srcAddr, reinterpret_cast<void *>(offset), addrSize, addrSize);
         } else {
             COND_PROC_RETURN_AND_MSG_OUTER(rc != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020,
-                free(memcpyAsyncTaskInfo->srcPtr), __func__, "memcpy_s",
+                free(memcpyAsyncTaskInfo->srcPtr);memcpyAsyncTaskInfo->srcPtr = nullptr, __func__, "memcpy_s",
                 std::to_string(rc), strerror(rc), "src=%p, dest=%p, dest_max=%" PRIu64 ", count=%" PRIu64 ".",
                 srcAddr, reinterpret_cast<void *>(offset), addrSize, addrSize);
         }
