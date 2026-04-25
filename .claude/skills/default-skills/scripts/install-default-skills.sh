@@ -23,14 +23,17 @@ trap 'rm -rf "$TEMP_DIR"' EXIT
 echo "Checking repository accessibility..."
 check_connectivity() {
     if command -v curl &> /dev/null; then
-        curl --connect-timeout $CONNECT_TIMEOUT --max-time $CONNECT_TIMEOUT -s -o /dev/null -w "%{http_code}" "https://gitcode.com" 2>/dev/null
-        return $?
+        http_code=$(curl --connect-timeout $CONNECT_TIMEOUT --max-time $CONNECT_TIMEOUT -s -o /dev/null -w "%{http_code}" "https://gitcode.com" 2>/dev/null)
+        if [ "$http_code" = "200" ] || [ "$http_code" = "301" ] || [ "$http_code" = "302" ]; then
+            return 0
+        fi
+        return 1
     elif command -v wget &> /dev/null; then
         wget --timeout=$CONNECT_TIMEOUT -q --spider "https://gitcode.com" 2>/dev/null
         return $?
     else
         # 如果 curl 和 wget 都不存在，尝试使用 git 的低级探测
-        GIT_TRACE=1 GIT_HTTP_LOW_SPEED_LIMIT=1 GIT_HTTP_LOW_SPEED_TIME=$CONNECT_TIMEOUT \
+        GIT_HTTP_LOW_SPEED_LIMIT=1 GIT_HTTP_LOW_SPEED_TIME=$CONNECT_TIMEOUT \
             git ls-remote "$REPO_URL" HEAD &>/dev/null
         return $?
     fi
