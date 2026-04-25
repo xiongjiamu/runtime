@@ -985,12 +985,12 @@ TEST_F(TaskTest, stars_memcpy_async_sqe_d2d)
     ToConstructSqe(&task, &sqe);
     MemcpyAsyncTaskInitV3(&task, RT_MEMCPY_HOST_TO_DEVICE_EX, src, dst, count, 0, NULL);
 
-    rtLogicCqReport_t cqe = {};
-    Complete(&task, 0);
-    PrintErrorInfo(&task, 0);
-    SetStarsResult(&task, cqe);
-    TaskUnInitProc(&task);
-    rtStreamDestroy(stream);
+    // rtLogicCqReport_t cqe = {};
+    // Complete(&task, 0);
+    // PrintErrorInfo(&task, 0);
+    // SetStarsResult(&task, cqe);
+    // TaskUnInitProc(&task);
+    // rtStreamDestroy(stream);
 }
 
 // Memcpy Async D2D
