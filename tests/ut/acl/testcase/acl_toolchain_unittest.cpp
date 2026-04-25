@@ -370,7 +370,7 @@ TEST_F(UTEST_ACL_toolchain, HandleDumpCommand_ServerInitNotRegistered)
 
     // Call HandleDumpCommand
     const char* config = "{}";
-    aclError ret = acl::AclDump::HandleDumpCommand(config, 2);
+    aclError ret = acl::AclDump::HandleDumpCommand(config, 2, nullptr);
 
     // Verify return value
     EXPECT_EQ(ret, ACL_ERROR_INTERNAL_ERROR);
@@ -384,11 +384,11 @@ TEST_F(UTEST_ACL_toolchain, HandleDumpCommand_SetDumpNotRegistered)
     auto originalCallbacks = acl::GetAdumpCallbacks();
     acl::AdumpCallbacks mockCallbacks = originalCallbacks;
 
-    mockCallbacks.setDump = nullptr;
+    mockCallbacks.setDumpConfig = nullptr;
     acl::SetAdumpCallbacks(mockCallbacks);
 
     const char* config = "{}";
-    aclError ret = acl::AclDump::HandleDumpCommand(config, 2);
+    aclError ret = acl::AclDump::HandleDumpCommand(config, 2, nullptr);
     EXPECT_EQ(ret, ACL_ERROR_INTERNAL_ERROR);
 
     acl::SetAdumpCallbacks(originalCallbacks);
@@ -417,7 +417,7 @@ TEST_F(UTEST_ACL_toolchain, aclmdlSetDump_SetDumpNotRegistered)
     (void)aclmdlFinalizeDump();
     ASSERT_EQ(aclmdlInitDump(), ACL_SUCCESS);
 
-    mockCallbacks.setDump = nullptr;
+    mockCallbacks.setDumpConfig = nullptr;
     acl::SetAdumpCallbacks(mockCallbacks);
 
     aclError ret = aclmdlSetDump(ACL_BASE_DIR "/tests/ut/acl/json/testDump1.json");
