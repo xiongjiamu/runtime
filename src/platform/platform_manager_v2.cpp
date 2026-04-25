@@ -259,6 +259,7 @@ int32_t PlatformManagerV2::GetSocSpec(const std::string &soc_version,
     PF_LOGW("Failed to get platform info, label[%s], key[%s].", label.c_str(), key.c_str());
     return PLATFORM_ERROR_NOT_FOUND;
   }
+
   PF_LOGE("GetSocSpec label[%s], key[%s], value[%s].", label.c_str(), key.c_str(), value.c_str());
   return PLATFORM_SUCCESS;
 }
