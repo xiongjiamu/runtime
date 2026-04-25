@@ -114,6 +114,4 @@ target_link_libraries(ascendprof_fwk_share PRIVATE
 install(TARGETS ascendprof_fwk_share OPTIONAL
     LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR}
 )
-
-add_dependencies(ascendprof_fwk_share profhal_proto)
 ####################### libascendprofhal.so ###########################
