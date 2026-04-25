@@ -3583,10 +3583,63 @@ rtError_t ApiImpl::GetDeviceInfo(const uint32_t deviceId, const int32_t moduleTy
 
 rtError_t ApiImpl::GetDeviceSimtInfo(uint32_t deviceId, rtDevAttr attr, int64_t *val)
 {
-    UNUSED(deviceId);
-    UNUSED(attr);
+    RT_LOG(RT_LOG_INFO, "get device simt info, deviceId=%u attr=%d", deviceId, attr);
+
     *val = 0;
-    return RT_ERROR_NONE;
+
+    Runtime * const rt = Runtime::Instance();
+    NULL_PTR_RETURN_MSG(rt, RT_ERROR_DRV_NULL);
+
+    const rtChipType_t chipType = rt->GetChipType();
+    DevProperties properties;
+    rtError_t error = GET_DEV_PROPERTIES(chipType, properties);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_WARNING, "GetDevProperties failed for chipType=%d, return 0",
+               static_cast<int32_t>(chipType));
+        return RT_ERROR_NONE;
+    }
+
+    switch(attr) {
+        case RT_DEV_ATTR_WARP_SIZE:
+            *val = static_cast<int64_t>(properties.simtWarpSize);
+            break;
+        case RT_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE:
+            *val = static_cast<int64_t>(properties.simtMaxThreadPerVectorCore);
+            break;
+        case RT_DEV_ATTR_UBUF_PER_VECTOR_CORE:
+            *val = static_cast<int64_t>(properties.simtUbufPerVectorCore);
+            break;
+        case RT_DEV_ATTR_MAX_GRID_DIM_X:
+            *val = static_cast<int64_t>(properties.simtMaxGridDimX);
+            break;
+        case RT_DEV_ATTR_MAX_GRID_DIM_Y:
+            *val = static_cast<int64_t>(properties.simtMaxGridDimY);
+            break;
+        case RT_DEV_ATTR_MAX_GRID_DIM_Z:
+            *val = static_cast<int64_t>(properties.simtMaxGridDimZ);
+            break;
+        case RT_DEV_ATTR_MAX_BLOCK_PER_GRID:
+            *val = static_cast<int64_t>(properties.simtMaxBlockPerGrid);
+            break;
+        case RT_DEV_ATTR_MAX_THREADS_PER_BLOCK:
+            *val = static_cast<int64_t>(properties.simtMaxThreadsPerBlock);
+            break;
+        case RT_DEV_ATTR_MAX_BLOCK_DIM_X:
+            *val = static_cast<int64_t>(properties.simtMaxBlockDimX);
+            break;
+        case RT_DEV_ATTR_MAX_BLOCK_DIM_Y:
+            *val = static_cast<int64_t>(properties.simtMaxBlockDimY);
+            break;
+        case RT_DEV_ATTR_MAX_BLOCK_DIM_Z:
+            *val = static_cast<int64_t>(properties.simtMaxBlockDimZ);
+            break;
+        default:
+            RT_LOG_OUTER_MSG_INVALID_PARAM(attr, "invalid simt attr");
+            error = RT_ERROR_INVALID_VALUE;
+            break;
+    }
+
+    return error;
 }
 
 rtError_t ApiImpl::GetPhyDeviceInfo(const uint32_t phyId, const int32_t moduleType, const int32_t infoType,
