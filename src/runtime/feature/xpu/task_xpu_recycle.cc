@@ -41,7 +41,7 @@ static rtError_t XpuGetDrvSqHead(const Stream * const stm, uint16_t &sqHead, boo
     }
     TaskResManageDavid *taskManager = dynamic_cast<TaskResManageDavid *>(stm->taskResMang_);
     COND_RETURN_ERROR_MSG_INNER(taskManager == nullptr, RT_ERROR_STREAM_INVALID, 
-        "The stream %d does not have a corresponding task manager", stm->Id_());
+        "The stream %d does not have a corresponding task manager.", stm->Id_());
 
     const bool valid = taskManager->IsRecyclePosValid(sqHead);
     if (!valid) {
