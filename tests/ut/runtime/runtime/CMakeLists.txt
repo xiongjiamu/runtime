@@ -106,6 +106,7 @@ set(runtimeut_david_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/v200/task_checker.cc
     ${TOP_DIR}/src/runtime/core/src/task/v200/notify_task_to_sqe.cc
     ${TOP_DIR}/src/runtime/core/src/task/v200/memory_corruption_checker.cc
+    ${TOP_DIR}/src/runtime/core/src/task/v200/ubmem_ras_proc.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo/cmo_task_v200.cc
 )
 

@@ -96,7 +96,6 @@ REGISTER_PLATFORM_LIB_INFO(CHIP_DAVID, "libruntime_v200.so");
 
 const std::unordered_set<RtOptionalFeatureType> CHIP_DAVID_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_DFX_REPORT_RAS,
-    RtOptionalFeatureType::RT_FEATURE_UB_MEM_FAULT_REPORT_RAS,
     RtOptionalFeatureType::RT_FEATURE_OVERFLOW_MODE,
     RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH,
     RtOptionalFeatureType::RT_FEATURE_IPC_MEMORY,
