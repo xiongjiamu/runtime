@@ -17,11 +17,6 @@ rtError_t ApiDecorator::NameStream(Stream * const stm, const char_t * const name
     return impl_->NameStream(stm, name);
 }
 
-rtError_t ApiDecorator::NameEvent(Event * const evt, const char_t * const name)
-{
-    return impl_->NameEvent(evt, name);
-}
-
 rtError_t ApiDecorator::ProfilerStart(const uint64_t profConfig, const int32_t numsDev,
     uint32_t * const deviceList, const uint32_t cacheFlag, const uint64_t profSwitchHi)
 {
@@ -1760,6 +1755,16 @@ rtError_t ApiDecorator::GetStreamOverflowSwitch(Stream * const stm, uint32_t * c
     return impl_->GetStreamOverflowSwitch(stm, flags);
 }
 
+rtError_t ApiDecorator::SetStreamPriorityValue(Stream * const stm, const uint32_t streamPriority)
+{
+    return impl_->SetStreamPriorityValue(stm, streamPriority);
+}
+
+rtError_t ApiDecorator::GetStreamPriorityValue(Stream * const stm, uint32_t * const streamPriority)
+{
+    return impl_->GetStreamPriorityValue(stm, streamPriority);
+}
+
 rtError_t ApiDecorator::DvppGroupCreate(DvppGrp **grp, const uint32_t flags)
 {
     return impl_->DvppGroupCreate(grp, flags);
@@ -2473,6 +2478,11 @@ rtError_t ApiDecorator::CacheLastTaskOpInfo(const void * const infoPtr, const si
     return impl_->CacheLastTaskOpInfo(infoPtr, infoSize);
 }
 
+rtError_t ApiDecorator::CacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize)
+{
+    return impl_->CacheLastTaskExtendInfo(extendInfoPtr, infoSize);
+}
+
 rtError_t ApiDecorator::MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle* handle)
 {
     return impl_->MemRetainAllocationHandle(virPtr, handle);
@@ -2516,6 +2526,11 @@ rtError_t ApiDecorator::TaskGetParams(rtTask_t task, rtTaskParams* const params)
 rtError_t ApiDecorator::TaskSetParams(rtTask_t task, rtTaskParams* const params)
 {
     return impl_->TaskSetParams(task, params);
+}
+
+rtError_t ApiDecorator::KernelTaskGetAttribute(rtTask_t task, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t *attrValue)
+{
+    return impl_->KernelTaskGetAttribute(task, attrId, attrValue);
 }
 
 rtError_t ApiDecorator::SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func)

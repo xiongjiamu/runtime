@@ -329,6 +329,7 @@ public:
     virtual rtError_t rtStreamGetCaptureInfo(rtStream_t stm, rtStreamCaptureStatus *const status, rtModel_t *captureMdl);
     virtual rtError_t rtStreamEndCapture(rtStream_t stm, rtModel_t *captureMdl);
     virtual rtError_t rtCacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize);
+    virtual rtError_t rtCacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize);
     virtual rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue);
     virtual rtError_t rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHandle);
 
@@ -350,6 +351,7 @@ public:
     virtual rtError_t rtTaskGetSeqId(rtTask_t task, uint32_t *id);
     virtual rtError_t rtModelTaskGetParams(rtTask_t task, rtTaskParams* params);
     virtual rtError_t rtModelTaskSetParams(rtTask_t task, rtTaskParams* params);
+    virtual rtError_t rtModelKernelTaskGetAttribute(rtTask_t task, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t *attrValue);
     virtual rtError_t rtModelTaskDisable(rtTask_t task);
     virtual rtError_t rtModelUpdate(rtModel_t mdl);
 
@@ -809,6 +811,7 @@ public:
                                                    rtModel_t *captureMdl));
     MOCK_METHOD2(rtStreamEndCapture, rtError_t(rtStream_t stm, rtModel_t *captureMdl));
     MOCK_METHOD2(rtCacheLastTaskOpInfo, rtError_t(const void * const infoPtr, const size_t infoSize));
+    MOCK_METHOD2(rtCacheLastTaskExtendInfo, rtError_t(const char* const extendInfoPtr, const size_t infoSize));
     MOCK_METHOD3(rtFunctionGetAttribute, rtError_t(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue));
     MOCK_METHOD2(rtFunctionGetBinary, rtError_t(const rtFuncHandle funcHandle, rtBinHandle *binHandle));
     MOCK_METHOD1(rtModelDebugDotPrint, rtError_t(rtModel_t mdl));
@@ -828,6 +831,7 @@ public:
     MOCK_METHOD2(rtTaskGetSeqId, rtError_t(rtTask_t task, uint32_t *id));
     MOCK_METHOD2(rtModelTaskGetParams, rtError_t(rtTask_t task, rtTaskParams* params));
     MOCK_METHOD2(rtModelTaskSetParams, rtError_t(rtTask_t task, rtTaskParams* params));
+    MOCK_METHOD3(rtModelKernelTaskGetAttribute, rtError_t(rtTask_t task, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t *attrValue));
     MOCK_METHOD1(rtModelTaskDisable, rtError_t(rtTask_t task));
     MOCK_METHOD1(rtModelUpdate, rtError_t(rtModel_t mdl));
 

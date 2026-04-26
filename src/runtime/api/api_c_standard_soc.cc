@@ -28,6 +28,7 @@
 #include "global_state_manager.hpp"
 #include "platform_manager_v2.h"
 #include "kernel_dfx_info.hpp"
+#include "api_handle_guard.h"
 
 using namespace cce::runtime;
 namespace cce {
@@ -357,31 +358,6 @@ rtError_t rtUnRegKernelLaunchFillFunc(const char* symbol)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtLaunchKernelExByFuncHandle(rtFuncHandle funcHandle, rtLaunchConfig_t* launchConfig,
-    rtLaunchArgsHandle argsHandle, rtStream_t stm)
-{
-    GLOBAL_STATE_WAIT_IF_LOCKED();
-    const Runtime * const rtInstance = Runtime::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
-
-    COND_RETURN_WARN(!IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(),
-        RtOptionalFeatureType::RT_FEATURE_KERNEL_LAUNCH_EX_BY_FUNC_HANDLE),
-        ACL_ERROR_RT_FEATURE_NOT_SUPPORT, "chip type(%d) does not support, return.",
-        static_cast<int32_t>(rtInstance->GetChipType()));
-
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(argsHandle, RT_ERROR_INVALID_VALUE);
-    rtLaunchArgs_t* args = RtPtrToPtr<rtLaunchArgs_t*>(argsHandle);
-    rtArgsEx_t *argsInfo = &(args->argsInfo);
-    const rtError_t ret = apiInstance->LaunchKernelV3(RtPtrToPtr<Kernel *>(funcHandle), argsInfo,
-        static_cast<Stream *>(stm), launchConfig);
-    COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
-    ERROR_RETURN_WITH_EXT_ERRCODE(ret);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
 rtError_t rtsLaunchReduceAsyncTask(const rtReduceInfo_t *reduceInfo, const rtStream_t stm, const void *reserve)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
@@ -612,7 +588,8 @@ rtError_t rtModelGetNodes(rtModel_t mdl, uint32_t * const num)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelGetNodes(static_cast<Model *>(mdl), num);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelGetNodes(realModel, num);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -630,7 +607,8 @@ rtError_t rtModelDebugDotPrint(rtModel_t mdl)
 
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelDebugDotPrint(static_cast<Model *>(mdl));
+    RT_VALIDATE_AND_UNWRAP_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelDebugDotPrint(realModel);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -648,7 +626,8 @@ rtError_t rtModelDebugJsonPrint(rtModel_t mdl, const char* path, uint32_t flags)
 
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelDebugJsonPrint(static_cast<Model *>(mdl), path, flags);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelDebugJsonPrint(realModel, path, flags);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -668,7 +647,8 @@ rtError_t rtStreamAddToModel(rtStream_t stm, rtModel_t captureMdl)
 
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->StreamAddToModel(static_cast<Stream *>(stm), static_cast<Model *>(captureMdl));
+    RT_VALIDATE_AND_UNWRAP_OBJECT(captureMdl, Model, realModel);
+    const rtError_t error = apiInstance->StreamAddToModel(static_cast<Stream *>(stm), realModel);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -678,7 +658,10 @@ rtError_t rtModelUpdate(rtModel_t mdl)
 {
     Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelUpdate(RtPtrToPtr<Model*>(mdl));
+    RT_VALIDATE_AND_UNWRAP_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelUpdate(realModel);
+    COND_RETURN_WITH_NOLOG((error == RT_ERROR_FEATURE_NOT_SUPPORT || error == RT_ERROR_DRV_NOT_SUPPORT),
+        ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -721,6 +704,7 @@ rtError_t rtStreamEndCapture(rtStream_t stm, rtModel_t *captureMdl)
     const rtError_t error = apiInstance->StreamEndCapture(static_cast<Stream *>(stm),
                                                           RtPtrToPtr<Model **>(captureMdl));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    *captureMdl = ExportEmbeddedHandle<rtModel_t>(RtPtrToPtr<Model *>(*captureMdl));
     return ACL_RT_SUCCESS;
 }
 
@@ -743,6 +727,8 @@ rtError_t rtStreamGetCaptureInfo(rtStream_t stm, rtStreamCaptureStatus * const s
     const rtError_t error = apiInstance->StreamGetCaptureInfo(static_cast<Stream *>(stm), status,
                                                               RtPtrToPtr<Model **>(captureMdl));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    StoreOptionalEmbeddedHandle<rtModel_t>(
+        ((captureMdl == nullptr) || (*captureMdl == nullptr)) ? nullptr : RtPtrToPtr<Model *>(*captureMdl), captureMdl);
     return ACL_RT_SUCCESS;
 }
 
@@ -1257,6 +1243,23 @@ rtError_t rtCacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSiz
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtCacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize)
+{
+    const Runtime* const rtInstance = Runtime::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
+    const rtChipType_t chipType = rtInstance->GetChipType();
+    if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH)) {
+        RT_LOG(RT_LOG_WARNING, "Chip type(%d) does not support rtCacheLastTaskExtendInfo api.", chipType);
+        return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
+    }
+    Api* const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t ret = apiInstance->CacheLastTaskExtendInfo(extendInfoPtr, infoSize);
+    ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtEventWorkModeSet(uint8_t mode)
 {
     const Runtime * const rtInstance = Runtime::Instance();
@@ -1438,7 +1441,8 @@ VISIBILITY_DEFAULT
 rtError_t rtModelDestroyRegisterCallback(rtModel_t const mdl, rtCallback_t fn, void *ptr) {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelDestroyRegisterCallback(RtPtrToPtr<Model *>(mdl), fn, ptr);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelDestroyRegisterCallback(realModel, fn, ptr);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1447,7 +1451,8 @@ VISIBILITY_DEFAULT
 rtError_t rtModelDestroyUnregisterCallback(rtModel_t const mdl, rtCallback_t fn) {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelDestroyUnregisterCallback(RtPtrToPtr<Model *>(mdl), fn);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelDestroyUnregisterCallback(realModel, fn);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1489,7 +1494,8 @@ rtError_t rtModelGetStreams(rtModel_t const mdl, rtStream_t *streams, uint32_t *
     
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->ModelGetStreams(static_cast<Model *>(mdl), RtPtrToPtr<Stream **>(streams), numStreams);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->ModelGetStreams(realModel, RtPtrToPtr<Stream **>(streams), numStreams);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }

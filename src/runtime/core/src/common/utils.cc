@@ -9,6 +9,8 @@
  */
 #include <fstream>
 #include <algorithm>
+#include <iomanip>
+#include <sstream>
 #include "base.hpp"
 #include "utils.h"
 
@@ -18,13 +20,13 @@ bool GetConfigIniValueInt32(const std::string &userFileName, const std::string &
 {
     const std::string fileName = RealPath(userFileName);
     if (fileName.empty()) {
-        RT_LOG(RT_LOG_INFO, "file is not exist or can not access, path=[%s]", userFileName.c_str());
+        RT_LOG(RT_LOG_INFO, "file does not exist or cannot be accessed, path=[%s]", userFileName.c_str());
         return false;
     }
 
     std::ifstream ifs(fileName, std::ifstream::in);
     if (!ifs.is_open()) {
-        RT_LOG(RT_LOG_INFO, "file %s is not exist or can not access.", fileName.c_str());
+        RT_LOG(RT_LOG_INFO, "file %s does not exist or cannot be accessed.", fileName.c_str());
         return false;
     }
 
@@ -168,7 +170,7 @@ bool GetConfigIniValueDouble(const std::string &userFileName, const std::string 
 {
     const std::string fileName = RealPath(userFileName);
     if (fileName.empty()) {
-        RT_LOG(RT_LOG_INFO, "file does not exist or can not access, path=[%s]", userFileName.c_str());
+        RT_LOG(RT_LOG_INFO, "file does not exist or cannot be accessed, path=[%s]", userFileName.c_str());
         return false;
     }
 
@@ -226,6 +228,45 @@ uint64_t GetQuickHash(const void *data, const size_t size)
     }
 
     return hash;
+}
+
+std::string EscapeJsonString(const std::string& value)
+{
+    std::ostringstream oss;
+    for (unsigned char ch : value) {
+        switch (ch) {
+            case '\\':
+                oss << "\\\\";
+                break;
+            case '"':
+                oss << "\\\"";
+                break;
+            case '\b':
+                oss << "\\b";
+                break;
+            case '\f':
+                oss << "\\f";
+                break;
+            case '\n':
+                oss << "\\n";
+                break;
+            case '\r':
+                oss << "\\r";
+                break;
+            case '\t':
+                oss << "\\t";
+                break;
+            default:
+                if (ch < 0x20U) {
+                    oss << "\\u" << std::hex << std::setw(4) << std::setfill('0') << static_cast<uint32_t>(ch)
+                        << std::dec << std::setfill(' ');
+                } else {
+                    oss << static_cast<char>(ch);
+                }
+                break;
+        }
+    }
+    return oss.str();
 }
 }
 }

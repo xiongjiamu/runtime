@@ -9,6 +9,8 @@
  */
 
 #include "stream_david.hpp"
+#include "model_execute_task.h"
+#include "model_graph_task.h"
 #include "runtime.hpp"
 #include "thread_local_container.hpp"
 #include "driver.hpp"
@@ -19,7 +21,8 @@
 #include "memory_task.h"
 #include "rdma_task.h"
 #include "reduce_task.h"
-#include "cond_op_task.h"
+#include "cond_op_stream_task.h"
+#include "cond_op_label_task.h"
 #include "debug_task.h"
 #include "stream_task.h"
 #include "davinci_multiple_task.h"
@@ -28,11 +31,10 @@
 #include "dump_task.h"
 #include "barrier_task.h"
 #include "model_maintaince_task.h"
-#include "notify_record_task.h"
+#include "notify_task.h"
 #include "timeout_set_task.h"
 #include "ringbuffer_maintain_task.h"
 #include "model_update_task.h"
-#include "end_graph_task.h"
 #include "model_to_aicpu_task.h"
 #include "maintenance_task.h"
 #include "davinci_kernel_task.h"
@@ -47,30 +49,6 @@
 #include <vector>
 namespace cce {
 namespace runtime {
-rtError_t DavidModelMaintainceTaskInit(TaskInfo * const taskInfo, const MmtType mType,
-    Model *const modelPtr, Stream *const opStreamPtr, const rtModelStreamType_t modelStreamType,
-    const uint32_t firstTaskIndex)
-{
-    ModelMaintainceTaskInfo *modelMaintainceTaskInfo = &(taskInfo->u.modelMaintainceTaskInfo);
-    TaskCommonInfoInit(taskInfo);
-
-    taskInfo->type = TS_TASK_TYPE_MODEL_MAINTAINCE;
-    taskInfo->typeName = "MODEL_MAINTAINCE";
-
-    modelMaintainceTaskInfo->type = mType;
-    modelMaintainceTaskInfo->opStream = opStreamPtr;
-    modelMaintainceTaskInfo->model = modelPtr;
-    modelMaintainceTaskInfo->streamType = modelStreamType;
-    modelMaintainceTaskInfo->firstTaskId = firstTaskIndex;
-    modelMaintainceTaskInfo->execTimesSvmOffset = 0x0U;
-
-    if (mType == MMT_STREAM_ADD) {
-        uint16_t * const execTimesSvm = modelMaintainceTaskInfo->opStream->GetExecutedTimesSvm();
-        modelMaintainceTaskInfo->execTimesSvmOffset =
-            RtPtrToValue<uint16_t *>(execTimesSvm);
-    }
-    return RT_ERROR_NONE;
-}
 
 #if F_DESC("SetResultAdapt")
 static void SetStarsResultCommonForDavid(TaskInfo *taskInfo, const rtLogicCqReport_t &logicCq)
@@ -326,7 +304,7 @@ static void DavidRegDoCompleteSuccFunc(const std::vector<rtChipType_t> &chipType
         doCompleteSuccFunc[TS_TASK_TYPE_KERNEL_AICORE] = &DoCompleteSuccessForDavinciTask;
         doCompleteSuccFunc[TS_TASK_TYPE_KERNEL_AICPU] = &DoCompleteSuccessForDavinciTask;
         
-        doCompleteSuccFunc[TS_TASK_TYPE_MEMCPY] = &DoCompleteSuccessForMemcpyAsyncTask;
+        doCompleteSuccFunc[TS_TASK_TYPE_MEMCPY] = &StarsV2DoCompleteSuccessForMemcpyAsyncTask;
         
         doCompleteSuccFunc[TS_TASK_TYPE_EVENT_RECORD] = &DoCompleteSuccessForEventRecordTask;
         doCompleteSuccFunc[TS_TASK_TYPE_STREAM_WAIT_EVENT] = &DoCompleteSuccessForEventWaitTask;
@@ -362,7 +340,7 @@ static void DavidRegTaskUnInitFunc(const std::vector<rtChipType_t> &chipTypes)
         taskUnInitFunc[TS_TASK_TYPE_KERNEL_AIVEC] = &DavinciTaskUnInit;
         taskUnInitFunc[TS_TASK_TYPE_KERNEL_AICPU] = &DavinciTaskUnInit;
         taskUnInitFunc[TS_TASK_TYPE_MULTIPLE_TASK] = &DavinciMultipleTaskUnInit;
-        taskUnInitFunc[TS_TASK_TYPE_MEMCPY] = &MemcpyAsyncTaskUnInit;
+        taskUnInitFunc[TS_TASK_TYPE_MEMCPY] = &StarsV2MemcpyAsyncTaskUnInit;
         taskUnInitFunc[TS_TASK_TYPE_EVENT_RECORD] = &EventRecordTaskUnInit;
         taskUnInitFunc[TS_TASK_TYPE_EVENT_RESET] = &EventResetTaskUnInit;
         taskUnInitFunc[TS_TASK_TYPE_DAVID_EVENT_RECORD] = &DavidEventRecordTaskUnInit;

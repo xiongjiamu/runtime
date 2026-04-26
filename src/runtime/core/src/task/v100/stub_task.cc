@@ -12,7 +12,7 @@
 #include "task.hpp"
 #include "profiler.hpp"
 #include "stream_factory.hpp"
-#include "notify_record_task.h"
+#include "task_info_v100.h"
 
 namespace cce {
 namespace runtime {
@@ -198,6 +198,8 @@ uint32_t GetProfTaskId(const TaskInfo * const taskInfo)
 {
     return GetFlipTaskId(static_cast<uint32_t>(taskInfo->id), taskInfo->flipNum);
 }
+
+uint32_t GetTaskId(const TaskInfo* const taskInfo) { return taskInfo->id; }
 
 void RecycleThreadDoForStarsV2(Device *deviceInfo)
 {

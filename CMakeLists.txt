@@ -81,7 +81,6 @@ if(ENABLE_DEVICE)
     # 对于libc_sec，只有makefile，需要传递编译器路径
     set(CMAKE_CXX_COMPILER_ "${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-g++")
     set(CMAKE_C_COMPILER_ "${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-gcc")
-    set(CMAKE_C_AR "${TOOLCHAIN_DIR}/bin/aarch64-target-linux-gnu-ar")
     ExternalProject_Add(device
         SOURCE_DIR ${RUNTIME_DIR}/cmake/device
         BINARY_DIR ${CMAKE_BINARY_DIR}/device_build
@@ -92,7 +91,6 @@ if(ENABLE_DEVICE)
             -DCMAKE_INSTALL_PREFIX=${CMAKE_BINARY_DIR}/device_install
             -DCMAKE_TOOLCHAIN_FILE=${RUNTIME_DIR}/cmake/aarch64-hcc-toolchain.cmake
             -DCANN_3RD_LIB_PATH=${CANN_3RD_LIB_PATH}
-            -DCMAKE_C_AR=${CMAKE_C_AR}
             -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER_}
             -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER_}
             -DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}
@@ -112,25 +110,6 @@ if(ENABLE_DEVICE)
     )
 endif()
 
-if (TOPLEVEL_PROJECT AND NOT ENABLE_COV AND NOT ENABLE_UT)
-    include(${RUNTIME_DIR}/cmake/makeself-fetch.cmake)
-    # ============= CPack =============
-    # acl-compat do not need pack
-    set(CPACK_PACKAGE_NAME "${PROJECT_NAME}")
-    set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
-    set(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-${CMAKE_SYSTEM_NAME}")
-
-    set(CPACK_CMAKE_SOURCE_DIR "${CMAKE_SOURCE_DIR}")
-    set(CPACK_CMAKE_BINARY_DIR "${CMAKE_BINARY_DIR}")
-    set(CPACK_CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
-    set(CPACK_CMAKE_CURRENT_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
-    set(CPACK_ENABLE_DEVICE "${ENABLE_DEVICE}")
-    set(CPACK_GENERATOR External)
-    set(CPACK_EXTERNAL_PACKAGE_SCRIPT "${CMAKE_SOURCE_DIR}/cmake/makeself.cmake")
-    set(CPACK_EXTERNAL_ENABLE_STAGING true)
-    set(CPACK_PACKAGE_DIRECTORY "${CMAKE_BINARY_DIR}")
-    set(CPACK_MAKESELF_PATH "${MAKESELF_PATH}")
-    set(CPACK_PACKAGE_PARAM_NAME "runtime")
-    set(CPACK_BUILD_MODE "RUN_COPY")
-    include(CPack)
+if (NOT ENABLE_COV AND NOT ENABLE_UT)
+    set_cann_cpack_config(npu-runtime ENABLE_DEVICE ${ENABLE_DEVICE} SHARE_INFO_NAME runtime)
 endif()

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
@@ -27,8 +27,12 @@
 #include "stub_task.hpp"
 #include "task_info.h"
 #include "utils.h"
+#include "model_maintaince_task.h"
+#include "model_execute_task.h"
+#include "model_to_aicpu_task.h"
 #include "memory_task.h"
 #include "ctrl_sq.hpp"
+#include "inner_thread_local.hpp"
 
 namespace cce {
 namespace runtime {
@@ -180,6 +184,7 @@ rtError_t Model::Setup(Context * const contextIn)
             return error;
         }
     }
+    InitEmbeddedInnerHandle<Model>(this);
     return error;
 }
 
@@ -812,7 +817,7 @@ rtError_t Model::LoadComplete()
 
 rtError_t Model::SendAicpuModelLoadMsg(Stream *stream) const
 {
-    RT_LOG(RT_LOG_DEBUG, "packet model info for aicpu engine, model_id=%u, stream_id=%d.",  Id_(), stream->Id_());
+    RT_LOG(RT_LOG_DEBUG, "packet model info for aicpu engine, model_id=%u, stream_id=%d.", Id_(), stream->Id_());
     TaskInfo submitTask = {};
     rtError_t errorReason;
     TaskInfo *aicpuTask = stream->AllocTask(&submitTask, TS_TASK_TYPE_MODEL_TO_AICPU, errorReason);
@@ -2081,5 +2086,48 @@ rtError_t Model::ModelDestroyCallback()
     }
     return RT_ERROR_NONE;
 }
+
+rtError_t Model::CacheLastTaskExtendInfo(const Stream* const stm, const char* infoPtr, const size_t infoSize)
+{
+    const uint32_t taskId = InnerThreadLocalContainer::GetLastTaskId();
+
+    const std::lock_guard<std::mutex> lock(extendInfosMutex_);
+    this->extendInfos_[stm->Id_()][taskId].assign(infoPtr, infoSize);
+
+    return RT_ERROR_NONE;
 }
+
+rtError_t Model::GetTaskExtendInfo(int32_t streamId, uint32_t taskId, std::string& info) const
+{
+    const std::lock_guard<std::mutex> lock(extendInfosMutex_);
+    auto itStream = this->extendInfos_.find(streamId);
+    if (itStream == this->extendInfos_.end()) {
+        RT_LOG(RT_LOG_DEBUG, "Task extend info stream not found, stream_id=%d, task_id=%u.", streamId, taskId);
+        info.clear();
+        return RT_ERROR_NOT_FOUND;
+    }
+
+    auto itTask = itStream->second.find(taskId);
+    if (itTask == itStream->second.end()) {
+        RT_LOG(RT_LOG_DEBUG, "Task extend info task not found, stream_id=%d, task_id=%u.", streamId, taskId);
+        info.clear();
+        return RT_ERROR_NOT_FOUND;
+    }
+
+    info = itTask->second;
+    return RT_ERROR_NONE;
 }
+
+void Model::ClearTaskExtendInfo(const int32_t streamId, const uint32_t taskId)
+{
+    const std::lock_guard<std::mutex> lock(extendInfosMutex_);
+    auto itStream = this->extendInfos_.find(streamId);
+    if (itStream != this->extendInfos_.end()) {
+        (void)itStream->second.erase(taskId);
+        if (itStream->second.empty()) {
+            (void)this->extendInfos_.erase(itStream);
+        }
+    }
+}
+} // namespace runtime
+} // namespace cce

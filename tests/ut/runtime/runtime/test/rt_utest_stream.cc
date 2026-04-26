@@ -18,6 +18,7 @@
 #define protected public
 #include "engine.hpp"
 #include "event.hpp"
+#include "rt_unwrap.h"
 #include "task_res.hpp"
 #include "ctrl_stream.hpp"
 #include "coprocessor_stream.hpp"
@@ -530,12 +531,12 @@ TEST_F(StreamTest, stream_sync_fail)
     stream_var->SetNeedSyncFlag(false);
     EXPECT_EQ(stream_var->GetNeedSyncFlag(), false);
 
-    stream_var->SetModel((Model*)model);
+    stream_var->SetModel(rt_ut::UnwrapOrNull<Model>(model));
 
     stream_var->Synchronize();
 
     //Model model;
-    ((Model *)model)->UnbindStream(NULL , false);
+    rt_ut::UnwrapOrNull<Model>(model)->UnbindStream(NULL , false);
 
     error = rtModelDestroy(model);
     error = rtEventDestroy(event);
@@ -650,7 +651,7 @@ TEST_F(StreamTest, stream_tearDown_fail)
 
     MOCKER_CPP_VIRTUAL(ctxPtr->device_, &Device::GetDevRunningState).stubs().then(returnValue(1));
     error = rtStreamDestroy(stream);
-    std::cout<<"stream destory success."<<std::endl;    
+    std::cout<<"stream destroy success."<<std::endl;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 
@@ -2468,6 +2469,10 @@ TEST_F(StreamTest, stream_get_attribute1)
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     int32_t version = device->GetTschVersion();
     device->SetTschVersion(TS_VERSION_SET_STREAM_MODE);
+
+    MOCKER_CPP_VIRTUAL(device, &Device::CheckFeatureSupport)
+    .stubs()
+    .will(returnValue(true));
  
     Stream *stream = nullptr;
     error = rtsStreamGetAttribute(stream, RT_STREAM_ATTR_MAX, nullptr);
@@ -2500,6 +2505,14 @@ TEST_F(StreamTest, stream_get_attribute1)
     stmModeRet = {0};
     error = rtsStreamGetAttribute(stm, RT_STREAM_ATTR_USER_CUSTOM_TAG, &stmModeRet);
     EXPECT_EQ(stmModeRet.userCustomTag, 0);
+
+    setvalue = {0};
+    setvalue.streamPriority = 2; // 修改流优先级的值
+    error = rtsStreamSetAttribute(stm, RT_STREAM_ATTR_PRIORITY, &setvalue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    stmModeRet = {0};
+    error = rtsStreamGetAttribute(stm, RT_STREAM_ATTR_PRIORITY, &stmModeRet);
+    EXPECT_EQ(stmModeRet.streamPriority, 0);
  
     error = rtStreamDestroy(stm);
     device->SetTschVersion(version);

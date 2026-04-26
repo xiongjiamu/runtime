@@ -77,6 +77,10 @@ extern "C" {
 #define ACL_HOST_REG_READONLY 0x8UL    // Register as read-only memory
 #define ACL_HOST_REG_PINNED   0x10000000UL  // Pin memory to prevent swapping
 
+// flags for aclmdlRIDebugJsonPrint
+#define ACL_MDLRI_DEBUG_JSON_PRINT_SUMMARY 0x0UL
+#define ACL_MDLRI_DEBUG_JSON_PRINT_VERBOSE 0x1UL
+
 #define ACL_RT_MAX_RECORD_PA_NUM_PER_DEV 20U
 
 #define ACL_IPC_EVENT_HANDLE_SIZE 64U
@@ -825,6 +829,7 @@ typedef int32_t (*aclrtDeviceTaskAbortCallback)(int32_t deviceId, aclrtDeviceTas
 typedef enum {
     ACL_FUNC_ATTR_KERNEL_TYPE = 1,
     ACL_FUNC_ATTR_KERNEL_RATIO = 2,
+    ACL_FUNC_ATTR_KERNEL_SCHED_MODE = 3,
 } aclrtFuncAttribute;
 
 typedef enum {
@@ -1308,7 +1313,7 @@ ACL_FUNC_VISIBILITY aclError aclrtDestroyContext(aclrtContext context);
  * set the thread's Context, the last one prevails.
  *
  * @par Restriction
- * @li If the cevice corresponding to the context set for the thread
+ * @li If the device corresponding to the context set for the thread
  * has been reset, you cannot set the context as the context of the thread,
  * otherwise a business exception will result.
  * @li It is recommended to use the context created in a thread.
@@ -1934,7 +1939,7 @@ ACL_FUNC_VISIBILITY aclError aclrtHostRegisterV2(void *ptr, uint64_t size, uint3
 
 /**
  * @ingroup AscendCL
- * @brief return device pointer of mapped host memory registered by aclrtHostRegisterV2
+ * @brief return device pointer of mapped host memory registered by aclrtHostRegister or aclrtHostRegisterV2
  *
  * @param pHost [IN]      requested host pointer mapping
  * @param pDevice [OUT]   return device pointer for mapped memory
@@ -3025,7 +3030,7 @@ ACL_FUNC_VISIBILITY aclError aclrtBinaryGetFunction(const aclrtBinHandle binHand
  * @ingroup AscendCL
  * @brief Kernel Launch to device
  * @param [in] funcHandle  function handle
- * @param [in] numBlocks  block dimentions
+ * @param [in] numBlocks  block dimensions
  * @param [in] argsData  args data
  * @param [in] argsSize  args size
  * @param [in] stream   stream handle
@@ -3447,6 +3452,19 @@ ACL_FUNC_VISIBILITY aclError aclmdlRITaskSetParams(aclmdlRITask task, aclmdlRITa
 
 /**
  * @ingroup AscendCL
+ * @brief Get kernel task launch config info
+ * @details Get the launch config info for the specified kernel task
+ * @note  This API only supports AclGraph 
+ * @param task [in] task handle
+ * @param attrId [in] the id for config info
+ * @param attrValue [out] Output config value corresponding to the attrId
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRIKernelTaskGetAttribute(aclmdlRITask task, aclrtLaunchKernelAttrId attrId, aclrtLaunchKernelAttrValue *attrValue);
+
+/**
+ * @ingroup AscendCL
  * @brief update model
  * @param modelRI [in] model runtime instance
  * @retval ACL_SUCCESS The function is successfully executed.
@@ -3614,8 +3632,8 @@ ACL_FUNC_VISIBILITY aclError aclrtGetEventId(aclrtEvent event, uint32_t *eventId
 
 /**
  * @ingroup AscendCL
- * @brief get avaliable event count
- * @param [out] eventCount  avaliable event count
+ * @brief get available event count
+ * @param [out] eventCount  available event count
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
@@ -3860,7 +3878,7 @@ ACL_FUNC_VISIBILITY aclError aclrtCreateLabelList(aclrtLabel *labels, size_t num
 
 /**
  * @ingroup AscendCL
- * @brief destory label list
+ * @brief destroy label list
  * @param labelList [in]  label list to destroy
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
@@ -4364,7 +4382,7 @@ ACL_FUNC_VISIBILITY aclError aclmdlRIDebugPrint(aclmdlRI modelRI);
  * @brief print model information
  * @param modelRI [IN] model runtime instance
  * @param path [IN] json file path
- * @param flags [IN] reserve
+ * @param flags [IN] flags for print mode
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
@@ -4764,7 +4782,7 @@ ACL_FUNC_VISIBILITY aclError aclrtProfTrace(void *userdata, int32_t length, aclr
  * @ingroup AscendCL
  * @brief Kernel Launch to device
  * @param [in] funcHandle  function handle
- * @param [in] numBlocks  block dimentions
+ * @param [in] numBlocks  block dimensions
  * @param [in] argsData  args data
  * @param [in] argsSize  args size
  * @param [in] cfg  configuration information
@@ -4781,7 +4799,7 @@ ACL_FUNC_VISIBILITY aclError aclrtLaunchKernelV2(aclrtFuncHandle funcHandle, uin
  * @ingroup AscendCL
  * @brief Launch kernel with host args
  * @param [in] funcHandle  function handle
- * @param [in] numBlocks  block dimentions
+ * @param [in] numBlocks  block dimensions
  * @param [in] stream  stream handle
  * @param [in] cfg  configuration information
  * @param [in] hostArgs  host args data
@@ -5202,6 +5220,20 @@ ACL_FUNC_VISIBILITY aclError aclrtCacheLastTaskOpInfo(const void * const infoPtr
 
 /**
  * @ingroup AscendCL
+ * @brief cache extended info for the last task for debugging
+ *
+ * @param [in]  extendInfoPtr  pointer to the extended task information buffer
+ * @param [in]  infoSize       size of the buffer
+ *
+ * @note At most 4096 bytes are cached. If infoSize is greater than 4096, only the first 4096 bytes are used.
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure.
+ */
+ACL_FUNC_VISIBILITY aclError aclrtCacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize);
+
+/**
+ * @ingroup AscendCL
  * @brief get function attribute by attribute type.
  *
  * @param [in]  funcHandle function handle
@@ -5356,4 +5388,3 @@ ACL_FUNC_VISIBILITY aclError aclrtMemManagedPrefetchBatchAsync(const void** ptrs
 #endif
 
 #endif // INC_EXTERNAL_ACL_ACL_RT_H_
-

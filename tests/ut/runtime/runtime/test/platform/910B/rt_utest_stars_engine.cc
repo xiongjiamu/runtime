@@ -22,6 +22,7 @@
 #include "event.hpp"
 #include "logger.hpp"
 #include "raw_device.hpp"
+#include "profiling_task.h"
 #undef private
 #undef protected
 #include "scheduler.hpp"
@@ -39,6 +40,7 @@
 #include "task_execute_time.h"
 #include "model.hpp"
 #include "stub_task.hpp"
+#include "model_execute_task.h"
 
 using namespace testing;
 using namespace cce::runtime;

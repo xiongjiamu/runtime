@@ -2,6 +2,7 @@
 
 ## 🔥Latest News
 
+- [2026/4] 支持Ascend 950PR/Ascend 950DT芯片。持续增强AclGraph功能，优化文档结构，提升开发者体验。
 - [2025/12] runtime项目首次上线。
 
 ## 概述
@@ -64,7 +65,7 @@
 
     本项目源码编译用到的依赖如下，请注意版本要求。
 
-    - python >= 3.7.0
+    - python >= 3.7.0 (python 3.7 python3.8官方已经EOL，CANN将于2027年3月停止支持，请升级到>= 3.9.0版本)
     - pip3
     - gcc >= 7.3.0, <= 13
     - cmake >= 3.16.0
@@ -99,8 +100,8 @@
 #### 环境准备
 
 1. **安装CANN toolkit包**
-
-    单击[下载链接](https://ascend.devcloud.huaweicloud.com/artifactory/cann-run/software/)，根据实际环境架构和[release仓库](https://gitcode.com/cann/release-management)中的版本说明，获取对应的`Ascend-cann-toolkit_${cann_version}_linux-${arch}.run`包。
+    
+    ***注意！*** 请根据实际环境架构和[release仓库](https://gitcode.com/cann/release-management)中的版本配套说明，获取对应的`Ascend-cann-toolkit_${cann_version}_linux-${arch}.run`包，否则可能存在版本不匹配的风险。[下载链接](https://ascend.devcloud.huaweicloud.com/artifactory/cann-run/software/)
 
     ```bash
     # 确保安装包具有可执行权限
@@ -157,7 +158,7 @@ Runtime在编译时，依赖的第三方开源软件列表如下：
 | openssl | 3.0.9 | [openssl-openssl-3.0.9.tar.gz](https://gitcode.com/cann-src-third-party/openssl/releases/download/openssl-3.0.9/openssl-openssl-3.0.9.tar.gz) |
 | protobuf | 25.1 | [protobuf-25.1.tar.gz](https://gitcode.com/cann-src-third-party/protobuf/releases/download/v25.1/protobuf-25.1.tar.gz) |
 | makeself | 2.5.0 | [makeself-release-2.5.0-patch1.tar.gz](https://gitcode.com/cann-src-third-party/makeself/releases/download/release-2.5.0-patch1.0/makeself-release-2.5.0-patch1.tar.gz) |
-| cann-cmake | master-001 | [cmake-master-001.tar.gz](https://cann-3rd.obs.cn-north-4.myhuaweicloud.com/cmake/cmake-master-001.tar.gz) |
+| cann-cmake | master-002 | [cmake-master-002.tar.gz](https://cann-3rd.obs.cn-north-4.myhuaweicloud.com/cmake/cmake-master-002.tar.gz) |
 
 > [!NOTE]注意
 > 如果您从其他地址下载，请确保版本号一致。

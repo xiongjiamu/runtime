@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "../../rt_utest_api.hpp"
+#include "profiling_task.h"
 #include "../../data/elf.h"
 #include "../../rt_utest_config_define.hpp"
 
@@ -479,6 +480,9 @@ TEST_F(ApiTest, TEST_MODEL_LOAD_COMPLETE_SINK)
     error = rtModelUnbindStream(model, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
+    error = rtModelDestroy(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
@@ -503,6 +507,12 @@ TEST_F(ApiTest, TEST_MODEL_LOAD_COMPLETE_MODEL_MORE_THEN_1)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelLoadComplete(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtModelDestroy(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtModelDestroy(model2);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
@@ -531,6 +541,9 @@ TEST_F(ApiTest, TEST_MODEL_LOAD_COMPLETE_FAIL)
     error = rtModelUnbindStream(model, stream);
     EXPECT_NE(error, RT_ERROR_NONE); // synchonize fail
 
+    error = rtModelDestroy(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
     error = rtStreamDestroy(stream);
     EXPECT_NE(error, RT_ERROR_NONE); // stream bind err
 
@@ -557,6 +570,9 @@ TEST_F(ApiTest, TEST_MODEL_LOAD_COMPLETE)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelUnbindStream(model, stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamDestroy(stream);
@@ -2319,7 +2335,7 @@ TEST_F(ApiTest, label_api)
     error = rtLabelCreateV2(&label, model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    ((Label *)label)->SetLabelDevAddr(NULL);
+    rt_ut::UnwrapOrNull<Label>(label)->SetLabelDevAddr(NULL);
 
     error = rtLabelSet(label, stream);
     EXPECT_NE(error, RT_ERROR_NONE);
@@ -2328,6 +2344,9 @@ TEST_F(ApiTest, label_api)
     EXPECT_NE(error, RT_ERROR_NONE);
 
     error = rtLabelDestroy(label);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamDestroy(stream);
@@ -3793,6 +3812,9 @@ TEST_F(ApiTest, label_create_error)
     error = rtLabelCreateV2(&label, NULL);
     EXPECT_NE(error, RT_ERROR_NONE);
 
+    error = rtLabelDestroy(label);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
     GlobalMockObject::verify();
     delete apiImpl;
 }
@@ -3816,17 +3838,18 @@ TEST_F(ApiTest, label_destroy_error)
         .stubs()
         .will(returnValue(RT_ERROR_INVALID_VALUE));
 
-    error = api.LabelDestroy((Label*)label);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    error = rtLabelDestroy(label);
+    error = api.LabelDestroy(rt_ut::UnwrapOrNull<Label>(label));
     EXPECT_NE(error, RT_ERROR_NONE);
 
     GlobalMockObject::verify();
-    delete apiImpl;
 
     error = rtLabelDestroy(label);
     EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtModelDestroy(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    delete apiImpl;
 }
 
 
@@ -4831,7 +4854,7 @@ TEST_F(ApiTest, rtsLabelSwitchByIndex)
  
     error = rtLabelGotoEx(label[2], stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileDecorator_->LabelGotoEx((Label *)label[2], (Stream *)stream[0]);
+    error = profiler->apiProfileDecorator_->LabelGotoEx(rt_ut::UnwrapOrNull<Label>(label[2]), (Stream *)stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
  
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream[0]);
@@ -4881,13 +4904,6 @@ TEST_F(ApiTest, rtSetProfDirEx)
 {
     rtError_t error = rtSetProfDirEx(nullptr, nullptr, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-}
- 
-TEST_F(ApiTest, rtSetMsprofReporterCallback)
-{
-    rtError_t ret;
-    ret = rtSetMsprofReporterCallback(msprofreportcallback);
-    EXPECT_EQ(ret, ACL_RT_SUCCESS);
 }
  
 TEST_F(ApiTest, rtSetDeviceSatMode)
@@ -5013,11 +5029,12 @@ TEST_F(ApiTest, rtLabelSwitchByIndex)
     const uint32_t labelMax = 2;
     const uint32_t labelMemSize = sizeof(rtLabelDevInfo) * labelMax;
     memUnit labelPtr;
-    error = rtMalloc((void **)&labelPtr.devAddr, ptrMemSize, RT_MEMORY_DEFAULT, DEFAULT_MODULEID);
+    error = rtMalloc((void **)&labelPtr.devAddr, labelMemSize, RT_MEMORY_DEFAULT, DEFAULT_MODULEID);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtLabelListCpy(&labelInfo[0], labelMax, (void *)labelPtr.devAddr, labelMemSize);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileDecorator_->LabelListCpy((Label **)&labelInfo[0], labelMax, (void *)labelPtr.devAddr,
+    Label *realLabelInfo[2] = {rt_ut::UnwrapOrNull<Label>(labelInfo[0]), rt_ut::UnwrapOrNull<Label>(labelInfo[1])};
+    error = profiler->apiProfileDecorator_->LabelListCpy(realLabelInfo, labelMax, (void *)labelPtr.devAddr,
                                                          labelMemSize);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtLabelSwitchByIndex((void *)memPtr.devAddr, labelMax, (void *)labelPtr.devAddr, stream[0]);
@@ -5027,7 +5044,7 @@ TEST_F(ApiTest, rtLabelSwitchByIndex)
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtLabelGotoEx(label[2], stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileDecorator_->LabelGotoEx((Label *)label[2], (Stream *)stream[0]);
+    error = profiler->apiProfileDecorator_->LabelGotoEx(rt_ut::UnwrapOrNull<Label>(label[2]), (Stream *)stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
  
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream[0]);
@@ -6153,6 +6170,10 @@ TEST_F(ApiTest, rtLabelCreateEx)
     EXPECT_EQ(error, RT_ERROR_NONE);
     Stream *stream_var = static_cast<Stream *>(stream);
     stream_var->pendingNum_.Set(0);
+
+    error = rtModelDestroy(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
@@ -6721,57 +6742,6 @@ TEST_F(ApiTest, rtMultipleTaskInfoLaunchCtrl_dvppTask)
     rtFree(devPtr);
 }
  
-TEST_F(ApiTest, rtMultipleTaskInfoLaunchWithFlagCtrl_dvppTask_RuntimeFreeCmdList)
-{
-    rtTaskDesc_t taskDesc;
-    rtMultipleTaskInfo_t multipleTaskInfo = {0};
-    multipleTaskInfo.taskNum = 1;
-    multipleTaskInfo.taskDesc = &taskDesc;
-    memset(multipleTaskInfo.taskDesc, 0, sizeof(rtTaskDesc_t));
- 
-    void *devPtr;
-    auto ret = rtMalloc(&devPtr, 16, RT_MEMORY_HBM, DEFAULT_MODULEID);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    multipleTaskInfo.taskDesc[0].type = RT_MULTIPLE_TASK_TYPE_DVPP;
-    multipleTaskInfo.taskDesc[0].u.dvppTaskDesc.sqe.sqeHeader.type = 14;  // RT_STARS_SQE_TYPE_JPEGD;
-    multipleTaskInfo.taskDesc[0].u.dvppTaskDesc.aicpuTaskPos = 1 + 3;     // for dvpp rr, add 3 write value
- 
-    std::vector<uintptr_t> input;
-    input.push_back(reinterpret_cast<uintptr_t>(&multipleTaskInfo));
-    input.push_back(reinterpret_cast<uintptr_t>(stream_));
-    uint32_t flag = 0x0U;
-    input.push_back(static_cast<uintptr_t>(flag));
-    ret = rtGeneralCtrl(input.data(), input.size(), RT_GNL_CTRL_TYPE_MULTIPLE_TSK_FLAG);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
- 
-    ret = rtFree(devPtr);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-}
- 
-TEST_F(ApiTest, rtMultipleTaskInfoLaunchWithFlagCtrl_dvppTask_RuntimeNotFreeCmdList)
-{
-    rtTaskDesc_t taskDesc;
-    rtMultipleTaskInfo_t multipleTaskInfo = {0};
-    multipleTaskInfo.taskNum = 1;
-    multipleTaskInfo.taskDesc = &taskDesc;
-    memset(multipleTaskInfo.taskDesc, 0, sizeof(rtTaskDesc_t));
- 
-    void *devPtr;
-    rtMalloc(&devPtr, 16, RT_MEMORY_HBM, DEFAULT_MODULEID);
-    multipleTaskInfo.taskDesc[0].type = RT_MULTIPLE_TASK_TYPE_DVPP;
-    multipleTaskInfo.taskDesc[0].u.dvppTaskDesc.sqe.sqeHeader.type = 14;  // RT_STARS_SQE_TYPE_JPEGD;
-    multipleTaskInfo.taskDesc[0].u.dvppTaskDesc.aicpuTaskPos = 1 + 3;     // for dvpp rr, add 3 write value
- 
-    std::vector<uintptr_t> input;
-    input.push_back(reinterpret_cast<uintptr_t>(&multipleTaskInfo));
-    input.push_back(reinterpret_cast<uintptr_t>(stream_));
-    uint32_t flag = 0x40U;
-    input.push_back(static_cast<uintptr_t>(flag));
-    int32_t ret = rtGeneralCtrl(input.data(), input.size(), RT_GNL_CTRL_TYPE_MULTIPLE_TSK_FLAG);
-    rtFree(devPtr);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-}
- 
 TEST_F(ApiTest, rtMultipleTaskInfoLaunchCtrl_InvalidTask)
 {
     rtTaskDesc_t taskDesc;
@@ -6784,21 +6754,6 @@ TEST_F(ApiTest, rtMultipleTaskInfoLaunchCtrl_InvalidTask)
     input.push_back(reinterpret_cast<uintptr_t>(&multipleTaskInfo));
     input.push_back(reinterpret_cast<uintptr_t>(stream_));
     auto ret = rtGeneralCtrl(input.data(), input.size(), RT_GNL_CTRL_TYPE_MULTIPLE_TSK);
-    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
-}
- 
-TEST_F(ApiTest, rtMultipleTaskInfoLaunchWithFlagCtrl_InvalidTask)
-{
-    rtTaskDesc_t taskDesc;
-    rtMultipleTaskInfo_t multipleTaskInfo = {0};
-    multipleTaskInfo.taskNum = 1;
-    multipleTaskInfo.taskDesc = &taskDesc;
-    memset(multipleTaskInfo.taskDesc, 0, sizeof(rtTaskDesc_t));
-    multipleTaskInfo.taskDesc[0].type = RT_MULTIPLE_TASK_TYPE_MAX;
-    std::vector<uintptr_t> input;
-    input.push_back(reinterpret_cast<uintptr_t>(&multipleTaskInfo));
-    input.push_back(reinterpret_cast<uintptr_t>(stream_));
-    auto ret = rtGeneralCtrl(input.data(), input.size(), RT_GNL_CTRL_TYPE_MULTIPLE_TSK_FLAG);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
 }
  

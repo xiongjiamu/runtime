@@ -1730,10 +1730,11 @@ TEST_F(DeviceTest, AddAddrBinHandleTableTest)
     RawDevice dev(0);
     dev.Init();
     dev.AddAddrBinHandleMapTable(0, (void *)0x10);
-    auto ret = dev.LookupBinHandleByAddr(1);
+    auto ret = dev.LookupBinHandleByAddr(0);
     EXPECT_EQ(ret, nullptr);
-    ret = dev.LookupBinHandleByAddr(0);
-    EXPECT_EQ(ret, (void *)0x10);
+    dev.AddAddrBinHandleMapTable(1, (void *)0x20);
+    ret = dev.LookupBinHandleByAddr(1);
+    EXPECT_EQ(ret, (void *)0x20);
 }
 
 uint32_t g_printType = 0;
@@ -2271,6 +2272,15 @@ TEST_F(DeviceTest, SqAddrPoolAllocFree)
     EXPECT_NE(ret, RT_ERROR_NONE);
 
     ret = sqAddrMemoryManage->FreeSqAddr(reinterpret_cast<uint64_t *>(static_cast<uintptr_t>(0x1234)), 11U);
+    EXPECT_NE(ret, RT_ERROR_NONE);
+
+    uint64_t addr = 0x1234ULL;
+    sqAddr = &addr;
+    BufferAllocator sqAddrAlloc(sizeof(uint32_t), 0, 100);
+    MOCKER_CPP(&SqAddrMemoryOrder::FindSqMemPoolByMemOrderType)
+        .stubs()
+        .will(returnValue(&sqAddrAlloc));
+    ret = sqAddrMemoryManage->FreeSqAddr(sqAddr, SQ_ADDR_MEM_ORDER_TYPE_32K);
     EXPECT_NE(ret, RT_ERROR_NONE);
 
     delete device;

@@ -41,6 +41,12 @@ enum rtEventState_t {
     RECORDED,
 };
 
+enum EventOwner : uint8_t {
+    EVENT_UNKNOWN,
+    EVENT_USER,
+    EVENT_INNER,
+};
+
 struct RecordTaskInfo {
     int32_t streamId;
     uint32_t taskId;
@@ -97,16 +103,6 @@ public:
     rtError_t CaptureResetProcess(Stream * const stm);
     virtual bool IsEventInModel();
     // simple tools for access private.
-    void SetName(const char_t *name)
-    {
-        if (name != nullptr) {
-            (void)name_.assign(name);
-        }
-    }
-    const char_t *Name_() const
-    {
-        return name_.c_str();
-    }
     uint64_t Timeline_() const {
         return timeline_;
     }
@@ -160,6 +156,14 @@ public:
     void SetRecord(bool flag)
     {
         return hasRecord_.Set(flag);
+    }
+    void SetEventOwner(EventOwner owner)
+    {
+        eventOwner_ = owner;
+    }
+    EventOwner EventOwner_() const
+    {
+        return eventOwner_;
     }
     bool HasReset() const
     {
@@ -278,7 +282,6 @@ private:
     bool             isIdAllocFromDrv_;
     Atomic<bool>     isSync_;
     Atomic<bool>     hasRecord_;
-    std::string      name_;
     Atomic<bool>     hasReset_;
     bool             isDestroySync_;
     Event            *captureEvent_{nullptr};   // only for single-operator event
@@ -289,6 +292,7 @@ private:
     std::mutex waitStmMutex_;
     std::unordered_map<int32_t, uint32_t> idMap_;
     std::unordered_map<uint32_t, Notifier *> notifierMap_;
+    EventOwner eventOwner_{EventOwner::EVENT_UNKNOWN};
 };
 }
 }
