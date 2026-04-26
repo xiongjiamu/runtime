@@ -221,21 +221,57 @@ void FILETransport::AddHashData(const std::string& input) const{
 }
 
 /**
- * @brief remove str2id info header mark
- * @param [in] data string
+ * @brief decode raw MsprofAdditionalInfo[N] stream into a continuous ASCII payload.
+ *        Each struct's data[] is taken up to dataLen bytes (skipping the 24B binary
+ *        header and the NUL padding tail). startByte specifies the absolute offset in
+ *        raw to start from, used to skip the header mark inside the first struct.
+ */
+static void DecodeStr2IdPayload(const std::string& raw, size_t startByte, std::string& after)
+{
+    after.clear();
+    const size_t infoSize = sizeof(MsprofAdditionalInfo);
+    const size_t hdrSize = infoSize - MSPROF_ADDTIONAL_INFO_DATA_LENGTH;
+    if (raw.empty() || (raw.size() % infoSize) != 0) {
+        MSPROF_LOGW("str2id raw size:%zu not aligned to %zu", raw.size(), infoSize);
+        return;
+    }
+    after.reserve(raw.size());
+    const auto* p = reinterpret_cast<const MsprofAdditionalInfo*>(raw.data());
+    const size_t n = raw.size() / infoSize;
+    const size_t startIdx = startByte / infoSize;
+    for (size_t i = startIdx; i < n; ++i) {
+        uint32_t dataLen = std::min<uint32_t>(p[i].dataLen, MSPROF_ADDTIONAL_INFO_DATA_LENGTH);
+        const char* d = reinterpret_cast<const char*>(p[i].data);
+        size_t off = 0;
+        if (i == startIdx) {
+            const size_t inStruct = startByte - startIdx * infoSize;
+            off = (inStruct >= hdrSize) ? (inStruct - hdrSize) : 0;
+        }
+        if (off < dataLen) {
+            after.append(d + off, dataLen - off);
+        }
+    }
+}
+
+/**
+ * @brief remove str2id info header mark and decode hash payload into after
+ * @param [in,out] str   raw MsprofAdditionalInfo[N] stream; truncated to the
+ *                       struct(s) before the mark (raw aicpu data residue)
+ * @param [out]    after clean ASCII payload (header & per-struct NUL padding stripped)
  * @return true: header mark matched, false: not matched
  */
 bool removeStr2IdHeaderMark(std::string& str, std::string& after) {
     // keep mark the same as ReportStr2IdInfoToHost in devprof_drv_aicpu
     const std::string mark = "###drv_hashdata###";
     const size_t pos = str.find(mark);
-    if (str.find(mark) == std::string::npos) {
+    if (pos == std::string::npos) {
         return false;
     }
     int totalSize = str.length();
-    after = str.substr(pos + mark.size());
-    str = str.substr(0, pos);
-    MSPROF_LOGD("filechunk total size:%d aicpu data:%d hash data:%d",
+    DecodeStr2IdPayload(str, pos + mark.size(), after);
+    const size_t infoSize = sizeof(MsprofAdditionalInfo);
+    str = str.substr(0, (pos / infoSize) * infoSize);
+    MSPROF_LOGD("filechunk total size:%d aicpu data:%zu hash data:%zu",
         totalSize, str.length(), after.length());
     return true;
 }
@@ -258,7 +294,8 @@ int32_t FILETransport::ParseStr2IdChunk(const SHARED_PTR_ALIA<analysis::dvvp::Pr
     }
     if (parseStr2IdStart_) {
         MSPROF_LOGD("parse str2id fileChunk data size:%u", fileChunkReq->chunk.length());
-        AddHashData(fileChunkReq->chunk);
+        DecodeStr2IdPayload(fileChunkReq->chunk, 0, after);
+        AddHashData(after);
         return PROFILING_SUCCESS;
     } else if (removeStr2IdHeaderMark(fileChunkReq->chunk, after)) {
         MSPROF_LOGI("start parse drv str2id info");

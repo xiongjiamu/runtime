@@ -84,6 +84,7 @@ set(localSrcFiles
     test/prof_channel_utest.cpp
     test/hash_data_test.cpp
     test/file_manager_utest.cpp
+    test/parse_str2id_chunk_utest.cpp
     ../stub/hdc-api-stub.cpp
     ../stub/hdc-log-stub.cpp
     ../stub/devdrv_runtime_api_stub.cpp
