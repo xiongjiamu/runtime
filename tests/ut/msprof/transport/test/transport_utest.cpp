@@ -9,7 +9,9 @@
  */
 #include "gtest/gtest.h"
 #include "mockcpp/mockcpp.hpp"
+#include "securec.h"
 #include <memory>
+#include <vector>
 #include <fstream>
 #include "transport/hdc/hdc_transport.h"
 #include "transport/hdc/helper_transport.h"
@@ -23,6 +25,7 @@
 #include "proto/profiler.pb.h"
 #include "op_transport.h"
 #include "data_struct.h"
+#include "aprof_pub.h"
 #include "config_manager.h"
 #include "platform/platform.h"
 #include "ascend_hal.h"
@@ -1027,6 +1030,145 @@ TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdFileChunk) {
     fileChunkReq->chunk = content3;
     fileChunkReq->chunkSize = content3.length();
     EXPECT_EQ(PROFILING_FAILED, trans->ParseStr2IdChunk(fileChunkReq));
+}
+
+// ParseStr2IdChunk 的 hashDataGenIdFuncPtr_ 只接受 free function 指针，无法捕获局部状态，
+// 因此用一个文件作用域的 vector 收集喂入 AddHashData 的字符串，每个用例首尾各 clear 一次。
+namespace {
+std::vector<std::string> g_str2idCollected;
+
+// 注册给 FILETransport 的伪 GenHashId 回调：把待注册的 hash 字符串记录下来，
+// 返回值仅用于占位（hashDataGenIdFuncPtr_ 期望返回 uint64_t hashId）。
+uint64_t CollectStr2IdHash(const std::string &s)
+{
+    g_str2idCollected.push_back(s);
+    return static_cast<uint64_t>(g_str2idCollected.size());
+}
+
+// 模拟 device 侧 DevprofDrvAicpu::AddStr2IdIntoBuffer：把一段 ASCII payload 装进
+// 一个 MsprofAdditionalInfo（24B 二进制头 + 232B data，dataLen 标记有效字节，
+// data 末尾 232 - dataLen 字节是 NUL 填充——这就是修复前会污染解析结果的根源）。
+MsprofAdditionalInfo MakeStr2IdStruct(const std::string &payload)
+{
+    MsprofAdditionalInfo info{};
+    info.magicNumber = MSPROF_REPORT_DATA_MAGIC_NUM;
+    info.dataLen = static_cast<uint32_t>(payload.size());
+    (void)memset_s(info.data, MSPROF_ADDTIONAL_INFO_DATA_LENGTH, 0, MSPROF_ADDTIONAL_INFO_DATA_LENGTH);
+    if (!payload.empty()) {
+        size_t cpyLen = std::min<size_t>(payload.size(), MSPROF_ADDTIONAL_INFO_DATA_LENGTH);
+        (void)memcpy_s(info.data, MSPROF_ADDTIONAL_INFO_DATA_LENGTH, payload.c_str(), cpyLen);
+    }
+    return info;
+}
+
+// 模拟 host 侧 ReceiveData::DumpAdprofData：把 N 个 struct 紧密拼成 raw 二进制流
+// 塞进 ProfileFileChunk::chunk，正是 ParseStr2IdChunk 实际收到的输入。
+std::string PackStr2IdStructs(const std::vector<MsprofAdditionalInfo> &arr)
+{
+    std::string out;
+    out.reserve(arr.size() * sizeof(MsprofAdditionalInfo));
+    for (const auto &info : arr) {
+        out.append(reinterpret_cast<const char *>(&info), sizeof(MsprofAdditionalInfo));
+    }
+    return out;
+}
+
+// 关键断言：注册到 HashData 的字符串应是干净 ASCII，不能残留 NUL（struct 末尾填充）
+// 或 0x5A5A magic（下一个 struct 的二进制头开头）——这两类残留是修复前直写磁盘出乱码的特征。
+void ExpectNoBinaryGarbage(const std::string &s, const char *hint)
+{
+    for (size_t i = 0; i < s.size(); ++i) {
+        unsigned char c = static_cast<unsigned char>(s[i]);
+        EXPECT_NE(c, 0x00) << hint << ": NUL leaked at offset " << i;
+        if (i + 1 < s.size()) {
+            unsigned char n = static_cast<unsigned char>(s[i + 1]);
+            EXPECT_FALSE(c == 0x5A && n == 0x5A) << hint << ": 0x5A5A leaked at offset " << i;
+        }
+    }
+}
+}  // namespace
+
+// 场景：device 侧 hash 流（mark + key1,key2,...）总长超过 232B，被切成 ≥2 个
+// MsprofAdditionalInfo struct 经 aicpu 通道回传。修复前 ParseStr2IdChunk 把 N 个 struct
+// 紧密拼成的 raw 二进制流当 ASCII 切，跨 struct 边界处会嵌入 NUL 填充与下一个 struct 的
+// 24B 二进制头（含 0x5A5A magic）；修复后按 struct 边界 + dataLen 解码，输出干净 ASCII。
+TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdChunkMultiStructStripsHeaderAndPadding) {
+    g_str2idCollected.clear();
+    std::shared_ptr<FILETransport> trans(new FILETransport("/tmp", "200MB"));
+    trans->RegisterHashDataGenIdFuncPtr(&CollectStr2IdHash);
+
+    // 准备 30 个 hash key，总长（含 mark 18B 与逗号分隔）必然超过单 struct 的 232B 上限，
+    // 强制至少切成 2 个 struct，触发跨 struct 边界场景。
+    std::vector<std::string> keys;
+    for (int i = 0; i < 30; ++i) {
+        keys.push_back("op_kernel_name_" + std::to_string(i));
+    }
+
+    // 模拟 device 侧 ReportStr2IdInfoToHost 的累积切片逻辑：以 mark 起头，按 ',' 累积 key，
+    // 累积到再加一个 key 会超过 232B 时，把当前 buf 装进一个 struct 并清空，下一个 key
+    // 在新 buf 里"打头"——注意此时不再加 ','，所以跨 struct 边界处 keyN 与 keyN+1 之间没有分隔符。
+    std::vector<MsprofAdditionalInfo> structs;
+    std::string buf = "###drv_hashdata###";
+    auto flush = [&]() {
+        if (!buf.empty()) {
+            structs.push_back(MakeStr2IdStruct(buf));
+            buf.clear();
+        }
+    };
+    for (const auto &k : keys) {
+        // addLen = key 本身 + (非首项的 1B 逗号)
+        size_t addLen = (buf.empty() ? k.size() : k.size() + 1);
+        if (buf.size() + addLen > MSPROF_ADDTIONAL_INFO_DATA_LENGTH) {
+            flush();  // 当前 struct 装满，落盘后开新 struct
+        }
+        if (!buf.empty()) {
+            buf.append(",");
+        }
+        buf.append(k);
+    }
+    flush();  // 收尾把最后一段半满 buf 也装进 struct
+    ASSERT_GT(structs.size(), 1U) << "test premise: hash stream must span multiple structs";
+
+    auto chunk = std::make_shared<analysis::dvvp::ProfileFileChunk>();
+    chunk->fileName = "aicpu.data";
+    chunk->chunk = PackStr2IdStructs(structs);
+    chunk->chunkSize = chunk->chunk.size();
+    chunk->offset = -1;
+
+    EXPECT_EQ(PROFILING_SUCCESS, trans->ParseStr2IdChunk(chunk));
+    EXPECT_TRUE(trans->parseStr2IdStart_);
+    // 修复后：每个 key 都按原样注册，顺序与构造时一致，且字符串内不含 NUL / 0x5A5A 残留
+    ASSERT_EQ(g_str2idCollected.size(), keys.size());
+    for (size_t i = 0; i < keys.size(); ++i) {
+        EXPECT_EQ(g_str2idCollected[i], keys[i]);
+        ExpectNoBinaryGarbage(g_str2idCollected[i], "multi struct");
+    }
+    g_str2idCollected.clear();
+}
+
+// 场景：parseStr2IdStart_ 已置 true（首个含 mark 的 chunk 已处理过），后续到来的纯 hash
+// chunk 不再带 mark，走 ParseStr2IdChunk 的续段分支。修复前续段分支直接把 raw 二进制流
+// 喂 AddHashData 同样会乱码；修复后续段也要先调用 DecodeStr2IdPayload 按 struct 边界解码。
+TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdChunkContinuationDecodesPayload) {
+    g_str2idCollected.clear();
+    std::shared_ptr<FILETransport> trans(new FILETransport("/tmp", "200MB"));
+    trans->RegisterHashDataGenIdFuncPtr(&CollectStr2IdHash);
+    trans->parseStr2IdStart_ = true;  // 模拟 mark 已在前一个 chunk 中被剥离
+
+    auto chunk = std::make_shared<analysis::dvvp::ProfileFileChunk>();
+    chunk->fileName = "aicpu.data";
+    // 两个 struct，分别装 "op_x,op_y" 与 "op_z"，模拟续段场景下的多 struct 拼接
+    chunk->chunk = PackStr2IdStructs({MakeStr2IdStruct("op_x,op_y"), MakeStr2IdStruct("op_z")});
+    chunk->chunkSize = chunk->chunk.size();
+    chunk->offset = -1;
+
+    EXPECT_EQ(PROFILING_SUCCESS, trans->ParseStr2IdChunk(chunk));
+    ASSERT_GE(g_str2idCollected.size(), 1U);
+    // 续段 chunk 之间不会自动补 ','，按 ',' split 的具体结果不强约束，关键是不含二进制残留
+    for (const auto &item : g_str2idCollected) {
+        ExpectNoBinaryGarbage(item, "continuation");
+    }
+    g_str2idCollected.clear();
 }
 
 TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseTlvChunk) {
