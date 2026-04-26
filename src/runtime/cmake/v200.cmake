@@ -126,6 +126,7 @@ set(libruntime_v200_task_src_files
     ${RUNTIME_CORE_DIR}/src/task/v200/task_checker.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/event/notify_task_v200.cc
     ${RUNTIME_CORE_DIR}/src/task/v200/memory_corruption_checker.cc
+    ${RUNTIME_CORE_DIR}/src/task/v200/ubmem_ras_proc.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cmo/cmo_task_v200.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/memory/memory_task_v200.cc
 )
@@ -141,6 +142,7 @@ set(libruntime_v201_task_src_files
     ${RUNTIME_FEATURE_DIR}/dqs/dqs_c.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/event/notify_task_v201.cc
     ${RUNTIME_CORE_DIR}/src/task/v201/memory_corruption_checker.cc
+    ${RUNTIME_CORE_DIR}/src/task/v201/ubmem_ras_proc.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cmo/cmo_task_v201.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/memory/memory_task_v201.cc
 )

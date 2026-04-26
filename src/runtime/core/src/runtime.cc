@@ -5728,7 +5728,6 @@ void Runtime::ReportRasRun(void)
             static_cast<int32_t>(GetChipType()));
         return;
     }
-
     GlobalStateManager::GetInstance().IncBackgroundThreadCount(__func__);
     while (hbmRasThreadRunFlag_ && !isExiting_ && threadGuard_->GetMonitorStatus()) {
         GlobalStateManager::GetInstance().BackgroundThreadWaitIfLocked(__func__);
@@ -5738,6 +5737,7 @@ void Runtime::ReportRasRun(void)
         if (pageFaultSupportFlag_) {
             ReportPageFaultProc();
         }
+        ReportUBMemRasProc();
         (void)mmSleep(10U); // 每10ms进行一次检测
     }
     GlobalStateManager::GetInstance().DecBackgroundThreadCount(__func__);
