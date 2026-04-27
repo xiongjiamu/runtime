@@ -51,30 +51,6 @@ def get_func_infos(func):
 
 PATTERN_FUNCTION = re.compile(r'ACL_FUNC_VISIBILITY\s+\n*(.+\w+\([^();]*\);)')
 
-PATTERN_RETURN = re.compile(r'([^ ]+[ *])\w+\([^;]+;')
-
-RETURN_STATEMENTS = {
-    'aclDataType': '    return ACL_DT_UNDEFINED;',
-    'aclFormat': '    return ACL_FORMAT_UNDEFINED;',
-    'aclError': '    printf("[ERROR]: stub library cannot be used for execution, please check your \
-environment variables and compilation options to make sure you use the correct ACL library.\\n");\n    \
-return static_cast<aclError>(ACL_ERROR_COMPILING_STUB_MODE);',
-    'void': '',
-    'size_t': '    return static_cast<size_t>(0);',
-    'uint8_t': '    return static_cast<uint8_t>(0);',
-    'int32_t': '    return static_cast<int32_t>(0);',
-    'uint32_t': '    return static_cast<uint32_t>(0);',
-    'int64_t': '    return static_cast<int64_t>(0);',
-    'uint64_t': '    return static_cast<uint64_t>(0);',
-    'aclFloat16': '    return static_cast<aclFloat16>(0);',
-    'float': '    return 0.0f;',
-    'bool': '    return false;',
-    'double': '    return static_cast<double>(0.0f);',
-    'acltdtTensorType': '    return ACL_TENSOR_DATA_TENSOR;',
-    'aclrtBinary': '    return nullptr;',
-    'aclrtAllocatorDesc': '    return nullptr;'
-}
-
 HANDLE_GET = '\n'                       \
              'std::string GetSoPath(const void *instance, std::string so_name)\n'    \
              '{\n'   \
@@ -106,7 +82,8 @@ HANDLE_GET = '\n'                       \
              '\n'   \
              '\n'   \
              'void *GetSoHandleAclRt() {\n' \
-             '  static void *dl_handle = dlopen("libruntime.so", RTLD_NOW | RTLD_GLOBAL);\n'  \
+             '  static void *dl_handle = dlopen(GetSoPath((void *)GetSoHandleAclRt, \
+"libruntime.so").c_str(), RTLD_NOW | RTLD_GLOBAL);\n'  \
              '  if (!dl_handle) {\n'    \
              '      printf("Falied to dlopen libruntime.so, please check your install environment.\\n");\n'    \
              '      _exit(-1);\n'   \
