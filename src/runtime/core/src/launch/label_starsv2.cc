@@ -20,7 +20,6 @@ namespace runtime {
 
 rtError_t CondLabelSwitchByIndex(void* const ptr, const uint32_t maxIndex, void* const labelInfoPtr, Stream* const stm)
 {
-    NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_STREAM_NULL);
     const int32_t streamId = stm->Id_();
     TaskInfo* rtStreamLabelSwitchIndexTask = nullptr;
     uint32_t pos = 0xFFFFU;
@@ -59,8 +58,6 @@ rtError_t CondLabelSwitchByIndex(void* const ptr, const uint32_t maxIndex, void*
 
 rtError_t CondLabelSet(Label* const lbl, Stream* const stm)
 {
-    NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_STREAM_NULL);
-    NULL_PTR_RETURN_MSG_OUTER(lbl, RT_ERROR_INVALID_VALUE);
     COND_RETURN_AND_MSG_OUTER(stm->Model_() == nullptr, RT_ERROR_STREAM_MODEL,
         ErrorCode::EE1017, __func__, "stream",
         "The stream must be bound to a model for label set operation");
