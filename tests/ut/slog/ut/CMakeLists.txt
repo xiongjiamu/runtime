@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------------------------------------
 add_subdirectory(slog)
 add_subdirectory(common)
+add_subdirectory(msnpureport)
 # add_subdirectory(alog)
 # add_subdirectory(ep)
 # add_subdirectory(rc)

@@ -3770,6 +3770,17 @@ typedef enum {
     DSMI_SUBCMD_HOTRESET_BUTT
 } DSMI_HOTREST_SUB_CMD;
 
+/**
+* @ingroup driver
+* @brief Collect AO log from device
+* @attention NULL
+* @param [in] device_id     The device id
+* @param [out] buffer       The buffer to store AO log data
+* @param [in/out] size      The buffer size as input, actual data size as output
+* @return  0 for success, others for fail
+*/
+DLLEXPORT int dsmi_ao_collect_log(int device_id, void *buffer, unsigned int *size);
+
 #ifdef __cplusplus
 }
 #endif
