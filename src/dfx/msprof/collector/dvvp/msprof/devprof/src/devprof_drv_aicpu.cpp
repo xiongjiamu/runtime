@@ -201,12 +201,16 @@ void DevprofDrvAicpu::AddStr2IdIntoBuffer(std::string& str) {
     additionInfo.dataLen = str.length();
     additionInfo.timeStamp = 0;
     (void)memset_s(additionInfo.data, MSPROF_ADDTIONAL_INFO_DATA_LENGTH, 0, MSPROF_ADDTIONAL_INFO_DATA_LENGTH);
-    errno_t ret = memcpy_s(additionInfo.data, MSPROF_ADDTIONAL_INFO_DATA_LENGTH, str.c_str(), additionInfo.dataLen+1);
+    errno_t ret = memcpy_s(additionInfo.data, MSPROF_ADDTIONAL_INFO_DATA_LENGTH, str.c_str(), additionInfo.dataLen);
     if(ret != EOK) {
         MSPROF_LOGE("memcpy data into addtionInfo failed, size:%u", additionInfo.dataLen);
         return;
     }
-    ReportAdditionalInfo(0, static_cast<void*>(&additionInfo), sizeof(MsprofAdditionalInfo));
+    int32_t pushRet = ReportAdditionalInfo(0, static_cast<void*>(&additionInfo), sizeof(MsprofAdditionalInfo));
+    if (pushRet != PROFILING_SUCCESS) {
+        MSPROF_LOGE("push str2id into addtional buffer failed, size:%u", additionInfo.dataLen);
+        return;
+    }
     MSPROF_LOGI("add str2id into addtional buffer, size:%u", additionInfo.dataLen);
 }
 
@@ -224,7 +228,8 @@ int32_t DevprofDrvAicpu::ReportStr2IdInfoToHost(std::string& dataStr) {
             MSPROF_LOGW("str size is over:%u str:%s", MSPROF_ADDTIONAL_INFO_DATA_LENGTH, item.c_str());
             continue;
         }
-        if (currentSize + itemSize > MSPROF_ADDTIONAL_INFO_DATA_LENGTH) {
+        uint32_t addSize = currentSize > 0 ? itemSize + 1 : itemSize;
+        if (currentSize + addSize > MSPROF_ADDTIONAL_INFO_DATA_LENGTH) {
             MSPROF_LOGD("AddStr2IdIntoBuffer str lenght:%u str:%s", sendStr.length(), sendStr.c_str());
             AddStr2IdIntoBuffer(sendStr);
             sendStr = "";
