@@ -58,7 +58,7 @@ rtError_t XpuArgManage::MallocArgMem(void *&devAddr, void *&hostAddr)
     UNUSED(hostAddr);
     devAddr = malloc(argPoolSize_);
     if (devAddr == nullptr) {
-        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1013, std::to_string(argPoolSize_));
+        RT_LOG(RT_LOG_WARNING, "Alloc stream args pool host mem failed size=%u.", argPoolSize_);
         return RT_ERROR_MEMORY_ALLOCATION;
     }
     return RT_ERROR_NONE;
