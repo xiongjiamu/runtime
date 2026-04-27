@@ -17,6 +17,7 @@ extern "C" {
 #include "msnpureport_print.h"
 #include "mmpa_api.h"
 #include "log_common.h"
+#include "dsmi_common_interface.h"
 
 #define UB_SUPPORT
 #define _LOG_UT_
@@ -54,46 +55,13 @@ TEST_F(ExportAoLogTest, ExportAoLog_NullThreadArgInfo)
     EXPECT_EQ(EN_ERROR, ret);
 }
 
-TEST_F(ExportAoLogTest, ExportAoLog_DlopenFailed)
-{
-    ThreadArgInfo threadArgInfo = {0};
-    threadArgInfo.phyId = 0;
-    threadArgInfo.devOsId = 0;
-
-    MOCKER(dlopen).stubs().will(returnValue((void*)NULL));
-    MOCKER(dlerror).stubs().will(returnValue((char*)"mock error"));
-
-    int32_t ret = ExportAoLog(&threadArgInfo);
-    EXPECT_EQ(EN_ERROR, ret);
-    GlobalMockObject::reset();
-}
-
-TEST_F(ExportAoLogTest, ExportAoLog_DlsymFailed)
-{
-    ThreadArgInfo threadArgInfo = {0};
-    threadArgInfo.phyId = 0;
-    threadArgInfo.devOsId = 0;
-
-    MOCKER(dlopen).stubs().will(returnValue((void*)0x1));
-    MOCKER(dlsym).stubs().will(returnValue((void*)NULL));
-    MOCKER(dlerror).stubs().will(returnValue((char*)"mock error"));
-    MOCKER(dlclose).stubs().will(returnValue(0));
-
-    int32_t ret = ExportAoLog(&threadArgInfo);
-    EXPECT_EQ(EN_ERROR, ret);
-    GlobalMockObject::reset();
-}
-
 TEST_F(ExportAoLogTest, ExportAoLog_MallocFailed)
 {
     ThreadArgInfo threadArgInfo = {0};
     threadArgInfo.phyId = 0;
     threadArgInfo.devOsId = 0;
 
-    MOCKER(dlopen).stubs().will(returnValue((void*)0x1));
-    MOCKER(dlsym).stubs().will(returnValue((void*)0x2));
     MOCKER(MsnMalloc).stubs().will(returnValue((void*)NULL));
-    MOCKER(dlclose).stubs().will(returnValue(0));
 
     int32_t ret = ExportAoLog(&threadArgInfo);
     EXPECT_EQ(EN_ERROR, ret);
@@ -107,16 +75,9 @@ TEST_F(ExportAoLogTest, ExportAoLog_DsmiAoCollectLogFailed)
     threadArgInfo.devOsId = 0;
 
     void* mockBuffer = malloc(1024);
-    MOCKER(dlopen).stubs().will(returnValue((void*)0x1));
-    MOCKER(dlsym).stubs().will(returnValue((void*)0x2));
     MOCKER(MsnMalloc).stubs().will(returnValue(mockBuffer));
-
-    typedef int32_t (*DsmiAoCollectLogFunc)(int, void*, unsigned int*);
-    DsmiAoCollectLogFunc mockFunc = (DsmiAoCollectLogFunc)0x2;
-
-    MOCKER(mockFunc).stubs().will(returnValue(-1));
+    MOCKER(dsmi_ao_collect_log).stubs().will(returnValue(-1));
     MOCKER(XFREE).stubs();
-    MOCKER(dlclose).stubs().will(returnValue(0));
 
     int32_t ret = ExportAoLog(&threadArgInfo);
     EXPECT_EQ(EN_ERROR, ret);
@@ -134,17 +95,10 @@ TEST_F(ExportAoLogTest, ExportAoLog_FopenFailed)
     void* mockBuffer = malloc(1024);
     memset(mockBuffer, 'A', 1024);
 
-    MOCKER(dlopen).stubs().will(returnValue((void*)0x1));
-    MOCKER(dlsym).stubs().will(returnValue((void*)0x2));
     MOCKER(MsnMalloc).stubs().will(returnValue(mockBuffer));
-
-    typedef int32_t (*DsmiAoCollectLogFunc)(int, void*, unsigned int*);
-    DsmiAoCollectLogFunc mockFunc = (DsmiAoCollectLogFunc)0x2;
-    MOCKER(mockFunc).stubs().will(returnValue(0)).with(eq(0), any(), outBoundP((unsigned int*)1024));
-
+    MOCKER(dsmi_ao_collect_log).stubs().will(returnValue(0));
     MOCKER(fopen).stubs().will(returnValue((FILE*)NULL));
     MOCKER(XFREE).stubs();
-    MOCKER(dlclose).stubs().will(returnValue(0));
 
     int32_t ret = ExportAoLog(&threadArgInfo);
     EXPECT_EQ(EN_ERROR, ret);
@@ -161,22 +115,14 @@ TEST_F(ExportAoLogTest, ExportAoLog_FwriteFailed)
 
     void* mockBuffer = malloc(1024);
     memset(mockBuffer, 'A', 1024);
-    FILE* mockFile = (FILE*)0x3;
+    FILE* mockFile = (FILE*)0x1;
 
-    MOCKER(dlopen).stubs().will(returnValue((void*)0x1));
-    MOCKER(dlsym).stubs().will(returnValue((void*)0x2));
     MOCKER(MsnMalloc).stubs().will(returnValue(mockBuffer));
-
-    typedef int32_t (*DsmiAoCollectLogFunc)(int, void*, unsigned int*);
-    DsmiAoCollectLogFunc mockFunc = (DsmiAoCollectLogFunc)0x2;
-    unsigned int size = 1024;
-    MOCKER(mockFunc).stubs().will(returnValue(0));
-
+    MOCKER(dsmi_ao_collect_log).stubs().will(returnValue(0));
     MOCKER(fopen).stubs().will(returnValue(mockFile));
     MOCKER(fwrite).stubs().will(returnValue((size_t)0));
     MOCKER(fclose).stubs().will(returnValue(0));
     MOCKER(XFREE).stubs();
-    MOCKER(dlclose).stubs().will(returnValue(0));
 
     int32_t ret = ExportAoLog(&threadArgInfo);
     EXPECT_EQ(EN_ERROR, ret);
@@ -193,22 +139,14 @@ TEST_F(ExportAoLogTest, ExportAoLog_Success)
 
     void* mockBuffer = malloc(1024);
     memset(mockBuffer, 'A', 1024);
-    FILE* mockFile = (FILE*)0x3;
+    FILE* mockFile = (FILE*)0x1;
 
-    MOCKER(dlopen).stubs().will(returnValue((void*)0x1));
-    MOCKER(dlsym).stubs().will(returnValue((void*)0x2));
     MOCKER(MsnMalloc).stubs().will(returnValue(mockBuffer));
-
-    typedef int32_t (*DsmiAoCollectLogFunc)(int, void*, unsigned int*);
-    DsmiAoCollectLogFunc mockFunc = (DsmiAoCollectLogFunc)0x2;
-    unsigned int size = 1024;
-    MOCKER(mockFunc).stubs().will(returnValue(0));
-
+    MOCKER(dsmi_ao_collect_log).stubs().will(returnValue(0));
     MOCKER(fopen).stubs().will(returnValue(mockFile));
     MOCKER(fwrite).stubs().will(returnValue((size_t)1024));
     MOCKER(fclose).stubs().will(returnValue(0));
     MOCKER(XFREE).stubs();
-    MOCKER(dlclose).stubs().will(returnValue(0));
 
     int32_t ret = ExportAoLog(&threadArgInfo);
     EXPECT_EQ(EN_OK, ret);

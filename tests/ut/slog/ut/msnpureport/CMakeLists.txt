@@ -19,7 +19,6 @@ set(msnpureportSrc
     ${LOG_SOURCE_PATH}/syslog/msnpureport/report/msnpureport_filedump.c
     ${LOG_SOURCE_PATH}/syslog/msnpureport/report/msnpureport_file_mgr.c
     ${LOG_SOURCE_PATH}/syslog/msnpureport/report/msnpureport_print.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/stub/dsmi_stub.c
     ${CMAKE_CURRENT_SOURCE_DIR}/testcase/main.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/testcase/export_ao_log_unittest.cc
 )
