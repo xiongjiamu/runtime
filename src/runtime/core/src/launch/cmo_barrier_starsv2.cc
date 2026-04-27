@@ -23,7 +23,7 @@ rtError_t CmoTaskLaunch(const rtCmoTaskInfo_t* const taskInfo, Stream* const stm
 {
     NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_STREAM_NULL);
     if (stm->Model_() != nullptr) {
-        RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "CMO task in model");
+        RT_LOG(RT_LOG_WARNING, "CMO task stream does not support in model.");
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
 

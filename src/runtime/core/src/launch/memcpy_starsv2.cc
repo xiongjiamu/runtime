@@ -381,20 +381,18 @@ rtError_t MemSetAsync(Stream * const stm, void * const ptr, const uint64_t destM
 
     if ((attributes.location.type == RT_MEMORY_LOC_HOST) || (attributes.location.type == RT_MEMORY_LOC_UNREGISTERED)) {
         const errno_t ret = memset_s(ptr, destMax, static_cast<int32_t>(fillVal), fillCount);
-        if (ret != EOK) {
-            const std::string retStr = std::to_string(ret);
-            const std::string extInfo = "dest=" + std::to_string(RtPtrToValue(ptr)) +
-                ", dest_max=" + std::to_string(destMax) +
-                ", count=" + std::to_string(fillCount);
-            RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1020, __func__, "memset_s",
-                retStr.c_str(), strerror(ret), extInfo.c_str());
-            return RT_ERROR_SEC_HANDLE;
+        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
+            "Memset async failed, due to memset_s failed, destMax=%" PRIu64 ", fillCount=%" PRIu64 ", retCode=%d.",
+            destMax, fillCount, ret);
+        } else {
+            if (fillCount > destMax) {
+                RT_LOG(RT_LOG_WARNING,
+                    "current fillCount=%" PRIu64 ", destMax=%" PRIu64 ", fillCount must be less than or equal to destMax!",
+                    fillCount, destMax);
+                return RT_ERROR_MEMORY_ALLOCATION;
+            }
+            return DevMemSetAsync(stm, ptr, destMax, fillVal, fillCount);
         }
-    } else {
-        COND_RETURN_AND_MSG_OUTER_WITH_PARAM(fillCount > destMax, RT_ERROR_MEMORY_ALLOCATION,
-            fillCount, "[0, " + std::to_string(destMax) + "]");
-        return DevMemSetAsync(stm, ptr, destMax, fillVal, fillCount);
-    }
 
     return error;
 }
