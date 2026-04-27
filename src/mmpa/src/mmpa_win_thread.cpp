@@ -12,8 +12,8 @@
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 
 const INT32 MMPA_MAX_WAIT_TIME = 100;
 const INT32 MMPA_MIN_WAIT_TIME = 0;
@@ -974,6 +974,6 @@ INT32 mmCreateTaskWithThreadAttr(mmThread *threadHandle,
 #ifdef __cplusplus
 #if __cplusplus
 }
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 

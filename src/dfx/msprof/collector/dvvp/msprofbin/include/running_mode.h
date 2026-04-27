@@ -69,7 +69,7 @@ protected:
     std::set<int32_t> blackSet_;
     // useful params
     std::set<int32_t> whiteSet_;
-    std::set<int32_t> neccessarySet_;
+    std::set<int32_t> necessarySet_;
     SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> params_;
     std::map<std::string, SHARED_PTR_ALIA<Analysis::Dvvp::Msprof::MsprofTask>> taskMap_;
     std::vector<SHARED_PTR_ALIA<Analysis::Dvvp::Msprof::MsprofTask>> taskList_;

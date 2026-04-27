@@ -12,8 +12,8 @@
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 
 const INT32 MMPA_MSEC_TO_USEC = 1000;
 const INT32 MMPA_SECOND_TO_MSEC = 1000;
@@ -124,16 +124,16 @@ INT32 mmLocalTimeR(const time_t *timep, struct tm *result)
         ret = EN_INVALID_PARAM;
     } else {
         time_t time = *timep;
-        struct tm nowtTime;
-        if (localtime_s(&nowtTime, &time) != MMPA_ZERO) {
+        struct tm nowTime;
+        if (localtime_s(&nowTime, &time) != MMPA_ZERO) {
             return EN_ERROR;
         }
-        result->tm_year = nowtTime.tm_year + MMPA_COMPUTER_BEGIN_YEAR;
-        result->tm_mon = nowtTime.tm_mon + 1;
-        result->tm_mday = nowtTime.tm_mday;
-        result->tm_hour = nowtTime.tm_hour;
-        result->tm_min = nowtTime.tm_min;
-        result->tm_sec = nowtTime.tm_sec;
+        result->tm_year = nowTime.tm_year + MMPA_COMPUTER_BEGIN_YEAR;
+        result->tm_mon = nowTime.tm_mon + 1;
+        result->tm_mday = nowTime.tm_mday;
+        result->tm_hour = nowTime.tm_hour;
+        result->tm_min = nowTime.tm_min;
+        result->tm_sec = nowTime.tm_sec;
     }
     return ret;
 }
@@ -141,6 +141,6 @@ INT32 mmLocalTimeR(const time_t *timep, struct tm *result)
 #ifdef __cplusplus
 #if __cplusplus
 }
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 

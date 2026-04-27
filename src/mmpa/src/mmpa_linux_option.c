@@ -13,8 +13,8 @@
 #ifdef __cplusplus
 #if    __cplusplus
 extern "C" {
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 
 /*
  * 描述:获取变量opterr的值
@@ -117,6 +117,6 @@ INT32 mmGetOptLong(INT32 argc, CHAR * const * argv, const CHAR *opts, const mmSt
 #ifdef __cplusplus
 #if __cplusplus
 }
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 

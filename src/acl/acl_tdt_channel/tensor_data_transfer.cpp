@@ -620,7 +620,7 @@ namespace acl {
         rtContext_t rtCtx = nullptr;
         const rtError_t rtRet = rtCtxGetCurrent(&rtCtx);
         if ((rtRet != ACL_RT_SUCCESS) && (rtRet != ACL_ERROR_RT_CONTEXT_NULL)) {
-            ACL_LOG_CALL_ERROR("rtCtxGetCurrent faild");
+            ACL_LOG_CALL_ERROR("rtCtxGetCurrent failed");
             return rtRet;
         }
         if (rtCtx == nullptr) {
