@@ -59,6 +59,7 @@
 #include "register_memory.hpp"
 #include "global_state_manager.hpp"
 #include "mem_type.hpp"
+#include "rt_simd_utils.h"
 #include "inner_kernel.h"
 #include "rt_inner_model.h"
 #include "rt_inner_stream.h"
@@ -2978,7 +2979,7 @@ rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const u
 static rtError_t MemsetD32OnHost(void* dst, uint64_t destMax, uint32_t value, uint64_t count) {
     uint32_t* dstPtr = static_cast<uint32_t*>(dst);
     try {
-        rt::simd::MemsetD32Optimized(dstPtr, value, count);
+        MemsetD32Optimized(dstPtr, value, count);
     } catch (...) {
         RT_LOG(RT_LOG_ERROR, "SIMD memset32 failed, dst=%p, count=%zu", dst, count);
         return RT_ERROR_INTERNAL;
@@ -3009,7 +3010,7 @@ static rtError_t MemsetD32OnDevice(void* dst, uint64_t destMax, uint32_t value,
     // 2. 在临时Host内存上执行SIMD填充
     uint32_t* tempPtr = static_cast<uint32_t*>(tempHostBuf);
     try {
-        rt::simd::MemsetD32Optimized(tempPtr, value, count);
+        MemsetD32Optimized(tempPtr, value, count);
     } catch (...) {
         RT_LOG(RT_LOG_ERROR, "SIMD memset32 on temp buffer failed, count=%zu", count);
         return RT_ERROR_INTERNAL;
