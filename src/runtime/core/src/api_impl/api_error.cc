@@ -876,7 +876,7 @@ rtError_t ApiErrorDecorator::CpuKernelLaunchExWithArgs(const char_t * const opNa
 
     const rtError_t error = impl_->CpuKernelLaunchExWithArgs(opName, coreDim, argsInfo, stm, flag, kernelType);
     ERROR_RETURN(error, "Launch cpu kernel ex failed, coreDim=%u,"
-        " argsSize=%u(bytes), hostInputLen=%hu, flag=%u, kernelType=%u.",  coreDim, argsInfo->argsSize,
+        " argsSize=%u(bytes), hostInputLen=%hu, flag=%u, kernelType=%u.", coreDim, argsInfo->argsSize,
         argsInfo->hostInputInfoNum, flag, kernelType);
     return error;
 }
@@ -4920,6 +4920,19 @@ rtError_t ApiErrorDecorator::GetStreamOverflowSwitch(Stream * const stm, uint32_
     return impl_->GetStreamOverflowSwitch(stm, flags);
 }
 
+rtError_t ApiErrorDecorator::SetStreamPriorityValue(Stream * const stm, const uint32_t streamPriority)
+{
+    NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE); 
+    return impl_->SetStreamPriorityValue(stm, streamPriority);
+}
+
+rtError_t ApiErrorDecorator::GetStreamPriorityValue(Stream * const stm, uint32_t * const streamPriority)
+{
+    NULL_PTR_RETURN_MSG_OUTER(streamPriority, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
+    return impl_->GetStreamPriorityValue(stm, streamPriority);
+}
+
 rtError_t ApiErrorDecorator::DvppGroupCreate(DvppGrp **grp, const uint32_t flags)
 {
     /* 1910b tiny not support dvpp accelerator */
@@ -5754,7 +5767,7 @@ rtError_t ApiErrorDecorator::DevMalloc(void ** const devPtr, const uint64_t size
         NULL_PTR_RETURN_MSG_OUTER(cfg->attrs, RT_ERROR_INVALID_VALUE);
     }
     const rtError_t error = impl_->DevMalloc(devPtr, size, policy, advise, cfg);
-    RT_LOG(RT_LOG_INFO, "device malloc, size=%" PRIu64 "(bytes),  start ptr=0x%llx, end ptr=0x%llx",
+    RT_LOG(RT_LOG_INFO, "device malloc, size=%" PRIu64 "(bytes), start ptr=0x%llx, end ptr=0x%llx",
         size, RtPtrToValue(*devPtr), (RtPtrToValue(*devPtr) + size));
     return error;
 }
@@ -6250,6 +6263,13 @@ rtError_t ApiErrorDecorator::TaskSetParams(rtTask_t task, rtTaskParams* const pa
     NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(params, RT_ERROR_INVALID_VALUE);
     return impl_->TaskSetParams(task, params);
+}
+
+rtError_t ApiErrorDecorator::KernelTaskGetAttribute(rtTask_t task, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t *attrValue)
+{
+    NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(attrValue, RT_ERROR_INVALID_VALUE);
+    return impl_->KernelTaskGetAttribute(task, attrId, attrValue);
 }
 
 rtError_t ApiErrorDecorator::SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func)
