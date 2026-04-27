@@ -206,13 +206,13 @@ rtError_t StreamLaunchCpuKernel(const rtKernelLaunchNames_t* const launchNames, 
         if (launchSoName != nullptr) {
             error = devArgLdr->GetKernelInfoDevAddr(launchSoName, SO_NAME, &soNameAddr);
             ERROR_GOTO_MSG_INNER(error, ERROR_FREE,
-                "Failed to obtain the SO address based on the SO name, so_name=%s, retCode=%#x",
+                "Failed to obtain the SO address based on the SO name, so_name=%s, retCode=%#x.",
                 launchSoName, error);
         }
         if (kernelName != nullptr) {
             error = devArgLdr->GetKernelInfoDevAddr(kernelName, KERNEL_NAME, &kernelNameAddr);
             ERROR_GOTO_MSG_INNER(error, ERROR_FREE,
-                "Failed to obtain the kernel address based on the kernel name, kernel_name=%s, retCode=%#x",
+                "Failed to obtain the kernel address based on the kernel name, kernel_name=%s, retCode=%#x.",
                 kernelName, error);
         }
         SetNameArgs(kernTask, soNameAddr, kernelNameAddr);

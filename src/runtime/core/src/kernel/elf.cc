@@ -181,7 +181,6 @@ int32_t Get64bitSectionHeaders(rtElfData * const elfData)
 
     /* Cope with unexpected section header sizes.  */
     if ((size == 0U) || (num == 0U) || (num > ((~(static_cast<uint64_t>(0))) / size))) {
-
         RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
             "The value " + std::to_string(size) + " of e_shentsize or the value " + std::to_string(num) + 
             " of e_shnum in the operator binary ELF file header is incorrect. The expected value complies the following rule: "
