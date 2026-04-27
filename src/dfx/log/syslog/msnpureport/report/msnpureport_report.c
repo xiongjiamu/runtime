@@ -31,6 +31,7 @@
 #define EVENT_PATH          "event_sched"
 #define SYSTEM_INFO_PATH    "system_info"
 #define DRV_DSMI_LIB        "libdrvdsmi_host.so"
+#define AO_LOG_BUFFER_SIZE  (2 * 1024 * 1024)
 #define TIME_SIZE 128
 #define DEFAULT_JOINABLE_THREAD_ATTR { 0, 0, 0, 0, 0, 1, 128 * 1024 } // Default ThreadSize(128KB), joinable
 #define BLOCK_RETURN_CODE 4 // device check hdc-client is in docker
@@ -49,6 +50,7 @@
 #define INVALID_MASTER_ID (-1)
 
 typedef int32_t (*DsmiSubscribeFaultEvent) (int, struct dsmi_event_filter, fault_event_callback);
+typedef int32_t (*DsmiAoCollectLog) (int device_id, void *buffer, unsigned int *size);
 
 typedef struct {
     int32_t logType;
@@ -89,6 +91,72 @@ static ThreadArgInfo g_threadArgInfo[MAX_DEV_NUM];
 static void *g_drvDsmiLibHandle = NULL;
 static MsnDeviceInfo g_msnDeviceInfo = { 0 };
 
+
+#ifdef UB_SUPPORT
+static int32_t ExportAoLog(const ThreadArgInfo *threadArgInfo)
+{
+    ONE_ACT_ERR_LOG(threadArgInfo == NULL, return EN_ERROR, "threadArgInfo is null.");
+
+    void *dsmiHandle = dlopen(DRV_DSMI_LIB, RTLD_NOW);
+    ONE_ACT_ERR_LOG(dsmiHandle == NULL, return EN_ERROR, "dlopen %s failed, dlerror: %s", DRV_DSMI_LIB, dlerror());
+
+    DsmiAoCollectLog func = (DsmiAoCollectLog)dlsym(dsmiHandle, "dsmi_ao_collect_log");
+    if (func == NULL) {
+        SELF_LOG_ERROR("dlsym dsmi_ao_collect_log failed, dlerror: %s", dlerror());
+        dlclose(dsmiHandle);
+        return EN_ERROR;
+    }
+
+    void *buffer = MsnMalloc(AO_LOG_BUFFER_SIZE);
+    if (buffer == NULL) {
+        SELF_LOG_ERROR("malloc ao log buffer failed, strerr=%s.", strerror(mmGetErrorCode()));
+        dlclose(dsmiHandle);
+        return EN_ERROR;
+    }
+
+    unsigned int size = AO_LOG_BUFFER_SIZE;
+    int32_t ret = func((int)threadArgInfo->phyId, buffer, &size);
+    if (ret != 0) {
+        SELF_LOG_ERROR("dsmi_ao_collect_log failed, phyId:%u, ret:%d", threadArgInfo->phyId, ret);
+        XFREE(buffer);
+        dlclose(dsmiHandle);
+        return EN_ERROR;
+    }
+
+    char fullPath[MMPA_MAX_PATH + 1] = { 0 };
+    ret = snprintf_s(fullPath, MMPA_MAX_PATH + 1, MMPA_MAX_PATH, "%s/%s/dev-os-%ld/ao.log",
+                     g_logPath, SLOG_PATH, threadArgInfo->devOsId);
+    if (ret == -1) {
+        SELF_LOG_ERROR("snprintf_s ao log path failed, strerr=%s.", strerror(mmGetErrorCode()));
+        XFREE(buffer);
+        dlclose(dsmiHandle);
+        return EN_ERROR;
+    }
+
+    FILE *fp = fopen(fullPath, "wb");
+    if (fp == NULL) {
+        SELF_LOG_ERROR("fopen ao log file failed, path:%s, strerr=%s.", fullPath, strerror(mmGetErrorCode()));
+        XFREE(buffer);
+        dlclose(dsmiHandle);
+        return EN_ERROR;
+    }
+
+    size_t writeLen = fwrite(buffer, 1, (size_t)size, fp);
+    if (writeLen != (size_t)size) {
+        SELF_LOG_ERROR("fwrite ao log failed, expect:%u, actual:%zu, strerr=%s.", size, writeLen, strerror(mmGetErrorCode()));
+        fclose(fp);
+        XFREE(buffer);
+        dlclose(dsmiHandle);
+        return EN_ERROR;
+    }
+
+    fclose(fp);
+    XFREE(buffer);
+    dlclose(dsmiHandle);
+    SELF_LOG_INFO("export ao log succeed, path:%s, size:%u", fullPath, size);
+    return EN_OK;
+}
+#endif
 static bool IsScriptDumpLabel(const char *label)
 {
     size_t itemNum = sizeof(MSNPUREPORT_FILE_DUMP_INFO) / sizeof(MSNPUREPORT_FILE_DUMP_INFO[0]);
@@ -235,6 +303,12 @@ STATIC void* SlogSyncThread(void *arg)
             SELF_LOG_ERROR("export slog failed, device os %ld", threadArgInfo->devOsId);
             successFlag = false;
         }
+#ifdef UB_SUPPORT
+        if (ExportAoLog(threadArgInfo) != EN_OK) {
+            SELF_LOG_ERROR("export ao log failed, device os %ld", threadArgInfo->devOsId);
+            successFlag = false;
+        }
+#endif
     }
 
     // create stackcore path and receive stackcore files
