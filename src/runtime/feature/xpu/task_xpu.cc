@@ -81,17 +81,25 @@ rtError_t XpuSendTask(TaskInfo *taskInfo, Stream * const stm)
     const uint32_t devId = dev->Id_();
     const uint32_t sqId = stm->GetSqId();
     if (static_cast<XpuDevice *>(stm->Device_())->GetXpuTaskReportEnable()) {
+        RT_LOG(RT_LOG_ERROR, "profiling begin.");
         MsprofCompactInfo compactInfo{};
         compactInfo.level = MSPROF_REPORT_RUNTIME_LEVEL;
         compactInfo.type = RT_PROFILE_TYPE_TASK_TRACK;
         compactInfo.timeStamp = MsprofSysCycleTime();
         compactInfo.threadId = GetCurrentTid();
         compactInfo.dataLen = static_cast<uint32_t>(sizeof(MsprofRuntimeTrack));
-        compactInfo.data.runtimeTrack.deviceId = static_cast<uint16_t>(devId);
+        compactInfo.data.runtimeTrack.deviceId = static_cast<uint16_t>((0x1U << 12U) | (devId & 0xFFFU));
         compactInfo.data.runtimeTrack.streamId =
             (stm == nullptr) ? RT_MAX_STREAM_ID : static_cast<uint16_t>(stm->Id_());
         compactInfo.data.runtimeTrack.taskId = taskInfo->drvErr;
         compactInfo.data.runtimeTrack.taskType = TS_TASK_TYPE_KERNEL_AICPU;
+        uint64_t kernelNameId = 0U;
+        if (taskInfo->u.aicpuTaskInfo.kernel != nullptr) {
+            RT_LOG(RT_LOG_ERROR, "kernel is not invalid.");
+            kernelNameId = taskInfo->u.aicpuTaskInfo.kernel->GetNameId();
+        }
+        RT_LOG(RT_LOG_ERROR, "kernelNameId=%u", kernelNameId);
+        compactInfo.data.runtimeTrack.kernelName = kernelNameId;
         
         const int32_t ret = MsprofReportCompactInfo(0, &compactInfo, static_cast<uint32_t>(sizeof(MsprofCompactInfo)));
         if (ret != MSPROF_ERROR_NONE) {
