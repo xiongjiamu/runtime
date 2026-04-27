@@ -794,10 +794,6 @@ static void ConstructDavidPrefetchCmoTaskSqeForAiCoreKernelTask(const TaskInfo* 
 static void ConstructDavidAicAivSqeForDavinciTask(TaskInfo* const taskInfo, rtDavidSqe_t* davidSqe, uint64_t sqBaseAddr)
 {
     RT_LOG(RT_LOG_INFO, "DavinciKernelTask::ConstructSqe, type=%u.", taskInfo->type);
-    if (taskInfo->sqeNum == 2U) {
-        ConstructDavidPrefetchCmoTaskSqeForAiCoreKernelTask(taskInfo, davidSqe);
-        davidSqe = &davidSqe[1U];
-    }
     AicTaskInfo* aicTaskInfo = &(taskInfo->u.aicTaskInfo);
     const uint8_t mixType =
         (aicTaskInfo->kernel != nullptr) ? aicTaskInfo->kernel->GetMixType() : static_cast<uint8_t>(NO_MIX);
