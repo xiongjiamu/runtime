@@ -1422,7 +1422,7 @@ rtError_t rtGetSocSpec(const char* label, const char* key, char* val, const uint
         "maxLen should be larger than size of query result");
 
     const errno_t rtn = memcpy_s(val, maxLen, result.c_str(), result.size() + 1U);
-    COND_RETURN_ERROR_WITH_EXT_ERRCODE((ret != EOK), RT_ERROR_INVALID_VALUE,
+    COND_RETURN_ERROR_WITH_EXT_ERRCODE((rtn != EOK), RT_ERROR_INVALID_VALUE,
         "Get soc spec, memcpy failed, retCode=%#x", static_cast<uint32_t>(rtn));
     return ACL_RT_SUCCESS;
 }
