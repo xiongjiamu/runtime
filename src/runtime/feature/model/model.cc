@@ -683,7 +683,7 @@ rtError_t Model::UnBindSqPerStream(Stream * const streamIn)
 
     const rtError_t syncRet = streamIn->Synchronize();
     COND_RETURN_ERROR_MSG_INNER(syncRet != RT_ERROR_NONE, syncRet,
-        "Stream Synchronize failed, model_id=%d, stream_id=%d, sq_id=%u, retCode=%#x!",
+        "Stream Synchronize failed, model_id=%d, stream_id=%d, sq_id=%u, retCode=%#x.",
         id_, streamIn->Id_(), streamIn->GetSqId(), static_cast<uint32_t>(syncRet));
     Stream *execStream = context_->GetCtrlSQStream();
     TaskFactory * const devTaskFactory = context_->Device_()->GetTaskFactory();
@@ -701,7 +701,7 @@ rtError_t Model::UnBindSqPerStream(Stream * const streamIn)
 
     error = execStream->Synchronize();
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "Stream Synchronize failed, model_id=%d, stream_id=%d, sq_id=%u, retCode=%#x!",
+        "Stream Synchronize failed, model_id=%d, stream_id=%d, sq_id=%u, retCode=%#x.",
         id_, streamIn->Id_(), streamIn->GetSqId(), static_cast<uint32_t>(error));
 
     return error;

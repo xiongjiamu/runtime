@@ -888,7 +888,7 @@ rtError_t CaptureModel::CacheLastTaskOpInfo(const void * const infoPtr, const si
         RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1018, "rtCacheLastTaskOpInfo",
             "The operator information cache function is not enabled. "
             "Call the rtSetStreamAttribute API to enable the operator information cache function first, "
-            "model_id=%u, stream_id=%d.", Id_(), stm->Id_());
+            "model_id=" + std::to_string(Id_()) + ", stream_id=" + std::to_string(stm->Id_()));
         return RT_ERROR_MODEL_OP_CACHE_CLOSED;
     }
 
