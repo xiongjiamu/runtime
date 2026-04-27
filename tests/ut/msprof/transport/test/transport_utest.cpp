@@ -1002,36 +1002,6 @@ uint64_t HashDataGenHashIdWrapper(const std::string &str) {
     return str.length();
 }
 
-TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdFileChunk) {
-    GlobalMockObject::verify();
-    std::shared_ptr<FILETransport> trans(new FILETransport("/tmp", "200MB"));
-    std::shared_ptr<PerfCount> perfCount(new PerfCount("test"));
-    trans->perfCount_ = perfCount;
-    trans->Init();
-    std::shared_ptr<analysis::dvvp::ProfileFileChunk> fileChunkReq = std::make_shared<analysis::dvvp::ProfileFileChunk>();
-    fileChunkReq->fileName = "aicpu.data";
-    fileChunkReq->chunkModule = FileChunkDataModule::PROFILING_IS_FROM_DEVICE;
-    fileChunkReq->extraInfo = "null.0";
-    std::string content = "###drv_hashdata###Notify_Record,hccl_world_group,Notify_Wait,Memcpy,Reduce_Inline,Write_With_Notify,AlgType::MESH";
-    std::string content2 = "xxxxxxx###drv_hashdata###Notify_Record,hccl_world_group,Notify_Wait,Memcpy,Reduce_Inline,Write_With_Notify,AlgType::MESH\0\0\0";
-    std::string content3 = "drv_hashdata###Notify_Record,hccl_world_group,Notify_Wait,Memcpy,Reduce_Inline,Write_With_Notify,AlgType::MESH";
-    fileChunkReq->chunk = "";
-    fileChunkReq->chunkSize = 0;
-    EXPECT_EQ(PROFILING_FAILED, trans->ParseStr2IdChunk(fileChunkReq));
-    trans->RegisterHashDataGenIdFuncPtr(HashDataGenHashIdWrapper);
-    fileChunkReq->chunk = content;
-    fileChunkReq->chunkSize = content.length();
-    EXPECT_EQ(PROFILING_SUCCESS, trans->ParseStr2IdChunk(fileChunkReq));
-    trans->parseStr2IdStart_ = false;
-    fileChunkReq->chunk = content2;
-    fileChunkReq->chunkSize = content2.length();
-    EXPECT_EQ(PROFILING_FAILED, trans->ParseStr2IdChunk(fileChunkReq));
-    trans->parseStr2IdStart_ = false;
-    fileChunkReq->chunk = content3;
-    fileChunkReq->chunkSize = content3.length();
-    EXPECT_EQ(PROFILING_FAILED, trans->ParseStr2IdChunk(fileChunkReq));
-}
-
 // ParseStr2IdChunk 的 hashDataGenIdFuncPtr_ 只接受 free function 指针，无法捕获局部状态，
 // 因此用一个文件作用域的 vector 收集喂入 AddHashData 的字符串，每个用例首尾各 clear 一次。
 namespace {
@@ -1088,6 +1058,55 @@ void ExpectNoBinaryGarbage(const std::string &s, const char *hint)
 }
 }  // namespace
 
+TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdFileChunk) {
+    GlobalMockObject::verify();
+    std::shared_ptr<FILETransport> trans(new FILETransport("/tmp", "200MB"));
+    std::shared_ptr<PerfCount> perfCount(new PerfCount("test"));
+    trans->perfCount_ = perfCount;
+    trans->Init();
+    std::shared_ptr<analysis::dvvp::ProfileFileChunk> fileChunkReq = std::make_shared<analysis::dvvp::ProfileFileChunk>();
+    fileChunkReq->fileName = "aicpu.data";
+    fileChunkReq->chunkModule = FileChunkDataModule::PROFILING_IS_FROM_DEVICE;
+    fileChunkReq->extraInfo = "null.0";
+
+    // ParseStr2IdChunk 入参约定：fileChunk->chunk 必须是 MsprofAdditionalInfo[N] (256B/struct)
+    // 紧密拼接的二进制流。下面三种 content 分别覆盖：
+    //   content  - 单 struct，data[] 以 mark 起头 → 完整消费，返回 SUCCESS
+    //   content2 - 2 struct，第一条 aicpu 数据，第二条以 mark 起头 → mark 之前的 aicpu 残留
+    //              留在 chunk 中给上游落盘，返回 FAILED
+    //   content3 - 单 struct 但 mark 不完整（缺前导 "###"）→ 全 chunk 视为 aicpu data，FAILED
+    const std::string hashStr =
+        "Notify_Record,hccl_world_group,Notify_Wait,Memcpy,Reduce_Inline,Write_With_Notify,AlgType::MESH";
+    const std::string content  = PackStr2IdStructs({MakeStr2IdStruct("###drv_hashdata###" + hashStr)});
+    const std::string content2 = PackStr2IdStructs({MakeStr2IdStruct("xxxxxxx"),
+                                                    MakeStr2IdStruct("###drv_hashdata###" + hashStr)});
+    const std::string content3 = PackStr2IdStructs({MakeStr2IdStruct("drv_hashdata###" + hashStr)});
+
+    fileChunkReq->chunk = "";
+    fileChunkReq->chunkSize = 0;
+    EXPECT_EQ(PROFILING_FAILED, trans->ParseStr2IdChunk(fileChunkReq));
+    trans->RegisterHashDataGenIdFuncPtr(HashDataGenHashIdWrapper);
+
+    fileChunkReq->chunk = content;
+    fileChunkReq->chunkSize = content.length();
+    EXPECT_EQ(PROFILING_SUCCESS, trans->ParseStr2IdChunk(fileChunkReq));
+    EXPECT_TRUE(trans->parseStr2IdStart_);
+    EXPECT_EQ(fileChunkReq->chunk.size(), 0U);  // 全 chunk 都被消费
+
+    trans->parseStr2IdStart_ = false;
+    fileChunkReq->chunk = content2;
+    fileChunkReq->chunkSize = content2.length();
+    EXPECT_EQ(PROFILING_FAILED, trans->ParseStr2IdChunk(fileChunkReq));
+    EXPECT_TRUE(trans->parseStr2IdStart_);
+    EXPECT_EQ(fileChunkReq->chunk.size(), sizeof(MsprofAdditionalInfo));  // 1 条 aicpu 残留
+
+    trans->parseStr2IdStart_ = false;
+    fileChunkReq->chunk = content3;
+    fileChunkReq->chunkSize = content3.length();
+    EXPECT_EQ(PROFILING_FAILED, trans->ParseStr2IdChunk(fileChunkReq));
+    EXPECT_FALSE(trans->parseStr2IdStart_);  // 没找到 mark，状态机不前进
+}
+
 // 场景：device 侧 hash 流（mark + key1,key2,...）总长超过 232B，被切成 ≥2 个
 // MsprofAdditionalInfo struct 经 aicpu 通道回传。修复前 ParseStr2IdChunk 把 N 个 struct
 // 紧密拼成的 raw 二进制流当 ASCII 切，跨 struct 边界处会嵌入 NUL 填充与下一个 struct 的
@@ -1104,9 +1123,10 @@ TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdChunkMultiStructStripsHea
         keys.push_back("op_kernel_name_" + std::to_string(i));
     }
 
-    // 模拟 device 侧 ReportStr2IdInfoToHost 的累积切片逻辑：以 mark 起头，按 ',' 累积 key，
-    // 累积到再加一个 key 会超过 232B 时，把当前 buf 装进一个 struct 并清空，下一个 key
-    // 在新 buf 里"打头"——注意此时不再加 ','，所以跨 struct 边界处 keyN 与 keyN+1 之间没有分隔符。
+    // 模拟 device 侧 ReportStr2IdInfoToHost 的累积切片逻辑：mark 直接前置在首 key 前
+    // (producer 是 dataStr.insert(0, mark) 再按 ',' split，所以 mark 与 key0 之间没有 ',')；
+    // 同一个 struct 内 key 之间用 ',' 拼接；当再加一个 key 会超过 232B 时把当前 buf 落盘，
+    // 下一个 key 在新 buf 里"打头"也不带 ','——跨 struct 边界处缺少分隔符正是要复现的 bug 场景。
     std::vector<MsprofAdditionalInfo> structs;
     std::string buf = "###drv_hashdata###";
     auto flush = [&]() {
@@ -1115,16 +1135,18 @@ TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdChunkMultiStructStripsHea
             buf.clear();
         }
     };
+    bool firstInStruct = true;  // 当前 struct 的首 key 不需要前置 ','
     for (const auto &k : keys) {
-        // addLen = key 本身 + (非首项的 1B 逗号)
-        size_t addLen = (buf.empty() ? k.size() : k.size() + 1);
+        size_t addLen = firstInStruct ? k.size() : k.size() + 1;
         if (buf.size() + addLen > MSPROF_ADDTIONAL_INFO_DATA_LENGTH) {
             flush();  // 当前 struct 装满，落盘后开新 struct
+            firstInStruct = true;
         }
-        if (!buf.empty()) {
+        if (!firstInStruct) {
             buf.append(",");
         }
         buf.append(k);
+        firstInStruct = false;
     }
     flush();  // 收尾把最后一段半满 buf 也装进 struct
     ASSERT_GT(structs.size(), 1U) << "test premise: hash stream must span multiple structs";
@@ -1148,7 +1170,7 @@ TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdChunkMultiStructStripsHea
 
 // 场景：parseStr2IdStart_ 已置 true（首个含 mark 的 chunk 已处理过），后续到来的纯 hash
 // chunk 不再带 mark，走 ParseStr2IdChunk 的续段分支。修复前续段分支直接把 raw 二进制流
-// 喂 AddHashData 同样会乱码；修复后续段也要先调用 DecodeStr2IdPayload 按 struct 边界解码。
+// 喂 AddHashData 同样会乱码；修复后续段也按 struct 边界解码再喂 AddHashData。
 TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdChunkContinuationDecodesPayload) {
     g_str2idCollected.clear();
     std::shared_ptr<FILETransport> trans(new FILETransport("/tmp", "200MB"));
@@ -1157,16 +1179,54 @@ TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdChunkContinuationDecodesP
 
     auto chunk = std::make_shared<analysis::dvvp::ProfileFileChunk>();
     chunk->fileName = "aicpu.data";
-    // 两个 struct，分别装 "op_x,op_y" 与 "op_z"，模拟续段场景下的多 struct 拼接
+    // 两个 struct，分别装 "op_x,op_y" 与 "op_z"，模拟续段场景下的多 struct 拼接：
+    // 续段路径不剥 mark，3 个 key 应全部按序还原 (struct 边界由 ParseStr2IdChunk 补 ',')。
     chunk->chunk = PackStr2IdStructs({MakeStr2IdStruct("op_x,op_y"), MakeStr2IdStruct("op_z")});
     chunk->chunkSize = chunk->chunk.size();
     chunk->offset = -1;
 
     EXPECT_EQ(PROFILING_SUCCESS, trans->ParseStr2IdChunk(chunk));
-    ASSERT_GE(g_str2idCollected.size(), 1U);
-    // 续段 chunk 之间不会自动补 ','，按 ',' split 的具体结果不强约束，关键是不含二进制残留
+    ASSERT_EQ(g_str2idCollected.size(), 3U);
+    EXPECT_EQ(g_str2idCollected[0], "op_x");
+    EXPECT_EQ(g_str2idCollected[1], "op_y");
+    EXPECT_EQ(g_str2idCollected[2], "op_z");
     for (const auto &item : g_str2idCollected) {
         ExpectNoBinaryGarbage(item, "continuation");
+    }
+    g_str2idCollected.clear();
+}
+
+// 场景：producer 侧在 mark 与后续 hash struct 之间被并发的 MsprofReportAdditionalInfo 挤入了
+// 一条 aicpu 二进制 struct (NUL/0x5A5A 等高位字节)。修复后 ConcatHashPayload 会按"全可打印
+// ASCII"校验逐 struct 过滤：异常 struct 报 warning 跳过，只把合法 hash struct 注册到 HashData。
+TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdChunkSkipsNonAsciiPayload) {
+    g_str2idCollected.clear();
+    std::shared_ptr<FILETransport> trans(new FILETransport("/tmp", "200MB"));
+    trans->RegisterHashDataGenIdFuncPtr(&CollectStr2IdHash);
+
+    // 构造 3 条 struct：mark+hash / aicpu 二进制残留 / 合法 hash
+    std::string binary;
+    binary.push_back('\x5A');
+    binary.push_back('\x5A');
+    binary.append(8, '\x01');  // 共 10 个非可打印 ASCII 字节
+    auto chunk = std::make_shared<analysis::dvvp::ProfileFileChunk>();
+    chunk->fileName = "aicpu.data";
+    chunk->chunk = PackStr2IdStructs({MakeStr2IdStruct("###drv_hashdata###op_a,op_b"),
+                                      MakeStr2IdStruct(binary),
+                                      MakeStr2IdStruct("op_c,op_d")});
+    chunk->chunkSize = chunk->chunk.size();
+    chunk->offset = -1;
+
+    EXPECT_EQ(PROFILING_SUCCESS, trans->ParseStr2IdChunk(chunk));
+    EXPECT_TRUE(trans->parseStr2IdStart_);
+    // 二进制 struct 整段被丢弃，只剩 mark struct 和最后一条合法 struct 的 4 个 key
+    ASSERT_EQ(g_str2idCollected.size(), 4U);
+    EXPECT_EQ(g_str2idCollected[0], "op_a");
+    EXPECT_EQ(g_str2idCollected[1], "op_b");
+    EXPECT_EQ(g_str2idCollected[2], "op_c");
+    EXPECT_EQ(g_str2idCollected[3], "op_d");
+    for (const auto &item : g_str2idCollected) {
+        ExpectNoBinaryGarbage(item, "skip non-ascii");
     }
     g_str2idCollected.clear();
 }
