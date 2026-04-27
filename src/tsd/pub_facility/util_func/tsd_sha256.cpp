@@ -20,7 +20,6 @@
 #define TSD_SHA256_PLATFORM_X86 0
 #elif defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
 #include <immintrin.h>
-#include <cpuid.h>
 #define TSD_SHA256_PLATFORM_ARM 0
 #define TSD_SHA256_PLATFORM_X86 1
 #else
@@ -172,204 +171,58 @@ void CompressBlockArmCE(uint32_t state[8], const uint8_t *block)
 #endif  // TSD_SHA256_PLATFORM_ARM
 
 // ============================================================
-// x86 SHA-NI (Intel SHA Extensions)
-// Runtime detection via CPUID; falls back to CompressBlockSoft.
-// Uses function-level target attribute so no global -msha needed.
+// x86 AVX2 + BMI2 accelerated path (runtime detection)
+// Requires AVX2 (Intel Haswell 2013+ / AMD Zen 2017+) and BMI2 for RORX.
+// No global compile flags needed: uses function-level target attribute.
 // ============================================================
 #if TSD_SHA256_PLATFORM_X86
 
-static bool DetectX86ShaNi()
+static bool DetectX86AvxBmi2()
 {
-    unsigned int eax = 0;
-    unsigned int ebx = 0;
-    unsigned int ecx = 0;
-    unsigned int edx = 0;
-    if (__get_cpuid_count(7, 0, &eax, &ebx, &ecx, &edx)) {
-        return (ebx >> 29) & 1U;
-    }
-    return false;
+    return __builtin_cpu_supports("avx2") && __builtin_cpu_supports("bmi2");
 }
 
-static const bool g_hasShaNi = DetectX86ShaNi();
+static const bool g_hasAvxBmi2 = DetectX86AvxBmi2();
 
-__attribute__((target("sha,sse4.1,ssse3")))
-void CompressBlockShaNi(uint32_t state[8], const uint8_t *block)
+__attribute__((target("avx2,bmi2,ssse3")))
+void CompressBlockAvxBmi2(uint32_t state[8], const uint8_t *block)
 {
-    const __m128i MASK = _mm_set_epi64x(
-        static_cast<long long>(0x0c0d0e0f08090a0bULL),
-        static_cast<long long>(0x0405060700010203ULL));
+    // Byte-swap mask: reverse bytes within each 32-bit word for big-endian load.
+    // _mm256_shuffle_epi8 operates within 128-bit lanes; both halves use same mask.
+    const __m256i BSWAP_MASK = _mm256_set_epi8(
+        12, 13, 14, 15,  8,  9, 10, 11,  4,  5,  6,  7,  0,  1,  2,  3,
+        12, 13, 14, 15,  8,  9, 10, 11,  4,  5,  6,  7,  0,  1,  2,  3);
 
-    __m128i TMP = _mm_loadu_si128(PtrToPtr<const uint32_t, const __m128i>(&state[0]));
-    __m128i STATE1 = _mm_loadu_si128(PtrToPtr<const uint32_t, const __m128i>(&state[4]));
+    uint32_t w[64];
+    _mm256_storeu_si256(reinterpret_cast<__m256i *>(&w[0]),
+        _mm256_shuffle_epi8(
+            _mm256_loadu_si256(reinterpret_cast<const __m256i *>(block)), BSWAP_MASK));
+    _mm256_storeu_si256(reinterpret_cast<__m256i *>(&w[8]),
+        _mm256_shuffle_epi8(
+            _mm256_loadu_si256(reinterpret_cast<const __m256i *>(block + 32)), BSWAP_MASK));
 
-    TMP = _mm_shuffle_epi32(TMP, 0xB1);
-    STATE1 = _mm_shuffle_epi32(STATE1, 0x1B);
-    __m128i STATE0 = _mm_alignr_epi8(TMP, STATE1, 8);
-    STATE1 = _mm_blend_epi16(STATE1, TMP, 0xF0);
+    for (int i = 16; i < 64; ++i) {
+        const uint32_t s0 = _rorx_u32(w[i - 15], 7) ^ _rorx_u32(w[i - 15], 18) ^ (w[i - 15] >> 3);
+        const uint32_t s1 = _rorx_u32(w[i - 2], 17) ^ _rorx_u32(w[i - 2], 19) ^ (w[i - 2] >> 10);
+        w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+    }
 
-    const __m128i ABEF_SAVE = STATE0;
-    const __m128i CDGH_SAVE = STATE1;
+    uint32_t a = state[0], b = state[1], c = state[2], d = state[3];
+    uint32_t e = state[4], f = state[5], g = state[6], h = state[7];
 
-    __m128i MSG, MSG0, MSG1, MSG2, MSG3;
+    for (int i = 0; i < 64; ++i) {
+        const uint32_t S1 = _rorx_u32(e, 6) ^ _rorx_u32(e, 11) ^ _rorx_u32(e, 25);
+        const uint32_t ch = (e & f) ^ (~e & g);
+        const uint32_t t1 = h + S1 + ch + K[i] + w[i];
+        const uint32_t S0 = _rorx_u32(a, 2) ^ _rorx_u32(a, 13) ^ _rorx_u32(a, 22);
+        const uint32_t maj = (a & b) ^ (a & c) ^ (b & c);
+        const uint32_t t2 = S0 + maj;
+        h = g; g = f; f = e; e = d + t1;
+        d = c; c = b; b = a; a = t1 + t2;
+    }
 
-    MSG0 = _mm_shuffle_epi8(_mm_loadu_si128(PtrToPtr<const uint8_t, const __m128i>(block)), MASK);
-    MSG1 = _mm_shuffle_epi8(_mm_loadu_si128(PtrToPtr<const uint8_t, const __m128i>(block + 16)), MASK);
-    MSG2 = _mm_shuffle_epi8(_mm_loadu_si128(PtrToPtr<const uint8_t, const __m128i>(block + 32)), MASK);
-    MSG3 = _mm_shuffle_epi8(_mm_loadu_si128(PtrToPtr<const uint8_t, const __m128i>(block + 48)), MASK);
-
-    // Rounds 0-3
-    MSG = _mm_add_epi32(MSG0, _mm_loadu_si128(PtrToPtr<const uint32_t, const __m128i>(&K[0])));
-    STATE1 = _mm_sha256rnds2_epu32(STATE1, STATE0, MSG);
-    MSG = _mm_shuffle_epi32(MSG, 0x0E);
-    STATE0 = _mm_sha256rnds2_epu32(STATE0, STATE1, MSG);
-
-    // Rounds 4-7
-    MSG = _mm_add_epi32(MSG1, _mm_loadu_si128(PtrToPtr<const uint32_t, const __m128i>(&K[4])));
-    STATE1 = _mm_sha256rnds2_epu32(STATE1, STATE0, MSG);
-    MSG = _mm_shuffle_epi32(MSG, 0x0E);
-    STATE0 = _mm_sha256rnds2_epu32(STATE0, STATE1, MSG);
-    MSG0 = _mm_sha256msg1_epu32(MSG0, MSG1);
-
-    // Rounds 8-11
-    MSG = _mm_add_epi32(MSG2, _mm_loadu_si128(PtrToPtr<const uint32_t, const __m128i>(&K[8])));
-    STATE1 = _mm_sha256rnds2_epu32(STATE1, STATE0, MSG);
-    MSG = _mm_shuffle_epi32(MSG, 0x0E);
-    STATE0 = _mm_sha256rnds2_epu32(STATE0, STATE1, MSG);
-    MSG1 = _mm_sha256msg1_epu32(MSG1, MSG2);
-
-    // Rounds 12-15
-    MSG = _mm_add_epi32(MSG3, _mm_loadu_si128(PtrToPtr<const uint32_t, const __m128i>(&K[12])));
-    STATE1 = _mm_sha256rnds2_epu32(STATE1, STATE0, MSG);
-    TMP = _mm_alignr_epi8(MSG3, MSG2, 4);
-    MSG0 = _mm_add_epi32(MSG0, TMP);
-    MSG0 = _mm_sha256msg2_epu32(MSG0, MSG3);
-    MSG = _mm_shuffle_epi32(MSG, 0x0E);
-    STATE0 = _mm_sha256rnds2_epu32(STATE0, STATE1, MSG);
-    MSG2 = _mm_sha256msg1_epu32(MSG2, MSG3);
-
-    // Rounds 16-19
-    MSG = _mm_add_epi32(MSG0, _mm_loadu_si128(PtrToPtr<const uint32_t, const __m128i>(&K[16])));
-    STATE1 = _mm_sha256rnds2_epu32(STATE1, STATE0, MSG);
-    TMP = _mm_alignr_epi8(MSG0, MSG3, 4);
-    MSG1 = _mm_add_epi32(MSG1, TMP);
-    MSG1 = _mm_sha256msg2_epu32(MSG1, MSG0);
-    MSG = _mm_shuffle_epi32(MSG, 0x0E);
-    STATE0 = _mm_sha256rnds2_epu32(STATE0, STATE1, MSG);
-    MSG3 = _mm_sha256msg1_epu32(MSG3, MSG0);
-
-    // Rounds 20-23
-    MSG = _mm_add_epi32(MSG1, _mm_loadu_si128(PtrToPtr<const uint32_t, const __m128i>(&K[20])));
-    STATE1 = _mm_sha256rnds2_epu32(STATE1, STATE0, MSG);
-    TMP = _mm_alignr_epi8(MSG1, MSG0, 4);
-    MSG2 = _mm_add_epi32(MSG2, TMP);
-    MSG2 = _mm_sha256msg2_epu32(MSG2, MSG1);
-    MSG = _mm_shuffle_epi32(MSG, 0x0E);
-    STATE0 = _mm_sha256rnds2_epu32(STATE0, STATE1, MSG);
-    MSG0 = _mm_sha256msg1_epu32(MSG0, MSG1);
-
-    // Rounds 24-27
-    MSG = _mm_add_epi32(MSG2, _mm_loadu_si128(PtrToPtr<const uint32_t, const __m128i>(&K[24])));
-    STATE1 = _mm_sha256rnds2_epu32(STATE1, STATE0, MSG);
-    TMP = _mm_alignr_epi8(MSG2, MSG1, 4);
-    MSG3 = _mm_add_epi32(MSG3, TMP);
-    MSG3 = _mm_sha256msg2_epu32(MSG3, MSG2);
-    MSG = _mm_shuffle_epi32(MSG, 0x0E);
-    STATE0 = _mm_sha256rnds2_epu32(STATE0, STATE1, MSG);
-    MSG1 = _mm_sha256msg1_epu32(MSG1, MSG2);
-
-    // Rounds 28-31
-    MSG = _mm_add_epi32(MSG3, _mm_loadu_si128(PtrToPtr<const uint32_t, const __m128i>(&K[28])));
-    STATE1 = _mm_sha256rnds2_epu32(STATE1, STATE0, MSG);
-    TMP = _mm_alignr_epi8(MSG3, MSG2, 4);
-    MSG0 = _mm_add_epi32(MSG0, TMP);
-    MSG0 = _mm_sha256msg2_epu32(MSG0, MSG3);
-    MSG = _mm_shuffle_epi32(MSG, 0x0E);
-    STATE0 = _mm_sha256rnds2_epu32(STATE0, STATE1, MSG);
-    MSG2 = _mm_sha256msg1_epu32(MSG2, MSG3);
-
-    // Rounds 32-35
-    MSG = _mm_add_epi32(MSG0, _mm_loadu_si128(PtrToPtr<const uint32_t, const __m128i>(&K[32])));
-    STATE1 = _mm_sha256rnds2_epu32(STATE1, STATE0, MSG);
-    TMP = _mm_alignr_epi8(MSG0, MSG3, 4);
-    MSG1 = _mm_add_epi32(MSG1, TMP);
-    MSG1 = _mm_sha256msg2_epu32(MSG1, MSG0);
-    MSG = _mm_shuffle_epi32(MSG, 0x0E);
-    STATE0 = _mm_sha256rnds2_epu32(STATE0, STATE1, MSG);
-    MSG3 = _mm_sha256msg1_epu32(MSG3, MSG0);
-
-    // Rounds 36-39
-    MSG = _mm_add_epi32(MSG1, _mm_loadu_si128(PtrToPtr<const uint32_t, const __m128i>(&K[36])));
-    STATE1 = _mm_sha256rnds2_epu32(STATE1, STATE0, MSG);
-    TMP = _mm_alignr_epi8(MSG1, MSG0, 4);
-    MSG2 = _mm_add_epi32(MSG2, TMP);
-    MSG2 = _mm_sha256msg2_epu32(MSG2, MSG1);
-    MSG = _mm_shuffle_epi32(MSG, 0x0E);
-    STATE0 = _mm_sha256rnds2_epu32(STATE0, STATE1, MSG);
-    MSG0 = _mm_sha256msg1_epu32(MSG0, MSG1);
-
-    // Rounds 40-43
-    MSG = _mm_add_epi32(MSG2, _mm_loadu_si128(PtrToPtr<const uint32_t, const __m128i>(&K[40])));
-    STATE1 = _mm_sha256rnds2_epu32(STATE1, STATE0, MSG);
-    TMP = _mm_alignr_epi8(MSG2, MSG1, 4);
-    MSG3 = _mm_add_epi32(MSG3, TMP);
-    MSG3 = _mm_sha256msg2_epu32(MSG3, MSG2);
-    MSG = _mm_shuffle_epi32(MSG, 0x0E);
-    STATE0 = _mm_sha256rnds2_epu32(STATE0, STATE1, MSG);
-    MSG1 = _mm_sha256msg1_epu32(MSG1, MSG2);
-
-    // Rounds 44-47
-    MSG = _mm_add_epi32(MSG3, _mm_loadu_si128(PtrToPtr<const uint32_t, const __m128i>(&K[44])));
-    STATE1 = _mm_sha256rnds2_epu32(STATE1, STATE0, MSG);
-    TMP = _mm_alignr_epi8(MSG3, MSG2, 4);
-    MSG0 = _mm_add_epi32(MSG0, TMP);
-    MSG0 = _mm_sha256msg2_epu32(MSG0, MSG3);
-    MSG = _mm_shuffle_epi32(MSG, 0x0E);
-    STATE0 = _mm_sha256rnds2_epu32(STATE0, STATE1, MSG);
-    MSG2 = _mm_sha256msg1_epu32(MSG2, MSG3);
-
-    // Rounds 48-51
-    MSG = _mm_add_epi32(MSG0, _mm_loadu_si128(PtrToPtr<const uint32_t, const __m128i>(&K[48])));
-    STATE1 = _mm_sha256rnds2_epu32(STATE1, STATE0, MSG);
-    TMP = _mm_alignr_epi8(MSG0, MSG3, 4);
-    MSG1 = _mm_add_epi32(MSG1, TMP);
-    MSG1 = _mm_sha256msg2_epu32(MSG1, MSG0);
-    MSG = _mm_shuffle_epi32(MSG, 0x0E);
-    STATE0 = _mm_sha256rnds2_epu32(STATE0, STATE1, MSG);
-
-    // Rounds 52-55
-    MSG = _mm_add_epi32(MSG1, _mm_loadu_si128(PtrToPtr<const uint32_t, const __m128i>(&K[52])));
-    STATE1 = _mm_sha256rnds2_epu32(STATE1, STATE0, MSG);
-    TMP = _mm_alignr_epi8(MSG1, MSG0, 4);
-    MSG2 = _mm_add_epi32(MSG2, TMP);
-    MSG2 = _mm_sha256msg2_epu32(MSG2, MSG1);
-    MSG = _mm_shuffle_epi32(MSG, 0x0E);
-    STATE0 = _mm_sha256rnds2_epu32(STATE0, STATE1, MSG);
-
-    // Rounds 56-59
-    MSG = _mm_add_epi32(MSG2, _mm_loadu_si128(PtrToPtr<const uint32_t, const __m128i>(&K[56])));
-    STATE1 = _mm_sha256rnds2_epu32(STATE1, STATE0, MSG);
-    TMP = _mm_alignr_epi8(MSG2, MSG1, 4);
-    MSG3 = _mm_add_epi32(MSG3, TMP);
-    MSG3 = _mm_sha256msg2_epu32(MSG3, MSG2);
-    MSG = _mm_shuffle_epi32(MSG, 0x0E);
-    STATE0 = _mm_sha256rnds2_epu32(STATE0, STATE1, MSG);
-
-    // Rounds 60-63
-    MSG = _mm_add_epi32(MSG3, _mm_loadu_si128(PtrToPtr<const uint32_t, const __m128i>(&K[60])));
-    STATE1 = _mm_sha256rnds2_epu32(STATE1, STATE0, MSG);
-    MSG = _mm_shuffle_epi32(MSG, 0x0E);
-    STATE0 = _mm_sha256rnds2_epu32(STATE0, STATE1, MSG);
-
-    STATE0 = _mm_add_epi32(STATE0, ABEF_SAVE);
-    STATE1 = _mm_add_epi32(STATE1, CDGH_SAVE);
-
-    TMP = _mm_shuffle_epi32(STATE0, 0x1B);
-    STATE1 = _mm_shuffle_epi32(STATE1, 0xB1);
-    STATE0 = _mm_blend_epi16(TMP, STATE1, 0xF0);
-    STATE1 = _mm_alignr_epi8(STATE1, TMP, 8);
-
-    _mm_storeu_si128(PtrToPtr<uint32_t, __m128i>(&state[0]), STATE0);
-    _mm_storeu_si128(PtrToPtr<uint32_t, __m128i>(&state[4]), STATE1);
+    state[0] += a; state[1] += b; state[2] += c; state[3] += d;
+    state[4] += e; state[5] += f; state[6] += g; state[7] += h;
 }
 
 #endif  // TSD_SHA256_PLATFORM_X86
@@ -412,10 +265,10 @@ void LogSha256Backend()
         TSD_INFO("[TsdSha256] ARM SHA2 CE not available, using software fallback path.");
     }
 #elif TSD_SHA256_PLATFORM_X86
-    if (g_hasShaNi) {
-        TSD_INFO("[TsdSha256] Using x86 SHA-NI accelerated path.");
+    if (g_hasAvxBmi2) {
+        TSD_INFO("[TsdSha256] Using x86 AVX2+BMI2 accelerated path.");
     } else {
-        TSD_INFO("[TsdSha256] x86 SHA-NI not available, using software fallback path.");
+        TSD_INFO("[TsdSha256] x86 AVX2+BMI2 not available, using software fallback path.");
     }
 #else
     TSD_INFO("[TsdSha256] Unknown platform, using software fallback path.");
@@ -431,14 +284,89 @@ inline void CompressBlock(uint32_t state[8], const uint8_t *block)
         CompressBlockSoft(state, block);
     }
 #elif TSD_SHA256_PLATFORM_X86
-    if (g_hasShaNi) {
-        CompressBlockShaNi(state, block);
+    if (g_hasAvxBmi2) {
+        CompressBlockAvxBmi2(state, block);
     } else {
         CompressBlockSoft(state, block);
     }
 #else
     CompressBlockSoft(state, block);
 #endif
+}
+
+using CompressFn = void (*)(uint32_t *, const uint8_t *);
+
+void UpdateCore(Context &ctx, const uint8_t *data, size_t len, CompressFn compress)
+{
+    ctx.totalLen += len;
+
+    if (ctx.bufLen > 0) {
+        const uint32_t fill = SHA256_BLOCK_SIZE - ctx.bufLen;
+        if (len < fill) {
+            const errno_t err = memcpy_s(ctx.buffer + ctx.bufLen,
+                                         SHA256_BLOCK_SIZE - ctx.bufLen, data, len);
+            if (err != EOK) {
+                return;
+            }
+            ctx.bufLen += static_cast<uint32_t>(len);
+            return;
+        }
+        const errno_t err = memcpy_s(ctx.buffer + ctx.bufLen,
+                                     SHA256_BLOCK_SIZE - ctx.bufLen, data, fill);
+        if (err != EOK) {
+            return;
+        }
+        compress(ctx.state, ctx.buffer);
+        data += fill;
+        len -= fill;
+        ctx.bufLen = 0;
+    }
+
+    while (len >= SHA256_BLOCK_SIZE) {
+        compress(ctx.state, data);
+        data += SHA256_BLOCK_SIZE;
+        len -= SHA256_BLOCK_SIZE;
+    }
+
+    if (len > 0) {
+        const errno_t err = memcpy_s(ctx.buffer, SHA256_BLOCK_SIZE, data, len);
+        if (err != EOK) {
+            return;
+        }
+        ctx.bufLen = static_cast<uint32_t>(len);
+    }
+}
+
+void FinalCore(Context &ctx, uint8_t *hash, CompressFn compress)
+{
+    const uint64_t totalBits = ctx.totalLen * 8U;
+
+    ctx.buffer[ctx.bufLen++] = 0x80U;
+
+    if (ctx.bufLen > 56U) {
+        const errno_t err = memset_s(ctx.buffer + ctx.bufLen,
+                                     SHA256_BLOCK_SIZE - ctx.bufLen, 0,
+                                     SHA256_BLOCK_SIZE - ctx.bufLen);
+        if (err != EOK) {
+            return;
+        }
+        compress(ctx.state, ctx.buffer);
+        ctx.bufLen = 0;
+    }
+
+    const errno_t err = memset_s(ctx.buffer + ctx.bufLen,
+                                 SHA256_BLOCK_SIZE - ctx.bufLen, 0,
+                                 56U - ctx.bufLen);
+    if (err != EOK) {
+        return;
+    }
+
+    StoreBigEndian64(ctx.buffer + 56U, totalBits);
+    compress(ctx.state, ctx.buffer);
+
+    for (int i = 0; i < 8; ++i) {
+        StoreBigEndian32(hash + i * 4, ctx.state[i]);
+    }
 }
 
 }  // anonymous namespace
@@ -467,75 +395,12 @@ void Init(Context &ctx)
 void Update(Context &ctx, const uint8_t *data, size_t len)
 {
     LogSha256Backend();
-    ctx.totalLen += len;
-
-    if (ctx.bufLen > 0) {
-        const uint32_t fill = SHA256_BLOCK_SIZE - ctx.bufLen;
-        if (len < fill) {
-            const errno_t err = memcpy_s(ctx.buffer + ctx.bufLen,
-                                         SHA256_BLOCK_SIZE - ctx.bufLen, data, len);
-            if (err != EOK) {
-                return;
-            }
-            ctx.bufLen += static_cast<uint32_t>(len);
-            return;
-        }
-        const errno_t err = memcpy_s(ctx.buffer + ctx.bufLen,
-                                     SHA256_BLOCK_SIZE - ctx.bufLen, data, fill);
-        if (err != EOK) {
-            return;
-        }
-        CompressBlock(ctx.state, ctx.buffer);
-        data += fill;
-        len -= fill;
-        ctx.bufLen = 0;
-    }
-
-    while (len >= SHA256_BLOCK_SIZE) {
-        CompressBlock(ctx.state, data);
-        data += SHA256_BLOCK_SIZE;
-        len -= SHA256_BLOCK_SIZE;
-    }
-
-    if (len > 0) {
-        const errno_t err = memcpy_s(ctx.buffer, SHA256_BLOCK_SIZE, data, len);
-        if (err != EOK) {
-            return;
-        }
-        ctx.bufLen = static_cast<uint32_t>(len);
-    }
+    UpdateCore(ctx, data, len, CompressBlock);
 }
 
 void Final(Context &ctx, uint8_t *hash)
 {
-    const uint64_t totalBits = ctx.totalLen * 8U;
-
-    ctx.buffer[ctx.bufLen++] = 0x80U;
-
-    if (ctx.bufLen > 56U) {
-        const errno_t err = memset_s(ctx.buffer + ctx.bufLen,
-                                     SHA256_BLOCK_SIZE - ctx.bufLen, 0,
-                                     SHA256_BLOCK_SIZE - ctx.bufLen);
-        if (err != EOK) {
-            return;
-        }
-        CompressBlock(ctx.state, ctx.buffer);
-        ctx.bufLen = 0;
-    }
-
-    const errno_t err = memset_s(ctx.buffer + ctx.bufLen,
-                                 SHA256_BLOCK_SIZE - ctx.bufLen, 0,
-                                 56U - ctx.bufLen);
-    if (err != EOK) {
-        return;
-    }
-
-    StoreBigEndian64(ctx.buffer + 56U, totalBits);
-    CompressBlock(ctx.state, ctx.buffer);
-
-    for (int i = 0; i < 8; ++i) {
-        StoreBigEndian32(hash + i * 4, ctx.state[i]);
-    }
+    FinalCore(ctx, hash, CompressBlock);
 }
 
 void Compute(const uint8_t *data, size_t len, uint8_t *hash)
@@ -565,75 +430,12 @@ std::string ComputeHexString(const uint8_t *data, size_t len)
 // ============================================================
 void UpdateSoft(Context &ctx, const uint8_t *data, size_t len)
 {
-    ctx.totalLen += len;
-
-    if (ctx.bufLen > 0) {
-        const uint32_t fill = SHA256_BLOCK_SIZE - ctx.bufLen;
-        if (len < fill) {
-            const errno_t err = memcpy_s(ctx.buffer + ctx.bufLen,
-                                         SHA256_BLOCK_SIZE - ctx.bufLen, data, len);
-            if (err != EOK) {
-                return;
-            }
-            ctx.bufLen += static_cast<uint32_t>(len);
-            return;
-        }
-        const errno_t err = memcpy_s(ctx.buffer + ctx.bufLen,
-                                     SHA256_BLOCK_SIZE - ctx.bufLen, data, fill);
-        if (err != EOK) {
-            return;
-        }
-        internal::CompressBlockSoftware(ctx.state, ctx.buffer);
-        data += fill;
-        len -= fill;
-        ctx.bufLen = 0;
-    }
-
-    while (len >= SHA256_BLOCK_SIZE) {
-        internal::CompressBlockSoftware(ctx.state, data);
-        data += SHA256_BLOCK_SIZE;
-        len -= SHA256_BLOCK_SIZE;
-    }
-
-    if (len > 0) {
-        const errno_t err = memcpy_s(ctx.buffer, SHA256_BLOCK_SIZE, data, len);
-        if (err != EOK) {
-            return;
-        }
-        ctx.bufLen = static_cast<uint32_t>(len);
-    }
+    UpdateCore(ctx, data, len, CompressBlockSoft);
 }
 
 void FinalSoft(Context &ctx, uint8_t *hash)
 {
-    const uint64_t totalBits = ctx.totalLen * 8U;
-
-    ctx.buffer[ctx.bufLen++] = 0x80U;
-
-    if (ctx.bufLen > 56U) {
-        const errno_t err = memset_s(ctx.buffer + ctx.bufLen,
-                                     SHA256_BLOCK_SIZE - ctx.bufLen, 0,
-                                     SHA256_BLOCK_SIZE - ctx.bufLen);
-        if (err != EOK) {
-            return;
-        }
-        internal::CompressBlockSoftware(ctx.state, ctx.buffer);
-        ctx.bufLen = 0;
-    }
-
-    const errno_t err = memset_s(ctx.buffer + ctx.bufLen,
-                                 SHA256_BLOCK_SIZE - ctx.bufLen, 0,
-                                 56U - ctx.bufLen);
-    if (err != EOK) {
-        return;
-    }
-
-    StoreBigEndian64(ctx.buffer + 56U, totalBits);
-    internal::CompressBlockSoftware(ctx.state, ctx.buffer);
-
-    for (int i = 0; i < 8; ++i) {
-        StoreBigEndian32(hash + i * 4, ctx.state[i]);
-    }
+    FinalCore(ctx, hash, CompressBlockSoft);
 }
 
 void ComputeSoft(const uint8_t *data, size_t len, uint8_t *hash)
