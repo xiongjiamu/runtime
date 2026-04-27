@@ -431,7 +431,7 @@ rtError_t SyncGetDeviceMsg(Device * const dev, const void * const devMemAddr, co
     stm->StreamLock();
     error = AllocTaskInfo(&tsk, stm.get(), pos);
     ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();,
-        "Alloc task failed, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
+        "stream_id=%d alloc task failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     SaveTaskCommonInfo(tsk, stm.get(), pos);
     ScopeGuard devErrMsgStreamRelease(streamTearDownFunc);
     // init RT_GET_DEV_ERROR_MSG task
@@ -882,8 +882,8 @@ rtError_t StreamWriteValuePtr(const rtWriteValueInfo_t * const writeValueInfo, S
 
     Device *dev = stm->Device_();
     error = dev->Driver_()->MemCopySync(pointedAddr, cpySize, &writeValueSqe, cpySize, RT_MEMCPY_HOST_TO_DEVICE);
-    ERROR_RETURN_MSG_INNER(error, "Failed to memory copy info, device_id=%u, size=%u, retCode=%#x.",
-        dev->Id_(), cpySize, static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(error, "Failed to memory copy info, device_id=%u, size=%u, "
+        "retCode=%#x", dev->Id_(), cpySize, static_cast<uint32_t>(error));
     error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", streamId, static_cast<uint32_t>(error));
     Stream *dstStm = stm;
