@@ -271,7 +271,7 @@ std::string ConcatHashPayload(const MsprofAdditionalInfo *infos, size_t startIdx
         size_t off = (i == startIdx) ? startOff : 0;
         if (off >= payload.size()) {
             MSPROF_LOGW("str2id struct[%zu] payload empty after off=%zu, skip", i, off);
-            continue;
+            break;
         }
         const char *segData = payload.data() + off;
         size_t segLen = payload.size() - off;
