@@ -168,8 +168,8 @@ rtError_t CheckCaptureModelForUpdate(const Stream* stm) {
         rawDev->PollEndGraphNotifyInfoByModelId(mdl->Id_());
         if (!captureModel->CanUpdate()) {
             RT_LOG_INNER_MSG(RT_LOG_ERROR,
-                "The ACL graph model %u bound to the current stream %d does not meet the update condition. "
-                "All ACL graph models in the running or capture state cannot be updated, capture_model_status=%d.",
+                "The ACL Graph model %u bound to the current stream %d does not meet the update condition. "
+                "All ACL Graph models in the running or capture state cannot be updated, capture_model_status=%d.",
                 captureModel->Id_(), stm->Id_(), static_cast<int>(captureModel->GetCaptureModelStatus()));
             return RT_ERROR_MODEL_UPDATE_FAILED;    
         }

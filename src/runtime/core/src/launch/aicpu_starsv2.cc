@@ -91,7 +91,7 @@ rtError_t StreamLaunchKernelEx(const void * const args, const uint32_t argsSize,
     stm->StreamLock();
     error = AllocTaskInfoForCapture(&kernelTask, stm, pos, dstStm);
     ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();,
-        "alloc task failed, stream_id=%d, retCode=%#x.", streamId, static_cast<uint32_t>(error));
+        "Alloc task failed, stream_id=%d, retCode=%#x.", streamId, static_cast<uint32_t>(error));
     SaveTaskCommonInfo(kernelTask, dstStm, pos);
     ScopeGuard tskErrRecycle(errRecycle);
     AicpuTaskInit(kernelTask, 1U, flags);
@@ -273,7 +273,7 @@ static rtError_t StreamLaunchCpuKernelExWithArgsForAicpuStm(const uint32_t coreD
         kernelType, flag, aicpuTask->timeout, aicpuTask->comm.kernelFlag, aicpuTask->comm.dim);
     error = ProcAicpuTask(kernelTask);
     ERROR_PROC_RETURN_MSG_INNER(error, StreamLaunchKernelRecycle(result, kernelTask, nullptr, stm);,
-        "process aicpu task failed, stream_id=%d.", streamId);
+        "Process AI CPU task failed, stream_id=%d.", streamId);
     return RT_ERROR_NONE;
 }
 
