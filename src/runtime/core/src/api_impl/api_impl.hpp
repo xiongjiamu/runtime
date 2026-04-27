@@ -742,6 +742,7 @@ protected:
     virtual rtError_t GetDevRunningStreamSnapshotMsg(const rtGetMsgCallback callback);
 
 private:
+    rtError_t GetDeviceVirtualInfo(uint32_t deviceId, int64_t *val);
     rtError_t GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, int64_t *val);
 
     // support feature
