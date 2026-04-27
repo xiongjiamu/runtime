@@ -2268,8 +2268,11 @@ TSD_StatusT ProcessModeManager::LoadPackageToDeviceByConfig()
             TSD_RUN_WARN("cannot find package:%s, optional is true skip", pkgPureName.c_str());
             continue;
         }
-
+        auto start = std::chrono::high_resolution_clock::now();
         const std::string hostPkgHash = CalFileSha256HashValue(orgFile);
+        auto end = std::chrono::high_resolution_clock::now();
+        double avg_ms = std::chrono::duration<double, std::milli>(end - start).count();
+        TSD_RUN_INFO("calculate package:%s hash value cost time:%f ms", pkgPureName.c_str(), avg_ms);
         SetHostCommonSinkPackHashValue(pkgPureName, hostPkgHash);
         if (IsCommonSinkHostAndDevicePkgSame(pkgPureName)) {
             TSD_RUN_INFO("current package:%s is same as device, skip load", pkgPureName.c_str());
