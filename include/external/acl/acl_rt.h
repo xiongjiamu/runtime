@@ -5570,12 +5570,7 @@ static inline aclError aclrtSetOpExecuteTimeOut(uint64_t timeout, uint64_t *actu
     return ::aclrtSetOpExecuteTimeOutV2(timeout, actualTimeout);
 }
 
-static inline aclError aclrtCreateStream(aclrtStream *stream)
-{
-    return ::aclrtCreateStream(stream);
-}
-
-static inline aclError aclrtCreateStream(aclrtStream *stream, uint32_t priority, uint32_t flag)
+static inline aclError aclrtCreateStream(aclrtStream *stream, uint32_t priority = 0, uint32_t flag = 0)
 {
     return ::aclrtCreateStreamWithConfig(stream, priority, flag);
 }

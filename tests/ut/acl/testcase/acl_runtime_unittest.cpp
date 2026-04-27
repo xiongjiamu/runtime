@@ -7724,3 +7724,110 @@ TEST_F(UTEST_ACL_Runtime, aclrtMallocHostCxxTest)
     EXPECT_EQ(aclrtMallocHost(&hostPtr, 1024), ACL_SUCCESS);
     EXPECT_EQ(aclrtMallocHost(&hostPtr, 1024, nullptr), ACL_SUCCESS);
 }
+
+TEST_F(UTEST_ACL_Runtime, aclrtSynchronizeDeviceCxxTest)
+{
+    EXPECT_EQ(aclrtSynchronizeDevice(), ACL_SUCCESS);
+    EXPECT_EQ(aclrtSynchronizeDevice(-1), ACL_SUCCESS);
+    EXPECT_EQ(aclrtSynchronizeDevice(100), ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceSynchronize())
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    EXPECT_EQ(aclrtSynchronizeDevice(), ACL_ERROR_RT_PARAM_INVALID);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceSynchronizeWithTimeout(_))
+        .WillOnce(Return(ACL_ERROR_RT_STREAM_SYNC_TIMEOUT));
+    EXPECT_EQ(aclrtSynchronizeDevice(100), ACL_ERROR_RT_STREAM_SYNC_TIMEOUT);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtSetOpExecuteTimeOutCxxTest)
+{
+    EXPECT_EQ(aclrtSetOpExecuteTimeOut(1000), ACL_SUCCESS);
+    uint64_t actualTimeout = 0;
+    EXPECT_EQ(aclrtSetOpExecuteTimeOut(2000, &actualTimeout), ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSetOpExecuteTimeOutV2(_, _))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    EXPECT_EQ(aclrtSetOpExecuteTimeOut(1000), ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtCreateStreamCxxTest)
+{
+    aclrtStream stream = nullptr;
+    EXPECT_EQ(aclrtCreateStream(&stream), ACL_SUCCESS);
+    EXPECT_EQ(aclrtCreateStream(&stream, 0), ACL_SUCCESS);
+    EXPECT_EQ(aclrtCreateStream(&stream, 0, ACL_STREAM_FAST_LAUNCH), ACL_SUCCESS);
+    EXPECT_EQ(aclrtCreateStream(&stream, 1, ACL_STREAM_FAST_SYNC), ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtStreamCreateWithConfig(_, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    EXPECT_EQ(aclrtCreateStream(&stream), ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtSynchronizeStreamCxxTest)
+{
+    aclrtStream stream = reinterpret_cast<aclrtStream>(0x100);
+    EXPECT_EQ(aclrtSynchronizeStream(stream), ACL_SUCCESS);
+    EXPECT_EQ(aclrtSynchronizeStream(stream, -1), ACL_SUCCESS);
+    EXPECT_EQ(aclrtSynchronizeStream(stream, 100), ACL_SUCCESS);
+    EXPECT_EQ(aclrtSynchronizeStream(nullptr), ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtStreamSynchronize(_))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    EXPECT_EQ(aclrtSynchronizeStream(stream), ACL_ERROR_RT_PARAM_INVALID);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtStreamSynchronizeWithTimeout(_, _))
+        .WillOnce(Return(ACL_ERROR_RT_STREAM_SYNC_TIMEOUT));
+    EXPECT_EQ(aclrtSynchronizeStream(stream, 100), ACL_ERROR_RT_STREAM_SYNC_TIMEOUT);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtCreateEventCxxTest)
+{
+    aclrtEvent event = nullptr;
+    EXPECT_EQ(aclrtCreateEvent(&event), ACL_SUCCESS);
+    EXPECT_EQ(aclrtCreateEvent(&event, 0), ACL_SUCCESS);
+    EXPECT_EQ(aclrtCreateEvent(&event, ACL_EVENT_SYNC), ACL_SUCCESS);
+    EXPECT_EQ(aclrtCreateEvent(&event, ACL_EVENT_TIME_LINE), ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtEventCreate(_))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    EXPECT_EQ(aclrtCreateEvent(&event), ACL_ERROR_RT_PARAM_INVALID);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtEventCreateWithFlag(_, _))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    EXPECT_EQ(aclrtCreateEvent(&event, ACL_EVENT_SYNC), ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtSynchronizeEventCxxTest)
+{
+    aclrtEvent event = reinterpret_cast<aclrtEvent>(0x100);
+    EXPECT_EQ(aclrtSynchronizeEvent(event), ACL_SUCCESS);
+    EXPECT_EQ(aclrtSynchronizeEvent(event, -1), ACL_SUCCESS);
+    EXPECT_EQ(aclrtSynchronizeEvent(event, 100), ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtEventSynchronize(_))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    EXPECT_EQ(aclrtSynchronizeEvent(event), ACL_ERROR_RT_PARAM_INVALID);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtEventSynchronizeWithTimeout(_, _))
+        .WillOnce(Return(ACL_ERROR_RT_EVENT_SYNC_TIMEOUT));
+    EXPECT_EQ(aclrtSynchronizeEvent(event, 100), ACL_ERROR_RT_EVENT_SYNC_TIMEOUT);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtStreamWaitEventCxxTest)
+{
+    aclrtStream stream = reinterpret_cast<aclrtStream>(0x100);
+    aclrtEvent event = reinterpret_cast<aclrtEvent>(0x200);
+    EXPECT_EQ(aclrtStreamWaitEvent(stream, event), ACL_SUCCESS);
+    EXPECT_EQ(aclrtStreamWaitEvent(stream, event, -1), ACL_SUCCESS);
+    EXPECT_EQ(aclrtStreamWaitEvent(stream, event, 100), ACL_SUCCESS);
+    EXPECT_EQ(aclrtStreamWaitEvent(nullptr, event), ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtStreamWaitEvent(_, _))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    EXPECT_EQ(aclrtStreamWaitEvent(stream, event), ACL_ERROR_RT_PARAM_INVALID);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsEventWait(_, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    EXPECT_EQ(aclrtStreamWaitEvent(stream, event, 100), ACL_ERROR_RT_PARAM_INVALID);
+}
