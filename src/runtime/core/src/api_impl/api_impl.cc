@@ -3305,6 +3305,9 @@ TIMESTAMP_EXTERN(Context_MemWaitValue_SubmitTask);
 TIMESTAMP_EXTERN(MemWaitValueTaskInit_AllocFuncCallMem);
 TIMESTAMP_EXTERN(MemWaitValueTaskInit_DevMemAlloc);
 TIMESTAMP_EXTERN(MemWaitValueTaskInit_MemCopySync);
+TIMESTAMP_EXTERN(MemWaitValueSqe_Total);
+TIMESTAMP_EXTERN(MemWaitValueSqe_InitFuncCallPara);
+TIMESTAMP_EXTERN(MemWaitValueSqe_LastSqeMemCopySync);
 void ApiImpl::DumpTimeStampPart1() const
 {
     TIMESTAMP_DUMP(rtKernelLaunch);
@@ -3420,6 +3423,9 @@ void ApiImpl::DumpTimeStampPart1() const
     TIMESTAMP_DUMP(MemWaitValueTaskInit_AllocFuncCallMem);
     TIMESTAMP_DUMP(MemWaitValueTaskInit_DevMemAlloc);
     TIMESTAMP_DUMP(MemWaitValueTaskInit_MemCopySync);
+    TIMESTAMP_DUMP(MemWaitValueSqe_Total);
+    TIMESTAMP_DUMP(MemWaitValueSqe_InitFuncCallPara);
+    TIMESTAMP_DUMP(MemWaitValueSqe_LastSqeMemCopySync);
     TIMESTAMP_DUMP(MemCopySync_drv);
     TIMESTAMP_DUMP(rtMemcpy2D);
     TIMESTAMP_DUMP(ModuleMemAlloc);
