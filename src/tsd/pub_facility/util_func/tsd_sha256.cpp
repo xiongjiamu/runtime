@@ -184,6 +184,15 @@ static bool DetectX86AvxBmi2()
 
 static const bool g_hasAvxBmi2 = DetectX86AvxBmi2();
 
+// _rorx_u32 requires __BMI2__ defined at parse time (header guard), but
+// __attribute__((target("bmi2"))) only affects code-gen, not header parsing.
+// Use a portable rotation helper; with target("bmi2") + -O2 the compiler
+// recognizes the rotate idiom and emits the RORX instruction.
+static inline uint32_t Ror32(uint32_t x, unsigned imm) noexcept
+{
+    return (x >> imm) | (x << (32U - imm));
+}
+
 __attribute__((target("avx2,bmi2,ssse3")))
 void CompressBlockAvxBmi2(uint32_t state[8], const uint8_t *block)
 {
@@ -202,8 +211,8 @@ void CompressBlockAvxBmi2(uint32_t state[8], const uint8_t *block)
             _mm256_loadu_si256(reinterpret_cast<const __m256i *>(block + 32)), BSWAP_MASK));
 
     for (int i = 16; i < 64; ++i) {
-        const uint32_t s0 = _rorx_u32(w[i - 15], 7) ^ _rorx_u32(w[i - 15], 18) ^ (w[i - 15] >> 3);
-        const uint32_t s1 = _rorx_u32(w[i - 2], 17) ^ _rorx_u32(w[i - 2], 19) ^ (w[i - 2] >> 10);
+        const uint32_t s0 = Ror32(w[i - 15], 7) ^ Ror32(w[i - 15], 18) ^ (w[i - 15] >> 3);
+        const uint32_t s1 = Ror32(w[i - 2], 17) ^ Ror32(w[i - 2], 19) ^ (w[i - 2] >> 10);
         w[i] = w[i - 16] + s0 + w[i - 7] + s1;
     }
 
@@ -211,10 +220,10 @@ void CompressBlockAvxBmi2(uint32_t state[8], const uint8_t *block)
     uint32_t e = state[4], f = state[5], g = state[6], h = state[7];
 
     for (int i = 0; i < 64; ++i) {
-        const uint32_t S1 = _rorx_u32(e, 6) ^ _rorx_u32(e, 11) ^ _rorx_u32(e, 25);
+        const uint32_t S1 = Ror32(e, 6) ^ Ror32(e, 11) ^ Ror32(e, 25);
         const uint32_t ch = (e & f) ^ (~e & g);
         const uint32_t t1 = h + S1 + ch + K[i] + w[i];
-        const uint32_t S0 = _rorx_u32(a, 2) ^ _rorx_u32(a, 13) ^ _rorx_u32(a, 22);
+        const uint32_t S0 = Ror32(a, 2) ^ Ror32(a, 13) ^ Ror32(a, 22);
         const uint32_t maj = (a & b) ^ (a & c) ^ (b & c);
         const uint32_t t2 = S0 + maj;
         h = g; g = f; f = e; e = d + t1;
