@@ -1213,9 +1213,20 @@ TEST_F(CloudV2ApiImplTest, rtSetSocVersionFeGetPlatformInfoFailed)
 TEST_F(CloudV2ApiImplTest, rtSetSocVersionFeGetPlatformInfoSuccess)
 {
     Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
+    const rtChipType_t oldRtChipType = GlobalContainer::GetRtChipType();
+    const std::string oldSocVersion = GlobalContainer::GetSocVersion();
+    const std::string oldHardwareSocVersion = GlobalContainer::GetHardwareSocVersion();
+    const std::string oldUserSocVersion = GlobalContainer::GetUserSocVersion();
+    const bool oldIsUserSetSocVersion = rtInstance->GetIsUserSetSocVersion();
+
+    GlobalContainer::SetHardwareSocVersion("");
     rtError_t error = rtSetSocVersion("Ascend910A");
     EXPECT_EQ(error, RT_ERROR_NONE);
-    ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
+    GlobalContainer::SetRtChipType(oldRtChipType);
+    GlobalContainer::SetSocVersion(oldSocVersion);
+    GlobalContainer::SetHardwareSocVersion(oldHardwareSocVersion);
+    GlobalContainer::SetUserSocVersion(oldUserSocVersion);
+    rtInstance->SetIsUserSetSocVersion(oldIsUserSetSocVersion);
 }
 
 TEST_F(CloudV2ApiImplTest, rtSetSocVersionFeGetPlatInfoInvalidChip)
