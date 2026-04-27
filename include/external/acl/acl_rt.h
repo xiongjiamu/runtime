@@ -5557,6 +5557,61 @@ static inline aclError aclrtMemManagedPrefetchBatchAsync(const T **ptrs, size_t 
                                                 prefetchLocs, prefetchLocIdxs, numPrefetchLocs, flags, stream);
 }
 
+static inline aclError aclrtSynchronizeDevice(int32_t timeout = -1)
+{
+    if (timeout < 0) {
+        return ::aclrtSynchronizeDevice();
+    }
+    return ::aclrtSynchronizeDeviceWithTimeout(timeout);
+}
+
+static inline aclError aclrtSetOpExecuteTimeOut(uint64_t timeout, uint64_t *actualTimeout = nullptr)
+{
+    return ::aclrtSetOpExecuteTimeOutV2(timeout, actualTimeout);
+}
+
+static inline aclError aclrtCreateStream(aclrtStream *stream)
+{
+    return ::aclrtCreateStream(stream);
+}
+
+static inline aclError aclrtCreateStream(aclrtStream *stream, uint32_t priority, uint32_t flag)
+{
+    return ::aclrtCreateStreamWithConfig(stream, priority, flag);
+}
+
+static inline aclError aclrtSynchronizeStream(aclrtStream stream, int32_t timeout = -1)
+{
+    if (timeout < 0) {
+        return ::aclrtSynchronizeStream(stream);
+    }
+    return ::aclrtSynchronizeStreamWithTimeout(stream, timeout);
+}
+
+static inline aclError aclrtCreateEvent(aclrtEvent *event, uint32_t flag = 0)
+{
+    if (flag == 0) {
+        return ::aclrtCreateEvent(event);
+    }
+    return ::aclrtCreateEventWithFlag(event, flag);
+}
+
+static inline aclError aclrtSynchronizeEvent(aclrtEvent event, int32_t timeout = -1)
+{
+    if (timeout < 0) {
+        return ::aclrtSynchronizeEvent(event);
+    }
+    return ::aclrtSynchronizeEventWithTimeout(event, timeout);
+}
+
+static inline aclError aclrtStreamWaitEvent(aclrtStream stream, aclrtEvent event, int32_t timeout = -1)
+{
+    if (timeout < 0) {
+        return ::aclrtStreamWaitEvent(stream, event);
+    }
+    return ::aclrtStreamWaitEventWithTimeout(stream, event, timeout);
+}
+
 #endif
 
 #endif // INC_EXTERNAL_ACL_ACL_RT_H_
