@@ -719,7 +719,7 @@ aclError aclrtMemcpyAsyncImpl(void *dst,
     return ACL_SUCCESS;
 }
 
-aclError aclrtMemsetD32(void* ptr, size_t memSize, uint32_t value, size_t N) {
+aclError aclrtMemsetD32Impl(void* ptr, size_t memSize, uint32_t value, size_t N) {
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemsetD32);
 
     ACL_LOG_DEBUG("start to execute aclrtMemsetD32, memSize = %zu, N = %zu, value = 0x%x",
@@ -734,7 +734,7 @@ aclError aclrtMemsetD32(void* ptr, size_t memSize, uint32_t value, size_t N) {
                             requiredBytes, memSize);
         const std::vector<const char*> paramNames = {"param", "value", "reason"};
         const std::vector<const char*> paramValues = {"N", std::to_string(N).c_str(),
-                                                      "N * 4 must be <= memSize"};
+                                                      "N * 4 must be less than or equal to memSize"};
         acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG, paramNames, paramValues);
         return ACL_ERROR_INVALID_PARAM;
     }
@@ -749,7 +749,7 @@ aclError aclrtMemsetD32(void* ptr, size_t memSize, uint32_t value, size_t N) {
     return ACL_SUCCESS;
 }
 
-aclError aclrtMemsetD32Async(void* ptr, size_t memSize, uint32_t value,
+aclError aclrtMemsetD32AsyncImpl(void* ptr, size_t memSize, uint32_t value,
                              size_t N, aclrtStream stream) {
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemsetD32Async);
 
@@ -765,7 +765,7 @@ aclError aclrtMemsetD32Async(void* ptr, size_t memSize, uint32_t value,
                             requiredBytes, memSize);
         const std::vector<const char*> paramNames = {"param", "value", "reason"};
         const std::vector<const char*> paramValues = {"N", std::to_string(N).c_str(),
-                                                      "N * 4 must be <= memSize"};
+                                                      "N * 4 must be less than or equal to memSize"};
         acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG, paramNames, paramValues);
         return ACL_ERROR_INVALID_PARAM;
     }

@@ -2192,31 +2192,61 @@ ACL_FUNC_VISIBILITY aclError aclrtMemcpyAsync(void *dst,
                                               aclrtMemcpyKind kind,
                                               aclrtStream stream);
 
+/**
+ * @ingroup AscendCL
+ * @brief Initialize memory and set contents of memory to specified 32-bit unsigned value (element-wise)
+ *
+ * @par Function
+ *  The memory to be initialized can be on the Host or Device side,
+ *  and the system determines the location according to the address.
+ *  This interface fills memory with the specified uint32_t value,
+ *  where @a N specifies the number of uint32_t elements to be set.
+ *  For Host memory, SIMD instructions (AVX2/AVX-512) are used for acceleration;
+ *  for Device memory, temporary pinned host memory + copy is used.
+ *
+ * @param ptr [IN]     Starting address of memory 
+ * @param memSize [IN] Max length of the memory buffer in bytes (must be >= N * 4)
+ * @param value [IN]   32-bit unsigned integer value to fill
+ * @param N [IN]       Number of uint32_t elements to set
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemsetD32(void* ptr, size_t memSize, uint32_t value, size_t N);
 
 /**
- * @brief 使用指定的32位值同步填充设备内存区域
+ * @ingroup AscendCL
+ * @brief Asynchronously initialize memory and set contents of memory to specified 32-bit unsigned value (element-wise)
  *
- * @param ptr 目标内存起始地址（必须为通过aclrtMalloc/aclrtMallocHost分配的有效内存）
- * @param memSize 目标缓冲区总大小，单位字节（必须 >= N * 4）
- * @param value 要填充的32位无符号整数值
- * @param N 要设置的32位元素数量
- * @return ACL_SUCCESS 成功，其他错误码失败
- */
-ACL_FUNC_VISIBILITY aclError aclrtMemsetD32(void* ptr, size_t memSize,
-                                            uint32_t value, size_t N);
-
-/**
- * @brief 使用指定的32位值异步填充设备内存区域
+ * @par Function
+ *  The memory to be initialized can be on the Host or Device side,
+ *  and the system determines the location according to the address.
+ *  For Host memory, the fill operation is performed synchronously
+ *  For Device memory, a temporary pinned host buffer is filled with SIMD,
+ *  then the data is asynchronously copied to the device memory on the specified stream.
+ *  After calling this interface, the caller should ensure the stream synchronization
+ *  (e.g., aclrtSynchronizeStream) if the filled memory is to be used immediately.
  *
- * @param ptr 目标内存起始地址
- * @param memSize 目标缓冲区总大小，单位字节（必须 >= N * 4）
- * @param value 要填充的32位无符号整数值
- * @param N 要设置的32位元素数量
- * @param stream 异步流句柄，为NULL时使用默认流
- * @return ACL_SUCCESS 成功，其他错误码失败
+ * @par Restriction
+ * @li For device memory, the fill task is queued on the specified stream;
+ *     the memory may not be actually filled until the stream is synchronized.
+ * @li If stream is nullptr, the default stream of the current context is used.
+ *
+ * @param ptr [IN]     Starting address of memory
+ * @param memSize [IN] Max length of the memory buffer in bytes (must be >= N * 4)
+ * @param value [IN]   32-bit unsigned integer value to fill
+ * @param N [IN]       Number of uint32_t elements to set
+ * @param stream [IN]  Stream handle for the asynchronous fill task
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ *
+ * @see aclrtSynchronizeStream
  */
-ACL_FUNC_VISIBILITY aclError aclrtMemsetD32Async(void* ptr, size_t memSize,
-                                                 uint32_t value, size_t N,
+ACL_FUNC_VISIBILITY aclError aclrtMemsetD32Async(void* ptr, 
+                                                 size_t memSize,
+                                                 uint32_t value, 
+                                                 size_t N,
                                                  aclrtStream stream);
 
 /**

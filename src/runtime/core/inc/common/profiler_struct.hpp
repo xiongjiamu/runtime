@@ -235,9 +235,9 @@ enum rtProfApiType_t : uint32_t {
     RT_PROF_API_GET_HOST_ATOMIC_CAPABILITIES = 186,
     RT_PROF_API_GET_P2P_ATOMIC_CAPABILITIES = 187,
     RT_PROF_API_CACHE_LAST_TASK_EXTEND_INFO = 188,
-    RT_PROF_API_MAX = 200,
-    RT_PROF_API_MemsetD32 = 201,
-    RT_PROF_API_MemsetD32Async = 202
+    RT_PROF_API_MemsetD32 = 189,
+    RT_PROF_API_MemsetD32Async = 190,
+    RT_PROF_API_MAX = 200
 };
 
 enum rtProfDrvApiType : uint16_t {

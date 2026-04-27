@@ -3015,9 +3015,10 @@ static rtError_t MemsetD32OnDevice(void* dst, uint64_t destMax, uint32_t value,
         return RT_ERROR_INTERNAL;
     }
 
-    // 3. 执行拷贝（同步或异步）
+    // 3. 执行拷贝（同步或异步）ApiImpl::MemcpyAsync里面会判断stm是否为空
     rtError_t copyError = RT_ERROR_NONE;
-    if (isAsync && stm != nullptr) {
+    if (isAsync && stm != nullptr) 
+    {
         uint64_t realSize = 0;
         copyError = MemcopyAsync(dst, destMax, tempHostBuf, totalBytes,
                                  RT_MEMCPY_HOST_TO_DEVICE, stm, &realSize,
@@ -3093,7 +3094,7 @@ rtError_t ApiImpl::MemsetD32Async(void* const dst, const uint64_t destMax,
     Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    // 3. 获取流（如为空则使用默认流）
+    // 3. 获取流（如为空则使用默认流） (ApiImpl::MemcpyAsync里面有)
     Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
