@@ -241,7 +241,7 @@ aclError aclrtGetPrimaryCtxStateImpl(int32_t deviceId, uint32_t *flags, int32_t 
     ACL_LOG_INFO("start to execute aclrtGetPrimaryCtxState");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(active);
     if (flags != nullptr) {
-        ACL_LOG_ERROR("[Check][flags]paramete flags is reserved, it must be null.");
+        ACL_LOG_ERROR("[Check][flags]parameter flags is reserved, it must be null.");
             const char_t *argList[] = {"param"};
             const char_t *argVal[] = {"flags"};
         acl::AclErrorLogManager::ReportInputErrorWithChar(acl::INVALID_PARAM_MSG,

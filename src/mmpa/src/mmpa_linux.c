@@ -13,8 +13,8 @@
 #ifdef __cplusplus
 #if    __cplusplus
 extern "C" {
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 
 #define MMPA_CPUINFO_DEFAULT_SIZE               64
 #define MMPA_CPUINFO_DOUBLE_SIZE                128
@@ -1525,6 +1525,6 @@ mmSize mmGetPageSize(VOID)
 #ifdef __cplusplus
 #if __cplusplus
 }
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 

@@ -12,8 +12,8 @@
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 
 static INT32 opterr = 1;       // 与linux的全局环境变量命名保持一致
 static INT32 optind = 1;       // 与linux的全局环境变量命名保持一致
@@ -27,7 +27,7 @@ static INT32 g_nonoptEnd = -1;
 // 错误消息 与linux保持一致
 static const CHAR *OPT_REQ_ARG_CHAR = "option requires an argument -- %c";
 static const CHAR *OPT_REQ_ARG_STRING = "option requires an argument -- %s";
-static const CHAR *OPT_AMBIGIOUS = "OPT_AMBIGIOUSuous option -- %.*s";
+static const CHAR *OPT_AMBIGUOUS = "OPT_AMBIGUOUSuous option -- %.*s";
 static const CHAR *OPT_NO_ARG = "option doesn't take an argument -- %.*s";
 static const CHAR *OPT_ILLEGAL_CHAR = "unknown option -- %c";
 static const CHAR *OPT_ILLEGAL_STRING = "unknown option -- %s";
@@ -104,7 +104,7 @@ static INT32 LocalGetMatch(const CHAR *options, const mmStructOption *longOption
         if (*match == -1) {
             *match = i;
         } else {
-            ERRB(OPT_AMBIGIOUS, (INT32)currentArgvLen, currentArgv);
+            ERRB(OPT_AMBIGUOUS, (INT32)currentArgvLen, currentArgv);
             optopt = 0;
             return (MMPA_BADCH);
         }
@@ -512,6 +512,6 @@ INT32 mmGetOptLong(INT32 argc, CHAR * const *argv, const CHAR *opts,
 #ifdef __cplusplus
 #if __cplusplus
 }
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 

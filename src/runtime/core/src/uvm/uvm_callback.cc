@@ -163,7 +163,7 @@ void UvmCallback::PrefetchCallbackWrapper(void *userData)
         return;
     }
 
-    // halMemManagedPrefetch existance has been checked before sending hostFunc task.
+    // halMemManagedPrefetch existence has been checked before sending hostFunc task.
     drvError_t drvRet = halMemManagedPrefetch(params->ptr, params->size, params->location, params->flags);
     if (drvRet != RT_ERROR_NONE) {
         DRV_ERROR_PROCESS(drvRet, "[drv api] halMemManagedPrefetch failed: size=%zu, loc_type=%u, loc_id=%d, flags=%u, "
@@ -198,7 +198,7 @@ void UvmCallback::PrefetchBatchCallbackWrapper(void *userData)
     // Extract prefetchLocIdxs
     size_t* prefetchLocIdxs = RtPtrToPtr<size_t*>(memBuffer + tmpOffset);
 
-    // halMemManagedPrefetchBatch existance has been checked before sending hostFunc task.
+    // halMemManagedPrefetchBatch existence has been checked before sending hostFunc task.
     drvError_t drvRet = halMemManagedPrefetchBatch(devPtrs, size, count, prefetchLocs, prefetchLocIdxs, numPrefetchLocs,
         flags);
     if (drvRet != RT_ERROR_NONE) {
