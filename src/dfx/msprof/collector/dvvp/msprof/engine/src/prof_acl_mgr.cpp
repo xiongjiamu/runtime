@@ -350,6 +350,7 @@ int32_t ProfAclMgr::ProfAclInit(const std::string &profResultPath)
         return ACL_ERROR_INVALID_FILE;
     }
     if (Utils::CreateDir(path) != PROFILING_SUCCESS) {
+        MSPROF_LOGE("create path is: %s, absolute path is: %s", profResultPath.c_str(), path.c_str());
         MSPROF_LOGE("Failed to create dir: %s", Utils::BaseName(path).c_str());
         MSPROF_INNER_ERROR("EK9999", "Failed to create dir: %s", Utils::BaseName(path).c_str());
         return ACL_ERROR_INVALID_FILE;
