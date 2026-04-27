@@ -364,7 +364,7 @@ ACL_FUNC_VISIBILITY void aclAppLog(aclLogLevel logLevel, const char *func, const
  * @retval null for failed
  * @retval OtherValues success
 */
-ACL_FUNC_VISIBILITY const char *aclrtGetSocName();
+ACL_FUNC_VISIBILITY const char *aclrtGetSocName(void);
 
 #define ACL_APP_LOG(level, fmt, ...) \
     aclAppLog(level, __FUNCTION__, __FILE__, __LINE__, fmt, ##__VA_ARGS__)

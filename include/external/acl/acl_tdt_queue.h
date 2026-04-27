@@ -390,7 +390,7 @@ ACL_FUNC_VISIBILITY aclError acltdtCopyBufRef(const acltdtBuf buf, acltdtBuf *ne
  *
  * @see acltdtDestroyQueueAttr
  */
-ACL_FUNC_VISIBILITY acltdtQueueAttr *acltdtCreateQueueAttr();
+ACL_FUNC_VISIBILITY acltdtQueueAttr *acltdtCreateQueueAttr(void);
 
 /**
  * @ingroup AscendCL
@@ -501,7 +501,7 @@ ACL_FUNC_VISIBILITY aclError acltdtGetQueueRouteParam(const acltdtQueueRoute *ro
  *
  * @see acltdtDestroyQueueRouteList
  */
-ACL_FUNC_VISIBILITY acltdtQueueRouteList* acltdtCreateQueueRouteList();
+ACL_FUNC_VISIBILITY acltdtQueueRouteList* acltdtCreateQueueRouteList(void);
 
 /**
  * @ingroup AscendCL
@@ -569,7 +569,7 @@ ACL_FUNC_VISIBILITY size_t acltdtGetQueueRouteNum(const acltdtQueueRouteList *ro
  *
  * @see acltdtDestroyQueueRouteQueryInfo
  */
-ACL_FUNC_VISIBILITY  acltdtQueueRouteQueryInfo* acltdtCreateQueueRouteQueryInfo();
+ACL_FUNC_VISIBILITY  acltdtQueueRouteQueryInfo* acltdtCreateQueueRouteQueryInfo(void);
 
 /**
  * @ingroup AscendCL
