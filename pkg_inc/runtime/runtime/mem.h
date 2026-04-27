@@ -874,7 +874,7 @@ RTS_API rtError_t rtMemsetAsync(void *ptr, uint64_t destMax, uint32_t val, uint6
  * @return RT_ERROR_NONE for ok, errno for failed
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtMemsetD32(void *dst, uint64_t destMax, uint32_t value, size_t count);
+RTS_API rtError_t rtMemsetD32(void *dst, uint64_t destMax, uint32_t value, uint64_t count);
 
 /**
  * @ingroup dvrt_mem
@@ -887,7 +887,7 @@ RTS_API rtError_t rtMemsetD32(void *dst, uint64_t destMax, uint32_t value, size_
  * @return RT_ERROR_NONE for ok, errno for failed
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtMemsetD32Async(void *dst, uint64_t destMax, uint32_t value, size_t count, rtStream_t stm);
+RTS_API rtError_t rtMemsetD32Async(void *dst, uint64_t destMax, uint32_t value, uint64_t count, rtStream_t stm);
 
 /**
  * @ingroup dvrt_mem

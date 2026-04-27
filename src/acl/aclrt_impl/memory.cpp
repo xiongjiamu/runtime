@@ -774,7 +774,7 @@ aclError aclrtMemsetD32AsyncImpl(void* ptr, size_t memSize, uint32_t value,
                                              value, N, static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("aclrtMemsetD32Async failed, runtime result = %d",
-                           static_cast<int32_t>(rtErr));
+                           rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 

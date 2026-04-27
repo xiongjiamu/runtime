@@ -2415,7 +2415,7 @@ rtError_t ApiErrorDecorator::MemsetAsync(void * const ptr, const uint64_t destMa
 }
 
 rtError_t ApiErrorDecorator::MemsetD32(void * const dst, const uint64_t destMax,
-                                           const uint32_t value, const size_t count)
+                                           const uint32_t value, const uint64_t count)
 {
     NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(count);
@@ -2432,7 +2432,7 @@ rtError_t ApiErrorDecorator::MemsetD32(void * const dst, const uint64_t destMax,
 }
 
 rtError_t ApiErrorDecorator::MemsetD32Async(void * const dst, const uint64_t destMax,
-                                            const uint32_t value, const size_t count,
+                                            const uint32_t value, const uint64_t count,
                                             Stream * const stm)
 {
     NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);

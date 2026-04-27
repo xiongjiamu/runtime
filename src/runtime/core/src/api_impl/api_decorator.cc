@@ -698,13 +698,13 @@ rtError_t ApiDecorator::MemsetAsync(void * const ptr, const uint64_t destMax, co
 }
 
 rtError_t ApiDecorator::MemsetD32(void * const dst, const uint64_t destMax,
-                                      const uint32_t value, const size_t count)
+                                      const uint32_t value, const uint64_t count)
 {
     return impl_->MemsetD32(dst, destMax, value, count);
 }
 
 rtError_t ApiDecorator::MemsetD32Async(void * const dst, const uint64_t destMax,
-                                       const uint32_t value, const size_t count,
+                                       const uint32_t value, const uint64_t count,
                                        Stream * const stm)
 {
     return impl_->MemsetD32Async(dst, destMax, value, count, stm);

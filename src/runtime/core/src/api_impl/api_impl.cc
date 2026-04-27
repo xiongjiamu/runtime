@@ -2975,7 +2975,7 @@ rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const u
     return curCtx->MemsetAsync(ptr, destMax, val, cnt, curStm);
 }
 
-static rtError_t MemsetD32OnHost(void* dst, uint64_t destMax, uint32_t value, size_t count) {
+static rtError_t MemsetD32OnHost(void* dst, uint64_t destMax, uint32_t value, uint64_t count) {
     uint32_t* dstPtr = static_cast<uint32_t*>(dst);
     try {
         rt::simd::MemsetD32Optimized(dstPtr, value, count);
@@ -2987,8 +2987,8 @@ static rtError_t MemsetD32OnHost(void* dst, uint64_t destMax, uint32_t value, si
 }
 
 static rtError_t MemsetD32OnDevice(void* dst, uint64_t destMax, uint32_t value,
-                            size_t count, Stream* stm, bool isAsync) {
-    const uint64_t totalBytes = static_cast<uint64_t>(count) * sizeof(uint32_t);
+                            uint64_t count, Stream* stm, bool isAsync) {
+    const uint64_t totalBytes = count * sizeof(uint32_t);
 
     // 1. 分配临时Host锁页内存
     void* tempHostBuf = nullptr;
@@ -3037,15 +3037,14 @@ static rtError_t MemsetD32OnDevice(void* dst, uint64_t destMax, uint32_t value,
 }
 
 rtError_t ApiImpl::MemsetD32(void* const dst, const uint64_t destMax,
-                             const uint32_t value, const size_t count,
-                             const uint32_t checkKind) {
+                             const uint32_t value, const uint64_t count) {
     RT_LOG(RT_LOG_DEBUG, "MemsetD32 sync, count=%zu, value=0x%x", count, value);
 
     // 1. 基础参数校验
     NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(count);
 
-    const uint64_t requiredBytes = static_cast<uint64_t>(count) * sizeof(uint32_t);
+    const uint64_t requiredBytes = count * sizeof(uint32_t);
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(requiredBytes > destMax,
                                          RT_ERROR_INVALID_VALUE,
                                          requiredBytes,
@@ -3076,15 +3075,15 @@ rtError_t ApiImpl::MemsetD32(void* const dst, const uint64_t destMax,
 }
 
 rtError_t ApiImpl::MemsetD32Async(void* const dst, const uint64_t destMax,
-                                  const uint32_t value, const size_t count,
-                                  Stream* const stm, const uint32_t checkKind) {
+                                  const uint32_t value, const uint64_t count,
+                                  Stream* const stm) {
     RT_LOG(RT_LOG_DEBUG, "MemsetD32 async, count=%zu, value=0x%x", count, value);
 
     // 1. 基础参数校验
     NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(count);
 
-    const uint64_t requiredBytes = static_cast<uint64_t>(count) * sizeof(uint32_t);
+    const uint64_t requiredBytes = count * sizeof(uint32_t);
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(requiredBytes > destMax,
                                          RT_ERROR_INVALID_VALUE,
                                          requiredBytes,

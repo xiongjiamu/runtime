@@ -513,7 +513,7 @@ rtError_t ApiProfileLogDecorator::MemsetAsync(void * const ptr, const uint64_t d
 }
 
 rtError_t ApiProfileLogDecorator::MemsetD32(void * const dst, const uint64_t destMax,
-                                                const uint32_t value, const size_t count)
+                                                const uint32_t value, const uint64_t count)
 {
     ProfileLogRecord record(PROFILE_RECORD_TYPE_RT_CALL_RT, RT_PROF_API_MemsetD32, profiler_);
     const rtError_t error = impl_->MemsetD32(dst, destMax, value, count);
@@ -522,7 +522,7 @@ rtError_t ApiProfileLogDecorator::MemsetD32(void * const dst, const uint64_t des
 }
 
 rtError_t ApiProfileLogDecorator::MemsetD32Async(void * const dst, const uint64_t destMax,
-                                                 const uint32_t value, const size_t count,
+                                                 const uint32_t value, const uint64_t count,
                                                  Stream * const stm)
 {
     ProfileLogRecord record(PROFILE_RECORD_TYPE_RT_CALL_RT, RT_PROF_API_MemsetD32Async, profiler_);
