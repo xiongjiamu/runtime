@@ -1242,7 +1242,7 @@ rtError_t Model::Execute(Stream * const stm, int32_t timeout)
     Stream *curStm = stm;
 
     COND_RETURN_ERROR_MSG_INNER((curStm != nullptr) && (curStm->Context_() != context_),
-        RT_ERROR_STREAM_CONTEXT, "Stream does not belong to the current context, stream_id=%u.", stm->Id_());
+        RT_ERROR_STREAM_CONTEXT, "Stream does not belong to the current context, stream_id=%u.", curStm->Id_());
 
     COND_RETURN_ERROR((GetModelExecutorType() == EXECUTOR_AICPU) && (queueInfo_.size() > 0UL),
                       RT_ERROR_MODEL_EXE_FAILED, "Repeated AICPU model execution!");
@@ -1349,7 +1349,7 @@ rtError_t Model::ExecuteAsync(Stream * const stm)
     rtError_t error = RT_ERROR_NONE;
     Stream *curStm = stm;
     COND_RETURN_ERROR_MSG_INNER((curStm != nullptr) && (curStm->Context_() != context_),
-        RT_ERROR_STREAM_CONTEXT, "Stream does not belong to the current context, stream_id=%u.", stm->Id_());
+        RT_ERROR_STREAM_CONTEXT, "Stream does not belong to the current context, stream_id=%u.", curStm->Id_());
     COND_RETURN_WARN(GetModelExecutorType() == EXECUTOR_AICPU, 
         RT_ERROR_FEATURE_NOT_SUPPORT, "feature does not support!");
 
