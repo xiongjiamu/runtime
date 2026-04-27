@@ -1040,8 +1040,8 @@ namespace error_message {
 int32_t RegisterFormatErrorMessage(const char_t *error_msg, size_t error_msg_len) {
   nlohmann::json j;
   try {
-    j = nlohmann::json::parse(error_msg, error_msg + error_msg_len);
-  } catch (const nlohmann::json::parse_error& e) {
+    j = nlohmann::json::parse(std::string(error_msg, error_msg_len));
+  } catch (const nlohmann::json::parse_error&) {
     return -1;
   }
   GELOGI("RegisterFormatErrorMessage, try to register error message");
