@@ -27,6 +27,9 @@ public:
     static rtError_t Devicekill(const int32_t devId);
     static rtError_t DeviceQuery(const int32_t devId, const uint32_t step, const uint32_t timeout);
     static rtError_t DeviceClean(const int32_t devId);
+
+
+    
     static rtError_t DeviceTaskAbort(const int32_t devId, const uint32_t timeout);
     static rtError_t SnapShotProcessBackup();
     static rtError_t SnapShotProcessRestore();
