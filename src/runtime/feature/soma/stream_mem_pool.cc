@@ -595,8 +595,7 @@ rtError_t PoolRegistry::CheckRemoveMemPool(SegmentManager *memPool)
     return RT_ERROR_NONE;
 }
 
-rtError_t PoolRegistry::RemoveMemPool(SegmentManager* memPool,
-                                       std::shared_ptr<SegmentManager>& owned)
+rtError_t PoolRegistry::RemoveMemPool(SegmentManager* memPool, std::shared_ptr<SegmentManager>& owned)
 {
     COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_MEM_POOL_NULL, "Memory pool is nullptr.");
     COND_RETURN_ERROR(poolAllocator_ == nullptr, RT_ERROR_MEM_POOL_NULL,
