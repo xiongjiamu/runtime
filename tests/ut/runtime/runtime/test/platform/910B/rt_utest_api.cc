@@ -3012,6 +3012,9 @@ TEST_F(CloudV2ApiTest, check_get_soc_spec)
 
     int32_t rtn = 0U;
 
+    MOCKER_CPP(&rtGetSocVersion)
+        .stubs()
+        .will(returnValue(ACL_RT_SUCCESS));
     MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
         .stubs()
         .will(returnValue(rtn));
@@ -3027,6 +3030,9 @@ TEST_F(CloudV2ApiTest, check_get_soc_spec_no_platform_info)
 
     int32_t rtn = RT_ERROR_NOT_FOUND;
 
+    MOCKER_CPP(&rtGetSocVersion)
+        .stubs()
+        .will(returnValue(ACL_RT_SUCCESS));
     MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
         .stubs()
         .will(returnValue(rtn));
@@ -3042,6 +3048,9 @@ TEST_F(CloudV2ApiTest, check_get_soc_spec_error_return)
 
     int32_t rtn = 0x1U;
 
+    MOCKER_CPP(&rtGetSocVersion)
+        .stubs()
+        .will(returnValue(ACL_RT_SUCCESS));
     MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
         .stubs()
         .will(returnValue(rtn));
@@ -3057,6 +3066,9 @@ TEST_F(CloudV2ApiTest, check_get_soc_spec_exceed_limit)
 
     int32_t rtn = 0U;
 
+    MOCKER_CPP(&rtGetSocVersion)
+        .stubs()
+        .will(returnValue(ACL_RT_SUCCESS));
     MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
         .stubs()
         .will(returnValue(rtn));
