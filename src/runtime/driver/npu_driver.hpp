@@ -695,6 +695,8 @@ public:
     rtError_t AsyncDmaWqeConvert(const uint32_t devId, AsyncWqeInputPara *in, AsyncWqeOutputPara *out);
     rtError_t AsyncDmaWqeFill(const uint32_t devId, AsyncWqeFillInfo *fillInfo);
 
+    rtError_t SetStreamPriorityValue(Stream * const stm, const uint32_t streamPriority) override;
+    rtError_t GetStreamPriorityValue(Stream * const stm, uint32_t * const streamPriority) override;
 private:
     rtError_t ManagedMemAllocInner(void **const dptr, const uint64_t size, const ManagedMemFlag flag,
         const uint32_t deviceId, const uint16_t moduleId = MODULEID_RUNTIME);

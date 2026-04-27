@@ -15,6 +15,7 @@
 #include "stars_common_task.h"
 #include "cmo_barrier_c.hpp"
 #include "api_impl.hpp"
+#include "runtime_handle_guard.h"
 #include "base.hpp"
 #include "stream.hpp"
 #include "stream_sqcq_manage.hpp"
@@ -372,7 +373,7 @@ rtError_t ApiImpl::MetadataRegister(Program * const prog, const char_t * const m
     const std::string strMetadata(metadata);
     const auto pos = strMetadata.find(',');
     if (pos == std::string::npos) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,  "No ',' is found in metadata=%s.", metadata);
+        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "No ',' is found in metadata=%s.", metadata);
         RT_LOG(RT_LOG_ERROR, "Register binary metadata failed.");
         return RT_ERROR_METADATA;
     } else {
@@ -1521,7 +1522,7 @@ rtError_t ApiImpl::StreamWaitEvent(Stream * const stm, Event * const evt, const 
     } else {
         if (curStm->IsCapturing()) {
             if ((!(evt->IsNewMode())) && (evt->GetEventFlag() != RT_EVENT_EXTERNAL)) {
-                RT_LOG(RT_LOG_WARNING,  "Event created via the API rtEventCreate and rtEventCreateWithFlag are not"
+                RT_LOG(RT_LOG_WARNING, "Event created via the API rtEventCreate and rtEventCreateWithFlag are not"
                 " supported, except for the RT_EVENT_EXTERNAL type, mode=%d, flag=%" PRIu64 "", evt->IsNewMode(),
                  evt->GetEventFlag());
                 return RT_ERROR_FEATURE_NOT_SUPPORT;
@@ -1531,7 +1532,7 @@ rtError_t ApiImpl::StreamWaitEvent(Stream * const stm, Event * const evt, const 
                 // 2.Be a capture stream
                 // 3.Event was created using the rtCreateEventExWithFlag interface
                 // 4. A record was added the single-operator stream
-                RT_LOG(RT_LOG_ERROR,  "The record corresponding to the event not be captured, mode=%d", evt->IsNewMode());
+                RT_LOG(RT_LOG_ERROR, "The record corresponding to the event not be captured, mode=%d", evt->IsNewMode());
                 return RT_ERROR_STREAM_CAPTURE_ISOLATION;
             }
         }
@@ -1910,12 +1911,12 @@ rtError_t ApiImpl::EventCreate(Event ** const evt, const uint64_t flag)
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *evt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
     dev->PushEvent(*evt);
 
-    if (flag == RT_EVENT_DEFAULT) { // default flag not alloc id in create.
-        return RT_ERROR_NONE;
+    if (flag != RT_EVENT_DEFAULT) {
+        const rtError_t error = (*evt)->GenEventId();
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*evt);,
+            "Gen event id failed, device_id=%u, tsId=%u, retCode=%#x", dev->Id_(), dev->DevGetTsId(), error);
     }
-    const rtError_t error = (*evt)->GenEventId();
-    COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*evt);,
-        "Gen event id failed, device_id=%u, tsId=%u, retCode=%#x", dev->Id_(), dev->DevGetTsId(), error);
+    InitEmbeddedInnerHandle<Event>(*evt);
     return RT_ERROR_NONE;
 }
 
@@ -1936,6 +1937,7 @@ rtError_t ApiImpl::EventCreateEx(Event ** const evt, const uint64_t flag)
         *evt = new (std::nothrow) Event(dev, flag, curCtx, false, true);
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *evt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
     }
+    InitEmbeddedInnerHandle<Event>(*evt);
     dev->PushEvent(*evt);
     return RT_ERROR_NONE;
 }
@@ -2059,7 +2061,7 @@ rtError_t ApiImpl::EventReset(Event * const evt, Stream * const stm)
         }
     } else {
         if ((curStm != curCtx->DefaultStream_()) && (evt->ToBeCaptured(curStm))) {
-            RT_LOG(RT_LOG_WARNING,  "Not support call rtEventCreate or rtEventCreateWithFlag without external flag");
+            RT_LOG(RT_LOG_WARNING, "Not support call rtEventCreate or rtEventCreateWithFlag without external flag");
             return RT_ERROR_FEATURE_NOT_SUPPORT;
         }
     }
@@ -2643,7 +2645,7 @@ rtError_t ApiImpl::MemcpyAsync(void * const dst, const uint64_t destMax, const v
     if (addrCfg != nullptr) {
         Device* device = curStm->Device_();
         NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
-        RT_LOG(RT_LOG_INFO, "device_id=%u, tsch version=%u",  device->Id_(), device->GetTschVersion());
+        RT_LOG(RT_LOG_INFO, "device_id=%u, tsch version=%u", device->Id_(), device->GetTschVersion());
         if (!device->CheckFeatureSupport(TS_FEATURE_D2D_ADDR_ASYNC)) {
             RT_LOG(RT_LOG_WARNING, "current ts version does not support d2d addr MemcpyAsync");
             return RT_ERROR_FEATURE_NOT_SUPPORT;
@@ -3805,13 +3807,6 @@ rtError_t ApiImpl::ContextGetDevice(int32_t * const devId)
 rtError_t ApiImpl::NameStream(Stream * const stm, const char_t * const name)
 {
     UNUSED(stm);
-    UNUSED(name);
-    return RT_ERROR_NONE;
-}
-
-rtError_t ApiImpl::NameEvent(Event * const evt, const char_t * const name)
-{
-    UNUSED(evt);
     UNUSED(name);
     return RT_ERROR_NONE;
 }
@@ -5708,7 +5703,7 @@ rtError_t ApiImpl::NpuClearFloatDebugStatus(const uint32_t checkMode, Stream * c
         COND_RETURN_ERROR(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, "stream is not in current ctx");
         Device* device = stm->Device_();
         NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
-        RT_LOG(RT_LOG_INFO, "device_id=%u, tschversion=%u",  device->Id_(), device->GetTschVersion());
+        RT_LOG(RT_LOG_INFO, "device_id=%u, tschversion=%u", device->Id_(), device->GetTschVersion());
         if (!(device->CheckFeatureSupport(TS_FEATURE_OVER_FLOW_DEBUG))) {
             RT_LOG(RT_LOG_WARNING, "current ts version does not support NpuClearFloatDebugStatus");
             return RT_ERROR_FEATURE_NOT_SUPPORT;
@@ -5744,7 +5739,7 @@ rtError_t ApiImpl::NpuGetFloatDebugStatus(void * const outputAddrPtr, const uint
         COND_RETURN_ERROR(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, "stream is not in current ctx");
         Device* device = stm->Device_();
         NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
-        RT_LOG(RT_LOG_INFO, "device_id=%u, tschversion=%u",  device->Id_(), device->GetTschVersion());
+        RT_LOG(RT_LOG_INFO, "device_id=%u, tschversion=%u", device->Id_(), device->GetTschVersion());
         if (!device->CheckFeatureSupport(TS_FEATURE_OVER_FLOW_DEBUG)) {
             RT_LOG(RT_LOG_WARNING, "current ts version does not support NpuGetFloatDebugStatus");
             return RT_ERROR_FEATURE_NOT_SUPPORT;
@@ -6564,7 +6559,7 @@ rtError_t ApiImpl::MemcpyHostTask(void * const dst, const uint64_t destMax, cons
 
 rtError_t ApiImpl::CmoTaskLaunch(const rtCmoTaskInfo_t * const taskInfo, Stream * const stm, const uint32_t flag)
 {
-    RT_LOG(RT_LOG_DEBUG, "Cmo Task launch. opCode=%u, lengthInner=%u", taskInfo->opCode, taskInfo->lengthInner);
+    RT_LOG(RT_LOG_DEBUG, "Cmo task launch. opCode=%u, lengthInner=%u", taskInfo->opCode, taskInfo->lengthInner);
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
@@ -6674,6 +6669,28 @@ rtError_t ApiImpl::GetStreamOverflowSwitch(Stream * const stm, uint32_t * const 
 
     *flags = Runtime::Instance()->ChipIsHaveStars() ? static_cast<uint32_t>(targetStm->GetOverflowSwtich()) : 1U;
     return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::SetStreamPriorityValue(Stream * const stm, const uint32_t streamPriority)
+{
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+
+    Stream * const targetStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
+    NULL_STREAM_PTR_RETURN_MSG(targetStm);
+
+    return targetStm->Device_()->Driver_()->SetStreamPriorityValue(targetStm, streamPriority);
+}
+
+rtError_t ApiImpl::GetStreamPriorityValue(Stream * const stm, uint32_t * const streamPriority)
+{
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+
+    Stream * const targetStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
+    NULL_STREAM_PTR_RETURN_MSG(targetStm);
+
+    return targetStm->Device_()->Driver_()->GetStreamPriorityValue(targetStm, streamPriority);
 }
 
 rtError_t ApiImpl::DvppGroupCreate(DvppGrp **grp, const uint32_t flags)
@@ -8653,7 +8670,7 @@ rtError_t ApiImpl:: MemGetAddressRange(void *ptr, void **pbase, size_t *psize)
 {
     RT_LOG(RT_LOG_INFO, "Start to MemGetAddressRange");
     rtError_t error = NpuDriver::MemGetAddressRange(ptr, pbase, psize);
-    ERROR_RETURN(error, "Call MemGetAddressRange failed,  ptr=%p", ptr);
+    ERROR_RETURN(error, "Call MemGetAddressRange failed, ptr=%p", ptr);
     return error;
 }
 
@@ -8778,7 +8795,7 @@ rtError_t ApiImpl::TaskSetParams(rtTask_t task, rtTaskParams* const params)
 {
     TaskInfo* const taskInfo = static_cast<TaskInfo *>(task);
     rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
-    ERROR_RETURN(error, "check capture model failed");
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(taskInfo->stream->Model_());
     NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
@@ -8813,6 +8830,12 @@ rtError_t ApiImpl::TaskSetParams(rtTask_t task, rtTaskParams* const params)
         RT_LOG_INFO, "stream_id=%d, task_id=%hu, typeName=%s, task type=%d, target type=%d", taskInfo->stream->Id_(),
         taskInfo->id, taskInfo->typeName, taskInfo->type, params->type);
     return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::KernelTaskGetAttribute(rtTask_t task, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t *attrValue)
+{
+    const TaskInfo* const taskInfo = static_cast<const TaskInfo *>(task);
+    return GetKernelAttribute(taskInfo, attrId, attrValue);
 }
 
 rtError_t ApiImpl::ModelUpdate(Model* mdl)
@@ -8883,7 +8906,7 @@ rtError_t ApiImpl::ModelTaskDisable(rtTask_t task)
 {
     TaskInfo* const taskInfo = static_cast<TaskInfo *>(task);
     rtError_t error = CheckCaptureModelForUpdate(taskInfo->stream);
-    ERROR_RETURN(error, "check capture model failed");
+    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(taskInfo->stream->Model_());
     NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);

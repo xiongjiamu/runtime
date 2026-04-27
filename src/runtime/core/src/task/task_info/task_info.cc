@@ -9,6 +9,7 @@
  */
 
 #include "stream.hpp"
+#include "model_execute_task.h"
 #include "runtime.hpp"
 #include "driver.hpp"
 #include "thread_local_container.hpp"
@@ -29,14 +30,6 @@
 
 namespace cce {
 namespace runtime {
-namespace {
-bool IsSdmaMteErrorCode(const int32_t errCode)
-{
-    return (errCode == TS_ERROR_SDMA_LINK_ERROR) || (errCode == TS_ERROR_SDMA_POISON_ERROR) ||
-           (errCode == TS_ERROR_SDMA_DDRC_ERROR) || (errCode == AICPU_HCCL_OP_SDMA_LINK_FAILED);
-}
-} // namespace
-
 #if F_DESC("CreateL2AddrTask")
 
 rtError_t CreateL2AddrTaskInit(TaskInfo * const taskInfo, const uint64_t ptePtrAddr)
@@ -171,280 +164,6 @@ void ToCommandBodyForPCTraceTask(TaskInfo * const taskInfo, rtCommand_t *const c
 
 #endif
 
-#if F_DESC("NotifyWaitTask")
-rtError_t NotifyWaitTaskInit(TaskInfo *taskInfo, const uint32_t notifyIndex, const uint32_t timeOutNum,
-    const CountNotifyWaitInfo * const cntNtfyInfo, void * const inNotify, const bool isCountNotify)
-{
-    TaskCommonInfoInit(taskInfo);
-    taskInfo->type = TS_TASK_TYPE_NOTIFY_WAIT;
-    taskInfo->typeName = "NOTIFY_WAIT";
-
-    NotifyWaitTaskInfo* notifyWaitTask = &(taskInfo->u.notifywaitTask);
-    notifyWaitTask->notifyId = notifyIndex;
-    notifyWaitTask->timeout = timeOutNum;
-    notifyWaitTask->timestamp = 0UL;
-    notifyWaitTask->isEndGraphNotify = false;
-    notifyWaitTask->captureModel = nullptr;
-    notifyWaitTask->isCountNotify = isCountNotify;
-    if (isCountNotify) {
-        if (inNotify == nullptr) {
-            return RT_ERROR_NOTIFY_NULL;
-        }
-        notifyWaitTask->u.countNotify = static_cast<CountNotify *>(inNotify);
-        notifyWaitTask->cntNtfyInfo = *cntNtfyInfo;
-    } else {
-        notifyWaitTask->u.notify = static_cast<Notify *>(inNotify);
-    }
-    return RT_ERROR_NONE;
-}
-
-void ToCommandBodyForNotifyWaitTask(TaskInfo *taskInfo, rtCommand_t *const command)
-{
-    command->u.notifywaitTask.notifyid = static_cast<uint16_t>(taskInfo->u.notifywaitTask.notifyId);
-    command->u.notifywaitTask.timeout = static_cast<uint32_t>(taskInfo->u.notifywaitTask.timeout);
-    command->taskInfoFlag = taskInfo->stream->GetTaskRevFlag(taskInfo->bindFlag);
-}
-
-void ConstructSqeForNotifyWaitTask(TaskInfo *taskInfo, rtStarsSqe_t *const command)
-{
-    NotifyWaitTaskInfo* notifyWaitTask = &(taskInfo->u.notifywaitTask);
-    Stream* const stream = taskInfo->stream;
-    RtStarsNotifySqe *const sqe = &(command->notifySqe);
-    sqe->header.type = RT_STARS_SQE_TYPE_NOTIFY_WAIT;
-    sqe->header.ie = RT_STARS_SQE_INT_DIR_NO;
-    sqe->header.pre_p = RT_STARS_SQE_INT_DIR_NO;
-    sqe->header.post_p = RT_STARS_SQE_INT_DIR_NO;
-    sqe->header.wr_cqe = stream->GetStarsWrCqeFlag();
-    sqe->kernel_credit = RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT;
-    sqe->header.rt_stream_id = static_cast<uint16_t>(stream->Id_());
-    sqe->notify_id = notifyWaitTask->notifyId;
-    sqe->header.task_id = taskInfo->id;
-
-    sqe->res2 = 0U;
-    sqe->res3 = 0U;
-    sqe->timeout = notifyWaitTask->timeout;
-
-    PrintSqe(command, "NotifyWaitTask");
-    RT_LOG(RT_LOG_INFO, "notify_wait: notify_id=%u, stream_id=%d, task_id=%hu, sq_id=%u, device_id=%u, "
-        "timeout=%us.", notifyWaitTask->notifyId, stream->Id_(), taskInfo->id, stream->GetSqId(),
-        stream->Device_()->Id_(), notifyWaitTask->timeout);
-}
-
-void PrintErrorInfoForNotifyWaitTask(TaskInfo *const taskInfo, const uint32_t devId)
-{
-    const uint32_t taskId = taskInfo->id;
-    const int32_t streamId = taskInfo->stream->Id_();
-    Stream *const reportStream = GetReportStream(taskInfo->stream);
-    STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_HCCL,
-        "Notify wait execute failed, device_id=%u, stream_id=%d, %s=%u, flip_num=%hu, "
-        "notify_id=%u, isCountNotify=%u.", devId, streamId, TaskIdDesc(), taskId, taskInfo->flipNum,
-        taskInfo->u.notifywaitTask.notifyId, taskInfo->u.notifywaitTask.isCountNotify);
-}
-
-void MapNotifyErrorCodeForFastRecovery(TaskInfo *taskInfo, const uint32_t devId)
-{
-    Stream * const stream = taskInfo->stream;
-    if (taskInfo->errorCode == AICPU_HCCL_OP_RETRY_FAILED) {
-        taskInfo->errorCode = TS_ERROR_AICPU_HCCL_OP_RETRY_FAILED;
-    } else if (taskInfo->errorCode == AICPU_HCCL_OP_UB_DDRC_FAILED) {
-        if(HasMteErr(stream->Device_()) && IsEventIdAndRasCodeMatch(stream->Device_()->Id_(), g_ubNonMemPoisonRasList) && !HasMemUceErr(stream->Device_()->Id_(), g_aicOrSdmaOrHcclLocalMulBitEccEventIdBlkList)) {
-            taskInfo->errorCode = TS_ERROR_LOCAL_MEM_ERROR;
-            (RtPtrToUnConstPtr<Device *>(stream->Device_()))->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
-            RT_LOG(RT_LOG_ERROR,
-                "hccl aicpu task error is local mem error, device_id=%u, stream_id=%d, task_id=%hu, taskInfo->errorCode=%u",
-                devId, stream->Id_(), taskInfo->id, taskInfo->errorCode);
-        }  
-    } else if (taskInfo->errorCode == AICPU_HCCL_OP_UB_POISON_FAILED) {
-        if (!HasMteErr(stream->Device_()) && !HasMemUceErr(stream->Device_()->Id_(), g_hcclRemoteMulBitEccEventIdBlkList)) {
-            taskInfo->errorCode = TS_ERROR_REMOTE_MEM_ERROR;
-            RT_LOG(RT_LOG_ERROR,
-                "hccl aicpu task error is remote mem error, device_id=%u, stream_id=%d, task_id=%hu, taskInfo->errorCode=%u",
-                devId, stream->Id_(), taskInfo->id, taskInfo->errorCode);
-        }
-    } else if (taskInfo->errorCode == AICPU_HCCL_OP_UB_LINK_FAILED) {
-        if (!HasBlacklistEventOnDevice(devId, g_ccuTimeoutEventIdBlkList)) {
-            taskInfo->errorCode = TS_ERROR_LINK_ERROR;
-            (RtPtrToUnConstPtr<Device *>(stream->Device_()))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
-            RT_LOG(RT_LOG_ERROR,
-                "hccl aicpu task error is link error, device_id=%u, stream_id=%d, task_id=%hu, taskInfo->errorCode=%u",
-                devId, stream->Id_(), taskInfo->id, taskInfo->errorCode);
-        }
-    }
-}
-
-static void ReportNotifyErrorForNotifyWaitTask(TaskInfo *taskInfo, const uint32_t devId)
-{
-    Stream * const stream = taskInfo->stream;
-    if (IsSdmaMteErrorCode(static_cast<int32_t>(taskInfo->errorCode))) {
-        if (HasMteErr(stream->Device_())) {
-            taskInfo->errorCode = TS_ERROR_SDMA_POISON_ERROR;
-        } else if (!HasMemUceErr(stream->Device_()->Id_())) {
-            taskInfo->errorCode = TS_ERROR_SDMA_LINK_ERROR;
-        } else {
-            taskInfo->errorCode = TS_ERROR_SDMA_ERROR;
-        }
-    } else {
-        MapNotifyErrorCodeForFastRecovery(taskInfo, devId);
-    }
-    const uint32_t errorCode = taskInfo->errorCode;
-    RT_LOG(RT_LOG_ERROR, "Kernel task happen error, retCode=%#x, [%s].",
-        errorCode, GetTsErrCodeDesc(errorCode));
-    stream->SetErrCode(errorCode);
-    PrintErrorInfoForNotifyWaitTask(taskInfo, devId);
-    TaskFailCallBack(static_cast<uint32_t>(stream->Id_()), static_cast<uint32_t>(taskInfo->id),
-        taskInfo->tid, errorCode, stream->Device_());
-}
-
-void DoCompleteSuccessForNotifyWaitTask(TaskInfo *taskInfo, const uint32_t devId)
-{
-    if (unlikely(taskInfo->errorCode != static_cast<uint32_t>(RT_ERROR_NONE))) {
-        if ((!taskInfo->u.notifywaitTask.isCountNotify) && (taskInfo->u.notifywaitTask.u.notify != nullptr) &&
-            (taskInfo->u.notifywaitTask.u.notify->GetEndGraphModel() != nullptr)) {
-            ReportModelEndGraphErrorForNotifyWaitTask(taskInfo, devId);
-        } else {
-            ReportNotifyErrorForNotifyWaitTask(taskInfo, devId);
-        }
-    }
-
-    if (Runtime::Instance()->ChipIsHaveStars() && (!(taskInfo->bindFlag))) {
-        Stream* const stream = taskInfo->stream;
-        RT_LOG(RT_LOG_INFO, "[DFX_SYNC] notify wait finish. notify_id=%u, stream_id=%d, task_id=%hu, sq_id=%u,"
-            " device_id=%u", taskInfo->u.notifywaitTask.notifyId, stream->Id_(), taskInfo->id,
-            stream->GetSqId(), stream->Device_()->Id_());
-        PrintDfxInfoForRdmaPiValueModifyTask(taskInfo, devId);
-    }
-
-    if ((taskInfo->u.notifywaitTask.isEndGraphNotify) &&
-        (taskInfo->u.notifywaitTask.captureModel != nullptr)) {
-        taskInfo->stream->Device_()->DeleteEndGraphNotifyInfo(taskInfo->stream->Id_(),
-            taskInfo->u.notifywaitTask.captureModel, taskInfo->pos);
-    }
-}
-
-TaskInfo* GetRealReportFaultTaskForNotifyWaitTask(TaskInfo *taskInfo, const void *info)
-{
-    Notify* const notify = taskInfo->u.notifywaitTask.u.notify;
-    if (unlikely(notify == nullptr)) {
-        return nullptr;
-    }
-
-    if (notify->GetEndGraphModel() != nullptr) {
-        rtStarsCqeSwStatus_t sw_status;
-        sw_status.value = *(static_cast<const uint32_t *>(info));
-        uint16_t streamId = sw_status.model_exec.stream_id;
-        uint16_t taskId = sw_status.model_exec.task_id;
-        Device *const dev = taskInfo->stream->Device_();
-        if ((dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE)) && 
-            (dev->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE))) {
-            streamId = notify->GetEndGraphModel()->GetStreamIdBySqId(sw_status.model_exec_ex.sq_id);
-            taskId = sw_status.model_exec_ex.task_id;
-        }
-
-        TaskInfo *taskPtr = GetTaskInfo(dev, static_cast<uint32_t>(streamId), static_cast<uint32_t>(taskId), true);
-        
-        return taskPtr;
-    }
-    return nullptr;
-}
-
-#endif
-
-#if F_DESC("NotifyResetTask")
-rtError_t NotifyResetTaskInit(TaskInfo *taskInfo, const uint32_t notifyIndex,
-    const SingleBitNotifyRecordInfo * const singleInfo, void * const notify)
-{
-    COND_RETURN_ERROR((notify == nullptr), RT_ERROR_NOTIFY_NULL, "notify is nullptr.");
-    TaskCommonInfoInit(taskInfo);
-    taskInfo->type = TS_TASK_TYPE_NOTIFY_RECORD;
-    taskInfo->typeName = "NOTIFY_RESET";
-    NotifyRecordTaskInfo *notifyReset = &(taskInfo->u.notifyrecordTask);
-    notifyReset->notifyId = notifyIndex;
-    notifyReset->isCountNotify = false;
-    notifyReset->uPtr.notify = static_cast<Notify *>(notify);
-    notifyReset->uInfo.singleBitNtfyInfo = *singleInfo;
-    return RT_ERROR_NONE;
-}
-
-#endif
-
-rtError_t NopTaskInit(TaskInfo* taskInfo)
-{
-    TaskCommonInfoInit(taskInfo);
-    taskInfo->type = TS_TASK_TYPE_NOP;
-    taskInfo->typeName = "NOP";
-    return RT_ERROR_NONE;
-}
-
-#if F_DESC("AicpuInfoLoadTask")
-rtError_t AicpuInfoLoadTaskInit(TaskInfo* taskInfo, const void *const aicpuInfo, const uint32_t len)
-{
-    TaskCommonInfoInit(taskInfo);
-    taskInfo->type = TS_TASK_TYPE_AICPU_INFO_LOAD;
-    taskInfo->typeName = "AICPU_LOADINFO";
-    taskInfo->u.aicpuInfoLoadTask.aicpuInfo = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(aicpuInfo));
-    taskInfo->u.aicpuInfoLoadTask.length = len;
-    RT_LOG(RT_LOG_DEBUG, "aicpu task load info,stream_id=%d,task_id=%hu,length=%u,task_type=%d(%s)",
-           taskInfo->stream->Id_(), taskInfo->id, len,
-           static_cast<int32_t>(taskInfo->type), taskInfo->typeName);
-
-    return RT_ERROR_NONE;
-}
-
-void ToCommandBodyForAicpuInfoLoadTask(TaskInfo* taskInfo, rtCommand_t *const command)
-{
-    command->u.aicpuInfoLoadTask.aicpuInfoPtr = taskInfo->u.aicpuInfoLoadTask.aicpuInfo;
-    command->u.aicpuInfoLoadTask.length = taskInfo->u.aicpuInfoLoadTask.length;
-}
-
-void ConstructSqeForAicpuInfoLoadTask(TaskInfo* taskInfo, rtStarsSqe_t *const command)
-{
-    Stream * const stm = taskInfo->stream;
-    RtStarsPhSqe *const sqe = &(command->phSqe);
-    sqe->type = RT_STARS_SQE_TYPE_PLACE_HOLDER;
-    sqe->ie = 0U;
-    sqe->pre_p = 1U;
-    sqe->post_p = 0U;
-    sqe->wr_cqe = stm->GetStarsWrCqeFlag();
-    sqe->res0 = 0U;
-    sqe->task_type = 0U;
-
-    sqe->rt_streamID = static_cast<uint16_t>(stm->Id_());
-    sqe->task_id = taskInfo->id;
-    sqe->task_type = TS_TASK_TYPE_AICPU_INFO_LOAD;
-    sqe->kernel_credit = RT_STARS_DEFAULT_KERNEL_CREDIT;
-    sqe->u.ai_cpu_load_info.aicpufoPtr = taskInfo->u.aicpuInfoLoadTask.aicpuInfo;
-    sqe->u.ai_cpu_load_info.length = taskInfo->u.aicpuInfoLoadTask.length;
-    sqe->u.ai_cpu_load_info.stream_id = static_cast<uint16_t>(stm->Id_());
-    sqe->u.ai_cpu_load_info.task_id = taskInfo->id;
-    sqe->u.ai_cpu_load_info.reserved[0] = 0U;
-    sqe->u.ai_cpu_load_info.reserved[1] = 0U;
-
-    PrintSqe(command, "AicpuInfoLoadTask");
-    RT_LOG(RT_LOG_INFO, "AicpuInfoLoadTask stream_id:%d task_id:%hu", stm->Id_(), taskInfo->id);
-}
-
-void DoCompleteSuccessForAicpuInfoLoadTask(TaskInfo* taskInfo, const uint32_t devId)
-{
-    UNUSED(devId);
-    const uint32_t errorCode = taskInfo->errorCode;
-    if (unlikely(errorCode != static_cast<uint32_t>(RT_ERROR_NONE))) {
-        taskInfo->stream->SetErrCode(errorCode);
-        RT_LOG(RT_LOG_ERROR, "Ai Cpu Load Info retCode=%#x, [%s].",
-               errorCode, GetTsErrCodeDesc(errorCode));
-    }
-}
-
-void SetStarsResultForAicpuInfoLoadTask(TaskInfo* taskInfo, const rtLogicCqReport_t &logicCq)
-{
-    if ((logicCq.errorType & RT_STARS_EXIST_ERROR) != 0U) {
-        Stream *const reportStream = GetReportStream(taskInfo->stream);
-        taskInfo->errorCode = logicCq.errorCode;
-        STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_AICPU, "aicpu task happen error, retCode=%#x.",
-            taskInfo->errorCode);
-    }
-}
-#endif
-
 #if F_DESC("GetDevMsgTask")
 rtError_t GetDevMsgTaskInit(TaskInfo* taskInfo, const void * const devMemAddr,
                             const uint32_t devMemSize,
@@ -511,30 +230,6 @@ void ConstructSqeForGetDevMsgTask(TaskInfo* taskInfo, rtStarsSqe_t * const comma
 
     PrintSqe(command, "GetDevMsgTask");
     RT_LOG(RT_LOG_INFO, "stream_id:%d, task_id:%u.", stm->Id_(), static_cast<uint32_t>(taskInfo->id));
-}
-
-#endif
-
-#if F_DESC("AddModelExitTask")
-rtError_t AddModelExitTaskInit(TaskInfo* taskInfo, const uint32_t modelId)
-{
-    TaskCommonInfoInit(taskInfo);
-    Stream *stm = taskInfo->stream;
-    taskInfo->typeName = "MODEL_EXIT_GRAPH";
-    taskInfo->type = TS_TASK_TYPE_MODEL_EXIT_GRAPH;
-    taskInfo->u.addModelExitTask.modelId = modelId;
-    taskInfo->u.addModelExitTask.streamId = static_cast<uint32_t>(stm->Id_());
-    RT_LOG(RT_LOG_DEBUG, "Create model exit task,mode_id=%u,task_id=%u,task_type=%d(%s),stream_id=%d.",
-        modelId, static_cast<uint32_t>(taskInfo->id), static_cast<int32_t>(taskInfo->type),
-        taskInfo->typeName, static_cast<uint32_t>(taskInfo->stream->Id_()));
-    return RT_ERROR_NONE;
-}
-
-void ToCmdBodyForAddModelExitTask(TaskInfo* taskInfo, rtCommand_t *const command)
-{
-    command->u.modelExitTask.modelId = taskInfo->u.addModelExitTask.modelId;
-    command->u.modelExitTask.streamId = taskInfo->u.addModelExitTask.streamId;
-    command->taskInfoFlag |= static_cast<uint8_t>(ENDGRAPH_INFO_FLAG);
 }
 
 #endif
@@ -880,14 +575,6 @@ void ToCmdBodyForFlipTask(TaskInfo *const taskInfo, rtCommand_t *const command)
     command->u.flipTask.flipNumReport = taskInfo->u.flipTask.flipNumReport;
 }
 
-void ToCommandForNopTask(TaskInfo *const taskInfo, rtCommand_t *const command)
-{
-    UNUSED(taskInfo);
-    UNUSED(command);
-
-    return;
-}
-
 rtError_t SqeUpdateTaskInit(TaskInfo* taskInfo, TaskInfo * const updateTask, void * const updateArgHandle)
 {
     TaskCommonInfoInit(taskInfo);
@@ -940,25 +627,6 @@ void ToCommandBodyForSqeUpdateTask(TaskInfo* taskInfo, rtCommand_t *const comman
     return;
 }
 
-void ToCommandBodyForModelUpdateTask(TaskInfo* taskInfo, rtCommand_t *const command)
-{
-    MdlUpdateTaskInfo *mdlUpdateTaskInfo = &(taskInfo->u.mdlUpdateTask);
-    command->u.modelUpdateTask.destaskId = static_cast<uint16_t>(mdlUpdateTaskInfo->destaskId);
-    command->u.modelUpdateTask.desStreamId = mdlUpdateTaskInfo->desStreamId;
-    command->u.modelUpdateTask.tilingKeyOffset = mdlUpdateTaskInfo->tilingKeyOffset;
-    command->u.modelUpdateTask.tilingTabOffset = mdlUpdateTaskInfo->tilingTabOffset;
-    command->u.modelUpdateTask.blockDimOffset = mdlUpdateTaskInfo->blockDimOffset;
-    command->u.modelUpdateTask.tilingTabLen = mdlUpdateTaskInfo->tilingTabLen;
-
-    Stream *const stm = taskInfo->stream;
-    RT_LOG(RT_LOG_DEBUG,
-        "task_id=%u, stream_id=%u, taskId=%u, streamId=%u, [offset]tilingKey=%llu, blockDim=%llu, tilingTab=%llu.",
-        taskInfo->id, static_cast<uint16_t>(stm->Id_()), mdlUpdateTaskInfo->destaskId, mdlUpdateTaskInfo->desStreamId,
-        mdlUpdateTaskInfo->tilingKeyOffset, mdlUpdateTaskInfo->blockDimOffset, mdlUpdateTaskInfo->tilingTabOffset);
-
-    return;
-}
-
 void ConstructSqeForFlipTask(TaskInfo* taskInfo, rtStarsSqe_t *const command)
 {
     FlipTaskInfo *flipTaskInfo = &(taskInfo->u.flipTask);
@@ -980,23 +648,6 @@ void ConstructSqeForFlipTask(TaskInfo* taskInfo, rtStarsSqe_t *const command)
            sqe->type, sqe->pre_p, sqe->rt_streamID, sqe->task_id, flipTaskInfo->flipNumReport);
 }
 #endif
-
-void ConstructSqeForNopTask(TaskInfo * const taskInfo, rtStarsSqe_t *const command)
-{
-    Stream *const stm = taskInfo->stream;
-    RtStarsPhSqe *const sqe = &(command->phSqe);
-    sqe->type = RT_STARS_SQE_TYPE_PLACE_HOLDER;
-    sqe->ie = 0U;
-    sqe->pre_p = 0U;
-    sqe->post_p = 0U;
-    sqe->wr_cqe = 0U;
-    sqe->res0 = 0U;
-    sqe->rt_streamID = static_cast<uint16_t>(stm->Id_());
-    sqe->task_id = taskInfo->id;
-    sqe->task_type = TS_TASK_TYPE_NOP;
-    sqe->kernel_credit = RT_STARS_DEFAULT_KERNEL_CREDIT;
-    PrintSqe(command, "NoOperationTask");
-}
 
 #if F_DESC("UpdateAddressTaskInit")
 // Construct the update address sqe.

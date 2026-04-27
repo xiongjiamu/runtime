@@ -8,6 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "context.hpp"
+#include "model_graph_task.h"
+#include "dump_task.h"
 #include <cinttypes>
 #include <queue>
 #include <thread>
@@ -42,7 +44,7 @@
 #include <algorithm>
 #endif
 #include "heterogenous.h"
-#include "notify_record_task.h"
+#include "notify_task.h"
 #include "capture_model.hpp"
 #include "capture_model_utils.hpp"
 #include "stars_common_task.h"
@@ -2987,7 +2989,7 @@ rtError_t Context::StartOnlineProf(Stream * const stm, const uint32_t sampleNum)
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((sampleNum == 0U) || (sampleNum > MAX_ONLINEPROF_NUM), RT_ERROR_INVALID_VALUE, 
         sampleNum, "(0, " + std::to_string(MAX_ONLINEPROF_NUM) + "]");
     if ((stm->Device_())->DevGetOnlineProfStart()) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,  "StreamId=%d online profiling has already been set on the device.",
+        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "StreamId=%d online profiling has already been set on the device.",
             streamId);
         return RT_ERROR_PROF_START;
     }
@@ -3424,7 +3426,7 @@ rtError_t Context::StreamAbort(Stream * const stm)
         if (APP_ABORT_TERMINATE_FINISH == status) {
             break;
         }
-        RT_LOG(RT_LOG_DEBUG, "QuerySq stream_id=%d, sq_id=%u, status=%u",  stm->Id_(), stm->GetSqId(), status);
+        RT_LOG(RT_LOG_DEBUG, "QuerySq stream_id=%d, sq_id=%u, status=%u", stm->Id_(), stm->GetSqId(), status);
         endCnt = mmGetTickCount();
         endTime =
             static_cast<uint64_t>(endCnt.tv_sec) * RT_MS_PER_S + static_cast<uint64_t>(endCnt.tv_nsec) / RT_MS_TO_NS;
