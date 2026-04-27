@@ -559,7 +559,7 @@ aclError aclFinalizeInternal()
     }
 
     if (acl::AclDump::GetInstance().GetAdxInitFromAclInitFlag()) {
-        const auto &funcs = acl::GetAdumpCallbacks();
+        const auto& funcs = acl::GetAdumpCallbacks();
         if (funcs.serverUnInit == nullptr) {
             ACL_LOG_INNER_ERROR("[Check][DumpCallback]Adump server uninit callback is not registered.");
             return ACL_ERROR_INTERNAL_ERROR;

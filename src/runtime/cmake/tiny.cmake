@@ -339,6 +339,12 @@ set(libruntime_aclrt_impl_src_files
     ${RUNTIME_DIR}/src/acl/aclrt_impl/toolchain/dump_shim.cpp
 )
 
+set_source_files_properties(${libruntime_aclrt_impl_src_files}
+    PROPERTIES
+        COMPILE_OPTIONS "-ftrapv"
+        COMPILE_DEFINITIONS "OS_TYPE=0;FUNC_VISIBILITY"
+)
+
 #------------------------- runtime v100 -------------------------
 set(libruntime_v100_src_files
     ${RUNTIME_CORE_DIR}/src/common/inner_thread_local.cpp
@@ -640,7 +646,6 @@ macro(add_runtime_api_library target_name)
     target_compile_definitions(${target_name} PRIVATE
         -DSTATIC_RT_LIB=0  # set 1 when not split so
         -DRUNTIME_API=1  # set 1 when split so and in libruntime.so
-        FUNC_VISIBILITY
     )
 
     set_target_properties(${target_name}
