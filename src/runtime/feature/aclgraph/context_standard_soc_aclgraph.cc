@@ -56,5 +56,36 @@ rtError_t Context::TryRecycleCaptureModelResource(const uint32_t allocSqNum, con
     return error;
 }
 
+rtError_t Context::TryRecycleCaptureModelJettyResource(const CaptureModel * const excludeMdl)
+{
+    rtError_t error = RT_ERROR_JETTY_POOL_EXHAUSTED;
+    uint32_t totalReleaseH2dNum = 0U;
+    uint32_t totalReleaseD2dNum = 0U;
+    uint32_t h2dCount = 0U;
+    uint32_t d2dCount = 0U;
+
+    modelLock_.Lock();
+    for (Model *model : models_) {
+        if ((model != nullptr) && (model->GetModelType() == RT_MODEL_CAPTURE_MODEL)) {
+            CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(model);
+            if (totalReleaseH2dNum > 0 && totalReleaseD2dNum > 0) {
+                error = RT_ERROR_NONE;
+                break;
+            }
+            if (!captureMdl->IsSoftwareSqEnable() || (captureMdl == excludeMdl) || captureMdl->IsCaptureModelRunning()) {
+                continue;
+            }
+
+            h2dCount = 0U;
+            d2dCount = 0U;
+            (void)captureMdl->RecycleJettys(h2dCount, d2dCount);
+            totalReleaseH2dNum += h2dCount;
+            totalReleaseD2dNum += d2dCount;
+        }
+    }
+    modelLock_.Unlock();
+
+    return error;
+}
 } // namespace runtime
 } // namespace cce

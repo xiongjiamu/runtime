@@ -271,6 +271,10 @@ public:
     rtError_t MarkStreamActiveTask(TaskInfo *streamActiveTask); // the task of stream active is need updated
                                                                 // after sq cq is allocated
     rtError_t RestoreForSoftwareSq(Device * const dev);
+
+    rtError_t BindJettyForUbdma();
+    rtError_t ReleaseJettysForStreams();
+    rtError_t RecycleJettys(uint32_t &h2dCount, uint32_t &d2dCount);
     
 private:
     rtError_t AllocSqAddr(void) const;  // alloc sq addr
@@ -284,7 +288,7 @@ private:
     rtError_t BindSqCqAndSendSqe(void);
     rtError_t BindStreamToModel(void);
     void ReportCacheTrackData();
-
+    rtError_t BindJetty(int32_t streamId, JettyType type);
     RtCaptureModelStatus captureModelStatus_{RtCaptureModelStatus::NONE};
     mutable uint32_t cacheOpInfoSwitch_{0U}; // aclgraph stream status: 0: false, 1:true
     std::map<int32_t, std::map<uint32_t, std::unique_ptr<uint8_t []>>> shapeInfos_;

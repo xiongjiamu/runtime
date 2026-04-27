@@ -485,6 +485,14 @@ rtError_t Context::StreamEndCapture(Stream * const stm, Model ** const captureMd
             "capture model load complete failed, device_id=%u, origin stream_id=%d, "
             "capture model_id=%u, stream_id=%d, retCode=%#x.",
             device_->Id_(), stm->Id_(), captureModel->Id_(), captureStream->Id_(), error);
+    } else if (Runtime::Instance()->GetConnectUbFlag()) {
+        // ub + software sq enable
+        for (Stream *stm : captureModelTmp->StreamList_()) {
+            if (stm != nullptr) {
+                (void)StreamCaptureJettyHandler::HandleCaptureEnd(stm, captureModelTmp->Id_(), JettyType::JETTY_TYPE_H2D);
+                (void)StreamCaptureJettyHandler::HandleCaptureEnd(stm, captureModelTmp->Id_(), JettyType::JETTY_TYPE_D2D);
+            }
+        }
     }
 
     (void)captureModel->ModelExecuteType();

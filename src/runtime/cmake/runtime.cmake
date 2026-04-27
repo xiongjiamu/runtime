@@ -248,6 +248,10 @@ set(libruntime_v100_src_files
     ${RUNTIME_CORE_DIR}/src/pool/memory_list.cc
     ${RUNTIME_CORE_DIR}/src/pool/memory_pool.cc
     ${RUNTIME_CORE_DIR}/src/pool/memory_pool_manager.cc
+    ${RUNTIME_CORE_DIR}/src/jetty_manager.cc
+    ${RUNTIME_CORE_DIR}/src/jetty_pool.cc
+    ${RUNTIME_CORE_DIR}/src/stream_capture_jetty_context.cc
+    ${RUNTIME_CORE_DIR}/src/stream_capture_jetty_handler.cc
     ${RUNTIME_FEATURE_DIR}/model/model.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/model_aclgraph.cc
     ${RUNTIME_FEATURE_DIR}/model/model_rebuild.cc
