@@ -299,20 +299,37 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     error = CheckDynSizeValid(kernelTask, registeredKernel);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "check simtSmSize failed, stream_id=%d, kernel_name=%s, retCode=%#x.",
         stm->Id_(), registeredKernel->Name_().c_str(), static_cast<uint32_t>(error));
-    error = static_cast<DavidStream *>(dstStm)->LoadArgsInfo(argsInfo, useArgPool, &result);
-    ERROR_RETURN_MSG_INNER(error, "Failed to load args, stream_id=%d, useArgPool=%u, retCode=%#x.",
-        stm->Id_(), useArgPool, static_cast<uint32_t>(error));
+
+    
+    static std::map<const void*, void*> g_kernelArgsCacheV1;
+    // static std::mutex g_cacheMutex;
+    {
+        // std::lock_guard<std::mutex> lock(g_cacheMutex);
+        auto cacheIter = g_kernelArgsCacheV1.find(stubFunc);
+        if (cacheIter != g_kernelArgsCacheV1.end()) {
+            result.kerArgs = cacheIter->second;
+            RT_LOG(RT_LOG_INFO, "wda debug, get args from cache");
+        } else {
+            RT_LOG(RT_LOG_INFO, "wda debug, LoadArgsInfo");
+            error = static_cast<DavidStream*>(dstStm)->LoadArgsInfo(argsInfo, useArgPool, &result);
+            ERROR_RETURN_MSG_INNER(
+                error, "Failed to load args, stream_id=%d, useArgPool=%u, retCode=%#x.", stm->Id_(), useArgPool,
+                static_cast<uint32_t>(error));
+            g_kernelArgsCacheV1[stubFunc] = result.kerArgs;
+        }
+    }
+
     SetArgsAix(argsInfo, kernelTask, &result);
     AicTaskInfo *aicTask = &(kernelTask->u.aicTaskInfo);
     aicTask->kernel = const_cast<Kernel *>(registeredKernel);
     aicTask->funcAddr = addr1;
     aicTask->funcAddr1 = addr2;
     aicTask->progHandle = prog;
-    RT_LOG(RT_LOG_INFO, "stream_id=%d, kernel_name=%s, kernelType=%u, funcType=%u, arg_size=%u, taskRation=%u, "
+    RT_LOG(RT_LOG_INFO, "stream_id=%d, kernel_name=%s, kernelType=%u, funcType=%u, arg_size=%u, args=%p, taskRation=%u, "
         "mixType=%hhu, kernelVfType=%u, dynamicSmSize=%u, addr1=0x%llx, addr2=0x%llx, "
         "flag=%u, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%u.",
         stm->Id_(), registeredKernel->Name_().c_str(), kernelType, registeredKernel->GetFuncType(),
-        argsInfo->argsSize, registeredKernel->GetTaskRation(), mixType,
+        argsInfo->argsSize, aicTask->comm.args, registeredKernel->GetTaskRation(), mixType,
         registeredKernel->KernelVfType_(), aicTask->dynamicShareMemSize, addr1, addr2,
         flag, aicTask->comm.kernelFlag, aicTask->qos, aicTask->partId, aicTask->schemMode,
         aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex);
@@ -520,9 +537,25 @@ rtError_t StreamLaunchKernelV2(Kernel * const kernel, const uint32_t coreDim, St
     error = CheckDynSizeValid(kernelTask, kernel);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "check simtSmSize failed, stream_id=%d, kernel_name=%s, retCode=%#x.",
         stm->Id_(), kernel->Name_().c_str(), static_cast<uint32_t>(error));
-    error = static_cast<DavidStream *>(dstStm)->LoadArgsInfo(argsInfo, useArgPool, &result);
-    ERROR_RETURN_MSG_INNER(error, "Failed to load args, stream_id=%d, useArgPool=%u, retCode=%#x.",
-        stm->Id_(), useArgPool, static_cast<uint32_t>(error));
+
+    static std::map<std::string, void*> g_kernelArgsCacheV2;
+    // static std::mutex g_cacheMutex;
+    {
+        // std::lock_guard<std::mutex> lock(g_cacheMutex);
+        auto cacheIter = g_kernelArgsCacheV2.find(kernel->Name_());
+        if (cacheIter != g_kernelArgsCacheV2.end()) {
+            result.kerArgs = cacheIter->second;
+            RT_LOG(RT_LOG_INFO, "wda debug, get args from cache");
+        } else {
+            RT_LOG(RT_LOG_INFO, "wda debug, LoadArgsInfo");
+            error = static_cast<DavidStream*>(dstStm)->LoadArgsInfo(argsInfo, useArgPool, &result);
+            ERROR_RETURN_MSG_INNER(
+                error, "Failed to load args, stream_id=%d, useArgPool=%u, retCode=%#x.", stm->Id_(), useArgPool,
+                static_cast<uint32_t>(error));
+            g_kernelArgsCacheV2[kernel->Name_()] = result.kerArgs;
+        }
+    }
+
     AicTaskInfo *aicTask = &(kernelTask->u.aicTaskInfo);
     aicTask->kernel = const_cast<Kernel *>(kernel);
     aicTask->progHandle = prog;
@@ -530,11 +563,11 @@ rtError_t StreamLaunchKernelV2(Kernel * const kernel, const uint32_t coreDim, St
     aicTask->funcAddr1 = kernelPc2;
     SetArgsAix(argsInfo, kernelTask, &result);
 
-    RT_LOG(RT_LOG_INFO, "stream_id=%d, kernel_name=%s, kernelType=%u, funcType=%u, arg_size=%u, mixType=%hhu, "
+    RT_LOG(RT_LOG_INFO, "stream_id=%d, kernel_name=%s, kernelType=%u, funcType=%u, arg_size=%u, args=%p, mixType=%hhu, "
         "coreDim=%u, taskRation=%u, kernelVfType=%u, dynamicSmSize=%u, addr1=0x%llx, addr2=0x%llx, "
         "kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%u, "
         "groupDim=%u, groupBlockDim=%u.",
-        stm->Id_(), kernel->Name_().c_str(), kernelType, kernel->GetFuncType(), argsInfo->argsSize, mixType,
+        stm->Id_(), kernel->Name_().c_str(), kernelType, kernel->GetFuncType(), argsInfo->argsSize, aicTask->comm.args, mixType,
         coreDim, kernel->GetTaskRation(), kernel->KernelVfType_(),
         aicTask->dynamicShareMemSize, kernelPc1, kernelPc2, aicTask->comm.kernelFlag, aicTask->qos,
         aicTask->partId, aicTask->schemMode, aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex,
