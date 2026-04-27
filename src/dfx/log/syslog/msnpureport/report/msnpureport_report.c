@@ -93,7 +93,7 @@ static MsnDeviceInfo g_msnDeviceInfo = { 0 };
 
 
 #ifdef UB_SUPPORT
-static int32_t ExportAoLog(const ThreadArgInfo *threadArgInfo)
+STATIC int32_t ExportAoLog(const ThreadArgInfo *threadArgInfo)
 {
     ONE_ACT_ERR_LOG(threadArgInfo == NULL, return EN_ERROR, "threadArgInfo is null.");
 
