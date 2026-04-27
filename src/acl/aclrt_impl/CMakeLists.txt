@@ -17,12 +17,12 @@ set(ACL_RT_IMPL_STUB_CPP ${CMAKE_CURRENT_BINARY_DIR}/acl_rt_impl_stub.cpp)
 
 add_custom_command(
     OUTPUT ${ACL_RT_IMPL_STUB_CPP}
-    COMMAND echo "Generating stub files:acl_rt_impl_stub.cpp."
-            && python3 ${ACL_RT_IMPL_STUB_SCRIPT}
+    COMMAND ${CMAKE_COMMAND} -E echo "Generating stub files:acl_rt_impl_stub.cpp."
+    COMMAND python3 ${ACL_RT_IMPL_STUB_SCRIPT}
             ${CMAKE_CURRENT_LIST_DIR}/../../../air/inc/external/acl
             ${CMAKE_CURRENT_LIST_DIR}
             ${ACL_RT_IMPL_STUB_CPP}
-            && echo "Generating stub files end."
+    COMMAND ${CMAKE_COMMAND} -E echo "Generating stub files end."
     DEPENDS
             ${ACL_RT_IMPL_STUB_SCRIPT}
             ${ACL_RT_IMPL_HEADER}
@@ -56,6 +56,7 @@ target_compile_definitions(acl_rt_impl PRIVATE
 target_link_options(acl_rt_impl PRIVATE
     -Wl,-Bsymbolic
     -Wl,--exclude-libs,ALL
+    -Wl,--no-undefined
 )
 
 target_link_libraries(acl_rt_impl PRIVATE
