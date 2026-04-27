@@ -152,7 +152,7 @@ rtError_t CondStreamActive(const Stream* const activeStream, Stream* const stm, 
 
     error = curCtx->Device_()->SubmitTask(tsk, curCtx->TaskGenCallback_());
     ERROR_GOTO_MSG_INNER(
-        error, ERROR_RECYCLE, "submit task failed, stream_id=%d, task_id=%hu, retCode=%#x.", streamId, tsk->id, error);
+        error, ERROR_RECYCLE, "Submit task failed, stream_id=%d, task_id=%hu, retCode=%#x.", streamId, tsk->id, error);
 
     GET_THREAD_TASKID_AND_STREAMID(tsk, streamId);
     return error;

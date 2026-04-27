@@ -431,7 +431,7 @@ rtError_t SyncGetDeviceMsg(Device * const dev, const void * const devMemAddr, co
     stm->StreamLock();
     error = AllocTaskInfo(&tsk, stm.get(), pos);
     ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();,
-        "stream_id=%d alloc task failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
+        "Alloc task failed, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     SaveTaskCommonInfo(tsk, stm.get(), pos);
     ScopeGuard devErrMsgStreamRelease(streamTearDownFunc);
     // init RT_GET_DEV_ERROR_MSG task

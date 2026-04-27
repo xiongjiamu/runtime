@@ -103,7 +103,7 @@ rtError_t StreamLaunchKernelEx(const void * const args, const uint32_t argsSize,
     aicpuTask->aicpuKernelType = static_cast<uint8_t>(TS_AICPU_KERNEL_FMK);
     aicpuTask->aicpuFlags = flags;
     error = DavidSendTask(kernelTask, dstStm);
-    ERROR_RETURN_MSG_INNER(error, "submit task failed, stream_id=%d, retCode=%#x.",
+    ERROR_RETURN_MSG_INNER(error, "Submit task failed, stream_id=%d, retCode=%#x.",
         streamId, static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
     stm->StreamUnLock();
@@ -197,7 +197,7 @@ rtError_t StreamLaunchCpuKernel(const rtKernelLaunchNames_t * const launchNames,
     stm->StreamLock();
     error = AllocTaskInfoForCapture(&kernelTask, stm, pos, dstStm);
     ScopeGuard tskErrRecycle(errRecycle);
-    ERROR_RETURN_MSG_INNER(error, "alloc task failed, stream_id=%d, retCode=%#x.", streamId, static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(error, "Alloc task failed, stream_id=%d, retCode=%#x.", streamId, static_cast<uint32_t>(error));
     SaveTaskCommonInfo(kernelTask, dstStm, pos);
     AicpuTaskInit(kernelTask, static_cast<uint16_t>(coreDim), flag);
     
@@ -238,7 +238,7 @@ rtError_t StreamLaunchCpuKernel(const rtKernelLaunchNames_t * const launchNames,
     aicpuTask->timeout = timeout;
 
     error = DavidSendTask(kernelTask, dstStm);
-    ERROR_RETURN_MSG_INNER(error,  "submit task failed, stream_id=%d, retCode=%#x.",
+    ERROR_RETURN_MSG_INNER(error,  "Submit task failed, stream_id=%d, retCode=%#x.",
         streamId, static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
     stm->StreamUnLock();
@@ -323,7 +323,7 @@ rtError_t StreamLaunchCpuKernelExWithArgs(const uint32_t coreDim, const rtAicpuA
     stm->StreamLock();
     error = AllocTaskInfoForCapture(&kernelTask, stm, pos, dstStm);
     ScopeGuard tskErrRecycle(errRecycle);
-    ERROR_PROC_RETURN_MSG_INNER(error, DELETE_O(newKernel);, "alloc task failed, stream_id=%d, retCode=%#x.", stm->Id_(),
+    ERROR_PROC_RETURN_MSG_INNER(error, DELETE_O(newKernel);, "Alloc task failed, stream_id=%d, retCode=%#x.", stm->Id_(),
         static_cast<uint32_t>(error));
     SaveTaskCommonInfo(kernelTask, dstStm, pos);
     AicpuTaskInit(kernelTask, static_cast<uint16_t>(coreDim), flag);
@@ -340,7 +340,7 @@ rtError_t StreamLaunchCpuKernelExWithArgs(const uint32_t coreDim, const rtAicpuA
         static_cast<uint32_t>(cpuParamHeadOffset), 0, static_cast<uint8_t>(kernelType), 0};
     SetTaskInfo(kernelTask, argsInfo, newKernel, taskCfg, tmpTaskInfo);
     error = DavidSendTask(kernelTask, dstStm);
-    ERROR_RETURN_MSG_INNER(error, "submit task failed, stream_id=%d, retCode=%#x.",
+    ERROR_RETURN_MSG_INNER(error, "Submit task failed, stream_id=%d, retCode=%#x.",
         streamId, static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
     stm->StreamUnLock();

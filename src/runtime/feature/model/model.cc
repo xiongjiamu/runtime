@@ -834,7 +834,7 @@ rtError_t Model::SendAicpuModelLoadMsg(Stream *stream) const
     rtError_t error = stream->Device_()->SubmitTask(aicpuTask);
     if (error != RT_ERROR_NONE) {
         (void)stream->Device_()->GetTaskFactory()->Recycle(aicpuTask);
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to submit aicpu model load task, model_id=%d, retCode=%#x!",
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to submit aicpu model load task, model_id=%d, retCode=%#x.",
             id_, static_cast<uint32_t>(error));
     }
     return error;
@@ -1576,7 +1576,7 @@ rtError_t Model::PacketAicpuModelInfo()
     if (infoAicpuModel.streamInfoNum > 0U) {
         error = PacketAllStreamInfo(&infoAicpuModel);
         if (error != RT_ERROR_NONE) {
-            RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to pack all stream info, modelId=%d, deviceId=%u, retCode=%#x!",
+            RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to pack all stream info, modelId=%d, deviceId=%u, retCode=%#x.",
                 id_, dev->Id_(), static_cast<uint32_t>(error));
             return error;
         }
@@ -1809,13 +1809,13 @@ rtError_t Model::MallocDevValue(const void * const data, const uint32_t size, vo
     rtError_t error = deviceDrv->DevMemAlloc(ptr, static_cast<uint64_t>(size), RT_MEMORY_DEFAULT, dev->Id_());
     if (error != RT_ERROR_NONE) {
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to allocate device memory, size=%u, kind=%u(RT_MEMORY_DEFAULT), "
-                                       "retCode=%#x!", size, RT_MEMORY_DEFAULT, static_cast<uint32_t>(error));
+                                       "retCode=%#x.", size, RT_MEMORY_DEFAULT, static_cast<uint32_t>(error));
         return error;
     }
 
     error = deviceDrv->MemSetSync(*ptr, static_cast<uint64_t>(size), 0U, static_cast<uint64_t>(size));
     if (error != RT_ERROR_NONE) {
-        ERROR_GOTO(error, FAIL_ALLOC, "Memset value failed, size=%u, retCode=%#x!", size,
+        ERROR_GOTO(error, FAIL_ALLOC, "Memset value failed, size=%u, retCode=%#x.", size,
                              static_cast<uint32_t>(error));
     }
 
@@ -1823,7 +1823,7 @@ rtError_t Model::MallocDevValue(const void * const data, const uint32_t size, vo
         *ptr, static_cast<uint64_t>(size), data, static_cast<uint64_t>(size), RT_MEMCPY_HOST_TO_DEVICE);
     if (error != RT_ERROR_NONE) {
         ERROR_GOTO(error, FAIL_ALLOC,
-            "Memory copy value failed, size=%u(bytes), kind=%d(RT_MEMCPY_HOST_TO_DEVICE), retCode=%#x!",
+            "Memory copy value failed, size=%u(bytes), kind=%d(RT_MEMCPY_HOST_TO_DEVICE), retCode=%#x.",
             size, static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
     }
 
