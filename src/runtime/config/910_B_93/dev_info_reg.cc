@@ -291,6 +291,18 @@ static const DevProperties CHIP_CLOUD_V2_PROPERTIES = {
     .maxTaskNumPerStream = 2013U,
     .maxTaskNumPerHugeStream = 0U,
     .rtsqReservedTaskNum = 35U,
+
+    .simtWarpSize = 0U,
+    .simtMaxThreadPerVectorCore = 0U,
+    .simtUbufPerVectorCore = 0U,
+    .simtMaxGridDimX = 0U,
+    .simtMaxGridDimY = 0U,
+    .simtMaxGridDimZ = 0U,
+    .simtMaxBlockPerGrid = 0U,
+    .simtMaxThreadsPerBlock = 0U,
+    .simtMaxBlockDimX = 0U,
+    .simtMaxBlockDimY = 0U,
+    .simtMaxBlockDimZ = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_910_B_93, CHIP_CLOUD_V2_PROPERTIES);
