@@ -1056,7 +1056,7 @@ void ExpectNoBinaryGarbage(const std::string &s, const char *hint)
     }
 }
 
-TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdFileChunk) {
+TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdFileChunkBasic) {
     GlobalMockObject::verify();
     std::shared_ptr<FILETransport> trans(new FILETransport("/tmp", "200MB"));
     std::shared_ptr<PerfCount> perfCount(new PerfCount("test"));
@@ -1067,18 +1067,62 @@ TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdFileChunk) {
     fileChunkReq->chunkModule = FileChunkDataModule::PROFILING_IS_FROM_DEVICE;
     fileChunkReq->extraInfo = "null.0";
 
-    // ParseStr2IdChunk 入参约定：fileChunk->chunk 必须是 MsprofAdditionalInfo[N] (256B/struct)
-    // 紧密拼接的二进制流。下面三种 content 分别覆盖：
-    //   content  - 单 struct，data[] 以 mark 起头 → 完整消费，返回 SUCCESS
-    //   content2 - 2 struct，第一条 aicpu 数据，第二条以 mark 起头 → mark 之前的 aicpu 残留
-    //              留在 chunk 中给上游落盘，返回 FAILED
-    //   content3 - 单 struct 但 mark 不完整（缺前导 "###"）→ 全 chunk 视为 aicpu data，FAILED
+    fileChunkReq->chunk = "";
+    fileChunkReq->chunkSize = 0;
+    EXPECT_EQ(PROFILING_FAILED, trans->ParseStr2IdChunk(fileChunkReq));
+
+    trans->RegisterHashDataGenIdFuncPtr(HashDataGenHashIdWrapper);
     const std::string hashStr =
         "Notify_Record,hccl_world_group,Notify_Wait,Memcpy,Reduce_Inline,Write_With_Notify,AlgType::MESH";
-    const std::string content  = PackStr2IdStructs({MakeStr2IdStruct("###drv_hashdata###" + hashStr)});
+    const std::string content = PackStr2IdStructs({MakeStr2IdStruct("###drv_hashdata###" + hashStr)});
+    fileChunkReq->chunk = content;
+    fileChunkReq->chunkSize = content.length();
+    EXPECT_EQ(PROFILING_SUCCESS, trans->ParseStr2IdChunk(fileChunkReq));
+    EXPECT_TRUE(trans->parseStr2IdStart_);
+    EXPECT_EQ(fileChunkReq->chunk.size(), 0U);
+}
+
+TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdFileChunkResidual) {
+    GlobalMockObject::verify();
+    std::shared_ptr<FILETransport> trans(new FILETransport("/tmp", "200MB"));
+    std::shared_ptr<PerfCount> perfCount(new PerfCount("test"));
+    trans->perfCount_ = perfCount;
+    trans->Init();
+    trans->RegisterHashDataGenIdFuncPtr(HashDataGenHashIdWrapper);
+    std::shared_ptr<analysis::dvvp::ProfileFileChunk> fileChunkReq = std::make_shared<analysis::dvvp::ProfileFileChunk>();
+    fileChunkReq->fileName = "aicpu.data";
+    fileChunkReq->chunkModule = FileChunkDataModule::PROFILING_IS_FROM_DEVICE;
+    fileChunkReq->extraInfo = "null.0";
+
+    const std::string hashStr =
+        "Notify_Record,hccl_world_group,Notify_Wait,Memcpy,Reduce_Inline,Write_With_Notify,AlgType::MESH";
     const std::string content2 = PackStr2IdStructs({MakeStr2IdStruct("xxxxxxx"),
                                                     MakeStr2IdStruct("###drv_hashdata###" + hashStr)});
+    fileChunkReq->chunk = content2;
+    fileChunkReq->chunkSize = content2.length();
+    EXPECT_EQ(PROFILING_FAILED, trans->ParseStr2IdChunk(fileChunkReq));
+    EXPECT_TRUE(trans->parseStr2IdStart_);
+    EXPECT_EQ(fileChunkReq->chunk.size(), sizeof(MsprofAdditionalInfo));
+
+    trans->parseStr2IdStart_ = false;
     const std::string content3 = PackStr2IdStructs({MakeStr2IdStruct("drv_hashdata###" + hashStr)});
+    fileChunkReq->chunk = content3;
+    fileChunkReq->chunkSize = content3.length();
+    EXPECT_EQ(PROFILING_FAILED, trans->ParseStr2IdChunk(fileChunkReq));
+    EXPECT_FALSE(trans->parseStr2IdStart_);
+}
+
+TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdFileChunkLongData) {
+    GlobalMockObject::verify();
+    std::shared_ptr<FILETransport> trans(new FILETransport("/tmp", "200MB"));
+    std::shared_ptr<PerfCount> perfCount(new PerfCount("test"));
+    trans->perfCount_ = perfCount;
+    trans->Init();
+    trans->RegisterHashDataGenIdFuncPtr(HashDataGenHashIdWrapper);
+    std::shared_ptr<analysis::dvvp::ProfileFileChunk> fileChunkReq = std::make_shared<analysis::dvvp::ProfileFileChunk>();
+    fileChunkReq->fileName = "aicpu.data";
+    fileChunkReq->chunkModule = FileChunkDataModule::PROFILING_IS_FROM_DEVICE;
+    fileChunkReq->extraInfo = "null.0";
 
     std::string case1Struct1 = "###drv_hashdata###Notify_Record,HcomReduce_6629421139219749105_1,hccl_world_group,Memcpy";
     case1Struct1 += ",Notify_Wait,Reduce_Inline,Ub_Inline_Write,AlgType::MESH,HcomAllGather_6629421139219749105_2,Ub_Write_Or_Read";
@@ -1090,32 +1134,6 @@ TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdFileChunk) {
     const std::string content4 = PackStr2IdStructs({MakeStr2IdStruct(case1Struct1),
                                                     MakeStr2IdStruct(case1Struct2),
                                                     MakeStr2IdStruct(case1Struct3)});
-
-    fileChunkReq->chunk = "";
-    fileChunkReq->chunkSize = 0;
-    EXPECT_EQ(PROFILING_FAILED, trans->ParseStr2IdChunk(fileChunkReq));
-    trans->RegisterHashDataGenIdFuncPtr(HashDataGenHashIdWrapper);
-
-    fileChunkReq->chunk = content;
-    fileChunkReq->chunkSize = content.length();
-    EXPECT_EQ(PROFILING_SUCCESS, trans->ParseStr2IdChunk(fileChunkReq));
-    EXPECT_TRUE(trans->parseStr2IdStart_);
-    EXPECT_EQ(fileChunkReq->chunk.size(), 0U);  // 全 chunk 都被消费
-
-    trans->parseStr2IdStart_ = false;
-    fileChunkReq->chunk = content2;
-    fileChunkReq->chunkSize = content2.length();
-    EXPECT_EQ(PROFILING_FAILED, trans->ParseStr2IdChunk(fileChunkReq));
-    EXPECT_TRUE(trans->parseStr2IdStart_);
-    EXPECT_EQ(fileChunkReq->chunk.size(), sizeof(MsprofAdditionalInfo));  // 1 条 aicpu 残留
-
-    trans->parseStr2IdStart_ = false;
-    fileChunkReq->chunk = content3;
-    fileChunkReq->chunkSize = content3.length();
-    EXPECT_EQ(PROFILING_FAILED, trans->ParseStr2IdChunk(fileChunkReq));
-    EXPECT_FALSE(trans->parseStr2IdStart_);  // 没找到 mark，状态机不前进
-
-    trans->parseStr2IdStart_ = false;
     fileChunkReq->chunk = content4;
     fileChunkReq->chunkSize = content4.length();
     EXPECT_EQ(PROFILING_SUCCESS, trans->ParseStr2IdChunk(fileChunkReq));
