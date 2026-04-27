@@ -18,6 +18,11 @@
 #include "task_submit.hpp"
 #include "rdma_task.h"
 #include "dump_task.h"
+#include "model_maintaince_task.h"
+#include "model_execute_task.h"
+#include "model_to_aicpu_task.h"
+#include "model_graph_task.h"
+#include "model_update_task.h"
 #include "profiling_task.h"
 #include "cond_op_stream_task.h"
 #include "cond_op_label_task.h"
@@ -46,13 +51,18 @@
 #include "model_c.hpp"
 #include "device_error_proc_c.hpp"
 #include "arg_manage_david.hpp"
+#include "task_execute_time.h"
 #include "stream_c.hpp"
 #include "fusion_c.hpp"
 #include "driver.hpp"
 #include "kernel.hpp"
 #include "cmo_task.h"
 #include "stream_task.h"
+#include "notify_task.h"
 #include "rt_unwrap.h"
+#include "task/task_info.hpp"
+#include "device/device_error_inner_data.hpp"
+#include "task_scheduler_error.h"
 #undef protected
 #undef private
 
@@ -1164,6 +1174,68 @@ TEST_F(DavidTaskTest, construct_davidsqe_for_common_task)
     uint64_t sqBaseAddr = 0U;
     ToConstructDavidSqe(&dvppTask, &sqe1, sqBaseAddr);
     EXPECT_EQ(sqe1.commonSqe.sqeHeader.type, RT_DAVID_SQE_TYPE_VPC);
+}
+
+static rtError_t StubGetDeviceFaultEventsWithRasEvent(const uint32_t deviceId, rtDmsFaultEvent * const faultEventInfo,
+    uint32_t &eventCount, const uint32_t maxFaultNum)
+{
+    if (faultEventInfo == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    eventCount = 1U;
+    faultEventInfo[0].eventId = UB_POISON_ERROR_EVENT_ID;
+    faultEventInfo[0].rasCode[0] = 0x12;
+    faultEventInfo[0].rasCode[1] = 0x34;
+    faultEventInfo[0].rasCode[2] = 0x56;
+    faultEventInfo[0].rasCode[3] = 0x78;
+    return RT_ERROR_NONE;
+}
+
+static rtError_t StubGetDeviceFaultEventsWithoutRasEvent(const uint32_t deviceId, rtDmsFaultEvent * const faultEventInfo,
+    uint32_t &eventCount, const uint32_t maxFaultNum)
+{
+    if (faultEventInfo == nullptr) {
+        return RT_ERROR_INVALID_VALUE;
+    }
+    eventCount = 1U;
+    faultEventInfo[0].eventId = 0x12345678U;
+    faultEventInfo[0].rasCode[0] = 0x12;
+    faultEventInfo[0].rasCode[1] = 0x34;
+    faultEventInfo[0].rasCode[2] = 0x56;
+    faultEventInfo[0].rasCode[3] = 0x78;
+    return RT_ERROR_NONE;
+}
+
+TEST_F(DavidTaskTest, CheckAndPrintRasInfo_nullptr)
+{
+    CheckAndPrintRasInfo(nullptr);
+}
+
+TEST_F(DavidTaskTest, CheckAndPrintRasInfo_with_ras_event)
+{
+    MOCKER(GetDeviceFaultEvents).stubs().will(invoke(StubGetDeviceFaultEventsWithRasEvent));
+    CheckAndPrintRasInfo(dev_);
+    GlobalMockObject::verify();
+}
+
+TEST_F(DavidTaskTest, CheckAndPrintRasInfo_without_ras_event)
+{
+    MOCKER(GetDeviceFaultEvents).stubs().will(invoke(StubGetDeviceFaultEventsWithoutRasEvent));
+    CheckAndPrintRasInfo(dev_);
+    GlobalMockObject::verify();
+}
+
+static rtError_t StubGetDeviceFaultEventsError(const uint32_t deviceId, rtDmsFaultEvent * const faultEventInfo,
+    uint32_t &eventCount, const uint32_t maxFaultNum)
+{
+    return RT_ERROR_DRV_ERR;
+}
+
+TEST_F(DavidTaskTest, CheckAndPrintRasInfo_get_fault_events_error)
+{
+    MOCKER(GetDeviceFaultEvents).stubs().will(invoke(StubGetDeviceFaultEventsError));
+    CheckAndPrintRasInfo(dev_);
+    GlobalMockObject::verify();
 }
 
 TEST_F(DavidTaskTest, construct_davidsqe_for_model_to_aicpu)
@@ -2785,6 +2857,43 @@ TEST_F(DavidTaskTest, ProcessStarsSdmaErrorInfo03)
 
     GlobalMockObject::verify();
     delete errorProc;
+}
+
+TEST_F(DavidTaskTest, aicore_timeout_task_dev_error_proc)
+{
+    rtSetDevice(1);
+    Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(1, 0);
+    DeviceErrorProc *errorProc = new DeviceErrorProc(device);
+
+    StarsDeviceErrorInfo errorInfo = {};
+    errorInfo.u.starsV2CoreTimeoutDfxInfo.comm.chipId = 1;
+    errorInfo.u.starsV2CoreTimeoutDfxInfo.comm.dieId = 0;
+    errorInfo.u.starsV2CoreTimeoutDfxInfo.comm.streamId = 6;
+    errorInfo.u.starsV2CoreTimeoutDfxInfo.comm.taskId = 6;
+    errorInfo.u.starsV2CoreTimeoutDfxInfo.comm.coreNum = 5;
+
+    for (uint16_t i = 0; i < 5; i++) {
+        errorInfo.u.starsV2CoreTimeoutDfxInfo.coreInfo[i].currentPc = 0x3000 + i;
+        errorInfo.u.starsV2CoreTimeoutDfxInfo.coreInfo[i].coreId = 30 + i;
+        errorInfo.u.starsV2CoreTimeoutDfxInfo.coreInfo[i].subError = 0 + i;
+        errorInfo.u.starsV2CoreTimeoutDfxInfo.coreInfo[i].coreType = 0;
+        errorInfo.u.starsV2CoreTimeoutDfxInfo.coreInfo[i].streamId = 8;
+        errorInfo.u.starsV2CoreTimeoutDfxInfo.coreInfo[i].sqHead = 8;
+        errorInfo.u.starsV2CoreTimeoutDfxInfo.coreInfo[i].taskSn = 300 + i;
+        errorInfo.u.starsV2CoreTimeoutDfxInfo.coreInfo[i].rsv = 0;
+    }
+
+    const uint64_t errorNumber = 11ULL;
+    rtError_t error = ProcessStarsV2CoreTimeoutDfxInfo(nullptr, errorNumber, device, errorProc);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    MOCKER_CPP_VIRTUAL(device, &Device::CheckFeatureSupport).stubs().will(returnValue(true));
+    error = ProcessStarsV2CoreTimeoutDfxInfo(&errorInfo, errorNumber, device, errorProc);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    delete errorProc;
+    ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+    rtDeviceReset(1);
 }
 
 void TaskFailCallBackForCcuTaskStub(rtExceptionInfo_t *exceptionInfo)
@@ -4734,4 +4843,137 @@ TEST_F(DavidTaskTest, rtDeviceGetP2PAtomicCapabilities_ub)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     VerifyDavidAtomicCapabilities(capabilities, 21);
+}
+
+TEST_F(DavidTaskTest, GetCCUCredit_timeout_zero)
+{
+    uint16_t credit = GetCCUCredit(0);
+    EXPECT_EQ(credit, RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT);
+}
+
+TEST_F(DavidTaskTest, GetCCUCredit_timeout_exceed_threshold)
+{
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
+    rtInstance->timeoutConfig_.isInit = true;
+    rtInstance->timeoutConfig_.interval = 1.0;
+    uint16_t credit = GetCCUCredit(UINT16_MAX);
+    EXPECT_EQ(credit, RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT);
+}
+
+TEST_F(DavidTaskTest, GetCCUCredit_normal_timeout)
+{
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
+    rtInstance->timeoutConfig_.isInit = true;
+    // 2^20 = 1048576
+    rtInstance->timeoutConfig_.interval = 1048576;
+    uint16_t credit = GetCCUCredit(2);
+    EXPECT_NE(credit, RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT);
+    EXPECT_NE(credit, 0);
+}
+
+TEST_F(DavidTaskTest, GetFastRingBufferErrorMap_check_mapping)
+{
+    std::unordered_map<uint32_t, std::unordered_map<uint32_t, uint32_t>> errorMap;
+    GetFastRingBufferErrorMap(errorMap);
+    
+    EXPECT_TRUE(errorMap.find(RT_DAVID_SQE_TYPE_AIC) != errorMap.end());
+    EXPECT_TRUE(errorMap[RT_DAVID_SQE_TYPE_AIC].find(TS_ERROR_TASK_EXCEPTION) != errorMap[RT_DAVID_SQE_TYPE_AIC].end());
+    EXPECT_EQ(errorMap[RT_DAVID_SQE_TYPE_AIC][TS_ERROR_TASK_EXCEPTION], TS_ERROR_AICORE_EXCEPTION);
+    
+    EXPECT_TRUE(errorMap.find(RT_DAVID_SQE_TYPE_AIV) != errorMap.end());
+    EXPECT_TRUE(errorMap[RT_DAVID_SQE_TYPE_AIV].find(TS_ERROR_TASK_EXCEPTION) != errorMap[RT_DAVID_SQE_TYPE_AIV].end());
+    EXPECT_EQ(errorMap[RT_DAVID_SQE_TYPE_AIV][TS_ERROR_TASK_EXCEPTION], TS_ERROR_AICORE_EXCEPTION);
+    
+    EXPECT_TRUE(errorMap.find(RT_DAVID_SQE_TYPE_AICPU_H) != errorMap.end());
+    EXPECT_TRUE(errorMap[RT_DAVID_SQE_TYPE_AICPU_H].find(TS_ERROR_TASK_EXCEPTION) != errorMap[RT_DAVID_SQE_TYPE_AICPU_H].end());
+    EXPECT_EQ(errorMap[RT_DAVID_SQE_TYPE_AICPU_H][TS_ERROR_TASK_EXCEPTION], TS_ERROR_AICPU_EXCEPTION);
+    
+    EXPECT_TRUE(errorMap.find(RT_DAVID_SQE_TYPE_AICPU_D) != errorMap.end());
+    EXPECT_TRUE(errorMap[RT_DAVID_SQE_TYPE_AICPU_D].find(TS_ERROR_TASK_EXCEPTION) != errorMap[RT_DAVID_SQE_TYPE_AICPU_D].end());
+    EXPECT_EQ(errorMap[RT_DAVID_SQE_TYPE_AICPU_D][TS_ERROR_TASK_EXCEPTION], TS_ERROR_AICPU_EXCEPTION);
+    
+    EXPECT_TRUE(errorMap.find(RT_DAVID_SQE_TYPE_SDMA) != errorMap.end());
+    EXPECT_TRUE(errorMap[RT_DAVID_SQE_TYPE_SDMA].find(TS_ERROR_TASK_EXCEPTION) != errorMap[RT_DAVID_SQE_TYPE_SDMA].end());
+    EXPECT_EQ(errorMap[RT_DAVID_SQE_TYPE_SDMA][TS_ERROR_TASK_EXCEPTION], TS_ERROR_SDMA_ERROR);
+}
+
+TEST_F(DavidTaskTest, InitFastRingBuffer_basic)
+{
+    std::unique_ptr<char[]> buffer(new (std::nothrow) char[100]);
+    memset_s(buffer.get(), 100, 0, 100);
+    
+    InitFastRingBuffer(buffer.get());
+    
+    DevRingBufferCtlInfo* ctrlInfo = RtPtrToPtr<DevRingBufferCtlInfo*>(buffer.get());
+    EXPECT_EQ(ctrlInfo->magic, 0U);
+    EXPECT_EQ(ctrlInfo->head, 0U);
+    EXPECT_EQ(ctrlInfo->tail, 0U);
+    EXPECT_EQ(ctrlInfo->ringBufferLen, 2U);
+}
+
+TEST_F(DavidTaskTest, ProcessReportFastRingBuffer_device_nullptr)
+{
+    DeviceErrorProc* errorProc = new DeviceErrorProc(nullptr);
+    errorProc->ProcessReportFastRingBuffer();
+    delete errorProc;
+    GlobalMockObject::verify();
+}
+
+TEST_F(DavidTaskTest, ProcessReportFastRingBuffer_addr_nullptr)
+{
+    DeviceErrorProc* errorProc = new DeviceErrorProc(dev_);
+    errorProc->fastRingBufferAddr_ = nullptr;
+    errorProc->ProcessReportFastRingBuffer();
+    delete errorProc;
+    GlobalMockObject::verify();
+}
+
+TEST_F(DavidTaskTest, ProcessReportFastRingBuffer_with_valid_task)
+{
+    DeviceErrorProc* errorProc = new DeviceErrorProc(dev_);
+    std::unique_ptr<char[]> buffer(new (std::nothrow) char[4096]);
+    memset_s(buffer.get(), 4096, 0, 4096);
+    
+    DevRingBufferCtlInfo* ctrlInfo = RtPtrToPtr<DevRingBufferCtlInfo*>(buffer.get());
+    ctrlInfo->magic = RINGBUFFER_MAGIC;
+    ctrlInfo->head = 0U;
+    ctrlInfo->tail = 1U;
+    ctrlInfo->ringBufferLen = 2U;
+    
+    StarsOpExceptionInfo* starsReport = RtValueToPtr<StarsOpExceptionInfo*>(
+        RtPtrToValue(buffer.get()) + sizeof(DevRingBufferCtlInfo) + sizeof(RingBufferElementInfo));
+    starsReport->sqeType = RT_DAVID_SQE_TYPE_AIC;
+    starsReport->streamId = 0U;
+    starsReport->sqHead = 0U;
+    starsReport->taskId = 0U;
+    starsReport->errorCode = TS_ERROR_TASK_EXCEPTION;
+    
+    TaskInfo taskInfo;
+    memset_s(&taskInfo, sizeof(TaskInfo), 0, sizeof(TaskInfo));
+    taskInfo.type = TS_TASK_TYPE_KERNEL_AICORE;
+    taskInfo.tid = 1U;
+    InitByStream(&taskInfo, stream_);
+    
+    errorProc->fastRingBufferAddr_ = buffer.get();
+    MOCKER(GetTaskInfo).stubs().will(returnValue(&taskInfo));
+    MOCKER(TaskFailCallBack).stubs().will(ignoreReturnValue());
+    errorProc->ProcessReportFastRingBuffer();
+    
+    EXPECT_EQ(taskInfo.stream->GetErrCode(), TS_ERROR_AICORE_EXCEPTION);
+    
+    errorProc->fastRingBufferAddr_ = nullptr;
+    delete errorProc;
+    GlobalMockObject::verify();
+}
+
+TEST_F(DavidTaskTest, ClearFastRingBuffer_basic)
+{
+    std::unique_ptr<char[]> buffer(new (std::nothrow) char[100]);
+    memset_s(buffer.get(), 100, 0, 100);
+    DeviceErrorProc* errorProc = new DeviceErrorProc(dev_);
+    errorProc->fastRingBufferAddr_ = buffer.get();
+    DevRingBufferCtlInfo* ctrlInfo = RtPtrToPtr<DevRingBufferCtlInfo*>(buffer.get());
+    ctrlInfo->tail = 1U;
+    errorProc->ProcClearFastRingBuffer();
+    EXPECT_EQ(ctrlInfo->head, 1U);
 }
