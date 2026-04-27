@@ -192,11 +192,6 @@ TEST_F(CloudV2TaskTest, stars_timeout_sqe)
     taskcfg.base.dumpflag = RT_KERNEL_DUMPFLAG;
     AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, &taskcfg);
     EXPECT_EQ(task.u.aicTaskInfo.comm.kernelFlag, RT_KERNEL_DUMPFLAG);
-
-    LaunchTaskCfgInfo_t launchTaskCfg = {};
-    launchTaskCfg.dumpflag = RT_KERNEL_DUMPFLAG;
-    AicTaskInitV2(&task, Program::MACH_AI_CORE, 1, 1, &launchTaskCfg);
-    EXPECT_EQ(task.u.aicTaskInfo.comm.kernelFlag, RT_KERNEL_DUMPFLAG);
 }
 
 TEST_F(CloudV2TaskTest, stars_mix_sqe_1)

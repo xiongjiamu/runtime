@@ -67,6 +67,21 @@ void ConstructSqeForNotifyRecordTask(TaskInfo *taskInfo, rtStarsSqe_t *const com
 void SetResultForNotifyRecordTask(TaskInfo *const taskInfo, const void *const data, const uint32_t dataSize);
 void ConstructSqeForNotifyWaitTask(TaskInfo *taskInfo, rtStarsSqe_t *const command);
 
+// DavinciKernelTask v100专用函数声明
+void SetResultForDavinciTask(TaskInfo* taskInfo, const void *const data, const uint32_t dataSize);
+void ConstructAicAivSqeForDavinciTask(TaskInfo* taskInfo, rtStarsSqe_t *const command);
+void ConstructAICpuSqeForDavinciTask(TaskInfo* taskInfo, rtStarsSqe_t *const command);
+rtError_t WaitAsyncCopyCompleteForDavinciTask(TaskInfo* taskInfo);
+void ConstructFftsMixSqeForDavinciTask(TaskInfo *taskInfo, rtStarsSqe_t *const command);
+void FillFftsMixSqeForDavinciTask(
+    TaskInfo *taskInfo, rtStarsSqe_t *const command, uint32_t minStackSize, rtError_t copyRet);
+void FillFftsPlusMixSqeSubtask(const AicTaskInfo *taskInfo, uint8_t *const subtype);
+
+// 同名多实现（v100版本）
+void DavinciTaskUnInit(TaskInfo *taskInfo);
+void DoCompleteSuccessForDavinciTask(TaskInfo* taskInfo, const uint32_t devId);
+void SetStarsResultForDavinciTask(TaskInfo* taskInfo, const rtLogicCqReport_t &logicCq);
+
 }  // namespace runtime
 }  // namespace cce
 #endif  // TASK_INFO_V100_H
