@@ -88,11 +88,8 @@ rtError_t XpuStream::Setup(void)
     stmSqCqManage->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this); 
     RT_LOG(RT_LOG_DEBUG, "Alloc stream, stream_id=%d", streamId_);
     error = stmSqCqManage->AllocXpuStreamSqCq(this);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE,
-        error,
-        "Alloc sq cq failed, stream_id=%d, retCode=%#x.",
-        streamId_,
-        static_cast<uint32_t>(error));
+    COND_RETURN_AND_MSG_INNER(error != RT_ERROR_NONE, error,
+ 	    "Failed to allocate SQ/CQ resources, stream_id=%d, retCode=%#x.", streamId_, static_cast<uint32_t>(error));
     InitEmbeddedInnerHandle<Stream>(this);
     return RT_ERROR_NONE;
 }
