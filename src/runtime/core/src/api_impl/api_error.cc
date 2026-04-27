@@ -28,6 +28,8 @@
 
 namespace cce {
 namespace runtime {
+TIMESTAMP_EXTERN(ApiError_MemWaitValue_PtrGetAttributes);
+TIMESTAMP_EXTERN(ApiError_MemWaitValue_Impl);
 constexpr int16_t MODEL_SCH_GROUP_ID_MIN = 0;
 constexpr int16_t MODEL_SCH_GROUP_ID_MAX = 4;
 constexpr uint32_t TASK_ABORT_TIMEOUT_MAX = (36 * 60 * 1000U); // 36min
@@ -5963,14 +5965,19 @@ rtError_t ApiErrorDecorator::MemWaitValue(const void * const devAddr, const uint
 
     rtError_t error = RT_ERROR_NONE;
     rtPtrAttributes_t attributes;
+    TIMESTAMP_BEGIN(ApiError_MemWaitValue_PtrGetAttributes);
     error = impl_->PtrGetAttributes(devAddr, &attributes);
+    TIMESTAMP_END(ApiError_MemWaitValue_PtrGetAttributes);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, error != RT_ERROR_NONE, error,
         "mem wait value failed, get devAddr attributes failed, retCode=%#x", static_cast<uint32_t>(error));
 
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((attributes.location.type != RT_MEMORY_LOC_DEVICE), RT_ERROR_INVALID_VALUE, 
         attributes.location.type, std::to_string(RT_MEMORY_LOC_DEVICE));
 
-    return impl_->MemWaitValue(devAddr, value, flag, stm);
+    TIMESTAMP_BEGIN(ApiError_MemWaitValue_Impl);
+    error = impl_->MemWaitValue(devAddr, value, flag, stm);
+    TIMESTAMP_END(ApiError_MemWaitValue_Impl);
+    return error;
 }
 
 rtError_t ApiErrorDecorator::MemcpyBatch(void **dsts, void **srcs, size_t *sizes, size_t count,
