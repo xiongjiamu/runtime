@@ -1,0 +1,653 @@
+specified --ut name runtime
+---------------- build start ----------------
+Using built-in specs.
+COLLECT_GCC=g++
+COLLECT_LTO_WRAPPER=/usr/libexec/gcc/x86_64-linux-gnu/13/lto-wrapper
+OFFLOAD_TARGET_NAMES=nvptx-none:amdgcn-amdhsa
+OFFLOAD_TARGET_DEFAULT=1
+Target: x86_64-linux-gnu
+Configured with: ../src/configure -v --with-pkgversion='Ubuntu 13.3.0-6ubuntu2~24.04.1' --with-bugurl=file:///usr/share/doc/gcc-13/README.Bugs --enable-languages=c,ada,c++,go,d,fortran,objc,obj-c++,m2 --prefix=/usr --with-gcc-major-version-only --program-suffix=-13 --program-prefix=x86_64-linux-gnu- --enable-shared --enable-linker-build-id --libexecdir=/usr/libexec --without-included-gettext --enable-threads=posix --libdir=/usr/lib --enable-nls --enable-bootstrap --enable-clocale=gnu --enable-libstdcxx-debug --enable-libstdcxx-time=yes --with-default-libstdcxx-abi=new --enable-libstdcxx-backtrace --enable-gnu-unique-object --disable-vtable-verify --enable-plugin --enable-default-pie --with-system-zlib --enable-libphobos-checking=release --with-target-system-zlib=auto --enable-objc-gc=auto --enable-multiarch --disable-werror --enable-cet --with-arch-32=i686 --with-abi=m64 --with-multilib-list=m32,m64,mx32 --enable-multilib --with-tune=generic --enable-offload-targets=nvptx-none=/build/gcc-13-EldibY/gcc-13-13.3.0/debian/tmp-nvptx/usr,amdgcn-amdhsa=/build/gcc-13-EldibY/gcc-13-13.3.0/debian/tmp-gcn/usr --enable-offload-defaulted --without-cuda-driver --enable-checking=release --build=x86_64-linux-gnu --host=x86_64-linux-gnu --target=x86_64-linux-gnu --with-build-config=bootstrap-lto-lean --enable-link-serialization=2
+Thread model: posix
+Supported LTO compression algorithms: zlib zstd
+gcc version 13.3.0 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 
+created /home/ubuntu/cann/runtime_task1/output
+create build directory and build
+created /home/ubuntu/cann/runtime_task1/build
+CMAKE_ARGS=-DENABLE_OPEN_SRC=True               -DCMAKE_BUILD_TYPE=Debug               -DCMAKE_INSTALL_PREFIX=/home/ubuntu/cann/runtime_task1/output               -DCANN_3RD_LIB_PATH=/home/ubuntu/cann/runtime_task1/output/third_party               -DENABLE_ASAN=off               -DENABLE_COV=on               -DENABLE_UT=on
+-- Initialization summary: Found ccache, TARGET_ARCH: x86_64
+[ThirdPartyLib]: /home/ubuntu/cann/runtime_task1/output/third_party/protobuf/protobuf-25.1.tar.gz not found, need download.
+-- Could NOT find abseil-cpp (missing: ABSL_SOURCE_DIR) 
+-- [ThirdPartyLib][abseil-cpp] not found, need download.
+[ThirdPartyLib]: protobuf shared build.
+[ThirdPartyLib]: protobuf static build.
+[ThirdPartyLib]: protobuf host static build.
+json not use cache.
+-- download csec from gitcode
+seccomp not use cache in /home/ubuntu/cann/runtime_task1/output/third_party, download seccomp.
+The eigen package needs to be downloaded.
+-- openssl libpath: /home/ubuntu/cann/runtime_task1/output/third_party/lib_cache/openssl-3.0.9
+openssl:not use cache
+-- libcrypto: /home/ubuntu/cann/runtime_task1/build/openssl-install/lib64/libcrypto.a
+-- No PRODUCT, will build artifacts with default stragety
+boost use cache
+-- mock cmake install prefix /home/ubuntu/cann/runtime_task1/output
+-- mockcpp patch not use cache.
+STATUS,CMAKE_COMMAND is /usr/bin/cmake
+STATUS,get mockcpp
+GTEST_INSTALL_PATH=/home/ubuntu/cann/runtime_task1/output/third_party/gtest_shared
+gtest shared FOUND found:TRUE
+gtest shared found in /home/ubuntu/cann/runtime_task1/output/third_party/gtest_shared, and not force rebuild cann third_party
+GTEST_INSTALL_PATH = /home/ubuntu/cann/runtime_task1/output/third_party/gtest_shared
+-- Configuring done (1.9s)
+-- Generating done (2.5s)
+-- Build files have been written to: /home/ubuntu/cann/runtime_task1/build
+Building target: runtime_ut_910b
+[ 20%] Built target third_party_json
+[ 20%] Built target csec_src
+[ 20%] Built target mockcpp
+[ 20%] Built target mmpa
+[ 20%] Built target runtimeut_910b_stub_static_lib
+[ 80%] Built target runtime_ut_910b_static_lib
+[ 80%] Built target runtime_utest_xpu_910B
+[100%] Built target runtime_utest_task_910B
+[100%] Built target runtime_utest_api_910B
+[100%] Built target runtime_ut_910b
+build success!
+---------------- build finished ----------------
+---------------- ut start ----------------------
+created /home/ubuntu/cann/runtime_task1/output/report/ut
+runtime
+ut_dir = /home/ubuntu/cann/runtime_task1/build/tests/ut/runtime/runtime
+[==========] Running 46 tests from 8 test suites.
+[----------] Global test environment set-up.
+[----------] 4 tests from ApiCloudDisableThreadDfxTest
+
+ halGetDeviceInfo:: moduleType = 0, infoType = 3, g_device_driver_version_stub = 1api test start:0, 0, 0, 0
+[ RUN      ] ApiCloudDisableThreadDfxTest.kernel_launch_with_handle_task_full
+[       OK ] ApiCloudDisableThreadDfxTest.kernel_launch_with_handle_task_full (0 ms)
+[ RUN      ] ApiCloudDisableThreadDfxTest.streamCreateFail1
+436351 436351 [ERR]: [context.cc:3518]436351 CheckTaskSend: Device[0] fault, ret=0x711000b.
+
+436351 436351 [ERR]: [task_submit.cc:233]436351 AllocTaskAndSendDc: context is abort, status=0x711000b.
+
+436351 436351 [ERR]: [task_submit.cc:326]436351 SubmitTaskDc: AllocTaskAndSendDc fail, streamId=1, taskId=0,taskType=2, retCode=0x711000b
+
+436351 436351 [ERR]: [event.cc:453]436351 Record: Failed to submit record task, retCode=0x711000b.
+
+436351 436351 [ERR]: [context.cc:3518]436351 CheckTaskSend: Device[0] fault, ret=0x711000b.
+
+436351 436351 [ERR]: [engine.cc:142]436351 SubmitTask: context is abort, status=0x711000b.
+
+436351 436351 [ERR]: [raw_device.cc:1799]436351 FreeEventIdFromDrv: Event destroy task submit failed, device_id=0, event_id=0, retCode=0x711000b.
+
+436351 436351 [ERR]: [event.cc:109]436351 EventIdCountSub: event_id=0, error free
+
+436351 436351 [ERR]: [api_error.cc:1266]436351 EventRecord: Record event failed.
+
+436351 436351 [ERR]: [api_c.cc:729]436351 rtEventRecord: ErrCode=507010, desc=[lost heartbeat], InnerCode=0x711000b
+
+436351 436351 [ERR]: [error_message_manage.cc:65]436351 FuncErrorReason: rtEventRecord execution failed, reason=lost heartbeat
+
+[       OK ] ApiCloudDisableThreadDfxTest.streamCreateFail1 (0 ms)
+[ RUN      ] ApiCloudDisableThreadDfxTest.streamCreateFail3
+436351 436351 [ERR]: [engine.cc:622]436351 ProcessTaskWait: WaitAsyncCopyComplete Failed. task_id=1, task_type=2 (EVENT_RECORD), retCode=118554635.
+
+436351 436351 [ERR]: [task_submit.cc:287]436351 AllocTaskAndSendDc: ProcessTaskWait failed, device_id=0, ts_id=0, sq_id=4, cq_id=4, stream_id=1. task_id=1, task_type=2(EVENT_RECORD), retCode=118554635.
+
+436351 436351 [ERR]: [task_submit.cc:326]436351 SubmitTaskDc: AllocTaskAndSendDc fail, streamId=1, taskId=1,taskType=2, retCode=0x711000b
+
+436351 436351 [ERR]: [event.cc:453]436351 Record: Failed to submit record task, retCode=0x711000b.
+
+436351 436351 [ERR]: [engine.cc:1025]436351 SendCommand: copy error device_id=0, ts_id=0, sq_id=2, cq_id=2, stream_id=0, task_id=2, task_type=6(MAINTENANCE), retCode=118554635.
+
+436351 436351 [ERR]: [direct_hwts_engine.cc:760]436351 SubmitSend: SendTask fail, streamId=0, taskId=2, taskType=6, retCode=0x711000b.
+
+436351 436351 [ERR]: [raw_device.cc:1799]436351 FreeEventIdFromDrv: Event destroy task submit failed, device_id=0, event_id=1, retCode=0x711000b.
+
+436351 436351 [ERR]: [event.cc:109]436351 EventIdCountSub: event_id=1, error free
+
+436351 436351 [ERR]: [stream.cc:2529]436351 ReleaseTimeline: Timeline offset=0 is invalid
+
+436351 436351 [ERR]: [api_error.cc:1266]436351 EventRecord: Record event failed.
+
+436351 436351 [ERR]: [api_c.cc:729]436351 rtEventRecord: ErrCode=507010, desc=[lost heartbeat], InnerCode=0x711000b
+
+436351 436351 [ERR]: [error_message_manage.cc:65]436351 FuncErrorReason: rtEventRecord execution failed, reason=lost heartbeat
+
+[       OK ] ApiCloudDisableThreadDfxTest.streamCreateFail3 (0 ms)
+[ RUN      ] ApiCloudDisableThreadDfxTest.streamCreateFail4
+436351 436351 [ERR]: [task_submit.cc:303]436351 AllocTaskAndSendDc: [drv api] halSqMsgSend failed, device_id=0, ts_id=0, sq_id=4, cq_id=4, stream_id=1. task_id=2, task_type=2(EVENT_RECORD), reportCount=1, cmdCount=1, drvRetCode=17.
+
+436351 436351 [ERR]: [task_submit.cc:326]436351 SubmitTaskDc: AllocTaskAndSendDc fail, streamId=1, taskId=2,taskType=2, retCode=0x7020022
+
+436351 436351 [ERR]: [event.cc:453]436351 Record: Failed to submit record task, retCode=0x7020022.
+
+436351 436351 [ERR]: [npu_driver_res.cc:1953]436351 CommandSend: Call driver api halSqMsgSend failed, drvRetCode=17, drvDevId=0, tsId=0, sqId=2, reportCount=1, cmdCount=1.
+
+436351 436351 [ERR]: [direct_hwts_engine.cc:760]436351 SubmitSend: SendTask fail, streamId=0, taskId=3, taskType=6, retCode=0x7020022.
+
+436351 436351 [ERR]: [raw_device.cc:1799]436351 FreeEventIdFromDrv: Event destroy task submit failed, device_id=0, event_id=2, retCode=0x7020022.
+
+436351 436351 [ERR]: [event.cc:109]436351 EventIdCountSub: event_id=2, error free
+
+436351 436351 [ERR]: [stream.cc:2529]436351 ReleaseTimeline: Timeline offset=0 is invalid
+
+436351 436351 [ERR]: [api_error.cc:1266]436351 EventRecord: Record event failed.
+
+436351 436351 [ERR]: [api_c.cc:729]436351 rtEventRecord: ErrCode=507899, desc=[driver error:internal error], InnerCode=0x7020022
+
+436351 436351 [ERR]: [error_message_manage.cc:65]436351 FuncErrorReason: rtEventRecord execution failed, reason=driver error:internal error
+
+[       OK ] ApiCloudDisableThreadDfxTest.streamCreateFail4 (0 ms)
+436351 436351 [ERR]: [event.cc:129]436351 TryFreeEventIdAndCheckCanBeDelete: device_id=0, invalid event_id=1 not in map.
+
+436351 436351 [ERR]: [event.cc:129]436351 TryFreeEventIdAndCheckCanBeDelete: device_id=0, invalid event_id=2 not in map.
+
+api test start end : 0, 0, 0
+436351 436351 [ERR]: [api_c_soc.cc:85]436351 rtSetSocVersion: SoC version [] is invalid.
+
+[----------] 4 tests from ApiCloudDisableThreadDfxTest (1 ms total)
+
+[----------] 2 tests from ApiKernelTest
+ApiKernelTest test start start. 
+[ RUN      ] ApiKernelTest.TestRtsRegKernelLaunchFillFuncFailed
+[       OK ] ApiKernelTest.TestRtsRegKernelLaunchFillFuncFailed (4 ms)
+[ RUN      ] ApiKernelTest.TestRtsUnRegKernelLaunchFillFuncFailed
+[       OK ] ApiKernelTest.TestRtsUnRegKernelLaunchFillFuncFailed (4 ms)
+ApiKernelTest test start end. 
+[----------] 2 tests from ApiKernelTest (8 ms total)
+
+[----------] 4 tests from ApiAbnormalTest
+[ RUN      ] ApiAbnormalTest.rtReduceAsyncV2Abnormal
+436351 436351 [ERR]: [api_c_standard_soc.cc:572]436351 rtReduceAsyncV2: ErrCode=207000, desc=[the feature is not supported], InnerCode=0x711000d
+
+436351 436351 [ERR]: [error_message_manage.cc:58]436351 FuncErrorReason: rtReduceAsyncV2 execution failed, the feature is not supported.
+
+[       OK ] ApiAbnormalTest.rtReduceAsyncV2Abnormal (0 ms)
+[ RUN      ] ApiAbnormalTest.rtRDMASendAbnormal
+436351 436351 [ERR]: [api_c_standard_soc.cc:189]436351 rtRDMASend: ErrCode=207000, desc=[the feature is not supported], InnerCode=0x711000d
+
+436351 436351 [ERR]: [error_message_manage.cc:58]436351 FuncErrorReason: rtRDMASend execution failed, the feature is not supported.
+
+[       OK ] ApiAbnormalTest.rtRDMASendAbnormal (0 ms)
+[ RUN      ] ApiAbnormalTest.rtRDMADBSendAbnormal
+436351 436351 [ERR]: [api_c_standard_soc.cc:208]436351 rtRDMADBSend: ErrCode=207000, desc=[the feature is not supported], InnerCode=0x711000d
+
+436351 436351 [ERR]: [error_message_manage.cc:58]436351 FuncErrorReason: rtRDMADBSend execution failed, the feature is not supported.
+
+[       OK ] ApiAbnormalTest.rtRDMADBSendAbnormal (0 ms)
+[ RUN      ] ApiAbnormalTest.rtsGetMemcpyDescSize_DavidChip_Success
+436351 436351 [ERR]: [api_c_soc.cc:85]436351 rtSetSocVersion: SoC version [ASCEND950PR_958A] is invalid.
+
+[       OK ] ApiAbnormalTest.rtsGetMemcpyDescSize_DavidChip_Success (0 ms)
+[----------] 4 tests from ApiAbnormalTest (0 ms total)
+
+[----------] 22 tests from ApiImplTest
+ApiImplTest test start start. 
+[ RUN      ] ApiImplTest.apiImpl_ts_model_abort_as31xm1
+[       OK ] ApiImplTest.apiImpl_ts_model_abort_as31xm1 (6 ms)
+[ RUN      ] ApiImplTest.apiImpl_ts_model_abort_610lite
+[       OK ] ApiImplTest.apiImpl_ts_model_abort_610lite (5 ms)
+[ RUN      ] ApiImplTest.apiImpl_ts_model_abort_old_ver
+[       OK ] ApiImplTest.apiImpl_ts_model_abort_old_ver (5 ms)
+[ RUN      ] ApiImplTest.PROCESS_REPORT
+436351 436351 [ERR]: [npu_driver_queue.cc:1130]436351 MemQEventCrossDevSupported: Call driver api halGetAPIVersion failed, drvRetCode=65535.
+
+[       OK ] ApiImplTest.PROCESS_REPORT (5 ms)
+[ RUN      ] ApiImplTest.rtGetDevMsg
+436351 436351 [ERR]: [api_impl.cc:5985]436351 GetDevErrMsg: ctx is NULL!
+
+436351 436351 [ERR]: [api_impl.cc:6067]436351 GetDevMsg: Failed to GetDeviceErrMsg, retCode=0x7070001.
+
+436351 436351 [ERR]: [api_impl.cc:6073]436351 GetDevMsg: Unsupported get msg type=3, range is [0, 2)
+
+[       OK ] ApiImplTest.rtGetDevMsg (3 ms)
+[ RUN      ] ApiImplTest.rtGetDevMsgOffline
+436351 436351 [ERR]: [api_impl.cc:5985]436351 GetDevErrMsg: ctx is NULL!
+
+436351 436351 [ERR]: [api_impl.cc:6067]436351 GetDevMsg: Failed to GetDeviceErrMsg, retCode=0x7070001.
+
+436351 436351 [ERR]: [api_impl.cc:6073]436351 GetDevMsg: Unsupported get msg type=3, range is [0, 2)
+
+[       OK ] ApiImplTest.rtGetDevMsgOffline (2 ms)
+[ RUN      ] ApiImplTest.IPC_ADAPT
+436351 436351 [ERR]: [npu_driver.cc:851]436351 SetIpcNotifyPid: Call driver api halShrIdSetPid failed, drvRetCode=3, name=(null).
+
+[       OK ] ApiImplTest.IPC_ADAPT (1 ms)
+[ RUN      ] ApiImplTest.GetDevRunningStreamSnapshotMsg_david
+[       OK ] ApiImplTest.GetDevRunningStreamSnapshotMsg_david (3 ms)
+[ RUN      ] ApiImplTest.apiimpl_stream_test
+[       OK ] ApiImplTest.apiimpl_stream_test (1000 ms)
+[ RUN      ] ApiImplTest.get_priority_range_coverage
+[       OK ] ApiImplTest.get_priority_range_coverage (1 ms)
+[ RUN      ] ApiImplTest.get_priority_range_coverage_with_nullptr
+[       OK ] ApiImplTest.get_priority_range_coverage_with_nullptr (0 ms)
+[ RUN      ] ApiImplTest.stream_create_with_priority_out_of_range
+[       OK ] ApiImplTest.stream_create_with_priority_out_of_range (1 ms)
+[ RUN      ] ApiImplTest.ModelSetSchGroupId_test
+436351 436351 [ERR]: [api_error.cc:3307]436351 ModelSetSchGroupId: ModelSetSchGroupId failed, schGrpId=1.
+
+436351 436351 [ERR]: [api_c.cc:1787]436351 rtModelSetSchGroupId: ErrCode=207000, desc=[the feature is not supported], InnerCode=0x711000d
+
+436351 436351 [ERR]: [error_message_manage.cc:58]436351 FuncErrorReason: rtModelSetSchGroupId execution failed, the feature is not supported.
+
+436351 436351 [ERR]: [api_c.cc:1787]436351 rtModelSetSchGroupId: ErrCode=107000, desc=[invalid value], InnerCode=0x7110001
+
+436351 436351 [ERR]: [error_message_manage.cc:51]436351 FuncErrorReason: rtModelSetSchGroupId execution failed.
+
+[       OK ] ApiImplTest.ModelSetSchGroupId_test (1 ms)
+[ RUN      ] ApiImplTest.apiImpl_ts_model_abort_adc
+[       OK ] ApiImplTest.apiImpl_ts_model_abort_adc (0 ms)
+[ RUN      ] ApiImplTest.decorator_david
+436351 436351 [ERR]: [api_error_standard_soc.cc:39]436351 WriteValuePtr: Check param failed, writeValueInfo can not be null.
+
+436351 436351 [ERR]: [api_error_standard_soc.cc:130]436351 CCULaunch: Check param failed, taskInfo can not be null.
+
+436351 436351 [ERR]: [api_error_standard_soc.cc:154]436351 GetDevResAddress: Check param failed, resInfo can not be null.
+
+436351 436351 [ERR]: [api_error_standard_soc.cc:146]436351 UbDevQueryInfo: Check param failed, devInfo can not be null.
+
+436351 436351 [ERR]: [api_error_standard_soc.cc:167]436351 ReleaseDevResAddress: Check param failed, resInfo can not be null.
+
+436351 436351 [ERR]: [api_error_standard_soc.cc:177]436351 UbDbSend: Check param failed, dbInfo can not be null.
+
+436351 436351 [ERR]: [api_error_standard_soc.cc:192]436351 UbDirectSend: Check param failed, wqeInfo can not be null.
+
+436351 436351 [ERR]: [api_error_standard_soc.cc:254]436351 FusionLaunch: Check param failed, fusionInfo can not be null.
+
+[       OK ] ApiImplTest.decorator_david (1 ms)
+[ RUN      ] ApiImplTest.rts_api_impl_test5
+436351 436351 [ERR]: [api_error.cc:252]436351 CheckArgsWithType: check args failed. type=4
+
+436351 436351 [ERR]: [api_impl.cc:1216]436351 LaunchKernelV2: Kernel launch with handle failed, stream is not in current ctx, stream_id=-1.
+
+436351 436351 [ERR]: [api_error.cc:719]436351 LaunchKernelV2: LaunchKernel failed.
+
+436351 436351 [ERR]: [api_error.cc:701]436351 CheckKernelLaunchCfg: Insufficient parameters in the vector core enabled scenario.
+
+436351 436351 [ERR]: [api_error.cc:716]436351 LaunchKernelV2: check cfgInfo failed, retCode=0x7110001.
+
+436351 436351 [ERR]: [api_error.cc:701]436351 CheckKernelLaunchCfg: Insufficient parameters in the vector core enabled scenario.
+
+436351 436351 [ERR]: [api_error.cc:716]436351 LaunchKernelV2: check cfgInfo failed, retCode=0x7110001.
+
+436351 436351 [ERR]: [api_error.cc:684]436351 CheckKernelLaunchCfg: The RT_LAUNCH_KERNEL_ATTR_TIMEOUT and RT_LAUNCH_KERNEL_ATTR_TIMEOUT_US attributes cannot be carried at the same time.
+
+436351 436351 [ERR]: [api_error.cc:716]436351 LaunchKernelV2: check cfgInfo failed, retCode=0x7110001.
+
+[       OK ] ApiImplTest.rts_api_impl_test5 (0 ms)
+[ RUN      ] ApiImplTest.api_StreamSetMode_test1
+436351 436351 [ERR]: [api_impl.cc:1851]436351 StreamSetMode: Stream mode cannot be set in current driver version stream_id=-1.
+
+436351 436351 [ERR]: [api_impl.cc:1858]436351 StreamSetMode: stream binded with model, does not support set failure mode stream_id=-1.
+
+436351 436351 [ERR]: [api_impl.cc:1871]436351 StreamSetMode: input mode is 0, the current mode is Stop, does not support change stream_id=-1.
+
+[       OK ] ApiImplTest.api_StreamSetMode_test1 (0 ms)
+[ RUN      ] ApiImplTest.api_StreamSetMode_test2
+436351 436351 [ERR]: [api_impl.cc:1878]436351 StreamSetMode: input mode is 0, the current mode is Abort, does not support change stream_id=-1.
+
+[       OK ] ApiImplTest.api_StreamSetMode_test2 (0 ms)
+[ RUN      ] ApiImplTest.api_CheckCurCtxValid_test
+[       OK ] ApiImplTest.api_CheckCurCtxValid_test (0 ms)
+[ RUN      ] ApiImplTest.api_DvppGroupCreate
+436351 436351 [ERR]: [api_c.cc:3211]436351 rtDvppGroupCreate: ErrCode=207000, desc=[the feature is not supported], InnerCode=0x711000d
+
+436351 436351 [ERR]: [error_message_manage.cc:58]436351 FuncErrorReason: rtDvppGroupCreate execution failed, the feature is not supported.
+
+[       OK ] ApiImplTest.api_DvppGroupCreate (0 ms)
+[ RUN      ] ApiImplTest.api_rtStarsTaskLaunch
+[       OK ] ApiImplTest.api_rtStarsTaskLaunch (0 ms)
+[ RUN      ] ApiImplTest.stub_david_test_SendTopicMsgVersionToAicpuDavid
+[       OK ] ApiImplTest.stub_david_test_SendTopicMsgVersionToAicpuDavid (1 ms)
+ApiImplTest test start end. 
+[----------] 22 tests from ApiImplTest (1048 ms total)
+
+[----------] 6 tests from ApiTest6
+[ RUN      ] ApiTest6.rtGetConditionKernelBin_TEST_1
+436351 436351 [ERR]: [runtime.cc:5484]436351 GetEnvPath: getenv fail.
+
+436351 436351 [ERR]: [runtime.cc:5515]436351 GetKernelBin: GetEnvPath fail.
+
+436351 436351 [ERR]: [api_preload_task.cc:98]436351 rtGetKernelBin: ErrCode=107000, desc=[invalid value], InnerCode=0x7110001
+
+436351 436351 [ERR]: [error_message_manage.cc:51]436351 FuncErrorReason: rtGetKernelBin execution failed.
+
+436351 436351 [ERR]: [api_preload_task.cc:115]436351 rtFreeKernelBin: ErrCode=107000, desc=[invalid value], InnerCode=0x7110001
+
+436351 436351 [ERR]: [error_message_manage.cc:51]436351 FuncErrorReason: rtFreeKernelBin execution failed.
+
+[       OK ] ApiTest6.rtGetConditionKernelBin_TEST_1 (1 ms)
+[ RUN      ] ApiTest6.Need_Translate_TEST
+[       OK ] ApiTest6.Need_Translate_TEST (0 ms)
+[ RUN      ] ApiTest6.TINY_ALLOC_STACK_TEST
+[       OK ] ApiTest6.TINY_ALLOC_STACK_TEST (0 ms)
+[ RUN      ] ApiTest6.Translate_VA_2_PA_TEST_SYNC
+[       OK ] ApiTest6.Translate_VA_2_PA_TEST_SYNC (1 ms)
+[ RUN      ] ApiTest6.Translate_VA_2_PA_TEST_SYNC_FAIL
+436351 436351 [ERR]: [npu_driver_tiny.cpp:32]436351 UpdateAddrVA2PA: Call driver api halUpdateAddress failed, drvRetCode=3.
+
+436351 436351 [ERR]: [api_c.cc:3874]436351 rtDevVA2PA: ErrCode=107000, desc=[driver error:invalid value], InnerCode=0x7020004
+
+436351 436351 [ERR]: [error_message_manage.cc:65]436351 FuncErrorReason: rtDevVA2PA execution failed, reason=driver error:invalid value
+
+[       OK ] ApiTest6.Translate_VA_2_PA_TEST_SYNC_FAIL (1 ms)
+[ RUN      ] ApiTest6.Translate_VA_2_PA_TEST_ASYNC
+[       OK ] ApiTest6.Translate_VA_2_PA_TEST_ASYNC (1 ms)
+[----------] 6 tests from ApiTest6 (7 ms total)
+
+[----------] 1 test from SetDeviceFailureModeTest
+[ RUN      ] SetDeviceFailureModeTest.set_mode_adc
+436351 436351 [ERR]: [api_c_device.cc:633]436351 rtSetDeviceFailureMode: ErrCode=207000, desc=[the feature is not supported], InnerCode=0x711000d
+
+436351 436351 [ERR]: [error_message_manage.cc:58]436351 FuncErrorReason: rtSetDeviceFailureMode execution failed, the feature is not supported.
+
+[       OK ] SetDeviceFailureModeTest.set_mode_adc (1 ms)
+[----------] 1 test from SetDeviceFailureModeTest (1 ms total)
+
+[----------] 5 tests from DcacheDeviceTest
+[ RUN      ] DcacheDeviceTest.AllocStackPhyBase_01
+[       OK ] DcacheDeviceTest.AllocStackPhyBase_01 (0 ms)
+[ RUN      ] DcacheDeviceTest.AllocStackPhyBase_02
+436351 436351 [ERR]: [raw_device.cc:860]436351 AllocStackPhyBase: Alloc stack phy base failed, mem alloc failed, retCode=0x7110001.
+
+[       OK ] DcacheDeviceTest.AllocStackPhyBase_02 (6 ms)
+[ RUN      ] DcacheDeviceTest.AllocStackPhyBase_03
+436351 436351 [ERR]: [raw_device.cc:860]436351 AllocStackPhyBase: Alloc stack phy base failed, mem alloc failed, retCode=0x7110001.
+
+[       OK ] DcacheDeviceTest.AllocStackPhyBase_03 (0 ms)
+[ RUN      ] DcacheDeviceTest.AllocStackPhyBase_04
+[       OK ] DcacheDeviceTest.AllocStackPhyBase_04 (0 ms)
+[ RUN      ] DcacheDeviceTest.AllocStackPhyBase_05
+[       OK ] DcacheDeviceTest.AllocStackPhyBase_05 (0 ms)
+[----------] 5 tests from DcacheDeviceTest (9 ms total)
+
+[----------] 2 tests from CustomerStackSize
+[ RUN      ] CustomerStackSize.AllocCustomerStackPhyBaseMinitV3
+[       OK ] CustomerStackSize.AllocCustomerStackPhyBaseMinitV3 (0 ms)
+[ RUN      ] CustomerStackSize.AllocCustomerStackPhyBaseDavid
+[       OK ] CustomerStackSize.AllocCustomerStackPhyBaseDavid (27 ms)
+[----------] 2 tests from CustomerStackSize (27 ms total)
+
+[----------] Global test environment tear-down
+[==========] 46 tests from 8 test suites ran. (1113 ms total)
+[  PASSED  ] 46 tests.
+Executing: runtime_utest_api_ext_others
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from ModelV200Test
+[ RUN      ] ModelV200Test.RegTaskFunc
+[       OK ] ModelV200Test.RegTaskFunc (0 ms)
+[----------] 1 test from ModelV200Test (0 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (0 ms total)
+[  PASSED  ] 1 test.
+Executing: runtime_camodel_utest_v200
+[==========] Running 82 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 82 tests from DeviceTest
+[ RUN      ] DeviceTest.module_alloc
+
+ halGetDeviceInfo:: moduleType = 0, infoType = 3, g_device_driver_version_stub = 1[       OK ] DeviceTest.module_alloc (5 ms)
+[ RUN      ] DeviceTest.module_alloc_02
+[       OK ] DeviceTest.module_alloc_02 (3 ms)
+[ RUN      ] DeviceTest.module_alloc_02_test_001
+436381 436381 [ERR]: [module.cc:289]436381 GetPrefetchCnt: get prefetch cnt failed, machine=1946173488.
+
+436381 436381 [ERR]: [module.cc:352]436381 GetPrefetchCnt: get prefetch cnt failed, machine=4.
+
+[       OK ] DeviceTest.module_alloc_02_test_001 (3 ms)
+[ RUN      ] DeviceTest.module_alloc_03
+[       OK ] DeviceTest.module_alloc_03 (3 ms)
+[ RUN      ] DeviceTest.module_alloc_04
+[       OK ] DeviceTest.module_alloc_04 (3 ms)
+[ RUN      ] DeviceTest.module_alloc_05
+[       OK ] DeviceTest.module_alloc_05 (2 ms)
+[ RUN      ] DeviceTest.module_alloc_load_fail_in_rawdev
+[       OK ] DeviceTest.module_alloc_load_fail_in_rawdev (2 ms)
+[ RUN      ] DeviceTest.module_alloc_load_fail_in_stubdev
+[       OK ] DeviceTest.module_alloc_load_fail_in_stubdev (2 ms)
+[ RUN      ] DeviceTest.START_TEST_1
+[       OK ] DeviceTest.START_TEST_1 (3 ms)
+[ RUN      ] DeviceTest.START_TEST_2
+436381 436381 [ERR]: [raw_device.cc:1027]436381 Start: Start runtime engine failed, retCode=0x7110001.
+
+[       OK ] DeviceTest.START_TEST_2 (4 ms)
+[ RUN      ] DeviceTest.raw_device_init
+436381 436381 [ERR]: [raw_device.cc:653]436381 Init: Failed to init argLoader, retCode=0x7110001.
+
+[       OK ] DeviceTest.raw_device_init (3 ms)
+[ RUN      ] DeviceTest.raw_device_task_factory
+436381 436381 [ERR]: [raw_device.cc:670]436381 Init: Fail to init task factory, retCode=0x7110001.
+
+[       OK ] DeviceTest.raw_device_task_factory (3 ms)
+[ RUN      ] DeviceTest.device_error_proc3
+[       OK ] DeviceTest.device_error_proc3 (5 ms)
+[ RUN      ] DeviceTest.device_error_proc6
+[       OK ] DeviceTest.device_error_proc6 (5 ms)
+[ RUN      ] DeviceTest.device_error_report_ringbuffer_02
+436381 436381 [ERR]: [device_error_core_proc.cc:210]436381 PrintCoreErrorInfo: The error from device(0), serial number is 0, there is an error of aicore, core id is 0, error code = 0x1, dump info: pc start: 0, current: 0, vec error info: 0, mte error info: 0, ifu error info: 0, ccu error info: 0, cube error info: 0, biu error info: 0, aic error mask: 0, para base: 0, errorStr: Bus read access error. You are advised to check the L2 code.
+
+436381 436381 [ERR]: [device_error_core_proc.cc:230]436381 PrintCoreErrorInfo: The extend info from device(0), serial number is 0, there is aicore error, core id is 0, aicore int: 0, aicore error2: 0, axi clamp ctrl: 0, axi clamp state: 0, biu status0: 0, biu status1: 0, clk gate mask: 0, dbg addr: 0, ecc en: 0, mte ccu ecc 1bit error: 0, vector cube ecc 1bit error: 0, run stall: 0, dbg data0: 0, dbg data1: 0, dbg data2: 0, dbg data3: 0, dfx data: 0
+
+[       OK ] DeviceTest.device_error_report_ringbuffer_02 (5 ms)
+[ RUN      ] DeviceTest.device_error_report_ringbuffer_03
+436381 436381 [ERR]: [device_error_core_proc.cc:210]436381 PrintCoreErrorInfo: The error from device(0), serial number is 0, there is an error of aicore, core id is 0, error code = 0x1, dump info: pc start: 0, current: 0, vec error info: 0, mte error info: 0, ifu error info: 0, ccu error info: 0, cube error info: 0, biu error info: 0, aic error mask: 0, para base: 0, errorStr: Bus read access error. You are advised to check the L2 code.
+
+436381 436381 [ERR]: [device_error_core_proc.cc:230]436381 PrintCoreErrorInfo: The extend info from device(0), serial number is 0, there is aicore error, core id is 0, aicore int: 0, aicore error2: 0, axi clamp ctrl: 0, axi clamp state: 0, biu status0: 0, biu status1: 0, clk gate mask: 0, dbg addr: 0, ecc en: 0, mte ccu ecc 1bit error: 0, vector cube ecc 1bit error: 0, run stall: 0, dbg data0: 0, dbg data1: 0, dbg data2: 0, dbg data3: 0, dfx data: 0
+
+[       OK ] DeviceTest.device_error_report_ringbuffer_03 (6 ms)
+[ RUN      ] DeviceTest.AICORE_Normal
+436381 436381 [ERR]: [device_error_core_proc.cc:210]436381 PrintCoreErrorInfo: The error from device(0), serial number is 0, there is an error of aicore, core id is 0, error code = 0x1, dump info: pc start: 0, current: 0, vec error info: 0, mte error info: 0, ifu error info: 0, ccu error info: 0, cube error info: 0, biu error info: 0, aic error mask: 0, para base: 0, errorStr: Bus read access error. You are advised to check the L2 code.
+
+436381 436381 [ERR]: [device_error_core_proc.cc:230]436381 PrintCoreErrorInfo: The extend info from device(0), serial number is 0, there is aicore error, core id is 0, aicore int: 0, aicore error2: 0, axi clamp ctrl: 0, axi clamp state: 0, biu status0: 0, biu status1: 0, clk gate mask: 0, dbg addr: 0, ecc en: 0, mte ccu ecc 1bit error: 0, vector cube ecc 1bit error: 0, run stall: 0, dbg data0: 0, dbg data1: 0, dbg data2: 0, dbg data3: 0, dfx data: 0
+
+[       OK ] DeviceTest.AICORE_Normal (6 ms)
+[ RUN      ] DeviceTest.SDMA_Normal
+436381 436381 [ERR]: [device_error_proc.cc:848]436381 ProcessSdmaErrorInfo: The error from device(0), serial number is 0. there is a sdma error, sdma channel is 0, the channel exist the following problems: Submission Descriptor read response error.. the value of CQE status is 1. the description of CQE status: One of the following errors may occur: 1)Submission Descriptor read response error, 2)Invalid OPCODE in the SQE.it's config include: setting1=0, setting2=0, setting3=0, sq base addr=0
+
+[       OK ] DeviceTest.SDMA_Normal (5 ms)
+[ RUN      ] DeviceTest.AICPU_Normal_0
+436381 436381 [ERR]: [device_error_proc.cc:873]436381 ProcessAicpuErrorInfo: An exception occurred during AICPU execution, stream_id:0, task_id:0, errcode:21001, msg:param invalid
+
+[       OK ] DeviceTest.AICPU_Normal_0 (6 ms)
+[ RUN      ] DeviceTest.AICPU_Normal_1
+436381 436381 [ERR]: [device_error_proc.cc:873]436381 ProcessAicpuErrorInfo: An exception occurred during AICPU execution, stream_id:0, task_id:0, errcode:99999, msg:aicpu execute failed
+
+[       OK ] DeviceTest.AICPU_Normal_1 (5 ms)
+[ RUN      ] DeviceTest.raw_device_aicpu_model_load
+436381 436381 [ERR]: [aicpu_scheduler_agent.cc:85]436381 AicpuModelLoad: AICPUModelLoad func is null.
+
+[       OK ] DeviceTest.raw_device_aicpu_model_load (2 ms)
+[ RUN      ] DeviceTest.raw_device_aicpu_model_execute
+436381 436381 [ERR]: [aicpu_scheduler_agent.cc:115]436381 AicpuModelExecute: LoadOpMappingInfo is null.
+
+[       OK ] DeviceTest.raw_device_aicpu_model_execute (2 ms)
+[ RUN      ] DeviceTest.raw_device_aicpu_model_destroy
+436381 436381 [ERR]: [aicpu_scheduler_agent.cc:100]436381 AicpuModelDestroy: AICPUModelDestroy func is null.
+
+[       OK ] DeviceTest.raw_device_aicpu_model_destroy (3 ms)
+[ RUN      ] DeviceTest.raw_device_aicpu_model_abort
+436381 436381 [ERR]: [raw_device.cc:1530]436381 AicpuModelAbort: AicpuModelAbort is not implement.
+
+[       OK ] DeviceTest.raw_device_aicpu_model_abort (3 ms)
+[ RUN      ] DeviceTest.DevSetLimit_in_rawdev
+[       OK ] DeviceTest.DevSetLimit_in_rawdev (5 ms)
+[ RUN      ] DeviceTest.DevSetLimit_in_rawdev_01
+[       OK ] DeviceTest.DevSetLimit_in_rawdev_01 (5 ms)
+[ RUN      ] DeviceTest.STARS_AICPU_Normal_0
+436381 436381 [ERR]: [task_allocator.cc:187]436381 GetItemById: Get task failed, the stream_id 0 is invalid,current stream_id is not in tasklist
+
+436381 436381 [ERR]: [device_error_proc.cc:1568]436381 ProcessStarsAicpuErrorInfo: The error from device(chipId:0, dieId:0), serial number is 0, an exception occurred during AICPU execution, stream_id:0, task_id:0, errcode:21001, msg:param invalid.
+
+436381 436381 [ERR]: [task_allocator.cc:187]436381 GetItemById: Get task failed, the stream_id 0 is invalid,current stream_id is not in tasklist
+
+436381 436381 [ERR]: [device_error_proc.cc:1577]436381 ProcessStarsAicpuErrorInfo: The error from device(chipId:0, dieId:4), serial number is 0, an exception occurred during fftsplus AICPU execution, aicpuId:5, aicpuState:6, aicpuTslotid:0, aicpuCxtid:0, aicpuThreadid:0.
+
+436381 436381 [ERR]: [device_error_proc.cc:1577]436381 ProcessStarsAicpuErrorInfo: The error from device(chipId:0, dieId:4), serial number is 0, an exception occurred during fftsplus AICPU execution, aicpuId:15, aicpuState:0, aicpuTslotid:0, aicpuCxtid:8, aicpuThreadid:0.
+
+[       OK ] DeviceTest.STARS_AICPU_Normal_0 (6 ms)
+[ RUN      ] DeviceTest.STARS_AICPU_Normal_02
+436381 436381 [ERR]: [task_allocator.cc:187]436381 GetItemById: Get task failed, the stream_id 0 is invalid,current stream_id is not in tasklist
+
+436381 436381 [ERR]: [task_allocator.cc:187]436381 GetItemById: Get task failed, the stream_id 0 is invalid,current stream_id is not in tasklist
+
+436381 436381 [ERR]: [device_error_proc.cc:1568]436381 ProcessStarsAicpuErrorInfo: The error from device(chipId:0, dieId:0), serial number is 0, an exception occurred during AICPU execution, stream_id:0, task_id:0, errcode:21001, msg:param invalid.
+
+436381 436381 [ERR]: [task_allocator.cc:187]436381 GetItemById: Get task failed, the stream_id 0 is invalid,current stream_id is not in tasklist
+
+436381 436381 [ERR]: [task_allocator.cc:187]436381 GetItemById: Get task failed, the stream_id 0 is invalid,current stream_id is not in tasklist
+
+436381 436381 [ERR]: [device_error_proc.cc:1577]436381 ProcessStarsAicpuErrorInfo: The error from device(chipId:0, dieId:4), serial number is 0, an exception occurred during fftsplus AICPU execution, aicpuId:5, aicpuState:6, aicpuTslotid:0, aicpuCxtid:0, aicpuThreadid:0.
+
+436381 436381 [ERR]: [device_error_proc.cc:1577]436381 ProcessStarsAicpuErrorInfo: The error from device(chipId:0, dieId:4), serial number is 0, an exception occurred during fftsplus AICPU execution, aicpuId:15, aicpuState:0, aicpuTslotid:0, aicpuCxtid:8, aicpuThreadid:0.
+
+[       OK ] DeviceTest.STARS_AICPU_Normal_02 (5 ms)
+[ RUN      ] DeviceTest.STARS_SDMA_Normal_0
+436381 436381 [ERR]: [task_allocator.cc:187]436381 GetItemById: Get task failed, the stream_id 0 is invalid,current stream_id is not in tasklist
+
+436381 436381 [ERR]: [device_error_proc.cc:1601]436381 RecordSdmaErrorInfo: The error from device(chipId:0, dieId:0), serial number is 0. there is a sdma error, sdma channel is 1, sdmaBlkFsmState=0x0, dfxSdmaBlkFsmOstCnt=0x0, sdmaChFree=0x0, irqStatus=0x0, cqeStatus=0x0 
+
+436381 436381 [ERR]: [device_error_proc.cc:1675]436381 ProcessStarsSdmaErrorInfo: Error task from the device stream.
+
+436381 436381 [ERR]: [task_allocator.cc:187]436381 GetItemById: Get task failed, the stream_id 0 is invalid,current stream_id is not in tasklist
+
+436381 436381 [ERR]: [device_error_proc.cc:1601]436381 RecordSdmaErrorInfo: The error from device(chipId:0, dieId:0), serial number is 0. there is a sdma error, sdma channel is 1, sdmaBlkFsmState=0x0, dfxSdmaBlkFsmOstCnt=0x0, sdmaChFree=0x0, irqStatus=0x1, cqeStatus=0x0 
+
+436381 436381 [ERR]: [device_error_proc.cc:1675]436381 ProcessStarsSdmaErrorInfo: Error task from the device stream.
+
+436381 436381 [ERR]: [task_allocator.cc:187]436381 GetItemById: Get task failed, the stream_id 0 is invalid,current stream_id is not in tasklist
+
+436381 436381 [ERR]: [device_error_proc.cc:1631]436381 ProcessCoreErrors: The error from device(chipId:0, dieId:4), serial number is 0. there is a fftsplus sdma error, sdma channel is 5, sdmaState=0x6, sdmaTslotid=0x0, sdmaCxtid=0x1, sdmaThreadid=0x0, irqStatus=0x0, cqeStatus=0x0.
+
+436381 436381 [ERR]: [device_error_proc.cc:1631]436381 ProcessCoreErrors: The error from device(chipId:0, dieId:4), serial number is 0. there is a fftsplus sdma error, sdma channel is 25, sdmaState=0x26, sdmaTslotid=0x0, sdmaCxtid=0x0, sdmaThreadid=0x0, irqStatus=0x0, cqeStatus=0x0.
+
+[       OK ] DeviceTest.STARS_SDMA_Normal_0 (7 ms)
+[ RUN      ] DeviceTest.STARS_CORE_Normal_0
+436381 436381 [ERR]: [task_allocator.cc:187]436381 GetItemById: Get task failed, the stream_id 0 is invalid,current stream_id is not in tasklist
+
+436381 436381 [ERR]: [device_error_core_proc.cc:595]436381 AddExceptionRegInfo: cannot get the device by errTaskPtr
+
+436381 436381 [ERR]: [device_error_core_proc.cc:642]436381 PrintCoreInfo: The error from device(chipId:0, dieId:0), serial number is 0, there is an exception of aicore error, core id is 1, error code = 0, dump info: pc start: 0, current: 0, vec error info: 0, mte error info: 0, ifu error info: 0, ccu error info: 0, cube error info: 0, biu error info: 0, aic error mask: 0, para base: 0.
+
+436381 436381 [ERR]: [device_error_core_proc.cc:659]436381 PrintCoreInfo: The extend info: errcode:(0, 0x6, 0) errorStr: The value of col2img is illegal.The value of col2img is illegal. fixp_error0 info: 0, fixp_error1 info: 0, fsmId:0, tslot:0, thread:0, ctxid:0, blk:0, sublk:0, subErrType:0.
+
+436381 436381 [ERR]: [task_allocator.cc:187]436381 GetItemById: Get task failed, the stream_id 0 is invalid,current stream_id is not in tasklist
+
+436381 436381 [ERR]: [device_error_core_proc.cc:595]436381 AddExceptionRegInfo: cannot get the device by errTaskPtr
+
+436381 436381 [ERR]: [device_error_core_proc.cc:642]436381 PrintCoreInfo: The error from device(chipId:0, dieId:4), serial number is 0, there is an exception of aivec error, core id is 5, error code = 0x6, dump info: pc start: 0, current: 0, vec error info: 0, mte error info: 0, ifu error info: 0, ccu error info: 0, cube error info: 0, biu error info: 0, aic error mask: 0, para base: 0.
+
+436381 436381 [ERR]: [device_error_core_proc.cc:659]436381 PrintCoreInfo: The extend info: errcode:(0x6, 0x6, 0) errorStr: Bus write access error. You are advised to check the L2 code.The number of nesting times of call the function is greater than CTRL[5:2].The value of col2img is illegal.The value of col2img is illegal. fixp_error0 info: 0, fixp_error1 info: 0, fsmId:0, tslot:0, thread:0, ctxid:0, blk:0, sublk:0, subErrType:0.
+
+436381 436381 [ERR]: [device_error_core_proc.cc:595]436381 AddExceptionRegInfo: cannot get the device by errTaskPtr
+
+436381 436381 [ERR]: [device_error_core_proc.cc:642]436381 PrintCoreInfo: The error from device(chipId:0, dieId:4), serial number is 0, there is an exception of aivec error, core id is 25, error code = 0, dump info: pc start: 0, current: 0, vec error info: 0x27, mte error info: 0, ifu error info: 0, ccu error info: 0, cube error info: 0, biu error info: 0, aic error mask: 0, para base: 0.
+
+436381 436381 [ERR]: [device_error_core_proc.cc:659]436381 PrintCoreInfo: The extend info: errcode:(0, 0, 0) errorStr: timeout or trap error. fixp_error0 info: 0, fixp_error1 info: 0, fsmId:0, tslot:0, thread:0, ctxid:0, blk:0, sublk:0, subErrType:0.
+
+[       OK ] DeviceTest.STARS_CORE_Normal_0 (6 ms)
+[ RUN      ] DeviceTest.STARS_DVPP_ErrorInfo
+436381 436381 [ERR]: [task_allocator.cc:187]436381 GetItemById: Get task failed, the stream_id 0 is invalid,current stream_id is not in tasklist
+
+436381 436381 [ERR]: [device_error_proc.cc:1749]436381 ProcessStarsDvppErrorInfo: The error from device(chipId:0, dieId:0), serial number is 0, an exception occurred during DVPP task execution, stream_id:0, task_id:0, errcode:0, sqe_type=0
+
+[       OK ] DeviceTest.STARS_DVPP_ErrorInfo (5 ms)
+[ RUN      ] DeviceTest.STARS_SQE_ErrorInfo
+436381 436381 [ERR]: [task_allocator.cc:187]436381 GetItemById: Get task failed, the stream_id 0 is invalid,current stream_id is not in tasklist
+
+436381 436381 [ERR]: [device_error_proc.cc:2033]436381 ProcessStarsSqeErrorInfo: The error from device(chipId:0, dieId:0), serial number is 0, sqe error occurred during task execution, stream_id:0, task_id:0, sq_id:0, sq_head:0.
+
+436381 436381 [ERR]: [device_error_proc.cc:2040]436381 ProcessStarsSqeErrorInfo: sqe[0]=0x00000000.
+
+436381 436381 [ERR]: [device_error_proc.cc:2040]436381 ProcessStarsSqeErrorInfo: sqe[1]=0x00000000.
+
+436381 436381 [ERR]: [device_error_proc.cc:2040]436381 ProcessStarsSqeErrorInfo: sqe[2]=0x00000000.
+
+436381 436381 [ERR]: [device_error_proc.cc:2040]436381 ProcessStarsSqeErrorInfo: sqe[3]=0x00000000.
+
+436381 436381 [ERR]: [device_error_proc.cc:2040]436381 ProcessStarsSqeErrorInfo: sqe[4]=0x00000000.
+
+436381 436381 [ERR]: [device_error_proc.cc:2040]436381 ProcessStarsSqeErrorInfo: sqe[5]=0x00000000.
+
+436381 436381 [ERR]: [device_error_proc.cc:2040]436381 ProcessStarsSqeErrorInfo: sqe[6]=0x00000000.
+
+436381 436381 [ERR]: [device_error_proc.cc:2040]436381 ProcessStarsSqeErrorInfo: sqe[7]=0x00000000.
+
+436381 436381 [ERR]: [device_error_proc.cc:2040]436381 ProcessStarsSqeErrorInfo: sqe[8]=0x00000000.
+
+436381 436381 [ERR]: [device_error_proc.cc:2040]436381 ProcessStarsSqeErrorInfo: sqe[9]=0x00000000.
+
+436381 436381 [ERR]: [device_error_proc.cc:2040]436381 ProcessStarsSqeErrorInfo: sqe[10]=0x00000000.
+
+436381 436381 [ERR]: [device_error_proc.cc:2040]436381 ProcessStarsSqeErrorInfo: sqe[11]=0x00000000.
+
+436381 436381 [ERR]: [device_error_proc.cc:2040]436381 ProcessStarsSqeErrorInfo: sqe[12]=0x00000000.
+
+436381 436381 [ERR]: [device_error_proc.cc:2040]436381 ProcessStarsSqeErrorInfo: sqe[13]=0x00000000.
+
+436381 436381 [ERR]: [device_error_proc.cc:2040]436381 ProcessStarsSqeErrorInfo: sqe[14]=0x00000000.
+
+436381 436381 [ERR]: [device_error_proc.cc:2040]436381 ProcessStarsSqeErrorInfo: sqe[15]=0x00000000.
+
+[       OK ] DeviceTest.STARS_SQE_ErrorInfo (5 ms)
+[ RUN      ] DeviceTest.STARS_HcclTimeout_ErrorInfo
+436381 436381 [ERR]: [task_allocator.cc:187]436381 GetItemById: Get task failed, the stream_id 0 is invalid,current stream_id is not in tasklist
+
+436381 436381 [ERR]: [device_error_proc.cc:1704]436381 ProcessStarsHcclFftsPlusTimeoutErrorInfo: The error from device(chipId:0, dieId:0), serial number is 0, hccl fftsplus task timeout occurred during task execution, stream_id:0, sq_id:0, task_id:0, stuck notify num:2, timeout=30min(default).
+
+436381 436381 [ERR]: [device_error_proc.cc:1721]436381 ProcessStarsHcclFftsPlusTimeoutErrorInfo: The 0 stuck notify wait context info:(context_id=0, notify_id=0).
+
+436381 436381 [ERR]: [device_error_proc.cc:1721]436381 ProcessStarsHcclFftsPlusTimeoutErrorInfo: The 1 stuck notify wait context info:(context_id=0, notify_id=0).
+
+[       OK ] DeviceTest.STARS_HcclTimeout_ErrorInfo (5 ms)
+[ RUN      ] DeviceTest.STARS_HcclTimeout_ErrorInfo1
+436381 436381 [ERR]: [task_allocator.cc:187]436381 GetItemById: Get task failed, the stream_id 0 is invalid,current stream_id is not in tasklist
+
+436381 436381 [ERR]: [device_error_proc.cc:1711]436381 ProcessStarsHcclFftsPlusTimeoutErrorInfo: The error from device(chipId:0, dieId:0), serial number is 0, hccl fftsplus task timeout occurred during task execution, stream_id:0, sq_id:0, task_id:0, stuck notify num:2, timeout=1800s.
+
+436381 436381 [ERR]: [device_error_proc.cc:1721]436381 ProcessStarsHcclFftsPlusTimeoutErrorInfo: The 0 stuck notify wait context info:(context_id=0, notify_id=0).
+
+436381 436381 [ERR]: [device_error_proc.cc:1721]436381 ProcessStarsHcclFftsPlusTimeoutErrorInfo: The 1 stuck notify wait context info:(context_id=0, notify_id=0).
+
+[       OK ] DeviceTest.STARS_HcclTimeout_ErrorInfo1 (6 ms)
+[ RUN      ] DeviceTest.STARS_dsa_ErrorInfo
+436381 436381 [ERR]: [device_error_proc.cc:1789]436381 ProcessStarsDsaErrorInfo: The error from device(chipId:0, dieId:0), serial number is 0. there is a fftsplus dsa error, dsa channel is 0, error intr status=0x0, dsaCtxid=0x0, dsaThreadid=0x0.
+
+436381 436381 [ERR]: [device_error_proc.cc:1769]436381 ProcessStarsDsaErrorInfo: The error from device(chipId:0, dieId:0), serial number is 0. there is a dsa error, dsa channel is 0, error intr status=0x0.
+
+[       OK ] DeviceTest.STARS_dsa_ErrorInfo (6 ms)
+[ RUN      ] DeviceTest.STARS_AicoreTimeoutDfx
+436381 436381 [ERR]: [device_error_proc.cc:1815]436381 ProcessStarsCoreTimeoutDfxInfo: info or device is null
+
+436381 436381 [ERR]: [device_error_proc.cc:1819]436381 ProcessStarsCoreTimeoutDfxInfo: The error from device(chipId:0, dieId:0), serial number is 0, aicore task timeout dfx, falut_stream_id=0, falut_task_id=0, falut_slot_id=0, timeout and own_bitmap=0
+
+436381 436381 [ERR]: [task_allocator.cc:187]436381 GetItemById: Get task failed, the stream_id 0 is invalid,current stream_id is not in tasklist
+
+436381 436381 [ERR]: [device_error_proc.cc:1904]436381 ProcessStarsTimeoutDfxSlotInfo: aicore task timeout dfx, show slot info, slot_id=0, device_id=1, stream_id=1, task_id=3, sche_mode=0, blockd_dim=1, aic_own_bitmap=0, aiv_own_bitmap0=0 aiv_own_bitmap1=0, kernel_name=efgexample, kernel_info_ext=none, pc_start=0.
+
+436381 436381 [ERR]: [device_error_proc.cc:1863]436381 ProcessStarsCoreTimeoutDfxInfo: aicore task timeout dfx, show core info, core_id=0, core_type=0, sub_error=1, current_pc=0, slot_id=0.
+
+[       OK ] DeviceTest.STARS_AicoreTimeoutDfx (5 ms)
+[ RUN      ] DeviceTest.STARS_AicoreTimeoutDfx1
+436381 436381 [ERR]: [device_error_proc.cc:1815]436381 ProcessStarsCoreTimeoutDfxInfo: info or device is null
+
+436381 436381 [ERR]: [device_error_proc.cc:1819]436381 ProcessStarsCoreTimeoutDfxInfo: The error from device(chipId:0, dieId:0), serial number is 0, aicore task timeout dfx, falut_stream_id=0, falut_task_id=0, falut_slot_id=0, timeout and own_bitmap=0
+
+436381 436381 [ERR]: [device_error_proc.cc:1904]436381 ProcessStarsTimeoutDfxSlotInfo: aicore task timeout dfx, show slot info, slot_id=0, device_id=1, stream_id=1, task_id=0, sche_mode=0, blockd_dim=0, aic_own_bitmap=0, aiv_own_bitmap0=0 aiv_own_bitmap1=0, kernel_name=abcd, kernel_info_ext=none, pc_start=0.
+
+436381 436381 [ERR]: [device_error_proc.cc:1863]436381 ProcessStarsCoreTimeoutDfxInfo: aicore task timeout dfx, show core info, core_id=0, core_type=0, sub_error=1, current_pc=0, slot_id=0.
+
+[       OK ] DeviceTest.STARS_AicoreTimeoutDfx1 (4 ms)
+[ RUN      ] DeviceTest.STARS_AicoreTimeoutDfx2
+436381 436381 [ERR]: [device_error_proc.cc:1815]436381 ProcessStarsCoreTimeoutDfxInfo: info or device is null
+
+436381 436381 [ERR]: [device_error_proc.cc:1819]436381 ProcessStarsCoreTimeoutDfxInfo: The error from device(chipId:0, dieId:0), serial number is 0, aicore task timeout dfx, falut_stream_id=0, falut_task_id=0, falut_slot_id=0, timeout and own_bitmap=0
+
+436381 436381 [ERR]: [device_error_proc.cc:1847]436381 ProcessStarsCoreTimeoutDfxInfo: task kernel is null, stream_id=1, task_id=0
+
+436381 436381 [ERR]: [device_error_proc.cc:1863]436381 ProcessStarsCoreTimeoutDfxInfo: aicore task timeout dfx, show core info, core_id=0, core_type=0, sub_error=1, current_pc=0, slot_id=0.
+
+[       OK ] DeviceTest.STARS_AicoreTimeoutDfx2 (4 ms)
+[ RUN      ] DeviceTest.STARS_AicoreTimeoutDfx3
