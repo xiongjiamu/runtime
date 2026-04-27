@@ -3585,12 +3585,9 @@ rtError_t ApiImpl::GetDeviceSimtInfo(rtDevAttr attr, int64_t *val)
 {
     *val = 0;
 
-    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
     DevProperties properties;
-    rtError_t error = GET_DEV_PROPERTIES(chipType, properties);
+    rtError_t error = GET_DEV_PROPERTIES(Runtime::Instance()->GetChipType(), properties);
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_WARNING, "GetDevProperties failed for chipType=%d, return 0",
-               static_cast<int32_t>(chipType));
         return RT_ERROR_NONE;
     }
 
