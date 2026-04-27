@@ -201,12 +201,16 @@ void DevprofDrvAicpu::AddStr2IdIntoBuffer(std::string& str) {
     additionInfo.dataLen = str.length();
     additionInfo.timeStamp = 0;
     (void)memset_s(additionInfo.data, MSPROF_ADDTIONAL_INFO_DATA_LENGTH, 0, MSPROF_ADDTIONAL_INFO_DATA_LENGTH);
-    errno_t ret = memcpy_s(additionInfo.data, MSPROF_ADDTIONAL_INFO_DATA_LENGTH, str.c_str(), additionInfo.dataLen+1);
+    errno_t ret = memcpy_s(additionInfo.data, MSPROF_ADDTIONAL_INFO_DATA_LENGTH, str.c_str(), additionInfo.dataLen);
     if(ret != EOK) {
         MSPROF_LOGE("memcpy data into addtionInfo failed, size:%u", additionInfo.dataLen);
         return;
     }
-    ReportAdditionalInfo(0, static_cast<void*>(&additionInfo), sizeof(MsprofAdditionalInfo));
+    int32_t pushRet = ReportAdditionalInfo(0, static_cast<void*>(&additionInfo), sizeof(MsprofAdditionalInfo));
+    if (pushRet != PROFILING_SUCCESS) {
+        MSPROF_LOGE("push str2id into addtional buffer failed, size:%u", additionInfo.dataLen);
+        return;
+    }
     MSPROF_LOGI("add str2id into addtional buffer, size:%u", additionInfo.dataLen);
 }
 
