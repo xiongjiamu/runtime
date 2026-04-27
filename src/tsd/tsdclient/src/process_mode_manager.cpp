@@ -59,7 +59,7 @@ const std::string DRIVER_EXTEND_PKG_NAME = "Ascend-device-sw-plugin.tar.gz";
 constexpr uint32_t DRIVER_EXTEND_MAX_PROCESS_TIME = 140U;
 const std::string QUEUE_SCHEDULE_SO = "libqueue_schedule.so";
 constexpr uint32_t INVALID_NUMBER = 0xffffffffU;
-constexpr uint32_t DEFUALT_NET_SERVICE = 2U;
+constexpr uint32_t DEFAULT_NET_SERVICE = 2U;
 constexpr uint32_t SOC_VERSION_LEN = 50U;
 const std::map<std::string, std::vector<tsd::ChipType_t>> PKG_CHIP_SUPPORT_MAP = {
     {"aicpu_hccl.tar.gz", {tsd::CHIP_ASCEND_910B, tsd::CHIP_ASCEND_950, tsd::CHIP_CLOUD_V5}},
@@ -707,10 +707,10 @@ TSD_StatusT ProcessModeManager::SendUpdateProfilingMsg(const uint32_t flag)
     return TSD_OK;
 }
 
-TSD_StatusT ProcessModeManager::GetHdcConctStatus(int32_t &hdcSessStat)
+TSD_StatusT ProcessModeManager::GetHdcConnectStatus(int32_t &hdcSessStat)
 {
     if (hdcTsdClient_ != nullptr) {
-        return hdcTsdClient_->GetHdcConctStatus(hdcSessStat);
+        return hdcTsdClient_->GetHdcConnectStatus(hdcSessStat);
     }
     TSD_WARN("[ProcessModeManager] hdcTsdClient_ is null in Open function");
     if (IsAdcEnv()) {
@@ -950,7 +950,7 @@ TSD_StatusT ProcessModeManager::SendCapabilityMsg(const int32_t type)
     return ret;
 }
 
-bool ProcessModeManager::UseStoredCapabityInfo(const int32_t type, const uint64_t ptr)
+bool ProcessModeManager::UseStoredCapabilityInfo(const int32_t type, const uint64_t ptr)
 {
     if ((type == TSD_CAPABILITY_LEVEL) && (TSD_BITMAP_GET(tsdSupportLevel_, TSD_SUPPORT_HS_AISERVER_FEATURE_BIT) != 0U)) {
         uint32_t * const resultPtr = PtrToPtr<void, uint32_t>(ValueToPtr(static_cast<uintptr_t>(ptr)));
@@ -1043,7 +1043,7 @@ TSD_StatusT ProcessModeManager::CapabilityGet(const int32_t type, const uint64_t
                   static_cast<uint32_t>(tsdStartStatus_.startCp_), type, tsdSessionId_);
         return TSD_CLT_OPEN_FAILED;
     }
-    if (UseStoredCapabityInfo(type, ptr)) {
+    if (UseStoredCapabilityInfo(type, ptr)) {
         return TSD_OK;
     }
     TSD_StatusT ret = InitTsdClient();
@@ -2080,7 +2080,7 @@ TSD_StatusT ProcessModeManager::OpenNetService(const NetServiceOpenArgs *args)
 {
     if(!IsSupportCommonInterface(TSD_SUPPORT_MUL_HCCP)) {
         TSD_RUN_INFO("current package not support open net service with args");
-        if (Open(DEFUALT_NET_SERVICE) != TSD_OK) {
+        if (Open(DEFAULT_NET_SERVICE) != TSD_OK) {
             TSD_ERROR("open default net service failed");
             return TSD_OPEN_DEFAULT_NET_SERVICE_FAILED;
         } else {

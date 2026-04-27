@@ -92,7 +92,7 @@ namespace tsd {
         * @brief Get hdc session status
         * @param [in] hdcSessStat ： hdc session status
         */
-        TSD_StatusT GetHdcConctStatus(int32_t &hdcSessStat);
+        TSD_StatusT GetHdcConnectStatus(int32_t &hdcSessStat);
 
         /**
         * @ingroup HdcClient

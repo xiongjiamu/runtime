@@ -312,7 +312,7 @@ namespace tsd {
         return TSD_OK;
     }
 
-    TSD_StatusT HdcClient::GetHdcConctStatus(int32_t &hdcSessStat)
+    TSD_StatusT HdcClient::GetHdcConnectStatus(int32_t &hdcSessStat)
     {
         hdcSessStat = HDC_SESSION_STATUS_CONNECT;
         int32_t halVersion;

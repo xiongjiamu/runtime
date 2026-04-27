@@ -13,7 +13,7 @@
 #ifdef __cplusplus
 #if    __cplusplus
 extern "C" {
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
 #endif
 
 typedef struct {
@@ -276,5 +276,5 @@ INT32 mmSetEnv(const CHAR *name, const CHAR *value, INT32 overwrite)
 #ifdef __cplusplus
 #if __cplusplus
 }
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */

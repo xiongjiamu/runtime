@@ -13,7 +13,7 @@
 #ifdef __cplusplus
 #if    __cplusplus
 extern "C" {
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
 #endif
 
 /*
@@ -740,6 +740,6 @@ INT32 mmMunMap(VOID *data, mmSize_t size, mmFd_t *extra)
 #ifdef __cplusplus
 #if __cplusplus
 }
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 

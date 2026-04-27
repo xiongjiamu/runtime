@@ -13,7 +13,7 @@
 #ifdef __cplusplus
 #if    __cplusplus
 extern "C" {
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
 #endif
 
 #define MMPA_MSEC_TO_USEC                       1000
@@ -191,6 +191,6 @@ INT32 mmLocalTimeR(const time_t *timep, struct tm *result)
 #ifdef __cplusplus
 #if __cplusplus
 }
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 

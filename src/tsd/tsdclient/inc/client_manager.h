@@ -140,7 +140,7 @@ public:
      * @brief get hdc session status
      * @return TSD_OK:成功 或者其他错误码
      */
-    virtual TSD_StatusT GetHdcConctStatus(int32_t &hdcSessStat);
+    virtual TSD_StatusT GetHdcConnectStatus(int32_t &hdcSessStat);
 
     static RunningMode GetClientRunMode(const uint32_t logicDeviceId);
 

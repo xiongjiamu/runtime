@@ -32,8 +32,8 @@
 const uint32_t STUB_DEVICE_ID_CMODEL = 64;
 
 #ifndef __DRV_CFG_DEV_PLATFORM_ESL__
-typedef void(*DriverReportIrqTriger)(uint32_t);
-extern void tsRegDrvReportIrqTriger(DriverReportIrqTriger irqTriger);
+typedef void(*DriverReportIrqTrigger)(uint32_t);
+extern void tsRegDrvReportIrqTrigger(DriverReportIrqTrigger irqTrigger);
 #endif
 
 int8_t g_drvEventIdList[MAX_DEV_NUM][MAX_EVENT_NUM];
@@ -143,7 +143,7 @@ drvError_t drvDriverStubInit(void)
         (void)drvMemMgmtInit();
 #ifndef __DRV_CFG_DEV_PLATFORM_ESL__
         // interface for decoupling,because tsch depends on runtime while st
-        tsRegDrvReportIrqTriger(drvReportIrqTriger);
+        tsRegDrvReportIrqTrigger(drvReportIrqTrigger);
         char camodelLogPath[MAX_ENV_PATH_LEN] = { 0 };
         const char *camodelLogPathValue = NULL;
         MM_SYS_GET_ENV(MM_ENV_CAMODEL_LOG_PATH, camodelLogPathValue);

@@ -13,8 +13,8 @@
 #ifdef __cplusplus
 #if    __cplusplus
 extern "C" {
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 
 /*
  * 描述:原子操作的设置某个值
@@ -103,6 +103,6 @@ mmAtomicType64 mmValueSub64(mmAtomicType64 *ptr, mmAtomicType64 value)
 #ifdef __cplusplus
 #if __cplusplus
 }
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 
