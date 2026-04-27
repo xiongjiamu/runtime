@@ -1080,6 +1080,17 @@ TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdFileChunk) {
                                                     MakeStr2IdStruct("###drv_hashdata###" + hashStr)});
     const std::string content3 = PackStr2IdStructs({MakeStr2IdStruct("drv_hashdata###" + hashStr)});
 
+    std::string case1Struct1 = "###drv_hashdata###Notify_Record,HcomReduce_6629421139219749105_1,hccl_world_group,Memcpy";
+    case1Struct1 += ",Notify_Wait,Reduce_Inline,Ub_Inline_Write,AlgType::MESH,HcomAllGather_6629421139219749105_2,Ub_Write_Or_Read";
+    std::string case1Struct2 = "HcomAllReduce_6629421139219749105_3,Write_With_Notify,HcomAllReduce_6629421139219749105_4";
+    case1Struct2 += ",HcomBroadcast_6629421139219749105_5,HcomReduceScatter_6629421139219749105_6";
+    case1Struct2 += ",HcomReduceScatter_6629421139219749105_7";
+    std::string case1Struct3 = "HcomAllToAllV_6629421139219749105_8,HcomReduceScatter_6629421139219749105_9";
+    case1Struct3 += ",HcomReduce_6629421139219749105_10,HcomReduce_6629421139219749105_11,HcomAllReduce_6629421139219749105_0";
+    const std::string content4 = PackStr2IdStructs({MakeStr2IdStruct(case1Struct1),
+                                                    MakeStr2IdStruct(case1Struct2),
+                                                    MakeStr2IdStruct(case1Struct3)});
+
     fileChunkReq->chunk = "";
     fileChunkReq->chunkSize = 0;
     EXPECT_EQ(PROFILING_FAILED, trans->ParseStr2IdChunk(fileChunkReq));
@@ -1103,6 +1114,12 @@ TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdFileChunk) {
     fileChunkReq->chunkSize = content3.length();
     EXPECT_EQ(PROFILING_FAILED, trans->ParseStr2IdChunk(fileChunkReq));
     EXPECT_FALSE(trans->parseStr2IdStart_);  // 没找到 mark，状态机不前进
+
+    trans->parseStr2IdStart_ = false;
+    fileChunkReq->chunk = content4;
+    fileChunkReq->chunkSize = content4.length();
+    EXPECT_EQ(PROFILING_SUCCESS, trans->ParseStr2IdChunk(fileChunkReq));
+    EXPECT_TRUE(trans->parseStr2IdStart_);
 }
 
 // 场景：device 侧 hash 流（mark + key1,key2,...）总长超过 232B，被切成 ≥2 个
