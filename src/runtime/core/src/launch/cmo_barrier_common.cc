@@ -29,6 +29,8 @@ rtError_t BarrierTaskLaunch(const rtBarrierTaskInfo_t* const taskInfo, Stream* c
     NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
     Context* const curCtx = stm->Context_();
 
+
+    
     const int32_t streamId = stm->Id_();
     TaskInfo taskSubmit = {};
     rtError_t errorReason;
