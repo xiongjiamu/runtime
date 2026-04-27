@@ -604,6 +604,9 @@ rtError_t ApiImplDavid::StreamWaitEvent(Stream * const stm, Event * const evt, c
         if (curStm->IsCapturing()) { 
             if ((!(evt->IsNewMode())) && (evt->GetEventFlag() != RT_EVENT_EXTERNAL)) { 
                 RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "event created without external flag");
+                RT_LOG(RT_LOG_WARNING, "Event created via the API rtEventCreate and rtEventCreateWithFlag are not"
+                " supported, except for the RT_EVENT_EXTERNAL type, mode=%d, flag=%" PRIu64 "", evt->IsNewMode(),
+                evt->GetEventFlag());
                 return RT_ERROR_FEATURE_NOT_SUPPORT;
             }
             if ((evt->IsNewMode()) && (evt->HasRecord())) { 
@@ -1217,8 +1220,8 @@ rtError_t ApiImplDavid::StreamClear(Stream * const stm, rtClearStep_t step)
 {
     UNUSED(stm);
     UNUSED(step);
-    COND_RETURN_AND_MSG_OUTER(true, RT_ERROR_FEATURE_NOT_SUPPORT,
-        ErrorCode::EE1005, __func__);
+    RT_LOG(RT_LOG_WARNING, "Chip type(%d) does not support.", Runtime::Instance()->GetChipType());
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
 rtError_t ApiImplDavid::NopTask(Stream * const stm)
