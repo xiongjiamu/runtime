@@ -913,7 +913,7 @@ void CaptureModel::ReportShapeInfoForProfiling() const
             }
 
             MsprofShapeHeader header = {};
-            auto err = memcpy_s(&header, MS_PROF_SHAPE_HEADER_SIZE, shapeInfo->data, MS_PROF_SHAPE_HEADER_SIZE);          
+            auto err = memcpy_s(&header, MS_PROF_SHAPE_HEADER_SIZE, shapeInfo->data, MS_PROF_SHAPE_HEADER_SIZE);
             if (err != EOK) {
                 RT_LOG(RT_LOG_ERROR, "Memcpy shape header failed.");
                 continue;
