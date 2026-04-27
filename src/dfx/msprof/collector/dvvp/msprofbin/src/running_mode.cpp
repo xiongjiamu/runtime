@@ -46,7 +46,7 @@ RunningMode::RunningMode(std::string preCheckParams, std::string modeName, SHARE
       preCheckParams_(preCheckParams),
       blackSet_(),
       whiteSet_(),
-      neccessarySet_(),
+      necessarySet_(),
       params_(params),
       taskMap_()
 {
@@ -92,7 +92,7 @@ int32_t RunningMode::CheckNeccessaryParams() const
         return PROFILING_FAILED;
     }
     std::set<int32_t> moreReqParams;
-    set_difference(neccessarySet_.begin(), neccessarySet_.end(), params_->usedParams.begin(), params_->usedParams.end(),
+    set_difference(necessarySet_.begin(), necessarySet_.end(), params_->usedParams.begin(), params_->usedParams.end(),
                    inserter(moreReqParams, moreReqParams.begin()));
     if (!moreReqParams.empty()) {
         std::string reqParams = ConvertParamsSetToString(moreReqParams);
@@ -795,12 +795,12 @@ bool SystemMode::DataWillBeCollected() const
     if (params_ == nullptr || params_->usedParams.empty()) {
         return false;
     }
-    std::set<int32_t> unneccessaryParams;
-    set_difference(params_->usedParams.begin(), params_->usedParams.end(), neccessarySet_.begin(), neccessarySet_.end(),
-                   inserter(unneccessaryParams, unneccessaryParams.begin()));
-    set_intersection(params_->usedParams.begin(), params_->usedParams.end(), unneccessaryParams.begin(),
-                     unneccessaryParams.end(), inserter(unneccessaryParams, unneccessaryParams.begin()));
-    if (unneccessaryParams.size() == 1 && *(unneccessaryParams.begin()) == ARGS_SYS_DEVICES) {
+    std::set<int32_t> unnecessaryParams;
+    set_difference(params_->usedParams.begin(), params_->usedParams.end(), necessarySet_.begin(), necessarySet_.end(),
+                   inserter(unnecessaryParams, unnecessaryParams.begin()));
+    set_intersection(params_->usedParams.begin(), params_->usedParams.end(), unnecessaryParams.begin(),
+                     unnecessaryParams.end(), inserter(unnecessaryParams, unnecessaryParams.begin()));
+    if (unnecessaryParams.size() == 1 && *(unnecessaryParams.begin()) == ARGS_SYS_DEVICES) {
         CmdLog::CmdWarningLog("No collection data type is specified, profiling will not start");
         return false;
     }
@@ -1243,7 +1243,7 @@ ParseMode::ParseMode(std::string preCheckParams, SHARED_PTR_ALIA<ProfileParams> 
     : RunningMode(preCheckParams, "parse", params)
 {
     whiteSet_ = { ARGS_OUTPUT, ARGS_PARSE, ARGS_PYTHON_PATH };
-    neccessarySet_ = { ARGS_OUTPUT, ARGS_PARSE };
+    necessarySet_ = { ARGS_OUTPUT, ARGS_PARSE };
     blackSet_ = { ARGS_QUERY, ARGS_EXPORT, ARGS_ANALYZE, ARGS_RULE, ARGS_CLEAR };
 }
 
@@ -1297,7 +1297,7 @@ QueryMode::QueryMode(std::string preCheckParams, SHARED_PTR_ALIA<ProfileParams> 
     : RunningMode(preCheckParams, "query", params)
 {
     whiteSet_ = { ARGS_OUTPUT, ARGS_QUERY, ARGS_PYTHON_PATH };
-    neccessarySet_ = { ARGS_OUTPUT, ARGS_QUERY };
+    necessarySet_ = { ARGS_OUTPUT, ARGS_QUERY };
     blackSet_ = { ARGS_PARSE, ARGS_EXPORT, ARGS_ANALYZE, ARGS_RULE, ARGS_CLEAR };
 }
 
@@ -1348,7 +1348,7 @@ ExportMode::ExportMode(std::string preCheckParams, SHARED_PTR_ALIA<ProfileParams
 {
     whiteSet_ = { ARGS_OUTPUT, ARGS_EXPORT, ARGS_EXPORT_ITERATION_ID, ARGS_EXPORT_MODEL_ID, ARGS_SUMMARY_FORMAT,
                   ARGS_PYTHON_PATH, ARGS_CLEAR, ARGS_EXPORT_TYPE, ARGS_REPORTS };
-    neccessarySet_ = { ARGS_OUTPUT, ARGS_EXPORT };
+    necessarySet_ = { ARGS_OUTPUT, ARGS_EXPORT };
     blackSet_ = { ARGS_QUERY, ARGS_PARSE, ARGS_ANALYZE, ARGS_RULE };
 }
 
@@ -1363,7 +1363,7 @@ int32_t ExportMode::ModeParamsCheck()
     if (params_->exportType == "db") {
         preCheckParams_ = "export and --type";
         whiteSet_ = { ARGS_OUTPUT, ARGS_EXPORT, ARGS_EXPORT_TYPE, ARGS_PYTHON_PATH };
-        neccessarySet_ = { ARGS_OUTPUT, ARGS_EXPORT, ARGS_EXPORT_TYPE };
+        necessarySet_ = { ARGS_OUTPUT, ARGS_EXPORT, ARGS_EXPORT_TYPE };
         blackSet_ = { ARGS_QUERY, ARGS_PARSE, ARGS_ANALYZE, ARGS_RULE, ARGS_EXPORT_ITERATION_ID,
                         ARGS_EXPORT_MODEL_ID, ARGS_SUMMARY_FORMAT, ARGS_CLEAR, ARGS_REPORTS };
     }
@@ -1405,7 +1405,7 @@ AnalyzeMode::AnalyzeMode(std::string preCheckParams, SHARED_PTR_ALIA<ProfilePara
     : RunningMode(preCheckParams, "analyze", params)
 {
     whiteSet_ = { ARGS_OUTPUT, ARGS_ANALYZE, ARGS_PYTHON_PATH, ARGS_RULE, ARGS_CLEAR, ARGS_EXPORT_TYPE };
-    neccessarySet_ = { ARGS_OUTPUT, ARGS_ANALYZE };
+    necessarySet_ = { ARGS_OUTPUT, ARGS_ANALYZE };
     blackSet_ = { ARGS_QUERY, ARGS_EXPORT, ARGS_PARSE };
 }
 

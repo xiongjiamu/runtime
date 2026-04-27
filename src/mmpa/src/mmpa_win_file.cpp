@@ -12,8 +12,8 @@
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 
 /*
  * 描述:打开或者创建一个文件
@@ -1048,6 +1048,6 @@ INT32 mmMunMap(VOID *data, mmSize_t size, mmFd_t *extra)
 #ifdef __cplusplus
 #if __cplusplus
 }
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 

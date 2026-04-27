@@ -58,7 +58,7 @@ public:
      * @param [in] hdcSessStat : hdcSessStat
      * @return TSD_OK when SUCCESS
      */
-    TSD_StatusT GetHdcConctStatus(int32_t &hdcSessStat) override;
+    TSD_StatusT GetHdcConnectStatus(int32_t &hdcSessStat) override;
 
     /**
      * @ingroup ProcessModeManager
@@ -71,7 +71,7 @@ public:
     TSD_StatusT InitQs(const InitFlowGwInfo * const initInfo) override;
     /**
      * @ingroup ProcessModeManager
-     * @brief tsd capablity apply
+     * @brief tsd capability apply
      * @return TSD_OK when success
      */
     TSD_StatusT CapabilityGet(const int32_t type, const uint64_t ptr) override;
@@ -130,7 +130,7 @@ public:
 
     /**
      * @ingroup ProcessModeManager
-     * @brief  used for release resource when error occured
+     * @brief  used for release resource when error occurred
      * @return void
      */
     void Destroy() override;
@@ -372,7 +372,7 @@ private:
 
     /**
      * @ingroup ProcessModeManager
-     * @brief check wheteher need to send aicpu package to device
+     * @brief check whether need to send aicpu package to device
      * @return TSD_OK when SUCCESS
      */
     TSD_StatusT GetDeviceCheckCode();
@@ -386,7 +386,7 @@ private:
 
     /**
      * @ingroup ProcessModeManager
-     * @brief check wheteher need to send aicpu package to device
+     * @brief check whether need to send aicpu package to device
      * @return TSD_OK when SUCCESS
      */
     TSD_StatusT GetDeviceCheckCodeRetry(const HDCMessage &msg);
@@ -400,7 +400,7 @@ private:
 
     TSD_StatusT WaitCapabilityRsp(const int32_t type, const uint64_t ptr);
 
-    bool UseStoredCapabityInfo(const int32_t type, const uint64_t ptr);
+    bool UseStoredCapabilityInfo(const int32_t type, const uint64_t ptr);
 
     /**
      * @ingroup ProcessModeManager

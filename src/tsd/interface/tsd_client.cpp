@@ -147,7 +147,7 @@ uint32_t TsdInitFlowGw(const uint32_t logicDeviceId, const InitFlowGwInfo * cons
     return ret;
 }
 
-uint32_t GetHdcConctStatus(const uint32_t logicDeviceId, int32_t *hdcSessStat)
+uint32_t GetHdcConnectStatus(const uint32_t logicDeviceId, int32_t *hdcSessStat)
 {
     if (hdcSessStat == nullptr) {
         return tsd::TSD_OK;
@@ -158,7 +158,7 @@ uint32_t GetHdcConctStatus(const uint32_t logicDeviceId, int32_t *hdcSessStat)
         *hdcSessStat = HDC_SESSION_STATUS_CONNECT;
         return tsd::TSD_OK;
     }
-    return tsd::ClientManager::GetInstance(logicDeviceId)->GetHdcConctStatus(*hdcSessStat);
+    return tsd::ClientManager::GetInstance(logicDeviceId)->GetHdcConnectStatus(*hdcSessStat);
 }
 
 uint32_t TsdSetAttr(const char_t * const attrKey, const char_t * const attrValue)

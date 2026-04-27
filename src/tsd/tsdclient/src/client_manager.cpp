@@ -103,7 +103,7 @@ ClientManager::~ClientManager()
     }
 }
 
-TSD_StatusT ClientManager::GetHdcConctStatus(int32_t &hdcSessStat)
+TSD_StatusT ClientManager::GetHdcConnectStatus(int32_t &hdcSessStat)
 {
     hdcSessStat = HDC_SESSION_STATUS_CONNECT;
     return TSD_OK;

@@ -12,8 +12,8 @@
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 
 const INT32 MMPA_MAX_BUF_SIZE = 4096;
 const INT32 MMPA_MAX_PHYSICALCPU_COUNT = 64;
@@ -1472,6 +1472,6 @@ mmSize mmGetPageSize()
 #ifdef __cplusplus
 #if __cplusplus
 }
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 
