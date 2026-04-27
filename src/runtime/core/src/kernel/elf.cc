@@ -256,7 +256,7 @@ std::unique_ptr<Elf_Internal_Sym[]> Get64bitElfSymbols(const rtElfData * const e
 
     if (section->sh_size == 0ULL) {
         RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
-            "The value 0 of section->sh_size is invalid. The valid value must be greater than 0.");
+            "The value 0 of section->sh_size is invalid. The valid value must be greater than 0");
         return nullptr;
     }
 
@@ -264,7 +264,7 @@ std::unique_ptr<Elf_Internal_Sym[]> Get64bitElfSymbols(const rtElfData * const e
     if ((section->sh_entsize == 0ULL) || (section->sh_entsize > section->sh_size)) {
         RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
             "The value " + std::to_string(section->sh_entsize) + " of section->sh_entsize is invalid. The valid value range is (0, " + 
-            std::to_string(section->sh_size) + "].");
+            std::to_string(section->sh_size) + "]");
         return nullptr;
     }
     number = section->sh_size / section->sh_entsize;
@@ -272,7 +272,7 @@ std::unique_ptr<Elf_Internal_Sym[]> Get64bitElfSymbols(const rtElfData * const e
     if ((number * sizeof(Elf64_External_Sym)) > (section->sh_size + 1ULL)) {
         RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
             "The value " + std::to_string(section->sh_size) + " of section->sh_size is invalid. The valid value must be greater than or equal to " + 
-            std::to_string(number * sizeof(Elf64_External_Sym) - 1) + ".");
+            std::to_string(number * sizeof(Elf64_External_Sym) - 1));
         return nullptr;
     }
 
@@ -1365,7 +1365,7 @@ static RtKernel *ProcessSymbolTable(rtElfData * const elfData, const uint32_t pr
                 RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
                     "The value " + std::to_string(section->sh_offset + section->sh_size - elfData->text_offset) + 
                     " of elfData->text_size is invalid. The valid value range is (0, " + 
-                    std::to_string(static_cast<uint64_t>(MAX_UINT64_NUM)) + "].");
+                    std::to_string(static_cast<uint64_t>(MAX_UINT64_NUM)) + "]");
                 KernelInfoMapRelease(kernelInfoMap);
                 return nullptr;
             }
@@ -1461,7 +1461,7 @@ static int32_t GetFileHeader(rtElfData * const elfData)
 
     /* Read in the rest of the header.  */
     if (is32bitElf) {
-        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, "The ELF file must be a 64-bit file.");
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, "The ELF file must be a 64-bit file");
         return ELF_FAIL;
     } else {
         const size_t tmpSize = sizeof(Elf64_External_Ehdr) - static_cast<size_t>(EI_NIDENT);
@@ -1702,7 +1702,7 @@ rtError_t GetBinaryMetaInfo(const rtElfData * const elfData, const uint16_t type
 
         const errno_t ret = memcpy_s(data[i], dataSize[i], metaInfo[i].first, metaInfo[i].second);
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, ELF_FAIL,
-            "Failed to call memcpy_s to copy metaInfo, dest=%p, dest_max=%zu, src=%p, count=%u, retCode=%d.",
+            "Failed to call memcpy_s to copy metaInfo, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d.",
             data[i], dataSize[i], metaInfo[i].first, metaInfo[i].second, ret);
 
         RT_LOG(RT_LOG_INFO, "Get meta info segment, type=%u, size=%zu", type, dataSize[i]);
