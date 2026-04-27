@@ -1004,7 +1004,6 @@ uint64_t HashDataGenHashIdWrapper(const std::string &str) {
 
 // ParseStr2IdChunk 的 hashDataGenIdFuncPtr_ 只接受 free function 指针，无法捕获局部状态，
 // 因此用一个文件作用域的 vector 收集喂入 AddHashData 的字符串，每个用例首尾各 clear 一次。
-namespace {
 std::vector<std::string> g_str2idCollected;
 
 // 注册给 FILETransport 的伪 GenHashId 回调：把待注册的 hash 字符串记录下来，
@@ -1056,7 +1055,6 @@ void ExpectNoBinaryGarbage(const std::string &s, const char *hint)
         }
     }
 }
-}  // namespace
 
 TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdFileChunk) {
     GlobalMockObject::verify();

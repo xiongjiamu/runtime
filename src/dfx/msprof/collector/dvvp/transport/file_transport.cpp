@@ -220,7 +220,6 @@ void FILETransport::AddHashData(const std::string& input) const{
     }
 }
 
-namespace {
 // 取一条 MsprofAdditionalInfo.data[] 中的有效 ASCII payload (clamp 到 dataLen，剔尾部 NUL)
 std::string ExtractStructPayload(const MsprofAdditionalInfo &info)
 {
@@ -287,7 +286,6 @@ std::string ConcatHashPayload(const MsprofAdditionalInfo *infos, size_t startIdx
     }
     return after;
 }
-}  // namespace
 
 /**
  * @brief 解析 aicpu 通道回传的 chunk，从中抽取 device 侧 hash payload 注册到 HashData。
