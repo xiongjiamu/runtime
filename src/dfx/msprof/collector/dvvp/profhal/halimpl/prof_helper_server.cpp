@@ -140,7 +140,7 @@ int32_t ProfHelperServer::ReceiveStreamData(CONST_VOID_PTR data, uint32_t dataLe
     }
 
     std::string fileName = message->fileName;
-    MSPROF_LOGI("Device(%d) Reveive file : %s , length : %d",
+    MSPROF_LOGI("Device(%d) Reveive file : %s , length : %zu",
         logicDevId_, fileName.c_str(), message->chunkSize);
     std::string id = Utils::PackDotInfo(logicDevIdStr_, message->id);
     if (fileName == "helper_device_pid") {
@@ -169,7 +169,7 @@ int32_t ProfHelperServer::ReceiveStreamData(CONST_VOID_PTR data, uint32_t dataLe
     fileChunkReq->extraInfo = message->extraInfo;
     fileChunkReq->id = id;
 
-    MSPROF_LOGI("Device(%d) Send file %s , length : %d",
+    MSPROF_LOGI("Device(%d) Send file %s , length : %zu",
         logicDevId_, fileName.c_str(), fileChunkReq->chunkSize);
     return sendHelperDataCallback_(fileChunkReq);
 }
