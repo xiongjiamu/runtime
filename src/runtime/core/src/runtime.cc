@@ -3120,7 +3120,7 @@ RefObject<Context *> *Runtime::PrimaryContextRetain(const uint32_t devId)
         }
 
         const uint64_t refObjValue = refObj.GetRef();
-        RT_LOG(RT_LOG_INFO, "Context inc ref, devId =%u, ts_id=%u, count=%#llx",devId,  i, refObjValue);
+        RT_LOG(RT_LOG_INFO, "Context inc ref, devId=%u, ts_id=%u, count=%#llx", devId, i, refObjValue);
         ctx = refObj.GetVal();
         NULL_PTR_GOTO_MSG_INNER(ctx, CTX_DEC, err, RT_ERROR_CONTEXT_NULL);
         continue;
@@ -5131,6 +5131,7 @@ static void BinaryMemFree(const Device * const device, Program * const prog, uin
 rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
 {
     void *devMem = nullptr;
+    void *baseAddr = nullptr;
     void *data = nullptr;
     bool readonly = true;
     uint32_t size = 0U;
@@ -5172,7 +5173,7 @@ rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
                static_cast<uint32_t>(error), static_cast<uint64_t>(devSize + INSTR_ALIGN_SIZE));
         return error;
     }
-
+    baseAddr = devMem;
     // cce instr addr should align to 4K for ARM instr ADRP
     if ((RtPtrToPtr<uintptr_t>(devMem) & 0xFFFULL) != 0ULL) {
         // 2 ^ 12 is 4K align
@@ -5186,11 +5187,11 @@ rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
         uint32_t adviseSize = devSize + INSTR_ALIGN_SIZE;
         error = prog->BinaryMemCopySync(devMem, adviseSize, size, data, device, readonly);
     }
-    prog->SetBinBaseAddr(devMem, device->Id_());
+    prog->SetBinBaseAddr(baseAddr, device->Id_());
     prog->SetBinAlignBaseAddr(devMem, device->Id_());
 
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR,  "Memcpy failed, size=%u(bytes), type=%d(RT_MEMCPY_HOST_TO_DEVICE), retCode=%#x",
+        RT_LOG(RT_LOG_ERROR, "Memcpy failed, size=%u(bytes), type=%d(RT_MEMCPY_HOST_TO_DEVICE), retCode=%#x",
             size, static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
         BinaryMemFree(device, prog, alignSize);
         return error;
@@ -5530,7 +5531,7 @@ rtError_t Runtime::GetBinBuffer(const rtBinHandle binHandle, const rtBinBufferTy
                                 uint32_t *binSize) const
 {
     Program * const programHdl = static_cast<Program *>(binHandle);
-    RT_LOG(RT_LOG_INFO, "Start to get bin buffer, bin handle %p,  program id=%u, buffer type %d",
+    RT_LOG(RT_LOG_INFO, "Start to get bin buffer, bin handle %p, program id=%u, buffer type %d",
            binHandle, programHdl->Id_(), type);
     *binSize = programHdl->GetBinarySize();
     if (type == RT_BIN_HOST_ADDR) {
@@ -6030,7 +6031,7 @@ rtError_t Runtime::SaveModule(void)
             Program *prog = refObj->GetVal(false);
             COND_PROC(prog == nullptr, continue);
             
-            RT_LOG(RT_LOG_DEBUG, "prog ctx cnt=%u, prog id=%u",   prog->GetCtxMap().size(), prog->Id_());
+            RT_LOG(RT_LOG_DEBUG, "prog ctx cnt=%u, prog id=%u", prog->GetCtxMap().size(), prog->Id_());
             ret = SaveModelDataInfoToList(prog);
             COND_PROC(ret != RT_ERROR_NONE, return ret);
         }
