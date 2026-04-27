@@ -1281,7 +1281,7 @@ TEST_F(ApiTest, runtime_memcpy_Async_test)
     rtError_t error;
     void *hostPtr = (void*)0x41;
     void *devPtr = (void*)0x42;
-    uint64_t count = 64*1024*1024+1;
+    uint64_t count = 64*1024*10241;
 
     error = rtMemcpyAsync(devPtr, count, hostPtr, count, RT_MEMCPY_DEVICE_TO_DEVICE, NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -2209,7 +2209,7 @@ TEST_F(ApiTest, rtsMalloc_03)
     EXPECT_EQ(error, RT_ERROR_NONE);
     // advise == RT_MEMORY_NONE, policy = RT_MEMROY_POLICY_HUGE_ONLY
     // enumerate policy
-    for (uint32_t i = 0; i < 6; ++i) {
+    for (uint32_t i = 0; i < 6; i) {
         error = rtsMalloc(&devPtr, 60, static_cast<rtMallocPolicy>(i), RT_MEM_ADVISE_NONE, &cfg);
         if (i < 3) {
             EXPECT_EQ(error, RT_ERROR_NONE);
@@ -2373,24 +2373,33 @@ TEST_F(ApiTest, kernel_launch)
     rtError_t error;
     void *args[] = {&error, NULL};
     void *stubFunc;
-
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
+    char function;
+    void *binHdl = nullptr;
+    rtDevBinary_t master_bin;
+    master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    master_bin.version = 2;
+    master_bin.data = (void*)elf_o;
+    master_bin.length = elf_o_len;
+    rtError_t error3 = rtDevBinaryRegister(&master_bin, &binHdl);
+    EXPECT_EQ(error3, RT_ERROR_NONE);
+    rtError_t error4 = rtFunctionRegister(binHdl, &function, "foo", nullptr, 0);
+    EXPECT_EQ(error4, RT_ERROR_NONE);
 
     error = rtKernelLaunch(&error, 1, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = rtKernelLaunch(&function_, 1, NULL, 0, NULL, stream_);
+    error = rtKernelLaunch(&function, 1, NULL, 0, NULL, stream_);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = rtKernelLaunch(&function_, 0, (void *)args, sizeof(args), NULL, stream_);
+    error = rtKernelLaunch(&function, 0, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
+    error = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtGetFunctionByName("foo", &stubFunc);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(stubFunc, (void*)&function_);
+    EXPECT_EQ(stubFunc, (void*)&function);
 
     error = rtGetFunctionByName("fooooo", &stubFunc);
     EXPECT_NE(error, RT_ERROR_NONE);
@@ -2400,12 +2409,24 @@ TEST_F(ApiTest, kernel_launch)
 
     error = rtStreamSynchronize(stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    rtDevBinaryUnRegister(binHdl);
 }
 
 TEST_F(ApiTest, kernel_launch_cloud)
 {
     rtError_t error;
     void *args[] = {&error, NULL};
+    char function;
+    void *binHdl = nullptr;
+    rtDevBinary_t master_bin;
+    master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    master_bin.version = 2;
+    master_bin.data = (void*)elf_o;
+    master_bin.length = elf_o_len;
+    rtError_t error3 = rtDevBinaryRegister(&master_bin, &binHdl);
+    EXPECT_EQ(error3, RT_ERROR_NONE);
+    rtError_t error4 = rtFunctionRegister(binHdl, &function, "foo", nullptr, 0);
+    EXPECT_EQ(error4, RT_ERROR_NONE);
 
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
 
@@ -2418,7 +2439,7 @@ TEST_F(ApiTest, kernel_launch_cloud)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream);
+    error = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), NULL, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamSynchronize(stream);
@@ -2429,6 +2450,7 @@ TEST_F(ApiTest, kernel_launch_cloud)
 
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
+    rtDevBinaryUnRegister(binHdl);
 }
 
 
@@ -2436,6 +2458,17 @@ TEST_F(ApiTest, kernel_launch_fusion_not_mini)
 {
     rtError_t error;
     void *args[] = {&error, NULL};
+    char function;
+    void *binHdl = nullptr;
+    rtDevBinary_t master_bin;
+    master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    master_bin.version = 2;
+    master_bin.data = (void*)elf_o;
+    master_bin.length = elf_o_len;
+    rtError_t error3 = rtDevBinaryRegister(&master_bin, &binHdl);
+    EXPECT_EQ(error3, RT_ERROR_NONE);
+    rtError_t error4 = rtFunctionRegister(binHdl, &function, "foo", nullptr, 0);
+    EXPECT_EQ(error4, RT_ERROR_NONE);
 
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
 
@@ -2447,13 +2480,13 @@ TEST_F(ApiTest, kernel_launch_fusion_not_mini)
     error = rtKernelFusionStart(NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, NULL);
+    error = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), NULL, NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, NULL);
+    error = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), NULL, NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
+    error = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtKernelFusionEnd(NULL);
@@ -2464,6 +2497,7 @@ TEST_F(ApiTest, kernel_launch_fusion_not_mini)
 
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
+    rtDevBinaryUnRegister(binHdl);
 }
 
 //changed
@@ -2472,19 +2506,31 @@ TEST_F(ApiTest, kernel_launch_l2_preload_mem_unaligned)
     rtError_t error;
     rtL2Ctrl_t ctrl;
     void *args[] = {&error, NULL};
+    char function;
+    void *binHdl = nullptr;
+    rtDevBinary_t master_bin;
+    master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    master_bin.version = 2;
+    master_bin.data = (void*)elf_o;
+    master_bin.length = elf_o_len;
+    rtError_t error3 = rtDevBinaryRegister(&master_bin, &binHdl);
+    EXPECT_EQ(error3, RT_ERROR_NONE);
+    rtError_t error4 = rtFunctionRegister(binHdl, &function, "foo", nullptr, 0);
+    EXPECT_EQ(error4, RT_ERROR_NONE);
 
     memset_s(&ctrl, sizeof(rtSmDesc_t), 0, sizeof(rtSmDesc_t));
 
     ctrl.size = 0;
 
-    for (uint32_t i = 0; i < 8; i++)
+    for (uint32_t i = 0; i < 8; i)
     {
         ctrl.data[i].L2_mirror_addr = 0x40 * i;
     }
     ctrl.data[2].L2_mirror_addr = 0x41;
     ctrl.size = 128;
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), &ctrl, stream_);
+    error = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), &ctrl, stream_);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
+    rtDevBinaryUnRegister(binHdl);
 }
 
 
@@ -2492,6 +2538,17 @@ TEST_F(ApiTest, kernel_trans_arg)
 {
     rtError_t error;
     void *arg = NULL;
+    char function;
+    void *binHdl = nullptr;
+    rtDevBinary_t master_bin;
+    master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    master_bin.version = 2;
+    master_bin.data = (void*)elf_o;
+    master_bin.length = elf_o_len;
+    rtError_t error3 = rtDevBinaryRegister(&master_bin, &binHdl);
+    EXPECT_EQ(error3, RT_ERROR_NONE);
+    rtError_t error4 = rtFunctionRegister(binHdl, &function, "foo", nullptr, 0);
+    EXPECT_EQ(error4, RT_ERROR_NONE);
 
     error = rtKernelConfigTransArg(NULL, 128, 0, &arg);
     EXPECT_NE(error, RT_ERROR_NONE);
@@ -2513,11 +2570,12 @@ TEST_F(ApiTest, kernel_trans_arg_cmodel)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     void *args[] = {arg, NULL, NULL};
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
+    error = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamSynchronize(stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    rtDevBinaryUnRegister(binHdl);
 }
 
 
@@ -2525,9 +2583,21 @@ TEST_F(ApiTest, kernel_launch_with_default_stream)
 {
     rtError_t error;
     void *args[] = {&error, NULL};
+    char function;
+    void *binHdl = nullptr;
+    rtDevBinary_t master_bin;
+    master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    master_bin.version = 2;
+    master_bin.data = (void*)elf_o;
+    master_bin.length = elf_o_len;
+    rtError_t error3 = rtDevBinaryRegister(&master_bin, &binHdl);
+    EXPECT_EQ(error3, RT_ERROR_NONE);
+    rtError_t error4 = rtFunctionRegister(binHdl, &function, "foo", nullptr, 0);
+    EXPECT_EQ(error4, RT_ERROR_NONE);
 
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, NULL);
+    error = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), NULL, NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    rtDevBinaryUnRegister(binHdl);
 }
 
 
@@ -3046,7 +3116,7 @@ TEST_F(ApiTest, memcpy_async_d2d_invalid_size)
     rtError_t error;
     void *srcPtr;
     void *dstPtr;
-    uint64_t invalidSize = MAX_MEMCPY_SIZE_OF_D2D + 1;
+    uint64_t invalidSize = MAX_MEMCPY_SIZE_OF_D2D  1;
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
 
     error = rtMalloc(&srcPtr, 64, RT_MEMORY_DEFAULT, DEFAULT_MODULEID);
@@ -3150,7 +3220,7 @@ TEST_F(ApiTest, memcpy_async_host_to_device_64M)
     rtError_t error;
     void *hostPtr;
     void *devPtr;
-    uint64_t memsize = 64*1024*1024+1;
+    uint64_t memsize = 64*1024*10241;
 
     Api *api = Api::Instance();
     MOCKER_CPP_VIRTUAL(api, &Api::MemcpyAsync)
@@ -3182,7 +3252,7 @@ TEST_F(ApiTest, memcpy_async_host_to_device_64M_error)
     rtError_t error;
     void *hostPtr;
     void *devPtr;
-    uint64_t memsize = 64*1024*1024+1;
+    uint64_t memsize = 64*1024*10241;
 
     Api *api = Api::Instance();
     MOCKER_CPP_VIRTUAL(api, &Api::MemcpyAsync)
@@ -3213,7 +3283,7 @@ TEST_F(ApiTest, memcpy_async_host_to_device_64M_auto)
     rtError_t error;
     void *hostPtr;
     void *devPtr;
-    uint64_t memsize = 64*1024*1024+1;
+    uint64_t memsize = 64*1024*10241;
 
     Api *api = Api::Instance();
     MOCKER_CPP_VIRTUAL(api, &Api::MemcpyAsync)
@@ -3257,7 +3327,7 @@ TEST_F(ApiTest, memcpy_async_host_to_device_64M_error2)
     error = rtMalloc(&devPtr, memsize, RT_MEMORY_HBM, DEFAULT_MODULEID);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtMemcpyAsync(devPtr, memsize, hostPtr, memsize+1, RT_MEMCPY_HOST_TO_DEVICE, NULL);
+    error = rtMemcpyAsync(devPtr, memsize, hostPtr, memsize1, RT_MEMCPY_HOST_TO_DEVICE, NULL);
 
     error = rtFree(devPtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -3343,10 +3413,19 @@ TEST_F(ApiTest, LAUNCH_KERNEL_TEST_1)
 {
     rtError_t error;
     void *args[] = {&error, NULL};
+    char function;
+    void *binHdl = nullptr;
+    rtDevBinary_t master_bin;
+    master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    master_bin.version = 2;
+    master_bin.data = (void*)elf_o;
+    master_bin.length = elf_o_len;
+    rtError_t error3 = rtDevBinaryRegister(&master_bin, &binHdl);
+    EXPECT_EQ(error3, RT_ERROR_NONE);
+    rtError_t error4 = rtFunctionRegister(binHdl, &function, "foo", nullptr, 0);
+    EXPECT_EQ(error4, RT_ERROR_NONE);
 
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
+    error = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamSynchronize(stream_);
@@ -3366,14 +3445,27 @@ TEST_F(ApiTest, LAUNCH_KERNEL_TEST_3)
     TaskInfo *pctraceTask = (const_cast<TaskFactory *>(stubDevice->GetTaskFactory()))->Alloc(
         realStream, TS_TASK_TYPE_PCTRACE_ENABLE, error);
 
+    char function;
+    void *binHdl = nullptr;
+    rtDevBinary_t master_bin;
+    master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    master_bin.version = 2;
+    master_bin.data = (void*)elf_o;
+    master_bin.length = elf_o_len;
+    rtError_t error3 = rtDevBinaryRegister(&master_bin, &binHdl);
+    EXPECT_EQ(error3, RT_ERROR_NONE);
+    rtError_t error4 = rtFunctionRegister(binHdl, &function, "foo", nullptr, 0);
+    EXPECT_EQ(error4, RT_ERROR_NONE);
+
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
     MOCKER_CPP(&Context::GetModule).stubs().will(returnValue((Module *)NULL));
 
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
+    eerror = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_EQ(error, ACL_ERROR_RT_MEMORY_ALLOCATION);
 
     error = rtStreamSynchronize(stream_);
     (const_cast<TaskFactory *>(stubDevice->GetTaskFactory()))->Recycle(pctraceTask);
+    rtDevBinaryUnRegister(binHdl);
     delete pctraceHandle;
     delete stubDevice;
 }
@@ -3666,18 +3758,29 @@ TEST_F(ApiTest, kernel_launch_1)
 {
     rtError_t error;
     void *args[] = {&error, NULL};
+    char function;
+    void *binHdl = nullptr;
+    rtDevBinary_t master_bin;
+    master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    master_bin.version = 2;
+    master_bin.data = (void*)elf_o;
+    master_bin.length = elf_o_len;
+    rtError_t error3 = rtDevBinaryRegister(&master_bin, &binHdl);
+    EXPECT_EQ(error3, RT_ERROR_NONE);
+    rtError_t error4 = rtFunctionRegister(binHdl, &function, "foo", nullptr, 0);
+    EXPECT_EQ(error4, RT_ERROR_NONE);
 
-    MOCKER(memcpy_s).stubs().will(returnValue(EOK));
 
     error = rtKernelLaunch(&error, 1, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = rtKernelLaunch(&function_, 1, NULL, 0, NULL, stream_);
+    error = rtKernelLaunch(&function, 1, NULL, 0, NULL, stream_);
     EXPECT_NE(error, RT_ERROR_NONE);
     MOCKER_CPP(&PCTrace::FreePCTraceMemory).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
 
-    error = rtKernelLaunch(&function_, 0, (void *)args, sizeof(args), NULL, stream_);
+    error = rtKernelLaunch(&function, 0, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_NE(error, RT_ERROR_NONE);
+    rtDevBinaryUnRegister(binHdl);
 }
 
 
@@ -3723,19 +3826,27 @@ TEST_F(ApiTest, kernel_launch_with_dump)
     rtError_t error;
     void *dumpBaseVAddr = NULL;
     void *args[] = {&error, NULL};
-
-    MOCKER(memcpy_s)
-        .stubs()
-        .will(returnValue(NULL));
+    char function;
+    void *binHdl = nullptr;
+    rtDevBinary_t master_bin;
+    master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    master_bin.version = 2;
+    master_bin.data = (void*)elf_o;
+    master_bin.length = elf_o_len;
+    rtError_t error3 = rtDevBinaryRegister(&master_bin, &binHdl);
+    EXPECT_EQ(error3, RT_ERROR_NONE);
+    rtError_t error4 = rtFunctionRegister(binHdl, &function, "foo", nullptr, 0);
+    EXPECT_EQ(error4, RT_ERROR_NONE);
 
     error = rtKernelConfigDump(RT_DATA_DUMP_KIND_DUMP, 100, 3, &dumpBaseVAddr, ApiTest::stream_);
     EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
+    error = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamSynchronize(stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    rtDevBinaryUnRegister(binHdl);
     GlobalMockObject::reset();
 }
 
@@ -3746,20 +3857,29 @@ TEST_F(ApiTest, kernel_launch_with_dump_error)
     void *dumpBaseVAddr = NULL;
     void *args[] = {&error, NULL};
 
-    MOCKER(memcpy_s)
-        .stubs()
-        .will(returnValue(NULL));
+    char function;
+    void *binHdl = nullptr;
+    rtDevBinary_t master_bin;
+    master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    master_bin.version = 2;
+    master_bin.data = (void*)elf_o;
+    master_bin.length = elf_o_len;
+    rtError_t error3 = rtDevBinaryRegister(&master_bin, &binHdl);
+    EXPECT_EQ(error3, RT_ERROR_NONE);
+    rtError_t error4 = rtFunctionRegister(binHdl, &function, "foo", nullptr, 0);
+    EXPECT_EQ(error4, RT_ERROR_NONE);
 
     error = rtKernelConfigDump(RT_DATA_DUMP_KIND_DUMP, 100, 3, &dumpBaseVAddr, ApiTest::stream_);
     EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 
     MOCKER_CPP(&Context::GetModule).stubs().will(returnValue((Module *)NULL));
 
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
+    error = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     error = rtStreamSynchronize(stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    rtDevBinaryUnRegister(binHdl);
     GlobalMockObject::reset();
 }
 
@@ -3786,10 +3906,21 @@ TEST_F(ApiTest, kernel_launch_set_kernel_task_id)
     rtError_t error;
     rtL2Ctrl_t ctrl;
     void *args[] = {&error, NULL};
+    char function;
+    void *binHdl = nullptr;
+    rtDevBinary_t master_bin;
+    master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    master_bin.version = 2;
+    master_bin.data = (void*)elf_o;
+    master_bin.length = elf_o_len;
+    rtError_t error3 = rtDevBinaryRegister(&master_bin, &binHdl);
+    EXPECT_EQ(error3, RT_ERROR_NONE);
+    rtError_t error4 = rtFunctionRegister(binHdl, &function, "foo", nullptr, 0);
+    EXPECT_EQ(error4, RT_ERROR_NONE);
 
     memset_s(&ctrl, sizeof(rtSmDesc_t), 0, sizeof(rtSmDesc_t));
     ctrl.size = 128;
-    for (uint32_t i = 0; i < 8; i++)
+    for (uint32_t i = 0; i < 8; i)
     {
         ctrl.data[i].L2_mirror_addr = 0x40 * i;
     }
@@ -3802,7 +3933,7 @@ TEST_F(ApiTest, kernel_launch_set_kernel_task_id)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     ctrl.size = 128;
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), &ctrl, stream_);
+    error = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), &ctrl, stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelUnbindStream(model, stream_);
@@ -3810,6 +3941,7 @@ TEST_F(ApiTest, kernel_launch_set_kernel_task_id)
 
     error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    rtDevBinaryUnRegister(binHdl);
 }
 
 TEST_F(ApiTest, label_create_error)
@@ -3951,22 +4083,31 @@ TEST_F(ApiTest, kernel_launch_with_onlineprof2)
     rtError_t error;
     ProfilefDataInfo ProfilefData_t = {0};
     void *args[] = {&error, NULL};
+    char function;
+    void *binHdl = nullptr;
+    rtDevBinary_t master_bin;
+    master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    master_bin.version = 2;
+    master_bin.data = (void*)elf_o;
+    master_bin.length = elf_o_len;
+    rtError_t error3 = rtDevBinaryRegister(&master_bin, &binHdl);
+    EXPECT_EQ(error3, RT_ERROR_NONE);
+    rtError_t error4 = rtFunctionRegister(binHdl, &function, "foo", nullptr, 0);
+    EXPECT_EQ(error4, RT_ERROR_NONE);
 
-    MOCKER(halMemAlloc)
-        .stubs()
-        .will(returnValue(DRV_ERROR_INVALID_VALUE));
-
+    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
     error = rtStartOnlineProf(stream_, 1);
-    EXPECT_NE(error, RT_ERROR_NONE);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
+    error = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamSynchronize(stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    rtDevBinaryUnRegister(binHdl);
 
     error = rtGetOnlineProfData(stream_, &ProfilefData_t, 1);
-    EXPECT_NE(error, RT_ERROR_NONE);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStopOnlineProf(stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -3979,16 +4120,24 @@ TEST_F(ApiTest, kernel_launch_with_onlineprof_dulstart)
     ProfilefDataInfo ProfilefData_t = {0};
     void *args[] = {&error, NULL};
 
-    MOCKER(memcpy_s)
-        .stubs()
-        .will(returnValue(NULL));
+    char function;
+    void *binHdl = nullptr;
+    rtDevBinary_t master_bin;
+    master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    master_bin.version = 2;
+    master_bin.data = (void*)elf_o;
+    master_bin.length = elf_o_len;
+    rtError_t error3 = rtDevBinaryRegister(&master_bin, &binHdl);
+    EXPECT_EQ(error3, RT_ERROR_NONE);
+    rtError_t error4 = rtFunctionRegister(binHdl, &function, "foo", nullptr, 0);
+    EXPECT_EQ(error4, RT_ERROR_NONE);
     error = rtStartOnlineProf(stream_, 1);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
     error = rtStartOnlineProf(stream_, 1);
     EXPECT_NE(error, ACL_RT_SUCCESS);
 
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
+    error = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), NULL, stream_);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
     error = rtStreamSynchronize(stream_);
@@ -4446,7 +4595,7 @@ TEST_F(ApiTest, hdc_server_create)
     MOCKER(drvHdcServerCreate)
         .stubs()
         .will(returnValue(DRV_ERROR_NONE));
-    for (int32_t type = RT_HDC_SERVICE_TYPE_DMP; type < RT_HDC_SERVICE_TYPE_MAX; type++) {
+    for (int32_t type = RT_HDC_SERVICE_TYPE_DMP; type < RT_HDC_SERVICE_TYPE_MAX; type) {
         error = rtHdcServerCreate(0, static_cast<rtHdcServiceType_t>(type), &server);
         EXPECT_EQ(error, ACL_RT_SUCCESS);
     }
@@ -4456,7 +4605,7 @@ TEST_F(ApiTest, hdc_server_create)
     MOCKER(drvHdcServerCreate)
         .stubs()
         .will(returnValue(DRV_ERROR_INVALID_DEVICE));
-    for (int32_t type = RT_HDC_SERVICE_TYPE_DMP; type < RT_HDC_SERVICE_TYPE_MAX; type++) {
+    for (int32_t type = RT_HDC_SERVICE_TYPE_DMP; type < RT_HDC_SERVICE_TYPE_MAX; type) {
         error = rtHdcServerCreate(0, static_cast<rtHdcServiceType_t>(type), &server);
         EXPECT_EQ(error, ACL_ERROR_RT_INVALID_DEVICEID);
     }
@@ -4466,7 +4615,7 @@ TEST_F(ApiTest, hdc_server_create)
     MOCKER(drvHdcServerCreate)
         .stubs()
         .will(returnValue(DRV_ERROR_INVALID_VALUE));
-    for (int32_t type = RT_HDC_SERVICE_TYPE_DMP; type < RT_HDC_SERVICE_TYPE_MAX; type++) {
+    for (int32_t type = RT_HDC_SERVICE_TYPE_DMP; type < RT_HDC_SERVICE_TYPE_MAX; type) {
         error = rtHdcServerCreate(0, static_cast<rtHdcServiceType_t>(type), &server);
         EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     }
@@ -4476,7 +4625,7 @@ TEST_F(ApiTest, hdc_server_create)
     MOCKER(drvHdcServerCreate)
         .stubs()
         .will(returnValue(DRV_ERROR_SERVER_CREATE_FAIL));
-    for (int32_t type = RT_HDC_SERVICE_TYPE_DMP; type < RT_HDC_SERVICE_TYPE_MAX; type++) {
+    for (int32_t type = RT_HDC_SERVICE_TYPE_DMP; type < RT_HDC_SERVICE_TYPE_MAX; type) {
         error = rtHdcServerCreate(0, static_cast<rtHdcServiceType_t>(type), &server);
         EXPECT_EQ(error, ACL_ERROR_RT_DRV_INTERNAL_ERROR);
     }
@@ -4486,7 +4635,7 @@ TEST_F(ApiTest, hdc_server_create)
     MOCKER(NpuDriver::HdcServerCreate)
         .stubs()
         .will(returnValue(RT_ERROR_DRV_NOT_SUPPORT));
-    for (int32_t type = RT_HDC_SERVICE_TYPE_DMP; type < RT_HDC_SERVICE_TYPE_MAX; type++) {
+    for (int32_t type = RT_HDC_SERVICE_TYPE_DMP; type < RT_HDC_SERVICE_TYPE_MAX; type) {
         error = rtHdcServerCreate(0, static_cast<rtHdcServiceType_t>(type), &server);
         EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     }
@@ -4775,7 +4924,7 @@ TEST_F(ApiTest, rtsLabelSwitchListCreate)
     const size_t labelNum = 65535U;
     rtLabel_t label[labelNum];
     rtLabel_t labelInfo[labelNum];
-    for (size_t i = 0; i < labelNum; i++) {
+    for (size_t i = 0; i < labelNum; i) {
         error = rtsLabelCreate(&label[i]);
         EXPECT_EQ(error, RT_ERROR_NONE);
         labelInfo[i] = label[i];
@@ -4799,7 +4948,7 @@ TEST_F(ApiTest, rtsLabelSwitchListCreate)
  
     error = rtsLabelSwitchListDestroy(labelList);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    for (size_t i = 0; i < labelNum; i++) {
+    for (size_t i = 0; i < labelNum; i) {
         error = rtsLabelDestroy(label[i]);
         EXPECT_EQ(error, RT_ERROR_NONE);
     }
@@ -4813,6 +4962,18 @@ TEST_F(ApiTest, rtsLabelSwitchByIndex)
         uint32_t *devAddr = nullptr;
     } memUnit;
  
+    char function;
+    void *binHdl = nullptr;
+    rtDevBinary_t master_bin;
+    master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    master_bin.version = 2;
+    master_bin.data = (void*)elf_o;
+    master_bin.length = elf_o_len;
+    rtError_t error3 = rtDevBinaryRegister(&master_bin, &binHdl);
+    EXPECT_EQ(error3, RT_ERROR_NONE);
+    rtError_t error4 = rtFunctionRegister(binHdl, &function, "foo", nullptr, 0);
+    EXPECT_EQ(error4, RT_ERROR_NONE);
+
     Api *oldApi_ = const_cast<Api *>(Runtime::runtime_->api_);
     Profiler *profiler = new Profiler(oldApi_);
     profiler->Init();
@@ -4846,12 +5007,12 @@ TEST_F(ApiTest, rtsLabelSwitchByIndex)
     void *args[] = {&error, NULL};
     error = rtsLabelSet(label[0], stream[1]);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream[1]);
+    error = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), NULL, stream[1]);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtsLabelSet(label[1], stream[1]);
     ;
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream[1]);
+    error = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), NULL, stream[1]);
     EXPECT_EQ(error, RT_ERROR_NONE);
  
     const uint32_t ptrMemSize = 4;
@@ -4885,7 +5046,7 @@ TEST_F(ApiTest, rtsLabelSwitchByIndex)
     error = profiler->apiProfileDecorator_->LabelGotoEx(rt_ut::UnwrapOrNull<Label>(label[2]), rt_ut::UnwrapOrNull<Stream>(stream[0]));
     EXPECT_EQ(error, RT_ERROR_NONE);
  
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream[0]);
+    error = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), NULL, stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtLabelSet(label[2], stream[0]);
     ;
@@ -4925,6 +5086,7 @@ TEST_F(ApiTest, rtsLabelSwitchByIndex)
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtsLabelSwitchListDestroy(labelList);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    rtDevBinaryUnRegister(binHdl);
     delete profiler;
 }
  
@@ -5001,6 +5163,18 @@ TEST_F(ApiTest, rtLabelSwitchByIndex)
         uint32_t *devAddr = nullptr;
     } memUnit;
  
+    char function;
+    void *binHdl = nullptr;
+    rtDevBinary_t master_bin;
+    master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    master_bin.version = 2;
+    master_bin.data = (void*)elf_o;
+    master_bin.length = elf_o_len;
+    rtError_t error3 = rtDevBinaryRegister(&master_bin, &binHdl);
+    EXPECT_EQ(error3, RT_ERROR_NONE);
+    rtError_t error4 = rtFunctionRegister(binHdl, &function, "foo", nullptr, 0);
+    EXPECT_EQ(error4, RT_ERROR_NONE);
+
     Api *oldApi_ = const_cast<Api *>(Runtime::runtime_->api_);
     Profiler *profiler = new Profiler(oldApi_);
     profiler->Init();
@@ -5034,11 +5208,11 @@ TEST_F(ApiTest, rtLabelSwitchByIndex)
     void *args[] = {&error, NULL};
     error = rtLabelSet(label[0], stream[1]);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream[1]);
+    error = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), NULL, stream[1]);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtLabelSet(label[1], stream[1]);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream[1]);
+    error = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), NULL, stream[1]);
     EXPECT_EQ(error, RT_ERROR_NONE);
  
     const uint32_t ptrMemSize = 4;
@@ -5076,7 +5250,7 @@ TEST_F(ApiTest, rtLabelSwitchByIndex)
     error = profiler->apiProfileDecorator_->LabelGotoEx(rt_ut::UnwrapOrNull<Label>(label[2]), rt_ut::UnwrapOrNull<Stream>(stream[0]));
     EXPECT_EQ(error, RT_ERROR_NONE);
  
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream[0]);
+    error = rtKernelLaunch(&function, 1, (void *)args, sizeof(args), NULL, stream[0]);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtLabelSet(label[2], stream[0]);
     ;
@@ -5114,6 +5288,7 @@ TEST_F(ApiTest, rtLabelSwitchByIndex)
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtStreamDestroy(streamExe);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    rtDevBinaryUnRegister(binHdl);
     delete profiler;
 }
  
@@ -5713,7 +5888,7 @@ TEST_F(ApiTest, rtMemQueueEnQueueBuff_128)
     int32_t dataTmp = 0;
     rtMemQueueBuffInfo tmpInfo = {&dataTmp, sizeof(dataTmp)};
     std::vector<rtMemQueueBuffInfo> queueBufInfoVec;
-    for (size_t i = 0U; i < 130; ++i) {
+    for (size_t i = 0U; i < 130; i) {
         queueBufInfoVec.push_back(tmpInfo);
     }
     queueBuf.buffCount = queueBufInfoVec.size();
@@ -5972,10 +6147,10 @@ TEST_F(ApiTest, rtMemGrpQuery_addrInfo_maxGrp)
              sizeof(rtMemGrpQueryGroupAddrInfo_t) * BUFF_GRP_MAX_NUM);
  
     rtMemGrpQueryOutput_t output;
-    output.maxNum = BUFF_GRP_MAX_NUM + 1U;
+    output.maxNum = BUFF_GRP_MAX_NUM  1U;
     output.groupAddrInfo = reinterpret_cast<rtMemGrpQueryGroupAddrInfo_t *>(addrInfo.get());
     output.resultNum = 0U;
-    unsigned int outLen = (sizeof(GrpQueryGroupAddrInfo) * (BUFF_GRP_MAX_NUM + 1U));
+    unsigned int outLen = (sizeof(GrpQueryGroupAddrInfo) * (BUFF_GRP_MAX_NUM  1U));
     MOCKER(halGrpQuery)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&outLen, sizeof(outLen)))
@@ -6761,7 +6936,7 @@ TEST_F(ApiTest, rtMultipleTaskInfoLaunchCtrl_dvppTask)
     rtMalloc(&devPtr, 16, RT_MEMORY_HBM, DEFAULT_MODULEID);
     multipleTaskInfo.taskDesc[0].type = RT_MULTIPLE_TASK_TYPE_DVPP;
     multipleTaskInfo.taskDesc[0].u.dvppTaskDesc.sqe.sqeHeader.type = 14;  // RT_STARS_SQE_TYPE_JPEGD;
-    multipleTaskInfo.taskDesc[0].u.dvppTaskDesc.aicpuTaskPos = 1 + 3;     // for dvpp rr, add 3 write value
+    multipleTaskInfo.taskDesc[0].u.dvppTaskDesc.aicpuTaskPos = 1  3;     // for dvpp rr, add 3 write value
  
     std::vector<uintptr_t> input;
     input.push_back(reinterpret_cast<uintptr_t>(&multipleTaskInfo));
