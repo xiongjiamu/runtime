@@ -5557,14 +5557,6 @@ static inline aclError aclrtMemManagedPrefetchBatchAsync(const T **ptrs, size_t 
                                                 prefetchLocs, prefetchLocIdxs, numPrefetchLocs, flags, stream);
 }
 
-static inline aclError aclrtSynchronizeDevice(int32_t timeout = -1)
-{
-    if (timeout < 0) {
-        return ::aclrtSynchronizeDevice();
-    }
-    return ::aclrtSynchronizeDeviceWithTimeout(timeout);
-}
-
 static inline aclError aclrtSetOpExecuteTimeOut(uint64_t timeout, uint64_t *actualTimeout = nullptr)
 {
     return ::aclrtSetOpExecuteTimeOutV2(timeout, actualTimeout);
@@ -5575,10 +5567,20 @@ static inline aclError aclrtCreateStream(aclrtStream *stream, uint32_t priority 
     return ::aclrtCreateStreamWithConfig(stream, priority, flag);
 }
 
+static inline aclError aclrtSynchronizeDevice(int32_t timeout = -1)
+{
+    if (timeout < 0) {
+        extern aclError aclrtSynchronizeDevice(void);
+        return aclrtSynchronizeDevice();
+    }
+    return ::aclrtSynchronizeDeviceWithTimeout(timeout);
+}
+
 static inline aclError aclrtSynchronizeStream(aclrtStream stream, int32_t timeout = -1)
 {
     if (timeout < 0) {
-        return ::aclrtSynchronizeStream(stream);
+        extern aclError aclrtSynchronizeStream(aclrtStream stream);
+        return aclrtSynchronizeStream(stream);
     }
     return ::aclrtSynchronizeStreamWithTimeout(stream, timeout);
 }
@@ -5586,7 +5588,8 @@ static inline aclError aclrtSynchronizeStream(aclrtStream stream, int32_t timeou
 static inline aclError aclrtCreateEvent(aclrtEvent *event, uint32_t flag = 0)
 {
     if (flag == 0) {
-        return ::aclrtCreateEvent(event);
+        extern aclError aclrtCreateEvent(aclrtEvent *event);
+        return aclrtCreateEvent(event);
     }
     return ::aclrtCreateEventWithFlag(event, flag);
 }
@@ -5594,7 +5597,8 @@ static inline aclError aclrtCreateEvent(aclrtEvent *event, uint32_t flag = 0)
 static inline aclError aclrtSynchronizeEvent(aclrtEvent event, int32_t timeout = -1)
 {
     if (timeout < 0) {
-        return ::aclrtSynchronizeEvent(event);
+        extern aclError aclrtSynchronizeEvent(aclrtEvent event);
+        return aclrtSynchronizeEvent(event);
     }
     return ::aclrtSynchronizeEventWithTimeout(event, timeout);
 }
@@ -5602,7 +5606,8 @@ static inline aclError aclrtSynchronizeEvent(aclrtEvent event, int32_t timeout =
 static inline aclError aclrtStreamWaitEvent(aclrtStream stream, aclrtEvent event, int32_t timeout = -1)
 {
     if (timeout < 0) {
-        return ::aclrtStreamWaitEvent(stream, event);
+        extern aclError aclrtStreamWaitEvent(aclrtStream stream, aclrtEvent event);
+        return aclrtStreamWaitEvent(stream, event);
     }
     return ::aclrtStreamWaitEventWithTimeout(stream, event, timeout);
 }

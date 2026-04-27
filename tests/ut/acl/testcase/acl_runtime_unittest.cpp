@@ -7725,21 +7725,6 @@ TEST_F(UTEST_ACL_Runtime, aclrtMallocHostCxxTest)
     EXPECT_EQ(aclrtMallocHost(&hostPtr, 1024, nullptr), ACL_SUCCESS);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtSynchronizeDeviceCxxTest)
-{
-    EXPECT_EQ(aclrtSynchronizeDevice(), ACL_SUCCESS);
-    EXPECT_EQ(aclrtSynchronizeDevice(-1), ACL_SUCCESS);
-    EXPECT_EQ(aclrtSynchronizeDevice(100), ACL_SUCCESS);
-
-    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceSynchronize())
-        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
-    EXPECT_EQ(aclrtSynchronizeDevice(), ACL_ERROR_RT_PARAM_INVALID);
-
-    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceSynchronizeWithTimeout(_))
-        .WillOnce(Return(ACL_ERROR_RT_STREAM_SYNC_TIMEOUT));
-    EXPECT_EQ(aclrtSynchronizeDevice(100), ACL_ERROR_RT_STREAM_SYNC_TIMEOUT);
-}
-
 TEST_F(UTEST_ACL_Runtime, aclrtSetOpExecuteTimeOutCxxTest)
 {
     EXPECT_EQ(aclrtSetOpExecuteTimeOut(1000), ACL_SUCCESS);
@@ -7762,6 +7747,21 @@ TEST_F(UTEST_ACL_Runtime, aclrtCreateStreamCxxTest)
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtStreamCreateWithConfig(_, _, _))
         .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
     EXPECT_EQ(aclrtCreateStream(&stream), ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtSynchronizeDeviceCxxTest)
+{
+    EXPECT_EQ(aclrtSynchronizeDevice(), ACL_SUCCESS);
+    EXPECT_EQ(aclrtSynchronizeDevice(-1), ACL_SUCCESS);
+    EXPECT_EQ(aclrtSynchronizeDevice(100), ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceSynchronize())
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    EXPECT_EQ(aclrtSynchronizeDevice(), ACL_ERROR_RT_PARAM_INVALID);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceSynchronizeWithTimeout(_))
+        .WillOnce(Return(ACL_ERROR_RT_STREAM_SYNC_TIMEOUT));
+    EXPECT_EQ(aclrtSynchronizeDevice(100), ACL_ERROR_RT_STREAM_SYNC_TIMEOUT);
 }
 
 TEST_F(UTEST_ACL_Runtime, aclrtSynchronizeStreamCxxTest)
