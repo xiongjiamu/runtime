@@ -81,7 +81,7 @@ rtError_t CondStreamActive(const Stream * const activeStream, Stream * const stm
     SaveTaskCommonInfo(tsk, dstStm, pos);
     ScopeGuard tskErrRecycle(errRecycle);
     error = StreamActiveTaskInit(tsk, activeStream);
-    ERROR_RETURN_MSG_INNER(error, "Active task init failed, stream_id=%d, pos=%u, retCode=%#x.",
+    ERROR_RETURN_MSG_INNER(error, "Active task init failed, stream_id=%d, pos=%u, retCode=%#x",
         streamId, pos, static_cast<uint32_t>(error));
     error = DavidSendTask(tsk, dstStm);
     ERROR_RETURN_MSG_INNER(error, "Active task submit task failed, stream_id=%d, pos=%u, retCode=%#x.",
