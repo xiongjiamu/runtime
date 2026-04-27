@@ -26,6 +26,10 @@
 
 namespace cce {
 namespace runtime {
+
+TIMESTAMP_EXTERN(MemWaitValueSqe_Total);
+TIMESTAMP_EXTERN(MemWaitValueSqe_InitFuncCallPara);
+TIMESTAMP_EXTERN(MemWaitValueSqe_LastSqeMemCopySync);
 namespace {
 constexpr uint8_t MEM_WAIT_SQE_INDEX_0 = 0U;
 constexpr uint8_t MEM_WAIT_SQE_INDEX_1 = 1U;
@@ -521,16 +525,20 @@ static void ConstructLastSqeForMemWaitValueTask(TaskInfo* taskInfo, rtStarsSqe_t
         RtStarsMemWaitValueLastInstrFcEx fcEx = {};
         funcCallSize = static_cast<uint64_t>(sizeof(RtStarsMemWaitValueLastInstrFcEx));
         ConstructMemWaitValueInstr2Ex(fcEx, fcPara);
+        TIMESTAMP_BEGIN(MemWaitValueSqe_LastSqeMemCopySync);
         ret = taskInfo->stream->Device_()->Driver_()->MemCopySync(memWaitValueTask->funcCallSvmMem2,
             memWaitValueTask->funCallMemSize2, &fcEx, funcCallSize,
             RT_MEMCPY_HOST_TO_DEVICE);
+        TIMESTAMP_END(MemWaitValueSqe_LastSqeMemCopySync);
     } else {
         RtStarsMemWaitValueLastInstrFc fc = {};
         funcCallSize = static_cast<uint64_t>(sizeof(RtStarsMemWaitValueLastInstrFc));
         ConstructMemWaitValueInstr2(fc, fcPara);
+        TIMESTAMP_BEGIN(MemWaitValueSqe_LastSqeMemCopySync);
         ret = taskInfo->stream->Device_()->Driver_()->MemCopySync(memWaitValueTask->funcCallSvmMem2,
             memWaitValueTask->funCallMemSize2, &fc, funcCallSize,
             RT_MEMCPY_HOST_TO_DEVICE);
+        TIMESTAMP_END(MemWaitValueSqe_LastSqeMemCopySync);
     }
     if (ret != RT_ERROR_NONE) {
         sqe.sqeHeader.type = RT_STARS_SQE_TYPE_INVALID;
@@ -631,12 +639,16 @@ static void InitFuncCallParaForMemWaitTask(TaskInfo* taskInfo, RtStarsMemWaitVal
 void ConstructSqeForMemWaitValueTask(TaskInfo* taskInfo, rtStarsSqe_t *const command)
 {
     RtStarsMemWaitValueInstrFcPara fcPara = {};
+    TIMESTAMP_BEGIN(MemWaitValueSqe_Total);
+    TIMESTAMP_BEGIN(MemWaitValueSqe_InitFuncCallPara);
     InitFuncCallParaForMemWaitTask(taskInfo, fcPara);
+    TIMESTAMP_END(MemWaitValueSqe_InitFuncCallPara);
 
     ConstructSqeForNopTask(taskInfo, &(command[MEM_WAIT_SQE_INDEX_0]));
     ConstructSecondSqeForMemWaitValueTask(taskInfo, &(command[MEM_WAIT_SQE_INDEX_1]));
     ConstructLastSqeForMemWaitValueTask(taskInfo, &(command[MEM_WAIT_SQE_INDEX_2]), fcPara);
     ConstructPhSqeForMemWaitValueTask(taskInfo, &(command[MEM_WAIT_SQE_INDEX_3]));
+    TIMESTAMP_END(MemWaitValueSqe_Total);
     return;
 }
 #endif
