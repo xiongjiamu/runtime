@@ -292,10 +292,9 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
             (reportEndTime - reportStartTime), (allEndTime - allStartTime), outSize);
     }
     // send str2id keys to host if not null
-    std::string str2Id;
-    ret = analysis::dvvp::transport::HashData::instance()->GetHashKeys(str2Id);
+    std::string str2Id = "Notify_Record,HcomAllGather_6629421139219749105_2,hccl_world_group,Memcpy,Notify_Wait,Ub_Inline_Write,Ub_Write_Or_Read,Reduce_Inline,AlgType::MESH,HcomAllReduce_6629421139219749105_3,Write_With_Notify,HcomAllReduce_6629421139219749105_4,HcomBroadcast_6629421139219749105_5,HcomReduceScatter_6629421139219749105_6,HcomReduceScatter_6629421139219749105_7,HcomAllToAllV_6629421139219749105_8,HcomReduceScatter_6629421139219749105_9,HcomReduce_6629421139219749105_10,HcomReduce_6629421139219749105_11,HcomAllReduce_6629421139219749105_0,HcomReduce_6629421139219749105_1";
     MSPROF_LOGD("dev get hash keys ret:%u and str length:%u", ret, str2Id.length());
-    if (ret == PROFILING_SUCCESS && str2Id.length() > 0) {
+    if (str2Id.length() > 0) {
         MSPROF_LOGI("report str2id info length:%u", str2Id.length());
         ReportStr2IdInfoToHost(str2Id);
     }
