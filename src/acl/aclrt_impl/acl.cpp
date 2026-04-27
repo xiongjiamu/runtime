@@ -973,7 +973,7 @@ aclError aclsysGetVersionStrImpl(char *pkgName, char *versionStr)
     }
 
     if (strcpy_s(versionStr, ACL_PKG_VERSION_MAX_SIZE, verInfo.c_str()) != EOK) {
-        ACL_LOG_ERROR("Copy string failed. Dest buffer size is [%d], source len is [%lu].",
+        ACL_LOG_ERROR("Copy string failed. Dest buffer size is [%d], source len is [%zu].",
                       ACL_PKG_VERSION_MAX_SIZE, verInfo.length());
         return ACL_ERROR_INTERNAL_ERROR;
     }
