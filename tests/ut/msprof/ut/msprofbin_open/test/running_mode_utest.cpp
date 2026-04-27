@@ -80,7 +80,7 @@ TEST_F(RUNNING_MODE_OPEN_UTEST, CheckNeccessaryParams)
     params->app = "123";
     EXPECT_EQ(PROFILING_FAILED, rMode.CheckNeccessaryParams());
     params->usedParams = {1, 2, 3};
-    rMode.neccessarySet_ = {1, 5 ,6};
+    rMode.necessarySet_ = {1, 5 ,6};
     EXPECT_EQ(PROFILING_FAILED, rMode.CheckNeccessaryParams());
     params->usedParams.clear();
     params->usedParams = {1, 5, 6, 0};

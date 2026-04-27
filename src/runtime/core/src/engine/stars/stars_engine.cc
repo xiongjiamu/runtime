@@ -1246,7 +1246,7 @@ rtError_t StarsEngine::SyncTask(Stream * const stm, const uint32_t taskId, const
             error, "Task Wait: error=%u.", error);
 
         IsSyncTaskFinish(stm, taskId);
-        // proccess logic cq report
+        // process logic cq report
         isFinished = (stm->isForceRecycle_ && (error == RT_ERROR_REPORT_TIMEOUT)) ? true : false;
         ProcReport(taskId, isStreamSync, cnt, logicReport, isFinished, logicCqId);
         COND_RETURN_WARN((stm->isForceRecycle_) && (error == RT_ERROR_REPORT_TIMEOUT) && (isFinished), RT_ERROR_NONE,
