@@ -143,14 +143,14 @@ rtFftsPlusMixAicAivCtx_t g_fftsMixCtxForTest = {};
 rtError_t FftsMemCopySyncFailStub(Driver *drv, void *dst, uint64_t destMax, const void *src, uint64_t size,
                                   rtMemcpyKind_t kind)
 {
-    ++g_fftsMemCopySyncCallCount;
+    g_fftsMemCopySyncCallCount;
     return RT_ERROR_INVALID_VALUE;
 }
 
 rtError_t FftsMemCopySyncMixCtxStub(Driver *drv, void *dst, uint64_t destMax, const void *src, uint64_t size,
                                     rtMemcpyKind_t kind)
 {
-    ++g_fftsMemCopySyncCallCount;
+    g_fftsMemCopySyncCallCount;
     *static_cast<rtFftsPlusMixAicAivCtx_t *>(dst) = g_fftsMixCtxForTest;
     return RT_ERROR_NONE;
 }
@@ -158,7 +158,7 @@ rtError_t FftsMemCopySyncMixCtxStub(Driver *drv, void *dst, uint64_t destMax, co
 rtError_t FftsMemCopySyncAicAivCtxStub(Driver *drv, void *dst, uint64_t destMax, const void *src, uint64_t size,
                                        rtMemcpyKind_t kind)
 {
-    ++g_fftsMemCopySyncCallCount;
+    g_fftsMemCopySyncCallCount;
     *static_cast<rtFftsPlusAicAivCtx_t *>(dst) = g_fftsAicAivCtxForTest;
     return RT_ERROR_NONE;
 }
@@ -372,10 +372,11 @@ TEST_F(TaskTest, GetTaskKernelName)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', 'd', '\0'};
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
     AicTaskInfo *aicTaskInfo = &task.u.aicTaskInfo;
     aicTaskInfo->kernel = kernel;
 
@@ -410,19 +411,20 @@ TEST_F(TaskTest, davinci_kernel_task_print_mixCtx)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', 'd', '\0'};
     MOCKER_CPP(&Runtime::GetProgram).stubs().will(returnValue(true));
     MOCKER_CPP(&Runtime::PutProgram).stubs().will(ignoreReturnValue());
 
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
     ((Runtime *)Runtime::Instance())->kernelTable_.Add(kernel);
     task.u.aicTaskInfo.kernel = kernel;
     kernel->SetMixType(MIX_AIC);
 
     InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
 
     task.u.aicTaskInfo.comm.args = (void *)0x1;
     task.u.aicTaskInfo.comm.argsSize = 256U;
@@ -464,7 +466,7 @@ TEST_F(TaskTest, davinci_mix_kernel_task_print)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
-    AicTaskInit(&task, Program::MACH_AI_CVMIX, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_MIX, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
     rtStreamDestroy(stream);
 }
@@ -514,7 +516,7 @@ TEST_F(TaskTest, davinci_kernel_aic_task_print)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
 
     uint32_t errorcode[3] = {10, 1, 0};
@@ -534,7 +536,7 @@ TEST_F(TaskTest, davinci_kernel_aic_task_print1)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
 
     uint32_t errorcode[3] = {10, 1, 0};
     SetResult(&task, (const uint32_t *)errorcode, 1);
@@ -553,29 +555,29 @@ TEST_F(TaskTest, davinci_kernel_task_print2)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
 
-    const uint32_t argsSize = sizeof(uint32_t) + sizeof(uint64_t) * 2;
+    const uint32_t argsSize = sizeof(uint32_t)  sizeof(uint64_t) * 2;
     char args[argsSize] = {};
     uintptr_t argsAddr = reinterpret_cast<uintptr_t>(args);
     uint32_t *fwkKernelType = reinterpret_cast<uint32_t *>(argsAddr);
     *fwkKernelType = 0;
 
     std::string opName = "test";
-    const uint64_t extendInfoLen = sizeof(int32_t) + sizeof(uint32_t) + sizeof(opName.length());
+    const uint64_t extendInfoLen = sizeof(int32_t)  sizeof(uint32_t)  sizeof(opName.length());
     char extendInfo[extendInfoLen] = {};
-    uint64_t *extInfoLen = reinterpret_cast<uint64_t *>(argsAddr + argsSize - sizeof(uint64_t) * 2);
+    uint64_t *extInfoLen = reinterpret_cast<uint64_t *>(argsAddr  argsSize - sizeof(uint64_t) * 2);
     *extInfoLen = extendInfoLen;
-    uint64_t *extInfoAddr = reinterpret_cast<uint64_t *>(argsAddr + argsSize - sizeof(uint64_t));
+    uint64_t *extInfoAddr = reinterpret_cast<uint64_t *>(argsAddr  argsSize - sizeof(uint64_t));
     *extInfoAddr = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(extendInfo));
 
     uintptr_t extendInfoAddr = reinterpret_cast<uintptr_t>(extendInfo);
     int32_t *infoType = reinterpret_cast<int32_t *>(extendInfoAddr);
     *infoType = 4;
-    uint32_t *infoLen = reinterpret_cast<uint32_t *>(extendInfoAddr + sizeof(int32_t));
+    uint32_t *infoLen = reinterpret_cast<uint32_t *>(extendInfoAddr  sizeof(int32_t));
     *infoLen = opName.length();
-    uintptr_t msgInfoAddr = extendInfoAddr + sizeof(int32_t) + sizeof(uint32_t);
+    uintptr_t msgInfoAddr = extendInfoAddr  sizeof(int32_t)  sizeof(uint32_t);
     memcpy(reinterpret_cast<void *>(msgInfoAddr), opName.c_str(), opName.length());
     SetArgs(&task, args, argsSize, NULL);
 
@@ -600,7 +602,7 @@ TEST_F(TaskTest, davinci_kernel_task_print3)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
     uint32_t errorcode[3] = {10, 1, 0};
     SetResult(&task, (const uint32_t *)errorcode, 1);
@@ -620,10 +622,10 @@ TEST_F(TaskTest, davinci_kernel_task_print4)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
 
-    const uint32_t argsSize = sizeof(uint32_t) + sizeof(uint64_t) * 2;
+    const uint32_t argsSize = sizeof(uint32_t)  sizeof(uint64_t) * 2;
     char args[argsSize] = {};
     uintptr_t argsAddr = reinterpret_cast<uintptr_t>(args);
     uint32_t *fwkKernelType = reinterpret_cast<uint32_t *>(argsAddr);
@@ -653,9 +655,9 @@ TEST_F(TaskTest, davinci_kernel_task_print5)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
 
-    const uint32_t argsSize = sizeof(uint32_t) + sizeof(uint64_t);
+    const uint32_t argsSize = sizeof(uint32_t)  sizeof(uint64_t);
     char args[argsSize] = {};
     SetArgs(&task, args, argsSize, NULL);
 
@@ -676,26 +678,26 @@ TEST_F(TaskTest, davinci_kernel_task_print6)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
 
-    const uint32_t argsSize = sizeof(uint32_t) * 3 + sizeof(uint64_t);
+    const uint32_t argsSize = sizeof(uint32_t) * 3  sizeof(uint64_t);
     char args[argsSize] = {};
     uintptr_t argsAddr = reinterpret_cast<uintptr_t>(args);
 
     int32_t shapeType = 1;
-    const uint64_t extendInfoLen = sizeof(int32_t) + sizeof(uint32_t) + sizeof(int32_t);
+    const uint64_t extendInfoLen = sizeof(int32_t)  sizeof(uint32_t)  sizeof(int32_t);
     char extendInfo[extendInfoLen] = {};
-    uint64_t *extInfoLen = reinterpret_cast<uint64_t *>(argsAddr + sizeof(uint32_t) * 2);
+    uint64_t *extInfoLen = reinterpret_cast<uint64_t *>(argsAddr  sizeof(uint32_t) * 2);
     *extInfoLen = extendInfoLen;
-    uint64_t *extInfoAddr = reinterpret_cast<uint64_t *>(argsAddr + sizeof(uint32_t) * 3);
+    uint64_t *extInfoAddr = reinterpret_cast<uint64_t *>(argsAddr  sizeof(uint32_t) * 3);
     *extInfoAddr = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(extendInfo));
 
     uintptr_t extendInfoAddr = reinterpret_cast<uintptr_t>(extendInfo);
     int32_t *infoType = reinterpret_cast<int32_t *>(extendInfoAddr);
     *infoType = 0;
-    uint32_t *infoLen = reinterpret_cast<uint32_t *>(extendInfoAddr + sizeof(int32_t));
+    uint32_t *infoLen = reinterpret_cast<uint32_t *>(extendInfoAddr  sizeof(int32_t));
     *infoLen = sizeof(int32_t);
-    uintptr_t msgInfoAddr = extendInfoAddr + sizeof(int32_t) + sizeof(uint32_t);
+    uintptr_t msgInfoAddr = extendInfoAddr  sizeof(int32_t)  sizeof(uint32_t);
     memcpy(reinterpret_cast<void *>(msgInfoAddr), &shapeType, sizeof(int32_t));
     SetArgs(&task, args, argsSize, NULL);
 
@@ -727,13 +729,14 @@ TEST_F(TaskTest, davinci_kernel_task_print7)
     Stream *stream = new Stream(device, 0);
 
     InitByStream(&task, stream);
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
 
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * kernel = new Kernel(&fun1, "f1", 1, program, 10);
+    Kernel * kernel = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
+    kernel->SetStub_(&fun1);
     kernel->SetMixType(0);
     AicTaskInfo *aicTaskInfo = &(task.u.aicTaskInfo);
     aicTaskInfo->kernel = kernel;
@@ -923,7 +926,7 @@ TEST_F(TaskTest, davinci_kernel_task_ref_module)
     {
         TaskInfo task = {};
         InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
-        AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+        AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
         TaskUnInitProc(&task);
     }
     rtStreamDestroy(stream);
@@ -1145,9 +1148,9 @@ TEST_F(TaskTest, stars_reduce_async_sqe)
 
     rtStarsSqe_t sqe;
     TaskInfo *pTask;
-    for (int iKind = (int)RT_MEMCPY_SDMA_AUTOMATIC_ADD; iKind < (int)RT_RECUDE_KIND_END; iKind++) {
-        for (int jType = 0; jType < (int)RT_DATA_TYPE_END; jType++) {
-            pTask = &(tasks[(iKind - (int)RT_MEMCPY_SDMA_AUTOMATIC_ADD) * (RT_DATA_TYPE_END) + jType]);
+    for (int iKind = (int)RT_MEMCPY_SDMA_AUTOMATIC_ADD; iKind < (int)RT_RECUDE_KIND_END; iKind) {
+        for (int jType = 0; jType < (int)RT_DATA_TYPE_END; jType) {
+            pTask = &(tasks[(iKind - (int)RT_MEMCPY_SDMA_AUTOMATIC_ADD) * (RT_DATA_TYPE_END)  jType]);
             InitByStream(pTask, rt_ut::UnwrapOrNull<Stream>(stream));
             MemcpyAsyncTaskInitV3(pTask, (rtRecudeKind_t)iKind, src, dst, count, 0, NULL);
             pTask->u.memcpyAsyncTaskInfo.copyDataType = (rtDataType_t)jType;
@@ -1441,7 +1444,7 @@ TEST_F(TaskTest, kernel_task_async_copy_wait)
     taskStream = rt_ut::UnwrapOrNull<Stream>(taskStreamHandle);
 
     InitByStream(&task, taskStream);
-    AicTaskInit(&task, 0, 1, 0, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0, nullptr);
     EXPECT_EQ(task.u.aicTaskInfo.comm.dim, 1U);
 
     Handle hdl;
@@ -1501,7 +1504,7 @@ TEST_F(TaskTest, kernel_task_no_complete)
     taskStream = rt_ut::UnwrapOrNull<Stream>(taskStreamHandle);
 
     InitByStream(&task, taskStream);
-    AicTaskInit(&task, 0, 1, 0, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0, nullptr);
     EXPECT_EQ(task.u.aicTaskInfo.comm.dim, 1U);
 
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::GetRunMode).stubs().will(returnValue((uint32_t)RT_RUN_MODE_ONLINE));
@@ -1518,7 +1521,7 @@ TEST_F(TaskTest, PreCheckTaskErr)
     Kernel *kernel = NULL;
     char funcName[KERNEL_INFO_ENTRY_SIZE] = {};
     char soName[KERNEL_INFO_ENTRY_SIZE] = {};
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', 'd', '\0'};
     MOCKER_CPP(&Runtime::GetProgram).stubs().will(returnValue(true));
@@ -1531,7 +1534,7 @@ TEST_F(TaskTest, PreCheckTaskErr)
     InitByStream(&davinciKernelTask, rt_ut::UnwrapOrNull<Stream>(stream));
     AicpuTaskInit(&davinciKernelTask, (uint16_t)1, (uint32_t)0);
     PreCheckTaskErr(&davinciKernelTask, devId);
-    AicTaskInit(&davinciKernelTask, Program::MACH_AI_VECTOR, (uint16_t)1, (uint32_t)0, nullptr);
+    AicTaskInit(&davinciKernelTask, RT_KERNEL_ATTR_TYPE_VECTOR, (uint16_t)1, (uint32_t)0, nullptr);
     PreCheckTaskErr(&davinciKernelTask, devId);
 }
 
@@ -1626,12 +1629,18 @@ TEST_F(TaskTest, ConstructSqe)
     rtInstance->SetBiuperfProfFlag(true);
     EXPECT_EQ(rtInstance->GetBiuperfProfFlag(), true);
 
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_VECTOR);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_VECTOR, 10);
+
     InitByStream(&task, stream_);
     EXPECT_NE(task.stream, nullptr);
-    AicTaskInit(&task, Program::MACH_AI_VECTOR, 1, 3, nullptr);
+    task.u.aicTaskInfo.kernel = kernel;
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, 3, nullptr);
 
     rtStarsSqe_t sqe = {};
     ToConstructSqe(&task, &sqe);
+    delete kernel;
 }
 
 TEST_F(TaskTest, AllocSqeDevBuf)
@@ -1648,7 +1657,7 @@ TEST_F(TaskTest, AllocSqeDevBuf)
     EXPECT_NE(task.stream, nullptr);
 
     task.isUpdateSinkSqe = true;
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr, true);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr, true);
     EXPECT_NE(task.u.aicTaskInfo.sqeDevBuf, nullptr);
 
     DavinciTaskUnInit(&task);
@@ -1660,10 +1669,11 @@ TEST_F(TaskTest, ConstructSqe_MACH_AI_MIX_KERNEL_01)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', 'd', '\0'};
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     TaskInfo task = {};
     rtError_t error;
@@ -1673,7 +1683,7 @@ TEST_F(TaskTest, ConstructSqe_MACH_AI_MIX_KERNEL_01)
     EXPECT_EQ(rtInstance->GetBiuperfProfFlag(), true);
     InitByStream(&task, stream_);
     EXPECT_NE(task.stream, nullptr);
-    AicTaskInit(&task, Program::MACH_AI_MIX_KERNEL, 1, 3, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 3, nullptr);
     AicTaskInfo *aicTaskInfo = &(task.u.aicTaskInfo);
     aicTaskInfo->kernel = kernel;
     aicTaskInfo->kernel->funcType_ = KERNEL_FUNCTION_TYPE_AIC;
@@ -1690,10 +1700,11 @@ TEST_F(TaskTest, ConstructSqe_MACH_AI_MIX_KERNEL_02)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', 'd', '\0'};
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
     TaskInfo task = {};
     rtError_t error;
     char *stub = "123";
@@ -1703,7 +1714,7 @@ TEST_F(TaskTest, ConstructSqe_MACH_AI_MIX_KERNEL_02)
     EXPECT_EQ(rtInstance->GetBiuperfProfFlag(), true);
     InitByStream(&task, stream_);
     EXPECT_NE(task.stream, nullptr);
-    AicTaskInit(&task, Program::MACH_AI_MIX_KERNEL, 1, 3, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 3, nullptr);
     AicTaskInfo *aicTaskInfo = &(task.u.aicTaskInfo);
     aicTaskInfo->kernel = kernel;
     aicTaskInfo->kernel->funcType_ = KERNEL_FUNCTION_TYPE_AIV;
@@ -1720,10 +1731,11 @@ TEST_F(TaskTest, ConstructSqe_MACH_AI_MIX_KERNEL_03)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', 'd', '\0'};
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
     TaskInfo task = {};
     rtError_t error;
     char *stub = "123";
@@ -1733,7 +1745,7 @@ TEST_F(TaskTest, ConstructSqe_MACH_AI_MIX_KERNEL_03)
     EXPECT_EQ(rtInstance->GetBiuperfProfFlag(), true);
     InitByStream(&task, stream_);
     EXPECT_NE(task.stream, nullptr);
-    AicTaskInit(&task, Program::MACH_AI_MIX_KERNEL, 1, 3, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 3, nullptr);
     AicTaskInfo *aicTaskInfo = &(task.u.aicTaskInfo);
     aicTaskInfo->kernel = kernel;
     aicTaskInfo->kernel->funcType_ = KERNEL_FUNCTION_TYPE_INVALID;
@@ -1754,9 +1766,17 @@ TEST_F(TaskTest, ConstructSqe_MACH_AI_MIX_KERNEL_04)
     EXPECT_EQ(rtInstance->GetBiuperfProfFlag(), true);
     InitByStream(&task, stream_);
     EXPECT_NE(task.stream, nullptr);
-    AicTaskInit(&task, Program::MACH_AI_CVMIX, 1, 3, nullptr);
+
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_MIX);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_MIX, 10);
+
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_MIX, 1, 3, nullptr);
+    task.u.aicTaskInfo.kernel = kernel;
+
     rtStarsSqe_t sqe = {};
     ToConstructSqe(&task, &sqe);
+    delete kernel;
 }
 
 TEST_F(TaskTest, ProfilerTraceExTask_ConstructSqe)
@@ -1802,7 +1822,7 @@ TEST_F(TaskTest, StarsCommonTask_ConstructSqe)
     stream->streamId_ = 100;
     TaskInfo dvppTask = {};
     InitByStream(&dvppTask, stream);
-    dvppTask.u.starsCommTask.errorTimes++;
+    dvppTask.u.starsCommTask.errorTimes;
     uint16_t errTimes = dvppTask.u.starsCommTask.errorTimes;
     EXPECT_EQ(errTimes, 1U);
 
@@ -2512,7 +2532,7 @@ TEST_F(TaskTest, SetSerialId)
     TaskInfo davinciKernelTask_ = {};
     InitByStream(&davinciKernelTask_, stream);
     davinciKernelTask_.id = 65533;
-    AicTaskInit(&davinciKernelTask_, 0, 1, 0, nullptr);
+    AicTaskInit(&davinciKernelTask_, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0, nullptr);
 
     device->GetTaskFactory()->SetSerialId(stream, &davinciKernelTask_);
     ((Runtime *)Runtime::Instance())->SetDisableThread(disableThread);
@@ -2526,12 +2546,12 @@ TEST_F(TaskTest, TransDavinciTaskToVectorCore)
     uint64_t addr2 = 0x100;
     uint64_t addr1 = 0x200;
     uint8_t mixType = 1;
-    uint32_t kernelType = 0;
-
-    TransDavinciTaskToVectorCore(0x1000, addr2, addr1, mixType, kernelType, true);
+    rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE;
+ 
+    TransDavinciTaskToVectorCore(0x1000, addr2, addr1, mixType, kernelAttrType, true);
     EXPECT_EQ(addr1, 0x100);
     EXPECT_EQ(mixType, 0);
-    EXPECT_EQ(kernelType, 2);
+    EXPECT_EQ(kernelAttrType, RT_KERNEL_ATTR_TYPE_VECTOR);
 }
 
 TEST_F(TaskTest, RemoteWaitTask)
@@ -2758,7 +2778,7 @@ TEST_F(TaskTest, PrintErrorInfoForFftsPlusTaskUnknownErrTypeWithContextDetail)
     rtFftsPlusTaskErrInfo_t info = {};
     info.contextId = 1U;
     info.threadId = 3U;
-    info.errType = ERROR_TYPE_BUTT + 1U;
+    info.errType = ERROR_TYPE_BUTT  1U;
     taskInfo.u.fftsPlusTask.errInfo->push_back(info);
 
     g_fftsMixCtxForTest = {};
@@ -2817,7 +2837,7 @@ TEST_F(TaskTest, PrintErrorInfoForFftsPlusTaskSkipsContextCopyWhenContextOutOfRa
     rtFftsPlusTaskErrInfo_t info = {};
     info.contextId = 1U;
     info.threadId = 4U;
-    info.errType = ERROR_TYPE_BUTT + 2U;
+    info.errType = ERROR_TYPE_BUTT  2U;
     taskInfo.u.fftsPlusTask.errInfo->push_back(info);
 
     g_fftsMemCopySyncCallCount = 0U;
@@ -2946,7 +2966,7 @@ TEST_F(TaskTest, davinci_kernel_task_abort)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
     uint32_t errorcode[3] = {10, 1, 0};
     SetResult(&task, (const uint32_t *)errorcode, 1);
@@ -3176,7 +3196,7 @@ TEST_F(TaskTest, WaitAsyncCopyCompleteForUpdateTask)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     InitByStream(&task, taskStream);
-    AicTaskInit(&task, 0, 1, 0, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0, nullptr);
     EXPECT_EQ(task.u.aicTaskInfo.comm.dim, 1U);
 
     Handle hdl;
