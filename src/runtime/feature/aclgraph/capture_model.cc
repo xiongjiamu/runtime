@@ -624,7 +624,7 @@ rtError_t CaptureModel::BindSqCq(void)
     Device * const dev = Context_()->Device_();
 
     COND_RETURN_ERROR_MSG_INNER((sqCqNum_ != streamNum), RT_ERROR_INVALID_VALUE,
-        "SQ/CQ numbers must be equal to stream numbers, sq num=%u, stream num=%u", sqCqNum_, streamNum);
+        "SQ/CQ numbers must be equal to stream numbers, sq num=%u, stream num=%u.", sqCqNum_, streamNum);
 
     if (switchInfo_ == nullptr) {
         switchInfo_ = new (std::nothrow) struct sq_switch_stream_info[sqCqNum_]();

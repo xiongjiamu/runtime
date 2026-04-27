@@ -48,7 +48,7 @@ rtError_t GetCaptureEventFromTask(const Device * const dev, uint32_t streamId, u
             "Get task failed, stream_id=%u, task_id=%u.", streamId, pos);
         COND_RETURN_ERROR_MSG_INNER(!((task->type == TS_TASK_TYPE_EVENT_RECORD) || (task->type == TS_TASK_TYPE_CAPTURE_RECORD)),
             RT_ERROR_STREAM_UNJOINED,
-            "The type of the task is not event record nor capture record, stream_id=%u, task_id=%u, task_type=%d (%s)",
+            "The type of the task is not event record nor capture record, stream_id=%u, task_id=%u, task_type=%d (%s).",
             streamId, pos, static_cast<int32_t>(task->type), task->typeName);
         if (task->type == TS_TASK_TYPE_EVENT_RECORD) {
             eventPtr = task->u.eventRecordTaskInfo.event;
