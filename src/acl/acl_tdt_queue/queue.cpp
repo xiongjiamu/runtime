@@ -308,7 +308,7 @@ aclError acltdtCopyBufRef(const acltdtBuf buf, acltdtBuf *newBuf)
     return ACL_SUCCESS;
 }
 
-acltdtQueueAttr* acltdtCreateQueueAttr()
+acltdtQueueAttr* acltdtCreateQueueAttr(void)
 {
     ACL_ADD_APPLY_TOTAL_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_QUEUE_ATTR);
     acltdtQueueAttr *const attr = new(std::nothrow) acltdtQueueAttr();
@@ -426,7 +426,7 @@ aclError acltdtGetQueueRouteParam(const acltdtQueueRoute *route,
     }
 }
 
-acltdtQueueRouteList* acltdtCreateQueueRouteList()
+acltdtQueueRouteList* acltdtCreateQueueRouteList(void)
 {
     ACL_ADD_APPLY_TOTAL_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_QUEUE_ROUTE_LIST);
     ACL_ADD_APPLY_SUCCESS_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_QUEUE_ROUTE_LIST);
@@ -475,7 +475,7 @@ size_t acltdtGetQueueRouteNum(const acltdtQueueRouteList *routeList)
     return routeList->routeList.size();
 }
 
-acltdtQueueRouteQueryInfo* acltdtCreateQueueRouteQueryInfo()
+acltdtQueueRouteQueryInfo* acltdtCreateQueueRouteQueryInfo(void)
 {
     ACL_ADD_APPLY_TOTAL_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_QUEUE_ROUTE_QUERY);
     acltdtQueueRouteQueryInfo *const info = new(std::nothrow) acltdtQueueRouteQueryInfo();
