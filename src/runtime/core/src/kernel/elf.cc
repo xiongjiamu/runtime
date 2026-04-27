@@ -161,7 +161,7 @@ std::unique_ptr<char_t[]> GetStringTableCopy(const char_t * const src, const uin
     stringTbl[size] = '\0';
     const errno_t ret = memcpy_s(stringTbl, size, src, size);
     if (ret != EOK) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call memcpy_s to copy string table, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d.",
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call memcpy_s to copy string table, dest=%p, dest_max=%lu, src=%p, count=%lu, retCode=%d.",
             stringTbl, size, src, size, ret);
         return nullptr;
     }
@@ -1578,7 +1578,7 @@ rtError_t GetBinaryMetaInfo(const rtElfData * const elfData, const uint16_t type
 
         const errno_t ret = memcpy_s(data[i], dataSize[i], metaInfo[i].first, metaInfo[i].second);
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, ELF_FAIL,
-            "Failed to call memcpy_s to copy metaInfo, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d.",
+            "Failed to call memcpy_s to copy metaInfo, dest=%p, dest_max=%zu, src=%p, count=%u, retCode=%d.",
             data[i], dataSize[i], metaInfo[i].first, metaInfo[i].second, ret);
 
         RT_LOG(RT_LOG_INFO, "Get meta info segment, type=%u, size=%zu", type, dataSize[i]);
