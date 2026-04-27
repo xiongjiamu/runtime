@@ -678,10 +678,10 @@ int32_t ErrorManager::ParseJsonFile(const std::string path) {
 /// @param [in] handle: json handle
 /// @return int 0(success) -1(fail)
 ///
-int32_t ErrorManager::ParseJsonFormatString(const void *const handle, uint32_t priority) {
+int32_t ErrorManager::ParseJsonFormatString(const void *const handle, int32_t priority) {
   GELOGD("Begin to parse json string");
   try {
-    const nlohmann::json *const json_file = PtrToPtr<void, nlohmann::json>(handle);
+    const nlohmann::json *const json_file = ge::PtrToPtr<void, nlohmann::json>(handle);
     if (json_file->find("error_info_list") == json_file->end()) {
       GELOGW("[Check][Config]The message of error_info_list is not found");
       return -1;
@@ -711,10 +711,10 @@ int32_t ErrorManager::ParseJsonFormatString(const void *const handle, uint32_t p
       } else {
         if (it->second.priority < error_info.priority) {
           it->second = error_info;
-          GELOGD("Update error_code %s success, current priority[%u] is greater than saved priority[%u]",
+          GELOGD("Update error_code %s success, current priority[%d] is greater than saved priority[%d]",
                  error_info.error_id.c_str(), priority, it->second.priority);
         } else {
-          GELOGD("No need update error_code %s, due to current priority[%u] is less and equal than saved priority[%u]",
+          GELOGD("No need update error_code %s, due to current priority[%d] is less and equal than saved priority[%d]",
                  error_info.error_id.c_str(), priority, it->second.priority);
         }
       }
@@ -1040,14 +1040,14 @@ namespace error_message {
 int32_t RegisterFormatErrorMessage(const char_t *error_msg, size_t error_msg_len) {
   nlohmann::json j;
   try {
-    j = nlohmann::json::parse(error_msg, error_msg + error_msg_len);
-  } catch (const nlohmann::json::parse_error& e) {
+    j = nlohmann::json::parse(std::string(error_msg, error_msg_len));
+  } catch (const nlohmann::json::parse_error&) {
     return -1;
   }
   GELOGI("RegisterFormatErrorMessage, try to register error message");
   // User registration error codes have high priority than those defined in the json file, 
   // set priority to 1 here.
-  return ErrorManager::GetInstance().ParseJsonFormatString(PtrToPtr<nlohmann::json, void>(&j), 1);
+  return ErrorManager::GetInstance().ParseJsonFormatString(ge::PtrToPtr<nlohmann::json, void>(&j), 1);
 }
 
 int32_t ReportInnerErrMsg(const char *file_name, const char *func, uint32_t line, const char *error_code,
