@@ -1101,14 +1101,15 @@ rtError_t Stream::StreamStop()
 {
     if (device_->GetDeviceStatus() == RT_ERROR_DEVICE_TASK_ABORT) {
         RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1018, "rtsStreamStop",
-            "The task on device " + std::to_string(device_->Id_()) + " is in abort state, stream_id=%d, sq_id=%u, cq_id=%u",
-            streamId_, sqId_, cqId_);
+            "The task on device " + std::to_string(device_->Id_()) + " is in abort state, stream_id="
+            + std::to_string(streamId_) + ", sq_id=" + std::to_string(sqId_) + ", cq_id=" + std::to_string(cqId_));
         return RT_ERROR_STREAM_ABORT;
     }
 
     if (GetAbortStatus() == RT_ERROR_STREAM_ABORT) {
         RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1018, "rtsStreamStop",
-            "The stream " + std::to_string(streamId_) + " is in abort state, sq_id=%u, cq_id=%u", sqId_, cqId_);
+            "The stream " + std::to_string(streamId_) + " is in abort state, sq_id="
+            + std::to_string(sqId_) + ", cq_id=" + std::to_string(cqId_));
         return RT_ERROR_STREAM_ABORT;
     }
 

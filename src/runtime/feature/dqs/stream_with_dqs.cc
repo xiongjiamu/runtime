@@ -92,7 +92,7 @@ static rtError_t InvokeCreateDqsCtrlSpace(const bool isInterChip, const int32_t 
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "ioctl failed, retCode=%#x", static_cast<uint32_t>(error));
 
     COND_RETURN_ERROR_MSG_INNER((res.cs_va == nullptr) || (res.status != 0U), RT_ERROR_DRV_IOCTRL,
-        "Ioctl failed, res.cs_va cannot be a NULL pointer and res.status must be 0, retCode=%#x",
+        "Ioctl failed, res.cs_va cannot be a NULL pointer and res.status must be 0, retCode=%#x.",
         static_cast<uint32_t>(RT_ERROR_DRV_IOCTRL));
 
     ctrlSpacePtr = res.cs_va;
