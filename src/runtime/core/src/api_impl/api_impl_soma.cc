@@ -94,8 +94,10 @@ rtError_t ApiImplSoma::MemPoolFreeAsync(void * const ptr, Stream * const stm)
     RT_LOG(RT_LOG_DEBUG, "Free memory ptr=%#" PRIx64 ", stream_id=%d.", RtPtrToValue(ptr), stm->Id_());
 
     if (SomaApi::InMemPoolRegion(ptr)) {
-        rtMemPool_t memPool = RtPtrToPtr<rtMemPool_t>(SomaApi::FindMemPoolByPtr(ptr));
-        COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_INVALID_VALUE, "Find mempool ptr == nullptr.");
+        std::shared_ptr<SegmentManager> poolHolder = SomaApi::FindMemPoolByPtr(ptr);
+        COND_RETURN_ERROR(poolHolder == nullptr, RT_ERROR_INVALID_VALUE, "Find mempool ptr == nullptr.");
+
+        rtMemPool_t memPool = RtPtrToPtr<rtMemPool_t>(poolHolder.get());
         uint64_t va = RtPtrToValue(ptr);
         rtError_t error = SomaApi::FreeToMemPool(ptr);
         COND_RETURN_ERROR(
@@ -176,7 +178,7 @@ rtError_t ApiImplSoma::SomaAicpuLaunchValidation(const rtKernelLaunchNames_t * c
     "[drv api] halMemFree does not exist");
     return RT_ERROR_NONE;
 }
- 
+
 rtError_t ApiImplSoma::SomaAicpuKernelLaunch(const char *kernelName, const uint64_t size, const uint64_t va,
  	const rtMemPool_t memPool, Stream * const stm, const int32_t opType, const int32_t subCmd)
 {   

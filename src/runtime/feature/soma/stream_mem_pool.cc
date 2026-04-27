@@ -514,6 +514,7 @@ rtError_t PoolRegistry::Init()
 PoolRegistry::~PoolRegistry()
 {
     RT_LOG(RT_LOG_EVENT, "SOMA PoolRegistry destructor.");
+    alive_.store(false);  // 让 deleter 跳过 SegmentFree
     std::lock_guard<std::mutex> lock(mutex_);
     if (poolAllocator_ != nullptr && globalSegment_ != nullptr) {
         DeleteManager(poolAllocator_);
@@ -531,7 +532,8 @@ void PoolRegistry::DeleteManager(SegmentManager*& manager)
     manager = nullptr;
 }
 
-rtError_t PoolRegistry::CreateMemPool(uint64_t size, uint64_t device, bool canDelete, SegmentManager* &memPool)
+rtError_t PoolRegistry::CreateMemPool(uint64_t size, uint64_t device, bool canDelete,
+                                       std::shared_ptr<SegmentManager>& memPool)
 {
     (void)PoolRegistry::Instance().Init();
     COND_RETURN_ERROR(poolAllocator_ == nullptr, RT_ERROR_MEM_POOL_NULL,
@@ -540,14 +542,41 @@ rtError_t PoolRegistry::CreateMemPool(uint64_t size, uint64_t device, bool canDe
     Segment *seg = nullptr;
     ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
     rtError_t error = poolAllocator_->SegmentAlloc(seg, static_cast<uint64_t>(size), INVALID_STREAM_ID, flag);
-    ERROR_RETURN(error, "CreateMemPool failed, no more virtual address for new mempool, size=" PRIx64 ".", size);
+    ERROR_RETURN(error, "CreateMemPool failed, no more virtual address for new mempool, size=%#" PRIx64 ".", size);
 
     Segment *memPoolSeg = SegmentManager::CreateSegment(seg->basePtr, seg->size, nullptr, nullptr);
-    memPool = CreateManager(memPoolSeg, device, canDelete);
-    COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_MEM_POOL_ALLOC,
-        "Failed to allocate New SegmentManager: Host out of memory.");
-    std::lock_guard<std::mutex> lock(mutex_);
-    (void)entries_.insert(memPool);
+    if (memPoolSeg == nullptr) {
+        (void)poolAllocator_->SegmentFree(seg->basePtr, true);
+        return RT_ERROR_MEM_POOL_ALLOC;
+    }
+
+    SegmentManager* rawPool = CreateManager(memPoolSeg, device, canDelete);
+    if (rawPool == nullptr) {
+        SegmentManager::DeleteSegment(memPoolSeg);
+        (void)poolAllocator_->SegmentFree(seg->basePtr, true);
+        return RT_ERROR_MEM_POOL_ALLOC;
+    }
+
+    // Custom deleter: host 对象销毁 + VA 归还绑定
+    PoolRegistry* registry = this;
+    auto deleter = [registry](SegmentManager* p) {
+        if (p == nullptr) return;
+        uint64_t base = p->PoolSegAddr();
+        delete p;
+        if (registry->alive_.load() && registry->poolAllocator_ != nullptr) {
+            (void)registry->poolAllocator_->SegmentFree(base, true);
+        }
+    };
+
+    std::shared_ptr<SegmentManager> owned(rawPool, deleter);
+
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        (void)entries_.insert(rawPool);
+        poolOwnership_.emplace(rawPool, owned);
+    }
+
+    memPool = owned;
     return RT_ERROR_NONE;
 }
 
@@ -566,25 +595,36 @@ rtError_t PoolRegistry::CheckRemoveMemPool(SegmentManager *memPool)
     return RT_ERROR_NONE;
 }
 
-rtError_t PoolRegistry::RemoveMemPool(SegmentManager* memPool)
+rtError_t PoolRegistry::RemoveMemPool(SegmentManager* memPool, std::shared_ptr<SegmentManager>& owned)
 {
+    COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_MEM_POOL_NULL, "Memory pool is nullptr.");
     COND_RETURN_ERROR(poolAllocator_ == nullptr, RT_ERROR_MEM_POOL_NULL,
         "PoolRegistry used before init, or poolAllocator init failed.");
-    
+
     {
         std::lock_guard<std::mutex> lock(mutex_);
+
+        auto ownIt = poolOwnership_.find(memPool);
+        COND_RETURN_ERROR(ownIt == poolOwnership_.end(), RT_ERROR_POOL_PTR_NOTFOUND,
+            "Failed to remove memPool, memPoolId=%#" PRIx64 ".", memPool->MemPoolId());
+        COND_RETURN_ERROR(!ownIt->second->CanDelete(), RT_ERROR_POOL_OP_INVALID,
+            "Failed to destroy not deletable memPool(Id=%#" PRIx64 ").", memPool->MemPoolId());
+
         (void)entries_.erase(memPool);
+        owned = std::move(ownIt->second);
+        poolOwnership_.erase(ownIt);
     }
-    auto base = memPool->PoolSegAddr();
-    delete memPool;
-    poolAllocator_->SegmentFree(base, true);
+
     return RT_ERROR_NONE;
 }
 
-bool PoolRegistry::QueryMemPool(SegmentManager *p)
+std::shared_ptr<SegmentManager> PoolRegistry::QueryMemPool(SegmentManager *p)
 {
+    if (p == nullptr) return nullptr;
     std::lock_guard<std::mutex> lock(mutex_);
-    return entries_.find(p) != entries_.end();
+    auto it = poolOwnership_.find(p);
+    if (it == poolOwnership_.end()) return nullptr;
+    return it->second;
 }
 
 bool PoolRegistry::InMemPoolRegion(uint64_t ptr)
@@ -596,35 +636,38 @@ bool PoolRegistry::InMemPoolRegion(uint64_t ptr)
     return ptr >= poolAllocator_->PoolSegAddr() && ptr < poolAllocator_->PoolSegAddr() + poolAllocator_->PoolSize();
 }
 
-SegmentManager *PoolRegistry::FindMemPoolByPtr(uint64_t ptr)
+std::shared_ptr<SegmentManager> PoolRegistry::FindMemPoolByPtr(uint64_t ptr)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    COND_RETURN_DEBUG(entries_.empty(), nullptr, "No memory pools created.");
- 
+    if (entries_.empty()) return nullptr;
+
     auto it = std::lower_bound(entries_.begin(), entries_.end(), ptr,
         [](const SegmentManager *memPool, const uint64_t p) {
             return memPool->PoolSegAddr() + memPool->PoolSize() <= p;
         });
-    COND_RETURN_DEBUG((it == entries_.end() || ptr < (*it)->PoolSegAddr()), nullptr,
-        "Pointer %#" PRIx64 " not found in any memory pool range.", ptr);
- 
-    return *it;
+    if (it == entries_.end() || ptr < (*it)->PoolSegAddr()) {
+        return nullptr;
+    }
+
+    auto ownIt = poolOwnership_.find(*it);
+    if (ownIt == poolOwnership_.end()) {
+        RT_LOG(RT_LOG_WARNING, "entries_/poolOwnership_ inconsistency for pool %p", *it);
+        return nullptr;
+    }
+    return ownIt->second;
 }
 
-std::unordered_set<SegmentManager *> PoolRegistry::EnumerateMemPools(bool includeGraphPool)
+std::unordered_set<std::shared_ptr<SegmentManager>> PoolRegistry::EnumerateMemPools(bool includeGraphPool)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (includeGraphPool) {
-        return std::unordered_set<SegmentManager *>(entries_.begin(), entries_.end());
-    } else {
-        std::unordered_set<SegmentManager *> ret;
-        for (auto memPool : entries_) {
-            if (memPool->GraphId() == MODEL_ID_INVALID) {
-                ret.insert(memPool);
-            }
+    std::unordered_set<std::shared_ptr<SegmentManager>> ret;
+    ret.reserve(poolOwnership_.size());
+    for (auto& [rawPtr, sharedPtr] : poolOwnership_) {
+        if (includeGraphPool || rawPtr->GraphId() == MODEL_ID_INVALID) {
+            ret.insert(sharedPtr);
         }
-        return ret;
     }
+    return ret;
 }
 
 std::unordered_map<std::pair<int32_t, int32_t>, uint64_t, PairHash> PoolRegistry::GetSequenceMap() const {
