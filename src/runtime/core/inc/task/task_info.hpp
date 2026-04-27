@@ -249,9 +249,6 @@ void AicpuTaskInit(TaskInfo *taskInfo, const uint16_t dimNum, const uint32_t fla
 void AicTaskInit(TaskInfo *taskInfo, const rtKernelAttrType kernelAttrType,
                  const uint16_t dimNum, const uint32_t flag,
                  const TaskCfg * const taskcfg, const bool isNeedAllocSqeDevBuf = false);
-void AicTaskInitV2(TaskInfo *taskInfo, const rtKernelAttrType kernelAttrType,
-    const uint16_t dimNum, const uint32_t flag,
-    const LaunchTaskCfgInfo_t * const launchTaskCfg);
 rtError_t CheckMixKernelValid(const uint8_t mixType, const uint64_t func2);
 
 rtError_t DavinciMultipleTaskInit(TaskInfo* taskInfo, const void *const multipleTaskInfo, const uint32_t flag);
