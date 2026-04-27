@@ -13,7 +13,7 @@
 #ifdef __cplusplus
 #if    __cplusplus
 extern "C" {
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
 #endif
 
 #define MMPA_PTHEAD_SECOND_TO_MSEC                     1000
@@ -977,6 +977,6 @@ INT32 mmCreateTaskWithThreadAttr(mmThread *threadHandle, const mmUserBlock_t *fu
 #ifdef __cplusplus
 #if __cplusplus
 }
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 

@@ -13,8 +13,8 @@
 #ifdef __cplusplus
 #if    __cplusplus
 extern "C" {
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 
 /*
  * 描述:创建一个消息队列用于进程间通信
@@ -85,6 +85,6 @@ INT32 mmMsgClose(mmMsgid msqid)
 #ifdef __cplusplus
 #if __cplusplus
 }
-#endif /* __cpluscplus */
-#endif /* __cpluscplus */
+#endif /* __cplusplus */
+#endif /* __cplusplus */
 

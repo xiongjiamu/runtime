@@ -620,7 +620,7 @@ rtError_t DeviceErrorProc::GetTschCapability(const void *devMem) const
     NULL_PTR_RETURN(capa, RT_ERROR_MEMORY_ALLOCATION);
     const int ret = memcpy_s(capa, capaLen, tschCapa->capability, capaLen);
     COND_PROC_RETURN_ERROR(ret != EOK, RT_ERROR_SEC_HANDLE, DELETE_A(capa),
-        "memcpy_s faild, ret=%d, len=%u", ret, capaLen);
+        "memcpy_s failed, ret=%d, len=%u", ret, capaLen);
     device_->InitTschCapability(capa, capaLen, tschCapa->header.depth);
     device_->SetSupportFlipVersionSwitch();
     Runtime::Instance()->SetTilingkeyFlag(
