@@ -15,26 +15,26 @@
 #include "acl/acl_base.h"
 
 namespace acl {
-    struct AdumpDumpConfigInfo {
-        const char *dumpConfigPath;
-        const char *dumpConfigData;
-        size_t dumpConfigSize;
-    };
+struct AdumpDumpConfigInfo {
+    const char* dumpConfigPath;
+    const char* dumpConfigData;
+    size_t dumpConfigSize;
+};
 
-    typedef int32_t (*AdumpSetDumpConfigFunc)(const AdumpDumpConfigInfo &configInfo);
-    typedef int32_t (*AdumpUnSetDumpFunc)();
-    typedef int (*AdxDataDumpServerInitFunc)();
-    typedef int (*AdxDataDumpServerUnInitFunc)();
+typedef int32_t (*AdumpSetDumpConfigFunc)(const AdumpDumpConfigInfo& configInfo);
+typedef int32_t (*AdumpUnSetDumpFunc)();
+typedef int (*AdxDataDumpServerInitFunc)();
+typedef int (*AdxDataDumpServerUnInitFunc)();
 
-    struct AdumpCallbacks {
-        AdumpSetDumpConfigFunc setDumpConfig;
-        AdumpUnSetDumpFunc unsetDump;
-        AdxDataDumpServerInitFunc serverInit;
-        AdxDataDumpServerUnInitFunc serverUnInit;
-    };
+struct AdumpCallbacks {
+    AdumpSetDumpConfigFunc setDumpConfig;
+    AdumpUnSetDumpFunc unsetDump;
+    AdxDataDumpServerInitFunc serverInit;
+    AdxDataDumpServerUnInitFunc serverUnInit;
+};
 
-    ACL_FUNC_VISIBILITY void SetAdumpCallbacks(const AdumpCallbacks &callbacks);
-    const AdumpCallbacks &GetAdumpCallbacks();
-}
+ACL_FUNC_VISIBILITY void SetAdumpCallbacks(const AdumpCallbacks& callbacks);
+const AdumpCallbacks& GetAdumpCallbacks();
+} // namespace acl
 
 #endif // ACL_RT_IMPL_TOOLCHAIN_DUMP_SHIM_H

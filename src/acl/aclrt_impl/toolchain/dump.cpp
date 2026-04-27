@@ -44,12 +44,12 @@ namespace acl {
     {
         ACL_LOG_INFO("start to execute HandleDumpCommand.");
 
-        const auto &funcs = acl::GetAdumpCallbacks();
+        const auto& funcs = acl::GetAdumpCallbacks();
         if (funcs.serverInit == nullptr) {
- 	        ACL_LOG_INNER_ERROR("[Check][DumpCallback]Adump server init callback is not registered.");
- 	        return ACL_ERROR_INTERNAL_ERROR;
- 	    }
- 	    int32_t adxRet = funcs.serverInit();
+            ACL_LOG_INNER_ERROR("[Check][DumpCallback]Adump server init callback is not registered.");
+            return ACL_ERROR_INTERNAL_ERROR;
+        }
+        int32_t adxRet = funcs.serverInit();
         if (adxRet != ADX_ERROR_NONE) {
             ACL_LOG_INNER_ERROR("[AdxDataDumpServer][Init]dump server run failed, adx errorCode = %d", adxRet);
             return ACL_ERROR_INTERNAL_ERROR;
@@ -62,10 +62,10 @@ namespace acl {
         configInfo.dumpConfigData = configStr;
         configInfo.dumpConfigSize = size;
         if (funcs.setDumpConfig == nullptr) {
- 	        ACL_LOG_INNER_ERROR("[Check][DumpCallback]Adump set dump config callback is not registered.");
- 	        return ACL_ERROR_INTERNAL_ERROR;
- 	    }
- 	    adxRet = funcs.setDumpConfig(configInfo);
+            ACL_LOG_INNER_ERROR("[Check][DumpCallback]Adump set dump config callback is not registered.");
+            return ACL_ERROR_INTERNAL_ERROR;
+        }
+        adxRet = funcs.setDumpConfig(configInfo);
         if (adxRet != ADX_ERROR_NONE) {
             auto ret =
                 (adxRet == Adx::ADUMP_INPUT_FAILED) ? ACL_ERROR_INVALID_DUMP_CONFIG : ACL_ERROR_INTERNAL_ERROR;
@@ -121,12 +121,12 @@ aclError aclmdlInitDumpImpl()
         return ACL_ERROR_REPEAT_INITIALIZE;
     }
 
-    const auto &funcs = acl::GetAdumpCallbacks();
+    const auto& funcs = acl::GetAdumpCallbacks();
     if (funcs.serverInit == nullptr) {
- 	    ACL_LOG_INNER_ERROR("[Check][DumpCallback]Adump server init callback is not registered.");
- 	    return ACL_ERROR_INTERNAL_ERROR;
- 	}
- 	const int32_t adxRet = funcs.serverInit();
+        ACL_LOG_INNER_ERROR("[Check][DumpCallback]Adump server init callback is not registered.");
+        return ACL_ERROR_INTERNAL_ERROR;
+    }
+    const int32_t adxRet = funcs.serverInit();
     if (adxRet != ADX_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("[AdxDataDumpServer][Init]dump server run failed, adx errorCode = %d", adxRet);
         return ACL_ERROR_INTERNAL_ERROR;
@@ -171,11 +171,11 @@ aclError aclmdlSetDumpImpl(const char *dumpCfgPath)
     // base dump
     if (!configStr.empty()) {
         ACL_LOG_INFO("Start to set dump.");
-        const auto &funcs = acl::GetAdumpCallbacks();
+        const auto& funcs = acl::GetAdumpCallbacks();
         if (funcs.setDumpConfig == nullptr) {
- 	        ACL_LOG_INNER_ERROR("[Check][DumpCallback]Adump set dump config callback is not registered.");
- 	        return ACL_ERROR_INTERNAL_ERROR;
- 	    }
+            ACL_LOG_INNER_ERROR("[Check][DumpCallback]Adump set dump config callback is not registered.");
+            return ACL_ERROR_INTERNAL_ERROR;
+        }
         acl::AdumpDumpConfigInfo configInfo;
         configInfo.dumpConfigPath = dumpCfgPath;
         configInfo.dumpConfigData = configStr.c_str();
@@ -215,12 +215,12 @@ aclError aclmdlFinalizeDumpImpl()
     }
 
     // close adump opened
-    const auto &funcs = acl::GetAdumpCallbacks();
+    const auto& funcs = acl::GetAdumpCallbacks();
     if (funcs.unsetDump == nullptr) {
- 	    ACL_LOG_INNER_ERROR("[Check][DumpCallback]Adump unset dump callback is not registered.");
- 	    return ACL_ERROR_INTERNAL_ERROR;
- 	}
- 	int32_t adxRet = funcs.unsetDump();
+        ACL_LOG_INNER_ERROR("[Check][DumpCallback]Adump unset dump callback is not registered.");
+        return ACL_ERROR_INTERNAL_ERROR;
+    }
+    int32_t adxRet = funcs.unsetDump();
     if (adxRet != ADX_ERROR_NONE) {
         ACL_LOG_INNER_ERROR("[Set][Dump]set dump off failed, adx errorCode = %d", adxRet);
         return ACL_ERROR_INTERNAL_ERROR;
@@ -228,10 +228,10 @@ aclError aclmdlFinalizeDumpImpl()
 
     // close dump server
     if (funcs.serverUnInit == nullptr) {
- 	    ACL_LOG_INNER_ERROR("[Check][DumpCallback]Adump server uninit callback is not registered.");
- 	    return ACL_ERROR_INTERNAL_ERROR;
- 	}
- 	adxRet = funcs.serverUnInit();
+        ACL_LOG_INNER_ERROR("[Check][DumpCallback]Adump server uninit callback is not registered.");
+        return ACL_ERROR_INTERNAL_ERROR;
+    }
+    adxRet = funcs.serverUnInit();
     if (adxRet != ADX_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("[AdxDataDumpServer][UnInit]generate dump file failed in disk, adx errorCode = %d", adxRet);
         return ACL_ERROR_INTERNAL_ERROR;

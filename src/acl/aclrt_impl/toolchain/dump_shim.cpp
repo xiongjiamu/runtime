@@ -12,14 +12,13 @@
 #include "common/log_inner.h"
 
 namespace acl {
-    static AdumpCallbacks g_adumpCallbacks = {nullptr, nullptr, nullptr, nullptr};
+static AdumpCallbacks g_adumpCallbacks = {nullptr, nullptr, nullptr, nullptr};
 
-    void SetAdumpCallbacks(const AdumpCallbacks &callbacks) {
-        g_adumpCallbacks = callbacks;
-        ACL_LOG_INFO("Adump callbacks registered.");
-    }
-
-    const AdumpCallbacks &GetAdumpCallbacks() {
-        return g_adumpCallbacks;
-    }
+void SetAdumpCallbacks(const AdumpCallbacks& callbacks)
+{
+    g_adumpCallbacks = callbacks;
+    ACL_LOG_INFO("Adump callbacks registered.");
 }
+
+const AdumpCallbacks& GetAdumpCallbacks() { return g_adumpCallbacks; }
+} // namespace acl
