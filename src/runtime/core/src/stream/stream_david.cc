@@ -830,9 +830,10 @@ rtError_t DavidStream::DavidUpdatePublicQueue()
 rtError_t DavidStream::CreateStreamTaskRes(void)
 {
     taskResMang_ = new (std::nothrow) TaskResManageDavid();
-    COND_RETURN_AND_MSG_OUTER(taskResMang_ == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013,
-        std::to_string(sizeof(TaskResManageDavid)));
-
+    if (taskResMang_ == nullptr) {
+        RT_LOG(RT_LOG_WARNING, "new TaskResManage fail.");
+        return RT_ERROR_MEMORY_ALLOCATION;
+    }
     const bool flag = taskResMang_->CreateTaskRes(this);
     if (!flag) {
         RT_LOG(RT_LOG_WARNING, "CreateTaskRes fail, stream_id=%d, flags=0x%x.", streamId_, flags_);
