@@ -106,7 +106,8 @@ HANDLE_GET = '\n'                       \
              '\n'   \
              '\n'   \
              'void *GetSoHandleAclRt() {\n' \
-             '  static void *dl_handle = dlopen("libruntime.so", RTLD_NOW | RTLD_GLOBAL);\n'  \
+             '  static void *dl_handle = dlopen(GetSoPath((void *)GetSoHandleAclRt, \
+"libruntime.so").c_str(), RTLD_NOW | RTLD_GLOBAL);\n'  \
              '  if (!dl_handle) {\n'    \
              '      printf("Falied to dlopen libruntime.so, please check your install environment.\\n");\n'    \
              '      _exit(-1);\n'   \
