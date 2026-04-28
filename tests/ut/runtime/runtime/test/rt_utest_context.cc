@@ -55,6 +55,7 @@
 #include "memcpy_c.hpp"
 #include "barrier_task.h"
 #include "stream_task.h"
+#include "davinci_multiple_task.h"
 #include "data/elf.h"
 
 using namespace testing;

@@ -42,6 +42,7 @@
 #include "model.hpp"
 #include "stub_task.hpp"
 #include "model_execute_task.h"
+#include "davinci_multiple_task.h"
 
 using namespace testing;
 using namespace cce::runtime;
