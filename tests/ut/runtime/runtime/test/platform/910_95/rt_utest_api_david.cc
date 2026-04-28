@@ -10603,6 +10603,7 @@ TEST_F(ApiDavidTest, SetTagOnStream_SubmitTaskPostProcFail)
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
 
+    MOCKER_CPP_VIRTUAL(device_, &Device::IsSupportFeature).stubs().will(returnValue(false));
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
