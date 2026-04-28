@@ -185,7 +185,7 @@ rtError_t GetDevMsgTaskInit(TaskInfo* taskInfo, const void * const devMemAddr,
             RtPtrToValue<void *>(getDevMsgTask->devMem),
             &(getDevMsgTask->offset));
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-            "MemAddressTranslate address error=%#x,msg type=%d,msgBuffer length=%u",
+            "MemAddressTranslate address error=%#x, msg type=%d, msgBuffer length=%u.",
             error, messageType, getDevMsgTask->msgBufferLen);
     }
 
