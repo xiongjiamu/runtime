@@ -17,6 +17,7 @@ namespace runtime {
 void ConstructSqeForDavinciMultipleTask(TaskInfo * const taskInfo, rtStarsSqe_t *const command);
 void DavinciMultipleTaskUnInit(TaskInfo* taskInfo);
 rtError_t WaitAsyncCopyCompleteForDavinciMultipleTask(TaskInfo *taskInfo);
+rtError_t DavinciMultipleTaskInit(TaskInfo* taskInfo, const void *const multipleTaskInfo, const uint32_t flag);
 }  // namespace runtime
 }  // namespace cce
 #endif  // RUNTIME_DAVINCI_MULTIPLE_TASK_H

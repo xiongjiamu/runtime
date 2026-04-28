@@ -27,6 +27,7 @@
 #include "cond_op_stream_task.h"
 #include "cond_op_label_task.h"
 #include "kernel.hpp"
+#include "davinci_multiple_task.h"
 #include <thread>
 #include <chrono>
 #include <vector>
@@ -57,6 +58,7 @@
 #include "task_info_v100.h"
 #include "event_task.h"
 #include "notify_task.h"
+#include "davinci_multiple_task.h"
 #include "api_impl.hpp"
 #include "stream.hpp"
 #include "stream_sqcq_manage.hpp"

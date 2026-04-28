@@ -8,14 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "runtime.hpp"
-#include "event_david.hpp"
-#include "task_manager.h"
-#include "device.hpp"
 #include "stars_david.hpp"
-#include "stars.hpp"
-#include "task_info.h"
-#include "error_code.h"
 
 namespace cce {
 namespace runtime {
