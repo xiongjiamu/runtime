@@ -14,7 +14,7 @@
 #include "errno/error_code.h"
 #include "msprof_dlog.h"
 #include "ascend_hal.h"
-#include "config/open/config_manager.h"
+#include "config/config_manager.h"
 #include "validation/param_validation.h"
 #include "utils.h"
 
