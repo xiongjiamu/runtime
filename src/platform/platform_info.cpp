@@ -211,6 +211,22 @@ uint32_t PlatformInfoManager::LoadConfigFile(std::string real_path) {
   return PLATFORM_SUCCESS;
 }
 
+uint32_t PlatformInfoManager::EnsureSocVersionLoaded(const std::string &soc_version) {
+  if (soc_version.empty()) {
+    return PLATFORM_FAILED;
+  }
+  if (loaded_ini_files_.count(soc_version) > 0) {
+    return PLATFORM_SUCCESS;
+  }
+  std::string ini_file_path = cfg_file_real_path_ + "/" + soc_version + ".ini";
+  if (LoadIniFile(ini_file_path) != PLATFORM_SUCCESS) {
+    PF_LOGE("Failed to load ini file[%s].", ini_file_path.c_str());
+    return PLATFORM_FAILED;
+  }
+  loaded_ini_files_.insert(soc_version);
+  return PLATFORM_SUCCESS;
+}
+
 void PlatformInfoManager::ParseVersion(std::map<std::string, std::string> &version_map, std::string &soc_version,
                                        PlatformInfo &platform_info_temp) {
   std::map<std::string, std::string>::const_iterator soc = version_map.find(STR_SOC_VERSION);
@@ -932,17 +948,12 @@ __attribute__((visibility("default"))) uint32_t PlatformInfoManager::InitializeP
   if (init_flag_) {
     return PLATFORM_SUCCESS;
   }
-  std::string cfg_file_real_path = fe::GetConfigFilePath<PlatformInfoManager>();
-  if (cfg_file_real_path.empty()) {
-    PF_LOGE("File path[%s] is not valid.", cfg_file_real_path.c_str());
+  cfg_file_real_path_ = fe::GetConfigFilePath<PlatformInfoManager>();
+  if (cfg_file_real_path_.empty()) {
+    PF_LOGE("File path[%s] is not valid.", cfg_file_real_path_.c_str());
     return PLATFORM_FAILED;
   }
 
-  uint32_t ret = LoadConfigFile(cfg_file_real_path);
-  if (ret != PLATFORM_SUCCESS) {
-    PF_LOGE("Failed to load configuration file, path: %s.", cfg_file_real_path.c_str());
-    return PLATFORM_FAILED;
-  }
   if (!opti_compilation_infos_.Init()) {
     PF_LOGE("Failed to initialize optional information.");
     return PLATFORM_FAILED;
@@ -962,8 +973,15 @@ __attribute__((visibility("default"))) uint32_t PlatformInfoManager::GetPlatform
   std::lock_guard<std::mutex> lock_guard(pc_lock_);
   auto iter = platform_info_map_.find(realSocVersion);
   if (iter == platform_info_map_.end()) {
-    PF_LOGE("Cannot find platform_info by SoCVersion %s.", realSocVersion.c_str());
-    return PLATFORM_FAILED;
+    if (EnsureSocVersionLoaded(realSocVersion) != PLATFORM_SUCCESS) {
+      PF_LOGE("Cannot find platform_info by SoCVersion %s.", realSocVersion.c_str());
+      return PLATFORM_FAILED;
+    }
+    iter = platform_info_map_.find(realSocVersion);
+    if (iter == platform_info_map_.end()) {
+      PF_LOGE("Cannot find platform_info by SoCVersion %s.", realSocVersion.c_str());
+      return PLATFORM_FAILED;
+    }
   }
   platform_info = iter->second;
   opti_compilation_info = opti_compilation_info_;
@@ -979,8 +997,15 @@ __attribute__((visibility("default"))) uint32_t PlatformInfoManager::GetPlatform
   }
   auto iter = platform_info_map_.find(opti_compilation_info_.soc_version);
   if (iter == platform_info_map_.end()) {
-    PF_LOGE("Cannot find platform_info by SoCVersion %s.", opti_compilation_info_.soc_version.c_str());
-    return PLATFORM_FAILED;
+    if (EnsureSocVersionLoaded(opti_compilation_info_.soc_version) != PLATFORM_SUCCESS) {
+      PF_LOGE("Cannot find platform_info by SoCVersion %s.", opti_compilation_info_.soc_version.c_str());
+      return PLATFORM_FAILED;
+    }
+    iter = platform_info_map_.find(opti_compilation_info_.soc_version);
+    if (iter == platform_info_map_.end()) {
+      PF_LOGE("Cannot find platform_info by SoCVersion %s.", opti_compilation_info_.soc_version.c_str());
+      return PLATFORM_FAILED;
+    }
   }
   platform_info = iter->second;
   opti_compilation_info = opti_compilation_info_;
@@ -1005,8 +1030,15 @@ __attribute__((visibility("default"))) uint32_t PlatformInfoManager::GetPlatform
   std::lock_guard<std::mutex> lock_guard(pc_lock_);
   auto iter = platform_infos_map_.find(realSocVersion);
   if (iter == platform_infos_map_.end()) {
-    PF_LOGE("Cannot find platform_info by SoCVersion %s.", realSocVersion.c_str());
-    return PLATFORM_FAILED;
+    if (EnsureSocVersionLoaded(realSocVersion) != PLATFORM_SUCCESS) {
+      PF_LOGE("Cannot find platform_info by SoCVersion %s.", realSocVersion.c_str());
+      return PLATFORM_FAILED;
+    }
+    iter = platform_infos_map_.find(realSocVersion);
+    if (iter == platform_infos_map_.end()) {
+      PF_LOGE("Cannot find platform_info by SoCVersion %s.", realSocVersion.c_str());
+      return PLATFORM_FAILED;
+    }
   }
   platform_info = iter->second;
   opti_compilation_info = opti_compilation_infos_;
@@ -1017,14 +1049,22 @@ __attribute__((visibility("default"))) uint32_t PlatformInfoManager::GetPlatform
 __attribute__((visibility("default"))) uint32_t PlatformInfoManager::GetPlatformInfoWithOutSocVersion(
     PlatFormInfos &platform_info, OptionalInfos &opti_compilation_info) {
   std::lock_guard<std::mutex> lock_guard(pc_lock_);
-  if (opti_compilation_infos_.GetSocVersion().empty()) {
+  std::string real_soc = opti_compilation_infos_.GetSocVersion();
+  if (real_soc.empty()) {
     PF_LOGW("Cannot find platform_info.");
     return PLATFORM_FAILED;
   }
-  auto iter = platform_infos_map_.find(opti_compilation_infos_.GetSocVersion());
+  auto iter = platform_infos_map_.find(real_soc);
   if (iter == platform_infos_map_.end()) {
-    PF_LOGE("Cannot find platform_info by SoCVersion %s.", opti_compilation_infos_.GetSocVersion().c_str());
-    return PLATFORM_FAILED;
+    if (EnsureSocVersionLoaded(real_soc) != PLATFORM_SUCCESS) {
+      PF_LOGE("Cannot find platform_info by SoCVersion %s.", real_soc.c_str());
+      return PLATFORM_FAILED;
+    }
+    iter = platform_infos_map_.find(real_soc));
+    if (iter == platform_infos_map_.end()) {
+      PF_LOGE("Cannot find platform_info by SoCVersion %s.", real_soc.c_str());
+      return PLATFORM_FAILED;
+    }
   }
   platform_info = iter->second;
   if (!platform_info.GetFixPipeDtypeMap().empty()) {
@@ -1037,17 +1077,24 @@ __attribute__((visibility("default"))) uint32_t PlatformInfoManager::GetPlatform
 __attribute__((visibility("default"))) uint32_t PlatformInfoManager::GetPlatformInstanceByDevice(
     const uint32_t &device_id, PlatFormInfos &platform_info) {
   std::lock_guard<std::mutex> lock_guard(pc_lock_);
+  std::string real_soc = opti_compilation_infos_.GetSocVersion();
   auto iter = device_platform_infos_map_.find(device_id);
   if (iter == device_platform_infos_map_.end()) {
-    if (opti_compilation_infos_.GetSocVersion().empty()) {
+    if (real_soc.empty()) {
       PF_LOGW("Not initialize soc_version of optional_infos.");
       return PLATFORM_FAILED;
     }
-    if (platform_infos_map_.find(opti_compilation_infos_.GetSocVersion()) == platform_infos_map_.end()) {
-      PF_LOGW("Failed to initialize platform info map.");
-      return PLATFORM_FAILED;
+    if (platform_infos_map_.find(real_soc) == platform_infos_map_.end()) {
+      if (EnsureSocVersionLoaded(real_soc) != PLATFORM_SUCCESS) {
+        PF_LOGW("Failed to initialize platform info map.");
+        return PLATFORM_FAILED;
+      }
+      if (platform_infos_map_.find(real_soc) == platform_infos_map_.end()) {
+        PF_LOGW("Failed to initialize platform info map.");
+        return PLATFORM_FAILED;
+      }
     }
-    device_platform_infos_map_[device_id] = platform_infos_map_[opti_compilation_infos_.GetSocVersion()];
+    device_platform_infos_map_[device_id] = platform_infos_map_[real_soc];
   }
   platform_info = device_platform_infos_map_[device_id];
   return PLATFORM_SUCCESS;
@@ -1112,6 +1159,10 @@ uint32_t PlatformInfoManager::Finalize() {
 
   runtime_device_platform_infos_map_.clear();
 
+  loaded_ini_files_.clear();
+
+  cfg_file_real_path_.clear();
+
   init_flag_ = false;
 
   return PLATFORM_SUCCESS;
@@ -1154,10 +1205,12 @@ uint32_t PlatformInfoManager::InitRuntimePlatformInfos(const std::string &SoCVer
     return PLATFORM_SUCCESS;
   }
 
-  std::string cfg_file_real_path = fe::GetConfigFilePath<PlatformInfoManager>();
-  if (cfg_file_real_path.empty()) {
-    PF_LOGE("File path[%s] is not valid.", cfg_file_real_path.c_str());
-    return PLATFORM_FAILED;
+  if (cfg_file_real_path_.empty()) {
+    cfg_file_real_path_ = fe::GetConfigFilePath<PlatformInfoManager>();
+    if (cfg_file_real_path_.empty()) {
+      PF_LOGE("File path[%s] is not valid.", cfg_file_real_path_.c_str());
+      return PLATFORM_FAILED;
+    }
   }
 
   std::string real_soc = SoCVersion;
@@ -1165,13 +1218,12 @@ uint32_t PlatformInfoManager::InitRuntimePlatformInfos(const std::string &SoCVer
     real_soc = SOC_VERSION_ASCEND910A;
   }
 
-  std::string ini_file_path = cfg_file_real_path + "/" + real_soc + ".ini";
-  if (LoadIniFile(ini_file_path) != PLATFORM_SUCCESS) {
-      PF_LOGE("Failed to load ini file[%s].", ini_file_path.c_str());
-      return PLATFORM_FAILED;
+  if (EnsureSocVersionLoaded(real_soc) != PLATFORM_SUCCESS) {
+    PF_LOGE("Failed to load ini file for soc[%s].", real_soc.c_str());
+    return PLATFORM_FAILED;
   }
 
-  const auto it = platform_infos_map_.find(SoCVersion);
+  const auto it = platform_infos_map_.find(real_soc);
   if (it == platform_infos_map_.end()) {
     std::string errLevel = "E20101";
     std::vector<const char*> args_keys;
