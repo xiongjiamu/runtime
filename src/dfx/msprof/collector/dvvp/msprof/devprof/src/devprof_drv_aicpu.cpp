@@ -224,7 +224,8 @@ int32_t DevprofDrvAicpu::ReportStr2IdInfoToHost(std::string& dataStr) {
             MSPROF_LOGW("str size is over:%u str:%s", MSPROF_ADDTIONAL_INFO_DATA_LENGTH, item.c_str());
             continue;
         }
-        if (currentSize + itemSize > MSPROF_ADDTIONAL_INFO_DATA_LENGTH) {
+        uint32_t addSize = currentSize > 0 ? itemSize + 1 : itemSize;
+        if (currentSize + addSize > MSPROF_ADDTIONAL_INFO_DATA_LENGTH) {
             MSPROF_LOGD("AddStr2IdIntoBuffer str lenght:%u str:%s", sendStr.length(), sendStr.c_str());
             AddStr2IdIntoBuffer(sendStr);
             sendStr = "";
