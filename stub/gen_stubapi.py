@@ -14,7 +14,7 @@ import os
 import re
 import sys
 
-PATTERN_FUNCTION = re.compile(r'ACL_FUNC_VISIBILITY\s+\n+.+\w+\([^();]*\);|.+\w+\([^();]*\);')
+PATTERN_FUNCTION = re.compile(r'ACL_FUNC_VISIBILITY\s+\n+.+\w+\([^();]*\);|(?m)^[a-zA-Z_].*\w+\([^();]*\);')
 PATTERN_RETURN = re.compile(r'([^ ]+[ *])\w+\([^;]+;')
 
 RETURN_STATEMENTS = {
@@ -80,6 +80,9 @@ def collect_functions(file_path):
         content = f.read()
         matches = PATTERN_FUNCTION.findall(content)
         for signature in matches:
+            # Skip static inline and template functions (C++ wrappers)
+            if 'static inline' in signature or 'template' in signature:
+                continue
             signatures.append(signature)
     return signatures
 
