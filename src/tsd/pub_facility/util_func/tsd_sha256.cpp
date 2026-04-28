@@ -171,18 +171,26 @@ void CompressBlockArmCE(uint32_t state[8], const uint8_t *block)
 #endif  // TSD_SHA256_PLATFORM_ARM
 
 // ============================================================
-// x86 AVX2 + BMI2 accelerated path (runtime detection)
-// Requires AVX2 (Intel Haswell 2013+ / AMD Zen 2017+) and BMI2 for RORX.
-// No global compile flags needed: uses function-level target attribute.
+// x86 SSSE3 + BMI2 accelerated path (runtime detection)
+// SSSE3: Intel Core 2 2007+ / AMD Bulldozer 2011+
+// BMI2:  Intel Haswell 2013+ / AMD Zen 2017+
+//
+// Uses 128-bit XMM (not 256-bit YMM) intentionally:
+//   - 256-bit store → 32-bit scalar load triggers partial-width
+//     store-to-load forwarding stalls (~15 cycles each on Intel).
+//   - 128-bit store → 32-bit scalar load forwards cleanly.
+//   - No AVX-SSE state transition overhead.
+// BMI2 RORX: no FLAGS write, breaks false dependency chain in
+// schedule expansion and compression, improving OOO scheduling.
 // ============================================================
 #if TSD_SHA256_PLATFORM_X86
 
-static bool DetectX86AvxBmi2()
+static bool DetectX86Ssse3Bmi2()
 {
-    return __builtin_cpu_supports("avx2") && __builtin_cpu_supports("bmi2");
+    return __builtin_cpu_supports("ssse3") && __builtin_cpu_supports("bmi2");
 }
 
-static const bool g_hasAvxBmi2 = DetectX86AvxBmi2();
+static const bool g_hasSsse3Bmi2 = DetectX86Ssse3Bmi2();
 
 // _rorx_u32 requires __BMI2__ defined at parse time (header guard), but
 // __attribute__((target("bmi2"))) only affects code-gen, not header parsing.
@@ -193,22 +201,19 @@ static inline uint32_t Ror32(uint32_t x, unsigned imm) noexcept
     return (x >> imm) | (x << (32U - imm));
 }
 
-__attribute__((target("avx2,bmi2,ssse3")))
-void CompressBlockAvxBmi2(uint32_t state[8], const uint8_t *block)
+__attribute__((target("ssse3,bmi2")))
+void CompressBlockSsse3Bmi2(uint32_t state[8], const uint8_t *block)
 {
-    // Byte-swap mask: reverse bytes within each 32-bit word for big-endian load.
-    // _mm256_shuffle_epi8 operates within 128-bit lanes; both halves use same mask.
-    const __m256i BSWAP_MASK = _mm256_set_epi8(
-        12, 13, 14, 15,  8,  9, 10, 11,  4,  5,  6,  7,  0,  1,  2,  3,
-        12, 13, 14, 15,  8,  9, 10, 11,  4,  5,  6,  7,  0,  1,  2,  3);
-
+    // Load 16 message words with SSSE3 byte-swap, 4 words (128-bit) at a time.
+    // 128-bit stores allow clean 32-bit scalar forwarding in the schedule loop.
+    const __m128i BSWAP = _mm_set_epi8(12, 13, 14, 15,  8,  9, 10, 11,
+                                        4,  5,  6,  7,  0,  1,  2,  3);
     uint32_t w[64];
-    _mm256_storeu_si256(reinterpret_cast<__m256i *>(&w[0]),
-        _mm256_shuffle_epi8(
-            _mm256_loadu_si256(reinterpret_cast<const __m256i *>(block)), BSWAP_MASK));
-    _mm256_storeu_si256(reinterpret_cast<__m256i *>(&w[8]),
-        _mm256_shuffle_epi8(
-            _mm256_loadu_si256(reinterpret_cast<const __m256i *>(block + 32)), BSWAP_MASK));
+    for (int i = 0; i < 16; i += 4) {
+        _mm_storeu_si128(reinterpret_cast<__m128i *>(&w[i]),
+            _mm_shuffle_epi8(
+                _mm_loadu_si128(reinterpret_cast<const __m128i *>(block + i * 4)), BSWAP));
+    }
 
     for (int i = 16; i < 64; ++i) {
         const uint32_t s0 = Ror32(w[i - 15], 7) ^ Ror32(w[i - 15], 18) ^ (w[i - 15] >> 3);
@@ -274,10 +279,10 @@ void LogSha256Backend()
         TSD_INFO("[TsdSha256] ARM SHA2 CE not available, using software fallback path.");
     }
 #elif TSD_SHA256_PLATFORM_X86
-    if (g_hasAvxBmi2) {
-        TSD_INFO("[TsdSha256] Using x86 AVX2+BMI2 accelerated path.");
+    if (g_hasSsse3Bmi2) {
+        TSD_INFO("[TsdSha256] Using x86 SSSE3+BMI2 accelerated path.");
     } else {
-        TSD_INFO("[TsdSha256] x86 AVX2+BMI2 not available, using software fallback path.");
+        TSD_INFO("[TsdSha256] x86 SSSE3+BMI2 not available, using software fallback path.");
     }
 #else
     TSD_INFO("[TsdSha256] Unknown platform, using software fallback path.");
@@ -293,8 +298,8 @@ inline void CompressBlock(uint32_t state[8], const uint8_t *block)
         CompressBlockSoft(state, block);
     }
 #elif TSD_SHA256_PLATFORM_X86
-    if (g_hasAvxBmi2) {
-        CompressBlockAvxBmi2(state, block);
+    if (g_hasSsse3Bmi2) {
+        CompressBlockSsse3Bmi2(state, block);
     } else {
         CompressBlockSoft(state, block);
     }
