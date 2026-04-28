@@ -76,6 +76,14 @@ using namespace testing;
 using namespace cce::runtime;
 extern int64_t g_device_driver_version_stub;
 static rtChipType_t g_chipType;
+
+// Mock for AllocTaskInfo that sets valid task pointer
+static TaskInfo g_mockTaskInfo = {};
+static rtError_t AllocTaskInfoSuccessMock(TaskInfo** tsk, Stream* stm, uint32_t& pos) {
+    *tsk = &g_mockTaskInfo;
+    pos = 0U;
+    return RT_ERROR_NONE;
+}
 static drvError_t stubDavidGetDeviceInfo(uint32_t devId, int32_t moduleType, int32_t infoType, int64_t *value)
 {
     if (value) {
@@ -1918,6 +1926,320 @@ TEST_F(TaskTestDavid, TestModelDebugRegister_AllocTaskInfoFail)
 
     rtError_t ret = ModelDebugRegister(mdl, 0, nullptr, &streamId, &taskId, stream_);
     EXPECT_NE(ret, RT_ERROR_NONE);
+
+    EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
+}
+
+// cover model_c.cc line 74: ModelDebugRegister Synchronize timeout
+TEST_F(TaskTestDavid, TestModelDebugRegister_SyncTimeout)
+{
+    rtModel_t model = nullptr;
+    rtError_t error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Model *mdl = rt_ut::UnwrapOrNull<Model>(model);
+    ASSERT_NE(mdl, nullptr);
+
+    uint32_t streamId = 0U;
+    uint32_t taskId = 0U;
+    MOCKER_CPP_VIRTUAL(device_, &Device::IsSupportFeature)
+        .stubs().will(returnValue(false));
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(DebugRegisterTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&Stream::Synchronize).stubs().will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT));
+
+    rtError_t ret = ModelDebugRegister(mdl, 0, nullptr, &streamId, &taskId, stream_);
+    EXPECT_EQ(ret, RT_ERROR_STREAM_SYNC_TIMEOUT);
+
+    EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
+}
+
+// cover model_c.cc line 100: ModelDebugUnRegister CheckTaskCanSend fail
+TEST_F(TaskTestDavid, TestModelDebugUnRegister_CheckTaskCanSendFail)
+{
+    rtModel_t model = nullptr;
+    rtError_t error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Model *mdl = rt_ut::UnwrapOrNull<Model>(model);
+    ASSERT_NE(mdl, nullptr);
+    mdl->SetDebugRegister(true);
+
+    MOCKER_CPP_VIRTUAL(device_, &Device::IsSupportFeature)
+        .stubs().will(returnValue(false));
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    rtError_t ret = ModelDebugUnRegister(mdl, stream_);
+    EXPECT_NE(ret, RT_ERROR_NONE);
+
+    EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
+}
+
+// cover model_c.cc line 105: ModelDebugUnRegister AllocTaskInfo fail
+TEST_F(TaskTestDavid, TestModelDebugUnRegister_AllocTaskInfoFail)
+{
+    rtModel_t model = nullptr;
+    rtError_t error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Model *mdl = rt_ut::UnwrapOrNull<Model>(model);
+    ASSERT_NE(mdl, nullptr);
+    mdl->SetDebugRegister(true);
+
+    MOCKER_CPP_VIRTUAL(device_, &Device::IsSupportFeature)
+        .stubs().will(returnValue(false));
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+
+    rtError_t ret = ModelDebugUnRegister(mdl, stream_);
+    EXPECT_NE(ret, RT_ERROR_NONE);
+
+    EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
+}
+
+// cover model_c.cc line 117: ModelDebugUnRegister Synchronize timeout
+TEST_F(TaskTestDavid, TestModelDebugUnRegister_SyncTimeout)
+{
+    rtModel_t model = nullptr;
+    rtError_t error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Model *mdl = rt_ut::UnwrapOrNull<Model>(model);
+    ASSERT_NE(mdl, nullptr);
+    mdl->SetDebugRegister(true);
+
+    MOCKER_CPP_VIRTUAL(device_, &Device::IsSupportFeature)
+        .stubs().will(returnValue(false));
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(DebugUnRegisterTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&Stream::Synchronize).stubs().will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT));
+
+    rtError_t ret = ModelDebugUnRegister(mdl, stream_);
+    EXPECT_EQ(ret, RT_ERROR_STREAM_SYNC_TIMEOUT);
+
+    EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
+}
+
+// cover model_c.cc line 262: AicpuMdlDestroy CheckTaskCanSend fail
+TEST_F(TaskTestDavid, TestAicpuMdlDestroy_CheckTaskCanSendFail)
+{
+    rtModel_t model = nullptr;
+    rtError_t error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Model *mdl = rt_ut::UnwrapOrNull<Model>(model);
+    ASSERT_NE(mdl, nullptr);
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    rtError_t ret = AicpuMdlDestroy(mdl);
+    EXPECT_NE(ret, RT_ERROR_NONE);
+
+    EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
+}
+
+// cover model_c.cc line 267: AicpuMdlDestroy AllocTaskInfo fail
+TEST_F(TaskTestDavid, TestAicpuMdlDestroy_AllocTaskInfoFail)
+{
+    rtModel_t model = nullptr;
+    rtError_t error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Model *mdl = rt_ut::UnwrapOrNull<Model>(model);
+    ASSERT_NE(mdl, nullptr);
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+
+    rtError_t ret = AicpuMdlDestroy(mdl);
+    EXPECT_NE(ret, RT_ERROR_NONE);
+
+    EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
+}
+
+// cover model_c.cc line 281: AicpuMdlDestroy Synchronize timeout
+TEST_F(TaskTestDavid, TestAicpuMdlDestroy_SyncTimeout)
+{
+    rtModel_t model = nullptr;
+    rtError_t error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Model *mdl = rt_ut::UnwrapOrNull<Model>(model);
+    ASSERT_NE(mdl, nullptr);
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(ModelToAicpuTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&Stream::Synchronize).stubs().will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT));
+
+    rtError_t ret = AicpuMdlDestroy(mdl);
+    EXPECT_EQ(ret, RT_ERROR_STREAM_SYNC_TIMEOUT);
+
+    EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
+}
+
+// cover model_c.cc line 283: AicpuMdlDestroy Synchronize other error
+TEST_F(TaskTestDavid, TestAicpuMdlDestroy_SyncError)
+{
+    rtModel_t model = nullptr;
+    rtError_t error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Model *mdl = rt_ut::UnwrapOrNull<Model>(model);
+    ASSERT_NE(mdl, nullptr);
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(ModelToAicpuTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&Stream::Synchronize).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    rtError_t ret = AicpuMdlDestroy(mdl);
+    EXPECT_NE(ret, RT_ERROR_NONE);
+
+    EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
+}
+
+// cover model_c.cc line 577: MdlBindTaskSubmit CheckTaskCanSend fail
+TEST_F(TaskTestDavid, TestMdlBindTaskSubmit_CheckTaskCanSendFail)
+{
+    rtModel_t model = nullptr;
+    rtError_t error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Model *mdl = rt_ut::UnwrapOrNull<Model>(model);
+    ASSERT_NE(mdl, nullptr);
+
+    rtStream_t stream;
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    rtError_t ret = MdlBindTaskSubmit(mdl, stm, 0U);
+    EXPECT_NE(ret, RT_ERROR_NONE);
+
+    EXPECT_EQ(rtStreamDestroy(stream), RT_ERROR_NONE);
+    EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
+}
+
+// cover model_c.cc line 595: MdlBindTaskSubmit DavidModelMaintainceTaskInit fail
+TEST_F(TaskTestDavid, TestMdlBindTaskSubmit_MaintainceTaskInitFail)
+{
+    rtModel_t model = nullptr;
+    rtError_t error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Model *mdl = rt_ut::UnwrapOrNull<Model>(model);
+    ASSERT_NE(mdl, nullptr);
+
+    rtStream_t stream;
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(DavidModelMaintainceTaskInit).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+    // Mock cleanup functions called by ScopeGuard
+    MOCKER(TaskUnInitProc).stubs();
+    MOCKER(TaskRollBack).stubs();
+
+    rtError_t ret = MdlBindTaskSubmit(mdl, stm, 0U);
+    EXPECT_NE(ret, RT_ERROR_NONE);
+
+    EXPECT_EQ(rtStreamDestroy(stream), RT_ERROR_NONE);
+    EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
+}
+
+// cover model_c.cc line 598: MdlBindTaskSubmit DavidSendTask fail
+TEST_F(TaskTestDavid, TestMdlBindTaskSubmit_SendTaskFail)
+{
+    rtModel_t model = nullptr;
+    rtError_t error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Model *mdl = rt_ut::UnwrapOrNull<Model>(model);
+    ASSERT_NE(mdl, nullptr);
+
+    rtStream_t stream;
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(DavidModelMaintainceTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+    // Mock cleanup functions called by ScopeGuard
+    MOCKER(TaskUnInitProc).stubs();
+    MOCKER(TaskRollBack).stubs();
+
+    rtError_t ret = MdlBindTaskSubmit(mdl, stm, 0U);
+    EXPECT_NE(ret, RT_ERROR_NONE);
+
+    EXPECT_EQ(rtStreamDestroy(stream), RT_ERROR_NONE);
+    EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
+}
+
+// cover model_c.cc line 651: MdlUnBindTaskSubmit DavidSendTask fail non-force
+TEST_F(TaskTestDavid, TestMdlUnBindTaskSubmit_SendTaskFailNonForce)
+{
+    rtModel_t model = nullptr;
+    rtError_t error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Model *mdl = rt_ut::UnwrapOrNull<Model>(model);
+    ASSERT_NE(mdl, nullptr);
+
+    rtStream_t stream;
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
+
+    // Bind stream to model first
+    stm->SetBindFlag(true);
+    mdl->AddStream(stm);
+
+    MOCKER_CPP_VIRTUAL(device_, &Device::IsSupportFeature)
+        .stubs().will(returnValue(false));
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(DavidModelMaintainceTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    rtError_t ret = MdlUnBindTaskSubmit(mdl, stm, false);
+    EXPECT_NE(ret, RT_ERROR_NONE);
+
+    stm->SetBindFlag(false);
+    stm->DelModel(mdl);
+    EXPECT_EQ(rtStreamDestroy(stream), RT_ERROR_NONE);
+    EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
+}
+
+// cover model_c.cc line 716: MdlAddEndGraph endGraphNum >= 1
+TEST_F(TaskTestDavid, TestMdlAddEndGraph_EndGraphNumExceed)
+{
+    rtModel_t model = nullptr;
+    rtError_t error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Model *mdl = rt_ut::UnwrapOrNull<Model>(model);
+    ASSERT_NE(mdl, nullptr);
+
+    mdl->IncEndGraphNum(); // set endGraphNum to 1
+
+    rtError_t ret = MdlAddEndGraph(mdl, stream_, 0U);
+    EXPECT_EQ(ret, RT_ERROR_MODEL_ENDGRAPH);
+
+    EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
+}
+
+// cover model_c.cc line 723: MdlAddEndGraph stream not bound to model
+TEST_F(TaskTestDavid, TestMdlAddEndGraph_StreamNotBoundToModel)
+{
+    rtModel_t model = nullptr;
+    rtError_t error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Model *mdl = rt_ut::UnwrapOrNull<Model>(model);
+    ASSERT_NE(mdl, nullptr);
+
+    // stream has no model bound (GetModelNum() == 0)
+    rtError_t ret = MdlAddEndGraph(mdl, stream_, 0U);
+    EXPECT_EQ(ret, RT_ERROR_STREAM_INVALID);
 
     EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
 }
