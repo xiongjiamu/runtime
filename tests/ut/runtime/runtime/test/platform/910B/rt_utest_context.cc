@@ -3017,25 +3017,25 @@ TEST_F(CloudV2ContextTest, MemcpyAsyncPtr_test)
     MOCKER_CPP(&TaskFactory::Recycle)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP_VIRTUAL(ctx->device_->Driver_(), &Driver::MemCopySync)
+    MOCKER_CPP_VIRTUAL(device->Driver_(), &Driver::MemCopySync)
         .stubs()
         .will(returnValue(1))
         .then(returnValue(1))
         .then(returnValue(RT_ERROR_NONE));
-    error = ctx->MemcpyAsyncPtr(&memcpyAddrInfo, 0 ,0, stream, guardMem, &cfgInfo);
+    error = MemcpyAsyncPtr(&memcpyAddrInfo, 0, 0, stream, guardMem, &cfgInfo);
     EXPECT_EQ(error, 1);
 
-    MOCKER_CPP_VIRTUAL(ctx->device_->Driver_(), &Driver::GetRunMode)
+    MOCKER_CPP_VIRTUAL(device->Driver_(), &Driver::GetRunMode)
         .stubs()
         .will(returnValue(1));
-    MOCKER_CPP_VIRTUAL(ctx->device_->Driver_(), &Driver::DevMemFlushCache)
+    MOCKER_CPP_VIRTUAL(device->Driver_(), &Driver::DevMemFlushCache)
         .stubs()
         .will(returnValue(1))
         .then(returnValue(RT_ERROR_NONE));
-    error = ctx->MemcpyAsyncPtr(&memcpyAddrInfo, 0 ,0, stream, guardMem, &cfgInfo);
+    error = MemcpyAsyncPtr(&memcpyAddrInfo, 0, 0, stream, guardMem, &cfgInfo);
     EXPECT_EQ(error, 1);
 
-    error = ctx->MemcpyAsyncPtr(&memcpyAddrInfo, 0 ,0, stream, guardMem, &cfgInfo);
+    error = MemcpyAsyncPtr(&memcpyAddrInfo, 0, 0, stream, guardMem, &cfgInfo);
     EXPECT_EQ(error, 1);
 
     MOCKER(MemcpyAsyncTaskInitV1)
@@ -3043,10 +3043,10 @@ TEST_F(CloudV2ContextTest, MemcpyAsyncPtr_test)
         .with(outBoundP(&submitTask))
         .will(returnValue(1))
         .then(returnValue(RT_ERROR_NONE));
-    error = ctx->MemcpyAsyncPtr(&memcpyAddrInfo, 0 ,0, stream, guardMem, &cfgInfo);
+    error = MemcpyAsyncPtr(&memcpyAddrInfo, 0, 0, stream, guardMem, &cfgInfo);
     EXPECT_EQ(error, 1);
 
-    error = ctx->MemcpyAsyncPtr(&memcpyAddrInfo, 0 ,0, stream, guardMem, &cfgInfo);
+    error = MemcpyAsyncPtr(&memcpyAddrInfo, 0, 0, stream, guardMem, &cfgInfo);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -3091,20 +3091,20 @@ TEST_F(CloudV2ContextTest, MemcpyAsyncPtrTest)
     MOCKER_CPP(&TaskFactory::Recycle)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP_VIRTUAL(ctx->device_->Driver_(), &Driver::MemCopySync)
+    MOCKER_CPP_VIRTUAL(device->Driver_(), &Driver::MemCopySync)
         .stubs()
         .then(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP_VIRTUAL(ctx->device_->Driver_(), &Driver::GetRunMode)
+    MOCKER_CPP_VIRTUAL(device->Driver_(), &Driver::GetRunMode)
         .stubs()
         .will(returnValue(1));
-    MOCKER_CPP_VIRTUAL(ctx->device_->Driver_(), &Driver::DevMemFlushCache)
+    MOCKER_CPP_VIRTUAL(device->Driver_(), &Driver::DevMemFlushCache)
         .stubs()
         .then(returnValue(RT_ERROR_NONE));
     MOCKER(MemcpyAsyncTaskInitV1)
         .stubs()
         .with(outBoundP(&submitTask))
         .then(returnValue(RT_ERROR_NONE));
-    error = ctx->MemcpyAsyncPtr(&memcpyAddrInfo, 0 ,0, stream, guardMem, &cfgInfo, true);
+    error = MemcpyAsyncPtr(&memcpyAddrInfo, 0, 0, stream, guardMem, &cfgInfo, true);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);

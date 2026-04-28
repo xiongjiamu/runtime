@@ -627,25 +627,6 @@ rtError_t ApiImplDavid::StreamWaitEvent(Stream * const stm, Event * const evt, c
     return error;
 }
 
-rtError_t ApiImplDavid::MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax,
-    const uint64_t count, Stream *stm, const rtTaskCfgInfo_t * const cfgInfo, const bool isMemcpyDesc)
-{
-    UNUSED(destMax);
-    UNUSED(isMemcpyDesc);
-    RT_LOG(RT_LOG_DEBUG, "async memcpy, using ptr_mode=1, stream=%p, count=%" PRIu64 ".", stm, count);
-
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-
-    if (stm == nullptr) {
-        stm = curCtx->DefaultStream_();
-        NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
-    }
-    COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        "Memcpy async failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
-    return MemcpyAsyncPtrForDavid(static_cast<rtDavidMemcpyAddrInfo *>(memcpyAddrInfo), count, stm, cfgInfo);
-}
-
 rtError_t ApiImplDavid::SetMemcpyDesc(rtMemcpyDesc_t desc, const void * const srcAddr, const void * const dstAddr,
     const size_t count, const rtMemcpyKind kind, rtMemcpyConfig_t * const config)
 {
