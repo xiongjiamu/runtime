@@ -7006,7 +7006,7 @@ rtError_t ApiImpl::ModelCheckArchVersion(const char_t *omsocVersion)
             RT_LOG_INFO,
             "ModelCheckArchVersion: inputNpuArch not equal hardwareNpuArch, inputNpuArch=%d, hardwareNpuArch=%d",
             inputNpuArch, hardwareNpuArch);
-        return RT_ERROR_INSTANCE_VERSION;
+        return RT_ERROR_INVALID_VALUE;
     }
 
     return RT_ERROR_NONE;
