@@ -186,6 +186,23 @@ TEST_F(ApiKernelTest, TestCpuKernelLaunch)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
+TEST_F(ApiKernelTest, TestCpuKernelLaunch1)
+{
+    PlainProgram stubProg(Program::MACH_AI_CPU);
+    Program *program = &stubProg;
+    int32_t fun1;
+    Kernel *k1 = new Kernel(&fun1, "f1", "", program, 10);
+    k1->userParaNum_ = 0;
+    k1->systemParaNum_ = 0;
+    k1->isSupportOverFlow_ = false;
+    k1->isNeedSetFftsAddrInArg_ = false;
+    k1->SetKernelRegisterType(RT_KERNEL_REG_TYPE_NON_CPU);
+    k1->mixType_ = MIX_AIV;
+    
+    rtError_t error = rtsLaunchCpuKernel(static_cast<rtFuncHandle>(k1), 1, nullptr, nullptr, nullptr);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+}
+
 TEST_F(ApiKernelTest, TestRegisterCpuFunc)
 {
     PlainProgram prog;
