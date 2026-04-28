@@ -17,6 +17,7 @@
 #include "validation/param_validation.h"
 #include "config_manager.h"
 #include "platform/platform.h"
+#include "msprof_dlog.h"
 namespace Analysis {
 namespace Dvvp {
 namespace Msprof {
@@ -118,6 +119,48 @@ int32_t MsprofParamsAdapter::UpdateParams(SHARED_PTR_ALIA<analysis::dvvp::messag
     params->exportModelId = DEFAULT_MODEL_ID;
 
     return PROFILING_SUCCESS;
+}
+
+void MsprofParamsAdapter::GenerateLlcEvents(SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> params) const
+{
+    MSPROF_LOGI("Begin to GenerateLlcEvents");
+    if (params == nullptr || params->msprof.compare("on") == 0) {
+        return;
+    }
+    if (params->llc_profiling.empty()) {
+        GenerateLlcDefEvents(params);
+        return;
+    }
+    if (ConfigManager::instance()->GetPlatformType() == PlatformType::MINI_TYPE) {
+        if (params->llc_profiling.compare(LLC_PROFILING_CAPACITY) == 0) {
+            params->llc_profiling_events = GenerateCapacityEvents();
+        } else if (params->llc_profiling.compare(LLC_PROFILING_BANDWIDTH) == 0) {
+            params->llc_profiling_events = GenerateBandwidthEvents();
+        }
+    } else if (ConfigManager::instance()->IsDriverSupportLlc()) {
+        if (params->llc_profiling.compare(LLC_PROFILING_READ) == 0) {
+            params->llc_profiling_events = LLC_PROFILING_READ;
+        } else if (params->llc_profiling.compare(LLC_PROFILING_WRITE) == 0) {
+            params->llc_profiling_events = LLC_PROFILING_WRITE;
+        }
+    }
+    if (params->llc_profiling_events.empty()) {
+        MSPROF_LOGE("[GenerateLlcEvents]Does not support this llc profiling type : %s",
+            params->llc_profiling.c_str());
+    }
+}
+
+void MsprofParamsAdapter::GenerateLlcDefEvents(SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> params) const
+{
+    if (ConfigManager::instance()->GetPlatformType() == PlatformType::MINI_TYPE) {
+        params->llc_profiling = LLC_PROFILING_CAPACITY;
+        params->llc_profiling_events = GenerateCapacityEvents();
+    } else if (ConfigManager::instance()->IsDriverSupportLlc()) {
+        params->llc_profiling = LLC_PROFILING_READ;
+        params->llc_profiling_events = LLC_PROFILING_READ;
+    } else {
+        MSPROF_LOGW("[GenerateLlcDefEvents]The current platform does not support llc profiling.");
+    }
 }
 }
 }

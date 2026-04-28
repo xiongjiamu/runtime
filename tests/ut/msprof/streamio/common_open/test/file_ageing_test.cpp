@@ -37,7 +37,7 @@
 #include "file_ageing.h"
 #include "message/prof_params.h"
 #include "thread/thread_pool.h"
-#include "config/open/config_manager.h"
+#include "config/config_manager.h"
 #include "param_validation.h"
 
 using namespace analysis::dvvp::common::thread;

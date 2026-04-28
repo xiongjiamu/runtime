@@ -56,6 +56,9 @@ usage() {
   echo "    --cann_3rd_lib_path=<PATH>"
   echo "                   Set ascend third_party package install path, default ./output/third_party"
   echo ""
+  echo "Environment:"
+  echo "    EXTRA_CMAKE_ARGS Optional; appended to cmake configure (e.g. -DBUILD_OPEN_PROJECT=OFF for closed dvvp)"
+  echo ""
 }
 
 # parse and set options
@@ -275,6 +278,10 @@ build_rts() {
               -DENABLE_ASAN=${ENABLE_ASAN} \
               -DENABLE_COV=${ENABLE_COV} \
               -DENABLE_UT=${ENABLE_UT}"
+
+  if [ -n "${EXTRA_CMAKE_ARGS:-}" ]; then
+    CMAKE_ARGS="${CMAKE_ARGS} ${EXTRA_CMAKE_ARGS}"
+  fi
 
   echo "CMAKE_ARGS=${CMAKE_ARGS}"
   cmake ${CMAKE_ARGS} ..
