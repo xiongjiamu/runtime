@@ -176,13 +176,13 @@ static rtError_t GetIpcNotifyBaseAddrForNotifyRecordTask(TaskInfo *taskInfo, uin
     }
     error = curDrv->GetTopologyType(localDevId, remoteDevId, remotePhyId, &topologyType);
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-        "Failed to get topology type, retCode=%#x, remoteDevId=%u, remotePhyId=%u",
+        "Failed to get topology type, retCode=%#x, remoteDevId=%u, remotePhyId=%u.",
         error, remoteDevId, remotePhyId);
     if ((topologyType == TOPOLOGY_HCCS) || (topologyType == TOPOLOGY_HCCS_SW) ||
         (topologyType == TOPOLOGY_SIO)) {
         notifyRecord->uInfo.singleBitNtfyInfo.isPcie = false;
         const rtError_t err = curDrv->GetChipIdDieId(localDevId, remoteDevId, remotePhyId, chipId, dieId);
-        ERROR_RETURN_MSG_INNER(err, "Failed to get chipId and dieId, retCode=%#x, deviceId=%u, phyId=%u", err, remoteDevId, remotePhyId);
+        ERROR_RETURN_MSG_INNER(err, "Failed to get chipId and dieId, retCode=%#x, deviceId=%u, phyId=%u.", err, remoteDevId, remotePhyId);
 
         const uint64_t chipAddr = taskInfo->stream->Device_()->GetChipAddr();
         const uint64_t chipOffset = taskInfo->stream->Device_()->GetChipOffset();
@@ -199,7 +199,7 @@ static rtError_t GetIpcNotifyBaseAddrForNotifyRecordTask(TaskInfo *taskInfo, uin
         notifyRecord->uInfo.singleBitNtfyInfo.isPcie = true;
         uint32_t localPhyId = 0U;
         error = curDrv->GetDevicePhyIdByIndex(localDevId, &localPhyId);
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Failed to get localDevId phyId, retCode=%#x, deviceId=%u", error, localDevId);
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Failed to get localDevId phyId, retCode=%#x, deviceId=%u.", error, localDevId);
         baseAddr = static_cast<uint64_t>(RT_STARS_PCIE_BASE_ADDR) +
             (static_cast<uint64_t>(remotePhyId) << static_cast<uint64_t>(RT_PCIE_REMOTE_DEV_OFFSET)) +
             (static_cast<uint64_t>(localPhyId) << static_cast<uint64_t>(RT_PCIE_LOCAL_DEV_OFFSET)) + STARS_NOTIFY_BASE_ADDR;
@@ -256,7 +256,7 @@ rtError_t GetIpcSqeWriteAddrForNotifyRecordTask(TaskInfo *taskInfo, uint64_t &ad
     if (taskInfo->stream->Device_()->GetDevProperties().starsResourceAddrCalculateMethod == 
         StarsResourceAddrCalculateMethod::STARS_RESOURCE_ADDR_CALCULATE_BY_DEVICE_INFO) {
         const rtError_t error = GetIpcNotifyBaseAddrForNotifyRecordTask(taskInfo, baseAddr);
-        ERROR_RETURN_MSG_INNER(error, "GetIpcNotifyBaseAddrForNotifyRecordTask failed, retCode=%#x", static_cast<uint32_t>(error));
+        ERROR_RETURN_MSG_INNER(error, "GetIpcNotifyBaseAddrForNotifyRecordTask failed, retCode=%#x.", static_cast<uint32_t>(error));
     }
 
     addr = baseAddr + (notifyTableId * STARS_NOTIFY_TABLE_OFFSET) + (notifyNum * STARS_NOTIFY_OFFSET);

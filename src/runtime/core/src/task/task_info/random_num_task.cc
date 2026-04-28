@@ -108,6 +108,7 @@ static inline rtError_t
 static rtError_t CheckRandomParam(const rtRandomParaInfo_t &paramInfo, const std::string &paramName, size_t dataSize)
 {
     UNUSED(paramName);
+    // 0: value, 1: addr
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((paramInfo.isAddr != RANDOM_VALUE_FLAG) && (paramInfo.isAddr != RANDOM_ADDR_FLAG),
         RT_ERROR_INVALID_VALUE, paramInfo.isAddr, std::to_string(RANDOM_VALUE_FLAG) + " or " + std::to_string(RANDOM_ADDR_FLAG));
 
@@ -124,14 +125,14 @@ static rtError_t CheckUniDisTaskInfo(const rtRandomNumTaskInfo_t *taskInfo, cons
     size_t realDataSize = (min.isAddr == RANDOM_ADDR_FLAG) ? sizeof(uint64_t) : dataSize;
     rtError_t error = CheckRandomParam(min, "min", realDataSize);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "CheckRandomParam call failed for the min parameter, dataType=%u, dataSize=%zu, isAddr=%hhu",
+        "CheckRandomParam call failed for the min parameter, dataType=%u, dataSize=%zu, isAddr=%hhu.",
         static_cast<uint32_t>(taskInfo->dataType), dataSize, min.isAddr);
 
     const rtRandomParaInfo_t max = uniDisParam.max;
     realDataSize = (max.isAddr == RANDOM_ADDR_FLAG) ? sizeof(uint64_t) : dataSize;
     error = CheckRandomParam(max, "max", realDataSize);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "CheckRandomParam call failed for the max parameter, dataType=%u, dataSize=%zu, isAddr=%hhu",
+        "CheckRandomParam call failed for the max parameter, dataType=%u, dataSize=%zu, isAddr=%hhu.",
         static_cast<uint32_t>(taskInfo->dataType), dataSize, max.isAddr);
 
     return RT_ERROR_NONE;
@@ -145,7 +146,7 @@ static rtError_t CheckoutDropoutBitmaskTaskInfo(const rtRandomNumTaskInfo_t *tas
     const size_t realDataSize = (ration.isAddr == RANDOM_ADDR_FLAG) ? sizeof(uint64_t) : dataSize;
     const rtError_t error = CheckRandomParam(ration, "dropoutRation", realDataSize);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "CheckRandomParam call failed for the dropoutRation parameter, dataType=%u, dataSize=%zu, isAddr=%hhu",
+        "CheckRandomParam call failed for the dropoutRation parameter, dataType=%u, dataSize=%zu, isAddr=%hhu.",
         static_cast<uint32_t>(taskInfo->dataType), dataSize, ration.isAddr);
 
     return RT_ERROR_NONE;
@@ -158,14 +159,14 @@ static rtError_t CheckNorDisTaskInfo(const rtRandomNumTaskInfo_t *taskInfo, cons
     size_t realDataSize = (mean.isAddr == RANDOM_ADDR_FLAG) ? sizeof(uint64_t) : dataSize;
     rtError_t error = CheckRandomParam(mean, "mean", realDataSize);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "CheckRandomParam call failed for the mean parameter, dataType=%u, dataSize=%zu, isAddr=%hhu",
+        "CheckRandomParam call failed for the mean parameter, dataType=%u, dataSize=%zu, isAddr=%hhu.",
         static_cast<uint32_t>(taskInfo->dataType), dataSize, mean.isAddr);
 
     const rtRandomParaInfo_t stddev = norDisParam.stddev;
     realDataSize = (stddev.isAddr == RANDOM_ADDR_FLAG) ? sizeof(uint64_t) : dataSize;
     error = CheckRandomParam(stddev, "stddev", realDataSize);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "CheckRandomParam call failed for the stddev parameter, dataType=%u, dataSize=%zu, isAddr=%hhu",
+        "CheckRandomParam call failed for the stddev parameter, dataType=%u, dataSize=%zu, isAddr=%hhu.",
         static_cast<uint32_t>(taskInfo->dataType), dataSize, stddev.isAddr);
 
     return RT_ERROR_NONE;
@@ -382,10 +383,10 @@ rtError_t GetDsaSqeByRandomNumTask(const rtRandomNumTaskInfo_t *taskInfo, TaskIn
     starsCommonTask->randomDevAddr = devMem;
     RandomParamCfgInfo randomParam = {};
     error = SetRandomSqeDiffInfo(taskInfo, sqe, randomParam);
-    ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "SetRandomSqeDiffInfo failed, retCode=%#x", static_cast<uint32_t>(error));
+    ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "SetRandomSqeDiffInfo failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     error = SetRandomSqeCommonInfo(taskInfo, commonTask, sqe, randomParam, devMem);
-    ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "SetRandomSqeDiffInfo failed, retCode=%#x", static_cast<uint32_t>(error));
+    ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "SetRandomSqeDiffInfo failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     return RT_ERROR_NONE;
 
@@ -426,7 +427,7 @@ rtError_t CheckRandomNumTaskInfo(const rtRandomNumTaskInfo_t *taskInfo)
     size_t dataSize = 0U;
     error = GetRandomNumDataSize(taskInfo->dataType, dataSize);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to cget random num data size, dataType=%d, retCode=%d", taskInfo->dataType, error);
+        "Failed to get random num data size, dataType=%d, retCode=%d.", taskInfo->dataType, error);
 
     NULL_PTR_RETURN_MSG_OUTER(taskInfo->randomCounterAddr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(taskInfo->randomResultAddr, RT_ERROR_INVALID_VALUE);
@@ -435,12 +436,12 @@ rtError_t CheckRandomNumTaskInfo(const rtRandomNumTaskInfo_t *taskInfo)
     const rtRandomParaInfo_t seed = taskInfo->randomSeed;
     error = CheckRandomParam(seed, "randomSeed", sizeof(uint64_t));
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "randomSeed check failed, retCode=%#x", static_cast<uint32_t>(error));
+        "Check randomSeed failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     const rtRandomParaInfo_t num = taskInfo->randomNum;
     error = CheckRandomParam(num, "randomNum", sizeof(uint64_t));
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "randomNum check failed, retCode=%#x", static_cast<uint32_t>(error));
+        "Check randomNum failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     // 通过funcType检查Random param
     switch (funcType) {
@@ -460,7 +461,7 @@ rtError_t CheckRandomNumTaskInfo(const rtRandomNumTaskInfo_t *taskInfo)
             error = RT_ERROR_INVALID_VALUE;
             break;
     }
-    ERROR_RETURN_MSG_INNER(error, "Failed to check taskInfo based on funcType, retCode=%#x", static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(error, "Failed to check taskInfo based on funcType, retCode=%#x.", static_cast<uint32_t>(error));
 
     return error;
 }
