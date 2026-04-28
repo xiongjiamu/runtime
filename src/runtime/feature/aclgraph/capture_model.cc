@@ -47,7 +47,7 @@ CaptureModel::~CaptureModel() noexcept
     }
     captureEvents_.clear();
 
-    ReleaseJettysForStreams();
+    ReleaseAllJetty();
 
     refCount_ = 0U;
     DeconstructSqCq();
@@ -1024,7 +1024,7 @@ rtError_t CaptureModel::RecycleJetty(int32_t streamId, JettyType type, uint32_t 
     return RT_ERROR_NONE;
 }
 
-rtError_t CaptureModel::RecycleJettys(uint32_t &h2dCount, uint32_t &d2dCount)
+rtError_t CaptureModel::RecycleAllJetty(uint32_t &h2dCount, uint32_t &d2dCount)
 {
     h2dCount = 0;
     d2dCount = 0;
@@ -1034,9 +1034,10 @@ rtError_t CaptureModel::RecycleJettys(uint32_t &h2dCount, uint32_t &d2dCount)
         (void)RecycleJetty(streamId, JettyType::JETTY_TYPE_D2D, d2dCount);
     }
 
-    RT_LOG(RT_LOG_INFO, "RecycleJettys completed, model_id=%u, h2d_count=%u, d2d_count=%u.", Id_(), h2dCount, d2dCount);
+    RT_LOG(RT_LOG_INFO, "RecycleAllJetty completed, model_id=%u, h2d_count=%u, d2d_count=%u.", Id_(), h2dCount, d2dCount);
     return RT_ERROR_NONE;
 }
+
 rtError_t CaptureModel::ReleaseJetty(int32_t streamId, JettyType type)
 {
     StreamCaptureJettyContext* context = JettyManager::Instance().GetCaptureJettyContext(streamId, type);
@@ -1072,9 +1073,11 @@ rtError_t CaptureModel::ReleaseJetty(int32_t streamId, JettyType type)
     return RT_ERROR_NONE;
 }
 
-rtError_t CaptureModel::ReleaseJettysForStreams()
+// TODO: 确认下析构调用,refCount 不为0仍然会释放jetty ctx所有资源
+rtError_t CaptureModel::ReleaseAllJetty()
 {
-    RT_LOG(RT_LOG_INFO, "ReleaseJettysForStreams, model_id=%u.", Id_());
+    COND_PROC((!IsSoftwareSqEnable()) || (!Runtime::Instance()->GetConnectUbFlag()), return RT_ERROR_NONE);
+    RT_LOG(RT_LOG_INFO, "ReleaseAllJetty, model_id=%u.", Id_());
 
     for (Stream *stm : StreamList_()) {
         int32_t streamId = static_cast<int32_t>(stm->Id_());
@@ -1082,7 +1085,7 @@ rtError_t CaptureModel::ReleaseJettysForStreams()
         (void)ReleaseJetty(streamId, JettyType::JETTY_TYPE_D2D);
     }
 
-    RT_LOG(RT_LOG_INFO, "ReleaseJettysForStreams completed, model_id=%u.", Id_());
+    RT_LOG(RT_LOG_INFO, "ReleaseAllJetty completed, model_id=%u.", Id_());
     return RT_ERROR_NONE;
 }
 

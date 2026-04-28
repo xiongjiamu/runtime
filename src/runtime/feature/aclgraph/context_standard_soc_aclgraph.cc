@@ -58,6 +58,9 @@ rtError_t Context::TryRecycleCaptureModelResource(const uint32_t allocSqNum, con
 
 rtError_t Context::TryRecycleCaptureModelJettyResource(const CaptureModel * const excludeMdl)
 {
+    if (!Runtime::Instance()->GetConnectUbFlag()) {
+        return RT_ERROR_NONE;
+    }
     rtError_t error = RT_ERROR_JETTY_POOL_EXHAUSTED;
     uint32_t totalReleaseH2dNum = 0U;
     uint32_t totalReleaseD2dNum = 0U;
@@ -78,7 +81,7 @@ rtError_t Context::TryRecycleCaptureModelJettyResource(const CaptureModel * cons
 
             h2dCount = 0U;
             d2dCount = 0U;
-            (void)captureMdl->RecycleJettys(h2dCount, d2dCount);
+            (void)captureMdl->RecycleAllJetty(h2dCount, d2dCount);
             totalReleaseH2dNum += h2dCount;
             totalReleaseD2dNum += d2dCount;
         }

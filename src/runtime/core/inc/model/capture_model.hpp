@@ -273,8 +273,8 @@ public:
     rtError_t RestoreForSoftwareSq(Device * const dev);
 
     rtError_t BindJettyForUbdma();
-    rtError_t ReleaseJettysForStreams();
-    rtError_t RecycleJettys(uint32_t &h2dCount, uint32_t &d2dCount);
+    rtError_t ReleaseAllJettyForUbdma();
+    rtError_t RecycleAllJetty(uint32_t &h2dCount, uint32_t &d2dCount);
     
 private:
     rtError_t AllocSqAddr(void) const;  // alloc sq addr
