@@ -7,7 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#include "context.hpp"
+#include "context_aclgraph_feature.hpp"
 #include <cinttypes>
 #include "runtime.hpp"
 #include "event.hpp"
@@ -30,7 +30,8 @@ namespace {
 constexpr size_t NOTIFY_INDEX = 2U;
 } // namespace
 
-rtError_t Context::UpdateEndGraphTask(Stream * const origCaptureStream, Stream * const exeStream, Notify *ntf) const
+rtError_t ContextAclgraphFeature::UpdateEndGraphTask(Stream * const origCaptureStream, Stream * const exeStream,
+    Notify *ntf) const
 {
     uint16_t taskId = origCaptureStream->GetLastTaskId();
     TaskInfo *rtNotifyRecord = origCaptureStream->Device_()->GetTaskFactory()->GetTask(origCaptureStream->Id_(), taskId);
@@ -54,39 +55,41 @@ rtError_t Context::UpdateEndGraphTask(Stream * const origCaptureStream, Stream *
     return error;
 }
 
-rtError_t Context::AllocCascadeCaptureStream(const Stream * const stm, Model *const captureModel, Stream **newCaptureStream)
+rtError_t ContextAclgraphFeature::AllocCascadeCaptureStream(const Stream * const stm, Model * const captureModel,
+    Stream **newCaptureStream) const
 {
     Stream *newCaptureStreamTmp = nullptr;
 
     if (captureModel == nullptr) {
         RT_LOG(RT_LOG_ERROR, "Capture model is null, device_id=%u, original stream_id=%d.",
-            device_->Id_(), stm->Id_());
+            context_->Device_()->Id_(), stm->Id_());
         return RT_ERROR_MODEL_NULL;
     }
 
     CaptureModel *captureModelTmp = dynamic_cast<CaptureModel *>(captureModel);
     const uint32_t flag = GetCaptureStreamFlag();
     /* create capture stream */
-    rtError_t error = StreamCreate(0U, flag, &newCaptureStreamTmp, nullptr, captureModelTmp->IsSoftwareSqEnable());
+    rtError_t error = context_->StreamCreate(0U, flag, &newCaptureStreamTmp, nullptr,
+        captureModelTmp->IsSoftwareSqEnable());
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Capture stream create failed, device_id=%u, original stream_id=%d, retCode=%#x.",
-            device_->Id_(), stm->Id_(), error);
+            context_->Device_()->Id_(), stm->Id_(), error);
         return error;
     }
 
     if (captureModelTmp->IsSoftwareSqEnable()) {
         /* add stream to model */
-        error = ModelAddStream(captureModel, newCaptureStreamTmp, RT_INVALID_FLAG);
+        error = context_->ModelAddStream(captureModel, newCaptureStreamTmp, RT_INVALID_FLAG);
     } else {
         /* bind stream to model */
-        error = ModelBindStream(captureModel, newCaptureStreamTmp, RT_INVALID_FLAG);
+        error = context_->ModelBindStream(captureModel, newCaptureStreamTmp, RT_INVALID_FLAG);
     }
 
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Bind capture stream failed, device_id=%u, model_id=%u, stream_id=%d, "
             "original stream_id=%d, retCode=%#x.",
-            device_->Id_(), captureModel->Id_(), newCaptureStreamTmp->Id_(), stm->Id_(), error);
-        StreamDestroy(newCaptureStreamTmp);
+            context_->Device_()->Id_(), captureModel->Id_(), newCaptureStreamTmp->Id_(), stm->Id_(), error);
+        context_->StreamDestroy(newCaptureStreamTmp);
         return error;
     }
 
@@ -118,50 +121,53 @@ void Context::FreeCascadeCaptureStream(Stream * const cascadeCaptureStm)
     return;
 }
 
-rtError_t Context::StreamAddToCaptureModelProc(Stream * const stm, Model * const captureMdl, const bool isOriginal)
+rtError_t ContextAclgraphFeature::StreamAddToCaptureModelProc(Stream * const stm, Model * const captureMdl,
+    const bool isOriginal) const
 {
     Stream *captureStream = nullptr;
     const int32_t streamId = stm->Id_();
     if (captureMdl == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "Capture model is null, device_id=%u, original stream_id=%d.", device_->Id_(), streamId);
+        RT_LOG(RT_LOG_ERROR, "Capture model is null, device_id=%u, original stream_id=%d.",
+            context_->Device_()->Id_(), streamId);
         return RT_ERROR_MODEL_NULL;
     }
 
     if (captureMdl->GetModelType() != RT_MODEL_CAPTURE_MODEL) {
         RT_LOG(RT_LOG_ERROR, "model type not match, device_id=%u, original stream_id=%d, model_id=%u.",
-            device_->Id_(), streamId, captureMdl->Id_());
+            context_->Device_()->Id_(), streamId, captureMdl->Id_());
         return RT_ERROR_INVALID_VALUE;
     }
 
     CaptureModel *captureModelTmp = dynamic_cast<CaptureModel *>(captureMdl);
     if (captureModelTmp->IsCaptureFinish() || captureModelTmp->IsCaptureInvalid()) {
         RT_LOG(RT_LOG_ERROR, "model capture status mismatch, device_id=%u, original stream_id=%d, model_id=%u.",
-            device_->Id_(), streamId, captureMdl->Id_());
+            context_->Device_()->Id_(), streamId, captureMdl->Id_());
         return RT_ERROR_MODEL_CAPTURE_STATUS;
     }
 
     const uint32_t flag = GetCaptureStreamFlag();
     /* create capture stream */
-    rtError_t error = StreamCreate(0U, flag, &captureStream, nullptr, captureModelTmp->IsSoftwareSqEnable());
+    rtError_t error = context_->StreamCreate(0U, flag, &captureStream, nullptr,
+        captureModelTmp->IsSoftwareSqEnable());
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Capture stream create failed, device_id=%u, original stream_id=%d, retCode=%#x.",
-            device_->Id_(), streamId, error);
+            context_->Device_()->Id_(), streamId, error);
         return error;
     }
 
     if (captureModelTmp->IsSoftwareSqEnable()) {
         /* add stream to model */
-        error = ModelAddStream(captureMdl, captureStream, RT_HEAD_STREAM);
+        error = context_->ModelAddStream(captureMdl, captureStream, RT_HEAD_STREAM);
     } else {
         /* bind stream to model */
-        error = ModelBindStream(captureMdl, captureStream, RT_HEAD_STREAM);
+        error = context_->ModelBindStream(captureMdl, captureStream, RT_HEAD_STREAM);
     }
 
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Bind capture stream failed, device_id=%u, model_id=%u, stream_id=%d, "
             "original stream_id=%d, retCode=%#x.",
-            device_->Id_(), captureMdl->Id_(), captureStream->Id_(), streamId, error);
-        (void)StreamDestroy(captureStream);
+            context_->Device_()->Id_(), captureMdl->Id_(), captureStream->Id_(), streamId, error);
+        (void)context_->StreamDestroy(captureStream);
         return error;
     }
 
@@ -170,16 +176,17 @@ rtError_t Context::StreamAddToCaptureModelProc(Stream * const stm, Model * const
     /* check capture status again */
     if (status != RT_STREAM_CAPTURE_STATUS_NONE) {
         RT_LOG(RT_LOG_ERROR, "stream is already in capture status, device_id=%u, stream_id=%d, status=%s.",
-            device_->Id_(), streamId, ((status == RT_STREAM_CAPTURE_STATUS_ACTIVE) ? "active" : "invalidated"));
+            context_->Device_()->Id_(), streamId,
+            ((status == RT_STREAM_CAPTURE_STATUS_ACTIVE) ? "active" : "invalidated"));
 
         if (captureModelTmp->IsSoftwareSqEnable()) {
             /* steam is add to model, only need destroy model */
-            (void)ModelDelStream(captureMdl, captureStream);
+            (void)context_->ModelDelStream(captureMdl, captureStream);
         } else {
             /* steam is bind to model, only need destroy model */
-            (void)ModelUnbindStream(captureMdl, captureStream);
+            (void)context_->ModelUnbindStream(captureMdl, captureStream);
         }
-        (void)StreamDestroy(captureStream);
+        (void)context_->StreamDestroy(captureStream);
         return RT_ERROR_STREAM_CAPTURED;
     }
 
@@ -254,7 +261,7 @@ rtError_t Context::StreamBeginCapture(Stream * const stm, const rtStreamCaptureM
     }
 
     std::unique_lock<std::mutex> taskLock(captureLock_);
-    error = StreamAddToCaptureModelProc(stm, captureModel, true);
+    error = GetContextAclgraphFeature(this).StreamAddToCaptureModelProc(stm, captureModel, true);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "add stream to capture model failed, device_id=%u, model_id=%u, "
             "original stream_id=%d, retCode=%#x.",
@@ -272,7 +279,7 @@ rtError_t Context::StreamBeginCapture(Stream * const stm, const rtStreamCaptureM
     return RT_ERROR_NONE;
 }
 
-rtError_t Context::CheckCaptureModelValidity(Model * const captureMdl) const
+rtError_t ContextAclgraphFeature::CheckCaptureModelValidity(Model * const captureMdl) const
 {
     NULL_PTR_RETURN(captureMdl, RT_ERROR_MODEL_NULL);
     std::list<Stream *> streams = captureMdl->StreamList_();
@@ -302,7 +309,8 @@ rtError_t Context::CheckCaptureModelValidity(Model * const captureMdl) const
         const uint32_t taskId = (*it)->GetLastTaskId();
         Event *event = nullptr;
         CaptureCntNotify cntInfo = {0, 0U};
-        const rtError_t ret = GetCaptureEventFromTask(device_, static_cast<uint32_t>(streamId), taskId, event, cntInfo);
+        const rtError_t ret = GetCaptureEventFromTask(
+            context_->Device_(), static_cast<uint32_t>(streamId), taskId, event, cntInfo);
         COND_RETURN_WITH_NOLOG((ret != RT_ERROR_NONE), ret);
         COND_RETURN_ERROR((event == nullptr),
             RT_ERROR_EVENT_NULL,
@@ -325,10 +333,10 @@ rtError_t Context::CheckCaptureModelValidity(Model * const captureMdl) const
     return RT_ERROR_NONE;
 }
 
-rtError_t Context::CreateNotify(Notify **notify, uint32_t flag)
+rtError_t ContextAclgraphFeature::CreateNotify(Notify **notify, uint32_t flag) const
 {
-    const uint32_t deviceId = device_->Id_();
-    *notify = new (std::nothrow) Notify(deviceId, device_->DevGetTsId());
+    const uint32_t deviceId = context_->Device_()->Id_();
+    *notify = new (std::nothrow) Notify(deviceId, context_->Device_()->DevGetTsId());
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *notify == nullptr, RT_ERROR_NOTIFY_NEW,
                                "Notify create failed, new notify failed.");
 
@@ -340,7 +348,8 @@ rtError_t Context::CreateNotify(Notify **notify, uint32_t flag)
     return RT_ERROR_NONE;
 }
 
-rtError_t Context::AddNotifyToAddedCaptureStream(Stream * const oriSingleStm, CaptureModel * const captureMdl)
+rtError_t ContextAclgraphFeature::AddNotifyToAddedCaptureStream(Stream * const oriSingleStm,
+    CaptureModel * const captureMdl) const
 {
     rtError_t error = RT_ERROR_NONE;
     auto &streams = captureMdl->GetAddStreamMap();
@@ -356,25 +365,25 @@ rtError_t Context::AddNotifyToAddedCaptureStream(Stream * const oriSingleStm, Ca
         ERROR_RETURN(error,
             "Notify record failed, device_id=%u, single stream_id=%d, "
             "capture model_id=%u, stream_id=%d, notify_id=%u, retCode=%#x",
-            device_->Id_(), oriSingleStm->Id_(), captureMdl->Id_(),
+            context_->Device_()->Id_(), oriSingleStm->Id_(), captureMdl->Id_(),
             streamObj.second.back()->Id_(), notify->GetNotifyId(), error);
-        TaskInfo *task = device_->GetTaskFactory()->GetTask(lastStm->Id_(), lastStm->GetLastTaskId());
+        TaskInfo *task = context_->Device_()->GetTaskFactory()->GetTask(lastStm->Id_(), lastStm->GetLastTaskId());
         if (task != nullptr) {
             task->modelSeqId = captureMdl->GenerateSeqId();
             RT_LOG(RT_LOG_INFO, "Alloc task sequence id=%u, device id=%u, stream_id=%d, task_id=%u",
-                task->modelSeqId, device_->Id_(), lastStm->Id_(), lastStm->GetLastTaskId());
+                task->modelSeqId, context_->Device_()->Id_(), lastStm->Id_(), lastStm->GetLastTaskId());
         }
         error = apiObj->NotifyWait(notify, oriSingleStm, MAX_UINT32_NUM);
         ERROR_RETURN(error,
             "Notify wit failed, device_id=%u, single stream_id=%d, "
             "capture model_id=%u, stream_id=%d, notify_id=%u, retCode=%#x",
-            device_->Id_(), oriSingleStm->Id_(), captureMdl->Id_(),
+            context_->Device_()->Id_(), oriSingleStm->Id_(), captureMdl->Id_(),
             streamObj.second.back()->Id_(), notify->GetNotifyId(), error);
     }
     return error;
 }
 
-rtError_t Context::SetNotifyForExeModel(CaptureModel* const captureMdl)
+rtError_t ContextAclgraphFeature::SetNotifyForExeModel(CaptureModel * const captureMdl) const
 {
     /* for exe stream and add stream alloc notify */
     rtError_t error = RT_ERROR_NONE;
@@ -443,7 +452,7 @@ rtError_t Context::StreamEndCapture(Stream * const stm, Model ** const captureMd
         return RT_ERROR_STREAM_CAPTURE_INVALIDATED;
     }
 
-    error = CheckCaptureModelValidity(captureModel);
+    error = GetContextAclgraphFeature(this).CheckCaptureModelValidity(captureModel);
     COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error,
         ClearCaptureModel(this, stm, captureModel),
         "Failed to verify the validity of the capture model, retCode=%#x.", static_cast<uint32_t>(error));
@@ -451,7 +460,8 @@ rtError_t Context::StreamEndCapture(Stream * const stm, Model ** const captureMd
     captureStream = stm->GetCaptureStream();
     NULL_PTR_PROC_RETURN_ERROR(captureStream, RT_ERROR_STREAM_NULL,
         ClearCaptureModel(this, stm, captureModel));
-    error = AddNotifyToAddedCaptureStream(stm, static_cast<CaptureModel *>(captureModelTmp));
+    error = GetContextAclgraphFeature(this).AddNotifyToAddedCaptureStream(
+        stm, static_cast<CaptureModel *>(captureModelTmp));
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "set notify for add capture stream failed, device_id=%u, origin stream_id=%d, "
             "capture model_id=%u, stream_id=%d, retCode=%#x.",
@@ -460,7 +470,7 @@ rtError_t Context::StreamEndCapture(Stream * const stm, Model ** const captureMd
         return error;
     }
 
-    error = SetNotifyForExeModel(captureModelTmp);
+    error = GetContextAclgraphFeature(this).SetNotifyForExeModel(captureModelTmp);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "set notify for capture model failed, device_id=%u, origin stream_id=%d, "
             "capture model_id=%u, stream_id=%d, retCode=%#x.",
@@ -531,29 +541,30 @@ rtError_t Context::StreamGetCaptureInfo(const Stream * const stm, rtStreamCaptur
     return RT_ERROR_NONE;
 }
 
-rtError_t Context::ModelGetNodes(const Model * const mdl, uint32_t * const num)
+rtError_t ContextAclgraphFeature::ModelGetNodes(const Model * const mdl, uint32_t * const num) const
 {
     /* model can not bind or unbind while get nodes */
-    std::unique_lock<std::mutex> taskLock(streamLock_);
+    std::unique_lock<std::mutex> taskLock(context_->streamLock_);
     *num = mdl->ModelGetNodes();
     return RT_ERROR_NONE;
 }
 
-rtError_t Context::ModelDebugDotPrint(const Model * const mdl)
+rtError_t ContextAclgraphFeature::ModelDebugDotPrint(const Model * const mdl) const
 {
-    std::unique_lock<std::mutex> taskLock(streamLock_);
+    std::unique_lock<std::mutex> taskLock(context_->streamLock_);
     return mdl->ModelDebugDotPrint();
 }
 
-rtError_t Context::ModelDebugJsonPrint(const Model * const mdl, const char* path, const uint32_t flags)
+rtError_t ContextAclgraphFeature::ModelDebugJsonPrint(const Model * const mdl, const char *path,
+    const uint32_t flags) const
 {
-    std::unique_lock<std::mutex> taskLock(streamLock_);
+    std::unique_lock<std::mutex> taskLock(context_->streamLock_);
     return mdl->ModelDebugJsonPrint(path, flags);
 }
 
-rtError_t Context::StreamAddToModel(Stream * const stm, Model * const captureMdl)
+rtError_t ContextAclgraphFeature::StreamAddToModel(Stream * const stm, Model * const captureMdl) const
 {
-    std::unique_lock<std::mutex> taskLock(captureLock_);
+    std::unique_lock<std::mutex> taskLock(context_->GetCaptureLock());
     return static_cast<CaptureModel *>(captureMdl)->AddStreamToCaptureModel(stm);
 }
 
@@ -619,7 +630,7 @@ void Context::CaptureModeExit(Stream * const stm)
     return;
 }
 
-rtError_t Context::StreamBeginTaskGrp(Stream * const stm)
+rtError_t ContextAclgraphFeature::StreamBeginTaskGrp(Stream * const stm) const
 {
     const std::lock_guard<std::mutex> tskGrpLock(stm->GetTaskGrpMutex());
     const StreamTaskGroupStatus status = stm->GetTaskGroupStatus();
@@ -639,7 +650,7 @@ rtError_t Context::StreamBeginTaskGrp(Stream * const stm)
 
     const uint8_t prefetchCnt = stm->Device_()->GetDevProperties().taskPrefetchCount;
     for (uint8_t idx = 0; idx < prefetchCnt; idx++) {
-        const rtError_t ret = SendNopTask(this, stm);
+        const rtError_t ret = SendNopTask(context_, stm);
         ERROR_RETURN_MSG_INNER(ret, "Launch Nop task %u error %#x.", idx, static_cast<uint32_t>(ret));
     }
 
@@ -653,7 +664,7 @@ rtError_t Context::StreamBeginTaskGrp(Stream * const stm)
     return RT_ERROR_NONE;
 }
 
-rtError_t Context::StreamEndTaskGrp(Stream * const stm, TaskGroup ** const handle) const
+rtError_t ContextAclgraphFeature::StreamEndTaskGrp(Stream * const stm, TaskGroup ** const handle) const
 {
     *handle = nullptr;
     const std::lock_guard<std::mutex> tskGrpLock(stm->GetTaskGrpMutex());
@@ -687,7 +698,7 @@ rtError_t Context::StreamEndTaskGrp(Stream * const stm, TaskGroup ** const handl
     return errorCode;
 }
 
-rtError_t Context::StreamBeginTaskUpdate(Stream * const stm, TaskGroup * handle) const
+rtError_t ContextAclgraphFeature::StreamBeginTaskUpdate(Stream * const stm, TaskGroup * handle) const
 {
     const std::lock_guard<std::mutex> tskGrpLock(stm->GetTaskGrpMutex());
     COND_RETURN_OUT_ERROR_MSG_CALL(stm->GetTaskGroupStatus() != StreamTaskGroupStatus::NONE,
@@ -705,7 +716,7 @@ rtError_t Context::StreamBeginTaskUpdate(Stream * const stm, TaskGroup * handle)
     return RT_ERROR_NONE;
 }
 
-rtError_t Context::StreamEndTaskUpdate(Stream * const stm) const
+rtError_t ContextAclgraphFeature::StreamEndTaskUpdate(Stream * const stm) const
 {
     const std::lock_guard<std::mutex> tskGrpLock(stm->GetTaskGrpMutex());
     COND_RETURN_OUT_ERROR_MSG_CALL(stm->GetTaskGroupStatus() != StreamTaskGroupStatus::UPDATE,
