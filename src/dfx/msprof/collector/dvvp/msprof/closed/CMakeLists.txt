@@ -44,7 +44,7 @@ set(msprofCpp
     ../devprof/src/devprof_msprof_api.cpp
     ../devprof/src/devprof_adprof_api.cpp
     ${PROF_BASIC_DIR}/osal/osal.c
-    ../../common/config/closed/config_manager.cpp
+    ../../common/config/config_manager.cpp
     ../../common/memory/chunk_pool.cpp
     ../../common/statistics/perf_count.cpp
     ../../common/thread/thread.cpp
@@ -52,12 +52,9 @@ set(msprofCpp
     ../../common/utils/utils.cpp
     ../../common/cmd_log/cmd_log.cpp
     ../../common/validation/param_validation.cpp
-    ../../common/validation/param_validation_closed.cpp
     ../../common/platform/platform.cpp
-    ../../common/platform/platform_closed.cpp
     ../../depend/stub/error_manager/msprof_error_manager_stub.cpp
     ../../driver/devmgmt/ai_drv_dev_api.cpp
-    ../../driver/devmgmt/ai_drv_dev_api_closed.cpp
     ../../message/codec.cpp
     ../../common/json/json.cpp
     ../../streamio/client/src/sender.cpp
@@ -73,7 +70,6 @@ set(msprofCpp
     ../../profimpl/collect/job_wrapper/src/prof_perf_job.cpp
     ../../profimpl/collect/job_wrapper/src/adprof_collector_proxy.cpp
     ../../profimpl/collect/job_wrapper/src/prof_hardware_mem_job.cpp
-    ../../profimpl/collect/job_wrapper/src/prof_hardware_mem_job_closed.cpp
     ../../profimpl/collect/job_wrapper/src/prof_sys_info_job.cpp
     ../../profimpl/collect/job_wrapper/src/prof_timer.cpp
     ../../profimpl/collect/job_wrapper/src/collection_job.cpp
@@ -119,7 +115,6 @@ target_include_directories(ascend_devprof PRIVATE
     ../../common/json
     ${PROF_BASIC_DIR}/osal
     ../../common/config
-    ../../common/config/closed
     ../../driver/inc
     ../../depend/include/stub
     ../../message
@@ -129,7 +124,6 @@ target_include_directories(ascend_devprof PRIVATE
     ../../profimpl/inc
     ../../msprof/msproftx/mstx/inc
     ../../profimpl/platform
-    ../../profimpl/platform/closed
     ../../profimpl/adapter/inc
     ../../profimpl/collect/job_wrapper/include
     ../../streamio/client/include

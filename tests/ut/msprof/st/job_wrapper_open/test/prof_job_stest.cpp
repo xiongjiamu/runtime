@@ -31,7 +31,7 @@
 #include "uploader_mgr.h"
 #include "platform/platform.h"
 #include "transport/hdc/hdc_transport.h"
-#include "config/open/config_manager.h"
+#include "config/config_manager.h"
 #include "prof_perf_job.h"
 #include "prof_ts_job.h"
 #include "prof_sys_info_job.h"

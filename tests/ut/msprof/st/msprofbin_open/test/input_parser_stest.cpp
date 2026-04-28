@@ -13,7 +13,7 @@
 #include "errno/error_code.h"
 #include "input_parser.h"
 #include "application.h"
-#include "config/open/config_manager.h"
+#include "config/config_manager.h"
 #include "dyn_prof_client.h"
 #include "platform/platform.h"
 

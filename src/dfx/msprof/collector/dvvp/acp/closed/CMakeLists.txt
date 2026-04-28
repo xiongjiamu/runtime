@@ -23,13 +23,11 @@ set(acpBinHeader
     ../../common/errno
     ../../common/logger
     ../../common/config
-    ../../common/config/closed
     ../../common/singleton
     ../../common/platform
     ../../common/validation
     ../../msprofbin/include
     ../../profimpl/platform
-    ../../profimpl/platform/closed
     ../../profimpl/adapter/inc
     ../../profimpl/collect/job_wrapper/include
     ../../depend/include/stub
@@ -50,23 +48,20 @@ set(acpBinCpp
     ../../common/utils/utils.cpp
     ../../common/cmd_log/cmd_log.cpp
     ../../common/validation/param_validation.cpp
-    ../../common/validation/param_validation_closed.cpp
     ../../common/thread/thread.cpp
     ../../common/thread/thread_pool.cpp
     ../../common/socket/local_socket.cpp
     ../../common/json/json.cpp
     ../../common/platform/platform.cpp
-    ../../common/platform/platform_closed.cpp
     ../../common/statistics/perf_count.cpp
     ../../driver/devmgmt/ai_drv_dev_api.cpp
-    ../../driver/devmgmt/ai_drv_dev_api_closed.cpp
     ../../driver/channel/ai_drv_prof_api.cpp
     ../../depend/stub/error_manager/msprof_error_manager_stub.cpp
     ../../msprof/dynamic_profiling/src/dyn_prof_client.cpp
     ../../task_handle/src/task_relationship_mgr.cpp
     ../../profimpl/adapter/src/json_parser.cpp
     ../../profimpl/platform/platform_interface.cpp
-    ../../common/config/closed/config_manager.cpp
+    ../../common/config/config_manager.cpp
     ../../profimpl/platform/cloud_v2_platform.cpp
     ../../profimpl/platform/david_platform.cpp
     ../../profimpl/platform/david_v121_platform.cpp
@@ -165,7 +160,7 @@ set(profinjCpp
     ../../transport/prof_channel.cpp
     ../../profimpl/platform/platform_interface.cpp
     ../../profimpl/platform/cloud_v2_platform.cpp
-    ../../common/config/closed/config_manager.cpp
+    ../../common/config/config_manager.cpp
     ../../profimpl/platform/david_platform.cpp
     ../../profimpl/platform/david_v121_platform.cpp
     ../../profimpl/platform/base_analyzer.cpp
@@ -177,22 +172,18 @@ set(profinjCpp
     ../../profimpl/collect/job_wrapper/src/prof_stars_job.cpp
     ../../profimpl/collect/job_wrapper/src/prof_biu_perf_job.cpp
     ../../common/platform/platform.cpp
-    ../../common/platform/platform_closed.cpp
     ../../common/utils/utils.cpp
     ../../common/statistics/perf_count.cpp
     ../../common/json/json.cpp
     ../../common/cmd_log/cmd_log.cpp
     ../../common/validation/param_validation.cpp
-    ../../common/validation/param_validation_closed.cpp
     ../../common/thread/thread.cpp
     ../../common/thread/thread_pool.cpp
     ../../common/socket/local_socket.cpp
     ../../common/argparse/argparser.cpp
     ../../driver/devmgmt/ai_drv_dev_api.cpp
-    ../../driver/devmgmt/ai_drv_dev_api_closed.cpp
     ../../driver/channel/ai_drv_prof_api.cpp
     ../../driver/devmgmt/ai_drv_dsmi_api.cpp
-    ../../driver/devmgmt/ai_drv_dsmi_api_closed.cpp
     ${PROF_BASIC_DIR}/osal/osal.c
     ../../app/application.cpp
     ../../app/env_manager.cpp
@@ -231,11 +222,9 @@ target_include_directories(profinj PRIVATE
     ../../common/queue
     ../../common/json
     ../../common/config
-    ../../common/config/closed
     ../../common/singleton
     ../../analyze/inc
     ../../profimpl/platform
-    ../../profimpl/platform/closed
     ../../profimpl/adapter/inc
     ../../driver/inc
     ../../message
