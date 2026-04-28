@@ -417,14 +417,14 @@ rtError_t rtGetDeviceIdByGeModelIdx(uint32_t geModelIdx, uint32_t *deviceId)
     uint32_t drvDeviceId;
     rtError_t error = ProfMapGeModelDevice::Instance().GetDeviceIdByGeModelIdx(geModelIdx, &drvDeviceId);
     if (error != RT_ERROR_NONE) {
-        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1011, "rtGetDeviceIdByGeModelIdx", std::to_string(geModelIdx), "geModelIdx",
-            "The device of geModelIdx does not exist.");
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1011, __func__, std::to_string(geModelIdx), "geModelIdx",
+            "The device of geModelIdx does not exist");
         ERROR_RETURN_WITH_EXT_ERRCODE(error);
     }
     
     int32_t userDeviceId;
     error = rtGetUserDevIdByLogicDevId(static_cast<int32_t>(drvDeviceId), &userDeviceId);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Failed to get userDeviceId by drv devId:%u, retCode=%#x",
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Failed to get userDeviceId by drv devId:%u, retCode=%#x.",
         drvDeviceId, static_cast<uint32_t>(error));
     *deviceId = static_cast<uint32_t>(userDeviceId);
     return ACL_RT_SUCCESS;
@@ -531,7 +531,7 @@ rtError_t rtsDeviceGetCapability(int32_t deviceId, int32_t devFeatureType, int32
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     rtError_t error = RT_ERROR_NONE;
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((devFeatureType >= static_cast<int32_t>(RT_DEV_FEATURE_MAX)) || (devFeatureType < 0),
-        RT_ERROR_INVALID_VALUE, "rtsDeviceGetCapability", std::to_string(devFeatureType), "devFeatureType", "[0, RT_DEV_FEATURE_MAX)");
+        RT_ERROR_INVALID_VALUE, __func__, std::to_string(devFeatureType), "devFeatureType", "[0, RT_DEV_FEATURE_MAX)");
 
     if (devFeatureType == static_cast<int32_t>(RT_FEATURE_TSCPU_TASK_UPDATE_SUPPORT_AIC_AIV)) {
         error = apiInstance->GetDeviceCapability(deviceId, static_cast<int32_t>(RT_MODULE_TYPE_TSCPU),

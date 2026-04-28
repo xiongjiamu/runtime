@@ -566,9 +566,10 @@ rtError_t rtConfigureCall(uint32_t numBlocks, rtSmDesc_t *smDesc, rtStream_t stm
         launchArg.smUsed = true;
         ret = memcpy_s(&launchArg.smDesc, sizeof(launchArg.smDesc), smDesc,
                        sizeof(launchArg.smDesc));
-        COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(ret != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, "rtConfigureCall",
-            "memcpy_s",std::to_string(ret), strerror(ret), "src=%p, dest=%p, dest_max=%zu, count=%zu.",
-            smDesc, &launchArg.smDesc, sizeof(launchArg.smDesc), sizeof(launchArg.smDesc));
+        COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(ret != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, __func__,
+            "memcpy_s", std::to_string(ret), strerror(ret), "src=" + std::to_string(reinterpret_cast<uintptr_t>(smDesc)) + ", dest=" +
+            std::to_string(reinterpret_cast<uintptr_t>(&launchArg.smDesc)) + ", dest_max=" + std::to_string(sizeof(launchArg.smDesc)) +
+            ", count=" + std::to_string(sizeof(launchArg.smDesc)) + ".");
     } else {
         launchArg.smUsed = false;
         ret = memset_s(&launchArg.smDesc, sizeof(launchArg.smDesc), 0, sizeof(launchArg.smDesc));
@@ -4099,9 +4100,10 @@ rtError_t rtsProfTrace(void *userdata, int32_t length, rtStream_t stream)
 
     rtProfTraceUserData data = {0, 0, 0};
     errno_t ret = memcpy_s(&data, dataSize, userdata, length);
-    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(ret != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, "rtsProfTrace", "memcpy_s",
-        std::to_string(ret), strerror(ret), "src=%p, dest=%p, dest_max=%d, count=%d.",
-        userdata, &data, dataSize, length);
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(ret != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, __func__, "memcpy_s",
+        std::to_string(ret), strerror(ret), "src=" + std::to_string(reinterpret_cast<uintptr_t>(userdata)) + ", dest=" +
+        std::to_string(reinterpret_cast<uintptr_t>(&data)) + ", dest_max=" + std::to_string(dataSize) + ", count=" +
+        std::to_string(length) + ".");
 
     RT_VALIDATE_AND_UNWRAP_OBJECT(stream, Stream, exeStream);
     const rtError_t error = apiInstance->ProfilerTraceEx(data.id, data.modelId, data.tagId, exeStream);
