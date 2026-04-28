@@ -55,7 +55,7 @@ void PrintErrorInfoForModelToAicpuTask(TaskInfo* taskInfo, const uint32_t devId)
     Stream *const reportStream = GetReportStream(taskInfo->stream);
     STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_AICPU,
         "ModelToAicpu task execution failed, device_id=%u, stream_id=%d, %s=%u, flip_num=%hu, "
-        "model_id=%u, cmd_type=%u, executor_flag=%u",
+        "model_id=%u, cmd_type=%u, executor_flag=%u.",
         devId, streamId, TaskIdDesc(), taskId, taskInfo->flipNum, taskInfo->u.modelToAicpuTask.modelId,
         taskInfo->u.modelToAicpuTask.cmdType, taskInfo->u.modelToAicpuTask.executorFlag);
 }
