@@ -444,7 +444,9 @@ rtError_t ApiProfileDecorator::StreamCreate(Stream ** const stm, const int32_t p
 rtError_t ApiProfileDecorator::StreamDestroy(Stream * const stm, const bool flag)
 {
     CallApiBegin(RT_PROF_API_STREAM_DESTROY);
+    const RuntimeProfApiData profApiData = profiler_->GetProfApiData();
     const rtError_t error = impl_->StreamDestroy(stm, flag);
+    profiler_->SetProfApiData(profApiData);
     CallApiEnd(error);
     return error;
 }
