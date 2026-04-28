@@ -7730,7 +7730,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtCreateEventWithFlagCxxTest)
     aclrtEvent event = nullptr;
     EXPECT_EQ(aclrtCreateEvent(&event, ACL_EVENT_SYNC), ACL_SUCCESS);
 
-    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtEventCreateWithFlag(_, _))
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtEventCreateExWithFlag(_, _))
         .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
     EXPECT_EQ(aclrtCreateEvent(&event, ACL_EVENT_SYNC), ACL_ERROR_RT_PARAM_INVALID);
 }
