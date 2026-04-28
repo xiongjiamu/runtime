@@ -210,14 +210,20 @@ void FILETransport::AddHashData(const std::string& input) const{
     }
     std::stringstream ss(input);
     std::string item;
+    uint32_t cnt = 0;
+    uint32_t totalSize = 0;
     while (std::getline(ss, item, STR2ID_DELIMITER[0])) {
         size_t pos = item.find_last_not_of('\0');
         if (pos != std::string::npos) {
             item.erase(pos + 1);
         }
         uint64_t uid = hashDataGenIdFuncPtr_(item);
-        MSPROF_LOGD("add str2id:%s uid:%llu from adprof into hash data ", item.c_str(), uid);
+        MSPROF_LOGD("add str2id:%s(size:%zu)uid:%llu from adprof into hash data ",
+            item.c_str(), item.size(), uid);
+        cnt += 1;
+        totalSize += item.size();
     }
+    MSPROF_LOGD("total add std2id keys:%d size:%d", cnt, totalSize);
 }
 
 // 取一条 MsprofAdditionalInfo.data[] 中的有效 ASCII payload (clamp 到 dataLen，剔尾部 NUL)
@@ -325,18 +331,22 @@ int32_t FILETransport::ParseStr2IdChunk(const SHARED_PTR_ALIA<analysis::dvvp::Pr
     if (!parseStr2IdStart_) {
         hashStartIdx = LocateStr2IdMark(infos, structCount, kStr2IdMark, hashStartOff);
         if (hashStartIdx == structCount) {
+            MSPROF_LOGD("Not found drv str2id mark, total chunk size:%zu struct count:%zu",
+                chunk.size(), structCount);
             return PROFILING_FAILED;
         }
         parseStr2IdStart_ = true;
-        MSPROF_LOGI("found drv str2id mark at struct[%zu] off[%zu]", hashStartIdx, hashStartOff);
+        MSPROF_LOGI("found drv str2id mark at struct[%zu](total:%zu) off[%zu]",
+            hashStartIdx, structCount, hashStartOff);
     }
 
     AddHashData(ConcatHashPayload(infos, hashStartIdx, structCount, hashStartOff));
 
     // 截短 chunk 为 mark 前的 aicpu 残留：纯 hash chunk → 空 → SUCCESS；含残留 → FAILED 走 fileSlice_。
+    size_t totalSize = chunk.size();
     chunk.resize(hashStartIdx * infoSize);
     fileChunkReq->chunkSize = chunk.size();
-    MSPROF_LOGD("str2id chunk consumed, aicpu residue size:%zu", chunk.size());
+    MSPROF_LOGD("str2id chunk consumed, total size:%zu, aicpu residue size:%zu", totalSize, chunk.size());
     return chunk.empty() ? PROFILING_SUCCESS : PROFILING_FAILED;
 }
 
