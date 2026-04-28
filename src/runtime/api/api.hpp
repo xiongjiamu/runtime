@@ -544,6 +544,8 @@ public:
         rtFloatOverflowMode_t * const floatOverflowMode) = 0;
     virtual rtError_t SetStreamOverflowSwitch(Stream * const stm, const uint32_t flags) = 0;
     virtual rtError_t GetStreamOverflowSwitch(Stream * const stm, uint32_t * const flags) = 0;
+    virtual rtError_t SetStreamPriorityValue(Stream * const stm, const uint32_t streamPriority) = 0;
+    virtual rtError_t GetStreamPriorityValue(Stream * const stm, uint32_t * const streamPriority) = 0;
     virtual rtError_t SetExceptCallback(const rtErrorCallback callback) = 0;
     virtual rtError_t SetTaskAbortCallBack(const char_t *regName, void *callback, void *args,
         TaskAbortCallbackType type) = 0;
@@ -836,6 +838,7 @@ public:
     // task
     virtual rtError_t TaskGetParams(rtTask_t task, rtTaskParams* const params) = 0;
     virtual rtError_t TaskSetParams(rtTask_t task, rtTaskParams* const params) = 0;
+    virtual rtError_t KernelTaskGetAttribute(rtTask_t task, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t *attrValue) = 0;
 
     virtual rtError_t SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func) = 0;
 };
