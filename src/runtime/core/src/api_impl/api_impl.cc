@@ -3616,8 +3616,8 @@ rtError_t ApiImpl::GetDeviceSimtInfo(rtDevAttr attr, int64_t *val)
             *val = static_cast<int64_t>(properties.simtMaxBlockDimZ);
             break;
         default:
+            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Invalid attr=%d.", attr);
             error = RT_ERROR_INVALID_VALUE;
-            RT_LOG_OUTER_MSG_INVALID_PARAM(attr, "[RT_DEV_ATTR_WARP_SIZE, RT_DEV_ATTR_MAX_BLOCK_DIM_Z]");
             break;
     }
 

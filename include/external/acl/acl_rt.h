@@ -642,6 +642,15 @@ typedef enum {
     ACL_DEV_ATTR_IS_VIRTUAL = 501U,             // whether it is in compute power splitting mode
 
     ACL_DEV_ATTR_NPU_ARCH = 601U,               // npu arch
+
+    ACL_DEV_ATTR_MAX_GRID_DIM_X = 701U,
+    ACL_DEV_ATTR_MAX_GRID_DIM_Y = 702U,
+    ACL_DEV_ATTR_MAX_GRID_DIM_Z = 703U,
+    ACL_DEV_ATTR_MAX_BLOCK_PER_GRID = 704U,
+    ACL_DEV_ATTR_MAX_THREADS_PER_BLOCK = 705U,
+    ACL_DEV_ATTR_MAX_BLOCK_DIM_X = 706U,
+    ACL_DEV_ATTR_MAX_BLOCK_DIM_Y = 707U,
+    ACL_DEV_ATTR_MAX_BLOCK_DIM_Z = 708U,
 } aclrtDevAttr;
 
 typedef enum {
