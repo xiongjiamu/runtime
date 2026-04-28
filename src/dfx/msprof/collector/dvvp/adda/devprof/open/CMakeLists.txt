@@ -30,10 +30,9 @@ set(devProfCppList
     ../../../profhal/adx/wrapper/adx_prof_api.cpp
     ../../../profhal/adx/wrapper/hdc_api.cpp
     ../../../profhal/adx/wrapper/memory_utils.cpp
-    ../../../common/config/open/config_manager.cpp
+    ../../../common/config/config_manager.cpp
     ../../../common/memory/chunk_pool.cpp
     ../../../common/platform/platform.cpp
-    ../../../common/platform/platform_open.cpp
     ../../../common/statistics/perf_count.cpp
     ../../../common/thread/thread.cpp
     ../../../common/thread/thread_pool.cpp
@@ -42,7 +41,6 @@ set(devProfCppList
     ../../../common/json/json.cpp
     ${PROF_BASIC_DIR}/osal/osal.c
     ../../../common/validation/param_validation.cpp
-    ../../../common/validation/param_validation_open.cpp
     ../../../depend/stub/error_manager/msprof_error_manager_stub.cpp
     ../device/src/collect_engine.cpp
     ../device/src/collection_entry.cpp
@@ -52,7 +50,6 @@ set(devProfCppList
     ../device/src/task_manager.cpp
     ../../../driver/channel/ai_drv_prof_api.cpp
     ../../../driver/devmgmt/ai_drv_dev_api.cpp
-    ../../../driver/devmgmt/ai_drv_dev_api_open.cpp
     ../../../profimpl/collect/job_wrapper/src/collection_job.cpp
     ../../../profimpl/collect/job_wrapper/src/collection_register.cpp
     ../../../profimpl/collect/job_wrapper/src/prof_channel_manager.cpp
@@ -67,7 +64,6 @@ set(devProfCppList
     ../../../profimpl/collect/job_wrapper/src/prof_aicore_job.cpp
     ../../../profimpl/collect/job_wrapper/src/prof_sys_info_job.cpp
     ../../../profimpl/collect/job_wrapper/src/prof_hardware_mem_job.cpp
-    ../../../profimpl/collect/job_wrapper/src/prof_hardware_mem_job_open.cpp
     ../../../profimpl/collect/job_wrapper/src/prof_dvpp_job.cpp
     ../../../profimpl/collect/job_wrapper/src/prof_lpm_job.cpp
     ../../../profimpl/collect/job_wrapper/src/prof_inter_connection_job.cpp
@@ -113,7 +109,7 @@ set(devprofHeader
     ../../../common/cmd_log
     ../../../common/queue
     ../../../common/json
-    ../../../common/config/open
+    ../../../common/config
     ${PROF_BASIC_DIR}/osal
     ../../../common/errno
     ../../../depend/include/stub
@@ -127,7 +123,6 @@ set(devprofHeader
     ../../../msprof/devprof/include
     ../../../profimpl/adapter/inc
     ../../../profimpl/platform
-    ../../../profimpl/platform/open
     ../../../profimpl/inc
     ../../../msprof/msproftx/mstx/inc
     ${CMAKE_BINARY_DIR}/proto/devprof_proto
@@ -158,6 +153,7 @@ target_compile_options(devprof PRIVATE
 )
 
 target_compile_definitions(devprof PRIVATE
+    BUILD_OPEN_PROJECT
     google=ascend_private
 )
 

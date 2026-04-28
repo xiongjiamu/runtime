@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #ifndef ANALYSIS_DVVP_COMMON_CONFIG_MANAGER_H
 #define ANALYSIS_DVVP_COMMON_CONFIG_MANAGER_H
 
@@ -22,15 +22,17 @@ namespace Dvvp {
 namespace Common {
 namespace Config {
 
-#define HELPER_DEVICE_TYPE MDC_TYPE
 constexpr uint32_t VER_310M = 5;
 enum class PlatformType {
     MINI_TYPE = 0,
-    CLOUD_TYPE,
+    CLOUD_TYPE = 1,
+#ifndef BUILD_OPEN_PROJECT
     MDC_TYPE,
+#endif
     DC_TYPE = 4,
     CHIP_V4_1_0,
     MINI_V3_TYPE = 7,
+#ifndef BUILD_OPEN_PROJECT
     CHIP_TINY_V1 = 8,
     CHIP_NANO_V1 = 9,
     CHIP_MDC_MINI_V3 = 11,
@@ -38,37 +40,50 @@ enum class PlatformType {
     CHIP_CLOUD_V3 = 15,
     CHIP_CLOUD_V4 = 16,
     CHIP_MDC_V2 = 17,
+#endif
+#ifdef BUILD_OPEN_PROJECT
+    END_TYPE = 17
+#else
     END_TYPE
+#endif
 };
 
 const std::map<PlatformType, std::string> FREQUENCY_TYPE = {
     {PlatformType::MINI_TYPE, "19.2"},
     {PlatformType::CLOUD_TYPE, "100"},
     {PlatformType::DC_TYPE, "38.4"},
+#ifndef BUILD_OPEN_PROJECT
     {PlatformType::MDC_TYPE, "38.4"},
+#endif
     {PlatformType::CHIP_V4_1_0, "50"},
     {PlatformType::MINI_V3_TYPE, "48"},
+#ifndef BUILD_OPEN_PROJECT
     {PlatformType::CHIP_MDC_MINI_V3, "48"},
     {PlatformType::CHIP_TINY_V1, "48"},
     {PlatformType::CHIP_MDC_LITE, "38.4"},
     {PlatformType::CHIP_CLOUD_V3, "1000"},
     {PlatformType::CHIP_CLOUD_V4, "1000"},
     {PlatformType::CHIP_MDC_V2, "38.4"}
+#endif
 };
 
 const std::map<PlatformType, std::string> AIC_TYPE = {
     {PlatformType::MINI_TYPE, "680"},
     {PlatformType::CLOUD_TYPE, "800"},
     {PlatformType::DC_TYPE, "1150"},
+#ifndef BUILD_OPEN_PROJECT
     {PlatformType::MDC_TYPE, "960"},
+#endif
     {PlatformType::CHIP_V4_1_0, "800"},
     {PlatformType::MINI_V3_TYPE, "1250"},
+#ifndef BUILD_OPEN_PROJECT
     {PlatformType::CHIP_MDC_MINI_V3, "1250"},
     {PlatformType::CHIP_TINY_V1, "1250"},
     {PlatformType::CHIP_MDC_LITE, "1250"},
     {PlatformType::CHIP_CLOUD_V3, "800"},
     {PlatformType::CHIP_CLOUD_V4, "1650"},
     {PlatformType::CHIP_MDC_V2, "1400"}
+#endif
 };
 
 class ConfigManager : public analysis::dvvp::common::singleton::Singleton<ConfigManager> {
