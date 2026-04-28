@@ -212,6 +212,18 @@ static const DevProperties CHIP_MC32DM11A_PROPERTIES = {
     .maxTaskNumPerStream = 4054U,
     .maxTaskNumPerHugeStream = 0U,
     .rtsqReservedTaskNum = 35U,
+
+    .simtWarpSize = RT_SIMT_WARP_SIZE_DEFAULT,
+    .simtMaxThreadPerVectorCore = RT_SIMT_MAX_THREAD_PER_VECTOR_CORE_DEFAULT,
+    .simtUbufPerVectorCore = RT_SIMT_UBUF_PER_VECTOR_CORE_DEFAULT,
+    .simtMaxGridDimX = RT_SIMT_MAX_GRID_DIM_DEFAULT,
+    .simtMaxGridDimY = RT_SIMT_MAX_GRID_DIM_DEFAULT,
+    .simtMaxGridDimZ = RT_SIMT_MAX_GRID_DIM_DEFAULT,
+    .simtMaxBlockPerGrid = RT_SIMT_MAX_BLOCK_PER_GRID_DEFAULT,
+    .simtMaxThreadsPerBlock = RT_SIMT_MAX_THREADS_PER_BLOCK_DEFAULT,
+    .simtMaxBlockDimX = RT_SIMT_MAX_BLOCK_DIM_DEFAULT,
+    .simtMaxBlockDimY = RT_SIMT_MAX_BLOCK_DIM_DEFAULT,
+    .simtMaxBlockDimZ = RT_SIMT_MAX_BLOCK_DIM_DEFAULT,
     .cvArchType = DeviceCvArchType::CV_ARCH_INTERGRATION,
 };
 
