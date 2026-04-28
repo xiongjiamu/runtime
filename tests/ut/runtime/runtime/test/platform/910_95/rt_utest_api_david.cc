@@ -60,6 +60,7 @@
 #include "event_c.hpp"
 #include "cond_c.hpp"
 #include "capture_adapt.hpp"
+#include "context_aclgraph.hpp"
 #include "rt_unwrap.h"
 #include "common_task.h"
 #include "aicpu_c.hpp"
@@ -8111,10 +8112,10 @@ TEST_F(ApiDavidTest, modelDebugDotPrintApi)
     error = GetCaptureEventFromTask(static_cast<Context *>(current)->device_, (rt_ut::UnwrapOrNull<Stream>(stream))->Id_(), pos+1, getEvent, cntInfo);
     EXPECT_EQ(error, RT_ERROR_TASK_NULL);
 
-    error = ctx->ModelDebugDotPrint(model);
+    error = GetContextAclgraph(ctx).ModelDebugDotPrint(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
     (rt_ut::UnwrapOrNull<Stream>(stream))->SetBindFlag(true);
-    error = ctx->ModelDebugDotPrint(model);
+    error = GetContextAclgraph(ctx).ModelDebugDotPrint(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     taskResMng->ResetTaskRes();
@@ -8161,7 +8162,7 @@ TEST_F(ApiDavidTest, captureStreamCascade)
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_DRV_ERR));
     error = rtEventRecord(event, stream);
     EXPECT_NE(error, ACL_RT_SUCCESS);
-    MOCKER_CPP(&Context::AllocCascadeCaptureStream)
+    MOCKER_CPP(&ContextAclgraph::AllocCascadeCaptureStream)
                 .stubs()
                 .will(returnValue(RT_ERROR_NONE));
     MOCKER(CondStreamActive).stubs().will(returnValue(RT_ERROR_DRV_ERR));
@@ -9946,9 +9947,9 @@ TEST_F(ApiDavidTest, modelDebugJsonPrintApi)
     memWaitTask->u.memWaitValueTask.devAddr = 0x9876543210FEDCBA;
 
     // 测试JSON打印
-    EXPECT_EQ(ctx->ModelDebugJsonPrint(model, "./test.json", 0), RT_ERROR_NONE);
+    EXPECT_EQ(GetContextAclgraph(ctx).ModelDebugJsonPrint(model, "./test.json", 0), RT_ERROR_NONE);
     (rt_ut::UnwrapOrNull<Stream>(stream))->SetBindFlag(true);
-    EXPECT_EQ(ctx->ModelDebugJsonPrint(model, "./test.json", 0), RT_ERROR_NONE);
+    EXPECT_EQ(GetContextAclgraph(ctx).ModelDebugJsonPrint(model, "./test.json", 0), RT_ERROR_NONE);
 
     // 清理资源
     taskResMng->ResetTaskRes();
