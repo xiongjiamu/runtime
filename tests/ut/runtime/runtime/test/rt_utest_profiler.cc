@@ -167,20 +167,21 @@ TEST_F(ProfilerTest, SketchOneProcess)
     profiler = rt->profiler_;
 
     // api prof not enable
-    profiler->apiProfileDecorator_->CallApiBegin(RT_PROF_API_MEMCPY_ASYNC);
-    profiler->apiProfileDecorator_->CallApiEnd(RT_ERROR_NONE, 0);
+    bool profStarted = profiler->apiProfileDecorator_->CallApiBegin(RT_PROF_API_MEMCPY_ASYNC);
+    profiler->apiProfileDecorator_->CallApiEnd(profStarted, RT_ERROR_NONE, 0);
 
     // api prof enable
     profiler->SetApiProfEnable(true);
 
-    profiler->apiProfileDecorator_->CallApiBegin(RT_PROF_API_MEMCPY_ASYNC, 64, RT_MEMCPY_HOST_TO_DEVICE);
-    profiler->apiProfileDecorator_->CallApiEnd(RT_ERROR_NONE, 0);
+    profStarted = profiler->apiProfileDecorator_->CallApiBegin(
+        RT_PROF_API_MEMCPY_ASYNC, 64, RT_MEMCPY_HOST_TO_DEVICE);
+    profiler->apiProfileDecorator_->CallApiEnd(profStarted, RT_ERROR_NONE, 0);
 
-    profiler->apiProfileDecorator_->CallApiBegin(RT_PROF_API_SET_DEVICE);
-    profiler->apiProfileDecorator_->CallApiEnd(RT_ERROR_NONE, 0);
+    profStarted = profiler->apiProfileDecorator_->CallApiBegin(RT_PROF_API_SET_DEVICE);
+    profiler->apiProfileDecorator_->CallApiEnd(profStarted, RT_ERROR_NONE, 0);
 
-    profiler->apiProfileDecorator_->CallApiBegin(RT_PROF_API_rtProcessReport);
-    profiler->apiProfileDecorator_->CallApiEnd(RT_ERROR_NONE, 0);
+    profStarted = profiler->apiProfileDecorator_->CallApiBegin(RT_PROF_API_rtProcessReport);
+    profiler->apiProfileDecorator_->CallApiEnd(profStarted, RT_ERROR_NONE, 0);
 
     // task track
     profiler->ReportTaskTrack(&kernelTask, 0);
@@ -216,6 +217,93 @@ TEST_F(ProfilerTest, MemCpyAsync)
     rt->isHaveDevice_ = tmp;
 }
 
+TEST_F(ProfilerTest, NestedApiContextShouldRestoreOuterFrame)
+{
+    Runtime *rt = ((Runtime *)Runtime::Instance());
+    profiler = rt->profiler_;
+    profiler->SetApiProfEnable(true);
+    profiler->GetProfApiData() = RuntimeProfApiData{};
+    profiler->GetProfTaskTrackData() = TaskTrackInfo{};
+
+    const bool outerStarted = profiler->apiProfileDecorator_->CallApiBegin(RT_PROF_API_STREAM_DESTROY);
+    ASSERT_TRUE(outerStarted);
+    const RuntimeProfApiData outerData = profiler->GetProfApiData();
+    EXPECT_EQ(outerData.profileType, RT_PROF_API_STREAM_DESTROY);
+
+    const bool innerStarted = profiler->apiProfileDecorator_->CallApiBegin(RT_PROF_API_DEV_FREE);
+    ASSERT_TRUE(innerStarted);
+    const RuntimeProfApiData innerData = profiler->GetProfApiData();
+    EXPECT_EQ(innerData.profileType, RT_PROF_API_DEV_FREE);
+
+    profiler->apiProfileDecorator_->CallApiEnd(innerStarted, RT_ERROR_NONE, 0);
+    RuntimeProfApiData &restoredOuter = profiler->GetProfApiData();
+    EXPECT_EQ(restoredOuter.profileType, outerData.profileType);
+    EXPECT_EQ(restoredOuter.entryTime, outerData.entryTime);
+
+    profiler->apiProfileDecorator_->CallApiEnd(outerStarted, RT_ERROR_NONE, 0);
+}
+
+TEST_F(ProfilerTest, NestedTaskTrackShouldBindToInnermostFrame)
+{
+    Runtime *rt = ((Runtime *)Runtime::Instance());
+    const bool tmp = rt->isHaveDevice_;
+    rt->isHaveDevice_ = true;
+    profiler = rt->profiler_;
+    profiler->SetApiProfEnable(true);
+    profiler->SetTrackProfEnable(true);
+    profiler->GetProfApiData() = RuntimeProfApiData{};
+    profiler->GetProfTaskTrackData() = TaskTrackInfo{};
+
+    TaskInfo memTask = {};
+    memTask.type = TS_TASK_TYPE_MEMCPY;
+
+    const bool outerStarted = profiler->apiProfileDecorator_->CallApiBegin(RT_PROF_API_STREAM_DESTROY);
+    ASSERT_TRUE(outerStarted);
+    const uint64_t outerEntryTime = profiler->GetProfApiData().entryTime;
+    profiler->ReportTaskTrack(&memTask, 1);
+    EXPECT_EQ(profiler->GetProfTaskTrackData().taskNum, 1U);
+    EXPECT_EQ(profiler->GetProfTaskTrackData().trackBuff[0].compactInfo.timeStamp, outerEntryTime + 1U);
+
+    const bool innerStarted = profiler->apiProfileDecorator_->CallApiBegin(RT_PROF_API_DEV_FREE);
+    ASSERT_TRUE(innerStarted);
+    const uint64_t innerEntryTime = profiler->GetProfApiData().entryTime;
+    profiler->ReportTaskTrack(&memTask, 1);
+    EXPECT_EQ(profiler->GetProfTaskTrackData().taskNum, 1U);
+    EXPECT_EQ(profiler->GetProfTaskTrackData().trackBuff[0].compactInfo.timeStamp, innerEntryTime + 1U);
+
+    profiler->apiProfileDecorator_->CallApiEnd(innerStarted, RT_ERROR_NONE, 0);
+    EXPECT_EQ(profiler->GetProfTaskTrackData().taskNum, 1U);
+    EXPECT_EQ(profiler->GetProfTaskTrackData().trackBuff[0].compactInfo.timeStamp, outerEntryTime + 1U);
+
+    profiler->apiProfileDecorator_->CallApiEnd(outerStarted, RT_ERROR_NONE, 0);
+    rt->isHaveDevice_ = tmp;
+}
+
+TEST_F(ProfilerTest, NestedDisabledBeginShouldNotPopOuterFrame)
+{
+    Runtime *rt = ((Runtime *)Runtime::Instance());
+    profiler = rt->profiler_;
+    profiler->SetApiProfEnable(true);
+    profiler->GetProfApiData() = RuntimeProfApiData{};
+    profiler->GetProfTaskTrackData() = TaskTrackInfo{};
+
+    const bool outerStarted = profiler->apiProfileDecorator_->CallApiBegin(RT_PROF_API_STREAM_DESTROY);
+    ASSERT_TRUE(outerStarted);
+    const RuntimeProfApiData outerData = profiler->GetProfApiData();
+
+    profiler->SetApiProfEnable(false);
+    const bool innerStarted = profiler->apiProfileDecorator_->CallApiBegin(RT_PROF_API_DEV_FREE);
+    EXPECT_FALSE(innerStarted);
+
+    profiler->SetApiProfEnable(true);
+    profiler->apiProfileDecorator_->CallApiEnd(innerStarted, RT_ERROR_NONE, 0);
+    RuntimeProfApiData &restoredOuter = profiler->GetProfApiData();
+    EXPECT_EQ(restoredOuter.profileType, outerData.profileType);
+    EXPECT_EQ(restoredOuter.entryTime, outerData.entryTime);
+
+    profiler->apiProfileDecorator_->CallApiEnd(outerStarted, RT_ERROR_NONE, 0);
+}
+
 TEST_F(ProfilerTest, OnlyTaskTrack)
 {
     // MemcpyAsyncTask memTask;
@@ -233,8 +321,8 @@ TEST_F(ProfilerTest, OnlyTaskTrack)
     // tasktrace prof enable
     profiler->SetTrackProfEnable(true);
 
-    profiler->apiProfileDecorator_->CallApiBegin(RT_PROF_API_SET_DEVICE);
-    profiler->apiProfileDecorator_->CallApiEnd(RT_ERROR_NONE, 0);
+    const bool profStarted = profiler->apiProfileDecorator_->CallApiBegin(RT_PROF_API_SET_DEVICE);
+    profiler->apiProfileDecorator_->CallApiEnd(profStarted, RT_ERROR_NONE, 0);
 
     // task track
     profiler->ReportTaskTrack(&kernelTask, 0);

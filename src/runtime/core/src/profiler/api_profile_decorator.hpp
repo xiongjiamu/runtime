@@ -260,9 +260,10 @@ public:
     rtError_t CacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize) override;
 
 private:
-    void CallApiBegin(const uint16_t profileType, const uint64_t dataSize = 0,
+    bool CallApiBegin(const uint16_t profileType, const uint64_t dataSize = 0,
         const uint16_t cpyDirection = 0) const;
-    void CallApiEnd(const rtError_t retCode, const uint32_t devId = static_cast<uint32_t>(UINT16_MAX)) const;
+    void CallApiEnd(const bool profStarted, const rtError_t retCode,
+        const uint32_t devId = static_cast<uint32_t>(UINT16_MAX)) const;
 
 private:
     Profiler *profiler_;

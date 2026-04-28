@@ -56,6 +56,9 @@ private:
 };
 RuntimeProfApiData &ProfilerGetProfApiData(void);
 TaskTrackInfo &ProfilerGetProfTaskTrackData(void);
+RuntimeProfApiContext *ProfilerPushProfApiContext(void);
+bool ProfilerPopProfApiContext(RuntimeProfApiContext &profContext);
+RuntimeProfApiContext *ProfilerGetTopProfApiContext(void);
 }
 }
 
