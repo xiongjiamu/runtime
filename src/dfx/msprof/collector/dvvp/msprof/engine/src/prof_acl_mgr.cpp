@@ -14,6 +14,7 @@
 #include <thread>
 #include <csignal>
 #include <cstring>
+#include <memory>
 #include "osal.h"
 #include "config/config.h"
 #include "config_manager.h"
@@ -280,7 +281,7 @@ static std::mutex            g_sigHandlerMtx;
 static bool                  g_sigHandlerRegistered = false;
 static volatile sig_atomic_t g_sigintReceived       = 0;  // 信号处理使用，符合 POSIX async-signal-safe
 static std::atomic<bool>     g_sigWatcherQuit{false};  // 改为 atomic 以符合 C++ 内存模型
-static std::thread*          g_sigWatcherThread     = nullptr;
+static std::unique_ptr<std::thread> g_sigWatcherThread;
 static struct sigaction oldSigAction;
 
 // forward declaration: SigintWatcherThread references newSigHandler by address
@@ -335,8 +336,7 @@ static void UnregisterSigalHandler()
         if (g_sigWatcherThread->joinable()) {
             g_sigWatcherThread->join();
         }
-        delete g_sigWatcherThread;
-        g_sigWatcherThread = nullptr;
+        g_sigWatcherThread.reset();
     }
     profAclMgrObjPtr       = NULL;
     g_sigHandlerRegistered = false;
@@ -362,7 +362,7 @@ static void RegisterSiganlHandler(ProfAclMgr* ptr)
 
     // 步骤1: 先创建线程（可能失败）
     try {
-        g_sigWatcherThread = new std::thread(SigintWatcherThread);
+        g_sigWatcherThread = std::make_unique<std::thread>(SigintWatcherThread);
     } catch (const std::system_error& e) {
         MSPROF_LOGE("Failed to create SigintWatcherThread: %s", e.what());
         return;
@@ -387,8 +387,7 @@ static void RegisterSiganlHandler(ProfAclMgr* ptr)
         if (g_sigWatcherThread != nullptr && g_sigWatcherThread->joinable()) {
             g_sigWatcherThread->join();
         }
-        delete g_sigWatcherThread;
-        g_sigWatcherThread = nullptr;
+        g_sigWatcherThread.reset();
         profAclMgrObjPtr = nullptr;
         return;
     }
