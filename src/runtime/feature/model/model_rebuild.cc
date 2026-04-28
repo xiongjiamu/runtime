@@ -187,7 +187,7 @@ rtError_t Model::ReBuild(void)
         static_cast<uint32_t>(error));
     
     error = UpdateSnapShotSqe();
-    ERROR_RETURN_MSG_INNER(error,"update sqe failed. retCode=%#x.",
+    ERROR_RETURN_MSG_INNER(error,"Update sqe failed. retCode=%#x.",
         static_cast<uint32_t>(error));
 
     RT_LOG(RT_LOG_EVENT, "Success to rebuild model, id=%d.", id_);

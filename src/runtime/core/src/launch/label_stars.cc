@@ -39,7 +39,7 @@ rtError_t CondLabelSwitchByIndex(void* const ptr, const uint32_t maxIndex, void*
         streamId, rtStreamLabelSwitchIndexTask->id, error);
 
     error = ctx->Device_()->SubmitTask(rtStreamLabelSwitchIndexTask, ctx->TaskGenCallback_());
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit stream_label_switch_by_index task, retCode=%#x", error);
+    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit stream_label_switch_by_index task, retCode=%#x.", error);
 
     GET_THREAD_TASKID_AND_STREAMID(rtStreamLabelSwitchIndexTask, streamId);
     return error;

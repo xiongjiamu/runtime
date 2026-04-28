@@ -3740,7 +3740,7 @@ rtError_t Stream::SubmitRecordTask(int32_t timeout)
     TaskInfo submitTask = {};
     TaskInfo *tsk = &submitTask;
     rtError_t error = ProcRecordTask(tsk);
-    ERROR_RETURN_MSG_INNER(error, "Failed to submit record task, device_id=%u, stream_id=%d", device_->Id_(), streamId_);
+    ERROR_RETURN_MSG_INNER(error, "Failed to submit record task, device_id=%u, stream_id=%d.", device_->Id_(), streamId_);
 
     EventRecordTaskInfo * const eventRecordTsk = &(tsk->u.eventRecordTaskInfo);
     eventRecordTsk->waitCqflag = true;
@@ -4623,7 +4623,7 @@ rtError_t Stream::AllocSoftwareSqAddr(uint32_t additionalSqeNum)
         const uint32_t deviceId = Context_()->Device_()->Id_();
         SqAddrMemoryOrder *sqAddrMemoryManage = Context_()->Device_()->GetSqAddrMemoryManage();
         COND_RETURN_ERROR((sqAddrMemoryManage == nullptr), RT_ERROR_INVALID_VALUE,
-            "sqAddrMemoryManage is null. device_id=%u", deviceId);
+            "sqAddrMemoryManage is null, device_id=%u.", deviceId);
 
         uint64_t *sqBaseAddr = nullptr;
         const uint32_t allocMemSize = (GetDelayRecycleTaskSqeNum() + additionalSqeNum) * sizeof(rtStarsSqe_t);
@@ -4633,7 +4633,7 @@ rtError_t Stream::AllocSoftwareSqAddr(uint32_t additionalSqeNum)
 
         ret = Context_()->Device_()->GetSqAddrMemoryManage()->AllocSqAddr(memOrderType, &sqBaseAddr);
         COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "AllocSqAddr failed. device_id=%u, stream_id=%d, "
-            "retCode=%#x,", deviceId, Id_(), ret);
+            "retCode=%#x.", deviceId, Id_(), ret);
 
         SetSqBaseAddr(RtPtrToValue(sqBaseAddr));
         SetSqMemOrderType(memOrderType);
@@ -4652,7 +4652,7 @@ rtError_t Stream::AllocAutoSplitSqAddr()
     const uint32_t deviceId = Context_()->Device_()->Id_();
     SqAddrMemoryOrder *sqAddrMemoryManage = Context_()->Device_()->GetSqAddrMemoryManage();
     COND_RETURN_ERROR((sqAddrMemoryManage == nullptr), RT_ERROR_INVALID_VALUE,
-        "sqAddrMemoryManage is null. device_id=%u", deviceId);
+        "sqAddrMemoryManage is null, device_id=%u.", deviceId);
     uint32_t sqeNum = GetDelayRecycleTaskSqeNum() + Device_()->GetDevProperties().expandStreamAdditionalSqeNum;
 
     // 按1k粒度向上取整
@@ -4664,7 +4664,7 @@ rtError_t Stream::AllocAutoSplitSqAddr()
         uint64_t *sqBaseAddr = nullptr;
         ret = Context_()->Device_()->GetSqAddrMemoryManage()->AllocSqAddr(memOrderType, &sqBaseAddr);
         COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "AllocSqAddr failed. device_id=%u, stream_id=%d, "
-            "retCode=%#x,", deviceId, Id_(), ret);
+            "retCode=%#x.", deviceId, Id_(), ret);
         
         SetSqMemOrderType(memOrderType);
         SetSqBaseAddr(RtPtrToValue(sqBaseAddr));
