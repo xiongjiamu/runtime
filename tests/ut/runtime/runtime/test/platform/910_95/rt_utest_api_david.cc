@@ -10144,8 +10144,7 @@ TEST_F(ApiDavidTest, LaunchKernelV2_KernelProgramInvalid)
 // UT for dvpp_starsv2.cc line 102: StarsLaunch DVPP RR process failure
 TEST_F(ApiDavidTest, StarsLaunch_DvppRRProcessFail)
 {
-    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(sizeof(rtDavidSqe_t));
-    memset(sqe, 0, sizeof(rtDavidSqe_t));
+    rtDavidSqe_t *sqe = new rtDavidSqe_t{};
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
 
@@ -10167,7 +10166,7 @@ TEST_F(ApiDavidTest, StarsLaunch_DvppRRProcessFail)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     stream_->SetSqBaseAddr(oldSqAddr);
-    free(sqe);
+    delete sqe;
 }
 
 // UT for dvpp_starsv2.cc line 114: LaunchMultipleTaskInfo CheckTaskCanSend fail
@@ -10239,8 +10238,7 @@ TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_SendTaskFail)
 // UT for dvpp_starsv2.cc line 140: LaunchMultipleTaskInfo SubmitTaskPostProc fail
 TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_SubmitPostProcFail)
 {
-    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(sizeof(rtDavidSqe_t));
-    memset(sqe, 0, sizeof(rtDavidSqe_t));
+    rtDavidSqe_t *sqe = new rtDavidSqe_t{};
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
 
@@ -10259,5 +10257,5 @@ TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_SubmitPostProcFail)
     EXPECT_NE(error, RT_ERROR_NONE);
 
     stream_->SetSqBaseAddr(oldSqAddr);
-    free(sqe);
+    delete sqe;
 }
