@@ -34,6 +34,25 @@ void GetFirstExtendInfoForAicpuTask(TaskInfo* taskInfo, const uint32_t devId, st
 uint32_t GetSchemMode(AicTaskInfo* const taskInfo);
 
 bool CheckErrPrint(const uint32_t errorCode);
+
+void AicpuTaskInit(TaskInfo *taskInfo, const uint16_t dimNum, const uint32_t flag);
+void AicTaskInit(TaskInfo *taskInfo, const rtKernelAttrType kernelAttrType,
+    const uint16_t dimNum, const uint32_t flag, const TaskCfg * const taskcfg,
+    const bool isNeedAllocSqeDevBuf = false);
+
+void TransDavinciTaskToVectorCore(const uint32_t flags, uint64_t addr2, uint64_t &addr1,
+    uint8_t &mixType, rtKernelAttrType &kernelAttrType, const bool isLaunchVec);
+rtError_t CheckMixKernelValid(const uint8_t mixType, const uint64_t func2);
+uint16_t GetAICpuQos(const TaskInfo * const taskInfo);
+void SetPcTrace(TaskInfo *taskInfo, std::shared_ptr<PCTrace> pcTracePtr);
+rtError_t FillKernelLaunchPara(const rtKernelLaunchNames_t * const launchNames,
+    TaskInfo* taskInfo, ArgLoader * const devArgLdr);
+void ParseExtendInfo(TaskInfo* taskInfo, const char_t *const extInfos, const uint64_t extInfoLen,
+    const uint64_t extInfoStructLen, std::string &extendInfo);
+rtError_t GetArgsInfo(TaskInfo* taskInfo);
+rtError_t GetMixCtxInfo(TaskInfo* taskInfo);
+void PreCheckTaskErr(TaskInfo* taskInfo, const uint32_t devId);
+std::string GetTaskKernelName(const TaskInfo *task);
 }
 }
 #endif
