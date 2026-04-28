@@ -7780,7 +7780,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtCreateStreamWithConfigCxxTest)
     aclrtStream stream = nullptr;
     EXPECT_EQ(aclrtCreateStream(&stream, 0, ACL_STREAM_FAST_LAUNCH), ACL_SUCCESS);
 
-    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtStreamCreateWithConfig(_, _, _))
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsStreamCreate(_, _))
         .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
     EXPECT_EQ(aclrtCreateStream(&stream, 0, ACL_STREAM_FAST_LAUNCH), ACL_ERROR_RT_PARAM_INVALID);
 }
