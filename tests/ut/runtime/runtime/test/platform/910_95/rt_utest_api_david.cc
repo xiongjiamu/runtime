@@ -10200,7 +10200,7 @@ TEST_F(ApiDavidTest, LaunchKernelV2_KernelProgramInvalid)
     Kernel *k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
 
     // Mock IsDeviceSoAndNameValid to return false -> triggers line 47
-    MOCKER(Program::IsDeviceSoAndNameValid).stubs().will(returnValue(false));
+    MOCKER_CPP(&Program::IsDeviceSoAndNameValid).stubs().will(returnValue(false));
 
     RtArgsWithType argsWithType = {};
     argsWithType.type = RT_ARGS_NON_CPU_EX;
@@ -10227,13 +10227,13 @@ TEST_F(ApiDavidTest, StarsLaunch_DvppRRProcessFail)
 
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
-    MOCKER(StarsCommonTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(IsSupportType).stubs().will(returnValue(true));
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(SubmitTaskPostProc).stubs().will(returnValue(RT_ERROR_NONE));
     // StarsLaunchDvppRRProcess returns error -> triggers line 102
     MOCKER(StarsLaunchDvppRRProcess).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
 
-    rtError_t error = StarsLaunch(&commonSqe, sizeof(rtStarsCommonSqe_t), stream_, 0U);
+    rtError_t error = StarsLaunch(&commonSqe, sizeof(cce::runtime::rtStarsCommonSqe_t), stream_, 0U);
     // line 102 only logs error, still returns RT_ERROR_NONE (line 106)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
