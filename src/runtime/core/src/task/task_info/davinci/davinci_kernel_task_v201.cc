@@ -8,14 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "runtime.hpp"
-#include "task_manager.h"
-#include "event_david.hpp"
-#include "stars.hpp"
 #include "stars_david.hpp"
-#include "task_info.h"
-#include "device.hpp"
-#include "error_code.h"
 
 namespace cce {
 namespace runtime {
@@ -26,6 +19,7 @@ void ConstructDavidAICpuSqeForDavinciTask(TaskInfo *const taskInfo, rtDavidSqe_t
     ConstructDavidAICpuSqeForDavinciTaskBase(taskInfo, davidSqe, sqBaseAddr);
     RtDavidStarsAicpuKernelSqe *const sqe = &(davidSqe->aicpuSqe);
 
+    // swap buffer use host pid
     sqe->header.type = RT_DAVID_SQE_TYPE_AICPU_D;
     sqe->topicType = TOPIC_TYPE_DEVICE_AICPU_SRC_PID;
 
