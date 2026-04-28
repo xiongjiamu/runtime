@@ -67,6 +67,15 @@ void ConstructSqeForNotifyRecordTask(TaskInfo *taskInfo, rtStarsSqe_t *const com
 void SetResultForNotifyRecordTask(TaskInfo *const taskInfo, const void *const data, const uint32_t dataSize);
 void ConstructSqeForNotifyWaitTask(TaskInfo *taskInfo, rtStarsSqe_t *const command);
 
+void ConstructSqeForMaintenanceTask(TaskInfo * const taskInfo, rtStarsSqe_t *const command);
+void DoCompleteSuccessForMaintenanceTask(TaskInfo * const taskInfo, const uint32_t devId);
+
+void ReduceAsyncV2TaskUnInit(TaskInfo * const taskInfo);
+void DoCompleteSuccessForReduceAsyncV2Task(TaskInfo * const taskInfo, const uint32_t devId);
+void PrintErrorInfoForReduceAsyncV2Task(TaskInfo * const taskInfo, const uint32_t devId);
+
+void ConstructSqeForRingBufferMaintainTask(TaskInfo* taskInfo, rtStarsSqe_t *const command);
+
 }  // namespace runtime
 }  // namespace cce
 #endif  // TASK_INFO_V100_H
