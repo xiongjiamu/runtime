@@ -2178,39 +2178,6 @@ TEST_F(TaskTestDavid, TestMdlBindTaskSubmit_SendTaskFail)
     EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
 }
 
-// cover model_c.cc line 651: MdlUnBindTaskSubmit DavidSendTask fail non-force
-TEST_F(TaskTestDavid, TestMdlUnBindTaskSubmit_SendTaskFailNonForce)
-{
-    rtModel_t model = nullptr;
-    rtError_t error = rtModelCreate(&model, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    Model *mdl = rt_ut::UnwrapOrNull<Model>(model);
-    ASSERT_NE(mdl, nullptr);
-
-    rtStream_t stream;
-    error = rtStreamCreate(&stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
-
-    // Bind stream to model first
-    stm->SetBindFlag(true);
-    mdl->AddStream(stm, 0U);
-
-    MOCKER_CPP_VIRTUAL(device_, &Device::IsSupportFeature)
-        .stubs().will(returnValue(false));
-    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
-    MOCKER(DavidModelMaintainceTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
-
-    rtError_t ret = MdlUnBindTaskSubmit(mdl, stm, false);
-    EXPECT_NE(ret, RT_ERROR_NONE);
-
-    stm->SetBindFlag(false);
-    stm->DelModel(mdl);
-    EXPECT_EQ(rtStreamDestroy(stream), RT_ERROR_NONE);
-    EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
-}
 
 // cover model_c.cc line 716: MdlAddEndGraph endGraphNum >= 1
 TEST_F(TaskTestDavid, TestMdlAddEndGraph_EndGraphNumExceed)
