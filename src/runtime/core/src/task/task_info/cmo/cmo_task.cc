@@ -33,10 +33,11 @@ rtError_t CmoTaskInit(TaskInfo *taskInfo, const rtCmoTaskInfo_t *const cmoTaskIn
             // sqe info copy
             const errno_t error = memcpy_s(
                 &cmoTsk->cmoSqeInfo, sizeof(rtCmoTaskInfo_t), cmoTaskInfo, sizeof(rtCmoTaskInfo_t));
-            COND_RETURN_AND_MSG_OUTER((error != EOK), RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, 
-                "CmoTaskInit", "memcpy_s", std::to_string(error), strerror(error),
-                "src=%p, dest=%p, dest_max=%zu, count=%zu.", cmoTaskInfo, &cmoTsk->cmoSqeInfo,
-                sizeof(rtCmoTaskInfo_t), sizeof(rtCmoTaskInfo_t));
+            COND_RETURN_AND_MSG_OUTER((error != EOK), RT_ERROR_SEC_HANDLE, ErrorCode::EE1020,
+                __func__, "memcpy_s", std::to_string(error), strerror(error), "src=" +
+                std::to_string(reinterpret_cast<uintptr_t>(cmoTaskInfo)) + ", dest=" + 
+                std::to_string(reinterpret_cast<uintptr_t>(&cmoTsk->cmoSqeInfo)) + ", dest_max=" +
+                std::to_string(sizeof(rtCmoTaskInfo_t)) + ", count=" + std::to_string(sizeof(rtCmoTaskInfo_t)) + ".");
 
             RT_LOG(RT_LOG_DEBUG, "CmoTask Init, opCode=%u, length=%u", cmoTsk->cmoSqeInfo.opCode,
                 cmoTsk->cmoSqeInfo.lengthInner);
@@ -46,8 +47,8 @@ rtError_t CmoTaskInit(TaskInfo *taskInfo, const rtCmoTaskInfo_t *const cmoTaskIn
             return RT_ERROR_FEATURE_NOT_SUPPORT;
         }
     } else if (cmoModel == nullptr) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "The stream that delivers the CMO task is not in the model."
-            "deviceId=%u, streamId=%d.", taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_());
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "The stream that delivers the CMO task is not in the model,"
+            " device_id=%u, stream_id=%d.", taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_());
         return RT_ERROR_MODEL_NULL;
     } else {
         // no operation
@@ -57,14 +58,9 @@ rtError_t CmoTaskInit(TaskInfo *taskInfo, const rtCmoTaskInfo_t *const cmoTaskIn
     // sqe info copy
     const errno_t error = memcpy_s(&cmoTsk->cmoSqeInfo, sizeof(rtCmoTaskInfo_t), cmoTaskInfo, sizeof(rtCmoTaskInfo_t));
     COND_RETURN_AND_MSG_OUTER((error != EOK), RT_ERROR_SEC_HANDLE, ErrorCode::EE1020,
-        "CmoTaskInit", "memcpy_s", std::to_string(error), strerror(error),
-        "src=%p, dest=%p, dest_max=%zu, count=%zu.", cmoTaskInfo, &cmoTsk->cmoSqeInfo,
-        sizeof(rtCmoTaskInfo_t), sizeof(rtCmoTaskInfo_t));
-    if (error != EOK) {
-        RT_LOG(RT_LOG_ERROR, "copy to CMO Sqe info failed, ret=%d, src size=%zu(bytes), dst size=%zu(bytes)",
-            error, sizeof(rtCmoTaskInfo_t), sizeof(rtCmoTaskInfo_t));
-        return RT_ERROR_SEC_HANDLE;
-    }
+        __func__, "memcpy_s", std::to_string(error), strerror(error), "src=" + std::to_string(reinterpret_cast<uintptr_t>(cmoTaskInfo)) +
+        ", dest=" + std::to_string(reinterpret_cast<uintptr_t>(&cmoTsk->cmoSqeInfo)) + ", dest_max=" + std::to_string(sizeof(rtCmoTaskInfo_t)) +
+        ", count=" + std::to_string(sizeof(rtCmoTaskInfo_t)) + ".");
 
     const rtError_t ret = cmoModel->CmoIdAlloc(cmoTsk->cmoSqeInfo.logicId, cmoTsk->cmoid);
     ERROR_RETURN(ret, "Failed to alloc cmo id.");

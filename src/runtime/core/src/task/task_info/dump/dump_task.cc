@@ -105,7 +105,7 @@ rtError_t DebugRegisterTaskInit(TaskInfo* taskInfo, const uint32_t mdlId,
         error = dev->Driver_()->MemAddressTranslate(
             static_cast<int32_t>(dev->Id_()),
             static_cast<uint64_t>(reinterpret_cast<uintptr_t>(address)), &pptr);
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Convert memory from virtual to dma physical failed!");
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Convert memory from virtual to dma physical failed.");
         RT_LOG(RT_LOG_DEBUG, "pptr offset=%#" PRIx64 ".", pptr);
         taskInfo->u.debugRegisterTask.addr = pptr;
     } else {
@@ -165,7 +165,7 @@ rtError_t DebugRegisterForStreamTaskInit(TaskInfo* taskInfo, const uint32_t stmI
         error = dev->Driver_()->MemAddressTranslate(
             static_cast<int32_t>(dev->Id_()),
             static_cast<uint64_t>(reinterpret_cast<uintptr_t>(address)), &pptr);
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Convert memory address from virtual to dma physical failed!");
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Convert memory address from virtual to dma physical failed.");
         RT_LOG(RT_LOG_DEBUG, "pptr offset=%#" PRIx64, pptr);
         taskInfo->u.debugRegisterForStreamTask.addr = pptr;
     } else {

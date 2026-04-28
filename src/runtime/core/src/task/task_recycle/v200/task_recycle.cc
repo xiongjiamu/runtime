@@ -136,7 +136,7 @@ rtError_t TryRecycleTask(Stream * const stm)
     uint16_t tail = 0U;
     if (stm->StreamSyncTryLock(3U)) {   // 3ms
         const rtError_t error = GetDrvSqHead(stm, sqHead);
-        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, stm->StreamSyncUnLock();,
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, stm->StreamSyncUnLock(),
             "GetDrvSqHead failed, retCode=%#x.", static_cast<uint32_t>(error));
         // recycle per task, if recycleFlag is true
         if (stm->GetRecycleFlag()) {
