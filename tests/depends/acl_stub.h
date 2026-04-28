@@ -1036,4 +1036,7 @@ public:
     MOCK_METHOD2(mmAccess2, INT32(const CHAR *pathName, INT32 mode));
     MOCK_METHOD2(mmDladdr, INT32(VOID *addr, mmDlInfo *info));
 
+    // symbol function stub
+    MOCK_METHOD3(rtSymbolLookup, rtError_t(const void *hostVar, void **devPtr, size_t *size));
+
 };

@@ -306,6 +306,12 @@ namespace acl {
         AclrtMemcpyBatchV2,
         AclrtMemcpyBatchAsyncV2,
         AclrtCacheLastTaskExtendInfo,
+        AclrtGetSymbolAddress,
+        AclrtGetSymbolSize,
+        AclrtMemcpyFromSymbol,
+        AclrtMemcpyFromSymbolAsync,
+        AclrtMemcpyToSymbol,
+        AclrtMemcpyToSymbolAsync,
         // this is the end, can not add after AclRtProfTypeEnd
         AclRtProfTypeEnd
     };

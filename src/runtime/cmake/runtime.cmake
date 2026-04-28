@@ -83,6 +83,7 @@ set(libruntime_api_src_files
     ${RUNTIME_DIR}/src/runtime/api/api_handle_guard.cc
     ${RUNTIME_DIR}/src/runtime/api/api_global_err.cc
     ${RUNTIME_DIR}/src/runtime/api/api_c_soc.cc
+    ${RUNTIME_DIR}/src/runtime/api/api_c_symbol.cc
 )
 
 set(common_src_files
@@ -104,6 +105,7 @@ set(common_src_files
     ${RUNTIME_CORE_DIR}/src/common/global_state_manager.cc
     ${RUNTIME_CORE_DIR}/src/common/runtime_handle_guard.cc
     ${RUNTIME_CORE_DIR}/src/common/register_memory.cc
+    ${RUNTIME_CORE_DIR}/src/symbol/symbol_table.cpp
 )
 
 set(libruntime_context_src_files
