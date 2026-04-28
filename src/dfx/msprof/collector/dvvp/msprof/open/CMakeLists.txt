@@ -38,7 +38,7 @@ set(msprofCpp
     ../devprof/src/devprof_msprof_api.cpp
     ../devprof/src/devprof_adprof_api.cpp
     ${PROF_BASIC_DIR}/osal/osal.c
-    ../../common/config/open/config_manager.cpp
+    ../../common/config/config_manager.cpp
     ../../common/memory/chunk_pool.cpp
     ../../common/statistics/perf_count.cpp
     ../../common/thread/thread.cpp
@@ -46,12 +46,9 @@ set(msprofCpp
     ../../common/utils/utils.cpp
     ../../common/cmd_log/cmd_log.cpp
     ../../common/validation/param_validation.cpp
-    ../../common/validation/param_validation_open.cpp
     ../../common/platform/platform.cpp
-    ../../common/platform/platform_open.cpp
     ../../depend/stub/error_manager/msprof_error_manager_stub.cpp
     ../../driver/devmgmt/ai_drv_dev_api.cpp
-    ../../driver/devmgmt/ai_drv_dev_api_open.cpp
     ../../message/codec.cpp
     ../../common/json/json.cpp
     ../../streamio/client/src/sender.cpp
@@ -67,7 +64,6 @@ set(msprofCpp
     ../../profimpl/collect/job_wrapper/src/prof_perf_job.cpp
     ../../profimpl/collect/job_wrapper/src/adprof_collector_proxy.cpp
     ../../profimpl/collect/job_wrapper/src/prof_hardware_mem_job.cpp
-    ../../profimpl/collect/job_wrapper/src/prof_hardware_mem_job_open.cpp
     ../../profimpl/collect/job_wrapper/src/prof_sys_info_job.cpp
     ../../profimpl/collect/job_wrapper/src/prof_timer.cpp
     ../../profimpl/collect/job_wrapper/src/collection_job.cpp
@@ -113,7 +109,7 @@ target_include_directories(ascend_devprof PRIVATE
     ../../common/json
     ${PROF_BASIC_DIR}/osal
     ../../common/config
-    ../../common/config/open
+    ../../common/config
     ../../driver/inc
     ../../depend/include/stub
     ../../message
@@ -123,7 +119,7 @@ target_include_directories(ascend_devprof PRIVATE
     ../../profimpl/inc
     ../../msprof/msproftx/mstx/inc
     ../../profimpl/platform
-    ../../profimpl/platform/open
+    ../../profimpl/platform
     ../../profimpl/adapter/inc
     ../../profimpl/collect/job_wrapper/include
     ../../streamio/client/include
@@ -147,6 +143,7 @@ target_compile_options(ascend_devprof PRIVATE
 )
 
 target_compile_definitions(ascend_devprof PRIVATE
+    BUILD_OPEN_PROJECT
     MSPROF_LIB
     google=ascend_private
     RC_MODE
@@ -193,6 +190,7 @@ else()
         -Wall
     )
     target_compile_definitions(ascend_devprof PRIVATE
+        BUILD_OPEN_PROJECT
         MSPROF_LIB
         google=ascend_private
         EP_MODE

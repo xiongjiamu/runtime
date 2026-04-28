@@ -11,7 +11,7 @@
 #include "mockcpp/mockcpp.hpp"
 #include <string.h>
 #include <google/protobuf/util/json_util.h>
-#include "config/open/config_manager.h"
+#include "config/config_manager.h"
 #include "config/feature_manager.h"
 #include "errno/error_code.h"
 #include "ge/ge_prof.h"

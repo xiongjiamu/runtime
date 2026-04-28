@@ -25,6 +25,45 @@ int32_t DrvGetAicoreInfo(int32_t deviceId, int64_t &freq)
     return static_cast<int32_t>(halGetDeviceInfo(static_cast<uint32_t>(deviceId),
         static_cast<int32_t>(MODULE_TYPE_AICORE), static_cast<int32_t>(INFO_TYPE_FREQUE), &freq));
 }
+
+std::string DrvGeAicFrq(int32_t deviceId)
+{
+    const std::string defAicFrq = ConfigManager::instance()->GetAicDefFrequency();
+    if (deviceId < 0) {
+        return defAicFrq;
+    }
+
+    if (ConfigManager::instance()->GetPlatformType() == PlatformType::MINI_TYPE) {
+        return defAicFrq;
+    }
+    int64_t freq = 0;
+    int32_t ret = DrvGetAicoreInfo(deviceId, freq);
+    if (ret != PROFILING_SUCCESS || freq == 0) {
+        MSPROF_LOGW("An anomaly was detected during DrvGetAicoreInfo, ret:%d", ret);
+        return defAicFrq;
+    }
+
+    MSPROF_LOGI("DrvGetAicoreInfo curFreq %u", freq);
+    return std::to_string(freq);
 }
+
+std::string DrvGeAivFrq(int32_t deviceId)
+{
+    const std::string defAivFrq = ConfigManager::instance()->GetAicDefFrequency();
+    if (deviceId < 0 || ConfigManager::instance()->GetPlatformType() == PlatformType::MINI_TYPE) {
+        return defAivFrq;
+    }
+    int64_t freq = 0;
+    int32_t ret = halGetDeviceInfo(static_cast<uint32_t>(deviceId),
+        static_cast<int32_t>(MODULE_TYPE_VECTOR_CORE), static_cast<int32_t>(INFO_TYPE_FREQUE), &freq);
+    if (ret != PROFILING_SUCCESS || freq == 0) {
+        MSPROF_LOGW("An anomaly was detected during DrvGetAicoreInfo, ret:%d", ret);
+        return defAivFrq;
+    }
+
+    MSPROF_LOGI("DrvGetAivFrq curFreq %u", freq);
+    return std::to_string(freq);
 }
-}
+}  // namespace Driver
+}  // namespace Dvvp
+}  // namespace Analysis

@@ -17,7 +17,7 @@
 #include "errno/error_code.h"
 #include "ai_drv_dev_api.h"
 #include "ai_drv_prof_api.h"
-#include "config/open/config_manager.h"
+#include "config/config_manager.h"
 #include "validation/param_validation.h"
 #include "utils.h"
 

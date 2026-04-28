@@ -11,6 +11,11 @@
 #include "prof_acl_mgr.h"
 #include <iomanip>
 #include <algorithm>
+#include <thread>
+#include <csignal>
+#include <cstring>
+#include <memory>
+#include "osal.h"
 #include "config/config.h"
 #include "config_manager.h"
 #include "errno/error_code.h"
@@ -54,9 +59,6 @@ using namespace Analysis::Dvvp::JobWrapper;
 using namespace Analysis::Dvvp::MsprofErrMgr;
 using namespace Analysis::Dvvp::ProfilerCommon;
 using namespace Collector::Dvvp::Mstx;
-using ProfSignalHandler = void (*)(int);
-
-static ProfSignalHandler oldSigHandler = nullptr;
 
 namespace Msprofiler {
 namespace Api {
@@ -274,21 +276,124 @@ bool ProfAclMgr::IsPureCpuMode()
     return false;
 }
 
-static ProfAclMgr* profAclMgrObjPtr = NULL;
+static ProfAclMgr*           profAclMgrObjPtr      = NULL;
+static std::mutex            g_sigHandlerMtx;
+static bool                  g_sigHandlerRegistered = false;
+static volatile sig_atomic_t g_sigintReceived       = 0;  // 信号处理使用，符合 POSIX async-signal-safe
+static std::atomic<bool>     g_sigWatcherQuit{false};  // 改为 atomic 以符合 C++ 内存模型
+static std::unique_ptr<std::thread> g_sigWatcherThread;
+static struct sigaction oldSigAction;
 
-static void newSigHandler(int signum) {
+// forward declaration: SigintWatcherThread references newSigHandler by address
+static void newSigHandler(int signum);
+
+static void SigintWatcherThread()
+{
+    MSPROF_LOGI("SigintWatcherThread started");
+    while (g_sigintReceived == 0 && !g_sigWatcherQuit.load()) {
+        OsalSleep(10);
+    }
+    if (g_sigWatcherQuit.load()) {
+        MSPROF_LOGI("SigintWatcherThread: normal quit");
+        return;
+    }
+    int signum = static_cast<int>(g_sigintReceived);
+    MSPROF_LOGI("SigintWatcherThread: received signal %d, calling MsprofFinalizeHandle", signum);
     if (profAclMgrObjPtr != NULL) {
-        profAclMgrObjPtr->MsprofFinalizeHandle();
+        (void)profAclMgrObjPtr->MsprofFinalizeHandle();
     }
-    if(oldSigHandler && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
-        oldSigHandler(signum);
+    if (oldSigAction.sa_handler == SIG_DFL) {
+        struct sigaction defaultAction;
+        (void)memset_s(&defaultAction, sizeof(defaultAction), 0, sizeof(defaultAction));
+        defaultAction.sa_handler = SIG_DFL;
+        sigemptyset(&defaultAction.sa_mask);
+        if (sigaction(signum, &defaultAction, nullptr) != 0) {
+            MSPROF_LOGE("Failed to restore SIG_DFL handler");
+        }
+        raise(signum);
+    } else if (oldSigAction.sa_handler != nullptr && oldSigAction.sa_handler != SIG_IGN) {
+        if (sigaction(signum, &oldSigAction, nullptr) != 0) {
+            MSPROF_LOGE("Failed to restore custom SIGINT handler");
+        }
+        raise(signum);
     }
+    MSPROF_LOGI("SigintWatcherThread exited");
 }
 
-static void RegisterSiganlHandler(ProfAclMgr* ptr) {
-    if (oldSigHandler != NULL) return;
-    oldSigHandler = signal(SIGINT, newSigHandler);
+static void UnregisterSigalHandler()
+{
+    std::lock_guard<std::mutex> lk(g_sigHandlerMtx);
+    if (!g_sigHandlerRegistered) {
+        return;
+    }
+    // 使用 sigaction 恢复原始信号处理器
+    if (sigaction(SIGINT, &oldSigAction, nullptr) != 0) {
+        MSPROF_LOGE("Failed to restore SIGINT handler");
+    }
+
+    g_sigWatcherQuit.store(true);
+    if (g_sigWatcherThread != nullptr) {
+        if (g_sigWatcherThread->joinable()) {
+            g_sigWatcherThread->join();
+        }
+        g_sigWatcherThread.reset();
+    }
+    profAclMgrObjPtr       = NULL;
+    g_sigHandlerRegistered = false;
+    g_sigintReceived       = 0;
+    g_sigWatcherQuit.store(false);
+    MSPROF_LOGI("UnregisterSigalHandler done");
+}
+
+static void newSigHandler(int signum)
+{
+    // Only sig_atomic_t assignment: async-signal-safe per POSIX
+    // Actual finalize is done by SigintWatcherThread in normal thread context
+    g_sigintReceived = static_cast<sig_atomic_t>(signum);
+}
+
+static void RegisterSiganlHandler(ProfAclMgr* ptr)
+{
+    std::lock_guard<std::mutex> lk(g_sigHandlerMtx);
+    if (g_sigHandlerRegistered) {
+        MSPROF_LOGI("SIGINT handler already registered, skip");
+        return;
+    }
+
+    // 步骤1: 先创建线程（可能失败）
+    try {
+        g_sigWatcherThread = std::make_unique<std::thread>(SigintWatcherThread);
+    } catch (const std::system_error& e) {
+        MSPROF_LOGE("Failed to create SigintWatcherThread: %s", e.what());
+        return;
+    } catch (...) {
+        MSPROF_LOGE("Failed to create SigintWatcherThread: unknown error");
+        return;
+    }
+
+    // 步骤2: 设置对象指针
     profAclMgrObjPtr = ptr;
+
+    // 步骤3: 使用 sigaction 注册信号处理器
+    struct sigaction newAction;
+    (void)memset_s(&newAction, sizeof(newAction), 0, sizeof(newAction));
+    newAction.sa_handler = newSigHandler;
+    (void)sigemptyset(&newAction.sa_mask);
+
+    if (sigaction(SIGINT, &newAction, &oldSigAction) != 0) {
+        MSPROF_LOGE("Failed to register SIGINT handler");
+        // 清理：停止线程并删除
+        g_sigWatcherQuit.store(true);
+        if (g_sigWatcherThread != nullptr && g_sigWatcherThread->joinable()) {
+            g_sigWatcherThread->join();
+        }
+        g_sigWatcherThread.reset();
+        profAclMgrObjPtr = nullptr;
+        return;
+    }
+
+    // 步骤4: 标记已注册
+    g_sigHandlerRegistered = true;
     MSPROF_LOGI("RegisterSiganlHandler done");
 }
 
@@ -315,6 +420,7 @@ int32_t ProfAclMgr::Init()
 
 int32_t ProfAclMgr::UnInit()
 {
+    UnregisterSigalHandler();
     params_ = nullptr;
     devTasks_.clear();
     isReady_ = false;
@@ -1991,9 +2097,7 @@ int32_t ProfAclMgr::MsprofFinalizeHandle(void)
         MSPROF_LOGW("Finalize profiling not common or aclapi task.");
         return MSPROF_ERROR_NONE;
     }
-
     DoFinalizeHandle();
-
     MSPROF_EVENT("Finalize profiling");
     UploaderMgr::instance()->SetAllUploaderTransportStopped();
     std::lock_guard<std::mutex> lk(mtx_);
@@ -2793,5 +2897,129 @@ std::string ProfAclMgr::GetOutputPath() const
     }
     return GenerateProfMainName();
 }
+
+void ProfAclMgr::TaskBasedCfgTrfToReq(const uint64_t dataTypeConfig, ProfAicoreMetrics aicMetrics,
+    SHARED_PTR_ALIA<ProfApiStartReq> feature) const
+{
+    MSPROF_LOGI("Begin to transfer task=based msprof StartCfg to api StartReq");
+    feature->featureName = PROF_FEATURE_TASK;
+    if (ConfigManager::instance()->GetPlatformType() == PlatformType::MINI_TYPE) {
+        if ((dataTypeConfig & PROF_SCHEDULE_TIMELINE_MASK) != 0 ||
+            (dataTypeConfig & PROF_TASK_TIME_MASK) != 0) {
+            feature->tsTimeline = "on";
+        }
+    } else if ((dataTypeConfig & PROF_TASK_TIME_MASK) != 0) {
+        feature->hwtsLog = "on";
+    }
+    if ((dataTypeConfig & PROF_SCHEDULE_TRACE_MASK) != 0) {
+        feature->tsTaskTrack = "on";
+    }
+    if ((dataTypeConfig & PROF_TRAINING_TRACE_MASK) != 0) {
+        feature->tsFwTraining = "on";
+    }
+    SHARED_PTR_ALIA<ProfApiSysConf> conf = nullptr;
+    MSVP_MAKE_SHARED0(conf, ProfApiSysConf, return);
+    std::string metrics;
+    AicoreMetricsEnumToName(aicMetrics, metrics);
+    if ((dataTypeConfig & PROF_AICORE_METRICS_MASK) != 0 && !metrics.empty()) {
+        conf->aicoreMetrics = metrics;
+        conf->aivMetrics = metrics;
+    }
+    if ((dataTypeConfig & PROF_L2CACHE_MASK) != 0) {
+        conf->l2 = MSVP_PROF_ON;
+    }
+    if (!conf->aicoreMetrics.empty() || !conf->aivMetrics.empty() || !conf->l2.empty()) {
+        feature->taskTraceConf = ProfParamsAdapter::instance()->EncodeSysConfJson(conf);
+    }
+}
+
+void ProfAclMgr::AicoreMetricsEnumToName(ProfAicoreMetrics aicMetrics, std::string &name) const
+{
+    switch (aicMetrics) {
+        case PROF_AICORE_ARITHMETIC_UTILIZATION:
+            name = ARITHMETIC_UTILIZATION;
+            break;
+        case PROF_AICORE_PIPE_UTILIZATION:
+            name = PIPE_UTILIZATION;
+            break;
+        case PROF_AICORE_PIPE_EXECUTE_UTILIZATION:
+            name = PIPE_EXECUTION_UTILIZATION;
+            break;
+        case PROF_AICORE_MEMORY_BANDWIDTH:
+            name = MEMORY_BANDWIDTH;
+            break;
+        case PROF_AICORE_L0B_AND_WIDTH:
+            name = L0B_AND_WIDTH;
+            break;
+        case PROF_AICORE_RESOURCE_CONFLICT_RATIO:
+            name = RESOURCE_CONFLICT_RATIO;
+            break;
+        case PROF_AICORE_MEMORY_UB:
+            name = MEMORY_UB;
+            break;
+        case PROF_AICORE_L2_CACHE:
+            if (ConfigManager::instance()->GetPlatformType() == PlatformType::MINI_TYPE ||
+                ConfigManager::instance()->GetPlatformType() == PlatformType::CLOUD_TYPE ||
+                ConfigManager::instance()->GetPlatformType() == PlatformType::DC_TYPE
+#ifndef BUILD_OPEN_PROJECT
+                || ConfigManager::instance()->GetPlatformType() == PlatformType::MDC_TYPE
+#endif
+                ) {
+                MSPROF_LOGE("Invalid aicore metrics enum: %u", static_cast<uint32_t>(aicMetrics));
+                MSPROF_INNER_ERROR("EK9999", "Invalid aicore metrics enum: %u", static_cast<uint32_t>(aicMetrics));
+                break;
+            }
+            name = L2_CACHE;
+            break;
+        case PROF_AICORE_MEMORY_ACCESS:
+            if (ConfigManager::instance()->GetPlatformType() != PlatformType::CHIP_V4_1_0) {
+                MSPROF_LOGE("Invalid aicore metrics enum: %u", static_cast<uint32_t>(aicMetrics));
+                MSPROF_INNER_ERROR("EK9999", "Invalid aicore metrics enum: %u", static_cast<uint32_t>(aicMetrics));
+                break;
+            }
+            name = MEMORY_ACCESS;
+            break;
+        case PROF_AICORE_NONE:
+            break;
+        default:
+            MSPROF_LOGE("Invalid aicore metrics enum: %u", static_cast<uint32_t>(aicMetrics));
+            MSPROF_INNER_ERROR("EK9999", "Invalid aicore metrics enum: %u", static_cast<uint32_t>(aicMetrics));
+    }
+}
+
+int32_t ProfAclMgr::MsprofAclJsonMetricsConstruct(NanoJson::Json &acljsonCfg)
+{
+    std::string aiCoreMetrics;
+    if (ConfigManager::instance()->GetPlatformType() == PlatformType::MINI_V3_TYPE
+#ifndef BUILD_OPEN_PROJECT
+        || ConfigManager::instance()->GetPlatformType() == PlatformType::CHIP_MDC_MINI_V3
+        || ConfigManager::instance()->GetPlatformType() == PlatformType::CHIP_TINY_V1
+        || ConfigManager::instance()->GetPlatformType() == PlatformType::CHIP_MDC_LITE
+#endif
+        ) {
+        aiCoreMetrics = GetJsonMetricsParam(acljsonCfg, "aic_metrics", PIPE_EXECUTION_UTILIZATION,
+            PIPE_EXECUTION_UTILIZATION);
+    } else {
+        aiCoreMetrics = GetJsonMetricsParam(acljsonCfg, "aic_metrics", PIPE_UTILIZATION, PIPE_UTILIZATION);
+    }
+    std::string aiVectMetrics = aiCoreMetrics;
+    ConfigManager::instance()->GetVersionSpecificMetrics(aiCoreMetrics);
+    auto ret = Platform::instance()->GetAicoreEvents(aiCoreMetrics, params_->ai_core_profiling_events);
+    ret = Platform::instance()->GetAicoreEvents(aiVectMetrics, params_->aiv_profiling_events);
+    if (ret != PROFILING_SUCCESS) {
+        MSPROF_LOGE("The parameter of aic_metrics in aclJsonConfig is invalid");
+        MSPROF_INPUT_ERROR("EK0003", std::vector<std::string>({"config", "value", "reason"}),
+            std::vector<std::string>({
+                "aic_metrics", aiCoreMetrics, "The parameter of aic_metrics in aclJsonConfig is invalid"
+            }));
+        return MSPROF_ERROR_CONFIG_INVALID;
+    }
+    params_->ai_core_metrics = aiCoreMetrics;
+    params_->aiv_metrics = aiVectMetrics;
+    MSPROF_LOGI("MsprofInitAclJson, aicoreMetricsType:%s, aicoreEvents:%s, hcclTrace: %s",
+        params_->ai_core_metrics.c_str(), params_->ai_core_profiling_events.c_str(), params_->hcclTrace.c_str());
+    return MSPROF_ERROR_NONE;
+}
+
 }   // namespace Api
 }   // namespace Msprofiler

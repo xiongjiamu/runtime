@@ -146,7 +146,11 @@ bool ProfParamsAdapter::CheckJsonConfig(const std::string &switchName, const Nan
     } else if (switchName == "sys_mem_serviceflow") {
         return ParamValidation::instance()->CheckMemServiceflowValid(switchName, val.GetValue<std::string>());
     } else if (switchName == "task_block") {
+#ifndef BUILD_OPEN_PROJECT
         return ParamValidation::instance()->CheckTaskBlockValid(switchName, val.GetValue<std::string>());
+#else
+        return true;
+#endif
     } else {
         return ParamValidation::instance()->CheckParamEmptyInvalid(switchName, val.GetValue<std::string>());
     }
@@ -420,6 +424,8 @@ void ProfParamsAdapter::SetHostSysParam(const std::string &config,
             params->host_disk_profiling = "on";
         } else if (sysSwitch == HOST_SYS_OSRT) {
             params->host_osrt_profiling = "on";
+        } else if (sysSwitch == HOST_SYS_PLATFORM) {
+            params->host_platform_profiling = "on";
         }
     }
 }
@@ -735,6 +741,72 @@ bool ProfParamsAdapter::CheckSetDeviceEnableIsValid(const std::string &config)
 bool ProfParamsAdapter::CheckAclApiSetDeviceEnable() const
 {
    return aclApiSetDeviceEnable_;
+}
+
+void ProfParamsAdapter::UpdateHardwareMemParams(SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> dstParams,
+    SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> srcParams) const
+{
+    if (dstParams->hardware_mem.compare("on") == 0) {
+        const int32_t periodUs = dstParams->hardware_mem_sampling_interval;
+        const int32_t periodMs = (periodUs > DEFAULT_PROFILING_INTERVAL_10000US) ?
+            (periodUs / US_CONVERT_MS) : DEFAULT_PROFILING_INTERVAL_10MS;
+        dstParams->llc_profiling = "on";
+        dstParams->msprof_llc_profiling = "on";
+        dstParams->llc_profiling_events = srcParams->llc_profiling_events;
+        dstParams->llc_interval = periodMs;
+        dstParams->ddr_profiling = "on";
+        dstParams->ddr_profiling_events = srcParams->ddr_profiling_events;
+        dstParams->ddr_interval = periodMs;
+        dstParams->ddr_master_id = srcParams->ddr_master_id;
+        dstParams->memProfiling = "on";
+        dstParams->memInterval = periodMs;
+        if (Analysis::Dvvp::Common::Config::ConfigManager::instance()->GetPlatformType() != PlatformType::MINI_TYPE) {
+            dstParams->hbmProfiling = "on";
+            dstParams->hbm_profiling_events = srcParams->hbm_profiling_events;
+            dstParams->hbmInterval = periodMs;
+        }
+    }
+}
+
+void ProfParamsAdapter::GenerateLlcEvents(SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> params)
+{
+    MSPROF_LOGI("Begin to GenerateLlcEvents");
+    if (params == nullptr || params->msprof.compare("on") == 0) {
+        return;
+    }
+    if (params->llc_profiling.empty()) {
+        GenerateLlcDefEvents(params);
+        return;
+    }
+    if (ConfigManager::instance()->GetPlatformType() == PlatformType::MINI_TYPE) {
+        if (params->llc_profiling.compare(LLC_PROFILING_CAPACITY) == 0) {
+            params->llc_profiling_events = GenerateCapacityEvents();
+        } else if (params->llc_profiling.compare(LLC_PROFILING_BANDWIDTH) == 0) {
+            params->llc_profiling_events = GenerateBandwidthEvents();
+        }
+    } else if (ConfigManager::instance()->IsDriverSupportLlc()) {
+        if (params->llc_profiling.compare(LLC_PROFILING_READ) == 0) {
+            params->llc_profiling_events = LLC_PROFILING_READ;
+        } else if (params->llc_profiling.compare(LLC_PROFILING_WRITE) == 0) {
+            params->llc_profiling_events = LLC_PROFILING_WRITE;
+        }
+    }
+    if (params->llc_profiling_events.empty()) {
+        MSPROF_LOGE("[GenerateLlcEvents]Does not support this llc profiling type : %s", params->llc_profiling.c_str());
+    }
+}
+
+void ProfParamsAdapter::GenerateLlcDefEvents(SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> params)
+{
+    if (ConfigManager::instance()->GetPlatformType() == PlatformType::MINI_TYPE) {
+        params->llc_profiling = LLC_PROFILING_CAPACITY;
+        params->llc_profiling_events = GenerateCapacityEvents();
+    } else if (ConfigManager::instance()->IsDriverSupportLlc()) {
+        params->llc_profiling = LLC_PROFILING_READ;
+        params->llc_profiling_events = LLC_PROFILING_READ;
+    } else {
+        MSPROF_LOGW("[GenerateLlcDefEvents]The current platform does not support llc profiling.");
+    }
 }
 }   // Adaptor
 }   // Host

@@ -25,7 +25,11 @@ namespace Msprof {
 using namespace analysis::dvvp::common::validation;
 using namespace analysis::dvvp::common::utils;
 
+#ifdef BUILD_OPEN_PROJECT
+using MsprofStringBuffer = const char *;
+#else
 using MsprofStringBuffer = char *;
+#endif
 using MsprofString = const char *;
 using MsprofStrBufAddrT = char **;
 
@@ -100,7 +104,11 @@ enum MsprofArgsType {
     ARGS_INTERCONNECTION_FREQ,       // 50 1-50 hz
     ARGS_HOST_SYS_USAGE_FREQ,        // 50 1-50 hz
     ARGS_SYS_LOW_POWER_FREQ,         // 10000 1-10000hz
-    ARGS_INVALID = 67,              // OsalGetOptLong will return opt = 63 for invalid argument
+#ifdef BUILD_OPEN_PROJECT
+    ARGS_INVALID = 63,
+#else
+    ARGS_INVALID = 67,
+#endif
     ARGS_EXPORT_ITERATION_ID,
     ARGS_EXPORT_MODEL_ID,
     // host
@@ -219,7 +227,9 @@ private:
     int32_t CheckSampleModeValid(const struct MsprofCmdInfo &cmdInfo, int32_t opt) const;
     int32_t CheckArgOnOff(const struct MsprofCmdInfo &cmdInfo, int32_t opt) const;
     int32_t CheckArgRange(const struct MsprofCmdInfo &cmdInfo, int32_t opt, uint32_t min, uint32_t max) const;
+#ifndef BUILD_OPEN_PROJECT
     int32_t CheckNpuEventsValid(const struct MsprofCmdInfo &cmdInfo, int32_t opt) const;
+#endif
     int32_t CheckCmdScaleIsValid(const struct MsprofCmdInfo &cmdInfo) const;
     int32_t CheckAiCoreMetricsValid(const struct MsprofCmdInfo &cmdInfo, int32_t opt) const;
     std::string GeneratePrompts() const;
@@ -227,7 +237,9 @@ private:
     int32_t CheckExportSummaryFormat(const struct MsprofCmdInfo &cmdInfo) const;
     int32_t CheckExportType(const struct MsprofCmdInfo &cmdInfo) const;
     int32_t CheckReports(const struct MsprofCmdInfo &cmdInfo) const;
+#ifndef BUILD_OPEN_PROJECT
     int32_t CheckMemServiceflow(const struct MsprofCmdInfo &cmdInfo) const;
+#endif
     int32_t CheckAnalyzeRuleSwitch(const struct MsprofCmdInfo &cmdInfo) const;
     int32_t CheckLlcProfilingValid(const struct MsprofCmdInfo &cmdInfo);
     int32_t CheckSysPeriodValid(const struct MsprofCmdInfo &cmdInfo) const;
@@ -247,7 +259,9 @@ private:
     int32_t MsprofDynamicCheckValid(const struct MsprofCmdInfo &cmdInfo, int32_t opt);
     void MsprofDynamicUpdateParams(const struct MsprofCmdInfo &cmdInfo, int32_t opt);
     int32_t CheckSysCpu();
+#ifndef BUILD_OPEN_PROJECT
     int32_t CheckMstxValid();
+#endif
     void ParamsSwitchValid(const struct MsprofCmdInfo &cmdInfo, int32_t opt);
     void ParamsSwitchValid2(const struct MsprofCmdInfo &cmdInfo, int32_t opt);
     void ParamsSwitchValid3(const struct MsprofCmdInfo &cmdInfo, int32_t opt);
@@ -312,13 +326,17 @@ private:
     void AddAivArgs();
     void AddAicpuArgs();
     void AddHostArgs();
+#ifndef BUILD_OPEN_PROJECT
     void AddStarsArgs();
     void AddLowPowerArgs();
+#endif
     void AddAnalysisArgs();
     void AddDynProfArgs();
     void AddDelayDurationArgs();
     void AddScaleArgs();
+#ifndef BUILD_OPEN_PROJECT
     void PrintMsopprofHelp();
+#endif
 private:
     std::vector<Args> argsList_;
 };

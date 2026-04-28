@@ -39,7 +39,7 @@ set(msprofBinHeader
     ../../common/validation
     ../../common/platform
     ../../common/json
-    ../../common/config/closed
+    ../../common/config
     ${PROF_BASIC_DIR}/osal
     ../../common/errno
     ../../depend/include/stub
@@ -47,7 +47,6 @@ set(msprofBinHeader
     ../../msprof/dynamic_profiling/include/
     ../../profimpl/adapter/inc
     ../../profimpl/platform
-    ../../profimpl/platform/closed
     ../../profimpl/collect/job_wrapper/include
     ../../profimpl/inc
     ../../msprof/msproftx/mstx/inc
@@ -71,33 +70,26 @@ set(msprofbinCpp
     ../src/msprof_manager.cpp
     ../src/msprof_task.cpp
     ../src/msprof_params_adapter.cpp
-    ../src/msprof_params_adapter_closed.cpp
     ../src/input_parser.cpp
-    ../src/input_parser_closed.cpp
     ../src/running_mode.cpp
-    ../src/running_mode_closed.cpp
     ../../app/application.cpp
     ../../app/env_manager.cpp
     ../../common/cmd_log/cmd_log.cpp
     ../../common/utils/utils.cpp
     ../../common/json/json.cpp
     ${PROF_BASIC_DIR}/osal/osal.c
-    ../../common/config/closed/config_manager.cpp
+    ../../common/config/config_manager.cpp
     ../../common/memory/chunk_pool.cpp
     ../../common/thread/thread.cpp
     ../../common/thread/thread_pool.cpp
     ../../common/socket/local_socket.cpp
     ../../common/statistics/perf_count.cpp
     ../../common/validation/param_validation.cpp
-    ../../common/validation/param_validation_closed.cpp
     ../../common/platform/platform.cpp
-    ../../common/platform/platform_closed.cpp
     ../../common/json/json.cpp
     ../../depend/stub/error_manager/msprof_error_manager_stub.cpp
     ../../driver/devmgmt/ai_drv_dev_api.cpp
-    ../../driver/devmgmt/ai_drv_dev_api_closed.cpp
     ../../driver/devmgmt/ai_drv_dsmi_api.cpp
-    ../../driver/devmgmt/ai_drv_dsmi_api_closed.cpp
     ../../driver/channel/ai_drv_prof_api.cpp
     ../../profimpl/collect/job_wrapper/src/collection_job.cpp
     ../../profimpl/collect/job_wrapper/src/collection_register.cpp
@@ -116,7 +108,6 @@ set(msprofbinCpp
     ../../profimpl/collect/job_wrapper/src/prof_aicpu_job.cpp
     ../../profimpl/collect/job_wrapper/src/prof_sys_info_job.cpp
     ../../profimpl/collect/job_wrapper/src/prof_hardware_mem_job.cpp
-    ../../profimpl/collect/job_wrapper/src/prof_hardware_mem_job_closed.cpp
     ../../profimpl/collect/job_wrapper/src/prof_dvpp_job.cpp
     ../../profimpl/collect/job_wrapper/src/prof_lpm_job.cpp
     ../../profimpl/collect/job_wrapper/src/prof_inter_connection_job.cpp
@@ -128,7 +119,6 @@ set(msprofbinCpp
     ../../profimpl/collect/job_wrapper/src/prof_aicpu_job.cpp
     ../../profimpl/collect/job_wrapper/src/prof_channel_manager.cpp
     ../../profimpl/collect/job_wrapper/src/prof_adprof_job.cpp
-    ../../profimpl/collect/job_wrapper/src/prof_adprof_job_closed.cpp
     ../../profimpl/collect/job_wrapper/src/prof_drv_event.cpp
     ../../profimpl/collect/job_wrapper/src/job_device_soc.cpp
     ../../profimpl/collect/job_wrapper/src/adprof_collector_proxy.cpp
@@ -155,7 +145,6 @@ set(msprofbinCpp
     ../../transport/hash_data.cpp
     ../../transport/uploader.cpp
     ../../transport/file_ageing.cpp
-    ../../transport/file_ageing_closed.cpp
     ../../transport/file_slice.cpp
     ../../task_handle/src/info_json.cpp
     ../../task_handle/src/task_relationship_mgr.cpp
