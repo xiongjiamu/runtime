@@ -9,6 +9,7 @@
  */
 #include "internal_error_define.hpp"
 #include "api_impl.hpp"
+#include "../context_aclgraph_feature.hpp"
 #include "context.hpp"
 #include "stream.hpp"
 
@@ -60,7 +61,7 @@ rtError_t ApiImpl::StreamBeginTaskUpdate(Stream * const stm, TaskGroup * handle)
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "stream is not in current ctx, stream_id=%d.", stm->Id_());
-    return curCtx->StreamBeginTaskUpdate(stm, handle);
+    return GetContextAclgraphFeature(curCtx).StreamBeginTaskUpdate(stm, handle);
 }
 
 rtError_t ApiImpl::StreamEndTaskUpdate(Stream * const stm)
@@ -69,7 +70,7 @@ rtError_t ApiImpl::StreamEndTaskUpdate(Stream * const stm)
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "stream is not in current ctx, stream_id=%d.", stm->Id_());
-    return curCtx->StreamEndTaskUpdate(stm);
+    return GetContextAclgraphFeature(curCtx).StreamEndTaskUpdate(stm);
 }
 
 rtError_t ApiImpl::StreamGetCaptureInfo(const Stream * const stm, rtStreamCaptureStatus * const status,
@@ -104,7 +105,7 @@ rtError_t ApiImpl::ModelGetNodes(const Model * const mdl, uint32_t * const num)
     COND_RETURN_ERROR_MSG_INNER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT,
         "model context is not current ctx, model_id=%u.", mdl->Id_());
 
-    return curCtx->ModelGetNodes(mdl, num);
+    return GetContextAclgraphFeature(curCtx).ModelGetNodes(mdl, num);
 }
 
 rtError_t ApiImpl::ModelDebugDotPrint(const Model * const mdl)
@@ -114,7 +115,7 @@ rtError_t ApiImpl::ModelDebugDotPrint(const Model * const mdl)
     COND_RETURN_ERROR_MSG_INNER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT,
         "model context is not current ctx, model_id=%u.", mdl->Id_());
 
-    return curCtx->ModelDebugDotPrint(mdl);
+    return GetContextAclgraphFeature(curCtx).ModelDebugDotPrint(mdl);
 }
 
 rtError_t ApiImpl::ModelDebugJsonPrint(const Model * const mdl, const char* path, const uint32_t flags)
@@ -124,7 +125,7 @@ rtError_t ApiImpl::ModelDebugJsonPrint(const Model * const mdl, const char* path
     COND_RETURN_ERROR_MSG_INNER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT,
         "model context is not current ctx, model_id=%u.", mdl->Id_());
 
-    return curCtx->ModelDebugJsonPrint(mdl, path, flags);
+    return GetContextAclgraphFeature(curCtx).ModelDebugJsonPrint(mdl, path, flags);
 }
 
 rtError_t ApiImpl::StreamAddToModel(Stream * const stm, Model * const captureMdl)
@@ -140,7 +141,7 @@ rtError_t ApiImpl::StreamAddToModel(Stream * const stm, Model * const captureMdl
     COND_RETURN_ERROR_MSG_INNER((stm == curCtx->DefaultStream_()), RT_ERROR_FEATURE_NOT_SUPPORT,
         "the default stream cannot be captured.");
 
-    return curCtx->StreamAddToModel(stm, captureMdl);
+    return GetContextAclgraphFeature(curCtx).StreamAddToModel(stm, captureMdl);
 }
 
 rtError_t ApiImpl::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
@@ -158,7 +159,7 @@ rtError_t ApiImpl::StreamBeginTaskGrp(Stream * const stm)
 
     COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "stream is not in current ctx, stream_id=%d.", stm->Id_());
-    return curCtx->StreamBeginTaskGrp(stm);
+    return GetContextAclgraphFeature(curCtx).StreamBeginTaskGrp(stm);
 }
 
 rtError_t ApiImpl::StreamEndTaskGrp(Stream * const stm, TaskGroup ** const handle)
@@ -168,7 +169,7 @@ rtError_t ApiImpl::StreamEndTaskGrp(Stream * const stm, TaskGroup ** const handl
 
     COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "stream is not in current ctx, stream_id=%d.", stm->Id_());
-    return curCtx->StreamEndTaskGrp(stm, handle);
+    return GetContextAclgraphFeature(curCtx).StreamEndTaskGrp(stm, handle);
 }
 
 } // namespace runtime
