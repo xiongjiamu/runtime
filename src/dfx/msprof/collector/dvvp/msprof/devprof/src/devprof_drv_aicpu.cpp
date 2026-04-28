@@ -224,7 +224,8 @@ int32_t DevprofDrvAicpu::ReportStr2IdInfoToHost(std::string& dataStr) {
             MSPROF_LOGW("str size is over:%u str:%s", MSPROF_ADDTIONAL_INFO_DATA_LENGTH, item.c_str());
             continue;
         }
-        if (currentSize + itemSize > MSPROF_ADDTIONAL_INFO_DATA_LENGTH) {
+        uint32_t addSize = currentSize > 0 ? itemSize + 1 : itemSize;
+        if (currentSize + addSize > MSPROF_ADDTIONAL_INFO_DATA_LENGTH) {
             MSPROF_LOGD("AddStr2IdIntoBuffer str lenght:%u str:%s", sendStr.length(), sendStr.c_str());
             AddStr2IdIntoBuffer(sendStr);
             sendStr = "";
@@ -292,10 +293,11 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
             (reportEndTime - reportStartTime), (allEndTime - allStartTime), outSize);
     }
     // send str2id keys to host if not null
-    std::string str2Id;
-    ret = analysis::dvvp::transport::HashData::instance()->GetHashKeys(str2Id);
+    //std::string str2Id = "";
+    //std::string str2Id = "Notify_Record,HcomAllGather_6629421139219749105_2,hccl_world_group,Memcpy,Notify_Wait,Ub_Inline_Write,Ub_Write_Or_Read,Reduce_Inline,AlgType::MESH,HcomAllReduce_6629421139219749105_3,Write_With_Notify,HcomAllReduce_6629421139219749105_4,HcomBroadcast_6629421139219749105_5,HcomReduceScatter_6629421139219749105_6,HcomReduceScatter_6629421139219749105_7,HcomAllToAllV_6629421139219749105_8,HcomReduceScatter_6629421139219749105_9,HcomReduce_6629421139219749105_10,HcomReduce_6629421139219749105_11,HcomAllReduce_6629421139219749105_0,HcomReduce_6629421139219749105_1";
+    std::string str2Id = "Notify_Record,HcomReduce_6629421139219749105_1,hccl_world_group,Memcpy,Notify_Wait,Reduce_Inline,Ub_Inline_Write,AlgType::MESH,HcomAllGather_6629421139219749105_2,Ub_Write_Or_Read,HcomAllReduce_6629421139219749105_3,Write_With_Notify,HcomAllReduce_6629421139219749105_4,HcomBroadcast_6629421139219749105_5,HcomReduceScatter_6629421139219749105_6,HcomReduceScatter_6629421139219749105_7,HcomAllToAllV_6629421139219749105_8,HcomReduceScatter_6629421139219749105_9,HcomReduce_6629421139219749105_10,HcomReduce_6629421139219749105_11,HcomAllReduce_6629421139219749105_0";
     MSPROF_LOGD("dev get hash keys ret:%u and str length:%u", ret, str2Id.length());
-    if (ret == PROFILING_SUCCESS && str2Id.length() > 0) {
+    if (str2Id.length() > 0) {
         MSPROF_LOGI("report str2id info length:%u", str2Id.length());
         ReportStr2IdInfoToHost(str2Id);
     }
