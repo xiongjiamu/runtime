@@ -10152,6 +10152,9 @@ TEST_F(ApiDavidTest, StarsLaunch_DvppRRProcessFail)
     rtDavidStarsCommonSqe_t commonSqe = {};
     commonSqe.sqeHeader.reserved = 1U;
     commonSqe.sqeHeader.type = RT_DAVID_SQE_TYPE_VPC; // IsDvppTask returns true
+    // Set valid cmdList address so StarsCommonTaskInit template passes the DVPP null check
+    commonSqe.commandCustom[12U] = 0x1000U;
+    commonSqe.commandCustom[13U] = 0U;
 
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
