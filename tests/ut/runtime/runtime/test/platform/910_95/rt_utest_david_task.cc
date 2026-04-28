@@ -1948,7 +1948,7 @@ TEST_F(TaskTestDavid, TestModelDebugRegister_SyncTimeout)
     MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
     MOCKER(DebugRegisterTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP(&Stream::Synchronize).stubs().will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT));
+    MOCKER_CPP_VIRTUAL(stream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT));
 
     rtError_t ret = ModelDebugRegister(mdl, 0, nullptr, &streamId, &taskId, stream_);
     EXPECT_EQ(ret, RT_ERROR_STREAM_SYNC_TIMEOUT);
@@ -2013,7 +2013,7 @@ TEST_F(TaskTestDavid, TestModelDebugUnRegister_SyncTimeout)
     MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
     MOCKER(DebugUnRegisterTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP(&Stream::Synchronize).stubs().will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT));
+    MOCKER_CPP_VIRTUAL(stream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT));
 
     rtError_t ret = ModelDebugUnRegister(mdl, stream_);
     EXPECT_EQ(ret, RT_ERROR_STREAM_SYNC_TIMEOUT);
