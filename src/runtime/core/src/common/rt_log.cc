@@ -124,7 +124,7 @@ void PrintErrMsgToLog(ErrorCode errCode, const char *file, const int32_t line, c
 {
     const size_t expectedSize = GetParamNames(errCode).size();
     if (values.size() != expectedSize) {
-        RecordErrorLog(file, line, func,
+        RecordLog(DLOG_WARN, file, line, func,
             "Parameter count mismatch for error code %d. Expected %zu, got %zu." "\n",
             static_cast<int32_t>(errCode), expectedSize, values.size());
         return;

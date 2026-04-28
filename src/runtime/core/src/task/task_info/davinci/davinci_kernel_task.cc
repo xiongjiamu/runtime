@@ -922,7 +922,7 @@ void GetFirstExtendInfoForAicpuTask(TaskInfo* taskInfo, const uint32_t devId, st
 
     // copy extInfos from device, buffer need align to 64
     COND_RETURN_VOID(extInfoLen > (UINT64_MAX - alignBytes),
-        "Overflow occur when align to %" PRIu64 " for aicpu extend info, extendInfo=%" PRIu64,
+        "Overflow occur when align to %" PRIu64 " for aicpu extend info, extendInfo=%" PRIu64 ".",
         alignBytes, extInfoLen);
     buffBytes = extInfoLen + alignBytes;
     tmpBuff.reset(new (std::nothrow) char_t[buffBytes]);
@@ -933,8 +933,8 @@ void GetFirstExtendInfoForAicpuTask(TaskInfo* taskInfo, const uint32_t devId, st
     auto tmpExtInfosAddr = RtPtrToValue(tmpBuff.get());
     tmpExtInfosAddr = (tmpExtInfosAddr + alignBytes - 1UL) & (~(alignBytes - 1UL));
     char_t *const extInfos = RtValueToPtr<char_t*>(tmpExtInfosAddr);
-    if (dataArgs == nullptr) {
-        RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1013, std::to_string(buffBytes * sizeof(char_t) - alignBytes + 1));
+    if (extInfos == nullptr) {
+        RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1013, std::to_string(buffBytes * sizeof(char_t)));
         return;
     }
     if (driver->GetRunMode() == RT_RUN_MODE_ONLINE) {
@@ -1012,7 +1012,7 @@ static void PrintAicpuErrorInfo(TaskInfo* taskInfo, const uint32_t devId)
     soName = (kernel != nullptr) ? kernel->GetCpuKernelSo() : soName;
 
     RT_LOG_CALL_MSG(ERR_MODULE_AICPU, "AI CPU kernel execution failed, device_id=%u,stream_id=%d,"
-        "%s=%u, soName=%s, funcName=%s, kernelName=%s",
+        "%s=%u, soName=%s, funcName=%s, kernelName=%s.",
         devId, streamId, TaskIdDesc(), taskId, soName.c_str(), funcName.c_str(), kernelName.c_str());
 
     STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_AICPU,
@@ -1054,7 +1054,7 @@ rtError_t GetArgsInfo(TaskInfo* taskInfo)
     const uint64_t tilingKey = aicTaskInfo->tilingKey;
     void *hostMem = nullptr;
     COND_RETURN_ERROR_MSG_INNER((aicTaskInfo->comm.args == nullptr) || (aicTaskInfo->comm.argsSize == 0U),
-        RT_ERROR_INVALID_VALUE, "GetArgsInfo failed, address size=%u", aicTaskInfo->comm.argsSize);
+        RT_ERROR_INVALID_VALUE, "GetArgsInfo failed, address size=%u.", aicTaskInfo->comm.argsSize);
     const auto dev = taskInfo->stream->Device_();
     rtError_t error = dev->Driver_()->HostMemAlloc(&hostMem, static_cast<uint64_t>(aicTaskInfo->comm.argsSize) + 1U,
         dev->Id_());
@@ -1063,7 +1063,7 @@ rtError_t GetArgsInfo(TaskInfo* taskInfo)
     error = dev->Driver_()->MemCopySync(hostMem, static_cast<uint64_t>(aicTaskInfo->comm.argsSize + 1U),
         aicTaskInfo->comm.args, static_cast<uint64_t>(aicTaskInfo->comm.argsSize), RT_MEMCPY_DEVICE_TO_HOST);
     COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, (void)dev->Driver_()->HostMemFree(hostMem),
-        "Memcpy failed, size=%u, type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x",
+        "Memcpy failed, size=%u, type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x.",
         aicTaskInfo->comm.argsSize, static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST), static_cast<uint32_t>(error));
     // args info
     const uint32_t totalLen = aicTaskInfo->comm.argsSize / static_cast<uint32_t>(sizeof(void *));
@@ -1174,7 +1174,7 @@ void PrintErrorInfoForDavinciTask(TaskInfo* taskInfo, const uint32_t devId)
         kernelInfoExt = kernelInfoExt.empty() ? ("none") : kernelInfoExt;
         if (unlikely(programPtr == nullptr)) {
             STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_TBE,
-                "[DFX_INFO]AiCore kernel execution failed, device_id=%u, stream_id=%d, report_stream_id=%d, task_id=%u,"
+                "[DFX_INFO]AI Core kernel execution failed, device_id=%u, stream_id=%d, report_stream_id=%d, task_id=%u,"
                 " flip_num=%hu, fault kernel_name=%s, fault kernel info ext=%s, program is NULL!", devId, streamId,
                 reportStream->Id_(), taskId, taskInfo->flipNum, kernelNameStr.c_str(), kernelInfoExt.c_str());
             return;
