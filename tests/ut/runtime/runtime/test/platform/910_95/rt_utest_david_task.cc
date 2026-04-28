@@ -1872,3 +1872,52 @@ TEST_F(TaskTestDavid, rtCacheLastTaskExtendInfo_debug_json_success_950)
     EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
     EXPECT_EQ(rtStreamDestroy(stream), RT_ERROR_NONE);
 }
+
+// cover model_c.cc line 54: CheckTaskCanSend failed path
+TEST_F(TaskTestDavid, TestModelDebugRegister_CheckTaskCanSendFail)
+{
+    rtModel_t model = nullptr;
+    rtError_t error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Model *mdl = rt_ut::UnwrapOrNull<Model>(model);
+    ASSERT_NE(mdl, nullptr);
+
+    uint32_t streamId = 0U;
+    uint32_t taskId = 0U;
+    // Make IsSupportFeature return false to enter the else branch (line 50+)
+    MOCKER_CPP_VIRTUAL(device_, &Device::IsSupportFeature)
+        .stubs().will(returnValue(false));
+
+    // Stub CheckTaskCanSend to return error -> covers line 54
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    rtError_t ret = ModelDebugRegister(mdl, 0, nullptr, &streamId, &taskId, stream_);
+    EXPECT_NE(ret, RT_ERROR_NONE);
+
+    EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
+}
+
+// cover model_c.cc line 59: AllocTaskInfo failed path
+TEST_F(TaskTestDavid, TestModelDebugRegister_AllocTaskInfoFail)
+{
+    rtModel_t model = nullptr;
+    rtError_t error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Model *mdl = rt_ut::UnwrapOrNull<Model>(model);
+    ASSERT_NE(mdl, nullptr);
+
+    uint32_t streamId = 0U;
+    uint32_t taskId = 0U;
+    // Make IsSupportFeature return false to enter the else branch (line 50+)
+    MOCKER_CPP_VIRTUAL(device_, &Device::IsSupportFeature)
+        .stubs().will(returnValue(false));
+
+    // CheckTaskCanSend succeeds, but AllocTaskInfo fails -> covers line 59
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+
+    rtError_t ret = ModelDebugRegister(mdl, 0, nullptr, &streamId, &taskId, stream_);
+    EXPECT_NE(ret, RT_ERROR_NONE);
+
+    EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
+}
