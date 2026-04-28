@@ -10031,6 +10031,7 @@ TEST_F(ApiDavidTest, GetNotifyAddressApi)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
 
+
 TEST_F(ApiDavidTest, test_memcpy_batch_async_batch_path)
 {
     ApiImplDavid apiImpl;
@@ -10104,7 +10105,6 @@ TEST_F(ApiDavidTest, StreamTaskAbort_CheckStreamPtrInvalid)
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }
 
-// UT for api_impl_david.cc line 1719: StreamRecover with invalid stream pointer
 TEST_F(ApiDavidTest, StreamRecover_CheckStreamPtrInvalid)
 {
     ApiImplDavid apiImpl;
@@ -10113,7 +10113,6 @@ TEST_F(ApiDavidTest, StreamRecover_CheckStreamPtrInvalid)
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }
 
-// UT for api_impl_david.cc line 2027: LaunchHostFunc with CreateContextCallBackThread failure
 TEST_F(ApiDavidTest, LaunchHostFunc_CreateCallBackThreadFail)
 {
     ApiImplDavid apiImpl;
@@ -10125,7 +10124,6 @@ TEST_F(ApiDavidTest, LaunchHostFunc_CreateCallBackThreadFail)
     EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
 }
 
-// UT for api_impl_david.cc line 2082: MemWriteValue with context mismatch
 TEST_F(ApiDavidTest, MemWriteValue_ContextMismatch)
 {
     ApiImplDavid apiImpl;
@@ -10140,7 +10138,6 @@ TEST_F(ApiDavidTest, MemWriteValue_ContextMismatch)
     stream_->context_ = origCtx;
 }
 
-// UT for api_impl_david.cc line 219: LaunchKernelV3 with context mismatch
 TEST_F(ApiDavidTest, LaunchKernelV3_ContextMismatch)
 {
     ApiImplDavid apiImpl;
@@ -10151,7 +10148,6 @@ TEST_F(ApiDavidTest, LaunchKernelV3_ContextMismatch)
     stream_->context_ = origCtx;
 }
 
-// UT for api_impl_david.cc line 1167: SetStreamOverflowSwitch with context mismatch
 TEST_F(ApiDavidTest, SetStreamOverflowSwitch_ContextMismatch)
 {
     ApiImplDavid apiImpl;
@@ -10163,7 +10159,6 @@ TEST_F(ApiDavidTest, SetStreamOverflowSwitch_ContextMismatch)
     stream_->context_ = origCtx;
 }
 
-// UT for api_impl_david.cc line 1603: MultipleTaskInfoLaunch with context mismatch
 TEST_F(ApiDavidTest, MultipleTaskInfoLaunch_ContextMismatch)
 {
     ApiImplDavid apiImpl;
@@ -10194,7 +10189,6 @@ TEST_F(ApiDavidTest, GetMemUceInfo_MemcpyFail)
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }
 
-// UT for api_impl_v200.cc line 47: LaunchKernelV2 kernel program invalid
 TEST_F(ApiDavidTest, LaunchKernelV2_KernelProgramInvalid)
 {
     ApiImplDavid apiImpl;
@@ -10216,7 +10210,6 @@ TEST_F(ApiDavidTest, LaunchKernelV2_KernelProgramInvalid)
     delete k1;
 }
 
-// UT for dvpp_starsv2.cc line 102: StarsLaunch DVPP RR process failure
 TEST_F(ApiDavidTest, StarsLaunch_DvppRRProcessFail)
 {
     rtDavidSqe_t *sqe = new rtDavidSqe_t{};
@@ -10247,7 +10240,6 @@ TEST_F(ApiDavidTest, StarsLaunch_DvppRRProcessFail)
     delete sqe;
 }
 
-// UT for dvpp_starsv2.cc line 114: LaunchMultipleTaskInfo CheckTaskCanSend fail
 TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_CheckTaskCanSendFail)
 {
     rtMultipleTaskInfo_t taskInfo = {};
@@ -10261,7 +10253,6 @@ TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_CheckTaskCanSendFail)
     EXPECT_NE(error, RT_ERROR_NONE);
 }
 
-// UT for dvpp_starsv2.cc line 125: LaunchMultipleTaskInfo AllocTaskInfo fail
 TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_AllocTaskInfoFail)
 {
     rtMultipleTaskInfo_t taskInfo = {};
@@ -10276,7 +10267,6 @@ TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_AllocTaskInfoFail)
     EXPECT_NE(error, RT_ERROR_NONE);
 }
 
-// UT for dvpp_starsv2.cc line 130: LaunchMultipleTaskInfo DavinciMultipleTaskInit fail
 TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_TaskInitFail)
 {
     rtMultipleTaskInfo_t taskInfo = {};
@@ -10294,7 +10284,6 @@ TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_TaskInitFail)
     EXPECT_NE(error, RT_ERROR_NONE);
 }
 
-// UT for dvpp_starsv2.cc line 134: LaunchMultipleTaskInfo DavidSendTask fail
 TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_SendTaskFail)
 {
     rtMultipleTaskInfo_t taskInfo = {};
@@ -10313,7 +10302,6 @@ TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_SendTaskFail)
     EXPECT_NE(error, RT_ERROR_NONE);
 }
 
-// UT for dvpp_starsv2.cc line 140: LaunchMultipleTaskInfo SubmitTaskPostProc fail
 TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_SubmitPostProcFail)
 {
     rtDavidSqe_t *sqe = new rtDavidSqe_t{};
@@ -10370,7 +10358,6 @@ TEST_F(ApiDavidTest, ConstructDavidDvppSqe_MemcpyFail)
     EXPECT_EQ(davidSqe.dvppSqe.header.type, RT_DAVID_SQE_TYPE_INVALID);
 }
 
-// UT for stars_david.cc line 188: CommonConstructDavidAICpuSqe LoadArgsInfo fail
 TEST_F(ApiDavidTest, ConstructDavidAICpuSqe_LoadArgsInfoFail)
 {
     g_apiMockTaskInfo = {};
@@ -10401,7 +10388,6 @@ TEST_F(ApiDavidTest, ConstructDavidAICpuSqe_LoadArgsInfoFail)
     EXPECT_EQ(davidSqe.aicpuSqe.header.type, RT_DAVID_SQE_TYPE_INVALID);
 }
 
-// UT for stars_david.cc line 399: ConstructDavidSqeForStarsCommonTask memcpy_s fail
 TEST_F(ApiDavidTest, ConstructDavidStarsCommonSqe_MemcpyFail)
 {
     g_apiMockTaskInfo = {};
@@ -10419,7 +10405,6 @@ TEST_F(ApiDavidTest, ConstructDavidStarsCommonSqe_MemcpyFail)
     EXPECT_EQ(davidSqe.commonSqe.sqeHeader.type, RT_STARS_SQE_TYPE_INVALID);
 }
 
-// UT for davinci_task_launch_config.cc line 69: CheckLaunchCfg blockDim > UINT16_MAX
 TEST_F(ApiDavidTest, GetLaunchConfigInfo_BlockDimExceed)
 {
     rtLaunchAttribute_t attr = {};
@@ -10436,7 +10421,6 @@ TEST_F(ApiDavidTest, GetLaunchConfigInfo_BlockDimExceed)
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }
 
-// UT for davinci_task_launch_config.cc line 73: CheckLaunchCfg groupDim > UINT16_MAX
 TEST_F(ApiDavidTest, GetLaunchConfigInfo_GroupDimExceed)
 {
     rtLaunchAttribute_t attrs[2] = {};
@@ -10471,7 +10455,6 @@ TEST_F(ApiDavidTest, StreamDatadumpInfoLoad_CheckTaskFail)
     EXPECT_NE(error, RT_ERROR_NONE);
 }
 
-// UT for stream_c.cc line 230: StreamDatadumpInfoLoad Synchronize timeout
 TEST_F(ApiDavidTest, StreamDatadumpInfoLoad_SyncTimeout)
 {
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
@@ -10491,7 +10474,6 @@ TEST_F(ApiDavidTest, StreamDatadumpInfoLoad_SyncTimeout)
     free(sqe);
 }
 
-// UT for stream_c.cc line 232: StreamDatadumpInfoLoad Synchronize other error
 TEST_F(ApiDavidTest, StreamDatadumpInfoLoad_SyncOtherError)
 {
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
@@ -10511,7 +10493,6 @@ TEST_F(ApiDavidTest, StreamDatadumpInfoLoad_SyncOtherError)
     free(sqe);
 }
 
-// UT for stream_c.cc line 385: StreamGetSatStatus AlignedMalloc fail
 TEST_F(ApiDavidTest, StreamGetSatStatus_AlignedMallocFail)
 {
     MOCKER(AlignedMalloc).stubs().will(returnValue(static_cast<void *>(nullptr)));
@@ -10520,7 +10501,6 @@ TEST_F(ApiDavidTest, StreamGetSatStatus_AlignedMallocFail)
     EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
 }
 
-// UT for stream_c.cc line 421: SyncGetDeviceMsg CreateStream returns null
 TEST_F(ApiDavidTest, SyncGetDeviceMsg_CreateStreamNull)
 {
     MOCKER_CPP((&StreamFactory::CreateStream)).stubs().will(returnValue(static_cast<Stream *>(nullptr)));
@@ -10530,7 +10510,6 @@ TEST_F(ApiDavidTest, SyncGetDeviceMsg_CreateStreamNull)
     EXPECT_EQ(error, RT_ERROR_STREAM_NEW);
 }
 
-// UT for stream_c.cc line 446: SyncGetDeviceMsg DavidSendTask fail
 TEST_F(ApiDavidTest, SyncGetDeviceMsg_DavidSendTaskFail)
 {
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
@@ -10545,7 +10524,6 @@ TEST_F(ApiDavidTest, SyncGetDeviceMsg_DavidSendTaskFail)
     EXPECT_NE(error, RT_ERROR_NONE);
 }
 
-// UT for stream_c.cc line 462: SetOverflowSwitchOnStream CheckTaskCanSend fail
 TEST_F(ApiDavidTest, SetOverflowSwitchOnStream_CheckTaskFail)
 {
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
@@ -10554,7 +10532,6 @@ TEST_F(ApiDavidTest, SetOverflowSwitchOnStream_CheckTaskFail)
     EXPECT_NE(error, RT_ERROR_NONE);
 }
 
-// UT for stream_c.cc line 468: SetOverflowSwitchOnStream AllocTaskInfoForCapture fail
 TEST_F(ApiDavidTest, SetOverflowSwitchOnStream_AllocTaskInfoForCaptureFail)
 {
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
@@ -10564,7 +10541,6 @@ TEST_F(ApiDavidTest, SetOverflowSwitchOnStream_AllocTaskInfoForCaptureFail)
     EXPECT_NE(error, RT_ERROR_NONE);
 }
 
-// UT for stream_c.cc line 483: SetOverflowSwitchOnStream SubmitTaskPostProc fail
 TEST_F(ApiDavidTest, SetOverflowSwitchOnStream_SubmitTaskPostProcFail)
 {
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
@@ -10586,7 +10562,6 @@ TEST_F(ApiDavidTest, SetOverflowSwitchOnStream_SubmitTaskPostProcFail)
     free(sqe);
 }
 
-// UT for stream_c.cc line 508: SetTagOnStream AllocTaskInfo fail
 TEST_F(ApiDavidTest, SetTagOnStream_AllocTaskInfoFail)
 {
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
@@ -10596,7 +10571,6 @@ TEST_F(ApiDavidTest, SetTagOnStream_AllocTaskInfoFail)
     EXPECT_NE(error, RT_ERROR_NONE);
 }
 
-// UT for stream_c.cc line 523: SetTagOnStream SubmitTaskPostProc fail
 TEST_F(ApiDavidTest, SetTagOnStream_SubmitTaskPostProcFail)
 {
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
@@ -10616,7 +10590,6 @@ TEST_F(ApiDavidTest, SetTagOnStream_SubmitTaskPostProcFail)
     free(sqe);
 }
 
-// UT for stream_c.cc line 635: StreamAicpuInfoLoad CheckTaskCanSend fail
 TEST_F(ApiDavidTest, StreamAicpuInfoLoad_CheckTaskFail)
 {
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
@@ -10626,7 +10599,6 @@ TEST_F(ApiDavidTest, StreamAicpuInfoLoad_CheckTaskFail)
     EXPECT_NE(error, RT_ERROR_NONE);
 }
 
-// UT for stream_c.cc line 640: StreamAicpuInfoLoad AllocTaskInfo fail
 TEST_F(ApiDavidTest, StreamAicpuInfoLoad_AllocTaskInfoFail)
 {
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
@@ -10637,7 +10609,6 @@ TEST_F(ApiDavidTest, StreamAicpuInfoLoad_AllocTaskInfoFail)
     EXPECT_NE(error, RT_ERROR_NONE);
 }
 
-// UT for stream_c.cc line 654: StreamAicpuInfoLoad Synchronize timeout
 TEST_F(ApiDavidTest, StreamAicpuInfoLoad_SyncTimeout)
 {
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
@@ -10657,7 +10628,6 @@ TEST_F(ApiDavidTest, StreamAicpuInfoLoad_SyncTimeout)
     free(sqe);
 }
 
-// UT for stream_c.cc line 656: StreamAicpuInfoLoad Synchronize other error
 TEST_F(ApiDavidTest, StreamAicpuInfoLoad_SyncOtherError)
 {
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
@@ -10677,7 +10647,6 @@ TEST_F(ApiDavidTest, StreamAicpuInfoLoad_SyncOtherError)
     free(sqe);
 }
 
-// UT for stream_c.cc line 879: StreamWriteValuePtr invalid size (>= WRITE_VALUE_SIZE_TYPE_BUFF)
 TEST_F(ApiDavidTest, StreamWriteValuePtr_InvalidSize)
 {
     rtWriteValueInfo_t writeValueInfo = {};
@@ -10690,7 +10659,6 @@ TEST_F(ApiDavidTest, StreamWriteValuePtr_InvalidSize)
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }
 
-// UT for stream_c.cc line 886: StreamWriteValuePtr unaligned address
 TEST_F(ApiDavidTest, StreamWriteValuePtr_UnalignedAddr)
 {
     rtWriteValueInfo_t writeValueInfo = {};
