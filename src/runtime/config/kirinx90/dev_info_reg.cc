@@ -157,7 +157,20 @@ static const DevProperties CHIP_KIRINX90_PROPERTIES = {
     .maxTaskNumPerStream = 1018U,
     .maxTaskNumPerHugeStream = 0U,
     .rtsqReservedTaskNum = 0U,
+
+    .simtWarpSize = 0U,
+    .simtMaxThreadPerVectorCore = 0U,
+    .simtUbufPerVectorCore = 0U,
+    .simtMaxGridDimX = 0U,
+    .simtMaxGridDimY = 0U,
+    .simtMaxGridDimZ = 0U,
+    .simtMaxBlockPerGrid = 0U,
+    .simtMaxThreadsPerBlock = 0U,
+    .simtMaxBlockDimX = 0U,
+    .simtMaxBlockDimY = 0U,
+    .simtMaxBlockDimZ = 0U,
     .cvArchType = DeviceCvArchType::CV_ARCH_INVALID,
+
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_X90, CHIP_KIRINX90_PROPERTIES);

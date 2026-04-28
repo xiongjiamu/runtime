@@ -50,6 +50,15 @@ typedef enum {
 
     RT_DEV_ATTR_IS_VIRTUAL = 501U,              // is_virtual
 
+    RT_DEV_ATTR_MAX_GRID_DIM_X = 601U,           // maximum size of X-dimension of grid
+    RT_DEV_ATTR_MAX_GRID_DIM_Y = 602U,           // maximum size of Y-dimension of grid
+    RT_DEV_ATTR_MAX_GRID_DIM_Z = 603U,           // maximum size of Z-dimension of grid
+    RT_DEV_ATTR_MAX_BLOCK_PER_GRID = 604U,       // maximum number of blocks per grid
+    RT_DEV_ATTR_MAX_THREADS_PER_BLOCK = 605U,    // maximum number of threads per block
+    RT_DEV_ATTR_MAX_BLOCK_DIM_X = 606U,          // maximum size of X-dimension of block
+    RT_DEV_ATTR_MAX_BLOCK_DIM_Y = 607U,          // maximum size of Y-dimension of block
+    RT_DEV_ATTR_MAX_BLOCK_DIM_Z = 608U,          // maximum size of Z-dimension of block
+
     RT_DEV_ATTR_MAX
 } rtDevAttr;
 
