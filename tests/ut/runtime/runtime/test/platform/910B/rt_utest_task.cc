@@ -167,26 +167,34 @@ TEST_F(CloudV2TaskTest, stars_timeout_sqe)
     error = rtSetOpExecuteTimeOut(10);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_VECTOR);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_VECTOR, 10);
+
     rtStarsSqe_t sqe1, sqe2;
     InitByStream(&task, stream_);
     TimeoutSetTaskInit(&task, RT_TIMEOUT_TYPE_OP_EXECUTE, 10);
+    task.u.aicTaskInfo.kernel = kernel;
     ToConstructSqe(&task, &sqe1);
     Complete(&task, 0);
 
     InitByStream(&task1, stream_);
-    AicTaskInit(&task1, Program::MACH_AI_VECTOR, 1, 1, nullptr);
+    AicTaskInit(&task1, RT_KERNEL_ATTR_TYPE_VECTOR, 1, 1, nullptr);
+    task1.u.aicTaskInfo.kernel = kernel;
     ToConstructSqe(&task1, &sqe2);
 
     TaskCfg taskcfg = {};
     taskcfg.isBaseValid = 1U;
     taskcfg.base.dumpflag = RT_KERNEL_DUMPFLAG;
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, &taskcfg);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, &taskcfg);
     EXPECT_EQ(task.u.aicTaskInfo.comm.kernelFlag, RT_KERNEL_DUMPFLAG);
 
     LaunchTaskCfgInfo_t launchTaskCfg = {};
     launchTaskCfg.dumpflag = RT_KERNEL_DUMPFLAG;
-    AicTaskInitV2(&task, Program::MACH_AI_CORE, 1, 1, &launchTaskCfg);
+    AicTaskInitV2(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, &launchTaskCfg);
     EXPECT_EQ(task.u.aicTaskInfo.comm.kernelFlag, RT_KERNEL_DUMPFLAG);
+
+    delete kernel;
 }
 
 TEST_F(CloudV2TaskTest, stars_mix_sqe_1)
@@ -201,12 +209,18 @@ TEST_F(CloudV2TaskTest, stars_mix_sqe_1)
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtStarsSqe_t sqe;
 
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
+
     InitByStream(&task, (Stream *)stream);
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
+    task.u.aicTaskInfo.kernel = kernel;
     ToConstructSqe(&task, &sqe);
     TaskUnInitProc(&task);
 
     rtStreamDestroy(stream);
+    delete kernel;
 }
 
 TEST_F(CloudV2TaskTest, stars_mix_sqe_2)
@@ -222,12 +236,18 @@ TEST_F(CloudV2TaskTest, stars_mix_sqe_2)
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtStarsSqe_t sqe;
 
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
+
     InitByStream(&task, (Stream *)stream);
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
+    task.u.aicTaskInfo.kernel = kernel;
     ToConstructSqe(&task, &sqe);
     TaskUnInitProc(&task);
 
     rtStreamDestroy(stream);
+    delete kernel;
 }
 
 TEST_F(CloudV2TaskTest, stars_mix_sqe_3)
@@ -242,12 +262,18 @@ TEST_F(CloudV2TaskTest, stars_mix_sqe_3)
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtStarsSqe_t sqe;
 
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
+
     InitByStream(&task, (Stream *)stream);
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
+    task.u.aicTaskInfo.kernel = kernel;
     ToConstructSqe(&task, &sqe);
     TaskUnInitProc(&task);
 
     rtStreamDestroy(stream);
+    delete kernel;
 }
 
 TEST_F(CloudV2TaskTest, stars_mix_sqe_4)
@@ -262,12 +288,18 @@ TEST_F(CloudV2TaskTest, stars_mix_sqe_4)
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtStarsSqe_t sqe;
 
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
+
     InitByStream(&task, (Stream *)stream);
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
+    task.u.aicTaskInfo.kernel = kernel;
     ToConstructSqe(&task, &sqe);
     TaskUnInitProc(&task);
 
     rtStreamDestroy(stream);
+    delete kernel;
 }
 
 TEST_F(CloudV2TaskTest, stars_mix_sqe_biu)
@@ -280,17 +312,22 @@ TEST_F(CloudV2TaskTest, stars_mix_sqe_biu)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     rtStarsSqe_t sqe;
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
 
     InitByStream(&task, stream_);
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
     Driver *driver_ = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
     MOCKER_CPP_VIRTUAL(driver_, &Driver::DevMemAlloc)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(RT_ERROR_DRV_OUT_MEMORY));
+    task.u.aicTaskInfo.kernel = kernel;
     ToConstructSqe(&task, &sqe);
     TaskUnInitProc(&task);
+    delete kernel;
 }
 
 TEST_F(CloudV2TaskTest, stars_mix_sqe_l2_cache)
@@ -307,12 +344,18 @@ TEST_F(CloudV2TaskTest, stars_mix_sqe_l2_cache)
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtStarsSqe_t sqe;
 
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
+
     InitByStream(&task, (Stream *)stream);
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
+    task.u.aicTaskInfo.kernel = kernel;
     ToConstructSqe(&task, &sqe);
     TaskUnInitProc(&task);
 
     rtStreamDestroy(stream);
+    delete kernel;
 }
 
 TEST_F(CloudV2TaskTest, stars_eventreset_sqe)
@@ -654,7 +697,7 @@ TEST_F(CloudV2TaskTest, BuildMultipleTaskSqe)
     rtMalloc(&devPtr, 16, RT_MEMORY_HBM, DEFAULT_MODULEID);
     taskDesc[1].type = RT_MULTIPLE_TASK_TYPE_DVPP;
     taskDesc[1].u.dvppTaskDesc.sqe.sqeHeader.type = 14;
-    taskDesc[1].u.dvppTaskDesc.aicpuTaskPos = 1 + 3;  // for dvpp rr, add 3 write value
+    taskDesc[1].u.dvppTaskDesc.aicpuTaskPos = 1  3;  // for dvpp rr, add 3 write value
     taskDesc[1].u.dvppTaskDesc.sqe.commandCustom[12] = 0;
     taskDesc[1].u.dvppTaskDesc.sqe.commandCustom[13] = 0;
 
@@ -674,7 +717,7 @@ TEST_F(CloudV2TaskTest, BuildMultipleTaskSqe)
     DecMultipleTaskCqeNum(task);
     DecMultipleTaskCqeNum(task);
     auto multipleTaskCqeNum = GetMultipleTaskCqeNum(task);
-    for (int i = 0; i <= 0xFF; i++) {
+    for (int i = 0; i <= 0xFF; i) {
         IncMultipleTaskCqeNum(task);
     }
     DecMultipleTaskCqeNum(task);
@@ -684,7 +727,7 @@ TEST_F(CloudV2TaskTest, BuildMultipleTaskSqe)
     uint8_t errorType = 2;
     uint32_t errorCode = 3;
     SetMultipleTaskCqeErrorInfo(task, sqeType, errorType, errorCode);
-    SetMultipleTaskCqeErrorInfo(task, sqeType, errorType + 1, errorCode + 1);
+    SetMultipleTaskCqeErrorInfo(task, sqeType, errorType  1, errorCode  1);
     volatile uint8_t sqeType_ = 0;
     volatile uint8_t errorType_ = 0;
     volatile uint32_t errorCode_ = 0;
@@ -695,7 +738,7 @@ TEST_F(CloudV2TaskTest, BuildMultipleTaskSqe)
 
     errorType_ = task->u.davinciMultiTaskInfo.errorType;
     EXPECT_EQ(errorType_, 3);
-    SetMultipleTaskCqeErrorInfo(task, 12, errorType + 1, errorCode + 1);
+    SetMultipleTaskCqeErrorInfo(task, 12, errorType  1, errorCode  1);
     task->u.davinciMultiTaskInfo.hasUnderstudyTask = false;
     auto hasUnderstudyTask = task->u.davinciMultiTaskInfo.hasUnderstudyTask;
     EXPECT_EQ(hasUnderstudyTask, false);
@@ -729,7 +772,7 @@ TEST_F(CloudV2TaskTest, BuildMultipleTaskSqeDvpp_RuntimeNotFree)
     rtMalloc(&devPtr, 16, RT_MEMORY_HBM, DEFAULT_MODULEID);
     taskDesc[0].type = RT_MULTIPLE_TASK_TYPE_DVPP;
     taskDesc[0].u.dvppTaskDesc.sqe.sqeHeader.type = 14;
-    taskDesc[0].u.dvppTaskDesc.aicpuTaskPos = 1 + 3;  // for dvpp rr, add 3 write value
+    taskDesc[0].u.dvppTaskDesc.aicpuTaskPos = 1  3;  // for dvpp rr, add 3 write value
     taskDesc[0].u.dvppTaskDesc.sqe.commandCustom[12] = 0;
     taskDesc[0].u.dvppTaskDesc.sqe.commandCustom[13] = 0;
 
@@ -775,7 +818,7 @@ TEST_F(CloudV2TaskTest, BuildMultipleTaskSqeDvpp_RuntimeFree)
     rtMalloc(&devPtr, 16, RT_MEMORY_HBM, DEFAULT_MODULEID);
     taskDesc[0].type = RT_MULTIPLE_TASK_TYPE_DVPP;
     taskDesc[0].u.dvppTaskDesc.sqe.sqeHeader.type = 14;
-    taskDesc[0].u.dvppTaskDesc.aicpuTaskPos = 1 + 3;  // // for dvpp rr, add 3 write value
+    taskDesc[0].u.dvppTaskDesc.aicpuTaskPos = 1  3;  // // for dvpp rr, add 3 write value
     taskDesc[0].u.dvppTaskDesc.sqe.commandCustom[12] = 0;
     taskDesc[0].u.dvppTaskDesc.sqe.commandCustom[13] = 0;
 
@@ -1222,7 +1265,7 @@ TEST_F(CloudV2TaskTest1, TryToGetCallbackSqCqId)
     EXPECT_EQ(outCq, 20U);
 
     // missing threadId
-    ok = cbSubscribe->TryToGetCallbackSqCqId(threadId + 1, stm, &outSq, &outCq);
+    ok = cbSubscribe->TryToGetCallbackSqCqId(threadId  1, stm, &outSq, &outCq);
     EXPECT_EQ(ok, false);
 
     // missing entry for this thread
@@ -1322,7 +1365,7 @@ TEST_F(CloudV2TaskTest, RefreshTaskFuncPointer_concurrent_access)
     const int threadCount = 10;
     std::vector<std::thread> threads;
     
-    for (int i = 0; i < threadCount; i++) {
+    for (int i = 0; i < threadCount; i) {
         threads.emplace_back([i]() {
             rtChipType_t chipType = (i % 2 == 0) ? CHIP_CLOUD : CHIP_DC;
             RefreshTaskFuncPointer(chipType);
@@ -1340,12 +1383,12 @@ TEST_F(CloudV2TaskTest, RefreshTaskFuncPointer_concurrent_mixed_access)
     std::vector<std::thread> threads;
     std::atomic<int> callCount(0);
     
-    for (int i = 0; i < threadCount; i++) {
+    for (int i = 0; i < threadCount; i) {
         threads.emplace_back([i, &callCount]() {
-            for (int j = 0; j < 100; j++) {
+            for (int j = 0; j < 100; j) {
                 rtChipType_t chipType = static_cast<rtChipType_t>(i % 5);
                 RefreshTaskFuncPointer(chipType);
-                callCount++;
+                callCount;
             }
         });
     }
@@ -1371,11 +1414,11 @@ TEST_F(CloudV2TaskTest, RefreshTaskFuncPointer_mutex_thread_safety)
     std::vector<std::thread> threads;
     std::atomic<int> successCount(0);
     
-    for (int i = 0; i < threadCount; i++) {
+    for (int i = 0; i < threadCount; i) {
         threads.emplace_back([i, &successCount]() {
-            rtChipType_t chipType = static_cast<rtChipType_t>(CHIP_BEGIN + (i % (CHIP_END - CHIP_BEGIN)));
+            rtChipType_t chipType = static_cast<rtChipType_t>(CHIP_BEGIN  (i % (CHIP_END - CHIP_BEGIN)));
             RefreshTaskFuncPointer(chipType);
-            successCount++;
+            successCount;
         });
     }
     
@@ -1499,7 +1542,7 @@ TEST_F(CloudV2TaskTest, RegTaskFunc_concurrent_registration)
     std::vector<std::thread> threads;
     std::atomic<int> successCount(0);
     
-    for (int i = 0; i < threadCount; i++) {
+    for (int i = 0; i < threadCount; i) {
         threads.emplace_back([i, &successCount]() {
             rtChipType_t chipType = static_cast<rtChipType_t>(i % 3);
             tsTaskType_t taskType = TS_TASK_TYPE_KERNEL_AICPU;
@@ -1508,7 +1551,7 @@ TEST_F(CloudV2TaskTest, RegTaskFunc_concurrent_registration)
             
             rtError_t ret = RegTaskFunc(chipType, taskType, opType, testFunc);
             if (ret == RT_ERROR_NONE) {
-                successCount++;
+                successCount;
             }
         });
     }
