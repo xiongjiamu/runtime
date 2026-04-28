@@ -56,6 +56,7 @@
 #include "../../rt_utest_config_define.hpp"
 #include "task_res_da.hpp"
 #include "task_manager_david.h"
+#include "dump_task.h"
 #include "stars_model_execute_cond_isa_define.hpp"
 #include "stars_cond_isa_helper.hpp"
 #include "rt_unwrap.h"
@@ -2342,7 +2343,7 @@ TEST_F(TaskTestDavid, TestMdlUnBindTaskSubmit_SendTaskFailNonForce)
 
     // Bind stream to model first
     stm->SetBindFlag(true);
-    mdl->AddStream(stm);
+    mdl->AddStream(stm, 0U);
 
     MOCKER_CPP_VIRTUAL(device_, &Device::IsSupportFeature)
         .stubs().will(returnValue(false));
