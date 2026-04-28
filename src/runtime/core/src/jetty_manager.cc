@@ -76,19 +76,27 @@ rtError_t JettyManager::BindJettyForStream(int32_t streamId, JettyType type, uin
             }
         }
     }
-    // find free or reserved jetty in pool
-    error = JettyPool::Instance().AcquireJetty(type, jettyInfo);
-    if (error == RT_ERROR_JETTY_POOL_EXHAUSTED) {
-        RT_LOG(RT_LOG_INFO, "Jetty pool exhausted, try recycle, type=%d.", static_cast<int32_t>(type));
-        Context * const curCtx = Runtime::Instance()->CurrentContext();
-        if (curCtx == nullptr) {
-            return error;
-        }
-        error = curCtx->TryRecycleCaptureModelJettyResource();
-        ERROR_RETURN_MSG_INNER(error, "recycle jetty failed, type=%d, ret=%d.", static_cast<int32_t>(type), error);
-        // After recycle, the jetty is FREE. Now reserve it.
+    StreamCaptureJettyContext *ctx = GetCaptureJettyContext(streamId, type);
+
+    // check if large depth
+    if (ctx->isLargeDepth) {
+        // TODO: large jetty depth
+        uint32_t depth = (4096U / JETTY_DEPTH_MIN) + 1;
+        error = JettyPool::Instance().CreateLargeDepthJetty(type, depth, jettyInfo);
+    } else {
+        // find free or reserved jetty in pool
         error = JettyPool::Instance().AcquireJetty(type, jettyInfo);
+        if (error == RT_ERROR_JETTY_POOL_EXHAUSTED) {
+            RT_LOG(RT_LOG_INFO, "Jetty pool exhausted, try recycle, type=%d.", static_cast<int32_t>(type));
+            Context * const curCtx = Runtime::Instance()->CurrentContext();
+            NULL_PTR_RETURN_MSG(curCtx, error);
+            error = curCtx->TryRecycleCaptureModelJettyResource();
+            ERROR_RETURN_MSG_INNER(error, "recycle jetty failed, type=%d, ret=%d.", static_cast<int32_t>(type), error);
+            // After recycle, the jetty is FREE. Now reserve it.
+            error = JettyPool::Instance().AcquireJetty(type, jettyInfo);
+        }
     }
+
     ERROR_RETURN_MSG_INNER(error, "acquire jetty for stream failed, stream_id=%u, type=%d, ret=%d.", 
         streamId, static_cast<int32_t>(type), error);
     if (type == JettyType::JETTY_TYPE_H2D) {
