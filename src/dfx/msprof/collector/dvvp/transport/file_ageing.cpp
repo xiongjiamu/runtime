@@ -337,6 +337,15 @@ void FileAgeing::PrintAgeingFile() const
                     Utils::BaseName(iter->filePath).c_str(), iter->fileSize);
     }
 }
+
+int32_t FileAgeing::Init()
+{
+    if (ConfigManager::instance()->GetPlatformType() == PlatformType::MINI_TYPE) {
+        MSPROF_LOGW("platform type is MINI_TYPE, not support file ageing");
+        return PROFILING_SUCCESS;
+    }
+    return Init2();
 }
-}
-}
+}  // namespace transport
+}  // namespace dvvp
+}  // namespace analysis
