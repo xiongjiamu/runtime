@@ -1884,6 +1884,23 @@ TEST_F(TaskTest, BarrierTask_test)
     ToConstructSqe(&task, &sqe);
 }
 
+TEST_F(TaskTest, BarrierTaskInit)
+{
+    TaskInfo task = {};
+    InitByStream(&task, stream_);
+    
+    rtBarrierTaskInfo_t barrierTask = {};
+    barrierTask.logicIdNum = 1;
+    barrierTask.cmoInfo[0].logicId = 0;
+    barrierTask.cmoInfo[0].cmoType = 0;
+    
+    Model *model = stream_->Model_();
+    MOCKER_CPP_VIRTUAL(model, &Model::GetCmoId).stubs().will(returnValue(RT_ERROR_MODEL_EXIT_ID));
+    
+    rtError_t error = BarrierTaskInit(&task, &barrierTask, stream_, 0);
+    EXPECT_EQ(error, RT_ERROR_MODEL_EXIT_ID);
+}
+
 TEST_F(TaskTest, npuGetFloatStatus_01)
 {
     TaskInfo task = {};
@@ -3200,8 +3217,31 @@ TEST_F(TaskTest, WaitAsyncCopyCompleteForUpdateTask)
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::MemCopyAsyncWaitFinishEx).stubs().will(returnValue(RT_ERROR_DRV_MEMORY));
     WaitAsyncCopyCompleteForUpdateTask(&updateTask);
     SetArgs(&task, nullptr, 0, nullptr);
-
+    
     delete argAllocator;
     delete device;
+    GlobalMockObject::verify();
+}
+
+TEST_F(TaskTest, StreamSwitchNTaskInit_MemAddressTranslateFailed)
+{
+    TaskInfo taskInfo = {};
+    InitByStream(&taskInfo, stream_);
+    
+    uint32_t ptrData = 0;
+    uint32_t valueData = 0;
+    rtStream_t trueStream = nullptr;
+    rtError_t error = rtStreamCreate(&trueStream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    
+    NpuDriver drv;
+    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::MemAddressTranslate).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+    
+    error = StreamSwitchNTaskInit(&taskInfo, &ptrData, sizeof(ptrData), &valueData, 
+                                   rt_ut::UnwrapOrNull<Stream>(trueStream), 
+                                   sizeof(uint32_t), RT_SWITCH_INT32);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+    
+    (void)rtStreamDestroy(trueStream);
     GlobalMockObject::verify();
 }
