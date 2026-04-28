@@ -40,7 +40,14 @@
 #include "task_execute_time.h"
 #include "capture_model_utils.hpp"
 #include "rt_utest_config_define.hpp"
+#include "davinci_kernel_task.h"
+#include "debug_task.h"
+#include "memory_task.h"
+#include "task_info.hpp"
+#include "task_info_v100.h"
 #include "task_res.hpp"
+#include "stars_common_task.h"
+#include "reduce_task.h"
 #include "dvpp_c.hpp"
 using namespace testing;
 using namespace cce::runtime;
@@ -1640,4 +1647,144 @@ TEST_F(StarsTaskTest, DoCompleteStarsModelExcuteError)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtModelDestroy(modelHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+}
+
+TEST_F(StarsTaskTest, WaitAsyncCopyCompleteForDavinciTask)
+{
+    TaskInfo task = {};
+    InitByStream(&task, stream_);
+    task.type = TS_TASK_TYPE_KERNEL_AICORE;
+    
+    Handle handle;
+    handle.kerArgs = reinterpret_cast<void*>(0x1000);
+    handle.freeArgs = true;
+    
+    H2DCopyMgr h2dCopyMgr(nullptr, H2DCopyPolicy::COPY_POLICY_DEFAULT);
+    handle.argsAlloc = &h2dCopyMgr;
+    
+    task.u.aicTaskInfo.comm.argHandle = &handle;
+    
+    MOCKER_CPP_VIRTUAL(&h2dCopyMgr, &H2DCopyMgr::H2DMemCopyWaitFinish)
+        .stubs()
+        .will(returnValue(RT_ERROR_DRV_INVALID_HANDLE));
+    
+    rtError_t error = WaitAsyncCopyCompleteForDavinciTask(&task);
+    EXPECT_EQ(error, RT_ERROR_DRV_INVALID_HANDLE);
+}
+
+TEST_F(StarsTaskTest, PushBackErrInfoForFftsPlusTask)
+{
+    TaskInfo taskInfo = {};
+    const void *errInfo = new std::vector<rtFftsPlusTaskErrInfo_t>(0);
+    uint32_t len = 10;
+    MOCKER(memcpy_s).stubs().will(returnValue(1));
+    PushBackErrInfoForFftsPlusTask(&taskInfo, errInfo, len);
+}
+
+TEST_F(StarsTaskTest, PushBackErrInfo)
+{
+    PushBackErrInfo(nullptr, nullptr, 1);
+}
+
+TEST_F(StarsTaskTest, ConstructSqeForStarsCommonTask)
+{
+    TaskInfo taskInfo = {};
+    StarsCommonTaskInfo starsCommTask = {};
+    taskInfo.u.starsCommTask = starsCommTask;
+    taskInfo.stream = stream_;
+    taskInfo.id = 1;
+    
+    rtStarsSqe_t command = {};
+    
+    MOCKER(memcpy_s).stubs().will(returnValue(1));
+    
+    ConstructSqeForStarsCommonTask(&taskInfo, &command);
+    
+    EXPECT_EQ(command.commonSqe.sqeHeader.type, RT_STARS_SQE_TYPE_INVALID);
+}
+
+TEST_F(StarsTaskTest, PrintErrorInfoForReduceAsyncV2Task)
+{
+    TaskInfo taskInfo = {};
+    taskInfo.stream = stream_;
+    taskInfo.id = 1;
+    taskInfo.flipNum = 0;
+    
+    MOCKER(sprintf_s).stubs().will(returnValue(-1));
+    
+    PrintErrorInfoForReduceAsyncV2Task(&taskInfo, 0);
+}
+
+TEST_F(StarsTaskTest, PrintErrorInfoForMemcpyAsyncTask)
+{
+    TaskInfo taskInfo = {};
+    taskInfo.stream = stream_;
+    taskInfo.id = 1;
+    taskInfo.flipNum = 0;
+    
+    MOCKER(sprintf_s).stubs().will(returnValue(-1));
+    
+    PrintErrorInfoForMemcpyAsyncTask(&taskInfo, 0);
+}
+
+TEST_F(StarsTaskTest, RecycleTaskResourceForMemcpyAsyncTask)
+{
+    TaskInfo taskInfo = {};
+    taskInfo.stream = stream_;
+    
+    MemcpyAsyncTaskInfo *memcpyTask = &taskInfo.u.memcpyAsyncTaskInfo;
+    memcpyTask->desPtr = malloc(64);
+    memcpyTask->originalDes = malloc(64);
+    memcpyTask->destPtr = malloc(64);
+    memcpyTask->size = 64;
+    
+    MOCKER(memcpy_s).stubs().will(returnValue(1));
+    
+    RecycleTaskResourceForMemcpyAsyncTask(&taskInfo);
+    
+    free(memcpyTask->desPtr);
+    free(memcpyTask->originalDes);
+    free(memcpyTask->destPtr);
+}
+
+TEST_F(StarsTaskTest, SetResultForCreateStreamTask)
+{
+    TaskInfo taskInfo = {};
+    taskInfo.stream = stream_;
+    
+    stream_->SetFlags(RT_STREAM_PRIMARY_FIRST_DEFAULT);
+    
+    Device *device = stream_->Device_();
+    MOCKER_CPP_VIRTUAL(device, &Device::PrimaryStream_).stubs().will(returnValue(nullptr));
+    
+    uint32_t data = 0;
+    SetResultForCreateStreamTask(&taskInfo, &data, sizeof(data));
+}
+
+TEST_F(StarsTaskTest, ToCommandBodyForDynamicProfilingEnableTask)
+{
+    TaskInfo taskInfo = {};
+    taskInfo.stream = stream_;
+    
+    ProfilingEnableTaskInfo *profTask = &taskInfo.u.profilingEnableTaskInfo;
+    profTask->pid = 1234;
+    
+    rtCommand_t command = {};
+    
+    ToCommandBodyForDynamicProfilingEnableTask(&taskInfo, &command);
+}
+
+TEST_F(StarsTaskTest, ToCommandBodyForProfilingEnableTask)
+{
+    TaskInfo taskInfo = {};
+    taskInfo.stream = stream_;
+    
+    ProfilingEnableTaskInfo *profTask = &taskInfo.u.profilingEnableTaskInfo;
+    profTask->pid = 1234;
+    
+    rtCommand_t command = {};
+    
+    MOCKER(memcpy_s).stubs().will(returnValue(1));
+    
+    ToCommandBodyForProfilingEnableTask(&taskInfo, &command);
 }
