@@ -265,7 +265,7 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     mixType = registeredKernel->GetMixType();
     error = CheckMixKernelValid(mixType, addr2);
     ERROR_PROC_RETURN_MSG_INNER(error, rt->PutProgram(prog);,
-        "Failed to check mix kernel, stream_id=%d, kernelType=%u, retCode=%#x.", stm->Id_(), kernelType, static_cast<uint32_t>(error));
+        "Failed to check mix kernel, stream_id=%d, kernelAttrType=%u, retCode=%#x.", stm->Id_(), kernelAttrType, static_cast<uint32_t>(error));
 
     DavidStream *davidStm = static_cast<DavidStream *>(stm);
     bool useArgPool = UseArgsPool(davidStm, argsInfo, stm->IsTaskGroupUpdate());
