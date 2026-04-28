@@ -351,33 +351,6 @@ static void ConstructDavidSqeForDavinciMultipleTask(TaskInfo * const taskInfo, r
     }
 }
 
-static void ConstructDavidSqeForMaintenanceTask(TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe,
-    uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    MaintenanceTaskInfo * const maintenanceTaskInfo = &(taskInfo->u.maintenanceTaskInfo);
-    Stream * const stream = taskInfo->stream;
-    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidPlaceHolderSqe * const sqe = &(davidSqe->phSqe);
-
-    sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
-    if (maintenanceTaskInfo->flag && (maintenanceTaskInfo->mtType == MT_STREAM_RECYCLE_TASK)) {
-        sqe->u.maintainceInfo.subType = FORCE_RECYCLE_TASK_FLAG;
-        sqe->u.maintainceInfo.targetId = static_cast<uint16_t>(maintenanceTaskInfo->mtId);
-        sqe->header.preP = 1U; // for force recycle
-    } else {
-        sqe->header.preP = 0U;
-    }
-    sqe->header.wrCqe = 1U;       // need write cqe for recycle task
-    sqe->taskType = TS_TASK_TYPE_MAINTENANCE;
-
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
-
-    PrintDavidSqe(davidSqe, "MaintenanceTask");
-    RT_LOG(RT_LOG_INFO, "MaintenanceTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u.",
-        taskInfo->stream->Device_()->Id_(), stream->Id_(), taskInfo->id, taskInfo->taskSn);
-}
-
 static void ConstructDavidSqeForStarsCommonTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe,
     uint64_t sqBaseAddr)
 {
@@ -452,43 +425,6 @@ static void ConstructDavidSqeForNpuClrFloatStaTask(TaskInfo * const taskInfo, rt
     RT_LOG(RT_LOG_INFO, "NpuClearFloatStatusTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, debugFlag=%d.",
         taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(), taskInfo->id, taskInfo->taskSn,
         npuClrFltSta->debugFlag);
-}
-
-static void ConstructDavidSqeForRingBufferMaintainTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe,
-    uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidPlaceHolderSqe *const sqe = &(davidSqe->phSqe);
-    RingBufferMaintainTaskInfo * const ringBufMtTsk = &(taskInfo->u.ringBufMtTask);
-    sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
-    sqe->header.preP = 1U;
-    sqe->res1 = taskInfo->stream->Device_()->GetTsLogToHostFlag();
-    sqe->taskType = TS_TASK_TYPE_DEVICE_RINGBUFFER_CONTROL;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
-
-    sqe->u.ringBufferControlInfo.ringbufferPhyAddr = 0UL;
-    if (ringBufMtTsk->deleteFlag) {
-        sqe->u.ringBufferControlInfo.ringbufferOffset = 0UL;
-        sqe->u.ringBufferControlInfo.totalLen = 0U;
-        sqe->u.ringBufferControlInfo.ringbufferDelFlag = RINGBUFFER_NEED_DEL;
-        PrintDavidSqe(davidSqe, "RingBufferMaintain");
-        RT_LOG(RT_LOG_INFO, "RingBufferMaintainTask, device_id=%u, stream_id=%d, task_id=%hu",
-            taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(), taskInfo->id);
-        return;
-    }
-
-    uint64_t offset = RtPtrToValue(ringBufMtTsk->deviceRingBufferAddr);
-    sqe->u.ringBufferControlInfo.ringbufferOffset = offset;
-    sqe->u.ringBufferControlInfo.totalLen = ringBufMtTsk->bufferLen;
-    sqe->u.ringBufferControlInfo.ringbufferDelFlag = 0U;
-    sqe->u.ringBufferControlInfo.elementSize = RINGBUFFER_EXT_ONE_ELEMENT_LENGTH_ON_DAVID;
-
-    PrintDavidSqe(davidSqe, "RingBufferCreate");
-    RT_LOG(RT_LOG_INFO, "RingBufferCreate, device_id=%u, stream_id=%d, task_id=%hu,"
-        " offset=%#" PRIx64 ", elementSize=%u.",
-        taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(), taskInfo->id, offset,
-        sqe->u.ringBufferControlInfo.elementSize);
 }
 
 static void ConstructWriteValueSqePtr(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr)
