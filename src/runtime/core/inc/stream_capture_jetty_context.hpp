@@ -27,10 +27,6 @@ struct StreamCaptureJettyContext {
     // Host WQE buffers, each chunk is WQE_BUFFER_DEPTH * WQE_SIZE bytes
     std::vector<std::unique_ptr<uint8_t[]>> wqeBuffers;
 
-    // Device WQE buffer for sync
-    void *deviceWqeBufferPtr = nullptr;
-    uint64_t deviceWqeBufferSize = 0;
-
     uint32_t validWqeCount = 0;
     uint32_t capacity = 0;
 

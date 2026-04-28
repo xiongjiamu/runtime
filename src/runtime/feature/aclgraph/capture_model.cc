@@ -1052,17 +1052,6 @@ rtError_t CaptureModel::ReleaseJetty(int32_t streamId, JettyType type)
         return RT_ERROR_NONE;
     }
 
-    if (context->deviceWqeBufferPtr != nullptr) {
-        Driver* driver = stm->Device_()->Driver_();
-        uint32_t deviceId = stm->Device_()->Id_();
-        if (driver != nullptr) {
-            (void)driver->DevMemFree(context->deviceWqeBufferPtr, deviceId);
-            RT_LOG(RT_LOG_INFO, "Free device WQE buffer success, stream_id=%u", streamId);
-        }
-        context->deviceWqeBufferPtr = nullptr;
-        context->deviceWqeBufferSize = 0;
-    }
-
     if (context->isLargeDepth && context->jettyHandle != 0) {
         rtError_t error = JettyPool::Instance().DestroyLargeDepthJetty(context->jettyHandle);
         context->jettyHandle = 0;
@@ -1071,7 +1060,7 @@ rtError_t CaptureModel::ReleaseJetty(int32_t streamId, JettyType type)
     bool isReleased = false;
     (void)JettyManager::Instance().UnbindJettyForStream(streamId, type, isReleased);
 
-    Driver* driver = context->validWqeCount > 0 ? stm->Device_()->Driver_() : nullptr;
+    Driver* driver = context->validWqeCount > 0 ? Context_()->Device_()->Driver_() : nullptr;
     if (driver != nullptr) {
         context->ReleaseBuffers(driver);
     }

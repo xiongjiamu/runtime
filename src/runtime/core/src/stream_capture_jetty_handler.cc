@@ -323,17 +323,48 @@ rtError_t StreamCaptureJettyHandler::SyncWqeBufferToDevice(
     if (stream == nullptr || context == nullptr) {
         return RT_ERROR_INVALID_VALUE;
     }
-
     if (context->wqeBuffers.empty() || context->validWqeCount == 0) {
         RT_LOG(RT_LOG_INFO, "No WQE buffer to sync, stream_id=%u", stream->Id_());
         return RT_ERROR_NONE;
     }
 
-    uint64_t totalSize = static_cast<uint64_t>(context->validWqeCount) * StreamCaptureJettyContext::WQE_SIZE;
+    Driver *driver = nullptr;
+    uint32_t deviceId = 0;
+    rtError_t error = GetDriverAndDeviceId(stream, driver, deviceId);
+    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
 
-    RT_LOG(RT_LOG_INFO, "SyncWqeBufferToDevice called, stream_id=%u, size=%llu, jetty_id=%u, die_id=%u, func_id=%u",
-        stream->Id_(), totalSize, jettyInfo.jettyId, jettyInfo.dieId, jettyInfo.functionId);
+    AsyncWqeFillInfo fillInfo = {};
+    fillInfo.jetty_handle.handle = jettyInfo.handle;
 
+    uint32_t totalSynced = 0;
+    uint64_t offset = 0;
+
+    for (size_t i = 0; i < context->wqeBuffers.size() && totalSynced < context->validWqeCount; ++i) {
+        if (context->wqeBuffers[i] == nullptr) {
+            continue;
+        }
+        uint32_t wqeCount = StreamCaptureJettyContext::WQE_BUFFER_DEPTH;
+        if (totalSynced + wqeCount > context->validWqeCount) {
+            wqeCount = context->validWqeCount - totalSynced;
+        }
+        uint64_t size = static_cast<uint64_t>(wqeCount) * StreamCaptureJettyContext::WQE_SIZE;
+
+        fillInfo.offset = offset;
+        fillInfo.src_wqe = context->wqeBuffers[i].get();
+        fillInfo.size = size;
+
+        error = driver->AsyncDmaWqeFill(deviceId, &fillInfo);
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "AsyncDmaWqeFill failed, stream_id=%u, bufIdx=%zu, ret=%d",
+                   stream->Id_(), i, error);
+            return error;
+        }
+        totalSynced += wqeCount;
+        offset += size;
+    }
+
+    RT_LOG(RT_LOG_INFO, "SyncWqeBufferToDevice success, stream_id=%u, totalSynced=%u",
+           stream->Id_(), totalSynced);
     return RT_ERROR_NONE;
 }
 
