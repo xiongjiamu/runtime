@@ -12,6 +12,7 @@
 #include "event.hpp"
 #include "thread_local_container.hpp"
 #include "capture_model.hpp"
+#include "context_aclgraph.hpp"
 #include "capture_model_utils.hpp"
 
 namespace cce {
@@ -68,7 +69,8 @@ rtError_t ApiImpl::CaptureEventWait(Context * const ctx, Stream * const stm, Eve
     const uint32_t timeout)
 {
     Stream *captureStm = nullptr;
-    rtError_t error = GetCaptureStream(ctx, stm, evt, &captureStm);
+    const ContextAclgraph ctxFeature = GetContextAclgraph(ctx);
+    rtError_t error = GetCaptureStream(ctxFeature, stm, evt, &captureStm);
     ERROR_RETURN_MSG_INNER(error, "Create capture stream failed, stream_id=%d, event_id=%d, error=%d.",
         stm->Id_(), evt->EventId_(), error);
     Event *captureEvt = nullptr;
@@ -90,7 +92,8 @@ rtError_t ApiImpl::CaptureEventWait(Context * const ctx, Stream * const stm, Eve
 rtError_t ApiImpl::CaptureEventRecord(Context * const ctx, Event * const evt, Stream * const stm)
 {
     Stream *captureStm = nullptr;
-    rtError_t error = GetCaptureStream(ctx, stm, evt, &captureStm);
+    const ContextAclgraph ctxFeature = GetContextAclgraph(ctx);
+    rtError_t error = GetCaptureStream(ctxFeature, stm, evt, &captureStm);
     ERROR_RETURN_MSG_INNER(error, "Create capture stream failed, stream_id=%d, event_id=%d, error=%d.",
             stm->Id_(), evt->EventId_(), error);
 
