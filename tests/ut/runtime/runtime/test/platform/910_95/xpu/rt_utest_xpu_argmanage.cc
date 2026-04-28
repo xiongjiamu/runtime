@@ -115,7 +115,6 @@ TEST_F(ArgManageXpuTest, xpu_arg_manager_test_03)
     delete result;
  }
 
-// UT for arg_manage_xpu.cc line 107, 114: H2DArgCopy memcpy_s fail when handle is null
 TEST_F(ArgManageXpuTest, xpu_arg_manager_H2DArgCopy_MemcpyFail)
 {
     const uint32_t prio = RT_STREAM_PRIORITY_DEFAULT;
