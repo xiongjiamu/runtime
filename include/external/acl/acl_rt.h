@@ -641,14 +641,7 @@ typedef enum {
 
     ACL_DEV_ATTR_IS_VIRTUAL = 501U,             // whether it is in compute power splitting mode
 
-    ACL_DEV_ATTR_MAX_GRID_DIM_X = 601U,           // maximum size of X-dimension of grid
-    ACL_DEV_ATTR_MAX_GRID_DIM_Y = 602U,           // maximum size of Y-dimension of grid
-    ACL_DEV_ATTR_MAX_GRID_DIM_Z = 603U,           // maximum size of Z-dimension of grid
-    ACL_DEV_ATTR_MAX_BLOCK_PER_GRID = 604U,       // maximum number of blocks per grid
-    ACL_DEV_ATTR_MAX_THREADS_PER_BLOCK = 605U,    // maximum number of threads per block
-    ACL_DEV_ATTR_MAX_BLOCK_DIM_X = 606U,          // maximum size of X-dimension of block
-    ACL_DEV_ATTR_MAX_BLOCK_DIM_Y = 607U,          // maximum size of Y-dimension of block
-    ACL_DEV_ATTR_MAX_BLOCK_DIM_Z = 608U,          // maximum size of Z-dimension of block
+    ACL_DEV_ATTR_NPU_ARCH = 601U,               // npu arch
 } aclrtDevAttr;
 
 typedef enum {
