@@ -677,7 +677,7 @@ rtError_t DavidSendTask(TaskInfo *taskInfo, Stream * const stm)
             RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call memcpy_s to copy sqeAddr, src=%p, dest=%p,"
                 " dest_max=%zu, count=%zu, device_id=%u, ts_id=%u, sq_id=%u, cq_id=%u, stream_id=%d,"
                 " task_id=%hu, task_type=%u(%s), retCode=%#x.", sqeAddr,
-                stm->GetSqeBuffer() + sizeof(rtStarsSqe_t) * taskInfo->pos, taskInfo->sqeNum * sizeof(rtStarsSqe_t),
+                RtPtrToPtr<void *>(stm->GetSqeBuffer() + sizeof(rtStarsSqe_t) * taskInfo->pos), taskInfo->sqeNum * sizeof(rtStarsSqe_t),
                 taskInfo->sqeNum * sizeof(rtStarsSqe_t), devId, tsId, sqId, cqId, stm->Id_(), taskInfo->id,
                 static_cast<uint32_t>(taskInfo->type), taskInfo->typeName, ret);
             error = RT_ERROR_INVALID_VALUE;
