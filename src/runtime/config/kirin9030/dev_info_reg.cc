@@ -159,6 +159,7 @@ static const DevProperties CHIP_KIRIN9030_PROPERTIES = {
     .rtsqReservedTaskNum = 0U,
     .cvArchType = DeviceCvArchType::CV_ARCH_INVALID,
     .npuArch = 0,
+    .ioDieNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_9030, CHIP_KIRIN9030_PROPERTIES);
