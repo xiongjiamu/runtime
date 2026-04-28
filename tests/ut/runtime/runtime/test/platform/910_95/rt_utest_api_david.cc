@@ -10571,7 +10571,8 @@ TEST_F(ApiDavidTest, SetOverflowSwitchOnStream_SubmitTaskPostProcFail)
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
 
-    TaskInfo tmpTask = {};
+    TaskInfo taskMem = {};
+    TaskInfo *tmpTask = &taskMem;
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(AllocTaskInfoForCapture).stubs().with(outBoundP(&tmpTask), mockcpp::any(),
         mockcpp::any(), mockcpp::any()).will(returnValue(RT_ERROR_NONE));
@@ -10602,7 +10603,8 @@ TEST_F(ApiDavidTest, SetTagOnStream_SubmitTaskPostProcFail)
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
 
-    TaskInfo tmpTask = {};
+    TaskInfo taskMem = {};
+    TaskInfo *tmpTask = &taskMem;
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(AllocTaskInfo).stubs().with(outBoundP(&tmpTask), mockcpp::any(),
         mockcpp::any()).will(returnValue(RT_ERROR_NONE));
@@ -10642,7 +10644,8 @@ TEST_F(ApiDavidTest, StreamNopTask_SubmitTaskPostProcFail)
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
 
-    TaskInfo tmpTask = {};
+    TaskInfo taskMem = {};
+    TaskInfo *tmpTask = &taskMem;
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(AllocTaskInfoForCapture).stubs().with(outBoundP(&tmpTask), mockcpp::any(),
         mockcpp::any(), mockcpp::any()).will(returnValue(RT_ERROR_NONE));
