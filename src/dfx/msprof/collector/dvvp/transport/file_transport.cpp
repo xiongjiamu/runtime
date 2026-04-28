@@ -218,12 +218,12 @@ void FILETransport::AddHashData(const std::string& input) const{
             item.erase(pos + 1);
         }
         uint64_t uid = hashDataGenIdFuncPtr_(item);
-        MSPROF_LOGD("add str2id:%s(size:%zu)uid:%llu from adprof into hash data ",
+        MSPROF_LOGD("Add str2id:%s(size:%zuB) uid:%llu from adprof into hash data ",
             item.c_str(), item.size(), uid);
         cnt += 1;
         totalSize += item.size();
     }
-    MSPROF_LOGD("total add std2id keys:%d size:%d", cnt, totalSize);
+    MSPROF_LOGD("Total add str2id keys:%d size:%dB", cnt, totalSize);
 }
 
 // 取一条 MsprofAdditionalInfo.data[] 中的有效 ASCII payload (clamp 到 dataLen，剔尾部 NUL)
@@ -276,13 +276,13 @@ std::string ConcatHashPayload(const MsprofAdditionalInfo *infos, size_t startIdx
         std::string payload = ExtractStructPayload(infos[i]);
         size_t off = (i == startIdx) ? startOff : 0;
         if (off >= payload.size()) {
-            MSPROF_LOGW("str2id struct[%zu] payload empty after off=%zu, skip", i, off);
+            MSPROF_LOGW("Str2id struct[%zu] payload empty after off=%zu, skip", i, off);
             break;
         }
         const char *segData = payload.data() + off;
         size_t segLen = payload.size() - off;
         if (!IsPrintableAsciiPayload(segData, segLen)) {
-            MSPROF_LOGW("str2id struct[%zu] payload non-ascii (len=%zu), skip", i, segLen);
+            MSPROF_LOGW("Str2id struct[%zu] payload non-ascii (len=%zuB), skip", i, segLen);
             continue;
         }
         if (!after.empty()) {
@@ -306,8 +306,6 @@ std::string ConcatHashPayload(const MsprofAdditionalInfo *infos, size_t startIdx
 int32_t FILETransport::ParseStr2IdChunk(const SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> fileChunkReq)
 {
     constexpr size_t infoSize = sizeof(MsprofAdditionalInfo);
-    // keep the same mark with ReportStr2IdInfoToHost in devprof_drv_aicpu
-    const std::string kStr2IdMark = "###drv_hashdata###";
 
     if (fileChunkReq == nullptr) {
         MSPROF_LOGW("Unable to parse fileChunkReq");
@@ -315,7 +313,7 @@ int32_t FILETransport::ParseStr2IdChunk(const SHARED_PTR_ALIA<analysis::dvvp::Pr
     }
     auto &chunk = fileChunkReq->chunk;
     if (chunk.empty() || chunk.size() % infoSize != 0) {
-        MSPROF_LOGW("str2id chunk size:%zu invalid (must be non-zero multiple of %zu)",
+        MSPROF_LOGW("Str2id chunk size:%zuB invalid (must be non-zero multiple of %zuB)",
             chunk.size(), infoSize);
         return parseStr2IdStart_ ? PROFILING_SUCCESS : PROFILING_FAILED;
     }
@@ -329,14 +327,14 @@ int32_t FILETransport::ParseStr2IdChunk(const SHARED_PTR_ALIA<analysis::dvvp::Pr
     size_t hashStartIdx = 0;
     size_t hashStartOff = 0;
     if (!parseStr2IdStart_) {
-        hashStartIdx = LocateStr2IdMark(infos, structCount, kStr2IdMark, hashStartOff);
+        hashStartIdx = LocateStr2IdMark(infos, structCount, STR2ID_MARK, hashStartOff);
         if (hashStartIdx == structCount) {
-            MSPROF_LOGD("Not found drv str2id mark, total chunk size:%zu struct count:%zu",
+            MSPROF_LOGD("Not found drv str2id mark, total chunk size:%zuB struct count:%zu",
                 chunk.size(), structCount);
             return PROFILING_FAILED;
         }
         parseStr2IdStart_ = true;
-        MSPROF_LOGI("found drv str2id mark at struct[%zu](total:%zu) off[%zu]",
+        MSPROF_LOGI("Found drv str2id mark at struct[%zu](total:%zu) off[%zu]",
             hashStartIdx, structCount, hashStartOff);
     }
 
@@ -346,7 +344,7 @@ int32_t FILETransport::ParseStr2IdChunk(const SHARED_PTR_ALIA<analysis::dvvp::Pr
     size_t totalSize = chunk.size();
     chunk.resize(hashStartIdx * infoSize);
     fileChunkReq->chunkSize = chunk.size();
-    MSPROF_LOGD("str2id chunk consumed, total size:%zu, aicpu residue size:%zu", totalSize, chunk.size());
+    MSPROF_LOGD("Str2id chunk consumed, total size:%zuB, aicpu residue size:%zuB", totalSize, chunk.size());
     return chunk.empty() ? PROFILING_SUCCESS : PROFILING_FAILED;
 }
 

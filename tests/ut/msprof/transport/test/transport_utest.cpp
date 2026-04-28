@@ -1074,7 +1074,7 @@ TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdFileChunkBasic) {
     trans->RegisterHashDataGenIdFuncPtr(HashDataGenHashIdWrapper);
     const std::string hashStr =
         "Notify_Record,hccl_world_group,Notify_Wait,Memcpy,Reduce_Inline,Write_With_Notify,AlgType::MESH";
-    const std::string content = PackStr2IdStructs({MakeStr2IdStruct("###drv_hashdata###" + hashStr)});
+    const std::string content = PackStr2IdStructs({MakeStr2IdStruct(std::string(STR2ID_MARK) + hashStr)});
     fileChunkReq->chunk = content;
     fileChunkReq->chunkSize = content.length();
     EXPECT_EQ(PROFILING_SUCCESS, trans->ParseStr2IdChunk(fileChunkReq));
@@ -1097,7 +1097,7 @@ TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdFileChunkResidual) {
     const std::string hashStr =
         "Notify_Record,hccl_world_group,Notify_Wait,Memcpy,Reduce_Inline,Write_With_Notify,AlgType::MESH";
     const std::string content2 = PackStr2IdStructs({MakeStr2IdStruct("xxxxxxx"),
-                                                    MakeStr2IdStruct("###drv_hashdata###" + hashStr)});
+                                                    MakeStr2IdStruct(std::string(STR2ID_MARK) + hashStr)});
     fileChunkReq->chunk = content2;
     fileChunkReq->chunkSize = content2.length();
     EXPECT_EQ(PROFILING_FAILED, trans->ParseStr2IdChunk(fileChunkReq));
@@ -1124,7 +1124,7 @@ TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdFileChunkLongData) {
     fileChunkReq->chunkModule = FileChunkDataModule::PROFILING_IS_FROM_DEVICE;
     fileChunkReq->extraInfo = "null.0";
 
-    std::string case1Struct1 = "###drv_hashdata###Notify_Record,HcomReduce_6629421139219749105_1,hccl_world_group,Memcpy";
+    std::string case1Struct1 = std::string(STR2ID_MARK) + "Notify_Record,HcomReduce_6629421139219749105_1,hccl_world_group,Memcpy";
     case1Struct1 += ",Notify_Wait,Reduce_Inline,Ub_Inline_Write,AlgType::MESH,HcomAllGather_6629421139219749105_2,Ub_Write_Or_Read";
     std::string case1Struct2 = "HcomAllReduce_6629421139219749105_3,Write_With_Notify,HcomAllReduce_6629421139219749105_4";
     case1Struct2 += ",HcomBroadcast_6629421139219749105_5,HcomReduceScatter_6629421139219749105_6";
@@ -1161,7 +1161,7 @@ TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdChunkMultiStructStripsHea
     // 同一个 struct 内 key 之间用 ',' 拼接；当再加一个 key 会超过 232B 时把当前 buf 落盘，
     // 下一个 key 在新 buf 里"打头"也不带 ','——跨 struct 边界处缺少分隔符正是要复现的 bug 场景。
     std::vector<MsprofAdditionalInfo> structs;
-    std::string buf = "###drv_hashdata###";
+    std::string buf = STR2ID_MARK;
     auto flush = [&]() {
         if (!buf.empty()) {
             structs.push_back(MakeStr2IdStruct(buf));
@@ -1244,7 +1244,7 @@ TEST_F(TRANSPORT_TRANSPORT_ITRANSPORT_TEST, ParseStr2IdChunkSkipsNonAsciiPayload
     binary.append(8, '\x01');  // 共 10 个非可打印 ASCII 字节
     auto chunk = std::make_shared<analysis::dvvp::ProfileFileChunk>();
     chunk->fileName = "aicpu.data";
-    chunk->chunk = PackStr2IdStructs({MakeStr2IdStruct("###drv_hashdata###op_a,op_b"),
+    chunk->chunk = PackStr2IdStructs({MakeStr2IdStruct(std::string(STR2ID_MARK) + "op_a,op_b"),
                                       MakeStr2IdStruct(binary),
                                       MakeStr2IdStruct("op_c,op_d")});
     chunk->chunkSize = chunk->chunk.size();
