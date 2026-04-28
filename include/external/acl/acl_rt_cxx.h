@@ -15,39 +15,9 @@
 
 #ifdef __cplusplus
 
-static inline aclError aclrtSynchronizeDevice(int32_t timeout)
-{
-    return aclrtSynchronizeDeviceWithTimeout(timeout);
-}
-
-static inline aclError aclrtSynchronizeStream(aclrtStream stream, int32_t timeout)
-{
-    return aclrtSynchronizeStreamWithTimeout(stream, timeout);
-}
-
 static inline aclError aclrtCreateEvent(aclrtEvent *event, uint32_t flag)
 {
     return aclrtCreateEventWithFlag(event, flag);
-}
-
-static inline aclError aclrtSynchronizeEvent(aclrtEvent event, int32_t timeout)
-{
-    return aclrtSynchronizeEventWithTimeout(event, timeout);
-}
-
-static inline aclError aclrtStreamWaitEvent(aclrtStream stream, aclrtEvent event, int32_t timeout)
-{
-    return aclrtStreamWaitEventWithTimeout(stream, event, timeout);
-}
-
-static inline aclError aclrtCreateStream(aclrtStream *stream, uint32_t priority, uint32_t flag)
-{
-    return aclrtCreateStreamWithConfig(stream, priority, flag);
-}
-
-static inline aclError aclrtSetOpExecuteTimeOut(uint64_t timeout, uint64_t *actualTimeout)
-{
-    return aclrtSetOpExecuteTimeOutV2(timeout, actualTimeout);
 }
 
 template <typename T>
