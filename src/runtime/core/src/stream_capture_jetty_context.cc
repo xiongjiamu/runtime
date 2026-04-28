@@ -54,9 +54,7 @@ rtError_t StreamCaptureJettyContext::AppendNopWqe(const uint8_t *nopWqeData, int
     for (uint32_t i = 0; i < count; ++i) {
         uint32_t wqeIndex = 0;
         rtError_t error = AppendWqe(nopWqeData, wqeLen, wqeIndex);
-        if (error != RT_ERROR_NONE) {
-            return error;
-        }
+        COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     }
     return RT_ERROR_NONE;
 }
@@ -86,9 +84,7 @@ rtError_t StreamCaptureJettyContext::GrowBuffer(Driver *driver)
     const uint64_t allocSize = static_cast<uint64_t>(WQE_BUFFER_DEPTH) * WQE_SIZE;
     void *hostPtr = nullptr;
     rtError_t error = driver->HostMemAlloc(&hostPtr, allocSize, 0);
-    if (error != RT_ERROR_NONE) {
-        return error;
-    }
+    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
 
     if (hostPtr == nullptr) {
         return RT_ERROR_MEMORY_ALLOCATION;

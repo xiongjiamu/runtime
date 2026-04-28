@@ -28,7 +28,7 @@ public:
 
     static rtError_t HandleCaptureEnd(Stream *stream, uint32_t modelId, JettyType jettyType);
 
-    static rtError_t GetOrCreateCaptureContext(
+    static rtError_t GetOrCreateCaptureJettyContext(
         Stream *stream,
         JettyType jettyType,
         uint32_t modelId,

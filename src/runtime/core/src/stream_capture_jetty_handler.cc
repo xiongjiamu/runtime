@@ -77,7 +77,7 @@ rtError_t StreamCaptureJettyHandler::GetDriverAndDeviceId(Stream *stream, Driver
     return RT_ERROR_NONE;
 }
 
-rtError_t StreamCaptureJettyHandler::GetOrCreateCaptureContext(
+rtError_t StreamCaptureJettyHandler::GetOrCreateCaptureJettyContext(
     Stream *stream,
     JettyType jettyType,
     uint32_t modelId,
@@ -88,9 +88,9 @@ rtError_t StreamCaptureJettyHandler::GetOrCreateCaptureContext(
     }
 
     int32_t streamId = static_cast<int32_t>(stream->Id_());
-    context = JettyManager::Instance().GetOrCreateCaptureContext(streamId, jettyType);
+    context = JettyManager::Instance().GetOrCreateCaptureJettyContext(streamId, jettyType);
     if (context == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "GetOrCreateCaptureContext failed, stream_id=%u", streamId);
+        RT_LOG(RT_LOG_ERROR, "GetOrCreateCaptureJettyContext failed, stream_id=%u", streamId);
         return RT_ERROR_MEMORY_ALLOCATION;
     }
 
@@ -111,9 +111,7 @@ rtError_t StreamCaptureJettyHandler::CreateAndAppendWqe(
     Driver *driver = nullptr;
     uint32_t deviceId = 0;
     rtError_t error = GetDriverAndDeviceId(stream, driver, deviceId);
-    if (error != RT_ERROR_NONE) {
-        return error;
-    }
+    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
 
     MemcpyAsyncTaskInfo *memcpyInfo = &(task->u.memcpyAsyncTaskInfo);
     void *src = memcpyInfo->src;
@@ -139,27 +137,17 @@ rtError_t StreamCaptureJettyHandler::CreateAndAppendWqe(
         output.wqe = wqeBuffer;
 
         error = driver->AsyncDmaWqeConvert(deviceId, &input, &output);
-        if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "AsyncDmaWqeConvert failed, device_id=%u, copySize=%llu, ret=%d",
-                deviceId, copySize, error);
-            return error;
-        }
+        ERROR_RETURN_MSG_INNER(error, "AsyncDmaWqeConvert failed, device_id=%u, copySize=%llu, ret=%d",
+            deviceId, copySize, error);
 
         if (context->validWqeCount >= context->totalCapacity) {
             error = context->GrowBuffer(driver);
-            if (error != RT_ERROR_NONE) {
-                RT_LOG(RT_LOG_ERROR, "GrowBuffer failed, stream_id=%u, ret=%d", stream->Id_(), error);
-                return error;
-            }
+            ERROR_RETURN_MSG_INNER(error, "GrowBuffer failed, stream_id=%u, ret=%d", stream->Id_(), error);
         }
 
         uint32_t wqeIndex = 0;
         error = context->AppendWqe(wqeBuffer, static_cast<int32_t>(output.size), wqeIndex);
-        if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "AppendWqe failed, stream_id=%u, ret=%d", stream->Id_(), error);
-            return error;
-        }
-
+        ERROR_RETURN_MSG_INNER(error, "AppendWqe failed, stream_id=%u, ret=%d", stream->Id_(), error);
         totalWqeCount++;
         currentOffset += copySize;
         remainingSize -= copySize;
@@ -188,27 +176,18 @@ rtError_t StreamCaptureJettyHandler::ProcessUbDmaTask(
         Driver *driver = nullptr;
         uint32_t deviceId = 0;
         rtError_t error = GetDriverAndDeviceId(stream, driver, deviceId);
-        if (error != RT_ERROR_NONE) {
-            return error;
-        }
+        COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
 
         context->requiredDepth += JETTY_DEPTH_STANDARD;
         context->isLargeDepth = (context->requiredDepth > JETTY_DEPTH_STANDARD);
-
         error = context->GrowBuffer(driver);
-        if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "GrowBuffer failed in ProcessUbDmaTask, stream_id=%u, ret=%d",
-                stream->Id_(), error);
-            return error;
-        }
+        ERROR_RETURN_MSG_INNER(error,"GrowBuffer failed in ProcessUbDmaTask, stream_id=%u, ret=%d",
+            stream->Id_(), error);
     }
 
     rtError_t error = CreateAndAppendWqe(stream, task, context);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "CreateAndAppendWqe failed, stream_id=%u, ret=%d",
-            stream->Id_(), error);
-        return error;
-    }
+    ERROR_RETURN_MSG_INNER(error,"CreateAndAppendWqe failed, stream_id=%u, ret=%d",
+        stream->Id_(), error);
 
     return RT_ERROR_NONE;
 }
@@ -231,21 +210,10 @@ rtError_t StreamCaptureJettyHandler::HandleCaptureBegin(
     }
 
     StreamCaptureJettyContext *context = nullptr;
-    rtError_t error = GetOrCreateCaptureContext(stream, jettyType, modelId, context);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "GetOrCreateCaptureContext failed, stream_id=%u, ret=%d",
+    // when jettyContext create, reserve jetty
+    rtError_t error = GetOrCreateCaptureJettyContext(stream, jettyType, modelId, context);
+    ERROR_RETURN_MSG_INNER(error, "GetOrCreateCaptureJettyContext failed, stream_id=%u, ret=%d",
             stream->Id_(), error);
-        return error;
-    }
-
-    JettyInfo jettyInfo;
-    error = JettyManager::Instance().ReserveJettyForStream(jettyType, jettyInfo);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "ReserveJettyForStream failed, stream_id=%u, type=%d, ret=%d",
-            stream->Id_(), static_cast<int32_t>(jettyType), error);
-        return error;
-    }
-
     error = ProcessUbDmaTask(stream, task, modelId, jettyType, context);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "ProcessUbDmaTask failed, stream_id=%u, ret=%d",
@@ -255,10 +223,8 @@ rtError_t StreamCaptureJettyHandler::HandleCaptureBegin(
         return error;
     }
 
-    RT_LOG(RT_LOG_INFO, "HandleCaptureBegin success, stream_id=%u, model_id=%u, jettyType=%d, jettyHandle=%lu, "
-        "validWqeCount=%u, requiredDepth=%u",
-        stream->Id_(), modelId, static_cast<int32_t>(jettyType), jettyInfo.handle,
-        context->validWqeCount, context->requiredDepth);
+    RT_LOG(RT_LOG_INFO, "HandleCaptureBegin success, stream_id=%u, model_id=%u, jettyType=%d, validWqeCount=%u, requiredDepth=%u",
+        stream->Id_(), modelId, static_cast<int32_t>(jettyType), context->validWqeCount, context->requiredDepth);
 
     return RT_ERROR_NONE;
 }
@@ -278,9 +244,7 @@ rtError_t StreamCaptureJettyHandler::FillNopWqeForPartialBuffer(
     Driver *driver = nullptr;
     uint32_t deviceId = 0;
     rtError_t error = GetDriverAndDeviceId(stream, driver, deviceId);
-    if (error != RT_ERROR_NONE) {
-        return error;
-    }
+    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
 
     if (context->wqeBuffers.empty()) {
         RT_LOG(RT_LOG_INFO, "No wqeBuffers to fill NOP, stream_id=%u", stream->Id_());
@@ -306,20 +270,14 @@ rtError_t StreamCaptureJettyHandler::FillNopWqeForPartialBuffer(
     while (remainingToFill > 0) {
         if (context->validWqeCount >= context->totalCapacity) {
             error = context->GrowBuffer(driver);
-            if (error != RT_ERROR_NONE) {
-                RT_LOG(RT_LOG_ERROR, "GrowBuffer failed during NOP fill, stream_id=%u, ret=%d",
-                    stream->Id_(), error);
-                return error;
-            }
+            ERROR_RETURN_MSG_INNER(error, "GrowBuffer failed during NOP fill, stream_id=%u, ret=%d",
+                stream->Id_(), error);
         }
 
         uint32_t wqeIndex = 0;
         error = context->AppendNopWqe(nopWqe, static_cast<int32_t>(sizeof(nopWqe)), 1);
-        if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "AppendNopWqe failed, stream_id=%u, ret=%d",
-                stream->Id_(), error);
-            return error;
-        }
+        ERROR_RETURN_MSG_INNER(error, "AppendNopWqe failed, stream_id=%u, ret=%d",
+            stream->Id_(), error);
 
         filledCount++;
         remainingToFill--;
@@ -338,7 +296,7 @@ rtError_t StreamCaptureJettyHandler::HandleCaptureEnd(Stream *stream, uint32_t m
     }
 
     int32_t streamId = static_cast<int32_t>(stream->Id_());
-    StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureContext(streamId, jettyType);
+    StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureJettyContext(streamId, jettyType);
     if (context == nullptr) {
         RT_LOG(RT_LOG_INFO, "No capture context for stream_id=%u, jettyType=%d", streamId, static_cast<int32_t>(jettyType));
         return RT_ERROR_NONE;
@@ -350,11 +308,8 @@ rtError_t StreamCaptureJettyHandler::HandleCaptureEnd(Stream *stream, uint32_t m
     }
 
     rtError_t error = FillNopWqeForPartialBuffer(stream, context);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "FillNopWqeForPartialBuffer failed, stream_id=%u, ret=%d",
-            stream->Id_(), error);
-        return error;
-    }
+    ERROR_RETURN_MSG_INNER(error, "FillNopWqeForPartialBuffer failed, stream_id=%u, ret=%d",
+        stream->Id_(), error);
 
     RT_LOG(RT_LOG_INFO, "HandleCaptureEnd success, stream_id=%u, model_id=%u, totalValidWqeCount=%u",
         streamId, modelId, context->validWqeCount);
@@ -401,10 +356,7 @@ rtError_t StreamCaptureJettyHandler::UpdateUbdmaSqeWithJettyInfo(
     Driver *driver = nullptr;
     uint32_t deviceId = 0;
     rtError_t error = GetDriverAndDeviceId(stream, driver, deviceId);
-    if (error != RT_ERROR_NONE) {
-        return error;
-    }
-
+    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     for (const auto &pos : context->sqePositions) {
         uint32_t sqPos = pos.first;
         uint32_t wqeCount = pos.second;
@@ -436,9 +388,7 @@ rtError_t StreamCaptureJettyHandler::SubmitWqeToHostSq(
     Driver *driver = nullptr;
     uint32_t deviceId = 0;
     rtError_t error = GetDriverAndDeviceId(stream, driver, deviceId);
-    if (error != RT_ERROR_NONE) {
-        return error;
-    }
+    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
 
     RT_LOG(RT_LOG_INFO, "SubmitWqeToHostSq called, stream_id=%u, wqeCount=%u",
         stream->Id_(), context->validWqeCount);

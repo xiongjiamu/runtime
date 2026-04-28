@@ -969,56 +969,30 @@ rtError_t CaptureModel::RestoreForSoftwareSq(Device * const dev)
 
 rtError_t CaptureModel::BindJetty(int32_t streamId, JettyType type)
 {
-    StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureContext(streamId, type);
+    StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureJettyContext(streamId, type);
     if (context == nullptr || context->validWqeCount == 0) {
-        return RT_ERROR_NONE;
-    }
-
-    if (context->jettyHandle == 0) {
-        RT_LOG(RT_LOG_WARNING, "No reserved jetty for stream_id=%u", streamId);
+        RT_LOG(RT_LOG_ERROR, "GetCaptureJettyContext failed, stream_id=%u, jetty_type=%d",
+            streamId, static_cast<int32_t>(type));
         return RT_ERROR_NONE;
     }
 
     JettyInfo jettyInfo;
-    rtError_t error = JettyManager::Instance().GetJettyInfoForStream(streamId, context->jettyType, jettyInfo);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "GetJettyInfoForStream failed, stream_id=%u, ret=%d", streamId, error);
-        return error;
-    }
+    rtError_t error = JettyManager::Instance().GetJettyInfoForStream(streamId, type, jettyInfo);
+    ERROR_RETURN_MSG_INNER(error, "GetJettyInfoForStream failed, stream_id=%u, ret=%d", streamId, error);
 
-    if (jettyInfo.state == JettyState::BOUND) {
+    if (jettyInfo.state != JettyState::BOUND && context->jettyHandle == 0) {
         RT_LOG(RT_LOG_INFO, "Jetty already bound, stream_id=%u, jetty_id=%u", streamId, jettyInfo.jettyId);
-
-        error = StreamCaptureJettyHandler::SyncWqeBufferToDevice(stm, context, jettyInfo);
-        if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "SyncWqeBufferToDevice failed, stream_id=%u, ret=%d", streamId, error);
-        }
-
-        error = StreamCaptureJettyHandler::UpdateUbdmaSqeWithJettyInfo(stm, context, jettyInfo);
-        if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "UpdateUbdmaSqeWithJettyInfo failed, stream_id=%u, ret=%d", streamId, error);
-        }
-        continue;
+        error = JettyManager::Instance().BindJettyForStream(streamId, type, Id_());
+        ERROR_RETURN_MSG_INNER(error, "BindJettyForStream failed, stream_id=%u, ret=%d", streamId, error);
+        RT_LOG(RT_LOG_INFO, "BindJettyForStream success, stream_id=%u, model_id=%u, jetty_type=%d, jetty_id=%u",
+            streamId, Id_(), static_cast<int32_t>(type), jettyInfo.jettyId);
     }
-
-    error = JettyManager::Instance().BindJettyForStream(streamId, context->jettyType, Id_());
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "BindJettyForStream failed, stream_id=%u, ret=%d", streamId, error);
-        return error;
-    }
-
-    RT_LOG(RT_LOG_INFO, "BindJettyForStream success, stream_id=%u, model_id=%u, jetty_type=%d, jetty_id=%u",
-        streamId, Id_(), static_cast<int32_t>(context->jettyType), jettyInfo.jettyId);
 
     error = StreamCaptureJettyHandler::SyncWqeBufferToDevice(stm, context, jettyInfo);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "SyncWqeBufferToDevice failed, stream_id=%u, ret=%d", streamId, error);
-    }
+    ERROR_RETURN_MSG_INNER(error, "SyncWqeBufferToDevice failed, stream_id=%u, ret=%d", streamId, error);
 
     error = StreamCaptureJettyHandler::UpdateUbdmaSqeWithJettyInfo(stm, context, jettyInfo);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "UpdateUbdmaSqeWithJettyInfo failed, stream_id=%u, ret=%d", streamId, error);
-    }
+    ERROR_RETURN_MSG_INNER(error, "UpdateUbdmaSqeWithJettyInfo failed, stream_id=%u, ret=%d", streamId, error);
     return error;
 }
 
@@ -1029,8 +1003,8 @@ rtError_t CaptureModel::BindJettyForUbdma()
     RT_LOG(RT_LOG_INFO, "BindJettyForUbdma, model_id=%u.", Id_());
     for (Stream *stm : StreamList_()) {
         int32_t streamId = static_cast<int32_t>(stm->Id_());
-        BindJetty(streamId, JettyType::JETTY_TYPE_H2D);
-        BindJetty(streamId, JettyType::JETTY_TYPE_D2D);
+        (void)BindJetty(streamId, JettyType::JETTY_TYPE_H2D);
+        (void)BindJetty(streamId, JettyType::JETTY_TYPE_D2D);
     }
 
     return RT_ERROR_NONE;
@@ -1045,7 +1019,7 @@ rtError_t CaptureModel::RecycleJettys(uint32_t &h2dCount, uint32_t &d2dCount)
 
     for (Stream *stm : StreamList_()) {
         int32_t streamId = static_cast<int32_t>(stm->Id_());
-        StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureContext(streamId);
+        StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureJettyContext(streamId);
         if (context == nullptr) {
             continue;
         }
@@ -1075,7 +1049,7 @@ rtError_t CaptureModel::ReleaseJettysForStreams()
 
     for (Stream *stm : StreamList_()) {
         int32_t streamId = static_cast<int32_t>(stm->Id_());
-        StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureContext(streamId);
+        StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureJettyContext(streamId);
         if (context == nullptr) {
             continue;
         }
@@ -1113,7 +1087,7 @@ rtError_t CaptureModel::ReleaseJettysForStreams()
             context->ReleaseBuffers(driver);
         }
 
-        JettyManager::Instance().DestroyCaptureContext(streamId);
+        JettyManager::Instance().DestroyCaptureJettyContext(streamId);
     }
 
     RT_LOG(RT_LOG_INFO, "ReleaseJettysForStreams completed, model_id=%u.", Id_());

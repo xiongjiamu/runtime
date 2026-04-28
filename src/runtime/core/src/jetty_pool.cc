@@ -56,11 +56,8 @@ rtError_t JettyPool::CreateJetty(JettyType type, uint32_t depth, JettyInfo &jett
     uint64_t handle = 0;
 
     rtError_t error = driver->AsyncDmaJettyCreate(deviceId_, 0, depth, dir, &handle);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Create jetty failed, device_id=%u, type=%d, depth=%u, ret=%d.",
-            deviceId_, static_cast<int32_t>(type), depth, error);
-        return error;
-    }
+    ERROR_RETURN_MSG_INNER(error, "Create jetty failed, device_id=%u, type=%d, depth=%u, ret=%d.",
+        deviceId_, static_cast<int32_t>(type), depth, error);
 
     uint32_t dieId = 0;
     uint32_t functionId = 0;
@@ -108,9 +105,7 @@ rtError_t JettyPool::AllocateJetty(JettyType type, JettyInfo &jettyInfo)
     if (totalSize < JETTY_POOL_TOTAL_MAX_SIZE) {
         JettyInfo newJetty;
         rtError_t error = CreateJetty(type, JETTY_DEPTH_STANDARD, newJetty);
-        if (error != RT_ERROR_NONE) {
-            return error;
-        }
+        COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
         newJetty.state = JettyState::RESERVED;
         pool.push_back(newJetty);
         jettyInfo = newJetty;
@@ -181,7 +176,7 @@ rtError_t JettyPool::MarkFree(uint64_t handle)
 
     JettyInfo *jetty = nullptr;
     if (!FindJettyByHandle(handle, jetty)) {
-        RT_LOG(RT_LOG_WARNING, "Jetty not found for MarkFree, device_id=%u, handle=%lu.",
+        RT_LOG(RT_LOG_ERROR, "Jetty not found for MarkFree, device_id=%u, handle=%lu.",
             deviceId_, handle);
         return RT_ERROR_INVALID_VALUE;
     }
@@ -205,10 +200,7 @@ rtError_t JettyPool::CreateLargeDepthJetty(JettyType type, uint32_t depth, Jetty
 
     JettyInfo newJetty;
     rtError_t error = CreateJetty(type, depth, newJetty);
-    if (error != RT_ERROR_NONE) {
-        return error;
-    }
-
+    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     newJetty.depth = depth;
     newJetty.state = JettyState::BOUND;
     largeJettyPool_.push_back(newJetty);
