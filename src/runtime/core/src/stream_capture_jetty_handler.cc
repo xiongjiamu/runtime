@@ -387,12 +387,27 @@ rtError_t StreamCaptureJettyHandler::UpdateUbdmaSqeWithJettyInfo(
     rtError_t error = GetDriverAndDeviceId(stream, driver, deviceId);
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     for (const auto &pos : context->sqePositions) {
-        uint32_t sqPos = pos.first;
+        uint32_t taskId = pos.first;
         uint32_t wqeCount = pos.second;
-
-        RT_LOG(RT_LOG_INFO, "UpdateUbdmaSqeWithJettyInfo, stream_id=%u, sqPos=%u, wqeCount=%u, "
+        TaskInfo *taskInfo = stream->Device_()->GetTaskFactory()->GetTask(stream->Id_(), taskId);
+        if (taskInfo == nullptr) {
+            continue;
+        }
+        MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo = &(taskInfo->u.memcpyAsyncTaskInfo);
+        memcpyAsyncTaskInfo->ubDma.jettyId = jettyInfo.jettyId;
+        memcpyAsyncTaskInfo->ubDma.dieId = jettyInfo.dieId;
+        memcpyAsyncTaskInfo->ubDma.functionId = jettyInfo.functionId;
+        memcpyAsyncTaskInfo->ubDma.wqeLen = wqeCount;
+        rtDavidSqe_t davidSqe[SQE_NUM_PER_DAVID_TASK_MAX];
+        rtDavidSqe_t *sqeAddr = davidSqe;
+        const uint64_t sqBaseAddr = stm->GetSqBaseAddr();
+        if (sqBaseAddr != 0U) {
+            sqeAddr = RtValueToPtr<rtDavidSqe_t *>(sqBaseAddr + (taskInfo->pos << SHIFT_SIX_SIZE));
+        }
+        ConstructDavidAsyncUbDbSqe(taskInfo, sqeAddr);
+        RT_LOG(RT_LOG_INFO, "UpdateUbdmaSqeWithJettyInfo, stream_id=%u, task_id=%u, wqeCount=%u, "
             "jetty_id=%u, die_id=%u, func_id=%u",
-            stream->Id_(), sqPos, wqeCount, jettyInfo.jettyId, jettyInfo.dieId, jettyInfo.functionId);
+            stream->Id_(), taskId, wqeCount, jettyInfo.jettyId, jettyInfo.dieId, jettyInfo.functionId);
     }
 
     RT_LOG(RT_LOG_INFO, "UpdateUbdmaSqeWithJettyInfo success, stream_id=%u, posCount=%u",

@@ -200,13 +200,14 @@ rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "before model execute set notify failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());
 
+    error = BindJettyForUbdma();
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
+        "bind jettys for streams failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());
+
     error = BuildSqCq(stm);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "build sq cq failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());
 
-    error = BindJettyForUbdma();
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "bind jettys for streams failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());
 
     ReportCacheTrackData();
     if (executeMode == RT_MODEL_CAPTURE_EXECUTE_DEFAULT) {
@@ -976,7 +977,7 @@ rtError_t CaptureModel::BindJetty(int32_t streamId, JettyType type)
         return RT_ERROR_NONE;
     }
 
-    JettyInfo jettyInfo;
+    JettyInfo jettyInfo = {};
     rtError_t error = JettyManager::Instance().GetJettyInfoForStream(streamId, type, jettyInfo);
     ERROR_RETURN_MSG_INNER(error, "GetJettyInfoForStream failed, stream_id=%u, ret=%d", streamId, error);
     if (jettyInfo.state == JettyState::BOUND || context->jettyHandle == 0) {
@@ -989,6 +990,9 @@ rtError_t CaptureModel::BindJetty(int32_t streamId, JettyType type)
     ERROR_RETURN_MSG_INNER(error, "BindJettyForStream failed, stream_id=%u, ret=%d", streamId, error);
     RT_LOG(RT_LOG_INFO, "BindJettyForStream success, stream_id=%u, model_id=%u, jetty_type=%d, jetty_id=%u",
         streamId, Id_(), static_cast<int32_t>(type), jettyInfo.jettyId);
+
+    error = JettyManager::Instance().GetJettyInfoForStream(streamId, type, jettyInfo);
+    ERROR_RETURN_MSG_INNER(error, "GetJettyInfoForStream failed, stream_id=%u, ret=%d", streamId, error);
 
     error = StreamCaptureJettyHandler::SyncWqeBufferToDevice(stm, context, jettyInfo);
     ERROR_RETURN_MSG_INNER(error, "SyncWqeBufferToDevice failed, stream_id=%u, ret=%d", streamId, error);
@@ -1069,7 +1073,7 @@ rtError_t CaptureModel::ReleaseJetty(int32_t streamId, JettyType type)
     return RT_ERROR_NONE;
 }
 
-// TODO: 确认下析构调用,refCount 不为0仍然会释放jetty ctx所有资源
+// TODO: 确认下CaptureModel析构调用时,refCount 不为0仍然会释放jetty ctx所有资源
 rtError_t CaptureModel::ReleaseAllJetty()
 {
     COND_PROC((!IsSoftwareSqEnable()) || (!Runtime::Instance()->GetConnectUbFlag()), return RT_ERROR_NONE);

@@ -98,7 +98,7 @@ static void ConstructDavidAsyncUbDbSqe(TaskInfo * const taskInfo, rtDavidSqe_t *
     sqe->jettyId1 = memcpyAsyncTaskInfo->ubDma.jettyId;
     sqe->funcId1 = memcpyAsyncTaskInfo->ubDma.functionId;
     sqe->dieId1 = memcpyAsyncTaskInfo->ubDma.dieId;
-    sqe->piValue1 = 1U;
+    sqe->piValue1 = memcpyAsyncTaskInfo->ubDma.wqeLen == 0U ? 1U : memcpyAsyncTaskInfo->ubDma.wqeLen;
 
     PrintDavidSqe(command, "ModelByUb UbDbSend");
 
