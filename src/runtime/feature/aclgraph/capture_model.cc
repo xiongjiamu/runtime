@@ -979,13 +979,16 @@ rtError_t CaptureModel::BindJetty(int32_t streamId, JettyType type)
     JettyInfo jettyInfo;
     rtError_t error = JettyManager::Instance().GetJettyInfoForStream(streamId, type, jettyInfo);
     ERROR_RETURN_MSG_INNER(error, "GetJettyInfoForStream failed, stream_id=%u, ret=%d", streamId, error);
-
-    if (jettyInfo.state != JettyState::BOUND && context->jettyHandle == 0) {
-        error = JettyManager::Instance().BindJettyForStream(streamId, type, Id_());
-        ERROR_RETURN_MSG_INNER(error, "BindJettyForStream failed, stream_id=%u, ret=%d", streamId, error);
-        RT_LOG(RT_LOG_INFO, "BindJettyForStream success, stream_id=%u, model_id=%u, jetty_type=%d, jetty_id=%u",
+    if (jettyInfo.state == JettyState::BOUND || context->jettyHandle == 0) {
+        RT_LOG(RT_LOG_INFO, "stream and jetty is bound, stream_id=%u, model_id=%u, jetty_type=%d, jetty_id=%u",
             streamId, Id_(), static_cast<int32_t>(type), jettyInfo.jettyId);
+        return RT_ERROR_NONE;
     }
+
+    error = JettyManager::Instance().BindJettyForStream(streamId, type, Id_());
+    ERROR_RETURN_MSG_INNER(error, "BindJettyForStream failed, stream_id=%u, ret=%d", streamId, error);
+    RT_LOG(RT_LOG_INFO, "BindJettyForStream success, stream_id=%u, model_id=%u, jetty_type=%d, jetty_id=%u",
+        streamId, Id_(), static_cast<int32_t>(type), jettyInfo.jettyId);
 
     error = StreamCaptureJettyHandler::SyncWqeBufferToDevice(stm, context, jettyInfo);
     ERROR_RETURN_MSG_INNER(error, "SyncWqeBufferToDevice failed, stream_id=%u, ret=%d", streamId, error);
