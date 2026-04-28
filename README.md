@@ -2,6 +2,7 @@
 
 ## 🔥Latest News
 
+- [2026/4] 支持Ascend 950PR/Ascend 950DT芯片。持续增强AclGraph功能，优化文档结构，提升开发者体验。
 - [2025/12] runtime项目首次上线。
 
 ## 概述
@@ -64,7 +65,7 @@
 
     本项目源码编译用到的依赖如下，请注意版本要求。
 
-    - python >= 3.7.0
+    - python >= 3.7.0 (python 3.7 python3.8官方已经EOL，CANN将于2027年3月停止支持，请升级到>= 3.9.0版本)
     - pip3
     - gcc >= 7.3.0, <= 13
     - cmake >= 3.16.0
@@ -99,8 +100,8 @@
 #### 环境准备
 
 1. **安装CANN toolkit包**
-
-    单击[下载链接](https://ascend.devcloud.huaweicloud.com/artifactory/cann-run/software/)，根据实际环境架构和[release仓库](https://gitcode.com/cann/release-management)中的版本说明，获取对应的`Ascend-cann-toolkit_${cann_version}_linux-${arch}.run`包。
+    
+    ***注意！*** 请根据实际环境架构和[release仓库](https://gitcode.com/cann/release-management)中的版本配套说明，获取对应的`Ascend-cann-toolkit_${cann_version}_linux-${arch}.run`包，否则可能存在版本不匹配的风险。[下载链接](https://ascend.devcloud.huaweicloud.com/artifactory/cann-run/software/)
 
     ```bash
     # 确保安装包具有可执行权限

@@ -25,7 +25,8 @@ set(runtimeut_common_src_task_list
     ${TOP_DIR}/src/runtime/feature/ffts/davinci_kernel_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_execute_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci_kernel_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/event_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/event/event_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/event/event_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/memory/memory_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/memory/memory_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/rdma_task.cc
@@ -44,7 +45,8 @@ set(runtimeut_common_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/task_info/barrier/barrier_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo/cmo_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_maintaince_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/notify_record_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/event/notify_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/event/notify_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/timeout_set_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/ringbuffer_maintain_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_update_task.cc
@@ -86,6 +88,7 @@ set(runtimeut_src_api_list
     ${TOP_DIR}/src/runtime/api/api_c_model.cc
     ${TOP_DIR}/src/runtime/api/api_c_event.cc
     ${TOP_DIR}/src/runtime/api/api_c_mbuf.cc
+    ${TOP_DIR}/src/runtime/api/api_handle_guard.cc
     ${TOP_DIR}/src/runtime/api/inner.cc
     ${TOP_DIR}/src/runtime/api/api_handle_guard.cc
     ${TOP_DIR}/src/runtime/api/api_global_err.cc
@@ -377,7 +380,6 @@ target_link_libraries(runtime_ut_910b_static_lib PRIVATE $<BUILD_INTERFACE:runti
 set(runtimeut_910b_stub_list
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/atrace_stub.cc
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/awatch_dog_stub.cc
-    ${TOP_DIR}/tests/ut/runtime/runtime/stub/cond_launch_stub.cc
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/error_manager_stub.cc
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/log_stub.cc
     ${TOP_DIR}/tests/ut/runtime/runtime/stub/prof_stub.cc
@@ -393,6 +395,7 @@ add_library(runtime_ut_910b_intf_pub INTERFACE)
 target_compile_definitions(runtime_ut_910b_intf_pub INTERFACE
     __RUNTIME_PRODUCT_DRV_MINI__
     _GLIBCXX_USE_CXX11_ABI=0
+    RT_UT_TEST
     FEATURE_NOTIFY
     FEATURE_PCTRACE
     FEATURE_DEBUG

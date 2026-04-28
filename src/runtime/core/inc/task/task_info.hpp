@@ -246,17 +246,17 @@ void TaskTriggerEvent(TaskInfo * const taskInfo);
 rtError_t FillKernelLaunchPara(const rtKernelLaunchNames_t * const launchNames,
                                TaskInfo* taskInfo, ArgLoader * const devArgLdr);
 void AicpuTaskInit(TaskInfo *taskInfo, const uint16_t dimNum, const uint32_t flag);
-void AicTaskInit(TaskInfo *taskInfo, const uint32_t mach,
+void AicTaskInit(TaskInfo *taskInfo, const rtKernelAttrType kernelAttrType,
                  const uint16_t dimNum, const uint32_t flag,
                  const TaskCfg * const taskcfg, const bool isNeedAllocSqeDevBuf = false);
-void AicTaskInitV2(TaskInfo *taskInfo, const uint32_t mach,
+void AicTaskInitV2(TaskInfo *taskInfo, const rtKernelAttrType kernelAttrType,
     const uint16_t dimNum, const uint32_t flag,
     const LaunchTaskCfgInfo_t * const launchTaskCfg);
 rtError_t CheckMixKernelValid(const uint8_t mixType, const uint64_t func2);
 
 rtError_t DavinciMultipleTaskInit(TaskInfo* taskInfo, const void *const multipleTaskInfo, const uint32_t flag);
 void TransDavinciTaskToVectorCore(const uint32_t flags, uint64_t addr2, uint64_t &addr1,
-    uint8_t &mixType, uint32_t &kernelType, const bool isLaunchVec);
+    uint8_t &mixType, rtKernelAttrType &kernelAttrType, const bool isLaunchVec);
 rtError_t MemcpyAsyncTaskInitV1(TaskInfo * const taskInfo, void *memcpyAddrInfo, const uint64_t cpySize);
 rtError_t MemcpyAsyncTaskInitV2(TaskInfo * const taskInfo, void *const dst, const uint64_t dstPitch,
                                 const void *const srcAddr, const uint64_t srcPitch, const uint64_t width,
@@ -296,15 +296,7 @@ rtError_t WriteValuePtrTaskInit(TaskInfo *taskInfo, const void * const pointedAd
 void CcuLaunchTaskInit(TaskInfo *taskInfo, rtCcuTaskInfo_t *const ccuInfo);
 void CommonCmdTaskInit(TaskInfo * const taskInfo, const PhCmdType cmdType, const CommonCmdTaskInfo *cmdInfo);
 
-rtError_t NotifyRecordTaskInit(TaskInfo *taskInfo, const uint32_t notifyIndex, const int32_t deviceIndex,
-                               const uint32_t phyIndex,
-                               const SingleBitNotifyRecordInfo * const singleInfo,
-                               const rtCntNtyRecordInfo_t * const countInfo,
-                               void * const notify, bool isCountNotify = false);
-rtError_t NotifyWaitTaskInit(TaskInfo *taskInfo, const uint32_t notifyIndex, const uint32_t timeOutNum,
-    const CountNotifyWaitInfo * const cntNtfyInfo, void * const inNotify, const bool isCountNotify = false);
-rtError_t NotifyResetTaskInit(TaskInfo *taskInfo, const uint32_t notifyIndex,
-    const SingleBitNotifyRecordInfo * const singleInfo, void * const notify);
+
 rtError_t TimeoutSetTaskInit(TaskInfo* taskInfo, const rtTaskTimeoutType_t type, const uint32_t timeout);
 rtError_t GetDevMsgTaskInit(TaskInfo* taskInfo, const void *const devMemAddr,
     const uint32_t devMemSize, const rtGetDevMsgType_t messageType);
