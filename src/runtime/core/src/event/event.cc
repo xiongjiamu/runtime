@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "event.hpp"
+#include "runtime_handle_guard.h"
 #include "device.hpp"
 #include "osal.hpp"
 #include "runtime.hpp"
@@ -52,6 +53,7 @@ Event::Event(Device * device, uint64_t eventFlag, Context *ctx, bool isSync, boo
 
 Event::~Event() noexcept
 {
+    ResetEmbeddedInnerHandle<Event>(this);
     if (eventId_ != INVALID_EVENT_ID && isIdAllocFromDrv_) {
         device_->FreeEventIdFromDrv(eventId_, eventFlag_, GetDestroySync());
     }
@@ -216,7 +218,7 @@ void Event::InsertToNotifierMap(uint32_t streamId, uint16_t taskId, Notifier *va
     uint32_t key = (streamId << 16U) | static_cast<uint32_t>(taskId);
     const auto it = notifierMap_.find(key);
     if (it != notifierMap_.end()) {
-        RT_LOG(RT_LOG_ERROR, "device_id=%u, stream_id=%u, task_id=%hu notifier already exist.", device_->Id_(),
+        RT_LOG(RT_LOG_ERROR, "device_id=%u, stream_id=%u, task_id=%hu notifier already exists.", device_->Id_(),
             streamId, taskId);
         return;
     } else {

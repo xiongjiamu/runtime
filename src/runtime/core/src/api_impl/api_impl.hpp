@@ -378,7 +378,6 @@ public:
 
     // resource name
     rtError_t NameStream(Stream * const stm, const char_t * const name) override;
-    rtError_t NameEvent(Event * const evt, const char_t * const name) override;
 
     rtError_t ProfilerStart(const uint64_t profConfig, const int32_t numsDev, uint32_t *const deviceList,
         const uint32_t cacheFlag, const uint64_t profSwitchHi) override;
@@ -453,6 +452,8 @@ public:
     rtError_t GetDeviceSatModeForStream(Stream * const stm, rtFloatOverflowMode_t * const floatOverflowMode) override;
     rtError_t SetStreamOverflowSwitch(Stream * const stm, const uint32_t flags) override;
     rtError_t GetStreamOverflowSwitch(Stream * const stm, uint32_t * const flags) override;
+    rtError_t SetStreamPriorityValue(Stream * const stm, const uint32_t streamPriority) override;
+    rtError_t GetStreamPriorityValue(Stream * const stm, uint32_t * const streamPriority) override;
 
     rtError_t SetExceptCallback(const rtErrorCallback callback) override;
     rtError_t SetTaskAbortCallBack(const char_t *regName, void *callback, void *args,
@@ -803,6 +804,7 @@ private:
     // task
     rtError_t TaskGetParams(rtTask_t task, rtTaskParams* const params) override;
     rtError_t TaskSetParams(rtTask_t task, rtTaskParams* const params) override;
+    rtError_t KernelTaskGetAttribute(rtTask_t task, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t *attrValue) override;
     rtError_t GetOverflowDetectionCapability(rtChipType_t chipType, int64_t *val);
 };
 }

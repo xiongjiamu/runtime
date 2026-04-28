@@ -11,6 +11,8 @@
 #include "cmo_task.h"
 #include "profiling_task.h"
 #include "rt_utest_config_define.hpp"
+#include "rt_unwrap.h"
+#include "data/elf.h"
 
 class ApiTest7 : public testing::Test
 {
@@ -70,10 +72,10 @@ protected:
         }
 
         rtDevBinary_t devBin;
-        devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-        devBin.version = 1;
-        devBin.length = sizeof(binary_);
-        devBin.data = binary_;
+        devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+        devBin.version = 2;
+        devBin.data = (void*)elf_o;
+        devBin.length = elf_o_len;
         rtError_t error3 = rtDevBinaryRegister(&devBin, &binHandle_);
 
         rtError_t error4 = rtFunctionRegister(binHandle_, &function_, "foo", NULL, 1);
@@ -267,7 +269,7 @@ TEST_F(ApiTest, rtEventDestroySync_test2)
     rtEvent_t event;
 
     error = rtEventCreate(&event);
-    Event *eventObj = (Event*) event;
+    Event *eventObj = rt_ut::UnwrapOrNull<Event>(event);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
@@ -296,7 +298,7 @@ TEST_F(ApiTest, rtEventDestroySync_test4)
     rtEvent_t event;
 
     error = rtEventCreate(&event);
-    Event *eventObj = (Event*) event;
+    Event *eventObj = rt_ut::UnwrapOrNull<Event>(event);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER_CPP(&Event::IsEventTaskEmpty).stubs().will(returnValue(false)).then(returnValue(true));
@@ -1247,7 +1249,7 @@ TEST_F(ApiTest, context_sync_failMode_stream_failed)
 
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    stream = static_cast<Stream *>(stm);
+    stream = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stream->failureMode_ = STOP_ON_FAILURE;
     MOCKER_CPP_VIRTUAL(stream, &Stream::Synchronize)
@@ -1272,7 +1274,7 @@ TEST_F(ApiTest, context_sync_stream_failed)
 
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    stream = static_cast<Stream *>(stm);
+    stream = rt_ut::UnwrapOrNull<Stream>(stm);
 
     MOCKER_CPP_VIRTUAL(stream, &Stream::Synchronize)
         .stubs()
@@ -1454,12 +1456,6 @@ TEST_F(ApiTest, api_error_test)
     error = rtNameStream(&stream_, name);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
-    error = rtNameEvent(event, name);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameEvent(&event1, name);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
     error = rtMemGetInfo(NULL, NULL);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
@@ -1492,12 +1488,6 @@ TEST_F(ApiTest, api_error_test_coverage)
         .stubs()
         .will(returnValue(RT_ERROR_INVALID_VALUE));
     error = api.NameStream(stream, name);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
-
-    MOCKER_CPP_VIRTUAL(impl, &ApiImpl::NameEvent)
-        .stubs()
-        .will(returnValue(RT_ERROR_INVALID_VALUE));
-    error = api.NameEvent(event, name);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
     size_t *free;
@@ -2411,7 +2401,8 @@ TEST_F(ApiTest, model_switch_stream_ex_impl)
     error = rtStreamSwitchEx((void *)devMem,  RT_EQUAL, (void *)devMem_target, streamB, streamA, RT_SWITCH_INT64);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = api.StreamSwitchEx((void *)devMem,  RT_EQUAL, (void *)devMem_target, (Stream*)streamB,  (Stream*)streamA, RT_SWITCH_INT64);
+    error = api.StreamSwitchEx((void *)devMem, RT_EQUAL, (void *)devMem_target,
+        rt_ut::UnwrapOrNull<Stream>(streamB), rt_ut::UnwrapOrNull<Stream>(streamA), RT_SWITCH_INT64);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelUnbindStream(model, streamA);
@@ -2473,7 +2464,8 @@ TEST_F(ApiTest, model_switch_stream_ex_log)
     error = rtStreamSwitchEx((void *)devMem,  RT_EQUAL, (void *)devMem_target, streamB, streamA, RT_SWITCH_INT64);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = apiErrorDeco_->StreamSwitchEx((void *)devMem,  RT_EQUAL, (void *)devMem_target, (Stream*)streamB,  (Stream*)streamA, RT_SWITCH_INT64);
+    error = apiErrorDeco_->StreamSwitchEx((void *)devMem, RT_EQUAL, (void *)devMem_target,
+        rt_ut::UnwrapOrNull<Stream>(streamB), rt_ut::UnwrapOrNull<Stream>(streamA), RT_SWITCH_INT64);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelUnbindStream(model, streamA);
@@ -2598,7 +2590,7 @@ TEST_F(ApiTest, model_active_stream_error)
     error = rtsActiveStream(streamB, streamA);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
-    error = api.StreamActive((Stream*)streamB, (Stream*)streamA);
+    error = api.StreamActive(rt_ut::UnwrapOrNull<Stream>(streamB), rt_ut::UnwrapOrNull<Stream>(streamA));
     EXPECT_NE(error, RT_ERROR_NONE);
     error = rtModelExecute(model, exeStream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -3238,7 +3230,7 @@ TEST_F(ApiTest, CPU_KERNEL_LAUNCH_DUMP)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream0 = (Stream *)stream;
+    Stream *stream0 = rt_ut::UnwrapOrNull<Stream>(stream);
     Context *context0 = (Context *)stream0->Context_();
     stream0->SetContext((Context *)NULL);
 
@@ -3268,7 +3260,7 @@ TEST_F(ApiTest, CPU_KERNEL_LAUNCH_310M_TEST)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream0 = (Stream *)stream;
+    Stream *stream0 = rt_ut::UnwrapOrNull<Stream>(stream);
     Context *context0 = (Context *)stream0->Context_();
     stream0->SetContext((Context *)NULL);
 
@@ -3467,7 +3459,7 @@ TEST_F(ApiTest, rtLabelCreateEx)
 
     error = rtLabelDestroy(labelEx);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream_var = static_cast<Stream *>(stream);
+    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
     stream_var->pendingNum_.Set(0);
 
     error = rtModelDestroy(model);
@@ -4434,16 +4426,6 @@ TEST_F(ApiTest, RegDeviceStateCallback_no_reg)
     EXPECT_EQ(g_logDeviceStateOpen[1], false);
     EXPECT_EQ(g_profilingDeviceStateOpen[0], false);
     EXPECT_EQ(g_profilingDeviceStateOpen[1], false);
-}
-
-TEST_F(ApiTest, get_runtime_version)
-{
-    uint32_t runtimeVersion;
-    rtError_t error;
-
-    error = rtGetRuntimeVersion(&runtimeVersion);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(runtimeVersion, 1001);
 }
 
 TEST_F(ApiTest, debug_register_for_stream)
@@ -5678,7 +5660,7 @@ TEST_F(ApiTest, FftsPlusTaskLaunchApi)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER_CPP(&Context::FftsPlusTaskLaunch).stubs().will(returnValue(RT_ERROR_NONE));
-    impl.FftsPlusTaskLaunch(&fftsPlusTaskInfo, static_cast<Stream *>(stream), 0);
+    impl.FftsPlusTaskLaunch(&fftsPlusTaskInfo, rt_ut::UnwrapOrNull<Stream>(stream), 0);
 
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -5754,9 +5736,8 @@ TEST_F(ApiTest, api_register_all_kernel)
 
 
     Program *reg_unreg_prog;
-    MOCKER_CPP(&Runtime::CheckKernelsName).stubs().will(returnValue(RT_ERROR_NONE));
 
-    Stream *stream = static_cast<Stream *>(stream_);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(stream_);
     MOCKER_CPP_VIRTUAL(impl, &ApiImpl::KernelLaunchWithHandle).stubs().will(returnValue(RT_ERROR_NONE));
     error = api.KernelLaunchWithHandle((void*)reg_unreg_prog, 333, 1, NULL, stream, "info");
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -5810,7 +5791,7 @@ TEST_F(ApiTest, api_mem_and_buf_test)
     rtError_t error;
     Api *api = Api::Instance();
     ApiDecorator apiDec(api);
-    Stream *stream = static_cast<Stream *>(stream_);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(stream_);
     char grpName[] = "group";
 
     error = apiDec.KernelLaunchEx("", (void *)1, 1, 0, stream);
@@ -6695,13 +6676,6 @@ TEST_F(ApiTest, drv_mem_dma_api)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
-TEST_F(ApiTest, rtSetMsprofReporterCallback)
-{
-    rtError_t ret;
-    ret = rtSetMsprofReporterCallback(msprofreportcallback);
-    EXPECT_EQ(ret, ACL_RT_SUCCESS);
-}
-
 TEST_F(ApiTest, rtSetDeviceSatMode)
 {
     rtError_t ret;
@@ -6776,57 +6750,6 @@ TEST_F(ApiTest, rtMultipleTaskInfoLaunchCtrl_dvppTask)
     rtFree(devPtr);
 }
 
-TEST_F(ApiTest, rtMultipleTaskInfoLaunchWithFlagCtrl_dvppTask_RuntimeFreeCmdList)
-{
-    rtTaskDesc_t taskDesc;
-    rtMultipleTaskInfo_t multipleTaskInfo = {0};
-    multipleTaskInfo.taskNum = 1;
-    multipleTaskInfo.taskDesc = &taskDesc;
-    memset(multipleTaskInfo.taskDesc, 0, sizeof(rtTaskDesc_t));
-
-    void *devPtr;
-    auto ret = rtMalloc(&devPtr, 16, RT_MEMORY_HBM, DEFAULT_MODULEID);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-    multipleTaskInfo.taskDesc[0].type = RT_MULTIPLE_TASK_TYPE_DVPP;
-    multipleTaskInfo.taskDesc[0].u.dvppTaskDesc.sqe.sqeHeader.type = 14; // RT_STARS_SQE_TYPE_JPEGD;
-    multipleTaskInfo.taskDesc[0].u.dvppTaskDesc.aicpuTaskPos = 1 + 3;  // for dvpp rr, add 3 write value
-
-    std::vector<uintptr_t> input;
-    input.push_back(reinterpret_cast<uintptr_t>(&multipleTaskInfo));
-    input.push_back(reinterpret_cast<uintptr_t>(stream_));
-    uint32_t flag = 0x0U;
-    input.push_back(static_cast<uintptr_t>(flag));
-    ret = rtGeneralCtrl(input.data(), input.size(), RT_GNL_CTRL_TYPE_MULTIPLE_TSK_FLAG);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    ret = rtFree(devPtr);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-}
-
-TEST_F(ApiTest, rtMultipleTaskInfoLaunchWithFlagCtrl_dvppTask_RuntimeNotFreeCmdList)
-{
-    rtTaskDesc_t taskDesc;
-    rtMultipleTaskInfo_t multipleTaskInfo = {0};
-    multipleTaskInfo.taskNum = 1;
-    multipleTaskInfo.taskDesc = &taskDesc;
-    memset(multipleTaskInfo.taskDesc, 0, sizeof(rtTaskDesc_t));
-
-    void *devPtr;
-    rtMalloc(&devPtr, 16, RT_MEMORY_HBM, DEFAULT_MODULEID);
-    multipleTaskInfo.taskDesc[0].type = RT_MULTIPLE_TASK_TYPE_DVPP;
-    multipleTaskInfo.taskDesc[0].u.dvppTaskDesc.sqe.sqeHeader.type = 14; // RT_STARS_SQE_TYPE_JPEGD;
-    multipleTaskInfo.taskDesc[0].u.dvppTaskDesc.aicpuTaskPos = 1 + 3;  // for dvpp rr, add 3 write value
-
-    std::vector<uintptr_t> input;
-    input.push_back(reinterpret_cast<uintptr_t>(&multipleTaskInfo));
-    input.push_back(reinterpret_cast<uintptr_t>(stream_));
-    uint32_t flag = 0x40U;
-    input.push_back(static_cast<uintptr_t>(flag));
-    int32_t ret = rtGeneralCtrl(input.data(), input.size(), RT_GNL_CTRL_TYPE_MULTIPLE_TSK_FLAG);
-    rtFree(devPtr);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
-}
-
 TEST_F(ApiTest, rtMultipleTaskInfoLaunchCtrl_InvalidTask)
 {
     rtTaskDesc_t taskDesc;
@@ -6839,21 +6762,6 @@ TEST_F(ApiTest, rtMultipleTaskInfoLaunchCtrl_InvalidTask)
     input.push_back(reinterpret_cast<uintptr_t>(&multipleTaskInfo));
     input.push_back(reinterpret_cast<uintptr_t>(stream_));
     auto ret = rtGeneralCtrl(input.data(), input.size(), RT_GNL_CTRL_TYPE_MULTIPLE_TSK);
-    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
-}
-
-TEST_F(ApiTest, rtMultipleTaskInfoLaunchWithFlagCtrl_InvalidTask)
-{
-    rtTaskDesc_t taskDesc;
-    rtMultipleTaskInfo_t multipleTaskInfo = {0};
-    multipleTaskInfo.taskNum = 1;
-    multipleTaskInfo.taskDesc = &taskDesc;
-    memset(multipleTaskInfo.taskDesc, 0, sizeof(rtTaskDesc_t));
-    multipleTaskInfo.taskDesc[0].type = RT_MULTIPLE_TASK_TYPE_MAX;
-    std::vector<uintptr_t> input;
-    input.push_back(reinterpret_cast<uintptr_t>(&multipleTaskInfo));
-    input.push_back(reinterpret_cast<uintptr_t>(stream_));
-    auto ret = rtGeneralCtrl(input.data(), input.size(), RT_GNL_CTRL_TYPE_MULTIPLE_TSK_FLAG);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
 }
 
@@ -7167,7 +7075,7 @@ TEST_F(ApiTest, BIN_LOAD_MIX_KERNEL_TEST_2)
     apiInstance->BinaryLoadWithoutTilingKey((void *)&data[0], 0, &prog);
     EXPECT_EQ(prog, nullptr);
 
-    prog = new (std::nothrow) ElfProgram(Program::MACH_AI_MIX_KERNEL);
+    prog = new (std::nothrow) ElfProgram(RT_KERNEL_ATTR_TYPE_AICORE);
     rtError_t error = profiler->apiProfileDecorator_->BinaryGetFunctionByName(prog, "abc", &kernel);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
@@ -7651,10 +7559,10 @@ TEST_F(ApiTest, rtsDvppLaunch_test_02)
 TEST_F(ApiTest, create_args_test_01)
 {
     rtError_t error;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel * k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
     k1->userParaNum_ = 2;
     k1->systemParaNum_ = 2;
     k1->isSupportOverFlow_ = true;
@@ -7718,10 +7626,10 @@ TEST_F(ApiTest, create_args_test_01)
 TEST_F(ApiTest, create_args_test_03)
 {
     rtError_t error;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel * k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
     k1->userParaNum_ = 20;
     k1->systemParaNum_ = 2;
     k1->isSupportOverFlow_ = true;
@@ -8276,7 +8184,7 @@ TEST_F(ApiTest, LAUNCH_NPU_SAVE)
     rtStream_t stream;
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream* stm = static_cast<Stream*>(stream);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
 
     MOCKER_CPP_VIRTUAL(stm->Device_()->Driver_(), &Driver::MemCopySync)
        .stubs()
@@ -8307,20 +8215,20 @@ TEST_F(ApiTest, register_all_kernel)
     devBin.version = 1;
     devBin.length = sizeof(binary);
     devBin.data = binary;
-    PlainProgram stubProg(Program::MACH_AI_MIX_KERNEL);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
-    program->SetMachine(Program::MACH_AI_MIX_KERNEL);
+    program->SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_AICORE);
 
     MOCKER_CPP(&Runtime::ProgramRegister)
         .stubs()
         .with(mockcpp::any(), outBoundP(&program, sizeof(program)))
         .will(returnValue(RT_ERROR_NONE));
 
-    MOCKER_CPP(&Runtime::AllKernelRegisterV2).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&Runtime::AllKernelRegister).stubs().will(returnValue(RT_ERROR_NONE));
     error = apiDec.RegisterAllKernel(&devBin ,&program);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    MOCKER_CPP(&Runtime::KernelRegisterV2).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&Runtime::KernelRegister).stubs().will(returnValue(RT_ERROR_NONE));
     error = apiDec.FunctionRegister(program, "stubFunc", "stubName", nullptr, 1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 

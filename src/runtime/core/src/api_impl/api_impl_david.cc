@@ -10,6 +10,7 @@
 
 #include "api_impl_david.hpp"
 #include "ccu_stream.hpp"
+#include "runtime_handle_guard.h"
 #include "context.hpp"
 #include "stream_c.hpp"
 #include "aix_c.hpp"
@@ -131,7 +132,7 @@ rtError_t ApiImplDavid::CpuKernelLaunchExAll(const Kernel * const kernel, const 
         flag |= taskCfg->base.dumpflag;
     }
 
-    const uint32_t kernelType = kernel->KernelType_();
+    const uint32_t kernelType = kernel->GetAicpuKernelType_();
     if ((kernelType != KERNEL_TYPE_FWK) &&
         (kernelType != KERNEL_TYPE_AICPU) &&
         (kernelType != KERNEL_TYPE_AICPU_CUSTOM) &&
@@ -412,15 +413,13 @@ rtError_t ApiImplDavid::EventCreate(Event ** const evt, const uint64_t flag)
 
     *evt = new (std::nothrow) DavidEvent(dev, flag, curCtx);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *evt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
-
-    if (flag == RT_EVENT_DEFAULT) { // default flag not alloc id in create.
-        return RT_ERROR_NONE;
+    if (flag != RT_EVENT_DEFAULT) {
+        const rtError_t error = (*evt)->GenEventId();
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*evt);,
+            "Gen event id failed, device_id=%u, tsId=%u, retCode=%#x",
+            dev->Id_(), dev->DevGetTsId(), static_cast<uint32_t>(error));
     }
-
-    const rtError_t error = (*evt)->GenEventId();
-    COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*evt);,
-        "Gen event id failed, device_id=%u, tsId=%u, retCode=%#x",
-        dev->Id_(), dev->DevGetTsId(), static_cast<uint32_t>(error));
+    InitEmbeddedInnerHandle<Event>(*evt);
     return RT_ERROR_NONE;
 }
 
@@ -441,6 +440,8 @@ rtError_t ApiImplDavid::EventCreateEx(Event ** const evt, const uint64_t flag)
         *evt = new (std::nothrow) DavidEvent(dev, flag, curCtx, true);
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *evt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
     }
+
+    InitEmbeddedInnerHandle<Event>(*evt);
     return RT_ERROR_NONE;
 }
 
@@ -528,7 +529,7 @@ rtError_t ApiImplDavid::EventReset(Event * const evt, Stream * const stm)
         }
     } else {
         if ((curStm != curCtx->DefaultStream_()) && (evt->ToBeCaptured(curStm))) {
-            RT_LOG(RT_LOG_WARNING,  "Not support call rtEventCreate or rtEventCreateWithFlag without external flag");
+            RT_LOG(RT_LOG_WARNING, "Not support call rtEventCreate or rtEventCreateWithFlag without external flag");
             return RT_ERROR_FEATURE_NOT_SUPPORT;
         }
     }
@@ -599,7 +600,7 @@ rtError_t ApiImplDavid::StreamWaitEvent(Stream * const stm, Event * const evt, c
     } else {
         if (curStm->IsCapturing()) { 
             if ((!(evt->IsNewMode())) && (evt->GetEventFlag() != RT_EVENT_EXTERNAL)) { 
-                RT_LOG(RT_LOG_WARNING,  "Event created via the API rtEventCreate and rtEventCreateWithFlag are not"
+                RT_LOG(RT_LOG_WARNING, "Event created via the API rtEventCreate and rtEventCreateWithFlag are not"
                 " supported, except for the RT_EVENT_EXTERNAL type, mode=%d, flag=%" PRIu64 "", evt->IsNewMode(),
                  evt->GetEventFlag());
                 return RT_ERROR_FEATURE_NOT_SUPPORT;
@@ -609,7 +610,7 @@ rtError_t ApiImplDavid::StreamWaitEvent(Stream * const stm, Event * const evt, c
                 // 2.Be a capture stream
                 // 3.Event was created using the rtCreateEventExWithFlag interface
                 // 4. A record was added the single-operator stream
-                RT_LOG(RT_LOG_ERROR,  "The record corresponding to the event not be captured, mode=%d",
+                RT_LOG(RT_LOG_ERROR, "The record corresponding to the event not be captured, mode=%d",
                     evt->IsNewMode());
                 return RT_ERROR_STREAM_CAPTURE_ISOLATION;
             }
@@ -1798,7 +1799,7 @@ static void AicoreErrorProc(const Device * const dev, rtErrorInfo * const errorI
         errorInfo->tryRepair = 1U;
     } else {
         errorInfo->tryRepair = 0U;
-        RT_LOG(RT_LOG_INFO, "Aicore recover cnt is not zero or other fault event exist, recoverCnt=%u.", recoverCnt);
+        RT_LOG(RT_LOG_INFO, "Aicore recover cnt is not zero or other fault event exists, recoverCnt=%u.", recoverCnt);
     }
 
     return;

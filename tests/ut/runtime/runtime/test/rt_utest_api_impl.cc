@@ -210,17 +210,17 @@ TEST_F(ApiImplTest, notify_record_ctx_null)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamCreate(&stream, 0);
-    stream_ = (Stream *)stream;
+    stream_ = rt_ut::UnwrapOrNull<Stream>(stream);
 
     MOCKER_CPP(&ApiImpl::CurrentContext).stubs().will(returnValue((Context *)NULL));
 
-    error = apiImpl.NotifyRecord((Notify *)notify, stream_);
+    error = apiImpl.NotifyRecord(rt_ut::UnwrapOrNull<Notify>(notify), stream_);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = apiImpl.NotifyWait((Notify *)notify, stream_);
+    error = apiImpl.NotifyWait(rt_ut::UnwrapOrNull<Notify>(notify), stream_);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = apiImpl.NotifyDestroy((Notify *)notify);
+    error = apiImpl.NotifyDestroy(rt_ut::UnwrapOrNull<Notify>(notify));
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 #endif
@@ -411,7 +411,7 @@ TEST_F(ApiImplTest, CPU_KERNEL_LAUNCH_DUMP)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream0 = (Stream *)stream;
+    Stream *stream0 = rt_ut::UnwrapOrNull<Stream>(stream);
     Context *context0 = (Context *)stream0->Context_();
     stream0->SetContext((Context *)NULL);
 
@@ -1317,10 +1317,11 @@ TEST_F(ApiImplTest, rts_api_impl_test1)
     error = api.LaunchDvppTask(nullptr, 0, stream, nullptr);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel * k1 = new Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    k1->SetStub_(&fun1);
     k1->userParaNum_ = 2;
     k1->systemParaNum_ = 2;
     k1->isSupportOverFlow_ = true;
@@ -1349,10 +1350,11 @@ TEST_F(ApiImplTest, rts_api_impl_test2)
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     ApiImpl impl;
     ApiDecorator api(&impl);
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel * k1 = new Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    k1->SetStub_(&fun1);
     k1->userParaNum_ = 2;
     k1->systemParaNum_ = 2;
     k1->isSupportOverFlow_ = true;
@@ -1404,10 +1406,11 @@ TEST_F(ApiImplTest, rts_api_impl_test3)
     ApiImpl impl;
     Profiler profiler(nullptr);
     ApiProfileDecorator api(&impl, &profiler);
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel * k1 = new Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    k1->SetStub_(&fun1);
     k1->userParaNum_ = 2;
     k1->systemParaNum_ = 2;
     k1->isSupportOverFlow_ = true;
@@ -1481,10 +1484,11 @@ TEST_F(ApiImplTest, rts_api_impl_test4)
     error = api.LaunchDvppTask(nullptr, 0, stream, nullptr);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel * k1 = new Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    k1->SetStub_(&fun1);
     k1->userParaNum_ = 2;
     k1->systemParaNum_ = 2;
     k1->isSupportOverFlow_ = true;
@@ -1513,10 +1517,11 @@ TEST_F(ApiImplTest, rts_api_impl_KernelArgsInitByUserMem)
     ApiImpl impl;
     Profiler profiler(nullptr);
     ApiProfileDecorator api(&impl, &profiler);
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel * k1 = new Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    k1->SetStub_(&fun1);
     k1->userParaNum_ = 2;
     k1->systemParaNum_ = 2;
     k1->isSupportOverFlow_ = true;
