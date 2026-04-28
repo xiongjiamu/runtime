@@ -969,7 +969,7 @@ rtError_t CaptureModel::RestoreForSoftwareSq(Device * const dev)
 
 rtError_t CaptureModel::BindJetty(int32_t streamId, JettyType type)
 {
-    StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureContext(streamId, type);
+    StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureJettyContext(streamId, type);
     if (context == nullptr || context->validWqeCount == 0) {
         return RT_ERROR_NONE;
     }
@@ -1045,7 +1045,7 @@ rtError_t CaptureModel::RecycleJettys(uint32_t &h2dCount, uint32_t &d2dCount)
 
     for (Stream *stm : StreamList_()) {
         int32_t streamId = static_cast<int32_t>(stm->Id_());
-        StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureContext(streamId);
+        StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureJettyContext(streamId);
         if (context == nullptr) {
             continue;
         }
@@ -1075,7 +1075,7 @@ rtError_t CaptureModel::ReleaseJettysForStreams()
 
     for (Stream *stm : StreamList_()) {
         int32_t streamId = static_cast<int32_t>(stm->Id_());
-        StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureContext(streamId);
+        StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureJettyContext(streamId);
         if (context == nullptr) {
             continue;
         }
@@ -1113,7 +1113,7 @@ rtError_t CaptureModel::ReleaseJettysForStreams()
             context->ReleaseBuffers(driver);
         }
 
-        JettyManager::Instance().DestroyCaptureContext(streamId);
+        JettyManager::Instance().DestroyCaptureJettyContext(streamId);
     }
 
     RT_LOG(RT_LOG_INFO, "ReleaseJettysForStreams completed, model_id=%u.", Id_());

@@ -77,7 +77,7 @@ rtError_t StreamCaptureJettyHandler::GetDriverAndDeviceId(Stream *stream, Driver
     return RT_ERROR_NONE;
 }
 
-rtError_t StreamCaptureJettyHandler::GetOrCreateCaptureContext(
+rtError_t StreamCaptureJettyHandler::GetOrCreateCaptureJettyContext(
     Stream *stream,
     JettyType jettyType,
     uint32_t modelId,
@@ -88,9 +88,9 @@ rtError_t StreamCaptureJettyHandler::GetOrCreateCaptureContext(
     }
 
     int32_t streamId = static_cast<int32_t>(stream->Id_());
-    context = JettyManager::Instance().GetOrCreateCaptureContext(streamId, jettyType);
+    context = JettyManager::Instance().GetOrCreateCaptureJettyContext(streamId, jettyType);
     if (context == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "GetOrCreateCaptureContext failed, stream_id=%u", streamId);
+        RT_LOG(RT_LOG_ERROR, "GetOrCreateCaptureJettyContext failed, stream_id=%u", streamId);
         return RT_ERROR_MEMORY_ALLOCATION;
     }
 
@@ -231,18 +231,11 @@ rtError_t StreamCaptureJettyHandler::HandleCaptureBegin(
     }
 
     StreamCaptureJettyContext *context = nullptr;
-    rtError_t error = GetOrCreateCaptureContext(stream, jettyType, modelId, context);
+    // when jettyContext create, reserve jetty
+    rtError_t error = GetOrCreateCaptureJettyContext(stream, jettyType, modelId, context);
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "GetOrCreateCaptureContext failed, stream_id=%u, ret=%d",
+        RT_LOG(RT_LOG_ERROR, "GetOrCreateCaptureJettyContext failed, stream_id=%u, ret=%d",
             stream->Id_(), error);
-        return error;
-    }
-
-    JettyInfo jettyInfo;
-    error = JettyManager::Instance().ReserveJettyForStream(jettyType, jettyInfo);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "ReserveJettyForStream failed, stream_id=%u, type=%d, ret=%d",
-            stream->Id_(), static_cast<int32_t>(jettyType), error);
         return error;
     }
 
@@ -255,10 +248,8 @@ rtError_t StreamCaptureJettyHandler::HandleCaptureBegin(
         return error;
     }
 
-    RT_LOG(RT_LOG_INFO, "HandleCaptureBegin success, stream_id=%u, model_id=%u, jettyType=%d, jettyHandle=%lu, "
-        "validWqeCount=%u, requiredDepth=%u",
-        stream->Id_(), modelId, static_cast<int32_t>(jettyType), jettyInfo.handle,
-        context->validWqeCount, context->requiredDepth);
+    RT_LOG(RT_LOG_INFO, "HandleCaptureBegin success, stream_id=%u, model_id=%u, jettyType=%d, validWqeCount=%u, requiredDepth=%u",
+        stream->Id_(), modelId, static_cast<int32_t>(jettyType), context->validWqeCount, context->requiredDepth);
 
     return RT_ERROR_NONE;
 }
@@ -338,7 +329,7 @@ rtError_t StreamCaptureJettyHandler::HandleCaptureEnd(Stream *stream, uint32_t m
     }
 
     int32_t streamId = static_cast<int32_t>(stream->Id_());
-    StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureContext(streamId, jettyType);
+    StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureJettyContext(streamId, jettyType);
     if (context == nullptr) {
         RT_LOG(RT_LOG_INFO, "No capture context for stream_id=%u, jettyType=%d", streamId, static_cast<int32_t>(jettyType));
         return RT_ERROR_NONE;

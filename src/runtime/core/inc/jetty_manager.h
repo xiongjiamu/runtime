@@ -41,7 +41,7 @@ public:
      * @param jettyInfo 输出参数，返回预留的 Jetty 信息
      * @return rtError_t 错误码
      */
-    rtError_t ReserveJettyForStream(JettyType type, JettyInfo &jettyInfo);
+    rtError_t ReserveJetty(JettyType type, JettyInfo &jettyInfo);
 
     /**
      * @brief 绑定 Jetty 到流（Graph Reply 阶段使用）
@@ -96,7 +96,7 @@ public:
      * @param type Jetty 类型
      * @return StreamCaptureJettyContext* 上下文指针
      */
-    StreamCaptureJettyContext *GetOrCreateCaptureContext(int32_t streamId, JettyType type);
+    StreamCaptureJettyContext *GetOrCreateCaptureJettyContext(int32_t streamId, JettyType type);
 
     /**
      * @brief 获取流的 Capture Jetty 上下文（只读，不创建）
@@ -104,14 +104,14 @@ public:
      * @param type Jetty 类型
      * @return StreamCaptureJettyContext* 上下文指针，不存在返回 nullptr
      */
-    StreamCaptureJettyContext *GetCaptureContext(int32_t streamId, JettyType type) const;
+    StreamCaptureJettyContext *GetCaptureJettyContext(int32_t streamId, JettyType type) const;
 
     /**
      * @brief 销毁流的 Capture Jetty 上下文
      * @param streamId 流 ID
      * @param type Jetty 类型
      */
-    void DestroyCaptureContext(int32_t streamId, JettyType type);
+    void DestroyCaptureJettyContext(int32_t streamId, JettyType type);
 
     /**
      * @brief 清空所有 Jetty

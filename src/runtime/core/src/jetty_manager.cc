@@ -31,7 +31,7 @@ rtError_t JettyManager::Init(uint32_t deviceId)
     return RT_ERROR_NONE;
 }
 
-rtError_t JettyManager::ReserveJettyForStream(JettyType type, JettyInfo &jettyInfo)
+rtError_t JettyManager::ReserveJetty(JettyType type, JettyInfo &jettyInfo)
 {
     std::lock_guard<std::mutex> lock(managerLock_);
 
@@ -98,7 +98,7 @@ rtError_t JettyManager::BindJettyForStream(int32_t streamId, JettyType type, uin
     } else {
         d2dJettyMap_[streamId] = jettyInfo;
     }
-    StreamCaptureJettyContext *ctx = GetOrCreateCaptureContext(streamId, type);
+    StreamCaptureJettyContext *ctx = GetOrCreateCaptureJettyContext(streamId, type);
     ctx->jettyHandle = jettyInfo.handle;
     RT_LOG(RT_LOG_INFO, "Bind jetty for stream success, stream_id=%u, type=%d, jetty_id=%u.",
         streamId, static_cast<int32_t>(type), jettyInfo.jettyId);
@@ -139,7 +139,7 @@ rtError_t JettyManager::UnbindJettyForStream(int32_t streamId, JettyType type, b
         d2dJettyMap_.erase(streamId);
     }
 
-    StreamCaptureJettyContext *ctx = GetCaptureContext(streamId, type);
+    StreamCaptureJettyContext *ctx = GetCaptureJettyContext(streamId, type);
     if (ctx != nullptr) {
         ctx->jettyHandle = 0;
     }
@@ -217,7 +217,7 @@ void JettyManager::ReleaseAllJettysForStream(int32_t streamId)
     (void)ReleaseJettyForStream(streamId, JettyType::JETTY_TYPE_D2D);
 }
 
-StreamCaptureJettyContext *JettyManager::GetOrCreateCaptureContext(int32_t streamId, JettyType type)
+StreamCaptureJettyContext *JettyManager::GetOrCreateCaptureJettyContext(int32_t streamId, JettyType type)
 {
     std::lock_guard<std::mutex> lock(managerLock_);
 
@@ -231,10 +231,18 @@ StreamCaptureJettyContext *JettyManager::GetOrCreateCaptureContext(int32_t strea
     context->jettyType = type;
     StreamCaptureJettyContext *ctxPtr = context.get();
     streamCaptureContexts_[key] = std::move(context);
+
+    JettyInfo jettyInfo;
+    error = ReserveJetty(type, jettyInfo);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "ReserveJetty failed, stream_id=%u, type=%d, ret=%d",
+            stream->Id_(), static_cast<int32_t>(jettyType), error);
+        return nullptr;
+    }
     return ctxPtr;
 }
 
-StreamCaptureJettyContext *JettyManager::GetCaptureContext(int32_t streamId, JettyType type) const
+StreamCaptureJettyContext *JettyManager::GetCaptureJettyContext(int32_t streamId, JettyType type) const
 {
     std::lock_guard<std::mutex> lock(const_cast<std::mutex &>(managerLock_));
 
@@ -246,7 +254,7 @@ StreamCaptureJettyContext *JettyManager::GetCaptureContext(int32_t streamId, Jet
     return nullptr;
 }
 
-void JettyManager::DestroyCaptureContext(int32_t streamId, JettyType type)
+void JettyManager::DestroyCaptureJettyContext(int32_t streamId, JettyType type)
 {
     std::lock_guard<std::mutex> lock(managerLock_);
 
