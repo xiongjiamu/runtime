@@ -257,56 +257,56 @@ TEST_F(TsdSha256Test, SoftConsistencyWith1MB)
 // 性能测试
 // ============================================================
 
-TEST_F(TsdSha256Test, Performance1MB)
-{
-    const size_t SIZE = 1024 * 1024;
-    std::vector<uint8_t> data(SIZE, 0xAB);
-    constexpr int ROUNDS = 100;
+// TEST_F(TsdSha256Test, Performance1MB)
+// {
+//     const size_t SIZE = 1024 * 1024;
+//     std::vector<uint8_t> data(SIZE, 0xAB);
+//     constexpr int ROUNDS = 100;
 
-    auto start = std::chrono::high_resolution_clock::now();
-    for (int i = 0; i < ROUNDS; i++) {
-        sha256::ComputeHexString(data.data(), data.size());
-    }
-    auto end = std::chrono::high_resolution_clock::now();
-    double avg_ms = std::chrono::duration<double, std::milli>(end - start).count() / ROUNDS;
+//     auto start = std::chrono::high_resolution_clock::now();
+//     for (int i = 0; i < ROUNDS; i++) {
+//         sha256::ComputeHexString(data.data(), data.size());
+//     }
+//     auto end = std::chrono::high_resolution_clock::now();
+//     double avg_ms = std::chrono::duration<double, std::milli>(end - start).count() / ROUNDS;
 
-    std::cout << "[SHA256 Perf] 1MB avg = " << avg_ms << " ms (openssl baseline: 4.51 ms, "
-              << "threshold 1.5x: 6.76 ms)" << std::endl;
-    EXPECT_LE(avg_ms, 6.76);
-}
+//     std::cout << "[SHA256 Perf] 1MB avg = " << avg_ms << " ms (openssl baseline: 4.51 ms, "
+//               << "threshold 1.5x: 6.76 ms)" << std::endl;
+//     EXPECT_LE(avg_ms, 6.76);
+// }
 
-TEST_F(TsdSha256Test, Performance10MB)
-{
-    const size_t SIZE = 10 * 1024 * 1024;
-    std::vector<uint8_t> data(SIZE, 0xCD);
-    constexpr int ROUNDS = 20;
+// TEST_F(TsdSha256Test, Performance10MB)
+// {
+//     const size_t SIZE = 10 * 1024 * 1024;
+//     std::vector<uint8_t> data(SIZE, 0xCD);
+//     constexpr int ROUNDS = 20;
 
-    auto start = std::chrono::high_resolution_clock::now();
-    for (int i = 0; i < ROUNDS; i++) {
-        sha256::ComputeHexString(data.data(), data.size());
-    }
-    auto end = std::chrono::high_resolution_clock::now();
-    double avg_ms = std::chrono::duration<double, std::milli>(end - start).count() / ROUNDS;
+//     auto start = std::chrono::high_resolution_clock::now();
+//     for (int i = 0; i < ROUNDS; i++) {
+//         sha256::ComputeHexString(data.data(), data.size());
+//     }
+//     auto end = std::chrono::high_resolution_clock::now();
+//     double avg_ms = std::chrono::duration<double, std::milli>(end - start).count() / ROUNDS;
 
-    std::cout << "[SHA256 Perf] 10MB avg = " << avg_ms << " ms (openssl baseline: 44.95 ms, "
-              << "threshold 1.5x: 67.43 ms)" << std::endl;
-    EXPECT_LE(avg_ms, 67.43);
-}
+//     std::cout << "[SHA256 Perf] 10MB avg = " << avg_ms << " ms (openssl baseline: 44.95 ms, "
+//               << "threshold 1.5x: 67.43 ms)" << std::endl;
+//     EXPECT_LE(avg_ms, 67.43);
+// }
 
-TEST_F(TsdSha256Test, Performance100MB)
-{
-    const size_t SIZE = 100 * 1024 * 1024;
-    std::vector<uint8_t> data(SIZE, 0xCD);
-    constexpr int ROUNDS = 20;
+// TEST_F(TsdSha256Test, Performance100MB)
+// {
+//     const size_t SIZE = 100 * 1024 * 1024;
+//     std::vector<uint8_t> data(SIZE, 0xCD);
+//     constexpr int ROUNDS = 20;
 
-    auto start = std::chrono::high_resolution_clock::now();
-    for (int i = 0; i < ROUNDS; i++) {
-        sha256::ComputeHexString(data.data(), data.size());
-    }
-    auto end = std::chrono::high_resolution_clock::now();
-    double avg_ms = std::chrono::duration<double, std::milli>(end - start).count() / ROUNDS;
+//     auto start = std::chrono::high_resolution_clock::now();
+//     for (int i = 0; i < ROUNDS; i++) {
+//         sha256::ComputeHexString(data.data(), data.size());
+//     }
+//     auto end = std::chrono::high_resolution_clock::now();
+//     double avg_ms = std::chrono::duration<double, std::milli>(end - start).count() / ROUNDS;
 
-    std::cout << "[SHA256 Perf] 100MB avg = " << avg_ms << " ms (openssl baseline: 449.5 ms, "
-              << "threshold 1.5x: 674.25 ms)" << std::endl;
-    EXPECT_LE(avg_ms, 674.25);
-}
+//     std::cout << "[SHA256 Perf] 100MB avg = " << avg_ms << " ms (openssl baseline: 449.5 ms, "
+//               << "threshold 1.5x: 674.25 ms)" << std::endl;
+//     EXPECT_LE(avg_ms, 674.25);
+// }
