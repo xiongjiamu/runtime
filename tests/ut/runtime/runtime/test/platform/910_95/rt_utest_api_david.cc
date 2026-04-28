@@ -73,6 +73,7 @@
 #include "dvpp_c.hpp"
 #include "stars_david.hpp"
 #include "stream_david.hpp"
+#include "stream_factory.hpp"
 #include "../../data/elf.h"
 #undef protected
 #undef private
@@ -10379,5 +10380,289 @@ TEST_F(ApiDavidTest, GetLaunchConfigInfo_GroupDimExceed)
     LaunchTaskCfgInfo_t launchTaskCfg = {};
 
     rtError_t error = GetLaunchConfigInfo(&config, &launchTaskCfg);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+}
+
+// ===== UT for stream_c.cc uncovered lines =====
+
+// UT for stream_c.cc line 213: StreamDatadumpInfoLoad CheckTaskCanSend fail
+TEST_F(ApiDavidTest, StreamDatadumpInfoLoad_CheckTaskFail)
+{
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    uint8_t dumpInfo[16] = {};
+    rtError_t error = StreamDatadumpInfoLoad(dumpInfo, sizeof(dumpInfo), stream_);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+// UT for stream_c.cc line 230: StreamDatadumpInfoLoad Synchronize timeout
+TEST_F(ApiDavidTest, StreamDatadumpInfoLoad_SyncTimeout)
+{
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(stream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT));
+
+    uint8_t dumpInfo[16] = {};
+    rtError_t error = StreamDatadumpInfoLoad(dumpInfo, sizeof(dumpInfo), stream_);
+    EXPECT_EQ(error, RT_ERROR_STREAM_SYNC_TIMEOUT);
+
+    stream_->SetSqBaseAddr(oldSqAddr);
+    free(sqe);
+}
+
+// UT for stream_c.cc line 232: StreamDatadumpInfoLoad Synchronize other error
+TEST_F(ApiDavidTest, StreamDatadumpInfoLoad_SyncOtherError)
+{
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(stream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_DRV_ERR));
+
+    uint8_t dumpInfo[16] = {};
+    rtError_t error = StreamDatadumpInfoLoad(dumpInfo, sizeof(dumpInfo), stream_);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    stream_->SetSqBaseAddr(oldSqAddr);
+    free(sqe);
+}
+
+// UT for stream_c.cc line 385: StreamGetSatStatus AlignedMalloc fail
+TEST_F(ApiDavidTest, StreamGetSatStatus_AlignedMallocFail)
+{
+    MOCKER(AlignedMalloc).stubs().will(returnValue(static_cast<void *>(nullptr)));
+
+    rtError_t error = StreamGetSatStatus(sizeof(uint64_t), stream_);
+    EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
+}
+
+// UT for stream_c.cc line 421: SyncGetDeviceMsg CreateStream returns null
+TEST_F(ApiDavidTest, SyncGetDeviceMsg_CreateStreamNull)
+{
+    MOCKER_CPP((&StreamFactory::CreateStream)).stubs().will(returnValue(static_cast<Stream *>(nullptr)));
+
+    uint32_t val = 0;
+    rtError_t error = SyncGetDeviceMsg(device_, &val, sizeof(uint32_t), RT_GET_DEV_ERROR_MSG);
+    EXPECT_EQ(error, RT_ERROR_STREAM_NEW);
+}
+
+// UT for stream_c.cc line 446: SyncGetDeviceMsg DavidSendTask fail
+TEST_F(ApiDavidTest, SyncGetDeviceMsg_DavidSendTaskFail)
+{
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(GetDevMsgTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+    MOCKER(TaskUnInitProc).stubs();
+    MOCKER(TaskRollBack).stubs();
+
+    uint32_t val = 0;
+    rtError_t error = SyncGetDeviceMsg(device_, &val, sizeof(uint32_t), RT_GET_DEV_ERROR_MSG);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+// UT for stream_c.cc line 462: SetOverflowSwitchOnStream CheckTaskCanSend fail
+TEST_F(ApiDavidTest, SetOverflowSwitchOnStream_CheckTaskFail)
+{
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    rtError_t error = SetOverflowSwitchOnStream(stream_, 1U);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+// UT for stream_c.cc line 468: SetOverflowSwitchOnStream AllocTaskInfoForCapture fail
+TEST_F(ApiDavidTest, SetOverflowSwitchOnStream_AllocTaskInfoForCaptureFail)
+{
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfoForCapture).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+
+    rtError_t error = SetOverflowSwitchOnStream(stream_, 1U);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+// UT for stream_c.cc line 483: SetOverflowSwitchOnStream SubmitTaskPostProc fail
+TEST_F(ApiDavidTest, SetOverflowSwitchOnStream_SubmitTaskPostProcFail)
+{
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
+
+    TaskInfo tmpTask = {};
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfoForCapture).stubs().with(outBoundP(&tmpTask), mockcpp::any(),
+        mockcpp::any(), mockcpp::any()).will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(SubmitTaskPostProc).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    rtError_t error = SetOverflowSwitchOnStream(stream_, 1U);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    stream_->SetSqBaseAddr(oldSqAddr);
+    free(sqe);
+}
+
+// UT for stream_c.cc line 508: SetTagOnStream AllocTaskInfo fail
+TEST_F(ApiDavidTest, SetTagOnStream_AllocTaskInfoFail)
+{
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+
+    rtError_t error = SetTagOnStream(stream_, 1U);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+// UT for stream_c.cc line 523: SetTagOnStream SubmitTaskPostProc fail
+TEST_F(ApiDavidTest, SetTagOnStream_SubmitTaskPostProcFail)
+{
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
+
+    TaskInfo tmpTask = {};
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().with(outBoundP(&tmpTask), mockcpp::any(),
+        mockcpp::any()).will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(SubmitTaskPostProc).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    rtError_t error = SetTagOnStream(stream_, 1U);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    stream_->SetSqBaseAddr(oldSqAddr);
+    free(sqe);
+}
+
+// UT for stream_c.cc line 597: StreamNopTask CheckTaskCanSend fail
+TEST_F(ApiDavidTest, StreamNopTask_CheckTaskFail)
+{
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    rtError_t error = StreamNopTask(stream_);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+// UT for stream_c.cc line 602: StreamNopTask AllocTaskInfoForCapture fail
+TEST_F(ApiDavidTest, StreamNopTask_AllocTaskInfoForCaptureFail)
+{
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfoForCapture).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+
+    rtError_t error = StreamNopTask(stream_);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+// UT for stream_c.cc line 617: StreamNopTask SubmitTaskPostProc fail
+TEST_F(ApiDavidTest, StreamNopTask_SubmitTaskPostProcFail)
+{
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
+
+    TaskInfo tmpTask = {};
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfoForCapture).stubs().with(outBoundP(&tmpTask), mockcpp::any(),
+        mockcpp::any(), mockcpp::any()).will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(SubmitTaskPostProc).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    rtError_t error = StreamNopTask(stream_);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    stream_->SetSqBaseAddr(oldSqAddr);
+    free(sqe);
+}
+
+// UT for stream_c.cc line 635: StreamAicpuInfoLoad CheckTaskCanSend fail
+TEST_F(ApiDavidTest, StreamAicpuInfoLoad_CheckTaskFail)
+{
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    uint8_t aicpuInfo[16] = {};
+    rtError_t error = StreamAicpuInfoLoad(stream_, aicpuInfo, sizeof(aicpuInfo));
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+// UT for stream_c.cc line 640: StreamAicpuInfoLoad AllocTaskInfo fail
+TEST_F(ApiDavidTest, StreamAicpuInfoLoad_AllocTaskInfoFail)
+{
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+
+    uint8_t aicpuInfo[16] = {};
+    rtError_t error = StreamAicpuInfoLoad(stream_, aicpuInfo, sizeof(aicpuInfo));
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+// UT for stream_c.cc line 654: StreamAicpuInfoLoad Synchronize timeout
+TEST_F(ApiDavidTest, StreamAicpuInfoLoad_SyncTimeout)
+{
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(stream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT));
+
+    uint8_t aicpuInfo[16] = {};
+    rtError_t error = StreamAicpuInfoLoad(stream_, aicpuInfo, sizeof(aicpuInfo));
+    EXPECT_EQ(error, RT_ERROR_STREAM_SYNC_TIMEOUT);
+
+    stream_->SetSqBaseAddr(oldSqAddr);
+    free(sqe);
+}
+
+// UT for stream_c.cc line 656: StreamAicpuInfoLoad Synchronize other error
+TEST_F(ApiDavidTest, StreamAicpuInfoLoad_SyncOtherError)
+{
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(stream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_DRV_ERR));
+
+    uint8_t aicpuInfo[16] = {};
+    rtError_t error = StreamAicpuInfoLoad(stream_, aicpuInfo, sizeof(aicpuInfo));
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    stream_->SetSqBaseAddr(oldSqAddr);
+    free(sqe);
+}
+
+// UT for stream_c.cc line 879: StreamWriteValuePtr invalid size (>= WRITE_VALUE_SIZE_TYPE_BUFF)
+TEST_F(ApiDavidTest, StreamWriteValuePtr_InvalidSize)
+{
+    rtWriteValueInfo_t writeValueInfo = {};
+    writeValueInfo.size = WRITE_VALUE_SIZE_TYPE_BUFF; // 7, exceeds valid range [1, 7)
+    writeValueInfo.addr = 0x1000;
+    uint8_t value = 0;
+    writeValueInfo.value = &value;
+
+    rtError_t error = StreamWriteValuePtr(&writeValueInfo, stream_, nullptr);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+}
+
+// UT for stream_c.cc line 886: StreamWriteValuePtr unaligned address
+TEST_F(ApiDavidTest, StreamWriteValuePtr_UnalignedAddr)
+{
+    rtWriteValueInfo_t writeValueInfo = {};
+    writeValueInfo.size = WRITE_VALUE_SIZE_TYPE_64BIT; // 4, 64-bit write
+    writeValueInfo.addr = 0x1; // Not 8-byte aligned, triggers alignment check
+    uint8_t value = 0;
+    writeValueInfo.value = &value;
+
+    rtError_t error = StreamWriteValuePtr(&writeValueInfo, stream_, nullptr);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }
