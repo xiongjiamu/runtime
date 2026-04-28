@@ -413,19 +413,6 @@ typedef enum {
     RT_FUNCTION_ATTR_MAX,
 } rtFuncAttribute;
 
-typedef struct rtParamInfo {
-    uint32_t index;
-    uint32_t ordinal;
-    uint32_t offset;
-    uint32_t size;
-    uint16_t align;
-    uint16_t paramType;
-    uint32_t spaceIndex;
-    uint32_t spaceType;
-    uint32_t space;
-    uint32_t resv;
-} rtParamInfo_t;
-
 typedef enum {
     RT_KERNEL_ATTR_TYPE_AICORE = 0,
     RT_KERNEL_ATTR_TYPE_CUBE = 1,
@@ -834,7 +821,7 @@ RTS_API rtError_t rtAicpuKernelLaunchExWithArgs(const uint32_t kernelType, const
 
 /**
  * @ingroup rt_kernel
- * @brief L1 fusion dump addr transfered to device
+ * @brief L1 fusion dump addr transferred to device
  * @param [in] mdl    handle info
  * @param [in] addr     ddr address of L1 Fusion Dump
  * @param [in] dumpSize memory size
@@ -962,7 +949,7 @@ RTS_API rtError_t rtLaunch(const void *stubFunc);
 
 /**
  * @ingroup rt_kernel
- * @brief implicitly transfered data to device.
+ * @brief implicitly transferred data to device.
  *        lifecycle end after next kernel task finish
  * @param [in] ptr   host memory
  * @param [in] size   host memory size
