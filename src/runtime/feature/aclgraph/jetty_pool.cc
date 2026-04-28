@@ -140,8 +140,8 @@ rtError_t JettyPool::ReleaseJetty(uint64_t handle, JettyType type)
     for (auto it = pool.begin(); it != pool.end(); ++it) {
         if (it->handle == handle) {
             (void)driver->AsyncDmaJettyDestroy(deviceId_, it->handle);
-            RT_LOG(RT_LOG_INFO, "Release jetty success, device_id=%u, type=%d, stream_id=%d, jetty_id=%u.",
-                deviceId_, static_cast<int32_t>(type), streamId, it->jettyId);
+            RT_LOG(RT_LOG_INFO, "Release jetty success, device_id=%u, type=%d, jetty_id=%u.",
+                deviceId_, static_cast<int32_t>(type), it->jettyId);
             pool.erase(it);
             return RT_ERROR_NONE;
         }

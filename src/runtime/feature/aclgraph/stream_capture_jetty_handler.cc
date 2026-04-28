@@ -404,7 +404,7 @@ rtError_t StreamCaptureJettyHandler::UpdateUbdmaSqeWithJettyInfo(
         memcpyAsyncTaskInfo->ubDma.wqeLen = wqeCount;
         rtDavidSqe_t davidSqe[SQE_NUM_PER_DAVID_TASK_MAX];
         rtDavidSqe_t *sqeAddr = davidSqe;
-        const uint64_t sqBaseAddr = stm->GetSqBaseAddr();
+        const uint64_t sqBaseAddr = stream->GetSqBaseAddr();
         if (sqBaseAddr != 0U) {
             sqeAddr = RtValueToPtr<rtDavidSqe_t *>(sqBaseAddr + (taskInfo->pos << SHIFT_SIX_SIZE));
         }

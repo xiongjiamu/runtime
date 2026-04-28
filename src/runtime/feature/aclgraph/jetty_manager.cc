@@ -237,7 +237,7 @@ StreamCaptureJettyContext *JettyManager::GetOrCreateCaptureJettyContext(int32_t 
     rtError_t error = ReserveJetty(type, jettyInfo);
     
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, nullptr, "ReserveJetty failed, stream_id=%u, type=%d, ret=%d",
-        stream->Id_(), static_cast<int32_t>(jettyType), error);
+        streamId, static_cast<int32_t>(type), error);
     return ctxPtr;
 }
 
