@@ -1673,3 +1673,69 @@ set(RUNTIME_TARGET
 )
 add_custom_target(runtime_ut DEPENDS ${RUNTIME_TARGET})
 include_directories(${CANN_3RD_LIB_PATH}/mockcpp_src/include)
+
+###################################################################################################
+# ========== ErrMsg 真实实现验证测试目标 ==========
+# 此目标链接真实 ErrorManager，用于验证 ErrMsg 格式化输出
+###################################################################################################
+add_executable(runtime_utest_errmsg_real
+    # 真实实现源文件（与 runtime_utest 保持一致）
+    ${runtime_raw_device_adpt_common_list}
+    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
+    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
+    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
+    ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
+    ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
+    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
+    
+    # 真实 ErrorManager 实现（关键：替代 stub）
+    ${TOP_DIR}/src/dfx/error_manager/error_manager.cc
+    
+    # 只保留必要的 stub（排除 error_manager_stub.cc）
+    stub/hal_stub.cc
+    stub/atrace_stub.cc
+    stub/awatch_dog_stub.cc
+    stub/log_stub.cc
+    stub/prof_stub.cc
+    stub/platform_stub.cc
+    
+    # 测试文件
+    test/main.cc
+    test/rt_errmsg_real_test.cc
+)
+
+target_include_directories(runtime_utest_errmsg_real PRIVATE
+    ${TOP_DIR}/src/dfx/error_manager
+    ${TOP_DIR}/include/dfx
+    ${TOP_DIR}/include/dfx/base
+    ${TOP_DIR}/src/runtime/core/inc
+    ${TOP_DIR}/src/runtime/core/inc/common
+    ${TOP_DIR}/src/inc
+    ${CANN_3RD_LIB_PATH}/mockcpp_src/include
+)
+
+target_compile_definitions(runtime_utest_errmsg_real PUBLIC
+    TEMP_PERFORMANCE
+    TEMP_PERFORMANCE_NOT_OUTPUT
+)
+
+target_compile_options(runtime_utest_errmsg_real PRIVATE
+    -UCFG_DEV_PLATFORM_PC  # 取消定义，让 ErrMsg 调用真实 ErrorManager
+)
+
+target_link_libraries(runtime_utest_errmsg_real PRIVATE
+    $<BUILD_INTERFACE:runtime_utest_intf_pub>
+    -Wl,--whole-archive
+    runtimeut_src_static_lib
+    -Wl,--no-whole-archive
+    ${CANN_3RD_LIB_PATH}/mockcpp/lib/libmockcpp.a
+    pthread
+    dl
+)
+
+# 将新目标添加到依赖列表
+add_dependencies(runtime_ut_all runtime_utest_errmsg_real)

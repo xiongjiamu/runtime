@@ -32,6 +32,9 @@ int FormatErrorMessage(char *str_dst, size_t dst_max, const char *format, ...);
 #endif
 }
 
+// stub ErrorManager only when CFG_DEV_PLATFORM_PC is defined
+// otherwise, use real ErrorManager from error_manager.h
+#if defined(CFG_DEV_PLATFORM_PC)
 class ErrorManager {
 public:
    static ErrorManager &GetInstance();
@@ -43,4 +46,5 @@ public:
     std::string GetErrorMessage();
     const std::string &GetLogHeader();
 };
+#endif
 #endif
