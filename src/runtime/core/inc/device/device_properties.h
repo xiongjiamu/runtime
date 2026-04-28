@@ -334,6 +334,7 @@ struct DevProperties final {
     uint32_t maxTaskNumPerHugeStream;
     uint32_t rtsqReservedTaskNum;
     DeviceCvArchType cvArchType;
+    uint32_t ioDieNum;
 };
 }
 }
