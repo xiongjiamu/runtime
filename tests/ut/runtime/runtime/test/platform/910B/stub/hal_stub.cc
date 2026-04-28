@@ -166,6 +166,13 @@ drvError_t halSetDeviceInfoByBuff(uint32_t devId, int32_t moduleType,
     return DRV_ERROR_NONE;
 }
 
+drvError_t halRepairFault(uint32_t devid, halRepairFaultInfo *info)
+{
+    (void)devid;
+    (void)info;
+    return DRV_ERROR_NONE;
+}
+
 int64_t g_device_driver_version_stub = 1;
 int64_t g_device_driver_aicore_stub = 24;
 int64_t g_device_driver_vector_core_stub = 48;
@@ -1377,6 +1384,20 @@ drvError_t halResourceInfoQuery(uint32_t devId, uint32_t tsId, drvResourceType_t
 
 drvError_t halResAddrMap(unsigned int devId, struct res_addr_info *res_info, unsigned long *va, unsigned int *len) {
     return DRV_ERROR_NONE;
+}
+
+drvError_t halResMap(unsigned int devId, struct res_map_info *res_info, unsigned long *va, unsigned int *len) {
+    if (va != nullptr) {
+        *va = 0x1000;
+    }
+    if (len != nullptr) {
+        *len = 0x100;
+    }
+    return DRV_ERROR_NONE;
+}
+
+unsigned int halGetMaxResMapType(void) {
+    return 0x10;
 }
 
 int32_t checkProcessStatusFlag = 0;

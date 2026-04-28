@@ -543,41 +543,51 @@ static void ElfParseParamSummary(const uint8_t *buf, ElfKernelInfo *tlvInfo)
             RT_LOG(RT_LOG_ERROR, "Failed to allocate memory for paramInfos, paramCount=%u.", tlvInfo->paramCount);
             tlvInfo->paramCount = 0U;
             tlvInfo->hasParamInfo = false;
+            tlvInfo->paramInfoCache.clear();
+            return;
         }
+        for (const auto &cachedInfo : tlvInfo->paramInfoCache) {
+            if (cachedInfo.ordinal < tlvInfo->paramCount) {
+                tlvInfo->paramInfos[cachedInfo.ordinal] = cachedInfo;
+            }
+        }
+        tlvInfo->paramInfoCache.clear();
     }
     RT_LOG(RT_LOG_INFO, "paramCount=%u, paramTotalSize=%llu.", tlvInfo->paramCount, tlvInfo->paramTotalSize);
 }
 
 static void ElfParseParamInfo(const uint8_t *buf, ElfKernelInfo *tlvInfo)
 {
-    if (!tlvInfo->hasParamInfo) {
-        return;
-    }
     const ElfParamInfo *paramInfo = RtPtrToPtr<const ElfParamInfo *>(buf);
     uint32_t ordinal = static_cast<uint32_t>(GetByte(
         RtPtrToPtr<const uint8_t *>(&(paramInfo->info.ordinal)), sizeof(uint32_t)));
-    if ((tlvInfo->paramInfos == nullptr) || (ordinal >= tlvInfo->paramCount)) {
-        return;
-    }
-    tlvInfo->paramInfos[ordinal].index = static_cast<uint32_t>(GetByte(
+
+    rtParamInfo info;
+    info.index = static_cast<uint32_t>(GetByte(
         RtPtrToPtr<const uint8_t *>(&(paramInfo->info.index)), sizeof(uint32_t)));
-    tlvInfo->paramInfos[ordinal].ordinal = ordinal;
-    tlvInfo->paramInfos[ordinal].offset = static_cast<uint32_t>(GetByte(
+    info.ordinal = ordinal;
+    info.offset = static_cast<uint32_t>(GetByte(
         RtPtrToPtr<const uint8_t *>(&(paramInfo->info.offset)), sizeof(uint32_t)));
-    tlvInfo->paramInfos[ordinal].size = static_cast<uint32_t>(GetByte(
+    info.size = static_cast<uint32_t>(GetByte(
         RtPtrToPtr<const uint8_t *>(&(paramInfo->info.size)), sizeof(uint32_t)));
-    tlvInfo->paramInfos[ordinal].align = static_cast<uint16_t>(GetByte(
+    info.align = static_cast<uint16_t>(GetByte(
         RtPtrToPtr<const uint8_t *>(&(paramInfo->info.align)), sizeof(uint16_t)));
-    tlvInfo->paramInfos[ordinal].paramType = static_cast<uint16_t>(GetByte(
+    info.paramType = static_cast<uint16_t>(GetByte(
         RtPtrToPtr<const uint8_t *>(&(paramInfo->info.paramType)), sizeof(uint16_t)));
-    tlvInfo->paramInfos[ordinal].spaceIndex = static_cast<uint32_t>(GetByte(
+    info.spaceIndex = static_cast<uint32_t>(GetByte(
         RtPtrToPtr<const uint8_t *>(&(paramInfo->info.spaceIndex)), sizeof(uint32_t)));
-    tlvInfo->paramInfos[ordinal].spaceType = static_cast<uint32_t>(GetByte(
+    info.spaceType = static_cast<uint32_t>(GetByte(
         RtPtrToPtr<const uint8_t *>(&(paramInfo->info.spaceType)), sizeof(uint32_t)));
-    tlvInfo->paramInfos[ordinal].space = static_cast<uint32_t>(GetByte(
+    info.space = static_cast<uint32_t>(GetByte(
         RtPtrToPtr<const uint8_t *>(&(paramInfo->info.space)), sizeof(uint32_t)));
-    tlvInfo->paramInfos[ordinal].resv = static_cast<uint32_t>(GetByte(
+    info.resv = static_cast<uint32_t>(GetByte(
         RtPtrToPtr<const uint8_t *>(&(paramInfo->info.resv)), sizeof(uint32_t)));
+
+    if ((tlvInfo->paramInfos != nullptr) && (ordinal < tlvInfo->paramCount)) {
+        tlvInfo->paramInfos[ordinal] = info;
+    } else {
+        tlvInfo->paramInfoCache.push_back(info);
+    }
 }
 
 static rtError_t ElfParseTlvInfo(uint16_t tlvType, const uint8_t *buf, ElfKernelInfo *tlvInfo)
@@ -819,6 +829,7 @@ static void kernelInfoInit(rtElfData * const elfData, Elf_Internal_Shdr *section
     kernelInfo->paramCount = 0U;
     kernelInfo->paramTotalSize = 0ULL;
     kernelInfo->hasParamInfo = false;
+    kernelInfo->paramInfoCache.clear();
 }
 
 static void ParseKernelMetaData(rtElfData * const elfData, Elf_Internal_Shdr *section,
@@ -897,10 +908,8 @@ static void ParseKernelMetaData(rtElfData * const elfData, Elf_Internal_Shdr *se
 static void KernelInfoMapRelease(std::map<std::string, ElfKernelInfo *>& kernelInfoMap)
 {
     for (auto iter = kernelInfoMap.begin(); iter != kernelInfoMap.end(); ++iter) {
-        ElfKernelInfo * const kernelInfo = iter->second;
-        if (kernelInfo != nullptr) {
-            delete kernelInfo;
-        }
+        const ElfKernelInfo * const kernelInfo = iter->second;
+        delete kernelInfo;
     }
 }
 
@@ -1032,12 +1041,6 @@ rtError_t UpdateKernelsInfo(std::map<std::string, ElfKernelInfo *>& kernelInfoMa
         }
 
         RtKernelMetaInfo * const metaInfo = &(kernels[index].metaInfo);
-        if ((iter->second->funcType == KERNEL_FUNCTION_TYPE_INVALID) ||
-            (iter->second->funcType >= KERNEL_FUNCTION_TYPE_MAX)) {
-            RT_LOG(RT_LOG_ERROR, "kernel type and cross core sync info check failed, funcType=%u, crossCoreSync=%u.",
-                iter->second->funcType, iter->second->crossCoreSync);
-            return RT_ERROR_INVALID_VALUE;
-        }
         metaInfo->dfxAddr = iter->second->dfxAddr;
         metaInfo->dfxSize = iter->second->dfxSize;
         metaInfo->elfDataFlag = iter->second->elfDataFlag;

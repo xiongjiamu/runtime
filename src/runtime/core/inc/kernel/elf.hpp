@@ -12,6 +12,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <vector>
 #include "base.hpp"
 #include "rt_preload_task.h"
 
@@ -247,6 +248,7 @@ struct ElfKernelInfo {
     uint32_t paramCount;
     uint64_t paramTotalSize;
     bool hasParamInfo;
+    std::vector<rtParamInfo> paramInfoCache;
 };
 
 struct Elf_Internal_Ehdr {
