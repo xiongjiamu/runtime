@@ -71,6 +71,8 @@
 #include "cmo_task.h"
 #include "model_execute_task.h"
 #include "dvpp_c.hpp"
+#include "stars_david.hpp"
+#include "stream_david.hpp"
 #include "../../data/elf.h"
 #undef protected
 #undef private
@@ -10261,4 +10263,121 @@ TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_SubmitPostProcFail)
 
     stream_->SetSqBaseAddr(oldSqAddr);
     delete sqe;
+}
+
+// UT for stars_david.cc line 136: ConstructDavidDvppSqe memcpy_s fail
+TEST_F(ApiDavidTest, ConstructDavidDvppSqe_MemcpyFail)
+{
+    g_apiMockTaskInfo = {};
+    g_apiMockTaskInfo.type = TS_TASK_TYPE_MULTIPLE_TASK;
+    g_apiMockTaskInfo.stream = stream_;
+
+    // Set up DVPP task desc (type=0 means neither AICPU nor AICPU_BY_HANDLE, falls to else/DVPP)
+    rtTaskDesc_t taskDesc = {};
+    rtMultipleTaskInfo_t multiTaskInfo = {};
+    multiTaskInfo.taskNum = 1U;
+    multiTaskInfo.taskDesc = &taskDesc;
+
+    g_apiMockTaskInfo.u.davinciMultiTaskInfo.multipleTaskInfo = &multiTaskInfo;
+    g_apiMockTaskInfo.u.davinciMultiTaskInfo.sqeNum = 1U;
+    std::vector<void*> cmdListVec;
+    std::vector<void*> argHandleVec;
+    g_apiMockTaskInfo.u.davinciMultiTaskInfo.cmdListVec = &cmdListVec;
+    g_apiMockTaskInfo.u.davinciMultiTaskInfo.argHandleVec = &argHandleVec;
+
+    rtDavidSqe_t davidSqe = {};
+
+    // Mock memcpy_s to fail -> triggers line 136
+    MOCKER(memcpy_s).stubs().will(returnValue(1));
+
+    ToConstructDavidSqe(&g_apiMockTaskInfo, &davidSqe, 0ULL);
+
+    EXPECT_EQ(davidSqe.dvppSqe.header.type, RT_DAVID_SQE_TYPE_INVALID);
+}
+
+// UT for stars_david.cc line 188: CommonConstructDavidAICpuSqe LoadArgsInfo fail
+TEST_F(ApiDavidTest, ConstructDavidAICpuSqe_LoadArgsInfoFail)
+{
+    g_apiMockTaskInfo = {};
+    g_apiMockTaskInfo.type = TS_TASK_TYPE_MULTIPLE_TASK;
+    g_apiMockTaskInfo.stream = stream_;
+
+    // Set up AICPU task desc with null soName/kernelName (skip GetKernelInfoDevAddr)
+    rtTaskDesc_t taskDesc = {};
+    taskDesc.type = RT_MULTIPLE_TASK_TYPE_AICPU;
+    rtMultipleTaskInfo_t multiTaskInfo = {};
+    multiTaskInfo.taskNum = 1U;
+    multiTaskInfo.taskDesc = &taskDesc;
+
+    g_apiMockTaskInfo.u.davinciMultiTaskInfo.multipleTaskInfo = &multiTaskInfo;
+    g_apiMockTaskInfo.u.davinciMultiTaskInfo.sqeNum = 1U;
+    std::vector<void*> cmdListVec;
+    std::vector<void*> argHandleVec;
+    g_apiMockTaskInfo.u.davinciMultiTaskInfo.cmdListVec = &cmdListVec;
+    g_apiMockTaskInfo.u.davinciMultiTaskInfo.argHandleVec = &argHandleVec;
+
+    rtDavidSqe_t davidSqe = {};
+
+    // Mock LoadArgsInfo to return error -> triggers line 188
+    MOCKER_CPP(&DavidStream::LoadArgsInfo<rtArgsEx_t>).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+
+    ToConstructDavidSqe(&g_apiMockTaskInfo, &davidSqe, 0ULL);
+
+    EXPECT_EQ(davidSqe.aicpuSqe.header.type, RT_DAVID_SQE_TYPE_INVALID);
+}
+
+// UT for stars_david.cc line 399: ConstructDavidSqeForStarsCommonTask memcpy_s fail
+TEST_F(ApiDavidTest, ConstructDavidStarsCommonSqe_MemcpyFail)
+{
+    g_apiMockTaskInfo = {};
+    g_apiMockTaskInfo.type = TS_TASK_TYPE_STARS_COMMON;
+    g_apiMockTaskInfo.stream = stream_;
+    g_apiMockTaskInfo.sqeNum = 1U;
+
+    rtDavidSqe_t davidSqe = {};
+
+    // Mock memcpy_s to fail -> triggers line 399
+    MOCKER(memcpy_s).stubs().will(returnValue(1));
+
+    ToConstructDavidSqe(&g_apiMockTaskInfo, &davidSqe, 0ULL);
+
+    EXPECT_EQ(davidSqe.commonSqe.sqeHeader.type, RT_STARS_SQE_TYPE_INVALID);
+}
+
+// UT for davinci_task_launch_config.cc line 69: CheckLaunchCfg blockDim > UINT16_MAX
+TEST_F(ApiDavidTest, GetLaunchConfigInfo_BlockDimExceed)
+{
+    rtLaunchAttribute_t attr = {};
+    attr.id = RT_LAUNCH_ATTRIBUTE_BLOCKDIM;
+    attr.value.blockDim = static_cast<uint32_t>(UINT16_MAX) + 1U; // 65536, exceeds limit
+
+    rtLaunchConfig_t config = {};
+    config.attrs = &attr;
+    config.numAttrs = 1U;
+
+    LaunchTaskCfgInfo_t launchTaskCfg = {};
+
+    rtError_t error = GetLaunchConfigInfo(&config, &launchTaskCfg);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+}
+
+// UT for davinci_task_launch_config.cc line 73: CheckLaunchCfg groupDim > UINT16_MAX
+TEST_F(ApiDavidTest, GetLaunchConfigInfo_GroupDimExceed)
+{
+    rtLaunchAttribute_t attrs[2] = {};
+    attrs[0].id = RT_LAUNCH_ATTRIBUTE_BLOCKDIM;
+    attrs[0].value.blockDim = 1U; // valid blockDim, passes first check
+
+    attrs[1].id = RT_LAUNCH_ATTRIBUTE_GROUP;
+    attrs[1].value.Group.groupDim = static_cast<uint32_t>(UINT16_MAX) + 1U; // 65536, exceeds limit
+    attrs[1].value.Group.groupBlockDim = 1U;
+
+    rtLaunchConfig_t config = {};
+    config.attrs = attrs;
+    config.numAttrs = 2U;
+
+    LaunchTaskCfgInfo_t launchTaskCfg = {};
+
+    rtError_t error = GetLaunchConfigInfo(&config, &launchTaskCfg);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }
