@@ -229,10 +229,10 @@ static rtError_t CheckUpdateDavidTaskInfo(const TaskInfo * const updateTask, con
 
     if ((updateTask->u.aicTaskInfo.kernel->GetMixType() != kernel->GetMixType()) ||
         (updateTask->u.aicTaskInfo.kernel->GetFuncType() != kernel->GetFuncType()) ||
-        (updateTask->u.aicTaskInfo.machine != static_cast<uint8_t>(kernelType))) {
-        RT_LOG(RT_LOG_ERROR, "Failed to check kernel type, stream_id=%d, task_id=%hu, "
-            "old mixType=%u, funcType=%u, machine=%u, "
-            "new mixType=%u, funcType=%u, machine=%u.",
+        (updateTask->u.aicTaskInfo.kernel->GetKernelAttrType() != kernel->GetKernelAttrType())) {
+        RT_LOG(RT_LOG_ERROR, "check kernel type failed, stream_id=%d, task_id=%hu, "
+            "old mixType=%u, funcType=%u, kernelAttrType=%d, "
+            "new mixType=%u, funcType=%u, kernelAttrType=%d.",
             updateTask->stream->Id_(), updateTask->id, updateTask->u.aicTaskInfo.kernel->GetMixType(),
             updateTask->u.aicTaskInfo.kernel->GetFuncType(), updateTask->u.aicTaskInfo.kernel->GetKernelAttrType(),
             kernel->GetMixType(), kernel->GetFuncType(), kernel->GetKernelAttrType());
@@ -258,7 +258,7 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     rtError_t error = CheckTaskCanSend(stm);
     TaskCfg taskCfg = {};
     ERROR_RETURN_MSG_INNER(error, "Failed to check task send status, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
-    error = StreamLaunchKernelPrepare(stm, registeredKernel, prog, kernelType, launchMdl, stubFunc,
+    error = StreamLaunchKernelPrepare(stm, registeredKernel, prog, kernelAttrType, launchMdl, stubFunc,
                                       addr1, addr2, nullptr, 0);
     COND_RETURN_ERROR_MSG_INNER((error == RT_ERROR_KERNEL_NULL) || (error == RT_ERROR_PROGRAM_NULL), error, "Failed to prepare kernel launch.");
     ERROR_PROC_RETURN_MSG_INNER(error, rt->PutProgram(prog);, "Failed to prepare kernel launch.");
@@ -284,9 +284,9 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
         static_cast<uint32_t>(error));
 
     if (kernelTask->isUpdateSinkSqe == 1U) { // 此处失败，仅本次任务不更新，但继续保留老任务
-        error = CheckUpdateDavidTaskInfo(kernelTask, registeredKernel, kernelType, stm);
-        ERROR_RETURN_MSG_INNER(error, "Failed to check update task info, stream_id=%d, kernelType=%u, retCode=%#x.", stm->Id_(), kernelType,
-                               static_cast<uint32_t>(error));
+        error = CheckUpdateDavidTaskInfo(kernelTask, registeredKernel, stm);
+        ERROR_RETURN_MSG_INNER(error, "stream_id=%d, kernelAttrType=%d, retCode=%#x.", stm->Id_(), kernelAttrType,
+            static_cast<uint32_t>(error));
     } else {
         SaveTaskCommonInfo(kernelTask, dstStm, pos);
     }
@@ -363,7 +363,7 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
     rtError_t error = CheckTaskCanSend(stm);
     TaskCfg taskCfg = {};
     ERROR_RETURN_MSG_INNER(error, "Failed to check task send status, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
-    error = StreamLaunchKernelPrepare(stm, registeredKernel, prog, kernelType, launchMdl, nullptr,
+    error = StreamLaunchKernelPrepare(stm, registeredKernel, prog, kernelAttrType, launchMdl, nullptr,
                                     addr1, addr2, progHandle, tilingKey);
     COND_RETURN_ERROR_MSG_INNER((error == RT_ERROR_KERNEL_NULL) || (error == RT_ERROR_PROGRAM_NULL), error,
         "Failed to prepare kernel launch.");
@@ -377,8 +377,8 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
     }
     error = CheckMixKernelValid(mixType, addr2);
     ERROR_PROC_RETURN_MSG_INNER(error, rt->PutProgram(prog);,
-        "Failed to check mix kernel, stream_id=%d, kernelType=%u, retCode=%#x.", stm->Id_(),
-        kernelType, static_cast<uint32_t>(error));
+        "Failed to check mix kernel, stream_id=%d, kernelAttrType=%u, retCode=%#x.", stm->Id_(),
+        kernelAttrType, static_cast<uint32_t>(error));
     DavidStream *davidStm = static_cast<DavidStream *>(stm);
     bool useArgPool = UseArgsPool(davidStm, argsInfo, stm->IsTaskGroupUpdate());
     uint32_t pos = 0xFFFFU;
@@ -395,8 +395,8 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
         static_cast<uint32_t>(error));
 
     if (kernelTask->isUpdateSinkSqe == 1U) {
-        error = CheckUpdateDavidTaskInfo(kernelTask, registeredKernel, kernelType, stm);
-        ERROR_RETURN_MSG_INNER(error, "Failed to check update task info, stream_id=%d, kernelType=%u, retCode=%#x.", stm->Id_(), kernelType,
+        error = CheckUpdateDavidTaskInfo(kernelTask, registeredKernel, stm);
+        ERROR_RETURN_MSG_INNER(error, "Failed to check update task info, stream_id=%d, kernelAttrType=%u, retCode=%#x.", stm->Id_(), kernelAttrType,
                                static_cast<uint32_t>(error));
     } else {
         SaveTaskCommonInfo(kernelTask, dstStm, pos);
@@ -492,8 +492,8 @@ rtError_t StreamLaunchKernelV2(Kernel * const kernel, const uint32_t coreDim, St
     ERROR_RETURN_MSG_INNER(error, "Failed to get kernel function address.");
 
     error = CheckMixKernelValid(mixType, kernelPc2);
-    ERROR_RETURN_MSG_INNER(error, "Failed to check mix kernel, stream_id=%d, kernelType=%u, retCode=%#x.",
-        stm->Id_(), kernelType, static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(error, "Failed to check mix kernel, stream_id=%d, kernelAttrType=%u, retCode=%#x.",
+        stm->Id_(), kernelAttrType, static_cast<uint32_t>(error));
     DavidStream *davidStm = static_cast<DavidStream *>(stm);
     bool useArgPool = UseArgsPool(davidStm, argsInfo, stm->IsTaskGroupUpdate());
 
@@ -510,8 +510,8 @@ rtError_t StreamLaunchKernelV2(Kernel * const kernel, const uint32_t coreDim, St
     ERROR_RETURN_MSG_INNER(error, "Failed to allocate task, stream_id=%d, retCode=%#x.", stm->Id_(),
         static_cast<uint32_t>(error));
     if (kernelTask->isUpdateSinkSqe == 1U) {
-        error = CheckUpdateDavidTaskInfo(kernelTask, kernel, kernelType, stm);
-        ERROR_RETURN_MSG_INNER(error, "Failed to check update task info, stream_id=%d, kernelType=%u, retCode=%#x.", stm->Id_(), kernelType,
+        error = CheckUpdateDavidTaskInfo(kernelTask, kernel, stm);
+        ERROR_RETURN_MSG_INNER(error, "Failed to check update task info, stream_id=%d, kernelAttrType=%u, retCode=%#x.", stm->Id_(), kernelAttrType,
                                static_cast<uint32_t>(error));
     } else {
         SaveTaskCommonInfo(kernelTask, dstStm, pos);
