@@ -2,18 +2,42 @@
 
 ## 编译命令
 
-### 方式 1：使用 build_ut.sh（推荐）
+### ⚠️ 必须使用 build_ut.sh
+
+**不要直接用 cmake/make**，因为：
+- cmake 缓存中的 `CANN_3RD_LIB_PATH` 可能是错误路径
+- `ENABLE_UT` 可能未开启
+- gtest 在 `output/third_party/gtest_shared/`，需要正确配置
+
+### 正确方式：使用 build_ut.sh
 
 ```bash
-bash tests/build_ut.sh --target runtime_utest_errmsg_real
+# 编译指定目标（不加 -u 参数，不运行测试）
+bash tests/build_ut.sh --target runtime_utest_errmsg_real -c
 ```
 
-**注意**：不加 `-u` 参数，避免运行所有 UT。
+**说明**：
+- `-c` 参数开启 UT 编译（实际不加也可以，因为 target 存在就会编译）
+- `build_ut.sh` 自动设置 `CANN_3RD_LIB_PATH=output/third_party`，确保 gtest 能找到
+- 跳过 `-u` 参数避免运行所有 UT
 
-### 方式 2：使用 make（最快）
+### ❌ 错误方式：直接 cmake/make
 
 ```bash
-cd build && make -j8 runtime_utest_errmsg_real && cd ..
+# 不要这样用！会导致 gtest NOTFOUND
+cd build && cmake .. && make runtime_utest_errmsg_real
+```
+
+### 如果必须用 cmake，需手动设置正确参数
+
+```bash
+cd build && cmake \
+  -DENABLE_OPEN_SRC=True \
+  -DCMAKE_BUILD_TYPE=Debug \
+  -DCANN_3RD_LIB_PATH=/mnt/workspace/gitCode/cann-fork/runtime/output/third_party \
+  -DENABLE_UT=on \
+  .. && \
+make -j8 runtime_utest_errmsg_real && cd ..
 ```
 
 ## 运行命令

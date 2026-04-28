@@ -1,5 +1,16 @@
 # ErrMsg UT 验证框架快速搭建 Skill
 
+## ⚠️ 重要警告
+
+**必须使用 `build_ut.sh` 编译，不要直接用 cmake/make！**
+
+原因：
+- cmake 缓存中 `CANN_3RD_LIB_PATH` 可能是错误路径
+- gtest 实际位于 `output/third_party/gtest_shared/`
+- 直接 cmake/make 会导致 gtest NOTFOUND
+
+详见 **附录 E：常见陷阱与注意事项**。
+
 ## 触发场景
 
 当用户提出以下需求时触发此 Skill：
@@ -19,7 +30,48 @@
 2. **解决方案**：取消定义 `CFG_DEV_PLATFORM_PC`，让宏调用真实 `ErrorManager`
 3. **冲突处理**：stub `ErrorManager` 与真实 `ErrorManager` 类名冲突，用条件编译解决
 
-## 实施步骤
+## 实施步骤（必须按顺序执行）
+
+### ⚠️ Step 0: 全覆盖自动化（必须，只生成 *_OUTER 宏测试）
+
+**核心原则**：只扫描 PR diff 新增行中的 `*_OUTER` 宏调用（PR 整改重点）。
+
+| 扫描项 | 来源 | 特性 |
+|--------|------|------|
+| 错误码 | `error_code.json` | 新增自动识别 |
+| *_OUTER 宏 | `error_message_manage.hpp` + `base.hpp` | PR 整改重点 |
+| diff 新增行 | GitCode API | 只覆盖 PR 实际修改 |
+
+**执行命令**：
+
+```bash
+# 1. 保存脚本到 tests/scripts/gen_errmsg_ut.py（见附录 F）
+
+# 2. 运行脚本（只生成 *_OUTER 宏测试）
+python tests/scripts/gen_errmsg_ut.py --pr <PR号> --repo . --output tests/ut/runtime/runtime/test/rt_errmsg_test.cc
+
+# 输出示例：
+# 错误码：384
+# *_OUTER宏：11
+# 文件数：30
+# 总数：44
+# 错误码：['EE1013', 'EE1014', 'EE1017', 'EE1018']
+
+# 3. 补充测试逻辑（根据 TODO 注释填充参数）
+
+# 4. 编译运行
+bash tests/build_ut.sh --target runtime_utest_errmsg_real -c
+./build/tests/ut/runtime/runtime/runtime_utest_errmsg_real --gtest_filter="ErrMsgRealTest*"
+```
+
+**关键改进**：
+- 只扫描 `*_OUTER` 宏（PR 整改重点），忽略 `*_INNER` 宏（内部错误）
+- 只扫描 diff 新增行，不扫描整个文件
+- 测试数从 572 → 44，精准匹配 PR 改动
+
+**完整脚本代码见附录 F**。
+
+---
 
 ### Step 1: 修改 CMakeLists.txt
 
@@ -57,9 +109,11 @@ cp src/dfx/error_manager/error_code.json src/conf/error_manager/
 
 ### Step 5: 编译运行
 
+**⚠️ 必须使用 build_ut.sh 编译，不要直接用 cmake/make**
+
 ```bash
-# 编译
-cd build && make -j8 runtime_utest_errmsg_real && cd ..
+# 编译（build_ut.sh 自动设置正确的 CANN_3RD_LIB_PATH）
+bash tests/build_ut.sh --target runtime_utest_errmsg_real -c
 
 # 运行
 ./build/tests/ut/runtime/runtime/runtime_utest_errmsg_real --gtest_filter="ErrMsgRealTest*"
@@ -67,6 +121,11 @@ cd build && make -j8 runtime_utest_errmsg_real && cd ..
 # 单个测试
 ./build/tests/ut/runtime/runtime/runtime_utest_errmsg_real --gtest_filter="ErrMsgRealTest.EE1013*"
 ```
+
+**为什么必须用 build_ut.sh**：
+- cmake 缓存中 `CANN_3RD_LIB_PATH` 可能是错误路径
+- gtest 实际位于 `output/third_party/gtest_shared/`
+- `build_ut.sh` 会自动设置正确路径，重新 cmake 配置
 
 ## 常见错误码测试示例
 
@@ -98,7 +157,10 @@ Failed to allocate 1024 bytes host memory for Runtime.
 
 - **附录 A**：`appendix_a_cmake.txt` - CMakeLists.txt 追加内容
 - **附录 B**：`appendix_b_stub.txt` - stub 头文件条件编译修改
-- **附录 C**：`appendix_c_test.txt` - 测试文件完整模板
+- **附录 C**：`appendix_c_test.txt` - 测试文件模板（参考）
+- **附录 D**：`appendix_d_commands.txt` - 编译运行命令参考
+- **附录 E**：`appendix_e_pitfalls.txt` - 常见陷阱与注意事项
+- **附录 F**：`appendix_f_pr_analysis.txt` - **Python 脚本自动生成（Step 0 必用！）**
 
 ## 注意事项
 

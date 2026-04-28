@@ -3,6 +3,25 @@
 ## 文件路径
 `tests/ut/runtime/runtime/test/rt_errmsg_real_test.cc`
 
+## ⚠️ 注意事项
+
+### 1. json_base_path 需根据实际工作目录调整
+
+测试文件中 SetUp 的路径：
+```cpp
+std::string json_base_path = "/mnt/workspace/gitCode/cann-fork/runtime/src/dfx/";
+```
+
+**如果你的工作目录不同，需要修改此路径**，确保最终路径为：
+`json_base_path + "../conf/error_manager/error_code.json"`
+
+### 2. 必须先准备好 error_code.json
+
+```bash
+mkdir -p src/conf/error_manager
+cp src/dfx/error_manager/error_code.json src/conf/error_manager/
+```
+
 ## 完整内容
 
 ```cpp

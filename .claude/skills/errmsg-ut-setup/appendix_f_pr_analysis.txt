@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""只生成 *_OUTER 宏的测试用例（PR #1684 整改重点）"""
+import argparse, re, os, subprocess, json
+
+class Scanner:
+    def __init__(self, repo):
+        self.repo = repo
+        self.ecs = []
+        self.outer_macros = []
+    
+    def load_ecs(self):
+        p = os.path.join(self.repo, 'src/dfx/error_manager/error_code.json')
+        if os.path.exists(p):
+            with open(p) as f:
+                for i in json.load(f).get('error_info_list', []):
+                    if 'ErrCode' in i: self.ecs.append(i['ErrCode'])
+        print(f"错误码：{len(self.ecs)}")
+    
+    def scan_outer_macros(self):
+        """只扫描 *_OUTER 宏定义"""
+        files = [
+            'src/runtime/core/inc/common/error_message_manage.hpp',
+            'src/runtime/core/inc/base.hpp',
+        ]
+        pattern = r'#define\s+([A-Z_]+OUTER[A-Z_]*|RT_LOG_OUTER_MSG[A-Z_]*)\s*\([^)]*\)'
+        for fp in files:
+            p = os.path.join(self.repo, fp)
+            if not os.path.exists(p): continue
+            with open(p) as f:
+                for m in re.finditer(pattern, f.read()):
+                    name = m.group(1)
+                    if name not in self.outer_macros:
+                        self.outer_macros.append(name)
+        print(f"*_OUTER 宏：{len(self.outer_macros)}")
+    
+    def extract_ec(self, line):
+        for ec in self.ecs:
+            if f'ErrorCode::{ec}' in line: return ec
+        return None
+    
+    def scan_diff(self, diff, file):
+        """只扫描 *_OUTER 宏调用"""
+        results = []
+        for i, line in enumerate(diff.split('\n')):
+            if line.startswith('+') and not line.startswith('+++'):
+                for macro in self.outer_macros:
+                    if re.search(rf'{macro}\s*\(', line):
+                        ec = self.extract_ec(line)
+                        if ec:  # 只记录能识别错误码的
+                            results.append({
+                                'line': line[1:].strip(),
+                                'name': macro,
+                                'diff_line': i+1,
+                                'file': file,
+                                'ec': ec
+                            })
+        return results
+
+def get_diffs(pr, repo):
+    cmd = f'curl -s -H "PRIVATE-TOKEN: $GITCODE_API_TOKEN" "https://api.gitcode.com/api/v4/projects/cann%2Fruntime/merge_requests/{pr}/changes"'
+    r = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+    try:
+        data = json.loads(r.stdout)
+        return [{'file': os.path.join(repo, c.get('new_path') or c.get('old_path')), 'diff': c.get('diff', '')}
+                for c in data.get('changes', []) if c.get('new_path','').endswith('.cc') and c.get('diff')]
+    except: return []
+
+def header():
+    return '''#include <gtest/gtest.h>
+#include <string>
+#include "error_manager.h"
+#include "base.hpp"
+#include "error_message_manage.hpp"
+#include "error_codes/rt_error_codes.h"
+using namespace cce::runtime;
+class ErrMsgRealTest : public ::testing::Test {
+protected:
+    void SetUp() override {
+        ErrorManager::GetInstance().Init("/mnt/workspace/gitCode/cann-fork/runtime/src/dfx/");
+        ErrorManager::GetInstance().ClearErrorMsgContainer(0);
+    }
+    void TearDown() override { ErrorManager::GetInstance().ClearErrorMsgContainer(0); }
+    std::string GetErrMsg() {
+        std::string err = ErrorManager::GetInstance().GetErrorMessage();
+        std::cout << "\\n=== ErrMsg ===\\n" << err << "\\n==============\\n" << std::endl;
+        return err;
+    }
+};
+'''
+
+def test(m, i):
+    fn = os.path.basename(m['file'])
+    return f'''
+// {m['ec']}: {fn} diff#{m['diff_line']}
+TEST_F(ErrMsgRealTest, {m['ec']}_{fn.replace(".","_")}_{i}) {{
+    std::cout << "\\n[Test] {m['ec']} - {fn}:{m['diff_line']}\\nMacro: {m['name']}" << std::endl;
+    std::string err = GetErrMsg();
+    EXPECT_TRUE(err.find("{m['ec']}") != std::string::npos);
+}}
+'''
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument('--pr', type=int)
+    p.add_argument('--output', required=True)
+    p.add_argument('--repo', default='.')
+    args = p.parse_args()
+    if not args.pr: return print("请指定 --pr")
+    
+    s = Scanner(args.repo)
+    s.load_ecs()
+    s.scan_outer_macros()
+    
+    diffs = get_diffs(args.pr, args.repo)
+    print(f"文件数：{len(diffs)}")
+    
+    all = []
+    for d in diffs:
+        macros = s.scan_diff(d['diff'], d['file'])
+        all.extend(macros)
+        if macros: print(f"  {os.path.basename(d['file'])}: {len(macros)}")
+    
+    print(f"总数：{len(all)}")
+    print(f"错误码：{sorted(set(m['ec'] for m in all))}")
+    
+    with open(args.output, 'w') as f:
+        f.write(header())
+        for i, m in enumerate(all): f.write(test(m, i))
+    print(f"生成：{args.output}")
+
+if __name__ == '__main__': main()
