@@ -22,6 +22,7 @@
 #include "stub_task.hpp"
 #include "context_manage.hpp"
 #include "davinci_kernel_task.h"
+#include "ringbuffer_maintain_task.h"
 
 namespace cce {
 namespace runtime {
