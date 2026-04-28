@@ -7641,3 +7641,168 @@ TEST_F(UTEST_ACL_Runtime, aclrtDeviceGetP2PAtomicCapabilities)
     ret = aclrtDeviceGetP2PAtomicCapabilities(capabilities, operations, count, srcDeviceId, dstDeviceId);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
 }
+
+TEST_F(UTEST_ACL_Runtime, aclrtHostUnregisterCxxTest)
+{
+    int *intPtr = reinterpret_cast<int *>(0x1000);
+    EXPECT_EQ(aclrtHostUnregister(intPtr), ACL_SUCCESS);
+
+    float *floatPtr = reinterpret_cast<float *>(0x2000);
+    EXPECT_EQ(aclrtHostUnregister(floatPtr), ACL_SUCCESS);
+
+    char *charPtr = reinterpret_cast<char *>(0x3000);
+    EXPECT_EQ(aclrtHostUnregister(charPtr), ACL_SUCCESS);
+
+    struct TestStruct { int a; float b; };
+    TestStruct *structPtr = reinterpret_cast<TestStruct *>(0x4000);
+    EXPECT_EQ(aclrtHostUnregister(structPtr), ACL_SUCCESS);
+
+    int *nullPtr = nullptr;
+    EXPECT_EQ(aclrtHostUnregister(nullPtr), ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemcpyCxxTest)
+{
+    int srcInt[5] = {};
+    float dstFloat[5] = {};
+    EXPECT_EQ(aclrtMemcpy(dstFloat, sizeof(dstFloat), srcInt, sizeof(srcInt), ACL_MEMCPY_HOST_TO_HOST), ACL_SUCCESS);
+
+    char srcChar[10] = {};
+    int dstInt[10] = {};
+    EXPECT_EQ(aclrtMemcpy(dstInt, sizeof(dstInt), srcChar, sizeof(srcChar), ACL_MEMCPY_HOST_TO_HOST), ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemcpyAsyncCxxTest)
+{
+    aclrtStream stream = reinterpret_cast<aclrtStream>(0x100);
+    int *dstIntPtr = reinterpret_cast<int *>(0x1000);
+    float *srcFloatPtr = reinterpret_cast<float *>(0x2000);
+    EXPECT_EQ(aclrtMemcpyAsync(dstIntPtr, 1024, srcFloatPtr, 1024, ACL_MEMCPY_HOST_TO_DEVICE, stream), ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtPointerGetAttributesCxxTest)
+{
+    aclrtPtrAttributes attrs;
+    int *intPtr = reinterpret_cast<int *>(0x1000);
+    EXPECT_EQ(aclrtPointerGetAttributes(intPtr, &attrs), ACL_SUCCESS);
+
+    float *floatPtr = reinterpret_cast<float *>(0x2000);
+    EXPECT_EQ(aclrtPointerGetAttributes(floatPtr, &attrs), ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtHostRegisterCxxTest)
+{
+    int *intPtr = reinterpret_cast<int *>(0x1000);
+    int *devIntPtr = nullptr;
+    EXPECT_EQ(aclrtHostRegister(intPtr, 1024, ACL_HOST_REGISTER_MAPPED, &devIntPtr), ACL_SUCCESS);
+
+    float *floatPtr = reinterpret_cast<float *>(0x2000);
+    EXPECT_EQ(aclrtHostRegister(floatPtr, 512, ACL_HOST_REG_MAPPED), ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtHostGetDevicePointerCxxTest)
+{
+    int *hostIntPtr = reinterpret_cast<int *>(0x1000);
+    int *devIntPtr = nullptr;
+    EXPECT_EQ(aclrtHostGetDevicePointer(hostIntPtr, &devIntPtr, 0), ACL_SUCCESS);
+
+    float *hostFloatPtr = reinterpret_cast<float *>(0x2000);
+    float *devFloatPtr = nullptr;
+    EXPECT_EQ(aclrtHostGetDevicePointer(hostFloatPtr, &devFloatPtr, 0), ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemAllocManagedCxxTest)
+{
+    int *intPtr = nullptr;
+    EXPECT_EQ(aclrtMemAllocManaged(&intPtr, 1024), ACL_SUCCESS);
+
+    float *floatPtr = nullptr;
+    EXPECT_EQ(aclrtMemAllocManaged(&floatPtr, 512, ACL_RT_MEM_ATTACH_GLOBAL), ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemManagedPrefetchAsyncCxxTest)
+{
+    aclrtStream stream = reinterpret_cast<aclrtStream>(0x100);
+    aclrtMemManagedLocation location = {ACL_MEM_LOCATIONTYPE_DEVICE, 0};
+    int *intPtr = reinterpret_cast<int *>(0x1000);
+    EXPECT_EQ(aclrtMemManagedPrefetchAsync(intPtr, 1024, location, 0, stream), ACL_SUCCESS);
+
+    float *floatPtr = reinterpret_cast<float *>(0x2000);
+    EXPECT_EQ(aclrtMemManagedPrefetchAsync(floatPtr, 512, location, 0, stream), ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMallocCxxTest)
+{
+    void *devPtr = nullptr;
+    EXPECT_EQ(aclrtMalloc(&devPtr, 1024), ACL_SUCCESS);
+    EXPECT_EQ(aclrtMalloc(&devPtr, 1024, ACL_MEM_MALLOC_HUGE_FIRST), ACL_SUCCESS);
+    EXPECT_EQ(aclrtMalloc(&devPtr, 1024, ACL_MEM_MALLOC_HUGE_FIRST, nullptr), ACL_SUCCESS);
+    EXPECT_EQ(aclrtMalloc(&devPtr, 1024, ACL_MEM_MALLOC_NORMAL_ONLY), ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMallocHostCxxTest)
+{
+    void *hostPtr = nullptr;
+    EXPECT_EQ(aclrtMallocHost(&hostPtr, 1024), ACL_SUCCESS);
+    EXPECT_EQ(aclrtMallocHost(&hostPtr, 1024, nullptr), ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtCreateEventWithFlagCxxTest)
+{
+    aclrtEvent event = nullptr;
+    EXPECT_EQ(aclrtCreateEvent(&event, ACL_EVENT_SYNC), ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtEventCreateExWithFlag(_, _))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    EXPECT_EQ(aclrtCreateEvent(&event, ACL_EVENT_SYNC), ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtSynchronizeDeviceWithTimeoutCxxTest)
+{
+    EXPECT_EQ(aclrtSynchronizeDevice(100), ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceSynchronizeWithTimeout(_))
+        .WillOnce(Return(ACL_ERROR_RT_STREAM_SYNC_TIMEOUT));
+    EXPECT_EQ(aclrtSynchronizeDevice(100), ACL_ERROR_RT_STREAM_SYNC_TIMEOUT);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtSynchronizeStreamWithTimeoutCxxTest)
+{
+    aclrtStream stream = reinterpret_cast<aclrtStream>(0x100);
+    EXPECT_EQ(aclrtSynchronizeStream(stream, 100), ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtStreamSynchronizeWithTimeout(_, _))
+        .WillOnce(Return(ACL_ERROR_RT_STREAM_SYNC_TIMEOUT));
+    EXPECT_EQ(aclrtSynchronizeStream(stream, 100), ACL_ERROR_RT_STREAM_SYNC_TIMEOUT);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtSynchronizeEventWithTimeoutCxxTest)
+{
+    aclrtEvent event = reinterpret_cast<aclrtEvent>(0x100);
+    EXPECT_EQ(aclrtSynchronizeEvent(event, 100), ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtEventSynchronizeWithTimeout(_, _))
+        .WillOnce(Return(ACL_ERROR_RT_EVENT_SYNC_TIMEOUT));
+    EXPECT_EQ(aclrtSynchronizeEvent(event, 100), ACL_ERROR_RT_EVENT_SYNC_TIMEOUT);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtStreamWaitEventWithTimeoutCxxTest)
+{
+    aclrtStream stream = reinterpret_cast<aclrtStream>(0x100);
+    aclrtEvent event = reinterpret_cast<aclrtEvent>(0x200);
+    EXPECT_EQ(aclrtStreamWaitEvent(stream, event, 100), ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsEventWait(_, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    EXPECT_EQ(aclrtStreamWaitEvent(stream, event, 100), ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtSetOpExecuteTimeOutV2CxxTest)
+{
+    uint64_t actualTimeout = 0;
+    EXPECT_EQ(aclrtSetOpExecuteTimeOut(2000, &actualTimeout), ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSetOpExecuteTimeOutV2(_, _))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    EXPECT_EQ(aclrtSetOpExecuteTimeOut(2000, &actualTimeout), ACL_ERROR_RT_PARAM_INVALID);
+}
