@@ -608,6 +608,7 @@ public:
     MOCK_METHOD1(rtSetTSDevice, rtError_t(uint32_t tsId));
     MOCK_METHOD2(rtStreamCreate, rtError_t(rtStream_t *stream, int32_t priority));
     MOCK_METHOD3(rtStreamCreateWithFlags, rtError_t(rtStream_t *stream, int32_t priority, uint32_t flags));
+    MOCK_METHOD2(rtsStreamCreate, rtError_t(rtStream_t *stream, rtStreamCreateConfig_t *config));
     MOCK_METHOD2(rtStreamSetMode, rtError_t(rtStream_t stream, const uint64_t mode));
     MOCK_METHOD1(rtStreamDestroy, rtError_t(rtStream_t stream));
     MOCK_METHOD1(rtStreamDestroyForce, rtError_t(rtStream_t stream));
