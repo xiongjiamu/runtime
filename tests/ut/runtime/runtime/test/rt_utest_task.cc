@@ -3200,8 +3200,55 @@ TEST_F(TaskTest, WaitAsyncCopyCompleteForUpdateTask)
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::MemCopyAsyncWaitFinishEx).stubs().will(returnValue(RT_ERROR_DRV_MEMORY));
     WaitAsyncCopyCompleteForUpdateTask(&updateTask);
     SetArgs(&task, nullptr, 0, nullptr);
-
+    
     delete argAllocator;
     delete device;
     GlobalMockObject::verify();
+}
+
+TEST_F(TaskTest, StreamSwitchNTaskInit_1)
+{
+    TaskInfo taskInfo = {};
+    InitByStream(&taskInfo, stream_);
+    
+    uint32_t ptrData = 0;
+    uint32_t valueData = 0;
+    rtStream_t trueStream = nullptr;
+    rtError_t error = rtStreamCreate(&trueStream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    
+    NpuDriver drv;
+    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::MemAddressTranslate).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+    
+    error = StreamSwitchNTaskInit(&taskInfo, &ptrData, sizeof(ptrData), &valueData, 
+                                   rt_ut::UnwrapOrNull<Stream>(trueStream), 
+                                   sizeof(uint32_t), RT_SWITCH_INT32);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+    
+    (void)rtStreamDestroy(trueStream);
+}
+
+TEST_F(TaskTest, StreamSwitchNTaskInit_2)
+{
+    TaskInfo taskInfo = {};
+    InitByStream(&taskInfo, stream_);
+    
+    uint32_t ptrData = 0;
+    uint32_t valueData = 0;
+    rtStream_t trueStream = nullptr;
+    rtError_t error = rtStreamCreate(&trueStream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    
+    NpuDriver drv;
+    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::MemAddressTranslate)
+        .stubs()
+        .will(returnValue(RT_ERROR_NONE))
+        .then(returnValue(RT_ERROR_INVALID_VALUE));
+    
+    error = StreamSwitchNTaskInit(&taskInfo, &ptrData, sizeof(ptrData), &valueData, 
+                                   rt_ut::UnwrapOrNull<Stream>(trueStream), 
+                                   sizeof(uint32_t), RT_SWITCH_INT32);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+    
+    (void)rtStreamDestroy(trueStream);
 }

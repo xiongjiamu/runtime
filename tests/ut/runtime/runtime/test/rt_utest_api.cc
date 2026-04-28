@@ -7160,6 +7160,20 @@ TEST_F(ApiTest, peek_lasterr2)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
+TEST_F(ApiTest, get_lasterr3)
+{
+    rtError_t error;
+    error = rtGetLastError((rtLastErrLevel_t)(RT_THREAD_LEVEL-2));
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(ApiTest, peek_lasterr3)
+{
+    rtError_t error;
+    error = rtPeekAtLastError((rtLastErrLevel_t)(RT_THREAD_LEVEL-2));
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+}
+
 TEST_F(ApiTest, RT_MEMCPY_ASYNCEX_2)
 {
     rtError_t error;
