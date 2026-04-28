@@ -59,8 +59,9 @@ rtError_t AllocCpyTmpMem(TaskInfo * const taskInfo, uint32_t &cpyType,
             ErrorCode::EE1013, std::to_string(size));
         errno_t rc = memcpy_s(memcpyAsyncTaskInfo->srcPtr, size, src, size);
         COND_RETURN_AND_MSG_OUTER(rc != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, __func__, "memcpy_s",
-            std::to_string(rc), strerror(rc), "src=%p, dest=%p, dest_max=%" PRIu64 ", count=%" PRIu64 ".",
-            src, memcpyAsyncTaskInfo->srcPtr, size, size);
+            std::to_string(rc), strerror(rc), "src=" + std::to_string(src) + ", dest=" +
+            std::to_string(memcpyAsyncTaskInfo->srcPtr) + ", dest_max=" + std::to_string(size) +
+            ", count=" + std::to_string(size) + ".");
         src = (void *)memcpyAsyncTaskInfo->srcPtr;
     } else if ((cpyType == RT_MEMCPY_DEVICE_TO_HOST_EX) || (cpyType == RT_MEMCPY_DEVICE_TO_HOST)) {
         cpyType = RT_MEMCPY_DEVICE_TO_HOST;
@@ -118,13 +119,15 @@ rtError_t AllocCpyTmpMem(TaskInfo * const taskInfo, uint32_t &cpyType,
         if (stream->Device_()->IsAddrFlatDev()) {
             COND_PROC_RETURN_AND_MSG_OUTER(rc != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020,
                 (void)driver->HostMemFree(memcpyAsyncTaskInfo->srcPtr);memcpyAsyncTaskInfo->srcPtr = nullptr, __func__,
-                "memcpy_s",std::to_string(rc), strerror(rc), "src=%p, dest=%p, dest_max=%" PRIu64 ", count=%" PRIu64 ".",
-                srcAddr, reinterpret_cast<void *>(offset), addrSize, addrSize);
+                "memcpy_s", std::to_string(rc), strerror(rc), "src=" + std::to_string(srcAddr) + ", dest=" +
+                std::to_string(reinterpret_cast<void *>(offset)) + ", dest_max=" + std::to_string(addrSize) +
+                ", count=" + std::to_string(addrSize) + ".");
         } else {
             COND_PROC_RETURN_AND_MSG_OUTER(rc != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020,
                 free(memcpyAsyncTaskInfo->srcPtr);memcpyAsyncTaskInfo->srcPtr = nullptr, __func__, "memcpy_s",
-                std::to_string(rc), strerror(rc), "src=%p, dest=%p, dest_max=%" PRIu64 ", count=%" PRIu64 ".",
-                srcAddr, reinterpret_cast<void *>(offset), addrSize, addrSize);
+                std::to_string(rc), strerror(rc), "src=" + std::to_string(srcAddr) + ", dest=" +
+                std::to_string(reinterpret_cast<void *>(offset)) + ", dest_max=" + std::to_string(addrSize) +
+                ", count=" + std::to_string(addrSize) + ".");
         }
         srcAddr = reinterpret_cast<void *>(offset);
     } else if (cpyType == RT_MEMCPY_DEVICE_TO_HOST_EX) {
@@ -133,7 +136,7 @@ rtError_t AllocCpyTmpMem(TaskInfo * const taskInfo, uint32_t &cpyType,
         COND_RETURN_ERROR_MSG_INNER(
             ((MAX_UINT64_NUM - addrSize) < ASYNC_MEMORY_SIZE), RT_ERROR_INVALID_VALUE,
             "The requested memory is too large and cannot be aligned, size=%" PRIu64 "(bytes)."
-            " Expected value: [0, %" PRIu64 "]", addrSize, MAX_UINT64_NUM);
+            " Expected value: [0, %" PRIu64 "].", addrSize, MAX_UINT64_NUM);
         memcpyAsyncTaskInfo->desPtr = malloc(addrSize + ASYNC_MEMORY_SIZE);
         COND_RETURN_AND_MSG_OUTER(memcpyAsyncTaskInfo->desPtr == nullptr, RT_ERROR_MEMORY_ALLOCATION,
             ErrorCode::EE1013, std::to_string(addrSize + ASYNC_MEMORY_SIZE));
@@ -181,7 +184,7 @@ rtError_t AllocCpyTmpMemForDavid(TaskInfo * const taskInfo, uint32_t &cpyType,
         COND_RETURN_ERROR_MSG_INNER(
             ((MAX_UINT64_NUM - addrSize) < asyncMemorySize), RT_ERROR_INVALID_VALUE,
             "The requested memory is too large and cannot be aligned, size=%" PRIu64 "(bytes)."
-            " Expected value: [0, %" PRIu64 "]", addrSize, MAX_UINT64_NUM);
+            " Expected value: [0, %" PRIu64 "].", addrSize, MAX_UINT64_NUM);
         error = driver->HostMemAlloc(&memcpyAsyncTaskInfo->desPtr, (addrSize + asyncMemorySize), stream->Device_()->Id_());
 	    COND_RETURN_ERROR((memcpyAsyncTaskInfo->desPtr == nullptr), RT_ERROR_MEMORY_ALLOCATION,
             "HostMemAlloc dest address failed, malloc size is %" PRIu64,
@@ -216,12 +219,13 @@ rtError_t AllocCpyTmpMemFor3588(TaskInfo * const taskInfo, uint32_t &cpyType,
                                         RT_MEMORY_DEFAULT, stream->Device_()->Id_());
         }
         COND_RETURN_ERROR((error != RT_ERROR_NONE) || (memcpyAsyncTaskInfo->srcPtr == nullptr), RT_ERROR_MEMORY_ALLOCATION,
-            "Failed to alloc memory, err=%#x, size=%" PRIu64 "(bytes),devId=%u.",
+            "Failed to alloc memory, err=%#x, size=%" PRIu64 "(bytes), devId=%u.",
             error, size, stream->Device_()->Id_());
         const errno_t rc = memcpy_s(memcpyAsyncTaskInfo->srcPtr, size, src, size);
         COND_RETURN_AND_MSG_OUTER(rc != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, __func__, "memcpy_s",
-            std::to_string(rc), strerror(rc), "src=%p, dest=%p, dest_max=%" PRIu64 ", count=%" PRIu64 ".",
-            src, memcpyAsyncTaskInfo->srcPtr, size, size);
+            std::to_string(rc), strerror(rc), "src=" + std::to_string(src) + ", dest=" +
+            std::to_string(memcpyAsyncTaskInfo->srcPtr) + ", dest_max=" + std::to_string(size) + 
+            ", count=" + std::to_string(size) + ".");
         src = (void *)memcpyAsyncTaskInfo->srcPtr;
     } else if ((cpyType == RT_MEMCPY_DEVICE_TO_HOST_EX) || (cpyType == RT_MEMCPY_DEVICE_TO_HOST)) {
         cpyType = RT_MEMCPY_DEVICE_TO_HOST;
@@ -446,7 +450,7 @@ rtError_t MemcpyAsyncTaskInitV2(TaskInfo * const taskInfo, void *const dst, cons
         memcpyAsyncTaskInfo->copyType = RT_MEMCPY_DIR_D2H;
     } else if (kind == RT_MEMCPY_DEVICE_TO_DEVICE){
         error = ConvertCpyType(taskInfo, kind, srcAddr, dst);
-        ERROR_RETURN_MSG_INNER(error, "Failed to convert the D2D asynchronous copy typeD2D, retCode=%#x, kind=%u", error, kind);
+        ERROR_RETURN_MSG_INNER(error, "Failed to convert the D2D asynchronous copy typeD2D, retCode=%#x, kind=%u.", error, kind);
     } else {
         // reserve
     }
@@ -806,7 +810,7 @@ void PrintErrorInfoForMemcpyAsyncTask(TaskInfo * const taskInfo, const uint32_t 
         "Asynchronous memory copy failed, device_id=%u, stream_id=%d, task_id=%u, flip_num=%hu, ",
         devId, streamId, taskInfo->id, taskInfo->flipNum);
     if ((countNum < 0) || (countNum > MSG_LENGTH)) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call sprintf_s, count=%d", countNum);
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call sprintf_s, count=%d.", countNum);
         return;
     }
 
@@ -1390,7 +1394,7 @@ rtError_t MemWaitValueTaskInit(TaskInfo *taskInfo, const void * const devAddr,
     void *addr = nullptr;
     ret = stream->Device_()->Driver_()->DevMemAlloc(&addr, static_cast<uint64_t>(sizeof(uint64_t)), RT_MEMORY_HBM, devId);
     COND_PROC_RETURN_ERROR(ret != RT_ERROR_NONE, ret, MemWaitTaskUnInit(taskInfo),
-        "Failed to alloc memory, device_id=%u, retCode=%#x", devId, static_cast<uint32_t>(ret));
+        "Failed to alloc memory, device_id=%u, retCode=%#x.", devId, static_cast<uint32_t>(ret));
 
     uint64_t initValue = 0UL;
     (void)stream->Device_()->Driver_()->MemCopySync(addr, sizeof(uint64_t), static_cast<const void *>(&initValue),
@@ -1527,7 +1531,7 @@ static rtError_t UpdateModelUpdateTask(TaskInfo * const taskInfo)
         static_cast<int32_t>(taskInfo->stream->Device_()->Id_()),
         RtPtrToPtr<uintptr_t>(mdlUpdateTaskInfo->tilingKeyAddr), &tilingKeyOffset);
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-        "tilingKeyAddr MemAddressTranslate error=%d", error);
+        "tilingKeyAddr MemAddressTranslate error=%d.", error);
 
     error = taskInfo->stream->Device_()->Driver_()->MemAddressTranslate(
         static_cast<int32_t>(taskInfo->stream->Device_()->Id_()),
@@ -1537,7 +1541,7 @@ static rtError_t UpdateModelUpdateTask(TaskInfo * const taskInfo)
     error = taskInfo->stream->Device_()->Driver_()->MemAddressTranslate(
         static_cast<int32_t>(taskInfo->stream->Device_()->Id_()),
         RtPtrToPtr<uintptr_t>(devCopyMem), &tilingTaboffset);
-    COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "devCopyMem MemAddressTranslate error=%d", error);
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "devCopyMem MemAddressTranslate error=%d.", error);
 
     if (mdlUpdateTaskInfo->fftsPlusTaskDescBuf != nullptr) {
         error = taskInfo->stream->Device_()->Driver_()->MemAddressTranslate(
@@ -1546,7 +1550,7 @@ static rtError_t UpdateModelUpdateTask(TaskInfo * const taskInfo)
     } else {
         error = SetMixDescBufOffset(taskInfo, mdlUpdateTaskInfo->desStreamId, mdlUpdateTaskInfo->destaskId, &descBufOffset);
     }
-    COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "descBuf MemAddressTranslate error=%d", error);
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "descBuf MemAddressTranslate error=%d.", error);
 
     mdlUpdateTaskInfo->descBufOffset = descBufOffset;
     mdlUpdateTaskInfo->tilingKeyOffset = tilingKeyOffset;

@@ -96,7 +96,7 @@ rtError_t rtsLaunchCpuKernel(const rtFuncHandle funcHandle, uint32_t numBlocks, 
     Kernel * const kernel = RtPtrToPtr<Kernel *>(funcHandle);
     const KernelRegisterType regType = kernel->GetKernelRegisterType();
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(regType != RT_KERNEL_REG_TYPE_CPU, RT_ERROR_INVALID_VALUE, ErrorCode::EE1017,
-        "rtsLaunchCpuKernel", "kernel", "current API only support CPU kernel");
+        __func__, "kernel", "current API only support CPU kernel");
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
     RtArgsWithType argsWithType = {};
@@ -344,15 +344,15 @@ rtError_t rtsKernelArgsParaUpdate(rtArgsHandle argsHandle, rtParaHandle paraHand
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((pHandle->type != 0U), RT_ERROR_INVALID_VALUE,
         std::to_string(pHandle->type), "paraHandle->type", "0");
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((pHandle->paraSize != paraSize), RT_ERROR_INVALID_VALUE, ErrorCode::EE1017,
-        "rtsKernelArgsParaUpdate", "paraHandle->paraSize or paraSize", "The value of paraHandle->paraSize " +
+        __func__, "paraHandle->paraSize or paraSize", "The value of paraHandle->paraSize " +
         std::to_string(pHandle->paraSize) + " must be equal to that of paraSize " + std::to_string(paraSize));
 
     const uint64_t offset = RtPtrToValue(handle->buffer) + pHandle->paraOffset;
     const errno_t ret = memcpy_s(RtValueToPtr<void *>(offset), paraSize, para, paraSize);
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((ret != EOK), RT_ERROR_INVALID_VALUE,
-        ErrorCode::EE1020, "rtsKernelArgsParaUpdate", "memcpy_s", std::to_string(ret), strerror(ret),
-        "src=%p, dest=%p, dest_max=%zu, count=%zu.", para, RtValueToPtr<void *>(offset),
-        paraSize, paraSize);
+        ErrorCode::EE1020, __func__, "memcpy_s", std::to_string(ret), strerror(ret),
+        "src=" + std::to_string(para) + ", dest=" + std::to_string(RtValueToPtr<void *>(offset)) + ", dest_max=" +
+        std::to_string(paraSize) + ", count=" + std::to_string(paraSize) + ".");
     handle->isParamUpdating = 1U;
 
     return ACL_RT_SUCCESS;

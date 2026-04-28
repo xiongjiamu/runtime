@@ -98,7 +98,7 @@ static rtError_t PollingSqDisable(const rtLogicCqReport_t *logicCq, Stream * con
             queryCnt++;
             error = devDrv->GetSqEnable(devId, tsId, logicCq->sqId, enable);
             COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error,
-                failStm->SetStreamStatus(StreamStatus::ABNORMAL);,
+                failStm->SetStreamStatus(StreamStatus::ABNORMAL),
                 "Failed to get sq enable, device_id=%u, stream_id=%d, retCode=%#x.",
                 dev->Id_(), failStm->Id_(), static_cast<uint32_t>(error));
             if ((cnt % RT_QUERY_CNT_NUM) == 0U) {
@@ -191,7 +191,7 @@ rtError_t StarsResumeRtsq(const rtLogicCqReport_t *logicCq, const TaskInfo * con
 
     error = devDrv->EnableSq(devId, tsId, static_cast<uint32_t>(logicCq->sqId));
     COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        failStm->SetStreamStatus(StreamStatus::ABNORMAL);,
+        failStm->SetStreamStatus(StreamStatus::ABNORMAL),
         "Failed to enable sq, stream_id=%d, sq_id=%hu, device_id=%u, retCode=%#x.",
         failStm->Id_(), logicCq->sqId, devId, static_cast<uint32_t>(error));
 
