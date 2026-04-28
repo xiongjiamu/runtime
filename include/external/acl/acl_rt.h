@@ -5390,4 +5390,6 @@ ACL_FUNC_VISIBILITY aclError aclrtMemManagedPrefetchBatchAsync(const void** ptrs
 }
 #endif
 
+#include "acl_rt_cxx.h"
+
 #endif // INC_EXTERNAL_ACL_ACL_RT_H_

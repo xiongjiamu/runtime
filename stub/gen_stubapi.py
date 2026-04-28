@@ -14,7 +14,7 @@ import os
 import re
 import sys
 
-PATTERN_FUNCTION = re.compile(r'ACL_FUNC_VISIBILITY\s+\n+.+\w+\([^();]*\);|.+\w+\([^();]*\);')
+PATTERN_FUNCTION = re.compile(r'ACL_FUNC_VISIBILITY\s+\n+.+\w+\([^();]*\);|(?m)^[a-zA-Z_].*\w+\([^();]*\);')
 PATTERN_RETURN = re.compile(r'([^ ]+[ *])\w+\([^;]+;')
 
 RETURN_STATEMENTS = {
@@ -67,6 +67,9 @@ def collect_header_files(path):
                 file_path = os.path.join(root, file)
                 file_path = file_path.replace('\\', '/')
                 prof_headers.append(file_path)
+            elif file.find("_cxx.h") >= 0:
+                # Skip C++ wrapper headers (no stubs needed for inline/template functions)
+                continue
             else:
                 file_path = os.path.join(root, file)
                 file_path = file_path.replace('\\', '/')
