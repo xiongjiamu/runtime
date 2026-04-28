@@ -27,6 +27,7 @@
 #include "cond_op_stream_task.h"
 #include "cond_op_label_task.h"
 #include "kernel.hpp"
+#include "davinci_multiple_task.h"
 #include <thread>
 #include <chrono>
 #include <vector>
