@@ -229,7 +229,7 @@ static rtError_t CheckUpdateDavidTaskInfo(const TaskInfo * const updateTask, con
     if ((updateTask->u.aicTaskInfo.kernel->GetMixType() != kernel->GetMixType()) ||
         (updateTask->u.aicTaskInfo.kernel->GetFuncType() != kernel->GetFuncType()) ||
         (updateTask->u.aicTaskInfo.kernel->GetKernelAttrType() != kernel->GetKernelAttrType())) {
-        RT_LOG(RT_LOG_ERROR, "check kernel type failed, stream_id=%d, task_id=%hu, "
+        RT_LOG(RT_LOG_ERROR, "Failed to check kernel type, stream_id=%d, task_id=%hu, "
             "old mixType=%u, funcType=%u, kernelAttrType=%d, "
             "new mixType=%u, funcType=%u, kernelAttrType=%d.",
             updateTask->stream->Id_(), updateTask->id, updateTask->u.aicTaskInfo.kernel->GetMixType(),
@@ -256,7 +256,7 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     TaskInfo *kernelTask = nullptr;
     rtError_t error = CheckTaskCanSend(stm);
     TaskCfg taskCfg = {};
-    ERROR_RETURN_MSG_INNER(error, "stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(error, "Failed to check task send status, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     error = StreamLaunchKernelPrepare(stm, registeredKernel, prog, kernelAttrType, launchMdl, stubFunc,
                                       addr1, addr2, nullptr, 0);
     COND_RETURN_ERROR_MSG_INNER((error == RT_ERROR_KERNEL_NULL) || (error == RT_ERROR_PROGRAM_NULL), error, "kernel launch kernel prepare failed.");
@@ -264,7 +264,7 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     mixType = registeredKernel->GetMixType();
     error = CheckMixKernelValid(mixType, addr2);
     ERROR_PROC_RETURN_MSG_INNER(error, rt->PutProgram(prog);,
-        "Mix kernel check failed, stream_id=%d, kernelAttrType=%d, retCode=%#x.",
+        "Failed to check mix kernel, stream_id=%d, kernelAttrType=%d, retCode=%#x.",
         stm->Id_(), kernelAttrType, static_cast<uint32_t>(error));
 
     DavidStream *davidStm = static_cast<DavidStream *>(stm);
@@ -285,7 +285,7 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
 
     if (kernelTask->isUpdateSinkSqe == 1U) { // 此处失败，仅本次任务不更新，但继续保留老任务
         error = CheckUpdateDavidTaskInfo(kernelTask, registeredKernel, stm);
-        ERROR_RETURN_MSG_INNER(error, "stream_id=%d, kernelAttrType=%d, retCode=%#x.", stm->Id_(), kernelAttrType,
+        ERROR_RETURN_MSG_INNER(error, "Failed to check update task info, stream_id=%d, kernelAttrType=%d, retCode=%#x.", stm->Id_(), kernelAttrType,
                                static_cast<uint32_t>(error));
     } else {
         SaveTaskCommonInfo(kernelTask, dstStm, pos);
@@ -377,7 +377,7 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
     }
     error = CheckMixKernelValid(mixType, addr2);
     ERROR_PROC_RETURN_MSG_INNER(error, rt->PutProgram(prog);,
-        "Mix kernel check failed, stream_id=%d, kernelAttrType=%d, retCode=%#x.", stm->Id_(),
+        "Failed to check mix kernel, stream_id=%d, kernelAttrType=%d, retCode=%#x.", stm->Id_(),
         kernelAttrType, static_cast<uint32_t>(error));
     DavidStream *davidStm = static_cast<DavidStream *>(stm);
     bool useArgPool = UseArgsPool(davidStm, argsInfo, stm->IsTaskGroupUpdate());
@@ -396,7 +396,7 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
 
     if (kernelTask->isUpdateSinkSqe == 1U) {
         error = CheckUpdateDavidTaskInfo(kernelTask, registeredKernel, stm);
-        ERROR_RETURN_MSG_INNER(error, "stream_id=%d, kernelAttrType=%d, retCode=%#x.", stm->Id_(), kernelAttrType,
+        ERROR_RETURN_MSG_INNER(error, "Failed to check update task info, stream_id=%d, kernelAttrType=%d, retCode=%#x.", stm->Id_(), kernelAttrType,
                                static_cast<uint32_t>(error));
     } else {
         SaveTaskCommonInfo(kernelTask, dstStm, pos);
@@ -492,7 +492,7 @@ rtError_t StreamLaunchKernelV2(Kernel * const kernel, const uint32_t coreDim, St
     ERROR_RETURN_MSG_INNER(error, "Launch kernel failed, get function address failed.");
 
     error = CheckMixKernelValid(mixType, kernelPc2);
-    ERROR_RETURN_MSG_INNER(error, "Mix kernel check failed, stream_id=%d, kernelAttrType=%d, retCode=%#x.",
+    ERROR_RETURN_MSG_INNER(error, "Failed to check mix kernel, stream_id=%d, kernelAttrType=%d, retCode=%#x.",
         stm->Id_(), kernelAttrType, static_cast<uint32_t>(error));
     DavidStream *davidStm = static_cast<DavidStream *>(stm);
     bool useArgPool = UseArgsPool(davidStm, argsInfo, stm->IsTaskGroupUpdate());
@@ -511,7 +511,7 @@ rtError_t StreamLaunchKernelV2(Kernel * const kernel, const uint32_t coreDim, St
         static_cast<uint32_t>(error));
     if (kernelTask->isUpdateSinkSqe == 1U) {
         error = CheckUpdateDavidTaskInfo(kernelTask, kernel, stm);
-        ERROR_RETURN_MSG_INNER(error, "stream_id=%d, kernelAttrType=%d, retCode=%#x.", stm->Id_(), kernelAttrType,
+        ERROR_RETURN_MSG_INNER(error, "Failed to check update task info, stream_id=%d, kernelAttrType=%d, retCode=%#x.", stm->Id_(), kernelAttrType,
                                static_cast<uint32_t>(error));
     } else {
         SaveTaskCommonInfo(kernelTask, dstStm, pos);
