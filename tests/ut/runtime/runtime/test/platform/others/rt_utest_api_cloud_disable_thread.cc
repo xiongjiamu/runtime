@@ -54,6 +54,8 @@
 #include "runtime/rts/rts_device.h"
 #include "runtime/rts/rts_stream.h"
 #include "api_c.h"
+#include "rt_unwrap.h"
+#include "../../data/elf.h"
 #undef protected
 #undef private
 
@@ -93,10 +95,10 @@ protected:
         }
 
         rtDevBinary_t devBin;
-        devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-        devBin.version = 1;
-        devBin.length = sizeof(binary_);
-        devBin.data = binary_;
+        devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+        devBin.version = 2;
+        devBin.data = (void*)elf_o;
+        devBin.length = elf_o_len;
         rtError_t error3 = rtDevBinaryRegister(&devBin, &binHandle_);
 
         rtError_t error4 = rtFunctionRegister(binHandle_, &function_, "foo", NULL, 0);
@@ -300,7 +302,7 @@ TEST_F(ApiCloudDisableThreadTest, kernel_launch_success_dfx)
     void *stubFunc;
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    Stream *stm = (Stream*)stream_;
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream_);
     stm->SetLimitFlag(true);
     stm->SetRecycleFlag(false);
 
@@ -325,7 +327,7 @@ TEST_F(ApiCloudDisableThreadTest, kernel_launch_sq_task_send_error)
     void *stubFunc;
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    Stream *stm = (Stream*)stream_;
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream_);
     Device* dev = stm->Device_();
     MOCKER_CPP_VIRTUAL(dev, &Device::GetDevRunningState)
     .stubs()
@@ -353,7 +355,7 @@ TEST_F(ApiCloudDisableThreadTest, kernel_launch_stream_full)
     void *stubFunc;
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    Stream *stm = (Stream*)stream_;
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream_);
     MOCKER_CPP(&Stream::AddTaskToStream)
     .stubs()
     .will(returnValue(RT_ERROR_STREAM_FULL));

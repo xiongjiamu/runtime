@@ -188,6 +188,7 @@ static const DevProperties CHIP_NANO_PROPERTIES = {
     .simtMaxBlockDimX = 0U,
     .simtMaxBlockDimY = 0U,
     .simtMaxBlockDimZ = 0U,
+    .cvArchType = DeviceCvArchType::CV_ARCH_INVALID,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_NANO, CHIP_NANO_PROPERTIES);

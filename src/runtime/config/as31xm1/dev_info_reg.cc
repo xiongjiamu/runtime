@@ -206,6 +206,7 @@ static const DevProperties CHIP_AS31XM1_PROPERTIES = {
     .simtMaxBlockDimX = 0U,
     .simtMaxBlockDimY = 0U,
     .simtMaxBlockDimZ = 0U,
+    .cvArchType = DeviceCvArchType::CV_ARCH_INTERGRATION,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_AS31XM1, CHIP_AS31XM1_PROPERTIES);

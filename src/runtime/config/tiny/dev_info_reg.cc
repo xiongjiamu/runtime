@@ -188,6 +188,7 @@ static const DevProperties CHIP_5612_PROPERTIES = {
     .simtMaxBlockDimX = 0U,
     .simtMaxBlockDimY = 0U,
     .simtMaxBlockDimZ = 0U,
+    .cvArchType = DeviceCvArchType::CV_ARCH_INTERGRATION,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_ASCEND_031, CHIP_5612_PROPERTIES);

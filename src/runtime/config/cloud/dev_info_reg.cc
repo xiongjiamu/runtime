@@ -215,6 +215,7 @@ static const DevProperties CHIP_CLOUD_PROPERTIES = {
     .simtMaxBlockDimX = 0U,
     .simtMaxBlockDimY = 0U,
     .simtMaxBlockDimZ = 0U,
+    .cvArchType = DeviceCvArchType::CV_ARCH_INTERGRATION,
 };
 REGISTER_DEV_PROPERTIES(CHIP_CLOUD, CHIP_CLOUD_PROPERTIES);
 }
