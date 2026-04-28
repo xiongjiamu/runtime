@@ -73,15 +73,10 @@ rtError_t StreamLaunchKernelPrepare(const Stream * const stm, Kernel *&registere
     COND_RETURN_ERROR_MSG_INNER((progHandle != nullptr) && (prog != RtPtrToPtr<Program *, void *>(progHandle)),
         RT_ERROR_PROGRAM_BASE, "Kernel prog is not belong to the launch prog.");
 
-    kernelType = prog->Machine();
-    if (kernelType == Program::MACH_AI_MIX_KERNEL) {
-        kernelType = registeredKernel->KernelType_();
-    }
-
-    if (kernelType == Program::MACH_AI_CPU) {
-        RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "CCE Aicpu kernel task");
-        return RT_ERROR_FEATURE_NOT_SUPPORT;
-    }
+    kernelAttrType = registeredKernel->GetKernelAttrType();
+    COND_RETURN_ERROR_MSG_INNER(kernelAttrType == RT_KERNEL_ATTR_TYPE_AICPU,
+        RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Launch kernel failed, not support CCE Aicpu kernel task, kernelAttrType=%d.", kernelAttrType);
 
     mdl = stm->Context_()->GetModule(prog);
     TIMESTAMP_END(rtKernelLaunch_GetModule);
