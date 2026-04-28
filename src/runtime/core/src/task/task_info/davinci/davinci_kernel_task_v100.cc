@@ -9,11 +9,11 @@
  */
 
 #include "davinci_kernel_task.h"
+#include "task_info_v100.h"
 #include "stream.hpp"
 #include "runtime.hpp"
 #include "thread_local_container.hpp"
 #include "fwk_adpt_struct.h"
-#include "stars_cond_isa_helper.hpp"
 #include "rt_stars_define.h"
 #include "context.hpp"
 #include "event.hpp"
@@ -24,8 +24,6 @@
 #include "tsch_defines.h"
 #include "profiler.hpp"
 #include "stars.hpp"
-#include "stub_task.hpp"
-#include "hwts.hpp"
 #include "device.hpp"
 #include "raw_device.hpp"
 #include "atrace_log.hpp"
