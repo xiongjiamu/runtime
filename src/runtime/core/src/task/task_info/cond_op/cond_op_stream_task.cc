@@ -259,7 +259,7 @@ rtError_t StreamSwitchTaskInitV1(TaskInfo *taskInfo, const void *const ptrAddr,
     rtError_t error = taskInfo->stream->Device_()->Driver_()->MemAddressTranslate(
         static_cast<int32_t>(stm->Device_()->Id_()), streamSwitchTask->ptr, &physicPtr);
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-        "Convert memory address[%#" PRIx64 "] from virtual to dma physic failed, retCode=%#x",
+        "Convert memory address[%#" PRIx64 "] from virtual to dma physic failed, retCode=%#x.",
         streamSwitchTask->ptr, error);
     streamSwitchTask->phyPtr = physicPtr;
 
@@ -315,7 +315,7 @@ rtError_t StreamSwitchTaskInitV2(TaskInfo *taskInfo, const void *const ptrAddr,
 
     if (stm->Device_()->IsStarsPlatform()) {
         error = PrepareSqeInfoForStreamSwitchTask(taskInfo);
-        ERROR_RETURN_MSG_INNER(error, "PrepareSqeInfoForStreamSwitchTask failed,retCode=%#x.", error);
+        ERROR_RETURN_MSG_INNER(error, "PrepareSqeInfoForStreamSwitchTask failed, retCode=%#x.", error);
     }
     return RT_ERROR_NONE;
 }
@@ -358,7 +358,7 @@ void PrintErrorInfoForStreamSwitchTask(TaskInfo* taskInfo, const uint32_t devId)
             dfx[2U] >> 48U, dfx[3U] >> 48U);
     }
     STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_GE,
-        "StreamSwitchTask execution failed, device_id=%u, stream_id=%d, %s=%u",
+        "StreamSwitchTask execution failed, device_id=%u, stream_id=%d, %s=%u.",
         devId, streamId, TaskIdDesc(), taskId);
 }
 
@@ -544,12 +544,12 @@ rtError_t MemAddrTransForStreamLabelSwitchByIndexTask(TaskInfo* taskInfo)
     const int32_t devId = static_cast<int32_t>(taskInfo->stream->Device_()->Id_());
     rtError_t error = taskInfo->stream->Device_()->Driver_()->MemAddressTranslate(devId,
         RtPtrToValue(stmLblSwiByIdx->indexPtr), &physicIndexPtr);
-    COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "convert memory address from virtual to physic failed!");
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Convert memory address from virtual to physic failed.");
     stmLblSwiByIdx->phyIndexPtr = physicIndexPtr;
 
     error = taskInfo->stream->Device_()->Driver_()->MemAddressTranslate(devId,
         RtPtrToValue(stmLblSwiByIdx->labelInfoPtr), &physicLabelInfoPtr);
-    COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "convert memory address from virtual to physic failed!");
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Convert memory address from virtual to physic failed.");
     stmLblSwiByIdx->phyLabelInfoPtr = physicLabelInfoPtr;
 
     RT_LOG(RT_LOG_DEBUG, "Mem Addr Translate, phyIndexPtr:%#" PRIx64
@@ -609,7 +609,7 @@ void PrintErrorInfoForStreamLabelSwitchByIndexTask(TaskInfo* taskInfo, const uin
     }
 
     STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_GE,
-        "LabelSwitchByIndex execution failed, device_id=%u, stream_id=%d, %s=%u",
+        "LabelSwitchByIndex execution failed, device_id=%u, stream_id=%d, %s=%u.",
         devId, streamId, TaskIdDesc(), taskId);
 }
 

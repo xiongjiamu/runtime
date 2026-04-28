@@ -672,7 +672,7 @@ void PrintAicAivErrorInfoForFftsPlusTask(TaskInfo* taskInfo, const rtFftsPlusTas
         STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_RTS,
             "FftsPlus task execution failed, dev_id=%u, stream_id=%d, task_id=%u, context_id=%u, "
             "thread_id=%u, err_type=%u[%s], error_code=%u, pc start=%#" PRIx64 ". "
-            "fault kernel_name=%s, blockDim=%u", devId,
+            "fault kernel_name=%s, blockDim=%u.", devId,
             taskInfo->stream->Id_(), taskInfo->id, info.contextId, info.threadId, info.errType,
             GetErrMsgStrForFftsPlusTask(info.errType).c_str(), taskInfo->errorCode,
             info.pcStart, kernelName.c_str(), blockDim);

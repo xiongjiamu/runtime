@@ -69,7 +69,7 @@ void SetLabelInfoForLabelSetTask(TaskInfo* taskInfo, const uint32_t pos)
         RT_CHIP_CLOUD_V2_LABEL_INFO_SIZE, static_cast<void *>(labelInfo), RT_CHIP_CLOUD_V2_LABEL_INFO_SIZE,
         RT_MEMCPY_HOST_TO_DEVICE);
     COND_LOG_ERROR((error != RT_ERROR_NONE),
-        "labelSetTask set label position in sq failed, label_id=%u, sq_id=%u, pos=%u, retCode=%#x",
+        "LabelSetTask set label position in sq failed, label_id=%u, sq_id=%u, pos=%u, retCode=%#x.",
         static_cast<uint32_t>(labelId), sqId, pos, static_cast<uint32_t>(error));
 }
 
