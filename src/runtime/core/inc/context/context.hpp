@@ -178,37 +178,11 @@ public:
     rtError_t StreamGetCaptureInfo(const Stream * const stm, rtStreamCaptureStatus * const status,
         Model ** const captureMdl) const;
     
-    rtError_t StreamBeginTaskUpdate(Stream * const stm, TaskGroup * handle) const;
-
-    rtError_t StreamEndTaskUpdate(Stream * const stm) const;
-
-    rtError_t ModelGetNodes(const Model * const mdl, uint32_t * const num);
-
-    rtError_t ModelDebugDotPrint(const Model * const mdl);
-    
-    rtError_t ModelDebugJsonPrint(const Model * const mdl, const char* path, const uint32_t flags);
-
-    rtError_t StreamAddToModel(Stream * const stm, Model * const captureMdl);
-
     rtError_t ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode) const;
-
-    rtError_t StreamBeginTaskGrp(Stream * const stm);
-
-    rtError_t StreamEndTaskGrp(Stream * const stm, TaskGroup ** const handle) const;
-
-    rtError_t StreamAddToCaptureModelProc(Stream * const stm, Model * const captureMdl, const bool isOriginal = false);
 
     rtError_t ModelCreate(Model ** const result, ModelType type = RT_MODEL_NORMAL);
 
-    rtError_t AllocCascadeCaptureStream(const Stream * const stm, Model *const captureModel, Stream **newCaptureStream);
-
     void FreeCascadeCaptureStream(Stream * const cascadeCaptureStm);
-
-    rtError_t CreateNotify(Notify **notify, uint32_t flag);
- 
-    rtError_t AddNotifyToAddedCaptureStream(Stream * const oriSingleStm, CaptureModel * const captureMdl);
-
-    rtError_t SetNotifyForExeModel(CaptureModel* const captureMdl);
 
     rtError_t ModelDestroy(Model *mdl);
 
@@ -535,7 +509,6 @@ public:
     rtError_t UpdateNormalKernelTaskByTS(TaskInfo * const updateTask, Stream * const stm, void * const updateArgHandle) const;
     rtError_t UpdateNormalKernelTaskH2DSubmitComm(TaskInfo * const updateTask, Stream * const stm, void * const targetAddrOfUpdatedSqe, void * const updateArgHandle) const;
     rtError_t UpdateNormalKernelTaskForSoftwareSq(TaskInfo * const updateTask, Stream * const stm, void * const updateArgHandle) const;
-    rtError_t UpdateEndGraphTask(Stream * const origCaptureStream, Stream * const exeStream, Notify *ntf) const;
     rtError_t MemWriteValue(const void * const devAddr, const uint64_t value, const uint32_t flag, Stream * const stm) const;
     rtError_t MemWaitValue(const void * const devAddr, const uint64_t value, const uint32_t flag, Stream * const stm) const;
     rtError_t SendAndRecvDebugTask(RtDebugSendInfo * const sendInfo, rtDebugReportInfo_t * const reportInfo) const;
@@ -573,7 +546,6 @@ private:
 
     void TryAllocFastCq();
 
-    rtError_t CheckCaptureModelValidity(Model * const captureMdl) const;
     rtError_t SetOverflowAddr();
 protected:
     Device *device_;
