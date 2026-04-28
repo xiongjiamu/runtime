@@ -389,7 +389,7 @@ rtError_t ApiImpl::DependencyRegister(Program * const mProgram, Program * const 
 rtError_t ApiImpl::FunctionRegister(Program * const prog, const void * const stubFunc, const char_t * const stubName,
     const void * const kernelInfoExt, const uint32_t funcMode)
 {
-    RT_LOG(RT_LOG_DEBUG, "register function, type=%u, stubFunc=%p, funcMode=%u, funcName=%s, kernelInfoExt=%s.",
+    RT_LOG(RT_LOG_DEBUG, "register function, type=%d, stubFunc=%p, funcMode=%u, funcName=%s, kernelInfoExt=%s.",
         prog->GetDefaultKernelAttrType(), stubFunc, funcMode, (stubName != nullptr) ? stubName : "(none)", kernelInfoExt);
     return Runtime::Instance()->KernelRegister(prog, stubFunc, stubName, kernelInfoExt, funcMode);
 }
@@ -1397,9 +1397,11 @@ rtError_t ApiImpl::StreamCreate(Stream ** const stm, const int32_t priority, con
 
     bool isHostSupport = dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_PERSISTENT_STREAM_UNLIMITED_DEPTH);
     bool isTsSupport = dev->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE);
+    bool isDrvSupport = NpuDriver::CheckIsSupportFeature(curCtx->Device_()->Id_(), FEATURE_TRSDRV_SQ_SUPPORT_DYNAMIC_BIND);
 
     bool isAutoSplitEnable = false;
-    if (((flags & RT_STREAM_PERSISTENT) != 0U) && isHostSupport && isTsSupport && !(Runtime::Instance()->GetConnectUbFlag())) {
+    if (((flags & RT_STREAM_PERSISTENT) != 0U) && isHostSupport && isTsSupport &&
+            isDrvSupport && !(Runtime::Instance()->GetConnectUbFlag())) {
         isAutoSplitEnable = true;
     }
 
@@ -5310,7 +5312,8 @@ static rtError_t HandlePersistentStreamFeature(const rtChipType_t chipType, int6
     if (haveDevice && curCtx != nullptr) {
         Device * const dev = curCtx->Device_();
         bool isTsSupport = dev->CheckFeatureSupport(TS_FEATURE_SOFTWARE_SQ_ENABLE);
-        *val = isChipSupport && isTsSupport && !isUBFlag ? 
+        bool isDrvSupport = NpuDriver::CheckIsSupportFeature(curCtx->Device_()->Id_(), FEATURE_TRSDRV_SQ_SUPPORT_DYNAMIC_BIND);
+        *val = isChipSupport && isTsSupport && isDrvSupport && !isUBFlag ?
             static_cast<int64_t>(RT_CAPABILITY_SUPPORT) : static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT);
     } else {
         *val = static_cast<int64_t>(RT_CAPABILITY_NOT_SUPPORT); 
