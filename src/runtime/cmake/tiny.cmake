@@ -105,6 +105,7 @@ set(common_src_files
     ${RUNTIME_CORE_DIR}/src/common/dev_info_manage.cc
     ${RUNTIME_CORE_DIR}/src/common/global_state_manager.cc
     ${RUNTIME_CORE_DIR}/src/common/runtime_handle_guard.cc
+    ${RUNTIME_CORE_DIR}/src/common/runtime_operation_guard.cc
     ${RUNTIME_CORE_DIR}/src/common/register_memory.cc
 )
 
@@ -195,7 +196,10 @@ set(libruntime_common_src_files
     ${RUNTIME_CORE_DIR}/src/api_impl/api_decorator.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/api_decorator_aclgraph.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_error.cc
+    ${RUNTIME_DIR}/src/runtime/inc/api_impl/api_error_event_common.cc
+    ${RUNTIME_DIR}/src/runtime/inc/api_impl/api_error_event_common_v100.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/api_error_aclgraph.cc
+    ${RUNTIME_FEATURE_DIR}/aclgraph/api_error_capture_event.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v100/api_impl_aclgraph.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v100/api_impl_capture_event.cc
@@ -310,7 +314,10 @@ set(libruntime_v100_src_files
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v100/api_impl_aclgraph.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_error.cc
+    ${RUNTIME_DIR}/src/runtime/inc/api_impl/api_error_event_common.cc
+    ${RUNTIME_DIR}/src/runtime/inc/api_impl/api_error_event_common_v100.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/api_error_aclgraph.cc
+    ${RUNTIME_FEATURE_DIR}/aclgraph/api_error_capture_event.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_creator.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_mbuf.cc
     ${RUNTIME_CORE_DIR}/src/dfx/kernel_dfx_info.cc
@@ -440,6 +447,7 @@ set(RUNTIME_INC_DIR_TINY
     ${RUNTIME_DIR}/src/runtime/core/inc/soc
     ${RUNTIME_DIR}/src/runtime/core/inc/spec
     ${RUNTIME_DIR}/src/runtime/core/inc/sqe
+    ${RUNTIME_DIR}/src/runtime/inc/api_impl
     ${RUNTIME_DIR}/src/runtime/inc/device
     ${RUNTIME_DIR}/src/runtime/inc/sqe
     ${RUNTIME_DIR}/src/runtime/core/inc/stars
@@ -471,6 +479,7 @@ set(RUNTIME_INC_DIR_TINY
     ${RUNTIME_FEATURE_DIR}/soma
     ${RUNTIME_FEATURE_DIR}/cntnotify
     ${RUNTIME_FEATURE_DIR}/snapshot
+    ${RUNTIME_FEATURE_DIR}/aclgraph
     ${RUNTIME_FEATURE_DIR}/ccu
     ${RUNTIME_FEATURE_DIR}/xpu
     ${RUNTIME_CORE_DIR}/src/uvm
