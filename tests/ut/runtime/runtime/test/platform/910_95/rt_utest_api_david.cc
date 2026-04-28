@@ -10012,3 +10012,85 @@ TEST_F(ApiDavidTest, GetNotifyAddressApi)
     error = rtDeviceReset(devId);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
+
+// UT for api_impl_david.cc line 1683: StreamTaskAbort with invalid stream pointer
+TEST_F(ApiDavidTest, StreamTaskAbort_CheckStreamPtrInvalid)
+{
+    ApiImplDavid apiImpl;
+    MOCKER(ContextManage::CheckStreamPtrIsValid).stubs().will(returnValue(false));
+    rtError_t error = apiImpl.StreamTaskAbort(stream_);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+}
+
+// UT for api_impl_david.cc line 1719: StreamRecover with invalid stream pointer
+TEST_F(ApiDavidTest, StreamRecover_CheckStreamPtrInvalid)
+{
+    ApiImplDavid apiImpl;
+    MOCKER(ContextManage::CheckStreamPtrIsValid).stubs().will(returnValue(false));
+    rtError_t error = apiImpl.StreamRecover(stream_);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+}
+
+// UT for api_impl_david.cc line 2027: LaunchHostFunc with CreateContextCallBackThread failure
+TEST_F(ApiDavidTest, LaunchHostFunc_CreateCallBackThreadFail)
+{
+    ApiImplDavid apiImpl;
+    Context *curCtx = stream_->Context_();
+    curCtx->callBackThreadExist_.Set(false);
+    MOCKER_CPP(&Context::CreateContextCallBackThread)
+        .stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+    rtError_t error = apiImpl.LaunchHostFunc(stream_, nullptr, nullptr);
+    EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
+}
+
+// UT for api_impl_david.cc line 2082: MemWriteValue with context mismatch
+TEST_F(ApiDavidTest, MemWriteValue_ContextMismatch)
+{
+    ApiImplDavid apiImpl;
+    // Save original context and set a different one to trigger mismatch
+    Context *origCtx = stream_->context_;
+    // Use a second stream from a different context to trigger the context mismatch
+    // Temporarily set stream context to null to simulate mismatch
+    stream_->context_ = nullptr;
+    rtError_t error = apiImpl.MemWriteValue(nullptr, 0, 0, stream_);
+    EXPECT_EQ(error, RT_ERROR_STREAM_CONTEXT);
+    // Restore original context
+    stream_->context_ = origCtx;
+}
+
+// UT for api_impl_david.cc line 219: LaunchKernelV3 with context mismatch
+TEST_F(ApiDavidTest, LaunchKernelV3_ContextMismatch)
+{
+    ApiImplDavid apiImpl;
+    Context *origCtx = stream_->context_;
+    stream_->context_ = nullptr;
+    rtError_t error = apiImpl.LaunchKernelV3(nullptr, nullptr, stream_, nullptr);
+    EXPECT_EQ(error, RT_ERROR_STREAM_CONTEXT);
+    stream_->context_ = origCtx;
+}
+
+// UT for api_impl_david.cc line 1167: SetStreamOverflowSwitch with context mismatch
+TEST_F(ApiDavidTest, SetStreamOverflowSwitch_ContextMismatch)
+{
+    ApiImplDavid apiImpl;
+    Runtime::Instance()->SetSatMode(RT_OVERFLOW_MODE_SATURATION);
+    Context *origCtx = stream_->context_;
+    stream_->context_ = nullptr;
+    rtError_t error = apiImpl.SetStreamOverflowSwitch(stream_, 0U);
+    EXPECT_EQ(error, RT_ERROR_STREAM_CONTEXT);
+    stream_->context_ = origCtx;
+}
+
+// UT for api_impl_david.cc line 1603: MultipleTaskInfoLaunch with context mismatch
+TEST_F(ApiDavidTest, MultipleTaskInfoLaunch_ContextMismatch)
+{
+    ApiImplDavid apiImpl;
+    rtMultipleTaskInfo_t taskInfo = {};
+    taskInfo.taskNum = 0U;
+    taskInfo.taskDesc = nullptr;
+    Context *origCtx = stream_->context_;
+    stream_->context_ = nullptr;
+    rtError_t error = apiImpl.MultipleTaskInfoLaunch(&taskInfo, stream_, 0U);
+    EXPECT_EQ(error, RT_ERROR_STREAM_CONTEXT);
+    stream_->context_ = origCtx;
+}
