@@ -2069,7 +2069,7 @@ TEST_F(TaskTestDavid, TestAicpuMdlDestroy_SyncTimeout)
     MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
     MOCKER(ModelToAicpuTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP(&Stream::Synchronize).stubs().will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT));
+    MOCKER_CPP_VIRTUAL(stream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT));
 
     rtError_t ret = AicpuMdlDestroy(mdl);
     EXPECT_EQ(ret, RT_ERROR_STREAM_SYNC_TIMEOUT);
@@ -2090,7 +2090,7 @@ TEST_F(TaskTestDavid, TestAicpuMdlDestroy_SyncError)
     MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
     MOCKER(ModelToAicpuTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP(&Stream::Synchronize).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+    MOCKER_CPP_VIRTUAL(stream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
 
     rtError_t ret = AicpuMdlDestroy(mdl);
     EXPECT_NE(ret, RT_ERROR_NONE);
