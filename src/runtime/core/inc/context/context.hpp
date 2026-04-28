@@ -561,7 +561,7 @@ public:
     void ProcessReportFastRingBuffer() const;
     rtError_t TryRecycleCaptureModelResource(const uint32_t allocSqNum, const uint32_t ntfCnt,
         const CaptureModel * const excludeMdl);
-    rtError_t TryRecycleCaptureModelJettyResource(const CaptureModel * const excludeMdl)
+    rtError_t TryRecycleCaptureModelJettyResource(const CaptureModel * const excludeMdl);
 
     void PushContextErrMsg();
     void PopContextErrMsg();

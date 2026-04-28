@@ -11,6 +11,7 @@
 #include "runtime.hpp"
 #include "npu_driver.hpp"
 #include "common/internal_error_define.hpp"
+#include "error_message_manage.hpp"
 #include <chrono>
 
 namespace cce {
@@ -126,7 +127,7 @@ rtError_t JettyPool::ReserveJetty(JettyType type, JettyInfo &jettyInfo)
     return AllocateJetty(type, jettyInfo);
 }
 
-rtError_t JettyPool::ReleaseJetty(int32_t streamId, JettyType type)
+rtError_t JettyPool::ReleaseJetty(uint64_t handle, JettyType type)
 {
     std::lock_guard<std::mutex> lock(poolLock_);
 
@@ -137,7 +138,7 @@ rtError_t JettyPool::ReleaseJetty(int32_t streamId, JettyType type)
 
     std::vector<JettyInfo> &pool = (type == JettyType::JETTY_TYPE_H2D) ? h2dJettyPool_ : d2dJettyPool_;
     for (auto it = pool.begin(); it != pool.end(); ++it) {
-        if (it->streamId == streamId) {
+        if (it->handle == handle) {
             (void)driver->AsyncDmaJettyDestroy(deviceId_, it->handle);
             RT_LOG(RT_LOG_INFO, "Release jetty success, device_id=%u, type=%d, stream_id=%d, jetty_id=%u.",
                 deviceId_, static_cast<int32_t>(type), streamId, it->jettyId);

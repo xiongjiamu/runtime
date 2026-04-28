@@ -23,6 +23,7 @@
 #include "capture_adapt.hpp"
 #include "buffer_allocator.hpp"
 #include "memcpy_c.hpp"
+#include "stream_capture_jetty_handler.hpp
 
 namespace cce {
 namespace runtime {

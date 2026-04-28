@@ -14,6 +14,7 @@
 #include "task_info.hpp"
 #include "stream.hpp"
 #include "device_sq_cq_pool.hpp"
+#include "jetty_pool.h"
 #include <unordered_set>
 
 namespace cce {

@@ -94,11 +94,11 @@ public:
 
     /**
      * @brief 释放 Jetty
+     * @param handle 流 ID
      * @param type Jetty 类型
-     * @param streamId 流 ID
      * @return rtError_t 错误码
      */
-    rtError_t ReleaseJetty(int32_t streamId, JettyType type);
+    rtError_t ReleaseJetty(uint64_t handle, JettyType type);
 
     /**
      * @brief 获取 Jetty 并标记为使用中（状态变为 BOUND）

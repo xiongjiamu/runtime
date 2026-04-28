@@ -968,8 +968,9 @@ rtError_t CaptureModel::RestoreForSoftwareSq(Device * const dev)
     return RT_ERROR_NONE;
 }
 
-rtError_t CaptureModel::BindJetty(int32_t streamId, JettyType type)
+rtError_t CaptureModel::BindJetty(Stream * const stm, JettyType type)
 {
+    int32_t streamId = static_cast<int32_t>(stm->Id_());
     StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureJettyContext(streamId, type);
     if (context == nullptr || context->validWqeCount == 0) {
         RT_LOG(RT_LOG_INFO, "no ub dma task, stream_id=%u, jetty_type=%d",
@@ -1008,9 +1009,8 @@ rtError_t CaptureModel::BindJettyForUbdma()
     
     RT_LOG(RT_LOG_INFO, "BindJettyForUbdma, model_id=%u.", Id_());
     for (Stream *stm : StreamList_()) {
-        int32_t streamId = static_cast<int32_t>(stm->Id_());
-        (void)BindJetty(streamId, JettyType::JETTY_TYPE_H2D);
-        (void)BindJetty(streamId, JettyType::JETTY_TYPE_D2D);
+        (void)BindJetty(stm, JettyType::JETTY_TYPE_H2D);
+        (void)BindJetty(stm, JettyType::JETTY_TYPE_D2D);
     }
 
     return RT_ERROR_NONE;
@@ -1069,7 +1069,7 @@ rtError_t CaptureModel::ReleaseJetty(int32_t streamId, JettyType type)
         context->ReleaseBuffers(driver);
     }
 
-    JettyManager::Instance().DestroyCaptureJettyContext(streamId);
+    JettyManager::Instance().DestroyCaptureJettyContext(streamId, type);
     return RT_ERROR_NONE;
 }
 
