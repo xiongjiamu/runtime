@@ -22,7 +22,6 @@ public:
         impl_ = nullptr;
         return;
     }
-
     // kernel API
     rtError_t DevBinaryRegister(const rtDevBinary_t * const bin, Program ** const prog) override;
     rtError_t GetNotifyAddress(Notify * const notify, uint64_t * const notifyAddress) override;

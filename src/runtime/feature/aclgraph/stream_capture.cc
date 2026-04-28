@@ -12,6 +12,7 @@
 #include "runtime.hpp"
 #include "context.hpp"
 #include "capture_model.hpp"
+#include "context_aclgraph.hpp"
 
 namespace cce {
 namespace runtime {
@@ -31,8 +32,8 @@ void Stream::SingleStreamTerminateCapture()
 rtError_t Stream::AllocCascadeCaptureStream(Stream *&newCaptureStream, const Stream * const curCaptureStream)
 {
     Context * const ctx = Context_();
-    const rtError_t error = ctx->AllocCascadeCaptureStream(this, curCaptureStream->Model_(),
-                                                     &newCaptureStream);
+    const rtError_t error = ContextAclgraph::Get(ctx).AllocCascadeCaptureStream(
+        this, curCaptureStream->Model_(), &newCaptureStream);
     if ((error != RT_ERROR_NONE) || (newCaptureStream == nullptr)) {
         SingleStreamTerminateCapture();
         RT_LOG(RT_LOG_ERROR, "alloc capture stream failed, device_id=%u, original stream_id=%d.",
