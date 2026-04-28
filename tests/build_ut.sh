@@ -17,22 +17,23 @@ BUILD_PATH="${BASEPATH}/build"
 declare -A ut_path_map
 declare -A ut_name_map
 
-ut_path_map["full"]="tests/ut"
-ut_path_map["acl"]="tests/ut/acl"
-ut_path_map["runtime"]="tests/ut/runtime/runtime"
-ut_path_map["runtime_c"]="tests/ut/runtime/runtime_c/testcase"
-ut_path_map["platform"]="tests/ut/platform/ut"
-ut_path_map["qs"]="tests/ut/queue_schedule"
-ut_path_map["queue_schedule"]="tests/ut/queue_schedule"
-ut_path_map["aicpusd"]="tests/ut/aicpu_sched"
-ut_path_map["aicpu_sched"]="tests/ut/aicpu_sched"
-ut_path_map["slog"]="tests/ut/slog"
-ut_path_map["atrace"]="tests/ut/atrace"
-ut_path_map["msprof"]="tests/ut/msprof"
-ut_path_map["adump"]="tests/ut/adump"
-ut_path_map["tsd"]="tests/ut/tsd"
-ut_path_map["error_manager"]="tests/ut/error_manager"
-ut_path_map["mmpa"]="tests/ut/mmpa"
+# 各模块对应的 --target 参数值（避免开发者查阅 CMakeLists.txt）
+ut_path_map["full"]="tests/ut"                    # target: build all (省略--target编译所有)
+ut_path_map["acl"]="tests/ut/acl"                  # target: ascendcl_utest
+ut_path_map["runtime"]="tests/ut/runtime/runtime"       # target: runtime_utest
+ut_path_map["runtime_c"]="tests/ut/runtime/runtime_c/testcase"  # target: runtime_c_utest
+ut_path_map["platform"]="tests/ut/platform/ut"         # target: platform_ut
+ut_path_map["qs"]="tests/ut/queue_schedule"           # target: queue_schedule_ut
+ut_path_map["queue_schedule"]="tests/ut/queue_schedule"  # target: queue_schedule_ut
+ut_path_map["aicpusd"]="tests/ut/aicpu_sched"      # target: aicpu_sched_ut
+ut_path_map["aicpu_sched"]="tests/ut/aicpu_sched"    # target: aicpu_sched_ut
+ut_path_map["slog"]="tests/ut/slog"                # target: slog_ut
+ut_path_map["atrace"]="tests/ut/atrace"             # target: atrace_ut
+ut_path_map["msprof"]="tests/ut/msprof"             # target: msprof_ut
+ut_path_map["adump"]="tests/ut/adump"               # target: adump_ut
+ut_path_map["tsd"]="tests/ut/tsd"                 # target: tsd_ut
+ut_path_map["error_manager"]="tests/ut/error_manager"  # target: ut_error_manager
+ut_path_map["mmpa"]="tests/ut/mmpa"               # target: mmpa_utest
 
 # print usage message
 usage() {
