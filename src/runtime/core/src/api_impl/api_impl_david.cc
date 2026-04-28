@@ -509,8 +509,9 @@ rtError_t ApiImplDavid::EventReset(Event * const evt, Stream * const stm)
     NULL_STREAM_PTR_RETURN_MSG(curStm);
     const bool supportFlag = (evt->IsNewMode()) ||
         ((evt->GetEventFlag() == RT_EVENT_DEFAULT) && (curStm->GetModelNum() != 0));
-    COND_RETURN_AND_MSG_OUTER(supportFlag, RT_ERROR_FEATURE_NOT_SUPPORT,
-        ErrorCode::EE1006, __func__, "current mode bind stream");
+    COND_RETURN_WARN(supportFlag, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Not support current mode bind stm, mode=%d, flag=%" PRIu64 ", isModel=%d.",
+        evt->IsNewMode(), evt->GetEventFlag(), (curStm->GetModelNum() != 0));
     if ((evt->GetEventFlag() == RT_EVENT_DEFAULT) && (curStm->GetModelNum() == 0U)) {
         return RT_ERROR_NONE;
     }
@@ -603,11 +604,10 @@ rtError_t ApiImplDavid::StreamWaitEvent(Stream * const stm, Event * const evt, c
         }
     } else {
         if (curStm->IsCapturing()) { 
-            if ((!(evt->IsNewMode())) && (evt->GetEventFlag() != RT_EVENT_EXTERNAL)) { 
-                RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "event created without external flag");
+            if ((!(evt->IsNewMode())) && (evt->GetEventFlag() != RT_EVENT_EXTERNAL)) {
                 RT_LOG(RT_LOG_WARNING, "Event created via the API rtEventCreate and rtEventCreateWithFlag are not"
-                " supported, except for the RT_EVENT_EXTERNAL type, mode=%d, flag=%" PRIu64 "", evt->IsNewMode(),
-                evt->GetEventFlag());
+                    " supported, except for the RT_EVENT_EXTERNAL type, mode=%d, flag=%" PRIu64 "", evt->IsNewMode(),
+                    evt->GetEventFlag());
                 return RT_ERROR_FEATURE_NOT_SUPPORT;
             }
             if ((evt->IsNewMode()) && (evt->HasRecord())) { 
