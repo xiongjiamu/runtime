@@ -17,6 +17,7 @@
 #include "api_impl.hpp"
 #include "api.hpp"
 #include "capture_adapt.hpp"
+#include "context_aclgraph.hpp"
 #include "thread_local_container.hpp"
 #include "stream_task.h"
 #include "device_sq_cq_pool.hpp"
@@ -243,7 +244,7 @@ rtError_t CaptureModel::AddStreamToCaptureModel(Stream * const stm)
     int32_t streamId = stm->Id_();
     auto it = addStreamMap_.find(stm);
     if (it == addStreamMap_.end()) { 
-        rtError_t error = Context_()->StreamAddToCaptureModelProc(stm, this);
+        rtError_t error = ContextAclgraph::Get(Context_()).StreamAddToCaptureModelProc(stm, this);
         if ((error != RT_ERROR_NONE) || (stm->GetCaptureStream() == nullptr)) {
             RT_LOG(RT_LOG_ERROR,
                 "add stream to capture model failed, model_id=%u, device_id=%u, add stream_id=%d, retCode=%#x.",
@@ -466,7 +467,7 @@ rtError_t CaptureModel::UpdateNotifyId(Stream * const exeStream)
     } while (error != RT_ERROR_NONE);
 
     Context *context = origCaptureStream->Context_();
-    return context->UpdateEndGraphTask(origCaptureStream, exeStream, ntf);
+    return ContextAclgraph::Get(context).UpdateEndGraphTask(origCaptureStream, exeStream, ntf);
 }
 rtError_t CaptureModel::BuildSqCq(Stream * const exeStream)
 {

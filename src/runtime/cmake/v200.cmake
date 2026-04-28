@@ -257,15 +257,18 @@ set(libruntime_v200_src_files_exclude_for_tiny
 # v201 v200 common files, so please check carefully
 set(libruntime_v200_v201_common_src_files
     ${RUNTIME_CORE_DIR}/src/common/inner_thread_local.cpp
+    ${RUNTIME_CORE_DIR}/src/common/runtime_operation_guard.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_decorator.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/api_decorator_aclgraph.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_error.cc
+    ${RUNTIME_DIR}/src/runtime/inc/api_impl/api_error_event_common.cc
+    ${RUNTIME_DIR}/src/runtime/inc/api_impl/api_error_event_common_v200.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/api_error_aclgraph.cc
+    ${RUNTIME_FEATURE_DIR}/aclgraph/api_error_capture_event.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_david.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v200/api_impl_david_capture_event.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v100/api_impl_aclgraph.cc
-    ${RUNTIME_FEATURE_DIR}/aclgraph/v100/api_impl_capture_event.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_mbuf.cc
     ${RUNTIME_CORE_DIR}/src/uvm/uvm_callback.cc
     ${RUNTIME_CORE_DIR}/src/context/context.cc
@@ -455,6 +458,7 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${RUNTIME_DIR}/src/runtime/core/inc/spec
     ${RUNTIME_DIR}/src/runtime/core/inc/sqe/v200_base
     ${RUNTIME_DIR}/src/runtime/core/inc/sqe
+    ${RUNTIME_DIR}/src/runtime/inc/api_impl
     ${RUNTIME_DIR}/src/runtime/inc/device
     ${RUNTIME_DIR}/src/runtime/inc/sqe
     ${RUNTIME_DIR}/src/runtime/core/inc/stars
@@ -485,6 +489,7 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${RUNTIME_FEATURE_DIR}/ffts
     ${RUNTIME_FEATURE_DIR}/cntnotify
     ${RUNTIME_FEATURE_DIR}/snapshot
+    ${RUNTIME_FEATURE_DIR}/aclgraph
     ${RUNTIME_FEATURE_DIR}/ccu
     ${RUNTIME_FEATURE_DIR}/xpu
     ${RUNTIME_CORE_DIR}/src/uvm

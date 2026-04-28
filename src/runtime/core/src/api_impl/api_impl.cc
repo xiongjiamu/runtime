@@ -20,6 +20,7 @@
 #include "stream_task.h"
 #include "api_impl.hpp"
 #include "runtime_handle_guard.h"
+#include "runtime_operation_guard.hpp"
 #include "base.hpp"
 #include "stream.hpp"
 #include "stream_sqcq_manage.hpp"
@@ -1500,39 +1501,6 @@ rtError_t ApiImpl::StreamWaitEvent(Stream * const stm, Event * const evt, const 
     COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
         "stream " + std::to_string(curStm->Id_()));
 
-    if (evt->IsCapturing()) {
-        COND_RETURN_AND_MSG_OUTER(!StreamFlagIsSupportCapture(curStm->Flags()), RT_ERROR_STREAM_INVALID, ErrorCode::EE1011, __func__,
-            StreamFlagsToString(curStm->Flags()), "stream flag",
-            "Stream " + std::to_string(curStm->Id_()) + " does not support the ACL Graph");
-        COND_RETURN_AND_MSG_OUTER(curStm == curCtx->DefaultStream_(), RT_ERROR_STREAM_CAPTURE_IMPLICIT, ErrorCode::EE1017, __func__,
-            "stream", "The default stream cannot be used in the ACL Graph");
-        COND_RETURN_AND_MSG_OUTER(evt->IsEventWithoutWaitTask(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1011, __func__,
-            EventFlagsToString(evt->GetEventFlag()), "event flag",
-            "Event " + std::to_string(evt->EventId_()) + " does not support the ACL Graph");
-        const std::lock_guard<std::mutex> lk(curCtx->GetCaptureLock());
-        if (evt->IsCapturing()) {
-            const rtError_t retCode = CaptureEventWait(curCtx, curStm, evt, timeout);
-            ERROR_PROC_RETURN_MSG_INNER(retCode, TerminateCapture(evt, curStm), "Capture wait event failed.");
-            return RT_ERROR_NONE;
-        }
-    } else {
-        if (curStm->IsCapturing()) {
-            if ((!(evt->IsNewMode())) && (evt->GetEventFlag() != RT_EVENT_EXTERNAL)) {
-                RT_LOG(RT_LOG_WARNING, "Event created via the API rtEventCreate and rtEventCreateWithFlag are not"
-                " supported, except for the RT_EVENT_EXTERNAL type, mode=%d, flag=%" PRIu64 "", evt->IsNewMode(),
-                 evt->GetEventFlag());
-                return RT_ERROR_FEATURE_NOT_SUPPORT;
-            }
-            if ((evt->IsNewMode()) && (evt->HasRecord())) {
-                // 1.Not capture event
-                // 2.Be a capture stream
-                // 3.Event was created using the rtCreateEventExWithFlag interface
-                // 4. A record was added the single-operator stream
-                RT_LOG(RT_LOG_ERROR, "The record corresponding to the event not be captured, mode=%d", evt->IsNewMode());
-                return RT_ERROR_STREAM_CAPTURE_ISOLATION;
-            }
-        }
-    }
     rtError_t error = RT_ERROR_NONE;
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
         error = (dynamic_cast<IpcEvent *>(evt))->IpcEventWait(curStm);
@@ -1985,24 +1953,6 @@ rtError_t ApiImpl::EventRecord(Event * const evt, Stream * const stm)
     COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
         "stream " + std::to_string(curStm->Id_()));
 
-    if (evt->ToBeCaptured(curStm)) {
-        COND_RETURN_WARN(!evt->IsNewMode(), RT_ERROR_FEATURE_NOT_SUPPORT,
-            "Not support call rtEventCreate or rtEventCreateWithFlag without external flag, mode=%d",
-            evt->IsNewMode());
-        COND_RETURN_AND_MSG_OUTER(!StreamFlagIsSupportCapture(curStm->Flags()), RT_ERROR_STREAM_INVALID, ErrorCode::EE1011, __func__,
-            StreamFlagsToString(curStm->Flags()), "stream flag",
-            "Stream " + std::to_string(curStm->Id_()) + " does not support the ACL Graph");
-        COND_RETURN_AND_MSG_OUTER(curStm == curCtx->DefaultStream_(), RT_ERROR_STREAM_CAPTURE_IMPLICIT, ErrorCode::EE1017, __func__,
-            "stream", "The default stream cannot be used in the ACL Graph");
-        COND_RETURN_WARN(evt->IsEventWithoutWaitTask(), RT_ERROR_NONE,
-            "The event flag %" PRIu64 " is not supported in capture mode.", evt->GetEventFlag());
-        const std::lock_guard<std::mutex> lk(curCtx->GetCaptureLock());
-        if (evt->ToBeCaptured(curStm)) {
-            const rtError_t retCode = CaptureEventRecord(curCtx, evt, curStm);
-            ERROR_PROC_RETURN_MSG_INNER(retCode, TerminateCapture(evt, curStm), "Capture event record failed.");
-            return RT_ERROR_NONE;
-        }
-    }
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
         return (dynamic_cast<IpcEvent *>(evt))->IpcEventRecord(curStm);
     } else {
@@ -2033,28 +1983,6 @@ rtError_t ApiImpl::EventReset(Event * const evt, Stream * const stm)
         evt->IsNewMode(), evt->GetEventFlag(), (curStm->GetModelNum() != 0U));
     COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
         "stream " + std::to_string(curStm->Id_()));
-
-    if (evt->IsCapturing()) {
-        COND_RETURN_AND_MSG_OUTER(!StreamFlagIsSupportCapture(curStm->Flags()), RT_ERROR_STREAM_INVALID, ErrorCode::EE1011, __func__,
-            StreamFlagsToString(curStm->Flags()), "stream flag",
-            "Stream " + std::to_string(curStm->Id_()) + " does not support the ACL Graph");
-        COND_RETURN_AND_MSG_OUTER(curStm == curCtx->DefaultStream_(), RT_ERROR_STREAM_CAPTURE_IMPLICIT, ErrorCode::EE1017, __func__,
-            "stream", "The default stream cannot be used in the ACL Graph");
-        COND_RETURN_AND_MSG_OUTER(evt->IsEventWithoutWaitTask(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1011, __func__,
-            EventFlagsToString(evt->GetEventFlag()), "event flag",
-            "Event " + std::to_string(evt->EventId_()) + " does not support the ACL Graph");
-        const std::lock_guard<std::mutex> lk(curCtx->GetCaptureLock());
-        if (evt->IsCapturing()) {
-            const rtError_t retCode = CaptureEventReset(evt, curStm);
-            ERROR_PROC_RETURN_MSG_INNER(retCode, TerminateCapture(evt, curStm), "Capture event Reset failed, eventId=%u, streamId=%d.", evt->EventId_(), curStm->Id_());
-            return RT_ERROR_NONE;
-        }
-    } else {
-        if ((curStm != curCtx->DefaultStream_()) && (evt->ToBeCaptured(curStm))) {
-            RT_LOG(RT_LOG_WARNING, "Not support call rtEventCreate or rtEventCreateWithFlag without external flag");
-            return RT_ERROR_FEATURE_NOT_SUPPORT;
-        }
-    }
 
     return evt->Reset(curStm);
 }
@@ -2553,7 +2481,8 @@ rtError_t ApiImpl::MemCopySync(void * const dst, const uint64_t destMax, const v
     const rtError_t error = device->GetDeviceStatus();
     COND_PROC((error == RT_ERROR_DEVICE_TASK_ABORT), return error);
 
-    CHECK_CAPTURE_MODE_SUPPORT_AND_RETURN(curCtx);
+    const rtError_t captureCheck = RuntimeOperationGuard::Check(curCtx, __func__);
+    COND_RETURN_WITH_NOLOG(captureCheck != RT_ERROR_NONE, captureCheck);
 
     Driver* driver = device->Driver_();
     NULL_PTR_RETURN_MSG_OUTER(driver, RT_ERROR_INVALID_VALUE);
@@ -2582,7 +2511,8 @@ rtError_t ApiImpl::MemCopySyncEx(void * const dst, const uint64_t destMax, const
     NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
     const rtError_t error = device->GetDeviceStatus();
     COND_PROC((error == RT_ERROR_DEVICE_TASK_ABORT), return error);
-    CHECK_CAPTURE_MODE_SUPPORT_AND_RETURN(curCtx);
+    const rtError_t captureCheck = RuntimeOperationGuard::Check(curCtx, __func__);
+    COND_RETURN_WITH_NOLOG(captureCheck != RT_ERROR_NONE, captureCheck);
 
     Driver* driver = device->Driver_();
     NULL_PTR_RETURN_MSG_OUTER(driver, RT_ERROR_INVALID_VALUE);
@@ -2934,7 +2864,8 @@ rtError_t ApiImpl::MemSetSync(const void * const devPtr, const uint64_t destMax,
     const rtError_t error = curCtx->Device_()->GetDeviceStatus();
     COND_PROC((error == RT_ERROR_DEVICE_TASK_ABORT), return error);
 
-    CHECK_CAPTURE_MODE_SUPPORT_AND_RETURN(curCtx);
+    const rtError_t captureCheck = RuntimeOperationGuard::Check(curCtx, __func__);
+    COND_RETURN_WITH_NOLOG(captureCheck != RT_ERROR_NONE, captureCheck);
 
     return curCtx->Device_()->Driver_()->MemSetSync(devPtr, destMax, val, cnt);
 }
@@ -6519,7 +6450,8 @@ rtError_t ApiImpl::MemCopy2DSync(void * const dst, const uint64_t dstPitch, cons
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    CHECK_CAPTURE_MODE_SUPPORT_AND_RETURN(curCtx);
+    const rtError_t captureCheck = RuntimeOperationGuard::Check(curCtx, __func__);
+    COND_RETURN_WITH_NOLOG(captureCheck != RT_ERROR_NONE, captureCheck);
 
     TIMESTAMP_BEGIN(MemCopy2D);
     const rtError_t ret = curCtx->Device_()->Driver_()->MemCopy2D(dst, dstPitch, src, srcPitch, width, height, kind,
@@ -6578,7 +6510,8 @@ rtError_t ApiImpl::MemcpyHostTask(void * const dst, const uint64_t destMax, cons
     RT_LOG(RT_LOG_INFO, "memCopy for host task, kind=%d.", kind);
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    CHECK_CAPTURE_MODE_SUPPORT_AND_RETURN(curCtx);
+    const rtError_t captureCheck = RuntimeOperationGuard::Check(curCtx, __func__);
+    COND_RETURN_WITH_NOLOG(captureCheck != RT_ERROR_NONE, captureCheck);
 
     if (Runtime::Instance()->ChipIsHaveStars()) {
         return curCtx->Device_()->Driver_()->MemCopySync(dst, destMax, src, cnt, kind);

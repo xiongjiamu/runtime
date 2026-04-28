@@ -45,6 +45,7 @@
 #include "task_fail_callback_manager.hpp"
 #include "model.hpp"
 #include "capture_model.hpp"
+#include "context_aclgraph.hpp"
 #include "subscribe.hpp"
 #include <fstream>
 #include <stdio.h>
@@ -956,7 +957,7 @@ TEST_F(ApiCloudV2DisableThreadTest, task_group_capture_invalid)
     MOCKER_CPP(&Stream::StarsWaitForTask).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP(&Stream::IsStreamFull).stubs().will(returnValue(false));
     MOCKER_CPP_VIRTUAL(stream, &Stream::AddTaskToList).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP(&Context::AllocCascadeCaptureStream).stubs().will(returnValue(RT_ERROR_DRV_NO_RESOURCES));
+    MOCKER_CPP(&ContextAclgraph::AllocCascadeCaptureStream).stubs().will(returnValue(RT_ERROR_DRV_NO_RESOURCES));
     MOCKER_CPP(&Model::LoadCompleteByStreamPostp).stubs().will(returnValue(RT_ERROR_NONE));
 
     error = rtStreamCreate(&stream1, 0);

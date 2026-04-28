@@ -779,11 +779,6 @@ private:
     Atomic<bool> procFlag{false};
     rtError_t ResetDeviceForce(const int32_t devId);
     rtError_t CheckCurCtxValid(const int32_t devId);
-    virtual rtError_t GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt,
-        const bool isNewEvt = false);
-    rtError_t CaptureEventRecord(Context * const ctx, Event * const evt, Stream * const stm);
-    rtError_t CaptureEventWait(Context * const ctx, Stream * const stm, Event * const evt, const uint32_t timeout);
-    rtError_t CaptureEventReset(const Event * const evt, Stream * const stm);
     rtError_t ProcError(rtError_t error);
     rtError_t GetMallocHostConfigInfo(const rtMallocConfig_t *cfg, uint16_t *moduleId, uint32_t *vaFlag) const;
     rtError_t GetMallocHostConfigAttr(rtMallocAttribute_t* attr, uint16_t *moduleId, uint32_t *vaFlag) const;

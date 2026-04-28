@@ -480,24 +480,6 @@ rtError_t ApiImplDavid::EventRecord(Event * const evt, Stream * const stm)
         evt->IsNewMode(), evt->GetEventFlag(), (curStm->GetModelNum() != 0));
     COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
-    if (evt->ToBeCaptured(curStm)) {
-        COND_RETURN_WARN(!evt->IsNewMode(), RT_ERROR_FEATURE_NOT_SUPPORT,
-            "Not support call rtEventCreate or rtEventCreateWithFlag without external flag, mode=%d",
-            evt->IsNewMode());
-        COND_RETURN_ERROR_MSG_INNER(!StreamFlagIsSupportCapture(curStm->Flags()), RT_ERROR_STREAM_INVALID,
-        "stream flag does not support capture to model, flag=%u.", curStm->Flags());
-        COND_RETURN_ERROR_MSG_INNER(curStm == curCtx->DefaultStream_(),
-            RT_ERROR_STREAM_CAPTURE_IMPLICIT,
-            "A disallowed implicit dependency from default stream.");
-        COND_RETURN_WARN(evt->IsEventWithoutWaitTask(), RT_ERROR_NONE,
-            "The event flag %" PRIu64 " is not supported in capture mode.", evt->GetEventFlag());
-        const std::lock_guard<std::mutex> lk(curCtx->GetCaptureLock());
-        if (evt->ToBeCaptured(curStm)) {
-            const rtError_t retCode = CaptureRecordEvent(curCtx, evt, curStm);
-            ERROR_PROC_RETURN_MSG_INNER(retCode, TerminateCapture(evt, curStm), "Capture event record failed.");
-            return RT_ERROR_NONE;
-        }
-    }
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
         return (dynamic_cast<IpcEvent *>(evt))->IpcEventRecordStarsV2(curStm);
     } else {
@@ -521,27 +503,6 @@ rtError_t ApiImplDavid::EventReset(Event * const evt, Stream * const stm)
     }
     COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
-    if (evt->IsCapturing()) {
-        COND_RETURN_ERROR_MSG_INNER(!StreamFlagIsSupportCapture(curStm->Flags()), RT_ERROR_STREAM_INVALID,
-        "stream flag does not support capture to model, flag=%u.", curStm->Flags());
-        COND_RETURN_ERROR_MSG_INNER(curStm == curCtx->DefaultStream_(),
-            RT_ERROR_STREAM_CAPTURE_IMPLICIT,
-            "A disallowed implicit dependency from default stream.");
-        COND_RETURN_ERROR_MSG_INNER(evt->IsEventWithoutWaitTask(),
-            RT_ERROR_INVALID_VALUE,
-            "The event flag %" PRIu64 " is not supported in capture mode.", evt->GetEventFlag());
-        const std::lock_guard<std::mutex> lk(curCtx->GetCaptureLock());
-        if (evt->IsCapturing()) {
-            const rtError_t retCode = CaptureResetEvent(evt, curStm);
-            ERROR_PROC_RETURN_MSG_INNER(retCode, TerminateCapture(evt, curStm), "Capture event record failed.");
-            return RT_ERROR_NONE;
-        }
-    } else {
-        if ((curStm != curCtx->DefaultStream_()) && (evt->ToBeCaptured(curStm))) {
-            RT_LOG(RT_LOG_WARNING, "Not support call rtEventCreate or rtEventCreateWithFlag without external flag");
-            return RT_ERROR_FEATURE_NOT_SUPPORT;
-        }
-    }
     return EvtReset(evt, curStm);
 }
 
@@ -599,41 +560,6 @@ rtError_t ApiImplDavid::StreamWaitEvent(Stream * const stm, Event * const evt, c
         evt->IsNewMode(), evt->GetEventFlag(), (curStm->GetModelNum() != 0));
     COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
-    if (evt->IsCapturing()) {
-        COND_RETURN_ERROR_MSG_INNER(!StreamFlagIsSupportCapture(curStm->Flags()), RT_ERROR_STREAM_INVALID,
-        "stream flag does not support capture to model, flag=%u, stream_id=%d.", curStm->Flags(), curStm->Id_());
-        COND_RETURN_ERROR_MSG_INNER(curStm == curCtx->DefaultStream_(),
-            RT_ERROR_STREAM_CAPTURE_IMPLICIT,
-            "A disallowed implicit dependency from default stream.");
-        COND_RETURN_ERROR_MSG_INNER(evt->IsEventWithoutWaitTask(),
-            RT_ERROR_INVALID_VALUE,
-            "The event flag %" PRIu64 " is not supported in capture mode.", evt->GetEventFlag());
-        const std::lock_guard<std::mutex> lk(curCtx->GetCaptureLock());
-        if (evt->IsCapturing()) {
-            const rtError_t retCode = CaptureWaitEvent(curCtx, curStm, evt, timeout);
-            ERROR_PROC_RETURN_MSG_INNER(retCode, TerminateCapture(evt, curStm), "Capture wait event failed, stream_id=%d.", curStm->Id_());
-            return RT_ERROR_NONE;
-        }
-    } else {
-        if (curStm->IsCapturing()) { 
-            if ((!(evt->IsNewMode())) && (evt->GetEventFlag() != RT_EVENT_EXTERNAL)) {
-                RT_LOG(RT_LOG_WARNING, "Event created via the API rtEventCreate and rtEventCreateWithFlag are not"
-                    " supported, except for the RT_EVENT_EXTERNAL type, mode=%d, flag=%" PRIu64 "", evt->IsNewMode(),
-                    evt->GetEventFlag());
-                return RT_ERROR_FEATURE_NOT_SUPPORT;
-            }
-            if ((evt->IsNewMode()) && (evt->HasRecord())) { 
-                // 1.Not capture event
-                // 2.Be a capture stream
-                // 3.Event was created using the rtCreateEventExWithFlag interface
-                // 4. A record was added the single-operator stream
-                RT_LOG(RT_LOG_ERROR, "The record corresponding to the event not be captured, mode=%d",
-                    evt->IsNewMode());
-                return RT_ERROR_STREAM_CAPTURE_ISOLATION;
-            }
-        }
-    }
-    
     rtError_t error = RT_ERROR_NONE;
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
         error = (dynamic_cast<IpcEvent *>(evt))->IpcEventWaitStarsV2(curStm);

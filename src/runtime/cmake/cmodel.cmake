@@ -215,6 +215,7 @@ set(common_src_files_cmodel
     ${RUNTIME_CORE_DIR}/src/common/dev_info_manage.cc
     ${RUNTIME_CORE_DIR}/src/common/global_state_manager.cc
     ${RUNTIME_CORE_DIR}/src/common/runtime_handle_guard.cc
+    ${RUNTIME_CORE_DIR}/src/common/runtime_operation_guard.cc
     ${RUNTIME_CORE_DIR}/src/common/register_memory.cc
     ${RUNTIME_CORE_DIR}/src/launch/label_common.cc
     ${RUNTIME_CORE_DIR}/src/launch/cmo_barrier_common.cc
@@ -333,7 +334,10 @@ set(libruntime_cmodel_src_files
     ${RUNTIME_CORE_DIR}/src/api_impl/api_decorator.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/api_decorator_aclgraph.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_error.cc
+    ${RUNTIME_DIR}/src/runtime/inc/api_impl/api_error_event_common.cc
+    ${RUNTIME_DIR}/src/runtime/inc/api_impl/api_error_event_common_v100.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/api_error_aclgraph.cc
+    ${RUNTIME_FEATURE_DIR}/aclgraph/api_error_capture_event.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v100/api_impl_aclgraph.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v100/api_impl_capture_event.cc
@@ -447,10 +451,12 @@ set(libruntime_cmodel_v200_src_files
     ${RUNTIME_CORE_DIR}/src/api_impl/api_decorator.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/api_decorator_aclgraph.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_error.cc
+    ${RUNTIME_DIR}/src/runtime/inc/api_impl/api_error_event_common.cc
+    ${RUNTIME_DIR}/src/runtime/inc/api_impl/api_error_event_common_v200.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/api_error_aclgraph.cc
+    ${RUNTIME_FEATURE_DIR}/aclgraph/api_error_capture_event.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v100/api_impl_aclgraph.cc
-    ${RUNTIME_FEATURE_DIR}/aclgraph/v100/api_impl_capture_event.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_mbuf.cc
     ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_david.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v200/api_impl_david_capture_event.cc
@@ -584,6 +590,7 @@ set(RUNTIME_CMODEL_INC_DIR_COMMON
     ${RUNTIME_CORE_DIR}/inc_c
     ${RUNTIME_FEATURE_DIR}/fusion
     ${RUNTIME_FEATURE_DIR}/ccu
+    ${RUNTIME_FEATURE_DIR}/aclgraph
     ${RUNTIME_DIR}/src/runtime/core/inc/args
     ${RUNTIME_DIR}/src/runtime/core/inc/arg_loader
     ${RUNTIME_DIR}/src/runtime/core/inc/common
@@ -604,6 +611,7 @@ set(RUNTIME_CMODEL_INC_DIR_COMMON
     ${RUNTIME_DIR}/src/runtime/core/inc/spec
     ${RUNTIME_DIR}/src/runtime/core/inc/sqe/v200_base
     ${RUNTIME_DIR}/src/runtime/core/inc/sqe
+    ${RUNTIME_DIR}/src/runtime/inc/api_impl
     ${RUNTIME_DIR}/src/runtime/inc/device
     ${RUNTIME_DIR}/src/runtime/inc/sqe
     ${RUNTIME_DIR}/src/runtime/core/inc/stars
