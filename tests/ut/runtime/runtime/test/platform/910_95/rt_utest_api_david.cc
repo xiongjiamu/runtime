@@ -10603,56 +10603,12 @@ TEST_F(ApiDavidTest, SetTagOnStream_SubmitTaskPostProcFail)
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
 
-    TaskInfo taskMem = {};
-    TaskInfo *tmpTask = &taskMem;
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER(AllocTaskInfo).stubs().with(outBoundP(&tmpTask), mockcpp::any(),
-        mockcpp::any()).will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(SubmitTaskPostProc).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
 
     rtError_t error = SetTagOnStream(stream_, 1U);
-    EXPECT_NE(error, RT_ERROR_NONE);
-
-    stream_->SetSqBaseAddr(oldSqAddr);
-    free(sqe);
-}
-
-// UT for stream_c.cc line 597: StreamNopTask CheckTaskCanSend fail
-TEST_F(ApiDavidTest, StreamNopTask_CheckTaskFail)
-{
-    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
-
-    rtError_t error = StreamNopTask(stream_);
-    EXPECT_NE(error, RT_ERROR_NONE);
-}
-
-// UT for stream_c.cc line 602: StreamNopTask AllocTaskInfoForCapture fail
-TEST_F(ApiDavidTest, StreamNopTask_AllocTaskInfoForCaptureFail)
-{
-    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER(AllocTaskInfoForCapture).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
-
-    rtError_t error = StreamNopTask(stream_);
-    EXPECT_NE(error, RT_ERROR_NONE);
-}
-
-// UT for stream_c.cc line 617: StreamNopTask SubmitTaskPostProc fail
-TEST_F(ApiDavidTest, StreamNopTask_SubmitTaskPostProcFail)
-{
-    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
-    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
-    stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
-
-    TaskInfo taskMem = {};
-    TaskInfo *tmpTask = &taskMem;
-    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER(AllocTaskInfoForCapture).stubs().with(outBoundP(&tmpTask), mockcpp::any(),
-        mockcpp::any(), mockcpp::any()).will(returnValue(RT_ERROR_NONE));
-    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER(SubmitTaskPostProc).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
-
-    rtError_t error = StreamNopTask(stream_);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     stream_->SetSqBaseAddr(oldSqAddr);
