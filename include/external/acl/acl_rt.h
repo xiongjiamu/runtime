@@ -414,6 +414,7 @@ typedef enum {
     ACL_RT_ERROR_L2 = 2,
     ACL_RT_ERROR_AICORE = 3,
     ACL_RT_ERROR_LINK = 4,
+    ACL_RT_ERROR_L3_PORT = 5,
     ACL_RT_ERROR_OTHERS = 0xFFFF,
 } aclrtErrorType;
 
@@ -639,6 +640,8 @@ typedef enum {
     ACL_DEV_ATTR_MAINBOARD_ID = 407U,           // mainborad id
 
     ACL_DEV_ATTR_IS_VIRTUAL = 501U,             // whether it is in compute power splitting mode
+
+    ACL_DEV_ATTR_NPU_ARCH = 601U,               // npu arch
 } aclrtDevAttr;
 
 typedef enum {

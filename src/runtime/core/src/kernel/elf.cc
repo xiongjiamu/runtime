@@ -897,10 +897,8 @@ static void ParseKernelMetaData(rtElfData * const elfData, Elf_Internal_Shdr *se
 static void KernelInfoMapRelease(std::map<std::string, ElfKernelInfo *>& kernelInfoMap)
 {
     for (auto iter = kernelInfoMap.begin(); iter != kernelInfoMap.end(); ++iter) {
-        ElfKernelInfo * const kernelInfo = iter->second;
-        if (kernelInfo != nullptr) {
-            delete kernelInfo;
-        }
+        const ElfKernelInfo * const kernelInfo = iter->second;
+        delete kernelInfo;
     }
 }
 
@@ -1032,12 +1030,6 @@ rtError_t UpdateKernelsInfo(std::map<std::string, ElfKernelInfo *>& kernelInfoMa
         }
 
         RtKernelMetaInfo * const metaInfo = &(kernels[index].metaInfo);
-        if ((iter->second->funcType == KERNEL_FUNCTION_TYPE_INVALID) ||
-            (iter->second->funcType >= KERNEL_FUNCTION_TYPE_MAX)) {
-            RT_LOG(RT_LOG_ERROR, "kernel type and cross core sync info check failed, funcType=%u, crossCoreSync=%u.",
-                iter->second->funcType, iter->second->crossCoreSync);
-            return RT_ERROR_INVALID_VALUE;
-        }
         metaInfo->dfxAddr = iter->second->dfxAddr;
         metaInfo->dfxSize = iter->second->dfxSize;
         metaInfo->elfDataFlag = iter->second->elfDataFlag;

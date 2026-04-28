@@ -117,6 +117,7 @@ drvError_t __attribute__((weak)) halGetDeviceInfoByBuff(uint32_t devId, int modu
     int infoType, void *buf, int32_t *size);
 drvError_t __attribute__((weak)) halSetDeviceInfoByBuff(uint32_t devId, int32_t moduleType,
     int32_t infoType, void *buf, int32_t size);
+drvError_t __attribute__((weak)) halRepairFault(uint32_t devid, halRepairFaultInfo *info);
 drvError_t __attribute__((weak)) halShrIdSetPodPid(const char *name, uint32_t sdid, pid_t pid);
 drvError_t __attribute__((weak)) halParseSDID(uint32_t sdid, struct halSDIDParseInfo *sdid_parse);
 DVresult __attribute__((weak)) halShmemSetPodPid(const char *name, uint32_t sdid, int pid[], int num);
@@ -129,6 +130,9 @@ drvError_t __attribute__((weak)) halSqTaskArgsAsyncCopy(uint32_t devId, struct h
 drvError_t __attribute__((weak)) halResAddrMap(unsigned int devId, struct res_addr_info *res_info,
     unsigned long *va, unsigned int *len);
 drvError_t __attribute__((weak)) halResAddrUnmap(unsigned int devId, struct res_addr_info *res_info);
+drvError_t __attribute__((weak)) halResMap(unsigned int devId, struct res_map_info *res_info,
+    unsigned long *va, unsigned int *len);
+unsigned int __attribute__((weak)) halGetMaxResMapType(void);
 
 drvError_t __attribute__((weak)) halHostUnregisterEx(void *srcPtr, UINT32 devid, UINT32 flag);
 drvError_t __attribute__((weak)) halHostRegisterCapabilities(UINT32 devid, UINT32 acc_module_type,
