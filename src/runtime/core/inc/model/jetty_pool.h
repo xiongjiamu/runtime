@@ -45,7 +45,6 @@ struct JettyInfo {
     uint32_t jettyId;
     uint32_t depth;
     JettyType type;
-    bool isInUse;
     JettyState state;
 
     void Reset()
@@ -56,7 +55,6 @@ struct JettyInfo {
         jettyId = 0;
         depth = JETTY_DEPTH_STANDARD;
         type = JettyType::JETTY_TYPE_MAX;
-        isInUse = false;
         state = JettyState::FREE;
     }
 };

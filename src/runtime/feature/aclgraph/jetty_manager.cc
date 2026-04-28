@@ -133,7 +133,6 @@ rtError_t JettyManager::UnbindJettyForStream(int32_t streamId, JettyType type, b
     ERROR_RETURN_MSG_INNER(error, "MarkFree jetty for stream failed, stream_id=%u, type=%d, ret=%d.", 
         streamId, static_cast<int32_t>(type), error);
 
-    jettyInfo.isInUse = false;
     jettyInfo.state = JettyState::FREE;
     isReleased = true;
     if (type == JettyType::JETTY_TYPE_H2D) {

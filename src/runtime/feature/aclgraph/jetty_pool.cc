@@ -77,7 +77,6 @@ rtError_t JettyPool::CreateJetty(JettyType type, uint32_t depth, JettyInfo &jett
     jettyInfo.jettyId = jettyId;
     jettyInfo.depth = depth;
     jettyInfo.type = type;
-    jettyInfo.isInUse = false;
     jettyInfo.state = JettyState::FREE;
 
     RT_LOG(RT_LOG_INFO, "Create jetty success, device_id=%u, type=%d, depth=%u, jetty_id=%u, die_id=%u, func_id=%u.",
@@ -157,8 +156,7 @@ rtError_t JettyPool::AcquireJetty(JettyType type, JettyInfo &jettyInfo)
     std::vector<JettyInfo> &pool = (type == JettyType::JETTY_TYPE_H2D) ? h2dJettyPool_ : d2dJettyPool_;
 
     for (auto &jetty : pool) {
-        if ((jetty.state == JettyState::FREE || jetty.state == JettyState::RESERVED) && !jetty.isInUse) {
-            jetty.isInUse = true;
+        if (jetty.state == JettyState::FREE || jetty.state == JettyState::RESERVED) {
             jetty.state = JettyState::BOUND;
             jettyInfo = jetty;
             RT_LOG(RT_LOG_INFO, "Acquire jetty success, device_id=%u, type=%d, jetty_id=%u, handle=%lu.",
@@ -182,7 +180,6 @@ rtError_t JettyPool::MarkFree(uint64_t handle)
         return RT_ERROR_INVALID_VALUE;
     }
 
-    jetty->isInUse = false;
     jetty->state = JettyState::FREE;
     RT_LOG(RT_LOG_INFO, "MarkFree jetty success, device_id=%u, jetty_id=%u.",
         deviceId_, jetty->jettyId);
