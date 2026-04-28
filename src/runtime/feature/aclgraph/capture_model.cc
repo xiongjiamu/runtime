@@ -971,7 +971,7 @@ rtError_t CaptureModel::BindJetty(int32_t streamId, JettyType type)
 {
     StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureJettyContext(streamId, type);
     if (context == nullptr || context->validWqeCount == 0) {
-        RT_LOG(RT_LOG_ERROR, "GetCaptureJettyContext failed, stream_id=%u, jetty_type=%d",
+        RT_LOG(RT_LOG_INFO, "no ub dma task, stream_id=%u, jetty_type=%d",
             streamId, static_cast<int32_t>(type));
         return RT_ERROR_NONE;
     }
@@ -981,7 +981,6 @@ rtError_t CaptureModel::BindJetty(int32_t streamId, JettyType type)
     ERROR_RETURN_MSG_INNER(error, "GetJettyInfoForStream failed, stream_id=%u, ret=%d", streamId, error);
 
     if (jettyInfo.state != JettyState::BOUND && context->jettyHandle == 0) {
-        RT_LOG(RT_LOG_INFO, "Jetty already bound, stream_id=%u, jetty_id=%u", streamId, jettyInfo.jettyId);
         error = JettyManager::Instance().BindJettyForStream(streamId, type, Id_());
         ERROR_RETURN_MSG_INNER(error, "BindJettyForStream failed, stream_id=%u, ret=%d", streamId, error);
         RT_LOG(RT_LOG_INFO, "BindJettyForStream success, stream_id=%u, model_id=%u, jetty_type=%d, jetty_id=%u",

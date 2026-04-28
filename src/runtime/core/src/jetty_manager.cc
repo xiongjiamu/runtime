@@ -78,15 +78,25 @@ rtError_t JettyManager::BindJettyForStream(int32_t streamId, JettyType type, uin
     }
     // find free or reserved jetty in pool
     error = JettyPool::Instance().AcquireJetty(type, jettyInfo);
-    ERROR_RETURN_MSG_INNER(error, "No reserved jetty for stream, stream_id=%u, type=%d.",
-        streamId, static_cast<int32_t>(type));
-
+    if (error == RT_ERROR_JETTY_POOL_EXHAUSTED) {
+        RT_LOG(RT_LOG_INFO, "Jetty pool exhausted, try recycle, type=%d.", static_cast<int32_t>(type));
+        Context * const curCtx = Runtime::Instance()->CurrentContext();
+        if (curCtx == nullptr) {
+            return error;
+        }
+        error = curCtx->TryRecycleCaptureModelJettyResource();
+        ERROR_RETURN_MSG_INNER(error, "recycle jetty failed, type=%d, ret=%d.", static_cast<int32_t>(type), error);
+        // After recycle, the jetty is FREE. Now reserve it.
+        error = JettyPool::Instance().AcquireJetty(type, jettyInfo);
+    }
+    ERROR_RETURN_MSG_INNER(error, "acquire jetty for stream failed, stream_id=%u, type=%d, ret=%d.", 
+        streamId, static_cast<int32_t>(type), error);
     if (type == JettyType::JETTY_TYPE_H2D) {
         h2dJettyMap_[streamId] = jettyInfo;
     } else {
         d2dJettyMap_[streamId] = jettyInfo;
     }
-    StreamCaptureJettyContext *ctx = GetOrCreateCaptureJettyContext(streamId, type);
+    StreamCaptureJettyContext *ctx = GetCaptureJettyContext(streamId, type);
     ctx->jettyHandle = jettyInfo.handle;
     RT_LOG(RT_LOG_INFO, "Bind jetty for stream success, stream_id=%u, type=%d, jetty_id=%u.",
         streamId, static_cast<int32_t>(type), jettyInfo.jettyId);
