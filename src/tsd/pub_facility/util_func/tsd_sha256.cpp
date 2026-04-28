@@ -312,7 +312,7 @@ using CompressFn = void (*)(uint32_t *, const uint8_t *);
 
 void UpdateCore(Context &ctx, const uint8_t *data, size_t len, CompressFn compress)
 {
-    ctx.totalLen += len;
+    const size_t origLen = len;
 
     if (ctx.bufLen > 0) {
         const uint32_t fill = SHA256_BLOCK_SIZE - ctx.bufLen;
@@ -323,6 +323,7 @@ void UpdateCore(Context &ctx, const uint8_t *data, size_t len, CompressFn compre
                 return;
             }
             ctx.bufLen += static_cast<uint32_t>(len);
+            ctx.totalLen += origLen;
             return;
         }
         const errno_t err = memcpy_s(ctx.buffer + ctx.bufLen,
@@ -349,6 +350,8 @@ void UpdateCore(Context &ctx, const uint8_t *data, size_t len, CompressFn compre
         }
         ctx.bufLen = static_cast<uint32_t>(len);
     }
+
+    ctx.totalLen += origLen;
 }
 
 void FinalCore(Context &ctx, uint8_t *hash, CompressFn compress)
@@ -384,18 +387,6 @@ void FinalCore(Context &ctx, uint8_t *hash, CompressFn compress)
 }
 
 }  // anonymous namespace
-
-// ============================================================
-// Internal: software-only compress (for testing)
-// ============================================================
-namespace internal {
-
-void CompressBlockSoftware(uint32_t state[8], const uint8_t *block)
-{
-    CompressBlockSoft(state, block);
-}
-
-}  // namespace internal
 
 void Init(Context &ctx)
 {
@@ -442,12 +433,12 @@ std::string ComputeHexString(const uint8_t *data, size_t len)
 // ============================================================
 // Software-only path (for UT verification)
 // ============================================================
-void UpdateSoft(Context &ctx, const uint8_t *data, size_t len)
+static void UpdateSoft(Context &ctx, const uint8_t *data, size_t len)
 {
     UpdateCore(ctx, data, len, CompressBlockSoft);
 }
 
-void FinalSoft(Context &ctx, uint8_t *hash)
+static void FinalSoft(Context &ctx, uint8_t *hash)
 {
     FinalCore(ctx, hash, CompressBlockSoft);
 }
