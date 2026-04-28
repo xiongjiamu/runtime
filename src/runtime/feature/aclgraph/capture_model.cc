@@ -222,10 +222,6 @@ rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "after model execute set notify failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());
 
-    error = ReleaseJettysForStreams();
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "release jettys failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());
-
     RT_LOG(RT_LOG_INFO, "Capture model execute success, model_id=%u", Id_());
 
     return RT_ERROR_NONE;
@@ -1009,36 +1005,70 @@ rtError_t CaptureModel::BindJettyForUbdma()
     return RT_ERROR_NONE;
 }
 
+rtError_t CaptureModel::RecycleJetty(int32_t streamId, JettyType type, uint32_t &count)
+{
+    StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureJettyContext(streamId, type);
+    if (context == nullptr) {
+        return RT_ERROR_NONE;
+    }
+
+    if (context->jettyHandle != 0) {
+        context->isRecycled = true;
+    }
+
+    bool isReleased = false;
+    (void)JettyManager::Instance().UnbindJettyForStream(streamId, type, isReleased);
+    if (isReleased) {
+        count++;
+    }
+    return RT_ERROR_NONE;
+}
+
 rtError_t CaptureModel::RecycleJettys(uint32_t &h2dCount, uint32_t &d2dCount)
 {
-    RT_LOG(RT_LOG_INFO, "RecycleJettys, model_id=%u.", Id_());
-
     h2dCount = 0;
     d2dCount = 0;
-
     for (Stream *stm : StreamList_()) {
         int32_t streamId = static_cast<int32_t>(stm->Id_());
-        StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureJettyContext(streamId);
-        if (context == nullptr) {
-            continue;
-        }
-
-        if (context->jettyHandle != 0) {
-            context->isRecycled = true;
-        }
-
-        bool isReleased = false;
-        (void)JettyManager::Instance().UnbindJettyForStream(streamId, JettyType::JETTY_TYPE_H2D, isReleased);
-        if (isReleased) {
-            h2dCount++;
-        }
-        (void)JettyManager::Instance().UnbindJettyForStream(streamId, JettyType::JETTY_TYPE_D2D, isReleased);
-        if (isReleased) {
-            d2dCount++;
-        }
+        (void)RecycleJetty(streamId, JettyType::JETTY_TYPE_H2D, h2dCount);
+        (void)RecycleJetty(streamId, JettyType::JETTY_TYPE_D2D, d2dCount);
     }
 
     RT_LOG(RT_LOG_INFO, "RecycleJettys completed, model_id=%u, h2d_count=%u, d2d_count=%u.", Id_(), h2dCount, d2dCount);
+    return RT_ERROR_NONE;
+}
+rtError_t CaptureModel::ReleaseJetty(int32_t streamId, JettyType type)
+{
+    StreamCaptureJettyContext* context = JettyManager::Instance().GetCaptureJettyContext(streamId, type);
+    if (context == nullptr) {
+        return RT_ERROR_NONE;
+    }
+
+    if (context->deviceWqeBufferPtr != nullptr) {
+        Driver* driver = stm->Device_()->Driver_();
+        uint32_t deviceId = stm->Device_()->Id_();
+        if (driver != nullptr) {
+            (void)driver->DevMemFree(context->deviceWqeBufferPtr, deviceId);
+            RT_LOG(RT_LOG_INFO, "Free device WQE buffer success, stream_id=%u", streamId);
+        }
+        context->deviceWqeBufferPtr = nullptr;
+        context->deviceWqeBufferSize = 0;
+    }
+
+    if (context->isLargeDepth && context->jettyHandle != 0) {
+        rtError_t error = JettyPool::Instance().DestroyLargeDepthJetty(context->jettyHandle);
+        context->jettyHandle = 0;
+    }
+
+    bool isReleased = false;
+    (void)JettyManager::Instance().UnbindJettyForStream(streamId, type, isReleased);
+
+    Driver* driver = context->validWqeCount > 0 ? stm->Device_()->Driver_() : nullptr;
+    if (driver != nullptr) {
+        context->ReleaseBuffers(driver);
+    }
+
+    JettyManager::Instance().DestroyCaptureJettyContext(streamId);
     return RT_ERROR_NONE;
 }
 
@@ -1048,45 +1078,8 @@ rtError_t CaptureModel::ReleaseJettysForStreams()
 
     for (Stream *stm : StreamList_()) {
         int32_t streamId = static_cast<int32_t>(stm->Id_());
-        StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureJettyContext(streamId);
-        if (context == nullptr) {
-            continue;
-        }
-
-        if (context->deviceWqeBufferPtr != nullptr) {
-            Driver *driver = stm->Device_()->Driver_();
-            uint32_t deviceId = stm->Device_()->Id_();
-            if (driver != nullptr) {
-                (void)driver->DevMemFree(context->deviceWqeBufferPtr, deviceId);
-                RT_LOG(RT_LOG_INFO, "Free device WQE buffer success, stream_id=%u", streamId);
-            }
-            context->deviceWqeBufferPtr = nullptr;
-            context->deviceWqeBufferSize = 0;
-        }
-
-        if (context->isLargeDepth && context->jettyHandle != 0) {
-            rtError_t error = JettyPool::Instance().DestroyLargeDepthJetty(context->jettyHandle);
-            if (error != RT_ERROR_NONE) {
-                RT_LOG(RT_LOG_WARNING, "DestroyLargeDepthJetty failed, stream_id=%u, handle=%lu, ret=%d",
-                    streamId, context->jettyHandle, error);
-            } else {
-                RT_LOG(RT_LOG_INFO, "DestroyLargeDepthJetty success, stream_id=%u, handle=%lu",
-                    streamId, context->jettyHandle);
-            }
-            context->jettyHandle = 0;
-        }
-
-        bool isReleased = false;
-        bool unused = false;
-        (void)JettyManager::Instance().UnbindJettyForStream(streamId, JettyType::JETTY_TYPE_H2D, isReleased);
-        (void)JettyManager::Instance().UnbindJettyForStream(streamId, JettyType::JETTY_TYPE_D2D, unused);
-
-        Driver *driver = context->validWqeCount > 0 ? stm->Device_()->Driver_() : nullptr;
-        if (driver != nullptr) {
-            context->ReleaseBuffers(driver);
-        }
-
-        JettyManager::Instance().DestroyCaptureJettyContext(streamId);
+        (void)ReleaseJetty(streamId, JettyType::JETTY_TYPE_H2D);
+        (void)ReleaseJetty(streamId, JettyType::JETTY_TYPE_D2D);
     }
 
     RT_LOG(RT_LOG_INFO, "ReleaseJettysForStreams completed, model_id=%u.", Id_());

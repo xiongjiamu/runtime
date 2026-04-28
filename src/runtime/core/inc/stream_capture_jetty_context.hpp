@@ -32,7 +32,7 @@ struct StreamCaptureJettyContext {
     uint64_t deviceWqeBufferSize = 0;
 
     uint32_t validWqeCount = 0;
-    uint32_t totalCapacity = 0;
+    uint32_t capacity = 0;
 
     // Record of SQE positions that need jetty info patch: (streamSqPos, wqeCount)
     std::vector<std::pair<uint32_t, uint32_t>> sqePositions;
@@ -40,7 +40,6 @@ struct StreamCaptureJettyContext {
     JettyType jettyType = JettyType::JETTY_TYPE_MAX;
     bool isLargeDepth = false;
     bool isRecycled = false;
-    uint32_t requiredDepth = 0;
     uint64_t jettyHandle = 0;
 
     rtError_t AppendWqe(const uint8_t *wqeData, int32_t wqeLen, uint32_t &wqeIndex);

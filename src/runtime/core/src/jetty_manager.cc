@@ -80,9 +80,7 @@ rtError_t JettyManager::BindJettyForStream(int32_t streamId, JettyType type, uin
 
     // check if large depth
     if (ctx->isLargeDepth) {
-        // TODO: large jetty depth
-        uint32_t depth = (4096U / JETTY_DEPTH_MIN) + 1;
-        error = JettyPool::Instance().CreateLargeDepthJetty(type, depth, jettyInfo);
+        error = JettyPool::Instance().CreateLargeDepthJetty(type, ctx->capacity, jettyInfo);
     } else {
         // find free or reserved jetty in pool
         error = JettyPool::Instance().AcquireJetty(type, jettyInfo);
@@ -104,7 +102,7 @@ rtError_t JettyManager::BindJettyForStream(int32_t streamId, JettyType type, uin
     } else {
         d2dJettyMap_[streamId] = jettyInfo;
     }
-    StreamCaptureJettyContext *ctx = GetCaptureJettyContext(streamId, type);
+
     ctx->jettyHandle = jettyInfo.handle;
     RT_LOG(RT_LOG_INFO, "Bind jetty for stream success, stream_id=%u, type=%d, jetty_id=%u.",
         streamId, static_cast<int32_t>(type), jettyInfo.jettyId);

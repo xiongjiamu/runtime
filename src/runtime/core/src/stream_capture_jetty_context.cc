@@ -21,7 +21,7 @@ rtError_t StreamCaptureJettyContext::AppendWqe(const uint8_t *wqeData, int32_t w
         return RT_ERROR_INVALID_VALUE;
     }
 
-    if (validWqeCount >= totalCapacity) {
+    if (validWqeCount >= capacity) {
         return RT_ERROR_INVALID_VALUE;  // caller should GrowBuffer first
     }
 
@@ -61,7 +61,7 @@ rtError_t StreamCaptureJettyContext::AppendNopWqe(const uint8_t *nopWqeData, int
 
 uint8_t *StreamCaptureJettyContext::GetWqeBufferPtr(uint32_t wqeIndex)
 {
-    if (wqeIndex >= totalCapacity) {
+    if (wqeIndex >= capacity) {
         return nullptr;
     }
 
@@ -98,7 +98,7 @@ rtError_t StreamCaptureJettyContext::GrowBuffer(Driver *driver)
     }
 
     wqeBuffers.push_back(std::move(buffer));
-    totalCapacity += WQE_BUFFER_DEPTH;
+    capacity += WQE_BUFFER_DEPTH;
     return RT_ERROR_NONE;
 }
 
@@ -115,18 +115,17 @@ void StreamCaptureJettyContext::ReleaseBuffers(Driver *driver)
     }
     wqeBuffers.clear();
     validWqeCount = 0;
-    totalCapacity = 0;
+    capacity = 0;
 }
 
 void StreamCaptureJettyContext::Reset()
 {
     wqeBuffers.clear();
     validWqeCount = 0;
-    totalCapacity = 0;
+    capacity = 0;
     sqePositions.clear();
     jettyType = JettyType::JETTY_TYPE_MAX;
     isLargeDepth = false;
-    requiredDepth = 0;
     jettyHandle = 0;
 }
 

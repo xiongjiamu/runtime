@@ -289,6 +289,9 @@ private:
     rtError_t BindStreamToModel(void);
     void ReportCacheTrackData();
     rtError_t BindJetty(int32_t streamId, JettyType type);
+    rtError_t RecycleJetty(int32_t streamId, JettyType type, uint32_t &count);
+    rtError_t ReleaseJetty(int32_t streamId, JettyType type);
+
     RtCaptureModelStatus captureModelStatus_{RtCaptureModelStatus::NONE};
     mutable uint32_t cacheOpInfoSwitch_{0U}; // aclgraph stream status: 0: false, 1:true
     std::map<int32_t, std::map<uint32_t, std::unique_ptr<uint8_t []>>> shapeInfos_;
