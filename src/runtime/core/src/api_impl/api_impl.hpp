@@ -740,7 +740,8 @@ public:
 
     rtError_t SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func) override;
 protected:
-    virtual rtError_t GetDeviceSimtInfo(uint32_t deviceId, rtDevAttr attr, int64_t *val);
+    virtual rtError_t GetDeviceSimtInfo(rtDevAttr attr, int64_t *val);
+    virtual rtError_t GetDeviceVirtualInfo(uint32_t deviceId, int64_t *val);
     virtual rtError_t GetDevRunningStreamSnapshotMsg(const rtGetMsgCallback callback);
 
 private:
