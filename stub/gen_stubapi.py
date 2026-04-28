@@ -18,6 +18,7 @@ PATTERN_FUNCTION = re.compile(r'ACL_FUNC_VISIBILITY\s+\n+.+\w+\([^();]*\);|.+\w+
 PATTERN_RETURN = re.compile(r'([^ ]+[ *])\w+\([^;]+;')
 
 RETURN_STATEMENTS = {
+    'return':               '    return nullptr;',
     'aclDataType':          '    return ACL_DT_UNDEFINED;',
     'aclFormat':            '    return ACL_FORMAT_UNDEFINED;',
     'aclError':             '    printf("[ERROR]: stub library cannot be used for execution, please check your \

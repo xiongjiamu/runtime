@@ -17,7 +17,7 @@
 
 static inline aclError aclrtCreateEvent(aclrtEvent *event, uint32_t flag)
 {
-    return aclrtCreateEventWithFlag(event, flag);
+    return aclrtCreateEventExWithFlag(event, flag);
 }
 
 template <typename T>
