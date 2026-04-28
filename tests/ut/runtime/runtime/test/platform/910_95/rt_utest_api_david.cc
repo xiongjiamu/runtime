@@ -70,12 +70,21 @@
 #include "capture_model_utils.hpp"
 #include "cmo_task.h"
 #include "model_execute_task.h"
+#include "dvpp_c.hpp"
 #include "../../data/elf.h"
 #undef protected
 #undef private
 
 using namespace testing;
 using namespace cce::runtime;
+
+// Mock for AllocTaskInfo that sets valid task pointer
+static TaskInfo g_apiMockTaskInfo = {};
+static rtError_t AllocTaskInfoSuccessMock(TaskInfo** tsk, Stream* stm, uint32_t& pos) {
+    *tsk = &g_apiMockTaskInfo;
+    pos = 0U;
+    return RT_ERROR_NONE;
+}
 
 static bool g_disableThread;
 static rtChipType_t g_chipType;
@@ -10093,4 +10102,162 @@ TEST_F(ApiDavidTest, MultipleTaskInfoLaunch_ContextMismatch)
     rtError_t error = apiImpl.MultipleTaskInfoLaunch(&taskInfo, stream_, 0U);
     EXPECT_EQ(error, RT_ERROR_STREAM_CONTEXT);
     stream_->context_ = origCtx;
+}
+
+// UT for api_impl_david.cc line 1775: GetMemUceInfo memcpy_s failure in GetMemUceInfo
+TEST_F(ApiDavidTest, GetMemUceInfo_MemcpyFail)
+{
+    ApiImplDavid apiImpl;
+    rtMemUceInfo memUceInfo = {};
+
+    // GetMemUceInfoProc must succeed so we reach the memcpy_s in GetMemUceInfo (line 1765)
+    MOCKER(GetMemUceInfoProc).stubs().will(returnValue(RT_ERROR_NONE));
+    // Then mock memcpy_s to fail specifically for the call in GetMemUceInfo
+    MOCKER(memcpy_s).stubs().will(returnValue(1));
+
+    rtError_t error = apiImpl.GetMemUceInfo(0, &memUceInfo);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+}
+
+// UT for api_impl_v200.cc line 47: LaunchKernelV2 kernel program invalid
+TEST_F(ApiDavidTest, LaunchKernelV2_KernelProgramInvalid)
+{
+    ApiImplDavid apiImpl;
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    Kernel *k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+
+    // Mock IsDeviceSoAndNameValid to return false -> triggers line 47
+    MOCKER(Program::IsDeviceSoAndNameValid).stubs().will(returnValue(false));
+
+    RtArgsWithType argsWithType = {};
+    argsWithType.type = RT_ARGS_NON_CPU_EX;
+    rtArgsEx_t argsInfo = {};
+    argsWithType.args.nonCpuArgsInfo = &argsInfo;
+
+    rtError_t error = apiImpl.LaunchKernelV2(k1, 1U, &argsWithType, stream_, nullptr);
+    EXPECT_EQ(error, RT_ERROR_KERNEL_INVALID);
+
+    delete k1;
+}
+
+// UT for dvpp_starsv2.cc line 102: StarsLaunch DVPP RR process failure
+TEST_F(ApiDavidTest, StarsLaunch_DvppRRProcessFail)
+{
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(sizeof(rtDavidSqe_t));
+    memset(sqe, 0, sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
+
+    // Construct a DVPP sqe with reserved=1 to trigger DVPP RR path (line 99)
+    rtDavidStarsCommonSqe_t commonSqe = {};
+    commonSqe.sqeHeader.reserved = 1U;
+    commonSqe.sqeHeader.type = RT_DAVID_SQE_TYPE_VPC; // IsDvppTask returns true
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(StarsCommonTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(SubmitTaskPostProc).stubs().will(returnValue(RT_ERROR_NONE));
+    // StarsLaunchDvppRRProcess returns error -> triggers line 102
+    MOCKER(StarsLaunchDvppRRProcess).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+
+    rtError_t error = StarsLaunch(&commonSqe, sizeof(rtStarsCommonSqe_t), stream_, 0U);
+    // line 102 only logs error, still returns RT_ERROR_NONE (line 106)
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    stream_->SetSqBaseAddr(oldSqAddr);
+    free(sqe);
+}
+
+// UT for dvpp_starsv2.cc line 114: LaunchMultipleTaskInfo CheckTaskCanSend fail
+TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_CheckTaskCanSendFail)
+{
+    rtMultipleTaskInfo_t taskInfo = {};
+    taskInfo.taskNum = 1U;
+    rtTaskDesc_t desc = {};
+    taskInfo.taskDesc = &desc;
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    rtError_t error = LaunchMultipleTaskInfo(&taskInfo, stream_, 0U);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+// UT for dvpp_starsv2.cc line 125: LaunchMultipleTaskInfo AllocTaskInfo fail
+TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_AllocTaskInfoFail)
+{
+    rtMultipleTaskInfo_t taskInfo = {};
+    taskInfo.taskNum = 1U;
+    rtTaskDesc_t desc = {};
+    taskInfo.taskDesc = &desc;
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+
+    rtError_t error = LaunchMultipleTaskInfo(&taskInfo, stream_, 0U);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+// UT for dvpp_starsv2.cc line 130: LaunchMultipleTaskInfo DavinciMultipleTaskInit fail
+TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_TaskInitFail)
+{
+    rtMultipleTaskInfo_t taskInfo = {};
+    taskInfo.taskNum = 1U;
+    rtTaskDesc_t desc = {};
+    taskInfo.taskDesc = &desc;
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(DavinciMultipleTaskInit).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+    MOCKER(TaskUnInitProc).stubs();
+    MOCKER(TaskRollBack).stubs();
+
+    rtError_t error = LaunchMultipleTaskInfo(&taskInfo, stream_, 0U);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+// UT for dvpp_starsv2.cc line 134: LaunchMultipleTaskInfo DavidSendTask fail
+TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_SendTaskFail)
+{
+    rtMultipleTaskInfo_t taskInfo = {};
+    taskInfo.taskNum = 1U;
+    rtTaskDesc_t desc = {};
+    taskInfo.taskDesc = &desc;
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(DavinciMultipleTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+    MOCKER(TaskUnInitProc).stubs();
+    MOCKER(TaskRollBack).stubs();
+
+    rtError_t error = LaunchMultipleTaskInfo(&taskInfo, stream_, 0U);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+// UT for dvpp_starsv2.cc line 140: LaunchMultipleTaskInfo SubmitTaskPostProc fail
+TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_SubmitPostProcFail)
+{
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(sizeof(rtDavidSqe_t));
+    memset(sqe, 0, sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
+
+    rtMultipleTaskInfo_t taskInfo = {};
+    taskInfo.taskNum = 1U;
+    rtTaskDesc_t desc = {};
+    taskInfo.taskDesc = &desc;
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(DavinciMultipleTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(SubmitTaskPostProc).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    rtError_t error = LaunchMultipleTaskInfo(&taskInfo, stream_, 0U);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    stream_->SetSqBaseAddr(oldSqAddr);
+    free(sqe);
 }
