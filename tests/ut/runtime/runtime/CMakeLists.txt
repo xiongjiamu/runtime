@@ -1674,12 +1674,20 @@ set(RUNTIME_TARGET
 add_custom_target(runtime_ut DEPENDS ${RUNTIME_TARGET})
 include_directories(${CANN_3RD_LIB_PATH}/mockcpp_src/include)
 
+<<<<<<< Updated upstream
 ###################################################################################################
 # ========== ErrMsg 真实实现验证测试目标 ==========
 # 此目标链接真实 ErrorManager，用于验证 ErrMsg 格式化输出
 ###################################################################################################
 add_executable(runtime_utest_errmsg_real
     # 真实实现源文件（与 runtime_utest 保持一致）
+=======
+# ========== ErrMsg 真实实现验证测试目标 ==========
+# 此目标链接真实 ErrorManager，用于验证 ErrMsg 格式化输出
+# 单独运行命令: ./build/tests/ut/runtime/runtime/runtime_utest_errmsg_real
+###################################################################################################
+add_executable(runtime_utest_errmsg_real
+>>>>>>> Stashed changes
     ${runtime_raw_device_adpt_common_list}
     ${TOP_DIR}/src/runtime/driver/npu_driver.cc
     ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
@@ -1705,7 +1713,11 @@ add_executable(runtime_utest_errmsg_real
     
     # 测试文件
     test/main.cc
+<<<<<<< Updated upstream
     test/rt_errmsg_real_test.cc
+=======
+    test/rt_errmsg_semantic_test.cc
+>>>>>>> Stashed changes
 )
 
 target_include_directories(runtime_utest_errmsg_real PRIVATE
@@ -1723,8 +1735,14 @@ target_compile_definitions(runtime_utest_errmsg_real PUBLIC
     TEMP_PERFORMANCE_NOT_OUTPUT
 )
 
+<<<<<<< Updated upstream
 target_compile_options(runtime_utest_errmsg_real PRIVATE
     -UCFG_DEV_PLATFORM_PC  # 取消定义，让 ErrMsg 调用真实 ErrorManager
+=======
+# 关键：取消 CFG_DEV_PLATFORM_PC 定义，让 ErrMsg 宏调用真实 ErrorManager
+target_compile_options(runtime_utest_errmsg_real PRIVATE
+    -UCFG_DEV_PLATFORM_PC
+>>>>>>> Stashed changes
 )
 
 target_link_libraries(runtime_utest_errmsg_real PRIVATE
@@ -1737,5 +1755,90 @@ target_link_libraries(runtime_utest_errmsg_real PRIVATE
     dl
 )
 
+<<<<<<< Updated upstream
 # 将新目标添加到依赖列表
 add_dependencies(runtime_ut_all runtime_utest_errmsg_real)
+=======
+# 不添加到 runtime_ut_all，避免 -u 时自动运行
+# add_dependencies(runtime_ut_all runtime_utest_errmsg_real)
+
+# ========== ErrMsg UT 合并目标 ==========
+# 所有ErrMsg测试文件合并到单一目标 runtime_utest_errmsg_all
+# 便于一次性编译运行全部191个ErrMsg测试用例
+# 删除了旧的单独测试目标，避免 build_ut.sh -u 执行多个可执行文件
+function(add_errmsg_ut_target TARGET_NAME TEST_FILE)
+    add_executable(${TARGET_NAME}
+        ${runtime_raw_device_adpt_common_list}
+        ${TOP_DIR}/src/runtime/driver/npu_driver.cc
+        ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
+        ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
+        ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
+        ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
+        ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
+        ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
+        ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
+        ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
+        ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
+        ${TOP_DIR}/src/dfx/error_manager/error_manager.cc
+        stub/hal_stub.cc stub/atrace_stub.cc stub/awatch_dog_stub.cc stub/log_stub.cc stub/prof_stub.cc stub/platform_stub.cc
+        test/main.cc
+        ${TEST_FILE}
+    )
+    target_include_directories(${TARGET_NAME} PRIVATE
+        ${TOP_DIR}/src/dfx/error_manager ${TOP_DIR}/include/dfx ${TOP_DIR}/include/dfx/base
+        ${TOP_DIR}/src/runtime/core/inc ${TOP_DIR}/src/runtime/core/inc/common ${TOP_DIR}/src/runtime/core/inc/model ${TOP_DIR}/src/inc
+        ${CANN_3RD_LIB_PATH}/mockcpp_src/include
+    )
+    target_compile_definitions(${TARGET_NAME} PUBLIC TEMP_PERFORMANCE TEMP_PERFORMANCE_NOT_OUTPUT)
+    target_compile_options(${TARGET_NAME} PRIVATE -UCFG_DEV_PLATFORM_PC)
+    target_link_libraries(${TARGET_NAME} PRIVATE
+        $<BUILD_INTERFACE:runtime_utest_intf_pub>
+        -Wl,--whole-archive runtimeut_src_static_lib -Wl,--no-whole-archive
+        ${CANN_3RD_LIB_PATH}/mockcpp/lib/libmockcpp.a pthread dl
+    )
+    add_dependencies(runtime_ut_all ${TARGET_NAME})
+endfunction()
+
+# ========== ErrMsg UT Test Targets (合并目标) ==========
+# 所有ErrMsg测试文件合并到单一目标，便于一次性编译运行
+add_executable(runtime_utest_errmsg_all
+    ${runtime_raw_device_adpt_common_list}
+    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
+    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
+    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
+    ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
+    ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
+    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
+    ${TOP_DIR}/src/dfx/error_manager/error_manager.cc
+    stub/hal_stub.cc stub/atrace_stub.cc stub/awatch_dog_stub.cc stub/log_stub.cc stub/prof_stub.cc stub/platform_stub.cc
+    test/main.cc
+    # 所有ErrMsg测试文件
+    test/rt_capture_model_errmsg_test.cc
+    test/rt_kernel_errmsg_test.cc
+    test/rt_launch_errmsg_test.cc
+    test/rt_stream_errmsg_test.cc
+    test/rt_model_errmsg_test.cc
+    test/rt_fusion_errmsg_test.cc
+    test/rt_dqs_stream_errmsg_test.cc
+    test/rt_aclgraph_other_errmsg_test.cc
+    test/rt_kernel_other_errmsg_test.cc
+    test/rt_barrier_launch_errmsg_test.cc
+)
+target_include_directories(runtime_utest_errmsg_all PRIVATE
+    ${TOP_DIR}/src/dfx/error_manager ${TOP_DIR}/include/dfx ${TOP_DIR}/include/dfx/base
+    ${TOP_DIR}/src/runtime/core/inc ${TOP_DIR}/src/runtime/core/inc/common ${TOP_DIR}/src/runtime/core/inc/model ${TOP_DIR}/src/inc
+    ${CANN_3RD_LIB_PATH}/mockcpp_src/include
+)
+target_compile_definitions(runtime_utest_errmsg_all PUBLIC TEMP_PERFORMANCE TEMP_PERFORMANCE_NOT_OUTPUT)
+target_compile_options(runtime_utest_errmsg_all PRIVATE -UCFG_DEV_PLATFORM_PC)
+target_link_libraries(runtime_utest_errmsg_all PRIVATE
+    $<BUILD_INTERFACE:runtime_utest_intf_pub>
+    -Wl,--whole-archive runtimeut_src_static_lib -Wl,--no-whole-archive
+    ${CANN_3RD_LIB_PATH}/mockcpp/lib/libmockcpp.a pthread dl
+)
+add_dependencies(runtime_ut_all runtime_utest_errmsg_all)
+>>>>>>> Stashed changes
