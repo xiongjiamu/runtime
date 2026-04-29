@@ -56,7 +56,6 @@
 #include "../../rt_utest_config_define.hpp"
 #include "task_res_da.hpp"
 #include "task_manager_david.h"
-#include "dump_task.h"
 #include "stars_model_execute_cond_isa_define.hpp"
 #include "stars_cond_isa_helper.hpp"
 #include "rt_unwrap.h"
@@ -77,14 +76,6 @@ using namespace testing;
 using namespace cce::runtime;
 extern int64_t g_device_driver_version_stub;
 static rtChipType_t g_chipType;
-
-// Mock for AllocTaskInfo that sets valid task pointer
-static TaskInfo g_mockTaskInfo = {};
-static rtError_t AllocTaskInfoSuccessMock(TaskInfo** tsk, Stream* stm, uint32_t& pos) {
-    *tsk = &g_mockTaskInfo;
-    pos = 0U;
-    return RT_ERROR_NONE;
-}
 static drvError_t stubDavidGetDeviceInfo(uint32_t devId, int32_t moduleType, int32_t infoType, int64_t *value)
 {
     if (value) {
@@ -1919,7 +1910,6 @@ TEST_F(TaskTestDavid, rtCacheLastTaskExtendInfo_debug_json_success_950)
     EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
     EXPECT_EQ(rtStreamDestroy(stream), RT_ERROR_NONE);
 }
-
 
 static drvError_t stubHalAsyncDmaCreate2D(
     uint32_t devId, struct halAsyncDmaInput2DPara* in, struct halAsyncDmaOutputPara* out)
