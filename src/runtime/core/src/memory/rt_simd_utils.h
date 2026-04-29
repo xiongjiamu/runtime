@@ -7,15 +7,11 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-
-#ifndef RT_SIMD_UTILS_H
-#define RT_SIMD_UTILS_H
-
 #include <cstddef>
 #include <cstdint>
 
-namespace rt {
-namespace simd {
+namespace cce {
+namespace runtime {
 
 // SIMD填充函数指针类型
 using MemsetD32Func = void (*)(uint32_t*, uint32_t, size_t);
@@ -34,7 +30,5 @@ MemsetD32Func GetOptimalMemsetD32Func();
  */
 void MemsetD32Optimized(uint32_t* dst, uint32_t value, size_t count);
 
-} // namespace simd
-} // namespace rt
-
-#endif // RT_SIMD_UTILS_H
+}  // namespace runtime
+}  // namespace cce
