@@ -917,6 +917,15 @@ rtError_t aclStub::rtUnmapMem(void *devPtr) {
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtMemMapSelectedLink(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx)
+{
+    (void)virPtrDst;
+    (void)size;
+    (void)virPtrSrc;
+    (void)linkIdx;
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtBinaryLoadWithoutTilingKey(const void *data, const uint64_t length, rtBinHandle *binHandle)
 {
   (void)data;
@@ -3252,6 +3261,11 @@ rtError_t rtUnmapMem(void *devPtr) {
 rtError_t rtDeviceStatusQuery(const uint32_t devId, rtDeviceStatus *deviceStatus)
 {
     return MockFunctionTest::aclStubInstance().rtDeviceStatusQuery(devId, deviceStatus);
+}
+
+rtError_t rtMemMapSelectedLink(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx)
+{
+    return MockFunctionTest::aclStubInstance().rtMemMapSelectedLink(virPtrDst, size, virPtrSrc, linkIdx);
 }
 
 rtError_t rtBinaryLoadWithoutTilingKey(const void *data, const uint64_t length, rtBinHandle *binHandle)

@@ -1931,6 +1931,16 @@ drvError_t halMemGetAddressRange(DVdeviceptr ptr, DVdeviceptr *pbase, size_t *ps
     return DRV_ERROR_NONE;
 }
 
+drvError_t halMemHandleSetAttribute(drv_mem_handle_t *handle, HandleAttrType type, HandleAttr attr)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemHandleGetAttribute(drv_mem_handle_t *handle, HandleAttrType type, HandleAttr *attr)
+{
+    return DRV_ERROR_NONE;
+}
+
 drvError_t halMemPoolCreate(uint32_t devId, uint64_t poolId, uint64_t va, uint64_t size)
 {
     return DRV_ERROR_NONE;
