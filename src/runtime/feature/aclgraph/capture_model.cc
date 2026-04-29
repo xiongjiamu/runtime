@@ -1095,10 +1095,10 @@ rtError_t CaptureModel::ReleaseLargeJetty(int32_t streamId, JettyType type)
     if (context == nullptr) {
         return RT_ERROR_NONE;
     }
-
+    bool isReleased = false;
     if (context->isLargeDepth && context->jettyHandle != 0) {
-        rtError_t error = JettyPool::Instance().DestroyLargeDepthJetty(context->jettyHandle);
-        context->jettyHandle = 0;
+        // 对于large jetty, unbind时会释放jetty handle
+        (void)JettyManager::Instance().UnbindJettyForStream(streamId, type, isReleased);
     }
     return RT_ERROR_NONE;
 }
