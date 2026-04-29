@@ -430,8 +430,9 @@ void TaskResManage::ShowDfxInfo(void) const
 
     const uint32_t headStart = (taskResHead_ + taskPoolNum_ - 5U) % taskPoolNum_;
     const uint32_t tailStart = (taskResTail_ + taskPoolNum_ - 5U) % taskPoolNum_;
-    uint32_t headIndex[SHOW_DFX_INFO_TASK_NUM] = {0};
-    uint32_t tailIndex[SHOW_DFX_INFO_TASK_NUM] = {0};
+    // 只打印6个元素
+    uint32_t headIndex[6U] = {0};
+    uint32_t tailIndex[6U] = {0};
 
     for (uint32_t index = 0; index <= 5U; index++) {
         headIndex[index] = (headStart + index) % taskPoolNum_;
