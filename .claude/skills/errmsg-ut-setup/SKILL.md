@@ -45,23 +45,22 @@
 **执行命令**：
 
 ```bash
-# 1. 保存脚本到 tests/scripts/gen_errmsg_ut.py（见附录 F）
+# 1. 扫描源文件中所有 ErrMsg 宏调用（生成 JSON 缓存）
+python .claude/skills/errmsg-ut-setup/scan_errmsg_calls.py
 
-# 2. 运行脚本（只生成 *_OUTER 宏测试）
-python tests/scripts/gen_errmsg_ut.py --pr <PR号> --repo . --output tests/ut/runtime/runtime/test/rt_errmsg_test.cc
+# 输出：/tmp/pr1684_full_calls_v2.json
 
-# 输出示例：
-# 错误码：384
-# *_OUTER宏：11
-# 文件数：30
-# 总数：44
-# 错误码：['EE1013', 'EE1014', 'EE1017', 'EE1018']
+# 2. 生成全覆盖测试用例（保留原始格式，变量替换为常量）
+python .claude/skills/errmsg-ut-setup/gen_errmsg_ut.py
 
-# 3. 补充测试逻辑（根据 TODO 注释填充参数）
+# 输出：tests/ut/runtime/runtime/test/rt_errmsg_semantic_test.cc
+# 测试数：276 个
 
-# 4. 编译运行
+# 3. 编译运行
 bash tests/build_ut.sh --target runtime_utest_errmsg_real -c
-./build/tests/ut/runtime/runtime/runtime_utest_errmsg_real --gtest_filter="ErrMsgRealTest*"
+./build/tests/ut/runtime/runtime/runtime_utest_errmsg_real
+
+# 结果：[  PASSED  ] 276 tests.
 ```
 
 **关键改进**：
@@ -160,7 +159,8 @@ Failed to allocate 1024 bytes host memory for Runtime.
 - **附录 C**：`appendix_c_test.txt` - 测试文件模板（参考）
 - **附录 D**：`appendix_d_commands.txt` - 编译运行命令参考
 - **附录 E**：`appendix_e_pitfalls.txt` - 常见陷阱与注意事项
-- **附录 F**：`appendix_f_pr_analysis.txt` - **Python 脚本自动生成（Step 0 必用！）**
+- **附录 F**：`gen_errmsg_ut.py` 和 `scan_errmsg_calls.py` - **Python 脚本自动生成（Step 0 必用！）**
+- **附录 G**：`appendix_g_specific_file_example.txt` - **具体文件 ErrMsg UT 编写示例（capture_model.cc 完整案例）**
 
 ## 注意事项
 

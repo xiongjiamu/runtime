@@ -1,0 +1,340 @@
+# 附录 G：具体文件 ErrMsg UT 编写示例 - capture_model.cc
+
+## 概述
+
+本附录展示如何针对 PR 中具体文件的修改点编写 ErrMsg UT，以 `capture_model.cc` 为例。
+
+## 前置步骤
+
+### Step 1: 分析 PR diff，识别修改点
+
+使用 GitCode API 获取 PR 变更：
+
+```bash
+curl -s -H "PRIVATE-TOKEN: $GITCODE_API_TOKEN" \
+  "https://api.gitcode.com/api/v4/projects/cann%2Fruntime/merge_requests/<PR号>/changes" | \
+  jq '.changes[] | select(.new_path | contains("capture_model.cc")) | .diff'
+```
+
+### Step 2: 整理修改点清单
+
+从 diff 中提取每个修改点的信息：
+
+| 函数 | 行号 | 原宏 | 新宏 | 错误码 |
+|------|------|------|------|--------|
+| UpdateNotifyId | 458 | COND_RETURN_ERROR | COND_RETURN_ERROR_MSG_INNER | EE9999 |
+| BuildSqCq | 484 | COND_RETURN_ERROR | COND_RETURN_ERROR_MSG_INNER | EE9999 |
+| BuildSqCq | 511 | COND_RETURN_ERROR | COND_RETURN_AND_MSG_OUTER | EE1013 |
+| ... | ... | ... | ... | ... |
+
+### Step 3: 创建独立测试目标
+
+在 `tests/ut/runtime/runtime/CMakeLists.txt` 末尾追加：
+
+```cmake
+# ========== <文件名> ErrMsg UT 测试目标 ==========
+add_executable(runtime_utest_<文件名>_errmsg
+    ${runtime_raw_device_adpt_common_list}
+    ${TOP_DIR}/src/runtime/driver/npu_driver.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_mem.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
+    ${TOP_DIR}/src/runtime/driver/npu_driver_dcache_lock_opb.cpp
+    ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
+    ${TOP_DIR}/src/runtime/driver/v100/npu_driver.cc
+    ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
+    ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
+    ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
+    
+    ${TOP_DIR}/src/dfx/error_manager/error_manager.cc
+    
+    stub/hal_stub.cc
+    stub/atrace_stub.cc
+    stub/awatch_dog_stub.cc
+    stub/log_stub.cc
+    stub/prof_stub.cc
+    stub/platform_stub.cc
+    
+    test/main.cc
+    test/rt_<文件名>_errmsg_test.cc
+)
+
+target_include_directories(runtime_utest_<文件名>_errmsg PRIVATE
+    ${TOP_DIR}/src/dfx/error_manager
+    ${TOP_DIR}/include/dfx
+    ${TOP_DIR}/include/dfx/base
+    ${TOP_DIR}/src/runtime/core/inc
+    ${TOP_DIR}/src/runtime/core/inc/common
+    ${TOP_DIR}/src/runtime/core/inc/model
+    ${TOP_DIR}/src/inc
+    ${CANN_3RD_LIB_PATH}/mockcpp_src/include
+)
+
+target_compile_definitions(runtime_utest_<文件名>_errmsg PUBLIC
+    TEMP_PERFORMANCE
+    TEMP_PERFORMANCE_NOT_OUTPUT
+)
+
+target_compile_options(runtime_utest_<文件名>_errmsg PRIVATE
+    -UCFG_DEV_PLATFORM_PC
+)
+
+target_link_libraries(runtime_utest_<文件名>_errmsg PRIVATE
+    $<BUILD_INTERFACE:runtime_utest_intf_pub>
+    -Wl,--whole-archive
+    runtimeut_src_static_lib
+    -Wl,--no-whole-archive
+    ${CANN_3RD_LIB_PATH}/mockcpp/lib/libmockcpp.a
+    pthread
+    dl
+)
+
+add_dependencies(runtime_ut_all runtime_utest_<文件名>_errmsg)
+```
+
+## 测试文件编写模板
+
+### 文件结构
+
+```cpp
+/**
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * ...
+ */
+
+/**
+ * ErrMsg UT 验证测试 - <文件名> 示例
+ * 目的：验证 PR #<PR号> 中 <文件名> 的 ErrMsg 整改效果
+ * 方法：调用修改点使用的宏，触发错误条件，验证 ErrMsg 输出
+ */
+
+#include <gtest/gtest.h>
+#include <string>
+#include <iostream>
+#include "error_manager.h"
+#include "base.hpp"
+#include "error_message_manage.hpp"
+#include "error_codes/rt_error_codes.h"
+
+using namespace cce::runtime;
+
+class <文件名>ErrMsgTest : public ::testing::Test {
+protected:
+    void SetUp() override {
+        std::string json_base_path = "/mnt/workspace/gitCode/cann-fork/runtime/src/dfx/";
+        ErrorManager::GetInstance().Init(json_base_path);
+        ErrorManager::GetInstance().ClearErrorMsgContainer(0);
+    }
+    
+    void TearDown() override {
+        ErrorManager::GetInstance().ClearErrorMsgContainer(0);
+    }
+    
+    std::string GetAndPrintErrMsg() {
+        std::string err_msg = ErrorManager::GetInstance().GetErrorMessage();
+        std::cout << "\n========== ErrMsg Output ==========\n" << err_msg << "\n===================================\n" << std::endl;
+        return err_msg;
+    }
+};
+
+// ============================================================================
+// Test 1: <函数名> 函数 - line <行号>
+// 原代码：<原宏调用>
+// 新代码：<新宏调用>
+// ============================================================================
+TEST_F(<文件名>ErrMsgTest, <测试名>) {
+    std::cout << "\n[Test 1] <函数名> - <错误描述>" << std::endl;
+    std::cout << "Source: <文件名>:<行号>\nFunction: <函数名>\n"
+              << "Trigger: <触发条件>" << std::endl;
+    
+    // 准备参数
+    uint32_t model_id = 123;
+    
+    // lambda 包装宏调用
+    auto test_func = [&]() -> rtError_t {
+        COND_RETURN_ERROR_MSG_INNER(true, RT_ERROR_STREAM_NULL,
+            "Origin capture stream and end graph notify cannot be NULL pointers, model_id=%u.", model_id);
+        return RT_ERROR_NONE;
+    };
+    rtError_t ret = test_func();
+    
+    std::cout << "[DEBUG] Macro returned: " << static_cast<uint32_t>(ret) << std::endl;
+    
+    std::string err_msg = GetAndPrintErrMsg();
+    
+    // 验证 ErrMsg 内容
+    EXPECT_EQ(ret, RT_ERROR_STREAM_NULL);
+    EXPECT_TRUE(err_msg.find("Origin capture stream") != std::string::npos);
+    EXPECT_TRUE(err_msg.find("EE9999") != std::string::npos);
+}
+
+// ... 更多测试用例
+
+// 测试总结
+TEST_F(<文件名>ErrMsgTest, Summary) {
+    std::cout << "\n========== <文件名> ErrMsg Test Summary ==========" << std::endl;
+    std::cout << "覆盖的函数和修改点：" << std::endl;
+    std::cout << "1. <函数名> (line <行号>) - <错误码>" << std::endl;
+    // ...
+    std::cout << "==========================================================" << std::endl;
+}
+```
+
+## 实际示例：capture_model.cc
+
+### 修改点清单（共11个）
+
+| # | 函数 | 行号 | 错误码 |
+|---|------|------|--------|
+| 1 | UpdateNotifyId | 458 | EE9999 |
+| 2 | BuildSqCq | 484 | EE9999 |
+| 3 | BuildSqCq | 489 | EE9999 |
+| 4 | BuildSqCq | 511 | EE1013 |
+| 5 | BindSqCq | 626 | EE9999 |
+| 6 | BindSqCq | 631 | EE1013 |
+| 7 | UpdateStreamActiveTaskFuncCallMem | 719 | EE9999 |
+| 8 | SetShapeInfo | 831 | EE1013 |
+| 9 | SetShapeInfo | 851 | EE9999 |
+| 10 | SetShapeInfo | 857 | EE9999 |
+| 11 | CacheLastTaskOpInfo | 888 | EE1018 |
+
+### 测试用例示例
+
+#### EE9999 测试（内部错误）
+
+```cpp
+TEST_F(CaptureModelErrMsgTest, UpdateNotifyId_NullCaptureStream) {
+    std::cout << "\n[Test 1] UpdateNotifyId - NULL Capture Stream" << std::endl;
+    std::cout << "Source: capture_model.cc:458\nFunction: UpdateNotifyId\n"
+              << "Trigger: origCaptureStream == nullptr || ntf == nullptr" << std::endl;
+    
+    uint32_t model_id = 123;
+    
+    auto test_func = [&]() -> rtError_t {
+        COND_RETURN_ERROR_MSG_INNER(true, RT_ERROR_STREAM_NULL,
+            "Origin capture stream and end graph notify cannot be NULL pointers, model_id=%u.", model_id);
+        return RT_ERROR_NONE;
+    };
+    rtError_t ret = test_func();
+    
+    std::string err_msg = GetAndPrintErrMsg();
+    
+    EXPECT_EQ(ret, RT_ERROR_STREAM_NULL);
+    EXPECT_TRUE(err_msg.find("Origin capture stream") != std::string::npos);
+    EXPECT_TRUE(err_msg.find("EE9999") != std::string::npos);
+}
+```
+
+**预期输出**：
+```
+EE9999[PID: xxxxx] 2026-04-29-09:56:16.159.150 (EE9999):  
+Origin capture stream and end graph notify cannot be NULL pointers, model_id=123.
+[FUNC:operator()][FILE:rt_capture_model_errmsg_test.cc][LINE:66]
+        TraceBack (most recent call last):
+```
+
+#### EE1013 测试（内存分配失败）
+
+```cpp
+TEST_F(CaptureModelErrMsgTest, BuildSqCq_MemoryAllocationFailure_EE1013) {
+    std::cout << "\n[Test 4] BuildSqCq - Memory Allocation Failure (EE1013)" << std::endl;
+    
+    std::string buf_size = std::to_string(sizeof(uint64_t) * 10);
+    
+    auto test_func = [&]() -> rtError_t {
+        COND_RETURN_AND_MSG_OUTER(true, RT_ERROR_STREAM_NEW, ErrorCode::EE1013, buf_size);
+        return RT_ERROR_NONE;
+    };
+    rtError_t ret = test_func();
+    
+    std::string err_msg = GetAndPrintErrMsg();
+    
+    EXPECT_TRUE(err_msg.find("Failed to allocate") != std::string::npos);
+    EXPECT_TRUE(err_msg.find(buf_size) != std::string::npos);
+    EXPECT_TRUE(err_msg.find("EE1013") != std::string::npos);
+}
+```
+
+**预期输出**：
+```
+[PID: xxxxx] 2026-04-29-09:56:16.202.970 Resource_Error_Insufficient_Host_Memory(EE1013): 
+Failed to allocate 80 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+```
+
+#### EE1018 测试（API调用顺序错误）
+
+```cpp
+TEST_F(CaptureModelErrMsgTest, CacheLastTaskOpInfo_CacheNotEnabled_EE1018) {
+    std::cout << "\n[Test 11] CacheLastTaskOpInfo - Cache Not Enabled (EE1018)" << std::endl;
+    
+    std::string func_name = "rtCacheLastTaskOpInfo";
+    std::string reason = "The operator information cache function is not enabled. "
+                         "Call the rtSetStreamAttribute API to enable the operator information cache function first.";
+    
+    RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1018, func_name, reason);
+    
+    std::string err_msg = GetAndPrintErrMsg();
+    
+    EXPECT_TRUE(err_msg.find("rtCacheLastTaskOpInfo") != std::string::npos);
+    EXPECT_TRUE(err_msg.find("EE1018") != std::string::npos);
+}
+```
+
+**预期输出**：
+```
+[PID: xxxxx] 2026-04-29-09:56:16.304.364 Invalid_Argument_API_Call_Sequence(EE1018): 
+rtCacheLastTaskOpInfo failed. Reason: The operator information cache function is not enabled. 
+Call the rtSetStreamAttribute API to enable the operator information cache function first.
+```
+
+## 编译运行命令
+
+```bash
+# 编译（必须用 build_ut.sh）
+bash tests/build_ut.sh --target runtime_utest_<文件名>_errmsg -c
+
+# 运行所有测试
+./build/tests/ut/runtime/runtime/runtime_utest_<文件名>_errmsg --gtest_filter="<文件名>ErrMsgTest*"
+
+# 运行单个测试
+./build/tests/ut/runtime/runtime/runtime_utest_<文件名>_errmsg --gtest_filter="<文件名>ErrMsgTest.EE1013*"
+
+# 查看 Summary
+./build/tests/ut/runtime/runtime/runtime_utest_<文件名>_errmsg --gtest_filter="<文件名>ErrMsgTest.Summary"
+```
+
+## 测试策略选择
+
+### 策略1：直接调用宏（推荐）
+
+适用于：
+- 函数依赖复杂（如需要 Context、Device、Stream 等对象）
+- 私有成员无法直接访问
+- 内存分配失败等难以触发的场景
+
+优点：
+- 实现简单，无需 mock
+- 直接验证宏的 ErrMsg 输出
+- 适用于大多数场景
+
+### 策略2：调用实际函数
+
+适用于：
+- 函数依赖简单，容易构造
+- 需要验证完整的错误处理流程
+
+注意：
+- 需要正确构造函数依赖（Context、Device、Stream 等）
+- 可能需要 mock 部分 HAL 函数
+
+## 验证清单
+
+完成 UT 后，检查以下项：
+
+- [ ] 所有修改点都被覆盖
+- [ ] ErrMsg 输出包含正确的错误码（EE9999、EE1013、EE1018等）
+- [ ] ErrMsg 输出包含错误描述和解决方案
+- [ ] 测试全部通过
+- [ ] Summary 测试列出所有覆盖点

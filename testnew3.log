@@ -1,0 +1,3583 @@
+[==========] Running 191 tests from 10 test suites.
+[----------] Global test environment set-up.
+[----------] 12 tests from CaptureModelErrMsgTest
+[ RUN      ] CaptureModelErrMsgTest.UpdateNotifyId_NullCaptureStream
+[SetUp] ErrorManager Init ret=0
+
+[Test 1] UpdateNotifyId - NULL Capture Stream
+Source: capture_model.cc:458
+Function: UpdateNotifyId
+Trigger: origCaptureStream == nullptr || ntf == nullptr
+841248 841248 [ERR]: [rt_capture_model_errmsg_test.cc:66]841248 operator(): Origin capture stream and end graph notify cannot be NULL pointers, model_id=123.
+
+[DEBUG] Macro returned: 117637121
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:24.791.393 (EE9999):  Origin capture stream and end graph notify cannot be NULL pointers, model_id=123.[FUNC:operator()][FILE:rt_capture_model_errmsg_test.cc][LINE:66]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] CaptureModelErrMsgTest.UpdateNotifyId_NullCaptureStream (12 ms)
+[ RUN      ] CaptureModelErrMsgTest.BuildSqCq_ZeroStreamNumber
+[SetUp] ErrorManager Init ret=0
+
+[Test 2] BuildSqCq - Stream Number = 0
+Source: capture_model.cc:484
+Function: BuildSqCq
+Trigger: StreamList_().size() == 0
+841248 841248 [ERR]: [rt_capture_model_errmsg_test.cc:94]841248 operator(): Stream number cannot be 0, model_id=456.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:24.803.082 (EE9999):  Stream number cannot be 0, model_id=456.[FUNC:operator()][FILE:rt_capture_model_errmsg_test.cc][LINE:94]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] CaptureModelErrMsgTest.BuildSqCq_ZeroStreamNumber (11 ms)
+[ RUN      ] CaptureModelErrMsgTest.BuildSqCq_NullOriginalCaptureStream
+[SetUp] ErrorManager Init ret=0
+
+[Test 3] BuildSqCq - NULL Original Capture Stream
+Source: capture_model.cc:489
+Function: BuildSqCq
+Trigger: GetOriginalCaptureStream() == nullptr
+841248 841248 [ERR]: [rt_capture_model_errmsg_test.cc:122]841248 operator(): Original capture stream is a NULL pointer, model_id=789.
+
+[DEBUG] Macro returned: 117637121
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:24.814.763 (EE9999):  Original capture stream is a NULL pointer, model_id=789.[FUNC:operator()][FILE:rt_capture_model_errmsg_test.cc][LINE:122]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] CaptureModelErrMsgTest.BuildSqCq_NullOriginalCaptureStream (11 ms)
+[ RUN      ] CaptureModelErrMsgTest.BuildSqCq_MemoryAllocationFailure_EE1013
+[SetUp] ErrorManager Init ret=0
+
+[Test 4] BuildSqCq - Memory Allocation Failure (EE1013)
+Source: capture_model.cc:511
+Function: BuildSqCq
+Trigger: new (std::nothrow) rtDeviceSqCqInfo_t[streamNum] returns nullptr
+841248 841248 [ERR]: [rt_capture_model_errmsg_test.cc:150]841248 operator(): Failed to allocate 80 host memory for RTS. ErrorCode=EE1013.
+
+[DEBUG] Macro returned: 117637122
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:24.826.453 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 80 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] CaptureModelErrMsgTest.BuildSqCq_MemoryAllocationFailure_EE1013 (11 ms)
+[ RUN      ] CaptureModelErrMsgTest.BindSqCq_SqCqNumMismatch
+[SetUp] ErrorManager Init ret=0
+
+[Test 5] BindSqCq - SQ/CQ Number Mismatch
+Source: capture_model.cc:626
+Function: BindSqCq
+Trigger: sqCqNum_ != StreamList_().size()
+841248 841248 [ERR]: [rt_capture_model_errmsg_test.cc:180]841248 operator(): SQ/CQ numbers must be equal to stream numbers, sq num=5, stream num=3.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:24.838.134 (EE9999):  SQ/CQ numbers must be equal to stream numbers, sq num=5, stream num=3.[FUNC:operator()][FILE:rt_capture_model_errmsg_test.cc][LINE:180]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] CaptureModelErrMsgTest.BindSqCq_SqCqNumMismatch (11 ms)
+[ RUN      ] CaptureModelErrMsgTest.BindSqCq_SwitchInfoAllocationFailure_EE1013
+[SetUp] ErrorManager Init ret=0
+
+[Test 6] BindSqCq - Switch Info Allocation Failure (EE1013)
+Source: capture_model.cc:631
+Function: BindSqCq
+Trigger: new (std::nothrow) sq_switch_stream_info[sqCqNum_] returns nullptr
+841248 841248 [ERR]: [rt_capture_model_errmsg_test.cc:208]841248 operator(): Failed to allocate 160 host memory for RTS. ErrorCode=EE1013.
+
+[DEBUG] Macro returned: 117637122
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:24.849.786 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 160 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] CaptureModelErrMsgTest.BindSqCq_SwitchInfoAllocationFailure_EE1013 (11 ms)
+[ RUN      ] CaptureModelErrMsgTest.UpdateStreamActiveTaskFuncCallMem_NullTask
+[SetUp] ErrorManager Init ret=0
+
+[Test 7] UpdateStreamActiveTaskFuncCallMem - NULL Task (EE9999)
+Source: capture_model.cc:719
+Function: UpdateStreamActiveTaskFuncCallMem
+Trigger: task == nullptr in streamActiveTaskList_
+841248 841248 [ERR]: [rt_capture_model_errmsg_test.cc:236]841248 TestBody: Task cannot be a NULL pointer, device_id=0, model_id=123.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:24.861.457 (EE9999):  Task cannot be a NULL pointer, device_id=0, model_id=123.[FUNC:TestBody][FILE:rt_capture_model_errmsg_test.cc][LINE:236]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] CaptureModelErrMsgTest.UpdateStreamActiveTaskFuncCallMem_NullTask (11 ms)
+[ RUN      ] CaptureModelErrMsgTest.SetShapeInfo_MemoryAllocationFailure_EE1013
+[SetUp] ErrorManager Init ret=0
+
+[Test 8] SetShapeInfo - Memory Allocation Failure (EE1013)
+Source: capture_model.cc:831
+Function: SetShapeInfo
+Trigger: std::make_unique<uint8_t []>(totalSize) returns nullptr
+841248 841248 [ERR]: [rt_capture_model_errmsg_test.cc:258]841248 TestBody: Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:24.873.171 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] CaptureModelErrMsgTest.SetShapeInfo_MemoryAllocationFailure_EE1013 (11 ms)
+[ RUN      ] CaptureModelErrMsgTest.SetShapeInfo_MemcpyHeaderFailure
+[SetUp] ErrorManager Init ret=0
+
+[Test 9] SetShapeInfo - Memcpy Header Failure
+Source: capture_model.cc:851
+Function: SetShapeInfo
+Trigger: memcpy_s returns error
+841248 841248 [ERR]: [rt_capture_model_errmsg_test.cc:285]841248 operator(): Failed to call memcpy_s to copy header, dest=(nil), dest_max=64, src=(nil), count=64, retCode=22.
+
+[DEBUG] Macro returned: 118554627
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:24.884.889 (EE9999):  Failed to call memcpy_s to copy header, dest=(nil), dest_max=64, src=(nil), count=64, retCode=22.[FUNC:operator()][FILE:rt_capture_model_errmsg_test.cc][LINE:285]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] CaptureModelErrMsgTest.SetShapeInfo_MemcpyHeaderFailure (11 ms)
+[ RUN      ] CaptureModelErrMsgTest.SetShapeInfo_MemcpyShapeInfoFailure
+[SetUp] ErrorManager Init ret=0
+
+[Test 10] SetShapeInfo - Memcpy ShapeInfo Failure
+Source: capture_model.cc:857
+Function: SetShapeInfo
+Trigger: memcpy_s returns error
+841248 841248 [ERR]: [rt_capture_model_errmsg_test.cc:318]841248 operator(): Failed to call memcpy_s to copy shapeInfo data, dest=(nil), dest_max=100, src=(nil), count=100, retCode=34.
+
+[DEBUG] Macro returned: 118554627
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:24.896.609 (EE9999):  Failed to call memcpy_s to copy shapeInfo data, dest=(nil), dest_max=100, src=(nil), count=100, retCode=34.[FUNC:operator()][FILE:rt_capture_model_errmsg_test.cc][LINE:318]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] CaptureModelErrMsgTest.SetShapeInfo_MemcpyShapeInfoFailure (11 ms)
+[ RUN      ] CaptureModelErrMsgTest.CacheLastTaskOpInfo_CacheNotEnabled_EE1018
+[SetUp] ErrorManager Init ret=0
+
+[Test 11] CacheLastTaskOpInfo - Cache Not Enabled (EE1018)
+Source: capture_model.cc:888
+Function: CacheLastTaskOpInfo
+Trigger: GetModelCacheOpInfoSwitch() == 0U
+841248 841248 [ERR]: [rt_capture_model_errmsg_test.cc:348]841248 TestBody: rtCacheLastTaskOpInfo failed. Reason: The operator information cache function is not enabled. Call the rtSetStreamAttribute API to enable the operator information cache function first.. ErrorCode=EE1018.
+
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:24.908.273 Invalid_Argument_API_Call_Sequence(EE1018): rtCacheLastTaskOpInfo failed. Reason: The operator information cache function is not enabled. Call the rtSetStreamAttribute API to enable the operator information cache function first..
+
+===================================
+
+[       OK ] CaptureModelErrMsgTest.CacheLastTaskOpInfo_CacheNotEnabled_EE1018 (11 ms)
+[ RUN      ] CaptureModelErrMsgTest.Summary
+[SetUp] ErrorManager Init ret=0
+
+========== Capture Model ErrMsg Test Summary ==========
+覆盖的函数和修改点：
+1. UpdateNotifyId (line 458) - EE9999
+2. BuildSqCq (line 484) - EE9999
+3. BuildSqCq (line 489) - EE9999
+4. BuildSqCq (line 511) - EE1013
+5. BindSqCq (line 626) - EE9999
+6. BindSqCq (line 631) - EE1013
+7. UpdateStreamActiveTaskFuncCallMem (line 719) - EE9999
+8. SetShapeInfo (line 831) - EE1013
+9. SetShapeInfo (line 851) - EE9999
+10. SetShapeInfo (line 857) - EE9999
+11. CacheLastTaskOpInfo (line 888) - EE1018
+==========================================================
+[       OK ] CaptureModelErrMsgTest.Summary (11 ms)
+[----------] 12 tests from CaptureModelErrMsgTest (140 ms total)
+
+[----------] 49 tests from KernelErrMsgTest
+[ RUN      ] KernelErrMsgTest.ElfGetStringTbl_MemoryAllocationFailure_EE1013
+[SetUp] ErrorManager Init ret=0
+
+[Test 1] elf.cc:156 - GetStringTbl Memory Allocation Failure
+Source: elf.cc:156
+Function: GetStringTbl
+Trigger: strTbl allocation failed
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:69]841248 TestBody: Failed to allocate 1025 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:24.931.613 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1025 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] KernelErrMsgTest.ElfGetStringTbl_MemoryAllocationFailure_EE1013 (11 ms)
+[ RUN      ] KernelErrMsgTest.Get64bitSectionHeaders_InvalidShentsizeOrShnum_EE1014
+[SetUp] ErrorManager Init ret=0
+
+[Test 2] elf.cc:184 - Get64bitSectionHeaders Invalid e_shentsize/e_shnum
+Source: elf.cc:184
+Function: Get64bitSectionHeaders
+Trigger: size==0 or num==0
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:94]841248 TestBody: Failed to parse the binary file of the operator. Reason: The value 0 of e_shentsize or the value 10 of e_shnum in the operator binary ELF file header is incorrect.. ErrorCode=EE1014.
+
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:24.943.251 File_Operation_Error_Parse(EE1014): Failed to parse the binary file of the operator. Reason: The value 0 of e_shentsize or the value 10 of e_shnum in the operator binary ELF file header is incorrect..
+        Possible Cause: 1. The binary file of the operator is damaged. 2. The build parameter is incorrect.
+        Solution: Rebuild and load the binary file of the operator.
+
+===================================
+
+[       OK ] KernelErrMsgTest.Get64bitSectionHeaders_InvalidShentsizeOrShnum_EE1014 (11 ms)
+[ RUN      ] KernelErrMsgTest.Get64bitSectionHeaders_ShentsizeMismatch_EE1014
+[SetUp] ErrorManager Init ret=0
+
+[Test 3] elf.cc:192 - Get64bitSectionHeaders e_shentsize mismatch
+Source: elf.cc:192
+Function: Get64bitSectionHeaders
+Trigger: size != sizeof(*shdrs)
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:118]841248 TestBody: Failed to parse the binary file of the operator. Reason: The value 32 of e_shentsize in the operator binary ELF file header must be equal to the size 64 of the ELF section header. ErrorCode=EE1014.
+
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:24.954.946 File_Operation_Error_Parse(EE1014): Failed to parse the binary file of the operator. Reason: The value 32 of e_shentsize in the operator binary ELF file header must be equal to the size 64 of the ELF section header.
+        Possible Cause: 1. The binary file of the operator is damaged. 2. The build parameter is incorrect.
+        Solution: Rebuild and load the binary file of the operator.
+
+===================================
+
+[       OK ] KernelErrMsgTest.Get64bitSectionHeaders_ShentsizeMismatch_EE1014 (11 ms)
+[ RUN      ] KernelErrMsgTest.Get64bitSectionHeaders_NullSectionHeader_EE1014
+[SetUp] ErrorManager Init ret=0
+
+[Test 4] elf.cc:200 - Get64bitSectionHeaders Null section header address
+Source: elf.cc:200
+Function: Get64bitSectionHeaders
+Trigger: shdrs == nullptr
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:137]841248 TestBody: Failed to parse the binary file of the operator. Reason: The ELF section header address in the operator binary ELF file header cannot be empty. ErrorCode=EE1014.
+
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:24.966.641 File_Operation_Error_Parse(EE1014): Failed to parse the binary file of the operator. Reason: The ELF section header address in the operator binary ELF file header cannot be empty.
+        Possible Cause: 1. The binary file of the operator is damaged. 2. The build parameter is incorrect.
+        Solution: Rebuild and load the binary file of the operator.
+
+===================================
+
+[       OK ] KernelErrMsgTest.Get64bitSectionHeaders_NullSectionHeader_EE1014 (11 ms)
+[ RUN      ] KernelErrMsgTest.Get64bitSectionHeaders_InternalShdrsAllocationFailure_EE1013
+[SetUp] ErrorManager Init ret=0
+
+[Test 5] elf.cc:206 - Get64bitSectionHeaders section_headers allocation failure
+Source: elf.cc:206
+Function: Get64bitSectionHeaders
+Trigger: section_headers allocation failed
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:158]841248 TestBody: Failed to allocate 800 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:24.978.336 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 800 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] KernelErrMsgTest.Get64bitSectionHeaders_InternalShdrsAllocationFailure_EE1013 (11 ms)
+[ RUN      ] KernelErrMsgTest.Get64bitSectionHeaders_SectionOffsetExceedsSize_EE1014
+[SetUp] ErrorManager Init ret=0
+
+[Test 6] elf.cc:214 - Get64bitSectionHeaders section offset exceeds object size
+Source: elf.cc:214
+Function: Get64bitSectionHeaders
+Trigger: objOffset > elfData->obj_size
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:184]841248 TestBody: Failed to parse the binary file of the operator. Reason: The offset 5000 of the section ranked 5 exceeds the size 1000 of the ELF object. ErrorCode=EE1014.
+
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:24.990.042 File_Operation_Error_Parse(EE1014): Failed to parse the binary file of the operator. Reason: The offset 5000 of the section ranked 5 exceeds the size 1000 of the ELF object.
+        Possible Cause: 1. The binary file of the operator is damaged. 2. The build parameter is incorrect.
+        Solution: Rebuild and load the binary file of the operator.
+
+===================================
+
+[       OK ] KernelErrMsgTest.Get64bitSectionHeaders_SectionOffsetExceedsSize_EE1014 (11 ms)
+[ RUN      ] KernelErrMsgTest.Get64bitSectionHeaders_InvalidShLink_EE1014
+[SetUp] ErrorManager Init ret=0
+
+[Test 7] elf.cc:230 - Get64bitSectionHeaders invalid sh_link value
+Source: elf.cc:230
+Function: Get64bitSectionHeaders
+Trigger: sh_link > num
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:209]841248 TestBody: Failed to parse the binary file of the operator. Reason: The value 50 of sh_link in the section ranked 3 is invalid. The valid value range is [0, 10]. ErrorCode=EE1014.
+
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.001.733 File_Operation_Error_Parse(EE1014): Failed to parse the binary file of the operator. Reason: The value 50 of sh_link in the section ranked 3 is invalid. The valid value range is [0, 10].
+        Possible Cause: 1. The binary file of the operator is damaged. 2. The build parameter is incorrect.
+        Solution: Rebuild and load the binary file of the operator.
+
+===================================
+
+[       OK ] KernelErrMsgTest.Get64bitSectionHeaders_InvalidShLink_EE1014 (11 ms)
+[ RUN      ] KernelErrMsgTest.Get64bitElfSymbols_ZeroShSize_EE1014
+[SetUp] ErrorManager Init ret=0
+
+[Test 8] elf.cc:257 - Get64bitElfSymbols sh_size is 0
+Source: elf.cc:257
+Function: Get64bitElfSymbols
+Trigger: section->sh_size == 0
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:229]841248 TestBody: Failed to parse the binary file of the operator. Reason: The value 0 of section->sh_size is invalid. The valid value must be greater than 0. ErrorCode=EE1014.
+
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.013.430 File_Operation_Error_Parse(EE1014): Failed to parse the binary file of the operator. Reason: The value 0 of section->sh_size is invalid. The valid value must be greater than 0.
+        Possible Cause: 1. The binary file of the operator is damaged. 2. The build parameter is incorrect.
+        Solution: Rebuild and load the binary file of the operator.
+
+===================================
+
+[       OK ] KernelErrMsgTest.Get64bitElfSymbols_ZeroShSize_EE1014 (11 ms)
+[ RUN      ] KernelErrMsgTest.Get64bitElfSymbols_InvalidShEntsize_EE1014
+[SetUp] ErrorManager Init ret=0
+
+[Test 9] elf.cc:264 - Get64bitElfSymbols sh_entsize invalid
+Source: elf.cc:264
+Function: Get64bitElfSymbols
+Trigger: sh_entsize == 0 or sh_entsize > sh_size
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:253]841248 TestBody: Failed to parse the binary file of the operator. Reason: The value 0 of section->sh_entsize is invalid. The valid value range is (0, 100]. ErrorCode=EE1014.
+
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.025.102 File_Operation_Error_Parse(EE1014): Failed to parse the binary file of the operator. Reason: The value 0 of section->sh_entsize is invalid. The valid value range is (0, 100].
+        Possible Cause: 1. The binary file of the operator is damaged. 2. The build parameter is incorrect.
+        Solution: Rebuild and load the binary file of the operator.
+
+===================================
+
+[       OK ] KernelErrMsgTest.Get64bitElfSymbols_InvalidShEntsize_EE1014 (11 ms)
+[ RUN      ] KernelErrMsgTest.Get64bitElfSymbols_InvalidShSizeCalc_EE1014
+[SetUp] ErrorManager Init ret=0
+
+[Test 10] elf.cc:272 - Get64bitElfSymbols sh_size invalid for symbol calculation
+Source: elf.cc:272
+Function: Get64bitElfSymbols
+Trigger: number*sizeof(Elf64_External_Sym) > sh_size+1
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:277]841248 TestBody: Failed to parse the binary file of the operator. Reason: The value 100 of section->sh_size is invalid. The valid value must be greater than or equal to 200. ErrorCode=EE1014.
+
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.036.775 File_Operation_Error_Parse(EE1014): Failed to parse the binary file of the operator. Reason: The value 100 of section->sh_size is invalid. The valid value must be greater than or equal to 200.
+        Possible Cause: 1. The binary file of the operator is damaged. 2. The build parameter is incorrect.
+        Solution: Rebuild and load the binary file of the operator.
+
+===================================
+
+[       OK ] KernelErrMsgTest.Get64bitElfSymbols_InvalidShSizeCalc_EE1014 (11 ms)
+[ RUN      ] KernelErrMsgTest.Get64bitElfSymbols_IsymsAllocationFailure_EE1013
+[SetUp] ErrorManager Init ret=0
+
+[Test 11] elf.cc:286 - Get64bitElfSymbols isyms allocation failure
+Source: elf.cc:286
+Function: Get64bitElfSymbols
+Trigger: isyms allocation failed
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:298]841248 TestBody: Failed to allocate 400 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.048.434 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 400 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] KernelErrMsgTest.Get64bitElfSymbols_IsymsAllocationFailure_EE1013 (11 ms)
+[ RUN      ] KernelErrMsgTest.Get64bitElfSymbols_SymOffsetExceedsSize_EE1014
+[SetUp] ErrorManager Init ret=0
+
+[Test 12] elf.cc:294 - Get64bitElfSymbols symbol entry offset exceeds object size
+Source: elf.cc:294
+Function: Get64bitElfSymbols
+Trigger: objOffset > elfData->obj_size
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:324]841248 TestBody: Failed to parse the binary file of the operator. Reason: The offset 8000 of the sh_ent ranked 10 exceeds the size 2000 of the ELF object. ErrorCode=EE1014.
+
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.060.103 File_Operation_Error_Parse(EE1014): Failed to parse the binary file of the operator. Reason: The offset 8000 of the sh_ent ranked 10 exceeds the size 2000 of the ELF object.
+        Possible Cause: 1. The binary file of the operator is damaged. 2. The build parameter is incorrect.
+        Solution: Rebuild and load the binary file of the operator.
+
+===================================
+
+[       OK ] KernelErrMsgTest.Get64bitElfSymbols_SymOffsetExceedsSize_EE1014 (11 ms)
+[ RUN      ] KernelErrMsgTest.SetGlobalVariableAddress_GetPrintFifoAddrFailed_EE9999
+[SetUp] ErrorManager Init ret=0
+
+[Test 13] elf.cc:365 - SetGlobalVariableAddress GetPrintFifoAddr failed
+Source: elf.cc:365
+Function: SetGlobalVariableAddress
+Trigger: GetPrintFifoAddrAndCreateThread failed
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:345]841248 operator(): Get printf fifo space address failed.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.071.821 (EE9999):  Get printf fifo space address failed.[FUNC:operator()][FILE:rt_kernel_errmsg_test.cc][LINE:345]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] KernelErrMsgTest.SetGlobalVariableAddress_GetPrintFifoAddrFailed_EE9999 (11 ms)
+[ RUN      ] KernelErrMsgTest.SetGlobalVariableAddress_GetFftsAddrFailed_EE9999
+[SetUp] ErrorManager Init ret=0
+
+[Test 14] elf.cc:373 - SetGlobalVariableAddress GetFftsAddr failed
+Source: elf.cc:373
+Function: SetGlobalVariableAddress
+Trigger: GetC2cCtrlAddr failed
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:371]841248 operator(): Get ffts address failed.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.083.485 (EE9999):  Get ffts address failed.[FUNC:operator()][FILE:rt_kernel_errmsg_test.cc][LINE:371]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] KernelErrMsgTest.SetGlobalVariableAddress_GetFftsAddrFailed_EE9999 (11 ms)
+[ RUN      ] KernelErrMsgTest.SetGlobalVariableAddress_GetL2CacheOffsetFailed_EE9999
+[SetUp] ErrorManager Init ret=0
+
+[Test 15] elf.cc:384 - SetGlobalVariableAddress GetL2CacheOffset failed
+Source: elf.cc:384
+Function: SetGlobalVariableAddress
+Trigger: GetL2CacheOffset failed
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:397]841248 operator(): Get L2Cache address failed.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.095.153 (EE9999):  Get L2Cache address failed.[FUNC:operator()][FILE:rt_kernel_errmsg_test.cc][LINE:397]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] KernelErrMsgTest.SetGlobalVariableAddress_GetL2CacheOffsetFailed_EE9999 (11 ms)
+[ RUN      ] KernelErrMsgTest.SetGlobalVariableAddress_GetSimtPrintFifoAddrFailed_EE9999
+[SetUp] ErrorManager Init ret=0
+
+[Test 16] elf.cc:391 - SetGlobalVariableAddress GetPrintFifoAddr(SIMT) failed
+Source: elf.cc:391
+Function: SetGlobalVariableAddress
+Trigger: GetPrintFifoAddrAndCreateThread(SIMT) failed
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:423]841248 operator(): Get simt printf fifo space address failed.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.106.828 (EE9999):  Get simt printf fifo space address failed.[FUNC:operator()][FILE:rt_kernel_errmsg_test.cc][LINE:423]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] KernelErrMsgTest.SetGlobalVariableAddress_GetSimtPrintFifoAddrFailed_EE9999 (11 ms)
+[ RUN      ] KernelErrMsgTest.SetGlobalVariableAddress_GetPrintSimdAddressFailed_EE9999
+[SetUp] ErrorManager Init ret=0
+
+[Test 17] elf.cc:398 - SetGlobalVariableAddress GetPrintSimdAddress failed
+Source: elf.cc:398
+Function: SetGlobalVariableAddress
+Trigger: GetPrintSimdAddress failed
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:449]841248 operator(): Get printf fifo space address failed.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.118.536 (EE9999):  Get printf fifo space address failed.[FUNC:operator()][FILE:rt_kernel_errmsg_test.cc][LINE:449]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] KernelErrMsgTest.SetGlobalVariableAddress_GetPrintSimdAddressFailed_EE9999 (11 ms)
+[ RUN      ] KernelErrMsgTest.GetKernelInfoFromElf_GetFileHeaderFailed_EE9999
+[SetUp] ErrorManager Init ret=0
+
+[Test 18] elf.cc:1436 - GetKernelInfoFromElf GetFileHeader failed
+Source: elf.cc:1436
+Function: GetKernelInfoFromElf
+Trigger: GetFileHeader returns ELF_FAIL
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:472]841248 TestBody: read object header failed
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.130.205 (EE9999):  read object header failed[FUNC:TestBody][FILE:rt_kernel_errmsg_test.cc][LINE:472]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] KernelErrMsgTest.GetKernelInfoFromElf_GetFileHeaderFailed_EE9999 (11 ms)
+[ RUN      ] KernelErrMsgTest.GetMetaInfoSegment_DataSizeMismatch_EE1003
+[SetUp] ErrorManager Init ret=0
+
+[Test 19] elf.cc:1574 - GetMetaInfoSegment dataSize mismatch
+Source: elf.cc:1574
+Function: GetMetaInfoSegment
+Trigger: dataSize[i] != metaInfo[i].second
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:493]841248 TestBody: TestBody failed because value 100 for parameter dataSize[0] is invalid. Expected value: 200. ErrorCode=EE1003.
+
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.141.895 Invalid_Argument(EE1003): TestBody failed because value 100 for parameter dataSize[0] is invalid. Expected value: 200.
+        Solution: 1.Check the input parameter range of the function. 2.Check the function invocation relationship.
+
+===================================
+
+[       OK ] KernelErrMsgTest.GetMetaInfoSegment_DataSizeMismatch_EE1003 (11 ms)
+[ RUN      ] KernelErrMsgTest.GetStringTbl_MemcpyFailed_EE9999
+[SetUp] ErrorManager Init ret=0
+
+[Test 20] elf.cc:164 - GetStringTbl memcpy_s failed
+Source: elf.cc:164
+Function: GetStringTbl
+Trigger: memcpy_s returns error
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:510]841248 TestBody: Failed to call memcpy_s to copy string table, dest=(nil), dest_max=1024, src=(nil), count=1024, retCode=22.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.153.604 (EE9999):  Failed to call memcpy_s to copy string table, dest=(nil), dest_max=1024, src=(nil), count=281470681744384, retCode=22.[FUNC:TestBody][FILE:rt_kernel_errmsg_test.cc][LINE:510]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] KernelErrMsgTest.GetStringTbl_MemcpyFailed_EE9999 (11 ms)
+[ RUN      ] KernelErrMsgTest.UmaArgLoader_ArgAllocatorAllocationFailure_EE1013
+[SetUp] ErrorManager Init ret=0
+
+[Test 21] uma_arg_loader.cc:62 - UmaArgLoader argAllocator allocation failure
+Source: uma_arg_loader.cc:62
+Function: UmaArgLoader::Init
+Trigger: argAllocator allocation failed
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:535]841248 operator(): Failed to allocate 328 host memory for RTS. ErrorCode=EE1013.
+
+[DEBUG] Macro returned: 118554638
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.165.331 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 328 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] KernelErrMsgTest.UmaArgLoader_ArgAllocatorAllocationFailure_EE1013 (11 ms)
+[ RUN      ] KernelErrMsgTest.UmaArgLoader_SuperArgAllocatorAllocationFailure_EE1013
+[SetUp] ErrorManager Init ret=0
+
+[Test 22] uma_arg_loader.cc:69 - UmaArgLoader superArgAllocator allocation failure
+Source: uma_arg_loader.cc:69
+Function: UmaArgLoader::Init
+Trigger: superArgAllocator allocation failed
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:563]841248 operator(): Failed to allocate 328 host memory for RTS. ErrorCode=EE1013.
+
+[DEBUG] Macro returned: 118554638
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.177.053 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 328 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] KernelErrMsgTest.UmaArgLoader_SuperArgAllocatorAllocationFailure_EE1013 (11 ms)
+[ RUN      ] KernelErrMsgTest.UmaArgLoader_MaxArgAllocatorAllocationFailure_EE1013
+[SetUp] ErrorManager Init ret=0
+
+[Test 23] uma_arg_loader.cc:75 - UmaArgLoader maxArgAllocator allocation failure
+Source: uma_arg_loader.cc:75
+Function: UmaArgLoader::Init
+Trigger: maxArgAllocator allocation failed
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:589]841248 operator(): Failed to allocate 328 host memory for RTS. ErrorCode=EE1013.
+
+[DEBUG] Macro returned: 118554638
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.188.770 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 328 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] KernelErrMsgTest.UmaArgLoader_MaxArgAllocatorAllocationFailure_EE1013 (11 ms)
+[ RUN      ] KernelErrMsgTest.UmaArgLoader_MaxArgAllocatorAicpuAllocationFailure_EE1013
+[SetUp] ErrorManager Init ret=0
+
+[Test 24] uma_arg_loader.cc:82 - UmaArgLoader maxArgAllocator (aicpu!=0) allocation failure
+Source: uma_arg_loader.cc:82
+Function: UmaArgLoader::Init
+Trigger: maxArgAllocator allocation failed (aicpu!=0)
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:615]841248 operator(): Failed to allocate 328 host memory for RTS. ErrorCode=EE1013.
+
+[DEBUG] Macro returned: 118554638
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.200.499 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 328 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] KernelErrMsgTest.UmaArgLoader_MaxArgAllocatorAicpuAllocationFailure_EE1013 (11 ms)
+[ RUN      ] KernelErrMsgTest.UmaArgLoader_RandomAllocatorAllocationFailure_EE1013
+[SetUp] ErrorManager Init ret=0
+
+[Test 25] uma_arg_loader.cc:88 - UmaArgLoader randomAllocator allocation failure
+Source: uma_arg_loader.cc:88
+Function: UmaArgLoader::Init
+Trigger: randomAllocator allocation failed
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:641]841248 operator(): Failed to allocate 328 host memory for RTS. ErrorCode=EE1013.
+
+[DEBUG] Macro returned: 118554638
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.212.140 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 328 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] KernelErrMsgTest.UmaArgLoader_RandomAllocatorAllocationFailure_EE1013 (11 ms)
+[ RUN      ] KernelErrMsgTest.UmaArgLoader_HandleAllocatorAllocationFailure_EE1013
+[SetUp] ErrorManager Init ret=0
+
+[Test 26] uma_arg_loader.cc:95 - UmaArgLoader handleAllocator allocation failure
+Source: uma_arg_loader.cc:95
+Function: UmaArgLoader::Init
+Trigger: handleAllocator allocation failed
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:667]841248 operator(): Failed to allocate 168 host memory for RTS. ErrorCode=EE1013.
+
+[DEBUG] Macro returned: 118554638
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.223.846 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 168 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] KernelErrMsgTest.UmaArgLoader_HandleAllocatorAllocationFailure_EE1013 (11 ms)
+[ RUN      ] KernelErrMsgTest.UmaArgLoader_KernelInfoAllocatorAllocationFailure_EE1013
+[SetUp] ErrorManager Init ret=0
+
+[Test 27] uma_arg_loader.cc:102 - UmaArgLoader kernelInfoAllocator allocation failure
+Source: uma_arg_loader.cc:102
+Function: UmaArgLoader::Init
+Trigger: kernelInfoAllocator allocation failed
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:693]841248 operator(): Failed to allocate 168 host memory for RTS. ErrorCode=EE1013.
+
+[DEBUG] Macro returned: 118554638
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.235.532 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 168 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] KernelErrMsgTest.UmaArgLoader_KernelInfoAllocatorAllocationFailure_EE1013 (11 ms)
+[ RUN      ] KernelErrMsgTest.UmaArgLoader_ArgPcieBarAllocatorAllocationFailure_EE1013
+[SetUp] ErrorManager Init ret=0
+
+[Test 28] uma_arg_loader.cc:110 - UmaArgLoader argPcieBarAllocator allocation failure
+Source: uma_arg_loader.cc:110
+Function: UmaArgLoader::Init
+Trigger: argPcieBarAllocator allocation failed
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:719]841248 operator(): Failed to allocate 328 host memory for RTS. ErrorCode=EE1013.
+
+[DEBUG] Macro returned: 118554638
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.247.200 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 328 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] KernelErrMsgTest.UmaArgLoader_ArgPcieBarAllocatorAllocationFailure_EE1013 (11 ms)
+[ RUN      ] KernelErrMsgTest.UmaArgLoader_ArgsSizeExceedsLimit_EE9999
+[SetUp] ErrorManager Init ret=0
+
+[Test 29] uma_arg_loader.cc:283 - UmaArgLoader argsSize exceeds PCIE_BAR_COPY_SIZE
+Source: uma_arg_loader.cc:283
+Function: LoadArgsWithPcieBar
+Trigger: size > PCIE_BAR_COPY_SIZE
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:746]841248 operator(): argsInfo->argsSize 5000 must be less than or equal to 4096.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.258.862 (EE9999):  argsInfo->argsSize 5000 must be less than or equal to 4096.[FUNC:operator()][FILE:rt_kernel_errmsg_test.cc][LINE:746]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] KernelErrMsgTest.UmaArgLoader_ArgsSizeExceedsLimit_EE9999 (11 ms)
+[ RUN      ] KernelErrMsgTest.Program_DependencyRegister_ProgramReleased_EE9999
+[SetUp] ErrorManager Init ret=0
+
+[Test 30] program.cc:386 - Program::DependencyRegister program released
+Source: program.cc:386
+Function: Program::DependencyRegister
+Trigger: GetProgram failed
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:774]841248 TestBody: The depended program may have been released.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.270.587 (EE9999):  The depended program may have been released.[FUNC:TestBody][FILE:rt_kernel_errmsg_test.cc][LINE:774]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] KernelErrMsgTest.Program_DependencyRegister_ProgramReleased_EE9999 (11 ms)
+[ RUN      ] KernelErrMsgTest.BinaryLoader_SetCpuBinInfo_LoadFromFileInvalidMode_EE1017
+[SetUp] ErrorManager Init ret=0
+
+[Test 31] binary_loader.cc:177 - BinaryLoader::SetCpuBinInfo invalid load mode (from file)
+Source: binary_loader.cc:177
+Function: BinaryLoader::SetCpuBinInfo
+Trigger: mode != 0 && mode != 1 (isLoadFromFile)
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:802]841248 operator(): rtsBinaryLoadFromFile failed. Parameter option.cpuKernelMode is invalid. Reason: When the AI CPU operator binary is loaded from a file, the loading mode 3 is invalid. The valid value range is [0: load only the JSON file, 1: load the CPU SO & JSON file]. ErrorCode=EE1017.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.282.244 Invalid_Argument(EE1017): rtsBinaryLoadFromFile failed. Parameter option.cpuKernelMode is invalid. Reason: When the AI CPU operator binary is loaded from a file, the loading mode 3 is invalid. The valid value range is [0: load only the JSON file, 1: load the CPU SO & JSON file].
+
+===================================
+
+[       OK ] KernelErrMsgTest.BinaryLoader_SetCpuBinInfo_LoadFromFileInvalidMode_EE1017 (11 ms)
+[ RUN      ] KernelErrMsgTest.BinaryLoader_SetCpuBinInfo_LoadFromDataInvalidMode_EE1017
+[SetUp] ErrorManager Init ret=0
+
+[Test 32] binary_loader.cc:182 - BinaryLoader::SetCpuBinInfo invalid load mode (from data)
+Source: binary_loader.cc:182
+Function: BinaryLoader::SetCpuBinInfo
+Trigger: mode != 2 (!isLoadFromFile)
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:833]841248 operator(): rtsBinaryLoadFromData failed. Parameter option.cpuKernelMode is invalid. Reason: When the AI CPU operator binary is loaded from data, the loading mode 1 is invalid. The valid value can only be 2: LoadFromData. ErrorCode=EE1017.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.293.947 Invalid_Argument(EE1017): rtsBinaryLoadFromData failed. Parameter option.cpuKernelMode is invalid. Reason: When the AI CPU operator binary is loaded from data, the loading mode 1 is invalid. The valid value can only be 2: LoadFromData.
+
+===================================
+
+[       OK ] KernelErrMsgTest.BinaryLoader_SetCpuBinInfo_LoadFromDataInvalidMode_EE1017 (11 ms)
+[ RUN      ] KernelErrMsgTest.ParaConvertor_ConvertArgsByArgsHandle_PlaceHolderExceedsLimit_EE1017
+[SetUp] ErrorManager Init ret=0
+
+[Test 33] para_convertor.cc:35 - ConvertArgsByArgsHandle placeholder exceeds limit
+Source: para_convertor.cc:35
+Function: ConvertArgsByArgsHandle
+Trigger: phIndex >= arrayArgsNum
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:868]841248 operator(): Launch kernel failed. Parameter argsWithType->args.argHandle is invalid. Reason: The number (10) of parameters whose para.type is place holder in argHandle must be less than 5. ErrorCode=EE1017.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.305.652 Invalid_Argument(EE1017): Launch kernel failed. Parameter argsWithType->args.argHandle is invalid. Reason: The number (10) of parameters whose para.type is place holder in argHandle must be less than 5.
+
+===================================
+
+[       OK ] KernelErrMsgTest.ParaConvertor_ConvertArgsByArgsHandle_PlaceHolderExceedsLimit_EE1017 (11 ms)
+[ RUN      ] KernelErrMsgTest.ParaConvertor_ConvertCpuArgsByArgsHandle_PlaceHolderExceedsLimit_EE1017
+[SetUp] ErrorManager Init ret=0
+
+[Test 34] para_convertor.cc:75 - ConvertCpuArgsByArgsHandle placeholder exceeds limit
+Source: para_convertor.cc:75
+Function: ConvertCpuArgsByArgsHandle
+Trigger: phIndex >= arrayArgsNum
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:899]841248 operator(): Launch kernel failed. Parameter argsWithType->args.argHandle is invalid. Reason: The number (15) of parameters whose para.type is place holder in argHandle must be less than 8. ErrorCode=EE1017.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.317.359 Invalid_Argument(EE1017): Launch kernel failed. Parameter argsWithType->args.argHandle is invalid. Reason: The number (15) of parameters whose para.type is place holder in argHandle must be less than 8.
+
+===================================
+
+[       OK ] KernelErrMsgTest.ParaConvertor_ConvertCpuArgsByArgsHandle_PlaceHolderExceedsLimit_EE1017 (11 ms)
+[ RUN      ] KernelErrMsgTest.GetKernelTaskParams_NonCaptureModel_EE1006
+[SetUp] ErrorManager Init ret=0
+
+[Test 35] kernel_utils.cc:123-124 - GetKernelTaskParams Non Capture Model
+Source: kernel_utils.cc:123-124
+Function: GetKernelTaskParams
+Trigger: mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:928]841248 operator(): GetKernelTaskParams execution failed because non aclGraph mode is not supported. ErrorCode=EE1006.
+
+[DEBUG] Macro returned: 118554637
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.329.066 Not_Supported(EE1006): GetKernelTaskParams execution failed because non aclGraph mode is not supported.
+        Possible Cause: 1.The current CANN software version is not supported. 2.The current driver software version does not supported. 3.The current chip version is not supported.
+        Solution: 1.Upgrade the CANN software version. 2.Upgrade the driver software version.
+
+===================================
+
+[       OK ] KernelErrMsgTest.GetKernelTaskParams_NonCaptureModel_EE1006 (11 ms)
+[ RUN      ] KernelErrMsgTest.UpdateKernelParams_InvalidTaskType_EE1003
+[SetUp] ErrorManager Init ret=0
+
+[Test 36] kernel_utils.cc:198-200 - UpdateKernelParams Invalid Task Type
+Source: kernel_utils.cc:198-200
+Function: UpdateKernelParams
+Trigger: taskInfo->type != TS_TASK_TYPE_KERNEL_AICORE && taskInfo->type != TS_TASK_TYPE_KERNEL_AIVEC
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:955]841248 operator(): rtModelTaskSetParams failed because value 100 for parameter taskInfo->type is invalid. Expected value: 0:AI core task or 66:AI vector task. ErrorCode=EE1003.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.340.758 Invalid_Argument(EE1003): rtModelTaskSetParams failed because value 100 for parameter taskInfo->type is invalid. Expected value: 0:AI core task or 66:AI vector task.
+        Solution: 1.Check the input parameter range of the function. 2.Check the function invocation relationship.
+
+===================================
+
+[       OK ] KernelErrMsgTest.UpdateKernelParams_InvalidTaskType_EE1003 (11 ms)
+[ RUN      ] KernelErrMsgTest.UpdateKernelParams_TaskGrpNotNull_EE1003
+[SetUp] ErrorManager Init ret=0
+
+[Test 37] kernel_utils.cc:201-202 - UpdateKernelParams TaskGrp Not NULL
+Source: kernel_utils.cc:201-202
+Function: UpdateKernelParams
+Trigger: params->taskGrp != nullptr
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:982]841248 operator(): rtModelTaskSetParams failed because value 0x1000 for parameter params->taskGrp is invalid. Expected value: NULL pointer. ErrorCode=EE1003.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.352.441 Invalid_Argument(EE1003): rtModelTaskSetParams failed because value 0x1000 for parameter params->taskGrp is invalid. Expected value: NULL pointer.
+        Solution: 1.Check the input parameter range of the function. 2.Check the function invocation relationship.
+
+===================================
+
+[       OK ] KernelErrMsgTest.UpdateKernelParams_TaskGrpNotNull_EE1003 (11 ms)
+[ RUN      ] KernelErrMsgTest.UpdateKernelParams_NullKernel_EE1004
+[SetUp] ErrorManager Init ret=0
+
+[Test 38] kernel_utils.cc:206-207 - UpdateKernelParams NULL Kernel
+Source: kernel_utils.cc:206-207
+Function: UpdateKernelParams
+Trigger: kernel == nullptr
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:1007]841248 operator(): rtModelTaskSetParams failed because params->kernelTaskParams->funcHandle cannot be a NULL pointer. ErrorCode=EE1004.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.364.160 Invalid_Argument_Null_Pointer(EE1004): rtModelTaskSetParams failed because params->kernelTaskParams->funcHandle cannot be a NULL pointer.
+        Solution: Try again with a correct pointer argument.
+
+===================================
+
+[       OK ] KernelErrMsgTest.UpdateKernelParams_NullKernel_EE1004 (11 ms)
+[ RUN      ] KernelErrMsgTest.UpdateKernelParams_NullArgs_EE1004
+[SetUp] ErrorManager Init ret=0
+
+[Test 39] kernel_utils.cc:208-209 - UpdateKernelParams NULL Args
+Source: kernel_utils.cc:208-209
+Function: UpdateKernelParams
+Trigger: kernelTaskParams->args == nullptr
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:1032]841248 operator(): rtModelTaskSetParams failed because params->kernelTaskParams->args cannot be a NULL pointer. ErrorCode=EE1004.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.375.852 Invalid_Argument_Null_Pointer(EE1004): rtModelTaskSetParams failed because params->kernelTaskParams->args cannot be a NULL pointer.
+        Solution: Try again with a correct pointer argument.
+
+===================================
+
+[       OK ] KernelErrMsgTest.UpdateKernelParams_NullArgs_EE1004 (11 ms)
+[ RUN      ] KernelErrMsgTest.UpdateKernelParams_ZeroArgsSize_EE1003
+[SetUp] ErrorManager Init ret=0
+
+[Test 40] kernel_utils.cc:210-211 - UpdateKernelParams Zero ArgsSize
+Source: kernel_utils.cc:210-211
+Function: UpdateKernelParams
+Trigger: kernelTaskParams->argsSize == 0U
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:1059]841248 operator(): rtModelTaskSetParams failed because value 0 for parameter params->kernelTaskParams->argsSize is invalid. Expected value: greater than 0. ErrorCode=EE1003.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.387.517 Invalid_Argument(EE1003): rtModelTaskSetParams failed because value 0 for parameter params->kernelTaskParams->argsSize is invalid. Expected value: greater than 0.
+        Solution: 1.Check the input parameter range of the function. 2.Check the function invocation relationship.
+
+===================================
+
+[       OK ] KernelErrMsgTest.UpdateKernelParams_ZeroArgsSize_EE1003 (11 ms)
+[ RUN      ] KernelErrMsgTest.UpdateKernelParams_NonCaptureModel_EE1006
+[SetUp] ErrorManager Init ret=0
+
+[Test 41] kernel_utils.cc:229-230 - UpdateKernelParams Non Capture Model
+Source: kernel_utils.cc:229-230
+Function: UpdateKernelParams
+Trigger: mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:1085]841248 operator(): UpdateKernelParams execution failed because non aclGraph mode is not supported. ErrorCode=EE1006.
+
+[DEBUG] Macro returned: 118554637
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.399.183 Not_Supported(EE1006): UpdateKernelParams execution failed because non aclGraph mode is not supported.
+        Possible Cause: 1.The current CANN software version is not supported. 2.The current driver software version does not supported. 3.The current chip version is not supported.
+        Solution: 1.Upgrade the CANN software version. 2.Upgrade the driver software version.
+
+===================================
+
+[       OK ] KernelErrMsgTest.UpdateKernelParams_NonCaptureModel_EE1006 (11 ms)
+[ RUN      ] KernelErrMsgTest.GetKernelAttribute_InvalidTaskType_EE1003
+[SetUp] ErrorManager Init ret=0
+
+[Test 42] kernel_utils.cc:277-280 - GetKernelAttribute Invalid Task Type
+Source: kernel_utils.cc:277-280
+Function: GetKernelAttribute
+Trigger: taskInfo->type != TS_TASK_TYPE_KERNEL_AICORE && taskInfo->type != TS_TASK_TYPE_KERNEL_AIVEC
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:1112]841248 operator(): operator() failed because value 50 for parameter task_type is invalid. Expected value: 0 or 66. ErrorCode=EE1003.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.410.843 Invalid_Argument(EE1003): operator() failed because value 50 for parameter task_type is invalid. Expected value: 0 or 66.
+        Solution: 1.Check the input parameter range of the function. 2.Check the function invocation relationship.
+
+===================================
+
+[       OK ] KernelErrMsgTest.GetKernelAttribute_InvalidTaskType_EE1003 (11 ms)
+[ RUN      ] KernelErrMsgTest.GetKernelAttribute_UnsupportedAttrId_EE1003
+[SetUp] ErrorManager Init ret=0
+
+[Test 43] kernel_utils.cc:311-315 - GetKernelAttribute Unsupported AttrId
+Source: kernel_utils.cc:311-315
+Function: GetKernelAttribute
+Trigger: attrId == RT_LAUNCH_KERNEL_ATTR_ENGINE_TYPE etc.
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:1137]841248 TestBody: TestBody failed because value 3 for parameter attrId is invalid. Expected value: not equal (3, 4, 5). ErrorCode=EE1003.
+
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.422.514 Invalid_Argument(EE1003): TestBody failed because value 3 for parameter attrId is invalid. Expected value: not equal (3, 4, 5).
+        Solution: 1.Check the input parameter range of the function. 2.Check the function invocation relationship.
+
+===================================
+
+[       OK ] KernelErrMsgTest.GetKernelAttribute_UnsupportedAttrId_EE1003 (11 ms)
+[ RUN      ] KernelErrMsgTest.GetKernelAttribute_InvalidAttrIdRange_EE1003
+[SetUp] ErrorManager Init ret=0
+
+[Test 44] kernel_utils.cc:318-321 - GetKernelAttribute Invalid AttrId Range
+Source: kernel_utils.cc:318-321
+Function: GetKernelAttribute
+Trigger: default case in switch(attrId)
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:1156]841248 TestBody: TestBody failed because value 100 for parameter attrId is invalid. Expected value: [ 0, 8). ErrorCode=EE1003.
+
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.434.205 Invalid_Argument(EE1003): TestBody failed because value 100 for parameter attrId is invalid. Expected value: [ 0, 8).
+        Solution: 1.Check the input parameter range of the function. 2.Check the function invocation relationship.
+
+===================================
+
+[       OK ] KernelErrMsgTest.GetKernelAttribute_InvalidAttrIdRange_EE1003 (11 ms)
+[ RUN      ] KernelErrMsgTest.Module_Load_NullProgram
+[SetUp] ErrorManager Init ret=0
+
+[Test 45] module.cc:80 - Module::Load NULL Program
+Source: module.cc:80
+Function: Module::Load
+Trigger: prog == nullptr
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:1177]841248 operator(): Check param failed, nullptr can not be null.
+
+[DEBUG] Macro returned: 118030337
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.445.868 (EE9999):  Check param failed, nullptr can not be null.[FUNC:operator()][FILE:rt_kernel_errmsg_test.cc][LINE:1177]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] KernelErrMsgTest.Module_Load_NullProgram (11 ms)
+[ RUN      ] KernelErrMsgTest.Module_Load_ZeroProgramSize
+[SetUp] ErrorManager Init ret=0
+
+[Test 46] module.cc:121-122 - Module::Load Zero Program Size
+Source: module.cc:121-122
+Function: Module::Load
+Trigger: size == 0U
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:1201]841248 operator(): Failed to load the module because the program size (which should be greater than 0) is 0.
+
+[DEBUG] Macro returned: 118030340
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.457.530 (EE9999):  Failed to load the module because the program size (which should be greater than 0) is 0.[FUNC:operator()][FILE:rt_kernel_errmsg_test.cc][LINE:1201]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] KernelErrMsgTest.Module_Load_ZeroProgramSize (11 ms)
+[ RUN      ] KernelErrMsgTest.Module_Load_NullData
+[SetUp] ErrorManager Init ret=0
+
+[Test 47] module.cc:123 - Module::Load NULL Data
+Source: module.cc:123
+Function: Module::Load
+Trigger: data == nullptr
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:1227]841248 operator(): Check param failed, nullptr can not be NULL!
+
+[DEBUG] Macro returned: 118030339
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.469.200 (EE9999):  Check param failed, nullptr can not be NULL![FUNC:operator()][FILE:rt_kernel_errmsg_test.cc][LINE:1227]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] KernelErrMsgTest.Module_Load_NullData (11 ms)
+[ RUN      ] KernelErrMsgTest.Module_Load_NullDevMem
+[SetUp] ErrorManager Init ret=0
+
+[Test 48] module.cc:143 - Module::Load NULL Device Memory
+Source: module.cc:143
+Function: Module::Load
+Trigger: devMem == nullptr
+841248 841248 [ERR]: [rt_kernel_errmsg_test.cc:1252]841248 operator(): Check param failed, nullptr can not be NULL!
+
+[DEBUG] Macro returned: 118554638
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.480.907 (EE9999):  Check param failed, nullptr can not be NULL![FUNC:operator()][FILE:rt_kernel_errmsg_test.cc][LINE:1252]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] KernelErrMsgTest.Module_Load_NullDevMem (11 ms)
+[ RUN      ] KernelErrMsgTest.Summary
+[SetUp] ErrorManager Init ret=0
+
+========== Kernel ErrMsg Test Summary ==========
+覆盖的文件和修改点：
+
+elf.cc (20个):
+  1. line 156 - RT_LOG_OUTER_MSG_IMPL (EE1013)
+  2. line 184 - RT_LOG_OUTER_MSG_IMPL (EE1014)
+  3. line 192 - RT_LOG_OUTER_MSG_IMPL (EE1014)
+  4. line 200 - RT_LOG_OUTER_MSG_IMPL (EE1014)
+  5. line 206 - RT_LOG_OUTER_MSG_IMPL (EE1013)
+  6. line 214 - RT_LOG_OUTER_MSG_IMPL (EE1014)
+  7. line 230 - RT_LOG_OUTER_MSG_IMPL (EE1014)
+  8. line 257 - RT_LOG_OUTER_MSG_IMPL (EE1014)
+  9. line 264 - RT_LOG_OUTER_MSG_IMPL (EE1014)
+  10. line 272 - RT_LOG_OUTER_MSG_IMPL (EE1014)
+  11. line 286 - RT_LOG_OUTER_MSG_IMPL (EE1013)
+  12. line 294 - RT_LOG_OUTER_MSG_IMPL (EE1014)
+  13. line 365 - COND_RETURN_ERROR_MSG_INNER (EE9999)
+  14. line 373 - COND_RETURN_ERROR_MSG_INNER (EE9999)
+  15. line 384 - COND_RETURN_ERROR_MSG_INNER (EE9999)
+  16. line 391 - COND_RETURN_ERROR_MSG_INNER (EE9999)
+  17. line 398 - COND_RETURN_ERROR_MSG_INNER (EE9999)
+  18. line 1436 - RT_LOG_INNER_MSG (EE9999)
+  19. line 1574 - RT_LOG_OUTER_MSG_WITH_FUNC (EE1003)
+  20. line 164 - RT_LOG_INNER_MSG (EE9999)
+
+uma_arg_loader.cc (9个):
+  21. line 62 - COND_RETURN_AND_MSG_OUTER (EE1013)
+  22. line 69 - COND_RETURN_AND_MSG_OUTER (EE1013)
+  23. line 75 - COND_RETURN_AND_MSG_OUTER (EE1013)
+  24. line 82 - COND_RETURN_AND_MSG_OUTER (EE1013)
+  25. line 88 - COND_RETURN_AND_MSG_OUTER (EE1013)
+  26. line 95 - COND_RETURN_AND_MSG_OUTER (EE1013)
+  27. line 102 - COND_RETURN_AND_MSG_OUTER (EE1013)
+  28. line 110 - COND_RETURN_AND_MSG_OUTER (EE1013)
+  29. line 283 - ERROR_RETURN_MSG_INNER (EE9999)
+
+program.cc (1个):
+  30. line 386 - RT_LOG_INNER_MSG (EE9999)
+
+binary_loader.cc (2个):
+  31. line 177 - COND_RETURN_AND_MSG_OUTER (EE1017)
+  32. line 182 - COND_RETURN_AND_MSG_OUTER (EE1017)
+
+para_convertor.cc (2个):
+  33. line 35 - COND_RETURN_AND_MSG_OUTER (EE1017)
+  34. line 75 - COND_RETURN_AND_MSG_OUTER (EE1017)
+
+kernel_utils.cc (10个):
+  35. line 123-124 - COND_RETURN_AND_MSG_OUTER (EE1006)
+  36. line 198-200 - COND_RETURN_AND_MSG_OUTER (EE1003)
+  37. line 201-202 - COND_RETURN_AND_MSG_OUTER (EE1003)
+  38. line 206-207 - COND_RETURN_AND_MSG_OUTER (EE1004)
+  39. line 208-209 - COND_RETURN_AND_MSG_OUTER (EE1004)
+  40. line 210-211 - COND_RETURN_AND_MSG_OUTER (EE1003)
+  41. line 229-230 - COND_RETURN_AND_MSG_OUTER (EE1006)
+  42. line 277-280 - COND_RETURN_AND_MSG_OUTER_WITH_PARAM (EE1003)
+  43. line 311-315 - RT_LOG_OUTER_MSG_WITH_FUNC (EE1003)
+  44. line 318-321 - RT_LOG_OUTER_MSG_WITH_FUNC (EE1003)
+
+module.cc (4个):
+  45. line 80 - NULL_PTR_RETURN_MSG
+  46. line 121-122 - COND_GOTO_ERROR_MSG_AND_ASSIGN_INNER
+  47. line 123 - NULL_PTR_GOTO_MSG_INNER
+  48. line 143 - NULL_PTR_GOTO_MSG_INNER
+
+总计: 48个测试用例
+==========================================================
+[       OK ] KernelErrMsgTest.Summary (11 ms)
+[----------] 49 tests from KernelErrMsgTest (572 ms total)
+
+[----------] 25 tests from LaunchErrMsgTest
+[ RUN      ] LaunchErrMsgTest.StreamLaunchKernelExForAicpuStream_ProcAicpuTaskFail
+[SetUp] ErrorManager Init ret=0
+
+[Test 1] StreamLaunchKernelExForAicpuStream - ProcAicpuTask Failed
+Source: aicpu_starsv2.cc:68
+Function: StreamLaunchKernelExForAicpuStream
+Trigger: error != RT_ERROR_NONE after ProcAicpuTask
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:74]841248 operator(): stream_id=100 process aicpu task fail.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.504.272 (EE9999):  stream_id=100 process aicpu task fail.[FUNC:operator()][FILE:rt_launch_errmsg_test.cc][LINE:74]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] LaunchErrMsgTest.StreamLaunchKernelExForAicpuStream_ProcAicpuTaskFail (11 ms)
+[ RUN      ] LaunchErrMsgTest.StreamLaunchKernelEx_CheckTaskCanSendFail
+[SetUp] ErrorManager Init ret=0
+
+[Test 2] StreamLaunchKernelEx - CheckTaskCanSend Failed
+Source: aicpu_starsv2.cc:81
+Function: StreamLaunchKernelEx
+Trigger: CheckTaskCanSend returns error
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:107]841248 operator(): The current stream status does not meet the conditions for sending the task, stream_id=200, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.515.967 (EE9999):  The current stream status does not meet the conditions for sending the task, stream_id=200, retCode=0x7110001.[FUNC:operator()][FILE:rt_launch_errmsg_test.cc][LINE:107]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] LaunchErrMsgTest.StreamLaunchKernelEx_CheckTaskCanSendFail (11 ms)
+[ RUN      ] LaunchErrMsgTest.StreamLaunchKernelEx_AllocTaskInfoForCaptureFail
+[SetUp] ErrorManager Init ret=0
+
+[Test 3] StreamLaunchKernelEx - AllocTaskInfoForCapture Failed
+Source: aicpu_starsv2.cc:93
+Function: StreamLaunchKernelEx
+Trigger: AllocTaskInfoForCapture returns error
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:139]841248 operator(): Alloc task failed, stream_id=300, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.527.639 (EE9999):  Alloc task failed, stream_id=300, retCode=0x7110001.[FUNC:operator()][FILE:rt_launch_errmsg_test.cc][LINE:139]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] LaunchErrMsgTest.StreamLaunchKernelEx_AllocTaskInfoForCaptureFail (11 ms)
+[ RUN      ] LaunchErrMsgTest.StreamLaunchKernelEx_DavidSendTaskFail
+[SetUp] ErrorManager Init ret=0
+
+[Test 4] StreamLaunchKernelEx - DavidSendTask Failed
+Source: aicpu_starsv2.cc:106
+Function: StreamLaunchKernelEx
+Trigger: DavidSendTask returns error
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:171]841248 operator(): Submit task failed, stream_id=400, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.539.302 (EE9999):  Submit task failed, stream_id=400, retCode=0x7110001.[FUNC:operator()][FILE:rt_launch_errmsg_test.cc][LINE:171]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] LaunchErrMsgTest.StreamLaunchKernelEx_DavidSendTaskFail (11 ms)
+[ RUN      ] LaunchErrMsgTest.StreamLaunchKernelEx_SubmitTaskPostProcFail
+[SetUp] ErrorManager Init ret=0
+
+[Test 5] StreamLaunchKernelEx - SubmitTaskPostProc Failed
+Source: aicpu_starsv2.cc:112
+Function: StreamLaunchKernelEx
+Trigger: SubmitTaskPostProc returns error
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:204]841248 operator(): Post-processing after task submission failed, stream_id=500, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.551.017 (EE9999):  Post-processing after task submission failed, stream_id=500, retCode=0x7110001.[FUNC:operator()][FILE:rt_launch_errmsg_test.cc][LINE:204]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] LaunchErrMsgTest.StreamLaunchKernelEx_SubmitTaskPostProcFail (11 ms)
+[ RUN      ] LaunchErrMsgTest.StreamLaunchCpuKernelForAicpuStream_LoadArgsInfoFail
+[SetUp] ErrorManager Init ret=0
+
+[Test 6] StreamLaunchCpuKernelForAicpuStream - LoadArgsInfo Failed
+Source: aicpu_starsv2.cc:131
+Function: StreamLaunchCpuKernelForAicpuStream
+Trigger: LoadArgsInfo returns error
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:238]841248 operator(): Failed to load args, stream_id=600, useArgPool=false, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.562.700 (EE9999):  Failed to load args, stream_id=600, useArgPool=false, retCode=0x7110001.[FUNC:operator()][FILE:rt_launch_errmsg_test.cc][LINE:238]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] LaunchErrMsgTest.StreamLaunchCpuKernelForAicpuStream_LoadArgsInfoFail (11 ms)
+[ RUN      ] LaunchErrMsgTest.StreamLaunchCpuKernelForAicpuStream_GetSoNameAddrFail
+[SetUp] ErrorManager Init ret=0
+
+[Test 7] StreamLaunchCpuKernelForAicpuStream - GetKernelInfoDevAddr(SO) Failed
+Source: aicpu_starsv2.cc:144
+Function: StreamLaunchCpuKernelForAicpuStream
+Trigger: GetKernelInfoDevAddr returns error for soName
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:272]841248 operator(): Failed to obtain the SO address based on the SO name, so_name=test_so.so, stream_id=700, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.574.397 (EE9999):  Failed to obtain the SO address based on the SO name, so_name=test_so.so, stream_id=700, retCode=0x7110001.[FUNC:operator()][FILE:rt_launch_errmsg_test.cc][LINE:272]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] LaunchErrMsgTest.StreamLaunchCpuKernelForAicpuStream_GetSoNameAddrFail (11 ms)
+[ RUN      ] LaunchErrMsgTest.StreamLaunchCpuKernelForAicpuStream_GetKernelNameAddrFail
+[SetUp] ErrorManager Init ret=0
+
+[Test 8] StreamLaunchCpuKernelForAicpuStream - GetKernelInfoDevAddr(Kernel) Failed
+Source: aicpu_starsv2.cc:151
+Function: StreamLaunchCpuKernelForAicpuStream
+Trigger: GetKernelInfoDevAddr returns error for kernelName
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:306]841248 operator(): Failed to obtain the kernel address based on the kernel name, kernel_name=test_kernel, stream_id=800, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.586.075 (EE9999):  Failed to obtain the kernel address based on the kernel name, kernel_name=test_kernel, stream_id=800, retCode=0x7110001.[FUNC:operator()][FILE:rt_launch_errmsg_test.cc][LINE:306]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] LaunchErrMsgTest.StreamLaunchCpuKernelForAicpuStream_GetKernelNameAddrFail (11 ms)
+[ RUN      ] LaunchErrMsgTest.StreamLaunchCpuKernelForAicpuStream_ProcAicpuTaskFail
+[SetUp] ErrorManager Init ret=0
+
+[Test 9] StreamLaunchCpuKernelForAicpuStream - ProcAicpuTask Failed
+Source: aicpu_starsv2.cc:165
+Function: StreamLaunchCpuKernelForAicpuStream
+Trigger: ProcAicpuTask returns error
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:338]841248 operator(): process aicpu task failed, stream_id=900.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.597.765 (EE9999):  process aicpu task failed, stream_id=900.[FUNC:operator()][FILE:rt_launch_errmsg_test.cc][LINE:338]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] LaunchErrMsgTest.StreamLaunchCpuKernelForAicpuStream_ProcAicpuTaskFail (11 ms)
+[ RUN      ] LaunchErrMsgTest.StreamLaunchCpuKernel_CheckTaskCanSendFail
+[SetUp] ErrorManager Init ret=0
+
+[Test 10] StreamLaunchCpuKernel - CheckTaskCanSend Failed
+Source: aicpu_starsv2.cc:191
+Function: StreamLaunchCpuKernel
+Trigger: CheckTaskCanSend returns error
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:371]841248 operator(): The current stream status does not meet the conditions for sending the task. stream_id=1000, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.609.457 (EE9999):  The current stream status does not meet the conditions for sending the task. stream_id=1000, retCode=0x7110001.[FUNC:operator()][FILE:rt_launch_errmsg_test.cc][LINE:371]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] LaunchErrMsgTest.StreamLaunchCpuKernel_CheckTaskCanSendFail (11 ms)
+[ RUN      ] LaunchErrMsgTest.StreamLaunchCpuKernel_AllocTaskInfoForCaptureFail
+[SetUp] ErrorManager Init ret=0
+
+[Test 11] StreamLaunchCpuKernel - AllocTaskInfoForCapture Failed
+Source: aicpu_starsv2.cc:200
+Function: StreamLaunchCpuKernel
+Trigger: AllocTaskInfoForCapture returns error
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:403]841248 operator(): Alloc task failed, stream_id=1100, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.621.088 (EE9999):  Alloc task failed, stream_id=1100, retCode=0x7110001.[FUNC:operator()][FILE:rt_launch_errmsg_test.cc][LINE:403]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] LaunchErrMsgTest.StreamLaunchCpuKernel_AllocTaskInfoForCaptureFail (11 ms)
+[ RUN      ] LaunchErrMsgTest.StreamLaunchCpuKernel_LoadArgsInfoFail
+[SetUp] ErrorManager Init ret=0
+
+[Test 12] StreamLaunchCpuKernel - LoadArgsInfo Failed
+Source: aicpu_starsv2.cc:205
+Function: StreamLaunchCpuKernel
+Trigger: LoadArgsInfo returns error
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:437]841248 operator(): Failed to load args, stream_id=1200, useArgPool=1, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.632.776 (EE9999):  Failed to load args, stream_id=1200, useArgPool=1, retCode=0x7110001.[FUNC:operator()][FILE:rt_launch_errmsg_test.cc][LINE:437]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] LaunchErrMsgTest.StreamLaunchCpuKernel_LoadArgsInfoFail (11 ms)
+[ RUN      ] LaunchErrMsgTest.StreamLaunchCpuKernel_GetSoNameAddrFail
+[SetUp] ErrorManager Init ret=0
+
+[Test 13] StreamLaunchCpuKernel - GetKernelInfoDevAddr(SO) Failed
+Source: aicpu_starsv2.cc:218
+Function: StreamLaunchCpuKernel
+Trigger: GetKernelInfoDevAddr returns error for soName
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:471]841248 operator(): Failed to obtain the SO address based on the SO name, so_name=kernel_so.so, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.644.417 (EE9999):  Failed to obtain the SO address based on the SO name, so_name=kernel_so.so, retCode=0x7110001.[FUNC:operator()][FILE:rt_launch_errmsg_test.cc][LINE:471]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] LaunchErrMsgTest.StreamLaunchCpuKernel_GetSoNameAddrFail (11 ms)
+[ RUN      ] LaunchErrMsgTest.StreamLaunchCpuKernel_GetKernelNameAddrFail
+[SetUp] ErrorManager Init ret=0
+
+[Test 14] StreamLaunchCpuKernel - GetKernelInfoDevAddr(Kernel) Failed
+Source: aicpu_starsv2.cc:224
+Function: StreamLaunchCpuKernel
+Trigger: GetKernelInfoDevAddr returns error for kernelName
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:505]841248 operator(): Failed to obtain the kernel address based on the kernel name, kernel_name=custom_kernel, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.656.081 (EE9999):  Failed to obtain the kernel address based on the kernel name, kernel_name=custom_kernel, retCode=0x7110001.[FUNC:operator()][FILE:rt_launch_errmsg_test.cc][LINE:505]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] LaunchErrMsgTest.StreamLaunchCpuKernel_GetKernelNameAddrFail (11 ms)
+[ RUN      ] LaunchErrMsgTest.StreamLaunchCpuKernelExWithArgs_NewKernelFail_EE1013
+[SetUp] ErrorManager Init ret=0
+
+[Test 15] StreamLaunchCpuKernelExWithArgs - New Kernel Failed (EE1013)
+Source: aicpu_starsv2.cc:313
+Function: StreamLaunchCpuKernelExWithArgs
+Trigger: new (std::nothrow) Kernel returns nullptr
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:536]841248 operator(): Failed to allocate 8 host memory for RTS. ErrorCode=EE1013.
+
+[DEBUG] Macro returned: 117964802
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.667.771 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 8 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] LaunchErrMsgTest.StreamLaunchCpuKernelExWithArgs_NewKernelFail_EE1013 (11 ms)
+[ RUN      ] LaunchErrMsgTest.LabelAllocator_LabelIdFree_InvalidId
+[SetUp] ErrorManager Init ret=0
+
+[Test 16] LabelAllocator::LabelIdFree - Invalid Label ID
+Source: label.cc:65
+Function: LabelAllocator::LabelIdFree
+Trigger: idFree >= labelMaxNum_
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:571]841248 TestBody: Value 1000 for parameter idFree is invalid. Expected value: [0, 64).
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.679.466 (EE9999):  Value 1000 for parameter idFree is invalid. Expected value: [0, 64).[FUNC:TestBody][FILE:rt_launch_errmsg_test.cc][LINE:571]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] LaunchErrMsgTest.LabelAllocator_LabelIdFree_InvalidId (11 ms)
+[ RUN      ] LaunchErrMsgTest.LabelAllocator_LabelIdFree_RepeatedRelease
+[SetUp] ErrorManager Init ret=0
+
+[Test 17] LabelAllocator::LabelIdFree - Repeated Release
+Source: label.cc:73
+Function: LabelAllocator::LabelIdFree
+Trigger: labelIds_[idFree] == LABEL_FREE (already freed)
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:593]841248 TestBody: Label ID 10 is released repeatedly.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.691.153 (EE9999):  Label ID 10 is released repeatedly.[FUNC:TestBody][FILE:rt_launch_errmsg_test.cc][LINE:593]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] LaunchErrMsgTest.LabelAllocator_LabelIdFree_RepeatedRelease (11 ms)
+[ RUN      ] LaunchErrMsgTest.Label_Set_ModelMismatch_EE1017
+[SetUp] ErrorManager Init ret=0
+
+[Test 18] Label::Set - Model Mismatch (EE1017)
+Source: label.cc:156
+Function: Label::Set
+Trigger: stm->Model_() != model_
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:622]841248 operator(): rtLabelSet failed. Parameter stream is invalid. Reason: Model 10 bound to the stream is inconsistent with model 20 to which the label belongs. ErrorCode=EE1017.
+
+[DEBUG] Macro returned: 118751237
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.702.854 Invalid_Argument(EE1017): rtLabelSet failed. Parameter stream is invalid. Reason: Model 10 bound to the stream is inconsistent with model 20 to which the label belongs.
+
+===================================
+
+[       OK ] LaunchErrMsgTest.Label_Set_ModelMismatch_EE1017 (11 ms)
+[ RUN      ] LaunchErrMsgTest.Label_Set_StreamMismatch_EE1017
+[SetUp] ErrorManager Init ret=0
+
+[Test 19] Label::Set - Stream Mismatch (EE1017)
+Source: label.cc:160
+Function: Label::Set
+Trigger: stream_ != nullptr && stream_ != stm
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:658]841248 operator(): rtLabelSet failed. Parameter stream is invalid. Reason: The current stream 5 is inconsistent with the stream 10 associated with the label. ErrorCode=EE1017.
+
+[DEBUG] Macro returned: 118751236
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.714.546 Invalid_Argument(EE1017): rtLabelSet failed. Parameter stream is invalid. Reason: The current stream 5 is inconsistent with the stream 10 associated with the label.
+
+===================================
+
+[       OK ] LaunchErrMsgTest.Label_Set_StreamMismatch_EE1017 (11 ms)
+[ RUN      ] LaunchErrMsgTest.Label_Set_AlreadySet_EE1018
+[SetUp] ErrorManager Init ret=0
+
+[Test 20] Label::Set - Label Already Set (EE1018)
+Source: label.cc:163
+Function: Label::Set
+Trigger: setFlag_ == true
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:689]841248 operator(): rtsLabelSet failed. Reason: The label cannot be set repeatedly. ErrorCode=EE1018.
+
+[DEBUG] Macro returned: 118751240
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.726.267 Invalid_Argument_API_Call_Sequence(EE1018): rtsLabelSet failed. Reason: The label cannot be set repeatedly.
+
+===================================
+
+[       OK ] LaunchErrMsgTest.Label_Set_AlreadySet_EE1018 (11 ms)
+[ RUN      ] LaunchErrMsgTest.Label_Set_LabelPhyAddrNull_EE1018
+[SetUp] ErrorManager Init ret=0
+
+[Test 21] Label::Set - Label Physical Address Null (EE1018)
+Source: label.cc:167
+Function: Label::Set
+Trigger: devDstAddr_ == nullptr && GetTschVersion() >= TS_VERSION_MORE_LABEL
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:720]841248 operator(): aclrtSetLabel failed. Reason: Before setting the label using aclrtSetLabel, you need to call aclrtCreateLabelList to create a label list. ErrorCode=EE1018.
+
+[DEBUG] Macro returned: 118751244
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.737.982 Invalid_Argument_API_Call_Sequence(EE1018): aclrtSetLabel failed. Reason: Before setting the label using aclrtSetLabel, you need to call aclrtCreateLabelList to create a label list.
+
+===================================
+
+[       OK ] LaunchErrMsgTest.Label_Set_LabelPhyAddrNull_EE1018 (11 ms)
+[ RUN      ] LaunchErrMsgTest.Label_SetStream_AlreadySet
+[SetUp] ErrorManager Init ret=0
+
+[Test 22] Label::SetStream - Stream Already Set
+Source: label.cc:198
+Function: Label::SetStream
+Trigger: stream_ != nullptr
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:752]841248 operator(): The current label has been set to another stream, label_id=100, stream_id=50.
+
+[DEBUG] Macro returned: 118751236
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.749.661 (EE9999):  The current label has been set to another stream, label_id=100, stream_id=50.[FUNC:operator()][FILE:rt_launch_errmsg_test.cc][LINE:752]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] LaunchErrMsgTest.Label_SetStream_AlreadySet (11 ms)
+[ RUN      ] LaunchErrMsgTest.InternalLaunchWithKernelAndArgs_NewKernelFail_EE1013
+[SetUp] ErrorManager Init ret=0
+
+[Test 23] InternalLaunchWithKernelAndArgs - New Kernel Failed (EE1013)
+Source: aicpu_stars.cc:48
+Function: InternalLaunchWithKernelAndArgs
+Trigger: new (std::nothrow) Kernel returns nullptr
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:788]841248 operator(): Failed to allocate 8 host memory for RTS. ErrorCode=EE1013.
+
+[DEBUG] Macro returned: 117964802
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.761.348 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 8 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] LaunchErrMsgTest.InternalLaunchWithKernelAndArgs_NewKernelFail_EE1013 (11 ms)
+[ RUN      ] LaunchErrMsgTest.CondLabelCreate_NewLabelFail_EE1013
+[SetUp] ErrorManager Init ret=0
+
+[Test 24] CondLabelCreate - New Label Failed (EE1013)
+Source: label_common.cc:25
+Function: CondLabelCreate
+Trigger: new (std::nothrow) Label returns nullptr
+841248 841248 [ERR]: [rt_launch_errmsg_test.cc:826]841248 operator(): Failed to allocate 8 host memory for RTS. ErrorCode=EE1013.
+
+[DEBUG] Macro returned: 118751234
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.773.039 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 8 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] LaunchErrMsgTest.CondLabelCreate_NewLabelFail_EE1013 (11 ms)
+[ RUN      ] LaunchErrMsgTest.Summary
+[SetUp] ErrorManager Init ret=0
+
+========== Launch ErrMsg Test Summary ==========
+覆盖的文件和修改点：
+aicpu_starsv2.cc (15个):
+  1. StreamLaunchKernelExForAicpuStream (line 68) - EE9999
+  2. StreamLaunchKernelEx (line 81) - EE9999
+  3. StreamLaunchKernelEx (line 93) - EE9999
+  4. StreamLaunchKernelEx (line 106) - EE9999
+  5. StreamLaunchKernelEx (line 112) - EE9999
+  6. StreamLaunchCpuKernelForAicpuStream (line 131) - EE9999
+  7. StreamLaunchCpuKernelForAicpuStream (line 144) - EE9999
+  8. StreamLaunchCpuKernelForAicpuStream (line 151) - EE9999
+  9. StreamLaunchCpuKernelForAicpuStream (line 165) - EE9999
+  10. StreamLaunchCpuKernel (line 191) - EE9999
+  11. StreamLaunchCpuKernel (line 200) - EE9999
+  12. StreamLaunchCpuKernel (line 205) - EE9999
+  13. StreamLaunchCpuKernel (line 218) - EE9999
+  14. StreamLaunchCpuKernel (line 224) - EE9999
+  15. StreamLaunchCpuKernelExWithArgs (line 313) - EE1013
+label.cc (7个):
+  16. LabelAllocator::LabelIdFree (line 65) - EE9999
+  17. LabelAllocator::LabelIdFree (line 73) - EE9999
+  18. Label::Set (line 156) - EE1017
+  19. Label::Set (line 160) - EE1017
+  20. Label::Set (line 163) - EE1018
+  21. Label::Set (line 167) - EE1018
+  22. Label::SetStream (line 198) - EE9999
+aicpu_stars.cc (1个):
+  23. InternalLaunchWithKernelAndArgs (line 48) - EE1013
+label_common.cc (1个):
+  24. CondLabelCreate (line 25) - EE1013
+================================================
+[       OK ] LaunchErrMsgTest.Summary (11 ms)
+[----------] 25 tests from LaunchErrMsgTest (292 ms total)
+
+[----------] 34 tests from StreamErrMsgTest
+[ RUN      ] StreamErrMsgTest.EE1018_ComputingPowerGroupCheck
+
+[Test 1] SetupForAutoSplit - Computing Power Group Check (EE1018)
+Source: stream.cc:320
+Function: SetupForAutoSplit
+Trigger: groupCount > 1 && device_->DefaultGroup() == -1 && device_->GetGroupId() == UNINIT_GROUP_ID
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:55]841248 TestBody: Computing power group check failed. Reason: When a stream is created, the device has multiple computing power groups. You must call the rtSetGroup API to specify the computing power group to be used for the current operation. ErrorCode=EE1018.
+
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.796.357 Invalid_Argument_API_Call_Sequence(EE1018): Computing power group check failed. Reason: When a stream is created, the device has multiple computing power groups. You must call the rtSetGroup API to specify the computing power group to be used for the current operation.
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE1018_ComputingPowerGroupCheck (11 ms)
+[ RUN      ] StreamErrMsgTest.EE1018_StreamStop_DeviceAbort
+
+[Test 2] StreamStop - Device Abort State (EE1018)
+Source: stream.cc:1103
+Function: StreamStop
+Trigger: device_->GetDeviceStatus() == RT_ERROR_DEVICE_TASK_ABORT
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:75]841248 TestBody: rtsStreamStop failed. Reason: The task on device 0 is in abort state, stream_id=100, sq_id=1, cq_id=1. ErrorCode=EE1018.
+
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.807.971 Invalid_Argument_API_Call_Sequence(EE1018): rtsStreamStop failed. Reason: The task on device 0 is in abort state, stream_id=100, sq_id=1, cq_id=1.
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE1018_StreamStop_DeviceAbort (11 ms)
+[ RUN      ] StreamErrMsgTest.EE1018_StreamStop_StreamAbort
+
+[Test 3] StreamStop - Stream Abort State (EE1018)
+Source: stream.cc:1110
+Function: StreamStop
+Trigger: GetAbortStatus() == RT_ERROR_STREAM_ABORT
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:95]841248 TestBody: rtsStreamStop failed. Reason: The stream 100 is in abort state, sq_id=1, cq_id=1. ErrorCode=EE1018.
+
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:25.819.611 Invalid_Argument_API_Call_Sequence(EE1018): rtsStreamStop failed. Reason: The stream 100 is in abort state, sq_id=1, cq_id=1.
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE1018_StreamStop_StreamAbort (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_AllocSqCqFailed
+
+[Test 4] SetupForAutoSplit - Alloc SQ/CQ Failed (EE9999)
+Source: stream.cc:717
+Function: SetupForAutoSplit
+Trigger: AllocStreamSqCq returns error
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:118]841248 TestBody: Alloc sq cq failed, stream_id=100, retCode=0x10001.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.831.274 (EE9999):  Alloc sq cq failed, stream_id=100, retCode=0x10001.[FUNC:TestBody][FILE:rt_stream_errmsg_test.cc][LINE:118]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_AllocSqCqFailed (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_FailedToSubmitTask
+
+[Test 5] TearDown - Failed to Submit Task (EE9999)
+Source: stream.cc:1378
+Function: TearDown
+Trigger: device_->SubmitTask returns error
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:140]841248 TestBody: Failed to submit task, stream_id=100, task_id=1, retCode=0x10002.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.842.904 (EE9999):  Failed to submit task, stream_id=100, task_id=1, retCode=0x10002.[FUNC:TestBody][FILE:rt_stream_errmsg_test.cc][LINE:140]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_FailedToSubmitTask (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_ReleaseTimelineFailed
+
+[Test 6] ReleaseTimeline - Timeline Base Invalid (EE9999)
+Source: stream.cc:2544
+Function: ReleaseTimeline
+Trigger: base != timelineBase_
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:162]841248 TestBody: Release timeline failed, base=0x1000 is invalid, valid value=0x2000
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.854.543 (EE9999):  Release timeline failed, base=0x1000 is invalid, valid value=0x2000[FUNC:TestBody][FILE:rt_stream_errmsg_test.cc][LINE:162]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_ReleaseTimelineFailed (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_TimelineOffsetInvalid
+
+[Test 7] ReleaseTimeline - Timeline Offset Invalid (EE9999)
+Source: stream.cc:2551
+Function: ReleaseTimeline
+Trigger: timelineOffset_.find(offset) == timelineOffset_.end()
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:183]841248 TestBody: Timeline offset=10 is invalid
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.866.193 (EE9999):  Timeline offset=10 is invalid[FUNC:TestBody][FILE:rt_stream_errmsg_test.cc][LINE:183]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_TimelineOffsetInvalid (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_DeviceUnavailable
+
+[Test 8] PrintStmDfxAndCheckDevice - Device Unavailable (EE9999)
+Source: stream.cc:3246
+Function: PrintStmDfxAndCheckDevice
+Trigger: device_->GetDevRunningState() == DEV_RUNNING_DOWN
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:205]841248 TestBody: Device 0 is unavailable, stream_id=100.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.877.821 (EE9999):  Device 0 is unavailable, stream_id=100.[FUNC:TestBody][FILE:rt_stream_errmsg_test.cc][LINE:205]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_DeviceUnavailable (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_StreamSyncTimeout
+
+[Test 9] Synchronize - Stream Sync Timeout (EE9999)
+Source: stream.cc:2723
+Function: Synchronize
+Trigger: count >= timeout
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:229]841248 TestBody: Stream synchronize timeout, device_id=0, stream_id=100, time=5000ms, timeout=3000ms.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.889.457 (EE9999):  Stream synchronize timeout, device_id=0, stream_id=100, time=5000ms, timeout=3000ms.[FUNC:TestBody][FILE:rt_stream_errmsg_test.cc][LINE:229]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_StreamSyncTimeout (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_InitCqShareMemory
+
+[Test 10] InitStreamRes - Failed to Init CQ Share Memory (EE9999)
+Source: stream.cc:734
+Function: InitStreamRes
+Trigger: device_->InitStreamRes returns error
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:251]841248 operator(): Failed to Init cq share memory, stream_id=100.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.901.092 (EE9999):  Failed to Init cq share memory, stream_id=100.[FUNC:operator()][FILE:rt_stream_errmsg_test.cc][LINE:251]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_InitCqShareMemory (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_GetSqRegVirtualAddr
+
+[Test 11] SetupForAutoSplit - Failed to Get SQ Reg Virtual Addr (EE9999)
+Source: stream.cc:748
+Function: SetupForAutoSplit
+Trigger: device_->Driver_()->GetSqRegVirtualAddrBySqid returns error
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:278]841248 operator(): Failed to get sq reg virtual addr, deviceId=0, sqId=1.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.912.760 (EE9999):  Failed to get sq reg virtual addr, deviceId=0, sqId=1.[FUNC:operator()][FILE:rt_stream_errmsg_test.cc][LINE:278]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_GetSqRegVirtualAddr (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_CopyVirtualAddrToDevice
+
+[Test 12] SetupForAutoSplit - Failed to Copy Virtual Addr to Device (EE9999)
+Source: stream.cc:755
+Function: SetupForAutoSplit
+Trigger: SetSqRegVirtualAddrToDevice returns error
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:305]841248 operator(): Failed to copy virtual addr to device, sqid=1, error=0x10003.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.924.373 (EE9999):  Failed to copy virtual addr to device, sqid=1, error=0x10003.[FUNC:operator()][FILE:rt_stream_errmsg_test.cc][LINE:305]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_CopyVirtualAddrToDevice (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_AllocAutoSplitContext
+
+[Test 13] SetupForAutoSplit - Failed to Alloc Auto Split Context (EE9999)
+Source: stream.cc:1003
+Function: SetupForAutoSplit
+Trigger: AllocAutoSplitContext returns error
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:329]841248 operator(): Alloc auto split context failed.
+
+[DEBUG] Macro returned: 118554638
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.935.973 (EE9999):  Alloc auto split context failed.[FUNC:operator()][FILE:rt_stream_errmsg_test.cc][LINE:329]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_AllocAutoSplitContext (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_AllocSqeBuffer
+
+[Test 14] SetupForAutoSplit - Failed to Alloc SQE Buffer (EE9999)
+Source: stream.cc:1006
+Function: SetupForAutoSplit
+Trigger: AllocSqeBufferForAutoSplit returns error
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:353]841248 operator(): Alloc sqe buffer failed.
+
+[DEBUG] Macro returned: 118554638
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.947.601 (EE9999):  Alloc sqe buffer failed.[FUNC:operator()][FILE:rt_stream_errmsg_test.cc][LINE:353]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_AllocSqeBuffer (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_SubmitMaintenanceTask
+
+[Test 15] ForceRecycleTask - Failed to Submit Maintenance Task (EE9999)
+Source: stream.cc:1608
+Function: ForceRecycleTask
+Trigger: dev->SubmitTask returns error
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:380]841248 operator(): Failed to submit maintenance task, retCode=0x10004, stream_id=100.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.959.224 (EE9999):  Failed to submit maintenance task, retCode=0x10004, stream_id=100.[FUNC:operator()][FILE:rt_stream_errmsg_test.cc][LINE:380]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_SubmitMaintenanceTask (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_MemsetFailed
+
+[Test 16] StarsAddTaskToStream - Memset Failed (EE9999)
+Source: stream.cc:827
+Function: StarsAddTaskToStream
+Trigger: memset_s returns error
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:404]841248 operator(): Memset failed.
+
+[DEBUG] Macro returned: 117637122
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.970.876 (EE9999):  Memset failed.[FUNC:operator()][FILE:rt_stream_errmsg_test.cc][LINE:404]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_MemsetFailed (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_MemoryAllocationFailed
+
+[Test 17] StarsAddTaskToStream - Memory Allocation Failed (EE9999)
+Source: stream.cc:871
+Function: StarsAddTaskToStream
+Trigger: sqIdMemAddr == 0UL
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:428]841248 operator(): Memory allocation failed.
+
+[DEBUG] Macro returned: 118554638
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.982.512 (EE9999):  Memory allocation failed.[FUNC:operator()][FILE:rt_stream_errmsg_test.cc][LINE:428]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_MemoryAllocationFailed (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_StreamWaitTimeout
+
+[Test 18] Synchronize - Stream Wait Timeout (EE9999)
+Source: stream.cc:1068
+Function: Synchronize
+Trigger: count >= ABORT_STREAM_TIMEOUT
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:452]841248 operator(): Stream wait timeout.
+
+[DEBUG] Macro returned: 119144448
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:25.994.117 (EE9999):  Stream wait timeout.[FUNC:operator()][FILE:rt_stream_errmsg_test.cc][LINE:452]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_StreamWaitTimeout (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_StreamAbortState
+
+[Test 19] Synchronize - Stream Abort State (EE9999)
+Source: stream.cc:1826
+Function: Synchronize
+Trigger: abortStatus_ == RT_ERROR_STREAM_ABORT
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:478]841248 operator(): The stream 100 is in abort state.
+
+[DEBUG] Macro returned: 117637141
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.005.781 (EE9999):  The stream 100 is in abort state.[FUNC:operator()][FILE:rt_stream_errmsg_test.cc][LINE:478]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_StreamAbortState (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_StreamStatusAbnormal
+
+[Test 20] Synchronize - Stream Status Abnormal (EE9999)
+Source: stream.cc:1829
+Function: Synchronize
+Trigger: GetStreamStatus() != StreamStatus::NORMAL
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:502]841248 operator(): Invalid stream status.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.017.425 (EE9999):  Invalid stream status.[FUNC:operator()][FILE:rt_stream_errmsg_test.cc][LINE:502]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_StreamStatusAbnormal (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_GetSqCqManager
+
+[Test 21] StarsSynchronize - Failed to Get SqCqManager (EE9999)
+Source: stream.cc:2893
+Function: StarsSynchronize
+Trigger: stmSqCqManage == nullptr
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:526]841248 operator(): Failed to get SqCqManager.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.029.035 (EE9999):  Failed to get SqCqManager.[FUNC:operator()][FILE:rt_stream_errmsg_test.cc][LINE:526]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_GetSqCqManager (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_TaskReclaimTimeout
+
+[Test 22] WaitConcernedTaskRecycled - Task Reclaim Timeout (EE9999)
+Source: stream.cc:1860
+Function: WaitConcernedTaskRecycled
+Trigger: IsProcessTimeout(beginTime, timeout)
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:555]841248 operator(): Task reclaim timeout, device_id=0, stream_id=100, timeout=3000ms, tryCount=100.
+
+[DEBUG] Macro returned: 117637136
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.040.687 (EE9999):  Task reclaim timeout, device_id=0, stream_id=100, timeout=3000ms, tryCount=100.[FUNC:operator()][FILE:rt_stream_errmsg_test.cc][LINE:555]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_TaskReclaimTimeout (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_StarsSyncTimeout
+
+[Test 23] StarsSynchronize - Stream Sync Timeout (EE9999)
+Source: stream.cc:2853
+Function: StarsSynchronize
+Trigger: count >= static_cast<uint64_t>(timeout)
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:587]841248 operator(): Stream synchronize timeout, device_id=0, stream_id=100, time=5000ms, timeout=3000ms, tryCount=100.
+
+[DEBUG] Macro returned: 117637136
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.052.291 (EE9999):  Stream synchronize timeout, device_id=0, stream_id=100, time=5000ms, timeout=3000ms, tryCount=100.[FUNC:operator()][FILE:rt_stream_errmsg_test.cc][LINE:587]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_StarsSyncTimeout (11 ms)
+[ RUN      ] StreamErrMsgTest.EE1013_EventNew
+
+[Test 24] Synchronize - Event Creation Failure (EE1013)
+Source: stream.cc:1924
+Function: Synchronize
+Trigger: new (std::nothrow) Event returns nullptr
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:615]841248 operator(): Failed to allocate 4 host memory for RTS. ErrorCode=EE1013.
+
+[DEBUG] Macro returned: 117768194
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:26.063.950 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 4 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE1013_EventNew (11 ms)
+[ RUN      ] StreamErrMsgTest.EE1017_BindFlag
+
+[Test 25] Query - Stream Already Bound (EE1017)
+Source: stream.cc:1967
+Function: Query
+Trigger: GetBindFlag() == true
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:640]841248 operator(): Stream already bound, does not support task execution status query.
+
+[DEBUG] Macro returned: 118554637
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.075.616 (EE9999):  Stream already bound, does not support task execution status query.[FUNC:operator()][FILE:rt_stream_errmsg_test.cc][LINE:640]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE1017_BindFlag (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_StarsSyncTimeoutWithState
+
+[Test 26] StarsSynchronize - Stream Sync Timeout with Running State (EE9999)
+Source: stream.cc:2872
+Function: StarsSynchronize
+Trigger: count >= static_cast<uint64_t>(timeout)
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:671]841248 operator(): Stream synchronize timeout, device_id=0, stream_id=100, time=5000ms, timeout=3000ms, tryCount=100, RunningState=1.
+
+[DEBUG] Macro returned: 117637136
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.087.256 (EE9999):  Stream synchronize timeout, device_id=0, stream_id=100, time=5000ms, timeout=3000ms, tryCount=100, RunningState=1.[FUNC:operator()][FILE:rt_stream_errmsg_test.cc][LINE:671]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_StarsSyncTimeoutWithState (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_MemcpySqeBuffer
+
+[Test 27] StarsAddTaskToStream - Memcpy SQE Buffer Failed (EE9999)
+Source: stream.cc:864
+Function: StarsAddTaskToStream
+Trigger: memcpy_s returns error
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:698]841248 operator(): Memcpy sqe buffer failed.
+
+[DEBUG] Macro returned: 117637122
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.098.899 (EE9999):  Memcpy sqe buffer failed.[FUNC:operator()][FILE:rt_stream_errmsg_test.cc][LINE:698]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_MemcpySqeBuffer (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_MemcpySqBuffer
+
+[Test 28] StarsAddTaskToStream - Memcpy SQ Buffer Failed (EE9999)
+Source: stream.cc:902
+Function: StarsAddTaskToStream
+Trigger: memcpy_s returns error
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:722]841248 operator(): Memcpy sq buffer failed.
+
+[DEBUG] Macro returned: 117637122
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.110.540 (EE9999):  Memcpy sq buffer failed.[FUNC:operator()][FILE:rt_stream_errmsg_test.cc][LINE:722]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_MemcpySqBuffer (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_MemcpyTaskSqe
+
+[Test 29] StarsAddTaskToStream - Memcpy Task SQE Failed (EE9999)
+Source: stream.cc:930
+Function: StarsAddTaskToStream
+Trigger: memcpy_s returns error
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:746]841248 operator(): Memcpy task sqe failed.
+
+[DEBUG] Macro returned: 117637122
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.122.189 (EE9999):  Memcpy task sqe failed.[FUNC:operator()][FILE:rt_stream_errmsg_test.cc][LINE:746]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_MemcpyTaskSqe (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_WaitRecycleAbort
+
+[Test 30] WaitConcernedTaskRecycled - Stream Abort State (EE9999)
+Source: stream.cc:1863
+Function: WaitConcernedTaskRecycled
+Trigger: abortStatus_ == RT_ERROR_STREAM_ABORT
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:772]841248 operator(): The stream 100 is in abort state.
+
+[DEBUG] Macro returned: 117637141
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.133.870 (EE9999):  The stream 100 is in abort state.[FUNC:operator()][FILE:rt_stream_errmsg_test.cc][LINE:772]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_WaitRecycleAbort (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_GetTimelineFailed
+
+[Test 31] GetTimelineValue - Get Timeline Failed (EE9999)
+Source: stream.cc:2563
+Function: GetTimelineValue
+Trigger: base != timelineBase_
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:798]841248 TestBody: Get timeline failed, base=0x1000 is invalid, valid value=0x2000
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.145.490 (EE9999):  Get timeline failed, base=0x1000 is invalid, valid value=0x2000[FUNC:TestBody][FILE:rt_stream_errmsg_test.cc][LINE:798]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_GetTimelineFailed (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_TimelineOffsetInvalid_Get
+
+[Test 32] GetTimelineValue - Timeline Offset Invalid (EE9999)
+Source: stream.cc:2571
+Function: GetTimelineValue
+Trigger: timelineOffset_.find(offset) == timelineOffset_.end()
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:819]841248 TestBody: Timeline offset=10 invalid
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.157.144 (EE9999):  Timeline offset=10 invalid[FUNC:TestBody][FILE:rt_stream_errmsg_test.cc][LINE:819]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_TimelineOffsetInvalid_Get (11 ms)
+[ RUN      ] StreamErrMsgTest.EE9999_SynchronizeAbortState
+
+[Test 33] Synchronize - Stream Abort State Log (EE9999)
+Source: stream.cc:2707
+Function: Synchronize
+Trigger: abortStatus_ == RT_ERROR_STREAM_ABORT
+841248 841248 [ERR]: [rt_stream_errmsg_test.cc:840]841248 TestBody: The stream 100 is in abort state.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.168.789 (EE9999):  The stream 100 is in abort state.[FUNC:TestBody][FILE:rt_stream_errmsg_test.cc][LINE:840]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] StreamErrMsgTest.EE9999_SynchronizeAbortState (11 ms)
+[ RUN      ] StreamErrMsgTest.Summary
+
+========== Stream ErrMsg Test Summary ==========
+覆盖文件: stream.cc (68个修改点)
+错误码分布:
+  EE1018: 3个 (RT_LOG_OUTER_MSG_IMPL)
+    - line 320: Computing power group check
+    - line 1103: Device abort state
+    - line 1110: Stream abort state
+  EE1013: 1个 (COND_RETURN_AND_MSG_OUTER)
+    - line 1924: Event creation failure
+  EE1017: 1个 (COND_RETURN_AND_MSG_OUTER)
+    - line 1967: Stream already bound
+  EE9999: 63个 (RT_LOG_INNER_MSG, ERROR_RETURN_MSG_INNER, COND_RETURN_ERROR_MSG_INNER)
+    RT_LOG_INNER_MSG: 9个 (line 717, 1378, 2544, 2551, 2563, 2571, 2707, 2723, 3246)
+    ERROR_RETURN_MSG_INNER: 6个 (line 734, 748, 755, 1003, 1006, 1608)
+    COND_RETURN_ERROR_MSG_INNER: 48个
+==========================================================
+[       OK ] StreamErrMsgTest.Summary (11 ms)
+[----------] 34 tests from StreamErrMsgTest (395 ms total)
+
+[----------] 29 tests from ModelErrMsgTest
+[ RUN      ] ModelErrMsgTest.EE1013_LabelAllocator
+[SetUp] ErrorManager Init ret=0
+
+[Test 1] LabelAllocator - Memory Allocation Failure (EE1013)
+Source: model.cc
+Function: LabelAllocator
+Trigger: Label allocation failed
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:64]841248 operator(): Failed to allocate 4 host memory for RTS. ErrorCode=EE1013.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:26.192.024 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 4 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE1013_LabelAllocator (11 ms)
+[ RUN      ] ModelErrMsgTest.EE1013_StreamBind
+[SetUp] ErrorManager Init ret=0
+
+[Test 2] ModelBindStream - Memory Allocation Failure (EE1013)
+Source: model.cc
+Function: ModelBindStream
+Trigger: Memory allocation for stream binding failed
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:91]841248 operator(): Failed to allocate 100 host memory for RTS. ErrorCode=EE1013.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:26.203.713 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 100 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE1013_StreamBind (11 ms)
+[ RUN      ] ModelErrMsgTest.EE1013_Memcpy
+[SetUp] ErrorManager Init ret=0
+
+[Test 3] Memory Copy Failure (EE1013)
+Source: model.cc
+Function: Various memory operations
+Trigger: memcpy_s operation failed
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:118]841248 operator(): Failed to allocate 100 host memory for RTS. ErrorCode=EE1013.
+
+[DEBUG] Macro returned: 118554627
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:26.215.511 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 100 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE1013_Memcpy (11 ms)
+[ RUN      ] ModelErrMsgTest.EE1017_StreamCount
+[SetUp] ErrorManager Init ret=0
+
+[Test 4] ModelGetStreamCount - No Stream in Model (EE1017)
+Source: model.cc
+Function: ModelGetStreamCount
+Trigger: The model does not contain any stream
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:143]841248 operator(): The model does not contain any stream.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.227.376 (EE9999):  The model does not contain any stream.[FUNC:operator()][FILE:rt_model_errmsg_test.cc][LINE:143]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE1017_StreamCount (11 ms)
+[ RUN      ] ModelErrMsgTest.EE1017_StreamBind2
+[SetUp] ErrorManager Init ret=0
+
+[Test 5] ModelBindStream - Stream Bind Failure (EE1017)
+Source: model.cc
+Function: ModelBindStream
+Trigger: Stream bind operation failed
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:168]841248 operator(): Stream bind failed.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.239.033 (EE9999):  Stream bind failed.[FUNC:operator()][FILE:rt_model_errmsg_test.cc][LINE:168]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE1017_StreamBind2 (11 ms)
+[ RUN      ] ModelErrMsgTest.EE1018_ModelExec
+[SetUp] ErrorManager Init ret=0
+
+[Test 6] ModelExec - Model Execution Sequence Error (EE1018)
+Source: model.cc
+Function: ModelExec
+Trigger: Model execution sequence error
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:193]841248 operator(): ModelExec failed. Reason: Model execution sequence error.. ErrorCode=EE1018.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:26.250.719 Invalid_Argument_API_Call_Sequence(EE1018): ModelExec failed. Reason: Model execution sequence error..
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE1018_ModelExec (11 ms)
+[ RUN      ] ModelErrMsgTest.EE1018_ModelDestroy
+[SetUp] ErrorManager Init ret=0
+
+[Test 7] ModelDestroy - Model Destroy Sequence Error (EE1018)
+Source: model.cc
+Function: ModelDestroy
+Trigger: Model destroy sequence error
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:220]841248 operator(): ModelDestroy failed. Reason: Model destroy sequence error.. ErrorCode=EE1018.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:26.262.437 Invalid_Argument_API_Call_Sequence(EE1018): ModelDestroy failed. Reason: Model destroy sequence error..
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE1018_ModelDestroy (11 ms)
+[ RUN      ] ModelErrMsgTest.EE1018_ModelLoad
+[SetUp] ErrorManager Init ret=0
+
+[Test 8] ModelLoad - Model Load Sequence Error (EE1018)
+Source: model.cc
+Function: ModelLoad
+Trigger: Model load sequence error
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:247]841248 operator(): ModelLoad failed. Reason: load sequence error. ErrorCode=EE1018.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:26.274.128 Invalid_Argument_API_Call_Sequence(EE1018): ModelLoad failed. Reason: load sequence error.
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE1018_ModelLoad (11 ms)
+[ RUN      ] ModelErrMsgTest.EE9999_Log1
+[SetUp] ErrorManager Init ret=0
+
+[Test 9] Stream Synchronize Failed (EE9999)
+Source: model.cc
+Function: Various functions
+Trigger: Stream synchronize operation failed
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:272]841248 TestBody: Stream synchronize failed, model_id=100.
+
+[DEBUG] Macro returned: void (RT_LOG_INNER_MSG returns void)
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.285.838 (EE9999):  Stream synchronize failed, model_id=100.[FUNC:TestBody][FILE:rt_model_errmsg_test.cc][LINE:272]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE9999_Log1 (11 ms)
+[ RUN      ] ModelErrMsgTest.EE9999_Log2
+[SetUp] ErrorManager Init ret=0
+
+[Test 10] Init Model Maintenance Task Failed (EE9999)
+Source: model.cc
+Function: Model maintenance
+Trigger: Failed to init model maintenance task
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:293]841248 TestBody: Failed to init model maintenance task.
+
+[DEBUG] Macro returned: void (RT_LOG_INNER_MSG returns void)
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.297.517 (EE9999):  Failed to init model maintenance task.[FUNC:TestBody][FILE:rt_model_errmsg_test.cc][LINE:293]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE9999_Log2 (11 ms)
+[ RUN      ] ModelErrMsgTest.EE9999_Log3
+[SetUp] ErrorManager Init ret=0
+
+[Test 11] Submit Model Maintenance Task Failed (EE9999)
+Source: model.cc
+Function: Model maintenance
+Trigger: Failed to submit model maintenance task
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:313]841248 TestBody: Failed to submit model maintenance task.
+
+[DEBUG] Macro returned: void (RT_LOG_INNER_MSG returns void)
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.309.228 (EE9999):  Failed to submit model maintenance task.[FUNC:TestBody][FILE:rt_model_errmsg_test.cc][LINE:313]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE9999_Log3 (11 ms)
+[ RUN      ] ModelErrMsgTest.EE9999_Log4
+[SetUp] ErrorManager Init ret=0
+
+[Test 12] Submit Model Bind Task Failed (EE9999)
+Source: model.cc
+Function: Model bind
+Trigger: Failed to submit model bind task
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:333]841248 TestBody: Failed to submit model bind task.
+
+[DEBUG] Macro returned: void (RT_LOG_INNER_MSG returns void)
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.320.930 (EE9999):  Failed to submit model bind task.[FUNC:TestBody][FILE:rt_model_errmsg_test.cc][LINE:333]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE9999_Log4 (11 ms)
+[ RUN      ] ModelErrMsgTest.EE9999_Log5
+[SetUp] ErrorManager Init ret=0
+
+[Test 13] Submit AICPU Model Load Task Failed (EE9999)
+Source: model.cc
+Function: AICPU model load
+Trigger: Failed to submit aicpu model load task
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:353]841248 TestBody: Failed to submit aicpu model load task.
+
+[DEBUG] Macro returned: void (RT_LOG_INNER_MSG returns void)
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.332.599 (EE9999):  Failed to submit aicpu model load task.[FUNC:TestBody][FILE:rt_model_errmsg_test.cc][LINE:353]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE9999_Log5 (11 ms)
+[ RUN      ] ModelErrMsgTest.EE9999_Err1
+[SetUp] ErrorManager Init ret=0
+
+[Test 14] Destroy AICPU Model Failed (EE9999)
+Source: model.cc
+Function: AICPU model destroy
+Trigger: Failed to destroy aicpu model
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:374]841248 operator(): Failed to destroy aicpu model.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.344.239 (EE9999):  Failed to destroy aicpu model.[FUNC:operator()][FILE:rt_model_errmsg_test.cc][LINE:374]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE9999_Err1 (11 ms)
+[ RUN      ] ModelErrMsgTest.EE9999_Err2
+[SetUp] ErrorManager Init ret=0
+
+[Test 15] Clear Memory Failed (EE9999)
+Source: model.cc
+Function: Memory cleanup
+Trigger: Failed to clear memory
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:399]841248 operator(): Failed to clear memory.
+
+[DEBUG] Macro returned: 118554638
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.355.900 (EE9999):  Failed to clear memory.[FUNC:operator()][FILE:rt_model_errmsg_test.cc][LINE:399]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE9999_Err2 (11 ms)
+[ RUN      ] ModelErrMsgTest.EE9999_Err3
+[SetUp] ErrorManager Init ret=0
+
+[Test 16] Copy Label Count Failed (EE9999)
+Source: model.cc
+Function: Label copy
+Trigger: Failed to copy label count
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:424]841248 operator(): Failed to copy label count.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.367.611 (EE9999):  Failed to copy label count.[FUNC:operator()][FILE:rt_model_errmsg_test.cc][LINE:424]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE9999_Err3 (11 ms)
+[ RUN      ] ModelErrMsgTest.EE9999_Err4
+[SetUp] ErrorManager Init ret=0
+
+[Test 17] Synchronize Default Stream Failed (EE9999)
+Source: model.cc
+Function: Stream synchronization
+Trigger: Failed to synchronize default stream
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:449]841248 operator(): Failed to synchronize default stream.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.379.273 (EE9999):  Failed to synchronize default stream.[FUNC:operator()][FILE:rt_model_errmsg_test.cc][LINE:449]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE9999_Err4 (11 ms)
+[ RUN      ] ModelErrMsgTest.EE9999_Cond1
+[SetUp] ErrorManager Init ret=0
+
+[Test 18] ModelWaitForTask Failed (EE9999)
+Source: model.cc
+Function: ModelWaitForTask
+Trigger: Model wait for task failed
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:474]841248 operator(): ModelWaitForTask failed.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.390.929 (EE9999):  ModelWaitForTask failed.[FUNC:operator()][FILE:rt_model_errmsg_test.cc][LINE:474]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE9999_Cond1 (11 ms)
+[ RUN      ] ModelErrMsgTest.EE9999_Cond2
+[SetUp] ErrorManager Init ret=0
+
+[Test 19] Synchronize Failed (EE9999)
+Source: model.cc
+Function: Synchronization
+Trigger: Synchronize operation failed
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:499]841248 operator(): Synchronize failed.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.402.661 (EE9999):  Synchronize failed.[FUNC:operator()][FILE:rt_model_errmsg_test.cc][LINE:499]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE9999_Cond2 (11 ms)
+[ RUN      ] ModelErrMsgTest.EE9999_Cond3
+[SetUp] ErrorManager Init ret=0
+
+[Test 20] Model No Stream (EE9999)
+Source: model.cc
+Function: Model stream check
+Trigger: The model does not contain any stream
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:524]841248 operator(): The model does not contain any stream.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.414.372 (EE9999):  The model does not contain any stream.[FUNC:operator()][FILE:rt_model_errmsg_test.cc][LINE:524]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE9999_Cond3 (11 ms)
+[ RUN      ] ModelErrMsgTest.EE1018_Goto
+[SetUp] ErrorManager Init ret=0
+
+[Test 21] ModelExec GOTO Sequence Error (EE1018)
+Source: model.cc
+Function: ModelExec with GOTO
+Trigger: Model execution sequence error with goto
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:550]841248 operator(): ModelExec failed. Reason: Sequence error. ErrorCode=EE1018.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:26.426.078 Invalid_Argument_API_Call_Sequence(EE1018): ModelExec failed. Reason: Sequence error.
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE1018_Goto (11 ms)
+[ RUN      ] ModelErrMsgTest.EE1013_ProcReturn
+[SetUp] ErrorManager Init ret=0
+
+[Test 22] LabelAllocator PROC_RETURN Failure (EE1013)
+Source: model.cc
+Function: LabelAllocator with PROC_RETURN
+Trigger: Label allocation with cleanup procedure failed
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:582]841248 operator(): Failed to allocate 4 host memory for label.
+
+[DEBUG] Macro returned: 118554625
+[DEBUG] Cleanup procedure called: yes
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.437.787 (EE9999):  Failed to allocate 4 host memory for label.[FUNC:operator()][FILE:rt_model_errmsg_test.cc][LINE:582]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.EE1013_ProcReturn (11 ms)
+[ RUN      ] ModelErrMsgTest.ModelRebuild_ReSetupFailed_EE9999
+[SetUp] ErrorManager Init ret=0
+
+[Test 23] model_rebuild.cc:168 - Model::ReBuild ReSetup failed
+Source: model_rebuild.cc:168
+Function: Model::ReBuild
+Trigger: ReSetup() returns error
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:613]841248 operator(): ReSetup model failed. retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.449.435 (EE9999):  ReSetup model failed. retCode=0x7110001.[FUNC:operator()][FILE:rt_model_errmsg_test.cc][LINE:613]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.ModelRebuild_ReSetupFailed_EE9999 (11 ms)
+[ RUN      ] ModelErrMsgTest.ModelRebuild_ReBindStreamFailed_EE9999
+[SetUp] ErrorManager Init ret=0
+
+[Test 24] model_rebuild.cc:174 - Model::ReBuild ReBind stream failed
+Source: model_rebuild.cc:174
+Function: Model::ReBuild
+Trigger: ReBindStreams() returns error
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:638]841248 operator(): ReBind stream failed. retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.461.108 (EE9999):  ReBind stream failed. retCode=0x7110001.[FUNC:operator()][FILE:rt_model_errmsg_test.cc][LINE:638]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.ModelRebuild_ReBindStreamFailed_EE9999 (11 ms)
+[ RUN      ] ModelErrMsgTest.ModelRebuild_RestoreTasksFailed_EE9999
+[SetUp] ErrorManager Init ret=0
+
+[Test 25] model_rebuild.cc:178 - Model::ReBuild Restore tasks failed
+Source: model_rebuild.cc:178
+Function: Model::ReBuild
+Trigger: SinkSqTasksRestore() returns error
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:663]841248 operator(): Restore tasks failed. retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.472.765 (EE9999):  Restore tasks failed. retCode=0x7110001.[FUNC:operator()][FILE:rt_model_errmsg_test.cc][LINE:663]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.ModelRebuild_RestoreTasksFailed_EE9999 (11 ms)
+[ RUN      ] ModelErrMsgTest.ModelRebuild_CheckSqStatusFailed_EE9999
+[SetUp] ErrorManager Init ret=0
+
+[Test 26] model_rebuild.cc:182 - Model::ReBuild Check SQ status failed
+Source: model_rebuild.cc:182
+Function: Model::ReBuild
+Trigger: CheckRestoredSqStatus() returns error
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:688]841248 operator(): Check SQ status failed. retCode=0x7030004.
+
+[DEBUG] Macro returned: 117637124
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.484.465 (EE9999):  Check SQ status failed. retCode=0x7030004.[FUNC:operator()][FILE:rt_model_errmsg_test.cc][LINE:688]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.ModelRebuild_CheckSqStatusFailed_EE9999 (11 ms)
+[ RUN      ] ModelErrMsgTest.ModelRebuild_ReLoadCompleteFailed_EE9999
+[SetUp] ErrorManager Init ret=0
+
+[Test 27] model_rebuild.cc:186 - Model::ReBuild ReLoad complete failed
+Source: model_rebuild.cc:186
+Function: Model::ReBuild
+Trigger: LoadCompleteByStream() returns error
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:713]841248 operator(): ReLoad complete failed. retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.496.158 (EE9999):  ReLoad complete failed. retCode=0x7110001.[FUNC:operator()][FILE:rt_model_errmsg_test.cc][LINE:713]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.ModelRebuild_ReLoadCompleteFailed_EE9999 (11 ms)
+[ RUN      ] ModelErrMsgTest.ModelRebuild_UpdateSqeFailed_EE9999
+[SetUp] ErrorManager Init ret=0
+
+[Test 28] model_rebuild.cc:190 - Model::ReBuild Update sqe failed
+Source: model_rebuild.cc:190
+Function: Model::ReBuild
+Trigger: UpdateSnapShotSqe() returns error
+841248 841248 [ERR]: [rt_model_errmsg_test.cc:738]841248 operator(): Update sqe failed. retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.507.865 (EE9999):  Update sqe failed. retCode=0x7110001.[FUNC:operator()][FILE:rt_model_errmsg_test.cc][LINE:738]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ModelErrMsgTest.ModelRebuild_UpdateSqeFailed_EE9999 (11 ms)
+[ RUN      ] ModelErrMsgTest.Summary
+[SetUp] ErrorManager Init ret=0
+
+========== Model ErrMsg Test Summary ==========
+覆盖文件: model.cc (22个修改点)
+错误码分布:
+  EE1013: 4个 (COND_RETURN_AND_MSG_OUTER, COND_PROC_RETURN_AND_MSG_OUTER)
+  EE1017: 2个 (COND_RETURN_AND_MSG_OUTER)
+  EE1018: 4个 (COND_RETURN_AND_MSG_OUTER, COND_GOTO_MSG_OUTER)
+  EE9999: 12个 (RT_LOG_INNER_MSG, ERROR_RETURN_MSG_INNER, COND_RETURN_ERROR_MSG_INNER)
+
+覆盖文件: model_rebuild.cc (6个修改点)
+错误码分布:
+  EE9999: 6个 (ERROR_RETURN_MSG_INNER)
+    - line 168: ReSetup model failed
+    - line 174: ReBind stream failed
+    - line 178: Restore tasks failed
+    - line 182: Check SQ status failed
+    - line 186: ReLoad complete failed
+    - line 190: Update sqe failed
+
+总计: 28个测试用例
+==========================================================
+[       OK ] ModelErrMsgTest.Summary (11 ms)
+[----------] 29 tests from ModelErrMsgTest (339 ms total)
+
+[----------] 6 tests from FusionErrMsgTest
+[ RUN      ] FusionErrMsgTest.CheckUpdateFusionTaskInfo
+
+[Test 1] fusion_c.cc:467 - ERROR_RETURN_MSG_INNER
+Source: fusion_c.cc:467
+Function: CheckUpdateFusionTaskInfo
+Trigger: UpdateFusionTaskInfo returns error
+841248 841248 [ERR]: [rt_fusion_errmsg_test.cc:61]841248 operator(): stream_id=100, kernelType=1, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.531.157 (EE9999):  stream_id=100, kernelType=1, retCode=0x7110001.[FUNC:operator()][FILE:rt_fusion_errmsg_test.cc][LINE:61]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] FusionErrMsgTest.CheckUpdateFusionTaskInfo (11 ms)
+[ RUN      ] FusionErrMsgTest.CheckFusionDynSizeValid
+
+[Test 2] fusion_c.cc:476 - ERROR_RETURN_MSG_INNER
+Source: fusion_c.cc:476
+Function: CheckFusionDynSizeValid
+Trigger: CheckFusionDynSizeValid returns error
+841248 841248 [ERR]: [rt_fusion_errmsg_test.cc:92]841248 operator(): Failed to check SimtSmSize, stream_id=200, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.542.779 (EE9999):  Failed to check SimtSmSize, stream_id=200, retCode=0x7110001.[FUNC:operator()][FILE:rt_fusion_errmsg_test.cc][LINE:92]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] FusionErrMsgTest.CheckFusionDynSizeValid (11 ms)
+[ RUN      ] FusionErrMsgTest.LoadArgsInfo
+
+[Test 3] fusion_c.cc:480 - ERROR_RETURN_MSG_INNER
+Source: fusion_c.cc:480
+Function: LoadArgsInfo
+Trigger: LoadArgsInfo returns error
+841248 841248 [ERR]: [rt_fusion_errmsg_test.cc:124]841248 operator(): Failed to load args with stm pool, stream_id=300, useArgPool=1, retCode=0x711000e.
+
+[DEBUG] Macro returned: 118554638
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.554.406 (EE9999):  Failed to load args with stm pool, stream_id=300, useArgPool=1, retCode=0x711000e.[FUNC:operator()][FILE:rt_fusion_errmsg_test.cc][LINE:124]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] FusionErrMsgTest.LoadArgsInfo (11 ms)
+[ RUN      ] FusionErrMsgTest.DavidSendTask
+
+[Test 4] fusion_c.cc:501 - ERROR_RETURN_MSG_INNER
+Source: fusion_c.cc:501
+Function: DavidSendTask
+Trigger: DavidSendTask returns error
+841248 841248 [ERR]: [rt_fusion_errmsg_test.cc:155]841248 operator(): Submit task failed, stream_id=400, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.566.061 (EE9999):  Submit task failed, stream_id=400, retCode=0x7110001.[FUNC:operator()][FILE:rt_fusion_errmsg_test.cc][LINE:155]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] FusionErrMsgTest.DavidSendTask (11 ms)
+[ RUN      ] FusionErrMsgTest.SubmitTaskPostProc
+
+[Test 5] fusion_c.cc:508 - ERROR_RETURN_MSG_INNER
+Source: fusion_c.cc:508
+Function: SubmitTaskPostProc
+Trigger: SubmitTaskPostProc returns error
+841248 841248 [ERR]: [rt_fusion_errmsg_test.cc:186]841248 operator(): recycle fail, stream_id=500, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.577.687 (EE9999):  recycle fail, stream_id=500, retCode=0x7110001.[FUNC:operator()][FILE:rt_fusion_errmsg_test.cc][LINE:186]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] FusionErrMsgTest.SubmitTaskPostProc (11 ms)
+[ RUN      ] FusionErrMsgTest.Summary
+
+========== Fusion ErrMsg Test Summary ==========
+覆盖文件: fusion_c.cc (5个修改点)
+错误码: EE9999
+==========================================================
+[       OK ] FusionErrMsgTest.Summary (11 ms)
+[----------] 6 tests from FusionErrMsgTest (69 ms total)
+
+[----------] 15 tests from DqsStreamErrMsgTest
+[ RUN      ] DqsStreamErrMsgTest.StreamWithDqs_DqsTsIdCheck
+
+[Test 1] StreamWithDqs::SetupByFlagAndCheck - DQS ts_id check failed
+Source: stream_with_dqs.cc:37
+Function: StreamWithDqs::SetupByFlagAndCheck
+Trigger: Device_()->DevGetTsId() != RT_TSC_ID for inter-chip DQS stream
+841248 841248 [ERR]: [rt_dqs_stream_errmsg_test.cc:64]841248 operator(): The DQS stream cannot be created by using ts_id 0. Instead, it should be created by using ts_id 1.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.600.845 (EE9999):  The DQS stream cannot be created by using ts_id 0. Instead, it should be created by using ts_id 1.[FUNC:operator()][FILE:rt_dqs_stream_errmsg_test.cc][LINE:64]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] DqsStreamErrMsgTest.StreamWithDqs_DqsTsIdCheck (11 ms)
+[ RUN      ] DqsStreamErrMsgTest.StreamWithDqs_IoctlResult
+
+[Test 2] StreamWithDqs::InvokeCreateDqsCtrlSpace - Ioctl result validation
+Source: stream_with_dqs.cc:94
+Function: StreamWithDqs::InvokeCreateDqsCtrlSpace
+Trigger: (res.cs_va == nullptr) || (res.status != 0U)
+841248 841248 [ERR]: [rt_dqs_stream_errmsg_test.cc:93]841248 operator(): Ioctl failed, res.cs_va cannot be a NULL pointer and res.status must be 0, retCode=0.
+
+[DEBUG] Macro returned: 117571618
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.612.478 (EE9999):  Ioctl failed, res.cs_va cannot be a NULL pointer and res.status must be 0, retCode=0.[FUNC:operator()][FILE:rt_dqs_stream_errmsg_test.cc][LINE:93]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] DqsStreamErrMsgTest.StreamWithDqs_IoctlResult (11 ms)
+[ RUN      ] DqsStreamErrMsgTest.StreamWithDqs_MemcpyInputQueIds
+
+[Test 3] SetCtrlSpaceInputQueInfo - memcpy_s for input queue ids
+Source: stream_with_dqs.cc:204
+Function: SetCtrlSpaceInputQueInfo
+Trigger: memcpy_s returns err != EOK
+841248 841248 [ERR]: [rt_dqs_stream_errmsg_test.cc:122]841248 operator(): Failed to call memcpy_s to copy input queue ids, dest=(nil), dest_max=0, src=(nil), count=0, retCode=-1.
+
+[DEBUG] Macro returned: 118554627
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.624.114 (EE9999):  Failed to call memcpy_s to copy input queue ids, dest=(nil), dest_max=0, src=(nil), count=187647121162240, retCode=-1.[FUNC:operator()][FILE:rt_dqs_stream_errmsg_test.cc][LINE:122]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] DqsStreamErrMsgTest.StreamWithDqs_MemcpyInputQueIds (11 ms)
+[ RUN      ] DqsStreamErrMsgTest.StreamWithDqs_QueTypeValidation
+
+[Test 4] SetCtrlSpaceInputQueInfo - queType validation
+Source: stream_with_dqs.cc:217
+Function: SetCtrlSpaceInputQueInfo
+Trigger: queInfo.queType != GQM_ENTITY_TYPE
+841248 841248 [ERR]: [rt_dqs_stream_errmsg_test.cc:151]841248 operator(): queInfo.queType 0 is not equal to 1(GQM_ENTITY_TYPE), qid=100.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.635.754 (EE9999):  queInfo.queType 0 is not equal to 1(GQM_ENTITY_TYPE), qid=100.[FUNC:operator()][FILE:rt_dqs_stream_errmsg_test.cc][LINE:151]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] DqsStreamErrMsgTest.StreamWithDqs_QueTypeValidation (11 ms)
+[ RUN      ] DqsStreamErrMsgTest.StreamWithDqs_MemcpyQueueList
+
+[Test 5] GetOutputQueMbufPoolInfo - memcpy_s for queue list
+Source: stream_with_dqs.cc:237
+Function: GetOutputQueMbufPoolInfo
+Trigger: memcpy_s returns err != EOK
+841248 841248 [ERR]: [rt_dqs_stream_errmsg_test.cc:179]841248 operator(): Failed to call memcpy_s to copy queue list, dest=(nil), dest_max=0, src=(nil), count=0, retCode=-1.
+
+[DEBUG] Macro returned: 118554627
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.647.353 (EE9999):  Failed to call memcpy_s to copy queue list, dest=(nil), dest_max=0, src=(nil), count=187647121162240, retCode=-1.[FUNC:operator()][FILE:rt_dqs_stream_errmsg_test.cc][LINE:179]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] DqsStreamErrMsgTest.StreamWithDqs_MemcpyQueueList (11 ms)
+[ RUN      ] DqsStreamErrMsgTest.StreamWithDqs_CountValidation
+
+[Test 6] GetOutputQueMbufPoolInfo - res->count validation
+Source: stream_with_dqs.cc:249
+Function: GetOutputQueMbufPoolInfo
+Trigger: (res->count == 0U) || (res->count > STARS_DQS_MAX_OUTPUT_QUEUE_NUM)
+841248 841248 [ERR]: [rt_dqs_stream_errmsg_test.cc:207]841248 operator(): res->count 0 is invalid. expected value: (0, 64].
+
+[DEBUG] Macro returned: 117571618
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.658.981 (EE9999):  res->count 0 is invalid. expected value: (0, 64].[FUNC:operator()][FILE:rt_dqs_stream_errmsg_test.cc][LINE:207]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] DqsStreamErrMsgTest.StreamWithDqs_CountValidation (11 ms)
+[ RUN      ] DqsStreamErrMsgTest.StreamWithDqs_MemcpyOutputQueIds
+
+[Test 7] SetCtrlSpaceOutputQueInfo - memcpy_s for output queue ids
+Source: stream_with_dqs.cc:290
+Function: SetCtrlSpaceOutputQueInfo
+Trigger: memcpy_s returns err != EOK
+841248 841248 [ERR]: [rt_dqs_stream_errmsg_test.cc:236]841248 operator(): Failed to call memcpy_s to copy output queue ids, dest=(nil), dest_max=0, src=(nil), count=0, retCode=-1.
+
+[DEBUG] Macro returned: 118554627
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.670.634 (EE9999):  Failed to call memcpy_s to copy output queue ids, dest=(nil), dest_max=0, src=(nil), count=187647121162240, retCode=-1.[FUNC:operator()][FILE:rt_dqs_stream_errmsg_test.cc][LINE:236]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] DqsStreamErrMsgTest.StreamWithDqs_MemcpyOutputQueIds (11 ms)
+[ RUN      ] DqsStreamErrMsgTest.StreamWithDqs_MbufPoolInfo
+
+[Test 8] SetCtrlSpaceOutputQueInfo - mbuf pool info check
+Source: stream_with_dqs.cc:313
+Function: SetCtrlSpaceOutputQueInfo
+Trigger: item == nullptr (mbuf pool info not found)
+841248 841248 [ERR]: [rt_dqs_stream_errmsg_test.cc:264]841248 operator(): The mbuf pool info corresponding to qid 100 does not exist. Check the configuration process.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.682.277 (EE9999):  The mbuf pool info corresponding to qid 100 does not exist. Check the configuration process.[FUNC:operator()][FILE:rt_dqs_stream_errmsg_test.cc][LINE:264]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] DqsStreamErrMsgTest.StreamWithDqs_MbufPoolInfo (11 ms)
+[ RUN      ] DqsStreamErrMsgTest.StreamSqCqManage_SqCqMismatch
+
+[Test 9] StreamSqCqManage::UpdateStreamSqCq - SQ/CQ/logicCqId mismatch
+Source: stream_sqcq_manage.cc:206
+Function: StreamSqCqManage::UpdateStreamSqCq
+Trigger: SQ/CQ/logicCqId mismatch after re-allocation
+841248 841248 [ERR]: [rt_dqs_stream_errmsg_test.cc:299]841248 operator(): The re-applied SQ, CQ, or logical CQ is inconsistent with the original value, stream_id=100, sqId=1, cqId=2, logicCqId=3, tmp_sq_id=10, tmp_cq_id=20, tmpLogicCqId=30.
+
+[DEBUG] Macro returned: 117571600
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.693.907 (EE9999):  The re-applied SQ, CQ, or logical CQ is inconsistent with the original value, stream_id=100, sqId=1, cqId=2, logicCqId=3, tmp_sq_id=10, tmp_cq_id=20, tmpLogicCqId=30.[FUNC:operator()][FILE:rt_dqs_stream_errmsg_test.cc][LINE:299]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] DqsStreamErrMsgTest.StreamSqCqManage_SqCqMismatch (11 ms)
+[ RUN      ] DqsStreamErrMsgTest.StreamSqCqManage_ReAllocMismatch
+
+[Test 10] StreamSqCqManage::ReAllocSqCqId - ReAlloc SQ/CQ mismatch
+Source: stream_sqcq_manage.cc:241
+Function: StreamSqCqManage::ReAllocSqCqId
+Trigger: SQ/CQ mismatch after re-allocation
+841248 841248 [ERR]: [rt_dqs_stream_errmsg_test.cc:330]841248 operator(): The re-applied SQ CQ is inconsistent with the original value, stream_id=100, sqId=1, cqId=2, tmp_sq_id=10, tmp_cq_id=20.
+
+[DEBUG] Macro returned: 117571600
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.705.507 (EE9999):  The re-applied SQ CQ is inconsistent with the original value, stream_id=100, sqId=1, cqId=2, tmp_sq_id=10, tmp_cq_id=20.[FUNC:operator()][FILE:rt_dqs_stream_errmsg_test.cc][LINE:330]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] DqsStreamErrMsgTest.StreamSqCqManage_ReAllocMismatch (11 ms)
+[ RUN      ] DqsStreamErrMsgTest.StreamSqCqManage_AllocSqCqAlready
+
+[Test 11] StreamSqCqManage::Alloc - Alloc SQ/CQ already allocated
+Source: stream_sqcq_manage.cc:308
+Function: StreamSqCqManage::Alloc
+Trigger: streamId already exists in streamIdToSqIdMap_
+841248 841248 [ERR]: [rt_dqs_stream_errmsg_test.cc:358]841248 TestBody: The SQ and CQ have been applied for the current stream and cannot be applied for again, streamId=100, sqId=10, cqId=20.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.717.152 (EE9999):  The SQ and CQ have been applied for the current stream and cannot be applied for again, streamId=100, sqId=10, cqId=20.[FUNC:TestBody][FILE:rt_dqs_stream_errmsg_test.cc][LINE:358]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] DqsStreamErrMsgTest.StreamSqCqManage_AllocSqCqAlready (11 ms)
+[ RUN      ] DqsStreamErrMsgTest.StreamSqCqManage_RemoteSqReuseError
+
+[Test 12] StreamSqCqManage::Alloc - Remote SQ reuse error
+Source: stream_sqcq_manage.cc:329
+Function: StreamSqCqManage::Alloc
+Trigger: Remote SQ already exists in sqIdRefMap_
+841248 841248 [ERR]: [rt_dqs_stream_errmsg_test.cc:376]841248 TestBody: The remote SQ cannot be reused, deviceId=0, sqId=100.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.728.784 (EE9999):  The remote SQ cannot be reused, deviceId=0, sqId=100.[FUNC:TestBody][FILE:rt_dqs_stream_errmsg_test.cc][LINE:376]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] DqsStreamErrMsgTest.StreamSqCqManage_RemoteSqReuseError (11 ms)
+[ RUN      ] DqsStreamErrMsgTest.TschStream_AllocSqCqFailed
+
+[Test 13] TschStream::AllocDsaSqAddr - Alloc sq cq failed
+Source: tsch_stream.cc:38
+Function: TschStream::AllocDsaSqAddr
+Trigger: AllocStreamSqCq returns error
+841248 841248 [ERR]: [rt_dqs_stream_errmsg_test.cc:397]841248 TestBody: Alloc sq cq failed, stream_id=100, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.740.374 (EE9999):  Alloc sq cq failed, stream_id=100, retCode=0.[FUNC:TestBody][FILE:rt_dqs_stream_errmsg_test.cc][LINE:397]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] DqsStreamErrMsgTest.TschStream_AllocSqCqFailed (11 ms)
+[ RUN      ] DqsStreamErrMsgTest.CoprocessorStream_AllocSqCqFailed
+
+[Test 14] CoprocessorStream::Setup - Alloc coprocessor sq cq failed
+Source: coprocessor_stream.cc:37
+Function: CoprocessorStream::Setup
+Trigger: AllocStreamSqCq returns error
+841248 841248 [ERR]: [rt_dqs_stream_errmsg_test.cc:418]841248 TestBody: Alloc coprocessor sq cq failed, stream_id=100, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.751.970 (EE9999):  Alloc coprocessor sq cq failed, stream_id=100, retCode=0.[FUNC:TestBody][FILE:rt_dqs_stream_errmsg_test.cc][LINE:418]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] DqsStreamErrMsgTest.CoprocessorStream_AllocSqCqFailed (11 ms)
+[ RUN      ] DqsStreamErrMsgTest.Summary
+
+========== DQS+Stream Other ErrMsg Test Summary ==========
+覆盖文件:
+stream_with_dqs.cc (8个):
+  1. StreamWithDqs::SetupByFlagAndCheck (line 37) - EE9999
+  2. StreamWithDqs::InvokeCreateDqsCtrlSpace (line 94) - EE9999
+  3. SetCtrlSpaceInputQueInfo (line 204) - EE9999
+  4. SetCtrlSpaceInputQueInfo (line 217) - EE9999
+  5. GetOutputQueMbufPoolInfo (line 237) - EE9999
+  6. GetOutputQueMbufPoolInfo (line 249) - EE9999
+  7. SetCtrlSpaceOutputQueInfo (line 290) - EE9999
+  8. SetCtrlSpaceOutputQueInfo (line 313) - EE9999
+stream_sqcq_manage.cc (4个):
+  9. StreamSqCqManage::UpdateStreamSqCq (line 206) - EE9999
+  10. StreamSqCqManage::ReAllocSqCqId (line 241) - EE9999
+  11. StreamSqCqManage::Alloc (line 308) - EE9999
+  12. StreamSqCqManage::Alloc (line 329) - EE9999
+tsch_stream.cc (1个):
+  13. TschStream::AllocDsaSqAddr (line 38) - EE9999
+coprocessor_stream.cc (1个):
+  14. CoprocessorStream::Setup (line 37) - EE9999
+总计: 14个测试用例, 错误码: EE9999
+==========================================================
+[       OK ] DqsStreamErrMsgTest.Summary (11 ms)
+[----------] 15 tests from DqsStreamErrMsgTest (174 ms total)
+
+[----------] 6 tests from AclgraphOtherErrMsgTest
+[ RUN      ] AclgraphOtherErrMsgTest.CaptureAdaptV100_GetCaptureEvent
+
+[Test 1] GetCaptureEventFromTask - Task nullptr
+Source: capture_adapt_v100.cc:49
+Function: GetCaptureEventFromTask
+Trigger: task == nullptr
+841248 841248 [ERR]: [rt_aclgraph_other_errmsg_test.cc:62]841248 operator(): GetCaptureEventFromTask failed, task is nullptr.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.775.178 (EE9999):  GetCaptureEventFromTask failed, task is nullptr.[FUNC:operator()][FILE:rt_aclgraph_other_errmsg_test.cc][LINE:62]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] AclgraphOtherErrMsgTest.CaptureAdaptV100_GetCaptureEvent (11 ms)
+[ RUN      ] AclgraphOtherErrMsgTest.CaptureAdaptV100_ResetCaptureEvents
+
+[Test 2] ResetCaptureEventsProc - Event list empty
+Source: capture_adapt_v100.cc:66
+Function: ResetCaptureEventsProc
+Trigger: event list is empty
+841248 841248 [ERR]: [rt_aclgraph_other_errmsg_test.cc:90]841248 operator(): ResetCaptureEventsProc failed, event list is empty.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.786.798 (EE9999):  ResetCaptureEventsProc failed, event list is empty.[FUNC:operator()][FILE:rt_aclgraph_other_errmsg_test.cc][LINE:90]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] AclgraphOtherErrMsgTest.CaptureAdaptV100_ResetCaptureEvents (11 ms)
+[ RUN      ] AclgraphOtherErrMsgTest.EventCapture_CaptureEventProcess
+
+[Test 3] CaptureEventProcess - Event nullptr
+Source: event_capture.cc:35
+Function: CaptureEventProcess
+Trigger: event == nullptr
+841248 841248 [ERR]: [rt_aclgraph_other_errmsg_test.cc:124]841248 operator(): CaptureEventProcess failed, event is nullptr.
+
+[DEBUG] Macro returned: 117768193
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.798.437 (EE9999):  CaptureEventProcess failed, event is nullptr.[FUNC:operator()][FILE:rt_aclgraph_other_errmsg_test.cc][LINE:124]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] AclgraphOtherErrMsgTest.EventCapture_CaptureEventProcess (11 ms)
+[ RUN      ] AclgraphOtherErrMsgTest.CaptureModelUtils_ModelNullPointer
+
+[Test 4] CheckCaptureModelForUpdate - Model NULL Pointer
+Source: capture_model_utils.cc:161
+Function: CheckCaptureModelForUpdate
+Trigger: stm->Model_() returns nullptr
+841248 841248 [ERR]: [rt_aclgraph_other_errmsg_test.cc:155]841248 operator(): operator() failed because nullptr cannot be a NULL pointer. ErrorCode=EE1004.
+
+[DEBUG] Macro returned: 117702657
+
+========== ErrMsg Output ==========
+[PID: 841248] 2026-04-29-15:35:26.810.034 Invalid_Argument_Null_Pointer(EE1004): operator() failed because nullptr cannot be a NULL pointer.
+        Solution: Try again with a correct pointer argument.
+
+===================================
+
+[       OK ] AclgraphOtherErrMsgTest.CaptureModelUtils_ModelNullPointer (11 ms)
+[ RUN      ] AclgraphOtherErrMsgTest.CaptureModelUtils_ModelUpdateConditionNotMet
+
+[Test 5] CheckCaptureModelForUpdate - Model Update Condition Not Met
+Source: capture_model_utils.cc:170-173
+Function: CheckCaptureModelForUpdate
+Trigger: captureModel->CanUpdate() returns false
+841248 841248 [ERR]: [rt_aclgraph_other_errmsg_test.cc:181]841248 TestBody: The ACL Graph model 123 bound to the current stream 456 does not meet the update condition. All ACL Graph models in the running or capture state cannot be updated, capture_model_status=2.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.821.641 (EE9999):  The ACL Graph model 123 bound to the current stream 456 does not meet the update condition. All ACL Graph models in the running or capture state cannot be updated, capture_model_status=2.[FUNC:TestBody][FILE:rt_aclgraph_other_errmsg_test.cc][LINE:181]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] AclgraphOtherErrMsgTest.CaptureModelUtils_ModelUpdateConditionNotMet (11 ms)
+[ RUN      ] AclgraphOtherErrMsgTest.Summary
+
+========== Aclgraph Other ErrMsg Test Summary ==========
+覆盖的文件和修改点：
+capture_adapt_v100.cc (2个):
+  1. GetCaptureEventFromTask (line 49) - EE9999
+  2. ResetCaptureEventsProc (line 66) - EE9999
+event_capture.cc (1个):
+  3. CaptureEventProcess (line 35) - EE9999
+capture_model_utils.cc (2个):
+  4. CheckCaptureModelForUpdate_ModelNull (line 161)
+  5. CheckCaptureModelForUpdate_UpdateCondition (line 170-173) - EE9999
+总计: 5个修改点
+==========================================================
+[       OK ] AclgraphOtherErrMsgTest.Summary (11 ms)
+[----------] 6 tests from AclgraphOtherErrMsgTest (69 ms total)
+
+[----------] 4 tests from KernelOtherErrMsgTest
+[ RUN      ] KernelOtherErrMsgTest.KernelTable_ArrayInsert_MemmoveFailure
+[SetUp] ErrorManager Init ret=0
+
+[Test 1] KernelTable::ArrayInsert - Memmove Failure
+Source: kernel.cc:137-139
+Function: KernelTable::ArrayInsert
+Trigger: memmove_s returns non-EOK
+841248 841248 [ERR]: [rt_kernel_other_errmsg_test.cc:76]841248 operator(): Failed to call memmove_s to move kernel array, dest=(nil), destsz=256, src=(nil), count=256, retCode=22.
+
+[DEBUG] Macro returned: 118554627
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.844.950 (EE9999):  Failed to call memmove_s to move kernel array, dest=(nil), destsz=256, src=(nil), count=256, retCode=22.[FUNC:operator()][FILE:rt_kernel_other_errmsg_test.cc][LINE:76]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] KernelOtherErrMsgTest.KernelTable_ArrayInsert_MemmoveFailure (11 ms)
+[ RUN      ] KernelOtherErrMsgTest.KernelTable_RemoveAll_MemmoveFailure
+[SetUp] ErrorManager Init ret=0
+
+[Test 2] KernelTable::RemoveAll - Memmove Failure
+Source: kernel.cc:239-241
+Function: KernelTable::RemoveAll
+Trigger: memmove_s returns non-EOK in RemoveAll
+841248 841248 [ERR]: [rt_kernel_other_errmsg_test.cc:112]841248 operator(): Failed to call memmove_s to move kernel array, dest=(nil), destsz=128, src=(nil), count=128, retCode=34.
+
+[DEBUG] Macro returned: 118554627
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.856.670 (EE9999):  Failed to call memmove_s to move kernel array, dest=(nil), destsz=128, src=(nil), count=128, retCode=34.[FUNC:operator()][FILE:rt_kernel_other_errmsg_test.cc][LINE:112]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] KernelOtherErrMsgTest.KernelTable_RemoveAll_MemmoveFailure (11 ms)
+[ RUN      ] KernelOtherErrMsgTest.PcieArgManage_H2DArgCopy_MemcpyFailure
+[SetUp] ErrorManager Init ret=0
+
+[Test 3] PcieArgManage::H2DArgCopy - Memcpy Failure
+Source: arg_manage_pcie.cc:82-84
+Function: PcieArgManage::H2DArgCopy
+Trigger: memcpy_s returns non-EOK
+841248 841248 [ERR]: [rt_kernel_other_errmsg_test.cc:151]841248 operator(): Failed to call memcpy_s to copy args, dest=(nil), dest_max=1024, src=(nil), count=1024, retCode=22.
+
+[DEBUG] Macro returned: 117571587
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.868.404 (EE9999):  Failed to call memcpy_s to copy args, dest=(nil), dest_max=1024, src=(nil), count=1024, retCode=22.[FUNC:operator()][FILE:rt_kernel_other_errmsg_test.cc][LINE:151]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] KernelOtherErrMsgTest.PcieArgManage_H2DArgCopy_MemcpyFailure (11 ms)
+[ RUN      ] KernelOtherErrMsgTest.Summary
+[SetUp] ErrorManager Init ret=0
+
+========== Kernel Other ErrMsg Test Summary ==========
+覆盖的文件和修改点：
+kernel.cc (2个):
+  1. KernelTable::ArrayInsert (line 137-139) - EE9999
+  2. KernelTable::RemoveAll (line 239-241) - EE9999
+arg_manage_pcie.cc (1个):
+  3. PcieArgManage::H2DArgCopy (line 82-84) - ERR_MODULE_SYSTEM
+总计: 3个修改点
+==========================================================
+[       OK ] KernelOtherErrMsgTest.Summary (11 ms)
+[----------] 4 tests from KernelOtherErrMsgTest (46 ms total)
+
+[----------] 11 tests from BarrierLaunchErrMsgTest
+[ RUN      ] BarrierLaunchErrMsgTest.BarrierTaskLaunch_InitFailed
+[SetUp] ErrorManager Init ret=0
+
+[Test 1] BarrierTaskLaunch - Barrier Task Init Failed
+Source: cmo_barrier_common.cc:38
+Function: BarrierTaskLaunch
+Trigger: BarrierTaskInit returns error
+841248 841248 [ERR]: [rt_barrier_launch_errmsg_test.cc:75]841248 operator(): Failed to init barrier task, stream_id=100, task_id=1, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.891.686 (EE9999):  Failed to init barrier task, stream_id=100, task_id=1, retCode=0x7110001.[FUNC:operator()][FILE:rt_barrier_launch_errmsg_test.cc][LINE:75]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] BarrierLaunchErrMsgTest.BarrierTaskLaunch_InitFailed (11 ms)
+[ RUN      ] BarrierLaunchErrMsgTest.BarrierTaskLaunch_SubmitFailed
+[SetUp] ErrorManager Init ret=0
+
+[Test 2] BarrierTaskLaunch - Barrier Task Submit Failed
+Source: cmo_barrier_common.cc:43
+Function: BarrierTaskLaunch
+Trigger: SubmitTask returns error
+841248 841248 [ERR]: [rt_barrier_launch_errmsg_test.cc:110]841248 operator(): Failed to submit barrier task, stream_id=200, task_id=2, retCode=0x7110001
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.903.372 (EE9999):  Failed to submit barrier task, stream_id=200, task_id=2, retCode=0x7110001[FUNC:operator()][FILE:rt_barrier_launch_errmsg_test.cc][LINE:110]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] BarrierLaunchErrMsgTest.BarrierTaskLaunch_SubmitFailed (11 ms)
+[ RUN      ] BarrierLaunchErrMsgTest.CmoTaskLaunch_InitFailed
+[SetUp] ErrorManager Init ret=0
+
+[Test 3] CmoTaskLaunch - CMO Task Init Failed
+Source: cmo_barrier_stars.cc:38
+Function: CmoTaskLaunch
+Trigger: CmoTaskInit returns error
+841248 841248 [ERR]: [rt_barrier_launch_errmsg_test.cc:151]841248 operator(): Init CMO task failed, stream_id=300, task_id=3, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.915.070 (EE9999):  Init CMO task failed, stream_id=300, task_id=3, retCode=0x7110001.[FUNC:operator()][FILE:rt_barrier_launch_errmsg_test.cc][LINE:151]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] BarrierLaunchErrMsgTest.CmoTaskLaunch_InitFailed (11 ms)
+[ RUN      ] BarrierLaunchErrMsgTest.CmoTaskLaunch_SubmitFailed
+[SetUp] ErrorManager Init ret=0
+
+[Test 4] CmoTaskLaunch - CMO Task Submit Failed
+Source: cmo_barrier_stars.cc:43
+Function: CmoTaskLaunch
+Trigger: SubmitTask returns error
+841248 841248 [ERR]: [rt_barrier_launch_errmsg_test.cc:186]841248 operator(): Submit CMO task failed, stream_id=400, task_id=4, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.926.777 (EE9999):  Submit CMO task failed, stream_id=400, task_id=4, retCode=0x7110001.[FUNC:operator()][FILE:rt_barrier_launch_errmsg_test.cc][LINE:186]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] BarrierLaunchErrMsgTest.CmoTaskLaunch_SubmitFailed (11 ms)
+[ RUN      ] BarrierLaunchErrMsgTest.CondStreamActive_MallocDevValueFailed
+[SetUp] ErrorManager Init ret=0
+
+[Test 5] CondStreamActive - Malloc Dev Value Failed
+Source: cond_stars.cc:136
+Function: CondStreamActive
+Trigger: MallocDevValue returns error
+841248 841248 [ERR]: [rt_barrier_launch_errmsg_test.cc:221]841248 operator(): Active task malloc device value failed, retCode=0x711000e.
+
+[DEBUG] Macro returned: 118554638
+
+========== ErrMsg Output ==========
+
+===================================
+
+[NOTE] ERROR_GOTO does not generate ErrMsg, only ERROR_GOTO_MSG_INNER does.
+[       OK ] BarrierLaunchErrMsgTest.CondStreamActive_MallocDevValueFailed (11 ms)
+[ RUN      ] BarrierLaunchErrMsgTest.CondStreamActive_StreamActiveTaskInitFailed
+[SetUp] ErrorManager Init ret=0
+
+[Test 6] CondStreamActive - StreamActiveTaskInit Failed
+Source: cond_stars.cc:148
+Function: CondStreamActive
+Trigger: StreamActiveTaskInit returns error
+841248 841248 [ERR]: [rt_barrier_launch_errmsg_test.cc:254]841248 operator(): Stream activation task init failed, stream_id=500, task_id=5, retCode=0x7110001
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.950.124 (EE9999):  Stream activation task init failed, stream_id=500, task_id=5, retCode=0x7110001[FUNC:operator()][FILE:rt_barrier_launch_errmsg_test.cc][LINE:254]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] BarrierLaunchErrMsgTest.CondStreamActive_StreamActiveTaskInitFailed (11 ms)
+[ RUN      ] BarrierLaunchErrMsgTest.CondStreamActive_SubmitTaskFailed
+[SetUp] ErrorManager Init ret=0
+
+[Test 7] CondStreamActive - Submit Task Failed
+Source: cond_stars.cc:153
+Function: CondStreamActive
+Trigger: SubmitTask returns error
+841248 841248 [ERR]: [rt_barrier_launch_errmsg_test.cc:288]841248 operator(): Submit task failed, stream_id=600, task_id=6, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.961.816 (EE9999):  Submit task failed, stream_id=600, task_id=6, retCode=0x7110001.[FUNC:operator()][FILE:rt_barrier_launch_errmsg_test.cc][LINE:288]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] BarrierLaunchErrMsgTest.CondStreamActive_SubmitTaskFailed (11 ms)
+[ RUN      ] BarrierLaunchErrMsgTest.LaunchMultipleTaskInfo_DavinciMultipleTaskInitFailed
+[SetUp] ErrorManager Init ret=0
+
+[Test 8] LaunchMultipleTaskInfo - DavinciMultipleTaskInit Failed
+Source: dvpp_stars.cc:114
+Function: LaunchMultipleTaskInfo
+Trigger: DavinciMultipleTaskInit returns error
+841248 841248 [ERR]: [rt_barrier_launch_errmsg_test.cc:325]841248 operator(): Multiple task init failed, stream_id=700, retCode=7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.973.519 (EE9999):  Multiple task init failed, stream_id=700, retCode=7110001.[FUNC:operator()][FILE:rt_barrier_launch_errmsg_test.cc][LINE:325]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] BarrierLaunchErrMsgTest.LaunchMultipleTaskInfo_DavinciMultipleTaskInitFailed (11 ms)
+[ RUN      ] BarrierLaunchErrMsgTest.CondLabelSwitchByIndex_TaskInitFailed
+[SetUp] ErrorManager Init ret=0
+
+[Test 9] CondLabelSwitchByIndex - Task Init Failed
+Source: label_stars.cc:37
+Function: CondLabelSwitchByIndex
+Trigger: StreamLabelSwitchByIndexTaskInit returns error
+841248 841248 [ERR]: [rt_barrier_launch_errmsg_test.cc:363]841248 operator(): Failed to init stream_label_switch_by_index task, stream_id=800, task_id=7, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.985.219 (EE9999):  Failed to init stream_label_switch_by_index task, stream_id=800, task_id=7, retCode=0x7110001.[FUNC:operator()][FILE:rt_barrier_launch_errmsg_test.cc][LINE:363]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] BarrierLaunchErrMsgTest.CondLabelSwitchByIndex_TaskInitFailed (11 ms)
+[ RUN      ] BarrierLaunchErrMsgTest.CondLabelSwitchByIndex_TaskSubmitFailed
+[SetUp] ErrorManager Init ret=0
+
+[Test 10] CondLabelSwitchByIndex - Task Submit Failed
+Source: label_stars.cc:41
+Function: CondLabelSwitchByIndex
+Trigger: SubmitTask returns error
+841248 841248 [ERR]: [rt_barrier_launch_errmsg_test.cc:395]841248 operator(): Failed to submit stream_label_switch_by_index task, retCode=0x7110001.
+
+[DEBUG] Macro returned: 118554625
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841248] 2026-04-29-15:35:26.996.880 (EE9999):  Failed to submit stream_label_switch_by_index task, retCode=0x7110001.[FUNC:operator()][FILE:rt_barrier_launch_errmsg_test.cc][LINE:395]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] BarrierLaunchErrMsgTest.CondLabelSwitchByIndex_TaskSubmitFailed (11 ms)
+[ RUN      ] BarrierLaunchErrMsgTest.Summary
+[SetUp] ErrorManager Init ret=0
+
+========== Barrier Launch ErrMsg Test Summary ==========
+覆盖的文件和修改点：
+cmo_barrier_common.cc (2个):
+  1. BarrierTaskLaunch (line 38) - EE9999
+  2. BarrierTaskLaunch (line 43) - EE9999
+cmo_barrier_stars.cc (2个):
+  3. CmoTaskLaunch (line 38) - EE9999
+  4. CmoTaskLaunch (line 43) - EE9999
+cond_stars.cc (3个):
+  5. CondStreamActive (line 136) - ERROR_GOTO (反向修改，不生成ErrMsg)
+  6. CondStreamActive (line 148) - EE9999
+  7. CondStreamActive (line 153) - EE9999
+dvpp_stars.cc (1个):
+  8. LaunchMultipleTaskInfo (line 114) - EE9999
+label_stars.cc (2个):
+  9. CondLabelSwitchByIndex (line 37) - EE9999
+  10. CondLabelSwitchByIndex (line 41) - EE9999
+==========================================================
+[       OK ] BarrierLaunchErrMsgTest.Summary (11 ms)
+[----------] 11 tests from BarrierLaunchErrMsgTest (128 ms total)
+
+[----------] Global test environment tear-down
+[==========] 191 tests from 10 test suites ran. (2229 ms total)
+[  PASSED  ] 191 tests.
