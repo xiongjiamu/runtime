@@ -94,7 +94,7 @@ rtError_t DevInfoManage::GetDevInfo(const char_t *socName, rtSocInfo_t &info)
 
 bool DevInfoManage::RegPlatformSoNameInfo(rtChipType_t chip, const std::string &soName)
 {
-    if (isDestroy || (chip < CHIP_BEGIN)) {
+    if (isDestroy) {
         return false;
     }
     const WriteProtect lk(&soLock);
@@ -105,7 +105,7 @@ bool DevInfoManage::RegPlatformSoNameInfo(rtChipType_t chip, const std::string &
 
 rtError_t DevInfoManage::GetPlatformSoName(rtChipType_t chip, std::string &soName)
 {
-    if (isDestroy || (chip < CHIP_BEGIN)) {
+    if (isDestroy) {
         return RT_ERROR_INVALID_VALUE;
     }
     const ReadProtect lk(&soLock);
