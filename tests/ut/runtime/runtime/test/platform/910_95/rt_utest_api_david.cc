@@ -5070,6 +5070,7 @@ TEST_F(ApiDavidTest, test_model_auto_split_aicpu)
 
     MOCKER(ModelExecuteTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(driver, &Driver::GetSqTail).stubs().will(returnValue(1));
+    MOCKER(ModelLoadCompleteByStream).stubs().will(returnValue(RT_ERROR_NONE));
 
     rtModel_t model;
     error = rtModelCreate(&model, 0);
