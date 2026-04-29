@@ -71,5 +71,38 @@ bool IsOfflineNotSupportMemType(const rtMemType_t &type)
     UNUSED(type);
     return false;
 }
+
+rtError_t NpuDriver::CreateAsyncDmaWqeBatch(uint32_t devId, const AsyncDmaWqeInputInfoBatch &input, AsyncDmaWqeOutputInfo *output)
+{
+    UNUSED(devId);
+    UNUSED(input);
+    UNUSED(output);
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t NpuDriver::DestroyAsyncDmaWqeBatch(uint32_t devId, struct AsyncDmaWqeDestroyInfoBatch *destroyPara)
+{
+    UNUSED(devId);
+    UNUSED(destroyPara);
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t NpuDriver::CreateAsyncDmaWqe2D(uint32_t devId, const AsyncDmaWqeInputInfo2D &input, AsyncDmaWqeOutputInfo *output) {
+    UNUSED(devId);
+    UNUSED(input);
+    UNUSED(output);
+    
+    return RT_ERROR_NONE;
+}
+
+rtError_t NpuDriver::DestroyAsyncDmaWqe2D(uint32_t devId, struct AsyncDmaWqeDestroyInfo2D *destroyPara)
+{
+    UNUSED(devId);
+    UNUSED(destroyPara);
+
+    return RT_ERROR_NONE;
+}
 }  // namespace runtime
 }  // namespace cce
