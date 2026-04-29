@@ -5107,10 +5107,6 @@ rtError_t ApiErrorDecorator::GetStackBuffer(const rtBinHandle binHandle, uint32_
 
 rtError_t ApiErrorDecorator::BinaryGetGlobal(const rtBinHandle binHandle, const char *name, void **dptr, size_t *size)
 {
-    NULL_PTR_RETURN_MSG(binHandle, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG(name, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_ERROR_MSG_INNER((dptr == nullptr) && (size == nullptr), RT_ERROR_INVALID_VALUE,
-                                "dptr and size cannot both be null");
     return impl_->BinaryGetGlobal(binHandle, name, dptr, size);
 }
 
