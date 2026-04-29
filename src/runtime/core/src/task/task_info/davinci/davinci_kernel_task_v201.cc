@@ -35,13 +35,13 @@ void UpdateDavidAICoreSqeForDavinciTask(RtDavidStarsAicAivKernelSqe * const sqe)
     return;
 }
 
-void UpdateDavidAICpuKernelSqeForDavinciTask(RtDavidStarsAicpuKernelSqe * const sqe)
+void UpdateDavidAICpuControlSqeForDavinciTask(RtDavidStarsAicpuControlSqe * const sqe)
 {
  	sqe->topicType = TOPIC_TYPE_DEVICE_AICPU_SRC_PID;
  	return;
 }
 
-void UpdateDavidAICpuControlSqeForDavinciTask(RtDavidStarsAicpuControlSqe * const sqe)
+void UpdateDavidAICpuKernelSqeForDavinciTask(RtDavidStarsAicpuKernelSqe * const sqe)
 {
  	sqe->topicType = TOPIC_TYPE_DEVICE_AICPU_SRC_PID;
  	return;
