@@ -6880,12 +6880,17 @@ rtError_t ApiImpl::GetBinBuffer(const rtBinHandle binHandle, const rtBinBufferTy
 rtError_t ApiImpl::BinaryGetGlobal(const rtBinHandle binHandle, const char *name, void **dptr, size_t *size)
 {
     RT_LOG(RT_LOG_INFO, "Start to BinaryGetGlobal, name=%s", name);
+    Context *curCtx = Runtime::Instance()->CurrentContext();
+    Device *dev = curCtx->Device_();
+    
+    if (IS_SUPPORT_CHIP_FEATURE(dev->GetChipType(), RtOptionalFeatureType::RT_FEATURE_XPU)) {
+        RT_LOG(RT_LOG_WARNING, "XPU not support BinaryGetGlobal");
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
     Program *prog = RtPtrToPtr<Program *>(binHandle);
     rtError_t ret = prog->Load2Device();
     ERROR_RETURN(ret, "load program to device failed, retCode=%#x", ret);
 
-    Context *curCtx =  Runtime::Instance()->CurrentContext();
-    Device *dev = curCtx->Device_();
 
     uint64_t offset = 0;
     uint64_t symbolSize = 0;
