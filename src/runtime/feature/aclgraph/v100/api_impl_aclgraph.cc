@@ -9,7 +9,7 @@
  */
 #include "internal_error_define.hpp"
 #include "api_impl.hpp"
-#include "../context_aclgraph.hpp"
+#include "context_aclgraph.hpp"
 #include "context.hpp"
 #include "stream.hpp"
 
@@ -37,7 +37,7 @@ rtError_t ApiImpl::StreamBeginCapture(Stream * const stm, const rtStreamCaptureM
     COND_RETURN_ERROR_MSG_INNER((stm == curCtx->DefaultStream_()), RT_ERROR_FEATURE_NOT_SUPPORT,
         "the default stream cannot be captured.");
 
-    return curCtx->StreamBeginCapture(stm, mode);
+    return GetContextAclgraph(curCtx).StreamBeginCapture(stm, mode);
 }
 
 rtError_t ApiImpl::StreamEndCapture(Stream * const stm, Model ** const captureMdl)
@@ -51,7 +51,7 @@ rtError_t ApiImpl::StreamEndCapture(Stream * const stm, Model ** const captureMd
     COND_RETURN_ERROR_MSG_INNER((stm == curCtx->DefaultStream_()), RT_ERROR_FEATURE_NOT_SUPPORT,
         "the default stream cannot be captured.");
 
-    return curCtx->StreamEndCapture(stm, captureMdl);
+    return GetContextAclgraph(curCtx).StreamEndCapture(stm, captureMdl);
 }
 
 rtError_t ApiImpl::StreamBeginTaskUpdate(Stream * const stm, TaskGroup * handle)
@@ -148,7 +148,7 @@ rtError_t ApiImpl::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    return curCtx->ThreadExchangeCaptureMode(mode);
+    return GetContextAclgraph(curCtx).ThreadExchangeCaptureMode(mode);
 }
 
 rtError_t ApiImpl::StreamBeginTaskGrp(Stream * const stm)
