@@ -343,7 +343,7 @@ namespace tsd {
         fileBuffer << curFile.rdbuf();
         std::string fileBinaryValue = fileBuffer.str();
         std::string hashHex = sha256::ComputeHexString(
-            reinterpret_cast<const uint8_t *>(fileBinaryValue.c_str()), fileBinaryValue.size());
+            PtrToPtr<const char, const uint8_t>(fileBinaryValue.c_str()), fileBinaryValue.size());
         curFile.close();
         return hashHex;
     }

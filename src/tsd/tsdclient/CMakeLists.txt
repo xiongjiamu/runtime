@@ -28,6 +28,14 @@ set(tdt_common_files
     ${BASE_DIR}/common/src/version_verify.cpp
 )
 
+# SHA256 ARM加速路径需要 -march=armv8-a+crypto，仅对该文件生效，避免影响其他代码
+if(CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
+    set_source_files_properties(
+        ${BASE_DIR}/pub_facility/util_func/tsd_sha256.cpp
+        PROPERTIES COMPILE_FLAGS "-march=armv8-a+crypto"
+    )
+endif()
+
 protobuf_generate(tsd_host_proto PROTO_SRCS PROTO_HDRS ${PROTO_LIST} TARGET)
     
 if(${TARGET_SYSTEM_NAME} STREQUAL "Windows")
@@ -160,7 +168,6 @@ target_include_directories(tsdclient PRIVATE
 
 target_compile_options(tsdclient PRIVATE
     -O2
-    $<$<STREQUAL:${CMAKE_SYSTEM_PROCESSOR},aarch64>:-march=armv8-a+crypto>
     -fno-common
     -fvisibility-inlines-hidden
     -fstack-protector-strong

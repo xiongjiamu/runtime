@@ -40,10 +40,18 @@ set(TSD_COMMON_SRC_FILE
 )
 
 # SHA256实现为性能关键路径，即使Debug构建也需要-O2优化
-set_source_files_properties(
-    ${TSD_SRC_PATH}/pub_facility/util_func/tsd_sha256.cpp
-    PROPERTIES COMPILE_FLAGS "-O2"
-)
+# ARM加速路径需要 -march=armv8-a+crypto，仅对该文件生效，避免影响其他代码
+if(CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
+    set_source_files_properties(
+        ${TSD_SRC_PATH}/pub_facility/util_func/tsd_sha256.cpp
+        PROPERTIES COMPILE_FLAGS "-O2 -march=armv8-a+crypto"
+    )
+else()
+    set_source_files_properties(
+        ${TSD_SRC_PATH}/pub_facility/util_func/tsd_sha256.cpp
+        PROPERTIES COMPILE_FLAGS "-O2"
+    )
+endif()
 
 set(TSD_UT_TEST_SRC_FILE
     test/tsdclient_utest.cpp
@@ -129,9 +137,7 @@ target_compile_definitions(tsd_client_utest PRIVATE
     tsd_UT
     google=ascend_private
 )
-target_compile_options(tsd_client_utest PRIVATE
-    $<$<STREQUAL:${CMAKE_SYSTEM_PROCESSOR},aarch64>:-march=armv8-a+crypto>
-)
+
 target_link_libraries(tsd_client_utest PRIVATE
     $<BUILD_INTERFACE:intf_tsd_llt_pub>
     $<BUILD_INTERFACE:slog_headers>
