@@ -46,6 +46,7 @@ public:
     size_t GetHostMoveWriteOffset() const { return hostMoveWriteOffset_.load(); }
     bool IsSupportHostMove() const { return isSupportHostMove_; }
     void SetSupportHostMove(bool support) { isSupportHostMove_ = support; }
+    int32_t InitHostMoveBuffer();
 #ifdef __PROF_LLT
     void Reset(void);
 #endif
@@ -55,7 +56,6 @@ protected:
 
 private:
     int32_t RegisterDrvChannel(uint32_t devId, uint32_t channelId);
-    int32_t InitHostMoveBuffer();
     void UninitHostMoveBuffer();
     int32_t WriteToHostMoveBuffer(const MsprofAdditionalInfo *data, size_t dataSize);
 
