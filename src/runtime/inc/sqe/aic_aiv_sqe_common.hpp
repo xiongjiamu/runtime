@@ -21,7 +21,7 @@ inline uint16_t GetSchemMode(const Kernel * const kernel, uint8_t schemMode)
 {
     if (schemMode  == RT_SCHEM_MODE_END) {
         if (kernel  != nullptr) {
-            return static_cast<uint16_t>(kernel->GetSchedMode());
+            return  static_cast<uint16_t>(kernel->GetSchedMode());
         } else {
             return static_cast<uint16_t>(RT_SCHEM_MODE_NORMAL);
         }
