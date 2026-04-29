@@ -52,9 +52,10 @@ public:
     {
         return &profCfg_;
     }
-    
+
+    RuntimeProfApiContext *PushProfApiContext() const;
+    bool PopProfApiContext(RuntimeProfApiContext &profContext) const;
     RuntimeProfApiData &GetProfApiData() const;
-    void SetProfApiData(const RuntimeProfApiData profiler) const;
     TaskTrackInfo& GetProfTaskTrackData(void) const;
     void ReportProfApi(const uint32_t devId, RuntimeProfApiData &profApiData) const;
     void ReportTaskTrack(TaskInfo * const taskInfo, const uint32_t devId) const;

@@ -15,6 +15,14 @@
 
 namespace cce {
 namespace runtime {
+namespace {
+RuntimeProfTlsStack &GetRuntimeProfTlsStack()
+{
+    static thread_local RuntimeProfTlsStack tlsStack{};
+    return tlsStack;
+}
+}
+
 ProfilingAgent &ProfilingAgent::Instance()
 {
     static ProfilingAgent insAgent;
@@ -371,14 +379,64 @@ void ProfilingAgent::ReportProfApi(const uint32_t devId, RuntimeProfApiData &pro
 
 RuntimeProfApiData &ProfilerGetProfApiData(void)
 {
-    static thread_local RuntimeProfApiData profApiData{};
-    return profApiData;
+    return ProfilerGetTopProfApiContext()->apiData;
 }
 
 TaskTrackInfo &ProfilerGetProfTaskTrackData(void)
 {
-    static thread_local TaskTrackInfo taskInfo{};
-    return taskInfo;
+    return ProfilerGetTopProfApiContext()->taskTrackInfo;
+}
+
+RuntimeProfApiContext *ProfilerPushProfApiContext(void)
+{
+    RuntimeProfTlsStack &tlsStack = GetRuntimeProfTlsStack();
+    if (tlsStack.inlineDepth < tlsStack.inlineStack.size()) {
+        RuntimeProfApiContext &profContext = tlsStack.inlineStack[tlsStack.inlineDepth++];
+        profContext = RuntimeProfApiContext{};
+        return &profContext;
+    }
+
+    try {
+        tlsStack.overflowStack.emplace_back();
+    } catch (...) {
+        RT_LOG(RT_LOG_ERROR, "Push profiling api context failed, inlineDepth=%u, overflowDepth=%zu.",
+            tlsStack.inlineDepth, tlsStack.overflowStack.size());
+        return nullptr;
+    }
+
+    return &tlsStack.overflowStack.back();
+}
+
+bool ProfilerPopProfApiContext(RuntimeProfApiContext &profContext)
+{
+    RuntimeProfTlsStack &tlsStack = GetRuntimeProfTlsStack();
+    if (!tlsStack.overflowStack.empty()) {
+        profContext = tlsStack.overflowStack.back();
+        tlsStack.overflowStack.pop_back();
+        return true;
+    }
+
+    if (tlsStack.inlineDepth == 0U) {
+        return false;
+    }
+
+    profContext = tlsStack.inlineStack[tlsStack.inlineDepth - 1U];
+    tlsStack.inlineDepth--;
+    return true;
+}
+
+RuntimeProfApiContext *ProfilerGetTopProfApiContext(void)
+{
+    RuntimeProfTlsStack &tlsStack = GetRuntimeProfTlsStack();
+    if (!tlsStack.overflowStack.empty()) {
+        return &tlsStack.overflowStack.back();
+    }
+
+    if (tlsStack.inlineDepth != 0U) {
+        return &tlsStack.inlineStack[tlsStack.inlineDepth - 1U];
+    }
+
+    return &tlsStack.fallbackContext;
 }
 }
 }

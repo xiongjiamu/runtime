@@ -9,6 +9,8 @@
  */
 #ifndef __CCE_RUNTIME_PROFILER_STRUCT_HPP__
 #define __CCE_RUNTIME_PROFILER_STRUCT_HPP__
+#include <array>
+#include <vector>
 #include "base.hpp"
 #include "profiler_struct.hpp"
 #include "toolchain/prof_api.h"
@@ -313,6 +315,20 @@ struct RuntimeProfTrackData {
 struct TaskTrackInfo {
     RuntimeProfTrackData trackBuff[RUNTIME_TASK_TRACK_BUFF_NUM];
     uint32_t taskNum = 0U;
+};
+
+constexpr uint32_t RUNTIME_API_PROF_INLINE_DEPTH = 8U;
+
+struct RuntimeProfApiContext {
+    RuntimeProfApiData apiData{};
+    TaskTrackInfo taskTrackInfo{};
+};
+
+struct RuntimeProfTlsStack {
+    std::array<RuntimeProfApiContext, RUNTIME_API_PROF_INLINE_DEPTH> inlineStack{};
+    uint32_t inlineDepth = 0U;
+    std::vector<RuntimeProfApiContext> overflowStack{};
+    RuntimeProfApiContext fallbackContext{};
 };
 
 typedef enum tagTsTaskState {

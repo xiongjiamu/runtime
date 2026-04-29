@@ -109,16 +109,19 @@ bool Profiler::IsEnabled(const uint32_t devId) const
     return (profCfg_.isRtsProfEn != 0U);
 }
 
+RuntimeProfApiContext *Profiler::PushProfApiContext() const
+{
+    return ProfilerPushProfApiContext();
+}
+
+bool Profiler::PopProfApiContext(RuntimeProfApiContext &profContext) const
+{
+    return ProfilerPopProfApiContext(profContext);
+}
+
 RuntimeProfApiData &Profiler::GetProfApiData() const
 {
     return ProfilerGetProfApiData();
-}
-
-void Profiler::SetProfApiData(const RuntimeProfApiData profiler) const
-{
-    RuntimeProfApiData &srcProfilerData = ProfilerGetProfApiData();
-    srcProfilerData = profiler;
-    return;
 }
 
 TaskTrackInfo &Profiler::GetProfTaskTrackData(void) const
@@ -128,9 +131,6 @@ TaskTrackInfo &Profiler::GetProfTaskTrackData(void) const
 
 void Profiler::ReportProfApi(const uint32_t devId, RuntimeProfApiData &profApiData) const
 {
-    if (!GetApiProfEnable()) {
-        return;
-    }
     ProfilingAgent::Instance().ReportProfApi(devId, profApiData);
 }
 
