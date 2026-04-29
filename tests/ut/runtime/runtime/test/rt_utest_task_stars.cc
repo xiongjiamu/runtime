@@ -1655,6 +1655,7 @@ TEST_F(StarsTaskTest, PushBackErrInfoForFftsPlusTask)
     uint32_t len = 10;
     MOCKER(memcpy_s).stubs().will(returnValue(1));
     PushBackErrInfoForFftsPlusTask(&taskInfo, errInfo, len);
+    delete errInfo;
 }
 
 TEST_F(StarsTaskTest, PushBackErrInfo)

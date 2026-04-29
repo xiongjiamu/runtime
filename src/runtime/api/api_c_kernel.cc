@@ -342,7 +342,7 @@ rtError_t rtsKernelArgsParaUpdate(rtArgsHandle argsHandle, rtParaHandle paraHand
     ParaDetail *pHandle = RtPtrToPtr<ParaDetail *>(paraHandle);
     // 0 is Common param, 1 is place holder param
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((pHandle->type != 0U), RT_ERROR_INVALID_VALUE,
-        std::to_string(pHandle->type), "paraHandle->type", "0");
+        pHandle->type, "0");
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((pHandle->paraSize != paraSize), RT_ERROR_INVALID_VALUE, ErrorCode::EE1017,
         __func__, "paraHandle->paraSize or paraSize", "The value of paraHandle->paraSize " +
         std::to_string(pHandle->paraSize) + " must be equal to that of paraSize " + std::to_string(paraSize));
