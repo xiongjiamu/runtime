@@ -80,6 +80,7 @@ extern "C" {
 #define  ACL_ERROR_RT_OVER_FLOW                  207017 // common over flow
 #define  ACL_ERROR_RT_DEVICE_OOM                 207018 // device oom
 #define  ACL_ERROR_RT_FEATURE_NOT_SUPPORT_UPDATE_OP 207019 // not support to update this op 
+#define  ACL_ERROR_RT_TIMEOUT                    207020 // driver timeout
 
 #define  ACL_ERROR_RT_INTERNAL_ERROR             507000 // runtime internal error
 #define  ACL_ERROR_RT_TS_ERROR                   507001 // ts internel error
@@ -154,6 +155,7 @@ extern "C" {
 #define  ACL_ERROR_HOST_MEMORY_NOT_REGISTERED      507911 // host memory has not been registered
 #define  ACL_ERROR_SNAPSHOT_CALLBACK_FAILED          507912 // snapshot callback function execution failed
 #define  ACL_ERROR_SNAPSHOT_REGISTER_CALLBACK_FAILED 507913 // register snapshot callback function failed
+#define  ACL_ERROR_RT_L3_PORT_ERROR              507914 // ub mem error
 
 #ifdef __cplusplus
 }

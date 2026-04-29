@@ -245,6 +245,12 @@ public:
     rtError_t DestroyAsyncDmaWqe(uint32_t devId, struct AsyncDmaWqeDestroyInfo *destroyPara,
                                 bool isUbMode = true) override;
 
+    rtError_t CreateAsyncDmaWqe2D(uint32_t devId, const AsyncDmaWqeInputInfo2D &input, AsyncDmaWqeOutputInfo *output) override;
+    rtError_t DestroyAsyncDmaWqe2D(uint32_t devId, struct AsyncDmaWqeDestroyInfo2D *destroyPara) override;
+
+    rtError_t CreateAsyncDmaWqeBatch(uint32_t devId, const AsyncDmaWqeInputInfoBatch &input, AsyncDmaWqeOutputInfo *output) override;
+    rtError_t DestroyAsyncDmaWqeBatch(uint32_t devId, struct AsyncDmaWqeDestroyInfoBatch *destroyPara) override;
+
     rtError_t DebugCqReport(const uint32_t devId, const uint32_t tsId, const uint32_t cqId,
                             uint8_t *const report, uint32_t &realCnt) override;
 
@@ -651,6 +657,7 @@ public:
         void * const buf, int32_t * const size);
     static rtError_t SetDeviceInfoByBuff(const uint32_t deviceId, const int32_t moduleType, const int32_t infoType,
         void * const buf, const int32_t size);
+    static rtError_t L3PortRepair(const uint32_t deviceId, halRepairFaultInfo * const repairInfo);
     drvError_t MemCopySyncAdapter(void * const dst, const uint64_t destMax, const void * const src,
         const uint64_t size, const rtMemcpyKind_t kind, const uint32_t devId) override;
     rtError_t ResourceReset(const uint32_t deviceId, const uint32_t tsId, drvIdType_t type) override;
@@ -687,6 +694,8 @@ public:
     rtError_t GetChipIdDieId(const uint32_t devId, const uint32_t remoteDevId, const uint32_t remotePhyId,
                              int64_t &chipId, int64_t &dieId) override;
     rtError_t GetTopologyType(const uint32_t devId, const uint32_t remoteDevId, const uint32_t remotePhyId, int64_t * const val) override;
+    rtError_t SetStreamPriorityValue(Stream * const stm, const uint32_t streamPriority) override;
+    rtError_t GetStreamPriorityValue(Stream * const stm, uint32_t * const streamPriority) override;
 private:
     rtError_t ManagedMemAllocInner(void **const dptr, const uint64_t size, const ManagedMemFlag flag,
         const uint32_t deviceId, const uint16_t moduleId = MODULEID_RUNTIME);

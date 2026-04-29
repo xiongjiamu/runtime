@@ -45,6 +45,7 @@
 #include "async_hwts_engine.hpp"
 #include "runtime_keeper.h"
 #include "memory_task.h"
+#include "rt_unwrap.h"
 #undef protected
 #undef private
 #include "ffts_task.h"
@@ -54,6 +55,7 @@
 #include "memcpy_c.hpp"
 #include "barrier_task.h"
 #include "stream_task.h"
+#include "data/elf.h"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -139,7 +141,7 @@ TEST_F(ContextTest, NpuGetFloatStatus_abnormal_001)
     usleep(100000);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * stm = static_cast<Stream *>(liteStream);
+    Stream * stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
 
 
     TaskResManage taskResMng;
@@ -191,7 +193,7 @@ TEST_F(ContextTest, NpuClearFloatStatus_abnormal_001)
     usleep(100000);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * stm = static_cast<Stream *>(liteStream);
+    Stream * stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
 
     TaskResManage taskResMng;
     stm->taskResMang_ = &taskResMng;
@@ -243,7 +245,7 @@ TEST_F(ContextTest, launch_update_sqe_anormal_001)
     usleep(100000);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * stm = static_cast<Stream *>(liteStream);
+    Stream * stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
 
     TaskResManage taskResMng;
     stm->taskResMang_ = &taskResMng;
@@ -295,7 +297,7 @@ TEST_F(ContextTest, launch_update_sqe_anormal_002)
     usleep(100000);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream * stm = static_cast<Stream *>(liteStream);
+    Stream * stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
 
     TaskResManage taskResMng;
     stm->taskResMang_ = &taskResMng;
@@ -421,7 +423,7 @@ TEST_F(ContextTest, SYNCHRONIZE_TEST)
     ctx->defaultStream_ = stream;
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -463,7 +465,7 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_test_timeout)
     ctx->defaultStream_ = stream;
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -506,7 +508,7 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_ctxFailureMode)
     ctx->defaultStream_ = stream;
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -549,7 +551,7 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_deviceTaskAbort)
     ctx->defaultStream_ = stream;
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -596,7 +598,7 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_test_error)
     ctx->defaultStream_ = stream;
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -635,7 +637,7 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_DeviceAbort)
 
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = CONTINUE_ON_FAILURE;
     ctx->streams_.push_back(stmPtr);
@@ -674,7 +676,7 @@ TEST_F(ContextTest, TaskReclaimforSyncDevice_DeviceAbortStopOnfaliure)
 
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     ctx->streams_.push_back(stmPtr);
@@ -704,7 +706,7 @@ TEST_F(ContextTest, StarsLaunchDvppRRProcess_Test)
     ctx = refObject->GetVal();
     error = rtStreamCreate(&stm, 0);
     usleep(200000);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -738,7 +740,7 @@ TEST_F(ContextTest, SetStreamOverflowSwitch_Test)
     ctx = refObject->GetVal();
     error = rtStreamCreate(&stm, 0);
     usleep(100000);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -779,7 +781,7 @@ TEST_F(ContextTest, ModelAddEndGraph_Test)
     error = ctx->ModelCreate(&model);
     error = rtStreamCreate(&stm, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
@@ -872,13 +874,13 @@ public:
         return RT_ERROR_NONE;
     }
 
-    rtError_t Load(uint32_t kernelType, const rtArgsEx_t *argsInfo, Stream *stream,
+    rtError_t Load(const rtArgsEx_t *argsInfo, Stream *stream,
         ArgLoaderResult *result) override
     {
         return RT_ERROR_INVALID_VALUE;
     }
 
-    rtError_t LoadForMix(uint32_t kernelType, const rtArgsEx_t *argsInfo, Stream *stream,
+    rtError_t LoadForMix(const rtArgsEx_t *argsInfo, Stream *stream,
         ArgLoaderResult *result, bool &mixOpt) override
     {
         return RT_ERROR_INVALID_VALUE;
@@ -930,12 +932,10 @@ TEST_F(ContextTest, aicpu_kernel_launch)
     uint32_t funStub = 0;
     Context *ctx = NULL;
 
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-
-    devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN_AICPU;
-    devBin.version = 1;
-    devBin.length = sizeof(binary);
-    devBin.data = binary;
+    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    devBin.version = 2;
+    devBin.data = (void*)elf_o;
+    devBin.length = elf_o_len;
     error = rtDevBinaryRegister(&devBin, &binHandle);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -957,7 +957,7 @@ TEST_F(ContextTest, aicpu_kernel_launch)
     rtDeviceReset(1);
     rtSetDevice(0);
     error = rtKernelLaunch(&funStub, 1, (void *)binary, sizeof(binary), NULL, NULL);
-    EXPECT_NE(error, RT_ERROR_NONE);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtDeviceSynchronize();
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1754,7 +1754,7 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
 
     error = rtRegisterAllKernel(&master_bin, &m_handle);
     m_prog = (Program *)m_handle;
-    Kernel *kernelPtr = new (std::nothrow) Kernel(NULL, "", 355, m_prog, 10);
+    Kernel *kernelPtr = new (std::nothrow) Kernel("", 355ULL, m_prog, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     uint64_t arg = 0x1234567890;
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &arg;
@@ -2180,12 +2180,11 @@ TEST_F(ContextTest, aicpu_kernel_launch_with_pctrace)
 
     error = rtStreamCreate(&stream_, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
 
-    devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN_AICPU;
-    devBin.version = 1;
-    devBin.length = sizeof(binary);
-    devBin.data = binary;
+    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    devBin.version = 2;
+    devBin.data = (void*)elf_o;
+    devBin.length = elf_o_len;
     error = rtDevBinaryRegister(&devBin, &binHandle);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -2195,7 +2194,7 @@ TEST_F(ContextTest, aicpu_kernel_launch_with_pctrace)
     RawDevice * rawDevice = (RawDevice *)((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     rawDevice->chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x100)));
     error = rtKernelLaunch(&funStub, 1, (void *)binary, sizeof(binary), NULL, NULL);
-    EXPECT_NE(error, RT_ERROR_NONE);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     rawDevice->chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x0)));
     error = rtStreamSynchronize(stream_);
@@ -2221,12 +2220,11 @@ TEST_F(ContextTest, aicpu_kernel_launch_with_pctrace_failed)
 
     error = rtStreamCreate(&stream_, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
 
-    devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN_AICPU;
-    devBin.version = 1;
-    devBin.length = sizeof(binary);
-    devBin.data = binary;
+    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    devBin.version = 2;
+    devBin.data = (void*)elf_o;
+    devBin.length = elf_o_len;
     error = rtDevBinaryRegister(&devBin, &binHandle);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -2234,7 +2232,7 @@ TEST_F(ContextTest, aicpu_kernel_launch_with_pctrace_failed)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtKernelLaunch(&funStub, 1, (void *)binary, sizeof(binary), NULL, NULL);
-    EXPECT_NE(error, RT_ERROR_NONE);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamSynchronize(stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -2258,12 +2256,11 @@ TEST_F(ContextTest, rtDevBinaryUnRegister_after_RuntimeKeeper_Destroy)
 
     error = rtStreamCreate(&stream_, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
 
-    devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN_AICPU;
-    devBin.version = 1;
-    devBin.length = sizeof(binary);
-    devBin.data = binary;
+    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    devBin.version = 2;
+    devBin.data = (void*)elf_o;
+    devBin.length = elf_o_len;
     error = rtDevBinaryRegister(&devBin, &binHandle);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -2271,7 +2268,7 @@ TEST_F(ContextTest, rtDevBinaryUnRegister_after_RuntimeKeeper_Destroy)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtKernelLaunch(&funStub, 1, (void *)binary, sizeof(binary), NULL, NULL);
-    EXPECT_NE(error, RT_ERROR_NONE);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamSynchronize(stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -2302,12 +2299,11 @@ TEST_F(ContextTest, kernel_launch_module_load_failed)
 
     error = rtStreamCreate(&stream_, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
 
-    devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN_AICPU;
-    devBin.version = 1;
-    devBin.length = sizeof(binary);
-    devBin.data = binary;
+    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    devBin.version = 2;
+    devBin.data = (void*)elf_o;
+    devBin.length = elf_o_len;
     error = rtDevBinaryRegister(&devBin, &binHandle);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -2337,10 +2333,10 @@ protected:
         uint32_t binary[32];
         rtDevBinary_t devBin;
 
-        devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-        devBin.version = 1;
-        devBin.length = sizeof(binary);
-        devBin.data = binary;
+        devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+        devBin.version = 2;
+        devBin.data = (void*)elf_o;
+        devBin.length = elf_o_len;
 
         rtError_t error1, error2;
         error1 = rtDevBinaryRegister(&devBin, &binHandle_);
@@ -2595,7 +2591,7 @@ TEST_F(ContextTest, ReduceAsync_error_01)
 
     error = rtStreamCreate(&streamA, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream = (Stream *)streamA;
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(streamA);
     MOCKER_CPP_VIRTUAL(*stream, &Stream::Setup)
         .stubs()
         .will(invoke(utest_ctx_stream_setup_sub));
@@ -2732,7 +2728,8 @@ TEST_F(ContextTest, context_streamswitch)
     error = rtModelBindStream(model, streamB, RT_INVALID_FLAG);//1
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = CondStreamSwitchEx((void *)devMem, RT_EQUAL, (void *)devMem_target, (Stream*)streamB,  (Stream*)streamA, RT_SWITCH_INT64);
+    error = CondStreamSwitchEx((void *)devMem, RT_EQUAL, (void *)devMem_target,
+        rt_ut::UnwrapOrNull<Stream>(streamB), rt_ut::UnwrapOrNull<Stream>(streamA), RT_SWITCH_INT64);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelUnbindStream(model, streamA);
@@ -2796,7 +2793,7 @@ TEST_F(ContextTest, context_streamactive)
     error = rtModelBindStream(model, streamB, 1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = CondStreamActive((Stream*)streamB,  (Stream*)streamA);
+    error = CondStreamActive(rt_ut::UnwrapOrNull<Stream>(streamB), rt_ut::UnwrapOrNull<Stream>(streamA));
     EXPECT_NE(error, RT_ERROR_NONE);
 
     error = rtModelUnbindStream(model, streamA);
@@ -3202,7 +3199,7 @@ TEST_F(ContextTest, NONFAIL_SYNCHRONIZE_TEST)
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
     stmPtr->failureMode_ = CONTINUE_ON_FAILURE;
     stmPtr->flags_ = 0;
     ctx->streams_.push_back(stmPtr);
@@ -3240,7 +3237,7 @@ TEST_F(ContextTest, GetSatStatusForStars_test)
     EXPECT_EQ(rtStreamCreate(&stm, 0), RT_ERROR_NONE);
 
     MOCKER(cce::runtime::MemcopyAsync).stubs().will(returnValue(1));
-    error = ctx->GetSatStatusForStars(0, (Stream *)stm);
+    error = ctx->GetSatStatusForStars(0, rt_ut::UnwrapOrNull<Stream>(stm));
     EXPECT_EQ(error, 1);
 
     error = rtStreamDestroy(stm);
@@ -4336,10 +4333,11 @@ TEST_F(ContextTest, MixKernelUpdate_test_1)
 
     const void *stubFunc = (void *)0x03;
     const char *stubName = "abcd";
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', '\0'};
-    Kernel *kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    Kernel *kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     TaskInfo taskInfo = {};
     taskInfo.stream = updateStream;
@@ -4417,10 +4415,11 @@ TEST_F(ContextTest, MixKernelUpdate_test_2)
 
     const void *stubFunc = (void *)0x03;
     const char *stubName = "abcd";
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', '\0'};
-    Kernel *kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    Kernel *kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     TaskInfo taskInfo = {};
     taskInfo.stream = updateStream;
@@ -4520,10 +4519,11 @@ TEST_F(ContextTest, MixKernelUpdate_test_3)
 
     const void *stubFunc = (void *)0x03;
     const char *stubName = "abcd";
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', '\0'};
-    Kernel *kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    Kernel *kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     TaskInfo taskInfo = {};
     taskInfo.stream = updateStream;
@@ -4601,10 +4601,11 @@ TEST_F(ContextTest, MixKernelUpdate_test_4)
 
     const void *stubFunc = (void *)0x03;
     const char *stubName = "abcd";
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', '\0'};
-    Kernel *kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    Kernel *kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     TaskInfo taskInfo = {};
     taskInfo.stream = updateStream;
@@ -4671,14 +4672,15 @@ TEST_F(ContextTest, UpdateTaskPrepare_test_1)
     ctx = refObject->GetVal();
     EXPECT_NE(ctx, nullptr);
 
-    Device* deviceStub = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+Device* deviceStub = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
 
     const void *stubFunc = (void *)0x03;
     const char *stubName = "abcd";
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', '\0'};
-    Kernel *kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    Kernel *kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     TaskInfo taskInfo = {};
     taskInfo.stream = updateStream;
@@ -4692,7 +4694,7 @@ TEST_F(ContextTest, UpdateTaskPrepare_test_1)
     updateTask.u.aicTaskInfo.kernel = kernel;
     updateTask.u.aicTaskInfo.kernel->mixType_ = MIX_AIC;
 
-    error = ctx->UpdateTaskPrepare(&updateTask, nullptr, 0, updateStream);
+    error = ctx->UpdateTaskPrepare(&updateTask, nullptr, updateStream);
     EXPECT_EQ(error, RT_ERROR_MODEL_NULL);
     ((Runtime *)Runtime::Instance())->DeviceRelease(deviceStub);
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);

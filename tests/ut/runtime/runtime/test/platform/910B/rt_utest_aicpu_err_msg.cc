@@ -15,9 +15,11 @@
 #include "aicpu_sched/common/aicpu_task_struct.h"
 #include "arg_loader.hpp"
 #include "task_info.hpp"
+#include "task_info_v100.h"
 #include "device_error_info.hpp"
 #include "davinci_kernel_task.h"
 #include "thread_local_container.hpp"
+#include "rt_unwrap.h"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -59,7 +61,7 @@ TEST_F(CloudV2AicpuErrMsgTest, SetStarsResultForDavinciTask)
     rtStream_t newStream;
     auto ret = rtStreamCreate(&newStream, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    Stream *stream = static_cast<Stream *>(newStream);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(newStream);
 
     TaskInfo taskInfo = {};
     taskInfo.type = TS_TASK_TYPE_KERNEL_AICPU;
@@ -320,7 +322,7 @@ TEST_F(CloudV2AicpuErrMsgTest, RecordErrMsg_test)
     rtError_t errCode = RT_ERROR_NONE;
     TaskInfo * const kernTask = device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_KERNEL_AICORE, errCode);
     EXPECT_NE(kernTask, nullptr);
-    AicTaskInit(kernTask, (uint32_t)0, (uint16_t)1, (uint32_t)0, nullptr);
+    AicTaskInit(kernTask, RT_KERNEL_ATTR_TYPE_AICORE, (uint16_t)1, (uint32_t)0, nullptr);
     EXPECT_EQ(kernTask->type, TS_TASK_TYPE_KERNEL_AICORE);
 
     uint8_t bufTmp[256 + 1] = {0};
@@ -347,7 +349,7 @@ TEST_F(CloudV2AicpuErrMsgTest, FaultForAiCore1)
     EXPECT_NE(device, nullptr);
     const void *stubFunc = (void *)0x03;
     const char *stubName = "abcd";
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', '\0'};
 
@@ -363,9 +365,10 @@ TEST_F(CloudV2AicpuErrMsgTest, FaultForAiCore1)
     rtError_t errCode = RT_ERROR_NONE;
     TaskInfo * const kernTask = device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_KERNEL_AICORE, errCode);
 
-    AicTaskInit(kernTask, (uint32_t)0, (uint16_t)1, (uint32_t)0, nullptr);
+    AicTaskInit(kernTask, RT_KERNEL_ATTR_TYPE_AICORE, (uint16_t)1, (uint32_t)0, nullptr);
     EXPECT_EQ(kernTask->type, TS_TASK_TYPE_KERNEL_AICORE);
-    Kernel *kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    Kernel *kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
     kernTask->u.aicTaskInfo.kernel = kernel;
 
     MOCKER_CPP_VIRTUAL(Runtime::Instance(), &Runtime::GetPriCtxByDeviceId).stubs().will(returnValue((Context *)(0x02)));
