@@ -725,6 +725,7 @@ rtError_t Model::SendSqe(void)
     const uint32_t deviceId = Context_()->Device_()->Id_();
 
     for (auto stm : StreamList_()) {
+        COND_PROC(((stm->Flags() & RT_STREAM_AICPU) != 0U), continue);
         const uint32_t totalSqeNum = stm->GetDelayRecycleTaskSqeNum();
         if (totalSqeNum != 0U) {
             const rtError_t ret = Context_()->Device_()->Driver_()->StreamTaskFill(deviceId,
