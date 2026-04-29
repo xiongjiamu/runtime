@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "tsd_sha256.h"
+#include <mutex>
 #include <securec.h>
 #include "common/type_def.h"
 #include "log.h"
@@ -210,9 +211,9 @@ void CompressBlockSsse3Bmi2(uint32_t state[8], const uint8_t *block)
                                         4,  5,  6,  7,  0,  1,  2,  3);
     uint32_t w[64];
     for (int i = 0; i < 16; i += 4) {
-        _mm_storeu_si128(reinterpret_cast<__m128i *>(&w[i]),
+        _mm_storeu_si128(PtrToPtr<uint32_t, __m128i>(&w[i]),
             _mm_shuffle_epi8(
-                _mm_loadu_si128(reinterpret_cast<const __m128i *>(block + i * 4)), BSWAP));
+                _mm_loadu_si128(PtrToPtr<const uint8_t, const __m128i>(block + i * 4)), BSWAP));
     }
 
     for (int i = 16; i < 64; ++i) {
@@ -267,26 +268,24 @@ inline void StoreBigEndian32(uint8_t *p, uint32_t v)
 
 void LogSha256Backend()
 {
-    static bool logged = false;
-    if (logged) {
-        return;
-    }
-    logged = true;
+    static std::once_flag logOnce;
+    std::call_once(logOnce, []() {
 #if TSD_SHA256_PLATFORM_ARM
-    if (g_hasArmCE) {
-        TSD_INFO("[TsdSha256] Using ARM SHA2 Crypto Extensions accelerated path.");
-    } else {
-        TSD_INFO("[TsdSha256] ARM SHA2 CE not available, using software fallback path.");
-    }
+        if (g_hasArmCE) {
+            TSD_INFO("[TsdSha256] Using ARM SHA2 Crypto Extensions accelerated path.");
+        } else {
+            TSD_INFO("[TsdSha256] ARM SHA2 CE not available, using software fallback path.");
+        }
 #elif TSD_SHA256_PLATFORM_X86
-    if (g_hasSsse3Bmi2) {
-        TSD_INFO("[TsdSha256] Using x86 SSSE3+BMI2 accelerated path.");
-    } else {
-        TSD_INFO("[TsdSha256] x86 SSSE3+BMI2 not available, using software fallback path.");
-    }
+        if (g_hasSsse3Bmi2) {
+            TSD_INFO("[TsdSha256] Using x86 SSSE3+BMI2 accelerated path.");
+        } else {
+            TSD_INFO("[TsdSha256] x86 SSSE3+BMI2 not available, using software fallback path.");
+        }
 #else
-    TSD_INFO("[TsdSha256] Unknown platform, using software fallback path.");
+        TSD_INFO("[TsdSha256] Unknown platform, using software fallback path.");
 #endif
+    });
 }
 
 inline void CompressBlock(uint32_t state[8], const uint8_t *block)
