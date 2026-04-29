@@ -138,7 +138,8 @@ static rtChipType_t GetChipType()
     const rtError_t ret = GetDeviceType(&hwVersion);
     if (ret == RT_ERROR_NONE) {
         const rtChipType_t type = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(hwVersion)));
-        if ((type != CHIP_NO_DEVICE) && (type >= CHIP_BEGIN) && (type < CHIP_END)) {
+        if ((type != CHIP_NO_DEVICE) && (type >= CHIP_BEGIN) && 
+            ((type < CHIP_END) || ((type >= CHIP_X90) && (type < CHIP_EXT_END)))) {
             chipType = type;
         }
     }

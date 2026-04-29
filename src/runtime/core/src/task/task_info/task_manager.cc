@@ -52,6 +52,20 @@ namespace cce {
 namespace runtime {
 
 TaskFuncArrays g_taskFuncArrays[CHIP_END] = {};
+std::unordered_map<rtChipType_t, TaskFuncArrays> g_extTaskFuncArrays{};
+
+static TaskFuncArrays* GetTaskFuncArrays(rtChipType_t chipType)
+{
+    if (chipType < CHIP_END) {
+        return &g_taskFuncArrays[chipType];
+    }
+    auto it = g_extTaskFuncArrays.find(chipType);
+    if (it == g_extTaskFuncArrays.end()) {
+        g_extTaskFuncArrays[chipType] = {};
+        return &g_extTaskFuncArrays[chipType];
+    }
+    return &it->second;
+}
 
 static PfnTaskToCmd *g_toCommandFunc = g_taskFuncArrays[CHIP_BEGIN].toCommandFunc;
 static PfnTaskToSqe *g_toSqeFunc = g_taskFuncArrays[CHIP_BEGIN].toSqeFunc;
@@ -884,7 +898,8 @@ void RegTaskToCommandFunc(const std::vector<rtChipType_t> &chipTypes)
 {
     PfnTaskToCmd *toCommandFunc = nullptr;
     for (auto chipType : chipTypes) {
-        toCommandFunc = g_taskFuncArrays[chipType].toCommandFunc;
+        TaskFuncArrays *arrays = GetTaskFuncArrays(chipType);
+        toCommandFunc = arrays->toCommandFunc;
 
         toCommandFunc[TS_TASK_TYPE_KERNEL_AICPU] = &ToCommandBodyForAicpuTask;
         toCommandFunc[TS_TASK_TYPE_KERNEL_AIVEC] = &ToCommandBodyForAicAivTask;
@@ -965,7 +980,8 @@ static void RegTaskToSqefunc(const std::vector<rtChipType_t> &chipTypes)
 {
     PfnTaskToSqe *toSqeFunc = nullptr;
     for (auto chipType : chipTypes) {
-        toSqeFunc = g_taskFuncArrays[chipType].toSqeFunc;
+        TaskFuncArrays *arrays = GetTaskFuncArrays(chipType);
+        toSqeFunc = arrays->toSqeFunc;
         toSqeFunc[TS_TASK_TYPE_KERNEL_AICPU] = &ConstructAICpuSqeForDavinciTask;
         toSqeFunc[TS_TASK_TYPE_KERNEL_AIVEC] = &ConstructAicAivSqeForDavinciTask;
         toSqeFunc[TS_TASK_TYPE_KERNEL_AICORE] = &ConstructAicAivSqeForDavinciTask;
@@ -1048,7 +1064,8 @@ static void RegTaskToSqefunc(const std::vector<rtChipType_t> &chipTypes)
 static void RegTaskUnInitFunc(const std::vector<rtChipType_t> &chipTypes)
 {
     for (auto chipType : chipTypes) {
-        auto &taskUnInitFunc = g_taskFuncArrays[chipType].taskUnInitFunc;
+        TaskFuncArrays *arrays = GetTaskFuncArrays(chipType);
+        auto &taskUnInitFunc = arrays->taskUnInitFunc;
         for (auto &item: taskUnInitFunc) {
             item = nullptr;
         }
@@ -1079,7 +1096,8 @@ static void RegWaitAsyncCpCompleteFunc(const std::vector<rtChipType_t> &chipType
 {    
     PfnWaitAsyncCpCompleteFunc *waitAsyncCpCompleteFunc = nullptr;
     for (auto chipType : chipTypes) {
-        waitAsyncCpCompleteFunc = g_taskFuncArrays[chipType].waitAsyncCpCompleteFunc;
+        TaskFuncArrays *arrays = GetTaskFuncArrays(chipType);
+        waitAsyncCpCompleteFunc = arrays->waitAsyncCpCompleteFunc;
         for (uint32_t i = 0U; i < TS_TASK_TYPE_RESERVED; i++) {
             waitAsyncCpCompleteFunc[i] = nullptr;
         }
@@ -1098,7 +1116,8 @@ static void RegDoCompleteSuccFunc(const std::vector<rtChipType_t> &chipTypes)
 {
     PfnDoCompleteSucc *doCompleteSuccFunc = nullptr;
     for (auto chipType : chipTypes) {
-        doCompleteSuccFunc = g_taskFuncArrays[chipType].doCompleteSuccFunc;
+        TaskFuncArrays *arrays = GetTaskFuncArrays(chipType);
+        doCompleteSuccFunc = arrays->doCompleteSuccFunc;
 
         doCompleteSuccFunc[TS_TASK_TYPE_KERNEL_AICPU] = &DoCompleteSuccessForDavinciTask;
         doCompleteSuccFunc[TS_TASK_TYPE_KERNEL_AIVEC] = &DoCompleteSuccessForDavinciTask;
@@ -1187,7 +1206,8 @@ static void RegDoCompleteSuccFunc(const std::vector<rtChipType_t> &chipTypes)
 static void RegSetResultFunc(const std::vector<rtChipType_t> &chipTypes)
 {
     for (auto chipType : chipTypes) {
-        auto &setResultFunc = g_taskFuncArrays[chipType].setResultFunc;
+        TaskFuncArrays *arrays = GetTaskFuncArrays(chipType);
+        auto &setResultFunc = arrays->setResultFunc;
         for (auto &item : setResultFunc) {
             item = &SetResultCommon;
         }
@@ -1205,7 +1225,8 @@ static void RegSetResultFunc(const std::vector<rtChipType_t> &chipTypes)
 static void RegPrintErrorInfoFunc(const std::vector<rtChipType_t> &chipTypes)
 {
     for (auto chipType : chipTypes) {
-        auto &printErrorInfoFunc = g_taskFuncArrays[chipType].printErrorInfoFunc;
+        TaskFuncArrays *arrays = GetTaskFuncArrays(chipType);
+        auto &printErrorInfoFunc = arrays->printErrorInfoFunc;
         for (auto &item : printErrorInfoFunc) {
             item = &PrintErrorInfoCommon;
         }
@@ -1232,7 +1253,8 @@ static void RegPrintErrorInfoFunc(const std::vector<rtChipType_t> &chipTypes)
 static void RegSetStarsResultFunc(const std::vector<rtChipType_t> &chipTypes)
 {
     for (auto chipType : chipTypes) {
-        auto &setStarsResultFunc = g_taskFuncArrays[chipType].setStarsResultFunc;
+        TaskFuncArrays *arrays = GetTaskFuncArrays(chipType);
+        auto &setStarsResultFunc = arrays->setStarsResultFunc;
         for (auto &item : setStarsResultFunc) {
             item = &SetStarsResultCommon;
         }
@@ -1257,8 +1279,8 @@ void TaskFuncReg(void)
     static const std::vector<rtChipType_t> chipTypes = {
         CHIP_MINI, CHIP_CLOUD, CHIP_ADC, CHIP_LHISI, CHIP_DC, CHIP_910_B_93,
         CHIP_NO_DEVICE, CHIP_MINI_V3, CHIP_ASCEND_031, CHIP_NANO, CHIP_RESERVED,
-        CHIP_AS31XM1, CHIP_610LITE, CHIP_CLOUD_V3, CHIP_BS9SX1A,
-        CHIP_X90, CHIP_9030, CHIP_XPU
+        CHIP_AS31XM1, CHIP_610LITE, CHIP_CLOUD_V3, CHIP_BS9SX1A, CHIP_XPU,
+        CHIP_X90, CHIP_9030
     };
 
     RegTaskToCommandFunc(chipTypes);
@@ -1275,8 +1297,13 @@ void TaskFuncReg(void)
 
 void RefreshTaskFuncPointer(rtChipType_t chipType)
 {
-    if (chipType < CHIP_BEGIN || chipType >= CHIP_END) {
+    if (chipType < CHIP_BEGIN) {
         RT_LOG(RT_LOG_ERROR, "Invalid chipType: %d", chipType);
+        return;
+    }
+    // 边界检查：只允许常规段或扩展段的芯片类型
+    if ((chipType >= CHIP_END) && ((chipType < CHIP_X90) || (chipType >= CHIP_EXT_END))) {
+        RT_LOG(RT_LOG_ERROR, "Invalid chipType: %d (not in valid range)", chipType);
         return;
     }
     
@@ -1288,22 +1315,41 @@ void RefreshTaskFuncPointer(rtChipType_t chipType)
     
     g_lastInitializedChipType = chipType;
     
-    TaskFuncArrays &arrays = g_taskFuncArrays[chipType];
-    g_toCommandFunc = arrays.toCommandFunc;
-    g_toSqeFunc = arrays.toSqeFunc;
-    g_doCompleteSuccFunc = arrays.doCompleteSuccFunc;
-    g_taskUnInitFunc = arrays.taskUnInitFunc;
-    g_waitAsyncCpCompleteFunc = arrays.waitAsyncCpCompleteFunc;
-    g_printErrorInfoFunc = arrays.printErrorInfoFunc;
-    g_setResultFunc = arrays.setResultFunc;
-    g_setStarsResultFunc = arrays.setStarsResultFunc;
+    TaskFuncArrays *arrays = nullptr;
+    if (chipType < CHIP_END) {
+        arrays = &g_taskFuncArrays[chipType];
+    } else {
+        auto it = g_extTaskFuncArrays.find(chipType);
+        if (it != g_extTaskFuncArrays.end()) {
+            arrays = &it->second;
+        }
+    }
+    
+    if (arrays == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "Task func arrays not found for chipType: %d", chipType);
+        return;
+    }
+    
+    g_toCommandFunc = arrays->toCommandFunc;
+    g_toSqeFunc = arrays->toSqeFunc;
+    g_doCompleteSuccFunc = arrays->doCompleteSuccFunc;
+    g_taskUnInitFunc = arrays->taskUnInitFunc;
+    g_waitAsyncCpCompleteFunc = arrays->waitAsyncCpCompleteFunc;
+    g_printErrorInfoFunc = arrays->printErrorInfoFunc;
+    g_setResultFunc = arrays->setResultFunc;
+    g_setStarsResultFunc = arrays->setStarsResultFunc;
     RT_LOG(RT_LOG_INFO, "Task func pointer refreshed to chip type: %d", chipType);
 }
 
 rtError_t RegTaskFunc(rtChipType_t chipType, tsTaskType_t taskType, TaskFuncOpType opType, void* func)
 {
-    if (chipType < CHIP_BEGIN || chipType >= CHIP_END) {
+    if (chipType < CHIP_BEGIN) {
         RT_LOG(RT_LOG_ERROR, "chip type is invalid: %d", chipType);
+        return RT_ERROR_TASK_BASE;
+    }
+    // 边界检查：只允许常规段或扩展段的芯片类型
+    if ((chipType >= CHIP_END) && ((chipType < CHIP_X90) || (chipType >= CHIP_EXT_END))) {
+        RT_LOG(RT_LOG_ERROR, "chip type out of valid range: %d", chipType);
         return RT_ERROR_TASK_BASE;
     }
     
@@ -1317,32 +1363,43 @@ rtError_t RegTaskFunc(rtChipType_t chipType, tsTaskType_t taskType, TaskFuncOpTy
         return RT_ERROR_TASK_BASE;
     }
     
-    TaskFuncArrays &arrays = g_taskFuncArrays[chipType];
+    TaskFuncArrays *arrays = nullptr;
+    if (chipType < CHIP_END) {
+        arrays = &g_taskFuncArrays[chipType];
+    } else {
+        auto it = g_extTaskFuncArrays.find(chipType);
+        if (it == g_extTaskFuncArrays.end()) {
+            g_extTaskFuncArrays[chipType] = {};
+            arrays = &g_extTaskFuncArrays[chipType];
+        } else {
+            arrays = &it->second;
+        }
+    }
     
     switch (opType) {
         case TaskFuncOpType::TO_COMMAND:
-            arrays.toCommandFunc[taskType] = RtPtrToPtr<PfnTaskToCmd>(func);
+            arrays->toCommandFunc[taskType] = RtPtrToPtr<PfnTaskToCmd>(func);
             break;
         case TaskFuncOpType::TO_SQE:
-            arrays.toSqeFunc[taskType] = RtPtrToPtr<PfnTaskToSqe>(func);
+            arrays->toSqeFunc[taskType] = RtPtrToPtr<PfnTaskToSqe>(func);
             break;
         case TaskFuncOpType::DO_COMPLETE_SUCC:
-            arrays.doCompleteSuccFunc[taskType] = RtPtrToPtr<PfnDoCompleteSucc>(func);
+            arrays->doCompleteSuccFunc[taskType] = RtPtrToPtr<PfnDoCompleteSucc>(func);
             break;
         case TaskFuncOpType::TASK_UNINIT:
-            arrays.taskUnInitFunc[taskType] = RtPtrToPtr<PfnTaskUnInit>(func);
+            arrays->taskUnInitFunc[taskType] = RtPtrToPtr<PfnTaskUnInit>(func);
             break;
         case TaskFuncOpType::WAIT_ASYNC_COMPLETE:
-            arrays.waitAsyncCpCompleteFunc[taskType] = RtPtrToPtr<PfnWaitAsyncCpCompleteFunc>(func);
+            arrays->waitAsyncCpCompleteFunc[taskType] = RtPtrToPtr<PfnWaitAsyncCpCompleteFunc>(func);
             break;
         case TaskFuncOpType::PRINT_ERROR_INFO:
-            arrays.printErrorInfoFunc[taskType] = RtPtrToPtr<PfnPrintErrorInfo>(func);
+            arrays->printErrorInfoFunc[taskType] = RtPtrToPtr<PfnPrintErrorInfo>(func);
             break;
         case TaskFuncOpType::SET_RESULT:
-            arrays.setResultFunc[taskType] = RtPtrToPtr<PfnTaskSetResult>(func);
+            arrays->setResultFunc[taskType] = RtPtrToPtr<PfnTaskSetResult>(func);
             break;
         case TaskFuncOpType::SET_STARS_RESULT:
-            arrays.setStarsResultFunc[taskType] = RtPtrToPtr<PfnTaskSetStarsResult>(func);
+            arrays->setStarsResultFunc[taskType] = RtPtrToPtr<PfnTaskSetStarsResult>(func);
             break;
         default:
             RT_LOG(RT_LOG_ERROR, "unknown operation type: %d", static_cast<int>(opType));

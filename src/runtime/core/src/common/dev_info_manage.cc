@@ -94,7 +94,7 @@ rtError_t DevInfoManage::GetDevInfo(const char_t *socName, rtSocInfo_t &info)
 
 bool DevInfoManage::RegPlatformSoNameInfo(rtChipType_t chip, const std::string &soName)
 {
-    if (isDestroy) {
+    if (isDestroy || (chip < CHIP_BEGIN)) {
         return false;
     }
     const WriteProtect lk(&soLock);
@@ -105,7 +105,7 @@ bool DevInfoManage::RegPlatformSoNameInfo(rtChipType_t chip, const std::string &
 
 rtError_t DevInfoManage::GetPlatformSoName(rtChipType_t chip, std::string &soName)
 {
-    if (isDestroy) {
+    if (isDestroy || (chip < CHIP_BEGIN)) {
         return RT_ERROR_INVALID_VALUE;
     }
     const ReadProtect lk(&soLock);
@@ -119,7 +119,11 @@ rtError_t DevInfoManage::GetPlatformSoName(rtChipType_t chip, std::string &soNam
 
 bool DevInfoManage::RegChipFeatureSet(rtChipType_t chip, const std::unordered_set<RtOptionalFeatureType> &f)
 {
-    if (isDestroy || (chip < CHIP_BEGIN) || (chip >= CHIP_END)) {
+    if (isDestroy || (chip < CHIP_BEGIN)) {
+        return false;
+    }
+    // 边界检查：只允许常规段或扩展段的芯片类型
+    if ((chip >= CHIP_END) && ((chip < CHIP_X90) || (chip >= CHIP_EXT_END))) {
         return false;
     }
     std::array<bool, FEATURE_MAX_VALUE> feature = {false};
@@ -129,35 +133,59 @@ bool DevInfoManage::RegChipFeatureSet(rtChipType_t chip, const std::unordered_se
     }
     // for high performance, no lock.
     // each chip must be registered only once. Dynamic registration is prohibited.
-    chipFeatureSet[chip] = feature;
+    if (chip < CHIP_END) {
+        chipFeatureSet[chip] = feature;
+    } else {
+        extChipFeatureSet[chip] = feature;
+    }
     return true;
 }
 
 rtError_t DevInfoManage::GetChipFeatureSet(rtChipType_t chip, std::array<bool, FEATURE_MAX_VALUE> &f)
 {
-    if (isDestroy || (chip < CHIP_BEGIN) || (chip >= CHIP_END)) {
+    if (isDestroy || (chip < CHIP_BEGIN)) {
         return RT_ERROR_INVALID_VALUE;
     }
-    f = chipFeatureSet[chip];
+    if (chip < CHIP_END) {
+        f = chipFeatureSet[chip];
+    } else if ((chip >= CHIP_X90) && (chip < CHIP_EXT_END)) {
+        auto it = extChipFeatureSet.find(chip);
+        if (it != extChipFeatureSet.end()) {
+            f = it->second;
+        } else {
+            f.fill(false);
+        }
+    } else {
+        return RT_ERROR_INVALID_VALUE;
+    }
     return RT_ERROR_NONE;
 }
 
 bool DevInfoManage::IsSupportChipFeature(rtChipType_t chip, RtOptionalFeatureType f)
 {
-    if (isDestroy || (chip < CHIP_BEGIN) || (chip >= CHIP_END)) {
+    if (isDestroy || (chip < CHIP_BEGIN)) {
         return false;
     }
     uint32_t index = static_cast<uint32_t>(f);
-    if (index < chipFeatureSet[chip].size()) {
-        // for high performance, no lock. only write once.
-        return chipFeatureSet[chip][index];
+    
+    if (chip < CHIP_END) {
+        if (index < chipFeatureSet[chip].size()) {
+            return chipFeatureSet[chip][index];
+        }
+    } else if ((chip >= CHIP_X90) && (chip < CHIP_EXT_END)) {
+        auto it = extChipFeatureSet.find(chip);
+        if (it != extChipFeatureSet.end()) {
+            if (index < it->second.size()) {
+                return it->second[index];
+            }
+        }
     }
     return false;
 }
 
 bool DevInfoManage::RegDevProperties(const rtChipType_t chip, const DevProperties& properties)
 {
-    if (isDestroy) {
+    if (isDestroy || (chip < CHIP_BEGIN)) {
         return false;
     }
     const WriteProtect lk(&propertiesLock);
@@ -167,7 +195,7 @@ bool DevInfoManage::RegDevProperties(const rtChipType_t chip, const DevPropertie
 
 rtError_t DevInfoManage::SetDevProperties(const rtChipType_t chip, const DevProperties& properties)
 {
-    if (isDestroy) {
+    if (isDestroy || (chip < CHIP_BEGIN)) {
         return RT_ERROR_INVALID_VALUE;
     }
 
@@ -183,10 +211,10 @@ rtError_t DevInfoManage::SetDevProperties(const rtChipType_t chip, const DevProp
 
 rtError_t DevInfoManage::GetDevProperties(const rtChipType_t chip, DevProperties& properties)
 {
-    if (isDestroy) {
+    if (isDestroy || (chip < CHIP_BEGIN)) {
         return RT_ERROR_INVALID_VALUE;
     }
- 
+
     const ReadProtect lk(&propertiesLock);
     auto it = propertiesMap.find(chip);
     if (it != propertiesMap.end()) {
@@ -210,7 +238,7 @@ rtError_t DevInfoManage::GetAllDevProperties(std::unordered_map<rtChipType_t, De
 
 bool DevInfoManage::RegDevInfoProcFunc(const rtChipType_t chip, const DevDynInfoProcFunc& func)
 {
-    if (isDestroy) {
+    if (isDestroy || (chip < CHIP_BEGIN)) {
         return false;
     }
     const WriteProtect lk(&devInfoProcLock);
@@ -220,17 +248,17 @@ bool DevInfoManage::RegDevInfoProcFunc(const rtChipType_t chip, const DevDynInfo
  
 rtError_t DevInfoManage::GetDevInfoProcFunc(const rtChipType_t chip, DevDynInfoProcFunc& func)
 {
-    if (isDestroy) {
+    if (isDestroy || (chip < CHIP_BEGIN)) {
         return RT_ERROR_INVALID_VALUE;
     }
- 
+
     const ReadProtect lk(&devInfoProcLock);
     auto it = devInfoProcMap.find(chip);
     if (it != devInfoProcMap.end()) {
         func = it->second;
         return RT_ERROR_NONE;
     }
- 
+
     return RT_ERROR_INVALID_VALUE;
 }
 }  // namespace runtime
