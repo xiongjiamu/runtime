@@ -20,6 +20,7 @@
 #include "profiler_c.hpp"
 #include "stars_david.hpp"
 #include "memory_task.h"
+#include "kernel_utils.hpp"
 
 namespace cce {
 namespace runtime {
@@ -67,6 +68,9 @@ static rtError_t CheckDynSizeValid(TaskInfo* taskInfo, const Kernel * const kern
 
 static void SetArgsAix(const rtArgsEx_t * const argsInfo, TaskInfo * const taskInfo, DavidArgLoaderResult * const result)
 {
+    if (taskInfo->stream != nullptr) {
+        SetKernelLaunchParams(taskInfo->stream , argsInfo, *taskInfo);
+    }
     AicTaskInfo *aicTask = &(taskInfo->u.aicTaskInfo);
     aicTask->comm.argsSize = argsInfo->argsSize;
     aicTask->comm.args = result->kerArgs;
