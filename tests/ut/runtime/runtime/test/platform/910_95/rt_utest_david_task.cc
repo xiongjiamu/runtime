@@ -1882,7 +1882,6 @@ TEST_F(TaskTestDavid, rtCacheLastTaskExtendInfo_debug_json_success_950)
     EXPECT_EQ(rtStreamDestroy(stream), RT_ERROR_NONE);
 }
 
-// cover model_c.cc line 54: CheckTaskCanSend failed path
 TEST_F(TaskTestDavid, TestModelDebugRegister_CheckTaskCanSendFail)
 {
     rtModel_t model = nullptr;
@@ -1906,7 +1905,6 @@ TEST_F(TaskTestDavid, TestModelDebugRegister_CheckTaskCanSendFail)
     EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
 }
 
-// cover model_c.cc line 59: AllocTaskInfo failed path
 TEST_F(TaskTestDavid, TestModelDebugRegister_AllocTaskInfoFail)
 {
     rtModel_t model = nullptr;
@@ -1931,7 +1929,6 @@ TEST_F(TaskTestDavid, TestModelDebugRegister_AllocTaskInfoFail)
     EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
 }
 
-// cover model_c.cc line 74: ModelDebugRegister Synchronize timeout
 TEST_F(TaskTestDavid, TestModelDebugRegister_SyncTimeout)
 {
     rtModel_t model = nullptr;
@@ -1956,7 +1953,6 @@ TEST_F(TaskTestDavid, TestModelDebugRegister_SyncTimeout)
     EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
 }
 
-// cover model_c.cc line 100: ModelDebugUnRegister CheckTaskCanSend fail
 TEST_F(TaskTestDavid, TestModelDebugUnRegister_CheckTaskCanSendFail)
 {
     rtModel_t model = nullptr;
@@ -1976,7 +1972,6 @@ TEST_F(TaskTestDavid, TestModelDebugUnRegister_CheckTaskCanSendFail)
     EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
 }
 
-// cover model_c.cc line 105: ModelDebugUnRegister AllocTaskInfo fail
 TEST_F(TaskTestDavid, TestModelDebugUnRegister_AllocTaskInfoFail)
 {
     rtModel_t model = nullptr;
@@ -1997,7 +1992,6 @@ TEST_F(TaskTestDavid, TestModelDebugUnRegister_AllocTaskInfoFail)
     EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
 }
 
-// cover model_c.cc line 117: ModelDebugUnRegister Synchronize timeout
 TEST_F(TaskTestDavid, TestModelDebugUnRegister_SyncTimeout)
 {
     rtModel_t model = nullptr;
@@ -2021,7 +2015,6 @@ TEST_F(TaskTestDavid, TestModelDebugUnRegister_SyncTimeout)
     EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
 }
 
-// cover model_c.cc line 262: AicpuMdlDestroy CheckTaskCanSend fail
 TEST_F(TaskTestDavid, TestAicpuMdlDestroy_CheckTaskCanSendFail)
 {
     rtModel_t model = nullptr;
@@ -2038,7 +2031,6 @@ TEST_F(TaskTestDavid, TestAicpuMdlDestroy_CheckTaskCanSendFail)
     EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
 }
 
-// cover model_c.cc line 267: AicpuMdlDestroy AllocTaskInfo fail
 TEST_F(TaskTestDavid, TestAicpuMdlDestroy_AllocTaskInfoFail)
 {
     rtModel_t model = nullptr;
@@ -2056,7 +2048,6 @@ TEST_F(TaskTestDavid, TestAicpuMdlDestroy_AllocTaskInfoFail)
     EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
 }
 
-// cover model_c.cc line 281: AicpuMdlDestroy Synchronize timeout
 TEST_F(TaskTestDavid, TestAicpuMdlDestroy_SyncTimeout)
 {
     rtModel_t model = nullptr;
@@ -2077,7 +2068,6 @@ TEST_F(TaskTestDavid, TestAicpuMdlDestroy_SyncTimeout)
     EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
 }
 
-// cover model_c.cc line 283: AicpuMdlDestroy Synchronize other error
 TEST_F(TaskTestDavid, TestAicpuMdlDestroy_SyncError)
 {
     rtModel_t model = nullptr;
@@ -2098,7 +2088,6 @@ TEST_F(TaskTestDavid, TestAicpuMdlDestroy_SyncError)
     EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
 }
 
-// cover model_c.cc line 577: MdlBindTaskSubmit CheckTaskCanSend fail
 TEST_F(TaskTestDavid, TestMdlBindTaskSubmit_CheckTaskCanSendFail)
 {
     rtModel_t model = nullptr;
@@ -2121,7 +2110,6 @@ TEST_F(TaskTestDavid, TestMdlBindTaskSubmit_CheckTaskCanSendFail)
     EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
 }
 
-// cover model_c.cc line 595: MdlBindTaskSubmit DavidModelMaintainceTaskInit fail
 TEST_F(TaskTestDavid, TestMdlBindTaskSubmit_MaintainceTaskInitFail)
 {
     rtModel_t model = nullptr;
@@ -2149,7 +2137,6 @@ TEST_F(TaskTestDavid, TestMdlBindTaskSubmit_MaintainceTaskInitFail)
     EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
 }
 
-// cover model_c.cc line 598: MdlBindTaskSubmit DavidSendTask fail
 TEST_F(TaskTestDavid, TestMdlBindTaskSubmit_SendTaskFail)
 {
     rtModel_t model = nullptr;
@@ -2179,7 +2166,6 @@ TEST_F(TaskTestDavid, TestMdlBindTaskSubmit_SendTaskFail)
 }
 
 
-// cover model_c.cc line 716: MdlAddEndGraph endGraphNum >= 1
 TEST_F(TaskTestDavid, TestMdlAddEndGraph_EndGraphNumExceed)
 {
     rtModel_t model = nullptr;
@@ -2196,7 +2182,6 @@ TEST_F(TaskTestDavid, TestMdlAddEndGraph_EndGraphNumExceed)
     EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
 }
 
-// cover model_c.cc line 723: MdlAddEndGraph stream not bound to model
 TEST_F(TaskTestDavid, TestMdlAddEndGraph_StreamNotBoundToModel)
 {
     rtModel_t model = nullptr;
