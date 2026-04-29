@@ -3617,9 +3617,7 @@ rtError_t ApiImpl::GetDeviceSimtInfo(rtDevAttr attr, int64_t *val)
             break;
         default:
             error = RT_ERROR_INVALID_VALUE;
-            RT_LOG_OUTER_MSG_INVALID_PARAM(attr, "[RT_DEV_ATTR_WARP_SIZE, RT_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE, "
-                "RT_DEV_ATTR_UBUF_PER_VECTOR_CORE, RT_DEV_ATTR_MAX_GRID_DIM_X/Y/Z, "
-                "RT_DEV_ATTR_MAX_BLOCK_PER_GRID, RT_DEV_ATTR_MAX_THREADS_PER_BLOCK, RT_DEV_ATTR_MAX_BLOCK_DIM_X/Y/Z");
+            RT_LOG_OUTER_MSG_INVALID_PARAM(attr, "[RT_DEV_ATTR_WARP_SIZE, RT_DEV_ATTR_MAX_BLOCK_DIM_Z]");
             break;
     }
 
