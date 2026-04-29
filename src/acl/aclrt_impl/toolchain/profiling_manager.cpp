@@ -280,6 +280,7 @@ namespace acl {
         {AclProfType::AclrtMemPoolGetAttr,                      "aclrtMemPoolGetAttr"},
         {AclProfType::AclmdlRIDestroyRegisterCallback,          "aclmdlRIDestroyRegisterCallback"},
         {AclProfType::AclmdlRIDestroyUnregisterCallback,        "aclmdlRIDestroyUnregisterCallback"},
+        {AclProfType::AclrtMemMapSelectedLink,                  "aclrtMemMapSelectedLink"},
 };
 
 aclError RegisterType(const uint32_t index) {
