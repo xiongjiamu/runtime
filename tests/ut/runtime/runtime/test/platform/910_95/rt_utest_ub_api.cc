@@ -1050,6 +1050,7 @@ protected:
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
         device_->SetChipType(CHIP_DAVID);
+        device_->GetDevProperties().ioDieNum = 2
         engine_ = ((RawDevice *)device_)->engine_;
 
         rtError_t res = rtStreamCreateWithFlags(&streamHandle_, 0, RT_STREAM_FAST_LAUNCH | RT_STREAM_FAST_SYNC);

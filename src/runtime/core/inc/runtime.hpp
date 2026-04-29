@@ -837,7 +837,6 @@ private:
     rtError_t GetAicoreNumByLevel(const rtChipType_t chipTypeValue, int64_t &aicoreNumLevel, uint32_t &aicoreNum);
     void CheckVirtualMachineMode(uint32_t &aicoreNum, int64_t &vmAicoreNum);
     void InitSocTypeFrom910BVersion(int64_t hardwareVersion);
-    void InitSocTypeFrom350BVersion(const int64_t hardwareVersion);
     void InitSocTypeFrom310BVersion(const int64_t hardwareVersion);
     void InitSocTypeFromBS9SX1AXVersion();
     void InitSocTypeFromADCVersion(const rtVersion_t ver, const int64_t hardwareVersion);
