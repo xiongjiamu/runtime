@@ -313,7 +313,6 @@ run_ut() {
     fi
 
     ORIGINAL_LD_PRELOAD="$LD_PRELOAD"
-    # validate sanitizer libraries if ASAN is enabled
     validate_sanitizer_libs
 
     local report_dir="${OUTPUT_PATH}/report/ut" && mk_dir "${report_dir}"

@@ -1,0 +1,122 @@
+# 附录 E：常见陷阱与注意事项
+
+## 陷阱 1：直接用 cmake/make 编译
+
+### 问题
+新 session 启动时，cmake 缓存可能包含错误配置：
+```
+CANN_3RD_LIB_PATH:UNINITIALIZED=/mnt/workspace/gitCode/cann-fork/runtime/third_party  # 错误路径
+ENABLE_UT:UNINITIALIZED=off  # UT 关闭
+GTEST_INCLUDE:NOTFOUND
+```
+
+### 原因
+- gtest 实际位于 `output/third_party/gtest_shared/`
+- 直接 cmake/make 不会自动设置正确路径
+
+### 解决
+**必须使用 build_ut.sh**：
+```bash
+bash tests/build_ut.sh --target runtime_utest_errmsg_real -c
+```
+
+`build_ut.sh` 会自动：
+1. 设置 `CANN_3RD_LIB_PATH=output/third_party`
+2. 开启 `ENABLE_UT=on`
+3. 重新 cmake 配置
+
+---
+
+## 陷阱 2：error_code.json 路径不正确
+
+### 问题
+ErrorManager::Init 返回 -1，ErrMsg 输出为空。
+
+### 原因
+ErrorManager 内部路径逻辑：
+```
+path + "../conf/error_manager/error_code.json"
+```
+
+如果传入 `path = "/mnt/workspace/gitCode/cann-fork/runtime/src/dfx/"`，
+最终路径为 `/mnt/workspace/gitCode/cann-fork/runtime/src/conf/error_manager/error_code.json`
+
+### 解决
+```bash
+mkdir -p src/conf/error_manager
+cp src/dfx/error_manager/error_code.json src/conf/error_manager/
+```
+
+---
+
+## 陷阱 3：json_base_path 硬编码路径
+
+### 问题
+测试文件中 json_base_path 是硬编码的绝对路径，新环境可能不存在。
+
+### 解决
+修改测试文件中 SetUp 的路径：
+```cpp
+// 根据你的实际工作目录修改
+std::string json_base_path = "<你的工作目录>/src/dfx/";
+```
+
+---
+
+## 陷阱 4：stub ErrorManager 冲突
+
+### 问题
+编译报错：
+```
+error: redefinition of 'class ErrorManager'
+```
+
+### 原因
+未修改 `stub/rt_utest_stub.h`，取消 `CFG_DEV_PLATFORM_PC` 后，真实 ErrorManager 和 stub ErrorManager 同时存在。
+
+### 解决
+按附录 B 修改 stub 头文件，添加条件编译：
+```cpp
+#if defined(CFG_DEV_PLATFORM_PC)
+class ErrorManager { ... };
+#endif
+```
+
+---
+
+## 陷阱 5：宏调用在 void 函数中 return
+
+### 问题
+编译报错：
+```
+error: return-statement with a value, in function returning 'void'
+```
+
+### 原因
+`COND_RETURN_AND_MSG_OUTER` 宏内部有 `return RTERRCODE`，但 gtest 的 `TEST_F` 是 void 函数。
+
+### 解决
+用 lambda 包装宏调用：
+```cpp
+auto test_func = [&]() -> rtError_t {
+    COND_RETURN_AND_MSG_OUTER(true, ...);
+    return RT_ERROR_NONE;
+};
+rtError_t ret = test_func();
+```
+
+---
+
+## 正确执行流程总结
+
+```bash
+# 1. 准备 error_code.json（必须先做）
+mkdir -p src/conf/error_manager
+cp src/dfx/error_manager/error_code.json src/conf/error_manager/
+
+# 2. 使用 build_ut.sh 编译（不要直接 cmake/make）
+bash tests/build_ut.sh --target runtime_utest_errmsg_real -c
+
+# 3. 运行测试
+./build/tests/ut/runtime/runtime/runtime_utest_errmsg_real --gtest_filter="ErrMsgRealTest*"
+```

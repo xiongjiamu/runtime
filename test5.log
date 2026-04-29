@@ -1,0 +1,3813 @@
+[==========] Running 276 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 276 tests from ErrMsgRealTest
+[ RUN      ] ErrMsgRealTest.EE1013_uma_arg_loader_62_0
+
+[Test] EE1013 at src/runtime/core/src/kernel/arg_loader/uma_arg_loader.cc:62
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:40]841325 operator(): Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.268.039 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_uma_arg_loader_62_0 (12 ms)
+[ RUN      ] ErrMsgRealTest.EE1013_uma_arg_loader_69_1
+
+[Test] EE1013 at src/runtime/core/src/kernel/arg_loader/uma_arg_loader.cc:69
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:56]841325 operator(): Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.279.853 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_uma_arg_loader_69_1 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1013_uma_arg_loader_75_2
+
+[Test] EE1013 at src/runtime/core/src/kernel/arg_loader/uma_arg_loader.cc:75
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:72]841325 operator(): Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.291.597 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_uma_arg_loader_75_2 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1013_uma_arg_loader_82_3
+
+[Test] EE1013 at src/runtime/core/src/kernel/arg_loader/uma_arg_loader.cc:82
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:88]841325 operator(): Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.303.313 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_uma_arg_loader_82_3 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1013_uma_arg_loader_88_4
+
+[Test] EE1013 at src/runtime/core/src/kernel/arg_loader/uma_arg_loader.cc:88
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:104]841325 operator(): Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.315.017 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_uma_arg_loader_88_4 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1013_uma_arg_loader_95_5
+
+[Test] EE1013 at src/runtime/core/src/kernel/arg_loader/uma_arg_loader.cc:95
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:120]841325 operator(): Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.326.732 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_uma_arg_loader_95_5 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1013_uma_arg_loader_102_6
+
+[Test] EE1013 at src/runtime/core/src/kernel/arg_loader/uma_arg_loader.cc:102
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:136]841325 operator(): Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.338.455 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_uma_arg_loader_102_6 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1013_uma_arg_loader_110_7
+
+[Test] EE1013 at src/runtime/core/src/kernel/arg_loader/uma_arg_loader.cc:110
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:152]841325 operator(): Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.350.135 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_uma_arg_loader_110_7 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_uma_arg_loader_283_8
+
+[Test] EE9999 at src/runtime/core/src/kernel/arg_loader/uma_arg_loader.cc:283
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:169]841325 operator(): argsInfo->argsSize 0 must be less than or equal to 0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.361.848 (EE9999):  argsInfo->argsSize 0 must be less than or equal to 0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:169]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_uma_arg_loader_283_8 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_uma_arg_loader_291_9
+
+[Test] EE9999 at src/runtime/core/src/kernel/arg_loader/uma_arg_loader.cc:291
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:185]841325 operator(): Failed to allocate device memory.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.373.562 (EE9999):  Failed to allocate device memory.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:185]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_uma_arg_loader_291_9 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_uma_arg_loader_298_10
+
+[Test] EE9999 at src/runtime/core/src/kernel/arg_loader/uma_arg_loader.cc:298
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:202]841325 operator(): load args(size=0) failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.385.288 (EE9999):  load args(size=0) failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:202]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_uma_arg_loader_298_10 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_uma_arg_loader_352_11
+
+[Test] EE9999 at src/runtime/core/src/kernel/arg_loader/uma_arg_loader.cc:352
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:220]841325 operator(): load args(size=0) failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.397.013 (EE9999):  load args(size=0) failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:220]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_uma_arg_loader_352_11 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1004_uma_arg_loader_545_12
+
+[Test] EE1004 at src/runtime/core/src/kernel/arg_loader/uma_arg_loader.cc:545
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:237]841325 operator(): operator() failed because nullptr cannot be a NULL pointer. ErrorCode=EE1004.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.408.773 Invalid_Argument_Null_Pointer(EE1004): operator() failed because nullptr cannot be a NULL pointer.
+        Solution: Try again with a correct pointer argument.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1004_uma_arg_loader_545_12 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1017_para_convertor_35_13
+
+[Test] EE1017 at src/runtime/core/src/kernel/args/para_convertor.cc:35
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:255]841325 operator(): Launch kernel failed. Parameter argsWithType->args.argHandle is invalid. Reason: The number (1024) of parameters whose para.type is place holder in argHandle must be less than 1024. ErrorCode=EE1017.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.420.501 Invalid_Argument(EE1017): Launch kernel failed. Parameter argsWithType->args.argHandle is invalid. Reason: The number (1024) of parameters whose para.type is place holder in argHandle must be less than 1024.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1017_para_convertor_35_13 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1017_para_convertor_75_14
+
+[Test] EE1017 at src/runtime/core/src/kernel/args/para_convertor.cc:75
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:274]841325 operator(): Launch kernel failed. Parameter argsWithType->args.argHandle is invalid. Reason: The number (1024) of parameters whose para.type is place holder in argHandle must be less than 1024. ErrorCode=EE1017.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.432.215 Invalid_Argument(EE1017): Launch kernel failed. Parameter argsWithType->args.argHandle is invalid. Reason: The number (1024) of parameters whose para.type is place holder in argHandle must be less than 1024.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1017_para_convertor_75_14 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1004_para_convertor_136_15
+
+[Test] EE1004 at src/runtime/core/src/kernel/args/para_convertor.cc:136
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:291]841325 operator(): operator() failed because nullptr cannot be a NULL pointer. ErrorCode=EE1004.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.443.910 Invalid_Argument_Null_Pointer(EE1004): operator() failed because nullptr cannot be a NULL pointer.
+        Solution: Try again with a correct pointer argument.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1004_para_convertor_136_15 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1017_binary_loader_177_16
+
+[Test] EE1017 at src/runtime/core/src/kernel/binary_loader.cc:177
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:310]841325 operator(): rtsBinaryLoadFromFile failed. Parameter option.cpuKernelMode is invalid. Reason: When the AI CPU operator binary is loaded from a file, the loading mode 1024 is invalid. The valid value range is [0: load only the JSON file, 1: load the CPU SO & JSON file]. ErrorCode=EE1017.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.455.581 Invalid_Argument(EE1017): rtsBinaryLoadFromFile failed. Parameter option.cpuKernelMode is invalid. Reason: When the AI CPU operator binary is loaded from a file, the loading mode 1024 is invalid. The valid value range is [0: load only the JSON file, 1: load the CPU SO & JSON file].
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1017_binary_loader_177_16 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1017_binary_loader_182_17
+
+[Test] EE1017 at src/runtime/core/src/kernel/binary_loader.cc:182
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:330]841325 operator(): rtsBinaryLoadFromData failed. Parameter option.cpuKernelMode is invalid. Reason: When the AI CPU operator binary is loaded from data, the loading mode 1024 is invalid. The valid value can only be 2: LoadFromData. ErrorCode=EE1017.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.467.258 Invalid_Argument(EE1017): rtsBinaryLoadFromData failed. Parameter option.cpuKernelMode is invalid. Reason: When the AI CPU operator binary is loaded from data, the loading mode 1024 is invalid. The valid value can only be 2: LoadFromData.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1017_binary_loader_182_17 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1013_elf_156_18
+
+[Test] EE1013 at src/runtime/core/src/kernel/elf.cc:156
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:346]841325 TestBody: Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.478.979 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_elf_156_18 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_elf_164_19
+
+[Test] EE9999 at src/runtime/core/src/kernel/elf.cc:164
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:359]841325 TestBody: Failed to call memcpy_s to copy string table, dest=(nil), dest_max=187651550000312, src=0x6e622e646c68736d, count=9187201950435737471, retCode=-813878256.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.490.697 (EE9999):  Failed to call memcpy_s to copy string table, dest=(nil), dest_max=32, src=0x7f7f7f7f7f7f7f7f, count=281474162832400, retCode=134601360.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:359]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_elf_164_19 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1014_elf_184_20
+
+[Test] EE1014 at src/runtime/core/src/kernel/elf.cc:184
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:374]841325 TestBody: Failed to parse the binary file of the operator. Reason: The value 1024 of e_shentsize or the value 1024 of e_shnum in the operator binary ELF file header is incorrect. The expected value complies the following rule: both e_shentsize and e_shnum are not 0, and the product of the values of e_shnum and e_shentsize cannot be greater than the maximum value of uint64_t. ErrorCode=EE1014.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.502.379 File_Operation_Error_Parse(EE1014): Failed to parse the binary file of the operator. Reason: The value 1024 of e_shentsize or the value 1024 of e_shnum in the operator binary ELF file header is incorrect. The expected value complies the following rule: both e_shentsize and e_shnum are not 0, and the product of the values of e_shnum and e_shentsize cannot be greater than the maximum value of uint64_t.
+        Possible Cause: 1. The binary file of the operator is damaged. 2. The build parameter is incorrect.
+        Solution: Rebuild and load the binary file of the operator.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1014_elf_184_20 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1014_elf_192_21
+
+[Test] EE1014 at src/runtime/core/src/kernel/elf.cc:192
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:390]841325 TestBody: Failed to parse the binary file of the operator. Reason: The value 1024 of e_shentsize in the operator binary ELF file header must be equal to the size 1024 of the ELF section header. ErrorCode=EE1014.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.514.101 File_Operation_Error_Parse(EE1014): Failed to parse the binary file of the operator. Reason: The value 1024 of e_shentsize in the operator binary ELF file header must be equal to the size 1024 of the ELF section header.
+        Possible Cause: 1. The binary file of the operator is damaged. 2. The build parameter is incorrect.
+        Solution: Rebuild and load the binary file of the operator.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1014_elf_192_21 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1014_elf_200_22
+
+[Test] EE1014 at src/runtime/core/src/kernel/elf.cc:200
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:403]841325 TestBody: Failed to parse the binary file of the operator. Reason: The ELF section header address in the operator binary ELF file header cannot be empty. ErrorCode=EE1014.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.525.829 File_Operation_Error_Parse(EE1014): Failed to parse the binary file of the operator. Reason: The ELF section header address in the operator binary ELF file header cannot be empty.
+        Possible Cause: 1. The binary file of the operator is damaged. 2. The build parameter is incorrect.
+        Solution: Rebuild and load the binary file of the operator.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1014_elf_200_22 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1013_elf_206_23
+
+[Test] EE1013 at src/runtime/core/src/kernel/elf.cc:206
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:415]841325 TestBody: Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.537.553 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_elf_206_23 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1014_elf_214_24
+
+[Test] EE1014 at src/runtime/core/src/kernel/elf.cc:214
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:429]841325 TestBody: Failed to parse the binary file of the operator. Reason: The offset 1024 of the section ranked 1024 exceeds the size 1024 of the ELF object. ErrorCode=EE1014.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.549.254 File_Operation_Error_Parse(EE1014): Failed to parse the binary file of the operator. Reason: The offset 1024 of the section ranked 1024 exceeds the size 1024 of the ELF object.
+        Possible Cause: 1. The binary file of the operator is damaged. 2. The build parameter is incorrect.
+        Solution: Rebuild and load the binary file of the operator.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1014_elf_214_24 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1014_elf_231_25
+
+[Test] EE1014 at src/runtime/core/src/kernel/elf.cc:231
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:444]841325 TestBody: Failed to parse the binary file of the operator. Reason: The value 1024 of sh_link in the section ranked 1024 is invalid. The valid value range is [0, 1024]. ErrorCode=EE1014.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.560.968 File_Operation_Error_Parse(EE1014): Failed to parse the binary file of the operator. Reason: The value 1024 of sh_link in the section ranked 1024 is invalid. The valid value range is [0, 1024].
+        Possible Cause: 1. The binary file of the operator is damaged. 2. The build parameter is incorrect.
+        Solution: Rebuild and load the binary file of the operator.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1014_elf_231_25 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1014_elf_257_26
+
+[Test] EE1014 at src/runtime/core/src/kernel/elf.cc:257
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:458]841325 TestBody: Failed to parse the binary file of the operator. Reason: The value 0 of section->sh_size is invalid. The valid value must be greater than 0. ErrorCode=EE1014.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.572.633 File_Operation_Error_Parse(EE1014): Failed to parse the binary file of the operator. Reason: The value 0 of section->sh_size is invalid. The valid value must be greater than 0.
+        Possible Cause: 1. The binary file of the operator is damaged. 2. The build parameter is incorrect.
+        Solution: Rebuild and load the binary file of the operator.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1014_elf_257_26 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1014_elf_264_27
+
+[Test] EE1014 at src/runtime/core/src/kernel/elf.cc:264
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:472]841325 TestBody: Failed to parse the binary file of the operator. Reason: The value 1024 of section->sh_entsize is invalid. The valid value range is (0, 1024]. ErrorCode=EE1014.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.584.309 File_Operation_Error_Parse(EE1014): Failed to parse the binary file of the operator. Reason: The value 1024 of section->sh_entsize is invalid. The valid value range is (0, 1024].
+        Possible Cause: 1. The binary file of the operator is damaged. 2. The build parameter is incorrect.
+        Solution: Rebuild and load the binary file of the operator.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1014_elf_264_27 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1014_elf_272_28
+
+[Test] EE1014 at src/runtime/core/src/kernel/elf.cc:272
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:487]841325 TestBody: Failed to parse the binary file of the operator. Reason: The value 1024 of section->sh_size is invalid. The valid value must be greater than or equal to 1024. ErrorCode=EE1014.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.596.015 File_Operation_Error_Parse(EE1014): Failed to parse the binary file of the operator. Reason: The value 1024 of section->sh_size is invalid. The valid value must be greater than or equal to 1024.
+        Possible Cause: 1. The binary file of the operator is damaged. 2. The build parameter is incorrect.
+        Solution: Rebuild and load the binary file of the operator.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1014_elf_272_28 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1013_elf_286_29
+
+[Test] EE1013 at src/runtime/core/src/kernel/elf.cc:286
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:500]841325 TestBody: Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.607.722 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_elf_286_29 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1014_elf_294_30
+
+[Test] EE1014 at src/runtime/core/src/kernel/elf.cc:294
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:514]841325 TestBody: Failed to parse the binary file of the operator. Reason: The offset 1024 of the sh_ent ranked 1024 exceeds the size 1024 of the ELF object. ErrorCode=EE1014.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.619.426 File_Operation_Error_Parse(EE1014): Failed to parse the binary file of the operator. Reason: The offset 1024 of the sh_ent ranked 1024 exceeds the size 1024 of the ELF object.
+        Possible Cause: 1. The binary file of the operator is damaged. 2. The build parameter is incorrect.
+        Solution: Rebuild and load the binary file of the operator.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1014_elf_294_30 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1014_elf_1263_31
+
+[Test] EE1014 at src/runtime/core/src/kernel/elf.cc:1263
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:530]841325 TestBody: Failed to parse the binary file of the operator. Reason: The value 1024 of elfData->text_size is invalid. The valid value range is (0, 1024]. ErrorCode=EE1014.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.631.145 File_Operation_Error_Parse(EE1014): Failed to parse the binary file of the operator. Reason: The value 1024 of elfData->text_size is invalid. The valid value range is (0, 1024].
+        Possible Cause: 1. The binary file of the operator is damaged. 2. The build parameter is incorrect.
+        Solution: Rebuild and load the binary file of the operator.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1014_elf_1263_31 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1014_elf_1340_32
+
+[Test] EE1014 at src/runtime/core/src/kernel/elf.cc:1340
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:544]841325 TestBody: Failed to parse the binary file of the operator. Reason: The ELF file must be a 64-bit file. ErrorCode=EE1014.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.642.846 File_Operation_Error_Parse(EE1014): Failed to parse the binary file of the operator. Reason: The ELF file must be a 64-bit file.
+        Possible Cause: 1. The binary file of the operator is damaged. 2. The build parameter is incorrect.
+        Solution: Rebuild and load the binary file of the operator.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1014_elf_1340_32 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_elf_1436_33
+
+[Test] EE9999 at src/runtime/core/src/kernel/elf.cc:1436
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:556]841325 TestBody: read object header failed
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.654.527 (EE9999):  read object header failed[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:556]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_elf_1436_33 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_program_386_34
+
+[Test] EE9999 at src/runtime/core/src/kernel/program.cc:386
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:568]841325 TestBody: The depended program may have been released.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.666.219 (EE9999):  The depended program may have been released.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:568]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_program_386_34 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1004_program_917_35
+
+[Test] EE1004 at src/runtime/core/src/kernel/program.cc:917
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:581]841325 operator(): operator() failed because nullptr cannot be a NULL pointer. ErrorCode=EE1004.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.677.924 Invalid_Argument_Null_Pointer(EE1004): operator() failed because nullptr cannot be a NULL pointer.
+        Solution: Try again with a correct pointer argument.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1004_program_917_35 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_program_1216_36
+
+[Test] EE9999 at src/runtime/core/src/kernel/program.cc:1216
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:597]841325 operator(): stream setup failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.689.648 (EE9999):  stream setup failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:597]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_program_1216_36 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_program_1264_37
+
+[Test] EE9999 at src/runtime/core/src/kernel/program.cc:1264
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:614]841325 operator(): Cpu kernel launch failed, check and start tsd open aicpu sd error.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.701.409 (EE9999):  Cpu kernel launch failed, check and start tsd open aicpu sd error.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:614]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_program_1264_37 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_program_1423_38
+
+[Test] EE9999 at src/runtime/core/src/kernel/program.cc:1423
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:632]841325 operator(): memcpy failed, size=0(bytes),
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.713.118 (EE9999):  memcpy failed, size=0(bytes),[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:632]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_program_1423_38 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_program_1461_39
+
+[Test] EE9999 at src/runtime/core/src/kernel/program.cc:1461
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:650]841325 operator(): memcpy failed, size=0(bytes),
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.724.818 (EE9999):  memcpy failed, size=0(bytes),[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:650]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_program_1461_39 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1006_kernel_utils_123_40
+
+[Test] EE1006 at src/runtime/core/src/kernel/kernel_utils.cc:123
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:667]841325 operator(): 1024 execution failed because non aclGraph mode is not supported. ErrorCode=EE1006.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.736.497 Not_Supported(EE1006): 1024 execution failed because non aclGraph mode is not supported.
+        Possible Cause: 1.The current CANN software version is not supported. 2.The current driver software version does not supported. 3.The current chip version is not supported.
+        Solution: 1.Upgrade the CANN software version. 2.Upgrade the driver software version.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1006_kernel_utils_123_40 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1003_kernel_utils_198_41
+
+[Test] EE1003 at src/runtime/core/src/kernel/kernel_utils.cc:198
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:685]841325 operator(): rtModelTaskSetParams failed because value 0 for parameter taskInfo->type is invalid. Expected value: 0:AI core task or 66:AI vector task. ErrorCode=EE1003.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.748.233 Invalid_Argument(EE1003): rtModelTaskSetParams failed because value 0 for parameter taskInfo->type is invalid. Expected value: 0:AI core task or 66:AI vector task.
+        Solution: 1.Check the input parameter range of the function. 2.Check the function invocation relationship.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1003_kernel_utils_198_41 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1003_kernel_utils_201_42
+
+[Test] EE1003 at src/runtime/core/src/kernel/kernel_utils.cc:201
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:702]841325 operator(): rtModelTaskSetParams failed because value 0 for parameter params->taskGrp is invalid. Expected value: NULL pointer. ErrorCode=EE1003.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.759.926 Invalid_Argument(EE1003): rtModelTaskSetParams failed because value 0 for parameter params->taskGrp is invalid. Expected value: NULL pointer.
+        Solution: 1.Check the input parameter range of the function. 2.Check the function invocation relationship.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1003_kernel_utils_201_42 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1004_kernel_utils_206_43
+
+[Test] EE1004 at src/runtime/core/src/kernel/kernel_utils.cc:206
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:719]841325 operator(): rtModelTaskSetParams failed because params->kernelTaskParams->funcHandle cannot be a NULL pointer. ErrorCode=EE1004.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.771.593 Invalid_Argument_Null_Pointer(EE1004): rtModelTaskSetParams failed because params->kernelTaskParams->funcHandle cannot be a NULL pointer.
+        Solution: Try again with a correct pointer argument.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1004_kernel_utils_206_43 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1004_kernel_utils_208_44
+
+[Test] EE1004 at src/runtime/core/src/kernel/kernel_utils.cc:208
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:736]841325 operator(): rtModelTaskSetParams failed because params->kernelTaskParams->args cannot be a NULL pointer. ErrorCode=EE1004.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.783.294 Invalid_Argument_Null_Pointer(EE1004): rtModelTaskSetParams failed because params->kernelTaskParams->args cannot be a NULL pointer.
+        Solution: Try again with a correct pointer argument.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1004_kernel_utils_208_44 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1003_kernel_utils_210_45
+
+[Test] EE1003 at src/runtime/core/src/kernel/kernel_utils.cc:210
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:753]841325 operator(): rtModelTaskSetParams failed because value 0 for parameter params->kernelTaskParams->argsSize is invalid. Expected value: greater than 0. ErrorCode=EE1003.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.794.988 Invalid_Argument(EE1003): rtModelTaskSetParams failed because value 0 for parameter params->kernelTaskParams->argsSize is invalid. Expected value: greater than 0.
+        Solution: 1.Check the input parameter range of the function. 2.Check the function invocation relationship.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1003_kernel_utils_210_45 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1006_kernel_utils_229_46
+
+[Test] EE1006 at src/runtime/core/src/kernel/kernel_utils.cc:229
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:770]841325 operator(): 1024 execution failed because non aclGraph mode is not supported. ErrorCode=EE1006.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.806.661 Not_Supported(EE1006): 1024 execution failed because non aclGraph mode is not supported.
+        Possible Cause: 1.The current CANN software version is not supported. 2.The current driver software version does not supported. 3.The current chip version is not supported.
+        Solution: 1.Upgrade the CANN software version. 2.Upgrade the driver software version.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1006_kernel_utils_229_46 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1013_aicpu_stars_48_47
+
+[Test] EE1013 at src/runtime/core/src/launch/aicpu_stars.cc:48
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:787]841325 operator(): Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:46.818.347 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_aicpu_stars_48_47 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_stars_86_48
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_stars.cc:86
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:804]841325 operator(): Failed to submit kernel task, retCode=0
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.830.038 (EE9999):  Failed to submit kernel task, retCode=0[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:804]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_stars_86_48 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_stars_136_49
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_stars.cc:136
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:821]841325 operator(): Failed to submit kernel task, retCode=0
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.841.745 (EE9999):  Failed to submit kernel task, retCode=0[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:821]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_stars_136_49 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_stars_163_50
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_stars.cc:163
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:838]841325 operator(): Failed to submit DavinciKernelTask, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.853.455 (EE9999):  Failed to submit DavinciKernelTask, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:838]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_stars_163_50 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_stars_208_51
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_stars.cc:208
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:857]841325 operator(): Failed to obtain the SO address based on the SO name, so_name=(null), retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.865.136 (EE9999):  Failed to obtain the SO address based on the SO name, so_name=(null), retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:857]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_stars_208_51 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_stars_214_52
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_stars.cc:214
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:876]841325 operator(): Failed to obtain the kernel address based on the kernel name, kernel_name=(null), retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.876.849 (EE9999):  Failed to obtain the kernel address based on the kernel name, kernel_name=(null), retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:876]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_stars_214_52 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_stars_234_53
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_stars.cc:234
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:893]841325 operator(): Failed to submit kernel task, retCode=0
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.888.518 (EE9999):  Failed to submit kernel task, retCode=0[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:893]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_stars_234_53 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_starsv2_106_54
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_starsv2.cc:106
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:911]841325 operator(): Submit task failed, stream_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.900.232 (EE9999):  Submit task failed, stream_id=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:911]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_starsv2_106_54 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_starsv2_112_55
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_starsv2.cc:112
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:928]841325 operator(): Post-processing after task submission failed, stream_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.911.900 (EE9999):  Post-processing after task submission failed, stream_id=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:928]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_starsv2_112_55 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_starsv2_131_56
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_starsv2.cc:131
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:945]841325 operator(): Failed to load args, stream_id=0, useArgPool=false, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.923.592 (EE9999):  Failed to load args, stream_id=0, useArgPool=false, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:945]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_starsv2_131_56 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_starsv2_191_57
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_starsv2.cc:191
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:963]841325 operator(): The current stream status does not meet the conditions for sending the task. stream_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.935.328 (EE9999):  The current stream status does not meet the conditions for sending the task. stream_id=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:963]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_starsv2_191_57 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_starsv2_200_58
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_starsv2.cc:200
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:979]841325 operator(): Alloc task failed, stream_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.947.033 (EE9999):  Alloc task failed, stream_id=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:979]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_starsv2_200_58 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_starsv2_205_59
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_starsv2.cc:205
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:996]841325 operator(): Failed to load args, stream_id=0, useArgPool=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.958.739 (EE9999):  Failed to load args, stream_id=0, useArgPool=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:996]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_starsv2_205_59 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_starsv2_218_60
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_starsv2.cc:218
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1013]841325 operator(): Failed to obtain the SO address based on the SO name, so_name=(null), retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.970.429 (EE9999):  Failed to obtain the SO address based on the SO name, so_name=(null), retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1013]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_starsv2_218_60 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_starsv2_224_61
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_starsv2.cc:224
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1030]841325 operator(): Failed to obtain the kernel address based on the kernel name, kernel_name=(null), retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.982.117 (EE9999):  Failed to obtain the kernel address based on the kernel name, kernel_name=(null), retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1030]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_starsv2_224_61 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_starsv2_241_62
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_starsv2.cc:241
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1047]841325 operator(): Submit task failed, stream_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:46.993.803 (EE9999):  Submit task failed, stream_id=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1047]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_starsv2_241_62 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_starsv2_247_63
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_starsv2.cc:247
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1064]841325 operator(): Post-processing after task submission failed, stream_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.005.532 (EE9999):  Post-processing after task submission failed, stream_id=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1064]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_starsv2_247_63 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_starsv2_263_64
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_starsv2.cc:263
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1081]841325 operator(): Failed to load args, stream_id=0, useArgPool=false, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.017.234 (EE9999):  Failed to load args, stream_id=0, useArgPool=false, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1081]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_starsv2_263_64 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_starsv2_305_65
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_starsv2.cc:305
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1099]841325 operator(): The current stream status does not meet the conditions for sending the task, stream_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.028.914 (EE9999):  The current stream status does not meet the conditions for sending the task, stream_id=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1099]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_starsv2_305_65 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1013_aicpu_starsv2_313_66
+
+[Test] EE1013 at src/runtime/core/src/launch/aicpu_starsv2.cc:313
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1115]841325 operator(): Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:47.040.577 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_aicpu_starsv2_313_66 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_starsv2_331_67
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_starsv2.cc:331
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1132]841325 operator(): Failed to load args, stream_id=0, useArgPool=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.052.252 (EE9999):  Failed to load args, stream_id=0, useArgPool=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1132]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_starsv2_331_67 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_starsv2_343_68
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_starsv2.cc:343
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1149]841325 operator(): Submit task failed, stream_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.063.916 (EE9999):  Submit task failed, stream_id=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1149]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_starsv2_343_68 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_aicpu_starsv2_349_69
+
+[Test] EE9999 at src/runtime/core/src/launch/aicpu_starsv2.cc:349
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1166]841325 operator(): Post-processing after task submission failed, stream_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.075.607 (EE9999):  Post-processing after task submission failed, stream_id=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1166]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_aicpu_starsv2_349_69 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_cmo_barrier_common_39_70
+
+[Test] EE9999 at src/runtime/core/src/launch/cmo_barrier_common.cc:39
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1184]841325 operator(): Failed to init barrier task, stream_id=0, task_id=0, retCode=0x6c68736d.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.087.279 (EE9999):  Failed to init barrier task, stream_id=0, task_id=0, retCode=0x7f7f7f7f.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1184]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_cmo_barrier_common_39_70 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_cmo_barrier_common_44_71
+
+[Test] EE9999 at src/runtime/core/src/launch/cmo_barrier_common.cc:44
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1203]841325 operator(): Failed to submit barrier task, stream_id=0, task_id=0, retCode=0x6c68736d
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.098.946 (EE9999):  Failed to submit barrier task, stream_id=0, task_id=0, retCode=0x7f7f7f7f[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1203]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_cmo_barrier_common_44_71 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_cmo_barrier_stars_39_72
+
+[Test] EE9999 at src/runtime/core/src/launch/cmo_barrier_stars.cc:39
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1222]841325 operator(): Init CMO task failed, stream_id=0, task_id=0, retCode=0x6c68736d.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.110.646 (EE9999):  Init CMO task failed, stream_id=0, task_id=0, retCode=0x7f7f7f7f.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1222]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_cmo_barrier_stars_39_72 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_cmo_barrier_stars_44_73
+
+[Test] EE9999 at src/runtime/core/src/launch/cmo_barrier_stars.cc:44
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1241]841325 operator(): Submit CMO task failed, stream_id=0, task_id=0, retCode=0x6c68736d.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.122.353 (EE9999):  Submit CMO task failed, stream_id=0, task_id=0, retCode=0x7f7f7f7f.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1241]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_cmo_barrier_stars_44_73 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_label_65_74
+
+[Test] EE9999 at src/runtime/core/src/launch/label.cc:65
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1258]841325 TestBody: Value 7817 for parameter idFree is invalid. Expected value: [0, 46265).
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.134.057 (EE9999):  Value 0 for parameter idFree is invalid. Expected value: [0, 32).[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:1258]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_label_65_74 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_label_73_75
+
+[Test] EE9999 at src/runtime/core/src/launch/label.cc:73
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1270]841325 TestBody: Label ID 0 is released repeatedly.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.145.769 (EE9999):  Label ID 0 is released repeatedly.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:1270]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_label_73_75 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1017_label_156_76
+
+[Test] EE1017 at src/runtime/core/src/launch/label.cc:156
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1286]841325 operator(): rtLabelSet failed. Parameter stream is invalid. Reason: Model 1024 bound to the stream is inconsistent with model 1024 to which the label belongs. ErrorCode=EE1017.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:47.157.504 Invalid_Argument(EE1017): rtLabelSet failed. Parameter stream is invalid. Reason: Model 1024 bound to the stream is inconsistent with model 1024 to which the label belongs.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1017_label_156_76 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1017_label_160_77
+
+[Test] EE1017 at src/runtime/core/src/launch/label.cc:160
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1305]841325 operator(): rtLabelSet failed. Parameter stream is invalid. Reason: The current stream 1024 is inconsistent with the stream 1024 associated with the label. ErrorCode=EE1017.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:47.169.181 Invalid_Argument(EE1017): rtLabelSet failed. Parameter stream is invalid. Reason: The current stream 1024 is inconsistent with the stream 1024 associated with the label.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1017_label_160_77 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1018_label_163_78
+
+[Test] EE1018 at src/runtime/core/src/launch/label.cc:163
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1323]841325 operator(): rtsLabelSet failed. Reason: The label cannot be set repeatedly. ErrorCode=EE1018.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:47.180.876 Invalid_Argument_API_Call_Sequence(EE1018): rtsLabelSet failed. Reason: The label cannot be set repeatedly.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1018_label_163_78 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1018_label_167_79
+
+[Test] EE1018 at src/runtime/core/src/launch/label.cc:167
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1342]841325 operator(): aclrtSetLabel failed. Reason: Before setting the label using aclrtSetLabel, you need to call aclrtCreateLabelList to create a label list. ErrorCode=EE1018.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:47.192.529 Invalid_Argument_API_Call_Sequence(EE1018): aclrtSetLabel failed. Reason: Before setting the label using aclrtSetLabel, you need to call aclrtCreateLabelList to create a label list.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1018_label_167_79 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_label_178_80
+
+[Test] EE9999 at src/runtime/core/src/launch/label.cc:178
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1359]841325 operator(): Init label set task failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.204.260 (EE9999):  Init label set task failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1359]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_label_178_80 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_label_182_81
+
+[Test] EE9999 at src/runtime/core/src/launch/label.cc:182
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1377]841325 operator(): Submit label set task failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.215.986 (EE9999):  Submit label set task failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1377]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_label_182_81 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_label_218_82
+
+[Test] EE9999 at src/runtime/core/src/launch/label.cc:218
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1395]841325 operator(): Init label switch task failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.227.678 (EE9999):  Init label switch task failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1395]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_label_218_82 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_label_222_83
+
+[Test] EE9999 at src/runtime/core/src/launch/label.cc:222
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1413]841325 operator(): Submit label switch task failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.239.363 (EE9999):  Submit label switch task failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1413]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_label_222_83 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_label_247_84
+
+[Test] EE9999 at src/runtime/core/src/launch/label.cc:247
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1431]841325 operator(): Init label goto task failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.251.063 (EE9999):  Init label goto task failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1431]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_label_247_84 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_label_251_85
+
+[Test] EE9999 at src/runtime/core/src/launch/label.cc:251
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1449]841325 operator(): Submit label goto task failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.262.765 (EE9999):  Submit label goto task failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1449]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_label_251_85 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_label_278_86
+
+[Test] EE9999 at src/runtime/core/src/launch/label.cc:278
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1467]841325 operator(): Submit stream label goto task failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.274.452 (EE9999):  Submit stream label goto task failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1467]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_label_278_86 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1013_label_common_25_87
+
+[Test] EE1013 at src/runtime/core/src/launch/label_common.cc:25
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1486]841325 operator(): Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:47.286.147 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_label_common_25_87 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_label_common_29_88
+
+[Test] EE9999 at src/runtime/core/src/launch/label_common.cc:29
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1503]841325 operator(): Setup label failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.297.835 (EE9999):  Setup label failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1503]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_label_common_29_88 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_label_stars_37_89
+
+[Test] EE9999 at src/runtime/core/src/launch/label_stars.cc:37
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1522]841325 operator(): Failed to init stream_label_switch_by_index task, stream_id=0, task_id=0, retCode=0x6c68736d.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.309.514 (EE9999):  Failed to init stream_label_switch_by_index task, stream_id=0, task_id=0, retCode=0x7f7f7f7f.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1522]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_label_stars_37_89 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_label_stars_42_90
+
+[Test] EE9999 at src/runtime/core/src/launch/label_stars.cc:42
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1539]841325 operator(): Failed to submit stream_label_switch_by_index task, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.321.231 (EE9999):  Failed to submit stream_label_switch_by_index task, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1539]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_label_stars_42_90 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_coprocessor_stream_37_91
+
+[Test] EE9999 at src/runtime/core/src/stream/coprocessor_stream.cc:37
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1556]841325 TestBody: Alloc coprocessor sq cq failed, stream_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.332.940 (EE9999):  Alloc coprocessor sq cq failed, stream_id=0, retCode=0.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:1556]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_coprocessor_stream_37_91 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1018_stream_320_92
+
+[Test] EE1018 at src/runtime/core/src/stream/stream.cc:320
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1571]841325 TestBody: Computing power group check failed. Reason: When a stream is created, the device has multiple computing power groups. You must call the rtSetGroup API to specify the computing power group to be used for the current operation. ErrorCode=EE1018.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:47.344.618 Invalid_Argument_API_Call_Sequence(EE1018): Computing power group check failed. Reason: When a stream is created, the device has multiple computing power groups. You must call the rtSetGroup API to specify the computing power group to be used for the current operation.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1018_stream_320_92 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_584_93
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:584
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1586]841325 TestBody: The number of threads subscribing to synchronous scheduling exceeds the maximum value 0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.356.290 (EE9999):  The number of threads subscribing to synchronous scheduling exceeds the maximum value 0.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:1586]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_584_93 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_646_94
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:646
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1600]841325 TestBody: Failed to call memset_s to set posToTaskIdMap_, dest=(nil), dest_max=187651550000315, c=0xFF, count=7953970900740109165, retCode=2139062143.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.367.996 (EE9999):  Failed to call memset_s to set posToTaskIdMap_, dest=(nil), dest_max=32, c=0xFF, count=9187201950435737471, retCode=-813878256.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:1600]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_646_94 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_717_95
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:717
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1613]841325 TestBody: Alloc sq cq failed, stream_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.379.686 (EE9999):  Alloc sq cq failed, stream_id=0, retCode=0.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:1613]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_717_95 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_734_96
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:734
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1626]841325 operator(): Failed to Init cq share memory, stream_id=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.391.377 (EE9999):  Failed to Init cq share memory, stream_id=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1626]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_734_96 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_748_97
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:748
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1642]841325 operator(): Failed to get sq reg virtual addr, deviceId=0, sqId=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.403.067 (EE9999):  Failed to get sq reg virtual addr, deviceId=0, sqId=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1642]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_748_97 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_755_98
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:755
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1659]841325 operator(): Failed to copy virtual addr to device, sqid=0, error=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.414.754 (EE9999):  Failed to copy virtual addr to device, sqid=0, error=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1659]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_755_98 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_983_99
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:983
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1676]841325 operator(): Init auto split basic params failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.426.457 (EE9999):  Init auto split basic params failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1676]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_983_99 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_987_100
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:987
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1693]841325 operator(): Alloc pos to task id map failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.438.143 (EE9999):  Alloc pos to task id map failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1693]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_987_100 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_991_101
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:991
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1709]841325 operator(): Create stream arg res failed.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.449.819 (EE9999):  Create stream arg res failed.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1709]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_991_101 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_994_102
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:994
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1725]841325 operator(): Failed to alloc stream id for auto split.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.461.482 (EE9999):  Failed to alloc stream id for auto split.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1725]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_994_102 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_997_103
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:997
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1742]841325 operator(): Failed to alloc svm for executed times, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.473.177 (EE9999):  Failed to alloc svm for executed times, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1742]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_997_103 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1003_104
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1003
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1758]841325 operator(): Alloc auto split context failed.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.484.872 (EE9999):  Alloc auto split context failed.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1758]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1003_104 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1006_105
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1006
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1774]841325 operator(): Alloc sqe buffer failed.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.496.549 (EE9999):  Alloc sqe buffer failed.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1774]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1006_105 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1009_106
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1009
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1790]841325 operator(): Alloc sq cq for auto split failed.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.508.229 (EE9999):  Alloc sq cq for auto split failed.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1790]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1009_106 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1018_stream_1103_107
+
+[Test] EE1018 at src/runtime/core/src/stream/stream.cc:1103
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1807]841325 TestBody: rtsStreamStop failed. Reason: The task on device 1024 is in abort state, stream_id=1024, sq_id=1024, cq_id=1024. ErrorCode=EE1018.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:47.519.908 Invalid_Argument_API_Call_Sequence(EE1018): rtsStreamStop failed. Reason: The task on device 1024 is in abort state, stream_id=1024, sq_id=1024, cq_id=1024.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1018_stream_1103_107 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1018_stream_1110_108
+
+[Test] EE1018 at src/runtime/core/src/stream/stream.cc:1110
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1822]841325 TestBody: rtsStreamStop failed. Reason: The stream 1024 is in abort state, sq_id=1024, cq_id=1024. ErrorCode=EE1018.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:47.531.595 Invalid_Argument_API_Call_Sequence(EE1018): rtsStreamStop failed. Reason: The stream 1024 is in abort state, sq_id=1024, cq_id=1024.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1018_stream_1110_108 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1228_109
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1228
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1836]841325 operator(): Failed to update sq/cq, deviceId=0, streamId=0, sqId=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.543.276 (EE9999):  Failed to update sq/cq, deviceId=0, streamId=0, sqId=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1836]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1228_109 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1233_110
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1233
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1852]841325 operator(): Failed to get sq reg virtual addr, deviceId=0, sqId=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.554.977 (EE9999):  Failed to get sq reg virtual addr, deviceId=0, sqId=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1852]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1233_110 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1236_111
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1236
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1869]841325 operator(): Failed to copy virtual addr to device, sqid=0, error=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.566.671 (EE9999):  Failed to copy virtual addr to device, sqid=0, error=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1869]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1236_111 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1245_112
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1245
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1886]841325 operator(): Realloc stream id failed, streamId=0, deviceId=0, ret=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.578.341 (EE9999):  Realloc stream id failed, streamId=0, deviceId=0, ret=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1886]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1245_112 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1250_113
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1250
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1903]841325 operator(): Realloc sqcq id failed, streamId=0, deviceId=0, sqId=0, ret=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.590.051 (EE9999):  Realloc sqcq id failed, streamId=0, deviceId=0, sqId=0, ret=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1903]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1250_113 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1256_114
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1256
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1919]841325 operator(): Failed to get sq reg virtual addr, deviceId=0, sqId=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.601.761 (EE9999):  Failed to get sq reg virtual addr, deviceId=0, sqId=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1919]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1256_114 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1259_115
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1259
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1935]841325 operator(): Failed to copy virtual addr to device, sqid=0, error=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.613.455 (EE9999):  Failed to copy virtual addr to device, sqid=0, error=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1935]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1259_115 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1297_116
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1297
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1952]841325 operator(): Failed to allocate device memory for L2 address, size=0, device_id=0, retCode=0x6c68736d.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.625.175 (EE9999):  Failed to allocate device memory for L2 address, size=0, device_id=0, retCode=0x7f7f7f7f.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1952]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1297_116 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1345_117
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1345
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1969]841325 operator(): Failed to init task, task_id=0, stream_id=0, retCode=0x6c68736d.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.636.865 (EE9999):  Failed to init task, task_id=0, stream_id=0, retCode=0x7f7f7f7f.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1969]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1345_117 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1349_118
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1349
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:1987]841325 operator(): Failed to submit task, task_id=0, stream_id=0, retCode=0x6c68736d.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.648.540 (EE9999):  Failed to submit task, task_id=0, stream_id=0, retCode=0x7f7f7f7f.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:1987]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1349_118 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1378_119
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1378
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2004]841325 TestBody: Failed to submit task, stream_id=0, task_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.660.236 (EE9999):  Failed to submit task, stream_id=0, task_id=0, retCode=0.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2004]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1378_119 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1455_120
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1455
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2018]841325 operator(): Get sq head failed, stream_id=0, sqId=0, pendingNum=0, 
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.671.933 (EE9999):  Get sq head failed, stream_id=0, sqId=0, pendingNum=0, [FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2018]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1455_120 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1459_121
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1459
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2036]841325 operator(): Get sq tail failed, stream_id=0, sqId=0, pendingNum=0, 
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.683.631 (EE9999):  Get sq tail failed, stream_id=0, sqId=0, pendingNum=0, [FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2036]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1459_121 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1469_122
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1469
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2054]841325 operator(): Get sq enable failed, stream_id=0, sqId=0, pendingNum=0, 
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.695.330 (EE9999):  Get sq enable failed, stream_id=0, sqId=0, pendingNum=0, [FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2054]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1469_122 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1533_123
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1533
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2072]841325 operator(): Failed to unsubscribe streamId(0), retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.706.997 (EE9999):  Failed to unsubscribe streamId(0), retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2072]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1533_123 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1556_124
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1556
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2088]841325 operator(): Failed to init maintenance task, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.718.698 (EE9999):  Failed to init maintenance task, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2088]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1556_124 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1563_125
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1563
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2107]841325 operator(): Failed to submit maintenance task, retCode=0, stream_id=0, task_id=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.730.380 (EE9999):  Failed to submit maintenance task, retCode=0, stream_id=0, task_id=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2107]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1563_125 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1600_126
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1600
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2125]841325 operator(): Failed to init maintenance task, retCode=0, stream_id=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.742.100 (EE9999):  Failed to init maintenance task, retCode=0, stream_id=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2125]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1600_126 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1608_127
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1608
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2142]841325 operator(): Failed to submit maintenance task, retCode=0, stream_id=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.753.792 (EE9999):  Failed to submit maintenance task, retCode=0, stream_id=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2142]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1608_127 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1013_stream_1924_128
+
+[Test] EE1013 at src/runtime/core/src/stream/stream.cc:1924
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2158]841325 operator(): Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:47.765.489 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_stream_1924_128 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1934_129
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1934
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2174]841325 operator(): Failed to record, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.777.193 (EE9999):  Failed to record, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2174]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1934_129 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_1938_130
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:1938
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2191]841325 operator(): Synchronize event failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.788.928 (EE9999):  Synchronize event failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2191]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_1938_130 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1017_stream_1967_131
+
+[Test] EE1017 at src/runtime/core/src/stream/stream.cc:1967
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2210]841325 operator(): rtStreamQuery failed. Parameter stream 1024 is invalid. Reason: The persistent stream does not support task execution status query. ErrorCode=EE1017.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:47.800.629 Invalid_Argument(EE1017): rtStreamQuery failed. Parameter stream 1024 is invalid. Reason: The persistent stream does not support task execution status query.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1017_stream_1967_131 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_2014_132
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:2014
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2226]841325 operator(): Init kernel fusion task failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.812.288 (EE9999):  Init kernel fusion task failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2226]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_2014_132 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_2016_133
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:2016
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2243]841325 operator(): Submit kernel fusion task failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.823.959 (EE9999):  Submit kernel fusion task failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2243]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_2016_133 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_2029_134
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:2029
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2260]841325 TestBody: Run kernel fusion end failed, probably rtKernelFusionStart has not been called
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.835.630 (EE9999):  Run kernel fusion end failed, probably rtKernelFusionStart has not been called[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2260]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_2029_134 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_2040_135
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:2040
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2273]841325 operator(): Init kernel fusion task failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.847.307 (EE9999):  Init kernel fusion task failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2273]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_2040_135 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_2042_136
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:2042
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2290]841325 operator(): Submit kernel fusion task failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.858.984 (EE9999):  Submit kernel fusion task failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2290]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_2042_136 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_2544_137
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:2544
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2307]841325 TestBody: Release timeline failed, base=0 is invalid, valid value=0
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.870.650 (EE9999):  Release timeline failed, base=0 is invalid, valid value=0[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2307]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_2544_137 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_2551_138
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:2551
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2319]841325 TestBody: Timeline offset=0 is invalid
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.882.337 (EE9999):  Timeline offset=0 is invalid[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2319]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_2551_138 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_2563_139
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:2563
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2332]841325 TestBody: Get timeline failed, base=0 is invalid, valid value=0
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.894.021 (EE9999):  Get timeline failed, base=0 is invalid, valid value=0[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2332]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_2563_139 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_2571_140
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:2571
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2344]841325 TestBody: Timeline offset=0 invalid
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.905.713 (EE9999):  Timeline offset=0 invalid[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2344]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_2571_140 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_2642_141
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:2642
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2357]841325 operator(): Failed to init event record task.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.917.399 (EE9999):  Failed to init event record task.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2357]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_2642_141 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_2707_142
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:2707
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2373]841325 TestBody: The stream 0 is in abort state.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.929.298 (EE9999):  The stream 0 is in abort state.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2373]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_2707_142 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_2723_143
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:2723
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2386]841325 TestBody: Stream synchronize timeout, device_id=0, stream_id=0, time=0ms, timeout=2139062143ms.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.941.025 (EE9999):  Stream synchronize timeout, device_id=0, stream_id=0, time=0ms, timeout=-813878256ms.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2386]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_2723_143 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_3246_144
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:3246
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2398]841325 TestBody: Device 0 is unavailable, stream_id=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.952.707 (EE9999):  Device 0 is unavailable, stream_id=0.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2398]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_3246_144 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_3349_145
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:3349
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2411]841325 operator(): Add task to stream failed, stream_id=0, task_id=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.964.361 (EE9999):  Add task to stream failed, stream_id=0, task_id=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2411]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_3349_145 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_3391_146
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:3391
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2427]841325 operator(): Add task to stream failed, stream_id=0, task_id=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.976.027 (EE9999):  Add task to stream failed, stream_id=0, task_id=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2427]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_3391_146 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_3687_147
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:3687
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2444]841325 operator(): Failed to get sq tail, stream_id=0, task_id=0, dev_id=0, ts_id=0
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.987.727 (EE9999):  Failed to get sq tail, stream_id=0, task_id=0, dev_id=0, ts_id=0[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2444]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_3687_147 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_3743_148
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:3743
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2460]841325 operator(): Failed to submit record task, device_id=0, stream_id=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:47.999.434 (EE9999):  Failed to submit record task, device_id=0, stream_id=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2460]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_3743_148 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_3802_149
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:3802
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2479]841325 TestBody: The stream 0 is in abort state, sq_id=0, cq_id=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.011.125 (EE9999):  The stream 0 is in abort state, sq_id=0, cq_id=0.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2479]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_3802_149 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_3925_150
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:3925
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2492]841325 operator(): Failed to alloc logic cq, stream_id=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.022.844 (EE9999):  Failed to alloc logic cq, stream_id=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2492]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_3925_150 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_3940_151
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:3940
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2509]841325 operator(): Failed to bind streamId and logicCqId, stream_id=0, logicCq=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.034.553 (EE9999):  Failed to bind streamId and logicCqId, stream_id=0, logicCq=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2509]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_3940_151 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_4058_152
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:4058
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2525]841325 TestBody: Failed to allocate device memory, stream_id=0, size=0, retCode=0
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.046.229 (EE9999):  Failed to allocate device memory, stream_id=0, size=0, retCode=0[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2525]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_4058_152 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_4086_153
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:4086
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2539]841325 operator(): Submit set stream failure mode task failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.057.899 (EE9999):  Submit set stream failure mode task failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2539]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_4086_153 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_4479_154
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:4479
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2555]841325 TestBody: The updateTaskGroup is a NULL pointer.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.069.606 (EE9999):  The updateTaskGroup is a NULL pointer.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2555]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_4479_154 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_4485_155
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:4485
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2570]841325 TestBody: The number of tasks cannot exceed the size of the task group, current task index=0, task group size=187651550000316.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.081.290 (EE9999):  The number of tasks cannot exceed the size of the task group, current task index=0, task group size=32.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2570]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_4485_155 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_4498_156
+
+[Test] EE9999 at src/runtime/core/src/stream/stream.cc:4498
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2583]841325 TestBody: stream_id or task_id is invalid, stream_id=21724, task_id=46268.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.092.968 (EE9999):  stream_id or task_id is invalid, stream_id=0, task_id=32.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2583]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_4498_156 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1011_stream_5175_157
+
+[Test] EE1011 at src/runtime/core/src/stream/stream.cc:5175
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2599]841325 operator(): 1024 failed. Value  for parameter numTasks is invalid. Reason: The array space is insufficient. The array size is less than the total number of tasks in model streams 1024. ErrorCode=EE1011.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:48.104.690 Invalid_Argument(EE1011): 1024 failed. Value  for parameter numTasks is invalid. Reason: The array space is insufficient. The array size is less than the total number of tasks in model streams 1024.
+        Solution: 1.Check the input parameter range of the function. 2.Check the function invocation relationship.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1011_stream_5175_157 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_sqcq_manage_308_158
+
+[Test] EE9999 at src/runtime/core/src/stream/stream_sqcq_manage.cc:308
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2616]841325 TestBody: The SQ and CQ have been applied for the current stream and cannot be applied for again, 
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.116.354 (EE9999):  The SQ and CQ have been applied for the current stream and cannot be applied for again, [FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2616]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_sqcq_manage_308_158 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_sqcq_manage_329_159
+
+[Test] EE9999 at src/runtime/core/src/stream/stream_sqcq_manage.cc:329
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2628]841325 TestBody: The remote SQ cannot be reused, deviceId=0, sqId=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.128.033 (EE9999):  The remote SQ cannot be reused, deviceId=0, sqId=0.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2628]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_sqcq_manage_329_159 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_sqcq_manage_366_160
+
+[Test] EE9999 at src/runtime/core/src/stream/stream_sqcq_manage.cc:366
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2640]841325 TestBody: Can not find stream map by sqId=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.139.686 (EE9999):  Can not find stream map by sqId=0.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2640]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_sqcq_manage_366_160 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_sqcq_manage_419_161
+
+[Test] EE9999 at src/runtime/core/src/stream/stream_sqcq_manage.cc:419
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2652]841325 TestBody: Can not find stream map by stream_id=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.151.373 (EE9999):  Can not find stream map by stream_id=0.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2652]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_sqcq_manage_419_161 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_sqcq_manage_431_162
+
+[Test] EE9999 at src/runtime/core/src/stream/stream_sqcq_manage.cc:431
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2664]841325 TestBody: Can not find stream_id by sq_id=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.163.038 (EE9999):  Can not find stream_id by sq_id=0.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2664]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_sqcq_manage_431_162 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_sqcq_manage_442_163
+
+[Test] EE9999 at src/runtime/core/src/stream/stream_sqcq_manage.cc:442
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2676]841325 TestBody: Stream map is empty.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.174.736 (EE9999):  Stream map is empty.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2676]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_sqcq_manage_442_163 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_stream_sqcq_manage_516_164
+
+[Test] EE9999 at src/runtime/core/src/stream/stream_sqcq_manage.cc:516
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2690]841325 operator(): Failed to alloc logic cq, stream_id=0, logicCqId=0, isFastCq=0
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.186.413 (EE9999):  Failed to alloc logic cq, stream_id=0, logicCqId=0, isFastCq=0[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2690]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_stream_sqcq_manage_516_164 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_tsch_stream_38_165
+
+[Test] EE9999 at src/runtime/core/src/stream/tsch_stream.cc:38
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2706]841325 TestBody: Alloc sq cq failed, stream_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.198.101 (EE9999):  Alloc sq cq failed, stream_id=0, retCode=0.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2706]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_tsch_stream_38_165 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1013_capture_model_511_166
+
+[Test] EE1013 at src/runtime/feature/aclgraph/capture_model.cc:511
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2720]841325 operator(): Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:48.209.796 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_capture_model_511_166 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1013_capture_model_631_167
+
+[Test] EE1013 at src/runtime/feature/aclgraph/capture_model.cc:631
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2736]841325 operator(): Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:48.221.515 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_capture_model_631_167 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_capture_model_719_168
+
+[Test] EE9999 at src/runtime/feature/aclgraph/capture_model.cc:719
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2752]841325 TestBody: Task cannot be a NULL pointer, device_id=0, model_id=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.233.212 (EE9999):  Task cannot be a NULL pointer, device_id=0, model_id=0.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2752]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_capture_model_719_168 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1013_capture_model_831_169
+
+[Test] EE1013 at src/runtime/feature/aclgraph/capture_model.cc:831
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2764]841325 TestBody: Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:48.244.890 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_capture_model_831_169 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1018_capture_model_888_170
+
+[Test] EE1018 at src/runtime/feature/aclgraph/capture_model.cc:888
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2779]841325 TestBody: rtCacheLastTaskOpInfo failed. Reason: The operator information cache function is not enabled. Call the rtSetStreamAttribute API to enable the operator information cache function first, model_id=1024, stream_id=1024. ErrorCode=EE1018.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:48.256.572 Invalid_Argument_API_Call_Sequence(EE1018): rtCacheLastTaskOpInfo failed. Reason: The operator information cache function is not enabled. Call the rtSetStreamAttribute API to enable the operator information cache function first, model_id=1024, stream_id=1024.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1018_capture_model_888_170 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_capture_model_utils_108_171
+
+[Test] EE9999 at src/runtime/feature/aclgraph/capture_model_utils.cc:108
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2795]841325 operator(): New capture stream failed, stream_id=0, event_id=[0->0].
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.268.259 (EE9999):  New capture stream failed, stream_id=0, event_id=[0->0].[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2795]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_capture_model_utils_108_171 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1004_capture_model_utils_161_172
+
+[Test] EE1004 at src/runtime/feature/aclgraph/capture_model_utils.cc:161
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2811]841325 operator(): operator() failed because nullptr cannot be a NULL pointer. ErrorCode=EE1004.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:48.279.973 Invalid_Argument_Null_Pointer(EE1004): operator() failed because nullptr cannot be a NULL pointer.
+        Solution: Try again with a correct pointer argument.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1004_capture_model_utils_161_172 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1006_capture_model_utils_162_173
+
+[Test] EE1006 at src/runtime/feature/aclgraph/capture_model_utils.cc:162
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2828]841325 operator(): 1024 execution failed because non aclGraph mode is not supported. ErrorCode=EE1006.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:48.291.693 Not_Supported(EE1006): 1024 execution failed because non aclGraph mode is not supported.
+        Possible Cause: 1.The current CANN software version is not supported. 2.The current driver software version does not supported. 3.The current chip version is not supported.
+        Solution: 1.Upgrade the CANN software version. 2.Upgrade the driver software version.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1006_capture_model_utils_162_173 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_capture_model_utils_170_174
+
+[Test] EE9999 at src/runtime/feature/aclgraph/capture_model_utils.cc:170
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2846]841325 TestBody: The ACL Graph model 0 bound to the current stream 0 does not meet the update condition. 
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.303.393 (EE9999):  The ACL Graph model 0 bound to the current stream 0 does not meet the update condition. [FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:2846]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_capture_model_utils_170_174 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_event_capture_35_175
+
+[Test] EE9999 at src/runtime/feature/aclgraph/event_capture.cc:35
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2860]841325 operator(): Capture addr error, deviceId=0, tsId=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.315.071 (EE9999):  Capture addr error, deviceId=0, tsId=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2860]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_event_capture_35_175 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_event_capture_46_176
+
+[Test] EE9999 at src/runtime/feature/aclgraph/event_capture.cc:46
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2877]841325 operator(): Failed to submit capture task, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.326.741 (EE9999):  Failed to submit capture task, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2877]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_event_capture_46_176 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_event_capture_77_177
+
+[Test] EE9999 at src/runtime/feature/aclgraph/event_capture.cc:77
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2894]841325 operator(): mem wait value init failed, stream_id=0, task_id=0, retCode=0x6c68736d.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.338.452 (EE9999):  mem wait value init failed, stream_id=0, task_id=0, retCode=0x7f7f7f7f.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2894]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_event_capture_77_177 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_event_capture_83_178
+
+[Test] EE9999 at src/runtime/feature/aclgraph/event_capture.cc:83
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2911]841325 operator(): Failed to submit wait task, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.350.099 (EE9999):  Failed to submit wait task, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2911]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_event_capture_83_178 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_event_capture_116_179
+
+[Test] EE9999 at src/runtime/feature/aclgraph/event_capture.cc:116
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2928]841325 operator(): Failed to submit reset task, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.361.825 (EE9999):  Failed to submit reset task, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:2928]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_event_capture_116_179 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1004_fusion_c_125_180
+
+[Test] EE1004 at src/runtime/feature/fusion/fusion_c.cc:125
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2944]841325 operator(): operator() failed because nullptr cannot be a NULL pointer. ErrorCode=EE1004.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:48.373.522 Invalid_Argument_Null_Pointer(EE1004): operator() failed because nullptr cannot be a NULL pointer.
+        Solution: Try again with a correct pointer argument.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1004_fusion_c_125_180 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1004_fusion_c_126_181
+
+[Test] EE1004 at src/runtime/feature/fusion/fusion_c.cc:126
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2960]841325 operator(): operator() failed because nullptr cannot be a NULL pointer. ErrorCode=EE1004.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:48.385.206 Invalid_Argument_Null_Pointer(EE1004): operator() failed because nullptr cannot be a NULL pointer.
+        Solution: Try again with a correct pointer argument.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1004_fusion_c_126_181 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1004_fusion_c_197_182
+
+[Test] EE1004 at src/runtime/feature/fusion/fusion_c.cc:197
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2976]841325 operator(): operator() failed because nullptr cannot be a NULL pointer. ErrorCode=EE1004.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:48.396.915 Invalid_Argument_Null_Pointer(EE1004): operator() failed because nullptr cannot be a NULL pointer.
+        Solution: Try again with a correct pointer argument.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1004_fusion_c_197_182 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1004_fusion_c_206_183
+
+[Test] EE1004 at src/runtime/feature/fusion/fusion_c.cc:206
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:2992]841325 operator(): operator() failed because nullptr cannot be a NULL pointer. ErrorCode=EE1004.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:48.408.587 Invalid_Argument_Null_Pointer(EE1004): operator() failed because nullptr cannot be a NULL pointer.
+        Solution: Try again with a correct pointer argument.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1004_fusion_c_206_183 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_fusion_c_467_184
+
+[Test] EE9999 at src/runtime/feature/fusion/fusion_c.cc:467
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3009]841325 operator(): stream_id=0, kernelType=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.420.295 (EE9999):  stream_id=0, kernelType=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3009]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_fusion_c_467_184 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_fusion_c_476_185
+
+[Test] EE9999 at src/runtime/feature/fusion/fusion_c.cc:476
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3026]841325 operator(): Failed to check SimtSmSize, stream_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.431.977 (EE9999):  Failed to check SimtSmSize, stream_id=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3026]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_fusion_c_476_185 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_fusion_c_480_186
+
+[Test] EE9999 at src/runtime/feature/fusion/fusion_c.cc:480
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3043]841325 operator(): Failed to load args with stm pool, stream_id=0, useArgPool=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.443.665 (EE9999):  Failed to load args with stm pool, stream_id=0, useArgPool=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3043]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_fusion_c_480_186 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_fusion_c_501_187
+
+[Test] EE9999 at src/runtime/feature/fusion/fusion_c.cc:501
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3060]841325 operator(): Submit task failed, stream_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.455.352 (EE9999):  Submit task failed, stream_id=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3060]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_fusion_c_501_187 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_fusion_c_508_188
+
+[Test] EE9999 at src/runtime/feature/fusion/fusion_c.cc:508
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3077]841325 operator(): recycle fail, stream_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.467.047 (EE9999):  recycle fail, stream_id=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3077]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_fusion_c_508_188 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1013_model_176_189
+
+[Test] EE1013 at src/runtime/feature/model/model.cc:176
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3093]841325 operator(): Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:48.478.721 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_model_176_189 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_216_190
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:216
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3109]841325 TestBody: Failed to submit ModelToAicpuTask, model_id=0, retCode=0!
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.490.408 (EE9999):  Failed to submit ModelToAicpuTask, model_id=0, retCode=0![FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:3109]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_216_190 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_224_191
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:224
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3122]841325 TestBody: Stream synchronize failed, model_id=0, stream_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.502.084 (EE9999):  Stream synchronize failed, model_id=0, stream_id=0, retCode=0.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:3122]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_224_191 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_237_192
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:237
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3135]841325 operator(): Failed to destroy aicpu model, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.513.762 (EE9999):  Failed to destroy aicpu model, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3135]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_237_192 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_241_193
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:241
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3151]841325 operator(): Failed to clear memory, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.525.445 (EE9999):  Failed to clear memory, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3151]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_241_193 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_280_194
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:280
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3168]841325 operator(): Free dma addr failed after convert memory address, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.537.143 (EE9999):  Free dma addr failed after convert memory address, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3168]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_280_194 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1007_model_364_195
+
+[Test] EE1007 at src/runtime/feature/model/model.cc:364
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3183]841325 TestBody: Failed to bind stream with ID 1024. Reason: The number of models exceeds the upper limit 256. ErrorCode=EE1007.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:48.548.834 Resource_Error_Bind_Stream(EE1007): Failed to bind stream with ID 1024. Reason: The number of models exceeds the upper limit 256.
+        Solution: Unbind the stream from the already bound model and then rebind it to the current model.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1007_model_364_195 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1007_model_370_196
+
+[Test] EE1007 at src/runtime/feature/model/model.cc:370
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3195]841325 TestBody: Failed to bind stream with ID 1024. Reason: The stream is already bound. ErrorCode=EE1007.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:48.560.524 Resource_Error_Bind_Stream(EE1007): Failed to bind stream with ID 1024. Reason: The stream is already bound.
+        Solution: Unbind the stream from the already bound model and then rebind it to the current model.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1007_model_370_196 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1007_model_376_197
+
+[Test] EE1007 at src/runtime/feature/model/model.cc:376
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3207]841325 TestBody: Failed to bind stream with ID 1024. Reason: The AI CPU stream is reused. ErrorCode=EE1007.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:48.572.245 Resource_Error_Bind_Stream(EE1007): Failed to bind stream with ID 1024. Reason: The AI CPU stream is reused.
+        Solution: Unbind the stream from the already bound model and then rebind it to the current model.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1007_model_376_197 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1007_model_389_198
+
+[Test] EE1007 at src/runtime/feature/model/model.cc:389
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3219]841325 TestBody: Failed to bind stream with ID 1024. Reason: The model has been bound to another stream. ErrorCode=EE1007.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:48.583.952 Resource_Error_Bind_Stream(EE1007): Failed to bind stream with ID 1024. Reason: The model has been bound to another stream.
+        Solution: Unbind the stream from the already bound model and then rebind it to the current model.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1007_model_389_198 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_417_199
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:417
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3232]841325 TestBody: Failed to init model maintenance task, stream_id=0, model_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.595.640 (EE9999):  Failed to init model maintenance task, stream_id=0, model_id=0, retCode=0.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:3232]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_417_199 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_425_200
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:425
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3245]841325 TestBody: Failed to submit model maintenance task, stream_id=0, model_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.607.318 (EE9999):  Failed to submit model maintenance task, stream_id=0, model_id=0, retCode=0.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:3245]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_425_200 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_445_201
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:445
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3259]841325 operator(): Failed to submit model bind task, model_id=0, stream_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.619.027 (EE9999):  Failed to submit model bind task, model_id=0, stream_id=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3259]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_445_201 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_452_202
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:452
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3276]841325 TestBody: Stream bind failed, 
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.630.700 (EE9999):  Stream bind failed, [FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:3276]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_452_202 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_462_203
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:462
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3290]841325 operator(): Failed to submit model bind task, model_id=0, stream_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.642.388 (EE9999):  Failed to submit model bind task, model_id=0, stream_id=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3290]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_462_203 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_514_204
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:514
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3307]841325 operator(): Disable sq failed, stream_id=0, sq_id=0, device_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.654.104 (EE9999):  Disable sq failed, stream_id=0, sq_id=0, device_id=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3307]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_514_204 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_558_205
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:558
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3323]841325 TestBody: Failed to submit model maintenance task, stream_id=0, model_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.665.803 (EE9999):  Failed to submit model maintenance task, stream_id=0, model_id=0, retCode=0.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:3323]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_558_205 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_592_206
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:592
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3337]841325 operator(): Failed to unbind the stream from the model, stream_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.677.486 (EE9999):  Failed to unbind the stream from the model, stream_id=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3337]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_592_206 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_662_207
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:662
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3354]841325 operator(): Failed to submit model bind task, model_id=0, stream_id=0, sq_id=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.689.206 (EE9999):  Failed to submit model bind task, model_id=0, stream_id=0, sq_id=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3354]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_662_207 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_792_208
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:792
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3370]841325 operator(): send sqe failed, model_id=0, auto_split_sq=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.700.899 (EE9999):  send sqe failed, model_id=0, auto_split_sq=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3370]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_792_208 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_801_209
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:801
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3386]841325 operator(): bind stream to model failed, model_id=0, auto_split_sq=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.712.554 (EE9999):  bind stream to model failed, model_id=0, auto_split_sq=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3386]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_801_209 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_804_210
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:804
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3402]841325 operator(): config sq tail failed, model_id=0, auto_split_sq=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.724.236 (EE9999):  config sq tail failed, model_id=0, auto_split_sq=0, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3402]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_804_210 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_837_211
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:837
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3418]841325 TestBody: Failed to submit aicpu model load task, model_id=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.735.933 (EE9999):  Failed to submit aicpu model load task, model_id=0, retCode=0.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:3418]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_837_211 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_846_212
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:846
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3431]841325 operator(): Fail to packet aicpu model task.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.747.643 (EE9999):  Fail to packet aicpu model task.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3431]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_846_212 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_853_213
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:853
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3447]841325 operator(): Failed to create model load stream, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.759.352 (EE9999):  Failed to create model load stream, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3447]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_853_213 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_870_214
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:870
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3464]841325 operator(): Failed to copy label count, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.771.064 (EE9999):  Failed to copy label count, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3464]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_870_214 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1018_model_874_215
+
+[Test] EE1018 at src/runtime/feature/model/model.cc:874
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3482]841325 operator(): aclmdlRIBuildEnd failed. Reason: Before calling aclmdlRIBuildEnd, you must call aclmdlRIEndTask to mark the end of task delivery in the stream. ErrorCode=EE1018.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:48.782.753 Invalid_Argument_API_Call_Sequence(EE1018): aclmdlRIBuildEnd failed. Reason: Before calling aclmdlRIBuildEnd, you must call aclmdlRIEndTask to mark the end of task delivery in the stream.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1018_model_874_215 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_897_216
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:897
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3498]841325 operator(): Failed to synchronize default stream, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.794.449 (EE9999):  Failed to synchronize default stream, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3498]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_897_216 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_926_217
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:926
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3515]841325 operator(): Failed to destroy model load stream, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.806.147 (EE9999):  Failed to destroy model load stream, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3515]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_926_217 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_939_218
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:939
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3532]841325 operator(): Preprocess of load completion failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.817.839 (EE9999):  Preprocess of load completion failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3532]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_939_218 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_965_219
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:965
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3549]841325 operator(): Failed to submit stream load complete task, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.829.548 (EE9999):  Failed to submit stream load complete task, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3549]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_965_219 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_976_220
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:976
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3567]841325 operator(): Failed to synchronize sink stream, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.841.233 (EE9999):  Failed to synchronize sink stream, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3567]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_976_220 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_981_221
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:981
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3583]841325 operator(): SendModelLoadCompleteMsg failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.852.924 (EE9999):  SendModelLoadCompleteMsg failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3583]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_981_221 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_990_222
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:990
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3600]841325 operator(): Failed to submit model pre proc task, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.864.590 (EE9999):  Failed to submit model pre proc task, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3600]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_990_222 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_996_223
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:996
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3617]841325 operator(): SendAicpuModelLoadMsg failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.876.307 (EE9999):  SendAicpuModelLoadMsg failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3617]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_996_223 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_999_224
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:999
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3634]841325 operator(): Postprocess of load completion failed, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.888.016 (EE9999):  Postprocess of load completion failed, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3634]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_999_224 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1018_model_1029_225
+
+[Test] EE1018 at src/runtime/feature/model/model.cc:1029
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3652]841325 operator(): Model execution failed. Reason: Before calling rtModelExecute, you must call rtEndGraph to deliver the endgraph flag to the stream of the model. ErrorCode=EE1018.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:48.899.701 Invalid_Argument_API_Call_Sequence(EE1018): Model execution failed. Reason: Before calling rtModelExecute, you must call rtEndGraph to deliver the endgraph flag to the stream of the model.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1018_model_1029_225 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1036_226
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1036
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3668]841325 operator(): Failed to submit exeTask, stream_id=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.911.379 (EE9999):  Failed to submit exeTask, stream_id=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3668]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1036_226 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1040_227
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1040
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3684]841325 operator(): Failed to wait notify, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.923.068 (EE9999):  Failed to wait notify, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3684]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1040_227 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1043_228
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1043
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3701]841325 operator(): Fail to synchronize forbidden stream, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.934.769 (EE9999):  Fail to synchronize forbidden stream, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3701]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1043_228 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1091_229
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1091
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3716]841325 TestBody: Model synchronize execute failed, model_id=0, timeout=0ms!
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.946.472 (EE9999):  Model synchronize execute failed, model_id=0, timeout=0ms![FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:3716]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1091_229 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1143_230
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1143
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3730]841325 operator(): Unsupported executor type=0, modelId=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.958.187 (EE9999):  Unsupported executor type=0, modelId=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3730]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1143_230 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1158_231
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1158
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3745]841325 TestBody: Model execute failed, model_id=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.969.899 (EE9999):  Model execute failed, model_id=0.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:3745]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1158_231 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1176_232
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1176
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3759]841325 operator(): Fail to create model exe stream, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:48.981.600 (EE9999):  Fail to create model exe stream, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3759]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1176_232 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1018_model_1189_233
+
+[Test] EE1018 at src/runtime/feature/model/model.cc:1189
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3778]841325 operator(): Model execution failed. Reason: Before calling rtModelExecute, you must call rtEndGraph to deliver the endgraph flag to the stream of the model. ErrorCode=EE1018.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:48.993.319 Invalid_Argument_API_Call_Sequence(EE1018): Model execution failed. Reason: Before calling rtModelExecute, you must call rtEndGraph to deliver the endgraph flag to the stream of the model.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1018_model_1189_233 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1201_234
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1201
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3795]841325 operator(): Failed to submit execution task, stream_id=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.005.017 (EE9999):  Failed to submit execution task, stream_id=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3795]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1201_234 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1214_235
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1214
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3812]841325 operator(): Failed to wait notify, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.016.730 (EE9999):  Failed to wait notify, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3812]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1214_235 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1281_236
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1281
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3829]841325 operator(): Fail to create model exe stream, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.028.394 (EE9999):  Fail to create model exe stream, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3829]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1281_236 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1293_237
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1293
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3845]841325 operator(): Failed to submit execution task, stream_id=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.040.096 (EE9999):  Failed to submit execution task, stream_id=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3845]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1293_237 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1336_238
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1336
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3861]841325 TestBody: Failed to execute model synchronously, model_id=0, timeout=0ms.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.051.781 (EE9999):  Failed to execute model synchronously, model_id=0, timeout=0ms.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:3861]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1336_238 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1013_model_1403_239
+
+[Test] EE1013 at src/runtime/feature/model/model.cc:1403
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3874]841325 operator(): Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:49.063.469 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_model_1403_239 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1427_240
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1427
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3892]841325 operator(): Failed to memory copy stream info, model_id=0, device_id=0, size=0(bytes), retCode=0x7f7f7f7f.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.075.162 (EE9999):  Failed to memory copy stream info, model_id=0, device_id=0, size=0(bytes), retCode=0xcf7d33a0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3892]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1427_240 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1433_241
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1433
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3910]841325 operator(): Failed to flush stream info, model_id=0, device_id=0, 
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.086.880 (EE9999):  Failed to flush stream info, model_id=0, device_id=0, [FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3910]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1433_241 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1440_242
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1440
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3928]841325 operator(): Failed to memory copy stream info, model_id=0, device_id=0, 
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.098.594 (EE9999):  Failed to memory copy stream info, model_id=0, device_id=0, [FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3928]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1440_242 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1013_model_1462_243
+
+[Test] EE1013 at src/runtime/feature/model/model.cc:1462
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3945]841325 operator(): Failed to allocate 1024 host memory for RTS. ErrorCode=EE1013.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:49.110.292 Resource_Error_Insufficient_Host_Memory(EE1013): Failed to allocate 1024 bytes host memory for Runtime.
+        Possible Cause: Allocation failed due to insufficient host memory.
+        Solution: Stop unnecessary processes and ensure that the required memory is available.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1013_model_1462_243 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1018_model_1471_244
+
+[Test] EE1018 at src/runtime/feature/model/model.cc:1471
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3962]841325 operator(): modelLoadComplete failed. Reason: The rtModelLoadComplete or rtStreamEndCapture API can be called only once. ErrorCode=EE1018.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:49.122.004 Invalid_Argument_API_Call_Sequence(EE1018): modelLoadComplete failed. Reason: The rtModelLoadComplete or rtStreamEndCapture API can be called only once.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1018_model_1471_244 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1487_245
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1487
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3980]841325 operator(): Failed to memory copy aicpu task information, 
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.133.724 (EE9999):  Failed to memory copy aicpu task information, [FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3980]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1487_245 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1494_246
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1494
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:3999]841325 operator(): Failed to flush aicpu task information, 
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.145.420 (EE9999):  Failed to flush aicpu task information, [FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:3999]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1494_246 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1502_247
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1502
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4018]841325 operator(): Failed to memory copy stream information, 
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.157.138 (EE9999):  Failed to memory copy stream information, [FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4018]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1502_247 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1539_248
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1539
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4036]841325 operator(): Failed to flush queue information, modelId=0, deviceId=0, 
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.168.807 (EE9999):  Failed to flush queue information, modelId=0, deviceId=0, [FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4036]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1539_248 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1579_249
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1579
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4053]841325 TestBody: Failed to pack all stream info, modelId=0, deviceId=0, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.180.466 (EE9999):  Failed to pack all stream info, modelId=0, deviceId=0, retCode=0.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:4053]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1579_249 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1587_250
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1587
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4068]841325 operator(): Packet aicpu task information failed, modelId=0, deviceId=0, 
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.192.168 (EE9999):  Packet aicpu task information failed, modelId=0, deviceId=0, [FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4068]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1587_250 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1594_251
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1594
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4086]841325 operator(): Packet queue information failed, modelId=0, deviceId=0,
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.203.872 (EE9999):  Packet queue information failed, modelId=0, deviceId=0,[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4086]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1594_251 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1601_252
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1601
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4104]841325 operator(): Copy stream information failed, modelId=0, deviceId=0, 
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.215.576 (EE9999):  Copy stream information failed, modelId=0, deviceId=0, [FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4104]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1601_252 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1605_253
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1605
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4122]841325 operator(): Flush stream information failed, modelId=0, deviceId=0, 
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.227.289 (EE9999):  Flush stream information failed, modelId=0, deviceId=0, [FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4122]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1605_253 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1610_254
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1610
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4140]841325 operator(): Copy stream information failed, modelId=0, deviceId=0, 
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.239.009 (EE9999):  Copy stream information failed, modelId=0, deviceId=0, [FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4140]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1610_254 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1685_255
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1685
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4158]841325 operator(): Failed to create model abort stream, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.250.696 (EE9999):  Failed to create model abort stream, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4158]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1685_255 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1706_256
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1706
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4175]841325 operator(): Failed to synchronize model abort stream, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.262.381 (EE9999):  Failed to synchronize model abort stream, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4175]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1706_256 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1710_257
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1710
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4193]841325 operator(): Failed to destroy model abort stream, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.274.062 (EE9999):  Failed to destroy model abort stream, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4193]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1710_257 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1719_258
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1719
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4209]841325 operator(): Failed to create stream, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.285.770 (EE9999):  Failed to create stream, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4209]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1719_258 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1729_259
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1729
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4225]841325 operator(): Failed to submit task, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.297.500 (EE9999):  Failed to submit task, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4225]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1729_259 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1734_260
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1734
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4243]841325 operator(): Failed to synchronize model abort stream, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.309.161 (EE9999):  Failed to synchronize model abort stream, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4243]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1734_260 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1738_261
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1738
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4260]841325 operator(): Failed to destroy model abort stream, retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.320.841 (EE9999):  Failed to destroy model abort stream, retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4260]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1738_261 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1811_262
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1811
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4276]841325 TestBody: Failed to allocate device memory, size=0, kind=0(RT_MEMORY_DEFAULT), 
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.332.511 (EE9999):  Failed to allocate device memory, size=0, kind=0(RT_MEMORY_DEFAULT), [FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:4276]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1811_262 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1018_model_1842_263
+
+[Test] EE1018 at src/runtime/feature/model/model.cc:1842
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4290]841325 operator(): Label creation failed. Reason: The model associated with the label has been destroyed. ErrorCode=EE1018.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:49.344.184 Invalid_Argument_API_Call_Sequence(EE1018): Label creation failed. Reason: The model associated with the label has been destroyed.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1018_model_1842_263 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1845_264
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1845
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4306]841325 operator(): Failed to alloc label id.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.355.886 (EE9999):  Failed to alloc label id.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4306]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1845_264 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_1892_265
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:1892
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4321]841325 TestBody: Can not find cmo id map by logicId=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.367.565 (EE9999):  Can not find cmo id map by logicId=0.[FUNC:TestBody][FILE:rt_errmsg_semantic_test.cc][LINE:4321]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_1892_265 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_2000_266
+
+[Test] EE9999 at src/runtime/feature/model/model.cc:2000
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4335]841325 operator(): update tasks failed, model id=0, stream_id=0, retCode=0
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.379.267 (EE9999):  update tasks failed, model id=0, stream_id=0, retCode=0[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4335]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_2000_266 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1011_model_2051_267
+
+[Test] EE1011 at src/runtime/feature/model/model.cc:2051
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4354]841325 operator(): 1024 failed. Value  for parameter numStreams is invalid. Reason: The array space is insufficient. The array size is less than the total number of model streams 1024. ErrorCode=EE1011.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:49.390.976 Invalid_Argument(EE1011): 1024 failed. Value  for parameter numStreams is invalid. Reason: The array space is insufficient. The array size is less than the total number of model streams 1024.
+        Solution: 1.Check the input parameter range of the function. 2.Check the function invocation relationship.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1011_model_2051_267 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1017_model_2065_268
+
+[Test] EE1017 at src/runtime/feature/model/model.cc:2065
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4373]841325 operator(): rtModelDestroyRegisterCallback failed. Parameter fn is invalid. Reason: The callback function fn has been registered and cannot be registered again. ErrorCode=EE1017.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:49.402.662 Invalid_Argument(EE1017): rtModelDestroyRegisterCallback failed. Parameter fn is invalid. Reason: The callback function fn has been registered and cannot be registered again.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1017_model_2065_268 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE1017_model_2077_269
+
+[Test] EE1017 at src/runtime/feature/model/model.cc:2077
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4390]841325 operator(): rtModelDestroyUnregisterCallback failed. Parameter fn is invalid. Reason: The callback function fn has not been registered. ErrorCode=EE1017.
+
+
+========== ErrMsg Output ==========
+[PID: 841325] 2026-04-29-15:35:49.414.365 Invalid_Argument(EE1017): rtModelDestroyUnregisterCallback failed. Parameter fn is invalid. Reason: The callback function fn has not been registered.
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE1017_model_2077_269 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_rebuild_168_270
+
+[Test] EE9999 at src/runtime/feature/model/model_rebuild.cc:168
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4407]841325 operator(): ReSetup model failed. retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.426.066 (EE9999):  ReSetup model failed. retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4407]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_rebuild_168_270 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_rebuild_174_271
+
+[Test] EE9999 at src/runtime/feature/model/model_rebuild.cc:174
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4424]841325 operator(): ReBind stream failed. retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.437.766 (EE9999):  ReBind stream failed. retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4424]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_rebuild_174_271 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_rebuild_178_272
+
+[Test] EE9999 at src/runtime/feature/model/model_rebuild.cc:178
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4441]841325 operator(): Restore tasks failed. retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.449.480 (EE9999):  Restore tasks failed. retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4441]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_rebuild_178_272 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_rebuild_182_273
+
+[Test] EE9999 at src/runtime/feature/model/model_rebuild.cc:182
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4458]841325 operator(): Check SQ status failed. retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.461.178 (EE9999):  Check SQ status failed. retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4458]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_rebuild_182_273 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_rebuild_186_274
+
+[Test] EE9999 at src/runtime/feature/model/model_rebuild.cc:186
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4475]841325 operator(): ReLoad complete failed. retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.472.872 (EE9999):  ReLoad complete failed. retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4475]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_rebuild_186_274 (11 ms)
+[ RUN      ] ErrMsgRealTest.EE9999_model_rebuild_190_275
+
+[Test] EE9999 at src/runtime/feature/model/model_rebuild.cc:190
+841325 841325 [ERR]: [rt_errmsg_semantic_test.cc:4492]841325 operator(): Update sqe failed. retCode=0.
+
+
+========== ErrMsg Output ==========
+EE9999: Inner Error!
+EE9999[PID: 841325] 2026-04-29-15:35:49.484.537 (EE9999):  Update sqe failed. retCode=0.[FUNC:operator()][FILE:rt_errmsg_semantic_test.cc][LINE:4492]
+        TraceBack (most recent call last):
+
+===================================
+
+[       OK ] ErrMsgRealTest.EE9999_model_rebuild_190_275 (11 ms)
+[----------] 276 tests from ErrMsgRealTest (3228 ms total)
+
+[----------] Global test environment tear-down
+[==========] 276 tests from 1 test suite ran. (3228 ms total)
+[  PASSED  ] 276 tests.
