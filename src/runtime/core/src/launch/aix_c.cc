@@ -111,7 +111,7 @@ static rtError_t UpdateDavidKernelPrepare(TaskInfo * const updateTask, void ** c
                        allocSize, *hostAddr, allocSize);
             COND_PROC_RETURN_ERROR_MSG_INNER(error != EOK, RT_ERROR_SEC_HANDLE,
                 (void)driver->HostMemFree(*hostAddr); *hostAddr = nullptr;,
-                "Failed to call memcpy_s, size=%llu, retCode=%#x.", allocSize, static_cast<uint32_t>(error));
+                "Failed to call memcpy_s, size=%llu, retCode=%#x.", static_cast<uint64_t>(allocSize), static_cast<uint32_t>(error));
         }
     }
 
@@ -157,7 +157,7 @@ rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * cons
     // 将updateTask转成sqe，并拷贝放到host svm内存中
     rtError_t error = UpdateDavidKernelPrepare(updateTask, &srcHostAddr, allocSize);
     ERROR_RETURN(error, "Failed to prepare kernel update, device_id=%u, stream_id=%d, allocSize=%llu, retCode=%#x.",
-        stm->Device_()->Id_(), stm->Id_(), allocSize, static_cast<uint32_t>(error));
+        stm->Device_()->Id_(), stm->Id_(), static_cast<uint64_t>(allocSize), static_cast<uint32_t>(error));
 
     TaskInfo *rtMemcpyAsyncTask = nullptr;
     uint32_t pos = 0xFFFFU;
@@ -396,7 +396,7 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
 
     if (kernelTask->isUpdateSinkSqe == 1U) {
         error = CheckUpdateDavidTaskInfo(kernelTask, registeredKernel, stm);
-        ERROR_RETURN_MSG_INNER(error, "Failed to check update task info, stream_id=%d, d, retCode=%#x.", stm->Id_(), kernelAttrType,
+        ERROR_RETURN_MSG_INNER(error, "Failed to check update task info, stream_id=%d, d, retCode=%#x.", stm->Id_(),
                                static_cast<uint32_t>(error));
     } else {
         SaveTaskCommonInfo(kernelTask, dstStm, pos);

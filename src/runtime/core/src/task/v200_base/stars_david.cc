@@ -135,8 +135,8 @@ static void ConstructDavidDvppSqe(TaskInfo * const taskInfo, rtDavidSqe_t * cons
         dvppSqe->header.type = RT_DAVID_SQE_TYPE_INVALID;
         RT_LOG_INNER_MSG(RT_LOG_ERROR,
             "Failed to call memcpy_s to copy dvppTask.sqe, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
-            &(dvppTask.sqe), dvppSqe, sizeof(RtDavidStarsDvppSqe), sizeof(dvppTask.sqe),
-            static_cast<uint32_t>(error));
+            &(dvppTask.sqe), dvppSqe, static_cast<uint32_t>(sizeof(RtDavidStarsDvppSqe)),
+            static_cast<uint32_t>(sizeof(dvppTask.sqe)), static_cast<uint32_t>(error));
         return;
     }
     dvppSqe->header.lock = 0U;
