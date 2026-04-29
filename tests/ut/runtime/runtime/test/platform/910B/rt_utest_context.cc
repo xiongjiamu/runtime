@@ -3022,7 +3022,7 @@ TEST_F(CloudV2ContextTest, MemcpyAsyncPtr_test)
         .will(returnValue(1))
         .then(returnValue(1))
         .then(returnValue(RT_ERROR_NONE));
-    error = MemcpyAsyncPtr(&memcpyAddrInfo, 0, 0, stream, guardMem, &cfgInfo);
+    error = MemcopyAsyncPtr(&memcpyAddrInfo, 0, 0, stream, guardMem, &cfgInfo);
     EXPECT_EQ(error, 1);
 
     MOCKER_CPP_VIRTUAL(device->Driver_(), &Driver::GetRunMode)
@@ -3032,10 +3032,10 @@ TEST_F(CloudV2ContextTest, MemcpyAsyncPtr_test)
         .stubs()
         .will(returnValue(1))
         .then(returnValue(RT_ERROR_NONE));
-    error = MemcpyAsyncPtr(&memcpyAddrInfo, 0, 0, stream, guardMem, &cfgInfo);
+    error = MemcopyAsyncPtr(&memcpyAddrInfo, 0, 0, stream, guardMem, &cfgInfo);
     EXPECT_EQ(error, 1);
 
-    error = MemcpyAsyncPtr(&memcpyAddrInfo, 0, 0, stream, guardMem, &cfgInfo);
+    error = MemcopyAsyncPtr(&memcpyAddrInfo, 0, 0, stream, guardMem, &cfgInfo);
     EXPECT_EQ(error, 1);
 
     MOCKER(MemcpyAsyncTaskInitV1)
@@ -3043,10 +3043,10 @@ TEST_F(CloudV2ContextTest, MemcpyAsyncPtr_test)
         .with(outBoundP(&submitTask))
         .will(returnValue(1))
         .then(returnValue(RT_ERROR_NONE));
-    error = MemcpyAsyncPtr(&memcpyAddrInfo, 0, 0, stream, guardMem, &cfgInfo);
+    error = MemcopyAsyncPtr(&memcpyAddrInfo, 0, 0, stream, guardMem, &cfgInfo);
     EXPECT_EQ(error, 1);
 
-    error = MemcpyAsyncPtr(&memcpyAddrInfo, 0, 0, stream, guardMem, &cfgInfo);
+    error = MemcopyAsyncPtr(&memcpyAddrInfo, 0, 0, stream, guardMem, &cfgInfo);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -3104,7 +3104,7 @@ TEST_F(CloudV2ContextTest, MemcpyAsyncPtrTest)
         .stubs()
         .with(outBoundP(&submitTask))
         .then(returnValue(RT_ERROR_NONE));
-    error = MemcpyAsyncPtr(&memcpyAddrInfo, 0, 0, stream, guardMem, &cfgInfo, true);
+    error = MemcopyAsyncPtr(&memcpyAddrInfo, 0, 0, stream, guardMem, &cfgInfo, true);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);

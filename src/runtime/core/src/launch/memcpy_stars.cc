@@ -44,7 +44,7 @@ static void InitStarsSdmaSqe(
     sdmaSqe->length = static_cast<uint32_t>(count);
 }
 
-rtError_t MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax, const uint64_t count,
+rtError_t MemcopyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax, const uint64_t count,
     Stream *stm, const std::shared_ptr<void> &guardMem, const rtTaskCfgInfo_t * const cfgInfo, const bool isMemcpyDesc)
 {
     UNUSED(destMax);
