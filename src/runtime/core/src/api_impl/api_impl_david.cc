@@ -46,6 +46,7 @@
 #include "runtime/kernel.h"
 #include "starsv2_base.hpp"
 #include "utils.h"
+#include "common_memset_d32.h"
 
 namespace cce {
 namespace runtime {
