@@ -130,9 +130,6 @@ public:
 
     rtError_t DebugUnRegisterForStream(Stream * const debugStream);
 
-    rtError_t MemcpyAsyncPtr(rtMemcpyAddrInfo * const memcpyAddrInfo, const uint64_t destMax, const uint64_t count,
-        Stream *stm, const std::shared_ptr<void> &guardMem = nullptr, const rtTaskCfgInfo_t * const cfgInfo = nullptr,
-        const bool isMemcpyDesc = false) const;
     rtError_t GetDevArgsAddr(Stream * const stm, const rtArgsEx_t * const argsInfo, void ** const devArgsAddr,
         void ** const argsHandle) const;
     rtError_t LaunchSqeUpdateTask(const void * const src, const uint64_t cpySize, uint32_t sqId, uint32_t pos,

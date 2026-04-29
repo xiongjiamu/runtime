@@ -18,6 +18,97 @@
 namespace cce {
 namespace runtime {
 
+static void InitStarsSdmaSqe(
+    rtStarsSdmaSqe_t *sdmaSqe, const uint64_t count, const Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo)
+{
+    if (cfgInfo != nullptr) {
+        sdmaSqe->qos = cfgInfo->qos;
+        sdmaSqe->partid = cfgInfo->partId;
+    } else {
+        sdmaSqe->qos = 0U;
+        sdmaSqe->partid = 0U;
+    }
+    const uint32_t memcpyAsyncTaskD2DQos = stm->Device_()->GetDevProperties().memcpyAsyncTaskD2DQos;
+    if ((memcpyAsyncTaskD2DQos != UINT32_MAX) && (cfgInfo != nullptr) && (cfgInfo->d2dCrossFlag != true)) {
+        sdmaSqe->qos = memcpyAsyncTaskD2DQos;
+    }
+
+    sdmaSqe->sssv = 1U;
+    sdmaSqe->dssv = 1U;
+    sdmaSqe->sns = 1U;
+    sdmaSqe->dns = 1U;
+    sdmaSqe->srcStreamId = static_cast<uint16_t>(RT_SMMU_STREAM_ID_1FU);
+    sdmaSqe->dst_streamid = static_cast<uint16_t>(RT_SMMU_STREAM_ID_1FU);
+    sdmaSqe->src_sub_streamid = static_cast<uint16_t>(stm->Device_()->GetSSID_());
+    sdmaSqe->dstSubStreamId = static_cast<uint16_t>(stm->Device_()->GetSSID_());
+    sdmaSqe->length = static_cast<uint32_t>(count);
+}
+
+rtError_t MemcopyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax, const uint64_t count,
+    Stream *stm, const std::shared_ptr<void> &guardMem, const rtTaskCfgInfo_t * const cfgInfo, const bool isMemcpyDesc)
+{
+    UNUSED(destMax);
+    rtError_t error;
+    TaskInfo submitTask = {};
+    rtError_t errorReason;
+    TaskInfo *cpyAsyncTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_MEMCPY, errorReason);
+    NULL_PTR_RETURN_MSG(cpyAsyncTask, errorReason);
+
+    rtStarsSdmaSqe_t sdmaSqe = {};
+    uint64_t flushSize = 16U;
+    uint64_t copySize = sizeof(rtStarsSdmaSqe_t);
+    if (isMemcpyDesc) {
+        flushSize = MEMCPY_DESC_LENGTH_OFFSET;
+        copySize = MEMCPY_DESC_LENGTH_OFFSET;
+        InitStarsSdmaSqe(&sdmaSqe, 0ULL, stm, cfgInfo);
+    } else {
+        InitStarsSdmaSqe(&sdmaSqe, count, stm, cfgInfo);
+    }
+    RT_LOG(RT_LOG_INFO, "memcpyAddrInfo=0x%lx , qos=%u",
+        RtPtrToValue<void *>(memcpyAddrInfo), sdmaSqe.qos);
+    Device * const dev = stm->Device_();
+    if (dev->Driver_()->GetRunMode() == RT_RUN_MODE_ONLINE) {
+        error = dev->Driver_()->MemCopySync(memcpyAddrInfo, flushSize, &sdmaSqe, copySize, RT_MEMCPY_HOST_TO_DEVICE);
+        if (error != RT_ERROR_NONE) {
+            ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
+                "Failed to memory copy stream info, device_id=%u, size=%zu, retCode=%#x.",
+                dev->Id_(), copySize, error);
+        }
+        error = dev->Driver_()->DevMemFlushCache(RtPtrToValue<void *>(memcpyAddrInfo), flushSize);
+        if (error != RT_ERROR_NONE) {
+            ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to flush stream info, device_id=%u, retCode=%#x",
+                dev->Id_(), error);
+        }
+    } else {
+        error = dev->Driver_()->MemCopySync(memcpyAddrInfo, flushSize, &sdmaSqe, copySize, RT_MEMCPY_HOST_TO_DEVICE);
+        if (error != RT_ERROR_NONE) {
+            ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
+                "Failed to memory copy stream info, device_id=%u, retCode=%#x", dev->Id_(), error);
+        }
+    }
+
+    error = MemcpyAsyncTaskInitV1(cpyAsyncTask, memcpyAddrInfo, isMemcpyDesc ? 0ULL : count);
+    if (error != RT_ERROR_NONE) {
+        goto ERROR_RECYCLE;
+    }
+
+    if (guardMem != nullptr) {
+        cpyAsyncTask->u.memcpyAsyncTaskInfo.guardMemVec->emplace_back(guardMem);
+    }
+
+    error = dev->SubmitTask(cpyAsyncTask, stm->Context_()->TaskGenCallback_());
+    if (error != RT_ERROR_NONE) {
+        goto ERROR_RECYCLE;
+    }
+
+    GET_THREAD_TASKID_AND_STREAMID(cpyAsyncTask, stm->AllocTaskStreamId());
+    return RT_ERROR_NONE;
+
+ERROR_RECYCLE:
+    (void)dev->GetTaskFactory()->Recycle(cpyAsyncTask);
+    return error;
+}
+
 rtError_t MemcopyAsync(
     void* const dst, const uint64_t destMax, const void* const src, const uint64_t cpySize, const rtMemcpyKind_t kind,
     Stream* const stm, uint64_t* const realSize, const std::shared_ptr<void>& guardMem,
