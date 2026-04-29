@@ -100,7 +100,7 @@ rtError_t Stream::AllocCaptureTaskWithoutLock(tsTaskType_t taskType, uint32_t sq
         COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
         error = CondStreamActive(newCaptureStream, curCaptureStream);
         if (error != RT_ERROR_NONE) {
-            ctx->FreeCascadeCaptureStream(newCaptureStream);
+            GetContextAclgraph(ctx).FreeCascadeCaptureStream(newCaptureStream);
             SingleStreamTerminateCapture();
             RT_LOG(RT_LOG_ERROR, "stream active failed, device_id=%u, original stream_id=%d.", device_->Id_(), Id_());
             return error;

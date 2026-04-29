@@ -22,6 +22,7 @@
 #include "profiler_c.hpp"
 #include "cond_c.hpp"
 #include "stream.hpp"
+#include "context_aclgraph.hpp"
 
 namespace cce {
 namespace runtime {
@@ -330,7 +331,7 @@ static rtError_t AllocCaptureTaskInfo(TaskInfo **taskInfo, Stream * const stm, u
         }
         error = CondStreamActive(newCaptureStream, curCaptureStream);
         if (error != RT_ERROR_NONE) {
-            ctx->FreeCascadeCaptureStream(newCaptureStream);
+            GetContextAclgraph(ctx).FreeCascadeCaptureStream(newCaptureStream);
             stm->SingleStreamTerminateCapture();
             RT_LOG(RT_LOG_ERROR, "stream active failed, device_id=%u, original stream_id=%d.", stm->Device_()->Id_(), stm->Id_());
             return error;
