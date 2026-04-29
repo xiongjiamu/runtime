@@ -4,6 +4,481 @@
 
 本需求对标 CUDA Runtime API，提供符号地址查询、符号大小查询、符号内存拷贝功能。CUDA 通过 `__cudaRegisterFatBinary` 和 `__cudaRegisterVar` 注册符号映射关系，用户可通过 `cudaGetSymbolAddress`、`cudaGetSymbolSize`、`cudaMemcpyFromSymbol`、`cudaMemcpyToSymbol` 等接口操作设备端符号。
 
+### CUDA 符号机制详解
+
+#### 什么是"符号"？
+
+在 CUDA 中，**符号**是指设备端（GPU）定义的全局变量或常量变量：
+
+```cuda
+// 常量内存符号 - 存储在常量缓存区，广播读取高效
+__constant__ float convWeights[256];
+
+// 全局内存符号 - 存储在全局内存，可读写
+__device__ int globalCounter;
+__device__ float intermediateResult[512];
+```
+
+这些变量在**设备端定义**，但需要在**Host 端访问和操作**（如初始化、读取结果）。
+
+#### 为什么需要注册机制？
+
+**核心问题**：Host 端的变量指针（如 `convWeights`）与 Device 端的实际内存地址之间没有直接对应关系。
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    Host 端                                   │
+│  convWeights → 只是一个"符号名/占位符"                         │
+│                不是真正的 GPU 内存地址                         │
+└─────────────────────────────────────────────────────────────┘
+                         ↓ 需要映射
+┌─────────────────────────────────────────────────────────────┐
+│                    Device 端                                 │
+│  实际内存地址: 0x7F000000 + offset                           │
+│  存储: [256 个 float 值]                                     │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**解决方案**：通过注册机制建立映射关系（符号表），让用户用 Host 符号名就能操作 Device 内存。
+
+#### 注册流程
+
+nvcc 编译器在编译时自动生成注册代码，在程序启动时（`main()` 执行前）完成符号注册：
+
+```mermaid
+timeline
+    title CUDA 程序启动与符号注册时序
+    
+    section 编译阶段
+        nvcc 编译 : 生成 fatbin 二进制<br/>包含 GPU 代码和符号信息
+        : 自动生成 Host 注册代码<br/>插入到可执行文件
+    
+    section 程序启动
+        程序加载 : 静态初始化器执行<br/>在 main() 之前
+        : __cudaRegisterFatBinary 调用<br/>注册 fatbin，获取 handle
+        : __cudaRegisterVar 调用<br/>注册每个符号变量
+        : 符号表建立完成<br/>hostVar → deviceAddr 映射
+    
+    section main() 执行
+        用户代码 : 可以调用符号相关 API<br/>cudaMemcpyToSymbol 等
+        : 符号查询从符号表获取地址<br/>执行实际操作
+```
+
+#### 符号表建立与查询
+
+**符号表数据结构**：Host 端运行时维护的映射表，存储 `hostVar` 到 `deviceAddr` 的对应关系：
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                   CUDA Runtime 符号表                         │
+│                                                              │
+│  Key: hostVar指针（Host占位符地址）                           │
+│       例如: &convWeights = 0x00401000                        │
+│                                                              │
+│  Value: {                                                    │
+│    fatbinHandle: void**        // 所属 fatbin                │
+│    deviceSymbolName: "convWeights"  // Device 符号名         │
+│    deviceOffset: 0x100         // 在 fatbin 中的偏移量       │
+│    size: 1024 bytes            // 符号大小                   │
+│    flags: CONSTANT             // 属性标志                   │
+│  }                                                           │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**地址计算公式**：
+
+```
+deviceSymbolAddr = fatbinBaseAddr + symbolOffset
+
+其中:
+- fatbinBaseAddr: fatbin 加载到 GPU 后的基地址（每个 device 不同）
+- symbolOffset: 符号在 fatbin 内的偏移量（注册时从 fatbin ELF 解析）
+```
+
+**查询流程**：
+
+```mermaid
+sequenceDiagram
+    participant User as 用户代码
+    participant API as CUDA API
+    participant Table as 符号表
+    participant Device as GPU设备
+    
+    User->>API: cudaMemcpyToSymbol(convWeights, data, size)
+    Note over API: convWeights 实际是 Host 占位符地址
+    
+    API->>Table: 用 hostVar 地址查找符号表
+    Table-->>API: 返回 SymbolEntry (offset + size)
+    
+    API->>API: 计算地址 = fatbinBaseAddr + offset
+    Note over API: deviceAddr = 0x7F000000 + 0x100
+    
+    API->>Device: 执行实际拷贝操作
+    Device-->>User: 拷贝完成
+```
+
+#### 用户态 API 使用场景
+
+| API | 功能 | 典型使用场景 |
+|-----|------|-------------|
+| `cudaMemcpyToSymbol` | Host → Device 符号拷贝 | **参数初始化**：加载权重、配置到常量内存 |
+| `cudaMemcpyFromSymbol` | Device 符号 → Host 拷贝 | **结果读取**：读取统计计数器、错误标志 |
+| `cudaGetSymbolAddress` | 获取符号 Device 地址 | **动态访问**：分段更新、符号间拷贝 |
+| `cudaGetSymbolSize` | 获取符号大小 | **边界检查**：防止越界访问 |
+
+**典型场景示例**：
+
+```cuda
+// 场景一：常量内存参数初始化（最常见）
+__constant__ float convWeights[256];  // Device 端定义
+
+// Host 端初始化
+float hostWeights[256] = {0.1, 0.2, ...};
+cudaMemcpyToSymbol(convWeights, hostWeights, sizeof(float) * 256);
+// 用户无需知道 GPU 地址，直接用符号名即可
+
+// Kernel 使用（所有线程高效读取同一常量）
+__global__ void convKernel(float* input, float* output) {
+    float w = convWeights[threadIdx.x];  // 广播读取，高效
+}
+
+// 场景二：全局计数器统计
+__device__ unsigned long execCounter = 0;
+
+__global__ void processKernel() {
+    atomicAdd(&execCounter, 1);  // Device 端更新
+}
+
+// Host 端读取结果
+unsigned long total;
+cudaMemcpyFromSymbol(&total, execCounter, sizeof(unsigned long));
+printf("Executed %lu times\n", total);
+
+// 场景三：动态符号访问（高级用法）
+__constant__ float lookupTable[1024];
+
+void* devPtr;
+cudaGetSymbolAddress(&devPtr, lookupTable);  // 获取地址
+
+// 使用地址进行灵活操作
+cudaMemcpy(devPtr + 256, partialData, 256 * sizeof(float), 
+           cudaMemcpyHostToDevice);  // 分段更新
+```
+
+#### 与普通 cudaMemcpy 的区别
+
+| 对比项 | cudaMemcpy | cudaMemcpyToSymbol |
+|-------|------------|-------------------|
+| 目标地址 | 需要**手动传递** Device 地址 | 使用**符号名**即可 |
+| 内存分配 | 需先 cudaMalloc | 编译时已分配，无需 cudaMalloc |
+| 适用对象 | 任意动态分配内存 | 预定义的符号变量 |
+| 使用便捷性 | 需手动管理地址 | 自动查找地址，更简洁 |
+
+```cuda
+// 方式1: 普通 cudaMemcpy - 需手动管理地址
+float* devData;
+cudaMalloc(&devData, 256 * sizeof(float));  // 手动分配
+cudaMemcpy(devData, hostData, size, cudaMemcpyHostToDevice);  // 手动传地址
+
+// 方式2: cudaMemcpyToSymbol - 更简洁
+__constant__ float constData[256];  // 编译时定义
+cudaMemcpyToSymbol(constData, hostData, size);  // 直接用符号名
+```
+
+#### Ascend 与 CUDA 对应关系
+
+| CUDA 机制 | Ascend 对应 | 说明 |
+|----------|-------------|------|
+| `__cudaRegisterFatBinary` | `aclrtBinaryLoad` | ✅ 已存在，加载 binary |
+| `__cudaRegisterFunction` | Kernel 隐式注册 | ✅ 已存在，binary 加载时自动解析 |
+| `__cudaRegisterVar` | `rtRegisterVariable` | ❌ **本次新增**，唯一缺口 |
+| 内部符号表 | `SymbolTable` 单例 | ❌ 本次新增 |
+| fatbinBaseAddr | `Program::baseAddrAlign_[deviceId]` | ✅ 已存在 |
+| symbolOffset | `Program::SymbolOffset` | ✅ 已存在 |
+
+---
+
+## CANN Runtime 符号机制实现分析
+
+### 实现架构概览
+
+当前实现采用与 CUDA 相似的分层架构：
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    ACL 对外层 (用户调用)                       │
+│  aclrtGetSymbolAddress / aclrtGetSymbolSize                  │
+│  aclrtMemcpyFromSymbol / aclrtMemcpyToSymbol (含异步版本)     │
+├─────────────────────────────────────────────────────────────┤
+│                    ACL impl 层                                │
+│  symbol.cpp: 参数校验 + profiling + 调用 RT 接口              │
+├─────────────────────────────────────────────────────────────┤
+│                    RT API 层                                  │
+│  api_c_symbol.cc: rtRegisterVariable / rtSymbolLookup        │
+│  错误码转换: GetRtExtErrCodeAndSetGlobalErr                   │
+├─────────────────────────────────────────────────────────────┤
+│                    RT 符号管理层                              │
+│  SymbolTable 单例: 符号注册/查找/地址计算/清理                 │
+├─────────────────────────────────────────────────────────────┤
+│                    RT 核心层                                  │
+│  Program: baseAddrAlign_[deviceId] + SymbolOffset()          │
+│  内存模块: rtMemcpy / rtMemcpyAsync                          │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### 符号表数据结构（已实现）
+
+**SymbolEntry 结构体** ([symbol_table.hpp:28-35](src/runtime/core/inc/symbol/symbol_table.hpp#L28-L35))：
+
+```cpp
+struct SymbolEntry {
+    void *binHandle;              // Program 指针（对应 CUDA fatbinHandle）
+    const void *hostVar;          // Host 符号指针（查找键，对应 CUDA hostVar）
+    std::string deviceVarName;    // Device 符号名称
+    uint64_t deviceSymbolOffset;  // Device 符号偏移量（从 Program::SymbolOffset 获取）
+    uint64_t deviceSymbolSize;    // 符号大小
+    uint32_t flags;               // 符号属性：RT_VAR_FLAG_EXT / RT_VAR_FLAG_GLOBAL
+};
+```
+
+**SymbolTable 类** ([symbol_table.hpp:38-64](src/runtime/core/inc/symbol/symbol_table.hpp#L38-L64))：
+
+```cpp
+class SymbolTable : public NoCopy {
+public:
+    static SymbolTable *Instance();  // 单例模式
+    
+    rtError_t Register(...);         // 注册符号（对应 CUDA __cudaRegisterVar）
+    rtError_t Lookup(...);           // 查找符号
+    rtError_t GetDeviceAddress(...); // 获取设备地址
+    rtError_t GetSize(...);          // 获取符号大小
+    void RemoveByBinHandle(...);     // 按 binHandle 清理符号（Program 销毁时调用）
+    
+private:
+    std::map<const void *, SymbolEntry> symbolMap_;  // hostVar → SymbolEntry
+    std::mutex mutex_;                               // 多线程保护
+};
+```
+
+### 符号注册流程（与 CUDA 对比）
+
+```mermaid
+flowchart TD
+    subgraph CUDA 注册流程
+        A1[编译器 nvcc] --> B1[生成 fatbin + Host 注册代码]
+        B1 --> C1[程序启动: __cudaRegisterFatBinary]
+        C1 --> D1[__cudaRegisterVar<br/>hostVar → deviceOffset]
+        D1 --> E1[CUDA 符号表]
+    end
+    
+    subgraph CANN 注册流程
+        A2[编译器] --> B2[生成 binary + 注册代码]
+        B2 --> C2[用户调用: aclrtBinaryLoad]
+        C2 --> D2[返回 binHandle (Program)]
+        D2 --> E2[编译器调用: rtRegisterVariable<br/>hostVar → deviceVarName]
+        E2 --> F2[SymbolTable::Register]
+        F2 --> G2[Program::SymbolOffset 获取偏移量]
+        G2 --> H2[CANN 符号表]
+    end
+    
+    E1 -.->|对应| H2
+```
+
+**关键差异**：
+- CUDA：程序启动时自动注册（静态初始化器）
+- CANN：编译器在用户代码中显式调用 `rtRegisterVariable`
+
+**注册代码实现** ([api_c_symbol.cc:19-28](src/runtime/api/api_c_symbol.cc#L19-L28))：
+
+```cpp
+void rtRegisterVariable(void *binHandle, const void *hostVar, 
+                        const char *deviceVarName, size_t size, 
+                        uint32_t flags, void *reserve)
+{
+    // 调用 SymbolTable 单例注册
+    SymbolTable::Instance()->Register(binHandle, hostVar, deviceVarName, size, flags);
+}
+```
+
+**SymbolTable::Register 实现** ([symbol_table.cpp:24-58](src/runtime/core/src/symbol/symbol_table.cpp#L24-L58))：
+
+```cpp
+rtError_t SymbolTable::Register(...)
+{
+    Program *prog = static_cast<Program *>(binHandle);
+    
+    // 从 Program 获取符号偏移量（对应 CUDA 从 fatbin ELF 解析）
+    uint32_t symbolOffset = prog->SymbolOffset(deviceVarName, symbolLength);
+    
+    // 构建 SymbolEntry
+    SymbolEntry entry = { binHandle, hostVar, deviceVarName, symbolOffset, size, flags };
+    
+    // 插入符号表（支持重复注册时更新）
+    symbolMap_.emplace(hostVar, entry);
+}
+```
+
+### 符号查询流程（与 CUDA 对比）
+
+```mermaid
+sequenceDiagram
+    participant User as 用户代码
+    participant ACL as ACL接口层
+    participant ACLImpl as symbol.cpp
+    participant RT as api_c_symbol.cc
+    participant Table as SymbolTable
+    participant Program as Program模块
+    
+    User->>ACL: aclrtMemcpyToSymbol(symbol, src, count, offset, kind)
+    ACL->>ACLImpl: aclrtMemcpyToSymbolImpl()
+    Note over ACLImpl: 参数校验<br/>profiling 注册
+    
+    ACLImpl->>RT: rtSymbolLookup(symbol, &devPtr, &symbolSize)
+    RT->>RT: 获取当前 context + deviceId
+    RT->>Table: SymbolTable::GetDeviceAddress(hostVar, deviceId)
+    
+    Table->>Table: Lookup(hostVar) → SymbolEntry
+    Table->>Program: GetBinAlignBaseAddr(deviceId)
+    Program-->>Table: 返回 baseAddrAlign_[deviceId]
+    
+    Note over Table: 地址计算<br/>devPtr = baseAddr + offset
+    Table-->>RT: 返回 devPtr + size
+    RT->>RT: GetRtExtErrCodeAndSetGlobalErr 错误码转换
+    RT-->>ACLImpl: 返回结果
+    
+    ACLImpl->>ACLImpl: 校验 offset + count <= symbolSize
+    ACLImpl->>ACLImpl: 计算 dstAddr = devPtr + offset
+    ACLImpl->>ACLImpl: rtMemcpy(dstAddr, src, count, rtKind)
+    ACLImpl-->>ACL: 返回结果
+    ACL-->>User: 返回拷贝状态
+```
+
+**地址计算公式**（与 CUDA 一致）：
+
+```
+deviceSymbolAddr = Program::baseAddrAlign_[deviceId] + entry->deviceSymbolOffset
+
+其中:
+- baseAddrAlign_[deviceId]: binary 加载到 NPU 后的基地址（对应 CUDA fatbinBaseAddr）
+- deviceSymbolOffset: 符号在 binary 内的偏移量（对应 CUDA symbolOffset）
+```
+
+**rtSymbolLookup 实现** ([api_c_symbol.cc:30-51](src/runtime/api/api_c_symbol.cc#L30-L51))：
+
+```cpp
+rtError_t rtSymbolLookup(const void *hostVar, void **devPtr, size_t *size)
+{
+    // 获取当前 context 和 deviceId
+    Context *curCtx = Runtime::Instance()->CurrentContext();
+    uint32_t deviceId = curCtx->Device_->Id_();
+    
+    // 从符号表获取地址
+    SymbolTable::Instance()->GetDeviceAddress(hostVar, deviceId, devPtr);
+    SymbolTable::Instance()->GetSize(hostVar, size);
+    
+    // 错误码转换（RT 内部码 → ACL 外部码）
+    return GetRtExtErrCodeAndSetGlobalErr(error);
+}
+```
+
+### 错误码分层转换（已实现）
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│ ACL 对外层: ACL_ERROR_RT_INVALID_SYMBOL (107041)            │
+│ 文件: include/external/acl/error_codes/rt_error_codes.h     │
+├─────────────────────────────────────────────────────────────┤
+│ RT API 层: GetRtExtErrCodeAndSetGlobalErr()                  │
+│ 文件: src/runtime/api/api_c_symbol.cc                        │
+│ 功能: 通过 errcode_manage.cc 映射表转换                       │
+├─────────────────────────────────────────────────────────────┤
+│ RT 内部层: RT_ERROR_INVALID_SYMBOL (0x07090008)              │
+│ 文件: src/runtime/core/inc/common/internal_error_define.hpp │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**错误码映射配置** ([errcode_manage.cc:230](src/runtime/core/src/common/errcode_manage.cc#L230))：
+
+```cpp
+rtErrMap_[RT_ERROR_INVALID_SYMBOL] = {ACL_ERROR_RT_INVALID_SYMBOL, "symbol not found"};
+```
+
+### 符号生命周期管理（已实现）
+
+```mermaid
+sequenceDiagram
+    participant User as 用户代码
+    participant ACL as ACL接口
+    participant RT as Runtime
+    participant Table as SymbolTable
+    participant Program as Program
+    
+    User->>ACL: aclrtBinaryLoad()
+    ACL->>RT: 加载 binary
+    RT->>Program: 创建 Program 对象
+    RT-->>User: 返回 binHandle
+    
+    Note over User: 编译器生成的注册代码
+    User->>RT: rtRegisterVariable(binHandle, hostVar, ...)
+    RT->>Table: SymbolTable::Register()
+    Table->>Program: SymbolOffset(deviceVarName)
+    Program-->>Table: 返回偏移量
+    Table->>Table: 插入 symbolMap_[hostVar] = entry
+    
+    Note over User: 使用符号接口
+    User->>ACL: aclrtGetSymbolAddress(symbol, &devPtr)
+    ACL->>Table: 查找符号表
+    Table-->>ACL: 返回地址
+    
+    Note over User: 销毁 binary
+    User->>ACL: aclrtBinaryUnload(binHandle)
+    ACL->>RT: DevBinaryUnRegister(prog)
+    RT->>Table: RemoveByBinHandle(prog)
+    Table->>Table: 清理所有该 Program 的符号
+    RT->>Program: Dereference() + 销毁
+```
+
+**Program 销毁时清理符号表** ([api_impl.cc:361](src/runtime/core/src/api_impl/api_impl.cc#L361))：
+
+```cpp
+rtError_t ApiImpl::DevBinaryUnRegister(Program * const prog)
+{
+    // 清理该 Program 注册的所有符号
+    SymbolTable::Instance()->RemoveByBinHandle(static_cast<void *>(prog));
+    
+    // 销毁 Program
+    prog->Dereference();
+    prog->SetUnRegisteringFlag();
+    Runtime::Instance()->PutProgram(prog, true);
+}
+```
+
+### 代码检视结论
+
+| 检视项 | 状态 | 说明 |
+|-------|------|------|
+| 符号表数据结构 | ✅ 正确 | SymbolEntry 与 CUDA 一致，hostVar 作为 Key |
+| 符号注册流程 | ✅ 正确 | rtRegisterVariable + SymbolTable::Register |
+| 符号查询流程 | ✅ 正确 | rtSymbolLookup + 地址计算 baseAddr + offset |
+| 错误码分层 | ✅ 正确 | RT 内部码 → ACL 外部码转换机制 |
+| 多线程保护 | ✅ 正确 | SymbolTable 使用 std::mutex 保护 |
+| 生命周期管理 | ✅ 正确 | DevBinaryUnRegister 清理符号表，避免 UAF |
+| ACL 参数校验 | ✅ 正确 | NULL检查、count/dstMax校验、offset+count校验 |
+| Profiling 支持 | ✅ 正确 | ACL_PROFILING_REG 注册各接口 |
+| 异步接口支持 | ✅ 正确 | 提供 FromSymbolAsync/ToSymbolAsync |
+
+**实现与 CUDA 对标一致性**：
+
+| 对标项 | CUDA 实现 | CANN 实现 | 一致性 |
+|-------|----------|----------|--------|
+| 查找键 | hostVar 指针 | hostVar 指针 | ✅ 一致 |
+| 地址计算 | fatbinBaseAddr + offset | baseAddrAlign_ + offset | ✅ 一致 |
+| 符号表结构 | hostVar → {offset, size, flags} | hostVar → SymbolEntry | ✅ 一致 |
+| 错误处理 | cudaErrorInvalidSymbol | ACL_ERROR_RT_INVALID_SYMBOL | ✅ 一致 |
+| 生命周期 | fatbin 卸载时清理 | Program 销毁时清理 | ✅ 一致 |
+
+---
+
 **需求来源**：新功能开发，对标 CUDA Runtime API 功能。
 
 **与其他组件的关系**：
