@@ -191,7 +191,6 @@ int32_t AdprofStartRegister(struct AdprofCallBack &adprofCallBack, uint32_t devI
 {
     MSPROF_EVENT("adprof start register");
     DevprofDrvAdprof::instance()->adprofCallBack_ = adprofCallBack;
-    int bufferSize = 512 * 1024U;
     ProfSampleRegisterPara registerPara = {1, {ProfStartAdprof, ProfSampleAdprof, nullptr, ProfStopAdprof}};
     int32_t ret = halProfSampleRegister(devId, PROF_CHANNEL_ADPROF, &registerPara);
     if (ret != DRV_ERROR_NONE) {
