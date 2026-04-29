@@ -15,6 +15,9 @@
 namespace cce {
 namespace runtime {
 
+void ConstructSqeForStarsCommonTask(TaskInfo* taskInfo, rtStarsSqe_t *const command);
+void ConstructSqeForTimeoutSetTask(TaskInfo* taskInfo, rtStarsSqe_t *const command);
+
 void ConstructSqeForBarrierTask(TaskInfo* taskInfo, rtStarsSqe_t *const command);
 void ConstructSqeForCmoTask(TaskInfo* taskInfo, rtStarsSqe_t *const command);
 void PrintErrorInfoForCmoTask(TaskInfo* taskInfo, const uint32_t devId);

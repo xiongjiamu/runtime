@@ -15,7 +15,7 @@
 
 namespace cce {
 namespace runtime {
-void ConstructSqeForStarsCommonTask(TaskInfo* taskInfo, rtStarsSqe_t *const command);
+
 void PrintDsaErrorInfoForStarsCommonTask(TaskInfo* taskInfo);
 void StarsCommonTaskUnInit(TaskInfo * const taskInfo);
 void PrintErrorInfoForStarsCommonTask(TaskInfo* taskInfo, const uint32_t devId);
