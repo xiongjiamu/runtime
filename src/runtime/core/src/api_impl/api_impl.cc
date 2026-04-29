@@ -74,6 +74,7 @@
 #include "utils.h"
 #include "platform_manager_v2.h"
 #include "xpu_aicpu_c.hpp"
+#include "common_memset_d32.h"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -2974,67 +2975,6 @@ rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const u
     }
 
     return curCtx->MemsetAsync(ptr, destMax, val, cnt, curStm);
-}
-
-static rtError_t MemsetD32OnHost(void* dst, uint64_t destMax, uint32_t value, uint64_t count) {
-    uint32_t* dstPtr = static_cast<uint32_t*>(dst);
-    try {
-        MemsetD32Optimized(dstPtr, value, count);
-    } catch (...) {
-        RT_LOG(RT_LOG_ERROR, "SIMD memset32 failed, dst=%p, count=%zu", dst, count);
-        return RT_ERROR_INTERNAL;
-    }
-    return RT_ERROR_NONE;
-}
-
-static rtError_t MemsetD32OnDevice(void* dst, uint64_t destMax, uint32_t value,
-                            uint64_t count, Stream* stm, bool isAsync) {
-    const uint64_t totalBytes = count * sizeof(uint32_t);
-
-    // 1. 分配临时Host锁页内存
-    void* tempHostBuf = nullptr;
-    Context* curCtx = Runtime::Instance()->CurrentContext();
-    Device* device = curCtx->Device_();
-
-    const rtError_t allocError = device->Driver_()->HostMemAlloc(
-        &tempHostBuf, totalBytes, device->Id_(), 0, 0);
-    if (allocError != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Failed to allocate temp host memory, size=%" PRIu64 ", error=%#x",
-               totalBytes, allocError);
-        return allocError;
-    }
-
-    std::shared_ptr<void> tempHostBufGuard(tempHostBuf,
-        [device](void* ptr) { device->Driver_()->HostMemFree(ptr); });
-
-    // 2. 在临时Host内存上执行SIMD填充
-    uint32_t* tempPtr = static_cast<uint32_t*>(tempHostBuf);
-    try {
-        MemsetD32Optimized(tempPtr, value, count);
-    } catch (...) {
-        RT_LOG(RT_LOG_ERROR, "SIMD memset32 on temp buffer failed, count=%zu", count);
-        return RT_ERROR_INTERNAL;
-    }
-
-    // 3. 执行拷贝（同步或异步）ApiImpl::MemcpyAsync里面会判断stm是否为空
-    rtError_t copyError = RT_ERROR_NONE;
-    if (isAsync && stm != nullptr) 
-    {
-        uint64_t realSize = 0;
-        copyError = MemcopyAsync(dst, destMax, tempHostBuf, totalBytes,
-                                 RT_MEMCPY_HOST_TO_DEVICE, stm, &realSize,
-                                 tempHostBufGuard);
-    } else {
-        copyError = device->Driver_()->MemCopySync(dst, destMax, tempHostBuf,
-                                                   totalBytes, RT_MEMCPY_HOST_TO_DEVICE);
-    }
-
-    if (copyError != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Memory copy failed, error=%#x", copyError);
-        return copyError;
-    }
-
-    return RT_ERROR_NONE;
 }
 
 rtError_t ApiImpl::MemsetD32(void* const dst, const uint64_t destMax,
