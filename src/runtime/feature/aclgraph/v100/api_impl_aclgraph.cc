@@ -11,7 +11,7 @@
 #include "api_impl.hpp"
 #include "context.hpp"
 #include "stream.hpp"
-#include "cond_handle/cond_handle.hpp"
+#include "cond_handle.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -20,7 +20,6 @@
 namespace {
 constexpr uint32_t MEM_POLICY_MASK = 0xFFU;
 constexpr uint32_t MEM_TYPE_MASK = 0xFF00U;
-constexpr int32_t MEMCPY_BATCH_ASYNC_FEATURE = 3;
 
 }
 
