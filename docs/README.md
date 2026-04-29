@@ -189,6 +189,7 @@ Runtime API参考的目录如下：
     -   [aclrtMemRetainAllocationHandle](api_docs/aclrtMemRetainAllocationHandle.md)
     -   [aclrtMemGetAllocationPropertiesFromHandle](api_docs/aclrtMemGetAllocationPropertiesFromHandle.md)
     -   [aclrtMemGetAddressRange](api_docs/aclrtMemGetAddressRange.md)
+    -   [aclrtMemMapSelectedLink](api_docs/aclrtMemMapSelectedLink.md)
     -   [aclrtMemAllocManaged](api_docs/aclrtMemAllocManaged.md)
     -   [aclrtMemP2PMap](api_docs/aclrtMemP2PMap.md)
     -   [aclrtMemPoolCreate](api_docs/aclrtMemPoolCreate.md)
