@@ -3260,6 +3260,8 @@ rtError_t rtBinaryLoadWithoutTilingKey(const void *data, const uint64_t length, 
   return MockFunctionTest::aclStubInstance().rtBinaryLoadWithoutTilingKey(data, length, binHandle);
 }
 
+
+
 rtError_t rtBinaryUnLoad(rtBinHandle binHandle)
 {
   return MockFunctionTest::aclStubInstance().rtBinaryUnLoad(binHandle);
