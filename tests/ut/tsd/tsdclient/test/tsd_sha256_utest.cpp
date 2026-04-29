@@ -37,7 +37,8 @@ protected:
 
 TEST_F(TsdSha256Test, EmptyString)
 {
-    std::string result = sha256::ComputeHexString(nullptr, 0);
+    const uint8_t data[] = {};
+    std::string result = sha256::ComputeHexString(data, 0);
     EXPECT_EQ(result, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
 }
 
@@ -153,7 +154,8 @@ TEST_F(TsdSha256Test, IncrementalUpdate)
 
 TEST_F(TsdSha256Test, SoftEmptyString)
 {
-    std::string result = sha256::ComputeHexStringSoft(nullptr, 0);
+    const uint8_t data[] = {};
+    std::string result = sha256::ComputeHexStringSoft(data, 0);
     EXPECT_EQ(result, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
 }
 

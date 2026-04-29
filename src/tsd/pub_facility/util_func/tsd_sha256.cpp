@@ -322,7 +322,7 @@ void UpdateCore(Context &ctx, const uint8_t *data, size_t len, CompressFn compre
             if (err != EOK) {
                 return;
             }
-            ctx.bufLen += static_cast<uint32_t>(len);
+            ctx.bufLen += static_cast<uint32_t>(len % SHA256_BLOCK_SIZE);
             ctx.totalLen += origLen;
             return;
         }
@@ -348,7 +348,7 @@ void UpdateCore(Context &ctx, const uint8_t *data, size_t len, CompressFn compre
         if (err != EOK) {
             return;
         }
-        ctx.bufLen = static_cast<uint32_t>(len);
+        ctx.bufLen = static_cast<uint32_t>(len % SHA256_BLOCK_SIZE);
     }
 
     ctx.totalLen += origLen;
@@ -405,6 +405,10 @@ void Update(Context &ctx, const uint8_t *data, size_t len)
 
 void Final(Context &ctx, uint8_t *hash)
 {
+    if (hash == nullptr) {
+        TSD_ERROR("[TsdSha256] Final called with nullptr hash.");
+        return;
+    }
     FinalCore(ctx, hash, CompressBlock);
 }
 
@@ -418,6 +422,10 @@ void Compute(const uint8_t *data, size_t len, uint8_t *hash)
 
 std::string ComputeHexString(const uint8_t *data, size_t len)
 {
+    if (data == nullptr && len > 0) {
+        TSD_ERROR("[TsdSha256] ComputeHexString called with nullptr data and non-zero len.");
+        return "";
+    }
     uint8_t hash[DIGEST_LENGTH];
     Compute(data, len, hash);
     constexpr char hexDigits[] = "0123456789abcdef";
@@ -453,6 +461,10 @@ void ComputeSoft(const uint8_t *data, size_t len, uint8_t *hash)
 
 std::string ComputeHexStringSoft(const uint8_t *data, size_t len)
 {
+    if (data == nullptr && len > 0) {
+        TSD_ERROR("[TsdSha256] ComputeHexStringSoft called with nullptr data and non-zero len.");
+        return "";
+    }
     uint8_t hash[DIGEST_LENGTH];
     ComputeSoft(data, len, hash);
     constexpr char hexDigits[] = "0123456789abcdef";

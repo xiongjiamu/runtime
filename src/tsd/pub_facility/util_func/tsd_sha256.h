@@ -23,7 +23,7 @@ constexpr uint32_t SHA256_BLOCK_SIZE = 64U;
 struct Context {
     uint32_t state[8];
     uint64_t totalLen;
-    uint32_t bufLen;
+    uint32_t bufLen;  // invariant: [0, SHA256_BLOCK_SIZE), maintained by UpdateCore
     uint8_t buffer[SHA256_BLOCK_SIZE];
 };
 
