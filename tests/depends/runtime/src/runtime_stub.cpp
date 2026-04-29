@@ -3247,6 +3247,7 @@ rtError_t rtMbufGetBuffSize(rtMbufPtr_t mbuf, uint64_t *size)
     return MockFunctionTest::aclStubInstance().rtMbufGetBuffSize(mbuf, size);
 }
 
+
 rtError_t rtMbufGetPrivInfo(rtMbufPtr_t mbuf, void **priv, uint64_t *size)
 {
     *priv = mbuf;
