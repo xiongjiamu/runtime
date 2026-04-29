@@ -626,6 +626,14 @@ typedef enum {
     ACL_DEV_ATTR_LOCAL_MEM_PER_VECTOR_CORE
         ACL_DEPRECATED_MESSAGE("Use ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE instead") = 204,    // DEPRECATED: Use ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE
     ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE  = 204,    // maximum available local memory per Vector Core, in Bytes
+    ACL_DEV_ATTR_MAX_GRID_DIM_X = 205,
+    ACL_DEV_ATTR_MAX_GRID_DIM_Y = 206,
+    ACL_DEV_ATTR_MAX_GRID_DIM_Z = 207,
+    ACL_DEV_ATTR_MAX_BLOCK_PER_GRID = 208,
+    ACL_DEV_ATTR_MAX_THREADS_PER_BLOCK = 209,
+    ACL_DEV_ATTR_MAX_BLOCK_DIM_X = 210,
+    ACL_DEV_ATTR_MAX_BLOCK_DIM_Y = 211,
+    ACL_DEV_ATTR_MAX_BLOCK_DIM_Z = 212,
 
     ACL_DEV_ATTR_TOTAL_GLOBAL_MEM_SIZE = 301,    // total available global memory on the Device, in Bytes
     ACL_DEV_ATTR_L2_CACHE_SIZE         = 302,    // L2 Cache size, in Bytes
@@ -642,15 +650,6 @@ typedef enum {
     ACL_DEV_ATTR_IS_VIRTUAL = 501U,             // whether it is in compute power splitting mode
 
     ACL_DEV_ATTR_NPU_ARCH = 601U,               // npu arch
-
-    ACL_DEV_ATTR_MAX_GRID_DIM_X = 701U,
-    ACL_DEV_ATTR_MAX_GRID_DIM_Y = 702U,
-    ACL_DEV_ATTR_MAX_GRID_DIM_Z = 703U,
-    ACL_DEV_ATTR_MAX_BLOCK_PER_GRID = 704U,
-    ACL_DEV_ATTR_MAX_THREADS_PER_BLOCK = 705U,
-    ACL_DEV_ATTR_MAX_BLOCK_DIM_X = 706U,
-    ACL_DEV_ATTR_MAX_BLOCK_DIM_Y = 707U,
-    ACL_DEV_ATTR_MAX_BLOCK_DIM_Z = 708U,
 } aclrtDevAttr;
 
 typedef enum {
