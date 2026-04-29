@@ -673,8 +673,6 @@ rtError_t Context::TearDown()
         NULL_PTR_RETURN_MSG(defaultStream_, RT_ERROR_CONTEXT_DEFAULT_STREAM_NULL);
         error = TearDownStream(defaultStream_);
         defaultStream_ = nullptr;
-    } else if ((defaultStream_ == nullptr) && !resourcesReleased_.load(std::memory_order_acquire)) {
-        return RT_ERROR_CONTEXT_DEFAULT_STREAM_NULL;
     }
     if (InnerThreadLocalContainer::GetCurCtx() == this) {
         InnerThreadLocalContainer::SetCurCtx(nullptr);

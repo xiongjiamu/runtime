@@ -394,7 +394,7 @@ TEST_F(ContextTest, TEAR_DOWN_TEST)
     ctx->defaultStream_ = NULL;
 
     error = ctx->TearDown();
-    EXPECT_EQ(error, RT_ERROR_CONTEXT_DEFAULT_STREAM_NULL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     ctx->defaultStream_ = stream;
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
