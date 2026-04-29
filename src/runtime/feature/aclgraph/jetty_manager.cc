@@ -16,7 +16,7 @@
 namespace cce {
 namespace runtime {
 
-JettyManager &JettyManager::Instance()
+JettyManager& JettyManager::Instance()
 {
     static JettyManager instance;
     return instance;
@@ -26,57 +26,55 @@ rtError_t JettyManager::Init(uint32_t deviceId)
 {
     rtError_t error = JettyPool::Instance().Init(deviceId);
     ERROR_RETURN_MSG_INNER(error, "Init JettyPool failed, device_id=%u, ret=%d.", deviceId, error);
-    
+
     RT_LOG(RT_LOG_INFO, "JettyManager initialized, device_id=%u.", deviceId);
     return RT_ERROR_NONE;
 }
 
-rtError_t JettyManager::ReserveJetty(JettyType type, JettyInfo &jettyInfo)
+rtError_t JettyManager::ReserveJetty(JettyType type, JettyInfo& jettyInfo)
 {
     std::lock_guard<std::mutex> lock(managerLock_);
 
     rtError_t error = JettyPool::Instance().ReserveJetty(type, jettyInfo);
     if (error == RT_ERROR_JETTY_POOL_EXHAUSTED) {
         RT_LOG(RT_LOG_INFO, "Jetty pool exhausted, try recycle, type=%d.", static_cast<int32_t>(type));
-        Context * curCtx = Runtime::Instance()->CurrentContext();
+        Context* curCtx = Runtime::Instance()->CurrentContext();
         CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL)
         error = curCtx->TryRecycleCaptureModelJettyResource(nullptr);
         ERROR_RETURN_MSG_INNER(error, "recycle jetty failed, type=%d, ret=%d.", static_cast<int32_t>(type), error);
         // After recycle, the jetty is FREE. Now reserve it.
         error = JettyPool::Instance().ReserveJetty(type, jettyInfo);
     }
-    ERROR_RETURN_MSG_INNER(error, "Reserve jetty for stream failed, type=%d, ret=%d.", static_cast<int32_t>(type), error);
+    ERROR_RETURN_MSG_INNER(
+        error, "Reserve jetty for stream failed, type=%d, ret=%d.", static_cast<int32_t>(type), error);
 
-    RT_LOG(RT_LOG_INFO, "Reserve jetty for stream success, type=%d, jetty_id=%u.", static_cast<int32_t>(type), jettyInfo.jettyId);
+    RT_LOG(
+        RT_LOG_INFO, "Reserve jetty for stream success, type=%d, jetty_id=%u.", static_cast<int32_t>(type),
+        jettyInfo.jettyId);
     return RT_ERROR_NONE;
 }
 
-rtError_t JettyManager::BindJettyForStream(int32_t streamId, JettyType type, uint32_t modelId)
+rtError_t JettyManager::BindJettyForStream(int32_t streamId, JettyType type, uint32_t /*modelId*/)
 {
     std::lock_guard<std::mutex> lock(managerLock_);
 
     JettyInfo jettyInfo;
     rtError_t error = RT_ERROR_NONE;
 
-    // Check if already bound
-    if (type == JettyType::JETTY_TYPE_H2D) {
-        auto it = h2dJettyMap_.find(streamId);
-        if (it != h2dJettyMap_.end()) {
-            jettyInfo = it->second;
-            if (jettyInfo.state == JettyState::BOUND) {
-                return RT_ERROR_NONE;
-            }
-        }
-    } else {
-        auto it = d2dJettyMap_.find(streamId);
-        if (it != d2dJettyMap_.end()) {
-            jettyInfo = it->second;
-            if (jettyInfo.state == JettyState::BOUND) {
-                return RT_ERROR_NONE;
-            }
-        }
+    // Check if already bound via context
+    auto key = std::make_pair(static_cast<uint32_t>(streamId), type);
+    auto it = streamCaptureContexts_.find(key);
+    if (it != streamCaptureContexts_.end() && it->second->jettyHandle != 0) {
+        return RT_ERROR_NONE;
     }
-    StreamCaptureJettyContext *ctx = GetCaptureJettyContext(streamId, type);
+
+    StreamCaptureJettyContext* ctx = GetCaptureJettyContext(streamId, type);
+    if (ctx == nullptr) {
+        RT_LOG(
+            RT_LOG_ERROR, "GetCaptureJettyContext failed, stream_id=%u, type=%d.", streamId,
+            static_cast<int32_t>(type));
+        return RT_ERROR_INVALID_VALUE;
+    }
 
     // check if large depth
     if (ctx->isLargeDepth) {
@@ -86,7 +84,7 @@ rtError_t JettyManager::BindJettyForStream(int32_t streamId, JettyType type, uin
         error = JettyPool::Instance().AcquireJetty(type, jettyInfo);
         if (error == RT_ERROR_JETTY_POOL_EXHAUSTED) {
             RT_LOG(RT_LOG_INFO, "Jetty pool exhausted, try recycle, type=%d.", static_cast<int32_t>(type));
-            Context * curCtx = Runtime::Instance()->CurrentContext();
+            Context* curCtx = Runtime::Instance()->CurrentContext();
             CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL)
             error = curCtx->TryRecycleCaptureModelJettyResource(nullptr);
             ERROR_RETURN_MSG_INNER(error, "recycle jetty failed, type=%d, ret=%d.", static_cast<int32_t>(type), error);
@@ -95,122 +93,99 @@ rtError_t JettyManager::BindJettyForStream(int32_t streamId, JettyType type, uin
         }
     }
 
-    ERROR_RETURN_MSG_INNER(error, "acquire jetty for stream failed, stream_id=%u, type=%d, ret=%d.", 
-        streamId, static_cast<int32_t>(type), error);
-    if (type == JettyType::JETTY_TYPE_H2D) {
-        h2dJettyMap_[streamId] = jettyInfo;
-    } else {
-        d2dJettyMap_[streamId] = jettyInfo;
-    }
+    ERROR_RETURN_MSG_INNER(
+        error, "acquire jetty for stream failed, stream_id=%u, type=%d, ret=%d.", streamId, static_cast<int32_t>(type),
+        error);
 
     ctx->jettyHandle = jettyInfo.handle;
-    RT_LOG(RT_LOG_INFO, "Bind jetty for stream success, stream_id=%u, type=%d, jetty_id=%u.",
-        streamId, static_cast<int32_t>(type), jettyInfo.jettyId);
+    RT_LOG(
+        RT_LOG_INFO, "Bind jetty for stream success, stream_id=%u, type=%d, jetty_id=%u.", streamId,
+        static_cast<int32_t>(type), jettyInfo.jettyId);
     return RT_ERROR_NONE;
 }
 
-// 对于large jetty, unbind时会释放jetty handle
-rtError_t JettyManager::UnbindJettyForStream(int32_t streamId, JettyType type, bool &isReleased)
+rtError_t JettyManager::UnbindJettyForStream(int32_t streamId, JettyType type, bool& isReleased)
 {
     std::lock_guard<std::mutex> lock(managerLock_);
     isReleased = false;
 
-    JettyInfo jettyInfo;
-    if (type == JettyType::JETTY_TYPE_H2D) {
-        auto it = h2dJettyMap_.find(streamId);
-        if (it == h2dJettyMap_.end()) {
-            return RT_ERROR_NONE;
-        }
-        jettyInfo = it->second;
-    } else {
-        auto it = d2dJettyMap_.find(streamId);
-        if (it == d2dJettyMap_.end()) {
-            return RT_ERROR_NONE;
-        }
-        jettyInfo = it->second;
+    StreamCaptureJettyContext* ctx = GetCaptureJettyContext(streamId, type);
+    if (ctx == nullptr || ctx->jettyHandle == 0) {
+        return RT_ERROR_NONE;
     }
 
     rtError_t error = RT_ERROR_NONE;
-    StreamCaptureJettyContext *ctx = GetCaptureJettyContext(streamId, type);
-    if (ctx->isLargeDepth && ctx->jettyHandle != 0) {
+    if (ctx->isLargeDepth) {
         error = JettyPool::Instance().DestroyLargeDepthJetty(ctx->jettyHandle);
     } else {
-        error = JettyPool::Instance().MarkFree(jettyInfo.handle);
+        error = JettyPool::Instance().MarkFree(ctx->jettyHandle);
     }
-    ERROR_RETURN_MSG_INNER(error, "MarkFree jetty for stream failed, stream_id=%u, type=%d, ret=%d.", 
-        streamId, static_cast<int32_t>(type), error);
+    ERROR_RETURN_MSG_INNER(
+        error, "Unbind jetty for stream failed, stream_id=%u, type=%d, ret=%d.", streamId, static_cast<int32_t>(type),
+        error);
 
     isReleased = true;
-    if (type == JettyType::JETTY_TYPE_H2D) {
-        h2dJettyMap_.erase(streamId);
-    } else {
-        d2dJettyMap_.erase(streamId);
-    }
     ctx->jettyHandle = 0;
 
-    RT_LOG(RT_LOG_INFO, "Unbind jetty for stream success, stream_id=%u, type=%d.",
-        streamId, static_cast<int32_t>(type));
+    RT_LOG(
+        RT_LOG_INFO, "Unbind jetty for stream success, stream_id=%u, type=%d.", streamId, static_cast<int32_t>(type));
     return RT_ERROR_NONE;
 }
 
 rtError_t JettyManager::ReleaseJettyForStream(int32_t streamId, JettyType type)
 {
     std::lock_guard<std::mutex> lock(managerLock_);
-    if (type == JettyType::JETTY_TYPE_H2D) {
-        auto it = h2dJettyMap_.find(streamId);
-        if (it != h2dJettyMap_.end()) {
-            rtError_t error = JettyPool::Instance().ReleaseJetty(h2dJettyMap_[streamId].handle, type);
-            ERROR_RETURN_MSG_INNER(error, "Release jetty failed, stream_id=%u, type=%d, ret=%d.",
-                streamId, static_cast<int32_t>(type), error);
-            h2dJettyMap_.erase(it);
-        }
-    } else {
-        auto it = d2dJettyMap_.find(streamId);
-        if (it != d2dJettyMap_.end()) {
-            rtError_t error = JettyPool::Instance().ReleaseJetty(d2dJettyMap_[streamId].handle, type);
-            ERROR_RETURN_MSG_INNER(error, "Release jetty failed, stream_id=%u, type=%d, ret=%d.",
-                streamId, static_cast<int32_t>(type), error);
-            d2dJettyMap_.erase(it);
-        }
+
+    StreamCaptureJettyContext* ctx = GetCaptureJettyContext(streamId, type);
+    if (ctx == nullptr || ctx->jettyHandle == 0) {
+        RT_LOG(RT_LOG_INFO, "No jetty to release, stream_id=%u, type=%d.", streamId, static_cast<int32_t>(type));
+        return RT_ERROR_NONE;
     }
 
-    RT_LOG(RT_LOG_INFO, "Release jetty for stream success, stream_id=%u, type=%d.",
-        streamId, static_cast<int32_t>(type));
+    rtError_t error = JettyPool::Instance().ReleaseJetty(ctx->jettyHandle, type);
+    ERROR_RETURN_MSG_INNER(
+        error, "Release jetty failed, stream_id=%u, type=%d, ret=%d.", streamId, static_cast<int32_t>(type), error);
+
+    ctx->jettyHandle = 0;
+
+    RT_LOG(
+        RT_LOG_INFO, "Release jetty for stream success, stream_id=%u, type=%d.", streamId, static_cast<int32_t>(type));
     return RT_ERROR_NONE;
 }
 
-rtError_t JettyManager::GetJettyInfoForStream(int32_t streamId, JettyType type, JettyInfo &jettyInfo)
+rtError_t JettyManager::GetJettyInfoForStream(int32_t streamId, JettyType type, JettyInfo& jettyInfo)
 {
     std::lock_guard<std::mutex> lock(managerLock_);
 
-    if (type == JettyType::JETTY_TYPE_H2D) {
-        auto it = h2dJettyMap_.find(streamId);
-        if (it == h2dJettyMap_.end()) {
-            RT_LOG(RT_LOG_WARNING, "H2D jetty not found, stream_id=%u.", streamId);
-            return RT_ERROR_INVALID_VALUE;
-        }
-        jettyInfo = it->second;
-    } else {
-        auto it = d2dJettyMap_.find(streamId);
-        if (it == d2dJettyMap_.end()) {
-            RT_LOG(RT_LOG_WARNING, "D2D jetty not found, stream_id=%u.", streamId);
-            return RT_ERROR_INVALID_VALUE;
-        }
-        jettyInfo = it->second;
+    auto key = std::make_pair(static_cast<uint32_t>(streamId), type);
+    auto it = streamCaptureContexts_.find(key);
+    if (it == streamCaptureContexts_.end() || it->second->jettyHandle == 0) {
+        RT_LOG(RT_LOG_WARNING, "Jetty not found, stream_id=%u, type=%d.", streamId, static_cast<int32_t>(type));
+        return RT_ERROR_INVALID_VALUE;
     }
+
+    // Query full jetty info from JettyPool (single source of truth)
+    JettyInfo* jetty = nullptr;
+    if (!JettyPool::Instance().FindJettyByHandle(it->second->jettyHandle, jetty) || jetty == nullptr) {
+        RT_LOG(
+            RT_LOG_WARNING, "Jetty info not found in pool, stream_id=%u, type=%d.", streamId,
+            static_cast<int32_t>(type));
+        return RT_ERROR_INVALID_VALUE;
+    }
+    jettyInfo = *jetty;
     return RT_ERROR_NONE;
 }
 
 bool JettyManager::HasAllocatedJetty(int32_t streamId) const
 {
-    std::lock_guard<std::mutex> lock(const_cast<std::mutex &>(managerLock_));
+    std::lock_guard<std::mutex> lock(const_cast<std::mutex&>(managerLock_));
 
-    auto it = h2dJettyMap_.find(streamId);
-    if (it != h2dJettyMap_.end()) {
+    auto key = std::make_pair(static_cast<uint32_t>(streamId), JettyType::JETTY_TYPE_H2D);
+    if (streamCaptureContexts_.find(key) != streamCaptureContexts_.end()) {
         return true;
     }
-    it = d2dJettyMap_.find(streamId);
-    return (it != d2dJettyMap_.end());
+    key = std::make_pair(static_cast<uint32_t>(streamId), JettyType::JETTY_TYPE_D2D);
+    return (streamCaptureContexts_.find(key) != streamCaptureContexts_.end());
 }
 
 void JettyManager::ReleaseAllJettysForStream(int32_t streamId)
@@ -219,7 +194,7 @@ void JettyManager::ReleaseAllJettysForStream(int32_t streamId)
     (void)ReleaseJettyForStream(streamId, JettyType::JETTY_TYPE_D2D);
 }
 
-StreamCaptureJettyContext *JettyManager::GetOrCreateCaptureJettyContext(int32_t streamId, JettyType type)
+StreamCaptureJettyContext* JettyManager::GetOrCreateCaptureJettyContext(int32_t streamId, JettyType type)
 {
     std::lock_guard<std::mutex> lock(managerLock_);
 
@@ -231,20 +206,21 @@ StreamCaptureJettyContext *JettyManager::GetOrCreateCaptureJettyContext(int32_t 
 
     auto context = std::make_unique<StreamCaptureJettyContext>();
     context->jettyType = type;
-    StreamCaptureJettyContext *ctxPtr = context.get();
+    StreamCaptureJettyContext* ctxPtr = context.get();
     streamCaptureContexts_[key] = std::move(context);
 
     JettyInfo jettyInfo;
     rtError_t error = ReserveJetty(type, jettyInfo);
-    
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, nullptr, "ReserveJetty failed, stream_id=%u, type=%d, ret=%d",
-        streamId, static_cast<int32_t>(type), error);
+
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, nullptr, "ReserveJetty failed, stream_id=%u, type=%d, ret=%d", streamId,
+        static_cast<int32_t>(type), error);
     return ctxPtr;
 }
 
-StreamCaptureJettyContext *JettyManager::GetCaptureJettyContext(int32_t streamId, JettyType type) const
+StreamCaptureJettyContext* JettyManager::GetCaptureJettyContext(int32_t streamId, JettyType type) const
 {
-    std::lock_guard<std::mutex> lock(const_cast<std::mutex &>(managerLock_));
+    std::lock_guard<std::mutex> lock(const_cast<std::mutex&>(managerLock_));
 
     auto key = std::make_pair(static_cast<uint32_t>(streamId), type);
     auto it = streamCaptureContexts_.find(key);
@@ -268,8 +244,7 @@ void JettyManager::DestroyCaptureJettyContext(int32_t streamId, JettyType type)
 void JettyManager::Clear()
 {
     std::lock_guard<std::mutex> lock(managerLock_);
-    h2dJettyMap_.clear();
-    d2dJettyMap_.clear();
+    // 只清除 context，JettyPool 负责清除 jetty 信息
     streamCaptureContexts_.clear();
     JettyPool::Instance().Clear();
 }

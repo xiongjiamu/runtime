@@ -26,17 +26,9 @@ constexpr uint32_t JETTY_DEPTH_STANDARD = 2048U;
 constexpr uint32_t JETTY_DEPTH_MIN = 2048U;
 constexpr uint32_t INVALID_MODEL_ID = 0xFFFFFFFFU;
 
-enum class JettyType : uint8_t {
-    JETTY_TYPE_H2D = 0,
-    JETTY_TYPE_D2D = 1,
-    JETTY_TYPE_MAX
-};
+enum class JettyType : uint8_t { JETTY_TYPE_H2D = 0, JETTY_TYPE_D2D = 1, JETTY_TYPE_MAX };
 
-enum class JettyState : uint8_t {
-    FREE = 0,
-    RESERVED,
-    BOUND
-};
+enum class JettyState : uint8_t { FREE = 0, RESERVED, BOUND };
 
 struct JettyInfo {
     uint64_t handle;
@@ -65,7 +57,7 @@ public:
      * @brief 获取 JettyPool 单例实例
      * @return JettyPool& 单例实例引用
      */
-    static JettyPool &Instance();
+    static JettyPool& Instance();
 
     /**
      * @brief 初始化 JettyPool
@@ -80,7 +72,7 @@ public:
      * @param jettyInfo 输出参数，返回分配的 Jetty 信息
      * @return rtError_t 错误码
      */
-    rtError_t AllocateJetty(JettyType type, JettyInfo &jettyInfo);
+    rtError_t AllocateJetty(JettyType type, JettyInfo& jettyInfo);
 
     /**
      * @brief 预留 Jetty（用于 Capture 阶段预留，状态变为 RESERVED）
@@ -88,7 +80,7 @@ public:
      * @param jettyInfo 输出参数，返回预留的 Jetty 信息
      * @return rtError_t 错误码
      */
-    rtError_t ReserveJetty(JettyType type, JettyInfo &jettyInfo);
+    rtError_t ReserveJetty(JettyType type, JettyInfo& jettyInfo);
 
     /**
      * @brief 释放 Jetty
@@ -104,7 +96,7 @@ public:
      * @param jettyInfo 输出参数，返回 Jetty 信息
      * @return rtError_t 错误码
      */
-    rtError_t AcquireJetty(JettyType type, JettyInfo &jettyInfo);
+    rtError_t AcquireJetty(JettyType type, JettyInfo& jettyInfo);
 
     /**
      * @brief 标记 Jetty 为空闲（状态变为 FREE）
@@ -120,7 +112,7 @@ public:
      * @param jettyInfo 输出参数，返回创建的 Jetty 信息
      * @return rtError_t 错误码
      */
-    rtError_t CreateLargeDepthJetty(JettyType type, uint32_t depth, JettyInfo &jettyInfo);
+    rtError_t CreateLargeDepthJetty(JettyType type, uint32_t depth, JettyInfo& jettyInfo);
 
     /**
      * @brief 销毁大深度 Jetty
@@ -137,7 +129,15 @@ public:
      * @param jettyId 输出参数，返回 Jetty ID
      * @return rtError_t 错误码
      */
-    rtError_t QueryJettyInfo(uint64_t handle, uint32_t &dieId, uint32_t &functionId, uint32_t &jettyId);
+    rtError_t QueryJettyInfo(uint64_t handle, uint32_t& dieId, uint32_t& functionId, uint32_t& jettyId);
+
+    /**
+     * @brief 根据句柄查找 Jetty 信息（JettyManager 需要调用）
+     * @param handle Jetty 句柄
+     * @param jettyInfo 输出参数，返回 Jetty 信息指针
+     * @return bool 是否找到
+     */
+    bool FindJettyByHandle(uint64_t handle, JettyInfo*& jettyInfo);
 
     /**
      * @brief 清空 JettyPool
@@ -148,12 +148,11 @@ private:
     JettyPool();
     ~JettyPool();
 
-    JettyPool(const JettyPool &) = delete;
-    JettyPool &operator=(const JettyPool &) = delete;
+    JettyPool(const JettyPool&) = delete;
+    JettyPool& operator=(const JettyPool&) = delete;
 
-    rtError_t CreateJetty(JettyType type, uint32_t depth, JettyInfo &jettyInfo);
-    bool FindFreeJetty(JettyType type, JettyInfo *&jettyInfo);
-    bool FindJettyByHandle(uint64_t handle, JettyInfo *&jettyInfo);
+    rtError_t CreateJetty(JettyType type, uint32_t depth, JettyInfo& jettyInfo);
+    bool FindFreeJetty(JettyType type, JettyInfo*& jettyInfo);
 
     uint32_t deviceId_;
     std::vector<JettyInfo> h2dJettyPool_;
@@ -167,9 +166,9 @@ private:
  * @param jettyPool 输出参数，返回 JettyPool 实例指针
  * @return rtError_t 错误码
  */
-rtError_t GetJettyPool(JettyPool *&jettyPool);
+rtError_t GetJettyPool(JettyPool*& jettyPool);
 
-}
-}
+} // namespace runtime
+} // namespace cce
 
 #endif

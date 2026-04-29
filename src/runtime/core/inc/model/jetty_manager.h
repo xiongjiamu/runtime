@@ -26,7 +26,7 @@ public:
      * @brief 获取 JettyManager 单例实例
      * @return JettyManager& 单例实例引用
      */
-    static JettyManager &Instance();
+    static JettyManager& Instance();
 
     /**
      * @brief 初始化 JettyManager
@@ -41,7 +41,7 @@ public:
      * @param jettyInfo 输出参数，返回预留的 Jetty 信息
      * @return rtError_t 错误码
      */
-    rtError_t ReserveJetty(JettyType type, JettyInfo &jettyInfo);
+    rtError_t ReserveJetty(JettyType type, JettyInfo& jettyInfo);
 
     /**
      * @brief 绑定 Jetty 到流（Graph Reply 阶段使用）
@@ -58,7 +58,7 @@ public:
      * @param type Jetty 类型
      * @return rtError_t 错误码
      */
-    rtError_t UnbindJettyForStream(int32_t streamId, JettyType type, bool &isReleased);
+    rtError_t UnbindJettyForStream(int32_t streamId, JettyType type, bool& isReleased);
 
     /**
      * @brief 释放流的 Jetty
@@ -75,7 +75,7 @@ public:
      * @param jettyInfo 输出参数，返回 Jetty 信息
      * @return rtError_t 错误码
      */
-    rtError_t GetJettyInfoForStream(int32_t streamId, JettyType type, JettyInfo &jettyInfo);
+    rtError_t GetJettyInfoForStream(int32_t streamId, JettyType type, JettyInfo& jettyInfo);
 
     /**
      * @brief 检查流是否已分配 Jetty
@@ -96,7 +96,7 @@ public:
      * @param type Jetty 类型
      * @return StreamCaptureJettyContext* 上下文指针
      */
-    StreamCaptureJettyContext *GetOrCreateCaptureJettyContext(int32_t streamId, JettyType type);
+    StreamCaptureJettyContext* GetOrCreateCaptureJettyContext(int32_t streamId, JettyType type);
 
     /**
      * @brief 获取流的 Capture Jetty 上下文（只读，不创建）
@@ -104,7 +104,7 @@ public:
      * @param type Jetty 类型
      * @return StreamCaptureJettyContext* 上下文指针，不存在返回 nullptr
      */
-    StreamCaptureJettyContext *GetCaptureJettyContext(int32_t streamId, JettyType type) const;
+    StreamCaptureJettyContext* GetCaptureJettyContext(int32_t streamId, JettyType type) const;
 
     /**
      * @brief 销毁流的 Capture Jetty 上下文
@@ -122,16 +122,16 @@ private:
     JettyManager() = default;
     ~JettyManager() = default;
 
-    JettyManager(const JettyManager &) = delete;
-    JettyManager &operator=(const JettyManager &) = delete;
+    JettyManager(const JettyManager&) = delete;
+    JettyManager& operator=(const JettyManager&) = delete;
 
-    std::map<uint32_t, JettyInfo> h2dJettyMap_;
-    std::map<uint32_t, JettyInfo> d2dJettyMap_;
+    // streamCaptureContexts_ 是唯一映射：key=(streamId, JettyType) → StreamCaptureJettyContext
+    // context.jettyHandle 是 jetty 的唯一标识，完整信息从 JettyPool 查询
     std::map<std::pair<uint32_t, JettyType>, std::unique_ptr<StreamCaptureJettyContext>> streamCaptureContexts_;
     std::mutex managerLock_;
 };
 
-}
-}
+} // namespace runtime
+} // namespace cce
 
 #endif
