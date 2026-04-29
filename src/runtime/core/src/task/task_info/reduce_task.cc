@@ -104,7 +104,7 @@ void PrintErrorInfoForReduceAsyncV2Task(TaskInfo * const taskInfo, const uint32_
         "Reduce async v2 failed, device_id=%u, stream_id=%d, task_id=%u, flip_num=%hu, ",
         devId, streamId, taskId, taskInfo->flipNum);
     if ((countNum < 0) || (countNum > MSG_LENGTH)) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call sprintf_s, count=%d", countNum);
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call sprintf_s, count=%d.", countNum);
         return;
     }
 

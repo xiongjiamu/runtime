@@ -46,15 +46,15 @@ rtError_t PreLoadPrefetchSqe::ConstructSqe(const rtParamBufDesc_t& paramBufDesc,
     const uint16_t paramBufSize  = paramBufDesc.paramBufSize;
 
     COND_RETURN_ERROR_MSG_INNER((prefetchBufSize > maxDataLen) || (paramBufSize > maxDataLen), RT_ERROR_INVALID_VALUE,
-        "The value of paramBufDesc %hu or paramBufSize %hu must be greater than that of maxDataLen %hu.",
+        "The value of prefetchBufSize %hu and paramBufSize %hu must be less than or equal to that of maxDataLen %hu.",
         prefetchBufSize, paramBufSize, maxDataLen);
 
     const uint32_t totalSize = static_cast<uint32_t>((sizeof(rtPrefetchSqe_t) * prefetchBufSize) +
         (sizeof(rtPreLoadSqe_t)) * paramBufSize);
 
     COND_RETURN_ERROR_MSG_INNER(bufferLen < totalSize, RT_ERROR_INVALID_VALUE,
-        "The value of prefetchBufSize %zu and paramBufSize %zu must be greater than that of bufferLen %u.",
-        sizeof(rtPrefetchSqe_t) * prefetchBufSize, paramBufSize * sizeof(uint64_t), bufferLen);
+        "The value of bufferLen %u must be greater than or equal to that of totalSize %u.",
+        bufferLen, totalSize);
 
     for (uint16_t i = 0U; i < prefetchBufSize; i++) {
         prefetchSqe->opType = paramBufDesc.prefetchBufInfo[i].opType;
