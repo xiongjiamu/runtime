@@ -185,7 +185,7 @@ bool DevInfoManage::IsSupportChipFeature(rtChipType_t chip, RtOptionalFeatureTyp
 
 bool DevInfoManage::RegDevProperties(const rtChipType_t chip, const DevProperties& properties)
 {
-    if (isDestroy || (chip < CHIP_BEGIN)) {
+    if (isDestroy) {
         return false;
     }
     const WriteProtect lk(&propertiesLock);
@@ -195,7 +195,7 @@ bool DevInfoManage::RegDevProperties(const rtChipType_t chip, const DevPropertie
 
 rtError_t DevInfoManage::SetDevProperties(const rtChipType_t chip, const DevProperties& properties)
 {
-    if (isDestroy || (chip < CHIP_BEGIN)) {
+    if (isDestroy) {
         return RT_ERROR_INVALID_VALUE;
     }
 
@@ -211,7 +211,7 @@ rtError_t DevInfoManage::SetDevProperties(const rtChipType_t chip, const DevProp
 
 rtError_t DevInfoManage::GetDevProperties(const rtChipType_t chip, DevProperties& properties)
 {
-    if (isDestroy || (chip < CHIP_BEGIN)) {
+    if (isDestroy) {
         return RT_ERROR_INVALID_VALUE;
     }
 
@@ -238,7 +238,7 @@ rtError_t DevInfoManage::GetAllDevProperties(std::unordered_map<rtChipType_t, De
 
 bool DevInfoManage::RegDevInfoProcFunc(const rtChipType_t chip, const DevDynInfoProcFunc& func)
 {
-    if (isDestroy || (chip < CHIP_BEGIN)) {
+    if (isDestroy) {
         return false;
     }
     const WriteProtect lk(&devInfoProcLock);
@@ -248,7 +248,7 @@ bool DevInfoManage::RegDevInfoProcFunc(const rtChipType_t chip, const DevDynInfo
  
 rtError_t DevInfoManage::GetDevInfoProcFunc(const rtChipType_t chip, DevDynInfoProcFunc& func)
 {
-    if (isDestroy || (chip < CHIP_BEGIN)) {
+    if (isDestroy) {
         return RT_ERROR_INVALID_VALUE;
     }
 
