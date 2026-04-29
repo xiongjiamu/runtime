@@ -23,6 +23,7 @@
 #include "task_info.hpp"
 #include "context.hpp"
 #include "stream_david.hpp"
+#include "thread_local_container.hpp"
 #undef private
 #undef protected
 #include "model_c.hpp"
@@ -30,6 +31,7 @@
 #include "npu_driver.hpp"
 #include "../../rt_utest_config_define.hpp"
 #include "rt_unwrap.h"
+#include "dump_task.h"
 #include "model_maintaince_task.h"
 #include "model_to_aicpu_task.h"
 #include "stub/hal_stub.h"
