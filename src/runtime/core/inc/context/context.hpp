@@ -155,6 +155,8 @@ public:
 
     virtual rtError_t StreamDestroy(Stream * const stm, bool flag = true);
 
+    void FreeCascadeCaptureStream(Stream * const cascadeCaptureStm);
+
     rtError_t CreateAutoSplitSlaveStream(Stream * const masterStm, Stream **newSlaveStream);
 
     void SetStreamsStatus(rtError_t status);
@@ -171,18 +173,7 @@ public:
 
     rtError_t StreamsUpdate(void);
 
-    rtError_t StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode);
-
-    rtError_t StreamEndCapture(Stream * const stm, Model ** const captureMdl);
-
-    rtError_t StreamGetCaptureInfo(const Stream * const stm, rtStreamCaptureStatus * const status,
-        Model ** const captureMdl) const;
-    
-    rtError_t ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode) const;
-
     rtError_t ModelCreate(Model ** const result, ModelType type = RT_MODEL_NORMAL);
-
-    void FreeCascadeCaptureStream(Stream * const cascadeCaptureStm);
 
     rtError_t ModelDestroy(Model *mdl);
 
@@ -478,8 +469,18 @@ public:
         return captureModeRefNum_[mode];
     }
 
-    void CaptureModeEnter(Stream * const stm, rtStreamCaptureMode mode);
-    void CaptureModeExit(Stream * const stm);
+    void CaptureModeRefNumInc(rtStreamCaptureMode mode)
+    {
+        captureModeRefNum_[mode]++;
+    }
+
+    void CaptureModeRefNumDec(rtStreamCaptureMode mode)
+    {
+        if (captureModeRefNum_[mode] > 0U) {
+            captureModeRefNum_[mode]--;
+        }
+    }
+
     bool IsCaptureModeSupport(void) const;
 
     const std::list<Model *> &GetModelList() const

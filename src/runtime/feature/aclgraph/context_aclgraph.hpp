@@ -19,6 +19,13 @@ class ContextAclgraph {
 public:
     explicit ContextAclgraph(Context * const context) : context_(context) {}
 
+    rtError_t StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode);
+    rtError_t StreamEndCapture(Stream * const stm, Model ** const captureMdl);
+    rtError_t StreamGetCaptureInfo(const Stream * const stm, rtStreamCaptureStatus * const status,
+        Model ** const captureMdl) const;
+    rtError_t ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode) const;
+    void CaptureModeEnter(Stream * const stm, rtStreamCaptureMode mode);
+    void CaptureModeExit(Stream * const stm);
     rtError_t UpdateEndGraphTask(Stream * const origCaptureStream, Stream * const exeStream, Notify *ntf) const;
     rtError_t AllocCascadeCaptureStream(const Stream * const stm, Model * const captureModel,
         Stream **newCaptureStream) const;
@@ -40,6 +47,8 @@ public:
 private:
     rtError_t PrepareCaptureModelAndStream(Stream * const stm, Model * const captureMdl,
         CaptureModel **captureModel, Stream **captureStream) const;
+    rtError_t CheckStreamEndCapture(Stream * const stm, const rtStreamCaptureStatus status,
+        Stream *&captureStream, Model *&captureModel);
 
     Context *context_;
 };
