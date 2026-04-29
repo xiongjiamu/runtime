@@ -299,6 +299,7 @@ static const DevProperties CHIP_DAVID_LITE_PROPERTIES = {
     .maxTaskNumPerHugeStream = 0U,
     .rtsqReservedTaskNum = 35U,
     .cvArchType = DeviceCvArchType::CV_ARCH_SEPARATION,
+    .npuArch = 0,
     .ioDieNum = 0U,
 };
 
