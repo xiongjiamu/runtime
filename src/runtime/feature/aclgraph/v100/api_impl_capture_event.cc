@@ -12,7 +12,7 @@
 #include "event.hpp"
 #include "thread_local_container.hpp"
 #include "capture_model.hpp"
-#include "../context_aclgraph.hpp"
+#include "context_aclgraph.hpp"
 #include "capture_model_utils.hpp"
 
 namespace cce {
