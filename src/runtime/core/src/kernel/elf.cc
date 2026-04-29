@@ -409,7 +409,8 @@ void SetSymbolAddress(const char_t *stringTab, const Elf_Internal_Sym * const ps
     const Elf_Internal_Sym *internalSym = psym;
 
     for (si = 0; si < numSyms; si++) {
-        if (ELF_ST_TYPE(internalSym->st_info) == STT_OBJECT) {
+        if ((ELF_ST_TYPE(internalSym->st_info) == STT_OBJECT) &&
+            (ELF_ST_BIND(internalSym->st_info) == static_cast<uint32_t>(STB_GLOBAL))) {
             if (internalSym->st_shndx >= elfData->elf_header.e_shnum) {
                 return;
             }
