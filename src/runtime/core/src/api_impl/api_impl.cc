@@ -65,6 +65,7 @@
 #include "rt_inner_stream.h"
 #include "rt_inner_device.h"
 #include "rt_inner_task.h"
+#include "rt_inner_mem.h"
 #include "kernel_dfx_info.hpp"
 #include "aicpu_c.hpp"
 #include "event_task.h"
@@ -74,6 +75,7 @@
 #include "utils.h"
 #include "platform_manager_v2.h"
 #include "xpu_aicpu_c.hpp"
+#include "fast_recover.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -8341,7 +8343,7 @@ rtError_t ApiImpl::ValidateMemCpyParamsAndAttributes(void* dst, size_t destMax, 
     realSrcLoc = (srcAttr.location.type == RT_MEMORY_LOC_UNREGISTERED) ? RT_MEMORY_LOC_HOST : srcAttr.location.type;
     COND_RETURN_ERROR_MSG_INNER(
         error != RT_ERROR_NONE, error, "check attributes failed, attributes of src locationType=%d, dst locationType=%d, "
-        "actually srcs locationType=%d(%s), dsts locationType=%d(%s).",
+        "actually dst locationType=%d(%s), src locationType=%d(%s).",
         memAttr.srcLoc.type, memAttr.dstLoc.type, realDstLoc, MemLocationTypeToStr(realDstLoc),
         realSrcLoc, MemLocationTypeToStr(realSrcLoc));
 
@@ -8514,18 +8516,69 @@ rtError_t ApiImpl::FuncGetName(const Kernel * const kernel, const uint32_t maxLe
     return RT_ERROR_NONE;
 }
 
+static void UnknowErrorProc(const Context * const curCtx, rtErrorInfo * const errorInfo)
+{
+    if (curCtx->GetFailureError() == RT_ERROR_NONE) {
+        errorInfo->errorType = RT_NO_ERROR;
+    } else {
+        errorInfo->errorType = RT_ERROR_OTHERS;
+    }
+}
+
 rtError_t ApiImpl::GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * const errorInfo)
 {
-    UNUSED(deviceId);
-    UNUSED(errorInfo);
-    return RT_ERROR_NONE;
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    Device * const dev = curCtx->Device_();
+    NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
+
+    rtError_t error = RT_ERROR_NONE;
+    const DeviceFaultType faultType = dev->GetDeviceFaultType();
+    RT_LOG(RT_LOG_DEBUG, "start GetErrorVerbose, device_id=%u, type=%u", deviceId, faultType);
+    errorInfo->hasDetail = 0U;
+    errorInfo->tryRepair = 0U;
+    switch (faultType) {
+        case DeviceFaultType::HBM_UCE_ERROR:
+            error = GetMemUceInfoProc(deviceId, errorInfo);
+            errorInfo->errorType = RT_ERROR_MEMORY;
+            break;
+        case DeviceFaultType::LINK_ERROR:
+            errorInfo->errorType = RT_ERROR_LINK;
+            errorInfo->tryRepair = 1U;
+            break;
+        default:
+            UnknowErrorProc(curCtx, errorInfo);
+            break;
+    }
+    return error;
 }
 
 rtError_t ApiImpl::RepairError(const uint32_t deviceId, const rtErrorInfo * const errorInfo)
 {
-    UNUSED(deviceId);
-    UNUSED(errorInfo);
-    return RT_ERROR_NONE;
+    rtError_t error = RT_ERROR_NONE;
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    Device * const dev = curCtx->Device_();
+    NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
+    switch (errorInfo->errorType) {
+        case RT_NO_ERROR:
+            RT_LOG(RT_LOG_DEBUG ,"No device fault error exists.");
+            dev->SetDeviceFaultType(DeviceFaultType::NO_ERROR);
+            break;
+        case RT_ERROR_MEMORY:
+            error = MemUceErrorResume(dev, deviceId, errorInfo);
+            break;
+        case RT_ERROR_LINK:
+            RT_LOG(RT_LOG_WARNING ,"Check the fault information about the remote device.");
+            dev->SetDeviceFaultType(DeviceFaultType::NO_ERROR);
+            break;
+        default:
+            error = RT_ERROR_INVALID_VALUE;
+            RT_LOG_OUTER_MSG_INVALID_PARAM(errorInfo->errorType, 
+                "{" + std::to_string(RT_NO_ERROR) + ", " + std::to_string(RT_ERROR_MEMORY) + ", " + std::to_string(RT_ERROR_LINK) + "}");
+            break;
+    }
+    return error;
 }
 
 rtError_t ApiImpl::StarsLaunchEventProc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData, const uint64_t threadId)
@@ -8681,6 +8734,52 @@ rtError_t ApiImpl:: MemGetAddressRange(void *ptr, void **pbase, size_t *psize)
     rtError_t error = NpuDriver::MemGetAddressRange(ptr, pbase, psize);
     ERROR_RETURN(error, "Call MemGetAddressRange failed, ptr=%p", ptr);
     return error;
+}
+
+rtError_t ApiImpl::MemMapSelectedLink(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx)
+{
+    size_t totalSize = 0U;
+    void *base = nullptr;
+    size_t baseSize = 0U;
+    rtDrvMemHandle handle = nullptr;
+    rtError_t error = RT_ERROR_NONE;
+    void *virPtrOld = virPtrSrc;
+    void *virPtrNew = virPtrDst;
+    while (totalSize < size) {
+        Runtime *rt = Runtime::Instance();
+        std::unique_lock<std::mutex> lock(rt->GetMemMapSelectedLinkMutex_());
+        error = MemGetAddressRange(virPtrOld, &base, &baseSize);
+        ERROR_RETURN(error, "Call MemGetAddressRange failed, virPtrOld=%p", virPtrOld);
+        COND_RETURN_ERROR(virPtrOld != base, RT_ERROR_INVALID_VALUE,
+            "The address virPtrOld is not the starting address of its corresponding memory block. virPtrOld=%p, base=%p", virPtrOld, base);
+        error = MemRetainAllocationHandle(base, &handle); 
+        ERROR_RETURN(error, "Failed to obtain the handle from virtual pointer, ptr=%p, handle=%p.", base, handle);
+        COND_RETURN_ERROR(handle == nullptr, RT_ERROR_INVALID_VALUE, "virPtrSrc can not get handle, virPtrSrc=%p", virPtrSrc);
+
+        rtHandleAttr attrOrg;
+        rtHandleAttr attrNew;
+        error = NpuDriver::MemHandleGetAttribute(handle, HANDLE_ATTR_MEM_MAP_ROUTE, &attrOrg);
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, FreePhysical(handle),
+            "Call MemHandleGetAttribute failed, handle=%p, type=%d.", handle, HANDLE_ATTR_MEM_MAP_ROUTE);
+        attrNew.memMapRoute = linkIdx;
+        error = NpuDriver::MemHandleSetAttribute(handle, HANDLE_ATTR_MEM_MAP_ROUTE, attrNew);
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, FreePhysical(handle),
+            "Call MemHandleSetAttribute failed, handle=%p, type=%d, linkIdx=%u, attrNew.memMapRoute=%u.",
+            handle, HANDLE_ATTR_MEM_MAP_ROUTE, linkIdx, attrNew.memMapRoute);
+        error = MapMem(virPtrNew, baseSize, 0, handle, 0);
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, FreePhysical(handle),
+            "Call MapMem failed, baseSize=%" PRIu64 ", ptr=%p.", baseSize, virPtrNew);
+        error = NpuDriver::MemHandleSetAttribute(handle, HANDLE_ATTR_MEM_MAP_ROUTE, attrOrg);
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, FreePhysical(handle),
+            "Call MemHandleGetAttribute failed, handle=%p, type=%d.", handle, HANDLE_ATTR_MEM_MAP_ROUTE);
+
+        error = FreePhysical(handle);
+        ERROR_RETURN(error, "Call FreePhysical failed, handle=%p.", handle);
+        virPtrOld = (uint8_t*)virPtrOld + baseSize;
+        virPtrNew = (uint8_t*)virPtrNew + baseSize;
+        totalSize += baseSize;
+    }
+    return RT_ERROR_NONE;
 }
 
 rtError_t ApiImpl::BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData)
