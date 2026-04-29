@@ -33,6 +33,7 @@
 #include "model_maintaince_task.h"
 #include "model_to_aicpu_task.h"
 #include "stub/hal_stub.h"
+#include "rt_utest_david_fixture_helper.h"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -72,21 +73,7 @@ protected:
 
     virtual void SetUp()
     {
-        int64_t hardwareVersion = ((ARCH_V100 << 16) | (CHIP_DAVID << 8) | (VER_NA));
-        Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
-        MOCKER_CPP_VIRTUAL(driver,
-            &Driver::GetDevInfo).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(),outBoundP(&hardwareVersion, sizeof(hardwareVersion)))
-            .will(returnValue(RT_ERROR_NONE));
-        char *socVer = "Ascend950PR_9599";
-        MOCKER(halGetSocVersion).stubs().with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any()).will(returnValue(DRV_ERROR_NONE));
-
-        MOCKER_CPP_VIRTUAL(driver, &Driver::StreamBindLogicCq)
-                .stubs()
-                .will(returnValue(RT_ERROR_NONE));
-
-        MOCKER_CPP_VIRTUAL(driver, &Driver::StreamUnBindLogicCq)
-                .stubs()
-                .will(returnValue(RT_ERROR_NONE));
+        Driver *driver = MockDavidDriverSetup();
 
         bool enable = false;
         MOCKER_CPP_VIRTUAL(driver,
@@ -99,13 +86,7 @@ protected:
         MOCKER_CPP_VIRTUAL(driver, &Driver::EnableSq)
                 .stubs()
                 .will(returnValue(RT_ERROR_NONE));
-        rtSetDevice(0);
-
-        (void)rtSetSocVersion("Ascend950PR_9599");
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
-        device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-        device_->SetChipType(CHIP_DAVID);
-        engine_ = ((RawDevice *)device_)->engine_;
+        SetupDavidDeviceAndEngine(device_, engine_);
 
         rtError_t res = rtStreamCreate(&streamHandle_, 0);
         EXPECT_EQ(res, RT_ERROR_NONE);

@@ -91,7 +91,8 @@ static rtError_t AllocTaskInfoSuccessMock(TaskInfo** tsk, Stream* stm, uint32_t&
 
 static bool g_disableThread;
 static rtChipType_t g_chipType;
-extern int64_t g_device_driver_version_stub;
+#include "stub/hal_stub.h"
+#include "rt_utest_david_fixture_helper.h"
 
     static unsigned char m_data[] = 
         {0x7f, 0x45, 0x4c, 0x46, 0x2, 0x1, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x29, 0x10, 0x1, 
@@ -3884,20 +3885,6 @@ extern int64_t g_device_driver_version_stub;
 0x7f, 0x0, 0x0, 0xa0, 0xb, 0xde, 0x64, 0xfe, 0x7f, 0x0, 0x0, 0x2a, 0xc1, 0x9b, 0xcc, 0xff, 0xf, 0x0, 0x0, 0x50, 
 0x9, 0xde, 0x64, 0xfe, 0x7f, 0x0, 0x0, 0xa0, 0xf6, 0xda, 0x0, 0x0, 0x0, 0x0, 0x0};
 
-static drvError_t stubDavidGetDeviceInfo(uint32_t devId, int32_t moduleType, int32_t infoType, int64_t *value)
-{
-    if (value) {
-        if (moduleType == MODULE_TYPE_SYSTEM && infoType == INFO_TYPE_VERSION) {
-            *value = PLATFORMCONFIG_DAVID_950PR_9599;
-        } else if (moduleType == MODULE_TYPE_SYSTEM && infoType == INFO_TYPE_CORE_NUM) {
-            *value = g_device_driver_version_stub;
-        } else {
-            *value = 0;
-        }
-    }
-    return DRV_ERROR_NONE;
-}
-
 class ApiDavidTest : public testing::Test
 {
 protected:
@@ -3929,20 +3916,7 @@ protected:
     virtual void SetUp()
     {
         GlobalMockObject::reset();
-        int64_t hardwareVersion = ((ARCH_V100 << 16) | (CHIP_DAVID << 8) | (VER_NA));
-        Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
-        MOCKER_CPP_VIRTUAL(driver,
-            &Driver::GetDevInfo).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(),outBoundP(&hardwareVersion, sizeof(hardwareVersion)))
-            .will(returnValue(RT_ERROR_NONE));
-        char *socVer = "Ascend950PR_9599";
-        MOCKER(halGetSocVersion).stubs().with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any()).will(returnValue(DRV_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::StreamBindLogicCq)
-                .stubs()
-                .will(returnValue(RT_ERROR_NONE));
-
-        MOCKER_CPP_VIRTUAL(driver, &Driver::StreamUnBindLogicCq)
-                .stubs()
-                .will(returnValue(RT_ERROR_NONE));
+        Driver *driver = MockDavidDriverSetup();
 
         MOCKER_CPP_VIRTUAL(driver, &Driver::GetRunMode)
                         .stubs()
@@ -3956,12 +3930,7 @@ protected:
         MOCKER_CPP_VIRTUAL(driver, &Driver::EnableSq)
                 .stubs()
                 .will(returnValue(RT_ERROR_NONE));
-        rtSetDevice(0);
-        (void)rtSetSocVersion("Ascend950PR_9599");
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
-        device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-        device_->SetChipType(CHIP_DAVID);
-        engine_ = ((RawDevice *)device_)->engine_;
+        SetupDavidDeviceAndEngine(device_, engine_);
 
         rtError_t res = rtStreamCreateWithFlags(&streamHandle_, 0, 0);
         EXPECT_EQ(res, RT_ERROR_NONE);
