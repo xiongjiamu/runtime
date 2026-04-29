@@ -1080,7 +1080,7 @@ rtError_t DavidStream::ResClear(uint64_t timeout)
             tryCount++;
             if(timeout > 0ULL && tryCount % perDetectTimes == 0ULL) {
                 COND_RETURN_AND_MSG_INNER((timeCost >= timeout), RT_ERROR_WAIT_TIMEOUT,
-                    "TaskReclaimByStream timeout, device_id=%u, stream_id=%d, time=%llu us",
+                    "TaskReclaimByStream timeout, device_id=%u, stream_id=%d, time=%lu us",
                     device_->Id_(), streamId_, timeCost);
                 (void)mmSleep(1U);
             }
