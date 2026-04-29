@@ -134,12 +134,6 @@ rtError_t ApiErrorDecorator::CCULaunch(rtCcuTaskInfo_t *taskInfo,  Stream * cons
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((taskInfo->instStartId >= RT_CCU_INST_START_MAX), RT_ERROR_INVALID_VALUE, 
         taskInfo->instStartId, "[0, " + std::to_string(RT_CCU_INST_START_MAX) + ")");
 
-    const uint8_t dieNum = stm->Device_()->GetDavidDieNum();
-    if (dieNum != 0U) {
-        COND_RETURN_AND_MSG_OUTER_WITH_PARAM((taskInfo->dieId >= dieNum), RT_ERROR_INVALID_VALUE, 
-        taskInfo->dieId, "[0, " + std::to_string(dieNum) + ")");        
-    }
-
     // 1 or 13 to sqe ccu size
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
         (taskInfo->argSize != RT_CCU_SQE_ARGS_LEN) && (taskInfo->argSize != RT_CCU_SQE_ARGS_LEN_32B), RT_ERROR_INVALID_VALUE, 
@@ -191,15 +185,6 @@ rtError_t ApiErrorDecorator::UbDbSend(rtUbDbInfo_t *const dbInfo, Stream *const 
             dbInfo->info[0].functionId, dbInfo->info[0].dieId, dbInfo->info[0].jettyId);
     }
 
-    const uint32_t dieNum = stm->Device_()->GetDevProperties().ioDieNum;
-    if (dieNum != 0U) {
-        for (uint8_t i = 0; i < dbInfo->dbNum; i++) {
-            uint32_t dieId = static_cast<uint32_t>(dbInfo->info[i].dieId);
-            COND_RETURN_AND_MSG_OUTER_WITH_PARAM((dieId >= dieNum), RT_ERROR_INVALID_VALUE,
-                dieId, "[0, " + std::to_string(dieNum) + ")");
-        }
-    }
-
     return impl_->UbDbSend(dbInfo, stm);
 }
 
@@ -210,13 +195,6 @@ rtError_t ApiErrorDecorator::UbDirectSend(rtUbWqeInfo_t * const wqeInfo, Stream 
     COND_RETURN_OUT_ERROR_MSG_CALL((wqeInfo->wqeSize == 0 && wqeInfo->wqePtrLen != UB_DIRECT_WQE_MIN_LEN) ||
         (wqeInfo->wqeSize == 1 && wqeInfo->wqePtrLen != UB_DIRECT_WQE_MAX_LEN), RT_ERROR_INVALID_VALUE,
         "Invalid parameter. wqeSize:%u and wqePtrLen:%u do not match.", wqeInfo->wqeSize, wqeInfo->wqePtrLen);
-
-    const uint32_t dieNum = stm->Device_()->GetDevProperties().ioDieNum;
-    if (dieNum != 0U) {
-        uint32_t dieId = static_cast<uint32_t>(wqeInfo->dieId);
-        COND_RETURN_AND_MSG_OUTER_WITH_PARAM((dieId >= dieNum), RT_ERROR_INVALID_VALUE,
-            dieId, "[0, " + std::to_string(dieNum) + ")");
-    }
 
     return impl_->UbDirectSend(wqeInfo, stm);
 }
@@ -288,14 +266,6 @@ rtError_t ApiErrorDecorator::FusionLaunch(void * const fusionInfo, Stream * cons
         COND_RETURN_OUT_ERROR_MSG_CALL((subKernelType >= RT_FUSION_END), RT_ERROR_INVALID_VALUE,
             "The value range of attribute type %u of parameter subtask whose index is %u should be (0, %d).",
             static_cast<uint32_t>(subKernelType), idx, RT_FUSION_END);
-        const uint8_t dieNum = stm->Device_()->GetDavidDieNum();
-        if ((subKernelType == RT_FUSION_CCU) && (dieNum != 0U)) {
-            for (uint32_t i = 0; i < fusionTask->subTask[idx].task.ccuInfo.taskNum; i++) {
-                COND_RETURN_AND_MSG_OUTER_WITH_PARAM((fusionTask->subTask[idx].task.ccuInfo.ccuTaskInfo[i].dieId >= dieNum),
-                    RT_ERROR_INVALID_VALUE, fusionTask->subTask[idx].task.ccuInfo.ccuTaskInfo[i].dieId,
-                    "[0, " + std::to_string(dieNum) + ")");
-            }
-        }
 
         fusionList += g_fusionSubTypeStr[subKernelType];
     }

@@ -189,7 +189,7 @@ static bool CheckCcuMissionId(rtCcuTaskInfo_t *ccuTaskInfo, uint32_t num, bool i
 }
 
 static rtError_t PreProcCcuTaskForFusion(rtFusionSubTaskInfo_t *const fusionTask, uint8_t &sqeSubType,
-    uint32_t &sqeLen, uint8_t &ccuArgSize)
+    uint32_t &sqeLen, uint8_t &ccuArgSize, Stream * const stm)
 {
     rtCcuTaskGroup_t * const ccuInfo = &(fusionTask->task.ccuInfo);
 	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(ccuInfo->taskNum == 0U || ccuInfo->taskNum > FUSION_SUB_TASK_MAX_CCU_NUM, 
@@ -200,6 +200,7 @@ static rtError_t PreProcCcuTaskForFusion(rtFusionSubTaskInfo_t *const fusionTask
     uint8_t isHas32B = 0U;
     uint32_t dieIdArrange = 0U;
     uint32_t checkArrange = 0U;
+    const uint8_t dieNum = stm->Device_()->GetDavidDieNum();
 
     // get ccu subType
     for (uint32_t i = 0U; i < ccuInfo->taskNum; i++) {
@@ -207,8 +208,8 @@ static rtError_t PreProcCcuTaskForFusion(rtFusionSubTaskInfo_t *const fusionTask
         COND_RETURN_OUT_ERROR_MSG_CALL(ccuInfo->ccuTaskInfo[i].argSize != RT_CCU_SQE128B_ARGS_SIZE &&
             ccuInfo->ccuTaskInfo[i].argSize != RT_CCU_SQE32B_ARGS_SIZE, RT_ERROR_INVALID_VALUE,
             "ccu subTask [%u] argSize is invalid, it should be 1 or 13.", i);
-        COND_RETURN_OUT_ERROR_MSG_CALL(ccuInfo->ccuTaskInfo[i].dieId > 1, RT_ERROR_INVALID_VALUE,
-            "ccu subTask die id is invalid, it should between [0,1].");
+        COND_RETURN_OUT_ERROR_MSG_CALL(ccuInfo->ccuTaskInfo[i].dieId >= dieNum, RT_ERROR_INVALID_VALUE,
+            "ccu subTask die id is invalid, it should between [0,%d).", dieNum);
         COND_RETURN_OUT_ERROR_MSG_CALL(ccuInfo->ccuTaskInfo[i].missionId > RT_CCU_MISSION_ID_MAX,
             RT_ERROR_INVALID_VALUE, "ccu subTask mission id is invalid, it should <= %u.",
             RT_CCU_MISSION_ID_MAX);
@@ -318,7 +319,7 @@ static rtError_t FusionKernelTaskPreProc(rtFunsionTaskInfo_t * const fusionKerne
                 sqeLen += 1U;
                 break;
             case RT_FUSION_CCU:
-                error = PreProcCcuTaskForFusion(subKernelInfo, sqeSubType, sqeLen, ccuArgSize);
+                error = PreProcCcuTaskForFusion(subKernelInfo, sqeSubType, sqeLen, ccuArgSize, stm);
                 ERROR_RETURN(error, "stream_id=%d failed to proc ccu sub task, retCode=%#x",
                     stm->Id_(), static_cast<uint32_t>(error));
                 /* 0x18U means die0 ccu + die1 ccu */
