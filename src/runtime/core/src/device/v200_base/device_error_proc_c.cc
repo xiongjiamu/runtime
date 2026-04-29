@@ -473,18 +473,32 @@ static void AixLinkErrProc(const Device * const dev, const StarsDeviceErrorInfo 
     AiCoreUnknownErrProc(dev, info);
 }
 
+static void SetTaskMteErrV2(TaskInfo *errTaskPtr, const Device * const dev,
+    const std::map<uint32_t, std::string>& eventIdBlkList)
+{
+    bool hasSpecialErrorCode = false;
+    // 1. 先判断L2_BUFFER_ECC_EVENT_ID/HBM_ECC_EVENT_ID, 有且不在对应黑名单 hasSpecialErrorCode=true
+    SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, hasSpecialErrorCode);
+    if (errTaskPtr == nullptr) {
+        return;
+    }
+    // 2. 存在hbm uce故障 mte_error=0
+    bool hasMemUceErr = HasMemUceErr(dev->Id_(), eventIdBlkList);
+    errTaskPtr->mte_error = (hasSpecialErrorCode && !hasMemUceErr) ? TS_ERROR_AICORE_MTE_ERROR : TS_SUCCESS;
+    if ((mte_error != TS_SUCCESS) || (Runtime::Instance()->GetHbmRasProcFlag() == HBM_RAS_NOT_SUPPORT)) {
+        return;
+    }
+    // 3. 200ms内扫到8400, 是本端错误，否则是远端错误
+    errTaskPtr->mte_error = HasMteErr(dev) ? TS_ERROR_AICORE_MTE_ERROR : TS_ERROR_SDMA_LINK_ERROR;
+}
+
 static void SetDeviceFaultTypeByAixErrClass(const Device * const dev, const StarsDeviceErrorInfo * const info, TaskInfo *errTaskPtr)
 {
     switch (static_cast<AixErrClass>(info->u.coreErrorInfo.comm.flag)) {
         case AixErrClass::AIX_MTE_POISON_ERROR: {
-            bool hasSpecialErrorCode = false;
-            COND_PROC((errTaskPtr == nullptr) && (Runtime::Instance()->GetHbmRasProcFlag() == HBM_RAS_NOT_SUPPORT),
-                SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, hasSpecialErrorCode));
-            if (errTaskPtr != nullptr) {
-                SetTaskMteErr(errTaskPtr, dev, g_mulBitEccEventIdBlkList);
-                RT_LOG(RT_LOG_ERROR, "mte error, stream_id=%hu, task_id=%hu, errorCode=%u.",
-                    info->u.coreErrorInfo.comm.streamId, info->u.coreErrorInfo.comm.taskId, errTaskPtr->mte_error);
-            }
+            SetTaskMteErrV2(errTaskPtr, dev, g_mulBitEccEventIdBlkList);
+            RT_LOG(RT_LOG_ERROR, "mte error, stream_id=%hu, task_id=%hu, errorCode=%u.",
+                info->u.coreErrorInfo.comm.streamId, info->u.coreErrorInfo.comm.taskId, errTaskPtr->mte_error);
             CheckAndPrintRasInfo(dev);
             break;
         }
