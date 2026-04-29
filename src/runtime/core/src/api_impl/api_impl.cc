@@ -7,6 +7,8 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#include "rt_simd_utils.h"
+#include "common_memset_d32.h"
 #include "cond_c.hpp"
 #include "internal_error_define.hpp"
 #include "label_c.hpp"
@@ -2966,6 +2968,73 @@ rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const u
     return curCtx->MemsetAsync(ptr, destMax, val, cnt, curStm);
 }
 
+rtError_t ApiImpl::MemsetD32(void* const dst, const uint64_t destMax,
+	                              const uint32_t value, const uint64_t count) {
+	RT_LOG(RT_LOG_DEBUG, "MemsetD32 sync, count=%zu, value=0x%x", count, value);
+	// 1. 基础参数校验error层
+	// 2. 获取当前上下文和设备
+	Context* const curCtx = CurrentContext();
+	CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+	
+	Device* device = curCtx->Device_();
+	NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
+	
+	const rtError_t deviceStatus = device->GetDeviceStatus();
+	COND_PROC((deviceStatus == RT_ERROR_DEVICE_TASK_ABORT), return deviceStatus);
+	
+	// 3. 获取内存位置属性
+	rtPtrAttributes_t attr;
+	rtError_t error = device->Driver_()->PtrGetAttributes(dst, &attr);
+	ERROR_RETURN_MSG_INNER(error, "Get pointer attribute failed, retCode=%#x.", error);
+	
+	// 4. 根据内存位置选择执行路径
+    if (attr.location.type == RT_MEMORY_LOC_HOST ||
+       attr.location.type == RT_MEMORY_LOC_UNREGISTERED) {
+       return MemsetD32OnHost(dst, destMax, value, count);
+    } else {
+       return MemsetD32OnDevice(dst, destMax, value, count, nullptr, false);
+    }
+}
+
+rtError_t ApiImpl::MemsetD32Async(void* const dst, const uint64_t destMax,
+                                  const uint32_t value, const uint64_t count,
+                                  Stream* const stm) {
+    RT_LOG(RT_LOG_DEBUG, "MemsetD32 async, count=%zu, value=0x%x", count, value);
+    // 1. 基础参数校验error层
+    // 2. 获取当前上下文和设备
+    Context* const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+
+    // 3. 获取流（如为空则使用默认流） (ApiImpl::MemcpyAsync里面有)
+    Stream* curStm = stm;
+
+    if (curStm == nullptr) {
+        curStm = curCtx->DefaultStream_();
+        NULL_STREAM_PTR_RETURN_MSG(curStm);
+    }
+
+    COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
+                                "Stream is not in current context, stream_id=%d.",
+                                curStm->Id_());
+
+    // 4. 获取内存位置属性
+    Device* device = curCtx->Device_();
+    NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
+
+    rtPtrAttributes_t attr;
+    rtError_t error = device->Driver_()->PtrGetAttributes(dst, &attr);
+    ERROR_RETURN_MSG_INNER(error, "Get pointer attribute failed, retCode=%#x.", error);
+
+    // 5. 根据内存位置选择执行路径
+    if (attr.location.type == RT_MEMORY_LOC_HOST ||
+        attr.location.type == RT_MEMORY_LOC_UNREGISTERED) {
+        return MemsetD32OnHost(dst, destMax, value, count);
+    } else {
+        return MemsetD32OnDevice(dst, destMax, value, count, curStm, true);
+    }
+}
+ 	
+
 rtError_t ApiImpl::MemGetInfo(size_t * const freeSize, size_t * const totalSize)
 {
     RT_LOG(RT_LOG_DEBUG, "mem get info free=%zu, total=%zu.", *freeSize, *totalSize);
@@ -3280,6 +3349,7 @@ TIMESTAMP_EXTERN(MemCopySync_drv);
 TIMESTAMP_EXTERN(halMemcpy2D);
 TIMESTAMP_EXTERN(rtNotifyDestroy);
 TIMESTAMP_EXTERN(rtMemset);
+TIMESTAMP_EXTERN(rtMemsetD32);
 TIMESTAMP_EXTERN(MemCopy2D);
 TIMESTAMP_EXTERN(halMemcpy2D);
 TIMESTAMP_EXTERN(halResourceIdFree);
@@ -3362,6 +3432,7 @@ void ApiImpl::DumpTimeStampPart1() const
     TIMESTAMP_DUMP(HalfEventProc);
     TIMESTAMP_DUMP(BatchDelDavinciRecordedTask);
     TIMESTAMP_DUMP(rtMemset);
+    TIMESTAMP_DUMP(rtMemsetD32);
     TIMESTAMP_DUMP(drvMemsetD8);
     TIMESTAMP_DUMP(MemCopy2D);
     TIMESTAMP_DUMP(halMemcpy2D);
