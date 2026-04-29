@@ -74,6 +74,8 @@ namespace acl {
         AclrtMemcpy,
         AclrtMemset,
         AclrtMemcpyAsync,
+        AclrtMemsetD32,
+        AclrtMemsetD32Async,
         AclrtMemcpyAsyncWithCondition,
         AclrtMemsetAsync,
         AclrtDeviceCanAccessPeer,

@@ -719,6 +719,68 @@ aclError aclrtMemcpyAsyncImpl(void *dst,
     return ACL_SUCCESS;
 }
 
+aclError aclrtMemsetD32Impl(void* ptr, size_t memSize, uint32_t value, size_t N) {
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemsetD32);
+
+    ACL_LOG_DEBUG("start to execute aclrtMemsetD32, memSize = %zu, N = %zu, value = 0x%x",
+                  memSize, N, value);
+
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    ACL_REQUIRES_POSITIVE(N);
+
+    const size_t requiredBytes = N * sizeof(uint32_t);
+    if (requiredBytes > memSize) {
+        ACL_LOG_INNER_ERROR("memory size is not enough, required %zu bytes but only %zu bytes",
+                            requiredBytes, memSize);
+        const std::vector<const char*> paramNames = {"param", "value", "reason"};
+        const std::vector<const char*> paramValues = {"N", std::to_string(N).c_str(),
+                                                      "N * 4 must be less than or equal to memSize"};
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG, paramNames, paramValues);
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
+    const rtError_t rtErr = rtMemsetD32(ptr, static_cast<uint64_t>(memSize), value, N);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("aclrtMemsetD32 failed, runtime result = %d",
+                           static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemsetD32AsyncImpl(void* ptr, size_t memSize, uint32_t value,
+                             size_t N, aclrtStream stream) {
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemsetD32Async);
+
+    ACL_LOG_DEBUG("start to execute aclrtMemsetD32Async, memSize = %zu, N = %zu, value = 0x%x",
+                  memSize, N, value);
+
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    ACL_REQUIRES_POSITIVE(N);
+
+    const size_t requiredBytes = N * sizeof(uint32_t);
+    if (requiredBytes > memSize) {
+        ACL_LOG_INNER_ERROR("memory size is not enough, required %zu bytes but only %zu bytes",
+                            requiredBytes, memSize);
+        const std::vector<const char*> paramNames = {"param", "value", "reason"};
+        const std::vector<const char*> paramValues = {"N", std::to_string(N).c_str(),
+                                                      "N * 4 must be less than or equal to memSize"};
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG, paramNames, paramValues);
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
+    const rtError_t rtErr = rtMemsetD32Async(ptr, static_cast<uint64_t>(memSize),
+                                             value, N, static_cast<rtStream_t>(stream));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("aclrtMemsetD32Async failed, runtime result = %d",
+                           rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    return ACL_SUCCESS;
+}
+
 aclError aclrtMemcpyAsyncWithConditionImpl(void *dst,
                                            size_t destMax,
                                            const void *src,

@@ -24,6 +24,7 @@
 #include "register_memory.hpp"
 #include "starsv2_base.hpp"
 #include "mem_type.hpp"
+#include "rt_simd_utils.h"
 #include "utils.h"
 
 namespace cce {
@@ -2410,6 +2411,41 @@ rtError_t ApiErrorDecorator::MemsetAsync(void * const ptr, const uint64_t destMa
     const rtError_t error = impl_->MemsetAsync(ptr, destMax, val, cnt, stm);
     ERROR_RETURN(error, "Memset async failed, destMax=%" PRIu64 ", value=%u, count=%" PRIu64 ".",
         destMax, val, cnt);
+    return error;
+}
+
+rtError_t ApiErrorDecorator::MemsetD32(void * const dst, const uint64_t destMax,
+                                           const uint32_t value, const uint64_t count)
+{
+    NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
+    ZERO_RETURN_AND_MSG_OUTER(count);
+
+    const uint64_t requiredBytes = static_cast<uint64_t>(count) * sizeof(uint32_t);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(requiredBytes > destMax, RT_ERROR_INVALID_VALUE,
+                                         requiredBytes,
+                                         "required bytes exceed destMax=" + std::to_string(destMax));
+
+    const rtError_t error = impl_->MemsetD32(dst, destMax, value, count);
+    ERROR_RETURN(error, "MemsetD32 sync failed, destMax=%" PRIu64 ", value=0x%x, count=%zu",
+                 destMax, value, count);
+    return error;
+}
+
+rtError_t ApiErrorDecorator::MemsetD32Async(void * const dst, const uint64_t destMax,
+                                            const uint32_t value, const uint64_t count,
+                                            Stream * const stm)
+{
+    NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
+    ZERO_RETURN_AND_MSG_OUTER(count);
+
+    const uint64_t requiredBytes = static_cast<uint64_t>(count) * sizeof(uint32_t);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(requiredBytes > destMax, RT_ERROR_INVALID_VALUE,
+                                         requiredBytes,
+                                         "required bytes exceed destMax=" + std::to_string(destMax));
+
+    const rtError_t error = impl_->MemsetD32Async(dst, destMax, value, count, stm);
+    ERROR_RETURN(error, "MemsetD32 async failed, destMax=%" PRIu64 ", value=0x%x, count=%zu, stream=%p",
+                 destMax, value, count, stm);
     return error;
 }
 
