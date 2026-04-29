@@ -934,18 +934,8 @@ rtError_t ApiImplDavid::MemsetD32Async(void* const dst, const uint64_t destMax,
                                   const uint32_t value, const uint64_t count,
                                   Stream* const stm) {
     RT_LOG(RT_LOG_DEBUG, "MemsetD32 async, count=%zu, value=0x%x", count, value);
-
-    // 1. 基础参数校验
-    NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
-    ZERO_RETURN_AND_MSG_OUTER(count);
-
-    const uint64_t requiredBytes = count * sizeof(uint32_t);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(requiredBytes > destMax,
-                                         RT_ERROR_INVALID_VALUE,
-                                         requiredBytes,
-                                         "required bytes exceed destMax=" + std::to_string(destMax));
-
-    // 2. 获取当前上下文
+    // 1. 基础参数校验error层
+    // 2. 获取当前上下文和设备
     Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
