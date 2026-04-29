@@ -111,7 +111,7 @@ static rtError_t UpdateDavidKernelPrepare(TaskInfo * const updateTask, void ** c
                        allocSize, *hostAddr, allocSize);
             COND_PROC_RETURN_ERROR_MSG_INNER(error != EOK, RT_ERROR_SEC_HANDLE,
                 (void)driver->HostMemFree(*hostAddr); *hostAddr = nullptr;,
-                "Failed to call memcpy_s, size=%llu, retCode=%#x.", static_cast<uint64_t>(allocSize), static_cast<uint32_t>(error));
+                "Failed to call memcpy_s, size=%lu, retCode=%#x.", static_cast<unsigned long>(allocSize), static_cast<uint32_t>(error));
         }
     }
 

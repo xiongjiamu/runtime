@@ -397,10 +397,10 @@ static void ConstructDavidSqeForStarsCommonTask(TaskInfo * const taskInfo, rtDav
     if (error != EOK) {
         davidSqe->commonSqe.sqeHeader.type = RT_STARS_SQE_TYPE_INVALID;
         RT_LOG_INNER_MSG(RT_LOG_ERROR,
-            "Failed to call memcpy_s to copy commonStarsSqe.commonDavidSqe, src=%p, dest=%p, dest_max=%u, "
-            "count=%u, retCode=%#x.",
-            &starsCommTask->commonStarsSqe.commonDavidSqe, davidSqe, sizeof(rtDavidSqe_t),
-            sizeof(starsCommTask->commonStarsSqe.commonDavidSqe), static_cast<uint32_t>(error));
+            "Failed to call memcpy_s to copy commonStarsSqe.commonDavidSqe, src=%p, dest=%p, dest_max=%lu, "
+            "count=%lu, retCode=%#x.",
+            &starsCommTask->commonStarsSqe.commonDavidSqe, davidSqe, static_cast<unsigned long>(sizeof(rtDavidSqe_t)),
+            static_cast<unsigned long>(sizeof(starsCommTask->commonStarsSqe.commonDavidSqe)), static_cast<uint32_t>(error));
     }
     ConstructDavidSqeForWordOne(taskInfo, davidSqe);
     PrintDavidSqe(davidSqe, "StarsCommonTask");
