@@ -557,6 +557,7 @@ set(RUNTIME_CMODEL_INC_DIR_COMMON
     ${RUNTIME_CORE_DIR}/inc_c
     ${RUNTIME_FEATURE_DIR}/fusion
     ${RUNTIME_FEATURE_DIR}/ccu
+    ${RUNTIME_FEATURE_DIR}/aclgraph
     ${RUNTIME_DIR}/src/runtime/core/inc/args
     ${RUNTIME_DIR}/src/runtime/core/inc/arg_loader
     ${RUNTIME_DIR}/src/runtime/core/inc/common
