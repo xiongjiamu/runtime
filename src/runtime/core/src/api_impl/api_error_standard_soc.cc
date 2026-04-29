@@ -181,6 +181,13 @@ rtError_t ApiErrorDecorator::UbDbSend(rtUbDbInfo_t *const dbInfo, Stream *const 
     NULL_PTR_RETURN_MSG(dbInfo, RT_ERROR_INVALID_VALUE);
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((dbInfo->dbNum != UB_DOORBELL_NUM_MIN) && (dbInfo->dbNum != UB_DOORBELL_NUM_MAX), 
         RT_ERROR_INVALID_VALUE, dbInfo->dbNum, "1 or 2");
+    if (dbInfo->dbNum == UB_DOORBELL_NUM_MAX) {
+        COND_RETURN_OUT_ERROR_MSG_CALL((dbInfo->info[0].dieId == dbInfo->info[1].dieId) &&
+                                       (dbInfo->info[0].jettyId == dbInfo->info[1].jettyId) &&
+                                       (dbInfo->info[0].functionId == dbInfo->info[1].functionId),
+            RT_ERROR_INVALID_VALUE, "An entry with the same functionId (%u), dieId (%u), and jettyId (%u) already exists in the SQE.",
+            dbInfo->info[0].functionId, dbInfo->info[0].dieId, dbInfo->info[0].jettyId);
+    }
 
     const uint32_t dieNum = stm->Device_()->GetDevProperties().ioDieNum;
     for (uint8_t i = 0; i < dbInfo->dbNum; i++) {
@@ -189,13 +196,6 @@ rtError_t ApiErrorDecorator::UbDbSend(rtUbDbInfo_t *const dbInfo, Stream *const 
             dieId, "[0, " + std::to_string(dieNum) + ")");
     }
 
-    if (dbInfo->dbNum == UB_DOORBELL_NUM_MAX) {
-        COND_RETURN_OUT_ERROR_MSG_CALL((dbInfo->info[0].dieId == dbInfo->info[1].dieId) &&
-                                       (dbInfo->info[0].jettyId == dbInfo->info[1].jettyId) &&
-                                       (dbInfo->info[0].functionId == dbInfo->info[1].functionId),
-            RT_ERROR_INVALID_VALUE, "An entry with the same functionId (%u), dieId (%u), and jettyId (%u) already exists in the SQE.",
-            dbInfo->info[0].functionId, dbInfo->info[0].dieId, dbInfo->info[0].jettyId);
-    }
     return impl_->UbDbSend(dbInfo, stm);
 }
 
