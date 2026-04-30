@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+set -eu
+
+HOOK_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd)
+
+# Git's --no-verify bypasses pre-commit and commit-msg, but not this hook.
+# Re-run the same native commit gate here so local agents cannot skip review or
+# test evidence by using `git commit --no-verify`.
+exec "$HOOK_DIR/run-commit-gate"

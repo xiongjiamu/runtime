@@ -1,0 +1,77 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \".claude/hook-runtime/adapters/claude-code/dispatch.mjs\"",
+            "timeout": 3000,
+            "statusMessage": "Checking memory recall..."
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \".claude/hook-runtime/adapters/claude-code/dispatch.mjs\"",
+            "timeout": 3000,
+            "statusMessage": "Checking memory recall..."
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \".claude/hook-runtime/adapters/claude-code/dispatch.mjs\"",
+            "timeout": 3000,
+            "statusMessage": "Syncing memory mirror..."
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \".claude/hook-runtime/adapters/claude-code/dispatch.mjs\"",
+            "timeout": 3000,
+            "statusMessage": "Checking error recall..."
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \".claude/hook-runtime/adapters/claude-code/dispatch.mjs\"",
+            "timeout": 3000,
+            "statusMessage": "Snapshotting harness state..."
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \".claude/hook-runtime/adapters/claude-code/dispatch.mjs\"",
+            "timeout": 3000,
+            "statusMessage": "Resetting memory recall..."
+          }
+        ]
+      }
+    ]
+  }
+}

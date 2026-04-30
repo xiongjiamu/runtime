@@ -1,0 +1,65 @@
+{
+  "$schema": "./config/harness-hooks.schema.json",
+  "version": 1,
+  "state_path": "{workflow_state_path}",
+  "hooks": [
+    {
+      "id": "recall",
+      "handler": { "type": "module", "name": "recall" },
+      "events": [
+        "user.prompt.submit",
+        "tool.edit.before",
+        "tool.write.before",
+        "tool.multiedit.before",
+        "tool.apply_patch.before",
+        "session.compact.after"
+      ],
+      "enabled": true,
+      "options": {
+        "memory_index_path": "memory/MEMORY_INDEX.md",
+        "min_overlap": 2,
+        "max_hints": 3,
+        "interval_ms": 900000
+      }
+    },
+    {
+      "id": "recall-on-error",
+      "handler": { "type": "module", "name": "recall_on_error" },
+      "events": [
+        "tool.bash.after"
+      ],
+      "enabled": true,
+      "options": {
+        "search_roots": ["memory", "dev_notes", "experimental/dev_notes"],
+        "code_regexes": ["\\b[1-9][0-9]{4,7}\\b"],
+        "max_codes": 3
+      }
+    },
+    {
+      "id": "memory-sync",
+      "handler": { "type": "module", "name": "memory_sync" },
+      "events": [
+        "tool.edit.after",
+        "tool.write.after",
+        "tool.multiedit.after",
+        "tool.apply_patch.after"
+      ],
+      "enabled": true,
+      "options": {
+        "repo_memory_dir": "memory",
+        "auto_memory_env": "HARNESS_AUTO_MEMORY_DIR",
+        "skip_basenames": ["README.md", "feedback_README.md", "feedback_template.md"],
+        "skip_prefixes": ["lessons_learned"]
+      }
+    },
+    {
+      "id": "pre-compact-save",
+      "handler": { "type": "module", "name": "pre_compact_save" },
+      "events": [
+        "session.compact.before"
+      ],
+      "enabled": true,
+      "options": {}
+    }
+  ]
+}
