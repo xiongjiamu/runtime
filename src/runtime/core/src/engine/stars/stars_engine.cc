@@ -1367,13 +1367,14 @@ rtError_t StarsEngine::StarsResumeRtsq(const rtLogicCqReport_t &logicCq, const u
     RT_LOG(RT_LOG_WARNING, "Begin to query sq status, stream_id=%hu.", logicCq.streamId);
     int32_t getSqTimeout = (failStm->GetSyncRemainTime() == -1) ? (RT_GET_SQ_STATUS_TIMEOUT_TIME * 2) :
         (failStm->GetSyncRemainTime() * 1000);
+    const uint32_t sqDisableStatPollingCycleNum = dev->GetDevProperties().sqDisableStatPollingCycleNum;
     while (true) {
         COND_RETURN_ERROR_MSG_INNER((Runtime::Instance()->IsSupportOpTimeoutMs() &&
             (failStm->GetFailureMode() == ABORT_ON_FAILURE)), RT_ERROR_NONE,
             "stop scheduling in abort failure mode: stream_id=%hu, sq_id=%hu, sq_head=%hu"
             ", task_id=%hu, taskType=%hu.", logicCq.streamId, logicCq.sqId, logicCq.sqHead,
             logicCq.taskId, taskType);
-        if ((cnt++ % RT_GET_HEAD_CYCLE_NUM) == 0U) {
+        if ((cnt++ % sqDisableStatPollingCycleNum) == 0U) {
             queryCnt++;
             error = devDrv->GetSqEnable(devId, tsId, static_cast<uint32_t>(logicCq.sqId), enable);
             COND_PROC_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
