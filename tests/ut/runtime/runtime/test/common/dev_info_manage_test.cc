@@ -12,6 +12,7 @@
 #include "dev_info_manage.h"
 #include "soc_info.h"
 #include "platform_manager_v2.h"
+#include "feature_type.h"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -182,4 +183,52 @@ TEST_F(DevInfoManageTest, DevInfoManageDevPropertiesKirin9030)
     DevProperties out;
     rtError_t result = info.GetDevProperties(CHIP_9030, out);
     EXPECT_NE(result, RT_ERROR_NONE);
+}
+
+TEST_F(DevInfoManageTest, DevInfoManageChipFeatureAllFalseKirinX90)
+{
+    DevInfoManage info;
+    std::array<bool, FEATURE_MAX_VALUE> features;
+    rtError_t result = info.GetChipFeatureSet(CHIP_X90, features);
+    EXPECT_EQ(result, RT_ERROR_NONE);
+
+    for (uint32_t i = 0; i < FEATURE_MAX_VALUE; i++) {
+        EXPECT_EQ(features[i], false) << "Feature[" << i << "] should be false for CHIP_X90";
+    }
+}
+
+TEST_F(DevInfoManageTest, DevInfoManageChipFeatureAllFalseKirin9030)
+{
+    DevInfoManage info;
+    std::array<bool, FEATURE_MAX_VALUE> features;
+    rtError_t result = info.GetChipFeatureSet(CHIP_9030, features);
+    EXPECT_EQ(result, RT_ERROR_NONE);
+
+    for (uint32_t i = 0; i < FEATURE_MAX_VALUE; i++) {
+        EXPECT_EQ(features[i], false) << "Feature[" << i << "] should be false for CHIP_9030";
+    }
+}
+
+TEST_F(DevInfoManageTest, DevInfoManageChipFeatureExtSegmentOutOfRange)
+{
+    DevInfoManage info;
+    constexpr rtChipType_t EXT_CHIP_OUT_OF_RANGE = static_cast<rtChipType_t>(CHIP_EXT_END + 5);
+
+    std::array<bool, FEATURE_MAX_VALUE> features;
+    rtError_t result = info.GetChipFeatureSet(EXT_CHIP_OUT_OF_RANGE, features);
+    EXPECT_EQ(result, RT_ERROR_INVALID_VALUE) << "Ext chip out of range should return error";
+}
+
+TEST_F(DevInfoManageTest, DevInfoManageRegChipFeatureExtSegmentOutOfRange)
+{
+    DevInfoManage info;
+    constexpr rtChipType_t TEST_EXT_CHIP_OUT_OF_RANGE = static_cast<rtChipType_t>(CHIP_EXT_END + 1);
+
+    std::unordered_set<RtOptionalFeatureType> featureSet = {
+        RtOptionalFeatureType::RT_FEATURE_DEVICE_SPM_POOL,
+        RtOptionalFeatureType::RT_FEATURE_DEVICE_P2P
+    };
+
+    bool ret = info.RegChipFeatureSet(TEST_EXT_CHIP_OUT_OF_RANGE, featureSet);
+    EXPECT_EQ(ret, false) << "Register ext chip out of range should fail";
 }
