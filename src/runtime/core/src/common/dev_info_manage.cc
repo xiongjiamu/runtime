@@ -123,7 +123,7 @@ bool DevInfoManage::RegChipFeatureSet(rtChipType_t chip, const std::unordered_se
         return false;
     }
     // 边界检查：只允许常规段或扩展段的芯片类型
-    if ((chip >= CHIP_END) && ((chip < CHIP_X90) || (chip >= CHIP_EXT_END))) {
+    if ((chip >= CHIP_END) && ((chip < CHIP_EXT_BEGIN) || (chip >= CHIP_EXT_END))) {
         return false;
     }
     std::array<bool, FEATURE_MAX_VALUE> feature = {false};
@@ -148,7 +148,7 @@ rtError_t DevInfoManage::GetChipFeatureSet(rtChipType_t chip, std::array<bool, F
     }
     if (chip < CHIP_END) {
         f = chipFeatureSet[chip];
-    } else if ((chip >= CHIP_X90) && (chip < CHIP_EXT_END)) {
+    } else if ((chip >= CHIP_EXT_BEGIN) && (chip < CHIP_EXT_END)) {
         auto it = extChipFeatureSet.find(chip);
         if (it != extChipFeatureSet.end()) {
             f = it->second;
@@ -172,7 +172,7 @@ bool DevInfoManage::IsSupportChipFeature(rtChipType_t chip, RtOptionalFeatureTyp
         if (index < chipFeatureSet[chip].size()) {
             return chipFeatureSet[chip][index];
         }
-    } else if ((chip >= CHIP_X90) && (chip < CHIP_EXT_END)) {
+    } else if ((chip >= CHIP_EXT_BEGIN) && (chip < CHIP_EXT_END)) {
         auto it = extChipFeatureSet.find(chip);
         if (it != extChipFeatureSet.end()) {
             if (index < it->second.size()) {

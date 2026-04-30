@@ -39,9 +39,10 @@ typedef enum tagRtChipType {
     CHIP_END,             /* 常规芯片类型结束边界（运行时涉及芯片，除 XPU 外，和驱动定义的值一致） */
 
     /* 扩展芯片类型段（值大于 CHIP_END，仅用于离线编译，运行时不使用） */
-    CHIP_X90 = 200,       /* KirinX90 */
-    CHIP_9030 = 201,      /* Kirin9030 */
-    CHIP_EXT_END          /* 扩展芯片类型结束边界 */
+    CHIP_EXT_BEGIN = 200, /* 扩展芯片类型起始边界 */
+    CHIP_X90 = CHIP_EXT_BEGIN,       /* KirinX90 */
+    CHIP_9030,      /* Kirin9030 */
+    CHIP_EXT_END    /* 扩展芯片类型结束边界 */
 } rtChipType_t;
 
 typedef enum tagRtVersion {
