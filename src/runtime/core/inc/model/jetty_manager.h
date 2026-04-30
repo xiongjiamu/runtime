@@ -47,10 +47,9 @@ public:
      * @brief 绑定 Jetty 到流(Graph Reply 阶段使用)
      * @param streamId 流 ID
      * @param type Jetty 类型
-     * @param modelId 模型 ID
      * @return rtError_t 错误码
      */
-    rtError_t BindJettyForStream(int32_t streamId, JettyType type, uint32_t modelId);
+    rtError_t BindJettyForStream(int32_t streamId, JettyType type);
 
     /**
      * @brief 解绑 Jetty 从流
