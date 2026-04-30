@@ -2190,6 +2190,125 @@ aclError aclrtMemPoolTrimToImpl(aclrtMemPool memPool, size_t minBytesToKeep)
     return ACL_SUCCESS;
 }
 
+aclError aclrtMemPoolSetAccessImpl(aclrtMemPool memPool, aclrtMemAccessDesc *desc, size_t count)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolSetAccess);
+    ACL_LOG_INFO("start setting mempool access.");
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(memPool);
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(desc);
+    ACL_REQUIRES_TRUE(count > 0UL, ACL_ERROR_INVALID_PARAM, "Count must be large than 0 !");
+    for (size_t i = 0; i < count; i ++) {
+        if (desc[i].location.type != aclrtMemLocationType::ACL_MEM_LOCATION_TYPE_DEVICE) {
+            ACL_LOG_ERROR("[Check]param:desc[%ld].location.type must be ACL_MEM_LOCATION_TYPE_DEVICE, but got: %d.", i, desc[i].flags);
+            return ACL_ERROR_INVALID_PARAM;
+        }
+        if (desc[i].flags != aclrtMemAccessFlags::ACL_RT_MEM_ACCESS_FLAGS_READWRITE) {
+            ACL_LOG_ERROR("[Check]param:desc[%ld].flags must be ACL_RT_MEM_ACCESS_FLAGS_READWRITE, but got: %d.", i, desc[i].flags);
+            return ACL_ERROR_INVALID_PARAM;
+        }
+    }
+    
+    const rtError_t rtErr = rtMemPoolSetAccess(memPool, reinterpret_cast<rtMemAccessDesc*>(desc), count);
+    if (rtErr != RT_ERROR_NONE) {
+        if (rtErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
+            ACL_LOG_WARN("call aclrtMemPoolSetAccess failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        } else {
+            ACL_LOG_CALL_ERROR("call aclrtMemPoolSetAccess failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        }   
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    ACL_LOG_INFO("successfully execute aclrtMemPoolSetAccess");
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemPoolGetAccessImpl(aclrtMemPool memPool, aclrtMemLocation *location, aclrtMemAccessFlags *flags) 
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolGetAccess);
+    ACL_LOG_INFO("start getting mempool access.");
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(memPool);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(location);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(flags);
+    if (location->type != aclrtMemLocationType::ACL_MEM_LOCATION_TYPE_DEVICE) {
+        ACL_LOG_ERROR("[Check]param:location.type must be ACL_MEM_LOCATION_TYPE_DEVICE, but got: %d.", location->type);
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    const rtError_t rtErr = rtMemPoolGetAccess(memPool, reinterpret_cast<rtMemLocation*>(location), reinterpret_cast<rtMemAccessFlags*>(flags));
+    if (rtErr != ACL_RT_SUCCESS) {
+        ACL_LOG_CALL_ERROR("Getting access failed, runtime result = %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemPoolExportToShareableHandleImpl(void *shareableHandle, aclrtMemPool memPool, aclrtMemHandleType handleType, unsigned int flags)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolExportToShareableHandle);
+    ACL_LOG_INFO("Start to execute aclrtMemPoolExportToShareableHandle.");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(memPool);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(shareableHandle);
+    ACL_REQUIRES_TRUE(handleType == ACL_MEM_HANDLE_TYPE_POSIX, ACL_ERROR_INVALID_PARAM,
+                    "handleType in aclrtMemPoolExportToShareableHandle must be ACL_MEM_HANDLE_TYPE_POSIX!");
+    ACL_REQUIRES_TRUE(flags == 0, ACL_ERROR_INVALID_PARAM,
+                "flags in aclrtMemPoolExportToShareableHandle must be zero!");
+    
+    const auto rtErr = rtMemPoolExportToShareableHandle(shareableHandle, memPool, static_cast<rtDrvMemHandleType>(handleType), flags);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("rtMemPoolExportToShareableHandle failed, runtime result = %d.", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemPoolImportFromShareableHandleImpl(aclrtMemPool *memPool, void *shareableHandle, aclrtMemHandleType handleType, unsigned int flags)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolImportFromShareableHandle);
+    ACL_LOG_INFO("Start to execute aclrtMemPoolImportFromShareableHandle.");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(shareableHandle);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(memPool);
+    ACL_REQUIRES_TRUE(handleType == ACL_MEM_HANDLE_TYPE_POSIX, ACL_ERROR_INVALID_PARAM,
+                    "handleType in aclrtMemPoolImportFromShareableHandle must be ACL_MEM_HANDLE_TYPE_POSIX!");
+    ACL_REQUIRES_TRUE(flags == 0, ACL_ERROR_INVALID_PARAM,
+                "flags in aclrtMemPoolImportFromShareableHandle must be zero!");
+    
+    const auto rtErr = rtMemPoolImportFromShareableHandle(memPool, shareableHandle, static_cast<rtDrvMemHandleType>(handleType), flags);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("rtMemPoolImportFromShareableHandle failed, runtime result = %d.", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemPoolExportPointerImpl(aclrtMemPoolPtrExportData *exportData, void *ptr)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolExportPointer);
+    ACL_LOG_DEBUG("start to export pointer");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(exportData);
+
+    const rtError_t rtErr = rtMemPoolExportPointer(reinterpret_cast<rtMemPoolSharePtr*>(exportData), ptr);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("export shareable pointer failed, runtime result = %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemPoolImportPointerImpl(void **ptr, aclrtMemPool memPool, aclrtMemPoolPtrExportData *exportData)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemPoolImportPointer);
+    ACL_LOG_DEBUG("start to execute aclrtMemPoolImportPointer");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(memPool);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(exportData);
+
+    const rtError_t rtErr = rtMemPoolImportPointer(ptr, static_cast<rtMemPool_t>(memPool), reinterpret_cast<rtMemPoolSharePtr*>(exportData));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("import shareble pointer failed, runtime result = %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
 static rtMemManagedLocationType ConvertMemManagedLocationType(aclrtMemManagedLocationType const locationType)
 {
     switch (locationType) {
@@ -2257,7 +2376,6 @@ aclError aclrtMemManagedPrefetchBatchAsyncImpl(const void** ptrs, size_t* sizes,
     ACL_REQUIRES_CALL_RTS_OK(rtErr, rtMemManagedPrefetchBatchAsync);
     return ACL_SUCCESS;
 }
-
 aclError aclrtMemMapSelectedLinkImpl(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx)
 {   
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemMapSelectedLink);

@@ -213,9 +213,15 @@ drvError_t __attribute__((weak)) halMemPoolDestroy(soma_mem_pool_t pool);
 drvError_t __attribute__((weak)) halMemPoolMalloc(soma_mem_pool_t pool, uint64_t va, uint64_t size, int32_t policy);
 drvError_t __attribute__((weak)) halMemPoolFree(soma_mem_pool_t pool, uint64_t va, int32_t policy);
 drvError_t __attribute__((weak)) halMemPoolTrim(soma_mem_pool_t pool, uint64_t *size, uint64_t poolUsedSize, uint64_t poolFreeSize);
+drvError_t __attribute__((weak)) halMemPoolExportToShareableHandle(void *handle_out, soma_mem_pool_t pool, drv_mem_handle_type handle_type, unsigned long long flags);
+drvError_t __attribute__((weak)) halMemPoolImportFromShareableHandle(soma_mem_pool_t *pool, void *handle, drv_mem_handle_type handle_type, unsigned long long flags);
+drvError_t __attribute__((weak)) halMemPoolExportPointer(soma_mem_pool_ptr_export_data *share_data_out, uint64_t va);
+drvError_t __attribute__((weak)) halMemPoolImportPointer(soma_mem_pool_t pool, soma_mem_pool_ptr_export_data *share_data);
 drvError_t __attribute__((weak)) halDeviceEnableP2PNotify(uint32_t phy_dev, uint32_t peer_phy_dev, uint32_t flag);
 drvError_t __attribute__((weak)) halResAddrMapV2(unsigned int devId, struct res_map_info_in *res_info_in,
     struct res_map_info_out *res_info_out);
+drvError_t __attribute__((weak)) halMemPoolSetAccess(soma_mem_pool_t pool, struct drv_mem_access_desc *desc, size_t count);
+drvError_t __attribute__((weak)) halMemPoolGetAccess(soma_mem_pool_t pool, struct drv_mem_location *location, uint64_t *flags);
 drvError_t __attribute__((weak)) halMemHostGetDevPointer(void *srcPtr, uint32_t devid, void **dstPtr);
 };
 

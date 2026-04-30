@@ -357,6 +357,57 @@ rtError_t ApiImplSoma::MemPoolFreeSync(void* const ptr)
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
+rtError_t ApiImplSoma::MemPoolSetAccess(rtMemPool_t memPool, rtMemAccessDesc *desc, size_t count)
+{
+    UNUSED(memPool);
+    UNUSED(desc);
+    UNUSED(count);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t ApiImplSoma::MemPoolGetAccess(rtMemPool_t memPool, rtMemLocation *location, rtMemAccessFlags *flags)
+{
+    UNUSED(memPool);
+    UNUSED(location);
+    UNUSED(flags);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiImplSoma::MemPoolExportToShareableHandle(void *shareableHandle, rtMemPool_t memPool, rtDrvMemHandleType handleType, unsigned int flags)
+{
+    UNUSED(shareableHandle);
+    UNUSED(memPool);
+    UNUSED(handleType);
+    UNUSED(flags);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiImplSoma::MemPoolImportFromShareableHandle(rtMemPool_t *memPool, void *shareableHandle, rtDrvMemHandleType handleType, unsigned int flags)
+{
+    UNUSED(memPool);
+    UNUSED(shareableHandle);
+    UNUSED(handleType);
+    UNUSED(flags);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiImplSoma::MemPoolExportPointer(rtMemPoolSharePtr *exportData, void *ptr)
+{
+    UNUSED(exportData);
+    UNUSED(ptr);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t ApiImplSoma::MemPoolImportPointer(void **ptr, rtMemPool_t memPool, rtMemPoolSharePtr *exportData)
+{
+    UNUSED(ptr);
+    UNUSED(memPool);
+    UNUSED(exportData);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 rtError_t ApiImpl::MemManagedPrefetchAsync(const void* ptr, size_t size, rtMemManagedLocation location,
     uint32_t flags, Stream* const stream)
 {

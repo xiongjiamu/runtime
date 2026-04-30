@@ -646,6 +646,8 @@ typedef enum {
     ACL_DEV_ATTR_IS_VIRTUAL = 501U,             // whether it is in compute power splitting mode
 
     ACL_DEV_ATTR_NPU_ARCH = 601U,               // npu arch
+
+    ACL_DEV_ATTR_IS_SUPPORT_SOMA = 701U,        // is support soma feature
 } aclrtDevAttr;
 
 typedef enum {
