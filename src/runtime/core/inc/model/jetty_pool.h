@@ -65,15 +65,7 @@ public:
     rtError_t Init(uint32_t deviceId);
 
     /**
-     * @brief 分配 Jetty(优先从空闲池获取，否则创建新 Jetty，若达上限则返回错误)
-     * @param type Jetty 类型
-     * @param jettyInfo 输出参数，返回分配的 Jetty 信息
-     * @return rtError_t 错误码
-     */
-    rtError_t AllocateJetty(JettyType type, JettyInfo& jettyInfo);
-
-    /**
-     * @brief 预留 Jetty(用于 Capture 阶段预留，状态变为 RESERVED)
+     * @brief 预留 Jetty(用于 Capture 阶段预留，状态变为 RESERVED. 优先从空闲池获取，否则创建新 Jetty，若达上限则返回错误)
      * @param type Jetty 类型
      * @param jettyInfo 输出参数，返回预留的 Jetty 信息
      * @return rtError_t 错误码
@@ -150,7 +142,8 @@ private:
     JettyPool& operator=(const JettyPool&) = delete;
 
     rtError_t CreateJetty(JettyType type, uint32_t depth, JettyInfo& jettyInfo);
-    bool FindFreeJetty(JettyType type, JettyInfo*& jettyInfo);
+    bool FindJettyByState(JettyType type, JettyState state, JettyInfo *&jettyInfo);
+    bool FindJettyNotBound(JettyType type, JettyInfo *&jettyInfo);
 
     uint32_t deviceId_;
     std::vector<JettyInfo> h2dJettyPool_;

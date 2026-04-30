@@ -17,8 +17,6 @@
 namespace cce {
 namespace runtime {
 
-static JettyPool *g_jettyPool = nullptr;
-
 constexpr uint32_t INVALID_DEVICE_ID = 0xFFFFFFFF;
 
 JettyPool::JettyPool() : deviceId_(INVALID_DEVICE_ID)
@@ -35,7 +33,6 @@ JettyPool::~JettyPool()
 JettyPool &JettyPool::Instance()
 {
     static JettyPool instance;
-    g_jettyPool = &instance;
     return instance;
 }
 
@@ -84,7 +81,7 @@ rtError_t JettyPool::CreateJetty(JettyType type, uint32_t depth, JettyInfo &jett
     return RT_ERROR_NONE;
 }
 
-rtError_t JettyPool::AllocateJetty(JettyType type, JettyInfo &jettyInfo)
+rtError_t JettyPool::ReserveJetty(JettyType type, JettyInfo &jettyInfo)
 {
     std::lock_guard<std::mutex> lock(poolLock_);
 
@@ -92,7 +89,7 @@ rtError_t JettyPool::AllocateJetty(JettyType type, JettyInfo &jettyInfo)
 
     // 1. Try to find a free jetty
     JettyInfo *freeJetty = nullptr;
-    if (FindFreeJetty(type, freeJetty)) {
+    if (FindJettyByState(type, JettyState::FREE, freeJetty)) {
         freeJetty->state = JettyState::RESERVED;
         jettyInfo = *freeJetty;
         RT_LOG(RT_LOG_INFO, "Allocate jetty from pool, device_id=%u, type=%d, jetty_id=%u.",
@@ -118,12 +115,6 @@ rtError_t JettyPool::AllocateJetty(JettyType type, JettyInfo &jettyInfo)
     RT_LOG(RT_LOG_ERROR, "Jetty pool exhausted, device_id=%u, type=%d.",
         deviceId_, static_cast<int32_t>(type));
     return RT_ERROR_JETTY_POOL_NO_RESOURCES;
-}
-
-rtError_t JettyPool::ReserveJetty(JettyType type, JettyInfo &jettyInfo)
-{
-    // Reserve is the same as Allocate in our design: get a free jetty or create one
-    return AllocateJetty(type, jettyInfo);
 }
 
 rtError_t JettyPool::ReleaseJetty(uint64_t handle, JettyType type)
@@ -153,8 +144,8 @@ rtError_t JettyPool::AcquireJetty(JettyType type, JettyInfo &jettyInfo)
 {
     std::lock_guard<std::mutex> lock(poolLock_);
     JettyInfo *freeJetty = nullptr;
-    if (FindFreeJetty(type, freeJetty)) {
-        freeJetty->state = JettyState::RESERVED;
+    if (FindJettyNotBound(type, freeJetty)) {
+        freeJetty->state = JettyState::BOUND;
         jettyInfo = *freeJetty;
         RT_LOG(RT_LOG_INFO, "acquire jetty from pool, device_id=%u, type=%d, jetty_id=%u.",
             deviceId_, static_cast<int32_t>(type), freeJetty->jettyId);
@@ -195,7 +186,6 @@ rtError_t JettyPool::CreateLargeDepthJetty(JettyType type, uint32_t depth, Jetty
     JettyInfo newJetty;
     rtError_t error = CreateJetty(type, depth, newJetty);
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
-    newJetty.depth = depth;
     newJetty.state = JettyState::BOUND;
     largeJettyPool_.push_back(newJetty);
     jettyInfo = newJetty;
@@ -266,11 +256,23 @@ void JettyPool::Clear()
     RT_LOG(RT_LOG_INFO, "Jetty pool cleared, device_id=%u.", deviceId_);
 }
 
-bool JettyPool::FindFreeJetty(JettyType type, JettyInfo *&jettyInfo)
+bool JettyPool::FindJettyByState(JettyType type, JettyState state, JettyInfo *&jettyInfo)
 {
     std::vector<JettyInfo> &pool = (type == JettyType::JETTY_TYPE_H2D) ? h2dJettyPool_ : d2dJettyPool_;
     for (auto &jetty : pool) {
-        if (jetty.state == JettyState::FREE) {
+        if (jetty.state == state) {
+            jettyInfo = &jetty;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool JettyPool::FindJettyNotBound(JettyType type, JettyInfo *&jettyInfo)
+{
+    std::vector<JettyInfo> &pool = (type == JettyType::JETTY_TYPE_H2D) ? h2dJettyPool_ : d2dJettyPool_;
+    for (auto &jetty : pool) {
+        if (jetty.state != JettyState::BOUND) {
             jettyInfo = &jetty;
             return true;
         }

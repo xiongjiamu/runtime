@@ -86,7 +86,7 @@ rtError_t JettyManager::BindJettyForStream(int32_t streamId, JettyType type, uin
             CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL)
             error = curCtx->TryRecycleCaptureModelJettyResource(nullptr);
             ERROR_RETURN_MSG_INNER(error, "recycle jetty failed, type=%d, ret=%d.", static_cast<int32_t>(type), error);
-            // After recycle, the jetty is FREE. Now reserve it.
+            // After recycle, the jetty is free.
             error = JettyPool::Instance().AcquireJetty(type, jettyInfo);
         }
     }
