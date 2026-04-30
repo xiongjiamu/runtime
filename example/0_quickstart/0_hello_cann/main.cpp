@@ -12,13 +12,8 @@
 #include <stdlib.h>
 #include <vector>
 #include "acl/acl.h"
+#include "utils.h"
 #include "aclnnop/aclnn_add.h"
-
-#define CHECK_ERROR(ret)                                       \
-    if ((ret) != ACL_SUCCESS) {                                \
-        printf("Error at line %d, ret = %d\n", __LINE__, ret); \
-        return -1;                                             \
-    }
 
 // 计算张量的元素总数
 int64_t GetShapeSize(const std::vector<int64_t>& shape)

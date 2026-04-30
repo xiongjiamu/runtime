@@ -58,7 +58,7 @@ int main()
     INFO_LOG("Begin 3000 task.");
     // 循环下发任务并检查下发状态
     for (int i = 0; i < count; i++) {
-        // 同一个流中下发任务是顺序执行的，所以不需要没下发一个任务就同步
+        // 同一个流中下发任务是顺序执行的，所以不需要每下发一个任务就同步
         EasyOP(blockDim, stream, numDevice);
     }
 

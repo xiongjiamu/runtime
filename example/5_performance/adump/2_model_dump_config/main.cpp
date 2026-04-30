@@ -29,7 +29,7 @@ int main()
 
     const char *dumpPath = acldumpGetPath(DATA_DUMP);
     if (dumpPath != nullptr) {
-        INFO_LOG("Configured model dump path is: %s", dumpPath);
+        INFO_LOG("Configured model dump path: %s", dumpPath);
     } else {
         WARN_LOG("acldumpGetPath(DATA_DUMP) returned null after aclmdlSetDump.");
     }

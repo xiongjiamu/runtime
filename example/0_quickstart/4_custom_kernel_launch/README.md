@@ -25,6 +25,9 @@ source ${install_root}/cann/set_env.sh
 export ASCEND_INSTALL_PATH=${install_root}/cann
 
 # ${ascend_name} 替换为昇腾 AI 处理器型号，例如 ascend910b3
+# 非 A3 系列产品可通过 npu-smi info 查看 Name 字段并去掉空格，例如 ascend910b3
+# A3 系列产品可通过 npu-smi info -t board -i ${device_id} -c ${chip_id} 命令进行查询，获取Chip Name和NPU Name信息
+# 实际配置值为 ChipName_NPUName，例如 Ascend910_9362
 export SOC_VERSION=${ascend_name}
 
 # ${cmake_path} 替换为 ascendc.cmake 所在目录
