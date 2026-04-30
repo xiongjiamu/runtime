@@ -32,7 +32,7 @@ set(runtimeut_common_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/task_info/profiling/profiling_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/dump/dump_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/stream/stream_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci_multiple_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_multiple_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/stars_common_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/random_num_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/barrier/barrier_task.cc
@@ -50,7 +50,7 @@ set(runtimeut_common_src_task_list
 
 set(runtimeut_src_task_list
     ${runtimeut_common_src_task_list}
-    ${TOP_DIR}/src/runtime/core/src/task/v100/davinci_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_multiple_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/task_proc_func_register.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/task_checker.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/memory_corruption_checker.cc
@@ -92,7 +92,7 @@ set(runtimeut_david_series_common_src_task_list
     ${TOP_DIR}/src/runtime/feature/cntnotify/count_notify.cc
     ${TOP_DIR}/src/runtime/core/src/event/event_david.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_kernel_task_v200_base.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v200_base/davinci_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_multiple_task_v200_base.cc
     ${TOP_DIR}/src/runtime/core/src/task/v200_base/davinci_task_launch_config.cc
     ${TOP_DIR}/src/runtime/core/src/task/v200_base/memcpy_sqe_common_proc.cc
     ${TOP_DIR}/src/runtime/core/src/task/v200_base/aix_sqe_common_proc.cc
@@ -125,6 +125,7 @@ set(runtimeut_david_series_common_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_update_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_graph_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_kernel_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_multiple_task_v100.cc
 )
 
 set(runtimeut_david_src_task_list
