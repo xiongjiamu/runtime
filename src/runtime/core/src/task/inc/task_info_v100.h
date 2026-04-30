@@ -82,6 +82,16 @@ void ConstructAicAivSqeForDavinciTask(TaskInfo* taskInfo, rtStarsSqe_t *const co
 void ConstructSqeForDavinciMultipleTask(TaskInfo * const taskInfo, rtStarsSqe_t *const command);
 rtError_t WaitAsyncCopyCompleteForDavinciMultipleTask(TaskInfo *taskInfo);
 
+uint64_t GetRoceDbAddrForRdmaDbSendTask(TaskInfo* taskInfo);
+void ConstructSqeSinkModeForRdmaDb1SendTask(TaskInfo* taskInfo, rtStarsSqe_t * const command);
+void ConstructSqeSinkModeForRdmaDb2SendTask(TaskInfo* taskInfo, rtStarsSqe_t * const command);
+void ConstructSqeNoSinkModeForRdmaDbSendTask(TaskInfo* taskInfo, rtStarsSqe_t * const command);
+void ConstructSqeForRdmaDbSendTask(TaskInfo* taskInfo, rtStarsSqe_t * const command);
+void ConstructRdmaSink1Instr(const uint32_t piInit, const uint8_t sqDepthBitWidth,
+    const uint64_t svmAddr, RtStarsRdmaSinkSqe1 &sqe);
+void ConstructRdmaSink2Instr(const uint64_t dbAddr, const uint64_t dbInfoWithoutPi,
+    RtStarsRdmaSinkSqe2 &sqe);
+
 }  // namespace runtime
 }  // namespace cce
 #endif  // TASK_INFO_V100_H
