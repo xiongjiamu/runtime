@@ -383,7 +383,7 @@ rtError_t StreamCaptureJettyHandler::UpdateUbdmaSqeWithJettyInfo(
         memcpyAsyncTaskInfo->ubDma.jettyId = jettyInfo.jettyId;
         memcpyAsyncTaskInfo->ubDma.dieId = jettyInfo.dieId;
         memcpyAsyncTaskInfo->ubDma.functionId = jettyInfo.functionId;
-        memcpyAsyncTaskInfo->ubDma.wqeLen = wqeCount;
+        memcpyAsyncTaskInfo->ubDma.pi = wqeCount;
         rtDavidSqe_t davidSqe[SQE_NUM_PER_DAVID_TASK_MAX];
         rtDavidSqe_t* sqeAddr = davidSqe;
         const uint64_t sqBaseAddr = stream->GetSqBaseAddr();

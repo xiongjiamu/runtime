@@ -33,10 +33,8 @@ rtError_t JettyManager::Init(uint32_t deviceId)
 
 rtError_t JettyManager::ReserveJetty(JettyType type, JettyInfo& jettyInfo)
 {
-    std::lock_guard<std::mutex> lock(managerLock_);
-
     rtError_t error = JettyPool::Instance().ReserveJetty(type, jettyInfo);
-    if (error == RT_ERROR_JETTY_POOL_EXHAUSTED) {
+    if (error == RT_ERROR_JETTY_POOL_NO_RESOURCES) {
         RT_LOG(RT_LOG_INFO, "Jetty pool exhausted, try recycle, type=%d.", static_cast<int32_t>(type));
         Context* curCtx = Runtime::Instance()->CurrentContext();
         CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL)
@@ -82,7 +80,7 @@ rtError_t JettyManager::BindJettyForStream(int32_t streamId, JettyType type, uin
     } else {
         // find free or reserved jetty in pool
         error = JettyPool::Instance().AcquireJetty(type, jettyInfo);
-        if (error == RT_ERROR_JETTY_POOL_EXHAUSTED) {
+        if (error == RT_ERROR_JETTY_POOL_NO_RESOURCES) {
             RT_LOG(RT_LOG_INFO, "Jetty pool exhausted, try recycle, type=%d.", static_cast<int32_t>(type));
             Context* curCtx = Runtime::Instance()->CurrentContext();
             CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL)
@@ -178,7 +176,7 @@ rtError_t JettyManager::GetJettyInfoForStream(int32_t streamId, JettyType type, 
 
 bool JettyManager::HasAllocatedJetty(int32_t streamId) const
 {
-    std::lock_guard<std::mutex> lock(const_cast<std::mutex&>(managerLock_));
+    std::lock_guard<std::mutex> lock(managerLock_);
 
     auto key = std::make_pair(static_cast<uint32_t>(streamId), JettyType::JETTY_TYPE_H2D);
     if (streamCaptureContexts_.find(key) != streamCaptureContexts_.end()) {
@@ -220,8 +218,7 @@ StreamCaptureJettyContext* JettyManager::GetOrCreateCaptureJettyContext(int32_t 
 
 StreamCaptureJettyContext* JettyManager::GetCaptureJettyContext(int32_t streamId, JettyType type) const
 {
-    std::lock_guard<std::mutex> lock(const_cast<std::mutex&>(managerLock_));
-
+    std::lock_guard<std::mutex> lock(managerLock_);
     auto key = std::make_pair(static_cast<uint32_t>(streamId), type);
     auto it = streamCaptureContexts_.find(key);
     if (it != streamCaptureContexts_.end()) {

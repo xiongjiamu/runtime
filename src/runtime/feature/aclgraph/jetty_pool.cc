@@ -117,7 +117,7 @@ rtError_t JettyPool::AllocateJetty(JettyType type, JettyInfo &jettyInfo)
     // 3. Pool exhausted
     RT_LOG(RT_LOG_ERROR, "Jetty pool exhausted, device_id=%u, type=%d.",
         deviceId_, static_cast<int32_t>(type));
-    return RT_ERROR_JETTY_POOL_EXHAUSTED;
+    return RT_ERROR_JETTY_POOL_NO_RESOURCES;
 }
 
 rtError_t JettyPool::ReserveJetty(JettyType type, JettyInfo &jettyInfo)
@@ -152,21 +152,17 @@ rtError_t JettyPool::ReleaseJetty(uint64_t handle, JettyType type)
 rtError_t JettyPool::AcquireJetty(JettyType type, JettyInfo &jettyInfo)
 {
     std::lock_guard<std::mutex> lock(poolLock_);
-
-    std::vector<JettyInfo> &pool = (type == JettyType::JETTY_TYPE_H2D) ? h2dJettyPool_ : d2dJettyPool_;
-
-    for (auto &jetty : pool) {
-        if (jetty.state == JettyState::FREE || jetty.state == JettyState::RESERVED) {
-            jetty.state = JettyState::BOUND;
-            jettyInfo = jetty;
-            RT_LOG(RT_LOG_INFO, "Acquire jetty success, device_id=%u, type=%d, jetty_id=%u, handle=%lu.",
-                deviceId_, static_cast<int32_t>(type), jetty.jettyId, jetty.handle);
-            return RT_ERROR_NONE;
-        }
+    JettyInfo *freeJetty = nullptr;
+    if (FindFreeJetty(type, freeJetty)) {
+        freeJetty->state = JettyState::RESERVED;
+        jettyInfo = *freeJetty;
+        RT_LOG(RT_LOG_INFO, "acquire jetty from pool, device_id=%u, type=%d, jetty_id=%u.",
+            deviceId_, static_cast<int32_t>(type), freeJetty->jettyId);
+        return RT_ERROR_NONE;
     }
 
     RT_LOG(RT_LOG_WARNING, "No available jetty to acquire, device_id=%u, type=%d.", deviceId_, static_cast<int32_t>(type));
-    return RT_ERROR_JETTY_POOL_EXHAUSTED;
+    return RT_ERROR_JETTY_POOL_NO_RESOURCES;
 }
 
 rtError_t JettyPool::MarkFree(uint64_t handle)
@@ -188,9 +184,9 @@ rtError_t JettyPool::MarkFree(uint64_t handle)
 
 rtError_t JettyPool::CreateLargeDepthJetty(JettyType type, uint32_t depth, JettyInfo &jettyInfo)
 {
-    if (depth < JETTY_DEPTH_MIN || (depth % JETTY_DEPTH_MIN) != 0) {
+    if (depth < JETTY_DEPTH_STANDARD || (depth % JETTY_DEPTH_STANDARD) != 0) {
         RT_LOG(RT_LOG_ERROR, "Invalid large depth jetty depth=%u, must be multiple of %u.",
-            depth, JETTY_DEPTH_MIN);
+            depth, JETTY_DEPTH_STANDARD);
         return RT_ERROR_INVALID_VALUE;
     }
 

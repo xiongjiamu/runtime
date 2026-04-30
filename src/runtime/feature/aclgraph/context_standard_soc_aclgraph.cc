@@ -61,7 +61,7 @@ rtError_t Context::TryRecycleCaptureModelJettyResource(const CaptureModel * cons
     if (!Runtime::Instance()->GetConnectUbFlag()) {
         return RT_ERROR_NONE;
     }
-    rtError_t error = RT_ERROR_JETTY_POOL_EXHAUSTED;
+    rtError_t error = RT_ERROR_JETTY_POOL_NO_RESOURCES;
     uint32_t totalReleaseH2dNum = 0U;
     uint32_t totalReleaseD2dNum = 0U;
     uint32_t h2dCount = 0U;

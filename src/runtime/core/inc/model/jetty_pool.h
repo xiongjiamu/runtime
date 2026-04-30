@@ -23,8 +23,6 @@ namespace runtime {
 
 constexpr uint32_t JETTY_POOL_TOTAL_MAX_SIZE = 2048U;
 constexpr uint32_t JETTY_DEPTH_STANDARD = 2048U;
-constexpr uint32_t JETTY_DEPTH_MIN = 2048U;
-constexpr uint32_t INVALID_MODEL_ID = 0xFFFFFFFFU;
 
 enum class JettyType : uint8_t { JETTY_TYPE_H2D = 0, JETTY_TYPE_D2D = 1, JETTY_TYPE_MAX };
 
@@ -67,7 +65,7 @@ public:
     rtError_t Init(uint32_t deviceId);
 
     /**
-     * @brief 分配 Jetty（优先从空闲池获取，否则创建新 Jetty，若达上限则返回错误）
+     * @brief 分配 Jetty(优先从空闲池获取，否则创建新 Jetty，若达上限则返回错误)
      * @param type Jetty 类型
      * @param jettyInfo 输出参数，返回分配的 Jetty 信息
      * @return rtError_t 错误码
@@ -75,7 +73,7 @@ public:
     rtError_t AllocateJetty(JettyType type, JettyInfo& jettyInfo);
 
     /**
-     * @brief 预留 Jetty（用于 Capture 阶段预留，状态变为 RESERVED）
+     * @brief 预留 Jetty(用于 Capture 阶段预留，状态变为 RESERVED)
      * @param type Jetty 类型
      * @param jettyInfo 输出参数，返回预留的 Jetty 信息
      * @return rtError_t 错误码
@@ -83,15 +81,15 @@ public:
     rtError_t ReserveJetty(JettyType type, JettyInfo& jettyInfo);
 
     /**
-     * @brief 释放 Jetty
-     * @param handle 流 ID
+     * @brief 释放 Jetty, 适用于非large jetty
+     * @param handle Jetty 句柄
      * @param type Jetty 类型
      * @return rtError_t 错误码
      */
     rtError_t ReleaseJetty(uint64_t handle, JettyType type);
 
     /**
-     * @brief 获取 Jetty 并标记为使用中（状态变为 BOUND）
+     * @brief 获取 Jetty 并标记为使用中, 状态变为 RESERVED
      * @param type Jetty 类型
      * @param jettyInfo 输出参数，返回 Jetty 信息
      * @return rtError_t 错误码
@@ -99,16 +97,16 @@ public:
     rtError_t AcquireJetty(JettyType type, JettyInfo& jettyInfo);
 
     /**
-     * @brief 标记 Jetty 为空闲（状态变为 FREE）
+     * @brief 标记 Jetty 为空闲
      * @param handle Jetty 句柄
      * @return rtError_t 错误码
      */
     rtError_t MarkFree(uint64_t handle);
 
     /**
-     * @brief 创建大深度 Jetty（深度 > 2k，不走标准池）
+     * @brief 创建大深度 Jetty(深度 > 2k，不走标准池)
      * @param type Jetty 类型
-     * @param depth Jetty 深度（必须是 2k 的整数倍）
+     * @param depth Jetty 深度(必须是 2k 的整数倍)
      * @param jettyInfo 输出参数，返回创建的 Jetty 信息
      * @return rtError_t 错误码
      */
@@ -132,7 +130,7 @@ public:
     rtError_t QueryJettyInfo(uint64_t handle, uint32_t& dieId, uint32_t& functionId, uint32_t& jettyId);
 
     /**
-     * @brief 根据句柄查找 Jetty 信息（JettyManager 需要调用）
+     * @brief 根据句柄查找 Jetty 信息(适用于全部类型)
      * @param handle Jetty 句柄
      * @param jettyInfo 输出参数，返回 Jetty 信息指针
      * @return bool 是否找到

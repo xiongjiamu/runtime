@@ -36,7 +36,7 @@ public:
     rtError_t Init(uint32_t deviceId);
 
     /**
-     * @brief 为流预留 Jetty（Capture 阶段使用）
+     * @brief 为流预留 Jetty(Capture 阶段使用)
      * @param type Jetty 类型
      * @param jettyInfo 输出参数，返回预留的 Jetty 信息
      * @return rtError_t 错误码
@@ -44,7 +44,7 @@ public:
     rtError_t ReserveJetty(JettyType type, JettyInfo& jettyInfo);
 
     /**
-     * @brief 绑定 Jetty 到流（Graph Reply 阶段使用）
+     * @brief 绑定 Jetty 到流(Graph Reply 阶段使用)
      * @param streamId 流 ID
      * @param type Jetty 类型
      * @param modelId 模型 ID
@@ -99,7 +99,7 @@ public:
     StreamCaptureJettyContext* GetOrCreateCaptureJettyContext(int32_t streamId, JettyType type);
 
     /**
-     * @brief 获取流的 Capture Jetty 上下文（只读，不创建）
+     * @brief 获取流的 Capture Jetty 上下文(只读，不创建)
      * @param streamId 流 ID
      * @param type Jetty 类型
      * @return StreamCaptureJettyContext* 上下文指针，不存在返回 nullptr
