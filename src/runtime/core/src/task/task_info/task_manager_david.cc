@@ -339,7 +339,7 @@ static void DavidRegTaskUnInitFunc(const std::vector<rtChipType_t> &chipTypes)
         taskUnInitFunc[TS_TASK_TYPE_KERNEL_AICORE] = &StarsV2DavinciTaskUnInit;
         taskUnInitFunc[TS_TASK_TYPE_KERNEL_AIVEC] = &StarsV2DavinciTaskUnInit;
         taskUnInitFunc[TS_TASK_TYPE_KERNEL_AICPU] = &StarsV2DavinciTaskUnInit;
-        taskUnInitFunc[TS_TASK_TYPE_MULTIPLE_TASK] = &DavinciMultipleTaskUnInit;
+        taskUnInitFunc[TS_TASK_TYPE_MULTIPLE_TASK] = &StarsV2DavinciMultipleTaskUnInit;
         taskUnInitFunc[TS_TASK_TYPE_MEMCPY] = &StarsV2MemcpyAsyncTaskUnInit;
         taskUnInitFunc[TS_TASK_TYPE_EVENT_RECORD] = &EventRecordTaskUnInit;
         taskUnInitFunc[TS_TASK_TYPE_EVENT_RESET] = &EventResetTaskUnInit;
