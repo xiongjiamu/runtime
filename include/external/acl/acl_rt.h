@@ -5408,4 +5408,6 @@ ACL_FUNC_VISIBILITY aclError aclrtMemMapSelectedLink(void *virPtrDst, size_t siz
 }
 #endif
 
+#include "acl_rt_cxx.h"
+
 #endif // INC_EXTERNAL_ACL_ACL_RT_H_
