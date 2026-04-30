@@ -10,7 +10,6 @@
 #ifndef RUNTIME_TASK_MANAGER_H
 #define RUNTIME_TASK_MANAGER_H
 
-#include <unordered_map>
 #include "stream.hpp"
 #include "driver.hpp"
 #include "stars.hpp"
@@ -68,7 +67,6 @@ struct TaskFuncArrays {
 };
 
 extern TaskFuncArrays g_taskFuncArrays[CHIP_END];
-extern std::unordered_map<rtChipType_t, TaskFuncArrays> g_extTaskFuncArrays;
 extern PfnTaskUnInit *g_taskUnInitFunc;
 
 void RefreshTaskFuncPointer(rtChipType_t chipType);
