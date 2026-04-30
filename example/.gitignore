@@ -1,0 +1,4 @@
+# Build outputs
+build/
+out/
+output_msg.txt

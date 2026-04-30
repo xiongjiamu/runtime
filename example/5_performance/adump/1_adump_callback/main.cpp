@@ -146,7 +146,7 @@ int main()
     // Call the Add operator
     CHECK_ERROR(aclnnAdd(workspaceAddr, workspaceSize, executor, stream));
 
-    // 4. Wait syschronously for the task execution to complete.
+    // 4. Wait synchronously for the task execution to complete.
     CHECK_ERROR(aclrtSynchronizeStream(stream));
 
     // 5. Obtain the execution result of the operator and copy the result from the device memory to the host
@@ -170,13 +170,13 @@ int main()
     if (workspaceSize > 0lu) {
       CHECK_ERROR(aclrtFree(workspaceAddr));
     }
-    // 7. AsendCL Destroy.
+    // 7. AscendCL Destroy.
     // Unregister callback for dump tensor data.
     acldumpUnregCallback();
 
     CHECK_ERROR(aclrtDestroyStream(stream));
     CHECK_ERROR(aclrtResetDeviceForce(deviceId));
     CHECK_ERROR(aclFinalize());
-    INFO_LOG("Run the device_normal sample successfully.");
+    INFO_LOG("Run the adump_callback sample successfully.");
     return 0;
 }

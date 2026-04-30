@@ -118,7 +118,7 @@ int main()
     CHECK_ERROR(aclrtDestroyStream(stream));
     CHECK_ERROR(aclrtResetDeviceForce(deviceId));
     CHECK_ERROR(aclFinalize());
-    INFO_LOG("Run the device_normal sample successfully. "
+    INFO_LOG("Run the adump_args sample successfully. "
         "please make sure dump data has been in path: %s", dumpPath);
     return 0;
 }
