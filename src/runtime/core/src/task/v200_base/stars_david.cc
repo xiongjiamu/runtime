@@ -24,6 +24,7 @@
 #include "aic_aiv_sqe_common.hpp"
 #include "ccu_sqe.hpp"
 #include "device/device_error_proc.hpp"
+#include "davinci_multiple_task.h"
 
 namespace cce {
 namespace runtime {
