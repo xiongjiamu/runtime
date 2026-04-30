@@ -328,16 +328,6 @@ static const std::unordered_map<uint32_t, std::string> ubRasEventIdAndDesc = {
     {UB_POISON_ERROR_EVENT_ID, "node type=UB, sensor type=RAS State, event state=bus error, probably caused by software"},
 };
 
-static uint32_t GetRasCodeFromEvent(const rtDmsFaultEvent &event)
-{
-    uint32_t rasCode = 0;
-    rasCode |= static_cast<uint32_t>(event.rasCode[0]) << 24;
-    rasCode |= static_cast<uint32_t>(event.rasCode[1]) << 16;
-    rasCode |= static_cast<uint32_t>(event.rasCode[2]) << 8;
-    rasCode |= static_cast<uint32_t>(event.rasCode[3]);
-    return rasCode;
-}
-
 static bool PrintRasEvents(const Device * const dev, const rtDmsFaultEvent * const faultEventInfo, const uint32_t eventCount)
 {
     UNUSED(dev);
@@ -346,8 +336,7 @@ static bool PrintRasEvents(const Device * const dev, const rtDmsFaultEvent * con
         uint32_t eventId = event.eventId;
         auto it = ubRasEventIdAndDesc.find(eventId);
         if (it != ubRasEventIdAndDesc.end()) {
-            RT_LOG(RT_LOG_ERROR, "RAS event detected: event_id=0x%x, ras_code=0x%x, description=%s", 
-                eventId, GetRasCodeFromEvent(event), it->second.c_str());
+            RT_LOG(RT_LOG_ERROR, "RAS event detected: event_id=0x%x, %s", eventId, it->second.c_str());
             return true;
         }
     }
@@ -488,9 +477,9 @@ static void SetDeviceFaultTypeByAixErrClass(const Device * const dev, const Star
 {
     switch (static_cast<AixErrClass>(info->u.coreErrorInfo.comm.flag)) {
         case AixErrClass::AIX_MTE_POISON_ERROR: {
-            bool hasSpecialErrorCode = false;
+            bool isMteError = false;
             COND_PROC((errTaskPtr == nullptr) && (Runtime::Instance()->GetHbmRasProcFlag() == HBM_RAS_NOT_SUPPORT),
-                SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, hasSpecialErrorCode));
+                SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, isMteError));
             if (errTaskPtr != nullptr) {
                 SetTaskMteErr(errTaskPtr, dev, g_mulBitEccEventIdBlkList);
                 RT_LOG(RT_LOG_ERROR, "mte error, stream_id=%hu, task_id=%hu, errorCode=%u.",
@@ -672,9 +661,9 @@ static void RecordSdmaErrorInfo(const Device * const dev, uint32_t coreNum, Task
         const uint32_t cqeStatus = info->u.sdmaErrorInfo.sdma.starsInfoForDavid[coreIdx].cqeStatus;
         if ((cqeStatus == TS_SDMA_STATUS_DDRC_ERROR) || (cqeStatus == TS_SDMA_STATUS_LINK_ERROR) ||
             (cqeStatus == TS_SDMA_STATUS_POISON_ERROR)) {
-            bool hasSpecialErrorCode = false;
+            bool isMteError = false;
             COND_PROC((errTaskPtr == nullptr) && (Runtime::Instance()->GetHbmRasProcFlag() == HBM_RAS_NOT_SUPPORT),
-                SetDeviceFaultTypeByErrorType(dev, SDMA_ERROR, hasSpecialErrorCode));
+                SetDeviceFaultTypeByErrorType(dev, SDMA_ERROR, isMteError));
             if (errTaskPtr != nullptr) {
                 GetMteErrFromCqeStatus(errTaskPtr, dev, cqeStatus, g_mulBitEccEventIdBlkList);
                 RT_LOG(RT_LOG_ERROR, "Get sdma mte error, stream_id=%hu, task_id=%hu, errorCode=%u.",

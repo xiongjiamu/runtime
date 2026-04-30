@@ -4,6 +4,7 @@
 /build_out/
 /output/
 /cov/
+*__pycache__/
 
 # pre-commit log
 log/
@@ -16,5 +17,6 @@ oat_reports/
 
 # opencode 配置文件
 .opencode/opencode.json
-.arts/*
-scripts/sign/__pycache__/common_log.cpython-311.pyc
+
+# third_party
+third_party/

@@ -9,6 +9,7 @@
  */
 #include "../../rt_utest_api.hpp"
 #include "profiling_task.h"
+#include "../../data/elf.h"
 
 class CloudV2ApiTest910b : public testing::Test
 {
@@ -39,10 +40,10 @@ protected:
         }
 
         rtDevBinary_t devBin;
-        devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-        devBin.version = 1;
-        devBin.length = sizeof(binary_);
-        devBin.data = binary_;
+        devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+        devBin.version = 2;
+        devBin.data = (void*)elf_o;
+        devBin.length = elf_o_len;
         rtError_t error3 = rtDevBinaryRegister(&devBin, &binHandle_);
 
         rtError_t error4 = rtFunctionRegister(binHandle_, &function_, "foo", NULL, 0);
@@ -2522,4 +2523,39 @@ TEST_F(CloudV2ApiTest910b, memory_attritue_apiDec)
 
     error = apiDec.HostFree(hostPtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+static drvError_t stubhalGetFaultEvent_MTE(uint32_t devId, struct halEventFilter* filter,
+    struct halFaultEventInfo* eventInfo, uint32_t len, uint32_t *eventCount)
+{
+    *eventCount = 1;
+    eventInfo[0].event_id = 0x80e01801U;
+    return DRV_ERROR_NONE;
+}
+
+TEST_F(CloudV2ApiTest910b, get_mem_uce_info_proc_fast_recover)
+{
+    rtError_t error;
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Device * device = rtInstance->DeviceRetain(0, 0);
+    device->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
+    GlobalMockObject::verify();
+    MOCKER(halGetFaultEvent)
+        .stubs()
+        .will(invoke(stubhalGetFaultEvent_MTE));
+
+    MOCKER(halGetDeviceInfoByBuff)
+        .stubs()
+        .will(returnValue(DRV_ERROR_NONE));
+
+    rtErrorInfo errorInfo = {};
+
+    error = rtsGetErrorVerbose(0,  &errorInfo);
+    EXPECT_EQ(errorInfo.errorType, RT_ERROR_MEMORY);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    device->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
+
+    error = rtsRepairError(0, &errorInfo);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    device->SetDeviceFaultType(DeviceFaultType::NO_ERROR);
 }
