@@ -473,21 +473,35 @@ static void AixLinkErrProc(const Device * const dev, const StarsDeviceErrorInfo 
     AiCoreUnknownErrProc(dev, info);
 }
 
+static void SetTaskMteErrV2(TaskInfo *errTaskPtr, const Device * const dev,
+    const std::map<uint32_t, std::string>& eventIdBlkList)
+{
+    // ??? 1 需不需要等待200ms ????
+    bool hasSpecialErrorCode = false;
+    // 1. 获取有无L2_BUFFER_ECC_EVENT_ID/HBM_ECC_EVENT_ID, 加黑名单判断
+    SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, hasSpecialErrorCode);
+    if (errTaskPtr == nullptr) {
+        return;
+    }
+    // 2. 存在hbm uce故障, mte_error=0
+    bool hasMemUceErr = HasMemUceErr(dev->Id_(), eventIdBlkList);
+    errTaskPtr->mte_error = (hasSpecialErrorCode && !hasMemUceErr) ? TS_ERROR_AICORE_MTE_ERROR : TS_SUCCESS;
+    if ((mte_error != TS_SUCCESS) || (Runtime::Instance()->GetHbmRasProcFlag() == HBM_RAS_NOT_SUPPORT)) {
+        return;
+    }
+    // 3. 200ms内ras线程收到HBM_ECC_NOTIFY_EVENT_ID, 是本端错误, 否则是远端错误
+    errTaskPtr->mte_error = HasMteErr(dev) ? TS_ERROR_AICORE_MTE_ERROR : TS_ERROR_SDMA_LINK_ERROR;
+}
+
 static void SetDeviceFaultTypeByAixErrClass(const Device * const dev, const StarsDeviceErrorInfo * const info, TaskInfo *errTaskPtr)
 {
     switch (static_cast<AixErrClass>(info->u.coreErrorInfo.comm.flag)) {
-        case AixErrClass::AIX_MTE_POISON_ERROR: {
-            bool isMteError = false;
-            COND_PROC((errTaskPtr == nullptr) && (Runtime::Instance()->GetHbmRasProcFlag() == HBM_RAS_NOT_SUPPORT),
-                SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, isMteError));
-            if (errTaskPtr != nullptr) {
-                SetTaskMteErr(errTaskPtr, dev, g_mulBitEccEventIdBlkList);
-                RT_LOG(RT_LOG_ERROR, "mte error, stream_id=%hu, task_id=%hu, errorCode=%u.",
-                    info->u.coreErrorInfo.comm.streamId, info->u.coreErrorInfo.comm.taskId, errTaskPtr->mte_error);
-            }
+        case AixErrClass::AIX_MTE_POISON_ERROR:
+            SetTaskMteErrV2(errTaskPtr, dev, g_mulBitEccEventIdBlkList);
+            RT_LOG(RT_LOG_ERROR, "mte error, stream_id=%hu, task_id=%hu, errorCode=%u.",
+                info->u.coreErrorInfo.comm.streamId, info->u.coreErrorInfo.comm.taskId, errTaskPtr->mte_error);
             CheckAndPrintRasInfo(dev);
             break;
-        }
         case AixErrClass::AIX_HW_L_ERROR:
             if (!HasBlacklistEventOnDevice(dev->Id_(), g_mulBitEccEventIdBlkList)) {
                 (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::AICORE_HW_L_ERROR);
