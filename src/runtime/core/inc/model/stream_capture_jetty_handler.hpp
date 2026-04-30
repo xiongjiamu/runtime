@@ -23,15 +23,13 @@ public:
     static rtError_t HandleCaptureBegin(
         Stream *stream,
         TaskInfo *task,
-        uint32_t modelId,
         JettyType jettyType);
 
-    static rtError_t HandleCaptureEnd(Stream *stream, uint32_t modelId, JettyType jettyType);
+    static rtError_t HandleCaptureEnd(Stream *stream, JettyType jettyType);
 
     static rtError_t GetOrCreateCaptureJettyContext(
         Stream *stream,
         JettyType jettyType,
-        uint32_t modelId,
         StreamCaptureJettyContext *&context);
 
     static bool IsUbDmaCopyType(uint32_t copyType);
@@ -60,7 +58,6 @@ private:
     static rtError_t ProcessUbDmaTask(
         Stream *stream,
         TaskInfo *task,
-        uint32_t modelId,
         JettyType jettyType,
         StreamCaptureJettyContext *context);
 

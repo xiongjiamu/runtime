@@ -82,7 +82,7 @@ rtError_t StreamCaptureJettyHandler::GetDriverAndDeviceId(Stream* stream, Driver
 }
 
 rtError_t StreamCaptureJettyHandler::GetOrCreateCaptureJettyContext(
-    Stream* stream, JettyType jettyType, uint32_t modelId, StreamCaptureJettyContext*& context)
+    Stream* stream, JettyType jettyType, StreamCaptureJettyContext*& context)
 {
     if (stream == nullptr) {
         return RT_ERROR_INVALID_VALUE;
@@ -136,7 +136,7 @@ rtError_t StreamCaptureJettyHandler::CreateAndAppendWqe(
 
         error = driver->AsyncDmaWqeConvert(deviceId, &input, &output);
         ERROR_RETURN_MSG_INNER(
-            error, "AsyncDmaWqeConvert failed, device_id=%u, copySize=%llu, ret=%d", deviceId, copySize, error);
+            error, "AsyncDmaWqeConvert failed, device_id=%u, copySize=%lu, ret=%d", deviceId, copySize, error);
 
         if (context->validWqeCount >= context->capacity) {
             error = context->GrowBuffer(driver);
@@ -161,7 +161,7 @@ rtError_t StreamCaptureJettyHandler::CreateAndAppendWqe(
 }
 
 rtError_t StreamCaptureJettyHandler::ProcessUbDmaTask(
-    Stream* stream, TaskInfo* task, uint32_t modelId, JettyType jettyType, StreamCaptureJettyContext* context)
+    Stream* stream, TaskInfo* task, JettyType jettyType, StreamCaptureJettyContext* context)
 {
     if (stream == nullptr || task == nullptr || context == nullptr) {
         return RT_ERROR_INVALID_VALUE;
@@ -186,7 +186,7 @@ rtError_t StreamCaptureJettyHandler::ProcessUbDmaTask(
 }
 
 rtError_t StreamCaptureJettyHandler::HandleCaptureBegin(
-    Stream* stream, TaskInfo* task, uint32_t modelId, JettyType jettyType)
+    Stream* stream, TaskInfo* task, JettyType jettyType)
 {
     if (stream == nullptr || task == nullptr) {
         return RT_ERROR_INVALID_VALUE;
@@ -201,9 +201,9 @@ rtError_t StreamCaptureJettyHandler::HandleCaptureBegin(
 
     StreamCaptureJettyContext* context = nullptr;
     // when jettyContext create, reserve jetty
-    rtError_t error = GetOrCreateCaptureJettyContext(stream, jettyType, modelId, context);
+    rtError_t error = GetOrCreateCaptureJettyContext(stream, jettyType, context);
     ERROR_RETURN_MSG_INNER(error, "GetOrCreateCaptureJettyContext failed, stream_id=%u, ret=%d", stream->Id_(), error);
-    error = ProcessUbDmaTask(stream, task, modelId, jettyType, context);
+    error = ProcessUbDmaTask(stream, task, jettyType, context);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "ProcessUbDmaTask failed, stream_id=%u, ret=%d", stream->Id_(), error);
         (void)JettyManager::Instance().ReleaseJettyForStream(static_cast<int32_t>(stream->Id_()), jettyType);
@@ -212,8 +212,8 @@ rtError_t StreamCaptureJettyHandler::HandleCaptureBegin(
 
     RT_LOG(
         RT_LOG_INFO,
-        "HandleCaptureBegin success, stream_id=%u, model_id=%u, jettyType=%d, validWqeCount=%u, capacity=%u",
-        stream->Id_(), modelId, static_cast<int32_t>(jettyType), context->validWqeCount, context->capacity);
+        "HandleCaptureBegin success, stream_id=%u, jettyType=%d, validWqeCount=%u, capacity=%u",
+        stream->Id_(), static_cast<int32_t>(jettyType), context->validWqeCount, context->capacity);
 
     return RT_ERROR_NONE;
 }
@@ -277,7 +277,7 @@ rtError_t StreamCaptureJettyHandler::FillNopWqeForPartialBuffer(Stream* stream, 
     return RT_ERROR_NONE;
 }
 
-rtError_t StreamCaptureJettyHandler::HandleCaptureEnd(Stream* stream, uint32_t modelId, JettyType jettyType)
+rtError_t StreamCaptureJettyHandler::HandleCaptureEnd(Stream* stream, JettyType jettyType)
 {
     if (stream == nullptr) {
         return RT_ERROR_INVALID_VALUE;
@@ -301,7 +301,7 @@ rtError_t StreamCaptureJettyHandler::HandleCaptureEnd(Stream* stream, uint32_t m
     ERROR_RETURN_MSG_INNER(error, "FillNopWqeForPartialBuffer failed, stream_id=%u, ret=%d", stream->Id_(), error);
 
     RT_LOG(
-        RT_LOG_INFO, "HandleCaptureEnd success, stream_id=%u, model_id=%u, totalValidWqeCount=%u", streamId, modelId,
+        RT_LOG_INFO, "HandleCaptureEnd success, stream_id=%u, totalValidWqeCount=%u", streamId,
         context->validWqeCount);
 
     return RT_ERROR_NONE;

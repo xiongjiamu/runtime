@@ -20,3 +20,9 @@ oat_reports/
 
 # third_party
 third_party/
+.arts/.env
+.arts/launch.json
+.arts/.cache/flyweight/cpp.db
+.arts/.cache/flyweight/cpp.db-shm
+.arts/.cache/flyweight/cpp.db-wal
+.opencode/opencode.json

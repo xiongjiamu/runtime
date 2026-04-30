@@ -490,8 +490,8 @@ rtError_t Context::StreamEndCapture(Stream * const stm, Model ** const captureMd
         // ub + software sq enable
         for (Stream *stm : captureModelTmp->StreamList_()) {
             if (stm != nullptr) {
-                (void)StreamCaptureJettyHandler::HandleCaptureEnd(stm, captureModelTmp->Id_(), JettyType::JETTY_TYPE_H2D);
-                (void)StreamCaptureJettyHandler::HandleCaptureEnd(stm, captureModelTmp->Id_(), JettyType::JETTY_TYPE_D2D);
+                (void)StreamCaptureJettyHandler::HandleCaptureEnd(stm, JettyType::JETTY_TYPE_H2D);
+                (void)StreamCaptureJettyHandler::HandleCaptureEnd(stm, JettyType::JETTY_TYPE_D2D);
             }
         }
     }

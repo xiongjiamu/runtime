@@ -128,10 +128,9 @@ rtError_t Stream::AllocCaptureTaskWithoutLock(tsTaskType_t taskType, uint32_t sq
         rtError_t jettyError = RT_ERROR_NONE;
         CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(m);
         if (captureMdl != nullptr && captureMdl->IsSoftwareSqEnable() && StreamCaptureJettyHandler::IsUbDmaTaskType(taskType)) {
-            uint32_t modelId = captureMdl->Id_();
             JettyType jettyType = StreamCaptureJettyHandler::GetJettyTypeFromTask(*task);
             jettyError = StreamCaptureJettyHandler::HandleCaptureBegin(
-                curCaptureStream, *task, modelId, jettyType);
+                curCaptureStream, *task, jettyType);
             if (jettyError != RT_ERROR_NONE) {
                 RT_LOG(RT_LOG_ERROR,
                     "HandleCaptureBegin failed, device_id=%u, origin stream_id=%d, capture stream_id=%d, "

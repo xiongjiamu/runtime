@@ -78,13 +78,6 @@ public:
     rtError_t GetJettyInfoForStream(int32_t streamId, JettyType type, JettyInfo& jettyInfo);
 
     /**
-     * @brief 检查流是否已分配 Jetty
-     * @param streamId 流 ID
-     * @return bool 是否已分配
-     */
-    bool HasAllocatedJetty(int32_t streamId) const;
-
-    /**
      * @brief 释放流的所有 Jetty
      * @param streamId 流 ID
      */
@@ -128,7 +121,7 @@ private:
     // streamCaptureContexts_ 是唯一映射：key=(streamId, JettyType) → StreamCaptureJettyContext
     // context.jettyHandle 是 jetty 的唯一标识，完整信息从 JettyPool 查询
     std::map<std::pair<uint32_t, JettyType>, std::unique_ptr<StreamCaptureJettyContext>> streamCaptureContexts_;
-    std::mutex managerLock_;
+    mutable std::mutex managerLock_;
 };
 
 } // namespace runtime

@@ -174,18 +174,6 @@ rtError_t JettyManager::GetJettyInfoForStream(int32_t streamId, JettyType type, 
     return RT_ERROR_NONE;
 }
 
-bool JettyManager::HasAllocatedJetty(int32_t streamId) const
-{
-    std::lock_guard<std::mutex> lock(managerLock_);
-
-    auto key = std::make_pair(static_cast<uint32_t>(streamId), JettyType::JETTY_TYPE_H2D);
-    if (streamCaptureContexts_.find(key) != streamCaptureContexts_.end()) {
-        return true;
-    }
-    key = std::make_pair(static_cast<uint32_t>(streamId), JettyType::JETTY_TYPE_D2D);
-    return (streamCaptureContexts_.find(key) != streamCaptureContexts_.end());
-}
-
 void JettyManager::ReleaseAllJettysForStream(int32_t streamId)
 {
     (void)ReleaseJettyForStream(streamId, JettyType::JETTY_TYPE_H2D);
