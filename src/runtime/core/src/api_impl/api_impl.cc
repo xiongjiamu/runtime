@@ -2959,7 +2959,7 @@ rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const u
         return error;
     }
 
-    return curCtx->MemsetAsync(ptr, destMax, val, cnt, curStm);
+    return MemSetAsync(curStm, ptr, destMax, val, cnt);
 }
 
 rtError_t ApiImpl::MemGetInfo(size_t * const freeSize, size_t * const totalSize)
@@ -6811,8 +6811,8 @@ rtError_t ApiImpl::CleanDeviceSatStatus(Stream * const stm)
     }
     COND_RETURN_ERROR(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "stream is not in current ctx, stream_id=%d.", curStm->Id_());
-    const rtError_t error = curCtx->MemsetAsync(curCtx->CtxGetOverflowAddr(), OVERFLOW_ADDR_MAX_SIZE,
-        0U, OVERFLOW_ADDR_MAX_SIZE, curStm);
+    const rtError_t error = MemSetAsync(curStm, curCtx->CtxGetOverflowAddr(), OVERFLOW_ADDR_MAX_SIZE,
+        0U, OVERFLOW_ADDR_MAX_SIZE);
     return error;
 }
 
