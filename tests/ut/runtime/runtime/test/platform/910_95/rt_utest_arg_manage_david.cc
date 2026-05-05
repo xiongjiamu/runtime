@@ -556,3 +556,64 @@ TEST_F(ArgManagePcieTest, stream_arg_res_create)
 
     delete stm;
 }
+
+TEST_F(ArgManageUbTest, UbArgManage_LoadArgsFromArray_ZeroSize)
+{
+    rtError_t ret = RT_ERROR_NONE;
+    DavidStream *stm = new (std::nothrow) DavidStream(device_, 0, RT_STREAM_DEFAULT, nullptr);
+    ret = stm->CreateStreamArgRes();
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    Kernel kernelMock("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    kernelMock.SetParamTotalSize(0);
+
+    void *argsArray[2] = {nullptr, nullptr};
+    DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX};
+
+    ret = stm->ArgManagePtr()->LoadArgsFromArray(false, &kernelMock, argsArray, &result);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    EXPECT_EQ(result.kerArgs, nullptr);
+    EXPECT_EQ(result.hostAddr, nullptr);
+
+    stm->ReleaseStreamArgRes();
+    delete stm;
+}
+
+TEST_F(ArgManagePcieTest, PcieArgManage_LoadArgsFromArray_ZeroSize)
+{
+    rtError_t ret = RT_ERROR_NONE;
+    DavidStream *stm = new (std::nothrow) DavidStream(device_, 0, RT_STREAM_DEFAULT, nullptr);
+
+    Driver *drv = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    void *memBase = (void *)100;
+    uint32_t val = 1;
+    MOCKER_CPP_VIRTUAL(drv, &Driver::CheckSupportPcieBarCopy)
+        .stubs()
+        .with(mockcpp::any(), outBound(val), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(drv, &Driver::DevMemAlloc)
+        .stubs()
+        .with(outBoundP(&memBase, sizeof(memBase)), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
+    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
+
+    ret = stm->CreateStreamArgRes();
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    Kernel kernelMock("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    kernelMock.SetParamTotalSize(0);
+
+    void *argsArray[2] = {nullptr, nullptr};
+    DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX};
+
+    ret = stm->ArgManagePtr()->LoadArgsFromArray(false, &kernelMock, argsArray, &result);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    EXPECT_EQ(result.kerArgs, nullptr);
+
+    stm->ReleaseStreamArgRes();
+    delete stm;
+}
