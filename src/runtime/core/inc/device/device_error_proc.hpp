@@ -162,7 +162,7 @@ private:
                                    const uint64_t coreIdx,
                                    const Device *const dev,
                                    const std::string &errorStr);
-    static void PrintCoreInfoErrMsg(const DeviceErrorInfo * const coreInfo);
+    static void PrintCoreInfoErrMsg(const DeviceErrorInfo * const coreInfo, const std::string &opName);
 
     // process sdma error information and record info to host log
     static rtError_t ProcessSdmaErrorInfo(const DeviceErrorInfo * const info,

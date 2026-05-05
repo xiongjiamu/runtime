@@ -200,6 +200,107 @@ const EventRasFilter g_ubMemTrafficTimeoutFilter = {
     .description = "UB MEM traffic timeout exception"
 };
 
+namespace {
+// Classify error type based on error code bitmap
+std::string ClassifyErrorType(uint64_t aicError)
+{
+    // Data errors
+    static const std::set<uint64_t> dataErrors = {
+        CCU_DIV0, CCU_NEG_SQRT, CCU_INF_NAN, CCU_DIV0_FP, CCU_NEG_SQRT_FP,
+        VEC_DIV0, VEC_INF_NAN, VEC_NEG_LN, VEC_NEG_SQRT, VEC_IDATA_INF_NAN,
+        VEC_DIV_BY_ZERO, VEC_VALU_NEG_LN, VEC_VALU_NEG_SQRT, VEC_VCI_IDATA_OUT_RANGE,
+        CUBE_INVLD_INPUT
+    };
+
+    // Configuration errors
+    static const std::set<uint64_t> configErrors = {
+        CCU_ILLEGAL_INSTR, CCU_LOOP_CNT_ERR, CCU_LOOP_ERR, CCU_ADDR_ERR,
+        MTE_AIPP_ILLEGAL_PARAM, MTE_ILLEGAL_FM_SIZE, MTE_ILLEGAL_L1_3D_SIZE,
+        MTE_ILLEGAL_STRIDE, MTE_PADDING_CFG, MTE_ERR_ILLEGAL_SMALLK_CFG,
+        VEC_ILLEGAL_MASK, VEC_INSTR_ILLEGAL_CFG, VEC_INSTR_UNDEF,
+        VEC_INSTR_ADDR_MISALIGN, CUBE_ILLEGAL_INSTR,
+        FIXP_ERR_ILLEGAL_CFG, MTE_ERR_INSTR_ILLEGAL_CFG,
+        MTE_ERR_DW_PAD_CONF_ERR, MTE_ERR_ILLEGAL_V_COV_PAD_CTL,
+        MTE_ERR_ILLEGAL_H_COV_PAD_CTL, MTE_ERR_ILLEGAL_W_SIZE,
+        MTE_ERR_ILLEGAL_H_SIZE, MTE_ERR_ILLEGAL_CHN_SIZE,
+        VEC_INSTR_ILL_CFG, VEC_INSTRS_UNDEF, VEC_INSTR_MISALIGN,
+        VEC_INSTR_ILL_MASK, VEC_INSTR_ILL_SQZN, CCU_SEQ_ERR
+    };
+
+    // Hardware errors
+    static const std::set<uint64_t> hardwareErrors = {
+        CCU_UB_ECC, CUBE_L0A_ECC, CUBE_L0B_ECC, CUBE_L0C_ECC,
+        MTE_L1_ECC, MTE_ROB_ECC, MTE_TLU_ECC, MTE_UB_ECC,
+        VEC_L0C_ECC, VEC_UB_ECC, IFU_BUS_ERR, MTE_BIU_RDWR_RESP,
+        BIU_L2_READ_OOB, BIU_L2_WRITE_OOB, BIU_DFX_ERR, BIU_UNSPLIT_ERR,
+        CCU_BUS_ERR, MTE_TIMEOUT, VEC_INSTR_TIMEOUT, VEC_BIU_RESP_ERR,
+        CCU_VECIQ_ECC, CCU_DC_DATA_ECC, CCU_DC_TAG_ECC, CCU_PB_ECC_ERR,
+        MTE_STB_ECC_ERR, MTE_AIPP_ECC_ERR, FIXP_L0C_ECC, VEC_UB_ECC_MBERR,
+        VEC_IC_ECC_ERR, VEC_PB_ECC_MBERR, VEC_PB_READ_NO_RESP,
+        MTE_ERR_CACHE_ECC, CCU_SAFETY_CRC_ERR, VEC_ERR_PARITY_ERR,
+        CCU_ERR_PARITY_ERR, SC_REG_PARITY_ERR, MTE_ERR_FIFO_PARITY
+    };
+
+    // Resource conflicts
+    static const std::set<uint64_t> resourceConflicts = {
+        CUBE_L0A_RDWR_CFLT, CUBE_L0B_RDWR_CFLT, CUBE_L0C_RDWR_CFLT,
+        CUBE_L0C_SELF_RDWR_CFLT, CUBE_L0A_WRAP_AROUND, CUBE_L0B_WRAP_AROUND,
+        CUBE_L0C_WRAP_AROUND, MTE_L0A_RDWR_CFLT, MTE_L0B_RDWR_CFLT,
+        MTE_READ_OVERFLOW, MTE_WRITE_OVERFLOW, MTE_WRITE_3D_OVERFLOW,
+        MTE_GDMA_READ_OVERFLOW, MTE_GDMA_WRITE_OVERFLOW,
+        VEC_L0C_RDWR_CFLT, VEC_SAME_BLK_ADDR, VEC_UB_SELF_RDWR_CFLT,
+        VEC_UB_WRAP_AROUND, VEC_UB_ADDR_WRAP_AROUND,
+        MTE_UB_RD_CFLT, MTE_UB_WR_CFLT, CCU_UB_RD_CFLT, CCU_UB_WR_CFLT,
+        MTE_UB_WR_OVFLW, MTE_UB_RD_OVFLW, CCU_UB_OVERFLOW_ERR,
+        FIXP_ERR_READ_L0C_OVFLW, FIXP_ERR_READ_L1_OVFLW, FIXP_ERR_READ_UB_OVFLW,
+        FIXP_ERR_WRITE_L1_OVFLW, FIXP_ERR_WRITE_UB_OVFLW,
+        FIXP_ERR_FBUF_WRITE_OVFLW, FIXP_ERR_FBUF_READ_OVFLW,
+        MTE_ERR_READ_3D_OVERFLOW, MTE_ERR_WINO_L0B_WRITE_OVERFLOW,
+        MTE_ERR_WINO_L0B_READ_OVERFLOW, FIXP_ERR_OUT_WRITE_OVERFLOW,
+        CUBE_ERR_PBUF_WRAP_AROUND, MTE_ERR_L0C_RDWR_CFLT,
+        MTE_KTABLE_WR_ADDR_OVERFLOW, MTE_KTABLE_RD_ADDR_OVERFLOW
+    };
+
+    // Count error types
+    std::map<std::string, int> typeCount;
+    uint64_t err = aicError;
+    for (uint64_t i = BitScan(err); i < static_cast<uint64_t>(MAX_BIT_LEN); i = BitScan(err)) {
+        BITMAP_CLR(err, i);
+
+        if (dataErrors.count(i) > 0U) {
+            typeCount["Data Error"]++;
+        } else if (configErrors.count(i) > 0U) {
+            typeCount["Configuration Error"]++;
+        } else if (hardwareErrors.count(i) > 0U) {
+            typeCount["Hardware Error"]++;
+        } else if (resourceConflicts.count(i) > 0U) {
+            typeCount["Resource Conflict"]++;
+        } else {
+            typeCount["Unknown Error"]++;
+        }
+    }
+
+    // Return the most frequent error type
+    std::string mainType = "Unknown Error";
+    int maxCount = 0;
+    for (const auto& [type, count] : typeCount) {
+        if (count > maxCount) {
+            maxCount = count;
+            mainType = type;
+        }
+    }
+
+    return mainType;
+}
+
+std::string ToHexString(uint64_t value)
+{
+    std::ostringstream oss;
+    oss << std::hex << std::uppercase << value;
+    return oss.str();
+}
+} // namespace
+
 void DeviceErrorProc::PrintCoreErrorInfo(const DeviceErrorInfo *const coreInfo,
                                          const uint64_t errorNumber,
                                          const std::string &coreType,
@@ -260,46 +361,83 @@ void DeviceErrorProc::PrintCoreErrorInfo(const DeviceErrorInfo *const coreInfo,
     }
 }
 
-void DeviceErrorProc::PrintCoreInfoErrMsg(const DeviceErrorInfo *const coreInfo)
+void DeviceErrorProc::PrintCoreInfoErrMsg(const DeviceErrorInfo *const coreInfo, const std::string &opName)
 {
-    std::string errLevel(RT_TBE_INNER_ERROR);
-    const auto it = errMsgCommMap_.find(coreInfo->u.coreErrorInfo.type);
-    if (unlikely(it != errMsgCommMap_.end())) {
-        errLevel = it->second;
-    }
-    std::array<char_t, MSG_LENGTH> buffer {};
-
-    std::string errorCode;
-    if (coreInfo->u.coreErrorInfo.coreNum == 0U) {
-        errorCode = "none";
+    // 1. Determine core type
+    std::string coreType;
+    if (coreInfo->u.coreErrorInfo.type == static_cast<uint16_t>(AICORE_ERROR)) {
+        coreType = "aicore";
+    } else if (coreInfo->u.coreErrorInfo.type == static_cast<uint16_t>(AIVECTOR_ERROR)) {
+        coreType = "aivec";
     } else {
-        errorCode = std::string("0-") + std::to_string(coreInfo->u.coreErrorInfo.coreNum - 1U);
+        coreType = "unknown";
     }
 
-    (void)snprintf_truncated_s(&(buffer[0]), static_cast<size_t>(MSG_LENGTH),
-        "The device(%u), core list[%s], error code is:", static_cast<uint32_t>(coreInfo->u.coreErrorInfo.deviceId),
-        errorCode.c_str());
-    uint16_t coreIdx;
-    int32_t countTotal = 0;
-    int32_t cnt = 0;
-    for (coreIdx = 0U; coreIdx < coreInfo->u.coreErrorInfo.coreNum; ++coreIdx) {
-        if ((static_cast<int32_t>(coreIdx) % 4) == 0) {   // 4 表示每4个core一组
-            REPORT_INNER_ERROR(errLevel.c_str(), "%s", &(buffer[0]));
-            countTotal = sprintf_s(&(buffer[0]), static_cast<size_t>(MSG_LENGTH), "coreId(%2lu):",
-                static_cast<uint64_t>(coreIdx));
-            COND_RETURN_VOID(countTotal < 0, "sprintf_s failed, cnt=%d.", cnt);
-        }
-        if ((countTotal >= MSG_LENGTH) || (coreIdx >= MAX_RECORD_CORE_NUM)) {
+    // 2. Build device info string
+    std::string deviceInfo = "device(" + std::to_string(coreInfo->u.coreErrorInfo.deviceId) + "), ";
+    if (coreInfo->u.coreErrorInfo.coreNum == 0U) {
+        deviceInfo += coreType + "[none]";
+    } else {
+        deviceInfo += coreType + "[0-" + std::to_string(coreInfo->u.coreErrorInfo.coreNum - 1U) + "]";
+    }
+
+    // 3. Aggregate all core error information
+    std::map<std::string, std::vector<std::string>> errorsByType;
+    std::string allErrorDetails;
+
+    for (uint16_t coreIdx = 0U; coreIdx < coreInfo->u.coreErrorInfo.coreNum; ++coreIdx) {
+        if (coreIdx >= MAX_RECORD_CORE_NUM) {
             break;
         }
-        cnt = sprintf_s(&(buffer[countTotal]), static_cast<size_t>(MSG_LENGTH) - static_cast<size_t>(countTotal),
-                        "%#16" PRIx64 "    ", coreInfo->u.coreErrorInfo.info[coreIdx].aicError);
-        COND_RETURN_VOID(cnt < 0, "sprintf_s failed, cnt=%d, countTotal=%d.", cnt, countTotal);
-        countTotal += cnt;
+
+        uint64_t aicError = coreInfo->u.coreErrorInfo.info[coreIdx].aicError;
+        uint32_t coreId = coreInfo->u.coreErrorInfo.info[coreIdx].coreId;
+
+        if (aicError == 0ULL) {
+            std::string detail = coreType + "(" + std::to_string(coreId) + "): timeout or trap error; ";
+            allErrorDetails += detail;
+            errorsByType["Hardware Error"].push_back(detail);
+            continue;
+        }
+
+        // Classify error type
+        std::string errorType = ClassifyErrorType(aicError);
+
+        // Convert error code to readable description
+        std::string coreDetail = coreType + "(" + std::to_string(coreId) + "): ";
+        uint64_t err = aicError;
+        for (uint64_t i = BitScan(err); i < static_cast<uint64_t>(MAX_BIT_LEN); i = BitScan(err)) {
+            BITMAP_CLR(err, i);
+            const auto it = errorMapInfo_.find(i);
+            if (it != errorMapInfo_.end()) {
+                coreDetail += it->second + " ";
+                // Limit detail length to avoid truncation
+                if (coreDetail.size() > 300UL) {
+                    coreDetail += "... ";
+                    break;
+                }
+            }
+        }
+        coreDetail += "[error_code: 0x" + ToHexString(aicError) + "]; ";
+
+        allErrorDetails += coreDetail;
+        errorsByType[errorType].push_back(coreDetail);
     }
-    if (static_cast<int32_t>(coreIdx) > 0) {   // 4 表示每4个core一组, 最后只要cordIdx > 0, 总是会有最后一组没打印
-        REPORT_INNER_ERROR(errLevel.c_str(), "%s", &(buffer[0]));
+
+    // 4. Determine main error type
+    std::string mainErrorType = "Unknown Error";
+    size_t maxCount = 0;
+    for (const auto& [type, details] : errorsByType) {
+        if (details.size() > maxCount) {
+            maxCount = details.size();
+            mainErrorType = type;
+        }
     }
+
+    // 5. Report user error using REPORT_INPUT_ERROR
+    REPORT_INPUT_ERROR("EE1021",
+        std::vector<std::string>{"op_name", "device_info", "error_type", "error_details"},
+        std::vector<std::string>{opName, deviceInfo, mainErrorType, allErrorDetails});
 }
 
 rtError_t DeviceErrorProc::ProcessCoreErrorInfo(const DeviceErrorInfo * const coreInfo,
@@ -360,7 +498,13 @@ rtError_t DeviceErrorProc::ProcessCoreErrorInfo(const DeviceErrorInfo * const co
                 coreInfo->u.coreErrorInfo.dhaInfo[dhaIndex].status1);
         }
     }
-    PrintCoreInfoErrMsg(coreInfo);
+
+    // Get operator name from context, use "Unknown" as default if not available
+    std::string opName = "Unknown";
+    // TODO: Implement GetCurrentOperatorName() to retrieve actual operator name from execution context
+    // opName = GetCurrentOperatorName();
+
+    PrintCoreInfoErrMsg(coreInfo, opName);
 
     return RT_ERROR_NONE;
 }
