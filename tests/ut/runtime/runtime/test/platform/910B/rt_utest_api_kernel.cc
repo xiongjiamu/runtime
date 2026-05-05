@@ -530,3 +530,47 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetSchedMode)
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(attrValue, 1);
 }
+
+TEST_F(CloudV2ApiKernelTest, TestRtsBinaryGetGlobalSuccess)
+{
+    ApiImpl apiImpl;
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::BinaryGetGlobal).stubs().will(returnValue(RT_ERROR_NONE));
+    rtBinHandle binHandle = (rtBinHandle)0x01U;
+    void *dptr = nullptr;
+    size_t size = 0;
+    rtError_t error = rtBinaryGetGlobal(binHandle, "test_symbol", &dptr, &size);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2ApiKernelTest, TestRtsBinaryGetGlobalSymbolNotFound)
+{
+    ApiImpl apiImpl;
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::BinaryGetGlobal).stubs().will(returnValue(ACL_ERROR_RT_GLOBAL_SYMBOL_NOT_FOUND));
+    rtBinHandle binHandle = (rtBinHandle)0x01U;
+    void *dptr = nullptr;
+    size_t size = 0;
+    rtError_t error = rtBinaryGetGlobal(binHandle, "test_symbol", &dptr, &size);
+    EXPECT_EQ(error, ACL_ERROR_RT_GLOBAL_SYMBOL_NOT_FOUND);
+}
+
+TEST_F(CloudV2ApiKernelTest, TestRtsBinaryGetGlobalFeatureNotSupport)
+{
+    ApiImpl apiImpl;
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::BinaryGetGlobal).stubs().will(returnValue(ACL_ERROR_RT_FEATURE_NOT_SUPPORT));
+    rtBinHandle binHandle = (rtBinHandle)0x01U;
+    void *dptr = nullptr;
+    size_t size = 0;
+    rtError_t error = rtBinaryGetGlobal(binHandle, "test_symbol", &dptr, &size);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+}
+
+TEST_F(CloudV2ApiKernelTest, TestRtsBinaryGetGlobalInvalidParam)
+{
+    ApiImpl apiImpl;
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::BinaryGetGlobal).stubs().will(returnValue(ACL_ERROR_RT_INVALID_HANDLE));
+    rtBinHandle binHandle = (rtBinHandle)0x01U;
+    void *dptr = nullptr;
+    size_t size = 0;
+    rtError_t error = rtBinaryGetGlobal(binHandle, "test_symbol", &dptr, &size);
+    EXPECT_EQ(error, ACL_ERROR_RT_INVALID_HANDLE);
+}

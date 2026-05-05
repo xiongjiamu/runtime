@@ -1570,3 +1570,28 @@ TEST_F(CloudV2ELFTest, ElfParseTlvInfo_Sched_Mode)
     GetKernelTlvInfo(RtPtrToPtr<uint8_t *>(&kernelSchedModeInfo), sizeof(ElfKernelSchedModeInfo), &tlvInfo);
     EXPECT_EQ(tlvInfo.schedMode, 1);
 }
+TEST_F(CloudV2ELFTest, ElfProgramGetGlobalSymbol_ElfDataNull)
+{
+    ElfProgram *prog = new ElfProgram();
+    delete prog->elfData_;
+    prog->elfData_ = nullptr;
+
+    uint64_t offset = 0;
+    uint64_t size = 0;
+    rtError_t error = prog->GetGlobalSymbol("test_symbol", &offset, &size);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    delete prog;
+}
+
+TEST_F(CloudV2ELFTest, ElfProgramGetGlobalSymbol_SymbolNotFound)
+{
+    ElfProgram *prog = new ElfProgram();
+    
+    uint64_t offset = 0;
+    uint64_t size = 0;
+    rtError_t error = prog->GetGlobalSymbol("nonexistent_symbol", &offset, &size);
+    EXPECT_EQ(error, RT_ERROR_GLOBAL_SYMBOL_NOT_FOUND);
+
+    delete prog;
+}
