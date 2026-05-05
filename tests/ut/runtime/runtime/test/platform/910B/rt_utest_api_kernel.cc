@@ -539,11 +539,10 @@ TEST_F(CloudV2ApiKernelTest, TestApiImplBinaryGetGlobal_Success)
     prog.elfData_->globalSymbolMap["test_global_var"] = {0x100, 256};
     prog.SetBinBaseAddr((void *)0x8000, 0);
     prog.SetBinAlignBaseAddr((void *)0x8000, 0);
-    ApiImpl apiImpl;
     void *dptr = nullptr;
     size_t size = 0;
-    rtError_t ret = apiImpl.BinaryGetGlobal((rtBinHandle)(&prog), "test_global_var", &dptr, &size);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
+    rtError_t ret = rtBinaryGetGlobal((rtBinHandle)(&prog), "test_global_var", &dptr, &size);
+    EXPECT_EQ(ret, ACL_RT_SUCCESS);
     EXPECT_EQ(dptr, (void *)0x8100);
     EXPECT_EQ(size, 256);
 }
