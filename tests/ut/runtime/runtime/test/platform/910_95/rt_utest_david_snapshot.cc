@@ -722,11 +722,8 @@ TEST_F(DavidSnapshotTest, DeviceSnapshotUbArgsPoolRestore_ConvertAddrFailed)
 
 TEST_F(DavidSnapshotTest, RecordOpAddrAndSize_EmptyTaskList)
 {
-    rtStream_t streamHandle;
-    rtError_t error = rtStreamCreateWithFlags(&streamHandle, 0U, RT_STREAM_PERSISTENT);
-    ASSERT_EQ(error, RT_ERROR_NONE);
-
-    Stream* stream = static_cast<Stream*>(streamHandle);
+    DavidStream* stream = new (std::nothrow) DavidStream(dev_, 0, RT_STREAM_PERSISTENT, nullptr);
+    ASSERT_NE(stream, nullptr);
 
     stream->delayRecycleTaskid_.clear();
 
@@ -735,8 +732,7 @@ TEST_F(DavidSnapshotTest, RecordOpAddrAndSize_EmptyTaskList)
     const auto& addrs = deviceSnapshot_->GetOpVirtualAddrs();
     EXPECT_EQ(addrs.size(), 0U);
 
-    error = rtStreamDestroy(streamHandle);
-    ASSERT_EQ(error, RT_ERROR_NONE);
+    delete stream;
 }
 
 
