@@ -218,7 +218,7 @@ aclError aclrtBinaryGetGlobalImpl(aclrtBinHandle binHandle, const char *name, vo
     const auto rtErr = rtBinaryGetGlobal(binHandle, name, dptr, size);
     if (rtErr != RT_ERROR_NONE) {
         if (rtErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
-            ACL_LOG_INFO("BinaryGetGlobal not support on this device");
+            ACL_LOG_WARN("rtBinaryGetGlobal not support, runtime result = %d.", rtErr);
         } else {
             ACL_LOG_CALL_ERROR("Binary get global Failed, runtime result = %d", rtErr);
         }
