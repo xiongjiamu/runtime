@@ -105,8 +105,16 @@ rtError_t XpuArgManage::H2DArgCopy(const DavidArgLoaderResult * const result, vo
             static_cast<int32_t>(RT_MEMCPY_HOST_TO_HOST), static_cast<uint32_t>(error));
     } else {
         const errno_t ret = memcpy_s(result->kerArgs, static_cast<uint64_t>(size), args, static_cast<uint64_t>(size));
-        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_DRV_MEMORY,
-            "host memcpy failed, kind=%d, ret=%d.", RT_MEMCPY_HOST_TO_HOST, ret);
+        if (ret != EOK) {
+            const std::string retStr = std::to_string(ret);
+            const std::string extInfo = "src=" + std::to_string(RtPtrToValue(args)) +
+                ", dest=" + std::to_string(RtPtrToValue(result->kerArgs)) +
+                ", dest_max=" + std::to_string(size) +
+                ", count=" + std::to_string(size);
+            RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1020, __func__, "memcpy_s",
+                retStr.c_str(), strerror(ret), extInfo.c_str());
+            return RT_ERROR_DRV_MEMORY;
+        }
     }
     return error;
 }
@@ -119,34 +127,7 @@ void XpuArgManage::RecycleDevLoader(void * const handle)
 rtError_t XpuArgManage::LoadArgsFromArray(const bool useArgPool,
     const Kernel *kernel, void **argsArray, DavidArgLoaderResult *result)
 {
-    uint64_t paramTotalSize = kernel->GetParamTotalSize();
-    uint32_t argsSize = static_cast<uint32_t>(paramTotalSize);
-    if (argsSize == 0U) {
-        result->kerArgs = nullptr;
-        return RT_ERROR_NONE;
-    }
-
-    rtError_t error = AllocCopyPtr(argsSize, useArgPool, result);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Alloc args copy ptr failed, size=%u, device_id=%u, stream_id=%d.",
-            argsSize, stream_->Device_()->Id_(), stream_->Id_());
-        return error;
-    }
-
-    void *argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(static_cast<uint64_t>(argsSize));
-    if (argsBuffer == nullptr) {
-        FreeFail(result);
-        RT_LOG(RT_LOG_ERROR, "GetOrCreateArgsBuffer failed, size=%u.", argsSize);
-        return RT_ERROR_MEMORY_ALLOCATION;
-    }
-
-    error = kernel->CopyParamsToBuffer(argsArray, argsBuffer);
-    if (error != RT_ERROR_NONE) {
-        FreeFail(result);
-        return error;
-    }
-
-    return H2DArgCopy(result, argsBuffer, argsSize);
+    return  RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
 }

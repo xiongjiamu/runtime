@@ -17,6 +17,7 @@
 #include <unordered_set>
 #include "driver/ascend_hal.h"
 #include "npu_driver_base.hpp"
+#include "rt_inner_mem.h"
 
 namespace cce {
 namespace runtime {
@@ -50,6 +51,7 @@ public:
     rtError_t AllocFastRingBufferAndDispatch(void ** const dptr, const uint64_t size, const uint32_t deviceId,
         const uint16_t moduleId = MODULEID_RUNTIME) override;
     void FreeFastRingBuffer(void * const ptr, const uint64_t size, const uint32_t deviceId) override;
+    rtError_t SetMemSharing(void *ptr, const uint64_t size, const uint32_t deviceId);
 
     // Free host memory.
     rtError_t HostMemFree(void * const dptr) override;
@@ -244,6 +246,12 @@ public:
                                 bool isUbMode, bool isSqeUpdate) override;
     rtError_t DestroyAsyncDmaWqe(uint32_t devId, struct AsyncDmaWqeDestroyInfo *destroyPara,
                                 bool isUbMode = true) override;
+
+    rtError_t CreateAsyncDmaWqe2D(uint32_t devId, const AsyncDmaWqeInputInfo2D &input, AsyncDmaWqeOutputInfo *output) override;
+    rtError_t DestroyAsyncDmaWqe2D(uint32_t devId, struct AsyncDmaWqeDestroyInfo2D *destroyPara) override;
+
+    rtError_t CreateAsyncDmaWqeBatch(uint32_t devId, const AsyncDmaWqeInputInfoBatch &input, AsyncDmaWqeOutputInfo *output) override;
+    rtError_t DestroyAsyncDmaWqeBatch(uint32_t devId, struct AsyncDmaWqeDestroyInfoBatch *destroyPara) override;
 
     rtError_t DebugCqReport(const uint32_t devId, const uint32_t tsId, const uint32_t cqId,
                             uint8_t *const report, uint32_t &realCnt) override;
@@ -604,6 +612,8 @@ public:
     static rtError_t MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle);
     static rtError_t MemGetAllocationPropertiesFromHandle(rtDrvMemHandle handle, rtDrvMemProp_t* prop);
     static rtError_t MemGetAddressRange(void *ptr, void **pbase, size_t *psize);
+    static rtError_t MemHandleSetAttribute(rtDrvMemHandle handle, HandleAttrType type, rtHandleAttr attr);
+    static rtError_t MemHandleGetAttribute(rtDrvMemHandle handle, HandleAttrType type, rtHandleAttr *attr);
     static rtError_t MapMem(void* devPtr, size_t size, size_t offset, rtDrvMemHandle handle, uint64_t flags);
     static rtError_t UnmapMem(void* devPtr);
     static rtError_t MemSetAccess(void *virPtr, size_t size, rtMemAccessDesc *desc, size_t count);
