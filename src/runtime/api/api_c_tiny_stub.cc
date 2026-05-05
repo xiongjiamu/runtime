@@ -1212,6 +1212,7 @@ rtError_t rtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_
 }
 
 
+#ifndef RT_UT_TEST
 VISIBILITY_DEFAULT
 rtError_t rtBinaryGetGlobal(const rtBinHandle binHandle, const char *name, void **dptr, size_t *size)
 {
@@ -1221,6 +1222,7 @@ rtError_t rtBinaryGetGlobal(const rtBinHandle binHandle, const char *name, void 
     UNUSED(size);
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
+#endif
 #ifdef __cplusplus
 }
 #endif // __cplusplus
