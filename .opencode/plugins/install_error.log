@@ -1,0 +1,30 @@
+[2026-04-29T15:22:37.979Z] Command failed: Failed with exit code 127
+[2026-04-29T15:22:37.980Z] stderr from error: /bin/bash: D:runtimeruntime.claudeskillsdefault-skillsscriptsinstall-default-skills.sh: No such file or directory
+
+[2026-04-29T15:30:54.280Z] Command failed: Failed with exit code 127
+[2026-04-29T15:30:54.280Z] stderr from error: /bin/bash: D:runtimeruntime.claudeskillsdefault-skillsscriptsinstall-default-skills.sh: No such file or directory
+
+[2026-04-29T23:54:24.523Z] Command failed: Failed with exit code 127
+[2026-04-29T23:54:24.524Z] stderr from error: /bin/bash: D:runtimeruntime.claudeskillsdefault-skillsscriptsinstall-default-skills.sh: No such file or directory
+
+[2026-04-29T23:55:39.848Z] Command failed: Failed with exit code 127
+[2026-04-29T23:55:39.849Z] stderr from error: /bin/bash: D:runtimeruntime.claudeskillsdefault-skillsscriptsinstall-default-skills.sh: No such file or directory
+
+[2026-05-01T02:17:04.662Z] Command failed: Failed with exit code 127
+[2026-05-01T02:17:04.663Z] stderr from error: /bin/bash: D:runtimeruntime.claudeskillsdefault-skillsscriptsinstall-default-skills.sh: No such file or directory
+
+[2026-05-01T02:18:37.283Z] Command failed: Failed with exit code 127
+[2026-05-01T02:18:37.284Z] stderr from error: /bin/bash: D:runtimeruntime.claudeskillsdefault-skillsscriptsinstall-default-skills.sh: No such file or directory
+
+[2026-05-01T02:21:40.358Z] Command failed: Failed with exit code 127
+[2026-05-01T02:21:40.359Z] stderr from error: /bin/bash: D:runtimeruntime.claudeskillsdefault-skillsscriptsinstall-default-skills.sh: No such file or directory
+
+[2026-05-01T02:21:40.969Z] Command failed: Failed with exit code 127
+[2026-05-01T02:21:40.969Z] stderr from error: /bin/bash: D:runtimeruntime.claudeskillsdefault-skillsscriptsinstall-default-skills.sh: No such file or directory
+
+[2026-05-01T02:25:50.126Z] Command failed: Failed with exit code 127
+[2026-05-01T02:25:50.126Z] stderr from error: /bin/bash: D:runtimeruntime.claudeskillsdefault-skillsscriptsinstall-default-skills.sh: No such file or directory
+
+[2026-05-01T02:46:22.729Z] Command failed: Failed with exit code 127
+[2026-05-01T02:46:22.730Z] stderr from error: /bin/bash: D:runtimeruntime.claudeskillsdefault-skillsscriptsinstall-default-skills.sh: No such file or directory
+

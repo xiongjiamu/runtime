@@ -99,7 +99,7 @@ inline aclError MemcpyKindTranslate(const aclrtMemcpyKind kind, rtMemcpyKind_t &
             break;
         }
         default: {
-            ACL_LOG_ERROR("[Check][MemcpyKindTranslate]param kind invalid, which is %d.", static_cast<int32_t>(kind));
+            ACL_LOG_ERROR("value %d for parameter kind is invalid.", static_cast<int32_t>(kind));
             acl::AclErrorLogManager::ReportInputError(acl::INVALID_VALUE_MSG,
                 std::vector<const char *>({"func", "value", "param", "expect"}),
                 std::vector<const char *>({__func__, acl::GetMemcpyKindDesc(kind), "kind",
