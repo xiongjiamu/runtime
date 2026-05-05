@@ -99,6 +99,7 @@ void ErrorcodeManage::InitRtErrCodeMap()
     rtErrMap_[RT_ERROR_DRV_COPY_USER_FAIL] = {ACL_ERROR_RT_COPY_DATA, "driver error:copy data fail"};
     rtErrMap_[RT_ERROR_DEVICE_MEM_ERROR] = {ACL_ERROR_RT_DEVICE_MEM_ERROR, "device mem error"};
     rtErrMap_[RT_ERROR_DEVICE_LINK_ERROR] = {ACL_ERROR_RT_LINK_ERROR, "device network link error"};
+    rtErrMap_[RT_ERROR_L3_PORT_ERROR] = {ACL_ERROR_RT_L3_PORT_ERROR, "device ub mem error"};
     rtErrMap_[RT_ERROR_SDMA_POISON_ERROR] = {ACL_ERROR_RT_DEVICE_MEM_ERROR, "device mem error"};
     rtErrMap_[RT_ERROR_LOCAL_MEM_ERROR] = {ACL_ERROR_RT_DEVICE_MEM_ERROR, "device local mem error"};
     rtErrMap_[RT_ERROR_REMOTE_MEM_ERROR] = {ACL_ERROR_RT_SUSPECT_REMOTE_ERROR, "device remote mem error"};
@@ -107,6 +108,7 @@ void ErrorcodeManage::InitRtErrCodeMap()
     rtErrMap_[RT_ERROR_MEM_RAS_ERROR] = {ACL_ERROR_RT_HBM_MULTI_BIT_ECC_ERROR, "hbm Multi-bit ECC error"};
     rtErrMap_[RT_ERROR_SUSPECT_DEVICE_MEM_ERROR] = {ACL_ERROR_RT_SUSPECT_DEVICE_MEM_ERROR, "suspect device mem error"};
     rtErrMap_[RT_ERROR_SUSPECT_REMOTE_ERROR] = {ACL_ERROR_RT_SUSPECT_REMOTE_ERROR, "suspect remote error"};
+    rtErrMap_[RT_ERROR_DRV_TIMEOUT] = {ACL_ERROR_RT_TIMEOUT, "driver timeout"};
 
     // stream error
     rtErrMap_[RT_ERROR_STREAM_BASE] = {ACL_ERROR_RT_INTERNAL_ERROR, "stream base error"};
@@ -140,7 +142,10 @@ void ErrorcodeManage::InitRtErrCodeMap()
                                                       "an error has invalidated the stream capture sequence"};
     rtErrMap_[RT_ERROR_STREAM_NOT_CAPTURED] = {ACL_ERROR_RT_STREAM_NOT_CAPTURED, "stream is not in capture status"};
     rtErrMap_[RT_ERROR_STREAM_CAPTURE_MODE_NOT_SUPPORT] = {ACL_ERROR_RT_CAPTURE_MODE_NOT_SUPPORT,
-                                                           "the current capture mode does not support this operation"};
+ 	         "operation not permitted when a stream is capturing and the specified capture mode is not relaxed"};
+    rtErrMap_[RT_ERROR_STREAM_CAPTURE_MODE_BLOCK_ASYNC] = {ACL_ERROR_RT_CAPTURE_MODE_BLOCK_ASYNC,
+        "the operation has been converted to a synchronous operation. "
+        "operation not permitted when a stream is capturing and the specified capture mode is not relaxed"};
     rtErrMap_[RT_ERROR_STREAM_CAPTURE_IMPLICIT] = {ACL_ERROR_RT_STREAM_CAPTURE_IMPLICIT,
                                                    "a disallowed implicit dependency from default stream"};
     rtErrMap_[RT_ERROR_STREAM_AICPU_ALLOC_FAIL] = {ACL_ERROR_RT_RESOURCE_ALLOC_FAIL,
@@ -556,6 +561,7 @@ void ErrorcodeManage::InitDrvErrCodeMap()
     drvErrMap_[DRV_ERROR_NO_RESOURCES] = RT_ERROR_DRV_NO_RESOURCES;
     drvErrMap_[DRV_ERROR_COPY_USER_FAIL] = RT_ERROR_DRV_COPY_USER_FAIL;
     drvErrMap_[DRV_ERROR_MEMORY_OPT_FAIL] = RT_ERROR_DRV_MEMORY_OPT_FAIL;
+    drvErrMap_[DRV_ERROR_RESUME] = RT_ERROR_DRV_TIMEOUT;
 }
 
 RtInnerErrcodeType ErrorcodeManage::GetDrvErrCode(const DrvErrcodeType drvErrcode)

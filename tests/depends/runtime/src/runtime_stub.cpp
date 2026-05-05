@@ -1015,6 +1015,15 @@ rtError_t aclStub::rtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* siz
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtMemMapSelectedLink(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx)
+{
+    (void)virPtrDst;
+    (void)size;
+    (void)virPtrSrc;
+    (void)linkIdx;
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtBinaryLoadWithoutTilingKey(const void *data, const uint64_t length, rtBinHandle *binHandle)
 {
   (void)data;
@@ -2466,6 +2475,14 @@ rtError_t aclStub::rtModelTaskSetParams(rtTask_t task, rtTaskParams* params)
 {
     (void)task;
     (void)params;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtModelKernelTaskGetAttribute(rtTask_t task, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t *attrValue)
+{
+    (void)task;
+    (void)attrId;
+    (void)attrValue;
     return RT_ERROR_NONE;
 }
 
@@ -4416,6 +4433,11 @@ rtError_t rtModelTaskSetParams(rtTask_t task, rtTaskParams* params)
     return MockFunctionTest::aclStubInstance().rtModelTaskSetParams(task, params);
 }
 
+rtError_t rtModelKernelTaskGetAttribute(rtTask_t task, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t *attrValue)
+{
+    return MockFunctionTest::aclStubInstance().rtModelKernelTaskGetAttribute(task, attrId, attrValue);
+}
+
 rtError_t rtModelTaskDisable(rtTask_t task)
 {
     return MockFunctionTest::aclStubInstance().rtModelTaskDisable(task);
@@ -4437,4 +4459,9 @@ rtError_t rtMemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_
 {
     return MockFunctionTest::aclStubInstance().rtMemManagedPrefetchBatchAsync(ptrs, sizes, count, prefetchLocs, prefetchLocIdxs,
         numPrefetchLocs, flags, stream);
+}
+
+rtError_t rtMemMapSelectedLink(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx)
+{
+    return MockFunctionTest::aclStubInstance().rtMemMapSelectedLink(virPtrDst, size, virPtrSrc, linkIdx);
 }

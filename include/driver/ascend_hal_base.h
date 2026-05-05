@@ -1352,6 +1352,16 @@ DLLEXPORT drvError_t halSetDeviceInfoByBuff(uint32_t devId, int32_t moduleType,
 
 /**
 * @ingroup driver
+* @brief This interface is used to invoke unified fault-repair hooks based on fault type.
+* @attention payload and payload_size are reserved for fault specific extension.
+* @param [in] devId device id
+* @param [in] info fault repair info
+* @return 0 success, others for fail
+*/
+DLLEXPORT drvError_t halRepairFault(uint32_t devid, halRepairFaultInfo *info);
+
+/**
+* @ingroup driver
 * @brief Get device info using physical device id
 * @attention each  moduleType  and infoType will get a different
 * if the type you input is not compatitable with the table below, then will return fail
@@ -2866,6 +2876,20 @@ DLLEXPORT drvError_t halMemRegUbSegment(uint32_t devid, uint64_t va, uint64_t si
 * @return DV_ERROR_XXX : unregister fail
 */
 DLLEXPORT drvError_t halMemUnRegUbSegment(uint32_t devid, uint64_t va, uint64_t size);
+
+typedef enum {
+    HANDLE_ATTR_MEM_MAP_ROUTE = 0,
+    HANDLE_ATTR_TYPE_MAX
+} HandleAttrType;
+
+typedef struct {
+    unsigned int mem_map_route; /* 1:hccs  0:sio */
+    unsigned int rev[4];
+} HandleAttr;
+
+DLLEXPORT drvError_t halMemHandleSetAttribute(drv_mem_handle_t *handle, HandleAttrType type, HandleAttr attr);
+
+DLLEXPORT drvError_t halMemHandleGetAttribute(drv_mem_handle_t *handle, HandleAttrType type, HandleAttr *attr);
 
 struct MemPhyInfo {
 #ifndef __linux
@@ -5543,6 +5567,14 @@ DLLEXPORT DV_ONLINE drvError_t halResMap(
  * @return   0 for success, others for fail
  */
 DLLEXPORT DV_ONLINE drvError_t halResUnmap(unsigned int devId, struct res_map_info *res_info);
+
+/**
+ * @ingroup driver
+ * @brief  get max res map type supported by driver.
+ * @attention null
+ * @return   max res map type value
+ */
+DLLEXPORT DV_ONLINE unsigned int halGetMaxResMapType(void);
 
 /**
  * @ingroup driver

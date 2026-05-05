@@ -128,6 +128,11 @@ TEST_F(UTEST_ACL_Modelri, TestaclmdlRIDebugJsonPrint)
         .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
     ret = aclmdlRIDebugJsonPrint(modelRI, "graph_dump.json", 0);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtModelDebugJsonPrint(_,_,_))
+        .WillOnce(Return(ACL_ERROR_RT_FEATURE_NOT_SUPPORT));
+    ret = aclmdlRIDebugJsonPrint(modelRI, "graph_dump.json", 0);
+    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 }
 
 TEST_F(UTEST_ACL_Modelri, TestaclmdlRICaptureThreadExchangeMode)
@@ -336,6 +341,20 @@ TEST_F(UTEST_ACL_Modelri, TestaclmdlRITaskSetParams)
         .WillOnce(Return(ACL_ERROR_RT_FEATURE_NOT_SUPPORT));
     ret = aclmdlRITaskSetParams(task, &params);
     EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+}
+
+TEST_F(UTEST_ACL_Modelri, TestaclmdlRIKernelTaskGetAttribute)
+{
+    aclmdlRITask task = (aclmdlRITask)0x01;
+    aclrtLaunchKernelAttrId attrId = ACL_RT_LAUNCH_KERNEL_ATTR_SCHEM_MODE;
+    aclrtLaunchKernelAttrValue attrValue;
+    auto ret = aclmdlRIKernelTaskGetAttribute(task, attrId, &attrValue);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtModelKernelTaskGetAttribute(_,_,_))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    ret = aclmdlRIKernelTaskGetAttribute(task, attrId, &attrValue);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
 }
 
 TEST_F(UTEST_ACL_Modelri, TestaclmdlRITaskDisable)

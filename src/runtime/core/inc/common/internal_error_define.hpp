@@ -98,6 +98,8 @@ constexpr int32_t RT_ERROR_DRV_NO_RESOURCES         = 0x07020023;
 constexpr int32_t RT_ERROR_DRV_COPY_USER_FAIL       = 0x07020024;
 constexpr int32_t RT_ERROR_DRV_MEMORY_OPT_FAIL      = 0x07020025;
 constexpr int32_t RT_ERROR_DRV_NOT_SUPPORT_UPDATE_OP = 0x07020026;
+constexpr int32_t RT_ERROR_DRV_TIMEOUT              = 0x07020027;
+
 constexpr int32_t RT_ERROR_DEVICE_MEM_ERROR         = 0x07010026;
 constexpr int32_t RT_ERROR_SDMA_POISON_ERROR        = 0x07010027;
 constexpr int32_t RT_ERROR_MEM_RAS_ERROR            = 0x07010028;
@@ -112,6 +114,7 @@ constexpr int32_t RT_ERROR_REMOTE_MEM_ERROR         = 0x07010030;
 constexpr int32_t RT_ERROR_CCU_HCCL_MEM_ERROR       = 0x07010031;
 constexpr int32_t RT_ERROR_CCU_HCCL_REMOTE_ERROR    = 0x07010032;
 constexpr int32_t RT_ERROR_DEVICE_LINK_ERROR = 0x07010033;
+constexpr int32_t RT_ERROR_L3_PORT_ERROR = 0x07010034;
 
 constexpr int32_t RT_ERROR_STREAM_BASE              = 0x07030000;
 constexpr int32_t RT_ERROR_STREAM_NULL              = 0x07030001;
@@ -152,6 +155,7 @@ constexpr int32_t RT_ERROR_STREAM_TASKGRP_INTR      = 0x07030023;
 constexpr int32_t RT_ERROR_STREAM_TASKGRP_UPDATE    = 0x07030024;
 constexpr int32_t RT_ERROR_STREAM_CAPTURE_UNMATCHED = 0x07030025;
 constexpr int32_t RT_ERROR_STREAM_CAPTURE_WRONG_THREAD = 0x07030026;
+constexpr int32_t RT_ERROR_STREAM_CAPTURE_MODE_BLOCK_ASYNC = 0x07030027;
 
 constexpr int32_t RT_ERROR_MODEL_BASE               = 0x07040000;
 constexpr int32_t RT_ERROR_MODEL_NULL               = 0x07040001;
@@ -503,6 +507,7 @@ enum class DeviceFaultType : uint8_t {
     AICORE_HW_L_ERROR,
     AICORE_UNKNOWN_ERROR,
     LINK_ERROR,
+    L3_PORT_ERROR,
     NO_ERROR
 };
 

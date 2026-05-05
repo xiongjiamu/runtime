@@ -123,7 +123,6 @@ struct AicTaskInfo {
     uint16_t groupDim;
     uint16_t groupBlockDim;
     uint8_t kernelTaskMode;
-    uint8_t machine;
     uint8_t qos;
     uint8_t partId;
     uint8_t schemMode;
@@ -155,7 +154,7 @@ struct AicpuTaskInfo {
 };
 
 struct rtAicAivFusionInfo_t {
-    uint32_t mach;
+    rtKernelAttrType kernelAttrType;
     uint16_t dimNum;
     uint8_t mixType;
     uint8_t resv;
@@ -231,6 +230,11 @@ struct UbDma {
     uint8_t *wqePtr;
     bool isUbAsyncMode;
     int32_t wqeLen;
+    uint32_t pi;
+    union {
+        uint64_t fixedSize;
+        uint64_t fixedCnt;
+    };   
 };
 
 struct MemcpyAsyncTaskInfo {
@@ -248,6 +252,7 @@ struct MemcpyAsyncTaskInfo {
     uint32_t copyType;
     uint32_t copyKind;
     uint8_t copyDataType;
+    uint8_t copyMethod;
     uint8_t qos;
     uint8_t partId;
     uint8_t sqeOffset;
@@ -302,7 +307,7 @@ struct RtLogicCqReportMsg {
 
 /**
  * @ingroup engine or starsEngine
- * @brief the type defination of logic cq for all chipType(total 32 bytes).
+ * @brief the type definition of logic cq for all chipType(total 32 bytes).
  */
 struct rtLogicCqReport_t {
     volatile uint16_t streamId;
@@ -416,6 +421,12 @@ struct CommonCmdTaskInfo {
 };
 
 // =============================
+enum rtAsyncCpyMethod : uint8_t {
+    RT_ASYNC_CPY        = 0, // rtMemcpyAsync
+    RT_ASYNC_CPY_2D     = 1, // rtMemcpy2dAsync
+    RT_ASYNC_CPY_BATCH  = 2  // rtMemcpyBatchAsync
+};
+
 enum rtDavidUbDmaSqeMode : uint16_t {
     RT_DAVID_SQE_DIRECTWQE_MODE        = 0, // direct wqe
     RT_DAVID_SQE_DOORBELL_MODE         = 1, // doorbell

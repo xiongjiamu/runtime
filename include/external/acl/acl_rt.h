@@ -88,6 +88,10 @@ extern "C" {
 // for uvm memory
 #define ACL_RT_MEM_ATTACH_GLOBAL 0x01U
 
+// for mem link
+#define ACL_RT_MEM_LINK_IDX_0 0U     // SIO
+#define ACL_RT_MEM_LINK_IDX_1 1U     // HCCS
+
 typedef enum aclrtRunMode {
     ACL_DEVICE,
     ACL_HOST,
@@ -414,6 +418,7 @@ typedef enum {
     ACL_RT_ERROR_L2 = 2,
     ACL_RT_ERROR_AICORE = 3,
     ACL_RT_ERROR_LINK = 4,
+    ACL_RT_ERROR_L3_PORT = 5,
     ACL_RT_ERROR_OTHERS = 0xFFFF,
 } aclrtErrorType;
 
@@ -639,6 +644,8 @@ typedef enum {
     ACL_DEV_ATTR_MAINBOARD_ID = 407U,           // mainborad id
 
     ACL_DEV_ATTR_IS_VIRTUAL = 501U,             // whether it is in compute power splitting mode
+
+    ACL_DEV_ATTR_NPU_ARCH = 601U,               // npu arch
 } aclrtDevAttr;
 
 typedef enum {
@@ -1313,7 +1320,7 @@ ACL_FUNC_VISIBILITY aclError aclrtDestroyContext(aclrtContext context);
  * set the thread's Context, the last one prevails.
  *
  * @par Restriction
- * @li If the cevice corresponding to the context set for the thread
+ * @li If the device corresponding to the context set for the thread
  * has been reset, you cannot set the context as the context of the thread,
  * otherwise a business exception will result.
  * @li It is recommended to use the context created in a thread.
@@ -1939,7 +1946,7 @@ ACL_FUNC_VISIBILITY aclError aclrtHostRegisterV2(void *ptr, uint64_t size, uint3
 
 /**
  * @ingroup AscendCL
- * @brief return device pointer of mapped host memory registered by aclrtHostRegisterV2
+ * @brief return device pointer of mapped host memory registered by aclrtHostRegister or aclrtHostRegisterV2
  *
  * @param pHost [IN]      requested host pointer mapping
  * @param pDevice [OUT]   return device pointer for mapped memory
@@ -3030,7 +3037,7 @@ ACL_FUNC_VISIBILITY aclError aclrtBinaryGetFunction(const aclrtBinHandle binHand
  * @ingroup AscendCL
  * @brief Kernel Launch to device
  * @param [in] funcHandle  function handle
- * @param [in] numBlocks  block dimentions
+ * @param [in] numBlocks  block dimensions
  * @param [in] argsData  args data
  * @param [in] argsSize  args size
  * @param [in] stream   stream handle
@@ -3452,6 +3459,19 @@ ACL_FUNC_VISIBILITY aclError aclmdlRITaskSetParams(aclmdlRITask task, aclmdlRITa
 
 /**
  * @ingroup AscendCL
+ * @brief Get kernel task launch config info
+ * @details Get the launch config info for the specified kernel task
+ * @note  This API only supports AclGraph 
+ * @param task [in] task handle
+ * @param attrId [in] the id for config info
+ * @param attrValue [out] Output config value corresponding to the attrId
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRIKernelTaskGetAttribute(aclmdlRITask task, aclrtLaunchKernelAttrId attrId, aclrtLaunchKernelAttrValue *attrValue);
+
+/**
+ * @ingroup AscendCL
  * @brief update model
  * @param modelRI [in] model runtime instance
  * @retval ACL_SUCCESS The function is successfully executed.
@@ -3619,8 +3639,8 @@ ACL_FUNC_VISIBILITY aclError aclrtGetEventId(aclrtEvent event, uint32_t *eventId
 
 /**
  * @ingroup AscendCL
- * @brief get avaliable event count
- * @param [out] eventCount  avaliable event count
+ * @brief get available event count
+ * @param [out] eventCount  available event count
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
@@ -3865,7 +3885,7 @@ ACL_FUNC_VISIBILITY aclError aclrtCreateLabelList(aclrtLabel *labels, size_t num
 
 /**
  * @ingroup AscendCL
- * @brief destory label list
+ * @brief destroy label list
  * @param labelList [in]  label list to destroy
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
@@ -4769,7 +4789,7 @@ ACL_FUNC_VISIBILITY aclError aclrtProfTrace(void *userdata, int32_t length, aclr
  * @ingroup AscendCL
  * @brief Kernel Launch to device
  * @param [in] funcHandle  function handle
- * @param [in] numBlocks  block dimentions
+ * @param [in] numBlocks  block dimensions
  * @param [in] argsData  args data
  * @param [in] argsSize  args size
  * @param [in] cfg  configuration information
@@ -4786,7 +4806,7 @@ ACL_FUNC_VISIBILITY aclError aclrtLaunchKernelV2(aclrtFuncHandle funcHandle, uin
  * @ingroup AscendCL
  * @brief Launch kernel with host args
  * @param [in] funcHandle  function handle
- * @param [in] numBlocks  block dimentions
+ * @param [in] numBlocks  block dimensions
  * @param [in] stream  stream handle
  * @param [in] cfg  configuration information
  * @param [in] hostArgs  host args data
@@ -4801,6 +4821,21 @@ ACL_FUNC_VISIBILITY aclError aclrtLaunchKernelWithHostArgs(aclrtFuncHandle funcH
                                                            void *hostArgs, size_t argsSize,
                                                            aclrtPlaceHolderInfo *placeHolderArray,
                                                            size_t placeHolderNum);
+
+/**
+ * @ingroup AscendCL
+ * @brief launch kernel with args array
+ * @param [in] func  kernel handle
+ * @param [in] numBlocks  block count
+ * @param [in] stream  stream handle
+ * @param [in] cfg  configuration information
+ * @param [in] args  args array pointer, each element points to a parameter data
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtLaunchKernelWithArgsArray(void *func, uint32_t numBlocks,
+                                                             aclrtStream stream, aclrtLaunchKernelCfg *cfg,
+                                                             void **args);
 
 /**
  * @ingroup AscendCL
@@ -5246,6 +5281,32 @@ ACL_FUNC_VISIBILITY aclError aclrtFunctionGetBinary(const aclrtFuncHandle funcHa
 
 /**
  * @ingroup AscendCL
+ * @brief get parameter count from function handle.
+ *
+ * @param [in] funcHandle   function handle
+ * @param [out] paramCount  parameter count
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtFunctionGetParamCount(const void * func, size_t *paramCount);
+
+/**
+ * @ingroup AscendCL
+ * @brief get parameter info from function handle by index.
+ *
+ * @param [in] funcHandle   function handle
+ * @param [in] paramIndex   parameter index
+ * @param [out] paramOffset parameter offset
+ * @param [out] paramSize   parameter size
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtFunctionGetParamInfo(const void * func, size_t paramIndex,
+                                                        size_t *paramOffset, size_t *paramSize);
+/**
+ * @ingroup AscendCL
  * @brief get an interprocess handle for a previously allocated event.
  *
  * @param [in]  event  event allocated with ACL_EVENT_IPC flags
@@ -5370,6 +5431,20 @@ ACL_FUNC_VISIBILITY aclError aclrtMemManagedPrefetchBatchAsync(const void** ptrs
     aclrtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
     aclrtStream stream);
 
+/** 
+ * @ingroup AscendCL
+ * @brief virPtrDst can be mapped to the physical address of virPtrSrc through different channels.
+ * @param [in] virPtrDst        virtual address
+ * @param [in] size             Memory size
+ * @param [in] virPtrSrc        Mapped virtual address
+ * @param [in] linkIdx          Link channel
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval ACL_ERROR_INVALID_PARAM for error input.
+ * @retval ACL_ERROR_RT_FEATURE_NOT_SUPPORT for not support feature.
+ * @retval OtherValues for other failure situation.
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemMapSelectedLink(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx);
 #ifdef __cplusplus
 }
 #endif

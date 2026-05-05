@@ -274,6 +274,7 @@ public:
     rtError_t MemManagedPrefetchBatchAsync(const void **ptrs, size_t* sizes, size_t count,
         rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
         Stream* const stream) override;
+    rtError_t MemMapSelectedLink(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx) override;
 
     // device API
     rtError_t GetDeviceStatus(const int32_t devId, rtDevStatus_t * const status) override;
@@ -405,7 +406,8 @@ public:
     rtError_t GetDeviceSatModeForStream(Stream * const stm, rtFloatOverflowMode_t * const floatOverflowMode) override;
     rtError_t SetStreamOverflowSwitch(Stream * const stm, const uint32_t flags) override;
     rtError_t GetStreamOverflowSwitch(Stream * const stm, uint32_t * const flags) override;
-
+    rtError_t SetStreamPriorityValue(Stream * const stm, const uint32_t streamPriority) override;
+    rtError_t GetStreamPriorityValue(Stream * const stm, uint32_t * const streamPriority) override;
     // model
     rtError_t ModelCreate(Model ** const mdl, const uint32_t flag) override;
     rtError_t ModelSetExtId(Model * const mdl, const uint32_t extId) override;
@@ -734,10 +736,13 @@ private:
     rtError_t CacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize) override;
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
     rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) override;
+    rtError_t FunctionGetParamCount(const void * func, size_t *paramCount) override;
+    rtError_t FunctionGetParamInfo(const void * func, size_t paramIndex,
+                                   size_t *paramOffset, size_t *paramSize) override;
 
-    // task
     rtError_t TaskGetParams(rtTask_t task, rtTaskParams* const params) override;
     rtError_t TaskSetParams(rtTask_t task, rtTaskParams* const params) override;
+    rtError_t KernelTaskGetAttribute(rtTask_t task, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t *attrValue) override;
 };
 }
 }

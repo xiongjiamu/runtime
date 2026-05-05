@@ -59,6 +59,7 @@ extern "C" {
 #define  ACL_ERROR_RT_STREAM_CAPTURE_WRONG_THREAD 107038 // the thread of end capture and begin capture is not same
 #define  ACL_ERROR_RT_INSUFFICIENT_INPUT_ARRAY   107039 // input array capacity insufficient
 #define  ACL_ERROR_RT_MODEL_UPDATE_FAILED        107040 // the model update failed
+#define  ACL_ERROR_RT_CAPTURE_MODE_BLOCK_ASYNC   107041 // async oper convert to sync oper, stream is captured, not support current oper
 
 #define  ACL_ERROR_RT_FEATURE_NOT_SUPPORT        207000 // feature not support
 #define  ACL_ERROR_RT_MEMORY_ALLOCATION          207001 // memory allocation error, only used by out of memory
@@ -80,6 +81,7 @@ extern "C" {
 #define  ACL_ERROR_RT_OVER_FLOW                  207017 // common over flow
 #define  ACL_ERROR_RT_DEVICE_OOM                 207018 // device oom
 #define  ACL_ERROR_RT_FEATURE_NOT_SUPPORT_UPDATE_OP 207019 // not support to update this op 
+#define  ACL_ERROR_RT_TIMEOUT                    207020 // driver timeout
 
 #define  ACL_ERROR_RT_INTERNAL_ERROR             507000 // runtime internal error
 #define  ACL_ERROR_RT_TS_ERROR                   507001 // ts internel error
@@ -154,6 +156,7 @@ extern "C" {
 #define  ACL_ERROR_HOST_MEMORY_NOT_REGISTERED      507911 // host memory has not been registered
 #define  ACL_ERROR_SNAPSHOT_CALLBACK_FAILED          507912 // snapshot callback function execution failed
 #define  ACL_ERROR_SNAPSHOT_REGISTER_CALLBACK_FAILED 507913 // register snapshot callback function failed
+#define  ACL_ERROR_RT_L3_PORT_ERROR              507914 // ub mem error
 
 #ifdef __cplusplus
 }

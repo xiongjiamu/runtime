@@ -378,6 +378,7 @@ public:
     virtual rtError_t MemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
         rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
         Stream* const stream) = 0;
+    virtual rtError_t MemMapSelectedLink(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx) = 0;
 
     // device API
     virtual rtError_t GetDeviceStatus(const int32_t devId, rtDevStatus_t * const status) = 0;
@@ -544,6 +545,8 @@ public:
         rtFloatOverflowMode_t * const floatOverflowMode) = 0;
     virtual rtError_t SetStreamOverflowSwitch(Stream * const stm, const uint32_t flags) = 0;
     virtual rtError_t GetStreamOverflowSwitch(Stream * const stm, uint32_t * const flags) = 0;
+    virtual rtError_t SetStreamPriorityValue(Stream * const stm, const uint32_t streamPriority) = 0;
+    virtual rtError_t GetStreamPriorityValue(Stream * const stm, uint32_t * const streamPriority) = 0;
     virtual rtError_t SetExceptCallback(const rtErrorCallback callback) = 0;
     virtual rtError_t SetTaskAbortCallBack(const char_t *regName, void *callback, void *args,
         TaskAbortCallbackType type) = 0;
@@ -825,6 +828,9 @@ public:
 
     virtual rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) = 0;
     virtual rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) = 0;
+    virtual rtError_t FunctionGetParamCount(const void * func, size_t *paramCount) = 0;
+    virtual rtError_t FunctionGetParamInfo(const void * func, size_t paramIndex,
+                                            size_t *paramOffset, size_t *paramSize) = 0;
     
     virtual rtError_t BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData) = 0;
 
@@ -833,6 +839,7 @@ public:
     // task
     virtual rtError_t TaskGetParams(rtTask_t task, rtTaskParams* const params) = 0;
     virtual rtError_t TaskSetParams(rtTask_t task, rtTaskParams* const params) = 0;
+    virtual rtError_t KernelTaskGetAttribute(rtTask_t task, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t *attrValue) = 0;
 
     virtual rtError_t SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func) = 0;
 };

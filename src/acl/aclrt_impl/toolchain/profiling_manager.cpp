@@ -221,6 +221,7 @@ namespace acl {
         {AclProfType::AclrtProfTrace,                           "aclrtProfTrace"},
         {AclProfType::AclrtLaunchKernelV2,                      "aclrtLaunchKernelV2"},
         {AclProfType::AclrtLaunchKernelWithHostArgs,            "aclrtLaunchKernelWithHostArgs"},
+        {AclProfType::AclrtLaunchKernelWithArgsArray,            "aclrtLaunchKernelWithArgsArray"},
         {AclProfType::AclrtCtxGetFloatOverflowAddr,             "aclrtCtxGetFloatOverflowAddr"},
         {AclProfType::AclrtGetFloatOverflowStatus,              "aclrtGetFloatOverflowStatus"},
         {AclProfType::AclrtResetFloatOverflowStatus,            "aclrtResetFloatOverflowStatus"},
@@ -267,6 +268,8 @@ namespace acl {
         {AclProfType::AclrtCacheLastTaskOpInfo,                 "aclrtCacheLastTaskOpInfo"},
         {AclProfType::AclrtCacheLastTaskExtendInfo,             "aclrtCacheLastTaskExtendInfo"},
         {AclProfType::AclrtGetFunctionAttribute,                "aclrtGetFunctionAttribute"},
+        {AclProfType::AclrtFunctionGetParamCount,               "aclrtFunctionGetParamCount"},
+        {AclProfType::AclrtFunctionGetParamInfo,                "aclrtFunctionGetParamInfo"},
         {AclProfType::AclrtIpcGetEventHandle,                   "aclrtIpcGetEventHandle"},
         {AclProfType::AclrtIpcOpenEventHandle,                  "aclrtIpcOpenEventHandle"},
         {AclProfType::AclrtMemRetainAllocationHandle,           "aclrtMemRetainAllocationHandle"},
@@ -292,6 +295,7 @@ namespace acl {
         {AclProfType::AclmdlRIDestroyUnregisterCallback,        "aclmdlRIDestroyUnregisterCallback"},
         {AclProfType::AclmdlRITaskGetParams,                    "aclmdlRITaskGetParams"},
         {AclProfType::AclmdlRITaskSetParams,                    "aclmdlRITaskSetParams"},
+        {AclProfType::aclmdlRIKernelTaskGetAttribute,           "aclmdlRIKernelTaskGetAttribute"},
         {AclProfType::AclmdlRIUpdate,                           "aclmdlRIUpdate"},
         {AclProfType::AclmdlRITaskDisable,                      "aclmdlRITaskDisable"},
         {AclProfType::AclrtMemManagedAdvise,                    "aclrtMemManagedAdvise"},
@@ -301,6 +305,7 @@ namespace acl {
         {AclProfType::AclrtMemManagedPrefetchBatchAsync,        "aclrtMemManagedPrefetchBatchAsync"},
         {AclProfType::AclrtDeviceGetHostAtomicCapabilities,     "aclrtDeviceGetHostAtomicCapabilities"},
         {AclProfType::AclrtDeviceGetP2PAtomicCapabilities,      "aclrtDeviceGetP2PAtomicCapabilities"},
+        {AclProfType::AclrtMemMapSelectedLink,                  "aclrtMemMapSelectedLink"},
 };
 
 aclError RegisterType(const uint32_t index) {

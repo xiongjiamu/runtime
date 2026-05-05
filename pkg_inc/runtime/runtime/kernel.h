@@ -821,7 +821,7 @@ RTS_API rtError_t rtAicpuKernelLaunchExWithArgs(const uint32_t kernelType, const
 
 /**
  * @ingroup rt_kernel
- * @brief L1 fusion dump addr transfered to device
+ * @brief L1 fusion dump addr transferred to device
  * @param [in] mdl    handle info
  * @param [in] addr     ddr address of L1 Fusion Dump
  * @param [in] dumpSize memory size
@@ -949,7 +949,7 @@ RTS_API rtError_t rtLaunch(const void *stubFunc);
 
 /**
  * @ingroup rt_kernel
- * @brief implicitly transfered data to device.
+ * @brief implicitly transferred data to device.
  *        lifecycle end after next kernel task finish
  * @param [in] ptr   host memory
  * @param [in] size   host memory size
@@ -1434,14 +1434,11 @@ RTS_API rtError_t rtCacheLastTaskOpInfo(const void * const infoPtr, const size_t
  */
 RTS_API rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue);
 
-/**
- * @ingroup rt_kernel
- * @brief set exception information callback handle to binHandle
- * @param [in] binHandle binary bin handle
- * @param [in] callback exception callback of binary bin handle
- * @param [in] userData exception userData of binary bin handle
- * @return RT_ERROR_NONE for ok
- */
+RTS_API rtError_t rtFunctionGetParamCount(const void * func, size_t *paramCount);
+
+RTS_API rtError_t rtFunctionGetParamInfo(const void * func, size_t paramIndex,
+                                         size_t *paramOffset, size_t *paramSize);
+
 RTS_API rtError_t rtBinarySetExceptionCallback(rtBinHandle binHandle, rtOpExceptionCallback callback, void *userData);
 
 /**

@@ -1755,6 +1755,16 @@ rtError_t ApiDecorator::GetStreamOverflowSwitch(Stream * const stm, uint32_t * c
     return impl_->GetStreamOverflowSwitch(stm, flags);
 }
 
+rtError_t ApiDecorator::SetStreamPriorityValue(Stream * const stm, const uint32_t streamPriority)
+{
+    return impl_->SetStreamPriorityValue(stm, streamPriority);
+}
+
+rtError_t ApiDecorator::GetStreamPriorityValue(Stream * const stm, uint32_t * const streamPriority)
+{
+    return impl_->GetStreamPriorityValue(stm, streamPriority);
+}
+
 rtError_t ApiDecorator::DvppGroupCreate(DvppGrp **grp, const uint32_t flags)
 {
     return impl_->DvppGroupCreate(grp, flags);
@@ -2493,9 +2503,25 @@ rtError_t ApiDecorator::FunctionGetBinary(const Kernel *const funcHandle, Progra
     return impl_->FunctionGetBinary(funcHandle, binHandle);
 }
 
+rtError_t ApiDecorator::FunctionGetParamCount(const void * func, size_t *paramCount)
+{
+    return impl_->FunctionGetParamCount(func, paramCount);
+}
+
+rtError_t ApiDecorator::FunctionGetParamInfo(const void * func, size_t paramIndex,
+                                             size_t *paramOffset, size_t *paramSize)
+{
+    return impl_->FunctionGetParamInfo(func, paramIndex, paramOffset, paramSize);
+}
+
 rtError_t ApiDecorator::MemGetAddressRange(void *ptr, void **pbase, size_t *psize)
 {
     return impl_->MemGetAddressRange(ptr, pbase, psize);
+}
+
+rtError_t ApiDecorator::MemMapSelectedLink(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx)
+{
+    return impl_->MemMapSelectedLink(virPtrDst, size, virPtrSrc, linkIdx);
 }
 
 rtError_t ApiDecorator::BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData)
@@ -2516,6 +2542,11 @@ rtError_t ApiDecorator::TaskGetParams(rtTask_t task, rtTaskParams* const params)
 rtError_t ApiDecorator::TaskSetParams(rtTask_t task, rtTaskParams* const params)
 {
     return impl_->TaskSetParams(task, params);
+}
+
+rtError_t ApiDecorator::KernelTaskGetAttribute(rtTask_t task, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t *attrValue)
+{
+    return impl_->KernelTaskGetAttribute(task, attrId, attrValue);
 }
 
 rtError_t ApiDecorator::SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func)

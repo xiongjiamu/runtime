@@ -3463,70 +3463,6 @@ TEST_F(MSPROF_ACL_CORE_UTEST, ProfNotifySetDeviceForDynProf)
     EXPECT_EQ(MSPROF_ERROR_NONE, Analysis::Dvvp::ProfilerCommon::ProfNotifySetDeviceForDynProf(0, 0, 0));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, SetHelperDirToTransport)
-{
-    GlobalMockObject::verify();
-    MOCKER(&Utils::GetPid)
-        .stubs()
-        .will(returnValue(15151));
-    EXPECT_EQ(PROFILING_FAILED, Msprofiler::Api::SetHelperDirToTransport(""));
-
-    MOCKER_CPP(&Utils::CreateDir)
-        .stubs()
-        .will(returnValue(PROFILING_FAILED))
-        .then(returnValue(PROFILING_SUCCESS));
-    EXPECT_EQ(PROFILING_FAILED, Msprofiler::Api::SetHelperDirToTransport("0.15151"));
-    EXPECT_EQ(PROFILING_SUCCESS, Msprofiler::Api::SetHelperDirToTransport("0.15151"));
-}
-
-TEST_F(MSPROF_ACL_CORE_UTEST, SendHelperDataWithValidUploader)
-{
-    GlobalMockObject::verify();
-    SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> fileChunkReq(new analysis::dvvp::ProfileFileChunk());
-
-    fileChunkReq->isLastChunk = false;
-    fileChunkReq->chunkModule = 0;
-    fileChunkReq->chunk= "It is a test";
-    fileChunkReq->chunkSize = fileChunkReq->chunk.size() + 1;
-    fileChunkReq->offset = 0;
-    fileChunkReq->fileName =  "test.file";
-    fileChunkReq->extraInfo = "no extraInfo";
-    fileChunkReq->id = "123456789";
-
-    HDC_SESSION session = (HDC_SESSION)0x12345678;
-    auto transport = std::shared_ptr<analysis::dvvp::transport::HDCTransport>(new analysis::dvvp::transport::HDCTransport(session));
-    auto uploader = std::make_shared<analysis::dvvp::transport::Uploader>(transport);
-    MOCKER_CPP(&analysis::dvvp::transport::UploaderMgr::GetUploader)
-        .stubs()
-        .with(any(), outBound(uploader));
-
-    MOCKER_CPP(&analysis::dvvp::transport::UploaderMgr::UploadData,
-        int(analysis::dvvp::transport::UploaderMgr::*)(const std::string&, SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk>))
-        .stubs()
-        .will(returnValue(PROFILING_FAILED))
-        .then(returnValue(PROFILING_SUCCESS));
-
-    EXPECT_EQ(PROFILING_FAILED, Msprofiler::Api::SendHelperData(fileChunkReq));
-    EXPECT_EQ(PROFILING_SUCCESS, Msprofiler::Api::SendHelperData(fileChunkReq));
-}
-
-TEST_F(MSPROF_ACL_CORE_UTEST, SendHelperDataWithInvalidUploader)
-{
-    GlobalMockObject::verify();
-    SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> fileChunkReq(new analysis::dvvp::ProfileFileChunk());
-
-    fileChunkReq->isLastChunk = false;
-    fileChunkReq->chunkModule = 0;
-    fileChunkReq->chunk= "It is a test";
-    fileChunkReq->chunkSize = fileChunkReq->chunk.size() + 1;
-    fileChunkReq->offset = 0;
-    fileChunkReq->fileName =  "test.file";
-    fileChunkReq->extraInfo = "no extraInfo";
-    fileChunkReq->id = "123456789";
-
-    EXPECT_EQ(PROFILING_FAILED, Msprofiler::Api::SendHelperData(fileChunkReq));
-}
-
 void GetRunningDevicesStub(Msprofiler::Api::ProfAclMgr *This, std::vector<uint32_t> &devIds)
 {
     devIds.push_back(0);
@@ -4441,23 +4377,32 @@ TEST_F(MSPROF_ACL_CORE_UTEST, GetOutputPath) {
     GlobalMockObject::verify();
 
     using namespace Msprofiler::Api;
+    Msprofiler::Api::ProfAclMgr profAclMgr;
 
-    EXPECT_EQ("", ProfAclMgr::instance()->GetOutputPath());
+    EXPECT_EQ("", profAclMgr.GetOutputPath());
 
-    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
-        new analysis::dvvp::message::ProfileParams());
+    NanoJson::Json inputCfgPb;
+    inputCfgPb["output"] = "/tmp/test_prof_output";
 
-    NanoJson::Json message;
-    message["output"] = "";
-    std::string jobInfo = "123";
-    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::MsprofResultPathAdapter)
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::GetAicoreEvents)
         .stubs()
         .will(returnValue(PROFILING_SUCCESS));
-    ProfAclMgr::instance()->MsprofGeOptionsParamConstruct("hello", message);
+    MOCKER(analysis::dvvp::common::utils::Utils::IsDirAccessible)
+        .stubs()
+        .will(returnValue(true));
+    MOCKER(analysis::dvvp::common::utils::Utils::CreateDir)
+        .stubs()
+        .will(returnValue(PROFILING_SUCCESS));
+    MOCKER(analysis::dvvp::common::utils::Utils::CanonicalizePath)
+        .stubs()
+        .will(returnValue("/tmp/test_prof_output"));
 
-    ProfAclMgr::instance()->MsprofInitGeOptionsParamAdaper(params, jobInfo, message);
-    MSPROF_LOGE("outputpath is %s", ProfAclMgr::instance()->GetOutputPath().c_str());
-    EXPECT_EQ("", ProfAclMgr::instance()->GetOutputPath());
+    EXPECT_EQ(MSPROF_ERROR_NONE, profAclMgr.MsprofAclJsonParamConstruct(inputCfgPb));
+
+    std::string outputPath = profAclMgr.GetOutputPath();
+    EXPECT_NE("", outputPath);
+    EXPECT_TRUE(outputPath.find("/tmp/test_prof_output") != std::string::npos);
+    EXPECT_TRUE(outputPath.find("PROF_") != std::string::npos);
 }
 
 TEST_F(MSPROF_ACL_CORE_UTEST, MsprofResetDeviceHandle_SetUploaderStopped)

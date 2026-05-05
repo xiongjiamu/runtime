@@ -815,7 +815,7 @@ void AddBlockInfo(unsigned char *data)
     cce::runtime::fp16_t num10[] = {23.32, 3214.2, -23.2, -93.1};
     double num11[] = {2.331};  // not support
     uint16_t num12[] = {16256, 49152, 65408, 16043, 65409, 32768, 16457, 32640};
-    int8_t num13[] = {0, 3, 138, 20, 62, 67, 97, 200};
+    int8_t num13[] = {0, 3, -118, 20, 62, 67, 97, -56};
     bool boolNums[8];
     for (uint8_t i = 0U; i < 8U; ++i) {
         boolNums[i] = (i % 2U == 0U);
@@ -1390,4 +1390,87 @@ TEST_F(PrintfTest, DumpFP16_InfAndNan)
     uint16_t data4 = 0x7FFF;
     cce::runtime::fp16_t num4[] = {data4};
     EXPECT_TRUE(std::isnan(num4[0].toFloat()));
+}
+
+TEST_F(PrintfTest, TestInitPrintf_MaxResMapTypeTooSmall)
+{
+    rtError_t error = rtSetDevice(0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    RawDevice *dev = (RawDevice *)rtInstance->GetDevice(0U, 0U);
+    dev->simdEnable_ = true;
+    error = dev->ParseSimdPrintInfo();
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    MOCKER(halGetMaxResMapType).stubs().will(returnValue(0x05));
+
+    auto props = dev->GetDevProperties();
+    const uint64_t totalCoreNum = static_cast<uint64_t>(props.aicNum + props.aivNum);
+    const size_t blockSize = 1024 * 1024;
+    std::vector<uint8_t> hostData(blockSize * totalCoreNum, 0);
+
+    error = InitPrintf(hostData.data(), blockSize, dev);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    BlockInfo *blockInfo = RtPtrToPtr<BlockInfo *>(hostData.data());
+    EXPECT_EQ(blockInfo->dbgAddr, 0U);
+
+    GlobalMockObject::verify();
+    rtDeviceReset(0);
+}
+
+TEST_F(PrintfTest, TestInitPrintf_HalResMapFailed)
+{
+    rtError_t error = rtSetDevice(0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    RawDevice *dev = (RawDevice *)rtInstance->GetDevice(0U, 0U);
+    dev->simdEnable_ = true;
+    error = dev->ParseSimdPrintInfo();
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    MOCKER(halGetMaxResMapType).stubs().will(returnValue(0x20));
+    MOCKER(halResMap).stubs().will(returnValue(DRV_ERROR_NOT_SUPPORT));
+
+    auto props = dev->GetDevProperties();
+    const uint64_t totalCoreNum = static_cast<uint64_t>(props.aicNum + props.aivNum);
+    const size_t blockSize = 1024 * 1024;
+    std::vector<uint8_t> hostData(blockSize * totalCoreNum, 0);
+
+    error = InitPrintf(hostData.data(), blockSize, dev);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    BlockInfo *blockInfo = RtPtrToPtr<BlockInfo *>(hostData.data());
+    EXPECT_EQ(blockInfo->dbgAddr, 0U);
+
+    GlobalMockObject::verify();
+    rtDeviceReset(0);
+}
+
+TEST_F(PrintfTest, TestInitPrintf_DebugAddrSuccess)
+{
+    rtError_t error = rtSetDevice(0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    RawDevice *dev = (RawDevice *)rtInstance->GetDevice(0U, 0U);
+    dev->simdEnable_ = true;
+    error = dev->ParseSimdPrintInfo();
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    auto props = dev->GetDevProperties();
+    const uint64_t totalCoreNum = static_cast<uint64_t>(props.aicNum + props.aivNum);
+    const size_t blockSize = 1024 * 1024;
+    std::vector<uint8_t> hostData(blockSize * totalCoreNum, 0);
+
+    error = InitPrintf(hostData.data(), blockSize, dev);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    BlockInfo *blockInfo = RtPtrToPtr<BlockInfo *>(hostData.data());
+    EXPECT_NE(blockInfo->dbgAddr, 0x1000U);
+    EXPECT_EQ(blockInfo->dbgAddr, 0U);
+
+    rtDeviceReset(0);
 }
