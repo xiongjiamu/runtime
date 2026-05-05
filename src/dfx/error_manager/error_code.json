@@ -613,6 +613,17 @@
       }
     },
     {
+      "errClass": "Operator Errors",
+      "errTitle": "Operator_Execution_Failed",
+      "ErrCode": "EE1021",
+      "ErrMessage": "OP[%s] execution failed on device %s. Error type: %s. Details: %s",
+      "Arglist": "op_name, device_info, error_type, error_details",
+      "suggestion": {
+        "Possible Cause": "1. The operator input data is invalid (INF/NAN, out of range, divide by zero).\n2. The operator configuration is incorrect (illegal instruction, parameter error, address misalignment).\n3. Hardware resource conflict (read/write conflict, address overflow, ECC error).\n4. Device hardware exception (bus error, timeout, memory error).",
+        "Solution": "1. Check the operator input data validity (shape, dtype, value range).\n2. Check the operator parameters and configuration.\n3. Check device status using npu-smi info command.\n4. Analyze the error type and details to locate the root cause:\n   - Data errors: Check input data and calculation logic.\n   - Configuration errors: Check operator parameters and attributes.\n   - Hardware errors: Check device health and collect plog.\n5. Contact technical support at https://www.hiascend.com/support if the issue persists."
+      }
+    },
+    {
       "errClass": "RTS Errors",
       "errTitle": "Config_Error_Invalid_Environment_Variable",
       "ErrCode": "EE2002",

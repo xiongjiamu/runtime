@@ -305,7 +305,7 @@ uint32_t GetRuntimeStreamNum();
 
 static constexpr const char_t *RT_INNER_ERROR = "EE9999";
 static constexpr const char_t *RT_INNER_WARNING = "WE9999";
-static constexpr const char_t *RT_NPU_COMMON_INNER_ERROR = "EZ9999";
+static constexpr const char_t *RT_NPU_COMMON_INNER_ERROR = "EE1021";
 static constexpr const char_t *RT_FE_INNER_ERROR = "E29999";
 static constexpr const char_t *RT_AICPU_INNER_ERROR = "E39999";
 static constexpr const char_t *RT_DRV_INNER_ERROR = "EL9999";
@@ -313,7 +313,7 @@ static constexpr const char_t *RT_HCCL_INNER_ERROR = "EI9999";
 static constexpr const char_t *RT_GE_INNER_ERROR = "EE8888";
 static constexpr const char_t *RT_PROFILE_INNER_ERROR = "EK9999";
 static constexpr const char_t *RT_STREAM_SYNC_TIMEOUT_INNER_ERROR = "EE1002";
-static constexpr const char_t *RT_TBE_INNER_ERROR = "EZ9999";
+static constexpr const char_t *RT_TBE_INNER_ERROR = "EE1021";
 static constexpr const char_t *RT_SYSTEM_INNER_ERROR = "EE9999";
 static constexpr const char_t *RT_INVALID_ARGUMENT_ERROR = "EE1001";
 static constexpr const char_t *RT_AICPU_TIMEOUT_ERROR = "E30008";
