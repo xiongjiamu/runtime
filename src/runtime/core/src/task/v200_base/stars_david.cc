@@ -133,8 +133,10 @@ static void ConstructDavidDvppSqe(TaskInfo * const taskInfo, rtDavidSqe_t * cons
     const errno_t error = memcpy_s(dvppSqe, sizeof(RtDavidStarsDvppSqe), &(dvppTask.sqe), sizeof(dvppTask.sqe));
     if (error != EOK) {
         dvppSqe->header.type = RT_DAVID_SQE_TYPE_INVALID;
-        RT_LOG(RT_LOG_ERROR, "copy to starsSqe failed, ret=%d, src size=%zu, dst size=%zu",
-            error, sizeof(rtDavidStarsCommonSqe_t), sizeof(dvppTask.sqe));
+        RT_LOG_INNER_MSG(RT_LOG_ERROR,
+            "Failed to call memcpy_s to copy dvppTask.sqe, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
+            &(dvppTask.sqe), dvppSqe, static_cast<uint32_t>(sizeof(RtDavidStarsDvppSqe)),
+            static_cast<uint32_t>(sizeof(dvppTask.sqe)), static_cast<uint32_t>(error));
         return;
     }
     dvppSqe->header.lock = 0U;
@@ -158,7 +160,7 @@ static void ConstructDavidDvppSqe(TaskInfo * const taskInfo, rtDavidSqe_t * cons
     void *cmdList = RtValueToPtr<void *>(((cmdListAddrHigh << UINT32_BIT_NUM) & 0xFFFFFFFF00000000ULL) |
         (cmdListAddrLow & 0x00000000FFFFFFFFULL));
     if (cmdList == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "cmdList addr is null.");
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to get cmdList address, it is null.");
         return;
     }
     davinciMultiTaskInfo->cmdListVec->push_back(cmdList);
@@ -183,7 +185,7 @@ static void CommonConstructDavidAICpuSqe(TaskInfo* const taskInfo, rtDavidSqe_t 
     rtError_t error = static_cast<DavidStream *>(stm)->LoadArgsInfo(&(params->argsInfo), false, &result);
     if (error != RT_ERROR_NONE) {
         sqe->header.type = RT_DAVID_SQE_TYPE_INVALID;
-        RT_LOG(RT_LOG_ERROR, "Failed to load cpu Kernel args, retCode=%#x", static_cast<uint32_t>(error));
+        RT_LOG(RT_LOG_ERROR, "Failed to load CPU Kernel args, retCode=%#x", static_cast<uint32_t>(error));
         return;
     }
     davinciMultiTaskInfo->argHandleVec->push_back(result.handle);
@@ -284,7 +286,7 @@ static void ConstructDavidAICpuSqeForDavinciMultipleTask(TaskInfo * const taskIn
                                                 KernelInfoType::SO_NAME, &soNameAddr);
         if (error != RT_ERROR_NONE) {
             sqe->header.type = RT_DAVID_SQE_TYPE_INVALID;
-            RT_LOG(RT_LOG_ERROR, "Failed to get so address by name, retCode=%#x", static_cast<uint32_t>(error));
+            RT_LOG(RT_LOG_ERROR, "Failed to get SO address by name, retCode=%#x", static_cast<uint32_t>(error));
             return;
         }
     }
@@ -394,8 +396,11 @@ static void ConstructDavidSqeForStarsCommonTask(TaskInfo * const taskInfo, rtDav
         &starsCommTask->commonStarsSqe.commonDavidSqe, sizeof(starsCommTask->commonStarsSqe.commonDavidSqe));
     if (error != EOK) {
         davidSqe->commonSqe.sqeHeader.type = RT_STARS_SQE_TYPE_INVALID;
-        RT_LOG(RT_LOG_ERROR, "copy to starsSqe failed,ret=%d,src size=%zu,dst size=%zu",
-            error, sizeof(starsCommTask->commonStarsSqe.commonDavidSqe), sizeof(rtDavidSqe_t));
+        RT_LOG_INNER_MSG(RT_LOG_ERROR,
+            "Failed to call memcpy_s to copy commonStarsSqe.commonDavidSqe, src=%p, dest=%p, dest_max=%lu, "
+            "count=%lu, retCode=%#x.",
+            &starsCommTask->commonStarsSqe.commonDavidSqe, davidSqe, static_cast<unsigned long>(sizeof(rtDavidSqe_t)),
+            static_cast<unsigned long>(sizeof(starsCommTask->commonStarsSqe.commonDavidSqe)), static_cast<uint32_t>(error));
     }
     ConstructDavidSqeForWordOne(taskInfo, davidSqe);
     PrintDavidSqe(davidSqe, "StarsCommonTask");
@@ -649,125 +654,6 @@ static void ConstructDavidSqeForTimeoutSetTask(TaskInfo *taskInfo, rtDavidSqe_t 
     RT_LOG(RT_LOG_INFO, "TaskTimeoutSetTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, "
         "topicType=%u, cmdType=%u.", stm->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn,
         static_cast<uint32_t>(sqe->topicType), sqe->usrData.cmdType);
-}
-
-static void ConstructDavidCommonSqeForDavinciTask(TaskInfo *taskInfo, rtDavidSqe_t * const command,
-    uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    RtDavidStarsAicAivKernelSqe *sqe = &(command->aicAivSqe);
-    Stream * const stm = taskInfo->stream;
-    AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
-    ConstructDavidSqeForHeadCommon(taskInfo, command);
-    ConstructCommonAicAivSqePart(&(aicTaskInfo->comm), sqe, taskInfo, stm);
-    return;
-}
-
-static void ConstructDavidAICoreSqeForDavinciTask(TaskInfo *taskInfo, rtDavidSqe_t * const command,
-    uint64_t sqBaseAddr)
-{
-    ConstructDavidCommonSqeForDavinciTask(taskInfo, command, sqBaseAddr);
-    RtDavidStarsAicAivKernelSqe *sqe = &(command->aicAivSqe);
-    AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
-    const uint64_t addr = RtPtrToValue(aicTaskInfo->comm.args);
-    Stream * const stm = taskInfo->stream;
-    ConstructAicSqePart(aicTaskInfo, sqe, addr, stm);
-    UpdateDavidAICoreSqeForDavinciTask(sqe);
-    PrintDavidSqe(command, "AICore Task");
-    return;
-}
-
-static void ConstructDavidAivSqeForDavinciTask(TaskInfo *taskInfo, rtDavidSqe_t * const command, uint64_t sqBaseAddr)
-{
-    ConstructDavidCommonSqeForDavinciTask(taskInfo, command, sqBaseAddr);
-    RtDavidStarsAicAivKernelSqe *sqe = &(command->aicAivSqe);
-    AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
-    const uint64_t addr = RtPtrToValue(aicTaskInfo->comm.args);
-    Stream * const stm = taskInfo->stream;
-    ConstructAivSqePart(aicTaskInfo, sqe, addr, stm);
-
-    PrintDavidSqe(command, "AIV Task");
-    return;
-}
-
-static void SetMixStartPcAndParam(TaskInfo *taskInfo, rtDavidSqe_t * const command)
-{
-    RtDavidStarsAicAivKernelSqe *sqe = &(command->aicAivSqe);
-    AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
-    const uint64_t addr = RtPtrToValue(aicTaskInfo->comm.args);
-    ConstructMixSqePart(aicTaskInfo, sqe, addr);
-    return;
-}
-
-static void ConstructDavidMixSqeForDavinciTask(TaskInfo *taskInfo, rtDavidSqe_t * const command, uint64_t sqBaseAddr)
-{
-    ConstructDavidCommonSqeForDavinciTask(taskInfo, command, sqBaseAddr);
-    RtDavidStarsAicAivKernelSqe *sqe = &(command->aicAivSqe);
-    Stream * const stm = taskInfo->stream;
-    AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
-    uint8_t taskRation = 0U;
-    uint8_t mixType = static_cast<uint8_t>(NO_MIX);
-    uint8_t schemMode = aicTaskInfo->schemMode;
-    const Kernel *kernel = aicTaskInfo->kernel;
-    if (kernel != nullptr) {
-        taskRation = static_cast<uint8_t>(kernel->GetTaskRation());
-        mixType = kernel->GetMixType();
-        Program *programPtr = kernel->Program_();
-        if (programPtr != nullptr && programPtr->IsDcacheLockOp()) {
-            sqe->header.preP = RT_STARS_SQE_INT_DIR_TO_TSCPU;
-            sqe->header.postP = RT_STARS_SQE_INT_DIR_TO_TSCPU;
-            sqe->featureFlag |= SQE_DCACHE_LOCK_FLAG;
-        }
-    }
-
-    /* word0-1 */
-    if ((mixType == static_cast<uint8_t>(MIX_AIC)) || (mixType == static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIC))) {
-        sqe->header.type = RT_DAVID_SQE_TYPE_AIC;
-    } else {
-        sqe->header.type = RT_DAVID_SQE_TYPE_AIV;
-    }
-
-    SetMixStartPcAndParam(taskInfo, command);
-    uint16_t curSchemMode = GetSchemMode(kernel, schemMode);
-    sqe->schem = curSchemMode;
-    if (curSchemMode == RT_SCHEM_MODE_BATCH) {
-        const uint16_t sqeType = sqe->header.type;
-        const uint16_t blockDim = sqe->header.blockDim;
-        CheckBlockDim(stm, sqeType, blockDim);
-    }
-    sqe->ratio = 1U;            // only ratio is 1.
-    if (sqe->mix == 1U) {
-        sqe->ratio = taskRation;    // ratio from elf
-        if ((sqe->header.type == RT_DAVID_SQE_TYPE_AIC) && (sqe->ratio == DEFAULT_TASK_RATION)) {
-            sqe->loose = 0U;
-        }
-    }
-    RT_LOG(RT_LOG_INFO, "set cfgInfo schemMode=%u, sqe_schem=%u, taskType=%u, ratio=%u, mix=%u, loose=%u, piMix=%u,"
-        "aivSimtDcuSmSize=%u, featureFlag=0x%x.", schemMode, sqe->schem, taskInfo->type, sqe->ratio,
-        sqe->mix, sqe->loose, sqe->piMix, sqe->aivSimtDcuSmSize, sqe->featureFlag);
-
-    PrintDavidSqe(command, "MIX Task");
-
-    return;
-}
-
-static void ConstructDavidAicAivSqeForDavinciTask(TaskInfo * const taskInfo, rtDavidSqe_t * const command,
-    uint64_t sqBaseAddr)
-{
-    AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
-    const uint8_t mixType = (aicTaskInfo->kernel != nullptr) ? aicTaskInfo->kernel->GetMixType() :
-        static_cast<uint8_t>(NO_MIX);
-    if (mixType != NO_MIX) {
-        ConstructDavidMixSqeForDavinciTask(taskInfo, command, sqBaseAddr);
-    } else {
-        if (taskInfo->type == TS_TASK_TYPE_KERNEL_AICORE) {
-            ConstructDavidAICoreSqeForDavinciTask(taskInfo, command, sqBaseAddr);
-        } else {
-            ConstructDavidAivSqeForDavinciTask(taskInfo, command, sqBaseAddr);
-        }
-    }
-
-    return;
 }
 
 static void ConstructDavidSqeForCallbackLaunchTask(TaskInfo * const taskInfo, rtDavidSqe_t *const command,
