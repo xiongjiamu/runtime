@@ -464,3 +464,206 @@ TEST_F(ApiKernelTest, TestFuncGetSchedMode)
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(attrValue, 1);
 }
+
+TEST_F(ApiKernelTest, TestRtLaunchKernelWithArgsArray_ParamCheck)
+{
+    uint32_t numBlocks = 1;
+    rtStream_t stm = nullptr;
+    rtKernelLaunchCfg_t cfg = {};
+    void *argsArray[2] = {(void *)0x10, (void *)0x20};
+
+    rtError_t error = rtLaunchKernelWithArgsArray(nullptr, numBlocks, stm, &cfg, argsArray);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(ApiKernelTest, TestRtLaunchKernelWithArgsArray_ApiImplSuccess)
+{
+    ApiImpl apiImpl;
+    MOCKER(Api::Instance).stubs().will(returnValue(static_cast<Api *>(&apiImpl)));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::LaunchKernelV2).stubs().will(returnValue(RT_ERROR_NONE));
+
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+
+    uint32_t numBlocks = 1;
+    rtStream_t stm = nullptr;
+    rtKernelLaunchCfg_t cfg = {};
+    void *argsArray[2] = {(void *)0x10, (void *)0x20};
+
+    rtError_t error = rtLaunchKernelWithArgsArray(static_cast<void *>(&kernel), numBlocks, stm, &cfg, argsArray);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiKernelTest, TestRtLaunchKernelWithArgsArray_ApiImplKernelInvalid)
+{
+    ApiImpl apiImpl;
+    MOCKER(Api::Instance).stubs().will(returnValue(static_cast<Api *>(&apiImpl)));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::LaunchKernelV2).stubs().will(returnValue(RT_ERROR_KERNEL_INVALID));
+
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+
+    uint32_t numBlocks = 1;
+    rtStream_t stm = nullptr;
+    rtKernelLaunchCfg_t cfg = {};
+    void *argsArray[2] = {(void *)0x10, (void *)0x20};
+
+    rtError_t error = rtLaunchKernelWithArgsArray(static_cast<void *>(&kernel), numBlocks, stm, &cfg, argsArray);
+    EXPECT_EQ(error, ACL_ERROR_RT_INVALID_HANDLE);
+}
+
+TEST_F(ApiKernelTest, TestRtLaunchKernelWithArgsArray_ApiImplFeatureNotSupport)
+{
+    ApiImpl apiImpl;
+    MOCKER(Api::Instance).stubs().will(returnValue(static_cast<Api *>(&apiImpl)));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::LaunchKernelV2).stubs().will(returnValue(RT_ERROR_FEATURE_NOT_SUPPORT));
+
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+
+    uint32_t numBlocks = 1;
+    rtStream_t stm = nullptr;
+    rtKernelLaunchCfg_t cfg = {};
+    void *argsArray[2] = {(void *)0x10, (void *)0x20};
+
+    rtError_t error = rtLaunchKernelWithArgsArray(static_cast<void *>(&kernel), numBlocks, stm, &cfg, argsArray);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+}
+
+TEST_F(ApiKernelTest, TestRtLaunchKernelWithArgsArray_ApiImplOtherError)
+{
+    ApiImpl apiImpl;
+    MOCKER(Api::Instance).stubs().will(returnValue(static_cast<Api *>(&apiImpl)));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::LaunchKernelV2).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+
+    uint32_t numBlocks = 1;
+    rtStream_t stm = nullptr;
+    rtKernelLaunchCfg_t cfg = {};
+    void *argsArray[2] = {(void *)0x10, (void *)0x20};
+
+    rtError_t error = rtLaunchKernelWithArgsArray(static_cast<void *>(&kernel), numBlocks, stm, &cfg, argsArray);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(ApiKernelTest, TestRtFunctionGetParamCount_ParamCheck)
+{
+    size_t paramCount = 0;
+
+    rtError_t error = rtFunctionGetParamCount(nullptr, &paramCount);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiKernelTest, TestRtFunctionGetParamCount_ApiImplSuccess)
+{
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+    kernel.SetHasParamInfo(true);
+    kernel.SetParamCount(3);
+
+    size_t paramCount = 0;
+    ApiImpl apiImpl;
+    MOCKER(Api::Instance).stubs().will(returnValue(static_cast<Api *>(&apiImpl)));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::FunctionGetParamCount).stubs().will(returnValue(RT_ERROR_NONE));
+
+    rtError_t error = rtFunctionGetParamCount(static_cast<const void *>(&kernel), &paramCount);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiKernelTest, TestRtFunctionGetParamCount_ApiImplFeatureNotSupport)
+{
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+
+    size_t paramCount = 0;
+    ApiImpl apiImpl;
+    MOCKER(Api::Instance).stubs().will(returnValue(static_cast<Api *>(&apiImpl)));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::FunctionGetParamCount).stubs().will(returnValue(RT_ERROR_FEATURE_NOT_SUPPORT));
+
+    rtError_t error = rtFunctionGetParamCount(static_cast<const void *>(&kernel), &paramCount);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+}
+
+TEST_F(ApiKernelTest, TestRtFunctionGetParamCount_ApiImplOtherError)
+{
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+
+    size_t paramCount = 0;
+    ApiImpl apiImpl;
+    MOCKER(Api::Instance).stubs().will(returnValue(static_cast<Api *>(&apiImpl)));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::FunctionGetParamCount).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    rtError_t error = rtFunctionGetParamCount(static_cast<const void *>(&kernel), &paramCount);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_ParamCheck)
+{
+    size_t paramIndex = 0;
+    size_t paramOffset = 0;
+    size_t paramSize = 0;
+
+    rtError_t error = rtFunctionGetParamInfo(nullptr, paramIndex, &paramOffset, &paramSize);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_ApiImplSuccess)
+{
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+
+    size_t paramIndex = 0;
+    size_t paramOffset = 0;
+    size_t paramSize = 0;
+    ApiImpl apiImpl;
+    MOCKER(Api::Instance).stubs().will(returnValue(static_cast<Api *>(&apiImpl)));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::FunctionGetParamInfo).stubs().will(returnValue(RT_ERROR_NONE));
+
+    rtError_t error = rtFunctionGetParamInfo(static_cast<const void *>(&kernel), paramIndex, &paramOffset, &paramSize);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_ApiImplFeatureNotSupport)
+{
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+
+    size_t paramIndex = 0;
+    size_t paramOffset = 0;
+    size_t paramSize = 0;
+    ApiImpl apiImpl;
+    MOCKER(Api::Instance).stubs().will(returnValue(static_cast<Api *>(&apiImpl)));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::FunctionGetParamInfo).stubs().will(returnValue(RT_ERROR_FEATURE_NOT_SUPPORT));
+
+    rtError_t error = rtFunctionGetParamInfo(static_cast<const void *>(&kernel), paramIndex, &paramOffset, &paramSize);
+    EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+}
+
+TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_ApiImplOtherError)
+{
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+
+    size_t paramIndex = 0;
+    size_t paramOffset = 0;
+    size_t paramSize = 0;
+    ApiImpl apiImpl;
+    MOCKER(Api::Instance).stubs().will(returnValue(static_cast<Api *>(&apiImpl)));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::FunctionGetParamInfo).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    rtError_t error = rtFunctionGetParamInfo(static_cast<const void *>(&kernel), paramIndex, &paramOffset, &paramSize);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+}
