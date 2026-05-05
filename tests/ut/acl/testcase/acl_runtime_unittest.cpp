@@ -7830,3 +7830,75 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemMapSelectedLinkTest)
     ret = aclrtMemMapSelectedLink((void *)mem1, size, (void *)mem2, linkIdx);
     EXPECT_EQ(ret, ACL_RT_SUCCESS);
 }
+
+TEST_F(UTEST_ACL_Runtime, aclrtLaunchKernelWithArgsArrayTest)
+{
+    void *func = (void *)0x01;
+    uint32_t numBlocks = 1;
+    aclrtStream stream = nullptr;
+    aclrtLaunchKernelCfg cfg = {};
+    void *argsArray[2] = {(void *)0x10, (void *)0x20};
+
+    aclError ret = aclrtLaunchKernelWithArgsArray(nullptr, numBlocks, stream, &cfg, argsArray);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtLaunchKernelWithArgsArray(_, _, _, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    ret = aclrtLaunchKernelWithArgsArray(func, numBlocks, stream, &cfg, argsArray);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtLaunchKernelWithArgsArray(_, _, _, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_INVALID_HANDLE));
+    ret = aclrtLaunchKernelWithArgsArray(func, numBlocks, stream, &cfg, argsArray);
+    EXPECT_EQ(ret, ACL_ERROR_RT_INVALID_HANDLE);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtLaunchKernelWithArgsArray(_, _, _, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_FEATURE_NOT_SUPPORT));
+    ret = aclrtLaunchKernelWithArgsArray(func, numBlocks, stream, &cfg, argsArray);
+    EXPECT_EQ(ret, ACL_ERROR_RT_INVALID_HANDLE);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtLaunchKernelWithArgsArray(_, _, _, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    ret = aclrtLaunchKernelWithArgsArray(func, numBlocks, stream, &cfg, argsArray);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtFunctionGetParamCountTest)
+{
+    void *func = (void *)0x01;
+    size_t paramCount = 0;
+
+    aclError ret = aclrtFunctionGetParamCount(nullptr, &paramCount);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtFunctionGetParamCount(_, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    ret = aclrtFunctionGetParamCount(func, &paramCount);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtFunctionGetParamCount(_, _))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    ret = aclrtFunctionGetParamCount(func, &paramCount);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtFunctionGetParamInfoTest)
+{
+    void *func = (void *)0x01;
+    size_t paramIndex = 0;
+    size_t paramOffset = 0;
+    size_t paramSize = 0;
+
+    aclError ret = aclrtFunctionGetParamInfo(nullptr, paramIndex, &paramOffset, &paramSize);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtFunctionGetParamInfo(_, _, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    ret = aclrtFunctionGetParamInfo(func, paramIndex, &paramOffset, &paramSize);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtFunctionGetParamInfo(_, _, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    ret = aclrtFunctionGetParamInfo(func, paramIndex, &paramOffset, &paramSize);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+}
