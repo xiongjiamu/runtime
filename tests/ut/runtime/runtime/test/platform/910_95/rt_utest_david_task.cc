@@ -414,6 +414,44 @@ TEST_F(TaskTestDavid, TestMemcpy2DAsyncFail)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
+TEST_F(TaskTestDavid, TestMemcopyBatchAsync)
+{
+    rtStream_t stream;
+    rtError_t ret = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    uint64_t realSize = 0ULL;
+    uint64_t count = 1ULL;
+    uint64_t fixedSize = 0ULL;
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(SubmitTaskPostProc).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(MemcpyAsyncBatchTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
+    ret = MemcopyBatchAsync(nullptr, nullptr, nullptr, nullptr, count, &realSize, stm, fixedSize);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(stm->taskResMang_));
+    taskResMang->ResetTaskRes();
+    ret = rtStreamDestroy(stream);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+}
+
+TEST_F(TaskTestDavid, TestMemcopyBatchAsyncFail)
+{
+    rtStream_t stream;
+    rtError_t ret = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    uint64_t realSize = 0ULL;
+    uint64_t count = 1ULL;
+    uint64_t fixedSize = 0ULL;
+    MOCKER(MemcpyAsyncBatchTaskInit).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+    ret = MemcopyBatchAsync(nullptr, nullptr, nullptr, nullptr, count, &realSize, stm, fixedSize);
+    EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
+
+    ret = rtStreamDestroy(stream);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+}
+
 TEST_F(TaskTestDavid, TestMemcopyAsyncFail)
 {
     rtStream_t stream;
@@ -1258,10 +1296,10 @@ TEST_F(TaskTestDavid, SetStarsResultForDavinciTask)
     rtLogicCqReport_t logicCq;
     logicCq.errorType = RT_STARS_EXIST_ERROR;
     logicCq.errorCode = AE_STATUS_SILENT_FAULT;
-    SetStarsResultForDavinciTask(&task, logicCq);
+    StarsV2SetStarsResultForDavinciTask(&task, logicCq);
     EXPECT_EQ(task.errorCode, TS_ERROR_VECTOR_CORE_EXCEPTION);
     task.type = TS_TASK_TYPE_KERNEL_AICPU;
-    SetStarsResultForDavinciTask(&task, logicCq);
+    StarsV2SetStarsResultForDavinciTask(&task, logicCq);
     EXPECT_EQ(task.errorCode, TS_ERROR_AICPU_EXCEPTION);
 }
 
@@ -1280,29 +1318,29 @@ TEST_F(TaskTestDavid, SetStarsResultForHcclUbDdrcDavinciTask)
     taskInfo.stream = stream;
     rtLogicCqReport_t logicCq = {};
     logicCq.errorCode = AE_STATUS_TASK_ABORT;
-    SetStarsResultForDavinciTask(&taskInfo, logicCq);
+    StarsV2SetStarsResultForDavinciTask(&taskInfo, logicCq);
 
     taskInfo.stream->Device_()->SetDeviceRas(true);
     logicCq.errorCode = AICPU_HCCL_OP_UB_DDRC_FAILED;
     faultEventFlag = 2;
-    SetStarsResultForDavinciTask(&taskInfo, logicCq);
+    StarsV2SetStarsResultForDavinciTask(&taskInfo, logicCq);
     EXPECT_EQ(taskInfo.errorCode, TS_ERROR_AICPU_EXCEPTION);
 
     taskInfo.stream->Device_()->SetDeviceRas(true);
     logicCq.errorCode = AICPU_HCCL_OP_UB_DDRC_FAILED;
     faultEventFlag = 3;
-    SetStarsResultForDavinciTask(&taskInfo, logicCq);
+    StarsV2SetStarsResultForDavinciTask(&taskInfo, logicCq);
     EXPECT_EQ(taskInfo.errorCode, TS_ERROR_AICPU_EXCEPTION);
 
     taskInfo.stream->Device_()->SetDeviceRas(true);
     logicCq.errorCode = AICPU_HCCL_OP_UB_DDRC_FAILED;
     faultEventFlag = 7;
-    SetStarsResultForDavinciTask(&taskInfo, logicCq);
+    StarsV2SetStarsResultForDavinciTask(&taskInfo, logicCq);
     EXPECT_EQ(taskInfo.errorCode, TS_ERROR_LOCAL_MEM_ERROR);
     
     logicCq.errorCode = AICPU_HCCL_OP_UB_DDRC_FAILED;
     faultEventFlag = 0;
-    SetStarsResultForDavinciTask(&taskInfo, logicCq);
+    StarsV2SetStarsResultForDavinciTask(&taskInfo, logicCq);
     EXPECT_EQ(taskInfo.errorCode, TS_ERROR_AICPU_EXCEPTION);
 
     ret = rtStreamDestroy(newStream);
@@ -1326,7 +1364,7 @@ TEST_F(TaskTestDavid, SetStarsResultForHcclUbPoisonDavinciTask)
     taskInfo.stream->Device_()->SetDeviceRas(false);
     logicCq.errorCode = AICPU_HCCL_OP_UB_POISON_FAILED;
     faultEventFlag = 7;
-    SetStarsResultForDavinciTask(&taskInfo, logicCq);
+    StarsV2SetStarsResultForDavinciTask(&taskInfo, logicCq);
     EXPECT_EQ(taskInfo.errorCode, TS_ERROR_REMOTE_MEM_ERROR);
     faultEventFlag = 0;
 
@@ -1350,7 +1388,7 @@ TEST_F(TaskTestDavid, SetStarsResultForHcclLinkDavinciTask)
     taskInfo.stream->Device_()->SetDeviceRas(false);
     logicCq.errorCode = AICPU_HCCL_OP_UB_LINK_FAILED;
     faultEventFlag = 0;
-    SetStarsResultForDavinciTask(&taskInfo, logicCq);
+    StarsV2SetStarsResultForDavinciTask(&taskInfo, logicCq);
     EXPECT_EQ(taskInfo.errorCode, TS_ERROR_LINK_ERROR);
 
     ret = rtStreamDestroy(newStream);
@@ -1871,4 +1909,112 @@ TEST_F(TaskTestDavid, rtCacheLastTaskExtendInfo_debug_json_success_950)
     stm->DelModel(mdl);
     EXPECT_EQ(rtModelDestroy(model), RT_ERROR_NONE);
     EXPECT_EQ(rtStreamDestroy(stream), RT_ERROR_NONE);
+}
+
+static drvError_t stubHalAsyncDmaCreate2D(
+    uint32_t devId, struct halAsyncDmaInput2DPara* in, struct halAsyncDmaOutputPara* out)
+{
+    out->dieId = 1;
+    out->functionId = 10;
+    out->jettyId = 12;
+    out->size = 64;
+    out->pi = 1;
+    out->fixedSize = 1000;
+    return DRV_ERROR_NONE;
+}
+
+TEST_F(TaskTestDavid, memcpy2d_async_ub_dma_h2d_test)
+{
+    Runtime* rtInstance = ((Runtime*)Runtime::Instance());
+    rtInstance->SetConnectUbFlag(true);
+
+    void* dst = nullptr;
+    void* src = nullptr;
+    uint64_t count = 1;
+    rtMemcpyKind_t kind = RT_MEMCPY_HOST_TO_DEVICE;
+    uint64_t size = 1000;
+
+    TaskInfo task = {};
+    rtError_t error;
+    rtStream_t stream = NULL;
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
+
+    MOCKER(halAsyncDmaCreate2D).stubs().will(invoke(stubHalAsyncDmaCreate2D));
+
+    rtStarsSqe_t sqe;
+    InitByStream(&task, stm);
+    MemcpyAsyncTaskInitV2(&task, dst, size, src, size, size, 1, kind, size);
+    EXPECT_EQ(task.u.memcpyAsyncTaskInfo.dmaKernelConvertFlag, true);
+    ToConstructSqe(&task, &sqe);
+
+    Complete(&task, 0);
+    TaskUnInitProc(&task);
+    rtStreamDestroy(stream);
+    rtInstance->SetConnectUbFlag(false);
+    GlobalMockObject::verify();
+}
+
+static rtError_t stubCreateAsyncDmaWqeBatchSuccess(
+    Driver* drv, uint32_t devId, const AsyncDmaWqeInputInfoBatch& input, AsyncDmaWqeOutputInfo* output)
+{
+    output->dieId = 1;
+    output->functionId = 10;
+    output->jettyId = 12;
+    output->wqeLen = 64;
+    output->pi = 1;
+    output->fixedCnt = 1000;
+    return RT_ERROR_NONE;
+}
+
+TEST_F(TaskTestDavid, memcpy_async_batch_ub_dma_test)
+{
+    Runtime* rtInstance = ((Runtime*)Runtime::Instance());
+    rtInstance->SetConnectUbFlag(true);
+
+    void* dsts[2] = {nullptr, nullptr};
+    void* srcs[2] = {nullptr, nullptr};
+    uint64_t sizes[2] = {100, 200};
+    uint64_t count = 2;
+    uint64_t fixedSize = 300;
+
+    TaskInfo task = {};
+    rtError_t error;
+    rtStream_t stream = NULL;
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
+
+    Driver* driver = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+
+    MOCKER(MemcpyAsyncTaskCommonInit).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(stm->Device_(), &Device::IsSupportFeature).stubs().will(returnValue(true));
+
+    // not ub: copyType=D2D_SDMA, not UB DMA type
+    InitByStream(&task, stm);
+    task.u.memcpyAsyncTaskInfo.copyType = RT_MEMCPY_DIR_D2D_SDMA;
+    error = MemcpyAsyncBatchTaskInit(&task, dsts, srcs, sizes, count, fixedSize);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    // drv not support: mock CreateAsyncDmaWqeBatch to return error
+    task.u.memcpyAsyncTaskInfo.copyType = RT_MEMCPY_DIR_D2H;
+    MOCKER_CPP_VIRTUAL(driver, &Driver::CreateAsyncDmaWqeBatch).stubs().will(returnValue(RT_ERROR_DRV_ERR));
+    error = MemcpyAsyncBatchTaskInit(&task, dsts, srcs, sizes, count, fixedSize);
+    EXPECT_EQ(error, RT_ERROR_DRV_ERR);
+    GlobalMockObject::verify();
+
+    // succ: need to re-set mocks after verify/reset
+    MOCKER(MemcpyAsyncTaskCommonInit).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(stm->Device_(), &Device::IsSupportFeature).stubs().will(returnValue(true));
+    MOCKER_CPP_VIRTUAL(driver, &Driver::CreateAsyncDmaWqeBatch).stubs().will(invoke(stubCreateAsyncDmaWqeBatchSuccess));
+    error = MemcpyAsyncBatchTaskInit(&task, dsts, srcs, sizes, count, fixedSize);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(task.u.memcpyAsyncTaskInfo.ubDma.jettyId, 12u);
+    EXPECT_EQ(task.u.memcpyAsyncTaskInfo.ubDma.functionId, 10u);
+
+    TaskUnInitProc(&task);
+    rtStreamDestroy(stream);
+    rtInstance->SetConnectUbFlag(false);
+    GlobalMockObject::verify();
 }

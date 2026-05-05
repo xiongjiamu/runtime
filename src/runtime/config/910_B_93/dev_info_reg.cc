@@ -149,7 +149,8 @@ static const std::unordered_set<RtOptionalFeatureType> CHIP_CLOUD_V2_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_DEVICE_FLOAT_STATUS,
     RtOptionalFeatureType::RT_FEATURE_DEVICE_EVENT_POOL,
     RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ,
-    RtOptionalFeatureType::RT_FEATURE_MEM_WAIT_PROF
+    RtOptionalFeatureType::RT_FEATURE_MEM_WAIT_PROF,
+    RtOptionalFeatureType::RT_FEATURE_DFX_ERR_GET_AND_REPAIR,
 };
 
 REGISTER_CHIP_FEATURE_SET(CHIP_910_B_93, CHIP_CLOUD_V2_FEATURE);
@@ -289,6 +290,7 @@ static const DevProperties CHIP_CLOUD_V2_PROPERTIES = {
     .maxTaskNumPerHugeStream = 0U,
     .rtsqReservedTaskNum = 35U,
     .cvArchType = DeviceCvArchType::CV_ARCH_SEPARATION,
+    .npuArch = 0,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_910_B_93, CHIP_CLOUD_V2_PROPERTIES);
