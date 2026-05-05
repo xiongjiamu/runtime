@@ -25,7 +25,8 @@ rtError_t StreamCCULaunch(Stream *stm, rtCcuTaskInfo_t *taskInfo)
     error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.",
         streamId, static_cast<uint32_t>(error));
-    const uint8_t dieNum = stm->Device_()->GetDavidDieNum();
+    const uint8_t DevDieNum = stm->Device_()->GetDavidDieNum();
+    const uint8_t dieNum = (DevDieNum != 0) ? DevDieNum : 2U;
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((taskInfo->dieId >= dieNum), RT_ERROR_INVALID_VALUE, 
         taskInfo->dieId, "[0, " + std::to_string(dieNum) + ")");        
 

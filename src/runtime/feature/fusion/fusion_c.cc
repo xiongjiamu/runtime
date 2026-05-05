@@ -199,7 +199,8 @@ static rtError_t PreProcCcuTaskForFusion(rtFusionSubTaskInfo_t *const fusionTask
     uint8_t isHas32B = 0U;
     uint32_t dieIdArrange = 0U;
     uint32_t checkArrange = 0U;
-    const uint8_t dieNum = stm->Device_()->GetDavidDieNum();
+    const uint8_t DevDieNum = stm->Device_()->GetDavidDieNum();
+    const uint8_t dieNum = (DevDieNum != 0) ? DevDieNum : 2U;
 
     // get ccu subType
     for (uint32_t i = 0U; i < ccuInfo->taskNum; i++) {
