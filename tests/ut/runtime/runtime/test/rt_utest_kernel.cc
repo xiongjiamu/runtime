@@ -249,3 +249,243 @@ TEST_F(KernelTest, kernel_info_extern_lookup)
     const Kernel *tempKernel = table.KernelInfoExtLookup(stubFunc);
     EXPECT_EQ(tempKernel, nullptr);
 }
+
+TEST_F(KernelTest, Kernel_ParamInfo_GetParamInfo_Success)
+{
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+
+    std::shared_ptr<rtParamInfo[]> paramInfos(new rtParamInfo[2]);
+    paramInfos[0].offset = 0;
+    paramInfos[0].size = 16;
+    paramInfos[1].offset = 16;
+    paramInfos[1].size = 32;
+
+    kernel->SetHasParamInfo(true);
+    kernel->SetParamCount(2);
+    kernel->SetParamInfos(paramInfos);
+
+    uint32_t offset = 0;
+    uint32_t size = 0;
+    rtError_t error = kernel->GetParamInfo(0, &offset, &size);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(offset, 0);
+    EXPECT_EQ(size, 16);
+
+    error = kernel->GetParamInfo(1, &offset, &size);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(offset, 16);
+    EXPECT_EQ(size, 32);
+
+    delete kernel;
+}
+
+TEST_F(KernelTest, Kernel_ParamInfo_GetParamInfo_InvalidIndex)
+{
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+
+    std::shared_ptr<rtParamInfo[]> paramInfos(new rtParamInfo[1]);
+    paramInfos[0].offset = 0;
+    paramInfos[0].size = 16;
+
+    kernel->SetHasParamInfo(true);
+    kernel->SetParamCount(1);
+    kernel->SetParamInfos(paramInfos);
+
+    uint32_t offset = 0;
+    uint32_t size = 0;
+    rtError_t error = kernel->GetParamInfo(2, &offset, &size);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    delete kernel;
+}
+
+TEST_F(KernelTest, Kernel_ParamInfo_GetParamInfo_NoParamInfo)
+{
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+
+    kernel->SetHasParamInfo(false);
+    kernel->SetParamCount(0);
+
+    uint32_t offset = 0;
+    uint32_t size = 0;
+    rtError_t error = kernel->GetParamInfo(0, &offset, &size);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    delete kernel;
+}
+
+TEST_F(KernelTest, Kernel_ParamInfo_GetParamInfo_NullptrParamInfos)
+{
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+
+    kernel->SetHasParamInfo(true);
+    kernel->SetParamCount(1);
+    kernel->SetParamInfos(nullptr);
+
+    uint32_t offset = 0;
+    uint32_t size = 0;
+    rtError_t error = kernel->GetParamInfo(0, &offset, &size);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    delete kernel;
+}
+
+TEST_F(KernelTest, Kernel_ParamInfo_GetParamInfo_NullptrOutput)
+{
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+
+    std::shared_ptr<rtParamInfo[]> paramInfos(new rtParamInfo[1]);
+    paramInfos[0].offset = 0;
+    paramInfos[0].size = 16;
+
+    kernel->SetHasParamInfo(true);
+    kernel->SetParamCount(1);
+    kernel->SetParamInfos(paramInfos);
+
+    rtError_t error = kernel->GetParamInfo(0, nullptr, nullptr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint32_t offset = 0;
+    error = kernel->GetParamInfo(0, &offset, nullptr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(offset, 0);
+
+    uint32_t size = 0;
+    error = kernel->GetParamInfo(0, nullptr, &size);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(size, 16);
+
+    delete kernel;
+}
+
+TEST_F(KernelTest, Kernel_ParamInfo_CopyParamsToBuffer_Success)
+{
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+
+    std::shared_ptr<rtParamInfo[]> paramInfos(new rtParamInfo[2]);
+    paramInfos[0].offset = 0;
+    paramInfos[0].size = 16;
+    paramInfos[1].offset = 16;
+    paramInfos[1].size = 32;
+
+    kernel->SetHasParamInfo(true);
+    kernel->SetParamCount(2);
+    kernel->SetParamInfos(paramInfos);
+
+    char src1[16] = {0};
+    char src2[32] = {0};
+    void *argsArray[2] = {src1, src2};
+    char dest[48] = {0};
+
+    rtError_t error = kernel->CopyParamsToBuffer(argsArray, dest);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    delete kernel;
+}
+
+TEST_F(KernelTest, Kernel_ParamInfo_CopyParamsToBuffer_GetParamInfoFailure)
+{
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+
+    kernel->SetHasParamInfo(false);
+    kernel->SetParamCount(1);
+
+    char src[16] = {0};
+    void *argsArray[1] = {src};
+    char dest[16] = {0};
+
+    rtError_t error = kernel->CopyParamsToBuffer(argsArray, dest);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    delete kernel;
+}
+
+TEST_F(KernelTest, Kernel_ParamInfo_CopyParamsToBuffer_MemcpyFailure)
+{
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+
+    std::shared_ptr<rtParamInfo[]> paramInfos(new rtParamInfo[1]);
+    paramInfos[0].offset = 0;
+    paramInfos[0].size = 16;
+
+    kernel->SetHasParamInfo(true);
+    kernel->SetParamCount(1);
+    kernel->SetParamInfos(paramInfos);
+
+    char src[16] = {0};
+    void *argsArray[1] = {src};
+    char dest[16] = {0};
+
+    MOCKER(memcpy_s).stubs().will(returnValue(1));
+    rtError_t error = kernel->CopyParamsToBuffer(argsArray, dest);
+    EXPECT_EQ(error, RT_ERROR_SEC_HANDLE);
+
+    delete kernel;
+}
+
+TEST_F(KernelTest, Kernel_ParamInfo_SetAndGetParamTotalSize)
+{
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+
+    kernel->SetParamTotalSize(128);
+    uint64_t size = kernel->GetParamTotalSize();
+    EXPECT_EQ(size, 128);
+
+    kernel->SetParamTotalSize(256);
+    size = kernel->GetParamTotalSize();
+    EXPECT_EQ(size, 256);
+
+    delete kernel;
+}
+
+TEST_F(KernelTest, Kernel_ParamInfo_SetAndGetParamCount)
+{
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+
+    kernel->SetParamCount(5);
+    uint32_t count = kernel->GetParamCount();
+    EXPECT_EQ(count, 5);
+
+    kernel->SetParamCount(10);
+    count = kernel->GetParamCount();
+    EXPECT_EQ(count, 10);
+
+    delete kernel;
+}
+
+TEST_F(KernelTest, Kernel_ParamInfo_SetAndGetHasParamInfo)
+{
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+
+    kernel->SetHasParamInfo(true);
+    bool hasInfo = kernel->HasParamInfo();
+    EXPECT_TRUE(hasInfo);
+
+    kernel->SetHasParamInfo(false);
+    hasInfo = kernel->HasParamInfo();
+    EXPECT_FALSE(hasInfo);
+
+    delete kernel;
+}
