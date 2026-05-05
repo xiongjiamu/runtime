@@ -212,7 +212,6 @@ namespace acl {
         AclrtProfTrace,
         AclrtLaunchKernelV2,
         AclrtLaunchKernelWithHostArgs,
-        AclrtLaunchKernelWithArgsArray,
         AclrtCtxGetFloatOverflowAddr,     
         AclrtGetFloatOverflowStatus,            
         AclrtResetFloatOverflowStatus,          
@@ -265,8 +264,6 @@ namespace acl {
         AclrtFreeHostWithDevSync,
         AclrtCacheLastTaskOpInfo,
         AclrtGetFunctionAttribute,
-        AclrtFunctionGetParamCount,
-        AclrtFunctionGetParamInfo,
         AclrtIpcGetEventHandle,
         AclrtIpcOpenEventHandle,
         AclrtMemRetainAllocationHandle,
@@ -311,7 +308,9 @@ namespace acl {
         AclrtCacheLastTaskExtendInfo,
         AclrtMemMapSelectedLink,
         AclmdlRIGetId,
-        // this is the end, can not add after AclRtProfTypeEnd
+        AclrtLaunchKernelWithArgsArray,
+        AclrtFunctionGetParamCount,
+        AclrtFunctionGetParamInfo,
         AclRtProfTypeEnd
     };
 
