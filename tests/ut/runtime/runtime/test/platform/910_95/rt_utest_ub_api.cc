@@ -1224,16 +1224,15 @@ TEST_F(ApiTestUb2, ub_doorbell_send_test_die_id_invalid)
     dbSendInfo.info[0].jettyId = 10;
     dbSendInfo.info[0].piValue = 20;
 
-    DevProperties props;
-    GET_DEV_PROPERTIES(CHIP_DAVID, props);
-    props.ioDieNum = 2;
-    SET_DEV_PROPERTIES(CHIP_DAVID, props);
+    RtIniAttributes iniAttrs = {};
+    iniAttrs.ioDieNum = 2U;
+    ((Runtime *)Runtime::Instance())->UpdateDevPropertiesFromIniAttrs(CHIP_DAVID, iniAttrs);
 
     error = rtUbDbSend(&dbSendInfo, streamHandle_);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
-    props.ioDieNum = 0;
-    SET_DEV_PROPERTIES(CHIP_DAVID, props);
+    iniAttrs.ioDieNum = 0U;
+    ((Runtime *)Runtime::Instance())->UpdateDevPropertiesFromIniAttrs(CHIP_DAVID, iniAttrs);
 }
 
 TEST_F(ApiTestUb2, ub_direct_wqe_send_test_die_id_invalid)
@@ -1248,16 +1247,15 @@ TEST_F(ApiTestUb2, ub_direct_wqe_send_test_die_id_invalid)
     wqeInfo.wqe = (uint8_t *)malloc(64 * sizeof(uint8_t));
     wqeInfo.wqePtrLen = 64U;
 
-    DevProperties props;
-    GET_DEV_PROPERTIES(CHIP_DAVID, props);
-    props.ioDieNum = 2;
-    SET_DEV_PROPERTIES(CHIP_DAVID, props);
+    RtIniAttributes iniAttrs = {};
+    iniAttrs.ioDieNum = 2U;
+    ((Runtime *)Runtime::Instance())->UpdateDevPropertiesFromIniAttrs(CHIP_DAVID, iniAttrs);
 
     error = rtUbDirectSend(&wqeInfo, streamHandle_);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
-    props.ioDieNum = 0;
-    SET_DEV_PROPERTIES(CHIP_DAVID, props);
+    iniAttrs.ioDieNum = 0U;
+    ((Runtime *)Runtime::Instance())->UpdateDevPropertiesFromIniAttrs(CHIP_DAVID, iniAttrs);
     free(wqeInfo.wqe);
     wqeInfo.wqe = nullptr;
 }
