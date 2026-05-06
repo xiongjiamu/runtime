@@ -15,6 +15,7 @@
 
 #include "capture_model_utils.hpp"
 #include "context.hpp"
+#include "davinci_kernel_task.h"
 #include "inner_thread_local.hpp"
 #include "memory_task.h"
 #include "osal.hpp"
