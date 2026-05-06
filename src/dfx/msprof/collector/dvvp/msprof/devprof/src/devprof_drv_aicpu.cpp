@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "devprof_drv_aicpu.h"
 #include <string>
@@ -80,12 +80,21 @@ STATIC int32_t ProfStartAicpu(ProfSampleStartPara *para)
             MSPROF_LOGE("Failed to init host move buffer");
             return PROFILING_FAILED;
         }
-        para->out_data = instance->GetHostMoveBuffer();
-        para->out_data_len = 0;
-        para->out_data_max_len = instance->GetHostMoveBufferSize();
+        if (para->out_data_max_len < sizeof(Devprof::AicpuUserProfileBufferInfo)) {
+            MSPROF_LOGE("out_data_max_len too small, out_data_max_len=%u, need=%zu",
+                para->out_data_max_len, sizeof(Devprof::AicpuUserProfileBufferInfo));
+            return PROFILING_FAILED;
+        }
+        auto *bufferInfo = static_cast<Devprof::AicpuUserProfileBufferInfo *>(para->out_data);
+        bufferInfo->bufferSize = static_cast<uint32_t>(instance->GetHostMoveBufferSize());
+        bufferInfo->bufferBaseUserVa = reinterpret_cast<uint64_t>(instance->GetHostMoveBuffer());
+        bufferInfo->bufferReadPtrUserVa = reinterpret_cast<uint64_t>(instance->GetHostMoveReadOffsetPtr());
+        bufferInfo->bufferWritePtrUserVa = reinterpret_cast<uint64_t>(instance->GetHostMoveWriteOffsetPtr());
+        para->out_data_len = sizeof(Devprof::AicpuUserProfileBufferInfo);
         instance->SetSupportHostMove(true);
-        MSPROF_LOGI("Host move mode enabled, buffer addr: %p, max_len: %u",
-            para->out_data, para->out_data_max_len);
+        MSPROF_LOGI("Host move mode enabled, buffer VA: 0x%llx, size: %u, rptr VA: 0x%llx, wptr VA: 0x%llx",
+            bufferInfo->bufferBaseUserVa, bufferInfo->bufferSize,
+            bufferInfo->bufferReadPtrUserVa, bufferInfo->bufferWritePtrUserVa);
     } else {
         instance->SetSupportHostMove(false);
     }
@@ -108,7 +117,7 @@ STATIC int32_t ProfStopAicpu(ProfSampleStopPara *para)
 
 DevprofDrvAicpu::DevprofDrvAicpu() : stopped_(false), devId_(0), channelId_(0), profConfig_(0),
     isRegister_(false), isSupportHostMove_(false), hostMoveBuffer_(nullptr),
-    hostMoveBufferSize_(HOST_MOVE_BUFFER_SIZE), hostMoveWriteOffset_(0)
+    hostMoveBufferSize_(HOST_MOVE_BUFFER_SIZE), hostMoveWriteOffset_(0), hostMoveReadOffset_(0)
 {
     Thread::SetThreadName(AICPU_PROFILING_REPORT_THREAD_NAME);
     command_.type = static_cast<uint32_t>(PROF_COMMANDHANDLE_TYPE_MAX);
@@ -287,11 +296,13 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
     (void)errorContext;
 
     if (isSupportHostMove_) {
-        MSPROF_LOGI("Host move mode, device thread waiting for stop signal");
+        MSPROF_LOGI("Host move mode, device thread waiting for stop signal, buffer VA: %p, size: %zu",
+            hostMoveBuffer_, hostMoveBufferSize_);
         while (!stopped_) {
             (void)OsalSleep(WAIT_DATA_TIME);
         }
-        MSPROF_LOGI("Host move mode stopped, written size: %zu", hostMoveWriteOffset_.load());
+        MSPROF_LOGI("Host move mode stopped, written size: %zu, read size: %zu",
+            hostMoveWriteOffset_.load(), hostMoveReadOffset_.load());
         return;
     }
 
@@ -357,6 +368,7 @@ int32_t DevprofDrvAicpu::InitHostMoveBuffer()
 
     (void)memset_s(hostMoveBuffer_, hostMoveBufferSize_, 0, hostMoveBufferSize_);
     hostMoveWriteOffset_ = 0;
+    hostMoveReadOffset_ = 0;
     MSPROF_LOGI("Host move buffer initialized, addr: %p, size: %zu", hostMoveBuffer_, hostMoveBufferSize_);
     return PROFILING_SUCCESS;
 }
@@ -369,6 +381,7 @@ void DevprofDrvAicpu::UninitHostMoveBuffer()
         free(hostMoveBuffer_);
         hostMoveBuffer_ = nullptr;
         hostMoveWriteOffset_ = 0;
+        hostMoveReadOffset_ = 0;
     }
 }
 
@@ -399,6 +412,7 @@ int32_t DevprofDrvAicpu::WriteToHostMoveBuffer(const MsprofAdditionalInfo *data,
 
 int32_t DevprofDrvAicpu::RegisterDrvChannel(uint32_t devId, uint32_t channelId)
 {
+    int bufferSize = 512 * 1024U;
     ProfSampleRegisterPara registerPara = {1, {ProfStartAicpu, ProfSampleAicpu, nullptr, ProfStopAicpu}};
     int32_t ret = halProfSampleRegister(devId, channelId, &registerPara);
     if (ret != DRV_ERROR_NONE) {
