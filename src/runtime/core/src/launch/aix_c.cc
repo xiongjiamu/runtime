@@ -241,82 +241,81 @@ static rtError_t CheckUpdateDavidTaskInfo(const TaskInfo * const updateTask, con
     return RT_ERROR_NONE;
 }
 
-rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreDim, const rtArgsEx_t *argsInfo,
-    Stream *stm, const uint32_t flag, const rtTaskCfgInfo_t * const cfgInfo)
-{
+struct StreamLaunchKernelV1Context {
     uint32_t kernelType = 0U;
-    DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX, nullptr, nullptr};
     uint64_t addr1 = 0ULL;
     uint64_t addr2 = 0ULL;
     uint8_t mixType = NO_MIX;
     Program *prog = nullptr;
-    Module *launchMdl = nullptr;
     Kernel *registeredKernel = nullptr;
-    Runtime * const rt = Runtime::Instance();
-    TaskInfo *kernelTask = nullptr;
-    rtError_t error = CheckTaskCanSend(stm);
     TaskCfg taskCfg = {};
+};
+
+static rtError_t StreamLaunchKernelV1Prepare(Stream *stm, const void * const stubFunc,
+    StreamLaunchKernelV1Context &ctx)
+{
+    Runtime * const rt = Runtime::Instance();
+    rtError_t error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
-    error = StreamLaunchKernelPrepare(stm, registeredKernel, prog, kernelType, launchMdl, stubFunc,
-                                      addr1, addr2, nullptr, 0);
-    COND_RETURN_ERROR_MSG_INNER((error == RT_ERROR_KERNEL_NULL) || (error == RT_ERROR_PROGRAM_NULL), error, "kernel launch kernel prepare failed.");
-    ERROR_PROC_RETURN_MSG_INNER(error, rt->PutProgram(prog);, "launch kernel prepare failed.");
-    mixType = registeredKernel->GetMixType();
-    error = CheckMixKernelValid(mixType, addr2);
-    ERROR_PROC_RETURN_MSG_INNER(error, rt->PutProgram(prog);,
-        "Mix kernel check failed, stream_id=%d, kernelType=%u, retCode=%#x.", stm->Id_(), kernelType, static_cast<uint32_t>(error));
 
-    DavidStream *davidStm = static_cast<DavidStream *>(stm);
-    bool useArgPool = UseArgsPool(davidStm, argsInfo, stm->IsTaskGroupUpdate());
-    uint32_t pos = 0xFFFFU;
-    Stream *dstStm = stm;
-    std::function<void()> const errRecycle = [&result, &kernelTask, &prog, &stm, &pos, &dstStm]() {
-        StreamLaunchKernelRecycle(result, kernelTask, prog, stm);
-        TaskRollBack(dstStm, pos);
-        stm->StreamUnLock();
-    };
+    Module *launchMdl = nullptr;
+    error = StreamLaunchKernelPrepare(stm, ctx.registeredKernel, ctx.prog, ctx.kernelType, launchMdl, stubFunc,
+                                      ctx.addr1, ctx.addr2, nullptr, 0);
+    COND_RETURN_ERROR_MSG_INNER((error == RT_ERROR_KERNEL_NULL) || (error == RT_ERROR_PROGRAM_NULL), error,
+        "kernel launch kernel prepare failed.");
+    ERROR_PROC_RETURN_MSG_INNER(error, rt->PutProgram(ctx.prog);, "launch kernel prepare failed.");
 
-    stm->StreamLock();
-    error = AllocTaskInfoForCapture(&kernelTask, stm, pos, dstStm, 1U, true);
-    ScopeGuard tskErrRecycle(errRecycle);
-    ERROR_RETURN_MSG_INNER(error, "stream_id=%d alloc task failed, retCode=%#x.", stm->Id_(),
-        static_cast<uint32_t>(error));
+    ctx.mixType = ctx.registeredKernel->GetMixType();
+    error = CheckMixKernelValid(ctx.mixType, ctx.addr2);
+    ERROR_PROC_RETURN_MSG_INNER(error, rt->PutProgram(ctx.prog);,
+        "Mix kernel check failed, stream_id=%d, kernelType=%u, retCode=%#x.",
+        stm->Id_(), ctx.kernelType, static_cast<uint32_t>(error));
+    return RT_ERROR_NONE;
+}
 
-    if (kernelTask->isUpdateSinkSqe == 1U) { // 此处失败，仅本次任务不更新，但继续保留老任务
-        error = CheckUpdateDavidTaskInfo(kernelTask, registeredKernel, kernelType, stm);
-        ERROR_RETURN_MSG_INNER(error, "stream_id=%d, kernelType=%u, retCode=%#x.", stm->Id_(), kernelType,
-                               static_cast<uint32_t>(error));
-    } else {
-        SaveTaskCommonInfo(kernelTask, dstStm, pos);
-    }
-
+static rtError_t StreamLaunchKernelV1AllocAndInitTask(TaskInfo *kernelTask, const StreamLaunchKernelV1Context &ctx,
+    const uint32_t coreDim, const uint32_t flag, const rtTaskCfgInfo_t * const cfgInfo,
+    const rtArgsEx_t *argsInfo, bool useArgPool, DavidArgLoaderResult &result, Stream *stm)
+{
     if (cfgInfo != nullptr) {
-        taskCfg.isBaseValid = 1U;
-        taskCfg.base = *cfgInfo;
+        TaskCfg taskCfgTmp = {};
+        taskCfgTmp.isBaseValid = 1U;
+        taskCfgTmp.base = *cfgInfo;
+        kernelTask->taskCfg = taskCfgTmp;
     }
-    AicTaskInit(kernelTask, kernelType, static_cast<uint16_t>(coreDim), flag, &taskCfg, false);
-    // for simt
-    error = CheckDynSizeValid(kernelTask, registeredKernel);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "check simtSmSize failed, stream_id=%d, kernel_name=%s, retCode=%#x.",
-        stm->Id_(), registeredKernel->Name_().c_str(), static_cast<uint32_t>(error));
-    error = static_cast<DavidStream *>(dstStm)->LoadArgsInfo(argsInfo, useArgPool, &result);
+    AicTaskInit(kernelTask, ctx.kernelType, static_cast<uint16_t>(coreDim), flag, &kernelTask->taskCfg, false);
+
+    rtError_t error = CheckDynSizeValid(kernelTask, ctx.registeredKernel);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
+        "check simtSmSize failed, stream_id=%d, kernel_name=%s, retCode=%#x.",
+        stm->Id_(), ctx.registeredKernel->Name_().c_str(), static_cast<uint32_t>(error));
+
+    error = static_cast<DavidStream *>(kernelTask->stream)->LoadArgsInfo(argsInfo, useArgPool, &result);
     ERROR_RETURN_MSG_INNER(error, "Failed to load args, stream_id=%d, useArgPool=%u, retCode=%#x.",
         stm->Id_(), useArgPool, static_cast<uint32_t>(error));
+
     SetArgsAix(argsInfo, kernelTask, &result);
     AicTaskInfo *aicTask = &(kernelTask->u.aicTaskInfo);
-    aicTask->kernel = const_cast<Kernel *>(registeredKernel);
-    aicTask->funcAddr = addr1;
-    aicTask->funcAddr1 = addr2;
-    aicTask->progHandle = prog;
+    aicTask->kernel = const_cast<Kernel *>(ctx.registeredKernel);
+    aicTask->funcAddr = ctx.addr1;
+    aicTask->funcAddr1 = ctx.addr2;
+    aicTask->progHandle = ctx.prog;
+
     RT_LOG(RT_LOG_INFO, "stream_id=%d, kernel_name=%s, kernelType=%u, funcType=%u, arg_size=%u, taskRation=%u, "
         "mixType=%hhu, kernelVfType=%u, dynamicSmSize=%u, addr1=0x%llx, addr2=0x%llx, "
         "flag=%u, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%u.",
-        stm->Id_(), registeredKernel->Name_().c_str(), kernelType, registeredKernel->GetFuncType(),
-        argsInfo->argsSize, registeredKernel->GetTaskRation(), mixType,
-        registeredKernel->KernelVfType_(), aicTask->dynamicShareMemSize, addr1, addr2,
+        stm->Id_(), ctx.registeredKernel->Name_().c_str(), ctx.kernelType, ctx.registeredKernel->GetFuncType(),
+        argsInfo->argsSize, ctx.registeredKernel->GetTaskRation(), ctx.mixType,
+        ctx.registeredKernel->KernelVfType_(), aicTask->dynamicShareMemSize, ctx.addr1, ctx.addr2,
         flag, aicTask->comm.kernelFlag, aicTask->qos, aicTask->partId, aicTask->schemMode,
         aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex);
+    return RT_ERROR_NONE;
+}
 
+static rtError_t StreamLaunchKernelV1SubmitTask(TaskInfo *kernelTask, Stream *stm, Stream *dstStm,
+    DavidStream *davidStm, uint32_t pos)
+{
+    rtError_t error = RT_ERROR_NONE;
     if (kernelTask->isUpdateSinkSqe == 1U) {
         error = UpdateDavidKernelTaskSubmit(kernelTask, stm);
         if ((error != RT_ERROR_NONE) && (kernelTask->u.aicTaskInfo.oldArgHandle != nullptr)) {
@@ -330,14 +329,58 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
         error = DavidSendTask(kernelTask, dstStm);
     }
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d submit task failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
-    tskErrRecycle.ReleaseGuard();
-    stm->StreamUnLock();
-    SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), kernelTask->taskSn);
-    rt->PutProgram(prog);
+
+    Runtime::Instance()->PutProgram(kernelTask->u.aicTaskInfo.progHandle);
     error = SubmitTaskPostProc(dstStm, pos);
     ERROR_RETURN_MSG_INNER(error, "kernel launch submit fail, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
+}
+
+rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreDim, const rtArgsEx_t *argsInfo,
+    Stream *stm, const uint32_t flag, const rtTaskCfgInfo_t * const cfgInfo)
+{
+    StreamLaunchKernelV1Context ctx;
+    DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX, nullptr, nullptr};
+    TaskInfo *kernelTask = nullptr;
+
+    rtError_t error = StreamLaunchKernelV1Prepare(stm, stubFunc, ctx);
+    if (error != RT_ERROR_NONE) {
+        return error;
+    }
+
+    DavidStream *davidStm = static_cast<DavidStream *>(stm);
+    bool useArgPool = UseArgsPool(davidStm, argsInfo, stm->IsTaskGroupUpdate());
+    uint32_t pos = 0xFFFFU;
+    Stream *dstStm = stm;
+
+    std::function<void()> const errRecycle = [&result, &kernelTask, &ctx, &stm, &pos, &dstStm]() {
+        StreamLaunchKernelRecycle(result, kernelTask, ctx.prog, stm);
+        TaskRollBack(dstStm, pos);
+        stm->StreamUnLock();
+    };
+
+    stm->StreamLock();
+    error = AllocTaskInfoForCapture(&kernelTask, stm, pos, dstStm, 1U, true);
+    ScopeGuard tskErrRecycle(errRecycle);
+    ERROR_RETURN_MSG_INNER(error, "stream_id=%d alloc task failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
+
+    if (kernelTask->isUpdateSinkSqe == 1U) {
+        error = CheckUpdateDavidTaskInfo(kernelTask, ctx.registeredKernel, ctx.kernelType, stm);
+        ERROR_RETURN_MSG_INNER(error, "stream_id=%d, kernelType=%u, retCode=%#x.", stm->Id_(), ctx.kernelType,
+                               static_cast<uint32_t>(error));
+    } else {
+        SaveTaskCommonInfo(kernelTask, dstStm, pos);
+    }
+
+    error = StreamLaunchKernelV1AllocAndInitTask(kernelTask, ctx, coreDim, flag, cfgInfo, argsInfo, useArgPool, result, stm);
+    ERROR_RETURN_MSG_INNER(error, "stream_id=%d init task failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
+
+    tskErrRecycle.ReleaseGuard();
+    stm->StreamUnLock();
+    SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), kernelTask->taskSn);
+
+    return StreamLaunchKernelV1SubmitTask(kernelTask, stm, dstStm, davidStm, pos);
 }
 
 rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t tilingKey, const uint32_t coreDim,
