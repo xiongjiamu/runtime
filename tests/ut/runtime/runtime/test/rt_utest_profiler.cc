@@ -2286,7 +2286,6 @@ TEST_F(ProfilerTest, UbDirectSend_ProfileLog)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::UbDirectSend).stubs().will(returnValue(RT_ERROR_NONE));
-    stream->Device_()->GetDevProperties().ioDieNum = 1U;
     error = profiler->apiProfileLogDecorator_->UbDirectSend(&wqeInfo, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete apiImpl_;
