@@ -23,19 +23,15 @@ rtError_t GetChipTypeFromPlatform(const std::string& socName, rtChipType_t& chip
     std::string result;
     const int32_t ret = PlatformManagerV2::Instance().GetSocSpec(socName, platform_config::kVersionSection,
         platform_config::kChipTypeField, result);
-    if (ret != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Get chip type from platform failed, socName=%s, ret=%d.", socName.c_str(), ret);
-        return RT_ERROR_INVALID_VALUE;
-    }
+    COND_PROC_RETURN_ERROR(ret != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE, ,
+        "Get chip type from platform failed, socName=%s, ret=%d.", socName.c_str(), ret);
 
     try {
         size_t parsePos = 0U;
         const int64_t chipTypeValue = std::stoll(result, &parsePos, 10);
-        if ((parsePos != result.size()) || (chipTypeValue < static_cast<int64_t>(CHIP_BEGIN)) ||
-            (chipTypeValue >= static_cast<int64_t>(CHIP_END))) {
-            RT_LOG(RT_LOG_ERROR, "Chip_type [%s] of socName=%s is invalid.", result.c_str(), socName.c_str());
-            return RT_ERROR_INVALID_VALUE;
-        }
+        COND_PROC_RETURN_ERROR((parsePos != result.size()) || (chipTypeValue < static_cast<int64_t>(CHIP_BEGIN)) ||
+            (chipTypeValue >= static_cast<int64_t>(CHIP_END)), RT_ERROR_INVALID_VALUE, ,
+            "Chip_type [%s] of socName=%s is invalid.", result.c_str(), socName.c_str());
         chipType = static_cast<rtChipType_t>(chipTypeValue);
     } catch (...) {
         RT_LOG(RT_LOG_ERROR, "Chip_type [%s] of socName=%s is invalid.", result.c_str(), socName.c_str());
@@ -47,31 +43,20 @@ rtError_t GetChipTypeFromPlatform(const std::string& socName, rtChipType_t& chip
 
 rtError_t GetChipTypeFromPlatform(const char_t* const socName, rtChipType_t& chipType)
 {
-    if (socName == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "socName is null.");
-        return RT_ERROR_INVALID_VALUE;
-    }
+    COND_PROC_RETURN_ERROR(socName == nullptr, RT_ERROR_INVALID_VALUE, , "socName is null.");
     return GetChipTypeFromPlatform(std::string(socName), chipType);
 }
 
 rtError_t GetNpuArchByName(const char_t* const socName, int32_t* hardwareNpuArch)
 {
-    if (socName == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "socName is null.");
-        return RT_ERROR_INVALID_VALUE;
-    }
-    if (hardwareNpuArch == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "hardwareNpuArch is null.");
-        return RT_ERROR_INVALID_VALUE;
-    }
+    COND_PROC_RETURN_ERROR(socName == nullptr, RT_ERROR_INVALID_VALUE, , "socName is null.");
+    COND_PROC_RETURN_ERROR(hardwareNpuArch == nullptr, RT_ERROR_INVALID_VALUE, , "hardwareNpuArch is null.");
     std::string result = "";
     const int32_t ret =
         PlatformManagerV2::Instance().GetSocSpec(std::string(socName), platform_config::kVersionSection,
             platform_config::kNpuArchField, result);
-    if (ret != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Get soc spec failed, ret = %u, please check.", ret);
-        return RT_ERROR_INVALID_VALUE;
-    }
+    COND_PROC_RETURN_ERROR(ret != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE, ,
+        "Get soc spec failed, ret = %u, please check.", ret);
     try {
         *hardwareNpuArch = std::stoi(result);
     } catch (...) {
