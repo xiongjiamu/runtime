@@ -477,9 +477,11 @@ static void AicTaskInitByExtendAgrs(TaskInfo *kernelTask, const rtKernelAttrType
     AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), 0, &taskCfg_, false);
 }
 
-rtError_t StreamLaunchKernelV2(Kernel * const kernel, const uint32_t coreDim, Stream *stm,
-    const rtStreamLaunchKernelV2ExtendArgs_t * const extendAgrs)
+rtError_t StreamLaunchKernelV2(Kernel *kernel, const uint32_t coreDim, Stream *stm,
+    const rtStreamLaunchKernelV2ExtendArgs_t *extendAgrs, const bool isLaunchVec)
 {
+    UNUSED(isLaunchVec);
+
     Program * const prog = kernel->Program_();
     NULL_PTR_RETURN_MSG(prog, RT_ERROR_PROGRAM_NULL);
 
