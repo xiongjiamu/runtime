@@ -1247,32 +1247,43 @@ TEST_F(ApiTestUb2, ub_doorbell_send_test_die_id_invalid)
 TEST_F(ApiTestUb2, ub_direct_wqe_send_test_die_id_invalid)
 {
     rtError_t error;
+    rtStream_t stream;
     rtUbWqeInfo_t wqeInfo;
-
     wqeInfo.wrCqe = 1;
-    wqeInfo.wqeSize = 0;
     wqeInfo.dieId = 5;
+    wqeInfo.wqeSize = 0;
     wqeInfo.functionId = 1;
     wqeInfo.jettyId = 10;
     wqeInfo.wqe = (uint8_t *)malloc(64 * sizeof(uint8_t));
     wqeInfo.wqePtrLen = 64U;
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqMemAttr(false);
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
+    Driver *driver;
+    driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    MOCKER_CPP_VIRTUAL(driver, &Driver::GetSqHead)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(taskResMang->GetTaskPosTail()))
+        .will(returnValue(RT_ERROR_NONE));
+
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(2 * sizeof(rtDavidSqe_t));
-    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    uint64_t oldSqAddr = (rt_ut::UnwrapOrNull<Stream>(stream))->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
-    stream_->SetSqBaseAddr(newSqAddr);
-    DevProperties props = stream_->Device_()->GetDevProperties();
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(newSqAddr);
+    DevProperties props = stream->Device_()->GetDevProperties();
     props.ioDieNum = 2U;
-    stream_->Device_()->RefreshDevProperties(props);
-    error = rtUbDirectSend(&wqeInfo, streamHandle_);
+    stream->Device_()->RefreshDevProperties(props);
+    error = rtUbDirectSend(&wqeInfo, stream);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-    stream_->SetSqBaseAddr(oldSqAddr);
+    props.ioDieNum = 0U;
+    stream->Device_()->RefreshDevProperties(props);
     free(sqe);
     free(wqeInfo.wqe);
     wqeInfo.wqe = nullptr;
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream_)->taskResMang_));
     taskResMang->ResetTaskRes();
-    props.ioDieNum = 0U;
-    stream_->Device_()->RefreshDevProperties(props);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->Context_()->DefaultStream_()->SetSqMemAttr(false);
 }
 
 TEST_F(ApiTestUb2, ub_direct_wqe_send_test_submit3)
