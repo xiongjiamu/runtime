@@ -1687,6 +1687,96 @@ TEST_F(UTEST_ACL_Runtime, memory_memcpyAsync)
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
 }
 
+// 测试 aclrtMemsetD32
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_nullptr)
+{
+    aclError ret = aclrtMemsetD32(nullptr, 16, 0xDEADBEEF, 4);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_zero_N)
+{
+    void *ptr = (void *)0x01;
+    aclError ret = aclrtMemsetD32(ptr, 16, 0xDEADBEEF, 0);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_insufficient_memSize)
+{
+    void *ptr = (void *)0x01;
+    size_t N = 4;
+    size_t memSize = N * sizeof(uint32_t) - 1;  // 少一个字节
+    aclError ret = aclrtMemsetD32(ptr, memSize, 0xDEADBEEF, N);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_success)
+{
+    void *ptr = (void *)0x01;
+    aclError ret = aclrtMemsetD32(ptr, 16, 0xDEADBEEF, 4);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_rt_error)
+{
+    void *ptr = (void *)0x01;
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemsetD32(_, _, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    aclError ret = aclrtMemsetD32(ptr, 16, 0xDEADBEEF, 4);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+// 测试 aclrtMemsetD32Async
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_nullptr)
+{
+    aclrtStream stream = (aclrtStream)0x10;
+    aclError ret = aclrtMemsetD32Async(nullptr, 16, 0xDEADBEEF, 4, stream);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_zero_N)
+{
+    void *ptr = (void *)0x01;
+    aclrtStream stream = (aclrtStream)0x10;
+    aclError ret = aclrtMemsetD32Async(ptr, 16, 0xDEADBEEF, 0, stream);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_insufficient_memSize)
+{
+    void *ptr = (void *)0x01;
+    size_t N = 4;
+    size_t memSize = N * sizeof(uint32_t) - 1;
+    aclrtStream stream = (aclrtStream)0x10;
+    aclError ret = aclrtMemsetD32Async(ptr, memSize, 0xDEADBEEF, N, stream);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_success_with_valid_stream)
+{
+    void *ptr = (void *)0x01;
+    aclrtStream stream = (aclrtStream)0x10;
+    aclError ret = aclrtMemsetD32Async(ptr, 16, 0xDEADBEEF, 4, stream);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_success_with_null_stream)
+{
+    void *ptr = (void *)0x01;
+    aclError ret = aclrtMemsetD32Async(ptr, 16, 0xDEADBEEF, 4, nullptr);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_rt_error)
+{
+    void *ptr = (void *)0x01;
+    aclrtStream stream = (aclrtStream)0x10;
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemsetD32Async(_, _, _, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    aclError ret = aclrtMemsetD32Async(ptr, 16, 0xDEADBEEF, 4, stream);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+}
+
 TEST_F(UTEST_ACL_Runtime, memory_memcpyAsyncWithCondition)
 {
     void *dst = (void *)0x01;
