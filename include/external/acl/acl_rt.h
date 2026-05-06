@@ -649,6 +649,15 @@ typedef enum {
 } aclrtDevAttr;
 
 typedef enum {
+    ACL_NPU_ARCH_DAV_1001 = 1001,
+    ACL_NPU_ARCH_DAV_2002 = 2002,
+    ACL_NPU_ARCH_DAV_2201 = 2201,
+    ACL_NPU_ARCH_DAV_3002 = 3002,
+    ACL_NPU_ARCH_DAV_3102 = 3102,
+    ACL_NPU_ARCH_DAV_3510 = 3510,
+} aclrtNpuArchType;
+
+typedef enum {
     ACL_FEATURE_TSCPU_TASK_UPDATE_SUPPORT_AIC_AIV = 1,
     ACL_FEATURE_SYSTEM_MEMQ_EVENT_CROSS_DEV       = 21,
 } aclrtDevFeatureType;
