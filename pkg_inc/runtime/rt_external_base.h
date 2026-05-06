@@ -43,6 +43,17 @@ typedef float float32_t;
 typedef double float64_t;
 #endif
 
+#if defined(__GNUC__) && (__GNUC__ >= 6)
+    #define RT_DEPRECATED __attribute__((deprecated))
+    #define RT_DEPRECATED_MESSAGE(message) __attribute__((deprecated(message)))
+#elif defined(_MSC_VER)
+    #define RT_DEPRECATED __declspec(deprecated)
+    #define RT_DEPRECATED_MESSAGE(message) __declspec(deprecated(message))
+#else
+    #define RT_DEPRECATED
+    #define RT_DEPRECATED_MESSAGE(message)
+#endif
+
 /**
  * @ingroup dvrt_base
  * @brief device mode.
@@ -92,7 +103,6 @@ typedef enum tagRtCondition {
 typedef enum schemModeType {
     RT_SCHEM_MODE_NORMAL = 0,
     RT_SCHEM_MODE_BATCH,
-    RT_SCHEM_MODE_SYNC,
     RT_SCHEM_MODE_END
 } rtschemModeType_t;
 
@@ -151,7 +161,7 @@ typedef enum tagRtStreamFlagType {
 
 typedef enum tagRtLimitType {
     RT_LIMIT_TYPE_LOW_POWER_TIMEOUT = 0,  // timeout for power down , ms
-    RT_LIMIT_TYPE_SIMT_WARP_STACK_SIZE = 1,
+    RT_LIMIT_TYPE_SIMT_STACK_SIZE = 1,
     RT_LIMIT_TYPE_SIMT_DVG_WARP_STACK_SIZE = 2,
     RT_LIMIT_TYPE_STACK_SIZE = 3,  // max stack size for each core, bytes
     RT_LIMIT_TYPE_RESERVED,
@@ -187,6 +197,37 @@ typedef enum {
     RT_DEV_RES_VECTOR_CORE,
     RT_DEV_RES_TYPE_MAX
 } rtDevResLimitType_t;
+
+typedef enum {
+    RT_BINARY_TYPE_BIN_VERSION = 0U,
+    RT_BINARY_TYPE_DEBUG_INFO = 1U,
+    RT_BINARY_TYPE_DYNAMIC_PARAM = 2U,
+    RT_BINARY_TYPE_OPTIONAL_PARAM = 3U,
+    RT_BINARY_TYPE_RUNTIME_IMPLICIT_INFO = 4U,
+    RT_BINARY_TYPE_SK_INFO = 5U,
+    RT_BINARY_TYPE_MAX
+} rtBinaryMetaType;
+
+typedef enum {
+    RT_FUNCTION_TYPE_INVALID = 0U,
+    RT_FUNCTION_TYPE_KERNEL_TYPE = 1U,
+    RT_FUNCTION_TYPE_CROSS_CORE = 2U,
+    RT_FUNCTION_TYPE_MIX_TASK_RATION = 3U,
+    RT_FUNCTION_TYPE_DFX_TYPE = 4U,
+    RT_FUNCTION_TYPE_DFX_ARG_INFO = 5U,
+    RT_FUNCTION_TYPE_L0_EXCEPTION_DFX_IS_TIK = 6U,
+    RT_FUNCTION_TYPE_COMPILER_ALLOC_UB_SIZE = 7U,
+    RT_FUNCTION_TYPE_SU_STACK_SIZE = 8U,
+    RT_FUNCTION_TYPE_SIMT_WARP_STACK_SIZE = 9U,
+    RT_FUNCTION_TYPE_SIMT_DVG_WARP_STACK_SIZE = 10U,
+    RT_FUNCTION_TYPE_EARLY_START_ENABLE = 11U,
+    RT_FUNCTION_TYPE_AIV_TYPE_FLAG = 12U,
+    RT_FUNCTION_TYPE_DETERMINISTIC_INFO = 13U,
+    RT_FUNCTION_TYPE_FUNCTION_ENTRY_INFO = 14U,
+    RT_FUNCTION_TYPE_BLOCK_DIM_INFO = 15U,
+    RT_FUNCTION_TYPE_PARAM_SUMMARY = 16U,
+    RT_FUNCTION_TYPE_PARAM_INFO = 17U,
+} rtFunctionMetaType;
 
 /**
  * @ingroup dvrt_base
@@ -226,7 +267,7 @@ typedef struct rtFftsPlusExDetailInfo {
 #define UB_DB_SEND_MAX_NUM (4)
 #define FUSION_SUB_TASK_MAX_CCU_NUM (8U)
 #define RT_CCU_SQE_ARGS_LEN     (13U)
-#define MAX_CCU_EXCEPTION_INFO_SIZE (64U)
+#define MAX_CCU_EXCEPTION_INFO_SIZE (128U)
 
 typedef enum rtFusionType {
     RT_FUSION_AICORE_CCU,
@@ -245,6 +286,11 @@ typedef enum rtUbExType {
     RT_UB_TYPE_DIRECT_WQE
 } rtUbExType_t;
 
+typedef enum tagRtXpuDevType {
+    RT_DEV_TYPE_DPU = 0,
+    RT_DEV_TYPE_REV
+} rtXpuDevType;
+
 typedef struct rtUbExDetailInfo {
     rtUbExType_t ubType;
     uint8_t ubNum;
@@ -257,13 +303,14 @@ typedef struct rtCCUExDetailInfo {
     uint8_t missionId;
     uint16_t instrId;
     uint64_t args[RT_CCU_SQE_ARGS_LEN];
-} rtCcuSqeDetailInfo_t;
+    uint8_t status;
+ 	uint8_t subStatus;
+ 	uint8_t panicLog[MAX_CCU_EXCEPTION_INFO_SIZE];
+} rtCcuMissionDetailInfo_t;
 
 typedef struct rtMultiCCUExDetailInfo {
-    uint16_t ccuTaskNum;        /* used for sqeInfo */
-    uint16_t panicLogNum;       /* used for panicLog */
-    rtCcuSqeDetailInfo_t sqeInfo[FUSION_SUB_TASK_MAX_CCU_NUM];
-    uint8_t panicLog[FUSION_SUB_TASK_MAX_CCU_NUM][MAX_CCU_EXCEPTION_INFO_SIZE];
+    uint16_t ccuMissionNum;
+ 	rtCcuMissionDetailInfo_t missionInfo[FUSION_SUB_TASK_MAX_CCU_NUM];
 } rtMultiCCUExDetailInfo_t;
 
 typedef struct rtAicoreExDetailInfo {
@@ -308,15 +355,6 @@ typedef struct rtExceptionInfo {
  */
 typedef void *rtStream_t;
 
-/**
- * @ingroup dvrt_base
- * @brief stream list
- */
-#define RT_MAX_STREAM_NUM (2048U)
-typedef struct rtStreamList {
-    uint32_t stmNum;
-    rtStream_t stms[RT_MAX_STREAM_NUM];
-} rtStreamlist_t;
 
 typedef void *rtMemcpyDesc_t;
 
@@ -327,6 +365,9 @@ typedef void (*rtTaskFailCallback)(rtExceptionInfo_t *exceptionInfo);
 typedef void (*rtDeviceStateCallback)(uint32_t devId, bool isOpen);
 
 typedef void (*rtStreamStateCallback)(rtStream_t stm, const bool isCreate);
+
+typedef void (*rtOpExceptionCallback)(rtExceptionInfo_t *exceptionInfo, void *userData);
+
 /**
  * @ingroup profiling_base
  * @brief dataType: rtProfCtrlType_t
@@ -388,15 +429,6 @@ typedef void *rtMemHandle;
  * @brief task group handle.
  */
 typedef void *rtTaskGrp_t;
-
-/**
- * @brief model list
- */
-#define RT_MAX_MODEL_NUM (2048U)
-typedef struct rtModelList {
-    uint32_t mdlNum;
-    rtModel_t mdls[RT_MAX_MODEL_NUM];
-} rtModelList_t;
 
 #define RT_PROF_MAX_DEV_NUM 64
 

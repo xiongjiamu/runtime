@@ -13,7 +13,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
-#include "toolchain/prof_api.h"
+#include "profiling/prof_api.h"
 
 #if defined(__cplusplus)
 extern "C" {
@@ -41,6 +41,17 @@ typedef float float32_t;
 
 #ifndef float64_t
 typedef double float64_t;
+#endif
+
+#if defined(__GNUC__) && (__GNUC__ >= 6)
+    #define RT_DEPRECATED __attribute__((deprecated))
+    #define RT_DEPRECATED_MESSAGE(message) __attribute__((deprecated(message)))
+#elif defined(_MSC_VER)
+    #define RT_DEPRECATED __declspec(deprecated)
+    #define RT_DEPRECATED_MESSAGE(message) __declspec(deprecated(message))
+#else
+    #define RT_DEPRECATED
+    #define RT_DEPRECATED_MESSAGE(message)
 #endif
 
 /**
@@ -92,7 +103,6 @@ typedef enum tagRtCondition {
 typedef enum schemModeType {
     RT_SCHEM_MODE_NORMAL = 0,
     RT_SCHEM_MODE_BATCH,
-    RT_SCHEM_MODE_SYNC,
     RT_SCHEM_MODE_END
 } rtschemModeType_t;
 
@@ -151,10 +161,11 @@ typedef enum tagRtStreamFlagType {
 
 typedef enum tagRtLimitType {
     RT_LIMIT_TYPE_LOW_POWER_TIMEOUT = 0,  // timeout for power down , ms
-    RT_LIMIT_TYPE_SIMT_WARP_STACK_SIZE = 1,
+    RT_LIMIT_TYPE_SIMT_STACK_SIZE = 1,
     RT_LIMIT_TYPE_SIMT_DVG_WARP_STACK_SIZE = 2,
     RT_LIMIT_TYPE_STACK_SIZE = 3,  // max stack size for each core, bytes
     RT_LIMIT_TYPE_SIMD_PRINTF_FIFO_SIZE_PER_CORE = 4,
+    RT_LIMIT_TYPE_SIMT_PRINTF_FIFO_SIZE = 5,
     RT_LIMIT_TYPE_RESERVED,
 } rtLimitType_t;
 
@@ -200,17 +211,37 @@ typedef enum {
  */
 typedef void *rtBinHandle;
 
-#define ERR_REG_MAX_CORE_NUM 75U
+typedef enum ErrRegInfoIdxV100 {
+    RT_V100_AIC_ERR_0 = 0,
+    RT_V100_AIC_ERR_1,
+    RT_V100_AIC_ERR_2,
+    RT_V100_AIC_ERR_3,
+    RT_V100_AIC_ERR_4,
+    RT_V100_AIC_ERR_5,
+    RT_V100_BIU_ERR_0,
+    RT_V100_BIU_ERR_1,
+    RT_V100_CCU_ERR_0,
+    RT_V100_CCU_ERR_1,
+    RT_V100_CUBE_ERR_0,
+    RT_V100_CUBE_ERR_1,
+    RT_V100_IFU_ERR_0,
+    RT_V100_IFU_ERR_1,
+    RT_V100_MTE_ERR_0,
+    RT_V100_MTE_ERR_1,
+    RT_V100_VEC_ERR_0,
+    RT_V100_VEC_ERR_1,
+    RT_V100_FIXP_ERR_0,
+    RT_V100_FIXP_ERR_1
+} rtErrRegInfoIdxV100_t;
+
+#define RT_ERR_REG_NUMS  (64U)
 typedef struct rtExceptionErrRegInfo {
     uint32_t coreId;
     rtCoreType_t coreType;
-    uint32_t errReg[20];
+    uint64_t startPC;
+    uint64_t currentPC;
+    uint32_t errReg[RT_ERR_REG_NUMS];
 } rtExceptionErrRegInfo_t;
-
-typedef struct rtErrRegInfo {
-    uint32_t coreNum;
-    rtExceptionErrRegInfo_t exceptionErrReg[ERR_REG_MAX_CORE_NUM];
-} rtErrRegInfo_t;
 
 typedef struct rtExceptionKernelInfo {
     uint32_t binSize;
@@ -221,7 +252,6 @@ typedef struct rtExceptionKernelInfo {
     uint16_t dfxSize;
     uint8_t reserved[2]; // 填补空间以保持四字节对齐
     int32_t elfDataFlag;
-    rtErrRegInfo_t errRegInfo;  // 当前仅在device-v100上使用
 } rtExceptionKernelInfo_t;
 
 typedef struct rtExceptionArgsInfo {
@@ -240,7 +270,7 @@ typedef struct rtFftsPlusExDetailInfo {
 #define UB_DB_SEND_MAX_NUM (4)
 #define FUSION_SUB_TASK_MAX_CCU_NUM (8U)
 #define RT_CCU_SQE_ARGS_LEN     (13U)
-#define MAX_CCU_EXCEPTION_INFO_SIZE (64U)
+#define MAX_CCU_EXCEPTION_INFO_SIZE (128U)
 
 typedef enum rtFusionType {
     RT_FUSION_AICORE_CCU,
@@ -271,13 +301,14 @@ typedef struct rtCCUExDetailInfo {
     uint8_t missionId;
     uint16_t instrId;
     uint64_t args[RT_CCU_SQE_ARGS_LEN];
-} rtCcuSqeDetailInfo_t;
+    uint8_t status;
+ 	uint8_t subStatus;
+ 	uint8_t panicLog[MAX_CCU_EXCEPTION_INFO_SIZE];
+} rtCcuMissionDetailInfo_t;
 
 typedef struct rtMultiCCUExDetailInfo {
-    uint16_t ccuTaskNum;        /* used for sqeInfo */
-    uint16_t panicLogNum;       /* used for panicLog */
-    rtCcuSqeDetailInfo_t sqeInfo[FUSION_SUB_TASK_MAX_CCU_NUM];
-    uint8_t panicLog[FUSION_SUB_TASK_MAX_CCU_NUM][MAX_CCU_EXCEPTION_INFO_SIZE];
+    uint16_t ccuMissionNum;
+ 	rtCcuMissionDetailInfo_t missionInfo[FUSION_SUB_TASK_MAX_CCU_NUM];
 } rtMultiCCUExDetailInfo_t;
 
 typedef struct rtAicoreExDetailInfo {
@@ -324,13 +355,9 @@ typedef void *rtStream_t;
 
 /**
  * @ingroup dvrt_base
- * @brief stream list
+ * @brief task handle.
  */
-#define RT_MAX_STREAM_NUM (2048U)
-typedef struct rtStreamList {
-    uint32_t stmNum;
-    rtStream_t stms[RT_MAX_STREAM_NUM];
-} rtStreamlist_t;
+typedef void *rtTask_t;
 
 typedef void *rtMemcpyDesc_t;
 
@@ -341,6 +368,11 @@ typedef void (*rtTaskFailCallback)(rtExceptionInfo_t *exceptionInfo);
 typedef void (*rtDeviceStateCallback)(uint32_t devId, bool isOpen);
 
 typedef void (*rtStreamStateCallback)(rtStream_t stm, const bool isCreate);
+
+typedef void (*rtOpExceptionCallback)(rtExceptionInfo_t *exceptionInfo, void *userData);
+
+typedef void (*rtCallback_t)(void *fnData);
+
 /**
  * @ingroup profiling_base
  * @brief dataType: rtProfCtrlType_t
@@ -402,15 +434,6 @@ typedef void *rtMemHandle;
  * @brief task group handle.
  */
 typedef void *rtTaskGrp_t;
-
-/**
- * @brief model list
- */
-#define RT_MAX_MODEL_NUM (2048U)
-typedef struct rtModelList {
-    uint32_t mdlNum;
-    rtModel_t mdls[RT_MAX_MODEL_NUM];
-} rtModelList_t;
 
 #define RT_PROF_MAX_DEV_NUM 64
 
@@ -505,12 +528,6 @@ RTS_API rtError_t rtProfilerTrace(uint64_t id, bool notify, uint32_t flags, rtSt
  * @brief ts send keypoint profiler log.
  */
 RTS_API rtError_t rtProfilerTraceEx(uint64_t id, uint64_t modelId, uint16_t tagId, rtStream_t stm);
-
-/**
- * @ingroup profiling_base
- * @brief ts set profiling reporter callback.
- */
-RTS_API rtError_t rtSetMsprofReporterCallback(MsprofReporterCallback callback);
 
 /**
  * @ingroup profiling_base
@@ -637,6 +654,18 @@ RTS_API rtError_t rtRegTaskFailCallbackByModule(const char_t *moduleName, rtTask
 
 /**
  * @ingroup dvrt_base
+ * @brief get exception register info while core exception
+ * @param [in] exceptionInfo used to find error register info
+ * @param [out] exceptionErrRegInfo exception error register info array
+ * @param [out] num the num of elements in the array
+ * @return RT_ERROR_NONE for ok, errno for failed
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtGetExceptionRegInfo(const rtExceptionInfo_t * const exceptionInfo,
+    rtExceptionErrRegInfo_t **exceptionErrRegInfo, uint32_t *num);
+
+/**
+ * @ingroup dvrt_base
  * @brief notify handle.
  */
 typedef void *rtNotify_t;
@@ -754,15 +783,6 @@ RTS_API rtError_t rtLabelCreateExV2(rtLabel_t *lbl, rtModel_t mdl, rtStream_t st
  * @return RT_ERROR_INVALID_VALUE for input null ptr
  */
 RTS_API rtError_t rtGetTaskIdAndStreamID(uint32_t *taskId, uint32_t *streamId);
-
-/**
- * @ingroup dvrt_base
- * @brief get max model num
- * @param [out] max model num
- * @param [in] null
- * @return RT_ERROR_NONE for ok
- */
-RTS_API rtError_t rtGetMaxModelNum(uint32_t *maxModelCount);
 
 /**
  * @ingroup dvrt_base

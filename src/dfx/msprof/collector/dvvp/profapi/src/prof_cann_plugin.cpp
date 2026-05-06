@@ -28,6 +28,12 @@ const std::string MSPROFILER_LIB_PATH = "libprofimpl.so";
 #endif
 const std::string PROFILER_SAMPLE_CONFIG_ENV = "PROFILER_SAMPLECONFIG";
 
+struct ProfSetDevPara {
+    uint32_t chipId;
+    uint32_t deviceId;
+    bool isOpen;
+};
+
 #define LOAD_MSPROF_API(api, hanle, func, name)             \
     do {                                                    \
         api = reinterpret_cast<func>(dlsym(hanle, name)); \
@@ -73,6 +79,8 @@ void ProfCannPlugin::LoadProfApi()
     LOAD_MSPROF_API(profReportRegTypeInfo_, msProfLibHandle_, ProfReportRegTypeInfoFunc, "ProfImplReportRegTypeInfo");
     LOAD_MSPROF_API(profReportRegDataFormat_, msProfLibHandle_, ProfReportRegDataFormatFunc, "ProfImplReportDataFormat");
     LOAD_MSPROF_API(profReportGetHashId_, msProfLibHandle_, ProfReportGetHashIdFunc, "ProfImplReportGetHashId");
+    LOAD_MSPROF_API(profReportGetHashInfo_, msProfLibHandle_, ProfReportGetHashInfoFunc, "ProfImplReportGetHashInfo");
+    LOAD_MSPROF_API(profGetPath_, msProfLibHandle_, ProfGetPathFunc, "ProfImplGetOutputPath");
     LOAD_MSPROF_API(profSetDeviceId_, msProfLibHandle_, ProfSetDeviceIdFunc, "MsprofSetDeviceIdByGeModelIdx");
     LOAD_MSPROF_API(profNotifySetDevice_, msProfLibHandle_, ProfNotifySetDeviceFunc, "MsprofNotifySetDevice");
     LOAD_MSPROF_API(profFinalize_, msProfLibHandle_, ProfFinalizeFunc, "MsprofFinalize");
@@ -96,6 +104,7 @@ void ProfCannPlugin::LoadProfApi()
 
     LOAD_MSPROF_API(profVarAddBlockBufPop_, msProfLibHandle_, ProfVarAddBlockBufPopFunc, "ProfImplSetVarAddBlockBufBatchPop");
     LOAD_MSPROF_API(profVarAddBlockBufIndexShift_, msProfLibHandle_, ProfVarAddBufIndexShiftFunc, "ProfImplSetVarAddBlockBufIndexShift");
+    LOAD_MSPROF_API(profSetProfCommand_, msProfLibHandle_, ProfSetCommandFunc, "ProfImplSetProfCommand");
     LoadProfInfo();
     LoadProftxApiInit(msProfLibHandle_);
     ProfAclPlugin::instance()->ProfAclApiInit(msProfLibHandle_);
@@ -123,6 +132,98 @@ void ProfCannPlugin::LoadProfInfo()
         }
     }
 }
+
+int32_t ProfCannPlugin::ProfSetProfCommand(VOID_PTR command, uint32_t len)
+{
+    ProfApiInit();
+    if (profSetProfCommand_ != nullptr) {
+        return profSetProfCommand_(command, len);
+    } else {
+        MSPROF_LOGW("MSPROF API Has Not Been Load!");
+    }
+    return PROFILING_FAILED;
+}
+
+void ProfCannPlugin::ProfNotifyCachedDevice()
+{
+    if (atlsSetDevice_ == nullptr) {
+        return;
+    }
+    std::map<uint64_t, bool> deviceStatesCopy;
+    {
+        const std::lock_guard<std::mutex> lock(cachedDeviceStateMutex_);
+        deviceStatesCopy = cachedDeviceStates_;
+    }
+    for (const auto&device : deviceStatesCopy) {
+        ProfSetDevPara para;
+        para.chipId = static_cast<uint32_t>(device.first & 0xFFFFFFFFU);
+        para.deviceId = static_cast<uint32_t>(device.first >> 32);
+        para.isOpen = device.second;
+        atlsSetDevice_(reinterpret_cast<VOID_PTR>(&para), sizeof(ProfSetDevPara));
+    }
+}
+
+int32_t ProfCannPlugin::RegisterProfileCallbackForAtls(int32_t callbackType, VOID_PTR callback)
+{
+    auto ret = PROFILING_SUCCESS;
+    switch (callbackType) {
+        case PROFILE_REPORT_API_C_CALLBACK:
+            atlsReportApi_ = reinterpret_cast<decltype(atlsReportApi_)>(callback);
+            break;
+        case PROFILE_REPORT_EVENT_C_CALLBACK:
+            atlsReportEvent_ = reinterpret_cast<decltype(atlsReportEvent_)>(callback);
+            break;
+        case PROFILE_REPORT_REG_TYPE_INFO_C_CALLBACK:
+            atlsReportRegTypeInfo_ = reinterpret_cast<decltype(atlsReportRegTypeInfo_)>(callback);
+            break;
+        case PROFILE_REPORT_REG_DATA_FORMAT_C_CALLBACK:
+            break;
+        case PROFILE_REPORT_GET_HASH_ID_C_CALLBACK:
+            atlsReportGetHashId_ = reinterpret_cast<decltype(atlsReportGetHashId_)>(callback);
+            break;
+        case PROFILE_HOST_FREQ_IS_ENABLE_C_CALLBACK:
+            atlsHostFreqIsEnable_ = reinterpret_cast<decltype(atlsHostFreqIsEnable_)>(callback);
+            break;
+        case PROFILE_DEVICE_STATE_C_CALLBACK:
+            atlsSetDevice_ = reinterpret_cast<decltype(atlsSetDevice_)>(callback);
+            ProfNotifyCachedDevice();
+            break;
+        default:
+            ret = PROFILING_FAILED;
+            break;
+    }
+    return ret;
+}
+
+int32_t ProfCannPlugin::RegisterProfileCallback(int32_t callbackType, VOID_PTR callback, uint32_t /* len */)
+{
+    MSPROF_EVENT("RegisterProfileCallback, callback type is %d", callbackType);
+    auto ret = PROFILING_SUCCESS;
+    switch (callbackType) {
+        case PROFILE_CTRL_CALLBACK:
+        case PROFILE_DEVICE_STATE_CALLBACK:
+        case PROFILE_REPORT_API_CALLBACK:
+        case PROFILE_REPORT_EVENT_CALLBACK:
+        case PROFILE_REPORT_REG_TYPE_INFO_CALLBACK:
+        case PROFILE_REPORT_REG_DATA_FORMAT_CALLBACK:
+        case PROFILE_REPORT_GET_HASH_ID_CALLBACK:
+        case PROFILE_HOST_FREQ_IS_ENABLE_CALLBACK:
+            MSPROF_LOGI("Register type %d for atls msprof just return success", callbackType);
+            break;
+        case PROFILE_REPORT_COMPACT_CALLBACK:
+            atlsReportCompactInfo_ = reinterpret_cast<decltype(atlsReportCompactInfo_)>(callback);
+            break;
+        case PROFILE_REPORT_ADDITIONAL_CALLBACK:
+            atlsReportAdditionalInfo_ = reinterpret_cast<decltype(atlsReportAdditionalInfo_)>(callback);
+            break;
+        default:
+            ret = RegisterProfileCallbackForAtls(callbackType, callback);
+            break;
+    }
+
+    return ret;
+}
+
 
 /**
  * @name  ProfInitReportBufSize
@@ -223,7 +324,6 @@ void ProfCannPlugin::ProfTxInit()
     if (profImplInitMstxInjection_ != nullptr) {
         profImplInitMstxInjection_(ProfRegisterMstxFunc);
     }
-    ProfEnableMstxFunc(PROF_MODULE_MSPROF);
 }
 
 int32_t ProfCannPlugin::ProfInit(uint32_t type, void *data, uint32_t dataLen)
@@ -316,6 +416,9 @@ int32_t ProfCannPlugin::ProfReportData(uint32_t moduleId, uint32_t type, void *d
  */
 int32_t ProfCannPlugin::ProfReportApi(uint32_t agingFlag, const MsprofApi* api)
 {
+    if (atlsReportApi_ != nullptr) {
+        return atlsReportApi_(agingFlag, api);
+    }
     return apiBuffer_.TryPush(agingFlag, *api);
 }
 
@@ -329,6 +432,9 @@ int32_t ProfCannPlugin::ProfReportApi(uint32_t agingFlag, const MsprofApi* api)
  */
 int32_t ProfCannPlugin::ProfReportEvent(uint32_t agingFlag, const MsprofEvent* event)
 {
+    if (atlsReportEvent_ != nullptr) {
+        return atlsReportEvent_(agingFlag, event);
+    }
     return apiBuffer_.TryPush(agingFlag, *reinterpret_cast<const MsprofApi *>(event));
 }
 
@@ -340,8 +446,11 @@ int32_t ProfCannPlugin::ProfReportEvent(uint32_t agingFlag, const MsprofEvent* e
  * @return MSPROF_ERROR_UNINITIALIZE
            MSPROF_ERROR_NONE
  */
-int32_t ProfCannPlugin::ProfReportCompactInfo(uint32_t agingFlag, const VOID_PTR data, uint32_t /* len */)
+int32_t ProfCannPlugin::ProfReportCompactInfo(uint32_t agingFlag, const VOID_PTR data, uint32_t len)
 {
+    if (atlsReportCompactInfo_ != nullptr) {
+        return atlsReportCompactInfo_(agingFlag, data, len);
+    }
     return compactBuffer_.TryPush(agingFlag, *reinterpret_cast<const MsprofCompactInfo *>(data));
 }
 
@@ -355,6 +464,9 @@ int32_t ProfCannPlugin::ProfReportCompactInfo(uint32_t agingFlag, const VOID_PTR
  */
 int32_t ProfCannPlugin::ProfReportAdditionalInfo(uint32_t agingFlag, const VOID_PTR data, uint32_t length)
 {
+    if (atlsReportAdditionalInfo_ != nullptr) {
+        return atlsReportAdditionalInfo_(agingFlag, data, length);
+    }
     if (length > MAX_VARIABLE_DATA_LENGTH) {
         MSPROF_LOGE("Additional info length exceeds the maximum");
         return PROFILING_FAILED;
@@ -367,7 +479,13 @@ int32_t ProfCannPlugin::ProfReportAdditionalInfo(uint32_t agingFlag, const VOID_
         if (info->level == MSPROF_REPORT_AICPU_LEVEL) {
             return batchAdditionalBuffer_.BatchPush(info, length);
         } else {
-            return additionalBuffer_.TryPush(agingFlag, *info);
+            MsprofAdditionalInfo tempInfo = {};
+            errno_t err = memcpy_s(&tempInfo, length, data, length);
+            if (err != EOK) {
+                MSPROF_LOGE("Memcpy failed in ProfReportAdditionalInfo, err=%d.", err);
+                return PROFILING_FAILED;
+            }
+            return additionalBuffer_.TryPush(agingFlag, tempInfo);
         }
     }
 }
@@ -380,6 +498,14 @@ int32_t ProfCannPlugin::ProfReportAdditionalInfo(uint32_t agingFlag, const VOID_
  */
 bool ProfCannPlugin::ProfIfReportBufEmpty()
 {
+    static uint32_t cnt = 0;
+    int printFreq = 10;
+    if ((cnt++) % printFreq == 0) {
+        MSPROF_LOGD("apiBuffer_:%zu compactBuffer_:%zu additionalBuffer_:%zu batchAdditionalBuffer_:%zu \
+            variableAdditionalBuffer_:%zu", apiBuffer_.GetUsedSize(), compactBuffer_.GetUsedSize(),
+            additionalBuffer_.GetUsedSize(), batchAdditionalBuffer_.GetUsedSize(),
+            variableAdditionalBuffer_.GetUsedSize());
+    }
     if (apiBuffer_.GetUsedSize() == 0 &&
         compactBuffer_.GetUsedSize() == 0 &&
         additionalBuffer_.GetUsedSize() == 0 &&
@@ -501,8 +627,11 @@ void ProfCannPlugin::ProfRegisterFunc(uint32_t type, VOID_PTR func)
 
 int32_t ProfCannPlugin::ProfReportRegTypeInfo(uint16_t level, uint32_t typeId, const char* typeName, size_t len)
 {
+    if (atlsReportRegTypeInfo_ != nullptr) {
+        (void)atlsReportRegTypeInfo_(level, typeId, typeName, len);
+    }
     if (profReportRegTypeInfo_ != nullptr) {
-        return profReportRegTypeInfo_(level, typeId, std::string(typeName, len));
+        (void)profReportRegTypeInfo_(level, typeId, std::string(typeName, len));
     }
     return 0;
 }
@@ -517,10 +646,32 @@ int32_t ProfCannPlugin::ProfReportRegDataFormat(uint16_t level, uint32_t typeId,
 
 uint64_t ProfCannPlugin::ProfReportGetHashId(const char* info, size_t len)
 {
-    if (profReportGetHashId_ != nullptr) {
-        return profReportGetHashId_(std::string(info, len));
+    uint64_t hashId = 0;
+    if (atlsReportGetHashId_ != nullptr) {
+        hashId = atlsReportGetHashId_(info, len);
     }
-    return 0;
+    if (profReportGetHashId_ != nullptr) {
+        hashId = profReportGetHashId_(std::string(info, len));
+    }
+    return hashId;
+}
+
+char *ProfCannPlugin::ProfReportGetHashInfo(const uint64_t hashId)
+{
+    static std::string hashInfo = "";
+    if (profReportGetHashInfo_ != nullptr) {
+        hashInfo = profReportGetHashInfo_(hashId);
+    }
+    return const_cast<char*>(hashInfo.c_str());
+}
+
+char *ProfCannPlugin::profGetPath()
+{
+    static std::string path = "";
+    if (profGetPath_ != nullptr) {
+        path = profGetPath_();
+    }
+    return const_cast<char*>(path.c_str());
 }
 
 int32_t ProfCannPlugin::ProfSetDeviceIdByGeModelIdx(const uint32_t geModelIdx, const uint32_t deviceId)
@@ -570,42 +721,73 @@ bool ProfCannPlugin::ProfCheckCommandLine()
 
 int32_t ProfCannPlugin::ProfNotifySetDevice(uint32_t chipId, uint32_t deviceId, bool isOpen)
 {
+    {
+        const std::unique_lock<std::mutex> lock(cachedDeviceStateMutex_);
+        uint64_t id = chipId;
+        id |= (static_cast<uint64_t>(deviceId) << 32ULL);
+        cachedDeviceStates_[id] = isOpen;
+    }
+    if (atlsSetDevice_ != nullptr) {
+        ProfSetDevPara para;
+        para.chipId = chipId;
+        para.deviceId = deviceId;
+        para.isOpen = isOpen;
+        atlsSetDevice_(reinterpret_cast<VOID_PTR>(&para), sizeof(ProfSetDevPara));
+    }
+
     if (profNotifySetDevice_ != nullptr) {
         return profNotifySetDevice_(chipId, deviceId, isOpen);
     } else if (isOpen && ProfCheckCommandLine()) {
         if (profNotifySetDevice_ != nullptr) {
             return profNotifySetDevice_(chipId, deviceId, isOpen);
         }
-    } else {
-        uint64_t id = deviceId;
-        id = (id << 32ULL) | chipId;
+    } else { 
+        uint64_t id = chipId;
+        id |= (static_cast<uint64_t>(deviceId) << 32ULL);
         const std::unique_lock<std::mutex> lock(deviceStateMutex_);
         deviceStates_[id] = isOpen;
     }
-
     return 0;
 }
 
 int32_t ProfCannPlugin::ProfSetStepInfo(const uint64_t indexId, const uint16_t tagId, void *const stream)
 {
-    for (auto it = ProfPlugin::moduleCallbacks_.begin(); it != ProfPlugin::moduleCallbacks_.end(); ++it) {
-        if (it->first == GE) {
-            ProfStepInfoCmd_t stepinfo;
-            stepinfo.index_id = indexId;
-            stepinfo.tag_id = tagId;
-            stepinfo.stream = stream;
-            int32_t flag = PROFILING_SUCCESS;
-            for (auto& handle : it->second) {
-                if (handle(static_cast<uint32_t>(PROF_CTRL_STEPINFO),
-                    Utils::ReinterpretCast<VOID, ProfStepInfoCmd_t>(&stepinfo),
-                    sizeof(ProfStepInfoCmd_t)) == PROFILING_FAILED) {
-                    flag = PROFILING_FAILED;
-                }
-            }
-            return flag;
-        }
+    if (ProfAPI::ProfRuntimePlugin::instance()->RuntimeApiInit() != PROFILING_SUCCESS) {
+        MSPROF_LOGE("Failed to execute RuntimeApiInit.");
+        return PROFILING_FAILED;
     }
-    return PROFILING_FAILED;
+    const uint64_t modelId = 0xFFFFFFFFU;
+    const uint32_t apiType = 11;
+    const auto beginTime = MsprofSysCycleTime();
+    rtError_t ret = ProfAPI::ProfRuntimePlugin::instance()->ProfMarkEx(indexId, modelId, tagId, stream);
+    if (ret != RT_ERROR_NONE) {
+        return ret;
+    }
+    const auto endTime = MsprofSysCycleTime();
+    return ReportApiInfo(beginTime, endTime, static_cast<uint64_t>(tagId), apiType);
+}
+
+int32_t ProfCannPlugin::ReportApiInfo(const uint64_t beginTime, const uint64_t endTime, const uint64_t itemId, const uint32_t apiType) 
+{
+    MsprofApi apiInfo{};
+    BuildApiInfo({beginTime, endTime}, apiType, itemId, apiInfo);
+    const int32_t ret = MsprofReportApi(true, &apiInfo);
+    if (ret == PROFILING_FAILED) {
+        MSPROF_LOGE("MsprofReportApi interface handle Failed, beginTime is %u, endTime is %u, itemId is %u, apiType is %u", beginTime, endTime, itemId, apiType);
+        return PROFILING_FAILED;
+    }
+    return PROFILING_SUCCESS;
+}
+
+void ProfCannPlugin::BuildApiInfo(const std::pair<uint64_t, uint64_t> &profTime, const uint32_t apiType, const uint64_t itemId, MsprofApi &api)
+{
+    api.itemId = itemId;
+    api.beginTime = profTime.first;
+    api.endTime = profTime.second;
+    api.type = apiType;
+    api.level = MSPROF_REPORT_NODE_LEVEL;
+    thread_local const auto tid = mmGetTid();
+    api.threadId = static_cast<uint32_t>(tid);
 }
 
 int32_t ProfCannPlugin::ProfFinalize()
@@ -620,6 +802,9 @@ int32_t ProfCannPlugin::ProfFinalize()
 
 bool ProfCannPlugin::ProfHostFreqIsEnable()
 {
+    if (atlsHostFreqIsEnable_ != nullptr) {
+        return atlsHostFreqIsEnable_() != 0;
+    }
     if (profHostFreqIsEnable_ != nullptr) {
         return profHostFreqIsEnable_();
     }

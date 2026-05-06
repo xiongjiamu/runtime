@@ -63,6 +63,7 @@ namespace acl {
     extern void GetAllPackageVersion();
     extern aclError HandleDefaultDeviceAndStackSize(const char_t *const configPath);
     extern aclError GetAlignedAndPaddingSize(const size_t size, const bool isPadding, size_t &alignedSize);
+    extern void GetPaddingSize(size_t *paddingSize);
     extern int32_t UpdateOpSystemRunCfg(void *cfgAddr, uint32_t cfgLen);
     extern bool GetAclInitFlag();
     extern void resetAclJsonHash();
@@ -104,6 +105,13 @@ static aclError InitCallback_Fail(const char *configStr, size_t len, void *userD
     return ACL_ERROR_RT_PARAM_INVALID;
 }
 
+static aclError InitCallback_Success(const char *configStr, size_t len, void *userData) {
+    (void)configStr;
+    (void)len;
+    (void)userData;
+    return ACL_SUCCESS;
+}
+
 static aclError FinalizeCallback_Fail(void *userData) {
     (void)userData;
     return ACL_ERROR_RT_PARAM_INVALID;
@@ -112,6 +120,59 @@ static aclError FinalizeCallback_Fail(void *userData) {
 static aclError FinalizeCallback_Success(void *userData) {
     (void)userData;
     return ACL_SUCCESS;
+}
+
+rtError_t rtGetSocSpec_Success(const char* label, const char* key, char* value, uint32_t valueLen)
+{
+    (void)label;
+    (void)key;
+    (void)valueLen;
+    if (strcmp(key, "padding_size") == 0) {
+        strcpy_s(value, valueLen, "32");
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtGetSocSpec_Fail(const char* label, const char* key, char* value, uint32_t valueLen)
+{
+    (void)label;
+    (void)key;
+    (void)value;
+    (void)valueLen;
+    return ACL_ERROR_RT_PARAM_INVALID;
+}
+
+rtError_t rtGetSocSpec_Invalid(const char* label, const char* key, char* value, uint32_t valueLen)
+{
+    (void)label;
+    (void)key;
+    (void)valueLen;
+    if (strcmp(key, "padding_size") == 0) {
+        strcpy_s(value, valueLen, "123invalid123");
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtGetSocSpec_Empty(const char* label, const char* key, char* value, uint32_t valueLen)
+{
+    (void)label;
+    (void)key;
+    (void)valueLen;
+    if (strcmp(key, "padding_size") == 0) {
+        strcpy_s(value, valueLen, "");
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t rtGetSocSpec_OutOfRange(const char* label, const char* key, char* value, uint32_t valueLen)
+{
+    (void)label;
+    (void)key;
+    (void)valueLen;
+    if (strcmp(key, "padding_size") == 0) {
+        strcpy_s(value, valueLen, "999999999999999999999999");
+    }
+    return RT_ERROR_NONE;
 }
 
 class UTEST_ACL_Common : public testing::Test
@@ -222,6 +283,35 @@ TEST_F(UTEST_ACL_Common, SetDefaultDeviceTest)
     cbMgrInstance.initCallbackMap_ = bakInitCbMap;
 }
 
+TEST_F(UTEST_ACL_Common, SetFifoSizeTest)
+{
+    auto &cbMgrInstance = InitCallbackManager::GetInstance();
+    auto bakInitCbMap = cbMgrInstance.initCallbackMap_;
+    cbMgrInstance.initCallbackMap_.clear();
+    auto ret = aclInitCallbackRegister(ACL_REG_TYPE_OTHER, InitCallback_Success, nullptr);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    ret = aclInit(ACL_BASE_DIR "/tests/ut/acl/json/testFifoSize/testFifoSize_01.json");
+    EXPECT_EQ(ret, ACL_ERROR_FAILURE);
+
+    ret = aclInit(ACL_BASE_DIR "/tests/ut/acl/json/testFifoSize/testFifoSize_02.json");
+    EXPECT_EQ(ret, ACL_ERROR_FAILURE);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceSetLimit(_,_,_))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID))
+        .WillRepeatedly(Return(0));
+    ret = aclInit(ACL_BASE_DIR "/tests/ut/acl/json/testFifoSize/testFifoSize_03.json");
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+
+    ret = aclInit(ACL_BASE_DIR "/tests/ut/acl/json/testFifoSize/testFifoSize_03.json");
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    
+    resetAclJsonHash();
+    ret = aclFinalize();
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    cbMgrInstance.initCallbackMap_ = bakInitCbMap;
+}
+
 TEST_F(UTEST_ACL_Common, SetEventModeTest)
 {
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSetDefaultDeviceId(_))
@@ -276,6 +366,9 @@ TEST_F(UTEST_ACL_Common, SetStackSize)
     ret = HandleDefaultDeviceAndStackSize(ACL_BASE_DIR "/tests/ut/acl/json/testStackSize/testStackSize_abnormal_-1.json");
     EXPECT_EQ(ret, ACL_SUCCESS);
 
+    ret = HandleDefaultDeviceAndStackSize(ACL_BASE_DIR "/tests/ut/acl/json/testStackSize/testStackSize_abnormal_aligned.json");
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
     // not exist file
     ret = HandleDefaultDeviceAndStackSize(ACL_BASE_DIR "/tests/ut/acl/json/testStackSize/xxxxxxxxxxxxx.json");
     EXPECT_EQ(ret, ACL_ERROR_FAILURE);
@@ -284,7 +377,32 @@ TEST_F(UTEST_ACL_Common, SetStackSize)
         .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID))
         .WillRepeatedly(Return(0));
     ret = HandleDefaultDeviceAndStackSize(ACL_BASE_DIR "/tests/ut/acl/json/testStackSize/testStackSize_normal_32768.json");
-    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Common, SetStackSize_SimtStackFail)
+{
+    // 测试SIMT栈设置失败的情况
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceSetLimit(_,_,_))
+        .WillOnce(Return(0))  // 第一次调用成功（aicore_stack_size）
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID))  // 第二次调用失败（simt_stack_size）
+        .WillRepeatedly(Return(0));
+
+    aclError ret = HandleDefaultDeviceAndStackSize(ACL_BASE_DIR "/tests/ut/acl/json/testStackSize/testStackSize_normal_32768.json");
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Common, SetStackSize_SimtDivergenceStackFail)
+{
+    // 测试SIMT分支栈设置失败的情况
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceSetLimit(_,_,_))
+        .WillOnce(Return(0))  // 第一次调用成功（aicore_stack_size）
+        .WillOnce(Return(0))  // 第二次调用成功（simt_stack_size）
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID))  // 第三次调用失败（simt_divergence_stack_size）
+        .WillRepeatedly(Return(0));
+
+    aclError ret = HandleDefaultDeviceAndStackSize(ACL_BASE_DIR "/tests/ut/acl/json/testStackSize/testStackSize_normal_32768.json");
+    EXPECT_EQ(ret, ACL_SUCCESS);
 }
 
 TEST_F(UTEST_ACL_Common, ErrorManagerTest)
@@ -404,6 +522,23 @@ TEST_F(UTEST_ACL_Common, finalize_failed_with_rts_fail)
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
 }
 
+#if 0
+TEST_F(UTEST_ACL_Common, finalize_failed_with_rts_callback_fail)
+{
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtRegStreamStateCallback(_,_))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID))
+        .WillRepeatedly(Return(0));
+    aclError ret = aclFinalize();
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtRegDeviceStateCallbackEx(_,_,_))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID))
+        .WillRepeatedly(Return(0));
+    ret = aclFinalize();
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+}
+#endif
+
 TEST_F(UTEST_ACL_Common, aclInitFlag_true)
 {
     bool ret = GetAclInitFlag();
@@ -423,7 +558,7 @@ TEST_F(UTEST_ACL_Common, finalize3)
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtUnRegKernelLaunchFillFunc(_))
         .WillOnce(Return(ACL_ERROR_RT_FEATURE_NOT_SUPPORT))
         .WillRepeatedly(Return(0));
-    
+
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSetDefaultDeviceId(_))
         .WillOnce(Return(ACL_ERROR_RT_FAILURE));
 
@@ -774,7 +909,7 @@ TEST_F(UTEST_ACL_Common, aclsysGetVersionStr_CANN_Success)
 {
     std::string mockAscendHome = utTestBasePath + "/Ascend";
     std::string infoPath = mockAscendHome + "/share/info/compiler/version.info";
-    
+
     writeToFile(infoPath, "Version=8.5.0.alpha001 \n");
 
     int32_t mmRet = 0;
@@ -783,7 +918,7 @@ TEST_F(UTEST_ACL_Common, aclsysGetVersionStr_CANN_Success)
 
     char pkgName[] = "compiler";
     char verStr[ACL_PKG_VERSION_MAX_SIZE] = {0};
-    
+
     aclError ret = aclsysGetVersionStr(pkgName, verStr);
 
     EXPECT_EQ(ret, ACL_SUCCESS);
@@ -796,14 +931,14 @@ TEST_F(UTEST_ACL_Common, aclsysGetVersionStr_CANN_Success)
 TEST_F(UTEST_ACL_Common, aclsysGetVersionStr_Retry_AlternativeName_Success)
 {
     std::string mockAscendHome = utTestBasePath + "/Ascend";
-    
+
     std::string infoPath = mockAscendHome + "/share/info/ops_math/version.info";
     writeToFile(infoPath, "Version=1.0.0");
 
     int32_t mmRet = 0;
     MM_SYS_SET_ENV(MM_ENV_ASCEND_HOME_PATH, mockAscendHome.c_str(), 1, mmRet);
 
-    char pkgName[] = "ops-math"; 
+    char pkgName[] = "ops-math";
     char verStr[ACL_PKG_VERSION_MAX_SIZE] = {0};
 
     aclError ret = aclsysGetVersionStr(pkgName, verStr);
@@ -818,14 +953,14 @@ TEST_F(UTEST_ACL_Common, aclsysGetVersionStr_Retry_AlternativeName_Success)
 TEST_F(UTEST_ACL_Common, aclsysGetVersionStr_Retry_AlternativeName_Success_01)
 {
     std::string mockAscendHome = utTestBasePath + "/Ascend";
-    
+
     std::string infoPath = mockAscendHome + "/share/info/ops-base/version.info";
     writeToFile(infoPath, "Version=1.0.0");
 
     int32_t mmRet = 0;
     MM_SYS_SET_ENV(MM_ENV_ASCEND_HOME_PATH, mockAscendHome.c_str(), 1, mmRet);
 
-    char pkgName[] = "ops_base"; 
+    char pkgName[] = "ops_base";
     char verStr[ACL_PKG_VERSION_MAX_SIZE] = {0};
 
     aclError ret = aclsysGetVersionStr(pkgName, verStr);
@@ -851,7 +986,7 @@ TEST_F(UTEST_ACL_Common, aclsysGetVersionStr_Driver_Success)
     std::string driverInstallPath;
 
     EXPECT_TRUE(GetPkgPath(installConfPath, driverInstallPath, "Driver_Install_Path_Param="));
-    
+
     aclError ret = GetVersionStringInternal(driverInfoPath, pkgName, verInfo, false);
     EXPECT_EQ(ret, ACL_SUCCESS);
     EXPECT_EQ(verInfo, "23.0.rc1");
@@ -863,13 +998,13 @@ TEST_F(UTEST_ACL_Common, aclsysGetVersionNum_ComplexSemVer_Success)
 {
     std::string mockAscendHome = utTestBasePath + "/Ascend";
     std::string infoPath = mockAscendHome + "/share/info/runtime/version.info";
-    
+
     writeToFile(infoPath, "Version=8.5.0.beta.1");
 
     int32_t mmRet = 0;
     MM_SYS_SET_ENV(MM_ENV_ASCEND_HOME_PATH, mockAscendHome.c_str(), 1, mmRet);
 
-    char pkgName[] = "runtime"; 
+    char pkgName[] = "runtime";
     int32_t verNum = 0;
 
     aclError ret = aclsysGetVersionNum(pkgName, &verNum);
@@ -919,7 +1054,7 @@ TEST_F(UTEST_ACL_Common, aclsysGetVersionNum_NoFile_Fail)
     MM_SYS_SET_ENV(MM_ENV_ASCEND_HOME_PATH, mockAscendHome.c_str(), 1, mmRet);
     (void)mmRet;
 
-    char pkgName[] = "runtime"; 
+    char pkgName[] = "runtime";
     char verStr[ACL_PKG_VERSION_MAX_SIZE] = {0};
 
     aclError ret = aclsysGetVersionStr(pkgName, verStr);
@@ -934,14 +1069,14 @@ TEST_F(UTEST_ACL_Common, aclsysGetVersionStr_InvalidFormat_Fail)
 {
     std::string mockAscendHome = utTestBasePath + "/Ascend";
     std::string infoPath = mockAscendHome + "/share/info/runtime/version.info";
-    
-    writeToFile(infoPath, "runtime=8.5"); 
+
+    writeToFile(infoPath, "runtime=8.5");
 
     int32_t mmRet = 0;
     MM_SYS_SET_ENV(MM_ENV_ASCEND_HOME_PATH, mockAscendHome.c_str(), 1, mmRet);
     (void)mmRet;
 
-    char pkgName[] = "runtime"; 
+    char pkgName[] = "runtime";
     char verStr[ACL_PKG_VERSION_MAX_SIZE] = {0};
 
     aclError ret = aclsysGetVersionStr(pkgName, verStr);
@@ -956,13 +1091,13 @@ TEST_F(UTEST_ACL_Common, aclsysGetVersionNum_InvalidFormat_Fail)
 {
     std::string mockAscendHome = utTestBasePath + "/Ascend";
     std::string infoPath = mockAscendHome + "/share/info/runtime/version.info";
-    
-    writeToFile(infoPath, "Version=8.5"); 
+
+    writeToFile(infoPath, "Version=8.5");
 
     int32_t mmRet = 0;
     MM_SYS_SET_ENV(MM_ENV_ASCEND_HOME_PATH, mockAscendHome.c_str(), 1, mmRet);
 
-    char pkgName[] = "runtime"; 
+    char pkgName[] = "runtime";
     int32_t verNum = 0;
 
     aclError ret = aclsysGetVersionNum(pkgName, &verNum);
@@ -977,13 +1112,13 @@ TEST_F(UTEST_ACL_Common, aclsysGetVersionNum_InvalidFormat_Fail_02)
 {
     std::string mockAscendHome = utTestBasePath + "/Ascend";
     std::string infoPath = mockAscendHome + "/share/info/runtime/version.info";
-    
-    writeToFile(infoPath, "Version=8.5.0-gamma"); 
+
+    writeToFile(infoPath, "Version=8.5.0-gamma");
 
     int32_t mmRet = 0;
     MM_SYS_SET_ENV(MM_ENV_ASCEND_HOME_PATH, mockAscendHome.c_str(), 1, mmRet);
 
-    char pkgName[] = "runtime"; 
+    char pkgName[] = "runtime";
     int32_t verNum = 0;
 
     aclError ret = aclsysGetVersionNum(pkgName, &verNum);
@@ -998,14 +1133,14 @@ TEST_F(UTEST_ACL_Common, aclsysGetVersionNum_InvalidFormat_Fail_03)
 {
     std::string mockAscendHome = utTestBasePath + "/Ascend";
     std::string infoPath = mockAscendHome + "/share/info/ops/version.info";
-    
-    writeToFile(infoPath, "Version=8"); 
+
+    writeToFile(infoPath, "Version=8");
 
     int32_t mmRet = 0;
     MM_SYS_SET_ENV(MM_ENV_ASCEND_HOME_PATH, mockAscendHome.c_str(), 1, mmRet);
     (void)mmRet;
 
-    char pkgName[] = "ops"; 
+    char pkgName[] = "ops";
     int32_t verNum = 0;
 
     aclError ret = aclsysGetVersionNum(pkgName, &verNum);
@@ -1020,14 +1155,14 @@ TEST_F(UTEST_ACL_Common, aclsysGetVersionNum_InvalidFormat_Fail_04)
 {
     std::string mockAscendHome = utTestBasePath + "/Ascend";
     std::string infoPath = mockAscendHome + "/share/info/compile/version.info";
-    
-    writeToFile(infoPath, "Version=A"); 
+
+    writeToFile(infoPath, "Version=A");
 
     int32_t mmRet = 0;
     MM_SYS_SET_ENV(MM_ENV_ASCEND_HOME_PATH, mockAscendHome.c_str(), 1, mmRet);
     (void)mmRet;
 
-    char pkgName[] = "compile"; 
+    char pkgName[] = "compile";
     int32_t verNum = 0;
 
     aclError ret = aclsysGetVersionNum(pkgName, &verNum);
@@ -1042,14 +1177,14 @@ TEST_F(UTEST_ACL_Common, aclsysGetVersionNum_InvalidFormat_Fail_05)
 {
     std::string mockAscendHome = utTestBasePath + "/Ascend";
     std::string infoPath = mockAscendHome + "/share/info/runtime/version.info";
-    
-    writeToFile(infoPath, "Version=8.5.0..alpha"); 
+
+    writeToFile(infoPath, "Version=8.5.0..alpha");
 
     int32_t mmRet = 0;
     MM_SYS_SET_ENV(MM_ENV_ASCEND_HOME_PATH, mockAscendHome.c_str(), 1, mmRet);
     (void)mmRet;
 
-    char pkgName[] = "runtime"; 
+    char pkgName[] = "runtime";
     int32_t verNum = 0;
 
     aclError ret = aclsysGetVersionNum(pkgName, &verNum);
@@ -1064,14 +1199,14 @@ TEST_F(UTEST_ACL_Common, aclsysGetVersionNum_InvalidFormat_Fail_06)
 {
     std::string mockAscendHome = utTestBasePath + "/Ascend";
     std::string infoPath = mockAscendHome + "/share/info/compile/version.info";
-    
-    writeToFile(infoPath, "Version=8.5.0-rc.1a"); 
+
+    writeToFile(infoPath, "Version=8.5.0-rc.1a");
 
     int32_t mmRet = 0;
     MM_SYS_SET_ENV(MM_ENV_ASCEND_HOME_PATH, mockAscendHome.c_str(), 1, mmRet);
     (void)mmRet;
 
-    char pkgName[] = "compile"; 
+    char pkgName[] = "compile";
     int32_t verNum = 0;
 
     aclError ret = aclsysGetVersionNum(pkgName, &verNum);
@@ -1669,7 +1804,7 @@ TEST_F(UTEST_ACL_Common, memory_malloc_device)
 {
     void *devPtr = nullptr;
     size_t size = 1;
-
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtGetSocSpec(_, _, _, _)).WillOnce(Invoke(rtGetSocSpec_Success));
     aclError ret = aclrtMalloc(&devPtr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     EXPECT_EQ(ret, ACL_SUCCESS);
     EXPECT_NE(devPtr, nullptr);
@@ -2339,9 +2474,9 @@ TEST_F(UTEST_ACL_Common, GetAlignedAndPaddingSize)
     EXPECT_EQ(alignedSize, 64UL);
     ret = acl::GetAlignedAndPaddingSize(32UL, true, alignedSize);
     EXPECT_EQ(alignedSize, 64UL);
-
     ret = acl::GetAlignedAndPaddingSize(UINT64_MAX - 63UL, false, alignedSize);
-    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    EXPECT_EQ(alignedSize, UINT64_MAX - 63UL);
     ret = acl::GetAlignedAndPaddingSize(UINT64_MAX - 64UL, false, alignedSize);
     EXPECT_EQ(ret, ACL_SUCCESS);
     EXPECT_EQ(alignedSize, UINT64_MAX - 63UL);
@@ -2350,6 +2485,30 @@ TEST_F(UTEST_ACL_Common, GetAlignedAndPaddingSize)
     EXPECT_EQ(alignedSize, 32UL);
     ret = acl::GetAlignedAndPaddingSize(32UL, false, alignedSize);
     EXPECT_EQ(alignedSize, 32UL);
+}
+
+TEST_F(UTEST_ACL_Common, GetPaddingSize)
+{
+    size_t paddingSize = 0UL;
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtGetSocSpec(_, _, _, _)).WillOnce(Invoke(rtGetSocSpec_Success));
+    GetPaddingSize(&paddingSize);
+    EXPECT_EQ(paddingSize, 32UL);
+    paddingSize = 32UL;
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtGetSocSpec(_, _, _, _)).WillOnce(Invoke(rtGetSocSpec_Fail));
+    GetPaddingSize(&paddingSize);
+    EXPECT_EQ(paddingSize, 32UL);
+    paddingSize = 32UL;
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtGetSocSpec(_, _, _, _)).WillOnce(Invoke(rtGetSocSpec_Invalid));
+    GetPaddingSize(&paddingSize);
+    EXPECT_EQ(paddingSize, 32UL);
+    paddingSize = 32UL;
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtGetSocSpec(_, _, _, _)).WillOnce(Invoke(rtGetSocSpec_Empty));
+    GetPaddingSize(&paddingSize);
+    EXPECT_EQ(paddingSize, 32UL);
+    paddingSize = 32UL;
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtGetSocSpec(_, _, _, _)).WillOnce(Invoke(rtGetSocSpec_OutOfRange));
+    GetPaddingSize(&paddingSize);
+    EXPECT_EQ(paddingSize, 32UL);
 }
 
 static rtError_t rtDeviceStatusQueryInvok(const uint32_t devId, rtDeviceStatus *deviceStatus)

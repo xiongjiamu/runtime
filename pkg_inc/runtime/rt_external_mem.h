@@ -36,6 +36,7 @@ extern "C" {
 #define RT_MEMORY_HOST (0x81U)     // Memory on host
 #define RT_MEMORY_SVM (0x90U)      // Memory for SVM
 #define RT_MEMORY_HOST_SVM (0x90U) // Memory for host SVM
+#define RT_MEMORY_ATTACH_GLOBAL (0x01U) // Memory for UVM
 #define RT_MEMORY_RESERVED (0x100U)
 
 // MEMORY_UB (0x1U << 15U) It has been occupied by GE/FE. Do not use it.
@@ -735,6 +736,7 @@ typedef enum tagRtDebugMemoryType {
     RT_MEM_TYPE_DCACHE = 10,
     RT_MEM_TYPE_ICACHE = 11,
     RT_MEM_TYPE_REGISTER = 101,
+    RT_MEM_TYPE_REGISTER_DIRECT = 102,
     RT_MEM_TYPE_MAX,
 } rtDebugMemoryType_t;
 
@@ -852,12 +854,14 @@ typedef enum {
     RT_MEM_MALLOC_ATTR_RSV = 0,
     RT_MEM_MALLOC_ATTR_MODULE_ID,   // 申请内存的模块id
     RT_MEM_MALLOC_ATTR_DEVICE_ID,   // 指定deviceId申请内存
+    RT_MEM_MALLOC_ATTR_VA_FLAG,   // 设置VA相关特性
     RT_MEM_MALLOC_ATTR_MAX
 } rtMallocAttr;
 
 typedef union {
     uint16_t moduleId;  // 默认不配置时，为RUNTIME_ID
     uint32_t deviceId;  // 默认不配置时，为ctx的deviceId
+    uint32_t vaFlag;   // 默认不配置时，不使能此VA相关特性
     uint8_t rsv[8];     // 预留8字节
 } rtMallocAttrValue;
 

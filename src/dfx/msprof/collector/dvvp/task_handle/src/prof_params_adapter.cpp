@@ -127,7 +127,7 @@ bool ProfParamsAdapter::CheckJsonConfig(const std::string &switchName, const Nan
 {
     if (switchName == "aic_metrics") {
         return ParamValidation::instance()->CheckAicoreMetricsIsValid(val.GetValue<std::string>());
-    } else if (switchName == "ge_api" || switchName == "task_trace") {
+    } else if (switchName == "ge_api" || switchName == "task_trace" || switchName == "task_time") {
         return ParamValidation::instance()->CheckParamL0L1Invalid(switchName, val.GetValue<std::string>());
     } else if (switchName == "sys_hardware_mem_freq" ||
                switchName == "sys_io_sampling_freq" ||
@@ -145,6 +145,8 @@ bool ProfParamsAdapter::CheckJsonConfig(const std::string &switchName, const Nan
         return CheckHostSysUsageValid(val.GetValue<std::string>());
     } else if (switchName == "sys_mem_serviceflow") {
         return ParamValidation::instance()->CheckMemServiceflowValid(switchName, val.GetValue<std::string>());
+    } else if (switchName == "task_block") {
+        return ParamValidation::instance()->CheckTaskBlockValid(switchName, val.GetValue<std::string>());
     } else {
         return ParamValidation::instance()->CheckParamEmptyInvalid(switchName, val.GetValue<std::string>());
     }
@@ -418,6 +420,8 @@ void ProfParamsAdapter::SetHostSysParam(const std::string &config,
             params->host_disk_profiling = "on";
         } else if (sysSwitch == HOST_SYS_OSRT) {
             params->host_osrt_profiling = "on";
+        } else if (sysSwitch == HOST_SYS_PLATFORM) {
+            params->host_platform_profiling = "on";
         }
     }
 }

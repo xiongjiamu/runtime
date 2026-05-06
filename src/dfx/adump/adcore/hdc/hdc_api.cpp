@@ -110,7 +110,7 @@ HDC_SERVER HdcServerCreate(int32_t logDevId, drvHdcServiceType type)
         return nullptr;
     }
     if (error != DRV_ERROR_NONE) {
-        IDE_LOGE("logDevId %d create HDC failed, error: %d", logDevId, error);
+        IDE_LOGW("logDevId %d create HDC failed, error: %d", logDevId, error);
         return nullptr;
     }
     IDE_RUN_LOGI("logDevId %d create HDC server successfully", logDevId);
@@ -136,7 +136,7 @@ int32_t HdcServerDestroy(HDC_SERVER server)
     do {
         error = drvHdcServerDestroy(server);
         if (error != DRV_ERROR_NONE) {
-            IDE_LOGE("hdc server destroy error : %d, times %d", error, times);
+            IDE_LOGW("hdc server destroy error : %d, times %d", error, times);
             times++;
             (void)mmSleep(hdcWaitBaseSleepTime);
         }
@@ -340,10 +340,11 @@ static int32_t HdcRecvData(HDC_SESSION session, struct drvHdcMsg *pmsg, int32_t 
             return IDE_DAEMON_RECV_NODATA;
         }
         if (error == DRV_ERROR_SOCKET_CLOSE) {
-            IDE_LOGI("Session is closed.");
+            IDE_LOGW("Session(%p) is closed.", session);
             return IDE_DAEMON_SOCK_CLOSE;
-        } 
+        }
         if (error == DRV_ERROR_WAIT_TIMEOUT) {
+            IDE_LOGW("wait timeout %u", timeout);
             return DRV_ERROR_WAIT_TIMEOUT;
         }
         IDE_LOGE("Hdc Receive, error %d", error);
@@ -540,7 +541,7 @@ static hdcError_t HdcWritePackage(HDC_SESSION session, DataSendMsg dataSendMsg,
 
         // send hdc message
         hdcError = halHdcSend(session, pmsg, flag, timeout);
-        IDE_CTRL_VALUE_FAILED(hdcError == DRV_ERROR_NONE, return hdcError, "Hdc Send, error: %d, session: %zu",
+        IDE_CTRL_VALUE_WARN(hdcError == DRV_ERROR_NONE, return hdcError, "Hdc Send, error: %d, session: %zu",
             hdcError, reinterpret_cast<uintptr_t>(session));
 
         // reuse hdc message
@@ -602,7 +603,8 @@ int32_t HdcSessionWrite(HDC_SESSION session, IdeSendBuffT buf, int32_t len, int3
     IDE_CTRL_VALUE_FAILED(ret == DRV_ERROR_NONE, return IDE_DAEMON_ERROR, "Hdc Free Msg, error: %d", ret);
     pmsg = nullptr;
 
-    return hdcError != DRV_ERROR_NONE ? IDE_DAEMON_ERROR : IDE_DAEMON_OK;
+    return hdcError == DRV_ERROR_NONE ? IDE_DAEMON_OK : (hdcError == DRV_ERROR_SOCKET_CLOSE ?
+        IDE_DAEMON_SOCK_CLOSE : IDE_DAEMON_ERROR);
 }
 
 /**

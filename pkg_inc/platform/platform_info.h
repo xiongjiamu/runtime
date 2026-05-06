@@ -8,7 +8,6 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-
 #ifndef PLATFORM_INFO_H
 #define PLATFORM_INFO_H
 
@@ -73,10 +72,6 @@ class PlatformInfoManager {
   void Trim(std::string &str);
 
   uint32_t LoadConfigFile(std::string real_path);
-
-  std::string RealPath(const std::string &path);
-
-  std::string GetSoFilePath();
 
   void ParseVersion(std::map<std::string, std::string> &version_map,
                     std::string &soc_version,

@@ -38,6 +38,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "thread_local_container.hpp"
+#include "rt_unwrap.h"
+#include "runtime/rt_inner_dfx.h"
+#include "../../data/elf.h"
 #undef protected
 #undef private
 
@@ -49,10 +52,11 @@ class ApiCloudDisableThreadDfxTest : public testing::Test
 protected:
     static void SetUpTestCase()
     {
-        (void)rtSetSocVersion("Ascend910B1");
+        (void)rtSetSocVersion("Ascend910A");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         ((Runtime *)Runtime::Instance())->SetDisableThread(true);
 
-        int64_t hardwareVersion = CHIP_910_B_93 << 8;
+        int64_t hardwareVersion = CHIP_CLOUD << 8;
         driver_ = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
         MOCKER_CPP_VIRTUAL(driver_,
             &Driver::GetDevInfo).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(),outBoundP(&hardwareVersion, sizeof(hardwareVersion)))
@@ -73,10 +77,10 @@ protected:
         }
 
         rtDevBinary_t devBin;
-        devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-        devBin.version = 1;
-        devBin.length = sizeof(binary_);
-        devBin.data = binary_;
+        devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+        devBin.version = 2;
+        devBin.data = (void*)elf_o;
+        devBin.length = elf_o_len;
         rtError_t error3 = rtDevBinaryRegister(&devBin, &binHandle_);
 
         rtError_t error4 = rtFunctionRegister(binHandle_, &function_, "foo", nullptr, 0);
@@ -92,6 +96,7 @@ protected:
         std::cout<<"api test start end : "<<error1<<", "<<error2<<", "<<error3<<std::endl;
         rtDeviceReset(0);
         (void)rtSetSocVersion("");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetDisableThread(false);      // Recover.
     }
@@ -120,12 +125,12 @@ rtEvent_t ApiCloudDisableThreadDfxTest::event_ = nullptr;
 void* ApiCloudDisableThreadDfxTest::binHandle_ = nullptr;
 char  ApiCloudDisableThreadDfxTest::function_ = 'a';
 uint32_t ApiCloudDisableThreadDfxTest::binary_[32] = {};
-rtChipType_t ApiCloudDisableThreadDfxTest::originType_ = CHIP_910_B_93;
+rtChipType_t ApiCloudDisableThreadDfxTest::originType_ = CHIP_CLOUD;
 Driver* ApiCloudDisableThreadDfxTest::driver_ = nullptr;
 
 TEST_F(ApiCloudDisableThreadDfxTest, kernel_launch_with_handle_task_full)
 {
-    Stream *stm = (Stream*)stream_;
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream_);
     stm->SetLimitFlag(true);
     stm->SetRecycleFlag(false);
     Context* context = stm->Context_();
@@ -145,7 +150,7 @@ TEST_F(ApiCloudDisableThreadDfxTest, streamCreateFail1)
     MOCKER_CPP(&TaskResManage::AllocTaskInfoByTaskResId)
         .stubs()
         .will(returnValue(static_cast<TaskInfo *>(nullptr)));
-    MOCKER_CPP_VIRTUAL(((Stream *)stream_)->Device_(), &Device::GetDevStatus)
+    MOCKER_CPP_VIRTUAL(rt_ut::UnwrapOrNull<Stream>(stream_)->Device_(), &Device::GetDevStatus)
     .stubs()
     .will(returnValue(RT_ERROR_NONE))
     .then(returnValue(RT_ERROR_LOST_HEARTBEAT));
@@ -153,4 +158,17 @@ TEST_F(ApiCloudDisableThreadDfxTest, streamCreateFail1)
 
     EXPECT_EQ(error1, ACL_ERROR_RT_LOST_HEARTBEAT);
     GlobalMockObject::verify();
+}
+
+TEST_F(ApiCloudDisableThreadDfxTest, test_rtSetKernelDfxInfoCallback)
+{
+    auto func = [](rtKernelDfxInfoType type, uint32_t coreType, uint32_t coreId, const uint8_t *buffer, size_t length){};
+    rtError_t err = rtSetKernelDfxInfoCallback(RT_KERNEL_DFX_INFO_INVALID, func);
+    EXPECT_EQ(err, ACL_ERROR_RT_PARAM_INVALID);
+    err = rtSetKernelDfxInfoCallback(RT_KERNEL_DFX_INFO_DEFAULT, nullptr);
+    EXPECT_EQ(err, ACL_ERROR_RT_PARAM_INVALID);
+    err = rtSetKernelDfxInfoCallback(RT_KERNEL_DFX_INFO_DEFAULT, func);
+    EXPECT_EQ(err, ACL_RT_SUCCESS);
+    err = rtSetKernelDfxInfoCallback(RT_KERNEL_DFX_INFO_DEFAULT, func);
+    EXPECT_EQ(err, ACL_ERROR_RT_PARAM_INVALID);
 }

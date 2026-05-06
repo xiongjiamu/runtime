@@ -171,7 +171,7 @@ typedef struct tagRtSmCtrl {
  * @brief launch cpu kernel to device with dump identifier and kernelType
  * @param [in] kernelType    aicpu kernel type
  * @param [in] opName        address of op name
- * @param [in] blockDim      block dimensions
+ * @param [in] numBlocks      block dimensions
  * @param [in] argsInfo      argments address for kernel function
  * @param [in] smDesc        shared memory description
  * @param [in] stm           associated stream
@@ -180,7 +180,7 @@ typedef struct tagRtSmCtrl {
  * @return RT_ERROR_INVALID_VALUE for error input
  */
 RTS_API rtError_t rtAicpuKernelLaunchExWithArgs(const uint32_t kernelType, const char_t * const opName,
-                                                const uint32_t blockDim, const rtAicpuArgsEx_t *argsInfo,
+                                                const uint32_t numBlocks, const rtAicpuArgsEx_t *argsInfo,
                                                 rtSmDesc_t * const smDesc, const rtStream_t stm,
                                                 const uint32_t flags);
 
@@ -199,21 +199,7 @@ RTS_API rtError_t rtGetDevArgsAddr(rtStream_t stm, rtArgsEx_t *argsInfo, void **
 
 /**
  * @ingroup rt_kernel
- * @brief Get Stack Buffer
- * @param [in] binHandle    bin handle
- * @param [in] coreType     core type
- * @param [in] coreId       core id
- * @param [out] stack       stack buffer
- * @param [out] stackSize   stack size
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- */
-RTS_API rtError_t rtGetStackBuffer(const rtBinHandle binHandle, const uint32_t coreType, const uint32_t coreId,
-                                   const void **stack, uint32_t *stackSize);
-
-/**
- * @ingroup rt_kernel
- * @brief L1 fusion dump addr transfered to device
+ * @brief L1 fusion dump addr transferred to device
  * @param [in] mdl    handle info
  * @param [in] addr     ddr address of L1 Fusion Dump
  * @param [in] dumpSize memory size
@@ -271,7 +257,7 @@ RTS_API rtError_t rtCCULaunch(rtCcuTaskInfo_t *taskInfo,  rtStream_t const stm);
  * @brief launch cpu kernel to device  with dump identifier
  * @param [in] soName        so name
  * @param [in] kernelName    kernel name
- * @param [in] blockDim      block dimensions
+ * @param [in] numBlocks      block dimensions
  * @param [in] argsInfo      argments address for kernel function
  * @param [in] smDesc        shared memory description
  * @param [in] stm           associated stream
@@ -279,7 +265,7 @@ RTS_API rtError_t rtCCULaunch(rtCcuTaskInfo_t *taskInfo,  rtStream_t const stm);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtCpuKernelLaunchWithFlag(const void *soName, const void *kernelName, uint32_t blockDim,
+RTS_API rtError_t rtCpuKernelLaunchWithFlag(const void *soName, const void *kernelName, uint32_t numBlocks,
                                             const rtArgsEx_t *argsInfo, rtSmDesc_t *smDesc, rtStream_t stm,
                                             uint32_t flags);
 
@@ -298,7 +284,9 @@ typedef enum {
  */
 typedef enum {
     RT_LAUNCH_KERNEL_ATTR_SCHEM_MODE = 1,
-    RT_LAUNCH_KERNEL_ATTR_LOCAL_MEM_SIZE,
+    RT_LAUNCH_KERNEL_ATTR_LOCAL_MEM_SIZE 
+        RT_DEPRECATED_MESSAGE("Use RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE instead") = 2, // DEPRECATED: Use RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE
+    RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE = 2,
     // vector core使能使用
     RT_LAUNCH_KERNEL_ATTR_ENGINE_TYPE,
     // vector core使能使用
@@ -316,7 +304,9 @@ typedef enum {
  */
 typedef union {
     uint8_t schemMode;
-    uint32_t localMemorySize;
+    RT_DEPRECATED_MESSAGE("Use dynUBufSize instead")
+    uint32_t localMemorySize; // DEPRECATED: Use dynUBufSize
+    uint32_t dynUBufSize;
     rtEngineType engineType;
     uint32_t blockDimOffset;
     uint8_t isBlockTaskPrefetch;  // 任务下发时判断是否sqe后续需要刷新标记（tiling key依赖下沉场景）0:disable 1:enable
@@ -348,7 +338,7 @@ typedef struct {
  * @ingroup rts_kernel
  * @brief rts Launch Kernel
  * @param [in] funcHandle  function Handle
- * @param [in] blockDim  block dimensions
+ * @param [in] numBlocks  block dimensions
  * @param [in] stm  associated stream
  * @param [in] cfg task t-v config
  * @param [in] argsHandle  args Handle
@@ -356,7 +346,7 @@ typedef struct {
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsLaunchKernelWithConfig(rtFuncHandle funcHandle, uint32_t blockDim, rtStream_t stm,
+RTS_API rtError_t rtsLaunchKernelWithConfig(rtFuncHandle funcHandle, uint32_t numBlocks, rtStream_t stm,
                                             rtKernelLaunchCfg_t *cfg, rtArgsHandle argsHandle, void *reserve);
 
 /**
@@ -403,6 +393,73 @@ RTS_API rtError_t rtsNpuGetFloatOverFlowStatus(void *outputAddrPtr, uint64_t out
  */
 RTS_API rtError_t rtsNpuGetFloatOverFlowDebugStatus(void *outputAddrPtr, uint64_t outputSize, uint32_t checkMode,
                                                     rtStream_t stm);
+
+/**
+ * @ingroup rts_kernel
+ * @brief launch npu clear float status task
+ * @param [in] checkMode   check mode
+ * @param [in] stm   associated stream
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtsNpuClearFloatOverFlowStatus(uint32_t checkMode, rtStream_t stm);
+
+/**
+ * @ingroup rt_kernel
+ * @brief set exception information callback handle to binHandle
+ * @param [in] binHandle binary bin handle
+ * @param [in] callback exception callback of binary bin handle
+ * @param [in] userData exception userData of binary bin handle
+ * @return RT_ERROR_NONE for ok
+ */
+RTS_API rtError_t rtBinarySetExceptionCallback(rtBinHandle binHandle, rtOpExceptionCallback callback, void *userData);
+
+/**
+ * @ingroup rt_kernel
+ * @brief get func handle from exception information
+ * @param [in] info pointer of exception information
+ * @param [in] func kernel func of exception information
+ * @return RT_ERROR_NONE for ok
+ */
+RTS_API rtError_t rtGetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, rtFuncHandle *func);
+
+/**
+ * @ingroup rt_kernel
+ * @brief get binary meta num
+ * @param [in] binHandle  binary handle
+ * @param [in] type       binary meta info type
+ * @param [out] numOfMeta  num of binary meta info
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtBinaryGetMetaNum(const rtBinHandle binHandle, const rtBinaryMetaType type, size_t *numOfMeta);
+
+/**
+ * @ingroup rt_kernel
+ * @brief get binary meta info
+ * @param [in] binHandle  binary handle
+ * @param [in] type       binary meta info type
+ * @param [in] numOfMeta  num of binary meta info
+ * @param [out] data      binary meta info addr
+ * @param [in] dataSize   binary meta info length
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtBinaryGetMetaInfo(const rtBinHandle binHandle, const rtBinaryMetaType type, const size_t numOfMeta,
+    void **data, const size_t *dataSize);
+
+/**
+ * @ingroup rt_kernel
+ * @brief get binary function meta info
+ * @param [in] funcHandle  function handle
+ * @param [in] type        function meta info type
+ * @param [out] data       function meta info addr
+ * @param [in] length      function meta info length
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtFunctionGetMetaInfo(const rtFuncHandle funcHandle, const rtFunctionMetaType type, void* data, const uint32_t length);
+
 #if defined(__cplusplus)
 }
 #endif

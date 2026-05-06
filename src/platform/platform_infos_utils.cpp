@@ -7,13 +7,13 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-
 #include "platform_infos_utils.h"
 #include "platform_log.h"
 #include "platform_infos_impl.h"
 
 namespace fe {
-std::mutex plt_mutex;
+std::mutex plt_info_mutex;
+std::mutex opt_info_mutex;
 
 PlatformInfosUtils::PlatformInfosUtils()
 {}
@@ -27,7 +27,7 @@ PlatformInfosUtils &PlatformInfosUtils::GetInstance() {
 }
 
 void PlatformInfosUtils::Clone(PlatFormInfos &dest_platform_infos, const PlatFormInfos &platform_infos) const {
-  std::lock_guard<std::mutex> lock_guard(plt_mutex);
+  std::lock_guard<std::mutex> lock_guard(plt_info_mutex);
   PF_LOGD("Using platFormInfos Clone function.");
   if(&dest_platform_infos != &platform_infos) {
     dest_platform_infos.core_num_ = platform_infos.core_num_;
@@ -65,5 +65,27 @@ void PlatformInfosUtils::Split(const std::string &str, char pattern, std::vector
     pos = str_and_pattern.find(pattern);
   }
   return;
+}
+
+std::string RealSoFilePath(const std::string &path) {
+  if (path.empty()) {
+    PF_LOGE("Path string is NULL.");
+    return "";
+  }
+
+  if (path.size() >= PATH_MAX) {
+    PF_LOGE("File path '%s' is too long!", path.c_str());
+    return "";
+  }
+
+  char resolved_path[PATH_MAX] = {0};
+  std::string res = "";
+
+  if (realpath(path.c_str(), resolved_path) != nullptr) {
+    res = resolved_path;
+  } else {
+    PF_LOGE("Path '%s' does not exist.", path.c_str());
+  }
+  return res;
 }
 }  // namespace fe

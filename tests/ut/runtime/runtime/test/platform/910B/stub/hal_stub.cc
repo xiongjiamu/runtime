@@ -25,7 +25,7 @@
 #include "rt_utest_stub.h"
 #include "task_info.hpp"
 #include "stars_base.hpp"
-#include "config_define.hpp"
+#include "../../../rt_utest_config_define.hpp"
 #include "task_info_base.hpp"
 
 #if defined(__cplusplus)
@@ -166,6 +166,13 @@ drvError_t halSetDeviceInfoByBuff(uint32_t devId, int32_t moduleType,
     return DRV_ERROR_NONE;
 }
 
+drvError_t halRepairFault(uint32_t devid, halRepairFaultInfo *info)
+{
+    (void)devid;
+    (void)info;
+    return DRV_ERROR_NONE;
+}
+
 int64_t g_device_driver_version_stub = 1;
 int64_t g_device_driver_aicore_stub = 24;
 int64_t g_device_driver_vector_core_stub = 48;
@@ -180,11 +187,11 @@ drvError_t halGetDeviceInfo(uint32_t devId, int32_t moduleType, int32_t infoType
 {
     if (value) {
         if (moduleType == MODULE_TYPE_SYSTEM && infoType == INFO_TYPE_VERSION) {
-            *value = PLATFORMCONFIG_910B1;
+            *value = PLATFORMCONFIG_CLOUD_V2_910B1;
             printf("\r\n halGetDeviceInfo:: moduleType = %d, infoType = %d, version value = %d",
                 moduleType,
                 infoType,
-                PLATFORMCONFIG_910B1);
+                PLATFORMCONFIG_CLOUD_V2_910B1);
         } else if (moduleType == MODULE_TYPE_SYSTEM && infoType == INFO_TYPE_CORE_NUM) {
             *value = g_device_driver_version_stub;
             printf("\r\n halGetDeviceInfo:: moduleType = %d, infoType = %d, g_device_driver_version_stub = %d",
@@ -342,7 +349,7 @@ drvError_t halSqMsgSend(uint32_t devId, struct halSqMsgInfo* info)
             vCqShmInfo[starsSqe->phSqe.rt_streamID].taskId = starsSqe->phSqe.task_id;
             vCqShmInfo[starsSqe->phSqe.rt_streamID].valid = 0x5A5A5A5A;
         } else {
-            printf("halSqMsgSend: illegal stream_id=%u, chip_type is 910_B_93", starsSqe->phSqe.rt_streamID);
+            printf("halSqMsgSend: illegal stream_id=%u, chip_type is cloud_v2", starsSqe->phSqe.rt_streamID);
         }
     }
 
@@ -512,6 +519,17 @@ drvError_t halSetMemSharing(struct drvMemSharingPara *para)
 }
 
 drvError_t halMemAdvise(DVdeviceptr ptr, size_t count, unsigned int advise, DVdevice device)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemManagedAdvise(DVdeviceptr ptr, size_t size, uint32_t advise, struct drv_uvm_location location)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemManagedRangeGetAttributes(void **data, size_t *data_sizes, uint32_t *attributes,
+                                            size_t attribute_num, DVdeviceptr ptr, size_t size)
 {
     return DRV_ERROR_NONE;
 }
@@ -937,12 +955,21 @@ drvError_t halHostRegister(void *hostPtr, UINT64 size, UINT32 flag, UINT32 devid
     return DRV_ERROR_NONE;
 }
 
+drvError_t halMemHostGetDevPointer(void *srcPtr, UINT32 devid, void **dstPtr)
+{
+    return DRV_ERROR_NONE;
+}
+
 drvError_t halHostUnregister(void *hostPtr, UINT32 devid)
 {
     return DRV_ERROR_NONE;
 }
 
 drvError_t halHostUnregisterEx(void *srcPtr, UINT32 devid, UINT32 flag)
+{
+    return DRV_ERROR_NONE;
+}
+drvError_t halHostRegisterCapabilities(UINT32 devid, UINT32 acc_module_type, UINT32 *mem_map_cap)
 {
     return DRV_ERROR_NONE;
 }
@@ -1359,6 +1386,20 @@ drvError_t halResAddrMap(unsigned int devId, struct res_addr_info *res_info, uns
     return DRV_ERROR_NONE;
 }
 
+drvError_t halResMap(unsigned int devId, struct res_map_info *res_info, unsigned long *va, unsigned int *len) {
+    if (va != nullptr) {
+        *va = 0x1000;
+    }
+    if (len != nullptr) {
+        *len = 0x100;
+    }
+    return DRV_ERROR_NONE;
+}
+
+unsigned int halGetMaxResMapType(void) {
+    return 0x10;
+}
+
 int32_t checkProcessStatusFlag = 0;
 drvError_t halCheckProcessStatus(DVdevice device, processType_t processType, processStatus_t status, bool *isMatched) {
     if (checkProcessStatusFlag == 1) {
@@ -1568,8 +1609,10 @@ drvError_t halEschedQueryInfo(unsigned int devId, ESCHED_QUERY_TYPE type, struct
     return DRV_ERROR_NONE;
 }
 
+#define DEVICE_SOMA_BASE_VADDR 0x290040000000UL
 drvError_t halMemAddressReserve(void **pp, size_t size, size_t alignment, void *addr, uint64_t flag)
 {
+    *pp = reinterpret_cast<void *>(DEVICE_SOMA_BASE_VADDR);
     return DRV_ERROR_NONE;
 }
 
@@ -1798,6 +1841,23 @@ drvError_t halAsyncDmaDestory(uint32_t devId, halAsyncDmaDestoryPara *para)
     return DRV_ERROR_NONE;
 }
 
+drvError_t halAsyncDmaCreate2D(uint32_t devId, struct halAsyncDmaInput2DPara *in, struct halAsyncDmaOutputPara *out) {
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halAsyncDmaDestroy2D(uint32_t devId, struct halAsyncDmaDestroy2DPara *para) {
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halAsyncDmaCreateBatch(uint32_t devId, struct halAsyncDmaInputBatchPara *in,
+    struct halAsyncDmaOutputPara *out) {
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halAsyncDmaDestroyBatch(uint32_t devId, struct halAsyncDmaDestroyBatchPara *para) {
+    return DRV_ERROR_NONE;
+}
+
 drvError_t halResAddrUnmap(unsigned int devId, struct res_addr_info *res_info)
 {
     return DRV_ERROR_NONE;
@@ -1821,7 +1881,7 @@ drvError_t halShrIdSetAttribute(const char *name, enum shrIdAttrType type, struc
     return DRV_ERROR_NONE;
 }
 
-drvError_t halBuffGetDQSPooInfoById(unsigned int poolId, DqsPoolInfo *poolInfo)
+drvError_t halBuffGetDQSPoolInfoById(unsigned int poolId, DqsPoolInfo *poolInfo)
 {
     return DRV_ERROR_NONE;
 }
@@ -1918,6 +1978,68 @@ drvError_t halGetMemUsageInfo(uint32_t dev_id, struct mem_module_usage *mem_usag
 TraStatus AtraceEventReportSync(TraEventHandle eventHandle)
 {
     return TRACE_SUCCESS;
+}
+
+drvError_t halMemGetAddressRange(DVdeviceptr ptr, DVdeviceptr *pbase, size_t *pszie)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemHandleSetAttribute(drv_mem_handle_t *handle, HandleAttrType type, HandleAttr attr)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemHandleGetAttribute(drv_mem_handle_t *handle, HandleAttrType type, HandleAttr *attr)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolCreate(soma_mem_pool_t pool, soma_mem_pool_prop prop)
+{
+    return DRV_ERROR_NONE;
+}
+ 
+drvError_t halMemPoolDestroy(soma_mem_pool_t pool)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolMalloc(soma_mem_pool_t pool, uint64_t va, uint64_t size, int32_t policy)
+{
+    return DRV_ERROR_NONE;
+}
+ 
+drvError_t halMemPoolFree(soma_mem_pool_t pool, uint64_t va, int32_t policy)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolSetWatermark(uint32_t deviceId, uint64_t poolId, uint64_t size)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolTrim(soma_mem_pool_t pool, uint64_t *size, uint64_t poolUsedSize, uint64_t poolFreeSize)
+{
+    return DRV_ERROR_NONE;
+}
+
+DVresult halMemManagedPrefetch(DVdeviceptr devPtr, size_t size, struct drv_uvm_location location,
+    unsigned int flags)
+{
+    return DRV_ERROR_NONE;
+}
+
+DVresult halMemManagedPrefetchBatch(DVdeviceptr* devPtrs, size_t* sizes, size_t count,
+    struct drv_uvm_location* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, unsigned long long flags)
+{
+    return DRV_ERROR_NONE;
+}
+
+int halGetCurrentThreadNumaNode(void)
+{
+    return 1;
 }
 
 #if defined(__cplusplus)

@@ -1,7 +1,6 @@
 project(platform)
 
 add_library(platform_headers INTERFACE)
-message(STATUS "PRODUCT  ${PRODUCT}")
 
 set(STATICPLATFORMFILE
     ${CMAKE_CURRENT_LIST_DIR}/platform_info.cpp
@@ -21,7 +20,8 @@ protobuf_generate(platform_infos_proto PROTO_SRCS PROTO_HDRS ${PROTO_LIST} TARGE
 if((DEFINED PRODUCT) AND (PRODUCT STREQUAL "ascend031"))
         set(PLATFORMFILE
         "stub/platform_info_stub.cpp"
-        "stub/platform_infos_def_stub.cpp")
+        "stub/platform_infos_def_stub.cpp"
+        "stub/platform_manager_v2_stub.cpp")
 else()
         set(PLATFORMFILE
         "platform_info.cpp"
@@ -36,6 +36,7 @@ endif()
 target_include_directories(platform_headers INTERFACE
     $<BUILD_INTERFACE:${RUNTIME_DIR}/pkg_inc>
     $<BUILD_INTERFACE:${RUNTIME_DIR}/pkg_inc/platform>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}>
     $<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/../runtime>
     $<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/proto/google>
     $<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/proto/google/protobuf/stubs>
@@ -141,16 +142,22 @@ target_link_libraries(platform
                 platform_headers
         )
 
-install_package(
-    PACKAGE platform
-    TARGETS platform platform_headers platform_static
-    FILES   ${RUNTIME_DIR}/pkg_inc/platform/platform_info.h
-            ${RUNTIME_DIR}/pkg_inc/platform/platform_info_def.h
-            ${RUNTIME_DIR}/pkg_inc/platform/platform_infos_def.h
-            ${RUNTIME_DIR}/pkg_inc/platform/soc_spec.h
-    DESTINATION ${INSTALL_INCLUDE_DIR}/platform/platform
-)
+if(PRODUCT_SIDE STREQUAL "host" OR NOT ENABLE_OPEN_SRC)
+    install_package(
+        PACKAGE platform
+        TARGETS platform platform_headers platform_static
+        FILES   ${RUNTIME_DIR}/pkg_inc/platform/platform_info.h
+                ${RUNTIME_DIR}/pkg_inc/platform/platform_info_def.h
+                ${RUNTIME_DIR}/pkg_inc/platform/platform_infos_def.h
+                ${RUNTIME_DIR}/pkg_inc/platform/soc_spec.h
+        DESTINATION ${INSTALL_INCLUDE_DIR}/platform/platform
+    )
 
-install(TARGETS platform OPTIONAL
-    LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR}/${CMAKE_SYSTEM_PROCESSOR}/stub
-)
+    install(TARGETS platform OPTIONAL
+        LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR}/${CMAKE_SYSTEM_PROCESSOR}/stub
+    )
+else()
+    install(TARGETS platform_static
+        DESTINATION ${DEVICE_LIBRARY_PATH} COMPONENT npu-runtime
+    )
+endif()

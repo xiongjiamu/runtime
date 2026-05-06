@@ -110,6 +110,7 @@ struct ProfileParams : public BaseInfo {
     std::string msprof_llc_profiling;
     std::string memProfiling;
     int memInterval;
+    std::string appMemProfiling;
     std::string llc_profiling_events;
     int llc_interval;
     std::string ddr_profiling;
@@ -179,6 +180,7 @@ struct ProfileParams : public BaseInfo {
     uint32_t hostProfilingSamplingInterval;
     std::string host_disk_profiling;
     std::string host_osrt_profiling;
+    std::string host_platform_profiling;
     std::string pureCpu;
 
     // app cpu/memory/network usage on host
@@ -217,14 +219,14 @@ struct ProfileParams : public BaseInfo {
         : msprofBinPid(MSVP_PROCESS), isCancel(false), profiling_period(-1),
           profiling_options(""), profMode(""),
           aicore_sampling_interval(DEFAULT_PROFILING_INTERVAL_10MS), ai_core_lpm("off"),
-          aiv_sampling_interval(DEFAULT_PROFILING_INTERVAL_10MS), npuEvents(""), taskTsfw("off"), sysLp("off"),
+          aiv_sampling_interval(DEFAULT_PROFILING_INTERVAL_10MS), npuEvents(""), taskTsfw("off"), sysLp("on"),
           sysLpFreq(DEFAULT_PROFILING_INTERVAL_10000US), aicScale("all"), ccuInstr("off"), cpu_profiling("off"),
           cpu_sampling_interval(DEFAULT_PROFILING_INTERVAL_20MS),
           hscb("off"), aiCtrlCpuProfiling("off"), tsCpuProfiling("off"),
           sys_profiling("off"), sys_sampling_interval(DEFAULT_PROFILING_INTERVAL_100MS),
           pid_profiling("off"), pid_sampling_interval(DEFAULT_PROFILING_INTERVAL_100MS),
           hardware_mem("off"), hardware_mem_sampling_interval(DEFAULT_PROFILING_INTERVAL_20000US),
-          memProfiling("off"), memInterval(DEFAULT_PROFILING_INTERVAL_20MS),
+          memProfiling("off"), memInterval(DEFAULT_PROFILING_INTERVAL_20MS), appMemProfiling("on"),
           llc_interval(DEFAULT_PROFILING_INTERVAL_20MS),
           ddr_interval(DEFAULT_PROFILING_INTERVAL_20MS), ddr_master_id(0),
           hbmInterval(DEFAULT_PROFILING_INTERVAL_20MS),
@@ -241,7 +243,7 @@ struct ProfileParams : public BaseInfo {
           prof_level("off"), geApi("off"), scaleType(""), scaleName(""), host_sys(""),
           host_sys_pid(HOST_PID_DEFAULT), hostSysUsage(""),
           hostProfilingSamplingInterval(DEFAULT_PROFILING_INTERVAL_20MS), host_disk_profiling("off"),
-          host_osrt_profiling("off"), pureCpu("off"), hostProfiling(false), host_cpu_profiling("off"),
+          host_osrt_profiling("off"), host_platform_profiling("off"), pureCpu("off"), hostProfiling(false), host_cpu_profiling("off"),
           host_mem_profiling("off"), hostAllPidCpuProfiling("off"), hostAllPidMemProfiling("off"),
           host_network_profiling("off"), host_disk_freq(DEFAULT_PROFILING_INTERVAL_50MS),
           pythonPath(""), parseSwitch("off"), querySwitch("off"), exportSwitch("off"), clearSwitch("off"),
@@ -272,8 +274,16 @@ struct ProfileParams : public BaseInfo {
                 } else {
                     ss << (iter->second());
                 }
-                if (iter->first.find("interval") != std::string::npos &&
-                    iter->first.find("hardware_mem_sampling_interval") == std::string::npos) {
+                if ((iter->first.find("interval") != std::string::npos &&
+                    iter->first.find("hardware_mem_sampling_interval") == std::string::npos) ||
+                    iter->first.find("memInterval") != std::string::npos ||
+                    iter->first.find("ubInterval") != std::string::npos ||
+                    iter->first.find("hccsInterval") != std::string::npos ||
+                    iter->first.find("nicInterval") != std::string::npos ||
+                    iter->first.find("pcieInterval") != std::string::npos ||
+                    iter->first.find("roceInterval") != std::string::npos ||
+                    iter->first.find("hbmInterval") != std::string::npos ||
+                    iter->first.find("hostProfilingSamplingInterval") != std::string::npos) {
                     ss << "ms";
                 }
                 if (iter->first.find("hardware_mem_sampling_interval") != std::string::npos) {
@@ -297,7 +307,7 @@ struct ProfileParams : public BaseInfo {
         if (host_cpu_profiling.compare("on") == 0 || host_mem_profiling.compare("on") == 0 ||
             hostAllPidCpuProfiling.compare("on") == 0 || hostAllPidMemProfiling.compare("on") == 0 ||
             host_network_profiling.compare("on") == 0 || host_disk_profiling.compare("on") == 0 ||
-            host_osrt_profiling.compare("on") == 0 ||
+            host_osrt_profiling.compare("on") == 0 || host_platform_profiling.compare("on") == 0 ||
             msproftx.compare("on") == 0) {
             return true;
         }
@@ -417,6 +427,10 @@ struct ProfileParams : public BaseInfo {
         SET_VALUE(object, msprof_llc_profiling); // for msprof self use, on or off
         SET_VALUE(object, llc_profiling_events);
         SET_VALUE(object, llc_interval);
+    }
+
+    void ToObjectPartThree(NanoJson::Json &object)
+    {
         // pcSampling
         SET_VALUE(object, pcSampling);
         // instr profiling
@@ -425,6 +439,7 @@ struct ProfileParams : public BaseInfo {
         // memory
         SET_VALUE(object, memProfiling);
         SET_VALUE(object, memInterval);
+        SET_VALUE(object, appMemProfiling);
         // ddr
         SET_VALUE(object, ddr_profiling);
         SET_VALUE(object, ddr_profiling_events);
@@ -441,13 +456,11 @@ struct ProfileParams : public BaseInfo {
         SET_VALUE(object, host_sys_pid);
         SET_VALUE(object, host_disk_profiling);
         SET_VALUE(object, host_osrt_profiling);
+        SET_VALUE(object, host_platform_profiling);
         SET_VALUE(object, host_disk_freq);
-    }
-
-    void ToObjectPartThree(NanoJson::Json &object)
-    {
         SET_VALUE(object, stars_acsq_task);
         SET_VALUE(object, taskBlock);
+        SET_VALUE(object, taskBlockShink);
         SET_VALUE(object, sysLp);
         SET_VALUE(object, sysLpFreq);
         SET_VALUE(object, aicScale);
@@ -569,6 +582,7 @@ struct ProfileParams : public BaseInfo {
         FROM_STRING_VALUE(object, hwts_log1);
         FROM_STRING_VALUE(object, stars_acsq_task);
         FROM_STRING_VALUE(object, taskBlock);
+        FROM_STRING_VALUE(object, taskBlockShink);
         FROM_STRING_VALUE(object, sysLp);
         FROM_INT_VALUE(object, sysLpFreq, DEFAULT_PROFILING_INTERVAL_10000US);
         FROM_STRING_VALUE(object, aicScale);
@@ -597,6 +611,7 @@ struct ProfileParams : public BaseInfo {
         // memory
         FROM_STRING_VALUE(object, memProfiling);
         FROM_INT_VALUE(object, memInterval, DEFAULT_PROFILING_INTERVAL_10MS);
+        FROM_STRING_VALUE(object, appMemProfiling);
         // ddr
         FROM_STRING_VALUE(object, ddr_profiling);
         FROM_STRING_VALUE(object, ddr_profiling_events);
@@ -619,6 +634,7 @@ struct ProfileParams : public BaseInfo {
         FROM_INT_VALUE(object, hostProfilingSamplingInterval, DEFAULT_PROFILING_INTERVAL_20MS);
         FROM_STRING_VALUE(object, host_disk_profiling);
         FROM_STRING_VALUE(object, host_osrt_profiling);
+        FROM_STRING_VALUE(object, host_platform_profiling);
         FROM_INT_VALUE(object, host_disk_freq, DEFAULT_PROFILING_INTERVAL_10MS);
         FROM_STRING_VALUE(object, host_mem_profiling);
         FROM_STRING_VALUE(object, host_network_profiling);

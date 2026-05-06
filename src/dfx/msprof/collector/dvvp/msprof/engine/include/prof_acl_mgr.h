@@ -63,7 +63,6 @@ const std::vector<std::string> ACLJSON_CONFIG_VECTOR = {
     "instr_profiling_freq",
     "task_tsfw",
     "ascendcl",
-    "task_trace",
     "task_time",
     "runtime_api",
     "ge_api",
@@ -195,6 +194,7 @@ public:
 
     // api ctrl
     int32_t ProfAclInit(const std::string& profResultPath);
+    int32_t InitParams();
     bool IsInited();
     bool EnableRpcHelperMode(std::string msprofPath);
     int32_t InitUploader(const std::string& devIdStr);
@@ -223,8 +223,6 @@ public:
     void AddOpDetailConf(uint64_t &dataTypeConfig) const;
     void AddSubscribeConf(uint64_t &dataTypeConfig) const;
     void AddLowPowerConf(NanoJson::Json &jsonCfg);
-    std::string GenerateHelperDirName(const std::string& devId, const std::string& helperDir);
-    int32_t ProcessHelperHostConfig(const char *config, size_t configLength);
     SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> PackDataTrunk() const;
     void AddCcuInstruction(SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> params) const;
 
@@ -250,6 +248,7 @@ public:
     int32_t PrepareStartAclApi(const MsprofConfig *config);
     int32_t PrepareStartAclApiParam(const MsprofConfig *config);
     int32_t PrepareStopAclApi(const MsprofConfig *config);
+    int32_t CheckConfigConsistency(const MsprofConfig *config, const std::string action);
     int32_t PrepareStartAclSubscribe(const MsprofConfig *config);
     int32_t ProfStartAclSubscribe(const MsprofConfig *config);
     int32_t PrepareStopAclSubscribe(const MsprofConfig *config) const;
@@ -259,12 +258,14 @@ public:
     void RegisterTransport(ProfImplRegisterTransport callback);
     void SetDeviceNotify(uint32_t deviceId, bool isOpenDevice);
     void SetDeviceNotifyAclApi(const uint32_t *deviceId, uint32_t devNums);
+    int32_t GetAllActiveDevices(std::vector<uint32_t> &activeList);
     bool GetDevicesNotify(const uint32_t *deviceId, uint32_t devNums, std::vector<uint32_t> &notifyList);
     void DumpStartInfoFile(uint32_t device);
     void SetProfWarmup();
     void ResetProfWarmup();
     bool IsProfWarmup() const;
     void ChangeProfWarmupToStart(const std::vector<uint32_t> &devIds) const;
+    std::string GetOutputPath() const;
 
 private:
     int32_t MsprofTxSwitchPrecheck();
@@ -323,10 +324,6 @@ private:
     void GenerateSystemTraceConf(const uint64_t dataTypeConfig, ProfAicoreMetrics aicMetrics,
                                  SHARED_PTR_ALIA<Analysis::Dvvp::Host::Adapter::ProfApiStartReq> feature,
                                  SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> params) const;
-    int32_t ProfStartAscendProfHalTask(const uint64_t dataTypeConfig, const uint32_t devNums,
-        CONST_UINT32_T_PTR devIdList) const;
-    int32_t ProfStartHostServer(uint32_t moduleType, const uint32_t devNums,
-                                CONST_UINT32_T_PTR devIdList) const;
     int32_t UpdateSubscribeInfo(const std::string &key, const uint32_t devId, const MsprofConfig *config);
     int32_t StartDeviceSubscribeTask(const std::string &key, const uint32_t devId,
                                  const MsprofConfig *config);
@@ -364,6 +361,7 @@ private:
     WorkMode mode_;
     std::string resultPath_;
     std::string baseDir_;
+    std::string outputPath_ = "mindstudio_profiler_output";
     std::string storageLimit_;
     std::string masterPid_;
     int64_t curDevId_;
@@ -384,9 +382,6 @@ private:
     uint32_t subscribeType_;
     ProfImplRegisterTransport createTransport_{nullptr};
 };
-static std::mutex g_helperMtx;
-int32_t SetHelperDirToTransport(const std::string id);
-int32_t SendHelperData(SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> fileChunkReq);
 } // namespace Api
 } // namespace Msprofiler
 

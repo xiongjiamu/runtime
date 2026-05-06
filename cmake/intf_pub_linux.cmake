@@ -21,6 +21,7 @@ target_compile_options(intf_pub_base INTERFACE
     -fPIC
     -fstack-protector-strong
     $<$<CONFIG:Debug>:-g>
+    $<$<BOOL:${ENABLE_GCOV}>:-fprofile-arcs -ftest-coverage>
     $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fsanitize=leak -fsanitize-recover=address,all -fno-stack-protector -fno-omit-frame-pointer -g>
 )
 
@@ -40,10 +41,12 @@ target_link_options(intf_pub_base INTERFACE
     -Wl,-z,noexecstack
     $<$<CONFIG:Release>:-Wl,--build-id=none>
     $<$<CONFIG:Release>:-s>
+    $<$<BOOL:${ENABLE_GCOV}>:-fprofile-arcs -ftest-coverage>
     $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fsanitize=leak -fsanitize-recover=address>
 )
 
 target_link_libraries(intf_pub_base INTERFACE
+    $<$<BOOL:${ENABLE_GCOV}>:-lgcov>
     -lpthread
 )
 
@@ -68,10 +71,3 @@ target_compile_options(intf_pub_cxx17 INTERFACE
 target_link_libraries(intf_pub_cxx17 INTERFACE
     $<BUILD_INTERFACE:intf_pub_base>
 )
-
-############ ccache ############
-find_program(CCACHE_FOUND ccache)
-set(CMAKE_C_COMPILER_LAUNCHER ${CCACHE_FOUND} CACHE PATH "cache Compiler")
-set(CMAKE_CXX_COMPILER_LAUNCHER ${CCACHE_FOUND} CACHE PATH "cache Compiler")
-message(STATUS "CMAKE_C_COMPILER_LAUNCHER:${CMAKE_C_COMPILER_LAUNCHER}")
-message(STATUS "CMAKE_CXX_COMPILER_LAUNCHER:${CMAKE_CXX_COMPILER_LAUNCHER}")

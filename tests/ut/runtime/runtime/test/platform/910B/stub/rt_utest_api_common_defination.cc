@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "../../../rt_utest_api.hpp"
+#include "profiling_task.h"
 
 DVresult drvMemGetAttribute_1(DVdeviceptr vptr, struct DVattribute *attr)
 {
@@ -49,6 +50,12 @@ DVresult drvMemGetAttribute_7(DVdeviceptr vptr, struct DVattribute *attr)
 DVresult drvMemGetAttribute_8(DVdeviceptr vptr, struct DVattribute *attr)
 {
     attr->memType = 0x01000; // else
+    return DRV_ERROR_NONE;
+}
+
+DVresult drvMemGetAttribute_9(DVdeviceptr vptr, struct DVattribute *attr)
+{
+    attr->memType = DV_MEM_USER_REGISTER;
     return DRV_ERROR_NONE;
 }
 extern rtError_t rtStreamAddToModel(rtStream_t stm, rtModel_t captureMdl);
@@ -345,6 +352,38 @@ rtError_t GetNotifyPhyInfoStub(cce::runtime::ApiImpl *api,
     notifyInfo->tsId = 2;
     return RT_ERROR_NONE;
 }
+
+rtError_t LaunchHostFuncNormalStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData)
+{
+    if (callBackFunc == nullptr) {
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
+    (void)callBackFunc(fnData);
+    return RT_ERROR_NONE;
+}
+
+rtError_t LaunchHostFuncFailStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData)
+{
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+drvError_t halMemManagedPrefetchFailed(DVdeviceptr devPtr, size_t size, struct drv_uvm_location location,
+    unsigned int flags)
+{
+    return DRV_ERROR_NOT_SUPPORT;
+}
+
+drvError_t halMemManagedPrefetchBatchFailed(DVdeviceptr* devPtrs, size_t* sizes, size_t count,
+    struct drv_uvm_location* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, unsigned long long flags)
+{
+    return DRV_ERROR_NOT_SUPPORT;
+}
+
+int halGetCurrentThreadNumaNodeFailed(void)
+{
+    return -1;
+}
+
 rtError_t msprofreportcallback(uint32_t moduleId, uint32_t type, void *data, uint32_t len)
 {
     return ACL_RT_SUCCESS;
@@ -364,19 +403,19 @@ void initUpdateDsaSqe(uint32_t *hostAddr, rtStarsDsaSqe_t* dsaSqe)
     }
 }
 
-rtSocType_t g_StubSocType = SOC_BEGIN;
+std::string g_StubSocType;
 
 struct RtUtestStubHardwareInfo {
-    int32_t socType;
+    std::string socVersion;
     int32_t aicoreNum;
     int32_t aicoreFreq;
     int32_t tsNum;
     int64_t hardwareVersion;
 };
 
-void drvStubInit(rtSocType_t socType)
+void drvStubInit(const std::string& socVersion)
 {
-    g_StubSocType = socType;
+    g_StubSocType = socVersion;
 }
 rtStream_t ApiTest::stream_ = NULL;
 rtEvent_t ApiTest::event_ = NULL;
@@ -385,3 +424,5 @@ char  ApiTest::function_ = 'a';
 uint32_t ApiTest::binary_[32] = {};
 Driver* ApiTest::driver_ = NULL;
 bool ApiTest::disableFlag_ = true;
+
+bool ApiTest5::flag  = false;

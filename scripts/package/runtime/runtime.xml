@@ -11,6 +11,7 @@
     <package_info>
         <product_name>cann</product_name>
         <func_name>npu-runtime</func_name>
+        <share_info_name>runtime</share_info_name>
         <suffix>run</suffix>
         <install_script>share/info/runtime/script/install.sh</install_script>
         <help>share/info/runtime/script/help.info</help>
@@ -18,11 +19,12 @@
         <cleanup>share/info/runtime/script/cleanup.sh</cleanup>
         <parallel>true</parallel>
         <check_features>true</check_features>
+        <copy_all>true</copy_all>
     </package_info>
-    <generate_info value="cann_version.h" dst_path="runtime" install_path="$(TARGET_ENV)/include/version" install_mod="440" install_type="devel" generator="version_header">
+    <generate_info value="cann_version.h" dst_path="$(TARGET_ENV)/include/version" install_path="$(TARGET_ENV)/include/version" install_mod="440" install_type="devel" generator="version_header">
         <CANN_VERSION>$(ASCEND_VER)</CANN_VERSION>
     </generate_info>
-    <generate_info value="runtime_version.h" dst_path="runtime" install_path="$(TARGET_ENV)/include/version" install_mod="440" install_type="devel" generator="version_header">
+    <generate_info value="runtime_version.h" dst_path="$(TARGET_ENV)/include/version" install_path="$(TARGET_ENV)/include/version" install_mod="440" install_type="devel" generator="version_header">
         <RUNTIME_VERSION>$(ASCEND_VER)</RUNTIME_VERSION>
     </generate_info>
     <version_info install="true" install_path="runtime" install_own="$username:$usergroup" install_mod="440"/>
@@ -62,17 +64,18 @@
         <file value="prereq_check.csh"/>
         <file value="prereq_check.fish"/>
     </file_info>
-    <block_info dependtree="false" dst_path="runtime" block_conf_path="ascend">
+    <block_info dependtree="false" dst_path="" block_conf_path="ascend">
         <block name="EngineeringCommon"/>
         <block name="EngineeringFiles"/>
         <block name="SetEnvCommon"/>
+        <block name="DevlibCommon"/>
         <block name="RuntimeSo"/>
         <block name="RuntimeInc"/>
     </block_info>
     <dir_info value="runtime" install_path="runtime" install_type="all">
         <path value="runtime" install_mod="550"/>
         <path value="runtime/include" install_mod="550"/>
-        <path value="share" install_mod="550"/>
+        <path value="share" install_mod="750"/>
         <path value="share/info" install_mod="750"/>
         <path value="share/info/runtime" install_mod="750"/>
         <path value="share/info/runtime/bin" install_mod="550"/>

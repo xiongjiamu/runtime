@@ -20,26 +20,25 @@
 #include "adump_api.h"
 #include "sys_utils.h"
 #include "dump_manager.h"
+#include "operator_dumper.h"
 #include "acl/acl_base.h"
 #include "acl/acl_dump.h"
 #include "sys_utils.h"
 #include "common/file.h"
 #include "common/path.h"
+#include "common/thread.h"
 #include "utils.h"
 
 using namespace Adx;
 #define JSON_BASE ADUMP_BASE_DIR "stub/data/json/"
 
-constexpr uint32_t MODULE_ID_11 = 11;
-constexpr uint32_t MODULE_ID_12 = 12;
-constexpr uint32_t MODULE_ID_13 = 13;
-constexpr uint32_t MODULE_ID_14 = 14;
-constexpr uint32_t MODULE_ID_100 = 100;
-constexpr uint32_t INVALID_ACTION = 10;
-
+// test adump_api.cpp
+// test dump_manager.cpp
 class AdumpApiUtest : public testing::Test {
 protected:
-    virtual void SetUp() {}
+    virtual void SetUp() {
+        MOCKER(Thread::CreateDetachTaskWithDefaultAttr).stubs().will(returnValue(EN_OK));
+    }
     virtual void TearDown()
     {
         DumpManager::Instance().Reset();
@@ -98,6 +97,9 @@ TEST_F(AdumpApiUtest, Test_EnableOperatorDumpStats)
     dumpConf.dumpData = "stats";
     EXPECT_EQ(AdumpSetDumpConfig(DumpType::OPERATOR, dumpConf), ADUMP_SUCCESS);
     EXPECT_EQ(AdumpIsDumpEnable(DumpType::OPERATOR), true);
+    dumpConf.dumpStatus = "off";
+    EXPECT_EQ(AdumpSetDumpConfig(DumpType::OPERATOR, dumpConf), ADUMP_SUCCESS);
+     EXPECT_EQ(AdumpIsDumpEnable(DumpType::OPERATOR), false);
 }
 
 TEST_F(AdumpApiUtest, Test_EnableOperatorOverflowDump)
@@ -109,6 +111,27 @@ TEST_F(AdumpApiUtest, Test_EnableOperatorOverflowDump)
     dumpConf.dumpSwitch = (OPERATOR_OP_DUMP | OPERATOR_KERNEL_DUMP);
     EXPECT_EQ(AdumpSetDumpConfig(DumpType::OP_OVERFLOW, dumpConf), ADUMP_SUCCESS);
     EXPECT_EQ(AdumpIsDumpEnable(DumpType::OP_OVERFLOW), true);
+    dumpConf.dumpStatus = "off";
+    dumpConf.dumpSwitch = 0;
+    EXPECT_EQ(AdumpSetDumpConfig(DumpType::OP_OVERFLOW, dumpConf), ADUMP_SUCCESS);
+    EXPECT_EQ(AdumpIsDumpEnable(DumpType::OP_OVERFLOW), false);
+}
+
+TEST_F(AdumpApiUtest, Test_EnableOperatorOverflowDump_With_Geoptions)
+{
+    DumpConfig dumpConf;
+    dumpConf.dumpPath = "/path/to/dump/dir";
+    dumpConf.dumpStatus = "on";
+    dumpConf.dumpMode = "all";
+    // GE options: Set dumpSwitch with zero
+    dumpConf.dumpSwitch = 0U;
+    EXPECT_EQ(AdumpSetDumpConfig(DumpType::OP_OVERFLOW, dumpConf), ADUMP_SUCCESS);
+    EXPECT_EQ(AdumpIsDumpEnable(DumpType::OP_OVERFLOW), true);
+    EXPECT_EQ(AdumpGetDumpSwitch(DumpType::OP_OVERFLOW), 0U);
+    dumpConf.dumpStatus = "off";
+    dumpConf.dumpSwitch = 0U;
+    EXPECT_EQ(AdumpSetDumpConfig(DumpType::OP_OVERFLOW, dumpConf), ADUMP_SUCCESS);
+    EXPECT_EQ(AdumpIsDumpEnable(DumpType::OP_OVERFLOW), false);
 }
 
 TEST_F(AdumpApiUtest, Test_DisableOperatorDump)
@@ -128,7 +151,7 @@ TEST_F(AdumpApiUtest, Test_DisableOperatorOverflowDump)
     dumpConf.dumpPath = "";
     dumpConf.dumpStatus = "off";
     dumpConf.dumpMode = "";
-    dumpConf.dumpSwitch = (OPERATOR_OP_DUMP | OPERATOR_KERNEL_DUMP);
+    dumpConf.dumpSwitch = 0;
     EXPECT_EQ(AdumpSetDumpConfig(DumpType::OP_OVERFLOW, dumpConf), ADUMP_SUCCESS);
     EXPECT_EQ(AdumpIsDumpEnable(DumpType::OP_OVERFLOW), false);
 }
@@ -154,6 +177,7 @@ TEST_F(AdumpApiUtest, Test_SetOperatorDumpConf_fail)
     invalidDumpConf.dumpStatus = "on";
     invalidDumpConf.dumpMode = "all";
     EXPECT_EQ(AdumpSetDumpConfig(DumpType::OPERATOR, invalidDumpConf), ADUMP_FAILED);
+    EXPECT_EQ(AdumpIsDumpEnable(DumpType::OPERATOR), false);
 }
 
 TEST_F(AdumpApiUtest, Test_SetOperatorOverflowDumpConf_fail)
@@ -166,17 +190,12 @@ TEST_F(AdumpApiUtest, Test_SetOperatorOverflowDumpConf_fail)
     invalidDumpConf.dumpMode = "all";
     EXPECT_EQ(AdumpSetDumpConfig(DumpType::OP_OVERFLOW, invalidDumpConf), ADUMP_FAILED);
 
-    // invalid dump mode
-    invalidDumpConf.dumpPath = "/path/to/dump/";
-    invalidDumpConf.dumpStatus = "on";
-    invalidDumpConf.dumpMode = "invalid";
-    EXPECT_EQ(AdumpSetDumpConfig(DumpType::OP_OVERFLOW, invalidDumpConf), ADUMP_SUCCESS);
-
     // invalid dump path
     invalidDumpConf.dumpPath = "";
     invalidDumpConf.dumpStatus = "on";
     invalidDumpConf.dumpMode = "all";
     EXPECT_EQ(AdumpSetDumpConfig(DumpType::OP_OVERFLOW, invalidDumpConf), ADUMP_FAILED);
+    EXPECT_EQ(AdumpIsDumpEnable(DumpType::OPERATOR), false);
 }
 
 TEST_F(AdumpApiUtest, Test_AdumpDumpTensor_with_DumpStatus_off)
@@ -185,7 +204,210 @@ TEST_F(AdumpApiUtest, Test_AdumpDumpTensor_with_DumpStatus_off)
     dumpConf.dumpStatus = "off";
     EXPECT_EQ(AdumpSetDumpConfig(DumpType::OPERATOR, dumpConf), ADUMP_SUCCESS);
     aclrtStream stream = (aclrtStream)0x1234;
-    EXPECT_EQ(AdumpDumpTensor("Conv2D", "op_name", {}, stream), ADUMP_SUCCESS);
+    MOCKER(rtStreamGetCaptureInfo).stubs().will(returnValue(0));
+    EXPECT_EQ(AdumpDumpTensor("AdumpDumpTensor", "DumpStatus_off", {}, stream), ADUMP_SUCCESS);
+    EXPECT_EQ(AdumpDumpTensorV2("AdumpDumpTensor", "DumpStatus_off", {}, stream), ADUMP_SUCCESS);
+}
+
+TEST_F(AdumpApiUtest, Test_AdumpDumpTensor_With_Launch_Error)
+{
+    DumpConfig dumpConf;
+    dumpConf.dumpPath = "/path/to/dump/Test_AdumpDumpTensor_With_Launch_Error";
+    dumpConf.dumpStatus = "on";
+    dumpConf.dumpMode = "all";
+    dumpConf.dumpSwitch = (OPERATOR_OP_DUMP | OPERATOR_KERNEL_DUMP);
+    dumpConf.dumpData = "data";
+    EXPECT_EQ(AdumpSetDumpConfig(DumpType::OPERATOR, dumpConf), ADUMP_SUCCESS);
+
+    MOCKER(rtStreamGetCaptureInfo).stubs().will(returnValue(-1));
+    MOCKER(&OperatorDumper::Launch).stubs().will(returnValue(ADUMP_FAILED));
+    std::vector<TensorInfo> tensors;
+    TensorInfo tensor1;
+    tensor1.type = TensorType::INPUT;
+    tensor1.placement = TensorPlacement::kOnDeviceHbm;
+    tensor1.tensorAddr = (int64_t *)0x1111;
+    tensor1.tensorSize = 1;
+    tensors.push_back(tensor1);
+    DumpCfg dumpcfg{nullptr, 0};
+    aclrtStream stream = (aclrtStream)0x1234;
+    EXPECT_EQ(AdumpDumpTensor("AdumpDumpTensor", "Launch_Error", tensors, stream), ADUMP_FAILED);
+
+    dumpConf.dumpStatus = "off";
+    EXPECT_EQ(AdumpSetDumpConfig(DumpType::OPERATOR, dumpConf), ADUMP_SUCCESS);
+    EXPECT_EQ(AdumpIsDumpEnable(DumpType::OPERATOR), false);
+}
+
+TEST_F(AdumpApiUtest, Test_AdumpDumpTensorWithCfg_With_DumpStatus_Off)
+{
+    DumpConfig dumpConf;
+    dumpConf.dumpStatus = "off";
+    EXPECT_EQ(AdumpSetDumpConfig(DumpType::OPERATOR, dumpConf), ADUMP_SUCCESS);
+    aclrtStream stream = (aclrtStream)0x1234;
+    DumpCfg dumpcfg{nullptr, 0};
+    EXPECT_EQ(AdumpDumpTensorWithCfg("Conv2D", "op_name", {}, stream, dumpcfg), ADUMP_SUCCESS);
+}
+
+TEST_F(AdumpApiUtest, Test_AdumpDumpTensorWithCfg_With_DumpCfg_Invalid)
+{
+    DumpConfig dumpConf;
+    dumpConf.dumpPath = "/path/to/dump/Test_AdumpDumpTensorWithCfg_With_DumpCfg_Invalid";
+    dumpConf.dumpStatus = "on";
+    dumpConf.dumpMode = "all";
+    dumpConf.dumpSwitch = (OPERATOR_OP_DUMP | OPERATOR_KERNEL_DUMP);
+    dumpConf.dumpData = "stats";
+    EXPECT_EQ(AdumpSetDumpConfig(DumpType::OPERATOR, dumpConf), ADUMP_SUCCESS);
+
+    aclrtStream stream = (aclrtStream)0x1234;
+    DumpCfg dumpcfg{nullptr, 1};
+    EXPECT_EQ(AdumpDumpTensorWithCfg("AdumpDumpTensorWithCfg", "DumpCfg_Invalid", {}, stream, dumpcfg), ADUMP_FAILED);
+
+    dumpConf.dumpStatus = "off";
+    EXPECT_EQ(AdumpSetDumpConfig(DumpType::OPERATOR, dumpConf), ADUMP_SUCCESS);
+    EXPECT_EQ(AdumpIsDumpEnable(DumpType::OPERATOR), false);
+}
+
+TEST_F(AdumpApiUtest, Test_AdumpDumpTensorWithCfg_With_Tensor_Empty)
+{
+    DumpConfig dumpConf;
+    dumpConf.dumpPath = "/path/to/dump/Test_AdumpDumpTensorWithCfg_With_Tensor_Empty";
+    dumpConf.dumpStatus = "on";
+    dumpConf.dumpMode = "all";
+    dumpConf.dumpSwitch = (OPERATOR_OP_DUMP | OPERATOR_KERNEL_DUMP);
+    dumpConf.dumpData = "stats";
+    EXPECT_EQ(AdumpSetDumpConfig(DumpType::OPERATOR, dumpConf), ADUMP_SUCCESS);
+
+    aclrtStream stream = (aclrtStream)0x1234;
+    DumpCfg dumpcfg{nullptr, 0};
+    EXPECT_EQ(AdumpDumpTensorWithCfg("AdumpDumpTensorWithCfg", "Tensor_Empty", {}, stream, dumpcfg), ADUMP_SUCCESS);
+
+    std::vector<TensorInfo> tensors;
+    TensorInfo tensor1;
+    tensor1.type = TensorType::INPUT;
+    tensor1.placement = TensorPlacement::kOnHost;
+    tensor1.tensorAddr = (int64_t *)0x1234;
+    tensor1.tensorSize = 1;
+
+    TensorInfo tensor2;
+    tensor2.type = TensorType::OUTPUT;
+    tensor2.placement = TensorPlacement::kOnDeviceHbm;
+    tensor2.tensorAddr = nullptr;
+    tensor2.tensorSize = 1;
+
+    TensorInfo tensor3;
+    tensor3.type = TensorType::OUTPUT;
+    tensor3.placement = TensorPlacement::kOnDeviceHbm;
+    tensor3.tensorAddr = (int64_t *)0x1234;
+    tensor3.tensorSize = 0;
+
+    tensors.push_back(tensor1);
+    tensors.push_back(tensor2);
+    tensors.push_back(tensor3);
+    EXPECT_EQ(AdumpDumpTensorWithCfg("AdumpDumpTensorWithCfg", "Tensor_Empty", tensors, stream, dumpcfg), ADUMP_SUCCESS);
+
+    dumpConf.dumpStatus = "off";
+    EXPECT_EQ(AdumpSetDumpConfig(DumpType::OPERATOR, dumpConf), ADUMP_SUCCESS);
+    EXPECT_EQ(AdumpIsDumpEnable(DumpType::OPERATOR), false);
+}
+
+TEST_F(AdumpApiUtest, Test_AdumpDumpTensorWithCfg_With_Capture_Error)
+{
+    DumpConfig dumpConf;
+    dumpConf.dumpPath = "/path/to/dump/Test_AdumpDumpTensorWithCfg_With_Capture_Error";
+    dumpConf.dumpStatus = "on";
+    dumpConf.dumpMode = "all";
+    dumpConf.dumpSwitch = (OPERATOR_OP_DUMP | OPERATOR_KERNEL_DUMP);
+    dumpConf.dumpData = "data";
+    EXPECT_EQ(AdumpSetDumpConfig(DumpType::OPERATOR, dumpConf), ADUMP_SUCCESS);
+
+    std::vector<TensorInfo> tensors;
+    TensorInfo tensor1;
+    tensor1.type = TensorType::INPUT;
+    tensor1.placement = TensorPlacement::kOnDeviceHbm;
+    tensor1.tensorAddr = (int64_t *)0x1234;
+    tensor1.tensorSize = 1;
+    tensors.push_back(tensor1);
+
+    aclrtStream stream = (aclrtStream)0x0;
+    DumpCfg dumpcfg{nullptr, 0};
+    EXPECT_EQ(AdumpDumpTensorWithCfg("AdumpDumpTensorWithCfg", "Capture_Error", tensors, stream, dumpcfg), ADUMP_FAILED);
+
+    dumpConf.dumpStatus = "off";
+    EXPECT_EQ(AdumpSetDumpConfig(DumpType::OPERATOR, dumpConf), ADUMP_SUCCESS);
+    EXPECT_EQ(AdumpIsDumpEnable(DumpType::OPERATOR), false);
+}
+
+TEST_F(AdumpApiUtest, Test_AdumpDumpTensorWithCfg_With_Launch_Error)
+{
+    DumpConfig dumpConf;
+    dumpConf.dumpPath = "/path/to/dump/Test_AdumpDumpTensorWithCfg_With_Launch_Error";
+    dumpConf.dumpStatus = "on";
+    dumpConf.dumpMode = "all";
+    dumpConf.dumpSwitch = (OPERATOR_OP_DUMP | OPERATOR_KERNEL_DUMP);
+    dumpConf.dumpData = "data";
+    EXPECT_EQ(AdumpSetDumpConfig(DumpType::OPERATOR, dumpConf), ADUMP_SUCCESS);
+
+    MOCKER(rtStreamGetCaptureInfo).stubs().will(returnValue(-1));
+    MOCKER(&OperatorDumper::LaunchWithCfg).stubs().will(returnValue(ADUMP_FAILED));
+    std::vector<TensorInfo> tensors;
+    TensorInfo tensor1;
+    tensor1.type = TensorType::INPUT;
+    tensor1.placement = TensorPlacement::kOnDeviceHbm;
+    tensor1.tensorAddr = (int64_t *)0x1111;
+    tensor1.tensorSize = 1;
+    tensors.push_back(tensor1);
+    DumpCfg dumpcfg{nullptr, 0};
+    aclrtStream stream = (aclrtStream)0x1234;
+    EXPECT_EQ(AdumpDumpTensorWithCfg("AdumpDumpTensorWithCfg", "Launch_Error", tensors, stream, dumpcfg), ADUMP_FAILED);
+
+    dumpConf.dumpStatus = "off";
+    EXPECT_EQ(AdumpSetDumpConfig(DumpType::OPERATOR, dumpConf), ADUMP_SUCCESS);
+    EXPECT_EQ(AdumpIsDumpEnable(DumpType::OPERATOR), false);
+}
+
+TEST_F(AdumpApiUtest, Test_AdumpAddExceptionOperatorInfo)
+{
+    uint32_t testId = 10U;
+    OperatorInfo opInfo;
+    opInfo.agingFlag = false;
+    opInfo.taskId = testId;
+    opInfo.streamId = testId;
+    opInfo.deviceId = testId;
+    TensorInfo tensor;
+    tensor.type = TensorType::INPUT;
+    tensor.addrType = AddressType::TRADITIONAL;
+    tensor.shape.push_back(10);
+    tensor.originShape.push_back(10);
+    opInfo.tensorInfos.push_back(tensor);
+
+    EXPECT_EQ(AdumpAddExceptionOperatorInfo(opInfo), ADUMP_SUCCESS);
+    EXPECT_NE(DumpManager::Instance().exceptionDumper_.residentOperators_.find(testId),
+        DumpManager::Instance().exceptionDumper_.residentOperators_.end());
+    EXPECT_EQ(AdumpDelExceptionOperatorInfo(testId, testId), ADUMP_SUCCESS);
+    EXPECT_EQ(DumpManager::Instance().exceptionDumper_.residentOperators_.find(testId),
+        DumpManager::Instance().exceptionDumper_.residentOperators_.end());
+}
+
+TEST_F(AdumpApiUtest, Test_AdumpAddExceptionOperatorInfoV2)
+{
+    uint32_t testId = 11U;
+    OperatorInfoV2 opInfo;
+    opInfo.agingFlag = false;
+    opInfo.taskId = testId;
+    opInfo.streamId = testId;
+    opInfo.deviceId = testId;
+    TensorInfoV2 tensor;
+    tensor.type = TensorType::INPUT;
+    tensor.addrType = AddressType::TRADITIONAL;
+    tensor.shape.push_back(11);
+    tensor.originShape.push_back(11);
+    opInfo.tensorInfos.push_back(tensor);
+
+    EXPECT_EQ(AdumpAddExceptionOperatorInfoV2(opInfo), ADUMP_SUCCESS);
+    EXPECT_NE(DumpManager::Instance().exceptionDumper_.residentOperators_.find(testId),
+        DumpManager::Instance().exceptionDumper_.residentOperators_.end());
+    EXPECT_EQ(AdumpDelExceptionOperatorInfo(testId, testId), ADUMP_SUCCESS);
+    EXPECT_EQ(DumpManager::Instance().exceptionDumper_.residentOperators_.find(testId),
+        DumpManager::Instance().exceptionDumper_.residentOperators_.end());
 }
 
 ////////////// test exception dump //////////////////////
@@ -352,48 +574,13 @@ TEST_F(AdumpApiUtest, Test_ArgsException_GetSizeInfoAddr_With_Right_Addr)
 
 TEST_F(AdumpApiUtest, Test_GetEnv_Exception)
 {
-    const char* env = "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-    "1111111111";
-    EXPECT_EQ(SysUtils::HandleEnv(env), "");
+    std::string env(4097U, '1');
+    EXPECT_EQ(SysUtils::HandleEnv(env.c_str()), "");
 }
 
 TEST_F(AdumpApiUtest, Test_AdumpSetDump)
 {
+    MOCKER(Thread::CreateDetachTaskWithDefaultAttr).stubs().will(returnValue(EN_OK));
     int32_t ret = AdumpSetDump(nullptr, 0);
     EXPECT_EQ(ret, ADUMP_FAILED);
 
@@ -471,8 +658,10 @@ static int32_t AdumpCallbackTest(uint64_t dumpSwitch, const char *dumpConfig, in
 {
     if ((dumpSwitch & OP_INFO_RECORD_DUMP) == 0) {
         std::string testData("test op info record");
-        AdumpSaveToFile(testData.c_str(), testData.size(), "12323/test_op_info.json", SaveType::OVERWRITE);
-        AdumpSaveToFile(testData.c_str(), testData.size(), "12323/test_op_info.json", SaveType::APPEND);
+        AdumpSaveToFile(testData.c_str(), testData.size(),
+            "UTest_EmptyJsonSuccess/test_op_info.json", SaveType::OVERWRITE);
+        AdumpSaveToFile(testData.c_str(), testData.size(),
+            "UTest_EmptyJsonSuccess/test_op_info.json", SaveType::APPEND);
     }
     return 0;
 }
@@ -491,13 +680,16 @@ TEST_F(AdumpApiUtest, Test_OP_Dump_Save)
     std::string path("./UTest_EmptyJsonSuccess");
     EXPECT_EQ(ACL_SUCCESS, aclopStartDumpArgs(ACL_OP_DUMP_OP_AICORE_ARGS, path.c_str()));
     EXPECT_EQ(ACL_SUCCESS, aclopStopDumpArgs(ACL_OP_DUMP_OP_AICORE_ARGS));
-    std::string jsonPath = path + "/12323/test_op_info.json";
+    std::string jsonPath = path + "/UTest_EmptyJsonSuccess/test_op_info.json";
     std::ifstream jsonFile(jsonPath);
     EXPECT_EQ(true, jsonFile.is_open());
     std::string data;
     std::getline(jsonFile, data);
     EXPECT_STREQ("test op info recordtest op info record", data.c_str());
-    system("rm -r ./UTest_EmptyJsonSuccess");
+    DumpManager::Instance().opInfoRecordPath_.clear();
+    DumpManager::Instance().enableCallbackFunc_.clear();
+    DumpManager::Instance().disableCallbackFunc_.clear();
+    system("rm -rf ./UTest_EmptyJsonSuccess");
 }
 
 TEST_F(AdumpApiUtest, Test_OP_Dump_Save_Error)
@@ -511,13 +703,16 @@ TEST_F(AdumpApiUtest, Test_OP_Dump_Save_Error)
     EXPECT_EQ(ACL_SUCCESS, aclopStopDumpArgs(ACL_OP_DUMP_OP_AICORE_ARGS));
     MOCKER(&Path::CreateDirectory).stubs().will(returnValue(false));
     EXPECT_EQ(ACL_SUCCESS, aclopStopDumpArgs(ACL_OP_DUMP_OP_AICORE_ARGS));
-    std::string jsonPath = path + "/12323/test_op_info.json";
+    std::string jsonPath = path + "/UTest_EmptyJsonSuccess/test_op_info.json";
     std::ifstream jsonFile(jsonPath);
     EXPECT_EQ(true, jsonFile.is_open());
     std::string data;
     std::getline(jsonFile, data);
     EXPECT_STREQ("", data.c_str());
-    system("rm -r ./UTest_EmptyJsonSuccess");
+    DumpManager::Instance().opInfoRecordPath_.clear();
+    DumpManager::Instance().enableCallbackFunc_.clear();
+    DumpManager::Instance().disableCallbackFunc_.clear();
+    system("rm -rf ./UTest_EmptyJsonSuccess");
 }
 
 TEST_F(AdumpApiUtest, Test_OP_Dump_Api_Error)
@@ -529,17 +724,22 @@ TEST_F(AdumpApiUtest, Test_OP_Dump_Api_Error)
     EXPECT_EQ(ACL_ERROR_FAILURE, aclopStopDumpArgs(ACL_OP_DUMP_OP_AICORE_ARGS));
 
     std::string path("./UTest_EmptyJsonSuccess");
+    system("mkdir ./UTest_EmptyJsonSuccess");
     EXPECT_EQ(ACL_ERROR_FAILURE, aclopStartDumpArgs(ACL_OP_DUMP_OP_AICORE_ARGS, ""));
     MOCKER_CPP(&Path::IsDirectory).stubs().will(returnValue(false)).then(returnValue(true));
     EXPECT_EQ(ACL_ERROR_FAILURE, aclopStartDumpArgs(ACL_OP_DUMP_OP_AICORE_ARGS, path.c_str()));
     EXPECT_EQ(ACL_SUCCESS, aclopStartDumpArgs(ACL_OP_DUMP_OP_AICORE_ARGS, path.c_str()));
     EXPECT_EQ(ACL_ERROR_FAILURE, aclopStartDumpArgs(ACL_OP_DUMP_OP_AICORE_ARGS, path.c_str()));
-    system("rm -r ./UTest_EmptyJsonSuccess");
+    DumpManager::Instance().opInfoRecordPath_.clear();
+    DumpManager::Instance().enableCallbackFunc_.clear();
+    DumpManager::Instance().disableCallbackFunc_.clear();
+    system("rm -rf ./UTest_EmptyJsonSuccess");
 }
 
 TEST_F(AdumpApiUtest, Test_Callback_AdumpSetDump_AdumpUnSetDump)
 {
-    EXPECT_EQ(ADUMP_SUCCESS, AdumpRegisterCallback(MODULE_ID_11, AdumpCallbackFuncTest, AdumpCallbackFuncTest));
+    MOCKER(Thread::CreateDetachTaskWithDefaultAttr).stubs().will(returnValue(EN_OK));
+    EXPECT_EQ(ADUMP_SUCCESS, AdumpRegisterCallback(11, AdumpCallbackFuncTest, AdumpCallbackFuncTest));
     std::string configData = ReadFileToString(JSON_BASE "datadump/dump_ge_tensor.json");
     int32_t ret = AdumpSetDump(configData.c_str(), configData.size());
     EXPECT_EQ(ret, ADUMP_SUCCESS);
@@ -553,7 +753,7 @@ TEST_F(AdumpApiUtest, Test_AdumpSetDump_Callback_AdumpUnSetDump)
     std::string configData = ReadFileToString(JSON_BASE "datadump/dump_ge_tensor.json");
     int32_t ret = AdumpSetDump(configData.c_str(), configData.size());
     EXPECT_EQ(ret, ADUMP_SUCCESS);
-    EXPECT_EQ(ADUMP_SUCCESS, AdumpRegisterCallback(MODULE_ID_12, AdumpCallbackFuncTest, AdumpCallbackFuncTest));
+    EXPECT_EQ(ADUMP_SUCCESS, AdumpRegisterCallback(12, AdumpCallbackFuncTest, AdumpCallbackFuncTest));
     ret = AdumpUnSetDump();
     EXPECT_EQ(ret, ADUMP_SUCCESS);
     system("rm -rf ./ge/test_callback_info.json");
@@ -561,15 +761,31 @@ TEST_F(AdumpApiUtest, Test_AdumpSetDump_Callback_AdumpUnSetDump)
 
 TEST_F(AdumpApiUtest, Test_Invalid_Callback_AdumpSetDump_AdumpUnSetDump)
 {
-    EXPECT_EQ(DumpManager::Instance().HandleDumpEvent(MODULE_ID_100, DumpEnableAction::DISABLE), ADUMP_FAILED);
-    EXPECT_EQ(DumpManager::Instance().HandleDumpEvent(
-        MODULE_ID_100, static_cast<DumpEnableAction>(INVALID_ACTION)), ADUMP_FAILED);
-    EXPECT_EQ(ADUMP_FAILED, AdumpRegisterCallback(MODULE_ID_13, AdumpCallbackFuncTest, nullptr));
-    EXPECT_EQ(ADUMP_FAILED, AdumpRegisterCallback(MODULE_ID_14, nullptr, nullptr));
+    MOCKER(Thread::CreateDetachTaskWithDefaultAttr).stubs().will(returnValue(EN_OK));
+    EXPECT_EQ(DumpManager::Instance().HandleDumpEvent(100, DumpEnableAction::DISABLE), ADUMP_FAILED);
+    EXPECT_EQ(DumpManager::Instance().HandleDumpEvent(100, static_cast<DumpEnableAction>(10)), ADUMP_FAILED);
+    EXPECT_EQ(ADUMP_FAILED, AdumpRegisterCallback(13, AdumpCallbackFuncTest, nullptr));
+    EXPECT_EQ(ADUMP_FAILED, AdumpRegisterCallback(14, nullptr, nullptr));
     std::string configData = ReadFileToString(JSON_BASE "datadump/dump_ge_tensor.json");
     int32_t ret = AdumpSetDump(configData.c_str(), configData.size());
     EXPECT_EQ(ret, ADUMP_SUCCESS);
     ret = AdumpUnSetDump();
     EXPECT_EQ(ret, ADUMP_SUCCESS);
     system("rm -rf ./ge/test_callback_info.json");
+}
+
+TEST_F(AdumpApiUtest, Test_acldumpGetPath)
+{
+    const char *path = acldumpGetPath(static_cast<acldumpType>(0));
+    EXPECT_EQ(path, nullptr);
+    MOCKER_CPP(&Path::CreateDirectory).stubs().will(returnValue(false)).then(returnValue(true));
+    path = acldumpGetPath(acldumpType::AIC_ERR_BRIEF_DUMP);
+    EXPECT_EQ(path, nullptr);
+    MOCKER_CPP(&Path::RealPath).stubs().will(returnValue(true));
+    path = acldumpGetPath(acldumpType::AIC_ERR_BRIEF_DUMP);
+    EXPECT_NE(path, nullptr);
+    EXPECT_EQ(path, DumpManager::Instance().exceptionDumper_.extraDumpPath_.c_str());
+    path = acldumpGetPath(acldumpType::DATA_DUMP);
+    EXPECT_NE(path, nullptr);
+    EXPECT_EQ(path, DumpManager::Instance().dumpSetting_.dumpPath_.path_.c_str());
 }

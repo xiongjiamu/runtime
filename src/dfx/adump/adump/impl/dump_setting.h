@@ -24,14 +24,19 @@ constexpr char DUMP_TENSOR_DATA[] = "tensor";
 constexpr char DUMP_STATS_DATA[] = "stats";
 constexpr uint64_t DUMP_SWITCH_MASK = 0x00000000FFFFFFFF;
 constexpr uint64_t DUMP_EXTERN_SWITCH_MASK = 0xFFFFFFFF00000000;
+constexpr uint64_t DUMP_SWITCH_L0_MACK = 1U << 2;
+constexpr uint64_t DUMP_SWITCH_L1_MACK = 1U << 3;
 
 class DumpSetting {
 public:
     DumpSetting() = default;
     int32_t Init(const DumpType type, const DumpConfig &dumpConfig);
     std::string GetDumpPath() const;
+    const char* GetDumpCPath() const;
     uint32_t GetDumpMode() const;
     bool GetDumpStatus() const;
+    bool GetDumpStatusEx() const;
+    bool IsDumpDataStats() const;
     bool GetDumpDebugStatus() const;
     bool InitDumpStatus(const std::string &dumpStatus, bool &status) const;
     const std::string GetDumpData() const;

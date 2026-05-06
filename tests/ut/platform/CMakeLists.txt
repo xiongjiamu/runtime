@@ -17,9 +17,10 @@ set_target_properties(platform_llt
         LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
 target_include_directories(platform_llt PRIVATE
+        ${TOP_DIR}/include/dfx/base
         ${TOP_DIR}/pkg_inc
         ${TOP_DIR}/pkg_inc/base
-        ${TOP_DIR}/build/proto/platform_infos_proto/
+        ${CMAKE_BINARY_DIR}/proto/platform_infos_proto
 )
 
 target_compile_definitions(platform_llt PRIVATE
@@ -57,7 +58,7 @@ target_link_directories(intf_ut_pub INTERFACE
 
 target_link_libraries(intf_ut_pub INTERFACE
     GTest::gtest
-    ${OPEN_SOURCE_DIR}/mockcpp/lib/libmockcpp.a
+    ${CANN_3RD_LIB_PATH}/mockcpp/lib/libmockcpp.a
     -lpthread
     $<$<BOOL:${ENABLE_GCOV}>:-lgcov>
 )
@@ -80,9 +81,10 @@ set_target_properties(platform_llt_tiling
         LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
 target_include_directories(platform_llt_tiling PRIVATE
+        ${TOP_DIR}/include/dfx/base
         ${TOP_DIR}/pkg_inc
         ${TOP_DIR}/pkg_inc/base
-        ${TOP_DIR}/build/proto/platform_infos_proto/
+        ${CMAKE_BINARY_DIR}/proto/platform_infos_proto
 )
 
 target_compile_definitions(platform_llt_tiling PRIVATE
@@ -101,6 +103,9 @@ target_link_libraries(platform_llt_tiling PRIVATE
         ascend_protobuf
 )
 
+add_dependencies(platform_llt platform_infos_proto)
+
+add_dependencies(platform_llt_tiling platform_infos_proto)
 
 set(INSTALL_BASE_DIR "")
 set(INSTALL_INCLUDE_DIR include)

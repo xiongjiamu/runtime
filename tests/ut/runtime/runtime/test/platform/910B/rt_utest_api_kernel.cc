@@ -13,6 +13,7 @@
 #include "config.h"
 #include "runtime.hpp"
 #include "kernel.h"
+#include "inner_kernel.h"
 #include "rt_error_codes.h"
 #include "api_impl.hpp"
 #include "api_decorator.hpp"
@@ -22,24 +23,23 @@
 #include "profiler.hpp"
 #include "binary_loader.hpp"
 #include "thread_local_container.hpp"
-#include "../../data/elf.h"
 #undef private
 
 
 using namespace testing;
 using namespace cce::runtime;
 
-class KernelApiTest : public testing::Test
+class CloudV2ApiKernelTest : public testing::Test
 {
 protected:
     static void SetUpTestCase()
     {
-        std::cout<<"KernelApiTest test start start. "<<std::endl;
+        std::cout<<"CloudV2ApiKernelTest test start start. "<<std::endl;
     }
 
     static void TearDownTestCase()
     {
-        std::cout<<"KernelApiTest test start end. "<<std::endl;
+        std::cout<<"CloudV2ApiKernelTest test start end. "<<std::endl;
 
     }
 
@@ -57,7 +57,7 @@ private:
     rtChipType_t oldChipType;
 };
 
-TEST_F(KernelApiTest, TestRtsRegKernelLaunchFillFuncSuccess)
+TEST_F(CloudV2ApiKernelTest, TestRtsRegKernelLaunchFillFuncSuccess)
 {
     Runtime *rtInstance = Runtime::Instance();
     MOCKER_CPP_VIRTUAL(rtInstance, &Runtime::RegKernelLaunchFillFunc).stubs().will(returnValue(RT_ERROR_NONE));
@@ -68,7 +68,7 @@ TEST_F(KernelApiTest, TestRtsRegKernelLaunchFillFuncSuccess)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(KernelApiTest, TestRtsUnRegKernelLaunchFillFuncSuccess)
+TEST_F(CloudV2ApiKernelTest, TestRtsUnRegKernelLaunchFillFuncSuccess)
 {
     Runtime *rtInstance = Runtime::Instance();
     MOCKER_CPP_VIRTUAL(rtInstance, &Runtime::UnRegKernelLaunchFillFunc).stubs().will(returnValue(RT_ERROR_NONE));
@@ -79,7 +79,7 @@ TEST_F(KernelApiTest, TestRtsUnRegKernelLaunchFillFuncSuccess)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(KernelApiTest, TestRtsBinaryLoadFromFileSuccess)
+TEST_F(CloudV2ApiKernelTest, TestRtsBinaryLoadFromFileSuccess)
 {
     MOCKER_CPP(&BinaryLoader::Load).stubs().will(returnValue(RT_ERROR_NONE));
     char *path = "test_path";
@@ -90,7 +90,7 @@ TEST_F(KernelApiTest, TestRtsBinaryLoadFromFileSuccess)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(KernelApiTest, TestRtsBinaryLoadFromDataSuccess)
+TEST_F(CloudV2ApiKernelTest, TestRtsBinaryLoadFromDataSuccess)
 {
     MOCKER_CPP(&BinaryLoader::Load).stubs().will(returnValue(RT_ERROR_NONE));
     uint32_t tmp;
@@ -100,7 +100,7 @@ TEST_F(KernelApiTest, TestRtsBinaryLoadFromDataSuccess)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(KernelApiTest, TestRtsBinaryUnloadSuccess)
+TEST_F(CloudV2ApiKernelTest, TestRtsBinaryUnloadSuccess)
 {
     ApiImpl apiImpl;
     MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::BinaryUnLoad).stubs().will(returnValue(RT_ERROR_NONE));
@@ -109,11 +109,11 @@ TEST_F(KernelApiTest, TestRtsBinaryUnloadSuccess)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(KernelApiTest, TestFuncGetAddr)
+TEST_F(CloudV2ApiKernelTest, TestFuncGetAddr)
 {
     ElfProgram program;
     uint64_t tilingKey = 0;
-    Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
+    Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
 
     void* func1;
     void* func2;
@@ -121,7 +121,19 @@ TEST_F(KernelApiTest, TestFuncGetAddr)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(KernelApiTest, TestRtsFuncGetByEntrySuccess)
+TEST_F(CloudV2ApiKernelTest, TestFuncGetSize)
+{
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_VECTOR);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+
+    size_t aicSize = 0;
+    size_t aivSize = 0;
+    rtError_t error = rtFuncGetSize(&kernel, &aicSize, &aivSize);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2ApiKernelTest, TestRtsFuncGetByEntrySuccess)
 {
     ApiImpl apiImpl;
     MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::BinaryGetFunctionByEntry).stubs().will(returnValue(RT_ERROR_NONE));
@@ -132,7 +144,7 @@ TEST_F(KernelApiTest, TestRtsFuncGetByEntrySuccess)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(KernelApiTest, TestRtsGetNonCacheAddrOffset)
+TEST_F(CloudV2ApiKernelTest, TestRtsGetNonCacheAddrOffset)
 {
     ApiImpl apiImpl;
     MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::GetL2CacheOffset).stubs().will(returnValue(RT_ERROR_NONE));
@@ -142,61 +154,61 @@ TEST_F(KernelApiTest, TestRtsGetNonCacheAddrOffset)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(KernelApiTest, TestFuncGetName)
+TEST_F(CloudV2ApiKernelTest, TestFuncGetName)
 {
     ElfProgram program;
     uint64_t tilingKey = 0;
-    Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
+    Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
     char_t name[128];
     rtError_t error = rtsFuncGetName(&kernel, 128, name);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(KernelApiTest, TestFuncGetNameFail)
+TEST_F(CloudV2ApiKernelTest, TestFuncGetNameFail)
 {
     ApiImpl apiImpl;
     ElfProgram program;
     uint64_t tilingKey = 0;
-    Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
+    Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
     MOCKER(memcpy_s).stubs().will(returnValue(1));
     char_t name[128];
     rtError_t error = apiImpl.FuncGetName(&kernel,128, name);
     EXPECT_EQ(error, RT_ERROR_SEC_HANDLE);
 }
 
-TEST_F(KernelApiTest, TestFuncGetNameMaxLenFail)
+TEST_F(CloudV2ApiKernelTest, TestFuncGetNameMaxLenFail)
 {
     ElfProgram program;
     uint64_t tilingKey = 0;
-    Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
+    Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
     char_t name[128];
     rtError_t error = rtsFuncGetName(&kernel, 1, name);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
-TEST_F(KernelApiTest, TestCpuKernelLaunch)
+TEST_F(CloudV2ApiKernelTest, TestCpuKernelLaunch)
 {
     rtError_t error = rtsLaunchCpuKernel(nullptr, 1, nullptr, nullptr, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
-TEST_F(KernelApiTest, TestRtsLaunchKernelWithDevArgs)
+TEST_F(CloudV2ApiKernelTest, TestRtsLaunchKernelWithDevArgs)
 {
     rtError_t error = rtsLaunchKernelWithDevArgs(nullptr, 1, nullptr, nullptr, nullptr, 0U, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
-TEST_F(KernelApiTest, TestRtsFuncGetByName)
+TEST_F(CloudV2ApiKernelTest, TestRtsFuncGetByName)
 {
-    rtFuncHandle funcHandle;
-    rtBinHandle binHandle;
+    rtFuncHandle funcHandle = nullptr;
+    rtBinHandle binHandle = nullptr;
     char_t name[128]="testName";
 
     rtError_t error = rtsFuncGetByName(binHandle, name, &funcHandle);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
-TEST_F(KernelApiTest, TestRegisterCpuFunc)
+TEST_F(CloudV2ApiKernelTest, TestRegisterCpuFunc)
 {
     PlainProgram prog;
     rtFuncHandle funcHandle = nullptr;
@@ -205,7 +217,7 @@ TEST_F(KernelApiTest, TestRegisterCpuFunc)
     EXPECT_EQ(nullptr, funcHandle);
 }
 
-TEST_F(KernelApiTest, TestBinaryLoadFromFileFailed)
+TEST_F(CloudV2ApiKernelTest, TestBinaryLoadFromFileFailed)
 {
     ApiImpl apiImpl;
     MOCKER_CPP(&BinaryLoader::Load).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
@@ -225,7 +237,7 @@ TEST_F(KernelApiTest, TestBinaryLoadFromFileFailed)
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }
 
-TEST_F(KernelApiTest, TestBinaryLoadFromDataFailed)
+TEST_F(CloudV2ApiKernelTest, TestBinaryLoadFromDataFailed)
 {
     ApiImpl apiImpl;
     MOCKER_CPP(&BinaryLoader::Load).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
@@ -245,7 +257,7 @@ TEST_F(KernelApiTest, TestBinaryLoadFromDataFailed)
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }
 
-TEST_F(KernelApiTest, TestFuncGetByEntry)
+TEST_F(CloudV2ApiKernelTest, TestFuncGetByEntry)
 {
     ApiImpl apiImpl;
     ElfProgram program;
@@ -266,12 +278,12 @@ TEST_F(KernelApiTest, TestFuncGetByEntry)
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }
 
-TEST_F(KernelApiTest, TestFuncGetAddrWithProgramNull)
+TEST_F(CloudV2ApiKernelTest, TestFuncGetAddrWithProgramNull)
 {
     ApiImpl apiImpl;
     ElfProgram program;
     uint64_t tilingKey = 0;
-    Kernel kernel(nullptr, "testKernelName", tilingKey, nullptr, 2048, 1024, 0, 0, 0);
+    Kernel kernel("testKernelName", tilingKey, nullptr, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
 
     void* func1;
     void* func2;
@@ -279,7 +291,7 @@ TEST_F(KernelApiTest, TestFuncGetAddrWithProgramNull)
     EXPECT_EQ(error, RT_ERROR_PROGRAM_NULL);
 }
 
-TEST_F(KernelApiTest, MemcpyBatch)
+TEST_F(CloudV2ApiKernelTest, MemcpyBatch)
 {
     ApiImpl apiImpl;
     rtError_t error;
@@ -317,7 +329,7 @@ TEST_F(KernelApiTest, MemcpyBatch)
     }
 }
 
-TEST_F(KernelApiTest, MemcpyBatchAsync)
+TEST_F(CloudV2ApiKernelTest, MemcpyBatchAsync)
 {
     ApiImpl apiImpl;
     rtError_t error;
@@ -358,21 +370,27 @@ TEST_F(KernelApiTest, MemcpyBatchAsync)
     }
 }
 
-TEST_F(KernelApiTest, TestFuncGetAttribute)
+TEST_F(CloudV2ApiKernelTest, TestFuncGetAttribute)
 {
-    ElfProgram program;
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
     uint64_t tilingKey = 0;
-    Kernel kernel(nullptr, "testKernelName", tilingKey, &program, 2048, 1024, 0, 0, 0);
+    Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
 
     int64_t attrValue = 0;
     rtError_t error = rtFunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_TYPE, &attrValue);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
 
     error = rtFunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_MAX, &attrValue);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
+    error = rtFunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_RATIO, &attrValue);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
     ApiImpl apiImpl;
     error = apiImpl.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_MAX, &attrValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = apiImpl.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_RATIO, &attrValue);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     ApiDecorator apiDecorator(&apiImpl);
@@ -380,133 +398,135 @@ TEST_F(KernelApiTest, TestFuncGetAttribute)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-
-TEST_F(KernelApiTest, LAUNCH_ALL_KERNEL_TEST_1)
+TEST_F(CloudV2ApiKernelTest, TestFuncGetAttribute2)
 {
-    rtError_t error;
-    void *m_handle;
-    Program *m_prog;
-    rtDevBinary_t master_bin;
-    master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
-    master_bin.version = 2;
-    master_bin.data = (void*)elf_o;
-    master_bin.length = elf_o_len;
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+    kernel.SetMixType(NO_MIX);
+    kernel.SetTaskRation(0);
 
-    error = rtRegisterAllKernel(&master_bin, &m_handle);
-    error = rtSetExceptionExtInfo(nullptr);
+    int64_t attrValue = 0;
+    ApiImpl apiImpl;
+    rtError_t error = apiImpl.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_RATIO, &attrValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    kernel.SetMixType(MIX_AIC);
+    error = apiImpl.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_RATIO, &attrValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    kernel.SetMixType(MIX_AIV);
+    error = apiImpl.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_RATIO, &attrValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    kernel.SetMixType(MIX_AIC_AIV_MAIN_AIC);
+    kernel.SetTaskRation(1);
+    error = apiImpl.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_RATIO, &attrValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    kernel.SetTaskRation(2);
+    error = apiImpl.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_RATIO, &attrValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    kernel.SetMixType(MIX_AIC_AIV_MAIN_AIV);
+    kernel.SetTaskRation(1);
+    error = apiImpl.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_RATIO, &attrValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    kernel.SetTaskRation(2);
+    error = apiImpl.FunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_RATIO, &attrValue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2ApiKernelTest, TestFunctionGetBinary)
+{
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+    rtBinHandle binHandle = nullptr;
+
+    int64_t attrValue = 0;
+    rtError_t error = rtFunctionGetBinary(nullptr, &binHandle);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-    rtArgsSizeInfo_t argsSizeInfo;
-    argsSizeInfo.infoAddr = (void *)0x12345678;
-    argsSizeInfo.atomicIndex = 0x87654321;
-    error = rtSetExceptionExtInfo(&argsSizeInfo);
 
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    uint64_t arg = 0x1234567890;
-    rtArgsEx_t argsInfo = {};
-    argsInfo.args = &arg;
-    argsInfo.argsSize = sizeof(arg);
-    error = rtKernelLaunchWithHandle(m_handle, 355, 1, &argsInfo, NULL, NULL, "info");
-
-    error = rtStreamSynchronize(NULL);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtDevBinaryUnRegister(m_handle);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
-
-TEST_F(KernelApiTest, LAUNCH_KERNEL_WITH_HANDLE_NO_TILINGKEY_01)
-{
-    rtError_t error;
-    void *m_handle;
-    Program *m_prog;
-    rtDevBinary_t master_bin;
-    master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
-    master_bin.version = 2;
-    master_bin.data = (void*)elf_o;
-    master_bin.length = elf_o_len;
-
-    error = rtRegisterAllKernel(&master_bin, &m_handle);
-    error = rtSetExceptionExtInfo(nullptr);
+    error = rtFunctionGetBinary(static_cast<rtFuncHandle>(&kernel), nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-    rtArgsSizeInfo_t argsSizeInfo;
-    argsSizeInfo.infoAddr = (void *)0x12345678;
-    argsSizeInfo.atomicIndex = 0x87654321;
-    error = rtSetExceptionExtInfo(&argsSizeInfo);
 
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    uint64_t arg = 0x1234567890;
-    rtArgsEx_t argsInfo = {};
-    argsInfo.args = &arg;
-    argsInfo.argsSize = sizeof(arg);
-    error = rtKernelLaunchWithHandle(m_handle, DEFAULT_TILING_KEY, 1, &argsInfo, NULL, NULL, "info");
+    error = rtFunctionGetBinary(static_cast<rtFuncHandle>(&kernel), &binHandle);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    error = rtStreamSynchronize(NULL);
+    ApiImpl apiImpl;
+    Program* programHandle;
+    error = apiImpl.FunctionGetBinary(&kernel, &programHandle);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtDevBinaryUnRegister(m_handle);
+    ApiDecorator apiDecorator(&apiImpl);
+    error = apiDecorator.FunctionGetBinary(&kernel, &programHandle);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(KernelApiTest, LAUNCH_ALL_KERNEL_TEST_3)
+TEST_F(CloudV2ApiKernelTest, TestFuncGetSizeWithOnlyAiv)
 {
-    rtError_t error;
-    void *m_handle;
-    Program *m_prog;
-    rtDevBinary_t master_bin;
-    master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
-    master_bin.version = 2;
-    master_bin.data = (void*)elf_o;
-    master_bin.length = elf_o_len;
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_VECTOR);
+    Kernel kernelAicObj("testKernelName", 1, &program, RT_KERNEL_ATTR_TYPE_VECTOR, 2048, 0, 0, 0, 0);
+    kernelAicObj.SetKernelLength1(10);
 
-    error = rtRegisterAllKernel(&master_bin, &m_handle);
-
-    uint64_t arg = 0x1234567890;
-    rtArgsEx_t argsInfo = {};
-    argsInfo.args = &arg;
-    argsInfo.argsSize = sizeof(arg);
-
-    rtTaskCfgInfo_t taskCfgInfo = {};
-    taskCfgInfo.qos = 1;
-    taskCfgInfo.partId = 1;
-    error = rtKernelLaunchWithHandleV2(m_handle, 355, 1, &argsInfo, NULL, NULL, &taskCfgInfo);
-
-    error = rtStreamSynchronize(NULL);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtDevBinaryUnRegister(m_handle);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    size_t aicSize = 0;
+    size_t aivSize = 0;
+    rtFuncGetSize(&kernelAicObj, &aicSize, &aivSize);
+    EXPECT_EQ(aicSize, 0);
+    EXPECT_EQ(aivSize, 10);
 }
 
-
-TEST_F(KernelApiTest, LAUNCH_ALL_KERNEL_TEST_4)
+TEST_F(CloudV2ApiKernelTest, TestFuncGetSizeWithOnlyAivWithKernelType)
 {
-    rtError_t error;
-    void *m_handle;
-    Program *m_prog;
-    rtDevBinary_t master_bin;
-    master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
-    master_bin.version = 2;
-    master_bin.data = (void*)elf_o;
-    master_bin.length = elf_o_len;
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_VECTOR);
+    Kernel kernelObj("testKernelName", 1, &program, RT_KERNEL_ATTR_TYPE_VECTOR, 2048, 0, 0, 0, 0);
+    kernelObj.SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
+    kernelObj.SetKernelLength1(10);
 
-    error = rtRegisterAllKernel(&master_bin, &m_handle);
+    size_t aicSize = 0;
+    size_t aivSize = 0;
+    rtFuncGetSize(&kernelObj, &aicSize, &aivSize);
+    EXPECT_EQ(aicSize, 0);
+    EXPECT_EQ(aivSize, 10);
+}
 
-    uint64_t arg = 0x1234567890;
-    rtArgsEx_t argsInfo = {};
-    argsInfo.args = &arg;
-    argsInfo.argsSize = sizeof(arg);
+TEST_F(CloudV2ApiKernelTest, TestFuncGetSizeWithMixOnlyAiv)
+{
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    Kernel kernelObj("testKernelName", 1, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 0, 0, 0, 0);
+    kernelObj.SetMixType(MIX_AIV);
+    kernelObj.SetKernelLength1(10);
 
-    rtTaskCfgInfo_t taskCfgInfo = {};
-    taskCfgInfo.qos = 1;
-    taskCfgInfo.partId = 1;
-    LaunchArgment &launchArg = ThreadLocalContainer::GetLaunchArg();
-    launchArg.argCount = 0U;
-    error = rtVectorCoreKernelLaunchWithHandle(m_handle, 355, 1, &argsInfo, NULL, NULL, &taskCfgInfo);
+    size_t aicSize = 0;
+    size_t aivSize = 0;
+    rtFuncGetSize(&kernelObj, &aicSize, &aivSize);
+    EXPECT_EQ(aicSize, 0);
+    EXPECT_EQ(aivSize, 10);
+}
 
-    error = rtStreamSynchronize(NULL);
+TEST_F(CloudV2ApiKernelTest, TestFuncGetSchedMode)
+{
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_VECTOR);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_VECTOR, 2048, 1024, 0, 0, 0);
+
+    kernel.SetSchedMode(RT_SCHEM_MODE_NORMAL);
+    int64_t attrValue = 0;
+    ApiImpl apiImpl;
+    rtError_t error = apiImpl.FunctionGetAttribute(
+        static_cast<rtFuncHandle>(&kernel),
+        RT_FUNCTION_ATTR_KERNEL_SCHED_MODE,
+        &attrValue);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(attrValue, 0);
 
-    error = rtDevBinaryUnRegister(m_handle);
+    kernel.SetSchedMode(RT_SCHEM_MODE_BATCH);
+    error = apiImpl.FunctionGetAttribute(
+        static_cast<rtFuncHandle>(&kernel),
+        RT_FUNCTION_ATTR_KERNEL_SCHED_MODE,
+        &attrValue);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(attrValue, 1);
 }

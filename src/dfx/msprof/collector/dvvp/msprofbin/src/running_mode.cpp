@@ -795,12 +795,12 @@ bool SystemMode::DataWillBeCollected() const
     if (params_ == nullptr || params_->usedParams.empty()) {
         return false;
     }
-    std::set<int32_t> unneccessaryParams;
+    std::set<int32_t> unnecessaryParams;
     set_difference(params_->usedParams.begin(), params_->usedParams.end(), neccessarySet_.begin(), neccessarySet_.end(),
-                   inserter(unneccessaryParams, unneccessaryParams.begin()));
-    set_intersection(params_->usedParams.begin(), params_->usedParams.end(), unneccessaryParams.begin(),
-                     unneccessaryParams.end(), inserter(unneccessaryParams, unneccessaryParams.begin()));
-    if (unneccessaryParams.size() == 1 && *(unneccessaryParams.begin()) == ARGS_SYS_DEVICES) {
+                   inserter(unnecessaryParams, unnecessaryParams.begin()));
+    set_intersection(params_->usedParams.begin(), params_->usedParams.end(), unnecessaryParams.begin(),
+                     unnecessaryParams.end(), inserter(unnecessaryParams, unnecessaryParams.begin()));
+    if (unnecessaryParams.size() == 1 && *(unnecessaryParams.begin()) == ARGS_SYS_DEVICES) {
         CmdLog::CmdWarningLog("No collection data type is specified, profiling will not start");
         return false;
     }
@@ -909,6 +909,11 @@ int32_t SystemMode::RecordOutPut() const
     file.open(absolutePath, std::ios::out | std::ios::app);
     if (!file.is_open()) {
         MSPROF_LOGE("Failed to open %s", Utils::BaseName(recordFile).c_str());
+        return PROFILING_FAILED;
+    }
+    if (OsalChmod(absolutePath.c_str(), 0640) != OSAL_EN_OK) {
+        file.close();
+        MSPROF_LOGE("Failed to change file mode for %s", absolutePath.c_str());
         return PROFILING_FAILED;
     }
     file << baseDir_ << std::endl << std::flush;
@@ -1107,6 +1112,11 @@ bool SystemMode::CreateDoneFile(const std::string &absolutePath, const std::stri
         MSPROF_LOGE("Failed to open %s", Utils::BaseName(absolutePath).c_str());
         return false;
     }
+    if (OsalChmod(absolutePath.c_str(), 0640) != OSAL_EN_OK) {
+        file.close();
+        MSPROF_LOGE("Failed to change file mode for %s", absolutePath.c_str());
+        return false;
+    }
     file << "filesize: " << fileSize << std::endl;
     file.flush();
     file.close();
@@ -1130,6 +1140,11 @@ int32_t SystemMode::WriteCtrlDataToFile(const std::string &absolutePath, const s
     file.open(absolutePath, std::ios::out | std::ios::trunc);
     if (!file.is_open()) {
         MSPROF_LOGE("Failed to open %s", Utils::BaseName(absolutePath).c_str());
+        return PROFILING_FAILED;
+    }
+    if (OsalChmod(absolutePath.c_str(), 0640) != OSAL_EN_OK) {
+        file.close();
+        MSPROF_LOGE("Failed to change file mode for %s", absolutePath.c_str());
         return PROFILING_FAILED;
     }
     file.write(data.c_str(), dataLen);

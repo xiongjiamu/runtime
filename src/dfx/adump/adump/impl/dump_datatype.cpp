@@ -11,6 +11,7 @@
 #include "dump_datatype.h"
 #include <map>
 #include "log/adx_log.h"
+#include "proto/dump_task.pb.h"
 namespace Adx {
 namespace {
 static constexpr uint32_t K_BIT_NUM_OF_ONE_BYTE = 8U;
@@ -34,7 +35,7 @@ const std::map<GeDataType, ProtoDataType> GE_DT_TO_PROTO_DT = {
     { GeDataType::DT_COMPLEX128, ProtoDataType::DT_COMPLEX128 },
     { GeDataType::DT_QINT8, ProtoDataType::DT_QINT8 },
     { GeDataType::DT_QINT16, ProtoDataType::DT_QINT16 },
-    { GeDataType::C_DT_QINT32, ProtoDataType::DT_QINT32 },
+    { GeDataType::DT_QINT32, ProtoDataType::DT_QINT32 },
     { GeDataType::DT_QUINT8, ProtoDataType::DT_QUINT8 },
     { GeDataType::DT_QUINT16, ProtoDataType::DT_QUINT16 },
     { GeDataType::DT_RESOURCE, ProtoDataType::DT_RESOURCE },
@@ -55,7 +56,8 @@ const std::map<GeDataType, ProtoDataType> GE_DT_TO_PROTO_DT = {
     { GeDataType::DT_FLOAT6_E3M2, ProtoDataType::DT_FLOAT6_E3M2 },
     { GeDataType::DT_FLOAT6_E2M3, ProtoDataType::DT_FLOAT6_E2M3 },
     { GeDataType::DT_FLOAT4_E2M1, ProtoDataType::DT_FLOAT4_E2M1 },
-    { GeDataType::DT_FLOAT4_E1M2, ProtoDataType::DT_FLOAT4_E1M2 }
+    { GeDataType::DT_FLOAT4_E1M2, ProtoDataType::DT_FLOAT4_E1M2 },
+    { GeDataType::DT_HIFLOAT4, ProtoDataType::DT_HIFLOAT4 },
 };
 
 static const std::map<toolkit::dump::OutputDataType, std::string> DT_STRING_MAPS = {
@@ -99,6 +101,7 @@ static const std::map<toolkit::dump::OutputDataType, std::string> DT_STRING_MAPS
     {toolkit::dump::DT_FLOAT6_E2M3,    "DT_FLOAT6_E2M3"},
     {toolkit::dump::DT_FLOAT4_E2M1,    "DT_FLOAT4_E2M1"},
     {toolkit::dump::DT_FLOAT4_E1M2,    "DT_FLOAT4_E1M2"},
+    {toolkit::dump::DT_HIFLOAT4,       "DT_HIFLOAT4"},
 };
 
 static const std::map<toolkit::dump::OutputFormat, std::string> FORMAT_STRING_MAPS = {

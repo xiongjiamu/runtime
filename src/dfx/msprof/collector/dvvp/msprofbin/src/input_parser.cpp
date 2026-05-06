@@ -199,10 +199,6 @@ int32_t InputParser::ParamsCheck() const
     MSPROF_GET_ENV(MM_ENV_ASCEND_WORK_PATH, ascendWorkPath);
     if (!ascendWorkPath.empty()) {
         std::string path = Utils::RelativePathToAbsolutePath(ascendWorkPath) + MSVP_SLASH + PROFILING_RESULT_PATH;
-        if (!Utils::CheckPathWithInvalidChar(path)) {
-            CmdLog::CmdErrorLog("Argument --output %s contains invalid character.", path.c_str());
-            return MSPROF_DAEMON_ERROR;
-        }
         if (Utils::CreateDir(path) != PROFILING_SUCCESS) {
             char errBuf[MAX_ERR_STRING_LEN + 1] = {0};
             CmdLog::CmdErrorLog("Create output dir failed.ErrorCode: %d, ErrorInfo: %s.",
@@ -295,14 +291,14 @@ int32_t InputParser::CheckHostSysValid(const struct MsprofCmdInfo &cmdInfo)
     std::string hostSys = std::string(cmdInfo.args[ARGS_HOST_SYS]);
     if (hostSys.empty()) {
         CmdLog::CmdErrorLog("Argument --host-sys is empty. Please input in the range of "
-            "'cpu|mem|disk|network|osrt'");
+            "'cpu|mem|disk|network|osrt|platform'");
         return MSPROF_DAEMON_ERROR;
     }
     std::vector<std::string> hostSysArray = Utils::Split(cmdInfo.args[ARGS_HOST_SYS], false, "", ",");
     for (size_t i = 0; i < hostSysArray.size(); ++i) {
         if (!(ParamValidation::instance()->CheckHostSysOptionsIsValid(hostSysArray[i]))) {
             CmdLog::CmdErrorLog("Argument --host-sys: invalid value:%s. Please input in the range of "
-                "'cpu|mem|disk|network|osrt'", hostSysArray[i].c_str());
+                "'cpu|mem|disk|network|osrt|platform'", hostSysArray[i].c_str());
             return MSPROF_DAEMON_ERROR;
         }
         SetHostSysParam(hostSysArray[i]);
@@ -349,6 +345,8 @@ void InputParser::SetHostSysParam(const std::string hostSysParam)
         params_->host_disk_profiling = ON;
     } else if (hostSysParam.compare(HOST_SYS_OSRT) == 0) {
         params_->host_osrt_profiling = ON;
+    } else if (hostSysParam.compare(HOST_SYS_PLATFORM) == 0) {
+        params_->host_platform_profiling = ON;
     }
 }
 
@@ -537,6 +535,10 @@ int32_t InputParser::CheckOutputValid(const struct MsprofCmdInfo &cmdInfo)
         if (path.size() > MAX_PATH_LENGTH) {
             CmdLog::CmdErrorLog("Argument --output is invalid because of exceeds"
                 " the maximum length of %d", MAX_PATH_LENGTH);
+            return MSPROF_DAEMON_ERROR;
+        }
+        if (!Utils::CheckPathWithInvalidChar(path)) {
+            CmdLog::CmdErrorLog("Argument --output %s contains invalid character.", path.c_str());
             return MSPROF_DAEMON_ERROR;
         }
         if (Utils::CreateDir(path) != PROFILING_SUCCESS) {
@@ -1359,18 +1361,18 @@ void ArgsManager::AddAnalysisArgs()
     {"parse", "Switch for using msprof to parse collecting data, the default value is off.", OFF},
     {"query", "Switch for using msprof to query collecting data, the default value is off.", OFF},
     {"export", "Switch for using msprof to export collecting data, the default value is off.", OFF},
-    {"clear", "Swith for using msprof to analyze or export data in clear mode, the default value is off.", OFF},
+    {"clear", "Switch for using msprof to analyze or export data in clear mode, the default value is off.", OFF},
     {"analyze", "Switch for using msprof to analyze collecting data, the default value is off.", OFF},
     {"rule", "Switch specified rule for using msprof to analyze collecting data, "
         "include communication, communication_matrix.\n"
         "\t\t\t\t\t\t   the default value is communication,communication_matrix."},
-    {"iteration-id", "The export iteration id, only uesd when argument export is on, the default value is 1.", "1"},
-    {"model-id", "The export model id, only uesd when argument export is on, "
+    {"iteration-id", "The export iteration id, only used when argument export is on, the default value is 1.", "1"},
+    {"model-id", "The export model id, only used when argument export is on, "
         "msprof will export minium accessible model by default.",
         "-1"},
-    {"summary-format", "The export summary file format, only uesd when argument export is on, "
+    {"summary-format", "The export summary file format, only used when argument export is on, "
         "include csv, json, the default value is csv.", "csv"},
-    {"type", "The export type, only uesd when argument `export` is on \n"
+    {"type", "The export type, only used when argument `export` is on \n"
         "\t\t\t\t\t\t   or when collecting data, include text, db.\n"
         "\t\t\t\t\t\t   the default value is text(which will alse export the database).", "text"},
     {"reports", "Specify the path that is used for controlling the export scope of collecting results"}
@@ -1468,7 +1470,7 @@ void ArgsManager::AddHostArgs()
 #if (defined(_WIN32) || defined(_WIN64) || defined(_MSC_VER))
     return;
 #endif
-    Args hostSys = {"host-sys", "The host-sys data type, include cpu, mem, disk, network, osrt",
+    Args hostSys = {"host-sys", "The host-sys data type, include cpu, mem, disk, network, osrt, platform.",
         HOST_SYS_CPU};
     Args hostSysPid = {"host-sys-pid", "Set the PID of the app process for "
         "which you want to collect performance data."};

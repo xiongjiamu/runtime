@@ -19,7 +19,6 @@ extern "C" {
 #endif
 
 #define RT_IPCINT_MSGLEN_MAX     (0x8U)
-#define RT_IPC_EVENT_RSV         (0x37U)
 #define RT_IPC_HANDLE_SIZE       (64U)
 typedef enum rtEventWaitStatus {
     EVENT_STATUS_COMPLETE = 0,
@@ -33,9 +32,7 @@ typedef enum rtEventStatus {
 } rtEventStatus_t;
 
 typedef struct rtIpcEventHandle {
-    void* ipcHandle; // share ipc handle
-    uint8_t ipcType; // 1: ipc event; 2: ipc mem
-    uint8_t rsv[RT_IPC_EVENT_RSV];
+    char reserved[RT_IPC_HANDLE_SIZE];
 } rtIpcEventHandle_t;
 
 typedef enum {
@@ -44,7 +41,7 @@ typedef enum {
     RT_MODEL_ID,
     RT_NOTIFY_ID,
     RT_CMO_ID,
-    RT_CNT_NOTIFY_ID,    /* add starsv2 */
+    RT_CNT_NOTIFY_ID,    /* add start david */
     RT_INVALID_ID,
 } rtIdType_t;
 
@@ -114,7 +111,11 @@ typedef struct tagDmsFaultEvent {
     unsigned char severity;
     unsigned char assertion;
     char eventName[RT_DMS_MAX_EVENT_NAME_LENGTH];
-    char additionalInfo[RT_DMS_MAX_EVENT_DATA_LENGTH];
+    char additionalInfo[RT_DMS_MAX_EVENT_DATA_LENGTH - 9];
+    uint8_t subModuleId;
+    uint8_t errorRegisterIndex;
+    char reserved[3];
+    uint8_t rasCode[4];
     unsigned char osId;
     unsigned char resv[RT_DMS_MAX_EVENT_RESV_LENGTH]; /* reserve 32byte */
 } rtDmsFaultEvent;
@@ -269,17 +270,6 @@ RTS_API rtError_t rtEventElapsedTime(float32_t *timeInterval, rtEvent_t startEve
  * @return RT_ERROR_NONE for ok, errno for failed
  */
 RTS_API rtError_t rtEventGetTimeStamp(uint64_t *timeStamp, rtEvent_t evt);
-
-/**
- * @ingroup dvrt_event
- * @brief name an event
- * @param [in] evt  event to be named
- * @param [in] name  identification name
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input of event, name
- * @return RT_ERROR_DRV_ERR for driver error
- */
-RTS_API rtError_t rtNameEvent(rtEvent_t evt, const char_t *name);
 
 /**
  * @ingroup

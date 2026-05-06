@@ -24,16 +24,21 @@
 #include <cstdlib>
 #include <cstring>
 #include "runtime.hpp"
+#include "profiling_task.h"
 #include "api.hpp"
 #include "api_mbuf.hpp"
 #include "api_impl.hpp"
 #include "api_impl_mbuf.hpp"
 #include "api_error.hpp"
+#include "api_soma.hpp"
+#include "api_impl_soma.hpp"
 #include "program.hpp"
+#include "rt_unwrap.h"
 #include "context.hpp"
 #include "raw_device.hpp"
 #include "logger.hpp"
 #include "engine.hpp"
+#include "async_hwts_engine.hpp"
 #include "task_res.hpp"
 #include "rdma_task.h"
 #include "stars.hpp"
@@ -59,6 +64,9 @@
 #include "runtime/rts/rts_stream.h"
 #include "api_c.h"
 #include "platform/platform_info.h"
+#include "inner_kernel.h"
+#include "rt_inner_model.h"
+#include "soma.hpp"
 #undef protected
 #undef private
 
@@ -73,6 +81,7 @@ DVresult drvMemGetAttribute_5(DVdeviceptr vptr, struct DVattribute *attr);
 DVresult drvMemGetAttribute_6(DVdeviceptr vptr, struct DVattribute *attr);
 DVresult drvMemGetAttribute_7(DVdeviceptr vptr, struct DVattribute *attr);
 DVresult drvMemGetAttribute_8(DVdeviceptr vptr, struct DVattribute *attr);
+DVresult drvMemGetAttribute_9(DVdeviceptr vptr, struct DVattribute *attr);
 extern rtError_t rtStreamAddToModel(rtStream_t stm, rtModel_t captureMdl);
 drvError_t drvGetPlatformInfo_1(uint32_t *info);
 drvError_t drvGetPlatformInfo_2(uint32_t *info);
@@ -143,12 +152,23 @@ int32_t stubRtsDeviceTaskAbortCallback(uint32_t devId, rtDeviceTaskAbortStage st
 rtError_t GetNotifyPhyInfoStub(cce::runtime::ApiImpl *api, Notify *const inNotify,
                                         rtNotifyPhyInfo *notifyInfo);
 rtError_t GetNotifyPhyInfoStub(cce::runtime::ApiImpl *api, Notify *const inNotify, rtNotifyPhyInfo *notifyInfo);
+
+rtError_t LaunchHostFuncNormalStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData);
+rtError_t LaunchHostFuncFailStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData);
+
+DVresult halMemManagedPrefetchFailed(DVdeviceptr devPtr, size_t size, struct drv_uvm_location location, unsigned int flags);
+DVresult halMemManagedPrefetchBatchFailed(DVdeviceptr* devPtrs, size_t* sizes, size_t count,
+    struct drv_uvm_location* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, unsigned long long flags);
+int halGetCurrentThreadNumaNodeFailed(void);
+
 rtError_t msprofreportcallback(uint32_t moduleId, uint32_t type, void *data, uint32_t len);
 drvError_t stubHalGetDeviceInfo(uint32_t devId, int32_t moduleType, int32_t infoType, int64_t *value);
 void initData(uint32_t *hostPtr, uint32_t count, uint32_t data);
 void initUpdateDsaSqe(uint32_t *hostAddr, rtStarsDsaSqe_t* dsaSqe);
-void drvStubInit(rtSocType_t socType);
+void drvStubInit(const std::string& socVersion);
 void StubClearHalSqSendAndRecvCnt(uint32_t devId);
+rtError_t LaunchHostFuncNormalStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData);
+rtError_t LaunchHostFuncFailStub(cce::runtime::ApiImpl* impl, Stream* const stm, const rtCallback_t callBackFunc, void* const fnData);
 
 class ApiTest : public testing::Test {
 public:
@@ -163,7 +183,7 @@ public:
 protected:
     static void SetUpTestCase()
     {
-        (void)rtSetSocVersion("Ascend910B1");
+        (void)rtSetSocVersion("Ascend910A");
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         originType_ = Runtime::Instance()->GetChipType();
@@ -171,6 +191,8 @@ protected:
         rtInstance->SetDisableThread(true);
         RawDevice *rawDevice = new RawDevice(0);
         MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
+        rtInstance->SetChipType(CHIP_CLOUD);
+        GlobalContainer::SetRtChipType(CHIP_CLOUD);
         (void)rtSetDevice(0);
         (void)rtSetTSDevice(1);
         rtError_t error1 = rtStreamCreate(&stream_, 0);
@@ -198,7 +220,7 @@ protected:
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtInstance->SetChipType(originType_);
         GlobalContainer::SetRtChipType(originType_);
-        Stream *stream_var = static_cast<Stream *>(stream_);
+        Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream_);
         stream_var->pendingNum_.Set(0);
         rtError_t error1 = rtStreamDestroy(stream_);
         rtError_t error2 = rtEventDestroy(event_);
@@ -208,14 +230,12 @@ protected:
         Context * const curCtx = Runtime::Instance()->CurrentContext();
         EXPECT_EQ(curCtx != nullptr, true);
         curCtx->DefaultStream_()->pendingNum_.Set(0U);
-        // curCtx->Device_()->PrimaryStream_()->pendingNum_.Set(0U);
         MOCKER_CPP_VIRTUAL(curCtx->Device_(), &Device::GetDevRunningState).stubs().will(returnValue(1U));
-        // MOCKER_CPP(&AsyncHwtsEngine::ReceivingRun).stubs().will(returnValue(RT_ERROR_NONE));
         StubClearHalSqSendAndRecvCnt(0);
         rtDeviceReset(0);
         GlobalMockObject::verify();
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         (void)rtSetSocVersion("");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         rtInstance->SetDisableThread(disableFlag_);
     }
 
@@ -226,6 +246,8 @@ protected:
         // rtInstance->SetDisableThread(false);
         RawDevice *rawDevice = new RawDevice(0);
         MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
+        rtInstance->SetChipType(CHIP_CLOUD);
+        GlobalContainer::SetRtChipType(CHIP_CLOUD);
         delete rawDevice;
     }
 
@@ -237,6 +259,51 @@ protected:
         // rtInstance->SetDisableThread(disableFlag_);
         GlobalMockObject::verify();
     }
+};
+
+class ApiTest5 : public testing::Test
+{
+protected:
+    static void SetUpTestCase()
+    {
+        GlobalContainer::SetHardwareSocVersion("");
+        (void)rtSetSocVersion("Ascend610");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
+        bool flag = ((Runtime *)Runtime::Instance())->GetDisableThread();
+        ((Runtime *)Runtime::Instance())->SetDisableThread(true);       // Recover.
+        Runtime *rtInstance = (Runtime *)Runtime::Instance();
+        oldChipType = rtInstance->GetChipType();
+        rtInstance->SetChipType(CHIP_ADC);
+        GlobalContainer::SetRtChipType(CHIP_ADC);
+        std::cout << "api test5 start." << std::endl;
+        (void)rtSetTSDevice(0);
+        (void)rtSetDevice(0);
+    }
+
+    static void TearDownTestCase()
+    {
+        rtDeviceReset(0);
+        (void)rtSetSocVersion("");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
+        ((Runtime *)Runtime::Instance())->SetDisableThread(flag);      // Recover.
+        Runtime *rtInstance = (Runtime *)Runtime::Instance();
+        rtInstance->SetChipType(oldChipType);
+        GlobalContainer::SetRtChipType(oldChipType);
+    }
+
+    virtual void SetUp()
+    {
+        RawDevice *rawDevice = new RawDevice(0);
+        MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
+        delete rawDevice;
+    }
+
+    virtual void TearDown()
+    {
+        GlobalMockObject::verify();
+    }
+    static bool flag;
+    static rtChipType_t oldChipType;
 };
 
 /* allKernels_for_milancube.o */

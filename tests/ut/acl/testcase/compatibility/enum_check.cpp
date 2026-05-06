@@ -699,6 +699,9 @@ TEST_F(UTEST_ACL_compatibility_enum_check, aclrtLaunchKernelAttrId)
     id = (aclrtLaunchKernelAttrId)1;
     EXPECT_EQ(id, ACL_RT_LAUNCH_KERNEL_ATTR_SCHEM_MODE);
 
+    id = (aclrtLaunchKernelAttrId)2;
+ 	EXPECT_EQ(id, ACL_RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE);
+
     id = (aclrtLaunchKernelAttrId)3;
     EXPECT_EQ(id, ACL_RT_LAUNCH_KERNEL_ATTR_ENGINE_TYPE);
 
@@ -732,7 +735,7 @@ TEST_F(UTEST_ACL_compatibility_enum_check, aclrtBinaryLoadOptionValue)
 TEST_F(UTEST_ACL_compatibility_enum_check, aclrtLaunchKernelAttrValue)
 {
     EXPECT_EQ(sizeof(aclrtLaunchKernelAttrValue::schemMode), sizeof(uint8_t));
-    EXPECT_EQ(sizeof(aclrtLaunchKernelAttrValue::localMemorySize), sizeof(uint32_t));
+    EXPECT_EQ(sizeof(aclrtLaunchKernelAttrValue::dynUBufSize), sizeof(uint32_t));
     EXPECT_EQ(sizeof(aclrtLaunchKernelAttrValue::engineType), sizeof(aclrtEngineType));
     EXPECT_EQ(sizeof(aclrtLaunchKernelAttrValue::blockDimOffset), sizeof(uint32_t));
     EXPECT_EQ(sizeof(aclrtLaunchKernelAttrValue::isBlockTaskPrefetch), sizeof(uint8_t));
@@ -785,6 +788,108 @@ TEST_F(UTEST_ACL_compatibility_enum_check, aclrtStreamAttr)
   EXPECT_EQ(sizeof(aclrtStreamAttr), 4);
 }
 
+TEST_F(UTEST_ACL_compatibility_enum_check, aclrtAtomicOperationCapability)
+{
+    aclrtAtomicOperationCapability cap;
+    cap = (aclrtAtomicOperationCapability)(1U << 0);
+    EXPECT_EQ(cap, ACL_RT_ATOMIC_CAPABILITY_SIGNED);
+
+    cap = (aclrtAtomicOperationCapability)(1U << 1);
+    EXPECT_EQ(cap, ACL_RT_ATOMIC_CAPABILITY_UNSIGNED);
+
+    cap = (aclrtAtomicOperationCapability)(1U << 2);
+    EXPECT_EQ(cap, ACL_RT_ATOMIC_CAPABILITY_REDUCATION);
+
+    cap = (aclrtAtomicOperationCapability)(1U << 3);
+    EXPECT_EQ(cap, ACL_RT_ATOMIC_CAPABILITY_SCALAR8);
+
+    cap = (aclrtAtomicOperationCapability)(1U << 4);
+    EXPECT_EQ(cap, ACL_RT_ATOMIC_CAPABILITY_SCALAR16);
+
+    cap = (aclrtAtomicOperationCapability)(1U << 5);
+    EXPECT_EQ(cap, ACL_RT_ATOMIC_CAPABILITY_SCALAR32);
+
+    cap = (aclrtAtomicOperationCapability)(1U << 6);
+    EXPECT_EQ(cap, ACL_RT_ATOMIC_CAPABILITY_SCALAR64);
+
+    cap = (aclrtAtomicOperationCapability)(1U << 7);
+    EXPECT_EQ(cap, ACL_RT_ATOMIC_CAPABILITY_SCALAR128);
+
+    cap = (aclrtAtomicOperationCapability)(1U << 8);
+    EXPECT_EQ(cap, ACL_RT_ATOMIC_CAPABILITY_VECTOR32X4);
+
+    EXPECT_EQ(sizeof(aclrtAtomicOperationCapability), sizeof(uint32_t));
+}
+
+TEST_F(UTEST_ACL_compatibility_enum_check, aclrtAtomicOperation)
+{
+    aclrtAtomicOperation op;
+    op = (aclrtAtomicOperation)0;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_INTEGER_ADD);
+
+    op = (aclrtAtomicOperation)1;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_INTEGER_MIN);
+
+    op = (aclrtAtomicOperation)2;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_INTEGER_MAX);
+
+    op = (aclrtAtomicOperation)3;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_INTEGER_INCREMENT);
+
+    op = (aclrtAtomicOperation)4;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_INTEGER_DECREMENT);
+
+    op = (aclrtAtomicOperation)5;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_AND);
+
+    op = (aclrtAtomicOperation)6;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_OR);
+
+    op = (aclrtAtomicOperation)7;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_XOR);
+
+    op = (aclrtAtomicOperation)8;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_EXCHANGE);
+
+    op = (aclrtAtomicOperation)9;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_CAS);
+
+    op = (aclrtAtomicOperation)10;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_FLOAT_ADD);
+
+    op = (aclrtAtomicOperation)11;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_FLOAT_MIN);
+
+    op = (aclrtAtomicOperation)12;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_FLOAT_MAX);
+
+    op = (aclrtAtomicOperation)30;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_DMA_ADD);
+
+    op = (aclrtAtomicOperation)31;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_DMA_MIN);
+
+    op = (aclrtAtomicOperation)32;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_DMA_MAX);
+
+    op = (aclrtAtomicOperation)40;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_SIMD_SCALAR_ADD);
+
+    op = (aclrtAtomicOperation)41;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_SIMD_SCALAR_MIN);
+
+    op = (aclrtAtomicOperation)42;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_SIMD_SCALAR_MAX);
+
+    op = (aclrtAtomicOperation)43;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_SIMD_SCALAR_CAS);
+
+    op = (aclrtAtomicOperation)44;
+    EXPECT_EQ(op, ACL_RT_ATOMIC_OPERATION_SIMD_SCALAR_EXCH);
+
+    EXPECT_EQ(sizeof(aclrtAtomicOperation), sizeof(uint32_t));
+}
+
 TEST_F(UTEST_ACL_compatibility_enum_check, aclrtDevAttr)
 {
   aclrtDevAttr value;
@@ -807,7 +912,7 @@ TEST_F(UTEST_ACL_compatibility_enum_check, aclrtDevAttr)
   EXPECT_EQ(value, ACL_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE);
 
   value = (aclrtDevAttr)204U;
-  EXPECT_EQ(value, ACL_DEV_ATTR_LOCAL_MEM_PER_VECTOR_CORE);
+  EXPECT_EQ(value, ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE);
 
   value = (aclrtDevAttr)301U;
   EXPECT_EQ(value, ACL_DEV_ATTR_TOTAL_GLOBAL_MEM_SIZE);
@@ -822,7 +927,7 @@ TEST_F(UTEST_ACL_compatibility_enum_check, aclrtDevAttr)
   EXPECT_EQ(value, ACL_DEV_ATTR_PHY_CHIP_ID);
 
   value = (aclrtDevAttr)403U;
-  EXPECT_EQ(value, ACL_DEV_ATTR_SUPER_POD_DEVIDE_ID);
+  EXPECT_EQ(value, ACL_DEV_ATTR_SUPER_POD_DEVICE_ID);
 
   value = (aclrtDevAttr)404U;
   EXPECT_EQ(value, ACL_DEV_ATTR_SUPER_POD_SERVER_ID);
@@ -838,6 +943,9 @@ TEST_F(UTEST_ACL_compatibility_enum_check, aclrtDevAttr)
 
   value = (aclrtDevAttr)501U;
   EXPECT_EQ(value, ACL_DEV_ATTR_IS_VIRTUAL);
+
+  value = (aclrtDevAttr)601U;
+  EXPECT_EQ(value, ACL_DEV_ATTR_NPU_ARCH);
 
   EXPECT_EQ(sizeof(aclrtDevAttr), 4);
 }
@@ -1002,6 +1110,49 @@ TEST_F(UTEST_ACL_compatibility_enum_check, aclrtMemAccessFlags)
     EXPECT_EQ(sizeof(aclrtMemAccessFlags), 4);
 }
 
+TEST_F(UTEST_ACL_compatibility_enum_check, aclrtHacType)
+{
+    aclrtHacType value;
+    value = (aclrtHacType)0;
+    EXPECT_EQ(value, ACL_RT_HAC_TYPE_STARS);
+    
+    value = (aclrtHacType)1;
+    EXPECT_EQ(value, ACL_RT_HAC_TYPE_AICPU);
+
+    value = (aclrtHacType)2;
+    EXPECT_EQ(value, ACL_RT_HAC_TYPE_AIC);
+    
+    value = (aclrtHacType)3;
+    EXPECT_EQ(value, ACL_RT_HAC_TYPE_AIV);
+    
+    value = (aclrtHacType)4;
+    EXPECT_EQ(value, ACL_RT_HAC_TYPE_PCIEDMA);
+
+    value = (aclrtHacType)5;
+    EXPECT_EQ(value, ACL_RT_HAC_TYPE_RDMA);
+
+    value = (aclrtHacType)6;
+    EXPECT_EQ(value, ACL_RT_HAC_TYPE_SDMA);
+
+    value = (aclrtHacType)7;
+    EXPECT_EQ(value, ACL_RT_HAC_TYPE_DVPP);
+
+    value = (aclrtHacType)8;
+    EXPECT_EQ(value, ACL_RT_HAC_TYPE_UDMA);
+
+    value = (aclrtHacType)9;
+    EXPECT_EQ(value, ACL_RT_HAC_TYPE_CCU);
+}
+
+TEST_F(UTEST_ACL_compatibility_enum_check, aclrtHostMemMapCapability)
+{
+    aclrtHostMemMapCapability value;
+    value = (aclrtHostMemMapCapability)0;
+    EXPECT_EQ(value, ACL_RT_HOST_MEM_MAP_NOT_SUPPORTED);
+    value = (aclrtHostMemMapCapability)1;
+    EXPECT_EQ(value, ACL_RT_HOST_MEM_MAP_SUPPORTED);
+}
+
 TEST_F(UTEST_ACL_compatibility_enum_check, aclrtProcessState)
 {
   aclrtProcessState value;
@@ -1012,6 +1163,30 @@ TEST_F(UTEST_ACL_compatibility_enum_check, aclrtProcessState)
   EXPECT_EQ(value, ACL_RT_PROCESS_STATE_LOCKED);
 
   EXPECT_EQ(sizeof(aclrtProcessState), 4);
+}
+
+TEST_F(UTEST_ACL_compatibility_enum_check, aclrtSnapShotStage)
+{
+  aclrtSnapShotStage value;
+  value = (aclrtSnapShotStage)0U;
+  EXPECT_EQ(value, ACL_RT_SNAPSHOT_LOCK_PRE);
+
+  value = (aclrtSnapShotStage)1U;
+  EXPECT_EQ(value, ACL_RT_SNAPSHOT_BACKUP_PRE);
+
+  value = (aclrtSnapShotStage)2U;
+  EXPECT_EQ(value, ACL_RT_SNAPSHOT_BACKUP_POST);
+
+  value = (aclrtSnapShotStage)3U;
+  EXPECT_EQ(value, ACL_RT_SNAPSHOT_RESTORE_PRE);
+
+  value = (aclrtSnapShotStage)4U;
+  EXPECT_EQ(value, ACL_RT_SNAPSHOT_RESTORE_POST);
+
+  value = (aclrtSnapShotStage)5U;
+  EXPECT_EQ(value, ACL_RT_SNAPSHOT_UNLOCK_POST);
+
+  EXPECT_EQ(sizeof(aclrtSnapShotStage), 4);
 }
 
 TEST_F(UTEST_ACL_compatibility_enum_check, aclrtKernelType)
@@ -1041,5 +1216,36 @@ TEST_F(UTEST_ACL_compatibility_enum_check, aclrtFuncAttribute)
   value = (aclrtFuncAttribute)1U;
   EXPECT_EQ(value, ACL_FUNC_ATTR_KERNEL_TYPE);
 
+  value = (aclrtFuncAttribute)2U;
+  EXPECT_EQ(value, ACL_FUNC_ATTR_KERNEL_RATIO);
+
+  value = (aclrtFuncAttribute)3U;
+  EXPECT_EQ(value, ACL_FUNC_ATTR_KERNEL_SCHED_MODE);
+
   EXPECT_EQ(sizeof(aclrtFuncAttribute), 4);
+}
+
+TEST_F(UTEST_ACL_compatibility_enum_check, aclmdlRITaskType)
+{
+    aclmdlRITaskType value;
+    value = (aclmdlRITaskType)0;
+    EXPECT_EQ(value, ACL_MODEL_RI_TASK_DEFAULT);
+
+    value = (aclmdlRITaskType)1;
+    EXPECT_EQ(value, ACL_MODEL_RI_TASK_KERNEL);
+
+    value = (aclmdlRITaskType)2;
+    EXPECT_EQ(value, ACL_MODEL_RI_TASK_EVENT_RECORD);
+
+    value = (aclmdlRITaskType)3;
+    EXPECT_EQ(value, ACL_MODEL_RI_TASK_EVENT_WAIT);
+
+    value = (aclmdlRITaskType)4;
+    EXPECT_EQ(value, ACL_MODEL_RI_TASK_EVENT_RESET);
+
+    value = (aclmdlRITaskType)5;
+    EXPECT_EQ(value, ACL_MODEL_RI_TASK_VALUE_WRITE);
+
+    value = (aclmdlRITaskType)6;
+    EXPECT_EQ(value, ACL_MODEL_RI_TASK_VALUE_WAIT);
 }

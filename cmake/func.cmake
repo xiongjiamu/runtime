@@ -20,7 +20,7 @@ function(protobuf_generate comp c_var h_var)
     set(${h_var})
     set(_add_target FALSE)
 
-    if (BUILD_WITH_INSTALLED_DEPENDENCY_CANN_PKG)
+    if (ENABLE_OPEN_SRC)
         set(_protoc_grogam "host_protoc")
     else()
         set(_protoc_grogam ${PROTOC_PROGRAM})
@@ -110,21 +110,21 @@ macro(install_package)
 
     install(TARGETS ${TARGET_LIST}
         EXPORT ${PKG_NAME}-targets
-        LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR} OPTIONAL COMPONENT opensdk
-        ARCHIVE DESTINATION ${INSTALL_LIBRARY_DIR} OPTIONAL COMPONENT opensdk
-        RUNTIME DESTINATION ${INSTALL_RUNTIME_DIR} OPTIONAL COMPONENT opensdk
+        LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR} OPTIONAL
+        ARCHIVE DESTINATION ${INSTALL_LIBRARY_DIR} OPTIONAL
+        RUNTIME DESTINATION ${INSTALL_RUNTIME_DIR} OPTIONAL
     )
 
     if (file_count GREATER 0)
         foreach(i RANGE 1 ${file_count})
-            install(FILES ${FILES_${i}} DESTINATION ${FILES_DESTINATION_${i}} COMPONENT opensdk EXCLUDE_FROM_ALL)
+            install(FILES ${FILES_${i}} DESTINATION ${FILES_DESTINATION_${i}} EXCLUDE_FROM_ALL)
         endforeach()
     endif()
 
     if (directory_count GREATER 0)
         foreach(i RANGE 1 ${directory_count})
             install(DIRECTORY ${DIRECTORY_${i}} DESTINATION ${DIRECTORY_DESTINATION_${i}}
-                COMPONENT opensdk EXCLUDE_FROM_ALL
+                EXCLUDE_FROM_ALL
                 FILES_MATCHING 
                 PATTERN "*.h"
                 PATTERN "*.cppm")
@@ -133,16 +133,16 @@ macro(install_package)
 
     if (PACKAGE STREQUAL "opensdk")
         install(EXPORT ${PKG_NAME}-targets DESTINATION ${INSTALL_CONFIG_DIR}
-            FILE ${PKG_NAME}-targets.cmake COMPONENT opensdk EXCLUDE_FROM_ALL
+            FILE ${PKG_NAME}-targets.cmake EXCLUDE_FROM_ALL
         )
         configure_package_config_file(${RUNTIME_DIR}/cmake/config/pkg_config_template.cmake.in
             ${CMAKE_CURRENT_BINARY_DIR}/${PKG_NAME}-config.cmake
             INSTALL_DESTINATION ${INSTALL_CONFIG_DIR}
-            PATH_VARS INSTALL_BASE_DIR INSTALL_INCLUDE_DIR INSTALL_LIBRARY_DIR INSTALL_RUNTIME_DIR INSTALL_CONFIG_DIR
+            PATH_VARS INSTALL_INCLUDE_DIR INSTALL_LIBRARY_DIR INSTALL_RUNTIME_DIR INSTALL_CONFIG_DIR
             INSTALL_PREFIX ${CMAKE_INSTALL_PREFIX}
         )
         install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${PKG_NAME}-config.cmake
-            DESTINATION ${INSTALL_CONFIG_DIR} COMPONENT opensdk EXCLUDE_FROM_ALL
+            DESTINATION ${INSTALL_CONFIG_DIR} EXCLUDE_FROM_ALL
         )
     endif()
 
@@ -337,8 +337,10 @@ function(sign_file)
         if (${EXT} STREQUAL ".sh")
             set(sign_cmd bash ${SIGN_SCRIPT} ${output_sig} ${ARG_CONFIG} ${sign_flag})
         elseif(${EXT} STREQUAL ".py")
+            set(add_header ${_ROOT_DIR}/scripts/sign/add_header_sign.py)
+            set(sign_builder ${_ROOT_DIR}/scripts/sign/community_sign_build.py)
             message(STATUS "Detected +++VERSION_INFO:${VERSION_INFO}, _ROOT_DIR:${_ROOT_DIR}")
-            set(sign_cmd python3 ${_ROOT_DIR}/scripts/sign/add_header_sign.py ${signatures_dir} ${sign_flag} --bios_check_cfg=${ARG_CONFIG} --sign_script=${SIGN_SCRIPT} --version=${VERSION_INFO})
+            set(sign_cmd python3 ${add_header} ${signatures_dir} ${sign_flag} --bios_check_cfg=${ARG_CONFIG} --sign_script=${sign_builder} --version=${VERSION_INFO})
         endif()
     else()
         set(sign_cmd )
@@ -374,3 +376,18 @@ function(sign_file)
         set(${ARG_RESULT_VAR} "${output_sig}" PARENT_SCOPE)
     endif()
 endfunction()
+
+# 设置rts参数
+macro(set_runtime_params base_dir)
+    include(${base_dir}/cmake/intf_pub_linux.cmake)
+
+    set(PROJECT_BASE_DIR "${base_dir}")  # 工程根目录，仅在func.cmake中使用
+
+    if(NOT ENABLE_COV AND NOT ENABLE_UT)
+        set(CMAKE_SKIP_RPATH TRUE)
+    endif()
+
+    set(BASE_DIR ${RUNTIME_DIR})
+    set(RUNTIME_PYTHON "python3" CACHE PATH "Python Path")
+    set(DEVICE_LIBRARY_PATH "${CMAKE_HOST_SYSTEM_PROCESSOR}-linux/devlib/device")
+endmacro()

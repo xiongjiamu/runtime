@@ -39,6 +39,7 @@ extern "C" {
 #define RT_MEMORY_HOST (0x81U)     // Memory on host
 #define RT_MEMORY_SVM (0x90U)      // Memory for SVM
 #define RT_MEMORY_HOST_SVM (0x90U) // Memory for host SVM
+#define RT_MEMORY_ATTACH_GLOBAL (0x01U) // Memory for UVM
 #define RT_MEMORY_RESERVED (0x100U)
 
 // MEMORY_UB (0x1U << 15U) It has been occupied by GE/FE. Do not use it.
@@ -128,8 +129,10 @@ typedef uint32_t rtMemType_t;
  * @ingroup dvrt_mem
  * @brief register host memory
  */
-#define RT_MEM_HOST_REGISTER_MAPPED (0X2U)
-#define RT_MEM_HOST_REGISTER_PINNED (0X10000000U)
+#define RT_MEM_HOST_REGISTER_MAPPED   (0x2U)
+#define RT_MEM_HOST_REGISTER_IOMEMORY (0x4U)
+#define RT_MEM_HOST_REGISTER_READONLY (0x8U)
+#define RT_MEM_HOST_REGISTER_PINNED   (0x10000000U)
 
 /**
  * @ingroup dvrt_mem
@@ -161,6 +164,12 @@ typedef enum tagRtMemInfoType {
     RT_MEMORYINFO_HBM_P2P_NORMAL,         // Normal memory of HBM
     RT_MEMORYINFO_HBM_HUGE1G,             // 1G HugePage memory of HBM
     RT_MEMORYINFO_HBM_P2P_HUGE1G,         // 1G HugePage memory of HBM
+    RT_MEMORYINFO_NORMAL,                 // Normal memory
+    RT_MEMORYINFO_HUGE,                   // Hugepage memory
+    RT_MEMORYINFO_HUGE1G,                 // 1G HugePage memory
+    RT_MEMORYINFO_P2P_NORMAL,             // Normal memory of P2P
+    RT_MEMORYINFO_P2P_HUGE,               // Hugepage memory of P2P
+    RT_MEMORYINFO_P2P_HUGE1G,             // 1G HugePage memory of P2p
 } rtMemInfoType_t;
 
 typedef rtMemInfoType_t rtMemInfoType;
@@ -194,6 +203,7 @@ typedef enum tagRtMemcpyChannelType {
     RT_MEMCPY_CHANNEL_TYPE_INNER = 0,  // 1P
     RT_MEMCPY_CHANNEL_TYPE_PCIe,
     RT_MEMCPY_CHANNEL_TYPE_HCCs,  // not support now
+    RT_MEMCPY_CHANNEL_TYPE_UB,
     RT_MEMCPY_CHANNEL_TYPE_RESERVED,
 } rtMemcpyChannelType_t;
 
@@ -322,6 +332,7 @@ typedef enum tagRtDebugMemoryType {
     RT_MEM_TYPE_DCACHE = 10,
     RT_MEM_TYPE_ICACHE = 11,
     RT_MEM_TYPE_REGISTER = 101,
+    RT_MEM_TYPE_REGISTER_DIRECT = 102,
     RT_MEM_TYPE_MAX,
 } rtDebugMemoryType_t;
 
@@ -334,6 +345,7 @@ typedef enum {
     RT_DEBUG_MEM_TYPE_DCACHE = 10,
     RT_DEBUG_MEM_TYPE_ICACHE = 11,
     RT_DEBUG_MEM_TYPE_REGISTER = 101,
+    RT_DEBUG_MEM_TYPE_REGISTER_DIRECT = 102,
     RT_DEBUG_MEM_TYPE_MAX,
 } rtDebugMemoryType;
 
@@ -461,6 +473,17 @@ RTS_API rtError_t rtFreeWithDevSync(void *devPtr);
  * @return RT_ERROR_INVALID_VALUE for error input
  */
 RTS_API rtError_t rtFreeHostWithDevSync(void *hostPtr);
+
+/**
+ * @ingroup dvrt_mem
+ * @brief get host memory map capabilities
+ * @param [in] deviceId
+ * @param [in] hacType
+ * @param [out] capabilities
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtHostMemMapCapabilities(uint32_t deviceId, rtHacType hacType, rtHostMemMapCapability *capabilities);
 
 /**
  * @ingroup dvrt_mem
@@ -1011,6 +1034,7 @@ typedef struct MemAccessDesc {
 
 typedef enum DrvMemHandleType {
     RT_MEM_HANDLE_TYPE_NONE = 0x0,
+    RT_MEM_HANDLE_TYPE_POSIX = 0x2,
 } rtDrvMemHandleType;
 
 typedef enum rtMemSharedHandleType {
@@ -1058,6 +1082,14 @@ typedef struct tagUbWqeInfo {
     uint8_t *wqe;
     uint16_t wqePtrLen;
 } rtUbWqeInfo_t;
+
+typedef enum tagAdviseMemType {
+    RT_ADVISE_PERSISTENT = 0,
+    RT_ADVISE_DEV_MEM = 1,
+    RT_ADVISE_ACCESS_READONLY = 2,
+    RT_ADVISE_ACCESS_READWRITE = 3,
+    RT_ADVISE_TYPE_MAX
+} rtAdviseMemType;
 
 /**
  * @ingroup rt_stars
@@ -1160,8 +1192,8 @@ RTS_API rtError_t rtUnmapMem(void* devPtr);
 * 1. Only support ONLINE scene.
 * 2. Support va->pa:
 *    D2H,
-*    D2D(sigle device, diffrent device with same host, diffrent device with diffrent host),
-*    H2H(same host, diffrent host(support latter))
+*    D2D(sigle device, different device with same host, different device with different host),
+*    H2H(same host, different host(support latter))
 * 3. rtMemSetAccess: ptr and size must be same with rtMemMap, rtMemGetAccess: ptr and size is in range of set
 * 4. after rtMemMap, if handle has owner(witch location pa handle is created or use witch device pa handle is imported)
 *    the owner location has readwrite prop automatic, not need to set again

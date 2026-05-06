@@ -37,10 +37,10 @@ using namespace cce::runtime;
 
 class RtMemoryApiTest : public testing::Test
 {
-
 protected:
     static void SetUpTestCase()
     {
+        GlobalContainer::SetHardwareSocVersion("Ascend910B2");
         RawDevice *rawDevice = new RawDevice(0);
         MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
         delete rawDevice;
@@ -111,6 +111,71 @@ TEST_F(RtMemoryApiTest, rtMallocPhysical)
 
     rtError_t error = rtMallocPhysical(&handle, size, &prop, 0);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(RtMemoryApiTest, testHostNumaAlloc)
+{
+    rtDrvMemHandle handle = nullptr;
+    rtDrvMemProp_t prop = {};
+    prop.side = 4;
+    prop.devid = 0;
+    prop.pg_type = RT_MEMORY_DEFAULT;
+    prop.mem_type = 0;
+    int32_t deviceId = 0;
+    rtError_t error = rtSetDevice(deviceId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    MOCKER(halMemCreate)
+        .stubs()
+        .will(returnValue(DRV_ERROR_NONE));
+    error = rtMallocPhysical(&handle, 1, &prop, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtDeviceReset(deviceId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(RtMemoryApiTest, testGetAllocationGranularity)
+{
+    rtDrvMemProp_t prop = {};
+    prop.side = 1;
+    prop.pg_type = 0;
+    prop.mem_type = 0;
+
+    MOCKER(halMemGetAllocationGranularity)
+        .stubs()
+        .will(returnValue(DRV_ERROR_NONE));
+    size_t granularity;
+    rtError_t error = rtMemGetAllocationGranularity(&prop, RT_MEM_ALLOC_GRANULARITY_MINIMUM, &granularity);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    int32_t deviceId = 0;
+    error = rtSetDevice(deviceId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    prop.side = 4;
+    prop.devid = deviceId;
+    error = rtMemGetAllocationGranularity(&prop, RT_MEM_ALLOC_GRANULARITY_MINIMUM, &granularity);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtDeviceReset(deviceId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(RtMemoryApiTest, testMemSetAccess)
+{
+    std::vector<rtMemAccessDesc> accessDescs;
+    rtMemAccessDesc desc;
+    int32_t deviceId = 0;
+    void *virptr = (void *)10;
+    size_t size = 2 * 1024 *1024;
+    desc.location.type = static_cast<rtMemLocationType>(4);
+    desc.location.id = deviceId; 
+    desc.flags = RT_MEM_ACCESS_FLAGS_READWRITE;
+    accessDescs.push_back(desc);
+
+    MOCKER(halMemSetAccess)
+        .stubs()
+        .will(returnValue(DRV_ERROR_NONE));
+
+    rtError_t error = rtMemSetAccess(virptr, size, accessDescs.data(), accessDescs.size());
+    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(RtMemoryApiTest, rtFreePhysical)
@@ -244,4 +309,99 @@ TEST_F(RtMemoryApiTest, rtGetMemUsageInfo)
     .will(returnValue(DRV_ERROR_INVALID_VALUE));
     error = rtGetMemUsageInfo(deviceId, memUsageInfo, inputNum, &outputNum);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(RtMemoryApiTest, rtsMallocHost_001)
+{
+    rtError_t error;
+    Api *Api_= const_cast<Api *>(Runtime::runtime_->api_);
+    ApiDecorator *apiDecorator_ = new ApiDecorator(Api_);
+    void * hostPtr;
+    rtMallocConfig_t *malloCfg = (rtMallocConfig_t *)malloc(sizeof(rtMallocConfig_t));
+    rtMallocAttribute_t* mallocAttrs = new rtMallocAttribute_t[1];
+    malloCfg->numAttrs = 1;
+
+    // 无效cfg校验
+    malloCfg->attrs = nullptr;
+    error = apiDecorator_->HostMallocWithCfg(&hostPtr, 1, malloCfg);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    // 无效hostPtr校验
+    malloCfg->attrs = mallocAttrs;
+    mallocAttrs[0].attr = RT_MEM_MALLOC_ATTR_MODULE_ID;
+    mallocAttrs[0].value.moduleId = 1;
+    error = apiDecorator_->HostMallocWithCfg(nullptr, 1, malloCfg);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    // 无效size校验
+    error = apiDecorator_->HostMallocWithCfg(&hostPtr, 0, malloCfg);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    delete[] mallocAttrs;
+    free(malloCfg);
+    delete apiDecorator_;
+}
+
+TEST_F(RtMemoryApiTest, rtsMallocHost_002)
+{
+    rtError_t error;
+    Api *Api_= const_cast<Api *>(Runtime::runtime_->api_);
+    ApiDecorator *apiDecorator_ = new ApiDecorator(Api_);
+    void * hostPtr;
+    rtMallocConfig_t *malloCfg = (rtMallocConfig_t *)malloc(sizeof(rtMallocConfig_t));
+    rtMallocAttribute_t* mallocAttrs = new rtMallocAttribute_t[1];
+    malloCfg->numAttrs = 1;
+    malloCfg->attrs = mallocAttrs;
+
+    // 申请内存的cfg不支持module/uva之外的类型
+    mallocAttrs[0].attr = RT_MEM_MALLOC_ATTR_RSV;
+    mallocAttrs[0].value.moduleId = 0;
+    error = apiDecorator_->HostMallocWithCfg(&hostPtr, 60, malloCfg);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+    mallocAttrs[0].attr = RT_MEM_MALLOC_ATTR_DEVICE_ID;
+    error = apiDecorator_->HostMallocWithCfg(&hostPtr, 60, malloCfg);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    // 配置moduleId
+    mallocAttrs[0].attr = RT_MEM_MALLOC_ATTR_MODULE_ID;
+    mallocAttrs[0].value.moduleId = 1;
+    error = apiDecorator_->HostMallocWithCfg(&hostPtr, 60, malloCfg);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = apiDecorator_->HostFree(hostPtr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    delete[] mallocAttrs;
+    free(malloCfg);
+    delete apiDecorator_;
+}
+
+TEST_F(RtMemoryApiTest, rtsMallocHost_003)
+{
+    rtError_t error;
+    Api *Api_= const_cast<Api *>(Runtime::runtime_->api_);
+    ApiDecorator *apiDecorator_ = new ApiDecorator(Api_);
+    void * hostPtr;
+    rtMallocConfig_t *malloCfg = (rtMallocConfig_t *)malloc(sizeof(rtMallocConfig_t));
+    rtMallocAttribute_t* mallocAttrs = new rtMallocAttribute_t[1];
+    malloCfg->numAttrs = 1;
+    malloCfg->attrs = mallocAttrs;
+
+    // UVA类型，但是value为0，默认不启用特性
+    mallocAttrs[0].attr = RT_MEM_MALLOC_ATTR_VA_FLAG;
+    mallocAttrs[0].value.vaFlag = 0;
+    error = apiDecorator_->HostMallocWithCfg(&hostPtr, 60, malloCfg);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = apiDecorator_->HostFree(hostPtr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    // UVA类型，value设置为1，启用特性
+    mallocAttrs[0].value.vaFlag = 1;
+    error = apiDecorator_->HostMallocWithCfg(&hostPtr, 60, malloCfg);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = apiDecorator_->HostFree(hostPtr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    delete[] mallocAttrs;
+    free(malloCfg);
+    delete apiDecorator_;
 }

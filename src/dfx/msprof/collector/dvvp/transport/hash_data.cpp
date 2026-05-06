@@ -176,7 +176,6 @@ void HashData::SaveHashData(int32_t devId)
 {
     if ((devId != MSVP_MAX_DEV_NUM)) {
         MSPROF_LOGI("HashData devId %d is invalid", devId);
-        return;
     }
 
     if (!inited_) {
@@ -218,6 +217,7 @@ void HashData::SaveHashData(int32_t devId)
 
 void HashData::SaveNewHashData(bool isLastChunk)
 {
+    MSPROF_LOGD("SaveNewHashData");
     if (!inited_) {
         MSPROF_LOGW("HashData not inited");
         return;
@@ -225,6 +225,7 @@ void HashData::SaveNewHashData(bool isLastChunk)
     std::unique_lock<std::mutex> lock(hashMutex_);
     // check whether the last save is stopped.
     if (!readStatus_) {
+        MSPROF_LOGD("readStatus_ is false");
         readStatus_ = true;
         return;
     }
@@ -233,6 +234,7 @@ void HashData::SaveNewHashData(bool isLastChunk)
     SHARED_PTR_ALIA<Uploader> uploader = nullptr;
     UploaderMgr::instance()->GetUploader(std::to_string(DEFAULT_HOST_ID), uploader);
     if (uploader == nullptr || readIndex_ == hashVector_.size()) {
+        MSPROF_LOGD("uploader is nullptr");
         return;
     }
     // combined hash map data
@@ -257,7 +259,7 @@ void HashData::SaveNewHashData(bool isLastChunk)
 }
 
 /**
- * @brief return hash data keys string seperated by HASH_DIC_DELIMITER
+ * @brief return hash data keys string separated by HASH_DIC_DELIMITER
  * @param [in] std:string: saveHashData
  * @return 0:SUCCESS, !0:FAILED
  */
@@ -269,7 +271,7 @@ int32_t HashData::GetHashKeys(std::string &saveHashData) {
     for (size_t i = 0; i < currentHashSize; i++) {
         try {
             saveHashData.append(hashVector_[i].second);
-            saveHashData.append(HASH_DIC_DELIMITER);
+            saveHashData.append(STR2ID_DELIMITER);
             times++;
         } catch (const std::length_error& e) {
             MSPROF_LOGW("getHashKeys std::length error");

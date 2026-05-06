@@ -8,6 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "../../rt_utest_api.hpp"
+#include "platform_manager_v2.h"
+#include "../../data/elf.h"
 
 class NewCloudV2ApiTest : public testing::Test
 {
@@ -21,6 +23,7 @@ public:
 protected:
     static void SetUpTestCase()
     {
+        (void)rtSetSocVersion("Ascend310");
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         RawDevice *rawDevice = new RawDevice(0);
@@ -36,10 +39,10 @@ protected:
         }
 
         rtDevBinary_t devBin;
-        devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-        devBin.version = 1;
-        devBin.length = sizeof(binary_);
-        devBin.data = binary_;
+        devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+        devBin.version = 2;
+        devBin.data = (void*)elf_o;
+        devBin.length = elf_o_len;
         rtError_t error3 = rtDevBinaryRegister(&devBin, &binHandle_);
 
         rtError_t error4 = rtFunctionRegister(binHandle_, &function_, "foo", NULL, 0);
@@ -57,8 +60,8 @@ protected:
         std::cout<<"api test start end : "<<error1<<", "<<error2<<", "<<error3<<std::endl;
         GlobalMockObject::verify();
         rtDeviceReset(0);
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         (void)rtSetSocVersion("");
+        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
     }
 
     virtual void SetUp()
@@ -119,19 +122,6 @@ TEST_F(NewCloudV2ApiTest, rtCmoAddrTaskLaunch)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(NewCloudV2ApiTest, get_aiCoreCount_test)
-{
-    rtError_t error;
-    uint32_t *aiCoreCnt;
-    aiCoreCnt = (uint32_t *)malloc(sizeof(uint32_t));
-    Device *rawDevice = new RawDevice(0);
-    rawDevice->SetPlatformType(PLATFORM_910B1);
-    error = rtGetAiCoreCount(aiCoreCnt);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    free(aiCoreCnt);
-    delete rawDevice;
-}
-
 TEST_F(NewCloudV2ApiTest, LAUNCH_ALL_KERNEL_KernelExpandCopy_error)
 {
     // bin register
@@ -164,7 +154,7 @@ TEST_F(NewCloudV2ApiTest, LAUNCH_ALL_KERNEL_KernelExpandCopy_error)
 
     // constructing dynamic shape kernel
     prog = (Program *)handle;
-    Kernel *kernelPtr = new (std::nothrow) Kernel(NULL, "", 355, prog, 10);
+    Kernel *kernelPtr = new (std::nothrow) Kernel("", 355, prog, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     if (NULL == kernelPtr)
     {
         error = rtStreamSynchronize(NULL);
@@ -184,14 +174,15 @@ TEST_F(NewCloudV2ApiTest, LAUNCH_ALL_KERNEL_KernelExpandCopy_error)
     if (prog->KernelTable_ == nullptr) {
         prog->KernelTable_ = new rtKernelArray_t[1];
     }
-    error = prog->AllKernelAdd(kernelPtr);
+    bool addKernelFlag = true;
+    error = prog->AllKernelAdd(kernelPtr, addKernelFlag);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     rtContext_t context = NULL;
     error = rtCtxGetCurrent(&context);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     RawDevice* device= (RawDevice*)(((RtPtrToPtr<Context *>(context)))->Device_());
-    uint32_t platformConfig = device->platformConfig_;
+    rtChipType_t chipType = device->chipType_;
 
     MOCKER(malloc).stubs().will(returnValue((void*)nullptr));
 
@@ -203,7 +194,7 @@ TEST_F(NewCloudV2ApiTest, LAUNCH_ALL_KERNEL_KernelExpandCopy_error)
 
     GlobalMockObject::reset();
 
-    device->platformConfig_ = platformConfig;
+    device->chipType_ = chipType;
 
     error = rtStreamSynchronize(NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -244,7 +235,7 @@ TEST_F(NewCloudV2ApiTest, LAUNCH_ALL_KERNEL_TEST_2_V2_KernelExpandCopy_error)
 
     // constructing dynamic shape kernel
     prog = (Program *)handle;
-    Kernel *kernelPtr = new (std::nothrow) Kernel(NULL, "", 355, prog, 10);
+    Kernel *kernelPtr = new (std::nothrow) Kernel("", 355, prog, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     if (NULL == kernelPtr)
     {
         error = rtStreamSynchronize(NULL);
@@ -264,7 +255,8 @@ TEST_F(NewCloudV2ApiTest, LAUNCH_ALL_KERNEL_TEST_2_V2_KernelExpandCopy_error)
     if (prog->KernelTable_ == nullptr) {
         prog->KernelTable_ = new rtKernelArray_t[1];
     }
-    error = prog->AllKernelAdd(kernelPtr);
+    bool addKernelFlag = true;
+    error = prog->AllKernelAdd(kernelPtr, addKernelFlag);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     // api test
@@ -281,7 +273,7 @@ TEST_F(NewCloudV2ApiTest, LAUNCH_ALL_KERNEL_TEST_2_V2_KernelExpandCopy_error)
     error = rtCtxGetCurrent(&context);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     RawDevice* device= (RawDevice*)(((RtPtrToPtr<Context *>(context)))->Device_());
-    uint32_t platformConfig = device->platformConfig_;
+    rtChipType_t chipType = device->chipType_;
 
     MOCKER(malloc).stubs().will(returnValue((void*)nullptr));
     error = rtKernelGetAddrAndPrefCntV2(handle, 355, NULL, RT_DYNAMIC_SHAPE_KERNEL, &kernelInfo);
@@ -289,7 +281,7 @@ TEST_F(NewCloudV2ApiTest, LAUNCH_ALL_KERNEL_TEST_2_V2_KernelExpandCopy_error)
 
     GlobalMockObject::reset();
 
-    device->platformConfig_ = platformConfig;
+    device->chipType_ = chipType;
 
     error = rtStreamSynchronize(NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -591,6 +583,10 @@ TEST_F(NewCloudV2ApiTest, BIN_LOAD_STATIC_TEST_1)
     std::cout<<"call rtFunctionRegister out:"<<error<<std::endl;
     EXPECT_EQ(error, RT_ERROR_NONE);
 
+    // test KERNEL_DUPLICATE
+    error = rtFunctionRegister(bin_handle, stubFunc, funcName, (void *)opName, regifuncMode);
+    EXPECT_EQ(error, ACL_ERROR_RT_KERNEL_DUPLICATE);
+
     error = rtDevBinaryUnRegister(bin_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
@@ -852,7 +848,6 @@ TEST_F(NewCloudV2ApiTest, BIN_LOAD_STATIC_TEST_1_ERROR)
     uint32_t regifuncMode = 0U;
 
     std::cout<<"call rtFunctionRegister in:"<<error<<std::endl;
-    MOCKER((int(*)(int, const char*))&Runtime::CheckMixKernelType).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
     error = rtFunctionRegister(bin_handle, stubFunc, funcName, (void *)opName, regifuncMode);
     std::cout<<"call rtFunctionRegister out:"<<error<<std::endl;
     EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
@@ -886,7 +881,6 @@ TEST_F(NewCloudV2ApiTest, BIN_LOAD_STATIC_TEST_2_ERROR)
     uint32_t regifuncMode = 0U;
 
     std::cout<<"call rtFunctionRegister in:"<<error<<std::endl;
-    MOCKER((int(*)(int, const char*))&Runtime::GetMixTypeAndKernelType).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
     error = rtFunctionRegister(bin_handle, stubFunc, funcName, (void *)opName, regifuncMode);
     std::cout<<"call rtFunctionRegister out:"<<error<<std::endl;
     EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
@@ -921,7 +915,6 @@ TEST_F(NewCloudV2ApiTest, BIN_LOAD_STATIC_TEST_3_ERROR)
 
     std::cout<<"call rtFunctionRegister in:"<<error<<std::endl;
     std::string strEmpty;
-    MOCKER((std::string(*)(int, const char*))&Runtime::AdjustKernelName).stubs().will(returnValue(strEmpty));
     error = rtFunctionRegister(bin_handle, stubFunc, funcName, (void *)opName, regifuncMode);
     std::cout<<"call rtFunctionRegister out:"<<error<<std::endl;
     EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
@@ -1929,9 +1922,8 @@ TEST_F(NewCloudV2ApiTest, BIN_LOAD_DYNAMIC_TEST_MIX_1_2_ERROR_1)
     master_bin.data =  (void *)dynamic_kernel_data_mix_1_2_data;
     master_bin.length = m_len;
 
-    MOCKER((int(*)(int, const char*))&Runtime::CheckMixKernelType).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
     error = rtRegisterAllKernel(&master_bin, &m_handle);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtDevBinaryUnRegister(m_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1952,9 +1944,8 @@ TEST_F(NewCloudV2ApiTest, BIN_LOAD_DYNAMIC_TEST_MIX_1_2_ERROR_2)
     master_bin.data =  (void *)dynamic_kernel_data_mix_1_2_data;
     master_bin.length = m_len;
 
-    MOCKER((int(*)(int, const char*))&Runtime::GetMixTypeAndKernelType).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
     error = rtRegisterAllKernel(&master_bin, &m_handle);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtDevBinaryUnRegister(m_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1976,9 +1967,8 @@ TEST_F(NewCloudV2ApiTest, BIN_LOAD_DYNAMIC_TEST_MIX_1_2_ERROR_3)
     master_bin.length = m_len;
 
     std::string strEmpty;
-    MOCKER((std::string(*)(int, const char*))&Runtime::AdjustKernelName).stubs().will(returnValue(strEmpty));
     error = rtRegisterAllKernel(&master_bin, &m_handle);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtDevBinaryUnRegister(m_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -2021,6 +2011,57 @@ TEST_F(NewCloudV2ApiTest, notify_create_with_flag_not_support)
     EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 }
 
+TEST_F(NewCloudV2ApiTest, rtCheckArchCompatibility_socVersion)
+{
+    rtError_t error;
+    char version[50] = {0};
+    int32_t canCompatible = 0;
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    std::string socBak = rtInstance->GetSocVersion();
+    rtInstance->SetSocVersion("Ascend910B1");
+
+    // OmSocVersion is null
+    error = rtCheckArchCompatibility(nullptr, &canCompatible);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtCheckArchCompatibility("Ascend910B1", nullptr);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    // OmSocVersion is ""
+    error = rtCheckArchCompatibility("", &canCompatible);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    // OmSocVersion is same as hardwareSocVersion
+    error = rtCheckArchCompatibility("Ascend910B1", &canCompatible);
+    EXPECT_EQ(canCompatible, 1);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    // OmSocVersion is different from hardwareSocVersion
+    error = rtCheckArchCompatibility("Ascend950PR_9599", &canCompatible);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    int32_t rtn = RT_ERROR_NOT_FOUND;
+
+    MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
+        .stubs()
+        .will(returnValue(rtn));
+
+    // OmSocVersion is not find
+    error = rtCheckArchCompatibility("Ascend000", &canCompatible);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    // hardwareSocVersion is error
+    rtn = ACL_ERROR_RT_PARAM_INVALID;
+    MOCKER_CPP(&rtGetSocVersion)
+        .stubs()
+        .will(returnValue(ACL_ERROR_RT_PARAM_INVALID));
+    error = rtCheckArchCompatibility("Ascend910B1", &canCompatible);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    // restore all type
+    rtInstance->SetSocVersion(socBak);
+}
+
 TEST_F(NewCloudV2ApiTest, notify_address_otherChipCloud)
 {
     rtError_t error;
@@ -2033,7 +2074,7 @@ TEST_F(NewCloudV2ApiTest, notify_address_otherChipCloud)
     error = notify->Setup();
     EXPECT_EQ(error, RT_ERROR_NONE);
     notify->CreateIpcNotify("test_ipc", 8);
-    error = rtGetNotifyAddress(static_cast<rtNotify_t>(notify), &address);
+    error = rtGetNotifyAddress(reinterpret_cast<rtNotify_t>(notify->GetInnerHandle()), &address);
     delete notify;
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
@@ -2043,6 +2084,8 @@ TEST_F(NewCloudV2ApiTest, get_runtime_milan_capability)
     rtError_t error;
     int64_t value = 0;
     error = rtGetRtCapability(FEATURE_TYPE_UPDATE_SQE, UPDATE_SQE_SUPPORT_DSA, &value);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    error = rtGetRtCapability(FEATURE_TYPE_PERSISTENT_STREAM_UNLIMITED_DEPTH, 0, &value);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
@@ -2195,14 +2238,32 @@ TEST_F(NewCloudV2ApiTest, rtDeviceTaskAbort_04)
     EXPECT_EQ(g_taskAbortCallBack, true);
 }
 
+TEST_F(NewCloudV2ApiTest, rtDeviceTaskAbort_05)
+{
+    rtError_t error = RT_ERROR_NONE;
+    uint32_t devId = 0U;
+    Runtime *rtInstance = ((Runtime *)Runtime::Instance());
+
+    MOCKER(halTsdrvCtl).stubs().will(returnValue(DRV_ERROR_NONE));
+    MOCKER(halSqCqFree).stubs().will(returnValue(DRV_ERROR_NONE));
+    MOCKER(halSqCqAllocate).stubs().will(returnValue(DRV_ERROR_NONE));
+    uint32_t status = static_cast<uint32_t>(APP_ABORT_TERMINATE_FINISH);
+    MOCKER_CPP(&Context::StreamsQuery).stubs().with(outBound(status)).will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&StreamSqCqManage::UpdateStreamSqCq).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(ContextManage::IsSupportDeviceAbort).stubs().will(returnValue(true));
+
+    error = rtDeviceTaskAbort(devId, 1000);
+    EXPECT_EQ(error, DRV_ERROR_NONE);
+}
+
 TEST_F(NewCloudV2ApiTest, RT_SetOpExecuteWithMs_8)
 {
     rtError_t error;
     rtStream_t stream;
     uint32_t timeout = 0;
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtSocType_t socType = rtInstance->GetSocType();
-    rtInstance->SetSocType(SOC_ASCEND910B1);
+    std::string socVersion = rtInstance->GetSocVersion();
+    rtInstance->SetSocVersion("Ascend910B1");
     error = rtSetOpExecuteTimeOut(100);
     EXPECT_EQ(error, RT_ERROR_NONE);
     uint16_t kernelCredit = GetAicpuKernelCredit(0);
@@ -2212,7 +2273,7 @@ TEST_F(NewCloudV2ApiTest, RT_SetOpExecuteWithMs_8)
     kernelCredit = GetSdmaKernelCredit();
     EXPECT_EQ(kernelCredit, 254);
     rtGetOpExecuteTimeOut(&timeout);
-    rtInstance->SetSocType(socType);
+    rtInstance->SetSocVersion(socVersion);
 }
 
 TEST_F(NewCloudV2ApiTest, rtGetOpTimeOutInterval)
@@ -2256,7 +2317,18 @@ TEST_F(NewCloudV2ApiTest, rtSetOpExecuteTimeOutV2)
     ApiImpl apiImpl;
     ApiDecorator apiDecorator(&apiImpl);
     error = apiDecorator.SetOpExecuteTimeOutV2(timeout, &actualTimeout);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
+    error = apiDecorator.SetOpExecuteTimeOutV2(0UL, &actualTimeout);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(actualTimeout, static_cast<uint64_t>(254 * RT_STARS_TASK_KERNEL_CREDIT_SCALE_US)); // largest timeout
+
+    Runtime::Instance()->timeoutConfig_.isOpTimeoutMs = true;
+    error = apiDecorator.SetOpExecuteTimeOutV2(0UL, &actualTimeout);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(actualTimeout, MAX_UINT64_NUM); // never timeout
+
+    Runtime::Instance()->timeoutConfig_.isOpTimeoutMs = false;
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
 }
 
@@ -2265,10 +2337,10 @@ TEST_F(NewCloudV2ApiTest, create_args_test_02)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     rtError_t error;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel * k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
     // only support CLOUDV2
     k1->userParaNum_ = 3;
     k1->systemParaNum_ = 2;
@@ -2390,7 +2462,7 @@ TEST_F(NewCloudV2ApiTest, rt_notify_reset_all_1)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     RawDevice* device= (RawDevice*)(((RtPtrToPtr<Context *>(ctx)))->Device_());
-    uint32_t platformConfig = device->platformConfig_;
+    rtChipType_t chipType = device->chipType_;
     int32_t version = device->GetTschVersion();
     device->SetTschVersion(TS_VERSION_LATEST );
 
@@ -2424,7 +2496,7 @@ TEST_F(NewCloudV2ApiTest, rt_notify_reset_all_1)
     error = rtNotifyDestroy(notify1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    device->platformConfig_ = platformConfig;
+    device->chipType_ = chipType;
     device->SetTschVersion(version);
 
     error = rtStreamDestroy(stream);

@@ -24,6 +24,8 @@
 #include "stars_engine.hpp"
 #include "raw_device.hpp"
 #include "platform/platform_info.h"
+#include "platform_manager_v2.h"
+#include "soma.hpp"
 #undef private
 
 
@@ -93,6 +95,112 @@ drvError_t halGetDeviceSplitMode_rts4(unsigned int dev_id, unsigned int *split_m
     return DRV_ERROR_NONE;
 }
 
+class ScopedNpuArchProps {
+public:
+    explicit ScopedNpuArchProps(const int64_t npuArch)
+    {
+        rt_ = Runtime::Instance();
+        EXPECT_NE(rt_, nullptr);
+        if (rt_ == nullptr) {
+            return;
+        }
+        EXPECT_EQ(GET_DEV_PROPERTIES(rt_->GetChipType(), origProps_), RT_ERROR_NONE);
+        testProps_ = origProps_;
+        testProps_.npuArch = npuArch;
+        SET_DEV_PROPERTIES(rt_->GetChipType(), testProps_);
+        valid_ = true;
+    }
+
+    ~ScopedNpuArchProps()
+    {
+        if (valid_) {
+            SET_DEV_PROPERTIES(rt_->GetChipType(), origProps_);
+        }
+    }
+
+private:
+    Runtime *rt_{nullptr};
+    DevProperties origProps_{};
+    DevProperties testProps_{};
+    bool valid_{false};
+};
+
+void CheckDeviceInfoCommonAttrs(int32_t devid, int64_t &val)
+{
+    rtError_t error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_AICPU_CORE_NUM, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX, &val);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtsDeviceGetInfo(devid, static_cast<rtDevAttr>(111), &val);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_AICORE_CORE_NUM, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    std::string literalStr = "20";
+    MOCKER_CPP(&fe::PlatFormInfos::GetPlatformResWithLock,
+        bool(fe::PlatFormInfos::*)(const std::string &, const std::string &, std::string &))
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), outBound(literalStr))
+        .will(returnValue(true));
+
+    constexpr rtDevAttr attrs[] = {
+        RT_DEV_ATTR_CUBE_CORE_NUM,
+        RT_DEV_ATTR_VECTOR_CORE_NUM,
+        RT_DEV_ATTR_WARP_SIZE,
+        RT_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE,
+        RT_DEV_ATTR_UBUF_PER_VECTOR_CORE,
+        RT_DEV_ATTR_TOTAL_GLOBAL_MEM_SIZE,
+        RT_DEV_ATTR_L2_CACHE_SIZE,
+        RT_DEV_ATTR_SMP_ID,
+        RT_DEV_ATTR_PHY_CHIP_ID,
+        RT_DEV_ATTR_SUPER_POD_DEVICE_ID,
+        RT_DEV_ATTR_SUPER_POD_SERVER_ID,
+        RT_DEV_ATTR_SUPER_POD_ID,
+        RT_DEV_ATTR_CUST_OP_PRIVILEGE,
+        RT_DEV_ATTR_MAINBOARD_ID
+    };
+    for (const auto attr : attrs) {
+        error = rtsDeviceGetInfo(devid, attr, &val);
+        EXPECT_EQ(error, RT_ERROR_NONE);
+    }
+}
+
+void CheckDeviceInfoNpuArch(int32_t devid, int64_t &val)
+{
+    ScopedNpuArchProps propsGuard(2201);
+    const rtError_t error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_NPU_ARCH, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_GT(val, static_cast<int64_t>(0));
+}
+
+void CheckDeviceInfoVirtualAttrs(int32_t devid, int64_t &val)
+{
+    MOCKER(halGetDeviceSplitMode).stubs().will(invoke(halGetDeviceSplitMode_rts1));
+    rtError_t error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_VIRTUAL, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(val, static_cast<int64_t>(0));
+    GlobalMockObject::verify();
+
+    MOCKER(halGetDeviceSplitMode).stubs().will(invoke(halGetDeviceSplitMode_rts2));
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_VIRTUAL, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(val, static_cast<int64_t>(1));
+    GlobalMockObject::verify();
+
+    MOCKER(halGetDeviceSplitMode).stubs().will(invoke(halGetDeviceSplitMode_rts3));
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_VIRTUAL, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(val, static_cast<int64_t>(1));
+    GlobalMockObject::verify();
+
+    MOCKER(halGetDeviceSplitMode).stubs().will(invoke(halGetDeviceSplitMode_rts4));
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_VIRTUAL, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
 TEST_F(CloudV2ApiDeviceTest, TestRtsSetOpWaitTimeOut)
 {
     rtError_t error;
@@ -118,104 +226,96 @@ TEST_F(CloudV2ApiDeviceTest, AddAddrKernelNameMapTableTest)
 {
     RawDevice dev(0);
     dev.Init();
-    dev.platformConfig_ = 0x500;
+    dev.chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x500)));
     rtAddrKernelName_t mapInfo;
     mapInfo.addr = 0;
     mapInfo.kernelName = "testKernel";
     dev.AddAddrKernelNameMapTable(mapInfo);
-    string ret = dev.LookupKernelNameByAddr(1);
+    string ret = dev.LookupKernelNameByAddr(0);
     EXPECT_EQ(ret, "not found kernel name");
-    ret = dev.LookupKernelNameByAddr(0);
-    EXPECT_EQ(ret, "testKernel");
+    mapInfo.addr = 1;
+    mapInfo.kernelName = "testKernel2";
+    dev.AddAddrKernelNameMapTable(mapInfo);
+    ret = dev.LookupKernelNameByAddr(1);
+    EXPECT_EQ(ret, "testKernel2");
+}
+
+TEST_F(CloudV2ApiDeviceTest, streamMemPoolCreate_failed)
+{
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+
+    rtMemPool_t memPool = nullptr;
+    rtMemPoolProps poolProps = {
+        .side = 1,
+        .devId = 0,
+        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
+        .maxSize = 0,
+        .reserve = 0
+    };
+    size_t totalSize = (20U * 1024 * 1024 * 1024);
+    Segment *seg = nullptr;
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
+        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&SegmentManager::SegmentAlloc)
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue(RT_ERROR_MEM_POOL_ALLOC));
+    rtError_t error = SomaApi::StreamMemPoolCreate(&memPool, &poolProps);
+    EXPECT_EQ(error, RT_ERROR_MEM_POOL_ALLOC);
+    rtMemPoolProps poolProps_new = {
+        .side = 1,
+        .devId = 0,
+        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
+        .maxSize = (30U * 1024 * 1024 * 1024),
+        .reserve = 0
+    };
+    error = SomaApi::StreamMemPoolCreate(&memPool, &poolProps_new);
+    EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
+    delete device;
+}
+
+TEST_F(CloudV2ApiDeviceTest, StreamMemPoolSetAttr_failed)
+{
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+
+    rtMemPool_t memPool = nullptr;
+    void* ptr = RtPtrToPtr<void *>(0x1234);
+    MOCKER_CPP(&PoolRegistry::QueryMemPool)
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue(false));
+    rtError_t error = SomaApi::StreamMemPoolSetAttr(&memPool, rtMemPoolReuseFollowEventDependencies, ptr);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+    delete device;
+}
+
+TEST_F(CloudV2ApiDeviceTest, StreamMemPoolGetAttr_failed)
+{
+    RawDevice *device = new RawDevice(0);
+    device->Init();
+
+    rtMemPool_t memPool = nullptr;
+    void* ptr = RtPtrToPtr<void *>(0x1234);
+    MOCKER_CPP(&PoolRegistry::QueryMemPool)
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue(false));
+    rtError_t error = SomaApi::StreamMemPoolGetAttr(&memPool, rtMemPoolReuseFollowEventDependencies, ptr);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+    delete device;
 }
 
 TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetInfo)
 {
-    rtError_t error;
-    int32_t devid = 0;
+    constexpr int32_t devid = 0;
     int64_t val = 0;
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_AICPU_CORE_NUM, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX, &val);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtsDeviceGetInfo(devid, static_cast<rtDevAttr>(111), &val);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_AICORE_CORE_NUM, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    std::string literalStr = "20";
-    MOCKER_CPP(&fe::PlatFormInfos::GetPlatformResWithLock,
-        bool(fe::PlatFormInfos::*)(const std::string &, const std::string &, std::string &))
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any(), outBound(literalStr))
-        .will(returnValue(true));
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_CUBE_CORE_NUM, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_VECTOR_CORE_NUM, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_WARP_SIZE, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_LOCAL_MEM_PER_VECTOR_CORE, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_TOTAL_GLOBAL_MEM_SIZE, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_L2_CACHE_SIZE, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_SMP_ID, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
- 
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_PHY_CHIP_ID, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
- 
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_SUPER_POD_DEVICE_ID, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
- 
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_SUPER_POD_SERVER_ID, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
- 
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_SUPER_POD_ID, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
- 
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_CUST_OP_PRIVILEGE, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
- 
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAINBOARD_ID, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    MOCKER(halGetDeviceSplitMode).stubs().will(invoke(halGetDeviceSplitMode_rts1));
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_VIRTUAL, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(val, static_cast<int64_t>(0));
-    GlobalMockObject::verify();
-
-    MOCKER(halGetDeviceSplitMode).stubs().will(invoke(halGetDeviceSplitMode_rts2));
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_VIRTUAL, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(val, static_cast<int64_t>(1));
-    GlobalMockObject::verify();
-
-    MOCKER(halGetDeviceSplitMode).stubs().will(invoke(halGetDeviceSplitMode_rts3));
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_VIRTUAL, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(val, static_cast<int64_t>(1));
-    GlobalMockObject::verify();
-
-    MOCKER(halGetDeviceSplitMode).stubs().will(invoke(halGetDeviceSplitMode_rts4));
-    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_VIRTUAL, &val);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    CheckDeviceInfoCommonAttrs(devid, val);
+    CheckDeviceInfoNpuArch(devid, val);
+    CheckDeviceInfoVirtualAttrs(devid, val);
 }
 
 TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetInfo_abnormal_1)
@@ -278,6 +378,47 @@ TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetInfo_abnormal_4)
 
     error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_L2_CACHE_SIZE, &val);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetInfo_npu_arch_repeat_query)
+{
+    constexpr int32_t devid = 0;
+    int64_t firstVal = 0;
+    int64_t secondVal = 0;
+    ScopedNpuArchProps propsGuard(2201);
+
+    EXPECT_EQ(rtsDeviceGetInfo(devid, RT_DEV_ATTR_NPU_ARCH, &firstVal), RT_ERROR_NONE);
+    EXPECT_EQ(rtsDeviceGetInfo(devid, RT_DEV_ATTR_NPU_ARCH, &secondVal), RT_ERROR_NONE);
+    EXPECT_EQ(firstVal, secondVal);
+    EXPECT_GT(firstVal, static_cast<int64_t>(0));
+}
+
+TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetInfo_npu_arch_without_set_device)
+{
+    constexpr int32_t devid = 0;
+    int64_t val = 0;
+    ScopedNpuArchProps propsGuard(2201);
+    EXPECT_EQ(rtDeviceReset(devid), RT_ERROR_NONE);
+    EXPECT_EQ(rtsDeviceGetInfo(devid, RT_DEV_ATTR_NPU_ARCH, &val), RT_ERROR_NONE);
+    EXPECT_GT(val, static_cast<int64_t>(0));
+}
+
+TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetInfo_npu_arch_not_initialized)
+{
+    Runtime *rt = Runtime::Instance();
+    ASSERT_NE(rt, nullptr);
+    DevProperties origProps;
+    ASSERT_EQ(GET_DEV_PROPERTIES(rt->GetChipType(), origProps), RT_ERROR_NONE);
+    DevProperties testProps = origProps;
+    testProps.npuArch = 0;
+    SET_DEV_PROPERTIES(rt->GetChipType(), testProps);
+
+    constexpr int32_t devid = 0;
+    int64_t val = 0;
+    const rtError_t error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_NPU_ARCH, &val);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    SET_DEV_PROPERTIES(rt->GetChipType(), origProps);
 }
 
 TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetInfo_abnormal_5)
@@ -356,7 +497,7 @@ TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetStreamPriorityRange)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetCapabilityTaskIdBitWidthOnStarsV2)
+TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetCapabilityTaskIdBitWidthOnDavid)
 {
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     int32_t value = 0;
@@ -529,4 +670,49 @@ TEST_F(CloudV2ApiDeviceTest, get_device_uuid_fail)
 
     error = rtGetDeviceUuid(devId, &uuid);
     EXPECT_EQ(error, ACL_ERROR_RT_INVALID_DEVICEID);
+}
+
+TEST_F(CloudV2ApiDeviceTest, rtDeviceGetHostAtomicCapabilities)
+{
+    rtError_t error;
+    int32_t devId = 0;
+    uint32_t capabilities[1] = {0};
+    rtAtomicOperation operations[1] = {RT_ATOMIC_OPERATION_INTEGER_ADD};
+
+    int64_t topoType = HOST_DEVICE_CONNECT_TYPE_PCIE;
+    Driver* driver_ = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    MOCKER_CPP_VIRTUAL(driver_, &Driver::GetDevInfo)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&topoType, sizeof(topoType)))
+        .will(returnValue(RT_ERROR_NONE));
+
+    error = rtDeviceGetHostAtomicCapabilities(capabilities, operations, 1, devId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(capabilities[0], 0U);
+}
+
+TEST_F(CloudV2ApiDeviceTest, rtDeviceGetP2PAtomicCapabilities)
+{
+    rtError_t error;
+    int32_t devId = 0;
+    uint32_t capabilities[3] = {0};
+    rtAtomicOperation operations[3] = {
+        RT_ATOMIC_OPERATION_DMA_ADD,
+        RT_ATOMIC_OPERATION_DMA_MIN,
+        RT_ATOMIC_OPERATION_INTEGER_ADD
+    };
+
+    int64_t topoType = TOPOLOGY_HCCS;
+    Driver* driver_ = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    MOCKER_CPP_VIRTUAL(driver_, &Driver::GetPairDevicesInfo)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&topoType, sizeof(topoType)))
+        .will(returnValue(RT_ERROR_NONE));
+
+    error = rtDeviceGetP2PAtomicCapabilities(capabilities, operations, 3, devId, 1);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    EXPECT_EQ(capabilities[0], 57U);
+    EXPECT_EQ(capabilities[1], 57U);
+    EXPECT_EQ(capabilities[2], 0U);
 }

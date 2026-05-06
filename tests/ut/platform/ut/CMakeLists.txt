@@ -1,6 +1,6 @@
 set(CMAKE_CXX_STANDARD 14)
-include_directories(${OPEN_SOURCE_DIR}/boost-1.87.0)
-include_directories(${OPEN_SOURCE_DIR}/mockcpp_src/include)
+include_directories(${CANN_3RD_LIB_PATH}/boost-1.87.0)
+include_directories(${CANN_3RD_LIB_PATH}/mockcpp_src/include)
 # compile for ut
 set(SLOG_STUB_FILES
         ${CMAKE_CURRENT_LIST_DIR}/../depends/slog/slog_stub.cc)
@@ -38,6 +38,7 @@ target_include_directories(platform_utest PRIVATE
         ${TOP_DIR}/src/platform
         ${TOP_DIR}/src/platform/inc
         ${TOP_DIR}/src/platform/inc/platform
+        ${TOP_DIR}/src/runtime/inc
         ${TOP_DIR}/pkg_inc
         ${TOP_DIR}/pkg_inc/platform
         ${TOP_DIR}/abl/slog/inc
@@ -117,7 +118,9 @@ add_custom_target(
         platform_config_files
         COMMAND
         echo "-- Copy platform ini files start" && mkdir -p "${CMAKE_CURRENT_BINARY_DIR}/../data/platform_config" &&
-        cp -rf ${TOP_DIR}/src/platform/platform_config/*.ini ${CMAKE_CURRENT_BINARY_DIR}/../data/platform_config/ &&
+        cp -rf ${TOP_DIR}/src/platform/platform_config/cann-dev/*.ini ${CMAKE_CURRENT_BINARY_DIR}/../data/platform_config/ &&
+        cp -rf ${TOP_DIR}/src/platform/platform_config/cann/*.ini ${CMAKE_CURRENT_BINARY_DIR}/../data/platform_config/ &&
+        cp -rf ${TOP_DIR}/src/platform/platform_config/kirin/*.ini ${CMAKE_CURRENT_BINARY_DIR}/../data/platform_config/ &&
         echo "-- Copy platform ini files end"
 )
 

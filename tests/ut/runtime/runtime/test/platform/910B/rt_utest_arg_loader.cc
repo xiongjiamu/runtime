@@ -87,17 +87,37 @@ TEST_F(CloudV2ArgLoaderTest, uma_arg_loader_mix_illegal_size)
     argsInfo.args = &args;
     argsInfo.argsSize = 40900U;
     bool mixOpt = false;
-    error = loader->LoadForMix(NULL, &argsInfo, NULL, (Stream *)device->PrimaryStream_(), &results, mixOpt);
+    error = loader->LoadForMix(&argsInfo, (Stream *)device->PrimaryStream_(), &results, mixOpt);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
     MOCKER_CPP(&H2DCopyMgr::AllocDevMem, void* (H2DCopyMgr::*)(const bool)).stubs().will(returnValue((void *)NULL));
 
     argsInfo.argsSize = 128U;
-    error = loader->LoadForMix(NULL, &argsInfo, NULL, (Stream *)device->PrimaryStream_(), &results, mixOpt);
+    error = loader->LoadForMix(&argsInfo, (Stream *)device->PrimaryStream_(), &results, mixOpt);
     EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
 
     delete loader;
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+}
+
+TEST_F(CloudV2ArgLoaderTest, uma_arg_loader_init_of_chip_as31xm1x)
+{
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Device *device = rtInstance->DeviceRetain(0, 0);
+    UmaArgLoader argLdr(device);
+    std::string socVersion = rtInstance->GetSocVersion();
+    rtInstance->SetSocVersion("AS31XM1X");
+    int32_t aicpuCnt = rtInstance->GetAicpuCnt();
+    rtInstance->SetAicpuCnt(1);
+    rtError_t err = argLdr.Init();
+    EXPECT_EQ(RT_ERROR_NONE, err);
+    void *soNameAddr = nullptr;
+    argLdr.GetKernelInfoDevAddr("123", KernelInfoType::SO_NAME, &soNameAddr);
+    argLdr.GetKernelInfoDevAddr("456", KernelInfoType::KERNEL_NAME, &soNameAddr);
+    argLdr.RestoreAiCpuKernelInfo();
+    rtInstance->SetSocVersion(socVersion);
+    rtInstance->SetAicpuCnt(aicpuCnt);
+    rtInstance->DeviceRelease(device);
 }
 
 TEST_F(CloudV2ArgLoaderTest, uma_arg_loader_with_sm)
@@ -106,7 +126,6 @@ TEST_F(CloudV2ArgLoaderTest, uma_arg_loader_with_sm)
     rtError_t error;
     Device *device;
     void * args[] = {NULL, NULL, NULL, NULL};
-    rtSmDesc_t smDesc;
     ArgLoaderResult result;
     ArgLoaderResult result2;
 
@@ -121,10 +140,10 @@ TEST_F(CloudV2ArgLoaderTest, uma_arg_loader_with_sm)
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
-    error = loader->Load(NULL, &argsInfo, &smDesc, (Stream *)device->PrimaryStream_(), &result);
+    error = loader->Load(&argsInfo, (Stream *)device->PrimaryStream_(), &result);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = loader->Load(NULL, &argsInfo, &smDesc, (Stream *)device->PrimaryStream_(), &result2);
+    error = loader->Load(&argsInfo, (Stream *)device->PrimaryStream_(), &result2);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = loader->Release(result.handle);
@@ -143,7 +162,6 @@ TEST_F(CloudV2ArgLoaderTest, uma_arg_loader_with_sm_fail)
     rtError_t error;
     Device *device;
     void * args[] = {NULL, NULL, NULL, NULL};
-    rtSmDesc_t smDesc;
     ArgLoaderResult result;
     uint32_t info = RT_RUN_MODE_ONLINE;
 
@@ -159,7 +177,7 @@ TEST_F(CloudV2ArgLoaderTest, uma_arg_loader_with_sm_fail)
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
-    error = loader->Load(NULL, &argsInfo, &smDesc, (Stream *)device->PrimaryStream_(), &result);
+    error = loader->Load(&argsInfo, (Stream *)device->PrimaryStream_(), &result);
     EXPECT_EQ(error, RT_ERROR_NONE);
     GlobalMockObject::verify();
 
@@ -167,13 +185,43 @@ TEST_F(CloudV2ArgLoaderTest, uma_arg_loader_with_sm_fail)
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
 }
 
+#if 0
+TEST_F(CloudV2ArgLoaderTest, stub_arg_loader2)
+{
+    rtError_t error;
+    void * args[] = {NULL, NULL, NULL, NULL};
+    ArgLoaderResult result;
+    uint32_t value = 0;
+    StreamSwitchNLoadResult switchNResult;
+    ArgLoaderResult results;
+    rtStream_t trueStream[1];
+
+    Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+    g_launchArg.argCount = 1;
+
+    ArgLoader *loader = new ArgLoader(device);
+    loader->Init();
+    rtArgsWithTiling_t argsInfo = {};
+    argsInfo.args = &args;
+    argsInfo.argsSize = sizeof(args);
+    argsInfo.argsSizeWithoutTiling = sizeof(args);
+
+    error = loader->LoadCpuKernelArgs(args, sizeof(args), (Stream *)device->PrimaryStream_(), &results);
+    EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
+
+
+    delete loader;
+
+    ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+}
+#endif
+
 TEST_F(CloudV2ArgLoaderTest, uma_arg_loader_with_memcpy_fail)
 {
     int32_t devId = -1;
     rtError_t error;
     Device *device;
     void * args[] = {NULL, NULL, NULL, NULL};
-    rtSmDesc_t smDesc;
     ArgLoaderResult result;
     uint32_t info = RT_RUN_MODE_ONLINE;
 
@@ -190,7 +238,7 @@ TEST_F(CloudV2ArgLoaderTest, uma_arg_loader_with_memcpy_fail)
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
-    error = loader->Load(Program::MACH_AI_CORE, &argsInfo, &smDesc, stream, &result);
+    error = loader->Load(&argsInfo, stream, &result);
     EXPECT_NE(error, RT_ERROR_SEC_HANDLE);
 
     delete loader;
@@ -351,7 +399,6 @@ TEST_F(CloudV2ArgLoaderTest, uma_arg_loader_rollback)
     rtError_t error;
     Device *device;
     void * args[] = {NULL, NULL, NULL, NULL};
-    rtSmDesc_t smDesc;
     ArgLoaderResult result;
     uint32_t info = RT_RUN_MODE_ONLINE;
     NpuDriver * rawDrv = new NpuDriver();
@@ -383,7 +430,7 @@ TEST_F(CloudV2ArgLoaderTest, uma_arg_loader_rollback)
 
     MOCKER_CPP(&H2DCopyMgr::AllocDevMem, void* (H2DCopyMgr::*)(const bool)).stubs().will(returnValue((void *)NULL));
 
-    error = loader->Load(Program::MACH_AI_CORE, &argsInfo, &smDesc, stream, &result);
+    error = loader->Load(&argsInfo, stream, &result);
     EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
 
     delete loader;

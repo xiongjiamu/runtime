@@ -10,20 +10,17 @@
 
 #include "platform_manager_v2.h"
 #include <dirent.h>
-#include <dlfcn.h>
 #include <string.h>
 #include <algorithm>
-#include <climits>
 #include <fstream>
-#include "platform_log.h"
 #include "platform_infos_utils.h"
+#include "platform_error_define.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
 
 const std::string FIXPIPE_CONFIG_KEY = "Intrinsic_fix_pipe_";
-const std::string PLATFORM_RELATIVE_PATH = "../data/platform_config";
 const std::string INI_FILE_SUFFIX = ".ini";
 
 const std::string STR_AI_CORE_INTRINSIC_DTYPE_MAP = "AICoreintrinsicDtypeMap";
@@ -31,9 +28,6 @@ const std::string STR_VECTOR_CORE_INTRINSIC_DTYPE_MAP = "VectorCoreintrinsicDtyp
 
 const std::string SOC_VERSION_ASCEND910 = "Ascend910";
 const std::string SOC_VERSION_ASCEND910A = "Ascend910A";
-
-const uint32_t PLATFORM_FAILED = 0xFFFFFFFF;
-const uint32_t PLATFORM_SUCCESS = 0;
 
 PlatformManagerV2 &PlatformManagerV2::Instance() {
   static PlatformManagerV2 platform_info;
@@ -215,50 +209,8 @@ uint32_t PlatformManagerV2::ParsePlatformInfo(std::map<std::string, std::map<std
   return PLATFORM_SUCCESS;
 }
 
-std::string PlatformManagerV2::RealPath(const std::string &path) {
-  if (path.empty()) {
-    PF_LOGE("Path string is NULL.");
-    return "";
-  }
-
-  if (path.size() >= PATH_MAX) {
-    PF_LOGE("File path '%s' is too long!", path.c_str());
-    return "";
-  }
-
-  char resoved_path[PATH_MAX] = {0};
-  std::string res = "";
-
-  if (realpath(path.c_str(), resoved_path) != nullptr) {
-    res = resoved_path;
-  } else {
-    PF_LOGE("Path '%s' does not exist.", path.c_str());
-  }
-  return res;
-}
-
-std::string PlatformManagerV2::GetSoFilePath() {
-  Dl_info dl_info;
-  std::string real_file_path = "";
-  PlatformManagerV2 &(*instance_ptr)() = &PlatformManagerV2::Instance;
-  if (dladdr(reinterpret_cast<void *>(instance_ptr), &dl_info) == 0) {
-    PF_LOGE("Failed to read the so file path.");
-    return real_file_path;
-  } else {
-    std::string so_path = dl_info.dli_fname;
-    if (so_path.empty()) {
-      PF_LOGE("The so file path is empty.");
-      return real_file_path;
-    }
-    real_file_path = RealPath(so_path);
-    size_t pos = real_file_path.rfind('/');
-    real_file_path = real_file_path.substr(0, pos + 1);
-  }
-  return real_file_path;
-}
-
 uint32_t PlatformManagerV2::InitPlatformInfos(const std::string &soc_version) {
-  std::string cfg_file_real_path = RealPath(GetSoFilePath() + PLATFORM_RELATIVE_PATH);
+  std::string cfg_file_real_path = fe::GetConfigFilePath<PlatformManagerV2>();
   if (cfg_file_real_path.empty()) {
     PF_LOGE("File path[%s] is not valid.", cfg_file_real_path.c_str());
     return PLATFORM_FAILED;
@@ -273,41 +225,41 @@ uint32_t PlatformManagerV2::InitPlatformInfos(const std::string &soc_version) {
   return PLATFORM_SUCCESS;
 }
 
-uint32_t PlatformManagerV2::GetPlatformInfos(const std::string &soc_version, fe::PlatFormInfos &platform_info) {
+int32_t PlatformManagerV2::GetPlatformInfos(const std::string &soc_version, fe::PlatFormInfos &platform_info) {
   std::string realSocVersion = soc_version;
   if (realSocVersion == SOC_VERSION_ASCEND910) {
     realSocVersion = SOC_VERSION_ASCEND910A;
   }
-  {
-    std::lock_guard<std::mutex> lock_guard(soc_lock_);
-    if (soc_file_status_.count(realSocVersion) == 0) {
-      if (InitPlatformInfos(realSocVersion) != PLATFORM_SUCCESS) {
-        return PLATFORM_FAILED;
-      }
+
+  std::lock_guard<std::mutex> lock_guard(soc_lock_);
+  if (soc_file_status_.count(realSocVersion) == 0) {
+    if (InitPlatformInfos(realSocVersion) != PLATFORM_SUCCESS) {
+      return PLATFORM_ERROR_PARSE_FILE_FAILED;
     }
-    soc_file_status_[realSocVersion] = true;
   }
+  soc_file_status_[realSocVersion] = true;
   auto iter = platform_infos_map_.find(realSocVersion);
   if (iter == platform_infos_map_.end()) {
     PF_LOGE("Cannot find platform_info by SoCVersion %s.", realSocVersion.c_str());
-    return PLATFORM_FAILED;
+    return PLATFORM_ERROR_NOT_FOUND;
   }
   platform_info = iter->second;
   return PLATFORM_SUCCESS;
 }
 
-uint32_t PlatformManagerV2::GetSocSpec(const std::string &soc_version,
+int32_t PlatformManagerV2::GetSocSpec(const std::string &soc_version,
                                        const std::string &label, const std::string &key, std::string &value) {
-  PF_LOGD("Begin to get soc[%s] info: label[%s], key[%s]", soc_version.c_str(), label.c_str(), key.c_str());
+  PF_LOGD("Begin to get soc[%s] info: label[%s], key[%s].", soc_version.c_str(), label.c_str(), key.c_str());
   fe::PlatFormInfos platform_info;
-  if (GetPlatformInfos(soc_version, platform_info) != PLATFORM_SUCCESS) {
-    return PLATFORM_FAILED;
+  auto ret = GetPlatformInfos(soc_version, platform_info);
+  if (ret != PLATFORM_SUCCESS) {
+    return ret;
   }
   if (!platform_info.GetPlatformResWithLock(label, key, value)) {
-    PF_LOGW("Failed to get platform info, lable[%s], key[%s]", label.c_str(), key.c_str());
-    return PLATFORM_FAILED;
+    PF_LOGW("Failed to get platform info, label[%s], key[%s].", label.c_str(), key.c_str());
+    return PLATFORM_ERROR_NOT_FOUND;
   }
-  PF_LOGD("GetSocSpec lable[%s], key[%s], value[%s]", label.c_str(), key.c_str(), value.c_str());
+  PF_LOGD("GetSocSpec label[%s], key[%s], value[%s].", label.c_str(), key.c_str(), value.c_str());
   return PLATFORM_SUCCESS;
 }
 

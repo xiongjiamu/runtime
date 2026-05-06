@@ -59,14 +59,14 @@ inline std::string ConstructNetDevStatsData(const uint64_t timeStamp, const dcmi
 {
     std::stringstream ss;
     ss << timeStamp << ' '
-    << stat.mac_tx_pfc_pkt_num << ' ' << stat.mac_rx_pfc_pkt_num << ' '
-    << stat.mac_tx_total_oct_num << ' ' << stat.mac_rx_total_oct_num << ' '
-    << stat.mac_tx_bad_oct_num << ' ' << stat.mac_rx_bad_oct_num << ' '
-    << stat.roce_tx_all_pkt_num << ' ' << stat.roce_rx_all_pkt_num << ' '
-    << stat.roce_tx_err_pkt_num << ' ' << stat.roce_rx_err_pkt_num << ' '
-    << stat.roce_tx_cnp_pkt_num << ' ' << stat.roce_rx_cnp_pkt_num << ' '
-    << stat.roce_new_pkt_rty_num << ' '
-    << stat.nic_tx_all_oct_num << ' ' << stat.nic_rx_all_oct_num << '\n';
+       << stat.mac_tx_pfc_pkt_num << ' ' << stat.mac_rx_pfc_pkt_num << ' '
+       << stat.mac_tx_total_oct_num << ' ' << stat.mac_rx_total_oct_num << ' '
+       << stat.mac_tx_bad_oct_num << ' ' << stat.mac_rx_bad_oct_num << ' '
+       << stat.roce_tx_all_pkt_num << ' ' << stat.roce_rx_all_pkt_num << ' '
+       << stat.roce_tx_err_pkt_num << ' ' << stat.roce_rx_err_pkt_num << ' '
+       << stat.roce_tx_cnp_pkt_num << ' ' << stat.roce_rx_cnp_pkt_num << ' '
+       << stat.roce_new_pkt_rty_num << ' '
+       << stat.nic_tx_all_oct_num << ' ' << stat.nic_rx_all_oct_num << '\n';
     return ss.str();
 }
 
@@ -861,8 +861,9 @@ NetDevStatsHandler::NetDevStatsHandler(size_t bufSize, uint64_t sampleIntervalNs
     : TimerHandler(PROF_NETDEV_STATS),
       isInited_(false),
       prevTimeStamp_(0),
-      bufSize_(bufSize),
       sampleIntervalNs_(sampleIntervalNs),
+      isDcmiV2Supported_(false),
+      bufSize_(bufSize),
       retFileName_("data/netdev_stats.data"),
       jobId_(jobId),
       jobCtx_(jobCtx) {}
@@ -882,10 +883,18 @@ int32_t NetDevStatsHandler::Init()
     } else if (ret == PROFILING_NOTSUPPORT) {
         return PROFILING_NOTSUPPORT;
     }
-    if (dcmiInit_() != PROFILING_SUCCESS) {
-        MSPROF_LOGE("NetDevStatsHandler dcmi init failed");
-        MSPROF_INNER_ERROR("EK9999", "NetDevStatsHandler dcmi init failed");
-        return PROFILING_FAILED;
+    if (isDcmiV2Supported_) {
+        ret = dcmiV2Init_();
+        if (ret != PROFILING_SUCCESS) {
+            MSPROF_LOGW("NetDevStatsHandler dcmi init failed, ret=%d", ret);
+            return PROFILING_FAILED;
+        }
+    } else {
+        if (dcmiInit_() != PROFILING_SUCCESS) {
+            MSPROF_LOGE("NetDevStatsHandler dcmi init failed");
+            MSPROF_INNER_ERROR("EK9999", "NetDevStatsHandler dcmi init failed");
+            return PROFILING_FAILED;
+        }
     }
     prevTimeStamp_ = 0;
     isInited_ = true;
@@ -922,12 +931,20 @@ int32_t NetDevStatsHandler::Execute()
         auto devId = iter.first;
         auto dcmiCardId = iter.second.first;
         auto dcmiDeviceId = iter.second.second;
-        if (dcmiGetNetdevPktStatsInfo_(dcmiCardId, dcmiDeviceId, NETDEV_STATS_DEFAULT_PORT_ID, &statsInfo) !=
-            PROFILING_SUCCESS) {
-            MSPROF_LOGE("NetDevStatsHandler get netdev pkt stats info failed devId %u", devId);
-            MSPROF_INNER_ERROR("EK9999", "NetDevStatsHandler get netdev pkt stats info failed");
-            break;
+        if (isDcmiV2Supported_) {
+           int ret = dcmiV2GetNetdevPktStatsInfo_(devId, NETDEV_STATS_DEFAULT_PORT_ID, &statsInfo);
+           if (ret != PROFILING_SUCCESS) {
+               MSPROF_LOGW("NetDevStatsHandler get netdev pkt stats info failed devId %u, ret=%d", devId, ret);
+               break;
+           }
+        } else {
+           int ret = dcmiGetNetdevPktStatsInfo_(dcmiCardId, dcmiDeviceId, NETDEV_STATS_DEFAULT_PORT_ID, &statsInfo);
+           if (ret != PROFILING_SUCCESS) {
+               MSPROF_LOGW("NetDevStatsHandler get netdev pkt stats info failed devId %u, ret=%d", devId, ret);
+               break;
+           }
         }
+
         auto packedData = ConstructNetDevStatsData(curTimeStamp, statsInfo);
         StoreData(devId, std::move(packedData));
     }
@@ -993,7 +1010,7 @@ void NetDevStatsHandler::StoreData(uint32_t devId, std::string data)
     }
     size_t usedSize = buf->GetUsedSize();
     errno_t err = memcpy_s(static_cast<void *>(const_cast<UNSIGNED_CHAR_PTR>(dataBuf + usedSize)),
-                        buf->GetFreeSize(), data.c_str(), data.size());
+                           buf->GetFreeSize(), data.c_str(), data.size());
     if (err != EOK) {
         MSPROF_LOGE("memcpy stat data failed: %d", err);
         MSPROF_INNER_ERROR("EK9999", "memcpy stat data failed: %d", err);
@@ -1053,9 +1070,14 @@ int32_t NetDevStatsHandler::RegisterDevTask(uint32_t devId)
         }
         int dcmiCardId = 0;
         int dcmiDevId = 0;
-        if (!GetDcmiCardDevId(devId, dcmiCardId, dcmiDevId)) {
-            MSPROF_LOGE("NetDevStatsHandler get dcmi card dev id failed for devId %u", devId);
-            return PROFILING_FAILED;
+        if (isDcmiV2Supported_) {
+            dcmiCardId = static_cast<int>(devId);
+            dcmiDevId = static_cast<int>(devId);
+        } else {
+            if (!GetDcmiCardDevId(devId, dcmiCardId, dcmiDevId)) {
+                MSPROF_LOGE("NetDevStatsHandler get dcmi card dev id failed for devId %u", devId);
+                return PROFILING_FAILED;
+            }
         }
         devTaskBufs_.emplace(devId, std::move(buf));
         dcmiCardDevIdMap_.emplace(devId, std::make_pair(dcmiCardId, dcmiDevId));
@@ -1108,6 +1130,50 @@ int32_t NetDevStatsHandler::LoadDcmiApi()
         MSPROF_LOGW("Unable to load dcmi library");
         return PROFILING_NOTSUPPORT;
     }
+    HandleDcmiV2SupFlag();
+    if (isDcmiV2Supported_) {
+        return LoadDcmiV2Api();
+    } else {
+        return LoadDcmiV1Api();
+    }
+
+    return PROFILING_SUCCESS;
+}
+
+void NetDevStatsHandler::HandleDcmiV2SupFlag()
+{
+    DcmiV2GetDcmiVersionFunc dcmiV2GetDcmiVersion = nullptr;
+    dcmiV2GetDcmiVersion = reinterpret_cast<DcmiV2GetDcmiVersionFunc>(
+        OsalDlsym(dcmiLibHandle_, "dcmiv2_get_dcmi_version"));
+    if (dcmiV2GetDcmiVersion == nullptr) {
+        isDcmiV2Supported_ = false;
+        return;
+    } else {
+        isDcmiV2Supported_ = true;
+        return;
+    }
+}
+
+int32_t NetDevStatsHandler::LoadDcmiV2Api()
+{
+    dcmiV2Init_ = reinterpret_cast<DcmiV2InitFunc>(OsalDlsym(dcmiLibHandle_, "dcmiv2_init"));
+    if (dcmiV2Init_ == nullptr) {
+        MSPROF_LOGE("Failed to dlsym dcmiv2_init");
+        return PROFILING_FAILED;
+    }
+
+    dcmiV2GetNetdevPktStatsInfo_ = reinterpret_cast<DcmiV2GetNetdevPktStatsInfoFunc>(
+        OsalDlsym(dcmiLibHandle_, "dcmiv2_get_netdev_pkt_stats_info"));
+    if (dcmiV2GetNetdevPktStatsInfo_ == nullptr) {
+        MSPROF_LOGE("Failed to dlsym dcmiv2_get_netdev_pkt_stats_info");
+        return PROFILING_FAILED;
+    }
+
+    return PROFILING_SUCCESS;
+}
+
+int32_t NetDevStatsHandler::LoadDcmiV1Api()
+{
     dcmiInit_ = reinterpret_cast<DcmiInitFunc>(OsalDlsym(dcmiLibHandle_, "dcmi_init"));
     if (dcmiInit_ == nullptr) {
         MSPROF_LOGE("Failed to dlsym dcmi_init");

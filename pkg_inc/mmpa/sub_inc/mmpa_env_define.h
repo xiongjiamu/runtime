@@ -7,6 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+
 #ifndef MMPA_ENV_DEFINE_H
 #define MMPA_ENV_DEFINE_H
 
@@ -79,6 +80,7 @@ typedef enum {
     MM_ENV_CAMODEL_LOG_PATH                = 3001,
     // ATRACE
     MM_ENV_ASCEND_COREDUMP_SIGNAL          = 4000,
+    MM_ENV_ASCEND_TRACE_RECORD_NUM         = 4001,
     // ADUMP
     MM_ENV_ASCEND_CACHE_PATH               = 5000,
     MM_ENV_ASCEND_OPP_PATH                 = 5001,

@@ -65,6 +65,7 @@ typedef void* VOID_PTR;
 #define MSPROF_REPORT_ACL_DVPP_BASE_TYPE          0x090000U
 #define MSPROF_REPORT_ACL_GRAPH_BASE_TYPE         0x0A0000U
 #define MSPROF_REPORT_ACL_ATB_BASE_TYPE           0x0B0000U
+#define MSPROF_REPORT_ACL_HIXL_BASE_TYPE          0x0C0000U
 
 /* Msprof report type of model(15000) level, offset: 0x000000 */
 #define MSPROF_REPORT_MODEL_GRAPH_ID_MAP_TYPE    0U         /* type info: graph_id_map */
@@ -365,6 +366,68 @@ struct MsprofDpuTrack {  // for MsprofReportCompactInfo buffer data
     uint64_t startTime;   // start time
 };
 
+struct MsprofDpuHcclTrack {
+    uint64_t itemId;
+    uint64_t cclTag;
+    uint64_t groupName;
+    uint32_t localRank;
+    uint32_t remoteRank;
+    uint32_t rankSize;
+    uint32_t stage;
+    uint64_t notifyID;
+    uint64_t timeStamp;
+    double durationEstimated;
+    uint64_t srcAddr;
+    uint64_t dstAddr;
+    uint64_t dataSize; // bytes
+    uint32_t taskId;
+    uint32_t aicpu_task_id;
+    uint16_t streamId;
+    uint16_t planeID;
+    uint16_t npuDevId;
+    uint16_t dpuDevId;
+    uint8_t opType; // {0: sum, 1: mul, 2: max, 3: min}
+    uint8_t dataType; // data type {0: INT8, 1: INT16, 2: INT32, 3: FP16, 4:FP32, 5:INT64, 6:UINT64}
+    uint8_t linkType; // link type {0: 'OnChip', 1: 'HCCS', 2: 'PCIe', 3: 'RoCE'}
+    uint8_t transportType; // transport type {0: SDMA, 1: RDMA, 2:LOCAL}
+    uint8_t rdmaType; // RDMA type {0: RDMASendNotify, 1:RDMASendPayload}
+    uint8_t role; // role {0: dst, 1:src}
+    uint8_t workFlowMode;
+    uint8_t reserves[1];
+#ifdef __cplusplus
+    MsprofDpuHcclTrack() : 
+    itemId(0),
+    cclTag(0),
+    groupName(0),
+    localRank(0),
+    remoteRank(0),
+    rankSize(0),
+    stage(0),
+    notifyID(0),
+    timeStamp(0),
+    durationEstimated(0),
+    srcAddr(0xFFFFFFFF),
+    dstAddr(0xFFFFFFFF),
+    dataSize(0xFFFFFFFF),
+    taskId(0),
+    aicpu_task_id(0xFFFFFFFF),
+    streamId(0),
+    planeID(0),
+    npuDevId(0xFFFF),
+    dpuDevId(0xFFFF),
+    opType(0xFF),
+    dataType(0xFF),
+    linkType(0xFF),
+    transportType(0xFF),
+    rdmaType(0xFF),
+    role(0xFF),
+    workFlowMode(0),
+    reserves{0}
+    {
+    }
+#endif
+};
+
 struct MsprofStreamExpandSpecInfo {
     uint8_t expandStatus;
     uint8_t reserve1;
@@ -600,6 +663,23 @@ MSVP_PROF_API uint64_t MsprofGetHashId(const char *hashInfo, size_t length);
  * @return hash id
  */
 MSVP_PROF_API uint64_t MsprofStr2Id(const char *hashInfo, size_t length);
+
+/**
+ * @ingroup libprofapi
+ * @name  MsprofId2Str
+ * @brief Return the corresponding hash info of the input id.
+ * @param[in] Id  hash id
+ * @return hash info
+ */
+MSVP_PROF_API char *MsprofId2Str(const uint64_t Id);
+
+/**
+ * @ingroup libprofapi
+ * @name  MsprofGetPath
+ * @brief Return the mindstudio_profiler_output path.
+ * @return output path
+ */
+MSVP_PROF_API char *MsprofGetPath();
 
 /**
  * @ingroup libprofapi

@@ -19,6 +19,8 @@
 #include "raw_device.hpp"
 #include "memory_pool.hpp"
 #include "memory_pool_manager.hpp"
+#include "stream_mem_pool.hpp"
+#include "soma.hpp"
 #undef private
 #include "runtime.hpp"
 #include "event.hpp"

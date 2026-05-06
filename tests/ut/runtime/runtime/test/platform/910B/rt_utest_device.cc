@@ -18,7 +18,10 @@
 #include "module.hpp"
 #include "event.hpp"
 #include "task_info.hpp"
+#include "davinci_kernel_task.h"
 #include "device/device_error_proc.hpp"
+#include "device.hpp"
+#include "utils/qos.hpp"
 #include "program.hpp"
 #include "uma_arg_loader.hpp"
 #include "npu_driver.hpp"
@@ -27,6 +30,8 @@
 #include "api_impl.hpp"
 #include "aicpu_err_msg.hpp"
 #include "thread_local_container.hpp"
+#include "rt_unwrap.h"
+#include "stream_mem_pool.hpp"
 #undef private
 #undef protected
 #include "rdma_task.h"
@@ -62,7 +67,7 @@ protected:
         Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
         EXPECT_NE(rtInstance, nullptr);
 
-        GlobalContainer::SetHardwareChipType(CHIP_END);
+        GlobalContainer::SetHardwareSocVersion("");
 		GlobalMockObject::verify();
     }
 
@@ -90,6 +95,7 @@ public:
             tmpCtrlInfo->magic = RINGBUFFER_MAGIC;
             tmpCtrlInfo->tail = 0;
             tmpCtrlInfo->head = 0;
+            tmpCtrlInfo->elementSize = RINGBUFFER_EXT_ONE_ELEMENT_LENGTH;
             return RT_ERROR_NONE;
         }
         if (size == sizeof(DevRingBufferCtlInfo)) {
@@ -97,9 +103,10 @@ public:
             tmpCtrlInfo->magic = RINGBUFFER_MAGIC;
             tmpCtrlInfo->tail = 1;
             tmpCtrlInfo->head = 0;
+            tmpCtrlInfo->elementSize = RINGBUFFER_EXT_ONE_ELEMENT_LENGTH;
             return RT_ERROR_NONE;
         }
-        if (size == (sizeof(RingBufferElementInfo) + sizeof(StarsDeviceErrorInfo))) {
+        if (size == RINGBUFFER_EXT_ONE_ELEMENT_LENGTH) {
             RingBufferElementInfo *info = reinterpret_cast<RingBufferElementInfo *>(dst);
             info->errorType = g_case_num;
             StarsDeviceErrorInfo *errorInfo = reinterpret_cast<StarsDeviceErrorInfo *>(info + 1);
@@ -412,10 +419,11 @@ TEST_F(CloudV2DeviceTest, device_reportRingbuffer_03)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    g_streamId = ((Stream *)stream)->Id_();
+    g_streamId = rt_ut::UnwrapOrNull<Stream>(stream)->Id_();
 
     std::shared_ptr<Stream> stm = nullptr;
-    device->GetStreamSqCqManage()->SetStreamIdToStream(static_cast<const uint32_t>(g_streamId), (Stream *)stream);
+    device->GetStreamSqCqManage()->SetStreamIdToStream(static_cast<const uint32_t>(g_streamId),
+                                                       rt_ut::UnwrapOrNull<Stream>(stream));
     error = device->GetStreamSqCqManage()->GetStreamSharedPtrById(static_cast<const uint32_t>(g_streamId), stm);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_NE(stm, nullptr);
@@ -666,7 +674,7 @@ TEST_F(CloudV2DeviceTest, module_alloc_02)
     const char * kernelName = "test";
     (void)program->AppendKernelName(kernelName);
 
-    program->machine_ = Program::MACH_AI_CPU;
+    program->SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_AICPU);
     module1 = dev->ModuleAlloc(program);
     EXPECT_NE(module1, (Module*)NULL);
     uint32_t cnt = 0U;
@@ -678,76 +686,6 @@ TEST_F(CloudV2DeviceTest, module_alloc_02)
 
     dev->ModuleRelease(module1);
     dev->ModuleRelease(module2);
-
-    free(kernel);
-    delete dev;
-
-    rt->PutProgram(program);
-}
-
-TEST_F(CloudV2DeviceTest, module_alloc_02_test_001)
-{
-    rtError_t error;
-    Program *program;
-    rtDevBinary_t bin;
-    Module * module1;
-
-    Runtime *rt = ((Runtime *)Runtime::Instance());
-
-    MOCKER(drvMemAllocL2buffAddr).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
-
-    bin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-    bin.version = 1;
-    bin.data = &bin;
-    bin.length = sizeof(bin);
-    error = rt->ProgramRegister(&bin, &program);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    RawDevice *dev = new RawDevice(1);
-    dev->Init();
-
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-
-    const char * kernelName = "test";
-    (void)program->AppendKernelName(kernelName);
-
-    program->machine_ = Program::MACH_AI_CPU;
-    module1 = dev->ModuleAlloc(program);
-    EXPECT_NE(module1, (Module*)NULL);
-
-    uint32_t cnt = 0U;
-    uint32_t cnt1 = 0U;
-    uint32_t cnt2 = 0U;
-    Kernel *kernel = (Kernel *)malloc(sizeof(Kernel));
-
-    module1->GetProgram()->SetMachine(Program::MACH_AI_MIX_KERNEL);
-    module1->GetPrefetchCnt(kernel, cnt);
-
-    rtError_t errNum = RT_ERROR_NONE;
-    kernel->SetMixType(NO_MIX);
-    module1->GetProgram()->SetMachine(Program::MACH_INVALID_CPU);
-    errNum = module1->GetPrefetchCnt(kernel, cnt1, cnt2);
-    EXPECT_EQ(errNum, RT_ERROR_INVALID_VALUE);
-    EXPECT_EQ(cnt1, 0);
-    EXPECT_EQ(cnt2, 0);
-    module1->GetProgram()->SetMachine(Program::MACH_AI_CPU);
-    module1->GetPrefetchCnt(kernel, cnt1, cnt2);
-    EXPECT_EQ(cnt1, 0);
-    EXPECT_EQ(cnt2, 0);
-    module1->GetProgram()->SetMachine(Program::MACH_AI_CVMIX);
-    module1->GetPrefetchCnt(kernel, cnt);
-    module1->GetProgram()->SetMachine(Program::MACH_AI_VECTOR);
-    module1->GetPrefetchCnt(kernel, cnt);
-    module1->GetProgram()->SetMachine(Program::MACH_AI_CPU);
-
-    uint64_t x = 0x11;
-    uint64_t y = 0x22;
-    uint64_t a = 0x33;
-    uint64_t b = 0x44;
-    kernel->SetOffset2(a);
-    module1->GetFunction(kernel, &x, &y);
-
-    dev->ModuleRelease(module1);
 
     free(kernel);
     delete dev;
@@ -774,7 +712,7 @@ TEST_F(CloudV2DeviceTest, module_alloc_03)
 
     RawDevice *dev = new RawDevice(1);
     dev->Init();
-    dev->platformConfig_ = 0x00;
+    dev->chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x00)));
     dev->l2buffer_ = &bin;
 
     NpuDriver drv;
@@ -789,7 +727,7 @@ TEST_F(CloudV2DeviceTest, module_alloc_03)
     const char * kernelName = "test";
     (void)program->AppendKernelName(kernelName);
 
-    program->machine_ = Program::MACH_AI_VECTOR;
+    program->SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
     module1 = dev->ModuleAlloc(program);
     EXPECT_NE(module1, (Module*)NULL);
     program->SetProgMemType(Program::PROGRAM_MEM_FAST);
@@ -828,7 +766,7 @@ TEST_F(CloudV2DeviceTest, module_alloc_04)
     const char *kernelName = "test";
     (void)program->AppendKernelName(kernelName);
 
-    program->machine_ = Program::MACH_AI_CPU;
+    program->SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_AICPU);
     module1 = dev->ModuleAlloc(program);
     EXPECT_NE(module1, (Module*)NULL);
     uint32_t cnt1 = 0U;
@@ -881,13 +819,18 @@ TEST_F(CloudV2DeviceTest, module_alloc_05)
     const char *kernelName = "test";
     (void)program->AppendKernelName(kernelName);
 
-    program->machine_ = Program::MACH_AI_VECTOR;
+    program->SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
     module1 = dev->ModuleAlloc(program);
     EXPECT_NE(module1, (Module*)NULL);
     uint32_t cnt1 = 0U;
     uint32_t cnt2 = 0U;
     Kernel *kernel = (Kernel *)malloc(sizeof(Kernel));
     module1->GetPrefetchCnt(kernel, cnt1, cnt2);
+
+    std::size_t hashKeyNum = 0U;
+    error = module1->CalModuleHash(hashKeyNum);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_NE(hashKeyNum, 0U);
 
     module2 = dev->ModuleAlloc(program);
     EXPECT_EQ(module2, module1);
@@ -1609,12 +1552,12 @@ TEST_F(CloudV2DeviceTest, STARS_AicoreTimeoutDfx)
     stm->streamId_ = 1;
     rtError_t errCode = RT_ERROR_NONE;
     TaskInfo * const tsk = device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_KERNEL_AICORE, errCode);
-    AicTaskInit(tsk, 1, 1, 0U, nullptr);
+    AicTaskInit(tsk, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0U, nullptr);
 
     const void *stubFunc = (void *)0x03;
     const char *stubName = "efgexample";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     program->kernelNames_ = {'e', 'f', 'g', 'h', '\0'};
 
@@ -1624,7 +1567,8 @@ TEST_F(CloudV2DeviceTest, STARS_AicoreTimeoutDfx)
     MOCKER_CPP(&Runtime::GetProgram)
         .stubs()
         .will(ignoreReturnValue());
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    kernel->SetStub_(stubFunc);
     ((Runtime *)Runtime::Instance())->kernelTable_.Add(kernel);
     AicTaskInfo *aicTaskInfo = &(tsk->u.aicTaskInfo);
     aicTaskInfo->kernel = kernel;
@@ -1671,10 +1615,11 @@ TEST_F(CloudV2DeviceTest, STARS_AicoreTimeoutDfx1)
 
     const void *stubFunc = (void *)0x03;
     const char *stubName = "abcd";
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', '\0'};
-    Kernel *kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    Kernel *kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    kernel->SetStub_(stubFunc);
     taskInfo.u.aicTaskInfo.kernel = kernel;
     taskInfo.u.aicTaskInfo.kernel->mixType_ = 1;
     DeviceErrorProc *errorProc = new DeviceErrorProc(device);
@@ -2071,7 +2016,7 @@ TEST_F(CloudV2DeviceTest, STARS_CORE_FFTSPLUS_0)
     rtStream_t stream = nullptr;
     rtError_t error = rtStreamCreate(&stream, 0);
     TaskInfo fftsPlusTask = {};
-    InitByStream(&fftsPlusTask, (Stream *)stream);
+    InitByStream(&fftsPlusTask, rt_ut::UnwrapOrNull<Stream>(stream));
     fftsPlusTask.id = 0;
 
     Device* device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
@@ -2093,7 +2038,7 @@ TEST_F(CloudV2DeviceTest, STARS_CORE_FFTSPLUS_0)
         info->errorType = FFTS_PLUS_AICORE_ERROR;
         errorInfo->u.coreErrorInfo.comm.type = FFTS_PLUS_AICORE_ERROR;
         errorInfo->u.coreErrorInfo.comm.coreNum = 1;
-        errorInfo->u.coreErrorInfo.comm.streamId = ((Stream *)stream)->Id_();
+        errorInfo->u.coreErrorInfo.comm.streamId = rt_ut::UnwrapOrNull<Stream>(stream)->Id_();
         errorInfo->u.coreErrorInfo.comm.taskId = fftsPlusTask.id;
         errorInfo->u.coreErrorInfo.info[0].coreId = 1;
         errorInfo->u.coreErrorInfo.info[0].fsmCxtId = 0x6;
@@ -2103,7 +2048,7 @@ TEST_F(CloudV2DeviceTest, STARS_CORE_FFTSPLUS_0)
         info->errorType = FFTS_PLUS_AIVECTOR_ERROR;
         errorInfo->u.coreErrorInfo.comm.type = FFTS_PLUS_AIVECTOR_ERROR;
         errorInfo->u.coreErrorInfo.comm.coreNum = 1;
-        errorInfo->u.coreErrorInfo.comm.streamId = ((Stream *)stream)->Id_();
+        errorInfo->u.coreErrorInfo.comm.streamId = rt_ut::UnwrapOrNull<Stream>(stream)->Id_();
         errorInfo->u.coreErrorInfo.comm.taskId = fftsPlusTask.id;
         errorInfo->u.coreErrorInfo.info[0].coreId = 1;
         errorInfo->u.coreErrorInfo.info[0].fsmCxtId = 0x6;
@@ -2127,7 +2072,7 @@ TEST_F(CloudV2DeviceTest, STARS_CORE_FFTSPLUS_1)
     rtStream_t stream = nullptr;
     rtError_t error = rtStreamCreate(&stream, 0);
     TaskInfo fftsPlusTask = {};
-    InitByStream(&fftsPlusTask, (Stream *)stream);
+    InitByStream(&fftsPlusTask, rt_ut::UnwrapOrNull<Stream>(stream));
     fftsPlusTask.id = 0;
 
     Device* device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
@@ -2149,7 +2094,7 @@ TEST_F(CloudV2DeviceTest, STARS_CORE_FFTSPLUS_1)
         info->errorType = FFTS_PLUS_SDMA_ERROR;
         errorInfo->u.sdmaErrorInfo.comm.type = FFTS_PLUS_SDMA_ERROR;
         errorInfo->u.sdmaErrorInfo.comm.coreNum = 1;
-        errorInfo->u.sdmaErrorInfo.comm.streamId = ((Stream *)stream)->Id_();
+        errorInfo->u.sdmaErrorInfo.comm.streamId = rt_ut::UnwrapOrNull<Stream>(stream)->Id_();
         errorInfo->u.sdmaErrorInfo.comm.taskId = fftsPlusTask.id;
         errorInfo->u.sdmaErrorInfo.sdma.fftsPlusInfo[0].sdmaChannelId = 1;
         errorInfo->u.sdmaErrorInfo.sdma.fftsPlusInfo[0].sdmaCxtid = 0x6;
@@ -2159,7 +2104,7 @@ TEST_F(CloudV2DeviceTest, STARS_CORE_FFTSPLUS_1)
         info->errorType = FFTS_PLUS_AICPU_ERROR;
         errorInfo->u.aicpuErrorInfo.comm.type = FFTS_PLUS_AICPU_ERROR;
         errorInfo->u.aicpuErrorInfo.comm.coreNum = 1;
-        errorInfo->u.aicpuErrorInfo.comm.streamId = ((Stream *)stream)->Id_();
+        errorInfo->u.aicpuErrorInfo.comm.streamId = rt_ut::UnwrapOrNull<Stream>(stream)->Id_();
         errorInfo->u.aicpuErrorInfo.comm.taskId = fftsPlusTask.id;
         errorInfo->u.aicpuErrorInfo.aicpu.info[0].aicpuCxtid = 0x6;
         errorInfo->u.aicpuErrorInfo.aicpu.info[0].aicpuThreadid = 0x6;
@@ -2182,7 +2127,7 @@ TEST_F(CloudV2DeviceTest, STARS_CORE_FFTSPLUS_2)
     rtStream_t stream = nullptr;
     rtError_t error = rtStreamCreate(&stream, 0);
     TaskInfo fftsPlusTask = {};
-    InitByStream(&fftsPlusTask, (Stream *)stream);
+    InitByStream(&fftsPlusTask, rt_ut::UnwrapOrNull<Stream>(stream));
     fftsPlusTask.id = 0;
 
     Device* device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
@@ -2223,15 +2168,18 @@ TEST_F(CloudV2DeviceTest, AddAddrKernelNameMapTableTest)
 {
     RawDevice dev(0);
     dev.Init();
-    dev.platformConfig_ = 0x500;
+    dev.chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x500)));
     rtAddrKernelName_t mapInfo;
     mapInfo.addr = 0;
     mapInfo.kernelName = "testKernel";
     dev.AddAddrKernelNameMapTable(mapInfo);
-    string ret = dev.LookupKernelNameByAddr(1);
+    string ret = dev.LookupKernelNameByAddr(0);
     EXPECT_EQ(ret, "not found kernel name");
-    ret = dev.LookupKernelNameByAddr(0);
-    EXPECT_EQ(ret, "testKernel");
+    mapInfo.addr = 1;
+    mapInfo.kernelName = "testKernel2";
+    dev.AddAddrKernelNameMapTable(mapInfo);
+    ret = dev.LookupKernelNameByAddr(1);
+    EXPECT_EQ(ret, "testKernel2");
 }
 
 TEST_F(CloudV2DeviceTest, AddAddrBinHandleTableTest)
@@ -2239,10 +2187,11 @@ TEST_F(CloudV2DeviceTest, AddAddrBinHandleTableTest)
     RawDevice dev(0);
     dev.Init();
     dev.AddAddrBinHandleMapTable(0, (void *)0x10);
-    auto ret = dev.LookupBinHandleByAddr(1);
+    auto ret = dev.LookupBinHandleByAddr(0);
     EXPECT_EQ(ret, nullptr);
-    ret = dev.LookupBinHandleByAddr(0);
-    EXPECT_EQ(ret, (void *)0x10);
+    dev.AddAddrBinHandleMapTable(1, (void *)0x20);
+    ret = dev.LookupBinHandleByAddr(1);
+    EXPECT_EQ(ret, (void *)0x20);
 }
 
 uint32_t g_printType = 0;
@@ -2290,18 +2239,6 @@ rtError_t MemCopySyncStub0(Driver *drv, void *dst, uint64_t destMax, const void 
     return DRV_ERROR_NONE;
 }
 
-TEST_F(CloudV2DeviceTest, Eventid_FreeEventIdFromDrv)
-{
-    RawDevice *stub = new RawDevice(0);
-    stub->platformType_ = PLATFORM_910B1;
-    NpuDriver drv;
-    stub->driver_ = &drv;
-    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::NotifyIdFree).stubs().will(returnValue(RT_ERROR_NONE));
-    rtError_t error = stub->FreeEventIdFromDrv(0, RT_EVENT_MC2);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    delete stub;
-}
-
 TEST_F(CloudV2DeviceTest, AllocSimtStackPhyBase)
 {
     rtError_t error;
@@ -2314,9 +2251,9 @@ TEST_F(CloudV2DeviceTest, AllocSimtStackPhyBase)
         .will(returnValue(RT_ERROR_INVALID_VALUE));
     device->Start();
 
-    error = device->AllocSimtStackPhyBase(CHIP_910_B_93);
+    error = device->AllocSimtStackPhyBase(CHIP_DAVID);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = device->AllocSimtStackPhyBase(CHIP_910_B_93);
+    error = device->AllocSimtStackPhyBase(CHIP_DAVID);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     device->Stop();
@@ -2341,6 +2278,7 @@ rtError_t MemCopySyncForRingBuffer(Driver *drv, void *dst, uint64_t destMax, con
         tmpCtrlInfo->magic = RINGBUFFER_MAGIC;
         tmpCtrlInfo->tail = 0;
         tmpCtrlInfo->head = 0;
+        tmpCtrlInfo->elementSize = RINGBUFFER_EXT_ONE_ELEMENT_LENGTH;
         return RT_ERROR_NONE;
     }
     if (size == sizeof(DevRingBufferCtlInfo)) {
@@ -2348,9 +2286,11 @@ rtError_t MemCopySyncForRingBuffer(Driver *drv, void *dst, uint64_t destMax, con
         tmpCtrlInfo->magic = RINGBUFFER_MAGIC;
         tmpCtrlInfo->tail = 1;
         tmpCtrlInfo->head = 0;
+        tmpCtrlInfo->elementSize = RINGBUFFER_EXT_ONE_ELEMENT_LENGTH;
         return RT_ERROR_NONE;
     }
-    if (size == (sizeof(RingBufferElementInfo) + sizeof(StarsDeviceErrorInfo))) {
+    
+    if (size == RINGBUFFER_EXT_ONE_ELEMENT_LENGTH) {
         RingBufferElementInfo *info = reinterpret_cast<RingBufferElementInfo *>(dst);
         info->errorType = g_case_num;
         StarsDeviceErrorInfo *errorInfo = reinterpret_cast<StarsDeviceErrorInfo *>(info + 1);
@@ -2382,9 +2322,6 @@ rtError_t MemCopySyncForRingBuffer(Driver *drv, void *dst, uint64_t destMax, con
             case FUSION_KERNEL_ERROR:
                 errorInfo->u.fusionKernelErrorInfo.comm.streamId = g_streamId;
                 break;
-            case CCU_ERROR:
-                errorInfo->u.ccuErrorInfo.comm.streamId = g_streamId;
-                break;
             default:
                 break;
         }
@@ -2397,14 +2334,68 @@ rtError_t MemCopySyncStub(Driver *drv, void *dst, uint64_t destMax, const void *
     memcpy_s(dst, destMax, src, size);
     return DRV_ERROR_NONE;
 }
+#if 0
+TEST_F(CloudV2DeviceTest, device_check_tsch_capability)
+{
+    RawDevice *dev = new RawDevice(1);
+    dev->Init();
+    uint8_t *capa = new uint8_t[1];
+    capa[0] = 0x3;  // 0000 0011
+    dev->tschCapability_ = capa;  // dev析构释放
+    dev->tschCapaLen_ = 1;
+    dev->tschCapaDepth_ = 100;
+    bool support = dev->CheckFeatureSupport(0);
+    EXPECT_EQ(support, true);
+    support = dev->CheckFeatureSupport(1);
+    EXPECT_EQ(support, true);
+    support = dev->CheckFeatureSupport(2);
+    EXPECT_EQ(support, false);
+    support = dev->CheckFeatureSupport(3);
+    EXPECT_EQ(support, false);
+    support = dev->CheckFeatureSupport(10);
+    EXPECT_EQ(support, false); // pos == tschCapaLen_
+    support = dev->CheckFeatureSupport(15);
+    EXPECT_EQ(support, false); // pos > tschCapaLen_
+    support = dev->CheckFeatureSupport(dev->tschCapaDepth_ * ONE_BYTE_BITS + 0);
+    EXPECT_EQ(support, true);
+    support = dev->CheckFeatureSupport(dev->tschCapaDepth_ * ONE_BYTE_BITS + 1);
+    EXPECT_EQ(support, true);
+    support = dev->CheckFeatureSupport(dev->tschCapaDepth_ * ONE_BYTE_BITS + 2);
+    EXPECT_EQ(support, false);
+    support = dev->CheckFeatureSupport(dev->tschCapaDepth_ * ONE_BYTE_BITS + 3);
+    EXPECT_EQ(support, false);
 
+    uint32_t ringbufferLen = 2 * 1024 * 1024; // 2M
+    DeviceErrorProc *errorProc = new DeviceErrorProc(dev, ringbufferLen);
+    std::unique_ptr<char[]> devMem(new (std::nothrow)  char[ringbufferLen]);
+    uint32_t tschOffset = errorProc->ringBufferSize_ - RTS_TIMEOUT_STREAM_SNAPSHOT_LEN - TSCH_CAPABILITY_LEN;
+    TschCapability *devTschCapa = reinterpret_cast<TschCapability *>
+        (static_cast<uint64_t>(reinterpret_cast<uintptr_t>(devMem.get())) + tschOffset);
+    devTschCapa->header.magic = RINGBUFFER_CAPABILITY_MAGIC;
+    devTschCapa->header.depth = sizeof(devTschCapa->capability);
+    devTschCapa->header.head = 0;
+    devTschCapa->header.tail = 2;
+    MOCKER_CPP_VIRTUAL(dev->Driver_(), &Driver::MemCopySync).stubs().will(invoke(MemCopySyncStub));
+    errorProc->GetTschCapability(devMem.get());
+    EXPECT_EQ(dev->tschCapaLen_, devTschCapa->header.tail);
+
+    devTschCapa->header.head = 3;
+    devTschCapa->header.tail = 2;
+    errorProc->GetTschCapability(devMem.get());
+    EXPECT_EQ(dev->tschCapaLen_, sizeof(devTschCapa->capability));
+
+    GlobalMockObject::verify();
+    delete errorProc;
+    delete dev;
+}
+#endif
 TEST_F(CloudV2DeviceTest, TschStreamTest)
 {
     RawDevice dev(0);
     dev.Init();
     rtError_t ret = dev.TschStreamAllocDsaAddr();
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    dev.platformConfig_ = 0x500;
+    dev.chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x500)));
     MOCKER_CPP_VIRTUAL(*(dev.Driver_()),&Driver::LogicCqAllocate)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
@@ -2569,7 +2560,7 @@ TEST_F(CloudV2DeviceTest, AllocSqCqDrvFail)
     deviceSqCqPool->PreAllocSqCq();
 
     MOCKER_CPP_VIRTUAL((NpuDriver*)(device->Driver_()),&NpuDriver::NormalSqCqAllocate).stubs().will(returnValue(1));
-    rtError_t ret = deviceSqCqPool->AllocSqCqFromDrv(&sqCqList);
+    rtError_t ret = deviceSqCqPool->AllocSqCqFromDrv(&sqCqList, TSDRV_FLAG_NO_SQ_MEM);
     EXPECT_NE(ret, RT_ERROR_NONE);
 
     ret = deviceSqCqPool->AllocSqCq(0U, &sqCqList);
@@ -2659,15 +2650,18 @@ TEST_F(CloudV2DeviceTest, StreamSetupTryAlloc)
     RawDevice *device = new RawDevice(0);
     device->Init();
     Stream *stream = new Stream(device, 0);
+    Stream *stream2 = new Stream(device, 0);
+
+    MOCKER_CPP(&StreamSqCqManage::AllocStreamSqCq).stubs().will(returnValue(RT_ERROR_DRV_NO_RESOURCES));
+    rtError_t ret = stream->Setup();
+    ASSERT_EQ(ret, RT_ERROR_DRV_NO_RESOURCES);
 
     DeviceSqCqPool *deviceSqCqPool = device->GetDeviceSqCqManage();
- 
     uint32_t allcocNum = 1U;
     rtDeviceSqCqInfo_t sqCqList = {};
     deviceSqCqPool->PreAllocSqCq();
 
-    MOCKER_CPP(&StreamSqCqManage::AllocStreamSqCq).stubs().will(returnValue(RT_ERROR_DRV_NO_RESOURCES));
-    rtError_t ret = stream->Setup();
+    ret = stream2->Setup();
     ASSERT_EQ(ret, RT_ERROR_DRV_NO_RESOURCES);
 
     ret = deviceSqCqPool->GetSqCqPoolFreeResNum();
@@ -2675,6 +2669,7 @@ TEST_F(CloudV2DeviceTest, StreamSetupTryAlloc)
 
     GlobalMockObject::verify();
     delete stream;
+    delete stream2;
     delete device;
 }
 
@@ -2863,4 +2858,112 @@ TEST_F(CloudV2DeviceTest, IllegalResType)
     EXPECT_EQ(ret, 0);
 
     delete device;
+}
+
+TEST_F(CloudV2DeviceTest, BlockFree_test)
+{
+    SegmentManager segManager(nullptr, 0U, true);
+    segManager.SegmentFree(0U);
+}
+
+TEST_F(CloudV2DeviceTest, GetQosInfoFromRingbuffer_Invalid)
+{
+    RawDevice *dev = new RawDevice(1);
+    dev->Init();
+    DeviceErrorProc *errorProc = new (std::nothrow) DeviceErrorProc(dev, 2 * 1024 * 1024);
+
+    char *tmpRingbufferAddr = new (std::nothrow) char[2 * 1024 * 1024];
+    errorProc->deviceRingBufferAddr_ = tmpRingbufferAddr;
+
+    constexpr uint32_t len = RTS_TIMEOUT_STREAM_SNAPSHOT_LEN + RUNTME_TSCH_CAPABILITY_LEN + QOS_INFO_LEN;
+    const uint32_t qosOffset = errorProc->ringBufferSize_ - len;
+    RtQos_t *devRtQos = RtValueToPtr<RtQos_t *>(RtPtrToValue<const void *>(errorProc->deviceRingBufferAddr_) + qosOffset);
+    
+    devRtQos->header.magic = 1;
+    MOCKER_CPP_VIRTUAL((NpuDriver*)(dev->Driver_()), &NpuDriver::MemCopySync).stubs()
+        .will(returnValue(RT_ERROR_NONE))
+        .then(returnValue(1));
+
+    // magic 不匹配报错
+    rtError_t ret = errorProc->GetQosInfoFromRingbuffer();
+    EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
+
+    // 内存拷贝失败报错
+    ret = errorProc->GetQosInfoFromRingbuffer();
+    EXPECT_EQ(ret, 1);
+
+    // ringBufferSize_判断失败报错
+    errorProc->ringBufferSize_ = 100;
+    ret = errorProc->GetQosInfoFromRingbuffer();
+    EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
+
+    errorProc->deviceRingBufferAddr_ = nullptr;
+    ret = errorProc->GetQosInfoFromRingbuffer();
+    EXPECT_EQ(ret, RT_ERROR_DRV_MEMORY);
+
+    errorProc->device_ = nullptr;
+    ret = errorProc->GetQosInfoFromRingbuffer();
+    EXPECT_EQ(ret, RT_ERROR_DEVICE_NULL);    
+    
+    delete[] tmpRingbufferAddr;
+    errorProc->deviceRingBufferAddr_ = nullptr;
+    delete errorProc;
+    delete dev;
+}
+
+rtError_t MemCopySync_stub1(
+    Driver *drv, void *dst, uint64_t destMax, const void *src, uint64_t size, rtMemcpyKind_t kind)
+{
+    memcpy_s(dst, destMax, src, size);
+    return RT_ERROR_NONE;
+}
+
+TEST_F(CloudV2DeviceTest, GetQosInfoFromRingbuffer_Normal)
+{
+    RawDevice *dev = new RawDevice(1);
+    dev->Init();
+    DeviceErrorProc *errorProc = new (std::nothrow) DeviceErrorProc(dev, 2 * 1024 * 1024);
+
+    char *tmpRingbufferAddr = new (std::nothrow) char[2 * 1024 * 1024];
+    errorProc->deviceRingBufferAddr_ = tmpRingbufferAddr;
+
+    constexpr uint32_t len = RTS_TIMEOUT_STREAM_SNAPSHOT_LEN + RUNTME_TSCH_CAPABILITY_LEN + QOS_INFO_LEN;
+    const uint32_t qosOffset = errorProc->ringBufferSize_ - len;
+    RtQos_t *devRtQos = RtValueToPtr<RtQos_t *>(RtPtrToValue<void *>(errorProc->deviceRingBufferAddr_) + qosOffset);
+    TsQosCfg_t *devRtQosInfo = RtValueToPtr<TsQosCfg_t *>(RtPtrToValue<void *>(devRtQos->qos));
+
+    devRtQos->header.magic = RINGBUFFER_QOS_MAGIC;
+    devRtQos->header.len = sizeof(devRtQos->qos);
+    devRtQos->header.depth = 4;
+    devRtQosInfo[0].type = static_cast<uint8_t>(QosMasterType::MASTER_AIC_DAT);
+    devRtQosInfo[0].replaceEn = 1;
+    Driver* dev1 = (Driver *)(dev->Driver_());
+    MOCKER_CPP_VIRTUAL(dev1, &Driver::MemCopySync).expects(once()).will(invoke(MemCopySync_stub1));
+    
+    rtError_t ret = errorProc->GetQosInfoFromRingbuffer();
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    delete[] tmpRingbufferAddr;
+    errorProc->deviceRingBufferAddr_ = nullptr;
+    delete errorProc;
+    delete dev;
+}
+
+TEST_F(CloudV2DeviceTest, InitQosCfg)
+{
+    RawDevice *dev = new RawDevice(1);
+    dev->Init();
+
+    DeviceErrorProc *errorProc = new (std::nothrow) DeviceErrorProc(dev, 2 * 1024 * 1024);
+    dev->deviceErrorProc_ = errorProc;
+
+    MOCKER_CPP(&DeviceErrorProc::GetQosInfoFromRingbuffer).stubs()
+       .will(returnValue(1));
+    MOCKER_CPP(&NpuDriver::GetDeviceInfoByBuff).stubs().will(returnValue(1));
+    rtError_t ret = dev->InitQosCfg();
+    EXPECT_NE(ret, RT_ERROR_NONE);
+
+    delete errorProc;
+    dev->deviceErrorProc_ = nullptr;
+    delete dev;
 }

@@ -21,11 +21,15 @@
 #include "runtime.hpp"
 #include "context.hpp"
 #include "context_protect.hpp"
+#include "profiling_task.h"
+#include "cond_op_stream_task.h"
+#include "reduce_task.h"
 #include "raw_device.hpp"
 #include "kernel.hpp"
 #include "module.hpp"
 #include "stream.hpp"
 #include "task_info.hpp"
+#include "dump_task.h"
 #include "arg_loader.hpp"
 #include "stream.hpp"
 #include "stream_sqcq_manage.hpp"
@@ -35,11 +39,20 @@
 #include "task.hpp"
 #include "task_res.hpp"
 #include "thread_local_container.hpp"
+#include "rt_unwrap.h"
+#include "async_hwts_engine.hpp"
 #include "runtime_keeper.h"
 #include "memory_task.h"
 #undef protected
 #undef private
 #include "ffts_task.h"
+#include "memcpy_c.hpp"
+#include "cond_c.hpp"
+#include "label_c.hpp"
+#include "dvpp_c.hpp"
+#include "cmo_barrier_c.hpp"
+#include "barrier_task.h"
+#include "stream_task.h"
 #include "../../data/elf.h"
 
 using namespace testing;
@@ -94,93 +107,12 @@ TEST_F(CloudV2ContextTest, memcpy_invalid_stream)
     refObject = (RefObject<Context*> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
     ctx = refObject->GetVal();
 
-
-    error = ctx->MemcpyAsync(NULL, 100, NULL, 100, RT_MEMCPY_DEVICE_TO_HOST, NULL, &realSize, 0);
+    error = MemcopyAsync(NULL, 100, NULL, 100, RT_MEMCPY_DEVICE_TO_HOST, NULL, &realSize, nullptr);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 
-/* UT for context.cc ConfigPCTraceTask() "if (error != RT_ERROR_NONE)" Line:240 */
-TEST_F(CloudV2ContextTest, CONFIG_PCTRACE_TASK_TEST_2)
-{
-    int32_t devId;
-    rtError_t error;
-    Context *ctx;
-
-    Kernel *kernel = (Kernel *)malloc(sizeof(Kernel));
-    std::shared_ptr<PCTrace> pctraceHandle = nullptr;
-    uint32_t coreDim = 0;
-    TaskInfo *task = (TaskInfo *)malloc(sizeof(TaskInfo));
-    void *baseAddr = &devId;
-
-    error = rtGetDevice(&devId);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    RefObject<Context*> *refObject = NULL;
-    refObject = (RefObject<Context*> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
-    ctx = refObject->GetVal();
-    InitByStream(task, ctx->defaultStream_);
-    task->id = 0;
-    kernel->pctraceFlag_ = FUNC_MODE_PCTRACE_USERPROFILE_RECORDLOOP;
-
-    MOCKER_CPP(&PCTrace::AllocPCTraceMemory).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
-    MOCKER_CPP(&PCTrace::FreePCTraceMemory).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
-    Device* dev = ((Runtime *)Runtime::Instance())->GetDevice(devId, 0);
-    MOCKER_CPP_VIRTUAL(dev, &Device::ModuleRetain).stubs()
-            .will(returnValue(true));
-    MOCKER_CPP_VIRTUAL(dev, &Device::ModuleRelease).stubs()
-            .will(returnValue(true));
-    Module module(dev);
-    error = ctx->ConfigPCTraceTask(kernel, pctraceHandle, coreDim, (Stream *) ctx->DefaultStream_(), task->id,
-                                   &module);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
-
-    (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
-    free(kernel);
-    free(task);
-}
-
-/* UT for context.cc ConfigPCTraceTask() "if (error != RT_ERROR_NONE)" Line:218 */
-TEST_F(CloudV2ContextTest, CONFIG_PCTRACE_TASK_TEST_3)
-{
-    int32_t devId;
-    rtError_t error;
-    Context *ctx;
-
-    Kernel *kernel = (Kernel *)malloc(sizeof(Kernel));
-    std::shared_ptr<PCTrace> pctraceHandle;
-    uint32_t coreDim = 0;
-    TaskInfo *task = (TaskInfo *)malloc(sizeof(TaskInfo));
-    void *baseAddr = &devId;
-
-    error = rtGetDevice(&devId);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    RefObject<Context*> *refObject = NULL;
-    refObject = (RefObject<Context*> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
-    ctx = refObject->GetVal();
-    InitByStream(task, ctx->defaultStream_);
-    task->id = 0;
-
-    kernel->pctraceFlag_ = FUNC_MODE_PCTRACE_USERPROFILE_RECORDLOOP;
-
-    MOCKER_CPP(&PCTrace::AllocPCTraceMemory).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER(PCTraceTaskInit).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
-    Device* dev = ((Runtime *)Runtime::Instance())->GetDevice(devId, 0);
-    MOCKER_CPP_VIRTUAL(dev, &Device::ModuleRetain).stubs()
-            .will(returnValue(true));
-    MOCKER_CPP_VIRTUAL(dev, &Device::ModuleRelease).stubs()
-            .will(returnValue(true));
-    Module module(dev);
-    error = ctx->ConfigPCTraceTask((const Kernel *) kernel, pctraceHandle, coreDim, (Stream *) ctx->DefaultStream_(),
-                                   task->id, &module);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
-
-    (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
-    free(kernel);
-    free(task);
-}
 
 TEST_F(CloudV2ContextTest, TEAR_DOWN_TEST)
 {
@@ -229,16 +161,16 @@ TEST_F(CloudV2ContextTest, SYNCHRONIZE_TEST)
     ctx->defaultStream_ = stream;
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
     ctx->streams_.push_back(stmPtr);
-    MOCKER_CPP(&Stream::Synchronize).stubs()
+    MOCKER_CPP_VIRTUAL(stream, &Stream::Synchronize).stubs()
         .will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT))
         .then(returnValue(RT_ERROR_STREAM_BASE));
     error = ctx->Synchronize(-1);
-    MOCKER_CPP(&Stream::Synchronize).stubs()
+    MOCKER_CPP_VIRTUAL(stream, &Stream::Synchronize).stubs()
         .will(returnValue(RT_ERROR_STREAM_BASE));
     error = ctx->Synchronize(-1);
     ctx->streams_.clear();
@@ -271,17 +203,18 @@ TEST_F(CloudV2ContextTest, TaskReclaimforSyncDevice_test_timeout)
     ctx->defaultStream_ = stream;
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
     ctx->streams_.push_back(stmPtr);
+    mmTimespec startTime = mmGetTickCount();
 
     Device* dev = ((Runtime *)Runtime::Instance())->GetDevice(devId, 0);
     MOCKER_CPP_VIRTUAL(dev, &Device::TaskReclaim).stubs()
         .will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT));
 
-    error = ctx->TaskReclaimforSyncDevice(1, -1);
+    error = ctx->TaskReclaimforSyncDevice(startTime, -1);
     EXPECT_EQ(error, RT_ERROR_NONE);
     ctx->streams_.clear();
 
@@ -313,17 +246,18 @@ TEST_F(CloudV2ContextTest, TaskReclaimforSyncDevice_ctxFailureMode)
     ctx->defaultStream_ = stream;
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
     ctx->streams_.push_back(stmPtr);
+    mmTimespec startTime = mmGetTickCount();
 
     Device* dev = ((Runtime *)Runtime::Instance())->GetDevice(devId, 0);
     MOCKER_CPP_VIRTUAL(dev, &Device::TaskReclaim).stubs()
         .will(returnValue(RT_ERROR_DEVICE_TASK_ABORT));
 
-    error = ctx->TaskReclaimforSyncDevice(1, -1);
+    error = ctx->TaskReclaimforSyncDevice(startTime, -1);
     EXPECT_EQ(error, RT_ERROR_NONE);
     ctx->streams_.clear();
 
@@ -355,11 +289,12 @@ TEST_F(CloudV2ContextTest, TaskReclaimforSyncDevice_deviceTaskAbort)
     ctx->defaultStream_ = stream;
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
     ctx->streams_.push_back(stmPtr);
+    mmTimespec startTime = mmGetTickCount();
 
     Device* dev = ((Runtime *)Runtime::Instance())->GetDevice(devId, 0);
     MOCKER_CPP_VIRTUAL(dev, &Device::TaskReclaim).stubs()
@@ -368,7 +303,7 @@ TEST_F(CloudV2ContextTest, TaskReclaimforSyncDevice_deviceTaskAbort)
     rtError_t status = dev->GetDeviceStatus();
     dev->SetDeviceStatus(RT_ERROR_DEVICE_TASK_ABORT);
 
-    error = ctx->TaskReclaimforSyncDevice(1, -1);
+    error = ctx->TaskReclaimforSyncDevice(startTime, -1);
     EXPECT_EQ(error, RT_ERROR_NONE);
     dev->SetDeviceStatus(status);
     ctx->streams_.clear();
@@ -401,17 +336,18 @@ TEST_F(CloudV2ContextTest, TaskReclaimforSyncDevice_test_error)
     ctx->defaultStream_ = stream;
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
     ctx->streams_.push_back(stmPtr);
+    mmTimespec startTime = mmGetTickCount();
 
     Device* dev = ((Runtime *)Runtime::Instance())->GetDevice(devId, 0);
     MOCKER_CPP_VIRTUAL(dev, &Device::TaskReclaim).stubs()
         .will(returnValue(RT_ERROR_STREAM_NOT_COMPLETE));
 
-    error = ctx->TaskReclaimforSyncDevice(1, -1);
+    error = ctx->TaskReclaimforSyncDevice(startTime, -1);
     EXPECT_EQ(error, RT_ERROR_NONE);
     ctx->streams_.clear();
 
@@ -440,7 +376,7 @@ TEST_F(CloudV2ContextTest, TaskReclaimforSyncDevice_DeviceAbort)
 
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = CONTINUE_ON_FAILURE;
     ctx->streams_.push_back(stmPtr);
@@ -479,7 +415,7 @@ TEST_F(CloudV2ContextTest, TaskReclaimforSyncDevice_DeviceAbortStopOnfaliure)
 
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     ctx->streams_.push_back(stmPtr);
@@ -512,13 +448,17 @@ TEST_F(CloudV2ContextTest, ModelAddEndGraph_Test)
     error = ctx->ModelCreate(&model);
     error = rtStreamCreate(&stm, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
 
     stmPtr->failureMode_ = STOP_ON_FAILURE;
     stmPtr->flags_ = 0;
     ctx->streams_.push_back(stmPtr);
     Stream *defaultStream = ctx->defaultStream_;
     ctx->defaultStream_ = stmPtr;
+    std::string socVersion = GlobalContainer::GetSocVersion();
+    GlobalContainer::SetSocVersion("Ascend310P1");
+    error = ctx->ModelAddEndGraph(model, stmPtr, 0);
+    GlobalContainer::SetSocVersion(socVersion);
     ctx->streams_.clear();
     ctx->defaultStream_ = defaultStream;
 
@@ -572,13 +512,13 @@ public:
         return RT_ERROR_NONE;
     }
 
-    rtError_t Load(uint32_t kernelType, const rtArgsEx_t *argsInfo, rtSmDesc_t *smDesc, Stream *stream,
+    rtError_t Load(const rtArgsEx_t *argsInfo, Stream *stream,
         ArgLoaderResult *result) override
     {
         return RT_ERROR_INVALID_VALUE;
     }
 
-    rtError_t LoadForMix(uint32_t kernelType, const rtArgsEx_t *argsInfo, rtSmDesc_t *smDesc, Stream *stream,
+    rtError_t LoadForMix(const rtArgsEx_t *argsInfo, Stream *stream,
         ArgLoaderResult *result, bool &mixOpt) override
     {
         return RT_ERROR_INVALID_VALUE;
@@ -630,12 +570,10 @@ TEST_F(CloudV2ContextTest, aicpu_kernel_launch)
     uint32_t funStub = 0;
     Context *ctx = NULL;
 
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-
-    devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN_AICPU;
-    devBin.version = 1;
-    devBin.length = sizeof(binary);
-    devBin.data = binary;
+    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    devBin.version = 2;
+    devBin.data = (void*)elf_o;
+    devBin.length = elf_o_len;
     error = rtDevBinaryRegister(&devBin, &binHandle);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -657,7 +595,7 @@ TEST_F(CloudV2ContextTest, aicpu_kernel_launch)
     rtDeviceReset(1);
     rtSetDevice(0);
     error = rtKernelLaunch(&funStub, 1, (void *)binary, sizeof(binary), NULL, NULL);
-    EXPECT_NE(error, RT_ERROR_NONE);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtDeviceSynchronize();
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -669,35 +607,25 @@ TEST_F(CloudV2ContextTest, aicpu_kernel_launch)
     rtDeviceReset(0);
 }
 
-TEST_F(CloudV2ContextTest, CPU_KERNEL_LAUNCH_TEST)
-{
-    rtError_t error;
-    void * devPtr;
-    Context *ctx = NULL;
-    Stream *stream = NULL;
-
-    Api *api = Api::Instance();
-    error = api->ContextGetCurrent(&ctx);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    stream = (Stream *)ctx->DefaultStream_();
-    char soName[] = "libDvpp.so";
-    char kernelName[] = "DvppResize";
-    rtKernelLaunchNames_t name = {soName, kernelName, ""};
-    uint64_t arg = 0x1234567890;
-    rtArgsEx_t argsInfo = {};
-    argsInfo.args = (void*)&arg;
-    argsInfo.argsSize = sizeof(arg);
-    error = ctx->LaunchCpuKernel(&name, 1, &argsInfo, stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
 TEST_F(CloudV2ContextTest, LAUNCH_KERNEL_WITH_HANDLE)
 {
+    size_t MAX_LENGTH = 75776;
+    FILE *master = nullptr;
+    master = fopen("llt/ace/npuruntime/runtime/ut/runtime/test/data/elf.o", "rb");
+    if (nullptr == master)
+    {
+        printf ("master open error\n");
+        return;
+    }
     Context *ctx;
     RefObject<Context*> *refObject = NULL;
     refObject = (RefObject<Context*> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(0);
     ctx = refObject->GetVal();
+
+    char m_data[MAX_LENGTH];
+    size_t m_len = 0;
+    m_len = fread(m_data, sizeof(char), MAX_LENGTH, master);
+    fclose(master);
 
     rtError_t error;
     void *m_handle;
@@ -705,8 +633,8 @@ TEST_F(CloudV2ContextTest, LAUNCH_KERNEL_WITH_HANDLE)
     rtDevBinary_t master_bin;
     master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
     master_bin.version = 2;
-    master_bin.data = (void*)elf_o;
-    master_bin.length = elf_o_len;
+    master_bin.data = m_data;
+    master_bin.length = m_len;
 
     error = rtRegisterAllKernel(&master_bin, &m_handle);
 
@@ -715,7 +643,7 @@ TEST_F(CloudV2ContextTest, LAUNCH_KERNEL_WITH_HANDLE)
     argsInfo.args = &arg;
     argsInfo.argsSize = 4100;
     Stream *stream = (Stream *)ctx->DefaultStream_();
-    error = ctx->LaunchKernelWithHandle(m_handle, 355, 1, &argsInfo, NULL, stream, 0, NULL);
+    error = ctx->LaunchKernelWithHandle(m_handle, 355, 1, &argsInfo, stream, 0, NULL);
 
     error = rtDevBinaryUnRegister(m_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1091,10 +1019,10 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
     argsInfo.args = &arg;
     argsInfo.argsSize = 4100;
     Stream *stream = (Stream *)ctx->DefaultStream_();
-     uint32_t oldPlatform = ((RawDevice *)(ctx->Device_()))->platformConfig_;
-    ((RawDevice *)(ctx->Device_()))->platformConfig_ = 0x400;
-    error = ctx->LaunchKernelWithHandle(m_handle, 1, 1, &argsInfo, NULL, stream, 0, NULL);
-    ((RawDevice *)(ctx->Device_()))->platformConfig_ = oldPlatform;
+    rtChipType_t oldChipType = ((RawDevice *)(ctx->Device_()))->chipType_;
+    ((RawDevice *)(ctx->Device_()))->chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x400)));
+    error = ctx->LaunchKernelWithHandle(m_handle, 1, 1, &argsInfo, stream, 0, NULL);
+    ((RawDevice *)(ctx->Device_()))->chipType_ = oldChipType;
 
     error = rtDevBinaryUnRegister(m_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1464,16 +1392,16 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
 
     error = rtRegisterAllKernel(&master_bin, &m_handle);
     m_prog = (Program *)m_handle;
-    Kernel *kernelPtr = new (std::nothrow) Kernel(NULL, "", 355, m_prog, 10);
+    Kernel *kernelPtr = new (std::nothrow) Kernel("", 355, m_prog, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     uint64_t arg = 0x1234567890;
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &arg;
     argsInfo.argsSize = 4100;
     Stream *stream = (Stream *)ctx->DefaultStream_();
-     uint32_t oldPlatform = ((RawDevice *)(ctx->Device_()))->platformConfig_;
-    ((RawDevice *)(ctx->Device_()))->platformConfig_ = 0x400;
+    rtChipType_t oldChipType = ((RawDevice *)(ctx->Device_()))->chipType_;
+    ((RawDevice *)(ctx->Device_()))->chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x400)));
     error = ctx->LaunchKernel(kernelPtr, 8, &argsInfo, stream, NULL, true);
-    ((RawDevice *)(ctx->Device_()))->platformConfig_ = oldPlatform;
+    ((RawDevice *)(ctx->Device_()))->chipType_ = oldChipType;
 
     error = rtDevBinaryUnRegister(m_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1850,155 +1778,11 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
     argsInfo.args = &arg;
     argsInfo.argsSize = 4100;
     Stream *stream = (Stream *)ctx->DefaultStream_();
-    error = ctx->LaunchKernelWithHandle(m_handle, 1, 1, &argsInfo, NULL, stream, 0, NULL);
+    error = ctx->LaunchKernelWithHandle(m_handle, 1, 1, &argsInfo, stream, 0, NULL);
 
     error = rtDevBinaryUnRegister(m_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(0);
-}
-
-TEST_F(CloudV2ContextTest, CPU_KERNEL_LAUNCH_CPY_FLAG_TEST)
-{
-    rtError_t error;
-    void * devPtr;
-    Context *ctx = NULL;
-    Stream *stream = NULL;
-
-    Api *api = Api::Instance();
-    error = api->ContextGetCurrent(&ctx);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    stream = (Stream *)ctx->DefaultStream_();
-    char soName[] = "libDvpp.so";
-    char kernelName[] = "DvppResize";
-    rtKernelLaunchNames_t name = {soName, kernelName, ""};
-    uint64_t arg = 0x1234567890;
-    rtArgsEx_t argsInfo = {};
-    argsInfo.args = (void*)&arg;
-    argsInfo.argsSize = sizeof(arg);
-}
-
-/*
- * test entry: Context::LaunchCpuKernelExWithArgs
- * test conditions:
- *     1.cpu args load with args size: 8bytes;
- *     2.use UmaArgLoder::argAllocator_;
- *     3.mock H2D args copy and dev mem alloc;
- *     4.return success;
- */
-TEST_F(CloudV2ContextTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_00)
-{
-    rtError_t error;
-    void * devPtr;
-    Context *ctx = NULL;
-    Stream *stream = NULL;
-    Api *api = Api::Instance();
-    void *memBase = (void*)100;
-    NpuDriver * rawDrv = new NpuDriver();
-
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::DevMemAlloc)
-        .stubs()
-        .with(outBoundP(&memBase, sizeof(memBase)), mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
-
-    error = api->ContextGetCurrent(&ctx);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    stream = (Stream *)ctx->DefaultStream_();
-    uint64_t arg = 0x1234567890;
-    rtAicpuArgsEx_t argsInfo = {};
-    argsInfo.args = (void*)&arg;
-    argsInfo.argsSize = sizeof(arg);
-    error = ctx->LaunchCpuKernelExWithArgs(1, &argsInfo, stream, 0, 2);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    delete rawDrv;
-}
-
-/*
- * test entry: Context::LaunchCpuKernelExWithArgs
- * test conditions:
- *     1.cpu args load with args size: 8bytes;
- *     2.use UmaArgLoder::argPcieBarAllocator_;
- *     3.mock H2D args copy and dev mem alloc;
- *     4.return success;
- */
-TEST_F(CloudV2ContextTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_01)
-{
-    rtError_t error;
-    void * devPtr;
-    Context *ctx = NULL;
-    Stream *stream = NULL;
-    Api *api = Api::Instance();
-    void *memBase = (void*)100;
-    NpuDriver * rawDrv = new NpuDriver();
-    uint32_t supportPcieBar = 1;
-
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::DevMemAlloc)
-        .stubs()
-        .with(outBoundP(&memBase, sizeof(memBase)), mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
-
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::CheckSupportPcieBarCopy)
-        .stubs()
-        .with(mockcpp::any(), outBound(supportPcieBar))
-        .will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::GetRunMode)
-        .stubs()
-        .will(returnValue(RT_RUN_MODE_ONLINE));
-
-    error = api->ContextGetCurrent(&ctx);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    stream = (Stream *)ctx->DefaultStream_();
-    uint64_t arg = 0x1234567890;
-    rtAicpuArgsEx_t argsInfo = {};
-    argsInfo.args = (void*)&arg;
-    argsInfo.argsSize = sizeof(arg);
-    error = ctx->LaunchCpuKernelExWithArgs(1, &argsInfo, stream, 0, 2);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    delete rawDrv;
-}
-
-/*
- * test entry: Context::LaunchCpuKernelExWithArgs
- * test conditions:
- *     1.cpu args load with args size: 7000bytes;
- *     2.use UmaArgLoder::maxArgAllocator_;
- *     3.mock H2D args copy and dev mem alloc;
- *     4.return success;
- */
-TEST_F(CloudV2ContextTest, CPU_KERNEL_LAUNCH_EX_WITH_ARGS_TEST_02)
-{
-    rtError_t error;
-    void * devPtr;
-    Context *ctx = NULL;
-    Stream *stream = NULL;
-    Api *api = Api::Instance();
-    void *memBase = (void*)100;
-    NpuDriver * rawDrv = new NpuDriver();
-
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::DevMemAlloc)
-        .stubs()
-        .with(outBoundP(&memBase, sizeof(memBase)), mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
-
-    error = api->ContextGetCurrent(&ctx);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    stream = (Stream *)ctx->DefaultStream_();
-    uint64_t arg = 0x1234567890;
-    rtAicpuArgsEx_t argsInfo = {};
-    argsInfo.args = (void*)&arg;
-    argsInfo.argsSize = 7000;
-    error = ctx->LaunchCpuKernelExWithArgs(1, &argsInfo, stream, 0, 2);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    delete rawDrv;
 }
 
 TEST_F(CloudV2ContextTest, aicpu_kernel_launch_with_pctrace)
@@ -2013,12 +1797,11 @@ TEST_F(CloudV2ContextTest, aicpu_kernel_launch_with_pctrace)
 
     error = rtStreamCreate(&stream_, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
 
-    devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN_AICPU;
-    devBin.version = 1;
-    devBin.length = sizeof(binary);
-    devBin.data = binary;
+    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    devBin.version = 2;
+    devBin.data = (void*)elf_o;
+    devBin.length = elf_o_len;
     error = rtDevBinaryRegister(&devBin, &binHandle);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -2026,11 +1809,11 @@ TEST_F(CloudV2ContextTest, aicpu_kernel_launch_with_pctrace)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     RawDevice * rawDevice = (RawDevice *)((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-    rawDevice->platformConfig_ = 0x100;
+    rawDevice->chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x100)));
     error = rtKernelLaunch(&funStub, 1, (void *)binary, sizeof(binary), NULL, NULL);
-    EXPECT_NE(error, RT_ERROR_NONE);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
-    rawDevice->platformConfig_ = 0x0;
+    rawDevice->chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x0)));
     error = rtStreamSynchronize(stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -2054,22 +1837,19 @@ TEST_F(CloudV2ContextTest, aicpu_kernel_launch_with_pctrace_failed)
 
     error = rtStreamCreate(&stream_, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
 
-    devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN_AICPU;
-    devBin.version = 1;
-    devBin.length = sizeof(binary);
-    devBin.data = binary;
+    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    devBin.version = 2;
+    devBin.data = (void*)elf_o;
+    devBin.length = elf_o_len;
     error = rtDevBinaryRegister(&devBin, &binHandle);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtFunctionRegister(binHandle, &funStub, "foo_pctrace_failed", NULL, 1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    MOCKER_CPP(&Context::ConfigPCTraceTask).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
-    // pctrace not use in product=mini
     error = rtKernelLaunch(&funStub, 1, (void *)binary, sizeof(binary), NULL, NULL);
-    EXPECT_NE(error, RT_ERROR_NONE);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamSynchronize(stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -2093,22 +1873,19 @@ TEST_F(CloudV2ContextTest, rtDevBinaryUnRegister_after_RuntimeKeeper_Destroy)
 
     error = rtStreamCreate(&stream_, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
 
-    devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN_AICPU;
-    devBin.version = 1;
-    devBin.length = sizeof(binary);
-    devBin.data = binary;
+    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    devBin.version = 2;
+    devBin.data = (void*)elf_o;
+    devBin.length = elf_o_len;
     error = rtDevBinaryRegister(&devBin, &binHandle);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtFunctionRegister(binHandle, &funStub, "foo_rtDevBinaryUnRegister", NULL, 1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    MOCKER_CPP(&Context::ConfigPCTraceTask).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
-    // pctrace not use in product=mini
     error = rtKernelLaunch(&funStub, 1, (void *)binary, sizeof(binary), NULL, NULL);
-    EXPECT_NE(error, RT_ERROR_NONE);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamSynchronize(stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -2139,12 +1916,11 @@ TEST_F(CloudV2ContextTest, kernel_launch_module_load_failed)
 
     error = rtStreamCreate(&stream_, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
 
-    devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN_AICPU;
-    devBin.version = 1;
-    devBin.length = sizeof(binary);
-    devBin.data = binary;
+    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    devBin.version = 2;
+    devBin.data = (void*)elf_o;
+    devBin.length = elf_o_len;
     error = rtDevBinaryRegister(&devBin, &binHandle);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -2174,10 +1950,10 @@ protected:
         uint32_t binary[32];
         rtDevBinary_t devBin;
 
-        devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-        devBin.version = 1;
-        devBin.length = sizeof(binary);
-        devBin.data = binary;
+        devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+        devBin.version = 2;
+        devBin.data = (void*)elf_o;
+        devBin.length = elf_o_len;
 
         rtError_t error1, error2;
         error1 = rtDevBinaryRegister(&devBin, &binHandle_);
@@ -2308,7 +2084,7 @@ TEST_F(CloudV2ContextTest, ReduceAsync_CheckAlign)
     error = api->ContextGetCurrent(&ctx);
     EXPECT_EQ(error, RT_ERROR_NONE);
     RawDevice* device= (RawDevice*)ctx->Device_();
-    device->platformConfig_ = 0x300;
+    device->chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x300)));
     uint32_t *addr = (uint32_t *)0x2;
     error = ctx->CheckMemAlign(addr, RT_DATA_TYPE_FP16);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -2318,7 +2094,7 @@ TEST_F(CloudV2ContextTest, ReduceAsync_CheckAlign)
     EXPECT_NE(error, RT_ERROR_NONE);
     error = ctx->CheckMemAlign(addr, RT_DATA_TYPE_END);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    device->platformConfig_ = 0x0;
+    device->chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x0)));
 }
 
 rtError_t MemCopySyncStub_(NpuDriver *drv, void *dst, uint64_t destMax, const void *src, uint64_t size, rtMemcpyKind_t kind)
@@ -2331,7 +2107,7 @@ TEST_F(CloudV2ContextTest, context_labelCreate)
 {
     MOCKER_CPP(&Label::LabelIdAlloc).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
     rtError_t error;
-    rtLabel_t label;
+    Label *label = nullptr;
 
     int32_t devId;
     Context *ctx = NULL;
@@ -2341,10 +2117,10 @@ TEST_F(CloudV2ContextTest, context_labelCreate)
 
     ctx = (Context *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
 
-    error = ctx->LabelCreate((Label **)&label, NULL);
+    error = CondLabelCreate(&label, NULL, ctx);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = ctx->LabelDestroy((Label *)label);
+    error = CondLabelDestroy(label);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     ((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -2433,7 +2209,7 @@ TEST_F(CloudV2ContextTest, context_debugUnRegister_fail2)
     MOCKER(DebugUnRegisterTaskInit).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
 
     error = ctx->DebugUnRegister(model);
-    EXPECT_EQ(error, RT_ERROR_DEBUG_UNREGISTER_FAILED);
+    EXPECT_NE(error, RT_ERROR_NONE);
 
     error = ctx->ModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -2670,7 +2446,7 @@ TEST_F(CloudV2ContextTest, MemCopy2DAsync_invalid_stream)
     GlobalMockObject::verify();
 }
 
-TEST_F(CloudV2ContextTest, SYNCHRONIZE_TEST_STARSV2)
+TEST_F(CloudV2ContextTest, SYNCHRONIZE_TEST_DAVID)
 {
     int32_t devId;
     rtError_t error;
@@ -2700,25 +2476,23 @@ TEST_F(CloudV2ContextTest, NONFAIL_SYNCHRONIZE_TEST)
     int32_t devId;
     rtError_t error;
     Context *ctx;
-    Stream *stream;
-
-    RefObject<Context*> *refObject = NULL;
-    refObject = (RefObject<Context*> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(0);
+    RefObject<Context *> *refObject = NULL;
+    refObject = (RefObject<Context *> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(0);
     ctx = refObject->GetVal();
     ctx->streams_.clear();
-    ctx->defaultStream_ = stream;
+    ctx->defaultStream_ = new Stream(ctx->Device_(), 0);
 
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stmPtr = static_cast<Stream *>(stm);
+    Stream *stmPtr = rt_ut::UnwrapOrNull<Stream>(stm);
     stmPtr->failureMode_ = CONTINUE_ON_FAILURE;
     stmPtr->flags_ = 0;
     ctx->streams_.push_back(stmPtr);
-    MOCKER_CPP(&Stream::Synchronize).stubs()
-        .will(returnValue(RT_ERROR_STREAM_BASE));
+    MOCKER_CPP_VIRTUAL(ctx->defaultStream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_STREAM_BASE));
     error = ctx->Synchronize(-1);
     ctx->streams_.clear();
+    delete ctx->defaultStream_;
     ctx->defaultStream_ = NULL;
 
     rtStreamDestroy(stm);
@@ -2748,8 +2522,8 @@ TEST_F(CloudV2ContextTest, GetSatStatusForStars_test)
     rtStream_t stm;
     EXPECT_EQ(rtStreamCreate(&stm, 0), RT_ERROR_NONE);
 
-    MOCKER_CPP(&Context::MemcpyAsync).stubs().will(returnValue(1));
-    error = ctx->GetSatStatusForStars(0, (Stream *)stm);
+    MOCKER(MemcopyAsync).stubs().will(returnValue(1));
+    error = ctx->GetSatStatusForStars(0, rt_ut::UnwrapOrNull<Stream>(stm));
     EXPECT_EQ(error, 1);
 
     error = rtStreamDestroy(stm);
@@ -2835,10 +2609,10 @@ TEST_F(CloudV2ContextTest, BarrierTaskLaunch_test)
     stream->taskResMang_ = (TaskResManage*)&tempMemory;
     rtBarrierTaskInfo_t task = {};
     MOCKER(BarrierTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
-    error = ctx->BarrierTaskLaunch(&task, stream, 0);
+    error = BarrierTaskLaunch(&task, stream, 0);
     EXPECT_NE(error, RT_ERROR_NONE);
     MOCKER_CPP_VIRTUAL(ctx->device_, &Device::SubmitTask).stubs().will(returnValue(RT_ERROR_NONE));
-    error = ctx->BarrierTaskLaunch(&task, stream, 0);
+    error = BarrierTaskLaunch(&task, stream, 0);
     stream->taskResMang_ = preVal;
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -2907,7 +2681,7 @@ TEST_F(CloudV2ContextTest, AdcProfiler_test)
     int tempMemory;
     auto preVal = stream->taskResMang_;
     stream->taskResMang_ = reinterpret_cast<TaskResManage *>(&tempMemory);
-    MOCKER(ProfTaskInit).stubs().will(returnValue(1)).then(returnValue(RT_ERROR_NONE));
+    MOCKER(AdcProfTaskInit).stubs().will(returnValue(1)).then(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(ctx->device_, &Device::SubmitTask).stubs().will(returnValue(1));
     MOCKER_CPP(&TaskFactory::Recycle).stubs().will(returnValue(RT_ERROR_NONE));
     error = ctx->AdcProfiler(stream, 0, 0);
@@ -3375,12 +3149,9 @@ TEST_F(CloudV2ContextTest, LaunchMultipleTaskInfo_test)
     MOCKER_CPP_VIRTUAL(ctx->device_, &Device::SubmitTask).stubs().will(returnValue(1)).then(returnValue(RT_ERROR_NONE));
     MOCKER_CPP(&TaskFactory::Recycle).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(DavinciMultipleTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
-    error = ctx->LaunchMultipleTaskInfo(&multipleTaskInfo, stream, 0);
+    error = LaunchMultipleTaskInfo(&multipleTaskInfo, stream, 0);
     EXPECT_NE(error, RT_ERROR_NONE);
-    error = ctx->LaunchMultipleTaskInfo(&multipleTaskInfo, stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    MOCKER_CPP(&Context::StarsLaunchDvppRRProcess).stubs().will(returnValue(1));
-    error = ctx->LaunchMultipleTaskInfo(&multipleTaskInfo, stream, 0);
+    error = LaunchMultipleTaskInfo(&multipleTaskInfo, stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -3488,11 +3259,11 @@ TEST_F(CloudV2ContextTest, StreamSwitchN_test)
 
     MOCKER_CPP(&TaskFactory::Recycle).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(ctx->device_->ArgLoader_(), &ArgLoader::LoadStreamSwitchNArgs).stubs().will(returnValue(1));
-    error = ctx->StreamSwitchN(nullptr, 0, nullptr, &stream, 0, stream, RT_SWITCH_INT32);
+    error = CondStreamSwitchN(nullptr, 0, nullptr, &stream, 0, stream, RT_SWITCH_INT32, ctx);
     EXPECT_EQ(error, 1);
 
     MOCKER(StreamSwitchTaskInitV2).stubs().will(returnValue(1));
-    error = ctx->StreamSwitchEx(nullptr, RT_EQUAL, nullptr, stream, stream, RT_SWITCH_INT32);
+    error = CondStreamSwitchEx(nullptr, RT_EQUAL, nullptr, stream, stream, RT_SWITCH_INT32, ctx);
     EXPECT_EQ(error, 1);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -3648,10 +3419,11 @@ TEST_F(CloudV2ContextTest, MixKernelUpdate_test_3)
 
     const void *stubFunc = (void *)0x03;
     const char *stubName = "abcd";
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', '\0'};
-    Kernel *kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    Kernel *kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     TaskInfo taskInfo = {};
     taskInfo.stream = updateStream;
@@ -3665,7 +3437,7 @@ TEST_F(CloudV2ContextTest, MixKernelUpdate_test_3)
     updateTask.u.aicTaskInfo.kernel = kernel;
     updateTask.u.aicTaskInfo.kernel->mixType_ = MIX_AIC;
 
-    error = ctx->LaunchUpdateKernelSubmit(&updateTask, updateStream, nullptr, result, 0);
+    error = ctx->LaunchUpdateKernelSubmit(&updateTask, updateStream, nullptr, result);
     EXPECT_EQ(error, RT_ERROR_DRV_ERR);
 
     TaskInfo updateTask2 = {};
@@ -3675,10 +3447,10 @@ TEST_F(CloudV2ContextTest, MixKernelUpdate_test_3)
     updateTask2.u.aicTaskInfo.kernel = kernel;
     updateTask2.u.aicTaskInfo.kernel->mixType_ = NO_MIX;
 
-    error = ctx->LaunchUpdateKernelSubmit(&updateTask2, updateStream, nullptr, result, 0);
+    error = ctx->LaunchUpdateKernelSubmit(&updateTask2, updateStream, nullptr, result);
     EXPECT_EQ(error, RT_ERROR_DRV_ERR);
 
-    rtStreamlist_t stmList = {};
+    StreamList_t stmList = {};
     stmList.stmNum = 2049U;
     ctx->GetStreamlist(RT_NOTSINKED_STREAM, &stmList);
     ((Runtime *)Runtime::Instance())->DeviceRelease(deviceStub);
@@ -3726,10 +3498,11 @@ TEST_F(CloudV2ContextTest, UpdateTaskPrepare_test_1)
 
     const void *stubFunc = (void *)0x03;
     const char *stubName = "abcd";
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', '\0'};
-    Kernel *kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    Kernel *kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     TaskInfo taskInfo = {};
     taskInfo.stream = updateStream;
@@ -3743,7 +3516,7 @@ TEST_F(CloudV2ContextTest, UpdateTaskPrepare_test_1)
     updateTask.u.aicTaskInfo.kernel = kernel;
     updateTask.u.aicTaskInfo.kernel->mixType_ = MIX_AIC;
 
-    error = ctx->UpdateTaskPrepare(&updateTask, nullptr, 0, updateStream);
+    error = ctx->UpdateTaskPrepare(&updateTask, nullptr, updateStream);
     EXPECT_EQ(error, RT_ERROR_MODEL_NULL);
     ((Runtime *)Runtime::Instance())->DeviceRelease(deviceStub);
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);

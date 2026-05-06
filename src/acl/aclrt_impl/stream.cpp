@@ -13,6 +13,7 @@
 
 #include "runtime/stream.h"
 #include "runtime/rts/rts_stream.h"
+#include "runtime/rt_inner_stream.h"
 
 #include "common/log_inner.h"
 #include "common/error_codes_inner.h"
@@ -131,7 +132,6 @@ aclError aclrtDestroyStreamForceImpl(aclrtStream stream)
 aclError aclrtSynchronizeStreamImpl(aclrtStream stream)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtSynchronizeStream);
-    ACL_LOG_INFO("start to execute aclrtSynchronizeStream");
 
     const rtError_t rtErr = rtStreamSynchronize(static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
@@ -145,17 +145,19 @@ aclError aclrtSynchronizeStreamImpl(aclrtStream stream)
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
-    ACL_LOG_INFO("Synchronize stream success");
     return ACL_SUCCESS;
 }
 
 aclError aclrtSynchronizeStreamWithTimeoutImpl(aclrtStream stream, int32_t timeout)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtSynchronizeStreamWithTimeout);
-    ACL_LOG_INFO("start to execute aclrtSynchronizeStreamWithTimeout, timeout = %dms", timeout);
-    constexpr int32_t default_timeout = -1;
-    if (timeout < default_timeout) {
+    constexpr int32_t defaultTimeout = -1;
+    if (timeout < defaultTimeout) {
         ACL_LOG_CALL_ERROR("the timeout of synchronize stream is invalid");
+        const std::string timeoutVal = std::to_string(timeout);
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_VALUE_MSG,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, timeoutVal.c_str(), "timeout", "[-1, INT_MAX]"}));
         return ACL_ERROR_RT_PARAM_INVALID;
     }
     const rtError_t rtErr = rtStreamSynchronizeWithTimeout(static_cast<rtStream_t>(stream), timeout);
@@ -175,14 +177,12 @@ aclError aclrtSynchronizeStreamWithTimeoutImpl(aclrtStream stream, int32_t timeo
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
-    ACL_LOG_INFO("Synchronize stream with timeout success");
     return ACL_SUCCESS;
 }
 
 aclError aclrtStreamQueryImpl(aclrtStream stream, aclrtStreamStatus *status)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtStreamQuery);
-    ACL_LOG_INFO("start to execute aclrtStreamQuery");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(status);
 
     const rtError_t rtErr = rtStreamQuery(static_cast<rtStream_t>(stream));
@@ -195,7 +195,6 @@ aclError aclrtStreamQueryImpl(aclrtStream stream, aclrtStreamStatus *status)
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
-    ACL_LOG_INFO("successfully execute aclrtStreamQuery");
     return ACL_SUCCESS;
 }
 
@@ -255,7 +254,6 @@ aclError aclrtStreamGetFlagsImpl(aclrtStream stream, uint32_t *flags)
 aclError aclrtStreamWaitEventImpl(aclrtStream stream, aclrtEvent event)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtStreamWaitEvent);
-    ACL_LOG_INFO("start to execute aclrtStreamWaitEvent");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(event);
 
     const rtError_t rtErr = rtStreamWaitEvent(static_cast<rtStream_t>(stream), static_cast<rtEvent_t>(event));
@@ -264,7 +262,6 @@ aclError aclrtStreamWaitEventImpl(aclrtStream stream, aclrtEvent event)
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
-    ACL_LOG_INFO("stream wait event success");
     return ACL_SUCCESS;
 }
 
@@ -297,10 +294,7 @@ aclError aclrtGetStreamOverflowSwitchImpl(aclrtStream stream, uint32_t *flag)
 aclError aclrtSetStreamOverflowSwitchImpl(aclrtStream stream, uint32_t flag)
 {
     ACL_LOG_INFO("start to execute aclrtSetStreamOverflowSwitch, flag is %u.", flag);
-    if ((flag != 0U) && ((flag != 1U))) {
-        ACL_LOG_ERROR("flag must be 1 or 0, but current value is %u", flag);
-        return ACL_ERROR_INVALID_PARAM;
-    }
+    ACL_CHECK_INVALID_VALUE_WITH_EXPECT((flag == 0U) || (flag == 1U), flag, "0 or 1");
     const rtError_t rtErr = rtSetStreamOverflowSwitch(static_cast<rtStream_t>(stream), flag);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("rtSetStreamOverflowSwitch failed, runtime result = %d.", rtErr);
@@ -314,7 +308,6 @@ aclError aclrtStreamAbortImpl(aclrtStream stream)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtStreamAbort);
     ACL_LOG_INFO("start to execute aclrtStreamAbort");
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream);
     const rtError_t rtErr = rtStreamAbort(stream);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("abort stream failed, runtime result = %d", static_cast<int32_t>(rtErr));
@@ -357,7 +350,6 @@ aclError aclrtSetStreamAttributeImpl(aclrtStream stream, aclrtStreamAttr stmAttr
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtSetStreamAttribute);
     ACL_LOG_INFO("start to execute aclrtSetStreamAttribute, stmAttrType = [%u]", static_cast<uint32_t>(stmAttrType));
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(value);
 
     const rtError_t rtErr = rtsStreamSetAttribute(static_cast<rtStream_t>(stream),
@@ -376,8 +368,6 @@ aclError aclrtSetStreamAttributeImpl(aclrtStream stream, aclrtStreamAttr stmAttr
 aclError aclrtGetStreamAttributeImpl(aclrtStream stream, aclrtStreamAttr stmAttrType, aclrtStreamAttrValue *value)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetStreamAttribute);
-    ACL_LOG_INFO("start to execute aclrtGetStreamAttribute, stmAttrType = [%u]", static_cast<uint32_t>(stmAttrType));
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(value);
 
     const rtError_t rtErr = rtsStreamGetAttribute(static_cast<rtStream_t>(stream),
@@ -389,7 +379,6 @@ aclError aclrtGetStreamAttributeImpl(aclrtStream stream, aclrtStreamAttr stmAttr
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
-    ACL_LOG_INFO("successfully execute aclrtGetStreamAttribute");
     return ACL_SUCCESS;
 }
 
@@ -420,10 +409,8 @@ aclError aclrtSwitchStreamImpl(void *leftValue, aclrtCondition cond, void *right
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(rightValue);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(trueStream);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream);
-    if (falseStream != nullptr) {
-        ACL_LOG_ERROR("param falseStream must be nullptr currently.");
-        return ACL_ERROR_INVALID_PARAM;
-    }
+    ACL_CHECK_INVALID_PARAM_NO_VALUE(falseStream == nullptr, "falseStream",
+        "falseStream is a reserved parameter and must be nullptr");
 
     const rtError_t rtErr = rtsSwitchStream(leftValue, static_cast<rtCondition_t>(cond), rightValue,
         static_cast<rtSwitchDataType_t>(dataType), static_cast<rtStream_t>(trueStream),
@@ -462,5 +449,18 @@ aclError aclrtPersistentTaskCleanImpl(aclrtStream stream)
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     ACL_LOG_INFO("successfully execute aclrtPersistentTaskClean");
+    return ACL_SUCCESS;
+}
+
+aclError aclmdlRIGetTasksByStreamImpl(aclrtStream stream, aclmdlRITask *tasks, uint32_t *numTasks)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRIGetTasksByStream);
+
+    const rtError_t rtErr = rtStreamGetTasks(static_cast<rtStream_t>(stream), static_cast<rtTask_t *>(tasks), numTasks);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtStreamGetTasks failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
     return ACL_SUCCESS;
 }

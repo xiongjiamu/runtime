@@ -45,6 +45,7 @@ set(libAlogSrc
     ${CMAKE_CURRENT_SOURCE_DIR}/testcase/alog_host_perf_utest.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/testcase/plog_buffer_utest.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/testcase/plog_host_log_utest.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/testcase/plog_file_mgr_utest.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/stub/ascend_hal_stub.c
     ${CMAKE_CURRENT_SOURCE_DIR}/stub/plog_stub.cc
     ${UT_SOURCE_PATH}/ep/stub/system_api_stub.c
@@ -54,7 +55,7 @@ set(libAlogSrc
 set(libAlogInc
     ${TOP_DIR}/abl/libc_sec/include
     ${TOP_DIR}/inc/driver
-    ${TOP_DIR}/abl/adump/inc/adump
+    ${TOP_DIR}/runtime/src/dfx/adump/inc/adump
     ${LOG_SOURCE_PATH}/liblog/slog
     ${LOG_SOURCE_PATH}/liblog/slog/plog
     ${LOG_SOURCE_PATH}/liblog/slog/dlog_communication

@@ -14,7 +14,7 @@
 #define private public
 #define protected public
 #include "runtime.hpp"
-#include "config.hpp"
+#include "rt_unwrap.h"
 #include "profiler.hpp"
 #include "api_profile_decorator.hpp"
 #include "api_profile_log_decorator.hpp"
@@ -33,6 +33,7 @@
 #include "toolchain/prof_api.h"
 #include "thread_local_container.hpp"
 #include "onlineprof.hpp"
+#include "../../data/elf.h"
 #undef protected
 #undef private
 
@@ -50,12 +51,10 @@ int32_t MsprofReporterCallbackStub(uint32_t moduleId, uint32_t type, void *data,
     std::cout << "MsprofCtrlCallbackStub moduleId=" << moduleId << ", type=" << type << ", len=" << len << std::endl;
     return MSPROF_ERROR_NONE;
 }
-
 void SetEnvVarOn()
 {
     setenv(ENV_VAR_NAME, PROF_SWITCH_ON, 1);
 }
-
 void SetEnvVarOff()
 {
     setenv(ENV_VAR_NAME, PROF_SWITCH_OFF, 1);
@@ -254,10 +253,10 @@ TEST_F(ProfilerTest, GetKenerlName)
 
     memset_s(&devBin, sizeof(rtDevBinary_t), 0, sizeof(rtDevBinary_t));
 
-    devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-    devBin.version = 0;
-    devBin.data = binary;
-    devBin.length = sizeof(binary);
+    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    devBin.version = 2;
+    devBin.data = (void*)elf_o;
+    devBin.length = elf_o_len;
 
     error = rtDevBinaryRegister(&devBin, &bin_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -266,7 +265,7 @@ TEST_F(ProfilerTest, GetKenerlName)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     kernel = rt->KernelLookup(&stub_func);
-    EXPECT_EQ("__foo__", kernel->Name_());
+    EXPECT_EQ("__foo__", kernel->StubName_());
 
     error = rtDevBinaryUnRegister(bin_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -365,14 +364,14 @@ TEST_F(ProfilerTest, LaunchKernel)
 TEST_F(ProfilerTest, LabelDestroy)
 {
     rtError_t error;
-    rtLabel_t label;
+    Label *label = nullptr;
 
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
 
     ApiImpl* apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::LabelDestroy).stubs().will(returnValue(RT_ERROR_NONE));
 
-    error = profiler->apiProfileDecorator_->LabelDestroy((Label*)label);
+    error = profiler->apiProfileDecorator_->LabelDestroy(label);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete apiImpl_;
@@ -398,65 +397,6 @@ TEST_F(ProfilerTest, StreamMode)
     delete apiImpl_;
     delete stream;
     delete device;
-}
-
-TEST_F(ProfilerTest, NameResource)
-{
-    rtError_t error;
-    rtStream_t stream;
-    rtEvent_t event;
-    uint16_t name_length;
-    char stream_name[16];
-    char event_name[16];
-
-    Api *api_ = ((Runtime *)Runtime::Instance())->api_;
-    ((Runtime *)Runtime::Instance())->api_ = ((Runtime *)Runtime::Instance())->profiler_->apiProfileDecorator_;
-
-    error = rtStreamCreate(&stream, 0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtNameStream(stream, "ssstttrrreeeaaam");
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameStream(NULL, "stream1");
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameStream(stream, NULL);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameStream(stream, "stream1");
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtEventCreate(&event);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtNameEvent(event, "eeevvveeennnttt1");
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameEvent(event, NULL);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameEvent(event, NULL);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-
-    error = rtNameEvent(event, "event1");
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    Event *eventPtr = (Event*)event;
-    if (eventPtr->Name_())
-    {
-        name_length = strlen(eventPtr->Name_());
-        strncpy_s(event_name, 16, eventPtr->Name_(), name_length);
-        EXPECT_EQ(strcmp(event_name, "event1"), 0);
-    }
-
-    ((Runtime *)Runtime::Instance())->api_ = api_;
-
-    error = rtEventDestroy(event);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    error = rtStreamDestroy(stream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(ProfilerTest, FftsPlusTaskLaunch)
@@ -512,9 +452,9 @@ TEST_F(ProfilerTest, KernelLaunchWithHandle)
     argsInfo.hostInputInfoNum = 4;
     profiler->SetProfLogEnable(true);
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::KernelLaunchWithHandle).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, nullptr, nullptr, nullptr);
+    error = profiler->apiProfileDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileLogDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, nullptr, nullptr, nullptr);
+    error = profiler->apiProfileLogDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete apiImpl_;
 }
@@ -531,7 +471,7 @@ TEST_F(ProfilerTest, KernelLaunchWithHandle_40k)
     argsInfo.hostInputInfoNum = 4;
     profiler->SetProfLogEnable(true);
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::KernelLaunchWithHandle).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, nullptr, nullptr, nullptr);
+    error = profiler->apiProfileDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete apiImpl_;
 }
@@ -548,9 +488,9 @@ TEST_F(ProfilerTest, KernelLaunch)
     argsInfo.hostInputInfoNum = 4;
     profiler->SetProfLogEnable(true);
     MOCKER_CPP_VIRTUAL(api, &ApiImpl::KernelLaunch).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileDecorator_->KernelLaunch(nullptr, 1, &argsInfo, nullptr, nullptr, 0);
+    error = profiler->apiProfileDecorator_->KernelLaunch(nullptr, 1, &argsInfo, nullptr, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileLogDecorator_->KernelLaunch(nullptr, 1, &argsInfo, nullptr, nullptr, 0);
+    error = profiler->apiProfileLogDecorator_->KernelLaunch(nullptr, 1, &argsInfo, nullptr, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete api;
 }
@@ -567,7 +507,7 @@ TEST_F(ProfilerTest, KernelLaunch_40k)
     argsInfo.hostInputInfoNum = 4;
     profiler->SetProfLogEnable(true);
     MOCKER_CPP_VIRTUAL(api, &ApiImpl::KernelLaunch).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileDecorator_->KernelLaunch(nullptr, 1, &argsInfo, nullptr, nullptr, 0);
+    error = profiler->apiProfileDecorator_->KernelLaunch(nullptr, 1, &argsInfo, nullptr,0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete api;
 }
@@ -584,9 +524,9 @@ TEST_F(ProfilerTest, KernelLaunch_log_false)
     argsInfo.hostInputInfoNum = 4;
     profiler->SetProfLogEnable(false);
     MOCKER_CPP_VIRTUAL(api, &ApiImpl::KernelLaunch).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileDecorator_->KernelLaunch(nullptr, 1, &argsInfo, nullptr, nullptr, 0);
+    error = profiler->apiProfileDecorator_->KernelLaunch(nullptr, 1, &argsInfo, nullptr, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileLogDecorator_->KernelLaunch(nullptr, 1, &argsInfo, nullptr, nullptr, 0);
+    error = profiler->apiProfileLogDecorator_->KernelLaunch(nullptr, 1, &argsInfo, nullptr, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete api;
 }
@@ -603,9 +543,9 @@ TEST_F(ProfilerTest, KernelLaunchWithHandle_1)
     argsInfo.hostInputInfoNum = 4;
     profiler->SetProfLogEnable(true);
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::KernelLaunchWithHandle).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, nullptr, nullptr, nullptr);
+    error = profiler->apiProfileDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileLogDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, nullptr, nullptr, nullptr);
+    error = profiler->apiProfileLogDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete apiImpl_;
 }
@@ -622,9 +562,9 @@ TEST_F(ProfilerTest, KernelLaunchWithHandle_log_false)
     argsInfo.hostInputInfoNum = 4;
     profiler->SetProfLogEnable(false);
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::KernelLaunchWithHandle).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, nullptr, nullptr, nullptr);
+    error = profiler->apiProfileDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileLogDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, nullptr, nullptr, nullptr);
+    error = profiler->apiProfileLogDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete apiImpl_;
 }
@@ -641,9 +581,9 @@ TEST_F(ProfilerTest, KernelLaunch_1)
     argsInfo.hostInputInfoNum = 4;
     profiler->SetProfLogEnable(true);
     MOCKER_CPP_VIRTUAL(api, &ApiImpl::KernelLaunch).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileDecorator_->KernelLaunch(nullptr, 1, &argsInfo, nullptr, nullptr, 0);
+    error = profiler->apiProfileDecorator_->KernelLaunch(nullptr, 1, &argsInfo, nullptr, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileLogDecorator_->KernelLaunch(nullptr, 1, &argsInfo, nullptr, nullptr, 0);
+    error = profiler->apiProfileLogDecorator_->KernelLaunch(nullptr, 1, &argsInfo, nullptr, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete api;
 }
@@ -660,9 +600,9 @@ TEST_F(ProfilerTest, KernelLaunchWithHandle_2)
     argsInfo.hostInputInfoNum = 4;
     profiler->SetProfLogEnable(true);
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::KernelLaunchWithHandle).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, nullptr, nullptr, nullptr);
+    error = profiler->apiProfileDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileLogDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, nullptr, nullptr, nullptr);
+    error = profiler->apiProfileLogDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete apiImpl_;
 }
@@ -679,9 +619,9 @@ TEST_F(ProfilerTest, KernelLaunch_2)
     argsInfo.hostInputInfoNum = 4;
     profiler->SetProfLogEnable(true);
     MOCKER_CPP_VIRTUAL(api, &ApiImpl::KernelLaunch).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileDecorator_->KernelLaunch(nullptr, 1, &argsInfo, nullptr, nullptr, 0);
+    error = profiler->apiProfileDecorator_->KernelLaunch(nullptr, 1, &argsInfo, nullptr,0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileLogDecorator_->KernelLaunch(nullptr, 1, &argsInfo, nullptr, nullptr, 0);
+    error = profiler->apiProfileLogDecorator_->KernelLaunch(nullptr, 1, &argsInfo, nullptr,0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete api;
 }
@@ -702,10 +642,10 @@ TEST_F(ProfilerTest, KernelLaunchWithHandle_FlowCtrl)
     argsInfo.hostInputInfoNum = 4;
     profiler->SetProfLogEnable(true);
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::KernelLaunchWithHandle).stubs().will(returnValue(RT_ERROR_NONE));
-    rtError_t error = profiler->apiProfileDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, nullptr, stream, nullptr);
+    rtError_t error = profiler->apiProfileDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = profiler->apiProfileLogDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, nullptr, stream, nullptr);
+    error = profiler->apiProfileLogDecorator_->KernelLaunchWithHandle(nullptr, 0, 1, &argsInfo, stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete apiImpl_;
@@ -728,9 +668,9 @@ TEST_F(ProfilerTest, KernelLaunch_FlowCtrl)
     argsInfo.hostInputInfoNum = 4;
     profiler->SetProfLogEnable(true);
     MOCKER_CPP_VIRTUAL(api, &ApiImpl::KernelLaunch).stubs().will(returnValue(RT_ERROR_NONE));
-    rtError_t error = profiler->apiProfileDecorator_->KernelLaunch(nullptr, 1, &argsInfo, nullptr, stream, 0);
+    rtError_t error = profiler->apiProfileDecorator_->KernelLaunch(nullptr, 1, &argsInfo, stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileLogDecorator_->KernelLaunch(nullptr, 1, &argsInfo, nullptr, stream, 0);
+    error = profiler->apiProfileLogDecorator_->KernelLaunch(nullptr, 1, &argsInfo, stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete api;
@@ -836,12 +776,92 @@ protected:
 };
 
 #define PROF_RUNTIME_PROFILE_LOG_MASK        0x00002000
+#if 0
+#define rtProfilerLogStart rtProfilerStart
+#define rtProfilerLogStop  rtProfilerStop
+
+TEST_F(ProfilerLogTest, ProfilerLog_Mixed_Test_01)
+{
+    rtError_t error;
+    uint16_t type_ori = PROF_RUNTIME_API;
+    uint16_t type_log = PROF_RUNTIME_PROFILE_LOG_MASK;
+    uint32_t deviceList[5]={1,2,3,4,5};
+
+    error = rtProfilerStart(type_ori, -1, NULL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtProfilerLogStart(type_log, -1, NULL);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    error = rtProfilerLogStop(type_log, -1, NULL);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    error = rtProfilerStop(type_ori, -1, NULL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtProfilerLogStart(type_log, -1, NULL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtProfilerLogStop(type_log, -1, NULL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(ProfilerLogTest, ProfilerLog_Mixed_Test_02)
+{
+    rtError_t error;
+    uint16_t type_ori = PROF_RUNTIME_API;
+    uint16_t type_log = PROF_RUNTIME_PROFILE_LOG_MASK;
+    uint32_t deviceList[5]={1,2,3,4,5};
+
+    error = rtProfilerLogStart(type_log, -1, NULL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtProfilerStart(type_ori, -1, NULL);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    error = rtProfilerLogStop(type_log, -1, NULL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtProfilerLogStart(type_log, -1, NULL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtProfilerLogStop(type_log, -1, NULL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(ProfilerLogTest, ProfilerLog_Mixed_Test_03)
+{
+    rtError_t error;
+    uint16_t type_ori = PROF_RUNTIME_API;
+    uint16_t type_log = PROF_RUNTIME_PROFILE_LOG_MASK;
+    uint32_t deviceList[5]={1,2,3,4,5};
+
+    error = rtProfilerLogStart(type_log, -1, NULL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtProfilerLogStart(type_log, -1, NULL);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    error = rtProfilerStart(type_ori, -1, NULL);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    error = rtProfilerLogStop(type_log, -1, NULL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtProfilerLogStart(type_log, -1, NULL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtProfilerLogStop(type_log, -1, NULL);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+#endif
 
 class ProfilerLogFunctionTest : public testing::Test
 {
 protected:
     static void SetUpTestCase()
     {
+        std::cout << "ProfilerLogFunctionTest SetUpTestCase start" << std::endl;
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         rtSetDevice(0);
         uint16_t type_log = PROF_RUNTIME_PROFILE_LOG_MASK;
@@ -853,10 +873,10 @@ protected:
         }
 
         rtDevBinary_t devBin;
-        devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-        devBin.version = 1;
-        devBin.length = sizeof(binary_);
-        devBin.data = binary_;
+        devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+        devBin.version = 2;
+        devBin.data = (void*)elf_o;
+        devBin.length = elf_o_len;
         rtError_t error2 = rtDevBinaryRegister(&devBin, &binHandle_);
         rtError_t error3 = rtFunctionRegister(binHandle_, &function_, "foo", NULL, 0);
     }
@@ -1412,7 +1432,7 @@ TEST_F(ProfilerTest, DevBinaryRegister_ProfileLog)
     devBin.length = sizeof(binary);
     devBin.data = binary;
 
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
 
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
@@ -1523,7 +1543,7 @@ TEST_F(ProfilerTest, RDMASend_ProfileLog)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::RDMASend).stubs().will(returnValue(RT_ERROR_NONE));
-    rtError_t error = profiler->apiProfileLogDecorator_->RDMASend(0, 0, (Stream *)stream);
+    rtError_t error = profiler->apiProfileLogDecorator_->RDMASend(0, 0, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete apiImpl_;
@@ -1541,7 +1561,7 @@ TEST_F(ProfilerTest, RdmaDbSend_ProfileLog)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::RdmaDbSend).stubs().will(returnValue(RT_ERROR_NONE));
-    rtError_t error = profiler->apiProfileLogDecorator_->RdmaDbSend(0, 0, (Stream *)stream);
+    rtError_t error = profiler->apiProfileLogDecorator_->RdmaDbSend(0, 0, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete apiImpl_;
@@ -1559,11 +1579,11 @@ TEST_F(ProfilerTest, StreamDestroy_ProfileLog)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::StreamSynchronize).stubs().will(returnValue(RT_ERROR_NONE));
-    rtError_t error = profiler->apiProfileLogDecorator_->StreamSynchronize((Stream *)stream, 0);
+    rtError_t error = profiler->apiProfileLogDecorator_->StreamSynchronize(stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::StreamDestroy).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileLogDecorator_->StreamDestroy((Stream *)stream, false);
+    error = profiler->apiProfileLogDecorator_->StreamDestroy(stream, false);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete apiImpl_;
@@ -1587,20 +1607,12 @@ TEST_F(ProfilerTest, EventCreate_ProfileLog)
     rtError_t error = profiler->apiProfileLogDecorator_->EventCreate(&evt, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::EventCreateForNotify).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileLogDecorator_->EventCreateForNotify(&evt2);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::GetEventID).stubs().will(returnValue(RT_ERROR_NONE));
     error = profiler->apiProfileLogDecorator_->GetEventID(evt, &evtId);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::EventRecord).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileLogDecorator_->EventRecord(evt, (Stream *)stream);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::EventRecordForNotify).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileLogDecorator_->EventRecordForNotify(evt2, (Stream *)stream);
+    error = profiler->apiProfileLogDecorator_->EventRecord(evt, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::EventDestroy).stubs().will(returnValue(RT_ERROR_NONE));
@@ -1627,7 +1639,7 @@ TEST_F(ProfilerTest, RDMASend_Profiler)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::RDMASend).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileDecorator_->RDMASend(0, 0, (Stream *)stream);
+    error = profiler->apiProfileDecorator_->RDMASend(0, 0, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete apiImpl_;
@@ -1646,7 +1658,7 @@ TEST_F(ProfilerTest, RdmaDbSend_Profiler)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::RdmaDbSend).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileDecorator_->RdmaDbSend(0, 0, (Stream *)stream);
+    error = profiler->apiProfileDecorator_->RdmaDbSend(0, 0, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete apiImpl_;
@@ -1696,7 +1708,8 @@ TEST_F(ProfilerTest, ModelBindStream_ProfilerLog)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::ModelBindStream).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileLogDecorator_->ModelBindStream((Model *)model, (Stream *)stream, 0);
+
+    error = profiler->apiProfileLogDecorator_->ModelBindStream(rt_ut::UnwrapOrNull<Model>(model), stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelDestroy(model);
@@ -1720,7 +1733,8 @@ TEST_F(ProfilerTest, ModelUnbindStream_ProfilerLog)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::ModelUnbindStream).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileLogDecorator_->ModelUnbindStream((Model *)model, (Stream *)stream);
+
+    error = profiler->apiProfileLogDecorator_->ModelUnbindStream(rt_ut::UnwrapOrNull<Model>(model), stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelDestroy(model);
@@ -1744,7 +1758,8 @@ TEST_F(ProfilerTest, ModelExecute_ProfilerLog)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::ModelExecute).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileLogDecorator_->ModelExecute((Model *)model, (Stream *)stream, 0);
+
+    error = profiler->apiProfileLogDecorator_->ModelExecute(rt_ut::UnwrapOrNull<Model>(model), stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelDestroy(model);
@@ -1769,7 +1784,8 @@ TEST_F(ProfilerTest, StreamWaitEvent_ProfilerLog)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::StreamWaitEvent).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileLogDecorator_->StreamWaitEvent((Stream *)stream, (Event *)event, 0);
+    error = profiler->apiProfileLogDecorator_->StreamWaitEvent(stream,
+                                                               rt_ut::UnwrapOrNull<Event>(event), 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtEventDestroy(event);
@@ -1950,23 +1966,6 @@ TEST_F(ProfilerTest, NameStream_ProfilerLog)
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
 
     error = profiler->apiProfileLogDecorator_->NameStream(nullptr, nullptr);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
-
-    delete stream;
-    delete device;
-}
-
-TEST_F(ProfilerTest, NameEvent_ProfilerLog)
-{
-    rtError_t error;
-
-    RawDevice * device = new RawDevice(0);
-    device->Init();
-    Stream * stream = new Stream(device, 0);
-    uint64_t mode = 0LLU;
-    Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
-
-    error = profiler->apiProfileLogDecorator_->NameEvent(nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
     delete stream;
@@ -2171,7 +2170,7 @@ TEST_F(ProfilerTest, UbDbSend)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::UbDbSend).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileDecorator_->UbDbSend(&dbInfo, (Stream *)stream);
+    error = profiler->apiProfileDecorator_->UbDbSend(&dbInfo, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete apiImpl_;
     delete stream;
@@ -2190,7 +2189,7 @@ TEST_F(ProfilerTest, UbDbSend_ProfileLog)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::UbDbSend).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileLogDecorator_->UbDbSend(&dbInfo, (Stream *)stream);
+    error = profiler->apiProfileLogDecorator_->UbDbSend(&dbInfo, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete apiImpl_;
     delete stream;
@@ -2209,7 +2208,7 @@ TEST_F(ProfilerTest, UbDirectSend)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::UbDirectSend).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileDecorator_->UbDirectSend(&wqeInfo, (Stream *)stream);
+    error = profiler->apiProfileDecorator_->UbDirectSend(&wqeInfo, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete apiImpl_;
     delete stream;
@@ -2228,7 +2227,7 @@ TEST_F(ProfilerTest, UbDirectSend_ProfileLog)
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::UbDirectSend).stubs().will(returnValue(RT_ERROR_NONE));
-    error = profiler->apiProfileLogDecorator_->UbDirectSend(&wqeInfo, (Stream *)stream);
+    error = profiler->apiProfileLogDecorator_->UbDirectSend(&wqeInfo, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
     delete apiImpl_;
     delete stream;
@@ -2269,7 +2268,7 @@ TEST_F(ProfilerTest, fusion_kernel_launch_profile)
 
     Api *oldApi_ = const_cast<Api *>(Runtime::runtime_->api_);
     ApiDecorator *apiDecorator_ = new ApiDecorator(oldApi_);
-    error = apiDecorator_->FusionLaunch(&fusionInfo, (Stream *)stream, &argsInfo);
+    error = apiDecorator_->FusionLaunch(&fusionInfo, stream, &argsInfo);
     EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
     Profiler *profiler = new Profiler(oldApi_);
     profiler->Init();
@@ -2277,13 +2276,13 @@ TEST_F(ProfilerTest, fusion_kernel_launch_profile)
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::FusionLaunch).stubs().will(returnValue(RT_ERROR_NONE));
 
-    error = profiler->apiProfileDecorator_->FusionLaunch(&fusionInfo, (Stream *)stream, &argsInfo);
+    error = profiler->apiProfileDecorator_->FusionLaunch(&fusionInfo, stream, &argsInfo);
     EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
     profiler->SetProfLogEnable(true);
-    error = profiler->apiProfileLogDecorator_->FusionLaunch(&fusionInfo, (Stream *)stream, &argsInfo);
+    error = profiler->apiProfileLogDecorator_->FusionLaunch(&fusionInfo, stream, &argsInfo);
     EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
     profiler->SetProfLogEnable(false);
-    error = profiler->apiProfileLogDecorator_->FusionLaunch(&fusionInfo, (Stream *)stream, &argsInfo);
+    error = profiler->apiProfileLogDecorator_->FusionLaunch(&fusionInfo, stream, &argsInfo);
     EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
 
     delete profiler;
@@ -2301,7 +2300,7 @@ TEST_F(ProfilerTest, RegisterAllKernel)
     devBin.version = 1;
     devBin.length = sizeof(binary);
     devBin.data = binary;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     ApiImpl* apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::RegisterAllKernel).stubs().will(returnValue(RT_ERROR_NONE));
@@ -2335,7 +2334,7 @@ TEST_F(ProfilerTest, BinaryLoad)
     devBin.version = 1;
     devBin.length = sizeof(binary);
     devBin.data = binary;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     ApiImpl* apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::BinaryLoad).stubs().will(returnValue(RT_ERROR_NONE));
@@ -2357,16 +2356,15 @@ TEST_F(ProfilerTest, BinaryLoad_02)
     devBin.version = 1;
     devBin.length = sizeof(binary);
     devBin.data = binary;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     ApiImpl* apiImpl_ = new ApiImpl();
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
     profiler->SetApiProfEnable(true);
     NpuDriver drv;
 
-    MOCKER_CPP_VIRTUAL(drv,&NpuDriver::DevMemAlloc).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
     auto error = profiler->apiProfileDecorator_->BinaryLoad(&devBin, &program);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+    EXPECT_EQ(error, RT_ERROR_NONE);
     profiler->SetApiProfEnable(false);
     delete apiImpl_;
 }
@@ -2379,7 +2377,7 @@ TEST_F(ProfilerTest, BinaryLoad_03)
     devBin.version = 1;
     devBin.length = sizeof(binary);
     devBin.data = binary;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     ApiImpl* apiImpl_ = new ApiImpl();
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
@@ -2764,10 +2762,10 @@ TEST_F(ProfilerTest, ProfileDecoratorKernelApiTest)
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = profiler->apiProfileDecorator_->KernelFusionEnd(nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileDecorator_->CpuKernelLaunch(nullptr, 0, nullptr, nullptr, nullptr, 0);
+    error = profiler->apiProfileDecorator_->CpuKernelLaunch(nullptr, 0, nullptr, nullptr, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtAicpuArgsEx_t aicpuArgs = {0};
-    error = profiler->apiProfileDecorator_->CpuKernelLaunchExWithArgs(nullptr, 0, &aicpuArgs, nullptr, nullptr, 0, 0);
+    error = profiler->apiProfileDecorator_->CpuKernelLaunchExWithArgs(nullptr, 0, &aicpuArgs, nullptr, 0, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = profiler->apiProfileDecorator_->MultipleTaskInfoLaunch(nullptr, nullptr, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -2784,8 +2782,6 @@ TEST_F(ProfilerTest, ProfileDecoratorNotifyApiTest)
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::CntNotifyReset).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::CntNotifyWaitWithTimeout).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::GetCntNotifyAddress).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::EventCreateForNotify).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::EventRecordForNotify).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::GetEventID).stubs().will(returnValue(RT_ERROR_NONE));
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
     profiler->SetProfLogEnable(true);
@@ -2800,10 +2796,6 @@ TEST_F(ProfilerTest, ProfileDecoratorNotifyApiTest)
     error = profiler->apiProfileDecorator_->CntNotifyWaitWithTimeout(nullptr, nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = profiler->apiProfileDecorator_->GetCntNotifyAddress(nullptr, nullptr, NOTIFY_TABLE_SLICE);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileDecorator_->EventCreateForNotify(nullptr);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileDecorator_->EventRecordForNotify(nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = profiler->apiProfileDecorator_->GetEventID(nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -2910,9 +2902,9 @@ TEST_F(ProfilerTest, ProfileLogDecoratorKernelApiTest)
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::AicpuInfoLoad).stubs().will(returnValue(RT_ERROR_NONE));
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;
     profiler->SetProfLogEnable(true);
-    auto error = profiler->apiProfileLogDecorator_->CpuKernelLaunch(nullptr, 0, nullptr, nullptr, nullptr, 0);
+    auto error = profiler->apiProfileLogDecorator_->CpuKernelLaunch(nullptr, 0, nullptr, nullptr, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = profiler->apiProfileLogDecorator_->CpuKernelLaunchExWithArgs(nullptr, 0, nullptr, nullptr, nullptr, 0, 0);
+    error = profiler->apiProfileLogDecorator_->CpuKernelLaunchExWithArgs(nullptr, 0, nullptr, nullptr, 0, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = profiler->apiProfileLogDecorator_->LaunchKernel(nullptr, 0, nullptr, nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);

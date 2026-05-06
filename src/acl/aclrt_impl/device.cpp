@@ -19,6 +19,8 @@
 #include "common/error_codes_inner.h"
 #include "common/prof_reporter.h"
 #include "common/resource_statistics.h"
+#include "runtime/rt_inner_device.h"
+#include "utils/data_type_utils.h"
 
 namespace {
     constexpr int32_t DEVICE_UTILIZATION_NOT_SUPPORT = -1;
@@ -71,6 +73,8 @@ aclError aclrtSetDeviceWithoutTsdVXXImpl(int32_t deviceId)
     const std::string &socVersion = acl::GetSocVersion();
     if (strncmp(socVersion.c_str(), "Ascend910", (sizeof("Ascend910") - 1UL)) != 0) {
         ACL_LOG_INFO("The soc version is not Ascend910, not support");
+        acl::AclErrorLogManager::ReportInputError(acl::UNSUPPORTED_SYSTEM_MSG, {"func"},
+            {"aclrtResetDeviceWithoutTsdVXX, only Ascend 910 chips are supported"});
         return ACL_ERROR_API_NOT_SUPPORT;
     }
     const rtError_t rtErr = rtSetDeviceWithoutTsd(deviceId);
@@ -120,7 +124,9 @@ aclError aclrtResetDeviceWithoutTsdVXXImpl(int32_t deviceId)
     ACL_LOG_INFO("start to execute aclrtResetDeviceWithoutTsdVXX, deviceId = %d.", deviceId);
     const std::string &socVersion = acl::GetSocVersion();
     if (strncmp(socVersion.c_str(), "Ascend910", (sizeof("Ascend910") - 1UL)) != 0) {
-        ACL_LOG_INNER_ERROR("The soc version is not Ascend910, not support");
+        ACL_LOG_ERROR("The soc version is not Ascend910, not support");
+        acl::AclErrorLogManager::ReportInputError(acl::UNSUPPORTED_SYSTEM_MSG, {"func"},
+            {"aclrtResetDeviceWithoutTsdVXX, only Ascend 910 chips are supported"});
         return ACL_ERROR_API_NOT_SUPPORT;
     }
     const rtError_t rtErr = rtDeviceResetWithoutTsd(deviceId);
@@ -184,10 +190,7 @@ aclError aclrtSynchronizeDeviceWithTimeoutImpl(int32_t timeout)
     ACL_PROFILING_REG(acl::AclProfType::AclrtSynchronizeDeviceWithTimeout);
     ACL_LOG_INFO("start to execute aclrtSynchronizeDeviceWithTimeout, timeout %dms", timeout);
     constexpr int32_t defaultTimeout = -1;
-    if (timeout < defaultTimeout) {
-        ACL_LOG_CALL_ERROR("the timeout of synchronize device is invalid, timeout is %d", timeout);
-        return ACL_ERROR_RT_PARAM_INVALID;
-    }
+    ACL_CHECK_INVALID_VALUE_WITH_EXPECT_RET(timeout >= defaultTimeout, timeout, "[-1, INT_MAX]", ACL_ERROR_RT_PARAM_INVALID);
 
     const rtError_t rtErr = rtDeviceSynchronizeWithTimeout(timeout);
     if (rtErr == ACL_ERROR_RT_STREAM_SYNC_TIMEOUT) {
@@ -207,7 +210,9 @@ aclError aclrtSetTsDeviceImpl(aclrtTsId tsId)
     ACL_PROFILING_REG(acl::AclProfType::AclrtSetTsDevice);
     ACL_LOG_INFO("start to execute aclrtSetTsDevice, tsId = %d.", static_cast<int32_t>(tsId));
     if ((tsId != ACL_TS_ID_AICORE) && (tsId != ACL_TS_ID_AIVECTOR)) {
-        ACL_LOG_INNER_ERROR("invalid tsId, tsID is %d.", static_cast<int32_t>(tsId));
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_VALUE_MSG,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, acl::GetTsIdDesc(tsId), "tsId", "ACL_TS_ID_AICORE or ACL_TS_ID_AIVECTOR"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const rtError_t rtErr = rtSetTSDevice(static_cast<uint32_t>(tsId));
@@ -224,10 +229,9 @@ aclError aclrtGetDeviceUtilizationRateImpl(int32_t deviceId, aclrtUtilizationInf
     ACL_LOG_INFO("start to execute aclrtGetDeviceUtilizationRate, device is %d.", deviceId);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(utilizationInfo);
     aclrtUtilizationExtendInfo *utilizationExtend = utilizationInfo->utilizationExtend;
-    if (utilizationExtend != nullptr) {
-        ACL_LOG_ERROR("utilizationExtend is reserved parameter, current version needs to be null!");
-        return ACL_ERROR_INVALID_PARAM;
-    }
+
+    ACL_CHECK_INVALID_PARAM_NO_VALUE(utilizationExtend == nullptr, "utilizationInfo->utilizationExtend",
+        "utilizationExtend is a reserved parameter and must be nullptr");
     utilizationInfo->cubeUtilization = GetAllUtilizations(deviceId, RT_UTIL_TYPE_AICORE);
     utilizationInfo->vectorUtilization = GetAllUtilizations(deviceId, RT_UTIL_TYPE_AIVECTOR);
     utilizationInfo->aicpuUtilization = GetAllUtilizations(deviceId, RT_UTIL_TYPE_AICPU);
@@ -383,6 +387,42 @@ aclError aclrtGetDeviceCapabilityImpl(int32_t deviceId, aclrtDevFeatureType devF
     return ACL_SUCCESS;
 }
 
+aclError aclrtDeviceGetHostAtomicCapabilitiesImpl(uint32_t* capabilities, const aclrtAtomicOperation* operations,
+    const uint32_t count, int32_t deviceId)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtDeviceGetHostAtomicCapabilities);
+    ACL_LOG_INFO("start to execute aclrtDeviceGetHostAtomicCapabilities, deviceId is [%u], count is [%u]",
+        deviceId, count);
+
+    const rtError_t rtErr = rtDeviceGetHostAtomicCapabilities(capabilities,
+        reinterpret_cast<const rtAtomicOperation*>(operations), count, deviceId);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtDeviceGetHostAtomicCapabilities failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    ACL_LOG_INFO("successfully execute aclrtDeviceGetHostAtomicCapabilities");
+    return ACL_SUCCESS;
+}
+
+aclError aclrtDeviceGetP2PAtomicCapabilitiesImpl(uint32_t* capabilities, const aclrtAtomicOperation* operations,
+    const uint32_t count, int32_t srcDeviceId, int32_t dstDeviceId)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtDeviceGetP2PAtomicCapabilities);
+    ACL_LOG_INFO("start to execute aclrtDeviceGetP2PAtomicCapabilities, srcDeviceId is [%u], dstDeviceId is [%u], "
+        "count is [%u]", srcDeviceId, dstDeviceId, count);
+
+    const rtError_t rtErr = rtDeviceGetP2PAtomicCapabilities(capabilities,
+        reinterpret_cast<const rtAtomicOperation*>(operations), count, srcDeviceId, dstDeviceId);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtDeviceGetP2PAtomicCapabilities failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    ACL_LOG_INFO("successfully execute aclrtDeviceGetP2PAtomicCapabilities");
+    return ACL_SUCCESS;
+}
+
 aclError aclrtDeviceGetUuidImpl(int32_t deviceId, aclrtUuid *uuid)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtDeviceGetUuid);
@@ -522,16 +562,13 @@ aclError aclrtUnuseStreamResInCurrentThreadImpl(aclrtStream stream)
 aclError aclrtGetResInCurrentThreadImpl(aclrtDevResLimitType type, uint32_t *value)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetResInCurrentThread);
-    ACL_LOG_INFO("start to execute aclrtGetResInCurrentThread, type is [%u]", static_cast<uint32_t>(type));
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(value);
     const rtError_t rtErr = rtsGetResInCurrentThread(static_cast<rtDevResLimitType_t>(type), value);
     if (rtErr != RT_ERROR_NONE) {
-
         ACL_LOG_CALL_ERROR("call rtsGetResInCurrentThread failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
-    ACL_LOG_INFO("successfully execute aclrtGetResInCurrentThread, value is [%u]", *value);
     return ACL_SUCCESS;
 }
 

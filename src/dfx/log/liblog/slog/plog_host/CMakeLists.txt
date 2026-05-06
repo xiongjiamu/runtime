@@ -42,7 +42,7 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 11)
 
 add_library(slog
-    SHARED
+    SHARED EXCLUDE_FROM_ALL
         ${libalogSrcFiles})
 
 target_include_directories(slog
@@ -144,6 +144,7 @@ target_link_options(alog
     PRIVATE
         -Wl,-z,relro,-z,now,-z,noexecstack
         -Wl,--gc-sections
+        $<$<CONFIG:Release>:-s>
 )
 
 target_link_libraries(alog

@@ -12,13 +12,16 @@
 #include <map>
 #include "runtime/kernel.h"
 #include "runtime/rts/rts_kernel.h"
+#include "runtime/inner_kernel.h"
 #include "runtime/rt_stars_define.h"
 #include "runtime/rts/rts_stars.h"
 #include "runtime/rts/rts_model.h"
+#include "runtime/rt_inner_task.h"
 #include "common/log_inner.h"
 #include "common/error_codes_inner.h"
 #include "common/prof_reporter.h"
 #include "common/resource_statistics.h"
+#include "utils/data_type_utils.h"
 namespace {
 static const std::map<aclDataType, rtRandomNumDataType> kMapDataType = {
     { ACL_INT32, RT_RANDOM_NUM_DATATYPE_INT32 },
@@ -29,6 +32,7 @@ static const std::map<aclDataType, rtRandomNumDataType> kMapDataType = {
     { ACL_FLOAT16, RT_RANDOM_NUM_DATATYPE_FP16 },
     { ACL_FLOAT, RT_RANDOM_NUM_DATATYPE_FP32 },
 };
+
 }
 
 aclrtBinary aclrtCreateBinaryImpl(const void *data, size_t dataLen)
@@ -38,7 +42,7 @@ aclrtBinary aclrtCreateBinaryImpl(const void *data, size_t dataLen)
   ACL_REQUIRES_NOT_NULL_RET_NULL_INPUT_REPORT(data);
 
   rtDevBinary_t *binaryDesc = new(std::nothrow) rtDevBinary_t();
-  ACL_CHECK_WITH_MESSAGE_AND_RETURN(binaryDesc != nullptr, nullptr, "Allocate memory for binaryDesc failed.");
+  ACL_CHECK_MALLOC_RESULT_REPORT_RET(binaryDesc, sizeof(rtDevBinary_t), nullptr);
 
   binaryDesc->magic = 0U;
   binaryDesc->version = 0U;
@@ -111,7 +115,22 @@ aclError aclrtBinaryGetFunctionImpl(const aclrtBinHandle binHandle, const char *
   return ACL_SUCCESS;
 }
 
-aclError aclrtLaunchKernelImpl(aclrtFuncHandle funcHandle, uint32_t blockDim, const void *argsData,
+aclError aclmdlRITaskDisableImpl(aclmdlRITask task)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRITaskDisable);
+    const rtError_t rtErr = rtModelTaskDisable(static_cast<rtTask_t>(task));
+    if (rtErr != RT_ERROR_NONE) {
+        if (rtErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
+            ACL_LOG_WARN("rtModelTaskDisable failed, runtime result = %d.", rtErr);
+        } else {
+            ACL_LOG_CALL_ERROR("rtModelTaskDisable failed, runtime result = %d.", rtErr);
+        }
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtLaunchKernelImpl(aclrtFuncHandle funcHandle, uint32_t numBlocks, const void *argsData,
                                size_t argsSize, aclrtStream stream)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtLaunchKernel);
@@ -123,12 +142,16 @@ aclError aclrtLaunchKernelImpl(aclrtFuncHandle funcHandle, uint32_t blockDim, co
     argsInfo.argsSize = static_cast<uint32_t>(argsSize);
     argsInfo.isNoNeedH2DCopy = 1U;
 
-    const rtError_t rtErr = rtLaunchKernelByFuncHandleV3(funcHandle, blockDim, &argsInfo, stream, nullptr);
+    const rtError_t rtErr = rtLaunchKernelByFuncHandleV3(funcHandle, numBlocks, &argsInfo, stream, nullptr);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("rtLaunchKernelByFuncHandleV3 failed, runtime result = %d.", rtErr);
-        return ACL_GET_ERRCODE_RTS(rtErr);
+        if (rtErr == ACL_ERROR_RT_INVALID_HANDLE) {
+            ACL_LOG_WARN("rtLaunchKernelByFuncHandleV3 funHandle is invalid, runtime result = %d.", rtErr);
+            return ACL_ERROR_RT_INVALID_HANDLE;
+        } else {
+            ACL_LOG_CALL_ERROR("rtLaunchKernelByFuncHandleV3 failed, runtime result = %d.", rtErr);
+            return ACL_GET_ERRCODE_RTS(rtErr);
+        }
     }
-
   return ACL_SUCCESS;
 }
 
@@ -196,26 +219,83 @@ aclError aclrtGetFunctionAddrImpl(aclrtFuncHandle funcHandle, void **aicAddr, vo
     return ACL_SUCCESS;
 }
 
-aclError aclrtLaunchKernelWithConfigImpl(aclrtFuncHandle funcHandle, uint32_t blockDim, aclrtStream stream,
+aclError aclrtGetFunctionSizeImpl(aclrtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize)
+{
+    const auto rtErr = rtFuncGetSize(funcHandle, aicSize, aivSize);
+    if (rtErr != RT_ERROR_NONE) {
+       ACL_LOG_CALL_ERROR("Get function size failed, runtime result = %d", rtErr);
+       return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtLaunchKernelWithConfigImpl(aclrtFuncHandle funcHandle, uint32_t numBlocks, aclrtStream stream,
                                          aclrtLaunchKernelCfg *cfg, aclrtArgsHandle argsHandle, void *reserve)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtLaunchKernelWithConfig);
     ACL_LOG_INFO("Start to execute aclrtLaunchKernelWithConfig");
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(funcHandle);
-    ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(blockDim);
+    ACL_REQUIRES_POSITIVE_REPORT(numBlocks);
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);
-    if (reserve != nullptr) {
-        ACL_LOG_ERROR("[Check][reserve]param is reserved and only support currently nullptr.");
-        return ACL_ERROR_INVALID_PARAM;
-    }
+    ACL_CHECK_INVALID_PARAM_NO_VALUE(reserve == nullptr, "reserve",
+        "reserve is a reserved parameter and must be nullptr");
 
     rtKernelLaunchCfg_t *rt_cfg = nullptr;
     if (cfg != nullptr ) {
         rt_cfg = reinterpret_cast<rtKernelLaunchCfg_t *>(cfg);
     }
-    const auto rtErr = rtsLaunchKernelWithConfig(funcHandle, blockDim, stream, rt_cfg, argsHandle, reserve);
+    const auto rtErr = rtsLaunchKernelWithConfig(funcHandle, numBlocks, stream, rt_cfg, argsHandle, reserve);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("Launch kernel with config Failed, runtime result = %d", rtErr);
+        if (rtErr == ACL_ERROR_RT_INVALID_HANDLE) {
+            ACL_LOG_WARN("Launch kernel with config funHandle is invalid, runtime result = %d.", rtErr);
+            return ACL_ERROR_RT_INVALID_HANDLE;
+        } else {
+            ACL_LOG_CALL_ERROR("Launch kernel with config failed, runtime result = %d.", rtErr);
+            return ACL_GET_ERRCODE_RTS(rtErr);
+        }
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclmdlRITaskGetParamsImpl(aclmdlRITask task, aclmdlRITaskParams* params)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRITaskGetParams);
+    const auto rtErr = rtModelTaskGetParams(static_cast<rtTask_t>(task), reinterpret_cast<rtTaskParams*>(params));
+    if (rtErr != RT_ERROR_NONE) {
+        if (rtErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
+            ACL_LOG_WARN("Get kernel params failed, runtime result = %d", rtErr);
+        } else {
+            ACL_LOG_CALL_ERROR("Get kernel params failed, runtime result = %d", rtErr);
+        }
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclmdlRITaskSetParamsImpl(aclmdlRITask task, aclmdlRITaskParams* params)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRITaskSetParams);
+    const auto rtErr = rtModelTaskSetParams(static_cast<rtTask_t>(task), reinterpret_cast<rtTaskParams*>(params));
+    if (rtErr != RT_ERROR_NONE) {
+        if (rtErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
+            ACL_LOG_WARN("Set kernel params failed, runtime result = %d", rtErr);
+        } else {
+            ACL_LOG_CALL_ERROR("Set kernel params failed, runtime result = %d", rtErr);
+        }
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclmdlRIKernelTaskGetAttributeImpl(aclmdlRITask task, aclrtLaunchKernelAttrId attrId, aclrtLaunchKernelAttrValue *attrValue)
+{
+    ACL_PROFILING_REG(acl::AclProfType::aclmdlRIKernelTaskGetAttribute);
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(task);
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(attrValue);
+    const auto rtErr = rtModelKernelTaskGetAttribute(static_cast<rtTask_t>(task), static_cast<rtLaunchKernelAttrId>(attrId),
+        reinterpret_cast<rtLaunchKernelAttrVal_t*>(attrValue));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("Get kernel task attribute failed, runtime result = %d", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     return ACL_SUCCESS;
@@ -242,7 +322,7 @@ aclError aclrtKernelArgsInitByUserMemImpl(aclrtFuncHandle funcHandle, aclrtArgsH
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(funcHandle);
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(userHostMem);
-    ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(actualArgsSize);
+    ACL_REQUIRES_POSITIVE_REPORT(actualArgsSize);
 
     const auto rtErr = rtsKernelArgsInitByUserMem(funcHandle, argsHandle, userHostMem, actualArgsSize);
     if (rtErr != RT_ERROR_NONE) {
@@ -289,7 +369,7 @@ aclError aclrtKernelArgsAppendImpl(aclrtArgsHandle argsHandle, void *param, size
     ACL_LOG_INFO("Start to execute aclrtKernelArgsAppend");
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(param);
-    ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(paramSize);
+    ACL_REQUIRES_POSITIVE_REPORT(paramSize);
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(paramHandle);
 
     const auto rtErr = rtsKernelArgsAppend(argsHandle, param, paramSize, paramHandle);
@@ -322,7 +402,7 @@ aclError aclrtKernelArgsGetPlaceHolderBufferImpl(aclrtArgsHandle argsHandle, acl
     ACL_LOG_INFO("Start to execute aclrtKernelArgsGetPlaceHolderBuffer");
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(paramHandle);
-    ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(dataSize);
+    ACL_REQUIRES_POSITIVE_REPORT(dataSize);
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(bufferAddr);
 
     const auto rtErr = rtsKernelArgsGetPlaceHolderBuffer(argsHandle, paramHandle, dataSize, bufferAddr);
@@ -341,7 +421,7 @@ aclError aclrtKernelArgsParaUpdateImpl(aclrtArgsHandle argsHandle, aclrtParamHan
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(paramHandle);
     ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(param);
-    ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(paramSize);
+    ACL_REQUIRES_POSITIVE_REPORT(paramSize);
 
     const auto rtErr = rtsKernelArgsParaUpdate(argsHandle, paramHandle, param, paramSize);
     if (rtErr != RT_ERROR_NONE) {
@@ -430,7 +510,13 @@ aclError aclrtCmoWaitBarrierImpl(aclrtBarrierTaskInfo *taskInfo, aclrtStream str
     ACL_LOG_DEBUG("start to execute aclrtCmoWaitBarrier, flag is [%u]", flag);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(taskInfo);
     if ((taskInfo->barrierNum == 0U) || (taskInfo->barrierNum > ACL_RT_CMO_MAX_BARRIER_NUM)) {
-        ACL_LOG_ERROR("[Check][taskInfo]param taskInfo is invalid, taskInfo->barrierNum must be in range (0, 6]");
+        ACL_LOG_ERROR("[Check][taskInfo]param taskInfo is invalid, taskInfo->barrierNum must be in range (0, %d]",
+            ACL_RT_CMO_MAX_BARRIER_NUM);
+        const std::string barrierNumVal = std::to_string(taskInfo->barrierNum);
+        const std::string expect = acl::AclErrorLogManager::FormatStr("(0, %d]", ACL_RT_CMO_MAX_BARRIER_NUM);
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_VALUE_MSG,
+            std::vector<const char *>({"func", "value", "param", "expect"}),
+            std::vector<const char *>({__func__, barrierNumVal.c_str(), "taskInfo->barrierNum", expect.c_str()}));
         return ACL_ERROR_INVALID_PARAM;
     }
     rtBarrierTaskInfo_t rtTaskInfo;
@@ -448,7 +534,7 @@ aclError aclrtCmoWaitBarrierImpl(aclrtBarrierTaskInfo *taskInfo, aclrtStream str
     return ACL_SUCCESS;
 }
 
-aclError aclrtLaunchKernelV2Impl(aclrtFuncHandle funcHandle, uint32_t blockDim, const void *argsData,
+aclError aclrtLaunchKernelV2Impl(aclrtFuncHandle funcHandle, uint32_t numBlocks, const void *argsData,
                                  size_t argsSize, aclrtLaunchKernelCfg *cfg, aclrtStream stream)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtLaunchKernelV2);
@@ -461,17 +547,22 @@ aclError aclrtLaunchKernelV2Impl(aclrtFuncHandle funcHandle, uint32_t blockDim, 
         rt_cfg = reinterpret_cast<rtKernelLaunchCfg_t *>(cfg);
     }
 
-    const rtError_t rtErr = rtsLaunchKernelWithDevArgs(funcHandle, blockDim, stream, rt_cfg,
+    const rtError_t rtErr = rtsLaunchKernelWithDevArgs(funcHandle, numBlocks, stream, rt_cfg,
         argsData, static_cast<uint32_t>(argsSize), nullptr);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("rtsLaunchKernelWithDevArgs failed, runtime result = %d.", rtErr);
-        return ACL_GET_ERRCODE_RTS(rtErr);
+        if (rtErr == ACL_ERROR_RT_INVALID_HANDLE) {
+            ACL_LOG_WARN("rtsLaunchKernelWithDevArgs funHandle is invalid, runtime result = %d.", rtErr);
+            return ACL_ERROR_RT_INVALID_HANDLE;
+        } else {
+            ACL_LOG_CALL_ERROR("rtsLaunchKernelWithDevArgs failed, runtime result = %d.", rtErr);
+            return ACL_GET_ERRCODE_RTS(rtErr);
+        }
     }
 
     return ACL_SUCCESS;
 }
 
-aclError aclrtLaunchKernelWithHostArgsImpl(aclrtFuncHandle funcHandle, uint32_t blockDim, aclrtStream stream,
+aclError aclrtLaunchKernelWithHostArgsImpl(aclrtFuncHandle funcHandle, uint32_t numBlocks, aclrtStream stream,
                                            aclrtLaunchKernelCfg *cfg, void *hostArgs, size_t argsSize,
                                            aclrtPlaceHolderInfo *placeHolderArray, size_t placeHolderNum)
 {
@@ -489,11 +580,16 @@ aclError aclrtLaunchKernelWithHostArgsImpl(aclrtFuncHandle funcHandle, uint32_t 
         rt_placeHolderArray = reinterpret_cast<rtPlaceHolderInfo_t *>(placeHolderArray);
     }
 
-    const rtError_t rtErr = rtsLaunchKernelWithHostArgs(funcHandle, blockDim, stream, rt_cfg,
+    const rtError_t rtErr = rtsLaunchKernelWithHostArgs(funcHandle, numBlocks, stream, rt_cfg,
         hostArgs, static_cast<uint32_t>(argsSize), rt_placeHolderArray, placeHolderNum);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("rtsLaunchKernelWithHostArgs failed, runtime result = %d.", rtErr);
-        return ACL_GET_ERRCODE_RTS(rtErr);
+        if (rtErr == ACL_ERROR_RT_INVALID_HANDLE) {
+            ACL_LOG_WARN("rtsLaunchKernelWithHostArgs funHandle is invalid, runtime result = %d.", rtErr);
+            return ACL_ERROR_RT_INVALID_HANDLE;
+        } else {
+            ACL_LOG_CALL_ERROR("rtsLaunchKernelWithHostArgs failed, runtime result = %d.", rtErr);
+            return ACL_GET_ERRCODE_RTS(rtErr);
+        }
     }
 
     return ACL_SUCCESS;
@@ -570,6 +666,9 @@ aclError aclrtRandomNumAsyncImpl(const aclrtRandomNumTaskInfo *taskInfo, const a
     aclDataType type = taskInfo->dataType;
     if (kMapDataType.count(type) == 0) {
          ACL_LOG_ERROR("[Check][param]param dataType [%d] is invalid.", static_cast<int32_t>(type));
+         acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_REASON_MSG,
+            std::vector<const char *>({"func", "value", "param", "reason"}),
+            std::vector<const char *>({__func__, acl::GetDataTypeDesc(type), "taskInfo->dataType", "The data type is currently not supported"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     rtRandomNumTaskInfo_t *rtTaskInfo = const_cast<rtRandomNumTaskInfo_t *>(reinterpret_cast<const rtRandomNumTaskInfo_t *>(taskInfo));
@@ -611,14 +710,36 @@ aclError aclrtCacheLastTaskOpInfoImpl(const void * const infoPtr, const size_t i
     ACL_PROFILING_REG(acl::AclProfType::AclrtCacheLastTaskOpInfo);
     ACL_LOG_INFO("start to execute aclrtCacheLastTaskOpInfo");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(infoPtr);
-    ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(infoSize);
+    ACL_REQUIRES_POSITIVE_REPORT(infoSize);
 
     const rtError_t rtErr = rtCacheLastTaskOpInfo(infoPtr, infoSize);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("call rtCacheLastTaskOpInfo failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        if (rtErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
+            ACL_LOG_WARN("rtCacheLastTaskOpInfo unsupport, runtime result = %d", static_cast<int32_t>(rtErr));
+        } else {
+            ACL_LOG_CALL_ERROR("call rtCacheLastTaskOpInfo failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        }
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     ACL_LOG_INFO("successfully execute aclrtCacheLastTaskOpInfo");
+    return ACL_SUCCESS;
+}
+
+aclError aclrtCacheLastTaskExtendInfoImpl(const char* const extendInfoPtr, const size_t infoSize)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtCacheLastTaskExtendInfo);
+    ACL_LOG_INFO("start to execute aclrtCacheLastTaskExtendInfo");
+
+    const rtError_t rtErr = rtCacheLastTaskExtendInfo(extendInfoPtr, infoSize);
+    if (rtErr != RT_ERROR_NONE) {
+        if (rtErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
+            ACL_LOG_WARN("rtCacheLastTaskExtendInfo unSupported, runtime result = %d", rtErr);
+        } else {
+            ACL_LOG_CALL_ERROR("call rtCacheLastTaskExtendInfo failed, runtime result = %d.", rtErr);
+        }
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    ACL_LOG_INFO("successfully execute aclrtCacheLastTaskExtendInfo");
     return ACL_SUCCESS;
 }
 
@@ -636,5 +757,40 @@ aclError aclrtGetFunctionAttributeImpl(aclrtFuncHandle funcHandle, aclrtFuncAttr
     }
 
     ACL_LOG_INFO("successfully execute aclrtGetFunctionAttribute");
+    return ACL_SUCCESS;
+}
+
+aclError aclmdlRITaskGetSeqIdImpl(aclmdlRITask task, uint32_t *id)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRITaskGetSeqId);
+
+    const rtError_t rtErr = rtTaskGetSeqId(static_cast<rtTask_t>(task), id);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtModelTaskGetSeqId failed, runtime result = %d", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclrtFunctionGetBinaryImpl(const aclrtFuncHandle funcHandle, aclrtBinHandle *binHandle)
+{
+    const rtError_t rtErr = rtFunctionGetBinary(funcHandle, binHandle);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("rtFunctionGetBinary failed, runtime result = %d.", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
+aclError aclmdlRITaskGetTypeImpl(aclmdlRITask task, aclmdlRITaskType *type)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclmdlRITaskGetType);
+    
+    const rtError_t rtErr = rtTaskGetType(static_cast<rtTask_t>(task), reinterpret_cast<rtTaskType *>(type));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("call rtTaskGetType failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
     return ACL_SUCCESS;
 }
