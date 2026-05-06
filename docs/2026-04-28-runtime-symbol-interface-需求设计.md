@@ -436,6 +436,27 @@ rtErrMap_[RT_ERROR_INVALID_SYMBOL] = {ACL_ERROR_RT_INVALID_SYMBOL, "symbol not f
 
 ### 符号生命周期管理（已实现）
 
+**核心安全约束**：符号地址的有效性与 Program 生命周期绑定。
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│              符号地址生命周期绑定关系                          │
+│                                                              │
+│  aclrtGetSymbolAddress 返回的 devPtr                         │
+│          ↓                                                   │
+│  有效性依赖于 Program::baseAddrAlign_[deviceId]              │
+│          ↓                                                   │
+│  Program 销毁时 baseAddrAlign_ 失效                          │
+│          ↓                                                   │
+│  devPtr 变为无效地址（UAF 风险）                              │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**用户使用约束**：
+- 在 `aclrtBinaryUnload` 前完成所有符号操作
+- 或持有 Binary 不卸载直到使用完毕
+- 异步操作需确保 Binary 在流同步完成前不被销毁
+
 ```mermaid
 sequenceDiagram
     participant User as 用户代码
