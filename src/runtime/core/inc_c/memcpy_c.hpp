@@ -17,8 +17,8 @@
 namespace cce {
 namespace runtime {
     rtError_t MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax,
-        const uint64_t count, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr,
-        const bool isMemcpyDesc = false);
+        const uint64_t count, Stream *stm, const std::shared_ptr<void> &guardMem = nullptr,
+        const rtTaskCfgInfo_t * const cfgInfo = nullptr, const bool isMemcpyDesc = false);
     rtError_t Memcpy2DAsync(void * const dst, const uint64_t dstPitch, const void * const src, const uint64_t srcPitch,
         const uint64_t width, const uint64_t height, const rtMemcpyKind_t kind, uint64_t * const realSize,
         Stream * const stm, const uint64_t fixedSize);
@@ -31,8 +31,8 @@ namespace runtime {
     rtError_t MemcpyReduceAsync(void * const dst, const void * const src, const uint64_t cpySize,
         const rtRecudeKind_t kind, const rtDataType_t type, Stream * const stm,
         const rtTaskCfgInfo_t * const cfgInfo = nullptr);
-    rtError_t MemSetAsync(Stream * const stm, void * const ptr, const uint64_t destMax,
-                          const uint32_t fillVal, const uint64_t fillCount);
+    rtError_t MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t fillVal,
+        const uint64_t fillCount, Stream * const stm);
 }  // namespace runtime
 }  // namespace cce
 

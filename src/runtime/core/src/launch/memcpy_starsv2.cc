@@ -24,10 +24,11 @@ TIMESTAMP_EXTERN(rtReduceAsync_part1);
 TIMESTAMP_EXTERN(rtReduceAsync_part2);
 
 rtError_t MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax,
-    const uint64_t count, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo,
-    const bool isMemcpyDesc)
+    const uint64_t count, Stream *stm, const std::shared_ptr<void> &guardMem,
+    const rtTaskCfgInfo_t * const cfgInfo, const bool isMemcpyDesc)
 {
     UNUSED(destMax);
+    UNUSED(guardMem);
     UNUSED(isMemcpyDesc);
     rtError_t error = RT_ERROR_NONE;
     constexpr uint32_t cpySize = 32U;
@@ -374,8 +375,8 @@ static rtError_t DevMemSetAsync(Stream * const stm, void * const ptr, const uint
 }
 
 
-rtError_t MemSetAsync(Stream * const stm, void * const ptr, const uint64_t destMax,
-                      const uint32_t fillVal, const uint64_t fillCount)
+rtError_t MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t fillVal,
+    const uint64_t fillCount, Stream * const stm)
 {
     rtError_t error = RT_ERROR_NONE;
     rtPtrAttributes_t attributes;

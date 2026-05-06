@@ -2813,7 +2813,7 @@ rtError_t ApiImpl::MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t de
     }
     COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "Memcpy async failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
-    return cce::runtime::MemcpyAsyncPtr(memcpyAddrInfo, destMax, count, stm, cfgInfo, isMemcpyDesc);
+    return cce::runtime::MemcpyAsyncPtr(memcpyAddrInfo, destMax, count, stm, nullptr, cfgInfo, isMemcpyDesc);
 }
 
 rtError_t ApiImpl::RtsMemcpyAsync(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
@@ -2954,7 +2954,7 @@ rtError_t ApiImpl::MemsetAsync(void * const ptr, const uint64_t destMax, const u
         return error;
     }
 
-    return curCtx->MemsetAsync(ptr, destMax, val, cnt, curStm);
+    return cce::runtime::MemsetAsync(ptr, destMax, val, cnt, curStm);
 }
 
 rtError_t ApiImpl::MemGetInfo(size_t * const freeSize, size_t * const totalSize)
@@ -6817,9 +6817,9 @@ rtError_t ApiImpl::CleanDeviceSatStatus(Stream * const stm)
         curStm = curCtx->DefaultStream_();
         NULL_STREAM_PTR_RETURN_MSG(curStm);
     }
-    COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
-        "stream " + std::to_string(curStm->Id_()));
-    const rtError_t error = curCtx->MemsetAsync(curCtx->CtxGetOverflowAddr(), OVERFLOW_ADDR_MAX_SIZE,
+    COND_RETURN_ERROR(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
+        "stream is not in current ctx, stream_id=%d.", curStm->Id_());
+    const rtError_t error = cce::runtime::MemsetAsync(curCtx->CtxGetOverflowAddr(), OVERFLOW_ADDR_MAX_SIZE,
         0U, OVERFLOW_ADDR_MAX_SIZE, curStm);
     return error;
 }

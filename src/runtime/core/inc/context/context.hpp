@@ -140,9 +140,6 @@ public:
     rtError_t ReduceAsyncV2(void * const dst, const void * const src, const uint64_t cpySize, const rtRecudeKind_t kind,
         const rtDataType_t type, Stream * const stm, void * const overflowAddr);
 
-    rtError_t MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t fillVal, const uint64_t fillCount,
-                          Stream * const stm);
-
     virtual rtError_t StreamCreate(const uint32_t prio, const uint32_t flag, Stream ** const result, DvppGrp *grp = nullptr,
         const bool isSoftWareSqEnable = false, const bool isAutoSplitEnable = false);
 

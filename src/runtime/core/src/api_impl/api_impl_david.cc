@@ -860,7 +860,7 @@ rtError_t ApiImplDavid::MemsetAsync(void * const ptr, const uint64_t destMax, co
 
     RT_LOG(RT_LOG_DEBUG, "fillVal=%u, fillCount=%" PRIu64 ", destMax=%" PRIu64 ", stream_id=%d.",
            val, cnt, destMax, curStm->Id_());
-    return MemSetAsync(curStm, ptr, destMax, val, cnt);
+    return cce::runtime::MemsetAsync(ptr, destMax, val, cnt, curStm);
 }
 
 rtError_t ApiImplDavid::CntNotifyCreate(const int32_t deviceId, CountNotify ** const retCntNotify, const uint32_t flag)
