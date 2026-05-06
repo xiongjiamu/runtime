@@ -44,6 +44,7 @@
 #include "../../rt_utest_config_define.hpp"
 #include "rt_unwrap.h"
 #include "../../data/elf.h"
+#include "dev_info_manage.h"
 #undef protected
 #undef private
 
@@ -1209,6 +1210,54 @@ TEST_F(ApiTestUb2, ub_direct_wqe_send_test_normal)
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
     free(sqe);
+    free(wqeInfo.wqe);
+    wqeInfo.wqe = nullptr;
+}
+
+TEST_F(ApiTestUb2, ub_doorbell_send_test_die_id_invalid)
+{
+    rtError_t error;
+    rtUbDbInfo_t dbSendInfo;
+    dbSendInfo.dbNum = 1;
+    dbSendInfo.info[0].dieId = 5;
+    dbSendInfo.info[0].functionId = 1;
+    dbSendInfo.info[0].jettyId = 10;
+    dbSendInfo.info[0].piValue = 20;
+
+    DevProperties props;
+    GET_DEV_PROPERTIES(CHIP_DAVID, props);
+    props.ioDieNum = 2;
+    SET_DEV_PROPERTIES(CHIP_DAVID, props);
+
+    error = rtUbDbSend(&dbSendInfo, streamHandle_);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    props.ioDieNum = 0;
+    SET_DEV_PROPERTIES(CHIP_DAVID, props);
+}
+
+TEST_F(ApiTestUb2, ub_direct_wqe_send_test_die_id_invalid)
+{
+    rtError_t error;
+    rtUbWqeInfo_t wqeInfo;
+    wqeInfo.wrCqe = 1;
+    wqeInfo.dieId = 5;
+    wqeInfo.wqeSize = 0;
+    wqeInfo.functionId = 1;
+    wqeInfo.jettyId = 10;
+    wqeInfo.wqe = (uint8_t *)malloc(64 * sizeof(uint8_t));
+    wqeInfo.wqePtrLen = 64U;
+
+    DevProperties props;
+    GET_DEV_PROPERTIES(CHIP_DAVID, props);
+    props.ioDieNum = 2;
+    SET_DEV_PROPERTIES(CHIP_DAVID, props);
+
+    error = rtUbDirectSend(&wqeInfo, streamHandle_);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    props.ioDieNum = 0;
+    SET_DEV_PROPERTIES(CHIP_DAVID, props);
     free(wqeInfo.wqe);
     wqeInfo.wqe = nullptr;
 }
