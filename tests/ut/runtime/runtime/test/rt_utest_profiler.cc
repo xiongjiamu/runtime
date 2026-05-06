@@ -2282,7 +2282,7 @@ TEST_F(ProfilerTest, UbDirectSend_ProfileLog)
 
     RtIniAttributes iniAttrs = {};
     iniAttrs.ioDieNum = 1U;
-    (Runtime *)Runtime::Instance()->UpdateDevPropertiesFromIniAttrs(CHIP_DAVID, iniAttrs);
+    ((Runtime *)Runtime::Instance())->UpdateDevPropertiesFromIniAttrs(CHIP_DAVID, iniAttrs);
 
     ApiImpl *apiImpl_ = new ApiImpl();
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::UbDirectSend).stubs().will(returnValue(RT_ERROR_NONE));
