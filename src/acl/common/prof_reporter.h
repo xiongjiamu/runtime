@@ -307,6 +307,8 @@ namespace acl {
         AclrtMemcpyBatchAsyncV2,
         AclrtCacheLastTaskExtendInfo,
         AclrtMemMapSelectedLink,
+        AclrtMemsetD32,
+ 	    AclrtMemsetD32Async,
         // this is the end, can not add after AclRtProfTypeEnd
         AclRtProfTypeEnd
     };
