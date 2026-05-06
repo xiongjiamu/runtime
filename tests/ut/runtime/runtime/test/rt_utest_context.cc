@@ -1761,9 +1761,11 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
     argsInfo.args = &arg;
     argsInfo.argsSize = 4100;
     Stream *stream = (Stream *)ctx->DefaultStream_();
+    rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+    launchKernelExtendArgs.argsInfo = &argsInfo;
     rtChipType_t oldChipType = ((RawDevice *)(ctx->Device_()))->chipType_;
     ((RawDevice *)(ctx->Device_()))->chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x400)));
-    error = ctx->LaunchKernel(kernelPtr, 8, &argsInfo, stream, NULL, true);
+    error = StreamLaunchKernelV2(kernelPtr, 8, stream, &launchKernelExtendArgs, true);
     ((RawDevice *)(ctx->Device_()))->chipType_ = oldChipType;
 
     error = rtDevBinaryUnRegister(m_handle);
@@ -4354,7 +4356,7 @@ TEST_F(ContextTest, MixKernelUpdate_test_1)
     updateTask.u.aicTaskInfo.kernel->mixType_ = MIX_AIC;
     updateTask.u.aicTaskInfo.descAlignBuf = &temp;
 
-    error = ctx->LaunchUpdateKernelSubmit(&updateTask, updateStream, nullptr, result);
+    error = LaunchUpdateKernelSubmit(ctx, &updateTask, updateStream, nullptr, result);
     EXPECT_EQ(error, RT_ERROR_DRV_ERR);
 
     TaskInfo updateTask2 = {};
@@ -4366,7 +4368,7 @@ TEST_F(ContextTest, MixKernelUpdate_test_1)
     updateTask2.u.aicTaskInfo.descAlignBuf = &temp;
     updateTask2.u.aicTaskInfo.sqeDevBuf = &temp;
 
-    error = ctx->LaunchUpdateKernelSubmit(&updateTask2, updateStream, nullptr, result);
+    error = LaunchUpdateKernelSubmit(ctx, &updateTask2, updateStream, nullptr, result);
     EXPECT_EQ(error, RT_ERROR_DRV_ERR);
     ((Runtime *)Runtime::Instance())->DeviceRelease(deviceStub);
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -4440,7 +4442,7 @@ TEST_F(ContextTest, MixKernelUpdate_test_2)
     updateTask.u.aicTaskInfo.kernel->mixType_ = MIX_AIC;
     updateTask.u.aicTaskInfo.descAlignBuf = &temp;
 
-    error = ctx->LaunchUpdateKernelSubmit(&updateTask, updateStream, nullptr, result);
+    error = LaunchUpdateKernelSubmit(ctx, &updateTask, updateStream, nullptr, result);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     (void)device->GetTaskFactory()->Recycle(&taskInfo);
@@ -4454,7 +4456,7 @@ TEST_F(ContextTest, MixKernelUpdate_test_2)
     updateTask2.u.aicTaskInfo.descAlignBuf = &temp;
     updateTask2.u.aicTaskInfo.sqeDevBuf = &temp;
 
-    error = ctx->LaunchUpdateKernelSubmit(&updateTask2, updateStream, nullptr, result);
+    error = LaunchUpdateKernelSubmit(ctx, &updateTask2, updateStream, nullptr, result);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     (void)device->GetTaskFactory()->Recycle(&taskInfo);
@@ -4469,7 +4471,7 @@ TEST_F(ContextTest, MixKernelUpdate_test_2)
     MOCKER(UpdateD2HTaskInit).stubs().will(returnValue(RT_ERROR_DRV_ERR));
     MOCKER(SqeUpdateTaskInit).stubs().will(returnValue(RT_ERROR_DRV_ERR));
 
-    error = ctx->LaunchUpdateKernelSubmit(&updateTask3, updateStream, nullptr, result);
+    error = LaunchUpdateKernelSubmit(ctx, &updateTask3, updateStream, nullptr, result);
     EXPECT_NE(error, RT_ERROR_NONE);
     ((Runtime *)Runtime::Instance())->DeviceRelease(deviceStub);
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -4516,7 +4518,7 @@ TEST_F(ContextTest, MixKernelUpdate_test_3)
     Device* deviceStub = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     MOCKER(MixKernelUpdatePrepare).stubs().will(returnValue(RT_ERROR_DRV_ERR));
     MOCKER(NormalKernelUpdatePrepare).stubs().will(returnValue(RT_ERROR_DRV_ERR));
-    MOCKER_CPP(&Context::UpdateNormalKernelTaskByTS).stubs().will(returnValue(RT_ERROR_DRV_ERR));
+    MOCKER(SqeUpdateTaskInit).stubs().will(returnValue(RT_ERROR_DRV_ERR));
 
     const void *stubFunc = (void *)0x03;
     const char *stubName = "abcd";
@@ -4538,7 +4540,7 @@ TEST_F(ContextTest, MixKernelUpdate_test_3)
     updateTask.u.aicTaskInfo.kernel = kernel;
     updateTask.u.aicTaskInfo.kernel->mixType_ = MIX_AIC;
 
-    error = ctx->LaunchUpdateKernelSubmit(&updateTask, updateStream, nullptr, result);
+    error = LaunchUpdateKernelSubmit(ctx, &updateTask, updateStream, nullptr, result);
     EXPECT_EQ(error, RT_ERROR_DRV_ERR);
 
     TaskInfo updateTask2 = {};
@@ -4548,7 +4550,7 @@ TEST_F(ContextTest, MixKernelUpdate_test_3)
     updateTask2.u.aicTaskInfo.kernel = kernel;
     updateTask2.u.aicTaskInfo.kernel->mixType_ = NO_MIX;
 
-    error = ctx->LaunchUpdateKernelSubmit(&updateTask2, updateStream, nullptr, result);
+    error = LaunchUpdateKernelSubmit(ctx, &updateTask2, updateStream, nullptr, result);
     EXPECT_EQ(error, RT_ERROR_DRV_ERR);
 
     StreamList_t stmList = {};
@@ -4620,7 +4622,7 @@ TEST_F(ContextTest, MixKernelUpdate_test_4)
     updateTask.u.aicTaskInfo.kernel = kernel;
     updateTask.u.aicTaskInfo.kernel->mixType_ = MIX_AIC;
 
-    error = ctx->LaunchUpdateKernelSubmit(&updateTask, updateStream, nullptr, result);
+    error = LaunchUpdateKernelSubmit(ctx, &updateTask, updateStream, nullptr, result);
     EXPECT_EQ(error, RT_ERROR_DRV_ERR);
 
     TaskInfo updateTask2 = {};
@@ -4630,7 +4632,7 @@ TEST_F(ContextTest, MixKernelUpdate_test_4)
     updateTask2.u.aicTaskInfo.kernel = kernel;
     updateTask2.u.aicTaskInfo.kernel->mixType_ = NO_MIX;
 
-    error = ctx->LaunchUpdateKernelSubmit(&updateTask2, updateStream, nullptr, result);
+    error = LaunchUpdateKernelSubmit(ctx, &updateTask2, updateStream, nullptr, result);
     EXPECT_EQ(error, RT_ERROR_DRV_ERR);
     ((Runtime *)Runtime::Instance())->DeviceRelease(deviceStub);
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -4695,7 +4697,7 @@ Device* deviceStub = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     updateTask.u.aicTaskInfo.kernel = kernel;
     updateTask.u.aicTaskInfo.kernel->mixType_ = MIX_AIC;
 
-    error = ctx->UpdateTaskPrepare(&updateTask, nullptr, updateStream);
+    error = UpdateTaskPrepare(ctx, &updateTask, nullptr, updateStream);
     EXPECT_EQ(error, RT_ERROR_MODEL_NULL);
     ((Runtime *)Runtime::Instance())->DeviceRelease(deviceStub);
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
