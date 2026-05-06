@@ -1240,7 +1240,6 @@ TEST_F(ApiTestUb2, ub_doorbell_send_test_die_id_invalid)
     free(sqe);
     TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream_)->taskResMang_));
     taskResMang->ResetTaskRes();
-    DevProperties props = stream_->Device_()->GetDevProperties();
     props.ioDieNum = 0;
     stream_->Device_()->RefreshDevProperties(props);
 }
