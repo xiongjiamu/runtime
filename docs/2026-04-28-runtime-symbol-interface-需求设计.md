@@ -121,8 +121,10 @@ sequenceDiagram
 
 | API | 功能 | 典型使用场景 |
 |-----|------|-------------|
-| `cudaMemcpyToSymbol` | Host → Device 符号拷贝 | **参数初始化**：加载权重、配置到常量内存 |
-| `cudaMemcpyFromSymbol` | Device 符号 → Host 拷贝 | **结果读取**：读取统计计数器、错误标志 |
+| `cudaMemcpyToSymbol` | Host → Device 符号拷贝（同步） | **参数初始化**：加载权重、配置到常量内存 |
+| `cudaMemcpyToSymbolAsync` | Host → Device 符号拷贝（异步） | **流式处理**：多流并行初始化，避免阻塞 |
+| `cudaMemcpyFromSymbol` | Device 符号 → Host 拷贝（同步） | **结果读取**：读取统计计数器、错误标志 |
+| `cudaMemcpyFromSymbolAsync` | Device 符号 → Host 拷贝（异步） | **流水线读取**：异步读取结果，配合流同步 |
 | `cudaGetSymbolAddress` | 获取符号 Device 地址 | **动态访问**：分段更新、符号间拷贝 |
 | `cudaGetSymbolSize` | 获取符号大小 | **边界检查**：防止越界访问 |
 
@@ -163,6 +165,35 @@ cudaGetSymbolAddress(&devPtr, lookupTable);  // 获取地址
 // 使用地址进行灵活操作
 cudaMemcpy(devPtr + 256, partialData, 256 * sizeof(float), 
            cudaMemcpyHostToDevice);  // 分段更新
+
+// 场景四：异步符号拷贝（性能优化）
+__constant__ float weights1[256];
+__constant__ float weights2[256];
+
+cudaStream_t stream1, stream2;
+cudaStreamCreate(&stream1);
+cudaStreamCreate(&stream2);
+
+// 多流并行初始化不同符号
+cudaMemcpyToSymbolAsync(weights1, hostWeights1, 256 * sizeof(float), 
+                        0, cudaMemcpyHostToDevice, stream1);
+cudaMemcpyToSymbolAsync(weights2, hostWeights2, 256 * sizeof(float), 
+                        0, cudaMemcpyHostToDevice, stream2);
+
+// 在各自的流中执行 Kernel（无需等待拷贝完成）
+kernel1<<<grid, block, 0, stream1>>>(data1);
+kernel2<<<grid, block, 0, stream2>>>(data2);
+
+// 异步读取结果（配合流同步）
+__device__ float resultData[512];
+float hostResult[512];
+cudaMemcpyFromSymbolAsync(hostResult, resultData, 512 * sizeof(float),
+                          0, cudaMemcpyDeviceToHost, stream1);
+cudaStreamSynchronize(stream1);  // 等待拷贝完成
+// hostResult 现已可用
+
+cudaStreamDestroy(stream1);
+cudaStreamDestroy(stream2);
 ```
 
 #### 与普通 cudaMemcpy 的区别
