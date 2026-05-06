@@ -168,19 +168,10 @@ public:
     // Stop this device
     virtual rtError_t Stop() = 0;
 
-    virtual rtError_t ReOpen() = 0;
+virtual rtError_t ReOpen() = 0;
     virtual rtError_t ResourceRestore() = 0;
 
-    virtual void PushEvent(Event *const evt) = 0;
-    virtual void RemoveEvent(Event *const evt) = 0;
-    virtual rtError_t EventsReAllocId(void) = 0;
-    virtual void PushNotify(Notify *const nty) = 0;
-    virtual void RemoveNotify(Notify *const nty) = 0;
-    virtual rtError_t NotifiesReAllocId(void) = 0;
     virtual rtError_t EventExpandingPoolRestore(void) = 0;
-    virtual rtError_t CntNotifiesReAllocId(void) = 0;
-    virtual void PushCntNotify(CountNotify * const nty) = 0;
-    virtual void RemoveCntNotify(CountNotify * const nty) = 0;
 
     virtual Module *ModuleAlloc(Program * const prog) = 0;
     virtual bool ModuleRetain(Module * const mdl) = 0;

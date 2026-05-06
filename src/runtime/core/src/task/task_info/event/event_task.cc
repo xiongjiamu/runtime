@@ -173,7 +173,8 @@ void TryToFreeEventIdAndDestroyEvent(Event **eventPtr, int32_t freeId, bool isNe
             (*eventPtr)->SetCaptureEvent(nullptr);
         }
         if ((*eventPtr)->Device_() != nullptr) {
-            (*eventPtr)->Device_()->RemoveEvent(*eventPtr);
+            COND_PROC((*eventPtr)->Device_()->GetDeviceSnapShot() != nullptr,
+                (*eventPtr)->Device_()->GetDeviceSnapShot()->RemoveEvent(*eventPtr));
         }
         delete *eventPtr;
         (*eventPtr) = nullptr;
@@ -188,7 +189,8 @@ rtError_t DestroyEventSync(Event *evt)
     COND_PROC_RETURN_ERROR((error != RT_ERROR_NONE), error, ,
         "destroy synchronize failed, event_id=%d", evt->EventId_());
     if (evt->Device_() != nullptr) {
-        evt->Device_()->RemoveEvent(evt);
+        COND_PROC(evt->Device_()->GetDeviceSnapShot() != nullptr,
+            evt->Device_()->GetDeviceSnapShot()->RemoveEvent(evt));
     }
     delete evt;
     return RT_ERROR_NONE;

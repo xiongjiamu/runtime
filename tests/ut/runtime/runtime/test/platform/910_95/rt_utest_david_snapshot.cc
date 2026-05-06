@@ -276,8 +276,11 @@ TEST_F(DavidSnapshotTest, CntNotifiesReAllocId_Success)
 {
     RawDevice *rawDev = static_cast<RawDevice*>(dev_);
 
-    rtError_t error = rawDev->CntNotifiesReAllocId();
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    DeviceSnapshot *snapshot = rawDev->GetDeviceSnapShot();
+    if (snapshot != nullptr) {
+        rtError_t error = snapshot->CntNotifiesReAllocId();
+        EXPECT_EQ(error, RT_ERROR_NONE);
+    }
 }
 
 TEST_F(DavidSnapshotTest, DavidEventReAllocId_EventWithoutWaitTask)

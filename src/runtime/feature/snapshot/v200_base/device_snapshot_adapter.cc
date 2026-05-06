@@ -88,5 +88,27 @@ const DeviceSnapshot::TaskHandlerFuncMap& DeviceSnapshot::GetHandlerMap() const
     return handlerMap;
 }
 
+void DeviceSnapshot::PushCntNotify(CountNotify *const nty)
+{
+    std::unique_lock<std::mutex> l(cntNotifyLock_);
+    (void)cntNotifies_.insert(nty);
+}
+
+void DeviceSnapshot::RemoveCntNotify(CountNotify *const nty)
+{
+    std::unique_lock<std::mutex> l(cntNotifyLock_);
+    (void)cntNotifies_.erase(nty);
+}
+
+rtError_t DeviceSnapshot::CntNotifiesReAllocId(void)
+{
+    std::unique_lock<std::mutex> l(cntNotifyLock_);
+    for (CountNotify *nty : cntNotifies_) {
+        const rtError_t error = nty->ReAllocId();
+        ERROR_RETURN(error, "Realloc count notify id %u failed, retCode=%#x.", nty->GetCntNotifyId(), error);
+    }
+    return RT_ERROR_NONE;
+}
+
 } // namespace runtime
 } // namespace cce

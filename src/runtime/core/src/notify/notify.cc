@@ -38,7 +38,7 @@ Notify::~Notify() noexcept
 {
     ResetEmbeddedInnerHandle<Notify>(this);
     if (dev_ != nullptr) {
-        dev_->RemoveNotify(this);
+        COND_PROC(dev_->GetDeviceSnapShot() != nullptr, dev_->GetDeviceSnapShot()->RemoveNotify(this));
     }
     endGraphModel_ = nullptr;
     if (driver_ == nullptr) {
@@ -65,7 +65,8 @@ rtError_t Notify::FreeId()
 {
     COND_PROC(driver_ == nullptr, return RT_ERROR_NOTIFY_NULL);
     COND_PROC(isIpcNotify_ || notifyid_ == MAX_UINT32_NUM, return RT_ERROR_NOTIFY_NOT_COMPLETE);
-    COND_PROC(dev_ != nullptr, dev_->RemoveNotify(this));
+    COND_PROC(dev_ != nullptr && dev_->GetDeviceSnapShot() != nullptr,
+        dev_->GetDeviceSnapShot()->RemoveNotify(this));
 
     (void)driver_->NotifyIdFree(static_cast<int32_t>(deviceId_), notifyid_, tsId_, notifyFlag_); 
     notifyid_ = MAX_UINT32_NUM;
@@ -80,8 +81,8 @@ rtError_t Notify::AllocId()
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "NotifyIdAlloc failed, device_id=%u, retCode=%#x!",
             deviceId_, static_cast<uint32_t>(error));
 
-    dev_->RemoveNotify(this);
-    dev_->PushNotify(this);
+    COND_PROC(dev_->GetDeviceSnapShot() != nullptr, dev_->GetDeviceSnapShot()->RemoveNotify(this));
+    COND_PROC(dev_->GetDeviceSnapShot() != nullptr, dev_->GetDeviceSnapShot()->PushNotify(this));
     return RT_ERROR_NONE;
 }
 
@@ -111,7 +112,7 @@ rtError_t Notify::Setup()
     }
 
     dev_ = dev;
-    dev_->PushNotify(this);
+    COND_PROC(dev_->GetDeviceSnapShot() != nullptr, dev_->GetDeviceSnapShot()->PushNotify(this));
     notifyid_ = curNotifyId;
     InitEmbeddedInnerHandle<Notify>(this);
     return RT_ERROR_NONE;
