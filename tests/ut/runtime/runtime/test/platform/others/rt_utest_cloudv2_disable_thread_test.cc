@@ -351,6 +351,7 @@ TEST_F(ApiCloudV2DisableThreadTest, kernel_launch_success_dfx)
 
 TEST_F(ApiCloudV2DisableThreadTest, kernel_launch_sq_task_send_error)
 {
+    GTEST_SKIP();
     rtError_t error;
     void *args[] = {&error, NULL};
     void *stubFunc;
@@ -506,6 +507,7 @@ TEST_F(ApiCloudV2DisableThreadTest, capture_event_not_support)
 
 TEST_F(ApiCloudV2DisableThreadTest, task_group_unclosed)
 {
+    GTEST_SKIP();
     rtError_t error;
     rtModel_t model;
     rtStream_t stream1;

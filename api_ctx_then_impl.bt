@@ -1,0 +1,64 @@
+[New LWP 465220]
+[New LWP 465219]
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.ubuntu.com>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/aarch64-linux-gnu/libthread_db.so.1".
+0x0000ffff9c9b1e9c in __futex_abstimed_wait_common64 (private=128, cancel=true, abstime=0x0, op=265, expected=465219, futex_word=0xffff9c7aae10) at ./nptl/futex-internal.c:57
+
+warning: 57	./nptl/futex-internal.c: No such file or directory
+Python Exception <class 'ModuleNotFoundError'>: No module named 'math'
+
+Thread 3 (Thread 0xffff9c7aad40 (LWP 465219) "RT_SEND"):
+#0  0x0000ffff9c9b1e9c in __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0xaaab226c23a0) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0xaaab226c23a0) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xaaab226c23a0, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x0000ffff9c9b4b20 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0xaaab226c2348, cond=0xaaab226c2378) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_wait (cond=0xaaab226c2378, mutex=0xaaab226c2348) at ./nptl/pthread_cond_wait.c:627
+#5  0x0000aaaace78c74c in cce::runtime::FifoScheduler::PopTask (this=0xaaab226c2340) at /mnt/workspace/gitCode/cann/runtime/src/runtime/core/src/engine/hwts/scheduler.cc:37
+#6  0x0000aaaace8241d4 in cce::runtime::AsyncHwtsEngine::SendingRun (this=0xaaab226c21f0) at /mnt/workspace/gitCode/cann/runtime/src/runtime/core/src/engine/hwts/async_hwts_engine.cc:175
+#7  0x0000aaaace824074 in cce::runtime::AsyncHwtsEngine::Run (this=0xaaab226c21f0, param=0x0) at /mnt/workspace/gitCode/cann/runtime/src/runtime/core/src/engine/hwts/async_hwts_engine.cc:138
+#8  0x0000aaaace787c58 in cce::runtime::LocalThread::ThreadProc (parameter=0xaaab226fe3c0) at /mnt/workspace/gitCode/cann/runtime/src/runtime/core/src/utils/osal.cc:161
+#9  0x0000ffff9c9b595c in start_thread (arg=0xffff9cf6a760) at ./nptl/pthread_create.c:447
+#10 0x0000ffff9ca1bb4c in thread_start () at ../sysdeps/unix/sysv/linux/aarch64/clone3.S:76
+
+Thread 2 (Thread 0xffff9c7dad40 (LWP 465220) "RT_RECV"):
+#0  0x0000aaaacdbeede4 in halCqReportGet (devId=0, in=0xffff9c7da238, out=0xffff9c7da2c8) at /mnt/workspace/gitCode/cann/runtime/tests/ut/runtime/runtime/stub/hal_stub.cc:375
+#1  0x0000aaaacdbe18ac in cce::runtime::NpuDriver::ReportWait (this=0xaaab226c18f0, report=0xffff9c7da378, cnt=0xffff9c7da35c, deviceId=0, tsId=0, cqId=0) at /mnt/workspace/gitCode/cann/runtime/src/runtime/driver/npu_driver_res.cc:2286
+#2  0x0000aaaace824920 in cce::runtime::AsyncHwtsEngine::ReceivingRun (this=0xaaab226c21f0) at /mnt/workspace/gitCode/cann/runtime/src/runtime/core/src/engine/hwts/async_hwts_engine.cc:259
+#3  0x0000aaaace824080 in cce::runtime::AsyncHwtsEngine::Run (this=0xaaab226c21f0, param=0x1) at /mnt/workspace/gitCode/cann/runtime/src/runtime/core/src/engine/hwts/async_hwts_engine.cc:142
+#4  0x0000aaaace787c58 in cce::runtime::LocalThread::ThreadProc (parameter=0xaaab226fe370) at /mnt/workspace/gitCode/cann/runtime/src/runtime/core/src/utils/osal.cc:161
+#5  0x0000ffff9c9b595c in start_thread (arg=0xffff9cf6a760) at ./nptl/pthread_create.c:447
+#6  0x0000ffff9ca1bb4c in thread_start () at ../sysdeps/unix/sysv/linux/aarch64/clone3.S:76
+
+Thread 1 (Thread 0xffff9cf6a020 (LWP 465207) "runtime_utest_a"):
+#0  0x0000ffff9c9b1e9c in __futex_abstimed_wait_common64 (private=128, cancel=true, abstime=0x0, op=265, expected=465219, futex_word=0xffff9c7aae10) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=128, abstime=0x0, clockid=0, expected=465219, futex_word=0xffff9c7aae10) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0xffff9c7aae10, expected=465219, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=128) at ./nptl/futex-internal.c:139
+#3  0x0000ffff9c9b7348 in __pthread_clockjoin_ex (threadid=281473307028800, thread_return=0x0, clockid=0, abstime=0x0, block=<optimized out>) at ./nptl/pthread_join_common.c:102
+#4  0x0000ffff9cf48238 in mmJoinTask () from /mnt/workspace/env0422/cann-9.0.0/lib64/libmmpa.so
+#5  0x0000aaaace788314 in cce::runtime::LocalThread::Join (this=0xaaab226fe3c0) at /mnt/workspace/gitCode/cann/runtime/src/runtime/core/src/utils/osal.cc:257
+#6  0x0000aaaace823e28 in cce::runtime::AsyncHwtsEngine::Stop (this=0xaaab226c21f0) at /mnt/workspace/gitCode/cann/runtime/src/runtime/core/src/engine/hwts/async_hwts_engine.cc:118
+#7  0x0000aaaace6644cc in cce::runtime::RawDevice::Stop (this=0xaaab226c29e0) at /mnt/workspace/gitCode/cann/runtime/src/runtime/core/src/device/raw_device.cc:1320
+#8  0x0000aaaace75f578 in cce::runtime::Runtime::DeviceRelease (this=0xaaab226a7070, dev=0xaaab226c29e0, isForceReset=true) at /mnt/workspace/gitCode/cann/runtime/src/runtime/core/src/runtime.cc:2877
+#9  0x0000aaaace4ee37c in cce::runtime::Context::ReleaseDeviceAfterTearDown (this=0xaaab226fe850) at /mnt/workspace/gitCode/cann/runtime/src/runtime/core/src/context/context.cc:322
+#10 0x0000aaaace4edfc4 in cce::runtime::Context::ReleaseResourcesAfterTearDown (this=0xaaab226fe850) at /mnt/workspace/gitCode/cann/runtime/src/runtime/core/src/context/context.cc:275
+#11 0x0000aaaace75d694 in cce::runtime::Runtime::PrimaryContextRelease (this=0xaaab226a7070, devId=0, isForceReset=true) at /mnt/workspace/gitCode/cann/runtime/src/runtime/core/src/runtime.cc:2585
+#12 0x0000aaaace60b10c in cce::runtime::ApiImpl::ResetDeviceForce (this=0xaaab226a5ad0, devId=0) at /mnt/workspace/gitCode/cann/runtime/src/runtime/core/src/api_impl/api_impl.cc:7500
+#13 0x0000aaaace60b2b8 in cce::runtime::ApiImpl::DeviceResetForce (this=0xaaab226a5ad0, devId=0) at /mnt/workspace/gitCode/cann/runtime/src/runtime/core/src/api_impl/api_impl.cc:7517
+#14 0x0000aaaace643468 in cce::runtime::ApiErrorDecorator::DeviceResetForce (this=0xaaab226ae000, devId=0) at /mnt/workspace/gitCode/cann/runtime/src/runtime/core/src/api_impl/api_error.cc:5512
+#15 0x0000aaaace47ff08 in rtDeviceResetForce (devId=0) at /mnt/workspace/gitCode/cann/runtime/src/runtime/api/api_c.cc:4014
+#16 0x0000aaaacdd1908c in cce::runtime::ut::ResetPrimaryDeviceIfActiveWithDeviceDown () at /mnt/workspace/gitCode/cann/runtime/tests/ut/runtime/runtime/test/common/rt_utest_context_reset_helper.hpp:133
+#17 0x0000aaaacdd19794 in ApiImplTest::TearDown (this=0xaaab22705930) at /mnt/workspace/gitCode/cann/runtime/tests/ut/runtime/runtime/test/rt_utest_api_impl.cc:92
+#18 0x0000ffff9ced0308 in void testing::internal::HandleExceptionsInMethodIfSupported<testing::Test, void>(testing::Test*, void (testing::Test::*)(), char const*) () from /mnt/workspace/gitCode/cann/runtime/output/third_party/gtest_shared/lib64/libgtest.so.1.14.0
+#19 0x0000ffff9ceb9a78 in testing::TestInfo::Run() () from /mnt/workspace/gitCode/cann/runtime/output/third_party/gtest_shared/lib64/libgtest.so.1.14.0
+#20 0x0000ffff9ceb9d78 in testing::TestSuite::Run() () from /mnt/workspace/gitCode/cann/runtime/output/third_party/gtest_shared/lib64/libgtest.so.1.14.0
+#21 0x0000ffff9cec2afc in testing::internal::UnitTestImpl::RunAllTests() () from /mnt/workspace/gitCode/cann/runtime/output/third_party/gtest_shared/lib64/libgtest.so.1.14.0
+#22 0x0000ffff9ceb9fb8 in testing::UnitTest::Run() () from /mnt/workspace/gitCode/cann/runtime/output/third_party/gtest_shared/lib64/libgtest.so.1.14.0
+#23 0x0000aaaacdbf5670 in RUN_ALL_TESTS () at /mnt/workspace/gitCode/cann/runtime/output/third_party/gtest_shared/include/gtest/gtest.h:2317
+#24 0x0000aaaacdbf4f80 in main (argc=1, argv=0xffffe9779e58) at /mnt/workspace/gitCode/cann/runtime/tests/ut/runtime/runtime/test/main.cc:48
+[Inferior 1 (process 465207) detached]
