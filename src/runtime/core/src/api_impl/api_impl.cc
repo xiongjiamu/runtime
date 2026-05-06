@@ -3764,11 +3764,7 @@ rtError_t ApiImpl::ContextDestroy(Context * const inCtx)
         return error;
     }
     inCtx->SetTearDownExecuteResult(TEARDOWN_SUCCESS);
-    if (ContextManage::EraseContextFromSet(inCtx) == RT_ERROR_CONTEXT_NULL) {
-    }
-    if (inCtx->ContextOutUse() == 0U) {
-        delete inCtx;
-    }
+    (void)ContextManage::EraseContextAndDeleteIfNeeded(inCtx);
     return RT_ERROR_NONE;
 }
 

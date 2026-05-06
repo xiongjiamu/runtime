@@ -21,28 +21,32 @@ rtError_t Runtime::PrimaryXpuContextRelease(const uint32_t devId)
 {
     UNUSED(devId);
     const std::unique_lock<std::mutex> xpuSetDevLock(XpuSetDevMutex());
-    Context *ctx = GetXpuCtxt();
-    COND_RETURN_WARN((ctx == nullptr), RT_ERROR_NONE, "context is null");
+    Context *ctx = nullptr;
+    COND_RETURN_WARN(!AcquirePrimaryXpuContextForRelease(ctx), RT_ERROR_NONE, "context is invalid");
+    FinalizePrimaryXpuContextRelease(ctx);
+    return RT_ERROR_NONE;
+}
+
+bool Runtime::AcquirePrimaryXpuContextForRelease(Context *&ctx)
+{
+    ctx = GetXpuCtxt();
+    COND_RETURN_WARN((ctx == nullptr), false, "context is null");
     if (unlikely(!ContextManage::CheckContextIsValid(ctx, true))) {
         RT_LOG(RT_LOG_ERROR, "context is deleted.");
-        return RT_ERROR_NONE;
+        return false;
     }
+    return true;
+}
+
+void Runtime::FinalizePrimaryXpuContextRelease(Context *ctx)
+{
     ctx->SetContextForceReset(true);
-    {
-        const ContextProtect cp(ctx);
-        (void)ctx->TearDown();
-    }
-    if (ContextManage::EraseContextFromSet(ctx) != RT_ERROR_CONTEXT_NULL) {
-        if (ctx->ContextOutUse() == 0ULL) {
-            delete ctx;
-            ctx = nullptr;
-        }
-    }
+    TearDownPrimaryContext(ctx);
+    (void)ContextManage::EraseContextAndDeleteIfNeeded(ctx);
     xpuDevice_ = nullptr;
     xpuCtxt_ = nullptr;
     InnerThreadLocalContainer::SetCurRef(nullptr);
     InnerThreadLocalContainer::SetCurCtx(nullptr);
-    return RT_ERROR_NONE;
 }
 
 void Runtime::XpuDeviceRelease(Device *dev) const
