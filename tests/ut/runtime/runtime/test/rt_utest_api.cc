@@ -13,6 +13,9 @@
 #include "rt_utest_config_define.hpp"
 #include "rt_unwrap.h"
 #include "data/elf.h"
+#include "npu_driver.hpp"
+#include "common_memset_d32.h"
+#include "rt_simd_utils.h"
 
 class ApiTest7 : public testing::Test
 {
@@ -860,6 +863,56 @@ TEST_F(ApiTest, memsetAsync_coverage)
         .will(returnValue(RT_ERROR_NONE));
     rtError_t error = api.MemsetAsync(devPtr, 60, 0, 60, NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+// 同步接口参数错误
+TEST_F(ApiTest, rtMemsetD32_invalid_nullptr)
+{
+    rtError_t ret = rtMemsetD32(nullptr, 1024, 0x12345678, 256);
+    EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
+}
+
+TEST_F(ApiTest, rtMemsetD32_invalid_zero_count)
+{
+    void* dummy = reinterpret_cast<void*>(0x1);
+    rtError_t ret = rtMemsetD32(dummy, 1024, 0x12345678, 0);
+    EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
+}
+
+TEST_F(ApiTest, rtMemsetD32_invalid_insufficient_memSize)
+{
+    void* dummy = reinterpret_cast<void*>(0x1);
+    const size_t count = 100;      // 需 400 字节
+    const size_t memSize = 300;    // 不足
+    rtError_t ret = rtMemsetD32(dummy, memSize, 0x12345678, count);
+    EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
+}
+
+// ==================== 异步接口参数错误测试 ====================
+
+TEST_F(ApiTest, rtMemsetD32Async_invalid_nullptr)
+{
+    rtStream_t stream = nullptr;
+    rtError_t ret = rtMemsetD32Async(nullptr, 1024, 0x12345678, 256, stream);
+    EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
+}
+
+TEST_F(ApiTest, rtMemsetD32Async_invalid_zero_count)
+{
+    void* dummy = reinterpret_cast<void*>(0x1);
+    rtStream_t stream = nullptr;
+    rtError_t ret = rtMemsetD32Async(dummy, 1024, 0x12345678, 0, stream);
+    EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
+}
+
+TEST_F(ApiTest, rtMemsetD32Async_invalid_insufficient_memSize)
+{
+    void* dummy = reinterpret_cast<void*>(0x1);
+    const size_t count = 100;      // 需要 400 字节
+    const size_t memSize = 300;    // 不足
+    rtStream_t stream = nullptr;
+    rtError_t ret = rtMemsetD32Async(dummy, memSize, 0x12345678, count, stream);
+    EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
 }
 
 drvError_t drvDeviceGetChannelTypeByAddrStubD2d(void *src, void* dest, uint8_t *Channel_type, uint32_t *HCCS_id)
