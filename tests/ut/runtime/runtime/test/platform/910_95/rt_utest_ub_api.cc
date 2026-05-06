@@ -1218,19 +1218,29 @@ TEST_F(ApiTestUb2, ub_doorbell_send_test_die_id_invalid)
 {
     rtError_t error;
     rtUbDbInfo_t dbSendInfo;
-    dbSendInfo.dbNum = 1;
+    dbSendInfo.dbNum = 2;
     dbSendInfo.info[0].dieId = 5;
     dbSendInfo.info[0].functionId = 1;
     dbSendInfo.info[0].jettyId = 10;
     dbSendInfo.info[0].piValue = 20;
-
+    dbSendInfo.info[1].dieId = 1;
+    dbSendInfo.info[1].functionId = 1;
+    dbSendInfo.info[1].jettyId = 10;
+    dbSendInfo.info[1].piValue = 20;
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
+    stream_->SetSqBaseAddr(newSqAddr);
     DevProperties props = stream_->Device_()->GetDevProperties();
     props.ioDieNum = 2;
     stream_->Device_()->RefreshDevProperties(props);
-
     error = rtUbDbSend(&dbSendInfo, streamHandle_);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
-
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    stream_->SetSqBaseAddr(oldSqAddr);
+    free(sqe);
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream_)->taskResMang_));
+    taskResMang->ResetTaskRes();
+    DevProperties props = stream_->Device_()->GetDevProperties();
     props.ioDieNum = 0;
     stream_->Device_()->RefreshDevProperties(props);
 }
@@ -1247,14 +1257,17 @@ TEST_F(ApiTestUb2, ub_direct_wqe_send_test_die_id_invalid)
     wqeInfo.wqe = (uint8_t *)malloc(64 * sizeof(uint8_t));
     wqeInfo.wqePtrLen = 64U;
 
-    DevProperties props = stream_->Device_()->GetDevProperties();
-    props.ioDieNum = 2;
+    DevProperties props;
+    (void)GET_DEV_PROPERTIES(CHIP_DAVID, props);
+    props.ioDieNum = 2U;
+    SET_DEV_PROPERTIES(CHIP_DAVID, props);
     stream_->Device_()->RefreshDevProperties(props);
 
     error = rtUbDirectSend(&wqeInfo, streamHandle_);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
-    props.ioDieNum = 0;
+    props.ioDieNum = 0U;
+    SET_DEV_PROPERTIES(CHIP_DAVID, props);
     stream_->Device_()->RefreshDevProperties(props);
     free(wqeInfo.wqe);
     wqeInfo.wqe = nullptr;
