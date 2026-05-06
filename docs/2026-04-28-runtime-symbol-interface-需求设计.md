@@ -50,18 +50,18 @@ timeline
     title CUDA 程序启动与符号注册时序
     
     section 编译阶段
-        nvcc 编译 : 生成 fatbin 二进制<br/>包含 GPU 代码和符号信息
-        : 自动生成 Host 注册代码<br/>插入到可执行文件
+        nvcc 编译 : 生成 fatbin 二进制<br>包含 GPU 代码和符号信息
+        : 自动生成 Host 注册代码<br>插入到可执行文件
     
     section 程序启动
-        程序加载 : 静态初始化器执行<br/>在 main() 之前
-        : __cudaRegisterFatBinary 调用<br/>注册 fatbin，获取 handle
-        : __cudaRegisterVar 调用<br/>注册每个符号变量
-        : 符号表建立完成<br/>hostVar → deviceAddr 映射
+        程序加载 : 静态初始化器执行<br>在 main() 之前
+        : __cudaRegisterFatBinary 调用<br>注册 fatbin，获取 handle
+        : __cudaRegisterVar 调用<br>注册每个符号变量
+        : 符号表建立完成<br>hostVar -> deviceAddr 映射
     
     section main() 执行
-        用户代码 : 可以调用符号相关 API<br/>cudaMemcpyToSymbol 等
-        : 符号查询从符号表获取地址<br/>执行实际操作
+        用户代码 : 可以调用符号相关 API<br>cudaMemcpyToSymbol 等
+        : 符号查询从符号表获取地址<br>执行实际操作
 ```
 
 #### 符号表建立与查询
@@ -264,24 +264,24 @@ private:
 
 ```mermaid
 flowchart TD
-    subgraph CUDA 注册流程
-        A1[编译器 nvcc] --> B1[生成 fatbin + Host 注册代码]
-        B1 --> C1[程序启动: __cudaRegisterFatBinary]
-        C1 --> D1[__cudaRegisterVar<br/>hostVar → deviceOffset]
-        D1 --> E1[CUDA 符号表]
+    subgraph CUDA_Register["CUDA 注册流程"]
+        A1["编译器 nvcc"] --> B1["生成 fatbin + Host 注册代码"]
+        B1 --> C1["程序启动: __cudaRegisterFatBinary"]
+        C1 --> D1["__cudaRegisterVar<br>hostVar - deviceOffset"]
+        D1 --> E1["CUDA 符号表"]
     end
-    
-    subgraph CANN 注册流程
-        A2[编译器] --> B2[生成 binary + 注册代码]
-        B2 --> C2[用户调用: aclrtBinaryLoad]
-        C2 --> D2[返回 binHandle (Program)]
-        D2 --> E2[编译器调用: rtRegisterVariable<br/>hostVar → deviceVarName]
-        E2 --> F2[SymbolTable::Register]
-        F2 --> G2[Program::SymbolOffset 获取偏移量]
-        G2 --> H2[CANN 符号表]
+
+    subgraph CANN_Register["CANN 注册流程"]
+        A2["编译器"] --> B2["生成 binary + 注册代码"]
+        B2 --> C2["用户调用: aclrtBinaryLoad"]
+        C2 --> D2["返回 binHandle (Program)"]
+        D2 --> E2["编译器调用: rtRegisterVariable<br>hostVar - deviceVarName"]
+        E2 --> F2["SymbolTable::Register"]
+        F2 --> G2["Program::SymbolOffset 获取偏移量"]
+        G2 --> H2["CANN 符号表"]
     end
-    
-    E1 -.->|对应| H2
+
+    E1 -.->|"对应"| H2
 ```
 
 **关键差异**：
@@ -331,7 +331,7 @@ sequenceDiagram
     
     User->>ACL: aclrtMemcpyToSymbol(symbol, src, count, offset, kind)
     ACL->>ACLImpl: aclrtMemcpyToSymbolImpl()
-    Note over ACLImpl: 参数校验<br/>profiling 注册
+    Note over ACLImpl: 参数校验<br>profiling 注册
     
     ACLImpl->>RT: rtSymbolLookup(symbol, &devPtr, &symbolSize)
     RT->>RT: 获取当前 context + deviceId
@@ -341,7 +341,7 @@ sequenceDiagram
     Table->>Program: GetBinAlignBaseAddr(deviceId)
     Program-->>Table: 返回 baseAddrAlign_[deviceId]
     
-    Note over Table: 地址计算<br/>devPtr = baseAddr + offset
+    Note over Table: 地址计算<br>devPtr = baseAddr + offset
     Table-->>RT: 返回 devPtr + size
     RT->>RT: GetRtExtErrCodeAndSetGlobalErr 错误码转换
     RT-->>ACLImpl: 返回结果
@@ -496,13 +496,13 @@ CUDA Runtime 提供三类注册接口，Ascend Runtime 已有大部分对应实�
 
 ```mermaid
 flowchart TD
-    subgraph CUDA注册流程
-        A[编译器生成fatbin] --> B[__cudaRegisterFatBinary]
-        B --> C[返回fatbinHandle]
-        C --> D[__cudaRegisterVar<br/>注册变量符号]
-        C --> E[__cudaRegisterFunction<br/>注册kernel函数]
-        D --> F[符号表]
-        E --> G[Kernel表]
+    subgraph CUDA_Reg["CUDA注册流程"]
+        A["编译器生成fatbin"] --> B["__cudaRegisterFatBinary"]
+        B --> C["返回fatbinHandle"]
+        C --> D["__cudaRegisterVar<br>注册变量符号"]
+        C --> E["__cudaRegisterFunction<br>注册kernel函数"]
+        D --> F["符号表"]
+        E --> G["Kernel表"]
     end
 ```
 
@@ -520,11 +520,11 @@ Ascend 采用隐式注册模式，不同于 CUDA 的显式注册：
 
 ```mermaid
 flowchart TD
-    subgraph Ascend Kernel获取流程
-        A[aclrtBinaryLoad] --> B[返回binHandle]
-        B --> C[aclrtBinaryGetFunction<br/>获取kernel handle]
-        C --> D[aclrtLaunchKernel<br/>执行kernel]
-        Note1[Note: Kernel自动注册到KernelTable]
+    subgraph Ascend_Kernel["Ascend Kernel获取流程"]
+        A["aclrtBinaryLoad"] --> B["返回binHandle"]
+        B --> C["aclrtBinaryGetFunction<br>获取kernel handle"]
+        C --> D["aclrtLaunchKernel<br>执行kernel"]
+        Note1["Note: Kernel自动注册到KernelTable"]
     end
 ```
 
@@ -617,7 +617,7 @@ sequenceDiagram
 
     UserApp->>ACL: aclrtGetSymbolAddress(symbol, &devPtr)
     ACL->>ACLImpl: aclrtGetSymbolAddressImpl()
-    Note over ACLImpl: 参数校验<br/>profiling注册
+    Note over ACLImpl: 参数校验<br>profiling注册
     ACLImpl->>SymbolTable: Lookup(hostVar)
     SymbolTable-->>ACLImpl: 返回 SymbolEntry
     ACLImpl->>Program: GetBinAlignBaseAddr(deviceId)
@@ -640,12 +640,12 @@ sequenceDiagram
 
     UserApp->>ACL: aclrtMemcpyFromSymbol(dst, dstMax, symbol, count, offset, kind)
     ACL->>ACLImpl: aclrtMemcpyFromSymbolImpl()
-    Note over ACLImpl: 参数校验<br/>profiling注册
+    Note over ACLImpl: 参数校验<br>profiling注册
     ACLImpl->>SymbolTable: Lookup(symbol)
     SymbolTable-->>ACLImpl: 返回 SymbolEntry
     ACLImpl->>Program: GetBinAlignBaseAddr(deviceId)
     Program-->>ACLImpl: 返回 baseAddr
-    Note over ACLImpl: 校验 offset+count <= symbolSize<br/>计算 devAddr = baseAddr + offset
+    Note over ACLImpl: 校验 offset+count <= symbolSize<br>计算 devAddr = baseAddr + offset
     ACLImpl->>Memory: rtMemcpy(dst, dstMax, devAddr, count, kind)
     Memory-->>ACLImpl: 返回拷贝结果
     ACLImpl-->>ACL: 返回结果
