@@ -472,42 +472,51 @@ public:
 | **ApiMbuf** | ~14 | api_mbuf.hpp | 已存在，保持不变 |
 | **ApiSoma** | ~8 | api_soma.hpp | 已存在，保持不变 |
 
-### 3.2 装饰器机制设计
+### 3.2 装饰器机制设计（优化方案）
 
-#### 装饰器需求分析
+#### 装饰器需求分析（去除性能装饰器）
+
+**关键决策：去除性能装饰器，在 ApiImpl 内部集成性能采集逻辑**
+
+**理由**：
+1. 性能装饰器逻辑简单（仅 CallApiBegin/End 埋点）
+2. 性能采集通过开关判断即可，无需装饰器切换
+3. 减少 26 个装饰器类，大幅降低复杂度
 
 **哪些子类需要装饰器？**
 
-| 子类 | 是否需要装饰器 | 理由 |
-|------|---------------|------|
-| ApiKernel | ✓ 需要 | 算子执行性能采集、错误处理重要 |
-| ApiModel | ✓ 需要 | 模型执行性能采集、错误处理重要 |
-| ApiMemory | ✓ 需要 | 内存操作性能采集、错误处理重要 |
-| ApiStream | ✓ 需要 | 流同步性能采集、错误处理重要 |
-| ApiEvent | ✓ 需要 | 事件同步性能采集、错误处理重要 |
-| ApiDevice | ✓ 需要 | 设备操作错误处理重要 |
-| ApiContext | ✓ 需要 | 上下文切换错误处理重要 |
-| ApiIpc | ✓ 需要 | IPC 错误处理重要 |
-| ApiNotify | ✓ 需要 | 通知等待性能采集重要 |
-| ApiControlFlow | ✓ 需要 | 控制流错误处理重要 |
-| ApiCallback | ✓ 需要 | 回调处理错误处理重要 |
-| ApiMemoryQueue | ✓ 需要 | 队列操作错误处理重要 |
-| ApiMemoryAdvanced | ✓ 需要 | 批量操作错误处理重要 |
-| ApiTask | ✓ 需要 | 任务调度错误处理重要 |
-| ApiDfx | ✗ 不需要 | 维测功能，直接调用实现 |
-| ApiMbuf | ✗ 不需要 | 已存在且无装饰器，保持不变 |
-| ApiSoma | ✗ 不需要 | 已存在且无装饰器，保持不变 |
+| 子类 | 是否需要错误装饰器 | 性能采集实现方式 | 理由 |
+|------|------------------|----------------|------|
+| ApiKernel | ✓ 需要 | ApiImpl 内部埋点 | 算子执行性能关键、错误处理重要 |
+| ApiModel | ✓ 需要 | ApiImpl 内部埋点 | 模型执行性能关键、错误处理重要 |
+| ApiMemory | ✓ 需要 | ApiImpl 内部埋点 | 内存操作性能关键、错误处理重要 |
+| ApiStream | ✓ 需要 | ApiImpl 内部埋点 | 流同步性能关键、错误处理重要 |
+| ApiEvent | ✓ 需要 | ApiImpl 内部埋点 | 事件同步性能关键、错误处理重要 |
+| ApiDevice | ✓ 需要 | ApiImpl 内部埋点 | 设备操作错误处理重要 |
+| ApiContext | ✓ 需要 | ApiImpl 内部埋点 | 上下文切换错误处理重要 |
+| ApiIpc | ✓ 需要 | ApiImpl 内部埋点 | IPC 错误处理重要 |
+| ApiNotify | ✓ 需要 | ApiImpl 内部埋点 | 通知等待性能关键 |
+| ApiControlFlow | ✓ 需要 | ApiImpl 内部埋点 | 控制流错误处理重要 |
+| ApiCallback | ✓ 需要 | ApiImpl 内部埋点 | 回调处理错误处理重要 |
+| ApiMemoryQueue | ✓ 需要 | ApiImpl 内部埋点 | 队列操作错误处理重要 |
+| ApiMemoryAdvanced | ✓ 需要 | ApiImpl 内部埋点 | 批量操作错误处理重要 |
+| ApiTask | ✓ 需要 | ApiImpl 内部埋点 | 任务调度错误处理重要 |
+| ApiDfx | ✗ 不需要 | 无需性能采集 | 维测功能，直接调用实现 |
+| ApiMbuf | ✗ 不需要 | 无需性能采集 | 已存在且无装饰器，保持不变 |
+| ApiSoma | ✗ 不需要 | 无需性能采集 | 已存在且无装饰器，保持不变 |
 
-**结论**：13 个子类需要装饰器，3 个不需要。
+**结论**：13 个子类需要错误装饰器，3 个不需要。性能采集统一在 ApiImpl 内部实现。
 
-#### 装饰器类数量估算
+#### 装饰器类数量估算（优化后）
 
 - **错误装饰器**：13 个（ApiErrorDecoratorXxx）
-- **性能装饰器**：13 个（ApiProfileDecoratorXxx）
-- **日志装饰器**：13 个（ApiProfileLogDecoratorXxx）
-- **总计**：39 个装饰器类
+- **性能装饰器**：✗ 0 个（去除，在 ApiImpl 内部集成）
+- **日志装饰器**：✗ 0 个（去除，在 ApiImpl 内部集成）
+- **总计**：13 个装饰器类（减少 26 个）
 
-#### 装饰器实现模式
+**优化效果**：装饰器数量从 39 个减少到 13 个（减少 67%）
+
+#### 装饰器实现模式（优化：仅错误装饰器）
 
 **统一装饰器基类模板**：
 
@@ -576,22 +585,67 @@ public:
 };
 ```
 
+**性能采集集成到 ApiImpl**：
+
+```cpp
+// api_impl_memory.cc (改造：集成性能采集)
+rtError_t ApiImplMemory::DevMalloc(void **devPtr, uint64_t size, rtMemType_t type, uint16_t moduleId) {
+    // 性能采集埋点（如果开启）
+    Profiler *profiler = Runtime::Instance()->Profiler_();
+    if (unlikely(profiler != nullptr && profiler->GetApiProfEnable())) {
+        profiler->CallApiBegin(RT_PROF_API_DEV_MALLOC, size);
+    }
+    
+    // 真实实现逻辑
+    rtError_t error = InternalDevMalloc(devPtr, size, type, moduleId);
+    
+    // 性能采集埋点（如果开启）
+    if (unlikely(profiler != nullptr && profiler->GetApiProfEnable())) {
+        profiler->CallApiEnd(error);
+    }
+    
+    return error;
+}
+
+// api_impl_kernel.cc (改造：集成性能采集)
+rtError_t ApiImplKernel::KernelLaunch(const void *stubFunc, uint32_t coreDim, 
+    const rtArgsEx_t *argsInfo, Stream *stm, uint32_t flag, 
+    const rtTaskCfgInfo_t *cfgInfo, bool isLaunchVec) {
+    // 性能采集埋点
+    Profiler *profiler = Runtime::Instance()->Profiler_();
+    if (unlikely(profiler != nullptr && profiler->GetApiProfEnable())) {
+        profiler->CallApiBegin(RT_PROF_API_KERNEL_LAUNCH);
+    }
+    
+    // 真实实现逻辑
+    rtError_t error = InternalKernelLaunch(...);
+    
+    // 性能采集埋点
+    if (unlikely(profiler != nullptr && profiler->GetApiProfEnable())) {
+        profiler->CallApiEnd(error, stm->Device_()->Id_());
+    }
+    
+    return error;
+}
+```
+
 **装饰器管理策略优化**：
 
 为了减少装饰器类数量，可采用以下优化：
 
 1. **模板特化**：使用模板生成装饰器，减少手写代码
 2. **通用装饰器**：部分子类使用通用装饰器（ApiErrorDecoratorTemplate<ApiType>）
-3. **按需特化**：只在需要特殊逻辑时特化装饰器
+3. **按需特化**：只在需要特殊错误处理逻辑时特化装饰器
 
 **优化后的装饰器数量**：
-- **模板基类**：3 个（Error/Profile/ProfileLog）
-- **特化装饰器**：约 10-15 个（仅对关键子类特化）
-- **总计**：约 15-18 个文件
+- **模板基类**：1 个（Error）
+- **特化装饰器**：约 5-8 个（仅对关键子类特化，如 ApiMemory、ApiKernel）
+- **通用装饰器**：约 5-8 个（直接使用模板，如 ApiControlFlow、ApiCallback）
+- **总计**：约 10-15 个文件（减少 24-29 个文件）
 
-### 3.3 Runtime 类改造
+### 3.3 Runtime 类改造（简化版）
 
-#### 成员变量变化
+#### 成员变量变化（优化后）
 
 ```cpp
 class Runtime {
@@ -615,27 +669,38 @@ private:
     ApiMbuf *apiMbuf_;               // 已存在，无装饰器
     ApiSoma *apiSoma_;               // 已存在，无装饰器
     
-    // ===== 真实实现 =====
+    // ===== 真实实现（内部集成性能采集） =====
     ApiMemory *apiImplMem_;
     ApiStream *apiImplStream_;
+    ApiKernel *apiImplKernel_;
     ...
     
-    // ===== 装饰器实例 =====
+    // ===== 错误装饰器实例（仅错误装饰器） =====
     ApiErrorDecoratorMemory *apiErrorMem_;
     ApiErrorDecoratorStream *apiErrorStream_;
-    ...
+    ApiErrorDecoratorKernel *apiErrorKernel_;
+    ApiErrorDecoratorModel *apiErrorModel_;
+    ApiErrorDecoratorEvent *apiErrorEvent_;
+    ApiErrorDecoratorDevice *apiErrorDevice_;
+    ApiErrorDecoratorContext *apiErrorCtx_;
+    ApiErrorDecoratorIpc *apiErrorIpc_;
+    ApiErrorDecoratorNotify *apiErrorNotify_;
+    ApiErrorDecoratorControlFlow *apiErrorControlFlow_;
+    ApiErrorDecoratorCallback *apiErrorCallback_;
+    ApiErrorDecoratorMemoryQueue *apiErrorMemQueue_;
+    ApiErrorDecoratorMemoryAdvanced *apiErrorMemAdvanced_;
+    ApiErrorDecoratorTask *apiErrorTask_;
     
-    // ===== 性能装饰器实例 =====
-    ApiProfileDecoratorMemory *apiProfileMem_;
-    ApiProfileDecoratorStream *apiProfileStream_;
-    ...
+    // ✗ 不需要性能装饰器实例
+    // ✗ 不需要日志装饰器实例
     
-    // ===== 日志装饰器实例 =====
-    ApiProfileLogDecoratorMemory *apiProfileLogMem_;
-    ApiProfileLogDecoratorStream *apiProfileLogStream_;
-    ...
+    Profiler *profiler_;  // 性能采集管理器（统一开关）
 };
 ```
+
+**优化效果**：
+- 去除 26 个性能/日志装饰器成员变量
+- Runtime 类成员变量减少约 50%
 
 #### Instance() 方法实现
 
@@ -655,88 +720,75 @@ public:
 
 // Runtime 类提供访问方法
 ApiMemory *Runtime::ApiMemory_() const {
-    return apiMem_;  // 返回装饰后的接口
+    return apiMem_;  // 返回错误装饰后的接口
 }
 ```
 
-#### 装饰器切换机制改造
+#### 装饰器切换机制改造（简化版）
 
 ```cpp
-// runtime.cc
+// runtime.cc (改造：简化切换机制)
 rtError_t Runtime::RuntimeApiProfilerStart(...) {
-    // ===== 统一切换所有子类装饰器 =====
-    
-    // 获取性能装饰器实例（从 Profiler 获取）
-    const ApiProfileDecoratorMemory *profileMem = 
-        profiler_->GetApiProfileDecoratorMemory();
-    const ApiProfileDecoratorStream *profileStream = 
-        profiler_->GetApiProfileDecoratorStream();
-    ...
-    
-    // 切换所有子类的装饰器链
-    apiErrorMem_->SetImpl(const_cast<ApiMemory *>(profileMem));
-    apiErrorStream_->SetImpl(const_cast<ApiStream *>(profileStream));
-    apiErrorKernel_->SetImpl(const_cast<ApiKernel *>(profileKernel));
-    apiErrorModel_->SetImpl(const_cast<ApiModel *>(profileModel));
-    apiErrorEvent_->SetImpl(const_cast<ApiEvent *>(profileEvent));
-    apiErrorDevice_->SetImpl(const_cast<ApiDevice *>(profileDevice));
-    apiErrorCtx_->SetImpl(const_cast<ApiContext *>(profileCtx));
-    apiErrorIpc_->SetImpl(const_cast<ApiIpc *>(profileIpc));
-    apiErrorNotify_->SetImpl(const_cast<ApiNotify *>(profileNotify));
-    apiErrorControlFlow_->SetImpl(const_cast<ApiControlFlow *>(profileControlFlow));
-    apiErrorCallback_->SetImpl(const_cast<ApiCallback *>(profileCallback));
-    apiErrorMemQueue_->SetImpl(const_cast<ApiMemoryQueue *>(profileMemQueue));
-    apiErrorMemAdvanced_->SetImpl(const_cast<ApiMemoryAdvanced *>(profileMemAdvanced));
-    apiErrorTask_->SetImpl(const_cast<ApiTask *>(profileTask));
-    // apiDfx、apiMbuf、apiSoma 无装饰器，不切换
-    
-    // 设置性能采集标志
+    // ===== 性能采集开启：只需设置开关 =====
     profiler_->SetApiProfEnable(true);
+    
+    // ✗ 不需要切换装饰器链！
+    // ApiImpl 内部会根据开关判断是否采集性能
+    
+    // 开启底层性能采集
+    profiler_->RuntimeProfilerStart();
     ...
 }
 
 rtError_t Runtime::RuntimeApiProfilerStop(...) {
-    // ===== 统一恢复所有子类装饰器 =====
-    
-    // 恢复到原始实现
-    apiErrorMem_->SetImpl(apiImplMem_);
-    apiErrorStream_->SetImpl(apiImplStream_);
-    apiErrorKernel_->SetImpl(apiImplKernel_);
-    ...
-    // 所有 13 个需要装饰器的子类都恢复
-    
+    // ===== 性能采集关闭：只需关闭开关 =====
     profiler_->SetApiProfEnable(false);
+    
+    // ✗ 不需要恢复装饰器链！
+    
+    // 关闭底层性能采集
+    profiler_->RuntimeProfilerStop();
+    ...
 }
 ```
 
-#### Profiler 类改造
+**优化效果**：
+- 装饰器切换逻辑大幅简化（从切换 13 个子类到仅设置开关）
+- 不需要 Profiler 类管理子类性能装饰器实例
+- 性能采集开启/关闭开销降低（无需切换装饰器链）
+
+#### Profiler 类改造（简化版）
 
 ```cpp
-// profiler.hpp
+// profiler.hpp (改造：去除子类装饰器管理)
 class Profiler {
 private:
-    // 性能装饰器实例
-    ApiProfileDecoratorMemory *apiProfileMem_;
-    ApiProfileDecoratorStream *apiProfileStream_;
-    ...
+    // ✗ 不需要子类性能装饰器实例
     
-    // 日志装饰器实例
-    ApiProfileLogDecoratorMemory *apiProfileLogMem_;
-    ApiProfileLogDecoratorStream *apiProfileLogStream_;
-    ...
+    bool apiProfEnable_;  // API 性能采集开关
+    bool profLogEnable_;  // 性能日志开关
     
 public:
-    // 提供访问方法
-    const ApiProfileDecoratorMemory *GetApiProfileDecoratorMemory() const {
-        return apiProfileMem_;
-    }
-    ...
+    // 提供开关访问方法
+    bool GetApiProfEnable() const { return apiProfEnable_; }
+    void SetApiProfEnable(bool enable) { apiProfEnable_ = enable; }
+    
+    bool GetProfLogEnable() const { return profLogEnable_; }
+    void SetProfLogEnable(bool enable) { profLogEnable_ = enable; }
+    
+    // 性能采集接口（供 ApiImpl 调用）
+    void CallApiBegin(uint16_t profileType, uint64_t dataSize = 0, uint16_t cpyDirection = 0);
+    void CallApiEnd(rtError_t retCode, uint32_t devId = UINT16_MAX);
 };
 ```
 
-### 3.4 文件组织结构
+**优化效果**：
+- Profiler 类不再管理 26 个子类装饰器实例
+- Profiler 类职责更清晰（仅管理性能采集开关和底层采集）
 
-#### 新增文件列表
+### 3.4 文件组织结构（优化版）
+
+#### 新增文件列表（去除性能装饰器）
 
 ```
 src/runtime/api/
@@ -786,45 +838,43 @@ src/runtime/api/
 │
 ├── api_decorator_base.hpp      (新增模板基类，约 40 行)
 ├── api_error_decorator_template.hpp (新增模板，约 80 行)
-├── api_profile_decorator_template.hpp (新增模板，约 80 行)
-├── api_profile_log_decorator_template.hpp (新增模板，约 80 行)
 
 src/runtime/core/src/api_impl/
 ├── api_impl.hpp                (重构，拆分为子类实现)
 ├── api_impl.cc                 (重构)
 │
 ├── api_impl_kernel.hpp         (新增，约 150-200 行)
-├── api_impl_kernel.cc          (新增)
+├── api_impl_kernel.cc          (新增，内部集成性能采集)
 ├── api_impl_model.hpp          (新增，约 100-150 行)
-├── api_impl_model.cc           (新增)
+├── api_impl_model.cc           (新增，内部集成性能采集)
 ├── api_impl_task.hpp           (新增，约 80-120 行)
-├── api_impl_task.cc            (新增)
+├── api_impl_task.cc            (新增，内部集成性能采集)
 │
 ├── api_impl_stream.hpp         (新增，约 80-120 行)
-├── api_impl_stream.cc          (新增)
+├── api_impl_stream.cc          (新增，内部集成性能采集)
 ├── api_impl_event.hpp          (新增，约 60-100 行)
-├── api_impl_event.cc           (新增)
+├── api_impl_event.cc           (新增，内部集成性能采集)
 ├── api_impl_device.hpp         (新增，约 180-250 行)
-├── api_impl_device.cc          (新增)
+├── api_impl_device.cc          (新增，内部集成性能采集)
 ├── api_impl_context.hpp        (新增，约 50-80 行)
-├── api_impl_context.cc         (新增)
+├── api_impl_context.cc         (新增，内部集成性能采集)
 │
 ├── api_impl_memory.hpp         (新增，约 250-350 行)
-├── api_impl_memory.cc          (新增)
+├── api_impl_memory.cc          (新增，内部集成性能采集)
 ├── api_impl_memory_advanced.hpp (新增，约 60-100 行)
-├── api_impl_memory_advanced.cc (新增)
+├── api_impl_memory_advanced.cc (新增，内部集成性能采集)
 ├── api_impl_memory_queue.hpp   (新增，约 100-150 行)
-├── api_impl_memory_queue.cc    (新增)
+├── api_impl_memory_queue.cc    (新增，内部集成性能采集)
 │
 ├── api_impl_ipc.hpp            (新增，约 60-100 行)
-├── api_impl_ipc.cc             (新增)
+├── api_impl_ipc.cc             (新增，内部集成性能采集)
 ├── api_impl_notify.hpp         (新增，约 80-120 行)
-├── api_impl_notify.cc          (新增)
+├── api_impl_notify.cc          (新增，内部集成性能采集)
 │
 ├── api_impl_control_flow.hpp   (新增，约 80-120 行)
-├── api_impl_control_flow.cc    (新增)
+├── api_impl_control_flow.cc    (新增，内部集成性能采集)
 ├── api_impl_callback.hpp       (新增，约 60-100 行)
-├── api_impl_callback.cc        (新增)
+├── api_impl_callback.cc        (新增，内部集成性能采集)
 │
 ├── api_impl_dfx.hpp            (新增，约 80-120 行)
 ├── api_impl_dfx.cc             (新增)
@@ -834,78 +884,104 @@ src/runtime/core/src/api_impl/
 │
 ├── api_decorator.hpp           (废弃)
 ├── api_error.hpp               (重构为模板)
-├── api_profile_decorator.hpp   (重构为模板)
-├── api_profile_log_decorator.hpp (重构为模板)
 │
 ├── api_error_decorator_memory.hpp  (新增特化装饰器，约 120-200 行)
 ├── api_error_decorator_kernel.hpp  (新增特化装饰器，约 150-250 行)
 ├── api_error_decorator_stream.hpp  (新增特化装饰器，约 80-150 行)
 ├── api_error_decorator_model.hpp   (新增特化装饰器，约 100-180 行)
-├── ... (其他特化装饰器)
+├── api_error_decorator_device.hpp  (新增特化装饰器，约 120-200 行)
+├── ... (其他特化错误装饰器，约 8-10 个)
 
 src/runtime/core/src/profiler/
-├── profiler.hpp                (改造，添加子类性能装饰器管理)
+├── profiler.hpp                (改造，去除子类装饰器管理)
 ├── profiler.cc                 (改造)
 │
-├── api_profile_decorator_memory.hpp (新增特化，约 100-180 行)
-├── api_profile_decorator_memory.cc (新增)
-├── api_profile_decorator_kernel.hpp (新增特化，约 120-200 行)
-├── api_profile_decorator_kernel.cc (新增)
-├── ... (其他特化性能装饰器)
-│
-├── api_profile_log_decorator_memory.hpp (新增特化，约 80-150 行)
-├── api_profile_log_decorator_memory.cc (新增)
-├── ... (其他特化日志装饰器)
+├── ✗ 删除所有性能装饰器文件
+├── ✗ 删除所有日志装饰器文件
 ```
 
-#### 文件总数量估算
+#### 文件总数量估算（优化后）
 
-| 类型 | 文件数 | 平均行数 | 总行数估算 |
-|------|-------|---------|----------|
-| 子 API 接口类 | 15 × 2 = 30 | 60-200 | ~1800-3000 |
-| 子 API 实现类 | 15 × 2 = 30 | 80-350 | ~3000-4500 |
-| 装饰器模板基类 | 4 | 40-80 | ~160-320 |
-| 特化错误装饰器 | 13 × 2 = 26 | 80-250 | ~2000-3200 |
-| 特化性能装饰器 | 13 × 2 = 26 | 80-200 | ~2000-2600 |
-| 特化日志装饰器 | 13 × 2 = 26 | 60-150 | ~1500-1950 |
-| Runtime/Profiler改造 | 4 | - | ~500-800 |
-| **总计** | **~146 文件** | - | **~11000-15300 行** |
+| 类型 | 文件数 | 平均行数 | 总行数估算 | 对比原设计 |
+|------|-------|---------|----------|-----------|
+| 子 API 接口类 | 15 × 2 = 30 | 60-200 | ~1800-3000 | 相同 |
+| 子 API 实现类 | 15 × 2 = 30 | 80-350 | ~3000-4500 | 相同 |
+| 装饰器模板基类 | 2 | 40-80 | ~80-160 | 减少 2 个 |
+| 特化错误装饰器 | 13 × 2 = 26 | 80-250 | ~2000-3200 | 减少 26 个 |
+| ✗ 性能装饰器 | 0 | - | 0 | 减少 26 个（-2600 行） |
+| ✗ 日志装饰器 | 0 | - | 0 | 减少 26 个（-1950 行） |
+| Runtime/Profiler改造 | 4 | - | ~300-500 | 减少 ~200 行 |
+| **总计** | **~92 文件** | - | **~7200-9800 行** | 减少 ~4100-5500 行 |
 
 **对比原 Api 类**：
 - 原 api.hpp：846 行
 - 原 api_impl.hpp：818 行
 - 原 api_error.hpp：~700 行
 - 原 api_decorator.hpp：~700 行
-- 原 profile 装饰器：~500 行
-- **原总计**：~3564 行
+- 原 profile 装饰器：~2253 行
+- **原总计**：~4517 行
 
-**拆分后总行数增加**：约 3-4 倍（11000-15300 vs 3564）
+**拆分后总行数对比**：
+- 原设计（保留性能装饰器）：~11000-15300 行（增加 3-4 倍）
+- 优化设计（去除性能装饰器）：~7200-9800 行（增加 1.6-2.2 倍）
 
-**原因分析**：
-1. 每个子类都需要完整的头文件声明（虚函数声明）
-2. 装饰器模板特化需要重复实现关键方法
-3. 多文件组织增加代码量（include、命名空间等）
+**优化效果**：
+- 文件数量减少：146 → 92（减少 37%）
+- 代码总行数减少：~4100-5500 行（减少 37-36%）
+- 装饰器类数量减少：39 → 13（减少 67%）
 
-**但优势**：
-1. 每个文件大小降低（50-350 行），易于维护
-2. 修改一个域只需编译对应文件，编译性能提升
-3. 职责清晰，耦合降低
+### 3.5 性能保持策略（优化版）
 
-### 3.5 性能保持策略
-
-#### 虚函数调用开销分析
+#### 虚函数调用开销分析（优化后）
 
 **调用路径对比**：
 
-| 方案 | 调用路径 | 层数 | 预估开销 |
-|------|---------|------|---------|
-| 原方案 | Api::Instance()->DevMalloc() | 单例访问 + 1 层虚函数 | ~15-20ns |
-| 方案1 | Api::Instance()->DevMalloc() | 单例访问 + 2 层虚函数（转发） | ~16-22ns (+5%) |
-| 方案2 | ApiMemory::Instance()->DevMalloc() | 单例访问 + 1 层虚函数 | ~15-20ns (一致) |
-| 方案3新 | ApiMemory::Instance()->DevMalloc() | 单例访问 + 1 层虚函数 | ~15-20ns (一致) |
-| 方案3旧 | Api::Instance()->DevMalloc() | 单例访问 + 2 层虚函数（转发） | ~16-22ns (+5%) |
+| 方案 | 调用路径 | 层数 | 预估开销 | 性能采集开关判断 |
+|------|---------|------|---------|---------------|
+| 原方案 | Api::Instance()->DevMalloc() | 单例 + 1 层虚函数 | ~15-20ns | ✗ 无（在装饰器内） |
+| 方案1 | Api::Instance()->DevMalloc() | 单例 + 2 层虚函数（转发） | ~16-22ns (+5%) | ✗ 无（在装饰器内） |
+| 方案2优化 | ApiMemory::Instance()->DevMalloc() | 单例 + 1 层虚函数 | ~15-20ns (一致) | ✓ 有（在 ApiImpl 内） |
+| 方案3新 | ApiMemory::Instance()->DevMalloc() | 单例 + 1 层虚函数 | ~15-20ns (一致) | ✓ 有（在 ApiImpl 内） |
+| 方案3旧 | Api::Instance()->DevMalloc() | 单例 + 2 层虚函数（转发） | ~16-22ns (+5%) | ✓ 有（在 ApiImpl 内） |
 
-**结论**：方案2 和方案3（新方式）性能完全一致，方案1 和方案3（旧方式）性能略降。
+**优化效果**：
+- 方案2优化（去除性能装饰器）性能与原方案一致
+- 性能采集开关判断开销极小（仅 ~1-2ns，且仅在开启时）
+
+#### 性能采集开关判断开销分析
+
+**ApiImpl 内部性能采集逻辑**：
+
+```cpp
+rtError_t ApiImplMemory::DevMalloc(...) {
+    // 性能采集开关判断（极小开销）
+    Profiler *profiler = Runtime::Instance()->Profiler_();  // ~10-15ns（单例访问）
+    if (unlikely(profiler != nullptr && profiler->GetApiProfEnable())) {
+        // 仅在开启时才执行以下代码（~5-10ns）
+        profiler->CallApiBegin(...);
+    }
+    
+    // 真实实现（主要开销）
+    rtError_t error = InternalDevMalloc(...);  // ~100-1000ns
+    
+    // 性能采集开关判断
+    if (unlikely(profiler != nullptr && profiler->GetApiProfEnable())) {
+        profiler->CallApiEnd(...);  // ~5-10ns
+    }
+    
+    return error;
+}
+```
+
+**开销分析**：
+- **性能采集关闭时**：仅增加 2 次开关判断 → ~1-2ns（几乎无开销）
+- **性能采集开启时**：增加 CallApiBegin/End → ~10-20ns（占主要开销的 1-2%）
+
+**对比原方案**：
+- 原方案：性能采集在装饰器内，无论是否开启都有装饰器开销（~5-10ns）
+- 优化方案：性能采集在 ApiImpl 内，关闭时几乎无开销（~1-2ns）
+
+**结论**：优化方案性能采集关闭时开销更低。
 
 #### 单例访问开销分析
 
@@ -931,18 +1007,24 @@ ApiMemory *ApiMemory::Instance() {
 
 **结论**：单例访问开销不变。
 
-#### 内存布局优化
+#### 内存布局优化（去除性能装饰器）
 
-**装饰器内存布局**：
+**装饰器内存布局（优化后）**：
 
 ```
 ApiErrorDecoratorMemory 对象布局：
 ┌─────────────────────────────────┐
 │ vptr (虚函数表指针)               │ 8 bytes
-│ impl_ (指向真实实现)              │ 8 bytes
-│ (可能的其他成员)                  │ -
+│ impl_ (指向 ApiImpl 实例)         │ 8 bytes
 └─────────────────────────────────┘
-总大小：约 16-32 bytes
+总大小：约 16 bytes（减少，无性能装饰器）
+
+ApiImplMemory 对象布局：
+┌─────────────────────────────────┐
+│ vptr (虚函数表指针)               │ 8 bytes
+│ (其他成员)                        │ -
+└─────────────────────────────────┘
+总大小：约 16-32 bytes（增加性能采集逻辑，但逻辑代码不占对象内存）
 
 调用 DevMalloc() 时的内存访问：
 1. 访问 apiMem_ 指针 (从 Runtime 对象) → 1 次内存访问
@@ -951,23 +1033,32 @@ ApiErrorDecoratorMemory 对象布局：
 4. 在 DevMalloc() 内访问 impl_ → 1 次内存访问
 5. 访问 impl_->vptr → 1 次内存访问
 6. 调用 impl_->DevMalloc() → 虚函数调用开销
+7. 在 impl_->DevMalloc() 内访问 profiler_ → 1 次内存访问（性能采集开关判断）
 
-总内存访问：4 次 + 2 层虚函数调用
+总内存访问：5 次 + 2 层虚函数调用（性能采集关闭时）
+总内存访问：7 次 + 2 层虚函数调用（性能采集开启时）
 ```
 
-**对比原方案**：完全一致，内存布局不变。
+**对比原方案**：
+- 原方案（三层装饰器）：7-9 次内存访问 + 3 层虚函数调用
+- 优化方案（两层装饰器）：5-7 次内存访问 + 2 层虚函数调用
 
-#### 编译性能改善估算
+**结论**：优化方案内存访问次数减少，性能略优。
+
+#### 编译性能改善估算（优化后）
 
 **编译依赖关系变化**：
 
-| 场景 | 原方案 | 拆分后 | 改善 |
-|------|--------|--------|------|
-| 修改 Memory API | 重编译 api.hpp + api_impl.hpp + api_error.hpp + 装饰器 → 4 个大文件 | 重编译 api_memory.hpp + api_impl_memory.hpp + 装饰器 → 3 个小文件 | 编译时间减少约 60-70% |
-| 修改 Stream API | 同上 | 同上 | 编译时间减少约 60-70% |
-| 修改所有 API | 重编译所有大文件 | 重编译所有小文件 | 编译时间相近 |
+| 场景 | 原方案 | 拆分后（保留性能装饰器） | 拆分后（去除性能装饰器） | 改善 |
+|------|--------|------------------------|-------------------------|------|
+| 修改 Memory API | 重编译 api.hpp + api_impl.hpp + api_error.hpp + 性能装饰器 → 4 个大文件 | 重编译 api_memory.hpp + api_impl_memory.hpp + 装饰器 → 3 个小文件 | 重编译 api_memory.hpp + api_impl_memory.hpp + 错误装饰器 → 3 个小文件 | 编译时间减少约 60-70% |
+| 修改 Stream API | 同上 | 同上 | 同上 | 编译时间减少约 60-70% |
+| 修改性能采集逻辑 | 重编译所有性能装饰器 → 大量文件 | 重编译所有性能装饰器 → 大量文件 | 重编译 api_impl_*.cc → 15 个文件 | 编译时间减少约 50-60% |
+| 修改所有 API | 重编译所有大文件 | 重编译所有小文件 | 重编译所有小文件 | 编译时间相近 |
 
-**结论**：修改单个功能域时，编译性能大幅提升（60-70%）。
+**优化效果**：修改性能采集逻辑时，编译性能显著提升（因无需重编译 26 个装饰器文件）。
+
+**结论**：去除性能装饰器后，编译性能改善更显著。
 
 ---
 
@@ -1441,25 +1532,40 @@ rtError_t rtMalloc(void **ptr, uint64_t size, rtMemType_t type) {
 
 ## 6. 总结
 
-### 6.1 关键决策
+### 6.1 关键决策（优化后）
 
 1. **拆分粒度**：完全拆分为 15 个子类（遵循用户需求）
 2. **兼容性策略**：渐进式迁移（方案3 → 方案2）
-3. **装饰器机制**：为 13 个子类建立独立装饰器链
-4. **性能要求**：必须保持一致（使用模板特化）
-5. **文件组织**：按功能域组织，每个文件 50-350 行
+3. **装饰器机制**：✓ **去除性能装饰器**，仅保留错误装饰器（13 个）
+4. **性能采集**：集成到 ApiImpl 内部，通过开关判断（无需装饰器切换）
+5. **性能要求**：必须保持一致（性能采集关闭时开销更低）
+6. **文件组织**：按功能域组织，每个文件 50-350 行
 
-### 6.2 预期收益
+### 6.2 预期收益（优化后）
 
 | 维度 | 改善程度 | 说明 |
 |------|---------|------|
 | **可维护性** | 大幅提升 | 每个类职责清晰，修改风险降低 |
-| **编译性能** | 中等提升 | 修改单个域时编译时间减少 60-70% |
-| **运行性能** | 完全一致 | 新方案性能与原方案一致 |
+| **编译性能** | 中等提升 | 修改单个域时编译时间减少 60-70%，修改性能采集逻辑时减少 50-60% |
+| **运行性能** | ✓ **更优** | 性能采集关闭时开销降低（1-2ns vs 5-10ns） |
 | **版本化演进** | 完全支持 | 各子类可独立演进 |
 | **代码质量** | 提升 | 单一职责、耦合降低 |
+| **代码复杂度** | ✓ **大幅降低** | 装饰器数量减少 67%（39 → 13），代码总行数减少 37-36% |
 
-### 6.3 后续工作
+### 6.3 性能装饰器去除的优势
+
+| 维度 | 保留性能装饰器 | 去除性能装饰器 | 优势 |
+|------|--------------|--------------|------|
+| **装饰器数量** | 39 个 | **13 个** | 减少 67% |
+| **文件数量** | 146 个 | **92 个** | 减少 37% |
+| **代码总行数** | 11000-15300 行 | **7200-9800 行** | 减少 37-36% |
+| **装饰器切换复杂度** | 高（切换 13 个子类） | **低（仅设置开关）** | 大幅简化 |
+| **Runtime 管理复杂度** | 高（管理 39 个装饰器） | **低（管理 13 个装饰器）** | 大幅简化 |
+| **性能采集关闭开销** | ~5-10ns（装饰器层） | **~1-2ns（开关判断）** | 降低 80-90% |
+| **性能采集开启开销** | ~10-20ns | **~10-20ns** | 一致 |
+| **编译性能**（修改性能采集） | 重编译 26 个装饰器文件 | **重编译 15 个 impl 文件** | 提升 50-60% |
+
+### 6.4 后续工作
 
 1. 本设计文档审查通过后，使用 writing-plans skill 编写详细实施计划
 2. 实施过程中遇到问题，使用 systematic-debugging skill 调试
@@ -1468,4 +1574,4 @@ rtError_t rtMalloc(void **ptr, uint64_t size, rtMemType_t type) {
 
 ---
 
-**设计文档编写完成，等待用户审查反馈。**
+**设计文档编写完成（已优化去除性能装饰器），等待用户审查反馈。**
