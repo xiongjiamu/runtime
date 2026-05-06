@@ -40,6 +40,13 @@ constexpr size_t REPORT_BUFF_SIZE = 1024 * 1024;
 constexpr uint32_t WAIT_DATA_TIME = 5U;
 constexpr uint32_t WAIT_DRV_TIME = 1U;
 int32_t ProfSendEvent(uint32_t devId, int32_t hostPid, const char *grpName);
+
+struct AicpuUserProfileBufferInfo {
+    uint32_t bufferSize;
+    uint64_t bufferBaseUserVa;
+    uint64_t bufferReadPtrUserVa;
+    uint64_t bufferWritePtrUserVa;
+};
 }
 
 #endif
