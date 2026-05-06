@@ -14,9 +14,11 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace cce {
 namespace runtime {
+namespace {
 
 rtError_t GetChipTypeFromPlatform(const std::string& socName, rtChipType_t& chipType)
 {
@@ -40,6 +42,7 @@ rtError_t GetChipTypeFromPlatform(const std::string& socName, rtChipType_t& chip
 
     return RT_ERROR_NONE;
 }
+}  // namespace
 
 rtError_t GetChipTypeFromPlatform(const char_t* const socName, rtChipType_t& chipType)
 {

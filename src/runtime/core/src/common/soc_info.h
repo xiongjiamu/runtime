@@ -10,7 +10,6 @@
 
 #ifndef CCE_RUNTIME_SOC_INFO_H
 #define CCE_RUNTIME_SOC_INFO_H
-#include <string>
 #include <cstdint>
 #include "base.hpp"
 #include "driver/ascend_hal.h"
@@ -19,7 +18,6 @@
 namespace cce {
 namespace runtime {
 rtError_t GetChipTypeFromPlatform(const char_t* const socName, rtChipType_t& chipType);
-rtError_t GetChipTypeFromPlatform(const std::string& socName, rtChipType_t& chipType);
 rtError_t GetNpuArchByName(const char_t* const socName, int32_t* hardwareNpuArch);
 }
 }
