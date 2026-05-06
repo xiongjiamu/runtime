@@ -9,6 +9,7 @@
  */
 
 #include "soc_info.h"
+#include "platform_config_keys.h"
 #include "platform_manager_v2.h"
 
 #include <cstddef>
@@ -16,16 +17,12 @@
 
 namespace cce {
 namespace runtime {
-namespace {
-constexpr const char* kVersionLabel = "version";
-constexpr const char* kChipTypeKey = "Chip_type";
-constexpr const char* kNpuArchKey = "NpuArch";
-} // namespace
 
 rtError_t GetChipTypeFromPlatform(const std::string& socName, rtChipType_t& chipType)
 {
     std::string result;
-    const int32_t ret = PlatformManagerV2::Instance().GetSocSpec(socName, kVersionLabel, kChipTypeKey, result);
+    const int32_t ret = PlatformManagerV2::Instance().GetSocSpec(socName, platform_config::kVersionSection,
+        platform_config::kChipTypeField, result);
     if (ret != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Get chip type from platform failed, socName=%s, ret=%d.", socName.c_str(), ret);
         return RT_ERROR_INVALID_VALUE;
@@ -69,7 +66,8 @@ rtError_t GetNpuArchByName(const char_t* const socName, int32_t* hardwareNpuArch
     }
     std::string result = "";
     const int32_t ret =
-        PlatformManagerV2::Instance().GetSocSpec(std::string(socName), kVersionLabel, kNpuArchKey, result);
+        PlatformManagerV2::Instance().GetSocSpec(std::string(socName), platform_config::kVersionSection,
+            platform_config::kNpuArchField, result);
     if (ret != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Get soc spec failed, ret = %u, please check.", ret);
         return RT_ERROR_INVALID_VALUE;
