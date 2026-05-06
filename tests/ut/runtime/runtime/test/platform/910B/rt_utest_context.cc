@@ -1412,10 +1412,16 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &arg;
     argsInfo.argsSize = 4100;
+<<<<<<< HEAD
     Stream *stream = (Stream *)ctx->DefaultStream_();
+=======
+    Stream *stream = (Stream *)ctx->DefaultStream_();
+    rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+    launchKernelExtendArgs.argsInfo = &argsInfo;
+>>>>>>> refactor: move aix kernel launch v2 flow out of context
     rtChipType_t oldChipType = ((RawDevice *)(ctx->Device_()))->chipType_;
     ((RawDevice *)(ctx->Device_()))->chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x400)));
-    error = ctx->LaunchKernel(kernelPtr, 8, &argsInfo, stream, NULL, true);
+    error = StreamLaunchKernelV2(kernelPtr, 8, stream, &launchKernelExtendArgs, true);
     ((RawDevice *)(ctx->Device_()))->chipType_ = oldChipType;
 
     error = rtDevBinaryUnRegister(m_handle);
@@ -3452,7 +3458,7 @@ TEST_F(CloudV2ContextTest, MixKernelUpdate_test_3)
     updateTask.u.aicTaskInfo.kernel = kernel;
     updateTask.u.aicTaskInfo.kernel->mixType_ = MIX_AIC;
 
-    error = ctx->LaunchUpdateKernelSubmit(&updateTask, updateStream, nullptr, result);
+    error = LaunchUpdateKernelSubmit(ctx, &updateTask, updateStream, nullptr, result);
     EXPECT_EQ(error, RT_ERROR_DRV_ERR);
 
     TaskInfo updateTask2 = {};
@@ -3462,7 +3468,7 @@ TEST_F(CloudV2ContextTest, MixKernelUpdate_test_3)
     updateTask2.u.aicTaskInfo.kernel = kernel;
     updateTask2.u.aicTaskInfo.kernel->mixType_ = NO_MIX;
 
-    error = ctx->LaunchUpdateKernelSubmit(&updateTask2, updateStream, nullptr, result);
+    error = LaunchUpdateKernelSubmit(ctx, &updateTask2, updateStream, nullptr, result);
     EXPECT_EQ(error, RT_ERROR_DRV_ERR);
 
     StreamList_t stmList = {};
@@ -3531,7 +3537,7 @@ TEST_F(CloudV2ContextTest, UpdateTaskPrepare_test_1)
     updateTask.u.aicTaskInfo.kernel = kernel;
     updateTask.u.aicTaskInfo.kernel->mixType_ = MIX_AIC;
 
-    error = ctx->UpdateTaskPrepare(&updateTask, nullptr, updateStream);
+    error = UpdateTaskPrepare(ctx, &updateTask, nullptr, updateStream);
     EXPECT_EQ(error, RT_ERROR_MODEL_NULL);
     ((Runtime *)Runtime::Instance())->DeviceRelease(deviceStub);
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);

@@ -34,7 +34,9 @@ TIMESTAMP_EXTERN(rtKernelLaunch_ArgLoad);
 TIMESTAMP_EXTERN(rtKernelLaunch_ArgLoadForMix);
 TIMESTAMP_EXTERN(rtKernelLaunch_ArgLoadAll);
 TIMESTAMP_EXTERN(rtKernelLaunch_ArgLoadAllForMix);
+TIMESTAMP_EXTERN(rtLaunchKernel_ArgLoadAll);
 TIMESTAMP_EXTERN(rtKernelLaunchWithHandle_SubMit);
+TIMESTAMP_EXTERN(rtLaunchKernel_SubMit);
 
 namespace {
 void InternalSetLaunchParamsForCapture(const Stream * const stm, const rtArgsEx_t * const argsInfo, TaskInfo &task)
@@ -132,7 +134,7 @@ rtError_t InternalLaunchKernelPrepare(Context * const ctx, Kernel *&registeredKe
         RT_ERROR_PROGRAM_BASE, "Kernel prog is not belong to the launch prog.");
 
     kernelAttrType = registeredKernel->GetKernelAttrType();
-    COND_RETURN_ERROR_MSG_INNER(kernelAttrType == RT_KERNEL_ATTR_TYPE_INVALID,
+    COND_RETURN_ERROR_MSG_INNER(static_cast<uint32_t>(kernelAttrType) == RT_KERNEL_ATTR_TYPE_INVALID,
         RT_ERROR_PROGRAM_MACHINE_TYPE,
         "Launch kernel failed, kernelAttrType failed! invalid type, current kernelAttrType=%d,"
         " valid kernelAttrType range is [%u, %u].",
@@ -529,7 +531,138 @@ void InternalLaunchKernelRecycle(const Context * const ctx, StarsArgLoaderResult
 
     rt->PutProgram(prog);
 }
+
 }  // namespace
+
+rtError_t StreamLaunchKernelV2(Kernel *kernel, const uint32_t coreDim, Stream *stm,
+    const rtStreamLaunchKernelV2ExtendArgs_t *extendAgrs, const bool isLaunchVec)
+{
+    Context * const ctx = stm->Context_();
+    Device * const device = ctx->Device_();
+    const rtArgsEx_t *argsInfo = extendAgrs->argsInfo;
+    TaskInfo submitTask = {};
+    uint64_t kernelPc1 = 0ULL;
+    uint64_t kernelPc2 = 0ULL;
+    uint8_t mixType = NO_MIX;
+    uint32_t prefetchCnt1 = 0U;
+    uint32_t prefetchCnt2 = 0U;
+    TaskInfo *kernTask = nullptr;
+    rtError_t error = RT_ERROR_NONE;
+    ArgLoaderResult result = {};
+    Program *refProg = nullptr;
+    Program * const prog = kernel->Program_();
+    NULL_PTR_RETURN_MSG(prog, RT_ERROR_PROGRAM_NULL);
+
+    error = kernel->GetFunctionDevAddr(kernelPc1, kernelPc2);
+    ERROR_RETURN_MSG_INNER(error, "Launch kernel failed, get function address failed.");
+    rtKernelAttrType kernelAttrType = kernel->GetKernelAttrType();
+    AicTaskInfo *aicTask = nullptr;
+    bool copyFlag = true;
+    bool mixOpt = false;
+    rtError_t errorReason;
+    bool isNeedAllocSqeDevBuf = false;
+
+    TIMESTAMP_BEGIN(rtKernelLaunch_AllocTask);
+    kernTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_KERNEL_AICORE, errorReason, 1U, UpdateTaskFlag::SUPPORT);
+    TIMESTAMP_END(rtKernelLaunch_AllocTask);
+    COND_RETURN_ERROR_MSG_INNER(kernTask == nullptr, errorReason, "Failed to alloc task, stream_id=%d."
+        " retCode=%#x.", stm->Id_(), errorReason);
+
+    error = GetPrefetchCntAndMixTypeWithKernel(kernel, prefetchCnt1, prefetchCnt2, mixType);
+    if (device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_LAUNCH_CANNOT_MIX)) {
+        mixType = static_cast<uint8_t>(NO_MIX);
+    }
+
+    if (kernTask->isUpdateSinkSqe == 1U) {
+        error = InternalUpdateTaskPrepare(ctx, kernTask, kernel, stm);
+        ERROR_GOTO_MSG_INNER(error, ERROR_FREE,
+            "Check kernel task failed, stream_id=%d, task_id=%hu, retCode=%#x.",
+            stm->Id_(), kernTask->id, error);
+    }
+
+    if ((mixType != NO_MIX) && (device->ArgLoader_()->CheckPcieBar()) &&
+        (argsInfo->argsSize <= (PCIE_BAR_COPY_SIZE - CONTEXT_ALIGN_LEN)) && !stm->NonSupportModelCompile() &&
+        !(stm->IsTaskGrouping()) && (kernTask->isUpdateSinkSqe == 0U)) {
+        TIMESTAMP_BEGIN(rtKernelLaunch_ArgLoadAllForMix);
+        error = device->ArgLoader_()->LoadForMix(argsInfo, stm, &result, mixOpt);
+        TIMESTAMP_END(rtKernelLaunch_ArgLoadAllForMix);
+        ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Mix Failed to load args, stream_id=%d,"
+            " retCode=%#x.", stm->Id_(), error);
+        copyFlag = false;
+    } else if (((argsInfo->argsSize > RTS_LITE_PCIE_BAR_COPY_SIZE) ||
+               (!stm->isHasPcieBar_) || IsCapturedTask(stm, kernTask)) ||
+               (kernTask->isUpdateSinkSqe == 1U)) {
+        TIMESTAMP_BEGIN(rtLaunchKernel_ArgLoadAll);
+        error = device->ArgLoader_()->Load(argsInfo, stm, &result);
+        TIMESTAMP_END(rtLaunchKernel_ArgLoadAll);
+        ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Failed to load args, stream_id=%d, retCode=%#x.",
+            stm->Id_(), error);
+        copyFlag = false;
+    } else {
+        // do nothing
+    }
+    if (device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_LAUNCH_CANNOT_MIX)) {
+        TransDavinciTaskToVectorCore(stm->Flags(), kernelPc2, kernelPc1, mixType, kernelAttrType, isLaunchVec);
+    }
+    error = CheckMixKernelValid(mixType, kernelPc2);
+    ERROR_GOTO_MSG_INNER(error, ERROR_FREE,
+        "Mix kernel check failed, stream_id=%d, task_id=%hu, kernelAttrType=%d, retCode=%#x.",
+        stm->Id_(), kernTask->id, kernelAttrType, error);
+
+    COND_PROC(((kernTask->isUpdateSinkSqe == 1U) && (!(kernTask->stream->IsSoftwareSqEnable()))),
+        isNeedAllocSqeDevBuf = true);
+
+    AicTaskInit(kernTask, kernelAttrType, static_cast<uint16_t>(coreDim), 0, extendAgrs->taskCfg,
+        isNeedAllocSqeDevBuf);
+    ERROR_GOTO_MSG_INNER(error, ERROR_FREE,
+        "Init kernel task failed, stream_id=%d, task_id=%hu, kernelAttrType=%d, retCode=%#x.",
+        stm->Id_(), kernTask->id, kernelAttrType, error);
+
+    aicTask = &kernTask->u.aicTaskInfo;
+    if (copyFlag) {
+        aicTask->argsInfo = const_cast<rtArgsEx_t *>(argsInfo);
+    }
+
+    aicTask->mixOpt = mixOpt;
+    aicTask->funcAddr = kernelPc1;
+    aicTask->kernel = kernel;
+    aicTask->progHandle = prog;
+    aicTask->funcAddr1 = kernelPc2;
+    kernel->SetPrefetchCnt1_(prefetchCnt1);
+    kernel->SetPrefetchCnt2_(prefetchCnt2);
+
+    RT_LOG(RT_LOG_INFO, "kernel info : device_id=%u, stream_id=%d, task_id=%hu, kernelAttrType=%d, kernel_name=%s, "
+        "arg_size=%u, coreDim=%u, taskRation=%u, funcType=%u, addr1=0x%llx, addr2=0x%llx, "
+        "mixType=%u, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%lu, "
+        "prefetchCnt1=%u, prefetchCnt2=%u, isNoNeedH2DCopy=%u.",
+        device->Id_(), stm->Id_(), kernTask->id, kernelAttrType, kernel->Name_().c_str(),
+        argsInfo->argsSize, coreDim, kernel->GetTaskRation(), kernel->GetFuncType(), kernelPc1, kernelPc2,
+        mixType, aicTask->comm.kernelFlag, aicTask->qos, aicTask->partId, aicTask->schemMode,
+        aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex,
+        prefetchCnt1, prefetchCnt2, argsInfo->isNoNeedH2DCopy);
+
+    TIMESTAMP_BEGIN(rtLaunchKernel_SubMit);
+    error = InternalLaunchKernelSubmit(ctx, kernTask, stm, argsInfo, result, nullptr);
+    TIMESTAMP_END(rtLaunchKernel_SubMit);
+
+    ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "kernel launch submit failed.");
+    return RT_ERROR_NONE;
+
+ERROR_FREE:
+    InternalLaunchKernelRecycle(ctx, result, kernTask, refProg);
+    return error;
+}
+
+rtError_t UpdateTaskPrepare(Context *ctx, TaskInfo *updateTask, const Kernel *kernel, const Stream *stm)
+{
+    return InternalUpdateTaskPrepare(ctx, updateTask, kernel, stm);
+}
+
+rtError_t LaunchUpdateKernelSubmit(Context *ctx, TaskInfo *updateTask, Stream *stm, const rtArgsEx_t *argsInfo,
+    ArgLoaderResult &result)
+{
+    return InternalLaunchUpdateKernelSubmit(ctx, updateTask, stm, argsInfo, result);
+}
 
 rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreDim,
     const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag,
