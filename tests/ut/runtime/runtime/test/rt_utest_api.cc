@@ -13,6 +13,7 @@
 #include "rt_utest_config_define.hpp"
 #include "rt_unwrap.h"
 #include "data/elf.h"
+#include "npu_driver.hpp"
 
 class ApiTest7 : public testing::Test
 {
@@ -860,6 +861,110 @@ TEST_F(ApiTest, memsetAsync_coverage)
         .will(returnValue(RT_ERROR_NONE));
     rtError_t error = api.MemsetAsync(devPtr, 60, 0, 60, NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+// ==================== MemsetD32 成功路径 ====================
+
+// Host 内存同步填充（触发 MemsetD32OnHost + SIMD）
+TEST_F(ApiTest, rtMemsetD32_host_mem_success)
+{
+    const size_t count = 256;
+    const size_t memSize = count * sizeof(uint32_t);
+    void* hostPtr = nullptr;
+    rtError_t ret = rtMallocHost(&hostPtr, memSize, DEFAULT_MODULEID);
+    ASSERT_EQ(ret, RT_ERROR_NONE);
+
+    const uint32_t value = 0xDEADBEEF;
+    ret = rtMemsetD32(hostPtr, memSize, value, count);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    uint32_t* buf = static_cast<uint32_t*>(hostPtr);
+    for (size_t i = 0; i < count; ++i) {
+        EXPECT_EQ(buf[i], value);
+    }
+
+    ret = rtFreeHost(hostPtr);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+}
+
+// Device 内存同步填充（触发 MemsetD32OnDevice + 临时内存 + 同步拷贝）
+TEST_F(ApiTest, rtMemsetD32_device_mem_success)
+{
+    const size_t count = 256;
+    const size_t memSize = count * sizeof(uint32_t);
+    void* devPtr = nullptr;
+    rtError_t ret = rtMalloc(&devPtr, memSize, RT_MEMORY_HBM, DEFAULT_MODULEID);
+    ASSERT_EQ(ret, RT_ERROR_NONE);
+
+    const uint32_t value = 0x12345678;
+    ret = rtMemsetD32(devPtr, memSize, value, count);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    // 拷贝回 Host 验证
+    uint32_t* hostBuf = static_cast<uint32_t*>(malloc(memSize));
+    ret = rtMemcpy(hostBuf, memSize, devPtr, memSize, RT_MEMCPY_DEVICE_TO_HOST);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    for (size_t i = 0; i < count; ++i) {
+        EXPECT_EQ(hostBuf[i], value);
+    }
+    free(hostBuf);
+    rtFree(devPtr);
+}
+
+// Device 内存异步填充（有效 stream）
+TEST_F(ApiTest, rtMemsetD32Async_device_mem_with_stream_success)
+{
+    const size_t count = 256;
+    const size_t memSize = count * sizeof(uint32_t);
+    void* devPtr = nullptr;
+    rtError_t ret = rtMalloc(&devPtr, memSize, RT_MEMORY_HBM, DEFAULT_MODULEID);
+    ASSERT_EQ(ret, RT_ERROR_NONE);
+
+    rtStream_t stream = nullptr;
+    ret = rtStreamCreate(&stream, 0);
+    ASSERT_EQ(ret, RT_ERROR_NONE);
+
+    const uint32_t value = 0x5A5A5A5A;
+    ret = rtMemsetD32Async(devPtr, memSize, value, count, stream);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtStreamSynchronize(stream);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    // 验证
+    uint32_t* hostBuf = static_cast<uint32_t*>(malloc(memSize));
+    ret = rtMemcpy(hostBuf, memSize, devPtr, memSize, RT_MEMCPY_DEVICE_TO_HOST);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    for (size_t i = 0; i < count; ++i) {
+        EXPECT_EQ(hostBuf[i], value);
+    }
+    free(hostBuf);
+    rtFree(devPtr);
+    rtStreamDestroy(stream);
+}
+
+// 异步填充，stream = nullptr 应使用默认流
+TEST_F(ApiTest, rtMemsetD32Async_null_stream_success)
+{
+    const size_t count = 128;
+    const size_t memSize = count * sizeof(uint32_t);
+    void* devPtr = nullptr;
+    rtError_t ret = rtMalloc(&devPtr, memSize, RT_MEMORY_HBM, DEFAULT_MODULEID);
+    ASSERT_EQ(ret, RT_ERROR_NONE);
+
+    const uint32_t value = 0xDEADBEEF;
+    ret = rtMemsetD32Async(devPtr, memSize, value, count, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtStreamSynchronize(nullptr);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    uint32_t* hostBuf = static_cast<uint32_t*>(malloc(memSize));
+    ret = rtMemcpy(hostBuf, memSize, devPtr, memSize, RT_MEMCPY_DEVICE_TO_HOST);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    for (size_t i = 0; i < count; ++i) {
+        EXPECT_EQ(hostBuf[i], value);
+    }
+    free(hostBuf);
+    rtFree(devPtr);
 }
 
 drvError_t drvDeviceGetChannelTypeByAddrStubD2d(void *src, void* dest, uint8_t *Channel_type, uint32_t *HCCS_id)
