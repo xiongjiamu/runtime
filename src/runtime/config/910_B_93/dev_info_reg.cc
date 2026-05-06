@@ -291,6 +291,7 @@ static const DevProperties CHIP_CLOUD_V2_PROPERTIES = {
     .rtsqReservedTaskNum = 35U,
     .cvArchType = DeviceCvArchType::CV_ARCH_SEPARATION,
     .npuArch = 0,
+    .ioDieNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_910_B_93, CHIP_CLOUD_V2_PROPERTIES);
