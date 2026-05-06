@@ -1168,7 +1168,10 @@ rtError_t ApiImpl::LaunchNonKernelByHandle(Kernel * const kernel, uint32_t block
         rtHostInputInfo_t specialArgsInfos[SPECIAL_ARGS_MAX_CNT];
         error = ConvertArgsByArgsHandle(argsInfo, argHandle, specialArgsInfos, SPECIAL_ARGS_MAX_CNT);
         ERROR_RETURN(error, "ConvertArgsByArgsHandle failed, phNum=%u, error=%#x", phNum, error);
-        return curStm->Context_()->LaunchKernel(kernel, blockDim, &argsInfo, curStm, &taskCfg, isVecLaunch);
+        rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+        launchKernelExtendArgs.argsInfo = &argsInfo;
+        launchKernelExtendArgs.taskCfg = &taskCfg;
+        return StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs, isVecLaunch);
     }
 
     rtHostInputInfo_t *hostArgsInfos = new (std::nothrow) rtHostInputInfo_t[phNum];
@@ -1176,7 +1179,10 @@ rtError_t ApiImpl::LaunchNonKernelByHandle(Kernel * const kernel, uint32_t block
         sizeof(rtHostInputInfo_t) * phNum);
     error = ConvertArgsByArgsHandle(argsInfo, argHandle, hostArgsInfos, phNum);
     COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_A(hostArgsInfos), "convert args failed.");
-    error = curStm->Context_()->LaunchKernel(kernel, blockDim, &argsInfo, curStm, &taskCfg, isVecLaunch);
+    rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+    launchKernelExtendArgs.argsInfo = &argsInfo;
+    launchKernelExtendArgs.taskCfg = &taskCfg;
+    error = StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs, isVecLaunch);
     DELETE_A(hostArgsInfos);
     ERROR_RETURN(error, "launch kernel failed, blockDim=%u, streamId=%d, error=%#x",blockDim, curStm->Id_(), error);
 
@@ -1228,7 +1234,10 @@ rtError_t ApiImpl::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, cons
     switch (argsWithType->type) {
         case RT_ARGS_NON_CPU_EX: {
             const bool isVecLaunch = (taskCfg.isExtendValid == 1U) && (taskCfg.extend.engineType == RT_ENGINE_TYPE_AIV);
-            error = curCtx->LaunchKernel(kernel, blockDim, argsWithType->args.nonCpuArgsInfo, curStm, &taskCfg, isVecLaunch);
+            rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+            launchKernelExtendArgs.argsInfo = argsWithType->args.nonCpuArgsInfo;
+            launchKernelExtendArgs.taskCfg = &taskCfg;
+            error = StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs, isVecLaunch);
             break;
         }
         case RT_ARGS_CPU_EX: {
@@ -1274,7 +1283,10 @@ rtError_t ApiImpl::LaunchKernel(Kernel * const kernel, uint32_t blockDim, const 
         taskCfg.isBaseValid = 1U;
         taskCfg.base = *cfgInfo;
     }
-    return curCtx->LaunchKernel(kernel, blockDim, argsInfo, curStm, &taskCfg);
+    rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+    launchKernelExtendArgs.argsInfo = argsInfo;
+    launchKernelExtendArgs.taskCfg = &taskCfg;
+    return StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs);
 }
 
 rtError_t ApiImpl::LaunchKernelV3(Kernel * const kernel, const rtArgsEx_t * const argsInfo,
