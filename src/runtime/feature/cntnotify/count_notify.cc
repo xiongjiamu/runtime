@@ -38,7 +38,8 @@ CountNotify::~CountNotify() noexcept
         Context * const curCtx = runtime->CurrentContext();
         if (curCtx != nullptr) {
             Device * const dev = curCtx->Device_();
-            COND_PROC(dev != nullptr, dev->RemoveCntNotify(this));
+            COND_PROC(dev != nullptr && dev->GetDeviceSnapShot() != nullptr,
+                dev->GetDeviceSnapShot()->RemoveCntNotify(this));
         }
     }
 
@@ -74,7 +75,7 @@ rtError_t CountNotify::Setup()
     ERROR_RETURN_MSG_INNER(error, "count NotifyIdAlloc failed, device_id=%u, retCode=%#x!",
         deviceId_, static_cast<uint32_t>(error));
 
-    dev->PushCntNotify(this);
+    COND_PROC(dev->GetDeviceSnapShot() != nullptr, dev->GetDeviceSnapShot()->PushCntNotify(this));
     notifyid_ = curNotifyId;
     InitEmbeddedInnerHandle<CountNotify>(this);
     return RT_ERROR_NONE;

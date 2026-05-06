@@ -30,22 +30,12 @@ public:
     explicit RawDevice(const uint32_t devId);
     ~RawDevice() noexcept override;
 
-    rtError_t Init() override;
+rtError_t Init() override;
     rtError_t Start() override;
     rtError_t Stop() override;
     rtError_t ReOpen() override;
     rtError_t ResourceRestore() override;
     rtError_t EventExpandingPoolRestore(void) override;
-
-    void PushEvent(Event *const evt) override;
-    void RemoveEvent(Event *const evt) override;
-    rtError_t EventsReAllocId(void) override;
-    void PushNotify(Notify *const nty) override;
-    void RemoveNotify(Notify *const nty) override;
-    rtError_t NotifiesReAllocId(void) override;
-    rtError_t CntNotifiesReAllocId(void) override;
-    void PushCntNotify(CountNotify *const nty) override;
-    void RemoveCntNotify(CountNotify *const nty) override;
 
     Module *ModuleAlloc(Program * const prog) override;
     bool ModuleRetain(Module * const mdl) override;
@@ -1031,16 +1021,10 @@ private:
     uint32_t runMode_;
     Atomic<DeviceFaultType> deviceFaultType_{DeviceFaultType::NO_ERROR};
     Atomic<uint32_t> aixErrRecoverCnt_{0};
-    bool isDrvSupportUserMem_ = false;
+bool isDrvSupportUserMem_ = false;
     bool isDrvSupportRegisterQueryAndGetAttr_ = false;
     std::array<bool, FEATURE_MAX_VALUE> featureSet_{};
     DevProperties properties_;
-    std::unordered_set<Event *> events_;
-    std::mutex eventLock_;
-    std::unordered_set<Notify *> notifies_;
-    std::mutex notifyLock_;
-    std::unordered_set<CountNotify *> cntNotifies_;
-    std::mutex cntNotifyLock_;
     DeviceSnapshot *deviceSnapshot_{nullptr};
     EventExpandingPool *eventExpandingPool_;
     /* 

@@ -1878,11 +1878,11 @@ rtError_t ApiImpl::EventCreate(Event ** const evt, const uint64_t flag)
             return RT_ERROR_FEATURE_NOT_SUPPORT;
         }
     }
-    *evt = new (std::nothrow) Event(dev, flag, curCtx);
+*evt = new (std::nothrow) Event(dev, flag, curCtx);
     COND_RETURN_AND_MSG_OUTER((*evt == nullptr), RT_ERROR_EVENT_NEW, ErrorCode::EE1013,
         sizeof(Event));
 
-    dev->PushEvent(*evt);
+    COND_PROC(dev->GetDeviceSnapShot() != nullptr, dev->GetDeviceSnapShot()->PushEvent(*evt));
 
     if (flag != RT_EVENT_DEFAULT) {
         const rtError_t error = (*evt)->GenEventId();
@@ -1913,7 +1913,7 @@ rtError_t ApiImpl::EventCreateEx(Event ** const evt, const uint64_t flag)
             sizeof(Event));
     }
     InitEmbeddedInnerHandle<Event>(*evt);
-    dev->PushEvent(*evt);
+    COND_PROC(dev->GetDeviceSnapShot() != nullptr, dev->GetDeviceSnapShot()->PushEvent(*evt));
     return RT_ERROR_NONE;
 }
 

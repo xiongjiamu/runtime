@@ -11,6 +11,8 @@
 #define CCE_RUNTIME_DEVICE_SNAPSHOT_HPP
 #include <vector>
 #include <unordered_map>
+#include <unordered_set>
+#include <mutex>
 #include "base.hpp"
 #include "h2d_copy_mgr.hpp"
 #include "task_info.hpp"
@@ -35,6 +37,9 @@ using ModelList_t = ModelList;
 class Device;
 class Stream;
 class Model;
+class Event;
+class Notify;
+class CountNotify;
 
 class DeviceSnapshot : public NoCopy {
 public:
@@ -78,6 +83,16 @@ public:
     rtError_t UbArgsPoolRestore(void) const;
     rtError_t ArgsPoolConvertAddr(H2DCopyMgr *const mgr) const;
     void OpMemoryInfoInit(void);
+
+    void PushEvent(Event * const evt);
+    void RemoveEvent(Event * const evt);
+    rtError_t EventsReAllocId(void);
+    void PushNotify(Notify * const nty);
+    void RemoveNotify(Notify * const nty);
+    rtError_t NotifiesReAllocId(void);
+    void PushCntNotify(CountNotify * const nty);
+    void RemoveCntNotify(CountNotify * const nty);
+    rtError_t CntNotifiesReAllocId(void);
 protected:
     using TaskHandlerFunc = void (*)(TaskInfo* const, DeviceSnapshot*);
     using TaskHandlerFuncMap = std::unordered_map<int, TaskHandlerFunc>;
@@ -87,6 +102,12 @@ private:
     std::unique_ptr<uint8_t[]> opBackUpAddrs_ = nullptr;
     size_t opTotalHostMemSize_ = 0U;
     Device *device_ = nullptr;
+    std::unordered_set<Event *> events_;
+    std::mutex eventLock_;
+    std::unordered_set<Notify *> notifies_;
+    std::mutex notifyLock_;
+    std::unordered_set<CountNotify *> cntNotifies_;
+    std::mutex cntNotifyLock_;
 };
 
 namespace TaskHandlers {

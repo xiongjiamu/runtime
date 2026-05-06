@@ -18,6 +18,9 @@
 #include "uma_arg_loader.hpp"
 #include "arg_loader_ub.hpp"
 #include "memcpy_c.hpp"
+#include "event.hpp"
+#include "notify.hpp"
+#include "count_notify.hpp"
 
 namespace cce {
 namespace runtime {
@@ -244,5 +247,48 @@ rtError_t DeviceSnapshot::UbArgsPoolRestore(void) const
     return RT_ERROR_NONE;
 }
 
+void DeviceSnapshot::PushEvent(Event *const evt)
+{
+    std::unique_lock<std::mutex> taskLock(eventLock_);
+    events_.insert(evt);
+}
+
+void DeviceSnapshot::RemoveEvent(Event *const evt)
+{
+    std::unique_lock<std::mutex> l(eventLock_);
+    events_.erase(evt);
+}
+
+rtError_t DeviceSnapshot::EventsReAllocId(void)
+{
+    std::unique_lock<std::mutex> l(eventLock_);
+    for (Event *e : events_) {
+        const rtError_t error = e->ReAllocId();
+        ERROR_RETURN(error, "Realloc event id %d failed, retCode=%#x.", e->EventId_(), error);
+    }
+    return RT_ERROR_NONE;
+}
+
+void DeviceSnapshot::PushNotify(Notify *const nty)
+{
+    std::unique_lock<std::mutex> l(notifyLock_);
+    notifies_.insert(nty);
+}
+
+void DeviceSnapshot::RemoveNotify(Notify *const nty)
+{
+    std::unique_lock<std::mutex> l(notifyLock_);
+    notifies_.erase(nty);
+}
+
+rtError_t DeviceSnapshot::NotifiesReAllocId(void)
+{
+    std::unique_lock<std::mutex> l(notifyLock_);
+    for (Notify *n : notifies_) {
+        const rtError_t error = n->ReAllocId();
+        ERROR_RETURN(error, "Realloc notify id %u failed, retCode=%#x.", n->GetNotifyId(), error);
+    }
+    return RT_ERROR_NONE;
+}
 }
 } // namespace cce
