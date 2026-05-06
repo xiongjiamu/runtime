@@ -1,0 +1,21 @@
+{
+  "workflow_enforcement": "active",
+  "test_pending": false,
+  "review_pending": false,
+  "dirty": false,
+  "edit_count": 0,
+  "files_changed": [],
+  "last_unit_test": "2026-05-06T03:30:40.491Z",
+  "last_unit_test_command": "bash tests/build_ut.sh --ut=acl --target=ascendcl_utest -c --cann_3rd_lib_path=/mnt/workspace/gitCode/cann/runtime2/output/third_party",
+  "last_unit_test_evidence": "dev_notes/test_runs/unit-20260506T033011Z.log",
+  "last_unit_test_evidence_sha256": "f0dc78c383c1efff73998a7e59abe328423852dc0b4f3dedf9a8ac5973dca21c",
+  "last_self_review": "2026-05-06T03:32:33.763Z",
+  "last_self_review_by": "codex-self",
+  "last_self_review_evidence": "dev_notes/review_evidence/self-20260506T0332Z.md",
+  "last_external_review": "2026-05-06T03:32:33.802Z",
+  "last_external_review_by": "codex-static-suite",
+  "last_external_review_evidence": "dev_notes/review_evidence/external-tool-20260506T0332Z.md",
+  "last_external_review_source": "external-tool",
+  "last_external_review_tree": "scope:v1:73fab8282be62c5e6d3ddd140c0673a253a2795af59e335ca404a350083d80ab",
+  "last_external_review_verdict": "clean"
+}

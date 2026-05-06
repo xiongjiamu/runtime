@@ -1,0 +1,90 @@
+#!/usr/bin/env sh
+set -eu
+
+HOOK_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd)
+
+if command -v git >/dev/null 2>&1; then
+  REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+else
+  REPO_ROOT=$(pwd)
+fi
+
+cd "$REPO_ROOT"
+
+if ! command -v node >/dev/null 2>&1 && [ -x /home/developer/codearts/node ]; then
+  PATH="/home/developer/codearts:$PATH"
+  export PATH
+fi
+
+if [ -z "${WORKFLOW_STATE_PATH:-}" ]; then
+  WORKFLOW_STATE_PATH=".codex/workflow_state.json"
+fi
+
+if [ -z "${UNIT_TEST_COMMAND_RE:-}" ]; then
+  UNIT_TEST_COMMAND_RE='^bash tests/build_ut\.sh .+'
+fi
+
+if [ -z "${UNIT_TEST_EVIDENCE_PASS_RE:-}" ]; then
+  UNIT_TEST_EVIDENCE_PASS_RE='(\[\s*PASSED\s*\]|100% tests passed|passed|SUCCESS|Execution complete: total=[0-9]+, failed=0)'
+fi
+
+if [ -z "${UNIT_TEST_EVIDENCE_FAIL_RE:-}" ]; then
+  UNIT_TEST_EVIDENCE_FAIL_RE='(^\[\s*FAILED\s*\]|[1-9][0-9]* tests failed|The following tests FAILED)'
+fi
+
+if [ -z "${GATE_RELEVANT_PATH_RE:-}" ]; then
+  GATE_RELEVANT_PATH_RE='^(src|include|pkg_inc|stub|cmake|scripts|tests|example|docs|design|spec|memory|agents|\.codex/(commands|git-hooks|gates|workflow))/|^(\.codex)/COMMANDS\.md$|(^|/)(AGENTS\.md|WORKFLOW\.md|PROJECT\.md|README\.md|CONTRIBUTING\.md|SECURITY\.md|memory_system\.md|CMakeLists\.txt|build\.sh|install_deps\.sh|download_3rd_party\.py)$'
+fi
+
+if [ -z "${GATE_EVIDENCE_PATH_RE:-}" ]; then
+  GATE_EVIDENCE_PATH_RE='^dev_notes/(test_runs|review_evidence|gate_evidence|proofs)/|^\.codex/(test_runs|review_evidence|gate_evidence|proofs)/'
+fi
+
+if [ -z "${MEMORY_RELEVANT_PATH_RE:-}" ]; then
+  MEMORY_RELEVANT_PATH_RE='^(memory|\.codex/(commands|git-hooks|workflow))/|^\.codex/COMMANDS\.md$|(^|/)(MEMORY\.md|MEMORY_INDEX\.md|memory_system\.md|AGENTS\.md|WORKFLOW\.md|PROJECT\.md)$'
+fi
+
+if [ -z "${MEMORY_SUPPORT_FILES:-}" ]; then
+  MEMORY_SUPPORT_FILES='memory/MEMORY.md,memory/MEMORY_INDEX.md,memory/architecture.md,memory/content_contracts.md,memory/gotchas.md,memory/memory_consolidation.md,memory_system.md'
+fi
+
+# Configure this in the copied hook or through the environment. Do not rely on a
+# fallback path: this repo uses its selected native state file
+# such as .codex/workflow_state.json or .opencode/workflow_state.json.
+: "${WORKFLOW_STATE_PATH:?set WORKFLOW_STATE_PATH to the native workflow state file}"
+# Configure these in the copied hook for the target project's authoritative
+# unit-test command and evidence format. The evaluator revalidates the evidence
+# body at commit time instead of trusting workflow-state timestamps blindly.
+: "${UNIT_TEST_COMMAND_RE:?set UNIT_TEST_COMMAND_RE to the accepted unit-test command regex}"
+: "${UNIT_TEST_EVIDENCE_PASS_RE:?set UNIT_TEST_EVIDENCE_PASS_RE to the passing evidence regex}"
+: "${GATE_RELEVANT_PATH_RE:=}"
+: "${GATE_EVIDENCE_PATH_RE:=}"
+: "${MEMORY_RELEVANT_PATH_RE:=}"
+: "${MEMORY_SUPPORT_FILES:=}"
+if [ -z "${MEMORY_INTEGRITY_CMD:-}" ] && [ -f "$HOOK_DIR/check-memory-integrity.cjs" ]; then
+  MEMORY_INTEGRITY_CMD="MEMORY_INTEGRITY_SOURCE=index node \"$HOOK_DIR/check-memory-integrity.cjs\""
+else
+  : "${MEMORY_INTEGRITY_CMD:=}"
+fi
+
+if [ "${ENABLE_BYPASS_TOKENS:-}" = "1" ]; then
+  : "${BYPASS_ACTIVE_DIR:?set BYPASS_ACTIVE_DIR when ENABLE_BYPASS_TOKENS=1}"
+  : "${BYPASS_CONSUMED_DIR:?set BYPASS_CONSUMED_DIR when ENABLE_BYPASS_TOKENS=1}"
+  export BYPASS_ACTIVE_DIR
+  export BYPASS_CONSUMED_DIR
+else
+  unset BYPASS_ACTIVE_DIR
+  unset BYPASS_CONSUMED_DIR
+fi
+
+export WORKFLOW_STATE_PATH
+export MEMORY_INTEGRITY_CMD
+export UNIT_TEST_COMMAND_RE
+export UNIT_TEST_EVIDENCE_PASS_RE
+export UNIT_TEST_EVIDENCE_FAIL_RE
+export GATE_RELEVANT_PATH_RE
+export GATE_EVIDENCE_PATH_RE
+export MEMORY_RELEVANT_PATH_RE
+export MEMORY_SUPPORT_FILES
+
+exec node "$HOOK_DIR/evaluate-commit-state.cjs" "$@"
