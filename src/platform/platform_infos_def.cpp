@@ -30,7 +30,6 @@ using ProtoPlatformMap = platform::tiling::PlatformMap;
 using ProtoBufStringVecMap = ascend_private::protobuf::Map<ProtoBufString, ProtoListDType>;
 using ProtoBufStringMapMap = ascend_private::protobuf::Map<ProtoBufString, ProtoPlatformMap>;
 #endif
-PlatFormInfosImplPtr g_platformInfosImplInstance;
 
 bool PlatFormInfos::Init() {
   std::lock_guard<std::mutex> lock_guard(plt_info_mutex);
@@ -301,13 +300,9 @@ bool PlatFormInfos::InitByInstance() {
     if (platform_infos_impl_ != nullptr) {
         return true;
     }
-    if (g_platformInfosImplInstance == nullptr) {
-        g_platformInfosImplInstance = make_shared<PlatFormInfosImpl>();
-        if (g_platformInfosImplInstance == nullptr) {
-            return false;
-        }
-    }
-    platform_infos_impl_ = g_platformInfosImplInstance;
+    static auto platformInfosImpl_Instance = make_shared<PlatFormInfosImpl>();
+
+    platform_infos_impl_ = platformInfosImpl_Instance;
     return true;
 }
 
