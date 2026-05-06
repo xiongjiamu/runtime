@@ -75,6 +75,10 @@
 #include "stream_david.hpp"
 #include "stream_factory.hpp"
 #include "../../data/elf.h"
+#include "npu_driver.hpp"
+#include "common_memset_d32.h"
+#include "rt_simd_utils.h"
+
 #undef protected
 #undef private
 
@@ -10696,3 +10700,46 @@ TEST_F(ApiDavidTest, StreamWriteValuePtr_UnalignedAddr)
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }
 
+TEST_F(ApiDavidTest, test_memset_d32_async_host_success)
+{
+    void *hostPtr = nullptr;
+    const uint64_t count = 1024;
+    const uint64_t size = count * sizeof(uint32_t);
+    const uint32_t value = 0xDEADBEEF;
+
+    rtError_t error = rtMallocHost(&hostPtr, size, DEFAULT_MODULEID);
+    ASSERT_EQ(error, RT_ERROR_NONE);
+
+    ApiImplDavid apiImpl;
+    rtError_t ret = apiImpl.MemsetD32Async(hostPtr, size, value, count, stream_);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    // 验证内存内容
+    uint32_t *p = static_cast<uint32_t*>(hostPtr);
+    for (size_t i = 0; i < count; ++i) {
+        EXPECT_EQ(p[i], value);
+    }
+
+    rtFreeHost(hostPtr);
+}
+
+TEST_F(ApiDavidTest, test_memset_d32_async_device_success)
+{
+    void *devPtr = nullptr;
+    const uint64_t count = 1024;
+    const uint64_t size = count * sizeof(uint32_t);
+    const uint32_t value = 0x12345678;
+
+    rtError_t error = rtMalloc(&devPtr, size, RT_MEMORY_HBM, DEFAULT_MODULEID);
+    ASSERT_EQ(error, RT_ERROR_NONE);
+
+    // 由于 David 环境下 Device 路径会调用 MemcopyAsync 等底层函数，需要 mock 避免实际硬件操作
+    MOCKER(MemcopyAsync).stubs().will(returnValue(RT_ERROR_NONE));
+
+    ApiImplDavid apiImpl;
+    rtError_t ret = apiImpl.MemsetD32Async(devPtr, size, value, count, stream_);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    // 可选：验证内存内容（需要先拷贝回 Host，这里暂不验证，依赖 mock 成功）
+    rtFree(devPtr);
+}
