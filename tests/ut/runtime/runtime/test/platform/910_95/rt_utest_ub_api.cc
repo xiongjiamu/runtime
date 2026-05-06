@@ -1251,7 +1251,7 @@ TEST_F(ApiTestUb2, ub_direct_wqe_send_test_die_id_invalid)
 
     wqeInfo.wrCqe = 1;
     wqeInfo.wqeSize = 0;
-    wqeInfo.dieId = 5;
+    wqeInfo.dieId = 1;
     wqeInfo.functionId = 1;
     wqeInfo.jettyId = 10;
     wqeInfo.wqe = (uint8_t *)malloc(64 * sizeof(uint8_t));
@@ -1261,7 +1261,7 @@ TEST_F(ApiTestUb2, ub_direct_wqe_send_test_die_id_invalid)
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stream_->SetSqBaseAddr(newSqAddr);
     DevProperties props = stream_->Device_()->GetDevProperties();
-    props.ioDieNum = 2U;
+    props.ioDieNum = 1U;
     stream_->Device_()->RefreshDevProperties(props);
 
     error = rtUbDirectSend(&wqeInfo, streamHandle_);
