@@ -111,7 +111,7 @@ target_include_directories(
     runtime_utest_xpu PUBLIC 
     ${TOP_DIR}/src/tprt/inc/external
     ${TOP_DIR}/src/tprt/feature/inc
-    ${TOP_DIR}/pkg_inc/runtime
+    ${TOP_DIR}/src/inc/runtime
     ${TOP_DIR}/abl/slog/inc
     ${TOP_DIR}/abl/mmpa/inc
     ${TOP_DIR}/abl/libc_sec/include
