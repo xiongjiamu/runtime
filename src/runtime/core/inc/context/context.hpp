@@ -104,10 +104,6 @@ public:
     // Wait event recorded to complete.
     rtError_t Synchronize(int32_t timeout);
 
-    // Launch a kernel function to run on device cores.
-    rtError_t LaunchKernel(const void * const stubFunc, const uint32_t coreDim, const rtArgsEx_t *argsInfo,
-        Stream *stm, const uint32_t flag, const TaskCfg * const taskcfg = nullptr, const bool isLaunchVec = false);
-
     rtError_t LaunchKernelWithHandle(void * const progHandle, const uint64_t tilingKey, const uint32_t coreDim,
         const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag, const rtTaskCfgInfo_t * const cfgInfo = nullptr,
         const bool isLaunchVec = false);
@@ -407,6 +403,11 @@ public:
     void SetINFMode(bool mode)
     {
         infMode_ = mode;
+    }
+
+    bool GetINFMode() const
+    {
+        return infMode_;
     }
 
     rtError_t GetNotifyAddress(Notify * const notify, uint64_t &addr, Stream * const stm);
