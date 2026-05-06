@@ -1251,7 +1251,7 @@ TEST_F(ApiTestUb2, ub_direct_wqe_send_test_die_id_invalid)
 
     wqeInfo.wrCqe = 1;
     wqeInfo.wqeSize = 0;
-    wqeInfo.dieId = 0;
+    wqeInfo.dieId = 5;
     wqeInfo.functionId = 1;
     wqeInfo.jettyId = 10;
     wqeInfo.wqe = (uint8_t *)malloc(64 * sizeof(uint8_t));
