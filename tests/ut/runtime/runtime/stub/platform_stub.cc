@@ -147,7 +147,7 @@ const std::map<std::string, StubVersionInfo> kVersionInfoMap = {
     {"Ascend310P5", {"4", "2002"}},       {"Ascend610", {"2", "2001"}},   {"BS9SX1AA", {"2", "2001"}},
     {"BS9SX1AB", {"2", "2001"}},          {"BS9SX1AC", {"2", "2001"}},    {"AS31XM1X", {"11", "3001"}},
     {"Ascend610Lite", {"12", "3101"}},    {"MC62CM12AA", {"17", "3511"}}, {"MC32DM11AA", {"18", "3512"}},
-    {"Ascend950PR_9599", {"15", "3510"}}, {"KirinX90", {"19", "3003"}},   {"Kirin9030", {"20", "3006"}},
+    {"Ascend950PR_9599", {"15", "3510"}}, {"KirinX90", {"200", "3003"}},  {"Kirin9030", {"201", "3006"}},
 };
 
 const std::map<std::string, StubFieldMap> kSocInfoMap = {

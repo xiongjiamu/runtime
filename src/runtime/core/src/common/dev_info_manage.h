@@ -82,7 +82,7 @@ private:
     // 常规芯片类型段（CHIP_BEGIN ~ CHIP_END）
     std::array<std::array<bool, FEATURE_MAX_VALUE>, CHIP_END> chipFeatureSet{{}};
     
-    // 扩展芯片类型段（CHIP_X90, CHIP_9030, CHIP_XPU）
+    // 扩展芯片类型段（CHIP_X90, CHIP_9030）
     // 使用单独的数组处理扩展段，避免数组过大
     std::unordered_map<rtChipType_t, std::array<bool, FEATURE_MAX_VALUE>> extChipFeatureSet{};
 
