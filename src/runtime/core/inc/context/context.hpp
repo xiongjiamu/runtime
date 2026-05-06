@@ -568,6 +568,9 @@ public:
 private:
     rtError_t Init();
     rtError_t OnlineStreamInit(const rtChipType_t chipType);
+    void RemoveOwnedStream(Stream * const stm);
+    void FlushPendingTasksBeforeStreamTearDown(Stream *stm) const;
+    rtError_t FinalizeTornDownStream(Stream *stm, bool flag) const;
 
     bool IsStreamNotSync(const uint32_t flags) const;
 

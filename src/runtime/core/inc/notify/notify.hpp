@@ -148,6 +148,10 @@ public:
     rtError_t FreeId();
 private:
     rtError_t RevisedWait(Stream * const streamIn, const uint32_t timeout = 0);
+    void RemoveNotifyFromDeviceOnDestroy();
+    void ReleaseIpcNotifyOnDestroy();
+    void ReleaseNormalNotifyOnDestroy();
+    void ReleaseDriverResourceOnDestroy();
     uint32_t notifyid_;
     uint32_t phyId_;
     std::string name_;

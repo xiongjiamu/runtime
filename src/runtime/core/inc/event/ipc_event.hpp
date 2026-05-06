@@ -143,6 +143,9 @@ protected:
     uint64_t         eventFlag_;
     Context          *context_;
 private:
+    void ReleaseMappedHostMemOnDestroy();
+    void ReleaseMappedDeviceMemOnDestroy();
+    void ReleaseIpcHandleMappingOnDestroy();
     void* ipcHandlePa_;
     IpcHandleVa* ipcHandleVa_;
     void* currentDeviceMem_;

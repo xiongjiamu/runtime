@@ -256,6 +256,7 @@ public:
     bool ToBeCaptured(const Stream * const stm) const;
 
 protected:
+    bool AreTaskMapsEmptyLocked() const;
     Device           *device_;
     RecordTaskInfo   latestRecord_;
     Atomic<bool>     isNeedDestroy_;
@@ -275,6 +276,11 @@ protected:
     Context          *context_;
 
 private:
+    bool HasPendingBusyWork() const;
+    rtError_t ProcessBusyWaitIteration(const Runtime * const rtInstance);
+    bool MarkDestroyAndCheckCanDeleteLocked(bool isNeedDestroy);
+    void RecycleZeroRefEventIdLocked(const int32_t id);
+    bool CanDeleteAfterEventIdUpdateLocked() const;
     int32_t          freeEventId_;
     uint64_t         timeline_;
     bool             isNotify_;
