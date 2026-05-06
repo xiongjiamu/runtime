@@ -133,7 +133,6 @@ rtError_t ApiErrorDecorator::CCULaunch(rtCcuTaskInfo_t *taskInfo,  Stream * cons
         taskInfo->instCnt, "not equal to 0");
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((taskInfo->instStartId >= RT_CCU_INST_START_MAX), RT_ERROR_INVALID_VALUE, 
         taskInfo->instStartId, "[0, " + std::to_string(RT_CCU_INST_START_MAX) + ")");
-
     // 1 or 13 to sqe ccu size
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
         (taskInfo->argSize != RT_CCU_SQE_ARGS_LEN) && (taskInfo->argSize != RT_CCU_SQE_ARGS_LEN_32B), RT_ERROR_INVALID_VALUE, 
@@ -184,7 +183,6 @@ rtError_t ApiErrorDecorator::UbDbSend(rtUbDbInfo_t *const dbInfo, Stream *const 
             RT_ERROR_INVALID_VALUE, "An entry with the same functionId (%u), dieId (%u), and jettyId (%u) already exists in the SQE.",
             dbInfo->info[0].functionId, dbInfo->info[0].dieId, dbInfo->info[0].jettyId);
     }
-
     return impl_->UbDbSend(dbInfo, stm);
 }
 
@@ -195,7 +193,6 @@ rtError_t ApiErrorDecorator::UbDirectSend(rtUbWqeInfo_t * const wqeInfo, Stream 
     COND_RETURN_OUT_ERROR_MSG_CALL((wqeInfo->wqeSize == 0 && wqeInfo->wqePtrLen != UB_DIRECT_WQE_MIN_LEN) ||
         (wqeInfo->wqeSize == 1 && wqeInfo->wqePtrLen != UB_DIRECT_WQE_MAX_LEN), RT_ERROR_INVALID_VALUE,
         "Invalid parameter. wqeSize:%u and wqePtrLen:%u do not match.", wqeInfo->wqeSize, wqeInfo->wqePtrLen);
-
     return impl_->UbDirectSend(wqeInfo, stm);
 }
 
@@ -266,7 +263,6 @@ rtError_t ApiErrorDecorator::FusionLaunch(void * const fusionInfo, Stream * cons
         COND_RETURN_OUT_ERROR_MSG_CALL((subKernelType >= RT_FUSION_END), RT_ERROR_INVALID_VALUE,
             "The value range of attribute type %u of parameter subtask whose index is %u should be (0, %d).",
             static_cast<uint32_t>(subKernelType), idx, RT_FUSION_END);
-
         fusionList += g_fusionSubTypeStr[subKernelType];
     }
 
