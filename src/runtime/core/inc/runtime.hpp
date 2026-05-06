@@ -865,9 +865,38 @@ private:
     void MsProfNotifyWhenSetDevice(const uint32_t devId) const;
     void InitAtrace(Device* dev, TraHandle &curAtraceHandle) const;
     void KernelSetDfx(Program * const prog, const void * const kernelInfoExt, Kernel *kernelPtr) const;
+    rtError_t JudgeOffsetByMixType(Program * const prog, const void * const kernelInfoExt, uint8_t &mixType,
+                                   rtKernelContent *info1, rtKernelContent *info2);
+    rtError_t GetOffsetByCustomKernelType(Program *prog, const uint32_t kernelType,
+        const void * const kernelInfoExt, rtKernelContent *info1, rtKernelContent *info2) const;
+    rtError_t CheckSetKernelAndMixType(
+        const RtKernel * const kernel, uint8_t& mixType, uint32_t& kernelType, std::string& kernelName);
+    rtError_t CheckSetKernelAndMixTypeV2(const RtKernel * const kernel, uint8_t& mixType,
+        uint32_t& kernelType, uint64_t& tilingValue, std::string& kernelName);
+    bool IsFoundKernelByTilingKey(Program * const prog, const RtKernel * const kernel,
+        const uint64_t tilingValue, const uint8_t mixType);
+    rtError_t AllocAndAddKernel(Program *prog, Kernel **kernelPtr, const RtKernelCombine& kernelCombine,
+        const void * const kernelInfoExt, const char_t *stubName, const uint32_t funcModeInner);
+    rtError_t AllocAndAddKernelV2(Program *prog, Kernel **kernelPtr, const RtKernelCombine& kernelCombine,
+        const std::string& kernelName);
     void PrimaryContextCallBack(const Context * const ctx, const uint32_t devId);
     void PrimaryContextCallBackAfterTeardown(const uint32_t devId) const;
-    void ProcContexRelease(Context *const ctx, const uint32_t devId, const bool isForceReset);
+    void TearDownAndDeleteContextNoThrow(Context *&ctx) const;
+    rtError_t AcquirePrimaryContextForRelease(
+        RefObject<Context *> &refObj, const uint32_t tsId, const bool isForceReset, bool &ret,
+        bool &shouldRelease, Context *&ctx);
+    void ProcContexRelease(
+        RefObject<Context *> &refObj, Context *const ctx, const uint32_t devId, const bool isForceReset);
+    bool AcquirePrimaryXpuContextForRelease(Context *&ctx);
+    void FinalizePrimaryXpuContextRelease(Context *ctx);
+    void DetachContextOwnedStreams(Context *ctx) const;
+    void TearDownPrimaryContext(Context *ctx) const;
+    void RollbackFailedPrimaryContextRetain(Context *&ctx, RefObject<Context *> &refObj);
+    void RollbackTsvPrimaryContextRetainFailure(const uint32_t devId);
+    rtError_t PrepareDeviceRetain(const uint32_t devId, const uint32_t tsId, rtError_t &errorTrace);
+    void RollbackFailedDeviceRetain(
+        RefObject<Device *> &refObj, Device *&dev, const uint32_t devId, const uint32_t tsId) const;
+    void FinalizeDeviceRelease(RefObject<Device *> &refObj, Device *dev, const bool isForceReset);
     Device *DeviceAddObserver(Device *dev);
     rtError_t RuntimeTrackProfilerStart(const uint64_t profConfig, int32_t numsDev,
         const uint32_t * const deviceList, const uint32_t cacheFlag);

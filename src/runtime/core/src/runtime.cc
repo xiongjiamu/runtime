@@ -2350,11 +2350,7 @@ RefObject<Context *> *Runtime::PrimaryContextRetain(const uint32_t devId)
 
                 break;
             CTX_FREE:
-                if (ctx != nullptr) {
-                    (void)ctx->TearDown();
-                }
-                DELETE_O(ctx);
-                refObj.SetVal(nullptr);
+                RollbackFailedPrimaryContextRetain(ctx, refObj);
             } while (false);
         }
 
@@ -2369,15 +2365,7 @@ RefObject<Context *> *Runtime::PrimaryContextRetain(const uint32_t devId)
                 refObj.ResetVal();
             }
             if (i == RT_TSV_ID) {
-                RefObject<Context *> &tscRefObj = priCtxs_[devId][RT_TSC_ID];
-                Context *tscCtx = tscRefObj.GetVal();
-                if (tscCtx != nullptr) {
-                    (void)tscCtx->TearDown();
-                }
-                DELETE_O(tscCtx);
-                if (!tscRefObj.DecRef()) {
-                    tscRefObj.ResetVal();
-                }
+                RollbackTsvPrimaryContextRetainFailure(devId);
             }
             return nullptr;
     }
@@ -2428,6 +2416,104 @@ void Runtime::PrimaryContextCallBackAfterTeardown(const uint32_t devId) const
     }
 }
 
+void Runtime::DetachContextOwnedStreams(Context *ctx) const
+{
+    if (ctx->DefaultStream_() != nullptr) {
+        ctx->DefaultStream_()->SetContext(nullptr);
+    }
+    if (ctx->GetCtrlSQStream() != nullptr) {
+        ctx->GetCtrlSQStream()->SetContext(nullptr);
+    }
+}
+
+void Runtime::TearDownPrimaryContext(Context *ctx) const
+{
+    const ContextProtect cp(ctx);
+    (void)ctx->TearDown();
+    DetachContextOwnedStreams(ctx);
+}
+
+void Runtime::TearDownAndDeleteContextNoThrow(Context *&ctx) const
+{
+    if (ctx == nullptr) {
+        return;
+    }
+    try {
+        (void)ctx->TearDown();
+    } catch (...) {
+    }
+    delete ctx;
+    ctx = nullptr;
+}
+
+void Runtime::RollbackFailedPrimaryContextRetain(Context *&ctx, RefObject<Context *> &refObj)
+{
+    if (ctx != nullptr) {
+        (void)ctx->TearDown();
+    }
+    DELETE_O(ctx);
+    refObj.SetVal(nullptr);
+}
+
+void Runtime::RollbackTsvPrimaryContextRetainFailure(const uint32_t devId)
+{
+    RefObject<Context *> &tscRefObj = priCtxs_[devId][RT_TSC_ID];
+    Context *tscCtx = tscRefObj.GetVal();
+    if (tscCtx != nullptr) {
+        (void)tscCtx->TearDown();
+    }
+    DELETE_O(tscCtx);
+    if (!tscRefObj.DecRef()) {
+        tscRefObj.ResetVal();
+    }
+}
+
+rtError_t Runtime::AcquirePrimaryContextForRelease(
+    RefObject<Context *> &refObj, const uint32_t tsId, const bool isForceReset, bool &ret, bool &shouldRelease,
+    Context *&ctx)
+{
+    bool reset = false;  // must be false.
+    shouldRelease = false;
+    if (!isForceReset) {
+        ret = refObj.TryDecRef(reset);
+        const uint64_t refObjValue = refObj.GetRef();
+        RT_LOG(RT_LOG_INFO, "Context TryDecRef, ts_id=%u, count=0x%llx, reset:%hhu", tsId, refObjValue, reset);
+        if (!reset) {
+            return RT_ERROR_NONE;
+        }
+    } else {
+        if (refObj.GetRef() == 0ULL) {
+            return RT_ERROR_CONTEXT_DEL;
+        }
+        while (!reset) {
+            ret = refObj.TryDecRef(reset);
+        }
+    }
+
+    ctx = refObj.GetVal(false);
+    if (unlikely(!ContextManage::CheckContextIsValid(ctx, true))) {
+        refObj.ResetVal();
+        return ret ? RT_ERROR_NONE : RT_ERROR_CONTEXT_DEL;
+    }
+    shouldRelease = true;
+    return RT_ERROR_NONE;
+}
+
+void Runtime::ProcContexRelease(
+    RefObject<Context *> &refObj, Context *const ctx, const uint32_t devId, const bool isForceReset)
+{
+    Context *releaseCtx = ctx;
+    releaseCtx->SetContextForceReset(isForceReset);
+    refObj.SetPrimaryCtxCallBackFlag(true);
+    PrimaryContextCallBack(releaseCtx, devId);
+    TearDownPrimaryContext(releaseCtx);
+    (void)ContextManage::EraseContextAndDeleteIfNeeded(releaseCtx);
+    releaseCtx = nullptr;
+    InnerThreadLocalContainer::SetCurRef(nullptr);
+    PrimaryContextCallBackAfterTeardown(devId);
+    refObj.ResetVal();
+}
+
 rtError_t Runtime::PrimaryContextRelease(const uint32_t devId, const bool isForceReset)
 {
     bool ret = false;
@@ -2442,53 +2528,21 @@ rtError_t Runtime::PrimaryContextRelease(const uint32_t devId, const bool isForc
     const bool sentinelMode = Runtime::Instance()->GetSentinelMode();
     for (uint32_t i = tsNum_; i > 0U; i--) {
         const uint32_t ts_id = i - 1U;
-        bool reset = false;  // must be false.
         RefObject<Context *> &refObj = priCtxs_[devId][ts_id];
-        if((sentinelMode) && (ts_id == RT_TSC_ID)) {
- 	        continue;
- 	    }
-        if (!isForceReset) {
-            ret = refObj.TryDecRef(reset);
-            const uint64_t refObjValue = refObj.GetRef();
-            RT_LOG(RT_LOG_INFO, "Context TryDecRef, ts_id=%u, count=0x%llx, reset:%hhu", ts_id, refObjValue, reset);
-            if (!reset) {
-                continue;
-            }
-        } else {
-            if (refObj.GetRef() == 0) {
-                return RT_ERROR_CONTEXT_DEL;
-            }
-            while (!reset) {
-                ret = refObj.TryDecRef(reset);
-            }
+        if ((sentinelMode) && (ts_id == RT_TSC_ID)) {
+            continue;
         }
-        Context *ctx = refObj.GetVal(false);
-        if (unlikely(!ContextManage::CheckContextIsValid(ctx, true))) {
-            refObj.ResetVal();
-            return ret ? RT_ERROR_NONE : RT_ERROR_CONTEXT_DEL;
+        Context *ctx = nullptr;
+        bool shouldRelease = false;
+        const rtError_t acquireRet =
+            AcquirePrimaryContextForRelease(refObj, ts_id, isForceReset, ret, shouldRelease, ctx);
+        if (acquireRet != RT_ERROR_NONE) {
+            return acquireRet;
         }
-        ctx->SetContextForceReset(isForceReset);
-        refObj.SetPrimaryCtxCallBackFlag(true);
-        PrimaryContextCallBack(ctx, devId);
-        {
-            const ContextProtect cp(ctx);
-            (void)ctx->TearDown();
-            if (ctx->DefaultStream_() != nullptr) {
-                ctx->DefaultStream_()->SetContext(nullptr);
-            }
-            if (ctx->GetCtrlSQStream() != nullptr) {
-                ctx->GetCtrlSQStream()->SetContext(nullptr);
-            }
+        if (!shouldRelease) {
+            continue;
         }
-        if (ContextManage::EraseContextFromSet(ctx) != RT_ERROR_CONTEXT_NULL) {
-            if (ctx->ContextOutUse() == 0ULL) {
-                delete ctx;
-                ctx = nullptr;
-            }
-        }
-        InnerThreadLocalContainer::SetCurRef(nullptr);
-        PrimaryContextCallBackAfterTeardown(devId);
-        refObj.ResetVal();
+        ProcContexRelease(refObj, ctx, devId, isForceReset);
     }
     return ret ? RT_ERROR_NONE : RT_ERROR_CONTEXT_DEL;
 }
@@ -2646,25 +2700,13 @@ Device *Runtime::DeviceRetain(const uint32_t devId, const uint32_t tsId)
     if (!refObj.IncRef()) {
         do {
             TraHandle curAtraceHandle = -1;
-            if (DlogReportStart != nullptr) {
-                RT_LOG(RT_LOG_INFO, "[dlog api] DlogReportStart exist.");
-                error = DlogReportStart(static_cast<int32_t>(devId), LOG_SAVE_MODE_DEF_RUN);
-                COND_LOG(error != RT_ERROR_NONE, "call DlogReportStart api failed, retCode=%#x devId=%u",
-                    error, devId);
-            }
             rtError_t errorTrace = RT_ERROR_NONE;
-            if (AtraceReportStart != nullptr) {
-                RT_LOG(RT_LOG_INFO, "[dlog api] AtraceReportStart exist.");
-                errorTrace = AtraceReportStart(static_cast<int32_t>(devId));
-                COND_LOG(errorTrace != RT_ERROR_NONE, "call AtraceReportStart api failed, retCode=%#x devId=%u",
-                    errorTrace, devId);
-            }
-            DeviceStateCallbackManager::Instance().Notify(devId, false, DEV_CB_POS_FRONT, RT_DEVICE_STATE_SET_PRE);
-            error = startAicpuExecutor(devId, tsId);
-            ERROR_GOTO(error, DEV_LOG_STOP, "Start aicpu executor failed, retCode=%#x, devId=%u", error, devId);
+            error = PrepareDeviceRetain(devId, tsId, errorTrace);
+            ERROR_GOTO(error, DEV_ROLLBACK, "Start aicpu executor failed, retCode=%#x, devId=%u", error, devId);
 
             dev = static_cast<Device *>(new (std::nothrow) RawDevice(devId));
-            COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, dev == nullptr, DEV_FREE, error, RT_ERROR_DEVICE_NEW,
+            COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(
+                ERR_MODULE_SYSTEM, dev == nullptr, DEV_ROLLBACK, error, RT_ERROR_DEVICE_NEW,
                 "Failed to new device, device_id=%u.", devId);
             if (errorTrace == RT_ERROR_NONE) {
                 dev->SetTsLogToHostFlag(RUNTIME_BUILD_VERSION);
@@ -2673,26 +2715,26 @@ Device *Runtime::DeviceRetain(const uint32_t devId, const uint32_t tsId)
             RT_LOG(RT_LOG_INFO, "new dev ok id=%u, rawDevSize=%zu (bytes), ts_id=%u",
                 devId, sizeof(RawDevice), tsId);
             error = dev->DevSetTsId(tsId);
-            ERROR_GOTO(error, DEV_FREE, "Failed to set ts id.");
+            ERROR_GOTO(error, DEV_ROLLBACK, "Failed to set ts id.");
 
             error = dev->Init();
             if (GetIsUserSetSocVersion() &&
                 (GlobalContainer::GetSocVersion() != GlobalContainer::GetHardwareSocVersion())) {
                 std::string inputSocVersion = GlobalContainer::GetUserSocVersion();
                 ERROR_GOTO_MSG_INNER(
-                    RT_ERRORCODE_BASE, DEV_FREE,
+                    RT_ERRORCODE_BASE, DEV_ROLLBACK,
                     "The soc version=%s has been set,"
                     " device can not be created on real soc version=%s, the current input soc version does not match "
                     "the NPU type.",
                     GlobalContainer::GetSocVersion().c_str(), GlobalContainer::GetHardwareSocVersion().c_str());
             }
 
-            ERROR_GOTO(error, DEV_FREE, "Failed to init device.");
+            ERROR_GOTO(error, DEV_ROLLBACK, "Failed to init device.");
 
             (void)DeviceAddObserver(dev);
 
             error = dev->Start();
-            ERROR_GOTO(error, DEV_FREE, "Failed to start device.");
+            ERROR_GOTO(error, DEV_ROLLBACK, "Failed to start device.");
 
             if (!IS_SUPPORT_CHIP_FEATURE(chipType_, RtOptionalFeatureType::RT_FEATURE_DFX_ATRACE)) {
                 InitAtrace(dev, curAtraceHandle);
@@ -2707,15 +2749,8 @@ Device *Runtime::DeviceRetain(const uint32_t devId, const uint32_t tsId)
             OpenDeviceProfiling(devId, dev);
             break;
 
-        DEV_FREE:
-            DELETE_O(dev)
-            (void)StopAicpuExecutor(devId, tsId);
-        DEV_LOG_STOP:
-            refObj.SetVal(nullptr);
-            COND_PROC((AtraceReportStop != nullptr),
-                AtraceReportStop(static_cast<int32_t>(devId));)
-            COND_PROC((DlogReportStop != nullptr),
-                DlogReportStop(static_cast<int32_t>(devId));)
+        DEV_ROLLBACK:
+            RollbackFailedDeviceRetain(refObj, dev, devId, tsId);
         } while (false);
     }
 
@@ -2744,6 +2779,80 @@ Device *Runtime::GetDevice(const uint32_t devId, const uint32_t tsId, bool polli
     return refObj.GetVal(polling);
 }
 
+rtError_t Runtime::PrepareDeviceRetain(const uint32_t devId, const uint32_t tsId, rtError_t &errorTrace)
+{
+    rtError_t error = RT_ERROR_NONE;
+    if (DlogReportStart != nullptr) {
+        RT_LOG(RT_LOG_INFO, "[dlog api] DlogReportStart exist.");
+        error = DlogReportStart(static_cast<int32_t>(devId), LOG_SAVE_MODE_DEF_RUN);
+        COND_LOG(error != RT_ERROR_NONE, "call DlogReportStart api failed, retCode=%#x devId=%u", error, devId);
+    }
+    errorTrace = RT_ERROR_NONE;
+    if (AtraceReportStart != nullptr) {
+        RT_LOG(RT_LOG_INFO, "[dlog api] AtraceReportStart exist.");
+        errorTrace = AtraceReportStart(static_cast<int32_t>(devId));
+        COND_LOG(
+            errorTrace != RT_ERROR_NONE, "call AtraceReportStart api failed, retCode=%#x devId=%u", errorTrace,
+            devId);
+    }
+    DeviceStateCallbackManager::Instance().Notify(devId, false, DEV_CB_POS_FRONT, RT_DEVICE_STATE_SET_PRE);
+    return startAicpuExecutor(devId, tsId);
+}
+
+void Runtime::RollbackFailedDeviceRetain(
+    RefObject<Device *> &refObj, Device *&dev, const uint32_t devId, const uint32_t tsId) const
+{
+    DELETE_O(dev)
+    (void)StopAicpuExecutor(devId, tsId);
+    refObj.SetVal(nullptr);
+    COND_PROC((AtraceReportStop != nullptr),
+        AtraceReportStop(static_cast<int32_t>(devId));)
+    COND_PROC((DlogReportStop != nullptr),
+        DlogReportStop(static_cast<int32_t>(devId));)
+}
+
+void Runtime::FinalizeDeviceRelease(RefObject<Device *> &refObj, Device *dev, const bool isForceReset)
+{
+    const uint32_t devId = dev->Id_();
+    const uint32_t tsId = dev->DevGetTsId();
+
+    profConfLock_.Lock();
+    if ((profiler_ != nullptr) && (dev->GetDevProfStatus() != 0ULL)) {
+        StopProfiler(dev->GetDevProfStatus(), devId, dev);
+    }
+    dev->SetDevProfStatus(0x0ULL, false);
+    profConfLock_.Unlock();
+
+    dev->SetDeviceRelease();
+    (void)dev->Stop();
+    refObj.ResetVal();
+    if (!isExiting_) {
+        NotifyProcWhenReleaseDevice(devId);
+        RT_LOG(RT_LOG_INFO, "device_id=%u stop profiling", devId);
+    }
+    (void)SetWatchDogDevStatus(dev, RT_DEVICE_STATUS_NORMAL);
+    if ((dev->GetAtraceHandle() >= 0) && (AtraceDestroy != nullptr)) {
+        AtraceDestroy(dev->GetAtraceHandle());  // handle的合法性校验由Atrace模块校验
+        AtraceEventDestroy(dev->GetAtraceEventHandle());
+    }
+
+    const uint32_t devRunningState = dev->GetDevRunningState();
+    // 1.drvrelease
+    DELETE_O(dev)
+
+    // 2.tsdclose
+    (void)StopAicpuExecutor(
+        devId, tsId, (isForceReset && devRunningState == static_cast<uint32_t>(DEV_RUNNING_DOWN)));
+
+    // 3.close log (in devicereset not in runtime destructor)
+    if (!isExiting_) {
+        COND_PROC((&AtraceReportStop != nullptr),
+            AtraceReportStop(static_cast<int32_t>(devId));)
+        COND_PROC((&DlogReportStop != nullptr),
+            DlogReportStop(static_cast<int32_t>(devId));)
+    }
+}
+
 void Runtime::DeviceRelease(Device *dev, const bool isForceReset)
 {
     COND_RETURN_VOID_WARN(dev == nullptr, "ptr device is NULL!");
@@ -2758,40 +2867,7 @@ void Runtime::DeviceRelease(Device *dev, const bool isForceReset)
         }
         refObj[tsId].ChangeValStatus(refObj[tsId].STATUS_BUSY);
         if (!refObj[tsId].DecRef()) {
-            profConfLock_.Lock();
-            if ((profiler_ != nullptr) && (dev->GetDevProfStatus() != 0ULL)) {
-                StopProfiler(dev->GetDevProfStatus(), devId, dev);
-            }
-            dev->SetDevProfStatus(0x0ULL, false);
-            profConfLock_.Unlock();
-            dev->SetDeviceRelease();
-            (void)dev->Stop();
-            refObj[tsId].ResetVal();
-            if (!isExiting_) {
-                NotifyProcWhenReleaseDevice(devId);
-                RT_LOG(RT_LOG_INFO, "device_id=%u stop profiling", devId);
-            }
-            (void)SetWatchDogDevStatus(dev, RT_DEVICE_STATUS_NORMAL);
-            if ((dev->GetAtraceHandle() >= 0) && (AtraceDestroy != nullptr)) {
-                AtraceDestroy(dev->GetAtraceHandle());  // handle的合法性校验由Atrace模块校验
-                AtraceEventDestroy(dev->GetAtraceEventHandle());
-            }
-
-            const uint32_t devRunningState = dev->GetDevRunningState();
-            // 1.drvrelease
-            DELETE_O(dev)
-
-            // 2.tsdclose
-            (void)StopAicpuExecutor(
-                devId, tsId, (isForceReset && devRunningState == static_cast<uint32_t>(DEV_RUNNING_DOWN)));
-
-            // 3.close log (in devicereset not in runtime destructor)
-            if (!isExiting_) {
-                COND_PROC((&AtraceReportStop != nullptr),
-                    AtraceReportStop(static_cast<int32_t>(devId));)
-                COND_PROC((&DlogReportStop != nullptr),
-                    DlogReportStop(static_cast<int32_t>(devId));)
-            }
+            FinalizeDeviceRelease(refObj[tsId], dev, isForceReset);
             refObj[tsId].ChangeValStatus(refObj[tsId].STATUS_IDLE);
             // 1、2、3 order can not be changed (drv and log requirement)
             return;
