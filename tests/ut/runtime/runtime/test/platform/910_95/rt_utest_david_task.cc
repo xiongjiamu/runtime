@@ -509,6 +509,7 @@ TEST_F(TaskTestDavid, TestModelSubmitExecuteTask)
     mdl->executorFlag_ = EXECUTOR_AICPU;
 
     MOCKER(ModelToAicpuTaskInit).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+    stm->Device_()->GetDevProperties().ioDieNum = 2U;
     ret = ModelSubmitExecuteTask(mdl, stm);
     EXPECT_EQ(ret, RT_ERROR_MODEL_EXECUTOR);
     
