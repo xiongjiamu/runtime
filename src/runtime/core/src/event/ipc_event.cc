@@ -492,25 +492,49 @@ void IpcEvent::FreeMemForVaUse()
             currentHostMem_ = nullptr;
         }
     } else {
-        if (currentHostMem_ != nullptr) {        // open pro
-            if ((mapFlag_ & HOST_MEM_MAP_FLAG) != 0) {
-                (void)NpuDriver::UnmapMem(currentHostMem_);
-            }
-                (void)NpuDriver::ReleaseMemAddress(currentHostMem_);
-                currentHostMem_ = nullptr;
-        }
+        ReleaseMappedHostMemOnDestroy();
         if (hostMemPa_ != nullptr) {
             (void)NpuDriver::FreePhysical(hostMemPa_);
             hostMemPa_ = nullptr;
         }
-        if (currentDeviceMem_ != nullptr) {
-            if ((mapFlag_ & DEV_MEM_MAP_FLAG) != 0) {
-                (void)NpuDriver::UnmapMem(currentDeviceMem_);
-            }
-            (void)NpuDriver::ReleaseMemAddress(currentDeviceMem_);
-            currentDeviceMem_ = nullptr;
-        }
+        ReleaseMappedDeviceMemOnDestroy();
     }
+}
+
+void IpcEvent::ReleaseMappedHostMemOnDestroy()
+{
+    if (currentHostMem_ == nullptr) {
+        return;
+    }
+    if ((mapFlag_ & HOST_MEM_MAP_FLAG) != 0) {
+        (void)NpuDriver::UnmapMem(currentHostMem_);
+    }
+    (void)NpuDriver::ReleaseMemAddress(currentHostMem_);
+    currentHostMem_ = nullptr;
+}
+
+void IpcEvent::ReleaseMappedDeviceMemOnDestroy()
+{
+    if (currentDeviceMem_ == nullptr) {
+        return;
+    }
+    if ((mapFlag_ & DEV_MEM_MAP_FLAG) != 0) {
+        (void)NpuDriver::UnmapMem(currentDeviceMem_);
+    }
+    (void)NpuDriver::ReleaseMemAddress(currentDeviceMem_);
+    currentDeviceMem_ = nullptr;
+}
+
+void IpcEvent::ReleaseIpcHandleMappingOnDestroy()
+{
+    if (ipcHandleVa_ == nullptr) {
+        return;
+    }
+    if ((mapFlag_ & IPC_HANDLE_MAP_FLAG) != 0) {
+        (void)NpuDriver::UnmapMem(ipcHandleVa_);
+    }
+    (void)NpuDriver::ReleaseMemAddress(ipcHandleVa_);
+    ipcHandleVa_ = nullptr;
 }
 
 rtError_t IpcEvent::ReleaseDrvResource()
@@ -523,13 +547,7 @@ rtError_t IpcEvent::ReleaseDrvResource()
         (void)NpuDriver::FreePhysical(deviceMemPa_);
         deviceMemPa_ = nullptr;
     }
-    if (ipcHandleVa_ != nullptr) {
-        if ((mapFlag_ & IPC_HANDLE_MAP_FLAG) != 0) {
-            (void)NpuDriver::UnmapMem(ipcHandleVa_);
-        }
-        (void)NpuDriver::ReleaseMemAddress(ipcHandleVa_);
-        ipcHandleVa_ = nullptr;
-    }
+    ReleaseIpcHandleMappingOnDestroy();
 
     if (ipcHandlePa_ != nullptr) {
         (void)NpuDriver::FreePhysical(ipcHandlePa_);

@@ -966,6 +966,11 @@ rtError_t ApiImplDavid::CntNotifyCreate(const int32_t deviceId, CountNotify ** c
 
 rtError_t ApiImplDavid::CntNotifyDestroy(CountNotify * const inCntNotify)
 {
+    return DestroyCountNotifyObject(inCntNotify);
+}
+
+rtError_t ApiImplDavid::DestroyCountNotifyObject(CountNotify * const inCntNotify)
+{
     delete inCntNotify;
     return RT_ERROR_NONE;
 }

@@ -52,6 +52,7 @@ public:
 
 private:
     rtInnerObject handle_ {};
+    void ReleaseNotifyIdOnDestroy();
     uint32_t notifyid_{MAX_UINT32_NUM};
     uint32_t phyId_{0U};
     Driver *driver_{nullptr};

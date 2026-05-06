@@ -68,6 +68,7 @@ constexpr uint32_t DEBUG_JSON_PRINT_VERBOSE = 0x1U;
 class Event;
 class Context;
 class Device;
+class Runtime;
 class Task;
 class EventRecordTask;
 class Model;
@@ -432,6 +433,11 @@ public:
 
     bool IsPersistentTaskFull();
     void FreePersistentTaskID(const Stream * const exeStream);
+    void WaitAsyncRecycleThreadOnTearDown(const bool starsFlag);
+    void RecycleDelayedTasksAfterTearDown();
+    rtError_t UnsubscribeStreamReportOnTearDown(Runtime * const rt);
+    bool ShouldSkipDestroyTaskSubmissionOnTearDown(const bool starsFlag) const;
+    rtError_t FinalizeTearDownWithoutDestroyTask(const bool starsFlag);
 
     // some works are not supported in model compile step,
     //      e.q. HCCL task need device memory but not supported now;

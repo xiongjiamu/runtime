@@ -123,8 +123,7 @@ bool Event::TryFreeEventIdAndCheckCanBeDelete(const int32_t id, bool isNeedDestr
     }
 #endif
     if (isNeedDestroy) { // call from EventDestroy
-        SetIsNeedDestroy(isNeedDestroy_.Value() || isNeedDestroy);
-        return idMap_.empty();
+        return MarkDestroyAndCheckCanDeleteLocked(isNeedDestroy);
     }
     if (idMap_.find(id) == idMap_.end()) { // invalid id return.
         RT_LOG(RT_LOG_ERROR, "device_id=%u, invalid event_id=%d not in map.", device_->Id_(), id);
@@ -139,24 +138,59 @@ bool Event::TryFreeEventIdAndCheckCanBeDelete(const int32_t id, bool isNeedDestr
     RT_LOG(RT_LOG_INFO, "device_id=%u, event_id=%d, map_count=%d, isNewMode=%d, isIdFromDrv=%d, newestId=%d",
            device_->Id_(), id, idMap_[id], isNewMode_, isIdAllocFromDrv_, eventId_);
     if (idMap_[id] == 0) { // delete
-        if (isIdAllocFromDrv_ && (isNewMode_ || eventId_ != id)) {
-            if (device_->IsSupportEventPool()) {
-                device_->PushNextPoolFreeEventId(id);
-                RT_LOG(RT_LOG_INFO, "pool push recycle event_id=%d.", id);
-            } else {
-                device_->FreeEventIdFromDrv(id);
-            }
-            eventId_ = (eventId_ == id) ? INVALID_EVENT_ID : eventId_;
-        }
+        RecycleZeroRefEventIdLocked(id);
         idMap_.erase(id);
     }
+    return CanDeleteAfterEventIdUpdateLocked();
+}
+
+bool Event::MarkDestroyAndCheckCanDeleteLocked(bool isNeedDestroy)
+{
+    SetIsNeedDestroy(isNeedDestroy_.Value() || isNeedDestroy);
+    return idMap_.empty();
+}
+
+void Event::RecycleZeroRefEventIdLocked(const int32_t id)
+{
+    if (!isIdAllocFromDrv_ || (!isNewMode_ && eventId_ == id)) {
+        return;
+    }
+    if (device_->IsSupportEventPool()) {
+        device_->PushNextPoolFreeEventId(id);
+        RT_LOG(RT_LOG_INFO, "pool push recycle event_id=%d.", id);
+    } else {
+        device_->FreeEventIdFromDrv(id);
+    }
+    eventId_ = (eventId_ == id) ? INVALID_EVENT_ID : eventId_;
+}
+
+bool Event::CanDeleteAfterEventIdUpdateLocked() const
+{
     return isNeedDestroy_.Value() && idMap_.empty();
+}
+
+bool Event::AreTaskMapsEmptyLocked() const
+{
+    return waitTaskMap_.empty() && recordResetMap_.empty();
 }
 
 bool Event::IsEventTaskEmpty()
 {
     const std::lock_guard<std::mutex> isEmptyLock(taskMapMutex_);
-    return waitTaskMap_.empty() && recordResetMap_.empty();
+    return AreTaskMapsEmptyLocked();
+}
+
+bool Event::HasPendingBusyWork() const
+{
+    return !const_cast<Event *>(this)->IsEventTaskEmpty() || !idMap_.empty();
+}
+
+rtError_t Event::ProcessBusyWaitIteration(const Runtime * const rtInstance)
+{
+    if (rtInstance->GetDisableThread()) {
+        return ReclaimTask(true);
+    }
+    return GetFailureStatus();
 }
 
 void Event::InsertWaitToMap(TaskInfo *tsk)
@@ -1061,23 +1095,15 @@ rtError_t Event::ElapsedTime(float32_t * const timeInterval, Event * const base)
 
 rtError_t Event::WaitForBusy()
 {
-    rtError_t error = RT_ERROR_NONE;
     const Runtime * const rtInstance = Runtime::Instance();
-    while (!IsEventTaskEmpty() || !idMap_.empty()) {
-        if (rtInstance->GetDisableThread()) {
-            error = ReclaimTask(true);
-            if (error != RT_ERROR_NONE) {
-                return error;
-            }
-        } else {
-            error = GetFailureStatus();
-            if (error != RT_ERROR_NONE) {
-                return error;
-            }
+    while (HasPendingBusyWork()) {
+        const rtError_t error = ProcessBusyWaitIteration(rtInstance);
+        if (error != RT_ERROR_NONE) {
+            return error;
         }
     }
     RT_LOG(RT_LOG_INFO, "device_id=%u, event_id=%d finished map already empty.", device_->Id_(), eventId_);
-    return error;
+    return RT_ERROR_NONE;
 }
 
 rtError_t Event::GetTimeStamp(uint64_t * const recTimestamp)

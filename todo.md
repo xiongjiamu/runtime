@@ -38,6 +38,64 @@
   - 已实跑通过 `RuntimeTest2.PrimaryXpuContextRelease`、`XpuApiImplTest.ResetXpuDevice_Success`
   - 当前 `build_ut` 共享目录在沙箱内存在部分路径不可写问题，大目标增量验证需在沙箱外执行
 - [ ] 梳理并整改 `Stream/Event/Notify/CountNotify/IpcEvent`
+  当前进展：
+  - 已完成第二阶段第一刀：`Context::StreamDestroy / TearDownStream` 职责拆分
+  - 已新增 `RemoveOwnedStream`，收敛 `Context` owner 容器摘链动作
+  - 已新增 `FlushPendingTasksBeforeStreamTearDown`，收敛 pending list 清尾动作
+  - 已新增 `FinalizeTornDownStream`，收敛 callback、`stm->TearDown(false, flag)` 和 force delete 尾段
+  - 已完成第二阶段第二刀：`Stream::TearDown` 尾段职责拆分
+  - 已新增 `WaitAsyncRecycleThreadOnTearDown`，收敛 async recycle thread 等待逻辑
+  - 已新增 `RecycleDelayedTasksAfterTearDown`，收敛 delayed recycle task 清尾逻辑
+  - 已新增 `UnsubscribeStreamReportOnTearDown`，收敛 stream unsubscribe report 尾段逻辑
+  - 已新增 `ShouldSkipDestroyTaskSubmissionOnTearDown`、`FinalizeTearDownWithoutDestroyTask`，显式化 stars / cp-process 早退分支
+  - 已完成第二阶段第三刀：`ApiImpl::EventDestroy` 入口分流职责拆分
+  - 已新增 `DestroyNormalEvent`，显式收敛普通 `Event` 销毁入口
+  - 已新增 `DestroyIpcEvent`，显式收敛 `IPC Event` 销毁入口
+  - 已完成第二阶段第四刀：`Event::TryFreeEventIdAndCheckCanBeDelete` 判定表达收敛
+  - 已新增 `MarkDestroyAndCheckCanDeleteLocked`，显式收敛 destroy 标记与可删判定
+  - 已新增 `RecycleZeroRefEventIdLocked`，显式收敛 `idMap_` 归零后的 eventId 回收动作
+  - 已新增 `CanDeleteAfterEventIdUpdateLocked`，显式收敛 delayed delete 最终可删判定
+  - 已完成第二阶段第五刀：`Notify::~Notify` 资源释放职责拆分
+  - 已新增 `RemoveNotifyFromDeviceOnDestroy`，显式收敛 device 摘链动作
+  - 已新增 `ReleaseIpcNotifyOnDestroy`、`ReleaseNormalNotifyOnDestroy`，显式收敛 IPC/普通 notify 资源释放分支
+  - 已新增 `ReleaseDriverResourceOnDestroy`，显式收敛析构尾段 driver 资源释放入口
+  - 已完成第二阶段第六刀：`ApiImpl::NotifyDestroy` 入口 helper 化
+  - 已新增 `DestroyNotifyObject`，显式收敛 `NotifyDestroy` 实际删除动作
+  - 已完成第二阶段第七刀：`ApiImplDavid::CntNotifyDestroy` 与 `CountNotify::~CountNotify` 尾段收敛
+  - 已新增 `DestroyCountNotifyObject`，显式收敛 `CntNotifyDestroy` 实际删除动作
+  - 已新增 `ReleaseNotifyIdOnDestroy`，显式收敛 `CountNotify` 析构中的 notifyId 释放尾段
+  - 已完成第二阶段第八刀：`Event::WaitForBusy` 循环判定与单次轮询动作收敛
+  - 已新增 `HasPendingBusyWork`，显式收敛 `WaitForBusy` 的循环退出条件
+  - 已新增 `ProcessBusyWaitIteration`，显式收敛 `disableThread/ReclaimTask` 与 `GetFailureStatus` 的单次轮询分支
+  - 已完成第二阶段第九刀：`Event/DavidEvent` task map 空判定表达收敛
+  - 已新增 `AreTaskMapsEmptyLocked`，显式收敛 `waitTaskMap_` / `recordResetMap_` 的持锁空判定
+  - 已完成第二阶段第十刀：`IpcEvent` 资源清尾尾段收敛
+  - 已新增 `ReleaseMappedHostMemOnDestroy`、`ReleaseMappedDeviceMemOnDestroy`、`ReleaseIpcHandleMappingOnDestroy`
+  - 已确认当前拆分未进入 `CountNotify` 主逻辑，也未进入 `IpcEvent` record/wait/sync 主逻辑
+  - 已补齐 direct 验证环境映射：
+    - `runtime_utest_api_910B`：`EventTest910B`、`IpcEventTest910B`
+    - `runtime_utest_api_david`：`ApiDavidTest` 下的 `CountNotify`
+  - 已完成 `runtime_utest_api_910B` 构建，并 direct 实跑通过：
+    - `EventTest910B.TestWaitForBusy`
+    - `EventTest910B.TestWaitForBusy_device_down`
+    - `IpcEventTest910B.ipcEventBase`
+    - `IpcEventTest910B.ipcEventBase1`
+    - `IpcEventTest910B.ipcEventRecordTest`
+    - `IpcEventTest910B.ipcEventWaitTest`
+  - 已完成 `runtime_utest_api_david` 构建，并 direct 实跑通过：
+    - `ApiDavidTest.CountNotify_Create`
+    - `ApiDavidTest.CountNotify_Create_NullCtx`
+    - `ApiDavidTest.CountNotifyWithFlag_Create`
+    - `ApiDavidTest.CountNotify_Record_Wait`
+    - `ApiDavidTest.CountNotify_Record_Wait_Fail`
+    - `ApiDavidTest.count_notify_create_destory`
+  - 已验证 `runtime_utest` 重编通过
+  - 已实跑通过 `ContextTest.TEAR_DOWN_TEST`
+  - 已实跑通过 `ContextTest.GetSatStatusForStars_test`
+  - 已实跑通过 `StreamTest.rtsStreamDestroy_default`
+  - 已实跑通过 `NotifyTest.notify_dtor_null`
+  - 已实跑通过 `NotifyTest.notify_record`
+  - 当前 `runtime_utest` 中缺少可执行的 direct `EventTest/ApiTest/IpcEventTest910B/CountNotify(ApiDavidTest)` 用例入口，本轮 `EventDestroy` / `CntNotifyDestroy` / `WaitForBusy` / `IpcEvent` 仅完成编译覆盖、可达性检查和邻近主链回归
 - [ ] 梳理并整改 `Model/CaptureModel/Label`
 - [ ] 梳理并整改第二层资源对象：`DvppGrp/Memory Pool/MemQueue / MemGrp`
 - [ ] 汇总验证结果并更新执行档案
@@ -49,10 +107,11 @@
 - 若验证被环境阻塞，先归档阻塞点，再进入下一轮处理，不跳过记录。
 
 ## 当前阶段总结
-- 当前阶段：`Runtime/Context/Device` 主干生命周期职责收敛已完成。
-- 已完成内容：`Handle Guard`、`InitCallbackManager`、`Context` 摘链与 delete 判定、`DeviceRetain/DeviceRelease` 尾段、`PrimaryContextRelease`、`PrimaryXpuContextRelease`、`Runtime::~Runtime` 析构尾段、`PrimaryContextRetain` 失败回滚尾段。
-- 当前结论：本阶段仅做拆分与迁移，未引入已知逻辑变化、错误码变化和调用时序变化。
-- 下一阶段入口：`Stream/Event/Notify` 主链。
+- 当前阶段：已进入 `Stream/Event/Notify` 主链，当前完成第一刀 `Context::StreamDestroy / TearDownStream` 职责拆分。
+- 上一阶段已完成内容：`Handle Guard`、`InitCallbackManager`、`Context` 摘链与 delete 判定、`DeviceRetain/DeviceRelease` 尾段、`PrimaryContextRelease`、`PrimaryXpuContextRelease`、`Runtime::~Runtime` 析构尾段、`PrimaryContextRetain` 失败回滚尾段。
+- 当前阶段已完成内容：`Context::StreamDestroy` owner 摘链显式化、`TearDownStream` pending list 清尾与尾段 teardown/force delete 显式化、`Stream::TearDown` 尾段 async recycle / delayed recycle / unsubscribe / stars 早退分支显式化、`ApiImpl::EventDestroy` 普通/IPC 入口分流显式化、`Event::TryFreeEventIdAndCheckCanBeDelete` delayed delete 判定表达显式化、`Event::WaitForBusy` 循环判定与单次轮询动作显式化、`Event/DavidEvent` task map 空判定表达显式化、`IpcEvent` 资源清尾尾段显式化、`Notify::~Notify` 资源释放分支显式化、`ApiImpl::NotifyDestroy` 入口 helper 化、`ApiImplDavid::CntNotifyDestroy` 与 `CountNotify::~CountNotify` 尾段显式化，以及 `Event/IpcEvent/CountNotify` direct 验证环境补齐。
+- 当前结论：当前阶段仍仅做拆分与迁移，未引入已知逻辑变化、错误码变化和调用时序变化。
+- 下一步入口：direct 验证环境已补齐，可以转入下一阶段对象，或围绕 direct 环境继续补更完整的专项回归组合。
 
 ## 进度
-11/11
+22/22

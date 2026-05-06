@@ -179,6 +179,7 @@ protected:
     rtError_t GetDevRunningStreamSnapshotMsg(const rtGetMsgCallback callback) override;
 
 private:
+    rtError_t DestroyCountNotifyObject(CountNotify * const inCntNotify);
     rtError_t CaptureRecordEvent(Context * const ctx, Event * const evt, Stream * const stm);
     rtError_t CaptureResetEvent(const Event * const evt, Stream * const stm);
     rtError_t GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt, const bool isNewEvt = false) override;

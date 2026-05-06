@@ -753,6 +753,9 @@ private:
     rtError_t GetDeviceVirtualInfo(uint32_t deviceId, int64_t *val);
     rtError_t GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, int64_t *val);
     rtError_t GetDeviceNpuArch(uint32_t deviceId, int64_t *val);
+    rtError_t DestroyNormalEvent(Event *evt);
+    rtError_t DestroyIpcEvent(Event *evt);
+    rtError_t DestroyNotifyObject(Notify * const inNotify);
 
     // support feature
     rtError_t GetScheduleType(const int32_t deviceId, int32_t * const val) const;

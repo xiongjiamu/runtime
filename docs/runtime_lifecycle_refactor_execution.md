@@ -834,6 +834,987 @@
 - `Runtime::~Runtime` 的 xpu 特化析构路径只统一了 no-throw `TearDown + delete` 尾段，未统一前置判定顺序。
 - 下一阶段默认从 `StreamDestroy / Stream::TearDown` 的职责拆分开始。
 
+### 6.12 StreamDestroy / TearDownStream 第一刀收敛
+
+#### 6.12.1 现状分析
+
+- 对象入口：
+  - `src/runtime/core/src/context/context.cc`
+  - `src/runtime/core/inc/context/context.hpp`
+- 当前主路径：
+  - `Context::StreamDestroy`
+  - `Context::TearDownStream`
+- 原始职责分布：
+  - `StreamDestroy` 内联完成 `streams_` 摘链
+  - `TearDownStream` 内联完成：
+    - `stm->Model_() != nullptr` 绑定检查
+    - pending list 遍历和 `ExecPendingList`
+    - `NeedDelSelfStream` 早退删除
+    - `StreamStateCallbackManager::Notify`
+    - `stm->TearDown(false, flag)`
+    - `RT_FEATURE_STREAM_DELETE_FORCE` / `GetDisableThread()` 下的 force delete
+- 当前问题：
+  - `Context` owner 摘链动作和 `TearDownStream` 内部清尾动作都写在主路径里，可读性较差
+  - 后续若继续进入 `Stream::TearDown`、`Event/Notify` 主链，当前 `Context` 侧边界不够显式
+- 本轮边界：
+  - 只拆 `Context::StreamDestroy / TearDownStream`
+  - 不进入 `Stream::TearDown`
+  - 不改 `ApiImpl::StreamDestroy`
+  - 不改 `EventDestroy/NotifyDestroy`
+
+#### 6.12.2 产出对比表
+
+| 维度 | 现状 | 整改后 |
+|---|---|---|
+| owner 容器摘链 | `StreamDestroy` 内联 `streams_.remove(stm)` | 收敛到 `RemoveOwnedStream` |
+| pending list 清尾 | `TearDownStream` 内联遍历 `RT_HOST_TASK_TYPE_MAX` | 收敛到 `FlushPendingTasksBeforeStreamTearDown` |
+| teardown 尾段 | `TearDownStream` 内联 callback、`stm->TearDown`、force delete | 收敛到 `FinalizeTornDownStream` |
+| `NeedDelSelfStream` 早退 | `TearDownStream` 内联处理 | 保持内联，不改时机 |
+| `Stream::TearDown` 本体 | 由 `TearDownStream` 直接调用 | 不变 |
+| `Event/Notify` 路径 | 未触达 | 不变 |
+
+#### 6.12.3 验证方式
+
+- 编译验证：
+  - `git diff --check`
+  - `runtime_utest`
+- 定向实跑：
+  - `runtime_utest --gtest_filter="ContextTest.TEAR_DOWN_TEST"`
+  - `runtime_utest --gtest_filter="ContextTest.GetSatStatusForStars_test"`
+
+#### 6.12.4 验证结果
+
+- `git diff --check` 通过。
+- `runtime_utest` 重编通过。
+- `ContextTest.TEAR_DOWN_TEST` 通过。
+- `ContextTest.GetSatStatusForStars_test` 通过。
+- 结论：
+  - `Context::StreamDestroy / TearDownStream` 当前已完成第一刀职责拆分。
+  - 当前拆分只显式化了 `Context` owner 摘链、pending list 清尾和 teardown 尾段职责。
+  - 未改变 `StreamDestroy` 返回值、`TearDownStream` 执行顺序、callback 时机和 force delete 条件。
+
+## 6.13 当前阶段总结
+
+### 6.13.1 阶段范围
+
+当前已从 `Runtime/Context/Device` 主干阶段切换到 `Stream/Event/Notify` 主链，首个落点选择 `Context::StreamDestroy / TearDownStream`，继续严格执行“只拆分、迁移、整改，不改逻辑、错误码、调用时序和对外语义”。
+
+### 6.13.2 当前阶段已完成内容
+
+1. `Context::StreamDestroy` 的 owner 容器摘链动作已显式收敛为 `RemoveOwnedStream`。
+2. `Context::TearDownStream` 的 pending list 清尾动作已显式收敛为 `FlushPendingTasksBeforeStreamTearDown`。
+3. `Context::TearDownStream` 的 callback、`stm->TearDown(false, flag)` 和 force delete 尾段已显式收敛为 `FinalizeTornDownStream`。
+
+### 6.13.3 当前阶段验证结论
+
+- 编译验证已覆盖：
+  - `runtime_utest`
+- 定向实跑已覆盖：
+  - `ContextTest.TEAR_DOWN_TEST`
+  - `ContextTest.GetSatStatusForStars_test`
+- 当前阶段结论：
+  - `Stream/Event/Notify` 主链已开始进入低风险拆分阶段。
+  - 第一刀仅触达 `Context` 侧 `StreamDestroy`/`TearDownStream` 外层边界，未进入 `Stream::TearDown` 本体和 `Event/Notify` 主逻辑。
+  - 当前未发现因本轮拆分引入的逻辑变化、时序变化或错误码变化。
+
+### 6.14 Stream::TearDown 尾段收敛
+
+#### 6.14.1 现状分析
+
+- 对象入口：
+  - `src/runtime/core/src/stream/stream.cc`
+  - `src/runtime/core/src/stream/stream.hpp`
+- 当前主路径：
+  - `Stream::TearDown`
+- 本轮触达范围：
+  - `pendingNum_` 清尾循环之后
+  - destroy task 提交之前的尾段逻辑
+- 原始职责分布：
+  - async recycle thread 等待
+  - delayed recycle task 清尾
+  - `UnSubscribeReport`
+  - stars / `RT_STREAM_CP_PROCESS_USE` 早退分支
+- 当前问题：
+  - 上述尾段逻辑全部内联在 `Stream::TearDown` 主流程里
+  - 继续进入 `Event/Notify` 阶段前，`Stream::TearDown` 本体边界不够显式
+- 本轮边界：
+  - 不修改 `pendingNum_` 回收循环
+  - 不修改 destroy task 构造与提交流程
+  - 不修改 `StreamStateCallbackManager` 和 `Context` 侧调用顺序
+
+#### 6.14.2 产出对比表
+
+| 维度 | 现状 | 整改后 |
+|---|---|---|
+| async recycle thread 等待 | `Stream::TearDown` 内联 | 收敛到 `WaitAsyncRecycleThreadOnTearDown` |
+| delayed recycle task 清尾 | `Stream::TearDown` 内联 | 收敛到 `RecycleDelayedTasksAfterTearDown` |
+| unsubscribe report | `Stream::TearDown` 内联 | 收敛到 `UnsubscribeStreamReportOnTearDown` |
+| stars / cp-process 早退判定 | `Stream::TearDown` 内联 | 判定收敛到 `ShouldSkipDestroyTaskSubmissionOnTearDown` |
+| stars / cp-process 早退尾段 | `Stream::TearDown` 内联清 `persistentTaskid_` 后返回 | 收敛到 `FinalizeTearDownWithoutDestroyTask` |
+| destroy task 提交流程 | `AllocTask -> MaintenanceTaskInit -> SubmitTask` | 不变 |
+
+#### 6.14.3 验证方式
+
+- 编译验证：
+  - `git diff --check`
+  - `runtime_utest`
+- 定向实跑：
+  - `runtime_utest --gtest_filter="ContextTest.TEAR_DOWN_TEST"`
+  - `runtime_utest --gtest_filter="ContextTest.GetSatStatusForStars_test"`
+
+#### 6.14.4 验证结果
+
+- `git diff --check` 通过。
+- `runtime_utest` 重编通过。
+- `ContextTest.TEAR_DOWN_TEST` 通过。
+- `ContextTest.GetSatStatusForStars_test` 通过。
+- 结论：
+  - `Stream::TearDown` 当前已完成第二刀尾段职责收敛。
+  - 本轮只显式化了 async recycle thread 等待、delayed recycle task 清尾、unsubscribe 和 stars 早退分支。
+  - 未改变 `Stream::TearDown` 前半段 recycle 逻辑、destroy task 提交流程和返回语义。
+
+## 6.15 当前阶段总结
+
+### 6.15.1 阶段范围
+
+当前仍处于 `Stream/Event/Notify` 主链的低风险拆分阶段，已完成两刀：
+1. `Context::StreamDestroy / TearDownStream`
+2. `Stream::TearDown` 尾段
+
+### 6.15.2 当前阶段已完成内容
+
+1. `Context::StreamDestroy` owner 容器摘链动作显式化。
+2. `Context::TearDownStream` pending list 清尾和 teardown 尾段显式化。
+3. `Stream::TearDown` 的 async recycle thread 等待显式化。
+4. `Stream::TearDown` 的 delayed recycle task 清尾显式化。
+5. `Stream::TearDown` 的 unsubscribe report 与 stars / cp-process 早退分支显式化。
+
+### 6.15.3 当前阶段验证结论
+
+- 编译验证已覆盖：
+  - `runtime_utest`
+- 定向实跑已覆盖：
+  - `ContextTest.TEAR_DOWN_TEST`
+  - `ContextTest.GetSatStatusForStars_test`
+- 当前阶段结论：
+  - `Stream/Event/Notify` 主链已完成两刀低风险收敛，仍未触达 `EventDestroy/NotifyDestroy` 主逻辑。
+  - 当前未发现因本轮拆分引入的逻辑变化、时序变化或错误码变化。
+
+### 6.16 ApiImpl::EventDestroy 入口分流收敛
+
+#### 6.16.1 现状分析
+
+- 对象入口：
+  - `src/runtime/core/src/api_impl/api_impl.cc`
+  - `src/runtime/core/src/api_impl/api_impl.hpp`
+- 当前主路径：
+  - `ApiImpl::EventDestroy`
+- 原始职责分布：
+  - 统一先做 `EventStateCallbackManager::Notify`
+  - 再根据 `evt->GetEventFlag() == RT_EVENT_IPC` 分流：
+    - 普通 `Event`：`TryToFreeEventIdAndDestroyEvent(&evt, evt->EventId_(), true)`
+    - `IPC Event`：`IpcEventDestroy(&eventIpc, MAX_INT32_NUM, true)`
+- 当前问题：
+  - 普通 `Event` 和 `IPC Event` 的销毁入口逻辑都内联在 `EventDestroy` 主函数里
+  - 后续若继续进入 delayed delete / `Notify` 路径，API 层入口边界不够显式
+- 本轮边界：
+  - 不修改 `EventStateCallbackManager::Notify`
+  - 不修改 `TryToFreeEventIdAndDestroyEvent`
+  - 不修改 `IpcEventDestroy`
+  - 只做入口分流 helper 化
+
+#### 6.16.2 产出对比表
+
+| 维度 | 现状 | 整改后 |
+|---|---|---|
+| 普通 `Event` 销毁入口 | `EventDestroy` 内联 `TryToFreeEventIdAndDestroyEvent` | 收敛到 `DestroyNormalEvent` |
+| `IPC Event` 销毁入口 | `EventDestroy` 内联 `IpcEventDestroy` | 收敛到 `DestroyIpcEvent` |
+| `EventStateCallbackManager::Notify` | `EventDestroy` 入口先执行 | 不变 |
+| delayed delete 判定 | `TryToFreeEventIdAndDestroyEvent / IpcEventDestroy` 内部控制 | 不变 |
+| 返回语义 | 始终返回 `RT_ERROR_NONE` | 不变 |
+
+#### 6.16.3 验证方式
+
+- 编译验证：
+  - `git diff --check`
+  - `runtime_utest`
+- 邻近主链回归：
+  - `runtime_utest --gtest_filter="StreamTest.rtsStreamDestroy_default"`
+  - `runtime_utest --gtest_filter="ContextTest.TEAR_DOWN_TEST"`
+- 环境限制记录：
+  - 当前本地 `runtime_utest` 可执行中未暴露可运行的 `EventTest/ApiTest/IpcEventTest` 入口，无法在本轮对 `EventDestroy` 普通/IPC 两条分支做直接实跑验证
+
+#### 6.16.4 验证结果
+
+- `git diff --check` 通过。
+- `runtime_utest` 重编通过。
+- `StreamTest.rtsStreamDestroy_default` 通过。
+- `ContextTest.TEAR_DOWN_TEST` 通过。
+- 结论：
+  - `ApiImpl::EventDestroy` 当前已完成普通 `Event` / `IPC Event` 入口分流职责显式化。
+  - 当前环境下已完成编译覆盖和邻近主链回归，尚未完成 direct `EventDestroy` 用例的运行态覆盖。
+  - 本轮未改变 `EventDestroy` 的 callback、普通 event delayed delete 入口和 IPC event 销毁入口语义。
+
+## 6.17 当前阶段总结
+
+### 6.17.1 阶段范围
+
+当前仍处于 `Stream/Event/Notify` 主链的低风险拆分阶段，已完成三刀：
+1. `Context::StreamDestroy / TearDownStream`
+2. `Stream::TearDown` 尾段
+3. `ApiImpl::EventDestroy` 入口分流
+
+### 6.17.2 当前阶段已完成内容
+
+1. `Context::StreamDestroy` owner 容器摘链动作显式化。
+2. `Context::TearDownStream` pending list 清尾和 teardown 尾段显式化。
+3. `Stream::TearDown` 的 async recycle thread 等待显式化。
+4. `Stream::TearDown` 的 delayed recycle task 清尾显式化。
+5. `Stream::TearDown` 的 unsubscribe report 与 stars / cp-process 早退分支显式化。
+6. `ApiImpl::EventDestroy` 的普通 `Event` / `IPC Event` 入口分流显式化。
+
+### 6.17.3 当前阶段验证结论
+
+- 编译验证已覆盖：
+  - `runtime_utest`
+- 定向实跑已覆盖：
+  - `ContextTest.TEAR_DOWN_TEST`
+  - `ContextTest.GetSatStatusForStars_test`
+  - `StreamTest.rtsStreamDestroy_default`
+- 当前阶段结论：
+  - `Stream/Event/Notify` 主链已完成三刀低风险收敛。
+  - 当前已开始触达 `EventDestroy` 入口，但尚未进入 `Event` delayed delete 判定本体和 `NotifyDestroy` 主逻辑。
+  - 当前环境下 direct `EventDestroy` / `IpcEventDestroy` 的运行态用例入口不可用，后续若继续下钻 `Event` 本体，需要优先补可执行验证口径。
+
+### 6.18 Event delayed delete 判定表达收敛
+
+#### 6.18.1 现状分析
+
+- 对象入口：
+  - `src/runtime/core/src/event/event.cc`
+  - `src/runtime/core/inc/event/event.hpp`
+- 当前主路径：
+  - `Event::TryFreeEventIdAndCheckCanBeDelete`
+- 原始职责分布：
+  - `isNeedDestroy` 场景下设置 destroy 标记并判断 `idMap_` 是否为空
+  - 普通完成场景下递减 `idMap_[id]`
+  - `idMap_[id] == 0` 时处理 eventId 回收
+  - 最终结合 `isNeedDestroy_ && idMap_.empty()` 决定是否可删
+- 当前问题：
+  - delayed delete 的三个核心动作都内联在一个函数里，不利于后续继续进入 `IpcEvent / DavidEvent` 差异路径
+- 本轮边界：
+  - 不修改 `idMap_` 递减逻辑
+  - 不修改 `eventId_` 回收条件
+  - 不修改 `isNeedDestroy_` 触发时机
+
+#### 6.18.2 产出对比表
+
+| 维度 | 现状 | 整改后 |
+|---|---|---|
+| destroy 标记与可删判定 | `TryFreeEventIdAndCheckCanBeDelete` 内联 | 收敛到 `MarkDestroyAndCheckCanDeleteLocked` |
+| `idMap_` 归零后的 eventId 回收 | `TryFreeEventIdAndCheckCanBeDelete` 内联 | 收敛到 `RecycleZeroRefEventIdLocked` |
+| delayed delete 最终可删判定 | `TryFreeEventIdAndCheckCanBeDelete` 内联 | 收敛到 `CanDeleteAfterEventIdUpdateLocked` |
+| `idMap_` 递减语义 | 原有逻辑 | 不变 |
+| `eventId_` 置 `INVALID_EVENT_ID` 时机 | 原有逻辑 | 不变 |
+
+#### 6.18.3 验证方式
+
+- 编译验证：
+  - `git diff --check`
+  - `runtime_utest`
+- 邻近主链回归：
+  - `runtime_utest --gtest_filter="StreamTest.rtsStreamDestroy_default"`
+  - `runtime_utest --gtest_filter="ContextTest.TEAR_DOWN_TEST"`
+
+#### 6.18.4 验证结果
+
+- `git diff --check` 通过。
+- `runtime_utest` 重编通过。
+- `StreamTest.rtsStreamDestroy_default` 通过。
+- `ContextTest.TEAR_DOWN_TEST` 通过。
+- 结论：
+  - `Event::TryFreeEventIdAndCheckCanBeDelete` 当前已完成 delayed delete 判定表达收敛。
+  - 本轮未改变 `idMap_` 递减、eventId 回收、destroy 标记和最终可删判定语义。
+
+### 6.19 Notify 析构与销毁入口收敛
+
+#### 6.19.1 现状分析
+
+- 对象入口：
+  - `src/runtime/core/src/notify/notify.cc`
+  - `src/runtime/core/inc/notify/notify.hpp`
+  - `src/runtime/core/src/api_impl/api_impl.cc`
+  - `src/runtime/core/src/api_impl/api_impl.hpp`
+- 当前主路径：
+  - `Notify::~Notify`
+  - `ApiImpl::NotifyDestroy`
+- 原始职责分布：
+  - `Notify::~Notify` 内联执行：
+    - `dev_->RemoveNotify(this)`
+    - IPC notify creator / opener 两条分支
+    - 普通 notify `NotifyIdFree`
+    - `driver_ = nullptr`
+  - `ApiImpl::NotifyDestroy` 内联执行 `delete inNotify`
+- 当前问题：
+  - `Notify` 析构中设备摘链、IPC 资源释放、普通 notifyId 释放都混在一个函数里
+  - `NotifyDestroy` 入口和 `EventDestroy` 风格不一致
+- 本轮边界：
+  - 不修改 `Notify` 析构顺序
+  - 不修改普通 notify / IPC notify 的释放条件
+  - 不修改 `NotifyDestroy` 的 context 校验和返回语义
+
+#### 6.19.2 产出对比表
+
+| 维度 | 现状 | 整改后 |
+|---|---|---|
+| device 摘链 | `Notify::~Notify` 内联 | 收敛到 `RemoveNotifyFromDeviceOnDestroy` |
+| IPC notify 资源释放 | `Notify::~Notify` 内联 | 收敛到 `ReleaseIpcNotifyOnDestroy` |
+| 普通 notifyId 释放 | `Notify::~Notify` 内联 | 收敛到 `ReleaseNormalNotifyOnDestroy` |
+| 析构尾段 driver 资源释放入口 | `Notify::~Notify` 内联 | 收敛到 `ReleaseDriverResourceOnDestroy` |
+| `NotifyDestroy` 实际删除动作 | `ApiImpl::NotifyDestroy` 内联 `delete` | 收敛到 `DestroyNotifyObject` |
+| context 校验 / 返回值 | 原有逻辑 | 不变 |
+
+#### 6.19.3 验证方式
+
+- 编译验证：
+  - `git diff --check`
+  - `runtime_utest`
+- 定向实跑：
+  - `runtime_utest --gtest_filter="NotifyTest.notify_dtor_null"`
+  - `runtime_utest --gtest_filter="NotifyTest.notify_record"`
+
+#### 6.19.4 验证结果
+
+- `git diff --check` 通过。
+- `runtime_utest` 重编通过。
+- `NotifyTest.notify_dtor_null` 通过。
+- `NotifyTest.notify_record` 通过。
+- 结论：
+  - `Notify::~Notify` 当前已完成资源释放职责显式收敛。
+  - `ApiImpl::NotifyDestroy` 当前已完成入口 helper 化。
+  - 本轮未改变普通 notify 和 IPC notify 的析构顺序、资源释放条件以及 `NotifyDestroy` 返回语义。
+
+## 6.20 当前阶段总结
+
+### 6.20.1 阶段范围
+
+当前仍处于 `Stream/Event/Notify` 主链的低风险拆分阶段，已完成六刀：
+1. `Context::StreamDestroy / TearDownStream`
+2. `Stream::TearDown` 尾段
+3. `ApiImpl::EventDestroy` 入口分流
+4. `Event::TryFreeEventIdAndCheckCanBeDelete` 判定表达
+5. `Notify::~Notify` 资源释放分支
+6. `ApiImpl::NotifyDestroy` 入口 helper 化
+
+### 6.20.2 当前阶段已完成内容
+
+1. `Context::StreamDestroy` owner 容器摘链动作显式化。
+2. `Context::TearDownStream` pending list 清尾和 teardown 尾段显式化。
+3. `Stream::TearDown` 的 async recycle thread 等待显式化。
+4. `Stream::TearDown` 的 delayed recycle task 清尾显式化。
+5. `Stream::TearDown` 的 unsubscribe report 与 stars / cp-process 早退分支显式化。
+6. `ApiImpl::EventDestroy` 的普通 `Event` / `IPC Event` 入口分流显式化。
+7. `Event::TryFreeEventIdAndCheckCanBeDelete` 的 delayed delete 判定表达显式化。
+8. `Notify::~Notify` 的普通 notify / IPC notify 资源释放分支显式化。
+9. `ApiImpl::NotifyDestroy` 的实际删除动作显式化。
+
+### 6.20.3 当前阶段验证结论
+
+- 编译验证已覆盖：
+  - `runtime_utest`
+- 定向实跑已覆盖：
+  - `ContextTest.TEAR_DOWN_TEST`
+  - `ContextTest.GetSatStatusForStars_test`
+  - `StreamTest.rtsStreamDestroy_default`
+  - `NotifyTest.notify_dtor_null`
+  - `NotifyTest.notify_record`
+- 当前阶段结论：
+  - `Stream/Event/Notify` 主链已完成六刀低风险收敛。
+  - 当前已触达 `EventDestroy` 和 `NotifyDestroy` 入口，以及 `Event/Notify` 本体的部分尾段表达。
+  - 尚未进入 `CountNotifyDestroy` 主逻辑和 `Notify` 更深层的任务回收路径。
+
+### 6.21 CountNotify 销毁尾段收敛
+
+#### 6.21.1 现状分析
+
+- 对象入口：
+  - `src/runtime/core/src/api_impl/api_impl_david.cc`
+  - `src/runtime/core/inc_c/api_impl_david.hpp`
+  - `src/runtime/feature/cntnotify/count_notify.cc`
+  - `src/runtime/feature/cntnotify/count_notify.hpp`
+- 当前主路径：
+  - `ApiImplDavid::CntNotifyDestroy`
+  - `CountNotify::~CountNotify`
+- 原始职责分布：
+  - `ApiImplDavid::CntNotifyDestroy` 内联执行 `delete inCntNotify`
+  - `CountNotify::~CountNotify` 内联执行：
+    - `driver_ == nullptr` 早退
+    - `notifyid_ != MAX_UINT32_NUM` 时 `NotifyIdFree(..., true)`
+    - `driver_ = nullptr`
+- 当前问题：
+  - `CntNotifyDestroy` 入口和当前已收敛的 `NotifyDestroy` 风格不一致
+  - `CountNotify` 析构中的 notifyId 释放尾段仍混在析构体内，不利于后续和 `Event/Notify` 做统一对照
+- 本轮边界：
+  - 不修改 `CntNotifyDestroy` 返回值
+  - 不修改 `CountNotify::~CountNotify` 的早退条件和 `NotifyIdFree` 调用顺序
+  - 不进入 `CountNotify::Record/Wait/Setup` 主逻辑
+
+#### 6.21.2 产出对比表
+
+| 维度 | 现状 | 整改后 |
+|---|---|---|
+| `CntNotifyDestroy` 实际删除动作 | `ApiImplDavid::CntNotifyDestroy` 内联 `delete` | 收敛到 `DestroyCountNotifyObject` |
+| `CountNotify` 析构中 notifyId 释放 | `CountNotify::~CountNotify` 内联 | 收敛到 `ReleaseNotifyIdOnDestroy` |
+| `driver_ == nullptr` 早退 | 原有逻辑 | 不变 |
+| `notifyid_ == MAX_UINT32_NUM` 不释放 | 原有逻辑 | 不变 |
+| `driver_->NotifyIdFree(..., true)` 调用顺序 | 原有逻辑 | 不变 |
+| `driver_ = nullptr` 时机 | 原有逻辑 | 不变 |
+
+#### 6.21.3 验证方式
+
+- 编译验证：
+  - `git diff --check`
+  - `runtime_utest`
+- 定向实跑：
+  - `runtime_utest --gtest_filter="NotifyTest.notify_dtor_null:NotifyTest.notify_record"`
+- 可达性检查：
+  - `runtime_utest --gtest_list_tests | rg "ApiDavidTest|CountNotify|CntNotify|NotifyTest"`
+
+#### 6.21.4 验证结果
+
+- `git diff --check` 通过。
+- `runtime_utest` 重编通过。
+- `NotifyTest.notify_dtor_null` 通过。
+- `NotifyTest.notify_record` 通过。
+- 当前 `runtime_utest` 仅可直接列出 `NotifyTest`，未暴露可执行的 `ApiDavidTest/CountNotify` 用例入口。
+- 结论：
+  - `ApiImplDavid::CntNotifyDestroy` 当前已完成入口 helper 化。
+  - `CountNotify::~CountNotify` 当前已完成 notifyId 释放尾段显式化。
+  - 本轮未改变 `CntNotifyDestroy` 返回语义、`NotifyIdFree(..., true)` 调用条件和析构尾段顺序。
+
+## 6.22 当前阶段总结
+
+### 6.22.1 阶段范围
+
+当前仍处于 `Stream/Event/Notify` 主链的低风险拆分阶段，已完成七刀：
+1. `Context::StreamDestroy / TearDownStream`
+2. `Stream::TearDown` 尾段
+3. `ApiImpl::EventDestroy` 入口分流
+4. `Event::TryFreeEventIdAndCheckCanBeDelete` 判定表达
+5. `Notify::~Notify` 资源释放分支
+6. `ApiImpl::NotifyDestroy` 入口 helper 化
+7. `ApiImplDavid::CntNotifyDestroy` / `CountNotify::~CountNotify` 尾段收敛
+
+### 6.22.2 当前阶段已完成内容
+
+1. `Context::StreamDestroy` owner 容器摘链动作显式化。
+2. `Context::TearDownStream` pending list 清尾和 teardown 尾段显式化。
+3. `Stream::TearDown` 的 async recycle thread 等待显式化。
+4. `Stream::TearDown` 的 delayed recycle task 清尾显式化。
+5. `Stream::TearDown` 的 unsubscribe report 与 stars / cp-process 早退分支显式化。
+6. `ApiImpl::EventDestroy` 的普通 `Event` / `IPC Event` 入口分流显式化。
+7. `Event::TryFreeEventIdAndCheckCanBeDelete` 的 delayed delete 判定表达显式化。
+8. `Notify::~Notify` 的普通 notify / IPC notify 资源释放分支显式化。
+9. `ApiImpl::NotifyDestroy` 的实际删除动作显式化。
+10. `ApiImplDavid::CntNotifyDestroy` 的实际删除动作显式化。
+11. `CountNotify::~CountNotify` 的 notifyId 释放尾段显式化。
+
+### 6.22.3 当前阶段验证结论
+
+- 编译验证已覆盖：
+  - `runtime_utest`
+- 定向实跑已覆盖：
+  - `ContextTest.TEAR_DOWN_TEST`
+  - `ContextTest.GetSatStatusForStars_test`
+  - `StreamTest.rtsStreamDestroy_default`
+  - `NotifyTest.notify_dtor_null`
+  - `NotifyTest.notify_record`
+- 当前可达性限制：
+  - 本地 `runtime_utest` 仍未暴露 direct `EventTest/ApiTest/IpcEventTest/CountNotify(ApiDavidTest)` 用例入口
+  - 因此 `EventDestroy` / `CntNotifyDestroy` 目前只有编译覆盖和邻近主链回归
+- 当前阶段结论：
+  - `Stream/Event/Notify/CountNotify` 主链已完成七刀低风险收敛。
+  - 当前已触达 `EventDestroy`、`NotifyDestroy`、`CntNotifyDestroy` 入口，以及 `Event/Notify/CountNotify` 本体的部分尾段表达。
+  - 下一步更合适进入 `Event::WaitForBusy / IsEventTaskEmpty` 尾段表达，或 `IpcEventDestroy` 周边更深层清尾路径。
+
+### 6.23 Event::WaitForBusy 循环与轮询动作收敛
+
+#### 6.23.1 现状分析
+
+- 对象入口：
+  - `src/runtime/core/src/event/event.cc`
+  - `src/runtime/core/inc/event/event.hpp`
+- 当前主路径：
+  - `Event::WaitForBusy`
+- 原始职责分布：
+  - `WaitForBusy` 内联执行：
+    - `while (!IsEventTaskEmpty() || !idMap_.empty())`
+    - `disableThread` 分支下调用 `ReclaimTask(true)`
+    - 非 `disableThread` 分支下调用 `GetFailureStatus()`
+    - 任一轮询返回非零即立刻返回
+- 当前问题：
+  - 循环退出条件和单次轮询动作混在一个函数里
+  - 后续若继续下钻 `EventDestroySync / WaitForBusy` 路径，不利于和 `TryFreeEventIdAndCheckCanBeDelete` 做职责对照
+- 本轮边界：
+  - 不修改 `WaitForBusy` 的循环退出条件
+  - 不修改 `disableThread` 分支语义
+  - 不修改 `ReclaimTask(true)` / `GetFailureStatus()` 的调用先后和返回值传播
+  - 不进入 `IpcEvent` 特化路径
+
+#### 6.23.2 产出对比表
+
+| 维度 | 现状 | 整改后 |
+|---|---|---|
+| busy wait 循环退出条件 | `WaitForBusy` 内联 `!IsEventTaskEmpty() || !idMap_.empty()` | 收敛到 `HasPendingBusyWork` |
+| 单次轮询动作 | `WaitForBusy` 内联 `disableThread` 分支 | 收敛到 `ProcessBusyWaitIteration` |
+| `disableThread=true` | 调用 `ReclaimTask(true)` | 不变 |
+| `disableThread=false` | 调用 `GetFailureStatus()` | 不变 |
+| 非零错误返回时机 | 当前轮询立即返回 | 不变 |
+| 循环正常结束返回值 | `RT_ERROR_NONE` | 不变 |
+
+#### 6.23.3 验证方式
+
+- 编译验证：
+  - `git diff --check`
+  - `runtime_utest`
+- direct 用例可达性检查：
+  - `runtime_utest --gtest_list_tests | rg "EventTest|ApiTest|NotifyTest|StreamTest|ContextTest"`
+- 定向实跑：
+  - 可达 direct `Event` 用例在当前二进制中不可用，记录为 `0 tests`
+  - 邻近主链回归：
+    - `runtime_utest --gtest_filter="ContextTest.TEAR_DOWN_TEST:StreamTest.rtsStreamDestroy_default:NotifyTest.notify_dtor_null:NotifyTest.notify_record"`
+
+#### 6.23.4 验证结果
+
+- `git diff --check` 通过。
+- `runtime_utest` 重编通过。
+- `runtime_utest --gtest_list_tests` 当前仅可直接列出：
+  - `StreamTest`
+  - `ContextTest`
+  - `NotifyTest`
+  - 未暴露可执行的 `ApiTest/EventTest910B`
+- direct filter：
+  - `ApiTest.rtEventDestroySync_test4` -> `0 tests`
+  - `EventTest910B.TestWaitForBusy:EventTest910B.TestWaitForBusy_device_down` -> `0 tests`
+- 邻近主链回归：
+  - `ContextTest.TEAR_DOWN_TEST` 通过
+  - `StreamTest.rtsStreamDestroy_default` 通过
+  - `NotifyTest.notify_dtor_null` 通过
+  - `NotifyTest.notify_record` 通过
+- 结论：
+  - `Event::WaitForBusy` 当前已完成循环判定与单次轮询动作显式收敛。
+  - 本轮未改变 `disableThread` 分支选择、返回码传播和循环退出时机。
+  - 当前 direct `Event` 运行态覆盖仍受本地 `runtime_utest` 二进制可达性限制。
+
+## 6.24 当前阶段总结
+
+### 6.24.1 阶段范围
+
+当前仍处于 `Stream/Event/Notify` 主链的低风险拆分阶段，已完成八刀：
+1. `Context::StreamDestroy / TearDownStream`
+2. `Stream::TearDown` 尾段
+3. `ApiImpl::EventDestroy` 入口分流
+4. `Event::TryFreeEventIdAndCheckCanBeDelete` 判定表达
+5. `Notify::~Notify` 资源释放分支
+6. `ApiImpl::NotifyDestroy` 入口 helper 化
+7. `ApiImplDavid::CntNotifyDestroy` / `CountNotify::~CountNotify` 尾段收敛
+8. `Event::WaitForBusy` 循环与轮询动作收敛
+
+### 6.24.2 当前阶段已完成内容
+
+1. `Context::StreamDestroy` owner 容器摘链动作显式化。
+2. `Context::TearDownStream` pending list 清尾和 teardown 尾段显式化。
+3. `Stream::TearDown` 的 async recycle thread 等待显式化。
+4. `Stream::TearDown` 的 delayed recycle task 清尾显式化。
+5. `Stream::TearDown` 的 unsubscribe report 与 stars / cp-process 早退分支显式化。
+6. `ApiImpl::EventDestroy` 的普通 `Event` / `IPC Event` 入口分流显式化。
+7. `Event::TryFreeEventIdAndCheckCanBeDelete` 的 delayed delete 判定表达显式化。
+8. `Event::WaitForBusy` 的循环退出条件与单次轮询动作显式化。
+9. `Notify::~Notify` 的普通 notify / IPC notify 资源释放分支显式化。
+10. `ApiImpl::NotifyDestroy` 的实际删除动作显式化。
+11. `ApiImplDavid::CntNotifyDestroy` 的实际删除动作显式化。
+12. `CountNotify::~CountNotify` 的 notifyId 释放尾段显式化。
+
+### 6.24.3 当前阶段验证结论
+
+- 编译验证已覆盖：
+  - `runtime_utest`
+- 定向实跑已覆盖：
+  - `ContextTest.TEAR_DOWN_TEST`
+  - `ContextTest.GetSatStatusForStars_test`
+  - `StreamTest.rtsStreamDestroy_default`
+  - `NotifyTest.notify_dtor_null`
+  - `NotifyTest.notify_record`
+- 当前可达性限制：
+  - 本地 `runtime_utest` 仍未暴露 direct `ApiTest/EventTest910B/IpcEventTest/CountNotify(ApiDavidTest)` 用例入口
+  - 因此 `EventDestroy` / `CntNotifyDestroy` / `WaitForBusy` 目前只有编译覆盖、可达性检查和邻近主链回归
+- 当前阶段结论：
+  - `Stream/Event/Notify/CountNotify` 主链已完成八刀低风险收敛。
+  - 当前已触达 `EventDestroy`、`NotifyDestroy`、`CntNotifyDestroy`、`WaitForBusy` 入口及尾段表达。
+  - 下一步更合适继续下钻 `Event::IsEventTaskEmpty` 周边 map 判定表达，或 `IpcEventDestroy` 周边更深层清尾路径。
+
+### 6.25 Event/DavidEvent task map 空判定表达收敛
+
+#### 6.25.1 现状分析
+
+- 对象入口：
+  - `src/runtime/core/src/event/event.cc`
+  - `src/runtime/core/inc/event/event.hpp`
+  - `src/runtime/core/src/event/event_david.cc`
+- 当前主路径：
+  - `Event::IsEventTaskEmpty`
+  - `DavidEvent::TryFreeEventIdAndCheckCanBeDelete`
+  - `DavidEvent::DavidUpdateRecordMapAndDestroyEvent`
+  - `DavidEvent::DavidUpdateWaitMapAndDestroyEvent`
+- 原始职责分布：
+  - 多处在持 `taskMapMutex_` 的前提下重复写 `waitTaskMap_.empty() && recordResetMap_.empty()`
+- 当前问题：
+  - task map 空判定表达分散在 `Event` 和 `DavidEvent` 多处
+  - 后续若继续对 `EventDestroySync / DavidEvent` 做对照，重复表达不利于确认语义完全一致
+- 本轮边界：
+  - 不修改 `taskMapMutex_` 的加锁边界
+  - 不修改 `DavidEvent` delayed delete 判定条件
+  - 不修改 `Event::IsEventTaskEmpty` 的外部可见语义
+
+#### 6.25.2 产出对比表
+
+| 维度 | 现状 | 整改后 |
+|---|---|---|
+| `Event::IsEventTaskEmpty` 的 task map 空判定 | 内联 `waitTaskMap_.empty() && recordResetMap_.empty()` | 收敛到 `AreTaskMapsEmptyLocked` |
+| `DavidEvent::TryFreeEventIdAndCheckCanBeDelete` task map 空判定 | 内联重复表达 | 复用 `AreTaskMapsEmptyLocked` |
+| `DavidUpdateRecordMapAndDestroyEvent` task map 空判定 | 内联重复表达 | 复用 `AreTaskMapsEmptyLocked` |
+| `DavidUpdateWaitMapAndDestroyEvent` task map 空判定 | 内联重复表达 | 复用 `AreTaskMapsEmptyLocked` |
+| 加锁边界 | 原有逻辑 | 不变 |
+| delayed delete 返回条件 | 原有逻辑 | 不变 |
+
+#### 6.25.3 验证方式
+
+- 编译验证：
+  - `git diff --check`
+  - `runtime_utest`
+- 邻近主链回归：
+  - `runtime_utest --gtest_filter="ContextTest.TEAR_DOWN_TEST:StreamTest.rtsStreamDestroy_default:NotifyTest.notify_dtor_null:NotifyTest.notify_record"`
+
+#### 6.25.4 验证结果
+
+- `git diff --check` 通过。
+- `runtime_utest` 重编通过。
+- 邻近主链回归：
+  - `ContextTest.TEAR_DOWN_TEST` 通过
+  - `StreamTest.rtsStreamDestroy_default` 通过
+  - `NotifyTest.notify_dtor_null` 通过
+  - `NotifyTest.notify_record` 通过
+- 结论：
+  - `Event/DavidEvent` 当前已完成 task map 空判定表达收敛。
+  - 本轮未改变 `taskMapMutex_` 的锁边界和 delayed delete 判定逻辑。
+
+## 6.26 当前阶段总结
+
+### 6.26.1 阶段范围
+
+当前仍处于 `Stream/Event/Notify` 主链的低风险拆分阶段，已完成九刀：
+1. `Context::StreamDestroy / TearDownStream`
+2. `Stream::TearDown` 尾段
+3. `ApiImpl::EventDestroy` 入口分流
+4. `Event::TryFreeEventIdAndCheckCanBeDelete` 判定表达
+5. `Notify::~Notify` 资源释放分支
+6. `ApiImpl::NotifyDestroy` 入口 helper 化
+7. `ApiImplDavid::CntNotifyDestroy` / `CountNotify::~CountNotify` 尾段收敛
+8. `Event::WaitForBusy` 循环与轮询动作收敛
+9. `Event/DavidEvent` task map 空判定表达收敛
+
+### 6.26.2 当前阶段已完成内容
+
+1. `Context::StreamDestroy` owner 容器摘链动作显式化。
+2. `Context::TearDownStream` pending list 清尾和 teardown 尾段显式化。
+3. `Stream::TearDown` 的 async recycle thread 等待显式化。
+4. `Stream::TearDown` 的 delayed recycle task 清尾显式化。
+5. `Stream::TearDown` 的 unsubscribe report 与 stars / cp-process 早退分支显式化。
+6. `ApiImpl::EventDestroy` 的普通 `Event` / `IPC Event` 入口分流显式化。
+7. `Event::TryFreeEventIdAndCheckCanBeDelete` 的 delayed delete 判定表达显式化。
+8. `Event::WaitForBusy` 的循环退出条件与单次轮询动作显式化。
+9. `Event/DavidEvent` 的 task map 空判定表达显式化。
+10. `Notify::~Notify` 的普通 notify / IPC notify 资源释放分支显式化。
+11. `ApiImpl::NotifyDestroy` 的实际删除动作显式化。
+12. `ApiImplDavid::CntNotifyDestroy` 的实际删除动作显式化。
+13. `CountNotify::~CountNotify` 的 notifyId 释放尾段显式化。
+
+### 6.26.3 当前阶段验证结论
+
+- 编译验证已覆盖：
+  - `runtime_utest`
+- 定向实跑已覆盖：
+  - `ContextTest.TEAR_DOWN_TEST`
+  - `ContextTest.GetSatStatusForStars_test`
+  - `StreamTest.rtsStreamDestroy_default`
+  - `NotifyTest.notify_dtor_null`
+  - `NotifyTest.notify_record`
+- 当前可达性限制：
+  - 本地 `runtime_utest` 仍未暴露 direct `ApiTest/EventTest910B/IpcEventTest/CountNotify(ApiDavidTest)` 用例入口
+  - 因此 `EventDestroy` / `CntNotifyDestroy` / `WaitForBusy` 目前只有编译覆盖、可达性检查和邻近主链回归
+- 当前阶段结论：
+  - `Stream/Event/Notify/CountNotify` 主链已完成九刀低风险收敛。
+  - 当前已触达 `EventDestroy`、`NotifyDestroy`、`CntNotifyDestroy`、`WaitForBusy` 和 `DavidEvent` delayed delete 判定表达。
+  - 下一步更合适进入 `IpcEventDestroy` 周边更深层清尾路径，或补 direct `Event` 验证环境。
+
+### 6.27 IpcEvent 资源清尾尾段收敛
+
+#### 6.27.1 现状分析
+
+- 对象入口：
+  - `src/runtime/core/src/event/ipc_event.cc`
+  - `src/runtime/core/inc/event/ipc_event.hpp`
+- 当前主路径：
+  - `IpcEvent::FreeMemForVaUse`
+  - `IpcEvent::ReleaseDrvResource`
+- 原始职责分布：
+  - `FreeMemForVaUse` 内联处理 open proc 路径：
+    - host mem unmap/release
+    - hostMemPa_ free
+    - device mem unmap/release
+  - `ReleaseDrvResource` 内联处理：
+    - `deviceMemPa_` free
+    - `ipcHandleVa_` unmap/release
+    - `ipcHandlePa_` free
+- 当前问题：
+  - `IpcEvent` 的资源清尾分支虽然集中，但 open/create 两类路径在同一函数中混写
+  - 后续如果要继续对 `IpcEventDestroy` 和 `ReleaseDrvResource` 做对照，当前尾段不够清晰
+- 本轮边界：
+  - 不修改 `eventResLock_` 的加锁边界
+  - 不修改 `mapFlag_` 各分支条件
+  - 不修改 `create proc` 与 `open proc` 的释放顺序
+  - 不进入 `IpcEvent::IpcEventRecord/IpcEventWait/IpcEventSync` 主逻辑
+
+#### 6.27.2 产出对比表
+
+| 维度 | 现状 | 整改后 |
+|---|---|---|
+| open proc host mem 释放 | `FreeMemForVaUse` 内联 | 收敛到 `ReleaseMappedHostMemOnDestroy` |
+| open proc device mem 释放 | `FreeMemForVaUse` 内联 | 收敛到 `ReleaseMappedDeviceMemOnDestroy` |
+| ipc handle mapping 释放 | `ReleaseDrvResource` 内联 | 收敛到 `ReleaseIpcHandleMappingOnDestroy` |
+| `eventResLock_` 加锁范围 | 原有逻辑 | 不变 |
+| `mapFlag_` 判定条件 | 原有逻辑 | 不变 |
+| `deviceMemPa_/ipcHandlePa_` free 顺序 | 原有逻辑 | 不变 |
+
+#### 6.27.3 验证方式
+
+- 编译验证：
+  - `git diff --check`
+  - `runtime_utest`
+- 邻近主链回归：
+  - `runtime_utest --gtest_filter="ContextTest.TEAR_DOWN_TEST:StreamTest.rtsStreamDestroy_default:NotifyTest.notify_dtor_null:NotifyTest.notify_record"`
+- 可达性检查：
+  - `runtime_utest --gtest_list_tests | rg "Ipc|IPC|EventTest910B|CloudV2"`
+
+#### 6.27.4 验证结果
+
+- `git diff --check` 通过。
+- `runtime_utest` 重编通过。
+- 当前 `runtime_utest --gtest_list_tests` 可列出部分 `CloudV2` / `IpcNotify` 相关套件，但未暴露 `IpcEventTest910B` 可执行入口。
+- 邻近主链回归：
+  - `ContextTest.TEAR_DOWN_TEST` 通过
+  - `StreamTest.rtsStreamDestroy_default` 通过
+  - `NotifyTest.notify_dtor_null` 通过
+  - `NotifyTest.notify_record` 通过
+- 结论：
+  - `IpcEvent` 当前已完成资源清尾尾段显式收敛。
+  - 本轮未改变 `IpcEvent` create/open 两类路径的释放顺序和 `mapFlag_` 判定逻辑。
+  - direct `IpcEvent` 运行态覆盖仍受当前本地 `runtime_utest` 二进制可达性限制。
+
+## 6.28 当前阶段总结
+
+### 6.28.1 阶段范围
+
+当前仍处于 `Stream/Event/Notify` 主链的低风险拆分阶段，已完成十刀：
+1. `Context::StreamDestroy / TearDownStream`
+2. `Stream::TearDown` 尾段
+3. `ApiImpl::EventDestroy` 入口分流
+4. `Event::TryFreeEventIdAndCheckCanBeDelete` 判定表达
+5. `Notify::~Notify` 资源释放分支
+6. `ApiImpl::NotifyDestroy` 入口 helper 化
+7. `ApiImplDavid::CntNotifyDestroy` / `CountNotify::~CountNotify` 尾段收敛
+8. `Event::WaitForBusy` 循环与轮询动作收敛
+9. `Event/DavidEvent` task map 空判定表达收敛
+10. `IpcEvent` 资源清尾尾段收敛
+
+### 6.28.2 当前阶段已完成内容
+
+1. `Context::StreamDestroy` owner 容器摘链动作显式化。
+2. `Context::TearDownStream` pending list 清尾和 teardown 尾段显式化。
+3. `Stream::TearDown` 的 async recycle thread 等待显式化。
+4. `Stream::TearDown` 的 delayed recycle task 清尾显式化。
+5. `Stream::TearDown` 的 unsubscribe report 与 stars / cp-process 早退分支显式化。
+6. `ApiImpl::EventDestroy` 的普通 `Event` / `IPC Event` 入口分流显式化。
+7. `Event::TryFreeEventIdAndCheckCanBeDelete` 的 delayed delete 判定表达显式化。
+8. `Event::WaitForBusy` 的循环退出条件与单次轮询动作显式化。
+9. `Event/DavidEvent` 的 task map 空判定表达显式化。
+10. `IpcEvent` 的 host/device mem 与 ipc handle mapping 资源清尾显式化。
+11. `Notify::~Notify` 的普通 notify / IPC notify 资源释放分支显式化。
+12. `ApiImpl::NotifyDestroy` 的实际删除动作显式化。
+13. `ApiImplDavid::CntNotifyDestroy` 的实际删除动作显式化。
+14. `CountNotify::~CountNotify` 的 notifyId 释放尾段显式化。
+
+### 6.28.3 当前阶段验证结论
+
+- 编译验证已覆盖：
+  - `runtime_utest`
+- 定向实跑已覆盖：
+  - `ContextTest.TEAR_DOWN_TEST`
+  - `ContextTest.GetSatStatusForStars_test`
+  - `StreamTest.rtsStreamDestroy_default`
+  - `NotifyTest.notify_dtor_null`
+  - `NotifyTest.notify_record`
+- 当前可达性限制：
+  - 本地 `runtime_utest` 仍未暴露 direct `ApiTest/EventTest910B/IpcEventTest910B/CountNotify(ApiDavidTest)` 用例入口
+  - 因此 `EventDestroy` / `CntNotifyDestroy` / `WaitForBusy` / `IpcEvent` 目前只有编译覆盖、可达性检查和邻近主链回归
+- 当前阶段结论：
+  - `Stream/Event/Notify/CountNotify/IpcEvent` 主链已完成十刀低风险收敛。
+  - 当前已触达 `EventDestroy`、`NotifyDestroy`、`CntNotifyDestroy`、`WaitForBusy`、`DavidEvent` delayed delete 和 `IpcEvent` 资源清尾表达。
+  - 下一步更合适回头补 direct `Event/IpcEvent/CountNotify` 验证环境，或切入下一阶段对象。
+
+### 6.29 direct 验证环境补齐
+
+#### 6.29.1 现状分析
+
+- 前期限制：
+  - 通用 `runtime_utest` 可执行中仅能直接跑到 `ContextTest`、`StreamTest`、`NotifyTest`
+  - `EventTest910B`、`IpcEventTest910B`、`ApiDavidTest.CountNotify_*` 不在 `runtime_utest` 中
+- 代码与构建定位：
+  - `tests/ut/runtime/runtime/test/platform/910B/CMakeLists.txt`
+    - `runtime_utest_api_910B` 包含：
+      - `rt_utest_event_cloud_v2.cc`
+      - `rt_utest_ipc_event.cc`
+  - `tests/ut/runtime/runtime/test/platform/910_95/CMakeLists.txt`
+    - `runtime_utest_api_david` 包含：
+      - `rt_utest_api_david.cc`
+      - 其中含 `ApiDavidTest.CountNotify_*`
+- 当前问题：
+  - 之前 direct 验证缺失，不是因为没有测试，而是因为一直使用了错误的二进制
+
+#### 6.29.2 产出对比表
+
+| 维度 | 之前 | 补齐后 |
+|---|---|---|
+| `EventTest910B` 可达性 | `runtime_utest` 中不可达 | 通过 `runtime_utest_api_910B` direct 可达 |
+| `IpcEventTest910B` 可达性 | `runtime_utest` 中不可达 | 通过 `runtime_utest_api_910B` direct 可达 |
+| `ApiDavidTest.CountNotify_*` 可达性 | `runtime_utest` 中不可达 | 通过 `runtime_utest_api_david` direct 可达 |
+| direct 验证命令 | 无固定入口 | 已形成稳定目标映射与执行命令 |
+
+#### 6.29.3 验证方式
+
+- 构建目标：
+  - `cmake --build build_ut -j4 --target runtime_utest_api_910B runtime_utest_api_david`
+- 910B 可达性检查：
+  - `runtime_utest_api_910B --gtest_list_tests | rg "EventTest910B|IpcEventTest910B"`
+- 910B direct 实跑：
+  - `EventTest910B.TestWaitForBusy`
+  - `EventTest910B.TestWaitForBusy_device_down`
+  - `IpcEventTest910B.ipcEventBase`
+  - `IpcEventTest910B.ipcEventBase1`
+  - `IpcEventTest910B.ipcEventRecordTest`
+  - `IpcEventTest910B.ipcEventWaitTest`
+- David 可达性检查：
+  - `runtime_utest_api_david --gtest_list_tests | rg "ApiDavidTest|CountNotify|CntNotify"`
+- David direct 实跑：
+  - `ApiDavidTest.CountNotify_Create`
+  - `ApiDavidTest.CountNotify_Create_NullCtx`
+  - `ApiDavidTest.CountNotifyWithFlag_Create`
+  - `ApiDavidTest.CountNotify_Record_Wait`
+  - `ApiDavidTest.CountNotify_Record_Wait_Fail`
+  - `ApiDavidTest.count_notify_create_destory`
+
+#### 6.29.4 验证结果
+
+- 构建结果：
+  - `runtime_utest_api_910B` 构建通过
+  - `runtime_utest_api_david` 构建通过
+- 910B 可达性检查：
+  - `EventTest910B` 可达
+  - `IpcEventTest910B` 可达
+- 910B direct 实跑：
+  - `EventTest910B.TestWaitForBusy` 通过
+  - `EventTest910B.TestWaitForBusy_device_down` 通过
+  - `IpcEventTest910B.ipcEventBase` 通过
+  - `IpcEventTest910B.ipcEventBase1` 通过
+  - `IpcEventTest910B.ipcEventRecordTest` 通过
+  - `IpcEventTest910B.ipcEventWaitTest` 通过
+- David 可达性检查：
+  - `ApiDavidTest.CountNotify_*` 可达
+- David direct 实跑：
+  - `ApiDavidTest.CountNotify_Create` 通过
+  - `ApiDavidTest.CountNotify_Create_NullCtx` 通过
+  - `ApiDavidTest.CountNotifyWithFlag_Create` 通过
+  - `ApiDavidTest.CountNotify_Record_Wait` 通过
+  - `ApiDavidTest.CountNotify_Record_Wait_Fail` 通过
+  - `ApiDavidTest.count_notify_create_destory` 通过
+- 结论：
+  - `Event/IpcEvent/CountNotify` 的 direct 验证环境已经补齐
+  - 后续不再需要依赖 `runtime_utest` 的间接邻近回归来代表这三类对象
+
+## 6.30 当前阶段总结
+
+### 6.30.1 阶段范围
+
+当前 `Stream/Event/Notify` 主链已完成十刀低风险代码收敛，并额外完成 direct 验证环境补齐：
+1. `Context::StreamDestroy / TearDownStream`
+2. `Stream::TearDown` 尾段
+3. `ApiImpl::EventDestroy` 入口分流
+4. `Event::TryFreeEventIdAndCheckCanBeDelete` 判定表达
+5. `Notify::~Notify` 资源释放分支
+6. `ApiImpl::NotifyDestroy` 入口 helper 化
+7. `ApiImplDavid::CntNotifyDestroy` / `CountNotify::~CountNotify` 尾段收敛
+8. `Event::WaitForBusy` 循环与轮询动作收敛
+9. `Event/DavidEvent` task map 空判定表达收敛
+10. `IpcEvent` 资源清尾尾段收敛
+11. `Event/IpcEvent/CountNotify` direct 验证环境补齐
+
+### 6.30.2 当前阶段已完成内容
+
+1. `Context::StreamDestroy` owner 容器摘链动作显式化。
+2. `Context::TearDownStream` pending list 清尾和 teardown 尾段显式化。
+3. `Stream::TearDown` 的 async recycle thread 等待显式化。
+4. `Stream::TearDown` 的 delayed recycle task 清尾显式化。
+5. `Stream::TearDown` 的 unsubscribe report 与 stars / cp-process 早退分支显式化。
+6. `ApiImpl::EventDestroy` 的普通 `Event` / `IPC Event` 入口分流显式化。
+7. `Event::TryFreeEventIdAndCheckCanBeDelete` 的 delayed delete 判定表达显式化。
+8. `Event::WaitForBusy` 的循环退出条件与单次轮询动作显式化。
+9. `Event/DavidEvent` 的 task map 空判定表达显式化。
+10. `IpcEvent` 的 host/device mem 与 ipc handle mapping 资源清尾显式化。
+11. `Notify::~Notify` 的普通 notify / IPC notify 资源释放分支显式化。
+12. `ApiImpl::NotifyDestroy` 的实际删除动作显式化。
+13. `ApiImplDavid::CntNotifyDestroy` 的实际删除动作显式化。
+14. `CountNotify::~CountNotify` 的 notifyId 释放尾段显式化。
+15. `runtime_utest_api_910B` / `runtime_utest_api_david` 的 direct 验证目标与命令固化。
+
+### 6.30.3 当前阶段验证结论
+
+- 编译验证已覆盖：
+  - `runtime_utest`
+  - `runtime_utest_api_910B`
+  - `runtime_utest_api_david`
+- direct 实跑已覆盖：
+  - `EventTest910B.TestWaitForBusy`
+  - `EventTest910B.TestWaitForBusy_device_down`
+  - `IpcEventTest910B.ipcEventBase`
+  - `IpcEventTest910B.ipcEventBase1`
+  - `IpcEventTest910B.ipcEventRecordTest`
+  - `IpcEventTest910B.ipcEventWaitTest`
+  - `ApiDavidTest.CountNotify_Create`
+  - `ApiDavidTest.CountNotify_Create_NullCtx`
+  - `ApiDavidTest.CountNotifyWithFlag_Create`
+  - `ApiDavidTest.CountNotify_Record_Wait`
+  - `ApiDavidTest.CountNotify_Record_Wait_Fail`
+  - `ApiDavidTest.count_notify_create_destory`
+- 邻近主链回归仍保留：
+  - `ContextTest.TEAR_DOWN_TEST`
+  - `ContextTest.GetSatStatusForStars_test`
+  - `StreamTest.rtsStreamDestroy_default`
+  - `NotifyTest.notify_dtor_null`
+  - `NotifyTest.notify_record`
+- 当前阶段结论：
+  - `Stream/Event/Notify/CountNotify/IpcEvent` 主链代码收敛和 direct 验证环境补齐都已完成
+  - 下一步可以正式切入下一阶段对象，而不必再停留在当前 direct 验证基础设施上
+
 ## 7. 续写要求
 
 后续每完成一个对象或一个横切模块，必须同步更新本文件：

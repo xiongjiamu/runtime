@@ -548,24 +548,23 @@ rtError_t Context::TearDown()
     return error;
 }
 
-rtError_t Context::TearDownStream(Stream *stm, bool flag) const
+void Context::RemoveOwnedStream(Stream * const stm)
 {
-    NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
-    bool isDelSelfStream = false;
+    std::unique_lock<std::mutex> taskLock(streamLock_);
+    streams_.remove(stm);
+}
 
-    COND_RETURN_ERROR_MSG_INNER(stm->Model_() != nullptr, RT_ERROR_STREAM_MODEL,
-        "Tear down stream failed, stream is bound, stream_id=%d, model_id=%u, retCode=%#x.",
-        stm->Id_(), stm->Model_()->Id_(), RT_ERROR_STREAM_INVALID);
+void Context::FlushPendingTasksBeforeStreamTearDown(Stream *stm) const
+{
     for (uint32_t type = 0U; type < RT_HOST_TASK_TYPE_MAX; type++) {
         if (!(stm->IsPendingListEmpty(type))) {
             (void)stm->ExecPendingList(type);
         }
     }
-    isDelSelfStream = stm->NeedDelSelfStream();
-    if (isDelSelfStream) {
-        DeleteStream(stm);
-        return RT_ERROR_NONE;
-    }
+}
+
+rtError_t Context::FinalizeTornDownStream(Stream *stm, bool flag) const
+{
     if (!Runtime::Instance()->IsExiting()) {
         StreamStateCallbackManager::Instance().Notify(stm, false);
     }
@@ -574,10 +573,26 @@ rtError_t Context::TearDownStream(Stream *stm, bool flag) const
 
 ERROR_FREE_STREAM:
     const Runtime * const rtInstance = Runtime::Instance();
-    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_STREAM_DELETE_FORCE)|| (rtInstance->GetDisableThread())) {
+    if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_STREAM_DELETE_FORCE) ||
+        (rtInstance->GetDisableThread())) {
         DeleteStream(stm);
     }
     return error;
+}
+
+rtError_t Context::TearDownStream(Stream *stm, bool flag) const
+{
+    NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
+
+    COND_RETURN_ERROR_MSG_INNER(stm->Model_() != nullptr, RT_ERROR_STREAM_MODEL,
+        "Tear down stream failed, stream is bound, stream_id=%d, model_id=%u, retCode=%#x.",
+        stm->Id_(), stm->Model_()->Id_(), RT_ERROR_STREAM_INVALID);
+    FlushPendingTasksBeforeStreamTearDown(stm);
+    if (stm->NeedDelSelfStream()) {
+        DeleteStream(stm);
+        return RT_ERROR_NONE;
+    }
+    return FinalizeTornDownStream(stm, flag);
 }
 
 rtError_t Context::SyncStreamsWithTimeout(const std::list<Stream *> &streams, int32_t timeout, const mmTimespec start) const
@@ -2293,12 +2308,8 @@ ERROR_RETURN:
 
 rtError_t Context::StreamDestroy(Stream * const stm, bool flag)
 {
-    rtError_t error;
-    std::unique_lock<std::mutex> taskLock(streamLock_);
-    streams_.remove(stm);
-    taskLock.unlock();
-    error = TearDownStream(stm, flag);
-    return error;
+    RemoveOwnedStream(stm);
+    return TearDownStream(stm, flag);
 }
 
 rtError_t Context::CreateAutoSplitSlaveStream(Stream * const masterStm, Stream **newSlaveStream)
