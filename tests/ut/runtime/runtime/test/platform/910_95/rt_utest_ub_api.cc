@@ -1272,13 +1272,13 @@ TEST_F(ApiTestUb2, ub_direct_wqe_send_test_die_id_invalid)
     uint64_t oldSqAddr = (rt_ut::UnwrapOrNull<Stream>(stream))->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(newSqAddr);
-    DevProperties props = stream->Device_()->GetDevProperties();
+    DevProperties props = (rt_ut::UnwrapOrNull<Stream>(stream))->Device_()->GetDevProperties();
     props.ioDieNum = 2U;
-    stream->Device_()->RefreshDevProperties(props);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->Device_()->RefreshDevProperties(props);
     error = rtUbDirectSend(&wqeInfo, stream);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     props.ioDieNum = 0U;
-    stream->Device_()->RefreshDevProperties(props);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->Device_()->RefreshDevProperties(props);
     free(sqe);
     free(wqeInfo.wqe);
     wqeInfo.wqe = nullptr;
