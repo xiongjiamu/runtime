@@ -75,6 +75,10 @@
 #include "stream_david.hpp"
 #include "stream_factory.hpp"
 #include "../../data/elf.h"
+#include "npu_driver.hpp"
+#include "common_memset_d32.h"
+#include "rt_simd_utils.h"
+
 #undef protected
 #undef private
 
@@ -10696,3 +10700,82 @@ TEST_F(ApiDavidTest, StreamWriteValuePtr_UnalignedAddr)
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }
 
+TEST_F(ApiDavidTest, test_memset_d32_async_host_success)
+{
+    void *hostPtr = nullptr;
+    const uint64_t count = 1024;
+    const uint64_t size = count * sizeof(uint32_t);
+    const uint32_t value = 0xDEADBEEF;
+
+    rtError_t error = rtMallocHost(&hostPtr, size, DEFAULT_MODULEID);
+    ASSERT_EQ(error, RT_ERROR_NONE);
+
+    ApiImplDavid apiImpl;
+    rtError_t ret = apiImpl.MemsetD32Async(hostPtr, size, value, count, stream_);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    // 验证内存内容
+    uint32_t *p = static_cast<uint32_t*>(hostPtr);
+    for (size_t i = 0; i < count; ++i) {
+        EXPECT_EQ(p[i], value);
+    }
+
+    rtFreeHost(hostPtr);
+}
+
+TEST_F(ApiDavidTest, test_memset_d32_async_device_success)
+{
+    void *devPtr = nullptr;
+    const uint64_t count = 1024;
+    const uint64_t size = count * sizeof(uint32_t);
+    const uint32_t value = 0x12345678;
+
+    rtError_t error = rtMalloc(&devPtr, size, RT_MEMORY_HBM, DEFAULT_MODULEID);
+    ASSERT_EQ(error, RT_ERROR_NONE);
+
+    // 由于 David 环境下 Device 路径会调用 MemcopyAsync 等底层函数，需要 mock 避免实际硬件操作
+    MOCKER(MemcopyAsync).stubs().will(returnValue(RT_ERROR_NONE));
+
+    ApiImplDavid apiImpl;
+    rtError_t ret = apiImpl.MemsetD32Async(devPtr, size, value, count, stream_);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    // 可选：验证内存内容（需要先拷贝回 Host，这里暂不验证，依赖 mock 成功）
+    rtFree(devPtr);
+}
+
+TEST_F(ApiDavidTest, test_memset_d32_async_invalid_params)
+{
+    void *dummy = (void *)0x1234;
+    ApiImplDavid apiImpl;
+
+    // dst 为空
+    EXPECT_NE(apiImpl.MemsetD32Async(nullptr, 1024, 0, 100, stream_), RT_ERROR_NONE);
+    // count 为 0
+    EXPECT_NE(apiImpl.MemsetD32Async(dummy, 1024, 0, 0, stream_), RT_ERROR_NONE);
+    // destMax 不足
+    EXPECT_NE(apiImpl.MemsetD32Async(dummy, 100, 0, 100, stream_), RT_ERROR_NONE);
+
+    // stream 为空（应使用默认流）
+    void *hostPtr = nullptr;
+    rtMallocHost(&hostPtr, 1024, DEFAULT_MODULEID);
+    rtError_t ret = apiImpl.MemsetD32Async(hostPtr, 1024, 0x1111, 256, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    rtFreeHost(hostPtr);
+}
+
+// 模拟底层 rtMemsetD32Async 返回错误的情形（通过 mock Api 层的 MemsetD32Async）
+TEST_F(ApiDavidTest, test_memset_d32_async_rt_error)
+{
+    Api *api = Api::Instance();
+    MOCKER_CPP_VIRTUAL(api, &Api::MemsetD32Async)
+        .stubs()
+        .will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    void *hostPtr = nullptr;
+    rtMallocHost(&hostPtr, 1024, DEFAULT_MODULEID);
+    ApiImplDavid apiImpl;
+    rtError_t ret = apiImpl.MemsetD32Async(hostPtr, 1024, 0xDEADBEEF, 256, stream_);
+    EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
+    rtFreeHost(hostPtr);
+}

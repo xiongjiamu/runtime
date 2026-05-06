@@ -2666,7 +2666,7 @@ rtError_t ApiImpl::MemsetD32(void* const dst, const uint64_t destMax,
 	
 	// 4. 根据内存位置选择执行路径
     if (attr.location.type == RT_MEMORY_LOC_HOST ||
-       attr.location.type == RT_MEMORY_LOC_UNREGISTERED || RT_MEMORY_LOC_HOST_NUMA) {
+       attr.location.type == RT_MEMORY_LOC_UNREGISTERED || attr.location.type == RT_MEMORY_LOC_HOST_NUMA) {
        return MemsetD32OnHost(dst, destMax, value, count);
     } else {
        return MemsetD32OnDevice(dst, destMax, value, count, nullptr, false);
@@ -2704,7 +2704,7 @@ rtError_t ApiImpl::MemsetD32Async(void* const dst, const uint64_t destMax,
 
     // 5. 根据内存位置选择执行路径
     if (attr.location.type == RT_MEMORY_LOC_HOST ||
-        attr.location.type == RT_MEMORY_LOC_UNREGISTERED || RT_MEMORY_LOC_HOST_NUMA) {
+        attr.location.type == RT_MEMORY_LOC_UNREGISTERED || attr.location.type == RT_MEMORY_LOC_HOST_NUMA) {
         return MemsetD32OnHost(dst, destMax, value, count);
     } else {
         return MemsetD32OnDevice(dst, destMax, value, count, curStm, true);
