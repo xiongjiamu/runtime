@@ -1389,7 +1389,6 @@ rtError_t Stream::TearDown(const bool terminal, bool flag)
     Runtime * const rt = Runtime::Instance();
     TaskInfo submitDestroyTask = {};
     TaskInfo *tsk = nullptr;
-    TaskInfo *recycleTask = nullptr;
     Stream* exeStream = this;
     Device * const dev = device_;
     const int32_t stmId = streamId_;
