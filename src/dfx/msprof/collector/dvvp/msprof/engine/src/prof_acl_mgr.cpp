@@ -1526,7 +1526,7 @@ int32_t ProfAclMgr::CheckAclJsonConfigInvalid(const NanoJson::Json &acljsonCfg) 
 
 int32_t ProfAclMgr::MsprofInitAclJson(VOID_PTR data, uint32_t len)
 {
-    MSPROF_EVENT("Init profiling for AclJson");
+    MSPROF_EVENT("Init profiling for AclJson, len: %u", len);
     static uint32_t ACL_CFG_LEN_MAX = 4096;
     if (data == nullptr || len > ACL_CFG_LEN_MAX) {
         MSPROF_LOGE("Length of acl json config is too large: %u", len);
