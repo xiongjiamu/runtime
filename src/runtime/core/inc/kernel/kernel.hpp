@@ -447,6 +447,21 @@ public:
         return paramTotalSize_;
     }
 
+    void SetParamInfos(ElfParamInfo *paramInfos)
+    {
+        paramInfos_ = paramInfos;
+    }
+
+    void SetParamCount(uint32_t paramCount)
+    {
+        paramCount_ = paramCount;
+    }
+
+    void SetHasParamInfo(bool hasParamInfo)
+    {
+        hasParamInfo_ = hasParamInfo;
+    }
+
     rtError_t GetParamInfo(uint32_t paramIndex, uint32_t *paramOffset, uint32_t *paramSize) const
     {
         if (!hasParamInfo_ || (paramInfos_ == nullptr) || (paramIndex >= paramCount_)) {
