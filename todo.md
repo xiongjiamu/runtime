@@ -439,5 +439,27 @@
 - 当前结论：当前阶段仍仅做拆分与迁移，未引入已知逻辑变化、错误码变化和调用时序变化。
 - 下一步入口：从 `Memory Pool` 两条主线中择一进入首刀，优先考虑对外 `rtMemPool_t` 的 destroy/trim 尾段表达，或设备内部 `MemoryPoolManager` 的析构/空闲池回收尾段表达。
 
+## 下一阶段待办
+- [ ] 输出当前整体完成度总结，形成阶段切换说明
+- [ ] 输出“已完成对象 / 已纳入但未做完 / 已识别但暂缓对象”三张清单
+- [ ] 将 `MemQueue / MemGrp` 当前阶段正式标记为已收口
+- [ ] 决策 `MemGrpQuery` 是否单独立项为“query 分发链专题”
+- [ ] 若继续 `MemGrpQuery`，按 `GroupsOfProcess / GroupId / GroupAddrInfo` 三条子路径拆分分析
+- [ ] 重新审视 `CaptureModel` 深水区，确认是否还能在“不改时序”前提下继续推进
+- [ ] 将 `CaptureModel` 剩余高风险子链拆分为独立分析项：
+  - `captureEvents_`
+  - `refCount_`
+  - `DeconstructSqCq()`
+  - 两轮 `StreamDestroy`
+  - `Context::ModelDestroy` 前置 capture 判定
+- [ ] 评估 `DvppGrp` 是否需要单独立项为 `wait/report` 与 `destroy` 并发语义专题
+- [ ] 复盘 `IpcEvent / CountNotify / XpuContext` 是否需要继续深挖，还是维持当前收口边界
+- [ ] 审查第三层边界对象是否需要进入下一轮：
+  - `LaunchArgsHandle`
+  - `HdcServer / HdcSession`
+  - `Program / Module / Kernel`
+- [ ] 评估 `fork`、`IPC Notify / IPC Memory`、进程级 finalize 失败策略是否需要下一轮排期
+- [ ] 形成新的剩余专题优先级与执行顺序
+
 ## 进度
 50/50
