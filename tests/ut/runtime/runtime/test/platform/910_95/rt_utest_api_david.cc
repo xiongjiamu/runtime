@@ -72,6 +72,7 @@
 #include "model_execute_task.h"
 #include "dvpp_c.hpp"
 #include "stars_david.hpp"
+#include "maintenance_task.h"
 #include "stream_david.hpp"
 #include "stream_factory.hpp"
 #include "../../data/elf.h"
