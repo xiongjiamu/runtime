@@ -447,16 +447,44 @@ public:
         return paramTotalSize_;
     }
 
+    void SetParamInfos(ElfParamInfo *paramInfos)
+    {
+        paramInfos_ = paramInfos;
+    }
+
+    void SetParamCount(uint32_t paramCount)
+    {
+        paramCount_ = paramCount;
+    }
+
+    void SetHasParamInfo(bool hasParamInfo)
+    {
+        hasParamInfo_ = hasParamInfo;
+    }
+
     rtError_t GetParamInfo(uint32_t paramIndex, uint32_t *paramOffset, uint32_t *paramSize) const
     {
         if (!hasParamInfo_ || (paramInfos_ == nullptr) || (paramIndex >= paramCount_)) {
             return RT_ERROR_INVALID_VALUE;
         }
+        
+        RT_LOG(RT_LOG_INFO, "GetParamInfo query - paramIndex=%u, paramCount=%u, hasParamInfo=%d, paramInfos=%p:",
+               paramIndex, paramCount_, hasParamInfo_, paramInfos_);
+        if (paramInfos_[paramIndex].info.ordinal < paramCount_) {
+            RT_LOG(RT_LOG_INFO, "  ACTUAL[i=%u] ordinal=%u, offset=%u, size=%u, align=%u, paramType=%u, "
+                   "head.type=%u, head.length=%u, index=%u, spaceIndex=%u",
+                   paramIndex, paramInfos_[paramIndex].info.ordinal, paramInfos_[paramIndex].info.offset,
+                   paramInfos_[paramIndex].info.size, paramInfos_[paramIndex].info.align,
+                   paramInfos_[paramIndex].info.paramType,
+                   paramInfos_[paramIndex].head.type, paramInfos_[paramIndex].head.length,
+                   paramInfos_[paramIndex].info.index, paramInfos_[paramIndex].info.spaceIndex);
+        }
+        
         if (paramOffset != nullptr) {
-            *paramOffset = paramInfos_[paramIndex].offset;
+            *paramOffset = paramInfos_[paramIndex].info.offset;
         }
         if (paramSize != nullptr) {
-            *paramSize = paramInfos_[paramIndex].size;
+            *paramSize = paramInfos_[paramIndex].info.size;
         }
         return RT_ERROR_NONE;
     }

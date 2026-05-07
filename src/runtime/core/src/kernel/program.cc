@@ -1048,6 +1048,35 @@ void ElfProgram::SetKernelAttribute(const RtKernel * const kernel, Kernel * cons
     kernelObj->SetSchedMode(metaInfo->schedMode);
     kernelObj->SetFunctionEntryType(metaInfo->funcEntryType);
     kernelObj->SetParamTotalSize(metaInfo->paramTotalSize);
+    
+    if (metaInfo->hasParamInfo && (metaInfo->paramCount > 0U) && (metaInfo->paramInfos != nullptr)) {
+        RT_LOG(RT_LOG_INFO, "SetKernelAttribute BEFORE - kernel=%s, paramCount=%u, paramTotalSize=%llu:",
+               kernel->name, metaInfo->paramCount, metaInfo->paramTotalSize);
+        for (uint32_t i = 0U; i < metaInfo->paramCount; i++) {
+            RT_LOG(RT_LOG_INFO, "  SRC[i=%u] ordinal=%u, offset=%u, size=%u, align=%u, paramType=%u, "
+                   "head.type=%u, head.length=%u, index=%u, spaceIndex=%u",
+                   i, metaInfo->paramInfos[i].info.ordinal, metaInfo->paramInfos[i].info.offset,
+                   metaInfo->paramInfos[i].info.size, metaInfo->paramInfos[i].info.align,
+                   metaInfo->paramInfos[i].info.paramType,
+                   metaInfo->paramInfos[i].head.type, metaInfo->paramInfos[i].head.length,
+                   metaInfo->paramInfos[i].info.index, metaInfo->paramInfos[i].info.spaceIndex);
+        }
+    }
+    
+    kernelObj->SetParamInfos(metaInfo->paramInfos);
+    kernelObj->SetParamCount(metaInfo->paramCount);
+    kernelObj->SetHasParamInfo(metaInfo->hasParamInfo);
+    
+    if (kernelObj->HasParamInfo() && (kernelObj->GetParamCount() > 0U)) {
+        RT_LOG(RT_LOG_INFO, "SetKernelAttribute AFTER - kernel=%s, paramCount=%u:",
+               kernel->name, kernelObj->GetParamCount());
+        for (uint32_t i = 0U; i < kernelObj->GetParamCount(); i++) {
+            uint32_t offset = 0U;
+            uint32_t size = 0U;
+            (void)kernelObj->GetParamInfo(i, &offset, &size);
+            RT_LOG(RT_LOG_INFO, "  DST[i=%u] offset=%u, size=%u", i, offset, size);
+        }
+    }
 
     uint16_t sysParamNum = 0U;
     if (kernelObj->IsSupportOverFlow()) {

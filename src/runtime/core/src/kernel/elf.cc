@@ -545,50 +545,82 @@ static void ElfParseParamSummary(const uint8_t *buf, ElfKernelInfo *tlvInfo)
             RT_LOG(RT_LOG_ERROR, "Failed to allocate memory for paramInfos, paramCount=%u.", tlvInfo->paramCount);
             tlvInfo->paramCount = 0U;
             tlvInfo->hasParamInfo = false;
+            tlvInfo->cachedParamInfos.clear();
+            return;
         }
+        for (uint32_t i = 0U; i < tlvInfo->paramCount; i++) {
+            tlvInfo->paramInfos[i] = {0};
+        }
+        for (const auto &cachedInfo : tlvInfo->cachedParamInfos) {
+            if (cachedInfo.info.ordinal < tlvInfo->paramCount) {
+                tlvInfo->paramInfos[cachedInfo.info.ordinal] = cachedInfo;
+                RT_LOG(RT_LOG_INFO, "Restore cached param info: ordinal=%u, offset=%u, size=%u.",
+                       cachedInfo.info.ordinal, cachedInfo.info.offset, cachedInfo.info.size);
+            }
+        }
+        tlvInfo->cachedParamInfos.clear();
     }
     RT_LOG(RT_LOG_INFO, "paramCount=%u, paramTotalSize=%llu.", tlvInfo->paramCount, tlvInfo->paramTotalSize);
 }
 
 static void ElfParseParamInfo(const uint8_t *buf, ElfKernelInfo *tlvInfo)
 {
-    if (!tlvInfo->hasParamInfo) {
-        return;
-    }
     const ElfParamInfo *paramInfo = RtPtrToPtr<const ElfParamInfo *>(buf);
     uint32_t ordinal = static_cast<uint32_t>(GetByte(
-        RtPtrToPtr<const uint8_t *>(&(paramInfo->ordinal)), sizeof(uint32_t)));
-    if ((tlvInfo->paramInfos == nullptr) || (ordinal >= tlvInfo->paramCount)) {
-        return;
-    }
-tlvInfo->paramInfos[ordinal].head.type = static_cast<uint16_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.ordinal)), sizeof(uint32_t)));
+    
+    ElfParamInfo info;
+    info.head.type = static_cast<uint16_t>(GetByte(
         RtPtrToPtr<const uint8_t *>(&(paramInfo->head.type)), sizeof(uint16_t)));
-    tlvInfo->paramInfos[ordinal].head.length = static_cast<uint16_t>(GetByte(
+    info.head.length = static_cast<uint16_t>(GetByte(
         RtPtrToPtr<const uint8_t *>(&(paramInfo->head.length)), sizeof(uint16_t)));
-    tlvInfo->paramInfos[ordinal].index = static_cast<uint32_t>(GetByte(
-        RtPtrToPtr<const uint8_t *>(&(paramInfo->index)), sizeof(uint32_t)));
-    tlvInfo->paramInfos[ordinal].ordinal = ordinal;
-    tlvInfo->paramInfos[ordinal].offset = static_cast<uint32_t>(GetByte(
-        RtPtrToPtr<const uint8_t *>(&(paramInfo->offset)), sizeof(uint32_t)));
-    tlvInfo->paramInfos[ordinal].size = static_cast<uint32_t>(GetByte(
-        RtPtrToPtr<const uint8_t *>(&(paramInfo->size)), sizeof(uint32_t)));
-    tlvInfo->paramInfos[ordinal].align = static_cast<uint16_t>(GetByte(
-        RtPtrToPtr<const uint8_t *>(&(paramInfo->align)), sizeof(uint16_t)));
-    tlvInfo->paramInfos[ordinal].paramType = static_cast<uint16_t>(GetByte(
-        RtPtrToPtr<const uint8_t *>(&(paramInfo->paramType)), sizeof(uint16_t)));
-    tlvInfo->paramInfos[ordinal].spaceIndex = static_cast<uint32_t>(GetByte(
-        RtPtrToPtr<const uint8_t *>(&(paramInfo->spaceIndex)), sizeof(uint32_t)));
-    tlvInfo->paramInfos[ordinal].spaceType = static_cast<uint32_t>(GetByte(
-        RtPtrToPtr<const uint8_t *>(&(paramInfo->spaceType)), sizeof(uint32_t)));
-    tlvInfo->paramInfos[ordinal].space = static_cast<uint32_t>(GetByte(
-        RtPtrToPtr<const uint8_t *>(&(paramInfo->space)), sizeof(uint32_t)));
-    tlvInfo->paramInfos[ordinal].resv = static_cast<uint32_t>(GetByte(
-        RtPtrToPtr<const uint8_t *>(&(paramInfo->resv)), sizeof(uint32_t)));
+    info.info.index = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.index)), sizeof(uint32_t)));
+    info.info.ordinal = ordinal;
+    info.info.offset = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.offset)), sizeof(uint32_t)));
+    info.info.size = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.size)), sizeof(uint32_t)));
+    info.info.align = static_cast<uint16_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.align)), sizeof(uint16_t)));
+    info.info.paramType = static_cast<uint16_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.paramType)), sizeof(uint16_t)));
+    info.info.spaceIndex = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.spaceIndex)), sizeof(uint32_t)));
+    info.info.spaceType = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.spaceType)), sizeof(uint32_t)));
+    info.info.space = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.space)), sizeof(uint32_t)));
+    info.info.resv = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.resv)), sizeof(uint32_t)));
 
-    RT_LOG(RT_LOG_INFO, "Parse param info: ordinal=%u, offset=%u, size=%u, align=%u, paramType=%u, spaceIndex=%u.",
-           ordinal, tlvInfo->paramInfos[ordinal].offset, tlvInfo->paramInfos[ordinal].size,
-           tlvInfo->paramInfos[ordinal].align, tlvInfo->paramInfos[ordinal].paramType,
-           tlvInfo->paramInfos[ordinal].spaceIndex);
+    if (tlvInfo->hasParamInfo && (tlvInfo->paramInfos != nullptr) && (ordinal < tlvInfo->paramCount)) {
+        tlvInfo->paramInfos[ordinal] = info;
+        RT_LOG(RT_LOG_INFO, "Parse param info: ordinal=%u, offset=%u, size=%u, align=%u, paramType=%u, spaceIndex=%u.",
+               ordinal, tlvInfo->paramInfos[ordinal].info.offset, tlvInfo->paramInfos[ordinal].info.size,
+               tlvInfo->paramInfos[ordinal].info.align, tlvInfo->paramInfos[ordinal].info.paramType,
+               tlvInfo->paramInfos[ordinal].info.spaceIndex);
+        
+        if (tlvInfo->paramCount > 0U) {
+            RT_LOG(RT_LOG_INFO, "ElfParseParamInfo ALL params after parsing ordinal=%u, paramCount=%u:",
+                   ordinal, tlvInfo->paramCount);
+            for (uint32_t i = 0U; i < tlvInfo->paramCount; i++) {
+                if (tlvInfo->paramInfos[i].info.ordinal < tlvInfo->paramCount) {
+                    RT_LOG(RT_LOG_INFO, "  PARSED[i=%u] ordinal=%u, offset=%u, size=%u, align=%u, paramType=%u, "
+                           "head.type=%u, head.length=%u, index=%u",
+                           i, tlvInfo->paramInfos[i].info.ordinal, tlvInfo->paramInfos[i].info.offset,
+                           tlvInfo->paramInfos[i].info.size, tlvInfo->paramInfos[i].info.align,
+                           tlvInfo->paramInfos[i].info.paramType,
+                           tlvInfo->paramInfos[i].head.type, tlvInfo->paramInfos[i].head.length,
+                           tlvInfo->paramInfos[i].info.index);
+                }
+            }
+        }
+    } else {
+        tlvInfo->cachedParamInfos.push_back(info);
+        RT_LOG(RT_LOG_INFO, "Cache param info: ordinal=%u, offset=%u, size=%u, align=%u, paramType=%u, spaceIndex=%u.",
+               ordinal, info.info.offset, info.info.size, info.info.align, info.info.paramType, info.info.spaceIndex);
+    }
 }
 
 static rtError_t ElfParseTlvInfo(uint16_t tlvType, const uint8_t *buf, ElfKernelInfo *tlvInfo)
@@ -1057,6 +1089,19 @@ RtKernelMetaInfo * const metaInfo = &(kernels[index].metaInfo);
         metaInfo->paramCount = iter->second->paramCount;
         metaInfo->paramTotalSize = iter->second->paramTotalSize;
         if (iter->second->hasParamInfo && (iter->second->paramCount > 0U) && (iter->second->paramInfos != nullptr)) {
+            RT_LOG(RT_LOG_INFO, "UpdateKernelsInfo BEFORE memcpy - kernel=%s, paramCount=%u, paramTotalSize=%llu:",
+                   kernels[index].name, iter->second->paramCount, iter->second->paramTotalSize);
+            for (uint32_t i = 0U; i < iter->second->paramCount; i++) {
+                RT_LOG(RT_LOG_INFO, "  SRC[i=%u] ordinal=%u, offset=%u, size=%u, align=%u, paramType=%u, "
+                       "head.type=%u, head.length=%u, index=%u, spaceIndex=%u, spaceType=%u, space=%u",
+                       i, iter->second->paramInfos[i].info.ordinal, iter->second->paramInfos[i].info.offset,
+                       iter->second->paramInfos[i].info.size, iter->second->paramInfos[i].info.align,
+                       iter->second->paramInfos[i].info.paramType,
+                       iter->second->paramInfos[i].head.type, iter->second->paramInfos[i].head.length,
+                       iter->second->paramInfos[i].info.index, iter->second->paramInfos[i].info.spaceIndex,
+                       iter->second->paramInfos[i].info.spaceType, iter->second->paramInfos[i].info.space);
+            }
+            
             metaInfo->paramInfos = new (std::nothrow) ElfParamInfo[iter->second->paramCount];
             if (metaInfo->paramInfos != nullptr) {
                 const errno_t ret = memcpy_s(metaInfo->paramInfos,
@@ -1067,6 +1112,19 @@ RtKernelMetaInfo * const metaInfo = &(kernels[index].metaInfo);
                     DELETE_A(metaInfo->paramInfos);
                     metaInfo->paramCount = 0U;
                     metaInfo->hasParamInfo = false;
+                } else {
+                    RT_LOG(RT_LOG_INFO, "UpdateKernelsInfo AFTER memcpy - kernel=%s, paramCount=%u:",
+                           kernels[index].name, metaInfo->paramCount);
+                    for (uint32_t i = 0U; i < metaInfo->paramCount; i++) {
+                        RT_LOG(RT_LOG_INFO, "  DST[i=%u] ordinal=%u, offset=%u, size=%u, align=%u, paramType=%u, "
+                               "head.type=%u, head.length=%u, index=%u, spaceIndex=%u, spaceType=%u, space=%u",
+                               i, metaInfo->paramInfos[i].info.ordinal, metaInfo->paramInfos[i].info.offset,
+                               metaInfo->paramInfos[i].info.size, metaInfo->paramInfos[i].info.align,
+                               metaInfo->paramInfos[i].info.paramType,
+                               metaInfo->paramInfos[i].head.type, metaInfo->paramInfos[i].head.length,
+                               metaInfo->paramInfos[i].info.index, metaInfo->paramInfos[i].info.spaceIndex,
+                               metaInfo->paramInfos[i].info.spaceType, metaInfo->paramInfos[i].info.space);
+                    }
                 }
             }
         } else {
