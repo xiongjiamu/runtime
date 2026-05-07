@@ -45,10 +45,13 @@ void MteErrorProc(const TaskInfo * const errTaskPtr, const Device * const dev, c
 {
     UNUSED(errTaskPtr);
     UNUSED(errorCode);
-    SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, isMteError);
+    int32_t faultEventId = 0;
+    bool isHitBlklist = false;
+    SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, faultEventId, isHitBlklist);
+    isMteError = (faultEventId != 0);
 }
 
-void SetDeviceFaultTypeByErrorType(const Device * const dev, const rtErrorType errorType, bool &isMteError)
+void SetDeviceFaultTypeByErrorType(const Device * const dev, const rtErrorType errorType, int32_t &faultEventId, bool &isHitBlklist)
 {
     constexpr uint32_t maxFaultNum = 128U;
     rtDmsFaultEvent *faultEventInfo = new (std::nothrow)rtDmsFaultEvent[maxFaultNum];
@@ -64,16 +67,20 @@ void SetDeviceFaultTypeByErrorType(const Device * const dev, const rtErrorType e
         return;
     }
 
-    if (errorType == AICORE_ERROR) {  // if hit the blacklist, aicore set aicore unknow error and sdma do nothing.
+    if (errorType == AICORE_ERROR) {
         (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::AICORE_UNKNOWN_ERROR);
     }
-    if (IsFaultEventOccur(L2_BUFFER_ECC_EVENT_ID, faultEventInfo, eventCount) &&
-        (!IsHitBlacklist(faultEventInfo, eventCount, g_l2MulBitEccEventIdBlkList))) {
-        isMteError = true;
-        (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::L2_BUFFER_ERROR);
-    } else if (IsFaultEventOccur(HBM_ECC_EVENT_ID, faultEventInfo, eventCount) &&
-        (!IsHitBlacklist(faultEventInfo, eventCount, g_mulBitEccEventIdBlkList))) {
-        isMteError = true;
+    if (IsFaultEventOccur(L2_BUFFER_ECC_EVENT_ID, faultEventInfo, eventCount)) {
+        isHitBlklist = IsHitBlacklist(faultEventInfo, eventCount, g_l2MulBitEccEventIdBlkList);
+        if (!isHitBlklist) {
+            faultEventId = L2_BUFFER_ECC_EVENT_ID;
+            (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::L2_BUFFER_ERROR);
+            return;
+        }
+    }
+    isHitBlklist = IsHitBlacklist(faultEventInfo, eventCount, g_mulBitEccEventIdBlkList);
+    if (IsFaultEventOccur(HBM_ECC_EVENT_ID, faultEventInfo, eventCount) && !isHitBlklist) {
+        faultEventId = HBM_ECC_EVENT_ID;
         (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
     }
 }

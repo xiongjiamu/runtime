@@ -555,8 +555,11 @@ void SetTaskMteErr(TaskInfo *errTaskPtr, const Device * const dev,
 {
     // 若不支持ras上报接口，直接返回内存错误
     bool isMteError = false;
+    int32_t faultEventId = 0;
+    bool isHitBlklist = false;
     if (Runtime::Instance()->GetHbmRasProcFlag() == HBM_RAS_NOT_SUPPORT) {
-        SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, isMteError);
+        SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, faultEventId, isHitBlklist);
+        isMteError = (faultEventId != 0);
         RT_LOG(RT_LOG_WARNING, "Task Hbm Ras reporting is not supported.");
         errTaskPtr->mte_error = (isMteError ? TS_ERROR_AICORE_MTE_ERROR : TS_SUCCESS);
     } else {
@@ -578,15 +581,16 @@ void GetMteErrFromCqeStatus(TaskInfo *errTaskPtr, const Device * const dev, cons
     if ((cqeStatus == TS_SDMA_STATUS_DDRC_ERROR) || (cqeStatus == TS_SDMA_STATUS_LINK_ERROR) ||
         (cqeStatus == TS_SDMA_STATUS_POISON_ERROR)) {
         // 若不支持ras上报接口，处理0x8、0x9和0xa直接返回内存错误
-        bool isMteError= false;
+        int32_t faultEventId = 0;
+        bool isHitBlklist = false;
         if (Runtime::Instance()->GetHbmRasProcFlag() == HBM_RAS_NOT_SUPPORT) {
-            SetDeviceFaultTypeByErrorType(dev, SDMA_ERROR, isMteError);
-            errTaskPtr->mte_error = (isMteError ? TS_ERROR_SDMA_POISON_ERROR : TS_SUCCESS);
+            SetDeviceFaultTypeByErrorType(dev, SDMA_ERROR, faultEventId, isHitBlklist);
+            errTaskPtr->mte_error = ((faultEventId != 0) ? TS_ERROR_SDMA_POISON_ERROR : TS_SUCCESS);
         } else {
             errTaskPtr->mte_error = HasMteErr(dev) ? TS_ERROR_SDMA_POISON_ERROR : TS_ERROR_SDMA_LINK_ERROR;
             if (errTaskPtr->mte_error == TS_ERROR_SDMA_POISON_ERROR) {
-                SetDeviceFaultTypeByErrorType(dev, SDMA_ERROR, isMteError);
-                errTaskPtr->mte_error = (isMteError ? TS_ERROR_SDMA_POISON_ERROR : TS_SUCCESS);
+                SetDeviceFaultTypeByErrorType(dev, SDMA_ERROR, faultEventId, isHitBlklist);
+                errTaskPtr->mte_error = ((faultEventId != 0) ? TS_ERROR_SDMA_POISON_ERROR : TS_SUCCESS);
             } else if (HasMemUceErr(dev->Id_(), eventIdBlkList)) {
                 errTaskPtr->mte_error = 0U;
             } else {
