@@ -86,7 +86,7 @@ Model::~Model() noexcept
 
     DELETE_O(notifier_);
     DELETE_O(labelAllocator_);
-    DELETE_O(endGraphNotify_);
+    ResetEndGraphNotifyOnDestroy();
 
     const std::list<Stream *> streamsCpy(streams_);
     for (Stream * const streamObj : streamsCpy) {
@@ -99,14 +99,7 @@ Model::~Model() noexcept
     DELETE_A(modelSwitchInfo_);
     SetIsSendSqe(false);
 
-    {
-        const std::unique_lock<std::mutex> lk(labelMapMutex_);
-        isModelDelete_ = true;
-        for (auto &it : labelMap_) {
-            it.second->UnbindModel();
-        }
-        labelMap_.clear();
-    }
+    ResetBoundLabelsOnDestroy();
 
     CmoIdFree();
 
@@ -229,7 +222,7 @@ rtError_t Model::AicpuModelDestroy()
 
 rtError_t Model::TearDown()
 {
-    DELETE_O(endGraphNotify_);
+    ResetEndGraphNotifyOnDestroy();
 
     rtError_t error = RT_ERROR_NONE;
     if (NeedLoadAicpuModelTask()) {
@@ -240,16 +233,23 @@ rtError_t Model::TearDown()
     error = ClearMemory();
     ERROR_RETURN_MSG_INNER(error, "Failed to clear memory, retCode=%#x.", static_cast<uint32_t>(error));
 
-    // unbind model from label
-    {
-        const std::unique_lock<std::mutex> lk(labelMapMutex_);
-        isModelDelete_ = true;
-        for (auto &it : labelMap_) {
-            it.second->UnbindModel();
-        }
-        labelMap_.clear();
-    }
+    ResetBoundLabelsOnDestroy();
     return ModelDestroyCallback();
+}
+
+void Model::ResetEndGraphNotifyOnDestroy()
+{
+    DELETE_O(endGraphNotify_);
+}
+
+void Model::ResetBoundLabelsOnDestroy()
+{
+    const std::unique_lock<std::mutex> lk(labelMapMutex_);
+    isModelDelete_ = true;
+    for (auto &it : labelMap_) {
+        it.second->UnbindModel();
+    }
+    labelMap_.clear();
 }
 
 void Model::ReplaceArgHandle(const uint16_t streamId, const uint16_t taskId, void *argHandle)

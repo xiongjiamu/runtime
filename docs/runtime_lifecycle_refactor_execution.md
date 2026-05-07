@@ -1815,6 +1815,283 @@
   - `Stream/Event/Notify/CountNotify/IpcEvent` 主链代码收敛和 direct 验证环境补齐都已完成
   - 下一步可以正式切入下一阶段对象，而不必再停留在当前 direct 验证基础设施上
 
+## 6.31 Model 第一刀：重复 label 清尾尾段收敛
+
+### 6.31.1 现状分析
+
+`Model` 当前 destroy 主链仍由 `Context::ModelDestroy` 统一仲裁：
+- `ResetEmbeddedInnerHandle<Model>(mdl)`
+- `mdl->TearDown()`
+- `models_.remove(mdl)`
+- `DELETE_O(mdl)`
+
+这条主链本轮不改。
+
+本轮定位到的低风险重复点在 `Model::~Model` 和 `Model::TearDown` 内部：
+- 两处都在 `labelMapMutex_` 下执行
+  - `isModelDelete_ = true`
+  - 遍历 `labelMap_` 调用 `UnbindModel()`
+  - `labelMap_.clear()`
+
+这段逻辑是纯尾段清尾表达重复，不承载额外分支和外部时序差异，适合先做 helper 化。
+
+### 6.31.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| `labelMap_` 清尾逻辑位置 | `Model::~Model` 和 `Model::TearDown` 各保留一份重复实现 | 统一收敛到 `ResetBoundLabelsOnDestroy` |
+| `Context::ModelDestroy` 主链顺序 | `ResetHandle -> TearDown -> remove -> delete` | 不变 |
+| `CaptureModel` 特化路径 | 走自身析构和 `TearDown` 特化 | 不变 |
+| handle 失效时机 | `Context::ModelDestroy` 进入后先 `ResetEmbeddedInnerHandle<Model>` | 不变 |
+
+### 6.31.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest_model`
+- direct 实跑：
+  - `runtime_utest_model --gtest_filter="ModelTest.model_handle_invalid_after_destroy"`
+  - `runtime_utest_model --gtest_filter="LabelTest.label_handle_invalid_after_destroy"`
+
+### 6.31.4 验证结果
+
+- `git diff --check` 通过
+- `runtime_utest_model` 增量编译通过
+- direct 用例通过：
+  - `ModelTest.model_handle_invalid_after_destroy`
+  - `LabelTest.label_handle_invalid_after_destroy`
+
+### 6.31.5 当前结论
+
+- 本刀只收敛了 `Model` 内部重复的 label 清尾表达
+- 未改动 `Context::ModelDestroy` 调用时序
+- 未改动 `CaptureModel` 特化析构路径
+- 未改动 `Label` destroy 主链
+
+可作为 `Model/CaptureModel/Label` 阶段的安全起点继续往下推进
+
+## 6.32 Model 第二刀：重复 endGraphNotify 清尾尾段收敛
+
+### 6.32.1 现状分析
+
+在第一刀之后，`Model::~Model` 与 `Model::TearDown` 中仍保留一处完全相同的尾段动作：
+- `DELETE_O(endGraphNotify_)`
+
+这段逻辑不依赖额外上下文分支，也不影响：
+- `Context::ModelDestroy` 的外层调用顺序
+- `CaptureModel` 的特化析构/`TearDown` 路径
+- `ClearMemory()` 的成功/失败返回语义
+
+因此适合继续做纯 helper 化收敛。
+
+### 6.32.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| `endGraphNotify_` 清尾逻辑位置 | `Model::~Model` 和 `Model::TearDown` 各保留一份重复实现 | 统一收敛到 `ResetEndGraphNotifyOnDestroy` |
+| `Context::ModelDestroy` 主链顺序 | `ResetHandle -> TearDown -> remove -> delete` | 不变 |
+| `CaptureModel` 特化路径 | 仍在自身析构与 `TearDown` 上叠加特化逻辑 | 不变 |
+| `ClearMemory()` 与 `ModelDestroyCallback()` 顺序 | 当前实现顺序 | 不变 |
+
+### 6.32.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest_model`
+- direct 实跑：
+  - `runtime_utest_model --gtest_filter="ModelTest.model_handle_invalid_after_destroy"`
+  - `runtime_utest_model --gtest_filter="LabelTest.label_handle_invalid_after_destroy"`
+
+### 6.32.4 验证结果
+
+- `git diff --check` 通过
+- `runtime_utest_model` 增量编译通过
+- direct 用例通过：
+  - `ModelTest.model_handle_invalid_after_destroy`
+  - `LabelTest.label_handle_invalid_after_destroy`
+
+### 6.32.5 当前结论
+
+- 本刀只收敛了 `endGraphNotify_` 的重复删除表达
+- 未改动 `ClearMemory()` / `ModelDestroyCallback()` 的先后关系
+- 未改动 `Context::ModelDestroy` 外层仲裁顺序
+- 未改动 `CaptureModel` 特化清尾
+
+这一步仍属于低风险、纯拆分迁移整改
+
+## 6.33 Label 第一刀：destroy 入口与析构尾段表达显式化
+
+### 6.33.1 现状分析
+
+`Label` 的销毁主链当前是：
+- `rtLabelDestroy`
+- `ApiImpl::LabelDestroy`
+- `CondLabelDestroy`
+- `Label::~Label`
+
+其中当前行为约束很明确：
+- 先 `RT_VALIDATE_AND_UNWRAP_OBJECT`
+- `ApiImpl::LabelDestroy` 先校验当前 context
+- `CondLabelDestroy` 先 `ResetEmbeddedInnerHandle<Label>`
+- 再 `DELETE_O(delLabel)` 触发析构
+
+析构函数内部当前只做两件事：
+- `LabelIdFree(labelId_)`
+- 尾段状态清理：`setFlag_ = false; model_ = nullptr;`
+
+这条链已经很薄，本轮只适合做表达显式化，不适合改 owner 或时序。
+
+### 6.33.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| `CondLabelDestroy` 删除动作 | 在函数体内直接 `DELETE_O(delLabel)` | 统一收敛到 `DestroyLabelObject` |
+| `Label::~Label` 尾段状态清理 | 析构函数体内直接写 `setFlag_ = false; model_ = nullptr;` | 统一收敛到 `ResetDestroyState` |
+| handle 失效顺序 | `ResetEmbeddedInnerHandle<Label>` 先于 `delete` | 不变 |
+| `rtLabelDestroy` / `ApiImpl::LabelDestroy` 语义 | 当前错误码与 context 校验路径 | 不变 |
+
+### 6.33.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest_model`
+- direct 实跑：
+  - `runtime_utest_model --gtest_filter="LabelTest.label_handle_invalid_after_destroy"`
+  - `runtime_utest_model --gtest_filter="ModelTest.model_handle_invalid_after_destroy"`
+
+### 6.33.4 验证结果
+
+- `git diff --check` 通过
+- `runtime_utest_model` 增量编译通过
+- direct 用例通过：
+  - `LabelTest.label_handle_invalid_after_destroy`
+  - `ModelTest.model_handle_invalid_after_destroy`
+
+### 6.33.5 当前结论
+
+- 本刀只显式化了 `Label` destroy 入口中的实际删除动作和析构尾段状态清理
+- 未改动 `rtLabelDestroy -> ApiImpl::LabelDestroy -> CondLabelDestroy -> 析构` 的时序
+- 未改动 `ResetEmbeddedInnerHandle<Label>` 的时机
+- 未改动 `LabelIdFree()` 的 owner 语义
+
+这一步仍属于低风险、纯拆分迁移整改
+
+## 6.34 CaptureModel 第一刀：析构 notify list 清尾表达显式化
+
+### 6.34.1 现状分析
+
+`CaptureModel` 当前不适合直接按 `Model` 的方式大块收敛，原因是它的析构主链承担了大量 capture 特化职责：
+- `captureEvents_` 销毁
+- `refCount_` 归零
+- `DeconstructSqCq()`
+- 两轮 `StreamList_()` 处理
+- `ClearEndGraphNotifyInfoByModel(this)`
+
+其中真正低风险、且完全同构的重复点是析构尾段的两个 notify list：
+- `addStreamNotifyList_`
+- `executeNotifyList_`
+
+两者当前逻辑完全一致：
+- 遍历 `Notify *`
+- `DELETE_O(notify)`
+- `clear()`
+
+这类点适合先做 helper 化，而不碰 capture 特化主链。
+
+### 6.34.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| `addStreamNotifyList_` 清尾 | 析构函数内直接遍历 + `DELETE_O` + `clear` | 统一收敛到 `ReleaseNotifyListOnDestroy` |
+| `executeNotifyList_` 清尾 | 析构函数内直接遍历 + `DELETE_O` + `clear` | 统一收敛到 `ReleaseNotifyListOnDestroy` |
+| `captureEvents_` 销毁链 | 当前实现 | 不变 |
+| `StreamList_()` 两轮处理 | 当前实现 | 不变 |
+| `refCount_/DeconstructSqCq()` 时序 | 当前实现 | 不变 |
+
+### 6.34.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest_model runtime_utest_api_910B`
+- direct 实跑：
+  - `runtime_utest_model --gtest_filter="LabelTest.label_handle_invalid_after_destroy:ModelTest.model_handle_invalid_after_destroy"`
+  - `runtime_utest_api_910B --gtest_filter="RtOthersApiTest.capture_api_37"`
+
+### 6.34.4 验证结果
+
+- `git diff --check` 通过
+- `runtime_utest_model` 增量编译通过
+- `runtime_utest_api_910B` 增量编译通过
+- direct 用例通过：
+  - `LabelTest.label_handle_invalid_after_destroy`
+  - `ModelTest.model_handle_invalid_after_destroy`
+  - `RtOthersApiTest.capture_api_37`
+
+### 6.34.5 当前结论
+
+- 本刀只显式化了 `CaptureModel` 析构里的 notify list 清尾表达
+- 未改动 `Context::ModelDestroy` 对 capture model 的前置判定
+- 未改动 `CaptureModel` 的 `captureEvents_`、`StreamDestroy`、`refCount_` 和 `DeconstructSqCq()` 主链
+
+这一步仍属于低风险、纯拆分迁移整改
+
+## 6.35 CaptureModel 第二刀：析构 argLoaderBackup 清尾表达显式化
+
+### 6.35.1 现状分析
+
+`CaptureModel` 当前析构尾段在处理完 notify list 后，还保留一段独立的 `argLoaderBackup_` 释放逻辑：
+- 从 `Context_()->Device_()->ArgLoader_()` 取 `ArgLoader`
+- 遍历 `argLoaderBackup_`
+- 逐个 `Release(argHandle)`
+- `argLoaderBackup_.clear()`
+
+这段逻辑与 `Model::ClearMemory()` 使用的是不同容器：
+- `Model::ClearMemory()` 处理 `argLoaderRecord_`
+- `CaptureModel::~CaptureModel` 处理 `argLoaderBackup_`
+
+因此本轮可以只做析构尾段表达收敛，不会侵入 `Model::ClearMemory()` 的返回语义。
+
+### 6.35.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| `argLoaderBackup_` 释放逻辑位置 | `CaptureModel::~CaptureModel` 内部直接遍历 + `Release` + `clear` | 统一收敛到 `ReleaseArgLoaderBackupOnDestroy` |
+| `Model::ClearMemory()` | 仍处理 `argLoaderRecord_` | 不变 |
+| `CaptureModel` 析构前半段 | `captureEvents_` / `DeconstructSqCq` / `StreamDestroy` 两轮链路 | 不变 |
+| `Context::ModelDestroy` 外层顺序 | `ResetHandle -> TearDown -> remove -> delete` | 不变 |
+
+### 6.35.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest_model runtime_utest_api_910B`
+- direct 实跑：
+  - `runtime_utest_model --gtest_filter="LabelTest.label_handle_invalid_after_destroy:ModelTest.model_handle_invalid_after_destroy"`
+  - `runtime_utest_api_910B --gtest_filter="RtOthersApiTest.capture_api_37"`
+
+### 6.35.4 验证结果
+
+- `git diff --check` 通过
+- `runtime_utest_model` 增量编译通过
+- `runtime_utest_api_910B` 增量编译通过
+- direct 用例通过：
+  - `LabelTest.label_handle_invalid_after_destroy`
+  - `ModelTest.model_handle_invalid_after_destroy`
+  - `RtOthersApiTest.capture_api_37`
+
+### 6.35.5 当前结论
+
+- 本刀只显式化了 `CaptureModel` 析构中的 `argLoaderBackup_` 释放尾段
+- 未改动 `Model::ClearMemory()` 的行为
+- 未改动 `CaptureModel` 的 `captureEvents_`、`StreamDestroy`、`refCount_` 与 `DeconstructSqCq()` 特化主链
+
+这一步仍属于低风险、纯拆分迁移整改
+
 ## 7. 续写要求
 
 后续每完成一个对象或一个横切模块，必须同步更新本文件：
