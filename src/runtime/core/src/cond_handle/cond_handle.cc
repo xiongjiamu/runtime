@@ -46,6 +46,7 @@ CondHandle::~CondHandle() noexcept
             (void)dev->Driver_->DevMemFree(devAddr_, dev->Id_());
         }
     }
+
     devAddr_ = nullptr;
     context_ = nullptr;
     model_ = nullptr;
@@ -101,8 +102,8 @@ rtError_t CondHandle::Setup(Context *ctx)
 
 void CondHandle::SubModelDestroy()
 {
-    for (auto it = subCaptureModels_.begin(); it != subCaptureModels_.end; ++it) {
-        context_->ModelDestroy(it);
+    for (auto it = subCaptureModels_.begin(); it != subCaptureModels_.end(); ++it) {
+        context_->ModelDestroy(*it);
     }
 
     subCaptureModels_.clear();
