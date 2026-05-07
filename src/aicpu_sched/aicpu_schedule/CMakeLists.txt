@@ -11,7 +11,7 @@
 set(BASE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 set(RUNTIME_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../..)
 
-include(${RUNTIME_DIR}/cmake/third_party/eigen.cmake)
+#include(${RUNTIME_DIR}/cmake/third_party/eigen.cmake)
 
 include(${RUNTIME_DIR}/cmake/eigen.cmake)
 
