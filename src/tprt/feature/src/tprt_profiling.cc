@@ -36,6 +36,7 @@ uint32_t TprtProfiling::TprtReportTask(uint64_t startTime, uint64_t endTime, uin
         compactInfo.data.dpuTack.deviceId = static_cast<uint16_t>((0x1U << 12U) | (devId & 0xFFFU));
         compactInfo.data.dpuTack.taskId = headTask.commonSqe.sqeHeader.dfxId;
         compactInfo.data.dpuTack.taskType = TS_TASK_TYPE_KERNEL_AICPU;
+        TPRT_LOG(TPRT_LOG_ERROR, "taskType=%u", compactInfo.data.dpuTack.taskType);
         const int32_t ret = MsprofReportCompactInfo(0, &compactInfo, static_cast<uint32_t>(sizeof(MsprofCompactInfo)));
         if (ret != MSPROF_ERROR_NONE) {
             return ret;
