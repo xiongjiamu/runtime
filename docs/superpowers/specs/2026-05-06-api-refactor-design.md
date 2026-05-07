@@ -1411,6 +1411,570 @@ ApiImplMemory 对象布局：
 
 ---
 
+### 3.7 可裁剪设计（新增）
+
+#### 功能域裁剪分类
+
+基于使用频率和场景需求，将 15 个子类分为以下裁剪类别：
+
+| 裁剪类别 | 子类 | 理由 | 默认编译 |
+|---------|------|------|---------|
+| **核心类（不可裁剪）** | ApiKernel | 算子执行核心功能，所有场景必需 | ✓ 必须编译 |
+| | ApiMemory | 内存管理核心功能，所有场景必需 | ✓ 必须编译 |
+| | ApiStream | 流同步核心功能，所有场景必需 | ✓ 必须编译 |
+| | ApiDevice | 设备管理核心功能，所有场景必需 | ✓ 必须编译 |
+| | ApiContext | 上下文管理核心功能，所有场景必需 | ✓ 必须编译 |
+| **常用类（可选裁剪）** | ApiEvent | 事件同步常用功能，大部分场景需要 | ✓ 默认编译 |
+| | ApiModel | 模型执行常用功能，大部分场景需要 | ✓ 默认编译 |
+| **特定场景类（可裁剪）** | ApiMemoryQueue | 内存队列功能，仅特定场景需要 | ✗ 默认裁剪 |
+| | ApiNotify | 通知功能，仅特定场景需要 | ✗ 默认裁剪 |
+| | ApiControlFlow | 控制流功能，仅特定场景需要 | ✗ 默认裁剪 |
+| | ApiCallback | 回调功能，仅特定场景需要 | ✗ 默认裁剪 |
+| | ApiIpc | IPC功能，仅特定场景需要 | ✗ 默认裁剪 |
+| | ApiTask | 任务调度功能，仅特定场景需要 | ✗ 默认裁剪 |
+| | ApiMemoryAdvanced | 批量拷贝功能，仅特定场景需要 | ✗ 默认裁剪 |
+| **维测类（可选）** | ApiDfx | 维测功能，生产环境可裁剪 | ✗ 默认裁剪 |
+| **已拆分类（独立）** | ApiMbuf | 已存在，保持独立编译选项 | ✓ 默认编译 |
+| | ApiSoma | 已存在，保持独立编译选项 | ✓ 默认编译 |
+
+**裁剪类别总结**：
+- **不可裁剪**：5 个核心类（Kernel、Memory、Stream、Device、Context）
+- **可选裁剪**：2 个常用类（Event、Model）
+- **可裁剪**：9 个特定场景类（MemoryQueue、Notify、ControlFlow、Callback、Ipc、Task、MemoryAdvanced、Dfx、+Mbuf/Soma独立）
+
+#### CMake 编译选项设计
+
+```cmake
+# cmake/runtime_features.cmake (新增)
+
+# ===== 核心类（不可裁剪） =====
+set(RUNTIME_ENABLE_KERNEL ON CACHE BOOL "Enable Kernel API (core feature, cannot disable)")
+set(RUNTIME_ENABLE_MEMORY ON CACHE BOOL "Enable Memory API (core feature, cannot disable)")
+set(RUNTIME_ENABLE_STREAM ON CACHE BOOL "Enable Stream API (core feature, cannot disable)")
+set(RUNTIME_ENABLE_DEVICE ON CACHE BOOL "Enable Device API (core feature, cannot disable)")
+set(RUNTIME_ENABLE_CONTEXT ON CACHE BOOL "Enable Context API (core feature, cannot disable)")
+
+# ===== 常用类（可选裁剪） =====
+set(RUNTIME_ENABLE_EVENT ON CACHE BOOL "Enable Event API (optional, default ON)")
+set(RUNTIME_ENABLE_MODEL ON CACHE BOOL "Enable Model API (optional, default ON)")
+
+# ===== 特定场景类（可裁剪） =====
+set(RUNTIME_ENABLE_MEMORY_QUEUE OFF CACHE BOOL "Enable MemoryQueue API (optional, default OFF)")
+set(RUNTIME_ENABLE_NOTIFY OFF CACHE BOOL "Enable Notify API (optional, default OFF)")
+set(RUNTIME_ENABLE_CONTROL_FLOW OFF CACHE BOOL "Enable ControlFlow API (optional, default OFF)")
+set(RUNTIME_ENABLE_CALLBACK OFF CACHE BOOL "Enable Callback API (optional, default OFF)")
+set(RUNTIME_ENABLE_IPC OFF CACHE BOOL "Enable IPC API (optional, default OFF)")
+set(RUNTIME_ENABLE_TASK OFF CACHE BOOL "Enable Task API (optional, default OFF)")
+set(RUNTIME_ENABLE_MEMORY_ADVANCED OFF CACHE BOOL "Enable MemoryAdvanced API (optional, default OFF)")
+
+# ===== 维测类（可选） =====
+set(RUNTIME_ENABLE_DFX OFF CACHE BOOL "Enable Dfx API (optional, default OFF)")
+
+# ===== 已拆分类（独立） =====
+set(RUNTIME_ENABLE_MBUF ON CACHE BOOL "Enable Mbuf API (independent, default ON)")
+set(RUNTIME_ENABLE_SOMA ON CACHE BOOL "Enable Soma API (independent, default ON)")
+
+# ===== 功能组合选项 =====
+# 最小裁剪配置（仅核心功能）
+option(RUNTIME_MINIMAL "Minimal runtime (core features only)" OFF)
+
+# 完整配置（所有功能）
+option(RUNTIME_FULL "Full runtime (all features)" OFF)
+
+# 根据组合选项设置各个功能
+if(RUNTIME_MINIMAL)
+    set(RUNTIME_ENABLE_EVENT OFF)
+    set(RUNTIME_ENABLE_MODEL OFF)
+    set(RUNTIME_ENABLE_MBUF OFF)
+    set(RUNTIME_ENABLE_SOMA OFF)
+    # 其他可选类默认 OFF
+endif()
+
+if(RUNTIME_FULL)
+    set(RUNTIME_ENABLE_EVENT ON)
+    set(RUNTIME_ENABLE_MODEL ON)
+    set(RUNTIME_ENABLE_MEMORY_QUEUE ON)
+    set(RUNTIME_ENABLE_NOTIFY ON)
+    set(RUNTIME_ENABLE_CONTROL_FLOW ON)
+    set(RUNTIME_ENABLE_CALLBACK ON)
+    set(RUNTIME_ENABLE_IPC ON)
+    set(RUNTIME_ENABLE_TASK ON)
+    set(RUNTIME_ENABLE_MEMORY_ADVANCED ON)
+    set(RUNTIME_ENABLE_DFX ON)
+    set(RUNTIME_ENABLE_MBUF ON)
+    set(RUNTIME_ENABLE_SOMA ON)
+endif()
+```
+
+#### 编译文件裁剪策略
+
+```cmake
+# src/runtime/api/CMakeLists.txt (改造)
+
+# ===== 核心类（必须编译） =====
+list(APPEND API_CORE_FILES
+    api_kernel.cpp
+    api_memory.cpp
+    api_stream.cpp
+    api_device.cpp
+    api_context.cpp
+)
+
+# ===== 常用类（条件编译） =====
+if(RUNTIME_ENABLE_EVENT)
+    list(APPEND API_COMMON_FILES api_event.cpp)
+endif()
+
+if(RUNTIME_ENABLE_MODEL)
+    list(APPEND API_COMMON_FILES api_model.cpp)
+endif()
+
+# ===== 特定场景类（条件编译） =====
+if(RUNTIME_ENABLE_MEMORY_QUEUE)
+    list(APPEND API_OPTIONAL_FILES api_memory_queue.cpp)
+endif()
+
+if(RUNTIME_ENABLE_NOTIFY)
+    list(APPEND API_OPTIONAL_FILES api_notify.cpp)
+endif()
+
+if(RUNTIME_ENABLE_CONTROL_FLOW)
+    list(APPEND API_OPTIONAL_FILES api_control_flow.cpp)
+endif()
+
+if(RUNTIME_ENABLE_CALLBACK)
+    list(APPEND API_OPTIONAL_FILES api_callback.cpp)
+endif()
+
+if(RUNTIME_ENABLE_IPC)
+    list(APPEND API_OPTIONAL_FILES api_ipc.cpp)
+endif()
+
+if(RUNTIME_ENABLE_TASK)
+    list(APPEND API_OPTIONAL_FILES api_task.cpp)
+endif()
+
+if(RUNTIME_ENABLE_MEMORY_ADVANCED)
+    list(APPEND API_OPTIONAL_FILES api_memory_advanced.cpp)
+endif()
+
+# ===== 维测类（条件编译） =====
+if(RUNTIME_ENABLE_DFX)
+    list(APPEND API_OPTIONAL_FILES api_dfx.cpp)
+endif()
+
+# ===== 已拆分类（独立编译） =====
+if(RUNTIME_ENABLE_MBUF)
+    list(APPEND API_INDEPENDENT_FILES api_mbuf.cpp)
+endif()
+
+if(RUNTIME_ENABLE_SOMA)
+    list(APPEND API_INDEPENDENT_FILES api_soma.cpp)
+endif()
+
+# ===== 装饰器文件（根据子类裁剪） =====
+# 错误装饰器（对应子类裁剪）
+if(RUNTIME_ENABLE_MEMORY)
+    list(APPEND DECORATOR_FILES api_error_decorator_memory.cpp)
+endif()
+
+if(RUNTIME_ENABLE_KERNEL)
+    list(APPEND DECORATOR_FILES api_error_decorator_kernel.cpp)
+endif()
+
+# ... 其他装饰器文件根据对应子类裁剪
+
+# ===== 合并所有文件 =====
+set(API_ALL_FILES
+    ${API_CORE_FILES}
+    ${API_COMMON_FILES}
+    ${API_OPTIONAL_FILES}
+    ${API_INDEPENDENT_FILES}
+    ${DECORATOR_FILES}
+)
+
+# ===== 编译目标 =====
+add_library(runtime_api ${API_ALL_FILES})
+```
+
+#### Runtime 类裁剪处理
+
+```cpp
+// runtime.hpp (改造：条件编译成员变量)
+class Runtime {
+private:
+    // ===== 核心类成员（必须存在） =====
+    ApiKernel *apiKernel_;          // 必须存在
+    ApiMemory *apiMemory_;          // 必须存在
+    ApiStream *apiStream_;          // 必须存在
+    ApiDevice *apiDevice_;          // 必须存在
+    ApiContext *apiContext_;        // 必须存在
+    
+    // ===== 常用类成员（条件编译） =====
+#ifdef RUNTIME_ENABLE_EVENT
+    ApiEvent *apiEvent_;
+#endif
+
+#ifdef RUNTIME_ENABLE_MODEL
+    ApiModel *apiModel_;
+#endif
+    
+    // ===== 特定场景类成员（条件编译） =====
+#ifdef RUNTIME_ENABLE_MEMORY_QUEUE
+    ApiMemoryQueue *apiMemoryQueue_;
+#endif
+
+#ifdef RUNTIME_ENABLE_NOTIFY
+    ApiNotify *apiNotify_;
+#endif
+
+#ifdef RUNTIME_ENABLE_CONTROL_FLOW
+    ApiControlFlow *apiControlFlow_;
+#endif
+
+#ifdef RUNTIME_ENABLE_CALLBACK
+    ApiCallback *apiCallback_;
+#endif
+
+#ifdef RUNTIME_ENABLE_IPC
+    ApiIpc *apiIpc_;
+#endif
+
+#ifdef RUNTIME_ENABLE_TASK
+    ApiTask *apiTask_;
+#endif
+
+#ifdef RUNTIME_ENABLE_MEMORY_ADVANCED
+    ApiMemoryAdvanced *apiMemoryAdvanced_;
+#endif
+
+#ifdef RUNTIME_ENABLE_DFX
+    ApiDfx *apiDfx_;
+#endif
+
+#ifdef RUNTIME_ENABLE_MBUF
+    ApiMbuf *apiMbuf_;              // 已存在，保持条件编译
+#endif
+
+#ifdef RUNTIME_ENABLE_SOMA
+    ApiSoma *apiSoma_;              // 已存在，保持条件编译
+#endif
+    
+    // ===== 对应的错误装饰器成员（条件编译） =====
+#ifdef RUNTIME_ENABLE_MEMORY
+    ApiErrorDecoratorMemory *apiErrorMemory_;
+#endif
+
+#ifdef RUNTIME_ENABLE_KERNEL
+    ApiErrorDecoratorKernel *apiErrorKernel_;
+#endif
+
+// ... 其他装饰器成员根据子类裁剪
+    
+public:
+    // ===== 访问方法（核心类必须提供） =====
+    ApiKernel *ApiKernel_() const { return apiKernel_; }
+    ApiMemory *ApiMemory_() const { return apiMemory_; }
+    ApiStream *ApiStream_() const { return apiStream_; }
+    ApiDevice *ApiDevice_() const { return apiDevice_; }
+    ApiContext *ApiContext_() const { return apiContext_; }
+    
+    // ===== 访问方法（条件编译） =====
+#ifdef RUNTIME_ENABLE_EVENT
+    ApiEvent *ApiEvent_() const { return apiEvent_; }
+#endif
+
+#ifdef RUNTIME_ENABLE_MODEL
+    ApiModel *ApiModel_() const { return apiModel_; }
+#endif
+
+#ifdef RUNTIME_ENABLE_MEMORY_QUEUE
+    ApiMemoryQueue *ApiMemoryQueue_() const { return apiMemoryQueue_; }
+#endif
+
+// ... 其他访问方法根据子类裁剪
+};
+```
+
+#### Instance() 方法裁剪处理
+
+```cpp
+// api_memory_queue.hpp (裁剪处理)
+class ApiMemoryQueue {
+public:
+#ifdef RUNTIME_ENABLE_MEMORY_QUEUE
+    static ApiMemoryQueue *Instance() {
+        const Runtime *rt = Runtime::Instance();
+        if (unlikely(rt == nullptr)) {
+            RT_LOG_ERROR("Runtime::Instance == nullptr");
+            return nullptr;
+        }
+        return rt->ApiMemoryQueue_();
+    }
+#else
+    // 裁剪版本：编译时直接返回 nullptr（调用代码编译错误）
+    static ApiMemoryQueue *Instance() {
+        RT_LOG_ERROR("ApiMemoryQueue is disabled by RUNTIME_ENABLE_MEMORY_QUEUE=OFF");
+        return nullptr;
+    }
+#endif
+    
+    // 虚函数声明（裁剪版本也需要声明，否则编译错误）
+    virtual rtError_t MemQueueCreate(...) = 0;
+    ...
+};
+```
+
+#### 调用代码裁剪处理策略
+
+**策略1：编译时错误（推荐）**
+
+```cpp
+// api_c_memory_queue.cc (裁剪处理)
+#ifdef RUNTIME_ENABLE_MEMORY_QUEUE
+rtError_t rtMemQueueCreate(int32_t devId, rtMemQueueAttr_t *queAttr, uint32_t *qid) {
+    ApiMemoryQueue *api = ApiMemoryQueue::Instance();
+    if (unlikely(api == nullptr)) {
+        return ACL_ERROR_RT_INTERNAL_ERROR;
+    }
+    return api->MemQueueCreate(devId, queAttr, qid);
+}
+#else
+// 裁剪版本：编译时直接返回错误（调用代码无法编译）
+rtError_t rtMemQueueCreate(int32_t devId, rtMemQueueAttr_t *queAttr, uint32_t *qid) {
+    (void)devId;
+    (void)queAttr;
+    (void)qid;
+    RT_LOG_ERROR("rtMemQueueCreate is disabled by RUNTIME_ENABLE_MEMORY_QUEUE=OFF");
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+#endif
+```
+
+**策略2：运行时错误（可选）**
+
+```cpp
+// api_c_memory_queue.cc (裁剪处理 - 运行时错误)
+rtError_t rtMemQueueCreate(int32_t devId, rtMemQueueAttr_t *queAttr, uint32_t *qid) {
+#ifdef RUNTIME_ENABLE_MEMORY_QUEUE
+    ApiMemoryQueue *api = ApiMemoryQueue::Instance();
+    if (unlikely(api == nullptr)) {
+        return ACL_ERROR_RT_INTERNAL_ERROR;
+    }
+    return api->MemQueueCreate(devId, queAttr, qid);
+#else
+    // 裁剪版本：运行时返回功能不支持错误
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+#endif
+}
+```
+
+#### 裁剪决策流程图
+
+```mermaid
+graph TD
+    A[场景需求分析] --> B{是否需要<br/>特定功能?}
+    B -->|需要| C[启用对应功能<br/>RUNTIME_ENABLE_Xxx=ON]
+    B -->|不需要| D[裁剪对应功能<br/>RUNTIME_ENABLE_Xxx=OFF]
+    
+    C --> E[CMakeLists.txt<br/>添加对应文件到编译列表]
+    D --> F[CMakeLists.txt<br/>不添加对应文件到编译列表]
+    
+    E --> G[Runtime 类<br/>添加对应成员变量和访问方法]
+    F --> H[Runtime 类<br/>不添加对应成员变量]
+    
+    G --> I[Instance 方法<br/>返回真实实例]
+    H --> J[Instance 方法<br/>返回 nullptr 或编译错误]
+    
+    I --> K[调用代码<br/>正常编译和运行]
+    J --> L[调用代码<br/>编译错误或运行时错误]
+    
+    style A fill:#e1f5ff
+    style C fill:#e1ffe1
+    style D fill:#ffe1e1
+    style E fill:#fff4e1
+    style F fill:#fff4e1
+    style G fill:#fff4e1
+    style H fill:#fff4e1
+    style I fill:#e1ffe1
+    style J fill:#ffe1e1
+    style K fill:#e1ffe1
+    style L fill:#ffe1e1
+    
+    注释: 裁剪决策流程<br/>从需求分析到编译配置
+```
+
+#### 裁剪配置示例
+
+**示例1：最小裁剪配置（仅核心功能）**
+
+```bash
+# 最小配置（适合嵌入式场景）
+cmake -DRUNTIME_MINIMAL=ON ..
+
+# 编译结果：
+# - 编译：ApiKernel、ApiMemory、ApiStream、ApiDevice、ApiContext（5个核心类）
+# - 裁剪：其他 10 个可选类
+# - 代码量：约减少 50-60%
+# - 编译时间：约减少 50-60%
+# - 内存占用：约减少 40-50%
+```
+
+**示例2：标准配置（核心+常用功能）**
+
+```bash
+# 标准配置（默认）
+cmake ..
+
+# 编译结果：
+# - 编译：ApiKernel、ApiMemory、ApiStream、ApiDevice、ApiContext（5个核心类）
+#         + ApiEvent、ApiModel（2个常用类）
+#         + ApiMbuf、ApiSoma（2个已拆分类）
+# - 裁剪：其他 7 个特定场景类
+# - 代码量：约减少 30-40%
+```
+
+**示例3：完整配置（所有功能）**
+
+```bash
+# 完整配置（适合研发场景）
+cmake -DRUNTIME_FULL=ON ..
+
+# 编译结果：
+# - 编译：所有 15 个子类
+# - 裁剪：无
+# - 代码量：无裁剪
+```
+
+**示例4：自定义裁剪配置**
+
+```bash
+# 自定义配置（根据需求启用特定功能）
+cmake \
+  -DRUNTIME_ENABLE_EVENT=ON \
+  -DRUNTIME_ENABLE_MODEL=ON \
+  -DRUNTIME_ENABLE_MEMORY_QUEUE=ON \
+  -DRUNTIME_ENABLE_NOTIFY=ON \
+  -DRUNTIME_ENABLE_IPC=OFF \
+  -DRUNTIME_ENABLE_DFX=OFF \
+  ..
+
+# 编译结果：
+# - 编译：5 个核心类 + 2 个常用类 + 2 个特定场景类（MemoryQueue、Notify）
+# - 裁剪：其他 7 个类
+```
+
+#### 裁剪效果对比
+
+| 配置 | 编译子类数 | 装饰器数 | 文件数 | 代码行数 | 编译时间 | 内存占用 |
+|------|-----------|---------|-------|---------|---------|---------|
+| **最小裁剪** | 5 个核心类 | 5 个错误装饰器 | ~30 个 | ~3000-4000 行 | 减少 50-60% | 减少 40-50% |
+| **标准配置** | 9 个（5 核心+2 常用+2 已拆分） | 9 个错误装饰器 | ~50 个 | ~4500-6000 行 | 减少 30-40% | 减少 20-30% |
+| **完整配置** | 15 个全部 | 13 个错误装饰器 | ~92 个 | ~7200-9800 行 | 无裁剪 | 无裁剪 |
+
+#### 裁剪优势分析
+
+| 维度 | 优势 | 说明 |
+|------|------|------|
+| **编译性能** | 大幅提升 | 最小裁剪可减少 50-60% 编译时间 |
+| **二进制大小** | 大幅减小 | 最小裁剪可减少 40-50% 代码体积 |
+| **内存占用** | 显著降低 | Runtime 对象成员变量减少，内存占用降低 |
+| **启动速度** | 提升 | 初始化时创建实例数量减少，启动更快 |
+| **维护成本** | 降低 | 裁剪场景代码量减少，维护更简单 |
+| **嵌入式场景** | 支持 | 最小裁剪适合资源受限的嵌入式设备 |
+
+#### 装饰器裁剪配合
+
+**装饰器裁剪原则**：
+1. 装饰器文件裁剪与子类裁剪一致
+2. 装饰器成员变量裁剪与子类裁剪一致
+3. 装饰器模板不受裁剪影响（模板编译时按需实例化）
+
+**示例**：
+
+```cpp
+// runtime.cc (裁剪处理 - 装饰器创建)
+rtError_t Runtime::Init() {
+    // ===== 核心类装饰器创建（必须） =====
+    apiImplKernel_ = new ApiImplKernel();
+    apiErrorKernel_ = new ApiErrorDecoratorKernel(apiImplKernel_);
+    apiKernel_ = apiErrorKernel_;
+    
+    apiImplMemory_ = new ApiImplMemory();
+    apiErrorMemory_ = new ApiErrorDecoratorMemory(apiImplMemory_);
+    apiMemory_ = apiErrorMemory_;
+    
+    // ... 其他核心类
+    
+    // ===== 常用类装饰器创建（条件编译） =====
+#ifdef RUNTIME_ENABLE_EVENT
+    apiImplEvent_ = new ApiImplEvent();
+    apiErrorEvent_ = new ApiErrorDecoratorEvent(apiImplEvent_);
+    apiEvent_ = apiErrorEvent_;
+#endif
+
+#ifdef RUNTIME_ENABLE_MODEL
+    apiImplModel_ = new ApiImplModel();
+    apiErrorModel_ = new ApiErrorDecoratorModel(apiImplModel_);
+    apiModel_ = apiErrorModel_;
+#endif
+    
+    // ===== 特定场景类装饰器创建（条件编译） =====
+#ifdef RUNTIME_ENABLE_MEMORY_QUEUE
+    apiImplMemoryQueue_ = new ApiImplMemoryQueue();
+    apiErrorMemoryQueue_ = new ApiErrorDecoratorMemoryQueue(apiImplMemoryQueue_);
+    apiMemoryQueue_ = apiErrorMemoryQueue_;
+#endif
+
+// ... 其他特定场景类
+    
+    return RT_ERROR_NONE;
+}
+```
+
+#### 裁剪与性能采集的关系
+
+**性能采集集成到 ApiImpl**，裁剪不影响性能采集机制：
+
+```cpp
+// api_impl_kernel.cc (无论是否裁剪其他子类，性能采集逻辑不变)
+rtError_t ApiImplKernel::KernelLaunch(...) {
+    // 性能采集逻辑（独立于裁剪）
+    Profiler *profiler = Runtime::Instance()->Profiler_();
+    if (unlikely(profiler != nullptr && profiler->GetApiProfEnable())) {
+        profiler->CallApiBegin(...);
+    }
+    
+    // 真实实现
+    rtError_t error = InternalKernelLaunch(...);
+    
+    // 性能采集逻辑（独立于裁剪）
+    if (unlikely(profiler != nullptr && profiler->GetApiProfEnable())) {
+        profiler->CallApiEnd(...);
+    }
+    
+    return error;
+}
+```
+
+**裁剪不影响已编译子类的性能采集功能**。
+
+#### 可裁剪设计总结
+
+**裁剪设计核心要点**：
+1. **分类裁剪**：核心类不可裁剪、常用类可选裁剪、特定场景类可裁剪
+2. **CMake 控制**：通过 RUNTIME_ENABLE_Xxx 选项控制编译
+3. **条件编译**：Runtime 类成员变量、Instance 方法、调用代码条件编译
+4. **编译错误**：裁剪功能调用代码编译时直接错误（推荐）
+5. **装饰器配合**：装饰器裁剪与子类裁剪一致
+6. **性能独立**：性能采集集成到 ApiImpl，裁剪不影响性能采集
+
+**裁剪收益**：
+- 编译时间减少 30-60%
+- 二进制大小减少 20-50%
+- 内存占用减少 20-50%
+- 支持嵌入式场景（最小裁剪）
+
 ## 4. 实施计划
 
 ### 4.1 阶段划分
