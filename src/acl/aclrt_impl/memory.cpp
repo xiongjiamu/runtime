@@ -721,18 +721,23 @@ aclError aclrtMemsetAsyncImpl(void *devPtr, size_t maxCount, int32_t value, size
     return ACL_SUCCESS;
 }
 
-bool IsAclMemory(const void* ptr) {
+static bool IsAclMemory(const void* ptr) {
     if (ptr == nullptr) {
-        return false; // 空指针肯定不是有效的acl内存
+        return false;
     }
 
-    // 1. 尝试获取指针属性
-    aclrtPtrAttributes attr;
-    aclError ret = aclrtPointerGetAttributes(ptr, &attr);
-    if (ret != ACL_SUCCESS) {
-        return false; // 调用失败，基本可以判定不是有效的acl内存
+    rtPtrAttributes_t attr;
+    rtError_t ret = rtsPointerGetAttributes(ptr, &attr);
+    if (ret != RT_ERROR_NONE) {
+        return false;
     }
-    return true;
+    
+    // 普通 malloc 内存对应 RT_MEMORY_LOC_UNREGISTERED
+    if (attr.locationType == RT_MEMORY_LOC_HOST ||
+        attr.locationType == RT_MEMORY_LOC_DEVICE) {
+        return true;
+    }
+    return false;
 }
 
 aclError aclrtMemsetD32Impl(void* ptr, size_t memSize, uint32_t value, size_t N) {
@@ -743,6 +748,12 @@ aclError aclrtMemsetD32Impl(void* ptr, size_t memSize, uint32_t value, size_t N)
 
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
     ACL_REQUIRES_POSITIVE(N);
+    
+    // ========== 新增：4 字节对齐检查 ==========
+    if ((reinterpret_cast<uintptr_t>(ptr) & 0x3) != 0) {
+        ACL_LOG_INNER_ERROR("Pointer %p is not 4-byte aligned", ptr);
+        return ACL_ERROR_INVALID_PARAM;
+    }
 
     const size_t requiredBytes = N * sizeof(uint32_t);
     if (requiredBytes > memSize) {
@@ -778,6 +789,12 @@ aclError aclrtMemsetD32AsyncImpl(void* ptr, size_t memSize, uint32_t value,
 
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
     ACL_REQUIRES_POSITIVE(N);
+
+    // ========== 新增：4 字节对齐检查 ==========
+    if ((reinterpret_cast<uintptr_t>(ptr) & 0x3) != 0) {
+        ACL_LOG_INNER_ERROR("Pointer %p is not 4-byte aligned", ptr);
+        return ACL_ERROR_INVALID_PARAM;
+    }
 
     const size_t requiredBytes = N * sizeof(uint32_t);
     if (requiredBytes > memSize) {
