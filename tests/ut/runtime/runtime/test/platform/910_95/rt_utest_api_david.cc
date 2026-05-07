@@ -75,6 +75,7 @@
 #include "stream_david.hpp"
 #include "stream_factory.hpp"
 #include "../../data/elf.h"
+#include "davinci_multiple_task.h"
 #include "npu_driver.hpp"
 #include "common_memset_d32.h"
 #include "rt_simd_utils.h"
