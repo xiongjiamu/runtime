@@ -474,21 +474,54 @@ static void AixLinkErrProc(const Device * const dev, const StarsDeviceErrorInfo 
     AiCoreUnknownErrProc(dev, info);
 }
 
+static void SetAixTaskMteErr(TaskInfo *errTaskPtr, const Device * const dev)
+{
+    bool hasMteHbmErr = HasMteErr(dev);
+    int32_t faultEventId = 0;
+    bool isHitBlklist = false;
+    SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, faultEventId, isHitBlklist);
+    bool hasL2BuffEcc = (faultEventId == L2_BUFFER_ECC_EVENT_ID);
+    bool hasHbmEcc = (faultEventId == HBM_ECC_EVENT_ID);
+    bool isHitHbmBlkList = !hasL2BuffEcc && isHitBlklist;
+
+    /*
+     * L2_BUFFER_ECC_EVENT_ID    HBM_ECC_NOTIFY_EVENT_ID    HBM_ECC_EVENT_ID    hit_black_list   mte_error
+     * YES                       \                          \                   NO               TS_ERROR_AICORE_MTE_ERROR
+     * NO                        NOT_SUPPORT                YES                 NO               TS_ERROR_AICORE_MTE_ERROR
+     * NO                        YES                        \                   NO               TS_ERROR_AICORE_MTE_ERROR
+     * NO                        NO                         \                   NO               TS_ERROR_SDMA_LINK_ERROR
+     * OTHERS                                                                                    TS_SUCCESS
+     */
+    if (hasL2BuffEcc) {
+        errTaskPtr->mte_error = TS_ERROR_AICORE_MTE_ERROR;
+        return;
+    }
+    if (((Runtime::Instance()->GetHbmRasProcFlag() == HBM_RAS_NOT_SUPPORT) && hasHbmEcc) ||
+        (hasMteHbmErr && !isHitHbmBlkList)) {
+        errTaskPtr->mte_error = TS_ERROR_AICORE_MTE_ERROR;
+        return;
+    }
+    if (!hasMteHbmErr && !isHitHbmBlkList) {
+        errTaskPtr->mte_error = TS_ERROR_SDMA_LINK_ERROR;
+        (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
+        return;
+    }
+    errTaskPtr->mte_error = TS_SUCCESS;
+}
+
 static void SetDeviceFaultTypeByAixErrClass(const Device * const dev, const StarsDeviceErrorInfo * const info, TaskInfo *errTaskPtr)
 {
+    if (errTaskPtr == nullptr) {
+        AiCoreUnknownErrProc(dev, info);
+        return;
+    }
     switch (static_cast<AixErrClass>(info->u.coreErrorInfo.comm.flag)) {
-        case AixErrClass::AIX_MTE_POISON_ERROR: {
-            bool isMteError = false;
-            COND_PROC((errTaskPtr == nullptr) && (Runtime::Instance()->GetHbmRasProcFlag() == HBM_RAS_NOT_SUPPORT),
-                SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, isMteError));
-            if (errTaskPtr != nullptr) {
-                SetTaskMteErr(errTaskPtr, dev, g_mulBitEccEventIdBlkList);
-                RT_LOG(RT_LOG_ERROR, "mte error, stream_id=%hu, task_id=%hu, errorCode=%u.",
-                    info->u.coreErrorInfo.comm.streamId, info->u.coreErrorInfo.comm.taskId, errTaskPtr->mte_error);
-            }
+        case AixErrClass::AIX_MTE_POISON_ERROR:
+            SetAixTaskMteErr(errTaskPtr, dev);
+            RT_LOG(RT_LOG_ERROR, "mte error, stream_id=%hu, task_id=%hu, errorCode=%u.",
+                info->u.coreErrorInfo.comm.streamId, info->u.coreErrorInfo.comm.taskId, errTaskPtr->mte_error);
             CheckAndPrintRasInfo(dev);
             break;
-        }
         case AixErrClass::AIX_HW_L_ERROR:
             if (!HasBlacklistEventOnDevice(dev->Id_(), g_mulBitEccEventIdBlkList)) {
                 (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::AICORE_HW_L_ERROR);
@@ -662,9 +695,10 @@ static void RecordSdmaErrorInfo(const Device * const dev, uint32_t coreNum, Task
         const uint32_t cqeStatus = info->u.sdmaErrorInfo.sdma.starsInfoForDavid[coreIdx].cqeStatus;
         if ((cqeStatus == TS_SDMA_STATUS_DDRC_ERROR) || (cqeStatus == TS_SDMA_STATUS_LINK_ERROR) ||
             (cqeStatus == TS_SDMA_STATUS_POISON_ERROR)) {
-            bool isMteError = false;
+            int32_t faultEventId = 0;
+            bool isHitBlklist = false;
             COND_PROC((errTaskPtr == nullptr) && (Runtime::Instance()->GetHbmRasProcFlag() == HBM_RAS_NOT_SUPPORT),
-                SetDeviceFaultTypeByErrorType(dev, SDMA_ERROR, isMteError));
+                SetDeviceFaultTypeByErrorType(dev, SDMA_ERROR, faultEventId, isHitBlklist));
             if (errTaskPtr != nullptr) {
                 GetMteErrFromCqeStatus(errTaskPtr, dev, cqeStatus, g_mulBitEccEventIdBlkList);
                 RT_LOG(RT_LOG_ERROR, "Get sdma mte error, stream_id=%hu, task_id=%hu, errorCode=%u.",
