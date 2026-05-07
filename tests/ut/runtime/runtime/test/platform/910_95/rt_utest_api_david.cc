@@ -61,7 +61,7 @@
 #include "cond_c.hpp"
 #include "capture_adapt.hpp"
 #include "rt_unwrap.h"
-#include "stars_common_task.h"
+#include "common_task.h"
 #include "aicpu_c.hpp"
 #include "aix_c.hpp"
 #include "memory_task.h"
