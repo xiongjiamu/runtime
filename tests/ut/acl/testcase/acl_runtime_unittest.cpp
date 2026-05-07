@@ -2112,6 +2112,45 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_success_with_aclrtMalloc_memory)
     aclrtFree(ptr);
 }
 
+// 测试 aclrtMemsetD32 非 4 字节对齐地址应失败
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_unaligned_ptr)
+{
+    // 分配一块内存，然后偏移 2 字节（非 4 的倍数）
+    void *alignedPtr = nullptr;
+    size_t N = 4;
+    size_t memSize = N * sizeof(uint32_t) + 4;  // 多分配一些
+    aclrtMallocHost(&alignedPtr, memSize);
+    ASSERT_NE(alignedPtr, nullptr);
+    
+    uint8_t *bytePtr = static_cast<uint8_t*>(alignedPtr);
+    void *unalignedPtr = bytePtr + 2;  // 地址偏移 2，不是 4 的倍数
+    size_t availableSize = memSize - 2;
+    
+    aclError ret = aclrtMemsetD32(unalignedPtr, availableSize, 0xDEADBEEF, N);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+    
+    aclrtFreeHost(alignedPtr);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_unaligned_ptr)
+{
+    void *alignedPtr = nullptr;
+    size_t N = 4;
+    size_t memSize = N * sizeof(uint32_t) + 4;
+    aclrtMallocHost(&alignedPtr, memSize);
+    ASSERT_NE(alignedPtr, nullptr);
+    
+    uint8_t *bytePtr = static_cast<uint8_t*>(alignedPtr);
+    void *unalignedPtr = bytePtr + 2;
+    size_t availableSize = memSize - 2;
+    aclrtStream stream = (aclrtStream)0x10;
+    
+    aclError ret = aclrtMemsetD32Async(unalignedPtr, availableSize, 0xDEADBEEF, N, stream);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+    
+    aclrtFreeHost(alignedPtr);
+}
+
 TEST_F(UTEST_ACL_Runtime, memory_memcpyAsyncWithCondition)
 {
     void *dst = (void *)0x01;
