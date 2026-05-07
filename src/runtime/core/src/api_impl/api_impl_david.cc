@@ -893,7 +893,7 @@ rtError_t ApiImplDavid::ReduceAsync(void * const dst, const void * const src, co
     }
     COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
-    return MemcpyReduceAsync(dst, src, cnt, kind, type, curStm, cfgInfo);
+    return cce::runtime::ReduceAsync(dst, src, cnt, kind, type, curStm, cfgInfo);
 }
 
 rtError_t ApiImplDavid::ModelExit(Model * const mdl, Stream * const stm)

@@ -137,12 +137,6 @@ public:
         void ** const argsHandle) const;
     rtError_t LaunchSqeUpdateTask(const void * const src, const uint64_t cpySize, uint32_t sqId, uint32_t pos,
                                   Stream * const stm);
-    rtError_t ReduceAsync(void * const dst, const void * const src, const uint64_t cpySize, const rtRecudeKind_t kind,
-        const rtDataType_t type, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr);
-
-    rtError_t ReduceAsyncV2(void * const dst, const void * const src, const uint64_t cpySize, const rtRecudeKind_t kind,
-        const rtDataType_t type, Stream * const stm, void * const overflowAddr);
-
     rtError_t MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t fillVal, const uint64_t fillCount,
                           Stream * const stm);
 
@@ -418,6 +412,10 @@ public:
     void *CtxGetOverflowAddr() const
     {
         return overflowAddr_;
+    }
+    uint64_t CtxGetOverflowAddrOffset() const
+    {
+        return overflowAddrOffset_;
     }
 
     void SetFailureError(const rtError_t error)
