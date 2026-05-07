@@ -1468,7 +1468,7 @@ TEST_F(ModelTest, model_handle_invalid_after_destroy)
 
     Model *destroyedModel = nullptr;
     error = GetValidatedObject<Model>(model, destroyedModel);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+    EXPECT_EQ(error, RT_ERROR_INVALID_HANDLE);
     EXPECT_EQ(destroyedModel, nullptr);
 }
 
