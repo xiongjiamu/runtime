@@ -185,6 +185,15 @@ RTS_API rtError_t rtsFuncGetByEntry(const rtBinHandle binHandle, const uint64_t 
 
 /**
  * @ingroup rts_kernel
+ * @brief Get function handle with the function symbol.
+ * @param symbolPtr device entry function pointer.
+ * @param funcHandle output param: if find, this will be the function handle.
+ * @return RT_ERROR_NONE for ok
+ */
+RTS_API rtError_t rtsFuncGetBySymbol(const void *symbolPtr, rtFuncHandle *funcHandle);
+
+/**
+ * @ingroup rts_kernel
  * @brief get kernel pc start address in device, if kernel is mix, the output param aicAddr and aivAddr are both valid,
  * otherwise, there will be only one valid address.
  * @param funcHandle the kernel
