@@ -23,11 +23,13 @@
 #include "logger.hpp"
 #include "raw_device.hpp"
 #include "profiling_task.h"
+#include "maintenance_task.h"
 #undef private
 #undef protected
 #include "scheduler.hpp"
 #include "stars.hpp"
 #include "davinci_kernel_task.h"
+#include "davinci_multiple_task.h"
 #include "hwts.hpp"
 #include "npu_driver.hpp"
 #include "context.hpp"
