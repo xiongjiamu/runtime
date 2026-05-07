@@ -23,6 +23,7 @@
 #include "task.hpp"
 #include "maintenance_task.h"
 #include "context.hpp"
+#include "stars_common_task.h"
 
 namespace cce {
 namespace runtime {

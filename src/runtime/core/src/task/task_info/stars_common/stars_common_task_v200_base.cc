@@ -46,5 +46,102 @@ void ConstructDavidSqeForStarsCommonTask(TaskInfo * const taskInfo, rtDavidSqe_t
         stm->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn);
 }
 #endif
+
+
+rtError_t WriteValuePtrTaskInit(TaskInfo *taskInfo, const void * const pointedAddr,
+    TaskWrCqeFlag cqeFlag)
+{
+    TaskCommonInfoInit(taskInfo);
+    taskInfo->typeName = const_cast<char_t*>("WriteValuePtrTask");
+    taskInfo->type = TS_TASK_TYPE_WRITE_VALUE;
+
+    WriteValueTaskInfo *writeValTsk = &taskInfo->u.writeValTask;
+    writeValTsk->sqeAddr = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(pointedAddr));
+    writeValTsk->cqeFlag = cqeFlag;
+    writeValTsk->ptrFlag = 1U;
+
+    return RT_ERROR_NONE;
+}
+
+
+
+void ConstructDavidSqeForWriteValueTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr)
+{
+    UNUSED(sqBaseAddr);
+    WriteValueTaskInfo *const writeValTsk = &(taskInfo->u.writeValTask);
+    if (writeValTsk->ptrFlag == 1U) {
+        ConstructWriteValueSqePtr(taskInfo, davidSqe, sqBaseAddr);
+        return;
+    }
+
+    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
+    RtDavidStarsWriteValueSqe * const evSqe = &(davidSqe->writeValueSqe);
+    evSqe->header.type = RT_DAVID_SQE_TYPE_WRITE_VALUE;
+    switch (writeValTsk->cqeFlag) {
+        case TASK_WR_CQE_DEFAULT:
+            evSqe->header.wrCqe = taskInfo->stream->GetStarsWrCqeFlag();
+            break;
+        case TASK_WR_CQE_NEVER:
+            evSqe->header.wrCqe = 0U;
+            break;
+        default:
+            evSqe->header.wrCqe = 1U;
+            break;
+    }
+    evSqe->va = 1U;  // va only
+
+    evSqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    evSqe->awsize = writeValTsk->awSize;
+    evSqe->snoop = 0U;
+    evSqe->awcache = 2U;  // 2U: 0010 Normal Non-cacheable Non-bufferable
+    evSqe->awprot = 0U;
+
+    evSqe->writeAddrLow = static_cast<uint32_t>(writeValTsk->addr & MASK_32_BIT);
+    evSqe->writeAddrHigh = static_cast<uint32_t>((writeValTsk->addr >> UINT32_BIT_NUM) & MASK_17_BIT);
+
+    uint32_t *temp = RtPtrToPtr<uint32_t *>(writeValTsk->value);
+    for (uint32_t idx = 0U; idx < (WRITE_VALUE_SIZE_MAX_LEN/4U); idx++) { // 4U: sizeof(uint32_t)
+        evSqe->writeValuePart[idx] = temp[idx];
+    }
+
+    PrintDavidSqe(davidSqe, "WriteValueTask");
+    RT_LOG(RT_LOG_DEBUG, "WriteValueTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, "
+        "addr=%#." PRIx64, taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(),
+        taskInfo->id, taskInfo->taskSn, writeValTsk->addr);
+}
+
+void ConstructWriteValueSqePtr(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr)
+{
+    UNUSED(sqBaseAddr);
+    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
+    WriteValueTaskInfo *const writeValTsk = &(taskInfo->u.writeValTask);
+    RtDavidStarsWriteValuePtrSqe * const evSqe = &(davidSqe->writeValuePtrSqe);
+
+    evSqe->header.type = RT_DAVID_SQE_TYPE_WRITE_VALUE;
+    switch (writeValTsk->cqeFlag) {
+        case TASK_WR_CQE_DEFAULT:
+            evSqe->header.wrCqe = taskInfo->stream->GetStarsWrCqeFlag();
+            break;
+        case TASK_WR_CQE_NEVER:
+            evSqe->header.wrCqe = 0U;
+            break;
+        default:
+            evSqe->header.wrCqe = 1U;
+            break;
+    }
+
+    evSqe->header.ptrMode = 1U;
+    evSqe->va = 1U;  // va only
+
+    evSqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+
+    evSqe->writeValueNewSqeAddrLow = static_cast<uint32_t>(writeValTsk->sqeAddr & MASK_32_BIT);
+    evSqe->writeValueNewSqeAddrHigh = static_cast<uint32_t>((writeValTsk->sqeAddr >> UINT32_BIT_NUM) & MASK_17_BIT);
+
+    PrintDavidSqe(davidSqe, "WriteValueTaskPtr");
+    RT_LOG(RT_LOG_DEBUG, "WriteValueTaskPtr, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, addr=%#." PRIx64,
+        taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(), taskInfo->id, taskInfo->taskSn,
+        writeValTsk->sqeAddr);
+}
 }  // namespace runtime
 }  // namespace cce
