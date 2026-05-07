@@ -413,19 +413,6 @@ typedef enum {
     RT_FUNCTION_ATTR_MAX,
 } rtFuncAttribute;
 
-typedef struct rtParamInfo {
-    uint32_t index;
-    uint32_t ordinal;
-    uint32_t offset;
-    uint32_t size;
-    uint16_t align;
-    uint16_t paramType;
-    uint32_t spaceIndex;
-    uint32_t spaceType;
-    uint32_t space;
-    uint32_t resv;
-} rtParamInfo_t;
-
 typedef enum {
     RT_KERNEL_ATTR_TYPE_AICORE = 0,
     RT_KERNEL_ATTR_TYPE_CUBE = 1,
