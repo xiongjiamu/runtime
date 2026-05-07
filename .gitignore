@@ -19,3 +19,7 @@ oat_reports/
 
 # third_party
 third_party/
+
+# local lifecycle refactor notes, keep only in local worktree
+/todo.md
+/docs/runtime_lifecycle_refactor_execution.md
