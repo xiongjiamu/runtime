@@ -9,6 +9,7 @@
  */
 #include "context.hpp"
 #include "davinci_kernel_task.h"
+#include "maintenance_task.h"
 #include "model_graph_task.h"
 #include "dump_task.h"
 #include <cinttypes>
