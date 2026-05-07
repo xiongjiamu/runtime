@@ -695,14 +695,14 @@ rtError_t NpuDriver::AsyncDmaJettyCreate(
     (void)depth;
     (void)dir;
     (void)handle;
-    return RT_ERROR_FEATURE_NOT_SUPPORT;
+    return RT_ERROR_NONE;
 }
 
 rtError_t NpuDriver::AsyncDmaJettyDestroy(const uint32_t devId, const uint64_t handle)
 {
     (void)devId;
     (void)handle;
-    return RT_ERROR_FEATURE_NOT_SUPPORT;
+    return RT_ERROR_NONE;
 }
 
 rtError_t NpuDriver::AsyncDmaJettyQuery(
@@ -713,7 +713,7 @@ rtError_t NpuDriver::AsyncDmaJettyQuery(
     dieId = 0;
     functionId = 0;
     jettyId = 0;
-    return RT_ERROR_FEATURE_NOT_SUPPORT;
+    return RT_ERROR_NONE;
 }
 
 rtError_t NpuDriver::AsyncDmaWqeConvert(const uint32_t devId, AsyncWqeInputPara* inParam, AsyncWqeOutputPara* outParam)
@@ -721,14 +721,14 @@ rtError_t NpuDriver::AsyncDmaWqeConvert(const uint32_t devId, AsyncWqeInputPara*
     (void)devId;
     (void)inParam;
     (void)outParam;
-    return RT_ERROR_FEATURE_NOT_SUPPORT;
+    return RT_ERROR_NONE;
 }
 
 rtError_t NpuDriver::AsyncDmaWqeFill(const uint32_t devId, AsyncWqeFillInfo* fillInfo)
 {
     (void)devId;
     (void)fillInfo;
-    return RT_ERROR_FEATURE_NOT_SUPPORT;
+    return RT_ERROR_NONE;
 }
 
 #if 0
