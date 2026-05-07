@@ -316,8 +316,12 @@ flowchart TD
 ```
 
 **关键差异**：
-- CUDA：程序启动时自动注册（静态初始化器）
-- CANN：编译器在用户代码中显式调用 `rtRegisterVariable`
+- CUDA：程序启动时自动注册（静态初始化器，在 `main()` 执行前）
+- CANN：编译器在用户代码中自动插入 `rtRegisterVariable` 调用（运行时执行）
+
+**调用方式对比**：
+- CUDA：编译器生成静态初始化器，注册代码在 `main()` 前自动执行
+- CANN：编译器生成注册代码片段，插入到用户代码中，运行时按需执行
 
 **注册代码实现** ([api_c_symbol.cc:19-28](src/runtime/api/api_c_symbol.cc#L19-L28))：
 
@@ -470,8 +474,9 @@ sequenceDiagram
     RT->>Program: 创建 Program 对象
     RT-->>User: 返回 binHandle
     
-    Note over User: 编译器生成的注册代码
+    Note over User: 编译器自动生成的注册代码<br>非用户手动调用
     User->>RT: rtRegisterVariable(binHandle, hostVar, ...)
+    Note over RT: pkg_inc 接口，不暴露给 ACL 用户
     RT->>Table: SymbolTable::Register()
     Table->>Program: SymbolOffset(deviceVarName)
     Program-->>Table: 返回偏移量
@@ -639,22 +644,26 @@ Ascend 的 kernel 函数在 `aclrtBinaryLoad` 时自动解析 ELF 符号表并�
 
 #### 符号注册流程
 
+**说明**：`rtRegisterVariable` 是 **pkg_inc 接口**，不对外暴露给 ACL 用户。由编译器在用户代码中自动插入调用，类似于 CUDA 的 `__cudaRegisterVar`。
+
 ```mermaid
 sequenceDiagram
     participant Compiler as 编译器
-    participant UserApp as 用户程序
-    participant ACLRT as Host Runtime
+    participant RegCode as 注册代码<br>(编译器自动生成)
+    participant RT as Host Runtime<br>api_c_symbol.cc
     participant SymbolTable as 符号表
     participant Program as Program模块
 
-    Compiler->>UserApp: 生成注册代码
-    UserApp->>ACLRT: rtRegisterVariable(binHandle, hostVar, name, size, flags)
-    ACLRT->>SymbolTable: Register()
-    SymbolTable->>Program: 获取 SymbolOffset(deviceVarName)
+    Compiler->>RegCode: 在用户代码中插入注册调用
+    Note over RegCode: 程序运行时执行<br>非用户手动调用
+    RegCode->>RT: rtRegisterVariable(binHandle, hostVar, name, size, flags)
+    Note over RT: pkg_inc 接口<br>不暴露给 ACL 用户
+    RT->>SymbolTable: SymbolTable::Register()
+    SymbolTable->>Program: SymbolOffset(deviceVarName)
     Program-->>SymbolTable: 返回偏移量
     SymbolTable->>SymbolTable: 创建 SymbolEntry 存入 map
-    SymbolTable-->>ACLRT: 返回成功
-    ACLRT-->>UserApp: 注册完成
+    SymbolTable-->>RT: 返回成功
+    RT-->>RegCode: 注册完成
 ```
 
 #### 符号地址查询流程
