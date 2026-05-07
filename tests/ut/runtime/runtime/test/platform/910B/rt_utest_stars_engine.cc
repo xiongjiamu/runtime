@@ -23,10 +23,13 @@
 #include "logger.hpp"
 #include "raw_device.hpp"
 #include "profiling_task.h"
+#include "maintenance_task.h"
 #undef private
 #undef protected
 #include "scheduler.hpp"
 #include "stars.hpp"
+#include "davinci_kernel_task.h"
+#include "davinci_multiple_task.h"
 #include "hwts.hpp"
 #include "npu_driver.hpp"
 #include "context.hpp"
@@ -36,6 +39,7 @@
 #include <utility>  // For std::pair and std::make_pair.
 #include "rt_stars_define.h"
 #include "thread_local_container.hpp"
+#include "rt_unwrap.h"
 #include "task_res.hpp"
 #include "task_execute_time.h"
 #include "model.hpp"
@@ -101,12 +105,12 @@ protected:
         engine_ = ((RawDevice *)device_)->engine_;
         rtError_t res = rtStreamCreate(&streamHandle_, 0);
         EXPECT_EQ(res, RT_ERROR_NONE);
-        stream_ = (Stream *)streamHandle_;
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
 
         grp_ = new DvppGrp(device_, 0);
         rtDvppGrp_t grp_t = (rtDvppGrp_t *)grp_;
         rtError_t ret = rtStreamCreateByGrp(&streamHandleDvpp_, 0, 0, grp_t);
-        streamDvpp_ = (Stream *)streamHandleDvpp_;
+        streamDvpp_ = rt_ut::UnwrapOrNull<Stream>(streamHandleDvpp_);
         streamDvpp_->SetLimitFlag(true);
         EXPECT_EQ(res, RT_ERROR_NONE);
     }
@@ -145,7 +149,13 @@ TEST_F(CloudV2StarsEngineTest, StateDown)
     rtError_t error = RT_ERROR_NONE;
     TaskInfo task0 = {};
     task0.stream = stream_;
-    AicTaskInit(&task0, 0, 1, 0, nullptr);
+
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
+
+    AicTaskInit(&task0, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0, nullptr);
+    task0.u.aicTaskInfo.kernel = kernel;
     EXPECT_EQ(task0.type, TS_TASK_TYPE_KERNEL_AICORE);
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     const bool flag = rtInstance->GetDisableThread();
@@ -156,6 +166,7 @@ TEST_F(CloudV2StarsEngineTest, StateDown)
     device_->SetDevStatus(RT_ERROR_NONE);
 
     rtInstance->SetDisableThread(flag);
+    delete kernel;
 }
 
 TEST_F(CloudV2StarsEngineTest, SubmitNormalTask_01)
@@ -163,13 +174,21 @@ TEST_F(CloudV2StarsEngineTest, SubmitNormalTask_01)
     rtError_t error = RT_ERROR_NONE;
     TaskInfo task0 = {};
     task0.stream = stream_;
-    AicTaskInit(&task0, 0, 1, 0, nullptr);
+
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
+
+    AicTaskInit(&task0, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0, nullptr);
+    task0.u.aicTaskInfo.kernel = kernel;
     EXPECT_EQ(task0.type, TS_TASK_TYPE_KERNEL_AICORE);
 
     MOCKER(WaitAsyncCopyComplete).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
 
     error = engine_->SubmitTask(&task0);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    delete kernel;
 }
 
 TEST_F(CloudV2StarsEngineTest, timeout1)
@@ -1539,7 +1558,7 @@ TEST_F(CloudV2StarsEngineTest, MonitorTaskReclaim_taskRecycle)
     rtStream_t streamHandle;
     error = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream = (Stream *)streamHandle;
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
     stream->pendingNum_.Set(1U);
     device_->SetMonitorExitFlag(false);
     MOCKER_CPP(&StarsEngine::TaskReclaimByStreamId)
@@ -1549,7 +1568,7 @@ TEST_F(CloudV2StarsEngineTest, MonitorTaskReclaim_taskRecycle)
     EXPECT_EQ(error, RT_ERROR_NONE);
     stream->pendingNum_.Set(0U);
     device_->SetMonitorExitFlag(oldMonitorFlag);
-    error = rtStreamDestroy(stream);
+    error = rtStreamDestroy(streamHandle);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
@@ -1573,9 +1592,10 @@ TEST_F(CloudV2StarsEngineTest, StarsResumeRtsq_01)
     rtError_t ret;
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     StarsEngine engine(device);
-    Stream *stream;
-    ret = rtStreamCreate((rtStream_t *)&stream, 0);
+    rtStream_t streamHandle = nullptr;
+    ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
     stream->device_ = device;
 
     MOCKER_CPP_VIRTUAL(device->Driver_(), &Driver::GetSqEnable)
@@ -1601,7 +1621,7 @@ TEST_F(CloudV2StarsEngineTest, StarsResumeRtsq_01)
     report.errorCode = TS_ERROR_END_OF_SEQUENCE;
     ret = engine.StarsResumeRtsq(report, 0U, stream);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    ret = rtStreamDestroy(stream);
+    ret = rtStreamDestroy(streamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
 }
@@ -1612,13 +1632,20 @@ TEST_F(CloudV2StarsEngineTest, WaitTask3)
     rtError_t ret;
     TaskInfo task0 = {};
     task0.stream = stream_;
-    AicTaskInit(&task0, Program::MACH_AI_CORE, 1, 0, nullptr);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
+
+    AicTaskInit(&task0, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0, nullptr);
+    task0.u.aicTaskInfo.kernel = kernel;
     ret = engine_->SubmitTask(&task0);
 
     MOCKER_CPP_VIRTUAL(engine_, &Engine::SubmitTask).stubs().will(returnValue(RT_ERROR_STREAM_ABORT_SEND_TASK_FAIL));
     stream_->Context_()->SetFailureError(0);
     ret = stream_->StarsWaitForTask(10, true, -1);
     EXPECT_EQ(ret, RT_ERROR_STREAM_ABORT_SEND_TASK_FAIL);
+
+    delete kernel;
 }
 
 TEST_F(CloudV2StarsEngineTest, WaitTask4)
@@ -1627,13 +1654,20 @@ TEST_F(CloudV2StarsEngineTest, WaitTask4)
     rtError_t ret;
     TaskInfo task0 = {};
     task0.stream = stream_;
-    AicTaskInit(&task0, Program::MACH_AI_CORE, 1, 0, nullptr);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
+
+    AicTaskInit(&task0, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0, nullptr);
+    task0.u.aicTaskInfo.kernel = kernel;
     ret = engine_->SubmitTask(&task0);
 
     MOCKER_CPP_VIRTUAL(engine_, &Engine::SubmitTask).stubs().will(returnValue(RT_ERROR_STREAM_ABORT_SYNC_TASK_FAIL));
     stream_->Context_()->SetFailureError(0);
     ret = stream_->StarsWaitForTask(10, true, -1);
     EXPECT_EQ(ret, RT_ERROR_STREAM_ABORT_SYNC_TASK_FAIL);
+
+    delete kernel;
 }
 
 TEST_F(CloudV2StarsEngineTest, WaitTask5)
@@ -1642,13 +1676,19 @@ TEST_F(CloudV2StarsEngineTest, WaitTask5)
     rtError_t ret;
     TaskInfo task0 = {};
     task0.stream = stream_;
-    AicTaskInit(&task0, Program::MACH_AI_CORE, 1, 0, nullptr);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 10);
+    AicTaskInit(&task0, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0, nullptr);
+    task0.u.aicTaskInfo.kernel = kernel;
     ret = engine_->SubmitTask(&task0);
 
     MOCKER_CPP_VIRTUAL(engine_, &Engine::SubmitTask).stubs().will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT));
     stream_->Context_()->SetFailureError(0);
     ret = stream_->StarsWaitForTask(10, true, -1);
     EXPECT_EQ(ret, RT_ERROR_STREAM_SYNC_TIMEOUT);
+
+    delete kernel;
 }
 
 TEST_F(CloudV2StarsEngineTest, ClearSerId)
@@ -1690,6 +1730,9 @@ TEST_F(CloudV2StarsEngineTest, ReportRasProc)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     mmSleep(400U);
     device.SetDeviceRas(true);
+    MOCKER(halGetFaultEvent)
+        .stubs()
+        .will(returnValue(DRV_ERROR_INVALID_VALUE));
     GetMteErrFromCqeStatus(&task, &device, TS_SDMA_STATUS_POISON_ERROR);
     EXPECT_EQ(task.mte_error, TS_ERROR_SDMA_POISON_ERROR);
     task.mte_error = 0U;
@@ -1802,4 +1845,3 @@ TEST_F(CloudV2StarsEngineTest, MonitorForWatchDog_02)
     engine.MonitorForWatchDog(device_);
     delete errorProc;
 }
-

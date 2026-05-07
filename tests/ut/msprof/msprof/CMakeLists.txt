@@ -91,8 +91,6 @@ set(profilerSrcList
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/msproftx/src/msprof_tx_manager.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/msproftx/src/msprof_tx_reporter.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/msproftx/src/prof_stamp_pool.cpp
-    ${MSPROF_SOURCE_DIR}/dvvp/profhal/halimpl/prof_hdc_server.cpp
-    ${MSPROF_SOURCE_DIR}/dvvp/profhal/halimpl/prof_helper_server.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/profhal/halimpl/prof_server_manager.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/profimpl/adapter/src/command_handle.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/task_handle/src/device.cpp
@@ -149,6 +147,7 @@ set(profilerSrcFile
     test/main.cpp
     #test/msprof_reporter_utest.cpp
     #test/prof_acl_core_utest.cpp
+    test/sigint_handler_utest.cpp
     test/platform_utest.cpp
     test/msprof_dynamic_utest.cpp
     test/msprofiler_adapter_utest.cpp
@@ -162,6 +161,7 @@ set(profilerSrcFile
     ../stub/hdc-api-stub.cpp
     ../stub/error_manager_stub2.cpp
     test/json_parser_utest.cpp
+    test/devprof_drv_str2id_utest.cpp
     ${profilerSrcList}
 )
 

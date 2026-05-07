@@ -4,6 +4,33 @@
 在不改变逻辑、错误码、调用时序和对外语义的前提下，完成 Runtime 生命周期相关对象的拆分、迁移和职责归位整改，并保持任务进度可中断恢复。
 
 ## 待办事项
+- [ ] 当前阶段收口与下一阶段专题决策
+  当前结论：
+  - 当前整体完成度按工程视角约 `80%`
+  - 已完成并验证的主线：
+    - `Runtime / Context / Device`
+    - `Stream / Event / Notify / CountNotify / IpcEvent`
+    - `Model / Label / CaptureModel` 低风险主链
+    - `Memory Pool`
+    - `DvppGrp` 低风险主链
+    - `MemQueue / MemGrp` 低风险主链
+  - 本轮与 `upstream/master` 对齐后的验证已完成：
+    - runtime 包重新编译成功
+    - runtime 包升级安装成功
+    - direct UT 已通过：
+      - `ApiTest.rtMemQueueInit`
+      - `ApiTest.rtMemQueueCreate`
+      - `ApiTest.rtMemQueueDestroy`
+      - `ApiTest.rtMemGrpCreate`
+      - `ApiTest.rtMemGrpAttach`
+      - `ApiTest.rtMemGrpCacheAlloc`
+      - `ApiTest.rtMemGrpAddProc`
+      - `XpuApiImplTest.ResetXpuDevice_Success`
+  下一步优先级：
+  - `P1`：`CaptureModel` 深水区可行性分析
+  - `P1`：`MemGrpQuery` 是否单独立项为 query 分发链专题
+  - `P2`：`DvppGrp` wait/report 与 destroy 并发语义专题是否进入下一轮
+  - `P3`：`fork`、`IPC Notify / IPC Memory`、进程级 finalize 失败策略是否排入下一轮
 - [x] 冻结对象范围和重构约束
 - [x] 归档总体开发计划和当前进展
 - [x] 落地第一批无语义变更整改：`Handle Guard`

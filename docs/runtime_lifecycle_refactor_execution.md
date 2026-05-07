@@ -3824,3 +3824,53 @@ owner 边界：
 3. 最近一次代码改动和测试结果
 
 三个位置恢复上下文。
+### 5.2 当前整体完成度与剩余专题优先级
+
+- 当前整体完成度按工程视角约为 `80%`
+- 已完成并闭环验证的范围：
+  - `Runtime / Context / Device`
+  - `Stream / Event / Notify / CountNotify / IpcEvent`
+  - `Model / Label / CaptureModel` 低风险主链
+  - `Memory Pool`
+  - `DvppGrp` 低风险主链
+  - `MemQueue / MemGrp` 低风险主链
+- 已识别但当前明确不继续下钻的专题：
+  - `CaptureModel` 深水区：`captureEvents_ / refCount_ / DeconstructSqCq / 两轮 StreamDestroy / capture destroy 前置判定`
+  - `MemGrpQuery`：query 分发链，建议独立专题处理
+  - `DvppGrp`：`wait/report` 与 `destroy` 并发语义专题
+- 当前建议的下一轮优先级：
+  1. `CaptureModel` 深水区可行性分析
+  2. `MemGrpQuery` query 分发链专题评估
+  3. `DvppGrp` 并发语义专题是否进入下一轮
+  4. `fork`、`IPC Notify / IPC Memory`、进程级 finalize 失败策略排期判断
+
+### 5.3 与 `upstream/master` 对齐后的收口状态
+
+- 已完成 `git merge upstream/master` 的主流程对齐
+- 当前合并的真实冲突点集中在 6 个文件：
+  - `src/runtime/core/inc/event/event.hpp`
+  - `src/runtime/core/inc/runtime.hpp`
+  - `src/runtime/core/src/api_impl/api_impl.hpp`
+  - `src/runtime/core/src/common/runtime_handle_guard.cc`
+  - `src/runtime/core/src/notify/notify.cc`
+  - `src/runtime/feature/cntnotify/count_notify.hpp`
+- 冲突处理后的额外修复：
+  - `src/runtime/core/src/api_impl/api_impl.hpp`
+  - 将 `LoopMemcpyAsync`、`ValidateMemCpyParamsAndAttributes`、`GetDeviceNpuArch` 提升为 `protected`
+  - 原因：`ApiImplDavid` 仍需复用这些 helper，若保持 `private` 会在 merge 后引入编译错误
+- 重新编译与安装结果：
+  - runtime 包重新编译成功
+  - 产物：`build_out/cann-npu-runtime_9.0.0_linux-x86_64.run`
+  - 已执行升级安装：`--upgrade --install-path=/home/xiangyang0909/Ascend/cann --quiet`
+  - 安装结果：升级成功
+- merge 后 direct UT 补充验证结果：
+  - `runtime_utest_api_others`
+    - `ApiTest.rtMemQueueInit`
+    - `ApiTest.rtMemQueueCreate`
+    - `ApiTest.rtMemQueueDestroy`
+    - `ApiTest.rtMemGrpCreate`
+    - `ApiTest.rtMemGrpAttach`
+    - `ApiTest.rtMemGrpCacheAlloc`
+    - `ApiTest.rtMemGrpAddProc`
+  - `runtime_utest_xpu_910B`
+    - `XpuApiImplTest.ResetXpuDevice_Success`

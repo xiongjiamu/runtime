@@ -9,6 +9,7 @@
  */
 #include "api_c.h"
 #include "api.hpp"
+#include "api_handle_guard.h"
 #include "osal.hpp"
 #include "thread_local_container.hpp"
 #include "global_state_manager.hpp"
@@ -127,7 +128,7 @@ rtError_t rtsMemcpy2DAsync(rtMemcpy2DParams_t *params, rtMemcpyConfig_t *config,
     }
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Stream * const exeStream = static_cast<Stream *>(stm);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
 
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
@@ -326,7 +327,7 @@ rtError_t rtsMemcpyAsync(void *dst, uint64_t destMax, const void *src, uint64_t 
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Stream * const exeStream = static_cast<Stream *>(stm);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
     TIMESTAMP_BEGIN(rtsMemcpyAsync);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
@@ -392,7 +393,7 @@ rtError_t rtsMemcpyAsyncWithDesc(rtMemcpyDesc_t desc, rtMemcpyKind kind, rtMemcp
     }
     Api * const api = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(api);
-    Stream * const exeStream = static_cast<Stream *>(stream);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(stream, Stream, exeStream);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     TIMESTAMP_BEGIN(rtsMemcpyAsyncWithDesc);
     (void)AwdStartThreadWatchdog(watchDogHandle);
@@ -517,7 +518,7 @@ rtError_t rtsMemset(void *devPtr, uint64_t destMax, uint32_t val, uint64_t cnt)
 VISIBILITY_DEFAULT
 rtError_t rtsMemsetAsync(void *ptr, uint64_t destMax, uint32_t val, uint64_t cnt, rtStream_t stm)
 {
-    return rtMemsetAsync(ptr, destMax, val, cnt, static_cast<Stream *>(stm));
+    return rtMemsetAsync(ptr, destMax, val, cnt, stm);
 }
 
 VISIBILITY_DEFAULT
@@ -566,7 +567,8 @@ rtError_t rtsValueWrite(const void * const devAddr, const uint64_t value, const 
 
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->MemWriteValue(devAddr, value, flag, static_cast<Stream *>(stm));
+    RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
+    const rtError_t error = apiInstance->MemWriteValue(devAddr, value, flag, exeStream);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -585,7 +587,8 @@ rtError_t rtsValueWait(const void * const devAddr, const uint64_t value, const u
 
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->MemWaitValue(devAddr, value, flag, static_cast<Stream *>(stm));
+    RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
+    const rtError_t error = apiInstance->MemWaitValue(devAddr, value, flag, exeStream);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -602,6 +605,7 @@ rtError_t rtsMemFreeAddress(void** virPtr)
 VISIBILITY_DEFAULT
 rtError_t rtsMemMallocPhysical(rtMemHandle* handle, size_t size, rtMallocPolicy policy, rtMallocConfig_t *cfg)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     Api *apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtsMemMallocPhysical);
@@ -680,14 +684,16 @@ rtError_t rtsCmoAsyncWithBarrier(void *srcAddrPtr, size_t srcLen, rtCmoOpCode cm
     // when invalid op, logicId must set >0, other ops logicId must set 0.
     switch (cmoType){
         case RT_CMO_INVALID:
-            COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(logicId == 0, RT_ERROR_INVALID_VALUE, ErrorCode::EE1001,
-                "Parameter logicId is invalid. If parameter cmoType is equal to " + std::to_string(cmoType) + ", parameter logicId cannot be 0.");
+            COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(logicId == 0, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011,
+                __func__, "0", "logicId", "If parameter cmoType is equal to RT_CMO_INVALID"
+                ", the value of parameter logicId cannot be 0");
             break;
         case RT_CMO_PREFETCH:
         case RT_CMO_WRITEBACK:
         case RT_CMO_FLUSH:
-            COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(logicId != 0, RT_ERROR_INVALID_VALUE, ErrorCode::EE1001,
-                "Parameter logicId is invalid. If parameter cmoType is equal to " + std::to_string(cmoType) + ", the value of parameter logicId should be 0.");
+            COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(logicId != 0, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011,
+                __func__, std::to_string(logicId), "If parameter cmoType is equal to" 
+                " RT_CMO_PREFETCH, RT_CMO_WRITEBACK, or RT_CMO_FLUSH, the value of parameter logicId should be 0");
             break;
         default:
             RT_LOG(RT_LOG_WARNING, "cmoType(%d) does not support, support[PREFETCH, WRITEBACK, INVALID, FLUSH]",
@@ -716,7 +722,7 @@ rtError_t rtsLaunchBarrierTask(rtBarrierTaskInfo_t *taskInfo, rtStream_t stm, ui
         auto cmoInfo = taskInfo->cmoInfo[i];
         // if cmoType!=invalid return error
         COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(cmoInfo.cmoType != RT_CMO_INVALID, RT_ERROR_INVALID_VALUE,
-            ErrorCode::EE1006, __func__, "taskInfo->cmoInfo[" + std::to_string(i) + "].cmoType=" + std::to_string(RT_CMO_INVALID));
+            ErrorCode::EE1006, __func__, "taskInfo->cmoInfo[" + std::to_string(i) + "].cmoType=RT_CMO_INVALID");
         COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM(cmoInfo.logicId == 0, RT_ERROR_INVALID_VALUE, cmoInfo.logicId, "not equal to 0");
     }
     
@@ -764,7 +770,7 @@ rtError_t rtsMemcpyBatchAsync(void **dsts, size_t *destMaxs, void **srcs, size_t
     }
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Stream * const streamPtr = static_cast<Stream *>(stream);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(stream, Stream, streamPtr);
     TIMESTAMP_BEGIN(rtsMemcpyBatchAsync);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
@@ -780,6 +786,7 @@ rtError_t rtsMemcpyBatchAsync(void **dsts, size_t *destMaxs, void **srcs, size_t
 VISIBILITY_DEFAULT
 rtError_t rtsLaunchCmoTask(rtCmoTaskCfg_t *taskCfg, rtStream_t stm, const void *reserve)
 {
+    GLOBAL_STATE_WAIT_IF_LOCKED();
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(taskCfg, RT_ERROR_INVALID_VALUE);
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((reserve != nullptr), RT_ERROR_INVALID_VALUE, reserve, "nullptr");
 
@@ -919,6 +926,16 @@ rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize)
     return ACL_RT_SUCCESS;
 }
 
+VISIBILITY_DEFAULT
+RTS_API rtError_t rtMemMapSelectedLink(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->MemMapSelectedLink(virPtrDst, size, virPtrSrc, linkIdx);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
 #ifdef __cplusplus
 }
 #endif // __cplusplus

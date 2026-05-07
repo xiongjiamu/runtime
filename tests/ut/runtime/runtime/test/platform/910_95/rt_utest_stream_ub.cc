@@ -34,6 +34,7 @@
 #include "raw_device.hpp"
 #include "profiler.hpp"
 #include "task_info.hpp"
+#include "davinci_kernel_task.h"
 #include "context.hpp"
 #include "task_res_da.hpp"
 #undef private
@@ -57,6 +58,7 @@
 #include "task_recycle.hpp"
 #include "elf.hpp"
 #include "rt_unwrap.h"
+#include "../../data/elf.h"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -144,7 +146,7 @@ protected:
     
         rtError_t res = rtStreamCreate(&streamHandle_, 0);
         EXPECT_EQ(res, RT_ERROR_NONE);
-        stream_ = (Stream *)streamHandle_;
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
 
         MOCKER(StreamNopTask).stubs().will(returnValue(RT_ERROR_NONE));
 
@@ -154,7 +156,7 @@ protected:
         grp_ = new DvppGrp(device_, 0);
         rtDvppGrp_t grp_t = (rtDvppGrp_t *)grp_;
         rtError_t ret = rtStreamCreateByGrp(&streamHandleDvpp_, 0, 0, grp_t);
-        streamDvpp_ = (Stream *)streamHandleDvpp_;
+        streamDvpp_ = rt_ut::UnwrapOrNull<Stream>(streamHandleDvpp_);
         streamDvpp_->SetLimitFlag(true);
         EXPECT_EQ(res, RT_ERROR_NONE);
 
@@ -163,12 +165,13 @@ protected:
             binary_[i] = i;
         }
 
-        rtDevBinary_t devBin;
-        devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-        devBin.version = 1;
-        devBin.length = sizeof(binary_);
-        devBin.data = binary_;
-        rtError_t error3 = rtDevBinaryRegister(&devBin, &binHandle_);
+        rtDevBinary_t master_bin;
+        master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
+        master_bin.version = 2;
+        master_bin.data = (void*)elf_o;
+        master_bin.length = elf_o_len;
+        rtError_t error3 = rtDevBinaryRegister(&master_bin, &binHandle_);
+        EXPECT_EQ(error3, RT_ERROR_NONE);
 
         rtError_t error4 = rtFunctionRegister(binHandle_, &function_, "foo", nullptr, 0);
     }
@@ -237,15 +240,15 @@ TEST_F(UbStreamTest, LaunchKernel_1)
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stream_->SetSqBaseAddr(newSqAddr);
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), nullptr, stream_);
+    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), nullptr, streamHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtStreamSynchronize(stream_);
+    error = rtStreamSynchronize(streamHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_DRV_ERR));
-    error = rtKernelLaunch(&function_, 2, (void *)args, sizeof(args), nullptr, stream_);
+    error = rtKernelLaunch(&function_, 2, (void *)args, sizeof(args), nullptr, streamHandle_);
     EXPECT_EQ(error, ACL_ERROR_RT_DRV_INTERNAL_ERROR);
     stream_->SetSqBaseAddr(oldSqAddr);
     Context *curCtx = Runtime::Instance()->CurrentContext();
@@ -4075,15 +4078,15 @@ TEST_F(UbStreamTest, LaunchKernelWithHandle)
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stream_->SetSqBaseAddr(newSqAddr);
-    error = rtKernelLaunchWithHandleV2(m_handle, tilingKey, 1, &argsInfo, nullptr, stream_, &taskCfgInfo);
+    error = rtKernelLaunchWithHandleV2(m_handle, tilingKey, 1, &argsInfo, nullptr, streamHandle_, &taskCfgInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtStreamSynchronize(stream_);
+    error = rtStreamSynchronize(streamHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtKernelLaunchWithHandleV2(m_handle, tilingKey, 1, &argsInfo, nullptr, nullptr, &taskCfgInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_DRV_ERR));
-    error = rtKernelLaunchWithHandleV2(m_handle, tilingKey, 1, &argsInfo, nullptr, stream_, &taskCfgInfo);
+    error = rtKernelLaunchWithHandleV2(m_handle, tilingKey, 1, &argsInfo, nullptr, streamHandle_, &taskCfgInfo);
     EXPECT_EQ(error, ACL_ERROR_RT_DRV_INTERNAL_ERROR);
     stream_->SetSqBaseAddr(oldSqAddr);
     Context *curCtx = Runtime::Instance()->CurrentContext();
@@ -4132,7 +4135,7 @@ TEST_F(UbStreamTest, LaunchKernelWithHandle_Error1)
     taskCfgInfo.qos = 1;
     taskCfgInfo.partId = 1;
 
-    error = rtKernelLaunchWithHandleV2(m_handle, 355, 1, &argsInfo, nullptr, stream_, &taskCfgInfo);
+    error = rtKernelLaunchWithHandleV2(m_handle, 355, 1, &argsInfo, nullptr, streamHandle_, &taskCfgInfo);
     EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
 
     error = rtDevBinaryUnRegister(m_handle);
@@ -4151,9 +4154,9 @@ TEST_F(UbStreamTest, LaunchKernelEx)
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stream_->SetSqBaseAddr(newSqAddr);
-    error = rtKernelLaunchEx(&argsInfo, sizeof(argsInfo), 2, stream_);
+    error = rtKernelLaunchEx(&argsInfo, sizeof(argsInfo), 2, streamHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtStreamSynchronize(stream_);
+    error = rtStreamSynchronize(streamHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     stream_->flags_ = RT_STREAM_AICPU;
@@ -4162,7 +4165,7 @@ TEST_F(UbStreamTest, LaunchKernelEx)
     Model *realModel = rt_ut::UnwrapOrNull<Model>(model);
     stream_->SetModel(realModel);
     stream_->SetLatestModlId(realModel->Id_());
-    error = rtKernelLaunchEx(&argsInfo, sizeof(argsInfo), 2, stream_);
+    error = rtKernelLaunchEx(&argsInfo, sizeof(argsInfo), 2, streamHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);
     stream_->flags_ = RT_STREAM_PERSISTENT;
 
@@ -4693,12 +4696,12 @@ TEST_F(UbStreamTest, LaunchKernel_HostApi)
     GlobalContainer::SetRtChipType(CHIP_DAVID);
 
     error = rtBinaryLoadWithoutTilingKey(master_bin.data, master_bin.length, &bin_handle_without_tilingKey);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
 
     error = rtBinaryGetFunctionByName(bin_handle, "abc", &func_handle2);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     error = rtBinaryGetFunctionByName(bin_handle, "op_Add_10241024", &func_handle2);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
     rtInstance->SetChipType(ori_chipType);
     GlobalContainer::SetRtChipType(ori_chipType);
 
@@ -4735,16 +4738,16 @@ TEST_F(UbStreamTest, LaunchKernel_HostApi)
     uint32_t blockDim = 32;
     rtStream_t stream;
     error = rtStreamCreate(&stream, 0);
-    ((Stream *)stream)->SetSqMemAttr(false);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqMemAttr(false);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     Context *curCtx = Runtime::Instance()->CurrentContext();
     Stream *defaultStm = curCtx->DefaultStream_();
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(2 * sizeof(rtDavidSqe_t));
-    uint64_t oldSqAddr1 = ((Stream *)stream)->GetSqBaseAddr();
+    uint64_t oldSqAddr1 = (rt_ut::UnwrapOrNull<Stream>(stream))->GetSqBaseAddr();
     uint64_t oldSqAddr2 = defaultStm->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
-    ((Stream *)stream)->SetSqBaseAddr(newSqAddr);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(newSqAddr);
     defaultStm->SetSqBaseAddr(newSqAddr);
 
     error = rtLaunchKernelByFuncHandle(func_handle, blockDim, argsHandle, stream);
@@ -4764,16 +4767,16 @@ TEST_F(UbStreamTest, LaunchKernel_HostApi)
     launchConfig.attrs = attrs;
 
     Kernel* kernel = reinterpret_cast<Kernel *>(func_handle);
-    kernel->SetKernelType_(Program::MACH_AI_VECTOR);
+    kernel->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
     kernel->SetKernelVfType_(static_cast<uint32_t>(AivTypeFlag::AIV_TYPE_SIMT_VF_ONLY));
 
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream)->taskResMang_));
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
     taskResMang->ResetTaskRes();
     MOCKER_CPP(&Program::IsDeviceSoAndNameValid).stubs().will(returnValue(false));
     error = rtLaunchKernelByFuncHandleV2(func_handle, blockDim, argsHandle, stream, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_INVALID_HANDLE);
 
-    ((Stream *)stream)->SetSqBaseAddr(oldSqAddr1);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(oldSqAddr1);
     defaultStm->SetSqBaseAddr(oldSqAddr2);
 
     taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(defaultStm)->taskResMang_));
@@ -4866,13 +4869,13 @@ protected:
     
         rtError_t res = rtStreamCreate(&streamHandle_, 0);
         EXPECT_EQ(res, RT_ERROR_NONE);
-        stream_ = (Stream *)streamHandle_;
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
         MOCKER(StreamNopTask).stubs().will(returnValue(RT_ERROR_NONE));
 
         grp_ = new DvppGrp(device_, 0);
         rtDvppGrp_t grp_t = (rtDvppGrp_t *)grp_;
         rtError_t ret = rtStreamCreateByGrp(&streamHandleDvpp_, 0, 0, grp_t);
-        streamDvpp_ = (Stream *)streamHandleDvpp_;
+        streamDvpp_ = rt_ut::UnwrapOrNull<Stream>(streamHandleDvpp_);
         streamDvpp_->SetLimitFlag(true);
         EXPECT_EQ(res, RT_ERROR_NONE);
 
@@ -4881,12 +4884,13 @@ protected:
             binary_[i] = i;
         }
 
-        rtDevBinary_t devBin;
-        devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-        devBin.version = 1;
-        devBin.length = sizeof(binary_);
-        devBin.data = binary_;
-        rtError_t error3 = rtDevBinaryRegister(&devBin, &binHandle_);
+        rtDevBinary_t master_bin;
+        master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
+        master_bin.version = 2;
+        master_bin.data = (void*)elf_o;
+        master_bin.length = elf_o_len;
+        rtError_t error3 = rtDevBinaryRegister(&master_bin, &binHandle_);
+        EXPECT_EQ(error3, RT_ERROR_NONE);
 
         rtError_t error4 = rtFunctionRegister(binHandle_, &function_, "foo", nullptr, 0);
     }
@@ -4947,7 +4951,7 @@ TEST_F(UbStreamTest1, LaunchKernel_Lite)
     rtStream_t liteStream;
     error = rtStreamCreateWithFlags(&liteStream, 0, RT_STREAM_FAST_LAUNCH);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stm = (Stream*)liteStream;
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
     stm->SetSqMemAttr(false);
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(2 * sizeof(rtDavidSqe_t));
     uint64_t oldSqAddr = stm->GetSqBaseAddr();
@@ -4955,13 +4959,13 @@ TEST_F(UbStreamTest1, LaunchKernel_Lite)
     stm->SetSqBaseAddr(newSqAddr);
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), nullptr, stm);
+    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), nullptr, liteStream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     uint32_t sqId = 0U;
     error = rtStreamGetSqid(liteStream, &sqId);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(liteStream)->taskResMang_ ));
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(liteStream)->taskResMang_ ));
     MOCKER_CPP_VIRTUAL(device_->Driver_(),
             &Driver::GetSqHead).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(taskResMang->GetTaskPosTail()))
             .will(returnValue(RT_ERROR_NONE));
@@ -4985,7 +4989,7 @@ TEST_F(UbStreamTest1, LaunchKernel_Lite_Sync)
     rtStream_t liteStream;
     error = rtStreamCreateWithFlags(&liteStream, 0, RT_STREAM_FAST_LAUNCH|RT_STREAM_FAST_SYNC);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stm = (Stream*)liteStream;
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
     stm->SetSqMemAttr(false);
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
@@ -4993,7 +4997,7 @@ TEST_F(UbStreamTest1, LaunchKernel_Lite_Sync)
     uint64_t oldSqAddr = stm->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stm->SetSqBaseAddr(newSqAddr);
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), nullptr, stm);
+    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), nullptr, liteStream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     uint32_t sqId = 0U;
@@ -5004,7 +5008,7 @@ TEST_F(UbStreamTest1, LaunchKernel_Lite_Sync)
     EXPECT_EQ(error, RT_ERROR_NONE);
     stm->SetSqBaseAddr(oldSqAddr);
 
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(liteStream)->taskResMang_ ));
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(liteStream)->taskResMang_ ));
     MOCKER_CPP_VIRTUAL(device_->Driver_(),
             &Driver::GetSqHead).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(taskResMang->GetTaskPosTail()))
             .will(returnValue(RT_ERROR_NONE));
@@ -5023,8 +5027,8 @@ TEST_F(UbStreamTest1, AIC_SQE)
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
-    InitByStream(&task, (Stream *)stream_);
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    InitByStream(&task, stream_);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
 
     rtDavidSqe_t sqe = {};
@@ -5041,8 +5045,8 @@ TEST_F(UbStreamTest1, AIV_SQE)
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
-    InitByStream(&task, (Stream *)stream_);
-    AicTaskInit(&task, Program::MACH_AI_VECTOR, 1, 1, nullptr);
+    InitByStream(&task, stream_);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AIVEC);
 
     rtDavidSqe_t sqe = {};
@@ -5057,17 +5061,18 @@ TEST_F(UbStreamTest1, MIX_AIC_SQE)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     TaskInfo task = {};
     void * args[] = {nullptr, nullptr, nullptr, nullptr};
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
-    InitByStream(&task, (Stream *)stream_);
-    AicTaskInit(&task, Program::MACH_AI_VECTOR, 1, 1, nullptr);
+    InitByStream(&task, stream_);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AIVEC);
     task.u.aicTaskInfo.kernel = kernel;
     task.u.aicTaskInfo.kernel->mixType_ = MIX_AIC;
@@ -5085,17 +5090,18 @@ TEST_F(UbStreamTest1, MIX_AIV_SQE)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     TaskInfo task = {};
     void * args[] = {nullptr, nullptr, nullptr, nullptr};
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
-    InitByStream(&task, (Stream *)stream_);
-    AicTaskInit(&task, Program::MACH_AI_VECTOR, 1, 1, nullptr);
+    InitByStream(&task, stream_);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AIVEC);
     task.u.aicTaskInfo.kernel = kernel;
     task.u.aicTaskInfo.kernel->mixType_ = MIX_AIV;
@@ -5113,17 +5119,18 @@ TEST_F(UbStreamTest1, MIX_AIC_AIV_MAIN_AIC_SQE)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     TaskInfo task = {};
     void * args[] = {nullptr, nullptr, nullptr, nullptr};
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
-    InitByStream(&task, (Stream *)stream_);
-    AicTaskInit(&task, Program::MACH_AI_VECTOR, 1, 1, nullptr);
+    InitByStream(&task, stream_);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AIVEC);
     task.u.aicTaskInfo.kernel = kernel;
     task.u.aicTaskInfo.kernel->mixType_ = MIX_AIC_AIV_MAIN_AIC;
@@ -5139,7 +5146,7 @@ TEST_F(UbStreamTest1, MIX_AIC_AIV_MAIN_AIC_SQE)
 TEST_F(UbStreamTest1, CallBakLaunch_SQE_OFFLINE)
 {
     TaskInfo task = {};
-    InitByStream(&task, (Stream *)stream_);
+    InitByStream(&task, stream_);
     CallbackLaunchTaskInit(&task, nullptr, nullptr, 1, 1);
 
     NpuDriver * rawDrv = new NpuDriver();
@@ -5169,7 +5176,7 @@ TEST_F(UbStreamTest1, CallBakLaunch_SQE_OFFLINE)
 TEST_F(UbStreamTest1, CallBakLaunch_SQE_ONLINE)
 {
     TaskInfo task = {};
-    InitByStream(&task, (Stream *)stream_);
+    InitByStream(&task, stream_);
     CallbackLaunchTaskInit(&task, nullptr, nullptr, 1, 1);
 
     NpuDriver * rawDrv = new NpuDriver();
@@ -5189,13 +5196,13 @@ TEST_F(UbStreamTest1, CallBakLaunch_SQE_ONLINE)
 TEST_F(UbStreamTest1, DieFriendly_SQE)
 {
     TaskInfo task = {};
-    InitByStream(&task, (Stream *)stream_);
+    InitByStream(&task, stream_);
 
     LaunchTaskCfgInfo_t launchTaskCfg = {};
     launchTaskCfg.blockDim = 1U;
     launchTaskCfg.Group.groupDim = 2U;
     launchTaskCfg.Group.groupBlockDim = 3U;
-    AicTaskInitV2(&task, Program::MACH_AI_CORE, launchTaskCfg.blockDim, 1, &launchTaskCfg);
+    AicTaskInitV2(&task, RT_KERNEL_ATTR_TYPE_AICORE, launchTaskCfg.blockDim, 1, &launchTaskCfg);
     rtDavidSqe_t sqe = {};
     uint64_t sqBaseAddr = 0U;
     ToConstructDavidSqe(&task, &sqe, sqBaseAddr);
@@ -5206,7 +5213,7 @@ TEST_F(UbStreamTest1, DieFriendly_SQE)
 
     launchTaskCfg.blockDim = 4U;
     launchTaskCfg.Group.groupDim = 0U;
-    AicTaskInitV2(&task, Program::MACH_AI_CORE, launchTaskCfg.blockDim, 1, &launchTaskCfg);
+    AicTaskInitV2(&task, RT_KERNEL_ATTR_TYPE_AICORE, launchTaskCfg.blockDim, 1, &launchTaskCfg);
     ToConstructDavidSqe(&task, &sqe, sqBaseAddr);
     EXPECT_EQ(sqe.aicAivSqe.header.blockDim, 4);
     EXPECT_EQ(sqe.aicAivSqe.groupDim, 2);
@@ -5220,19 +5227,20 @@ TEST_F(UbStreamTest1, PiMix_SQE)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     TaskInfo task = {};
     AicTaskInfo *aicTaskInfo = &(task.u.aicTaskInfo);
-    InitByStream(&task, (Stream *)stream_);
+    InitByStream(&task, stream_);
 
     LaunchTaskCfgInfo_t launchTaskCfg = {};
     launchTaskCfg.blockDim = 1U;
     launchTaskCfg.Group.groupDim = 2U;
     launchTaskCfg.Group.groupBlockDim = 3U;
-    AicTaskInitV2(&task, Program::MACH_AI_CORE, launchTaskCfg.blockDim, 1, &launchTaskCfg);
+    AicTaskInitV2(&task, RT_KERNEL_ATTR_TYPE_AICORE, launchTaskCfg.blockDim, 1, &launchTaskCfg);
     aicTaskInfo->kernel = kernel;
     aicTaskInfo->kernel->SetMixType(MIX_AIC_AIV_MAIN_AIC);
     aicTaskInfo->kernel->taskRation_ = 2;
@@ -5248,7 +5256,7 @@ TEST_F(UbStreamTest1, PiMix_SQE)
     EXPECT_EQ(sqe.aicAivSqe.loose, 1);
 
     aicTaskInfo->kernel->taskRation_ = 2;
-    AicTaskInitV2(&task, Program::MACH_AI_CORE, launchTaskCfg.blockDim, 1, &launchTaskCfg);
+    AicTaskInitV2(&task, RT_KERNEL_ATTR_TYPE_AICORE, launchTaskCfg.blockDim, 1, &launchTaskCfg);
     aicTaskInfo->kernel->SetMixType(NO_MIX);
     ToConstructDavidSqe(&task, &sqe, sqBaseAddr);
     EXPECT_EQ(sqe.aicAivSqe.piMix, 0);
@@ -5336,7 +5344,7 @@ protected:
     
         rtError_t res = rtStreamCreateWithFlags(&streamHandle_, 0, RT_STREAM_FAST_LAUNCH|RT_STREAM_FAST_SYNC);
         EXPECT_EQ(res, RT_ERROR_NONE);
-        stream_ = (Stream *)streamHandle_;
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
         stream_->SetSqMemAttr(false);
         MOCKER(StreamNopTask).stubs().will(returnValue(RT_ERROR_NONE));
 
@@ -5345,12 +5353,13 @@ protected:
             binary_[i] = i;
         }
 
-        rtDevBinary_t devBin;
-        devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-        devBin.version = 1;
-        devBin.length = sizeof(binary_);
-        devBin.data = binary_;
-        rtError_t error3 = rtDevBinaryRegister(&devBin, &binHandle_);
+        rtDevBinary_t master_bin;
+        master_bin.magic = RT_DEV_BINARY_MAGIC_ELF;
+        master_bin.version = 2;
+        master_bin.data = (void*)elf_o;
+        master_bin.length = elf_o_len;
+        rtError_t error3 = rtDevBinaryRegister(&master_bin, &binHandle_);
+        EXPECT_EQ(error3, RT_ERROR_NONE);
 
         rtError_t error4 = rtFunctionRegister(binHandle_, &function_, "foo", nullptr, 0);
     }
@@ -5415,7 +5424,7 @@ TEST_F(UbStreamTestLite, LaunchKernel_Lite)
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stream_->SetSqBaseAddr(newSqAddr);
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), nullptr, stream_);
+    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), nullptr, streamHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);
     stream_->SetSqBaseAddr(oldSqAddr);
     TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream_)->taskResMang_));
@@ -9244,10 +9253,10 @@ TEST_F(UbStreamTestLite, LaunchKernelWithHandle_Lite)
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stream_->SetSqBaseAddr(newSqAddr);
-    error = rtKernelLaunchWithHandleV2(m_handle, tilingKey, 1, &argsInfo, nullptr, stream_, &taskCfgInfo);
+    error = rtKernelLaunchWithHandleV2(m_handle, tilingKey, 1, &argsInfo, nullptr, streamHandle_, &taskCfgInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
     argsInfo.argsSize = 1025;
-    error = rtKernelLaunchWithHandleV2(m_handle, tilingKey, 1, &argsInfo, nullptr, stream_, &taskCfgInfo);
+    error = rtKernelLaunchWithHandleV2(m_handle, tilingKey, 1, &argsInfo, nullptr, streamHandle_, &taskCfgInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
     stream_->SetSqBaseAddr(oldSqAddr);
     TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream_)->taskResMang_));
@@ -9277,7 +9286,7 @@ TEST_F(UbStreamTestLite, LaunchCpuKernel_Lite)
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stream_->SetSqBaseAddr(newSqAddr);
     error = rtCpuKernelLaunchWithFlag(reinterpret_cast<const void *>(soName.c_str()),
-        reinterpret_cast<const void *>(kernelName.c_str()), 1, &argsInfo, nullptr, stream_, 2);
+        reinterpret_cast<const void *>(kernelName.c_str()), 1, &argsInfo, nullptr, streamHandle_, 2);
     EXPECT_EQ(error, RT_ERROR_NONE);
     stream_->SetSqBaseAddr(oldSqAddr);
     TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream_)->taskResMang_));
@@ -9305,7 +9314,7 @@ TEST_F(UbStreamTestLite, LaunchCpuKernelExWithArgs_Lite)
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stream_->SetSqBaseAddr(newSqAddr);
-    error = rtAicpuKernelLaunchExWithArgs(2, kernelName.c_str(), 1, &argsInfo0, &desc, stream_, 2);
+    error = rtAicpuKernelLaunchExWithArgs(2, kernelName.c_str(), 1, &argsInfo0, &desc, streamHandle_, 2);
     EXPECT_EQ(error, RT_ERROR_NONE);
     stream_->SetSqBaseAddr(oldSqAddr);
     TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream_)->taskResMang_));
@@ -9829,12 +9838,12 @@ TEST_F(UbStreamTestLite, LaunchKernel_HostApi_Lite)
     GlobalContainer::SetRtChipType(CHIP_DAVID);
 
     error = rtBinaryLoadWithoutTilingKey(master_bin.data, master_bin.length, &bin_handle_without_tilingKey);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
 
     error = rtBinaryGetFunctionByName(bin_handle, "abc", &func_handle2);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     error = rtBinaryGetFunctionByName(bin_handle, "op_Add_10241024", &func_handle2);
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
     rtInstance->SetChipType(ori_chipType);
     GlobalContainer::SetRtChipType(ori_chipType);
 
@@ -9873,11 +9882,11 @@ TEST_F(UbStreamTestLite, LaunchKernel_HostApi_Lite)
     rtStream_t stream;
     error = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_FAST_LAUNCH|RT_STREAM_FAST_SYNC);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    ((Stream *)stream)->SetSqMemAttr(false);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqMemAttr(false);
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(2 * sizeof(rtDavidSqe_t));
-    uint64_t oldSqAddr = ((Stream *)stream)->GetSqBaseAddr();
+    uint64_t oldSqAddr = (rt_ut::UnwrapOrNull<Stream>(stream))->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
-    ((Stream *)stream)->SetSqBaseAddr(newSqAddr);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(newSqAddr);
     error = rtLaunchKernelByFuncHandle(func_handle, blockDim, argsHandle, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -9915,17 +9924,18 @@ TEST_F(UbStreamTestLite, LaunchKernel_HostApi_Lite)
     Kernel* kernel = reinterpret_cast<Kernel *>(func_handle);
     kernel->SetKernelVfType_(static_cast<uint32_t>(AivTypeFlag::AIV_TYPE_SIMT_VF_ONLY));
     kernel->SetShareMemSize_(2048);
-    kernel->SetKernelType_(Program::MACH_AI_VECTOR);
+    kernel->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
 
     attrs[1].id = RT_LAUNCH_ATTRIBUTE_DYN_UBUF_SIZE;
     attrs[1].value.dynUBufSize = 256U * 1024U;
-    ((Stream *)stream)->SetSqBaseAddr(oldSqAddr);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(oldSqAddr);
+
 
     error = rtBinaryUnLoad(bin_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtDestroyLaunchArgs(argsHandle);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream)->taskResMang_));
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
     taskResMang->ResetTaskRes();
     uint32_t sqId = 0U;
     error = rtStreamGetSqid(stream, &sqId);
@@ -9952,7 +9962,7 @@ TEST_F(UbStreamTest, fusion_launch_api_test_not_support)
     rtInstance->SetChipType(CHIP_DC);
     GlobalContainer::SetRtChipType(CHIP_DC);
 
-    rtError_t error = rtFusionLaunch(nullptr, stream_, nullptr);
+    rtError_t error = rtFusionLaunch(nullptr, streamHandle_, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 
     rtInstance->SetChipType(chipType);
@@ -9968,10 +9978,10 @@ TEST_F(UbStreamTest, KernelLaunchWithFlag)
     char       function_;
     uint32_t   binary_[32];
     void *args[] = {&error, NULL};
-    devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
+    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
     devBin.version = 2;
-    devBin.length = sizeof(binary_);
-    devBin.data = binary_;
+    devBin.data = (void*)elf_o;
+    devBin.length = elf_o_len;
     uint32_t   datdumpinfo[32];
 
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(10 * sizeof(rtDavidSqe_t));
@@ -9993,7 +10003,7 @@ TEST_F(UbStreamTest, KernelLaunchWithFlag)
     taskCfgInfo.qos = 1;
     taskCfgInfo.partId = 1;
 
-    error = rtKernelLaunchWithFlagV2(&function_, 1, &argsInfo, NULL, (void *)stream_, 0, &taskCfgInfo);
+    error = rtKernelLaunchWithFlagV2(&function_, 1, &argsInfo, NULL, (void *)streamHandle_, 0, &taskCfgInfo);
     error = rtDevBinaryUnRegister(binHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -10065,7 +10075,7 @@ protected:
     
         rtError_t res = rtStreamCreate(&streamHandle_, 0);
         EXPECT_EQ(res, RT_ERROR_NONE);
-        stream_ = (Stream *)streamHandle_;
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
         stream_->SetSqMemAttr(false);
         MOCKER(StreamNopTask).stubs().will(returnValue(RT_ERROR_NONE));
 
@@ -10075,7 +10085,7 @@ protected:
         grp_ = new DvppGrp(device_, 0);
         rtDvppGrp_t grp_t = (rtDvppGrp_t *)grp_;
         rtError_t ret = rtStreamCreateByGrp(&streamHandleDvpp_, 0, 0, grp_t);
-        streamDvpp_ = (Stream *)streamHandleDvpp_;
+        streamDvpp_ = rt_ut::UnwrapOrNull<Stream>(streamHandleDvpp_);
         streamDvpp_->SetLimitFlag(true);
         EXPECT_EQ(res, RT_ERROR_NONE);
 
@@ -10083,15 +10093,6 @@ protected:
         {
             binary_[i] = i;
         }
-
-        rtDevBinary_t devBin;
-        devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-        devBin.version = 1;
-        devBin.length = sizeof(binary_);
-        devBin.data = binary_;
-        rtError_t error3 = rtDevBinaryRegister(&devBin, &binHandle_);
-
-        rtError_t error4 = rtFunctionRegister(binHandle_, &function_, "foo", nullptr, 0);
     }
 
     virtual void TearDown()
@@ -13983,10 +13984,10 @@ TEST_F(UbStreamTest3, fusion_launch_api_test_ub_stream_error)
     uint64_t oldSqAddr1 = stream_->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stream_->SetSqBaseAddr(newSqAddr);
-    error = rtFusionLaunch((void *)(&fusionInfo), stream_, &argsInfo);
+    error = rtFusionLaunch((void *)(&fusionInfo), streamHandle_, &argsInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtStreamSynchronize(stream_);
+    error = rtStreamSynchronize(streamHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     rtStream_t stream = 0;
@@ -13994,16 +13995,17 @@ TEST_F(UbStreamTest3, fusion_launch_api_test_ub_stream_error)
     EXPECT_EQ(error, RT_ERROR_NONE);
     TaskInfo *pTask = nullptr;
     uint32_t pos = UINT32_MAX;
-    TaskResManageDavid *taskResMng = ((TaskResManageDavid *)(static_cast<Stream *>(stream)->taskResMang_));
+    TaskResManageDavid *taskResMng = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
     error = taskResMng->AllocTaskInfoAndPos(2U, pos, &pTask);
     EXPECT_EQ(error, RT_ERROR_NONE);
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
-    pTask->stream = (Stream *)stream;
+    kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
+    pTask->stream = rt_ut::UnwrapOrNull<Stream>(stream);
     pTask->isUpdateSinkSqe = 1U;
     pTask->u.fusionKernelTask.sqeLen = 2U;
     pTask->u.fusionKernelTask.aicPart.kernel = kernel;
@@ -14019,50 +14021,52 @@ TEST_F(UbStreamTest3, fusion_launch_api_test_ub_stream_error)
 
     stream_->SetSqBaseAddr(0);
     stream_->UpdateTaskGroupStatus(StreamTaskGroupStatus::UPDATE);
-    error = rtFusionLaunch((void *)(&fusionInfo), stream_, &argsInfo);
+    error = rtFusionLaunch((void *)(&fusionInfo), streamHandle_, &argsInfo);
     EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
     pTask->isUpdateSinkSqe = 1U;
+
     Model *realModel = rt_ut::UnwrapOrNull<Model>(model);
     stream_->SetModel(realModel);
-    ((Stream *)stream)->SetModel(realModel);
-    ((Stream *)stream)->SetLatestModlId(realModel->Id_());
-    error = rtFusionLaunch((void *)(&fusionInfo), stream_, &argsInfo);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetModel(realModel);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetLatestModlId(realModel->Id_());
+    error = rtFusionLaunch((void *)(&fusionInfo), streamHandle_, &argsInfo);
+
     EXPECT_EQ(error, ACL_ERROR_RT_STREAM_MODEL);
     stream_->models_.clear();
     pTask->isUpdateSinkSqe = 1U;
     pTask->u.fusionKernelTask.sqeLen = 3U;
-    error = rtFusionLaunch((void *)(&fusionInfo), stream_, &argsInfo);
+    error = rtFusionLaunch((void *)(&fusionInfo), streamHandle_, &argsInfo);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     pTask->isUpdateSinkSqe = 1U;
     pTask->u.fusionKernelTask.aicPart.kernel->mixType_ = MIX_AIC_AIV_MAIN_AIC;
     pTask->u.fusionKernelTask.sqeLen = 2U;
-    error = rtFusionLaunch((void *)(&fusionInfo), stream_, &argsInfo);
+    error = rtFusionLaunch((void *)(&fusionInfo), streamHandle_, &argsInfo);
     EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
 
     pTask->isUpdateSinkSqe = 1U;
     pTask->u.fusionKernelTask.aicPart.kernel->mixType_ = NO_MIX;
-    error = rtFusionLaunch((void *)(&fusionInfo), stream_, &argsInfo);
+    error = rtFusionLaunch((void *)(&fusionInfo), streamHandle_, &argsInfo);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     stream_->UpdateTaskGroupStatus(StreamTaskGroupStatus::NONE);
     rtModelDestroy(model);
     taskResMng->ResetTaskRes();
-    taskResMng->ReleaseTaskResource(static_cast<Stream *>(stream));
-    ((Stream *)stream)->models_.clear();
+    taskResMng->ReleaseTaskResource(rt_ut::UnwrapOrNull<Stream>(stream));
+    (rt_ut::UnwrapOrNull<Stream>(stream))->models_.clear();
     rtStreamDestroy(stream);
     delete kernel;
 
     rtStream_t liteStream;
     error = rtStreamCreateWithFlags(&liteStream, 0, RT_STREAM_FAST_LAUNCH);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stm = (Stream*)liteStream;
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(liteStream);
     stm->SetSqMemAttr(false);
     uint64_t oldSqAddr2 = stm->GetSqBaseAddr();
     stm->SetSqBaseAddr(newSqAddr);
 
     fusionInfo.subTask[0].type = RT_FUSION_AICPU;
     attrs[1].value.dumpflag = RT_KERNEL_DEFAULT;
-    error = rtFusionLaunch((void *)(&fusionInfo), stm, &argsInfo);
+    error = rtFusionLaunch((void *)(&fusionInfo), liteStream, &argsInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamSynchronize(liteStream);
@@ -14111,7 +14115,7 @@ TEST_F(UbStreamTest3, multi_ccu_subtasks_for_fusion_kernel_launch_double_die)
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stream_->SetSqBaseAddr(newSqAddr);
-    rtError_t error = rtFusionLaunch((void *)(&fusionInfo), stream_, nullptr);
+    rtError_t error = rtFusionLaunch((void *)(&fusionInfo), streamHandle_, nullptr);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     stream_->SetSqBaseAddr(oldSqAddr);
@@ -14138,18 +14142,18 @@ TEST_F(UbStreamTest3, multi_ccu_subtasks_for_fusion_kernel_launch_single_die)
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stream_->SetSqBaseAddr(newSqAddr);
-    rtError_t error = rtFusionLaunch((void *)(&fusionInfo), stream_, nullptr);
+    rtError_t error = rtFusionLaunch((void *)(&fusionInfo), streamHandle_, nullptr);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     fusionInfo.subTask[0].task.ccuInfo.ccuTaskInfo[1].dieId = 1U;
-    error = rtFusionLaunch((void *)(&fusionInfo), stream_, nullptr);
+    error = rtFusionLaunch((void *)(&fusionInfo), streamHandle_, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtFusionLaunch((void *)(&fusionInfo), nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_DRV_ERR));
-    error = rtFusionLaunch((void *)(&fusionInfo), stream_, nullptr);
+    error = rtFusionLaunch((void *)(&fusionInfo), streamHandle_, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_DRV_INTERNAL_ERROR);
 
     Driver *drv = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
@@ -14157,7 +14161,7 @@ TEST_F(UbStreamTest3, multi_ccu_subtasks_for_fusion_kernel_launch_single_die)
     MOCKER_CPP_VIRTUAL(drv,
         &Driver::GetSqHead).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(taskResMang->GetTaskPosTail()))
         .will(returnValue(RT_ERROR_NONE));
-    error = rtStreamSynchronize(stream_);
+    error = rtStreamSynchronize(streamHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);
     stream_->SetSqBaseAddr(oldSqAddr);
     free(sqe);

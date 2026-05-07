@@ -178,6 +178,9 @@ public:
     virtual void RemoveNotify(Notify *const nty) = 0;
     virtual rtError_t NotifiesReAllocId(void) = 0;
     virtual rtError_t EventExpandingPoolRestore(void) = 0;
+    virtual rtError_t CntNotifiesReAllocId(void) = 0;
+    virtual void PushCntNotify(CountNotify * const nty) = 0;
+    virtual void RemoveCntNotify(CountNotify * const nty) = 0;
 
     virtual Module *ModuleAlloc(Program * const prog) = 0;
     virtual bool ModuleRetain(Module * const mdl) = 0;
@@ -432,6 +435,7 @@ public:
     virtual uint32_t GetPageFaultBaseCnt() const = 0;
     virtual uint64_t GetPageFaultBaseTime() const = 0;
     virtual void SetDeviceFaultType(const DeviceFaultType type) = 0;
+    virtual bool SetDeviceFaultTypeIfNoError(const DeviceFaultType type) = 0;
     virtual DeviceFaultType GetDeviceFaultType()  const = 0;
     virtual void AddSimtPrintTlvCnt(uint64_t val) const = 0;
     virtual uint64_t GetSimtPrintTlvCnt() const = 0;
