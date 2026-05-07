@@ -94,5 +94,13 @@ void ConstructSqeForProfilerTraceExTask(TaskInfo* taskInfo, rtStarsSqe_t *const 
 }
 #endif
 
+
+
+void PCTraceTaskUnInit(TaskInfo * const taskInfo)
+{
+    taskInfo->pcTrace.reset();
+}
+
+
 }  // namespace runtime
 }  // namespace cce

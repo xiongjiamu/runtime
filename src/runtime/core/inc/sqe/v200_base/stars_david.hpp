@@ -623,6 +623,8 @@ void ConstructDavidSqeForDebugRegisterForStreamTask(TaskInfo *taskInfo, rtDavidS
     uint64_t sqBaseAddr);
 void ConstructDavidSqeForDataDumpLoadInfoTask(TaskInfo *taskInfo, rtDavidSqe_t *const davidSqe,
     uint64_t sqBaseAddr);
+
+rtError_t WriteValuePtrTaskInit(TaskInfo *taskInfo, const void * const pointedAddr, TaskWrCqeFlag cqeFlag);
 }  // namespace runtime
 }  // namespace cce
 #endif  // __CCE_RUNTIME_STARS_DAVID_HPP__
