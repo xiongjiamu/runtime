@@ -557,7 +557,7 @@ TEST_F(CloudV2ApiKernelTest, TestApiImplBinaryGetGlobal_SymbolNotFound)
     void *dptr = nullptr;
     size_t size = 0;
     rtError_t ret = apiImpl.BinaryGetGlobal((rtBinHandle)(&prog), "nonexistent_symbol", &dptr, &size);
-    EXPECT_EQ(ret, RT_ERROR_GLOBAL_SYMBOL_NOT_FOUND);
+    EXPECT_EQ(ret, RT_ERROR_SYMBOL_NOT_FOUND);
 }
 
 

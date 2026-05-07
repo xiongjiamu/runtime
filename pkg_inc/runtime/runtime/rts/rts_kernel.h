@@ -560,7 +560,7 @@ RTS_API rtError_t rtsBinaryGetDevAddress(const rtBinHandle binHandle, void **bin
  * @param [out] dptr        global symbol device address (can be nullptr)
  * @param [out] size        global symbol size (can be nullptr)
  * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_GLOBAL_SYMBOL_NOT_FOUND if symbol not found
+ * @return RT_ERROR_SYMBOL_NOT_FOUND if symbol not found
  */
 RTS_API rtError_t rtBinaryGetGlobal(const rtBinHandle binHandle, const char *name, void **dptr, size_t *size);
 
