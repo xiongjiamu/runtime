@@ -274,7 +274,7 @@ static rtError_t ConstructFuncCallPara(TaskInfo * const taskInfo, rtStarsModelEx
     }
     funcCallPara.sqVirtualAddr =
             static_cast<uint64_t>(reinterpret_cast<uintptr_t>(stream->Device_()->GetSqVirtualArrBaseAddr_()));
-    funcCallPara.dfxAddr = reinterpret_cast<uint64_t>(modelExecuteTaskInfo->model->GetDfxPtr());
+    funcCallPara.dfxAddr = RtPtrToValue<uint64_t>(modelExecuteTaskInfo->model->GetDfxPtr());
     return RT_ERROR_NONE;
 }
 
@@ -286,8 +286,8 @@ static void PrintDebugInfoForModelExecute(const Model *model)
             RT_LOG(RT_LOG_DEBUG, "model execute before h2d instr[%zu]=0x%08x", i, *(cmdF + i));
         }
 
-        const uint64_t *const cmdS = reinterpret_cast<const uint64_t *>(
-            reinterpret_cast<uint8_t *>(model->GetFuncCallHostMem()) + sizeof(RtStarsModelExeFuncCall));
+        const uint64_t *const cmdS = RtValueToPtr<const uint64_t *>(
+            RtValueToPtr<uint8_t *>(model->GetFuncCallHostMem()) + sizeof(RtStarsModelExeFuncCall));
         for (size_t i = 0UL; i < ((model->GetFunCallMemSize() - sizeof(RtStarsModelExeFuncCall)) / sizeof(uint64_t));
              i++) {
             RT_LOG(RT_LOG_DEBUG, "model execute before h2d sq data[%zu]=%#" PRIx64, i, *(cmdS + i));
