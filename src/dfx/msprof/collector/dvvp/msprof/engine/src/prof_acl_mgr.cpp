@@ -679,16 +679,14 @@ int32_t ProfAclMgr::CheckSubscribeConfig(const MsprofConfig *config) const
 {
     if (reinterpret_cast<void*>(config->fd) == nullptr) {
         MSPROF_LOGE("SubscribeConfig is nullptr");
-        MSPROF_INPUT_ERROR("EK0006", std::vector<std::string>({"api", "param"}),
-            std::vector<std::string>({"aclprofModelSubscribe", "fd"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     if (!static_cast<bool>(config->cacheFlag) && config->metrics == PROF_AICORE_NONE) {
         MSPROF_LOGE("SubscribeConfig is invalid");
         std::string value = std::to_string(config->cacheFlag);
-        std::string reason = "Set the timeInfo switch to 1 if you want to receive subscribe information.";
+        std::string reason = "Set the timeInfo switch to 1 if you want to receive subscribe information";
         MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
-            std::vector<std::string>({value, "timeInfo of aclprofCreateSubscribeConfig ", reason}));
+            std::vector<std::string>({value, "timeInfo of aclprofCreateSubscribeConfig", reason}));
         return ACL_ERROR_INVALID_PARAM;
     }
     return ACL_SUCCESS;
@@ -947,7 +945,7 @@ int32_t ProfAclMgr::InitApiCtrlUploader(const std::string& devIdStr)
                 " is abnormal. [Error " + std::to_string(errorNo) + "] " +
                 std::string(OsalGetErrorFormatMessage(errorNo, errBuf, MAX_ERR_STRING_LEN));
             MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
-                std::vector<std::string>({baseDir_, "output", reason}));
+                std::vector<std::string>({baseDir_, "output path", reason}));
             return ACL_ERROR_INVALID_FILE;
         }
         std::string outPutStr = baseDir_;
@@ -1019,7 +1017,7 @@ int32_t ProfAclMgr::CheckDeviceTask(const MsprofConfig *config)
             }
             MSPROF_LOGE("Device %u already started", devId);
             std::string value = std::to_string(devId);
-            std::string reason = "The profiling task on device " + value + " is already started.";
+            std::string reason = "The profiling task on device " + value + " is already started";
             MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
                 std::vector<std::string>({value, "device id", reason}));
             return ACL_ERROR_PROF_ALREADY_RUN;
@@ -1154,7 +1152,7 @@ int32_t ProfAclMgr::UpdateSubscribeInfo(const std::string &key, const uint32_t d
             dataTypeConfig, iterDev->second.dataTypeConfig);
         std::string value = std::to_string(dataTypeConfig);
         std::string reason = "Subscribe config " + value + " is different from previous one " +
-            std::to_string(iterDev->second.dataTypeConfig) + ".";
+            std::to_string(iterDev->second.dataTypeConfig);
         MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
             std::vector<std::string>({value, "dataTypeConfig", reason}));
         return ACL_ERROR_INVALID_PROFILING_CONFIG;
@@ -1170,7 +1168,7 @@ int32_t ProfAclMgr::UpdateSubscribeInfo(const std::string &key, const uint32_t d
     if (iterDev->second.count + 1 == 0) {
         MSPROF_LOGE("Subscribe count is too large");
         std::string value = std::to_string(iterDev->second.count);
-        std::string reason = "Subscribe count is too large, which should be less than UINT32_MAX.";
+        std::string reason = "Subscribe count is too large, which should be less than UINT32_MAX";
         MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
             std::vector<std::string>({value, "count", reason}));
         return ACL_ERROR_INVALID_PROFILING_CONFIG;
@@ -1526,8 +1524,8 @@ int32_t ProfAclMgr::CheckAclJsonConfigInvalid(const NanoJson::Json &acljsonCfg) 
 
 int32_t ProfAclMgr::MsprofInitAclJson(VOID_PTR data, uint32_t len)
 {
-    MSPROF_EVENT("Init profiling for AclJson, len: %u", len);
-    static uint32_t ACL_CFG_LEN_MAX = 4096;
+    MSPROF_EVENT("Init profiling for AclJson");
+    static uint32_t ACL_CFG_LEN_MAX = 1024 * 1024;  // max input cfg len is 1024 * 1024
     if (data == nullptr || len > ACL_CFG_LEN_MAX) {
         MSPROF_LOGE("Length of acl json config is too large: %u", len);
         std::string value = std::to_string(len);
@@ -1726,7 +1724,7 @@ int32_t ProfAclMgr::MsprofGeOptionMetricsConstruct(NanoJson::Json &geoptionCfg)
         ret = Platform::instance()->GetAicoreEvents(aiVectMetrics, params_->aiv_profiling_events);
         if (ret != PROFILING_SUCCESS) {
             MSPROF_LOGE("The aic_metrics[%s] of input geconfig is invalid", aiCoreMetrics.c_str());
-            std::string reason = "Aicore metrics not supported on current platform.";
+            std::string reason = "Aicore metrics is not supported on current platform";
             MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
                 std::vector<std::string>({aiCoreMetrics, "aic_metrics", reason}));
             return MSPROF_ERROR_CONFIG_INVALID;

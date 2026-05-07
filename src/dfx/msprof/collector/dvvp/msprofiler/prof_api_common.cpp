@@ -23,6 +23,8 @@ aclprofSubscribeConfig *aclprofCreateSubscribeConfig(
 {
     if (fd == nullptr) {
         MSPROF_LOGE("fd is nullptr");
+        MSPROF_INPUT_ERROR("EK0006", std::vector<std::string>({"api", "param"}),
+            std::vector<std::string>({"aclprofCreateSubscribeConfig", "fd"}));
         return nullptr;
     }
 

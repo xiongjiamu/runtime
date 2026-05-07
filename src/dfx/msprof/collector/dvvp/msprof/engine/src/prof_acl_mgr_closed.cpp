@@ -101,7 +101,7 @@ void ProfAclMgr::TaskBasedCfgTrfToReq(const uint64_t dataTypeConfig, ProfAicoreM
 void ProfAclMgr::AicoreMetricsEnumToName(ProfAicoreMetrics aicMetrics, std::string &name) const
 {
     std::string value = "";
-    std::string reason = "The aicore metrics enum is not supported on the current platform.";
+    std::string reason = "The aicore metrics enum is not supported on the current platform";
     switch (aicMetrics) {
         case PROF_AICORE_ARITHMETIC_UTILIZATION:
             name = ARITHMETIC_UTILIZATION;
