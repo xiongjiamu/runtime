@@ -6628,7 +6628,7 @@ TEST_F(ApiTest, rtModelCheckCompatibility_socVersion)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     error = rtModelCheckCompatibility("Ascend910A", "10");
-    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    EXPECT_EQ(error, ACL_ERROR_RT_SOC_VERSION);
  
     // restore all type
     rtInstance->SetChipType(oriChipType);
