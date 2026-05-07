@@ -282,7 +282,7 @@ protected:
     std::mutex       eventLockForRecord_;
     std::mutex       idMapMutex_;
     std::mutex       recordStateMutex_;
-    std::mutex       taskMapMutex_;
+    mutable std::mutex taskMapMutex_;
     std::mutex       initMutex_;
     Context          *context_;
 
