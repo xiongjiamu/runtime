@@ -1591,7 +1591,7 @@ TEST_F(CloudV2ELFTest, ElfProgramGetGlobalSymbol_SymbolNotFound)
     uint64_t offset = 0;
     uint64_t size = 0;
     rtError_t error = prog->GetGlobalSymbol("nonexistent_symbol", &offset, &size);
-    EXPECT_EQ(error, RT_ERROR_GLOBAL_SYMBOL_NOT_FOUND);
+    EXPECT_EQ(error, RT_ERROR_SYMBOL_NOT_FOUND);
 
     delete prog;
 }

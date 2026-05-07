@@ -1128,7 +1128,7 @@ rtError_t ElfProgram::GetGlobalSymbol(const char *name, uint64_t *offset, uint64
     auto it = elfData_->globalSymbolMap.find(name);
     if (it == elfData_->globalSymbolMap.end()) {
         RT_LOG(RT_LOG_ERROR, "global symbol %s not found", name);
-        return RT_ERROR_GLOBAL_SYMBOL_NOT_FOUND;
+        return RT_ERROR_SYMBOL_NOT_FOUND;
     }
     *offset = it->second.first;
     *size = it->second.second;
