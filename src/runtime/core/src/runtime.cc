@@ -2441,6 +2441,7 @@ void Runtime::TearDownAndDeleteContextNoThrow(Context *&ctx) const
     try {
         (void)ctx->TearDown();
     } catch (...) {
+        RT_LOG(RT_LOG_WARNING, "TearDown exception caught during no-throw context cleanup.");
     }
     delete ctx;
     ctx = nullptr;
@@ -2856,7 +2857,6 @@ void Runtime::FinalizeDeviceRelease(RefObject<Device *> &refObj, Device *dev, co
 void Runtime::DeviceRelease(Device *dev, const bool isForceReset)
 {
     COND_RETURN_VOID_WARN(dev == nullptr, "ptr device is NULL!");
-    const uint32_t devId = dev->Id_();
     const uint32_t tsId = dev->DevGetTsId();
     for (auto &refObj : devices_) {
         if (refObj[tsId].GetVal() != dev) {
