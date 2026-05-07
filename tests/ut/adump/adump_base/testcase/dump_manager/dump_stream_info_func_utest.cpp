@@ -138,9 +138,14 @@ TEST_F(DumpStreamQueueUtest, Test_CopyTensorDataWithFlush_FullBuffer_FlushSucces
     info.addrType = AddressType::TRADITIONAL;
     DumpTensor tensor(info);
 
+<<<<<<< HEAD
     // Space = 0 → FlushCurrentChunk called, success → space = DUMP_SLICE_SIZE
     int32_t ret = CopyTensorDataWithFlush(tensor, ctx, true);
     free(fakeHostData);
+=======
+    // Space = 0 → FlushCurrentChunk called (line 343), success → space = DUMP_SLICE_SIZE (line 348)
+    int32_t ret = CopyTensorDataWithFlush(tensor, ctx, true);
+>>>>>>> 62a5d26cc6f171cc9426c060133d83ba084a6d6f
     EXPECT_EQ(ret, ADUMP_SUCCESS);
 }
 
