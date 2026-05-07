@@ -97,6 +97,25 @@
   - 已实跑通过 `NotifyTest.notify_record`
   - 当前 `runtime_utest` 中缺少可执行的 direct `EventTest/ApiTest/IpcEventTest910B/CountNotify(ApiDavidTest)` 用例入口，本轮 `EventDestroy` / `CntNotifyDestroy` / `WaitForBusy` / `IpcEvent` 仅完成编译覆盖、可达性检查和邻近主链回归
 - [ ] 梳理并整改 `Model/CaptureModel/Label`
+  当前进展：
+  - 已启动下一阶段第一刀：`Model` 重复 label 清尾尾段收敛
+  - 已新增 `ResetBoundLabelsOnDestroy`，统一 `Model::~Model` 与 `Model::TearDown` 中共享的 `labelMap_` 解绑与清空逻辑
+  - 已完成下一阶段第二刀：`Model` 重复 `endGraphNotify_` 清尾尾段收敛
+  - 已新增 `ResetEndGraphNotifyOnDestroy`，统一 `Model::~Model` 与 `Model::TearDown` 中共享的 `endGraphNotify_` 删除动作
+  - 已完成下一阶段第三刀：`Label` destroy 入口与析构尾段表达显式化
+  - 已新增 `DestroyLabelObject`，显式收敛 `CondLabelDestroy` 中的实际删除动作
+  - 已新增 `ResetDestroyState`，显式收敛 `Label::~Label` 中的对象尾段状态清理
+  - 已完成下一阶段第四刀：`CaptureModel` 析构 notify list 清尾表达显式化
+  - 已新增 `ReleaseNotifyListOnDestroy`，统一 `addStreamNotifyList_` 与 `executeNotifyList_` 的析构清尾逻辑
+  - 已完成下一阶段第五刀：`CaptureModel` 析构 argLoaderBackup 清尾表达显式化
+  - 已新增 `ReleaseArgLoaderBackupOnDestroy`，统一 `argLoaderBackup_` 的析构释放尾段
+  - 当前仍未改动 `Context::ModelDestroy` 的 `ResetHandle -> TearDown -> remove -> delete` 顺序
+  - 当前仍未改动 `CaptureModel` 的 `captureEvents_`、`StreamDestroy`、`refCount_`、`DeconstructSqCq()` 等特化主链
+  - 已完成 `runtime_utest_model` 增量编译
+  - 已 direct 实跑通过：
+    - `ModelTest.model_handle_invalid_after_destroy`
+    - `LabelTest.label_handle_invalid_after_destroy`
+    - `RtOthersApiTest.capture_api_37`
 - [ ] 梳理并整改第二层资源对象：`DvppGrp/Memory Pool/MemQueue / MemGrp`
 - [ ] 汇总验证结果并更新执行档案
 
@@ -107,11 +126,11 @@
 - 若验证被环境阻塞，先归档阻塞点，再进入下一轮处理，不跳过记录。
 
 ## 当前阶段总结
-- 当前阶段：已进入 `Stream/Event/Notify` 主链，当前完成第一刀 `Context::StreamDestroy / TearDownStream` 职责拆分。
+- 当前阶段：已切入 `Model/CaptureModel/Label`，当前完成第一刀 `Model` 重复 label 清尾尾段收敛。
 - 上一阶段已完成内容：`Handle Guard`、`InitCallbackManager`、`Context` 摘链与 delete 判定、`DeviceRetain/DeviceRelease` 尾段、`PrimaryContextRelease`、`PrimaryXpuContextRelease`、`Runtime::~Runtime` 析构尾段、`PrimaryContextRetain` 失败回滚尾段。
-- 当前阶段已完成内容：`Context::StreamDestroy` owner 摘链显式化、`TearDownStream` pending list 清尾与尾段 teardown/force delete 显式化、`Stream::TearDown` 尾段 async recycle / delayed recycle / unsubscribe / stars 早退分支显式化、`ApiImpl::EventDestroy` 普通/IPC 入口分流显式化、`Event::TryFreeEventIdAndCheckCanBeDelete` delayed delete 判定表达显式化、`Event::WaitForBusy` 循环判定与单次轮询动作显式化、`Event/DavidEvent` task map 空判定表达显式化、`IpcEvent` 资源清尾尾段显式化、`Notify::~Notify` 资源释放分支显式化、`ApiImpl::NotifyDestroy` 入口 helper 化、`ApiImplDavid::CntNotifyDestroy` 与 `CountNotify::~CountNotify` 尾段显式化，以及 `Event/IpcEvent/CountNotify` direct 验证环境补齐。
+- 当前阶段已完成内容：`Model::~Model` 与 `Model::TearDown` 共享的 label 解绑/清空尾段显式化、共享的 `endGraphNotify_` 删除尾段显式化、`Label` destroy 入口与析构尾段表达显式化，以及 `CaptureModel` 析构中 notify list / argLoaderBackup 清尾表达显式化，且保持 `ModelDestroy`/`LabelDestroy` 主链顺序、handle 失效时机与 `CaptureModel` 特化路径不变。
 - 当前结论：当前阶段仍仅做拆分与迁移，未引入已知逻辑变化、错误码变化和调用时序变化。
-- 下一步入口：direct 验证环境已补齐，可以转入下一阶段对象，或围绕 direct 环境继续补更完整的专项回归组合。
+- 下一步入口：继续在 `CaptureModel` 析构里找同等级的小尾段，若没有比 `captureEvents_` 更安全的点，就先停止下钻，转去第二层资源对象或准备阶段性提交。
 
 ## 进度
-22/22
+27/27

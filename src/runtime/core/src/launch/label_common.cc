@@ -17,6 +17,13 @@
 
 namespace cce {
 namespace runtime {
+namespace {
+rtError_t DestroyLabelObject(Label *delLabel)
+{
+    DELETE_O(delLabel);
+    return RT_ERROR_NONE;
+}
+}
 
 rtError_t CondLabelCreate(Label** const result, Model* const mdl, Context* const ctx)
 {
@@ -44,8 +51,7 @@ rtError_t CondLabelDestroy(Label *delLabel)
         return RT_ERROR_NONE;
     }
     ResetEmbeddedInnerHandle<Label>(delLabel);
-    DELETE_O(delLabel);
-    return RT_ERROR_NONE;
+    return DestroyLabelObject(delLabel);
 }
 
 rtError_t CondLabelListCpy(

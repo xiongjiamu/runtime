@@ -95,6 +95,11 @@ Label::Label(Model * const mdl)
 Label::~Label() noexcept
 {
     (void)LabelIdFree(labelId_);
+    ResetDestroyState();
+}
+
+void Label::ResetDestroyState() noexcept
+{
     setFlag_ = false;
     model_ = nullptr;
 }
