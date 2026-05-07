@@ -67,6 +67,8 @@ def collect_header_files(path):
                 file_path = os.path.join(root, file)
                 file_path = file_path.replace('\\', '/')
                 prof_headers.append(file_path)
+            elif file.find("_cxx.h") >= 0:
+                continue
             else:
                 file_path = os.path.join(root, file)
                 file_path = file_path.replace('\\', '/')
