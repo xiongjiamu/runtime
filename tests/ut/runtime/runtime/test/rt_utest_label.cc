@@ -262,7 +262,7 @@ TEST_F(LabelTest, label_handle_invalid_after_destroy)
 
     Label *destroyedLabel = nullptr;
     error = GetValidatedObject<Label>(label, destroyedLabel);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+    EXPECT_EQ(error, RT_ERROR_INVALID_HANDLE);
     EXPECT_EQ(destroyedLabel, nullptr);
 
     error = rtModelDestroy(model);
