@@ -21,6 +21,7 @@
 #include "task_submit.hpp"
 #include "ctrl_sq.hpp"
 #include "notify_task.h"
+#include "stars_common_task.h"
 
 namespace cce {
 namespace runtime {
