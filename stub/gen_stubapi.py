@@ -67,6 +67,8 @@ def collect_header_files(path):
                 file_path = os.path.join(root, file)
                 file_path = file_path.replace('\\', '/')
                 prof_headers.append(file_path)
+            elif file == "acl_rt.h":
+                continue  # skip acl_rt.h (C++ wrappers), only process acl_rt_api.h
             else:
                 file_path = os.path.join(root, file)
                 file_path = file_path.replace('\\', '/')
