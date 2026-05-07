@@ -601,7 +601,7 @@ aclError aclrtLaunchKernelWithArgsArrayImpl(void *func, uint32_t numBlocks,
     ACL_PROFILING_REG(acl::AclProfType::AclrtLaunchKernelWithArgsArray);
     ACL_LOG_INFO("Start to execute aclrtLaunchKernelWithArgsArray");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(func);
-    ACL_REQUIRES_POSITIVE_WITH_INPUT_REPORT(numBlocks);
+    ACL_REQUIRES_POSITIVE_REPORT(numBlocks);
 
     rtKernelLaunchCfg_t *rt_cfg = nullptr;
     if (cfg != nullptr) {

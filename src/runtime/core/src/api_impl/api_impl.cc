@@ -8755,7 +8755,7 @@ rtError_t ApiImpl::FunctionGetBinary(const Kernel *const funcHandle, Program **c
 
 rtError_t ApiImpl::FunctionGetParamCount(const void * func, size_t *paramCount)
 {
-    const Kernel *const kernel = RtPtrToPtr<Kernel *>(func);
+    const Kernel *const kernel = RtPtrToPtr<const Kernel *>(func);
     if (!kernel->HasParamInfo()) {
         RT_LOG(RT_LOG_ERROR, "Kernel does not have param info.");
         return RT_ERROR_INVALID_VALUE;
@@ -8767,7 +8767,7 @@ rtError_t ApiImpl::FunctionGetParamCount(const void * func, size_t *paramCount)
 rtError_t ApiImpl::FunctionGetParamInfo(const void * func, size_t paramIndex,
                                         size_t *paramOffset, size_t *paramSize)
 {
-    const Kernel *const kernel = RtPtrToPtr<Kernel *>(func);
+    const Kernel *const kernel = RtPtrToPtr<const Kernel *>(func);
     if (!kernel->HasParamInfo()) {
         RT_LOG(RT_LOG_ERROR, "Kernel does not have param info.");
         return RT_ERROR_INVALID_VALUE;

@@ -561,7 +561,7 @@ static void ElfParseParamInfo(const uint8_t *buf, ElfKernelInfo *tlvInfo)
     if ((tlvInfo->paramInfos == nullptr) || (ordinal >= tlvInfo->paramCount)) {
         return;
     }
-    tlvInfo->paramInfos[ordinal].head.type = static_cast<uint16_t>(GetByte(
+tlvInfo->paramInfos[ordinal].head.type = static_cast<uint16_t>(GetByte(
         RtPtrToPtr<const uint8_t *>(&(paramInfo->head.type)), sizeof(uint16_t)));
     tlvInfo->paramInfos[ordinal].head.length = static_cast<uint16_t>(GetByte(
         RtPtrToPtr<const uint8_t *>(&(paramInfo->head.length)), sizeof(uint16_t)));
@@ -584,6 +584,11 @@ static void ElfParseParamInfo(const uint8_t *buf, ElfKernelInfo *tlvInfo)
         RtPtrToPtr<const uint8_t *>(&(paramInfo->space)), sizeof(uint32_t)));
     tlvInfo->paramInfos[ordinal].resv = static_cast<uint32_t>(GetByte(
         RtPtrToPtr<const uint8_t *>(&(paramInfo->resv)), sizeof(uint32_t)));
+
+    RT_LOG(RT_LOG_INFO, "Parse param info: ordinal=%u, offset=%u, size=%u, align=%u, paramType=%u, spaceIndex=%u.",
+           ordinal, tlvInfo->paramInfos[ordinal].offset, tlvInfo->paramInfos[ordinal].size,
+           tlvInfo->paramInfos[ordinal].align, tlvInfo->paramInfos[ordinal].paramType,
+           tlvInfo->paramInfos[ordinal].spaceIndex);
 }
 
 static rtError_t ElfParseTlvInfo(uint16_t tlvType, const uint8_t *buf, ElfKernelInfo *tlvInfo)
@@ -1092,6 +1097,7 @@ RtKernelMetaInfo * const metaInfo = &(kernels[index].metaInfo);
             metaInfo->hasParamInfo, metaInfo->paramCount, metaInfo->paramTotalSize);
 
         // section no taskRation && not support mix ratio
+        if (((iter->second->taskRation[0] == 0U) && (iter->second->taskRation[1] == 0U)) ||
             (!isSupportKernelTaskRation)) {
             continue;
         }
