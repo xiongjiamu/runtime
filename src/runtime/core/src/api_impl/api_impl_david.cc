@@ -2180,7 +2180,7 @@ rtError_t ApiImplDavid::MemWriteValue(const void * const devAddr, const uint64_t
     COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
 
-    return MemWriteValue(devAddr, value, flag, curStm);
+    return cce::runtime::MemWriteValue(devAddr, value, flag, curStm);
 }
 
 rtError_t ApiImplDavid::MemWaitValue(const void * const devAddr, const uint64_t value, const uint32_t flag, Stream * const stm)
@@ -2197,7 +2197,7 @@ rtError_t ApiImplDavid::MemWaitValue(const void * const devAddr, const uint64_t 
     COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
 
-    return MemWaitValue(devAddr, value, flag, curStm);
+    return cce::runtime::MemWaitValue(devAddr, value, flag, curStm);
 }
 
 }  // namespace runtime
