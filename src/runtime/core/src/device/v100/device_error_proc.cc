@@ -50,15 +50,20 @@ void MteErrorProc(const TaskInfo * const errTaskPtr, const Device * const dev, c
         (RtPtrToUnConstPtr<TaskInfo *>(errTaskPtr))->stream->Context_()->SetFailureError(errorCode);
         (RtPtrToUnConstPtr<TaskInfo *>(errTaskPtr))->stream->Device_()->SetDeviceStatus(errorCode);
     }
-    SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, isMteError);
+    int32_t faultEventId = 0;
+    bool isHitBlklist = false;
+    SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, faultEventId, isHitBlklist);
+    isMteError = (faultEventId != 0);
+
 }
 
-void SetDeviceFaultTypeByErrorType(const Device * const dev, const rtErrorType errorType, bool &isMteError)
+void SetDeviceFaultTypeByErrorType(const Device * const dev, const rtErrorType errorType, int32_t &faultEventId, bool &isHitBlklist)
 {
     UNUSED(errorType);
+    UNUSED(isHitBlklist);
     if ((!IsHitBlacklist(dev->Id_(), g_mulBitEccEventId)) && (!IsSmmuFault(dev->Id_()))) {
         (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
-        isMteError = true;
+        faultEventId = HBM_ECC_NOTIFY_EVENT_ID;
     }
 }
 
