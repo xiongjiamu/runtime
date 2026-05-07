@@ -204,6 +204,20 @@ aclError aclrtBinaryGetFunctionByEntryImpl(aclrtBinHandle binHandle, uint64_t fu
     return ACL_SUCCESS;
 }
 
+aclError aclrtGetFuncBySymbolImpl(const void *symbolPtr, aclrtFuncHandle *funcHandle)
+{
+    ACL_LOG_INFO("start to execute aclrtBinaryGetFunctionByEntry");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(binHandle);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(funcHandle);
+
+    const auto rtErr = rtsFuncGetByEntry(binHandle, funcEntry, funcHandle);
+    if (rtErr != RT_ERROR_NONE) {
+       ACL_LOG_CALL_ERROR("Binary get function by entry Failed, runtime result = %d", rtErr);
+       return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+    return ACL_SUCCESS;
+}
+
 aclError aclrtGetFunctionAddrImpl(aclrtFuncHandle funcHandle, void **aicAddr, void **aivAddr)
 {
     ACL_LOG_INFO("start to execute aclrtGetFunctionAddr");

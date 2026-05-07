@@ -3246,6 +3246,17 @@ ACL_FUNC_VISIBILITY aclError aclrtBinaryGetDevAddress(const aclrtBinHandle binHa
  */
 ACL_FUNC_VISIBILITY aclError aclrtBinaryGetFunctionByEntry(aclrtBinHandle binHandle, uint64_t funcEntry,
                                                            aclrtFuncHandle *funcHandle);
+
+/**
+ * @ingroup AscendCL
+ * @brief Get function handle by function symbol
+ * @param [in] symbolPtr
+ * @param [out] funcHandle
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtGetFuncBySymbol(const void *symbolPtr, aclrtFuncHandle *funcHandle);
+
 /**
  * @ingroup AscendCL
  * @brief Get kernel pc start address in device
