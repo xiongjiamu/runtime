@@ -493,7 +493,8 @@ TEST_F(DumpStreamInfoFuncUtest, Test_CollectStreamContextInfo_DeviceFail)
 
 TEST_F(DumpStreamInfoFuncUtest, Test_CollectStreamContextInfo_EmptyPath)
 {
-    DumpManager::Instance().Reset();
+    // Reset() does not clear dumpSetting_.dumpPath_; mock GetDumpPath to return empty string
+    MOCKER_CPP(&Adx::DumpSetting::GetDumpPath).stubs().will(returnValue(std::string("")));
     aclrtStream mainStream = reinterpret_cast<aclrtStream>(0x1);
     uint32_t streamId = 0, taskId = 0, deviceId = 0;
     std::string dumpPath;

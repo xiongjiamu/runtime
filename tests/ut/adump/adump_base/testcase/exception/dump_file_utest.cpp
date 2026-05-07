@@ -95,11 +95,11 @@ TEST_F(DumpFileUtest, Test_DumpData)
     DumpFileChecker checker;
     EXPECT_EQ(checker.Load(dumpFilePath), true);
     EXPECT_EQ(checker.CheckHead("test_op"), true);
-    // tensorAddr is nullptr, so SetInputTensors/SetOutputTensors skip the tensor;
-    // only the header and workspace placeholder are written
+    // tensorAddr is nullptr, so SetInputTensors/SetOutputTensors AND SetWorkspaces skip it;
+    // only the header is written
     EXPECT_EQ(checker.CheckInputTensorNum(0), true);
     EXPECT_EQ(checker.CheckOutputTensorNum(0), true);
-    EXPECT_EQ(checker.CheckWorkspaceNum(1), true);
+    EXPECT_EQ(checker.CheckWorkspaceNum(0), true);
 }
 
 // TEST_F(DumpFileUtest, Test_Dump_With_CopyDeviceData_Fail)
