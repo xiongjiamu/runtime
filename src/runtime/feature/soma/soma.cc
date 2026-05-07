@@ -23,7 +23,10 @@ rtError_t SomaApi::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProp
     ERROR_RETURN_MSG_INNER(error, "Convert user devId to physical devId failed! userDevId=%u, error Code=%u!",
         curPoolProps.devId, static_cast<uint32_t>(error));
 
-    error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->MemGetInfoEx(phyDevId, 
+    Context *curCtx = Runtime::Instance()->CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    NULL_PTR_RETURN_MSG(curCtx->Device_(), RT_ERROR_DEVICE_NULL);
+    error = curCtx->Device_()->Driver_()->MemGetInfoEx(phyDevId, 
         RT_MEMORYINFO_HBM, &freeSize, &totalSize);
     ERROR_RETURN_MSG_INNER(error, "Get device totalSize failed, deviceId=%u, retCode=%#x!",
         phyDevId, static_cast<uint32_t>(error));
@@ -33,7 +36,7 @@ rtError_t SomaApi::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProp
     ERROR_RETURN(error, "Failed to create MemPool, size=%zu, error code=%u", curPoolProps.maxSize, error);
 
     RT_LOG(RT_LOG_DEBUG, "Allocate segment with basePtr %p and size %zu.", retMemPool->PoolSegAddr(), retMemPool->PoolSize());
-    error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->StreamMemPoolCreate(retMemPool->DeviceId(),
+    error = curCtx->Device_()->Driver_()->StreamMemPoolCreate(retMemPool->DeviceId(),
         retMemPool->MemPoolId(), retMemPool->PoolSegAddr(), retMemPool->PoolSize(), false);
     if (error != RT_ERROR_NONE) {
         (void)SomaApi::DestroyMemPool(retMemPool);
@@ -52,7 +55,10 @@ rtError_t SomaApi::StreamMemPoolDestroy(const rtMemPool_t memPool)
     SegmentManager *delMemPool = RtPtrToPtr<SegmentManager*>(memPool);
     error = SomaApi::CheckMemPool(delMemPool);
     ERROR_RETURN(error, "Failed to destroy memPoolId=%p", delMemPool);
-    error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->StreamMemPoolDestroy(
+    Context *curCtx = Runtime::Instance()->CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    NULL_PTR_RETURN_MSG(curCtx->Device_(), RT_ERROR_DEVICE_NULL);
+    error = curCtx->Device_()->Driver_()->StreamMemPoolDestroy(
         delMemPool->DeviceId(), delMemPool->MemPoolId());
     ERROR_RETURN(error, "Failed to destroy memPoolId in device, deviceId=",
         delMemPool->DeviceId(), delMemPool->MemPoolId());
@@ -165,7 +171,10 @@ rtError_t SomaApi::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
     uint64_t poolFreeSize = poolReservedSize - poolBusySize;
     RT_LOG(RT_LOG_DEBUG, "Call halMemPoolTrim, size=%lu, poolBusySize=%lu, poolFreeSize=%lu.", size, poolBusySize, poolFreeSize);
     
-    error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->StreamMemPoolTrim(devId, poolId, &size, poolBusySize, poolFreeSize);
+    Context *curCtx = Runtime::Instance()->CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    NULL_PTR_RETURN_MSG(curCtx->Device_(), RT_ERROR_DEVICE_NULL);
+    error = curCtx->Device_()->Driver_()->StreamMemPoolTrim(devId, poolId, &size, poolBusySize, poolFreeSize);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "halMemPoolTrim failed, ret=%d.", error);
 
     if (size != minBytesToKeep) {
