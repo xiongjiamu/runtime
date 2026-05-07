@@ -91,7 +91,7 @@ rtError_t XpuSendTask(TaskInfo *taskInfo, Stream * const stm)
         compactInfo.data.runtimeTrack.streamId =
             (stm == nullptr) ? RT_MAX_STREAM_ID : static_cast<uint16_t>(stm->Id_());
         compactInfo.data.runtimeTrack.taskId = taskInfo->drvErr;
-        compactInfo.data.runtimeTrack.taskType = TS_TASK_TYPE_KERNEL_AICPU;
+        compactInfo.data.runtimeTrack.taskType = taskInfo->type;
         uint64_t kernelNameId = 0U;
         if (taskInfo->u.aicpuTaskInfo.kernel != nullptr) {
             kernelNameId = taskInfo->u.aicpuTaskInfo.kernel->GetNameId();
