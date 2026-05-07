@@ -11,11 +11,17 @@
 namespace cce {
 namespace runtime {
 
-rtError_t Context::TryRecycleCaptureModelResource(const uint32_t allocSqNum, const uint32_t ntfCnt,
-    const CaptureModel * const excludeMdl)
+rtError_t Context::TryRecycleCaptureModelResource(
+    const uint32_t allocSqNum, const uint32_t ntfCnt, const CaptureModel* const excludeMdl)
 {
     UNUSED(allocSqNum);
     UNUSED(ntfCnt);
+    UNUSED(excludeMdl);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t Context::TryRecycleCaptureModelJettyResource(const CaptureModel* const excludeMdl)
+{
     UNUSED(excludeMdl);
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
