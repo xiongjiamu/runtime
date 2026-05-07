@@ -403,9 +403,26 @@
     - `git diff --check` 通过
     - `runtime_utest_api_others` 增量编译通过
     - `ApiTest.rtMemQueueInit` direct 实跑通过
+  - 已完成 `MemGrpQuery` 现状评估，当前结论：
+    - `NpuDriver::MemGrpQuery` 已经是 query 分发链，不再是单一 create/destroy 或单段 driver 调用模型
+    - 当前至少分三条子路径：
+      - `MemGrpQueryGroupsOfProcess`
+      - `MemGrpQueryGroupId`
+      - `MemGrpGrpQueryGroupAddrInfo`
+    - 每条子路径都包含：
+      - `GroupQueryInput/Output` 的构造与清零
+      - `halGrpQuery` 调用
+      - 不同输出结构的回填和边界裁剪
+    - direct UT 已覆盖：
+      - `ApiTest.rtMemGrpQuery`
+      - `ApiTest.rtMemGrpQuery_addrInfo`
+      - `ApiTest.rtMemGrpQuery_addrInfo_maxGrp`
+      - `ApiTest.rtMemGrpQuery_grpId`
+    - 继续整改不是不能做，但已经明显高于当前“低风险主链收敛”的复杂度
   - 当前建议的首个可落刀点：
     - `MemQueue / MemGrp` 当前低风险主链已基本收齐
-    - 若继续，需评估是否进入 `MemGrpQuery` 分发链；否则更适合阶段收口后切下一个对象
+    - `MemGrpQuery` 若继续，建议单独作为“query 分发链专题”处理
+    - 当前更适合阶段收口，切下一个对象
 - [ ] 汇总验证结果并更新执行档案
 
 ## 当前实施策略

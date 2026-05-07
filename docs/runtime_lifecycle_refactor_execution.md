@@ -3725,6 +3725,90 @@ owner 边界：
 
 因此这一步仍属于低风险、纯拆分迁移整改。
 
+## 6.60 第二层对象 MemQueue / MemGrp：`MemGrpQuery` 分发链评估
+
+### 6.60.1 现状分析
+
+`MemGrpQuery` 和当前已完成的 `MemQueueCreate/Destroy/Init`、`MemGrpCreate/Attach/AddProc/CacheAlloc` 有明显差异。
+
+前者的共同点是：
+- 单一入口
+- 单一 driver 调用
+- 少量参数搬运
+
+而 `NpuDriver::MemGrpQuery` 当前是分发链：
+
+1. 统一入口
+- 检查 `halGrpQuery` 能力
+- `const GroupQueryCmdType drvCmd = static_cast<GroupQueryCmdType>(input->cmd);`
+- `switch (drvCmd)`
+
+2. 三条子路径
+- `MemGrpQueryGroupsOfProcess`
+- `MemGrpQueryGroupId`
+- `MemGrpGrpQueryGroupAddrInfo`
+
+3. 每条子路径都包含独立逻辑
+- 构造并清零 `GroupQueryInput`
+- 申请并清零 `GroupQueryOutput`
+- 调 `halGrpQuery`
+- 按不同输出结构回填：
+  - `groupsOfProc`
+  - `groupIdInfo`
+  - `groupAddrInfo`
+- 还带不同的：
+  - `resultNum` 裁剪
+  - `BUFF_GRP_MAX_NUM` 边界保护
+  - `strcpy_s` 等安全拷贝
+
+因此它已经不是“单段 driver 调用的轻量生命周期入口”，而是：
+- query 分发
+- 输出缓冲构造
+- 结果映射与裁剪
+三者耦合在一起的专题路径
+
+### 6.60.2 direct UT 覆盖情况
+
+当前 direct UT 已覆盖：
+
+- `ApiTest.rtMemGrpQuery`
+- `ApiTest.rtMemGrpQuery_addrInfo`
+- `ApiTest.rtMemGrpQuery_addrInfo_maxGrp`
+- `ApiTest.rtMemGrpQuery_grpId`
+
+这说明可验证性是够的，但也反过来说明：
+- 任意进入 `MemGrpQuery` 的整改，都会同时碰触
+  - 分发行为
+  - 输出结构回填
+  - 边界裁剪
+
+### 6.60.3 当前结论
+
+当前建议不直接在本轮继续下刀，原因是：
+
+1. 复杂度明显高于前几刀
+- 不再是“参数搬运 + 单次 driver 调用”
+- 已经进入 query 分发链
+
+2. 风险类型变了
+- 不是简单的 create/destroy/attach 生命周期表达
+- 而是输出映射与查询语义保持
+
+3. 更适合作为单独专题
+- 如果后续继续做，建议按：
+  - `GroupsOfProcess`
+  - `GroupId`
+  - `GroupAddrInfo`
+  三条子路径分开评估
+
+### 6.60.4 建议
+
+- `MemQueue / MemGrp` 当前低风险主链可以视为已基本收齐
+- `MemGrpQuery` 如果继续，建议单独作为“query 分发链专题”处理
+- 在当前这轮执行策略下，更合理的是：
+  - 先阶段收口
+  - 再切到下一个对象
+
 ## 7. 续写要求
 
 后续每完成一个对象或一个横切模块，必须同步更新本文件：
