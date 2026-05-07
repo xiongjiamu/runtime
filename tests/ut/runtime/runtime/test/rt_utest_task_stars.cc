@@ -48,7 +48,6 @@
 #include "task_info.hpp"
 #include "task_info_v100.h"
 #include "task_res.hpp"
-#include "common_task.h"
 #include "dvpp_c.hpp"
 using namespace testing;
 using namespace cce::runtime;
