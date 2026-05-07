@@ -650,7 +650,7 @@ rtError_t ApiImplDavid::MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64
     }
     COND_RETURN_AND_MSG_OUTER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
-    return MemcpyAsyncPtrForDavid(static_cast<rtDavidMemcpyAddrInfo *>(memcpyAddrInfo), count, stm, cfgInfo);
+    return ::cce::runtime::MemcpyAsyncPtr(memcpyAddrInfo, count, stm, cfgInfo, nullptr, false);
 }
 
 rtError_t ApiImplDavid::SetMemcpyDesc(rtMemcpyDesc_t desc, const void * const srcAddr, const void * const dstAddr,

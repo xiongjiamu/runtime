@@ -3105,7 +3105,7 @@ TEST_F(CloudV2ContextTest, MemcpyAsyncPtrTest)
         .stubs()
         .with(outBoundP(&submitTask))
         .then(returnValue(RT_ERROR_NONE));
-    error = ctx->MemcpyAsyncPtr(&memcpyAddrInfo, 0 ,0, stream, guardMem, &cfgInfo, true);
+    error = MemcpyAsyncPtr(&memcpyAddrInfo, 0, stream, &cfgInfo, guardMem, true);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -3337,11 +3337,11 @@ TEST_F(CloudV2ContextTest, MemCopy2DAsync_test)
 
     MOCKER_CPP(&TaskFactory::Recycle).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(MemcpyAsyncTaskInitV2).stubs().will(returnValue(RT_ERROR_NONE)).then(returnValue(1));
-    MOCKER_CPP_VIRTUAL(ctx->device_, &Device::SubmitTask).stubs().will(returnValue(RT_ERROR_NONE));
-    error = ctx->MemCopy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_HOST, &realSize, stream, 100);
+    MOCKER_CPP_VIRTUAL(static_cast<Device *>(device), &Device::SubmitTask).stubs().will(returnValue(RT_ERROR_NONE));
+    error = Memcpy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_HOST, &realSize, stream, 100);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = ctx->MemCopy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_HOST, &realSize, stream, 100);
+    error = Memcpy2DAsync(NULL, 100, NULL, 100, 100, 1, RT_MEMCPY_DEVICE_TO_HOST, &realSize, stream, 100);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);

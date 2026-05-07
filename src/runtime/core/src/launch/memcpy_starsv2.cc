@@ -23,19 +23,22 @@ namespace runtime {
 TIMESTAMP_EXTERN(rtReduceAsync_part1);
 TIMESTAMP_EXTERN(rtReduceAsync_part2);
 
-rtError_t MemcpyAsyncPtrForDavid(rtDavidMemcpyAddrInfo *const memcpyAddrInfo, const uint64_t count, Stream *stm,
-    const rtTaskCfgInfo_t * const cfgInfo)
+rtError_t MemcpyAsyncPtr(void *memcpyAddrInfo, const uint64_t count, Stream *stm,
+    const rtTaskCfgInfo_t *cfgInfo, const std::shared_ptr<void> &guardMem, const bool isMemcpyDesc)
 {
+    UNUSED(guardMem);
+    UNUSED(isMemcpyDesc);
     rtError_t error = RT_ERROR_NONE;
     constexpr uint32_t cpySize = 32U;
     Device *dev = stm->Device_();
     TaskInfo *cpyAsyncTask = nullptr;
 
+    rtDavidMemcpyAddrInfo *davidMemcpyAddrInfo = static_cast<rtDavidMemcpyAddrInfo *>(memcpyAddrInfo);
     RtDavidStarsMemcpySqe sdmaSqe = {};
     InitStarsSdmaSqeForDavid(&sdmaSqe, cfgInfo, stm);
     RT_LOG(RT_LOG_INFO, "memcpyAddrInfo=0x%lx , qos=%u", RtPtrToValue(memcpyAddrInfo), sdmaSqe.qos);
 
-    error = dev->Driver_()->MemCopySync(memcpyAddrInfo, cpySize, &sdmaSqe, cpySize, RT_MEMCPY_HOST_TO_DEVICE);
+    error = dev->Driver_()->MemCopySync(davidMemcpyAddrInfo, cpySize, &sdmaSqe, cpySize, RT_MEMCPY_HOST_TO_DEVICE);
     ERROR_RETURN(error, "Failed to memory copy info, device_id=%u, size=%u, retCode=%#x.",
         dev->Id_(), cpySize, static_cast<uint32_t>(error));
     error = CheckTaskCanSend(stm);

@@ -14,10 +14,12 @@
 #include "base.hpp"
 #include "stream.hpp"
 #include "starsv2_base.hpp"
+#include <memory>
 namespace cce {
 namespace runtime {
-    rtError_t MemcpyAsyncPtrForDavid(rtDavidMemcpyAddrInfo * const memcpyAddrInfo, const uint64_t count, Stream *stm,
-        const rtTaskCfgInfo_t * const cfgInfo = nullptr);
+    rtError_t MemcpyAsyncPtr(void *memcpyAddrInfo, const uint64_t count, Stream *stm,
+        const rtTaskCfgInfo_t *cfgInfo, const std::shared_ptr<void> &guardMem = nullptr,
+        const bool isMemcpyDesc = false);
     rtError_t Memcpy2DAsync(void * const dst, const uint64_t dstPitch, const void * const src, const uint64_t srcPitch,
         const uint64_t width, const uint64_t height, const rtMemcpyKind_t kind, uint64_t * const realSize,
         Stream * const stm, const uint64_t fixedSize);
