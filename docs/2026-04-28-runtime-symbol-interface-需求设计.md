@@ -845,6 +845,46 @@ flowchart TD
 4. **构建 SymbolEntry**：包含 binHandle、hostVar、offset、size、flags
 5. **插入符号表**：以 hostVar 为 Key 存入 `symbolMap_`
 
+**实现注意事项**：
+
+当前 `Program::SymbolOffset` 实现存在限制：
+
+| 问题 | 说明 |
+|-----|------|
+| **只支持 kernel 函数** | `ElfProgram::SymbolOffset` 只查找 `kernels_` 数组（kernel 函数符号） |
+| **变量符号未解析** | 需要扩展 ELF 符号表解析，支持从 `.symtab` 查找变量符号（`STT_OBJECT` 类型） |
+
+**改进方案**：
+
+需要扩展 `Program` 类以支持变量符号解析：
+
+```cpp
+// 需要新增的变量符号解析逻辑（伪代码）
+// 从 ELF .symtab section 查找变量符号
+rtError_t ParseVariableSymbols(void *binary, ElfData *elfData) {
+    // 1. 找到 .symtab 和 .strtab section
+    // 2. 遍历符号表，筛选 STT_OBJECT 类型符号
+    // 3. 提取符号名称、偏移量(st_value)、大小(st_size)
+    // 4. 存入 variableSymbols_ 数组
+}
+
+// 修改 SymbolOffset 实现以支持变量符号
+uint32_t ElfProgram::SymbolOffset(const void *symbol, uint32_t &length) {
+    // 先查找 kernel 函数（现有逻辑）
+    for (auto &kernel : kernels_) { ... }
+    
+    // 再查找变量符号（新增逻辑）
+    const char *varName = (const char *)symbol;
+    for (auto &var : variableSymbols_) {
+        if (strcmp(var.name, varName) == 0) {
+            length = var.size;
+            return var.offset;
+        }
+    }
+    return UINT32_MAX;
+}
+```
+
 **涉及文件修改**：
 
 | 文件 | 修改内容 |
