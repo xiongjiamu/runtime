@@ -473,6 +473,7 @@ int32_t ProfAclMgr::ProfAclInit(const std::string &profResultPath)
     // Check path is valid
     if (!Utils::IsDirAccessible(path)) {
         MSPROF_LOGE("Dir is not accessible: %s", Utils::BaseName(path).c_str());
+        char errBuf[MAX_ERR_STRING_LEN + 1] = {0};
         int32_t errorNo = OsalGetErrorCode();
         std::string reason = "The operation access on directory " + path +
             " is abnormal. [Error " + std::to_string(errorNo) + "] " +
