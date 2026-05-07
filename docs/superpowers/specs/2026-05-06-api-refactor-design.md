@@ -930,7 +930,356 @@ src/runtime/core/src/profiler/
 - 代码总行数减少：~4100-5500 行（减少 37-36%）
 - 装饰器类数量减少：39 → 13（减少 67%）
 
-### 3.5 性能保持策略（优化版）
+### 3.5 调用流程图（补充）
+
+#### 原方案调用流程图（三层装饰器）
+
+```mermaid
+graph TD
+    A[用户代码<br/>rtMalloc] --> B[Api::Instance]
+    B --> C[Runtime::Api_]
+    C --> D[apiError_<br/>ApiErrorDecorator]
+    D --> E{性能采集<br/>开启?}
+    E -->|开启| F[impl_<br/>ApiProfileDecorator]
+    E -->|关闭| G[impl_<br/>ApiImpl]
+    F --> H[impl_<br/>ApiImpl]
+    G --> H
+    H --> I[真实实现<br/>InternalDevMalloc]
+    
+    style A fill:#e1f5ff
+    style D fill:#ffe1e1
+    style F fill:#e1ffe1
+    style G fill:#e1ffe1
+    style H fill:#fff4e1
+    style I fill:#f0f0f0
+    
+    注释1: 三层装饰器链<br/>错误装饰 → 性能装饰 → 实现
+    注释2: 性能采集开启时需切换装饰器链<br/>apiError_->SetImpl(ApiProfileDecorator)
+```
+
+**原方案调用路径**：
+```
+用户代码 → Api::Instance() → Runtime::Api_() 
+→ apiError_ (错误装饰器) → impl_ (性能装饰器或直接到实现)
+→ ApiImpl → 真实实现
+```
+
+**装饰器切换时机**：
+- `RuntimeApiProfilerStart()`：切换装饰器链（apiError_->SetImpl(ApiProfileDecorator))
+- `RuntimeApiProfilerStop()`：恢复装饰器链（apiError_->SetImpl(ApiImpl))
+
+#### 优化方案调用流程图（两层装饰器）
+
+```mermaid
+graph TD
+    A[用户代码<br/>rtMalloc] --> B[ApiMemory::Instance]
+    B --> C[Runtime::ApiMemory_]
+    C --> D[apiMem_<br/>ApiErrorDecoratorMemory]
+    D --> E[impl_<br/>ApiImplMemory]
+    E --> F{性能采集<br/>开关判断}
+    F -->|开启| G[CallApiBegin]
+    F -->|关闭| H[跳过性能采集]
+    G --> I[InternalDevMalloc]
+    H --> I
+    I --> J{性能采集<br/>开关判断}
+    J -->|开启| K[CallApiEnd]
+    J -->|关闭| L[跳过性能采集]
+    K --> M[返回结果]
+    L --> M
+    
+    style A fill:#e1f5ff
+    style D fill:#ffe1e1
+    style E fill:#fff4e1
+    style I fill:#f0f0f0
+    
+    注释1: 两层装饰器链<br/>错误装饰 → 实现（内部集成性能采集）
+    注释2: 性能采集通过开关判断<br/>无需装饰器切换
+```
+
+**优化方案调用路径**：
+```
+用户代码 → ApiMemory::Instance() → Runtime::ApiMemory_()
+→ apiMem_ (错误装饰器) → impl_ (ApiImplMemory)
+→ 开关判断 → CallApiBegin (可选) → 真实实现 → CallApiEnd (可选) → 返回
+```
+
+**性能采集开启/关闭**：
+- `RuntimeApiProfilerStart()`：仅设置开关（profiler_->SetApiProfEnable(true))
+- `RuntimeApiProfilerStop()`：仅关闭开关（profiler_->SetApiProfEnable(false))
+
+#### 调用流程对比图
+
+```mermaid
+graph LR
+    subgraph 原方案_三层装饰器
+        A1[用户代码] --> B1[Api::Instance]
+        B1 --> C1[错误装饰器]
+        C1 --> D1{性能装饰器}
+        D1 --> E1[ApiImpl]
+        E1 --> F1[真实实现]
+    end
+    
+    subgraph 优化方案_两层装饰器
+        A2[用户代码] --> B2[ApiMemory::Instance]
+        B2 --> C2[错误装饰器]
+        C2 --> D2[ApiImpl]
+        D2 --> E2{开关判断}
+        E2 -->|开启| F2[性能采集]
+        E2 -->|关闭| G2[跳过]
+        F2 --> H2[真实实现]
+        G2 --> H2
+    end
+    
+    style A1 fill:#e1f5ff
+    style A2 fill:#e1f5ff
+    style C1 fill:#ffe1e1
+    style C2 fill:#ffe1e1
+    style D1 fill:#e1ffe1
+    style D2 fill:#fff4e1
+    style E1 fill:#fff4e1
+    style F1 fill:#f0f0f0
+    style H2 fill:#f0f0f0
+```
+
+#### 性能采集开启时调用流程对比
+
+```mermaid
+graph TD
+    subgraph 原方案_性能采集开启
+        A1[DevMalloc调用] --> B1[错误装饰器<br/>前置检查]
+        B1 --> C1[性能装饰器<br/>CallApiBegin]
+        C1 --> D1[ApiImpl<br/>真实实现]
+        D1 --> E1[性能装饰器<br/>CallApiEnd]
+        E1 --> F1[错误装饰器<br/>后置处理]
+        F1 --> G1[返回结果]
+    end
+    
+    subgraph 优化方案_性能采集开启
+        A2[DevMalloc调用] --> B2[错误装饰器<br/>前置检查]
+        B2 --> C2[ApiImpl<br/>开关判断]
+        C2 --> D2[CallApiBegin]
+        D2 --> E2[真实实现]
+        E2 --> F2[CallApiEnd]
+        F2 --> G2[错误装饰器<br/>后置处理]
+        G2 --> H2[返回结果]
+    end
+    
+    style A1 fill:#e1f5ff
+    style A2 fill:#e1f5ff
+    style B1 fill:#ffe1e1
+    style B2 fill:#ffe1e1
+    style C1 fill:#e1ffe1
+    style C2 fill:#fff4e1
+    style D1 fill:#fff4e1
+    style D2 fill:#fff4e1
+    style E1 fill:#e1ffe1
+    style E2 fill:#fff4e1
+    style F1 fill:#ffe1e1
+    style F2 fill:#fff4e1
+    style G1 fill:#f0f0f0
+    style G2 fill:#f0f0f0
+    
+    T1[时间开销<br/>约15-25ns] -.-> G1
+    T2[时间开销<br/>约15-25ns] -.-> H2
+```
+
+#### 性能采集关闭时调用流程对比
+
+```mermaid
+graph TD
+    subgraph 原方案_性能采集关闭
+        A1[DevMalloc调用] --> B1[错误装饰器<br/>前置检查]
+        B1 --> C1[性能装饰器<br/>空调用<br/>开销~5-10ns]
+        C1 --> D1[ApiImpl<br/>真实实现]
+        D1 --> E1[性能装饰器<br/>空调用<br/>开销~5-10ns]
+        E1 --> F1[错误装饰器<br/>后置处理]
+        F1 --> G1[返回结果]
+    end
+    
+    subgraph 优化方案_性能采集关闭
+        A2[DevMalloc调用] --> B2[错误装饰器<br/>前置检查]
+        B2 --> C2[ApiImpl<br/>开关判断<br/>开销~1-2ns]
+        C2 --> D2[真实实现]
+        D2 --> E2[开关判断<br/>开销~1-2ns]
+        E2 --> F2[错误装饰器<br/>后置处理]
+        F2 --> G2[返回结果]
+    end
+    
+    style A1 fill:#e1f5ff
+    style A2 fill:#e1f5ff
+    style B1 fill:#ffe1e1
+    style B2 fill:#ffe1e1
+    style C1 fill:#e1ffe1
+    style C2 fill:#fff4e1
+    style D1 fill:#fff4e1
+    style D2 fill:#fff4e1
+    style E1 fill:#e1ffe1
+    style E2 fill:#fff4e1
+    style F1 fill:#ffe1e1
+    style F2 fill:#ffe1e1
+    style G1 fill:#f0f0f0
+    style G2 fill:#f0f0f0
+    
+    T1[时间开销<br/>约15-20ns<br/>性能装饰器开销~5-10ns] -.-> G1
+    T2[时间开销<br/>约15-17ns<br/>开关判断开销~1-2ns] -.-> G2
+    
+    注释: 优化方案性能采集关闭时<br/>开销降低80-90%
+```
+
+#### Runtime 初始化流程图（优化版）
+
+```mermaid
+graph TD
+    A[Runtime::Init] --> B[创建真实实现<br/>apiImplMem_ = new ApiImplMemory]
+    B --> C[创建错误装饰器<br/>apiErrorMem_ = new ApiErrorDecoratorMemory<br/>apiImplMem_]
+    C --> D[设置对外接口<br/>apiMem_ = apiErrorMem_]
+    D --> E{继续创建<br/>其他子类}
+    E -->|是| F[创建 ApiImplStream<br/>ApiImplKernel<br/>...]
+    F --> G[创建错误装饰器<br/>apiErrorStream_<br/>apiErrorKernel_<br/>...]
+    G --> H[设置对外接口<br/>apiStream_<br/>apiKernel_<br/>...]
+    H --> E
+    E -->|否| I[初始化 Profiler<br/>profiler_ = new Profiler]
+    I --> J[完成]
+    
+    style A fill:#e1f5ff
+    style B fill:#fff4e1
+    style C fill:#ffe1e1
+    style D fill:#e1ffe1
+    style I fill:#f0f0f0
+    style J fill:#e1f5ff
+    
+    注释1: 共创建13个子类实现<br/>+ 13个错误装饰器
+    注释2: 不创建性能装饰器<br/>性能采集在ApiImpl内部
+```
+
+#### Api::Instance() vs ApiMemory::Instance() 对比
+
+```mermaid
+graph TD
+    subgraph 原方案_Api::Instance
+        A1[Api::Instance] --> B1[Runtime::Instance<br/>获取Runtime单例]
+        B1 --> C1[Runtime::Api_]
+        C1 --> D1[返回 api_<br/>ApiErrorDecorator]
+        D1 --> E1[用户调用方法<br/>api_->DevMalloc]
+        E1 --> F1[错误装饰器转发<br/>impl_->DevMalloc]
+        F1 --> G1[性能装饰器转发<br/>impl_->DevMalloc]
+        G1 --> H1[ApiImpl执行<br/>真实实现]
+    end
+    
+    subgraph 优化方案_ApiMemory::Instance
+        A2[ApiMemory::Instance] --> B2[Runtime::Instance<br/>获取Runtime单例]
+        B2 --> C2[Runtime::ApiMemory_]
+        C2 --> D2[返回 apiMem_<br/>ApiErrorDecoratorMemory]
+        D2 --> E2[用户调用方法<br/>apiMem_->DevMalloc]
+        E2 --> F2[错误装饰器转发<br/>impl_->DevMalloc]
+        F2 --> G2[ApiImplMemory执行<br/>开关判断 + 真实实现]
+    end
+    
+    style A1 fill:#e1f5ff
+    style A2 fill:#e1f5ff
+    style B1 fill:#fff4e1
+    style B2 fill:#fff4e1
+    style D1 fill:#ffe1e1
+    style D2 fill:#ffe1e1
+    style F1 fill:#ffe1e1
+    style F2 fill:#ffe1e1
+    style G1 fill:#e1ffe1
+    style G2 fill:#fff4e1
+    style H1 fill:#f0f0f0
+    style G2 fill:#fff4e1
+    
+    L1[调用层数<br/>单例 + 3层装饰器] -.-> H1
+    L2[调用层数<br/>单例 + 1层装饰器] -.-> G2
+    
+    注释: 优化方案调用层数更少<br/>性能开销降低
+```
+
+#### 装饰器切换机制对比图
+
+```mermaid
+graph TD
+    subgraph 原方案_装饰器切换
+        A1[RuntimeApiProfilerStart] --> B1[获取性能装饰器<br/>profileMem = profiler_->GetProfileDecoratorMemory]
+        B1 --> C1[切换13个子类装饰器链<br/>apiErrorMem_->SetImpl profileMem]
+        C1 --> D1[切换其他12个子类<br/>apiErrorStream_->SetImpl<br/>apiErrorKernel_->SetImpl<br/>...]
+        D1 --> E1[设置性能采集标志<br/>profiler_->SetApiProfEnable true]
+        
+        A1_stop[RuntimeApiProfilerStop] --> B1_stop[恢复13个子类装饰器链<br/>apiErrorMem_->SetImpl apiImplMem_]
+        B1_stop --> C1_stop[恢复其他12个子类<br/>apiErrorStream_->SetImpl<br/>apiErrorKernel_->SetImpl<br/>...]
+        C1_stop --> D1_stop[关闭性能采集标志<br/>profiler_->SetApiProfEnable false]
+    end
+    
+    subgraph 优化方案_开关控制
+        A2[RuntimeApiProfilerStart] --> B2[仅设置性能采集开关<br/>profiler_->SetApiProfEnable true]
+        B2 --> C2[无需切换装饰器<br/>直接返回]
+        
+        A2_stop[RuntimeApiProfilerStop] --> B2_stop[仅关闭性能采集开关<br/>profiler_->SetApiProfEnable false]
+        B2_stop --> C2_stop[无需恢复装饰器<br/>直接返回]
+    end
+    
+    style A1 fill:#e1f5ff
+    style A2 fill:#e1f5ff
+    style C1 fill:#ffe1e1
+    style D1 fill:#ffe1e1
+    style B2 fill:#e1ffe1
+    style B2_stop fill:#e1ffe1
+    style A1_stop fill:#e1f5ff
+    style A2_stop fill:#e1f5ff
+    
+    T1[复杂度<br/>需切换13个装饰器链<br/>代码量大] -.-> D1
+    T2[复杂度<br/>仅设置1个开关<br/>代码量小] -.-> C2
+    
+    注释: 优化方案装饰器切换<br/>复杂度大幅降低
+```
+
+#### 完整调用链路图（优化方案示例）
+
+```mermaid
+sequenceDiagram
+    participant User as 用户代码
+    participant ApiMemory as ApiMemory::Instance
+    participant Runtime as Runtime::ApiMemory_
+    participant ErrorDec as ApiErrorDecoratorMemory
+    participant Impl as ApiImplMemory
+    participant Profiler as Profiler开关
+    participant Internal as InternalDevMalloc
+    
+    User->>ApiMemory: rtMalloc(ptr, size, type)
+    ApiMemory->>Runtime: Instance()
+    Runtime-->>ApiMemory: 返回 apiMem_
+    ApiMemory-->>User: apiMem_ (错误装饰器)
+    
+    User->>ErrorDec: DevMalloc(ptr, size, type)
+    Note over ErrorDec: 前置错误检查<br/>if (ptr == nullptr) return error
+    ErrorDec->>Impl: impl_->DevMalloc(ptr, size, type)
+    
+    Impl->>Profiler: GetApiProfEnable()
+    Profiler-->>Impl: 返回开关状态
+    
+    alt 性能采集开启
+        Impl->>Profiler: CallApiBegin(RT_PROF_API_DEV_MALLOC)
+        Note over Profiler: 记录开始时间戳
+    else 性能采集关闭
+        Note over Impl: 跳过性能采集<br/>开销~1-2ns
+    end
+    
+    Impl->>Internal: InternalDevMalloc(ptr, size, type)
+    Note over Internal: 真实内存分配逻辑<br/>~100-1000ns
+    Internal-->>Impl: 返回结果
+    
+    alt 性能采集开启
+        Impl->>Profiler: CallApiEnd(retCode)
+        Note over Profiler: 记录结束时间戳
+    else 性能采集关闭
+        Note over Impl: 跳过性能采集
+    end
+    
+    Impl-->>ErrorDec: 返回结果
+    Note over ErrorDec: 后置错误处理<br/>if (ret != SUCCESS) log error
+    ErrorDec-->>User: 返回最终结果
+```
+
+### 3.6 性能保持策略（优化版）
 
 #### 虚函数调用开销分析（优化后）
 
