@@ -371,6 +371,7 @@ struct rtElfData {
     std::map<std::string, std::pair<uint64_t, uint64_t>> globalSymbolMap; // name -> (st_value, st_size)
 };
 
+void InitRtElfData(rtElfData * const elfData);
 RtKernel *ProcessObject(char_t * const objBuf, rtElfData * const elfData);
 RtKernel *GetKernels(rtElfData * const elfData);
 uint64_t ByteGetLittleEndian(const uint8_t field[], const int32_t size);

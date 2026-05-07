@@ -7887,9 +7887,9 @@ TEST_F(UTEST_ACL_Runtime, aclrtBinaryGetGlobal_global_symbol_not_found)
     void *dptr = nullptr;
     size_t size = 0;
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtBinaryGetGlobal(_, _, _, _))
-        .WillOnce(Return(ACL_ERROR_RT_GLOBAL_SYMBOL_NOT_FOUND));
+        .WillOnce(Return(ACL_ERROR_RT_SYMBOL_NOT_FOUND));
     aclError ret = aclrtBinaryGetGlobal(binHandle, name, &dptr, &size);
-    EXPECT_EQ(ret, ACL_ERROR_RT_GLOBAL_SYMBOL_NOT_FOUND);
+    EXPECT_EQ(ret, ACL_ERROR_RT_SYMBOL_NOT_FOUND);
 }
 
 TEST_F(UTEST_ACL_Runtime, aclrtBinaryGetGlobal_rt_error)

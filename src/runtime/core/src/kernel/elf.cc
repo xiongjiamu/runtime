@@ -1399,6 +1399,26 @@ static void ProcessSymbolTableGetOffset(rtElfData *elfData, uint32_t* offset)
     return;
 }
 
+void InitRtElfData(rtElfData * const elfData)
+{
+    if (elfData == nullptr) {
+        return;
+    }
+    elfData->obj_ptr = nullptr;
+    elfData->obj_ptr_origin = nullptr;
+    elfData->obj_size = 0ULL;
+    elfData->section_headers = nullptr;
+    elfData->text_offset = 0ULL;
+    elfData->text_size = 0ULL;
+    elfData->kernel_num = 0U;
+    elfData->func_num = 0U;
+    elfData->so_name = nullptr;
+    elfData->stackSize = 0ULL;
+    elfData->dataFlag = false;
+    elfData->ascendMetaFlag = 0U;
+    elfData->globalSymbolMap.clear();
+}
+
 RtKernel *ProcessObject(char_t * const objBuf, rtElfData * const elfData)
 {
     if (objBuf == nullptr) {
@@ -1430,7 +1450,7 @@ int32_t GetEhSizeOffset(void * const elfData, const uint32_t elfLen, uint32_t* o
         RT_LOG(RT_LOG_ERROR, "new elfDataF failed.");
         return ELF_FAIL;
     }
-    (void)memset_s(elfDataF, sizeof(rtElfData), 0, sizeof(rtElfData));
+    InitRtElfData(elfDataF);
 
     elfDataF->obj_ptr = static_cast<char_t *>(elfData);
     elfDataF->obj_ptr_origin = static_cast<char_t *>(elfData);
