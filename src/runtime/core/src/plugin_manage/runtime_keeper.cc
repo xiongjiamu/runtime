@@ -223,6 +223,34 @@ static void DestroyRuntimeImpl(Runtime *rt, void *soHandle)
 
 #ifndef CFG_DEV_PLATFORM_PC
 ErrorManager& RuntimeKeeper::errManager_ = ErrorManager::GetInstance();
+
+static void RegisterDrvErrMsgHandleLocked()
+{
+    if (&drv_log_report_err_msg_handle_register == nullptr) {
+        RT_LOG(
+            RT_LOG_ERROR, "DrvRegister: drv_log_report_err_msg_handle_register is not provided by driver, "
+                          "skip register err msg handle.");
+        return;
+    }
+    struct err_msg_report_handle handle = {
+        RegisterFormatErrorMessageForC, ReportPredefinedErrMsgForC, ReportInnerErrMsgForC, 0};
+    const int32_t ret = drv_log_report_err_msg_handle_register(&handle, sizeof(handle));
+    if (ret != 0) {
+        RT_LOG(
+            RT_LOG_ERROR,
+            "DrvRegister: register err msg handle to driver failed, "
+            "ret=%d, handle=%p, size=%zu",
+            ret, &handle, sizeof(handle));
+        return;
+    }
+}
+
+static void UnregisterDrvErrMsgHandle()
+{
+    if (&drv_log_report_err_msg_handle_unregister != nullptr) {
+        (void)drv_log_report_err_msg_handle_unregister();
+    }
+}
 #endif
 
 RuntimeKeeper::RuntimeKeeper() : NoCopy(), runtime_(nullptr)
@@ -232,9 +260,9 @@ RuntimeKeeper::RuntimeKeeper() : NoCopy(), runtime_(nullptr)
     RT_LOG(RT_LOG_INFO, "start: %p", &g_unusedThreadEnv);
 #endif
     (void)GlobalStateManager::GetInstance();
-    (void)ErrorcodeManage::Instance();
 #ifndef CFG_DEV_PLATFORM_PC
     (void)ErrorManager::GetInstance();
+    (void)RegisterDrvErrMsgHandleLocked();
 #endif
     (void)ProfCtrlCallbackManager::Instance();
     (void)TaskFailCallBackManager::Instance();
@@ -247,6 +275,9 @@ RuntimeKeeper::~RuntimeKeeper()
 {
     g_isRuntimeKeeperExiting = true;
     try {
+#ifndef CFG_DEV_PLATFORM_PC
+        (void)UnregisterDrvErrMsgHandle();
+#endif
         DestroyPoolRegistryImpl(soHandle_);
         DestroyRuntimeImpl(runtime_, soHandle_);
     } catch (...) {}
