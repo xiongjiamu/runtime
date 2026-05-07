@@ -62,6 +62,7 @@
 #include "raw_device.hpp"
 #include "cmo_task.h"
 #include "aicpu_c.hpp"
+#include "maintenance_task.h"
 
 namespace cce {
 namespace runtime {

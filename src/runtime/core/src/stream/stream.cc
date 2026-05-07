@@ -47,6 +47,7 @@
 #include "ctrl_sq.hpp"
 #include <cstring>
 #include "utils.h"
+#include "kernel_fusion_task.h"
 
 namespace cce {
 namespace runtime {

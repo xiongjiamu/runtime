@@ -46,5 +46,23 @@ void ConstructDavidSqeForStarsCommonTask(TaskInfo * const taskInfo, rtDavidSqe_t
         stm->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn);
 }
 #endif
+
+
+rtError_t WriteValuePtrTaskInit(TaskInfo *taskInfo, const void * const pointedAddr,
+    TaskWrCqeFlag cqeFlag)
+{
+    TaskCommonInfoInit(taskInfo);
+    taskInfo->typeName = const_cast<char_t*>("WriteValuePtrTask");
+    taskInfo->type = TS_TASK_TYPE_WRITE_VALUE;
+
+    WriteValueTaskInfo *writeValTsk = &taskInfo->u.writeValTask;
+    writeValTsk->sqeAddr = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(pointedAddr));
+    writeValTsk->cqeFlag = cqeFlag;
+    writeValTsk->ptrFlag = 1U;
+
+    return RT_ERROR_NONE;
+}
+
+
 }  // namespace runtime
 }  // namespace cce
