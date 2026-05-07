@@ -590,6 +590,8 @@ static void ElfParseParamInfo(const uint8_t *buf, ElfKernelInfo *tlvInfo)
     } else {
         tlvInfo->paramInfoCache.push_back(info);
     }
+    RT_LOG(RT_LOG_INFO, "Parse param info: ordinal=%u, offset=%u, size=%u, align=%u, paramType=%u, spaceIndex=%u.",
+           ordinal, info.offset, info.size, info.align, info.paramType, info.spaceIndex);
 }
 
 static rtError_t ElfParseTlvInfo(uint16_t tlvType, const uint8_t *buf, ElfKernelInfo *tlvInfo)
