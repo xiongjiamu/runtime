@@ -838,6 +838,7 @@ TEST_F(UtestErrorManager, InternalModeTest05) {
   EXPECT_EQ(warnig_str.find("thread_2"), std::string::npos);
   EXPECT_EQ(instance.error_message_process_.size(), 0);
   EXPECT_EQ(instance.warning_messages_process_.size(), 0);
+
 }
 
 TEST_F(UtestErrorManager, IsUserDefinedErrorCode_Failed_invalid_error_code) {
