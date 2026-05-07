@@ -447,7 +447,7 @@ public:
         return paramTotalSize_;
     }
 
-rtError_t GetParamInfo(uint32_t paramIndex, uint32_t *paramOffset, uint32_t *paramSize) const
+    rtError_t GetParamInfo(uint32_t paramIndex, uint32_t *paramOffset, uint32_t *paramSize) const
     {
         if (!hasParamInfo_ || (paramInfos_ == nullptr) || (paramIndex >= paramCount_)) {
             return RT_ERROR_INVALID_VALUE;
@@ -459,16 +459,6 @@ rtError_t GetParamInfo(uint32_t paramIndex, uint32_t *paramOffset, uint32_t *par
             *paramSize = paramInfos_[paramIndex].size;
         }
         return RT_ERROR_NONE;
-    }
-
-    void SetParamTotalSize(uint64_t size)
-    {
-        paramTotalSize_ = size;
-    }
-
-    uint64_t GetParamTotalSize() const
-    {
-        return paramTotalSize_;
     }
 
     rtError_t CopyParamsToBuffer(void **argsArray, void *dest) const

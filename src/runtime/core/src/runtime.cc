@@ -1564,56 +1564,11 @@ rtError_t Runtime::RegisterKernelByStubFunc(ElfProgram *elfProg, const void *stu
 rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const char_t *stubName,
                                   const void * const kernelInfoExt, const uint32_t funcMode)
 {
-Kernel * kernelObj = kernelTable_.Lookup(stubFunc);
+    Kernel * kernelObj = kernelTable_.Lookup(stubFunc);
     if (kernelObj != nullptr) {
         PutProgram(kernelObj->Program_());
         RT_LOG(RT_LOG_WARNING, "kernel is registerd, stubFunc=%p, stubName=%s, kernelInfoExt=%s.",
             stubFunc, stubName, kernelInfoExt);
-    }
-
-    rtKernelContent info1 = {0, 0, false, 0};
-    rtKernelContent info2 = {0, 0, false, 0};
-    prog->KernelContent(kernelInfoExt, &info1);
-    uint8_t mixType = static_cast<uint8_t>(NO_MIX);
-    const uint32_t funcModeInner = (funcMode & 0xFFFFU);
-
-    if (IS_SUPPORT_CHIP_FEATURE(GetChipType(), RtOptionalFeatureType::RT_FEATURE_KERNEL_NO_MIX_DOT_REGISTER)) {
-        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, info1.offset == UINT32_MAX, RT_ERROR_KERNEL_OFFSET,
-            "Kernel register failed, kernel offset1=%u, valid range is [0,%u).", info1.offset, UINT32_MAX);
-    } else {
-        uint32_t kernelType = ((funcMode & 0xF0000U) >> 16U);
-        if (kernelType == static_cast<uint32_t>(MIX_AIC_AIV_MAIN_AIC)) {
-            kernelType = static_cast<uint32_t>(NO_MIX);
-        }
-        if (kernelType != 0U) {
-            const rtError_t ret = GetOffsetByCustomKernelType(prog, kernelType, kernelInfoExt, &info1, &info2);
-            if (ret != RT_ERROR_NONE) {
-                return ret;
-            }
-            mixType = static_cast<uint8_t>(kernelType);
-        } else if (info1.offset == UINT32_MAX) {
-            const rtError_t error = JudgeOffsetByMixType(prog, kernelInfoExt, mixType, &info1, &info2);
-            COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, error != RT_ERROR_NONE, RT_ERROR_KERNEL_OFFSET,
-                "Kernel register failed, kernel offset1=%u, valid range is [0,%u).", info1.offset, UINT32_MAX);
-        } else {
-            // do nothing
-        }
-
-        if ((mixType == static_cast<uint8_t>(MIX_AIC)) || (mixType == static_cast<uint8_t>(MIX_AIV))) {
-            ElfProgram * const elfProg = dynamic_cast<ElfProgram *>(prog);
-            const bool isDegenerateFlag = elfProg->GetDegenerateFlag();
-            if (isDegenerateFlag) {
-                RT_LOG(RT_LOG_DEBUG, "The current mixType is %d, degenerate to NO_MIX", mixType);
-                mixType = static_cast<uint8_t>(NO_MIX);
-            }
-        }
-    }
-
-    /* kernelTable_ will maintain kernel and the function PutProgram() will release memory. */
-    Kernel *kernelPtr = new (std::nothrow) Kernel(stubFunc, stubName, RtPtrToPtr<const char_t *>(kernelInfoExt),
-        prog, info1.offset, info2.offset, mixType);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, kernelPtr == nullptr, RT_ERROR_KERNEL_NEW,
-        "Kernel register failed, new Kernel failed.");
         return RT_ERROR_KERNEL_DUPLICATE;
     }
 
