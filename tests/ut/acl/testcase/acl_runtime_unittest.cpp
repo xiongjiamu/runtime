@@ -1687,15 +1687,25 @@ TEST_F(UTEST_ACL_Runtime, memory_memcpyAsync)
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
 }
 
-// 测试 aclrtMemsetD32
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_nullptr)
-{
+// 辅助 stub 函数，用于 mock rtsPointerGetAttributes
+static rtError_t rtsPointerGetAttributesToHost(const void *ptr, rtPtrAttributes_t *attributes) {
+    (void)ptr;
+    attributes->location.type = RT_MEMORY_LOC_HOST;  // 0
+    return RT_ERROR_NONE;
+}
+static rtError_t rtsPointerGetAttributesToDevice(const void *ptr, rtPtrAttributes_t *attributes) {
+    (void)ptr;
+    attributes->location.type = RT_MEMORY_LOC_DEVICE; // 1
+    return RT_ERROR_NONE;
+}
+
+// ==================== 同步接口测试 ====================
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_nullptr) {
     aclError ret = aclrtMemsetD32(nullptr, 16, 0xDEADBEEF, 4);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_zero_N)
-{
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_zero_N) {
     void *ptr = nullptr;
     size_t N = 0;
     size_t memSize = 16;
@@ -1703,70 +1713,64 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_zero_N)
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_insufficient_memSize)
-{
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_insufficient_memSize) {
     void *ptr = nullptr;
     size_t N = 4;
-    size_t memSize = N * sizeof(uint32_t) - 1;  // 少一个字节
-    
+    size_t memSize = N * sizeof(uint32_t) - 1;
     aclrtMallocHost(&ptr, memSize);
     ASSERT_NE(ptr, nullptr);
-    
     aclError ret = aclrtMemsetD32(ptr, memSize, 0xDEADBEEF, N);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
-    
     aclrtFreeHost(ptr);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_success)
-{
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_success) {
     void *ptr = nullptr;
     size_t N = 4;
     size_t memSize = N * sizeof(uint32_t);
-    
     aclrtMallocHost(&ptr, memSize);
     ASSERT_NE(ptr, nullptr);
-    
+
+    // Mock: 让内存属性查询返回 Host 类型
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsPointerGetAttributes(_, _))
+        .WillOnce(Invoke(rtsPointerGetAttributesToHost));
+
     aclError ret = aclrtMemsetD32(ptr, memSize, 0xDEADBEEF, N);
     EXPECT_EQ(ret, ACL_SUCCESS);
-    
-    // 验证填充内容
+
     uint32_t *p = static_cast<uint32_t*>(ptr);
     for (size_t i = 0; i < N; ++i) {
         EXPECT_EQ(p[i], 0xDEADBEEF);
     }
-    
     aclrtFreeHost(ptr);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_rt_error)
-{
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_rt_error) {
     void *ptr = nullptr;
     size_t N = 4;
     size_t memSize = N * sizeof(uint32_t);
-    
     aclrtMallocHost(&ptr, memSize);
     ASSERT_NE(ptr, nullptr);
-    
+
+    // 先 mock 内存属性为 Host，再 mock 底层函数返回错误
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsPointerGetAttributes(_, _))
+        .WillOnce(Invoke(rtsPointerGetAttributesToHost));
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemsetD32(_, _, _, _))
         .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
-    
+
     aclError ret = aclrtMemsetD32(ptr, memSize, 0xDEADBEEF, N);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
-    
     aclrtFreeHost(ptr);
 }
 
-// 测试 aclrtMemsetD32Async
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_nullptr)
-{
+// ==================== 异步接口测试 ====================
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_nullptr) {
     aclrtStream stream = (aclrtStream)0x10;
     aclError ret = aclrtMemsetD32Async(nullptr, 16, 0xDEADBEEF, 4, stream);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_zero_N)
-{
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_zero_N) {
     void *ptr = nullptr;
     aclrtStream stream = (aclrtStream)0x10;
     size_t N = 0;
@@ -1775,341 +1779,342 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_zero_N)
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_insufficient_memSize)
-{
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_insufficient_memSize) {
     void *ptr = nullptr;
     size_t N = 4;
     size_t memSize = N * sizeof(uint32_t) - 1;
     aclrtStream stream = (aclrtStream)0x10;
-    
     aclrtMallocHost(&ptr, memSize);
     ASSERT_NE(ptr, nullptr);
-    
     aclError ret = aclrtMemsetD32Async(ptr, memSize, 0xDEADBEEF, N, stream);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
-    
     aclrtFreeHost(ptr);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_success_with_valid_stream)
-{
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_success_with_valid_stream) {
     void *ptr = nullptr;
     size_t N = 4;
     size_t memSize = N * sizeof(uint32_t);
     aclrtStream stream = (aclrtStream)0x10;
-    
     aclrtMallocHost(&ptr, memSize);
     ASSERT_NE(ptr, nullptr);
-    
+
+    // 多次调用 rtsPointerGetAttributes，使用 WillRepeatedly
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsPointerGetAttributes(_, _))
+        .WillRepeatedly(Invoke(rtsPointerGetAttributesToHost));
+
     aclError ret = aclrtMemsetD32Async(ptr, memSize, 0xDEADBEEF, N, stream);
     EXPECT_EQ(ret, ACL_SUCCESS);
-    
-    // 等待异步完成并验证
+
     aclrtSynchronizeStream(stream);
     uint32_t *p = static_cast<uint32_t*>(ptr);
     for (size_t i = 0; i < N; ++i) {
         EXPECT_EQ(p[i], 0xDEADBEEF);
     }
-    
     aclrtFreeHost(ptr);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_success_with_null_stream)
-{
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_success_with_null_stream) {
     void *ptr = nullptr;
     size_t N = 4;
     size_t memSize = N * sizeof(uint32_t);
-    
     aclrtMallocHost(&ptr, memSize);
     ASSERT_NE(ptr, nullptr);
-    
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsPointerGetAttributes(_, _))
+        .WillRepeatedly(Invoke(rtsPointerGetAttributesToHost));
+
     aclError ret = aclrtMemsetD32Async(ptr, memSize, 0xDEADBEEF, N, nullptr);
     EXPECT_EQ(ret, ACL_SUCCESS);
-    
-    // 等待默认流完成并验证
+
     aclrtSynchronizeStream(nullptr);
     uint32_t *p = static_cast<uint32_t*>(ptr);
     for (size_t i = 0; i < N; ++i) {
         EXPECT_EQ(p[i], 0xDEADBEEF);
     }
-    
     aclrtFreeHost(ptr);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_rt_error)
-{
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_rt_error) {
     void *ptr = nullptr;
     size_t N = 4;
     size_t memSize = N * sizeof(uint32_t);
     aclrtStream stream = (aclrtStream)0x10;
-    
     aclrtMallocHost(&ptr, memSize);
     ASSERT_NE(ptr, nullptr);
-    
+
+    // mock 内存属性为 Host
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsPointerGetAttributes(_, _))
+        .WillRepeatedly(Invoke(rtsPointerGetAttributesToHost));
+    // mock 底层异步函数返回错误
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemsetD32Async(_, _, _, _, _))
         .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
-    
+
     aclError ret = aclrtMemsetD32Async(ptr, memSize, 0xDEADBEEF, N, stream);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
-    
     aclrtFreeHost(ptr);
 }
 
-// 大 N 值测试
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_large_N_success)
-{
+// ==================== 大 N 值测试 ====================
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_large_N_success) {
     void *ptr = nullptr;
     size_t N = 1024 * 1024;  // 1M 个元素
     size_t memSize = N * sizeof(uint32_t);
-    
     aclrtMallocHost(&ptr, memSize);
     ASSERT_NE(ptr, nullptr);
-    
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsPointerGetAttributes(_, _))
+        .WillOnce(Invoke(rtsPointerGetAttributesToHost));
+
     aclError ret = aclrtMemsetD32(ptr, memSize, 0xDEADBEEF, N);
     EXPECT_EQ(ret, ACL_SUCCESS);
-    
     aclrtFreeHost(ptr);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_large_N_insufficient_memSize)
-{
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_large_N_insufficient_memSize) {
     void *ptr = nullptr;
-    size_t N = 1024 * 1024;  // 1M 个元素
-    size_t memSize = N * sizeof(uint32_t) - 1;  // 少 1 字节
-    
+    size_t N = 1024 * 1024;
+    size_t memSize = N * sizeof(uint32_t) - 1;
     aclrtMallocHost(&ptr, memSize);
     ASSERT_NE(ptr, nullptr);
-    
     aclError ret = aclrtMemsetD32(ptr, memSize, 0xDEADBEEF, N);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
-    
     aclrtFreeHost(ptr);
 }
 
-// value 边界值测试
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_value_zero_success)
-{
+// ==================== value 边界值测试 ====================
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_value_zero_success) {
     void *ptr = nullptr;
     size_t N = 256;
     size_t memSize = N * sizeof(uint32_t);
-    
     aclrtMallocHost(&ptr, memSize);
     ASSERT_NE(ptr, nullptr);
-    
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsPointerGetAttributes(_, _))
+        .WillOnce(Invoke(rtsPointerGetAttributesToHost));
+
     aclError ret = aclrtMemsetD32(ptr, memSize, 0, N);
     EXPECT_EQ(ret, ACL_SUCCESS);
-    
     uint32_t *p = static_cast<uint32_t*>(ptr);
-    for (size_t i = 0; i < N; ++i) {
-        EXPECT_EQ(p[i], 0);
-    }
-    
+    for (size_t i = 0; i < N; ++i) EXPECT_EQ(p[i], 0);
     aclrtFreeHost(ptr);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_value_UINT32_MAX_success)
-{
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_value_UINT32_MAX_success) {
     void *ptr = nullptr;
     size_t N = 256;
     size_t memSize = N * sizeof(uint32_t);
-    
     aclrtMallocHost(&ptr, memSize);
     ASSERT_NE(ptr, nullptr);
-    
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsPointerGetAttributes(_, _))
+        .WillOnce(Invoke(rtsPointerGetAttributesToHost));
+
     aclError ret = aclrtMemsetD32(ptr, memSize, UINT32_MAX, N);
     EXPECT_EQ(ret, ACL_SUCCESS);
-    
     uint32_t *p = static_cast<uint32_t*>(ptr);
-    for (size_t i = 0; i < N; ++i) {
-        EXPECT_EQ(p[i], UINT32_MAX);
-    }
-    
+    for (size_t i = 0; i < N; ++i) EXPECT_EQ(p[i], UINT32_MAX);
     aclrtFreeHost(ptr);
 }
 
-// 精确大小测试
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_exact_memSize_success)
-{
+// ==================== 精确大小测试 ====================
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_exact_memSize_success) {
     void *ptr = nullptr;
     size_t N = 1024;
-    size_t memSize = N * sizeof(uint32_t);  // 正好相等
-    
+    size_t memSize = N * sizeof(uint32_t);
     aclrtMallocHost(&ptr, memSize);
     ASSERT_NE(ptr, nullptr);
-    
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsPointerGetAttributes(_, _))
+        .WillOnce(Invoke(rtsPointerGetAttributesToHost));
+
     aclError ret = aclrtMemsetD32(ptr, memSize, 0x12345678, N);
     EXPECT_EQ(ret, ACL_SUCCESS);
-    
     aclrtFreeHost(ptr);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_async_exact_memSize_success)
-{
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_async_exact_memSize_success) {
     void *ptr = nullptr;
     aclrtStream stream = (aclrtStream)0x10;
     size_t N = 1024;
     size_t memSize = N * sizeof(uint32_t);
-    
     aclrtMallocHost(&ptr, memSize);
     ASSERT_NE(ptr, nullptr);
-    
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsPointerGetAttributes(_, _))
+        .WillRepeatedly(Invoke(rtsPointerGetAttributesToHost));
+
     aclError ret = aclrtMemsetD32Async(ptr, memSize, 0x12345678, N, stream);
     EXPECT_EQ(ret, ACL_SUCCESS);
-    
     aclrtFreeHost(ptr);
 }
 
-// N = 1 测试
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_N_is_one_success)
-{
+// ==================== N = 1 测试 ====================
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_N_is_one_success) {
     void *ptr = nullptr;
     size_t N = 1;
     size_t memSize = N * sizeof(uint32_t);
-    
     aclrtMallocHost(&ptr, memSize);
     ASSERT_NE(ptr, nullptr);
-    
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsPointerGetAttributes(_, _))
+        .WillOnce(Invoke(rtsPointerGetAttributesToHost));
+
     aclError ret = aclrtMemsetD32(ptr, memSize, 0xDEADBEEF, N);
     EXPECT_EQ(ret, ACL_SUCCESS);
-    
     uint32_t *p = static_cast<uint32_t*>(ptr);
     EXPECT_EQ(p[0], 0xDEADBEEF);
-    
     aclrtFreeHost(ptr);
 }
 
-// 异步大量值测试
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_large_N_null_stream)
-{
+// ==================== 异步大值 + null stream ====================
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_large_N_null_stream) {
     void *ptr = nullptr;
     size_t N = 1024 * 1024;
     size_t memSize = N * sizeof(uint32_t);
-    
     aclrtMallocHost(&ptr, memSize);
     ASSERT_NE(ptr, nullptr);
-    
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsPointerGetAttributes(_, _))
+        .WillRepeatedly(Invoke(rtsPointerGetAttributesToHost));
+
     aclError ret = aclrtMemsetD32Async(ptr, memSize, 0xDEADBEEF, N, nullptr);
     EXPECT_EQ(ret, ACL_SUCCESS);
-    
     aclrtFreeHost(ptr);
 }
 
-// 多种 value 值组合测试
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_various_values)
-{
+// ==================== 多种 value 值组合 ====================
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_various_values) {
     void *ptr = nullptr;
     aclrtStream stream = (aclrtStream)0x10;
     size_t N = 256;
     size_t memSize = N * sizeof(uint32_t);
-    
     aclrtMallocHost(&ptr, memSize);
     ASSERT_NE(ptr, nullptr);
-    
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsPointerGetAttributes(_, _))
+        .WillRepeatedly(Invoke(rtsPointerGetAttributesToHost));
+
     std::vector<uint32_t> testValues = {0, 1, 0xFFFFFFFF, 0x80000000, 0x12345678, 0xDEADBEEF};
     for (auto value : testValues) {
         aclError ret = aclrtMemsetD32Async(ptr, memSize, value, N, stream);
         EXPECT_EQ(ret, ACL_SUCCESS) << "Failed with value: 0x" << std::hex << value;
-        
         aclrtSynchronizeStream(stream);
         uint32_t *p = static_cast<uint32_t*>(ptr);
         for (size_t i = 0; i < N; ++i) {
             EXPECT_EQ(p[i], value) << "Value mismatch at index " << i;
         }
     }
-    
     aclrtFreeHost(ptr);
 }
 
-// 1GB 数据量测试（仅测试参数校验，不实际分配内存）
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_1GB_N_success)
-{
-    void *ptr = nullptr;
-    const size_t N = 268435456;  // 256M 个元素 = 1GB
+// ==================== 1GB 测试（仅参数检查） ====================
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_1GB_N_success) {
+    void *ptr = (void *)0x01;
+    const size_t N = 268435456;
     const size_t memSize = N * sizeof(uint32_t);
-    
-    // 实际分配 1GB 内存可能导致测试环境内存不足，跳过
-    GTEST_SKIP() << "1GB memory allocation skipped in UT environment";
+    aclError ret = aclrtMemsetD32(ptr, memSize, 0xDEADBEEF, N);
+    // 虚拟地址会被 IsAclMemory 拒绝，预期错误
+    EXPECT_TRUE(ret == ACL_ERROR_RT_FEATURE_NOT_SUPPORT || ret == ACL_ERROR_INVALID_PARAM);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_1GB_insufficient_memSize)
-{
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_1GB_insufficient_memSize) {
     void *ptr = nullptr;
-    const size_t N = 268435456;  // 256M 个元素
-    const size_t memSize = N * sizeof(uint32_t) - 1;  // 1GB - 1 字节
-    
-    // 参数校验测试，不需要实际分配内存
+    const size_t N = 268435456;
+    const size_t memSize = N * sizeof(uint32_t) - 1;
     aclError ret = aclrtMemsetD32(ptr, memSize, 0xDEADBEEF, N);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
-// malloc 内存应返回不支持
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_malloc_memory)
-{
+// ==================== malloc 内存应不支持 ====================
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_malloc_memory) {
     size_t N = 1024;
     size_t memSize = N * sizeof(uint32_t);
     void *ptr = malloc(memSize);
     ASSERT_NE(ptr, nullptr);
-    
     aclError ret = aclrtMemsetD32(ptr, memSize, 0xDEADBEEF, N);
     EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    
     free(ptr);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_malloc_memory)
-{
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_malloc_memory) {
     size_t N = 1024;
     size_t memSize = N * sizeof(uint32_t);
     void *ptr = malloc(memSize);
     ASSERT_NE(ptr, nullptr);
-    
     aclrtStream stream = (aclrtStream)0x10;
     aclError ret = aclrtMemsetD32Async(ptr, memSize, 0xDEADBEEF, N, stream);
     EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-    
     free(ptr);
 }
 
-// ACL 分配的内存应成功
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_success_with_aclrtMallocHost_memory)
-{
+// ==================== ACL 分配的内存应成功 ====================
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_success_with_aclrtMallocHost_memory) {
     void *ptr = nullptr;
     size_t N = 1024;
     size_t memSize = N * sizeof(uint32_t);
-    
     aclError allocRet = aclrtMallocHost(&ptr, memSize);
     ASSERT_EQ(allocRet, ACL_SUCCESS);
     ASSERT_NE(ptr, nullptr);
-    
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsPointerGetAttributes(_, _))
+        .WillOnce(Invoke(rtsPointerGetAttributesToHost));
+
     aclError ret = aclrtMemsetD32(ptr, memSize, 0xDEADBEEF, N);
     EXPECT_EQ(ret, ACL_SUCCESS);
-    
-    // 验证填充内容
+
     uint32_t *p = static_cast<uint32_t*>(ptr);
-    for (size_t i = 0; i < N; ++i) {
-        EXPECT_EQ(p[i], 0xDEADBEEF);
-    }
-    
+    for (size_t i = 0; i < N; ++i) EXPECT_EQ(p[i], 0xDEADBEEF);
     aclrtFreeHost(ptr);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_success_with_aclrtMalloc_memory)
-{
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_success_with_aclrtMalloc_memory) {
     void *ptr = nullptr;
     size_t N = 1024;
     size_t memSize = N * sizeof(uint32_t);
-    
     aclError allocRet = aclrtMalloc(&ptr, memSize, ACL_MEM_MALLOC_NORMAL_ONLY);
     if (allocRet != ACL_SUCCESS) {
         GTEST_SKIP() << "Device memory allocation failed, skip test.";
     }
     ASSERT_NE(ptr, nullptr);
-    
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsPointerGetAttributes(_, _))
+        .WillRepeatedly(Invoke(rtsPointerGetAttributesToDevice));
+
     aclrtStream stream = (aclrtStream)0x10;
     aclError ret = aclrtMemsetD32Async(ptr, memSize, 0xDEADBEEF, N, stream);
     EXPECT_EQ(ret, ACL_SUCCESS);
-    
     aclrtFree(ptr);
+}
+
+// ==================== 非 4 字节对齐地址应失败 ====================
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_unaligned_ptr) {
+    void *alignedPtr = nullptr;
+    size_t N = 4;
+    size_t memSize = N * sizeof(uint32_t) + 4;
+    aclrtMallocHost(&alignedPtr, memSize);
+    ASSERT_NE(alignedPtr, nullptr);
+    uint8_t *bytePtr = static_cast<uint8_t*>(alignedPtr);
+    void *unalignedPtr = bytePtr + 2;
+    size_t availableSize = memSize - 2;
+    aclError ret = aclrtMemsetD32(unalignedPtr, availableSize, 0xDEADBEEF, N);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+    aclrtFreeHost(alignedPtr);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_unaligned_ptr) {
+    void *alignedPtr = nullptr;
+    size_t N = 4;
+    size_t memSize = N * sizeof(uint32_t) + 4;
+    aclrtMallocHost(&alignedPtr, memSize);
+    ASSERT_NE(alignedPtr, nullptr);
+    uint8_t *bytePtr = static_cast<uint8_t*>(alignedPtr);
+    void *unalignedPtr = bytePtr + 2;
+    size_t availableSize = memSize - 2;
+    aclrtStream stream = (aclrtStream)0x10;
+    aclError ret = aclrtMemsetD32Async(unalignedPtr, availableSize, 0xDEADBEEF, N, stream);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+    aclrtFreeHost(alignedPtr);
 }
 
 TEST_F(UTEST_ACL_Runtime, memory_memcpyAsyncWithCondition)
