@@ -29,53 +29,83 @@ rtError_t MemsetD32OnHost(void* dst, uint64_t destMax, uint32_t value, uint64_t 
     return RT_ERROR_NONE;
 }
 
-rtError_t MemsetD32OnDevice(void* dst, uint64_t destMax, uint32_t value,
-                            uint64_t count, Stream* stm, bool isAsync) {
-    const uint64_t totalBytes = count * sizeof(uint32_t);
-
-    // 1. 分配临时Host锁页内存
+static rtError_t ProcessSingleBlock(void* dst, uint64_t destMax,
+                                    uint32_t value, uint64_t curCount,
+                                    uint64_t doneBytes,
+                                    Stream* stm, bool isAsync,
+                                    Device* device) {
+    uint64_t curBytes = curCount * sizeof(uint32_t);
+    // 分配临时内存
     void* tempHostBuf = nullptr;
-    Context* curCtx = Runtime::Instance()->CurrentContext();
-    Device* device = curCtx->Device_();
-
-    const rtError_t allocError = device->Driver_()->HostMemAlloc(
-        &tempHostBuf, totalBytes, device->Id_(), 0, 0);
+    rtError_t allocError = device->Driver_()->HostMemAlloc(
+        &tempHostBuf, curBytes, device->Id_(), 0, 0);
     if (allocError != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Failed to allocate temp host memory, size=%" PRIu64 ", error=%#x",
-               totalBytes, allocError);
+        RT_LOG(RT_LOG_ERROR, "Failed to allocate temp host memory for block, size=%" PRIu64 ", error=%#x",
+               curBytes, allocError);
         return allocError;
     }
 
-    std::shared_ptr<void> tempHostBufGuard(tempHostBuf,
-        [device](void* ptr) { device->Driver_()->HostMemFree(ptr); });
-
-    // 2. 在临时Host内存上执行SIMD填充
     uint32_t* tempPtr = static_cast<uint32_t*>(tempHostBuf);
     try {
-        MemsetD32Optimized(tempPtr, value, count);
+        MemsetD32Optimized(tempPtr, value, curCount);     // SIMD 填充
     } catch (...) {
-        RT_LOG(RT_LOG_ERROR, "SIMD memset32 on temp buffer failed, count=%zu", count);
+        RT_LOG(RT_LOG_ERROR, "SIMD memset32 on temp buffer failed, count=%zu", curCount);
+        device->Driver_()->HostMemFree(tempHostBuf);
         return RT_ERROR_OS_HANDLE;
     }
 
-    // 3. 执行拷贝（同步或异步）ApiImpl::MemcpyAsync里面会判断stm是否为空
+    // 拷贝到目标设备,guard 会在异步完成或函数退出时自动释放
     rtError_t copyError = RT_ERROR_NONE;
-    if (isAsync && stm != nullptr) 
-    {
+    if (isAsync && stm != nullptr) {
         uint64_t realSize = 0;
-        copyError = MemcopyAsync(dst, destMax, tempHostBuf, totalBytes,
-                                 RT_MEMCPY_HOST_TO_DEVICE, stm, &realSize,
-                                 tempHostBufGuard);
+        std::shared_ptr<void> tempHostBufGuard(tempHostBuf,
+            [device](void* ptr) { device->Driver_()->HostMemFree(ptr); });
+        copyError = MemcopyAsync(
+            static_cast<char*>(dst) + doneBytes,
+            destMax - doneBytes,
+            tempHostBuf,
+            curBytes,
+            RT_MEMCPY_HOST_TO_DEVICE,
+            stm,
+            &realSize,
+            tempHostBufGuard);
     } else {
-        copyError = device->Driver_()->MemCopySync(dst, destMax, tempHostBuf,
-                                                   totalBytes, RT_MEMCPY_HOST_TO_DEVICE);
+        copyError = device->Driver_()->MemCopySync(
+            static_cast<char*>(dst) + doneBytes,
+            destMax - doneBytes,
+            tempHostBuf,
+            curBytes,
+            RT_MEMCPY_HOST_TO_DEVICE);
+        device->Driver_()->HostMemFree(tempHostBuf);
     }
-
     if (copyError != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Memory copy failed, error=%#x", copyError);
+        RT_LOG(RT_LOG_ERROR, "Memory copy failed for block, error=%#x", copyError);
         return copyError;
     }
+    return RT_ERROR_NONE;
+}
 
+rtError_t MemsetD32OnDevice(void* dst, uint64_t destMax, uint32_t value,
+                            uint64_t count, Stream* stm, bool isAsync) {
+    const uint64_t kBlockBytes = 64 * 1024;                // 64KB
+    const uint64_t kBlockCount = kBlockBytes / sizeof(uint32_t);
+
+    Context* curCtx = Runtime::Instance()->CurrentContext();
+    Device* device = curCtx->Device_();
+
+    uint64_t remainingCount = count;
+    uint64_t doneBytes = 0;
+
+    while (remainingCount > 0) {
+        uint64_t curCount = (remainingCount >= kBlockCount) ? kBlockCount : remainingCount;
+        rtError_t err = ProcessSingleBlock(dst, destMax, value, curCount,
+                                           doneBytes, stm, isAsync, device);
+        if (err != RT_ERROR_NONE) {
+            return err;
+        }
+        remainingCount -= curCount;
+        doneBytes += curCount * sizeof(uint32_t);
+    }
     return RT_ERROR_NONE;
 }
 
