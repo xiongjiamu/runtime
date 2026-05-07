@@ -11,9 +11,11 @@
 set(BASE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 set(RUNTIME_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../..)
 
-#include(${RUNTIME_DIR}/cmake/third_party/eigen.cmake)
+include(${RUNTIME_DIR}/cmake/third_party/eigen.cmake)
 
-add_cann_third_party(eigen)
+include(${RUNTIME_DIR}/cmake/eigen.cmake)
+
+#add_cann_third_party(eigen)
 message("1111111111111111111111111111 SOURCE_DIR: ${SOURCE_DIR}")
 set(proto_src_files
     ${CMAKE_CURRENT_SOURCE_DIR}/proto/dump_data.proto
