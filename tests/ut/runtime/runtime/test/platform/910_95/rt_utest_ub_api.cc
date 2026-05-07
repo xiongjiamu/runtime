@@ -1272,6 +1272,38 @@ TEST_F(ApiTestUb2, ub_direct_wqe_send_test_submit3)
     taskResMang->ResetTaskRes();
 }
 
+TEST_F(ApiTestUb2, ub_direct_wqe_send_test_die_id_invalid)
+{
+    rtError_t error;
+    rtUbWqeInfo_t wqeInfo;
+
+    wqeInfo.wrCqe = 1;
+    wqeInfo.wqeSize = 0;
+    wqeInfo.dieId = 1;
+    wqeInfo.functionId = 1;
+    wqeInfo.jettyId = 10;
+    wqeInfo.wqe = (uint8_t *)malloc(64 * sizeof(uint8_t));
+    wqeInfo.wqePtrLen = 64U;
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(2 * sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
+    stream_->SetSqBaseAddr(newSqAddr);
+    DevProperties props = stream_->Device_()->GetDevProperties();
+    props.ioDieNum = 1U;
+    stream_->Device_()->RefreshDevProperties(props);
+
+    error = rtUbDirectSend(&wqeInfo, streamHandle_);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    props.ioDieNum = 0U;
+    stream_->Device_()->RefreshDevProperties(props);
+    stream_->SetSqBaseAddr(oldSqAddr);
+    free(sqe);
+    free(wqeInfo.wqe);
+    wqeInfo.wqe = nullptr;
+    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream_)->taskResMang_));
+    taskResMang->ResetTaskRes();
+}
+
 TEST_F(ApiTestUb2, ub_doorbell_send_test_normal)
 {
     rtError_t error;
