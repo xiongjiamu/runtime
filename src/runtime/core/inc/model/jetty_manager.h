@@ -1,0 +1,132 @@
+/**
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+#ifndef __CCE_RUNTIME_JETTY_MANAGER_H__
+#define __CCE_RUNTIME_JETTY_MANAGER_H__
+
+#include <map>
+#include <utility>
+#include <mutex>
+#include <memory>
+#include "jetty_pool.h"
+#include "stream_capture_jetty_context.hpp"
+#include "capture_model.hpp"
+
+namespace cce {
+namespace runtime {
+
+class JettyManager {
+public:
+    /**
+     * @brief 获取 JettyManager 单例实例
+     * @return JettyManager& 单例实例引用
+     */
+    static JettyManager& Instance();
+
+    /**
+     * @brief 初始化 JettyManager
+     * @param deviceId 设备 ID
+     * @return rtError_t 错误码
+     */
+    rtError_t Init(uint32_t deviceId);
+
+    /**
+     * @brief 为流预留 Jetty(Capture 阶段使用)
+     * @param type Jetty 类型
+     * @param excludeMdl model
+     * @param jettyInfo 输出参数，返回预留的 Jetty 信息
+     * @return rtError_t 错误码
+     */
+    rtError_t ReserveJetty(JettyType type, const CaptureModel * const excludeMdl, JettyInfo& jettyInfo);
+
+    /**
+     * @brief 绑定 Jetty 到流(Graph Reply 阶段使用)
+     * @param streamId 流 ID
+     * @param excludeMdl model
+     * @param type Jetty 类型
+     * @return rtError_t 错误码
+     */
+    rtError_t BindJettyForStream(int32_t streamId, const CaptureModel * const excludeMdl, JettyType type);
+
+    /**
+     * @brief 解绑 Jetty 从流
+     * @param streamId 流 ID
+     * @param type Jetty 类型
+     * @return rtError_t 错误码
+     */
+    rtError_t UnbindJettyForStream(int32_t streamId, JettyType type, bool& isReleased);
+
+    /**
+     * @brief 释放流的 Jetty
+     * @param streamId 流 ID
+     * @param type Jetty 类型
+     * @return rtError_t 错误码
+     */
+    rtError_t ReleaseJettyForStream(int32_t streamId, JettyType type);
+
+    /**
+     * @brief 获取流的 Jetty 信息
+     * @param streamId 流 ID
+     * @param type Jetty 类型
+     * @param jettyInfo 输出参数，返回 Jetty 信息
+     * @return rtError_t 错误码
+     */
+    rtError_t GetJettyInfoForStream(int32_t streamId, JettyType type, JettyInfo& jettyInfo);
+
+    /**
+     * @brief 释放流的所有 Jetty
+     * @param streamId 流 ID
+     */
+    void ReleaseAllJettysForStream(int32_t streamId);
+
+    /**
+     * @brief 获取或创建流的 Capture Jetty 上下文
+     * @param stream 流
+     * @param type Jetty 类型
+     * @return StreamCaptureJettyContext* 上下文指针
+     */
+    StreamCaptureJettyContext* GetOrCreateCaptureJettyContext(Stream *stream, JettyType type);
+
+    /**
+     * @brief 获取流的 Capture Jetty 上下文(只读，不创建)
+     * @param streamId 流 ID
+     * @param type Jetty 类型
+     * @return StreamCaptureJettyContext* 上下文指针，不存在返回 nullptr
+     */
+    StreamCaptureJettyContext* GetCaptureJettyContext(int32_t streamId, JettyType type) const;
+
+    /**
+     * @brief 销毁流的 Capture Jetty 上下文
+     * @param streamId 流 ID
+     * @param type Jetty 类型
+     */
+    void DestroyCaptureJettyContext(int32_t streamId, JettyType type);
+
+    /**
+     * @brief 清空所有 Jetty
+     */
+    void Clear();
+
+private:
+    JettyManager() = default;
+    ~JettyManager() = default;
+
+    JettyManager(const JettyManager&) = delete;
+    JettyManager& operator=(const JettyManager&) = delete;
+
+    // streamCaptureContexts_ 是唯一映射：key=(streamId, JettyType) → StreamCaptureJettyContext
+    // context.jettyHandle 是 jetty 的唯一标识，完整信息从 JettyPool 查询
+    std::map<std::pair<uint32_t, JettyType>, std::unique_ptr<StreamCaptureJettyContext>> streamCaptureContexts_;
+    mutable std::mutex managerLock_;
+};
+
+} // namespace runtime
+} // namespace cce
+
+#endif

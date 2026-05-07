@@ -163,6 +163,51 @@ struct IpcNotifyOpenPara {
     uint32_t localTsId;
 };
 
+struct AsyncDmaJettyHandle {
+    uint64_t handle;
+    uint32_t rsv[8];
+};
+
+struct AsyncWqeInputPara {
+    uint64_t* dst;
+    uint64_t* src;
+    union {
+        struct {
+            uint64_t* len;
+            uint64_t count;     // batch copy
+            uint64_t fixedSize; // 当前已拷贝大小
+        };
+        struct {
+            uint64_t dpitch;
+            uint64_t spitch;
+            uint64_t witch;
+            uint64_t height;
+            uint64_t fixedCnt; // 当前已拷贝大小
+        };
+    };
+    uint32_t rsv[20];
+};
+
+struct AsyncWqeOutputPara {
+    uint8_t* wqe;      // 入参buffer
+    uint32_t size;    // buffer大小
+    uint32_t wqe_cnt; // 转化多少wqe，每个对应256M拷贝
+    union {
+        uint64_t fixedSize; // 当前已拷贝大小
+        uint64_t fixedCnt;  // 当前已拷贝个数
+    };
+    uint32_t rsv[8];
+};
+
+struct AsyncWqeFillInfo{
+    struct AsyncDmaJettyHandle jetty_handle;
+    uint32_t offset;
+    void *src_wqe;
+    uint64_t size;
+    uint32_t flag; // 预留
+    uint32_t rsv[16];
+};
+
 constexpr int32_t PRE_ALLOC_SQ_CQ_RETRY_MAX_COUNT = 10;
 
 // facade interface for driver.
@@ -674,6 +719,11 @@ public:
     virtual rtError_t StreamMemPoolCreate(const uint32_t deviceId, const uint64_t poolId, const uint64_t va, const uint64_t size, bool isGraphPool) = 0;
     virtual rtError_t StreamMemPoolDestroy(const uint32_t deviceId, const uint64_t poolId) = 0;
     virtual rtError_t StreamMemPoolTrim(const uint32_t deviceId, const uint64_t poolId, uint64_t *size, uint64_t poolUsedSize, uint64_t poolFreeSize) = 0;
+    virtual rtError_t AsyncDmaJettyCreate(const uint32_t devId, const uint32_t piType, const uint32_t depth, const uint32_t dir, uint64_t *const handle) = 0;
+    virtual rtError_t AsyncDmaJettyDestroy(const uint32_t devId, const uint64_t handle) = 0;
+    virtual rtError_t AsyncDmaJettyQuery(const uint32_t devId, const uint64_t handle, uint32_t &dieId, uint32_t &functionId, uint32_t &jettyId) = 0;
+    virtual rtError_t AsyncDmaWqeConvert(const uint32_t devId, AsyncWqeInputPara *in, AsyncWqeOutputPara *out) = 0;
+    virtual rtError_t AsyncDmaWqeFill(const uint32_t devId, AsyncWqeFillInfo *fillInfo) = 0;
 
     virtual rtError_t SetStreamPriorityValue(Stream * const stm, const uint32_t streamPriority) = 0;
     virtual rtError_t GetStreamPriorityValue(Stream * const stm, uint32_t * const streamPriority) = 0;

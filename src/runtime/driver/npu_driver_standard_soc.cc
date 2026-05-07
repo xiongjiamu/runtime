@@ -686,5 +686,133 @@ rtError_t NpuDriver::StreamMemPoolTrim(const uint32_t deviceId, const uint64_t p
         static_cast<int32_t>(drvRet));
     return RT_ERROR_NONE;
 }
+
+rtError_t NpuDriver::AsyncDmaJettyCreate(
+    const uint32_t devId, const uint32_t piType, const uint32_t depth, const uint32_t dir, uint64_t* const handle)
+{
+    (void)devId;
+    (void)piType;
+    (void)depth;
+    (void)dir;
+    (void)handle;
+    return RT_ERROR_NONE;
+}
+
+rtError_t NpuDriver::AsyncDmaJettyDestroy(const uint32_t devId, const uint64_t handle)
+{
+    (void)devId;
+    (void)handle;
+    return RT_ERROR_NONE;
+}
+
+rtError_t NpuDriver::AsyncDmaJettyQuery(
+    const uint32_t devId, const uint64_t handle, uint32_t& dieId, uint32_t& functionId, uint32_t& jettyId)
+{
+    (void)devId;
+    (void)handle;
+    dieId = 0;
+    functionId = 0;
+    jettyId = 0;
+    return RT_ERROR_NONE;
+}
+
+rtError_t NpuDriver::AsyncDmaWqeConvert(const uint32_t devId, AsyncWqeInputPara* inParam, AsyncWqeOutputPara* outParam)
+{
+    (void)devId;
+    (void)inParam;
+    (void)outParam;
+    return RT_ERROR_NONE;
+}
+
+rtError_t NpuDriver::AsyncDmaWqeFill(const uint32_t devId, AsyncWqeFillInfo* fillInfo)
+{
+    (void)devId;
+    (void)fillInfo;
+    return RT_ERROR_NONE;
+}
+
+#if 0
+rtError_t NpuDriver::AsyncDmaJettyCreate(
+    const uint32_t devId, const uint32_t piType, const uint32_t depth, const uint32_t dir, uint64_t* const handle)
+{
+    COND_RETURN_WARN(
+        &halAsyncDmaJettyCreate == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "[drv api] halAsyncDmaJettyCreate does not exist");
+    struct halAsyncDmaJettyInputPara input = {0, piType, depth, dir};
+    struct halAsyncDmaJettyOutputPara output = {};
+    const drvError_t drvRet = halAsyncDmaJettyCreate(devId, &input, &output);
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(
+            drvRet, "[drv api] halAsyncDmaJettyCreate failed: ptr=%p, drvRetCode=%d", ptr,
+            static_cast<int32_t>(drvRet));
+    }
+    *handle = output.jetty_handle.handle;
+    return RT_GET_DRV_ERRCODE(drvRet);
+}
+
+rtError_t NpuDriver::AsyncDmaJettyDestroy(const uint32_t devId, const uint64_t handle)
+{
+    COND_RETURN_WARN(
+        &halAsyncDmaJettyDestroy == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "[drv api] halAsyncDmaJettyDestroy does not exist");
+    struct halAsyncDmaJettyDestroyPara param = {{handle}};
+    const drvError_t drvRet = halAsyncDmaJettyDestroy(devId, &param);
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(
+            drvRet, "[drv api] halAsyncDmaJettyDestroy failed: ptr=%p, drvRetCode=%d", ptr,
+            static_cast<int32_t>(drvRet));
+    }
+    return RT_GET_DRV_ERRCODE(drvRet);
+}
+
+rtError_t NpuDriver::AsyncDmaJettyQuery(
+    const uint32_t devId, const uint64_t handle, uint32_t& dieId, uint32_t& functionId, uint32_t& jettyId)
+{
+    COND_RETURN_WARN(
+        &halAsyncDmaJettyQuery == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "[drv api] halAsyncDmaJettyQuery does not exist");
+    struct halAsyncDmaJettyQueryIn in = {{handle}};
+    struct halAsyncDmaJettyQueryOut out = {};
+    const drvError_t drvRet = halAsyncDmaJettyQuery(devId, &in, &out);
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(
+            drvRet, "[drv api] halAsyncDmaJettyQuery failed: ptr=%p, drvRetCode=%d", ptr, static_cast<int32_t>(drvRet));
+    }
+    dieId = out.dieId;
+    functionId = out.functionId;
+    jettyId = out.jettyId;
+    return RT_GET_DRV_ERRCODE(drvRet);
+}
+
+/*
+    AsyncDmaWqeConvert
+*/
+rtError_t NpuDriver::AsyncDmaWqeConvert(const uint32_t devId, AsyncWqeInputPara* inParam, AsyncWqeOutputPara* outParam)
+{
+    COND_RETURN_WARN(
+        &halAsyncDmaWqeConvert == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "[drv api] halAsyncDmaWqeConvert does not exist");
+    struct halAsyncWqeInputPara halIn = {};
+    struct halAsyncWqeOutputPara halOut = {};
+    const drvError_t drvRet = halAsyncDmaWqeConvert(devId, &halIn, &halOut);
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(
+            drvRet, "[drv api] halAsyncDmaWqeConvert failed: ptr=%p, drvRetCode=%d", ptr, static_cast<int32_t>(drvRet));
+    }
+    return RT_GET_DRV_ERRCODE(drvRet);
+}
+
+rtError_t NpuDriver::AsyncDmaWqeFill(const uint32_t devId, AsyncWqeFillInfo* fillInfo)
+{
+    COND_RETURN_WARN(
+        &halAsyncWqeFill == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] halAsyncWqeFill does not exist");
+    const drvError_t drvRet = halAsyncWqeFill(devId, fillInfo);
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(
+            drvRet, "[drv api] halAsyncWqeFill failed: ptr=%p, drvRetCode=%d", ptr, static_cast<int32_t>(drvRet));
+    }
+    return RT_GET_DRV_ERRCODE(drvRet);
+}
+#endif
 }
 }

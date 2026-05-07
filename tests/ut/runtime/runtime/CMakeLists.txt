@@ -280,6 +280,10 @@ set(runtimeut_src_aclgraph_list
     ${TOP_DIR}/src/runtime/feature/aclgraph/capture_model_utils.cc
     ${TOP_DIR}/src/runtime/feature/aclgraph/event_capture.cc
     ${TOP_DIR}/src/runtime/feature/aclgraph/stream_capture.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/jetty_manager.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/jetty_pool.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/stream_capture_jetty_context.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/stream_capture_jetty_handler.cc
 )
 
 set(runtimeut_common_src_stream_list
@@ -734,7 +738,10 @@ target_compile_definitions(runtime_ut_david_static_lib PUBLIC
 )
 target_link_libraries(runtime_ut_david_static_lib PRIVATE $<BUILD_INTERFACE:runtime_utest_intf_pub>)
 ###################################################################################################
-add_library(runtimeut_src_static_lib STATIC ${runtimeut_src_list})
+add_library(runtimeut_src_static_lib STATIC 
+    ${runtimeut_src_list}
+    ${TOP_DIR}/src/runtime/core/src/task/v200/task_david_stub.cc
+)
 
 target_include_directories(
     runtimeut_src_static_lib PUBLIC 
@@ -887,6 +894,7 @@ add_executable(runtime_utest_camodel
     ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
     ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
+    ${TOP_DIR}/src/runtime/core/src/task/v200/task_david_stub.cc
     stub/hal_stub.cc
     test/main.cc
     test/rt_utest_device.cc
@@ -918,6 +926,7 @@ add_executable(runtime_camodel_utest_v200
     ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
     ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
+    ${TOP_DIR}/src/runtime/core/src/task/v200/task_david_stub.cc
     stub/hal_stub.cc
     test/main.cc
     test/rt_utest_camodel_v200.cc
@@ -1177,6 +1186,7 @@ set(runtimeut_src_tiny_list_all
     ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/v100/program_plat.cc
     ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
+    ${TOP_DIR}/src/runtime/core/src/task/v200/task_david_stub.cc
 )
 
 list(REMOVE_ITEM runtimeut_src_tiny_list_all
@@ -1546,6 +1556,7 @@ add_executable(runtime_utest_task_v201
     ${TOP_DIR}/src/runtime/driver/npu_driver_queue.cc
     ${TOP_DIR}/src/runtime/driver/npu_driver_res.cc
     ${TOP_DIR}/src/runtime/driver/npu_driver_standard_soc.cc
+    ${TOP_DIR}/src/runtime/core/src/task/v200/task_david_stub.cc
     stub/hal_stub.cc
     test/main.cc
     test/platform/others/rt_utest_v201_task_singlef.cc
