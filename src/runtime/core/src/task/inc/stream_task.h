@@ -40,6 +40,7 @@ void ToCmdBodyForSetStreamModeTask(TaskInfo* taskInfo, rtCommand_t *const comman
 rtError_t CallbackLaunchTaskInit(TaskInfo* taskInfo, const rtCallback_t callBackFunction, void *const functionData,
                                  const bool isBlockFlag, const int32_t evtId);
 void FlipTaskInit(TaskInfo* taskInfo, const uint16_t flipNum);
+rtError_t SqeUpdateTaskInit(TaskInfo* taskInfo, TaskInfo * const updateTask, void * const updateArgHandle = nullptr);
 }  // namespace runtime
 }  // namespace cce
 #endif  // RUNTIME_STREAM_TASK_H
