@@ -456,7 +456,9 @@ TEST_F(DumpStreamInfoFuncUtest, Test_CollectStreamContextInfo_Success)
 
     int32_t ret = CollectStreamContextInfo(mainStream, "OpA", "TypeA", streamId, taskId, deviceId, dumpPath);
     EXPECT_EQ(ret, ADUMP_SUCCESS);
-    EXPECT_EQ(dumpPath, "/tmp/dump_test");
+    // dumpPath includes a timestamp suffix, check prefix only
+    EXPECT_EQ(dumpPath.find("/tmp/dump_test"), 0U);
+    EXPECT_FALSE(dumpPath.empty());
 }
 
 TEST_F(DumpStreamInfoFuncUtest, Test_CollectStreamContextInfo_StreamIdFail)
