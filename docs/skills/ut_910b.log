@@ -1,0 +1,566 @@
+specified --ut name runtime
+---------------- build start ----------------
+Using built-in specs.
+COLLECT_GCC=g++
+COLLECT_LTO_WRAPPER=/usr/libexec/gcc/x86_64-linux-gnu/13/lto-wrapper
+OFFLOAD_TARGET_NAMES=nvptx-none:amdgcn-amdhsa
+OFFLOAD_TARGET_DEFAULT=1
+Target: x86_64-linux-gnu
+Configured with: ../src/configure -v --with-pkgversion='Ubuntu 13.3.0-6ubuntu2~24.04.1' --with-bugurl=file:///usr/share/doc/gcc-13/README.Bugs --enable-languages=c,ada,c++,go,d,fortran,objc,obj-c++,m2 --prefix=/usr --with-gcc-major-version-only --program-suffix=-13 --program-prefix=x86_64-linux-gnu- --enable-shared --enable-linker-build-id --libexecdir=/usr/libexec --without-included-gettext --enable-threads=posix --libdir=/usr/lib --enable-nls --enable-bootstrap --enable-clocale=gnu --enable-libstdcxx-debug --enable-libstdcxx-time=yes --with-default-libstdcxx-abi=new --enable-libstdcxx-backtrace --enable-gnu-unique-object --disable-vtable-verify --enable-plugin --enable-default-pie --with-system-zlib --enable-libphobos-checking=release --with-target-system-zlib=auto --enable-objc-gc=auto --enable-multiarch --disable-werror --enable-cet --with-arch-32=i686 --with-abi=m64 --with-multilib-list=m32,m64,mx32 --enable-multilib --with-tune=generic --enable-offload-targets=nvptx-none=/build/gcc-13-EldibY/gcc-13-13.3.0/debian/tmp-nvptx/usr,amdgcn-amdhsa=/build/gcc-13-EldibY/gcc-13-13.3.0/debian/tmp-gcn/usr --enable-offload-defaulted --without-cuda-driver --enable-checking=release --build=x86_64-linux-gnu --host=x86_64-linux-gnu --target=x86_64-linux-gnu --with-build-config=bootstrap-lto-lean --enable-link-serialization=2
+Thread model: posix
+Supported LTO compression algorithms: zlib zstd
+gcc version 13.3.0 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 
+created /home/ubuntu/cann/runtime_task1/output
+create build directory and build
+created /home/ubuntu/cann/runtime_task1/build
+CMAKE_ARGS=-DENABLE_OPEN_SRC=True               -DCMAKE_BUILD_TYPE=Debug               -DCMAKE_INSTALL_PREFIX=/home/ubuntu/cann/runtime_task1/output               -DCANN_3RD_LIB_PATH=/home/ubuntu/cann/runtime_task1/output/third_party               -DENABLE_ASAN=off               -DENABLE_COV=on               -DENABLE_UT=on
+-- Initialization summary: Found ccache, TARGET_ARCH: x86_64
+-- Could NOT find abseil-cpp (missing: ABSL_SOURCE_DIR) 
+-- [ThirdPartyLib][abseil-cpp] found in /home/ubuntu/cann/runtime_task1/output/third_party/abseil-cpp/abseil-cpp-20230802.1.tar.gz.
+[ThirdPartyLib]: protobuf shared build.
+[ThirdPartyLib]: protobuf static build.
+[ThirdPartyLib]: protobuf host static build.
+-- Could NOT find json (missing: JSON_SOURCE) 
+[ThirdPartyLib][json] not use cache, download json source.
+CMake Warning (dev) at /usr/share/cmake-3.28/Modules/ExternalProject.cmake:3195 (message):
+  The DOWNLOAD_EXTRACT_TIMESTAMP option was not given and policy CMP0135 is
+  not set.  The policy's OLD behavior will be used.  When using a URL
+  download, the timestamps of extracted files should preferably be that of
+  the time of extraction, otherwise code that depends on the extracted
+  contents might not be rebuilt if the URL changes.  The OLD behavior
+  preserves the timestamps from the archive instead, but this is usually not
+  what you want.  Update your project to the NEW behavior or specify the
+  DOWNLOAD_EXTRACT_TIMESTAMP option with a value of true to avoid this
+  robustness issue.
+Call Stack (most recent call first):
+  /usr/share/cmake-3.28/Modules/ExternalProject.cmake:4418 (_ep_add_download_command)
+  build/_deps/cann-cmake-src/third_party/json.cmake:52 (ExternalProject_Add)
+  build/_deps/cann-cmake-src/function/prepare.cmake:115 (include)
+  CMakeLists.txt:43 (add_cann_third_party)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+[ThirdPartyLib][json] build json end, JSON_INSTALL_PATH: /home/ubuntu/cann/runtime_task1/build/json.
+-- download csec from gitcode
+CMake Warning (dev) at /usr/share/cmake-3.28/Modules/ExternalProject.cmake:3195 (message):
+  The DOWNLOAD_EXTRACT_TIMESTAMP option was not given and policy CMP0135 is
+  not set.  The policy's OLD behavior will be used.  When using a URL
+  download, the timestamps of extracted files should preferably be that of
+  the time of extraction, otherwise code that depends on the extracted
+  contents might not be rebuilt if the URL changes.  The OLD behavior
+  preserves the timestamps from the archive instead, but this is usually not
+  what you want.  Update your project to the NEW behavior or specify the
+  DOWNLOAD_EXTRACT_TIMESTAMP option with a value of true to avoid this
+  robustness issue.
+Call Stack (most recent call first):
+  /usr/share/cmake-3.28/Modules/ExternalProject.cmake:4418 (_ep_add_download_command)
+  build/_deps/cann-cmake-src/third_party/csec.cmake:89 (ExternalProject_Add)
+  build/_deps/cann-cmake-src/function/prepare.cmake:115 (include)
+  CMakeLists.txt:44 (add_cann_third_party)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+
+seccomp not use cache in /home/ubuntu/cann/runtime_task1/output/third_party, download seccomp.
+The eigen package needs to be downloaded.
+-- openssl libpath: /home/ubuntu/cann/runtime_task1/output/third_party/lib_cache/openssl-3.0.9
+openssl:not use cache
+-- libcrypto: /home/ubuntu/cann/runtime_task1/build/openssl-install/lib64/libcrypto.a
+-- No PRODUCT, will build artifacts with default stragety
+boost use cache
+-- mock cmake install prefix /home/ubuntu/cann/runtime_task1/output
+-- mockcpp patch not use cache.
+STATUS,CMAKE_COMMAND is /usr/bin/cmake
+STATUS,get mockcpp
+GTEST_INSTALL_PATH=/home/ubuntu/cann/runtime_task1/output/third_party/gtest_shared
+gtest shared FOUND found:TRUE
+gtest shared found in /home/ubuntu/cann/runtime_task1/output/third_party/gtest_shared, and not force rebuild cann third_party
+GTEST_INSTALL_PATH = /home/ubuntu/cann/runtime_task1/output/third_party/gtest_shared
+-- Configuring done (1.4s)
+-- Generating done (2.3s)
+-- Build files have been written to: /home/ubuntu/cann/runtime_task1/build
+Building target: runtime_ut_910b
+[ 16%] Built target mockcpp
+[ 16%] Built target third_party_json
+[ 16%] Built target csec_src
+[ 16%] Built target mmpa
+[ 16%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtimeut_910b_stub_static_lib.dir/__/__/__/stub/error_manager_stub.cc.o
+[ 16%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtimeut_910b_stub_static_lib.dir/__/__/__/stub/atrace_stub.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtimeut_910b_stub_static_lib.dir/__/__/__/stub/awatch_dog_stub.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtimeut_910b_stub_static_lib.dir/__/__/__/stub/prof_stub.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtimeut_910b_stub_static_lib.dir/__/__/__/stub/platform_stub.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtimeut_910b_stub_static_lib.dir/__/__/__/stub/log_stub.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_submit/v100/task_submit.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/task_info.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_execute_time.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_res_manage/task_res.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/task_manager.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/ffts/ffts_task.cc.o
+[ 33%] Linking CXX static library libruntimeut_910b_stub_static_lib.a
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/model/model_execute_task.cc.o
+[ 33%] Built target runtimeut_910b_stub_static_lib
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/davinci/davinci_kernel_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/davinci/davinci_multiple_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/event/event_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/event/event_task_v100.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/memory/memory_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/memory/memory_task_v100.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/dma/rdma_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/ffts/rdma_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/reduce/reduce_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/reduce/reduce_task_v100.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/cond_op/cond_op_stream_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/cond_op/cond_op_stream_task_v100.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/cond_op/cond_op_label_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/cond_op/cond_op_label_task_v100.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/profiling/profiling_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/dump/dump_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/stream/stream_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/stars_common/stars_common_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/stars_common/stars_common_task_v100.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/random_num_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/barrier/barrier_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/cmo/cmo_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/model/model_maintaince_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/event/notify_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/event/notify_task_v100.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/timeout_set/timeout_set_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/timeout_set/timeout_set_task_v100.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/ringbuffer_maintain/ringbuffer_maintain_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/ringbuffer_maintain/ringbuffer_maintain_task_v100.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/model/model_update_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/model/model_graph_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/model/model_to_aicpu_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/maintenance/maintenance_task.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/maintenance/maintenance_task_v100.cc.o
+[ 33%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/maintenance/float_status_task_v100.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/v100/task_proc_func_register_xpu.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/v100/task_checker.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/v100/memory_corruption_checker.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/barrier/barrier_task_v100.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/cmo/cmo_task_v100.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/profiling/profiling_task_v100.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/stream/stream_task_v100.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/dump/dump_task_v100.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/model/model_execute_task_v100.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/model/model_maintaince_task_v100.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/model/model_to_aicpu_task_v100.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/model/model_update_task_v100.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/model/model_graph_task_v100.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/davinci/davinci_kernel_task_v100.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/davinci/davinci_multiple_task_v100.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_info/dma/rdma_task_v100.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_c.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_c_standard_soc.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_c_soma.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_david.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_preload_task.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_c_context.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_c_device.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_c_kernel.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_c_memory.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_c_stream.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_c_task.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_c_model.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_c_event.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_c_mbuf.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_handle_guard.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/inner.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_global_err.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_c_soc.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_c_dqs.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_c_snapshot.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_c_uvm.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/aclgraph/api_decorator_aclgraph.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/aclgraph/v100/api_impl_aclgraph.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/aclgraph/v100/api_impl_capture_event.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/aclgraph/api_error_aclgraph.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/aclgraph/context_aclgraph.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/aclgraph/model_aclgraph.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/aclgraph/capture_model.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/aclgraph/capture_model_utils.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/aclgraph/event_capture.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/aclgraph/stream_capture.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/context/context.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/context/context_standard_soc.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/aclgraph/context_standard_soc_aclgraph.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/ffts/context_ffts_standard_soc.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/context/context_manage.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/context/context_protect.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/stream/stream_sqcq_manage.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/stream/engine_stream_observer.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/stream/stream.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/stream/ctrl_stream.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/stream/coprocessor_stream.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/stream/tsch_stream.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/stream/stream_factory.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/stream/v100/stream_creator_c.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/profiler/profiler.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/profiler/api_profile_decorator.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/profiler/api_profile_log_decorator.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/profiler/api_profile_decorator_standard_soc.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/profiler/api_profile_log_decoratoc_standard_soc.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/profiler/prof_map_ge_model_device.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/profiler/profile_log_record.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/profiler/npu_driver_record.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/kernel/arg_loader/uma_arg_loader.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/pool/memory_list.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/pool/memory_pool.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/pool/memory_pool_manager.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/pool/bitmap.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/pool/buffer_allocator.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/pool/task_allocator.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/pool/spm_pool.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/pool/h2d_copy_mgr.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/pool/event_pool.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/pool/event_expanding.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/ttlv/ttlv_decoder_utils.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/ttlv/ttlv.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/ttlv/ttlv_word_decoder.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/ttlv/ttlv_sentence_decoder.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/ttlv/ttlv_paragraph_decoder.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/device/device_state_callback_manager.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_fail_callback_manager.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/stream/stream_state_callback_manager.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/event/event_state_callback_manager.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/api_impl/api_decorator.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/api_impl/api_impl.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/api_impl/api_impl_mbuf.cc.o
+[ 50%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/api_impl/api_impl_standard_soc.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/api_impl/api_impl_soma.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/api_impl/api_error.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/api_impl/api_error_standard_soc.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/api_impl/api_error_uvm.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/api_impl/api_impl_uvm.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/uvm/uvm_callback.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/device/device.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/device/raw_device.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/device/raw_device_res.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/snapshot/device_snapshot.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/snapshot/snapshot_process_helper.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/snapshot/v100/device_snapshot_adapter.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/device/device_sq_cq_pool.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/device/sq_addr_memory_pool.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/device/ctrl_sq.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/device/ctrl_msg.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/driver/driver.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/driver/npu_driver_dcache_lock_common.cpp.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/model/model.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/model/model_rebuild.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/model/v100/capture_adapt.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/aclgraph/v100/capture_adapt_v100.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/aclgraph/v100/capture_model_adapt_v100.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/kernel/args/args_handle_allocator.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/kernel/args/para_convertor.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/kernel/binary_loader.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/kernel/elf.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/kernel/kernel.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/kernel/module.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/kernel/program.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/soma/soma.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/soma/stream_mem_pool.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/launch/cmo_barrier_common.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/launch/cmo_barrier_stars.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/launch/label.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/launch/cond_stars.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/launch/label_common.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/launch/label_stars.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/launch/memcpy_stars.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/launch/aicpu_stars.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/launch/dvpp_stars.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/device/aicpu_err_msg.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/notify/notify.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/event/event.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/event/ipc_event.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/engine/logger.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/runtime.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/device/ini_parse_utils.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/memory/mem_type.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/plugin_manage/runtime_keeper.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/plugin_manage/v200/plugin_old_arch.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/utils/capability.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/ctrl_res_pool.cpp.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/utils/osal.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/engine/hwts/scheduler.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/dfx/atrace_log.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/dfx/fp16_t.cpp.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/dfx/hifloat.cpp.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/dfx/pctrace.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/dfx/printf.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/dfx/kernel_dfx_info.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/dfx/fast_recover.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/utils/subscribe.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/profiler/onlineprof.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/device/device_error_proc.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/device/v100/device_error_proc.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/device/device_error_core_proc.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/stars_cond_isa_helper.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/common/thread_local_container.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/common/inner_thread_local.cpp.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/device/device_msg_handler.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/utils/aicpu_scheduler_agent.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/host_task.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/stream/dvpp_grp.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_to_sqe.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/driver/npu_driver_tiny.cpp.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/engine/engine.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/engine/hwts/package_rebuilder.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/engine/stars/stars_engine.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/engine/hwts/hwts_engine.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/engine/hwts/async_hwts_engine.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/engine/hwts/direct_hwts_engine.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/engine/engine_factory.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/engine/hwts/shm_cq.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/api_impl/api_impl_creator.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/api_impl/v100/api_impl_creator_c.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/common/error_code.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/common/utils.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/common/heterogenous.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/common/soc_info.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/common/context_data_manage.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/common/task_fail_callback_data_manager.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/xpu/xpu_task_fail_callback_data_manager.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/common/performance_record.cc.o
+[ 66%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/common/profiling_agent.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/common/errcode_manage.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/common/error_message_manage.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/common/prof_ctrl_callback_manager.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/common/rt_log.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/common/dev_info_manage.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/common/global_state_manager.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/common/runtime_handle_guard.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/common/register_memory.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/config/610_lite/dev_info_reg.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/config/950/dev_info_reg.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/config/910_B_93/dev_info_reg.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/config/as31xm1/dev_info_reg.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/config/bs9sx1a/dev_info_reg.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/config/cloud/dev_info_reg.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/config/dc/dev_info_reg.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/config/mc62cm12a/dev_info_reg.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/config/adc/dev_info_reg.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/config/mini/dev_info_reg.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/config/mini_v3/dev_info_reg.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/config/nano/dev_info_reg.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/config/tiny/dev_info_reg.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/config/910_96/dev_info_reg.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/config/910_B_93/dev_info_proc_func.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/xpu/api_decorator_xpu.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/api_impl/v100/api_impl_v100_xpu.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/xpu/api_error_xpu.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/kernel/json_parse.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/kernel/program_common.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/kernel/kernel_utils.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/api/api_c_xpu.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/runtime_v200/runtime_adapt.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/xpu/task_xpu.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/xpu/task_manager_xpu.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/xpu/xpu_kernel_task.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/xpu/task_xpu_recycle.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/xpu/xpu_context.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/xpu/stream_sqcq_manage_xpu.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/task_res_manage/v200/task_res_da.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/xpu/stream_xpu.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/xpu/stream_xpu_c.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/xpu/xpu_device.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/pool/h2h_copy_mgr.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/driver/xpu_driver.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/xpu/arg_loader_xpu.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/core/src/kernel/arg_loader/arg_manage_david.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/xpu/arg_manage_xpu.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/xpu/xpu_aicpu_c.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/xpu/program_plat.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/runtime/feature/xpu/runtime_xpu_adapt.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/tprt/c/tprt_api.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/tprt/feature/src/tprt.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/tprt/feature/src/tprt_cqhandle.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/tprt/feature/src/tprt_device.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/tprt/feature/src/tprt_log.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/tprt/feature/src/tprt_sqhandle.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/tprt/feature/src/tprt_worker.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/tprt/feature/src/tprt_timer.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_ut_910b_static_lib.dir/__/__/__/__/__/__/__/src/tprt/feature/src/tprt_profiling.cc.o
+[ 83%] Linking CXX static library libruntime_ut_910b_static_lib.a
+[ 83%] Built target runtime_ut_910b_static_lib
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_xpu_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/npu_driver.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_xpu_910B.dir/__/__/__/__/__/__/__/src/runtime/core/src/device/raw_device_adpt_comm.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_xpu_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/npu_driver_mem.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/npu_driver.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/__/__/__/__/__/__/__/src/runtime/core/src/device/raw_device_adpt_comm.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/__/__/__/__/__/__/__/src/runtime/core/src/device/raw_device_adpt_comm.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_xpu_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/npu_driver_queue.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_xpu_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/npu_driver_res.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/npu_driver.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/npu_driver_mem.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_xpu_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/npu_driver_dcache_lock_opb.cpp.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/npu_driver_mem.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/npu_driver_queue.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_xpu_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/npu_driver_standard_soc.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/npu_driver_res.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_xpu_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/v100/npu_driver.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_xpu_910B.dir/__/__/__/__/__/__/__/src/runtime/core/src/kernel/v100/kernel.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_xpu_910B.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/v100/stub_task.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_xpu_910B.dir/stub/hal_stub.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_xpu_910B.dir/stub/xpu_stub.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/npu_driver_queue.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/npu_driver_res.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/npu_driver_dcache_lock_opb.cpp.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/npu_driver_dcache_lock_opb.cpp.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/npu_driver_standard_soc.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/v100/npu_driver.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/__/__/__/__/__/__/__/src/runtime/core/src/kernel/v100/kernel.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/v100/stub_task.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/stub/hal_stub.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/npu_driver_standard_soc.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_xpu_910B.dir/stub/rt_utest_api_common_defination.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/stub/rt_utest_api_common_defination.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_xpu_910B.dir/main.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/main.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/__/__/__/__/__/__/__/src/runtime/driver/v100/npu_driver.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/__/__/__/__/__/__/__/src/runtime/core/src/kernel/v100/kernel.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/rt_utest_api_device_limit.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/__/__/__/__/__/__/__/src/runtime/core/src/task/v100/stub_task.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/rt_utest_api_stream_limit.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/stub/hal_stub.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/stub/rt_utest_api_common_defination.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/main.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/rt_utest_api_test6.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/rt_utest_api_device.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_xpu_910B.dir/rt_utest_xpu_api_impl.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_api_cloudv2.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_api.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/rt_utest_api_kernel.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/rt_utest_memory_type.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_api_test.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/rt_api_test.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_xpu_910B.dir/rt_utest_xpu_aicpu_c_stub.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_xpu_910B.dir/rt_utest_task_proc_func_register_xpu.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/rt_utest_api_memory.cc.o
+[ 83%] Linking CXX executable runtime_utest_xpu_910B
+/usr/bin/ld: libruntime_ut_910b_static_lib.a(task_manager.cc.o): in function `cce::runtime::RegTaskToCommandFunc(std::vector<cce::runtime::tagRtChipType, std::allocator<cce::runtime::tagRtChipType> > const&)':
+/home/ubuntu/cann/runtime_task1/src/runtime/core/src/task/task_info/task_manager.cc:902:(.text+0x490b): undefined reference to `cce::runtime::ToCommandBodyForKernelFusionTask(cce::runtime::tagTaskInfoStru*, cce::runtime::tagTsCommand*)'
+/usr/bin/ld: libruntime_ut_910b_static_lib.a(context.cc.o): in function `cce::runtime::Context::NpuGetFloatStatus(void*, unsigned long, unsigned int, cce::runtime::Stream*, bool)':
+/home/ubuntu/cann/runtime_task1/src/runtime/core/src/context/context.cc:3832:(.text+0x2e961): undefined reference to `cce::runtime::NpuGetFloatStaTaskInit(cce::runtime::tagTaskInfoStru*, void*, unsigned long, unsigned int, bool)'
+/usr/bin/ld: libruntime_ut_910b_static_lib.a(context.cc.o): in function `cce::runtime::Context::NpuClearFloatStatus(unsigned int, cce::runtime::Stream*, bool)':
+/home/ubuntu/cann/runtime_task1/src/runtime/core/src/context/context.cc:3857:(.text+0x2ef97): undefined reference to `cce::runtime::NpuClrFloatStaTaskInit(cce::runtime::tagTaskInfoStru*, unsigned int, bool)'
+/usr/bin/ld: libruntime_ut_910b_static_lib.a(stream.cc.o): in function `cce::runtime::Stream::KernelFusionStart()':
+/home/ubuntu/cann/runtime_task1/src/runtime/core/src/stream/stream.cc:2015:(.text+0x18e73): undefined reference to `cce::runtime::KernelFusionTaskInit(cce::runtime::tagTaskInfoStru*, cce::runtime::tagFusionFlag)'
+/usr/bin/ld: libruntime_ut_910b_static_lib.a(stream.cc.o): in function `cce::runtime::Stream::KernelFusionEnd()':
+/home/ubuntu/cann/runtime_task1/src/runtime/core/src/stream/stream.cc:2041:(.text+0x19389): undefined reference to `cce::runtime::KernelFusionTaskInit(cce::runtime::tagTaskInfoStru*, cce::runtime::tagFusionFlag)'
+collect2: error: ld returned 1 exit status
+gmake[3]: *** [tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_xpu_910B.dir/build.make:360: tests/ut/runtime/runtime/test/platform/910B/runtime_utest_xpu_910B] Error 1
+gmake[2]: *** [CMakeFiles/Makefile2:6939: tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_xpu_910B.dir/all] Error 2
+gmake[2]: *** Waiting for unfinished jobs....
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/rt_utest_api_mbuf_queue.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/rt_utest_api_impl.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/rt_utest_api_impl_spec.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/rt_utest_set_device_failure_mode.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/rt_utest_dcache_lock.cc.o
+In file included from /home/ubuntu/cann/runtime_task1/output/third_party/mockcpp_src/include/mockcpp/mockcpp.hpp:26,
+                 from /home/ubuntu/cann/runtime_task1/tests/ut/runtime/runtime/test/platform/910B/rt_utest_api_impl.cc:12:
+/home/ubuntu/cann/runtime_task1/tests/ut/runtime/runtime/test/platform/910B/rt_utest_api_impl.cc: In member function ‘virtual void CloudV2ApiImplTest_rtsSnapShotProcess02_Test::TestBody()’:
+/home/ubuntu/cann/runtime_task1/tests/ut/runtime/runtime/test/platform/910B/rt_utest_api_impl.cc:502:12: error: ‘GetDevMsgTaskInit’ was not declared in this scope; did you mean ‘GetDevMsgTaskInitStub’?
+  502 |     MOCKER(GetDevMsgTaskInit).stubs().will(invoke(GetDevMsgTaskInitStub));
+      |            ^~~~~~~~~~~~~~~~~
+/home/ubuntu/cann/runtime_task1/output/third_party/mockcpp_src/include/mockcpp/mokc.h:39:89: note: in definition of macro ‘MOCKER’
+   39 | #   define MOCKER(api, ...) MOCKCPP_NS::mockAPI<__VA_ARGS__>::get(#api, ""#__VA_ARGS__, api)
+      |                                                                                         ^~~
+/home/ubuntu/cann/runtime_task1/tests/ut/runtime/runtime/test/platform/910B/rt_utest_api_impl.cc: In member function ‘virtual void CloudV2ApiImplTest_GetDevErrMsg_Test::TestBody()’:
+/home/ubuntu/cann/runtime_task1/tests/ut/runtime/runtime/test/platform/910B/rt_utest_api_impl.cc:923:12: error: ‘GetDevMsgTaskInit’ was not declared in this scope; did you mean ‘GetDevMsgTaskInitStub’?
+  923 |     MOCKER(GetDevMsgTaskInit).stubs().will(invoke(GetDevMsgTaskInitStub));
+      |            ^~~~~~~~~~~~~~~~~
+/home/ubuntu/cann/runtime_task1/output/third_party/mockcpp_src/include/mockcpp/mokc.h:39:89: note: in definition of macro ‘MOCKER’
+   39 | #   define MOCKER(api, ...) MOCKCPP_NS::mockAPI<__VA_ARGS__>::get(#api, ""#__VA_ARGS__, api)
+      |                                                                                         ^~~
+/home/ubuntu/cann/runtime_task1/tests/ut/runtime/runtime/test/platform/910B/rt_utest_api_impl.cc: In member function ‘virtual void CloudV2ApiImplTest_GetDevRunningStreamSnapshotMsg_Test::TestBody()’:
+/home/ubuntu/cann/runtime_task1/tests/ut/runtime/runtime/test/platform/910B/rt_utest_api_impl.cc:964:12: error: ‘GetDevMsgTaskInit’ was not declared in this scope; did you mean ‘GetDevMsgTaskInitStub’?
+  964 |     MOCKER(GetDevMsgTaskInit).stubs().will(invoke(GetDevMsgTaskInitStub));
+      |            ^~~~~~~~~~~~~~~~~
+/home/ubuntu/cann/runtime_task1/output/third_party/mockcpp_src/include/mockcpp/mokc.h:39:89: note: in definition of macro ‘MOCKER’
+   39 | #   define MOCKER(api, ...) MOCKCPP_NS::mockAPI<__VA_ARGS__>::get(#api, ""#__VA_ARGS__, api)
+      |                                                                                         ^~~
+/home/ubuntu/cann/runtime_task1/tests/ut/runtime/runtime/test/platform/910B/rt_utest_api_impl.cc: In member function ‘virtual void CloudV2ApiImplTest_GetDevRunningStreamSnapshotMsg_failed_Test::TestBody()’:
+/home/ubuntu/cann/runtime_task1/tests/ut/runtime/runtime/test/platform/910B/rt_utest_api_impl.cc:1015:16: error: ‘GetDevMsgTaskInit’ was not declared in this scope; did you mean ‘GetDevMsgTaskInitStub’?
+ 1015 |         MOCKER(GetDevMsgTaskInit).stubs().will(invoke(GetDevMsgTaskInitStubErr));
+      |                ^~~~~~~~~~~~~~~~~
+/home/ubuntu/cann/runtime_task1/output/third_party/mockcpp_src/include/mockcpp/mokc.h:39:89: note: in definition of macro ‘MOCKER’
+   39 | #   define MOCKER(api, ...) MOCKCPP_NS::mockAPI<__VA_ARGS__>::get(#api, ""#__VA_ARGS__, api)
+      |                                                                                         ^~~
+/home/ubuntu/cann/runtime_task1/tests/ut/runtime/runtime/test/platform/910B/rt_utest_api_impl.cc: In member function ‘virtual void CloudV2ApiImplTest_GetStreamTimeoutSnapshotMsg_test0_Test::TestBody()’:
+/home/ubuntu/cann/runtime_task1/tests/ut/runtime/runtime/test/platform/910B/rt_utest_api_impl.cc:1090:12: error: ‘GetDevMsgTaskInit’ was not declared in this scope; did you mean ‘GetDevMsgTaskInitStub’?
+ 1090 |     MOCKER(GetDevMsgTaskInit).stubs().will(invoke(GetDevMsgTaskInitStub));
+      |            ^~~~~~~~~~~~~~~~~
+/home/ubuntu/cann/runtime_task1/output/third_party/mockcpp_src/include/mockcpp/mokc.h:39:89: note: in definition of macro ‘MOCKER’
+   39 | #   define MOCKER(api, ...) MOCKCPP_NS::mockAPI<__VA_ARGS__>::get(#api, ""#__VA_ARGS__, api)
+      |                                                                                         ^~~
+/home/ubuntu/cann/runtime_task1/tests/ut/runtime/runtime/test/platform/910B/rt_utest_api_impl.cc: In member function ‘virtual void CloudV2ApiImplTest_GetStreamTimeoutSnapshotMsg_test1_Test::TestBody()’:
+/home/ubuntu/cann/runtime_task1/tests/ut/runtime/runtime/test/platform/910B/rt_utest_api_impl.cc:1120:12: error: ‘GetDevMsgTaskInit’ was not declared in this scope; did you mean ‘GetDevMsgTaskInitStub’?
+ 1120 |     MOCKER(GetDevMsgTaskInit).stubs().will(invoke(GetDevMsgTaskInitStub));
+      |            ^~~~~~~~~~~~~~~~~
+/home/ubuntu/cann/runtime_task1/output/third_party/mockcpp_src/include/mockcpp/mokc.h:39:89: note: in definition of macro ‘MOCKER’
+   39 | #   define MOCKER(api, ...) MOCKCPP_NS::mockAPI<__VA_ARGS__>::get(#api, ""#__VA_ARGS__, api)
+      |                                                                                         ^~~
+/home/ubuntu/cann/runtime_task1/tests/ut/runtime/runtime/test/platform/910B/rt_utest_api_impl.cc: In member function ‘virtual void CloudV2ApiImplTest_GetStreamTimeoutSnapshotMsg_test2_Test::TestBody()’:
+/home/ubuntu/cann/runtime_task1/tests/ut/runtime/runtime/test/platform/910B/rt_utest_api_impl.cc:1149:12: error: ‘GetDevMsgTaskInit’ was not declared in this scope; did you mean ‘GetDevMsgTaskInitStub’?
+ 1149 |     MOCKER(GetDevMsgTaskInit).stubs().will(invoke(GetDevMsgTaskInitStub));
+      |            ^~~~~~~~~~~~~~~~~
+/home/ubuntu/cann/runtime_task1/output/third_party/mockcpp_src/include/mockcpp/mokc.h:39:89: note: in definition of macro ‘MOCKER’
+   39 | #   define MOCKER(api, ...) MOCKCPP_NS::mockAPI<__VA_ARGS__>::get(#api, ""#__VA_ARGS__, api)
+      |                                                                                         ^~~
+gmake[3]: *** [tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/build.make:384: tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/rt_utest_api_impl.cc.o] Error 1
+gmake[3]: *** Waiting for unfinished jobs....
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_error_code_test.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_agent.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_aicpu_scheduler_agent.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_arg_loader.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_config.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_atrace_log.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_api_context.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_stars_engine.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_event_cloud_v2.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_FftsPlustTaskLaunch.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_stream.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_elf.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_npu_driver.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_device.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_aicpu_err_msg.cc.o
+gmake[2]: *** [CMakeFiles/Makefile2:6877: tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_task_910B.dir/all] Error 2
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_aicpu_kernel_launch.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_runtime.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_snapshot.cc.o
+[ 83%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_ipc_event.cc.o
+[100%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_macro_value.cc.o
+[100%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_dfx_api.cc.o
+[100%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_direct_hwts_engine.cc.o
+[100%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_driver.cc.o
+[100%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_engine.cc.o
+[100%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_context.cc.o
+[100%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_api_dfx.cc.o
+[100%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_kernel.cc.o
+[100%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_kernellaunch.cc.o
+[100%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_osal.cc.o
+[100%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_pctrace.cc.o
+[100%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_printf.cc.o
+[100%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_profileapi.cc.o
+[100%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_profiler.cc.o
+[100%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_api_others.cc.o
+[100%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_api_910b.cc.o
+[100%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_uvm.cc.o
+[100%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_api_soma.cc.o
+[100%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_soma.cc.o
+[100%] Building CXX object tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/rt_utest_api_impl_task_source.cc.o
+[100%] Linking CXX executable runtime_utest_api_910B
+/usr/bin/ld: libruntime_ut_910b_static_lib.a(task_manager.cc.o): in function `cce::runtime::RegTaskToCommandFunc(std::vector<cce::runtime::tagRtChipType, std::allocator<cce::runtime::tagRtChipType> > const&)':
+/home/ubuntu/cann/runtime_task1/src/runtime/core/src/task/task_info/task_manager.cc:902:(.text+0x490b): undefined reference to `cce::runtime::ToCommandBodyForKernelFusionTask(cce::runtime::tagTaskInfoStru*, cce::runtime::tagTsCommand*)'
+/usr/bin/ld: libruntime_ut_910b_static_lib.a(context.cc.o): in function `cce::runtime::Context::NpuGetFloatStatus(void*, unsigned long, unsigned int, cce::runtime::Stream*, bool)':
+/home/ubuntu/cann/runtime_task1/src/runtime/core/src/context/context.cc:3832:(.text+0x2e961): undefined reference to `cce::runtime::NpuGetFloatStaTaskInit(cce::runtime::tagTaskInfoStru*, void*, unsigned long, unsigned int, bool)'
+/usr/bin/ld: libruntime_ut_910b_static_lib.a(context.cc.o): in function `cce::runtime::Context::NpuClearFloatStatus(unsigned int, cce::runtime::Stream*, bool)':
+/home/ubuntu/cann/runtime_task1/src/runtime/core/src/context/context.cc:3857:(.text+0x2ef97): undefined reference to `cce::runtime::NpuClrFloatStaTaskInit(cce::runtime::tagTaskInfoStru*, unsigned int, bool)'
+/usr/bin/ld: libruntime_ut_910b_static_lib.a(stream.cc.o): in function `cce::runtime::Stream::KernelFusionStart()':
+/home/ubuntu/cann/runtime_task1/src/runtime/core/src/stream/stream.cc:2015:(.text+0x18e73): undefined reference to `cce::runtime::KernelFusionTaskInit(cce::runtime::tagTaskInfoStru*, cce::runtime::tagFusionFlag)'
+/usr/bin/ld: libruntime_ut_910b_static_lib.a(stream.cc.o): in function `cce::runtime::Stream::KernelFusionEnd()':
+/home/ubuntu/cann/runtime_task1/src/runtime/core/src/stream/stream.cc:2041:(.text+0x19389): undefined reference to `cce::runtime::KernelFusionTaskInit(cce::runtime::tagTaskInfoStru*, cce::runtime::tagFusionFlag)'
+collect2: error: ld returned 1 exit status
+gmake[3]: *** [tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/build.make:968: tests/ut/runtime/runtime/test/platform/910B/runtime_utest_api_910B] Error 1
+gmake[2]: *** [CMakeFiles/Makefile2:6908: tests/ut/runtime/runtime/test/platform/910B/CMakeFiles/runtime_utest_api_910B.dir/all] Error 2
+gmake[1]: *** [CMakeFiles/Makefile2:6658: tests/ut/runtime/runtime/CMakeFiles/runtime_ut_910b.dir/rule] Error 2
+gmake: *** [Makefile:2022: runtime_ut_910b] Error 2
