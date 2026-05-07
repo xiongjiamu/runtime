@@ -403,11 +403,9 @@ void ToCmdBodyForSetStreamModeTask(TaskInfo* taskInfo, rtCommand_t *const comman
 {
     command->u.setStreamModeTask.mode = taskInfo->u.setStmModeTask.mode;
 }
-
 #endif
 
-
-
+#if F_DESC("CallbackLaunchTask")
 rtError_t CallbackLaunchTaskInit(TaskInfo* taskInfo, const rtCallback_t callBackFunction, void *const functionData,
                                  const bool isBlockFlag, const int32_t evtId)
 {
@@ -421,9 +419,6 @@ rtError_t CallbackLaunchTaskInit(TaskInfo* taskInfo, const rtCallback_t callBack
     return RT_ERROR_NONE;
 }
 
-
-
-
 void ToCmdBodyForCallbackLaunchTask(TaskInfo* taskInfo, rtCommand_t *const command)
 {
     command->u.hostFuncCBTask.hostFuncCBPtr =
@@ -433,10 +428,9 @@ void ToCmdBodyForCallbackLaunchTask(TaskInfo* taskInfo, rtCommand_t *const comma
     command->u.hostFuncCBTask.cbRptCqid = static_cast<uint32_t>(taskInfo->stream->GetCbRptCqid());
     command->u.hostFuncCBTask.isBlock = static_cast<uint8_t>(taskInfo->u.callbackLaunchTask.isBlock);
 }
+#endif
 
-
-
-
+#if F_DESC("FlipTask")
 void FlipTaskInit(TaskInfo* taskInfo, const uint16_t flipNum)
 {
     TaskCommonInfoInit(taskInfo);
@@ -446,16 +440,31 @@ void FlipTaskInit(TaskInfo* taskInfo, const uint16_t flipNum)
     return;
 }
 
-
-
-
 void ToCmdBodyForFlipTask(TaskInfo *const taskInfo, rtCommand_t *const command)
 {
     command->u.flipTask.flipNumReport = taskInfo->u.flipTask.flipNumReport;
 }
+#endif
 
-
-
+#if F_DESC("SqeUpdateTask")
+rtError_t SqeUpdateTaskInit(TaskInfo* taskInfo, TaskInfo * const updateTask, void * const updateArgHandle)
+{
+    TaskCommonInfoInit(taskInfo);
+    taskInfo->type = TS_TASK_TYPE_TASK_SQE_UPDATE;
+    taskInfo->typeName = "TASK_SQE_UPDATE";
+    AicTaskInfo *aicTaskInfo = &(updateTask->u.aicTaskInfo);
+    taskInfo->u.sqeUpdateTask.funcPtr = aicTaskInfo->funcAddr;
+    taskInfo->u.sqeUpdateTask.funcDesc = RtPtrToValue(aicTaskInfo->comm.args);
+    taskInfo->u.sqeUpdateTask.literalSrcAddr = static_cast<uint64_t>(aicTaskInfo->blockDimOffset);
+    taskInfo->u.sqeUpdateTask.literalSize = 0;
+    taskInfo->u.sqeUpdateTask.literalSize |= static_cast<uint32_t>(aicTaskInfo->infMode);
+    taskInfo->u.sqeUpdateTask.blockDim = aicTaskInfo->comm.dim;
+    taskInfo->u.sqeUpdateTask.desStreamId = updateTask->stream->Id_();
+    taskInfo->u.sqeUpdateTask.desTaskId = updateTask->id;
+    taskInfo->u.sqeUpdateTask.schemMode = aicTaskInfo->schemMode;
+    taskInfo->u.sqeUpdateTask.updateArgHandle = updateArgHandle;
+    return RT_ERROR_NONE;
+}
 
 void ToCommandBodyForSqeUpdateTask(TaskInfo* taskInfo, rtCommand_t *const command)
 {
@@ -470,7 +479,7 @@ void ToCommandBodyForSqeUpdateTask(TaskInfo* taskInfo, rtCommand_t *const comman
     command->u.sqeUpdateTask.schemMode = sqeUpdateTaskInfo->schemMode;
     return;
 }
-
+#endif
 
 }  // namespace runtime
 }  // namespace cce

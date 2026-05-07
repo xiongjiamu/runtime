@@ -289,7 +289,6 @@ rtError_t InitFuncCallParaForStreamSwitchTaskV1(TaskInfo* taskInfo, rtStarsStrea
 void SetTaskTag(TaskInfo *taskInfo);
 void TryToFreeEventIdAndDestroyEvent(Event **eventPtr, int32_t freeId, bool isNeedDestroy, bool isCaptureDestroy = false);
 rtError_t DestroyEventSync(Event *evt);
-rtError_t SqeUpdateTaskInit(TaskInfo* taskInfo, TaskInfo * const updateTask, void * const updateArgHandle = nullptr);
 bool IsPcieDma(const uint32_t copyTypeFlag);
 uint8_t GetOpcodeForReduce(TaskInfo * const taskInfo);
 uint8_t ReduceOpcodeLow(TaskInfo * const taskInfo);

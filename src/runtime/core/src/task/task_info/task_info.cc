@@ -30,26 +30,5 @@
 namespace cce {
 namespace runtime {
 
-#if F_DESC("SqeUpdateTaskInit")
-rtError_t SqeUpdateTaskInit(TaskInfo* taskInfo, TaskInfo * const updateTask, void * const updateArgHandle)
-{
-    TaskCommonInfoInit(taskInfo);
-    taskInfo->type = TS_TASK_TYPE_TASK_SQE_UPDATE;
-    taskInfo->typeName = "TASK_SQE_UPDATE";
-    AicTaskInfo *aicTaskInfo = &(updateTask->u.aicTaskInfo);
-    taskInfo->u.sqeUpdateTask.funcPtr = aicTaskInfo->funcAddr;
-    taskInfo->u.sqeUpdateTask.funcDesc = RtPtrToValue(aicTaskInfo->comm.args);
-    taskInfo->u.sqeUpdateTask.literalSrcAddr = static_cast<uint64_t>(aicTaskInfo->blockDimOffset);
-    taskInfo->u.sqeUpdateTask.literalSize = 0;
-    taskInfo->u.sqeUpdateTask.literalSize |= static_cast<uint32_t>(aicTaskInfo->infMode);
-    taskInfo->u.sqeUpdateTask.blockDim = aicTaskInfo->comm.dim;
-    taskInfo->u.sqeUpdateTask.desStreamId = updateTask->stream->Id_();
-    taskInfo->u.sqeUpdateTask.desTaskId = updateTask->id;
-    taskInfo->u.sqeUpdateTask.schemMode = aicTaskInfo->schemMode;
-    taskInfo->u.sqeUpdateTask.updateArgHandle = updateArgHandle;
-    return RT_ERROR_NONE;
-}
-#endif
-
 }  // namespace runtime
 }  // namespace cce
