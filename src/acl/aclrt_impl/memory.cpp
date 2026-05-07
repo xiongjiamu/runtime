@@ -721,18 +721,24 @@ aclError aclrtMemsetAsyncImpl(void *devPtr, size_t maxCount, int32_t value, size
     return ACL_SUCCESS;
 }
 
-bool IsAclMemory(const void* ptr) {
+static bool IsAclMemory(const void* ptr) {
     if (ptr == nullptr) {
-        return false; // 空指针肯定不是有效的acl内存
+        return false;
     }
 
-    // 1. 尝试获取指针属性
-    aclrtPtrAttributes attr;
-    aclError ret = aclrtPointerGetAttributes(ptr, &attr);
-    if (ret != ACL_SUCCESS) {
-        return false; // 调用失败，基本可以判定不是有效的acl内存
+    rtPointerAttributes_t rtAttr;
+    rtError_t ret = rtPointerGetAttributes(ptr, &rtAttr);
+    if (ret != RT_ERROR_NONE) {
+        return false;
     }
-    return true;
+
+    // 而 malloc 内存对应 RT_MEMORY_LOC_UNREGISTERED
+    if (rtAttr.locationType == RT_MEMORY_LOC_HOST ||
+        rtAttr.locationType == RT_MEMORY_LOC_DEVICE) {
+        return true;
+    }
+
+    return false;
 }
 
 aclError aclrtMemsetD32Impl(void* ptr, size_t memSize, uint32_t value, size_t N) {
