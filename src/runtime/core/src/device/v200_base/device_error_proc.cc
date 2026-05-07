@@ -44,8 +44,9 @@ uint16_t GetMteErrWaitCount()
 void MteErrorProc(const TaskInfo * const errTaskPtr, const Device * const dev, const int32_t errorCode, bool &isMteError)
 {
     UNUSED(errTaskPtr);
+    UNUSED(dev);
     UNUSED(errorCode);
-    SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, isMteError);
+    UNUSED(isMteError);
 }
 
 void SetDeviceFaultTypeByErrorType(const Device * const dev, const rtErrorType errorType, bool &isMteError)
