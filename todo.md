@@ -117,6 +117,81 @@
     - `LabelTest.label_handle_invalid_after_destroy`
     - `RtOthersApiTest.capture_api_37`
 - [ ] 梳理并整改第二层资源对象：`DvppGrp/Memory Pool/MemQueue / MemGrp`
+  当前进展：
+  - 已完成 `Memory Pool` 对象分层与 owner 边界现状分析
+  - 已确认 `Memory Pool` 不是单一对象，至少分为三层：
+    - 对外 `rtMemPool_t` / SOMA stream mem pool：`ApiImplSoma -> SomaApi -> PoolRegistry/SegmentManager`
+    - 设备内部 `MemoryPoolManager/MemoryPool`：`RawDevice` 持有的 2MB kernel memory pool
+    - `runtime_compact/c_base` 下的 `mem_pool.c`：基础 C 复用组件，不应与前两者混为同一生命周期对象
+  - 已确认对外 `rtMemPool_t` 的 owner 主链：
+    - 创建：`rtMemPoolCreate -> ApiImplSoma::StreamMemPoolCreate -> SomaApi::StreamMemPoolCreate -> PoolRegistry::CreateMemPool -> Driver::StreamMemPoolCreate`
+    - 销毁：`rtMemPoolDestroy -> ApiImplSoma::StreamMemPoolDestroy -> SomaApi::StreamMemPoolDestroy -> Driver::StreamMemPoolDestroy -> PoolRegistry::RemoveMemPool`
+    - 申请/释放：`rtMemPoolMallocAsync/FreeAsync -> SomaApi::AllocFromMemPool/FreeToMemPool -> SegmentManager`
+    - 收缩：`rtMemPoolTrimTo -> SomaApi::MemPoolTrimTo -> Driver::StreamMemPoolTrim -> SegmentManager::TrimTo`
+  - 已确认设备内部 `MemoryPoolManager` 的 owner 主链：
+    - owner 为 `RawDevice::kernelMemPoolMng_`
+    - 创建时机位于 `RawDevice::Init`
+    - 析构出口位于 `RawDevice::~RawDevice`
+    - `Allocate/Release/CheckAndReleasePools` 仅是设备内部小块内存复用，不是对外 `rtMemPool_t` 语义
+  - 已确认当前验证入口：
+    - 对外 `rtMemPool_t` / SOMA：需优先补 direct API 验证
+    - 设备内部 `MemoryPoolManager`：已有 `rt_utest_memory_pool.cc` 覆盖 `Init/Allocate/Release/AddMemoryPool/CheckAndReleasePools`
+  - 已完成 `Memory Pool` 第一刀：`SomaApi::StreamMemPoolDestroy` 尾段职责收敛
+  - 已新增 `DestroyMemPoolDriverResource`，显式收敛 destroy 主链中的 driver destroy 段
+  - 已新增 `FinalizeMemPoolDestroy`，显式收敛 destroy 主链中的本地 `PoolRegistry::RemoveMemPool` 收尾段
+  - 保持不变的点：
+    - `CheckMemPool` 仍然是 destroy 的前置判定
+    - driver `StreamMemPoolDestroy` 仍先于本地 registry remove
+    - 本地 `DestroyMemPool` 返回值仍然被忽略，不进入主返回值
+  - 已完成 `runtime_utest_api_910B` 增量编译
+  - 已 direct 实跑通过：
+    - `CloudV2ApiTestSOMA.rtMemPoolDestroy`
+    - `CloudV2ApiTestSOMA.rtMemPoolCreateAndDestroy`
+    - `CloudV2ApiTestSOMA.rtMemPoolTrimToSuccess`
+  - 已完成 `Memory Pool` 第二刀：`SomaApi::MemPoolTrimTo` 三段职责收敛
+  - 已新增 `QueryMemPoolTrimUsage`，显式收敛 trim 前 `used/reserved` 属性获取段
+  - 已新增 `TrimMemPoolDriverResource`，显式收敛 driver `StreamMemPoolTrim` 段
+  - 已新增 `FinalizeMemPoolTrim`，显式收敛本地 `SegmentManager::TrimTo` 收尾段
+  - 保持不变的点：
+    - `memPool == nullptr` 判定仍在最外层
+    - `poolReservedSize < poolBusySize` 的非法状态校验仍在主函数中
+    - driver trim 仍先于本地 `TrimTo`
+    - `size != minBytesToKeep` 的日志时机不变
+  - 已 direct 实跑通过：
+    - `CloudV2ApiTestSOMA.rtMemPoolTrimToSuccess`
+    - `CloudV2ApiTestSOMA.rtMemPoolTrimToFailed`
+    - `CloudV2ApiTestSOMA.rtMemPoolDestroy`
+  - 已完成 `Memory Pool` 第三刀：`SomaApi::AllocFromMemPool / FreeToMemPool` 尾段职责收敛
+  - 已新增 `AllocateSegmentFromMemPool`，显式收敛池内 `SegmentAlloc` 段
+  - 已新增 `FinalizeMemPoolAlloc`，显式收敛 `seg->basePtr -> *ptr` 返回指针收尾段
+  - 已新增 `LookupMemPoolByPtr`，显式收敛 `FindMemPoolByPtr` 查池段
+  - 已新增 `ReleaseSegmentToMemPool`，显式收敛 `SegmentFree` 释放段
+  - 保持不变的点：
+    - `ptr == nullptr` / `memPool == nullptr` / `streamId == INVALID_STREAM_ID` 判定不变
+    - 分配 size 对齐仍在主函数中
+    - `FindMemPoolByPtr` 仍先于 `SegmentFree`
+    - `RT_ERROR_MEM_POOL_ALLOC` / `RT_ERROR_POOL_PTR_NOTFOUND` 的映射不变
+  - 已 direct 实跑通过：
+    - `CloudV2ApiTestSOMA.rt_free_from_mempool_normal`
+    - `CloudV2ApiTestSOMA.rt_free_from_mempool_invaild_ptr`
+    - `CloudV2ApiTestSOMA.rt_malloc_from_mempool_by_single_reuse`
+  - 已完成 `Memory Pool` 第四刀：`PoolRegistry::CreateMemPool / RemoveMemPool` 内部分段收敛
+  - 已新增 `AllocateRegistrySegment`，显式收敛从全局地址池切段逻辑
+  - 已新增 `CreateMemPoolManager`，显式收敛 `SegmentManager` 创建逻辑
+  - 已新增 `RegisterMemPoolEntry` / `UnregisterMemPoolEntry`，显式收敛 `entries_` 插入和摘链逻辑
+  - 已新增 `ReleaseMemPoolEntry` / `RecycleRegistrySegment`，显式收敛 `delete memPool` 与 `poolAllocator_->SegmentFree` 尾段
+  - 保持不变的点：
+    - `PoolRegistry::Init` 仍在 `CreateMemPool` 入口最前面
+    - `CreateMemPool` 仍先 `SegmentAlloc` 再创建 `SegmentManager`
+    - `RemoveMemPool` 仍先从 `entries_` 摘除，再 `delete memPool`，最后 `SegmentFree`
+    - `RemoveMemPool` 仍忽略 `SegmentFree` 的返回值并统一返回 `RT_ERROR_NONE`
+  - 已 direct 实跑通过：
+    - `SomaTest.MemPoolTest`
+    - `SomaTest.FindMemPoolByPtrTest`
+    - `SomaTest.SomaApiTest_Create_Destory`
+  - 当前建议的首个可落刀点：
+    - 优先从 `SomaApi::StreamMemPoolDestroy / DestroyMemPool` 或 `MemoryPoolManager::~MemoryPoolManager / CheckAndReleasePools` 中挑纯尾段表达收敛点
+    - 暂不混入 `runtime_compact/c_base` 的 `mem_pool.c`
 - [ ] 汇总验证结果并更新执行档案
 
 ## 当前实施策略
@@ -126,11 +201,12 @@
 - 若验证被环境阻塞，先归档阻塞点，再进入下一轮处理，不跳过记录。
 
 ## 当前阶段总结
-- 当前阶段：已切入 `Model/CaptureModel/Label`，当前完成第一刀 `Model` 重复 label 清尾尾段收敛。
+- 当前阶段：已完成 `Model/CaptureModel/Label` 阶段，并开始第二层资源对象 `Memory Pool` 的现状分析。
 - 上一阶段已完成内容：`Handle Guard`、`InitCallbackManager`、`Context` 摘链与 delete 判定、`DeviceRetain/DeviceRelease` 尾段、`PrimaryContextRelease`、`PrimaryXpuContextRelease`、`Runtime::~Runtime` 析构尾段、`PrimaryContextRetain` 失败回滚尾段。
 - 当前阶段已完成内容：`Model::~Model` 与 `Model::TearDown` 共享的 label 解绑/清空尾段显式化、共享的 `endGraphNotify_` 删除尾段显式化、`Label` destroy 入口与析构尾段表达显式化，以及 `CaptureModel` 析构中 notify list / argLoaderBackup 清尾表达显式化，且保持 `ModelDestroy`/`LabelDestroy` 主链顺序、handle 失效时机与 `CaptureModel` 特化路径不变。
+- 当前阶段新增分析内容：已完成 `Memory Pool` 的对象分层、owner 边界、create/destroy/alloc/free/trim 主链和 direct 验证入口盘点，下一步将从 `rtMemPool_t` / `MemoryPoolManager` 两条主线中选低风险尾段开始整改。
 - 当前结论：当前阶段仍仅做拆分与迁移，未引入已知逻辑变化、错误码变化和调用时序变化。
-- 下一步入口：继续在 `CaptureModel` 析构里找同等级的小尾段，若没有比 `captureEvents_` 更安全的点，就先停止下钻，转去第二层资源对象或准备阶段性提交。
+- 下一步入口：从 `Memory Pool` 两条主线中择一进入首刀，优先考虑对外 `rtMemPool_t` 的 destroy/trim 尾段表达，或设备内部 `MemoryPoolManager` 的析构/空闲池回收尾段表达。
 
 ## 进度
-27/27
+32/32

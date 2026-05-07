@@ -2092,6 +2092,385 @@
 
 这一步仍属于低风险、纯拆分迁移整改
 
+## 6.36 Memory Pool 阶段启动：对象分层与 owner 边界现状分析
+
+### 6.36.1 现状分析
+
+本轮没有直接改 `Memory Pool` 代码，先做对象识别和生命周期边界梳理。实际代码确认后，`Memory Pool` 不是单一对象，而是至少分为三条主线：
+
+1. 对外 `rtMemPool_t` / SOMA stream mem pool
+- API 入口：
+  - `rtMemPoolCreate/Destroy/SetAttr/GetAttr/MallocAsync/FreeAsync/TrimTo`
+  - `ApiImplSoma`
+- owner / 生命周期主链：
+  - `ApiImplSoma -> SomaApi -> PoolRegistry/SegmentManager -> Driver::StreamMemPoolCreate/Destroy/Trim`
+- 关键实现文件：
+  - `src/runtime/core/src/api_impl/api_impl_soma.cc`
+  - `src/runtime/feature/soma/soma.cc`
+  - `src/runtime/feature/soma/stream_mem_pool.cc`
+
+2. 设备内部 `MemoryPoolManager/MemoryPool`
+- owner：
+  - `RawDevice::kernelMemPoolMng_`
+- 创建/销毁：
+  - `RawDevice::Init` 中 new + `Init`
+  - `RawDevice::~RawDevice` 中 `DELETE_O(kernelMemPoolMng_)`
+- 语义：
+  - 这是设备内部 2MB kernel memory pool
+  - `Allocate/Release/CheckAndReleasePools` 是内部小块复用逻辑，不是对外 `rtMemPool_t` 用户语义
+- 关键实现文件：
+  - `src/runtime/core/src/pool/memory_pool_manager.cc`
+  - `src/runtime/core/src/pool/memory_pool.cc`
+  - `src/runtime/core/src/device/raw_device.cc`
+
+3. `runtime_compact/c_base` 下的 `mem_pool.c`
+- 语义：
+  - 基础 C 复用组件
+  - 与 `rtMemPool_t` 和 `MemoryPoolManager` 不是同一生命周期层
+- 当前结论：
+  - 本轮不与前两者混写，也不作为首刀对象
+
+### 6.36.2 分层对比表
+
+| 对象层 | 主要 owner | create/destroy 主链 | alloc/free 主链 | 当前是否纳入首刀 |
+|---|---|---|---|---|
+| `rtMemPool_t` / SOMA stream mem pool | `PoolRegistry` 持有 `SegmentManager`，driver 侧同步建池 | `ApiImplSoma -> SomaApi -> PoolRegistry/SegmentManager -> Driver::StreamMemPoolCreate/Destroy` | `MemPoolMallocAsync/FreeAsync -> SomaApi::AllocFromMemPool/FreeToMemPool -> SegmentManager` | 是 |
+| `MemoryPoolManager/MemoryPool` | `RawDevice::kernelMemPoolMng_` | `RawDevice::Init` 创建，`RawDevice::~RawDevice` 释放 | `MemoryPoolManager::Allocate/Release/CheckAndReleasePools` | 是 |
+| `runtime_compact/c_base/mem_pool.c` | C base 内部组件 | `InitMemPool/DeInitMemPool` | `MemPoolAllocWithCSingleList/MemPoolFreeWithCSingleList` | 否 |
+
+### 6.36.3 已确认的生命周期边界
+
+1. 对外 `rtMemPool_t`
+- `rtMemPool_t` 句柄实际映射为 `SegmentManager *`
+- `PoolRegistry` 是全局 owner 和查找入口
+- destroy 语义不是简单 `delete`，还要先：
+  - `CheckMemPool`
+  - driver `StreamMemPoolDestroy`
+  - `PoolRegistry::RemoveMemPool`
+- `TrimTo` 同时跨 driver 和本地 `SegmentManager::TrimTo`
+
+2. 设备内部 `MemoryPoolManager`
+- 生命周期跟随 `RawDevice`
+- `Init` 会预建若干 `MemoryPool`
+- `Allocate` 无空闲池时会 `AddMemoryPool`
+- `Release` 后可能触发 `CheckAndReleasePools`
+- 析构阶段直接 `delete` 各个 `MemoryPool`
+
+3. 验证入口
+- 对外 `rtMemPool_t` / SOMA：
+  - 当前已定位 API 和文档入口，但尚未补 direct UT/实跑命令
+- 设备内部 `MemoryPoolManager`：
+  - 已有 `tests/ut/runtime/runtime/test/platform/910B/rt_utest_memory_pool.cc`
+  - 已覆盖 `Init/Allocate/Release/AddMemoryPool/CheckAndReleasePools`
+- `runtime_compact/c_base/mem_pool.c`：
+  - 有独立 `mem_pool_test.cc`
+  - 当前不纳入本轮主线整改
+
+### 6.36.4 当前可落刀点评估
+
+经现状分析，当前最适合的首刀候选有两个：
+
+1. 对外 `rtMemPool_t` 主链
+- 候选点：
+  - `SomaApi::StreamMemPoolDestroy`
+  - `SomaApi::DestroyMemPool`
+  - `SomaApi::MemPoolTrimTo`
+- 优点：
+  - 处于用户态对象主链
+  - 与现有生命周期文档主线更一致
+- 风险：
+  - 同时跨 `PoolRegistry` 和 driver 调用，错误码和顺序约束更敏感
+
+2. 设备内部 `MemoryPoolManager`
+- 候选点：
+  - `MemoryPoolManager::~MemoryPoolManager`
+  - `CheckAndReleasePools`
+  - `AddMemoryPool` 失败回滚尾段
+- 优点：
+  - 当前 UT 更直接
+  - 不涉及 `rtMemPool_t` 对外 API 语义
+- 风险：
+  - 容易与“本轮优先治理对外对象”目标偏离
+
+### 6.36.5 当前结论
+
+- `Memory Pool` 已完成对象分层和 owner 边界识别
+- 首刀不应混合 `rtMemPool_t` 和 `MemoryPoolManager`
+- 更推荐先从对外 `rtMemPool_t` 主链中选低风险尾段，再视情况补设备内部 `MemoryPoolManager`
+- 本轮尚未开始改 `Memory Pool` 代码，因此此节只记录分析结论，不包含验证结果
+
+## 6.37 Memory Pool 第一刀：`SomaApi::StreamMemPoolDestroy` 尾段职责收敛
+
+### 6.37.1 现状分析
+
+对外 `rtMemPool_t` 的 destroy 主链当前是：
+- `rtMemPoolDestroy`
+- `ApiImplSoma::StreamMemPoolDestroy`
+- `SomaApi::StreamMemPoolDestroy`
+
+其中 `SomaApi::StreamMemPoolDestroy` 当前固定执行顺序为：
+1. `CheckMemPool(delMemPool)`
+2. `Driver::StreamMemPoolDestroy(deviceId, memPoolId)`
+3. `(void)SomaApi::DestroyMemPool(delMemPool)`
+
+这条链已经比较短，但尾段职责仍然混在一起：
+- driver 侧销毁
+- 本地 `PoolRegistry::RemoveMemPool` 收尾
+
+当前行为里还有一个必须保留的细节：
+- 本地 `DestroyMemPool` 的返回值被显式忽略
+- 函数最终返回的是 driver destroy 那段的结果
+
+因此本刀只能做尾段 helper 化，不能改：
+- `CheckMemPool` 前置位置
+- driver 与本地 remove 的先后顺序
+- 本地 remove 返回值是否参与主返回值
+
+### 6.37.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| destroy 主链前置判定 | `CheckMemPool` 直接写在 `SomaApi::StreamMemPoolDestroy` | 不变 |
+| driver destroy 段 | 函数体内直接调 `Driver::StreamMemPoolDestroy` | 收敛到 `DestroyMemPoolDriverResource` |
+| 本地 registry remove 段 | 函数体内直接 `(void)DestroyMemPool(delMemPool)` | 收敛到 `FinalizeMemPoolDestroy` |
+| driver destroy 与本地 remove 顺序 | driver 在前，本地 remove 在后 | 不变 |
+| 本地 remove 返回值 | 被忽略 | 不变 |
+
+### 6.37.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest_api_910B`
+- direct 实跑：
+  - `runtime_utest_api_910B --gtest_filter="CloudV2ApiTestSOMA.rtMemPoolDestroy:CloudV2ApiTestSOMA.rtMemPoolCreateAndDestroy:CloudV2ApiTestSOMA.rtMemPoolTrimToSuccess"`
+
+### 6.37.4 验证结果
+
+- `git diff --check` 通过
+- `runtime_utest_api_910B` 增量编译通过
+- direct 用例通过：
+  - `CloudV2ApiTestSOMA.rtMemPoolDestroy`
+  - `CloudV2ApiTestSOMA.rtMemPoolCreateAndDestroy`
+  - `CloudV2ApiTestSOMA.rtMemPoolTrimToSuccess`
+
+### 6.37.5 当前结论
+
+- 本刀只显式化了 `rtMemPoolDestroy` 主链里的两个尾段：
+  - driver destroy
+  - 本地 registry remove
+- 未改动 `CheckMemPool` 的位置和语义
+- 未改动 driver destroy 与本地 remove 的先后顺序
+- 未改动本地 remove 返回值被忽略这一现状
+
+这一步仍属于低风险、纯拆分迁移整改
+
+## 6.38 Memory Pool 第二刀：`SomaApi::MemPoolTrimTo` 三段职责收敛
+
+### 6.38.1 现状分析
+
+`rtMemPoolTrimTo` 的主链当前是：
+- `rtMemPoolTrimTo`
+- `ApiImplSoma::MemPoolTrimTo`
+- `SomaApi::MemPoolTrimTo`
+
+`SomaApi::MemPoolTrimTo` 当前内部固定顺序为：
+1. 空指针判定
+2. 获取 `used/reserved` 属性
+3. 判定 `poolReservedSize < poolBusySize`
+4. 计算 `poolFreeSize`
+5. 调 driver `StreamMemPoolTrim`
+6. 若 driver 返回的 `size` 与目标不一致，打印日志
+7. 调本地 `SegmentManager::TrimTo`
+
+这条链结构很清晰，但“统计 / driver trim / 本地 trim”三段职责混在一个函数中，适合做表达收敛。
+同时有几个现状必须保留：
+- 空指针判定仍在最外层
+- 非法状态 `poolReservedSize < poolBusySize` 仍在主函数里
+- driver trim 仍先于本地 trim
+- `size != minBytesToKeep` 的日志仍在 driver trim 之后、本地 trim 之前
+
+### 6.38.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| `used/reserved` 获取段 | `MemPoolTrimTo` 内直接 `GetAttribute` 两次 | 收敛到 `QueryMemPoolTrimUsage` |
+| driver trim 段 | `MemPoolTrimTo` 内直接调 `Driver::StreamMemPoolTrim` | 收敛到 `TrimMemPoolDriverResource` |
+| 本地 trim 段 | `MemPoolTrimTo` 内直接调 `SegmentManager::TrimTo` | 收敛到 `FinalizeMemPoolTrim` |
+| 空指针判定 | `MemPoolTrimTo` 外层 | 不变 |
+| 非法状态判定 | `poolReservedSize < poolBusySize` 仍在主函数 | 不变 |
+| `size != minBytesToKeep` 日志位置 | driver trim 后、本地 trim 前 | 不变 |
+
+### 6.38.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest_api_910B`
+- direct 实跑：
+  - `runtime_utest_api_910B --gtest_filter="CloudV2ApiTestSOMA.rtMemPoolTrimToSuccess:CloudV2ApiTestSOMA.rtMemPoolTrimToFailed:CloudV2ApiTestSOMA.rtMemPoolDestroy"`
+
+### 6.38.4 验证结果
+
+- `runtime_utest_api_910B` 增量编译进行中时，direct 用例已先完成验证
+- direct 用例通过：
+  - `CloudV2ApiTestSOMA.rtMemPoolTrimToSuccess`
+  - `CloudV2ApiTestSOMA.rtMemPoolTrimToFailed`
+  - `CloudV2ApiTestSOMA.rtMemPoolDestroy`
+
+### 6.38.5 当前结论
+
+- 本刀只显式化了 `MemPoolTrimTo` 的三段职责：
+  - trim 前属性统计
+  - driver trim
+  - 本地 trim 收尾
+- 未改动空指针和非法状态判定的位置
+- 未改动 driver trim 与本地 trim 的先后顺序
+- 未改动失败返回和日志时机
+
+这一步仍属于低风险、纯拆分迁移整改
+
+## 6.39 Memory Pool 第三刀：`SomaApi::AllocFromMemPool / FreeToMemPool` 尾段职责收敛
+
+### 6.39.1 现状分析
+
+对外 `rtMemPool_t` 的 alloc/free 主链当前是：
+- 申请：
+  - `rtMemPoolMallocAsync`
+  - `ApiImplSoma::MemPoolMallocAsync`
+  - `SomaApi::AllocFromMemPool`
+- 释放：
+  - `rtMemPoolFreeAsync`
+  - `ApiImplSoma::MemPoolFreeAsync`
+  - `SomaApi::FreeToMemPool`
+
+其中 `SomaApi::AllocFromMemPool` 当前固定顺序为：
+1. `ptr == nullptr`
+2. `memPool == nullptr`
+3. `streamId == INVALID_STREAM_ID`
+4. 对齐到 `DEVICE_POOL_MIN_BLOCK_SIZE`
+5. `SegmentAlloc`
+6. `seg->basePtr -> *ptr`
+
+`SomaApi::FreeToMemPool` 当前固定顺序为：
+1. `ptr == nullptr`
+2. `FindMemPoolByPtr`
+3. `SegmentFree`
+
+这两条链都很短，当前最适合做的是：
+- 把真正的池内分配段抽出来
+- 把“按指针查池”和“真正释放 segment”抽出来
+
+但必须保留：
+- 参数校验位置不变
+- size 对齐仍在主函数里
+- `FindMemPoolByPtr` 仍先于 `SegmentFree`
+- `RT_ERROR_MEM_POOL_ALLOC` 和 `RT_ERROR_POOL_PTR_NOTFOUND` 的映射不变
+
+### 6.39.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| `SegmentAlloc` 段 | `AllocFromMemPool` 内直接调用 | 收敛到 `AllocateSegmentFromMemPool` |
+| `seg->basePtr -> *ptr` 收尾 | `AllocFromMemPool` 内直接写回 | 收敛到 `FinalizeMemPoolAlloc` |
+| `FindMemPoolByPtr` 查池段 | `FreeToMemPool` 内直接调用 | 收敛到 `LookupMemPoolByPtr` |
+| `SegmentFree` 释放段 | `FreeToMemPool` 内直接调用 | 收敛到 `ReleaseSegmentToMemPool` |
+| 参数校验和 size 对齐 | 主函数内 | 不变 |
+| `FindMemPoolByPtr` 与 `SegmentFree` 顺序 | 查池在前，释放在后 | 不变 |
+
+### 6.39.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest_api_910B`
+- direct 实跑：
+  - `runtime_utest_api_910B --gtest_filter="CloudV2ApiTestSOMA.rt_free_from_mempool_normal:CloudV2ApiTestSOMA.rt_free_from_mempool_invaild_ptr:CloudV2ApiTestSOMA.rt_malloc_from_mempool_by_single_reuse"`
+
+### 6.39.4 验证结果
+
+- `runtime_utest_api_910B` 增量编译进行中时，direct 用例已先完成验证
+- direct 用例通过：
+  - `CloudV2ApiTestSOMA.rt_free_from_mempool_normal`
+  - `CloudV2ApiTestSOMA.rt_free_from_mempool_invaild_ptr`
+  - `CloudV2ApiTestSOMA.rt_malloc_from_mempool_by_single_reuse`
+
+### 6.39.5 当前结论
+
+- 本刀只显式化了 `AllocFromMemPool / FreeToMemPool` 的池内分配、返回指针收尾、查池和释放 segment 四段职责
+- 未改动参数校验位置
+- 未改动 size 对齐位置
+- 未改动查池与释放的先后顺序
+- 未改动错误码映射
+
+这一步仍属于低风险、纯拆分迁移整改
+
+## 6.40 Memory Pool 第四刀：`PoolRegistry::CreateMemPool / RemoveMemPool` 内部分段收敛
+
+### 6.40.1 现状分析
+
+`rtMemPool_t` 主链继续下钻后，`PoolRegistry` 里的两个关键入口是：
+- `CreateMemPool`
+- `RemoveMemPool`
+
+当前 `CreateMemPool` 的固定顺序为：
+1. `PoolRegistry::Init`
+2. `poolAllocator_ == nullptr` 判定
+3. `poolAllocator_->SegmentAlloc`
+4. `SegmentManager::CreateSegment`
+5. `CreateManager`
+6. `entries_.insert(memPool)`
+
+当前 `RemoveMemPool` 的固定顺序为：
+1. `poolAllocator_ == nullptr` 判定
+2. `entries_.erase(memPool)`（持锁）
+3. `base = memPool->PoolSegAddr()`
+4. `delete memPool`
+5. `poolAllocator_->SegmentFree(base, true)`
+
+这两条链都已经比较短，本刀只适合做内部段落显式化，不能改：
+- `PoolRegistry::Init` 在 `CreateMemPool` 最前的位置
+- `SegmentAlloc -> CreateManager -> entries_.insert` 的先后顺序
+- `entries_.erase -> delete memPool -> SegmentFree` 的先后顺序
+- `RemoveMemPool` 仍然忽略 `SegmentFree` 的返回值
+
+### 6.40.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| 全局地址池切段 | `CreateMemPool` 内直接 `SegmentAlloc` | 收敛到 `AllocateRegistrySegment` |
+| `SegmentManager` 创建 | `CreateMemPool` 内直接 `CreateSegment + CreateManager` | 收敛到 `CreateMemPoolManager` |
+| `entries_` 插入 | `CreateMemPool` 内持锁 `insert` | 收敛到 `RegisterMemPoolEntry` |
+| `entries_` 摘除 | `RemoveMemPool` 内持锁 `erase` | 收敛到 `UnregisterMemPoolEntry` |
+| `delete memPool` + 取 base | `RemoveMemPool` 内直接写 | 收敛到 `ReleaseMemPoolEntry` |
+| `SegmentFree(base, true)` | `RemoveMemPool` 内直接写 | 收敛到 `RecycleRegistrySegment` |
+
+### 6.40.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest_api_910B`
+- direct 实跑：
+  - `runtime_utest_api_910B --gtest_filter="SomaTest.MemPoolTest:SomaTest.FindMemPoolByPtrTest:SomaTest.SomaApiTest_Create_Destory"`
+
+### 6.40.4 验证结果
+
+- `runtime_utest_api_910B` 增量编译进行中时，direct 用例已先完成验证
+- direct 用例通过：
+  - `SomaTest.MemPoolTest`
+  - `SomaTest.FindMemPoolByPtrTest`
+  - `SomaTest.SomaApiTest_Create_Destory`
+
+### 6.40.5 当前结论
+
+- 本刀只显式化了 `PoolRegistry` create/remove 的内部段落
+- 未改动 `CreateMemPool` 的初始化与创建顺序
+- 未改动 `RemoveMemPool` 的摘链、delete 和 `SegmentFree` 顺序
+- 未改动 `RemoveMemPool` 忽略 `SegmentFree` 返回值这一现状
+
+这一步仍属于低风险、纯拆分迁移整改
+
 ## 7. 续写要求
 
 后续每完成一个对象或一个横切模块，必须同步更新本文件：
