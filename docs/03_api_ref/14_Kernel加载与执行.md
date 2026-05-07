@@ -354,12 +354,9 @@ aclError aclrtBinaryGetGlobal(aclrtBinHandle binHandle, const char *name, void *
 | ACL_SUCCESS | 接口调用成功。 |
 | ACL_ERROR_INVALID_PARAM | 参数校验失败，请检查入参binHandle、name是否为nullptr，或者dptr和size是否同时为nullptr。 |
 | ACL_ERROR_RT_FEATURE_NOT_SUPPORT | 当前设备不支持此特性。 |
-| ACL_ERROR_RT_GLOBAL_SYMBOL_NOT_FOUND | 全局符号未找到，请检查name参数是否与算子二进制中的全局符号名称一致。 |
+| ACL_ERROR_RT_SYMBOL_NOT_FOUND | 全局符号未找到，请检查name参数是否与算子二进制中的全局符号名称一致。 |
 
 ### 约束说明
-
-- 调用本接口前，需确保算子二进制已加载到Device侧。
-- 全局符号必须在算子二进制中正确定义，且类型为STT_OBJECT、绑定属性为STB_GLOBAL、可见性不为STV_HIDDEN。
 - 当前不支持XPU设备调用此接口。
 
 <br>
