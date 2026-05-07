@@ -424,6 +424,16 @@ rtError_t rtsFuncGetByEntry(const rtBinHandle binHandle, const uint64_t funcEntr
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtsFuncGetBySymbol(const void *symbolPtr, rtFuncHandle *funcHandle)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t ret = apiInstance->FunctionGetBySymbol(symbolPtr, RtPtrToPtr<Kernel **>(funcHandle));
+    ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtsFuncGetAddr(const rtFuncHandle funcHandle, void **aicAddr, void **aivAddr)
 {
     Api * const apiInstance = Api::Instance();
