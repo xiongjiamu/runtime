@@ -270,6 +270,7 @@ namespace acl {
         {AclProfType::AclrtGetFunctionAttribute,                "aclrtGetFunctionAttribute"},
         {AclProfType::AclrtFunctionGetParamCount,               "aclrtFunctionGetParamCount"},
         {AclProfType::AclrtFunctionGetParamInfo,                "aclrtFunctionGetParamInfo"},
+        {AclProfType::AclrtGetFuncBySymbol,                     "aclrtGetFuncBySymbol"},
         {AclProfType::AclrtIpcGetEventHandle,                   "aclrtIpcGetEventHandle"},
         {AclProfType::AclrtIpcOpenEventHandle,                  "aclrtIpcOpenEventHandle"},
         {AclProfType::AclrtMemRetainAllocationHandle,           "aclrtMemRetainAllocationHandle"},
