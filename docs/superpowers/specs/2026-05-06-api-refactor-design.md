@@ -1411,571 +1411,662 @@ ApiImplMemory 对象布局：
 
 ---
 
-### 3.7 可裁剪设计（新增）
+### 3.7 可裁剪设计（注册机制 + Stub工厂）
 
-#### 功能域裁剪分类
+#### SO 发布约束分析
 
-基于使用频率和场景需求，将 15 个子类分为以下裁剪类别：
+**关键约束**：
+1. **SO符号完整性**：所有 API 符号必须存在于 libruntime.so 中
+2. **外部使用方判断**：通过 API 返回值判断功能是否支持，而非编译错误
+3. **兼容性要求**：裁剪的 SO 与完整 SO 符号表一致，避免使用方编译失败
 
-| 裁剪类别 | 子类 | 理由 | 默认编译 |
-|---------|------|------|---------|
-| **核心类（不可裁剪）** | ApiKernel | 算子执行核心功能，所有场景必需 | ✓ 必须编译 |
-| | ApiMemory | 内存管理核心功能，所有场景必需 | ✓ 必须编译 |
-| | ApiStream | 流同步核心功能，所有场景必需 | ✓ 必须编译 |
-| | ApiDevice | 设备管理核心功能，所有场景必需 | ✓ 必须编译 |
-| | ApiContext | 上下文管理核心功能，所有场景必需 | ✓ 必须编译 |
-| **常用类（可选裁剪）** | ApiEvent | 事件同步常用功能，大部分场景需要 | ✓ 默认编译 |
-| | ApiModel | 模型执行常用功能，大部分场景需要 | ✓ 默认编译 |
-| **特定场景类（可裁剪）** | ApiMemoryQueue | 内存队列功能，仅特定场景需要 | ✗ 默认裁剪 |
-| | ApiNotify | 通知功能，仅特定场景需要 | ✗ 默认裁剪 |
-| | ApiControlFlow | 控制流功能，仅特定场景需要 | ✗ 默认裁剪 |
-| | ApiCallback | 回调功能，仅特定场景需要 | ✗ 默认裁剪 |
-| | ApiIpc | IPC功能，仅特定场景需要 | ✗ 默认裁剪 |
-| | ApiTask | 任务调度功能，仅特定场景需要 | ✗ 默认裁剪 |
-| | ApiMemoryAdvanced | 批量拷贝功能，仅特定场景需要 | ✗ 默认裁剪 |
-| **维测类（可选）** | ApiDfx | 维测功能，生产环境可裁剪 | ✗ 默认裁剪 |
-| **已拆分类（独立）** | ApiMbuf | 已存在，保持独立编译选项 | ✓ 默认编译 |
-| | ApiSoma | 已存在，保持独立编译选项 | ✓ 默认编译 |
+**约束对比**：
 
-**裁剪类别总结**：
-- **不可裁剪**：5 个核心类（Kernel、Memory、Stream、Device、Context）
-- **可选裁剪**：2 个常用类（Event、Model）
-- **可裁剪**：9 个特定场景类（MemoryQueue、Notify、ControlFlow、Callback、Ipc、Task、MemoryAdvanced、Dfx、+Mbuf/Soma独立）
+| 方案 | SO 符号表 | 使用方编译 | 使用方判断 | 是否满足 |
+|------|---------|-----------|-----------|---------|
+| **编译宏隔离** | 裁剪的符号不存在 | ✗ 编译失败 | ✗ 无法判断 | ✗ 不满足 |
+| **注册机制 + Stub** | 所有符号存在（stub实现） | ✓ 编译成功 | ✓ 返回 FEATURE_NOT_SUPPORT | ✓ 满足 |
 
-#### CMake 编译选项设计
+**结论**：必须采用注册机制 + Stub工厂方案。
 
-```cmake
-# cmake/runtime_features.cmake (新增)
+#### 注册机制设计
 
-# ===== 核心类（不可裁剪） =====
-set(RUNTIME_ENABLE_KERNEL ON CACHE BOOL "Enable Kernel API (core feature, cannot disable)")
-set(RUNTIME_ENABLE_MEMORY ON CACHE BOOL "Enable Memory API (core feature, cannot disable)")
-set(RUNTIME_ENABLE_STREAM ON CACHE BOOL "Enable Stream API (core feature, cannot disable)")
-set(RUNTIME_ENABLE_DEVICE ON CACHE BOOL "Enable Device API (core feature, cannot disable)")
-set(RUNTIME_ENABLE_CONTEXT ON CACHE BOOL "Enable Context API (core feature, cannot disable)")
+**核心架构**：
 
-# ===== 常用类（可选裁剪） =====
-set(RUNTIME_ENABLE_EVENT ON CACHE BOOL "Enable Event API (optional, default ON)")
-set(RUNTIME_ENABLE_MODEL ON CACHE BOOL "Enable Model API (optional, default ON)")
+```cpp
+// api_registry.hpp (新增 - 注册中心)
+namespace cce {
+namespace runtime {
 
-# ===== 特定场景类（可裁剪） =====
-set(RUNTIME_ENABLE_MEMORY_QUEUE OFF CACHE BOOL "Enable MemoryQueue API (optional, default OFF)")
-set(RUNTIME_ENABLE_NOTIFY OFF CACHE BOOL "Enable Notify API (optional, default OFF)")
-set(RUNTIME_ENABLE_CONTROL_FLOW OFF CACHE BOOL "Enable ControlFlow API (optional, default OFF)")
-set(RUNTIME_ENABLE_CALLBACK OFF CACHE BOOL "Enable Callback API (optional, default OFF)")
-set(RUNTIME_ENABLE_IPC OFF CACHE BOOL "Enable IPC API (optional, default OFF)")
-set(RUNTIME_ENABLE_TASK OFF CACHE BOOL "Enable Task API (optional, default OFF)")
-set(RUNTIME_ENABLE_MEMORY_ADVANCED OFF CACHE BOOL "Enable MemoryAdvanced API (optional, default OFF)")
+// API 注册类型枚举
+enum ApiType {
+    API_TYPE_KERNEL = 0,
+    API_TYPE_MEMORY = 1,
+    API_TYPE_STREAM = 2,
+    API_TYPE_DEVICE = 3,
+    API_TYPE_CONTEXT = 4,
+    API_TYPE_EVENT = 5,
+    API_TYPE_MODEL = 6,
+    API_TYPE_MEMORY_QUEUE = 7,
+    API_TYPE_NOTIFY = 8,
+    API_TYPE_CONTROL_FLOW = 9,
+    API_TYPE_CALLBACK = 10,
+    API_TYPE_IPC = 11,
+    API_TYPE_TASK = 12,
+    API_TYPE_MEMORY_ADVANCED = 13,
+    API_TYPE_DFX = 14,
+    API_TYPE_MBUF = 15,    // 已拆分，保持独立
+    API_TYPE_SOMA = 16,    // 已拆分，保持独立
+    API_TYPE_MAX = 17
+};
 
-# ===== 维测类（可选） =====
-set(RUNTIME_ENABLE_DFX OFF CACHE BOOL "Enable Dfx API (optional, default OFF)")
+// API 工厂函数类型
+template<typename ApiType>
+using ApiFactoryFunc = ApiType* (*)(void);
 
-# ===== 已拆分类（独立） =====
-set(RUNTIME_ENABLE_MBUF ON CACHE BOOL "Enable Mbuf API (independent, default ON)")
-set(RUNTIME_ENABLE_SOMA ON CACHE BOOL "Enable Soma API (independent, default ON)")
+// API 注册表（单例）
+class ApiRegistry {
+private:
+    std::array<void*, API_TYPE_MAX> factories_;  // 存储工厂函数指针
+    std::array<bool, API_TYPE_MAX> registered_;   // 注册标志
+    
+    ApiRegistry() {
+        factories_.fill(nullptr);
+        registered_.fill(false);
+    }
+    
+public:
+    static ApiRegistry& Instance() {
+        static ApiRegistry instance;
+        return instance;
+    }
+    
+    // 注册 API 工厂函数
+    template<typename ApiInterface, typename ApiImpl>
+    bool Register(ApiType type, ApiFactoryFunc<ApiInterface> factory) {
+        if (type >= API_TYPE_MAX || registered_[type]) {
+            return false;
+        }
+        factories_[type] = reinterpret_cast<void*>(factory);
+        registered_[type] = true;
+        return true;
+    }
+    
+    // 获取 API 实例（已注册返回真实实现，未注册返回 stub）
+    template<typename ApiInterface>
+    ApiInterface* GetApi(ApiType type, ApiFactoryFunc<ApiInterface> stubFactory) {
+        if (type >= API_TYPE_MAX) {
+            return nullptr;
+        }
+        
+        if (registered_[type]) {
+            auto factory = reinterpret_cast<ApiFactoryFunc<ApiInterface>>(factories_[type]);
+            return factory();
+        }
+        
+        // 未注册，返回 stub 实现
+        return stubFactory();
+    }
+    
+    // 判断是否已注册
+    bool IsRegistered(ApiType type) const {
+        if (type >= API_TYPE_MAX) {
+            return false;
+        }
+        return registered_[type];
+    }
+};
 
-# ===== 功能组合选项 =====
-# 最小裁剪配置（仅核心功能）
-option(RUNTIME_MINIMAL "Minimal runtime (core features only)" OFF)
+// 自动注册辅助类（编译时自动注册）
+template<typename ApiInterface, typename ApiImpl, ApiType Type>
+class ApiAutoRegister {
+public:
+    ApiAutoRegister() {
+        // 定义工厂函数
+        auto factory = []() -> ApiInterface* {
+            return new ApiImpl();
+        };
+        
+        // 注册到 Registry
+        ApiRegistry::Instance().Register<ApiInterface, ApiImpl>(
+            Type, 
+            reinterpret_cast<ApiFactoryFunc<ApiInterface>>(factory)
+        );
+    }
+};
 
-# 完整配置（所有功能）
-option(RUNTIME_FULL "Full runtime (all features)" OFF)
-
-# 根据组合选项设置各个功能
-if(RUNTIME_MINIMAL)
-    set(RUNTIME_ENABLE_EVENT OFF)
-    set(RUNTIME_ENABLE_MODEL OFF)
-    set(RUNTIME_ENABLE_MBUF OFF)
-    set(RUNTIME_ENABLE_SOMA OFF)
-    # 其他可选类默认 OFF
-endif()
-
-if(RUNTIME_FULL)
-    set(RUNTIME_ENABLE_EVENT ON)
-    set(RUNTIME_ENABLE_MODEL ON)
-    set(RUNTIME_ENABLE_MEMORY_QUEUE ON)
-    set(RUNTIME_ENABLE_NOTIFY ON)
-    set(RUNTIME_ENABLE_CONTROL_FLOW ON)
-    set(RUNTIME_ENABLE_CALLBACK ON)
-    set(RUNTIME_ENABLE_IPC ON)
-    set(RUNTIME_ENABLE_TASK ON)
-    set(RUNTIME_ENABLE_MEMORY_ADVANCED ON)
-    set(RUNTIME_ENABLE_DFX ON)
-    set(RUNTIME_ENABLE_MBUF ON)
-    set(RUNTIME_ENABLE_SOMA ON)
-endif()
+}  // namespace runtime
+}  // namespace cce
 ```
 
-#### 编译文件裁剪策略
+**注册机制使用示例**：
+
+```cpp
+// api_impl_memory.cpp (编译时自动注册)
+#include "api_registry.hpp"
+#include "api_impl_memory.hpp"
+
+namespace cce {
+namespace runtime {
+
+// 编译 api_impl_memory.cpp 时，自动注册 ApiMemory
+// 不编译时，不注册，Registry 中 ApiMemory 为未注册状态
+static ApiAutoRegister<ApiMemory, ApiImplMemory, API_TYPE_MEMORY> autoRegisterMemory;
+
+// ApiMemory 工厂函数
+ApiMemory* ApiMemory::Instance() {
+    // 定义 stub 工厂函数（返回 stub 实现）
+    auto stubFactory = []() -> ApiMemory* {
+        return ApiStubMemory::Instance();
+    };
+    
+    // 从 Registry 获取（已注册返回真实实现，未注册返回 stub）
+    return ApiRegistry::Instance().GetApi<ApiMemory>(
+        API_TYPE_MEMORY,
+        stubFactory
+    );
+}
+
+}  // namespace runtime
+}  // namespace cce
+```
+
+#### Stub 工厂设计
+
+**Stub 实现基类**：
+
+```cpp
+// api_stub_base.hpp (新增 - Stub基类模板)
+namespace cce {
+namespace runtime {
+
+// Stub 基类模板：所有方法返回 FEATURE_NOT_SUPPORT
+template<typename ApiInterface>
+class ApiStubBase : public ApiInterface {
+public:
+    // 通用 stub 方法实现
+    rtError_t StubMethod() {
+        RT_LOG_WARNING("Api method not supported (feature裁剪)");
+        return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+    }
+    
+    // 需要为每个子类特化，覆盖所有虚函数
+    // 示例：ApiStubMemory 特化 DevMalloc
+};
+
+}  // namespace runtime
+}  // namespace cce
+```
+
+**具体 Stub 实现**：
+
+```cpp
+// api_stub_memory.hpp (新增 - Memory stub)
+namespace cce {
+namespace runtime {
+
+class ApiStubMemory : public ApiStubBase<ApiMemory> {
+public:
+    static ApiStubMemory* Instance() {
+        static ApiStubMemory instance;
+        return &instance;
+    }
+    
+    // 覆盖所有 ApiMemory 虚函数，返回 FEATURE_NOT_SUPPORT
+    rtError_t DevMalloc(void **devPtr, uint64_t size, rtMemType_t type, uint16_t moduleId) override {
+        (void)devPtr; (void)size; (void)type; (void)moduleId;
+        RT_LOG_WARNING("DevMalloc not supported (Memory API裁剪)");
+        return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+    }
+    
+    rtError_t DevFree(void *devPtr) override {
+        (void)devPtr;
+        RT_LOG_WARNING("DevFree not supported (Memory API裁剪)");
+        return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+    }
+    
+    rtError_t MemCopySync(void *dst, uint64_t destMax, const void *src, uint64_t cnt, 
+        rtMemcpyKind_t kind, uint32_t checkKind) override {
+        (void)dst; (void)destMax; (void)src; (void)cnt; (void)kind; (void)checkKind;
+        RT_LOG_WARNING("MemCopySync not supported (Memory API裁剪)");
+        return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+    }
+    
+    // ... 其他 ~100 个方法全部返回 FEATURE_NOT_SUPPORT
+};
+
+}  // namespace runtime
+}  // namespace cce
+```
+
+**Stub 工厂生成策略**：
+
+由于每个子类有大量方法（ApiMemory 有 103 个），手写 Stub 不现实，可采用以下策略：
+
+**策略1：模板自动生成 Stub（推荐）**
+
+```cpp
+// api_stub_generator.hpp (新增 - 自动生成模板)
+#include <type_traits>
+
+// 使用宏自动生成 stub 方法
+#define DEFINE_STUB_METHOD(retType, methodName, params) \
+    retType methodName params override { \
+        RT_LOG_WARNING(#methodName " not supported (feature裁剪)"); \
+        return ACL_ERROR_RT_FEATURE_NOT_SUPPORT; \
+    }
+
+// ApiStubMemory 使用宏生成
+class ApiStubMemory : public ApiMemory {
+public:
+    DEFINE_STUB_METHOD(rtError_t, DevMalloc, (void **devPtr, uint64_t size, rtMemType_t type, uint16_t moduleId))
+    DEFINE_STUB_METHOD(rtError_t, DevFree, (void *devPtr))
+    DEFINE_STUB_METHOD(rtError_t, MemCopySync, (void *dst, uint64_t destMax, const void *src, uint64_t cnt, rtMemcpyKind_t kind, uint32_t checkKind))
+    // ... 使用脚本自动生成所有方法
+};
+```
+
+**策略2：编译脚本自动生成**
+
+```bash
+# scripts/generate_stub.sh (新增 - Stub 自动生成脚本)
+#!/bin/bash
+
+# 从 api_memory.hpp 提取虚函数声明，生成 stub 实现
+api_hpp="src/runtime/api/api_memory.hpp"
+stub_hpp="src/runtime/api_stub/api_stub_memory.hpp"
+
+echo "// Auto-generated stub for ApiMemory" > $stub_hpp
+echo "class ApiStubMemory : public ApiMemory {" >> $stub_hpp
+echo "public:" >> $stub_hpp
+
+# 提取虚函数声明并生成 stub
+grep "virtual rtError_t" $api_hpp | while read line; do
+    method_name=$(echo $line | sed 's/virtual rtError_t \([^(]*\).*/\1/')
+    params=$(echo $line | sed 's/virtual rtError_t [^(]*\(([^)]*)\).*/\1/')
+    
+    echo "    rtError_t ${method_name}${params} override {" >> $stub_hpp
+    echo "        RT_LOG_WARNING(\"${method_name} not supported (feature裁剪)\");" >> $stub_hpp
+    echo "        return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;" >> $stub_hpp
+    echo "    }" >> $stub_hpp
+done
+
+echo "};" >> $stub_hpp
+```
+
+#### 注册流程图
+
+```mermaid
+graph TD
+    A[编译开始] --> B{是否编译<br/>api_impl_memory.cpp?}
+    B -->|编译| C[静态对象初始化<br/>ApiAutoRegister<ApiMemory<br/>ApiImplMemory>]
+    B -->|不编译| D[不注册<br/>Registry中Memory未注册]
+    
+    C --> E[Register工厂函数<br/>Registry::Register<br/>API_TYPE_MEMORY]
+    E --> F[注册成功<br/>registered_[MEMORY] = true]
+    
+    D --> G[Registry状态<br/>registered_[MEMORY] = false]
+    
+    F --> H[用户调用<br/>ApiMemory::Instance]
+    G --> H
+    
+    H --> I[Registry::GetApi<br/>API_TYPE_MEMORY]
+    
+    I --> J{IsRegistered<br/>API_TYPE_MEMORY?}
+    
+    J -->|已注册| K[调用真实工厂<br/>factory = new ApiImplMemory]
+    J -->|未注册| L[调用 stub工厂<br/>stubFactory = ApiStubMemory::Instance]
+    
+    K --> M[返回真实实现<br/>ApiImplMemory实例]
+    L --> N[返回 stub实现<br/>ApiStubMemory实例]
+    
+    M --> O[真实方法执行<br/>成功或失败]
+    N --> P[stub方法执行<br/>返回 FEATURE_NOT_SUPPORT]
+    
+    style A fill:#e1f5ff
+    style C fill:#e1ffe1
+    style D fill:#ffe1e1
+    style F fill:#e1ffe1
+    style G fill:#ffe1e1
+    style K fill:#e1ffe1
+    style L fill:#ffe1e1
+    style M fill:#e1ffe1
+    style N fill:#ffe1e1
+    style O fill:#e1ffe1
+    style P fill:#ffe1e1
+    
+    注释: 编译文件即注册<br/>不编译返回stub
+```
+
+#### SO 符号导出对比
+
+```mermaid
+graph TD
+    subgraph 编译宏隔离方案_不满足约束
+        A1[裁剪Memory] --> B1[不编译api_impl_memory.cpp]
+        B1 --> C1[SO中缺少rtMalloc符号]
+        C1 --> D1[使用方编译失败<br/>undefined symbol rtMalloc]
+    end
+    
+    subgraph 注册机制方案_满足约束
+        A2[裁剪Memory] --> B2[不编译api_impl_memory.cpp]
+        B2 --> C2[编译api_stub_memory.cpp<br/>stub实现导出符号]
+        C2 --> D2[SO中rtMalloc符号存在<br/>stub实现返回NOT_SUPPORT]
+        D2 --> E2[使用方编译成功<br/>运行时判断返回值]
+    end
+    
+    style A1 fill:#ffe1e1
+    style D1 fill:#ffe1e1
+    style A2 fill:#e1ffe1
+    style D2 fill:#e1ffe1
+    style E2 fill:#e1ffe1
+    
+    T1[约束不满足<br/>SO符号缺失] -.-> D1
+    T2[约束满足<br/>SO符号完整] -.-> E2
+```
+
+#### Runtime 类改造（注册机制）
+
+```cpp
+// runtime.hpp (改造：使用 Registry)
+class Runtime {
+private:
+    // ===== 不再直接持有子类成员变量 =====
+    // 通过 ApiRegistry::GetApi 动态获取
+    
+    // 仅持有 Registry 单例引用（可选）
+    ApiRegistry &registry_;
+    
+    // ===== 装饰器创建策略 =====
+    // 动态创建装饰器：已注册创建真实装饰器，未注册创建 stub 装饰器
+    
+public:
+    // ===== 访问方法改造 =====
+    ApiMemory *ApiMemory_() const {
+        // 从 Registry 获取（已注册返回真实，未注册返回 stub）
+        auto stubFactory = []() -> ApiMemory* {
+            return ApiStubMemory::Instance();
+        };
+        
+        ApiMemory *impl = ApiRegistry::Instance().GetApi<ApiMemory>(
+            API_TYPE_MEMORY,
+            stubFactory
+        );
+        
+        // 创建错误装饰器（真实或 stub）
+        if (impl != nullptr) {
+            if (ApiRegistry::Instance().IsRegistered(API_TYPE_MEMORY)) {
+                // 已注册：创建真实错误装饰器
+                return new ApiErrorDecoratorMemory(impl);
+            } else {
+                // 未注册：创建 stub 错误装饰器（直接返回 stub）
+                return impl;  // 直接返回 stub，无需装饰器
+            }
+        }
+        
+        return nullptr;
+    }
+    
+    ApiKernel *ApiKernel_() const {
+        // 同样逻辑
+        ...
+    }
+    
+    // ... 其他子类访问方法
+};
+```
+
+#### Instance() 方法改造
+
+```cpp
+// api_memory.hpp (改造：使用 Registry)
+class ApiMemory {
+public:
+    static ApiMemory *Instance() {
+        const Runtime *rt = Runtime::Instance();
+        if (unlikely(rt == nullptr)) {
+            RT_LOG_ERROR("Runtime::Instance == nullptr");
+            return nullptr;
+        }
+        
+        // 从 Runtime 获取（Registry 动态返回真实或 stub）
+        return rt->ApiMemory_();
+    }
+    
+    // 虚函数声明（不变）
+    virtual rtError_t DevMalloc(...) = 0;
+    ...
+};
+
+// api_c_memory.cc (不变：符号导出)
+VISIBILITY_DEFAULT
+rtError_t rtMalloc(void **ptr, uint64_t size, rtMemType_t type) {
+    ApiMemory *api = ApiMemory::Instance();
+    if (unlikely(api == nullptr)) {
+        RT_LOG_ERROR("ApiMemory::Instance == nullptr");
+        return ACL_ERROR_RT_INTERNAL_ERROR;
+    }
+    
+    // 调用方法（真实实现或 stub 实现）
+    return api->DevMalloc(ptr, size, type);
+}
+```
+
+#### CMake 编译控制（注册机制）
 
 ```cmake
 # src/runtime/api/CMakeLists.txt (改造)
 
-# ===== 核心类（必须编译） =====
-list(APPEND API_CORE_FILES
-    api_kernel.cpp
-    api_memory.cpp
-    api_stream.cpp
-    api_device.cpp
-    api_context.cpp
+# ===== Stub 文件（必须编译，保证 SO 符号完整性） =====
+list(APPEND API_STUB_FILES
+    api_stub/api_stub_kernel.cpp      # Kernel stub（即使裁剪也要编译）
+    api_stub/api_stub_memory.cpp      # Memory stub
+    api_stub/api_stub_stream.cpp      # Stream stub
+    api_stub/api_stub_device.cpp      # Device stub
+    api_stub/api_stub_context.cpp     # Context stub
+    api_stub/api_stub_event.cpp       # Event stub
+    api_stub/api_stub_model.cpp       # Model stub
+    api_stub/api_stub_memory_queue.cpp # MemoryQueue stub
+    api_stub/api_stub_notify.cpp      # Notify stub
+    api_stub/api_stub_control_flow.cpp # ControlFlow stub
+    api_stub/api_stub_callback.cpp    # Callback stub
+    api_stub/api_stub_ipc.cpp         # Ipc stub
+    api_stub/api_stub_task.cpp        # Task stub
+    api_stub/api_stub_memory_advanced.cpp # MemoryAdvanced stub
+    api_stub/api_stub_dfx.cpp         # Dfx stub
 )
 
-# ===== 常用类（条件编译） =====
+# ===== 真实实现文件（条件编译） =====
+# 核心类（必须编译）
+list(APPEND API_IMPL_FILES
+    api_impl/api_impl_kernel.cpp
+    api_impl/api_impl_memory.cpp
+    api_impl/api_impl_stream.cpp
+    api_impl/api_impl_device.cpp
+    api_impl/api_impl_context.cpp
+)
+
+# 常用类（可选编译）
 if(RUNTIME_ENABLE_EVENT)
-    list(APPEND API_COMMON_FILES api_event.cpp)
+    list(APPEND API_IMPL_FILES api_impl/api_impl_event.cpp)
 endif()
 
 if(RUNTIME_ENABLE_MODEL)
-    list(APPEND API_COMMON_FILES api_model.cpp)
+    list(APPEND API_IMPL_FILES api_impl/api_impl_model.cpp)
 endif()
 
-# ===== 特定场景类（条件编译） =====
+# 特定场景类（可选编译）
 if(RUNTIME_ENABLE_MEMORY_QUEUE)
-    list(APPEND API_OPTIONAL_FILES api_memory_queue.cpp)
+    list(APPEND API_IMPL_FILES api_impl/api_impl_memory_queue.cpp)
 endif()
 
-if(RUNTIME_ENABLE_NOTIFY)
-    list(APPEND API_OPTIONAL_FILES api_notify.cpp)
-endif()
-
-if(RUNTIME_ENABLE_CONTROL_FLOW)
-    list(APPEND API_OPTIONAL_FILES api_control_flow.cpp)
-endif()
-
-if(RUNTIME_ENABLE_CALLBACK)
-    list(APPEND API_OPTIONAL_FILES api_callback.cpp)
-endif()
-
-if(RUNTIME_ENABLE_IPC)
-    list(APPEND API_OPTIONAL_FILES api_ipc.cpp)
-endif()
-
-if(RUNTIME_ENABLE_TASK)
-    list(APPEND API_OPTIONAL_FILES api_task.cpp)
-endif()
-
-if(RUNTIME_ENABLE_MEMORY_ADVANCED)
-    list(APPEND API_OPTIONAL_FILES api_memory_advanced.cpp)
-endif()
-
-# ===== 维测类（条件编译） =====
-if(RUNTIME_ENABLE_DFX)
-    list(APPEND API_OPTIONAL_FILES api_dfx.cpp)
-endif()
-
-# ===== 已拆分类（独立编译） =====
-if(RUNTIME_ENABLE_MBUF)
-    list(APPEND API_INDEPENDENT_FILES api_mbuf.cpp)
-endif()
-
-if(RUNTIME_ENABLE_SOMA)
-    list(APPEND API_INDEPENDENT_FILES api_soma.cpp)
-endif()
-
-# ===== 装饰器文件（根据子类裁剪） =====
-# 错误装饰器（对应子类裁剪）
-if(RUNTIME_ENABLE_MEMORY)
-    list(APPEND DECORATOR_FILES api_error_decorator_memory.cpp)
-endif()
-
-if(RUNTIME_ENABLE_KERNEL)
-    list(APPEND DECORATOR_FILES api_error_decorator_kernel.cpp)
-endif()
-
-# ... 其他装饰器文件根据对应子类裁剪
+# ... 其他条件编译
 
 # ===== 合并所有文件 =====
 set(API_ALL_FILES
-    ${API_CORE_FILES}
-    ${API_COMMON_FILES}
-    ${API_OPTIONAL_FILES}
-    ${API_INDEPENDENT_FILES}
-    ${DECORATOR_FILES}
+    ${API_STUB_FILES}      # Stub 文件必须编译
+    ${API_IMPL_FILES}      # 真实实现文件条件编译
+    api_registry.cpp       # Registry 必须编译
 )
 
 # ===== 编译目标 =====
 add_library(runtime_api ${API_ALL_FILES})
 ```
 
-#### Runtime 类裁剪处理
+**关键点**：
+- **Stub 文件必须编译**：保证 SO 符号完整性
+- **真实实现文件条件编译**：编译即注册，不编译不注册
+- **Registry 必须编译**：提供注册和查询机制
+
+#### 注册机制裁剪优势对比
+
+| 维度 | 编译宏隔离（不满足） | 注册机制 + Stub（满足） |
+|------|-------------------|----------------------|
+| **SO 符号完整性** | ✗ 裁剪的符号缺失 | ✓ 所有符号存在（stub 实现） |
+| **使用方编译** | ✗ 编译失败 | ✓ 编译成功 |
+| **使用方判断** | ✗ 无法判断（编译错误） | ✓ 返回 FEATURE_NOT_SUPPORT |
+| **裁剪效果** | - 减少 50-60% 编译 | 减少 30-50% 编译（stub 必须编译） |
+| **SO 大小** | - 减少 50-60% | 减少 20-40%（stub 占部分体积） |
+| **内存占用** | - 减少 40-50% | 减少 20-30%（stub 单例占内存） |
+| **兼容性** | ✗ 不兼容（符号缺失） | ✓ 兼容（符号完整） |
+| **运行时判断** | ✗ 无法判断 | ✓ 通过返回值判断 |
+
+#### 使用方判断示例
 
 ```cpp
-// runtime.hpp (改造：条件编译成员变量)
-class Runtime {
-private:
-    // ===== 核心类成员（必须存在） =====
-    ApiKernel *apiKernel_;          // 必须存在
-    ApiMemory *apiMemory_;          // 必须存在
-    ApiStream *apiStream_;          // 必须存在
-    ApiDevice *apiDevice_;          // 必须存在
-    ApiContext *apiContext_;        // 必须存在
+// 用户代码（外部使用方）
+#include <runtime/rt.h>
+
+rtError_t TestMemoryFeature() {
+    void *ptr = nullptr;
+    rtError_t ret = rtMalloc(&ptr, 1024, RT_MEM_NORMAL);
     
-    // ===== 常用类成员（条件编译） =====
-#ifdef RUNTIME_ENABLE_EVENT
-    ApiEvent *apiEvent_;
-#endif
-
-#ifdef RUNTIME_ENABLE_MODEL
-    ApiModel *apiModel_;
-#endif
-    
-    // ===== 特定场景类成员（条件编译） =====
-#ifdef RUNTIME_ENABLE_MEMORY_QUEUE
-    ApiMemoryQueue *apiMemoryQueue_;
-#endif
-
-#ifdef RUNTIME_ENABLE_NOTIFY
-    ApiNotify *apiNotify_;
-#endif
-
-#ifdef RUNTIME_ENABLE_CONTROL_FLOW
-    ApiControlFlow *apiControlFlow_;
-#endif
-
-#ifdef RUNTIME_ENABLE_CALLBACK
-    ApiCallback *apiCallback_;
-#endif
-
-#ifdef RUNTIME_ENABLE_IPC
-    ApiIpc *apiIpc_;
-#endif
-
-#ifdef RUNTIME_ENABLE_TASK
-    ApiTask *apiTask_;
-#endif
-
-#ifdef RUNTIME_ENABLE_MEMORY_ADVANCED
-    ApiMemoryAdvanced *apiMemoryAdvanced_;
-#endif
-
-#ifdef RUNTIME_ENABLE_DFX
-    ApiDfx *apiDfx_;
-#endif
-
-#ifdef RUNTIME_ENABLE_MBUF
-    ApiMbuf *apiMbuf_;              // 已存在，保持条件编译
-#endif
-
-#ifdef RUNTIME_ENABLE_SOMA
-    ApiSoma *apiSoma_;              // 已存在，保持条件编译
-#endif
-    
-    // ===== 对应的错误装饰器成员（条件编译） =====
-#ifdef RUNTIME_ENABLE_MEMORY
-    ApiErrorDecoratorMemory *apiErrorMemory_;
-#endif
-
-#ifdef RUNTIME_ENABLE_KERNEL
-    ApiErrorDecoratorKernel *apiErrorKernel_;
-#endif
-
-// ... 其他装饰器成员根据子类裁剪
-    
-public:
-    // ===== 访问方法（核心类必须提供） =====
-    ApiKernel *ApiKernel_() const { return apiKernel_; }
-    ApiMemory *ApiMemory_() const { return apiMemory_; }
-    ApiStream *ApiStream_() const { return apiStream_; }
-    ApiDevice *ApiDevice_() const { return apiDevice_; }
-    ApiContext *ApiContext_() const { return apiContext_; }
-    
-    // ===== 访问方法（条件编译） =====
-#ifdef RUNTIME_ENABLE_EVENT
-    ApiEvent *ApiEvent_() const { return apiEvent_; }
-#endif
-
-#ifdef RUNTIME_ENABLE_MODEL
-    ApiModel *ApiModel_() const { return apiModel_; }
-#endif
-
-#ifdef RUNTIME_ENABLE_MEMORY_QUEUE
-    ApiMemoryQueue *ApiMemoryQueue_() const { return apiMemoryQueue_; }
-#endif
-
-// ... 其他访问方法根据子类裁剪
-};
-```
-
-#### Instance() 方法裁剪处理
-
-```cpp
-// api_memory_queue.hpp (裁剪处理)
-class ApiMemoryQueue {
-public:
-#ifdef RUNTIME_ENABLE_MEMORY_QUEUE
-    static ApiMemoryQueue *Instance() {
-        const Runtime *rt = Runtime::Instance();
-        if (unlikely(rt == nullptr)) {
-            RT_LOG_ERROR("Runtime::Instance == nullptr");
-            return nullptr;
-        }
-        return rt->ApiMemoryQueue_();
+    if (ret == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
+        printf("Memory API is裁剪 (not supported)\n");
+        // 降级处理：使用其他内存管理方案
+        return RT_ERROR_NONE;
+    } else if (ret != RT_ERROR_NONE) {
+        printf("rtMalloc failed: %d\n", ret);
+        return ret;
     }
-#else
-    // 裁剪版本：编译时直接返回 nullptr（调用代码编译错误）
-    static ApiMemoryQueue *Instance() {
-        RT_LOG_ERROR("ApiMemoryQueue is disabled by RUNTIME_ENABLE_MEMORY_QUEUE=OFF");
-        return nullptr;
-    }
-#endif
     
-    // 虚函数声明（裁剪版本也需要声明，否则编译错误）
-    virtual rtError_t MemQueueCreate(...) = 0;
-    ...
-};
-```
-
-#### 调用代码裁剪处理策略
-
-**策略1：编译时错误（推荐）**
-
-```cpp
-// api_c_memory_queue.cc (裁剪处理)
-#ifdef RUNTIME_ENABLE_MEMORY_QUEUE
-rtError_t rtMemQueueCreate(int32_t devId, rtMemQueueAttr_t *queAttr, uint32_t *qid) {
-    ApiMemoryQueue *api = ApiMemoryQueue::Instance();
-    if (unlikely(api == nullptr)) {
-        return ACL_ERROR_RT_INTERNAL_ERROR;
-    }
-    return api->MemQueueCreate(devId, queAttr, qid);
-}
-#else
-// 裁剪版本：编译时直接返回错误（调用代码无法编译）
-rtError_t rtMemQueueCreate(int32_t devId, rtMemQueueAttr_t *queAttr, uint32_t *qid) {
-    (void)devId;
-    (void)queAttr;
-    (void)qid;
-    RT_LOG_ERROR("rtMemQueueCreate is disabled by RUNTIME_ENABLE_MEMORY_QUEUE=OFF");
-    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
-}
-#endif
-```
-
-**策略2：运行时错误（可选）**
-
-```cpp
-// api_c_memory_queue.cc (裁剪处理 - 运行时错误)
-rtError_t rtMemQueueCreate(int32_t devId, rtMemQueueAttr_t *queAttr, uint32_t *qid) {
-#ifdef RUNTIME_ENABLE_MEMORY_QUEUE
-    ApiMemoryQueue *api = ApiMemoryQueue::Instance();
-    if (unlikely(api == nullptr)) {
-        return ACL_ERROR_RT_INTERNAL_ERROR;
-    }
-    return api->MemQueueCreate(devId, queAttr, qid);
-#else
-    // 裁剪版本：运行时返回功能不支持错误
-    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
-#endif
-}
-```
-
-#### 裁剪决策流程图
-
-```mermaid
-graph TD
-    A[场景需求分析] --> B{是否需要<br/>特定功能?}
-    B -->|需要| C[启用对应功能<br/>RUNTIME_ENABLE_Xxx=ON]
-    B -->|不需要| D[裁剪对应功能<br/>RUNTIME_ENABLE_Xxx=OFF]
-    
-    C --> E[CMakeLists.txt<br/>添加对应文件到编译列表]
-    D --> F[CMakeLists.txt<br/>不添加对应文件到编译列表]
-    
-    E --> G[Runtime 类<br/>添加对应成员变量和访问方法]
-    F --> H[Runtime 类<br/>不添加对应成员变量]
-    
-    G --> I[Instance 方法<br/>返回真实实例]
-    H --> J[Instance 方法<br/>返回 nullptr 或编译错误]
-    
-    I --> K[调用代码<br/>正常编译和运行]
-    J --> L[调用代码<br/>编译错误或运行时错误]
-    
-    style A fill:#e1f5ff
-    style C fill:#e1ffe1
-    style D fill:#ffe1e1
-    style E fill:#fff4e1
-    style F fill:#fff4e1
-    style G fill:#fff4e1
-    style H fill:#fff4e1
-    style I fill:#e1ffe1
-    style J fill:#ffe1e1
-    style K fill:#e1ffe1
-    style L fill:#ffe1e1
-    
-    注释: 裁剪决策流程<br/>从需求分析到编译配置
-```
-
-#### 裁剪配置示例
-
-**示例1：最小裁剪配置（仅核心功能）**
-
-```bash
-# 最小配置（适合嵌入式场景）
-cmake -DRUNTIME_MINIMAL=ON ..
-
-# 编译结果：
-# - 编译：ApiKernel、ApiMemory、ApiStream、ApiDevice、ApiContext（5个核心类）
-# - 裁剪：其他 10 个可选类
-# - 代码量：约减少 50-60%
-# - 编译时间：约减少 50-60%
-# - 内存占用：约减少 40-50%
-```
-
-**示例2：标准配置（核心+常用功能）**
-
-```bash
-# 标准配置（默认）
-cmake ..
-
-# 编译结果：
-# - 编译：ApiKernel、ApiMemory、ApiStream、ApiDevice、ApiContext（5个核心类）
-#         + ApiEvent、ApiModel（2个常用类）
-#         + ApiMbuf、ApiSoma（2个已拆分类）
-# - 裁剪：其他 7 个特定场景类
-# - 代码量：约减少 30-40%
-```
-
-**示例3：完整配置（所有功能）**
-
-```bash
-# 完整配置（适合研发场景）
-cmake -DRUNTIME_FULL=ON ..
-
-# 编译结果：
-# - 编译：所有 15 个子类
-# - 裁剪：无
-# - 代码量：无裁剪
-```
-
-**示例4：自定义裁剪配置**
-
-```bash
-# 自定义配置（根据需求启用特定功能）
-cmake \
-  -DRUNTIME_ENABLE_EVENT=ON \
-  -DRUNTIME_ENABLE_MODEL=ON \
-  -DRUNTIME_ENABLE_MEMORY_QUEUE=ON \
-  -DRUNTIME_ENABLE_NOTIFY=ON \
-  -DRUNTIME_ENABLE_IPC=OFF \
-  -DRUNTIME_ENABLE_DFX=OFF \
-  ..
-
-# 编译结果：
-# - 编译：5 个核心类 + 2 个常用类 + 2 个特定场景类（MemoryQueue、Notify）
-# - 裁剪：其他 7 个类
-```
-
-#### 裁剪效果对比
-
-| 配置 | 编译子类数 | 装饰器数 | 文件数 | 代码行数 | 编译时间 | 内存占用 |
-|------|-----------|---------|-------|---------|---------|---------|
-| **最小裁剪** | 5 个核心类 | 5 个错误装饰器 | ~30 个 | ~3000-4000 行 | 减少 50-60% | 减少 40-50% |
-| **标准配置** | 9 个（5 核心+2 常用+2 已拆分） | 9 个错误装饰器 | ~50 个 | ~4500-6000 行 | 减少 30-40% | 减少 20-30% |
-| **完整配置** | 15 个全部 | 13 个错误装饰器 | ~92 个 | ~7200-9800 行 | 无裁剪 | 无裁剪 |
-
-#### 裁剪优势分析
-
-| 维度 | 优势 | 说明 |
-|------|------|------|
-| **编译性能** | 大幅提升 | 最小裁剪可减少 50-60% 编译时间 |
-| **二进制大小** | 大幅减小 | 最小裁剪可减少 40-50% 代码体积 |
-| **内存占用** | 显著降低 | Runtime 对象成员变量减少，内存占用降低 |
-| **启动速度** | 提升 | 初始化时创建实例数量减少，启动更快 |
-| **维护成本** | 降低 | 裁剪场景代码量减少，维护更简单 |
-| **嵌入式场景** | 支持 | 最小裁剪适合资源受限的嵌入式设备 |
-
-#### 装饰器裁剪配合
-
-**装饰器裁剪原则**：
-1. 装饰器文件裁剪与子类裁剪一致
-2. 装饰器成员变量裁剪与子类裁剪一致
-3. 装饰器模板不受裁剪影响（模板编译时按需实例化）
-
-**示例**：
-
-```cpp
-// runtime.cc (裁剪处理 - 装饰器创建)
-rtError_t Runtime::Init() {
-    // ===== 核心类装饰器创建（必须） =====
-    apiImplKernel_ = new ApiImplKernel();
-    apiErrorKernel_ = new ApiErrorDecoratorKernel(apiImplKernel_);
-    apiKernel_ = apiErrorKernel_;
-    
-    apiImplMemory_ = new ApiImplMemory();
-    apiErrorMemory_ = new ApiErrorDecoratorMemory(apiImplMemory_);
-    apiMemory_ = apiErrorMemory_;
-    
-    // ... 其他核心类
-    
-    // ===== 常用类装饰器创建（条件编译） =====
-#ifdef RUNTIME_ENABLE_EVENT
-    apiImplEvent_ = new ApiImplEvent();
-    apiErrorEvent_ = new ApiErrorDecoratorEvent(apiImplEvent_);
-    apiEvent_ = apiErrorEvent_;
-#endif
-
-#ifdef RUNTIME_ENABLE_MODEL
-    apiImplModel_ = new ApiImplModel();
-    apiErrorModel_ = new ApiErrorDecoratorModel(apiImplModel_);
-    apiModel_ = apiErrorModel_;
-#endif
-    
-    // ===== 特定场景类装饰器创建（条件编译） =====
-#ifdef RUNTIME_ENABLE_MEMORY_QUEUE
-    apiImplMemoryQueue_ = new ApiImplMemoryQueue();
-    apiErrorMemoryQueue_ = new ApiErrorDecoratorMemoryQueue(apiImplMemoryQueue_);
-    apiMemoryQueue_ = apiErrorMemoryQueue_;
-#endif
-
-// ... 其他特定场景类
-    
+    printf("rtMalloc success\n");
+    rtFree(ptr);
     return RT_ERROR_NONE;
 }
+
+// 无论裁剪与否，编译都能成功，运行时通过返回值判断
 ```
 
-#### 裁剪与性能采集的关系
+#### Stub 文件组织
 
-**性能采集集成到 ApiImpl**，裁剪不影响性能采集机制：
+```
+src/runtime/api_stub/  (新增目录)
+├── api_stub_base.hpp          (Stub基类模板，~40行)
+├── api_stub_generator.hpp     (Stub自动生成宏，~20行)
+│
+├── api_stub_kernel.hpp        (Kernel stub，~100-150行)
+├── api_stub_kernel.cpp        (Kernel stub实现，~50行)
+├── api_stub_memory.hpp        (Memory stub，~150-200行)
+├── api_stub_memory.cpp        (Memory stub实现，~50行)
+├── api_stub_stream.hpp        (Stream stub，~80-100行)
+├── api_stub_stream.cpp        (Stream stub实现，~50行)
+├── api_stub_device.hpp        (Device stub，~120-180行)
+├── api_stub_device.cpp        (Device stub实现，~50行)
+├── api_stub_context.hpp       (Context stub，~40-60行)
+├── api_stub_context.cpp       (Context stub实现，~50行)
+├── api_stub_event.hpp         (Event stub，~50-80行)
+├── api_stub_event.cpp         (Event stub实现，~50行)
+├── api_stub_model.hpp         (Model stub，~80-120行)
+├── api_stub_model.cpp         (Model stub实现，~50行)
+│
+├── api_stub_memory_queue.hpp  (MemoryQueue stub，~80-120行)
+├── api_stub_memory_queue.cpp  (MemoryQueue stub实现，~50行)
+├── api_stub_notify.hpp        (Notify stub，~60-100行)
+├── api_stub_notify.cpp        (Notify stub实现，~50行)
+├── api_stub_control_flow.hpp  (ControlFlow stub，~50-80行)
+├── api_stub_control_flow.cpp  (ControlFlow stub实现，~50行)
+├── api_stub_callback.hpp      (Callback stub，~40-60行)
+├── api_stub_callback.cpp      (Callback stub实现，~50行)
+├── api_stub_ipc.hpp           (Ipc stub，~40-60行)
+├── api_stub_ipc.cpp           (Ipc stub实现，~50行)
+├── api_stub_task.hpp          (Task stub，~50-80行)
+├── api_stub_task.cpp          (Task stub实现，~50行)
+├── api_stub_memory_advanced.hpp (MemoryAdvanced stub，~40-60行)
+├── api_stub_memory_advanced.cpp (MemoryAdvanced stub实现，~50行)
+├── api_stub_dfx.hpp           (Dfx stub，~60-100行)
+├── api_stub_dfx.cpp           (Dfx stub实现，~50行)
+│
+├── api_stub_mbuf.hpp          (Mbuf stub，已存在，保持)
+├── api_stub_soma.hpp          (Soma stub，已存在，保持)
 
-```cpp
-// api_impl_kernel.cc (无论是否裁剪其他子类，性能采集逻辑不变)
-rtError_t ApiImplKernel::KernelLaunch(...) {
-    // 性能采集逻辑（独立于裁剪）
-    Profiler *profiler = Runtime::Instance()->Profiler_();
-    if (unlikely(profiler != nullptr && profiler->GetApiProfEnable())) {
-        profiler->CallApiBegin(...);
-    }
-    
-    // 真实实现
-    rtError_t error = InternalKernelLaunch(...);
-    
-    // 性能采集逻辑（独立于裁剪）
-    if (unlikely(profiler != nullptr && profiler->GetApiProfEnable())) {
-        profiler->CallApiEnd(...);
-    }
-    
-    return error;
-}
+总计：15 × 2 = 30 stub 文件 + 2 基类文件 = 32 文件
+总行数：约 2000-3000 行（stub 实现较简单）
 ```
 
-**裁剪不影响已编译子类的性能采集功能**。
+#### 注册机制 + Stub 完整流程
 
-#### 可裁剪设计总结
+```mermaid
+sequenceDiagram
+    participant Compile as 编译系统
+    participant Registry as ApiRegistry
+    participant AutoReg as ApiAutoRegister
+    participant Stub as ApiStubMemory
+    participant Impl as ApiImplMemory
+    participant User as 用户代码
+    participant SO as libruntime.so
+    
+    Note over Compile: 编译 api_impl_memory.cpp
+    Compile->>AutoReg: 静态对象初始化
+    AutoReg->>Registry: Register(API_TYPE_MEMORY, factory)
+    Registry->>Registry: factories_[MEMORY] = factory
+    Registry->>Registry: registered_[MEMORY] = true
+    
+    Note over Compile: 编译 api_stub_memory.cpp (必须)
+    Compile->>Stub: 生成 stub 实现类
+    Compile->>SO: 导出 rtMalloc 符号 (stub 实现)
+    
+    Note over User: 用户代码调用
+    User->>Impl: ApiMemory::Instance()
+    Impl->>Registry: GetApi(API_TYPE_MEMORY, stubFactory)
+    
+    alt 已注册 (编译 api_impl_memory.cpp)
+        Registry->>Impl: factory() -> new ApiImplMemory()
+        Impl-->>User: 返回真实实现
+        User->>Impl: DevMalloc()
+        Impl-->>User: 成功或失败
+    else 未注册 (不编译 api_impl_memory.cpp)
+        Registry->>Stub: stubFactory() -> ApiStubMemory::Instance()
+        Stub-->>User: 返回 stub 实现
+        User->>Stub: DevMalloc()
+        Stub-->>User: ACL_ERROR_RT_FEATURE_NOT_SUPPORT
+    end
+    
+    Note over SO: SO 符号表完整<br/>裁剪与否都可用
+```
 
-**裁剪设计核心要点**：
-1. **分类裁剪**：核心类不可裁剪、常用类可选裁剪、特定场景类可裁剪
-2. **CMake 控制**：通过 RUNTIME_ENABLE_Xxx 选项控制编译
-3. **条件编译**：Runtime 类成员变量、Instance 方法、调用代码条件编译
-4. **编译错误**：裁剪功能调用代码编译时直接错误（推荐）
-5. **装饰器配合**：装饰器裁剪与子类裁剪一致
-6. **性能独立**：性能采集集成到 ApiImpl，裁剪不影响性能采集
+#### 注册机制裁剪效果总结
 
-**裁剪收益**：
-- 编译时间减少 30-60%
-- 二进制大小减少 20-50%
-- 内存占用减少 20-50%
-- 支持嵌入式场景（最小裁剪）
+| 配置 | 编译真实实现 | 编译 Stub | SO 符号 | 编译时间减少 | SO 大小减少 |
+|------|-----------|----------|---------|------------|-----------|
+| **最小裁剪** | 5 个核心类 | 15 个全部（必须） | ✓ 完整 | 30-40% | 20-30% |
+| **标准配置** | 9 个（核心+常用） | 15 个全部 | ✓ 完整 | 20-30% | 15-20% |
+| **完整配置** | 15 个全部 | 15 个全部 | ✓ 完整 | 0% | 0% |
 
-## 4. 实施计划
+**关键约束满足**：
+- ✓ SO 符号完整（所有 API 符号存在）
+- ✓ 使用方编译成功（无 undefined symbol）
+- ✓ 使用方运行时判断（返回 FEATURE_NOT_SUPPORT）
+- ✓ 兼容性保证（裁剪 SO 与完整 SO 符号表一致）
+
+**裁剪收益**（相比编译宏隔离略低，但满足约束）：
+- 编译时间减少 20-40%（stub 必须编译）
+- SO 大小减少 15-30%（stub 占部分体积）
+- 内存占用减少 15-25%（stub 单例占内存）
+
+**设计权衡**：
+- 满足 SO 发布约束 > 最大裁剪效果
+- 兼容性保证 > 编译性能优化
 
 ### 4.1 阶段划分
 
