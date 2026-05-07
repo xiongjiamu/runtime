@@ -58,7 +58,6 @@ private:
     static rtError_t ProcessUbDmaTask(
         Stream *stream,
         TaskInfo *task,
-        JettyType jettyType,
         StreamCaptureJettyContext *context);
 
     static rtError_t CreateAndAppendWqe(

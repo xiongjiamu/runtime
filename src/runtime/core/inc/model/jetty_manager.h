@@ -16,6 +16,7 @@
 #include <memory>
 #include "jetty_pool.h"
 #include "stream_capture_jetty_context.hpp"
+#include "capture_model.hpp"
 
 namespace cce {
 namespace runtime {
@@ -38,18 +39,20 @@ public:
     /**
      * @brief 为流预留 Jetty(Capture 阶段使用)
      * @param type Jetty 类型
+     * @param excludeMdl model
      * @param jettyInfo 输出参数，返回预留的 Jetty 信息
      * @return rtError_t 错误码
      */
-    rtError_t ReserveJetty(JettyType type, JettyInfo& jettyInfo);
+    rtError_t ReserveJetty(JettyType type, const CaptureModel * const excludeMdl, JettyInfo& jettyInfo);
 
     /**
      * @brief 绑定 Jetty 到流(Graph Reply 阶段使用)
      * @param streamId 流 ID
+     * @param excludeMdl model
      * @param type Jetty 类型
      * @return rtError_t 错误码
      */
-    rtError_t BindJettyForStream(int32_t streamId, JettyType type);
+    rtError_t BindJettyForStream(int32_t streamId, const CaptureModel * const excludeMdl, JettyType type);
 
     /**
      * @brief 解绑 Jetty 从流
@@ -84,11 +87,11 @@ public:
 
     /**
      * @brief 获取或创建流的 Capture Jetty 上下文
-     * @param streamId 流 ID
+     * @param stream 流
      * @param type Jetty 类型
      * @return StreamCaptureJettyContext* 上下文指针
      */
-    StreamCaptureJettyContext* GetOrCreateCaptureJettyContext(int32_t streamId, JettyType type);
+    StreamCaptureJettyContext* GetOrCreateCaptureJettyContext(Stream *stream, JettyType type);
 
     /**
      * @brief 获取流的 Capture Jetty 上下文(只读，不创建)

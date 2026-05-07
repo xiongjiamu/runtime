@@ -21,8 +21,8 @@ constexpr uint32_t INVALID_DEVICE_ID = 0xFFFFFFFF;
 
 JettyPool::JettyPool() : deviceId_(INVALID_DEVICE_ID)
 {
-    h2dJettyPool_.reserve(JETTY_POOL_TOTAL_MAX_SIZE / 2U);
-    d2dJettyPool_.reserve(JETTY_POOL_TOTAL_MAX_SIZE / 2U);
+    h2dJettyPool_.reserve(JETTY_POOL_H2D_MAX_SIZE);
+    d2dJettyPool_.reserve(JETTY_POOL_D2D_MAX_SIZE);
 }
 
 JettyPool::~JettyPool()
@@ -98,8 +98,7 @@ rtError_t JettyPool::ReserveJetty(JettyType type, JettyInfo &jettyInfo)
     }
 
     // 2. If pool not full, create new jetty
-    uint32_t totalSize = h2dJettyPool_.size() + d2dJettyPool_.size();
-    if (totalSize < JETTY_POOL_TOTAL_MAX_SIZE) {
+    if (h2dJettyPool_.size() < JETTY_POOL_H2D_MAX_SIZE && d2dJettyPool_.size() < JETTY_POOL_D2D_MAX_SIZE) {
         JettyInfo newJetty;
         rtError_t error = CreateJetty(type, JETTY_DEPTH_STANDARD, newJetty);
         COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);

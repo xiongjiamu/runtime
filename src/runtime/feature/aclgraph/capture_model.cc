@@ -986,7 +986,7 @@ rtError_t CaptureModel::BindJetty(Stream * const stm, JettyType type)
         return RT_ERROR_NONE;
     }
 
-    error = JettyManager::Instance().BindJettyForStream(streamId, type);
+    error = JettyManager::Instance().BindJettyForStream(streamId, this, type);
     ERROR_RETURN_MSG_INNER(error, "BindJettyForStream failed, stream_id=%u, ret=%d", streamId, error);
     RT_LOG(RT_LOG_INFO, "BindJettyForStream success, stream_id=%u, model_id=%u, jetty_type=%d, jetty_id=%u",
         streamId, Id_(), static_cast<int32_t>(type), jettyInfo.jettyId);
@@ -1053,11 +1053,6 @@ rtError_t CaptureModel::ReleaseJetty(int32_t streamId, JettyType type)
     StreamCaptureJettyContext* context = JettyManager::Instance().GetCaptureJettyContext(streamId, type);
     if (context == nullptr) {
         return RT_ERROR_NONE;
-    }
-
-    if (context->isLargeDepth && context->jettyHandle != 0) {
-        rtError_t error = JettyPool::Instance().DestroyLargeDepthJetty(context->jettyHandle);
-        context->jettyHandle = 0;
     }
 
     bool isReleased = false;

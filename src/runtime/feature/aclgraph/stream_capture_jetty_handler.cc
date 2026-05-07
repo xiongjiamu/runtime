@@ -88,10 +88,9 @@ rtError_t StreamCaptureJettyHandler::GetOrCreateCaptureJettyContext(
         return RT_ERROR_INVALID_VALUE;
     }
 
-    int32_t streamId = static_cast<int32_t>(stream->Id_());
-    context = JettyManager::Instance().GetOrCreateCaptureJettyContext(streamId, jettyType);
+    context = JettyManager::Instance().GetOrCreateCaptureJettyContext(stream, jettyType);
     if (context == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "GetOrCreateCaptureJettyContext failed, stream_id=%u", streamId);
+        RT_LOG(RT_LOG_ERROR, "GetOrCreateCaptureJettyContext failed, stream_id=%u", stream->Id_());
         return RT_ERROR_MEMORY_ALLOCATION;
     }
 
@@ -161,7 +160,7 @@ rtError_t StreamCaptureJettyHandler::CreateAndAppendWqe(
 }
 
 rtError_t StreamCaptureJettyHandler::ProcessUbDmaTask(
-    Stream* stream, TaskInfo* task, JettyType jettyType, StreamCaptureJettyContext* context)
+    Stream* stream, TaskInfo* task, StreamCaptureJettyContext* context)
 {
     if (stream == nullptr || task == nullptr || context == nullptr) {
         return RT_ERROR_INVALID_VALUE;
@@ -203,7 +202,7 @@ rtError_t StreamCaptureJettyHandler::HandleCaptureBegin(
     // when jettyContext create, reserve jetty
     rtError_t error = GetOrCreateCaptureJettyContext(stream, jettyType, context);
     ERROR_RETURN_MSG_INNER(error, "GetOrCreateCaptureJettyContext failed, stream_id=%u, ret=%d", stream->Id_(), error);
-    error = ProcessUbDmaTask(stream, task, jettyType, context);
+    error = ProcessUbDmaTask(stream, task, context);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "ProcessUbDmaTask failed, stream_id=%u, ret=%d", stream->Id_(), error);
         (void)JettyManager::Instance().ReleaseJettyForStream(static_cast<int32_t>(stream->Id_()), jettyType);

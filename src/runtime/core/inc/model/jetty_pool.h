@@ -21,7 +21,8 @@
 namespace cce {
 namespace runtime {
 
-constexpr uint32_t JETTY_POOL_TOTAL_MAX_SIZE = 2048U;
+constexpr uint32_t JETTY_POOL_H2D_MAX_SIZE = 1536U;
+constexpr uint32_t JETTY_POOL_D2D_MAX_SIZE = 512U;
 constexpr uint32_t JETTY_DEPTH_STANDARD = 2048U;
 
 enum class JettyType : uint8_t { JETTY_TYPE_H2D = 0, JETTY_TYPE_D2D = 1, JETTY_TYPE_MAX };

@@ -56,14 +56,13 @@ rtError_t Context::TryRecycleCaptureModelResource(const uint32_t allocSqNum, con
     return error;
 }
 
-rtError_t Context::TryRecycleCaptureModelJettyResource(const CaptureModel * const excludeMdl)
+rtError_t Context::TryRecycleCaptureModelJettyResource(const CaptureModel * const excludeMdl, JettyType type)
 {
     if (!Runtime::Instance()->GetConnectUbFlag()) {
         return RT_ERROR_NONE;
     }
     rtError_t error = RT_ERROR_JETTY_POOL_NO_RESOURCES;
-    uint32_t totalReleaseH2dNum = 0U;
-    uint32_t totalReleaseD2dNum = 0U;
+    uint32_t totalRelease = 0U;
     uint32_t h2dCount = 0U;
     uint32_t d2dCount = 0U;
 
@@ -71,7 +70,7 @@ rtError_t Context::TryRecycleCaptureModelJettyResource(const CaptureModel * cons
     for (Model *model : models_) {
         if ((model != nullptr) && (model->GetModelType() == RT_MODEL_CAPTURE_MODEL)) {
             CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(model);
-            if (totalReleaseH2dNum > 0 && totalReleaseD2dNum > 0) {
+            if (totalRelease > 0U) {
                 error = RT_ERROR_NONE;
                 break;
             }
@@ -82,8 +81,11 @@ rtError_t Context::TryRecycleCaptureModelJettyResource(const CaptureModel * cons
             h2dCount = 0U;
             d2dCount = 0U;
             (void)captureMdl->RecycleAllJetty(h2dCount, d2dCount);
-            totalReleaseH2dNum += h2dCount;
-            totalReleaseD2dNum += d2dCount;
+            if (type == JettyType::JETTY_TYPE_H2D) {
+                totalRelease += h2dCount;
+            } else {
+                totalRelease += d2dCount;
+            }
         }
     }
     modelLock_.Unlock();
