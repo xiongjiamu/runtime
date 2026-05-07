@@ -256,11 +256,11 @@ TEST_F(KernelTest, Kernel_ParamInfo_GetParamInfo_Success)
     Program *program = &stubProg;
     Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
 
-    std::shared_ptr<rtParamInfo[]> paramInfos(new rtParamInfo[2]);
-    paramInfos[0].offset = 0;
-    paramInfos[0].size = 16;
-    paramInfos[1].offset = 16;
-    paramInfos[1].size = 32;
+    std::shared_ptr<ElfParamInfo[]> paramInfos(new ElfParamInfo[2]);
+    paramInfos[0].info.offset = 0;
+    paramInfos[0].info.size = 16;
+    paramInfos[1].info.offset = 16;
+    paramInfos[1].info.size = 32;
 
     kernel->SetHasParamInfo(true);
     kernel->SetParamCount(2);
@@ -287,9 +287,9 @@ TEST_F(KernelTest, Kernel_ParamInfo_GetParamInfo_InvalidIndex)
     Program *program = &stubProg;
     Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
 
-    std::shared_ptr<rtParamInfo[]> paramInfos(new rtParamInfo[1]);
-    paramInfos[0].offset = 0;
-    paramInfos[0].size = 16;
+    std::shared_ptr<ElfParamInfo[]> paramInfos(new ElfParamInfo[1]);
+    paramInfos[0].info.offset = 0;
+    paramInfos[0].info.size = 16;
 
     kernel->SetHasParamInfo(true);
     kernel->SetParamCount(1);
@@ -328,7 +328,7 @@ TEST_F(KernelTest, Kernel_ParamInfo_GetParamInfo_NullptrParamInfos)
 
     kernel->SetHasParamInfo(true);
     kernel->SetParamCount(1);
-    kernel->SetParamInfos(nullptr);
+    kernel->SetParamInfos(std::shared_ptr<ElfParamInfo[]>());
 
     uint32_t offset = 0;
     uint32_t size = 0;
@@ -344,9 +344,9 @@ TEST_F(KernelTest, Kernel_ParamInfo_GetParamInfo_NullptrOutput)
     Program *program = &stubProg;
     Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
 
-    std::shared_ptr<rtParamInfo[]> paramInfos(new rtParamInfo[1]);
-    paramInfos[0].offset = 0;
-    paramInfos[0].size = 16;
+    std::shared_ptr<ElfParamInfo[]> paramInfos(new ElfParamInfo[1]);
+    paramInfos[0].info.offset = 0;
+    paramInfos[0].info.size = 16;
 
     kernel->SetHasParamInfo(true);
     kernel->SetParamCount(1);
@@ -374,11 +374,11 @@ TEST_F(KernelTest, Kernel_ParamInfo_CopyParamsToBuffer_Success)
     Program *program = &stubProg;
     Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
 
-    std::shared_ptr<rtParamInfo[]> paramInfos(new rtParamInfo[2]);
-    paramInfos[0].offset = 0;
-    paramInfos[0].size = 16;
-    paramInfos[1].offset = 16;
-    paramInfos[1].size = 32;
+    std::shared_ptr<ElfParamInfo[]> paramInfos(new ElfParamInfo[2]);
+    paramInfos[0].info.offset = 0;
+    paramInfos[0].info.size = 16;
+    paramInfos[1].info.offset = 16;
+    paramInfos[1].info.size = 32;
 
     kernel->SetHasParamInfo(true);
     kernel->SetParamCount(2);
@@ -420,9 +420,9 @@ TEST_F(KernelTest, Kernel_ParamInfo_CopyParamsToBuffer_MemcpyFailure)
     Program *program = &stubProg;
     Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
 
-    std::shared_ptr<rtParamInfo[]> paramInfos(new rtParamInfo[1]);
-    paramInfos[0].offset = 0;
-    paramInfos[0].size = 16;
+    std::shared_ptr<ElfParamInfo[]> paramInfos(new ElfParamInfo[1]);
+    paramInfos[0].info.offset = 0;
+    paramInfos[0].info.size = 16;
 
     kernel->SetHasParamInfo(true);
     kernel->SetParamCount(1);

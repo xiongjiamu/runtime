@@ -424,7 +424,6 @@ public:
 
     ~Kernel()
     {
-        DELETE_A(paramInfos_);
     }
 
     bool HasParamInfo() const
@@ -447,16 +446,31 @@ public:
         return paramTotalSize_;
     }
 
+    void SetParamInfos(std::shared_ptr<ElfParamInfo[]> paramInfos)
+    {
+        paramInfos_ = paramInfos;
+    }
+
+    void SetParamCount(uint32_t paramCount)
+    {
+        paramCount_ = paramCount;
+    }
+
+    void SetHasParamInfo(bool hasParamInfo)
+    {
+        hasParamInfo_ = hasParamInfo;
+    }
+
     rtError_t GetParamInfo(uint32_t paramIndex, uint32_t *paramOffset, uint32_t *paramSize) const
     {
         if (!hasParamInfo_ || (paramInfos_ == nullptr) || (paramIndex >= paramCount_)) {
             return RT_ERROR_INVALID_VALUE;
         }
         if (paramOffset != nullptr) {
-            *paramOffset = paramInfos_[paramIndex].offset;
+            *paramOffset = paramInfos_[paramIndex].info.offset;
         }
         if (paramSize != nullptr) {
-            *paramSize = paramInfos_[paramIndex].size;
+            *paramSize = paramInfos_[paramIndex].info.size;
         }
         return RT_ERROR_NONE;
     }
@@ -519,7 +533,7 @@ private:
     uint32_t schedMode_{static_cast<uint32_t>(RT_SCHEM_MODE_NORMAL)};
     KernelRegisterType kernelRegisterType_ = KernelRegisterType::RT_KERNEL_REG_TYPE_NON_CPU;
     KernelFunctionEntryType funcEntryType_ = KernelFunctionEntryType::KERNEL_TYPE_TILING_KEY;
-    ElfParamInfo *paramInfos_ = nullptr;
+    std::shared_ptr<ElfParamInfo[]> paramInfos_;
     uint32_t paramCount_ = 0U;
     uint64_t paramTotalSize_ = 0ULL;
     bool hasParamInfo_ = false;
