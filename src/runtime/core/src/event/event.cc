@@ -173,7 +173,7 @@ bool Event::AreTaskMapsEmptyLocked() const
     return waitTaskMap_.empty() && recordResetMap_.empty();
 }
 
-bool Event::IsEventTaskEmpty()
+bool Event::IsEventTaskEmpty() const
 {
     const std::lock_guard<std::mutex> isEmptyLock(taskMapMutex_);
     return AreTaskMapsEmptyLocked();
@@ -181,7 +181,7 @@ bool Event::IsEventTaskEmpty()
 
 bool Event::HasPendingBusyWork() const
 {
-    return !const_cast<Event *>(this)->IsEventTaskEmpty() || !idMap_.empty();
+    return !IsEventTaskEmpty() || !idMap_.empty();
 }
 
 rtError_t Event::ProcessBusyWaitIteration(const Runtime * const rtInstance)

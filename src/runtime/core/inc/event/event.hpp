@@ -99,7 +99,7 @@ public:
     rtError_t CreateEventNotifier(Notifier* &notifier);
     rtError_t RecordForNotify(Stream * const stm);
     // tools for task map
-    bool IsEventTaskEmpty();
+    bool IsEventTaskEmpty() const;
     void InsertWaitToMap(TaskInfo *tsk);
     void DeleteWaitFromMap(TaskInfo *tsk);
     void InsertRecordResetToMap(TaskInfo *tsk);
