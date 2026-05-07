@@ -53,7 +53,7 @@ rtError_t Event::CaptureEventProcess(Stream * const stm)
     return error;
 }
 
-rtError_t Event::CaptureWaitProcess(Stream * const stm)
+rtError_t Event::CaptureWaitProcess(Stream * const stm) const
 {
     rtError_t error = RT_ERROR_NONE;
     Device * const dev = stm->Device_();
