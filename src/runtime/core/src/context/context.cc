@@ -4059,61 +4059,6 @@ bool Context::IsStreamInContext(Stream * const stm)
     return (DefaultStream_() == stm);
 }
 
-rtError_t Context::MemWriteValue(const void * const devAddr, const uint64_t value,
-    const uint32_t flag, Stream * const stm) const
-{
-    UNUSED(flag);
-    const int32_t streamId = stm->Id_();
-    rtError_t errorReason;
-
-    TaskInfo taskSubmit = {};
-    TaskInfo *rtMemWriteValueTask = stm->AllocTask(&taskSubmit, TS_TASK_TYPE_MEM_WRITE_VALUE, errorReason);
-    NULL_PTR_RETURN(rtMemWriteValueTask, errorReason);
-
-    rtError_t error = MemWriteValueTaskInit(rtMemWriteValueTask, devAddr, value);
-    MemWriteValueTaskInfo *memWriteValueTask = &rtMemWriteValueTask->u.memWriteValueTask;
-    ERROR_GOTO(error, ERROR_RECYCLE, "mem write value task init failed, stream_id=%d, task_id=%hu, retCode=%#x.",
-        streamId, rtMemWriteValueTask->id, static_cast<uint32_t>(error));
-    rtMemWriteValueTask->typeName = "MEM_WRITE_VALUE";
-    rtMemWriteValueTask->type = TS_TASK_TYPE_MEM_WRITE_VALUE;
-    memWriteValueTask->awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_64BIT;
-    error = device_->SubmitTask(rtMemWriteValueTask, taskGenCallback_);
-    ERROR_GOTO(error, ERROR_RECYCLE, "mem write value task submit failed, retCode=%#x", static_cast<uint32_t>(error));
-
-    GET_THREAD_TASKID_AND_STREAMID(rtMemWriteValueTask, stm->AllocTaskStreamId());
-    return error;
-ERROR_RECYCLE:
-    (void)device_->GetTaskFactory()->Recycle(rtMemWriteValueTask);
-    return error;
-}
-
-rtError_t Context::MemWaitValue(const void * const devAddr, const uint64_t value,
-    const uint32_t flag, Stream * const stm) const
-{
-    const int32_t streamId = stm->Id_();
-    rtError_t errorReason;
-
-    TaskInfo taskSubmit = {};
-    TaskInfo *rtMemWaitValueTask = stm->AllocTask(&taskSubmit, TS_TASK_TYPE_MEM_WAIT_VALUE, errorReason, MEM_WAIT_SQE_NUM);
-    NULL_PTR_RETURN(rtMemWaitValueTask, errorReason);
-
-    rtMemWaitValueTask->typeName = "MEM_WAIT_VALUE";
-    rtMemWaitValueTask->type = TS_TASK_TYPE_MEM_WAIT_VALUE;
-    rtError_t error = MemWaitValueTaskInit(rtMemWaitValueTask, devAddr, value, flag);
-    MemWaitValueTaskInfo *memWaitValueTask = &rtMemWaitValueTask->u.memWaitValueTask;
-    ERROR_GOTO(error, ERROR_RECYCLE, "mem wait value init failed, stream_id=%d, task_id=%hu, retCode=%#x.",
-        streamId, rtMemWaitValueTask->id, static_cast<uint32_t>(error));
-    memWaitValueTask->awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_64BIT;
-    error = device_->SubmitTask(rtMemWaitValueTask, taskGenCallback_);
-    ERROR_GOTO(error, ERROR_RECYCLE, "mem wait value task submit failed, retCode=%#x", static_cast<uint32_t>(error));
-
-    GET_THREAD_TASKID_AND_STREAMID(rtMemWaitValueTask, stm->AllocTaskStreamId());
-    return error;
-ERROR_RECYCLE:
-    (void)device_->GetTaskFactory()->Recycle(rtMemWaitValueTask);
-    return error;
-}
-
 rtError_t Context::ResourceReset(void)
 {
     const uint32_t deviceId = Device_()->Id_();
