@@ -303,55 +303,6 @@ rtError_t RawDevice::ReOpen()
     return RT_ERROR_NONE;
 }
 
-void RawDevice::PushEvent(Event *const evt)
-{
-    std::unique_lock<std::mutex> taskLock(eventLock_);
-    events_.insert(evt);
-}
-
-void RawDevice::RemoveEvent(Event *const evt)
-{
-    std::unique_lock<std::mutex> l(eventLock_);
-    events_.erase(evt);
-}
-
-rtError_t RawDevice::EventsReAllocId(void)
-{
-    std::unique_lock<std::mutex> l(eventLock_);
-    for (Event *e : events_) {
-        const rtError_t error = e->ReAllocId();
-        ERROR_RETURN(error, "Realloc event id %d failed, retCode=%#x.", e->EventId_(), error);
-    }
-
-    if (IsSupportEventPool()) {
-        const rtError_t error = eventPool_->EventIdReAlloc();
-        ERROR_RETURN(error, "Reallocate event id failed, drv devId=%u, retCode=%#x.", deviceId_, error);
-    }
-    return RT_ERROR_NONE;
-}
-
-void RawDevice::PushNotify(Notify *const nty)
-{
-    std::unique_lock<std::mutex> l(notifyLock_);
-    notifies_.insert(nty);
-}
-
-void RawDevice::RemoveNotify(Notify *const nty)
-{
-    std::unique_lock<std::mutex> l(notifyLock_);
-    notifies_.erase(nty);
-}
-
-rtError_t RawDevice::NotifiesReAllocId(void)
-{
-    std::unique_lock<std::mutex> l(notifyLock_);
-    for (Notify *n : notifies_) {
-        const rtError_t error = n->ReAllocId();
-        ERROR_RETURN(error, "Realloc notify id %u failed, retCode=%#x.", n->GetNotifyId(), error);
-    }
-    return RT_ERROR_NONE;
-}
-
 rtError_t RawDevice::InitStreamSyncEsched() const
 {
     Runtime * const rt = Runtime::Instance();

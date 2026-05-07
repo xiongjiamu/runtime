@@ -68,14 +68,17 @@ rtError_t SnapShotResourceRestore(ContextDataManage &ctxMan)
         if (dev == nullptr) {
             continue;
         }
-        ret = dev->EventsReAllocId();
-        ERROR_RETURN(ret, "Realloc event id failed, ret=%#x.", ret);
+        DeviceSnapshot *snapshot = dev->GetDeviceSnapShot();
+        if (snapshot != nullptr) {
+            ret = snapshot->EventsReAllocId();
+            ERROR_RETURN(ret, "Realloc event id failed, ret=%#x.", ret);
 
-        ret = dev->NotifiesReAllocId();
-        ERROR_RETURN(ret, "Realloc notify id failed, ret=%#x.", ret);
+            ret = snapshot->NotifiesReAllocId();
+            ERROR_RETURN(ret, "Realloc notify id failed, ret=%#x.", ret);
 
-        ret = dev->CntNotifiesReAllocId();
-        ERROR_RETURN(ret, "Realloc count notify id failed, ret=%#x.", ret);
+            ret = snapshot->CntNotifiesReAllocId();
+            ERROR_RETURN(ret, "Realloc count notify id failed, ret=%#x.", ret);
+        }
 
         ret = dev->ResourceRestore();
         ERROR_RETURN(ret, "Device resource restore failed, devId=%d, ret=%#x.", devId, ret);

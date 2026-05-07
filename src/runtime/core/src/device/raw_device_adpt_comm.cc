@@ -34,20 +34,5 @@ rtError_t RawDevice::SendTopicMsgVersionToAicpu(void)
     return RT_ERROR_NONE;
 }
 
-rtError_t RawDevice::CntNotifiesReAllocId(void)
-{
-    return RT_ERROR_NONE;
-}
-
-void RawDevice::PushCntNotify(CountNotify * const nty)
-{
-    UNUSED(nty);
-}
-
-void RawDevice::RemoveCntNotify(CountNotify * const nty)
-{
-    UNUSED(nty);
-}
-
 }
 }
