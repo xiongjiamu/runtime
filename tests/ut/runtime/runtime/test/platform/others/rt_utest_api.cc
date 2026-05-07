@@ -15,6 +15,7 @@
 #include "npu_driver.hpp"
 #include "common_memset_d32.h"
 #include "rt_simd_utils.h"
+#include "memcpy_c.hpp"
 
 static rtError_t IpcOpenNotifyStubSucc(cce::runtime::ApiImpl *api, Notify ** const retNotify,
                                        const char_t * const name, uint32_t flag)
@@ -7715,7 +7716,7 @@ TEST_F(ApiTest, rtMemsetD32_device_copy_failure)
     ASSERT_EQ(error, RT_ERROR_NONE);
 
     // Mock MemcopyAsync 返回失败
-    MOCKER(MemcopyAsync).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+    MOCKER(MemcopyAsync).stubs().will(returnValue(RT_ERROR_DRV_ERR));
 
     error = rtMemsetD32(devPtr, size, 0x12345678, count);
     EXPECT_NE(error, RT_ERROR_NONE);

@@ -721,6 +721,20 @@ aclError aclrtMemsetAsyncImpl(void *devPtr, size_t maxCount, int32_t value, size
     return ACL_SUCCESS;
 }
 
+bool IsAclMemory(const void* ptr) {
+    if (ptr == nullptr) {
+        return false; // 空指针肯定不是有效的acl内存
+    }
+
+    // 1. 尝试获取指针属性
+    aclrtPtrAttributes attr;
+    aclError ret = aclrtPointerGetAttributes(ptr, &attr);
+    if (ret != ACL_SUCCESS) {
+        return false; // 调用失败，基本可以判定不是有效的acl内存
+    }
+    return true;
+}
+
 aclError aclrtMemsetD32Impl(void* ptr, size_t memSize, uint32_t value, size_t N) {
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemsetD32);
 
@@ -739,6 +753,10 @@ aclError aclrtMemsetD32Impl(void* ptr, size_t memSize, uint32_t value, size_t N)
                                                       "N * 4 must be less than or equal to memSize"};
         acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG, paramNames, paramValues);
         return ACL_ERROR_INVALID_PARAM;
+    }
+    if (!IsAclMemory(ptr)) {
+        ACL_LOG_INNER_ERROR("Only memory allocated by aclrtMalloc or aclrtMallocHost is supported.");
+        return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
     }
 
     const rtError_t rtErr = rtMemsetD32(ptr, static_cast<uint64_t>(memSize), value, N);
@@ -771,7 +789,10 @@ aclError aclrtMemsetD32AsyncImpl(void* ptr, size_t memSize, uint32_t value,
         acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG, paramNames, paramValues);
         return ACL_ERROR_INVALID_PARAM;
     }
-
+    if (!IsAclMemory(ptr)) {
+        ACL_LOG_INNER_ERROR("Only memory allocated by aclrtMalloc or aclrtMallocHost is supported.");
+        return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+    }
     const rtError_t rtErr = rtMemsetD32Async(ptr, static_cast<uint64_t>(memSize),
                                              value, N, static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
