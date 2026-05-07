@@ -316,9 +316,96 @@
     - `MemoryPoolManagerTest.kernel_memory_pool_test`
     - `MemoryPoolManagerTest.kernel_memory_pool_allocate_fail`
     - `MemoryPoolManagerTest.kernel_memory_pool_add_pool_fail`
+  - 已开始第二层对象 `DvppGrp`
+  - 已完成第一刀：`DvppGrp::Setup / ~DvppGrp` logic cq 尾段收敛
+  - 已新增 `StoreAllocatedLogicCq`，显式收敛 `Setup` 成功后的 `logicCq_` 赋值段
+  - 已新增 `ReleaseLogicCqOnDestroy`，显式收敛析构中的 `LogicCqFree + 置 UINT32_MAX` 段
+  - 保持不变的点：
+    - `LogicCqAllocateV2` 调用顺序不变
+    - 析构中仍先 `LogicCqFree`，再把 `logicCq_` 置回 `UINT32_MAX`
+    - `device_ / context_` 仍在析构尾段清空
+  - 已验证通过：
+    - `runtime_utest` 增量编译通过
+    - `runtime_utest_api_david` 增量编译通过
+    - `ApiDavidTest.test_launch_dvpp_task_success` direct 实跑通过
+  - 已完成 `DvppGrp` 的 `context_` 绑定边界分析，当前结论：
+    - `Context::DvppGroupCreate` 负责 `newGrp->SetContext(this)`
+    - `ApiImpl::DvppWaitGroupReport` / `ApiImplDavid::DvppWaitGroupReport` 通过 `grp->getContext()` 做上下文路由
+    - `Context::DvppGroupDestory` 当前仅 `delete grp`，未见显式解绑路径
+  - 已完成第二刀：`Context::DvppGroupCreate / DvppGroupDestory` 主链收敛
+  - 已新增 `CreateAndSetupDvppGroup`，显式收敛 `new + SetContext + Setup` 主链
+  - 已新增 `DestroyDvppGroupObject`，显式收敛 `DvppGroupDestory` 的 delete 段
+  - 保持不变的点：
+    - `SetContext(this)` 仍在 `Setup()` 之前
+    - `Setup` 失败仍立刻清理并返回原错误码
+    - `DvppGroupDestory` 仍只承担 delete 责任
+  - 已验证通过：
+    - `runtime_utest` 增量编译通过
+    - `runtime_utest_api_david` 增量编译通过
+    - `ApiDavidTest.test_launch_dvpp_task_success` direct 实跑通过
+  - 已完成 `DvppWaitGroupReport` / destroy 前状态边界分析，当前结论：
+    - `ApiImpl::DvppWaitGroupReport` 与 `ApiImplDavid::DvppWaitGroupReport` 都先从 `grp->getContext()` 取路由上下文
+    - `task_recycle_dvpp::DvppWaitGroup` 再从 `grp->getLogicCqId()` 取逻辑 CQ 做 wait/report
+    - `Context::DvppGroupDestory` 仍仅 `delete grp`，当前未见额外引用保护或解绑屏障
+    - 现有 direct UT 均是 `wait/report` 完成后再 `rtDvppGroupDestory(grp)`，说明当前语义依赖用户串行使用，不是内部并发保护模型
+  - 已开始 `MemQueue / MemGrp`
+  - 已完成首刀：`NpuDriver::MemQueueCreate / MemQueueDestroy` 主链收敛
+  - 已新增 `PopulateQueueAttrFromRtAttr`，显式收敛 `rtMemQueueAttr_t -> QueueAttr` 的字段搬运段
+  - 已新增 `CreateMemQueueDriverResource`，显式收敛 `halQueueCreate` driver create 段
+  - 已新增 `DestroyMemQueueDriverResource`，显式收敛 `halQueueDestroy` driver destroy 段
+  - 保持不变的点：
+    - `queAttr->depth < RT_MQ_DEPTH_MIN` 的校验位置不变
+    - `QueueAttr attr` 仍在 `MemQueueCreate` 内构造
+    - create 仍先做 attr 搬运，再调用 `halQueueCreate`
+    - destroy 仍直接映射到 `halQueueDestroy`
+  - 已验证通过：
+    - `git diff --check` 通过
+    - `runtime_utest` 增量编译通过
+    - `runtime_utest_api_others` 增量编译通过
+    - `ApiTest.rtMemQueueCreate` direct 实跑通过
+    - `ApiTest.rtMemQueueDestroy` direct 实跑通过
+  - 已完成第二刀：`NpuDriver::MemGrpCreate / MemGrpAttach` 主链收敛
+  - 已新增 `PopulateGroupCfgFromRtCfg`，显式收敛 `rtMemGrpConfig_t -> GroupCfg` 的字段搬运段
+  - 已新增 `AttachMemGroupDriverResource`，显式收敛 `halGrpAttach` driver attach 段
+  - 保持不变的点：
+    - `GroupCfg drvCfg` 仍在 `MemGrpCreate` 内构造
+    - `halGrpCreate` 仍直接在 `MemGrpCreate` 内执行
+    - `MemGrpAttach` 仍直接映射到 `halGrpAttach`
+    - driver 错误码映射不变
+  - 已验证通过：
+    - `git diff --check` 通过
+    - `runtime_utest_api_others` 增量编译通过
+    - `ApiTest.rtMemGrpCreate` direct 实跑通过
+    - `ApiTest.rtMemGrpAttach` direct 实跑通过
+  - 已完成第三刀：`NpuDriver::MemGrpCacheAlloc / MemGrpAddProc` 主链收敛
+  - 已新增 `PopulateGrpCacheAllocPara`，显式收敛 `rtMemGrpCacheAllocPara -> GrpCacheAllocPara` 的字段搬运段
+  - 已新增 `CacheAllocMemGroupDriverResource`，显式收敛 `halGrpCacheAlloc` driver 预分配段
+  - 已新增 `PopulateGroupShareAttr`，显式收敛 `rtMemGrpShareAttr_t -> GroupShareAttr` 的字段搬运段
+  - 已新增 `AddProcToMemGroupDriverResource`，显式收敛 `halGrpAddProc` driver add-proc 段
+  - 保持不变的点：
+    - `MemGrpCacheAlloc` 仍直接映射到 `halGrpCacheAlloc`
+    - `MemGrpAddProc` 仍保留 `DRV_ERROR_REPEATED_INIT` 的特殊返回语义
+    - driver 错误码映射不变
+  - 已验证通过：
+    - `git diff --check` 通过
+    - `runtime_utest_api_others` 增量编译通过
+    - `ApiTest.rtMemGrpCacheAlloc` direct 实跑通过
+    - `ApiTest.rtMemGrpAddProc` direct 实跑通过
+  - 已完成第四刀：`NpuDriver::MemQueueInit` 主链收敛
+  - 已新增 `InitializeMemQueueDriverResource`，显式收敛 `halQueueInit` driver init 段
+  - 已新增 `PrepareQueueQueryOutput`，显式收敛 `QueueQueryOutput` 申请和初始化段
+  - 已新增 `QueryMaxBufCountAfterQueueInit`，显式收敛 `halQueueQuery + g_maxBufCnt` 更新段
+  - 保持不变的点：
+    - `CheckMemQueueSupported` 仍在最前面
+    - `DRV_ERROR_REPEATED_INIT` / `DRV_ERROR_NOT_SUPPORT` 特殊返回语义不变
+    - `g_maxBufCnt` 仍只在 `halQueueQuery == DRV_ERROR_NONE` 时更新
+  - 已验证通过：
+    - `git diff --check` 通过
+    - `runtime_utest_api_others` 增量编译通过
+    - `ApiTest.rtMemQueueInit` direct 实跑通过
   - 当前建议的首个可落刀点：
-    - 优先继续设备内部 `MemoryPoolManager / MemoryPool` 查询与析构尾段表达
-    - 暂不混入 `runtime_compact/c_base` 的 `mem_pool.c`
+    - `MemQueue / MemGrp` 当前低风险主链已基本收齐
+    - 若继续，需评估是否进入 `MemGrpQuery` 分发链；否则更适合阶段收口后切下一个对象
 - [ ] 汇总验证结果并更新执行档案
 
 ## 当前实施策略
@@ -336,4 +423,4 @@
 - 下一步入口：从 `Memory Pool` 两条主线中择一进入首刀，优先考虑对外 `rtMemPool_t` 的 destroy/trim 尾段表达，或设备内部 `MemoryPoolManager` 的析构/空闲池回收尾段表达。
 
 ## 进度
-44/44
+50/50

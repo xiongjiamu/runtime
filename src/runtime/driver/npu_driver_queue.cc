@@ -21,6 +21,140 @@ namespace {
     constexpr int32_t EVENT_SYNC_TIMEOUT = -1;
     constexpr uint32_t MAX_BUF_CNT = 128U;
     uint32_t g_maxBufCnt = MAX_BUF_CNT;
+
+    void PopulateQueueAttrFromRtAttr(const rtMemQueueAttr_t * const queAttr, QueueAttr &attr)
+    {
+        const errno_t ret = strcpy_s(attr.name, sizeof(attr.name), queAttr->name);
+        COND_LOG_ERROR(ret != EOK, "strcpy_s failed, size=%zu(bytes), retCode=%d!", sizeof(attr.name), ret);
+        attr.depth = queAttr->depth;
+        attr.workMode = queAttr->workMode;
+        attr.flowCtrlFlag = queAttr->flowCtrlFlag;
+        attr.flowCtrlDropTime = queAttr->flowCtrlDropTime;
+        attr.overWriteFlag = queAttr->overWriteFlag;
+        attr.deploy_type = queAttr->deployType;
+    }
+
+    rtError_t CreateMemQueueDriverResource(const int32_t devId, QueueAttr &attr, uint32_t * const qid)
+    {
+        const drvError_t drvRet = halQueueCreate(static_cast<uint32_t>(devId), &attr, qid);
+        if (drvRet != DRV_ERROR_NONE) {
+            DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueCreate failed, drvRetCode=%d, drvDevId=%d, name=%s.",
+                static_cast<int32_t>(drvRet), devId, attr.name);
+            return RT_GET_DRV_ERRCODE(drvRet);
+        }
+        return RT_ERROR_NONE;
+    }
+
+    rtError_t DestroyMemQueueDriverResource(const int32_t devId, const uint32_t qid)
+    {
+        const drvError_t drvRet = halQueueDestroy(static_cast<uint32_t>(devId), qid);
+        if (drvRet != DRV_ERROR_NONE) {
+            DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueDestroy failed, drvRetCode=%d, drvDevId=%d, qid=%u.",
+                static_cast<int32_t>(drvRet), devId, qid);
+            return RT_GET_DRV_ERRCODE(drvRet);
+        }
+        return RT_ERROR_NONE;
+    }
+
+    void PopulateGroupCfgFromRtCfg(const rtMemGrpConfig_t * const cfg, GroupCfg &drvCfg)
+    {
+        drvCfg.maxMemSize = cfg->maxMemSize;
+        drvCfg.cacheAllocFlag = cfg->cacheAllocFlag;
+        drvCfg.privMbufFlag = BUFF_ENABLE_PRIVATE_MBUF;
+        drvCfg.addGrpTimeout = cfg->addGrpTimeout;
+    }
+
+    rtError_t AttachMemGroupDriverResource(const char_t * const name, const int32_t timeout)
+    {
+        const drvError_t drvRet = static_cast<drvError_t>(halGrpAttach(name, timeout));
+        if (drvRet != DRV_ERROR_NONE) {
+            DRV_ERROR_PROCESS(drvRet, "Call driver api halGrpAttach failed, drvRetCode=%d, drvDevId=0.",
+                static_cast<int32_t>(drvRet));
+            return RT_GET_DRV_ERRCODE(drvRet);
+        }
+        return RT_ERROR_NONE;
+    }
+
+    void PopulateGrpCacheAllocPara(const rtMemGrpCacheAllocPara * const para, GrpCacheAllocPara &drvPara)
+    {
+        drvPara.memSize = para->memSize;
+        drvPara.memFlag = para->memFlag;
+    }
+
+    rtError_t CacheAllocMemGroupDriverResource(const char_t *const name, const int32_t devId,
+        GrpCacheAllocPara &drvPara)
+    {
+        const drvError_t drvRet = static_cast<drvError_t>(halGrpCacheAlloc(name, static_cast<uint32_t>(devId), &drvPara));
+        if (drvRet != DRV_ERROR_NONE) {
+            DRV_ERROR_PROCESS(drvRet, "Call driver api halGrpCacheAlloc failed, drvRetCode=%d, drvDevId=%d, group=%s.",
+                static_cast<int32_t>(drvRet), devId, name);
+            return RT_GET_DRV_ERRCODE(drvRet);
+        }
+        return RT_ERROR_NONE;
+    }
+
+    void PopulateGroupShareAttr(const rtMemGrpShareAttr_t * const attr, GroupShareAttr &drvAttr)
+    {
+        drvAttr.admin = attr->admin;
+        drvAttr.read = attr->read;
+        drvAttr.write = attr->write;
+        drvAttr.alloc = attr->alloc;
+    }
+
+    rtError_t AddProcToMemGroupDriverResource(const char_t * const name, const int32_t pid, const GroupShareAttr &drvAttr)
+    {
+        const drvError_t drvRet = static_cast<drvError_t>(halGrpAddProc(name, pid, drvAttr));
+        COND_RETURN_WARN(drvRet == DRV_ERROR_REPEATED_INIT, RT_GET_DRV_ERRCODE(drvRet), "repeated init");
+        if (drvRet != DRV_ERROR_NONE) {
+            DRV_ERROR_PROCESS(drvRet, "Call driver api halGrpAddProc failed, drvRetCode=%d, drvDevId=0.",
+                static_cast<int32_t>(drvRet));
+            return RT_GET_DRV_ERRCODE(drvRet);
+        }
+        return RT_ERROR_NONE;
+    }
+
+    rtError_t InitializeMemQueueDriverResource(const int32_t devId)
+    {
+        drvError_t drvRet = halQueueInit(static_cast<uint32_t>(devId));
+        COND_RETURN_WARN(drvRet == DRV_ERROR_REPEATED_INIT, RT_GET_DRV_ERRCODE(drvRet), "repeated init");
+        COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_GET_DRV_ERRCODE(drvRet), "not support");
+        if (drvRet != DRV_ERROR_NONE) {
+            DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueInit failed, drvRetCode=%d, drvDevId=%d.",
+                static_cast<int32_t>(drvRet), devId);
+            return RT_GET_DRV_ERRCODE(drvRet);
+        }
+        return RT_ERROR_NONE;
+    }
+
+    rtError_t PrepareQueueQueryOutput(std::unique_ptr<QueueQueryOutput> &outputUniquePtr, QueueQueryOutputPara &outputPara)
+    {
+        outputUniquePtr.reset(new (std::nothrow) QueueQueryOutput);
+        COND_RETURN_ERROR(outputUniquePtr == nullptr, RT_ERROR_MEMORY_ALLOCATION, "malloc failed");
+        QueueQueryOutput * const output = outputUniquePtr.get();
+        const errno_t rc = memset_s(RtPtrToPtr<void *>(output), sizeof(QueueQueryOutput), 0, sizeof(QueueQueryOutput));
+        COND_LOG_ERROR(rc != EOK, "memset_s failed, size=%zu(bytes), retCode=%d!", sizeof(QueueQueryOutput), rc);
+        outputPara = {output, static_cast<uint32_t>(sizeof(QueueQueryOutput))};
+        return RT_ERROR_NONE;
+    }
+
+    rtError_t QueryMaxBufCountAfterQueueInit(const int32_t devId)
+    {
+        QueueQueryCmdType drvCmd = QUEUE_QUERY_MAX_IOVEC_NUM;
+        QueueQueryInputPara inputPara = {nullptr, 0U};
+        std::unique_ptr<QueueQueryOutput> outputUniquePtr;
+        QueueQueryOutputPara outputPara = {};
+        const rtError_t ret = PrepareQueueQueryOutput(outputUniquePtr, outputPara);
+        COND_RETURN_ERROR(ret != RT_ERROR_NONE, ret, "prepare queue query output failed");
+
+        const drvError_t drvRet = halQueueQuery(static_cast<uint32_t>(devId), drvCmd, &inputPara, &outputPara);
+        COND_RETURN_ERROR(((drvRet != DRV_ERROR_NONE) && (drvRet != DRV_ERROR_NOT_SUPPORT)),
+            RT_GET_DRV_ERRCODE(drvRet), "query max queue num failed");
+        if (drvRet == DRV_ERROR_NONE) {
+            g_maxBufCnt = outputUniquePtr->queQueryMaxIovecNum.count;
+        }
+        RT_LOG(RT_LOG_INFO, "get max queue cnt %u success.", g_maxBufCnt);
+        return RT_ERROR_NONE;
+    }
 }
 
 /******************************************************************************
@@ -391,10 +525,7 @@ rtError_t NpuDriver::MemGrpCreate(const char_t * const name, const rtMemGrpConfi
     COND_RETURN_WARN(&halGrpCreate == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halGrpCreate does not exist.");
     GroupCfg drvCfg = {};
-    drvCfg.maxMemSize = cfg->maxMemSize;
-    drvCfg.cacheAllocFlag = cfg->cacheAllocFlag;
-    drvCfg.privMbufFlag = BUFF_ENABLE_PRIVATE_MBUF; // judge priv for compatibility after C85
-    drvCfg.addGrpTimeout = cfg->addGrpTimeout;
+    PopulateGroupCfgFromRtCfg(cfg, drvCfg);
     const drvError_t drvRet = static_cast<drvError_t>(halGrpCreate(name, &drvCfg));
     if (drvRet != DRV_ERROR_NONE) {
         DRV_ERROR_PROCESS(drvRet, "Call driver api halGrpCreate failed, drvRetCode=%d, drvDevId=0.",
@@ -413,17 +544,8 @@ rtError_t NpuDriver::MemGrpCacheAlloc(const char_t *const name, const int32_t de
     COND_RETURN_WARN(&halGrpCacheAlloc == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halGrpCacheAlloc does not exist.");
     GrpCacheAllocPara drvPara = {};
-    drvPara.memSize = para->memSize;
-    drvPara.memFlag = para->memFlag;
-
-    const drvError_t drvRet = static_cast<drvError_t>(halGrpCacheAlloc(name, static_cast<uint32_t>(devId), &drvPara));
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halGrpCacheAlloc failed, drvRetCode=%d, drvDevId=%d, group=%s.",
-            static_cast<int32_t>(drvRet), devId, name);
-        return RT_GET_DRV_ERRCODE(drvRet);
-    }
-
-    return RT_ERROR_NONE;
+    PopulateGrpCacheAllocPara(para, drvPara);
+    return CacheAllocMemGroupDriverResource(name, devId, drvPara);
 }
 
 rtError_t NpuDriver::MemGrpAddProc(const char_t * const name, const int32_t pid,
@@ -434,19 +556,8 @@ rtError_t NpuDriver::MemGrpAddProc(const char_t * const name, const int32_t pid,
     COND_RETURN_WARN(&halGrpAddProc == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halGrpAddProc does not exist.");
     GroupShareAttr drvAttr = {};
-    drvAttr.admin = attr->admin;
-    drvAttr.read = attr->read;
-    drvAttr.write = attr->write;
-    drvAttr.alloc = attr->alloc;
-    const drvError_t drvRet = static_cast<drvError_t>(halGrpAddProc(name, pid, drvAttr));
-    COND_RETURN_WARN(drvRet == DRV_ERROR_REPEATED_INIT, RT_GET_DRV_ERRCODE(drvRet), "repeated init"); // special state
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halGrpAddProc failed, drvRetCode=%d, drvDevId=0.",
-            static_cast<int32_t>(drvRet));
-        return RT_GET_DRV_ERRCODE(drvRet);
-    }
-
-    return RT_ERROR_NONE;
+    PopulateGroupShareAttr(attr, drvAttr);
+    return AddProcToMemGroupDriverResource(name, pid, drvAttr);
 }
 
 static rtError_t MemGrpQueryGroupsOfProcess(const rtMemGrpQueryInput_t * const input,
@@ -602,15 +713,7 @@ rtError_t NpuDriver::MemGrpAttach(const char_t * const name, const int32_t timeo
 
     COND_RETURN_WARN(&halGrpAttach == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halGrpAttach does not exist.");
-
-    const drvError_t drvRet = static_cast<drvError_t>(halGrpAttach(name, timeout));
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halGrpAttach failed, drvRetCode=%d, drvDevId=0.",
-            static_cast<int32_t>(drvRet));
-        return RT_GET_DRV_ERRCODE(drvRet);
-    }
-
-    return RT_ERROR_NONE;
+    return AttachMemGroupDriverResource(name, timeout);
 }
 
 rtError_t NpuDriver::BufEventTrigger(const char_t * const name)
@@ -640,23 +743,9 @@ rtError_t NpuDriver::BufEventTrigger(const char_t * const name)
         queAttr->depth, RT_MQ_DEPTH_MIN, queAttr->name);
 
     QueueAttr attr = {};
-    const errno_t ret = strcpy_s(attr.name, sizeof(attr.name), queAttr->name);
-    COND_LOG_ERROR(ret != EOK, "strcpy_s failed, size=%zu(bytes), retCode=%d!", sizeof(attr.name), ret);
-    attr.depth = queAttr->depth;
-    attr.workMode = queAttr->workMode;
-    attr.flowCtrlFlag = queAttr->flowCtrlFlag;
-    attr.flowCtrlDropTime = queAttr->flowCtrlDropTime;
-    attr.overWriteFlag = queAttr->overWriteFlag;
-    attr.deploy_type = queAttr->deployType;
+    PopulateQueueAttrFromRtAttr(queAttr, attr);
     RT_LOG(RT_LOG_INFO, "create mem queue, drv devId=%d, name=%s.", devId, attr.name);
-
-    const drvError_t drvRet = halQueueCreate(static_cast<uint32_t>(devId), &attr, qid);
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueCreate failed, drvRetCode=%d, drvDevId=%d, name=%s.",
-            static_cast<int32_t>(drvRet), devId, attr.name);
-        return RT_GET_DRV_ERRCODE(drvRet);
-    }
-    return RT_ERROR_NONE;
+    return CreateMemQueueDriverResource(devId, attr, qid);
 }
 
 rtError_t NpuDriver::MemQueueDestroy(const int32_t devId, const uint32_t qid)
@@ -664,13 +753,7 @@ rtError_t NpuDriver::MemQueueDestroy(const int32_t devId, const uint32_t qid)
     RT_LOG(RT_LOG_INFO, "drv devId=%d, qid=%u.", devId, qid);
     COND_RETURN_WARN(&halQueueDestroy == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halQueueDestroy does not exist.");
-    const drvError_t drvRet = halQueueDestroy(static_cast<uint32_t>(devId), qid);
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueDestroy failed, drvRetCode=%d, drvDevId=%d, qid=%u.",
-            static_cast<int32_t>(drvRet), devId, qid);
-        return RT_GET_DRV_ERRCODE(drvRet);
-    }
-    return RT_ERROR_NONE;
+    return DestroyMemQueueDriverResource(devId, qid);
 }
 
 static rtError_t CheckMemQueueSupported(bool &isSupported)
@@ -703,36 +786,9 @@ rtError_t NpuDriver::MemQueueInit(const int32_t devId)
         RT_LOG(RT_LOG_INFO, "mem queue feature is not supported, drv devId=%d.", devId);
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
-    drvError_t drvRet = halQueueInit(static_cast<uint32_t>(devId));
-    COND_RETURN_WARN(drvRet == DRV_ERROR_REPEATED_INIT, RT_GET_DRV_ERRCODE(drvRet), "repeated init"); // special state
-    COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_GET_DRV_ERRCODE(drvRet), "not support"); // special state
-    if (drvRet != DRV_ERROR_NONE) {
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halQueueInit failed, drvRetCode=%d, drvDevId=%d.",
-            static_cast<int32_t>(drvRet), devId);
-        return RT_GET_DRV_ERRCODE(drvRet);
-    }
-    // get max mbuf cnt in queue init
-    QueueQueryCmdType drvCmd = QUEUE_QUERY_MAX_IOVEC_NUM;
-    QueueQueryInputPara inputPara = {nullptr, 0U};
-
-    const std::unique_ptr<QueueQueryOutput> outputUniquePtr(new (std::nothrow)(QueueQueryOutput));
-    COND_RETURN_ERROR(outputUniquePtr == nullptr, RT_ERROR_MEMORY_ALLOCATION, "malloc failed");
-    QueueQueryOutput * const output = outputUniquePtr.get();
-
-    const errno_t rc = memset_s(RtPtrToPtr<void *>(output), sizeof(QueueQueryOutput), 0,
-        sizeof(QueueQueryOutput));
-    COND_LOG_ERROR(rc != EOK, "memset_s failed, size=%zu(bytes), retCode=%d!", sizeof(QueueQueryOutput), rc);
-    QueueQueryOutputPara outputPara = {output, static_cast<uint32_t>(sizeof(QueueQueryOutput))};
-
-    drvRet = halQueueQuery(static_cast<uint32_t>(devId), drvCmd, &inputPara, &outputPara);
-    COND_RETURN_ERROR(((drvRet != DRV_ERROR_NONE) && (drvRet != DRV_ERROR_NOT_SUPPORT)),
-        RT_GET_DRV_ERRCODE(drvRet), "query max queue num failed"); // special state
-    // only success g_maxBufCnt can be replaced
-    if (drvRet == DRV_ERROR_NONE) {
-        g_maxBufCnt = output->queQueryMaxIovecNum.count;
-    }
-    RT_LOG(RT_LOG_INFO, "get max queue cnt %u success.", g_maxBufCnt);
-    return RT_ERROR_NONE;
+    const rtError_t initRet = InitializeMemQueueDriverResource(devId);
+    COND_RETURN_ERROR(initRet != RT_ERROR_NONE, initRet, "initialize mem queue driver resource failed");
+    return QueryMaxBufCountAfterQueueInit(devId);
 }
 
 rtError_t NpuDriver::MemQueueReset(const int32_t devId, const uint32_t qid)

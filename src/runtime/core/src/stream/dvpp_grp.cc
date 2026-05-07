@@ -22,12 +22,7 @@ DvppGrp::DvppGrp(Device *const dev, const uint32_t flag)
 
 DvppGrp::~DvppGrp() noexcept
 {
-    if (logicCq_ != UINT32_MAX) {
-        (void)device_->Driver_()->LogicCqFree(device_->Id_(), device_->DevGetTsId(), logicCq_);
-        RT_LOG(RT_LOG_INFO, "dvpp grp logicCq=%u free success", logicCq_);
-        logicCq_ = UINT32_MAX;
-    }
-
+    ReleaseLogicCqOnDestroy();
     device_ = nullptr;
     context_ = nullptr;
 }
@@ -39,9 +34,23 @@ rtError_t DvppGrp::Setup()
         RT_MAX_STREAM_ID, logicCqId, true);
 
     ERROR_RETURN_MSG_INNER(error, "Failed to alloc logic cq");
-    logicCq_ = logicCqId;
+    StoreAllocatedLogicCq(logicCqId);
     RT_LOG(RT_LOG_INFO, "dvpp grp logicCq=%u alloc success", logicCq_);
     return RT_ERROR_NONE;
+}
+
+void DvppGrp::ReleaseLogicCqOnDestroy() noexcept
+{
+    if (logicCq_ != UINT32_MAX) {
+        (void)device_->Driver_()->LogicCqFree(device_->Id_(), device_->DevGetTsId(), logicCq_);
+        RT_LOG(RT_LOG_INFO, "dvpp grp logicCq=%u free success", logicCq_);
+        logicCq_ = UINT32_MAX;
+    }
+}
+
+void DvppGrp::StoreAllocatedLogicCq(uint32_t logicCqId) noexcept
+{
+    logicCq_ = logicCqId;
 }
 
 }  // namespace runtime

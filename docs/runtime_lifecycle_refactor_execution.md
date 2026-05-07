@@ -3177,6 +3177,554 @@
 
 这一步仍属于低风险、纯拆分迁移整改
 
+## 6.53 第二层对象 DvppGrp 第一刀：`DvppGrp::Setup / ~DvppGrp` logic cq 尾段收敛
+
+### 6.53.1 现状分析
+
+`DvppGrp` 本体很薄，核心生命周期只有两段：
+
+1. `Setup`
+- 调 `device_->Driver_()->LogicCqAllocateV2(device_->Id_(), device_->DevGetTsId(), RT_MAX_STREAM_ID, logicCqId, true)`
+- 成功后写回 `logicCq_`
+- 记录 `alloc success` 日志
+
+2. 析构
+- 若 `logicCq_ != UINT32_MAX`
+- 调 `LogicCqFree(device_->Id_(), device_->DevGetTsId(), logicCq_)`
+- 记录 `free success` 日志
+- 将 `logicCq_` 置回 `UINT32_MAX`
+- 最后清空 `device_ / context_`
+
+owner 边界：
+- `DvppGrp` 不是独立 API 对象
+- 当前主要通过 `rtStreamCreateByGrp` 被消费
+- direct UT 侧典型入口是 `ApiDavidTest.test_launch_dvpp_task_success`
+
+因此本刀只能做：
+- `Setup` 成功后的 `logicCq_` 赋值 helper 化
+- 析构中的 `LogicCqFree + UINT32_MAX` 复位 helper 化
+
+不能改：
+- `LogicCqAllocateV2` / `LogicCqFree` 的调用顺序
+- `device_ / context_` 清空位置
+
+### 6.53.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| `Setup` 成功后写回 `logicCq_` | `Setup` 内直接 `logicCq_ = logicCqId` | 收敛到 `StoreAllocatedLogicCq` |
+| 析构中释放 logic cq | 析构内直接 `LogicCqFree + logicCq_ = UINT32_MAX` | 收敛到 `ReleaseLogicCqOnDestroy` |
+| `device_ / context_` 清空 | 析构尾段 | 不变 |
+
+### 6.53.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest`
+  - `cmake --build build_ut -j4 --target runtime_utest_api_david`
+- direct 实跑：
+  - `runtime_utest_api_david --gtest_filter="ApiDavidTest.test_launch_dvpp_task_success"`
+
+### 6.53.4 验证结果
+
+- `runtime_utest` 增量编译通过
+- `runtime_utest_api_david` 增量编译通过
+- direct 用例通过：
+  - `ApiDavidTest.test_launch_dvpp_task_success`
+- `git diff --check` 通过
+
+### 6.53.5 当前结论
+
+- 本刀只显式化了 `DvppGrp` 生命周期里最小的两段固定逻辑：
+  - `Setup` 成功后的 `logicCq_` 写回
+  - 析构中的 logic cq 释放与复位
+- 未改动驱动调用顺序
+- 未改动 `device_ / context_` 清空时机
+
+这一步仍属于低风险、纯拆分迁移整改
+
+### 6.53.6 `context_` 绑定边界补充分析
+
+本轮未继续改代码，只补了 `DvppGrp` 的 owner/路由边界确认：
+
+1. 绑定入口
+- `Context::DvppGroupCreate` 中在 `new DvppGrp(device_, flags)` 后立即执行 `newGrp->SetContext(this)`
+- 之后才执行 `newGrp->Setup()`
+
+2. 销毁入口
+- `Context::DvppGroupDestory` 当前实现仅为 `delete grp`
+- 当前未见独立的 `SetContext(nullptr)` 解绑路径
+
+3. 路由使用点
+- `ApiImpl::DvppWaitGroupReport` 通过 `grp->getContext()` 获取 `curCtx`
+- `ApiImplDavid::DvppWaitGroupReport` 同样通过 `grp->getContext()` 做上下文路由
+
+4. 当前判断
+- `context_` 不是可有可无的附属字段，而是 `DvppWaitGroupReport` 的路由锚点
+- 因此后续即使继续整改，也不能随意改动：
+  - `SetContext(this)` 的时机
+  - `Context::DvppGroupDestory` 的销毁责任
+  - `grp->getContext()` 的可见性语义
+
+5. 下一刀建议
+- 若继续留在 `DvppGrp`，最稳的下一刀应优先放在：
+  - `Context::DvppGroupCreate`
+  - `Context::DvppGroupDestory`
+- 只做 create-fail / destroy 主链的表达收敛
+- 暂不混入 `task_recycle_dvpp`、`DvppWaitGroupReport` 更深层回调链和 CQ report 路径
+
+## 6.54 第二层对象 DvppGrp 第二刀：`Context::DvppGroupCreate / DvppGroupDestory` 主链收敛
+
+### 6.54.1 现状分析
+
+`DvppGrp` 的 owner 在 `Context` 侧，当前主链为：
+
+1. `Context::DvppGroupCreate`
+- `new DvppGrp(device_, flags)`
+- `newGrp->SetContext(this)`
+- `newGrp->Setup()`
+- 若失败则 `DELETE_O(newGrp)` 并返回错误
+- 成功则 `*grp = newGrp`
+
+2. `Context::DvppGroupDestory`
+- 直接 `delete grp`
+
+这条链的风险点在于：
+- `SetContext(this)` 的绑定时机不能乱动，因为后续 `grp->getContext()` 被 `DvppWaitGroupReport` 路由使用
+- `Setup` 失败回滚不能改成更复杂的路径
+
+因此本刀只能做：
+- `new + SetContext + Setup` 主链 helper 化
+- destroy delete 段 helper 化
+
+不能改：
+- `SetContext(this)` 的时机
+- `Setup` 失败后的回滚语义
+- `DvppGroupDestory` 的 destroy 责任边界
+
+### 6.54.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| create 主链 | `DvppGroupCreate` 内直接 `new + SetContext + Setup` | 收敛到 `CreateAndSetupDvppGroup` |
+| setup 失败回滚 | `DvppGroupCreate` 内直接 `DELETE_O(newGrp)` | 收敛到 `DestroyDvppGroupObject` |
+| destroy 主链 | `DvppGroupDestory` 内直接 `delete grp` | 收敛到 `DestroyDvppGroupObject` |
+| `SetContext(this)` 时机 | 当前实现 | 不变 |
+
+### 6.54.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest runtime_utest_api_david`
+- direct 实跑：
+  - `runtime_utest_api_david --gtest_filter="ApiDavidTest.test_launch_dvpp_task_success"`
+
+### 6.54.4 验证结果
+
+- `runtime_utest` 增量编译通过
+- `runtime_utest_api_david` 增量编译通过
+- direct 用例通过：
+  - `ApiDavidTest.test_launch_dvpp_task_success`
+- `git diff --check` 通过
+
+### 6.54.5 当前结论
+
+- 本刀只显式化了 `Context` 侧的两段固定逻辑：
+  - `DvppGrp` create 主链
+  - `DvppGrp` destroy delete 段
+- 未改动 `SetContext(this)` 的绑定时机
+- 未改动 `Setup` 失败后的回滚语义
+- 未改动 `DvppGroupDestory` 的责任边界
+
+这一步仍属于低风险、纯拆分迁移整改
+
+## 6.55 第二层对象 DvppGrp 第三步：`DvppWaitGroupReport` 路由与 destroy 前状态边界分析
+
+### 6.55.1 现状分析
+
+当前 `DvppGrp` 的 wait/report 主链分成两段：
+
+1. API 路由段
+- `ApiImpl::DvppWaitGroupReport`
+  - `Context * const curCtx = grp->getContext();`
+  - `CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);`
+  - `return curCtx->DvppWaitGroupReport(grp, callBackFunc, timeout);`
+- `ApiImplDavid::DvppWaitGroupReport`
+  - 同样先取 `grp->getContext()`
+  - 然后 `return DvppWaitGroup(curCtx->Device_(), grp, callBackFunc, timeout);`
+
+2. recycle / report 段
+- `task_recycle_dvpp::DvppWaitGroup`
+  - `const uint32_t logicCqId = grp->getLogicCqId();`
+  - 再基于 `dev->Driver_()->LogicCqReportV2(...)` 做 wait/report
+
+而 destroy 主链当前仍然很薄：
+- `Context::DvppGroupDestory`
+  - 仅 `delete grp`
+- `DvppGrp::~DvppGrp`
+  - 释放 logic cq
+  - 将 `device_ / context_` 置空
+
+### 6.55.2 当前边界判断
+
+从代码和 direct UT 可以确认：
+
+1. `context_` 与 `logicCq_` 都是 wait/report 的活路由字段
+- `context_` 决定 API 路由到哪个 `Context/Device`
+- `logicCq_` 决定 `LogicCqReportV2` 等待哪个 logic cq
+
+2. 当前 destroy 没有额外并发防护
+- 未见 `SetContext(nullptr)` 先行失效
+- 未见 `DvppGrp` 自身引用计数或 in-use 保护
+- 未见 wait/report 与 destroy 之间的 owner 级同步屏障
+
+3. 现有语义依赖用户串行使用
+- direct UT 均是：
+  - `rtDvppWaitGroupReport(grp, ...)`
+  - 之后再 `rtDvppGroupDestory(grp)`
+- 未见任何 direct UT 覆盖 “wait/report 并发 destroy” 语义
+
+因此当前更准确的工程判断是：
+- `DvppGrp` 现阶段不是“内部并发安全对象”
+- 而是“假定用户串行使用的轻量资源对象”
+
+### 6.55.3 产出对比表
+
+| 维度 | 当前确认结论 | 本轮处理 |
+|---|---|---|
+| `context_` 角色 | `DvppWaitGroupReport` 路由锚点 | 仅归档，不改 |
+| `logicCq_` 角色 | `DvppWaitGroup` 的 logic cq wait/report 锚点 | 仅归档，不改 |
+| destroy 前失效语义 | 当前无显式先失效再 delete | 不新增 |
+| wait/report 与 destroy 并发 | 当前未见内部保护，依赖用户串行使用 | 不新增 |
+| 下一步可改边界 | 只允许继续做表达收敛 | 不引入引用保护/解绑语义 |
+
+### 6.55.4 验证方式
+
+- 代码路径核对：
+  - `ApiImpl::DvppWaitGroupReport`
+  - `ApiImplDavid::DvppWaitGroupReport`
+  - `task_recycle_dvpp::DvppWaitGroup`
+  - `Context::DvppGroupDestory`
+  - `DvppGrp::~DvppGrp`
+- direct UT 语义核对：
+  - `ApiDavidTest.test_launch_dvpp_task_success`
+  - `DavidTaskRecycleTest.DvppWaitGroup`
+  - `DavidTaskRecycleTest.DvppWaitGroupCommonTaskReportLogicCq`
+  - `DavidTaskRecycleTest.DvppWaitGroupCommonTaskReportLogicCqVPC`
+
+### 6.55.5 验证结果
+
+- 已确认 `DvppWaitGroupReport` 主链同时依赖：
+  - `grp->getContext()`
+  - `grp->getLogicCqId()`
+- 已确认 `Context::DvppGroupDestory` 当前只承担 delete 责任
+- 已确认 direct UT 均采用“wait/report 完成后再 destroy”的串行使用模式
+- 当前没有证据支持本轮引入：
+  - `SetContext(nullptr)` 提前失效
+  - 引用计数
+  - wait/report 与 destroy 并发保护
+
+### 6.55.6 当前结论
+
+本步不改代码，只固化边界：
+
+- `DvppGrp` 当前语义依赖用户串行使用
+- 当前不能把它误判成已具备内部并发保护的生命周期对象
+- 后续如果继续整改，仍应优先做低风险表达收敛
+- 不应在没有完整设计和 direct 并发验证的前提下，引入解绑、引用保护或 destroy 前失效语义
+
+## 6.56 第二层对象 MemQueue / MemGrp 第一步：`NpuDriver::MemQueueCreate / MemQueueDestroy` 主链收敛
+
+### 6.56.1 现状分析
+
+`MemQueue / MemGrp` 这一层与前面的 `DvppGrp`、`MemoryPoolManager` 不同，当前并不存在 Runtime 内部常驻 C++ owner 对象，主链基本是：
+
+- `rtMemQueueCreate/Destroy`
+- `ApiImpl::MemQueueCreate/Destroy`
+- `NpuDriver::MemQueueCreate/Destroy`
+- `halQueueCreate/halQueueDestroy`
+
+其中真正承载 create/destroy 生命周期动作的是 `NpuDriver::MemQueueCreate / MemQueueDestroy`。
+
+当前 `MemQueueCreate` 固定顺序为：
+1. 检查 `halQueueCreate` 能力
+2. 校验 `queAttr->depth < RT_MQ_DEPTH_MIN`
+3. 构造 `QueueAttr attr`
+4. `strcpy_s(attr.name, ..., queAttr->name)`
+5. 逐字段搬运：
+   - `depth`
+   - `workMode`
+   - `flowCtrlFlag`
+   - `flowCtrlDropTime`
+   - `overWriteFlag`
+   - `deploy_type`
+6. 记录 create 日志
+7. 调 `halQueueCreate`
+8. 若驱动失败，做 driver error 映射
+
+当前 `MemQueueDestroy` 固定顺序为：
+1. 记录 destroy 日志
+2. 检查 `halQueueDestroy` 能力
+3. 调 `halQueueDestroy`
+4. 若驱动失败，做 driver error 映射
+
+这类主链的特点很明确：
+- 不是对象析构模型
+- 而是“参数转换 + driver 资源 create/destroy”模型
+
+因此首刀最适合只做：
+- rt attr 到 driver attr 的字段搬运显式化
+- driver create/destroy 段显式化
+
+### 6.56.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| `rtMemQueueAttr_t -> QueueAttr` 字段搬运 | `MemQueueCreate` 内直接 `strcpy_s + 各字段赋值` | 收敛到 `PopulateQueueAttrFromRtAttr` |
+| driver create 段 | `MemQueueCreate` 内直接 `halQueueCreate + drv error` | 收敛到 `CreateMemQueueDriverResource` |
+| driver destroy 段 | `MemQueueDestroy` 内直接 `halQueueDestroy + drv error` | 收敛到 `DestroyMemQueueDriverResource` |
+| depth 校验位置 | `MemQueueCreate` 入口 | 不变 |
+| create/destroy 日志时机 | 主函数中 | 不变 |
+
+### 6.56.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest`
+  - `cmake --build build_ut -j4 --target runtime_utest_api_others`
+- direct 实跑：
+  - `runtime_utest_api_others --gtest_filter="ApiTest.rtMemQueueCreate:ApiTest.rtMemQueueDestroy"`
+
+### 6.56.4 验证结果
+
+- `git diff --check` 通过
+- `runtime_utest` 增量编译通过
+- `runtime_utest_api_others` 增量编译通过
+- direct 用例通过：
+  - `ApiTest.rtMemQueueCreate`
+  - `ApiTest.rtMemQueueDestroy`
+
+### 6.56.5 当前结论
+
+- 本刀只显式化了 `MemQueue` create/destroy 主链里最稳定的三段：
+  - rt attr 到 driver attr 的字段搬运
+  - driver create 段
+  - driver destroy 段
+- 未改动：
+  - `queAttr->depth < RT_MQ_DEPTH_MIN` 的校验位置
+  - `halQueueCreate/halQueueDestroy` 的调用顺序
+  - driver 错误码映射
+
+因此这一步仍属于低风险、纯拆分迁移整改。
+
+## 6.57 第二层对象 MemQueue / MemGrp 第二步：`NpuDriver::MemGrpCreate / MemGrpAttach` 主链收敛
+
+### 6.57.1 现状分析
+
+在 `MemQueue / MemGrp` 这组对象里，`MemGrp` 当前同样不是 Runtime 内部常驻 C++ owner 对象，而是：
+
+- `rtMemGrpCreate/Attach`
+- `ApiImpl::MemGrpCreate/Attach`
+- `NpuDriver::MemGrpCreate/Attach`
+- `halGrpCreate/halGrpAttach`
+
+当前 `MemGrpCreate` 固定顺序为：
+1. 检查 `halGrpCreate` 能力
+2. 构造 `GroupCfg drvCfg`
+3. 逐字段搬运：
+   - `maxMemSize`
+   - `cacheAllocFlag`
+   - `privMbufFlag = BUFF_ENABLE_PRIVATE_MBUF`
+   - `addGrpTimeout`
+4. 调 `halGrpCreate`
+5. 若驱动失败，做 driver error 映射
+
+当前 `MemGrpAttach` 固定顺序为：
+1. 检查 `halGrpAttach` 能力
+2. 调 `halGrpAttach(name, timeout)`
+3. 若驱动失败，做 driver error 映射
+
+这条链与 `MemQueueCreate/Destroy` 的模式一致，最适合继续做：
+- rt cfg 到 driver cfg 的字段搬运显式化
+- driver attach 段显式化
+
+### 6.57.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| `rtMemGrpConfig_t -> GroupCfg` 字段搬运 | `MemGrpCreate` 内直接逐字段赋值 | 收敛到 `PopulateGroupCfgFromRtCfg` |
+| driver attach 段 | `MemGrpAttach` 内直接 `halGrpAttach + drv error` | 收敛到 `AttachMemGroupDriverResource` |
+| `GroupCfg drvCfg` 构造位置 | `MemGrpCreate` 内 | 不变 |
+| `halGrpCreate` 调用位置 | `MemGrpCreate` 内 | 不变 |
+
+### 6.57.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest_api_others`
+- direct 实跑：
+  - `runtime_utest_api_others --gtest_filter="ApiTest.rtMemGrpCreate:ApiTest.rtMemGrpAttach"`
+
+### 6.57.4 验证结果
+
+- `git diff --check` 通过
+- `runtime_utest_api_others` 增量编译通过
+- direct 用例通过：
+  - `ApiTest.rtMemGrpCreate`
+  - `ApiTest.rtMemGrpAttach`
+
+### 6.57.5 当前结论
+
+- 本刀只显式化了 `MemGrp` create/attach 主链里的两段：
+  - rt cfg 到 driver cfg 的字段搬运
+  - driver attach 段
+- 未改动：
+  - `halGrpCreate` 的调用位置
+  - `halGrpAttach` 的调用顺序
+  - driver 错误码映射
+
+因此这一步仍属于低风险、纯拆分迁移整改。
+
+## 6.58 第二层对象 MemQueue / MemGrp 第三步：`NpuDriver::MemGrpCacheAlloc / MemGrpAddProc` 主链收敛
+
+### 6.58.1 现状分析
+
+在 `MemGrp` 主链里，`CacheAlloc` 和 `AddProc` 仍然属于典型的“参数搬运 + driver 调用”模式：
+
+1. `MemGrpCacheAlloc`
+- 检查 `halGrpCacheAlloc` 能力
+- 构造 `GrpCacheAllocPara drvPara`
+- 搬运：
+  - `memSize`
+  - `memFlag`
+- 调 `halGrpCacheAlloc(name, devId, &drvPara)`
+- 若驱动失败，做 driver error 映射
+
+2. `MemGrpAddProc`
+- 检查 `halGrpAddProc` 能力
+- 构造 `GroupShareAttr drvAttr`
+- 搬运：
+  - `admin`
+  - `read`
+  - `write`
+  - `alloc`
+- 调 `halGrpAddProc(name, pid, drvAttr)`
+- 对 `DRV_ERROR_REPEATED_INIT` 保留特殊返回
+- 其他驱动失败做 driver error 映射
+
+这一层与前面 `MemQueueCreate/Destroy`、`MemGrpCreate/Attach` 的模式一致，因此本刀只适合做：
+- rt 参数到 driver 参数的字段搬运显式化
+- driver 资源调用段显式化
+
+### 6.58.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| `rtMemGrpCacheAllocPara -> GrpCacheAllocPara` 字段搬运 | `MemGrpCacheAlloc` 内直接赋值 | 收敛到 `PopulateGrpCacheAllocPara` |
+| driver cache alloc 段 | `MemGrpCacheAlloc` 内直接 `halGrpCacheAlloc + drv error` | 收敛到 `CacheAllocMemGroupDriverResource` |
+| `rtMemGrpShareAttr_t -> GroupShareAttr` 字段搬运 | `MemGrpAddProc` 内直接赋值 | 收敛到 `PopulateGroupShareAttr` |
+| driver add-proc 段 | `MemGrpAddProc` 内直接 `halGrpAddProc + drv error` | 收敛到 `AddProcToMemGroupDriverResource` |
+| `DRV_ERROR_REPEATED_INIT` 语义 | `MemGrpAddProc` 内特殊返回 | 不变 |
+
+### 6.58.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest_api_others`
+- direct 实跑：
+  - `runtime_utest_api_others --gtest_filter="ApiTest.rtMemGrpCacheAlloc:ApiTest.rtMemGrpAddProc"`
+
+### 6.58.4 验证结果
+
+- `git diff --check` 通过
+- `runtime_utest_api_others` 增量编译通过
+- direct 用例通过：
+  - `ApiTest.rtMemGrpCacheAlloc`
+  - `ApiTest.rtMemGrpAddProc`
+
+### 6.58.5 当前结论
+
+- 本刀只显式化了 `MemGrpCacheAlloc / MemGrpAddProc` 主链中的四段：
+  - cache alloc 参数搬运
+  - cache alloc driver 调用
+  - add-proc 参数搬运
+  - add-proc driver 调用
+- 未改动：
+  - `DRV_ERROR_REPEATED_INIT` 的特殊返回语义
+  - driver 调用顺序
+  - driver 错误码映射
+
+因此这一步仍属于低风险、纯拆分迁移整改。
+
+## 6.59 第二层对象 MemQueue / MemGrp 第四步：`NpuDriver::MemQueueInit` 主链收敛
+
+### 6.59.1 现状分析
+
+`MemQueueInit` 相比前几刀稍复杂，但仍是固定单入口链：
+
+1. 检查 `halQueueInit` 能力
+2. 调 `CheckMemQueueSupported`
+   - `halGetAPIVersion`
+   - 解析 major version
+   - 判断是否支持 mem queue
+3. 若不支持，返回 `RT_ERROR_FEATURE_NOT_SUPPORT`
+4. 调 `halQueueInit`
+   - 保留 `DRV_ERROR_REPEATED_INIT`
+   - 保留 `DRV_ERROR_NOT_SUPPORT`
+5. 构造 `QueueQueryOutput`
+6. 调 `halQueueQuery(QUEUE_QUERY_MAX_IOVEC_NUM)`
+7. 仅在 `drvRet == DRV_ERROR_NONE` 时更新 `g_maxBufCnt`
+
+这里已经不是简单 create/destroy，但仍然适合做最小表达收敛：
+- driver init 段
+- query output 申请/初始化段
+- max iovec query + `g_maxBufCnt` 更新段
+
+### 6.59.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| driver init 段 | `MemQueueInit` 内直接 `halQueueInit + 特殊返回 + drv error` | 收敛到 `InitializeMemQueueDriverResource` |
+| `QueueQueryOutput` 申请/初始化 | `MemQueueInit` 内直接 `new + memset_s + outputPara` | 收敛到 `PrepareQueueQueryOutput` |
+| max iovec query 段 | `MemQueueInit` 内直接 `halQueueQuery + g_maxBufCnt` 更新 | 收敛到 `QueryMaxBufCountAfterQueueInit` |
+| `CheckMemQueueSupported` 位置 | `MemQueueInit` 最前面 | 不变 |
+| `DRV_ERROR_REPEATED_INIT / NOT_SUPPORT` 语义 | `halQueueInit` 后特殊返回 | 不变 |
+| `g_maxBufCnt` 更新条件 | 仅 `drvRet == DRV_ERROR_NONE` 更新 | 不变 |
+
+### 6.59.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest_api_others`
+- direct 实跑：
+  - `runtime_utest_api_others --gtest_filter="ApiTest.rtMemQueueInit"`
+
+### 6.59.4 验证结果
+
+- `git diff --check` 通过
+- `runtime_utest_api_others` 增量编译通过
+- direct 用例通过：
+  - `ApiTest.rtMemQueueInit`
+
+### 6.59.5 当前结论
+
+- 本刀只显式化了 `MemQueueInit` 的三段：
+  - driver init 段
+  - query output 申请/初始化段
+  - max iovec query + `g_maxBufCnt` 更新段
+- 未改动：
+  - `CheckMemQueueSupported` 的位置
+  - `DRV_ERROR_REPEATED_INIT / DRV_ERROR_NOT_SUPPORT` 特殊返回语义
+  - `g_maxBufCnt` 的更新条件
+
+因此这一步仍属于低风险、纯拆分迁移整改。
+
 ## 7. 续写要求
 
 后续每完成一个对象或一个横切模块，必须同步更新本文件：

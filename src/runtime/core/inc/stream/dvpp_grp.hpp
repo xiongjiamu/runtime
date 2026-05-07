@@ -41,6 +41,8 @@ public:
     }
 
 protected:
+    void ReleaseLogicCqOnDestroy() noexcept;
+    void StoreAllocatedLogicCq(uint32_t logicCqId) noexcept;
     Device *device_;
     uint32_t flag_;
     uint32_t logicCq_;
