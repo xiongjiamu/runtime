@@ -213,7 +213,7 @@ static void DavidRegSetStarsResultFunc(const std::vector<rtChipType_t> &chipType
 void RegDavidTaskFunc(void)
 {
     static const std::vector<rtChipType_t> chipTypes = {
-        CHIP_DAVID, CHIP_CLOUD_V5, CHIP_MC62CM12A, CHIP_XPU
+        CHIP_DAVID, CHIP_CLOUD_V5, CHIP_MC62CM12A, CHIP_XPU, CHIP_DV100_LITE
     };
     RegTaskToCommandFunc(chipTypes);
     RegTaskToDavidSqefunc();
