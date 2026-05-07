@@ -153,8 +153,7 @@ void ConstructSqeForStreamTagSetTask(TaskInfo* taskInfo, rtStarsSqe_t *const com
 }
 #endif
 
-
-
+#if F_DESC("CallbackLaunchTask")
 void ConstructSqeForCallbackLaunchTask(TaskInfo* taskInfo, rtStarsSqe_t *const command)
 {
     uint32_t pid = 0U;
@@ -216,10 +215,9 @@ void ConstructSqeForCallbackLaunchTask(TaskInfo* taskInfo, rtStarsSqe_t *const c
     RT_LOG(RT_LOG_INFO, "CallbackLaunch, topic_type=%hu, stream_id=%hu, task_id=%hu, event_id=%hu, isBlock=%hu, pid=%u",
         sqe->topic_type, sqe->stream_id, taskInfo->id, sqe->event_id, sqe->isBlock, sqe->dest_pid);
 }
+#endif
 
-
-
-
+#if F_DESC("SqeUpdateTask")
 rtError_t WaitAsyncCopyCompleteForUpdateTask(TaskInfo* taskInfo)
 {
     SqeUpdateTaskInfo *sqeUpdateTask = &(taskInfo->u.sqeUpdateTask);
@@ -238,10 +236,9 @@ rtError_t WaitAsyncCopyCompleteForUpdateTask(TaskInfo* taskInfo)
 
     return RT_ERROR_NONE;
 }
+#endif
 
-
-
-
+#if F_DESC("FlipTask")
 void ConstructSqeForFlipTask(TaskInfo* taskInfo, rtStarsSqe_t *const command)
 {
     FlipTaskInfo *flipTaskInfo = &(taskInfo->u.flipTask);
@@ -262,7 +259,7 @@ void ConstructSqeForFlipTask(TaskInfo* taskInfo, rtStarsSqe_t *const command)
     RT_LOG(RT_LOG_INFO, "launch FlipTask succ, sqe_type=%u, pre_p=%u, stream_id=%u, task_id=%u, flip_num=%u.",
            sqe->type, sqe->pre_p, sqe->rt_streamID, sqe->task_id, flipTaskInfo->flipNumReport);
 }
-
+#endif
 
 }  // namespace runtime
 }  // namespace cce
