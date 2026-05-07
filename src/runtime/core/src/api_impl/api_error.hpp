@@ -40,6 +40,7 @@ public:
                                 void **data, const size_t *dataSize) override;
     rtError_t FunctionGetMetaInfo(const Kernel * const funcHandle, const rtFunctionMetaType type,
                                   void *data, const uint32_t length) override;
+    rtError_t FunctionGetBySymbol(const void *symbolPtr, Kernel ** const funcHandle) override;
     rtError_t RegisterCpuFunc(rtBinHandle binHandle, const char_t * const funcName,
         const char_t * const kernelName, rtFuncHandle *funcHandle) override;
     rtError_t BinaryUnLoad(Program * const binHandle) override;
