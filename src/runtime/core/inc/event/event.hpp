@@ -110,7 +110,7 @@ public:
     rtError_t AllocEventIdResource(const Stream * const stm, int32_t &newEventId) const;
     void InitEventAllocFlag(int32_t streamId = -1);
     rtError_t CaptureEventProcess(Stream * const stm);
-    rtError_t CaptureWaitProcess(Stream * const stm);
+    rtError_t CaptureWaitProcess(Stream * const stm) const;
     rtError_t CaptureResetProcess(Stream * const stm);
     virtual bool IsEventInModel();
     // simple tools for access private.
