@@ -392,8 +392,9 @@ TEST_F(DumpConfigConverterUtest, TestNpuCollectPathEnableExceptionDump)
     (void)system("chmod 400 ./TestNpuCollectPathEnableExceptionDump/npuCollectPathNoPermission");
     (void)setenv("NPU_COLLECT_PATH", "./TestNpuCollectPathEnableExceptionDump/npuCollectPathNoPermission", 1);
     ret = DumpConfigConverter::EnableExceptionDumpWithEnv(config, dumpType);
-    // root用户执行用例有权限
-    EXPECT_EQ(ret, bRet);
+    // CheckDumpPath uses access(R_OK|W_OK) on the existing dir — probe the same way
+    bool bRet2 = (access("./TestNpuCollectPathEnableExceptionDump/npuCollectPathNoPermission", R_OK | W_OK) == 0);
+    EXPECT_EQ(ret, bRet2);
 
     // 环境变量NPU_COLLECT_PATH，无效路径，非目录，不使能L1 exception dump
     (void)system("touch ./TestNpuCollectPathEnableExceptionDump/npuCollectPathIsFile");
