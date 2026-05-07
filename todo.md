@@ -189,8 +189,135 @@
     - `SomaTest.MemPoolTest`
     - `SomaTest.FindMemPoolByPtrTest`
     - `SomaTest.SomaApiTest_Create_Destory`
+  - 已切换到设备内部 `MemoryPoolManager / MemoryPool` 主线
+  - 已完成设备内部第一刀：`MemoryPoolManager::CheckAndReleasePools` 分段收敛
+  - 已新增 `CountFreePools`，显式收敛空闲池数量统计段
+  - 已新增 `ReleaseExtraFreePools`，显式收敛按阈值删除多余空闲池段
+  - 保持不变的点：
+    - `Release` 中仍在命中 pool 后立即调用 `CheckAndReleasePools`
+    - `freePoolCount > maxFreePools_` 判定位置不变
+    - `delete *it -> erase -> --freePoolCount -> --numPools_` 顺序不变
+    - 整个 `CheckAndReleasePools` 仍在 `Release` 的同一把 mutex 保护下执行
+  - 已 direct 实跑通过：
+    - `MemoryPoolManagerTest.kernel_memory_pool_test`
+  - 已完成设备内部第二刀：`MemoryPoolManager::~MemoryPoolManager` 析构尾段收敛
+  - 已新增 `ReleaseOwnedPools`，显式收敛析构中的 `pools_` 遍历删除动作
+  - 保持不变的点：
+    - `driver_ = nullptr`、`device_ = nullptr` 仍先于析构清尾
+    - `RT_LOG` 和 `TIMESTAMP_BEGIN/END` 包围关系不变
+    - 析构中仍只遍历 `pools_` 并逐个 `delete`
+  - 已 direct 实跑通过：
+    - `MemoryPoolManagerTest.kernel_memory_pool_test`
+  - 已完成设备内部第三刀：`MemoryPool::Release` 两段职责收敛
+  - 已新增 `RecycleBlockToMemoryList`，显式收敛释放块归还 `MemoryList` 段
+  - 已新增 `UpdateUsedSizeAfterRelease`，显式收敛 `usedSize_` 更新与下溢保护段
+  - 保持不变的点：
+    - `AddBlock(address, size)` 仍先于 `usedSize_` 更新
+    - `usedSize_ >= size` 判定和下溢日志不变
+    - 下溢时仍然记录日志并将 `usedSize_ = 0`
+  - 已 direct 实跑通过：
+    - `MemoryPoolManagerTest.kernel_memory_pool_test`
+    - `MemoryPoolManagerTest.kernel_memory_list_test`
+  - 已完成设备内部第四刀：`MemoryPool::Init` 三段职责收敛
+  - 已新增 `AllocatePoolStorage`，显式收敛 2MB 设备内存申请段
+  - 已新增 `InitializeMemoryList`，显式收敛 `MemoryList` 创建段
+  - 已新增 `InitializePoolBlock`，显式收敛首个 block 注册段
+  - 保持不变的点：
+    - `addr_ -> memoryList_ -> AddBlock` 顺序不变
+    - `AllocDevMem` 失败仍返回 `RT_ERROR_MEMORY_ALLOCATION`
+    - `MemoryList` 申请失败仍返回 `RT_ERROR_MEMORY_ALLOCATION`
+    - `AddBlock` 返回值仍直接作为 `Init` 返回值
+  - 已 direct 实跑通过：
+    - `MemoryPoolManagerTest.kernel_memory_pool_test`
+    - `MemoryPoolManagerTest.kernel_memory_pool_allocate_fail`
+    - `MemoryPoolManagerTest.kernel_memory_pool_add_pool_fail`
+  - 已完成设备内部第五刀：`MemoryPoolManager::Init` 两段职责收敛
+  - 已新增 `CreateInitialMemoryPool`，显式收敛单个初始 pool 的创建与初始化段
+  - 已新增 `RollbackInitializedPools`，显式收敛 `Init` 失败后的回滚段
+  - 保持不变的点：
+    - `for (i < numPools_)` 的建池顺序不变
+    - 失败时仍先 `DELETE_O(mPool)`，再清理 `pools_` 里已创建的 pool
+    - 失败路径仍将错误码映射为 `RT_ERROR_MEMORY_ALLOCATION`
+    - 成功路径仍在每次成功后 `pools_.push_back(mPool)`，并继续下一轮
+  - 已 direct 实跑通过：
+    - `MemoryPoolManagerTest.kernel_memory_pool_test`
+    - `MemoryPoolManagerTest.kernel_memory_pool_allocate_fail`
+  - 已完成设备内部第六刀：`MemoryPoolManager::AddMemoryPool` 两段职责收敛
+  - 已新增 `CreateAdditionalMemoryPool`，显式收敛追加单个 pool 的创建与初始化段
+  - 已新增 `RollbackAdditionalMemoryPool`，显式收敛 `AddMemoryPool` 失败回滚段
+  - 保持不变的点：
+    - `new MemoryPool(device_, readOnly) -> Init -> push_back -> ++numPools_` 顺序不变
+    - 失败时仍只回滚当前新增 pool，不影响既有 `pools_`
+    - 失败错误码仍映射为 `RT_ERROR_MEMORY_ALLOCATION`
+  - 已 direct 实跑通过：
+    - `MemoryPoolManagerTest.kernel_memory_pool_test`
+    - `MemoryPoolManagerTest.kernel_memory_pool_add_pool_fail`
+  - 已补齐增量验证：
+    - `runtime_utest` 增量编译通过
+    - `git diff --check` 通过
+  - 已完成设备内部第七刀：`Contains / GetMemoryPoolBaseAddr / GetMemoryPoolAdviseMutex` 查池入口收敛
+  - 已新增 `FindContainingPool`，显式收敛按地址命中 pool 的重复遍历段
+  - 保持不变的点：
+    - `Contains` 仍仅以 `pool->Contains(ptr)` 为判定依据
+    - `GetMemoryPoolAdviseMutex` 仍是命中后记录 pool/addr/ptr 日志，未命中时记录仅含 ptr 的日志
+    - `GetMemoryPoolBaseAddr` 仍保持相同日志与返回语义
+  - 已 direct 实跑通过：
+    - `MemoryPoolManagerTest.get_memory_pool_advise_mutex_fail`
+    - `MemoryPoolManagerTest.get_memory_pool_base_addr_fail`
+  - 已完成设备内部第八刀：`MemoryPool::~MemoryPool` 析构尾段收敛
+  - 已新增 `ReleasePoolStorageOnDestroy`，显式收敛设备内存释放段
+  - 已新增 `ReleaseMemoryListOnDestroy`，显式收敛 `MemoryList` 删除段
+  - 保持不变的点：
+    - 析构中仍先 `DevMemFree(addr_, device_->Id_())`，再删除 `memoryList_`
+    - `device_ = nullptr`、`driver_ = nullptr` 仍在析构尾段
+  - 已 direct 实跑通过：
+    - `MemoryPoolManagerTest.kernel_memory_pool_test`
+    - `MemoryPoolManagerTest.kernel_memory_list_test`
+  - 已完成设备内部第九刀：`MemoryPool::Contains` 判定表达收敛
+  - 已新增 `IsAddressAvailableInMemoryList`，显式收敛空闲链表命中判定
+  - 已新增 `IsAddressWithinPoolRange`，显式收敛地址范围命中判定
+  - 保持不变的点：
+    - `usedSize_ == 0` 仍是最外层快速失败条件
+    - 空闲链表命中仍返回 `false`
+    - 地址范围判定语义不变
+  - 已 direct 实跑通过：
+    - `MemoryPoolManagerTest.kernel_memory_pool_test`
+    - `MemoryPoolManagerTest.kernel_memory_list_test`
+  - 已完成设备内部第十刀：`MemoryPool::Allocate` 分配尾段收敛
+  - 已新增 `GetBlockFromMemoryList`，显式收敛从 `MemoryList` 取块段
+  - 已新增 `UpdateUsedSizeAfterAllocate`，显式收敛成功分配后的 `usedSize_` 更新段
+  - 保持不变的点：
+    - `memoryList_->GetBlock(size)` 调用时机不变
+    - 仅在 `addr != nullptr` 时累加 `usedSize_`
+    - 返回语义不变
+  - 已 direct 实跑通过：
+    - `MemoryPoolManagerTest.kernel_memory_pool_test`
+    - `MemoryPoolManagerTest.kernel_memory_list_test`
+  - 已完成设备内部第十一刀：`MemoryPoolManager::Release` 释放尾段收敛
+  - 已新增 `ReleaseToContainingPool`，显式收敛命中 pool 后的释放动作
+  - 已新增 `FinalizePoolRelease`，显式收敛释放后的日志和空闲池回收段
+  - 保持不变的点：
+    - `TIMESTAMP_BEGIN/END` 边界不变
+    - 仍在同一把 `mutex_` 保护下完成命中判定、释放和 `CheckAndReleasePools`
+    - 未命中 pool 时仍然直接返回
+  - 已 direct 实跑通过：
+    - `MemoryPoolManagerTest.kernel_memory_pool_test`
+    - `MemoryPoolManagerTest.kernel_memory_list_test`
+  - 已完成设备内部第十二刀：`MemoryPoolManager::Allocate` 分配主链收敛
+  - 已新增 `AllocateFromExistingPool`，显式收敛旧池遍历与命中分配段
+  - 已新增 `LogSuccessfulPoolAllocation`，显式收敛命中成功后的日志段
+  - 已新增 `AllocateFromNewlyAddedPool`，显式收敛扩池后的分配段
+  - 保持不变的点：
+    - `size == 0 || size > POOL_SIZE_2M` 的快速失败不变
+    - 锁范围不变
+    - 仍然先尝试旧池，再扩新池
+    - 扩池失败仍返回 `nullptr`
+  - 已 direct 实跑通过：
+    - `MemoryPoolManagerTest.kernel_memory_pool_test`
+    - `MemoryPoolManagerTest.kernel_memory_pool_allocate_fail`
+    - `MemoryPoolManagerTest.kernel_memory_pool_add_pool_fail`
   - 当前建议的首个可落刀点：
-    - 优先从 `SomaApi::StreamMemPoolDestroy / DestroyMemPool` 或 `MemoryPoolManager::~MemoryPoolManager / CheckAndReleasePools` 中挑纯尾段表达收敛点
+    - 优先继续设备内部 `MemoryPoolManager / MemoryPool` 查询与析构尾段表达
     - 暂不混入 `runtime_compact/c_base` 的 `mem_pool.c`
 - [ ] 汇总验证结果并更新执行档案
 
@@ -209,4 +336,4 @@
 - 下一步入口：从 `Memory Pool` 两条主线中择一进入首刀，优先考虑对外 `rtMemPool_t` 的 destroy/trim 尾段表达，或设备内部 `MemoryPoolManager` 的析构/空闲池回收尾段表达。
 
 ## 进度
-32/32
+44/44

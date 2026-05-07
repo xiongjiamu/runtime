@@ -19,14 +19,8 @@ MemoryPool::MemoryPool(Device *dev, const bool isReadOnly) : NoCopy(), device_(d
 
 MemoryPool::~MemoryPool() noexcept
 {
-    // 释放内存池内存
-    if (addr_ != nullptr && driver_ != nullptr) {
-        driver_->DevMemFree(addr_, device_->Id_());
-    }
-    // 释放链表
-    if (memoryList_ != nullptr) {
-        delete memoryList_;
-    }
+    ReleasePoolStorageOnDestroy();
+    ReleaseMemoryListOnDestroy();
     device_ = nullptr;
     driver_ = nullptr;
 }
@@ -48,36 +42,27 @@ bool MemoryPool::GetReadOnlyFlag() const
 
 rtError_t MemoryPool::Init()
 {
-    addr_ = AllocDevMem(POOL_SIZE_2M);
-    NULL_PTR_RETURN(addr_ , RT_ERROR_MEMORY_ALLOCATION);
+    rtError_t error = AllocatePoolStorage();
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Allocate pool storage failed.");
 
-    memoryList_ = new (std::nothrow) MemoryList();
-    NULL_PTR_RETURN(memoryList_ , RT_ERROR_MEMORY_ALLOCATION);
-    return memoryList_->AddBlock(addr_, POOL_SIZE_2M); 
+    error = InitializeMemoryList();
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Initialize memory list failed.");
+    return InitializePoolBlock();
 }
 
 // 分配内存
 void* MemoryPool::Allocate(size_t size)
 {
-    // 从链表中获取一个符合要求的内存块
-    void* addr = memoryList_->GetBlock(size);
-    if (addr != nullptr) {
-        usedSize_ += size;
-    }
+    void* addr = GetBlockFromMemoryList(size);
+    UpdateUsedSizeAfterAllocate(addr, size);
     return addr;
 }
 
 // 释放内存
 void MemoryPool::Release(void* address, size_t size)
 {
-    // 将释放的内存块重新添加到链表中
-    memoryList_->AddBlock(address, size);
-    if (usedSize_ >= size) {
-        usedSize_ -= size;
-    } else {
-        RT_LOG(RT_LOG_EVENT, "release memory size[%lu] beyond the used memory size[%lu]!", size, usedSize_);
-        usedSize_ = 0;
-    }
+    RecycleBlockToMemoryList(address, size);
+    UpdateUsedSizeAfterRelease(size);
 }
 
 // 检查指针是否在内存池范围内
@@ -87,12 +72,11 @@ bool MemoryPool::Contains(void* ptr) const
         return false;
     }
 
-    if (memoryList_->ContainsAddress(ptr)) {
+    if (IsAddressAvailableInMemoryList(ptr)) {
         return false;
     }
 
-    return (static_cast<int8_t*>(ptr) >= static_cast<int8_t*>(addr_)) &&
-           (static_cast<int8_t*>(ptr) < (static_cast<int8_t*>(addr_) + POOL_SIZE_2M));
+    return IsAddressWithinPoolRange(ptr);
 }
 
 void *MemoryPool::AllocDevMem(const uint32_t size) const
@@ -115,6 +99,81 @@ void *MemoryPool::AllocDevMem(const uint32_t size) const
 std::mutex *MemoryPool::GetMemoryPoolAdviseMutex()
 {
     return &mutexAdviseMem_;
+}
+
+rtError_t MemoryPool::AllocatePoolStorage()
+{
+    addr_ = AllocDevMem(POOL_SIZE_2M);
+    NULL_PTR_RETURN(addr_, RT_ERROR_MEMORY_ALLOCATION);
+    return RT_ERROR_NONE;
+}
+
+rtError_t MemoryPool::InitializeMemoryList()
+{
+    memoryList_ = new (std::nothrow) MemoryList();
+    NULL_PTR_RETURN(memoryList_, RT_ERROR_MEMORY_ALLOCATION);
+    return RT_ERROR_NONE;
+}
+
+rtError_t MemoryPool::InitializePoolBlock()
+{
+    return memoryList_->AddBlock(addr_, POOL_SIZE_2M);
+}
+
+void MemoryPool::ReleasePoolStorageOnDestroy() noexcept
+{
+    // 释放内存池内存
+    if (addr_ != nullptr && driver_ != nullptr) {
+        driver_->DevMemFree(addr_, device_->Id_());
+    }
+}
+
+void MemoryPool::ReleaseMemoryListOnDestroy() noexcept
+{
+    // 释放链表
+    if (memoryList_ != nullptr) {
+        delete memoryList_;
+    }
+}
+
+bool MemoryPool::IsAddressAvailableInMemoryList(void *ptr) const
+{
+    return memoryList_->ContainsAddress(ptr);
+}
+
+bool MemoryPool::IsAddressWithinPoolRange(void *ptr) const
+{
+    return (static_cast<int8_t*>(ptr) >= static_cast<int8_t*>(addr_)) &&
+           (static_cast<int8_t*>(ptr) < (static_cast<int8_t*>(addr_) + POOL_SIZE_2M));
+}
+
+void *MemoryPool::GetBlockFromMemoryList(size_t size)
+{
+    // 从链表中获取一个符合要求的内存块
+    return memoryList_->GetBlock(size);
+}
+
+void MemoryPool::UpdateUsedSizeAfterAllocate(void *addr, size_t size)
+{
+    if (addr != nullptr) {
+        usedSize_ += size;
+    }
+}
+
+void MemoryPool::RecycleBlockToMemoryList(void* address, size_t size)
+{
+    // 将释放的内存块重新添加到链表中
+    memoryList_->AddBlock(address, size);
+}
+
+void MemoryPool::UpdateUsedSizeAfterRelease(size_t size)
+{
+    if (usedSize_ >= size) {
+        usedSize_ -= size;
+    } else {
+        RT_LOG(RT_LOG_EVENT, "release memory size[%lu] beyond the used memory size[%lu]!", size, usedSize_);
+        usedSize_ = 0;
+    }
 }
 
 }  // namespace runtime
