@@ -2471,6 +2471,712 @@
 
 这一步仍属于低风险、纯拆分迁移整改
 
+## 6.41 设备内部 MemoryPool 第一刀：`MemoryPoolManager::CheckAndReleasePools` 分段收敛
+
+### 6.41.1 现状分析
+
+切换到设备内部 `MemoryPoolManager / MemoryPool` 主线后，当前最合适的首刀是 `MemoryPoolManager::CheckAndReleasePools`。
+
+这段代码当前固定逻辑为：
+1. 统计 `pools_` 中 `GetUsedSize() == 0` 的空闲池数量
+2. 若 `freePoolCount > maxFreePools_`
+3. 从 `pools_.cbegin()` 开始遍历
+4. 遇到空闲池时：
+   - `delete *it`
+   - `it = pools_.erase(it)`
+   - `--freePoolCount`
+   - `--numPools_`
+5. 直到 `freePoolCount <= maxFreePools_`
+
+这段逻辑已经有 direct UT 明确覆盖：
+- `MemoryPoolManagerTest.kernel_memory_pool_test`
+  会直接断言：
+  - 空闲池释放前 `numPools_ == 12`
+  - 再释放一个后 `numPools_ == 11`
+
+因此本刀只能做段落显式化，不能改：
+- `Release` 调用 `CheckAndReleasePools` 的位置
+- `freePoolCount > maxFreePools_` 判定位置
+- `delete -> erase -> --freePoolCount -> --numPools_` 顺序
+- 锁范围
+
+### 6.41.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| 空闲池数量统计 | `CheckAndReleasePools` 内直接循环统计 | 收敛到 `CountFreePools` |
+| 超额空闲池回收 | `CheckAndReleasePools` 内直接循环删除 | 收敛到 `ReleaseExtraFreePools` |
+| `freePoolCount > maxFreePools_` 判定 | `CheckAndReleasePools` 主函数中 | 不变 |
+| `delete/erase/计数更新` 顺序 | 当前实现顺序 | 不变 |
+| 锁范围 | 仍由 `Release` 调用链上的同一把 mutex 保护 | 不变 |
+
+### 6.41.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest`
+- direct 实跑：
+  - `runtime_utest --gtest_filter="MemoryPoolManagerTest.kernel_memory_pool_test"`
+
+### 6.41.4 验证结果
+
+- `runtime_utest` 增量编译进行中时，direct 用例已先完成验证
+- direct 用例通过：
+  - `MemoryPoolManagerTest.kernel_memory_pool_test`
+
+### 6.41.5 当前结论
+
+- 本刀只显式化了 `CheckAndReleasePools` 的两段职责：
+  - 空闲池数量统计
+  - 超额空闲池回收
+- 未改动 `Release` 到 `CheckAndReleasePools` 的调用时机
+- 未改动超阈值判定位置
+- 未改动删除和计数更新顺序
+- 未改动锁范围
+
+这一步仍属于低风险、纯拆分迁移整改
+
+## 6.42 设备内部 MemoryPool 第二刀：`MemoryPoolManager::~MemoryPoolManager` 析构尾段收敛
+
+### 6.42.1 现状分析
+
+`MemoryPoolManager` 的析构当前逻辑很薄，但它是设备内部 kernel mempool 的最终释放出口：
+1. `driver_ = nullptr`
+2. `device_ = nullptr`
+3. 打印日志
+4. `TIMESTAMP_BEGIN(ReleaseMemoryPoolManager)`
+5. 遍历 `pools_`
+6. 对非空 `pool` 逐个 `delete`
+7. `TIMESTAMP_END(ReleaseMemoryPoolManager)`
+
+这段逻辑不适合改：
+- `driver_/device_` 置空顺序
+- `RT_LOG` 与 `TIMESTAMP` 包围关系
+- 逐个 `delete` 的方式
+
+因此本刀只做析构尾段表达显式化。
+
+### 6.42.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| `pools_` 遍历删除 | 析构函数体内直接循环 `delete` | 收敛到 `ReleaseOwnedPools` |
+| `driver_/device_` 置空时机 | 析构最前面 | 不变 |
+| `RT_LOG` / `TIMESTAMP` 包围关系 | 当前实现 | 不变 |
+| 析构删除方式 | 逐个 `delete` | 不变 |
+
+### 6.42.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest`
+- direct 实跑：
+  - `runtime_utest --gtest_filter="MemoryPoolManagerTest.kernel_memory_pool_test"`
+
+### 6.42.4 验证结果
+
+- `runtime_utest` 增量编译进行中时，direct 用例已先完成验证
+- direct 用例通过：
+  - `MemoryPoolManagerTest.kernel_memory_pool_test`
+
+### 6.42.5 当前结论
+
+- 本刀只显式化了析构中的 `pools_` 遍历删除动作
+- 未改动 `driver_/device_` 置空时机
+- 未改动日志和时间戳包围关系
+- 未改动逐个 `delete` 的实际行为
+
+这一步仍属于低风险、纯拆分迁移整改
+
+## 6.43 设备内部 MemoryPool 第三刀：`MemoryPool::Release` 两段职责收敛
+
+### 6.43.1 现状分析
+
+`MemoryPool::Release` 当前逻辑很短，但它是设备内部 pool 释放块的核心出口：
+1. `memoryList_->AddBlock(address, size)`
+2. 若 `usedSize_ >= size`
+   - `usedSize_ -= size`
+3. 否则
+   - 打日志
+   - `usedSize_ = 0`
+
+这段逻辑已经被现有 direct UT 覆盖：
+- `MemoryPoolManagerTest.kernel_memory_pool_test`
+- `MemoryPoolManagerTest.kernel_memory_list_test`
+
+因此本刀只能做段落显式化，不能改：
+- `AddBlock` 先于 `usedSize_` 更新的顺序
+- `usedSize_ >= size` 的判定
+- 下溢时的日志与 `usedSize_ = 0`
+
+### 6.43.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| 释放块归还链表 | `Release` 内直接 `memoryList_->AddBlock` | 收敛到 `RecycleBlockToMemoryList` |
+| `usedSize_` 更新和下溢保护 | `Release` 内直接处理 | 收敛到 `UpdateUsedSizeAfterRelease` |
+| `AddBlock -> usedSize_` 顺序 | 当前实现 | 不变 |
+| 下溢日志和置零 | 当前实现 | 不变 |
+
+### 6.43.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest`
+- direct 实跑：
+  - `runtime_utest --gtest_filter="MemoryPoolManagerTest.kernel_memory_pool_test:MemoryPoolManagerTest.kernel_memory_list_test"`
+
+### 6.43.4 验证结果
+
+- `runtime_utest` 增量编译进行中时，direct 用例已先完成验证
+- direct 用例通过：
+  - `MemoryPoolManagerTest.kernel_memory_pool_test`
+  - `MemoryPoolManagerTest.kernel_memory_list_test`
+
+### 6.43.5 当前结论
+
+- 本刀只显式化了 `MemoryPool::Release` 的两段职责：
+  - 归还块到 `MemoryList`
+  - 更新 `usedSize_` 并处理下溢
+- 未改动 `AddBlock` 和 `usedSize_` 更新的先后顺序
+- 未改动下溢日志和置零语义
+
+这一步仍属于低风险、纯拆分迁移整改
+
+## 6.44 设备内部 MemoryPool 第四刀：`MemoryPool::Init` 三段职责收敛
+
+### 6.44.1 现状分析
+
+`MemoryPool::Init` 当前是设备内部 pool 的构造主入口，固定顺序为：
+1. `addr_ = AllocDevMem(POOL_SIZE_2M)`
+2. `addr_ == nullptr` 则返回 `RT_ERROR_MEMORY_ALLOCATION`
+3. `memoryList_ = new MemoryList()`
+4. `memoryList_ == nullptr` 则返回 `RT_ERROR_MEMORY_ALLOCATION`
+5. `memoryList_->AddBlock(addr_, POOL_SIZE_2M)` 并直接返回
+
+这段逻辑已经被 direct UT 覆盖：
+- `MemoryPoolManagerTest.kernel_memory_pool_test`
+- `MemoryPoolManagerTest.kernel_memory_pool_allocate_fail`
+- `MemoryPoolManagerTest.kernel_memory_pool_add_pool_fail`
+
+因此本刀只能做三段表达显式化，不能改：
+- `addr_ -> memoryList_ -> AddBlock` 的顺序
+- `AllocDevMem` / `new MemoryList` 失败时返回 `RT_ERROR_MEMORY_ALLOCATION`
+- `AddBlock` 返回值直接作为 `Init` 返回值
+
+### 6.44.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| 2MB 设备内存申请 | `Init` 内直接 `AllocDevMem` | 收敛到 `AllocatePoolStorage` |
+| `MemoryList` 创建 | `Init` 内直接 `new MemoryList` | 收敛到 `InitializeMemoryList` |
+| 首个 block 注册 | `Init` 内直接 `AddBlock(addr_, POOL_SIZE_2M)` | 收敛到 `InitializePoolBlock` |
+| `addr_ -> memoryList_ -> AddBlock` 顺序 | 当前实现 | 不变 |
+| `RT_ERROR_MEMORY_ALLOCATION` 失败语义 | 当前实现 | 不变 |
+
+### 6.44.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest`
+- direct 实跑：
+  - `runtime_utest --gtest_filter="MemoryPoolManagerTest.kernel_memory_pool_test:MemoryPoolManagerTest.kernel_memory_pool_allocate_fail:MemoryPoolManagerTest.kernel_memory_pool_add_pool_fail"`
+
+### 6.44.4 验证结果
+
+- `runtime_utest` 增量编译进行中时，direct 用例已先完成验证
+- direct 用例通过：
+  - `MemoryPoolManagerTest.kernel_memory_pool_test`
+  - `MemoryPoolManagerTest.kernel_memory_pool_allocate_fail`
+  - `MemoryPoolManagerTest.kernel_memory_pool_add_pool_fail`
+
+### 6.44.5 当前结论
+
+- 本刀只显式化了 `MemoryPool::Init` 的三段职责：
+  - 设备内存申请
+  - `MemoryList` 创建
+  - 首块注册
+- 未改动三段的执行顺序
+- 未改动失败返回和错误码
+- 未改动 `AddBlock` 的返回传递方式
+
+这一步仍属于低风险、纯拆分迁移整改
+
+## 6.45 设备内部 MemoryPool 第五刀：`MemoryPoolManager::Init` 两段职责收敛
+
+### 6.45.1 现状分析
+
+`MemoryPoolManager::Init` 当前是设备内部 kernel memory pool manager 的创建主入口，固定顺序为：
+1. `for (i = 0; i < numPools_; ++i)`
+2. `new MemoryPool(device_, true)`
+3. `mPool == nullptr` 则返回 `RT_ERROR_MEMORY_ALLOCATION`
+4. `mPool->Init()`
+5. 若失败，跳到 `MEMORY_POOL_FREE`
+6. 成功则 `pools_.push_back(mPool)`
+7. 失败回滚时：
+   - `DELETE_O(mPool)`
+   - 遍历 `pools_`，逐个 `DELETE_O(pool)`
+
+这条链已经被 direct UT 覆盖：
+- `MemoryPoolManagerTest.kernel_memory_pool_test`
+- `MemoryPoolManagerTest.kernel_memory_pool_allocate_fail`
+
+因此本刀只能做：
+- 单个初始 pool 的创建与初始化 helper 化
+- 失败回滚 helper 化
+
+不能改：
+- `for` 循环建池顺序
+- `new -> Init -> push_back` 的成功路径顺序
+- 失败时 `DELETE_O(mPool)` 先于清已建池
+- 错误码映射
+
+### 6.45.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| 单个初始 pool 创建与初始化 | `Init` 内直接 `new MemoryPool + Init` | 收敛到 `CreateInitialMemoryPool` |
+| 失败回滚 | `Init` 内直接 `DELETE_O(mPool)` + 遍历删 `pools_` | 收敛到 `RollbackInitializedPools` |
+| `for` 循环建池顺序 | 当前实现 | 不变 |
+| `push_back` 时机 | 每次成功后立即 `push_back` | 不变 |
+| 失败错误码语义 | 当前实现 | 不变 |
+
+### 6.45.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest`
+- direct 实跑：
+  - `runtime_utest --gtest_filter="MemoryPoolManagerTest.kernel_memory_pool_test:MemoryPoolManagerTest.kernel_memory_pool_allocate_fail"`
+
+### 6.45.4 验证结果
+
+- direct 用例通过：
+  - `MemoryPoolManagerTest.kernel_memory_pool_test`
+  - `MemoryPoolManagerTest.kernel_memory_pool_allocate_fail`
+- `runtime_utest` 增量编译通过
+
+### 6.45.5 当前结论
+
+- 本刀只显式化了 `MemoryPoolManager::Init` 的两段职责：
+  - 单池创建与初始化
+  - 失败回滚
+- 未改动建池循环顺序
+- 未改动成功路径的 `push_back` 时机
+- 未改动失败时的清理顺序和错误码
+
+这一步仍属于低风险、纯拆分迁移整改
+
+## 6.46 设备内部 MemoryPool 第六刀：`MemoryPoolManager::AddMemoryPool` 两段职责收敛
+
+### 6.46.1 现状分析
+
+`MemoryPoolManager::AddMemoryPool` 是设备内部 pool 动态扩池入口，固定顺序为：
+1. `new MemoryPool(device_, readOnly)`
+2. `pool == nullptr` 则返回 `RT_ERROR_MEMORY_ALLOCATION`
+3. `pool->Init()`
+4. 若失败，跳到 `MEMORY_POOL_FREE`
+5. 成功则 `pools_.push_back(pool)`
+6. `++numPools_`
+7. 失败回滚时只 `DELETE_O(pool)`
+
+这条链已被 direct UT 覆盖：
+- `MemoryPoolManagerTest.kernel_memory_pool_test`
+- `MemoryPoolManagerTest.kernel_memory_pool_add_pool_fail`
+
+因此本刀只能做：
+- 追加单个 pool 的创建与初始化 helper 化
+- 当前 pool 的失败回滚 helper 化
+
+不能改：
+- `new -> Init -> push_back -> ++numPools_` 的成功路径顺序
+- 失败时仅回滚当前 pool，不回滚既有 `pools_`
+- 错误码映射
+
+### 6.46.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| 单个追加 pool 创建与初始化 | `AddMemoryPool` 内直接 `new MemoryPool + Init` | 收敛到 `CreateAdditionalMemoryPool` |
+| 失败回滚 | `AddMemoryPool` 内直接 `DELETE_O(pool)` | 收敛到 `RollbackAdditionalMemoryPool` |
+| 成功路径顺序 | `new -> Init -> push_back -> ++numPools_` | 不变 |
+| 失败影响范围 | 仅清理当前新增 pool | 不变 |
+| 错误码语义 | 当前实现 | 不变 |
+
+### 6.46.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest`
+- direct 实跑：
+  - `runtime_utest --gtest_filter="MemoryPoolManagerTest.kernel_memory_pool_test:MemoryPoolManagerTest.kernel_memory_pool_add_pool_fail"`
+
+### 6.46.4 验证结果
+
+- direct 用例通过：
+  - `MemoryPoolManagerTest.kernel_memory_pool_test`
+  - `MemoryPoolManagerTest.kernel_memory_pool_add_pool_fail`
+- `runtime_utest` 增量编译通过
+- `git diff --check` 通过
+
+### 6.46.5 当前结论
+
+- 本刀只显式化了 `AddMemoryPool` 的两段职责：
+  - 单池追加创建
+  - 当前 pool 失败回滚
+- 未改动成功路径顺序
+- 未改动失败影响范围
+- 未改动错误码语义
+
+这一步仍属于低风险、纯拆分迁移整改
+
+## 6.47 设备内部 MemoryPool 第七刀：`Contains / GetMemoryPoolBaseAddr / GetMemoryPoolAdviseMutex` 查池入口收敛
+
+### 6.47.1 现状分析
+
+`MemoryPoolManager` 中有三条查询路径都在做同一件事：遍历 `pools_`，按 `pool->Contains(ptr)` 找命中的 pool。
+
+分别是：
+1. `Contains`
+2. `GetMemoryPoolAdviseMutex`
+3. `GetMemoryPoolBaseAddr`
+
+这三条链当前的差异只在“命中后返回什么”和“记录什么日志”，共同前置完全一致。因此本刀只能做：
+- 抽出“按地址命中 pool”的共享 helper
+- 保持各自返回值与日志时机不变
+
+不能改：
+- `pool->Contains(ptr)` 的判定语义
+- 命中/未命中时的日志内容
+- `GetMemoryPoolAdviseMutex` 与 `GetMemoryPoolBaseAddr` 的返回值语义
+
+### 6.47.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| 命中 pool 的重复遍历 | 三个函数各自遍历 `pools_` | 收敛到 `FindContainingPool` |
+| `Contains` 返回语义 | 找到任意命中 pool 返回 `true` | 不变 |
+| `GetMemoryPoolAdviseMutex` 日志与返回 | 命中后记录 pool/addr/ptr 并返回 mutex，未命中返回 `nullptr` | 不变 |
+| `GetMemoryPoolBaseAddr` 日志与返回 | 命中后记录 pool/addr/ptr 并返回 base addr，未命中返回 `nullptr` | 不变 |
+
+### 6.47.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest`
+- direct 实跑：
+  - `runtime_utest --gtest_filter="MemoryPoolManagerTest.get_memory_pool_advise_mutex_fail:MemoryPoolManagerTest.get_memory_pool_base_addr_fail"`
+
+### 6.47.4 验证结果
+
+- direct 用例通过：
+  - `MemoryPoolManagerTest.get_memory_pool_advise_mutex_fail`
+  - `MemoryPoolManagerTest.get_memory_pool_base_addr_fail`
+- `runtime_utest` 增量编译通过
+- `git diff --check` 通过
+
+### 6.47.5 当前结论
+
+- 本刀只显式化了三条查询路径共享的“按地址命中 pool”前置段
+- 未改动 `Contains` 的判定语义
+- 未改动 `GetMemoryPoolAdviseMutex / GetMemoryPoolBaseAddr` 的日志和返回语义
+
+这一步仍属于低风险、纯拆分迁移整改
+
+## 6.48 设备内部 MemoryPool 第八刀：`MemoryPool::~MemoryPool` 析构尾段收敛
+
+### 6.48.1 现状分析
+
+`MemoryPool::~MemoryPool` 当前固定顺序为：
+1. 若 `addr_ != nullptr && driver_ != nullptr`，执行 `driver_->DevMemFree(addr_, device_->Id_())`
+2. 若 `memoryList_ != nullptr`，执行 `delete memoryList_`
+3. `device_ = nullptr`
+4. `driver_ = nullptr`
+
+这条链由 `MemoryPoolManagerTest.kernel_memory_pool_test / kernel_memory_list_test` 间接覆盖，因此本刀只能做：
+- 设备内存释放段 helper 化
+- `MemoryList` 删除段 helper 化
+
+不能改：
+- `DevMemFree` 必须先于 `delete memoryList_`
+- `device_ / driver_` 置空仍在析构尾段
+
+### 6.48.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| 设备内存释放 | 析构内直接 `DevMemFree` | 收敛到 `ReleasePoolStorageOnDestroy` |
+| `MemoryList` 删除 | 析构内直接 `delete memoryList_` | 收敛到 `ReleaseMemoryListOnDestroy` |
+| 析构顺序 | `DevMemFree -> delete memoryList_ -> 置空 device_/driver_` | 不变 |
+
+### 6.48.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest`
+- direct 实跑：
+  - `runtime_utest --gtest_filter="MemoryPoolManagerTest.kernel_memory_pool_test:MemoryPoolManagerTest.kernel_memory_list_test"`
+
+### 6.48.4 验证结果
+
+- direct 用例通过：
+  - `MemoryPoolManagerTest.kernel_memory_pool_test`
+  - `MemoryPoolManagerTest.kernel_memory_list_test`
+- `runtime_utest` 增量编译通过
+- `git diff --check` 通过
+
+### 6.48.5 当前结论
+
+- 本刀只显式化了 `MemoryPool` 析构中的两段固定尾段：
+  - 设备内存释放
+  - `MemoryList` 删除
+- 未改动析构主顺序
+- 未改动 `device_ / driver_` 置空位置
+
+这一步仍属于低风险、纯拆分迁移整改
+
+## 6.49 设备内部 MemoryPool 第九刀：`MemoryPool::Contains` 判定表达收敛
+
+### 6.49.1 现状分析
+
+`MemoryPool::Contains` 当前有三层固定判定：
+1. `usedSize_ == 0` 直接返回 `false`
+2. 若 `memoryList_->ContainsAddress(ptr)`，返回 `false`
+3. 最后用 `[addr_, addr_ + POOL_SIZE_2M)` 范围判断是否命中
+
+这条链被 `MemoryPoolManagerTest.kernel_memory_pool_test / kernel_memory_list_test` 间接覆盖，因此本刀只能做：
+- 空闲链表命中判定 helper 化
+- 地址范围命中判定 helper 化
+
+不能改：
+- `usedSize_ == 0` 的快速失败语义
+- 空闲链表命中返回 `false` 的语义
+- 地址范围判定边界
+
+### 6.49.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| 空闲链表命中判定 | `Contains` 内直接 `memoryList_->ContainsAddress(ptr)` | 收敛到 `IsAddressAvailableInMemoryList` |
+| 地址范围判定 | `Contains` 内直接比较 `[addr_, addr_ + POOL_SIZE_2M)` | 收敛到 `IsAddressWithinPoolRange` |
+| `usedSize_ == 0` 快速失败 | 当前实现 | 不变 |
+
+### 6.49.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest`
+- direct 实跑：
+  - `runtime_utest --gtest_filter="MemoryPoolManagerTest.kernel_memory_pool_test:MemoryPoolManagerTest.kernel_memory_list_test"`
+
+### 6.49.4 验证结果
+
+- direct 用例通过：
+  - `MemoryPoolManagerTest.kernel_memory_pool_test`
+  - `MemoryPoolManagerTest.kernel_memory_list_test`
+- `runtime_utest` 增量编译通过
+- `git diff --check` 通过
+
+### 6.49.5 当前结论
+
+- 本刀只显式化了 `Contains` 内部两段固定判定：
+  - 空闲链表命中
+  - 地址范围命中
+- 未改动 `usedSize_ == 0` 的快速失败语义
+- 未改动返回语义和判定边界
+
+这一步仍属于低风险、纯拆分迁移整改
+
+## 6.50 设备内部 MemoryPool 第十刀：`MemoryPool::Allocate` 分配尾段收敛
+
+### 6.50.1 现状分析
+
+`MemoryPool::Allocate` 当前固定顺序为：
+1. `memoryList_->GetBlock(size)`
+2. 若返回非空，则 `usedSize_ += size`
+3. 返回 `addr`
+
+这条链被 `MemoryPoolManagerTest.kernel_memory_pool_test / kernel_memory_list_test` 间接覆盖，因此本刀只能做：
+- 从 `MemoryList` 取块 helper 化
+- 成功分配后的 `usedSize_` 更新 helper 化
+
+不能改：
+- `GetBlock(size)` 的调用时机
+- 只有 `addr != nullptr` 才更新 `usedSize_`
+- 返回值语义
+
+### 6.50.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| 从 `MemoryList` 取块 | `Allocate` 内直接 `memoryList_->GetBlock(size)` | 收敛到 `GetBlockFromMemoryList` |
+| 分配成功后更新 `usedSize_` | `Allocate` 内直接 `usedSize_ += size` | 收敛到 `UpdateUsedSizeAfterAllocate` |
+| 返回语义 | 当前实现 | 不变 |
+
+### 6.50.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest`
+- direct 实跑：
+  - `runtime_utest --gtest_filter="MemoryPoolManagerTest.kernel_memory_pool_test:MemoryPoolManagerTest.kernel_memory_list_test"`
+
+### 6.50.4 验证结果
+
+- direct 用例通过：
+  - `MemoryPoolManagerTest.kernel_memory_pool_test`
+  - `MemoryPoolManagerTest.kernel_memory_list_test`
+- `runtime_utest` 增量编译通过
+- `git diff --check` 通过
+
+### 6.50.5 当前结论
+
+- 本刀只显式化了 `Allocate` 内部两段固定逻辑：
+  - 从 `MemoryList` 取块
+  - 成功分配后的 `usedSize_` 更新
+- 未改动返回值语义
+- 未改动 `usedSize_` 更新条件
+
+这一步仍属于低风险、纯拆分迁移整改
+
+## 6.51 设备内部 MemoryPool 第十一刀：`MemoryPoolManager::Release` 释放尾段收敛
+
+### 6.51.1 现状分析
+
+`MemoryPoolManager::Release` 当前固定顺序为：
+1. `TIMESTAMP_BEGIN(MemoryPoolManagerRelease)`
+2. 获取 `mutex_`
+3. 遍历 `pools_` 找命中的 `pool->Contains(ptr)`
+4. 命中后执行 `pool->Release(ptr, size)`
+5. 记录 `release device memory` 日志
+6. 调 `CheckAndReleasePools()`
+7. `TIMESTAMP_END(MemoryPoolManagerRelease)` 并返回
+
+这条链被 `MemoryPoolManagerTest.kernel_memory_pool_test / kernel_memory_list_test` 覆盖，因此本刀只能做：
+- 命中 pool 后的释放动作 helper 化
+- 释放后的日志与空闲池回收 helper 化
+
+不能改：
+- `TIMESTAMP_BEGIN/END` 的包围边界
+- `mutex_` 的保护范围
+- 未命中 pool 直接返回的语义
+
+### 6.51.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| 命中 pool 后释放 | `Release` 内直接 `pool->Release(ptr, size)` | 收敛到 `ReleaseToContainingPool` |
+| 释放后日志与回收 | `Release` 内直接 `RT_LOG + CheckAndReleasePools` | 收敛到 `FinalizePoolRelease` |
+| 锁范围与时序 | 当前实现 | 不变 |
+
+### 6.51.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest`
+- direct 实跑：
+  - `runtime_utest --gtest_filter="MemoryPoolManagerTest.kernel_memory_pool_test:MemoryPoolManagerTest.kernel_memory_list_test"`
+
+### 6.51.4 验证结果
+
+- direct 用例通过：
+  - `MemoryPoolManagerTest.kernel_memory_pool_test`
+  - `MemoryPoolManagerTest.kernel_memory_list_test`
+- `runtime_utest` 增量编译通过
+- `git diff --check` 通过
+
+### 6.51.5 当前结论
+
+- 本刀只显式化了 `Release` 内部两段固定逻辑：
+  - 命中 pool 后的释放动作
+  - 释放后的日志与空闲池回收
+- 未改动锁范围
+- 未改动 `TIMESTAMP_BEGIN/END` 边界
+- 未改动未命中 pool 时的直接返回语义
+
+这一步仍属于低风险、纯拆分迁移整改
+
+## 6.52 设备内部 MemoryPool 第十二刀：`MemoryPoolManager::Allocate` 分配主链收敛
+
+### 6.52.1 现状分析
+
+`MemoryPoolManager::Allocate` 当前固定顺序为：
+1. `size == 0 || size > POOL_SIZE_2M` 直接返回 `nullptr`
+2. 获取 `mutex_`
+3. 遍历 `pools_`
+4. 过滤 `readOnly == pool->GetReadOnlyFlag()`
+5. 调 `pool->Allocate(size)`
+6. 命中成功则记录日志并返回
+7. 全部失败则调 `AddMemoryPool(readOnly)`
+8. 扩池失败返回 `nullptr`
+9. 成功则 `pools_.back()->Allocate(size)`
+
+这条链被以下 direct UT 覆盖：
+- `MemoryPoolManagerTest.kernel_memory_pool_test`
+- `MemoryPoolManagerTest.kernel_memory_pool_allocate_fail`
+- `MemoryPoolManagerTest.kernel_memory_pool_add_pool_fail`
+
+因此本刀只能做：
+- 旧池遍历与命中分配 helper 化
+- 命中成功日志 helper 化
+- 扩池后分配 helper 化
+
+不能改：
+- 参数快速失败语义
+- 锁范围
+- “先尝试旧池，再扩新池”的顺序
+- 扩池失败返回 `nullptr`
+
+### 6.52.2 产出对比表
+
+| 维度 | 之前 | 收敛后 |
+|---|---|---|
+| 旧池遍历与命中分配 | `Allocate` 内直接遍历 `pools_` 并调用 `pool->Allocate` | 收敛到 `AllocateFromExistingPool` |
+| 命中成功日志 | `Allocate` 内直接 `RT_LOG` | 收敛到 `LogSuccessfulPoolAllocation` |
+| 扩池后分配 | `Allocate` 内直接 `AddMemoryPool + pools_.back()->Allocate` | 收敛到 `AllocateFromNewlyAddedPool` |
+| 快速失败与锁范围 | 当前实现 | 不变 |
+
+### 6.52.3 验证方式
+
+- 代码静态检查：
+  - `git diff --check`
+- 增量编译：
+  - `cmake --build build_ut -j4 --target runtime_utest`
+- direct 实跑：
+  - `runtime_utest --gtest_filter="MemoryPoolManagerTest.kernel_memory_pool_test:MemoryPoolManagerTest.kernel_memory_pool_allocate_fail:MemoryPoolManagerTest.kernel_memory_pool_add_pool_fail"`
+
+### 6.52.4 验证结果
+
+- direct 用例通过：
+  - `MemoryPoolManagerTest.kernel_memory_pool_test`
+  - `MemoryPoolManagerTest.kernel_memory_pool_allocate_fail`
+  - `MemoryPoolManagerTest.kernel_memory_pool_add_pool_fail`
+- `runtime_utest` 增量编译通过
+- `git diff --check` 通过
+
+### 6.52.5 当前结论
+
+- 本刀只显式化了 `Allocate` 主链的三段固定逻辑：
+  - 旧池遍历与命中分配
+  - 命中成功后的日志
+  - 扩池后的分配
+- 未改动参数快速失败
+- 未改动锁范围
+- 未改动“先旧池、后扩池”的执行顺序
+
+这一步仍属于低风险、纯拆分迁移整改
+
 ## 7. 续写要求
 
 后续每完成一个对象或一个横切模块，必须同步更新本文件：
