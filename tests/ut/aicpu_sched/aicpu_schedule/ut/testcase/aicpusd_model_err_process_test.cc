@@ -17,6 +17,7 @@
 #define private public
 #include "aicpusd_model_err_process.h"
 #include "aicpusd_model_execute.h"
+#include "ts_aicpu_sqe_adapter.h"
 #undef private
 
 using namespace AicpuSchedule;
@@ -266,8 +267,8 @@ TEST_F(AICPUModelErrProcTEST, RecordAicoreOpErrLogSuccess) {
     EXPECT_EQ(modelErrProc.buffBaseAddr_[0], PtrToValue(buff.get()));
     EXPECT_EQ(modelErrProc.buffLen_[0], buffLen);
     EXPECT_EQ(modelErrProc.isBuffValid_[0], true);
-    AicpuSqeAdapter adapter(0U);
-    AicpuSqeAdapter::AicpuTaskReportInfo info{};
+    TsAicpuSqeAdapter adapter;
+    AicpuTaskReportInfo info{};
     info.result_code = taskInfo.result_code;
     modelErrProc.RecordAicoreOpErrLog(info, adapter);
 }
@@ -288,8 +289,8 @@ TEST_F(AICPUModelErrProcTEST, RecordAicoreOpErrLogFail) {
     EXPECT_EQ(modelErrProc.buffBaseAddr_[0], PtrToValue(buff.get()));
     EXPECT_EQ(modelErrProc.buffLen_[0], buffLen);
     EXPECT_EQ(modelErrProc.isBuffValid_[0], true);
-    AicpuSqeAdapter adapter(0U);
-    AicpuSqeAdapter::AicpuTaskReportInfo info{};
+    TsAicpuSqeAdapter adapter;
+    AicpuTaskReportInfo info{};
     info.result_code = taskInfo.result_code;
     modelErrProc.RecordAicoreOpErrLog(info, adapter);
 }
@@ -311,8 +312,8 @@ TEST_F(AICPUModelErrProcTEST, RecordAicoreOpErrLogMemCpyFail) {
     EXPECT_EQ(modelErrProc.buffBaseAddr_[0], PtrToValue(buff.get()));
     EXPECT_EQ(modelErrProc.buffLen_[0], buffLen);
     EXPECT_EQ(modelErrProc.isBuffValid_[0], true);
-    AicpuSqeAdapter adapter(0U);
-    AicpuSqeAdapter::AicpuTaskReportInfo info{};
+    TsAicpuSqeAdapter adapter;
+    AicpuTaskReportInfo info{};
     info.result_code = taskInfo.result_code;
     modelErrProc.RecordAicoreOpErrLog(info, adapter);
 }
@@ -332,8 +333,8 @@ TEST_F(AICPUModelErrProcTEST, RecordAicoreOpErrLogNoModelFail) {
     EXPECT_EQ(modelErrProc.buffBaseAddr_[0], PtrToValue(buff.get()));
     EXPECT_EQ(modelErrProc.buffLen_[0], buffLen);
     EXPECT_EQ(modelErrProc.isBuffValid_[0], true);
-    AicpuSqeAdapter adapter(0U);
-    AicpuSqeAdapter::AicpuTaskReportInfo info{};
+    TsAicpuSqeAdapter adapter;
+    AicpuTaskReportInfo info{};
     info.result_code = taskInfo.result_code;
     modelErrProc.RecordAicoreOpErrLog(info, adapter);
 }

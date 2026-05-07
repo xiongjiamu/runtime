@@ -316,9 +316,9 @@ namespace AicpuSchedule {
      * @param [in] info : the information of task.
      * @return AICPU_SCHEDULE_OK: success, other: error code
      */
-    int32_t AicpuEventProcess::ProcessTaskReportEvent(AicpuSqeAdapter &aicpuSqeAdapter) const
+    int32_t AicpuEventProcess::ProcessTaskReportEvent(TsMsgAdapter &aicpuSqeAdapter) const
     {
-        AicpuSqeAdapter::AicpuTaskReportInfo info{};
+        AicpuTaskReportInfo info{};
         aicpuSqeAdapter.GetAicpuTaskReportInfo(info);
         const uint32_t modelId = static_cast<uint32_t>(info.model_id);
         aicpusd_run_info("Begin to process task report. modelId=%u, retCode=%d.", modelId, info.result_code);
@@ -370,9 +370,9 @@ namespace AicpuSchedule {
     * @param [in] ctrlMsg : the struct of control task.
     * @return AICPU_SCHEDULE_OK: success, other: error code
     */
-    int32_t AicpuEventProcess::ProcessSetTimeoutEvent(AicpuSqeAdapter &aicpuSqeAdapter) const
+    int32_t AicpuEventProcess::ProcessSetTimeoutEvent(TsMsgAdapter &aicpuSqeAdapter) const
     {
-        AicpuSqeAdapter::AicpuTimeOutConfigInfo opTimeoutCfg{};
+        AicpuTimeOutConfigInfo opTimeoutCfg{};
         aicpuSqeAdapter.GetAicpuTimeOutConfigInfo(opTimeoutCfg);
         const uint32_t excTimeoutEnable = opTimeoutCfg.i.op_execute_timeout_en;
         const uint32_t excTimeoutVal = opTimeoutCfg.i.op_execute_timeout;
@@ -428,10 +428,10 @@ namespace AicpuSchedule {
     * @param [in] info : the information of task.
     * @return AICPU_SCHEDULE_OK: success, other: error code
     */
-    int32_t AicpuEventProcess::ProcessMsgVersionEvent(AicpuSqeAdapter &aicpuSqeAdapter) const 
+    int32_t AicpuEventProcess::ProcessMsgVersionEvent(TsMsgAdapter &aicpuSqeAdapter) const 
     {
         aicpusd_info("Begin to process msg version event.");
-        AicpuSqeAdapter::AicpuMsgVersionInfo info {};
+        AicpuMsgVersionInfo info {};
         aicpuSqeAdapter.GetAicpuMsgVersionInfo(info);
         int32_t ret = AICPU_SCHEDULE_OK;
         if (info.magic_num != VALID_MAGIC_NUM) {
@@ -461,10 +461,10 @@ namespace AicpuSchedule {
     * @param [in] ctrlMsg : the struct of control task.
     * @return AICPU_SCHEDULE_OK: success, other: error code
     */
-    int32_t AicpuEventProcess::ProcessDumpDataEvent(AicpuSqeAdapter &aicpuSqeAdapter) const
+    int32_t AicpuEventProcess::ProcessDumpDataEvent(TsMsgAdapter &aicpuSqeAdapter) const
     {
         AicpuSchedule::OpDumpTaskManager &opDumpTaskMgr = AicpuSchedule::OpDumpTaskManager::GetInstance();
-        AicpuSqeAdapter::AicpuDataDumpInfo info {};
+        AicpuDataDumpInfo info {};
         aicpuSqeAdapter.GetAicpuDataDumpInfo(info);
         aicpusd_info("Begin to dump data, stream id[%u], task id[%u], debug stream id[%u], debug task id[%u],"
                      "is model[%u], file name stream id [%u], file name task id [%u]",
@@ -502,10 +502,10 @@ namespace AicpuSchedule {
     * @param [in] ctrlMsg : the struct of control task.
     * @return AICPU_SCHEDULE_OK: success, other: error code
     */
-    int32_t AicpuEventProcess::ProcessDumpFFTSPlusDataEvent(AicpuSqeAdapter &aicpuSqeAdapter) const
+    int32_t AicpuEventProcess::ProcessDumpFFTSPlusSqeEvent(TsAicpuSqeAdapter &aicpuSqeAdapter) const
     {
         AicpuSchedule::OpDumpTaskManager &opDumpTaskMgr = AicpuSchedule::OpDumpTaskManager::GetInstance();
-        AicpuSqeAdapter::AicpuDumpFFTSPlusDataInfo info {};
+        AicpuDumpFFTSPlusDataInfo info {};
         aicpuSqeAdapter.GetAicpuDumpFFTSPlusDataInfo(info);
         aicpusd_info("Begin to dump FFTSPlus data, stream id[%u], task id[%u], stream id1[%u], task id1[%u], "
                      "model id[%u], context id[%u], thread id[%u], reserved[%u].",
@@ -552,7 +552,7 @@ namespace AicpuSchedule {
         return SendDumpResponceInfo(aicpuSqeAdapter, ret);
     }
 
-    int32_t AicpuEventProcess::SendDumpResponceInfo(AicpuSqeAdapter &adapter,  const int32_t &dumpRet) const
+    int32_t AicpuEventProcess::SendDumpResponceInfo(TsMsgAdapter &adapter,  const int32_t &dumpRet) const
     {
         // send response information to ts.
         aicpusd_info("Begin to send response information using tsDevSendMsgAsync function.");
@@ -567,10 +567,10 @@ namespace AicpuSchedule {
     * @param [in] ctrlMsg : the struct of control task.
     * @return AICPU_SCHEDULE_OK: success, other: error code
     */
-    int32_t AicpuEventProcess::ProcessLoadOpMappingEvent(AicpuSqeAdapter &aicpuSqeAdapter) const
+    int32_t AicpuEventProcess::ProcessLoadOpMappingEvent(TsMsgAdapter &aicpuSqeAdapter) const
     {
         aicpusd_info("Begin to load op mapping event.");
-        AicpuSqeAdapter::AicpuDataDumpInfoLoad info {};
+        AicpuDataDumpInfoLoad info {};
         aicpuSqeAdapter.GetAicpuDataDumpInfoLoad(info);
         const char_t * const opMappingInfo =
             PtrToPtr<void, char_t>(ValueToPtr(static_cast<uintptr_t>(info.dumpinfoPtr)));
@@ -728,13 +728,13 @@ namespace AicpuSchedule {
      * @param [in] noThreadFlag : no thread flag.
      * @return AICPU_SCHEDULE_OK: success, other: error code
      */
-    int32_t AicpuEventProcess::ProcessResponseInfo(AicpuSqeAdapter &adapter,
+    int32_t AicpuEventProcess::ProcessResponseInfo(TsMsgAdapter &adapter,
                                                    const uint16_t resultCode,
                                                    const uint32_t subEvent,
                                                    const bool noThreadFlag) const
     {
         aicpusd_info("Begin to process response info.");
-        AicpuSqeAdapter::AicpuModelOperateInfo info {};
+        AicpuModelOperateInfo info {};
         adapter.GetAicpuModelOperateInfo(info);
         if ((static_cast<int32_t>(info.cmd_type) == TS_AICPU_MODEL_ABORT) && (noThreadFlag)) {
             // directly to exist, it don't need to send response to ts.
@@ -869,7 +869,7 @@ namespace AicpuSchedule {
     }
 
     int32_t AicpuEventProcess::SendLoadPlatformFromBufMsgRsp(const int32_t resultCode,
-                                                             AicpuSqeAdapter &aicpuSqeAdapter) const
+                                                             TsMsgAdapter &aicpuSqeAdapter) const
     {
         // send response information to ts.
         aicpusd_info("Begin send response information using tsDevSendMsgAsync function load ret[%d]", resultCode);
@@ -878,10 +878,10 @@ namespace AicpuSchedule {
         return ret;
     }
 
-    int32_t AicpuEventProcess::ProcessLoadPlatformFromBuf(AicpuSqeAdapter &aicpuSqeAdapter)
+    int32_t AicpuEventProcess::ProcessLoadPlatformFromBuf(TsMsgAdapter &aicpuSqeAdapter)
     {
         aicpusd_info("Begin to process LoadPlatformFromBuf event.");
-        AicpuSqeAdapter::AicpuInfoLoad info{};
+        AicpuInfoLoad info{};
         aicpuSqeAdapter.GetAicpuInfoLoad(info);
         AicpuExtendSoPlatformFuncPtr funcPtr = GetAicpuExtendSoPlatformFuncPtr();
         if (funcPtr == nullptr) {

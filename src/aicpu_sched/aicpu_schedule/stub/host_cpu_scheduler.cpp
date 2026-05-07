@@ -238,7 +238,7 @@ int32_t OpDumpTaskManager::DumpOpInfoForUnknowShape(const uint64_t opMappingInfo
 }
 
 int32_t OpDumpTaskManager::LoadOpMappingInfo(const char_t * const infoAddr, const uint32_t len,
-                                             AicpuSqeAdapter &aicpuSqeAdapter)
+                                             TsMsgAdapter &aicpuSqeAdapter)
 {
     UNUSED(infoAddr);
     UNUSED(len);
@@ -528,4 +528,3 @@ int32_t SetSubProcScheduleMode(const uint32_t deviceId, const uint32_t waitType,
 #ifdef __cplusplus
 }
 #endif
-

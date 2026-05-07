@@ -19,7 +19,7 @@
 #include "aicpusd_model_statistic.h"
 #include "aicpusd_resource_manager.h"
 #include "operator_kernel_common.h"
-
+#include "ts_msg_adapter_factory.h"
 
 namespace AicpuSchedule {
 namespace {
@@ -86,14 +86,19 @@ int32_t OperatorKernelActiveEntryStream::DoCompute(const uint32_t streamId, cons
         const uint32_t pid = static_cast<uint32_t>(AicpuDrvManager::GetInstance().GetHostPid());
         const uint32_t tsId = taskContext.modelTsId;
         g_aicpuProfiler.SetTsStreamId(streamId);
-        AicpuSqeAdapter aicpuSqeAdapter(FeatureCtrl::GetTsMsgVersion());
+        TsMsgAdapterFactory adapterFactory;
+        std::unique_ptr<TsMsgAdapter> adapter = adapterFactory.CreateAdapter();
+        if (adapter == nullptr) {
+            aicpusd_err("Create default ts message adapter failed.");
+            return AICPU_SCHEDULE_ERROR_INNER_ERROR;
+        }
         const uint32_t deviceId = AicpuDrvManager::GetInstance().GetDeviceId();
         aicpusd_info("Begin to active drv ts stream, tsId[%u], tsStreamId[%u], modelId[%u], streamId[%u], pid[%u],"
                      "devId[%u].", tsId, streamId, taskContext.modelId, taskContext.streamId, pid, deviceId);
-        AicpuSqeAdapter::ActiveStreamInfo activateInfo(static_cast<uint16_t>(streamId), static_cast<uint8_t>(tsId),
-                                                       g_aicpuProfiler.GetKernelTrack().procEventStart, deviceId,
-                                                       taskContext.modelId);
-        aicpuSqeAdapter.AicpuActiveStreamSetMsg(activateInfo);
+        ActiveStreamInfo activateInfo(static_cast<uint16_t>(streamId), static_cast<uint8_t>(tsId),
+                                      g_aicpuProfiler.GetKernelTrack().procEventStart, deviceId,
+                                      taskContext.modelId);
+        adapter->AicpuActiveStreamSetMsg(activateInfo);
         model->IncreaseActiveStreamNum();
     }
     AicpuMonitor::GetInstance().SetModelStartTime(taskContext.modelId);

@@ -249,8 +249,7 @@ bool AicpuIsStoped()
 int32_t LoadOpMappingInfo(const void *infoAddr, uint32_t len)
 {
     AicpuSchedule::OpDumpTaskManager &opDumpTaskMgr = AicpuSchedule::OpDumpTaskManager::GetInstance();
-    AicpuSchedule::AicpuSqeAdapter aicpuSqeAdapter(0UL);
-    return opDumpTaskMgr.LoadOpMappingInfo(PtrToPtr<const void, const char_t>(infoAddr), len, aicpuSqeAdapter);
+    return opDumpTaskMgr.LoadOpMappingInfo(PtrToPtr<const void, const char_t>(infoAddr), len);
 }
 
 /**

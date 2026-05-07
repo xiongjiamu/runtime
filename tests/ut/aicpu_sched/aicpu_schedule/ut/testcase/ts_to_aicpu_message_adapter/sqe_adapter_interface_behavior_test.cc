@@ -258,7 +258,7 @@ TEST_F(SqeMessageAdapterTEST, ProcessHWTSControlDataDumpLoadInfoReport)
     info->u.ts_to_aicpu_datadumploadinfo.stream_id = 8;
 
     MOCKER_CPP(
-        static_cast<int32_t (OpDumpTaskManager::*)(const char_t* const, const uint32_t, AicpuSqeAdapter&)>(
+        static_cast<int32_t (OpDumpTaskManager::*)(const char_t* const, const uint32_t, TsMsgAdapter&)>(
             &OpDumpTaskManager::LoadOpMappingInfo))
         .stubs()
         .will(returnValue(0));
@@ -377,5 +377,158 @@ TEST_F(SqeMessageAdapterTEST, ProcessHWTSControlInfoLoad)
     expSqe_.u.aicpu_resp.stream_id = 8;
     int ret = AicpuEventManager::GetInstance().ProcessHWTSControlEvent(eventInfo);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
+    ClearMsgAndSqe();
+}
+
+TEST_F(SqeMessageAdapterTEST, SendMsgToTsCpuUsesSqeNoticeResponse)
+{
+    MOCK();
+    expSqe_.pid = 1;
+    expSqe_.vf_id = 2;
+    expSqe_.cmd_type = AICPU_NOTICE_TS_PID;
+
+    AicpuScheduleInterface::GetInstance().SendMsgToTsCpu(7);
+    ClearMsgAndSqe();
+}
+
+TEST_F(SqeMessageAdapterTEST, AicpuReportNotifyInfoRecordFailureResponse)
+{
+    uint16_t version = 0;
+    AicpuDrvManager::GetInstance().isInit_ = true;
+    AicpuDrvManager::GetInstance().hostPid_ = 1;
+    AicpuDrvManager::GetInstance().vfId_ = 2;
+    MOCKER_CPP(&FeatureCtrl::GetTsMsgVersion).stubs().will(returnValue(version));
+    MOCKER(tsDevSendMsgAsync).stubs().will(invoke(SqeRecordTsDevSendMsgAsyncStub));
+    AsyncNotifyInfo notifyInfo = {};
+    notifyInfo.waitType = 2;
+    notifyInfo.waitId = 11;
+    notifyInfo.taskId = 22;
+    notifyInfo.streamId = 33;
+    notifyInfo.retCode = 44;
+    notifyInfo.ctx.tsId = 5;
+    notifyInfo.ctx.deviceId = 6;
+
+    expSqe_.pid = 1;
+    expSqe_.vf_id = 2;
+    expSqe_.tid = 0;
+    expSqe_.ts_id = 5;
+    expSqe_.cmd_type = AICPU_RECORD;
+    expSqe_.u.aicpu_record.record_id = 11;
+    expSqe_.u.aicpu_record.record_type = 2;
+    expSqe_.u.aicpu_record.fault_task_id = 22;
+    expSqe_.u.aicpu_record.fault_stream_id = 33;
+    expSqe_.u.aicpu_record.ret_code = 44;
+
+    AicpuMsgSend::AicpuReportNotifyInfo(notifyInfo);
+    ClearMsgAndSqe();
+}
+
+TEST_F(SqeMessageAdapterTEST, AicpuReportNotifyInfoRecordSuccessUsesHalTsDevRecordV0)
+{
+    MOCK();
+    MOCKER(halTsDevRecord).stubs().will(invoke(HalTsDevRecordStub));
+
+    AsyncNotifyInfo notifyInfo = {};
+    notifyInfo.waitType = 2;
+    notifyInfo.waitId = 11;
+    notifyInfo.taskId = 22;
+    notifyInfo.streamId = 33;
+    notifyInfo.retCode = 0;
+    notifyInfo.ctx.tsId = 5;
+    notifyInfo.ctx.deviceId = 6;
+
+    AicpuMsgSend::AicpuReportNotifyInfo(notifyInfo);
+    EXPECT_TRUE(g_halTsDevRecordCalled);
+    EXPECT_EQ(g_halTsDevRecordDevId, 6U);
+    EXPECT_EQ(g_halTsDevRecordTsId, 5U);
+    EXPECT_EQ(g_halTsDevRecordType, 2U);
+    EXPECT_EQ(g_halTsDevRecordId, 11U);
+    ClearMsgAndSqe();
+}
+
+TEST_F(SqeMessageAdapterTEST, SendAicpuRecordMsgSuccessUsesHalTsDevRecord)
+{
+    MOCK();
+    MOCKER(halTsDevRecord).stubs().will(invoke(HalTsDevRecordStub));
+
+    AsyncNotifyInfo notifyInfo = {};
+    notifyInfo.waitType = 2;
+    notifyInfo.waitId = 11;
+    notifyInfo.taskId = 22;
+    notifyInfo.streamId = 33;
+    notifyInfo.retCode = 0;
+    notifyInfo.ctx.tsId = 5;
+    notifyInfo.ctx.deviceId = 6;
+
+    AicpuMsgSend::SendAicpuRecordMsg(&notifyInfo, sizeof(AsyncNotifyInfo));
+    EXPECT_TRUE(g_halTsDevRecordCalled);
+    EXPECT_EQ(g_halTsDevRecordDevId, 6U);
+    EXPECT_EQ(g_halTsDevRecordTsId, 5U);
+    EXPECT_EQ(g_halTsDevRecordType, 2U);
+    EXPECT_EQ(g_halTsDevRecordId, 11U);
+    ClearMsgAndSqe();
+}
+
+TEST_F(SqeMessageAdapterTEST, SendAicpuRecordMsgEndOfSequenceResponse)
+{
+    uint16_t version = 0;
+    AicpuDrvManager::GetInstance().isInit_ = true;
+    AicpuDrvManager::GetInstance().hostPid_ = 1;
+    AicpuDrvManager::GetInstance().vfId_ = 2;
+    MOCKER_CPP(&FeatureCtrl::GetTsMsgVersion).stubs().will(returnValue(version));
+    MOCKER(tsDevSendMsgAsync).stubs().will(invoke(SqeRecordTsDevSendMsgAsyncStub));
+    AsyncNotifyInfo notifyInfo = {};
+    notifyInfo.waitType = 2;
+    notifyInfo.waitId = 11;
+    notifyInfo.taskId = 22;
+    notifyInfo.streamId = 33;
+    notifyInfo.retCode = 201;
+    notifyInfo.ctx.tsId = 5;
+    notifyInfo.ctx.deviceId = 6;
+
+    expSqe_.pid = 1;
+    expSqe_.vf_id = 2;
+    expSqe_.tid = 0;
+    expSqe_.ts_id = 5;
+    expSqe_.cmd_type = AICPU_RECORD;
+    expSqe_.u.aicpu_record.record_id = 11;
+    expSqe_.u.aicpu_record.record_type = 2;
+    expSqe_.u.aicpu_record.fault_task_id = 22;
+    expSqe_.u.aicpu_record.fault_stream_id = 33;
+    expSqe_.u.aicpu_record.ret_code = TS_ERROR_END_OF_SEQUENCE;
+
+    AicpuMsgSend::SendAicpuRecordMsg(&notifyInfo, sizeof(AsyncNotifyInfo));
+    ClearMsgAndSqe();
+}
+
+TEST_F(SqeMessageAdapterTEST, SendAicpuRecordMsgExceptionResponse)
+{
+    uint16_t version = 0;
+    AicpuDrvManager::GetInstance().isInit_ = true;
+    AicpuDrvManager::GetInstance().hostPid_ = 1;
+    AicpuDrvManager::GetInstance().vfId_ = 2;
+    MOCKER_CPP(&FeatureCtrl::GetTsMsgVersion).stubs().will(returnValue(version));
+    MOCKER(tsDevSendMsgAsync).stubs().will(invoke(SqeRecordTsDevSendMsgAsyncStub));
+    AsyncNotifyInfo notifyInfo = {};
+    notifyInfo.waitType = 2;
+    notifyInfo.waitId = 11;
+    notifyInfo.taskId = 22;
+    notifyInfo.streamId = 33;
+    notifyInfo.retCode = 202;
+    notifyInfo.ctx.tsId = 5;
+    notifyInfo.ctx.deviceId = 6;
+
+    expSqe_.pid = 1;
+    expSqe_.vf_id = 2;
+    expSqe_.tid = 0;
+    expSqe_.ts_id = 5;
+    expSqe_.cmd_type = AICPU_RECORD;
+    expSqe_.u.aicpu_record.record_id = 11;
+    expSqe_.u.aicpu_record.record_type = 2;
+    expSqe_.u.aicpu_record.fault_task_id = 22;
+    expSqe_.u.aicpu_record.fault_stream_id = 33;
+    expSqe_.u.aicpu_record.ret_code = TS_ERROR_AICPU_EXCEPTION;
+
+    AicpuMsgSend::SendAicpuRecordMsg(&notifyInfo, sizeof(AsyncNotifyInfo));
     ClearMsgAndSqe();
 }

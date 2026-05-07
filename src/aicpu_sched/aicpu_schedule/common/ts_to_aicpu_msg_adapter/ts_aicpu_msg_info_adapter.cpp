@@ -268,12 +268,13 @@ int32_t TsAicpuMsgInfoAdapter::ErrorMsgResponseToTs(ErrMsgRspInfo& rspInfo)
 // pid notice
 int32_t TsAicpuMsgInfoAdapter::AicpuNoticeTsPidResponse(const uint32_t deviceId) const 
 {
-    TsAicpuSqe aicpuSqe = {};
-    aicpuSqe.pid = static_cast<uint32_t>(AicpuDrvManager::GetInstance().GetHostPid());  // host pid
-    aicpuSqe.cmd_type = AICPU_NOTICE_TS_PID;
-    aicpuSqe.vf_id = static_cast<uint8_t>(AicpuDrvManager::GetInstance().GetVfId());
-    aicpusd_info("Notice TS pid response: device_id=%u pid=%u vf=%u.", deviceId, aicpuSqe.pid, aicpuSqe.vf_id);
-    return ResponseToTs(aicpuSqe, 0U, deviceId, 0U);
+    return AICPU_SCHEDULE_OK;
+    TsAicpuMsgInfo msgInfo = {};
+    msgInfo.pid = static_cast<uint32_t>(AicpuDrvManager::GetInstance().GetHostPid());  // host pid
+    msgInfo.cmd_type = AICPU_NOTICE_TS_PID;
+    msgInfo.vf_id = static_cast<uint8_t>(AicpuDrvManager::GetInstance().GetVfId());
+    aicpusd_info("Notice TS pid response: device_id=%u pid=%u vf=%u.", deviceId, msgInfo.pid, msgInfo.vf_id);
+    return ResponseToTs(msgInfo, 0U, deviceId, 0U);
 }
 
 // time out
@@ -286,7 +287,7 @@ void TsAicpuMsgInfoAdapter::GetAicpuTimeOutConfigInfo(AicpuTimeOutConfigInfo& in
 
 int32_t TsAicpuMsgInfoAdapter::AicpuTimeOutConfigResponseToTs(const int32_t result) 
 {
-    TsAicpuMsgInfo msgInfo;
+    TsAicpuMsgInfo msgInfo{};
     msgInfo.pid = static_cast<uint32_t>(AicpuDrvManager::GetInstance().GetHostPid());
     msgInfo.cmd_type = cmdType_;
     msgInfo.vf_id = static_cast<uint8_t>(AicpuDrvManager::GetInstance().GetVfId());
@@ -350,7 +351,7 @@ void TsAicpuMsgInfoAdapter::GetAicErrReportInfo(AicErrReportInfo& info)
 // record
 int32_t TsAicpuMsgInfoAdapter::AicpuRecordResponseToTs(AicpuRecordInfo& info) 
 {
-    TsAicpuMsgInfo msgInfo;
+    TsAicpuMsgInfo msgInfo{};
     msgInfo.pid = static_cast<uint32_t>(AicpuDrvManager::GetInstance().GetHostPid());
     msgInfo.cmd_type = TS_AICPU_RECORD;
     msgInfo.vf_id = static_cast<uint8_t>(AicpuDrvManager::GetInstance().GetVfId());
