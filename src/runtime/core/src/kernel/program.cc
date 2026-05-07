@@ -1048,6 +1048,9 @@ void ElfProgram::SetKernelAttribute(const RtKernel * const kernel, Kernel * cons
     kernelObj->SetSchedMode(metaInfo->schedMode);
     kernelObj->SetFunctionEntryType(metaInfo->funcEntryType);
     kernelObj->SetParamTotalSize(metaInfo->paramTotalSize);
+    kernelObj->SetParamInfos(metaInfo->paramInfos);
+    kernelObj->SetParamCount(metaInfo->paramCount);
+    kernelObj->SetHasParamInfo(metaInfo->hasParamInfo);
 
     uint16_t sysParamNum = 0U;
     if (kernelObj->IsSupportOverFlow()) {
