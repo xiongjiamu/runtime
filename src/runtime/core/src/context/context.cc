@@ -3901,17 +3901,9 @@ ERROR_RECYCLE:
 
 rtError_t Context::DvppGroupCreate(DvppGrp **grp, const uint32_t flags)
 {
-    DvppGrp *newGrp = new (std::nothrow) DvppGrp(device_, flags);
-    if (newGrp == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "failed to alloc DvppGrp");
-        return RT_ERROR_DVPP_GRP_NEW;
-    }
-
-    newGrp->SetContext(this);
-    rtError_t error = newGrp->Setup();
+    DvppGrp *newGrp = nullptr;
+    rtError_t error = CreateAndSetupDvppGroup(flags, newGrp);
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "failed to setup DvppGrp, retCode=%#x", error);
-        DELETE_O(newGrp);
         return error;
     }
 
@@ -3921,13 +3913,37 @@ rtError_t Context::DvppGroupCreate(DvppGrp **grp, const uint32_t flags)
 
 rtError_t Context::DvppGroupDestory(DvppGrp *grp)
 {
-    delete grp;
+    DestroyDvppGroupObject(grp);
     return RT_ERROR_NONE;
 }
 
 rtError_t Context::DvppWaitGroupReport(DvppGrp * const grp, const rtDvppGrpCallback callBackFunc, const int32_t timeout)
 {
     return device_->DvppWaitGroup(grp, callBackFunc, timeout);
+}
+
+rtError_t Context::CreateAndSetupDvppGroup(const uint32_t flags, DvppGrp *&grp)
+{
+    grp = new (std::nothrow) DvppGrp(device_, flags);
+    if (grp == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "failed to alloc DvppGrp");
+        return RT_ERROR_DVPP_GRP_NEW;
+    }
+
+    grp->SetContext(this);
+    rtError_t error = grp->Setup();
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "failed to setup DvppGrp, retCode=%#x", error);
+        DestroyDvppGroupObject(grp);
+        grp = nullptr;
+        return error;
+    }
+    return RT_ERROR_NONE;
+}
+
+void Context::DestroyDvppGroupObject(DvppGrp *grp) noexcept
+{
+    delete grp;
 }
 
 rtError_t Context::CtxSetSysParamOpt(const rtSysParamOpt configOpt, const int64_t configVal)
