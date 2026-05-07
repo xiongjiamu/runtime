@@ -20,10 +20,6 @@
 namespace cce {
 namespace runtime {
 
-// Symbol flags definition
-constexpr uint32_t RT_VAR_FLAG_EXT = 0x01U;    // external symbol
-constexpr uint32_t RT_VAR_FLAG_GLOBAL = 0x02U; // global symbol
-
 // Symbol entry structure
 struct SymbolEntry {
     void *binHandle;              // Program pointer

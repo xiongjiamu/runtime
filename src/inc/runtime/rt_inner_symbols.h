@@ -17,10 +17,6 @@
 extern "C" {
 #endif
 
-// Symbol flags definition
-#define RT_VAR_FLAG_EXT    0x01U  // external symbol
-#define RT_VAR_FLAG_GLOBAL 0x02U  // global symbol
-
 /**
  * @ingroup runtime_symbols
  * @brief Register variable symbol mapping relationship
