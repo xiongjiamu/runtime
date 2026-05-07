@@ -430,21 +430,6 @@ void ToCmdBodyForCallbackLaunchTask(TaskInfo* taskInfo, rtCommand_t *const comma
 }
 #endif
 
-#if F_DESC("FlipTask")
-void FlipTaskInit(TaskInfo* taskInfo, const uint16_t flipNum)
-{
-    TaskCommonInfoInit(taskInfo);
-    taskInfo->type = TS_TASK_TYPE_FLIP;
-    taskInfo->typeName = "FLIP_TASK";
-    taskInfo->u.flipTask.flipNumReport = flipNum;
-    return;
-}
-
-void ToCmdBodyForFlipTask(TaskInfo *const taskInfo, rtCommand_t *const command)
-{
-    command->u.flipTask.flipNumReport = taskInfo->u.flipTask.flipNumReport;
-}
-#endif
 
 #if F_DESC("SqeUpdateTask")
 rtError_t SqeUpdateTaskInit(TaskInfo* taskInfo, TaskInfo * const updateTask, void * const updateArgHandle)
@@ -478,6 +463,22 @@ void ToCommandBodyForSqeUpdateTask(TaskInfo* taskInfo, rtCommand_t *const comman
     command->u.sqeUpdateTask.desTaskId = sqeUpdateTaskInfo->desTaskId;
     command->u.sqeUpdateTask.schemMode = sqeUpdateTaskInfo->schemMode;
     return;
+}
+#endif
+
+#if F_DESC("FlipTask")
+void FlipTaskInit(TaskInfo* taskInfo, const uint16_t flipNum)
+{
+    TaskCommonInfoInit(taskInfo);
+    taskInfo->type = TS_TASK_TYPE_FLIP;
+    taskInfo->typeName = "FLIP_TASK";
+    taskInfo->u.flipTask.flipNumReport = flipNum;
+    return;
+}
+
+void ToCmdBodyForFlipTask(TaskInfo *const taskInfo, rtCommand_t *const command)
+{
+    command->u.flipTask.flipNumReport = taskInfo->u.flipTask.flipNumReport;
 }
 #endif
 
