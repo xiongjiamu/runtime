@@ -87,7 +87,6 @@ void ConstructDavidSqeForStreamTagSetTask(TaskInfo * const taskInfo, rtDavidSqe_
         stmTagSetTsk->geOpTag);
 }
 
-
 void ConstructDavidSqeForCallbackLaunchTask(TaskInfo * const taskInfo, rtDavidSqe_t *const command,
     uint64_t sqBaseAddr)
 {
