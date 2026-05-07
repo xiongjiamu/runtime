@@ -192,6 +192,12 @@ public:
     rtError_t CreateMemPool(uint64_t size, uint64_t device, bool canDelete, SegmentManager* &memPool);
     rtError_t CheckRemoveMemPool(SegmentManager *memPool);
     rtError_t RemoveMemPool(SegmentManager* memPool);
+    rtError_t AllocateRegistrySegment(uint64_t size, Segment *&seg);
+    rtError_t CreateMemPoolManager(Segment *seg, uint32_t deviceId, bool canDelete, SegmentManager *&memPool);
+    void RegisterMemPoolEntry(SegmentManager *memPool);
+    void UnregisterMemPoolEntry(SegmentManager *memPool);
+    void ReleaseMemPoolEntry(SegmentManager *memPool, uint64_t &base);
+    rtError_t RecycleRegistrySegment(uint64_t base);
     static inline SegmentManager* CreateManager(Segment *seg, uint32_t deviceId, bool canDeleteOutsideDestruction);
     static inline void DeleteManager(SegmentManager*& manager);
     bool QueryMemPool(SegmentManager *p);

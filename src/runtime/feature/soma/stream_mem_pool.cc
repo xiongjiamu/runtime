@@ -538,16 +538,13 @@ rtError_t PoolRegistry::CreateMemPool(uint64_t size, uint64_t device, bool canDe
         "PoolRegistry used before init, or poolAllocator init failed.");
 
     Segment *seg = nullptr;
-    ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
-    rtError_t error = poolAllocator_->SegmentAlloc(seg, static_cast<uint64_t>(size), INVALID_STREAM_ID, flag);
+    rtError_t error = AllocateRegistrySegment(size, seg);
     ERROR_RETURN(error, "CreateMemPool failed, no more virtual address for new mempool, size=" PRIx64 ".", size);
 
-    Segment *memPoolSeg = SegmentManager::CreateSegment(seg->basePtr, seg->size, nullptr, nullptr);
-    memPool = CreateManager(memPoolSeg, device, canDelete);
-    COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_MEM_POOL_ALLOC,
+    error = CreateMemPoolManager(seg, static_cast<uint32_t>(device), canDelete, memPool);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
         "Failed to allocate New SegmentManager: Host out of memory.");
-    std::lock_guard<std::mutex> lock(mutex_);
-    (void)entries_.insert(memPool);
+    RegisterMemPoolEntry(memPool);
     return RT_ERROR_NONE;
 }
 
@@ -570,15 +567,50 @@ rtError_t PoolRegistry::RemoveMemPool(SegmentManager* memPool)
 {
     COND_RETURN_ERROR(poolAllocator_ == nullptr, RT_ERROR_MEM_POOL_NULL,
         "PoolRegistry used before init, or poolAllocator init failed.");
-    
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        (void)entries_.erase(memPool);
-    }
-    auto base = memPool->PoolSegAddr();
-    delete memPool;
-    poolAllocator_->SegmentFree(base, true);
+
+    UnregisterMemPoolEntry(memPool);
+    uint64_t base = 0;
+    ReleaseMemPoolEntry(memPool, base);
+    (void)RecycleRegistrySegment(base);
     return RT_ERROR_NONE;
+}
+
+rtError_t PoolRegistry::AllocateRegistrySegment(uint64_t size, Segment *&seg)
+{
+    ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
+    return poolAllocator_->SegmentAlloc(seg, static_cast<uint64_t>(size), INVALID_STREAM_ID, flag);
+}
+
+rtError_t PoolRegistry::CreateMemPoolManager(Segment *seg, uint32_t deviceId, bool canDelete, SegmentManager *&memPool)
+{
+    Segment *memPoolSeg = SegmentManager::CreateSegment(seg->basePtr, seg->size, nullptr, nullptr);
+    memPool = CreateManager(memPoolSeg, deviceId, canDelete);
+    COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_MEM_POOL_ALLOC,
+        "Failed to allocate New SegmentManager: Host out of memory.");
+    return RT_ERROR_NONE;
+}
+
+void PoolRegistry::RegisterMemPoolEntry(SegmentManager *memPool)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    (void)entries_.insert(memPool);
+}
+
+void PoolRegistry::UnregisterMemPoolEntry(SegmentManager *memPool)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    (void)entries_.erase(memPool);
+}
+
+void PoolRegistry::ReleaseMemPoolEntry(SegmentManager *memPool, uint64_t &base)
+{
+    base = memPool->PoolSegAddr();
+    delete memPool;
+}
+
+rtError_t PoolRegistry::RecycleRegistrySegment(uint64_t base)
+{
+    return poolAllocator_->SegmentFree(base, true);
 }
 
 bool PoolRegistry::QueryMemPool(SegmentManager *p)
