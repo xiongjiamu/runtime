@@ -1475,6 +1475,7 @@ void Runtime::PutProgram(const Program * const programPtr, bool isUnRegisterApi)
      * kernelTable_.RemoveAll.
      */
     (void)kernelTable_.RemoveAll(prog);
+    ResetEmbeddedInnerHandle<Program>(prog);
     delete prog;
     prog = nullptr;
 }

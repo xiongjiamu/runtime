@@ -92,6 +92,7 @@ KernelTable::~KernelTable()
     kernelMapLock_.Lock();
     for (uint32_t i = 0U; i < rtKernelArrPos_; i++) {
          const Kernel * const delKernel = kernelArr_[i].kernel;
+         ResetEmbeddedInnerHandle<Kernel>(const_cast<Kernel *>(delKernel));
          delete delKernel;
     }
 
@@ -241,6 +242,7 @@ rtError_t KernelTable::RemoveAll(const Program * const prog)
                     kernelArr_ + halfSearchResult.matchIndex, copySize, kernelArr_ + halfSearchResult.matchIndex + 1, copySize, ret);
             }
 
+            ResetEmbeddedInnerHandle<Kernel>(const_cast<Kernel *>(delKernel));
             delete delKernel;
             rtKernelArrPos_ -= 1;
         }
