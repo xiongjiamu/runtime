@@ -413,7 +413,7 @@ SHARED_PTR_ALIA<ITransport> CreateParserTransport()
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to start uploader thread");
         MSPROF_ENV_ERROR("EK0203", std::vector<std::string>({"reason"}),
-            std::vector<std::string>({std::to_string(ret) + " returned when the pthread_create API is called."}));
+            std::vector<std::string>({std::to_string(ret) + " returned when the pthread_create API is called"}));
         return nullptr;
     }
     // create transport1 and uploader1

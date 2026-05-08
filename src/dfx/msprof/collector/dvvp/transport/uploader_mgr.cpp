@@ -101,7 +101,7 @@ int32_t UploaderMgr::CreateUploader(const std::string &id, SHARED_PTR_ALIA<ITran
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to start uploader thread");
         MSPROF_ENV_ERROR("EK0203", std::vector<std::string>({"reason"}),
-            std::vector<std::string>({std::to_string(ret) + " returned when the pthread_create API is called."}));
+            std::vector<std::string>({std::to_string(ret) + " returned when the pthread_create API is called"}));
         return ret;
     }
     AddUploader(id, uploader);
