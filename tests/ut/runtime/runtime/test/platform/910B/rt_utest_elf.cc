@@ -1399,7 +1399,7 @@ TEST_F(CloudV2ELFTest, rtGetMetaInfo)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     error = rtBinaryGetMetaNum(RtPtrToPtr<rtBinHandle>(prog2), RT_BINARY_TYPE_BIN_VERSION, &numOfMeta);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     ApiImpl impl;
     ApiDecorator apiDecorator(&impl);
@@ -1416,7 +1416,7 @@ TEST_F(CloudV2ELFTest, rtGetMetaInfo)
 
     error = rtBinaryGetMetaInfo(RtPtrToPtr<rtBinHandle>(prog2), RT_BINARY_TYPE_BIN_VERSION, numOfMeta, info.data(),
         size.data());
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     error = apiDecorator.BinaryGetMetaInfo((Program *)prog2, RT_BINARY_TYPE_BIN_VERSION, numOfMeta,
         info.data(), size.data());
@@ -1436,7 +1436,7 @@ TEST_F(CloudV2ELFTest, rtGetMetaInfo)
 
     funcHandle->program_ = RtPtrToPtr<Program *>(prog2);
     error = rtFunctionGetMetaInfo(RtPtrToPtr<rtFuncHandle>(funcHandle), RT_FUNCTION_TYPE_KERNEL_TYPE, RtPtrToPtr<void *>(&data), length);
-    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     delete prog;
     delete prog2;

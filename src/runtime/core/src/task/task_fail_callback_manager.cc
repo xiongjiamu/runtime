@@ -10,6 +10,8 @@
 
 #include "task_fail_callback_manager.hpp"
 #include "kernel_utils.hpp"
+#include "program.hpp"
+#include "runtime_handle_guard.h"
 
 namespace cce {
 namespace runtime {
@@ -32,7 +34,11 @@ void TriggerMemoryCorruptionCheck(rtExceptionInfo_t *const exceptionInfo, const 
     }
 
     if (binHandle != nullptr) {
-        Program *program = RtPtrToPtr<Program *>(binHandle);
+        Program *program = nullptr;
+        const rtError_t handleRet = GetValidatedObject<Program>(binHandle, program);
+        if (handleRet != RT_ERROR_NONE) {
+            return;
+        }
         CheckKernelMemoryCorruption(program, dev, realDeviceId, kernelInfo);
     }
 }
@@ -92,7 +98,12 @@ void OpTaskFailCallbackNotify(rtExceptionInfo_t *const exceptionInfo)
         return;
     }
     
-    Program *program = RtPtrToPtr<Program *>(binHandle);
+    Program *program = nullptr;
+    const rtError_t handleRet = GetValidatedObject<Program>(binHandle, program);
+    if (handleRet != RT_ERROR_NONE) {
+        return;
+    }
+
     auto callback = program->opExceptionCallback_;
     void *userData = program->opExceptionCallbackUserData_;
     if (callback != nullptr) {
