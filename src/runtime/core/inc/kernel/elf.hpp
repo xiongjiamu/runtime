@@ -211,7 +211,7 @@ struct ElfParamSummary {
     uint64_t paramTotalSize;
 };
 
-struct rtParamInfo {
+struct ElfParamBody {
     uint32_t index;
     uint32_t ordinal;
     uint32_t offset;
@@ -226,7 +226,7 @@ struct rtParamInfo {
 
 struct ElfParamInfo {
     ElfTlvHead head;
-    rtParamInfo info;
+    ElfParamBody info;
 };
 
 struct ElfKernelInfo {
@@ -244,10 +244,9 @@ struct ElfKernelInfo {
     bool isSupportFuncEntry;
     uint8_t functionEntryFlag;
     uint32_t schedMode;
-    std::shared_ptr<ElfParamInfo[]> paramInfos;
     uint32_t paramCount;
     uint64_t paramTotalSize;
-    bool hasParamInfo;
+    bool hasParamSummary;
     std::vector<ElfParamInfo> cachedParamInfos;
 };
 
@@ -367,7 +366,7 @@ struct RtKernelMetaInfo {
     std::shared_ptr<ElfParamInfo[]> paramInfos;
     uint32_t paramCount;
     uint64_t paramTotalSize;
-    bool hasParamInfo;
+    bool hasParamSummary;
 };
 
 struct RtKernel final {

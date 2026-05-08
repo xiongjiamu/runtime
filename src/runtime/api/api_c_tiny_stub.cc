@@ -1022,6 +1022,18 @@ rtError_t rtFunctionGetParamInfo(const void * func, size_t paramIndex,
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtLaunchKernelWithArgsArray(void *func, uint32_t numBlocks, rtStream_t stm,
+                                        rtKernelLaunchCfg_t *cfg, void **args)
+{
+    UNUSED(func);
+    UNUSED(numBlocks);
+    UNUSED(stm);
+    UNUSED(cfg);
+    UNUSED(args);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtModelTaskGetParams(rtTask_t task, rtTaskParams* params)
 {
     UNUSED(task);

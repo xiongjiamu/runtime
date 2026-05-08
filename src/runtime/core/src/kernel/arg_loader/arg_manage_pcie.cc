@@ -117,7 +117,7 @@ rtError_t PcieArgManage::LoadArgsFromArray(const bool useArgPool,
         return RT_ERROR_MEMORY_ALLOCATION;
     }
 
-    error = kernel->CopyParamsToBuffer(argsArray, argsBuffer);
+    error = CopyKernelParamsToBuffer(kernel, argsArray, argsBuffer);
     if (error != RT_ERROR_NONE) {
         FreeFail(result);
         return error;

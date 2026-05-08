@@ -565,7 +565,7 @@ TEST_F(ApiKernelTest, TestRtFunctionGetParamCount_ApiImplSuccess)
     ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
     uint64_t tilingKey = 0;
     Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
-    kernel.SetHasParamInfo(true);
+    kernel.SetHasParamSummary(true);
     kernel.SetParamCount(3);
 
     size_t paramCount = 0;
