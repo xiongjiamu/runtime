@@ -1,0 +1,14 @@
+--- src/runtime/core/src/kernel/program.cc
++++ src/runtime/core/src/kernel/program.cc
+@@ -860,8 +860,7 @@ ElfProgram::ElfProgram(const rtKernelAttrType kernelAttrType) : Program(kernelA
+ {
+     kernels_ = nullptr;
+     SetType(Program::ELF_PROGRAM);
+-    elfData_ = new (std::nothrow) rtElfData;
+-    if (elfData_ != nullptr) {
+-        const errno_t ret = memset_s(elfData_, sizeof(rtElfData), '\0', sizeof(rtElfData));
+-        COND_LOG_DEBUG(ret != EOK, "memset_s failed, retCode=%d, size=%zu(bytes)", ret, sizeof(rtElfData));
++    elfData_ = new (std::nothrow) rtElfData();  // Call default constructor to initialize std::map
++    if (elfData_ == nullptr) {
++        RT_LOG(RT_LOG_ERROR, "Failed to allocate rtElfData");
+     }
