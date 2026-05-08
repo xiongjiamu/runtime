@@ -117,16 +117,6 @@ private:
 - 线程安全：使用 `std::mutex` 保护 `symbolMap_` 的读写操作
 - 键设计：使用 `hostVar` 作为查找键，O(log n) 查找效率
 
-### 2.3 符号标志定义
-
-```cpp
-// 文件: src/runtime/core/inc/symbol/symbol_table.hpp
-// 文件: src/inc/runtime/rt_inner_symbols.h
-
-constexpr uint32_t RT_VAR_FLAG_EXT = 0x01U;    // bit0: external symbol
-constexpr uint32_t RT_VAR_FLAG_GLOBAL = 0x02U; // bit1: global symbol
-```
-
 ---
 
 ## 3. 接口设计

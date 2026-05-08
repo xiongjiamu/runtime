@@ -130,10 +130,6 @@ ACL_FUNC_VISIBILITY aclError aclrtMemcpyToSymbolAsync(const void *symbol, const 
  */
 void rtRegisterVariable(void *binHandle, const void *hostVar, const char *deviceVarName,
                         size_t size, uint32_t flags, void *reserve);
-
-// flags 定义
-#define RT_VAR_FLAG_EXT    0x01U  // bit0: external symbol
-#define RT_VAR_FLAG_GLOBAL 0x02U  // bit1: global symbol
 ```
 
 ### 2.3 RT 内部符号查询接口
@@ -367,10 +363,6 @@ typedef struct rtSymbolInfo {
     uint64_t deviceSymbolSize;
     uint32_t flags;
 } rtSymbolInfo_t;
-
-// flags 宏定义
-#define RT_VAR_FLAG_EXT    0x01U
-#define RT_VAR_FLAG_GLOBAL 0x02U
 ```
 
 ## 7. 风险与待确认项

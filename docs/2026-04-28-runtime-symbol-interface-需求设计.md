@@ -268,7 +268,7 @@ struct SymbolEntry {
     std::string deviceVarName;    // Device 符号名称
     uint64_t deviceSymbolOffset;  // Device 符号偏移量（从 Program::SymbolOffset 获取）
     uint64_t deviceSymbolSize;    // 符号大小
-    uint32_t flags;               // 符号属性：RT_VAR_FLAG_EXT / RT_VAR_FLAG_GLOBAL
+    uint32_t flags;               // 符号属性标志（预留扩展）
 };
 ```
 
@@ -1140,7 +1140,7 @@ struct SymbolEntry {
 | deviceVarName | std::string | 设备符号名称 |
 | deviceSymbolOffset | uint64_t | 设备符号偏移量 |
 | deviceSymbolSize | uint64_t | 符号大小 |
-| flags | uint32_t | 符号属性：RT_VAR_FLAG_EXT/RT_VAR_FLAG_GLOBAL |
+| flags | uint32_t | 符号属性标志（预留扩展） |
 
 #### SymbolTable 类（新增）
 
@@ -1153,13 +1153,6 @@ private:
     std::map<const void *, SymbolEntry> symbolMap_;  // hostVar -> SymbolEntry
     std::mutex mutex_;                               // 并发保护
 };
-```
-
-#### 符号标志定义（新增）
-
-```c
-#define RT_VAR_FLAG_EXT    0x01U  // bit0: external symbol
-#define RT_VAR_FLAG_GLOBAL 0x02U  // bit1: global symbol
 ```
 
 #### 设备地址计算公式
