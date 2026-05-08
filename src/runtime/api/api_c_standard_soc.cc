@@ -122,7 +122,8 @@ rtError_t rtGetBinaryDeviceBaseAddr(void *handle, void **deviceBase)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->GetBinaryDeviceBaseAddr(RtPtrToPtr<Program *>(handle), deviceBase);
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(handle, Program, realProgram, ValidateProgramHandleForApi);
+    const rtError_t ret = apiInstance->GetBinaryDeviceBaseAddr(realProgram, deviceBase);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
@@ -1360,7 +1361,8 @@ rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrTy
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->FunctionGetAttribute(funcHandle, attrType, attrValue);
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(funcHandle, Kernel, realKernel, ValidateKernelHandleForApi);
+    const rtError_t error = apiInstance->FunctionGetAttribute(RtPtrToPtr<rtFuncHandle>(realKernel), attrType, attrValue);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1370,8 +1372,14 @@ rtError_t rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHan
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->FunctionGetBinary(RtPtrToPtr<Kernel *>(funcHandle), RtPtrToPtr<Program **>(binHandle));
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(funcHandle, Kernel, realKernel, ValidateKernelHandleForApi);
+    Program *realProgram = nullptr;
+    const rtError_t ret = apiInstance->FunctionGetBinary(realKernel, &realProgram);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    if (realProgram != nullptr) {
+        InitEmbeddedInnerHandle<Program>(realProgram);
+    }
+    StoreOptionalEmbeddedHandle<rtBinHandle>(realProgram, binHandle);
     return ACL_RT_SUCCESS;
 }
 
@@ -1387,7 +1395,8 @@ rtError_t rtFuncGetSize(const rtFuncHandle funcHandle, size_t *aicSize, size_t *
         static_cast<int32_t>(chipType));
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->FuncGetSize(RtPtrToPtr<Kernel *>(funcHandle), aicSize, aivSize);
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(funcHandle, Kernel, realKernel, ValidateKernelHandleForApi);
+    const rtError_t ret = apiInstance->FuncGetSize(realKernel, aicSize, aivSize);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
@@ -1397,7 +1406,8 @@ rtError_t rtBinaryGetMetaNum(const rtBinHandle binHandle, const rtBinaryMetaType
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->BinaryGetMetaNum(RtPtrToPtr<Program *>(binHandle), type, numOfMeta);
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(binHandle, Program, realProgram, ValidateProgramHandleForApi);
+    const rtError_t ret = apiInstance->BinaryGetMetaNum(realProgram, type, numOfMeta);
 
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
@@ -1410,8 +1420,8 @@ rtError_t rtBinaryGetMetaInfo(const rtBinHandle binHandle, const rtBinaryMetaTyp
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret =
-        apiInstance->BinaryGetMetaInfo(RtPtrToPtr<Program *>(binHandle), type, numOfMeta, data, dataSize);
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(binHandle, Program, realProgram, ValidateProgramHandleForApi);
+    const rtError_t ret = apiInstance->BinaryGetMetaInfo(realProgram, type, numOfMeta, data, dataSize);
 
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);

@@ -8308,7 +8308,7 @@ TEST_F(ApiDavidTest, TestLaunchNonKernelByHandle)
  
     size_t argshandleMemSize = sizeof(RtArgsHandle) + sizeof(ParaDetail) * 129;
     uint8_t *argsHandle = new (std::nothrow) uint8_t[argshandleMemSize];
-    RtArgsHandle *argsInfo = (RtArgsHandle *)argsHandle;
+    RtArgsHandle *argsInfo = reinterpret_cast<RtArgsHandle *>(argsHandle);
     for (int i = 0; i < 129; i++) {
         argsInfo->para[i].type = 1;
     }
@@ -8389,7 +8389,7 @@ TEST_F(ApiDavidTest, TestLaunchAicpuKernelByHandle)
  
     size_t argshandleMemSize = sizeof(RtArgsHandle) + sizeof(ParaDetail) * 129;
     uint8_t *argsHandle = new (std::nothrow) uint8_t[argshandleMemSize];
-    RtArgsHandle *argsInfo = (RtArgsHandle *)argsHandle;
+    RtArgsHandle *argsInfo = reinterpret_cast<RtArgsHandle *>(argsHandle);
     for (int i = 0; i < 129; i++) {
         argsInfo->para[i].type = 1;
     }
@@ -8630,7 +8630,7 @@ TEST_F(ApiDavidTest, StreamLaunchKernel_aclgraph_update)
  
     size_t argshandleMemSize = sizeof(RtArgsHandle) + sizeof(ParaDetail) * 129;
     uint8_t *argsHandle = new (std::nothrow) uint8_t[argshandleMemSize];
-    RtArgsHandle *argsInfo = (RtArgsHandle *)argsHandle;
+    RtArgsHandle *argsInfo = reinterpret_cast<RtArgsHandle *>(argsHandle);
     for (int i = 0; i < 129; i++) {
         argsInfo->para[i].type = 1;
     }
@@ -8743,7 +8743,7 @@ TEST_F(ApiDavidTest, StreamLaunchKernelWithHandle_aclgraph_update)
  
     size_t argshandleMemSize = sizeof(RtArgsHandle) + sizeof(ParaDetail) * 129;
     uint8_t *argsHandle = new (std::nothrow) uint8_t[argshandleMemSize];
-    RtArgsHandle *argsInfo = (RtArgsHandle *)argsHandle;
+    RtArgsHandle *argsInfo = reinterpret_cast<RtArgsHandle *>(argsHandle);
     for (int i = 0; i < 129; i++) {
         argsInfo->para[i].type = 1;
     }
@@ -8871,7 +8871,7 @@ TEST_F(ApiDavidTest, StreamLaunchKernelWithHandle_aclgraph_update_taskMismatch)
  
     size_t argshandleMemSize = sizeof(RtArgsHandle) + sizeof(ParaDetail) * 129;
     uint8_t *argsHandle = new (std::nothrow) uint8_t[argshandleMemSize];
-    RtArgsHandle *argsInfo = (RtArgsHandle *)argsHandle;
+    RtArgsHandle *argsInfo = reinterpret_cast<RtArgsHandle *>(argsHandle);
     for (int i = 0; i < 129; i++) {
         argsInfo->para[i].type = 1;
     }
@@ -8971,7 +8971,7 @@ TEST_F(ApiDavidTest, StreamLaunchKernelWithHandle_aclgraph_update_TaskSubmitFail
  
     size_t argshandleMemSize = sizeof(RtArgsHandle) + sizeof(ParaDetail) * 129;
     uint8_t *argsHandle = new (std::nothrow) uint8_t[argshandleMemSize];
-    RtArgsHandle *argsInfo = (RtArgsHandle *)argsHandle;
+    RtArgsHandle *argsInfo = reinterpret_cast<RtArgsHandle *>(argsHandle);
     for (int i = 0; i < 129; i++) {
         argsInfo->para[i].type = 1;
     }
@@ -9072,7 +9072,7 @@ TEST_F(ApiDavidTest, StreamLaunchKernelWithHandle_aclgraph_update_allocTaskFail)
  
     size_t argshandleMemSize = sizeof(RtArgsHandle) + sizeof(ParaDetail) * 129;
     uint8_t *argsHandle = new (std::nothrow) uint8_t[argshandleMemSize];
-    RtArgsHandle *argsInfo = (RtArgsHandle *)argsHandle;
+    RtArgsHandle *argsInfo = reinterpret_cast<RtArgsHandle *>(argsHandle);
     for (int i = 0; i < 129; i++) {
         argsInfo->para[i].type = 1;
     }
@@ -9197,7 +9197,7 @@ TEST_F(ApiDavidTest, StreamLaunchKernelWithHandle_aclgraph_update_CaptureStreamE
  
     size_t argshandleMemSize = sizeof(RtArgsHandle) + sizeof(ParaDetail) * 129;
     uint8_t *argsHandle = new (std::nothrow) uint8_t[argshandleMemSize];
-    RtArgsHandle *argsInfo = (RtArgsHandle *)argsHandle;
+    RtArgsHandle *argsInfo = reinterpret_cast<RtArgsHandle *>(argsHandle);
     for (int i = 0; i < 129; i++) {
         argsInfo->para[i].type = 1;
     }

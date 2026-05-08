@@ -110,8 +110,11 @@ rtError_t rtRegisterAllKernel(const rtDevBinary_t *bin, void **hdl)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->RegisterAllKernel(bin, RtPtrToPtr<Program **>(hdl));
+    Program *realProgram = nullptr;
+    const rtError_t ret = apiInstance->RegisterAllKernel(bin, &realProgram);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    InitEmbeddedInnerHandle<Program>(realProgram);
+    *hdl = ExportEmbeddedHandle<void *>(realProgram);
     return ACL_RT_SUCCESS;
 }
 
@@ -120,8 +123,9 @@ rtError_t rtBinaryRegisterToFastMemory(void *hdl)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Program * const prog = static_cast<Program *>(hdl);
-    const rtError_t ret = apiInstance->BinaryRegisterToFastMemory(prog);
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(hdl, RT_ERROR_INVALID_VALUE);
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(hdl, Program, realProgram, ValidateProgramHandleForApi);
+    const rtError_t ret = apiInstance->BinaryRegisterToFastMemory(realProgram);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
@@ -129,14 +133,15 @@ rtError_t rtBinaryRegisterToFastMemory(void *hdl)
 VISIBILITY_DEFAULT
 rtError_t rtDevBinaryUnRegister(void *hdl)
 {
-    Program * const prog = static_cast<Program *>(hdl);
     if (IsRuntimeKeeperExiting()) {
         RT_LOG(RT_LOG_WARNING, "runtime is exited");
         return ACL_RT_SUCCESS;
     }
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->DevBinaryUnRegister(prog);
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(hdl, RT_ERROR_INVALID_VALUE);
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(hdl, Program, realProgram, ValidateProgramHandleForApi);
+    const rtError_t ret = apiInstance->DevBinaryUnRegister(realProgram);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
@@ -144,10 +149,11 @@ rtError_t rtDevBinaryUnRegister(void *hdl)
 VISIBILITY_DEFAULT
 rtError_t rtMetadataRegister(void *hdl, const char_t *metadata)
 {
-    Program * const prog = static_cast<Program *>(hdl);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->MetadataRegister(prog, metadata);
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(hdl, RT_ERROR_INVALID_VALUE);
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(hdl, Program, realProgram, ValidateProgramHandleForApi);
+    const rtError_t ret = apiInstance->MetadataRegister(realProgram, metadata);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
@@ -155,10 +161,12 @@ rtError_t rtMetadataRegister(void *hdl, const char_t *metadata)
 VISIBILITY_DEFAULT
 rtError_t rtDependencyRegister(void *mHandle, void *sHandle)
 {
-    Program * const mProgram = static_cast<Program *>(mHandle);
-    Program * const sProgram = static_cast<Program *>(sHandle);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(mHandle, RT_ERROR_INVALID_VALUE);
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(sHandle, RT_ERROR_INVALID_VALUE);
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(mHandle, Program, mProgram, ValidateProgramHandleForApi);
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(sHandle, Program, sProgram, ValidateProgramHandleForApi);
 
     const rtError_t ret = apiInstance->DependencyRegister(mProgram, sProgram);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
@@ -169,10 +177,11 @@ VISIBILITY_DEFAULT
 rtError_t rtFunctionRegister(void *binHandle, const void *stubFunc, const char_t *stubName, const void *kernelInfoExt,
                              uint32_t funcMode)
 {
-    Program * const prog = static_cast<Program *>(binHandle);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->FunctionRegister(prog, stubFunc, stubName, kernelInfoExt, funcMode);
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(binHandle, RT_ERROR_INVALID_VALUE);
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(binHandle, Program, realProgram, ValidateProgramHandleForApi);
+    const rtError_t ret = apiInstance->FunctionRegister(realProgram, stubFunc, stubName, kernelInfoExt, funcMode);
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_DUPLICATE, ACL_ERROR_RT_KERNEL_DUPLICATE);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
@@ -3270,9 +3279,12 @@ RTS_API rtError_t rtCreateLaunchArgs(size_t argsSize, size_t hostInfoTotalSize, 
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    rtLaunchArgs_t *realArgsHandle = nullptr;
     const rtError_t ret = apiInstance->CreateLaunchArgs(argsSize, hostInfoTotalSize, hostInfoNum, argsData,
-                                                        RtPtrToPtr<rtLaunchArgs_t**>(argsHandle));
+                                                        &realArgsHandle);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    InitEmbeddedInnerHandle<rtLaunchArgs_t>(realArgsHandle);
+    *argsHandle = ExportEmbeddedHandle<rtLaunchArgsHandle>(realArgsHandle);
     return ACL_RT_SUCCESS;
 }
 
@@ -3295,7 +3307,9 @@ RTS_API rtError_t rtResetLaunchArgs(rtLaunchArgsHandle argsHandle)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->ResetLaunchArgs(RtPtrToPtr<rtLaunchArgs_t*>(argsHandle));
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(
+        argsHandle, rtLaunchArgs_t, realArgsHandle, ValidateLaunchArgsHandleForApi);
+    const rtError_t ret = apiInstance->ResetLaunchArgs(realArgsHandle);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
@@ -3305,7 +3319,9 @@ RTS_API rtError_t rtDestroyLaunchArgs(rtLaunchArgsHandle argsHandle)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->DestroyLaunchArgs(RtPtrToPtr<rtLaunchArgs_t*>(argsHandle));
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(
+        argsHandle, rtLaunchArgs_t, realArgsHandle, ValidateLaunchArgsHandleForApi);
+    const rtError_t ret = apiInstance->DestroyLaunchArgs(realArgsHandle);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
@@ -3316,7 +3332,9 @@ RTS_API rtError_t rtAppendLaunchAddrInfo(rtLaunchArgsHandle argsHandle, void *ad
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtAppendLaunchAddrInfo);
-    const rtError_t ret = apiInstance->AppendLaunchAddrInfo(RtPtrToPtr<rtLaunchArgs_t*>(argsHandle), addrInfo);
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(
+        argsHandle, rtLaunchArgs_t, realArgsHandle, ValidateLaunchArgsHandleForApi);
+    const rtError_t ret = apiInstance->AppendLaunchAddrInfo(realArgsHandle, addrInfo);
     TIMESTAMP_END(rtAppendLaunchAddrInfo);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
@@ -3328,8 +3346,9 @@ RTS_API rtError_t rtAppendLaunchHostInfo(rtLaunchArgsHandle argsHandle, size_t h
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtAppendLaunchHostInfo);
-    const rtError_t ret = apiInstance->AppendLaunchHostInfo(RtPtrToPtr<rtLaunchArgs_t*>(argsHandle),
-                                                            hostInfoSize, hostInfo);
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(
+        argsHandle, rtLaunchArgs_t, realArgsHandle, ValidateLaunchArgsHandleForApi);
+    const rtError_t ret = apiInstance->AppendLaunchHostInfo(realArgsHandle, hostInfoSize, hostInfo);
     TIMESTAMP_END(rtAppendLaunchHostInfo);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
@@ -3341,9 +3360,12 @@ rtError_t rtBinaryGetFunction(rtBinHandle binHandle, uint64_t tilingKey, rtFuncH
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->BinaryGetFunction(RtPtrToPtr<Program *>(binHandle), tilingKey,
-                                                         RtPtrToPtr<Kernel **>(funcHandle));
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(binHandle, Program, realProgram, ValidateProgramHandleForApi);
+    Kernel *realKernel = nullptr;
+    const rtError_t ret = apiInstance->BinaryGetFunction(realProgram, tilingKey, &realKernel);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    InitEmbeddedInnerHandle<Kernel>(realKernel);
+    *funcHandle = ExportEmbeddedHandle<rtFuncHandle>(realKernel);
     return ACL_RT_SUCCESS;
 }
 
@@ -3353,8 +3375,11 @@ rtError_t rtBinaryLoad(const rtDevBinary_t *bin, rtBinHandle *binHandle)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->BinaryLoad(bin, RtPtrToPtr<Program **>(binHandle));
+    Program *realProgram = nullptr;
+    const rtError_t ret = apiInstance->BinaryLoad(bin, &realProgram);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    InitEmbeddedInnerHandle<Program>(realProgram);
+    *binHandle = ExportEmbeddedHandle<rtBinHandle>(realProgram);
     return ACL_RT_SUCCESS;
 }
 
@@ -3364,7 +3389,8 @@ rtError_t rtBinaryUnLoad(rtBinHandle binHandle)
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->BinaryUnLoad(RtPtrToPtr<Program *>(binHandle));
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(binHandle, Program, realProgram, ValidateProgramHandleForApi);
+    const rtError_t ret = apiInstance->BinaryUnLoad(realProgram);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
@@ -3377,11 +3403,12 @@ rtError_t rtLaunchKernelByFuncHandle(rtFuncHandle funcHandle, uint32_t numBlocks
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(argsHandle, RT_ERROR_INVALID_VALUE);
-    rtLaunchArgs_t* args = RtPtrToPtr<rtLaunchArgs_t*>(argsHandle);
-    rtArgsEx_t *argsInfo = &(args->argsInfo);
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(
+        argsHandle, rtLaunchArgs_t, realArgsHandle, ValidateLaunchArgsHandleForApi);
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(funcHandle, Kernel, realKernel, ValidateKernelHandleForApi);
+    rtArgsEx_t *argsInfo = &(realArgsHandle->argsInfo);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
-    const rtError_t ret = apiInstance->LaunchKernel(RtPtrToPtr<Kernel *>(funcHandle), numBlocks, argsInfo,
-                                                    exeStream, nullptr);
+    const rtError_t ret = apiInstance->LaunchKernel(realKernel, numBlocks, argsInfo, exeStream, nullptr);
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
@@ -3395,13 +3422,14 @@ rtError_t rtLaunchKernelByFuncHandleV2(rtFuncHandle funcHandle, uint32_t numBloc
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(argsHandle, RT_ERROR_INVALID_VALUE);
-    rtLaunchArgs_t* args = RtPtrToPtr<rtLaunchArgs_t*>(argsHandle);
-    rtArgsEx_t *argsInfo = &(args->argsInfo);
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(
+        argsHandle, rtLaunchArgs_t, realArgsHandle, ValidateLaunchArgsHandleForApi);
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(funcHandle, Kernel, realKernel, ValidateKernelHandleForApi);
+    rtArgsEx_t *argsInfo = &(realArgsHandle->argsInfo);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
-    const rtError_t ret = apiInstance->LaunchKernel(RtPtrToPtr<Kernel *>(funcHandle), numBlocks, argsInfo,
-                                                    exeStream, cfgInfo);
+    const rtError_t ret = apiInstance->LaunchKernel(realKernel, numBlocks, argsInfo, exeStream, cfgInfo);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
@@ -3417,9 +3445,9 @@ rtError_t rtLaunchKernelByFuncHandleV3(rtFuncHandle funcHandle, uint32_t numBloc
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(funcHandle, Kernel, realKernel, ValidateKernelHandleForApi);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
-    const rtError_t ret = apiInstance->LaunchKernel(RtPtrToPtr<Kernel *>(funcHandle), numBlocks, argsInfo,
-                                                    exeStream, cfgInfo);
+    const rtError_t ret = apiInstance->LaunchKernel(realKernel, numBlocks, argsInfo, exeStream, cfgInfo);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
@@ -3440,9 +3468,11 @@ rtError_t rtBinaryLoadWithoutTilingKey(const void *data, const uint64_t length, 
 
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->BinaryLoadWithoutTilingKey(data, length,
-                                                                  RtPtrToPtr<Program **>(binHandle));
+    Program *realProgram = nullptr;
+    const rtError_t ret = apiInstance->BinaryLoadWithoutTilingKey(data, length, &realProgram);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    InitEmbeddedInnerHandle<Program>(realProgram);
+    *binHandle = ExportEmbeddedHandle<rtBinHandle>(realProgram);
     return ACL_RT_SUCCESS;
 }
 
@@ -3460,10 +3490,12 @@ rtError_t rtBinaryGetFunctionByName(rtBinHandle binHandle, const char *kernelNam
 
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->BinaryGetFunctionByName(RtPtrToPtr<Program *>(binHandle),
-                                                               kernelName,
-                                                               RtPtrToPtr<Kernel **>(funcHandle));
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(binHandle, Program, realProgram, ValidateProgramHandleForApi);
+    Kernel *realKernel = nullptr;
+    const rtError_t ret = apiInstance->BinaryGetFunctionByName(realProgram, kernelName, &realKernel);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    InitEmbeddedInnerHandle<Kernel>(realKernel);
+    *funcHandle = ExportEmbeddedHandle<rtFuncHandle>(realKernel);
     return ACL_RT_SUCCESS;
 }
 
@@ -3473,7 +3505,8 @@ rtError_t rtFunctionGetMetaInfo(const rtFuncHandle funcHandle, const rtFunctionM
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->FunctionGetMetaInfo(RtPtrToPtr<const Kernel *>(funcHandle), type, data, length);
+    RT_VALIDATE_AND_UNWRAP_OBJECT_WITH_VALIDATOR(funcHandle, Kernel, realKernel, ValidateKernelHandleForApi);
+    const rtError_t ret = apiInstance->FunctionGetMetaInfo(realKernel, type, data, length);
 
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;

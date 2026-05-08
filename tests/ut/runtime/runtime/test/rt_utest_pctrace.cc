@@ -87,7 +87,9 @@ TEST_F(PCTraceTest, alloc_free_mem)
     device->Init();
 
     Module *mdl = new Module(device);
-    mdl->Load(static_cast<Program *>(binHandle_));
+    Program *realProg = rt_ut::UnwrapOrNull<Program>(binHandle_);
+    ASSERT_NE(realProg, nullptr);
+    mdl->Load(realProg);
 
     rtPCtrace->Init(device, mdl);
 
@@ -116,7 +118,9 @@ TEST_F(PCTraceTest, alloc_free_mem2)
     device->Init();
 
     Module *mdl = new Module(device);
-    mdl->Load(static_cast<Program *>(binHandle_));
+    Program *realProg = rt_ut::UnwrapOrNull<Program>(binHandle_);
+    ASSERT_NE(realProg, nullptr);
+    mdl->Load(realProg);
 
     rtPCtrace->Init(device, mdl);
 
@@ -139,7 +143,9 @@ TEST_F(PCTraceTest, alloc_free_mem3)
     device->Init();
 
     Module *mdl = new Module(device);
-    mdl->Load(static_cast<Program *>(binHandle_));
+    Program *realProg = rt_ut::UnwrapOrNull<Program>(binHandle_);
+    ASSERT_NE(realProg, nullptr);
+    mdl->Load(realProg);
 
     rtPCtrace->Init(device, mdl);
 

@@ -4767,7 +4767,8 @@ TEST_F(UbStreamTest, LaunchKernel_HostApi)
     launchConfig.numAttrs = 2;
     launchConfig.attrs = attrs;
 
-    Kernel* kernel = reinterpret_cast<Kernel *>(func_handle);
+    Kernel* kernel = rt_ut::UnwrapOrNull<Kernel>(func_handle);
+    ASSERT_NE(kernel, nullptr);
     kernel->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
     kernel->SetKernelVfType_(static_cast<uint32_t>(AivTypeFlag::AIV_TYPE_SIMT_VF_ONLY));
 
@@ -9922,7 +9923,8 @@ TEST_F(UbStreamTestLite, LaunchKernel_HostApi_Lite)
     launchConfig.numAttrs = RT_LAUNCH_ATTRIBUTE_MAX;
     launchConfig.attrs = attrs;
 
-    Kernel* kernel = reinterpret_cast<Kernel *>(func_handle);
+    Kernel* kernel = rt_ut::UnwrapOrNull<Kernel>(func_handle);
+    ASSERT_NE(kernel, nullptr);
     kernel->SetKernelVfType_(static_cast<uint32_t>(AivTypeFlag::AIV_TYPE_SIMT_VF_ONLY));
     kernel->SetShareMemSize_(2048);
     kernel->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);

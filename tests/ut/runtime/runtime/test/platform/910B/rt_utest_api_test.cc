@@ -153,7 +153,8 @@ TEST_F(NewCloudV2ApiTest, LAUNCH_ALL_KERNEL_KernelExpandCopy_error)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     // constructing dynamic shape kernel
-    prog = (Program *)handle;
+    prog = rt_ut::UnwrapOrNull<Program>(handle);
+    ASSERT_NE(prog, nullptr);
     Kernel *kernelPtr = new (std::nothrow) Kernel("", 355, prog, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     if (NULL == kernelPtr)
     {
@@ -234,7 +235,8 @@ TEST_F(NewCloudV2ApiTest, LAUNCH_ALL_KERNEL_TEST_2_V2_KernelExpandCopy_error)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     // constructing dynamic shape kernel
-    prog = (Program *)handle;
+    prog = rt_ut::UnwrapOrNull<Program>(handle);
+    ASSERT_NE(prog, nullptr);
     Kernel *kernelPtr = new (std::nothrow) Kernel("", 355, prog, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     if (NULL == kernelPtr)
     {
@@ -2347,7 +2349,8 @@ TEST_F(NewCloudV2ApiTest, create_args_test_02)
     k1->isSupportOverFlow_ = true;
     k1->isNeedSetFftsAddrInArg_ = true;
     size_t argshandleMemSize = 0U;
-    error = rtsKernelArgsGetHandleMemSize(k1, &argshandleMemSize);
+    rtFuncHandle funcHandle = rt_ut::InitAndExportHandle<rtFuncHandle>(k1);
+    error = rtsKernelArgsGetHandleMemSize(funcHandle, &argshandleMemSize);
     EXPECT_EQ(error, RT_ERROR_NONE);
     size_t size = sizeof(RtArgsHandle) + k1->userParaNum_ * sizeof(ParaDetail);
     EXPECT_EQ(argshandleMemSize, size);
@@ -2357,16 +2360,16 @@ TEST_F(NewCloudV2ApiTest, create_args_test_02)
     const uint8_t maxSysParamCnt = 8U;
     size = userArgsSize + maxSysParamCnt * sizeof(uint64_t) +
          k1->userParaNum_ * sizeof(uint64_t);
-    error = rtsKernelArgsGetMemSize(k1, userArgsSize, &actualArgsSize);
+    error = rtsKernelArgsGetMemSize(funcHandle, userArgsSize, &actualArgsSize);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(actualArgsSize, size);
 
     uint8_t *argsHandle = new (std::nothrow) uint8_t[argshandleMemSize];
     uint8_t *userHostMem = new (std::nothrow) uint8_t[actualArgsSize];
 
-    error = rtsKernelArgsInitByUserMem(k1, argsHandle, userHostMem, actualArgsSize);
+    error = rtsKernelArgsInitByUserMem(funcHandle, argsHandle, userHostMem, actualArgsSize);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    RtArgsHandle *handle = (RtArgsHandle *)argsHandle;
+    RtArgsHandle *handle = reinterpret_cast<RtArgsHandle *>(argsHandle);
     size = k1->isSupportOverFlow_ ? (k1->systemParaNum_ - 1) * sizeof(uint64_t) :
         k1->systemParaNum_ * sizeof(uint64_t);
     EXPECT_EQ(handle->argsSize, size);
@@ -2382,7 +2385,7 @@ TEST_F(NewCloudV2ApiTest, create_args_test_02)
     EXPECT_EQ(handle->para[0].paraOffset, 8);
     EXPECT_EQ(handle->para[0].paraSize, sizeof(uint32_t));
     EXPECT_NE(paramHandle, nullptr);
-    ParaDetail *pHandle = (ParaDetail *)paramHandle;
+    ParaDetail *pHandle = rt_ut::UnwrapOrNull<ParaDetail>(paramHandle);
     EXPECT_EQ(pHandle->type, 0);
     EXPECT_EQ(pHandle->paraOffset, 8);
     EXPECT_EQ(pHandle->paraSize, sizeof(uint32_t));
@@ -2401,7 +2404,7 @@ TEST_F(NewCloudV2ApiTest, create_args_test_02)
     EXPECT_EQ(handle->para[1].paraSize, sizeof(uint64_t));
 
     EXPECT_NE(paraHandle, nullptr);
-    ParaDetail *paHandle = (ParaDetail *)paraHandle;
+    ParaDetail *paHandle = rt_ut::UnwrapOrNull<ParaDetail>(paraHandle);
     EXPECT_EQ(paHandle->type, 1);
     EXPECT_EQ(paHandle->paraOffset, 16);
     EXPECT_EQ(paHandle->paraSize, sizeof(uint64_t));
@@ -2412,7 +2415,7 @@ TEST_F(NewCloudV2ApiTest, create_args_test_02)
     void *paraHandle01;
     error = rtsKernelArgsAppendPlaceHolder(argsHandle, &paraHandle01);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    ParaDetail *paHandle01 = (ParaDetail *)paraHandle01;
+    ParaDetail *paHandle01 = rt_ut::UnwrapOrNull<ParaDetail>(paraHandle01);
     EXPECT_EQ(paHandle01->type, 1);
     EXPECT_EQ(paHandle01->paraOffset, 24);
     EXPECT_EQ(paHandle01->paraSize, sizeof(uint64_t));
