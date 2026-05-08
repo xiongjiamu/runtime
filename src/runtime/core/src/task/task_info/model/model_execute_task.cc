@@ -274,7 +274,7 @@ static rtError_t ConstructFuncCallPara(TaskInfo * const taskInfo, rtStarsModelEx
     }
     funcCallPara.sqVirtualAddr =
             static_cast<uint64_t>(reinterpret_cast<uintptr_t>(stream->Device_()->GetSqVirtualArrBaseAddr_()));
-    funcCallPara.dfxAddr = RtPtrToValue<uint64_t>(modelExecuteTaskInfo->model->GetDfxPtr());
+    funcCallPara.dfxAddr = reinterpret_cast<uint64_t>(modelExecuteTaskInfo->model->GetDfxPtr());
     return RT_ERROR_NONE;
 }
 
