@@ -7,6 +7,10 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+// [ENGINE_ERROR_RECTIFICATION] 整改总结：本文件需整改6处
+// 整改位置：Line 33, 80, 180, 224, 270, 303 (NULL_PTR_RETURN_MSG)
+// 整改类型：用户错误整改6处（EE1004 空指针检查）
+// 其他错误处理保持不变（内部错误和防御性编程）
 #include "event_c.hpp"
 #include "task_david.hpp"
 #include "thread_local_container.hpp"
@@ -19,6 +23,14 @@ namespace runtime {
 
 rtError_t EvtRecord(Event * const evt, Stream * const stm)
 {
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：stm为nullptr（空指针检查）
+    // 原因: stream参数为空是用户传入参数错误，应上报用户错误
+    // 原代码使用: NULL_PTR_RETURN_MSG (仅日志，不上报结构化错误)
+    // 应改为: NULL_PTR_RETURN_MSG_OUTER (用户错误上报)
+    // 错误码: ErrorCode::EE1004 (空指针检查)
+    // 整改示例:
+    // NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_STREAM_NULL);
+    // zxx 接受
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     rtError_t error = RT_ERROR_NONE;
     DavidEvent *davidEvt = static_cast<DavidEvent *>(evt);
@@ -27,12 +39,22 @@ rtError_t EvtRecord(Event * const evt, Stream * const stm)
     const bool oldHasRecord = davidEvt->HasRecord();
     TaskInfo *tsk = nullptr;
     error = CheckTaskCanSend(stm);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：CheckTaskCanSend失败（内部调用）
+    // 原因: CheckTaskCanSend是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
 
     uint32_t pos = 0xFFFFU;
     Stream *dstStm = stm;
     stm->StreamLock();
     error = AllocTaskInfoForCapture(&tsk, stm, pos, dstStm);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：AllocTaskInfoForCapture失败（内部调用）
+    // 原因: AllocTaskInfoForCapture是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_PROC_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
 
@@ -46,6 +68,11 @@ rtError_t EvtRecord(Event * const evt, Stream * const stm)
     SetSqPos(tsk, pos);
     tsk->stmArgPos = (static_cast<DavidStream *>(dstStm))->GetArgPos();
     error = DavidSendTask(tsk, dstStm);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：DavidSendTask失败（内部调用）
+    // 原因: DavidSendTask是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_PROC_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_PROC_RETURN_MSG_INNER(error,
         davidEvt->SetRecord(oldHasRecord);
         davidEvt->SetHasReset(oldHasReset);
@@ -56,22 +83,45 @@ rtError_t EvtRecord(Event * const evt, Stream * const stm)
     stm->StreamUnLock();
     SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), tsk->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：SubmitTaskPostProc失败（内部调用）
+    // 原因: SubmitTaskPostProc是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     return error;
 }
 
 rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
 {
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：stm为nullptr（空指针检查）
+    // 原因: stream参数为空是用户传入参数错误，应上报用户错误
+    // 原代码使用: NULL_PTR_RETURN_MSG (仅日志，不上报结构化错误)
+    // 应改为: NULL_PTR_RETURN_MSG_OUTER (用户错误上报)
+    // 错误码: ErrorCode::EE1004 (空指针检查)
+    // 整改示例:
+    // NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_STREAM_NULL);
+    // zxx 接受
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     DavidEvent *davidEvt = static_cast<DavidEvent *>(evt);
     TaskInfo *tsk = nullptr;
     rtError_t error = CheckTaskCanSend(stm);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：CheckTaskCanSend失败（内部调用）
+    // 原因: CheckTaskCanSend是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
 
     void *eventAddr = nullptr;
     int32_t newEventId = INVALID_EVENT_ID;
     Device * const dev = stm->Device_();
     error = dev->AllocExpandingPoolEvent(&eventAddr, &newEventId);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：AllocExpandingPoolEvent失败（内部调用）
+    // 原因: AllocExpandingPoolEvent是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_RETURN_MSG_INNER(error, "capture addr error, deviceId=%u, tsId=%u, retCode=%#x",
         dev->Id_(), dev->DevGetTsId(), static_cast<uint32_t>(error));
     davidEvt->SetEventAddr(eventAddr);
@@ -80,6 +130,11 @@ rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
     Stream *dstStm = stm;
     stm->StreamLock();
     error = AllocTaskInfoForCapture(&tsk, stm, pos, dstStm);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：AllocTaskInfoForCapture失败（内部调用）
+    // 原因: AllocTaskInfoForCapture是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_PROC_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, 
         "Failed to alloc task, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
@@ -94,6 +149,11 @@ rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
 
     tsk->stmArgPos = (static_cast<DavidStream *>(dstStm))->GetArgPos();
     error = DavidSendTask(tsk, dstStm);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：DavidSendTask失败（内部调用）
+    // 原因: DavidSendTask是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_PROC_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_PROC_RETURN_MSG_INNER(error,
         TaskUnInitProc(tsk);
         TaskRollBack(dstStm, pos);
@@ -102,6 +162,11 @@ rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
     stm->StreamUnLock();
     SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), tsk->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：SubmitTaskPostProc失败（内部调用）
+    // 原因: SubmitTaskPostProc是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     davidEvt->SetRecord(true);
     RT_LOG(RT_LOG_INFO, "capture event task submit success, device_id=%u, src_stream_id=%d->dst_stream_id=%d, task_id=%hu, event_id=%d, task_pos=%u",
@@ -112,6 +177,11 @@ rtError_t EvtRecordSoftwareMode(Event * const evt, Stream * const stm)
 rtError_t ProcStreamRecordTask(Stream * const stm, int32_t timeout)
 {
     rtError_t error = CheckTaskCanSend(stm);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：CheckTaskCanSend失败（内部调用）
+    // 原因: CheckTaskCanSend是内部函数调用失败，不应由用户感知
+    // 当前使用: COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "stream_id=%d check failed, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
     uint32_t pos = 0xFFFFU;
@@ -126,17 +196,36 @@ rtError_t ProcStreamRecordTask(Stream * const stm, int32_t timeout)
     if (lastHalfRecord == nullptr) {
         lastHalfRecord = new (std::nothrow) DavidEvent(stm->Device_(), RT_EVENT_STREAM_MARK, stm->Context_(), false);
         stm->SetLastHalfRecord(lastHalfRecord);
+        // [ENGINE_ERROR_RECTIFICATION] 用户错误：new DavidEvent失败（内存分配失败）
+        // 原因: 内存分配失败属于资源不足，应上报用户错误（EE1013）
+        // 当前使用: COND_PROC_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+        // 整改建议: 改为 COND_PROC_RETURN_AND_MSG_ALLOC_FAILED (用户错误上报)
+        // 错误码: ErrorCode::EE1013 (内存分配失败)
+        // 整改示例:
+        // COND_PROC_RETURN_AND_MSG_ALLOC_FAILED(lastHalfRecord == nullptr, RT_ERROR_EVENT_NEW,
+        //     stm->StreamUnLock();, sizeof(DavidEvent));
+        // zxx 接受
         COND_PROC_RETURN_ERROR_MSG_INNER((lastHalfRecord == nullptr),
                                          RT_ERROR_EVENT_NEW,
                                          stm->StreamUnLock();,
                                          "Failed to alloc event, stream_id=%d.", stm->Id_());
     }
     error = AllocTaskInfo(&tsk, stm, pos);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：AllocTaskInfo失败（内部调用）
+    // 原因: AllocTaskInfo是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_PROC_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
     ScopeGuard tskErrRecycle(errRecycle);
     SaveTaskCommonInfo(tsk, stm, pos);
     error = DavidEventRecordTaskInit(tsk, lastHalfRecord, lastHalfRecord->EventId_());
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：DavidEventRecordTaskInit失败（内部调用）
+    // 原因: DavidEventRecordTaskInit是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_RETURN_MSG_INNER(error, "event init fail, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
     DavidEventRecordTaskInfo * const eventRecordTsk = &(tsk->u.davidEventRecordTaskInfo);
@@ -146,6 +235,11 @@ rtError_t ProcStreamRecordTask(Stream * const stm, int32_t timeout)
     SetSqPos(tsk, pos);
     tsk->stmArgPos = (static_cast<DavidStream *>(stm))->GetArgPos();
     error = DavidSendTask(tsk, stm);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：DavidSendTask失败（内部调用）
+    // 原因: DavidSendTask是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_RETURN_MSG_INNER(error, "event task send fail, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
@@ -155,6 +249,11 @@ rtError_t ProcStreamRecordTask(Stream * const stm, int32_t timeout)
         stm->SetNeedSyncFlag(true);
         return error;
     }
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：SubmitTaskPostProc失败（内部调用）
+    // 原因: SubmitTaskPostProc是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
@@ -162,6 +261,14 @@ rtError_t ProcStreamRecordTask(Stream * const stm, int32_t timeout)
 
 rtError_t EvtWait(Event * const evt, Stream * const stm, const uint32_t timeout)
 {
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：stm为nullptr（空指针检查）
+    // 原因: stream参数为空是用户传入参数错误，应上报用户错误
+    // 原代码使用: NULL_PTR_RETURN_MSG (仅日志，不上报结构化错误)
+    // 应改为: NULL_PTR_RETURN_MSG_OUTER (用户错误上报)
+    // 错误码: ErrorCode::EE1004 (空指针检查)
+    // 整改示例:
+    // NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_STREAM_NULL);
+    // zxx 接受
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     rtError_t error = RT_ERROR_NONE;
     Device * const dev = stm->Device_();
@@ -179,12 +286,22 @@ rtError_t EvtWait(Event * const evt, Stream * const stm, const uint32_t timeout)
         return RT_ERROR_INVALID_VALUE;
     }
     error = CheckTaskCanSend(stm);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：CheckTaskCanSend失败（内部调用）
+    // 原因: CheckTaskCanSend是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     TaskInfo *tsk = nullptr;
     uint32_t pos = 0xFFFFU;
     Stream *dstStm = stm;
     stm->StreamLock();
     error = AllocTaskInfoForCapture(&tsk, stm, pos, dstStm);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：AllocTaskInfoForCapture失败（内部调用）
+    // 原因: AllocTaskInfoForCapture是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_PROC_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
     SaveTaskCommonInfo(tsk, dstStm, pos);
@@ -192,6 +309,11 @@ rtError_t EvtWait(Event * const evt, Stream * const stm, const uint32_t timeout)
 
     tsk->stmArgPos = static_cast<DavidStream *>(dstStm)->GetArgPos();
     error = DavidSendTask(tsk, dstStm);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：DavidSendTask失败（内部调用）
+    // 原因: DavidSendTask是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_PROC_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_PROC_RETURN_MSG_INNER(error, TaskUnInitProc(tsk);
                                        TaskRollBack(dstStm, pos);
                                        stm->StreamUnLock();,
@@ -200,19 +322,42 @@ rtError_t EvtWait(Event * const evt, Stream * const stm, const uint32_t timeout)
     stm->StreamUnLock();
     SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), tsk->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：SubmitTaskPostProc失败（内部调用）
+    // 原因: SubmitTaskPostProc是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 
 rtError_t EvtWaitSoftwareMode(Event * const evt, Stream * const stm)
 {
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：stm为nullptr（空指针检查）
+    // 原因: stream参数为空是用户传入参数错误，应上报用户错误
+    // 原代码使用: NULL_PTR_RETURN_MSG (仅日志，不上报结构化错误)
+    // 应改为: NULL_PTR_RETURN_MSG_OUTER (用户错误上报)
+    // 错误码: ErrorCode::EE1004 (空指针检查）
+    // 整改示例:
+    // NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_STREAM_NULL);
+    // zxx 接受
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     rtError_t error = CheckTaskCanSend(stm);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：CheckTaskCanSend失败（内部调用）
+    // 原因: CheckTaskCanSend是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_RETURN_MSG_INNER (仅日志，不上报结构化错误）
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
 
     DavidEvent *davidEvt = static_cast<DavidEvent *>(evt);
     Device * const dev = stm->Device_();
     void *eventAddr = davidEvt->GetEventAddr();
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：eventAddr为nullptr（防御性编程）
+    // 原因: eventAddr为空是内部状态检查，不应由用户感知
+    // 当前使用: COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误）
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     COND_RETURN_ERROR_MSG_INNER(eventAddr == nullptr, RT_ERROR_EVENT_RECORDER_NULL,
  	    "eventAddr is null, event_id=%d.", davidEvt->EventId_());
 
@@ -221,6 +366,11 @@ rtError_t EvtWaitSoftwareMode(Event * const evt, Stream * const stm)
     Stream *dstStm = stm;
     stm->StreamLock();
     error = AllocTaskInfoForCapture(&tsk, stm, pos, dstStm, MEM_WAIT_V2_SQE_NUM);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：AllocTaskInfoForCapture失败（内部调用）
+    // 原因: AllocTaskInfoForCapture是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_PROC_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, 
         "Failed to alloc task, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
@@ -228,6 +378,11 @@ rtError_t EvtWaitSoftwareMode(Event * const evt, Stream * const stm)
     tsk->typeName = "EVENT_WAIT";
     tsk->type = TS_TASK_TYPE_CAPTURE_WAIT;
     error = MemWaitValueTaskInit(tsk, eventAddr, 1UL, 0U);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：MemWaitValueTaskInit失败（内部调用）
+    // 原因: MemWaitValueTaskInit是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_PROC_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, 
         "Task init failed, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
@@ -236,6 +391,11 @@ rtError_t EvtWaitSoftwareMode(Event * const evt, Stream * const stm)
 
     tsk->stmArgPos = (static_cast<DavidStream *>(dstStm))->GetArgPos();
     error = DavidSendTask(tsk, dstStm);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：DavidSendTask失败（内部调用）
+    // 原因: DavidSendTask是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_PROC_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx接受
     ERROR_PROC_RETURN_MSG_INNER(error,
         TaskUnInitProc(tsk);
         TaskRollBack(dstStm, pos);
@@ -244,6 +404,11 @@ rtError_t EvtWaitSoftwareMode(Event * const evt, Stream * const stm)
     stm->StreamUnLock();
     SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), tsk->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：SubmitTaskPostProc失败（内部调用）
+    // 原因: SubmitTaskPostProc是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     RT_LOG(RT_LOG_INFO, "capture wait task submit success, device_id=%u, src_stream_id=%d->dst_stream_id=%d, task_id=%hu, event_id=%d, task_pos=%u",
         dev->Id_(), stm->Id_(), dstStm->Id_(), tsk->id, davidEvt->EventId_(), pos);
@@ -252,23 +417,46 @@ rtError_t EvtWaitSoftwareMode(Event * const evt, Stream * const stm)
 
 rtError_t EvtReset(Event * const evt, Stream * const stm)
 {
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：stm为nullptr（空指针检查）
+    // 原因: stream参数为空是用户传入参数错误，应上报用户错误
+    // 原代码使用: NULL_PTR_RETURN_MSG (仅日志，不上报结构化错误）
+    // 应改为: NULL_PTR_RETURN_MSG_OUTER (用户错误上报)
+    // 错误码: ErrorCode::EE1004 (空指针检查)
+    // 整改示例:
+    // NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_STREAM_NULL);
+    // zxx接受
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     TaskInfo *tsk = nullptr;
     DavidEvent *davidEvt = static_cast<DavidEvent *>(evt);
     const int32_t eventId = davidEvt->EventId_();
     uint32_t pos = 0xFFFFU;
     rtError_t error = CheckTaskCanSend(stm);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：CheckTaskCanSend失败（内部调用）
+    // 原因: CheckTaskCanSend是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_RETURN_MSG_INNER (仅日志，不上报结构化错误）
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx接受
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
 
     Stream *dstStm = stm;
     stm->StreamLock();
     error = AllocTaskInfoForCapture(&tsk, stm, pos, dstStm);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：AllocTaskInfoForCapture失败（内部调用）
+    // 原因: AllocTaskInfoForCapture是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_PROC_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx接受
     ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, "Failed to alloc task, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
     SaveTaskCommonInfo(tsk, dstStm, pos);
     DavidEventResetTaskInit(tsk, davidEvt, eventId);
     tsk->stmArgPos = static_cast<DavidStream *>(dstStm)->GetArgPos();
     error = DavidSendTask(tsk, dstStm);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：DavidSendTask失败（内部调用）
+    // 原因: DavidSendTask是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_PROC_RETURN_MSG_INNER (仅日志，不上报结构化错误）
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx接受
     ERROR_PROC_RETURN_MSG_INNER(error,
                                 TaskUnInitProc(tsk);
                                 TaskRollBack(dstStm, pos);
@@ -279,19 +467,42 @@ rtError_t EvtReset(Event * const evt, Stream * const stm)
     SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), tsk->taskSn);
     davidEvt->SetHasReset(true);
     error = SubmitTaskPostProc(dstStm, pos);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：SubmitTaskPostProc失败（内部调用）
+    // 原因: SubmitTaskPostProc是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_RETURN_MSG_INNER (仅日志，不上报结构化错误）
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx接受
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 
 rtError_t EvtResetSoftwareMode(Event * const evt, Stream * const stm)
 {
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：stm为nullptr（空指针检查）
+    // 原因: stream参数为空是用户传入参数错误，应上报用户错误
+    // 原代码使用: NULL_PTR_RETURN_MSG (仅日志，不上报结构化错误）
+    // 应改为: NULL_PTR_RETURN_MSG_OUTER (用户错误上报)
+    // 错误码: ErrorCode::EE1004 (空指针检查）
+    // 整改示例:
+    // NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_STREAM_NULL);
+    // zxx 接受
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     rtError_t error = CheckTaskCanSend(stm);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：CheckTaskCanSend失败（内部调用）
+    // 原因: CheckTaskCanSend是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_RETURN_MSG_INNER (仅日志，不上报结构化错误）
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d check failed, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
 
     DavidEvent *davidEvt = static_cast<DavidEvent *>(evt);
     Device * const dev = stm->Device_();
     void *eventAddr = davidEvt->GetEventAddr();
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：eventAddr为nullptr（防御性编程）
+    // 原因: eventAddr为空是内部状态检查，不应由用户感知
+    // 当前使用: COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误）
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     COND_RETURN_ERROR_MSG_INNER(eventAddr == nullptr, RT_ERROR_EVENT_RECORDER_NULL,
  	    "eventAddr is null, event_id=%d.", davidEvt->EventId_());
 
@@ -300,6 +511,11 @@ rtError_t EvtResetSoftwareMode(Event * const evt, Stream * const stm)
     Stream *dstStm = stm;
     stm->StreamLock();
     error = AllocTaskInfoForCapture(&tsk, stm, pos, dstStm);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：AllocTaskInfoForCapture失败（内部调用）
+    // 原因: AllocTaskInfoForCapture是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_PROC_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, 
         "Failed to alloc task, stream_id=%d, retCode=%#x.",
         stm->Id_(), static_cast<uint32_t>(error));
@@ -313,6 +529,11 @@ rtError_t EvtResetSoftwareMode(Event * const evt, Stream * const stm)
 
     tsk->stmArgPos = (static_cast<DavidStream *>(dstStm))->GetArgPos();
     error = DavidSendTask(tsk, dstStm);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：DavidSendTask失败（内部调用）
+    // 原因: DavidSendTask是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_PROC_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_PROC_RETURN_MSG_INNER(error,
         TaskUnInitProc(tsk);
         TaskRollBack(dstStm, pos);
@@ -321,6 +542,11 @@ rtError_t EvtResetSoftwareMode(Event * const evt, Stream * const stm)
     stm->StreamUnLock();
     SET_THREAD_TASKID_AND_STREAMID(dstStm->GetExposedStreamId(), tsk->taskSn);
     error = SubmitTaskPostProc(dstStm, pos);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：SubmitTaskPostProc失败（内部调用）
+    // 原因: SubmitTaskPostProc是内部函数调用失败，不应由用户感知
+    // 当前使用: ERROR_RETURN_MSG_INNER (仅日志，不上报结构化错误）
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_RETURN_MSG_INNER(error, "recycle fail, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     RT_LOG(RT_LOG_INFO, "reset task submit success, device_id=%u, src_stream_id=%d->dst_stream_id=%d, task_id=%hu, event_id=%d, task_pos=%u",
         dev->Id_(), stm->Id_(), dstStm->Id_(), tsk->id, davidEvt->EventId_(), pos);

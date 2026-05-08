@@ -49,11 +49,12 @@ bool MemoryPool::GetReadOnlyFlag() const
 rtError_t MemoryPool::Init()
 {
     addr_ = AllocDevMem(POOL_SIZE_2M);
-    NULL_PTR_RETURN(addr_ , RT_ERROR_MEMORY_ALLOCATION);
+    NULL_PTR_RETURN_MSG_OUTER(addr_, RT_ERROR_MEMORY_ALLOCATION);
 
     memoryList_ = new (std::nothrow) MemoryList();
-    NULL_PTR_RETURN(memoryList_ , RT_ERROR_MEMORY_ALLOCATION);
-    return memoryList_->AddBlock(addr_, POOL_SIZE_2M); 
+    COND_RETURN_AND_MSG_OUTER(memoryList_ == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013,
+        std::to_string(sizeof(MemoryList)).c_str());
+    return memoryList_->AddBlock(addr_, POOL_SIZE_2M);
 }
 
 // 分配内存

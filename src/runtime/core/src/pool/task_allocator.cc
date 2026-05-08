@@ -112,9 +112,17 @@ int32_t TaskAllocator::AllocId(const Stream * const stm, rtError_t &errCode)
     const int32_t streamId = stm->Id_();
     TaskIdManager *idManager = nullptr;
 
-    COND_PROC_RETURN_ERROR_MSG_INNER(static_cast<uint32_t>(streamId) >= RT_MAX_STREAM_ID,
-        RT_INVALID_ID, errCode = RT_ERROR_STREAM_INVALID,
-        "Alloc id failed, stream id is invalid, stream_id=%d", streamId);
+    // [ENGINE_ERROR_RECTIFICATION] 防御性编程: streamId范围检查
+    // 参数来源: streamId = stm->Id_(), Runtime内部生成,非用户传入
+    // 调用链分析: Stream创建时已分配有效ID,理论上不会出现负数或超范围
+    // 整改: 删除上报EE1003,改为仅日志不上报结构化错误
+    // zxx 待分析
+    if (static_cast<uint32_t>(streamId) >= RT_MAX_STREAM_ID) {
+        RT_LOG_ERROR("Invalid streamId in AllocTaskInfo. streamId=%d. "
+            "This should not happen as Stream ensures valid ID.", streamId);
+        errCode = RT_ERROR_STREAM_INVALID;
+        return RT_INVALID_ID;
+    }
     std::unique_lock<std::mutex> vecIdLock(vecIdManagerLock_);
     const auto vecIdIterator = vecIdManager_[static_cast<uint32_t>(streamId)];
     if (vecIdIterator != nullptr) {
@@ -166,15 +174,21 @@ int32_t TaskAllocator::AllocId(const Stream * const stm, rtError_t &errCode)
 
 void *TaskAllocator::GetItemById(const int32_t streamId, const int32_t taskId, rtError_t &errCode)
 {
-    COND_PROC_RETURN_ERROR_MSG_INNER(
+    COND_PROC_RETURN_AND_MSG_OUTER_WITH_PARAM(
         ((taskId >= static_cast<int32_t>(MAX_UINT16_NUM)) || (taskId < 0)),
-        nullptr, errCode = RT_ERROR_TASK_ID_INVALID ,
-        "Get item by id failed, invalid task_id, current taskId is %d"
-        "valid task range is [%u, %u)", taskId, 0U, MAX_UINT16_NUM);
-    COND_PROC_RETURN_ERROR_MSG_INNER(
-        (static_cast<uint32_t>(streamId) >= RT_MAX_STREAM_ID),
-        nullptr, errCode = RT_ERROR_STREAM_INVALID,
-        "Get item by id failed, stream id is invalid, stream_id=%d", streamId);
+        nullptr, errCode = RT_ERROR_TASK_ID_INVALID, taskId,
+        "[0, 65535]");
+    // [ENGINE_ERROR_RECTIFICATION] 防御性编程: streamId范围检查
+    // 参数来源: streamId = stm->Id_(), Runtime内部生成,非用户传入
+    // 调用链分析: Stream创建时已分配有效ID,理论上不会出现超范围
+    // 整改: 删除上报EE1003,改为仅日志不上报结构化错误
+    // zxx 待分析
+    if (static_cast<uint32_t>(streamId) >= RT_MAX_STREAM_ID) {
+        RT_LOG_ERROR("Invalid streamId in GetTaskBufferById. streamId=%d. "
+            "This should not happen as Stream ensures valid ID.", streamId);
+        errCode = RT_ERROR_STREAM_INVALID;
+        return nullptr;
+    }
 
     std::unique_lock<std::mutex> vecIdLock(vecIdManagerLock_);
     const auto iter = vecIdManager_[static_cast<uint32_t>(streamId)];
