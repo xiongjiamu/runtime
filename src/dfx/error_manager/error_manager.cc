@@ -284,7 +284,7 @@ std::string GetSelfLibraryDir(void) {
     std::string so_path = dl_info.dli_fname;
     error_message::char_t path[MMPA_MAX_PATH] = {};
     if (so_path.length() >= static_cast<size_t>(MMPA_MAX_PATH)) {
-      GELOGW("The shared library file path is too long!");
+      GELOGW("The shared library file path too long!");
       return std::string();
     }
     if (mmRealPath(so_path.c_str(), &(path[0]), MMPA_MAX_PATH) != EN_OK) {
