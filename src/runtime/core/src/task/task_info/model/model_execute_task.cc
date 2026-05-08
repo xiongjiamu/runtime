@@ -452,7 +452,7 @@ void PrintErrorModelExecuteTaskFuncCall(TaskInfo *const task)
     }
     const auto ret = task->stream->Device_()->Driver_()->MemCopySync(starsModelExefuncCall,
         model->GetFunCallMemSize(),
-        RtValueToPtr<uint64_t>(model->GetFuncCallSvmMem()),
+        RtValueToPtr<void *>(model->GetFuncCallSvmMem()),
         model->GetFunCallMemSize(),
         RT_MEMCPY_DEVICE_TO_HOST);
     if (ret == RT_ERROR_NONE) {
