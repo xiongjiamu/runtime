@@ -7,7 +7,6 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#include "kernel_fusion_task.h"
 #include <iomanip>
 #include "stream.hpp"
 #include "model_update_task.h"
@@ -44,6 +43,7 @@
 #include "sq_addr_memory_pool.hpp"
 #include "capture_model_utils.hpp"
 #include "davinci_kernel_task.h"
+#include "kernel_fusion_task.h"
 #include <thread>
 #include "ctrl_sq.hpp"
 #include <cstring>

@@ -1,4 +1,3 @@
-#include "common_task.h"
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
@@ -13,6 +12,7 @@
 #include "inner_thread_local.hpp"
 #include "task_info.hpp"
 #include "memory_task.h"
+#include "common_task.h"
 
 namespace cce {
 namespace runtime {
