@@ -22,7 +22,7 @@ uint32_t GetClampedCpySize(const StarsArgLoaderResult* const result, const uint3
 {
     // 计算实际拷贝大小：
     // - starsv2: 固定allocatedEntrySize==0,不执行裁剪逻辑
-    // - star: cpySize < argsSize进行阶段的行为存在于老接口的UmaArgLoader::LoadCpuKernelArgs
+    // - star: cpySize < argsSize时做截断的行为存在于老接口的UmaArgLoader::LoadCpuKernelArgs
     uint32_t cpySize = argsSize;
     if ((result->allocatedEntrySize > 0U) && (result->allocatedEntrySize < cpySize)) {
         cpySize = result->allocatedEntrySize;
