@@ -582,3 +582,18 @@ TEST_F(CloudV2ApiKernelTest, TestApiImplBinaryGetGlobal_XPUFeatureNotSupport)
     rtError_t ret = apiImpl.BinaryGetGlobal((rtBinHandle)0x01, "test_symbol", &dptr, &size);
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
 }
+
+TEST_F(CloudV2ApiKernelTest, TestApiImplBinaryGetGlobal_BaseAddrNull)
+{
+    ElfProgram prog;
+    prog.elfData_ = new rtElfData();
+    prog.elfData_->globalSymbolMap["test_global_var"] = {0x100, 256};
+    prog.SetBinBaseAddr(nullptr, 0);
+    prog.SetBinAlignBaseAddr(nullptr, 0);
+    
+    ApiImpl apiImpl;
+    void *dptr = nullptr;
+    size_t size = 0;
+    rtError_t ret = apiImpl.BinaryGetGlobal((rtBinHandle)(&prog), "test_global_var", &dptr, &size);
+    EXPECT_EQ(ret, 0x7090001);
+}
