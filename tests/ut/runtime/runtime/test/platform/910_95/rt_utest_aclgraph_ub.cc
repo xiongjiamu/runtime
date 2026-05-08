@@ -54,27 +54,6 @@ static drvError_t StubDavidGetDeviceInfo(uint32_t devId, int32_t moduleType, int
     return DRV_ERROR_NONE;
 }
 
-static rtError_t StubAsyncDmaJettyCreate(
-    uint32_t devId, uint32_t piType, uint32_t depth, uint32_t dir, uint64_t* handle)
-{
-    static uint64_t testHandle = 1000;
-    if (handle) {
-        *handle = testHandle++;
-    }
-    return RT_ERROR_NONE;
-}
-
-static rtError_t StubAsyncDmaJettyDestroy(uint32_t devId, uint64_t handle) { return RT_ERROR_NONE; }
-
-static rtError_t StubAsyncDmaJettyQuery(
-    uint32_t devId, uint64_t handle, uint32_t& dieId, uint32_t& functionId, uint32_t& jettyId)
-{
-    dieId = 0;
-    functionId = 1;
-    jettyId = (uint32_t)(handle - 1000);
-    return RT_ERROR_NONE;
-}
-
 class JettyPoolTest : public testing::Test {
 protected:
     static void SetUpTestCase()
@@ -125,8 +104,19 @@ protected:
             .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(false))
             .will(returnValue(RT_ERROR_NONE));
         MOCKER_CPP_VIRTUAL(driver, &Driver::EnableSq).stubs().will(returnValue(RT_ERROR_NONE));
-
+        
+        MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaJettyCreate)
+            .stubs()
+            .will(returnValue(RT_ERROR_NONE));
+        MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaJettyDestroy)
+            .stubs()
+            .will(returnValue(RT_ERROR_NONE));
+        MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaJettyQuery)
+            .stubs()
+            .will(returnValue(RT_ERROR_NONE));
+        
         rtSetDevice(0);
+        std::cout << "rtSetDevice end" << std::endl;
 
         (void)rtSetSocVersion("Ascend950PR_9599");
         ((Runtime*)Runtime::Instance())->SetIsUserSetSocVersion(false);
@@ -134,7 +124,7 @@ protected:
 
         device_->SetChipType(CHIP_DAVID);
         engine_ = ((RawDevice*)device_)->engine_;
-        jettyPool_ = &JettyPool::Instance();
+        jettyPool_ = new JettyPool(0);
         std::cout << "JettyPoolTest SetUp end" << std::endl;
     }
 
@@ -142,6 +132,8 @@ protected:
     {
         std::cout << "JettyPoolTest TearDown start" << std::endl;
         engine_ = nullptr;
+        delete jettyPool_;
+        jettyPool_ = nullptr;
         ((Runtime*)Runtime::Instance())->DeviceRelease(device_);
 
         ((Runtime*)Runtime::Instance())->SetIsUserSetSocVersion(false);
@@ -161,13 +153,6 @@ public:
 };
 rtChipType_t JettyPoolTest::originType_ = CHIP_DAVID;
 
-TEST_F(JettyPoolTest, Instance)
-{
-    JettyPool& instance1 = JettyPool::Instance();
-    JettyPool& instance2 = JettyPool::Instance();
-    EXPECT_EQ(&instance1, &instance2);
-}
-
 TEST_F(JettyPoolTest, ReserveJetty_H2D_Success)
 {
     JettyInfo jettyInfo;
@@ -175,7 +160,7 @@ TEST_F(JettyPoolTest, ReserveJetty_H2D_Success)
 
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(jettyInfo.type, JettyType::JETTY_TYPE_H2D);
-    EXPECT_EQ(jettyInfo.state, JettyState::RESERVED);
+    EXPECT_EQ(jettyInfo.state, JettyState::FREE);
 }
 
 TEST_F(JettyPoolTest, ReserveJetty_D2D_Success)
@@ -184,7 +169,7 @@ TEST_F(JettyPoolTest, ReserveJetty_D2D_Success)
     rtError_t error = jettyPool_->ReserveJetty(JettyType::JETTY_TYPE_D2D, jettyInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(jettyInfo.type, JettyType::JETTY_TYPE_D2D);
-    EXPECT_EQ(jettyInfo.state, JettyState::RESERVED);
+    EXPECT_EQ(jettyInfo.state, JettyState::FREE);
 }
 
 TEST_F(JettyPoolTest, ReserveJetty_FromFreePool)
@@ -358,15 +343,6 @@ TEST_F(JettyPoolTest, Clear)
     EXPECT_EQ(found, false);
 }
 
-TEST_F(JettyPoolTest, GetJettyPool_Function)
-{
-    JettyPool* pool = nullptr;
-    rtError_t error = GetJettyPool(pool);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_NE(pool, nullptr);
-    EXPECT_EQ(pool, &JettyPool::Instance());
-}
-
 TEST_F(JettyPoolTest, JettyInfo_Reset)
 {
     JettyInfo info;
@@ -406,8 +382,7 @@ TEST_F(JettyPoolTest, JettyType_Enum)
 TEST_F(JettyPoolTest, JettyState_Enum)
 {
     EXPECT_EQ(static_cast<uint8_t>(JettyState::FREE), 0);
-    EXPECT_EQ(static_cast<uint8_t>(JettyState::RESERVED), 1);
-    EXPECT_EQ(static_cast<uint8_t>(JettyState::BOUND), 2);
+    EXPECT_EQ(static_cast<uint8_t>(JettyState::BOUND), 1);
 }
 
 class StreamCaptureJettyContextTest : public testing::Test {
@@ -416,66 +391,6 @@ protected:
     virtual void TearDown() { delete context_; }
     StreamCaptureJettyContext* context_ = nullptr;
 };
-
-TEST_F(StreamCaptureJettyContextTest, AppendWqe_Success)
-{
-    context_->capacity = 10;
-    context_->wqeBuffers.push_back(std::unique_ptr<uint8_t[]>(new uint8_t[10 * 64]));
-
-    uint8_t data[64] = {1, 2, 3};
-    uint32_t wqeIndex = 0;
-    rtError_t error = context_->AppendWqe(data, 64, wqeIndex);
-
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(wqeIndex, 0U);
-    EXPECT_EQ(context_->validWqeCount, 1U);
-}
-
-TEST_F(StreamCaptureJettyContextTest, AppendWqe_NullData)
-{
-    context_->capacity = 10;
-    uint32_t wqeIndex = 0;
-    rtError_t error = context_->AppendWqe(nullptr, 64, wqeIndex);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
-}
-
-TEST_F(StreamCaptureJettyContextTest, AppendWqe_InvalidLen)
-{
-    context_->capacity = 10;
-    uint8_t data[64] = {0};
-    uint32_t wqeIndex = 0;
-    rtError_t error = context_->AppendWqe(data, 0, wqeIndex);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
-}
-
-TEST_F(StreamCaptureJettyContextTest, AppendWqe_ExceedCapacity)
-{
-    context_->capacity = 1;
-    context_->validWqeCount = 1;
-    context_->wqeBuffers.push_back(std::unique_ptr<uint8_t[]>(new uint8_t[1 * 64]));
-
-    uint8_t data[64] = {0};
-    uint32_t wqeIndex = 0;
-    rtError_t error = context_->AppendWqe(data, 64, wqeIndex);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
-}
-
-TEST_F(StreamCaptureJettyContextTest, AppendNopWqe_Success)
-{
-    context_->capacity = 10;
-    context_->wqeBuffers.push_back(std::unique_ptr<uint8_t[]>(new uint8_t[10 * 64]));
-
-    uint8_t nopData[64] = {0xFF};
-    rtError_t error = context_->AppendNopWqe(nopData, 64, 3);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-    EXPECT_EQ(context_->validWqeCount, 3U);
-}
-
-TEST_F(StreamCaptureJettyContextTest, AppendNopWqe_NullData)
-{
-    rtError_t error = context_->AppendNopWqe(nullptr, 64, 1);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
-}
 
 TEST_F(StreamCaptureJettyContextTest, GetWqeBufferPtr_Success)
 {
@@ -569,22 +484,6 @@ TEST_F(StreamCaptureJettyHandlerTest, IsUbDmaTaskType_WithoutUbFlag)
     Runtime::Instance()->SetConnectUbFlag(false);
 }
 
-TEST_F(StreamCaptureJettyHandlerTest, ConvertCopyTypeToJettyType_H2D)
-{
-    EXPECT_EQ(StreamCaptureJettyHandler::ConvertCopyTypeToJettyType(RT_MEMCPY_DIR_H2D), JettyType::JETTY_TYPE_H2D);
-    EXPECT_EQ(StreamCaptureJettyHandler::ConvertCopyTypeToJettyType(RT_MEMCPY_DIR_D2H), JettyType::JETTY_TYPE_H2D);
-}
-
-TEST_F(StreamCaptureJettyHandlerTest, ConvertCopyTypeToJettyType_D2D)
-{
-    EXPECT_EQ(StreamCaptureJettyHandler::ConvertCopyTypeToJettyType(RT_MEMCPY_DIR_D2D_UB), JettyType::JETTY_TYPE_D2D);
-}
-
-TEST_F(StreamCaptureJettyHandlerTest, GetJettyTypeFromTask_Null)
-{
-    EXPECT_EQ(StreamCaptureJettyHandler::GetJettyTypeFromTask(nullptr), JettyType::JETTY_TYPE_MAX);
-}
-
 class JettyManagerTest : public testing::Test {
 protected:
     virtual void SetUp()
@@ -593,30 +492,16 @@ protected:
         MOCKER_CPP_VIRTUAL(driver, &Driver::HostMemAlloc).stubs().will(invoke(StubHostMemAlloc));
         MOCKER_CPP_VIRTUAL(driver, &Driver::HostMemFree).stubs().will(invoke(StubHostMemFree));
 
-        manager_ = &JettyManager::Instance();
-        manager_->Init(0);
+        manager_ = new JettyManager(0);
     }
     virtual void TearDown()
     {
-        manager_->Clear();
+        delete manager_;
+        manager_ = nullptr;
         GlobalMockObject::reset();
     }
     JettyManager* manager_ = nullptr;
 };
-
-TEST_F(JettyManagerTest, Instance)
-{
-    JettyManager& inst1 = JettyManager::Instance();
-    JettyManager& inst2 = JettyManager::Instance();
-    EXPECT_EQ(&inst1, &inst2);
-}
-
-TEST_F(JettyManagerTest, Init)
-{
-    JettyManager& mgr = JettyManager::Instance();
-    rtError_t error = mgr.Init(0);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-}
 
 TEST_F(JettyManagerTest, GetCaptureJettyContext_NotFound)
 {
@@ -649,5 +534,3 @@ TEST_F(JettyManagerTest, GetJettyInfoForStream_NoContext)
     rtError_t error = manager_->GetJettyInfoForStream(999, JettyType::JETTY_TYPE_H2D, info);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }
-
-TEST_F(JettyManagerTest, ReleaseAllJettysForStream) { manager_->ReleaseAllJettysForStream(999); }
