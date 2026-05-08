@@ -15,7 +15,7 @@
 #include "stream_c.hpp"
 #include "aix_c.hpp"
 #include "aicpu_c.hpp"
-#include "fusion_kernel_task.h"
+#include "fusion_c.hpp"
 #include "dvpp_c.hpp"
 #include "event_c.hpp"
 #include "ipc_event.hpp"

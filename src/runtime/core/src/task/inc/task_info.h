@@ -15,16 +15,7 @@
 
 namespace cce {
 namespace runtime {
-void ToCmdBodyForAddModelExitTask(TaskInfo* taskInfo, rtCommand_t *const command);
 
-void ToCommandBodyForModelUpdateTask(TaskInfo * const taskInfo, rtCommand_t *const command);
-void ToCommandBodyForAicpuInfoLoadTask(TaskInfo* taskInfo, rtCommand_t *const command);
-void ToCommandForNopTask(TaskInfo *const taskInfo, rtCommand_t *const command);
-
-void DoCompleteSuccessForIpcRecordTask(TaskInfo* taskInfo, const uint32_t devId);
-void DoCompleteSuccessForIpcWaitTask(TaskInfo* taskInfo, const uint32_t devId);
-
-void PrintErrorInfoCommon(TaskInfo *taskInfo, const uint32_t devId);
 }
 }
 #endif
