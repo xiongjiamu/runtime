@@ -14,51 +14,6 @@
 
 namespace cce {
 namespace runtime {
-
-rtError_t StreamCaptureJettyContext::AppendWqe(const uint8_t *wqeData, int32_t wqeLen, uint32_t &wqeIndex)
-{
-    if (wqeData == nullptr || wqeLen <= 0 || wqeLen > static_cast<int32_t>(WQE_SIZE)) {
-        return RT_ERROR_INVALID_VALUE;
-    }
-
-    if (validWqeCount >= capacity) {
-        return RT_ERROR_INVALID_VALUE;  // caller should GrowBuffer first
-    }
-
-    wqeIndex = validWqeCount;
-    uint8_t *dest = GetWqeBufferPtr(wqeIndex);
-    if (dest == nullptr) {
-        return RT_ERROR_INVALID_VALUE;
-    }
-
-    errno_t rc = memset_s(dest, WQE_SIZE, 0, WQE_SIZE);
-    if (rc != EOK) {
-        return RT_ERROR_SEC_HANDLE;
-    }
-
-    rc = memcpy_s(dest, WQE_SIZE, wqeData, static_cast<size_t>(wqeLen));
-    if (rc != EOK) {
-        return RT_ERROR_SEC_HANDLE;
-    }
-
-    validWqeCount++;
-    return RT_ERROR_NONE;
-}
-
-rtError_t StreamCaptureJettyContext::AppendNopWqe(const uint8_t *nopWqeData, int32_t wqeLen, uint32_t count)
-{
-    if (nopWqeData == nullptr || wqeLen <= 0 || count == 0) {
-        return RT_ERROR_INVALID_VALUE;
-    }
-
-    for (uint32_t i = 0; i < count; ++i) {
-        uint32_t wqeIndex = 0;
-        rtError_t error = AppendWqe(nopWqeData, wqeLen, wqeIndex);
-        COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
-    }
-    return RT_ERROR_NONE;
-}
-
 uint8_t *StreamCaptureJettyContext::GetWqeBufferPtr(uint32_t wqeIndex)
 {
     if (wqeIndex >= capacity) {
