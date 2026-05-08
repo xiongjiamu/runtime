@@ -15,7 +15,7 @@
 namespace cce {
 namespace runtime {
 
-void ConstructDavidSqeForFusionKernelTask(TaskInfo* const taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr);
+
 
 } // namespace runtime
 } // namespace cce
