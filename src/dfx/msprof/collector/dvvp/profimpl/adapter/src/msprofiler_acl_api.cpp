@@ -436,9 +436,8 @@ aclError ProfSubscribe(ProfType type, const uint32_t modelId, const uint32_t dev
 {
     if (profSubscribeConfig == nullptr) {
         MSPROF_LOGE("Param profSubscribeConfig is nullptr");
-        std::string errorReason = "Param profSubscribeConfig can not be nullptr";
-        MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
-            std::vector<std::string>({"nullptr", "profSubscribeConfig", errorReason}));
+        MSPROF_INPUT_ERROR("EK0006", std::vector<std::string>({"api", "param"}),
+            std::vector<std::string>({"aclprofModelSubscribe", "profSubscribeConfig"}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
