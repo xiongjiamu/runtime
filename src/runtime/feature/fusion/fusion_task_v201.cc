@@ -12,7 +12,7 @@
 #include "stars_david.hpp"
 #include "task_info.h"
 #include "error_code.h"
-#include "fusion_kernel_task.h"
+#include "fusion_task.h"
 
 namespace cce {
 namespace runtime {
@@ -21,16 +21,20 @@ void ConstructAicpuSubSqe(TaskInfo * const taskInfo, rtDavidSqe_t * const davidS
                           uint32_t aicpuIndex, uint32_t taskIdx, uint64_t sqBaseAddr)
 {
     ConstructAicpuSubSqeBase(taskInfo, davidSqe, sqeIndex, aicpuIndex, taskIdx, sqBaseAddr);
+
     rtDavidSqe_t *sqeAddr = &davidSqe[sqeIndex];
-    FusionTaskInfo * const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
-    rtFunsionTaskInfo_t * const fusionKernelInfo =
-        RtPtrToPtr<rtFunsionTaskInfo_t *>(RtPtrToUnConstPtr<void *>(fusionKernelTask->fusionKernelInfo));
+    RtDavidStarsAicpuKernelSqe *const sqe = &(sqeAddr->aicpuSqe);
+    // swap buffer use host pid
+    sqe->header.type = RT_DAVID_SQE_TYPE_AICPU_D;
+    sqe->topicType = TOPIC_TYPE_DEVICE_AICPU_SRC_PID;
 
-    const char *desc = (fusionKernelInfo->subTask[taskIdx].type == RT_FUSION_AICPU) ?
-        "FusionKernelTask-Aicpu" : "FusionKernelTask-Hcom_cpu";
-    PrintDavidSqe(sqeAddr, desc);
+    if (taskIdx == 0U) {
+        sqe->header.type = RT_DAVID_SQE_TYPE_FUSION;
+    }
 
+    PrintDavidSqe(sqeAddr, "FusionKernelTask-Aicpu");
     sqeIndex++;
+
     return;
 }
 

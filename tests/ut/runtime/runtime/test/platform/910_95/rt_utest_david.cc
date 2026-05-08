@@ -60,7 +60,7 @@
 #include "arg_manage_david.hpp"
 #include "task_execute_time.h"
 #include "stream_c.hpp"
-#include "fusion_kernel_task.h"
+#include "fusion_c.hpp"
 #include "driver.hpp"
 #include "kernel.hpp"
 #include "cmo_task.h"

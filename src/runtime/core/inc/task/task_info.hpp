@@ -254,14 +254,6 @@ rtError_t MemcpyAsyncD2HTaskInit(TaskInfo * const taskInfo, const void *srcAddr,
                                  uint32_t sqId, uint32_t pos);
 
 rtError_t UpdateEventTimeLine(TaskInfo * const taskInfo, const Event *const eventPtr);
-rtError_t EventRecordTaskInit(TaskInfo * const taskInfo, Event *const eventPtr, const bool isNotifyRecordFlag,
-                              const int32_t newEventId);
-rtError_t EventResetTaskInit(TaskInfo * const taskInfo, Event *const eventPtr,
-                             const bool isNotifyFlag, const int32_t eventIndex);
-rtError_t RemoteEventWaitTaskInit(TaskInfo * const taskInfo, Event *const eventRec,
-                                  const int32_t srcDeviceId, const int32_t eventIndex);
-rtError_t EventWaitTaskInit(TaskInfo * const taskInfo, Event *const eventRec, const int32_t eventIndex,
-                            const uint32_t timeout, const uint8_t waitFlag = 0U);
 
 // task init func
 void CcuLaunchTaskInit(TaskInfo *taskInfo, rtCcuTaskInfo_t *const ccuInfo);

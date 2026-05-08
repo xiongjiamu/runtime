@@ -7,7 +7,6 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#include "fusion_kernel_task.h"
 #include "fusion_c.hpp"
 #include "stream_c.hpp"
 #include "context.hpp"
@@ -20,6 +19,8 @@
 #include "profiler_c.hpp"
 #include "aix_c.hpp"
 #include "task_execute_time.h"
+#include "fusion_task.h"
+
 namespace cce {
 namespace runtime {
 TIMESTAMP_EXTERN(rtFusionLaunch_ArgLoadAll);
