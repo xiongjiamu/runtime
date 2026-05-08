@@ -1812,3 +1812,34 @@ DLLEXPORT drvError_t halPutTsegInfo(uint32_t devid, struct halTsegInfo *tsegInfo
 {
     return DRV_ERROR_NONE;
 }
+
+drvError_t halAsyncDmaJettyCreate(uint32_t devId, struct halAsyncDmaJettyCreateIn *in,
+    struct halAsyncDmaJettyCreateOut *out)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halAsyncDmaJettyDestroy(uint32_t devId, struct halAsyncJettyDestroyPara *para)
+{
+    return DRV_ERROR_NONE;
+}
+
+
+drvError_t halAsyncDmaJettyQuery(uint32_t devId, struct halAsyncDmaJettyQueryIn *in,
+    struct halAsyncDmaJettyQueryOut *out)
+{
+    return DRV_ERROR_NONE;
+}
+
+
+drvError_t halAsyncDmaWqeConvert(uint32_t devId, struct halAsyncDmaWqeInputPara *in,
+    struct halAsyncDmaWqeOutputPara *out)
+{
+    return DRV_ERROR_NONE;
+}
+
+
+drvError_t halAsyncDmaJettyWqeFill(uint32_t devId, struct halAsyncDmaJettyFillInfo *para)
+{
+    return DRV_ERROR_NONE;
+}
