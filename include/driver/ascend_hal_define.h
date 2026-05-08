@@ -1057,6 +1057,7 @@ struct drvMemSharingPara {
 #define TSDRV_FLAG_TASK_SINK_SQ (0x1U << 14) /* only support async cpy task sink */
 #define TSDRV_FLAG_RTS_RSV_SQCQ_ID (0x1 << 15)
 #define TSDRV_FLAG_NO_SQ_MEM (0x1 << 16)
+#define TSDRV_FLAG_PRE_ASYNC_SQ (0x1 << 17)
 
 #define TSDRV_FLAG_SPECIFIED_SQ_MEM (0x1U << 31) /* used for internal */
 

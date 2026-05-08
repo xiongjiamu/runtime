@@ -746,7 +746,7 @@ rtError_t NpuDriver::AsyncDmaJettyCreate(
             drvRet, "[drv api] halAsyncDmaJettyCreate failed: ptr=%p, drvRetCode=%d", ptr,
             static_cast<int32_t>(drvRet));
     }
-    *handle = output.jetty_handle.handle;
+    *handle = output.jettyHandle.handle;
     return RT_GET_DRV_ERRCODE(drvRet);
 }
 

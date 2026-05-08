@@ -27,7 +27,7 @@ constexpr uint32_t JETTY_DEPTH_STANDARD = 2048U;
 
 enum class JettyType : uint8_t { JETTY_TYPE_H2D = 0, JETTY_TYPE_D2D = 1, JETTY_TYPE_MAX };
 
-enum class JettyState : uint8_t { FREE = 0, RESERVED, BOUND };
+enum class JettyState : uint8_t { FREE = 0, BOUND };
 
 struct JettyInfo {
     uint64_t handle;
@@ -52,23 +52,13 @@ struct JettyInfo {
 
 class JettyPool {
 public:
-    /**
-     * @brief 获取 JettyPool 单例实例
-     * @return JettyPool& 单例实例引用
-     */
-    static JettyPool& Instance();
+    explicit JettyPool(uint32_t deviceId);
+    ~JettyPool();
 
     /**
-     * @brief 初始化 JettyPool
-     * @param deviceId 设备 ID
-     * @return rtError_t 错误码
-     */
-    rtError_t Init(uint32_t deviceId);
-
-    /**
-     * @brief 预留 Jetty(用于 Capture 阶段预留，状态变为 RESERVED. 优先从空闲池获取，否则创建新 Jetty，若达上限则返回错误)
+     * @brief 创建 jetty 并放入 pool（状态为 FREE）
      * @param type Jetty 类型
-     * @param jettyInfo 输出参数，返回预留的 Jetty 信息
+     * @param jettyInfo 输出参数，返回创建的 Jetty 信息
      * @return rtError_t 错误码
      */
     rtError_t ReserveJetty(JettyType type, JettyInfo& jettyInfo);
@@ -82,7 +72,7 @@ public:
     rtError_t ReleaseJetty(uint64_t handle, JettyType type);
 
     /**
-     * @brief 获取 Jetty 并标记为使用中, 状态变为 RESERVED
+     * @brief 获取 FREE jetty 并标记为 BOUND（用于 Graph Reply 阶段绑定）
      * @param type Jetty 类型
      * @param jettyInfo 输出参数，返回 Jetty 信息
      * @return rtError_t 错误码
@@ -136,15 +126,8 @@ public:
     void Clear();
 
 private:
-    JettyPool();
-    ~JettyPool();
-
-    JettyPool(const JettyPool&) = delete;
-    JettyPool& operator=(const JettyPool&) = delete;
-
     rtError_t CreateJetty(JettyType type, uint32_t depth, JettyInfo& jettyInfo);
     bool FindJettyByState(JettyType type, JettyState state, JettyInfo *&jettyInfo);
-    bool FindJettyNotBound(JettyType type, JettyInfo *&jettyInfo);
 
     uint32_t deviceId_;
     std::vector<JettyInfo> h2dJettyPool_;
