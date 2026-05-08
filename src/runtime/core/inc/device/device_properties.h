@@ -354,7 +354,8 @@ struct DevProperties final {
     uint32_t simtMaxBlockDimY;
     uint32_t simtMaxBlockDimZ;
     DeviceCvArchType cvArchType;
-    int64_t npuArch{0};
+    int64_t npuArch;
+    uint32_t sqDisableStatPollingCycleNum;
 };
 }
 }

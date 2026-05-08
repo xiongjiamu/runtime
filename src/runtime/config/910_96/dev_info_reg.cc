@@ -233,6 +233,8 @@ static const DevProperties CHIP_CLOUD_V5_PROPERTIES = {
     .simtMaxBlockDimY = RT_SIMT_MAX_BLOCK_DIM_DEFAULT,
     .simtMaxBlockDimZ = RT_SIMT_MAX_BLOCK_DIM_DEFAULT,
     .cvArchType = DeviceCvArchType::CV_ARCH_SEPARATION,
+    .npuArch = 0,
+    .sqDisableStatPollingCycleNum = SQ_DISABLE_POLLING_CYCLE_COMMON_CNT,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_CLOUD_V5, CHIP_CLOUD_V5_PROPERTIES);

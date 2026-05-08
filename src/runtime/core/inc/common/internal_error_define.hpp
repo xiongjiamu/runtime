@@ -98,6 +98,8 @@ constexpr int32_t RT_ERROR_DRV_NO_RESOURCES         = 0x07020023;
 constexpr int32_t RT_ERROR_DRV_COPY_USER_FAIL       = 0x07020024;
 constexpr int32_t RT_ERROR_DRV_MEMORY_OPT_FAIL      = 0x07020025;
 constexpr int32_t RT_ERROR_DRV_NOT_SUPPORT_UPDATE_OP = 0x07020026;
+constexpr int32_t RT_ERROR_DRV_TIMEOUT              = 0x07020027;
+
 constexpr int32_t RT_ERROR_DEVICE_MEM_ERROR         = 0x07010026;
 constexpr int32_t RT_ERROR_SDMA_POISON_ERROR        = 0x07010027;
 constexpr int32_t RT_ERROR_MEM_RAS_ERROR            = 0x07010028;
@@ -153,6 +155,7 @@ constexpr int32_t RT_ERROR_STREAM_TASKGRP_INTR      = 0x07030023;
 constexpr int32_t RT_ERROR_STREAM_TASKGRP_UPDATE    = 0x07030024;
 constexpr int32_t RT_ERROR_STREAM_CAPTURE_UNMATCHED = 0x07030025;
 constexpr int32_t RT_ERROR_STREAM_CAPTURE_WRONG_THREAD = 0x07030026;
+constexpr int32_t RT_ERROR_STREAM_CAPTURE_MODE_BLOCK_ASYNC = 0x07030027;
 
 constexpr int32_t RT_ERROR_MODEL_BASE               = 0x07040000;
 constexpr int32_t RT_ERROR_MODEL_NULL               = 0x07040001;
@@ -296,6 +299,7 @@ constexpr int32_t RT_ERROR_DEVICE_OOM               = 0x07110012;
 constexpr int32_t RT_ERROR_SEND_MSG                 = 0x07110013;
 constexpr int32_t RT_ERROR_NOT_SET_SYSPARAMOPT      = 0x07110014;
 constexpr int32_t RT_ERROR_INSUFFICIENT_INPUT_ARRAY = 0x07110015;
+constexpr int32_t RT_ERROR_INVALID_HANDLE           = 0x07110016;
 
 constexpr int32_t RT_ERROR_DEBUG_BASE               = 0x07120000;
 constexpr int32_t RT_ERROR_DEBUG_NULL               = 0x07120001;

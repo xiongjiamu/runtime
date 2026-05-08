@@ -196,6 +196,8 @@ static const DevProperties CHIP_610LITE_PROPERTIES = {
     .simtMaxBlockDimY = 0U,
     .simtMaxBlockDimZ = 0U,
     .cvArchType = DeviceCvArchType::CV_ARCH_INTERGRATION,
+    .npuArch = 0,
+    .sqDisableStatPollingCycleNum = SQ_DISABLE_POLLING_CYCLE_ADC_CNT,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_610LITE, CHIP_610LITE_PROPERTIES);

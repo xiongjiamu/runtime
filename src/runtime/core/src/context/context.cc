@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "context.hpp"
+#include "davinci_kernel_task.h"
 #include "model_graph_task.h"
 #include "dump_task.h"
 #include <cinttypes>
@@ -50,6 +51,7 @@
 #include "stars_common_task.h"
 #include "random_num_task.h"
 #include "memory_task.h"
+#include "reduce_task.h"
 #include "stream_factory.hpp"
 #include "stub_task.hpp"
 #include "capture_adapt.hpp"

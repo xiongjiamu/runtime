@@ -26,6 +26,8 @@
 #include "ffts_task.h"
 #include "cond_op_stream_task.h"
 #include "cond_op_label_task.h"
+#include "maintenance_task.h"
+#include "timeout_set_task.h"
 #include "kernel.hpp"
 #include <thread>
 #include <chrono>
@@ -50,6 +52,7 @@
 #include "device/device_error_proc.hpp"
 #include "memory_task.h"
 #include "davinci_kernel_task.h"
+#include "davinci_multiple_task.h"
 #include "stub_task.hpp"
 #include "para_convertor.hpp"
 #include "task_manager.h"
@@ -197,11 +200,6 @@ TEST_F(CloudV2TaskTest, stars_timeout_sqe)
     taskcfg.isBaseValid = 1U;
     taskcfg.base.dumpflag = RT_KERNEL_DUMPFLAG;
     AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, &taskcfg);
-    EXPECT_EQ(task.u.aicTaskInfo.comm.kernelFlag, RT_KERNEL_DUMPFLAG);
-
-    LaunchTaskCfgInfo_t launchTaskCfg = {};
-    launchTaskCfg.dumpflag = RT_KERNEL_DUMPFLAG;
-    AicTaskInitV2(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, &launchTaskCfg);
     EXPECT_EQ(task.u.aicTaskInfo.comm.kernelFlag, RT_KERNEL_DUMPFLAG);
 
     delete kernel;

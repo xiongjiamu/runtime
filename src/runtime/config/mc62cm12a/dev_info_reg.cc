@@ -246,6 +246,8 @@ static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .simtMaxBlockDimY = RT_SIMT_MAX_BLOCK_DIM_DEFAULT,
     .simtMaxBlockDimZ = RT_SIMT_MAX_BLOCK_DIM_DEFAULT,
     .cvArchType = DeviceCvArchType::CV_ARCH_INTERGRATION,
+    .npuArch = 0,
+    .sqDisableStatPollingCycleNum = SQ_DISABLE_POLLING_CYCLE_ADC_CNT,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_MC62CM12A, CHIP_MC62CM12A_PROPERTIES);
