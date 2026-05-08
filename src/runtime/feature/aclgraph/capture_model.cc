@@ -970,7 +970,7 @@ rtError_t CaptureModel::RestoreForSoftwareSq(Device * const dev)
 rtError_t CaptureModel::BindJetty(Stream * const stm, JettyType type)
 {
     int32_t streamId = static_cast<int32_t>(stm->Id_());
-    StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureJettyContext(streamId, type);
+    StreamCaptureJettyContext *context = Context_()->Device_()->GetJettyManager()->GetCaptureJettyContext(streamId, type);
     if (context == nullptr || context->validWqeCount == 0) {
         RT_LOG(RT_LOG_INFO, "no ub dma task, stream_id=%u, jetty_type=%d",
             streamId, static_cast<int32_t>(type));
@@ -978,7 +978,7 @@ rtError_t CaptureModel::BindJetty(Stream * const stm, JettyType type)
     }
 
     JettyInfo jettyInfo = {};
-    rtError_t error = JettyManager::Instance().GetJettyInfoForStream(streamId, type, jettyInfo);
+    rtError_t error = Context_()->Device_()->GetJettyManager()->GetJettyInfoForStream(streamId, type, jettyInfo);
     ERROR_RETURN_MSG_INNER(error, "GetJettyInfoForStream failed, stream_id=%u, ret=%d", streamId, error);
     if (jettyInfo.state == JettyState::BOUND || context->jettyHandle == 0) {
         RT_LOG(RT_LOG_INFO, "stream and jetty is bound, stream_id=%u, model_id=%u, jetty_type=%d, jetty_id=%u",
@@ -986,12 +986,12 @@ rtError_t CaptureModel::BindJetty(Stream * const stm, JettyType type)
         return RT_ERROR_NONE;
     }
 
-    error = JettyManager::Instance().BindJettyForStream(streamId, this, type);
+    error = Context_()->Device_()->GetJettyManager()->BindJettyForStream(streamId, this, type);
     ERROR_RETURN_MSG_INNER(error, "BindJettyForStream failed, stream_id=%u, ret=%d", streamId, error);
     RT_LOG(RT_LOG_INFO, "BindJettyForStream success, stream_id=%u, model_id=%u, jetty_type=%d, jetty_id=%u",
         streamId, Id_(), static_cast<int32_t>(type), jettyInfo.jettyId);
 
-    error = JettyManager::Instance().GetJettyInfoForStream(streamId, type, jettyInfo);
+    error = Context_()->Device_()->GetJettyManager()->GetJettyInfoForStream(streamId, type, jettyInfo);
     ERROR_RETURN_MSG_INNER(error, "GetJettyInfoForStream failed, stream_id=%u, ret=%d", streamId, error);
 
     error = StreamCaptureJettyHandler::SyncWqeBufferToDevice(stm, context, jettyInfo);
@@ -1017,17 +1017,13 @@ rtError_t CaptureModel::BindJettyForUbdma()
 
 rtError_t CaptureModel::RecycleJetty(int32_t streamId, JettyType type, uint32_t &count)
 {
-    StreamCaptureJettyContext *context = JettyManager::Instance().GetCaptureJettyContext(streamId, type);
+    StreamCaptureJettyContext *context = Context_()->Device_()->GetJettyManager()->GetCaptureJettyContext(streamId, type);
     if (context == nullptr) {
         return RT_ERROR_NONE;
     }
 
-    if (context->jettyHandle != 0) {
-        context->isRecycled = true;
-    }
-
     bool isReleased = false;
-    (void)JettyManager::Instance().UnbindJettyForStream(streamId, type, isReleased);
+    (void)Context_()->Device_()->GetJettyManager()->UnbindJettyForStream(streamId, type, isReleased);
     if (isReleased) {
         count++;
     }
@@ -1050,20 +1046,20 @@ rtError_t CaptureModel::RecycleAllJetty(uint32_t &h2dCount, uint32_t &d2dCount)
 
 rtError_t CaptureModel::ReleaseJetty(int32_t streamId, JettyType type)
 {
-    StreamCaptureJettyContext* context = JettyManager::Instance().GetCaptureJettyContext(streamId, type);
+    StreamCaptureJettyContext* context = Context_()->Device_()->GetJettyManager()->GetCaptureJettyContext(streamId, type);
     if (context == nullptr) {
         return RT_ERROR_NONE;
     }
 
     bool isReleased = false;
-    (void)JettyManager::Instance().UnbindJettyForStream(streamId, type, isReleased);
+    (void)Context_()->Device_()->GetJettyManager()->UnbindJettyForStream(streamId, type, isReleased);
 
     Driver* driver = context->validWqeCount > 0 ? Context_()->Device_()->Driver_() : nullptr;
     if (driver != nullptr) {
         context->ReleaseBuffers(driver);
     }
 
-    JettyManager::Instance().DestroyCaptureJettyContext(streamId, type);
+    Context_()->Device_()->GetJettyManager()->DestroyCaptureJettyContext(streamId, type);
     return RT_ERROR_NONE;
 }
 
@@ -1085,14 +1081,14 @@ rtError_t CaptureModel::ReleaseAllJetty()
 
 rtError_t CaptureModel::ReleaseLargeJetty(int32_t streamId, JettyType type)
 {
-    StreamCaptureJettyContext* context = JettyManager::Instance().GetCaptureJettyContext(streamId, type);
+    StreamCaptureJettyContext* context = Context_()->Device_()->GetJettyManager()->GetCaptureJettyContext(streamId, type);
     if (context == nullptr) {
         return RT_ERROR_NONE;
     }
     bool isReleased = false;
     if (context->isLargeDepth && context->jettyHandle != 0) {
         // 对于large jetty, unbind时会释放jetty handle
-        (void)JettyManager::Instance().UnbindJettyForStream(streamId, type, isReleased);
+        (void)Context_()->Device_()->GetJettyManager()->UnbindJettyForStream(streamId, type, isReleased);
     }
     return RT_ERROR_NONE;
 }

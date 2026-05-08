@@ -90,7 +90,7 @@ rtError_t StreamCaptureJettyHandler::GetOrCreateCaptureJettyContext(
         return RT_ERROR_INVALID_VALUE;
     }
 
-    context = JettyManager::Instance().GetOrCreateCaptureJettyContext(stream, jettyType);
+    context = stream->Device_()->GetJettyManager()->GetOrCreateCaptureJettyContext(stream, jettyType);
     if (context == nullptr) {
         RT_LOG(RT_LOG_ERROR, "GetOrCreateCaptureJettyContext failed, stream_id=%u", stream->Id_());
         return RT_ERROR_MEMORY_ALLOCATION;
@@ -252,7 +252,7 @@ rtError_t StreamCaptureJettyHandler::HandleCaptureEnd(Stream* stream, JettyType 
     }
 
     int32_t streamId = static_cast<int32_t>(stream->Id_());
-    StreamCaptureJettyContext* context = JettyManager::Instance().GetCaptureJettyContext(streamId, jettyType);
+    StreamCaptureJettyContext* context = stream->Device_()->GetJettyManager()->GetCaptureJettyContext(streamId, jettyType);
     if (context == nullptr) {
         RT_LOG(
             RT_LOG_INFO, "No capture context for stream_id=%u, jettyType=%d", streamId,
