@@ -1257,7 +1257,6 @@ rtError_t ApiImpl::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, cons
             nonCpuArgsInfo.args = argsBuffer;
             nonCpuArgsInfo.argsSize = static_cast<uint32_t>(paramTotalSize);
             nonCpuArgsInfo.isNoNeedH2DCopy = (paramTotalSize == 0ULL) ? 1U : 0U;
-
             const bool isVecLaunch = (taskCfg.isExtendValid == 1U) && (taskCfg.extend.engineType == RT_ENGINE_TYPE_AIV);
             error = curCtx->LaunchKernel(kernel, blockDim, &nonCpuArgsInfo, curStm, &taskCfg, isVecLaunch);
             break;

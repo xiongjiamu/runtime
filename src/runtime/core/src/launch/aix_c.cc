@@ -303,6 +303,7 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     error = static_cast<DavidStream *>(dstStm)->LoadArgsInfo(argsInfo, useArgPool, &result);
     ERROR_RETURN_MSG_INNER(error, "Failed to load args, stream_id=%d, useArgPool=%u, retCode=%#x.",
         stm->Id_(), useArgPool, static_cast<uint32_t>(error));
+    SetArgsAix(argsInfo, kernelTask, &result);
     AicTaskInfo *aicTask = &(kernelTask->u.aicTaskInfo);
     aicTask->kernel = const_cast<Kernel *>(registeredKernel);
     aicTask->funcAddr = addr1;
@@ -541,7 +542,8 @@ rtError_t StreamLaunchKernelV2(Kernel * const kernel, const uint32_t coreDim, St
         "coreDim=%u, taskRation=%u, kernelVfType=%u, dynamicSmSize=%u, addr1=0x%llx, addr2=0x%llx, "
         "kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%u, "
         "groupDim=%u, groupBlockDim=%u.",
-stm->Id_(), kernel->Name_().c_str(), kernelAttrType, kernel->GetFuncType(), kernel->GetParamTotalSize(), mixType,
+        stm->Id_(), kernel->Name_().c_str(), kernelAttrType, kernel->GetFuncType(),
+        (extendAgrs->argsArray != nullptr) ? kernel->GetParamTotalSize() : argsInfo->argsSize, mixType,
         coreDim, kernel->GetTaskRation(), kernel->KernelVfType_(),
         aicTask->dynamicShareMemSize, kernelPc1, kernelPc2, aicTask->comm.kernelFlag, aicTask->qos,
         aicTask->partId, aicTask->schemMode, aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex,

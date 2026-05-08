@@ -609,10 +609,13 @@ aclError aclrtLaunchKernelWithArgsArrayImpl(void *func, uint32_t numBlocks,
     }
 
     const rtError_t rtErr = rtLaunchKernelWithArgsArray(func, numBlocks, stream, rt_cfg, args);
-    if (rtErr != RT_ERROR_NONE) {
+    if (rtErr != ACL_RT_SUCCESS) {
         if (rtErr == ACL_ERROR_RT_INVALID_HANDLE) {
             ACL_LOG_WARN("rtLaunchKernelWithArgsArray func is invalid, runtime result = %d.", rtErr);
             return ACL_ERROR_RT_INVALID_HANDLE;
+        } else if (rtErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
+            ACL_LOG_WARN("rtLaunchKernelWithArgsArray not support, runtime result = %d.", rtErr);
+            return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
         } else {
             ACL_LOG_CALL_ERROR("rtLaunchKernelWithArgsArray failed, runtime result = %d.", rtErr);
             return ACL_GET_ERRCODE_RTS(rtErr);
@@ -812,7 +815,7 @@ aclError aclrtFunctionGetParamCountImpl(const void * func, size_t *paramCount)
 {
     ACL_LOG_INFO("start to execute aclrtFunctionGetParamCount");
     const rtError_t rtErr = rtFunctionGetParamCount(func, paramCount);
-    if (rtErr != RT_ERROR_NONE) {
+    if (rtErr != ACL_RT_SUCCESS) {
         ACL_LOG_CALL_ERROR("rtFunctionGetParamCount failed, runtime result = %d.", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -825,12 +828,11 @@ aclError aclrtFunctionGetParamInfoImpl(const void * func, size_t paramIndex,
 {
     ACL_LOG_INFO("start to execute aclrtFunctionGetParamInfo, paramIndex=%zu.", paramIndex);
     const rtError_t rtErr = rtFunctionGetParamInfo(func, paramIndex, paramOffset, paramSize);
-    if (rtErr != RT_ERROR_NONE) {
+    if (rtErr != ACL_RT_SUCCESS) {
         ACL_LOG_CALL_ERROR("rtFunctionGetParamInfo failed, runtime result = %d.", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
-    ACL_LOG_INFO("successfully execute aclrtFunctionGetParamInfo, paramOffset=%zu, paramSize=%zu.",
-        *paramOffset, *paramSize);
+    ACL_LOG_INFO("successfully execute aclrtFunctionGetParamInfo.");
     return ACL_SUCCESS;
 }
 
