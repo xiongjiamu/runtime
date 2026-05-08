@@ -35,6 +35,7 @@ public:
   MOCK_METHOD1(rtCtxGetCurrent, rtError_t(rtContext_t *ctx));
   MOCK_METHOD1(rtGetRunMode, rtError_t(rtRunMode *mode));
   MOCK_METHOD2(rtStreamCreateWithConfig, rtError_t(rtStream_t *stream, rtStreamConfigHandle *handle));
+  MOCK_METHOD2(rtsStreamCreate, rtError_t(rtStream_t *stream, rtStreamCreateConfig_t *config));
 };
 
 rtError_t rtGetRunMode_Device_Normal_Invoke(rtRunMode *mode);
