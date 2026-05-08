@@ -734,6 +734,12 @@ rtError_t RawDevice::Init()
     CreateMessageQueue();
     CreateFreeEventQueue();
     isSupportStopOnStreamError_ = IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DFX_STOP_ON_STREAM_ERROR);
+    
+    if (Runtime::Instance()->GetConnectUbFlag()) {
+        jettyManager_ = std::make_unique<JettyManager>(deviceId_);
+        RT_LOG(RT_LOG_INFO, "Jetty resources initialized for device_id=%u", deviceId_);
+    }
+    
     return RT_ERROR_NONE;
 
 SQ_ADDR_MEMORY_FREE:
