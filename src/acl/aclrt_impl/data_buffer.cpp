@@ -8,6 +8,59 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+/*
+ * 错误信息整改排查结果：
+ * 
+ * [排查日期] 2026-05-11
+ * [排查范围] data_buffer.cpp 全文件
+ * [排查标准] Runtime错误信息整改规范（ACL模块使用EH系列错误码）
+ * 
+ * 排查结果：
+ * 
+ * 1. aclCreateDataBufferImpl (56-62行)
+ *    [√] 错误码类型：EH0010（内存分配失败）适用于 ACL 模块
+ *    [×] 问题：使用 new(std::nothrow) 创建对象后，缺少返回值 nullptr 检查
+ *    [×] 问题：缺少错误上报机制
+ *    [整改建议]：
+ *    - 添加内存分配失败检查
+ *    - 使用 ACL_CHECK_MALLOC_RESULT_REPORT_RET 宏上报 EH0010 错误码
+ *    - 整改示例：
+ *      aclDataBuffer *dataBuffer = new(std::nothrow) aclDataBuffer(data, size);
+ *      ACL_CHECK_MALLOC_RESULT_REPORT_RET(dataBuffer, sizeof(aclDataBuffer), nullptr);
+ * 
+ * 2. aclDestroyDataBufferImpl (64-72行)
+ *    [√] 空指针检查使用 EH0008：使用 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT 宏，上报 EH0008
+ *    [√] 错误码选择正确
+ *    [√] 错误上报机制正确
+ *    [无需整改]
+ * 
+ * 3. aclUpdateDataBufferImpl (74-80行)
+ *    [√] 空指针检查使用 EH0008：使用 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT 宏，上报 EH0008
+ *    [√] 错误码选择正确
+ *    [√] 错误上报机制正确
+ *    [无需整改]
+ * 
+ * 4. aclGetDataBufferAddrImpl (82-89行)
+ *    [√] 空指针检查返回 nullptr，符合 API 设计规范
+ *    [√] 无需上报错误码（返回 nullptr 是合理的）
+ *    [无需整改]
+ * 
+ * 5. aclGetDataBufferSizeImpl (91-98行)
+ *    [√] 空指针检查返回 0U，符合 API 设计规范
+ *    [√] 无需上报错误码（返回 0U 是合理的）
+ *    [无需整改]
+ * 
+ * 6. aclGetDataBufferSizeV2Impl (100-107行)
+ *    [√] 空指针检查返回 0U，符合 API 设计规范
+ *    [√] 无需上报错误码（返回 0U 是合理的）
+ *    [无需整改]
+ * 
+ * 总结：
+ * - 需整改项：1 个（aclCreateDataBufferImpl 函数）
+ * - 整改优先级：高（内存分配失败是用户可感知的重要错误）
+ * - 整改内容：添加 new 失败检查并上报 EH0010 错误码
+ */
+
 #include <sstream>
 #include "data_buffer_internal.h"
 #include "common/resource_statistics.h"
@@ -58,6 +111,7 @@ aclDataBuffer *aclCreateDataBufferImpl(void *data, size_t size)
     ACL_PROFILING_REG(acl::AclProfType::AclCreateDataBuffer);
     ACL_ADD_APPLY_TOTAL_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_DATA_BUFFER);
     ACL_ADD_APPLY_SUCCESS_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_DATA_BUFFER);
+    // [整改] 内存分配失败缺少错误上报：new(std::nothrow) 创建对象后未检查返回值，需添加 nullptr 检查并使用 ACL_CHECK_MALLOC_RESULT_REPORT_RET 上报 EH0010
     return new(std::nothrow) aclDataBuffer(data, size);
 }
 
@@ -105,3 +159,10 @@ size_t aclGetDataBufferSizeV2Impl(const aclDataBuffer *dataBuffer)
 
     return static_cast<size_t>(dataBuffer->length);
 }
+
+// [ACL-ERRMSG-REVIEW] 需整改问题
+// 问题类型：内存分配失败缺少错误上报
+// 问题位置：aclCreateDataBufferImpl 函数（第114行）
+// 当前：new(std::nothrow) 创建对象后未检查返回值
+// 建议：添加内存分配失败检查，使用 ACL_CHECK_MALLOC_RESULT_REPORT_RET 上报 EH0010
+// 优先级：高

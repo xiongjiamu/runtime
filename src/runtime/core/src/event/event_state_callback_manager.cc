@@ -7,6 +7,9 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+// [ENGINE_ERROR_RECTIFICATION] 整改总结：本文件无需整改
+// 检查结果: 无错误上报宏（REPORT_INPUT_ERROR、REPORT_INNER_ERROR等），无需整改
+// 原因: 文件中的错误处理使用 RT_LOG_ERROR，不涉及结构化错误上报
 
 #include "event_state_callback_manager.hpp"
 #include "error_message_manage.hpp"

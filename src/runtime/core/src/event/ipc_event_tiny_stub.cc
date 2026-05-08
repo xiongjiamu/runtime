@@ -7,6 +7,9 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+// [ENGINE_ERROR_RECTIFICATION] 整改总结：本文件无需整改
+// 检查结果: 无错误上报宏（REPORT_INPUT_ERROR、REPORT_INNER_ERROR等），无需整改
+// 原因: 文件为 stub 实现，无错误处理逻辑
 #include "ipc_event.hpp"
 
 namespace cce {

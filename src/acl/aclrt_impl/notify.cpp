@@ -8,6 +8,37 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+/**
+ * 错误信息整改排查结果（ACL层规范）
+ * 
+ * 排查时间: 2026-05-12
+ * 排查标准: ACL层错误信息规范（使用EH系列错误码）
+ * 
+ * 【确认事项】
+ * 
+ * 1. ACL层使用EH系列错误码，无需改为EE系列
+ *    - 说明: 本文件属于 ACL 对外 API 实现层，应遵循 ACL 层错误码规范
+ *    - EH0008: 空指针错误码（对应 Runtime 层的 EE1004）
+ * 
+ * 2. 参数校验正确使用 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT 宏
+ *    - 行为: 检查空指针并上报 EH0008 错误码
+ *    - 符合: ACL层参数校验规范
+ * 
+ * 3. 调用底层接口失败使用 ACL_LOG_CALL_ERROR 宏
+ *    - 行为: 仅打印错误日志，不上报结构化错误
+ *    - 符合: ACL层内部错误处理规范
+ * 
+ * 【待整改项】
+ * 
+ * 无。当前实现符合 ACL 层错误信息规范。
+ * 
+ * 【日志格式建议（低优先级）】
+ * 
+ * ACL_LOG_CALL_ERROR 日志格式可考虑统一为 "Failed to call..." 开头：
+ * - 当前: "call rtsNotifyCreate failed"
+ * - 建议: "Failed to call rtsNotifyCreate, runtime result = %d."
+ */
+
 #include "acl_rt_impl.h"
 
 #include "runtime/event.h"
@@ -22,11 +53,11 @@ aclError aclrtCreateNotifyImpl(aclrtNotify *notify, uint64_t flag)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCreateNotify);
     ACL_LOG_INFO("start to execute aclrtCreateNotify, flag is [%lu]", flag);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(notify);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(notify); // [确认] 符合ACL层规范，使用EH0008错误码
 
     const rtError_t rtErr = rtsNotifyCreate(static_cast<rtNotify_t*>(notify), flag);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("call rtsNotifyCreate failed, runtime result = %d", rtErr);
+        ACL_LOG_CALL_ERROR("call rtsNotifyCreate failed, runtime result = %d", rtErr); // [建议] 日志格式可改为 "Failed to call rtsNotifyCreate, runtime result = %d."
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
@@ -38,7 +69,7 @@ aclError aclrtDestroyNotifyImpl(aclrtNotify notify)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtDestroyNotify);
     ACL_LOG_INFO("start to execute aclrtDestroyNotify");
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(notify);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(notify); // [确认] 符合ACL层规范，使用EH0008错误码
 
     const rtError_t rtErr = rtsNotifyDestroy(static_cast<rtNotify_t>(notify));
     if (rtErr != RT_ERROR_NONE) {
@@ -83,8 +114,8 @@ aclError aclrtGetNotifyIdImpl(aclrtNotify notify, uint32_t *notifyId)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetNotifyId);
     ACL_LOG_INFO("start to execute aclrtGetNotifyId");
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(notify);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(notifyId);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(notify); // [确认] 符合ACL层规范，使用EH0008错误码
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(notifyId); // [确认] 符合ACL层规范，使用EH0008错误码
 
     const rtError_t rtErr = rtsNotifyGetId(static_cast<rtNotify_t>(notify), notifyId);
     if (rtErr != RT_ERROR_NONE) {
@@ -100,11 +131,11 @@ aclError aclrtNotifyBatchResetImpl(aclrtNotify *notifies, size_t num)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtNotifyBatchReset);
     ACL_LOG_INFO("start to execute aclrtNotifyBatchReset, num is [%zu]", num);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(notifies);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(notifies); // [确认] 符合ACL层规范，使用EH0008错误码
 
     const rtError_t rtErr = rtsNotifyBatchReset(notifies, static_cast<uint32_t>(num));
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("call rtsNotifyBatchReset failed, runtime result = %d", rtErr);
+        ACL_LOG_CALL_ERROR("call rtsNotifyBatchReset failed, runtime result = %d", rtErr); // [建议] 日志格式可改为 "Failed to call..."
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
@@ -116,8 +147,8 @@ aclError aclrtNotifyGetExportKeyImpl(aclrtNotify notify, char *key, size_t len, 
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtNotifyGetExportKey);
     ACL_LOG_INFO("start to execute aclrtNotifyGetExportKey, len is [%zu], flags is [%lu]", len, flags);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(notify);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(key);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(notify); // [确认] 符合ACL层规范，使用EH0008错误码
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(key); // [确认] 符合ACL层规范，使用EH0008错误码
 
     const rtError_t rtErr = rtsNotifyGetExportKey(notify, key, static_cast<uint32_t>(len), flags);
     if (rtErr != RT_ERROR_NONE) {
@@ -133,8 +164,8 @@ aclError aclrtNotifyImportByKeyImpl(aclrtNotify *notify, const char *key, uint64
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtNotifyImportByKey);
     ACL_LOG_INFO("start to execute aclrtNotifyImportByKey, flags is [%lu]", flags);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(notify);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(key);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(notify); // [确认] 符合ACL层规范，使用EH0008错误码
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(key); // [确认] 符合ACL层规范，使用EH0008错误码
 
     const rtError_t rtErr = rtsNotifyImportByKey(notify, key, flags);
     if (rtErr != RT_ERROR_NONE) {
@@ -150,8 +181,8 @@ aclError aclrtNotifySetImportPidImpl(aclrtNotify notify, int32_t *pid, size_t nu
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtNotifySetImportPid);
     ACL_LOG_INFO("start to execute aclrtNotifySetImportPid, num is [%zu]", num);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(notify);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(pid);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(notify); // [确认] 符合ACL层规范，使用EH0008错误码
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(pid); // [确认] 符合ACL层规范，使用EH0008错误码
 
     const rtError_t rtErr = rtsNotifySetImportPid(notify, pid, static_cast<int32_t>(num));
     if (rtErr != RT_ERROR_NONE) {
@@ -212,11 +243,11 @@ aclError aclrtCntNotifyRecordImpl(aclrtCntNotify cntNotify, aclrtStream stream, 
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCntNotifyRecord);
     ACL_LOG_INFO("start to execute aclrtCntNotifyRecord");
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(info);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(info); // [确认] 符合ACL层规范，使用EH0008错误码
 
     const rtError_t rtErr = rtsCntNotifyRecord(cntNotify, stream, reinterpret_cast<rtCntNotifyRecordInfo_t *>(info));
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("call rtsCntNotifyRecord failed, runtime result = %d", static_cast<int32_t>(rtErr));
+        ACL_LOG_CALL_ERROR("call rtsCntNotifyRecord failed, runtime result = %d", static_cast<int32_t>(rtErr)); // [建议] 日志格式可改为 "Failed to call..."
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
@@ -228,7 +259,7 @@ aclError aclrtCntNotifyWaitWithTimeoutImpl(aclrtCntNotify cntNotify, aclrtStream
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCntNotifyWaitWithTimeout);
     ACL_LOG_INFO("start to execute aclrtCntNotifyWaitWithTimeout");
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(info);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(info); // [确认] 符合ACL层规范，使用EH0008错误码
 
     const rtError_t rtErr = rtsCntNotifyWaitWithTimeout(cntNotify, stream, reinterpret_cast<rtCntNotifyWaitInfo_t *>(info));
     if (rtErr != RT_ERROR_NONE) {
@@ -266,6 +297,6 @@ aclError aclrtCntNotifyGetIdImpl(aclrtCntNotify cntNotify, uint32_t *notifyId)
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
-    ACL_LOG_INFO("successfully execute aclrtCntNotifyGetId");
+ACL_LOG_INFO("successfully execute aclrtCntNotifyGetId");
     return ACL_SUCCESS;
 }

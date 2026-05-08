@@ -591,8 +591,9 @@ rtError_t rtStreamCreateWithFlagsExternal(rtStream_t *stm, int32_t priority, uin
     const rtChipType_t chipType = rtInstance->GetChipType();
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((priority != RT_STREAM_GREATEST_PRIORITY) && 
         (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_STREAM_CREATE_PRIORITY_GREATEST)),
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "The priority can be set only when chipType is " + std::to_string(CHIP_DC) + 
-        ". The actual chipType is " + std::to_string(chipType) + " and priority is " + std::to_string(priority));
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1011, __func__, std::to_string(priority).c_str(), "priority",
+        "The priority can be set to RT_STREAM_GREATEST_PRIORITY only when chipType is " + std::to_string(CHIP_DC) +
+        ". The actual chipType is " + std::to_string(chipType));
 
     return rtStreamCreateWithFlags(stm, priority, flags);
 }
