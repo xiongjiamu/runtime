@@ -14,10 +14,16 @@ See LICENSE in the root of the software repository for the full text of the Lice
 #include <cstddef>
 #include <cstdint>
 #include <vector>
-#include "base.hpp"
+#include "runtime/base.h"
+#include "common/internal_error_define.hpp"
+
+struct RtArgsHandle;
+struct ParaDetail;
 
 namespace cce {
 namespace runtime {
+
+void RecordErrorLog(const char *file, const int32_t line, const char *fun, const char *fmt, ...);
 
 // Magic Constants
 constexpr uint64_t RT_MODEL_MAGIC     = 0x4D4F444Cull; // MODL
@@ -26,6 +32,11 @@ constexpr uint64_t RT_STREAM_MAGIC    = 0x5354524Dull; // STRM
 constexpr uint64_t RT_EVENT_MAGIC     = 0x45564E54ull; // EVNT
 constexpr uint64_t RT_NOTIFY_MAGIC    = 0x4E544659ull; // NTFY
 constexpr uint64_t RT_CNTNOTIFY_MAGIC = 0x434E5446ull; // CNTF
+constexpr uint64_t RT_PROGRAM_MAGIC   = 0x50524F47ull; // PROG
+constexpr uint64_t RT_KERNEL_MAGIC    = 0x4B45524Eull; // KERN
+constexpr uint64_t RT_ARGS_MAGIC      = 0x41524753ull; // ARGS
+constexpr uint64_t RT_PARAM_MAGIC     = 0x50415241ull; // PARA
+constexpr uint64_t RT_LAUNCH_ARGS_MAGIC = 0x4C415247ull; // LARG
 
 template <typename T>
 struct RtMagicTraits;
@@ -42,6 +53,10 @@ class Stream;
 class Event;
 class Notify;
 class CountNotify;
+class Program;
+class PlainProgram;
+class Kernel;
+struct rtLaunchArgs_t;
 
 // Register all magic constants
 REGISTER_RT_MAGIC(Model,     RT_MODEL_MAGIC);
@@ -50,6 +65,12 @@ REGISTER_RT_MAGIC(Stream,    RT_STREAM_MAGIC);
 REGISTER_RT_MAGIC(Event,     RT_EVENT_MAGIC);
 REGISTER_RT_MAGIC(Notify,    RT_NOTIFY_MAGIC);
 REGISTER_RT_MAGIC(CountNotify, RT_CNTNOTIFY_MAGIC);
+REGISTER_RT_MAGIC(Program, RT_PROGRAM_MAGIC);
+REGISTER_RT_MAGIC(PlainProgram, RT_PROGRAM_MAGIC);
+REGISTER_RT_MAGIC(Kernel, RT_KERNEL_MAGIC);
+REGISTER_RT_MAGIC(::RtArgsHandle, RT_ARGS_MAGIC);
+REGISTER_RT_MAGIC(::ParaDetail, RT_PARAM_MAGIC);
+REGISTER_RT_MAGIC(rtLaunchArgs_t, RT_LAUNCH_ARGS_MAGIC);
 
 /**
  * @ingroup
@@ -60,12 +81,20 @@ struct rtInnerObject {
     void *object;
 };
 
+template <typename T>
+struct RtInnerHandleAccessor {
+    static rtInnerObject *Get(T *realObj)
+    {
+        return realObj->GetInnerHandle();
+    }
+};
+
 rtError_t GetValidatedObjectImpl(void *handle, uint64_t expectedMagic, void *&outRealObj);
 
 template <typename T>
 void InitEmbeddedInnerHandle(T *realObj)
 {
-    auto *inner = realObj->GetInnerHandle();
+    auto *inner = RtInnerHandleAccessor<T>::Get(realObj);
     inner->object = static_cast<void *>(realObj);
     inner->magic.store(RtMagicTraits<T>::value);
 }
@@ -73,7 +102,7 @@ void InitEmbeddedInnerHandle(T *realObj)
 template <typename T>
 void ResetEmbeddedInnerHandle(T *realObj)
 {
-    auto *inner = realObj->GetInnerHandle();
+    auto *inner = RtInnerHandleAccessor<T>::Get(realObj);
     inner->magic.store(0U);
     inner->object = nullptr;
 }
@@ -97,7 +126,8 @@ rtError_t GetValidatedObjectArray(HandleT *handles, size_t count, std::vector<T 
 {
     outRealObjs.clear();
     if (handles == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "Check param failed, handle array can not be null.");
+        cce::runtime::RecordErrorLog(__FILE__, __LINE__, &__func__[0],
+            "Check param failed, handle array can not be null.\n");
         return RT_ERROR_INVALID_VALUE;
     }
     if (count == 0U) {
