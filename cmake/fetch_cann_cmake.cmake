@@ -24,7 +24,7 @@ if(NOT PROJECT_SOURCE_DIR)
         message("1111111111111111111111 use master download: CANN_CMAKE_TAG : ${CANN_CMAKE_TAG}")
             FetchContent_Declare(
                 cann-cmake
-                GIT_REPOSITORY https://gitcode.com/gcw_UQE6G7Ro/cmake_5486.git
+                GIT_REPOSITORY https://gitcode.com/cann/cmake.git
                 GIT_TAG        ${CANN_CMAKE_TAG}
                 GIT_SHALLOW    TRUE
             )
