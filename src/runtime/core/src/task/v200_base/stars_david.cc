@@ -15,7 +15,6 @@
 #include "event.hpp"
 #include "notify.hpp"
 #include "count_notify.hpp"
-#include "kernel.h"
 #include "thread_local_container.hpp"
 #include "task_execute_time.h"
 #include "task_res_da.hpp"
