@@ -19,10 +19,6 @@ namespace runtime {
 class DavidArgManage;
 
 std::string BuildFusionKernelTaskName(FusionTaskInfo* fusionTaskInfo);
-void DoCompleteSuccessForFusionKernelTask(TaskInfo* taskInfo, const uint32_t devId);
-void FusionKernelTaskUnInit(TaskInfo* taskInfo);
-void PrintErrorInfoForFusionKernelTask(TaskInfo* taskInfo, const uint32_t devId);
-void SetStarsResultForFusionKernelTask(TaskInfo* taskInfo, const rtLogicCqReport_t &logicCq);
 
 } // namespace runtime
 } // namespace cce
