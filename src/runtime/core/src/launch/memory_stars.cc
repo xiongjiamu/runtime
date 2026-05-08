@@ -20,6 +20,88 @@ namespace runtime {
 TIMESTAMP_EXTERN(rtReduceAsync_part1);
 TIMESTAMP_EXTERN(rtReduceAsync_part2);
 
+namespace {
+rtError_t CheckReduceCapability(Device * const dev, const rtRecudeKind_t kind, const rtDataType_t type)
+{
+    Driver * const devDrv = dev->Driver_();
+    if (devDrv == nullptr) {
+        return RT_ERROR_NONE;
+    }
+
+    rtDevCapabilityInfo capabilityInfo = {};
+    rtError_t error = dev->GetDeviceCapabilities(capabilityInfo);
+    ERROR_RETURN_MSG_INNER(error, "Get chip capability failed, device_id=%u, retCode=%#x.",
+        dev->Id_(), error);
+
+    const bool starsFlag = dev->IsStarsPlatform();
+    if (starsFlag) {
+        const uint32_t sdmaReduceKind = capabilityInfo.sdma_reduce_kind;
+        RT_LOG(RT_LOG_INFO, "ReduceAsync sdma_reduce_kind=0x%x.", sdmaReduceKind);
+        const uint32_t shift = static_cast<uint32_t>(kind) - static_cast<uint32_t>(RT_MEMCPY_SDMA_AUTOMATIC_ADD);
+        if (((sdmaReduceKind >> shift) & 0x1U) == 0U) {
+            RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "kind=" + std::to_string(kind));
+            return RT_ERROR_FEATURE_NOT_SUPPORT;
+        }
+    }
+
+    if (((kind == RT_MEMCPY_SDMA_AUTOMATIC_EQUAL) && (!starsFlag))) {
+        RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "kind=" + std::to_string(kind));
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
+
+    const uint32_t kindShift = static_cast<uint32_t>(kind);
+    if (((dev->GetDevProperties().sdmaReduceKind >> kindShift) & 0x1U) == 0U) {
+        RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "kind=" + std::to_string(kind));
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
+
+    const uint32_t offset = static_cast<uint32_t>(type);
+    RT_LOG(RT_LOG_INFO, "ReduceAsync sdma_reduce_support=0x%x.", capabilityInfo.sdma_reduce_support);
+    if (((capabilityInfo.sdma_reduce_support >> offset) & 0x1U) == 0U) {
+        RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "type=" + std::to_string(type));
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t InitReduceTask(TaskInfo * const task, const void * const src, void * const dst, const uint64_t cpySize,
+    const rtRecudeKind_t kind, const rtDataType_t type, const rtTaskCfgInfo_t * const cfgInfo)
+{
+    const rtError_t error = MemcpyAsyncTaskInitV3(task, kind, src, dst, cpySize, cfgInfo, nullptr);
+    if (error != RT_ERROR_NONE) {
+        return error;
+    }
+    task->u.memcpyAsyncTaskInfo.copyDataType = static_cast<uint8_t>(type);
+    return RT_ERROR_NONE;
+}
+
+rtError_t SubmitReduceTask(void * const dst, const void * const src, const uint64_t cpySize,
+    const rtRecudeKind_t kind, const rtDataType_t type, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo)
+{
+    TaskInfo submitTask = {};
+    rtError_t errorReason;
+    TaskInfo *rtMemcpyAsyncTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_MEMCPY, errorReason);
+    NULL_PTR_RETURN_MSG(rtMemcpyAsyncTask, errorReason);
+
+    Device * const dev = stm->Device_();
+    rtError_t error = InitReduceTask(rtMemcpyAsyncTask, src, dst, cpySize, kind, type, cfgInfo);
+    ERROR_GOTO(error, ERROR_RECYCLE, "reduce task init failed, retCode=%#x.", static_cast<uint32_t>(error));
+    error = stm->Context_()->CheckMemAlign(src, type);
+    ERROR_GOTO(error, ERROR_RECYCLE, "invoke src CheckMemAlign error code:%#x", static_cast<uint32_t>(error));
+    error = stm->Context_()->CheckMemAlign(dst, type);
+    ERROR_GOTO(error, ERROR_RECYCLE, "invoke dst CheckMemAlign error code:%#x", static_cast<uint32_t>(error));
+    error = dev->SubmitTask(rtMemcpyAsyncTask);
+    ERROR_GOTO(error, ERROR_RECYCLE, "reduce task submit failed, retCode=%#x.", static_cast<uint32_t>(error));
+
+    GET_THREAD_TASKID_AND_STREAMID(rtMemcpyAsyncTask, stm->AllocTaskStreamId());
+    return RT_ERROR_NONE;
+
+ERROR_RECYCLE:
+    (void)dev->GetTaskFactory()->Recycle(rtMemcpyAsyncTask);
+    return error;
+}
+} // namespace
+
 rtError_t MemWriteValue(const void * const devAddr, const uint64_t value, const uint32_t flag, Stream * const stm)
 {
     UNUSED(flag);
@@ -78,82 +160,16 @@ rtError_t ReduceAsync(void * const dst, const void * const src, const uint64_t c
     const rtTaskCfgInfo_t * const cfgInfo)
 {
     TIMESTAMP_BEGIN(rtReduceAsync_part1);
-    rtError_t error;
     Device * const dev = stm->Device_();
-    Driver * const devDrv = dev->Driver_();
-    const uint32_t deviceId = dev->Id_();
-    if (devDrv != nullptr) {
-        rtDevCapabilityInfo capabilityInfo = {};
-        error = dev->GetDeviceCapabilities(capabilityInfo);
-        ERROR_RETURN_MSG_INNER(error, "Get chip capability failed, device_id=%u, retCode=%#x.",
-            deviceId, error);
-
-        const uint32_t sdmaReduceSupport = capabilityInfo.sdma_reduce_support;
-
-        const bool starsFlag = dev->IsStarsPlatform();
-        if (starsFlag) {
-            const uint32_t sdmaReduceKind = capabilityInfo.sdma_reduce_kind;
-            RT_LOG(RT_LOG_INFO, "ReduceAsync sdma_reduce_kind=0x%x.", sdmaReduceKind);
-            const uint32_t shift = static_cast<uint32_t>(kind) - static_cast<uint32_t>(RT_MEMCPY_SDMA_AUTOMATIC_ADD);
-            if (((sdmaReduceKind >> shift) & 0x1U) == 0U) {
-                RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "kind=" + std::to_string(kind));
-                return RT_ERROR_FEATURE_NOT_SUPPORT;
-            }
-        }
-
-        if (((kind == RT_MEMCPY_SDMA_AUTOMATIC_EQUAL) && (!starsFlag))) {
-            RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "kind=" + std::to_string(kind));
-            return RT_ERROR_FEATURE_NOT_SUPPORT;
-        }
-
-        const uint32_t kindShift = static_cast<uint32_t>(kind);
-        if (((dev->GetDevProperties().sdmaReduceKind >> kindShift) & 0x1U) == 0U) {
-            RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "kind=" + std::to_string(kind));
-            return RT_ERROR_FEATURE_NOT_SUPPORT;
-        }
-
-        const uint32_t offset = static_cast<uint32_t>(type);
-        RT_LOG(RT_LOG_INFO, "ReduceAsync sdma_reduce_support=0x%x.", sdmaReduceSupport);
-        if (((sdmaReduceSupport >> offset) & 0x1U) == 0U) {
-            RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1006, "type=" + std::to_string(type));
-            return RT_ERROR_FEATURE_NOT_SUPPORT;
-        }
+    rtError_t error = CheckReduceCapability(dev, kind, type);
+    if (error != RT_ERROR_NONE) {
+        return error;
     }
     TIMESTAMP_END(rtReduceAsync_part1);
 
     TIMESTAMP_BEGIN(rtReduceAsync_part2);
-    TaskInfo submitTask = {};
-    rtError_t errorReason;
-    TaskInfo *rtMemcpyAsyncTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_MEMCPY, errorReason);
-    NULL_PTR_RETURN_MSG(rtMemcpyAsyncTask, errorReason);
-
-    error = MemcpyAsyncTaskInitV3(rtMemcpyAsyncTask, kind, src, dst, cpySize, cfgInfo, nullptr);
-    if (error != RT_ERROR_NONE) {
-        goto ERROR_RECYCLE;
-    }
-    rtMemcpyAsyncTask->u.memcpyAsyncTaskInfo.copyDataType = static_cast<uint8_t>(type);
-
-    error = stm->Context_()->CheckMemAlign(src, type);
-    if (error != RT_ERROR_NONE) {
-        goto ERROR_RECYCLE;
-    }
-
-    error = stm->Context_()->CheckMemAlign(dst, type);
-    if (error != RT_ERROR_NONE) {
-        goto ERROR_RECYCLE;
-    }
-
-    error = dev->SubmitTask(rtMemcpyAsyncTask);
-    if (error != RT_ERROR_NONE) {
-        goto ERROR_RECYCLE;
-    }
-
-    GET_THREAD_TASKID_AND_STREAMID(rtMemcpyAsyncTask, stm->AllocTaskStreamId());
+    error = SubmitReduceTask(dst, src, cpySize, kind, type, stm, cfgInfo);
     TIMESTAMP_END(rtReduceAsync_part2);
-    return RT_ERROR_NONE;
-
-ERROR_RECYCLE:
-    (void)dev->GetTaskFactory()->Recycle(rtMemcpyAsyncTask);
     return error;
 }
 

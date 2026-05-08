@@ -567,7 +567,13 @@ rtError_t rtsValueWrite(const void * const devAddr, const uint64_t value, const 
 
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
+    Stream *exeStream = nullptr;
+    if (stm != nullptr) {
+        const rtError_t ret = ValidateStreamHandleForApi(stm, exeStream, __func__);
+        if (ret != RT_ERROR_NONE) {
+            return ret;
+        }
+    }
     const rtError_t error = apiInstance->MemWriteValue(devAddr, value, flag, exeStream);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
@@ -587,7 +593,13 @@ rtError_t rtsValueWait(const void * const devAddr, const uint64_t value, const u
 
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
+    Stream *exeStream = nullptr;
+    if (stm != nullptr) {
+        const rtError_t ret = ValidateStreamHandleForApi(stm, exeStream, __func__);
+        if (ret != RT_ERROR_NONE) {
+            return ret;
+        }
+    }
     const rtError_t error = apiInstance->MemWaitValue(devAddr, value, flag, exeStream);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
