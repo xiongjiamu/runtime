@@ -4432,6 +4432,12 @@ TEST_F(ApiTest, memcpy2d_async_success_d2d)
     EXPECT_EQ(error, RT_ERROR_NONE);
     Stream * const exeStream = rt_ut::UnwrapOrNull<Stream>(stm);
 
+    uint64_t realSize = 0U;
+    MOCKER(Memcpy2DAsync)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(),
+            mockcpp::any(), outBoundP(&realSize, sizeof(realSize)), mockcpp::any(), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
     error = impl.MemCopy2DAsync(destPtr, 150, srcPtr, 150, 0, 0, exeStream, RT_MEMCPY_DEVICE_TO_DEVICE);
     EXPECT_EQ(error, RT_ERROR_NONE);
 

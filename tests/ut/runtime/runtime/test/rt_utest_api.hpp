@@ -62,6 +62,7 @@
 #include "task_execute_time.h"
 #include "runtime/rts/rts_device.h"
 #include "runtime/rts/rts_stream.h"
+#include "memcpy_c.hpp"
 #include "api_c.h"
 #include "platform/platform_info.h"
 #include "inner_kernel.h"
