@@ -144,7 +144,7 @@ rtError_t UbArgManage::LoadArgsFromArray(const bool useArgPool,
         return error;
     }
 
-    error = kernel->CopyParamsToBuffer(argsArray, result->hostAddr);
+    error = CopyKernelParamsToBuffer(kernel, argsArray, result->hostAddr);
     if (error != RT_ERROR_NONE) {
         FreeFail(result);
         return error;

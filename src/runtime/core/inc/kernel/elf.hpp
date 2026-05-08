@@ -211,7 +211,7 @@ struct ElfParamSummary {
     uint64_t paramTotalSize;
 };
 
-struct rtParamInfo {
+struct ElfParamBody {
     uint32_t index;
     uint32_t ordinal;
     uint32_t offset;
@@ -226,7 +226,7 @@ struct rtParamInfo {
 
 struct ElfParamInfo {
     ElfTlvHead head;
-    rtParamInfo info;
+    ElfParamBody info;
 };
 
 struct ElfKernelInfo {

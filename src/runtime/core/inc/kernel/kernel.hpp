@@ -422,13 +422,9 @@ public:
         return funcEntryType_;
     }
 
-    ~Kernel()
+    bool HasParamSummary() const
     {
-    }
-
-    bool HasParamInfo() const
-    {
-        return hasParamInfo_;
+        return hasParamSummary_;
     }
 
     uint32_t GetParamCount() const
@@ -456,46 +452,13 @@ public:
         paramCount_ = paramCount;
     }
 
-    void SetHasParamInfo(bool hasParamInfo)
+    void SetHasParamSummary(bool hasParamSummary)
     {
-        hasParamInfo_ = hasParamInfo;
+        hasParamSummary_ = hasParamSummary;
     }
 
-    rtError_t GetParamInfo(uint32_t paramIndex, uint32_t *paramOffset, uint32_t *paramSize) const
-    {
-        if (!hasParamInfo_ || (paramInfos_ == nullptr) || (paramIndex >= paramCount_)) {
-            return RT_ERROR_INVALID_VALUE;
-        }
-        if (paramOffset != nullptr) {
-            *paramOffset = paramInfos_[paramIndex].info.offset;
-        }
-        if (paramSize != nullptr) {
-            *paramSize = paramInfos_[paramIndex].info.size;
-        }
-        return RT_ERROR_NONE;
-    }
+    rtError_t GetParamInfo(uint32_t paramIndex, uint32_t *paramOffset, uint32_t *paramSize) const;
 
-    rtError_t CopyParamsToBuffer(void **argsArray, void *dest) const
-    {
-        uint32_t paramCount = GetParamCount();
-        for (uint32_t i = 0U; i < paramCount; i++) {
-            uint32_t offset = 0U;
-            uint32_t size = 0U;
-            rtError_t error = GetParamInfo(i, &offset, &size);
-            if (error != RT_ERROR_NONE) {
-                RT_LOG_INNER_MSG(RT_LOG_ERROR, "GetParamInfo failed, index=%u, retCode=%#x.", i, static_cast<uint32_t>(error));
-                return error;
-            }
-
-            void *destAddr = static_cast<char *>(dest) + offset;
-            const errno_t ret = memcpy_s(destAddr, static_cast<size_t>(size), argsArray[i], static_cast<size_t>(size));
-            if (ret != EOK) {
-                RT_LOG_INNER_MSG(RT_LOG_ERROR, "memcpy_s failed, index=%u, offset=%u, size=%u, ret=%d.", i, offset, size, ret);
-                return RT_ERROR_SEC_HANDLE;
-            }
-        }
-        return RT_ERROR_NONE;
-    }
 private:
     Program *program_;
     uint32_t aicpuKernelType_ = static_cast<uint32_t>(KERNEL_TYPE_RESERVED);
@@ -536,7 +499,7 @@ private:
     std::shared_ptr<ElfParamInfo[]> paramInfos_;
     uint32_t paramCount_ = 0U;
     uint64_t paramTotalSize_ = 0ULL;
-    bool hasParamInfo_ = false;
+    bool hasParamSummary_ = false;
 
     std::string cpuOpType_;
     std::string cpuKernelSo_;
@@ -613,6 +576,8 @@ rtError_t GetPrefetchCnt(Kernel * const kernel);
 
 rtError_t GetPrefetchCntAndMixTypeWithKernel(const Kernel * const kernelPtr,
     uint32_t &icachePrefetchCnt1, uint32_t &icachePrefetchCnt2, uint8_t &mixType);
+
+rtError_t CopyKernelParamsToBuffer(const Kernel *kernel, void **argsArray, void *dest);
 }
 }
 

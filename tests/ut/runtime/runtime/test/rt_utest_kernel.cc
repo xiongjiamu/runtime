@@ -262,7 +262,7 @@ TEST_F(KernelTest, Kernel_ParamInfo_GetParamInfo_Success)
     paramInfos[1].info.offset = 16;
     paramInfos[1].info.size = 32;
 
-    kernel->SetHasParamInfo(true);
+    kernel->SetHasParamSummary(true);
     kernel->SetParamCount(2);
     kernel->SetParamInfos(paramInfos);
 
@@ -291,7 +291,7 @@ TEST_F(KernelTest, Kernel_ParamInfo_GetParamInfo_InvalidIndex)
     paramInfos[0].info.offset = 0;
     paramInfos[0].info.size = 16;
 
-    kernel->SetHasParamInfo(true);
+    kernel->SetHasParamSummary(true);
     kernel->SetParamCount(1);
     kernel->SetParamInfos(paramInfos);
 
@@ -309,7 +309,7 @@ TEST_F(KernelTest, Kernel_ParamInfo_GetParamInfo_NoParamInfo)
     Program *program = &stubProg;
     Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
 
-    kernel->SetHasParamInfo(false);
+    kernel->SetHasParamSummary(false);
     kernel->SetParamCount(0);
 
     uint32_t offset = 0;
@@ -326,7 +326,7 @@ TEST_F(KernelTest, Kernel_ParamInfo_GetParamInfo_NullptrParamInfos)
     Program *program = &stubProg;
     Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
 
-    kernel->SetHasParamInfo(true);
+    kernel->SetHasParamSummary(true);
     kernel->SetParamCount(1);
     kernel->SetParamInfos(std::shared_ptr<ElfParamInfo[]>());
 
@@ -348,7 +348,7 @@ TEST_F(KernelTest, Kernel_ParamInfo_GetParamInfo_NullptrOutput)
     paramInfos[0].info.offset = 0;
     paramInfos[0].info.size = 16;
 
-    kernel->SetHasParamInfo(true);
+    kernel->SetHasParamSummary(true);
     kernel->SetParamCount(1);
     kernel->SetParamInfos(paramInfos);
 
@@ -380,7 +380,7 @@ TEST_F(KernelTest, Kernel_ParamInfo_CopyParamsToBuffer_Success)
     paramInfos[1].info.offset = 16;
     paramInfos[1].info.size = 32;
 
-    kernel->SetHasParamInfo(true);
+    kernel->SetHasParamSummary(true);
     kernel->SetParamCount(2);
     kernel->SetParamInfos(paramInfos);
 
@@ -389,7 +389,7 @@ TEST_F(KernelTest, Kernel_ParamInfo_CopyParamsToBuffer_Success)
     void *argsArray[2] = {src1, src2};
     char dest[48] = {0};
 
-    rtError_t error = kernel->CopyParamsToBuffer(argsArray, dest);
+    rtError_t error = CopyKernelParamsToBuffer(kernel(argsArray, dest);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete kernel;
@@ -401,14 +401,14 @@ TEST_F(KernelTest, Kernel_ParamInfo_CopyParamsToBuffer_GetParamInfoFailure)
     Program *program = &stubProg;
     Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
 
-    kernel->SetHasParamInfo(false);
+    kernel->SetHasParamSummary(false);
     kernel->SetParamCount(1);
 
     char src[16] = {0};
     void *argsArray[1] = {src};
     char dest[16] = {0};
 
-    rtError_t error = kernel->CopyParamsToBuffer(argsArray, dest);
+    rtError_t error = CopyKernelParamsToBuffer(kernel(argsArray, dest);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
     delete kernel;
@@ -424,7 +424,7 @@ TEST_F(KernelTest, Kernel_ParamInfo_CopyParamsToBuffer_MemcpyFailure)
     paramInfos[0].info.offset = 0;
     paramInfos[0].info.size = 16;
 
-    kernel->SetHasParamInfo(true);
+    kernel->SetHasParamSummary(true);
     kernel->SetParamCount(1);
     kernel->SetParamInfos(paramInfos);
 
@@ -433,8 +433,26 @@ TEST_F(KernelTest, Kernel_ParamInfo_CopyParamsToBuffer_MemcpyFailure)
     char dest[16] = {0};
 
     MOCKER(memcpy_s).stubs().will(returnValue(1));
-    rtError_t error = kernel->CopyParamsToBuffer(argsArray, dest);
+    rtError_t error = CopyKernelParamsToBuffer(kernel(argsArray, dest);
     EXPECT_EQ(error, RT_ERROR_SEC_HANDLE);
+
+    delete kernel;
+}
+
+TEST_F(KernelTest, Kernel_ParamInfo_CopyParamsToBuffer_ZeroParamCount)
+{
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+
+    kernel->SetHasParamSummary(false);
+    kernel->SetParamCount(0);
+
+    void *argsArray[0] = {};
+    char dest[16] = {0};
+
+    rtError_t error = CopyKernelParamsToBuffer(kernel(argsArray, dest);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete kernel;
 }
@@ -473,18 +491,18 @@ TEST_F(KernelTest, Kernel_ParamInfo_SetAndGetParamCount)
     delete kernel;
 }
 
-TEST_F(KernelTest, Kernel_ParamInfo_SetAndGetHasParamInfo)
+TEST_F(KernelTest, Kernel_ParamInfo_SetAndGetHasParamSummary)
 {
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     Kernel *kernel = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
 
-    kernel->SetHasParamInfo(true);
-    bool hasInfo = kernel->HasParamInfo();
+    kernel->SetHasParamSummary(true);
+    bool hasInfo = kernel->HasParamSummary();
     EXPECT_TRUE(hasInfo);
 
-    kernel->SetHasParamInfo(false);
-    hasInfo = kernel->HasParamInfo();
+    kernel->SetHasParamSummary(false);
+    hasInfo = kernel->HasParamSummary();
     EXPECT_FALSE(hasInfo);
 
     delete kernel;

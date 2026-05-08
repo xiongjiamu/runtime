@@ -556,7 +556,7 @@ static void ElfParseParamSummary(const uint8_t *buf, ElfKernelInfo *tlvInfo)
             return;
         }
         for (uint32_t i = 0U; i < tlvInfo->paramCount; i++) {
-            tlvInfo->paramInfos[i] = {0};
+            tlvInfo->paramInfos[i] = ElfParamInfo{};
         }
         for (const auto &cachedInfo : tlvInfo->cachedParamInfos) {
             if (cachedInfo.info.ordinal < tlvInfo->paramCount) {
@@ -576,7 +576,7 @@ static void ElfParseParamInfo(const uint8_t *buf, ElfKernelInfo *tlvInfo)
     uint32_t ordinal = static_cast<uint32_t>(GetByte(
         RtPtrToPtr<const uint8_t *>(&(paramInfo->info.ordinal)), sizeof(uint32_t)));
     
-    ElfParamInfo info;
+    ElfParamInfo info{};
     info.head.type = static_cast<uint16_t>(GetByte(
         RtPtrToPtr<const uint8_t *>(&(paramInfo->head.type)), sizeof(uint16_t)));
     info.head.length = static_cast<uint16_t>(GetByte(
@@ -830,6 +830,10 @@ static void KernelMetaInfoInit(RtKernelMetaInfo * const kernelMetaInfo) {
     kernelMetaInfo->schedMode = static_cast<uint32_t>(RT_SCHEM_MODE_NORMAL);
     kernelMetaInfo->userArgsNum = USER_ARGS_MAX_NUM;
     kernelMetaInfo->minStackSize = 0U;
+    kernelMetaInfo->paramInfos = nullptr;
+    kernelMetaInfo->paramCount = 0U;
+    kernelMetaInfo->paramTotalSize = 0ULL;
+    kernelMetaInfo->hasParamInfo = false;
 }
 
 static void kernelInfoInit(rtElfData * const elfData, Elf_Internal_Shdr *section, ElfKernelInfo * const kernelInfo) {
@@ -1188,14 +1192,11 @@ RtKernel *GetKernels(rtElfData * const elfData)
             return nullptr;
         }
 
-        RtKernel * const kernels = new (std::nothrow) RtKernel[funcNum];
+        RtKernel * const kernels = new (std::nothrow) RtKernel[funcNum]();
         if (kernels == nullptr) {
             return kernels;
         }
 
-        const size_t size = static_cast<size_t>((sizeof(RtKernel)) * (funcNum));
-        errno_t rc = memset_s(kernels, size, 0, size);
-        COND_LOG(rc != EOK, "memset_s failed, size=%zu, retCode=%d.", size, rc);
         elfData->func_num = funcNum;
 
         Elf_Internal_Sym *psym = symTab.get();
@@ -1222,7 +1223,7 @@ RtKernel *GetKernels(rtElfData * const elfData)
                 return nullptr;
             }
             (void)memset_s(kernels[kernelNum].name, len + 1U, 0, len + 1U);
-            rc = strncpy_s(kernels[kernelNum].name, len + 1U, stringTab + psym->st_name, strTabSize);
+            errno_t rc = strncpy_s(kernels[kernelNum].name, len + 1U, stringTab + psym->st_name, strTabSize);
             COND_LOG(rc != EOK, "strncpy_s failed, size=%zu, strTabSize=%u, retCode=%d.", len + 1U, strTabSize, rc);
             kernels[kernelNum].offset = static_cast<int32_t>(psym->st_value);
             kernels[kernelNum].length = static_cast<int32_t>(psym->st_size);

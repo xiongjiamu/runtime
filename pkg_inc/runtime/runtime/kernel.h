@@ -1434,11 +1434,14 @@ RTS_API rtError_t rtCacheLastTaskOpInfo(const void * const infoPtr, const size_t
  */
 RTS_API rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue);
 
-RTS_API rtError_t rtFunctionGetParamCount(const void * func, size_t *paramCount);
-
-RTS_API rtError_t rtFunctionGetParamInfo(const void * func, size_t paramIndex,
-                                         size_t *paramOffset, size_t *paramSize);
-
+/**	 
+* @ingroup rt_kernel	 
+* @brief set exception information callback handle to binHandle	 
+* @param [in] binHandle binary bin handle	 
+* @param [in] callback exception callback of binary bin handle	 
+* @param [in] userData exception userData of binary bin handle 
+* @return RT_ERROR_NONE for ok 
+*/
 RTS_API rtError_t rtBinarySetExceptionCallback(rtBinHandle binHandle, rtOpExceptionCallback callback, void *userData);
 
 /**

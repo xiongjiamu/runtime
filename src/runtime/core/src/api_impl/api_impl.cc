@@ -1250,7 +1250,7 @@ rtError_t ApiImpl::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, cons
                 argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(paramTotalSize);
                 NULL_PTR_RETURN_MSG(argsBuffer, RT_ERROR_MEMORY_ALLOCATION);
 
-                error = kernel->CopyParamsToBuffer(args, argsBuffer);
+                error = CopyKernelParamsToBuffer(kernel, args, argsBuffer);
                 if (error != RT_ERROR_NONE) {
                     break;
                 }
@@ -1260,7 +1260,6 @@ rtError_t ApiImpl::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, cons
             nonCpuArgsInfo.args = argsBuffer;
             nonCpuArgsInfo.argsSize = static_cast<uint32_t>(paramTotalSize);
             nonCpuArgsInfo.isNoNeedH2DCopy = (paramTotalSize == 0ULL) ? 1U : 0U;
-
             const bool isVecLaunch = (taskCfg.isExtendValid == 1U) && (taskCfg.extend.engineType == RT_ENGINE_TYPE_AIV);
             error = curCtx->LaunchKernel(kernel, blockDim, &nonCpuArgsInfo, curStm, &taskCfg, isVecLaunch);
             break;
@@ -8787,10 +8786,10 @@ rtError_t ApiImpl::FunctionGetBinary(const Kernel *const funcHandle, Program **c
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::FunctionGetParamCount(const void * func, size_t *paramCount)
+rtError_t ApiImpl::FunctionGetParamCount(const Kernel *kernel, size_t *paramCount)
 {
-    const Kernel *const kernel = RtPtrToPtr<const Kernel *>(func);
-    if (!kernel->HasParamInfo()) {
+    NULL_PTR_RETURN_MSG_OUTER(kernel, RT_ERROR_INVALID_VALUE);
+    if (!kernel->HasParamSummary()) {
         RT_LOG(RT_LOG_ERROR, "Kernel does not have param info.");
         return RT_ERROR_INVALID_VALUE;
     }
@@ -8798,11 +8797,11 @@ rtError_t ApiImpl::FunctionGetParamCount(const void * func, size_t *paramCount)
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImpl::FunctionGetParamInfo(const void * func, size_t paramIndex,
+rtError_t ApiImpl::FunctionGetParamInfo(const Kernel *kernel, size_t paramIndex,
                                         size_t *paramOffset, size_t *paramSize)
 {
-    const Kernel *const kernel = RtPtrToPtr<const Kernel *>(func);
-    if (!kernel->HasParamInfo()) {
+    NULL_PTR_RETURN_MSG_OUTER(kernel, RT_ERROR_INVALID_VALUE);
+    if (!kernel->HasParamSummary()) {
         RT_LOG(RT_LOG_ERROR, "Kernel does not have param info.");
         return RT_ERROR_INVALID_VALUE;
     }
