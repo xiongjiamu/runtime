@@ -641,7 +641,8 @@ void ConstructSqeForMemWaitValueTask(TaskInfo* taskInfo, rtStarsSqe_t *const com
 }
 #endif
 
-#if F_DESC("CreateL2AddrTask")
+#if F_DESC("UpdateAddressTask")
+// Construct the update address sqe.
 void ConstructSqeForUpdateAddressTask(TaskInfo * const taskInfo, rtStarsSqe_t * const command)
 {
     UpdateAddressTaskInfo *updateAddrTask = &(taskInfo->u.updateAddrTask);
