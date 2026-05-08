@@ -63,7 +63,7 @@
 #include "task_scheduler_error.h"
 #include "capture_adapt.hpp"
 #include "program.hpp"
-#include "fusion_c.hpp"
+#include "fusion_kernel_task.h"
 #include "aix_c.hpp"
 #include "memory_task.h"
 #include "notify_task.h"
