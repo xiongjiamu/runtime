@@ -34,7 +34,7 @@ rtError_t RemoteEventWaitTaskInit(TaskInfo * const taskInfo, Event *const eventR
 void RemoteEventWaitTaskUnInit(TaskInfo *const taskInfo);
 void ToCommandBodyForRemoteEventWaitTask(TaskInfo *const taskInfo, rtCommand_t *const command);
 rtError_t EventWaitTaskInit(TaskInfo * const taskInfo, Event *const eventRec, const int32_t eventIndex,
-                            const uint32_t timeout, const uint8_t waitFlag);
+                             const uint32_t timeout, const uint8_t waitFlag = 0U);
 void ToCommandBodyForEventWaitTask(TaskInfo *const taskInfo, rtCommand_t *const command);
 void DoCompleteSuccessForEventWaitTask(TaskInfo *const taskInfo, const uint32_t devId);
 void PrintErrorInfoForEventWaitTask(TaskInfo *const taskInfo, const uint32_t devId);
