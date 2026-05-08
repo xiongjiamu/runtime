@@ -38,7 +38,6 @@ public:
 
     static JettyType GetJettyTypeFromTask(const TaskInfo *task);
 
-    static JettyType ConvertCopyTypeToJettyType(uint32_t copyType);
 
     static rtError_t SyncWqeBufferToDevice(
         Stream *stream,
@@ -49,10 +48,6 @@ public:
         Stream *stream,
         StreamCaptureJettyContext *context,
         JettyInfo &jettyInfo);
-
-    static rtError_t SubmitWqeToHostSq(
-        Stream *stream,
-        StreamCaptureJettyContext *context);
 
 private:
     static rtError_t ProcessUbDmaTask(
@@ -73,6 +68,8 @@ private:
         Stream *stream,
         Driver *&driver,
         uint32_t &deviceId);
+
+    static JettyType ConvertCopyTypeToJettyType(uint32_t copyType);
 };
 
 }

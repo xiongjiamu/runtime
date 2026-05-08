@@ -1057,6 +1057,7 @@ struct drvMemSharingPara {
 #define TSDRV_FLAG_TASK_SINK_SQ (0x1U << 14) /* only support async cpy task sink */
 #define TSDRV_FLAG_RTS_RSV_SQCQ_ID (0x1 << 15)
 #define TSDRV_FLAG_NO_SQ_MEM (0x1 << 16)
+#define TSDRV_FLAG_PRE_ASYNC_SQ (0x1 << 17)
 
 #define TSDRV_FLAG_SPECIFIED_SQ_MEM (0x1U << 31) /* used for internal */
 
@@ -1285,6 +1286,126 @@ struct halAsyncDmaDestroyBatchPara {
     unsigned int sqId;
     unsigned int ci;                /* current jetty ci */
     unsigned int rsv[TRS_ASYNC_CPY_BATCH_DESTROY_RSV_LEN];
+};
+
+typedef enum tagDrvAsyncDmaJettyType {
+    DRV_ASYNC_DMA_JETTY_TYPE_CACHE_LOCK_DWQE = 0x0,
+    DRV_ASYNC_DMA_JETTY_TYPE_NORMAL,
+    DRV_ASYNC_DMA_JETTY_TYPE_MAX
+} drvAsyncDmaJettyType_t;
+
+typedef enum tagDrvAsyncDmaJettyPiMode {
+    DRV_ASYNC_DMA_JETTY_PI_MODE_ABSOLUTE = 0x0,
+    DRV_ASYNC_DMA_JETTY_PI_MODE_RELATIVELY,
+    DRV_ASYNC_DMA_JETTY_PI_MODE_MAX
+} drvAsyncDmaJettyPiMode_t;
+
+typedef enum tagDrvAsyncDmaDir {
+    TRS_ASYNC_HOST_TO_DEVICE = 0,
+    TRS_ASYNC_DEVICE_TO_HOST = 1,
+    TRS_ASYNC_DEVICE_TO_DEVICE = 6,
+    TRS_ASYNC_MAX_DIR = 7
+} drvAsyncDmaDir_t;
+
+#define TRS_ASYNC_DMA_JETTY_HANDLE_RSV_LEN 8
+#define TRS_ASYNC_DMA_JETTY_HANDLE_LEN 48
+struct halAsyncJettyHandle {
+    char handle[TRS_ASYNC_DMA_JETTY_HANDLE_LEN];
+    unsigned int rsv[TRS_ASYNC_DMA_JETTY_HANDLE_RSV_LEN];
+};
+
+#define TRS_ASYNC_DMA_JETTY_INPUT_RSV_LEN 16
+struct halAsyncDmaJettyCreateIn {
+    drvAsyncDmaJettyType_t jettyType;
+    drvAsyncDmaJettyPiMode_t piMode;
+    drvAsyncDmaDir_t dir;
+    unsigned int depth; /* wqe bb index */
+    unsigned int rsv[TRS_ASYNC_DMA_JETTY_INPUT_RSV_LEN];
+};
+
+#define TRS_ASYNC_DMA_JETTY_OUTPUT_RSV_LEN 16
+struct halAsyncDmaJettyCreateOut {
+    struct halAsyncJettyHandle **jettyHandle;
+    unsigned int rsv[TRS_ASYNC_DMA_JETTY_OUTPUT_RSV_LEN];
+};
+
+#define TRS_ASYNC_DMA_JETTY_DESTROY_RSV_LEN 16
+struct halAsyncJettyDestroyPara {
+    struct halAsyncJettyHandle *jettyHandle;
+    unsigned int rsv[TRS_ASYNC_DMA_JETTY_DESTROY_RSV_LEN];
+};
+
+#define TRS_ASYNC_DMA_JETTY_QUERY_IN_RSV_LEN 16
+struct halAsyncDmaJettyQueryIn {
+    struct halAsyncJettyHandle *jettyHandle;
+    unsigned int rsv[TRS_ASYNC_DMA_JETTY_QUERY_IN_RSV_LEN];
+};
+
+#define TRS_ASYNC_DMA_JETTY_QUERY_OUT_RSV_LEN 16
+struct halAsyncDmaJettyQueryOut {
+    unsigned int dieId;
+    unsigned int funcId;
+    unsigned int jettyId;
+    unsigned int rsv[TRS_ASYNC_DMA_JETTY_QUERY_OUT_RSV_LEN];
+};
+
+typedef enum tagDrvAsyncDmaWqeType {
+    DRV_ASYNC_DMA_WQE_TYPE_NORMAL = 0x0,
+    DRV_ASYNC_DMA_WQE_TYPE_2D,
+    DRV_ASYNC_DMA_WQE_TYPE_BATCH,
+    DRV_ASYNC_DMA_WQE_TYPE_NOP,
+    DRV_ASYNC_DMA_WQE_TYPE_MAX
+} drvAsyncDmaWqeType_t;
+
+#define TRS_ASYNC_DMA_WQE_CONVERT_IN_RSV_LEN 16
+struct halAsyncDmaWqeInputPara {
+    drvAsyncDmaWqeType_t wqeType;
+    unsigned char *wqeBuffer;
+    unsigned int wqeBufferLen;
+    union {
+        struct {
+            unsigned long long *src;
+            unsigned long long *dst;
+            unsigned long long len;
+        } normal;
+        struct {
+            unsigned long long *dst;
+            unsigned long long *src;
+            unsigned long long *len;
+            unsigned long long count;
+        } batch;
+        struct {
+            unsigned long long *src;        /* source memory address */
+            unsigned long long *dst;        /* destination memory address */
+            unsigned long long spitch;      /* pitch of source memory */
+            unsigned long long dpitch;      /* pitch of destination memory */
+            unsigned long long width;       /* width of matrix transfer */
+            unsigned long long height;      /* height of matrix transfer */
+        } matrix2d;
+        struct {
+            unsigned long long nop_cnt;
+        } nop;
+    };
+    unsigned int rsv[TRS_ASYNC_DMA_WQE_CONVERT_IN_RSV_LEN];
+};
+
+#define TRS_ASYNC_DMA_WQE_CONVERT_OUT_RSV_LEN 16
+struct halAsyncDmaWqeOutputPara {
+    unsigned int wqe_cnt;
+    union {
+        unsigned long long fixedSize;   /* Input: already converted size */
+        unsigned long long fixedCnt;    /* Input: already converted size */
+    };
+    unsigned int rsv[TRS_ASYNC_DMA_WQE_CONVERT_OUT_RSV_LEN];
+};
+
+#define TRS_ASYNC_DMA_JETTY_WQE_FILL_RSV_LEN 16
+struct halAsyncDmaJettyFillInfo {
+    struct halAsyncJettyHandle* jettyHandle;
+    unsigned long long offset;
+    unsigned char* src_wqe;
+    unsigned long long size;
+    unsigned int rsv[TRS_ASYNC_DMA_JETTY_WQE_FILL_RSV_LEN];
 };
 
 struct tsdrv_ctrl_msg {
