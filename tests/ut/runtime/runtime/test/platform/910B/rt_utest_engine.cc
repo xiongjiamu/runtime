@@ -430,39 +430,24 @@ TEST_F(EngineTest, engine_ReportTimeoutProc)
 
 TEST_F(EngineTest, engine_GetKernelNameForAiCoreorAiv)
 {
-    Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-    const void *stubFunc = (void *)0x03;
-    const char *stubName = "efg";
-    Kernel *kernel = NULL;
+    Kernel *kernel = nullptr;
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
-    program->kernelNames_ = {'e', 'f', 'g', 'h', '\0'};
-
-    MOCKER_CPP(&Runtime::GetProgram)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER_CPP(&Runtime::PutProgram)
-        .stubs()
-        .will(ignoreReturnValue());
     kernel = new (std::nothrow) Kernel("efg", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
-    kernel->SetStub_(stubFunc);
-    ((Runtime *)Runtime::Instance())->kernelTable_.Add(kernel);
-
     std::unique_ptr<DirectHwtsEngine> aicpuErrObj = std::make_unique<DirectHwtsEngine>(device_);
-    Stream *stm = new Stream(device, 1);
-    stm->streamId_ = 1;
-    rtError_t errCode = RT_ERROR_NONE;
-    TaskInfo * const kernTask = device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_KERNEL_AICORE, errCode);
 
-    AicTaskInit(kernTask, RT_KERNEL_ATTR_TYPE_CUBE, (uint16_t)1, (uint64_t)0, nullptr);
-    EXPECT_EQ(kernTask->type, TS_TASK_TYPE_KERNEL_AICORE);
-    kernTask->u.aicTaskInfo.kernel = kernel;
-    std::string kernelNameStr = aicpuErrObj->GetKernelNameForAiCoreorAiv(stm->Id_(), kernTask->id);
+    TaskInfo kernTask = {};
+    InitByStream(&kernTask, stream_);
+    AicTaskInit(&kernTask, RT_KERNEL_ATTR_TYPE_CUBE, static_cast<uint16_t>(1), static_cast<uint64_t>(0), nullptr);
+    MOCKER_CPP(&TaskFactory::GetTask)
+        .stubs()
+        .will(returnValue(&kernTask));
+    EXPECT_EQ(kernTask.type, TS_TASK_TYPE_KERNEL_AICORE);
+    kernTask.u.aicTaskInfo.kernel = kernel;
+    std::string kernelNameStr = aicpuErrObj->GetKernelNameForAiCoreorAiv(stream_->Id_(), kernTask.id);
     EXPECT_STREQ("efg", kernelNameStr.c_str());
-    device->GetTaskFactory()->Recycle(kernTask);
-    DELETE_O(stm);
     DELETE_O(kernel);
-    ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+    GlobalMockObject::reset();
 }
 
 rtError_t StubQueryCqShm1(RawDevice *device, uint32_t streamId, rtShmQuery_t &shmInfo)

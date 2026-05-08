@@ -25,6 +25,7 @@
 #include "binary_loader.hpp"
 #include "thread_local_container.hpp"
 #include "inner_kernel.h"
+#include "rt_unwrap.h"
 #undef private
 
 
@@ -87,7 +88,8 @@ namespace {
 
 TEST_F(ApiKernelTest, TestRtsBinaryLoadFromFileSuccess)
 {
-    MOCKER_CPP(&BinaryLoader::Load).stubs().will(returnValue(RT_ERROR_NONE));
+    Program *prog = new PlainProgram();
+    MOCKER_CPP(&BinaryLoader::Load).stubs().with(outBoundP(&prog, sizeof(Program *))).will(returnValue(RT_ERROR_NONE));
     char *path = "test_path";
     rtLoadBinaryConfig_t cfg;
     void *handle;
@@ -98,7 +100,8 @@ TEST_F(ApiKernelTest, TestRtsBinaryLoadFromFileSuccess)
 
 TEST_F(ApiKernelTest, TestRtsBinaryLoadFromDataSuccess)
 {
-    MOCKER_CPP(&BinaryLoader::Load).stubs().will(returnValue(RT_ERROR_NONE));
+    Program *prog = new PlainProgram();
+    MOCKER_CPP(&BinaryLoader::Load).stubs().with(outBoundP(&prog, sizeof(Program *))).will(returnValue(RT_ERROR_NONE));
     uint32_t tmp;
     rtLoadBinaryConfig_t cfg;
     void *handle;
@@ -110,8 +113,10 @@ TEST_F(ApiKernelTest, TestRtsBinaryUnloadSuccess)
 {
     ApiImpl apiImpl;
     MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::BinaryUnLoad).stubs().will(returnValue(RT_ERROR_NONE));
-    void *handle;
-    rtError_t error = rtsBinaryUnload(&handle);
+    PlainProgram program;
+    Program *programBase = &program;
+    rtBinHandle handle = rt_ut::InitAndExportHandle<rtBinHandle>(programBase);
+    rtError_t error = rtsBinaryUnload(handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
 }
@@ -124,16 +129,22 @@ TEST_F(ApiKernelTest, TestFuncGetAddr)
 
     void* func1;
     void* func2;
-    rtError_t error = rtsFuncGetAddr(&kernel, &func1, &func2);
+    rtFuncHandle funcHandle = rt_ut::InitAndExportHandle<rtFuncHandle>(&kernel);
+    rtError_t error = rtsFuncGetAddr(funcHandle, &func1, &func2);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(ApiKernelTest, TestRtsFuncGetByEntrySuccess)
 {
     ApiImpl apiImpl;
-    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::BinaryGetFunctionByEntry).stubs().will(returnValue(RT_ERROR_NONE));
+    Kernel *kernel = new Kernel("testKernelName", 0, nullptr, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::BinaryGetFunctionByEntry)
+    .stubs()
+    .with(mockcpp::any(), mockcpp::any(), outBoundP(&kernel, sizeof(Kernel *)))
+    .will(returnValue(RT_ERROR_NONE));
     ElfProgram program;
-    rtBinHandle binHandle = &program;
+    Program *programBase = &program;
+    rtBinHandle binHandle = rt_ut::InitAndExportHandle<rtBinHandle>(programBase);
     void *handle;
     rtError_t error = rtsFuncGetByEntry(binHandle, 1024, &handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -185,7 +196,8 @@ TEST_F(ApiKernelTest, TestFuncGetName)
     uint64_t tilingKey = 0;
     Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
     char_t name[128];
-    rtError_t error = rtsFuncGetName(&kernel, 128, name);
+    rtFuncHandle funcHandle = rt_ut::InitAndExportHandle<rtFuncHandle>(&kernel);
+    rtError_t error = rtsFuncGetName(funcHandle, 128, name);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
@@ -207,7 +219,8 @@ TEST_F(ApiKernelTest, TestFuncGetNameMaxLenFail)
     uint64_t tilingKey = 0;
     Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
     char_t name[128];
-    rtError_t error = rtsFuncGetName(&kernel, 1, name);
+    rtFuncHandle funcHandle = rt_ut::InitAndExportHandle<rtFuncHandle>(&kernel);
+    rtError_t error = rtsFuncGetName(funcHandle, 1, name);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
@@ -220,20 +233,22 @@ TEST_F(ApiKernelTest, TestCpuKernelLaunch)
 TEST_F(ApiKernelTest, TestRegisterCpuFunc)
 {
     PlainProgram prog;
+    Program *programBase = &prog;
+    rtBinHandle binHandle = rt_ut::InitAndExportHandle<rtBinHandle>(programBase);
     rtFuncHandle funcHandle = nullptr;
-    rtError_t error = rtsRegisterCpuFunc(&prog, "RunCpuKernel", "Abs", &funcHandle);
+    rtError_t error = rtsRegisterCpuFunc(binHandle, "RunCpuKernel", "Abs", &funcHandle);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     EXPECT_EQ(nullptr, funcHandle);
 
     prog.SetKernelRegType(RT_KERNEL_REG_TYPE_CPU);
     funcHandle = nullptr;
-    error = rtsRegisterCpuFunc(&prog, "RunCpuKernel", "Abs", &funcHandle);
+    error = rtsRegisterCpuFunc(binHandle, "RunCpuKernel", "Abs", &funcHandle);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     EXPECT_EQ(true, funcHandle != nullptr);
 
     MOCKER_CPP(&Program::StoreKernelLiteralNameToDevice).stubs().will(returnValue(ACL_ERROR_RT_DEVICE_MEM_ERROR));
     funcHandle = nullptr;
-    error = rtsRegisterCpuFunc(&prog, "RunCpuKernel", "Add", &funcHandle);
+    error = rtsRegisterCpuFunc(binHandle, "RunCpuKernel", "Add", &funcHandle);
     EXPECT_EQ(error, ACL_ERROR_RT_DEVICE_MEM_ERROR);
     EXPECT_EQ(nullptr, funcHandle);
 }
@@ -456,10 +471,11 @@ TEST_F(ApiKernelTest, TestFuncGetAttribute)
     Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
 
     int64_t attrValue = 0;
-    rtError_t error = rtFunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_KERNEL_TYPE, &attrValue);
+    rtFuncHandle funcHandle = rt_ut::InitAndExportHandle<rtFuncHandle>(&kernel);
+    rtError_t error = rtFunctionGetAttribute(funcHandle, RT_FUNCTION_ATTR_KERNEL_TYPE, &attrValue);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    error = rtFunctionGetAttribute(static_cast<rtFuncHandle>(&kernel), RT_FUNCTION_ATTR_MAX, &attrValue);
+    error = rtFunctionGetAttribute(funcHandle, RT_FUNCTION_ATTR_MAX, &attrValue);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     ApiImpl apiImpl;

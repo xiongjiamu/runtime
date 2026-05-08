@@ -64,6 +64,7 @@
 #include "cmo_task.h"
 #include "aicpu_c.hpp"
 #include "kernel_utils.hpp"
+#include "api_handle_guard.h"
 
 namespace cce {
 namespace runtime {
@@ -3266,8 +3267,14 @@ rtError_t Context::ModelTaskUpdate(const Stream * desStm, uint32_t desTaskId, St
 {
     void *devCopyMem = nullptr;
     uint32_t tilingTabLen = 0;
-    rtError_t ret = CopyTilingTabToDev(static_cast<Program *>(para->hdl), sinkStm->Device_(),
-        &devCopyMem, &tilingTabLen);
+
+    Program *program = nullptr;
+    rtError_t ret = ValidateProgramHandleForApi(reinterpret_cast<rtBinHandle>(para->hdl), program, __func__);
+    if (ret != RT_ERROR_NONE) {
+        return ret;
+    }
+
+    ret = CopyTilingTabToDev(program, sinkStm->Device_(), &devCopyMem, &tilingTabLen);
     if (ret != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "BuildTilingTbl fail");
         return ret;
@@ -3534,7 +3541,11 @@ rtError_t Context::GetStackBuffer(const rtBinHandle binHandle, const uint32_t co
     RT_LOG(RT_LOG_INFO, "Start to get stack buffer, bin handle %p, coreType %u, coreId %u",
            binHandle, coreType, coreId);
 
-    Program * const programHdl = static_cast<Program *>(binHandle);
+    Program *programHdl = nullptr;
+    const rtError_t handleRet = ValidateProgramHandleForApi(binHandle, programHdl, __func__);
+    if (handleRet != RT_ERROR_NONE) {
+        return handleRet;
+    }
     *stackSize = programHdl->GetStackSize();
     const void *stackPhyBase =
         (*stackSize == KERNEL_STACK_SIZE_32K) ? device_->GetStackPhyBase32k() : device_->GetStackPhyBase16k();
