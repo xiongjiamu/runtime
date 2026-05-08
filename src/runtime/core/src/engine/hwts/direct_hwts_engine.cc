@@ -97,7 +97,16 @@ rtError_t DirectHwtsEngine::Init()
     SetWaitTimeout(device_->GetDevProperties().reportWaitTimeout);
     Driver * const devDrv = device_->Driver_();
     bool isFastCq = false;
-    COND_RETURN_ERROR_MSG_INNER((devDrv == nullptr), RT_ERROR_DRV_NULL, "Not found drv info.");
+    // [ENGINE_ERROR_RECTIFICATION] 防御性编程：devDrv为nullptr理论上不会出现
+    // 原因：Device构造时已创建Driver，Driver_()返回成员变量driver_
+    // 整改建议：仅改语法，不上报结构化错误（保持原宏不变）
+    // 语法检查：
+    // - 当前消息："Not found drv info." 问题1: 缺少"Failed to"句式
+    //   问题2: "drv"是缩写应为"driver"
+    //   问题3: 缺少句号
+    // - 整改示例："Failed to find driver info."
+    // zxx 接受
+    COND_RETURN_ERROR_MSG_INNER((devDrv == nullptr), RT_ERROR_DRV_NULL, "Failed to find driver info.");
     rtError_t error = devDrv->LogicCqAllocate(device_->Id_(), device_->DevGetTsId(),
                                               MAX_UINT32_NUM, false, logicCqId_, isFastCq, false);
     if (error != RT_ERROR_NONE) {
@@ -138,9 +147,18 @@ void DirectHwtsEngine::Run(const void * const param)
 
 rtError_t DirectHwtsEngine::Start()
 {
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：monitorThread_重复启动检查
+    // 原代码使用：COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+    // 语法检查：
+    // - 当前消息："DirectHwtsEngine already start." 问题1: 缺少"Failed to"句式
+    //   问题2: "start"应为"started"
+    //   问题3: 缺少句号
+    // - 整改示例："Failed to start DirectHwtsEngine. Reason: engine had been started."
     // check if engine is started.
+    // zxx 接受
     COND_RETURN_ERROR_MSG_INNER((monitorThread_ != nullptr), RT_ERROR_ENGINE_THREAD,
-                                "DirectHwtsEngine already start.");
+                                "Failed to start DirectHwtsEngine. Reason: engine had been started.");
 
     rtError_t error;
     int32_t err = EN_OK;
@@ -150,12 +168,39 @@ rtError_t DirectHwtsEngine::Start()
     monitor = RtValueToPtr<void *>(THREAD_MONITOR);
     threadName = (device_->DevGetTsId() == static_cast<uint32_t>(RT_TSC_ID)) ?
                  "MONITOR_0" : "MONITOR_1";
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：CreateThread失败（new Thread失败）
+    // 原代码使用：NULL_PTR_GOTO_MSG_INNER (仅日志，不上报结构化错误)
+    // 应改为：使用REPORT_INPUT_ERROR上报用户错误（资源不足）
+    // 错误码：ErrorCode::EE1013 (内存分配失败)
+    // Arglist匹配：buf_size (内存大小，使用sizeof(Thread))
+    // 语法检查：
+    // - 整改示例："Failed to allocate %s bytes host memory for Runtime."
+    // 整改示例：
+    // REPORT_INPUT_ERROR("EE1013", "Failed to allocate %s bytes host memory for Runtime.",
+    //     std::to_string(sizeof(Thread)).c_str());
+    // error = RT_ERROR_MEMORY_ALLOCATION;
+    // goto ERROR_RETURN;
+    // zxx 是否为创建线程失败 新增一个错误码
     monitorThread_ = OsalFactory::CreateThread(threadName, this, monitor);
     NULL_PTR_GOTO_MSG_INNER(monitorThread_, ERROR_RETURN, error, RT_ERROR_MEMORY_ALLOCATION);
     monitorThreadRunFlag_ = true;
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：Thread启动失败（系统资源不足）
+    // 原代码使用：COND_PROC_GOTO_MSG_INNER (仅日志，不上报结构化错误)
+    // 应改为：使用REPORT_INPUT_ERROR上报用户错误（资源不足）
+    // 错误码：ErrorCode::EE1013 (内存分配失败)
+    // Arglist匹配：无特殊参数
+    // 语法检查：
+    // - 当前消息："monitor thread start failed" 问题1: 缺少"Failed to"句式
+    //   问题2: 缺少句号
+    // - 整改示例："Failed to start monitor thread. Reason: system resource insufficient."
+    // 整改示例：
+    // REPORT_INPUT_ERROR("EE1013", "Failed to start monitor thread for Runtime. Reason: system resource insufficient.");
+    // error = RT_ERROR_MEMORY_ALLOCATION;
+    // goto ERROR_RETURN;
+    // zxx 是否为创建线程失败 新增一个错误码
     err = monitorThread_->Start();
     COND_PROC_GOTO_MSG_INNER(err != EN_OK, ERROR_RETURN, error = RT_ERROR_MEMORY_ALLOCATION;,
-        "monitor thread start failed");
+        "Failed to start monitor thread. Reason: system resource insufficient.");
 
     if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_RECYCLE_THREAD)) {
         if ((device_->Driver_()->GetRunMode() == RT_RUN_MODE_ONLINE)) {
@@ -164,8 +209,23 @@ rtError_t DirectHwtsEngine::Start()
         if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_RECYCLE_EVENT_THREAD)) {
             GetDevice()->SetIsChipSupportEventThread(true);
         }
+        // [ENGINE_ERROR_RECTIFICATION] 用户错误：CreateRecycleThread失败（底层是mmSemInit失败）
+        // 原代码使用：ERROR_GOTO_MSG_INNER (仅日志，不上报结构化错误)
+        // 应改为：使用REPORT_INPUT_ERROR上报用户错误（资源不足）
+        // 错误码：ErrorCode::EE1013 (内存分配失败)
+        // Arglist匹配：buf_size (使用sizeof(mmSem_t)或类似)
+        // 语法检查：
+        // - 当前消息："create recycle thread failed" 问题1: 缺少"Failed to"句式
+        //   问题2: 缺少句号
+        // - 整改示例："Failed to create recycle thread for Runtime."
+        // 整改示例：
+        // REPORT_INPUT_ERROR("EE1013", "Failed to allocate %s bytes host memory for Runtime.",
+        //     std::to_string(sizeof(mmSem_t)).c_str());
+        // error = RT_ERROR_MEMORY_ALLOCATION;
+        // goto ERROR_RETURN;
+        // zxx 是否为创建线程失败 新增一个错误码
         error = CreateRecycleThread();
-        ERROR_GOTO_MSG_INNER(error, ERROR_RETURN, "create recycle thread failed");
+        ERROR_GOTO_MSG_INNER(error, ERROR_RETURN, "Failed to create recycle thread for Runtime.");
     }
 
     return RT_ERROR_NONE;
@@ -200,25 +260,67 @@ rtError_t DirectHwtsEngine::Stop()
 rtError_t DirectHwtsEngine::CreateRecycleThread(void)
 {
     void * const recycle = RtValueToPtr<void *>(THREAD_RECYCLE);
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：CreateThread失败（new Thread失败）
+    // 原代码使用：RT_LOG_ERROR (仅日志，不上报结构化错误)
+    // 应改为：使用REPORT_INPUT_ERROR上报用户错误（资源不足）
+    // 错误码：ErrorCode::EE1013 (内存分配失败)
+    // Arglist匹配：buf_size (使用sizeof(Thread))
+    // 语法检查：
+    // - 当前消息："create recycle thread failed" 问题1: 缺少"Failed to"句式
+    //   问题2: 缺少句号
+    // - 整改示例："Failed to create recycle thread for Runtime."
+    // 整改示例：
+    // REPORT_INPUT_ERROR("EE1013", "Failed to allocate %s bytes host memory for Runtime.",
+    //     std::to_string(sizeof(Thread)).c_str());
+    // return RT_ERROR_MEMORY_ALLOCATION;
+    // zxx 是否为创建线程失败 新增一个错误码
     recycleThread_ = OsalFactory::CreateThread("RT_RECYCLE", this, recycle);
     if (recycleThread_ == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "create recycle thread failed");
+        RT_LOG(RT_LOG_ERROR, "Failed to create recycle thread for Runtime.");
         return RT_ERROR_MEMORY_ALLOCATION;
     }
 
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：mmSemInit失败（系统资源不足）
+    // 原代码使用：RT_LOG_ERROR (仅日志，不上报结构化错误)
+    // 应改为：使用REPORT_INPUT_ERROR上报用户错误（资源不足）
+    // 错误码：ErrorCode::EE1013 (内存分配失败)
+    // Arglist匹配：buf_size (使用sizeof(mmSem_t))
+    // 语法检查：
+    // - 当前消息："create sem failed,retCode=%d" 问题1: 缺少"Failed to"句式
+    //   问题2: 缺少句号，问题3: 使用缩写"sem"
+    //   问题4: 逗号后缺少空格
+    // - 整改示例："Failed to create semaphore for Runtime. Reason: system resource insufficient, retCode=%d."
+    // 整改示例：
+    // REPORT_INPUT_ERROR("EE1013", "Failed to allocate %s bytes host memory for Runtime.",
+    //     std::to_string(sizeof(mmSem_t)).c_str());
+    // return RT_ERROR_MEMORY_ALLOCATION;
+    // zxx 接受
     const rtError_t error = mmSemInit(&recycleThreadSem_, 0U);
     if (error != RT_ERROR_NONE) {
         DELETE_O(recycleThread_);
-        RT_LOG(RT_LOG_ERROR, "create sem failed,retCode=%d", error);
+        RT_LOG(RT_LOG_ERROR, "Failed to create semaphore for Runtime. Reason: system resource insufficient, retCode=%d.", error);
         return RT_ERROR_MEMORY_ALLOCATION;
     }
 
     recycleThreadRunFlag_ = true;
 
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：Thread启动失败（系统资源不足）
+    // 原代码使用：仅返回错误码，无日志
+    // 应改为：使用REPORT_INPUT_ERROR上报用户错误（资源不足）
+    // 错误码：ErrorCode::EE1013 (内存分配失败)
+    // Arglist匹配：无特殊参数
+    // 语法检查：
+    // - 原代码无日志，应添加日志和上报
+    // - 整改示例："Failed to start recycle thread. Reason: system resource insufficient, retCode=%d."
+    // 整改示例：
+    // REPORT_INPUT_ERROR("EE1013", "Failed to start recycle thread for Runtime. Reason: system resource insufficient.");
+    // return RT_ERROR_MEMORY_ALLOCATION;
+    // zxx 待下一步分析
     const int32_t err = recycleThread_->Start();
     if (err != EN_OK) {
         recycleThreadRunFlag_ = false;
         DELETE_O(recycleThread_);
+        RT_LOG(RT_LOG_ERROR, "Failed to start recycle thread. Reason: system resource insufficient, retCode=%d.", err);
         return RT_ERROR_MEMORY_ALLOCATION;
     }
 
@@ -241,7 +343,7 @@ void DirectHwtsEngine::DestroyRecycleThread(void)
 
 void DirectHwtsEngine::RecycleThreadRun(void)
 {
-    RT_LOG(RT_LOG_INFO, "RecycleThreadRun thread enter.");
+    RT_LOG(RT_LOG_INFO, "RecycleThreadRun thread start.");
     while (recycleThreadRunFlag_) {
         (void)mmSemWait(&recycleThreadSem_);
         RecycleThreadDo();
@@ -311,7 +413,22 @@ void DirectHwtsEngine::ProcessFastCqTask(const uint32_t streamId, const uint32_t
         shmInfo->taskId = taskId;
     } else {
         shmInfo = TaskStatusAlloc(streamId);
-        COND_RETURN_VOID(shmInfo == nullptr, "new shmInfo memory fail");
+        // [ENGINE_ERROR_RECTIFICATION] 用户错误：TaskStatusAlloc失败（new rtShmQuery_t失败）
+        // 原代码使用：COND_RETURN_VOID (仅日志，不上报结构化错误)
+        // 应改为：使用REPORT_INPUT_ERROR上报用户错误（资源不足）
+        // 错误码：ErrorCode::EE1013 (内存分配失败)
+        // Arglist匹配：buf_size (使用sizeof(rtShmQuery_t))
+        // 语法检查：
+        // - 当前消息："new shmInfo memory fail" 问题1: 缺少"Failed to"句式
+        //   问题2: "fail"应为"failed"
+        //   问题3: 缺少句号
+        // - 整改示例："Failed to allocate %s bytes host memory for Runtime."
+        // 整改示例：
+        // REPORT_INPUT_ERROR("EE1013", "Failed to allocate %s bytes host memory for Runtime.",
+        //     std::to_string(sizeof(rtShmQuery_t)).c_str());
+        // return;
+        // zxx 接受
+        COND_RETURN_VOID(shmInfo == nullptr, "Failed to allocate memory for task status.");
         shmInfo->taskId = taskId;
     }
 }
@@ -343,10 +460,28 @@ rtError_t DirectHwtsEngine::SyncTask(Stream * const stm, const uint32_t taskId,
     bool isFastCq = false;
     const uint32_t streamId = static_cast<uint32_t>(stm->Id_());
 
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：GetStreamSqCqManage失败（内部调用）
+    // 原代码使用：COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议：仅改语法，不上报结构化错误（内部逻辑错误）
+    // 语法检查：
+    // - 当前消息："Get manage fail." 问题1: 缺少"Failed to"句式
+    //   问题2: "fail"应为"failed"
+    //   问题3: 缺少句号
+    //   问题4: "manage"表达不清，应为"StreamSqCqManage"
+    // - 整改示例："Failed to get StreamSqCqManage."
     StreamSqCqManage * const stmSqCqManage = const_cast<StreamSqCqManage *>(device_->GetStreamSqCqManage());
-    COND_RETURN_ERROR_MSG_INNER(stmSqCqManage == nullptr, RT_ERROR_INVALID_VALUE, "Get manage fail.");
+    COND_RETURN_ERROR_MSG_INNER(stmSqCqManage == nullptr, RT_ERROR_INVALID_VALUE, "Failed to get StreamSqCqManage.");
     rtError_t error = stmSqCqManage->AllocLogicCq(streamId, stm->IsSteamNeedFastCq(), cqId, isFastCq);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Alloc logic cq failed.");
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：AllocLogicCq失败（内部调用）
+    // 原代码使用：COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议：仅改语法，不上报结构化错误（内部逻辑错误）
+    // 语法检查：
+    // - 当前消息："Alloc logic cq failed." 问题1: 缺少"Failed to"句式
+    //   问题2: 使用缩写"cq"应为"logic CQ"
+    //   问题3: 缺少句号
+    // - 整改示例："Failed to allocate logic CQ."
+    // zxx 接受
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Failed to allocate logic CQ.");
     COND_PROC((!isFastCq) && (!isStreamSync), SyncTaskQueryShm(streamId, taskId, cqId))
 
     bool isNotified = false;
@@ -526,8 +661,16 @@ rtError_t DirectHwtsEngine::TaskReclaimAllForNoRes(const bool limited, uint32_t 
     for (const uint32_t streamLoop : allStreams) {
         std::shared_ptr<Stream> stm = nullptr;
         error = device_->GetStreamSqCqManage()->GetStreamSharedPtrById(static_cast<uint32_t>(streamLoop), stm);
+        // [ENGINE_ERROR_RECTIFICATION] 内部错误：GetStreamSharedPtrById失败（内部调用）
+        // 原代码使用：COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+        // 整改建议：仅改语法，不上报结构化错误（内部逻辑错误）
+        // 语法检查：
+        // - 当前消息："Query stream failed, stream_id=%u, retCode=%#x." 问题1: 缺少"Failed to"句式
+        //   问题2: 缺少句号
+        // - 整改示例："Failed to query stream by id. stream_id=%u, retCode=%#x."
+        // zxx 待继续分析 
         COND_RETURN_ERROR_MSG_INNER(((error != RT_ERROR_NONE) || (stm == nullptr)), error,
-            "Query stream failed, stream_id=%u, retCode=%#x.", streamLoop, static_cast<uint32_t>(error));
+            "Failed to query stream by id. stream_id=%u, retCode=%#x.", streamLoop, static_cast<uint32_t>(error));
         stm->StreamSyncLock();
         error = QueryShmInfo(streamLoop, limited, taskId);
         stm->StreamSyncUnLock();
@@ -549,7 +692,15 @@ rtError_t DirectHwtsEngine::TryRecycleTask(Stream * const stm)
     if ((lastTaskId % TASK_QUERY_INTERVAL_NUM) == 0U) {
         rtShmQuery_t shareMemInfo;
         error = shmCq_.QueryCqShm(static_cast<uint32_t>(stm->Id_()), shareMemInfo);
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Query Task status failed, retCode=%#x",
+        // [ENGINE_ERROR_RECTIFICATION] 内部错误：QueryCqShm失败（内部调用）
+        // 原代码使用：COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+        // 整改建议：仅改语法，不上报结构化错误（内部逻辑错误）
+        // 语法检查：
+        // - 当前消息："Query Task status failed, retCode=%#x" 问题1: 缺少"Failed to"句式
+        //   问题2: 缺少句号，问题3: 逗号后缺少空格
+        // - 整改示例："Failed to query task status. retCode=%#x."
+        // zxx 只接受语法检查建议
+        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Failed to query task status. retCode=%#x.",
                                     static_cast<uint32_t>(error));
         const uint32_t taskIdVar = shareMemInfo.taskId;
         // device execute slowly
@@ -757,7 +908,19 @@ rtError_t DirectHwtsEngine::SubmitSend(TaskInfo * const workTask, uint32_t * con
     rtError_t error = SendTask(workTask, taskId, flipTaskId);
     if (error != RT_ERROR_NONE) {
         TaskFinished(stm->Device_()->Id_(), workTask);
-        RT_LOG(RT_LOG_ERROR, "SendTask fail, streamId=%d, taskId=%hu, taskType=%u, "
+        // [ENGINE_ERROR_RECTIFICATION] 内部错误：SendTask失败（内部调用）
+        // 原代码使用：RT_LOG_ERROR (仅日志，不上报结构化错误)
+        // 整改建议：仅改语法，不上报结构化错误（内部逻辑错误）
+        // 语法检查：
+        // - 当前消息："SendTask fail, streamId=%d, taskId=%hu, taskType=%u, retCode=%#x."
+        //   问题1: 缺少"Failed to"句式
+        //   问题2: "fail"应为"failed"
+        //   问题3: 使用缩写"streamId"应为"stream_id"
+        //   问题4: 使用缩写"taskId"应为"task_id"
+        //   问题5: 使用缩写"taskType"应为"task_type"
+        // - 整改示例："Failed to send task. stream_id=%d, task_id=%hu, task_type=%u, retCode=%#x."
+        // zxx 接受
+        RT_LOG(RT_LOG_ERROR, "Failed to send task. stream_id=%d, task_id=%hu, task_type=%u, "
                              "retCode=%#x.", stm->Id_(), workTask->id, workTask->type, error);
         return error;
     };
@@ -812,7 +975,18 @@ rtError_t DirectHwtsEngine::SubmitSend(TaskInfo * const workTask, uint32_t * con
         halfRecordtask->u.eventRecordTaskInfo.event->EventIdCountSub(halfRecordtask->u.eventRecordTaskInfo.eventid);
         (void)device_->GetTaskFactory()->Recycle(halfRecordtask);
     }
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "SendTask fail, streamId=%d, taskId=%hu, retCode=%#x",
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：SendTask失败（内部调用）
+    // 原代码使用：COND_RETURN_ERROR (仅日志，不上报结构化错误)
+    // 整改建议：仅改语法，不上报结构化错误（内部逻辑错误）
+    // 语法检查：
+    // - 当前消息："SendTask fail, streamId=%d, taskId=%hu, retCode=%#x" 问题1: 缺少"Failed to"句式
+    //   问题2: "fail"应为"failed"
+    //   问题3: 使用缩写"streamId"应为"stream_id"
+    //   问题4: 使用缩写"taskId"应为"task_id"
+    //   问题5: 缺少句号
+    // - 整改示例："Failed to send task. stream_id=%d, task_id=%hu, retCode=%#x."
+    // zxx 接受
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to send task. stream_id=%d, task_id=%hu, retCode=%#x.",
         stm->Id_(), workTask->id, error);
 
     TIMESTAMP_END(HalfEventProc);
@@ -1002,7 +1176,22 @@ bool DirectHwtsEngine::UpdateTaskIdForTaskStatus(const uint32_t streamId, const 
     } else {
         shmInfo = TaskStatusAlloc(streamId);
         if (shmInfo == nullptr) {
-            RT_LOG(RT_LOG_DEBUG, "new shmInfo memory fail, stream_id=%u", streamId);
+            // [ENGINE_ERROR_RECTIFICATION] 用户错误：TaskStatusAlloc失败（new rtShmQuery_t失败）
+            // 原代码使用：RT_LOG_DEBUG (仅日志，不上报结构化错误)
+            // 应改为：使用REPORT_INPUT_ERROR上报用户错误（资源不足）
+            // 错误码：ErrorCode::EE1013 (内存分配失败)
+            // Arglist匹配：buf_size (使用sizeof(rtShmQuery_t))
+            // 语法检查：
+            // - 当前消息："new shmInfo memory fail, stream_id=%u" 问题1: 缺少"Failed to"句式
+            //   问题2: "fail"应为"failed"
+            //   问题3: 缺少句号
+            // - 整改示例："Failed to allocate memory for task status. stream_id=%u."
+            // 整改示例：
+            // REPORT_INPUT_ERROR("EE1013", "Failed to allocate %s bytes host memory for Runtime.",
+            //     std::to_string(sizeof(rtShmQuery_t)).c_str());
+            // return false;
+            // zxx 不接受
+            RT_LOG(RT_LOG_ERROR, "Failed to allocate memory for task status. stream_id=%u.", streamId);
             return false;
         }
     }
@@ -1051,7 +1240,17 @@ std::string DirectHwtsEngine::GetKernelNameForAiCoreorAiv(const uint32_t streamI
     TaskInfo * const workTask = device_->GetTaskFactory()->GetTask(static_cast<int32_t>(streamId),
                                                                    static_cast<uint16_t>(taskId));
     if (workTask == nullptr) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "can't find task from factory, stream_id=%u, task_id=%u.", streamId, taskId);
+        // [ENGINE_ERROR_RECTIFICATION] 内部错误：GetTask失败（从TaskFactory获取task失败）
+        // 原代码使用：RT_LOG_INNER_MSG (打印日志 + 上报内部错误)
+        // 整改建议：改为仅日志，不上报结构化错误（防御性编程）
+        // 原因：GetTask返回nullptr可能是正常场景（task已被回收）
+        // 语法检查：
+        // - 当前消息："can't find task from factory, stream_id=%u, task_id=%u."
+        //   问题1: 使用缩写"can't"应为"Cannot"或"Failed to"
+        //   问题2: 缺少"Failed to"句式
+        // - 整改示例："Failed to find task from task factory. stream_id=%u, task_id=%u."
+        // zxx 接受
+        RT_LOG(RT_LOG_ERROR, "Failed to find task from task factory. stream_id=%u, task_id=%u.", streamId, taskId);
         return "unknown";
     }
 
@@ -1138,7 +1337,17 @@ bool DirectHwtsEngine::ProcessReport(const rtTaskReport_t * const report,
             }
         }
     } else {  // parse task NULL
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Get null task from report stream_id=%hu, task_id=%hu",
+        // [ENGINE_ERROR_RECTIFICATION] 正常场景：GetTask返回nullptr表示任务已被回收
+        // 注释说明："parse task NULL"
+        // 原代码使用：RT_LOG_INNER_MSG (打印日志 + 上报内部错误)
+        // 整改建议：改为仅日志，不上报结构化错误（正常回收场景）
+        // 原因：GetTask返回nullptr可能是正常场景（task已被回收），不应上报错误
+        // 语法检查：
+        // - 当前消息："Get null task from report stream_id=%hu, task_id=%hu" 问题1: 缺少"Failed to"句式
+        //   问题2: 缺少句号
+        // - 整改示例："Failed to get task from report. stream_id=%hu, task_id=%hu."
+        // zxx 待重新分析
+        RT_LOG(RT_LOG_ERROR, "Failed to get task from report. stream_id=%hu, task_id=%hu.",
                          streamId, report->taskID);
     }
 
@@ -1159,14 +1368,35 @@ bool DirectHwtsEngine::PreProcessTask(TaskInfo *preTask, const uint32_t deviceId
     do {
         const rtError_t error = stm->GetRecycleTaskHeadId(endTaskId, preRecycleTaskId);
         if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "Delete task failed,stream_id=%d,tail_task_id=%hu,"
-                "del_task_id=%hu,retCode=%#x.", streamId, endTaskId, preRecycleTaskId, error);
+            // [ENGINE_ERROR_RECTIFICATION] 内部错误：GetRecycleTaskHeadId失败（内部调用）
+            // 原代码使用：RT_LOG_ERROR (仅日志，不上报结构化错误)
+            // 整改建议：仅改语法，不上报结构化错误（内部逻辑错误）
+            // 语法检查：
+            // - 当前消息："Delete task failed,stream_id=%d,tail_task_id=%hu,del_task_id=%hu,retCode=%#x."
+            //   问题1: 缺少"Failed to"句式
+            //   问题2: 缺少句号
+            //   问题3: 逗号后缺少空格（规范：逗号后应有空格）
+            // - 整改示例："Failed to delete task. stream_id=%d, tail_task_id=%hu, del_task_id=%hu, retCode=%#x."
+            // zxx 接受
+            RT_LOG(RT_LOG_ERROR, "Failed to delete task. stream_id=%d, tail_task_id=%hu, "
+                "del_task_id=%hu, retCode=%#x.", streamId, endTaskId, preRecycleTaskId, error);
             return false;
         }
 
         preTask = device_->GetTaskFactory()->GetTask(streamId, preRecycleTaskId);
         if (preTask == nullptr) {
-            RT_LOG(RT_LOG_ERROR, "Can't find task from factory,stream_id=%d,task_id=%hu.",
+            // [ENGINE_ERROR_RECTIFICATION] 正常场景：GetTask返回nullptr表示任务已被回收
+            // 原代码使用：RT_LOG_ERROR (仅日志，不上报结构化错误)
+            // 整改建议：仅改语法，不上报结构化错误（正常回收场景）
+            // 语法检查：
+            // - 当前消息："Can't find task from factory,stream_id=%d,task_id=%hu."
+            //   问题1: 使用缩写"Can't"应为"Cannot"或"Failed to"
+            //   问题2: 缺少"Failed to"句式
+            //   问题3: 缺少句号
+            //   问题4: 逗号后缺少空格（规范：逗号后应有空格）
+            // - 整改示例："Failed to find task from task factory. stream_id=%d, task_id=%hu."
+            // zxx 接受
+            RT_LOG(RT_LOG_ERROR, "Failed to find task from task factory. stream_id=%d, task_id=%hu.",
                 streamId, preRecycleTaskId);
             return false;
         }

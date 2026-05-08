@@ -27,6 +27,7 @@ namespace {
         ACL_CHECK_INVALID_PARAM_WITH_REASON(srcLen > dstLen, srcLen, "srcLen must not be larger than dstLen");
         const auto ret = memcpy_s(dst, dstLen, src, srcLen);
         if (ret != EOK) {
+        // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0013)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
         const std::string retVal = std::to_string(ret);
         const std::string extendInfo = "src=" + std::to_string(reinterpret_cast<uintptr_t>(src)) + 
             ", dst=" + std::to_string(reinterpret_cast<uintptr_t>(dst)) +
@@ -49,18 +50,20 @@ namespace {
 namespace acl {
     aclError CheckQueueRouteQueryInfo(const acltdtQueueRouteQueryInfo *const queryInfo)
     {
-        if (!queryInfo->isConfigMode) {
-            ACL_LOG_ERROR("mode must be set in acltdtQueueRouteQueryInfo, please use acltdtSetQueueRouteQueryInfo");
-            acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_REASON_MSG,
-                        std::vector<const char *>({"func", "value", "param", "reason"}),
-                        std::vector<const char *>({__func__, "false", "queryInfo->isConfigMode",
-                                "Currently, the query is configured based on queue. The queue must be configured through "
-                                "acltdtSetQueueRouteQueryInfo"}));
-            return ACL_ERROR_INVALID_PARAM;
-        }
+if (!queryInfo->isConfigMode) {
+        // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0009)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
+        ACL_LOG_ERROR("mode must be set in acltdtQueueRouteQueryInfo, please use acltdtSetQueueRouteQueryInfo");
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_REASON_MSG,
+                    std::vector<const char *>({"func", "value", "param", "reason"}),
+                    std::vector<const char *>({__func__, "false", "queryInfo->isConfigMode",
+                            "Currently, the query is configured based on queue. The queue must be configured through "
+                            "acltdtSetQueueRouteQueryInfo"}));
+        return ACL_ERROR_INVALID_PARAM;
+    }
         switch (queryInfo->mode) {
             case ACL_TDT_QUEUE_ROUTE_QUERY_SRC: {
                 if (!queryInfo->isConfigSrc) {
+                    // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0009)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
                     ACL_LOG_ERROR("src qid must be set in acltdtQueueRouteQueryInfo, "
                                 "please use acltdtSetQueueRouteQueryInfo");
                     acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_REASON_MSG,
@@ -74,6 +77,7 @@ namespace acl {
             }
             case ACL_TDT_QUEUE_ROUTE_QUERY_DST: {
                 if (!queryInfo->isConfigDst) {
+                    // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0009)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
                     ACL_LOG_ERROR("dst qid must be set in acltdtQueueRouteQueryInfo, "
                                 "please use acltdtSetQueueRouteQueryInfo");
                     acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_REASON_MSG,
@@ -87,6 +91,7 @@ namespace acl {
             }
             case ACL_TDT_QUEUE_ROUTE_QUERY_SRC_AND_DST: {
                 if ((!queryInfo->isConfigSrc) || (!queryInfo->isConfigDst)) {
+                    // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0009)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
                     ACL_LOG_ERROR("src and dst qid must be set in acltdtQueueRouteQueryInfo, "
                                 "please use acltdtSetQueueRouteQueryInfo");
                     const char_t *argList[] = {"func", "value", "param", "reason"};
@@ -103,6 +108,7 @@ namespace acl {
                 break;
             }
             default: {
+                // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0007)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
                 ACL_LOG_ERROR("[Check][Type]unknown mode %d.", queryInfo->mode);
                 const char_t *argList[] = {"func", "value", "param", "expect"};
                 const char_t *argVal[] = {__func__, acl::GetQueueRouteQueryModeDesc(static_cast<acltdtQueueRouteQueryMode>(queryInfo->mode)),
@@ -232,6 +238,7 @@ aclError acltdtAllocBuf(size_t size, uint32_t type, acltdtBuf *buf)
 {
     if ((type != static_cast<uint32_t>(ACL_TDT_NORMAL_MEM)) &&
         (type != static_cast<uint32_t>(ACL_TDT_DVPP_MEM))) {
+        // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0007)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
         const char_t *argList[] = {"func", "value", "param", "expect"};
             std::string expect = "[" + std::to_string(ACL_TDT_NORMAL_MEM) + ", " + std::to_string(ACL_TDT_DVPP_MEM) + "]";
             const std::string typeVal = std::to_string(type);
@@ -374,6 +381,7 @@ aclError acltdtSetQueueAttr(acltdtQueueAttr *attr,
                 ACL_REQUIRES_NOT_NULL(tmp);
                 const size_t tmpLen = strnlen(tmp, static_cast<size_t>(RT_MQ_MAX_NAME_LEN));
                 if ((tmpLen + 1U) > static_cast<size_t>(RT_MQ_MAX_NAME_LEN)) {
+                    // [ACL_ERRMSG_REVIEW] 问题：tmpLen是用户参数（queue name长度），应该上报EH错误码 | 建议：使用 ReportInputError(EH0009)
                     ACL_LOG_ERROR("queue name len [%zu] can not be larger than %d",
                                   tmpLen + 1U, RT_MQ_MAX_NAME_LEN);
                     return ACL_ERROR_INVALID_PARAM;
@@ -384,6 +392,7 @@ aclError acltdtSetQueueAttr(acltdtQueueAttr *attr,
         case ACL_TDT_QUEUE_DEPTH_UINT32:
             return CopyParam(param, len, static_cast<void *>(&attr->depth), sizeof(uint32_t));
         default: {
+            // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0007)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
             ACL_LOG_ERROR("[Check][Type]unknown acltdtQueueAttrType %d.", type);
             acl::AclErrorLogManager::ReportInputError(acl::INVALID_VALUE_MSG,
             std::vector<const char *>({"func", "value", "param", "expect"}),
@@ -411,6 +420,7 @@ aclError acltdtGetQueueAttr(const acltdtQueueAttr *attr,
         case ACL_TDT_QUEUE_DEPTH_UINT32:
             return CopyParam(static_cast<const void *>(&attr->depth), sizeof(uint32_t), param, len, paramRetSize);
         default: {
+            // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0007)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
             ACL_LOG_ERROR("[Check][Type]unknown acltdtQueueAttrType %d.", type);
             acl::AclErrorLogManager::ReportInputError(acl::INVALID_VALUE_MSG,
                 std::vector<const char *>({"func", "value", "param", "expect"}),
@@ -459,6 +469,7 @@ aclError acltdtGetQueueRouteParam(const acltdtQueueRoute *route,
         case ACL_TDT_QUEUE_ROUTE_STATUS_INT32:
             return CopyParam(static_cast<const void *>(&route->status), sizeof(int32_t), param, len, paramRetSize);
         default: {
+            // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0007)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
             ACL_LOG_ERROR("[Check][Type]unknown acltdtQueueRouteParamType %d.", type);
             acl::AclErrorLogManager::ReportInputError(acl::INVALID_VALUE_MSG,
                 std::vector<const char *>({"func", "value", "param", "expect"}),
@@ -500,6 +511,7 @@ aclError acltdtGetQueueRoute(const acltdtQueueRouteList *routeList,
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(routeList);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(route);
     if (index >= routeList->routeList.size()) {
+        // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0009)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
         ACL_LOG_ERROR("[Check][index] index [%zu] must be smaller than [%zu]", index, routeList->routeList.size());
         const char_t *argList[] = {"func", "value", "param", "reason"};
             std::string reason = "must be less than routeList size " + std::to_string(routeList->routeList.size());
@@ -570,6 +582,7 @@ aclError acltdtSetQueueRouteQueryInfo(acltdtQueueRouteQueryInfo *param,
             return ret;
         }
         default: {
+            // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0007)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
             ACL_LOG_ERROR("[Check][Type]unknown acltdtQueueRouteQueryInfoParamType %d.", type);
             acl::AclErrorLogManager::ReportInputError(acl::INVALID_VALUE_MSG,
                 std::vector<const char *>({"func", "value", "param", "expect"}),

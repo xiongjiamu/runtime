@@ -25,6 +25,7 @@ namespace acl {
             ACL_LOG_INFO("need to init queue once");
             const rtError_t ret =  rtMemQueueInit(deviceId);
             if ((ret != ACL_RT_SUCCESS) && (ret != ACL_ERROR_RT_REPEATED_INIT)) {
+                // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to init memory queue, ret = %d.", ret);
                 ACL_LOG_INNER_ERROR("queue init failed, ret is %d", ret);
                 return ret;
             }
@@ -182,6 +183,7 @@ namespace acl {
             rtMemBuffCfg_t cfg = {{}};
             const rtError_t ret = rtMbufInit(&cfg);
             if ((ret != ACL_RT_SUCCESS) && (ret != ACL_ERROR_RT_REPEATED_INIT)) {
+                // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to init mbuf, ret = %d.", ret);
                 ACL_LOG_INNER_ERROR("mbuf init failed, ret is %d", ret);
                 return ret;
             }

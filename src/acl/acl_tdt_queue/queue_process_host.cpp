@@ -30,6 +30,7 @@ namespace acl {
         const std::lock_guard<std::recursive_mutex> lk(muForQueueCtrl_);
         const rtError_t ret =  rtMemQueueInit(deviceId);
         if ((ret != ACL_RT_SUCCESS) && (ret != ACL_ERROR_RT_REPEATED_INIT)) {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to init memory queue, ret = %d.", ret);
             ACL_LOG_INNER_ERROR("queue init failed, ret is %d", ret);
             return ret;
         }
@@ -62,6 +63,7 @@ namespace acl {
             ACL_REQUIRES_OK(GetQueueRouteNum(&queryInfo, deviceId, eventSum, ack, routeNum));
         }
         if (routeNum > 0UL) {
+            // [ACL_ERRMSG_REVIEW] 问题：qid是用户参数（queue ID），但只用了ACL_LOG_ERROR，没有上报EH错误码 | 建议：使用 ReportInputError(EH0009)
             ACL_LOG_ERROR("qid [%u] can not be destroyed, it needs to be unbound first.", qid);
             return ACL_ERROR_FAILURE;
         }
@@ -173,6 +175,7 @@ namespace acl {
             isBind ? static_cast<uint32_t>(bqs::ACL_BIND_QUEUE) : static_cast<uint32_t>(bqs::ACL_UNBIND_QUEUE);
         auto ret = rtMemcpy(devPtr, routeSize, &head, sizeof(head), RT_MEMCPY_HOST_TO_DEVICE);
         if (ret != ACL_RT_SUCCESS) {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to copy route head to device memory, ret = %d.", ret);
             ACL_LOG_INNER_ERROR("call rtMemcpy failed, ret is %d", ret);
             (void)rtFree(devPtr);
             devPtr = nullptr;
@@ -186,6 +189,7 @@ namespace acl {
             ret = rtMemcpy((static_cast<uint8_t *>(devPtr) + offset), (routeSize - offset), &tmpRoute,
                 sizeof(tmpRoute), RT_MEMCPY_HOST_TO_DEVICE);
             if (ret != ACL_RT_SUCCESS) {
+                // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to copy route to device memory, ret = %d.", ret);
                 ACL_LOG_INNER_ERROR("call rtMemcpy failed, ret is %d", ret);
                 (void)rtFree(devPtr);
                 devPtr = nullptr;
@@ -211,6 +215,7 @@ namespace acl {
         }
         bqs::QsProcMsgRsp *const rsp = reinterpret_cast<bqs::QsProcMsgRsp *>(ack.buf);
         if (rsp->retCode != 0) {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to send bind/unbind message, retCode = %d.", rsp->retCode);
             ACL_LOG_INNER_ERROR("send connect qs failed, ret code is %d", rsp->retCode);
             (void)rtFree(devPtr);
             devPtr = nullptr;
@@ -222,6 +227,7 @@ namespace acl {
             ret = rtMemcpy(&retRoute, sizeof(retRoute), (static_cast<uint8_t *>(devPtr) + offset),
                 sizeof(retRoute), RT_MEMCPY_DEVICE_TO_HOST);
             if (ret != ACL_RT_SUCCESS) {
+                // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to copy route from device memory, ret = %d.", ret);
                 ACL_LOG_INNER_ERROR("call rtMemcpy failed, ret is %d", ret);
                 (void)rtFree(devPtr);
                 devPtr = nullptr;
@@ -262,6 +268,7 @@ namespace acl {
         head.subEventId = bqs::ACL_QUERY_QUEUE;
         auto ret = rtMemcpy(devPtr, routeSize, &head, sizeof(head), RT_MEMCPY_HOST_TO_DEVICE);
         if (ret != ACL_RT_SUCCESS) {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to copy route head to device memory, ret = %d.", ret);
             ACL_LOG_INNER_ERROR("call rtMemcpy failed, ret is %d", ret);
             (void)rtFree(devPtr);
             devPtr = nullptr;
@@ -275,6 +282,7 @@ namespace acl {
         ret = rtMemcpy((static_cast<uint8_t *>(devPtr) + offset), (routeSize - offset), &routeQuery,
             sizeof(routeQuery), RT_MEMCPY_HOST_TO_DEVICE);
         if (ret != ACL_RT_SUCCESS) {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to copy route query to device memory, ret = %d.", ret);
             ACL_LOG_INNER_ERROR("call rtMemcpy failed, ret is %d", ret);
             (void)rtFree(devPtr);
             devPtr = nullptr;
@@ -297,6 +305,7 @@ namespace acl {
         }
         bqs::QsProcMsgRsp *const rsp = reinterpret_cast<bqs::QsProcMsgRsp *>(ack.buf);
         if (rsp->retCode != 0) {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to query queue routes, retCode = %d.", rsp->retCode);
             ACL_LOG_INNER_ERROR("query queue route failed, ret code is %d", rsp->retCode);
             (void)rtFree(devPtr);
             devPtr = nullptr;
@@ -308,6 +317,7 @@ namespace acl {
             ret = rtMemcpy(&retRoute, sizeof(retRoute), (static_cast<uint8_t *>(devPtr) + offset),
                 sizeof(retRoute), RT_MEMCPY_DEVICE_TO_HOST);
             if (ret != ACL_RT_SUCCESS) {
+                // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to copy route from device memory, ret = %d.", ret);
                 ACL_LOG_INNER_ERROR("call rtMemcpy failed, ret is %d", ret);
                 (void)rtFree(devPtr);
                 devPtr = nullptr;
@@ -331,6 +341,7 @@ namespace acl {
         (void)(qid);
         (void)(buf);
         (void)(timeout);
+        // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0011)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
         ACL_LOG_ERROR("[Unsupported][Feature]acltdtEnqueue is not supported in this version. Please check.");
         const char_t *argList[] = {"func"};
         const char_t *argVal[] = {__func__};
@@ -343,6 +354,7 @@ namespace acl {
         (void)(qid);
         (void)(buf);
         (void)(timeout);
+        // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0011)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
         ACL_LOG_ERROR("[Unsupported][Feature]acltdtDequeue is not supported in this version. Please check.");
         const char_t *argList[] = {"func"};
         const char_t *argVal[] = {__func__};
@@ -355,6 +367,7 @@ namespace acl {
         (void)(size);
         (void)(type);
         (void)(buf);
+        // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0011)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
         ACL_LOG_ERROR("[Unsupported][Feature]acltdtAllocBuf is not supported in this version. Please check.");
         const char_t *argList[] = {"func"};
         const char_t *argVal[] = {__func__};
@@ -365,6 +378,7 @@ namespace acl {
     aclError QueueProcessorHost::acltdtFreeBuf(acltdtBuf buf)
     {
         (void)(buf);
+        // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0011)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
         ACL_LOG_ERROR("[Unsupported][Feature]acltdtFreeBuf is not supported in this version. Please check.");
         const char_t *argList[] = {"func"};
         const char_t *argVal[] = {__func__};
@@ -377,6 +391,7 @@ namespace acl {
         (void)(buf);
         (void)(dataPtr);
         (void)(size);
+        // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0011)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
         ACL_LOG_ERROR("[Unsupported][Feature]acltdtGetBufData is not supported in this version. Please check.");
         const char_t *argList[] = {"func"};
         const char_t *argVal[] = {__func__};
@@ -391,6 +406,7 @@ namespace acl {
         (void)(dataPtr);
         (void)(size);
         (void)(offset);
+        // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0011)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
         ACL_LOG_ERROR("[Unsupported][Feature]acltdtGetBufUserData is not supported in this version. Please check.");
         const char_t *argList[] = {"func"};
         const char_t *argVal[] = {__func__};
@@ -405,6 +421,7 @@ namespace acl {
         (void)(dataPtr);
         (void)(size);
         (void)(offset);
+        // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0011)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
         ACL_LOG_ERROR("[Unsupported][Feature]acltdtSetBufUserData is not supported in this version. Please check.");
         const char_t *argList[] = {"func"};
         const char_t *argVal[] = {__func__};
@@ -416,6 +433,7 @@ namespace acl {
     {
         (void)(buf);
         (void)(newBuf);
+        // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0011)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
         ACL_LOG_ERROR("[Unsupported][Feature]acltdtCopyBufRef is not supported in this version. Please check.");
         const char_t *argList[] = {"func"};
         const char_t *argVal[] = {__func__};
@@ -427,6 +445,7 @@ namespace acl {
     {
         (void)(buf);
         (void)(len);
+        // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0011)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
         ACL_LOG_ERROR("[Unsupported][Feature]acltdtSetBufDataLen is not supported in this version. Please check.");
         const char_t *argList[] = {"func"};
         const char_t *argVal[] = {__func__};
@@ -438,6 +457,7 @@ namespace acl {
     {
         (void)(buf);
         (void)(len);
+        // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0011)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
         ACL_LOG_ERROR("[Unsupported][Feature]acltdtGetBufDataLen is not supported in this version. Please check.");
         const char_t *argList[] = {"func"};
         const char_t *argVal[] = {__func__};
@@ -449,6 +469,7 @@ namespace acl {
     {
         (void)(buf);
         (void)(headBuf);
+        // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0011)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
         ACL_LOG_ERROR("[Unsupported][Feature]acltdtAppendBufChain is not supported in this version. Please check.");
         const char_t *argList[] = {"func"};
         const char_t *argVal[] = {__func__};
@@ -460,6 +481,7 @@ namespace acl {
     {
         (void)(headBuf);
         (void)(num);
+        // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0011)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
         ACL_LOG_ERROR("[Unsupported][Feature]acltdtGetBufChainNum is not supported in this version. Please check.");
         const char_t *argList[] = {"func"};
         const char_t *argVal[] = {__func__};
@@ -473,6 +495,7 @@ namespace acl {
         (void)(buf);
         (void)(headBuf);
         (void)(index);
+        // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0011)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
         ACL_LOG_ERROR("[Unsupported][Feature]acltdtGetBufFromChain is not supported in this version. Please check.");
         const char_t *argList[] = {"func"};
         const char_t *argVal[] = {__func__};

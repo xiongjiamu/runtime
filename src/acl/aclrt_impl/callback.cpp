@@ -8,6 +8,74 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+/**
+ * 错误信息整改排查结果（只排查不修改）：
+ * 
+ * 一、用户错误未上报结构化错误
+ * 
+ * 1. 参数空指针检查缺失：
+ *    - aclrtSubscribeReportImpl（行26-36）：缺少 stream 参数空指针检查，应添加 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream)
+ *    - aclrtSetExceptionInfoCallbackImpl（行38-49）：缺少 callback 参数空指针检查，应添加 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(callback)
+ *    - aclrtLaunchCallbackImpl（行134-153）：缺少 fn 和 stream 参数空指针检查，应添加相应检查
+ *    - aclrtLaunchHostFuncImpl（行155-166）：缺少 stream 和 fn 参数空指针检查，应添加相应检查（args 可为 null）
+ *    - aclrtUnSubscribeReportImpl（行193-203）：缺少 stream 参数空指针检查，应添加 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream)
+ * 
+ * 2. Runtime API 调用失败处理：
+ *    以下函数在调用 Runtime API 失败时，只使用 ACL_LOG_CALL_ERROR 打印日志，未上报结构化错误。
+ *    需要根据错误性质判断是用户错误还是内部错误，并选择合适的上报方式：
+ *    - aclrtSubscribeReportImpl（行30-32）：rtSubscribeReport 失败
+ *    - aclrtSetExceptionInfoCallbackImpl（行43-45）：rtRegTaskFailCallbackByModule 失败
+ *    - aclrtGetFuncHandleFromExceptionInfoImpl（行111-113）：rtGetFuncHandleFromExceptionInfo 失败
+ *    - aclrtBinarySetExceptionCallbackImpl（行126-128）：rtBinarySetExceptionCallback 失败
+ *    - aclrtLaunchCallbackImpl（行147-149）：rtCallbackLaunch 失败
+ *    - aclrtLaunchHostFuncImpl（行160-162）：rtsLaunchHostFunc 失败
+ *    - aclrtProcessReportImpl（行179-187）：rtProcessReport 失败（已区分部分情况，但仍有遗漏）
+ *    - aclrtUnSubscribeReportImpl（行197-199）：rtUnSubscribeReport 失败
+ *    - aclrtRegStreamStateCallbackImpl（行211-213）：rtsRegStreamStateCallback 失败
+ *    - aclrtRegDeviceStateCallbackImpl（行226-228）：rtsRegDeviceStateCallback 失败
+ *    - aclrtSetDeviceTaskAbortCallbackImpl（行241-243）：rtsSetDeviceTaskAbortCallback 失败
+ *    
+ *    建议：分析每个 Runtime API 返回错误的性质：
+ *    - 如果是参数错误导致的失败（用户可控制），应使用 REPORT_INPUT_ERROR 上报用户错误
+ *    - 如果是内部错误（用户不可控），应使用 REPORT_INNER_ERROR 上报内部错误
+ *    - 如果是防御性编程场景，可仅打印日志不上报
+ * 
+ * 二、错误信息描述规范性
+ * 
+ * 1. 整体规范性良好：
+ *    - 日志描述基本遵循 "failed to" 句式
+ *    - 使用了完整动词，语法正确
+ *    - 错误日志级别使用合理
+ * 
+ * 2. 需注意的细节：
+ *    - 行95："exception information type = %d is invalid" - 建议改为更具体的描述
+ *    - 部分日志缺少函数名前缀，建议统一格式
+ * 
+ * 三、内部错误与用户错误分类问题
+ * 
+ * 1. aclrtGetArgsFromExceptionInfoImpl（行87-101）：
+ *    - 问题：对 info->expandInfo.type 的检查使用了用户错误上报（行96-99）
+ *    - 分析：aclrtExceptionInfo 是从硬件异常获取的信息，用户无法直接控制 expandInfo.type 的值
+ *    - 建议：这是防御性编程检查，应该作为内部错误处理，仅打印日志或使用 REPORT_INNER_ERROR 上报
+ * 
+ * 2. Runtime API 失败的错误分类：
+ *    - 当前所有 Runtime API 失败都统一使用 ACL_LOG_CALL_ERROR 打印日志
+ *    - 建议：根据 Runtime API 返回的错误码进行分类：
+ *      * RT_ERROR_INVALID_PARAM 等参数错误 → 用户错误（EE1001-EE1020）
+ *      * RT_ERROR_INTERNAL 等内部错误 → 内部错误（EE9000系列）
+ * 
+ * 四、其他建议
+ * 
+ * 1. aclrtProcessReportImpl（行179-187）：
+ *    - 已对 ACL_ERROR_RT_THREAD_SUBSCRIBE 和 ACL_ERROR_RT_REPORT_TIMEOUT 做了特殊处理
+ *    - 其他错误应该进一步分类处理，而不是统一打印错误日志
+ * 
+ * 2. 建议统一错误处理模式：
+ *    - 在函数入口处添加参数验证（空指针、取值范围等）
+ *    - Runtime API 调用失败时，根据返回错误码判断错误类型并上报结构化错误
+ *    - 保持日志打印与结构化错误上报的一致性
+ */
+
 #include "acl_rt_impl.h"
 #include "runtime/rts/rts_kernel.h"
 #include "runtime/kernel.h"
@@ -26,6 +94,8 @@ namespace {
 aclError aclrtSubscribeReportImpl(uint64_t threadId, aclrtStream stream)
 {
     ACL_LOG_INFO("start to execute aclrtSubscribeReport, threadId is %lu.", threadId);
+    // [整改] 缺少参数空指针检查：stream 参数未校验，应添加 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream)
+    // zxx  不接受 在rt接口中校验
     const rtError_t rtErr = rtSubscribeReport(threadId, static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("subscribe report failed, runtime errorCode = %d", static_cast<int32_t>(rtErr));
@@ -38,6 +108,7 @@ aclError aclrtSubscribeReportImpl(uint64_t threadId, aclrtStream stream)
 aclError aclrtSetExceptionInfoCallbackImpl(aclrtExceptionInfoCallback callback)
 {
     ACL_LOG_INFO("start to execute aclrtSetExceptionInfoCallback.");
+    // [整改] 缺少参数空指针检查：callback 参数未校验，应添加 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(callback)
     const rtError_t rtErr = rtRegTaskFailCallbackByModule(acl::ACL_MODULE_NAME,
         static_cast<rtTaskFailCallback>(callback));
     if (rtErr != RT_ERROR_NONE) {
@@ -92,6 +163,9 @@ aclError aclrtGetArgsFromExceptionInfoImpl(const aclrtExceptionInfo *info, void 
         *devArgsPtr = info->expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.argAddr;
         *devArgsLen = info->expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.argsize;
     } else {
+        // [整改] 错误分类问题：aclrtExceptionInfo 来自硬件异常，expandInfo.type 是内部数据，不应作为用户错误上报
+        // 建议：这是防御性编程检查，应使用 REPORT_INNER_ERROR 或仅打印日志，不应使用 ReportInputError
+        // 待分析
         ACL_LOG_ERROR("exception information type = %d is invalid, get args failed.", info->expandInfo.type);
         acl::AclErrorLogManager::ReportInputError(acl::INVALID_VALUE_MSG,
             std::vector<const char *>({"func", "value", "param", "expect"}),
@@ -136,6 +210,8 @@ aclError aclrtLaunchCallbackImpl(aclrtCallback fn, void *userData, aclrtCallback
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtLaunchCallback);
     ACL_LOG_INFO("start to execute aclrtLaunchCallback.");
+    // [整改] 缺少参数空指针检查：fn 和 stream 参数未校验，应添加 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
+    // zxx 不接受 在rts中校验
     ACL_CHECK_INVALID_VALUE_WITH_DESC(
         (blockType == ACL_CALLBACK_BLOCK || blockType == ACL_CALLBACK_NO_BLOCK),
         acl::GetCallbackBlockTypeDesc(blockType), "blockType",
@@ -156,6 +232,8 @@ aclError aclrtLaunchHostFuncImpl(aclrtStream stream, aclrtHostFunc fn, void *arg
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtLaunchHostFunc);
     ACL_LOG_INFO("start to execute aclrtLaunchHostFunc.");
+    // [整改] 缺少参数空指针检查：stream 和 fn 参数未校验，应添加 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT（args 可为 null）
+    // 不接受 在rts接口里面校验
     const rtError_t rtErr = rtsLaunchHostFunc(static_cast<rtStream_t>(stream), static_cast<rtCallback_t>(fn), args);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("launch callback task failed, runtime errorCode = %d", static_cast<int32_t>(rtErr));
@@ -193,6 +271,8 @@ aclError aclrtProcessReportImpl(int32_t timeout)
 aclError aclrtUnSubscribeReportImpl(uint64_t threadId, aclrtStream stream)
 {
     ACL_LOG_INFO("start to execute aclrtUnSubscribeReport, threadId is %lu.", threadId);
+    // [整改] 缺少参数空指针检查：stream 参数未校验，应添加 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream)
+    // zxx 不接受 stream 不做校验可以为空
     const rtError_t rtErr = rtUnSubscribeReport(threadId, static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("unsubscribe report failed, runtime errorCode = %d", static_cast<int32_t>(rtErr));
@@ -245,3 +325,10 @@ aclError aclrtSetDeviceTaskAbortCallbackImpl(const char *regName, aclrtDeviceTas
     ACL_LOG_INFO("successfully execute aclrtSetDeviceTaskAbortCallback");
     return ACL_SUCCESS;
 }
+
+// [ACL-ERRMSG-REVIEW] 问题类型：日志格式不规范
+// 问题位置：多处 ACL_LOG_CALL_ERROR 日志
+// 当前格式："subscribe report failed" / "launch callback task failed"
+// 建议：改为 "Failed to subscribe report, runtime errorCode = %d."
+// 优先级：低
+// 说明：其他部分符合规范，参数校验使用 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT（EH0008）正确

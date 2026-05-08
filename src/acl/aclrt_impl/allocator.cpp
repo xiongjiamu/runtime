@@ -60,7 +60,7 @@ aclError aclrtAllocatorDestroyDescImpl(aclrtAllocatorDesc allocatorDesc)
     ACL_PROFILING_REG(acl::AclProfType::AclrtAllocatorDestroyDesc);
     ACL_LOG_INFO("Destroy allocator description, allocatorDesc %p.", allocatorDesc);
     ACL_ADD_RELEASE_TOTAL_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_ALLOCATOR_DESC);
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(allocatorDesc);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(allocatorDesc)
     delete static_cast<AllocatorDesc *>(allocatorDesc);
     allocatorDesc = nullptr;
     ACL_ADD_RELEASE_SUCCESS_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_ALLOCATOR_DESC);

@@ -7,6 +7,10 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+// [ENGINE_ERROR_RECTIFICATION] 整改总结：本文件需整改2处
+// 整改位置：Line 93, 409 (NULL_PTR_RETURN_MSG)
+// 整改类型：用户错误整改2处（EE1004 空指针检查）
+// 其他错误处理保持不变（内部错误和防御性编程）
 #include "event_david.hpp"
 #include "stream_david.hpp"
 #include "device.hpp"
@@ -90,12 +94,23 @@ rtError_t DavidEvent::GenEventId()
 
     Runtime * const rt = Runtime::Instance();
     Driver *devDrv =  rt->driverFactory_.GetDriver(NPU_DRIVER);
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：devDrv为nullptr（空指针检查）
+    // 原因: devDrv为空是驱动对象获取失败，属于内部状态错误，但GetDriver是内部调用
+    // 分析: Runtime::Instance()和driverFactory_.GetDriver()都是内部调用
+    // 整改建议: 保持不变（防御性编程，理论上不应出现）
+    // 当前使用: NULL_PTR_RETURN_MSG (仅日志，不上报结构化错误)
+    // zxx 接受
     NULL_PTR_RETURN_MSG(devDrv, RT_ERROR_DRV_NULL);
 
     const uint32_t eventFlag = (eventFlag_ == RT_EVENT_MC2) ? RT_NOTIFY_MC2 : 0U;
     const rtError_t error = devDrv->NotifyIdAlloc(device_->Id_(), RtPtrToPtr<uint32_t *>(&eventId_),
         device_->DevGetTsId(), eventFlag, false, true);
 
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：NotifyIdAlloc失败（驱动接口）
+    // 原因: NotifyIdAlloc是驱动接口调用失败，不应由用户感知
+    // 当前使用: ERROR_RETURN (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_RETURN(error, "Event id alloc error, device_id=%u, tsId=%u, retCode=%#x!",
         device_->Id_(), device_->DevGetTsId(), error);
     RT_LOG(RT_LOG_INFO, "Event id alloc success, device_id=%u, tsId=%u, eventFlag=%u, event_id=%d",
@@ -123,6 +138,11 @@ rtError_t DavidEvent::AllocEventIdResource(Stream * const stm, int32_t &eventId)
         bool waitStatus = false;
         while ((error == RT_ERROR_NONE) && (!waitStatus)) {
             error = stm->CheckContextStatus();
+            // [ENGINE_ERROR_RECTIFICATION] 内部错误：CheckContextStatus失败（内部调用）
+            // 原因: CheckContextStatus是内部函数调用失败，不应由用户感知
+            // 当前使用: COND_RETURN_ERROR (仅日志，不上报结构化错误)
+            // 整改建议: 保持不变（内部错误，仅打印日志）
+            // zxx 接受
             COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
             error = QueryEventWaitStatus(true, waitStatus);
         }
@@ -209,6 +229,11 @@ rtError_t DavidEvent::ReclaimTask(const bool evtWaitTask)
     for (auto &item : eventTaskMaps) {
         Stream * const stm = item.second.first;
         rtError_t error = stm->CheckContextStatus();
+        // [ENGINE_ERROR_RECTIFICATION] 内部错误：CheckContextStatus失败（内部调用）
+        // 原因: CheckContextStatus是内部函数调用失败，不应由用户感知
+        // 当前使用: COND_RETURN_ERROR (仅日志，不上报结构化错误)
+        // 整改建议: 保持不变（内部错误，仅打印日志）
+        // zxx 接受
         COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "context is abort, status=%#x.", static_cast<int32_t>(error));
         stm->StreamSyncLock();
         (void)TaskReclaimByStream(stm, true);
@@ -225,10 +250,24 @@ rtError_t DavidEvent::QueryEventTask(rtEventStatus_t * const status)
     const uint32_t taskId = latestState.taskId;
     rtError_t error = device_->GetStreamSqCqManage()->GetStreamById(static_cast<uint32_t>(streamId), &stm);
 
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：GetStreamById失败（内部调用）
+    // 原因: GetStreamById是内部函数调用失败，不应由用户感知
+    // 当前使用: COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：GetStreamById失败（内部调用）
+    // 原因: GetStreamById是内部函数调用失败，不应由用户感知
+    // 当前使用: COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     COND_RETURN_ERROR_MSG_INNER(((error != RT_ERROR_NONE) || (stm == nullptr)), error,
                                 "Query stream failed, device_id=%u, stream_id=%u, retCode=%#x.",
                                 device_->Id_(), streamId, static_cast<uint32_t>(error));
     error = stm->CheckContextStatus();
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：CheckContextStatus失败（内部调用）
+    // 原因: CheckContextStatus是内部函数调用失败，不应由用户感知
+    // 当前使用: COND_RETURN_ERROR (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "context is abort, status=%#x.", static_cast<int32_t>(error));
     error = stm->JudgeHeadTailPos(status, this->recordPos_);
     if (error != RT_ERROR_NONE) { // confirm
@@ -258,6 +297,11 @@ rtError_t DavidEvent::WaitTask(const int32_t timeout)
     }
     std::shared_ptr<Stream> stm = nullptr;
     rtError_t error = device_->GetStreamSqCqManage()->GetStreamSharedPtrById(static_cast<uint32_t>(streamId), stm);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：GetStreamSharedPtrById失败（内部调用）
+    // 原因: GetStreamSharedPtrById是内部函数调用失败，不应由用户感知
+    // 当前使用: COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     COND_RETURN_ERROR_MSG_INNER(((error != RT_ERROR_NONE) || (stm == nullptr)), error,
                                 "Query stream failed, stream_id=%d, retCode=%#x.",
                                 streamId, static_cast<uint32_t>(error));
@@ -289,6 +333,11 @@ rtError_t DavidEvent::Synchronize(int32_t timeout)
 rtError_t DavidEvent::Query(void) // not support query after reset
 {
     rtError_t error = ReclaimTask(false);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：ReclaimTask失败（内部调用）
+    // 原因: ReclaimTask是内部函数调用失败，不应由用户感知
+    // 当前使用: COND_RETURN_ERROR (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "context is abort, status=%#x.", static_cast<int32_t>(error));
     // record(recording) , return RT_ERROR_NONE. record(recorded) return Not complete
     const rtError_t queryResult =
@@ -333,6 +382,11 @@ rtError_t DavidEvent::QueryEventWaitStatus(const bool disableThread, bool &waitF
         Stream * const stm = waitMapItem.second.first;
         waitFlag = false;
         const rtError_t error = stm->QueryWaitTask(waitFlag, waitMapItem.second.second);
+        // [ENGINE_ERROR_RECTIFICATION] 内部错误：QueryWaitTask失败（内部调用）
+        // 原因: QueryWaitTask是内部函数调用失败，不应由用户感知
+        // 当前使用: COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+        // 整改建议: 保持不变（内部错误，仅打印日志）
+        // zxx 接受
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
             "Query wait status failed, device_id=%u, retCode=%#x.", device_->Id_(), static_cast<uint32_t>(error));
         if (!waitFlag) {
@@ -406,9 +460,20 @@ rtError_t DavidEvent::ReAllocId()
 
     Runtime * const rt = Runtime::Instance();
     Driver *devDrv = rt->driverFactory_.GetDriver(NPU_DRIVER);
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：devDrv为nullptr（空指针检查）
+    // 原因: devDrv为空是驱动对象获取失败，属于内部状态错误，但GetDriver是内部调用
+    // 分析: Runtime::Instance()和driverFactory_.GetDriver()都是内部调用
+    // 整改建议: 保持不变（防御性编程，理论上不应出现）
+    // 当前使用: NULL_PTR_RETURN_MSG (仅日志，不上报结构化错误)
     NULL_PTR_RETURN_MSG(devDrv, RT_ERROR_DRV_NULL);
+    // zxx 接受
     const rtError_t error = devDrv->ReAllocResourceId(device_->Id_(), device_->DevGetTsId(), 0U,
         static_cast<uint32_t>(eventId_), DRV_NOTIFY_ID);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：ReAllocResourceId失败（驱动接口）
+    // 原因: ReAllocResourceId是驱动接口调用失败，不应由用户感知
+    // 当前使用: ERROR_RETURN (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变（内部错误，仅打印日志）
+    // zxx 接受
     ERROR_RETURN(error, "Realloc event_id failed, event_id=%d, device_id=%u, ret_code=%d.",
         eventId_, device_->Id_(), error);
 

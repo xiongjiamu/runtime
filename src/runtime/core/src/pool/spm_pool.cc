@@ -40,10 +40,10 @@ SpmPool::~SpmPool()
 rtError_t SpmPool::Init()
 {
     COND_RETURN_ERROR_MSG_INNER((spmPageNum_ == 0U), RT_ERROR_POOL_RESOURCE,
-        "Spm pool init failed, page num can not be 0.");
+        "Failed to init SPM pool because page number is 0.");
     spmBases_ = new (std::nothrow) uint64_t[spmPageNum_];
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, spmBases_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-        "Spm pool init failed, new memory failed.");
+    COND_RETURN_AND_MSG_OUTER(spmBases_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
+        ErrorCode::EE1013, std::to_string(sizeof(uint64_t) * spmPageNum_).c_str());
     RT_LOG(RT_LOG_INFO, "new buffer ok, Runtime_alloc_size %zu", sizeof(uint64_t) * spmPageNum_);
 
     uint32_t i = 0U;
@@ -56,8 +56,8 @@ rtError_t SpmPool::Init()
     spmAllocator_ = new (std::nothrow) BufferAllocator(spmItemSize_, spmpoolSize, spmPageNum_ * spmInitCount_,
         BufferAllocator::LINEAR, &DrvAllocSPM, &DrvFreeSPM, this);
 
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, spmAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-        "Spm pool init failed, new BufferAllocator failed.");
+    COND_RETURN_AND_MSG_OUTER(spmAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
+        ErrorCode::EE1013, std::to_string(sizeof(BufferAllocator)).c_str());
     RT_LOG(RT_LOG_INFO, "new BufferAllocator ok, Runtime_alloc_size %zu", sizeof(BufferAllocator));
 
     return RT_ERROR_NONE;
@@ -65,19 +65,29 @@ rtError_t SpmPool::Init()
 
 rtError_t SpmPool::AllocSPM(void **dptr, const uint64_t size)
 {
-    NULL_PTR_RETURN(spmAllocator_, RT_ERROR_POOL_RESOURCE);
+    // [ENGINE_ERROR_RECTIFICATION] 防御性编程: spmAllocator_内部对象检查
+    // 参数来源: this->spmAllocator_, Runtime内部对象,非用户传入
+    // 调用链分析: SpmPool::Init()初始化,理论上不应为null
+    // 整改: 删除上报EE1004,改为仅日志不上报结构化错误
+    // zxx 接受
+    if (spmAllocator_ == nullptr) {
+        RT_LOG_ERROR("spmAllocator_ is null in AllocSPM. "
+            "This should not happen as SpmPool::Init() should initialize it.");
+        return RT_ERROR_POOL_RESOURCE;
+    }
     UNUSED(size);
     *dptr = spmAllocator_->AllocItem();
-    NULL_PTR_RETURN(*dptr, RT_ERROR_MEMORY_ALLOCATION);
+    NULL_PTR_RETURN_MSG_OUTER(*dptr, RT_ERROR_MEMORY_ALLOCATION);
     return RT_ERROR_NONE;
 }
 
 rtError_t SpmPool::FreeSPM(const void * const dptr)
 {
-    NULL_PTR_RETURN(spmAllocator_, RT_ERROR_POOL_RESOURCE);
+    NULL_PTR_RETURN_MSG_OUTER(spmAllocator_, RT_ERROR_POOL_RESOURCE);
     const int32_t id = spmAllocator_->GetIdByItem(dptr);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, id < 0, RT_ERROR_POOL_RESOURCE, "Free SPM failed, invalid SPM address,"
-        "id should be larger than 0, current id is %d", id);
+    // EE1001 改为 EE1017
+    COND_RETURN_AND_MSG_OUTER(id < 0, RT_ERROR_POOL_RESOURCE, ErrorCode::EE1017, __func__, "dptr",
+        "The address is not allocated from SPM pool. Please ensure the address was allocated using AllocSPM.");
     spmAllocator_->FreeById(id);
     RT_LOG(RT_LOG_DEBUG, "FreeSPM success, id=%d", id);
     return RT_ERROR_NONE;

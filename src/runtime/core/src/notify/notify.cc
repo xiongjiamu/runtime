@@ -129,12 +129,12 @@ rtError_t Notify::ReAllocId() const
 
 rtError_t Notify::Record(Stream * const streamIn)
 {
-    NULL_PTR_RETURN_MSG(streamIn, RT_ERROR_STREAM_NULL);
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(streamIn, RT_ERROR_STREAM_NULL);
     Device * const dev = streamIn->Device_();
     TaskInfo submitTask = {};
     rtError_t errorReason;
     TaskInfo *notifyTask = streamIn->AllocTask(&submitTask, TS_TASK_TYPE_NOTIFY_RECORD, errorReason);
-    NULL_PTR_RETURN_MSG(notifyTask, errorReason);
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(notifyTask, errorReason);
 
     bool isIpc = false;
     if (isIpcNotify_) {
@@ -176,7 +176,7 @@ ERROR_RECYCLE:
 
 rtError_t Notify::Reset(Stream * const streamIn) const
 {
-    NULL_PTR_RETURN_MSG(streamIn, RT_ERROR_STREAM_NULL);
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(streamIn, RT_ERROR_STREAM_NULL);
     Device * const dev = streamIn->Device_();
     if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         return dev->GetCtrlSQ().SendNotifyResetMsg(notifyid_);
@@ -184,7 +184,7 @@ rtError_t Notify::Reset(Stream * const streamIn) const
     TaskInfo submitTask = {};
     rtError_t errorReason;
     TaskInfo *notifyTask = streamIn->AllocTask(&submitTask, TS_TASK_TYPE_COMMON_CMD, errorReason);
-    NULL_PTR_RETURN_MSG(notifyTask, errorReason);
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(notifyTask, errorReason);
 
     CommonCmdTaskInfo cmdInfo;
     cmdInfo.notifyId = notifyid_;
@@ -251,7 +251,7 @@ rtError_t Notify::RevisedWait(Stream * const streamIn, const uint32_t timeout)
     rtError_t errorReason;
 
     waitTask = streamIn->AllocTask(&submitWaitTask, TS_TASK_TYPE_STREAM_WAIT_EVENT, errorReason);
-    NULL_PTR_RETURN_MSG(waitTask, errorReason);
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(waitTask, errorReason);
 
     const uint32_t eventId = RT_NOTIFY_GET_EVENT_ID(notifyid_);
     rtError_t error = EventWaitTaskInit(waitTask, nullptr, static_cast<int32_t>(eventId), timeout, 1U);
@@ -263,7 +263,7 @@ rtError_t Notify::RevisedWait(Stream * const streamIn, const uint32_t timeout)
                          static_cast<uint32_t>(error));
 
     resetTask = streamIn->AllocTask(&submitResetTask, TS_TASK_TYPE_EVENT_RESET, errorReason);
-    NULL_PTR_RETURN_MSG(resetTask, errorReason);
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(resetTask, errorReason);
 
     error = EventResetTaskInit(resetTask, nullptr, true, static_cast<int32_t>(eventId));
     ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE_RESET, "Failed to init event reset task, notifyid=%u, "
@@ -292,7 +292,7 @@ rtError_t Notify::Wait(Stream * const streamIn, const uint32_t timeOut, const bo
     TaskInfo submitTask = {};
     rtError_t errorReason;
     TaskInfo *waitTask = streamIn->AllocTask(&submitTask, TS_TASK_TYPE_NOTIFY_WAIT, errorReason);
-    NULL_PTR_RETURN_MSG(waitTask, errorReason);
+    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(waitTask, errorReason);
 
     rtError_t error = NotifyWaitTaskInit(waitTask, notifyid_, timeOut, nullptr, this);
     if (error != RT_ERROR_NONE) {
@@ -325,8 +325,8 @@ rtError_t Notify::SetName(const char_t * const nameIn)
 
 rtError_t Notify::CreateIpcNotify(char_t * const ipcNotifyName, const uint32_t len)
 {
-    COND_RETURN_ERROR_MSG_INNER(isIpcNotify_, RT_ERROR_NOTIFY_TYPE,
-        "Create ipc notify failed, ipc notify flag can not be true");
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(isIpcNotify_, RT_ERROR_NOTIFY_TYPE, ErrorCode::EE1018,
+        __func__, "ipc notify already created");
     NULL_PTR_RETURN_MSG(driver_, RT_ERROR_DRV_NULL);
     uint32_t curNotifyId = notifyid_;
 
@@ -394,10 +394,9 @@ void Notify::SetNotifyInfo(const uint64_t vaAddr, const char_t * const ipcNotify
 
 rtError_t Notify::OpenIpcNotify(const char_t * const ipcNotifyName, uint32_t flag)
 {
-    COND_RETURN_ERROR_MSG_INNER(isIpcNotify_, RT_ERROR_NOTIFY_TYPE,
-        "Open ipc notify failed, flag can not be true, name is %s.",
-        (ipcNotifyName == nullptr) ? "(null)" : ipcNotifyName);
-
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(isIpcNotify_, RT_ERROR_NOTIFY_TYPE, ErrorCode::EE1018,
+        __func__, "ipc notify already opened");
+    
     Runtime* runtime = Runtime::Instance();
     NULL_PTR_RETURN_MSG(runtime, RT_ERROR_INSTANCE_NULL);
     Context * const curCtx = runtime->CurrentContext();
