@@ -35,11 +35,8 @@ struct StreamCaptureJettyContext {
 
     JettyType jettyType = JettyType::JETTY_TYPE_MAX;
     bool isLargeDepth = false;
-    bool isRecycled = false;
     uint64_t jettyHandle = 0;
 
-    rtError_t AppendWqe(const uint8_t *wqeData, int32_t wqeLen, uint32_t &wqeIndex);
-    rtError_t AppendNopWqe(const uint8_t *nopWqeData, int32_t wqeLen, uint32_t count);
     uint8_t *GetWqeBufferPtr(uint32_t wqeIndex);
     rtError_t GrowBuffer(Driver *driver);
     void ReleaseBuffers(Driver *driver);
