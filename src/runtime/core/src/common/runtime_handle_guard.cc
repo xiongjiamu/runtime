@@ -30,6 +30,16 @@ const char *GetResourceNameByMagic(const uint64_t magic)
             return "notify";
         case RT_CNTNOTIFY_MAGIC:
             return "cntnotify";
+        case RT_PROGRAM_MAGIC:
+            return "program";
+        case RT_KERNEL_MAGIC:
+            return "kernel";
+        case RT_ARGS_MAGIC:
+            return "args";
+        case RT_PARAM_MAGIC:
+            return "param";
+        case RT_LAUNCH_ARGS_MAGIC:
+            return "launch_args";
         default:
             return "unknown";
     }
@@ -42,9 +52,10 @@ rtError_t ValidateInnerObject(const void *handle, const uint64_t expectedMagic)
 
     if (actualMagic != expectedMagic) {
         const char * const objectName = GetResourceNameByMagic(expectedMagic);
-        RT_LOG(RT_LOG_ERROR, "Validate %s failed, magic mismatch, expected=%#" PRIx64 ", actual=%#" PRIx64 ". %s",
-               objectName, expectedMagic, actualMagic, (actualMagic == 0 ? "(Already destroyed)" : ""));
-        return RT_ERROR_INVALID_HANDLE;
+        cce::runtime::RecordErrorLog(__FILE__, __LINE__, &__func__[0],
+            "Validate %s failed, magic mismatch, expected=%#" PRIx64 ", actual=%#" PRIx64 ". %s\n",
+            objectName, expectedMagic, actualMagic, (actualMagic == 0 ? "(Already destroyed)" : ""));
+        return RT_ERROR_INVALID_VALUE;
     }
     return RT_ERROR_NONE;
 }
