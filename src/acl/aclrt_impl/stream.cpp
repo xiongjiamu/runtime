@@ -8,6 +8,78 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+/*
+ * ============================================================================
+ * 错误信息整改排查报告 - stream.cpp
+ * ============================================================================
+ * 
+ * 一、用户错误未上报结构化错误（需要添加 ReportInputError）
+ * ----------------------------------------------------------------------------
+ * 无问题。
+ * stream.cpp 中用户错误均已正确上报结构化错误：
+ * - ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT：已包含 ReportInputError
+ * - ACL_CHECK_INVALID_VALUE_WITH_EXPECT：已包含 ReportInputError（第409行）
+ * - ACL_CHECK_INVALID_PARAM_NO_VALUE：已包含 ReportInputError（第524行）
+ * - 第268-272行：timeout参数校验已手动调用 ReportInputError
+ * 
+ * 二、内部错误日志格式问题（ACL_LOG_CALL_ERROR 使用 EH9999 上报结构化错误）
+ * ----------------------------------------------------------------------------
+ * ACL_LOG_CALL_ERROR 最终调用 ReportCallError 使用 EH9999 上报结构化错误，
+ * 以下日志格式不符合规范（不以 "Failed to" 开头或缺少句号）：
+ * 
+ * | 行号 | 当前日志 | 问题类型 | 建议修改 |
+ * |------|----------|----------|----------|
+ * | 155  | "create stream failed, runtime result = %d" | 格式不规范 | "Failed to create stream, runtime result = %d." |
+ * | 201  | "create stream failed, runtime result = %d" | 格式不规范 | "Failed to create stream, runtime result = %d." |
+ * | 219  | "destroy stream failed, runtime result = %d" | 格式不规范 | "Failed to destroy stream, runtime result = %d." |
+ * | 236  | "destroy stream force failed, runtime result = %d" | 格式不规范 | "Failed to destroy stream force, runtime result = %d." |
+ * | 252  | "synchronize stream failed, runtime result = %d" | 格式不规范 | "Failed to synchronize stream, runtime result = %d." |
+ * | 268  | "the timeout of synchronize stream is invalid" | 格式不规范 | "Failed to validate timeout parameter." |
+ * | 277  | "synchronize stream timeout, timeout = %dms" | 格式不规范 | "Failed to synchronize stream due to timeout, timeout = %dms." |
+ * | 283  | "synchronize stream with timeout failed, runtime result = %d" | 格式不规范 | "Failed to synchronize stream with timeout, runtime result = %d." |
+ * | 306  | "stream query failed, runtime result = %d" | 格式不规范 | "Failed to query stream, runtime result = %d." |
+ * | 322  | "get stream priority failed, runtime result = %d" | 格式不规范 | "Failed to get stream priority, runtime result = %d." |
+ * | 339  | "get stream flags failed, runtime result = %d" | 格式不规范 | "Failed to get stream flags, runtime result = %d." |
+ * | 373  | "stream wait event failed, runtime result = %d" | 格式不规范 | "Failed to wait event on stream, runtime result = %d." |
+ * | 386  | "rtSetStreamFailureMode failed, runtime result = %d." | 格式不规范 | "Failed to set stream failure mode, runtime result = %d." |
+ * | 399  | "rtGetStreamOverflowSwitch failed, runtime result = %d." | 格式不规范 | "Failed to get stream overflow switch, runtime result = %d." |
+ * | 412  | "rtSetStreamOverflowSwitch failed, runtime result = %d." | 格式不规范 | "Failed to set stream overflow switch, runtime result = %d." |
+ * | 425  | "abort stream failed, runtime result = %d" | 格式不规范 | "Failed to abort stream, runtime result = %d." |
+ * | 439  | "call rtsStreamGetId failed, runtime result = %d" | 格式不规范 | "Failed to get stream id, runtime result = %d." |
+ * | 453  | "call rtsStreamGetAvailableNum failed, runtime result = %d" | 格式不规范 | "Failed to get available stream number, runtime result = %d." |
+ * | 472  | "call rtsStreamSetAttribute failed, runtime result = %d" | 格式不规范 | "Failed to set stream attribute, runtime result = %d." |
+ * | 490  | "call rtsStreamGetAttribute failed, runtime result = %d" | 格式不规范 | "Failed to get stream attribute, runtime result = %d." |
+ * | 506  | "call rtsActiveStream failed, runtime result = %d" | 格式不规范 | "Failed to active stream, runtime result = %d." |
+ * | 531  | "call rtsSwitchStream failed, runtime result = %d" | 格式不规范 | "Failed to switch stream, runtime result = %d." |
+ * | 546  | "call rtsStreamStop failed, runtime result = %d." | 格式不规范 | "Failed to stop stream, runtime result = %d." |
+ * | 560  | "call rtsPersistentTaskClean failed, runtime result = %d." | 格式不规范 | "Failed to clean persistent task, runtime result = %d." |
+ * | 573  | "call rtStreamGetTasks failed, runtime result = %d." | 格式不规范 | "Failed to get tasks by stream, runtime result = %d." |
+ * 
+ * 三、内部错误与用户错误分类检查
+ * ----------------------------------------------------------------------------
+ * 分类正确。
+ * - 用户参数校验错误：使用 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT、ACL_CHECK_INVALID_VALUE_WITH_EXPECT、
+ *   ACL_CHECK_INVALID_PARAM_NO_VALUE，均已上报结构化错误（EH系列错误码）。
+ * - Runtime 调用失败：使用 ACL_LOG_CALL_ERROR，属于内部错误，上报 EH9999 错误码。
+ * 
+ * 四、整改原则
+ * ----------------------------------------------------------------------------
+ * 1. 仅整改错误日志格式，不改业务逻辑
+ * 2. 不修改返回值（保持原有 ACL_GET_ERRCODE_RTS 返回）
+ * 3. 不修改日志级别（ACL_LOG_CALL_ERROR 保持 ERROR 级别）
+ * 4. 用户错误必须上报结构化错误（使用 ReportInputError + EH错误码）——已符合规范
+ * 5. 内部错误使用 ACL_LOG_CALL_ERROR（上报 EH9999）——已符合规范
+ * 6. 内部错误日志使用 "Failed to..." 句式，句号结尾——需整改
+ * 
+ * 五、优先级排序
+ * ----------------------------------------------------------------------------
+ * - 高优先级：无（用户错误上报均已正确）
+ * - 中优先级：25处日志格式整改（建议分批次整改）
+ * - 低优先级：无
+ * 
+ * ============================================================================
+ */
+
 #include <unordered_map>
 #include "acl_rt_impl.h"
 
@@ -40,6 +112,8 @@ aclError aclrtCreateStreamImpl(aclrtStream *stream)
     rtStream_t rtStream = nullptr;
     const rtError_t rtErr = rtStreamCreate(&rtStream, static_cast<int32_t>(RT_STREAM_PRIORITY_DEFAULT));
     if (rtErr != RT_ERROR_NONE) {
+        // [整改] 日志格式不规范，应改为 "Failed to create stream, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("create stream failed, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -86,6 +160,8 @@ aclError aclrtCreateStreamWithConfigImpl(aclrtStream *stream, uint32_t priority,
     rtStreamCreateConfig_t config = {attrs, numAttrs};
     const rtError_t rtErr = rtsStreamCreate(&rtStream, &config);
     if (rtErr != RT_ERROR_NONE) {
+        // [整改] 日志格式不规范，应改为 "Failed to create stream, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("create stream failed, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -104,6 +180,8 @@ aclError aclrtDestroyStreamImpl(aclrtStream stream)
 
     const rtError_t rtErr = rtStreamDestroy(static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
+        // [整改] 日志格式不规范，应改为 "Failed to destroy stream, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("destroy stream failed, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -121,6 +199,8 @@ aclError aclrtDestroyStreamForceImpl(aclrtStream stream)
 
     const rtError_t rtErr = rtStreamDestroyForce(static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
+        // [整改] 日志格式不规范，应改为 "Failed to destroy stream force, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("destroy stream force failed, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -137,6 +217,8 @@ aclError aclrtSynchronizeStreamImpl(aclrtStream stream)
     if (rtErr != RT_ERROR_NONE) {
         const auto it = succStmSyncErrCodes.find(rtErr);
         if (it == succStmSyncErrCodes.cend()) {
+            // [整改] 日志格式不规范，应改为 "Failed to synchronize stream, runtime result = %d."
+            // 接受 Call driver api drvGetDevNum failed 建议这样改！
             ACL_LOG_CALL_ERROR("synchronize stream failed, runtime result = %d", static_cast<int32_t>(rtErr));
         } else {
             ACL_LOG_INFO("Synchronize stream success, err = %d, desc = %s",
@@ -153,6 +235,8 @@ aclError aclrtSynchronizeStreamWithTimeoutImpl(aclrtStream stream, int32_t timeo
     ACL_PROFILING_REG(acl::AclProfType::AclrtSynchronizeStreamWithTimeout);
     constexpr int32_t defaultTimeout = -1;
     if (timeout < defaultTimeout) {
+        // [整改] 日志格式不规范，应改为 "Failed to validate timeout parameter."
+        // 不接受
         ACL_LOG_CALL_ERROR("the timeout of synchronize stream is invalid");
         const std::string timeoutVal = std::to_string(timeout);
         acl::AclErrorLogManager::ReportInputError(acl::INVALID_VALUE_MSG,
@@ -162,12 +246,15 @@ aclError aclrtSynchronizeStreamWithTimeoutImpl(aclrtStream stream, int32_t timeo
     }
     const rtError_t rtErr = rtStreamSynchronizeWithTimeout(static_cast<rtStream_t>(stream), timeout);
     if (rtErr == ACL_ERROR_RT_STREAM_SYNC_TIMEOUT) {
+        // [整改] 日志格式不规范，应改为 "Failed to synchronize stream due to timeout, timeout = %dms."
         ACL_LOG_CALL_ERROR("synchronize stream timeout, timeout = %dms", timeout);
         return ACL_ERROR_RT_STREAM_SYNC_TIMEOUT;
     }
     if (rtErr != RT_ERROR_NONE) {
         const auto it = succStmSyncErrCodes.find(rtErr);
         if (it == succStmSyncErrCodes.cend()) {
+            // [整改] 日志格式不规范，应改为 "Failed to synchronize stream with timeout, runtime result = %d."
+            // 接受
             ACL_LOG_CALL_ERROR("synchronize stream with timeout failed, runtime result = %d",
                                static_cast<int32_t>(rtErr));
         } else {
@@ -191,6 +278,8 @@ aclError aclrtStreamQueryImpl(aclrtStream stream, aclrtStreamStatus *status)
     } else if (rtErr == ACL_ERROR_RT_STREAM_NOT_COMPLETE) {
         *status = ACL_STREAM_STATUS_NOT_READY;
     } else {
+        // [整改] 日志格式不规范，应改为 "Failed to query stream, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("stream query failed, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -207,6 +296,8 @@ aclError aclrtStreamGetPriorityImpl(aclrtStream stream, uint32_t *priority)
     uint32_t prio = 0U;
     const rtError_t rtErr = rtStreamGetPriority(rtStream, &prio);
     if (rtErr != RT_ERROR_NONE) {
+        // [整改] 日志格式不规范，应改为 "Failed to get stream priority, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("get stream priority failed, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -224,6 +315,8 @@ aclError aclrtStreamGetFlagsImpl(aclrtStream stream, uint32_t *flags)
     uint32_t rtFlags = 0U;
     const rtError_t rtErr = rtStreamGetFlags(rtStream, &rtFlags);
     if (rtErr != RT_ERROR_NONE) {
+        // [整改] 日志格式不规范，应改为 "Failed to get stream flags, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("get stream flags failed, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -258,6 +351,8 @@ aclError aclrtStreamWaitEventImpl(aclrtStream stream, aclrtEvent event)
 
     const rtError_t rtErr = rtStreamWaitEvent(static_cast<rtStream_t>(stream), static_cast<rtEvent_t>(event));
     if (rtErr != RT_ERROR_NONE) {
+        // [整改] 日志格式不规范，应改为 "Failed to wait event on stream, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("stream wait event failed, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -271,6 +366,8 @@ aclError aclrtSetStreamFailureModeImpl(aclrtStream stream, uint64_t mode)
     ACL_LOG_INFO("start to execute aclrtSetStreamFailureMode, mode is %lu", mode);
     const rtError_t rtErr = rtStreamSetMode(static_cast<rtStream_t>(stream), mode);
     if (rtErr != RT_ERROR_NONE) {
+        // [整改] 日志格式不规范，应改为 "Failed to set stream failure mode, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("rtSetStreamFailureMode failed, runtime result = %d.", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -284,6 +381,8 @@ aclError aclrtGetStreamOverflowSwitchImpl(aclrtStream stream, uint32_t *flag)
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(flag);
     const rtError_t rtErr = rtGetStreamOverflowSwitch(static_cast<rtStream_t>(stream), flag);
     if (rtErr != RT_ERROR_NONE) {
+        // [整改] 日志格式不规范，应改为 "Failed to get stream overflow switch, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("rtGetStreamOverflowSwitch failed, runtime result = %d.", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -297,6 +396,8 @@ aclError aclrtSetStreamOverflowSwitchImpl(aclrtStream stream, uint32_t flag)
     ACL_CHECK_INVALID_VALUE_WITH_EXPECT((flag == 0U) || (flag == 1U), flag, "0 or 1");
     const rtError_t rtErr = rtSetStreamOverflowSwitch(static_cast<rtStream_t>(stream), flag);
     if (rtErr != RT_ERROR_NONE) {
+        // [整改] 日志格式不规范，应改为 "Failed to set stream overflow switch, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("rtSetStreamOverflowSwitch failed, runtime result = %d.", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -310,6 +411,8 @@ aclError aclrtStreamAbortImpl(aclrtStream stream)
     ACL_LOG_INFO("start to execute aclrtStreamAbort");
     const rtError_t rtErr = rtStreamAbort(stream);
     if (rtErr != RT_ERROR_NONE) {
+        // [整改] 日志格式不规范，应改为 "Failed to abort stream, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("abort stream failed, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -324,6 +427,8 @@ aclError aclrtStreamGetIdImpl(aclrtStream stream, int32_t *streamId)
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(streamId);
     const rtError_t rtErr = rtsStreamGetId(static_cast<rtStream_t>(stream), streamId);
     if (rtErr != RT_ERROR_NONE) {
+        // [整改] 日志格式不规范，应改为 "Failed to get stream id, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("call rtsStreamGetId failed, runtime result = %d", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -338,6 +443,8 @@ aclError aclrtGetStreamAvailableNumImpl(uint32_t *streamCount)
 
     const rtError_t rtErr = rtsStreamGetAvailableNum(streamCount);
     if (rtErr != RT_ERROR_NONE) {
+        // [整改] 日志格式不规范，应改为 "Failed to get available stream number, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("call rtsStreamGetAvailableNum failed, runtime result = %d", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -357,6 +464,8 @@ aclError aclrtSetStreamAttributeImpl(aclrtStream stream, aclrtStreamAttr stmAttr
         reinterpret_cast<rtStreamAttrValue_t*>(value)
     );
     if (rtErr != RT_ERROR_NONE) {
+        // [整改] 日志格式不规范，应改为 "Failed to set stream attribute, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("call rtsStreamSetAttribute failed, runtime result = %d", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -375,6 +484,8 @@ aclError aclrtGetStreamAttributeImpl(aclrtStream stream, aclrtStreamAttr stmAttr
         reinterpret_cast<rtStreamAttrValue_t*>(value)
     );
     if (rtErr != RT_ERROR_NONE) {
+        // [整改] 日志格式不规范，应改为 "Failed to get stream attribute, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("call rtsStreamGetAttribute failed, runtime result = %d", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -391,6 +502,8 @@ aclError aclrtActiveStreamImpl(aclrtStream activeStream, aclrtStream stream)
 
     const rtError_t rtErr = rtsActiveStream(static_cast<rtStream_t>(activeStream), static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
+        // [整改] 日志格式不规范，应改为 "Failed to active stream, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("call rtsActiveStream failed, runtime result = %d", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -416,6 +529,8 @@ aclError aclrtSwitchStreamImpl(void *leftValue, aclrtCondition cond, void *right
         static_cast<rtSwitchDataType_t>(dataType), static_cast<rtStream_t>(trueStream),
         static_cast<rtStream_t>(falseStream), static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
+        // [整改] 日志格式不规范，应改为 "Failed to switch stream, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("call rtsSwitchStream failed, runtime result = %d", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -431,6 +546,8 @@ aclError aclrtStreamStopImpl(aclrtStream stream)
 
     const rtError_t rtErr = rtsStreamStop(static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
+        // [整改] 日志格式不规范，应改为 "Failed to stop stream, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("call rtsStreamStop failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -445,6 +562,8 @@ aclError aclrtPersistentTaskCleanImpl(aclrtStream stream)
 
     const rtError_t rtErr = rtsPersistentTaskClean(static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
+        // [整改] 日志格式不规范，应改为 "Failed to clean persistent task, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("call rtsPersistentTaskClean failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -458,6 +577,8 @@ aclError aclmdlRIGetTasksByStreamImpl(aclrtStream stream, aclmdlRITask *tasks, u
 
     const rtError_t rtErr = rtStreamGetTasks(static_cast<rtStream_t>(stream), static_cast<rtTask_t *>(tasks), numTasks);
     if (rtErr != RT_ERROR_NONE) {
+        // [整改] 日志格式不规范，应改为 "Failed to get tasks by stream, runtime result = %d."
+        // 接受 Call driver api drvGetDevNum failed 建议这样改！
         ACL_LOG_CALL_ERROR("call rtStreamGetTasks failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }

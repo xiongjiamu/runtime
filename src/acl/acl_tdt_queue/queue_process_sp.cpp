@@ -25,6 +25,8 @@ namespace acl {
             if (permission.manage != 0U) {
                 ACL_REQUIRES_CALL_RTS_OK(rtMemQueueGrant(deviceId, qid, cpPid, &permission), rtMemQueueGrant);
             } else {
+                // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to grant queue, current process has no manage permission on qid %u.", qid);
+                // 接受
                 ACL_LOG_INNER_ERROR("current process has no manage permission on qid %u", qid);
                 return ACL_ERROR_FAILURE;
             }
@@ -43,6 +45,8 @@ namespace acl {
             ACL_LOG_INFO("need to init queue once");
             const rtError_t ret =  rtMemQueueInit(deviceId);
             if ((ret != ACL_RT_SUCCESS) && (ret != ACL_ERROR_RT_REPEATED_INIT)) {
+                // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to init memory queue, ret = %d.", ret);
+                // 接受
                 ACL_LOG_INNER_ERROR("queue init failed, ret is %d", ret);
                 return ret;
             }
@@ -199,6 +203,8 @@ namespace acl {
     aclError QueueProcessorSp::acltdtAllocBuf(const size_t size, const uint32_t type, acltdtBuf *const buf)
     {
         if ((type != static_cast<uint32_t>(ACL_TDT_NORMAL_MEM)) && (type != static_cast<uint32_t>(ACL_TDT_DVPP_MEM))) {
+            // [ACL_ERRMSG_REVIEW] 问题：已正确使用ReportInputError(EH0007)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
+            // 保持现状
             acl::AclErrorLogManager::ReportInputError(acl::INVALID_VALUE_MSG,
 	            std::vector<const char *>({"func", "value", "param", "expect"}),
 	            std::vector<const char *>({__func__, acl::GetAllocBufTypeDesc(static_cast<acltdtAllocBufType>(type)), "type", "[ACL_TDT_NORMAL_MEM, ACL_TDT_DVPP_MEM]"}));

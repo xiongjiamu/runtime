@@ -50,6 +50,8 @@ namespace acl {
                 runningEnv = ACL_ENV_DEVICE_SP;
             }
         } else {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误（aclRunMode来自aclrtGetRunMode），ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to get valid run mode, aclRunMode = %d.", aclRunMode);
+            // 接受
             ACL_LOG_INNER_ERROR("[Get][RunMode]get run mode failed, result = %d.", getRunModeRet);
             return ACL_ERROR_FAILURE;
         }
@@ -77,10 +79,14 @@ namespace acl {
                     queueProcessProc_ = std::unique_ptr<QueueProcessorCcpu>(new (std::nothrow)QueueProcessorCcpu());
                     break;
                 default:
+                    // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to get valid running environment, env_ = %d.", env_);
+                    // 接受
                     ACL_LOG_INNER_ERROR("[Check][Runenv]check runenv failed.");
                     return nullptr;
             }
         } catch (...) {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to create queue processor with unique_ptr.");
+            // 接受
             ACL_LOG_INNER_ERROR("[Define][Object]define object queue processor with unique_ptr failed.");
             return nullptr;
         }

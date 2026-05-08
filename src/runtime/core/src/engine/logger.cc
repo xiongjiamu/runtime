@@ -7,6 +7,10 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+// [ENGINE_ERROR_RECTIFICATION] 整改总结：本文件无需整改
+// 原因: 文件仅包含日志记录功能，所有日志均为 RT_LOG_DEBUG/RT_LOG_INFO
+// 整改规范: 不整改 RT_LOG_ERROR 等普通日志
+// 检查结果: 无错误上报宏（REPORT_INPUT_ERROR、REPORT_INNER_ERROR等），无需整改
 #include "logger.hpp"
 #include "osal.hpp"
 #include "program.hpp"

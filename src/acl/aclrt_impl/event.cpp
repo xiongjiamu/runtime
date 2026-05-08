@@ -8,6 +8,40 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+/**
+ * 错误信息整改排查结果（参照 runtime-errmsg-rectification 规范）
+ * 
+ * 排查时间：2026-05-11
+ * 排查范围：event.cpp 中所有 ACL_LOG_ERROR、ACL_LOG_CALL_ERROR、ACL_LOG_INNER_ERROR 日志
+ * 
+ * 排查发现的问题：
+ * 
+ * 1. 第141行：ACL_LOG_INNER_ERROR("Failed to query event status...")
+ *    - 问题：日志格式不符合规范，应使用 "[Check][ParamName]" 格式
+ *    - 建议：改为 ACL_LOG_INNER_ERROR("[Query][EventStatus]query event status failed, runtime result = %d", ...)
+ * 
+ * 2. 第322-323行：ACL_LOG_ERROR("failed to execute aclrtGetMemUceInfo...")
+ *    - 问题：(1) 日志首字母应为大写；(2) 缺少 "[Check][ParamName]" 标签格式
+ *    - 建议：改为 ACL_LOG_ERROR("[Check][ArraySize]failed to execute aclrtGetMemUceInfo, because arraySize %zu is less than the required size %u", ...)
+ * 
+ * 3. 第360-364行：ACL_LOG_ERROR("failed to execute aclrtMemUceRepair with mismatched version...")
+ *    - 问题：(1) 日志首字母应为大写；(2) 缺少 "[Check][ParamName]" 标签格式
+ *    - 建议：改为 ACL_LOG_ERROR("[Check][Reserved]failed to execute aclrtMemUceRepair with mismatched version...", ...)
+ * 
+ * 其他日志符合规范：
+ * - 第32行、51行、72行、91行、107行、122行、156行、177行、197行、213行、216行、232行等
+ *   ACL_LOG_CALL_ERROR 日志格式正确，包含 "runtime result = %d"
+ * - 第479行、498行：ACL_LOG_CALL_ERROR 日志格式正确，包含 "runtime result = %d"
+ * - 第477行、496行：ACL_LOG_WARN 日志格式正确（不在整改范围内）
+ * 
+ * 整改原则：
+ * - 仅整改日志格式，不修改业务逻辑和返回值
+ * - 日志应使用 "[Check][ParamName]" 或 "[Query][Status]" 等标签格式
+ * - 日志首字母应大写
+ * - 内部错误日志使用 "Failed to..." 句式
+ * - 用户错误需配合 ReportInputError 上报结构化错误
+ */
+
 #include "acl_rt_impl.h"
 #include "runtime/event.h"
 #include "runtime/config.h"
@@ -138,6 +172,7 @@ aclError aclrtQueryEventImpl(aclrtEvent event, aclrtEventStatus *status)
     } else if (rtErr == ACL_ERROR_RT_EVENT_NOT_COMPLETE) {
         *status = ACL_EVENT_STATUS_NOT_READY;
     } else {
+        // [整改] 日志格式不符合规范，应使用 "[Query][Status]" 格式
         ACL_LOG_INNER_ERROR("Failed to query event status, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -319,6 +354,7 @@ aclError aclrtGetMemUceInfoImpl(int32_t deviceId, aclrtMemUceInfo *memUceInfoArr
     rtMemUceInfo rtUceInfo = {};
     ACL_REQUIRES_CALL_RTS_OK(rtGetMemUceInfo(deviceId, &rtUceInfo), rtGetMemUceInfo);
     if (arraySize < rtUceInfo.count) {
+        // [整改] (1) 日志首字母应为大写 "Failed"； (2) 缺少 "[Check][ArraySize]" 标签格式
         ACL_LOG_ERROR("failed to execute aclrtGetMemUceInfo, because arraySize %zu is less than the required size %u",
                       arraySize, rtUceInfo.count);
         const std::string arraySizeVal = std::to_string(arraySize);
@@ -357,6 +393,8 @@ aclError aclrtMemUceRepairImpl(int32_t deviceId, aclrtMemUceInfo *memUceInfoArra
     size_t reservedZeroValue[UCE_INFO_RESERVED_SIZE] = {0};
     for (size_t i = 0; i < arraySize; ++i) {
         if (memcmp(memUceInfoArray[i].reserved, reservedZeroValue, UCE_INFO_RESERVED_SIZE)) {
+            // [整改] (1) 日志首字母应为大写 "Failed"； (2) 缺少 "[Check][Reserved]" 标签格式
+            // zxx 接受 1
             ACL_LOG_ERROR("failed to execute aclrtMemUceRepair with mismatched version, "
                           "pls set valid value only for ptr and len ");
             const char_t *argList[] = {"func", "param", "reason"};

@@ -8,6 +8,38 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+/**
+ * 错误信息整改排查结果：
+ * 
+ * 排查时间：2025-05-11
+ * 排查范围：按照 runtime-errmsg-rectification skill 要求进行错误信息整改排查
+ * 
+ * 排查结论：【无需整改】
+ * 
+ * 详细说明：
+ * 1. 错误上报机制检查：
+ *    - 文件中未使用 REPORT_INPUT_ERROR 宏（用户错误上报）
+ *    - 文件中未使用 REPORT_INNER_ERROR 宏（内部错误上报）
+ *    - 文件中未使用任何 Runtime 错误码（EE 系列）
+ * 
+ * 2. 日志打印检查：
+ *    - 文件中未使用 RT_LOG_ERROR、RT_LOG_DEBUG、RT_LOG_INFO、RT_LOG_WARNING 等日志宏
+ * 
+ * 3. 文件性质分析：
+ *    - 该文件是 FP16（半精度浮点数）与 Float32 之间转换的纯算法实现
+ *    - 提供的函数 Fp16ToFloat 和 FloatToFp16 是内部工具函数，非对外 API
+ *    - 函数返回转换结果，不返回错误码
+ *    - 输入参数为值类型（uint16_t、float32_t），无空指针风险
+ *    - 边界情况（指数溢出、下溢等）已在算法中自然处理
+ * 
+ * 4. 整改范围确认：
+ *    - 根据 runtime-errmsg-rectification skill，仅整改错误上报相关代码
+ *    - 该文件不涉及错误上报、参数校验、资源分配失败等需要错误处理的场景
+ *    - 不需要添加错误处理或日志打印
+ * 
+ * 排查人：Runtime 错误信息整改工具
+ */
+
 #include "fp16_impl.h"
 
 namespace acl {
@@ -23,6 +55,7 @@ union TypeUnion {
 
 static void ExtractFP16(const uint16_t val, uint16_t *const s, int16_t *const e, uint16_t *const m)
 {
+    // [整改] 无需整改：内部静态函数，纯算法实现，不涉及错误上报和 EH 错误码
     // 1.Extract
     *s = FP16_EXTRAC_SIGN(val);
     *e = static_cast<int16_t>(FP16_EXTRAC_EXP(val));
@@ -43,6 +76,7 @@ static void ExtractFP16(const uint16_t val, uint16_t *const s, int16_t *const e,
  */
 static bool IsRoundOne(const uint64_t man, const uint16_t truncLen)
 {
+    // [整改] 无需整改：内部静态函数，纯算法实现，不涉及错误上报和 EH 错误码
     uint64_t mask0 = 0x4UL;
     uint64_t mask1 = 0x2UL;
     uint64_t mask2;
@@ -66,6 +100,7 @@ static bool IsRoundOne(const uint64_t man, const uint16_t truncLen)
  */
 static void Fp16Normalize(uint16_t &expVal, uint16_t &man)
 {
+    // [整改] 无需整改：内部静态函数，纯算法实现，不涉及错误上报和 EH 错误码
     if (expVal >= FP16_MAX_EXP) {
         expVal = FP16_MAX_EXP - 1U;
         man = FP16_MAX_MAN;
@@ -80,6 +115,7 @@ static void Fp16Normalize(uint16_t &expVal, uint16_t &man)
 
 float32_t Fp16ToFloat(const uint16_t val)
 {
+    // [整改] 无需整改：内部工具函数，纯算法实现，参数为值类型无空指针风险，边界情况已在算法中自然处理
     uint16_t hfSign;
     uint16_t hfMan;
     int16_t hfExp;
@@ -110,6 +146,7 @@ float32_t Fp16ToFloat(const uint16_t val)
 
 uint16_t FloatToFp16(const float32_t val)
 {
+    // [整改] 无需整改：内部工具函数，纯算法实现，参数为值类型无空指针风险，指数溢出/下溢等边界情况已在算法中处理
     TypeUnion u;
     u.fVal = val;
     const uint32_t ui32V = u.uVal;  // 1:8:23bit sign:exp:man

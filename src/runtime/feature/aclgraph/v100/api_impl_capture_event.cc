@@ -31,13 +31,13 @@ rtError_t ApiImpl::GetCaptureEvent(const Stream * const stm, Event * const evt, 
     rtError_t error = RT_ERROR_NONE;
     const int32_t eventId = (curEvent != nullptr) ? curEvent->EventId_() : INVALID_EVENT_ID;
     Stream *captureStm = stm->GetCaptureStream();
-    COND_RETURN_ERROR_MSG_INNER((captureStm == nullptr), RT_ERROR_STREAM_NULL,
-        "Capture stream is invalid, stream_id=%d, event_id=[%d->%d].",
+    COND_RETURN_AND_MSG_INNER((captureStm == nullptr), RT_ERROR_STREAM_NULL,
+        "Failed to get capture stream, stream_id=%d, event_id=[%d->%d].",
         stm->Id_(), evt->EventId_(), eventId);
 
     Model* mdl = captureStm->Model_();
-    COND_RETURN_ERROR_MSG_INNER((mdl == nullptr), RT_ERROR_MODEL_NULL,
-        "Capture model is invalid, stream_id=[%d->%d], event_id=[%d->%d].",
+    COND_RETURN_AND_MSG_INNER((mdl == nullptr), RT_ERROR_MODEL_NULL,
+        "Failed to get capture model, stream_id=[%d->%d], event_id=[%d->%d].",
         stm->Id_(), captureStm->Id_(), evt->EventId_(), eventId);
 
     Event *newEvent = nullptr;
@@ -47,9 +47,9 @@ rtError_t ApiImpl::GetCaptureEvent(const Stream * const stm, Event * const evt, 
         error = EventCreateEx(&newEvent, RT_EVENT_WITH_FLAG);
     }
 
-    COND_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE || newEvent == nullptr), error,
-        "Create capture event failed, stream_id=[%d->%d], event_id=[%d->%d], error=%d.",
-        stm->Id_(), captureStm->Id_(), evt->EventId_(), eventId, error);
+    COND_RETURN_AND_MSG_INNER((error != RT_ERROR_NONE || newEvent == nullptr), error,
+        "Failed to create capture event, stream_id=[%d->%d], event_id=[%d->%d], retCode=%#x.",
+        stm->Id_(), captureStm->Id_(), evt->EventId_(), eventId, static_cast<uint32_t>(error));
 
     evt->SetCaptureEvent(newEvent);
     CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(mdl);
@@ -69,18 +69,18 @@ rtError_t ApiImpl::CaptureEventWait(Context * const ctx, Stream * const stm, Eve
 {
     Stream *captureStm = nullptr;
     rtError_t error = GetCaptureStream(ctx, stm, evt, &captureStm);
-    ERROR_RETURN_MSG_INNER(error, "Create capture stream failed, stream_id=%d, event_id=%d, error=%d.",
-        stm->Id_(), evt->EventId_(), error);
+    ERROR_RETURN_MSG_INNER(error, "Failed to get capture stream, stream_id=%d, event_id=%d, retCode=%#x.",
+        stm->Id_(), evt->EventId_(), static_cast<uint32_t>(error));
     Event *captureEvt = nullptr;
     error = GetCaptureEvent(stm, evt, &captureEvt);
-    ERROR_RETURN_MSG_INNER(error, "Create capture event failed, stream_id=%d, event_id=%d, error=%d.",
-        stm->Id_(), evt->EventId_(), error);
-    COND_RETURN_ERROR_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
-        RT_ERROR_STREAM_CAPTURE_CONFLICT, "Capture event and capture stream is cross-model.");
+    ERROR_RETURN_MSG_INNER(error, "Failed to get capture event, stream_id=%d, event_id=%d, retCode=%#x.",
+        stm->Id_(), evt->EventId_(), static_cast<uint32_t>(error));
+    COND_RETURN_AND_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
+        RT_ERROR_STREAM_CAPTURE_CONFLICT, "Failed to wait event because capture event and capture stream belong to different models.");
 
     error = stm->WaitEvent(captureEvt, timeout);
-    ERROR_RETURN_MSG_INNER(error, "Capture stream wait event failed, stream_id=[%d->%d], error=%d.",
-        stm->Id_(), captureStm->Id_(), error);
+    ERROR_RETURN_MSG_INNER(error, "Failed to wait capture event, stream_id=[%d->%d], retCode=%#x.",
+        stm->Id_(), captureStm->Id_(), static_cast<uint32_t>(error));
     captureEvt->InsertWaitTaskStream(captureStm);
     RT_LOG(RT_LOG_DEBUG, "stream_id=[%d->%d], event_id=[%d->%d].",
         stm->Id_(), captureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
@@ -91,8 +91,8 @@ rtError_t ApiImpl::CaptureEventRecord(Context * const ctx, Event * const evt, St
 {
     Stream *captureStm = nullptr;
     rtError_t error = GetCaptureStream(ctx, stm, evt, &captureStm);
-    ERROR_RETURN_MSG_INNER(error, "Create capture stream failed, stream_id=%d, event_id=%d, error=%d.",
-            stm->Id_(), evt->EventId_(), error);
+    ERROR_RETURN_MSG_INNER(error, "Failed to get capture stream, stream_id=%d, event_id=%d, retCode=%#x.",
+            stm->Id_(), evt->EventId_(), static_cast<uint32_t>(error));
 
     bool isNewEvt = false;
     if (GlobalContainer::IsEventHardMode()) {
@@ -109,17 +109,17 @@ rtError_t ApiImpl::CaptureEventRecord(Context * const ctx, Event * const evt, St
 
     Event *captureEvt = nullptr;
     error = GetCaptureEvent(stm, evt, &captureEvt, isNewEvt);
-    ERROR_RETURN_MSG_INNER(error, "Create capture event failed, stream_id=%d, event_id=%d, error=%d.",
-        stm->Id_(), evt->EventId_(), error);
+    ERROR_RETURN_MSG_INNER(error, "Failed to get capture event, stream_id=%d, event_id=%d, retCode=%#x.",
+        stm->Id_(), evt->EventId_(), static_cast<uint32_t>(error));
 
-    COND_RETURN_ERROR_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
-        RT_ERROR_STREAM_CAPTURE_CONFLICT, "Capture event and capture stream is cross-model.");
+    COND_RETURN_AND_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
+        RT_ERROR_STREAM_CAPTURE_CONFLICT, "Failed to record event because capture event and capture stream belong to different models.");
 
     error = captureEvt->Record(stm, true);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR,
-            "Stream record capture event failed, stream_id=[%d->%d], error=%d.",
-            stm->Id_(), captureStm->Id_(), error);
+            "Failed to record capture event, stream_id=[%d->%d], retCode=%#x.",
+            stm->Id_(), captureStm->Id_(), static_cast<uint32_t>(error));
     } else {
         RT_LOG(RT_LOG_DEBUG, "stream_id=[%d->%d], event_id=[%d->%d].",
             stm->Id_(), captureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
@@ -135,14 +135,14 @@ rtError_t ApiImpl::CaptureEventReset(const Event * const evt, Stream * const stm
     const Stream * const captureStm = stm->GetCaptureStream();
     NULL_STREAM_PTR_RETURN_MSG(captureStm);
 
-    COND_RETURN_ERROR_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
-        RT_ERROR_STREAM_CAPTURE_CONFLICT, "Capture event and capture stream is cross-model.");
+    COND_RETURN_AND_MSG_INNER(IsCrossCaptureModel(captureEvt, captureStm),
+        RT_ERROR_STREAM_CAPTURE_CONFLICT, "Failed to reset event because capture event and capture stream belong to different models.");
 
     const rtError_t error = captureEvt->Reset(stm);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR,
-            "Stream reset capture event failed, stream_id=[%d->%d], error=%d.",
-            stm->Id_(), captureStm->Id_(), error);
+            "Failed to reset capture event, stream_id=[%d->%d], retCode=%#x.",
+            stm->Id_(), captureStm->Id_(), static_cast<uint32_t>(error));
     } else {
         RT_LOG(RT_LOG_DEBUG, "stream_id=[%d->%d], event_id=[%d->%d].",
             stm->Id_(), captureStm->Id_(), evt->EventId_(), captureEvt->EventId_());

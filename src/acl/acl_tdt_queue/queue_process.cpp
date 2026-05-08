@@ -124,6 +124,8 @@ namespace acl {
             ACL_REQUIRES_OK(GetQueueRouteNum(&queryInfo, deviceId, eventSum, ack, routeNum));
         }
         if (routeNum > 0U) {
+            // [ACL_ERRMSG_REVIEW] 问题：qid是用户参数（queue ID），但只用了ACL_LOG_ERROR，没有上报EH错误码 | 建议：使用 ReportInputError(EH0009)
+            // 保持现状
             ACL_LOG_ERROR("qid [%u] can not be destroyed, it need to be unbinded first.", qid);
             return ACL_ERROR_FAILURE;
         }
@@ -139,6 +141,8 @@ namespace acl {
         uint32_t outLen = sizeof(permission);
         if (rtMemQueueQuery(deviceId, RT_MQ_QUERY_QUE_ATTR_OF_CUR_PROC,
                             &qid, sizeof(qid), &permission, &outLen) != RT_ERROR_NONE) {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to get queue permission for qid %u.", qid);
+            // 接受
             ACL_LOG_INNER_ERROR("get queue permission failed");
             return ACL_ERROR_FAILURE;
         }
@@ -186,11 +190,15 @@ namespace acl {
         ACL_CHECK_MALLOC_RESULT(*mBuf);
         if (rtMbufGetBuffAddr(*mBuf, devPtr) != RT_ERROR_NONE) {
             (void)rtMbufFree(*mBuf);
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to get mbuf buffer address.");
+            // 接受
             ACL_LOG_INNER_ERROR("[Get][mbuf]get mbuf failed.");
             return ACL_ERROR_BAD_ALLOC;
         }
         if (*devPtr == nullptr) {
             (void)rtMbufFree(*mBuf);
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to get valid data pointer from mbuf.");
+            // 接受
             ACL_LOG_INNER_ERROR("[Get][mbuf]get dataPtr failed.");
             return ACL_ERROR_BAD_ALLOC;
         }
@@ -213,6 +221,8 @@ namespace acl {
         ACL_REQUIRES_CALL_RTS_OK(rtEschedSubmitEventSync(deviceId, &eventSum, &ack), rtEschedSubmitEventSync);
         bqs::QsProcMsgRsp *const rsp = reinterpret_cast<bqs::QsProcMsgRsp *>(ack.buf);
         if (rsp->retCode != 0) {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to send connect QS message, retCode = %d.", rsp->retCode);
+            // 接受
             ACL_LOG_INNER_ERROR("send connect qs failed, ret code is %d", rsp->retCode);
             return ACL_ERROR_FAILURE;
         }
@@ -257,6 +267,8 @@ namespace acl {
             (void)rtMbufFree(mBuf);
             mBuf = nullptr;
             devPtr = nullptr;
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to enqueue mbuf to queue, ret = %d.", ret);
+            // 接受
             ACL_LOG_INNER_ERROR("[Call][Rts]call rtMemQueueEnQueue failed");
             return ret;
         }
@@ -270,6 +282,8 @@ namespace acl {
         eventSum.msgLen = 0U;
         eventSum.msg = nullptr;
         if (ret != RT_ERROR_NONE) {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to submit event sync, ret = %d.", ret);
+            // 接受
             ACL_LOG_INNER_ERROR("call rtEschedSubmitEventSync failed, ret code is %d", ret);
             if (!isMbufEnhanced_) {
                 (void)rtMbufFree(mBuf);
@@ -285,6 +299,8 @@ namespace acl {
         }
         bqs::QsProcMsgRsp *const rsp = reinterpret_cast<bqs::QsProcMsgRsp *>(ack.buf);
         if (rsp->retCode != 0) {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to send bind/unbind message, retCode = %d.", rsp->retCode);
+            // 接受
             ACL_LOG_INNER_ERROR("send connect qs failed, ret code is %d", rsp->retCode);
             (void)rtMbufFree(mBuf);
             mBuf = nullptr;
@@ -324,6 +340,8 @@ namespace acl {
         ACL_REQUIRES_CALL_RTS_OK(rtEschedSubmitEventSync(deviceId, &eventSum, &ack), rtEschedSubmitEventSync);
         bqs::QsProcMsgRsp *const rsp = reinterpret_cast<bqs::QsProcMsgRsp *>(ack.buf);
         if (rsp->retCode != 0) {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to get queue route num, retCode = %d.", rsp->retCode);
+            // 接受
             ACL_LOG_INNER_ERROR("get queue route num failed, ret code is %d", rsp->retCode);
             return ACL_ERROR_FAILURE;
         }
@@ -363,6 +381,8 @@ namespace acl {
             (void)rtMbufFree(mBuf);
             devPtr = nullptr;
             mBuf = nullptr;
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to enqueue mbuf to queue, ret = %d.", ret);
+            // 接受
             ACL_LOG_INNER_ERROR("[Call][Rts]call rtMemQueueEnQueue failed");
             return ret;
         }
@@ -390,6 +410,8 @@ namespace acl {
 
         bqs::QsProcMsgRsp *const rsp = reinterpret_cast<bqs::QsProcMsgRsp *>(ack.buf);
         if (rsp->retCode != 0) {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to query queue routes, retCode = %d.", rsp->retCode);
+            // 接受
             ACL_LOG_INNER_ERROR("query queue route failed, ret code is %d", rsp->retCode);
             (void)rtMbufFree(mBuf);
             devPtr = nullptr;
@@ -440,6 +462,8 @@ namespace acl {
         ACL_REQUIRES_CALL_RTS_OK(rtMemGrpQuery(&input, &output), rtMemGrpQuery);
         grpNum = output.resultNum;
         if ((grpNum == 0U) || (output.groupsOfProc == nullptr)) {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误，使用了ACL_LOG_ERROR，应改为ACL_LOG_INNER_ERROR并符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to query process groups, grpNum is 0 or groupsOfProc is nullptr.");
+            // 保持现状
             ACL_LOG_ERROR("[Check] grpNum is zero or groupsOfProc is nullptr, grpNum is %zu", grpNum);
             return ACL_ERROR_FAILURE;
         }
@@ -454,6 +478,8 @@ namespace acl {
                 return ACL_SUCCESS;
             }
         }
+        // [ACL_ERRMSG_REVIEW] 问题：内部错误，使用了ACL_LOG_ERROR，应改为ACL_LOG_INNER_ERROR并符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to find allocated group for this process.");
+        // 保持现状
         ACL_LOG_ERROR("[Check] has no alloc");
         return ACL_ERROR_FAILURE;
     }
@@ -466,6 +492,8 @@ namespace acl {
         const auto strcpyRet = strcpy_s(input.grpQueryGroupId.grpName,
                                         sizeof(input.grpQueryGroupId.grpName), grpName.c_str());
         if (strcpyRet != EOK) {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误（grpName来自内部），ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to copy group name, result = %d.", strcpyRet);
+            // 接受
             ACL_LOG_INNER_ERROR("[strcpy]copy group name to input failed, result = %d.", strcpyRet);
             return ACL_ERROR_FAILURE;
         }
@@ -486,6 +514,8 @@ namespace acl {
             rtMemBuffCfg_t cfg = {{}};
             ret = rtMbufInit(&cfg);
             if ((ret != ACL_RT_SUCCESS) && (ret != ACL_ERROR_RT_REPEATED_INIT)) {
+                // [ACL_ERRMSG_REVIEW] 问题：内部错误，ACL_LOG_INNER_ERROR日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to init mbuf, ret = %d.", ret);
+                // 接受
                 ACL_LOG_INNER_ERROR("mbuf init failed, ret is %d", ret);
                 return ret;
             }

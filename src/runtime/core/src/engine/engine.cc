@@ -178,6 +178,21 @@ rtError_t Engine::SubmitTaskNormal(TaskInfo * const workTask, uint32_t * const f
             rtCommand_t command;
             (void)memset_s(&command, sizeof(rtCommand_t), 0U, sizeof(rtCommand_t));
             ToCommand(workTask, &command);
+            // [ENGINE_ERROR_RECTIFICATION] 整改建议：用户错误 - AICPU stream需要model关联，model为null是用户配置问题
+            // 原代码使用: COND_RETURN_ERROR_MSG_INNER (内部错误)
+            // 应改为: COND_RETURN_AND_MSG_OUTER (用户错误)
+            // 错误码: ErrorCode::EE1018 (API调用序列错误)
+            // Arglist匹配: func, reason
+            // 语法检查: 
+            // - 原消息: "SubmitTask fail for model null" - 语法错误
+            //   问题1: 使用不完整动词 "fail" 应为 "failed"
+            //   问题2: 缺少句号
+            //   问题3: "model null" 应为 "model is null" 或 "null model"
+            // - 整改示例消息: "aicpu stream requires a model association" - 语法正确
+            // 整改示例:
+            // COND_RETURN_AND_MSG_OUTER((workTask->stream->Model_() == nullptr), RT_ERROR_MODEL_NULL,
+            //     ErrorCode::EE1018, __func__, "aicpu stream requires a model association");
+            // zxx 待评审
             COND_RETURN_ERROR_MSG_INNER((workTask->stream->Model_() == nullptr),
                 RT_ERROR_MODEL_NULL,
                 "SubmitTask fail for model null, stream_id=%d,pendingNum=%u",
@@ -185,7 +200,7 @@ rtError_t Engine::SubmitTaskNormal(TaskInfo * const workTask, uint32_t * const f
                 workTask->stream->GetPendingNum());
             (void)workTask->stream->Model_()->SaveAicpuStreamTask(workTask->stream, &command);
         }
-        RT_LOG(RT_LOG_DEBUG, "aicpu stream,no need sent to ts,stream_id=%u,task_id=%u,task_type=%d (%s).",
+        RT_LOG(RT_LOG_DEBUG, "aicpu stream, no need sent to ts,stream_id=%u, task_id=%u, task_type=%d (%s).",
                static_cast<uint32_t>(workTask->stream->Id_()), static_cast<uint32_t>(workTask->id),
                static_cast<int32_t>(workTask->type), workTask->typeName);
         Complete(workTask, RT_MAX_DEV_NUM);
@@ -225,6 +240,13 @@ TIMESTAMP_EXTERN(TaskRecycle);
 TIMESTAMP_EXTERN(ReportRelease);
 bool Engine::TaskRecycleProcess(TaskInfo * const recycleTsk, const uint32_t devId)
 {
+    // [ENGINE_ERROR_RECTIFICATION] 防御性编程：检查 recycleTsk 和 stream 是否为 nullptr
+    // 原因: 上层调用者（ProcessPublicTask/ProcessTaskDavinciList）已经验证了 task 的有效性
+    // 理论上不会出现 null 的情况，这是防御性编程
+    // 整改建议: 仅打印日志，不上报结构化错误
+    // 当前代码: 仅 return false，没有日志，应该添加日志
+    // 建议改为: RT_LOG_ERROR("TaskRecycleProcess: recycleTsk or stream is null (defensive)");
+    // zxx 不接受 不能新增error日志
     if ((recycleTsk == nullptr) || (recycleTsk->stream == nullptr)) {
         return false;
     }
@@ -274,6 +296,14 @@ uint32_t Engine::GetRecycleDavinciTaskNum(const uint16_t lastRecycleEndTaskId,
     }
 
     if (totalTaskNum < recyclePublicTaskCount) {
+        // [ENGINE_ERROR_RECTIFICATION] 语法检查（普通日志参考）:
+        // - 当前消息: "get task num failed,lastRecycleEndTaskId=%hu,recycleEndTaskId=%hu,recyclePublicTaskCount=%hu"
+        //   问题1: 缺少句号
+        //   问题2: "get task num failed" 动词形式不规范，应为 "Failed to get task num"
+        //   问题3: 逗号后缺少空格（规范：逗号后应有空格）
+        //   建议: "Failed to get task num. lastRecycleEndTaskId=%hu, recycleEndTaskId=%hu, recyclePublicTaskCount=%hu"
+        // 注意: 这是RT_LOG_ERROR普通日志，根据整改规范不整改，但应参考改进
+        // zxx 接受
         RT_LOG(RT_LOG_ERROR, "get task num failed,lastRecycleEndTaskId=%hu,recycleEndTaskId=%hu,"
             "recyclePublicTaskCount=%hu", lastRecycleEndTaskId, recycleEndTaskId, recyclePublicTaskCount);
         return 0U;
@@ -372,6 +402,12 @@ void Engine::TrigerAsyncRecycle(Stream * const stm, const uint16_t lastRecycleTa
 
 bool Engine::ProcessPublicTask(TaskInfo *workTask, const uint32_t deviceId, uint16_t *recycleTaskCount)
 {
+    // [ENGINE_ERROR_RECTIFICATION] 防御性编程：检查 workTask 是否为 nullptr
+    // 原因: 上层调用者已经验证了 task 的有效性，理论上不会出现 null
+    // 整改建议: 仅打印日志，不上报结构化错误
+    // 当前代码: 仅 return false，没有日志，应该添加日志
+    // 建议改为: RT_LOG_ERROR("ProcessPublicTask: workTask is null (defensive)");
+    // zxx 不接受 不能新增error日志
     if (workTask == nullptr) {
         return false;
     }
@@ -395,7 +431,22 @@ bool Engine::ProcessPublicTask(TaskInfo *workTask, const uint32_t deviceId, uint
     Stream *recycleStm = stm;
     if (isNeedAsyncRecycle) {
         (void)device_->GetStreamSqCqManage()->GetStreamById(static_cast<uint32_t>(streamId), &recycleStm);
+        // [ENGINE_ERROR_RECTIFICATION] 需分析调用链：recycleStm 为 nullptr 的场景
+        // 当前使用: RT_LOG_ERROR (仅日志，不上报结构化错误)
+        // 可能原因: GetStreamById 返回 nullptr 可能是正常场景（stream 已被销毁或不存在）
+        // 整改建议: 需进一步分析 GetStreamById 的实现和调用链
+        // 如果是防御性编程: 保持现状（仅日志）
+        // 如果是正常场景: 保持现状（仅日志）
+        // zxx 接受
         if (recycleStm == nullptr) {
+            // [ENGINE_ERROR_RECTIFICATION] 语法检查（普通日志参考）:
+            // - 当前消息: "get stream info failed,stream_id=%d"
+            //   问题1: 缺少句号
+            //   问题2: "get stream info failed" 动词形式不规范，应为 "Failed to get stream info"
+            //   问题3: 逗号后缺少空格
+            //   建议: "Failed to get stream info. stream_id=%d"
+            // 注意: 这是RT_LOG_ERROR普通日志，根据整改规范不整改，但应参考改进
+            // zxx 属于内部错误 应该上报msg
             RT_LOG(RT_LOG_ERROR, "get stream info failed,stream_id=%d", streamId);
             return false;
         }
@@ -487,6 +538,11 @@ bool Engine::ProcessTaskDavinciList(Stream * const stm,  const uint16_t endTaskI
     }
 
     const std::unique_lock<std::mutex> lk(davinciTaskListMutex_);
+    // [ENGINE_ERROR_RECTIFICATION] 正常场景：stm 为 nullptr 表示 stream 已被删除
+    // 注释说明: "stm is null, task is already delete"
+    // 当前使用: RT_LOG_INFO (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变 - 这是正常回收场景，不是防御性编程
+    // zxx 接受
     if (stm == nullptr) {
         RT_LOG(RT_LOG_INFO, "stm is null, task is already delete, endTaskId=%hu.", endTaskId);
         return false;
@@ -505,6 +561,22 @@ bool Engine::ProcessTaskDavinciList(Stream * const stm,  const uint16_t endTaskI
         }
 
         recycleTsk = GetRecycleWorkTask(stm, delTaskId);
+        // [ENGINE_ERROR_RECTIFICATION] 需分析调用链：recycleTsk 为 nullptr 的场景
+        // 当前使用: RT_LOG_INNER_MSG (打印日志 + 上报内部错误)
+        // 可能原因: GetRecycleWorkTask 从 TaskFactory 获取 task 失败
+        // 整改建议: 需进一步分析 GetRecycleWorkTask 和 GetTask 的实现
+        // 如果是防御性编程: 应改为 RT_LOG_ERROR（仅日志，不上报结构化错误）
+        // 如果是内部错误: 保持 RT_LOG_INNER_MSG（上报内部错误）
+        // 注意: RT_LOG_INNER_MSG 会上报结构化错误，需要确认是否应该上报
+        // 语法检查（上报内部错误，需符合规范）:
+        // - 当前消息: "Can't find davinci from factory, device_id=%u, stream_id=%d, ..."
+        //   问题1: 使用缩写 "Can't" 应为 "Cannot" 或 "Failed to"
+        //   问题2: 缺少句号
+        //   问题3: "Can't find davinci" 应为 "Failed to find davinci task"
+        //   问题4: "from factory" 表达不清，应为 "from task factory"
+        //   建议: "Failed to find davinci task from task factory. device_id=%u, stream_id=%d, ..."
+        // 注意: 这是上报内部错误，应严格符合 "Failed to..." 句式
+        // zxx 接受语法检查 上报内部错误
         if (recycleTsk == nullptr) {
             RT_LOG_INNER_MSG(RT_LOG_ERROR, "Can't find davinci from factory, device_id=%u, stream_id=%d, "
                 "isHasPcieBar_=%d, hasTaskResMang_=%u, task_id=%u, endTaskId=%hu, pendingNum=%u, lastTaskId=%u",
@@ -697,6 +769,12 @@ rtError_t Engine::ReportHeartBreakProcV2(void)
     rtError_t ret = RT_ERROR_NONE;
     drvStatus_t status = DRV_STATUS_INITING;
     Driver * const devDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
+    // [ENGINE_ERROR_RECTIFICATION] 防御性编程：检查 devDrv 是否为 nullptr
+    // 原因: Runtime 初始化时应该已经创建了 driver，理论上不会为 null
+    // 整改建议: 仅打印日志，不上报结构化错误
+    // 当前使用: RT_LOG_ERROR + return RT_ERROR_LOST_HEARTBEAT (正确，防御性编程)
+    // 注意: 返回 RT_ERROR_LOST_HEARTBEAT 是合理的，因为 driver 不可用意味着设备连接异常
+    // zxx 接受
     if (devDrv == nullptr) {
         RT_LOG(RT_LOG_ERROR, "devDrv is nullptr.");
         return RT_ERROR_LOST_HEARTBEAT;
@@ -719,6 +797,14 @@ rtError_t Engine::ReportHeartBreakProcV2(void)
 void Engine::ReportStatusFailProc(const rtError_t error, const uint32_t deviceId) const
 {
     if ((error == RT_ERROR_SOCKET_CLOSE) || (error == RT_ERROR_LOST_HEARTBEAT)) {
+        // [ENGINE_ERROR_RECTIFICATION] 语法检查（普通日志参考）:
+        // - 当前消息: "Device status failure, ret=%u, start exception CallBack."
+        //   问题1: "Device status failure" 表达不清，应为 "Device status failed" 或 "Failed to get device status"
+        //   问题2: "start exception CallBack" 应为 "starting exception callback"
+        //   问题3: "CallBack" 大写不规范，应为 "callback"
+        //   建议: "Failed to get device status. ret=%u, starting exception callback."
+        // 注意: 这是RT_LOG_ERROR普通日志，根据整改规范不整改，但应参考改进
+        // zxx 接受
         RT_LOG(RT_LOG_ERROR, "Device status failure, ret=%u, start exception CallBack.", error);
         rtExceptionInfo_t exceptionInfo;
         exceptionInfo.retcode = static_cast<uint32_t>(RT_TRANS_EXT_ERRCODE(error));
@@ -861,6 +947,11 @@ void Engine::RecycleTask(const uint32_t streamId, const uint32_t taskId)
 {
     TaskInfo * const workTask = device_->GetTaskFactory()->GetTask(static_cast<int32_t>(streamId),
         static_cast<uint16_t>(taskId));
+    // [ENGINE_ERROR_RECTIFICATION] 正常场景：workTask 为 nullptr 表示任务已被释放
+    // 注释说明: "Released already"
+    // 当前使用: RT_LOG_WARNING (仅日志，不上报结构化错误)
+    // 整改建议: 保持不变 - 这是正常回收场景，不是防御性编程
+    // zxx 接受
     if (workTask == nullptr) {  // Released already.
         RT_LOG(RT_LOG_WARNING, "Get null task from stream_id=%u, task_id=%u", streamId, taskId);
         return;
@@ -942,6 +1033,14 @@ void Engine::CtrlTaskReclaim(CtrlStream*const stm)
 
     const rtError_t error = stm->GetHeadPosFromCtrlSq(currPosId);
     if (error != RT_ERROR_NONE) {
+        // [ENGINE_ERROR_RECTIFICATION] 语法检查（普通日志参考）:
+        // - 当前消息: "GetHeadPosFromCtrlSq fail, error=%d."
+        //   问题1: 使用不完整动词 "fail" 应为 "failed"
+        //   问题2: 缺少 "Failed to" 句式，应为 "Failed to get head position from ctrl sq"
+        //   问题3: 函数名直接作为主语不规范，应改为描述性文本
+        //   建议: "Failed to get head position from ctrl sq. error=%d."
+        // 注意: 这是RT_LOG_ERROR普通日志，根据整改规范不整改，但应参考改进
+        // zxx 接受
         RT_LOG(RT_LOG_ERROR, "GetHeadPosFromCtrlSq fail, error=%d.", error);
         return;
     }
@@ -1032,6 +1131,14 @@ rtError_t Engine::SendCommand(TaskInfo * const workTask, rtTsCommand_t &cmdLocal
 
     error = WaitExecFinish(workTask);
     if (error != RT_ERROR_NONE) {
+        // [ENGINE_ERROR_RECTIFICATION] 语法检查（普通日志参考）:
+        // - 当前消息: "WaitExecFinish Failed. taskType = %u, error = %#x, [%s]."
+        //   问题1: "Failed" 大小写不一致，应为 "failed" 或使用完整句式 "Failed to execute task"
+        //   问题2: 函数名直接作为主语不规范，应改为描述性文本
+        //   问题3: 空格使用不一致（taskType = %u 应为 taskType=%u）
+        //   建议: "Failed to wait for execution finish. taskType=%u, error=%#x, [%s]."
+        // 注意: 这是RT_LOG_ERROR普通日志，根据整改规范不整改，但应参考改进
+        // zxx 接受
         RT_LOG(RT_LOG_ERROR, "WaitExecFinish Failed. taskType = %u, error = %#x, [%s].",
             static_cast<int32_t>(workTask->type), error, GetTsErrDescByRtErr(error));
         return error;
@@ -1050,13 +1157,39 @@ TIMESTAMP_EXTERN(CommandOccupyNormal);
 rtError_t Engine::SendTask(TaskInfo * const workTask, uint16_t &taskId, uint32_t * const flipTaskId)
 {
     Stream * const stm = workTask->stream;
+    // [ENGINE_ERROR_RECTIFICATION] 整改建议：用户错误 - coprocessor stream不能用于kernel launch，是用户参数使用不当
+    // 原代码使用: COND_RETURN_ERROR_MSG_INNER (内部错误)
+    // 应改为: COND_RETURN_AND_MSG_OUTER (用户错误)
+    // 错误码: ErrorCode::EE1017 (参数非法+Reason)
+    // Arglist匹配: func, param, reason
+    // 语法检查:
+    // - 原消息: "Kernel launch with args failed, the stm[%u] can not be coprocessor stream flag=%u"
+    //   问题1: "can not" 应为 "cannot" 或 "can't"
+    //   问题2: 缺少句号
+    //   问题3: "coprocessor stream flag=%u" 表达不清，应为 "has coprocessor stream flag"
+    // - 整改示例消息: "stream flags", "coprocessor stream cannot be used for kernel launch" - 语法正确
+    // 整改示例:
+    // COND_RETURN_AND_MSG_OUTER(((stm->Flags() & RT_STREAM_CP_PROCESS_USE) != 0U), RT_ERROR_STREAM_INVALID,
+    //     ErrorCode::EE1017, __func__, "stream flags", "coprocessor stream cannot be used for kernel launch");
+    // zxx 上报信息不准确 带AI分析
     COND_RETURN_ERROR_MSG_INNER(((stm->Flags() & RT_STREAM_CP_PROCESS_USE) != 0U), RT_ERROR_STREAM_INVALID,
-    "Kernel launch with args failed, the stm[%u] can not be coprocessor stream flag=%u.",
+        "Kernel launch with args failed, the stm[%u] can not be coprocessor stream flag=%u.",
             stm->Id_(), stm->Flags());
 
     TIMESTAMP_BEGIN(TryRecycleTask);
     rtError_t error = TryRecycleTask(stm);
     TIMESTAMP_END(TryRecycleTask);
+    // [ENGINE_ERROR_RECTIFICATION] 保持不变：内部错误 - TryRecycleTask是Runtime内部回收机制失败
+    // 原因: Task回收是Runtime内部机制，失败不应由用户感知
+    // 使用宏: COND_RETURN_ERROR_MSG_INNER (正确，内部错误)
+    // 错误码: 内部错误码 (EE9000系列，不显式上报结构化错误)
+    // 语法检查:
+    // - 当前消息: "Try recycle task failed, retCode=%#x."
+    //   问题1: "Try recycle task" 动词形式不规范，应为 "Failed to recycle task"
+    //   问题2: 符合内部日志使用 "Failed to..." 句式的要求
+    //   建议: 改为 "Failed to recycle task, retCode=%#x."
+    // 注意: 这是内部错误日志，应符合 "Failed to..." 句式
+    // zxx 接受
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Try recycle task failed, retCode=%#x.",
         static_cast<uint32_t>(error));
 
@@ -1083,10 +1216,26 @@ rtError_t Engine::SendTask(TaskInfo * const workTask, uint16_t &taskId, uint32_t
     const uint32_t cqId = stm->GetCqId();
     const uint32_t sendSqeNum = GetSendSqeNum(workTask);
     uint32_t pos = 0U;
+    // [ENGINE_ERROR_RECTIFICATION] 保持不变：内部错误 - driver为null是Runtime内部初始化或资源管理问题
+    // 原因: Device driver是Runtime内部管理的资源，获取失败属于内部资源管理错误
+    // 使用宏: COND_RETURN_ERROR_MSG_INNER (正确，内部错误)
+    // 错误码: 内部错误码 (EE9000系列，不显式上报结构化错误)
+    // 语法检查:
+    // - 当前消息: "Can't find device driver."
+    //   问题1: 使用缩写 "Can't" 应为 "Cannot" 或完整句子
+    //   问题2: 缺少 "Failed to" 句式，内部错误应使用 "Failed to..."
+    //   建议: 改为 "Failed to find device driver."
+    // 注意: 这是内部错误日志，应符合 "Failed to..." 句式
+    // zxx 属于防御性编程 将为log日志
     COND_RETURN_ERROR_MSG_INNER(devDrv == nullptr, RT_ERROR_DRV_ERR, "Can't find device driver.");
     StreamSqCqManage * const stmSqCqManage = const_cast<StreamSqCqManage *>(device_->GetStreamSqCqManage());
 
     std::mutex * const sqMutex = stmSqCqManage->GetSqMutex(sqId);
+    // [ENGINE_ERROR_RECTIFICATION] 保持不变：仅日志，不上报结构化错误 - sqMutex获取失败属于内部资源管理问题
+    // 原因: 属于防御性编程，理论上不应出现，仅打印日志即可
+    // 使用方式: RT_LOG_ERROR + return (正确，符合整改规范不整改普通日志)
+    // 错误码: 不上报结构化错误
+    // zxx 接受
     if (sqMutex == nullptr) {
         RT_LOG(RT_LOG_ERROR, "GetSqMutex failed: sqId=%u", sqId);
         return RT_ERROR_INVALID_VALUE;

@@ -117,10 +117,13 @@ namespace acl {
     {
         // change "[32,224,224,3]" => "32,224,224,3"
         // tensor_shape.size() - 2 is the second to last
-        if (dimsStr.size() < 2) {
-            ACL_LOG_INNER_ERROR("[Check][dimsStr]Invalid shape string: %s", dimsStr.c_str());
-            return false;
-        }
+        // [ACL_ERRMSG_REVIEW] 问题：内部错误日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to parse shape string: %s.", dimsStr.c_str());
+        // 不整改
+    if (dimsStr.size() < 2) {
+        // 建议打成外部错误 
+        ACL_LOG_INNER_ERROR("[Check][dimsStr]Invalid shape string: %s", dimsStr.c_str());
+        return false;
+    }
 
         std::string str = dimsStr.substr(1, dimsStr.size() - 2);
         std::string::size_type index = 0;
@@ -136,6 +139,8 @@ namespace acl {
             try {
                 dims.push_back(std::stoll(str.substr(pos1, pos2 - pos1)));
             } catch (...) {
+                // [ACL_ERRMSG_REVIEW] 问题：内部错误日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to parse shape string: %s.", dimsStr.c_str());
+                // 不整改
                 ACL_LOG_INNER_ERROR("[Check][Shape]Invalid shape string: %s", dimsStr.c_str());
                 return false;
             }
@@ -147,6 +152,8 @@ namespace acl {
             try {
                 dims.push_back(std::stoll(str.substr(pos1)));
             } catch (...) {
+                // [ACL_ERRMSG_REVIEW] 问题：内部错误日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to parse shape string: %s.", dimsStr.c_str());
+                // 不整改
                 ACL_LOG_INNER_ERROR("[Check][Shape]Invalid shape string: %s", dimsStr.c_str());
                 return false;
             }
@@ -170,6 +177,8 @@ namespace acl {
                 break;
             }
             default: {
+                // [ACL_ERRMSG_REVIEW] 问题：aclType是用户参数（从dataset->blobs[i]->tdtType来），应该上报EH错误码 | 建议：使用 ReportInputError(EH0007/EH0009)
+                // 整改 带期望值的外部错误码
                 ACL_LOG_ERROR("[Check][Type]unknown acltdtTensorType %d.", aclType);
                 return ACL_ERROR_INVALID_PARAM;
             }
@@ -193,6 +202,8 @@ namespace acl {
                 break;
             }
             default: {
+                // [ACL_ERRMSG_REVIEW] 问题：内部错误日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to convert acltdtTensorType %d to tdtDataType.", aclType);
+                // 建议修改成外部错误 打出期望的dataType
                 ACL_LOG_INNER_ERROR("[Check][Type]unknown acltdtTensorType %d.", aclType);
                 return ACL_ERROR_INVALID_PARAM;
             }
@@ -216,6 +227,8 @@ namespace acl {
                 break;
             }
             default: {
+                // [ACL_ERRMSG_REVIEW] 问题：内部错误日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to convert TdtDataType %d to acltdtTensorType.", tdtDataType);
+                // 建议修改成外部错误 打出期望的dataType
                 ACL_LOG_INNER_ERROR("[Check][Datatype]unknown TdtDataType %d.", tdtDataType);
                 return ACL_ERROR_UNSUPPORTED_DATA_TYPE;
             }
@@ -247,6 +260,8 @@ namespace acl {
                 break;
             }
             default: {
+                // [ACL_ERRMSG_REVIEW] 问题：内部错误日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to convert TdtDataType %d to acltdtTensorType.", tdtDataType);
+                // 建议修改成外部错误 打出期望的dataType
                 ACL_LOG_INNER_ERROR("[Check][Datatype]unknown TdtDataType %d.", tdtDataType);
                 return ACL_ERROR_UNSUPPORTED_DATA_TYPE;
             }
@@ -263,6 +278,8 @@ namespace acl {
             tdt::TdtDataType tdtDataType;
             auto ret = GetTdtDataTypeByAclDataType(dataset->blobs[i]->tdtType, tdtDataType);
             if (ret != ACL_SUCCESS) {
+                // [ACL_ERRMSG_REVIEW] 问题：dataset->blobs[i]->tdtType是用户参数，应该上报EH错误码 | 建议：使用 ReportInputError(EH0007/EH0009)，删除 ACL_LOG_INNER_ERROR
+                // 第一现场已经打印 此处建议不整改
                 ACL_LOG_INNER_ERROR("[Check][Dataset]TensorDatasetSerializes failed, "
                     "invalid tdt type %d", dataset->blobs[i]->tdtType);
                 itemVec.clear();
@@ -287,6 +304,8 @@ namespace acl {
             int32_t tdtDataType;
             auto ret = GetTdtDataTypeByAclDataTypeV2(dataset->blobs[i]->tdtType, tdtDataType);
             if (ret != ACL_SUCCESS) {
+                // [ACL_ERRMSG_REVIEW] 问题：dataset->blobs[i]->tdtType是用户参数，应该上报EH错误码 | 建议：使用 ReportInputError(EH0007/EH0009)，删除 ACL_LOG_INNER_ERROR
+                // 第一现场已经打印过 此处不整改
                 ACL_LOG_INNER_ERROR("[Check][Dataset]TensorDatasetSerializes failed, "
                     "invalid tdt type %d", dataset->blobs[i]->tdtType);
                 return ret;
@@ -309,6 +328,8 @@ namespace acl {
     {
         ACL_REQUIRES_NOT_NULL(dataset);
         if (dataset->blobs.size() != 0) {
+            // [ACL_ERRMSG_REVIEW] 问题：dataset是用户参数，应该上报EH错误码 | 建议：使用 ReportInputError(EH0009)，删除 ACL_LOG_INNER_ERROR
+            // 需要了解接口含义 用户参数校验 建议整改成外部
             ACL_LOG_INNER_ERROR("[Check][Dataset]Dataset size[%zu] is not empty", dataset->blobs.size());
             return ACL_ERROR_INVALID_PARAM;
         }
@@ -317,6 +338,8 @@ namespace acl {
             acltdtTensorType aclType;
             ret = GetAclTypeByTdtDataType(itemVec[i].dataType_, aclType);
             if (ret != ACL_SUCCESS) {
+                // [ACL_ERRMSG_REVIEW] 问题：内部错误（itemVec来自TDT系统），日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to convert TdtDataType to acltdtTensorType.");
+                // 第一现场已经打印 此处建议不整改！
                 ACL_LOG_INNER_ERROR("[Check][Dataset]TensorDatasetDeserializes failed, invalid data type %d",
                     itemVec[i].dataType_);
                 break;
@@ -325,6 +348,8 @@ namespace acl {
             if (aclType == ACL_TENSOR_DATA_TENSOR) {
                 std::vector<int64_t> dims;
                 if (!GetTensorShape(itemVec[i].tensorShape_, dims)) {
+                    // [ACL_ERRMSG_REVIEW] 问题：内部错误（tensorShape来自TDT系统），日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to parse tensor shape: %s.", itemVec[i].tensorShape_.c_str());
+                    // 此处建议保持不变
                     ACL_LOG_INNER_ERROR("[Check][TensorDataset]TensorDatasetDeserializes failed, "
                         "invalid tensor shape[%s]", itemVec[i].tensorShape_.c_str());
                     ret = ACL_ERROR_INTERNAL_ERROR;
@@ -334,6 +359,8 @@ namespace acl {
                 std::map<std::string, aclDataType>::const_iterator iter =
                     aclDataTypeStrMap.find(itemVec[i].tensorType_);
                 if (iter == aclDataTypeStrMap.cend()) {
+                    // [ACL_ERRMSG_REVIEW] 问题：内部错误（tensorType来自TDT系统），日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to find data type: %s.", itemVec[i].tensorType_.c_str());
+                    // 接受建议!
                     ACL_LOG_INNER_ERROR("[Deserialize][TensorDataset]TensorDatasetDeserializes failed, "
                         "unknown data type[%s]", itemVec[i].tensorType_.c_str());
                     ret = ACL_ERROR_INTERNAL_ERROR;
@@ -345,6 +372,8 @@ namespace acl {
                     dataType, itemVec[i].tensorType_,
                     itemVec[i].dataPtr_, itemVec[i].dataLen_);
                 if (item == nullptr) {
+                    // [ACL_ERRMSG_REVIEW] 问题：内存分配失败是内部错误，但这里用了ReportInputError（EH0010），存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR，保留 ReportInputError（EH0010适用于用户请求过大内存场景，这里是内部序列化过程分配小对象，应改为 ACL_LOG_INNER_ERROR）
+                    // 保持不变！
                     ACL_LOG_ERROR("[Check][Item]TensorDatasetDeserializes alloc failed");
                     std::string sizeStr = std::to_string(sizeof(acltdtDataItem));
                     acl::AclErrorLogManager::ReportInputError(acl::ALLOC_MEMORY_FAILED_MSG,
@@ -359,6 +388,8 @@ namespace acl {
                     nullptr, 0, itemVec[i].tensorShape_, ACL_DT_UNDEFINED,
                     itemVec[i].tensorType_, itemVec[i].dataPtr_, itemVec[i].dataLen_);
                 if (item == nullptr) {
+                    // [ACL_ERRMSG_REVIEW] 问题：内部错误，日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to allocate memory for acltdtDataItem.");
+                    // 整改成new/malloc的错误码！
                     ACL_LOG_INNER_ERROR("[Check][Item]TensorDatasetDeserializes alloc failed");
                     ret = ACL_ERROR_BAD_ALLOC;
                     break;
@@ -381,6 +412,8 @@ namespace acl {
     {
         ACL_REQUIRES_NOT_NULL(dataset);
         if (!dataset->blobs.empty() && !dataset->freeSelf) {
+            // [ACL_ERRMSG_REVIEW] 问题：dataset是用户参数，应该上报EH错误码 | 建议：使用 ReportInputError(EH0009)，删除 ACL_LOG_INNER_ERROR
+            // 接受
             ACL_LOG_INNER_ERROR("[Check][Dataset]Dataset size[%zu] is not empty", dataset->blobs.size());
             return ACL_ERROR_INVALID_PARAM;
         }
@@ -393,6 +426,8 @@ namespace acl {
             acltdtTensorType aclType;
             ret = GetAclTypeByTdtDataTypeV2(itemVec[i].ctrlInfo.dataType, aclType);
             if (ret != ACL_SUCCESS) {
+                // [ACL_ERRMSG_REVIEW] 问题：内部错误（dataType来自TDT系统），日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to convert TdtDataType %d to acltdtTensorType.", itemVec[i].ctrlInfo.dataType);
+                // 接受
                 ACL_LOG_INNER_ERROR("[Check][Dataset]TensorDatasetDeserializes failed, invalid data type %d",
                     itemVec[i].ctrlInfo.dataType);
                 break;
@@ -413,6 +448,8 @@ namespace acl {
                     dataType, "",
                     itemVec[i].dataPtr, itemVec[i].ctrlInfo.dataLen);
                 if (item == nullptr) {
+                    // [ACL_ERRMSG_REVIEW] 问题：内部错误，日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to allocate memory for acltdtDataItem.");
+                    // 整改成new malloc
                     ACL_LOG_INNER_ERROR("[Check][Item]TensorDatasetDeserializes alloc failed");
                     ret = ACL_ERROR_BAD_ALLOC;
                     break;
@@ -426,6 +463,8 @@ namespace acl {
                     nullptr, 0, "", ACL_DT_UNDEFINED,
                     "", itemVec[i].dataPtr, itemVec[i].ctrlInfo.dataLen);
                 if (item == nullptr) {
+                    // [ACL_ERRMSG_REVIEW] 问题：内部错误，日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to allocate memory for acltdtDataItem.");
+                    // 整改成new malloc 对应的错误码！
                     ACL_LOG_INNER_ERROR("[Check][Item]TensorDatasetDeserializes alloc failed");
                     ret = ACL_ERROR_BAD_ALLOC;
                     break;
@@ -504,6 +543,8 @@ namespace acl {
                 i, lastDataSize, itemVec[i].dims.size());
             auto memcpyRet = memcpy_s(ctrlPtr, alignedSize, &itemVec[i].ctrlInfo, sizeof(ItemInfo));
             if (memcpyRet != EN_OK) {
+                // [ACL_ERRMSG_REVIEW] 问题：内部错误（全内部参数），不应使用ACL_LOG_INNER_ERROR | 建议：改为 ACL_LOG_ERROR("Failed to call memcpy_s to copy ItemInfo, result=%d.", memcpyRet);
+                // 建议整改为外部错误
                 ACL_LOG_INNER_ERROR("[Call][MemCpy]call memcpy failed, result=%d, srcLen=%zu, dstLen=%zu",
                     memcpyRet, sizeof(ItemInfo), alignedSize);
             }
@@ -512,6 +553,8 @@ namespace acl {
                 memcpyRet = memcpy_s(reinterpret_cast<uint8_t *>(ctrlPtr) + offset,
                     alignedSize - offset, &itemVec[i].dims[j], sizeof(int64_t));
                 if (memcpyRet != EN_OK) {
+                    // [ACL_ERRMSG_REVIEW] 问题：内部错误（全内部参数），不应使用ACL_LOG_INNER_ERROR | 建议：改为 ACL_LOG_ERROR("Failed to call memcpy_s to copy dims, result=%d.", memcpyRet);
+                    // 建议整改为外部错误
                     ACL_LOG_INNER_ERROR("[Call][MemCpy]call memcpy failed, result=%d, srcLen=%zu, dstLen=%zu",
                                         memcpyRet, sizeof(int64_t), alignedSize - offset);
                 }
@@ -588,6 +631,8 @@ namespace acl {
         std::vector<acl::aclTdtDataItemInfo> itemVec;
         auto ret = acl::TensorDatasetSerializesV2(dataset, itemVec);
         if (ret != ACL_SUCCESS) {
+            // [ACL_ERRMSG_REVIEW] 问题：dataset是用户参数，序列化失败可能因为数据非法，应该上报EH错误码 | 建议：使用 ReportInputError(EH0009)，删除 ACL_LOG_INNER_ERROR
+            // 修改为Failed to
             ACL_LOG_INNER_ERROR("[Serialize][Dataset]failed to TensorDatasetSerializesV2, device is %u, name is %s",
                 handle->devId, handle->name.c_str());
             itemVec.clear();
@@ -597,6 +642,8 @@ namespace acl {
         std::vector<rtMemQueueBuffInfo> queueBufInfoVec;
         ret = acl::TensorDataitemSerialize(itemVec, dataset->memType, queueBufInfoVec, ctrlSharedPtrVec);
         if (ret != ACL_SUCCESS) {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误（序列化过程），日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to serialize tensor data items, device is %u, name is %s.", handle->devId, handle->name.c_str());
+            // 接受建议
             ACL_LOG_INNER_ERROR("[Serialize][Dataset]failed to TensorDataitemSerialize, device is %u, name is %s",
                 handle->devId, handle->name.c_str());
             return ret;
@@ -685,6 +732,7 @@ namespace acl {
         }
         ACL_LOG_INFO("peek queue [%u] success, bufLen is %zu", handle->qid, bufLen);
         if (bufLen == 0) {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误（Runtime返回bufLen=0），日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to peek queue, bufLen cannot be zero.");
             ACL_LOG_INNER_ERROR("[Check][bufLen]peek queue len cannot be zero");
             return ACL_ERROR_FAILURE;
         }
@@ -709,12 +757,16 @@ namespace acl {
         std::vector<acl::aclTdtDataItemInfo> itemVec;
         ret = acl::UnpackageRecvDataInfo(static_cast<uint8_t *>(hostPtr), bufLen, itemVec);
         if (ret != ACL_SUCCESS) {
-            ACL_LOG_ERROR("failed to UnpackageRecvDataInfo, device is %u, name is %s",
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误（反序列化失败），日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to unpackage received data, device is %u, name is %s.", handle->devId, handle->name.c_str());
+            // 接受
+            ACL_LOG_INNER_ERROR("[Deserialize][Dataset]failed to TensorDatasetDeserializesV2, device is %u, name is %s",
                 handle->devId, handle->name.c_str());
             return ret;
         }
         ret = acl::TensorDatasetDeserializesV2(itemVec, dataset);
         if (ret != ACL_SUCCESS) {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误（反序列化失败），日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to deserialize tensor dataset, device is %u, name is %s.", handle->devId, handle->name.c_str());
+            // 接受
             ACL_LOG_INNER_ERROR("[Deserialize][Dataset]failed to TensorDatasetDeserializesV2, device is %u, name is %s",
                 handle->devId, handle->name.c_str());
             return ret;
@@ -773,6 +825,8 @@ aclError acltdtGetDimsFromItem(const acltdtDataItem *dataItem, int64_t *dims, si
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dataItem);
     // check dims and dimNum
     if (dims == nullptr && dimNum != 0) {
+        // [ACL_ERRMSG_REVIEW] 问题：dims/dimNum是用户参数，已正确使用ReportInputError，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
+        // 已整改 保持现状
         ACL_LOG_ERROR("[Check][Params]acltdtGetDimsFromItem failed, invalid dims and dimNum[%zu]", dimNum);
         std::string value = "nullptr/" + std::to_string(dimNum);
         acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_REASON_MSG,
@@ -782,6 +836,8 @@ aclError acltdtGetDimsFromItem(const acltdtDataItem *dataItem, int64_t *dims, si
     }
 
     if (dims != nullptr && dimNum == 0) {
+        // [ACL_ERRMSG_REVIEW] 问题：dims/dimNum是用户参数，已正确使用ReportInputError，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
+        // 已整改 保持现状
         ACL_LOG_ERROR("[Check][Params]acltdtGetDimsFromItem failed, invalid dims and dimNum[%zu]", dimNum);
         std::string value = std::to_string(*dims) + "/" + std::to_string(dimNum);
         acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_REASON_MSG,
@@ -791,6 +847,8 @@ aclError acltdtGetDimsFromItem(const acltdtDataItem *dataItem, int64_t *dims, si
     }
 
     if (dimNum < dataItem->dims.size()) {
+        // [ACL_ERRMSG_REVIEW] 问题：dimNum是用户参数，已正确使用ReportInputError，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
+        // 已整改 保持现状
         ACL_LOG_ERROR("[Check][dimNum]output dimNum[%zu] cannot be less than dims number[%zu]",
             dimNum, dataItem->dims.size());
         const std::string dimNumVal = std::to_string(dimNum);
@@ -819,6 +877,8 @@ acltdtDataItem *acltdtCreateDataItem(acltdtTensorType tdtType,
     const int64_t *dims, size_t dimNum, aclDataType dataType, void *data, size_t size)
 {
     if (dims == nullptr && dimNum != 0) {
+        // [ACL_ERRMSG_REVIEW] 问题：dims/dimNum是用户参数，已正确使用ReportInputError，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
+        // 已整改 保持现状
         ACL_LOG_ERROR("[Check][Params]acltdtCreateDataItem failed, invalid dims and dimNum[%zu]", dimNum);
         std::string value = "nullptr/" + std::to_string(dimNum);
         acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_REASON_MSG,
@@ -828,6 +888,8 @@ acltdtDataItem *acltdtCreateDataItem(acltdtTensorType tdtType,
     }
 
     if (dims != nullptr && dimNum == 0) {
+        // [ACL_ERRMSG_REVIEW] 问题：dims/dimNum是用户参数，已正确使用ReportInputError，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
+        // 已整改 保持现状
         ACL_LOG_ERROR("[Check][Params]acltdtCreateDataItem failed, invalid dims and dimNum[%zu]", dimNum);
         std::string value = std::to_string(*dims) + "/" + std::to_string(dimNum);
         acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_REASON_MSG,
@@ -838,6 +900,8 @@ acltdtDataItem *acltdtCreateDataItem(acltdtTensorType tdtType,
 
     constexpr size_t MAX_DIM_CNT = 128UL;
     if (dimNum > MAX_DIM_CNT) {
+        // [ACL_ERRMSG_REVIEW] 问题：dimNum是用户参数，已正确使用ReportInputError(EH0007)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
+        // 已整改 保持现状
         ACL_LOG_ERROR("[Check][Dimnum]acltdtCreateDataItem failed, dimNum[%zu] can't be larger than "
             "MAX_DIM_CNT[%zu]", dimNum, MAX_DIM_CNT);
         std::string expect = "less than or equal to " + std::to_string(MAX_DIM_CNT);
@@ -850,6 +914,8 @@ acltdtDataItem *acltdtCreateDataItem(acltdtTensorType tdtType,
 
     if (tdtType != ACL_TENSOR_DATA_TENSOR) {
         if (dims != nullptr) {
+            // [ACL_ERRMSG_REVIEW] 问题：dims是用户参数，已正确使用ReportInputError(EH0007)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
+            // 已整改 保持现状
             ACL_LOG_ERROR("[Check][Dims]acltdtCreateDataItem failed, "
                 "dims must be nullptr. tdtType is %d", tdtType);
             const std::string dimsVal = std::to_string(reinterpret_cast<uintptr_t>(dims));
@@ -923,6 +989,8 @@ aclError acltdtAddDataItem(acltdtDataset *dataset, acltdtDataItem *dataItem)
 
     if ((dataset->memType != MEM_UNKNOWN) && (currentMemType != MEM_UNKNOWN)) {
         if (dataset->memType != currentMemType) {
+        // [ACL_ERRMSG_REVIEW] 问题：dataset->memType是用户参数（dataset状态），已正确使用ReportInputError，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
+        // 已整改 保持现状
         ACL_LOG_ERROR("The memTypes in the dataset must be all host-side or device-side address");
         const std::string memTypeVal = std::to_string(dataset->memType);
         acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_REASON_MSG,
@@ -967,6 +1035,8 @@ acltdtChannelHandle *acltdtCreateChannel(uint32_t deviceId, const char *name)
     }
     auto ret = tdtHostInit(deviceId);
     if (ret != 0) {
+        // [ACL_ERRMSG_REVIEW] 问题：内部错误（TDT初始化失败），日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to init TDT host, result = %d.", ret);
+        // 接受
         ACL_LOG_INNER_ERROR("[Init][Tdt]tdt host init failed, tdt result = %d", ret);
         return nullptr;
     }
@@ -1006,6 +1076,8 @@ acltdtChannelHandle *acltdtCreateChannelWithCapacity(uint32_t deviceId, const ch
     acltdtQueueAttr attr{};
     auto ret = memcpy_s(attr.name, RT_MQ_MAX_NAME_LEN, name, strlen(name) + 1);
     if (ret != EN_OK) {
+        // [ACL_ERRMSG_REVIEW] 问题：name是用户参数，已正确使用ReportInputError(EH0013)，但存在ACL_LOG_ERROR重复上报 | 建议：删除 ACL_LOG_ERROR
+        // 已整改 保持现状
         const std::string retCode = std::to_string(ret);
         const std::string extendInfo = "src=name, nameLen=" + std::to_string(strlen(name) + 1) + 
             ", dst=attr.name, maxLen=" + std::to_string(RT_MQ_MAX_NAME_LEN);
@@ -1031,6 +1103,8 @@ acltdtChannelHandle *acltdtCreateChannelWithCapacity(uint32_t deviceId, const ch
         return nullptr;
     }
     if ((rtError != RT_ERROR_NONE) && (rtError != ACL_ERROR_RT_REPEATED_INIT)) {
+        // [ACL_ERRMSG_REVIEW] 问题：内部错误（队列初始化失败），日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to init memory queue, rtError = %d.", rtError);
+        // 接受
         ACL_LOG_INNER_ERROR("queue init failed, rtError is %d", rtError);
         ACL_DELETE_AND_SET_NULL(handle);
         return nullptr;
@@ -1061,6 +1135,8 @@ aclError acltdtStopChannel(acltdtChannelHandle *handle)
         }
         auto ret = tdtHostStop(handle->recvName);
         if (ret != 0) {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误（TDT停止失败），日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to stop TDT host for channel %s, result = %d.", handle->name.c_str(), ret);
+            // 接受
             ACL_LOG_INNER_ERROR("[Init][Tdt]tdt host stop failed for channel %s, tdt result = %d",
                 handle->name.c_str(), ret);
             return ACL_ERROR_FAILURE;
@@ -1092,6 +1168,8 @@ aclError acltdtDestroyChannel(acltdtChannelHandle *handle)
         }
         auto ret = tdtHostDestroy();
         if (ret != 0) {
+            // [ACL_ERRMSG_REVIEW] 问题：内部错误（TDT销毁失败），日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to destroy TDT host, result = %d.", ret);
+            // 接受
             ACL_LOG_INNER_ERROR("[Destroy][Tdt]TdtHostDestroy failed, tdt result = %d", ret);
         }
     }
@@ -1130,6 +1208,8 @@ aclError acltdtSendTensor(const acltdtChannelHandle *handle, const acltdtDataset
     std::vector<tdt::DataItem> itemVec;
     auto ret = acl::TensorDatasetSerializes(dataset, itemVec);
     if (ret != ACL_SUCCESS) {
+        // [ACL_ERRMSG_REVIEW] 问题：dataset是用户参数，序列化失败可能因为数据非法，应该上报EH错误码 | 建议：使用 ReportInputError(EH0009)，删除 ACL_LOG_INNER_ERROR
+        // 由第一现场上报 此处仅整改句式
         ACL_LOG_INNER_ERROR("[Serialize][Dataset]failed to TensorDatasetSerializes, device is %u, name is %s",
             handle->devId, handle->name.c_str());
         itemVec.clear();
@@ -1142,6 +1222,8 @@ aclError acltdtSendTensor(const acltdtChannelHandle *handle, const acltdtDataset
     }
     int32_t sendRet = tdtHostPushData(handle->name, itemVec, 0);
     if (sendRet != 0) {
+        // [ACL_ERRMSG_REVIEW] 问题：内部错误（TDT发送失败），日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to push data via TDT, result = %d, device is %u, name is %s.", sendRet, handle->devId, handle->name.c_str());
+        // 接受
         ACL_LOG_INNER_ERROR("[Push][Data]failed to send, tdt result = %d, device is %u, name is %s",
             sendRet, handle->devId, handle->name.c_str());
         return ACL_ERROR_FAILURE;
@@ -1166,6 +1248,8 @@ aclError acltdtReceiveTensor(const acltdtChannelHandle *handle, acltdtDataset *d
     ACL_CHECK_INVALID_PARAM_WITH_REASON(timeout != -1, timeout, "Only never timeout is supported, timeout can only be set to -1");
 
     if (handle->recvName.empty()) {
+        // [ACL_ERRMSG_REVIEW] 问题：handle是用户参数，recvName为空说明用户用发送channel接收数据，是用户错误，但未上报EH错误码 | 建议：添加 ReportInputError(EH0009)，删除 ACL_LOG_ERROR 或改为 ACL_LOG_INNER_ERROR
+        // 防御性编程 不整改
         ACL_LOG_ERROR("[Check][Recvname]it is not a receive channel, failed to receive, device is %u, name is %s",
             handle->devId, handle->name.c_str());
         return ACL_ERROR_INVALID_PARAM;
@@ -1178,6 +1262,8 @@ aclError acltdtReceiveTensor(const acltdtChannelHandle *handle, acltdtDataset *d
     }
     int32_t recvRet = tdtHostPopData(handle->recvName, itemVec);
     if (recvRet != 0) {
+        // [ACL_ERRMSG_REVIEW] 问题：内部错误（TDT接收失败），日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to pop data via TDT, result = %d, device is %u, name is %s.", recvRet, handle->devId, handle->name.c_str());
+        // 接受
         ACL_LOG_INNER_ERROR("[Pop][Data]failed to receive, tdt result = %d, device is %u, name is %s",
             recvRet, handle->devId, handle->name.c_str());
         return ACL_ERROR_FAILURE;
@@ -1185,6 +1271,8 @@ aclError acltdtReceiveTensor(const acltdtChannelHandle *handle, acltdtDataset *d
 
     auto ret = acl::TensorDatasetDeserializes(itemVec, dataset);
     if (ret != ACL_SUCCESS) {
+        // [ACL_ERRMSG_REVIEW] 问题：内部错误（反序列化失败），日志不符合"Failed to"句式 | 建议：改为 ACL_LOG_INNER_ERROR("Failed to deserialize tensor dataset, device is %u, name is %s.", handle->devId, handle->name.c_str());
+        // 接受
         ACL_LOG_INNER_ERROR("[Deserialize][Dataset]failed to TensorDatasetDeserializes, device is %u, name is %s",
             handle->devId, handle->name.c_str());
         return ret;
