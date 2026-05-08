@@ -422,10 +422,6 @@ public:
         return funcEntryType_;
     }
 
-    ~Kernel()
-    {
-    }
-
     bool HasParamInfo() const
     {
         return hasParamInfo_;

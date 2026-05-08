@@ -1564,7 +1564,7 @@ rtError_t Runtime::RegisterKernelByStubFunc(ElfProgram *elfProg, const void *stu
 rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const char_t *stubName,
                                   const void * const kernelInfoExt, const uint32_t funcMode)
 {
-Kernel * kernelObj = kernelTable_.Lookup(stubFunc);
+    Kernel * kernelObj = kernelTable_.Lookup(stubFunc);
     if (kernelObj != nullptr) {
         PutProgram(kernelObj->Program_());
         RT_LOG(RT_LOG_WARNING, "kernel is registerd, stubFunc=%p, stubName=%s, kernelInfoExt=%s.",
@@ -1596,7 +1596,7 @@ Kernel * kernelObj = kernelTable_.Lookup(stubFunc);
         /* 去掉kernelName的_mix_aic/_mix_aiv的后缀 */
         tripKName = elfProg->AdjustKernelName(elfKernelInfo->name);
         COND_RETURN_ERROR(tripKName.empty(), RT_ERROR_INVALID_VALUE, "KernelName cannot be empty.");
-kernelName = tripKName.c_str();
+        kernelName = tripKName.c_str();
     }
 
     return RegisterKernelByStubFunc(elfProg, stubFunc, stubName, kernelInfoExt, funcMode, kernelName);
