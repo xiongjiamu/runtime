@@ -1441,7 +1441,7 @@ RtKernel *ProcessObject(char_t * const objBuf, rtElfData * const elfData)
 
 int32_t GetEhSizeOffset(void * const elfData, const uint32_t elfLen, uint32_t* offset)
 {
-    rtElfData *elfDataF = new (std::nothrow) rtElfData;
+    rtElfData *elfDataF = new (std::nothrow) rtElfData();
 
     if (elfDataF == nullptr) {
         RT_LOG(RT_LOG_ERROR, "new elfDataF failed.");
