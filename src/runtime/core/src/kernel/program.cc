@@ -860,8 +860,7 @@ ElfProgram::ElfProgram(const rtKernelAttrType kernelAttrType) : Program(kernelAt
     SetType(Program::ELF_PROGRAM);
     elfData_ = new (std::nothrow) rtElfData;
     if (elfData_ != nullptr) {
-        const errno_t ret = memset_s(elfData_, sizeof(rtElfData), '\0', sizeof(rtElfData));
-        COND_LOG_DEBUG(ret != EOK, "memset_s failed, retCode=%d, size=%zu(bytes)", ret, sizeof(rtElfData));
+        InitRtElfData(elfData_);
     }
 }
 
