@@ -15,6 +15,7 @@
 #include "base.h"
 #include "rts/rts.h"
 #include <cstdint>
+#include "runtime_handle_guard.h"
 
 #if defined(__cplusplus)
 extern "C" {
@@ -40,6 +41,7 @@ struct ParaDetail {
     size_t paraOffset;
     size_t paraSize;
     size_t dataOffset; // 仅place holder时有效
+    cce::runtime::rtInnerObject handle_;
 };
 
 struct CpuKernelSysArgsInfo {
@@ -65,6 +67,7 @@ struct RtArgsHandle {
     uint8_t isParamUpdating : 1;
     uint8_t rsv1 : 6;
     uint8_t rsv2[2];
+    cce::runtime::rtInnerObject handle_;
     ParaDetail para[0];
 };
 
@@ -86,6 +89,28 @@ struct RtArgsWithType {
 
 #if defined(__cplusplus)
 }
+
+namespace cce {
+namespace runtime {
+
+template <>
+struct RtInnerHandleAccessor<::ParaDetail> {
+    static rtInnerObject *Get(::ParaDetail *realObj)
+    {
+        return &realObj->handle_;
+    }
+};
+
+template <>
+struct RtInnerHandleAccessor<::RtArgsHandle> {
+    static rtInnerObject *Get(::RtArgsHandle *realObj)
+    {
+        return &realObj->handle_;
+    }
+};
+
+} // namespace runtime
+} // namespace cce
 #endif
 
 #endif  // CCE_RUNTIME_KERNEL_H

@@ -23,6 +23,19 @@ inline T *UnwrapOrNull(HandleT handle)
     return out;
 }
 
+template <class HandleT, class T>
+inline HandleT InitAndExportHandle(T *realObj)
+{
+    ::cce::runtime::InitEmbeddedInnerHandle<T>(realObj);
+    return RtPtrToPtr<HandleT>(::cce::runtime::RtInnerHandleAccessor<T>::Get(realObj));
+}
+
+template <class T>
+inline void ResetEmbeddedHandle(T *realObj)
+{
+    ::cce::runtime::ResetEmbeddedInnerHandle<T>(realObj);
+}
+
 } // namespace rt_ut
 
 #define UT_UNWRAP(type, handle, out_ptr)                                     \
