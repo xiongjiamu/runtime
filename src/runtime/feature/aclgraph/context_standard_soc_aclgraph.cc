@@ -61,7 +61,6 @@ rtError_t Context::TryRecycleCaptureModelJettyResource(const CaptureModel * cons
     if (!Runtime::Instance()->GetConnectUbFlag()) {
         return RT_ERROR_NONE;
     }
-    rtError_t error = RT_ERROR_JETTY_POOL_NO_RESOURCES;
     uint32_t totalRelease = 0U;
     uint32_t h2dCount = 0U;
     uint32_t d2dCount = 0U;
@@ -71,7 +70,6 @@ rtError_t Context::TryRecycleCaptureModelJettyResource(const CaptureModel * cons
         if ((model != nullptr) && (model->GetModelType() == RT_MODEL_CAPTURE_MODEL)) {
             CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(model);
             if (totalRelease > 0U) {
-                error = RT_ERROR_NONE;
                 break;
             }
             if (!captureMdl->IsSoftwareSqEnable() || (captureMdl == excludeMdl) || captureMdl->IsCaptureModelRunning()) {
@@ -90,7 +88,7 @@ rtError_t Context::TryRecycleCaptureModelJettyResource(const CaptureModel * cons
     }
     modelLock_.Unlock();
 
-    return error;
+    return (totalRelease > 0U) ? RT_ERROR_NONE : RT_ERROR_JETTY_POOL_NO_RESOURCES;
 }
 } // namespace runtime
 } // namespace cce
