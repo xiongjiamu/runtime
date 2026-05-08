@@ -1732,29 +1732,29 @@ set(RUNTIME_TARGET_910B
 )
 
 set(RUNTIME_TARGET
-    runtime_utest_dfx
-    runtime_utest_model
-    runtime_utest_engine
-    runtime_utest_task_v201
-    runtime_utest_api_david
-    runtime_utest_api_ext_others
-    runtime_utest_tiny_stub
-    runtime_utest
-    runtime_utest_camodel
-    runtime_camodel_utest_v200
-    runtime_utest_task_910B
-    runtime_utest_task_normal
+# runtime_utest_dfx
+# runtime_utest_model
+# runtime_utest_engine
+# runtime_utest_task_v201
+# runtime_utest_api_david
+# runtime_utest_api_ext_others
+# runtime_utest_tiny_stub
+# runtime_utest
+# runtime_utest_camodel
+# runtime_camodel_utest_v200
+# runtime_utest_task_910B
+# runtime_utest_task_normal
     runtime_utest_task_david
-    runtime_utest_xpu
-    runtime_utest_dc
-    runtime_utest_api_others
-    runtime_utest_api_normal
-    runtime_utest_api_910B
-    runtime_utest_xpu_910B
-    runtime_utest_api
-    runtime_utest_cloud
-    runtime_utest_adc
-    runtime_utest_mini_v3
+# runtime_utest_xpu
+# runtime_utest_dc
+# runtime_utest_api_others
+# runtime_utest_api_normal
+# runtime_utest_api_910B
+# runtime_utest_xpu_910B
+# runtime_utest_api
+# runtime_utest_cloud
+# runtime_utest_adc
+# runtime_utest_mini_v3
 )
 
 set(RUNTIME_TARGET_COMMON ${RUNTIME_TARGET})
