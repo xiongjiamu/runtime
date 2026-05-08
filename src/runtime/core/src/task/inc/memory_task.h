@@ -61,6 +61,8 @@ rtError_t GetCaptureRecordTaskParams(const TaskInfo* const taskInfo, rtTaskParam
 rtError_t GetCaptureWaitTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params);
 rtError_t GetCaptureResetTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params);
 void IpcEventDestroy(IpcEvent **eventPtr, int32_t freeId, bool isNeedDestroy);
+void DoCompleteSuccessForIpcRecordTask(TaskInfo* taskInfo, const uint32_t devId);
+void DoCompleteSuccessForIpcWaitTask(TaskInfo* taskInfo, const uint32_t devId);
 }  // namespace runtime
 }  // namespace cce
 #endif  // RUNTIME_MEMORY_TASK_H
