@@ -1,0 +1,17 @@
+feat: 为 ACL Runtime API 补齐 C++ 模板封装和函数重载接口
+
+新增功能：
+- 新增 acl_rt_api.h：C++ 扩展头文件（226行）
+- 新增 7 个函数重载接口（aclrtSynchronizeDevice/Stream/Event、aclrtStreamWaitEvent、aclrtCreateEvent、aclrtSetOpExecuteTimeOut）
+- 新增 16 个 C++ 模板封装接口（类型安全的内存操作、指针管理等）
+- 新增 UT 测试用例验证接口可用性（17个测试）
+
+架构设计：
+- acl_rt.h 保持不变：纯 C API 主头文件（4906行）
+- acl_rt_api.h 新增：C++ 扩展，自动包含 acl_rt.h
+- stub/gen_stubapi.py 跳过 acl_rt_api.h：只处理纯 C API
+
+修改文件：
+- include/external/acl/acl_rt_api.h (新增)
+- stub/gen_stubapi.py (优化)
+- tests/ut/acl/testcase/acl_runtime_unittest.cpp (新增测试)
