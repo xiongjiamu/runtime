@@ -3397,7 +3397,7 @@ rtError_t Stream::HandleTaskUpdate(
     COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_INVALID_VALUE,
         "Failed to call memcpy_s, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d, device_id=%u, stream_id=%d, task_id=%hu, task_type=%d(%s).",
         sqeBufferBackup + sizeof(rtStarsSqe_t) * workTask->pos, sendSqeNum * sizeof(rtStarsSqe_t),
-        cmdLocal.cmdBuf.u.starsSqe, sendSqeNum * sizeof(rtStarsSqe_t), ret, device_->Id_(), streamId_, workTask->id, workTask->type, workTask->typeName);   
+        cmdLocal.cmdBuf.u.starsSqe, sendSqeNum * sizeof(rtStarsSqe_t), ret, device_->Id_(), streamId_, workTask->id, workTask->type, workTask->typeName);    
 
     Complete(workTask, device_->Id_());
     RT_LOG(
@@ -4891,7 +4891,7 @@ void Stream::ConstructTraceEventFromTask(TaskInfo *const task, const uint32_t fl
         const Kernel *kernel = aicpuTaskInfo->kernel;
         std::string kernelName = (kernel != nullptr) ? kernel->GetCpuOpType() : "AICPU_KERNEL";
         taskName = (!kernelName.empty()) ? kernelName : "AICPU_KERNEL";
-    } else if (task->type == TS_TASK_TYPE_STREAM_ACTIVE) {
+    } else if (task->type == TS_TASK_TYPE_STREAM_ACTIVE) { 
         StreamActiveTaskInfo *streamActiveTaskInfo = &(task->u.streamactiveTask);
         record.args.activeStreamId = static_cast<int>(streamActiveTaskInfo->activeStreamId);
         taskName = task->typeName;
