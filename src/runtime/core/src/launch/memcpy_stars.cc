@@ -54,5 +54,42 @@ ERROR_RECYCLE:
     return error;
 }
 
+rtError_t Memcpy2DAsync(void * const dst, const uint64_t dstPitch, const void * const src,
+    const uint64_t srcPitch, const uint64_t width, const uint64_t height, const rtMemcpyKind_t kind,
+    uint64_t * const realSize, Stream * const stm, const uint64_t fixedSize)
+{
+    NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
+    Device * const dev = stm->Device_();
+    NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
+
+    TaskInfo submitTask = {};
+    rtError_t errorReason;
+    TaskInfo *taskAsync2d = stm->AllocTask(&submitTask, TS_TASK_TYPE_MEMCPY, errorReason);
+    NULL_PTR_RETURN_MSG(taskAsync2d, errorReason);
+
+    rtError_t error = MemcpyAsyncTaskInitV2(taskAsync2d, dst, dstPitch, src, srcPitch, width, height, kind, fixedSize);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "invoke taskAsync2d Init error code:%#x", error);
+        goto ERROR_RECYCLE;
+    }
+    *realSize = taskAsync2d->u.memcpyAsyncTaskInfo.size;
+
+    {
+        const Context * const curCtx = stm->Context_();
+        error = dev->SubmitTask(taskAsync2d, (curCtx != nullptr) ? curCtx->TaskGenCallback_() : nullptr);
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "invoke device SubmitTask error code:%#x", error);
+            goto ERROR_RECYCLE;
+        }
+    }
+
+    GET_THREAD_TASKID_AND_STREAMID(taskAsync2d, stm->AllocTaskStreamId());
+    return RT_ERROR_NONE;
+
+ERROR_RECYCLE:
+    (void)dev->GetTaskFactory()->Recycle(taskAsync2d);
+    return error;
+}
+
 } // namespace runtime
 } // namespace cce
