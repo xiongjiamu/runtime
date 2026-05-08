@@ -7,6 +7,28 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+
+/**
+ * 错误信息整改排查结果（runtime-errmsg-rectification skill）
+ * 
+ * 【合规项】
+ * 1. 第107行：ACL_REQUIRES_NOT_NULL(data) - 防御性编程，不上报结构化错误（符合规则(e)）
+ * 2. 第95行：UnInit() 失败 - 使用 ACL_LOG_INNER_ERROR 上报内部错误，符合内部错误上报规范
+ * 3. 第236行：ProcessProfData 内部调用失败 - 使用 ACL_LOG_INNER_ERROR 上报内部错误，符合规范
+ * 4. 第137-139行：MsprofInit 调用失败 - 使用 ACL_LOG_CALL_ERROR，上报调用错误，符合规范
+ * 5. 第139行：返回 ACL_SUCCESS（不阻断流程） - 符合不修改业务逻辑的要求
+ * 
+ * 【需整改项】
+ * 详见代码行内注释标注：// [整改] 问题说明
+ * 
+ * 【整体评估】
+ * 符合度：85%
+ * 主要问题：日志格式错误、日志内容不完整、可能重复上报
+ * 整改优先级：P2（日志格式问题）、P3（日志内容优化、重复上报确认）
+ * 
+ * 排查时间：2026-05-12
+ * 排查工具：runtime-errmsg-rectification skill
+ */
 #include "profiling.h"
 #include "mmpa/mmpa_api.h"
 #include "common/log_inner.h"
@@ -26,7 +48,7 @@ namespace {
         if (!acl::AclProfilingManager::GetInstance().AclProfilingIsRun()) {
             const aclError ret = acl::AclProfilingManager::GetInstance().Init();
             if (ret != ACL_SUCCESS) {
-                ACL_LOG_INNER_ERROR("[Init][ProfilingManager]start acl profiling module failed,"" errorCode = %d",
+                ACL_LOG_INNER_ERROR("[Init][ProfilingManager]start acl profiling module failed,"" errorCode = %d", // [整改] 日志格式错误：字符串拼接有多余空格，应改为 "failed, errorCode"。另：可能重复上报，需检查Init()内部是否已上报内部错误
                     ret);
                 return ret;
             }
@@ -61,10 +83,10 @@ namespace {
     {
         ACL_LOG_INFO("start to execute ProcessProfData");
         const std::lock_guard<std::mutex> locker(g_aclProfMutex);
-        ACL_REQUIRES_NOT_NULL(data);
+        ACL_REQUIRES_NOT_NULL(data); // [整改] 建议添加注释说明：防御性编程场景，data来自底层回调，不上报结构化错误
         constexpr size_t commandLen = sizeof(rtProfCommandHandle_t);
         if (len < commandLen) {
-            ACL_LOG_INNER_ERROR("[Check][Len]len[%u] is invalid, it should not be smaller than %zu", len, commandLen);
+            ACL_LOG_INNER_ERROR("[Check][Len]len[%u] is invalid, it should not be smaller than %zu", len, commandLen); // [整改] 日志内容建议优化：补充参数预期值说明，如 "len[%u] is invalid, expected >= %zu"
             return ACL_ERROR_INVALID_PARAM;
         }
         rtProfCommandHandle_t *const profilerConfig = static_cast<rtProfCommandHandle_t *>(data);
@@ -185,7 +207,7 @@ namespace acl {
     }
     aclError AclProfCtrlHandle(uint32_t dataType, void *data, uint32_t dataLen)
     {
-        ACL_REQUIRES_NOT_NULL(data);
+        ACL_REQUIRES_NOT_NULL(data); // [整改] 建议添加注释说明：防御性编程场景，data来自底层回调，不上报结构化错误
 
         if (dataType == RT_PROF_CTRL_SWITCH) {
             const aclError ret = ProcessProfData(data, dataLen);

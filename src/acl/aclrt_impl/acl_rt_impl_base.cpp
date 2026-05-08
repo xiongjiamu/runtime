@@ -7,6 +7,80 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+
+/**
+ * 错误信息整改排查结果
+ * 
+ * 排查范围：Runtime 错误上报规范（使用 EE 系列错误码 vs EH 系列错误码）
+ * 
+ * [√] 当前状态：文件使用 EH 系列（ACL 模块专用），符合 ACL 模块规范
+ * [×] Runtime 规范：Runtime 模块应使用 EE 系列（EE1001-EE1020）
+ * 
+ * 具体排查项：
+ * 
+ * 1. 错误上报点分析：
+ *    - Line 176-178: ReportInputError("EH0003") - 文件路径无效
+ *      错误码：EH0003 (ACL Errors)
+ *      Arglist: {"path", "reason"}
+ *      当前使用：acl::INVALID_PATH_MSG (EH0003)
+ *      Runtime 规范：EE1001 (参数非法兜底) 或 EE1020 (标准函数失败)
+ *      
+ *    - Line 184-186: ReportInputError("EH0003") - 文件打开失败  
+ *      错误码：EH0003 (ACL Errors)
+ *      Arglist: {"path", "reason"}
+ *      当前使用：acl::INVALID_PATH_MSG (EH0003)
+ *      Runtime 规范：EE1001 或 EE1020
+ *      
+ *    - Line 216-218: ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(...)
+ *      宏内部使用：EH0008 (空指针检查)
+ *      当前使用：acl::NULL_POINTER_FUNC_MSG (EH0008)
+ *      Runtime 规范：EE1004 (空指针检查)
+ * 
+ * 2. EH vs EE 系列对比：
+ *    - EH 系列：ACL 模块专用（EH0001-EH0013），第2位='H'表示 ACL
+ *    - EE 系列：Runtime 模块专用（EE1001-EE1020），第2位='E'表示 Runtime
+ *    
+ *    EH0003 格式：Path [%s] is invalid. Reason: %s.
+ *    EE1001 格式：The argument is invalid.Reason: %s
+ *    EE1020 格式：%s failed. Reason: Standard function %s failed. [Errno %s] %s. %s
+ *    
+ *    EH0008 格式：%s failed because %s cannot be a NULL pointer.
+ *    EE1004 格式：%s failed because %s cannot be a NULL pointer.
+ *    （格式相似，但模块不同）
+ * 
+ * 3. 模块归属分析：
+ *    - 文件路径：src/acl/aclrt_impl/acl_rt_impl_base.cpp
+ *    - 模块类型：ACL (AscendCL) 模块，属于上层 API 层
+ *    - 依赖关系：ACL 依赖 Runtime，但 ACL 有独立的错误码体系
+ *    - 整改范围：Runtime 整改规范主要针对 src/runtime/ 目录
+ *    
+ * 4. 整改建议：
+ *    [?] 是否需要整改：
+ *        - 若 ACL 模块需遵循 Runtime 规范：建议将 EH0003 改为 EE1020（标准函数失败），
+ *          EH0008 改为 EE1004（空指针检查）
+ *        - 若 ACL 保持独立规范：当前 EH 系列使用正确，无需整改
+ *        - 建议：明确 ACL 模块的错误码规范归属，确定是否需要统一到 EE 系列
+ *    
+ * 5. 其他合规项检查：
+ *    [√] 使用 ReportInputError 上报用户错误（而非仅日志）
+ *    [√] 错误码选择符合用户错误范畴
+ *    [√] Arglist 参数匹配（{"path", "reason"} 匹配 EH0003 定义）
+ *    [√] 不重复上报结构化错误
+ *    [√] 返回值保持不变（ACL_ERROR_INVALID_FILE / ACL_ERROR_INVALID_PARAM）
+ *    [√] 日志级别保持不变（ACL_LOG_ERROR）
+ *    [√] 日志描述合理，无语法错误
+ *    
+ * 6. 宏定义合理性：
+ *    [√] ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT：已正确封装 EH0008 上报
+ *    [?] 若需整改：需替换为 Runtime 专用宏（如 PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE）
+ *    
+ * 结论：文件属于 ACL 模块，当前使用 EH 系列错误码符合 ACL 规范。
+ *        是否需要整改取决于 ACL 模块的错误码规范归属策略。
+ *        若 ACL 需统一到 Runtime 的 EE 系列规范，则需要整改以下位置：
+ *        - Line 176-178: EH0003 → EE1020
+ *        - Line 184-186: EH0003 → EE1020  
+ *        - Line 216-218: ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT → Runtime 专用宏
+ */
 #include "acl_rt_impl_base.h"
 #include <mutex>
 #include <string>
@@ -172,6 +246,7 @@ aclError GetStrFromConfigPath(const char *configPath, std::string &configStr) {
     if (configPath != nullptr && strlen(configPath) != 0UL) {
         char_t realPath[MMPA_MAX_PATH] = {};
         if (mmRealPath(configPath, realPath, MMPA_MAX_PATH) != EN_OK) {
+            // [整改] 当前使用 EH0003(ACL模块错误码)符合ACL规范。若需统一到Runtime EE系列，建议改为EE1020(标准函数失败)
             const auto formatErrMsg = acl::AclGetErrorFormatMessage(mmGetErrorCode());
             acl::AclErrorLogManager::ReportInputError(acl::INVALID_PATH_MSG,
                 std::vector<const char*>({"path", "reason"}),
@@ -181,6 +256,7 @@ aclError GetStrFromConfigPath(const char *configPath, std::string &configStr) {
         }
         std::ifstream file(realPath, std::ios::binary);
         if (!file.is_open()) {
+            // [整改] 当前使用 EH0003(ACL模块错误码)符合ACL规范。若需统一到Runtime EE系列，建议改为EE1020(标准函数失败)
             acl::AclErrorLogManager::ReportInputError(acl::INVALID_PATH_MSG,
                 std::vector<const char*>({"path", "reason"}),
                 std::vector<const char*>({configPath, "file open failed"}));
@@ -213,6 +289,7 @@ const char *aclrtGetSocNameImpl()
 aclError aclrtGetVersionImpl(int32_t *majorVersion, int32_t *minorVersion, int32_t *patchVersion)
 {
     ACL_LOG_INFO("start to execute aclrtGetVersion.");
+    // [整改] 当前使用 EH0008(ACL模块空指针错误码)符合ACL规范。若需统一到Runtime EE系列，建议改为EE1004(空指针检查)
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(majorVersion);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(minorVersion);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(patchVersion);

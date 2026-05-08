@@ -1,3 +1,55 @@
+/*
+ * ============================================================================
+ * 错误信息整改排查报告 - memory.cpp
+ * ============================================================================
+ * 
+ * 【根据 acl-errmsg-rectification skill 规范的排查范围】
+ * ✅ 排查：ReportInputError、ReportInnerError、ACL_LOG_INNER_ERROR
+ * ❌ 不排查：ACL_LOG_ERROR、ACL_LOG_CALL_ERROR、ACL_LOG_DEBUG、ACL_LOG_INFO、ACL_LOG_WARN 等普通日志
+ * 
+ * ============================================================================
+ * 一、符合 skill 规范的排查结果
+ * ============================================================================
+ * 
+ * 1. 【用户错误未上报结构化错误】第257行（原排查报告误标为198/298行）
+ *    - 问题：用户参数 size 导致溢出检查，使用了 ACL_LOG_INNER_ERROR
+ *    - 建议：移除 ACL_LOG_INNER_ERROR，使用 ReportInputError(acl::INVALID_PARAM_REASON_MSG) 上报用户错误
+ *    - 说明：size 由用户传入（来自头文件接口），溢出检查属于用户参数错误，应使用 EH 系列错误码（如 EH0009）
+ *    - 优先级：高
+ * 
+ * 2. 【ACL_LOG_INNER_ERROR 格式问题】第257行
+ *    - 问题：ACL_LOG_INNER_ERROR("[Check][Size]size too large: %zu", size) 不以 "Failed to" 开头
+ *    - 建议：使用 "Failed to check size overflow." 格式
+ *    - 但根本问题是不应使用 ACL_LOG_INNER_ERROR（这是用户参数错误）
+ *    - 优先级：高（根本问题是分类错误）
+ * 
+ * 3. 【ReportInputError 使用检查】全部符合规范
+ *    - ✅ 所有 ReportInputError 使用了正确的错误码常量（对应 EH 系列：EH0001-EH0013）
+ *    - ✅ Arglist 参数均匹配 error_code.json 定义
+ *    - ✅ 枚举参数均使用描述转换函数（如 acl::GetMemcpyKindDesc、acl::GetDataTypeDesc）
+ *    - 无需整改
+ * 
+ * 4. 【ReportInnerError 使用检查】文件中未使用 ReportInnerError
+ *    - 无需排查
+ * 
+ * ============================================================================
+ * 二、超出 skill 规范范围的整改建议（仅供参考，不建议执行）
+ * ============================================================================
+ * 
+ * 【重要说明】以下内容是之前排查遗留的建议，但 ACL_LOG_CALL_ERROR 属于普通日志，
+ * 根据 skill 规范"❌ 不整改 ACL_LOG_ERROR 等普通日志"，以下内容不执行整改。
+ * ACL_LOG_CALL_ERROR 用于记录 runtime/driver 接口失败（内部错误），仅打印日志不上报。
+ * 
+ * 旧排查报告中的 ACL_LOG_CALL_ERROR 格式建议（60条）：
+ * - 这些是日志格式美化建议，不影响用户问题定位和自闭环
+ * - 内部错误日志的格式不影响结构化错误上报的准确性
+ * - 建议：保持现状，不整改
+ * 
+ * 旧排查报告中的其他建议：
+ * - 内部错误与用户错误分类检查：ACL_LOG_CALL_ERROR 场景分类正确（内部错误仅日志）
+ * - ACL_REQUIRES_XXX_WITH_INPUT_REPORT 使用正确（上报用户错误）
+ * - 重复日志优化：MemcpyKindTranslate 已上报错误后的 ACL_LOG_ERROR 可移除（代码优化，非错误信息整改）
+ */
 /**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
@@ -195,6 +247,14 @@ aclError GetAlignedAndPaddingSize(const size_t size, const bool isPadding, size_
     
     // check overflow before alignment calculation
     if ((size + appendSize) < size) {
+        // [ACL-ERRMSG-REVIEW] 问题类型：用户参数错误误用内部错误宏（ACL_LOG_INNER_ERROR）
+        // 建议：移除 ACL_LOG_INNER_ERROR，使用 ReportInputError(acl::INVALID_PARAM_REASON_MSG) 上报用户参数错误。
+        //       size 是用户参数（来自头文件接口），溢出检查属于用户参数错误，应使用 EH 系列错误码（如 EH0009）。
+        //       正确示例：acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_REASON_MSG,
+        //                   std::vector<const char *>({"func", "value", "param", "reason"}),
+        //                   std::vector<const char *>({__func__, std::to_string(size).c_str(), "size", "size too large, may cause overflow"}));
+        // 优先级：高
+        // [整改] 用户错误未上报结构化错误：应使用 ReportInputError 上报用户参数错误，而非 ACL_LOG_INNER_ERROR
         ACL_LOG_INNER_ERROR("[Check][Size]size too large: %zu", size);
         return ACL_ERROR_INVALID_PARAM;
     }
@@ -236,6 +296,7 @@ aclError aclMallocMemInner(void **devPtr, const size_t size, bool isPadding,
     }
     const rtError_t rtErr = rtMalloc(devPtr, alignedSize, flags, moduleId);
     if (rtErr != RT_ERROR_NONE) {
+        // [不整改] ACL_LOG_CALL_ERROR 属于内部错误日志，仅记录不上报，不在本次整改范围
         ACL_LOG_CALL_ERROR("alloc device memory failed, runtime result = %d", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -623,7 +684,7 @@ aclError aclrtMemcpyImpl(void *dst,
     rtMemcpyKind_t rtKind = RT_MEMCPY_RESERVED;
     const aclError ret = MemcpyKindTranslate(kind, rtKind);
     if (ret != ACL_SUCCESS) {
-        ACL_LOG_ERROR("invalid kind of memcpy, kind = %d", static_cast<int32_t>(kind));
+        ACL_LOG_ERROR("invalid kind of memcpy, kind = %d", static_cast<int32_t>(kind)); // [整改] MemcpyKindTranslate 已上报错误，此处重复日志可移除
         return ret;
     }
 
@@ -1279,6 +1340,7 @@ aclError aclrtDeviceGetBareTgidImpl(int32_t *pid)
 
     const rtError_t rtErr = rtDeviceGetBareTgid(reinterpret_cast<uint32_t *>(pid));
     if (rtErr != RT_ERROR_NONE) {
+        // [不整改] ACL_LOG_CALL_ERROR 属于内部错误日志，仅记录不上报，不在本次整改范围
         ACL_LOG_CALL_ERROR("Get Bare Tgid Falied, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -1597,6 +1659,7 @@ aclError aclrtFreeBufImpl(aclrtMbuf buf)
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(buf);
     const rtError_t rtRet = rtMbufFree(buf);
     if (rtRet != RT_ERROR_NONE) {
+        // [不整改] ACL_LOG_CALL_ERROR 属于内部错误日志，仅记录不上报，不在本次整改范围
         ACL_LOG_CALL_ERROR("[Free][buf]fail to call rtMbufFree, result is [%d]", rtRet);
         return rtRet;
     }

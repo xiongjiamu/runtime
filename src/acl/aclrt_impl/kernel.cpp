@@ -8,6 +8,70 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+/*
+ * [ACL-ERRMSG-REVIEW] 错误信息整改排查结果
+ * 
+ * 排查时间：2025-05-12
+ * 排查依据：acl-errmsg-rectification skill
+ * 
+ * 一、主要问题汇总：
+ * 
+ * 1. [ACL-ERRMSG-REVIEW] 问题类型：用户参数使用内部错误上报宏
+ *    以下参数是用户传入的，应使用 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT 上报用户错误：
+ *    - 第265行：binHandle（aclrtBinaryGetDevAddressImpl 的输入参数）
+ *    - 第322行：funcHandle（aclrtLaunchKernelWithConfigImpl 的输入参数）
+ *    - 第324行：argsHandle（aclrtLaunchKernelWithConfigImpl 的输入参数）
+ *    - 第378-379行：task, attrValue（aclmdlRIKernelTaskGetAttributeImpl 的输入参数）
+ *    - 第392-393行：funcHandle, argsHandle（aclrtKernelArgsInit 的输入参数）
+ *    - 第407-409行：funcHandle, argsHandle, userHostMem（aclrtKernelArgsInitByUserMem 的输入参数）
+ *    - 第424-425行：funcHandle, actualArgsSize（aclrtKernelArgsGetMemSize 的输入参数）
+ *    - 第439-440行：funcHandle, memSize（aclrtKernelArgsGetHandleMemSize 的输入参数）
+ *    - 第455-458行：argsHandle, param, paramHandle（aclrtKernelArgsAppend 的输入参数）
+ *    - 第472-473行：argsHandle, paramHandle（aclrtKernelArgsAppendPlaceHolder 的输入参数）
+ *    - 第488-491行：argsHandle, paramHandle, bufferAddr（aclrtKernelArgsGetPlaceHolderBuffer 的输入参数）
+ *    - 第506-508行：argsHandle, paramHandle, param（aclrtKernelArgsParaUpdate 的输入参数）
+ *    - 第522行：argsHandle（aclrtKernelArgsFinalize 的输入参数）
+ *    建议：将上述位置的 ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT 改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
+ *    优先级：高
+ * 
+ * 二、正确使用的场景：
+ * 
+ * 1. 用户参数正确使用了 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT：
+ *    - 第127行：data（aclrtCreateBinary 的输入参数）
+ *    - 第145行：binary（aclrtDestroyBinary 的输入参数）
+ *    - 第157-158行：binary, binHandle（aclrtBinaryLoad 的输入参数）
+ *    - 第189-191行：binHandle, kernelName, funcHandle（aclrtBinaryGetFunction 的输入参数）
+ *    - 第174行：binHandle（aclrtBinaryUnLoad 的输入参数）
+ *    - 第247-248行：binPath, binHandle（aclrtBinaryLoadFromFile 的输入参数）
+ *    - 第281-282行：binHandle, funcHandle（aclrtBinaryGetFunctionByEntry 的输入参数）
+ *    - 第295-297行：funcHandle, aicAddr, aivAddr（aclrtGetFunctionAddr 的输入参数）
+ *    - 第222-223行：funcHandle, argsData（aclrtLaunchKernelImpl 的输入参数）
+ *    - 第323行：numBlocks（aclrtLaunchKernelWithConfig 的输入参数）
+ *    - 第536, 549, 563-564, 579-582, 596, 627-628, 655-656, 750, 778, 797-798, 835-836行等多处
+ * 
+ * 2. 内存分配失败正确使用了 ACL_CHECK_MALLOC_RESULT_REPORT_RET：
+ *    - 第130行：binaryDesc（new(std::nothrow) 失败检查）符合 EH0010 规范
+ * 
+ * 3. 参数非法检查正确使用了 ACL_LOG_ERROR + ReportInputError：
+ *    - 第598-604行：taskInfo->barrierNum（aclrtCmoWaitBarrier 参数非法检查）
+ *      使用 ACL_LOG_ERROR + ReportInputError + EH0007，符合规范
+ *    - 第753-756行：dataType（aclrtRandomNumAsync 参数非法检查）
+ *      使用 ACL_LOG_ERROR + ReportInputError + EH0009，符合规范
+ * 
+ * 三、整改建议：
+ * 
+ * 1. [高优先级] 将上述第1点中的所有 ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT 
+ *    改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
+ * 
+ * 四、符合规范的要点：
+ * 
+ * 1. ✅ 错误码使用 EH 系列（EH0001-EH0013），符合 ACL 规范
+ * 2. ✅ 未整改 ACL_LOG_ERROR、ACL_LOG_CALL_ERROR 等普通日志（符合不整改范围）
+ * 3. ✅ 未修改返回值和业务逻辑
+ * 4. ✅ 枚举参数使用描述函数（如 GetDataTypeDesc(type)）
+ * 5. ✅ 参数非法上报使用正确的 Arglist 格式
+ */
+
 #include "acl_rt_impl.h"
 #include <map>
 #include "runtime/kernel.h"
@@ -177,7 +241,7 @@ aclError aclrtBinaryGetDevAddressImpl(const aclrtBinHandle binHandle, void **bin
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtBinaryGetDevAddress);
     ACL_LOG_INFO("start to execute aclrtBinaryGetDevAddress");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(binHandle);
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(binHandle);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
     uint32_t tempBinSize = 0U;
 
     const auto rtErr = rtsBinaryGetDevAddress(binHandle, binAddr, &tempBinSize);
@@ -234,9 +298,9 @@ aclError aclrtLaunchKernelWithConfigImpl(aclrtFuncHandle funcHandle, uint32_t nu
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtLaunchKernelWithConfig);
     ACL_LOG_INFO("Start to execute aclrtLaunchKernelWithConfig");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(funcHandle);
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(funcHandle);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
     ACL_REQUIRES_POSITIVE_REPORT(numBlocks);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
     ACL_CHECK_INVALID_PARAM_NO_VALUE(reserve == nullptr, "reserve",
         "reserve is a reserved parameter and must be nullptr");
 
@@ -290,8 +354,8 @@ aclError aclmdlRITaskSetParamsImpl(aclmdlRITask task, aclmdlRITaskParams* params
 aclError aclmdlRIKernelTaskGetAttributeImpl(aclmdlRITask task, aclrtLaunchKernelAttrId attrId, aclrtLaunchKernelAttrValue *attrValue)
 {
     ACL_PROFILING_REG(acl::AclProfType::aclmdlRIKernelTaskGetAttribute);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(task);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(attrValue);
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(task);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(attrValue);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
     const auto rtErr = rtModelKernelTaskGetAttribute(static_cast<rtTask_t>(task), static_cast<rtLaunchKernelAttrId>(attrId),
         reinterpret_cast<rtLaunchKernelAttrVal_t*>(attrValue));
     if (rtErr != RT_ERROR_NONE) {
@@ -304,8 +368,8 @@ aclError aclmdlRIKernelTaskGetAttributeImpl(aclmdlRITask task, aclrtLaunchKernel
 aclError aclrtKernelArgsInitImpl(aclrtFuncHandle funcHandle, aclrtArgsHandle *argsHandle)
 {
     ACL_LOG_INFO("Start to execute aclrtKernelArgsInit");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(funcHandle);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(funcHandle);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
 
     const auto rtErr = rtsKernelArgsInit(funcHandle, argsHandle);
     if (rtErr != RT_ERROR_NONE) {
@@ -319,9 +383,9 @@ aclError aclrtKernelArgsInitByUserMemImpl(aclrtFuncHandle funcHandle, aclrtArgsH
                                           size_t actualArgsSize)
 {
     ACL_LOG_INFO("Start to execute aclrtKernelArgsInitByUserMem");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(funcHandle);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(userHostMem);
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(funcHandle);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(userHostMem);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
     ACL_REQUIRES_POSITIVE_REPORT(actualArgsSize);
 
     const auto rtErr = rtsKernelArgsInitByUserMem(funcHandle, argsHandle, userHostMem, actualArgsSize);
@@ -336,8 +400,8 @@ aclError aclrtKernelArgsGetMemSizeImpl(aclrtFuncHandle funcHandle, size_t userAr
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtKernelArgsGetMemSize);
     ACL_LOG_INFO("Start to execute aclrtKernelArgsGetMemSize");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(funcHandle);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(actualArgsSize);
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(funcHandle);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(actualArgsSize);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
 
     const auto rtErr = rtsKernelArgsGetMemSize(funcHandle, userArgsSize, actualArgsSize);
     if (rtErr != RT_ERROR_NONE) {
@@ -351,8 +415,8 @@ aclError aclrtKernelArgsGetHandleMemSizeImpl(aclrtFuncHandle funcHandle, size_t 
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtKernelArgsGetHandleMemSize);
     ACL_LOG_INFO("Start to execute aclrtKernelArgsGetHandleMemSize");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(funcHandle);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(memSize);
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(funcHandle);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(memSize);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
 
     const auto rtErr = rtsKernelArgsGetHandleMemSize(funcHandle, memSize);
     if (rtErr != RT_ERROR_NONE) {
@@ -367,10 +431,10 @@ aclError aclrtKernelArgsAppendImpl(aclrtArgsHandle argsHandle, void *param, size
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtKernelArgsAppend);
     ACL_LOG_INFO("Start to execute aclrtKernelArgsAppend");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(param);
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(param);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
     ACL_REQUIRES_POSITIVE_REPORT(paramSize);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(paramHandle);
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(paramHandle);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
 
     const auto rtErr = rtsKernelArgsAppend(argsHandle, param, paramSize, paramHandle);
     if (rtErr != RT_ERROR_NONE) {
@@ -384,8 +448,8 @@ aclError aclrtKernelArgsAppendPlaceHolderImpl(aclrtArgsHandle argsHandle, aclrtP
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtKernelArgsAppendPlaceHolder);
     ACL_LOG_INFO("Start to execute aclrtKernelArgsAppendPlaceHolder");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(paramHandle);
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(paramHandle);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
 
     const auto rtErr = rtsKernelArgsAppendPlaceHolder(argsHandle, paramHandle);
     if (rtErr != RT_ERROR_NONE) {
@@ -400,10 +464,10 @@ aclError aclrtKernelArgsGetPlaceHolderBufferImpl(aclrtArgsHandle argsHandle, acl
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtKernelArgsGetPlaceHolderBuffer);
     ACL_LOG_INFO("Start to execute aclrtKernelArgsGetPlaceHolderBuffer");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(paramHandle);
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(paramHandle);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
     ACL_REQUIRES_POSITIVE_REPORT(dataSize);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(bufferAddr);
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(bufferAddr);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
 
     const auto rtErr = rtsKernelArgsGetPlaceHolderBuffer(argsHandle, paramHandle, dataSize, bufferAddr);
     if (rtErr != RT_ERROR_NONE) {
@@ -418,9 +482,9 @@ aclError aclrtKernelArgsParaUpdateImpl(aclrtArgsHandle argsHandle, aclrtParamHan
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtKernelArgsParaUpdate);
     ACL_LOG_INFO("Start to execute aclrtKernelArgsParaUpdate");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(paramHandle);
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(param);
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(paramHandle);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(param);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
     ACL_REQUIRES_POSITIVE_REPORT(paramSize);
 
     const auto rtErr = rtsKernelArgsParaUpdate(argsHandle, paramHandle, param, paramSize);
@@ -434,7 +498,7 @@ aclError aclrtKernelArgsParaUpdateImpl(aclrtArgsHandle argsHandle, aclrtParamHan
 aclError aclrtKernelArgsFinalizeImpl(aclrtArgsHandle argsHandle)
 {
     ACL_LOG_INFO("Start to execute aclrtKernelArgsFinalize");
-    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);
+    ACL_REQUIRES_NOT_NULL_WITH_INNER_REPORT(argsHandle);  // [整改] 用户参数使用了内部错误上报宏，应改为 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT
 
     const auto rtErr = rtsKernelArgsFinalize(argsHandle);
     if (rtErr != RT_ERROR_NONE) {

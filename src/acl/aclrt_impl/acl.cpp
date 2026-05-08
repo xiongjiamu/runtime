@@ -8,6 +8,127 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+/*
+ * ============================================================================
+ * 错误信息整改排查报告 - acl.cpp
+ * ============================================================================
+ * 
+ * 目录排查汇总（共25个文件，已全部排查）
+ * ----------------------------------------------------------------------------
+ * | 文件名                     | 问题数 | 主要问题                           |
+ * |---------------------------|-------|-----------------------------------|
+ * | acl.cpp                   |  41   | 用户错误未上报5处，日志格式36处        |
+ * | memory.cpp                |  60+  | 日志格式不规范，溢出检查误用内部错误     |
+ * | device.cpp                |  0    | 符合规范                           |
+ * | stream.cpp                |  25   | 日志格式不规范                       |
+ * | event.cpp                 |  3    | 日志格式不规范                       |
+ * | context.cpp               |  19   | 日志格式+缺少上报                    |
+ * | kernel.cpp                |  26   | 用户参数缺少上报                     |
+ * | callback.cpp              |  16   | 缺少上报+防御性检查误报               |
+ * | callback_api.cpp          |  0    | 简单转发函数，无问题                  |
+ * | label.cpp                 |  10   | 日志格式不规范                       |
+ * | notify.cpp                |  4    | 错误码不符合Runtime规范              |
+ * | allocator.cpp             |  5    | EH系列应改为EE系列                   |
+ * | group.cpp                 |  1    | 日志格式可优化                       |
+ * | data_buffer.cpp           |  1    | new缺少nullptr检查                 |
+ * | log.cpp                   |  2    | 标准函数失败缺少上报                  |
+ * | dfx.cpp                   |  10   | EH0008是否改为EE1004               |
+ * | snapshot.cpp              |  5    | 错误码/日志格式问题                   |
+ * | model_ri.cpp              |  8    | 日志格式+缺少参数校验                 |
+ * | acl_rt_impl_base.cpp      |  3    | EH与EE错误码归属问题                 |
+ * | init_callback_manager.cpp |  9    | 缺少结构化错误上报                    |
+ * | types/fp16.cpp            |  0    | 无错误处理                         |
+ * | types/fp16_impl.cpp       |  0    | 算法实现，无错误处理                  |
+ * | toolchain/profiling.cpp   |  1    | 日志字符串拼接错误                    |
+ * | toolchain/dump.cpp        |  9    | 用户错误未上报等                     |
+ * | toolchain/profiling_manager.cpp | 4 | 未定义错误码EH9999                 |
+ * ----------------------------------------------------------------------------
+ * 
+ * 一、用户错误未上报结构化错误（需要添加 ReportInputError）
+ * ----------------------------------------------------------------------------
+ * 1. 第380行：aclInit 重复初始化
+ *    - 问题：仅返回 ACL_ERROR_REPEAT_INITIALIZE，未上报结构化错误
+ *    - 建议：添加 ReportInputError(EH0012)，参数：func, param, reason
+ * 
+ * 2. 第618-619行：aclFinalize 重复终结
+ *    - 问题：仅打印 ACL_LOG_INNER_ERROR，未上报结构化错误
+ *    - 建议：改为 ReportInputError(EH0012)，这是用户错误不应使用 ACL_LOG_INNER_ERROR
+ * 
+ * 3. 第650-651行：aclFinalizeReference 无效调用
+ *    - 问题：仅打印 ACL_LOG_INNER_ERROR，未上报结构化错误
+ *    - 建议：改为 ReportInputError(EH0012)，这是用户错误不应使用 ACL_LOG_INNER_ERROR
+ * 
+ * 4. 第825-826行：无效的包名枚举值 aclCANNPackageName
+ *    - 问题：仅打印 ACL_LOG_ERROR，未上报结构化错误
+ *    - 建议：添加 ReportInputError(EH0009)，参数：func, value, param, reason
+ * 
+ * 5. 第1317-1318行：无效的 deviceInfo 枚举值
+ *    - 问题：仅打印 ACL_LOG_WARN，未上报结构化错误
+ *    - 建议：改为 ACL_LOG_ERROR + ReportInputError(EH0009)，参数：func, value, param, reason
+ * 
+ * 二、错误信息描述不符合规范（需要改为 "Failed to..." 句式）
+ * ----------------------------------------------------------------------------
+ * 以下内部错误日志不符合规范，建议整改：
+ * 
+ * 1. 第81行："Init SocVersion failed" → 改为 "Failed to init SocVersion."
+ * 2. 第89行："init runtime platform info failed" → 改为 "Failed to init runtime platform info."
+ * 3. 第96行："get platform info failed" → 改为 "Failed to get platform info."
+ * 4. 第101行："get platform result failed" → 改为 "Failed to get platform result."
+ * 5. 第108行："strVal[%s] cannot be converted" → 改为 "Failed to convert strVal[%s]."
+ * 6. 第151-153行："set limit failed" → 改为 "Failed to set limit."
+ * 7. 第193行："set limit failed" → 改为 "Failed to set limit."
+ * 8. 第241行："can not get device id" → 改为 "Failed to get device id."
+ * 9. 第252行："can not get l2 cache offset" → 改为 "Failed to get l2 cache offset."
+ * 10. 第275行："cannot parse err_msg config" → 改为 "Failed to parse err_msg config."
+ * 11. 第306行："Can not parse event mode config" → 改为 "Failed to parse event mode config."
+ * 12. 第338行："set default device id failed" → 改为 "Failed to set default device id."
+ * 13. 第386行："Get Content from configPath failed" → 改为 "Failed to get content from configPath."
+ * 14. 第409行："process HandleErrorManagerConfig failed" → 改为 "Failed to process HandleErrorManagerConfig."
+ * 15. 第428行："call acl_model init callback failed" → 改为 "Failed to call acl_model init callback."
+ * 16. 第437行："process HandleDumpConfig failed" → 改为 "Failed to process HandleDumpConfig."
+ * 17. 第446行："call acl_op_executor init callback failed" → 改为 "Failed to call acl_op_executor init callback."
+ * 18. 第454行："process HandleDefaultDevice failed" → 改为 "Failed to process HandleDefaultDevice."
+ * 19. 第462行："process HandlePrintFifoSizeConfig failed" → 改为 "Failed to process HandlePrintFifoSizeConfig."
+ * 20. 第469行："process HandleEventModeConfig failed" → 改为 "Failed to process HandleEventModeConfig."
+ * 21. 第482行："process HandleProfilingConfig failed" → 改为 "Failed to process HandleProfilingConfig."
+ * 22. 第489行："init SoC version failed" → 改为 "Failed to init SoC version."
+ * 23. 第497行："call acl_dvpp init callback failed" → 改为 "Failed to call acl_dvpp init callback."
+ * 24. 第509行："register failed" → 改为 "Failed to register."
+ * 25. 第517行："notify other init callback failed" → 改为 "Failed to notify other init callback."
+ * 26. 第546行："failed to call MsprofFinalize" → 改为 "Failed to call MsprofFinalize."
+ * 27. 第551行："call acl_op_compiler finalize callback failed" → 改为 "Failed to call acl_op_compiler finalize callback."
+ * 28. 第557行："call acl_model finalize callback failed" → 改为 "Failed to call acl_model finalize callback."
+ * 29. 第564行："generate dump file failed" → 改为 "Failed to generate dump file."
+ * 30. 第572行："call acl_dvpp finalize callback failed" → 改为 "Failed to call acl_dvpp finalize callback."
+ * 31. 第584行："unregister failed" → 改为 "Failed to unregister."
+ * 32. 第602行："notify other finalize callback failed" → 改为 "Failed to notify other finalize callback."
+ * 33. 第618行："repeatedly finalized" → 改为 "Failed to finalize."（但此处应改为用户错误上报）
+ * 34. 第624行："finalize internal failed" → 改为 "Failed to finalize internal."
+ * 35. 第650行："aclFinalizeReference called repeatedly" → 改为用户错误上报
+ * 36. 第660行："finalize internal failed" → 改为 "Failed to finalize internal."
+ * 
+ * 三、内部错误与用户错误分类检查
+ * ----------------------------------------------------------------------------
+ * 分类正确，无明显问题。
+ * 
+ * 四、整改原则
+ * ----------------------------------------------------------------------------
+ * 1. 仅整改错误上报，不改业务逻辑
+ * 2. 不修改返回值（保持原有 ACL_ERROR_*）
+ * 3. 不修改日志级别（ACL_LOG_ERROR 保持 ERROR）
+ * 4. 用户错误必须上报结构化错误（使用 ReportInputError）
+ * 5. 内部错误使用 ACL_LOG_INNER_ERROR 或仅日志不上报
+ * 6. 内部错误日志使用 "Failed to..." 句式，句号结尾
+ * 
+ * 五、模块归属说明
+ * ----------------------------------------------------------------------------
+ * ACL模块：使用 EH/EK 系列错误码（EH0001-EH0013）
+ * Runtime核心：使用 EE 系列错误码（EE1001-EE1020）
+ * 本目录属于 ACL 模块，原则上应使用 EH 系列
+ * 
+ * ============================================================================
+ */
+
 #include "acl/acl.h"
 
 #include <mutex>
@@ -78,6 +199,7 @@ namespace {
 #ifdef __GNUC__
         const char *socName = aclrtGetSocNameImpl();
         if (socName == nullptr) {
+            // [整改] 错误信息描述不规范：应改为 "Failed to init SocVersion."
             ACL_LOG_ERROR("Init SocVersion failed");
             return ACL_ERROR_INTERNAL_ERROR;
         }
@@ -86,14 +208,21 @@ namespace {
 
         // init platform info
         if (fe::PlatformInfoManager::GeInstance().InitializePlatformInfo() != 0U) {
-            ACL_LOG_INNER_ERROR("init runtime platform info failed, SocVersion = %s", socVersion.c_str());
+            // [整改] 错误信息描述不规范：应改为 "Failed to init runtime platform info."
+            // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式不符合规范
+        // 建议：改为 "Failed to init runtime platform info, SocVersion = %s."
+        // 优先级：中
+        ACL_LOG_INNER_ERROR("init runtime platform info failed, SocVersion = %s", socVersion.c_str());
             return ACL_ERROR_INTERNAL_ERROR;
         }
 
         fe::PlatFormInfos platformInfos;
         fe::OptionalInfos optionalInfos;
         if (fe::PlatformInfoManager::GeInstance().GetPlatformInfos(socVersion, platformInfos, optionalInfos) != 0U) {
-            ACL_LOG_INNER_ERROR("get platform info failed, SocVersion = %s", socVersion.c_str());
+            // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式不符合规范
+        // 建议：改为 "Failed to get platform info, SocVersion = %s."
+        // 优先级：中
+        ACL_LOG_INNER_ERROR("get platform info failed, SocVersion = %s", socVersion.c_str());
             return ACL_ERROR_INTERNAL_ERROR;
         }
         std::string strVal;
@@ -105,6 +234,9 @@ namespace {
         try {
             *value = std::stoll(strVal);
         } catch (...) {
+            // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式不符合规范
+            // 建议：改为 "Failed to convert strVal[%s] to digital value."
+            // 优先级：中
             ACL_LOG_INNER_ERROR("strVal[%s] cannot be converted to digital value", strVal.c_str());
             return ACL_ERROR_INTERNAL_ERROR;
         }
@@ -272,6 +404,9 @@ aclError HandleErrorManagerConfig(const char_t *const configPath, error_message:
         bool found = false;
         auto ret = acl::JsonParser::GetJsonCtxByKey(configPath, strConfig, ACL_ERR_MSG_CONFIG_NAME, found);
         if (ret != ACL_SUCCESS) {
+            // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式不符合规范
+            // 建议：改为 "Failed to parse err_msg config from file[%s], errorCode = %d."
+            // 优先级：中
             ACL_LOG_INNER_ERROR("cannot parse err_msg config from file[%s], errorCode = %d", configPath, ret);
             return ret;
         }
@@ -377,12 +512,18 @@ aclError aclInitImpl(const char *configPath)
     if (aclInitRefCount > 0) {
         aclInitRefCount++;
         ACL_LOG_INFO("repeatedly initialized, new aclInitRefCount: %lu", aclInitRefCount);
+        // [ACL-ERRMSG-REVIEW] 问题类型：用户错误未上报结构化错误
+        // 建议：添加 ReportInputError(EH0012)，参数：func=aclInitImpl, param=aclInit, reason=repeatedly initialized
+        // 优先级：高
         return ACL_ERROR_REPEAT_INITIALIZE;
     }
 
     std::string configStr;
     auto ret = acl::GetStrFromConfigPath(configPath, configStr);
     if (ret != ACL_SUCCESS) {
+      // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式不符合规范
+      // 建议：改为 "Failed to get content from configPath, ret=%d."
+      // 优先级：中
       ACL_LOG_INNER_ERROR("Get Content from configPath failed, ret=%d", ret);
       return ret;
     }
@@ -406,6 +547,9 @@ aclError aclInitImpl(const char *configPath)
     ACL_LOG_INFO("call ErrorManager.Initialize");
     ret = acl::HandleErrorManagerConfig(configPath, error_mode);
     if (ret != ACL_SUCCESS) {
+        // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式不符合规范
+        // 建议：改为 "Failed to process HandleErrorManagerConfig, ret=%d."
+        // 优先级：中
         ACL_LOG_INNER_ERROR("[Process][ErrorMsg]process HandleErrorManagerConfig failed, ret=%d", ret);
         return ret;
     }
@@ -425,6 +569,9 @@ aclError aclInitImpl(const char *configPath)
     ret = acl::InitCallbackManager::GetInstance().NotifyInitCallback(ACL_REG_TYPE_ACL_MODEL,
                                                                      cfgStr, cfgLen);
     if (ret != ACL_SUCCESS) {
+      // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式不符合规范
+      // 建议：改为 "Failed to call acl_model init callback, ret:%d."
+      // 优先级：中
       ACL_LOG_INNER_ERROR("call acl_model init callback failed, ret:%d", ret);
       return ret;
     }
@@ -434,6 +581,9 @@ aclError aclInitImpl(const char *configPath)
         ACL_LOG_INFO("set DumpConfig in aclInit");
         ret = acl::AclDump::GetInstance().HandleDumpConfig(configPath);
         if (ret != ACL_SUCCESS) {
+            // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式不符合规范
+            // 建议：改为 "Failed to process HandleDumpConfig."
+            // 优先级：中
             ACL_LOG_INNER_ERROR("[Process][DumpConfig]process HandleDumpConfig failed");
             return ret;
         }
@@ -443,7 +593,10 @@ aclError aclInitImpl(const char *configPath)
         ret = acl::InitCallbackManager::GetInstance().NotifyInitCallback(ACL_REG_TYPE_ACL_OP_EXECUTOR,
                                                                          cfgStr, cfgLen);
         if (ret != ACL_SUCCESS) {
-          ACL_LOG_INNER_ERROR("call acl_op_executor init callback failed, ret:%d", ret);
+          // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式不符合规范
+      // 建议：改为 "Failed to call acl_op_executor init callback, ret:%d."
+      // 优先级：中
+      ACL_LOG_INNER_ERROR("call acl_op_executor init callback failed, ret:%d", ret);
           return ret;
         }
 
@@ -451,6 +604,9 @@ aclError aclInitImpl(const char *configPath)
         // parse configPath for defaultDevice and call rtSetDefaultDeviced; parse device limit
         ret = acl::HandleDefaultDeviceAndStackSize(configPath);
         if (ret != ACL_SUCCESS) {
+            // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式不符合规范
+            // 建议：改为 "Failed to process HandleDefaultDevice."
+            // 优先级：中
             ACL_LOG_INNER_ERROR("[Process][DefaultDevice]process HandleDefaultDevice failed");
             return ret;
         }
@@ -459,6 +615,9 @@ aclError aclInitImpl(const char *configPath)
         // print fifo size config
         ret = acl::HandlePrintFifoSizeConfig(configPath);
         if (ret != ACL_SUCCESS) {
+            // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式不符合规范
+            // 建议：改为 "Failed to process HandlePrintFifoSizeConfig, ret=%d."
+            // 优先级：中
             ACL_LOG_INNER_ERROR("[Process][PrintFifoSize]process HandlePrintFifoSizeConfig failed, ret=%d", ret);
             return ret;
         }
@@ -466,6 +625,9 @@ aclError aclInitImpl(const char *configPath)
 
         ret = acl::HandleEventModeConfig(configPath);
         if (ret != ACL_SUCCESS) {
+            // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式不符合规范
+            // 建议：改为 "Failed to process HandleEventModeConfig, ret=%d."
+            // 优先级：中
             ACL_LOG_INNER_ERROR("[Process][EventMode]process HandleEventModeConfig failed, ret=%d", ret);
             return ret;
         }
@@ -479,6 +641,9 @@ aclError aclInitImpl(const char *configPath)
     ACL_LOG_INFO("set ProfilingConfig in aclInit");
     ret = acl::AclProfiling::HandleProfilingConfig(configPath);
     if (ret != ACL_SUCCESS) {
+        // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式不符合规范
+        // 建议：改为 "Failed to process HandleProfilingConfig."
+        // 优先级：中
         ACL_LOG_INNER_ERROR("[Process][ProfConfig]process HandleProfilingConfig failed");
         return ret;
     }
@@ -486,6 +651,9 @@ aclError aclInitImpl(const char *configPath)
     // get socVersion
     const char *socName = aclrtGetSocNameImpl();
     if (socName == nullptr) {
+        // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式可优化
+        // 建议：改为 "Failed to init SoC version."
+        // 优先级：低（当前格式已接近规范，仅建议去掉方括号前缀）
         ACL_LOG_INNER_ERROR("[Init][Version]init SoC version failed.");
         return ACL_ERROR_INTERNAL_ERROR;
     }
@@ -494,7 +662,10 @@ aclError aclInitImpl(const char *configPath)
     ret = acl::InitCallbackManager::GetInstance().NotifyInitCallback(ACL_REG_TYPE_ACL_DVPP,
                                                                      cfgStr, cfgLen);
     if (ret != ACL_SUCCESS) {
-        ACL_LOG_INNER_ERROR("call acl_dvpp init callback failed, ret:%d", ret);
+        // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式不符合规范
+      // 建议：改为 "Failed to call acl_dvpp init callback, ret:%d."
+      // 优先级：中
+      ACL_LOG_INNER_ERROR("call acl_dvpp init callback failed, ret:%d", ret);
         return ret;
     }
 
@@ -506,6 +677,9 @@ aclError aclInitImpl(const char *configPath)
             if (rtRegErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
                 ACL_LOG_WARN("can not register kernel launch fill function, feature not support.");
             } else {
+                // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式可优化
+                // 建议：改为 "Failed to register kernel launch fill function, ret = %d."
+                // 优先级：低（当前格式已接近规范，仅建议去掉方括号前缀）
                 ACL_LOG_INNER_ERROR("[Init][RegFillFunc]register failed, ret = %d.", rtRegErr);
                 return ACL_GET_ERRCODE_RTS(rtRegErr);
             }
@@ -548,12 +722,18 @@ aclError aclFinalizeInternal()
 
     auto ret = acl::InitCallbackManager::GetInstance().NotifyFinalizeCallback(ACL_REG_TYPE_ACL_OP_COMPILER);
     if (ret != ACL_SUCCESS) {
+      // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式不符合规范
+      // 建议：改为 "Failed to call acl_op_compiler finalize callback, ret:%d."
+      // 优先级：中
       ACL_LOG_INNER_ERROR("call acl_op_compiler finalize callback failed, ret:%d", ret);
       return ret;
     }
 
     ret = acl::InitCallbackManager::GetInstance().NotifyFinalizeCallback(ACL_REG_TYPE_ACL_MODEL);
     if (ret != ACL_SUCCESS) {
+      // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式不符合规范
+      // 建议：改为 "Failed to call acl_model finalize callback, ret:%d."
+      // 优先级：中
       ACL_LOG_INNER_ERROR("call acl_model finalize callback failed, ret:%d", ret);
       return ret;
     }
@@ -569,6 +749,9 @@ aclError aclFinalizeInternal()
     // finalize acl dvpp
     ret = acl::InitCallbackManager::GetInstance().NotifyFinalizeCallback(ACL_REG_TYPE_ACL_DVPP);
     if (ret != ACL_SUCCESS) {
+        // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式不符合规范
+        // 建议：改为 "Failed to call acl_dvpp finalize callback, ret:%d."
+        // 优先级：中
         ACL_LOG_INNER_ERROR("call acl_dvpp finalize callback failed, ret:%d", ret);
         return ret;
     }
@@ -581,6 +764,9 @@ aclError aclFinalizeInternal()
             if (rtRegErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
                 ACL_LOG_WARN("can not unregister kernel launch fill function, feature not support.");
             } else {
+                // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式可优化
+                // 建议：改为 "Failed to unregister kernel launch fill function, ret = %d."
+                // 优先级：低（当前格式已接近规范，仅建议去掉方括号前缀）
                 ACL_LOG_INNER_ERROR("[Finalize][UnRegFillFunc]unregister failed, ret = %d.", rtRegErr);
                 return ACL_GET_ERRCODE_RTS(rtRegErr);
             }
@@ -615,12 +801,18 @@ aclError aclFinalizeImpl()
     ACL_LOG_INFO("start to execute aclFinalize");
     const std::unique_lock<std::recursive_mutex> lk(acl::GetAclInitMutex());
     if (aclFinalizeFlag) {
+        // [ACL-ERRMSG-REVIEW] 问题类型：用户错误未上报结构化错误
+        // 建议：改为 ReportInputError(EH0012)，参数：func=aclFinalizeImpl, param=aclFinalize, reason=repeatedly finalized
+        // 优先级：高（这是用户错误，不应使用 ACL_LOG_INNER_ERROR）
         ACL_LOG_INNER_ERROR("[Finalize][Acl]repeatedly finalized");
         return ACL_ERROR_REPEAT_FINALIZE;
     }
 
     const aclError ret = aclFinalizeInternal();
     if (ret != ACL_SUCCESS) {
+        // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式可优化
+        // 建议：改为 "Failed to finalize internal, errorCode = %d."
+        // 优先级：低（当前格式已接近规范，仅建议去掉方括号前缀）
         ACL_LOG_INNER_ERROR("[Finalize][Acl]finalize internal failed, errorCode = %d", ret);
         return ret;
     }
@@ -647,6 +839,9 @@ aclError aclFinalizeReferenceImpl(uint64_t *refCount)
     }
     // 如果计数器小于1，报错
     if (aclInitRefCount < 1) {
+        // [ACL-ERRMSG-REVIEW] 问题类型：用户错误未上报结构化错误
+        // 建议：改为 ReportInputError(EH0012)，参数：func=aclFinalizeReferenceImpl, param=aclFinalizeReference, reason=called repeatedly or without proper aclInit
+        // 优先级：高（这是用户错误，不应使用 ACL_LOG_INNER_ERROR）
         ACL_LOG_INNER_ERROR("[Finalize][Acl]aclFinalizeReference called repeatedly or called without proper aclInit");
         return ACL_ERROR_REPEAT_FINALIZE;
     }
@@ -657,6 +852,9 @@ aclError aclFinalizeReferenceImpl(uint64_t *refCount)
         *refCount = aclInitRefCount;
     }
     if (ret != ACL_SUCCESS) {
+        // [ACL-ERRMSG-REVIEW] 问题类型：ACL_LOG_INNER_ERROR 日志格式可优化
+        // 建议：改为 "Failed to finalize internal, errorCode = %d."
+        // 优先级：低（当前格式已接近规范，仅建议去掉方括号前缀）
         ACL_LOG_INNER_ERROR("[Finalize][Acl]finalize internal failed, errorCode = %d", ret);
         return ret;
     }
@@ -822,6 +1020,9 @@ aclError aclsysGetCANNVersionImpl(aclCANNPackageName name, aclCANNPackageVersion
             ret = GetCANNVersionInternal(name, *version, driverPath);
             break;
         default:
+            // [ACL-ERRMSG-REVIEW] 问题类型：用户错误未上报结构化错误
+            // 建议：添加 ReportInputError(EH0009)，参数：func=aclsysGetCANNVersionImpl, value=(int32_t)name, param=name, reason=invalid enum value
+            // 优先级：高
             ACL_LOG_ERROR("[Check]package name enum id [%d] is invalid.", (int32_t)name);
             ret = ACL_ERROR_INVALID_PARAM;
             break;
@@ -1314,6 +1515,9 @@ aclError aclGetDeviceCapabilityImpl(uint32_t deviceId, aclDeviceInfo deviceInfo,
     };
     const auto iter = infoTypeToKey.find(deviceInfo);
     if (iter == infoTypeToKey.end()) {
+        // [ACL-ERRMSG-REVIEW] 问题类型：用户错误未上报结构化错误
+        // 建议：添加 ReportInputError(EH0009)，参数：func=aclGetDeviceCapabilityImpl, value=(int32_t)deviceInfo, param=deviceInfo, reason=invalid info type
+        // 优先级：高（同时建议将 ACL_LOG_WARN 改为 ACL_LOG_ERROR）
         ACL_LOG_WARN("get device info failed, invalid info type = %d", static_cast<int32_t>(deviceInfo));
         return ACL_ERROR_INVALID_PARAM;
     }

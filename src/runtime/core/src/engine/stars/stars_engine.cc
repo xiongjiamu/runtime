@@ -59,6 +59,11 @@ StarsEngine::~StarsEngine() noexcept
 
 rtError_t StarsEngine::Init()
 {
+    // [ENGINE_ERROR_RECTIFICATION] 防御性编程：dev为nullptr理论上不会出现
+    // 原因：StarsEngine构造时已传入dev参数，EngineFactory::CreateEngine已验证dev不为nullptr
+    // 整改建议：仅打印日志，不上报结构化错误（保持原宏不变）
+    // 当前代码：NULL_PTR_RETURN (仅日志) - 正确
+    // zxx 接受
     Device * const dev = GetDevice();
     NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
     uint16_t cqeWaitTimeout = dev->GetDevProperties().cqeWaitTimeout;
@@ -97,9 +102,22 @@ rtError_t StarsEngine::CreateMonitorThread()
     void * const monitor = RtValueToPtr<void *>(THREAD_MONITOR);
     const char_t * const threadName = (GetDevice()->DevGetTsId() == static_cast<uint32_t>(RT_TSC_ID)) ?
                                        "MONITOR_0" : "MONITOR_1";
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：CreateThread失败（new Thread失败）
+    // 原代码使用：RT_LOG_ERROR (仅日志，不上报结构化错误)
+    // 应改为：使用REPORT_INPUT_ERROR上报用户错误（资源不足）
+    // 错误码：ErrorCode::EE1013 (内存分配失败)
+    // Arglist匹配：buf_size (内存大小，使用sizeof(Thread))
+    // 语法检查：
+    // - 当前消息："create monitor thread failed" 问题1: 缺少"Failed to"句式，问题2: 缺少句号
+    // - 整改示例："Failed to create monitor thread for Runtime."
+    // 整改示例：
+    // REPORT_INPUT_ERROR("EE1013", "Failed to allocate %s bytes host memory for Runtime.",
+    //     std::to_string(sizeof(Thread)).c_str());
+    // return RT_ERROR_MEMORY_ALLOCATION;
+    // zxx 是否为创建线程失败 新增一个错误码
     monitorThread_ = OsalFactory::CreateThread(threadName, this, monitor);
     if (monitorThread_ == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "create monitor thread failed");
+        RT_LOG(RT_LOG_ERROR, "Failed to create monitor thread.");
         return RT_ERROR_MEMORY_ALLOCATION;
     }
     monitorThreadRunFlag_ = true;
@@ -115,15 +133,39 @@ rtError_t StarsEngine::CreateMonitorThread()
 
 rtError_t StarsEngine::Start()
 {
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：monitorThread_重复启动检查
+    // 原代码使用：COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+    // 语法检查：
+    // - 当前消息："StarsEngine had been started." - 语法正确但缺少"Failed to"句式
+    // - 整改示例："Failed to start StarsEngine. Reason: engine had been started."
     // check if engine is started.
+    // zxx 接受
     COND_RETURN_ERROR_MSG_INNER((monitorThread_ != nullptr), RT_ERROR_ENGINE_THREAD,
-                                "StarsEngine had been started.");
+                                "Failed to start StarsEngine. Reason: engine had been started.");
 
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：CreateMonitorThread失败（内部调用）
+    // 原代码使用：COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议：仅改语法，避免重复上报（CreateMonitorThread内部已上报EE1013）
+    // 语法检查：
+    // - 当前消息："stars create monitor thread failed." 问题1: 使用缩写"stars"
+    //   问题2: 缺少"Failed to"句式
+    // - 整改示例："Failed to create monitor thread."
+    // zxx 是否为创建线程失败 新增一个错误码
     COND_RETURN_ERROR_MSG_INNER(CreateMonitorThread() != RT_ERROR_NONE, RT_ERROR_MEMORY_ALLOCATION,
-                                "stars create monitor thread failed.");
+                                "Failed to create monitor thread.");
 #ifndef CFG_DEV_PLATFORM_PC
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：CreateReportRasThread失败（内部调用）
+    // 原代码使用：COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议：仅改语法，避免重复上报（底层可能已上报）
+    // 语法检查：
+    // - 当前消息："stars create report ras thread failed."
+    //   问题1: 使用缩写"stars"和"ras"
+    //   问题2: 缺少"Failed to"句式
+    // - 整改示例："Failed to create report RAS thread."
+    // zxx 防御性编程
     COND_RETURN_ERROR_MSG_INNER(Runtime::Instance()->CreateReportRasThread() != RT_ERROR_NONE, RT_ERROR_MEMORY_ALLOCATION,
-                                "stars create report ras thread failed.");
+                                "Failed to create report RAS thread.");
 #endif
 
     Device * const dev = GetDevice();
@@ -132,11 +174,25 @@ rtError_t StarsEngine::Start()
             GetDevice()->SetIsChipSupportRecycleThread(true);
             GetDevice()->SetIsChipSupportEventThread(true);
         }
+        // [ENGINE_ERROR_RECTIFICATION] 用户错误：CreateRecycleThread失败（底层是mmSemInit失败）
+        // 原代码使用：RT_LOG_ERROR (仅日志，不上报结构化错误)
+        // 应改为：使用REPORT_INPUT_ERROR上报用户错误（资源不足）
+        // 错误码：ErrorCode::EE1013 (内存分配失败)
+        // Arglist匹配：buf_size (使用sizeof(mmSem_t)或类似)
+        // 语法检查：
+        // - 当前消息："stars create sem failed" 问题1: 使用缩写"stars"和"sem"
+        //   问题2: 缺少"Failed to"句式，问题3: 缺少句号
+        // - 整改示例："Failed to create semaphore for Runtime."
+        // 整改示例：
+        // REPORT_INPUT_ERROR("EE1013", "Failed to allocate %s bytes host memory for Runtime.",
+        //     std::to_string(sizeof(mmSem_t)).c_str());
+        // return RT_ERROR_MEMORY_ALLOCATION;
+        // zxx 是否为创建线程失败 新增一个错误码
         if (CreateRecycleThread() != RT_ERROR_NONE) {
             monitorThreadRunFlag_ = false;
             monitorThread_->Join();
             DELETE_O(monitorThread_);
-            RT_LOG(RT_LOG_ERROR, "stars create sem failed");
+            RT_LOG(RT_LOG_ERROR, "Failed to create semaphore for Runtime.");
             return RT_ERROR_MEMORY_ALLOCATION;
         }
     }
@@ -161,25 +217,65 @@ rtError_t StarsEngine::CreateRecycleThread(void)
 {
     void * const recycle = RtValueToPtr<void *>(THREAD_RECYCLE);
     recycleThreadName_ = "RT_RECYCLE_" + std::to_string(device_->Id_());
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：CreateThread失败（new Thread失败）
+    // 原代码使用：RT_LOG_ERROR (仅日志，不上报结构化错误)
+    // 应改为：使用REPORT_INPUT_ERROR上报用户错误（资源不足）
+    // 错误码：ErrorCode::EE1013 (内存分配失败)
+    // Arglist匹配：buf_size (使用sizeof(Thread))
+    // 语法检查：
+    // - 当前消息："Create recycle thread failed" 问题1: 缺少"Failed to"句式
+    //   问题2: 缺少句号
+    // - 整改示例："Failed to create recycle thread for Runtime."
+    // 整改示例：
+    // REPORT_INPUT_ERROR("EE1013", "Failed to allocate %s bytes host memory for Runtime.",
+    //     std::to_string(sizeof(Thread)).c_str());
+    // return RT_ERROR_MEMORY_ALLOCATION;
     recycleThread_ = OsalFactory::CreateThread(recycleThreadName_.c_str(), this, recycle);
     if (recycleThread_ == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "Create recycle thread failed");
+        RT_LOG(RT_LOG_ERROR, "Failed to create recycle thread for Runtime.");
         return RT_ERROR_MEMORY_ALLOCATION;
     }
 
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：mmSemInit失败（系统资源不足）
+    // 原代码使用：RT_LOG_ERROR (仅日志，不上报结构化错误)
+    // 应改为：使用REPORT_INPUT_ERROR上报用户错误（资源不足）
+    // 错误码：ErrorCode::EE1013 (内存分配失败)
+    // Arglist匹配：buf_size (使用sizeof(mmSem_t))
+    // 语法检查：
+    // - 当前消息："Create sem failed, retCode=%d" 问题1: 缺少"Failed to"句式
+    //   问题2: 缺少句号，问题3: 使用缩写"sem"
+    // - 整改示例："Failed to create semaphore for Runtime. Reason: system resource insufficient."
+    // 整改示例：
+    // REPORT_INPUT_ERROR("EE1013", "Failed to allocate %s bytes host memory for Runtime.",
+    //     std::to_string(sizeof(mmSem_t)).c_str());
+    // return RT_ERROR_MEMORY_ALLOCATION;
+    // zxx 接受
     const rtError_t error = mmSemInit(&recycleThreadSem_, 0U);
     if (error != RT_ERROR_NONE) {
         DELETE_O(recycleThread_);
-        RT_LOG(RT_LOG_ERROR, "Create sem failed, retCode=%d", error);
+        RT_LOG(RT_LOG_ERROR, "Failed to create semaphore for Runtime. Reason: system resource insufficient, retCode=%d.", error);
         return RT_ERROR_MEMORY_ALLOCATION;
     }
 
     recycleThreadRunFlag_ = true;
 
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：Thread启动失败（系统资源不足）
+    // 原代码使用：仅返回错误码，无日志
+    // 应改为：使用REPORT_INPUT_ERROR上报用户错误（资源不足）
+    // 错误码：ErrorCode::EE1013 (内存分配失败)
+    // Arglist匹配：无特殊参数
+    // 语法检查：
+    // - 原代码无日志，应添加日志和上报
+    // - 整改示例："Failed to start recycle thread. Reason: system resource insufficient."
+    // 整改示例：
+    // REPORT_INPUT_ERROR("EE1013", "Failed to start recycle thread for Runtime. Reason: system resource insufficient.");
+    // return RT_ERROR_MEMORY_ALLOCATION;
+    // zxx 接受
     const int32_t err = recycleThread_->Start();
     if (err != EN_OK) {
         recycleThreadRunFlag_ = false;
         DELETE_O(recycleThread_);
+        RT_LOG(RT_LOG_ERROR, "Failed to start recycle thread. Reason: system resource insufficient, retCode=%d.", err);
         return RT_ERROR_MEMORY_ALLOCATION;
     }
 
@@ -286,12 +382,28 @@ rtError_t StarsEngine::AddTaskToStream(TaskInfo * const workTask, const uint32_t
             return RT_ERROR_STREAM_ABORT_SEND_TASK_FAIL;
         }
         error = stm->CheckContextTaskSend(workTask);
+        // [ENGINE_ERROR_RECTIFICATION] 内部错误：device task abort状态检查
+        // 原代码使用：COND_RETURN_ERROR (仅日志，不上报结构化错误)
+        // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+        // 语法检查：
+        // - 当前消息："device task abort, device_id=%u, stream_id=%d"
+        //   问题1: 缺少"Failed to send task"上下文
+        //   问题2: 缺少句号
+        // - 整改示例："Failed to send task. Reason: device task abort."
+        // zxx 接受
         COND_RETURN_ERROR((error == RT_ERROR_DEVICE_TASK_ABORT),
                           RT_ERROR_DEVICE_ABORT_SEND_TASK_FAIL,
-                          "device task abort, device_id=%u, stream_id=%d",
+                          "Failed to send task. Reason: device task abort, device_id=%u, stream_id=%d.",
                           stm->Device_()->Id_(),
                           stm->Id_());
-        ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<int32_t>(error));
+        // [ENGINE_ERROR_RECTIFICATION] 内部错误：context abort状态检查
+        // 原代码使用：ERROR_RETURN (仅日志，不上报结构化错误)
+        // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+        // 语法检查：
+        // - 当前消息："context is abort, status=%#x." - 语法正确
+        // - 整改示例："Failed to send task. Reason: context is abort."
+        // zxx 接受
+        ERROR_RETURN(error, "Failed to send task. Reason: context is abort, status=%#x.", static_cast<int32_t>(error));
         SendingWaitProc(stm);
         error = stm->StarsAddTaskToStream(workTask, sendSqeNum);
         if ((!stm->GetBindFlag()) && (error == RT_ERROR_STREAM_FULL) && (tryCnt == 0U)) {
@@ -352,8 +464,15 @@ void StarsEngine::SendingWaitProc(Stream * const stm)
     const uint32_t sqId = stm->GetSqId();
     const uint32_t tsId = dev->DevGetTsId();
     rtError_t error = dev->Driver_()->GetSqHead(devId, tsId, sqId, sqHead);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：GetSqHead失败（驱动接口）
+    // 原代码使用：RT_LOG_ERROR (仅日志)
+    // 整改建议：仅改语法（Skill规范：驱动接口使用RT_LOG打印）
+    // 语法检查：
+    // - 当前消息："Query sq head failed, retCode=%#x" 问题1: 缺少句号
+    // - 整改示例："Failed to query sq head. retCode=%#x."
+    // zxx 接受
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Query sq head failed, retCode=%#x", static_cast<uint32_t>(error));
+        RT_LOG(RT_LOG_ERROR, "Failed to query sq head. retCode=%#x.", static_cast<uint32_t>(error));
     }
     error = SendingProcReport(stm, false, sqHead, taskId);
     RT_LOG(RT_LOG_DEBUG, "Process finish task resource, sqHead=%hu, taskId=%u, error=%#x.", sqHead, taskId, error);
@@ -399,6 +518,11 @@ rtError_t StarsEngine::FinishedTaskReclaim(Stream * const stm, const bool limite
 
     // get taskId by postion, recycleHead is executing Currently, pos has been executed.
     uint16_t pos = 0;
+    // [ENGINE_ERROR_RECTIFICATION] 防御性编程：dev为nullptr理论上不会出现
+    // 原因：GetDevice()返回Engine::device_，该成员在构造函数时已传入并验证
+    // 整改建议：仅打印日志，不上报结构化错误（保持原宏不变）
+    // 当前代码：NULL_PTR_RETURN (仅日志) - 正确
+    // zxx 接受
     Device * const dev = GetDevice();
     NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
     uint16_t rtsqPosition = dev->GetDevProperties().getRtsqPosition;
@@ -434,7 +558,16 @@ rtError_t StarsEngine::FinishedTaskReclaim(Stream * const stm, const bool limite
 
     if (error != RT_ERROR_NONE) {
         if (errorLogFlag) {
-            COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get task id by postion failed, pos=%#x.", pos);
+            // [ENGINE_ERROR_RECTIFICATION] 内部错误：GetTaskIdByPos失败（内部调用）
+            // 原代码使用：COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+            // 整改建议：仅改语法，不上报结构化错误（内部逻辑错误）
+            // 语法检查：
+            // - 当前消息："Get task id by postion failed, pos=%#x."
+            //   问题1: "postion"拼写错误应为"position"
+            //   问题2: 缺少"Failed to"句式
+            // - 整改示例："Failed to get task id by position. pos=%#x."
+            // zxx 接受
+            COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Failed to get task id by position. pos=%#x.", pos);
         } else {
             return error;
         }
@@ -479,8 +612,15 @@ rtError_t StarsEngine::TaskReclaimByStm(Stream * const stm, const bool limited, 
     }
 
     // get device rtsq head by drv interface
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：GetSqHead失败（驱动接口）
+    // 原代码使用：COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议：仅改语法（Skill规范：驱动接口使用RT_LOG打印）
+    // 语法检查：
+    // - 当前消息："Query sq head failed, retCode=%#x." - 缺少"Failed to"句式
+    // - 整改示例："Failed to query sq head. retCode=%#x."
+    // zxx 接受
     error = dev->Driver_()->GetSqHead(devId, tsId, sqId, sqHead);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Query sq head failed, retCode=%#x.",
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Failed to query sq head. retCode=%#x.",
         static_cast<uint32_t>(error));
 
     error = SendingProcReport(stm, limited, sqHead, taskId);
@@ -492,9 +632,16 @@ rtError_t StarsEngine::TaskReclaimByStreamId(const uint32_t streamId, const bool
     Stream *stm = nullptr;
     Device *dev = GetDevice();
 
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：GetStreamById失败（内部调用）
+    // 原代码使用：COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议：仅改语法，不上报结构化错误（内部逻辑错误）
+    // 语法检查：
+    // - 当前消息："Query stream failed, streamId=%u, retCode=%#x." - 缺少"Failed to"句式
+    // - 整改示例："Failed to query stream by id. streamId=%u, retCode=%#x."
+    // zxx 接受
     const rtError_t error = dev->GetStreamSqCqManage()->GetStreamById(streamId, &stm);
     COND_RETURN_ERROR_MSG_INNER(((error != RT_ERROR_NONE) || (stm == nullptr)), error,
-        "Query stream failed, streamId=%u, retCode=%#x.", streamId, static_cast<uint32_t>(error));
+        "Failed to query stream by id. streamId=%u, retCode=%#x.", streamId, static_cast<uint32_t>(error));
     if (stm->IsSeparateSendAndRecycle()) {
         if (!stm->Device_()->GetIsDoingRecycling()) {
             WakeUpRecycleThread();
@@ -518,9 +665,16 @@ rtError_t StarsEngine::ProcessHeadTaskByStreamId(const uint16_t streamId)
 {
     Stream *stm = nullptr;
     uint32_t taskId = 0U;
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：GetStreamById失败（内部调用）
+    // 原代码使用：COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议：仅改语法，不上报结构化错误（内部逻辑错误）
+    // 语法检查：
+    // - 当前消息："Query stream failed, streamId=%hu, retCode=%#x." - 缺少"Failed to"句式
+    // - 整改示例："Failed to query stream by id. streamId=%hu, retCode=%#x."
+    // zxx 接受
     rtError_t error = GetDevice()->GetStreamSqCqManage()->GetStreamById(streamId, &stm);
     COND_RETURN_ERROR_MSG_INNER(((error != RT_ERROR_NONE) || (stm == nullptr)), error,
-        "Query stream failed, streamId=%hu, retCode=%#x.", streamId, static_cast<uint32_t>(error));
+        "Failed to query stream by id. streamId=%hu, retCode=%#x.", streamId, static_cast<uint32_t>(error));
 
     const uint32_t taskHead = stm->GetTaskPosHead();
     error = stm->GetTaskIdByPos(static_cast<uint16_t>(taskHead), taskId);
@@ -570,9 +724,16 @@ rtError_t StarsEngine::TaskReclaimAllForNoRes(const bool limited, uint32_t &task
     rtError_t error = RT_ERROR_NONE;
     for (const auto streamLoop : allStreams) {
         std::shared_ptr<Stream> stm = nullptr;
+        // [ENGINE_ERROR_RECTIFICATION] 内部错误：GetStreamSharedPtrById失败（内部调用）
+        // 原代码使用：COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+        // 整改建议：仅改语法，不上报结构化错误（内部逻辑错误）
+        // 语法检查：
+        // - 当前消息："Query stream failed, streamId=%u, retCode=%#x." - 缺少"Failed to"句式
+        // - 整改示例："Failed to query stream shared pointer by id. streamId=%u, retCode=%#x."
+        // zxx 接受
         error = dev->GetStreamSqCqManage()->GetStreamSharedPtrById(static_cast<uint32_t>(streamLoop), stm);
         COND_RETURN_ERROR_MSG_INNER(((error != RT_ERROR_NONE) || (stm == nullptr)), error,
-            "Query stream failed, streamId=%u, retCode=%#x.", streamLoop, static_cast<uint32_t>(error));
+            "Failed to query stream shared pointer by id. streamId=%u, retCode=%#x.", streamLoop, static_cast<uint32_t>(error));
         stm->StreamSyncLock();
         if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
             error = TaskReclaimByStream(stm.get(), limited);
@@ -749,11 +910,20 @@ rtError_t StarsEngine::TryRecycleTask(Stream * const stm)
 
     stm->StreamSyncLock();
     // 当进入这个流程之后，不应该让abort线程再进入到UpdateStreamSqCq流程了，否则获取sqHead会有问题
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：Stream abort状态检查
+    // 原代码使用：RT_LOG_ERROR (仅日志)
+    // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+    // 语法检查：
+    // - 当前消息："stream is in abort status, try recycle task fail..."
+    //   问题1: 缺少"Failed to"句式
+    //   问题2: "fail"应为"failed"
+    // - 整改示例："Failed to recycle task. Reason: stream is in abort status."
+    // zxx 接受
     const rtError_t status = stm->abortStatus_;
     if (status == RT_ERROR_STREAM_ABORT || status == RT_ERROR_DEVICE_TASK_ABORT) {
         stm->StreamSyncUnLock();
         RT_LOG(RT_LOG_ERROR,
-            "stream is in abort status, try recycle task fail, device_id=%u, stream_id=%d, pendingNum=%hu, status=%u.",
+            "Failed to recycle task. Reason: stream is in abort status, device_id=%u, stream_id=%d, pendingNum=%hu, status=%u.",
             devId,
             stm->Id_(),
             stm->GetPendingNum(),
@@ -761,9 +931,16 @@ rtError_t StarsEngine::TryRecycleTask(Stream * const stm)
         return status;
     }
     // get device rtsq head by drv interface
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：GetSqHead失败（驱动接口）
+    // 原代码使用：COND_PROC_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议：仅改语法（Skill规范：驱动接口使用RT_LOG打印）
+    // 语法检查：
+    // - 当前消息："Query sq head failed, retCode=%#x." - 缺少"Failed to"句式
+    // - 整改示例："Failed to query sq head. retCode=%#x."
+    // zxx COND_PROC_RETURN_ERROR_MSG_INNER上报的是内部错误 不只是日志上报 使用log日志上报
     error = dev->Driver_()->GetSqHead(devId, tsId, sqId, sqHead);
     COND_PROC_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, stm->StreamSyncUnLock();,
-        "Query sq head failed, retCode=%#x.", static_cast<uint32_t>(error));
+        "Failed to query sq head. retCode=%#x.", static_cast<uint32_t>(error));
 
     const uint32_t rtsqDepth = stm->GetSqDepth();
     // pendingMax is rtsqDepth * 3U / 4U; recycle task if rtsq space used more than 3/4
@@ -807,7 +984,14 @@ rtError_t StarsEngine::SendTask(TaskInfo * const workTask, uint16_t &taskId, uin
             RT_ERROR_DEVICE_ABORT_SEND_TASK_FAIL;
     }
     TIMESTAMP_END(TryRecycleTask);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Try recycle task failed, retCode=%#x.",
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：TryRecycleTask失败（内部调用）
+    // 原代码使用：COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议：仅改语法，不上报结构化错误（内部逻辑错误）
+    // 语法检查：
+    // - 当前消息："Try recycle task failed, retCode=%#x." - 缺少"Failed to"句式
+    // - 整改示例："Failed to recycle task. retCode=%#x."
+    // zxx 接受
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Failed to recycle task. retCode=%#x.",
         static_cast<uint32_t>(error));
 
     constexpr uint16_t perDetectTimes = 1000U;
@@ -818,15 +1002,40 @@ rtError_t StarsEngine::SendTask(TaskInfo * const workTask, uint16_t &taskId, uin
         TIMESTAMP_END(TaskSendLimited);
         if ((tryCount % perDetectTimes) == 0) {
             error = stm->CheckContextTaskSend(workTask);
-            COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "context is abort, status=%#x", static_cast<uint32_t>(error));
+            // [ENGINE_ERROR_RECTIFICATION] 内部错误：context abort状态检查
+            // 原代码使用：COND_RETURN_ERROR (仅日志，不上报结构化错误)
+            // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+            // 语法检查：
+            // - 当前消息："context is abort, status=%#x" 问题1: 缺少句号
+            //   问题2: 缺少"Failed to send task"上下文
+            // - 整改示例："Failed to send task. Reason: context is abort."
+            // zxx 接受
+            COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to send task. Reason: context is abort, status=%#x.", static_cast<uint32_t>(error));
         }
         tryCount++;
     }
     tryCount = 0U;
 
     const uint32_t sendSqeNum = GetSendSqeNum(workTask);
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：sendSqeNum超过最大值（参数非法）
+    // 原代码使用：RT_LOG_ERROR (仅日志，不上报结构化错误)
+    // 应改为：使用REPORT_INPUT_ERROR上报用户错误（参数非法+期望值）
+    // 错误码：ErrorCode::EE1003 (参数非法+期望值)
+    // Arglist匹配：param, value, expect
+    // 语法检查：
+    // - 当前消息："sendSqeNum %u more than max num %d..."
+    //   问题1: 缺少参数名"sendSqeNum"
+    //   问题2: 缺少期望值范围描述
+    // - 整改示例："Failed to send task. Value %u for parameter sendSqeNum is invalid. Expected: [0, %d]."
+    // 整改示例：
+    // REPORT_INPUT_ERROR("EE1003", 
+    //     "Failed to send task. Value %s for parameter %s is invalid. Expected value: %s.",
+    //     std::to_string(sendSqeNum).c_str(), "sendSqeNum",
+    //     std::string("[0, " + std::to_string(SQE_NUM_PER_STARS_TASK_MAX) + "]").c_str());
+    // return RT_ERROR_INVALID_PARAM;
+    // zxx 需要想一下上报描述信息
     if (sendSqeNum > SQE_NUM_PER_STARS_TASK_MAX) {
-        RT_LOG(RT_LOG_ERROR, "sendSqeNum %u more than max num %d. task_id=%hu, task_type=%d(%s).",
+        RT_LOG(RT_LOG_ERROR, "Failed to send task. Value %u for parameter sendSqeNum is invalid. Expected: [0, %d]. task_id=%hu, task_type=%d(%s).",
             sendSqeNum, SQE_NUM_PER_STARS_TASK_MAX, workTask->id, static_cast<int32_t>(workTask->type),
             workTask->typeName);
         return error;
@@ -837,15 +1046,30 @@ rtError_t StarsEngine::SendTask(TaskInfo * const workTask, uint16_t &taskId, uin
     const uint32_t tsId = dev->DevGetTsId();
     const uint32_t sqId = stm->GetSqId();
     const uint32_t cqId = stm->GetCqId();
-    COND_RETURN_ERROR_MSG_INNER(devDrv == nullptr, RT_ERROR_DRV_ERR, "Can't find device driver.");
+    // [ENGINE_ERROR_RECTIFICATION] 防御性编程：devDrv为nullptr理论上不会出现
+    // 原因：Device构造时已创建Driver，GetDriver()返回成员变量driver_
+    // 整改建议：仅改语法，不上报结构化错误（保持原宏不变）
+    // 语法检查：
+    // - 当前消息："Can't find device driver." 问题1: 缺少"Failed to"句式
+    // - 整改示例："Failed to find device driver."
+    // zxx 接受
+    COND_RETURN_ERROR_MSG_INNER(devDrv == nullptr, RT_ERROR_DRV_ERR, "Failed to find device driver.");
 
     stm->StreamLock();
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：Stream abort状态检查
+    // 原代码使用：RT_LOG_ERROR (仅日志)
+    // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+    // 语法检查：
+    // - 当前消息："stream is in abort status, send task fail..."
+    //   问题1: 缺少"Failed to"句式
+    //   问题2: "fail"应为"failed"
+    // - 整改示例："Failed to send task. Reason: stream is in abort status."
+    // zxx 接受
     const rtError_t status = stm->abortStatus_;
     if ((status == RT_ERROR_STREAM_ABORT) || (status == RT_ERROR_DEVICE_TASK_ABORT)) {
         stm->StreamUnLock();
         RT_LOG(RT_LOG_ERROR,
-            "stream is in abort status, send task fail, device_id=%u, stream_id=%d, task_id=%hu, task_type=%d(%s), "
-            "status=%u.",
+            "Failed to send task. Reason: stream is in abort status, device_id=%u, stream_id=%d, task_id=%hu, task_type=%d(%s), status=%u.",
             devId,
             stm->Id_(),
             workTask->id,
@@ -874,8 +1098,15 @@ rtError_t StarsEngine::SendTask(TaskInfo * const workTask, uint16_t &taskId, uin
 
     // Update the host-side head and tail
     error = AddTaskToStream(workTask, sendSqeNum);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：AddTaskToStream失败（内部调用）
+    // 原代码使用：RT_LOG_ERROR (仅日志)
+    // 整改建议：仅改语法，不上报结构化错误（内部逻辑错误）
+    // 语法检查：
+    // - 当前消息："Add task failed stream_id=%d, task_id=%u." - 缺少"Failed to"句式
+    // - 整改示例："Failed to add task to stream. stream_id=%d, task_id=%u."
+    // zxx 接受
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Add task failed stream_id=%d, task_id=%u.", stm->Id_(), workTask->id);
+        RT_LOG(RT_LOG_ERROR, "Failed to add task to stream. stream_id=%d, task_id=%u.", stm->Id_(), workTask->id);
         stm->StreamUnLock();
         return error;
     }
@@ -884,9 +1115,15 @@ rtError_t StarsEngine::SendTask(TaskInfo * const workTask, uint16_t &taskId, uin
     ProcessObserver(devId, workTask, &cmdLocal);
 
     error = ProcessTaskWait(workTask);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：ProcessTaskWait失败（内部调用）
+    // 原代码使用：RT_LOG_ERROR (仅日志)
+    // 整改建议：仅改语法，不上报结构化错误（内部逻辑错误）
+    // 语法检查：
+    // - 当前消息："Process task wait failed..." - 缺少"Failed to"句式
+    // - 整改示例："Failed to process task wait. device_id=%u..."
+    // zxx 接受
     if (error != EOK) {
-        RT_LOG(RT_LOG_ERROR, "Process task wait failed, device_id=%u, ts_id=%u, sq_id=%u, cq_id=%u, stream_id=%d."
-            " task_id=%hu, task_type=%d(%s), retCode=%d.",
+        RT_LOG(RT_LOG_ERROR, "Failed to process task wait. device_id=%u, ts_id=%u, sq_id=%u, cq_id=%u, stream_id=%d. task_id=%hu, task_type=%d(%s), retCode=%d.",
             devId, tsId, sqId, cqId, stm->Id_(), workTask->id, static_cast<int32_t>(workTask->type),
             workTask->typeName, error);
         stm->StreamUnLock();
@@ -906,9 +1143,15 @@ rtError_t StarsEngine::SendTask(TaskInfo * const workTask, uint16_t &taskId, uin
                                       sendSqeNum * sizeof(rtStarsSqe_t),
                                       RtPtrToPtr<void *, rtStarsSqe_t *>(cmdLocal.cmdBuf.u.starsSqe), 
                                       sendSqeNum * sizeof(rtStarsSqe_t));
+            // [ENGINE_ERROR_RECTIFICATION] 内部错误：memcpy_s失败（内部buffer拷贝）
+            // 原代码使用：RT_LOG_ERROR (仅日志)
+            // 整改建议：仅改语法，不上报结构化错误（Skill规范：内部参数用内部错误）
+            // 语法检查：
+            // - 当前消息："memcpy_s failed..." - 缺少"Failed to"句式
+            // - 整改示例："Failed to call memcpy_s to copy SQE buffer..."
+            // zxx 接受
             if (ret != EOK) {
-                RT_LOG(RT_LOG_ERROR, "memcpy_s failed, device_id=%u, ts_id=%u, sq_id=%u, cq_id=%u,"
-                    " stream_id=%d, task_id=%hu, task_type=%u(%s), error=%d",
+                RT_LOG(RT_LOG_ERROR, "Failed to call memcpy_s to copy SQE buffer. device_id=%u, ts_id=%u, sq_id=%u, cq_id=%u, stream_id=%d, task_id=%hu, task_type=%u(%s), error=%d.",
                     devId, tsId, sqId, cqId, stm->Id_(), workTask->id,
                     static_cast<uint32_t>(workTask->type), workTask->typeName, ret);
                 error = RT_ERROR_TASK_BASE;
@@ -925,7 +1168,15 @@ rtError_t StarsEngine::SendTask(TaskInfo * const workTask, uint16_t &taskId, uin
             tryCount++;
             if (stm->PrintStmDfxAndCheckDevice(beginCnt, endCnt, checkCount, tryCount) != RT_ERROR_NONE) {
                 stm->StreamUnLock();
-                RT_LOG(RT_LOG_ERROR, "device status error in sq task send, device_id=%u, stream_id=%d",
+                // [ENGINE_ERROR_RECTIFICATION] 内部错误：Device状态检查失败（内部调用）
+                // 原代码使用：RT_LOG_ERROR (仅日志)
+                // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+                // 语法检查：
+                // - 当前消息："device status error in sq task send..."
+                //   问题1: 缺少"Failed to"句式
+                // - 整改示例："Failed to send SQE task. Reason: device status error."
+                // zxx 接受
+                RT_LOG(RT_LOG_ERROR, "Failed to send SQE task. Reason: device status error, device_id=%u, stream_id=%d.",
                     devId, stm->Id_());
                 return error;
             }
@@ -957,8 +1208,15 @@ rtError_t StarsEngine::RecycleTaskBySqHead(Stream * const stm, uint32_t &finishT
     Device *dev = GetDevice();
     const uint32_t sqId = stm->GetSqId();
     const uint32_t tsId = dev->DevGetTsId();
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：GetSqHead失败（驱动接口）
+    // 原代码使用：COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议：仅改语法（Skill规范：驱动接口使用RT_LOG打印）
+    // 语法检查：
+    // - 当前消息："Query sq head failed, retCode=%#x." - 缺少"Failed to"句式
+    // - 整改示例："Failed to query sq head. retCode=%#x."
+    // zxx 接受
     const rtError_t error = dev->Driver_()->GetSqHead(dev->Id_(), tsId, sqId, sqHead);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Query sq head failed, retCode=%#x.",
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Failed to query sq head. retCode=%#x.",
         static_cast<uint32_t>(error));
 
     const uint32_t taskHead = stm->GetTaskPosHead();   // head of not release task
@@ -1100,11 +1358,23 @@ void StarsEngine::IsSyncTaskFinish(Stream * const stm, const uint32_t taskId) co
     const uint32_t sqId = stm->GetSqId();
 
     Driver* const curDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
+    // [ENGINE_ERROR_RECTIFICATION] 防御性编程：curDrv为nullptr理论上不会出现
+    // 原因：Runtime初始化时已创建NPU_DRIVER，GetDriver返回已存在的driver对象
+    // 整改建议：仅打印日志，不上报结构化错误（保持原宏不变）
+    // 当前代码：NULL_PTR_RETURN_DIRECTLY (仅日志，无返回值) - 正确
+    // zxx 接受
     NULL_PTR_RETURN_DIRECTLY(curDrv);
     uint16_t sqHead = 0U;
     rtError_t error = curDrv->GetSqHead(devId, tsId, sqId, sqHead);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：GetSqHead失败（驱动接口）
+    // 原代码使用：RT_LOG_ERROR (仅日志)
+    // 整改建议：仅改语法（Skill规范：驱动接口使用RT_LOG打印）
+    // 语法检查：
+    // - 当前消息："Query sq head failed, retCode=%#x" 问题1: 缺少句号
+    // - 整改示例："Failed to query sq head. retCode=%#x."
+    // zxx 接受
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Query sq head failed, retCode=%#x", static_cast<uint32_t>(error));
+        RT_LOG(RT_LOG_ERROR, "Failed to query sq head. retCode=%#x.", static_cast<uint32_t>(error));
         return;
     }
 
@@ -1186,8 +1456,16 @@ rtError_t StarsEngine::SyncTask(Stream * const stm, const uint32_t taskId, const
     RT_LOG(RT_LOG_INFO, "Task Wait: device_id=%u, stream_id=%u, task_id=%u, logicCqId=%u.",
         dev->Id_(), streamId, taskId, logicCqId);
 
+    // [ENGINE_ERROR_RECTIFICATION] 防御性编程：devDrv为nullptr理论上不会出现
+    // 原因：Device构造时已创建Driver，GetDriver返回成员变量driver_
+    // 整改建议：仅改语法，不上报结构化错误（保持原宏不变，但返回值改为RT_ERROR_NONE不合理）
+    // 语法检查：
+    // - 当前消息："dev drv is null, device_id=%u, stream_id=%u" 问题1: 缺少句号
+    //   问题2: 使用缩写"drv"
+    // - 整改示例："Failed to get device driver. device_id=%u, stream_id=%u."
+    // zxx 接受
     COND_RETURN_ERROR((devDrv == nullptr), RT_ERROR_NONE,
-        "dev drv is null, device_id=%u, stream_id=%u", dev->Id_(), streamId);
+        "Failed to get device driver. device_id=%u, stream_id=%u.", dev->Id_(), streamId);
 
     rtError_t status = RT_ERROR_NONE;
     rtLogicCqReport_t reportInfo = {};
@@ -1198,26 +1476,63 @@ rtError_t StarsEngine::SyncTask(Stream * const stm, const uint32_t taskId, const
         int32_t irqWait = waitTimeout; // default
         uint32_t loopCnt = 0;
 
+        // [ENGINE_ERROR_RECTIFICATION] 内部错误：failure abort状态检查
+        // 原代码使用：COND_PROC_RETURN_ERROR (仅日志，不上报结构化错误)
+        // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+        // 语法检查：
+        // - 当前消息："stream is in failure abort and need to reclaim all..."
+        //   问题1: 缺少"Failed to"句式
+        // - 整改示例："Failed to sync task. Reason: stream is in failure abort mode."
         COND_PROC_RETURN_ERROR(stm->GetFailureMode() == ABORT_ON_FAILURE, RT_ERROR_NONE,
             FinishedTaskReclaim(stm, false, static_cast<uint16_t>(stm->GetTaskPosHead()),
             static_cast<uint16_t>(stm->GetTaskPosTail()), finishTaskId),
-            "stream is in failure abort and need to reclaim all, device_id=%u, stream_id=%u.", dev->Id_(), streamId);
+            "Failed to sync task. Reason: stream is in failure abort mode, device_id=%u, stream_id=%u.", dev->Id_(), streamId);
+        // [ENGINE_ERROR_RECTIFICATION] 内部错误：stream abort状态检查
+        // 原代码使用：COND_RETURN_ERROR (仅日志，不上报结构化错误)
+        // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+        // 语法检查：
+        // - 当前消息："stream status is stream abort..." 问题1: 缺少句号
+        //   问题2: 缺少"Failed to"句式
+        // - 整改示例："Failed to sync task. Reason: stream is abort."
+        // zxx 接受
         status = stm->GetAbortStatus();
         COND_RETURN_ERROR((status == RT_ERROR_STREAM_ABORT),
                           RT_ERROR_STREAM_ABORT_SYNC_TASK_FAIL,
-                          "stream status is stream abort, device_id=%u, stream_id=%d",
+                          "Failed to sync task. Reason: stream is abort, device_id=%u, stream_id=%d.",
                           stm->Device_()->Id_(),
                           stm->Id_());
+        // [ENGINE_ERROR_RECTIFICATION] 内部错误：device task abort状态检查
+        // 原代码使用：COND_RETURN_ERROR (仅日志，不上报结构化错误)
+        // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+        // 语法检查：
+        // - 当前消息："device task abort..." 问题1: 缺少句号
+        //   问题2: 缺少"Failed to"句式
+        // - 整改示例："Failed to sync task. Reason: device task is abort."
+        // zxx 接受
         status = stm->CheckContextStatus(false);
         COND_RETURN_ERROR((status == RT_ERROR_DEVICE_TASK_ABORT),
                           RT_ERROR_DEVICE_ABORT_SYNC_TASK_FAIL,
-                          "device task abort, device_id=%u, stream_id=%d",
+                          "Failed to sync task. Reason: device task is abort, device_id=%u, stream_id=%d.",
                           stm->Device_()->Id_(),
                           stm->Id_()); 
         Context * const ctx = stm->Context_();
         const bool isReturnNoError = (status != RT_ERROR_NONE) && (ctx != nullptr) && (ctx->GetFailureError() != RT_ERROR_NONE);
-        COND_RETURN_ERROR(isReturnNoError, RT_ERROR_NONE, "context is abort, status=%#x.", static_cast<int32_t>(status));  
-        ERROR_RETURN(status, "context is abort, status=%#x.", static_cast<int32_t>(status));
+        // [ENGINE_ERROR_RECTIFICATION] 内部错误：context abort状态检查（特殊逻辑）
+        // 原代码使用：COND_RETURN_ERROR (仅日志，不上报结构化错误)
+        // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+        // 语法检查：
+        // - 当前消息："context is abort, status=%#x." - 缺少"Failed to"句式
+        // - 整改示例："Failed to sync task. Reason: context is abort."
+        // zxx接受
+        COND_RETURN_ERROR(isReturnNoError, RT_ERROR_NONE, "Failed to sync task. Reason: context is abort, status=%#x.", static_cast<int32_t>(status));  
+        // [ENGINE_ERROR_RECTIFICATION] 内部错误：context abort状态检查（ERROR_RETURN）
+        // 原代码使用：ERROR_RETURN (仅日志，不上报结构化错误)
+        // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+        // 语法检查：
+        // - 当前消息："context is abort, status=%#x." - 缺少"Failed to"句式
+        // - 整改示例："Failed to sync task. Reason: context is abort."
+        // zxx 接受
+        ERROR_RETURN(status, "Failed to sync task. Reason: context is abort, status=%#x.", static_cast<int32_t>(status));
 
         // default = RT_REPORT_STARS_TIMEOUT_TIME(ms)
         if (unlikely(remainTime > 0)) {
@@ -1248,9 +1563,16 @@ rtError_t StarsEngine::SyncTask(Stream * const stm, const uint32_t taskId, const
                 streamId, taskId, finishTaskId, logicCqId, static_cast<uint32_t>(error));
         }
 
+        // [ENGINE_ERROR_RECTIFICATION] 内部错误：Task Wait失败（内部逻辑）
+        // 原代码使用：COND_RETURN_ERROR (仅日志，不上报结构化错误)
+        // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+        // 语法检查：
+        // - 当前消息："Task Wait: error=%u." 问题1: 缺少"Failed to"句式
+        // - 整改示例："Failed to wait task. Reason: internal error, error=%u."
+        // zxx 接受
         COND_RETURN_ERROR(
             ((error != RT_ERROR_NONE) && (error != RT_ERROR_SOCKET_CLOSE) && (error != RT_ERROR_REPORT_TIMEOUT)),
-            error, "Task Wait: error=%u.", error);
+            error, "Failed to wait task. Reason: internal error, error=%u.", error);
 
         IsSyncTaskFinish(stm, taskId);
         // proccess logic cq report
@@ -1262,8 +1584,17 @@ rtError_t StarsEngine::SyncTask(Stream * const stm, const uint32_t taskId, const
         loopCnt++;
         bool enable = true;
         (void)devDrv->GetSqEnable(dev->Id_(), dev->DevGetTsId(), stm->GetSqId(), enable);
+        // [ENGINE_ERROR_RECTIFICATION] 内部错误：SQ disable状态检查（内部逻辑）
+        // 原代码使用：COND_RETURN_ERROR (仅日志，不上报结构化错误)
+        // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+        // 语法检查：
+        // - 当前消息："device_id=%u, stream_id=%u, sq_id=%u wait fail."
+        //   问题1: 缺少"Failed to"句式
+        //   问题2: "fail"应为"failed"
+        // - 整改示例："Failed to sync task. Reason: SQ is disabled for 50 times."
+        // zxx 接受
         COND_RETURN_ERROR((g_isAddrFlatDevice && enable != true && loopCnt > 50U), // sq is disable for 50 times
-            RT_ERROR_STREAM_SYNC_TIMEOUT, "device_id=%u, stream_id=%u, sq_id=%u wait fail.",
+            RT_ERROR_STREAM_SYNC_TIMEOUT, "Failed to sync task. Reason: SQ is disabled for 50 times, device_id=%u, stream_id=%u, sq_id=%u.",
             dev->Id_(), streamId, stm->GetSqId());
     }
 
@@ -1275,12 +1606,51 @@ rtError_t StarsEngine::SubmitSend(TaskInfo * const workTask, uint32_t * const fl
     uint16_t taskId = 0U;
     bool isNeedStreamSync = false;
     int32_t timeout = -1; // -1:no limit
-    COND_RETURN_ERROR(workTask == nullptr, RT_ERROR_INVALID_VALUE, "workTask is NULL.");
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：workTask为nullptr（空指针检查）
+    // 原代码使用：COND_RETURN_ERROR (仅日志，不上报结构化错误)
+    // 应改为：使用REPORT_INPUT_ERROR上报用户错误（空指针）
+    // 错误码：ErrorCode::EE1004 (空指针+函数失败)
+    // Arglist匹配：func, param
+    // 语法检查：
+    // - 当前消息："workTask is NULL." 问题1: 缺少函数名上下文
+    //   问题2: 缺少"Failed to"句式
+    // - 整改示例："Failed to submit send task. Reason: workTask cannot be a NULL pointer."
+    // 整改示例：
+    // REPORT_INPUT_ERROR("EE1004", "%s failed because %s cannot be a NULL pointer.", __func__, "workTask");
+    // return RT_ERROR_INVALID_VALUE;
+    // zxx 待分析
+    COND_RETURN_ERROR(workTask == nullptr, RT_ERROR_INVALID_VALUE, "Failed to submit send task. Reason: workTask cannot be a NULL pointer.");
     Stream * const stm = workTask->stream;
-    COND_RETURN_ERROR(stm == nullptr, RT_ERROR_INVALID_VALUE, "work stm is NULL.");
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：stream为nullptr（空指针检查）
+    // 原代码使用：COND_RETURN_ERROR (仅日志，不上报结构化错误)
+    // 应改为：使用REPORT_INPUT_ERROR上报用户错误（空指针）
+    // 错误码：ErrorCode::EE1004 (空指针+函数失败)
+    // Arglist匹配：func, param
+    // 语法检查：
+    // - 当前消息："work stm is NULL." 问题1: 使用缩写"stm"
+    //   问题2: 缺少函数名上下文
+    // - 整改示例："Failed to submit send task. Reason: stream cannot be a NULL pointer."
+    // 整改示例：
+    // REPORT_INPUT_ERROR("EE1004", "%s failed because %s cannot be a NULL pointer.", __func__, "stream");
+    // return RT_ERROR_INVALID_VALUE;
+    // zxx 待分析
+    COND_RETURN_ERROR(stm == nullptr, RT_ERROR_INVALID_VALUE, "Failed to submit send task. Reason: stream cannot be a NULL pointer.");
     Device* device = stm->Device_();
 
-    COND_RETURN_ERROR(device == nullptr, RT_ERROR_INVALID_VALUE, "device is NULL.");
+    // [ENGINE_ERROR_RECTIFICATION] 用户错误：device为nullptr（空指针检查）
+    // 原代码使用：COND_RETURN_ERROR (仅日志，不上报结构化错误)
+    // 应改为：使用REPORT_INPUT_ERROR上报用户错误（空指针）
+    // 错误码：ErrorCode::EE1004 (空指针+函数失败)
+    // Arglist匹配：func, param
+    // 语法检查：
+    // - 当前消息："device is NULL." 问题1: 缺少函数名上下文
+    //   问题2: 缺少"Failed to"句式
+    // - 整改示例："Failed to submit send task. Reason: device cannot be a NULL pointer."
+    // 整改示例：
+    // REPORT_INPUT_ERROR("EE1004", "%s failed because %s cannot be a NULL pointer.", __func__, "device");
+    // return RT_ERROR_INVALID_VALUE;
+    // zxx 属于防御性编程 打印日志
+    COND_RETURN_ERROR(device == nullptr, RT_ERROR_INVALID_VALUE, "Failed to submit send task. Reason: device cannot be a NULL pointer.");
 
     if (workTask->type == TS_TASK_TYPE_EVENT_RECORD) {
         if (workTask->u.eventRecordTaskInfo.waitCqflag) {
@@ -1297,8 +1667,16 @@ rtError_t StarsEngine::SubmitSend(TaskInfo * const workTask, uint32_t * const fl
 
     const bool bindFlag = stm->GetBindFlag();
     rtError_t error = SendTask(workTask, taskId, flipTaskId);
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：SendTask失败（内部调用）
+    // 原代码使用：RT_LOG_ERROR (仅日志)
+    // 整改建议：仅改语法，不上报结构化错误（内部逻辑错误）
+    // 语法检查：
+    // - 当前消息："SendTask fail..." 问题1: "fail"应为"failed"
+    //   问题2: 缺少句号
+    // - 整改示例："Failed to send task. streamId=%d, taskId=%hu..."
+    // zxx 接受
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "SendTask fail, streamId=%d, taskId=%hu, taskType=%u, retCode=%#x",
+        RT_LOG(RT_LOG_ERROR, "Failed to send task. streamId=%d, taskId=%hu, taskType=%u, retCode=%#x.",
                stm->Id_(), workTask->id, workTask->type, error);
         if (!(bindFlag && (error == RT_ERROR_STREAM_FULL))) {
             TaskFinished(device->Id_(), workTask);
@@ -1371,13 +1749,28 @@ rtError_t StarsEngine::StarsResumeRtsq(const rtLogicCqReport_t &logicCq, const u
     uint32_t pollingCycleCnt = dev->GetDevProperties().sqDisableStatPollingCycleNum;
     pollingCycleCnt = (pollingCycleCnt == 0U) ? SQ_DISABLE_POLLING_CYCLE_COMMON_CNT : pollingCycleCnt;
     while (true) {
+        // [ENGINE_ERROR_RECTIFICATION] 内部错误：abort failure mode状态检查
+        // 原代码使用：COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+        // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+        // 语法检查：
+        // - 当前消息："stop scheduling in abort failure mode..."
+        //   问题1: 缺少"Failed to"句式
+        // - 整改示例："Failed to resume RTSQ. Reason: stop scheduling in abort failure mode."
+        // zxx 可以上报成用户错误 遇错即停 不支持下发任务！
         COND_RETURN_ERROR_MSG_INNER((Runtime::Instance()->IsSupportOpTimeoutMs() &&
             (failStm->GetFailureMode() == ABORT_ON_FAILURE)), RT_ERROR_NONE,
-            "stop scheduling in abort failure mode: stream_id=%hu, sq_id=%hu, sq_head=%hu"
-            ", task_id=%hu, taskType=%hu.", logicCq.streamId, logicCq.sqId, logicCq.sqHead,
-            logicCq.taskId, taskType);
+            "Failed to resume RTSQ. Reason: stop scheduling in abort failure mode, stream_id=%hu, sq_id=%hu, sq_head=%hu, task_id=%hu, taskType=%hu.",
+            logicCq.streamId, logicCq.sqId, logicCq.sqHead, logicCq.taskId, taskType);
         if ((cnt++ % pollingCycleCnt) == 0U) {
             queryCnt++;
+            // [ENGINE_ERROR_RECTIFICATION] 内部错误：GetSqEnable失败（驱动接口）
+            // 原代码使用：COND_PROC_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+            // 整改建议：仅改语法（Skill规范：驱动接口使用RT_LOG打印）
+            // 语法检查：
+            // - 当前消息："Failed to get sq enable..." - 已使用"Failed to"句式（正确）
+            //   问题1: 缺少句号（已有，正确）
+            // - 语法正确，保持不变
+            // zxx 接受
             error = devDrv->GetSqEnable(devId, tsId, static_cast<uint32_t>(logicCq.sqId), enable);
             COND_PROC_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
                 failStm->SetStreamStatus(StreamStatus::ABNORMAL);,
@@ -1392,10 +1785,18 @@ rtError_t StarsEngine::StarsResumeRtsq(const rtLogicCqReport_t &logicCq, const u
                 break;
             }
             abortStatus = failStm->GetAbortStatus();
+            // [ENGINE_ERROR_RECTIFICATION] 内部错误：Stream abort状态检查
+            // 原代码使用：COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+            // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+            // 语法检查：
+            // - 当前消息："Stream is in abort status, status=%d." 问题1: 缺少句号
+            //   问题2: 缺少"Failed to"句式
+            // - 整改示例："Failed to resume RTSQ. Reason: stream is in abort status."
+            // zxx 待分析
             COND_RETURN_ERROR_MSG_INNER(
                 ((abortStatus == RT_ERROR_STREAM_ABORT) || (abortStatus == RT_ERROR_DEVICE_TASK_ABORT)),
                 abortStatus,
-                "Stream is in abort status, status=%d.",
+                "Failed to resume RTSQ. Reason: stream is in abort status, status=%d.",
                 abortStatus);
             mmTimespec endTimeSpec = mmGetTickCount();
             const uint64_t endCnt = static_cast<uint64_t>(endTimeSpec.tv_sec) * RT_MS_PER_S +
@@ -1404,16 +1805,31 @@ rtError_t StarsEngine::StarsResumeRtsq(const rtLogicCqReport_t &logicCq, const u
             const int32_t spendTime = static_cast<int32_t>(count);
             if (spendTime > getSqTimeout) {
                 failStm->SetStreamStatus(StreamStatus::ABNORMAL);
-                RT_LOG(RT_LOG_ERROR, "sq disable timeout, stream_id=%hu, sync remain time=%dms",
+                // [ENGINE_ERROR_RECTIFICATION] 内部错误：SQ disable timeout（内部状态）
+                // 原代码使用：RT_LOG_ERROR (仅日志)
+                // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+                // 语法检查：
+                // - 当前消息："sq disable timeout..." 问题1: 缺少句号
+                //   问题2: 缺少"Failed to"句式
+                // - 整改示例："Failed to resume RTSQ. Reason: SQ disable timeout."
+                // zxx 接受
+                RT_LOG(RT_LOG_ERROR, "Failed to resume RTSQ. Reason: SQ disable timeout, stream_id=%hu, sync remain time=%dms.",
                     logicCq.streamId, failStm->GetSyncRemainTime());
                 return RT_ERROR_NONE;
             }
         }
     }
     abortStatus = failStm->GetAbortStatus();
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：Stream abort状态检查（同Line 1395）
+    // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+    // 语法检查：
+    // - 当前消息："Stream is in abort status, status=%d." 问题1: 缺少句号
+    //   问题2: 缺少"Failed to"句式
+    // - 整改示例："Failed to resume RTSQ. Reason: stream is in abort status."
+    // zxx 接受
     COND_RETURN_ERROR_MSG_INNER(((abortStatus == RT_ERROR_STREAM_ABORT) || (abortStatus == RT_ERROR_DEVICE_TASK_ABORT)),
         abortStatus,
-        "Stream is in abort status, status=%d.",
+        "Failed to resume RTSQ. Reason: stream is in abort status, status=%d.",
         abortStatus);
     if (taskType == static_cast<uint16_t>(TS_TASK_TYPE_MULTIPLE_TASK)) {
         head =  failStm->GetTaskPosHead();
@@ -1424,35 +1840,83 @@ rtError_t StarsEngine::StarsResumeRtsq(const rtLogicCqReport_t &logicCq, const u
     uint16_t sqHead = 0U;
     uint16_t sqTail = 0U;
 
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：GetSqHead失败（驱动接口）
+    // 原代码使用：ERROR_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议：仅改语法（Skill规范：驱动接口使用RT_LOG打印）
+    // 语法检查：
+    // - 当前消息："get sq head failed..." 问题1: 缺少"Failed to"句式
+    //   问题2: 缺少句号
+    // - 整改示例："Failed to get sq head. stream_id=%hu, sq_id=%hu..."
+    // zxx 接受
     error = devDrv->GetSqHead(devId, tsId, static_cast<uint32_t>(logicCq.sqId), sqHead);
-    ERROR_RETURN_MSG_INNER(error, "get sq head failed, stream_id=%hu, sq_id=%hu, device_id=%u, retCode=%#x.",
+    ERROR_RETURN_MSG_INNER(error, "Failed to get sq head. stream_id=%hu, sq_id=%hu, device_id=%u, retCode=%#x.",
         logicCq.streamId, logicCq.sqId, devId, static_cast<uint32_t>(error));
 
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：GetSqTail失败（驱动接口）
+    // 原代码使用：ERROR_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议：仅改语法（Skill规范：驱动接口使用RT_LOG打印）
+    // 语法检查：
+    // - 当前消息："get sq tail failed..." 问题1: 缺少"Failed to"句式
+    //   问题2: 缺少句号
+    // - 整改示例："Failed to get sq tail. stream_id=%hu, sq_id=%hu..."
+    // zxx 接受
     error = devDrv->GetSqTail(devId, tsId, static_cast<uint32_t>(logicCq.sqId), sqTail);
-    ERROR_RETURN_MSG_INNER(error, "get sq tail failed, stream_id=%hu, sq_id=%hu, device_id=%u, retCode=%#x.",
+    ERROR_RETURN_MSG_INNER(error, "Failed to get sq tail. stream_id=%hu, sq_id=%hu, device_id=%u, retCode=%#x.",
         logicCq.streamId, logicCq.sqId, devId, static_cast<uint32_t>(error));
 
     if (sqHead == sqTail) {
-        RT_LOG(RT_LOG_ERROR, "stop scheduling due to sq is destroyed : stream_id=%hu, sq_id=%hu, logicCq sq_head=%hu"
-            ", task_id=%hu, taskType=%hu, sq_head=%hu, sq_tail=%hu.",
+        // [ENGINE_ERROR_RECTIFICATION] 内部错误：SQ destroyed（内部状态）
+        // 原代码使用：RT_LOG_ERROR (仅日志)
+        // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+        // 语法检查：
+        // - 当前消息："stop scheduling due to sq is destroyed..."
+        //   问题1: 缺少"Failed to"句式
+        //   问题2: "sq is destroyed"语法错误，应为"SQ is destroyed"
+        // - 整改示例："Failed to resume RTSQ. Reason: SQ is destroyed."
+        // zxx 接受
+        RT_LOG(RT_LOG_ERROR, "Failed to resume RTSQ. Reason: SQ is destroyed, stream_id=%hu, sq_id=%hu, logicCq sq_head=%hu, task_id=%hu, taskType=%hu, sq_head=%hu, sq_tail=%hu.",
             logicCq.streamId, logicCq.sqId, logicCq.sqHead, logicCq.taskId, taskType, sqHead, sqTail);
         return RT_ERROR_NONE;
     }
 
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：SetSqHead失败（驱动接口）
+    // 原代码使用：ERROR_RETURN_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议：仅改语法（Skill规范：驱动接口使用RT_LOG打印）
+    // 语法检查：
+    // - 当前消息："set sq head failed..." 问题1: 缺少"Failed to"句式
+    //   问题2: 缺少句号
+    // - 整改示例："Failed to set sq head. stream_id=%hu, sq_id=%hu..."
+    // zxx 接受
     error = devDrv->SetSqHead(devId, tsId, static_cast<uint32_t>(logicCq.sqId), head);
-    ERROR_RETURN_MSG_INNER(error, "set sq head failed, stream_id=%hu, sq_id=%hu, device_id=%u, retCode=%#x.",
+    ERROR_RETURN_MSG_INNER(error, "Failed to set sq head. stream_id=%hu, sq_id=%hu, device_id=%u, retCode=%#x.",
         logicCq.streamId, logicCq.sqId, devId, static_cast<uint32_t>(error));
 
     if (failStm->GetFailureMode() == ABORT_ON_FAILURE) {
-        RT_LOG(RT_LOG_ERROR, "stop scheduling in abort failure mode: stream_id=%hu, sq_id=%hu, sq_head=%hu"
-            ", task_id=%hu, taskType=%hu.", logicCq.streamId, logicCq.sqId, logicCq.sqHead, logicCq.taskId, taskType);
+        // [ENGINE_ERROR_RECTIFICATION] 内部错误：abort failure mode（内部状态）
+        // 原代码使用：RT_LOG_ERROR (仅日志)
+        // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+        // 语法检查：
+        // - 当前消息："stop scheduling in abort failure mode..."
+        //   问题1: 缺少"Failed to"句式
+        // - 整改示例："Failed to resume RTSQ. Reason: stop scheduling in abort failure mode."
+        // zxx 接受
+        RT_LOG(RT_LOG_ERROR, "Failed to resume RTSQ. Reason: stop scheduling in abort failure mode, stream_id=%hu, sq_id=%hu, sq_head=%hu, task_id=%hu, taskType=%hu.",
+            logicCq.streamId, logicCq.sqId, logicCq.sqHead, logicCq.taskId, taskType);
         return RT_ERROR_NONE;
     }
 
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：EnableSq失败（驱动接口）
+    // 原代码使用：COND_PROC_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议：仅改语法（Skill规范：驱动接口使用RT_LOG打印）
+    // 语法检查：
+    // - 当前消息："Enable sq failed..." 问题1: 缺少"Failed to"句式
+    //   问题2: 缺少句号
+    // - 整改示例："Failed to enable sq. stream_id=%hu, sq_id=%hu..."
+    // zxx 接受
     error = devDrv->EnableSq(devId, tsId, static_cast<uint32_t>(logicCq.sqId));
     COND_PROC_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         failStm->SetStreamStatus(StreamStatus::ABNORMAL);,
-        "Enable sq failed, stream_id=%hu, sq_id=%hu, device_id=%u, retCode=%#x.",
+        "Failed to enable sq. stream_id=%hu, sq_id=%hu, device_id=%u, retCode=%#x.",
         logicCq.streamId, logicCq.sqId, devId, static_cast<uint32_t>(error));
 
     RT_LOG(RT_LOG_WARNING, "Resume stream_id=%hu, sq_id=%hu, sq_head=%hu, task_id=%hu, taskType=%hu, head=%u.",
@@ -1795,6 +2259,11 @@ void StarsEngine::MonitorEndGraphNotify(Device * const dev) const
 
 void StarsEngine::MonitoringRun()
 {
+    // [ENGINE_ERROR_RECTIFICATION] 防御性编程：dev为nullptr理论上不会出现
+    // 原因：StarsEngine构造时已传入dev参数，GetDevice()返回成员变量device_
+    // 整改建议：仅打印日志，不上报结构化错误（保持原宏不变）
+    // 当前代码：NULL_PTR_RETURN_DIRECTLY (仅日志，无返回值) - 正确
+    // zxx 接受
     Device * const dev = GetDevice();
     NULL_PTR_RETURN_DIRECTLY(dev);
     const uint32_t tsId = dev->DevGetTsId();
@@ -1916,7 +2385,16 @@ rtError_t StarsEngine::RecycleSeparatedStmByFinishedId(Stream * const stm, const
         recycleTaskId = recycleTask->id;
         if (recycleTaskId == MAX_UINT16_NUM) {
             if (stm->taskResMang_->GetResHead() != 2047U) {
-                RT_LOG(RT_LOG_ERROR, "stream_id=%u, major error, pos=%u, tail=%u," ,
+                // [ENGINE_ERROR_RECTIFICATION] 内部错误：Task ID异常（内部状态）
+                // 原代码使用：RT_LOG_ERROR (仅日志)
+                // 整改建议：仅改语法，不上报结构化错误（内部状态检查）
+                // 语法检查：
+                // - 当前消息："stream_id=%u, major error, pos=%u, tail=%u,"
+                //   问题1: 缺少"Failed to"句式
+                //   问题2: 缺少句号，逗号结尾不规范
+                // - 整改示例："Failed to recycle task. Reason: task ID is invalid, pos=%u, tail=%u."
+                // zxx 接受
+                RT_LOG(RT_LOG_ERROR, "Failed to recycle task. Reason: task ID is invalid, stream_id=%u, pos=%u, tail=%u.",
                        stm->Id_(), stm->taskResMang_->GetResHead(), stm->taskResMang_->taskResTail_);
             }
             stm->taskResMang_->RecycleResHead();
@@ -1937,8 +2415,15 @@ rtError_t StarsEngine::TaskReclaimBySqHeadForSeparatedStm(Stream * const stm)
 {
     uint16_t sqHead = 0U;
     uint32_t endTaskId = MAX_UINT16_NUM;
+    // [ENGINE_ERROR_RECTIFICATION] 内部错误：GetSqHead失败（驱动接口）
+    // 原代码使用：COND_RETURN_ERROR_MSG_INNER (仅日志，不上报结构化错误)
+    // 整改建议：仅改语法（Skill规范：驱动接口使用RT_LOG打印）
+    // 语法检查：
+    // - 当前消息："Query sq head failed, retCode=%#x." - 缺少"Failed to"句式
+    // - 整改示例："Failed to query sq head. retCode=%#x."
+    // zxx 接受
     rtError_t error = device_->Driver_()->GetSqHead(device_->Id_(), device_->DevGetTsId(), stm->GetSqId(), sqHead);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Query sq head failed, retCode=%#x.",
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Failed to query sq head. retCode=%#x.",
                                 static_cast<uint32_t>(error));
 
     if (unlikely(stm->GetFailureMode() == ABORT_ON_FAILURE)) {

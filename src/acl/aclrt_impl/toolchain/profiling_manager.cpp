@@ -8,6 +8,51 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+/*
+ * 错误信息整改排查结果（runtime-errmsg-rectification skill）
+ * 
+ * 本文件属于 ACL 模块（src/acl），涉及 Profiling 功能，应使用 Profiling Errors 错误码（EK 系列）。
+ * 
+ * 发现的问题：
+ * 
+ * 1. 第314行：ACL_LOG_CALL_ERROR 使用未定义错误码 EH9999
+ *    - 当前代码：ACL_LOG_CALL_ERROR("Registered api type [%u] failed = %d", index, ret);
+ *    - 问题分析：ACL_LOG_CALL_ERROR 最终调用 ReportCallError，上报 "EH9999" 错误码
+ *    - EH9999 在 error_code.json 中未定义（ACL 定义了 EH0001-EH0013）
+ *    - 这是 MsprofRegTypeInfo 调用失败的内部错误
+ *    - 整改建议：
+ *      a) 应使用定义过的错误码，如 Profiling Errors 的 EK9999（An unknown error occurred）
+ *      b) 或仅使用 ACL_LOG_ERROR 打印日志，不上报结构化错误
+ * 
+ * 2. 第331行：ACL_LOG_INNER_ERROR 使用未定义错误码 EH9999
+ *    - 当前代码：ACL_LOG_INNER_ERROR("[Init][ProfEngine]init acl profiling reg failed, errorCode = %d", reg_ret);
+ *    - 问题分析：ACL_LOG_INNER_ERROR 最终调用 ReportInnerError，上报 "EH9999" 错误码
+ *    - EH9999 在 error_code.json 中未定义
+ *    - 这是 Profiling 初始化失败的内部错误
+ *    - 整改建议：
+ *      a) 应使用定义过的错误码，如 Profiling Errors 的 EK9999
+ *      b) 或仅使用 ACL_LOG_ERROR 打印日志，不上报结构化错误
+ * 
+ * 3. 第357行：ACL_REQUIRES_NOT_NULL 未上报结构化错误
+ *    - 当前代码：ACL_REQUIRES_NOT_NULL(deviceIdList);
+ *    - 问题分析：仅打印 ERROR 日志，不上报结构化错误
+ *    - 空指针属于用户错误，应上报结构化错误指导用户自闭环
+ *    - 整改建议：应使用 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT 上报用户错误
+ *      - 错误码：EH0008（Null Pointer）或根据 ACL 规范使用其他定义过的错误码
+ * 
+ * 4. 第372行：ACL_REQUIRES_NOT_NULL 未上报结构化错误
+ *    - 当前代码：ACL_REQUIRES_NOT_NULL(deviceIdList);
+ *    - 问题分析：同第357行，仅打印日志，不上报结构化错误
+ *    - 整改建议：应使用 ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT 上报用户错误
+ * 
+ * 备注：
+ * - 本文件位于 ACL 模块，而非 Runtime 核心模块（src/runtime）
+ * - ACL 模块使用 EH 系列错误码（EH0001-EH0013），Runtime 模块使用 EE 系列错误码（EE1001-EE1020）
+ * - Profiling 功能应使用 EK 系列错误码（EK0001-EK9999）
+ * - EH9999、EE9999、EK9999 均为未定义错误码，应避免使用
+ * - 根据规范，应使用 error_code.json 中定义的错误码，或在 error_code.json 中新增错误码定义
+ */
+
 #include "profiling_manager.h"
 #include "mmpa/mmpa_api.h"
 #include "common/log_inner.h"
@@ -311,7 +356,7 @@ aclError RegisterType(const uint32_t index) {
     if (iter != PROF_TYPE_TO_NAMES.cend()) {
         const auto ret = MsprofRegTypeInfo(MSPROF_REPORT_ACL_LEVEL, index, iter->second.c_str());
         if (ret != MSPROF_ERROR_NONE) {
-            ACL_LOG_CALL_ERROR("Registered api type [%u] failed = %d", index, ret);
+            ACL_LOG_CALL_ERROR("Registered api type [%u] failed = %d", index, ret); // [整改] ACL_LOG_CALL_ERROR上报EH9999，该错误码未在error_code.json中定义，应使用已定义的EH系列错误码或EK9999
             return ACL_ERROR_PROFILING_FAILURE;
         }
     }
@@ -328,7 +373,7 @@ aclError AclProfilingManager::Init()
     const std::lock_guard<std::mutex> lk(mutex_);
     const aclError reg_ret = RegisterProfilingType();
     if (reg_ret != 0) {
-        ACL_LOG_INNER_ERROR("[Init][ProfEngine]init acl profiling reg failed, errorCode = %d", reg_ret);
+        ACL_LOG_INNER_ERROR("[Init][ProfEngine]init acl profiling reg failed, errorCode = %d", reg_ret); // [整改] ACL_LOG_INNER_ERROR上报EH9999，该错误码未在error_code.json中定义，应使用已定义的EH系列错误码或EK9999
         return reg_ret;
     }
     isProfiling_ = true;
@@ -354,7 +399,7 @@ aclError AclProfilingManager::AddDeviceList(const uint32_t *const deviceIdList, 
     if (deviceNums == 0U) {
         return ACL_SUCCESS;
     }
-    ACL_REQUIRES_NOT_NULL(deviceIdList);
+    ACL_REQUIRES_NOT_NULL(deviceIdList); // [整改] ACL_REQUIRES_NOT_NULL仅打印日志，未上报结构化错误，空指针属用户错误，应使用ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT上报用户错误码EH0008
     for (size_t devId = 0U; devId < deviceNums; devId++) {
         if (deviceList_.count(*(deviceIdList + devId)) == 0U) {
             (void)deviceList_.insert(*(deviceIdList + devId));
@@ -369,7 +414,7 @@ aclError AclProfilingManager::RemoveDeviceList(const uint32_t *const deviceIdLis
     if (deviceNums == 0U) {
         return ACL_SUCCESS;
     }
-    ACL_REQUIRES_NOT_NULL(deviceIdList);
+    ACL_REQUIRES_NOT_NULL(deviceIdList); // [整改] ACL_REQUIRES_NOT_NULL仅打印日志，未上报结构化错误，空指针属用户错误，应使用ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT上报用户错误码EH0008
     for (size_t devId = 0U; devId < deviceNums; devId++) {
         const auto iter = deviceList_.find(*(deviceIdList + devId));
         if (iter != deviceList_.end()) {

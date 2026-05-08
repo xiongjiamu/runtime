@@ -62,8 +62,10 @@ rtError_t AsyncHwtsEngine::Init()
 {
     if (scheduler_ == nullptr) {
         scheduler_ = new (std::nothrow) FifoScheduler();
-        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, scheduler_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-            "Init engine failed, new FifoScheduler failed.");
+        // [ENGINE_ERROR_RECTIFICATION] Line 65: 内存分配失败属于资源不足，应使用 EE1013 用户错误码
+        // zxx 接受
+        COND_RETURN_AND_MSG_OUTER(scheduler_ == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013,
+            sizeof(FifoScheduler));
         RT_LOG(RT_LOG_INFO, "new FifoScheduler ok,Runtime_alloc_size %zu.", sizeof(FifoScheduler));
     }
     return RT_ERROR_NONE;
@@ -71,34 +73,55 @@ rtError_t AsyncHwtsEngine::Init()
 
 rtError_t AsyncHwtsEngine::Start()
 {
-    // check if engine is started.
+    // [ENGINE_ERROR_RECTIFICATION] Line 75: 防御性编程，检查引擎是否已启动
+    // notifier_ 不为 nullptr 表示引擎已启动，这是内部状态错误
+    // zxx 接受
     COND_RETURN_ERROR_MSG_INNER((notifier_ != nullptr), RT_ERROR_ENGINE_THREAD,
-                                "Engine start failed, notifier_ can not be nullptr.");
+                                "Failed to start engine. Reason: engine has already been started, notifier_ is not nullptr.");
 
     rtError_t error;
     int32_t err = EN_OK;
     void *send = nullptr;
     void *recv = nullptr;
     notifier_ = OsalFactory::CreateNotifier();
-    NULL_PTR_GOTO_MSG_INNER(notifier_, ERROR_RETURN, error, RT_ERROR_MEMORY_ALLOCATION);
+    // [ENGINE_ERROR_RECTIFICATION] Line 83: 创建 Notifier 失败属于资源不足，应使用 EE1013 用户错误码
+    // zxx 接受
+    COND_GOTO_MSG_OUTER(notifier_ == nullptr, ERROR_RETURN, error, RT_ERROR_MEMORY_ALLOCATION, 
+        ErrorCode::EE1013, sizeof(Notifier));
 
     send = RtValueToPtr<void *>(THREAD_SENDING);
     sendThread_ = OsalFactory::CreateThread("RT_SEND", this, send);
-    NULL_PTR_GOTO_MSG_INNER(sendThread_, ERROR_RETURN, error, RT_ERROR_MEMORY_ALLOCATION);
+    // [ENGINE_ERROR_RECTIFICATION] Line 87: 创建线程失败属于资源不足，应使用 EE1013 用户错误码
+    // zxx 接受
+    COND_GOTO_MSG_OUTER(sendThread_ == nullptr, ERROR_RETURN, error, RT_ERROR_MEMORY_ALLOCATION,
+        ErrorCode::EE1013, sizeof(Thread));
 
     recv = RtValueToPtr<void *>(THREAD_RECVING);
     receiveThread_ = OsalFactory::CreateThread("RT_RECV", this, recv);
-    NULL_PTR_GOTO_MSG_INNER(receiveThread_, ERROR_RETURN, error, RT_ERROR_MEMORY_ALLOCATION);
+    // [ENGINE_ERROR_RECTIFICATION] Line 91: 创建线程失败属于资源不足，应使用 EE1013 用户错误码
+    // zxx 接受
+    COND_GOTO_MSG_OUTER(receiveThread_ == nullptr, ERROR_RETURN, error, RT_ERROR_MEMORY_ALLOCATION,
+        ErrorCode::EE1013, sizeof(Thread));
 
     sendRunFlag_ = true;
     receiveRunFlag_ = true;
     err = sendThread_->Start();
-    COND_PROC_GOTO_MSG_INNER(err != EN_OK, ERROR_RETURN, error = RT_ERROR_MEMORY_ALLOCATION;,
-        "send thread start failed");
+    // [ENGINE_ERROR_RECTIFICATION] Line 96: 线程启动失败属于资源不足，应使用 EE1013 用户错误码
+    // zxx 接受
+    if (unlikely(err != EN_OK)) {
+        error = RT_ERROR_MEMORY_ALLOCATION;
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1013, "Failed to start send thread");
+        goto ERROR_RETURN;
+    }
 
     err = receiveThread_->Start();
-    COND_PROC_GOTO_MSG_INNER(err != EN_OK, ERROR_RETURN, error = RT_ERROR_MEMORY_ALLOCATION;,
-        "receive thread start failed");
+    // [ENGINE_ERROR_RECTIFICATION] Line 100: 线程启动失败属于资源不足，应使用 EE1013 用户错误码
+    // zxx 接受
+    if (unlikely(err != EN_OK)) {
+        error = RT_ERROR_MEMORY_ALLOCATION;
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1013, "Failed to start receive thread");
+        goto ERROR_RETURN;
+    }
 
     return RT_ERROR_NONE;
 
@@ -413,7 +436,10 @@ rtError_t AsyncHwtsEngine::SubmitPush(TaskInfo * const workTask, uint32_t * cons
 
     TIMESTAMP_END(PushTask);
     if (error != RT_ERROR_NONE) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Push task failed, stream_id=%d,task_id=%hu,task type=%d,task_name=%s,retCode=%#x.",
+        // [ENGINE_ERROR_RECTIFICATION] Line 416: 任务推送失败，仅打印日志不上报，避免重复上报
+        // SubmitPush 内部已处理 stream full 等用户错误，此处为内部错误补充日志
+        // zxx 接受
+        RT_LOG(RT_LOG_ERROR, "Failed to push task. stream_id=%d, task_id=%hu, task_type=%d, task_name=%s, retCode=%#x.",
             workTask->stream->Id_(), workTask->id, static_cast<int32_t>(workTask->type), workTask->typeName,
             static_cast<uint32_t>(error));
         workTask->error = TASK_ERROR_SUBMIT_FAIL;
@@ -441,9 +467,13 @@ rtError_t AsyncHwtsEngine::PushFlipTask(const uint16_t preTaskId, Stream *stm)
     error = SubmitPush(fliptask);
     RT_LOG(RT_LOG_INFO, "PushFlipTask dev_id=%u,stream_id=%d,task_id=%hu,flipNum=%hu",
         device_->Id_(), stm->Id_(), fliptask->id, fliptask->u.flipTask.flipNumReport);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
-        "PushFlipTask failed, dev_id=%u,stream_id=%d,task_id=%hu,flipNumReport=%hu,retCode=%#x.",
-        device_->Id_(), stm->Id_(), fliptask->id, fliptask->u.flipTask.flipNumReport, error);
+    // [ENGINE_ERROR_RECTIFICATION] Line 444: SubmitPush 失败已在函数内部上报，此处仅打印日志避免重复上报
+    // zxx 接受
+    if (unlikely(error != RT_ERROR_NONE)) {
+        RT_LOG(RT_LOG_ERROR, "Failed to push flip task. dev_id=%u, stream_id=%d, task_id=%hu, flipNumReport=%hu, retCode=%#x.",
+            device_->Id_(), stm->Id_(), fliptask->id, fliptask->u.flipTask.flipNumReport, error);
+        goto ERROR_RECYCLE;
+    }
 
     return RT_ERROR_NONE;
 

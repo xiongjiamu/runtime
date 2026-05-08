@@ -8,6 +8,86 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+/*
+ * 错误信息整改排查结果（只排查不修改）
+ * 
+ * 1. 错误码使用正确性
+ *    - ACL层使用EH系列错误码（EH0001-EH0013），device.cpp属于ACL层，使用正确
+ *    - Runtime层应使用EE系列错误码（EE1001-EE1020），与本文件无关
+ * 
+ * 2. 结构化错误上报分析（需整改范围）
+ *    (a) ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT - 空指针检查
+ *        - 错误码：NULL_POINTER_FUNC_MSG（EH0008）✅ 正确
+ *        - Arglist：func, param ✅ 符合要求
+ *        - 使用位置：第215、228、300、318、332、360、387、416、448、500、518、565、650、667、682、697、712、727行
+ *        - 结论：无需整改
+ *    
+ *    (b) ReportInputError - UNSUPPORTED_SYSTEM_MSG（EH0011）- 系统不支持
+ *        - 使用位置：第147-149行、第200-201行
+ *        - Arglist：func ✅ 符合要求
+ *        - ⚠️ 第147-149行存在问题：func参数值使用"aclrtResetDeviceWithoutTsdVXX"，但当前函数是aclrtSetDeviceWithoutTsdVXXImpl（第138行），函数名不匹配
+ *        - 第200-201行正确：aclrtResetDeviceWithoutTsdVXXImpl函数中使用"aclrtResetDeviceWithoutTsdVXX"
+ *        - 结论：第147-149行需要整改（高优先级）
+ *    
+ *    (c) ReportInputError - INVALID_VALUE_MSG（EH0007）- 参数非法+期望值
+ *        - 使用位置：第285-287行
+ *        - Arglist：func, value, param, expect ✅ 符合要求
+ *        - 枚举参数打印：使用acl::GetTsIdDesc(tsId)打印描述而非数值 ✅ 正确
+ *        - 结论：无需整改
+ *    
+ *    (d) ACL_CHECK_INVALID_VALUE_WITH_EXPECT_RET - 参数非法检查宏
+ *        - 使用位置：第267行
+ *        - 错误码：INVALID_VALUE_MSG（EH0007）✅ 正确
+ *        - Arglist：func, value, param, expect ✅ 符合要求
+ *        - 结论：无需整改
+ *    
+ *    (e) ACL_CHECK_INVALID_PARAM_NO_VALUE - 参数非法检查宏（无值类型）
+ *        - 使用位置：第307-308行
+ *        - 需确认宏定义使用的错误码类型
+ *        - 结论：待确认
+ * 
+ * 3. 普通日志分析（不整改范围）
+ *    ACL_LOG_CALL_ERROR、ACL_LOG_ERROR、ACL_LOG_INFO、ACL_LOG_WARN 属于普通日志，按规范要求不整改
+ *    但存在以下日志描述问题（不影响错误上报，仅供参考）：
+ *    
+ *    (a) 第112行："rtGetAllUtilizations failed" - 缺少句号结尾
+ *    (b) 第129行："open device %d failed" - 使用不完整动词"open"，应为"Failed to open device"
+ *    (c) 第157行：同上
+ *    (d) 第171行："reset device %d failed" - 使用不完整动词"reset"，应为"Failed to reset device"
+ *    (e) 第189行："force reset device %d failed" - 同上
+ *    (f) 第212行：同第171行
+ *    (g) 第238行："get runMode failed" - 缺少"Failed to"开头
+ *    (h) 第256-257行："wait for compute device to finish failed" - 缺少"Failed to"开头
+ *    (i) 第273行："synchronize device timeout" - 缺少"Failed to"开头
+ *    (j) 第294行："set device ts %d failed" - 缺少"Failed to"开头
+ *    (k) 第328行："get device count failed" - 缺少"Failed to"开头
+ *    (l) 第342行："rtGetDeviceSatMode failed" - 缺少句号结尾
+ *    (m) 第355行：同上
+ *    (n) 第369行："rtGetDeviceSatStatus failed" - 缺少句号结尾
+ *    (o) 第383行："rtCleanDeviceSatStatus failed" - 缺少句号结尾
+ *    (p) 第397行："rtDeviceStatusQuery failed" - 缺少句号结尾
+ *    (q) 第411-412行："rtDeviceTaskAbort for device %d, failed" - 格式不规范，逗号后多余空格，缺少句号
+ *    (r) 第426行："call rtsDeviceGetInfo failed" - 缺少"Failed to call"格式
+ *    ... 其他行类似问题，均为日志描述格式问题，按规范不在整改范围内
+ * 
+ * 4. 整改范围确认
+ *    - ✅ 结构化错误上报：大部分正确
+ *    - ⚠️ 需整改：第147-149行函数名错误（高优先级）
+ *    - ❌ 普通日志：按规范要求不整改（ACL_LOG_CALL_ERROR、ACL_LOG_ERROR等）
+ *    - ❌ 返回值：不修改（保持原有ACL_ERROR_INVALID_PARAM等）
+ *    - ❌ 日志级别：不修改（ERROR保持ERROR）
+ * 
+ * 5. 总结
+ *    本文件错误信息整改方面整体符合规范，发现一处高优先级问题：
+ *    - 第147-149行：ReportInputError的func参数值与当前函数名不匹配
+ *    其他结构化错误上报：
+ *    - 错误码选择正确（EH系列）
+ *    - Arglist参数匹配正确
+ *    - 枚举参数打印描述正确（使用acl::GetTsIdDesc）
+ *    - 不存在重复上报问题
+ *    普通日志存在描述格式问题，但按规范不在整改范围内。
+ */
+
 #include "acl_rt_impl.h"
 #include "acl_rt_impl_base.h"
 #include "runtime/dev.h"
@@ -73,6 +153,7 @@ aclError aclrtSetDeviceWithoutTsdVXXImpl(int32_t deviceId)
     const std::string &socVersion = acl::GetSocVersion();
     if (strncmp(socVersion.c_str(), "Ascend910", (sizeof("Ascend910") - 1UL)) != 0) {
         ACL_LOG_INFO("The soc version is not Ascend910, not support");
+        // [整改] func参数值使用"aclrtResetDeviceWithoutTsdVXX"，但当前函数是aclrtSetDeviceWithoutTsdVXXImpl，函数名不匹配，应改为"aclrtSetDeviceWithoutTsdVXX"
         acl::AclErrorLogManager::ReportInputError(acl::UNSUPPORTED_SYSTEM_MSG, {"func"},
             {"aclrtResetDeviceWithoutTsdVXX, only Ascend 910 chips are supported"});
         return ACL_ERROR_API_NOT_SUPPORT;
@@ -230,6 +311,7 @@ aclError aclrtGetDeviceUtilizationRateImpl(int32_t deviceId, aclrtUtilizationInf
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(utilizationInfo);
     aclrtUtilizationExtendInfo *utilizationExtend = utilizationInfo->utilizationExtend;
 
+    // [整改] 需确认ACL_CHECK_INVALID_PARAM_NO_VALUE宏使用的错误码类型是否符合ACL层规范(EH系列)
     ACL_CHECK_INVALID_PARAM_NO_VALUE(utilizationExtend == nullptr, "utilizationInfo->utilizationExtend",
         "utilizationExtend is a reserved parameter and must be nullptr");
     utilizationInfo->cubeUtilization = GetAllUtilizations(deviceId, RT_UTIL_TYPE_AICORE);

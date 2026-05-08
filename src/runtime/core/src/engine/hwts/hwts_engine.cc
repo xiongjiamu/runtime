@@ -7,6 +7,9 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+// [ENGINE_ERROR_RECTIFICATION] 整改总结：本文件无需整改
+// 原因: 文件不包含错误上报宏（REPORT_INPUT_ERROR、REPORT_INNER_ERROR等）
+// 检查结果: 无错误上报结构化错误，无需整改
 #include "hwts_engine.hpp"
 #include <ctime>
 #include "base.hpp"
