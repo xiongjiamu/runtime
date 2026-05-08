@@ -33,6 +33,9 @@
 
 namespace cce {
 namespace runtime {
+
+class JettyPool;
+class JettyManager;
 constexpr uint32_t DMA_CPY_NUM_DEVICE_MAX = 5 * 1024U;
 #define STREAM_MESSAGE_QUEUE_SIZE (static_cast<uint16_t>(RT_MAX_STREAM_ID * 3U))
 constexpr uint32_t RT_DEFAULT_STACK_SIZE_32K = 32U * 1024U;
@@ -311,6 +314,7 @@ public:
     virtual StreamSqCqManage *GetStreamSqCqManage() const = 0;
     virtual TaskFactory *GetTaskFactory() const = 0;
     virtual MemoryPoolManager *GetKernelMemoryPool() const = 0;
+    virtual JettyManager *GetJettyManager() const = 0;
     virtual uint32_t GetTschVersion() const = 0;
     virtual uint32_t IsSupportHcomcpu() const = 0;
     virtual uint64_t GetStarsRegBaseAddr() const = 0;

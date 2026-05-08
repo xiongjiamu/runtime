@@ -26,6 +26,9 @@
 #include "model_graph_task.h"
 #include "model_update_task.h"
 #include "stars_david.hpp"
+#include "capture_model_utils.hpp"
+#include "jetty_manager.h"
+#include "stream_capture_jetty_context.hpp"
 
 namespace cce {
 namespace runtime {
@@ -380,68 +383,79 @@ rtError_t ModelSubmitExecuteTask(Model * const mdl, Stream * const streamIn)
     return RT_ERROR_NONE;
 }
 
-static rtError_t GetAndSaveD2dJettyInfo(Model * const mdl, uint32_t sqId, uint32_t deviceId, uint32_t tsId)
+static rtError_t GetJettyInfoForCapture(Model * const mdl, Stream * const sinkStream, JettyType type)
 {
-    struct halSqCqQueryInfo queryInfoIn = {};
-    queryInfoIn.type = DRV_NORMAL_TYPE;
-    queryInfoIn.tsId = tsId;
-    queryInfoIn.sqId = sqId;
-    queryInfoIn.cqId = 0U;
-    queryInfoIn.prop = DRV_SQCQ_PROP_D2D_ASYNC_JETTY_INFO;
+    int32_t streamId = static_cast<int32_t>(sinkStream->Id_());
+    JettyManager* jettyMgr = sinkStream->Device_()->GetJettyManager();
+    JettyInfo jettyInfo = {};
+    rtError_t error = jettyMgr->GetJettyInfoForStream(streamId, type, jettyInfo);
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
+        "GetJettyInfoForStream failed, stream_id=%u, type=%d, error=%d.", streamId, static_cast<int>(type), error);
 
-    COND_RETURN_ERROR(&halSqCqQuery == nullptr, RT_ERROR_DRV_NOT_SUPPORT, "[drv api] halSqCqQuery does not exist.");
-    const drvError_t drvRet = halSqCqQuery(deviceId, &queryInfoIn);
-    /* D2D Jetty队列在首次下发任务时才创建，如果没下发过，返回未初始化 */
-    if (drvRet == DRV_ERROR_UNINIT) {
-        return RT_ERROR_NONE;
-    }
-    if (drvRet != DRV_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "[drv api] halSqCqQuery d2d jetty info failed, device_id=%u, sq_id=%u, drv_ret=%d.",
-            deviceId, sqId, drvRet);
-        return RT_GET_DRV_ERRCODE(drvRet);
-    }
-    if (queryInfoIn.value[0] != 0U) {
-        UbAsyncJettyInfo info = {};
-        info.jettyId = queryInfoIn.value[1];
-        info.dieId = queryInfoIn.value[3];
-        info.functionId = queryInfoIn.value[2];
-        info.piValue = queryInfoIn.value[0];
-        info.sqId = sqId;
-        mdl->SetD2dJettyInfo(info);
-    }
-
+    StreamCaptureJettyContext* context = jettyMgr->GetCaptureJettyContext(streamId, type);
+    uint16_t piValue = (context != nullptr) ? static_cast<uint16_t>(context->validWqeCount) : 0U;
+    UbAsyncJettyInfo info = {};
+    info.dieId = static_cast<uint16_t>(jettyInfo.dieId);
+    info.functionId = static_cast<uint16_t>(jettyInfo.functionId);
+    info.jettyId = static_cast<uint16_t>(jettyInfo.jettyId);
+    info.piValue = piValue;
+    info.sqId = sinkStream->GetSqId();
+    (type == JettyType::JETTY_TYPE_H2D) ? mdl->SetH2dJettyInfo(info) : mdl->SetD2dJettyInfo(info);
     return RT_ERROR_NONE;
 }
 
-static rtError_t GetAndSaveH2dJettyInfo(Model * const mdl, uint32_t sqId, uint32_t deviceId, uint32_t tsId)
+static rtError_t GetJettyInfoFromHal(Model * const mdl, Stream * const sinkStream, JettyType type, drvSqCqPropType_t prop)
 {
+    uint32_t sqId = sinkStream->GetSqId();
+    uint32_t deviceId = sinkStream->Device_()->Id_();
+    uint32_t tsId = sinkStream->Device_()->DevGetTsId();
+
     struct halSqCqQueryInfo queryInfoIn = {};
     queryInfoIn.type = DRV_NORMAL_TYPE;
     queryInfoIn.tsId = tsId;
     queryInfoIn.sqId = sqId;
     queryInfoIn.cqId = 0U;
-    queryInfoIn.prop = DRV_SQCQ_PROP_H2D_ASYNC_JETTY_INFO;
+    queryInfoIn.prop = prop;
 
     COND_RETURN_ERROR(&halSqCqQuery == nullptr, RT_ERROR_DRV_NOT_SUPPORT, "[drv api] halSqCqQuery does not exist.");
     const drvError_t drvRet = halSqCqQuery(deviceId, &queryInfoIn);
-    if (drvRet != DRV_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "[drv api] halSqCqQuery h2d jetty info failed, device_id=%u, sq_id=%u, drv_ret=%d.",
-            deviceId, sqId, drvRet);
-        return RT_GET_DRV_ERRCODE(drvRet);
+    if ((type == JettyType::JETTY_TYPE_D2D) && (drvRet == DRV_ERROR_UNINIT)) {
+        return RT_ERROR_NONE;
     }
+    COND_RETURN_ERROR(drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet),
+        "[drv api] halSqCqQuery failed, device_id=%u, sq_id=%u, drv_ret=%d.", deviceId, sqId, drvRet);
 
     constexpr uint32_t jettyDepth = 2048U;
-    if ((queryInfoIn.value[0] != jettyDepth) && (queryInfoIn.value[0] != 0U)) {
-        UbAsyncJettyInfo info = {};
-        info.jettyId = queryInfoIn.value[1];
-        info.dieId = queryInfoIn.value[3];
-        info.functionId = queryInfoIn.value[2];
-        info.piValue = queryInfoIn.value[0];
-        info.sqId = sqId;
-        mdl->SetH2dJettyInfo(info);
+    bool shouldSave = (type == JettyType::JETTY_TYPE_H2D) ?
+        ((queryInfoIn.value[0] != jettyDepth) && (queryInfoIn.value[0] != 0U)) : (queryInfoIn.value[0] != 0U);
+    if (!shouldSave) {
+        return RT_ERROR_NONE;
     }
 
+    UbAsyncJettyInfo info = {};
+    info.jettyId = queryInfoIn.value[1];
+    info.dieId = queryInfoIn.value[3];
+    info.functionId = queryInfoIn.value[2];
+    info.piValue = queryInfoIn.value[0];
+    info.sqId = sqId;
+    (type == JettyType::JETTY_TYPE_H2D) ? mdl->SetH2dJettyInfo(info) : mdl->SetD2dJettyInfo(info);
     return RT_ERROR_NONE;
+}
+
+static rtError_t GetAndSaveJettyInfoInner(Model * const mdl, Stream * const sinkStream, JettyType type, drvSqCqPropType_t prop)
+{
+    return IsSoftwareSqCaptureModel(mdl) ?
+        GetJettyInfoForCapture(mdl, sinkStream, type) : GetJettyInfoFromHal(mdl, sinkStream, type, prop);
+}
+
+static rtError_t GetAndSaveD2dJettyInfo(Model * const mdl, Stream * const sinkStream)
+{
+    return GetAndSaveJettyInfoInner(mdl, sinkStream, JettyType::JETTY_TYPE_D2D, DRV_SQCQ_PROP_D2D_ASYNC_JETTY_INFO);
+}
+
+static rtError_t GetAndSaveH2dJettyInfo(Model * const mdl, Stream * const sinkStream)
+{
+    return GetAndSaveJettyInfoInner(mdl, sinkStream, JettyType::JETTY_TYPE_H2D, DRV_SQCQ_PROP_H2D_ASYNC_JETTY_INFO);
 }
 
 static void GetAndSaveJettyInfo(Model * const mdl)
@@ -456,8 +470,7 @@ static void GetAndSaveJettyInfo(Model * const mdl)
     if (mdl->GetUbModelH2dFlag()) {
         RT_LOG(RT_LOG_INFO, "ub model includes async h2d copy task.");
         for (Stream * const sinkStream : mdl->StreamList_()) {
-            error = GetAndSaveH2dJettyInfo(mdl, sinkStream->GetSqId(), sinkStream->Device_()->Id_(),
-                sinkStream->Device_()->DevGetTsId());
+            error = GetAndSaveH2dJettyInfo(mdl, sinkStream);
             if (error != RT_ERROR_NONE) {
                 RT_LOG(RT_LOG_ERROR, "GetH2DJettyInfo failed, device_id=%u, sq_id=%u, error=%d.",
                     sinkStream->Device_()->Id_(), sinkStream->GetSqId(), error);
@@ -468,8 +481,7 @@ static void GetAndSaveJettyInfo(Model * const mdl)
     if (mdl->GetUbModelD2dFlag()) {
         RT_LOG(RT_LOG_INFO, "ub model includes async d2d copy task.");
         for (Stream * const sinkStream : mdl->StreamList_()) {
-            error = GetAndSaveD2dJettyInfo(mdl, sinkStream->GetSqId(), sinkStream->Device_()->Id_(),
-                sinkStream->Device_()->DevGetTsId());
+            error = GetAndSaveD2dJettyInfo(mdl, sinkStream);
             if (error != RT_ERROR_NONE) {
                 RT_LOG(RT_LOG_ERROR, "GetD2DJettyInfo failed, device_id=%u, sq_id=%u, error=%d.",
                     sinkStream->Device_()->Id_(), sinkStream->GetSqId(), error);
