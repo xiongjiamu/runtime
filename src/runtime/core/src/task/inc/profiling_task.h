@@ -31,6 +31,7 @@ rtError_t ProfilerTraceExTaskInit(TaskInfo* taskInfo, const uint64_t id, const u
 
 rtError_t PCTraceTaskInit(TaskInfo * const taskInfo, const uint16_t enableTaskIndex,
                           const uint16_t coreDims, std::shared_ptr<PCTrace> pcTracePtr);
+void ToCommandBodyForPCTraceTask(TaskInfo * const taskInfo, rtCommand_t *const command);
 }  // namespace runtime
 }  // namespace cce
 #endif  // RUNTIME_PROFILING_TASK_H
