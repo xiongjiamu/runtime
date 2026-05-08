@@ -139,7 +139,12 @@ template<typename T>
 inline void ConstructCommonAicAivSqePart(const T * const kernelInfo, RtDavidStarsAicAivKernelSqe * const sqe,
     const TaskInfo *taskInfo, const Stream *const stm)
 {
-    const Kernel *kernelPtr = taskInfo->u.aicTaskInfo.kernel;
+    Kernel *kernelPtr = nullptr;
+    if ((taskInfo->type == TS_TASK_TYPE_KERNEL_AICORE) || (taskInfo->type == TS_TASK_TYPE_KERNEL_AIVEC)) {
+        kernelPtr = taskInfo->u.aicTaskInfo.kernel;
+    } else {
+        kernelPtr = kernelInfo->kernel;
+    }
     uint32_t minStackSize = 0U;
     if (kernelPtr != nullptr) {
         minStackSize = kernelPtr->GetMinStackSize1();
