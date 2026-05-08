@@ -13,6 +13,8 @@
 #include "thread_local_container.hpp"
 #include "inner_thread_local.hpp"
 #include "inner_kernel.h"
+#include "program.hpp"
+#include "runtime_handle_guard.h"
 
 namespace cce {
 namespace runtime {
@@ -200,7 +202,11 @@ rtError_t GetStackBufferInfo(const rtBinHandle binHandle, uint32_t deviceId, con
     NULL_PTR_RETURN(device, RT_ERROR_DEVICE_NULL);
     const auto ret = CheckCoreParam(stackType, coreType, coreId);
     COND_RETURN_WITH_NOLOG((ret != RT_ERROR_NONE), ret);
-    Program * const programHdl = RtPtrToPtr<Program *>(binHandle);
+    Program *programHdl = nullptr;
+    const rtError_t handleRet = GetValidatedObject<Program>(binHandle, programHdl);
+    if (handleRet != RT_ERROR_NONE) {
+        return handleRet;
+    }
     if (stackType == RT_STACK_TYPE_SIMT) {
         const uint32_t simtWarpStkSize = device->GetSimtWarpStkSize();
         const uint32_t simtDvgWarpStkSize = device->GetSimtDvgWarpStkSize();

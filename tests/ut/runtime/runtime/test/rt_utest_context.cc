@@ -1015,13 +1015,17 @@ TEST_F(ContextTest, LAUNCH_KERNEL_WITH_HANDLE)
     master_bin.length = m_len;
 
     error = rtRegisterAllKernel(&master_bin, &m_handle);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    Program *realProg = rt_ut::UnwrapOrNull<Program>(m_handle);
+    EXPECT_NE(realProg, nullptr);
 
     uint64_t arg = 0x1234567890;
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &arg;
     argsInfo.argsSize = 4100;
     Stream *stream = (Stream *)ctx->DefaultStream_();
-    error = ctx->LaunchKernelWithHandle(m_handle, 355, 1, &argsInfo, stream, 0, NULL);
+    error = ctx->LaunchKernelWithHandle(realProg, 355, 1, &argsInfo, stream, 0, NULL);
 
     error = rtDevBinaryUnRegister(m_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1391,6 +1395,10 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
     master_bin.length = m_len;
 
     error = rtRegisterAllKernel(&master_bin, &m_handle);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    Program *realProg = rt_ut::UnwrapOrNull<Program>(m_handle);
+    EXPECT_NE(realProg, nullptr);
 
     uint64_t arg = 0x1234567890;
     rtArgsEx_t argsInfo = {};
@@ -1399,7 +1407,7 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
     Stream *stream = (Stream *)ctx->DefaultStream_();
     rtChipType_t oldChipType = ((RawDevice *)(ctx->Device_()))->chipType_;
     ((RawDevice *)(ctx->Device_()))->chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x400)));
-    error = ctx->LaunchKernelWithHandle(m_handle, 1, 1, &argsInfo, stream, 0, NULL);
+    error = ctx->LaunchKernelWithHandle(realProg, 1, 1, &argsInfo, stream, 0, NULL);
     ((RawDevice *)(ctx->Device_()))->chipType_ = oldChipType;
 
     error = rtDevBinaryUnRegister(m_handle);
@@ -1769,7 +1777,11 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
     master_bin.length = m_len;
 
     error = rtRegisterAllKernel(&master_bin, &m_handle);
-    m_prog = (Program *)m_handle;
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    m_prog = rt_ut::UnwrapOrNull<Program>(m_handle);
+    ASSERT_NE(m_prog, nullptr);
+
     Kernel *kernelPtr = new (std::nothrow) Kernel("", 355ULL, m_prog, RT_KERNEL_ATTR_TYPE_AICORE, 10);
     uint64_t arg = 0x1234567890;
     rtArgsEx_t argsInfo = {};
@@ -2150,13 +2162,17 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
     master_bin.length = m_len;
 
     error = rtRegisterAllKernel(&master_bin, &m_handle);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    Program *realProg = rt_ut::UnwrapOrNull<Program>(m_handle);
+    ASSERT_NE(realProg, nullptr);
 
     uint64_t arg = 0x1234567890;
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &arg;
     argsInfo.argsSize = 4100;
     Stream *stream = (Stream *)ctx->DefaultStream_();
-    error = ctx->LaunchKernelWithHandle(m_handle, 1, 1, &argsInfo, stream, 0, NULL);
+    error = ctx->LaunchKernelWithHandle(realProg, 1, 1, &argsInfo, stream, 0, NULL);
 
     error = rtDevBinaryUnRegister(m_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -3775,7 +3791,10 @@ TEST_F(ContextTest, ModelTaskUpdate_test)
     ctx = refObject->GetVal();
     EXPECT_NE(ctx, nullptr);
 
-    rtMdlTaskUpdateInfo_t para;
+    rtMdlTaskUpdateInfo_t para = {};
+    PlainProgram program;
+    Program *programBase = &program;
+    para.hdl = rt_ut::InitAndExportHandle<rtBinHandle>(programBase);
     streamA->bindFlag_.Set(true);
     streamB->bindFlag_.Set(true);
     MOCKER_CPP(&Context::CopyTilingTabToDev).stubs().will(returnValue(1)).then(returnValue(RT_ERROR_NONE));

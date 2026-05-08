@@ -42,6 +42,7 @@
 #include "task_submit.hpp"
 #include "atrace_log.hpp"
 #include "platform/platform_info.h"
+#include "runtime_handle_guard.h"
 #include "stream_state_callback_manager.hpp"
 #include "memory_pool.hpp"
 #include "ini_parse_utils.h"
@@ -1470,6 +1471,7 @@ void Runtime::PutProgram(const Program * const programPtr, bool isUnRegisterApi)
      * kernelTable_.RemoveAll.
      */
     (void)kernelTable_.RemoveAll(prog);
+    ResetEmbeddedInnerHandle<Program>(prog);
     delete prog;
     prog = nullptr;
 }
@@ -4758,7 +4760,11 @@ rtError_t Runtime::GetKernelBin(const char_t *const binFileName,
 rtError_t Runtime::GetBinBuffer(const rtBinHandle binHandle, const rtBinBufferType_t type, void **bin,
                                 uint32_t *binSize) const
 {
-    Program * const programHdl = static_cast<Program *>(binHandle);
+    Program *programHdl = nullptr;
+    const rtError_t handleRet = GetValidatedObject<Program>(binHandle, programHdl);
+    if (handleRet != RT_ERROR_NONE) {
+        return handleRet;
+    }
     RT_LOG(RT_LOG_INFO, "Start to get bin buffer, bin handle %p, program id=%u, buffer type %d",
            binHandle, programHdl->Id_(), type);
     *binSize = programHdl->GetBinarySize();
