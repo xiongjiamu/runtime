@@ -1510,7 +1510,6 @@ TEST_F(DavidTaskTest, construct_davidsqe_for_build_multiple_task)
     InitByStream(task, stream_);
     DavinciMultipleTaskInit(task, &multipleTaskInfo, 0U);
 
-    MOCKER_CPP(&DavidArgManage::UpdateAddrField).stubs();
     ToConstructDavidSqe(task, sqe, sqBaseAddr);
     auto taskNum = GetSendDavidSqeNum(task);
     EXPECT_EQ(taskNum, 2);
