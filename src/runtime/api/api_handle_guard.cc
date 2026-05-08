@@ -18,6 +18,10 @@
 #include "event.hpp"
 #include "notify.hpp"
 #include "stream.hpp"
+#include "args/args_inner.h"
+#include "kernel.hpp"
+#include "program.hpp"
+#include "spec/base_info.hpp"
 
 namespace cce {
 namespace runtime {
@@ -98,6 +102,57 @@ rtError_t ValidateNotifyHandleForApi(rtNotify_t handle, Notify *&outRealObj, con
 rtError_t ValidateCountNotifyHandleForApi(rtCntNotify_t handle, CountNotify *&outRealObj, const char_t *callerFuncName)
 {
     const rtError_t ret = GetValidatedObject<CountNotify>(handle, outRealObj);
+    if (ret == RT_ERROR_NONE) {
+        return RT_ERROR_NONE;
+    } else {
+        return ReportApiHandleValidationError(ret, callerFuncName);
+    }
+}
+
+rtError_t ValidateProgramHandleForApi(rtBinHandle handle, Program *&outRealObj, const char_t *callerFuncName)
+{
+    const rtError_t ret = GetValidatedObject<Program>(handle, outRealObj);
+    if (ret == RT_ERROR_NONE) {
+        return RT_ERROR_NONE;
+    } else {
+        return ReportApiHandleValidationError(ret, callerFuncName);
+    }
+}
+
+rtError_t ValidateKernelHandleForApi(rtFuncHandle handle, Kernel *&outRealObj, const char_t *callerFuncName)
+{
+    const rtError_t ret = GetValidatedObject<Kernel>(handle, outRealObj);
+    if (ret == RT_ERROR_NONE) {
+        return RT_ERROR_NONE;
+    } else {
+        return ReportApiHandleValidationError(ret, callerFuncName);
+    }
+}
+
+rtError_t ValidateArgsHandleForApi(rtArgsHandle handle, RtArgsHandle *&outRealObj, const char_t *callerFuncName)
+{
+    const rtError_t ret = GetValidatedObject<RtArgsHandle>(handle, outRealObj);
+    if (ret == RT_ERROR_NONE) {
+        return RT_ERROR_NONE;
+    } else {
+        return ReportApiHandleValidationError(ret, callerFuncName);
+    }
+}
+
+rtError_t ValidateParamHandleForApi(rtParaHandle handle, ParaDetail *&outRealObj, const char_t *callerFuncName)
+{
+    const rtError_t ret = GetValidatedObject<ParaDetail>(handle, outRealObj);
+    if (ret == RT_ERROR_NONE) {
+        return RT_ERROR_NONE;
+    } else {
+        return ReportApiHandleValidationError(ret, callerFuncName);
+    }
+}
+
+rtError_t ValidateLaunchArgsHandleForApi(rtLaunchArgsHandle handle, rtLaunchArgs_t *&outRealObj,
+    const char_t *callerFuncName)
+{
+    const rtError_t ret = GetValidatedObject<rtLaunchArgs_t>(handle, outRealObj);
     if (ret == RT_ERROR_NONE) {
         return RT_ERROR_NONE;
     } else {
