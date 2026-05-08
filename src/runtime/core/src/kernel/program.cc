@@ -69,6 +69,7 @@ Program::~Program()
     for (uint32_t i = 0U; i < kernelPos_; i++) {
         const Kernel * const delKernel = KernelTable_[i].kernel;
         deletedKernels.push_back(delKernel);
+        ResetEmbeddedInnerHandle<Kernel>(const_cast<Kernel *>(delKernel));
         delete delKernel;
     }
     delete [] KernelTable_;
@@ -78,6 +79,7 @@ Program::~Program()
         const Kernel * const kernel = iter->second;
         const auto it = std::find(deletedKernels.begin(), deletedKernels.end(), kernel);
         if (it == deletedKernels.end()) {
+            ResetEmbeddedInnerHandle<Kernel>(const_cast<Kernel *>(kernel));
             delete kernel;
         }
     }
@@ -1279,6 +1281,7 @@ rtError_t Program::CopySoAndNameToCurrentDevice()
             ret = StoreKernelLiteralNameToDevice(kernel);
             if (unlikely(ret != RT_ERROR_NONE)) {
                 RT_LOG(RT_LOG_ERROR, "fail to store kernel %s literal name to device_id=%d, retCode=%#x", item.first.c_str(), device->Id_(), ret);
+                ResetEmbeddedInnerHandle<Kernel>(kernel);
                 delete kernel;
                 kernelNameMap_.erase(item.first);
             }
@@ -1733,7 +1736,7 @@ rtError_t ElfProgram::RegisterAllKernelCommon(void)
 
         error = KernelNameMapAdd(kernelObj);
         COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            DELETE_O(kernelObj);,
+            ResetEmbeddedInnerHandle<Kernel>(kernelObj); DELETE_O(kernelObj);,
             "Add kernel failed, retCode=%#x.", static_cast<uint32_t>(error));
     }
     return RT_ERROR_NONE;
