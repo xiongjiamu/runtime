@@ -4066,6 +4066,8 @@ TEST_F(UbStreamTest, LaunchKernelWithHandle)
     master_bin.length = m_len; 
     error = rtRegisterAllKernel(&master_bin, &m_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    m_prog = rt_ut::UnwrapOrNull<Program>(m_handle);
+    ASSERT_NE(m_prog, nullptr);
 
     uint64_t arg = 0x1234567890;
     rtArgsEx_t argsInfo = {};
@@ -4079,15 +4081,15 @@ TEST_F(UbStreamTest, LaunchKernelWithHandle)
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stream_->SetSqBaseAddr(newSqAddr);
-    error = rtKernelLaunchWithHandleV2(m_handle, tilingKey, 1, &argsInfo, nullptr, streamHandle_, &taskCfgInfo);
+    error = rtKernelLaunchWithHandleV2(m_prog, tilingKey, 1, &argsInfo, nullptr, streamHandle_, &taskCfgInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtStreamSynchronize(streamHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtKernelLaunchWithHandleV2(m_handle, tilingKey, 1, &argsInfo, nullptr, nullptr, &taskCfgInfo);
+    error = rtKernelLaunchWithHandleV2(m_prog, tilingKey, 1, &argsInfo, nullptr, nullptr, &taskCfgInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_DRV_ERR));
-    error = rtKernelLaunchWithHandleV2(m_handle, tilingKey, 1, &argsInfo, nullptr, streamHandle_, &taskCfgInfo);
+    error = rtKernelLaunchWithHandleV2(m_prog, tilingKey, 1, &argsInfo, nullptr, streamHandle_, &taskCfgInfo);
     EXPECT_EQ(error, ACL_ERROR_RT_DRV_INTERNAL_ERROR);
     stream_->SetSqBaseAddr(oldSqAddr);
     Context *curCtx = Runtime::Instance()->CurrentContext();
@@ -4126,6 +4128,9 @@ TEST_F(UbStreamTest, LaunchKernelWithHandle_Error1)
     master_bin.length = m_len;
 
     error = rtRegisterAllKernel(&master_bin, &m_handle);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    m_prog = rt_ut::UnwrapOrNull<Program>(m_handle);
+    ASSERT_NE(m_prog, nullptr);
 
     uint64_t arg = 0x1234567890;
     rtArgsEx_t argsInfo = {};
@@ -4136,7 +4141,7 @@ TEST_F(UbStreamTest, LaunchKernelWithHandle_Error1)
     taskCfgInfo.qos = 1;
     taskCfgInfo.partId = 1;
 
-    error = rtKernelLaunchWithHandleV2(m_handle, 355, 1, &argsInfo, nullptr, streamHandle_, &taskCfgInfo);
+    error = rtKernelLaunchWithHandleV2(m_prog, 355, 1, &argsInfo, nullptr, streamHandle_, &taskCfgInfo);
     EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
 
     error = rtDevBinaryUnRegister(m_handle);
@@ -4767,7 +4772,8 @@ TEST_F(UbStreamTest, LaunchKernel_HostApi)
     launchConfig.numAttrs = 2;
     launchConfig.attrs = attrs;
 
-    Kernel* kernel = reinterpret_cast<Kernel *>(func_handle);
+    Kernel* kernel = rt_ut::UnwrapOrNull<Kernel>(func_handle);
+    ASSERT_NE(kernel, nullptr);
     kernel->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
     kernel->SetKernelVfType_(static_cast<uint32_t>(AivTypeFlag::AIV_TYPE_SIMT_VF_ONLY));
 
@@ -9239,6 +9245,8 @@ TEST_F(UbStreamTestLite, LaunchKernelWithHandle_Lite)
     master_bin.length = m_len; 
     error = rtRegisterAllKernel(&master_bin, &m_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    m_prog = rt_ut::UnwrapOrNull<Program>(m_handle);
+    ASSERT_NE(m_prog, nullptr);
 
     uint64_t arg = 0x1234567890;
     rtArgsEx_t argsInfo = {};
@@ -9254,10 +9262,10 @@ TEST_F(UbStreamTestLite, LaunchKernelWithHandle_Lite)
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stream_->SetSqBaseAddr(newSqAddr);
-    error = rtKernelLaunchWithHandleV2(m_handle, tilingKey, 1, &argsInfo, nullptr, streamHandle_, &taskCfgInfo);
+    error = rtKernelLaunchWithHandleV2(m_prog, tilingKey, 1, &argsInfo, nullptr, streamHandle_, &taskCfgInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
     argsInfo.argsSize = 1025;
-    error = rtKernelLaunchWithHandleV2(m_handle, tilingKey, 1, &argsInfo, nullptr, streamHandle_, &taskCfgInfo);
+    error = rtKernelLaunchWithHandleV2(m_prog, tilingKey, 1, &argsInfo, nullptr, streamHandle_, &taskCfgInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
     stream_->SetSqBaseAddr(oldSqAddr);
     TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream_)->taskResMang_));
@@ -9922,7 +9930,8 @@ TEST_F(UbStreamTestLite, LaunchKernel_HostApi_Lite)
     launchConfig.numAttrs = RT_LAUNCH_ATTRIBUTE_MAX;
     launchConfig.attrs = attrs;
 
-    Kernel* kernel = reinterpret_cast<Kernel *>(func_handle);
+    Kernel* kernel = rt_ut::UnwrapOrNull<Kernel>(func_handle);
+    ASSERT_NE(kernel, nullptr);
     kernel->SetKernelVfType_(static_cast<uint32_t>(AivTypeFlag::AIV_TYPE_SIMT_VF_ONLY));
     kernel->SetShareMemSize_(2048);
     kernel->SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
@@ -13950,6 +13959,8 @@ TEST_F(UbStreamTest3, fusion_launch_api_test_ub_stream_error)
     master_bin.length = m_len; 
     error = rtRegisterAllKernel(&master_bin, &m_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    m_prog = rt_ut::UnwrapOrNull<Program>(m_handle);
+    ASSERT_NE(m_prog, nullptr);
 
     uint64_t arg = 0x1234567890;
     rtFusionArgsEx_t argsInfo = {};
@@ -13977,7 +13988,7 @@ TEST_F(UbStreamTest3, fusion_launch_api_test_ub_stream_error)
     launchConfig.numAttrs = 2;
     launchConfig.attrs = attrs;
     fusionInfo.subTask[1].type = RT_FUSION_AICORE;
-    fusionInfo.subTask[1].task.aicoreInfo.hdl = m_handle;
+    fusionInfo.subTask[1].task.aicoreInfo.hdl = m_prog;
     fusionInfo.subTask[1].task.aicoreInfo.tilingKey = tilingKey;
     fusionInfo.subTask[1].task.aicoreInfo.config = &launchConfig;
 
