@@ -166,7 +166,7 @@ namespace utils {
         MSPROF_ENV_ERROR("EK0202", std::vector<std::string>({"operation"}),             \
             std::vector<std::string>({"std::make_shared"}));                            \
         action;                                                                         \
-    }                                                                                   \                                                                                   \
+    }                                                                                   \
 
 #define FUNRET_CHECK_RET_VAL(EXPR) do {                      \
     if (EXPR) {                                              \
