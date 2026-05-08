@@ -776,7 +776,8 @@ H2DCopyMgr* UmaArgLoader::SelectAllocator(uint32_t size, LoadPolicy policy) cons
 {
     switch (policy) {
         case LoadPolicy::LP_NO_MIX: {
-            if (size > (ARG_ENTRY_INCRETMENT_SIZE + ARG_ENTRY_SIZE)) {
+            // 使用maxItemSize_来匹配运行时真实的maxArgAllocator_容量上限
+            if (size > maxItemSize_) {
                 return randomAllocator_;
             }
             return SelectPcieFirstAllocator(size);
