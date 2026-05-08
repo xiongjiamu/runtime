@@ -323,6 +323,7 @@ private:
     bool trackDataReportFlag_{false};
     std::atomic<uint32_t> seqId_{0};
     std::set<void *> argLoaderBackup_;
+    std::mutex jettyMutex_;
 };
 }
 }
