@@ -7,8 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#include "maintenance_task.h"
-#include "stream_task.h"
+
 #include <string>
 #include "cond_c.hpp"
 #include "internal_error_define.hpp"
@@ -17,6 +16,8 @@
 #include "spec/base_info.hpp"
 #include "common_task.h"
 #include "cmo_barrier_c.hpp"
+#include "maintenance_task.h"
+#include "stream_task.h"
 #include "api_impl.hpp"
 #include "runtime_handle_guard.h"
 #include "base.hpp"
