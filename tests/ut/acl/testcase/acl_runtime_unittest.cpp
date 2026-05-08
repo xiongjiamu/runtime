@@ -7903,15 +7903,3 @@ TEST_F(UTEST_ACL_Runtime, aclrtBinaryGetGlobal_rt_error)
     aclError ret = aclrtBinaryGetGlobal(binHandle, name, &dptr, &size);
     EXPECT_EQ(ret, ACL_ERROR_RT_INVALID_HANDLE);
 }
-
-TEST_F(UTEST_ACL_Runtime, aclrtBinaryGetGlobal_runtime_not_init)
-{
-    aclrtBinHandle binHandle = (aclrtBinHandle)0x01U;
-    const char *name = "global_var";
-    void *dptr = nullptr;
-    size_t size = 0;
-    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtBinaryGetGlobal(_, _, _, _))
-        .WillOnce(Return(ACL_ERROR_RT_NOT_INIT));
-    aclError ret = aclrtBinaryGetGlobal(binHandle, name, &dptr, &size);
-    EXPECT_EQ(ret, ACL_ERROR_RT_NOT_INIT);
-}

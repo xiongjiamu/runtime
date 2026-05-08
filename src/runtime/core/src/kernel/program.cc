@@ -858,9 +858,9 @@ ElfProgram::ElfProgram(const rtKernelAttrType kernelAttrType) : Program(kernelAt
 {
     kernels_ = nullptr;
     SetType(Program::ELF_PROGRAM);
-    elfData_ = new (std::nothrow) rtElfData;
-    if (elfData_ != nullptr) {
-        InitRtElfData(elfData_);
+    elfData_ = new (std::nothrow) rtElfData();
+    if (elfData_ == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "new elfData_ failed.");
     }
 }
 
