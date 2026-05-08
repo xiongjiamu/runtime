@@ -1,0 +1,38 @@
+﻿本 PR 为 ACL Runtime API 补齐 C++ 模板封装和函数重载接口，提供类型安全的调用方式。
+
+## 主要变更
+
+### 代码实现（395 行）
+- 新增头文件：include/external/acl/acl_rt_cxx.h（226 行）
+- 7 个函数重载接口 + 16 个模板封装接口
+- 15 个单元测试用例
+- 零运行时开销（static inline）
+
+### API 文档（2056 行）
+- 新增章节：docs/03_api_ref/26_C++ API Routines.md（2053 行）
+- 23 个接口详细文档 + 示例代码
+- 参考 CUDA C++ API Routines 文档风格
+
+## 新增接口
+
+### 函数重载（7 个）
+- aclrtSynchronizeDevice(timeout)
+- aclrtSynchronizeStream(stream, timeout)
+- aclrtSynchronizeEvent(event, timeout)
+- aclrtStreamWaitEvent(stream, event, timeout)
+- aclrtCreateStream(stream, priority, flag)
+- aclrtCreateEvent(event, flag)
+- aclrtSetOpExecuteTimeOut(timeout, actualTimeout)
+
+### 模板封装（16 个）
+内存分配（3）、内存拷贝（9）、主机内存管理（3）、指针属性（1）、统一内存预取（3）
+
+## 变更类型
+- [x] 新功能
+- [x] 文档更新
+
+## 关联 Issue
+Closes #1777, Related #428
+
+## 测试
+bash build.sh + ut/acl_runtime_unittest
