@@ -6905,7 +6905,7 @@ rtError_t ApiImpl::BinaryGetGlobal(const rtBinHandle binHandle, const char *name
                                 "binary not loaded to device, device_id=%u", dev->Id_());
 
     if (dptr != nullptr) {
-        *dptr = reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(baseAddr) + offset);
+        *dptr = RtValueToPtr<void *>(RtPtrToValue(baseAddr) + offset);
     }
     if (size != nullptr) {
         *size = static_cast<size_t>(symbolSize);
