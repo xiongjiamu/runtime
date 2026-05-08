@@ -8519,8 +8519,8 @@ rtError_t ApiImpl::FuncGetName(const Kernel * const kernel, const uint32_t maxLe
 {
     const errno_t error = memcpy_s(name, static_cast<size_t>(maxLen), kernel->Name_().c_str(), kernel->Name_().length() + 1U);
     if (error != EOK) {
-        std::string extendInfo4 = "destAddr=" + std::to_string(reinterpret_cast<uintptr_t>(name)) +
-                                  ", srcAddr=" + std::to_string(reinterpret_cast<uintptr_t>(kernel->Name_().c_str())) +
+        std::string extendInfo4 = "destAddr=" + std::to_string(RtPtrToValue<uintptr_t>(name)) +
+                                  ", srcAddr=" + std::to_string(RtPtrToValue<uintptr_t>(kernel->Name_().c_str())) +
                                   ", maxLen=" + std::to_string(static_cast<size_t>(maxLen)) + "(bytes)" +
                                   ", actualLen=" + std::to_string(kernel->Name_().length() + 1U) + "(bytes)";
         RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1020, __func__,
