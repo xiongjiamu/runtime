@@ -21,20 +21,15 @@
 namespace cce {
 namespace runtime {
 
+constexpr uint32_t JETTY_POOL_ACQUIRE_RETRY_MAX_COUNT = 10U;
+
 class JettyManager {
 public:
-    /**
-     * @brief 获取 JettyManager 单例实例
-     * @return JettyManager& 单例实例引用
-     */
-    static JettyManager& Instance();
-
-    /**
-     * @brief 初始化 JettyManager
-     * @param deviceId 设备 ID
-     * @return rtError_t 错误码
-     */
-    rtError_t Init(uint32_t deviceId);
+    explicit JettyManager(uint32_t deviceId);
+    ~JettyManager()
+    {
+        Clear();
+    }
 
     /**
      * @brief 为流预留 Jetty(Capture 阶段使用)
@@ -80,12 +75,6 @@ public:
     rtError_t GetJettyInfoForStream(int32_t streamId, JettyType type, JettyInfo& jettyInfo);
 
     /**
-     * @brief 释放流的所有 Jetty
-     * @param streamId 流 ID
-     */
-    void ReleaseAllJettysForStream(int32_t streamId);
-
-    /**
      * @brief 获取或创建流的 Capture Jetty 上下文
      * @param stream 流
      * @param type Jetty 类型
@@ -114,16 +103,12 @@ public:
     void Clear();
 
 private:
-    JettyManager() = default;
-    ~JettyManager() = default;
-
-    JettyManager(const JettyManager&) = delete;
-    JettyManager& operator=(const JettyManager&) = delete;
-
-    // streamCaptureContexts_ 是唯一映射：key=(streamId, JettyType) → StreamCaptureJettyContext
-    // context.jettyHandle 是 jetty 的唯一标识，完整信息从 JettyPool 查询
+    std::unique_ptr<JettyPool> jettyPool_;
     std::map<std::pair<uint32_t, JettyType>, std::unique_ptr<StreamCaptureJettyContext>> streamCaptureContexts_;
-    mutable std::mutex managerLock_;
+    mutable std::recursive_mutex managerLock_;
+    
+    rtError_t AcquireJettyWithRetry(JettyType type, int32_t streamId, 
+                                     const CaptureModel * const excludeMdl, JettyInfo& jettyInfo);
 };
 
 } // namespace runtime

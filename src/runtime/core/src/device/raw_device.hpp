@@ -21,6 +21,7 @@
 #include "ctrl_sq.hpp"
 #include "program.hpp"
 #include "soma.hpp"
+#include "jetty_manager.h"
 namespace cce {
 namespace runtime {
 
@@ -331,6 +332,11 @@ public:
     MemoryPoolManager *GetKernelMemoryPool() const override
     {
         return kernelMemPoolMng_;
+    }
+
+    JettyManager *GetJettyManager() const override
+    {
+        return jettyManager_.get();
     }
 
     uint32_t GetTschVersion() const override
@@ -957,6 +963,7 @@ private:
     MemoryPoolManager* kernelMemPoolMng_;
     uint64_t devProfStatus_;
     StreamSqCqManage *streamSqCqManage_;
+    std::unique_ptr<JettyManager> jettyManager_;
     uint32_t tschVersion_{static_cast<uint32_t>(TS_VERSION_LATEST)};
     uint32_t isSupportHcomcpu_{0U};
     DeviceErrorProc *deviceErrorProc_;
