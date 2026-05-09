@@ -1641,3 +1641,13 @@ TEST_F(TaskTestV201, Test_IpcRecordTask)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     free(sqe);
 }
+
+TEST_F(TaskTestV201, RT_SetOpExecuteWithMs)
+{
+    rtError_t error;
+    rtStream_t stream;
+    uint32_t timeout = 0;
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    error = rtSetOpExecuteTimeOut(100);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
