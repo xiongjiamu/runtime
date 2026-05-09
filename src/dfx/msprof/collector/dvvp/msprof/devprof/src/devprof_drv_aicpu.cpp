@@ -86,15 +86,15 @@ STATIC int32_t ProfStartAicpu(ProfSampleStartPara *para)
             return PROFILING_FAILED;
         }
         auto *bufferInfo = static_cast<Devprof::AicpuUserProfileBufferInfo *>(para->out_data);
-        bufferInfo->bufferSize = static_cast<uint32_t>(instance->GetHostMoveBufferSize());
-        bufferInfo->bufferBaseUserVa = reinterpret_cast<uint64_t>(instance->GetHostMoveBuffer());
-        bufferInfo->bufferReadPtrUserVa = reinterpret_cast<uint64_t>(instance->GetHostMoveReadOffsetPtr());
-        bufferInfo->bufferWritePtrUserVa = reinterpret_cast<uint64_t>(instance->GetHostMoveWriteOffsetPtr());
+        bufferInfo->buffer_size = static_cast<uint32_t>(instance->GetHostMoveBufferSize());
+        bufferInfo->buffer_base_user_va = reinterpret_cast<uint64_t>(instance->GetHostMoveBuffer());
+        bufferInfo->buffer_read_ptr_user_va = reinterpret_cast<uint64_t>(instance->GetHostMoveReadOffsetPtr());
+        bufferInfo->buffer_write_ptr_user_va = reinterpret_cast<uint64_t>(instance->GetHostMoveWriteOffsetPtr());
         para->out_data_len = sizeof(Devprof::AicpuUserProfileBufferInfo);
         instance->SetSupportHostMove(true);
         MSPROF_LOGI("Host move mode enabled, buffer VA: 0x%llx, size: %u, rptr VA: 0x%llx, wptr VA: 0x%llx",
-            bufferInfo->bufferBaseUserVa, bufferInfo->bufferSize,
-            bufferInfo->bufferReadPtrUserVa, bufferInfo->bufferWritePtrUserVa);
+            bufferInfo->buffer_base_user_va, bufferInfo->buffer_size,
+            bufferInfo->buffer_read_ptr_user_va, bufferInfo->buffer_write_ptr_user_va);
     } else {
         instance->SetSupportHostMove(false);
     }
