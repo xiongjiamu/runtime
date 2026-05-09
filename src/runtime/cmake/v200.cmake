@@ -98,8 +98,8 @@ set(david_series_common_task_src_file
     ${RUNTIME_CORE_DIR}/src/task/task_recycle/v200/task_recycle.cc
     ${RUNTIME_CORE_DIR}/src/task/task_recycle/v200/task_recycle_common_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_recycle/v200/task_recycle_cqrpt_base.cc
-${RUNTIME_CORE_DIR}/src/task/task_info/task_manager_david.cc
-${RUNTIME_FEATURE_DIR}/ccu/ccu_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/task_manager_david.cc
+    ${RUNTIME_FEATURE_DIR}/ccu/ccu_task.cc
     ${RUNTIME_CORE_DIR}/src/task/v200_base/davinci_task_launch_config.cc
     ${RUNTIME_FEATURE_DIR}/fusion/fusion_task.cc
     ${RUNTIME_FEATURE_DIR}/ccu/ccu_sqe.cc
@@ -352,8 +352,8 @@ set(libruntime_v200_v201_common_src_files
     ${RUNTIME_FEATURE_DIR}/cntnotify/count_notify.cc
     ${RUNTIME_CORE_DIR}/src/launch/aix_c.cc
     ${RUNTIME_CORE_DIR}/src/launch/aicpu_starsv2.cc
-${RUNTIME_FEATURE_DIR}/fusion/fusion_c.cc
-${RUNTIME_CORE_DIR}/src/launch/dvpp_starsv2.cc
+    ${RUNTIME_FEATURE_DIR}/fusion/fusion_c.cc
+    ${RUNTIME_CORE_DIR}/src/launch/dvpp_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/launch/cond_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/launch/label_common.cc
     ${RUNTIME_CORE_DIR}/src/launch/label_starsv2.cc
