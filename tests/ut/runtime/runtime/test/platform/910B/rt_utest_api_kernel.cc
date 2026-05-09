@@ -17,6 +17,7 @@
 #include "rt_error_codes.h"
 #include "api_impl.hpp"
 #include "api_decorator.hpp"
+#include "api_error.hpp"
 #include "api_profile_log_decorator.hpp"
 #include "api_profile_decorator.hpp"
 #include "dev.h"
@@ -573,13 +574,24 @@ TEST_F(CloudV2ApiKernelTest, TestApiImplBinaryGetGlobal_NullOutputsParams)
     EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
+TEST_F(CloudV2ApiKernelTest, TestApiImplBinaryGetGlobal_CPUKernelNotSupport)
+{
+    PlainProgram prog(RT_KERNEL_REG_TYPE_CPU);
+    ApiImpl impl;
+    ApiErrorDecorator apiError(&impl);
+    void *dptr = nullptr;
+    size_t size = 0;
+    rtError_t ret = apiError.BinaryGetGlobal((rtBinHandle)(&prog), "test_symbol", &dptr, &size);
+    EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
+}
+
 TEST_F(CloudV2ApiKernelTest, TestApiImplBinaryGetGlobal_XPUFeatureNotSupport)
 {
     MOCKER_CPP(&DevInfoManage::IsSupportChipFeature).stubs().will(returnValue(true));
     ApiImpl apiImpl;
     void *dptr = nullptr;
     size_t size = 0;
-    rtError_t ret = apiImpl.BinaryGetGlobal((rtBinHandle)0x01, "test_symbol", &dptr, &size);
+    rtError_t ret = rtBinaryGetGlobal((rtBinHandle)0x01, "test_symbol", &dptr, &size);
     EXPECT_EQ(ret, RT_ERROR_FEATURE_NOT_SUPPORT);
 }
 
