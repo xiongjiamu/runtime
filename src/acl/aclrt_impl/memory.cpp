@@ -744,7 +744,7 @@ aclError aclrtMemsetD32Impl(void* ptr, size_t memSize, uint32_t value, size_t N)
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
     ACL_REQUIRES_POSITIVE(N);
     
-    // ========== 新增：4 字节对齐检查 ==========
+    // 4 字节对齐检查
     if ((reinterpret_cast<uintptr_t>(ptr) & 0x3) != 0) {
         ACL_LOG_INNER_ERROR("Pointer %p is not 4-byte aligned", ptr);
         return ACL_ERROR_INVALID_PARAM;
@@ -785,7 +785,7 @@ aclError aclrtMemsetD32AsyncImpl(void* ptr, size_t memSize, uint32_t value,
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
     ACL_REQUIRES_POSITIVE(N);
 
-    // ========== 新增：4 字节对齐检查 ==========
+    // 4 字节对齐检查
     if ((reinterpret_cast<uintptr_t>(ptr) & 0x3) != 0) {
         ACL_LOG_INNER_ERROR("Pointer %p is not 4-byte aligned", ptr);
         return ACL_ERROR_INVALID_PARAM;

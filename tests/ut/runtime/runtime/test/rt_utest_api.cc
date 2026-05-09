@@ -13,9 +13,6 @@
 #include "rt_utest_config_define.hpp"
 #include "rt_unwrap.h"
 #include "data/elf.h"
-#include "npu_driver.hpp"
-#include "common_memset_d32.h"
-#include "rt_simd_utils.h"
 
 class ApiTest7 : public testing::Test
 {
@@ -864,8 +861,6 @@ TEST_F(ApiTest, memsetAsync_coverage)
     rtError_t error = api.MemsetAsync(devPtr, 60, 0, 60, NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
-
-//TEST
 
 drvError_t drvDeviceGetChannelTypeByAddrStubD2d(void *src, void* dest, uint8_t *Channel_type, uint32_t *HCCS_id)
 {

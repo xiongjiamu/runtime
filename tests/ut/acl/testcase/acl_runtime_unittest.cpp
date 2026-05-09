@@ -1687,7 +1687,6 @@ TEST_F(UTEST_ACL_Runtime, memory_memcpyAsync)
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
 }
 
-// 辅助 stub 函数，用于 mock rtsPointerGetAttributes
 static rtError_t rtsPointerGetAttributesToHost(const void *ptr, rtPtrAttributes_t *attributes) {
     (void)ptr;
     attributes->location.type = RT_MEMORY_LOC_HOST;  // 0
@@ -1865,7 +1864,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_large_N_null_stream) {
     aclrtFreeHost(ptr);
 }
 
-// ==================== 1GB 测试（仅参数检查） ====================
+// ==================== 1GB 测试 ====================
 TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_1GB_N_success) {
     void *ptr = (void *)0x01;
     const size_t N = 268435456;

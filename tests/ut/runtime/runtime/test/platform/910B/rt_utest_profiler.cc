@@ -3160,7 +3160,7 @@ TEST_F(ProfilerTest, MemsetD32Test)
     uint64_t count = 256;
 
     ApiImpl* apiImpl_ = new ApiImpl();
-    // Mock ApiImpl 的 MemsetD32 方法，避免实际调用底层
+    // Mock ApiImpl 的 MemsetD32 方法
     MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::MemsetD32).stubs().will(returnValue(RT_ERROR_NONE));
 
     Profiler *profiler = ((Runtime *)Runtime::Instance())->profiler_;

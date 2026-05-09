@@ -15,11 +15,11 @@
 #include <cstring>
 
 // ==================== 平台检测宏 ====================
-#if defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
+#if defined(__x86_64__)
     #define RT_ARCH_X86 1
     #include <immintrin.h>
     #include <cpuid.h>
-#elif defined(__arm__) || defined(__aarch64__) || defined(_M_ARM) || defined(_M_ARM64)
+#elif defined(__arm__) || defined(__aarch64__)
     #define RT_ARCH_ARM 1
     #include <arm_neon.h>
 #endif

@@ -10721,7 +10721,6 @@ TEST_F(ApiDavidTest, test_memset_d32_async_host_success)
     for (size_t i = 0; i < count; ++i) {
         EXPECT_EQ(p[i], value);
     }
-
     rtFreeHost(hostPtr);
 }
 
@@ -10734,14 +10733,9 @@ TEST_F(ApiDavidTest, test_memset_d32_async_device_success)
 
     rtError_t error = rtMalloc(&devPtr, size, RT_MEMORY_HBM, DEFAULT_MODULEID);
     ASSERT_EQ(error, RT_ERROR_NONE);
-
-    // 由于 David 环境下 Device 路径会调用 MemcopyAsync 等底层函数，需要 mock 避免实际硬件操作
     MOCKER(MemcopyAsync).stubs().will(returnValue(RT_ERROR_NONE));
-
     ApiImplDavid apiImpl;
     rtError_t ret = apiImpl.MemsetD32Async(devPtr, size, value, count, stream_);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-
-    // 可选：验证内存内容（需要先拷贝回 Host，这里暂不验证，依赖 mock 成功）
     rtFree(devPtr);
 }

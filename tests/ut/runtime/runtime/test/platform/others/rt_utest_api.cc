@@ -7473,7 +7473,7 @@ TEST_F(ApiTest, rtMemsetD32_device_large_count)
         GTEST_SKIP() << "Failed to allocate large device memory, skip test.";
     }
 
-    // Mock 底层 MemcopyAsync 避免实际 DMA（或依赖真实行为）
+    // Mock 底层 MemcopyAsync
     MOCKER(MemcopyAsync).stubs().will(returnValue(RT_ERROR_NONE));
 
     const uint32_t value = 0x12345678;
@@ -7517,7 +7517,7 @@ TEST_F(ApiTest, rtMemsetD32_unaligned_host_address)
     uint64_t availableCount = (size - 2) / sizeof(uint32_t);
 
     rtError_t error = rtMemsetD32(unalignedDst, size - 2, 0xDEADBEEF, availableCount);
-    EXPECT_EQ(error, RT_ERROR_NONE);  // 应返回错误，因为地址不是 4 字节对齐
+    EXPECT_EQ(error, RT_ERROR_NONE);
 
     rtFreeHost(alignedPtr);
 }
@@ -7593,11 +7593,8 @@ TEST_F(ApiTest, rtMemsetD32_value_all_one)
 
 TEST_F(ApiTest, rtMemsetD32_host_mem_alloc_failure)
 {
-    // Mock rtMallocHost 返回失败
     MOCKER(rtMallocHost).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
-
     void *hostPtr = nullptr;
     rtError_t error = rtMallocHost(&hostPtr, 1024, DEFAULT_MODULEID);
     EXPECT_NE(error, RT_ERROR_NONE);
-    // 实际调用 rtMemsetD32 前需要有效内存，此测试仅验证分配失败路径
 }
