@@ -10,6 +10,7 @@
 
 #include "runtime.hpp"
 #include "stars_david.hpp"
+#include "memory_task.h"
 #include "stream_david.hpp"
 #include "stars_cond_isa_helper.hpp"
 #include "event.hpp"
