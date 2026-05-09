@@ -104,7 +104,7 @@ void ConstructDavidSqeForAicpuMsgVersionTask(TaskInfo * const taskInfo, rtDavidS
 
     sqe->qos = stm->Device_()->GetTsdQos();
     sqe->res2 = 0U;
-    sqe->sqeIndex = 0U;
+    sqe->sqeIndex = 0U; // useless
     sqe->kernelCredit = RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT;
 
     sqe->usrData.pid = 0U;
@@ -116,9 +116,9 @@ void ConstructDavidSqeForAicpuMsgVersionTask(TaskInfo * const taskInfo, rtDavidS
     sqe->usrData.u.msgVersion.version = task->version;
 
     sqe->subTopicId = 0U;
-    sqe->topicId = 5U;
+    sqe->topicId = 5U; // EVENT_TS_CTRL_MSG
     sqe->groupId = 0U;
-    sqe->usrDataLen = 12U;
+    sqe->usrDataLen = 12U;         /* 8 + 4 */
 
     sqe->destPid = 0U;
     PrintDavidSqe(davidSqe, "AicpuMsgVersionTask");
