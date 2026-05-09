@@ -1176,7 +1176,7 @@ rtError_t Stream::StreamAbort()
 
 rtError_t Stream::CleanSq()
 {
-    const rtError_t error = device_->Driver_()->CleanSq(device_->Id_(), device_->DevGetTsId(), sqId_);
+    const rtError_t error = device_->Driver_()->CleanSq(device_->Id_(), device_->DevGetTsId(), sqId_, flags_);
     return error;
 }
 
