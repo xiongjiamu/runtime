@@ -552,6 +552,7 @@ RTS_API rtError_t rtsLaunchHostFunc(rtStream_t stm, const rtCallback_t callBackF
  */
 RTS_API rtError_t rtsBinaryGetDevAddress(const rtBinHandle binHandle, void **bin, uint32_t *binSize);
 
+
 #if defined(__cplusplus)
 }
 #endif
