@@ -152,7 +152,7 @@ int32_t ProfAclMgr::ProfInitPrecheck() const
     if (mode_ == WORK_MODE_CMD) {
         MSPROF_LOGW("Acl profiling api mode is disabled because working on cmd mode");
         MSPROF_INPUT_ERROR("EK0007", std::vector<std::string>({"mode1", "mode2"}),
-            std::vector<std::string>({"acl api", "cmd, acljson or geoption"}));
+            std::vector<std::string>({"aclapi", "commandline, acljson or geoption"}));
         return ACL_ERROR_PROF_ALREADY_RUN;
     }
     if (mode_ == WORK_MODE_API_CTRL) {
@@ -173,7 +173,7 @@ int32_t ProfAclMgr::ProfStartPrecheck() const
     if (mode_ == WORK_MODE_CMD) {
         MSPROF_LOGW("Acl profiling api mode is disabled because working on cmd mode");
         MSPROF_INPUT_ERROR("EK0007", std::vector<std::string>({"mode1", "mode2"}),
-            std::vector<std::string>({"acl api", "cmd, acljson or geoption"}));
+            std::vector<std::string>({"aclapi", "commandline, acljson or geoption"}));
         return ACL_ERROR_PROF_ALREADY_RUN;
     }
     if (mode_ == WORK_MODE_OFF) {
@@ -210,12 +210,12 @@ int32_t ProfAclMgr::ProfSubscribePrecheck() const
     if (mode_ == WORK_MODE_CMD) {
         MSPROF_LOGW("Acl profiling api mode is disabled because working on cmd mode");
         MSPROF_INPUT_ERROR("EK0007", std::vector<std::string>({"mode1", "mode2"}),
-            std::vector<std::string>({"subscribe", "cmd, acljson or geoption"}));
+            std::vector<std::string>({"subscribe", "commandline, acljson or geoption"}));
         return ACL_ERROR_PROF_ALREADY_RUN;
     }
     MSPROF_LOGE("Acl profiling api subscribe conflicts with other api mode %d", mode_);
     MSPROF_INPUT_ERROR("EK0007", std::vector<std::string>({"mode1", "mode2"}),
-        std::vector<std::string>({"subscribe", "acl api"}));
+        std::vector<std::string>({"subscribe", "aclapi"}));
     return ACL_ERROR_PROF_API_CONFLICT;
 }
 
