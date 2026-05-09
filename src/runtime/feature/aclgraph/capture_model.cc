@@ -11,6 +11,7 @@
 #include "context.hpp"
 #include "stream_sqcq_manage.hpp"
 #include "event.hpp"
+#include "event_task.h"
 #include "notify.hpp"
 #include "profiler.hpp"
 #include "api_impl.hpp"
