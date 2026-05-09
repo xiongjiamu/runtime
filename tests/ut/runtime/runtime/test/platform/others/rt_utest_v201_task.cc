@@ -1641,3 +1641,25 @@ TEST_F(TaskTestV201, Test_IpcRecordTask)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     free(sqe);
 }
+
+TEST_F(TaskTestV201, RT_SetOpExecuteWithMs)
+{
+    rtError_t error;
+    rtStream_t stream;
+    uint32_t timeout = 0;
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    error = rtSetOpExecuteTimeOut(100);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(TaskTestV201, rt_startAicpuSd)
+{
+    rtError_t error;
+    uint32_t timeout = 0;
+    Device* device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+    Stream *stream = new Stream((Device *)device, 0);
+    MOCKER_CPP_VIRTUAL(stream, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    error = rtInstance->SendMsgToAicpu(device_);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
