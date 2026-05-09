@@ -398,6 +398,10 @@ void Init(Context &ctx)
 
 void Update(Context &ctx, const uint8_t *data, size_t len)
 {
+    if (data == nullptr && len > 0) {
+        TSD_ERROR("[TsdSha256] Update called with nullptr data and non-zero len.");
+        return;
+    }
     LogSha256Backend();
     UpdateCore(ctx, data, len, CompressBlock);
 }
