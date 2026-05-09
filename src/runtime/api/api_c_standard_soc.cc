@@ -22,7 +22,6 @@
 #include "prof_map_ge_model_device.hpp"
 #include "runtime.hpp"
 #include "thread_local_container.hpp"
-#include "toolchain/prof_api.h"
 #include "prof_acl_api.h"
 #include "soc_info.h"
 #include "task_abort.hpp"
@@ -1524,6 +1523,13 @@ rtError_t rtModelGetStreams(rtModel_t const mdl, rtStream_t *streams, uint32_t *
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(numStreams, RT_ERROR_INVALID_VALUE);
     if (streams == nullptr) {
         const rtError_t error = apiInstance->ModelGetStreams(realModel, nullptr, numStreams);
+        ERROR_RETURN_WITH_EXT_ERRCODE(error);
+        return ACL_RT_SUCCESS;
+    }
+    if (*numStreams == 0U) {
+        // streams非空但numStreams为0时，表示输出数组容量不足，不是查询stream数量。
+        Stream *stream = nullptr;
+        const rtError_t error = apiInstance->ModelGetStreams(realModel, &stream, numStreams);
         ERROR_RETURN_WITH_EXT_ERRCODE(error);
         return ACL_RT_SUCCESS;
     }
