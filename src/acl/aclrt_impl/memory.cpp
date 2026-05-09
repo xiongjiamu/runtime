@@ -721,6 +721,101 @@ aclError aclrtMemsetAsyncImpl(void *devPtr, size_t maxCount, int32_t value, size
     return ACL_SUCCESS;
 }
 
+static bool IsAclMemory(const void* ptr) {
+    if (ptr == nullptr) {
+        return false;
+    }
+    aclrtPtrAttributes attr;
+    aclError ret = aclrtPointerGetAttributesImpl(ptr, &attr);
+    if (ret != ACL_SUCCESS) {
+        return false;
+    }
+    // 判断内存位置类型
+    return (attr.location.type == ACL_MEM_LOCATION_TYPE_HOST ||
+            attr.location.type == ACL_MEM_LOCATION_TYPE_DEVICE || attr.location.type == ACL_MEM_LOCATION_TYPE_HOST_NUMA);
+}
+
+aclError aclrtMemsetD32Impl(void* ptr, size_t memSize, uint32_t value, size_t N) {
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemsetD32);
+
+    ACL_LOG_DEBUG("start to execute aclrtMemsetD32, memSize = %zu, N = %zu, value = 0x%x",
+                  memSize, N, value);
+
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    ACL_REQUIRES_POSITIVE(N);
+    
+    // ========== 新增：4 字节对齐检查 ==========
+    if ((reinterpret_cast<uintptr_t>(ptr) & 0x3) != 0) {
+        ACL_LOG_INNER_ERROR("Pointer %p is not 4-byte aligned", ptr);
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
+    const size_t requiredBytes = N * sizeof(uint32_t);
+    if (requiredBytes > memSize) {
+        ACL_LOG_INNER_ERROR("memory size is not enough, required %zu bytes but only %zu bytes",
+                            requiredBytes, memSize);
+        const std::vector<const char*> paramNames = {"param", "value", "reason"};
+        const std::vector<const char*> paramValues = {"N", std::to_string(N).c_str(),
+                                                      "N * 4 must be less than or equal to memSize"};
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG, paramNames, paramValues);
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    if (!IsAclMemory(ptr)) {
+        ACL_LOG_INNER_ERROR("Only memory allocated by aclrtMalloc or aclrtMallocHost is supported.");
+        return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+    }
+
+    const rtError_t rtErr = rtMemsetD32(ptr, static_cast<uint64_t>(memSize), value, N);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("aclrtMemsetD32 failed, runtime result = %d",
+                           static_cast<int32_t>(rtErr));
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    return ACL_SUCCESS;
+}
+
+aclError aclrtMemsetD32AsyncImpl(void* ptr, size_t memSize, uint32_t value,
+                             size_t N, aclrtStream stream) {
+    ACL_PROFILING_REG(acl::AclProfType::AclrtMemsetD32Async);
+
+    ACL_LOG_DEBUG("start to execute aclrtMemsetD32Async, memSize = %zu, N = %zu, value = 0x%x",
+                  memSize, N, value);
+
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ptr);
+    ACL_REQUIRES_POSITIVE(N);
+
+    // ========== 新增：4 字节对齐检查 ==========
+    if ((reinterpret_cast<uintptr_t>(ptr) & 0x3) != 0) {
+        ACL_LOG_INNER_ERROR("Pointer %p is not 4-byte aligned", ptr);
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
+    const size_t requiredBytes = N * sizeof(uint32_t);
+    if (requiredBytes > memSize) {
+        ACL_LOG_INNER_ERROR("memory size is not enough, required %zu bytes but only %zu bytes",
+                            requiredBytes, memSize);
+        const std::vector<const char*> paramNames = {"param", "value", "reason"};
+        const std::vector<const char*> paramValues = {"N", std::to_string(N).c_str(),
+                                                      "N * 4 must be less than or equal to memSize"};
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG, paramNames, paramValues);
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    if (!IsAclMemory(ptr)) {
+        ACL_LOG_INNER_ERROR("Only memory allocated by aclrtMalloc or aclrtMallocHost is supported.");
+        return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+    }
+    const rtError_t rtErr = rtMemsetD32Async(ptr, static_cast<uint64_t>(memSize),
+                                             value, N, static_cast<rtStream_t>(stream));
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("aclrtMemsetD32Async failed, runtime result = %d",
+                           rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    return ACL_SUCCESS;
+}
+
 aclError aclrtDeviceCanAccessPeerImpl(int32_t *canAccessPeer, int32_t deviceId, int32_t peerDeviceId)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtDeviceCanAccessPeer);

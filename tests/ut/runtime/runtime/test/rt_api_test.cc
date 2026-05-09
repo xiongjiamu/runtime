@@ -44,6 +44,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "thread_local_container.hpp"
+#include "npu_driver.hpp"
+#include "common_memset_d32.h"
+#include "rt_simd_utils.h"
+
 #undef protected
 #undef private
 
