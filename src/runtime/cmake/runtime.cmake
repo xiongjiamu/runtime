@@ -446,6 +446,7 @@ macro(add_runtime_common_library target_name)
         -fno-strict-aliasing
         -Werror
         -Werror=missing-field-initializers
+        -Wunused
         -Wextra
         $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:-Wfloat-equal>
     )
@@ -537,6 +538,7 @@ macro(add_runtime_api_library target_name)
         -fno-strict-aliasing
         -Werror
         -Werror=missing-field-initializers
+        -Wunused
         -Wextra
         $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:-Wfloat-equal>
     )
@@ -631,6 +633,7 @@ macro(add_runtime_v100_library target_name)
         -fno-strict-aliasing
         $<$<STREQUAL:${CMAKE_CXX_COMPILER_VERSION},7.3.0>:-Werror>
         -Werror=missing-field-initializers
+        -Wunused
         $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:-Wextra>
         $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:-Wfloat-equal>
     )
