@@ -12,6 +12,7 @@
 #include "inner_thread_local.hpp"
 #include "task_info.hpp"
 #include "memory_task.h"
+#include "common_task.h"
 
 namespace cce {
 namespace runtime {
@@ -27,7 +28,7 @@ rtError_t Event::CaptureEventProcess(Stream * const stm)
     TaskInfo *tsk = stm->AllocTask(&submitTask, TS_TASK_TYPE_EVENT_RECORD, errorReason);
     COND_RETURN_ERROR_MSG_INNER((tsk == nullptr), errorReason,
                                 "Failed to alloc task when event record, stream_id=%d.", stm->Id_());
-    std::function<void()> const errRecycle = [&dev, &tsk]() {
+    std::function<void()> const errRecycle = [&dev, &tsk, &eventAddr, &newEventId]() {
         (void)dev->GetTaskFactory()->Recycle(tsk);
     };
     ScopeGuard tskErrRecycle(errRecycle);
