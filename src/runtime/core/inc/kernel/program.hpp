@@ -177,15 +177,6 @@ public:
     rtError_t RegisterSingleCpuKernel(const char* const funcName, const char* const kernelName, Kernel** kernelHandle);
     void HalfSearch(const uint32_t searchLen, const uint64_t target, rtHalfSearchResult_t* halfSearchResult) const;
     Kernel* SearchKernelByPcAddr(const uint64_t pcAddr) const;
-<<<<<<< HEAD
-    rtError_t ArrayInsert(const int32_t insertIndex, const uint64_t tilingKey,
-                          Kernel *&addKernel, const uint32_t curLen);
-    rtError_t AllKernelAdd(Kernel *&addKernel, bool &isRepeated);
-    Kernel *AllKernelLookup(const uint64_t tilingKey, const bool getProgFlag = true);
-    const Kernel *GetKernelByTillingKey(const uint64_t tilingKey);
-    rtError_t KernelNameMapAdd(Kernel *&addKernel);
-    const Kernel *GetKernelByName(const char_t *kernelName);
-=======
     rtError_t ArrayInsert(
         const int32_t insertIndex, const uint64_t tilingKey, Kernel*& addKernel, const uint32_t curLen);
     rtError_t AllKernelAdd(Kernel*& addKernel, bool& isRepeated);
@@ -194,7 +185,6 @@ public:
     rtError_t KernelNameMapAdd(Kernel*& addKernel);
     rtError_t KernelNameMapRemove(Kernel*& delKernel);
     const Kernel* GetKernelByName(const char_t* kernelName);
->>>>>>> 6d39aa50 (feat: ElfProgram 添加 kernel name 映射表基础设施)
 
     void DependencyRegister(Program* const prog);
 
@@ -206,16 +196,10 @@ public:
     virtual uint32_t SymbolOffset(const void* const symbol, uint32_t& length) = 0;
     virtual uint32_t LoadSize() = 0;
     virtual bool IsReadOnly() = 0;
-<<<<<<< HEAD
-    virtual rtError_t LoadExtract(void *output, uint32_t size) = 0;
-    virtual void *Data() = 0;
-    virtual rtError_t GetKernel(const void * const symbol, RtKernel &kernel) = 0;
-=======
     virtual rtError_t LoadExtract(void* output, uint32_t size) = 0;
     virtual void* Data() = 0;
     virtual rtError_t GetKernel(const void* const symbol, RtKernel& kernel) = 0;
     virtual bool HasMixKernel() = 0;
->>>>>>> 6d39aa50 (feat: ElfProgram 添加 kernel name 映射表基础设施)
     virtual rtError_t RefreshSymbolAddr() = 0;
     virtual rtError_t BinaryGetMetaNum(const rtBinaryMetaType type, size_t* numOfMeta) = 0;
     virtual rtError_t BinaryGetMetaInfo(
@@ -304,16 +288,10 @@ public:
     uint32_t SymbolOffset(const void* const symbol, uint32_t& length) override;
     uint32_t LoadSize() override;
     bool IsReadOnly() override;
-<<<<<<< HEAD
-    rtError_t LoadExtract(void * const output, const uint32_t size) override;
-    void *Data() override;
-    rtError_t GetKernel(const void * const symbol, RtKernel &kernel) override;
-=======
     rtError_t LoadExtract(void* const output, const uint32_t size) override;
     void* Data() override;
     rtError_t GetKernel(const void* const symbol, RtKernel& kernel) override;
     bool HasMixKernel() override;
->>>>>>> 6d39aa50 (feat: ElfProgram 添加 kernel name 映射表基础设施)
     rtError_t RefreshSymbolAddr() override;
     rtError_t BinaryGetMetaNum(const rtBinaryMetaType type, size_t* numOfMeta) override;
     rtError_t BinaryGetMetaInfo(
@@ -329,16 +307,10 @@ public:
     uint32_t SymbolOffset(const void* const symbol, uint32_t& length) override;
     uint32_t LoadSize() override;
     bool IsReadOnly() override;
-<<<<<<< HEAD
-    rtError_t LoadExtract(void * const output, const uint32_t size) override;
-    void *Data() override;
-    rtError_t GetKernel(const void * const symbol, RtKernel &kernel) override;
-=======
     rtError_t LoadExtract(void* const output, const uint32_t size) override;
     void* Data() override;
     rtError_t GetKernel(const void* const symbol, RtKernel& kernel) override;
     bool HasMixKernel() override;
->>>>>>> 6d39aa50 (feat: ElfProgram 添加 kernel name 映射表基础设施)
     rtError_t RefreshSymbolAddr() override;
     rtError_t BinaryGetMetaInfo(
         const rtBinaryMetaType type, const size_t numOfMeta, void** data, const size_t* dataSize) override;
