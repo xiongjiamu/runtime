@@ -570,7 +570,7 @@ public:
                                 const uint32_t sqId, uint16_t &head, bool needLog = true) = 0;
 
     virtual rtError_t CleanSq(const uint32_t deviceId, const uint32_t tsId,
-                              const uint32_t sqId) = 0;
+                              const uint32_t sqId, const uint32_t streamFlag) = 0;
 
     virtual rtError_t TaskKill(const uint32_t deviceId, const uint32_t tsId,
                                const uint32_t sqId, const uint32_t operationType) = 0;
@@ -628,7 +628,7 @@ public:
     virtual rtError_t GetL2CacheOffset(uint32_t deviceId, uint64_t *offset) = 0;
     virtual rtError_t GetC2cCtrlAddr(const int32_t deviceId, uint64_t * const addr, uint32_t * const len) = 0;
     virtual rtError_t GetSqRegVirtualAddrBySqid(const int32_t deviceId, const uint32_t tsId, const uint32_t sqId,
-                                                uint64_t * const addr, uint32_t * const len) = 0;
+        const uint32_t streamFlag, uint64_t * const addr, uint32_t * const len) = 0;
     virtual rtError_t UnmapSqRegVirtualAddrBySqid(const int32_t deviceId, const uint32_t tsId, const uint32_t sqId) = 0;
     virtual rtError_t CheckSupportPcieBarCopy(const uint32_t deviceId, uint32_t &val,
         const bool need4KAsync = true) = 0;

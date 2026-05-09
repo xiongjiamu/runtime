@@ -579,6 +579,7 @@ rtError_t NpuDriver::GetSqRegVirtualAddrBySqidForDavid(const int32_t deviceId, c
     resInfo.res_id = sqId;
     RT_LOG(RT_LOG_INFO, "sq_id=%u, res_type=%u.", sqId, resInfo.res_type);
 
+    // david使用map
     COND_RETURN_WARN(&halResAddrMap == nullptr, RT_ERROR_DRV_NOT_SUPPORT, "[drv api] halResAddrMap does not exist");
     const drvError_t drvRet = halResAddrMap(static_cast<uint32_t>(deviceId), &resInfo, &resAddr, &resLen);
     if (drvRet != DRV_ERROR_NONE) {
