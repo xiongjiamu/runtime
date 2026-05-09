@@ -40,7 +40,8 @@ typedef struct {
     uint32_t tsSqType : 1;
     uint32_t swsqFlag : 1;
     uint32_t groupId : 16;
-    uint32_t rsv : 12;
+    uint32_t ctrlSQFlag : 1;
+    uint32_t rsv : 11;
     uint32_t threadDisableFlag;
     uint32_t shareSqId;
 } rtStreamAllocInfo_t;
@@ -97,7 +98,7 @@ public:
     void FillStreamAttrSimt(const Stream * const stm, rtStreamInfoExMsg_t &infoEX) const;
     rtError_t UpdateStreamSqCq(Stream *newStm);
     rtError_t ReAllocSqCqId(const Stream * const newStm);
-    rtError_t ReAllocDavidSqCqId(const Stream * const newStm);
+    rtError_t ReAllocDavidSqCqId(const Stream * const stream);
     rtError_t DeAllocStreamSqCq(const uint32_t streamId, const uint32_t normalCqId, uint32_t drvFlag);
     std::mutex *GetSqMutex(const uint32_t sqId);
     rtError_t GetSqId(const uint32_t streamId, uint32_t &sqId);

@@ -303,6 +303,7 @@ namespace acl {
         {AclProfType::AclrtDeviceGetHostAtomicCapabilities,     "aclrtDeviceGetHostAtomicCapabilities"},
         {AclProfType::AclrtDeviceGetP2PAtomicCapabilities,      "aclrtDeviceGetP2PAtomicCapabilities"},
         {AclProfType::AclrtMemMapSelectedLink,                  "aclrtMemMapSelectedLink"},
+        {AclProfType::AclmdlRIGetId,                            "aclmdlRIGetId"},
         {AclProfType::AclrtMemsetD32,                           "aclrtMemsetD32"},
         {AclProfType::AclrtMemsetD32Async,                      "aclrtMemsetD32Async"},
 };
