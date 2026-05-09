@@ -15,7 +15,6 @@
 #include "stream_david.hpp"
 #include "runtime.hpp"
 #include "event_david.hpp"
-#include "task_info.h"
 #include "task_manager.h"
 #include "stars.hpp"
 #include "device.hpp"

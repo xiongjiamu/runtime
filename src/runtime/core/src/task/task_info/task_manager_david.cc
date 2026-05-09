@@ -38,7 +38,6 @@
 #include "model_to_aicpu_task.h"
 #include "maintenance_task.h"
 #include "davinci_kernel_task.h"
-#include "task_info.h"
 #include "ccu_task.hpp"
 #include "error_code.h"
 #include "task_manager.h"

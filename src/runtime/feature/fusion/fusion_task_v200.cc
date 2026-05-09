@@ -10,7 +10,6 @@
 
 #include "runtime.hpp"
 #include "stars_david.hpp"
-#include "task_info.h"
 #include "error_code.h"
 #include "fusion_task.h"
 
