@@ -605,8 +605,7 @@ rtError_t DavidStream::SetupByFlagAndCheck(void)
             streamId_, static_cast<uint32_t>(error));
         uint32_t addrLen = 0U;
         error = device_->Driver_()->GetSqRegVirtualAddrBySqid(static_cast<int32_t>(device_->Id_()),
-                                                                device_->DevGetTsId(),
-                                                                sqId_, &sqRegVirtualAddr_, &addrLen);
+            device_->DevGetTsId(), sqId_, flags_, &sqRegVirtualAddr_, &addrLen);
         ERROR_RETURN(error, "Failed to get sq reg virtual addr, deviceId=%u, sqId=%u, retCode=%#x.",
             device_->Id_(), sqId_, static_cast<uint32_t>(error));
         RT_LOG(RT_LOG_INFO, "Success to get sq=%u sq reg virtual addr length=%u.", sqId_, addrLen);
@@ -1447,7 +1446,7 @@ rtError_t DavidStream::ReAllocStreamId()
     uint32_t addrLen = 0U;
     if ((flags_ & RT_STREAM_PERSISTENT) != 0U) {
         error = device_->Driver_()->GetSqRegVirtualAddrBySqid(static_cast<int32_t>(device_->Id_()),
-        device_->DevGetTsId(), sqId_, &sqRegVirtualAddr_, &addrLen);
+            device_->DevGetTsId(), sqId_, flags_, &sqRegVirtualAddr_, &addrLen);
         ERROR_RETURN_MSG_INNER(error, "Fail to get sq reg virtual addr, device_id=%u, sq_id=%u, ret=%d.",
             device_->Id_(), sqId_, error);
 
