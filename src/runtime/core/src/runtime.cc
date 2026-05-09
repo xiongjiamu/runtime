@@ -1934,9 +1934,9 @@ rtError_t Runtime::StartAicpuSd(Device * const device) const
     RT_LOG(RT_LOG_INFO, "TsdOpenAicpuSd success, userDeviceId=%u, devId=%u", userDeviceId, device->Id_());
     device->SetIsAiCpuSdStarted(true);
     if (device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_AICPUSD_LATER_PROCEDURE)) {
-        error = device->SendTopicMsgVersionToAicpu();
-            COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, aicpuSchSdLock->Unlock();, "send topic msg version to aicpu failed,"
- 	            "retCode=%#x, devId=%u.", static_cast<uint32_t>(error), device->Id_());
+        error = device->SendTopicMsgVersionToAicpu();	 
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, aicpuSchSdLock->Unlock();, "send topic msg version to aicpu failed,"	 
+            "retCode=%#x, devId=%u.", static_cast<uint32_t>(error), device->Id_());
  	}
     aicpuSchSdLock->Unlock();
 #endif
@@ -4148,8 +4148,9 @@ rtError_t Runtime::SetTimeoutConfig(const rtTaskTimeoutType_t type, const uint64
                 continue;
             }
 
-            if (socVersion_ == "AS31XM1X") {
-                // set op exec time out depend on aicpu in AS31XM1X
+            if(device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_HETEROGENEOUS_DIE)) {
+                // HETEROGENEOUS F DIE not support aicpu
+                COND_PROC(i == RT_TSV_ID, continue;);
                 ERROR_RETURN_MSG_INNER(StartAicpuSd(device),
                     "Set timeout config failed, start tsd open aicpu sd error.");
             }
