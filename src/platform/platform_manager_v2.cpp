@@ -247,8 +247,8 @@ int32_t PlatformManagerV2::GetPlatformInfos(const std::string &soc_version, fe::
   return PLATFORM_SUCCESS;
 }
 
-int32_t PlatformManagerV2::GetSocSpec(const std::string &soc_version,
-                                       const std::string &label, const std::string &key, std::string &value) {
+__attribute__((visibility("default"))) int32_t PlatformManagerV2::GetSocSpec(const std::string &soc_version,
+    const std::string &label, const std::string &key, std::string &value) {
   PF_LOGD("Begin to get soc[%s] info: label[%s], key[%s].", soc_version.c_str(), label.c_str(), key.c_str());
   fe::PlatFormInfos platform_info;
   auto ret = GetPlatformInfos(soc_version, platform_info);
