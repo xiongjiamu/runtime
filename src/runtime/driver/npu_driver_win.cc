@@ -1408,11 +1408,13 @@ rtError_t NpuDriver::SetSqHead(const uint32_t deviceId, const uint32_t tsId,
     return RT_ERROR_NONE;
 }
 
-rtError_t NpuDriver::CleanSq(const uint32_t deviceId, const uint32_t tsId, const uint32_t sqId)
+rtError_t NpuDriver::CleanSq(const uint32_t deviceId, const uint32_t tsId, const uint32_t sqId,
+    const uint32_t streamFlag)
 {
     UNUSED(deviceId);
     UNUSED(tsId);
     UNUSED(sqId);
+    UNUSED(streamFlag);
     return RT_ERROR_NONE;
 }
 
@@ -1512,11 +1514,12 @@ rtError_t NpuDriver::ParseSDID(const uint32_t sdid, uint32_t *srvId, uint32_t *c
 }
 
 rtError_t NpuDriver::GetSqRegVirtualAddrBySqid(const int32_t deviceId, const uint32_t tsId, const uint32_t sqId,
-                                               uint64_t * const addr, uint32_t * const len)
+    const uint32_t streamFlag, uint64_t * const addr, uint32_t * const len)
 {
     UNUSED(deviceId);
     UNUSED(tsId);
     UNUSED(sqId);
+    UNUSED(streamFlag);
     UNUSED(addr);
     UNUSED(len);
     return RT_ERROR_NONE;
