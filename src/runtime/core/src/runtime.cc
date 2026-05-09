@@ -1553,7 +1553,7 @@ rtError_t Runtime::RegisterKernelByStubFunc(ElfProgram *elfProg,
 }
 
 rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const char_t *stubName,
-                                  const void * const kernelInfoExt, const uint32_t funcMode)
+                                   const void * const kernelInfoExt, const uint32_t funcMode)
 {
     Kernel * kernelObj = kernelTable_.Lookup(stubFunc);
     if (kernelObj != nullptr) {
@@ -1579,18 +1579,24 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
     const char_t *kernelName = RtPtrToPtr<const char_t *>(kernelInfoExt);
     const bool kernelInfoExtVaild = (kernelInfoExt != nullptr) && (strnlen(kernelName, KERNEL_INFO_EXT_MAX) != 0);
     std::string tripKName;
-    // kernelInfoExtVaild=false,历史遗留场景, 视为找到注册第一个kernel.
+    
     if (!kernelInfoExtVaild) {
         const RtKernel * const kernels = elfProg->GetKernels();
         const RtKernel * const elfKernelInfo = &kernels[0];
-
-        /* 去掉kernelName的_mix_aic/_mix_aiv的后缀 */
+        
         tripKName = elfProg->AdjustKernelName(elfKernelInfo->name);
         COND_RETURN_ERROR(tripKName.empty(), RT_ERROR_INVALID_VALUE, "KernelName cannot be empty.");
         kernelName = tripKName.c_str();
     }
 
-    return RegisterKernelByStubFunc(elfProg, stubFunc, stubName, kernelInfoExt, funcMode, kernelName);
+    const RtKernel *matchedKernel = elfProg->FindKernelByName(kernelName);
+    if (matchedKernel == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "kernel not found, kernelName=%s, stubFunc=%p.", kernelName, stubFunc);
+        return RT_ERROR_KERNEL_NAME;
+    }
+
+    return RegisterKernelByStubFunc(elfProg, matchedKernel, stubFunc, stubName, 
+                                     kernelInfoExt, funcMode, kernelName, nullptr);
 }
 
 rtError_t Runtime::AllKernelRegister(Program * const prog) const
