@@ -308,7 +308,8 @@ private:
 private:
     int32_t InitResources();
     int32_t RecordOutPut(const std::string &data);
-    bool InitClientUploader(const std::string& devIdStr, SHARED_PTR_ALIA<ITransport> transport);
+    bool InitClientUploader(const std::string& devIdStr,
+        SHARED_PTR_ALIA<analysis::dvvp::transport::ITransport> transport);
     int32_t InitApiCtrlUploader(const std::string& devIdStr);
     int32_t InitSubscribeUploader(const std::string& devIdStr);
     int32_t CheckDeviceTask(const MsprofConfig *config);
