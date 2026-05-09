@@ -14,12 +14,6 @@
 namespace cce {
 namespace runtime {
 namespace {
-std::atomic<RuntimeOperationChecker> &GetOperationChecker()
-{
-    static std::atomic<RuntimeOperationChecker> checker(nullptr);
-    return checker;
-}
-
 std::atomic<RuntimeContextDestroyHandler> &GetContextDestroyHandler()
 {
     static std::atomic<RuntimeContextDestroyHandler> handler(nullptr);
@@ -33,11 +27,6 @@ std::atomic<RuntimeContextLockProvider> &GetContextLockProvider()
 }
 } // namespace
 
-void RuntimeOperationGuard::RegisterOperationChecker(RuntimeOperationChecker checker)
-{
-    GetOperationChecker().store(checker, std::memory_order_release);
-}
-
 void RuntimeOperationGuard::RegisterContextDestroyHandler(RuntimeContextDestroyHandler handler)
 {
     GetContextDestroyHandler().store(handler, std::memory_order_release);
@@ -46,16 +35,6 @@ void RuntimeOperationGuard::RegisterContextDestroyHandler(RuntimeContextDestroyH
 void RuntimeOperationGuard::RegisterContextLockProvider(RuntimeContextLockProvider provider)
 {
     GetContextLockProvider().store(provider, std::memory_order_release);
-}
-
-rtError_t RuntimeOperationGuard::Check(Context * const ctx, const char * const funcName)
-{
-    RuntimeOperationChecker const checker = GetOperationChecker().load(std::memory_order_acquire);
-    if (checker == nullptr) {
-        return RT_ERROR_NONE;
-    }
-
-    return checker(ctx, funcName);
 }
 
 void RuntimeOperationGuard::NotifyContextDestroy(Context * const ctx)
