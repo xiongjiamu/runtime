@@ -15,6 +15,7 @@
 #include "device.hpp"
 #include "npu_driver.hpp"
 #include "task.hpp"
+#include "memory_task.h"
 #include "error_message_manage.hpp"
 #include "dvpp_grp.hpp"
 #include "thread_local_container.hpp"
