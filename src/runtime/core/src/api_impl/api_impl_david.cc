@@ -804,9 +804,10 @@ rtError_t ApiImplDavid::ModelExit(Model * const mdl, Stream * const stm)
     COND_RETURN_OUT_ERROR_MSG_CALL(modelExitNum >= 1U, RT_ERROR_MODEL_EXIT,
         "Model exit failed, current modelExitNum=%u, model must only exit one time.", modelExitNum);
     stm->SetLatestModlId(static_cast<int32_t>(mdl->Id_()));
-    COND_RETURN_OUT_ERROR_MSG_CALL(stm->Model_() == nullptr, RT_ERROR_MODEL_EXIT_STREAM_UNBIND,
+    Model * const streamModel = stm->Model_();
+    COND_RETURN_OUT_ERROR_MSG_CALL(streamModel == nullptr, RT_ERROR_MODEL_EXIT_STREAM_UNBIND,
         "Model exit failed, stream not bind, modelExitNum=%u!", modelExitNum);
-    COND_RETURN_OUT_ERROR_MSG_CALL(stm->Model_()->Id_() != mdl->Id_(), RT_ERROR_MODEL_EXIT_ID,
+    COND_RETURN_OUT_ERROR_MSG_CALL(streamModel->Id_() != mdl->Id_(), RT_ERROR_MODEL_EXIT_ID,
         "Model exit failed, stream is not belong the model, modelExitNum=%u!", modelExitNum);
     mdl->IncModelExitNum();
     return RT_ERROR_NONE;  
@@ -1061,14 +1062,21 @@ rtError_t ApiImplDavid::GetDevRunningStreamSnapshotMsg(const rtGetMsgCallback ca
         [callback, this](Device * const dev) -> rtError_t {    
         DeviceStreamSnapshotHandler devStreamSnapshotHandler(dev, callback);
         rtError_t error = devStreamSnapshotHandler.Init();
-        ERROR_RETURN(error, "Init device stream snapshot msg handler failed, retCode=%#x.", static_cast<uint32_t>(error));
+        if (error != RT_ERROR_NONE) {
+            devStreamSnapshotHandler.TearDown();
+            ERROR_RETURN(true, "Init device stream snapshot msg handler failed, retCode=%#x.", static_cast<uint32_t>(error));
+        }
 
         error = SyncGetDeviceMsg(dev, devStreamSnapshotHandler.GetDevMemAddr(),
             devStreamSnapshotHandler.GetDevMemSize(), RT_GET_DEV_RUNNING_STREAM_SNAPSHOT_MSG);
 
-        ERROR_RETURN(error, "Sync get device msg failed, retCode=%#x.", static_cast<uint32_t>(error));
+        if (error != RT_ERROR_NONE) {
+            devStreamSnapshotHandler.TearDown();
+            ERROR_RETURN(true, "Sync get device msg failed, retCode=%#x.", static_cast<uint32_t>(error));
+        }
 
         error = devStreamSnapshotHandler.HandleMsg();
+        devStreamSnapshotHandler.TearDown();
         ERROR_RETURN_MSG_INNER(error, "Failed to handle get stream snapshot msg, retCode=%#x.",
             static_cast<uint32_t>(error));
         return RT_ERROR_NONE;

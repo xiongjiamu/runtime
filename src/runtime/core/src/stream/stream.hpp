@@ -983,6 +983,8 @@ public:
 
     virtual rtError_t CreateStreamTaskRes(void);
     void ReleaseStreamTaskRes(void);
+    virtual void ReleaseStreamDeviceRes(void);
+    void RollbackSetupRes(void);
     virtual rtError_t AllocDsaSqAddr() const
     {
         return RT_ERROR_NONE;

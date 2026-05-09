@@ -30,9 +30,13 @@ DeviceMsgHandler::DeviceMsgHandler(Device * const devInfo, const rtGetMsgCallbac
 
 DeviceMsgHandler::~DeviceMsgHandler() noexcept
 {
-    FreeDevMem();
+    devMemAddr_ = nullptr;
 }
 
+void DeviceMsgHandler::TearDown() noexcept
+{
+    FreeDevMem();
+}
 
 rtError_t DeviceMsgHandler::Init()
 {

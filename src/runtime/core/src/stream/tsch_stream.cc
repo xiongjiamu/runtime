@@ -22,7 +22,6 @@ TschStream::TschStream(Device * const dev, const uint32_t prio, const RtSqAllocT
 rtError_t TschStream::Setup()
 {
     rtError_t error = device_->Driver_()->StreamIdAlloc(&streamId_, device_->Id_(), device_->DevGetTsId(), priority_);
-    device_->GetStreamSqCqManage()->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this);
     ERROR_RETURN(error, "Failed to alloc stream id, retCode=%#x.", error);
 
     RT_LOG(RT_LOG_DEBUG, "Alloc stream, stream_id=%d", streamId_);
@@ -37,16 +36,49 @@ rtError_t TschStream::Setup()
     if (error != RT_ERROR_NONE) {
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "[SqCqManage]Alloc sq cq fail, stream_id=%d, retCode=%#x.",
             streamId_, static_cast<uint32_t>(error));
-        device_->GetStreamSqCqManage()->DelStreamIdToStream(static_cast<uint32_t>(streamId_));
         (void)device_->Driver_()->StreamIdFree(streamId_, device_->Id_(), device_->DevGetTsId());
         streamId_ = -1;
         return error;
     }
     sqId_ = tmpSqId;
     cqId_ = tmpCqId;
+    device_->GetStreamSqCqManage()->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this);
     RT_LOG(RT_LOG_INFO, "stream setup end, stream_id=%d, type=%d, IsTaskSink=%d, sqId=%u, cqId=%u, deviceId=%u "
            "streamResId=%u", streamId_, type_, static_cast<int32_t>(IsTaskSink()), sqId_, cqId_, device_->Id_(),
            streamResId);
+    return RT_ERROR_NONE;
+}
+
+rtError_t TschStream::TearDown(const bool terminal, bool flag)
+{
+    UNUSED(terminal);
+    UNUSED(flag);
+    if (device_ == nullptr) {
+        return RT_ERROR_NONE;
+    }
+
+    if ((device_->GetTaskFactory() != nullptr) && (streamId_ != -1)) {
+        device_->GetTaskFactory()->FreeStreamRes(streamId_);
+    }
+
+    if ((streamId_ != -1) && (device_->GetStreamSqCqManage() != nullptr)) {
+        device_->GetStreamSqCqManage()->DelStreamIdToStream(static_cast<uint32_t>(streamId_));
+    }
+
+    if ((streamId_ != -1) && (device_->GetDevRunningState() != static_cast<uint32_t>(DEV_RUNNING_DOWN))) {
+        (void)device_->GetStreamSqCqManage()->DeAllocStreamSqCq(static_cast<uint32_t>(streamId_), cqId_, 0U);
+        (void)device_->Driver_()->StreamIdFree(streamId_, device_->Id_(), device_->DevGetTsId(), flags_);
+    }
+
+    streamId_ = -1;
+    sqId_ = UINT32_MAX;
+    cqId_ = UINT32_MAX;
+    sqRegVirtualAddr_ = 0ULL;
+    streamResId = RTS_INVALID_RES_ID;
+    SetContext(nullptr);
+    device_ = nullptr;
+    models_.clear();
+    dvppGrp_ = nullptr;
     return RT_ERROR_NONE;
 }
 

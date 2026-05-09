@@ -120,13 +120,20 @@ rtError_t ModelDebugUnRegister(Model * const mdl, Stream * const dftStm)
 
 static uint32_t GetRealStreamId(const Stream * const desStm, uint32_t desTaskId) {
     uint32_t realStreamId = desStm->Id_();
-    if (desStm->IsAutoSplitSq() && !desStm->IsSlaveStream()) {
-        for (Stream *slave : desStm->GetAutoSplitCtx()->slaveStreams) {
+    if (desStm->IsAutoSplitSq() && !desStm->IsSlaveStream() && (desStm->GetAutoSplitCtx() != nullptr)) {
+        const std::vector<Stream *> slaveStreams = desStm->GetAutoSplitCtx()->slaveStreams;
+        for (Stream *slave : slaveStreams) {
+            if (slave == nullptr) {
+                continue;
+            }
             bool isFind = false;
             const std::vector<uint16_t>& taskIds = slave->GetDelayRecycleTaskId();
             for(uint16_t i = 0U; i < taskIds.size(); i++) {
                 const uint16_t taskId = taskIds[i];
                 TaskInfo *task = desStm->Device_()->GetTaskFactory()->GetTask(slave->Id_(), taskId);
+                if (task == nullptr) {
+                    continue;
+                }
                 if (desTaskId == task->taskSn) {
                     realStreamId = slave->Id_();
                     isFind = true;

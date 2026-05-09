@@ -22,12 +22,6 @@ DvppGrp::DvppGrp(Device *const dev, const uint32_t flag)
 
 DvppGrp::~DvppGrp() noexcept
 {
-    if (logicCq_ != UINT32_MAX) {
-        (void)device_->Driver_()->LogicCqFree(device_->Id_(), device_->DevGetTsId(), logicCq_);
-        RT_LOG(RT_LOG_INFO, "dvpp grp logicCq=%u free success", logicCq_);
-        logicCq_ = UINT32_MAX;
-    }
-
     device_ = nullptr;
     context_ = nullptr;
 }
@@ -42,6 +36,15 @@ rtError_t DvppGrp::Setup()
     logicCq_ = logicCqId;
     RT_LOG(RT_LOG_INFO, "dvpp grp logicCq=%u alloc success", logicCq_);
     return RT_ERROR_NONE;
+}
+
+void DvppGrp::TearDown() noexcept
+{
+    if ((logicCq_ != UINT32_MAX) && (device_ != nullptr)) {
+        (void)device_->Driver_()->LogicCqFree(device_->Id_(), device_->DevGetTsId(), logicCq_);
+        RT_LOG(RT_LOG_INFO, "dvpp grp logicCq=%u free success", logicCq_);
+        logicCq_ = UINT32_MAX;
+    }
 }
 
 }  // namespace runtime

@@ -47,6 +47,7 @@ public:
     DeviceErrorProc(Device *dev, uint32_t ringBufferSize);
 
     ~DeviceErrorProc() noexcept;
+    void TearDown() noexcept;
 
     DeviceErrorProc(const DeviceErrorProc &) = delete;
     DeviceErrorProc &operator=(const DeviceErrorProc &) = delete;

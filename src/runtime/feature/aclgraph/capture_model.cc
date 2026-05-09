@@ -244,18 +244,19 @@ rtError_t CaptureModel::AddStreamToCaptureModel(Stream * const stm)
     auto it = addStreamMap_.find(stm);
     if (it == addStreamMap_.end()) { 
         rtError_t error = Context_()->StreamAddToCaptureModelProc(stm, this);
-        if ((error != RT_ERROR_NONE) || (stm->GetCaptureStream() == nullptr)) {
+        Stream * const captureStream = stm->GetCaptureStream();
+        if ((error != RT_ERROR_NONE) || (captureStream == nullptr)) {
             RT_LOG(RT_LOG_ERROR,
                 "add stream to capture model failed, model_id=%u, device_id=%u, add stream_id=%d, retCode=%#x.",
                 Id_(), Context_()->Device_()->Id_(), streamId, error);
             TerminateCapture();
             return error;
         }
-        SetAddStreamMap(stm, stm->GetCaptureStream());
+        SetAddStreamMap(stm, captureStream);
         RT_LOG(RT_LOG_INFO,
- 	        "add stream to capture model, device_id=%u, model_id=%u, "
- 	        "add stream_id=%d, stream_status=%d, capture stream_id=%d, retCode=%#x.", Context_()->Device_()->Id_(),
- 	        Id_(), streamId, stm->GetCaptureStatus(), stm->GetCaptureStream()->Id_(), error);
+            "add stream to capture model, device_id=%u, model_id=%u, "
+            "add stream_id=%d, stream_status=%d, capture stream_id=%d, retCode=%#x.", Context_()->Device_()->Id_(),
+            Id_(), streamId, stm->GetCaptureStatus(), captureStream->Id_(), error);
     } else {
         RT_LOG(RT_LOG_WARNING,
             "already add stream_id=%d to capture model, device_id=%u, model_id=%u.", streamId, Context_()->Device_()->Id_(), Id_());
@@ -779,7 +780,8 @@ rtError_t CaptureModel::Update(void)
     uint32_t releaseNum = 0U;
     rtError_t error = ReleaseSqCq(releaseNum);
     ERROR_RETURN(error, "release sq cq failed, model_id=%d.", Id_());
-    for (Stream* stm : StreamList_()) {
+    const std::list<Stream *> streamsCpy(StreamList_());
+    for (Stream *stm : streamsCpy) {
         const int32_t streamId = stm->Id_();
         error = stm->ReBuildDriverStreamResource();
         ERROR_RETURN(error, "free stream id and realloc stream id failed, stream_id=%d, model_id=%d.", streamId, Id_());
@@ -826,6 +828,9 @@ void CaptureModel::ClearShapeInfo(const int32_t streamId, const uint32_t taskId)
 rtError_t CaptureModel::SetShapeInfo(const Stream* const stm, const uint32_t taskId, const void * const infoPtr,
     const size_t infoSize)
 {
+    Model * const streamModel = stm->Model_();
+    COND_RETURN_ERROR(streamModel == nullptr, RT_ERROR_MODEL_NULL,
+        "Model is null when caching shape info, stream_id=%d, task_id=%u.", stm->Id_(), taskId);
     const size_t totalSize = MS_PROF_SHAPE_INFO_SIZE + MS_PROF_SHAPE_HEADER_SIZE + infoSize;
     auto rawMemPtr = std::make_unique<uint8_t []>(totalSize);
     if (unlikely(rawMemPtr == nullptr)) {
@@ -835,7 +840,7 @@ rtError_t CaptureModel::SetShapeInfo(const Stream* const stm, const uint32_t tas
     MsprofShapeInfo *shapeInfo = RtPtrToPtr<MsprofShapeInfo *, uint8_t *>(rawMemPtr.get());
 
     MsprofShapeHeader header;
-    header.modelId = stm->Model_()->Id_();
+    header.modelId = streamModel->Id_();
     header.deviceId = Context_()->Device_()->Id_();
     header.streamId = stm->Id_();
     header.taskId = taskId;

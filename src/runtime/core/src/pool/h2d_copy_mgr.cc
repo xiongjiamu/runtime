@@ -77,13 +77,19 @@ H2DCopyMgr::H2DCopyMgr(Device * const dev, H2DCopyPolicy policy)
 
 H2DCopyMgr::~H2DCopyMgr()
 {
+    cpyInfoDmaMap_.cpyDmaMap.clear();
+    cpyInfoUbMap_.cpyUbMap.clear();
+    cpyInfoUbMap_.memTsegInfoMap.clear();
+    drv_ = nullptr;
+    device_ = nullptr;
+}
+
+void H2DCopyMgr::TearDown() noexcept
+{
     DELETE_O(devAllocator_);
     if (policy_ == COPY_POLICY_ASYNC_PCIE_DMA) {
         DELETE_O(handleAllocator_);
     }
-    cpyInfoDmaMap_.cpyDmaMap.clear();
-    cpyInfoUbMap_.cpyUbMap.clear();
-    cpyInfoUbMap_.memTsegInfoMap.clear();
 }
 
 void H2DCopyMgr::Init(Device * const dev, const uint32_t size)

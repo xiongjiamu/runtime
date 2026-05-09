@@ -32,13 +32,10 @@ XpuDevice::XpuDevice(const uint32_t devId)
 
 XpuDevice::~XpuDevice() noexcept
 {
-    if (driver_ != nullptr) {
-        (void)driver_->XpuDriverDeviceClose(deviceId_);
-        driver_ = nullptr;
-    }
     DELETE_O(streamIdBitmap_);
     DELETE_O(xpuArgLoader_);
     DELETE_O(streamSqCqManage_);
+    driver_ = nullptr;
 }
 
 static rtError_t ParseXpuConfigInfoFromFile(XpuConfigInfo *configInfo, const std::string &fileName)
@@ -165,6 +162,10 @@ rtError_t XpuDevice::Stop()
         RT_LOG(RT_LOG_INFO, "Xpu joined recycle thread OK.");
         DELETE_O(recycleThread_);
         (void)mmSemDestroy(&recycleThreadSem_);
+    }
+    if (driver_ != nullptr) {
+        (void)driver_->XpuDriverDeviceClose(deviceId_);
+        driver_ = nullptr;
     }
     return RT_ERROR_NONE;
 }

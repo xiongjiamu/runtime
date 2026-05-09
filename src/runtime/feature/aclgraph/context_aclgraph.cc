@@ -74,6 +74,13 @@ rtError_t Context::AllocCascadeCaptureStream(const Stream * const stm, Model *co
         return error;
     }
 
+    if (captureModelTmp->IsCaptureFinish() || captureModelTmp->IsCaptureInvalid()) {
+        RT_LOG(RT_LOG_ERROR, "Capture model status mismatch, device_id=%u, original stream_id=%d, model_id=%u.",
+            device_->Id_(), stm->Id_(), captureModel->Id_());
+        (void)StreamDestroy(newCaptureStreamTmp, true);
+        return RT_ERROR_MODEL_CAPTURE_STATUS;
+    }
+
     if (captureModelTmp->IsSoftwareSqEnable()) {
         /* add stream to model */
         error = ModelAddStream(captureModel, newCaptureStreamTmp, RT_INVALID_FLAG);
@@ -86,8 +93,20 @@ rtError_t Context::AllocCascadeCaptureStream(const Stream * const stm, Model *co
         RT_LOG(RT_LOG_ERROR, "Bind capture stream failed, device_id=%u, model_id=%u, stream_id=%d, "
             "original stream_id=%d, retCode=%#x.",
             device_->Id_(), captureModel->Id_(), newCaptureStreamTmp->Id_(), stm->Id_(), error);
-        StreamDestroy(newCaptureStreamTmp);
+        (void)StreamDestroy(newCaptureStreamTmp, true);
         return error;
+    }
+
+    if (captureModelTmp->IsCaptureFinish() || captureModelTmp->IsCaptureInvalid()) {
+        RT_LOG(RT_LOG_ERROR, "Capture model status changed after bind, device_id=%u, original stream_id=%d, model_id=%u.",
+            device_->Id_(), stm->Id_(), captureModel->Id_());
+        if (captureModelTmp->IsSoftwareSqEnable()) {
+            (void)ModelDelStream(captureModel, newCaptureStreamTmp);
+        } else {
+            (void)ModelUnbindStream(captureModel, newCaptureStreamTmp);
+        }
+        (void)StreamDestroy(newCaptureStreamTmp, true);
+        return RT_ERROR_MODEL_CAPTURE_STATUS;
     }
 
     *newCaptureStream = newCaptureStreamTmp;
@@ -149,6 +168,21 @@ rtError_t Context::StreamAddToCaptureModelProc(Stream * const stm, Model * const
         return error;
     }
 
+    /* check capture status again before exposing the new capture stream to model relationships */
+    const rtStreamCaptureStatus status = stm->GetCaptureStatus();
+    if (status != RT_STREAM_CAPTURE_STATUS_NONE) {
+        RT_LOG(RT_LOG_ERROR, "stream is already in capture status, device_id=%u, stream_id=%d, status=%s.",
+            device_->Id_(), streamId, ((status == RT_STREAM_CAPTURE_STATUS_ACTIVE) ? "active" : "invalidated"));
+        (void)StreamDestroy(captureStream, true);
+        return RT_ERROR_STREAM_CAPTURED;
+    }
+    if (captureModelTmp->IsCaptureFinish() || captureModelTmp->IsCaptureInvalid()) {
+        RT_LOG(RT_LOG_ERROR, "model capture status mismatch, device_id=%u, original stream_id=%d, model_id=%u.",
+            device_->Id_(), streamId, captureMdl->Id_());
+        (void)StreamDestroy(captureStream, true);
+        return RT_ERROR_MODEL_CAPTURE_STATUS;
+    }
+
     if (captureModelTmp->IsSoftwareSqEnable()) {
         /* add stream to model */
         error = ModelAddStream(captureMdl, captureStream, RT_HEAD_STREAM);
@@ -161,16 +195,29 @@ rtError_t Context::StreamAddToCaptureModelProc(Stream * const stm, Model * const
         RT_LOG(RT_LOG_ERROR, "Bind capture stream failed, device_id=%u, model_id=%u, stream_id=%d, "
             "original stream_id=%d, retCode=%#x.",
             device_->Id_(), captureMdl->Id_(), captureStream->Id_(), streamId, error);
-        (void)StreamDestroy(captureStream);
+        (void)StreamDestroy(captureStream, true);
         return error;
     }
 
+    if (captureModelTmp->IsCaptureFinish() || captureModelTmp->IsCaptureInvalid()) {
+        RT_LOG(RT_LOG_ERROR, "model capture status changed after bind, device_id=%u, original stream_id=%d, model_id=%u.",
+            device_->Id_(), streamId, captureMdl->Id_());
+        if (captureModelTmp->IsSoftwareSqEnable()) {
+            (void)ModelDelStream(captureMdl, captureStream);
+        } else {
+            (void)ModelUnbindStream(captureMdl, captureStream);
+        }
+        (void)StreamDestroy(captureStream, true);
+        return RT_ERROR_MODEL_CAPTURE_STATUS;
+    }
+
     /* stm begin capture */
-    const rtStreamCaptureStatus status = stm->GetCaptureStatus();
-    /* check capture status again */
-    if (status != RT_STREAM_CAPTURE_STATUS_NONE) {
+    /* check capture status again after model relationship is established */
+    const rtStreamCaptureStatus latestStatus = stm->GetCaptureStatus();
+    if (latestStatus != RT_STREAM_CAPTURE_STATUS_NONE) {
         RT_LOG(RT_LOG_ERROR, "stream is already in capture status, device_id=%u, stream_id=%d, status=%s.",
-            device_->Id_(), streamId, ((status == RT_STREAM_CAPTURE_STATUS_ACTIVE) ? "active" : "invalidated"));
+            device_->Id_(), streamId,
+            ((latestStatus == RT_STREAM_CAPTURE_STATUS_ACTIVE) ? "active" : "invalidated"));
 
         if (captureModelTmp->IsSoftwareSqEnable()) {
             /* steam is add to model, only need destroy model */
@@ -179,7 +226,7 @@ rtError_t Context::StreamAddToCaptureModelProc(Stream * const stm, Model * const
             /* steam is bind to model, only need destroy model */
             (void)ModelUnbindStream(captureMdl, captureStream);
         }
-        (void)StreamDestroy(captureStream);
+        (void)StreamDestroy(captureStream, true);
         return RT_ERROR_STREAM_CAPTURED;
     }
 
@@ -264,10 +311,12 @@ rtError_t Context::StreamBeginCapture(Stream * const stm, const rtStreamCaptureM
     }
 
     CaptureModeEnter(stm, mode);
+    const Stream * const captureStream = stm->GetCaptureStream();
 
     RT_LOG(RT_LOG_EVENT, "capture begin success, device_id=%u, model_id=%u,"
  	    " original stream_id=%d, capture stream_id=%d, stream_status=%d.",
- 	    device_->Id_(), captureModel->Id_(), streamId, stm->GetCaptureStream()->Id_(), stm->GetCaptureStatus());
+ 	    device_->Id_(), captureModel->Id_(), streamId,
+        (captureStream == nullptr) ? -1 : captureStream->Id_(), stm->GetCaptureStatus());
 
     return RT_ERROR_NONE;
 }

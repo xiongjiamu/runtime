@@ -53,6 +53,9 @@ rtError_t ApiImpl::GetCaptureEvent(const Stream * const stm, Event * const evt, 
 
     evt->SetCaptureEvent(newEvent);
     CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(mdl);
+    COND_RETURN_ERROR_MSG_INNER(captureMdl == nullptr, RT_ERROR_MODEL_NULL,
+        "Capture model type is invalid, stream_id=[%d->%d], event_id=[%d->%d].",
+        stm->Id_(), captureStm->Id_(), evt->EventId_(), newEvent->EventId_());
     captureMdl->InsertSingleOperEvent(evt);
     newEvent->SetCaptureStream(captureStm);
     captureMdl->InsertCaptureEvent(newEvent);
@@ -121,8 +124,9 @@ rtError_t ApiImpl::CaptureEventRecord(Context * const ctx, Event * const evt, St
             "Stream record capture event failed, stream_id=[%d->%d], error=%d.",
             stm->Id_(), captureStm->Id_(), error);
     } else {
+        const Stream * const newCaptureStm = stm->GetCaptureStream();
         RT_LOG(RT_LOG_DEBUG, "stream_id=[%d->%d], event_id=[%d->%d].",
-            stm->Id_(), captureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
+            stm->Id_(), (newCaptureStm == nullptr) ? -1 : newCaptureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
     }
     return error;
 }
@@ -144,8 +148,9 @@ rtError_t ApiImpl::CaptureEventReset(const Event * const evt, Stream * const stm
             "Stream reset capture event failed, stream_id=[%d->%d], error=%d.",
             stm->Id_(), captureStm->Id_(), error);
     } else {
+        const Stream * const newCaptureStm = stm->GetCaptureStream();
         RT_LOG(RT_LOG_DEBUG, "stream_id=[%d->%d], event_id=[%d->%d].",
-            stm->Id_(), captureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
+            stm->Id_(), (newCaptureStm == nullptr) ? -1 : newCaptureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
     }
     return error;
 }

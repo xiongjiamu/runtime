@@ -187,6 +187,9 @@ static rtError_t TryCreateAutoSplitSlaveStream(Stream * const masterStm, uint32_
 
     Stream *prevStream = curStream;
     Context *ctx = masterStm->Context_();
+    COND_RETURN_ERROR(ctx == nullptr, RT_ERROR_CONTEXT_NULL,
+        "master stream context is null, master_stream_id=%d, cur_stream_id=%d.",
+        masterStm->GetExposedStreamId(), prevStream->Id_());
 
     // 必须先释放 StreamLock 再调用 CreateAutoSplitSlaveStream，否则会在
     // 持有 StreamLock 的同时尝试获取 context 内部锁，导致 AB-BA 死锁。
@@ -203,7 +206,6 @@ static rtError_t TryCreateAutoSplitSlaveStream(Stream * const masterStm, uint32_
     }
 
     // 添加到列表
-    masterStm->GetSlaveStreams().push_back(newSlaveStream);
 
     // 释放锁执行 stream active
     masterStm->StreamUnLock();
@@ -213,9 +215,41 @@ static rtError_t TryCreateAutoSplitSlaveStream(Stream * const masterStm, uint32_
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "CondStreamActive failed, master_stream_id=%d, slave_stream_id=%d, retCode=%#x.",
             masterStm->GetExposedStreamId(), newSlaveStream->Id_(), error);
-        return error;  // 返回时锁被持有
+        masterStm->StreamUnLock();
+        Model *model = masterStm->Model_();
+        if (model != nullptr) {
+            const rtError_t delErr = ctx->ModelDelStream(model, newSlaveStream);
+            COND_LOG_ERROR(delErr != RT_ERROR_NONE, "Del slave stream from model failed, stream_id=%d, retCode=%#x.",
+                newSlaveStream->Id_(), delErr);
+        }
+        const rtError_t destroyErr = ctx->StreamDestroy(newSlaveStream, true);
+        COND_LOG_ERROR(destroyErr != RT_ERROR_NONE, "Destroy slave stream failed, stream_id=%d, retCode=%#x.",
+            newSlaveStream->Id_(), destroyErr);
+        masterStm->StreamLock();
+        return error;  // return with lock held
     }
 
+    AutoSplitSqContext *slaveCtx = newSlaveStream->GetAutoSplitCtx();
+    if (slaveCtx == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "slave stream auto split context is null after active, master_stream_id=%d, slave_stream_id=%d.",
+            masterStm->GetExposedStreamId(), newSlaveStream->Id_());
+        masterStm->StreamUnLock();
+        Model *model = masterStm->Model_();
+        if (model != nullptr) {
+            const rtError_t delErr = ctx->ModelDelStream(model, newSlaveStream);
+            COND_LOG_ERROR(delErr != RT_ERROR_NONE, "Del slave stream from model failed, stream_id=%d, retCode=%#x.",
+                newSlaveStream->Id_(), delErr);
+        }
+        const rtError_t destroyErr = ctx->StreamDestroy(newSlaveStream, true);
+        COND_LOG_ERROR(destroyErr != RT_ERROR_NONE, "Destroy slave stream failed, stream_id=%d, retCode=%#x.",
+            newSlaveStream->Id_(), destroyErr);
+        masterStm->StreamLock();
+        return RT_ERROR_STREAM_NULL;
+    }
+    slaveCtx->masterStream = masterStm;
+    slaveCtx->exposedStreamId = masterStm->Id_();
+    newSlaveStream->SetIsSlaveStream(true);
+    masterStm->GetSlaveStreams().push_back(newSlaveStream);
     curStream = newSlaveStream;
     return RT_ERROR_NONE;  // 锁保持持有状态
 }

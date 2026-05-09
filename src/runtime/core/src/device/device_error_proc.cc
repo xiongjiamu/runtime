@@ -510,8 +510,13 @@ DeviceErrorProc::DeviceErrorProc(Device *dev)
 
 DeviceErrorProc::~DeviceErrorProc() noexcept
 {
-    const std::lock_guard<std::mutex> mutexLock(mutex_);
+    fastRingBufferAddr_ = nullptr;
+    deviceRingBufferAddr_ = nullptr;
+}
 
+void DeviceErrorProc::TearDown() noexcept
+{
+    const std::lock_guard<std::mutex> mutexLock(mutex_);
     if ((deviceRingBufferAddr_ != nullptr)) {
         Driver * const devDrv = device_->Driver_();
         (void)devDrv->DevMemFree(deviceRingBufferAddr_, device_->Id_());

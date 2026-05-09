@@ -246,16 +246,8 @@ RuntimeKeeper::RuntimeKeeper() : NoCopy(), runtime_(nullptr)
 RuntimeKeeper::~RuntimeKeeper()
 {
     g_isRuntimeKeeperExiting = true;
-    try {
-        DestroyPoolRegistryImpl(soHandle_);
-        DestroyRuntimeImpl(runtime_, soHandle_);
-    } catch (...) {}
-
     Runtime::runtime_ = nullptr;
     runtime_ = nullptr;
-    if (soHandle_ != nullptr) {
-        (void)mmDlclose(soHandle_);
-    }
     soHandle_ = nullptr;
 }
 

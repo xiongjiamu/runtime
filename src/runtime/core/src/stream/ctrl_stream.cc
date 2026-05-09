@@ -46,24 +46,47 @@ rtError_t CtrlStream::Setup()
 
 CtrlStream::~CtrlStream() noexcept
 {
+    device_ = nullptr;
+}
+
+rtError_t CtrlStream::TearDown(const bool terminal, bool flag)
+{
+    UNUSED(terminal);
+    UNUSED(flag);
+    if (Device_() == nullptr) {
+        return RT_ERROR_NONE;
+    }
     rtError_t error = RT_ERROR_NONE;
     if (!posToCtrlTaskIdMap_.empty()) {
-        Synchronize();
+        error = Synchronize();
     }
 
     if ((sqId_ != UINT32_MAX) && (cqId_ != UINT32_MAX)) {
-        error = Device_()->Driver_()->CtrlSqCqFree(Device_()->Id_(), Device_()->DevGetTsId(), sqId_, cqId_);
-        if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_WARNING, "[ctrlsq]free sq=%u cq=%u fail, retCode=%#x.", sqId_, cqId_, error);
+        const rtError_t freeError = Device_()->Driver_()->CtrlSqCqFree(Device_()->Id_(), Device_()->DevGetTsId(), sqId_, cqId_);
+        if (freeError != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_WARNING, "[ctrlsq]free sq=%u cq=%u fail, retCode=%#x.", sqId_, cqId_, freeError);
+            if (error == RT_ERROR_NONE) {
+                error = freeError;
+            }
         }
+        sqId_ = UINT32_MAX;
+        cqId_ = UINT32_MAX;
     }
 
     if (GetLogicalCqId() != UINT32_MAX) {
-        error = Device_()->Driver_()->LogicCqFree(Device_()->Id_(), Device_()->DevGetTsId(), GetLogicalCqId());
-        if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_WARNING, "[ctrlsq]free logic_cq=%u, retCode=%#x.", GetLogicalCqId(), error);
+        const uint32_t logicCqId = GetLogicalCqId();
+        const rtError_t freeError = Device_()->Driver_()->LogicCqFree(Device_()->Id_(), Device_()->DevGetTsId(), logicCqId);
+        if (freeError != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_WARNING, "[ctrlsq]free logic_cq=%u, retCode=%#x.", logicCqId, freeError);
+            if (error == RT_ERROR_NONE) {
+                error = freeError;
+            }
         }
+        SetLogicalCqId(UINT32_MAX);
     }
+    posToCtrlTaskIdMap_.clear();
+    device_ = nullptr;
+    return error;
 }
 
 rtError_t CtrlStream::GetTaskIdByPos(const uint16_t recycleHead, uint32_t &taskId)

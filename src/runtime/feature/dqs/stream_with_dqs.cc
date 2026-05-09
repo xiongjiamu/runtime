@@ -15,29 +15,38 @@ namespace cce {
 namespace runtime {
 StreamWithDqs::~StreamWithDqs()
 {
-    DestroyDqsCtrlSpace();
-    DestroyDqsInterChipSpace();
-    (void)DestroyAccSubInfo();
-
-    DELETE_O(dqsNotify_);
-    DELETE_O(dqsCountNotify_);
+    dqsNotify_ = nullptr;
+    dqsCountNotify_ = nullptr;
+    dqsCtrlSpace_ = nullptr;
+    dqsInterChipSpace_ = nullptr;
+    accSubInfo_ = {};
 }
 
 rtError_t StreamWithDqs::SetupByFlagAndCheck(void)
 {
     rtError_t error = DavidStream::SetupByFlagAndCheck();
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
+    auto rollback = [this]() {
+        (void)ReleaseDqsDeviceRes();
+        ReleaseStreamDeviceRes();
+    };
 
     if ((flags_ & RT_STREAM_DQS_CTRL) != 0U) {
         error = CreateDqsCtrlSpace(); // use stream id to alloc
-        ERROR_RETURN(error, "Failed to create dqs ctrl space, retCode=%#x.", static_cast<uint32_t>(error));
+        ERROR_PROC_RETURN_MSG_INNER(error, rollback();,
+            "Failed to create dqs ctrl space, retCode=%#x.", static_cast<uint32_t>(error));
     }
 
     if ((flags_ & RT_STREAM_DQS_INTER_CHIP) != 0U) {
-        COND_RETURN_ERROR(Device_()->DevGetTsId() == RT_TSC_ID, RT_ERROR_INVALID_VALUE,
-            "Cannot create dqs inter chip stream with ts_id(%u), should use ts_id(%u)", RT_TSC_ID, RT_TSV_ID);
+        if (Device_()->DevGetTsId() == RT_TSC_ID) {
+            rollback();
+            RT_LOG(RT_LOG_ERROR, "Cannot create dqs inter chip stream with ts_id(%u), should use ts_id(%u)",
+                RT_TSC_ID, RT_TSV_ID);
+            return RT_ERROR_INVALID_VALUE;
+        }
         error = CreateDqsInterChipSpace();
-        ERROR_RETURN(error, "Failed to init dqs inter chip space, retCode=%#x.", static_cast<uint32_t>(error));
+        ERROR_PROC_RETURN_MSG_INNER(error, rollback();,
+            "Failed to init dqs inter chip space, retCode=%#x.", static_cast<uint32_t>(error));
     }
 
     return RT_ERROR_NONE;
@@ -48,17 +57,36 @@ rtError_t StreamWithDqs::Setup()
 {
     rtError_t error = SetupByFlagAndCheck();
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
+    auto rollback = [this]() {
+        (void)ReleaseDqsDeviceRes();
+        ReleaseStreamDeviceRes();
+    };
 
     SetMaxTaskId(true);
     ClearFlowCtrlFlag();
 
     error = EschedManage(true);
-    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
+    ERROR_PROC_RETURN_MSG_INNER(error, rollback();, "EschedManage failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     RT_LOG(RT_LOG_INFO, "stream setup end, stream_id=%d, sq_id=%u, cq_id=%u, device_id=%u, isHasArgPool_=%d.",
            streamId_, sqId_, cqId_, device_->Id_(), isHasArgPool_);
 
     return RT_ERROR_NONE;
+}
+
+rtError_t StreamWithDqs::ReleaseDqsDeviceRes(void)
+{
+    rtError_t error = RT_ERROR_NONE;
+    if (Device_() != nullptr) {
+        error = DestroyAccSubInfo();
+        DestroyDqsInterChipSpace();
+        DestroyDqsCtrlSpace();
+    }
+
+    DELETE_O(dqsNotify_);
+    DELETE_O(dqsCountNotify_);
+    accSubInfo_ = {};
+    return error;
 }
 
 rtError_t StreamWithDqs::TearDown(const bool terminal, bool flag)
@@ -67,7 +95,10 @@ rtError_t StreamWithDqs::TearDown(const bool terminal, bool flag)
     if (((flags_ & RT_STREAM_DQS_CTRL) != 0U) || ((flags_ & RT_STREAM_DQS_INTER_CHIP) != 0U)) {
         flag = true; /* force destroy */
     }
-    return DavidStream::TearDown(terminal, flag);
+
+    const rtError_t dqsError = ReleaseDqsDeviceRes();
+    const rtError_t error = DavidStream::TearDown(terminal, flag);
+    return (dqsError != RT_ERROR_NONE) ? dqsError : error;
 }
 
 static rtError_t InvokeCreateDqsCtrlSpace(const bool isInterChip, const int32_t streamId, const uint32_t tsId,

@@ -39,19 +39,11 @@ rtError_t Stream::AllocCascadeCaptureStream(Stream *&newCaptureStream, const Str
             device_->Id_(), Id_());
         return error;
     }
-    if (curCaptureStream->Model_() != nullptr) {
-        CaptureModel *captureModel = static_cast<CaptureModel *>(curCaptureStream->Model_());
-        auto &addStreamMap = captureModel->GetAddStreamMap();
-        auto it = addStreamMap.find(this);
-        if (it != addStreamMap.end()) {
-            captureModel->SetAddStreamMap(this, newCaptureStream);
-        }
-    }
     return RT_ERROR_NONE;
 }
 
 void Stream::UpdateCascadeCaptureStreamInfo(Stream *newCaptureStream, Stream *curCaptureStream)
-{        
+{
     curCaptureStream->CancelLastLevelCaptureStream();
     newCaptureStream->MarkOrigCaptureStream(curCaptureStream->IsOrigCaptureStream());
     newCaptureStream->UpdateCurrentTaskGroup(curCaptureStream->GetCurrentTaskGroup());
@@ -59,6 +51,11 @@ void Stream::UpdateCascadeCaptureStreamInfo(Stream *newCaptureStream, Stream *cu
     curCaptureStream->ResetTaskGroup();
     CaptureModel *captureModel = static_cast<CaptureModel *>(curCaptureStream->Model_());
     if (captureModel != nullptr) {
+        auto &addStreamMap = captureModel->GetAddStreamMap();
+        auto it = addStreamMap.find(this);
+        if (it != addStreamMap.end()) {
+            captureModel->SetAddStreamMap(this, newCaptureStream);
+        }
         captureModel->ReplaceTaskGroupStreamId(
             static_cast<uint16_t>(curCaptureStream->Id_()),
             static_cast<uint16_t>(newCaptureStream->Id_()));
@@ -150,6 +147,11 @@ void Stream::EnterCapture(const Stream * const captureStream)
     std::unique_lock<std::mutex> lk(captureLock_);
     UpdateCaptureStream(captureStream);
     SetCaptureStatus(RT_STREAM_CAPTURE_STATUS_ACTIVE);
+    if (captureMdl == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "capture model is null when entering capture, stream_id=%d, capture_stream_id=%d.",
+            Id_(), captureStream->Id_());
+        return;
+    }
 
     if (captureStream->IsOrigCaptureStream()) {
         captureMdl->SetModelCacheOpInfoSwitch(GetStreamCacheOpInfoOriginSwitch());

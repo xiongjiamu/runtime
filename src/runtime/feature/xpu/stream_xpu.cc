@@ -31,13 +31,7 @@ XpuStream::XpuStream(Device *const dev, const uint32_t stmFlags)
 
 XpuStream::~XpuStream()
 {
-    XpuFreeStreamId();
-
-    XpuReleaseStreamArgRes();
-
     SetContext(nullptr);
-
-    ReleaseStreamTaskRes();
     device_ = nullptr;
 }
 
@@ -52,6 +46,7 @@ void XpuStream::XpuReleaseStreamArgRes()
 
 void XpuStream::XpuFreeStreamId() const
 {
+    Device_()->GetStreamSqCqManage()->DelStreamIdToStream(static_cast<uint32_t>(streamId_));
     rtError_t error = static_cast<XpuStreamSqCqManage *>(Device_()->GetStreamSqCqManage())
                           ->DeAllocXpuStreamSqCq(Device_()->Id_(), streamId_);
     if (error != RT_ERROR_NONE) {
@@ -63,6 +58,14 @@ void XpuStream::XpuFreeStreamId() const
 rtError_t XpuStream::Setup(void)
 {
     XpuDevice *xpuDevice = static_cast<XpuDevice *>(Device_());
+    auto rollback = [this]() {
+        if ((Device_() != nullptr) && (streamId_ != -1)) {
+            XpuFreeStreamId();
+        }
+        XpuReleaseStreamArgRes();
+        ReleaseStreamTaskRes();
+        DELETE_A(taskPublicBuff_);
+    };
     streamId_ = xpuDevice->AllocStreamId(); 
     COND_RETURN_ERROR_MSG_INNER(streamId_ == -1, RT_ERROR_DRV_NO_STREAM_RESOURCES, "Alloc stream id failed.");
     sqId_ = static_cast<uint32_t>(streamId_);
@@ -70,28 +73,35 @@ rtError_t XpuStream::Setup(void)
 
     taskPublicBuffSize_ = xpuDevice->GetXpuStreamDepth();
     taskPublicBuff_ = new (std::nothrow) uint32_t[taskPublicBuffSize_];
-    COND_RETURN_ERROR_MSG_INNER(taskPublicBuff_ == nullptr,
-        RT_ERROR_STREAM_NEW,
-        "New task pubic buffer failed, size=%hu.",
-        taskPublicBuffSize_);
+    if (taskPublicBuff_ == nullptr) {
+        rollback();
+        RT_LOG(RT_LOG_ERROR, "New task pubic buffer failed, size=%hu.", taskPublicBuffSize_);
+        return RT_ERROR_STREAM_NEW;
+    }
 
     rtError_t error = CreateStreamTaskRes();
-    COND_RETURN_ERROR_MSG_INNER(
-        error != RT_ERROR_NONE, RT_ERROR_STREAM_NEW, "Create task res buffer failed, stream_id=%d.", streamId_);
+    if (error != RT_ERROR_NONE) {
+        rollback();
+        RT_LOG(RT_LOG_ERROR, "Create task res buffer failed, stream_id=%d.", streamId_);
+        return RT_ERROR_STREAM_NEW;
+    }
     error = CreateStreamArgRes();
-    COND_RETURN_ERROR_MSG_INNER(
-        error != RT_ERROR_NONE, error, "Create stream args res failed, stream_id=%d.", streamId_);
+    if (error != RT_ERROR_NONE) {
+        rollback();
+        RT_LOG(RT_LOG_ERROR, "Create stream args res failed, stream_id=%d.", streamId_);
+        return error;
+    }
     SetFailureMode(STOP_ON_FAILURE);
 
     XpuStreamSqCqManage *stmSqCqManage = static_cast<XpuStreamSqCqManage *>(Device_()->GetStreamSqCqManage());
-    stmSqCqManage->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this); 
     RT_LOG(RT_LOG_DEBUG, "Alloc stream, stream_id=%d", streamId_);
     error = stmSqCqManage->AllocXpuStreamSqCq(this);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE,
-        error,
-        "Alloc sq cq failed, stream_id=%d, retCode=%#x.",
-        streamId_,
-        static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        rollback();
+        RT_LOG(RT_LOG_ERROR, "Alloc sq cq failed, stream_id=%d, retCode=%#x.", streamId_, static_cast<uint32_t>(error));
+        return error;
+    }
+    stmSqCqManage->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this);
     return RT_ERROR_NONE;
 }
 
@@ -267,6 +277,9 @@ rtError_t XpuStream::CreateStreamArgRes()
 rtError_t XpuStream::TearDown(const bool terminal, bool flag)
 {
     UNUSED(terminal);
+    if (Device_() == nullptr) {
+        return RT_ERROR_NONE;
+    }
     rtError_t error = RT_ERROR_NONE;
     XpuStreamSqCqManage *xpuSqCqManage = static_cast<XpuStreamSqCqManage *>(Device_()->GetStreamSqCqManage());
     XpuDriver *xpuDrv = static_cast<XpuDriver *>(Device_()->Driver_());
@@ -291,6 +304,11 @@ rtError_t XpuStream::TearDown(const bool terminal, bool flag)
         XpuRecycleTaskBySqHead(this);
         StreamRecycleUnlock();
     }
+    XpuFreeStreamId();
+    XpuReleaseStreamArgRes();
+    SetContext(nullptr);
+    ReleaseStreamTaskRes();
+    device_ = nullptr;
     return RT_ERROR_NONE;
 }
 

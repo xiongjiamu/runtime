@@ -61,7 +61,11 @@ bool IsCrossCaptureModel(const Event * const evt, const Stream * const stm)
         evtMdl = dynamic_cast<CaptureModel *>(captureStm->Model_());
     }
     CaptureModel *stmMdl = dynamic_cast<CaptureModel *>(stm->Model_());
-    // stmMdl and evtMdl must not be nullptr at this time.
+    if ((stmMdl == nullptr) || (evtMdl == nullptr)) {
+        RT_LOG(RT_LOG_WARNING, "capture model is null when checking cross-model, stream_id=%d, event_id=%d.",
+            stm->Id_(), evt->EventId_());
+        return false;
+    }
     return (stmMdl != evtMdl);
 }
 void TerminateCapture(const Event * const evt, const Stream * const stm)

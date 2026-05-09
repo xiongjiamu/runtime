@@ -56,55 +56,9 @@ namespace runtime {
 Runtime::~Runtime()
 {
     RT_LOG(RT_LOG_EVENT, "runtime destructor.");
-    DestroyReportRasThread();
     isExiting_ = true;
+    DestroyReportRasThread();
     (void)WaitMonitorExit();
-    for (uint32_t i = 0U; i < RT_MAX_DEV_NUM; i++) {
-        for (uint32_t j = 0U; j < tsNum_; j++) {
-            Context *context = priCtxs_[i][j].GetVal(false);
-            priCtxs_[i][j].ResetVal();
-            if (context != nullptr) {
-                if (context->GetCount() == 0ULL) {
-                    try {
-                        (void)context->TearDown();
-                    } catch (...) {
-                    }
-                    delete context;
-                    context = nullptr;
-                }
-            }
-        }
-    }
-    Context *context = GetXpuCtxt();
-    if (context != nullptr) {
-        const rtError_t ret = ContextManage::EraseContextFromSet(context);
-        if (ret != RT_ERROR_CONTEXT_NULL) {
-            if (context->ContextOutUse() == 0ULL) {
-                try {
-                    (void)context->TearDown();
-                } catch (...) {
-                }
-                delete context;
-                context = nullptr;
-            }
-        }
-    }
-    for (uint32_t i = 0U; i < maxProgramNum_; i++) {
-        if (programAllocator_ == nullptr) {
-            break;
-        }
-        if (!programAllocator_->CheckIdValid(i)) {
-            continue;
-        }
-
-        RefObject<Program *> * const programItem = programAllocator_->GetDataToItem(i);
-        Program *programInst = programItem->GetVal(false);
-        if (programInst != nullptr) {
-            delete programInst;
-            programInst = nullptr;
-            programItem->ResetVal();
-        }
-    }
 
     if (tsdClientHandle_ != nullptr) {
         (void)mmDlclose(tsdClientHandle_);

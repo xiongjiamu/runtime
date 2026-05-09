@@ -10,6 +10,7 @@
 #include "context.hpp"
 #include "model_graph_task.h"
 #include "dump_task.h"
+#include <algorithm>
 #include <cinttypes>
 #include <queue>
 #include <thread>
@@ -100,7 +101,7 @@ rtError_t CheckMemoryParam(const rtDebugMemoryParam_t *const param)
 
 rtError_t CheckCoreParam(const uint32_t coreType, const uint32_t coreId)
 {
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((coreType != 0 && coreType != 1), RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((coreType != 0 && coreType != 1), RT_ERROR_INVALID_VALUE,
         coreType, "[0, " + std::to_string(RT_CORE_TYPE_AIV) + "]");
     if (coreType == 0) {
         COND_RETURN_AND_MSG_OUTER_WITH_PARAM((coreId >= RT_AICORE_NUM_25), RT_ERROR_INVALID_VALUE,
@@ -251,25 +252,8 @@ Context::Context(Device * const ctxDevice, const bool primaryCtx)
 
 Context::~Context()
 {
-    uint32_t i = 0U;
-    while ((i < Runtime::maxProgramNum_) && (moduleAllocator_ != nullptr)) {
-        if (!moduleAllocator_->CheckIdValid(i)) {
-            i = moduleAllocator_->NextPoolFirstId(i);
-            continue;
-        }
-        ReleaseModule(i);
-        i++;
-    }
-
-    if (overflowAddr_ != nullptr) {
-        const rtError_t error = device_->Driver_()->DevMemFree(overflowAddr_, device_->Id_());
-        COND_LOG(error != RT_ERROR_NONE, "overflowAddr DevMemFree failed, retCode=%#x.", error);
-        overflowAddr_ = nullptr;
-        overflowAddrOffset_ = 0ULL;
-    }
     sysParamOpt_.clear();
     DestroyContextCallBackThread();
-    Runtime::Instance()->DeviceRelease(device_, isForceReset_);
 
     DELETE_O(moduleAllocator_);
 
@@ -463,6 +447,7 @@ void Context::TryAllocFastCq()
         RT_LOG(RT_LOG_INFO, "cannot alloc fast cq, use normal");
         device_->SetFastCqFlag(false);
         DeleteStream(onlineStream_);
+        onlineStream_ = nullptr;
         return;
     }
     onlineStream_->SetContext(this);
@@ -512,6 +497,23 @@ rtError_t Context::Setup()
 {
     rtError_t error;
     const rtChipType_t chipType = device_->GetChipType();
+    auto rollbackDefaultStream = [this]() {
+        if (isPrimary_) {
+            if (defaultStream_ != nullptr) {
+                defaultStream_->SetContext(nullptr);
+                defaultStream_ = nullptr;
+            }
+            Stream * const ctrlSQStream = device_->GetCtrlSQStream(nullptr);
+            if (ctrlSQStream != nullptr) {
+                ctrlSQStream->SetContext(nullptr);
+            }
+            return;
+        }
+        if (defaultStream_ != nullptr) {
+            (void)TearDownStream(defaultStream_);
+            defaultStream_ = nullptr;
+        }
+    };
 
     error = Init();
     ERROR_RETURN_MSG_INNER(error, "Init context failed, retCode=%#x", error);
@@ -536,7 +538,7 @@ rtError_t Context::Setup()
         RT_LOG(RT_LOG_INFO, "New defaultStream_ ok, Runtime_alloc_size %zu, stream_id=%d.", sizeof(Stream), defaultStream_->Id_());
 
         error = defaultStream_->Setup();
-        ERROR_PROC_RETURN_MSG_INNER(error, DeleteStream(defaultStream_);,
+        ERROR_PROC_RETURN_MSG_INNER(error, DeleteStream(defaultStream_); defaultStream_ = nullptr;,
             "Set up failed, default stream setup failed, retCode=%#x.", error);
     }
 
@@ -546,10 +548,20 @@ rtError_t Context::Setup()
     const bool syncFlag = ((defaultStream_->Flags() & RT_STREAM_PRIMARY_FIRST_DEFAULT) != 0U) && (!(device_->IsStarsPlatform()));
     if (syncFlag) {
         error = defaultStream_->Synchronize(true);
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Set up failed, failed to synchronize primaryStream.");
+        if (error != RT_ERROR_NONE) {
+            rollbackDefaultStream();
+            RT_LOG(RT_LOG_ERROR, "Set up failed, failed to synchronize primaryStream.");
+            return error;
+        }
     }
 
-    return OnlineStreamInit(chipType);
+    error = OnlineStreamInit(chipType);
+    if (error != RT_ERROR_NONE) {
+        rollbackDefaultStream();
+        RT_LOG(RT_LOG_ERROR, "Set up failed, failed to init online stream.");
+        return error;
+    }
+    return error;
 }
 
 rtError_t Context::TearDown()
@@ -578,13 +590,54 @@ rtError_t Context::TearDown()
     }
 
     const Stream *defaultStream = defaultStream_;
-    NULL_PTR_RETURN_MSG(defaultStream, RT_ERROR_CONTEXT_DEFAULT_STREAM_NULL);
-    if (!isPrimary_) {
+    if (defaultStream == nullptr) {
+        RT_LOG(RT_LOG_INFO, "default stream has already been released or rollback completed.");
+        if (isPrimary_) {
+            Stream * const ctrlSQStream = device_->GetCtrlSQStream(nullptr);
+            if (ctrlSQStream != nullptr) {
+                ctrlSQStream->SetContext(nullptr);
+            }
+        }
+        defaultStream_ = nullptr;
+    } else if (!isPrimary_) {
         error = TearDownStream(defaultStream_);
+        defaultStream_ = nullptr;
+    } else {
+        defaultStream_->SetContext(nullptr);
+        Stream * const ctrlSQStream = device_->GetCtrlSQStream(nullptr);
+        if (ctrlSQStream != nullptr) {
+            ctrlSQStream->SetContext(nullptr);
+        }
         defaultStream_ = nullptr;
     }
     if (InnerThreadLocalContainer::GetCurCtx() == this) {
         InnerThreadLocalContainer::SetCurCtx(nullptr);
+    }
+    uint32_t i = 0U;
+    while ((i < Runtime::maxProgramNum_) && (moduleAllocator_ != nullptr) && (device_ != nullptr)) {
+        if (!moduleAllocator_->CheckIdValid(i)) {
+            i = moduleAllocator_->NextPoolFirstId(i);
+            continue;
+        }
+        (void)ReleaseModule(i);
+        i++;
+    }
+
+    if (overflowAddr_ != nullptr) {
+        if (device_ != nullptr) {
+            const rtError_t freeError = device_->Driver_()->DevMemFree(overflowAddr_, device_->Id_());
+            COND_LOG(freeError != RT_ERROR_NONE, "overflowAddr DevMemFree failed, retCode=%#x.", freeError);
+        }
+        overflowAddr_ = nullptr;
+        overflowAddrOffset_ = 0ULL;
+    }
+
+    if (error == RT_ERROR_NONE) {
+        Runtime * const rtInstance = Runtime::Instance();
+        if ((rtInstance != nullptr) && (device_ != nullptr)) {
+            rtInstance->DeviceRelease(device_, isForceReset_);
+        }
+        device_ = nullptr;
     }
     return error;
 }
@@ -593,10 +646,11 @@ rtError_t Context::TearDownStream(Stream *stm, bool flag) const
 {
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     bool isDelSelfStream = false;
+    Model * const streamModel = stm->Model_();
 
-    COND_RETURN_ERROR_MSG_INNER(stm->Model_() != nullptr, RT_ERROR_STREAM_MODEL,
+    COND_RETURN_ERROR_MSG_INNER(streamModel != nullptr, RT_ERROR_STREAM_MODEL,
         "Tear down stream failed, stream is bound, stream_id=%d, model_id=%u, retCode=%#x.",
-        stm->Id_(), stm->Model_()->Id_(), RT_ERROR_STREAM_INVALID);
+        stm->Id_(), streamModel->Id_(), RT_ERROR_STREAM_INVALID);
     for (uint32_t type = 0U; type < RT_HOST_TASK_TYPE_MAX; type++) {
         if (!(stm->IsPendingListEmpty(type))) {
             (void)stm->ExecPendingList(type);
@@ -687,7 +741,7 @@ rtError_t Context::TaskReclaimforSyncDevice(const mmTimespec startTime, int32_t 
             syncStream->isDeviceSyncFlag = false;
             const rtError_t ctxStatus = CheckStatus(syncStream);
             COND_RETURN_ERROR(ctxStatus != RT_ERROR_NONE, ctxStatus, "context is abort, status=%#x.", static_cast<uint32_t>(ctxStatus));
-           
+
             COND_RETURN_ERROR_MSG_INNER(IsProcessTimeout(startTime, timeout), RT_ERROR_STREAM_SYNC_TIMEOUT,
                 "Sync stream timeout=%dms, stream_id=%d.", timeout, syncStream->Id_());
 
@@ -1058,7 +1112,7 @@ ERROR_RECYCLE:
 rtError_t Context::UpdateNormalKernelTaskForSoftwareSq(TaskInfo * const updateTask, Stream * const stm, void * const updateArgHandle) const
 {
     if (updateTask->stream->GetSqBaseAddr() == 0ULL) {
-        /* 
+        /*
          * normal capture mode场景：SqBaseAddr在CaptureModel::SendSqe()函数中申请，即在CaptureModel执行前申请SqMem
          * 但存在update task在capture mode执行前下发的场景，需要提前申请SqMem
          * 预留的CAPTURE_TASK_RESERVED_NUM(32)个SQE用于CaptureModel执行时申请的LoadComplete等SQE
@@ -2181,7 +2235,7 @@ rtError_t Context::ReduceAsyncV2(void * const dst, const void * const src, const
     error = CheckMemAlign(dst, type);
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
-    error = device_->SubmitTask(rtReduceAsyncV2Task);    
+    error = device_->SubmitTask(rtReduceAsyncV2Task);
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
     GET_THREAD_TASKID_AND_STREAMID(rtReduceAsyncV2Task, stm->AllocTaskStreamId());
@@ -2338,6 +2392,17 @@ rtError_t Context::StreamDestroy(Stream * const stm, bool flag)
     rtError_t error;
     std::unique_lock<std::mutex> taskLock(streamLock_);
     streams_.remove(stm);
+    if ((stm != nullptr) && stm->IsAutoSplitSq() && stm->IsSlaveStream()) {
+        Stream * const masterStm = stm->GetMasterStream();
+        if ((masterStm != nullptr) && (masterStm->GetAutoSplitCtx() != nullptr)) {
+            auto &slaveStreams = masterStm->GetSlaveStreams();
+            slaveStreams.erase(std::remove(slaveStreams.begin(), slaveStreams.end(), stm), slaveStreams.end());
+        }
+        AutoSplitSqContext * const slaveCtx = stm->GetAutoSplitCtx();
+        if (slaveCtx != nullptr) {
+            slaveCtx->masterStream = nullptr;
+        }
+    }
     taskLock.unlock();
     error = TearDownStream(stm, flag);
     return error;
@@ -2356,10 +2421,12 @@ rtError_t Context::CreateAutoSplitSlaveStream(Stream * const masterStm, Stream *
 
     // 设置 slave stream 的 AutoSplitCtx 关联信息
     AutoSplitSqContext *slaveCtx = slaveStream->GetAutoSplitCtx();
-    slaveCtx->masterStream = masterStm;
-    slaveCtx->exposedStreamId = masterStm->Id_();
-    slaveStream->SetAutoSplitSq(true);
-    slaveStream->SetIsSlaveStream(true);
+    if (slaveCtx == nullptr) {
+        (void)StreamDestroy(slaveStream, true);
+        RT_LOG(RT_LOG_ERROR, "Slave stream auto split context is null, master_stream_id=%d, slave_stream_id=%d.",
+            masterStm->GetExposedStreamId(), slaveStream->Id_());
+        return RT_ERROR_STREAM_NULL;
+    }
     // 绑定 slave stream 到 master stream 所在的 model
     Model *model = masterStm->Model_();
     if (model == nullptr) {
@@ -2368,7 +2435,7 @@ rtError_t Context::CreateAutoSplitSlaveStream(Stream * const masterStm, Stream *
             masterStm->GetExposedStreamId(), slaveStream->Id_());
         return RT_ERROR_INVALID_VALUE;
     }
-    
+
     error = ModelAddStream(model, slaveStream, RT_INVALID_FLAG);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Add stream to model failed, master_stream_id=%d, slave_stream_id=%d, retCode=%#x.",
@@ -2861,9 +2928,10 @@ rtError_t Context::ModelExit(Model * const mdl, Stream * const stm)
     COND_RETURN_OUT_ERROR_MSG_CALL(modelExitNum >= 1U, RT_ERROR_MODEL_EXIT,
         "Model exit failed, current modelExitNum=%u, model must only exit one time.", modelExitNum);
     stm->SetLatestModlId(static_cast<int32_t>(mdl->Id_()));
-    COND_RETURN_OUT_ERROR_MSG_CALL(stm->Model_() == nullptr, RT_ERROR_MODEL_EXIT_STREAM_UNBIND,
+    Model * const streamModel = stm->Model_();
+    COND_RETURN_OUT_ERROR_MSG_CALL(streamModel == nullptr, RT_ERROR_MODEL_EXIT_STREAM_UNBIND,
         "Model exit failed, stream not bind, modelExitNum=%u!", modelExitNum);
-    COND_RETURN_OUT_ERROR_MSG_CALL(stm->Model_()->Id_() != mdl->Id_(), RT_ERROR_MODEL_EXIT_ID,
+    COND_RETURN_OUT_ERROR_MSG_CALL(streamModel->Id_() != mdl->Id_(), RT_ERROR_MODEL_EXIT_ID,
         "Model exit failed, stream is not belong the model, modelExitNum=%u!", modelExitNum);
 
     TaskInfo submitTask = {};
@@ -2986,7 +3054,7 @@ rtError_t Context::StartOnlineProf(Stream * const stm, const uint32_t sampleNum)
     const void *deviceMem = nullptr;
     const int32_t streamId = stm->Id_();
 
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((sampleNum == 0U) || (sampleNum > MAX_ONLINEPROF_NUM), RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((sampleNum == 0U) || (sampleNum > MAX_ONLINEPROF_NUM), RT_ERROR_INVALID_VALUE,
         sampleNum, "(0, " + std::to_string(MAX_ONLINEPROF_NUM) + "]");
     if ((stm->Device_())->DevGetOnlineProfStart()) {
         RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "StreamId=%d online profiling has already been set on the device.",
@@ -3065,7 +3133,7 @@ FREE_MEM:
 rtError_t Context::GetOnlineProfData(const Stream * const stm, rtProfDataInfo_t * const pProfData,
                                      const uint32_t profDataNum) const
 {
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((profDataNum == 0U) || (profDataNum > MAX_ONLINEPROF_NUM), 
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((profDataNum == 0U) || (profDataNum > MAX_ONLINEPROF_NUM),
         RT_ERROR_INVALID_VALUE, profDataNum, "(0, " + std::to_string(MAX_ONLINEPROF_NUM) + "]");
     const rtError_t error = OnlineProf::GetOnlineProfilingData(stm, pProfData, profDataNum);
     ERROR_RETURN_MSG_INNER(error, "Get online profiling data failed, retCode=%#x.", error);
@@ -3475,6 +3543,9 @@ rtError_t Context::SendAndRecvDebugTask(RtDebugSendInfo *const sendInfo, rtDebug
 
 Stream *Context::GetCtrlSQStream() const
 {
+    if (device_ == nullptr) {
+        return nullptr;
+    }
     return device_->GetCtrlSQStream(DefaultStream_());
 }
 
@@ -3936,20 +4007,24 @@ rtError_t Context::DvppGroupCreate(DvppGrp **grp, const uint32_t flags)
         return RT_ERROR_DVPP_GRP_NEW;
     }
 
-    newGrp->SetContext(this);
     rtError_t error = newGrp->Setup();
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "failed to setup DvppGrp, retCode=%#x", error);
+        newGrp->TearDown();
         DELETE_O(newGrp);
         return error;
     }
 
+    newGrp->SetContext(this);
     *grp = newGrp;
     return RT_ERROR_NONE;
 }
 
 rtError_t Context::DvppGroupDestory(DvppGrp *grp)
 {
+    if (grp != nullptr) {
+        grp->TearDown();
+    }
     delete grp;
     return RT_ERROR_NONE;
 }
@@ -4144,7 +4219,7 @@ rtError_t Context::CreateContextCallBackThread()
     RT_LOG(RT_LOG_INFO, "Start callback thread success, thread_id=%llu!", callBackThreadId_);
     return RT_ERROR_NONE;
 }
- 
+
 void Context::DestroyContextCallBackThread(void)
 {
     if (hostFuncCallBackThread_ != nullptr) {
@@ -4183,7 +4258,7 @@ void Context::PopContextErrMsg()
     RT_LOG(RT_LOG_INFO, "Pop error msg");
 #endif
 }
- 
+
 void ContextCallBack::Run(const void * const param)
 {
     UNUSED(param);

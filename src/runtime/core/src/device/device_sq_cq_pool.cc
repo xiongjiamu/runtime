@@ -22,6 +22,12 @@ DeviceSqCqPool::DeviceSqCqPool(Device * const dev)
 }
 DeviceSqCqPool::~DeviceSqCqPool()
 {
+    deviceSqCqOccupyList_.clear();
+    deviceSqCqFreeList_.clear();
+}
+
+void DeviceSqCqPool::TearDown() noexcept
+{
     RT_LOG(RT_LOG_DEBUG, "free sq cq pool deviceId=%u, tsId=%u, occupyList_size=%u, freeList_size=%u",
         device_->Id_(), device_->DevGetTsId(), deviceSqCqOccupyList_.size(), deviceSqCqFreeList_.size());
     for (const auto &sqCqOccupyMember : deviceSqCqOccupyList_) {

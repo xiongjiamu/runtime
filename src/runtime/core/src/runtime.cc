@@ -3234,12 +3234,6 @@ rtError_t Runtime::PrimaryContextRelease(const uint32_t devId, const bool isForc
         {
             const ContextProtect cp(ctx);
             (void)ctx->TearDown();
-            if (ctx->DefaultStream_() != nullptr) {
-                ctx->DefaultStream_()->SetContext(nullptr);
-            }
-            if (ctx->GetCtrlSQStream() != nullptr) {
-                ctx->GetCtrlSQStream()->SetContext(nullptr);
-            }
         }
         if (ContextManage::EraseContextFromSet(ctx) != RT_ERROR_CONTEXT_NULL) {
             if (ctx->ContextOutUse() == 0ULL) {
@@ -3395,6 +3389,7 @@ Device *Runtime::DeviceRetain(const uint32_t devId, const uint32_t tsId)
 {
     Device *dev = nullptr;
     rtError_t error = RT_ERROR_NONE;
+    bool isDeviceInited = false;
     COND_RETURN_ERROR_MSG_INNER(devId > RT_MAX_DEV_NUM, nullptr,
         "Device retain failed, devId=%u, valid range is [0,%u]", devId, RT_MAX_DEV_NUM);
     COND_RETURN_ERROR_MSG_INNER(tsId > RT_MAX_TS_ID, nullptr,
@@ -3449,6 +3444,7 @@ Device *Runtime::DeviceRetain(const uint32_t devId, const uint32_t tsId)
             }
 
             ERROR_GOTO(error, DEV_FREE, "Failed to init device.");
+            isDeviceInited = true;
 
             (void)DeviceAddObserver(dev);
 
@@ -3469,6 +3465,9 @@ Device *Runtime::DeviceRetain(const uint32_t devId, const uint32_t tsId)
             break;
 
         DEV_FREE:
+            if ((dev != nullptr) && isDeviceInited) {
+                (void)dev->Stop();
+            }
             DELETE_O(dev)
             (void)StopAicpuExecutor(devId, tsId);
         DEV_LOG_STOP:

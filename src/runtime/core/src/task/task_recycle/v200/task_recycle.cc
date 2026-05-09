@@ -163,6 +163,10 @@ rtError_t TryRecycleTask(Stream * const stm)
 
 rtError_t TaskReclaimByStream(const Stream *const stm, const bool limited, const bool needLog)
 {
+    if ((stm == nullptr) || (stm->Device_() == nullptr) || (stm->taskResMang_ == nullptr)) {
+        return RT_ERROR_NONE;
+    }
+
     if ((stm->Flags() & RT_STREAM_PERSISTENT) != 0U) {
         RT_LOG(RT_LOG_ERROR, "persistent stream can not call this func!");
         return RT_ERROR_STREAM_INVALID;
@@ -318,8 +322,15 @@ void RecycleThreadDoForStarsV2(Device *deviceInfo)
     for (const auto &id : streamIdList) {
         ret = deviceInfo->GetStreamSqCqManage()->GetStreamSharedPtrById(id, stream);
         COND_PROC(((ret != RT_ERROR_NONE) || (stream == nullptr)), continue);
-        stream.get()->StreamRecycleLock();
+        try {
+            stream.get()->StreamRecycleLock();
+        } catch (const std::system_error &) {
+            stream.reset();
+            continue;
+        }
         stream.get()->SetThreadProcFlag(true);
+        COND_PROC(((stream.get()->Device_() == nullptr) || (stream.get()->taskResMang_ == nullptr)),
+            stream.get()->SetThreadProcFlag(false); stream.get()->StreamRecycleUnlock(); stream.reset(); continue);
         stream.get()->ProcArgRecycleList();
 
         COND_PROC((stream.get()->Flags() & (RT_STREAM_AICPU | RT_STREAM_CP_PROCESS_USE | RT_STREAM_PERSISTENT)) != 0,

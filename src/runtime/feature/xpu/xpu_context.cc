@@ -25,22 +25,32 @@ XpuContext::XpuContext(Device *const ctxDevice, const bool primaryCtx)
 XpuContext::~XpuContext()
 {
     RT_LOG(RT_LOG_EVENT, "~xpu context.");
-    Runtime::Instance()->XpuDeviceRelease(Device_());
     device_ = nullptr;
 }
 
 rtError_t XpuContext::TearDown()
 {
+    rtError_t error = RT_ERROR_NONE;
     std::unique_lock<std::mutex> taskLock(streamLock_);
     for (Stream * const tdStream : StreamList_()) {
         RT_LOG(RT_LOG_INFO, "Tear down stream abandon, stream_id=%d.", tdStream->Id_());
-        (void)TearDownStream(tdStream);
+        const rtError_t streamError = TearDownStream(tdStream);
+        if (error == RT_ERROR_NONE) {
+            error = streamError;
+        }
     }
     taskLock.unlock();
     if (InnerThreadLocalContainer::GetCurCtx() == this) {
         InnerThreadLocalContainer::SetCurCtx(nullptr);
     }
-    return RT_ERROR_NONE;
+    if (error == RT_ERROR_NONE) {
+        Runtime * const rtInstance = Runtime::Instance();
+        if ((rtInstance != nullptr) && (device_ != nullptr)) {
+            rtInstance->XpuDeviceRelease(device_);
+        }
+        device_ = nullptr;
+    }
+    return error;
 }
 
 rtError_t XpuContext::TearDownStream(Stream *stm, bool flag) const
@@ -88,7 +98,7 @@ rtError_t XpuContext::StreamCreate(
 
     error = newStream->Setup();
     if (error != RT_ERROR_NONE) {
-        DeleteStream(newStream);
+        delete newStream;
         RT_LOG(RT_LOG_ERROR, "Setup stream failed, retCode=%#x.", error);
         return error;
     }

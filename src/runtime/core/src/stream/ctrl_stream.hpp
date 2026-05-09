@@ -11,7 +11,7 @@
 #define CCE_RUNTIME_CTRL_STREAM_HPP
 
 #include "stream.hpp"
- 
+
 namespace cce {
 namespace runtime {
 class CtrlStream : public Stream {
@@ -24,6 +24,7 @@ public:
 
     // init stream
     rtError_t Setup() override;
+    rtError_t TearDown(const bool terminal = false, bool flag = true) override;
     rtError_t GetTaskIdByPos(const uint16_t recycleHead, uint32_t &taskId) override;
     rtError_t GetHeadPosFromCtrlSq(uint32_t &sqHead);
     rtError_t Synchronize();
@@ -37,5 +38,5 @@ private:
 };
 }  // namespace runtime
 }  // namespace cce
- 
+
 #endif  // CCE_RUNTIME_CTRL_STREAM_HPP

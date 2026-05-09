@@ -171,6 +171,26 @@ Stream::Stream(const Context * const stmCtx, const uint32_t prio,
 
 Stream::~Stream()
 {
+    DestroyArgRecycleList(static_cast<uint32_t>(argRecycleListSize_));
+    taskIdToTaskTagMap_.clear();
+
+    DELETE_O(lastHalfRecord_);
+    try {
+        DELETE_A(taskPublicBuff_);
+        DELETE_A(davinciTaskList_);
+        DELETE_A(posToTaskIdMap_);
+        DELETE_A(wrRecordQueue_.queue);
+        DELETE_A(sqeBuffer_);
+        DELETE_A(streamSwitchInfo_);
+        DELETE_O(autoSplitCtx_);
+    } catch(...) {
+    }
+
+    latestModelId_ = MAX_INT32_NUM;
+}
+
+void Stream::ReleaseStreamDeviceRes(void)
+{
     if (device_ != nullptr) {
         if ((device_->GetDevStatus() != RT_ERROR_NONE) && (this->GetBindFlag())) {
             RT_LOG(RT_LOG_WARNING, "Device fault and the model binds this stream, device_id=%u, stream_id=%d, "
@@ -179,6 +199,9 @@ Stream::~Stream()
         }
 
         (void)FreeExecutedTimesSvm();
+        if ((!NeedDelSelfStream()) && (streamId_ != -1) && (device_->GetStreamSqCqManage() != nullptr)) {
+            device_->GetStreamSqCqManage()->DelStreamIdToStream(static_cast<uint32_t>(streamId_));
+        }
 
         if ((!NeedDelSelfStream()) && (device_->GetTaskFactory() != nullptr)) {
             device_->GetTaskFactory()->FreeStreamRes(streamId_);
@@ -259,21 +282,6 @@ Stream::~Stream()
         sqMemOrderType_ = SQ_ADDR_MEM_ORDER_TYPE_MAX;
         UpdateTaskGroupStatus(StreamTaskGroupStatus::NONE);
     }
-
-    DestroyArgRecycleList(static_cast<uint32_t>(argRecycleListSize_));
-    taskIdToTaskTagMap_.clear();
-
-    DELETE_O(lastHalfRecord_);
-    try {
-        DELETE_A(taskPublicBuff_);
-        DELETE_A(davinciTaskList_);
-        DELETE_A(posToTaskIdMap_);
-        DELETE_A(wrRecordQueue_.queue);
-        DELETE_A(sqeBuffer_);
-    } catch(...) {
-    }
-
-    latestModelId_ = MAX_INT32_NUM;
 }
 
 void Stream::FreeStreamId() const
@@ -358,6 +366,125 @@ void Stream::ReleaseStreamTaskRes(void)
 
     delete taskResMang_;
     taskResMang_ = nullptr;
+}
+
+void Stream::RollbackSetupRes(void)
+{
+    if (device_ != nullptr) {
+        (void)FreeExecutedTimesSvm();
+
+        if ((!NeedDelSelfStream()) && (device_->GetTaskFactory() != nullptr) && (streamId_ != -1)) {
+            device_->GetTaskFactory()->FreeStreamRes(streamId_);
+        }
+
+        const Runtime * const rtInstance = Runtime::Instance();
+        const bool isDisableThread = (rtInstance != nullptr) ? rtInstance->GetDisableThread() : false;
+        if (isDisableThread && (streamId_ != -1)) {
+            if (dvppGrp_ != nullptr) {
+                (void)device_->Driver_()->StreamUnBindLogicCq(device_->Id_(), device_->DevGetTsId(),
+                    static_cast<uint32_t>(streamId_), dvppGrp_->getLogicCqId());
+            } else if (logicalCqId_ != MAX_UINT32_NUM) {
+                (void)device_->GetStreamSqCqManage()->FreeLogicCq(static_cast<uint32_t>(streamId_));
+            }
+        }
+        logicalCqId_ = MAX_UINT32_NUM;
+
+        if (dvppRRTaskAddr_ != nullptr) {
+            (void)device_->Driver_()->DevMemFree(dvppRRTaskAddr_, device_->Id_());
+            dvppRRTaskAddr_ = nullptr;
+        }
+
+        ReleaseStreamTaskRes();
+
+        for (void * const switchArg : switchNArg_) {
+            (void)device_->Driver_()->DevMemFree(switchArg, device_->Id_());
+        }
+        switchNArg_.clear();
+
+        if (timelineAddr_ != nullptr) {
+            (void)device_->Driver_()->DevMemFree(timelineAddr_, device_->Id_());
+            timelineAddr_ = nullptr;
+        }
+        if (memContainOverflowAddr_ != nullptr) {
+            (void)device_->Driver_()->DevMemFree(memContainOverflowAddr_, device_->Id_());
+            memContainOverflowAddr_ = nullptr;
+        }
+        for (void * const addr : devTilingTblAddr) {
+            (void)device_->Driver_()->DevMemFree(addr, device_->Id_());
+        }
+        for (const auto devAddr : recordDevMemAddr_) {
+            (void)device_->Driver_()->DevMemFree(devAddr, device_->Id_());
+        }
+        if (IsSoftwareSqEnable() && (GetSqBaseAddr() != 0U)) {
+            SqAddrMemoryOrder *sqAddrMemoryManage = device_->GetSqAddrMemoryManage();
+            if (sqAddrMemoryManage != nullptr) {
+                (void)sqAddrMemoryManage->FreeSqAddr(RtValueToPtr<uint64_t *>(GetSqBaseAddr()), GetSqMemOrderType());
+            }
+        }
+        if (GetSqIdMemAddr() != 0UL) {
+            device_->FreeSqIdMemAddr(GetSqIdMemAddr());
+        }
+
+        if (streamId_ != -1) {
+            if ((((flags_ & RT_STREAM_FORBIDDEN_DEFAULT) == 0U) && ((flags_ & RT_STREAM_AICPU) == 0U))) {
+                device_->GetStreamSqCqManage()->DelStreamIdToStream(static_cast<uint32_t>(streamId_));
+            }
+            if ((flags_ & RT_STREAM_FORBIDDEN_DEFAULT) != 0U) {
+                // no operation
+            } else if ((flags_ & RT_STREAM_AICPU) != 0U) {
+                Runtime::Instance()->FreeAiCpuStreamId(streamId_);
+            } else {
+                if (!IsSoftwareSqEnable() && !IsAutoSplitSq() && (cqId_ != UINT32_MAX)) {
+                    uint32_t drvFlag = ((flags_ & RT_STREAM_CP_PROCESS_USE) != 0) ?
+                        static_cast<uint32_t>(TSDRV_FLAG_REMOTE_ID) : 0U;
+                    (void)device_->GetStreamSqCqManage()->DeAllocStreamSqCq(static_cast<uint32_t>(streamId_),
+                        cqId_, drvFlag);
+                }
+                (void)device_->Driver_()->StreamIdFree(streamId_, device_->Id_(), device_->DevGetTsId(), flags_);
+            }
+        }
+
+        recordDevMemAddr_.clear();
+        devTilingTblAddr.clear();
+        captureStream_ = nullptr;
+        streamResId = RTS_INVALID_RES_ID;
+        context_ = nullptr;
+        device_ = nullptr;
+        l2BaseVaddr_ = nullptr;
+        models_.clear();
+        onProfDeviceAddr_ = nullptr;
+        onProfHostRtAddr_ = nullptr;
+        onProfHostTsAddr_ = nullptr;
+        dvppGrp_ = nullptr;
+        taskGroup_ = nullptr;
+        isSoftwareSqEnable_ = false;
+        sqAddr_ = 0ULL;
+        sqMemOrderType_ = SQ_ADDR_MEM_ORDER_TYPE_MAX;
+        UpdateTaskGroupStatus(StreamTaskGroupStatus::NONE);
+    }
+
+    streamId_ = -1;
+    ResetSqCq();
+    SetSqIdMemAddr(0UL);
+    sqeBufferSize_ = 0U;
+    taskPublicBuffSize_ = 0U;
+    davinciTaskListSize_ = 0U;
+    posToTaskIdMapSize_ = 0U;
+    wrRecordQueue_ = {};
+    argRecycleListHead_ = 0U;
+    argRecycleListTail_ = 0U;
+    DestroyArgRecycleList(static_cast<uint32_t>(argRecycleListSize_));
+    argRecycleListSize_ = 0U;
+    taskIdToTaskTagMap_.clear();
+    DELETE_O(lastHalfRecord_);
+    DELETE_A(taskPublicBuff_);
+    DELETE_A(davinciTaskList_);
+    DELETE_A(posToTaskIdMap_);
+    DELETE_A(wrRecordQueue_.queue);
+    DELETE_A(sqeBuffer_);
+    DELETE_A(streamSwitchInfo_);
+    DELETE_O(autoSplitCtx_);
+    latestModelId_ = MAX_INT32_NUM;
 }
 
 bool Stream::CheckASyncRecycle()
@@ -618,32 +745,43 @@ rtError_t Stream::Setup()
         taskPublicBuffSize_ = isDisableThread ? STREAM_PUBLIC_TASK_BUFF_SIZE : STREAM_TASK_BUFF_SIZE;
         taskPublicBuff_ = new (std::nothrow) uint32_t[taskPublicBuffSize_];
         TIMESTAMP_END(rtStreamCreate_taskPublicBuff);
-        COND_RETURN_ERROR(taskPublicBuff_ == nullptr, RT_ERROR_STREAM_NEW,
-                          "new task public buffer failed, size=%hu", taskPublicBuffSize_);
+        if (taskPublicBuff_ == nullptr) {
+            RollbackSetupRes();
+            RT_LOG(RT_LOG_ERROR, "new task public buffer failed, size=%hu", taskPublicBuffSize_);
+            return RT_ERROR_STREAM_NEW;
+        }
     }
 
     if (CheckASyncRecycle() && !IsSeparateSendAndRecycle()) {
         SetIsSupportASyncRecycle(true);
         davinciTaskListSize_ = STREAM_PUBLIC_TASK_BUFF_SIZE;
         davinciTaskList_ = new (std::nothrow) uint32_t[davinciTaskListSize_];
-        COND_RETURN_ERROR(davinciTaskList_ == nullptr, RT_ERROR_STREAM_NEW,
-            "new davinci task list failed, size=%hu", davinciTaskListSize_);
+        if (davinciTaskList_ == nullptr) {
+            RollbackSetupRes();
+            RT_LOG(RT_LOG_ERROR, "new davinci task list failed, size=%hu", davinciTaskListSize_);
+            return RT_ERROR_STREAM_NEW;
+        }
     }
 
     posToTaskIdMapSize_ = rtsqDepth;
     posToTaskIdMap_ = new (std::nothrow) uint16_t[posToTaskIdMapSize_];
-    COND_RETURN_ERROR(posToTaskIdMap_ == nullptr, RT_ERROR_STREAM_NEW,
-        "new posToTaskIdMap_ failed, size=%u", rtsqDepth);
+    if (posToTaskIdMap_ == nullptr) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "new posToTaskIdMap_ failed, size=%u", rtsqDepth);
+        return RT_ERROR_STREAM_NEW;
+    }
 
     const errno_t ret = memset_s(posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), 0XFF,
         posToTaskIdMapSize_ * sizeof(uint16_t));
     if (ret != EOK) {
+        RollbackSetupRes();
         RT_LOG(RT_LOG_ERROR, "Memset posToTaskIdMap failed, retCode=%d.", ret);
         return RT_ERROR_SEC_HANDLE;
     }
 
     wrRecordQueue_.queue = new (std::nothrow) uint32_t[rtsqDepth];
     if (wrRecordQueue_.queue == nullptr) {
+        RollbackSetupRes();
         RT_LOG(RT_LOG_ERROR, "new wrRecordQueue_.queue failed, size=%u", rtsqDepth);
         return RT_ERROR_STREAM_NEW;
     }
@@ -652,6 +790,7 @@ rtError_t Stream::Setup()
 
     error = CheckGroup();
     if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
         return error;
     }
 
@@ -663,8 +802,12 @@ rtError_t Stream::Setup()
     }
     if ((flags_ & RT_STREAM_AICPU) != 0U) {
         error = Runtime::Instance()->AllocAiCpuStreamId(streamId_);
-        ERROR_RETURN_MSG_INNER(error, "Failed to alloc aicpu stream id, retCode=%#x, stream_id=%d.",
-            static_cast<uint32_t>(error), streamId_);
+        if (error != RT_ERROR_NONE) {
+            RollbackSetupRes();
+            RT_LOG(RT_LOG_ERROR, "Failed to alloc aicpu stream id, retCode=%#x, stream_id=%d.",
+                static_cast<uint32_t>(error), streamId_);
+            return error;
+        }
         StreamStateCallbackManager::Instance().Notify(this, true);
         return RT_ERROR_NONE; // AiCpuStream not participate in scheduling
     }
@@ -674,14 +817,19 @@ rtError_t Stream::Setup()
     }
     TIMESTAMP_BEGIN(rtStreamCreate_drvStreamIdAlloc);
     error = device_->Driver_()->StreamIdAlloc(&streamId_, device_->Id_(), device_->DevGetTsId(), priority_);
-    device_->GetStreamSqCqManage()->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this);
     TIMESTAMP_END(rtStreamCreate_drvStreamIdAlloc);
-    ERROR_RETURN(error, "Failed to alloc stream id, retCode=%#x.", error);
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "Failed to alloc stream id, retCode=%#x.", error);
+        return error;
+    }
     RT_LOG(RT_LOG_DEBUG, "Alloc stream, stream_id=%d", streamId_);
-
     error = AllocExecutedTimesSvm();
-    ERROR_RETURN_MSG_INNER(error, "Failed to alloc svm for executed times, retCode=%#x.",
-        static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "Failed to alloc svm for executed times, retCode=%#x.", static_cast<uint32_t>(error));
+        return error;
+    }
 
     TIMESTAMP_BEGIN(rtStreamCreate_AllocStreamSqCq);
     /**** alloc sq cq id *****/
@@ -707,9 +855,7 @@ rtError_t Stream::Setup()
     if (error != RT_ERROR_NONE) {
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "[SqCqManage]Alloc sq cq fail, stream_id=%d, retCode=%#x.", streamId_,
             static_cast<uint32_t>(error));
-        device_->GetStreamSqCqManage()->DelStreamIdToStream(static_cast<uint32_t>(streamId_));
-        (void)device_->Driver_()->StreamIdFree(streamId_, device_->Id_(), device_->DevGetTsId());
-        streamId_ = -1;
+        RollbackSetupRes();
         return error;
     }
 
@@ -722,13 +868,20 @@ rtError_t Stream::Setup()
     const bool starsFlag = device_->IsStarsPlatform();
     if (isDisableThread && (!starsFlag)) {
         error = device_->InitStreamRes(static_cast<uint32_t>(streamId_));
-        ERROR_RETURN_MSG_INNER(error, "Failed to Init cq share memory, stream_id=%d.", streamId_);
+        if (error != RT_ERROR_NONE) {
+            RollbackSetupRes();
+            RT_LOG(RT_LOG_ERROR, "Failed to Init cq share memory, stream_id=%d.", streamId_);
+            return error;
+        }
     }
 
     TIMESTAMP_BEGIN(rtStreamCreate_AllocLogicCq);
     error = AllocLogicCq(isDisableThread, starsFlag, stmSqCqManage);
     TIMESTAMP_END(rtStreamCreate_AllocLogicCq);
-    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        return error;
+    }
 
     if (starsFlag) {
         // get virtual addr from Driver by sqId.
@@ -736,15 +889,23 @@ rtError_t Stream::Setup()
         error = device_->Driver_()->GetSqRegVirtualAddrBySqid(static_cast<int32_t>(device_->Id_()),
                                                               device_->DevGetTsId(),
                                                               sqId_, &sqRegVirtualAddr_, &addrLen);
-        ERROR_RETURN_MSG_INNER(error, "Fail to get sq reg virtual addr, deviceId=%u, sqId=%u.", device_->Id_(), sqId_);
+        if (error != RT_ERROR_NONE) {
+            RollbackSetupRes();
+            RT_LOG(RT_LOG_ERROR, "Fail to get sq reg virtual addr, deviceId=%u, sqId=%u.", device_->Id_(), sqId_);
+            return error;
+        }
         RT_LOG(RT_LOG_INFO, "Success to get sq=%u sq reg virtual addr length=%u.", sqId_, addrLen);
         if (device_->GetSocVersion() == "Ascend031") {
             sqRegVirtualAddr_ = RT_STARS_BASE_ADDR_78000000 + RT_SIMPLE_SQ0_STARS_P0_SQ_CFG4_0_REG +
                     sqId_ * RT_SIMPLE_SQ_OFFSET_1000 - STARS_SIMPLE_SQ_HEAD_OFFSET;
         }
         error = SetSqRegVirtualAddrToDevice(sqRegVirtualAddr_);
-        ERROR_RETURN_MSG_INNER(error, "Fail to copy sqid=%u virtual addr to device, error=%#x.", sqId_,
-            static_cast<uint32_t>(error));
+        if (error != RT_ERROR_NONE) {
+            RollbackSetupRes();
+            RT_LOG(RT_LOG_ERROR, "Fail to copy sqid=%u virtual addr to device, error=%#x.", sqId_,
+                static_cast<uint32_t>(error));
+            return error;
+        }
     }
 
     TIMESTAMP_BEGIN(rtStreamCreate_CreateTaskResource);
@@ -764,15 +925,23 @@ rtError_t Stream::Setup()
     TIMESTAMP_BEGIN(rtStreamCreate_SubmitCreateStreamTask);
     if (!starsFlag) {
         error = SubmitCreateStreamTask();
-        ERROR_RETURN_MSG_INNER(error, "Failed to submit create stream task, stream_id=%d.", streamId_);
+        if (error != RT_ERROR_NONE) {
+            RollbackSetupRes();
+            RT_LOG(RT_LOG_ERROR, "Failed to submit create stream task, stream_id=%d.", streamId_);
+            return error;
+        }
     }
     TIMESTAMP_END(rtStreamCreate_SubmitCreateStreamTask);
 
     error = EschedManage(true);
-    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        return error;
+    }
 
     RT_LOG(RT_LOG_INFO, "stream setup end, stream_id=%d, IsTaskSink=%d, sqId=%u, cqId=%u, deviceId=%u, streamResId=%u",
            streamId_, static_cast<int32_t>(IsTaskSink()), sqId_, cqId_, device_->Id_(), streamResId);
+    device_->GetStreamSqCqManage()->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this);
     StreamStateCallbackManager::Instance().Notify(this, true);
     return RT_ERROR_NONE;
 }
@@ -809,26 +978,42 @@ rtError_t Stream::SetupWithoutBindSq()
     SetIsSupportASyncRecycle(false);
     posToTaskIdMapSize_ = GetSqDepth();
     posToTaskIdMap_ = new (std::nothrow) uint16_t[posToTaskIdMapSize_];
-    COND_RETURN_ERROR(posToTaskIdMap_ == nullptr, RT_ERROR_STREAM_NEW,
-        "new posToTaskIdMap_ failed, size=%u", posToTaskIdMapSize_);
+    if (posToTaskIdMap_ == nullptr) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "new posToTaskIdMap_ failed, size=%u", posToTaskIdMapSize_);
+        return RT_ERROR_STREAM_NEW;
+    }
 
     errno_t ret = memset_s(posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), 0XFF,
         posToTaskIdMapSize_ * sizeof(uint16_t));
-    COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW, "Memset posToTaskIdMap failed, retCode=%d.", ret);
+    if (ret != EOK) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "Memset posToTaskIdMap failed, retCode=%d.", ret);
+        return RT_ERROR_STREAM_NEW;
+    }
 
     error = CreateStreamArgRes(); // only for stars v2
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "new args res manage fail.");
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "new args res manage fail, retCode=%#x.", static_cast<uint32_t>(error));
+        return error;
+    }
 
     TIMESTAMP_BEGIN(rtStreamCreate_drvStreamIdAlloc);
     error = device_->Driver_()->StreamIdAlloc(&streamId_, device_->Id_(), device_->DevGetTsId(), priority_);
-    device_->GetStreamSqCqManage()->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this);
     TIMESTAMP_END(rtStreamCreate_drvStreamIdAlloc);
-    ERROR_RETURN(error, "Failed to alloc stream id, retCode=%#x.", error);
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "Failed to alloc stream id, retCode=%#x.", error);
+        return error;
+    }
     RT_LOG(RT_LOG_DEBUG, "Alloc stream, stream_id=%d", streamId_);
-
     error = AllocExecutedTimesSvm();
-    ERROR_RETURN_MSG_INNER(error, "Failed to alloc svm for executed times, retCode=%#x.",
-        static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "Failed to alloc svm for executed times, retCode=%#x.", static_cast<uint32_t>(error));
+        return error;
+    }
 
     SetSatMode(device_->GetSatMode());
     const bool starsFlag = device_->IsStarsPlatform();
@@ -838,29 +1023,44 @@ rtError_t Stream::SetupWithoutBindSq()
     TIMESTAMP_BEGIN(rtStreamCreate_AllocLogicCq);
     error = AllocLogicCq(isDisableThread, starsFlag, stmSqCqManage);
     TIMESTAMP_END(rtStreamCreate_AllocLogicCq);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Alloc Sq fail ret=0x%llx", error);
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "Alloc Sq fail ret=0x%llx", error);
+        return error;
+    }
 
     SetMaxTaskId(isDisableThread);
     isFlowCtrl = false;
 
     sqeBufferSize_ = STREAM_SQE_BUFFER_MAX_SIZE;
     sqeBuffer_ = new (std::nothrow) uint8_t[sqeBufferSize_];
-    COND_RETURN_ERROR(sqeBuffer_ == nullptr, RT_ERROR_STREAM_NEW,
-        "new sqeBuffer_ failed, size=%u", sqeBufferSize_);
+    if (sqeBuffer_ == nullptr) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "new sqeBuffer_ failed, size=%u", sqeBufferSize_);
+        return RT_ERROR_STREAM_NEW;
+    }
 
     ret = memset_s(sqeBuffer_, sqeBufferSize_, 0U, sqeBufferSize_);
-    COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW, "Memset sqeBuffer failed, retCode=%d.", ret);
+    if (ret != EOK) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "Memset sqeBuffer failed, retCode=%d.", ret);
+        return RT_ERROR_STREAM_NEW;
+    }
 
     /* pre alloc sq and cq */
     device_->GetDeviceSqCqManage()->PreAllocSqCq();
     const uint64_t sqIdMemAddr = device_->AllocSqIdMemAddr();
-    COND_RETURN_ERROR((sqIdMemAddr == 0UL), RT_ERROR_MEMORY_ALLOCATION,
-        "sq id mem alloc failed, device_id=%u, stream_id=%d.", device_->Id_(), Id_());
+    if (sqIdMemAddr == 0UL) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "sq id mem alloc failed, device_id=%u, stream_id=%d.", device_->Id_(), Id_());
+        return RT_ERROR_MEMORY_ALLOCATION;
+    }
 
     SetSqIdMemAddr(sqIdMemAddr);
     RT_LOG(RT_LOG_INFO, "stream setup end, stream_id=%d, IsTaskSink=%d, sqId=%u, cqId=%u, deviceId=%u, streamResId=%u, sqAddr=0x%llx",
            streamId_, static_cast<int32_t>(IsTaskSink()), sqId_, cqId_, device_->Id_(), streamResId, sqAddr_);
 
+    device_->GetStreamSqCqManage()->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this);
     StreamStateCallbackManager::Instance().Notify(this, true);
     return RT_ERROR_NONE;
 }
@@ -870,8 +1070,11 @@ rtError_t Stream::InitAutoSplitBasicParams()
     SetSqDepth(STREAM_SQ_MAX_DEPTH);
     SetIsSupportASyncRecycle(false);
     streamSwitchInfo_ = new (std::nothrow) struct sq_switch_stream_info[1U]();
-    COND_RETURN_ERROR(streamSwitchInfo_ == nullptr, RT_ERROR_STREAM_NEW,
-                "new sq switch info failed, stream_id=%u.", Id_()); 
+    if (streamSwitchInfo_ == nullptr) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "new sq switch info failed, stream_id=%u.", Id_());
+        return RT_ERROR_STREAM_NEW;
+    }
     return RT_ERROR_NONE;
 }
 
@@ -879,13 +1082,19 @@ rtError_t Stream::AllocPosToTaskIdMap()
 {
     posToTaskIdMapSize_ = GetSqDepth();
     posToTaskIdMap_ = new (std::nothrow) uint16_t[posToTaskIdMapSize_];
-    COND_RETURN_ERROR(posToTaskIdMap_ == nullptr, RT_ERROR_STREAM_NEW,
-        "new posToTaskIdMap_ failed, size=%u", posToTaskIdMapSize_);
+    if (posToTaskIdMap_ == nullptr) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "new posToTaskIdMap_ failed, size=%u", posToTaskIdMapSize_);
+        return RT_ERROR_STREAM_NEW;
+    }
 
     errno_t ret = memset_s(posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), 0XFF,
         posToTaskIdMapSize_ * sizeof(uint16_t));
-    COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW,
-        "Memset posToTaskIdMap failed, retCode=%d.", ret);
+    if (ret != EOK) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "Memset posToTaskIdMap failed, retCode=%d.", ret);
+        return RT_ERROR_STREAM_NEW;
+    }
 
     return RT_ERROR_NONE;
 }
@@ -893,8 +1102,11 @@ rtError_t Stream::AllocPosToTaskIdMap()
 rtError_t Stream::AllocAutoSplitContext()
 {
     autoSplitCtx_ = new (std::nothrow) AutoSplitSqContext();
-    COND_RETURN_ERROR(autoSplitCtx_ == nullptr, RT_ERROR_STREAM_NEW,
-        "new AutoSplitSqContext failed");
+    if (autoSplitCtx_ == nullptr) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "new AutoSplitSqContext failed");
+        return RT_ERROR_STREAM_NEW;
+    }
 
     autoSplitCtx_->masterStream = nullptr;  // master stream 此字段为空
     autoSplitCtx_->exposedStreamId = streamId_;
@@ -907,12 +1119,18 @@ rtError_t Stream::AllocSqeBufferForAutoSplit()
 {
     sqeBufferSize_ = STREAM_SQE_BUFFER_INIT_SIZE;
     sqeBuffer_ = new (std::nothrow) uint8_t[sqeBufferSize_];
-    COND_RETURN_ERROR(sqeBuffer_ == nullptr, RT_ERROR_STREAM_NEW,
-        "new sqeBuffer_ failed, size=%u", sqeBufferSize_);
+    if (sqeBuffer_ == nullptr) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "new sqeBuffer_ failed, size=%u", sqeBufferSize_);
+        return RT_ERROR_STREAM_NEW;
+    }
 
     errno_t ret = memset_s(sqeBuffer_, sqeBufferSize_, 0U, sqeBufferSize_);
-    COND_RETURN_ERROR(ret != EOK, RT_ERROR_STREAM_NEW,
-        "Memset sqeBuffer_ failed, retCode=%d.", ret);
+    if (ret != EOK) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "Memset sqeBuffer_ failed, retCode=%d.", ret);
+        return RT_ERROR_STREAM_NEW;
+    }
 
     return RT_ERROR_NONE;
 }
@@ -921,10 +1139,12 @@ rtError_t Stream::AllocStreamIdForAutoSplit()
 {
     TIMESTAMP_BEGIN(rtStreamCreate_drvStreamIdAlloc);
     rtError_t error = device_->Driver_()->StreamIdAlloc(&streamId_, device_->Id_(), device_->DevGetTsId(), priority_);
-    device_->GetStreamSqCqManage()->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this);
     TIMESTAMP_END(rtStreamCreate_drvStreamIdAlloc);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to alloc stream id, retCode=%#x.", error);
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "Failed to alloc stream id, retCode=%#x.", error);
+        return error;
+    }
     RT_LOG(RT_LOG_DEBUG, "Alloc stream for auto split, master_stream_id=%d, cur_stream_id=%d",
         GetExposedStreamId(), Id_());
     return RT_ERROR_NONE;
@@ -949,8 +1169,12 @@ rtError_t Stream::AllocSqCqForAutoSplitWithRetry()
         }
     }
 
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "[SqCqManage]Alloc sq cq fail, stream_id=%d, retCode=%#x.", streamId_, static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "[SqCqManage]Alloc sq cq fail, stream_id=%d, retCode=%#x.", streamId_,
+            static_cast<uint32_t>(error));
+        return error;
+    }
 
     UpdateSqCq(&sqCqInfo);
     return RT_ERROR_NONE;
@@ -963,33 +1187,63 @@ rtError_t Stream::SetupForAutoSplit()
     const bool isDisableThread = Runtime::Instance()->GetDisableThread();
 
     rtError_t error = InitAutoSplitBasicParams();
-    ERROR_RETURN_MSG_INNER(error, "Init auto split basic params failed, retCode=%#x.",
-        static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "Init auto split basic params failed, retCode=%#x.", static_cast<uint32_t>(error));
+        return error;
+    }
 
     error = AllocPosToTaskIdMap();
-    ERROR_RETURN_MSG_INNER(error, "Alloc pos to task id map failed, retCode=%#x.",
-        static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "Alloc pos to task id map failed, retCode=%#x.", static_cast<uint32_t>(error));
+        return error;
+    }
 
     error = CreateStreamArgRes();
-    ERROR_RETURN_MSG_INNER(error, "Create stream arg res failed.");
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "Create stream arg res failed, retCode=%#x.", static_cast<uint32_t>(error));
+        return error;
+    }
 
     error = AllocStreamIdForAutoSplit();
-    ERROR_RETURN_MSG_INNER(error, "Failed to alloc stream id for auto split.");
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "Failed to alloc stream id for auto split, retCode=%#x.", static_cast<uint32_t>(error));
+        return error;
+    }
 
     error = AllocExecutedTimesSvm();
-    ERROR_RETURN_MSG_INNER(error, "Failed to alloc svm for executed times, retCode=%#x.",
-        static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "Failed to alloc svm for executed times, retCode=%#x.", static_cast<uint32_t>(error));
+        return error;
+    }
 
     SetSatMode(device_->GetSatMode());
 
     error = AllocAutoSplitContext();
-    ERROR_RETURN_MSG_INNER(error, "Alloc auto split context failed.");
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "Alloc auto split context failed, retCode=%#x.", static_cast<uint32_t>(error));
+        return error;
+    }
 
     error = AllocSqeBufferForAutoSplit();
-    ERROR_RETURN_MSG_INNER(error, "Alloc sqe buffer failed.");
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "Alloc sqe buffer failed, retCode=%#x.", static_cast<uint32_t>(error));
+        return error;
+    }
 
     error = AllocSqCqForAutoSplitWithRetry();
-    ERROR_RETURN_MSG_INNER(error, "Alloc sq cq for auto split failed.");
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "Alloc sq cq for auto split failed, retCode=%#x.", static_cast<uint32_t>(error));
+        return error;
+    }
+    device_->GetStreamSqCqManage()->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this);
 
     SetMaxTaskId(isDisableThread);
     isFlowCtrl = false;
@@ -3896,8 +4150,8 @@ rtError_t Stream::AllocLogicCq(const bool isDisableThread, const bool starsFlag,
         RT_LOG(RT_LOG_DEBUG, "stream bind to dvpp grp, streamId_=%d, logicCq=%u.", streamId_, logicCqId);
     }
 
+    SetLogicalCqId(logicCqId);
     if (starsFlag) {
-        SetLogicalCqId(logicCqId);
         // stars need streamId binding logicCqId
         error = device_->Driver_()->StreamBindLogicCq(devId, tsId, static_cast<uint32_t>(streamId_),
             logicCqId, drvFlag);
@@ -4409,9 +4663,7 @@ rtError_t Stream::ResClear(uint64_t timeout)
 }
 
 void Stream::Destructor() {
-    if ((((flags_ & RT_STREAM_FORBIDDEN_DEFAULT) == 0U) && ((flags_ & RT_STREAM_AICPU) == 0U))) {
-        device_->GetStreamSqCqManage()->DelStreamIdToStream(static_cast<uint32_t>(streamId_));
-    }
+    ReleaseStreamDeviceRes();
     if (myself == nullptr) {
         delete this;
     } else {

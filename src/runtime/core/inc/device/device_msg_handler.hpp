@@ -42,6 +42,7 @@ public:
     DeviceMsgHandler(Device * const devInfo, const rtGetMsgCallback msgCallback);
 
     virtual ~DeviceMsgHandler() noexcept;
+    void TearDown() noexcept;
 
     virtual rtError_t Init();
 

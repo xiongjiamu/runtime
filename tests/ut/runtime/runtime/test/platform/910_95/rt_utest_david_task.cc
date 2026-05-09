@@ -188,13 +188,13 @@ protected:
         while (engine_->GetPendingNum() > 0) {
             engine_->pendingNum_.Set(0U);
         }
+        GlobalMockObject::reset();
         rtStreamDestroy(streamHandle_);
         stream_ = nullptr;
         engine_ = nullptr;
         ((Runtime *)Runtime::Instance())->DeviceRelease(device_);
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         rtDeviceReset(0);
-        GlobalMockObject::reset();
     }
 
 public:
@@ -1560,7 +1560,6 @@ TEST_F(TaskTestDavid, TestTaskInfoAllocationWithQueueFull)
     rtError_t error = AllocTaskInfo(&taskInfo, (Stream*)stream, pos, sqeNum);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    taskResMang->ReleaseTaskResource(static_cast<Stream *>(stream));
     rtStreamDestroy(stream);
 }
 
@@ -1583,7 +1582,6 @@ TEST_F(TaskTestDavid, TestTaskInfoAllocationWithQueueFull2)
     rtError_t error = AllocTaskInfo(&taskInfo, (Stream*)stream, pos, sqeNum);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    taskResMang->ReleaseTaskResource(static_cast<Stream *>(stream));
     rtStreamDestroy(stream);
 }
 

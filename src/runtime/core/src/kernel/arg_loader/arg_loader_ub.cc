@@ -27,9 +27,6 @@ UbArgLoader::UbArgLoader(Device * const dev)
 
 UbArgLoader::~UbArgLoader()
 {
-    DELETE_O(argAllocator_);
-    DELETE_O(superArgAllocator_);
-    DELETE_O(handleAllocator_);
 }
 
 rtError_t UbArgLoader::Init()

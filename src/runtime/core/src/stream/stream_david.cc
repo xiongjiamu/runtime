@@ -43,79 +43,80 @@ DavidStream::DavidStream(Device * const dev, const uint32_t prio, const uint32_t
 
 DavidStream::~DavidStream()
 {
+}
+
+void DavidStream::ReleaseStreamDeviceRes()
+{
     Runtime * const rt = Runtime::Instance();
-    if (GetSubscribeFlag() != StreamSubscribeFlag::SUBSCRIBE_NONE) {
+    if ((rt != nullptr) && (GetSubscribeFlag() != StreamSubscribeFlag::SUBSCRIBE_NONE)) {
         (void)rt->UnSubscribeReport(this);
     }
-    if (device_ != nullptr) {
-        if ((device_->GetDevStatus() != RT_ERROR_NONE) && (this->GetBindFlag())) {
-            RT_LOG(RT_LOG_WARNING, "Device fault and the model binds this stream, device_id=%u, stream_id=%d, "
-                "can not delete.", device_->Id_(), streamId_);
-            return;
-        }
-        (void)FreeExecutedTimesSvm();
-
-        if (((flags_ & RT_STREAM_PERSISTENT) != 0U) && (sqRegVirtualAddr_ != 0U)) {
-            (void)device_->Driver_()->UnmapSqRegVirtualAddrBySqid(
-                static_cast<int32_t>(device_->Id_()), device_->DevGetTsId(), sqId_);
-        }
-        sqRegVirtualAddr_ = 0U;
-
-        if ((!NeedDelSelfStream()) && (Device_()->GetTaskFactory() != nullptr)) {
-            device_->GetTaskFactory()->FreeStreamRes(streamId_);
-        }
-
-        if (dvppGrp_ != nullptr) {
-            (void)device_->Driver_()->StreamUnBindLogicCq(device_->Id_(), device_->DevGetTsId(),
-                static_cast<uint32_t>(streamId_), dvppGrp_->getLogicCqId());
-        } else {
-            (void)device_->GetStreamSqCqManage()->FreeLogicCq(static_cast<uint32_t>(streamId_));
-        }
-
-        if (dvppRRTaskAddr_ != nullptr) {
-            (void)device_->Driver_()->DevMemFree(dvppRRTaskAddr_, device_->Id_());
-            dvppRRTaskAddr_ = nullptr;
-        }
-
-        if (cntNotifyId_ != MAX_UINT32_NUM) {
-            const rtError_t error = device_->Driver_()->NotifyIdFree(
-                static_cast<int32_t>(device_->Id_()), cntNotifyId_, device_->DevGetTsId(), 0U, true);
-            if (error != RT_ERROR_NONE) {
-                RT_LOG_INNER_MSG(RT_LOG_ERROR,
-                    "NotifyIdFree failed, device_id=%u, stream_id=%d, notify_id=%u, retCode=%#x!",
-                    device_->Id_(), streamId_, cntNotifyId_, static_cast<uint32_t>(error));
-            }
-        }
-
-        if (GetMemContainOverflowAddr() != nullptr) {
-            (void)device_->Driver_()->DevMemFree(GetMemContainOverflowAddr(), device_->Id_());
-            SetMemContainOverflowAddr(nullptr);
-        }
-
-        for (void * const addr : devTilingTblAddr) {
-            RT_LOG(RT_LOG_INFO, "Id=%u, devCopyMem=%p", device_->Id_(), addr);
-            (void)device_->Driver_()->DevMemFree(addr, device_->Id_());
-        }
-        FreeStreamIdAndSqCq();
-        ReleaseStreamArgRes();
-        devTilingTblAddr.clear();
-        streamResId = RTS_INVALID_RES_ID;
-        SetContext(nullptr);
-        device_ = nullptr;
-        models_.clear();
-        dvppGrp_ = nullptr;
-        cntNotifyId_ = MAX_UINT32_NUM;
+    if (device_ == nullptr) {
+        ReleaseStreamTaskRes();
+        return;
     }
+    if ((device_->GetDevStatus() != RT_ERROR_NONE) && (this->GetBindFlag())) {
+        RT_LOG(RT_LOG_WARNING, "Device fault and the model binds this stream, device_id=%u, stream_id=%d, "
+            "can not delete.", device_->Id_(), streamId_);
+        return;
+    }
+    (void)FreeExecutedTimesSvm();
+
+    if (((flags_ & RT_STREAM_PERSISTENT) != 0U) && (sqRegVirtualAddr_ != 0U)) {
+        (void)device_->Driver_()->UnmapSqRegVirtualAddrBySqid(
+            static_cast<int32_t>(device_->Id_()), device_->DevGetTsId(), sqId_);
+    }
+    sqRegVirtualAddr_ = 0U;
+
+    if ((!NeedDelSelfStream()) && (Device_()->GetTaskFactory() != nullptr)) {
+        device_->GetTaskFactory()->FreeStreamRes(streamId_);
+    }
+
+    if (dvppGrp_ != nullptr) {
+        (void)device_->Driver_()->StreamUnBindLogicCq(device_->Id_(), device_->DevGetTsId(),
+            static_cast<uint32_t>(streamId_), dvppGrp_->getLogicCqId());
+    } else {
+        (void)device_->GetStreamSqCqManage()->FreeLogicCq(static_cast<uint32_t>(streamId_));
+    }
+
+    if (dvppRRTaskAddr_ != nullptr) {
+        (void)device_->Driver_()->DevMemFree(dvppRRTaskAddr_, device_->Id_());
+        dvppRRTaskAddr_ = nullptr;
+    }
+
+    if (cntNotifyId_ != MAX_UINT32_NUM) {
+        const rtError_t error = device_->Driver_()->NotifyIdFree(
+            static_cast<int32_t>(device_->Id_()), cntNotifyId_, device_->DevGetTsId(), 0U, true);
+        if (error != RT_ERROR_NONE) {
+            RT_LOG_INNER_MSG(RT_LOG_ERROR,
+                "NotifyIdFree failed, device_id=%u, stream_id=%d, notify_id=%u, retCode=%#x!",
+                device_->Id_(), streamId_, cntNotifyId_, static_cast<uint32_t>(error));
+        }
+    }
+
+    if (GetMemContainOverflowAddr() != nullptr) {
+        (void)device_->Driver_()->DevMemFree(GetMemContainOverflowAddr(), device_->Id_());
+        SetMemContainOverflowAddr(nullptr);
+    }
+
+    for (void * const addr : devTilingTblAddr) {
+        RT_LOG(RT_LOG_INFO, "Id=%u, devCopyMem=%p", device_->Id_(), addr);
+        (void)device_->Driver_()->DevMemFree(addr, device_->Id_());
+    }
+    FreeStreamIdAndSqCq();
+    ReleaseStreamArgRes();
     ReleaseStreamTaskRes();
-    DestroyArgRecycleList(static_cast<uint32_t>(argRecycleListSize_));
-    DELETE_O(lastHalfRecord_);
-    DELETE_A(taskPublicBuff_);
-    latestModelId_ = MAX_INT32_NUM;
+    devTilingTblAddr.clear();
+    streamResId = RTS_INVALID_RES_ID;
+    SetContext(nullptr);
+    device_ = nullptr;
+    models_.clear();
+    dvppGrp_ = nullptr;
+    cntNotifyId_ = MAX_UINT32_NUM;
 }
 
 void DavidStream::FreeStreamIdAndSqCq()
 {
-    DELETE_O(autoSplitCtx_);
     if (IsAutoSplitSq()) {
         if (GetSqBaseAddr() != 0U) {
             streamSwitchInfo_[0].stream_id = UINT32_MAX;
@@ -127,7 +128,6 @@ void DavidStream::FreeStreamIdAndSqCq()
         }
         (void)device_->GetDeviceSqCqManage()->FreeSqCqToDrv(sqId_, cqId_);
     }
-    DELETE_A(streamSwitchInfo_);
     FreeStreamId();
     if ((IsSoftwareSqEnable() || IsAutoSplitSq()) && (GetSqBaseAddr() != 0U)) {
         SqAddrMemoryOrder *sqAddrMemoryManage = device_->GetSqAddrMemoryManage();
@@ -169,6 +169,58 @@ void DavidStream::ReleaseStreamArgRes()
         argManage_->ReleaseArgRes();
         DELETE_O(argManage_);
     }
+}
+
+void DavidStream::RollbackSetupRes()
+{
+    if (device_ != nullptr) {
+        (void)FreeExecutedTimesSvm();
+        if (((flags_ & RT_STREAM_PERSISTENT) != 0U) && (sqRegVirtualAddr_ != 0U)) {
+            (void)device_->Driver_()->UnmapSqRegVirtualAddrBySqid(
+                static_cast<int32_t>(device_->Id_()), device_->DevGetTsId(), sqId_);
+            sqRegVirtualAddr_ = 0U;
+        }
+        if ((!NeedDelSelfStream()) && (streamId_ != -1)) {
+            device_->GetStreamSqCqManage()->DelStreamIdToStream(static_cast<uint32_t>(streamId_));
+        }
+        if ((streamId_ != -1) && (logicalCqId_ != MAX_UINT32_NUM)) {
+            if (dvppGrp_ != nullptr) {
+                (void)device_->Driver_()->StreamUnBindLogicCq(device_->Id_(), device_->DevGetTsId(),
+                    static_cast<uint32_t>(streamId_), dvppGrp_->getLogicCqId());
+            } else {
+                (void)device_->GetStreamSqCqManage()->FreeLogicCq(static_cast<uint32_t>(streamId_));
+            }
+            logicalCqId_ = MAX_UINT32_NUM;
+        }
+        if ((streamId_ != -1) && ((sqId_ != UINT32_MAX) || (cqId_ != UINT32_MAX) || (sqAddr_ != 0ULL) ||
+            (GetSqIdMemAddr() != 0UL))) {
+            FreeStreamIdAndSqCq();
+        } else if (NeedDelSelfStream() && (streamId_ != -1)) {
+            FreeStreamId();
+        } else if (streamId_ != -1) {
+            (void)device_->Driver_()->StreamIdFree(streamId_, device_->Id_(), device_->DevGetTsId(), flags_);
+        }
+    }
+
+    streamId_ = -1;
+    ResetSqCq();
+    sqAddr_ = 0ULL;
+    SetSqIdMemAddr(0UL);
+    ReleaseStreamArgRes();
+    ReleaseStreamTaskRes();
+    publicQueueHead_ = 0U;
+    publicQueueTail_ = 0U;
+    DestroyArgRecycleList(static_cast<uint32_t>(argRecycleListSize_));
+    argRecycleListHead_ = 0U;
+    argRecycleListTail_ = 0U;
+    DELETE_A(taskPublicBuff_);
+    taskPublicBuffSize_ = 0U;
+    streamResId = RTS_INVALID_RES_ID;
+    SetContext(nullptr);
+    device_ = nullptr;
+    models_.clear();
+    dvppGrp_ = nullptr;
+    cntNotifyId_ = MAX_UINT32_NUM;
 }
 
 rtError_t DavidStream::SubmitMaintenanceTask(const MtType type, bool isForceRecycle, int32_t targetStmId, 
@@ -458,20 +510,24 @@ rtError_t DavidStream::TearDown(const bool terminal, bool flag)
     uint32_t tryWaitCnt = 0U;
 
     if (IsAutoSplitSq() && autoSplitCtx_ != nullptr && !isSlaveStream_) {
+        Context *ctx = Context_();
         for (Stream *slave : autoSplitCtx_->slaveStreams) {
-            if (slave != nullptr) {
-                (void)Context_()->TearDownStream(slave, true);
+            if ((slave != nullptr) && (ctx != nullptr)) {
+                (void)ctx->TearDownStream(slave, true);
             }
         }
         autoSplitCtx_->slaveStreams.clear();
+        autoSplitCtx_->curStreamSqeCount = 0U;
     }
     
     if ((flags_ & RT_STREAM_PERSISTENT) != 0U) {
         RecycleModelBindStreamAllTask(this, false);
+        ReleaseStreamDeviceRes();
         return RT_ERROR_NONE;
     }
 
     if (taskResMang_ == nullptr) {
+        ReleaseStreamDeviceRes();
         return RT_ERROR_NONE;
     }
 
@@ -525,25 +581,39 @@ rtError_t DavidStream::TearDown(const bool terminal, bool flag)
     if ((!isRecycleThreadProc_) && (argRecycleListHead_ != argRecycleListTail_)) {
         ProcArgRecycleList();
     }
+    ReleaseStreamDeviceRes();
     return RT_ERROR_NONE;
 }
 
 rtError_t DavidStream::SetupByFlagAndCheck(void)
 {
-    rtError_t error = RT_ERROR_NONE;
-    error = CreateStreamTaskRes();
+    rtError_t error = CreateStreamTaskRes();
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_STREAM_NEW, "task res buffer failed");
     taskPublicBuffSize_ = GetSqDepth();
     taskPublicBuff_ = new (std::nothrow) uint32_t[taskPublicBuffSize_];
-    COND_RETURN_ERROR_MSG_INNER(taskPublicBuff_ == nullptr, RT_ERROR_STREAM_NEW,
-        "new task pubic buffer failed, size=%hu.", taskPublicBuffSize_);
+    if (taskPublicBuff_ == nullptr) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "new task pubic buffer failed, size=%hu.", taskPublicBuffSize_);
+        return RT_ERROR_STREAM_NEW;
+    }
     error = CreateArgRecycleList(static_cast<uint32_t>(taskPublicBuffSize_));
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_STREAM_NEW, "new args recycle list fail.");
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "new args recycle list fail.");
+        return RT_ERROR_STREAM_NEW;
+    }
     error = CreateStreamArgRes();
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "new args res manage fail.");
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "new args res manage fail, retCode=%#x.", static_cast<uint32_t>(error));
+        return error;
+    }
 
     error = CheckGroup();
-    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        return error;
+    }
 
     if ((flags_ & RT_STREAM_FORBIDDEN_DEFAULT) != 0U) {
         streamId_ = static_cast<int32_t>(MAX_INT32_NUM);
@@ -561,8 +631,11 @@ rtError_t DavidStream::SetupByFlagAndCheck(void)
         SetOverflowSwitch(true);
     }
     error = device_->Driver_()->StreamIdAlloc(&streamId_, device_->Id_(), device_->DevGetTsId(), priority_);
-    device_->GetStreamSqCqManage()->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this);
-    ERROR_RETURN(error, "Failed to alloc stream id, retCode=%#x.", static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        RT_LOG(RT_LOG_ERROR, "Failed to alloc stream id, retCode=%#x.", static_cast<uint32_t>(error));
+        return error;
+    }
     RT_LOG(RT_LOG_DEBUG, "Alloc stream, stream_id=%d", streamId_);
     this->taskResMang_->streamId_ = streamId_;
 
@@ -585,6 +658,7 @@ rtError_t DavidStream::SetupByFlagAndCheck(void)
     if (error != RT_ERROR_NONE) {
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "[SqCqManage]Alloc sq cq fail, stream_id=%d, retCode=%#x.", streamId_,
             static_cast<uint32_t>(error));
+        RollbackSetupRes();
         return error;
     }
 
@@ -594,22 +668,36 @@ rtError_t DavidStream::SetupByFlagAndCheck(void)
 
     error = AllocLogicCq(true, true, stmSqCqManage);
     TIMESTAMP_END(rtStreamCreate_AllocLogicCq);
-    COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        return error;
+    }
 
     if ((flags_ & RT_STREAM_PERSISTENT) != 0U) {
         error = AllocExecutedTimesSvm();
-        ERROR_RETURN_MSG_INNER(error, "Failed to alloc svm for executed times, retCode=%#x.", static_cast<uint32_t>(error));
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "Failed to alloc svm for executed times, retCode=%#x.", static_cast<uint32_t>(error));
+            RollbackSetupRes();
+            return error;
+        }
         uint32_t addrLen = 0U;
         error = device_->Driver_()->GetSqRegVirtualAddrBySqid(static_cast<int32_t>(device_->Id_()),
                                                                 device_->DevGetTsId(),
                                                                 sqId_, &sqRegVirtualAddr_, &addrLen);
-        ERROR_RETURN_MSG_INNER(error, "Fail to get sq reg virtual addr, deviceId=%u, sqId=%u.", device_->Id_(), sqId_);
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "Fail to get sq reg virtual addr, deviceId=%u, sqId=%u.", device_->Id_(), sqId_);
+            RollbackSetupRes();
+            return error;
+        }
         RT_LOG(RT_LOG_INFO, "Success to get sq=%u sq reg virtual addr length=%u.", sqId_, addrLen);
         error = SetSqRegVirtualAddrToDevice(sqRegVirtualAddr_);
-        ERROR_RETURN_MSG_INNER(error, "Fail to copy sqid=%u virtual addr to device, retCode=%#x.", sqId_,
-            static_cast<uint32_t>(error));
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "Fail to copy sqid=%u virtual addr to device, retCode=%#x.", sqId_,
+                static_cast<uint32_t>(error));
+            RollbackSetupRes();
+            return error;
+        }
     }
-
     return RT_ERROR_NONE;
 }
 
@@ -622,10 +710,14 @@ rtError_t DavidStream::Setup()
     ClearFlowCtrlFlag();
 
     error = EschedManage(true);
-    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
+    if (error != RT_ERROR_NONE) {
+        RollbackSetupRes();
+        return error;
+    }
 
     RT_LOG(RT_LOG_INFO, "stream setup end, stream_id=%d, sq_id=%u, cq_id=%u, device_id=%u, isHasArgPool_=%d, flag=%u.",
            streamId_, sqId_, cqId_, device_->Id_(), isHasArgPool_, flags_);
+    device_->GetStreamSqCqManage()->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this);
     StreamStateCallbackManager::Instance().Notify(this, true);
     return RT_ERROR_NONE;
 }
@@ -1087,7 +1179,10 @@ void DavidStream::ModelTaskClean()
 {
     RecycleModelBindStreamAllTask(this, true);
     isModelComplete = false;
-    Model_()->SetIsSendSqe(false);
+    Model * const model = Model_();
+    if (model != nullptr) {
+        model->SetIsSendSqe(false);
+    }
 }
 
 rtError_t DavidStream::StreamRecoverAbort()
@@ -1153,14 +1248,20 @@ rtError_t DavidStream::StreamTaskClean()
         "Sq must be disable when clean task, device_id=%u, ts_id=%d, stream_id=%d, sq_id=%d",
         devId, tsId, streamId_, sqId_);
     if (IsAutoSplitSq() && !IsSlaveStream() && autoSplitCtx_ != nullptr) {
+        Model *model = Model_();
+        Context *ctx = Context_();
+        COND_RETURN_ERROR(model == nullptr, RT_ERROR_MODEL_NULL,
+            "Model is null when cleaning auto split stream, stream_id=%d.", Id_());
+        COND_RETURN_ERROR(ctx == nullptr, RT_ERROR_CONTEXT_NULL,
+            "Context is null when cleaning auto split stream, stream_id=%d.", Id_());
         for (Stream *slave : autoSplitCtx_->slaveStreams) {
-            error = Model_()->UnbindStream(slave, true);
+            error = model->UnbindStream(slave, true);
             COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "UnbindStream failed, stream_id=%u, retCode=%#x.", slave->Id_(), static_cast<uint32_t>(error));
-            (void)Context_()->TearDownStream(slave, true);
+            (void)ctx->TearDownStream(slave, true);
         }
-        error = Model_()->ModelUnBindTaskSubmit(this, true);
+        error = model->ModelUnBindTaskSubmit(this, true);
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Stream unbind failed, stream_id=%d, retCode=%#x!", Id_(), static_cast<uint32_t>(error));
-        Model_()->ModelPushFrontStream(this);
+        model->ModelPushFrontStream(this);
         error = ReBuildStreamId();
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "ReBuildStreamId failed, stream_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
         autoSplitCtx_->slaveStreams.clear();

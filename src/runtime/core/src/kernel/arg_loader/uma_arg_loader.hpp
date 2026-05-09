@@ -18,6 +18,31 @@ class UmaArgLoader : public ArgLoader {
 public:
     explicit UmaArgLoader(Device * const dev);
     ~UmaArgLoader() override;
+    void TearDown() noexcept override
+    {
+        if (argAllocator_ != nullptr) {
+            argAllocator_->TearDown();
+        }
+        DELETE_O(argAllocator_);
+        if (superArgAllocator_ != nullptr) {
+            superArgAllocator_->TearDown();
+        }
+        DELETE_O(superArgAllocator_);
+        if (maxArgAllocator_ != nullptr) {
+            maxArgAllocator_->TearDown();
+        }
+        DELETE_O(maxArgAllocator_);
+        DELETE_O(handleAllocator_);
+        DELETE_O(kernelInfoAllocator_);
+        if (argPcieBarAllocator_ != nullptr) {
+            argPcieBarAllocator_->TearDown();
+        }
+        DELETE_O(argPcieBarAllocator_);
+        if (randomAllocator_ != nullptr) {
+            randomAllocator_->TearDown();
+        }
+        DELETE_O(randomAllocator_);
+    }
 
     rtError_t Init() override;
     rtError_t AllocCopyPtr(const uint32_t size, ArgLoaderResult * const result) override;

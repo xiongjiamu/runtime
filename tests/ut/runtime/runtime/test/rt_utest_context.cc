@@ -379,8 +379,6 @@ TEST_F(ContextTest, TEAR_DOWN_TEST)
     int32_t devId;
     rtError_t error;
     Context *ctx;
-    Stream *stream;
-
     error = rtGetDevice(&devId);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -388,14 +386,10 @@ TEST_F(ContextTest, TEAR_DOWN_TEST)
     refObject = (RefObject<Context*> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
     ctx = refObject->GetVal();
 
-    stream = ctx->defaultStream_;
     ctx->defaultStream_ = NULL;
 
     error = ctx->TearDown();
-    EXPECT_EQ(error, RT_ERROR_CONTEXT_DEFAULT_STREAM_NULL);
-
-    ctx->defaultStream_ = stream;
-    (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(ContextTest, SYNCHRONIZE_TEST)

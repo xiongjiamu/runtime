@@ -22,6 +22,11 @@
 #include "platform/platform_info.h"
 #include "soc_info.h"
 #include "thread_local_container.hpp"
+#ifndef _WIN32
+#include <signal.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
 
 #undef private
 
@@ -994,4 +999,45 @@ TEST_F(RuntimeTest2, XpuDeviceRelease)
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
     rtInstance->XpuDeviceRelease(nullptr);
     EXPECT_TRUE(true);
+}
+
+TEST_F(RuntimeTest2, direct_exit_without_destroy_no_hang)
+{
+#ifdef _WIN32
+    GTEST_SKIP() << "fork-based exit smoke test requires POSIX";
+#else
+    const pid_t childPid = fork();
+    ASSERT_GE(childPid, 0);
+    if (childPid == 0) {
+        rtStream_t stream = nullptr;
+        rtError_t error = rtSetDevice(0);
+        if (error == RT_ERROR_NONE) {
+            error = rtStreamCreate(&stream, 0);
+        }
+        exit((error == RT_ERROR_NONE) ? 0 : 1);
+    }
+
+    int status = 0;
+    bool hasExited = false;
+    constexpr int32_t retryTimes = 50;
+    constexpr useconds_t sleepUs = 100000;
+    for (int32_t i = 0; i < retryTimes; ++i) {
+        const pid_t waitRet = waitpid(childPid, &status, WNOHANG);
+        ASSERT_NE(waitRet, -1);
+        if (waitRet == childPid) {
+            hasExited = true;
+            break;
+        }
+        usleep(sleepUs);
+    }
+
+    if (!hasExited) {
+        (void)kill(childPid, SIGKILL);
+        (void)waitpid(childPid, &status, 0);
+        FAIL() << "child process hangs on direct exit without destroy";
+    }
+
+    ASSERT_TRUE(WIFEXITED(status));
+    EXPECT_EQ(WEXITSTATUS(status), 0);
+#endif
 }

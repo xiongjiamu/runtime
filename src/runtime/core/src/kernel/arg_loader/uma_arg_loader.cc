@@ -28,14 +28,6 @@ UmaArgLoader::UmaArgLoader(Device * const dev)
 
 UmaArgLoader::~UmaArgLoader()
 {
-    DELETE_O(argAllocator_);
-    DELETE_O(superArgAllocator_);
-    DELETE_O(maxArgAllocator_);
-    DELETE_O(handleAllocator_);
-    DELETE_O(kernelInfoAllocator_);
-    DELETE_O(argPcieBarAllocator_);
-    DELETE_O(randomAllocator_);
-
     soNameMap_.clear();
     kernelNameMap_.clear();
 }

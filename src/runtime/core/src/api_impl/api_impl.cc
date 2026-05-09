@@ -3961,9 +3961,9 @@ rtError_t ApiImpl::ModelUnbindStream(Model * const mdl, Stream * const stm)
         "Model unbind to stream failed, model is not in current ctx.");
 
     // 自动切分场景需解绑 slave streams
-    if (mdl->IsAutoSplitSq() && stm->GetAutoSplitCtx() != nullptr) {
-        AutoSplitSqContext *autoSplitCtx = stm->GetAutoSplitCtx();
-        for (Stream *slave : autoSplitCtx->slaveStreams) {
+    if (mdl->IsAutoSplitSq() && !stm->IsSlaveStream() && stm->GetAutoSplitCtx() != nullptr) {
+        const std::vector<Stream *> slaveStreams = stm->GetSlaveStreams();
+        for (Stream *slave : slaveStreams) {
             if (slave != nullptr) {
                 rtError_t slaveErr = curCtx->ModelUnbindStream(mdl, slave);
                 COND_RETURN_ERROR_MSG_INNER(slaveErr != RT_ERROR_NONE, slaveErr,
@@ -5995,13 +5995,20 @@ rtError_t ApiImpl::GetDevErrMsg(const rtGetMsgCallback callback)
 
     DeviceErrMsgHandler getDevErrHandler(dev, callback);
     error = getDevErrHandler.Init();
-    ERROR_RETURN_MSG_INNER(error, "Init device error msg handler failed, retCode=%#x.", static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        getDevErrHandler.TearDown();
+        ERROR_RETURN_MSG_INNER(true, "Init device error msg handler failed, retCode=%#x.", static_cast<uint32_t>(error));
+    }
 
     error = SyncGetDevMsg(dev, getDevErrHandler.GetDevMemAddr(), getDevErrHandler.GetDevMemSize(),
                           RT_GET_DEV_ERROR_MSG);
-    ERROR_RETURN_MSG_INNER(error, "Sync get device msg failed, retCode=%#x.", static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        getDevErrHandler.TearDown();
+        ERROR_RETURN_MSG_INNER(true, "Sync get device msg failed, retCode=%#x.", static_cast<uint32_t>(error));
+    }
 
     error = getDevErrHandler.HandleMsg();
+    getDevErrHandler.TearDown();
     ERROR_RETURN_MSG_INNER(error, "Failed to handle get device error msg, retCode=%#x.", static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
@@ -6016,13 +6023,20 @@ rtError_t ApiImpl::GetDevRunningStreamSnapshotMsg(const rtGetMsgCallback callbac
 
         DeviceStreamSnapshotHandler devStreamSnapshotHandler(dev, callback);
         rtError_t error = devStreamSnapshotHandler.Init();
-        ERROR_RETURN(error, "Init device stream snapshot msg handler failed, retCode=%#x.", static_cast<uint32_t>(error));
+        if (error != RT_ERROR_NONE) {
+            devStreamSnapshotHandler.TearDown();
+            ERROR_RETURN(true, "Init device stream snapshot msg handler failed, retCode=%#x.", static_cast<uint32_t>(error));
+        }
 
         error = SyncGetDevMsg(dev, devStreamSnapshotHandler.GetDevMemAddr(),
             devStreamSnapshotHandler.GetDevMemSize(), RT_GET_DEV_RUNNING_STREAM_SNAPSHOT_MSG);
-        ERROR_RETURN(error, "Sync get device msg failed, retCode=%#x.", static_cast<uint32_t>(error));
+        if (error != RT_ERROR_NONE) {
+            devStreamSnapshotHandler.TearDown();
+            ERROR_RETURN(true, "Sync get device msg failed, retCode=%#x.", static_cast<uint32_t>(error));
+        }
 
         error = devStreamSnapshotHandler.HandleMsg();
+        devStreamSnapshotHandler.TearDown();
         ERROR_RETURN_MSG_INNER(error, "Failed to handle get stream snapshot msg, retCode=%#x.", static_cast<uint32_t>(error));
         return RT_ERROR_NONE;
     };
@@ -6089,8 +6103,12 @@ rtError_t ApiImpl::GetStreamTimeoutSnapshotMsg()
 
     DeviceStreamSnapshotHandler devStreamSnapshotHandler(dev, nullptr);
     error = devStreamSnapshotHandler.Init();
-    ERROR_RETURN(error, "Init device stream snapshot msg handler failed, retCode=%#x.", static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        devStreamSnapshotHandler.TearDown();
+        ERROR_RETURN(true, "Init device stream snapshot msg handler failed, retCode=%#x.", static_cast<uint32_t>(error));
+    }
     if ((dev->GetSnapshotAddr() == nullptr) || (dev->GetSnapshotLen() == 0)) {
+        devStreamSnapshotHandler.TearDown();
 #ifndef CFG_DEV_PLATFORM_PC
         RT_LOG(RT_LOG_ERROR, "snapshotLen=%u", dev->GetSnapshotLen());
 #endif
@@ -6098,7 +6116,11 @@ rtError_t ApiImpl::GetStreamTimeoutSnapshotMsg()
     }
     error = SyncGetDeviceMsg(dev, devStreamSnapshotHandler.GetDevMemAddr(),
         devStreamSnapshotHandler.GetDevMemSize(), RT_GET_DEV_PID_SNAPSHOT_MSG);
-    ERROR_RETURN(error, "Sync get device msg failed, retCode=%#x.", static_cast<uint32_t>(error));
+    if (error != RT_ERROR_NONE) {
+        devStreamSnapshotHandler.TearDown();
+        ERROR_RETURN(true, "Sync get device msg failed, retCode=%#x.", static_cast<uint32_t>(error));
+    }
+    devStreamSnapshotHandler.TearDown();
     return dev->PrintStreamTimeoutSnapshotInfo();
 }
 
@@ -7696,11 +7718,14 @@ rtError_t ApiImpl::SetStreamCacheOpInfoSwitch(const Stream * const stm, uint32_t
     RT_LOG(RT_LOG_DEBUG, "device_id=%u, stream_id=%u, cacheOpInfoSwitch=%u.", stm->Device_()->Id_(), stm->Id_(),
         cacheOpInfoSwitch);
 
-    if (stm->IsCapturing() && stm->GetCaptureStream() != nullptr && stm->GetCaptureStream()->IsOrigCaptureStream()) {
-        CaptureModel *mdl = dynamic_cast<CaptureModel *>(stm->GetCaptureStream()->Model_());
-        RT_LOG(RT_LOG_INFO, "set cache op info switch status, model_id = %u, steam_id=%u, status=%u.",
-            mdl->Id_(), stm->Id_(), cacheOpInfoSwitch);
-        mdl->SetModelCacheOpInfoSwitch(cacheOpInfoSwitch);
+    Stream * const captureStream = stm->GetCaptureStream();
+    if (stm->IsCapturing() && (captureStream != nullptr) && captureStream->IsOrigCaptureStream()) {
+        CaptureModel *mdl = dynamic_cast<CaptureModel *>(captureStream->Model_());
+        if (mdl != nullptr) {
+            RT_LOG(RT_LOG_INFO, "set cache op info switch status, model_id = %u, steam_id=%u, status=%u.",
+                mdl->Id_(), stm->Id_(), cacheOpInfoSwitch);
+            mdl->SetModelCacheOpInfoSwitch(cacheOpInfoSwitch);
+        }
     }
 
     return RT_ERROR_NONE;

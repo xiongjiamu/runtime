@@ -204,11 +204,13 @@ void TaskResManage::ReleaseTaskResource(Stream* stm)
     stm->SetIsHasPcieBarFlag(false);
     Device* dev = stm->Device_();
     FreePcieBarBuffer(pcieBaseAddr_, dev);
+    pcieBaseAddr_ = nullptr;
     if (taskRes_ != nullptr) {
         delete[] taskResBaseAddr_;
         taskResBaseAddr_ = nullptr;
         taskRes_ =  nullptr;
     }
+    ResetTaskRes();
 }
 
 void TaskResManage::ResetTaskRes()

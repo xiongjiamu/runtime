@@ -32,6 +32,7 @@ public:
     ~DeviceSqCqPool() override;
 
     rtError_t Init(void) const;
+    void TearDown() noexcept;
     void PreAllocSqCq(void);
     rtError_t AllocSqCq(const uint32_t allcocNum, rtDeviceSqCqInfo_t * const sqCqList);
     rtError_t AllocSqCqForAutoSplit(rtDeviceSqCqInfo_t * const sqCqInfo);

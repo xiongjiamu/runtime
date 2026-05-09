@@ -22,7 +22,6 @@ rtError_t CoprocessorStream::Setup()
 {
     rtError_t error =
         device_->Driver_()->StreamIdAlloc(&streamId_, device_->Id_(), device_->DevGetTsId(), priority_, flags_);
-    device_->GetStreamSqCqManage()->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this);
     ERROR_RETURN(error, "Failed to alloc coprocessor stream id, retCode=%#x.", error);
     RT_LOG(RT_LOG_DEBUG, "Alloc coprocessor stream, stream_id=%d", streamId_);
 
@@ -36,20 +35,23 @@ rtError_t CoprocessorStream::Setup()
     if (error != RT_ERROR_NONE) {
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "[SqCqManage]Alloc coprocessor sq cq fail, stream_id=%d, retCode=%#x.",
             streamId_, static_cast<uint32_t>(error));
-        device_->GetStreamSqCqManage()->DelStreamIdToStream(static_cast<uint32_t>(streamId_));
-        (void)device_->Driver_()->StreamIdFree(streamId_, device_->Id_(), device_->DevGetTsId(), flags_);
-        streamId_ = -1;
+        RollbackSetupRes();
         return error;
     }
+    sqId_ = tmpSqId;
+    cqId_ = tmpCqId;
     // drv need support mc2 logic cq bind
     if (device_->IsStarsPlatform() &&
         device_->CheckFeatureSupport(TS_FEATURE_MC2_ENHANCE)) {
         error = AllocLogicCq(Runtime::Instance()->GetDisableThread(), device_->IsStarsPlatform(),
             stmSqCqManage, drvFlag);
-        ERROR_RETURN(error, "Failed to alloc coprocessor stream logic cq, retCode=%#x.", error);
+        if (error != RT_ERROR_NONE) {
+            RollbackSetupRes();
+            RT_LOG(RT_LOG_ERROR, "Failed to alloc coprocessor stream logic cq, retCode=%#x.", error);
+            return error;
+        }
     }
-    sqId_ = tmpSqId;
-    cqId_ = tmpCqId;
+    device_->GetStreamSqCqManage()->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this);
     RT_LOG(RT_LOG_INFO, "Coprocessor stream setup end, stream_id=%d, sqId=%u, cqId=%u, deviceId=%u",
            streamId_, sqId_, cqId_, device_->Id_());
     return RT_ERROR_NONE;

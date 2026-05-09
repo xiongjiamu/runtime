@@ -30,10 +30,11 @@ rtError_t ApiImpl::StreamBeginCapture(Stream * const stm, const rtStreamCaptureM
 {
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    Model * const streamModel = stm->Model_();
     COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "stream is not in current ctx, stream_id=%d.", stm->Id_());
-    COND_RETURN_ERROR_MSG_INNER(stm->Model_() != nullptr, RT_ERROR_STREAM_MODEL,
-        "stream is binded, stream_id=%d, model_id=%u.", stm->Id_(), stm->Model_()->Id_());
+    COND_RETURN_ERROR_MSG_INNER(streamModel != nullptr, RT_ERROR_STREAM_MODEL,
+        "stream is binded, stream_id=%d, model_id=%u.", stm->Id_(), streamModel->Id_());
     COND_RETURN_ERROR_MSG_INNER((stm == curCtx->DefaultStream_()), RT_ERROR_FEATURE_NOT_SUPPORT,
         "the default stream cannot be captured.");
 
@@ -44,10 +45,11 @@ rtError_t ApiImpl::StreamEndCapture(Stream * const stm, Model ** const captureMd
 {
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    Model * const streamModel = stm->Model_();
     COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "stream is not in current ctx, stream_id=%d.", stm->Id_());
-    COND_RETURN_ERROR_MSG_INNER(stm->Model_() != nullptr, RT_ERROR_STREAM_MODEL,
-        "stream is binded, stream_id=%d, model_id=%u.", stm->Id_(), stm->Model_()->Id_());
+    COND_RETURN_ERROR_MSG_INNER(streamModel != nullptr, RT_ERROR_STREAM_MODEL,
+        "stream is binded, stream_id=%d, model_id=%u.", stm->Id_(), streamModel->Id_());
     COND_RETURN_ERROR_MSG_INNER((stm == curCtx->DefaultStream_()), RT_ERROR_FEATURE_NOT_SUPPORT,
         "the default stream cannot be captured.");
 
@@ -131,10 +133,11 @@ rtError_t ApiImpl::StreamAddToModel(Stream * const stm, Model * const captureMdl
 {
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    Model * const streamModel = stm->Model_();
     COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "stream is not in current ctx, stream_id=%d.", stm->Id_());
-    COND_RETURN_ERROR_MSG_INNER(stm->Model_() != nullptr, RT_ERROR_STREAM_MODEL,
-        "stream is binded, stream_id=%d, model_id=%u.", stm->Id_(), stm->Model_()->Id_());
+    COND_RETURN_ERROR_MSG_INNER(streamModel != nullptr, RT_ERROR_STREAM_MODEL,
+        "stream is binded, stream_id=%d, model_id=%u.", stm->Id_(), streamModel->Id_());
     COND_RETURN_ERROR_MSG_INNER(captureMdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT,
         "model context is not current ctx, model_id=%u.", captureMdl->Id_());
     COND_RETURN_ERROR_MSG_INNER((stm == curCtx->DefaultStream_()), RT_ERROR_FEATURE_NOT_SUPPORT,

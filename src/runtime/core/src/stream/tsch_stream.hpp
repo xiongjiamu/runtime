@@ -20,12 +20,7 @@ public:
     ~TschStream() = default;
 
     rtError_t Setup() override;
-    rtError_t TearDown(const bool terminal = false, bool flag = true) override
-    {
-        UNUSED(terminal);
-        UNUSED(flag);
-        return RT_ERROR_NONE;
-    }
+    rtError_t TearDown(const bool terminal = false, bool flag = true) override;
 
     RtSqAllocType GetTsSqAllocType() const override
     {

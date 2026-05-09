@@ -51,6 +51,9 @@ rtError_t ApiImplDavid::GetCaptureEvent(const Stream * const stm, Event * const 
 
     evt->SetCaptureEvent(newEvent);
     CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(mdl);
+    COND_RETURN_ERROR_MSG_INNER(captureMdl == nullptr, RT_ERROR_MODEL_NULL,
+        "Capture model type is invalid, stream_id=[%d->%d], event_id=[%d->%d].",
+        stm->Id_(), captureStm->Id_(), evt->EventId_(), newEvent->EventId_());
     captureMdl->InsertSingleOperEvent(evt);
     newEvent->SetCaptureStream(captureStm);
     captureMdl->InsertCaptureEvent(newEvent);
@@ -88,7 +91,7 @@ rtError_t ApiImplDavid::CaptureRecordEvent(Context * const ctx, Event * const ev
     } else {
         const Stream * const newCaptureStm = stm->GetCaptureStream();
         RT_LOG(RT_LOG_DEBUG, "stream_id=[%d->%d], event_id=[%d->%d].",
-            stm->Id_(), newCaptureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
+            stm->Id_(), (newCaptureStm == nullptr) ? -1 : newCaptureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
     }
 
     return error;
@@ -117,7 +120,7 @@ rtError_t ApiImplDavid::CaptureResetEvent(const Event * const evt, Stream * cons
     } else {
         const Stream * const newCaptureStm = stm->GetCaptureStream();
         RT_LOG(RT_LOG_DEBUG, "stream_id=[%d->%d], event_id=[%d->%d].",
-            stm->Id_(), newCaptureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
+            stm->Id_(), (newCaptureStm == nullptr) ? -1 : newCaptureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
     }
     return error;
 }
@@ -146,7 +149,7 @@ rtError_t ApiImplDavid::CaptureWaitEvent(Context * const ctx, Stream * const stm
     captureEvt->InsertWaitTaskStream(captureStm);
     Stream * const newCaptureStm = stm->GetCaptureStream();
     RT_LOG(RT_LOG_DEBUG, "stream_id=[%d->%d], event_id=[%d->%d].",
-        stm->Id_(), newCaptureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
+        stm->Id_(), (newCaptureStm == nullptr) ? -1 : newCaptureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
     return RT_ERROR_NONE;
 }
 

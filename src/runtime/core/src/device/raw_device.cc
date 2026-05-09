@@ -103,47 +103,12 @@ RawDevice::RawDevice(const uint32_t devId)
 
 RawDevice::~RawDevice() noexcept
 {
-    DELETE_O(eventExpandingPool_);
-    DELETE_O(deviceSqCqPool_);
-    DELETE_O(sqAddrMemoryOrder_);
-    DELETE_O(eventPool_); // need free all id, may send task.
-    DeleteStream(ctrlStream_);
     DELETE_O(ctrlRes_);
-    DeleteStream(primaryStream_);
-    DeleteStream(tsFftsDsaStream_);
-    ctrlSQ_.reset();
-    DELETE_O(argLoader_);
-    DELETE_O(ubArgLoader_);
-    DELETE_O(spmPool_);
-    DELETE_O(streamSqCqManage_);
-    DELETE_O(kernelMemPoolMng_);
-    DELETE_O(taskFactory_);
-    DELETE_O(modulesAllocator_);
-    DELETE_O(deviceErrorProc_);
-    DELETE_O(errMsgObj_);
     DELETE_O(engine_);
     DELETE_O(deviceSnapshot_);
     DELETE_A(messageQueue_);
     DELETE_A(tschCapability_);
     DELETE_A(freeEvent_);
-    DELETE_O(sqIdMemAddrPool_);
-    if (driver_ != nullptr) {
-        if (sqVirtualArrBaseAddr_ != nullptr) {
-            (void)driver_->DevMemFree(sqVirtualArrBaseAddr_, deviceId_);
-            sqVirtualArrBaseAddr_ = nullptr;
-        }
-        if (printfAddr_ != nullptr) {
-            (void)driver_->DevMemFree(printfAddr_, deviceId_);
-            printfAddr_ = nullptr;
-        }
-        if (simtPrintfAddr_ != nullptr) {
-            (void)driver_->DevMemFree(simtPrintfAddr_, deviceId_);
-            simtPrintfAddr_ = nullptr;
-            simtPrintTlvCnt_.Set(0U);
-        }
-        (void)driver_->DeviceClose(deviceId_, tsId_);
-        driver_ = nullptr;
-    }
     dCacheLockFlag_ = false;
     exceptionRegMap_.clear();
     captureModelExeInfoMap_.clear();
@@ -165,7 +130,11 @@ rtError_t RawDevice::SetCurGroupInfo(void)
         ctx = primaryStream_->Context_();
         error = primaryStream_->TearDown();
         ERROR_RETURN(error, "Stream teardown failed, retCode=%#x.", static_cast<uint32_t>(error));
+        if (ctx != nullptr) {
+            ctx->SetDefaultStream(nullptr);
+        }
         DeleteStream(primaryStream_);
+        primaryStream_ = nullptr;
     }
 
     if (deviceErrorProc_ != nullptr) {
@@ -181,12 +150,9 @@ rtError_t RawDevice::SetCurGroupInfo(void)
     primaryStream_ = StreamFactory::CreateStream(this, 0U, stmFlag);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, primaryStream_ == nullptr, RT_ERROR_STREAM_NEW,
         "SetCurGroupInfo, new default stream failed");
-    if (ctx != nullptr) {
-        ctx->SetDefaultStream(primaryStream_);
-    }
 
     error = primaryStream_->Setup();
-    COND_PROC_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE), error, DeleteStream(primaryStream_);,
+    COND_PROC_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE), error, DeleteStream(primaryStream_); primaryStream_ = nullptr;,
         "Setup primary stream failed, errorcode = 0x%x.", static_cast<uint32_t>(error));
 
     RT_LOG(RT_LOG_INFO, "new primary Stream ok, Runtime_alloc_size %zu(bytes), stream_id=%d.",
@@ -195,8 +161,14 @@ rtError_t RawDevice::SetCurGroupInfo(void)
     if (deviceErrorProc_ != nullptr) {
         error = deviceErrorProc_->CreateDeviceRingBufferAndSendTask();
         COND_PROC_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_MEMORY), error,
-            DeleteStream(primaryStream_);,
+            (void)primaryStream_->TearDown();
+            DeleteStream(primaryStream_);
+            primaryStream_ = nullptr;,
             "Failed to create ring buffer, errorcode = 0x%x.", static_cast<uint32_t>(error));
+    }
+    if (ctx != nullptr) {
+        primaryStream_->SetContext(ctx);
+        ctx->SetDefaultStream(primaryStream_);
     }
     return RT_ERROR_NONE;
 }
@@ -729,7 +701,13 @@ TASK_FACTORY_FREE:
 STREAM_TABLE_FREE:
     DELETE_O(streamSqCqManage_);
 LOADER_FREE:
+    if (argLoader_ != nullptr) {
+        argLoader_->TearDown();
+    }
     DELETE_O(argLoader_);
+    if (ubArgLoader_ != nullptr) {
+        ubArgLoader_->TearDown();
+    }
     DELETE_O(ubArgLoader_);
 EVENT_EXE_FREE:
     DELETE_O(eventExpandingPool_);
@@ -1004,6 +982,7 @@ rtError_t RawDevice::Start()
     error = primaryStream_->Setup();
     if (error != RT_ERROR_NONE) {
         DeleteStream(primaryStream_);
+        primaryStream_ = nullptr;
         static_cast<void>(FreeSimtStackPhyBase());
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "Setup primary stream failed.");
         return error;
@@ -1097,7 +1076,16 @@ ERROR_FREE:
     FreeStackPhyBase();
     FreeCustomerStackPhyBase();
     static_cast<void>(FreeSimtStackPhyBase());
-    DeleteStream(primaryStream_);
+    if (tsFftsDsaStream_ != nullptr) {
+        (void)tsFftsDsaStream_->TearDown(true);
+        DeleteStream(tsFftsDsaStream_);
+        tsFftsDsaStream_ = nullptr;
+    }
+    if (primaryStream_ != nullptr) {
+        (void)primaryStream_->TearDown(true);
+        DeleteStream(primaryStream_);
+        primaryStream_ = nullptr;
+    }
     return error;
 }
 
@@ -1240,6 +1228,7 @@ rtError_t RawDevice::Stop()
 
         if (ctrlStream_ != nullptr) {
             if (isDisableThread) {
+                (void)ctrlStream_->TearDown();
                 DeleteStream(ctrlStream_);
             }
             ctrlStream_ = nullptr;
@@ -1278,7 +1267,86 @@ rtError_t RawDevice::Stop()
     SetPageFaultBaseCnt(0U);
     SetPageFaultBaseTime(0U);
     FreeProfSwitchAddr();
-    return engine_->Stop();
+    const rtError_t error = engine_->Stop();
+    if (eventExpandingPool_ != nullptr) {
+        eventExpandingPool_->TearDown();
+    }
+    DELETE_O(eventExpandingPool_);
+    if (deviceSqCqPool_ != nullptr) {
+        deviceSqCqPool_->TearDown();
+    }
+    DELETE_O(deviceSqCqPool_);
+    if (sqAddrMemoryOrder_ != nullptr) {
+        sqAddrMemoryOrder_->TearDown();
+    }
+    DELETE_O(sqAddrMemoryOrder_);
+    if (eventPool_ != nullptr) {
+        eventPool_->TearDown();
+    }
+    DELETE_O(eventPool_);
+    if (ctrlStream_ != nullptr) {
+        (void)ctrlStream_->TearDown();
+    }
+    DeleteStream(ctrlStream_);
+    ctrlStream_ = nullptr;
+    DELETE_O(ctrlRes_);
+    if (primaryStream_ != nullptr) {
+        (void)primaryStream_->TearDown(true);
+    }
+    DeleteStream(primaryStream_);
+    primaryStream_ = nullptr;
+    if (tsFftsDsaStream_ != nullptr) {
+        (void)tsFftsDsaStream_->TearDown();
+    }
+    DeleteStream(tsFftsDsaStream_);
+    tsFftsDsaStream_ = nullptr;
+    if (ctrlSQ_ != nullptr) {
+        (void)ctrlSQ_->TearDown();
+    }
+    ctrlSQ_.reset();
+    if (argLoader_ != nullptr) {
+        argLoader_->TearDown();
+    }
+    DELETE_O(argLoader_);
+    if (ubArgLoader_ != nullptr) {
+        ubArgLoader_->TearDown();
+    }
+    DELETE_O(ubArgLoader_);
+    if (spmPool_ != nullptr) {
+        spmPool_->TearDown();
+    }
+    DELETE_O(spmPool_);
+    DELETE_O(streamSqCqManage_);
+    DELETE_O(kernelMemPoolMng_);
+    DELETE_O(taskFactory_);
+    DELETE_O(modulesAllocator_);
+    if (deviceErrorProc_ != nullptr) {
+        deviceErrorProc_->TearDown();
+    }
+    DELETE_O(deviceErrorProc_);
+    if (errMsgObj_ != nullptr) {
+        errMsgObj_->TearDown();
+    }
+    DELETE_O(errMsgObj_);
+    DELETE_O(sqIdMemAddrPool_);
+    if (driver_ != nullptr) {
+        if (sqVirtualArrBaseAddr_ != nullptr) {
+            (void)driver_->DevMemFree(sqVirtualArrBaseAddr_, deviceId_);
+            sqVirtualArrBaseAddr_ = nullptr;
+        }
+        if (printfAddr_ != nullptr) {
+            (void)driver_->DevMemFree(printfAddr_, deviceId_);
+            printfAddr_ = nullptr;
+        }
+        if (simtPrintfAddr_ != nullptr) {
+            (void)driver_->DevMemFree(simtPrintfAddr_, deviceId_);
+            simtPrintfAddr_ = nullptr;
+            simtPrintTlvCnt_.Set(0U);
+        }
+        (void)driver_->DeviceClose(deviceId_, tsId_);
+        driver_ = nullptr;
+    }
+    return error;
 }
 
 rtError_t RawDevice::ProcDeviceErrorInfo(TaskInfo * const taskPtr)
@@ -1837,6 +1905,7 @@ rtError_t RawDevice::TschStreamSetup()
     const rtError_t error = tsFftsDsaStream_->Setup();
     if (error != RT_ERROR_NONE) {
         DeleteStream(tsFftsDsaStream_);
+        tsFftsDsaStream_ = nullptr;
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "Setup ffts dsa stream failed.");
         return error;
     }
@@ -1912,6 +1981,7 @@ void RawDevice::CtrlStreamSetup()
     const rtError_t error = ctrlStream_->Setup();
     COND_PROC((error != RT_ERROR_NONE),
         DeleteStream(ctrlStream_);
+        ctrlStream_ = nullptr;
         DELETE_O(ctrlRes_);
         return;)
     RT_LOG(RT_LOG_INFO, "[ctrlsq]New ctrlStream ok, Runtime_alloc_size %zu(bytes), stream_id=%d.",

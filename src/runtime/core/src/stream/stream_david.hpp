@@ -102,6 +102,7 @@ protected:
 
 private:
     void BuildTraceEventForTask(TaskInfo *const task, const uint32_t flags, TraceEvent &record);
+    void RollbackSetupRes();
 
     uint64_t sqAddr_{0ULL};
     std::mutex cntNotifyInfoLock_;
@@ -110,6 +111,7 @@ private:
     uint32_t publicQueueHead_{0U};
     uint32_t publicQueueTail_{0U};
     DavidArgManage *argManage_{nullptr};
+    void ReleaseStreamDeviceRes() override;
     void ReleaseStreamArgRes();
     void FreeStreamIdAndSqCq();
 };

@@ -65,6 +65,7 @@ public:
     }
 
 private:
+    rtError_t ReleaseDqsDeviceRes(void);
     rtError_t CreateDqsCtrlSpace(void);
     rtError_t CreateDqsInterChipSpace(void);
     void DestroyDqsCtrlSpace(void);

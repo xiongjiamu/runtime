@@ -24,6 +24,7 @@ public:
     ~DvppGrp() noexcept override;
 
     rtError_t Setup();
+    void TearDown() noexcept;
 
     uint32_t getLogicCqId() const
     {

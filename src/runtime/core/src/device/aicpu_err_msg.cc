@@ -35,9 +35,13 @@ AicpuErrMsg::AicpuErrMsg(Device * const dev)
 
 AicpuErrMsg::~AicpuErrMsg() noexcept
 {
-    FreeResource();
     errMsgBuf_ = nullptr;
     device_ = nullptr;
+}
+
+void AicpuErrMsg::TearDown(void) noexcept
+{
+    FreeResource();
 }
 
 void AicpuErrMsg::ErrMsgBufLock(void)

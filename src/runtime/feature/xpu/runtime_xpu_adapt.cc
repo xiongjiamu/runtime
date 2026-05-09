@@ -64,6 +64,9 @@ Device *Runtime::XpuDeviceRetain(const uint32_t devId) const
     }
 
     std::function<void()> const errRecycle = [&dev]() {
+        if (dev != nullptr) {
+            (void)dev->Stop();
+        }
         DELETE_O(dev);
     };
     ScopeGuard tskErrRecycle(errRecycle);
