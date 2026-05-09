@@ -10,7 +10,6 @@
 #include "capture_model.hpp"
 #include "context.hpp"
 #include "stream_sqcq_manage.hpp"
-#include "task_info.h"
 #include "event.hpp"
 #include "notify.hpp"
 #include "profiler.hpp"
