@@ -107,6 +107,7 @@ public:
                            uint32_t *binSize) override;
     rtError_t GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType, const uint32_t coreId,
                              const void **stack, uint32_t *stackSize) override;
+    rtError_t BinaryGetGlobal(const rtBinHandle binHandle, const char *name, void **dptr, size_t *size) override;
     rtError_t FreeKernelBin(char_t * const buffer) override;
     rtError_t FusionLaunch(void * const fusionInfo, Stream * const stm, rtFusionArgsEx_t *argsInfo) override;
 
@@ -274,6 +275,7 @@ public:
     rtError_t MemManagedPrefetchBatchAsync(const void **ptrs, size_t* sizes, size_t count,
         rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
         Stream* const stream) override;
+    rtError_t MemMapSelectedLink(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx) override;
 
     // device API
     rtError_t GetDeviceStatus(const int32_t devId, rtDevStatus_t * const status) override;
@@ -405,7 +407,8 @@ public:
     rtError_t GetDeviceSatModeForStream(Stream * const stm, rtFloatOverflowMode_t * const floatOverflowMode) override;
     rtError_t SetStreamOverflowSwitch(Stream * const stm, const uint32_t flags) override;
     rtError_t GetStreamOverflowSwitch(Stream * const stm, uint32_t * const flags) override;
-
+    rtError_t SetStreamPriorityValue(Stream * const stm, const uint32_t streamPriority) override;
+    rtError_t GetStreamPriorityValue(Stream * const stm, uint32_t * const streamPriority) override;
     // model
     rtError_t ModelCreate(Model ** const mdl, const uint32_t flag) override;
     rtError_t ModelSetExtId(Model * const mdl, const uint32_t extId) override;

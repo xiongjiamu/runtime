@@ -11,6 +11,11 @@
 #include "prof_acl_mgr.h"
 #include <iomanip>
 #include <algorithm>
+#include <thread>
+#include <csignal>
+#include <cstring>
+#include <memory>
+#include "osal.h"
 #include "config/config.h"
 #include "config_manager.h"
 #include "errno/error_code.h"
@@ -54,9 +59,6 @@ using namespace Analysis::Dvvp::JobWrapper;
 using namespace Analysis::Dvvp::MsprofErrMgr;
 using namespace Analysis::Dvvp::ProfilerCommon;
 using namespace Collector::Dvvp::Mstx;
-using ProfSignalHandler = void (*)(int);
-
-static ProfSignalHandler oldSigHandler = nullptr;
 
 namespace Msprofiler {
 namespace Api {
@@ -274,21 +276,124 @@ bool ProfAclMgr::IsPureCpuMode()
     return false;
 }
 
-static ProfAclMgr* profAclMgrObjPtr = NULL;
+static ProfAclMgr*           profAclMgrObjPtr      = NULL;
+static std::mutex            g_sigHandlerMtx;
+static bool                  g_sigHandlerRegistered = false;
+static volatile sig_atomic_t g_sigintReceived       = 0;  // 信号处理使用，符合 POSIX async-signal-safe
+static std::atomic<bool>     g_sigWatcherQuit{false};  // 改为 atomic 以符合 C++ 内存模型
+static std::unique_ptr<std::thread> g_sigWatcherThread;
+static struct sigaction oldSigAction;
 
-static void newSigHandler(int signum) {
+// forward declaration: SigintWatcherThread references newSigHandler by address
+static void newSigHandler(int signum);
+
+static void SigintWatcherThread()
+{
+    MSPROF_LOGI("SigintWatcherThread started");
+    while (g_sigintReceived == 0 && !g_sigWatcherQuit.load()) {
+        OsalSleep(10);
+    }
+    if (g_sigWatcherQuit.load()) {
+        MSPROF_LOGI("SigintWatcherThread: normal quit");
+        return;
+    }
+    int signum = static_cast<int>(g_sigintReceived);
+    MSPROF_LOGI("SigintWatcherThread: received signal %d, calling MsprofFinalizeHandle", signum);
     if (profAclMgrObjPtr != NULL) {
-        profAclMgrObjPtr->MsprofFinalizeHandle();
+        (void)profAclMgrObjPtr->MsprofFinalizeHandle();
     }
-    if(oldSigHandler && oldSigHandler != SIG_IGN && oldSigHandler != newSigHandler) {
-        oldSigHandler(signum);
+    if (oldSigAction.sa_handler == SIG_DFL) {
+        struct sigaction defaultAction;
+        (void)memset_s(&defaultAction, sizeof(defaultAction), 0, sizeof(defaultAction));
+        defaultAction.sa_handler = SIG_DFL;
+        sigemptyset(&defaultAction.sa_mask);
+        if (sigaction(signum, &defaultAction, nullptr) != 0) {
+            MSPROF_LOGE("Failed to restore SIG_DFL handler");
+        }
+        raise(signum);
+    } else if (oldSigAction.sa_handler != nullptr && oldSigAction.sa_handler != SIG_IGN) {
+        if (sigaction(signum, &oldSigAction, nullptr) != 0) {
+            MSPROF_LOGE("Failed to restore custom SIGINT handler");
+        }
+        raise(signum);
     }
+    MSPROF_LOGI("SigintWatcherThread exited");
 }
 
-static void RegisterSiganlHandler(ProfAclMgr* ptr) {
-    if (oldSigHandler != NULL) return;
-    oldSigHandler = signal(SIGINT, newSigHandler);
+static void UnregisterSigalHandler()
+{
+    std::lock_guard<std::mutex> lk(g_sigHandlerMtx);
+    if (!g_sigHandlerRegistered) {
+        return;
+    }
+    // 使用 sigaction 恢复原始信号处理器
+    if (sigaction(SIGINT, &oldSigAction, nullptr) != 0) {
+        MSPROF_LOGE("Failed to restore SIGINT handler");
+    }
+
+    g_sigWatcherQuit.store(true);
+    if (g_sigWatcherThread != nullptr) {
+        if (g_sigWatcherThread->joinable()) {
+            g_sigWatcherThread->join();
+        }
+        g_sigWatcherThread.reset();
+    }
+    profAclMgrObjPtr       = NULL;
+    g_sigHandlerRegistered = false;
+    g_sigintReceived       = 0;
+    g_sigWatcherQuit.store(false);
+    MSPROF_LOGI("UnregisterSigalHandler done");
+}
+
+static void newSigHandler(int signum)
+{
+    // Only sig_atomic_t assignment: async-signal-safe per POSIX
+    // Actual finalize is done by SigintWatcherThread in normal thread context
+    g_sigintReceived = static_cast<sig_atomic_t>(signum);
+}
+
+static void RegisterSiganlHandler(ProfAclMgr* ptr)
+{
+    std::lock_guard<std::mutex> lk(g_sigHandlerMtx);
+    if (g_sigHandlerRegistered) {
+        MSPROF_LOGI("SIGINT handler already registered, skip");
+        return;
+    }
+
+    // 步骤1: 先创建线程（可能失败）
+    try {
+        g_sigWatcherThread = std::make_unique<std::thread>(SigintWatcherThread);
+    } catch (const std::system_error& e) {
+        MSPROF_LOGE("Failed to create SigintWatcherThread: %s", e.what());
+        return;
+    } catch (...) {
+        MSPROF_LOGE("Failed to create SigintWatcherThread: unknown error");
+        return;
+    }
+
+    // 步骤2: 设置对象指针
     profAclMgrObjPtr = ptr;
+
+    // 步骤3: 使用 sigaction 注册信号处理器
+    struct sigaction newAction;
+    (void)memset_s(&newAction, sizeof(newAction), 0, sizeof(newAction));
+    newAction.sa_handler = newSigHandler;
+    (void)sigemptyset(&newAction.sa_mask);
+
+    if (sigaction(SIGINT, &newAction, &oldSigAction) != 0) {
+        MSPROF_LOGE("Failed to register SIGINT handler");
+        // 清理：停止线程并删除
+        g_sigWatcherQuit.store(true);
+        if (g_sigWatcherThread != nullptr && g_sigWatcherThread->joinable()) {
+            g_sigWatcherThread->join();
+        }
+        g_sigWatcherThread.reset();
+        profAclMgrObjPtr = nullptr;
+        return;
+    }
+
+    // 步骤4: 标记已注册
+    g_sigHandlerRegistered = true;
     MSPROF_LOGI("RegisterSiganlHandler done");
 }
 
@@ -315,6 +420,7 @@ int32_t ProfAclMgr::Init()
 
 int32_t ProfAclMgr::UnInit()
 {
+    UnregisterSigalHandler();
     params_ = nullptr;
     devTasks_.clear();
     isReady_ = false;
@@ -695,76 +801,6 @@ std::string ProfAclMgr::GenerateProfDirName(const std::string& devId)
     return resultDir;
 }
 
-/**
- * @brief Generate name of directory for udf in milan helper scene
- * @param [in] devId: device id
- * @param [in] helperDir: PROF_XXX dir with udf pid
- * @return: absolute path to host level
- */
-std::string ProfAclMgr::GenerateHelperDirName(const std::string& devId, const std::string& helperDir)
-{
-    std::string resultDir = resultPath_ + MSVP_SLASH + helperDir + MSVP_SLASH + devUuid_[devId] + MSVP_SLASH;
-    return resultDir;
-}
-
-/**
- * @brief find host transport and set helper storage dir
- * @param [in] id: devId.devPid
- * @return: PROFILING_SUCCESS
-            PROFILING_FAILED
- */
-int32_t SetHelperDirToTransport(const std::string id)
-{
-    std::unique_lock<std::mutex> lk(g_helperMtx);
-    MSPROF_LOGI("Get SetHelperDirToTransport data: %s", id.c_str());
-    if (id.empty()) {
-        MSPROF_LOGE("Device pid is empty");
-        return PROFILING_FAILED;
-    }
-
-    std::string helperPid = Utils::GetInfoSuffix(id);
-    std::string helperDir = Utils::CreateHelperDir(0, helperPid);
-    std::string hostDevStr = std::to_string(DEFAULT_HOST_ID);
-    std::string absoluteHelperPath = ProfAclMgr::instance()->GenerateHelperDirName(hostDevStr, helperDir);
-    if (Utils::CreateDir(absoluteHelperPath) != PROFILING_SUCCESS) {
-        MSPROF_LOGE("Failed to create device dir: %s", Utils::BaseName(absoluteHelperPath).c_str());
-        return PROFILING_FAILED;
-    }
-
-    SHARED_PTR_ALIA<Uploader> uploader = nullptr;
-    UploaderMgr::instance()->GetUploader(hostDevStr, uploader);
-    if (uploader != nullptr) {
-        auto transport = uploader->GetTransport();
-        if (transport != nullptr) {
-            transport->SetHelperDir(id, absoluteHelperPath);
-        }
-    }
-    return PROFILING_SUCCESS;
-}
-
-int32_t SendHelperData(SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> fileChunkReq)
-{
-    std::unique_lock<std::mutex> lk(g_helperMtx);
-    SHARED_PTR_ALIA<Uploader> uploader = nullptr;
-    std::string hostUploaderId = std::to_string(DEFAULT_HOST_ID);
-    UploaderMgr::instance()->GetUploader(hostUploaderId, uploader);
-
-    if (uploader == nullptr) {
-        MSPROF_LOGW("Uploader::HelperUploader, get uploader[%s] unsuccessfully, fileName:%s, chunkLen:%zu",
-            hostUploaderId.c_str(), fileChunkReq->fileName.c_str(), fileChunkReq->chunkSize);
-        return PROFILING_FAILED;
-    }
-    const int32_t ret = analysis::dvvp::transport::UploaderMgr::instance()->UploadData(hostUploaderId, fileChunkReq);
-    if (ret != PROFILING_SUCCESS) {
-        MSPROF_LOGE("Uploader::HelperUploader, UploadData failed, fileName:%s, chunkLen:%zu",
-                    fileChunkReq->fileName.c_str(), fileChunkReq->chunkSize);
-        MSPROF_INNER_ERROR("EK9999", "Uploader::HelperUploader, UploadData failed, fileName:%s, chunkLen:%zu",
-            fileChunkReq->fileName.c_str(), fileChunkReq->chunkSize);
-        return PROFILING_FAILED;
-    }
-    return PROFILING_SUCCESS;
-}
-
 uint64_t HashDataGenHashIdWrapper(const std::string &str) {
     return HashData::instance()->GenHashId(str);
 }
@@ -978,122 +1014,6 @@ int32_t ProfAclMgr::CheckDeviceTask(const MsprofConfig *config)
     }
 
     return ACL_SUCCESS;
-}
-
-/**
- * @brief Start helper host server by configtype
- * @return: PROFILING_SUCCESS
-            PROFILING_FAILED
- */
-int32_t ProfAclMgr::ProcessHelperHostConfig(const char * config, size_t configLength)
-{
-    if (!IsInited()) {
-        return PROFILING_SUCCESS;
-    }
-    const size_t structLen = sizeof(struct MsprofConfigParam);
-    if (config == nullptr || configLength != structLen) {
-        MSPROF_LOGE("MsprofSetConfig input arguments is invalid, len:%zu bytes, structLen:%zu bytes",
-            configLength, structLen);
-        MSPROF_INNER_ERROR("EK9999", "MsprofSetConfig input arguments is invalid, len:%zu bytes, structLen:%zu bytes",
-            configLength, structLen);
-        return MSPROF_ERROR_CONFIG_INVALID;
-    }
-    const MsprofConfigParam *cfgParam = reinterpret_cast<const MsprofConfigParam *>(config);
-    auto devId = cfgParam->deviceId;
-    bool channelResouce = true;
-    bool helperServer = true;
-    if (cfgParam->type == static_cast<uint32_t>(DEV_CHANNEL_RESOURCE) && cfgParam->value == 1) {
-        helperServer = false;
-    } else if (cfgParam->type == static_cast<uint32_t>(HELPER_HOST_SERVER) && cfgParam->value == 1) {
-        channelResouce = false;
-    }
-    if (channelResouce) {
-        // release channel resource if opened
-        std::vector<uint32_t> devIds;
-        GetRunningDevices(devIds);
-        auto it = std::find(devIds.begin(), devIds.end(), devId);
-        if (it != devIds.end()) {
-            auto resetRet = MsprofResetDeviceHandle(devId);
-            if (resetRet != MSPROF_ERROR_NONE) {
-                return resetRet;
-            }
-        }
-    }
-    if (helperServer) {
-        // start helper host server
-        uint64_t dataTypeConfig = 0;
-        int32_t ret = ProfStartAscendProfHalTask(dataTypeConfig, 1, &devId);
-        if (ret != PROFILING_SUCCESS) {
-            MSPROF_LOGE("Failed to start ascend profhal task on device: %u", devId);
-            return PROFILING_FAILED;
-        }
-    }
-    return PROFILING_SUCCESS;
-}
-
-/**
- * @brief Start ascendprofhal task if aicpu switch on or milan helper scene
- * @param [in] dataTypeConfig: bit switch
- * @param [in] devNums: device nums
- * @param [in] devIdList: list include all devices
- * @return: PROFILING_SUCCESS
-            PROFILING_FAILED
- */
-int32_t ProfAclMgr::ProfStartAscendProfHalTask(const uint64_t dataTypeConfig, const uint32_t devNums,
-    CONST_UINT32_T_PTR devIdList) const
-{
-    (void)dataTypeConfig;
-    int32_t ret;
-    if (Platform::instance()->PlatformIsNeedHelperServer() &&
-        ConfigManager::instance()->GetPlatformType() == PlatformType::CHIP_V4_1_0) {
-        ret = ProfStartHostServer(PROF_HAL_HELPER, devNums, devIdList);
-        if (ret != PROFILING_SUCCESS) {
-            return ret;
-        }
-    }
-
-    if (devNums > 0 && Platform::instance()->CheckIfSupportAdprof(devIdList[0])) {
-        MSPROF_LOGI("Collect aicpu data from driver channel.");
-        return PROFILING_SUCCESS;
-    }
-    return PROFILING_SUCCESS;
-}
-
-/**
- * @brief Start ascendprofhal task
- * @param [in] devNums: device nums
- * @param [in] devIdList: list include all devices
- * @return: PROFILING_SUCCESS
-            PROFILING_FAILED
- */
-int32_t ProfAclMgr::ProfStartHostServer(uint32_t moduleType, const uint32_t devNums, CONST_UINT32_T_PTR devIdList) const
-{
-    MSPROF_LOGI("Start to process ProfStartHostServer");
-    const uint32_t configSize =
-        static_cast<uint32_t>(sizeof(ProfHalModuleConfig) + devNums * sizeof(uint32_t));
-    auto moduleConfigP = static_cast<ProfHalModuleConfig *>(malloc(configSize));
-    if (moduleConfigP == nullptr) {
-        MSPROF_LOGE("Failed to malloc configP for ProfStartHostServer");
-        return PROFILING_FAILED;
-    }
-    (void)memset_s(moduleConfigP, configSize, 0, configSize);
-    moduleConfigP->devIdList = const_cast<uint32_t *>(devIdList);
-    moduleConfigP->devIdListNums = devNums;
-    int32_t ret = ProfAPI::ProfHalPlugin::instance()->ProfHalInit(moduleType, moduleConfigP, configSize);
-    free(moduleConfigP);
-    if (ret != PROFILING_SUCCESS) {
-        MSPROF_LOGE("Failed to process ProfStartHostServer");
-        return PROFILING_FAILED;
-    }
-    // register fuction dependence
-    ProfAPI::ProfHalPlugin::instance()->ProfHalFlushModuleRegister(Msprof::Engine::FlushModule);
-    ProfAPI::ProfHalPlugin::instance()->ProfHalSendDataRegister(Msprof::Engine::SendAiCpuData);
-    ProfAPI::ProfHalPlugin::instance()->ProfHalHelperDirRegister(SetHelperDirToTransport);
-    ProfAPI::ProfHalPlugin::instance()->ProfHalSendHelperDataRegister(SendHelperData);
-    uint32_t version = 0;
-    ProfAPI::ProfHalPlugin::instance()->ProfHalGetVersion(&version);
-    MSPROF_LOGI("End to process ProfStartHostServer, Hal version: %X", version);
-    return PROFILING_SUCCESS;
 }
 
 /**
@@ -2177,9 +2097,7 @@ int32_t ProfAclMgr::MsprofFinalizeHandle(void)
         MSPROF_LOGW("Finalize profiling not common or aclapi task.");
         return MSPROF_ERROR_NONE;
     }
-
     DoFinalizeHandle();
-
     MSPROF_EVENT("Finalize profiling");
     UploaderMgr::instance()->SetAllUploaderTransportStopped();
     std::lock_guard<std::mutex> lk(mtx_);
@@ -2232,12 +2150,6 @@ int32_t ProfAclMgr::MsprofSetDeviceImpl(uint32_t devId)
     }
     devTasks_[devId].dataTypeConfig = dataTypeConfig_;
     WaitDeviceResponse(devId);
-    uint32_t devIdList[1] = {devId};
-    ret = ProfStartAscendProfHalTask(dataTypeConfig_, 1, devIdList);
-    if (ret != PROFILING_SUCCESS) {
-        MSPROF_LOGE("Failed to start ascendprofhal task");
-        MSPROF_INNER_ERROR("EK9999", "Failed to start ascendprofhal task");
-    }
     return ret;
 }
 
@@ -2983,12 +2895,7 @@ std::string ProfAclMgr::GetOutputPath() const
     if (baseDir_.empty()) {
         return "";
     }
-    std::string outputAbsolutePath = resultPath_ + MSVP_SLASH + baseDir_ + MSVP_SLASH + outputPath_;
-    if (Utils::CreateDir(outputAbsolutePath) != PROFILING_SUCCESS) {
-        MSPROF_LOGE("Failed to create output dir: %s", Utils::BaseName(outputAbsolutePath).c_str());
-        return "";
-    }
-    return outputAbsolutePath;
+    return GenerateProfMainName();
 }
 }   // namespace Api
 }   // namespace Msprofiler

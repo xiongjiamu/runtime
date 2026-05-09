@@ -351,7 +351,7 @@ rtError_t NpuDriver::MallocPhysical(rtDrvMemHandle* handle, size_t size, rtDrvMe
     if (drvRet != DRV_ERROR_NONE) {
         const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
         const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
-        DRV_ERROR_PROCESS(drvRet, "Call driver api halMemCreate failed, drvRetCode=%d, size=%zu(bytes), flags=%" PRIu64 ", %s.",
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halMemCreate failed, drvRetCode=%d, size=%zu(bytes), flags=%#" PRIx64 ", %s.",
             static_cast<int32_t>(drvRet), size, flags, errorStr.c_str());
         return rtErrorCode;
     }
@@ -775,7 +775,7 @@ rtError_t NpuDriver::HostMemAlloc(void ** const dptr, const uint64_t size, const
     const drvError_t drvRet = halMemAlloc(dptr, static_cast<UINT64>(size), static_cast<UINT64>(drvFlag));
     if (drvRet != DRV_ERROR_NONE) {
         DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "Call driver api halMemAlloc failed, drvRetCode=%d, "
-            "size=%" PRIu64 "(bytes), drvDevId=%u, drvFlag=%" PRIu64 ", moduleId=%hu.",
+            "size=%" PRIu64 "(bytes), drvDevId=%u, drvFlag=%#" PRIx64 ", moduleId=%hu.",
             static_cast<int32_t>(drvRet), size, deviceId, drvFlag, moduleId);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -843,7 +843,7 @@ rtError_t NpuDriver::ManagedMemAllocInner(void ** const dptr, const uint64_t siz
         const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
         const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
         DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "Call driver api halMemAlloc failed, drvRetCode=%d, drvDevId=%u, "
-            "size=%" PRIu64 "(bytes), flag=%d, drvFlag=%" PRIu64 ", %s.",
+            "size=%" PRIu64 "(bytes), flag=%d, drvFlag=%#" PRIx64 ", %s.",
             static_cast<int32_t>(drvRet), deviceId, size, static_cast<int32_t>(flag), drvFlag, errorStr.c_str());
         return rtErrorCode;
     }
@@ -919,11 +919,11 @@ rtError_t NpuDriver::DevMemAllocHugePageManaged(void ** const dptr, const uint64
         if (isLogError) {
             const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
             DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "Call driver api halMemAlloc failed, drvRetCode=%d, "
-                "size=%" PRIu64 "(bytes), type=%d, moduleId=%hu, drvFlag=%" PRIu64 ", drvDevId=%u, %s.",
+                "size=%" PRIu64 "(bytes), type=%d, moduleId=%hu, drvFlag=%#" PRIx64 ", drvDevId=%u, %s.",
                 static_cast<int32_t>(drvRet), size, type, moduleId, drvFlag, deviceId, errorStr.c_str());
         } else {
             RT_LOG(RT_LOG_WARNING, "[drv api] halMemAlloc failed:size=%" PRIu64
-                    "(bytes), type=%u, moduleId=%hu, drvFlag=%" PRIu64 ", drvRetCode=%d, device_id=%u!",
+                    "(bytes), type=%u, moduleId=%hu, drvFlag=%#" PRIx64 ", drvRetCode=%d, device_id=%u!",
                    size, type, moduleId, drvFlag, static_cast<int32_t>(drvRet), deviceId);
         }
         return rtErrorCode;
@@ -978,7 +978,7 @@ rtError_t NpuDriver::DevMemAlloc1GHugePage(void ** const dptr, const uint64_t si
                 static_cast<int32_t>(drvRet), size, type, moduleId, drvFlag, deviceId, errorStr.c_str());
         } else {
             RT_LOG(RT_LOG_WARNING, "[drv api] halMemAlloc failed:size=%" PRIu64
-                   "(bytes), type=%d,moduleId=%hu,drvFlag=%" PRIu64 ", drvRetCode=%d, device_id=%u!",
+                   "(bytes), type=%d,moduleId=%hu,drvFlag=%#" PRIx64 ", drvRetCode=%d, device_id=%u!",
                    size, type, moduleId, drvFlag, static_cast<int32_t>(drvRet), deviceId);
         }
         return rtErrorCode;
@@ -1041,11 +1041,11 @@ rtError_t NpuDriver::DevMemAllocManaged(void ** const dptr, const uint64_t size,
         if (isLogError) {
             const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
             DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "Call driver api halMemAlloc failed, drvRetCode=%d, "
-                "size=%" PRIu64 "(bytes), type=%d, moduleId=%hu, drvFlag=%" PRIu64 ", drvDevId=%u, %s.",
+                "size=%" PRIu64 "(bytes), type=%d, moduleId=%hu, drvFlag=%#" PRIx64 ", drvDevId=%u, %s.",
                 static_cast<int32_t>(drvRet), size, type, moduleId, drvFlag, deviceId, errorStr.c_str());
         } else {
             RT_LOG(RT_LOG_WARNING, "[drv api] halMemAlloc failed:size=%" PRIu64
-                    "(bytes), type=%d, moduleId=%hu, drvFlag=%" PRIu64 ", drvRetCode=%d, device_id=%u!",
+                    "(bytes), type=%d, moduleId=%hu, drvFlag=%#" PRIx64 ", drvRetCode=%d, device_id=%u!",
                    size, type, moduleId, drvFlag, static_cast<int32_t>(drvRet), deviceId);
         }
         return RT_GET_DRV_ERRCODE(drvRet);
@@ -1213,7 +1213,7 @@ rtError_t NpuDriver::MemAllocPolicyOffline(void ** const dptr, const uint64_t si
         const rtError_t rtErrorCode = RT_GET_DRV_ERRCODE(drvRet);
         const std::string errorStr = RT_GET_ERRDESC(rtErrorCode);
         DRV_MALLOC_ERROR_PROCESS(drvRet, moduleId, "Call driver api halMemAlloc failed, drvRetCode=%d, drvDevId=%u, "
-            "size=%" PRIu64 "(bytes), type=%u, memPolicy=%u, drvFlag=%" PRIu64 ", %s.",
+            "size=%" PRIu64 "(bytes), type=%u, memPolicy=%u, drvFlag=%#" PRIx64 ", %s.",
             static_cast<int32_t>(drvRet), deviceId, size, type, memPolicy, drvFlag, errorStr.c_str());
         return rtErrorCode;
     }
@@ -1589,7 +1589,21 @@ rtError_t NpuDriver::AllocFastRingBufferAndDispatch(void ** const dptr, const ui
         "[drv api] halMemAlloc failed: size=%" PRIu64 "(bytes), drvRetCode=%d, device_id=%u, "
         "drvFlag=%#" PRIx64 ", moduleId=%hu", size, static_cast<int32_t>(drvRet), deviceId, drvFlag, moduleId);
 
-    COND_PROC_RETURN_ERROR(&halSetMemSharing == nullptr, RT_ERROR_DRV_NOT_SUPPORT, (void)halMemFree(ptr);,
+    rtError_t ret = SetMemSharing(ptr, size, deviceId);
+    if (ret != RT_ERROR_NONE) {
+        (void)halMemFree(ptr);
+        RT_LOG(RT_LOG_ERROR, "SetMemSharing failed: ret=%u, device_id=%u, drvFlag=%#" PRIx64 ", moduleId=%hu",
+            ret, deviceId, drvFlag, moduleId);
+        return ret;
+    }
+
+    *dptr = ptr;
+    return RT_ERROR_NONE;
+}
+
+rtError_t NpuDriver::SetMemSharing(void *ptr, const uint64_t size, const uint32_t deviceId)
+{
+    COND_PROC_RETURN_ERROR(&halSetMemSharing == nullptr, DRV_ERROR_NOT_SUPPORT, return DRV_ERROR_NOT_SUPPORT,
         "[drv api] halSetMemSharing does not exist.");
     struct drvMemSharingPara para = {};
     para.ptr = ptr;
@@ -1597,13 +1611,13 @@ rtError_t NpuDriver::AllocFastRingBufferAndDispatch(void ** const dptr, const ui
     para.id = deviceId;
     para.side = MEM_HOST_SIDE;
     para.accessor = TS_ACCESSOR;
-    para.enable_flag =  0U; /* 0:enable; 1:disable */
-    drvRet = halSetMemSharing(&para);
-    COND_PROC_RETURN_ERROR(drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet), (void)halMemFree(ptr);,
-         "[drv api] halSetMemSharing failed: size=%" PRIu64 "(bytes), drvRetCode=%d, device_id=%u, "
-         "drvFlag=%#" PRIx64 ", moduleId=%hu", size, static_cast<int32_t>(drvRet), deviceId, drvFlag, moduleId);
-
-    *dptr = ptr;
+    para.enable_flag = 0U; /* 0:enable; 1:disable */
+    drvError_t drvRet = halSetMemSharing(&para);
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(drvRet, "[drv api] halSetMemSharing failed: size=%" PRIu64 "(bytes), drvRetCode=%d, device_id=%u, ",
+            size, static_cast<int32_t>(drvRet), deviceId);
+        return RT_GET_DRV_ERRCODE(drvRet);
+    }
     return RT_ERROR_NONE;
 }
 

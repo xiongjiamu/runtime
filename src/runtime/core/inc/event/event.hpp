@@ -13,11 +13,14 @@
 #include <set>
 #include <string>
 #include <utility>
+#include <vector>
+#include <sstream>
 #include <unordered_map>
 #include "reference.hpp"
 #include "context.hpp"
 #include "device.hpp"
 #include "task.hpp"
+#include "runtime_handle_guard.h"
 
 namespace cce {
 namespace runtime {
@@ -58,6 +61,14 @@ public:
     Event();
     Event(Device *device, uint64_t eventFlag, Context *ctx, bool isSync = false, bool isNewMode = false);
     ~Event() noexcept override;
+    rtInnerObject *GetInnerHandle()
+    {
+        return &handle_;
+    }
+    const rtInnerObject *GetInnerHandle() const
+    {
+        return &handle_;
+    }
 
     // interface for api_imp
     virtual rtError_t GenEventId();
@@ -275,6 +286,7 @@ protected:
     Context          *context_;
 
 private:
+    rtInnerObject handle_ {};
     int32_t          freeEventId_;
     uint64_t         timeline_;
     bool             isNotify_;
@@ -294,6 +306,36 @@ private:
     std::unordered_map<uint32_t, Notifier *> notifierMap_;
     EventOwner eventOwner_{EventOwner::EVENT_UNKNOWN};
 };
+
+inline std::string EventFlagsToString(uint64_t flags) {
+    std::string result;
+    std::vector<std::pair<uint64_t, std::string>> flagNames = {
+        {RT_EVENT_DDSYNC_NS, "RT_EVENT_DDSYNC_NS"},
+        {RT_EVENT_STREAM_MARK, "RT_EVENT_STREAM_MARK"},
+        {RT_EVENT_DDSYNC, "RT_EVENT_DDSYNC"},
+        {RT_EVENT_TIME_LINE, "RT_EVENT_TIME_LINE"},
+        {RT_EVENT_MC2, "RT_EVENT_MC2"},
+        {RT_EVENT_EXTERNAL, "RT_EVENT_EXTERNAL"},
+        {RT_EVENT_IPC, "RT_EVENT_IPC"},
+    };
+    
+    for (const auto& item : flagNames) {
+        if ((flags & item.first) != 0U) {
+            if (!result.empty()) {
+                result += "|";
+            }
+            result += item.second;
+        }
+    }
+    
+    if (result.empty()) {
+        std::ostringstream oss;
+        oss << "UNKNOWN(0x" << std::hex << flags << ")";
+        return oss.str();
+    }
+    
+    return result;
+}
 }
 }
 

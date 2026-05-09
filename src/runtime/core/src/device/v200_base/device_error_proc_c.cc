@@ -14,6 +14,7 @@
 #include "task_recycle.hpp"
 #include "stream.hpp"
 #include "task_fail_callback_manager.hpp"
+#include "ringbuffer_maintain_task.h"
 #include "profiler_c.hpp"
 #include "acc_error_info.h"
 #include "error_code.h"
@@ -324,6 +325,52 @@ static const std::map<uint64_t, std::string> g_davidErrorMapInfo = {
     {VEC_ERR_DVG_ECC_MBERR_T0, "Multi-bit ECC error when the VEC accesses the DVG stack."},
 };
 
+static const std::unordered_map<uint32_t, std::string> ubRasEventIdAndDesc = {
+    {UB_POISON_ERROR_EVENT_ID, "node type=UB, sensor type=RAS State, event state=bus error, probably caused by software"},
+};
+
+static bool PrintRasEvents(const Device * const dev, const rtDmsFaultEvent * const faultEventInfo, const uint32_t eventCount)
+{
+    UNUSED(dev);
+    for (uint32_t faultIndex = 0; faultIndex < eventCount; faultIndex++) {
+        const rtDmsFaultEvent &event = faultEventInfo[faultIndex];
+        uint32_t eventId = event.eventId;
+        auto it = ubRasEventIdAndDesc.find(eventId);
+        if (it != ubRasEventIdAndDesc.end()) {
+            RT_LOG(RT_LOG_ERROR, "RAS event detected: event_id=0x%x, %s", eventId, it->second.c_str());
+            return true;
+        }
+    }
+    return false;
+}
+
+void CheckAndPrintRasInfo(const Device * const dev)
+{
+    if (dev == nullptr) {
+        return;
+    }
+    
+    constexpr uint32_t maxFaultNum = 128U;
+    rtDmsFaultEvent *faultEventInfo = new (std::nothrow)rtDmsFaultEvent[maxFaultNum];
+    COND_RETURN_VOID((faultEventInfo == nullptr), "new rtDmsFaultEvent failed.");
+    const size_t totalSize = maxFaultNum * sizeof(rtDmsFaultEvent);
+    const std::function<void()> releaseFunc = [&faultEventInfo]() { DELETE_A(faultEventInfo); };
+    ScopeGuard faultEventInfoRelease(releaseFunc);
+    
+    const uint32_t maxQueryCount = 20U;
+    const uint32_t queryIntervalMs = 10U;
+
+    for (uint32_t queryCount = 0U; queryCount < maxQueryCount; ++queryCount) {
+        (void)memset_s(faultEventInfo, totalSize, 0, totalSize);
+        uint32_t eventCount = 0U;
+        rtError_t error = GetDeviceFaultEvents(dev->Id_(), faultEventInfo, eventCount, maxFaultNum);
+        if ((error == RT_ERROR_NONE) && PrintRasEvents(dev, faultEventInfo, eventCount)) {
+            return;
+        }
+        (void)mmSleep(queryIntervalMs);
+    }
+}
+
 uint32_t GetRingbufferElementNum()
 {
     return RINGBUFFER_LEN_DAVID;
@@ -431,14 +478,15 @@ static void SetDeviceFaultTypeByAixErrClass(const Device * const dev, const Star
 {
     switch (static_cast<AixErrClass>(info->u.coreErrorInfo.comm.flag)) {
         case AixErrClass::AIX_MTE_POISON_ERROR: {
-            bool hasSpecialErrorCode = false;
+            bool isMteError = false;
             COND_PROC((errTaskPtr == nullptr) && (Runtime::Instance()->GetHbmRasProcFlag() == HBM_RAS_NOT_SUPPORT),
-                SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, hasSpecialErrorCode));
+                SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, isMteError));
             if (errTaskPtr != nullptr) {
                 SetTaskMteErr(errTaskPtr, dev, g_mulBitEccEventIdBlkList);
                 RT_LOG(RT_LOG_ERROR, "mte error, stream_id=%hu, task_id=%hu, errorCode=%u.",
                     info->u.coreErrorInfo.comm.streamId, info->u.coreErrorInfo.comm.taskId, errTaskPtr->mte_error);
             }
+            CheckAndPrintRasInfo(dev);
             break;
         }
         case AixErrClass::AIX_HW_L_ERROR:
@@ -462,6 +510,7 @@ static void SetDeviceFaultTypeByAixErrClass(const Device * const dev, const Star
             break;
         case AixErrClass::AIX_LINK_ERROR:
             AixLinkErrProc(dev, info, errTaskPtr);
+            CheckAndPrintRasInfo(dev);
             break;
         default:
             break;
@@ -613,9 +662,9 @@ static void RecordSdmaErrorInfo(const Device * const dev, uint32_t coreNum, Task
         const uint32_t cqeStatus = info->u.sdmaErrorInfo.sdma.starsInfoForDavid[coreIdx].cqeStatus;
         if ((cqeStatus == TS_SDMA_STATUS_DDRC_ERROR) || (cqeStatus == TS_SDMA_STATUS_LINK_ERROR) ||
             (cqeStatus == TS_SDMA_STATUS_POISON_ERROR)) {
-            bool hasSpecialErrorCode = false;
+            bool isMteError = false;
             COND_PROC((errTaskPtr == nullptr) && (Runtime::Instance()->GetHbmRasProcFlag() == HBM_RAS_NOT_SUPPORT),
-                SetDeviceFaultTypeByErrorType(dev, SDMA_ERROR, hasSpecialErrorCode));
+                SetDeviceFaultTypeByErrorType(dev, SDMA_ERROR, isMteError));
             if (errTaskPtr != nullptr) {
                 GetMteErrFromCqeStatus(errTaskPtr, dev, cqeStatus, g_mulBitEccEventIdBlkList);
                 RT_LOG(RT_LOG_ERROR, "Get sdma mte error, stream_id=%hu, task_id=%hu, errorCode=%u.",
@@ -769,6 +818,51 @@ rtError_t ProcessDavidStarsWaitTimeoutErrorInfo(const StarsDeviceErrorInfo * con
             GetNotifySubType(static_cast<uint16_t>(info->u.timeoutErrorInfo.wait.errorInfo.subType)),
             info->u.timeoutErrorInfo.wait.errorInfo.cntValue, info->u.timeoutErrorInfo.wait.errorInfo.clrFlag,
             info->u.timeoutErrorInfo.wait.errorInfo.waitMode, info->u.timeoutErrorInfo.wait.errorInfo.bitmap);
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t ProcessStarsV2CoreTimeoutDfxInfo(const StarsDeviceErrorInfo *const info,
+    const uint64_t errorNumber, const Device *const dev, const DeviceErrorProc *const insPtr)
+{
+    UNUSED(insPtr);
+    if ((info == nullptr) || (dev == nullptr)) {
+        RT_LOG(RT_LOG_ERROR, "input param info or dev is null.");
+        return RT_ERROR_NONE;
+    }
+    StarsErrorCommonInfo common = info->u.starsV2CoreTimeoutDfxInfo.comm;
+    const uint32_t devId = dev->Id_();
+    const uint16_t streamId = common.streamId;
+    const uint16_t taskId = common.taskId;
+    RT_LOG(RT_LOG_ERROR,
+        "kernel task timeout due to no available cores, device_id=%u, stream_id=%hu, task_id=%hu, "
+        "serial number is %" PRIu64 ", non-idle core_num=%hu.",
+        devId, streamId, taskId, errorNumber, common.coreNum);
+
+    TaskInfo *errTaskPtr = GetTaskInfo(dev, static_cast<uint32_t>(streamId), static_cast<uint32_t>(taskId), true);
+    if (errTaskPtr != nullptr) {
+        errTaskPtr->isRingbufferGet = true;
+    }
+
+    if (!(RtPtrToUnConstPtr<Device *>(dev))->CheckFeatureSupport(TS_FEATURE_AICORE_TIMEOUT_DFX)) {
+        RT_LOG(RT_LOG_WARNING, "feature not support because tsch version too low.");
+        return RT_ERROR_NONE;
+    }
+    if (common.coreNum > (RT_STARS_V2_AICORE_NUM + RT_STARS_V2_AIVECTOR_NUM)) {
+        RT_LOG(RT_LOG_ERROR, "invalid coreNum: %u.", common.coreNum);
+        return RT_ERROR_NONE;
+    }
+    // only print the core info where subError!=0(current_pc0==current_pc1)
+    for (uint16_t coreIdx = 0U; coreIdx < common.coreNum; coreIdx++) {
+        StarsV2OneCoreTimeoutDfxInfo coreInfo = info->u.starsV2CoreTimeoutDfxInfo.coreInfo[coreIdx];
+        if (coreInfo.subError != 0U) {
+            RT_LOG(RT_LOG_ERROR,
+                "aicore task timeout dfx, show core info where subError!=0(core is currently stuck), "
+                "device_id=%u, core_id=%hu, core_type=%hu(%s), stream_id=%hu, sq_head=%hu, task_sn=%u, "
+                "sub_error=%hu, current_pc=%#" PRIx64 ".",
+                devId, coreInfo.coreId, coreInfo.coreType, ((coreInfo.coreType == 0) ? "AIC" : "AIV"),
+                coreInfo.streamId, coreInfo.sqHead, coreInfo.taskSn, coreInfo.subError, coreInfo.currentPc);
+        }
     }
     return RT_ERROR_NONE;
 }

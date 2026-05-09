@@ -27,6 +27,7 @@
 #include "sq_addr_memory_pool.hpp"
 #include "task_info.hpp"
 #include "event.h"
+#include "runtime_handle_guard.h"
 
 constexpr size_t PTE_LENGTH = 16U;
 
@@ -179,6 +180,14 @@ public:
     Stream(const Context * const stmCtx, const uint32_t prio);
     Stream(const Context * const stmCtx, const uint32_t prio, const uint32_t stmFlags);
     ~Stream() override;
+    rtInnerObject *GetInnerHandle()
+    {
+        return &handle_;
+    }
+    const rtInnerObject *GetInnerHandle() const
+    {
+        return &handle_;
+    }
 
     // init stream
     virtual rtError_t Setup();
@@ -1454,9 +1463,19 @@ public:
     }
     rtError_t StreamGetTasks(void **tasks, uint32_t* numTasks);
     rtError_t RestoreForSoftwareSq();
+    void SetCtrlSQStream()
+    {
+        isCtrlSQStream_ = true;
+    }
+
+    bool IsCtrlSQStream(void) const
+    {
+        return isCtrlSQStream_;
+    }
 private:
     void ConstructTraceEventFromTask(TaskInfo *const task, const uint32_t flags, TraceEvent &record) const;
 
+    rtInnerObject handle_ {};
     // submit create stream task
     rtError_t SubmitCreateStreamTask();
     virtual rtError_t GetSynchronizeError(rtError_t error);
@@ -1618,6 +1637,7 @@ private:
     uint64_t sqIdMemAddr_{0UL};
     void *argsHandle_{nullptr};
     StreamStatus streamStatus_{StreamStatus::NORMAL};
+    bool isCtrlSQStream_{false};
 public:
     TaskResManage *taskResMang_{nullptr};
     bool isHasPcieBar_{false};
@@ -1653,6 +1673,49 @@ public:
     std::vector<void *> recordDevMemAddr_;
     Atomic<uint16_t> latestConcernedTaskId{MAX_UINT16_NUM};
 };
+
+inline std::string StreamFlagsToString(uint32_t flags) {
+    if (flags == 0U) {
+        return "RT_STREAM_DEFAULT(0x0)";
+    }
+    
+    std::string result;
+    std::vector<std::pair<uint32_t, std::string>> flagNames = {
+        {RT_STREAM_PERSISTENT, "RT_STREAM_PERSISTENT"},
+        {RT_STREAM_FORCE_COPY, "RT_STREAM_FORCE_COPY"},
+        {RT_STREAM_HUGE, "RT_STREAM_HUGE"},
+        {RT_STREAM_AICPU, "RT_STREAM_AICPU"},
+        {RT_STREAM_FORBIDDEN_DEFAULT, "RT_STREAM_FORBIDDEN_DEFAULT"},
+        {RT_STREAM_HEAD, "RT_STREAM_HEAD"},
+        {RT_STREAM_PRIMARY_DEFAULT, "RT_STREAM_PRIMARY_DEFAULT"},
+        {RT_STREAM_PRIMARY_FIRST_DEFAULT, "RT_STREAM_PRIMARY_FIRST_DEFAULT"},
+        {RT_STREAM_OVERFLOW, "RT_STREAM_OVERFLOW"},
+        {RT_STREAM_FAST_LAUNCH, "RT_STREAM_FAST_LAUNCH"},
+        {RT_STREAM_FAST_SYNC, "RT_STREAM_FAST_SYNC"},
+        {RT_STREAM_CP_PROCESS_USE, "RT_STREAM_CP_PROCESS_USE"},
+        {RT_STREAM_VECTOR_CORE_USE, "RT_STREAM_VECTOR_CORE_USE"},
+        {RT_STREAM_ACSQ_LOCK, "RT_STREAM_ACSQ_LOCK"},
+        {RT_STREAM_DQS_CTRL, "RT_STREAM_DQS_CTRL"},
+        {RT_STREAM_DQS_INTER_CHIP, "RT_STREAM_DQS_INTER_CHIP"},
+    };
+    
+    for (const auto& item : flagNames) {
+        if ((flags & item.first) != 0U) {
+            if (!result.empty()) {
+                result += "|";
+            }
+            result += item.second;
+        }
+    }
+    
+    if (result.empty()) {
+        std::ostringstream oss;
+        oss << "UNKNOWN(0x" << std::hex << flags << ")";
+        return oss.str();
+    }
+    
+    return result;
+}
 
 inline void DeleteStream(Stream * &stm) {
     if (stm != nullptr) {

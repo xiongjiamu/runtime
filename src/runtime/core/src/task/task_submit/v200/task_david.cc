@@ -49,28 +49,6 @@ static void SyncTaskCheckResult(const rtError_t error, const Stream * const stm,
     }
     return;
 }
-static rtError_t CheckTaskisValid(TaskInfo *submitTask, const Stream * const stm, uint32_t *sendSqeNum)
-{
-    if (stm->Device_()->GetDevRunningState() == static_cast<uint32_t>(DEV_RUNNING_DOWN)) {
-        RT_LOG_INNER_DETAIL_MSG(RT_DRV_INNER_ERROR, {"device_id"}, {std::to_string(stm->Device_()->Id_())});
-        submitTask->error = TASK_ERROR_SUBMIT_FAIL; // todo:confirm
-        return RT_ERROR_DRV_ERR;
-    }
-    const rtError_t status = stm->abortStatus_;
-    if (status != RT_ERROR_NONE) {
-        return status;
-    }
-    *sendSqeNum = GetSendDavidSqeNum(submitTask);
-    // set stream for task after task alloc
-    if (*sendSqeNum > SQE_NUM_PER_DAVID_TASK_MAX) {
-        RT_LOG(RT_LOG_ERROR, "sendSqeNum %u more than max num %d, task_type=%d(%s).",
-            *sendSqeNum, SQE_NUM_PER_DAVID_TASK_MAX,static_cast<int32_t>(submitTask->type),
-            GetTaskDescByType(submitTask->type));
-        return RT_ERROR_INVALID_VALUE;
-    }
-     return RT_ERROR_NONE;
-}
-
 void TaskRollBack(Stream * const stm, uint32_t pos)
 {
     if (unlikely(stm == nullptr)) {
@@ -126,28 +104,21 @@ static rtError_t ExpandHostSqeBufferLocked(Stream * const stm)
 
     uint32_t newSize = stm->GetSqeBufferSize() + STREAM_SQE_BUFFER_INIT_SIZE;
     uint8_t *newBuffer = new (std::nothrow) uint8_t[newSize];
-    COND_RETURN_ERROR(newBuffer == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-        "new sqeBuffer failed, newSize=%u", newSize);
+    COND_RETURN_AND_MSG_OUTER(newBuffer == nullptr, RT_ERROR_MEMORY_ALLOCATION,
+        ErrorCode::EE1013, std::to_string(sizeof(uint8_t) * newSize));
 
     errno_t ret = memset_s(newBuffer, newSize, 0U, newSize);
-    if (ret != EOK) {
-        delete[] newBuffer;
-        RT_LOG(RT_LOG_ERROR, "Memset new sqeBuffer failed, master_stream_id=%d, cur_stream_id=%d, retCode=%d.",
-            stm->GetExposedStreamId(), stm->Id_(), ret);
-        return RT_ERROR_MEMORY_ALLOCATION;
-    }
+    COND_PROC_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_MEMORY_ALLOCATION, delete[] newBuffer,
+        "Failed to call memset_s, size=%u, retCode=%#x.", newSize, ret);
 
     // 复制原有数据
     uint8_t *oldBuffer = stm->GetSqeBuffer();
     if (oldBuffer != nullptr) {
         ret = memcpy_s(newBuffer, newSize,
             oldBuffer, ctx->curStreamSqeCount * sizeof(rtDavidSqe_t));
-        if (ret != EOK) {
-            DELETE_A(newBuffer);
-            RT_LOG(RT_LOG_ERROR, "memcpy_s sqeBuffer failed, master_stream_id=%d, cur_stream_id=%d, retCode=%d.",
-                stm->GetExposedStreamId(), stm->Id_(), ret);
-            return RT_ERROR_MEMORY_ALLOCATION;
-        }
+        COND_PROC_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_MEMORY_ALLOCATION, DELETE_A(newBuffer),
+            "Failed to call memcpy_s to copy sqeBuffer, src=%p, dest=%p, dest_max=%u, count=%zu, retCode=%#x.",
+            oldBuffer, newBuffer, newSize, ctx->curStreamSqeCount * sizeof(rtDavidSqe_t), ret);
         DELETE_A(oldBuffer);
     }
 
@@ -230,7 +201,6 @@ rtError_t AllocTaskInfoOnAutoSplitStream(Stream *curStream, uint32_t sqeNum, Tas
     if ((splitCtx->curStreamSqeCount + sqeNum) > (curStream->GetSqeBufferSize() / sizeof(rtDavidSqe_t))) {
         rtError_t error = ExpandHostSqeBufferLocked(curStream);
         COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Expand host SQ buffer failed, retCode=%#x.", error);
-
     }
 
     rtError_t error = RT_ERROR_NONE;
@@ -471,125 +441,6 @@ rtError_t ProcAicpuTask(TaskInfo *submitTask)
     return RT_ERROR_NONE;
 }
 
-static rtError_t AllocTaskAndSendDavid(TaskInfo *submitTask, Stream * const stm)
-{
-    uint32_t sendSqeNum = 0U;
-    TaskInfo *taskInfo = nullptr;
-    rtError_t error = CheckTaskisValid(submitTask, stm, &sendSqeNum);
-    ERROR_RETURN_MSG_INNER(error, "AllocTask Check Failed. retCode=%#x.", static_cast<uint32_t>(error));
-
-    /* save task to model for ACL */
-    if ((submitTask->stream->Flags() & RT_STREAM_AICPU) != 0U) {
-        if (submitTask->stream->NeedSaveTask(submitTask)) {
-            rtCommand_t command;
-            ToCommand(submitTask, &command);
-            COND_RETURN_ERROR_MSG_INNER((submitTask->stream->Model_() == nullptr), RT_ERROR_MODEL_NULL,
-                "SubmitTask fail for model null, stream_id=%d.", submitTask->stream->Id_());
-            (void)submitTask->stream->Model_()->SaveAicpuStreamTask(submitTask->stream, &command);
-        }
-        RT_LOG(RT_LOG_DEBUG, "aicpu stream,no need sent to ts,stream_id=%d,task_type=%d (%s).",
-              submitTask->stream->Id_(), static_cast<int32_t>(submitTask->type), GetTaskDescByType(submitTask->type));
-        Complete(submitTask, RT_MAX_DEV_NUM); // todo:confirm
-        TaskUnInitProc(submitTask);
-        return RT_ERROR_NONE;
-    }
-
-    TaskResManageDavid *taskResMang = RtPtrToPtr<TaskResManageDavid *, TaskResManage *>(stm->taskResMang_);
-    Device *dev = stm->Device_();
-    const uint32_t devId = dev->Id_();
-    const uint32_t tsId = dev->DevGetTsId();
-    const uint32_t sqId = stm->GetSqId();
-    const uint32_t cqId = stm->GetCqId();
-    uint32_t pos = 0xFFFFU;
-    stm->StreamLock();
-    error = taskResMang->AllocTaskInfoAndPos(sendSqeNum, pos, &taskInfo);
-
-    uint64_t beginCnt = 0ULL;
-    uint64_t endCnt = 0ULL;
-    uint16_t checkCount = 0U;
-
-    while (error == RT_ERROR_TASKRES_QUEUE_FULL) {
-        stm->StreamUnLock();
-        if ((stm->Flags() & RT_STREAM_PERSISTENT) != 0U) {
-            return RT_ERROR_STREAM_FULL;
-        }
-        stm->StarsStmDfxCheck(beginCnt, endCnt, checkCount);
-        stm->StreamSyncLock();
-        TaskReclaimByStream(stm, true);
-        stm->StreamSyncUnLock();
-        error = stm->CheckContextTaskSend(submitTask);
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "context is abort, status=%#x.", static_cast<int32_t>(error));
-        COND_RETURN_ERROR_MSG_INNER((stm->abortStatus_ != RT_ERROR_NONE), stm->abortStatus_, "stream in abort status.");
-        stm->StreamLock();
-        error = taskResMang->AllocTaskInfoAndPos(sendSqeNum, pos, &taskInfo);
-    }
-
-    if (!(stm->IsDavinciTask(submitTask)) && !(stm->IsFusionKernelTask(submitTask))) {
-        submitTask->stmArgPos = static_cast<DavidStream *>(stm)->GetArgPos();
-    }
-
-    submitTask->id = pos;
-    submitTask->profEn = Runtime::Instance()->GetProfileEnableFlag();
-    InitByStream(taskInfo, stm);
-    SaveTaskInfo(taskInfo, submitTask);
-    taskInfo->sqeNum = sendSqeNum;
-    SetSqPos(taskInfo, pos);
-
-    Profiler *profilerPtr = Runtime::Instance()->Profiler_();
-    if ((profilerPtr != nullptr) && (!dev->IsDeviceRelease())) {
-        profilerPtr->ReportTaskTrack(taskInfo, devId);
-    }
-    rtDavidSqe_t davidSqe[SQE_NUM_PER_DAVID_TASK_MAX];
-    rtDavidSqe_t *sqeAddr = davidSqe;
-    const uint64_t sqBaseAddr = stm->GetSqBaseAddr();
-    if (sqBaseAddr != 0U) {
-        sqeAddr = RtValueToPtr<rtDavidSqe_t *>(sqBaseAddr + (pos << SHIFT_SIX_SIZE));
-    }
-    ToConstructDavidSqe(taskInfo, sqeAddr, sqBaseAddr);
-    // update the host-side head and tail
-    error = AddTaskToPublicQueue(taskInfo, sendSqeNum);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Add task failed stream_id=%d, task_id=%u.", stm->Id_(), taskInfo->id);
-        taskResMang->RollbackTail(static_cast<uint16_t>(pos));
-        stm->StreamUnLock();
-        return error;
-    }
-
-    // 调用driver接口发送sqe
-    struct halTaskSendInfo sendInfo = {};
-    sendInfo.type = DRV_NORMAL_TYPE;
-    sendInfo.sqe_num = sendSqeNum;
-    sendInfo.tsId = tsId;
-    sendInfo.sqId = sqId;
-    sendInfo.sqe_addr = RtPtrToPtr<uint8_t *, rtDavidSqe_t *>(sqeAddr);
-    drvError_t drvRet = halSqTaskSend(devId, &sendInfo);
-    beginCnt = 0ULL;
-    endCnt = 0ULL;
-    checkCount = 0U;
-    uint32_t tryCount = 0U;
-    while (unlikely(drvRet == DRV_ERROR_NO_RESOURCES)) {
-        RT_LOG(RT_LOG_WARNING, "halSqTaskSend fail. device_id=%u, ts_id=%u, sq_id=%u, cq_id=%u,"
-            " stream_id=%d, task_id=%hu, task_type=%u(%s), retCode=%#x, drvRetCode=%d, tryCount=%u",
-            devId, tsId, sqId, cqId, stm->Id_(), taskInfo->id, static_cast<uint32_t>(taskInfo->type), 
-            taskInfo->typeName, static_cast<uint32_t>(error), static_cast<int32_t>(drvRet), tryCount);
-        tryCount++;
-        if (stm->PrintStmDfxAndCheckDevice(beginCnt, endCnt, checkCount, tryCount) != RT_ERROR_NONE) {
-            taskResMang->RollbackTail(static_cast<uint16_t>(pos));
-            stm->StreamUnLock();
-            RT_LOG(RT_LOG_ERROR, "device status error in sq task send, device_id=%u, stream_id=%d.", devId, stm->Id_());
-            return RT_ERROR_DRV_ERR;
-        }
-        drvRet = halSqTaskSend(devId, &sendInfo);
-    }
-    stm->StreamUnLock();
-    RT_LOG(RT_LOG_INFO, "device_id=%u, ts_id=%u, sq_id=%u, stream_id=%d, task_id=%hu, task_type=%u(%s).",
-        devId, tsId, sqId, stm->Id_(), taskInfo->id, static_cast<uint32_t>(taskInfo->type), GetTaskDescByType(taskInfo->type));
-    error = TryRecycleTask(stm);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Try recycle task failed, retCode=%#x.",
-        static_cast<uint32_t>(error));
-    return error;
-}
-
 static void SetFlipTaskNum(Stream *const stream, uint32_t prePos, uint32_t sqeNum)
 {
     if (stream->GetBindFlag()) {
@@ -626,11 +477,9 @@ static rtError_t WriteAutoSplitSqeToHostBuffer(TaskInfo *taskInfo, Stream * cons
     uint8_t *hostSqPos = sqeBuffer + hostPos * sizeof(rtDavidSqe_t);
     const errno_t ret = memcpy_s(hostSqPos, taskInfo->sqeNum * sizeof(rtDavidSqe_t),
         sqeAddr, taskInfo->sqeNum * sizeof(rtDavidSqe_t));
-    if (ret != EOK) {
-        RT_LOG(RT_LOG_ERROR, "memcpy_s to host SQ buffer failed, stream_id=%d, task_id=%u, error=%d",
-            stm->Id_(), taskInfo->id, ret);
-        return RT_ERROR_INVALID_VALUE;
-    }
+    COND_RETURN_AND_MSG_INNER(ret != EOK, RT_ERROR_INVALID_VALUE,
+        "Failed to call memcpy_s to copy sqeAddr, src=%p, dest=%p, dest_max=%zu, count=%zu, retCode=%#x.",
+        sqeAddr, hostSqPos, taskInfo->sqeNum * sizeof(rtDavidSqe_t), taskInfo->sqeNum * sizeof(rtDavidSqe_t), ret);
     RT_LOG(RT_LOG_DEBUG, "Auto-split SQE written to host buffer, stream_id=%d, task_id=%u, sqeNum=%u, hostPos=%u",
         stm->Id_(), taskInfo->id, taskInfo->sqeNum, hostPos);
     return RT_ERROR_NONE;
@@ -661,7 +510,7 @@ rtError_t DavidSendTask(TaskInfo *taskInfo, Stream * const stm)
         }
     }
 
-    if ((profilerPtr != nullptr) && (!dev->IsDeviceRelease())) {
+    if ((profilerPtr != nullptr) && (!dev->IsDeviceRelease()) && (!stm->IsCtrlSQStream())) {
         profilerPtr->ReportTaskTrack(taskInfo, devId);
     }
 
@@ -683,9 +532,11 @@ rtError_t DavidSendTask(TaskInfo *taskInfo, Stream * const stm)
             taskInfo->sqeNum * sizeof(rtStarsSqe_t), RtPtrToPtr<void *, rtDavidSqe_t *>(sqeAddr), 
             taskInfo->sqeNum * sizeof(rtStarsSqe_t));
         if (ret != EOK) {
-            RT_LOG(RT_LOG_ERROR, "memcpy_s failed, device_id=%u, ts_id=%u, sq_id=%u, cq_id=%u,"
-                " stream_id=%d, task_id=%hu, task_type=%u(%s), error=%d",
-                devId, tsId, sqId, cqId, stm->Id_(), taskInfo->id,
+            RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call memcpy_s to copy sqeAddr, src=%p, dest=%p,"
+                " dest_max=%zu, count=%zu, device_id=%u, ts_id=%u, sq_id=%u, cq_id=%u, stream_id=%d,"
+                " task_id=%hu, task_type=%u(%s), retCode=%#x.", sqeAddr,
+                RtPtrToPtr<void *>(stm->GetSqeBuffer() + sizeof(rtStarsSqe_t) * taskInfo->pos), taskInfo->sqeNum * sizeof(rtStarsSqe_t),
+                taskInfo->sqeNum * sizeof(rtStarsSqe_t), devId, tsId, sqId, cqId, stm->Id_(), taskInfo->id,
                 static_cast<uint32_t>(taskInfo->type), taskInfo->typeName, ret);
             error = RT_ERROR_INVALID_VALUE;
         }
@@ -749,27 +600,7 @@ rtError_t CheckTaskCanSend(Stream * const stm)
 }
 
 
-rtError_t SubmitTaskDavid(TaskInfo *submitTask, Stream * const stm, int32_t timeout)
-{
-    rtError_t error = stm->CheckContextTaskSend(submitTask);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "context is abort, status=%#x.", static_cast<int32_t>(error));
-    COND_RETURN_ERROR_MSG_INNER((stm->abortStatus_ == RT_ERROR_DEVICE_TASK_ABORT), RT_ERROR_DEVICE_TASK_ABORT,
-        "Device is in abort status.");
-    error = AllocTaskAndSendDavid(submitTask, stm);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "AllocTaskAndSendDavid fail, streamId=%d, task pos=%hu,"
-        "taskType=%u(%s), retCode=%#x", stm->Id_(), submitTask->id, submitTask->type,
-        GetTaskDescByType(submitTask->type), error);
 
-    if (submitTask->isNeedStreamSync != 0U) {
-        stm->StreamSyncLock();
-        // isStreamSync para set true if need wait cq in unsink stream
-        error = SyncTask(stm, static_cast<uint32_t>(submitTask->id), timeout);
-        SyncTaskCheckResult(error, stm, submitTask->id);
-        stm->StreamSyncUnLock();
-        return error;
-    }
-    return RT_ERROR_NONE;
-}
 void SaveTaskCommonInfo(TaskInfo *taskInfo, Stream * const stm, uint32_t pos, uint32_t sqeNum)
 {
     InitByStream(taskInfo, stm);

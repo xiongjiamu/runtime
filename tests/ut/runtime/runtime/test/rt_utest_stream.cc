@@ -29,6 +29,7 @@
 #include "runtime.hpp"
 #include "raw_device.hpp"
 #include "task_info.hpp"
+#include "davinci_kernel_task.h"
 #include "async_hwts_engine.hpp"
 #undef private
 #undef protected
@@ -42,7 +43,7 @@
 #include "capture_model_utils.hpp"
 #include "thread_local_container.hpp"
 #include "capture_adapt.hpp"
-
+#include "data/elf.h"
 using namespace testing;
 using namespace cce::runtime;
 
@@ -206,7 +207,7 @@ TEST_F(StreamTest, stream_wait_event_no_record)
     error = rtEventCreate(&event);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = stream.WaitEvent((Event*)event);
+    error = stream.WaitEvent(rt_ut::UnwrapOrNull<Event>(event));
     EXPECT_EQ(error, RT_ERROR_EVENT_RECORDER_NULL);
 
     error = rtEventDestroy(event);
@@ -277,7 +278,7 @@ TEST_F(StreamTest, stream_get_id_other_device)
     error = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream = (Stream *)streamHandle;
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
 
     Context *tmp_ctx = stream->context_;
     stream->context_ = NULL;
@@ -385,10 +386,10 @@ TEST_F(StreamTest, stream_set_l2_addr_kernel_launch_translate_addr_failed)
     }
 
     rtDevBinary_t devBin;
-    devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-    devBin.version = 1;
-    devBin.length = sizeof(binary_);
-    devBin.data = binary_;
+    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+    devBin.version = 2;
+    devBin.data = (void*)elf_o;
+    devBin.length = elf_o_len;
     rtError_t error3 = rtDevBinaryRegister(&devBin, &binHandle_);
 
     rtError_t error4 = rtFunctionRegister(binHandle_, &function_, "foo", NULL, 0);
@@ -516,7 +517,7 @@ TEST_F(StreamTest, stream_sync_fail)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER_CPP(&Stream::IsPersistentTaskFull).stubs().will(returnValue(true));
-    ((Stream *)stream)->GetTaskRevFlag(true);
+    rt_ut::UnwrapOrNull<Stream>(stream)->GetTaskRevFlag(true);
 
     error = rtEventCreate(&event);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -525,7 +526,7 @@ TEST_F(StreamTest, stream_sync_fail)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtModelBindStream(model, stream, 0);
-    Stream *stream_var = static_cast<Stream *>(stream);
+    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
 
     stream_var->SetErrCode(1);
     stream_var->SetNeedSyncFlag(false);
@@ -576,7 +577,7 @@ TEST_F(StreamTest, end_of_sequence)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream_var = static_cast<Stream *>(stream);
+    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
 
     stream_var->SetErrCode(0x95);
 
@@ -601,17 +602,17 @@ TEST_F(StreamTest, SubscribeReport_CB)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    ((Stream *)stream)->GetCbRptCqid();
-    ((Stream *)stream)->IsHostFuncCbReg();
+    rt_ut::UnwrapOrNull<Stream>(stream)->GetCbRptCqid();
+    rt_ut::UnwrapOrNull<Stream>(stream)->IsHostFuncCbReg();
 
     error = rtSubscribeReport((uint64_t)pthread_self(), stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    ((Runtime *)Runtime::Instance())->GetCqIdByStreamId(((Stream *)stream)->Device_()->Id_(),
-        ((Stream *)stream)->Id_(), &cqId);
+    ((Runtime *)Runtime::Instance())->GetCqIdByStreamId(rt_ut::UnwrapOrNull<Stream>(stream)->Device_()->Id_(),
+        rt_ut::UnwrapOrNull<Stream>(stream)->Id_(), &cqId);
 
-    ((Runtime *)Runtime::Instance())->GetSqIdByStreamId(((Stream *)stream)->Device_()->Id_(),
-        ((Stream *)stream)->Id_(), &sqId);
+    ((Runtime *)Runtime::Instance())->GetSqIdByStreamId(rt_ut::UnwrapOrNull<Stream>(stream)->Device_()->Id_(),
+        rt_ut::UnwrapOrNull<Stream>(stream)->Id_(), &sqId);
 
     error = rtProcessReport(0);
 
@@ -644,7 +645,7 @@ TEST_F(StreamTest, stream_tearDown_fail)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream_var = static_cast<Stream *>(stream);
+    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
     stream_var->pendingNum_.Set(0);
     stream_var->delayRecycleTaskid_.push_back(0);
     std::cout<<"stream create success."<<std::endl;
@@ -675,7 +676,7 @@ TEST_F(StreamTest, stream_tearDownforce_test)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream_var = static_cast<Stream *>(stream);
+    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
     stream_var->pendingNum_.Set(1);
     stream_var->delayRecycleTaskid_.push_back(0);
     MOCKER_CPP_VIRTUAL(ctxPtr->device_, &Device::GetDevRunningState).stubs().then(returnValue(1));
@@ -1270,7 +1271,7 @@ TEST_F(StreamTest, davinci_task_recycle_test)
     TaskInfo *task = device->GetTaskFactory()->Alloc(stream, TS_TASK_TYPE_KERNEL_AICORE, errCode);
     EXPECT_NE(task, nullptr);
 
-    AicTaskInit(task, 0, 1, 0, nullptr);
+    AicTaskInit(task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0, nullptr);
     stream->AddTaskToStream(task);
     EXPECT_EQ(stream->davinciTaskTail_, 1);
     stream->SetIsSupportASyncRecycle(false);
@@ -1338,7 +1339,7 @@ TEST_F(StreamTest, davinci_task_del_test)
     // DavinciKernelTask
     TaskInfo task = {};
     InitByStream(&task, stream);
-    AicTaskInit(&task, 0, 1, 0, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0, nullptr);
     task.id = 1;
     stream->AddTaskToStream(&task);
     EXPECT_EQ(stream->davinciTaskTail_, 1);
@@ -1431,7 +1432,7 @@ TEST_F(StreamTest, public_task_recycle_test)
     rtError_t errCode = RT_ERROR_NONE;
     TaskInfo *task = device->GetTaskFactory()->Alloc(stream, TS_TASK_TYPE_KERNEL_AICORE, errCode);
     EXPECT_NE(task, nullptr);
-    AicTaskInit(task, 0, 1, 0, nullptr);
+    AicTaskInit(task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0, nullptr);
     stream->AddTaskToStream(task);
     EXPECT_EQ(stream->davinciTaskTail_, 1);
 
@@ -1462,7 +1463,7 @@ TEST_F(StreamTest, process_task_test)
 
     TaskInfo task = {};
     InitByStream(&task, stream);
-    AicTaskInit(&task, 0, 1, 0, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
     task.stream = stream;
 
@@ -1818,7 +1819,7 @@ TEST_F(StreamTest, StarsStmDfxCheck_test)
     rtError_t errCode = RT_ERROR_NONE;
     TaskInfo *task = device->GetTaskFactory()->Alloc(stream, TS_TASK_TYPE_KERNEL_AICORE, errCode);
     EXPECT_NE(task, nullptr);
-    AicTaskInit(task, 0, 1, 0, nullptr);
+    AicTaskInit(task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0, nullptr);
     stream->AddTaskToStream(task);
     EXPECT_EQ(stream->davinciTaskTail_, 1);
 
@@ -2130,7 +2131,7 @@ TEST_F(StreamTest, stream_taskGrp_status)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stm = static_cast<Stream *>(stream);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
     error = stm->UpdateTaskGroupStatus(StreamTaskGroupStatus::BUTT);
     EXPECT_EQ(error, RT_ERROR_STREAM_TASKGRP_STATUS);
 
@@ -2469,6 +2470,10 @@ TEST_F(StreamTest, stream_get_attribute1)
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     int32_t version = device->GetTschVersion();
     device->SetTschVersion(TS_VERSION_SET_STREAM_MODE);
+
+    MOCKER_CPP_VIRTUAL(device, &Device::CheckFeatureSupport)
+    .stubs()
+    .will(returnValue(true));
  
     Stream *stream = nullptr;
     error = rtsStreamGetAttribute(stream, RT_STREAM_ATTR_MAX, nullptr);
@@ -2478,7 +2483,7 @@ TEST_F(StreamTest, stream_get_attribute1)
  
     rtStream_t stm;
     error = rtStreamCreate(&stm, 0);
-    stream = static_cast<Stream *>(stm);
+    stream = rt_ut::UnwrapOrNull<Stream>(stm);
  
     setvalue.failureMode = RT_STREAM_FAILURE_MODE_CONTINUE_ON_FAILURE; // 假设这是一个有效的失败模式值
     error = rtsStreamSetAttribute(stm, RT_STREAM_ATTR_FAILURE_MODE, &setvalue);
@@ -2501,6 +2506,14 @@ TEST_F(StreamTest, stream_get_attribute1)
     stmModeRet = {0};
     error = rtsStreamGetAttribute(stm, RT_STREAM_ATTR_USER_CUSTOM_TAG, &stmModeRet);
     EXPECT_EQ(stmModeRet.userCustomTag, 0);
+
+    setvalue = {0};
+    setvalue.streamPriority = 2; // 修改流优先级的值
+    error = rtsStreamSetAttribute(stm, RT_STREAM_ATTR_PRIORITY, &setvalue);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    stmModeRet = {0};
+    error = rtsStreamGetAttribute(stm, RT_STREAM_ATTR_PRIORITY, &stmModeRet);
+    EXPECT_EQ(stmModeRet.streamPriority, 0);
  
     error = rtStreamDestroy(stm);
     device->SetTschVersion(version);
@@ -2516,7 +2529,7 @@ TEST_F(StreamTest, stream_update_stream_sqcq) {
     std::shared_ptr<RawDevice> dev = std::make_shared<RawDevice>(0);
     dev->Init();
     manage.device_ = dev.get();
-    Stream *streamPtr = static_cast<Stream *>(stream);
+    Stream *streamPtr = rt_ut::UnwrapOrNull<Stream>(stream);
     manage.UpdateStreamSqCq(streamPtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
     streamPtr->SetSqBaseAddr(1);

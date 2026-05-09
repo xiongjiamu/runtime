@@ -34,14 +34,14 @@ static rtError_t XpuGetDrvSqHead(const Stream * const stm, uint16_t &sqHead, boo
     const uint32_t sqId = stm->GetSqId();
     const uint32_t tsId = dev->DevGetTsId();
     const rtError_t error = dev->Driver_()->GetSqHead(dev->Id_(), tsId, sqId, sqHead, needLog);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Query sq head failed, retCode=%#x.",
+    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to query sq head, retCode=%#x.",
         static_cast<uint32_t>(error));
     if (needLog) {
         RT_LOG(RT_LOG_DEBUG, "deviceId=%u, sq_id=%u, sqHead=%hu.", dev->Id_(), sqId, sqHead);
     }
     TaskResManageDavid *taskManager = dynamic_cast<TaskResManageDavid *>(stm->taskResMang_);
     COND_RETURN_ERROR_MSG_INNER(taskManager == nullptr, RT_ERROR_STREAM_INVALID, 
-        "stream_id=%d does not have task manager", stm->Id_());
+        "The stream %d does not have a corresponding task manager.", stm->Id_());
 
     const bool valid = taskManager->IsRecyclePosValid(sqHead);
     if (!valid) {
@@ -210,16 +210,19 @@ static rtError_t XpuStarsResumeSq(const TprtLogicCqReport_t *logicCq, const Task
     rtError_t error = RT_ERROR_NONE;
     Stream * const failStm = taskInfo->stream;
     uint32_t queryCnt = 0U;
-    uint32_t cnt = 0U;
+    uint64_t cnt = 0U;
     uint32_t status;
-    XpuDriver *devDrv = static_cast<XpuDriver *>(taskInfo->stream->Device_()->Driver_());
+    Device * const dev = taskInfo->stream->Device_();
+    uint32_t pollingCycleCnt = dev->GetDevProperties().sqDisableStatPollingCycleNum;
+    pollingCycleCnt = (pollingCycleCnt == 0U) ? SQ_DISABLE_POLLING_CYCLE_COMMON_CNT : pollingCycleCnt;
+    XpuDriver *devDrv = static_cast<XpuDriver *>(dev->Driver_());
     failStm->EnterFailureAbort();
     mmTimespec beginTimeSpec = mmGetTickCount();
     const uint64_t beginCnt = static_cast<uint64_t>(beginTimeSpec.tv_sec) * RT_MS_PER_S +
                               static_cast<uint64_t>(beginTimeSpec.tv_nsec) / RT_MS_TO_NS;
     const int32_t getSqTimeout = RT_GET_SQ_STATUS_TIMEOUT_TIME;
     while (true) {
-        if ((cnt++ % RT_GET_HEAD_CYCLE_NUM) == 0U) {
+        if ((cnt++ % pollingCycleCnt) == 0U) {
             queryCnt++;
             error = devDrv->GetSqState(taskInfo->stream->Device_()->Id_(), taskInfo->stream->GetSqId(), status);
             ERROR_RETURN_MSG_INNER(error, "Failed to get sq status, stream_id=%d.", failStm->Id_());

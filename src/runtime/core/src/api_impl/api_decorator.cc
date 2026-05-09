@@ -1755,6 +1755,16 @@ rtError_t ApiDecorator::GetStreamOverflowSwitch(Stream * const stm, uint32_t * c
     return impl_->GetStreamOverflowSwitch(stm, flags);
 }
 
+rtError_t ApiDecorator::SetStreamPriorityValue(Stream * const stm, const uint32_t streamPriority)
+{
+    return impl_->SetStreamPriorityValue(stm, streamPriority);
+}
+
+rtError_t ApiDecorator::GetStreamPriorityValue(Stream * const stm, uint32_t * const streamPriority)
+{
+    return impl_->GetStreamPriorityValue(stm, streamPriority);
+}
+
 rtError_t ApiDecorator::DvppGroupCreate(DvppGrp **grp, const uint32_t flags)
 {
     return impl_->DvppGroupCreate(grp, flags);
@@ -1853,6 +1863,11 @@ rtError_t ApiDecorator::GetStackBuffer(const rtBinHandle binHandle, uint32_t dev
                                        const void **stack, uint32_t *stackSize)
 {
     return impl_->GetStackBuffer(binHandle, deviceId, stackType, coreType, coreId, stack, stackSize);
+}
+
+rtError_t ApiDecorator::BinaryGetGlobal(const rtBinHandle binHandle, const char *name, void **dptr, size_t *size)
+{
+    return impl_->BinaryGetGlobal(binHandle, name, dptr, size);
 }
 
 rtError_t ApiDecorator::FreeKernelBin(char_t * const buffer)
@@ -2496,6 +2511,11 @@ rtError_t ApiDecorator::FunctionGetBinary(const Kernel *const funcHandle, Progra
 rtError_t ApiDecorator::MemGetAddressRange(void *ptr, void **pbase, size_t *psize)
 {
     return impl_->MemGetAddressRange(ptr, pbase, psize);
+}
+
+rtError_t ApiDecorator::MemMapSelectedLink(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx)
+{
+    return impl_->MemMapSelectedLink(virPtrDst, size, virPtrSrc, linkIdx);
 }
 
 rtError_t ApiDecorator::BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData)
