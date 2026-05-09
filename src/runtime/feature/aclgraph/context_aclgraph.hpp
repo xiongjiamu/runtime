@@ -25,6 +25,7 @@ public:
 
     static ContextAclgraph &Get(Context *context);
     static void Erase(Context *context);
+    static rtError_t CheckRuntimeOperation(Context *ctx, const char *funcName);
 
     std::mutex &GetCaptureLock() const;
     rtStreamCaptureMode GetContextCaptureMode(void) const;

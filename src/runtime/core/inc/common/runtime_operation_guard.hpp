@@ -17,17 +17,14 @@ namespace cce {
 namespace runtime {
 class Context;
 
-using RuntimeOperationChecker = rtError_t (*)(Context *ctx, const char *funcName);
 using RuntimeContextDestroyHandler = void (*)(Context *ctx);
 using RuntimeContextLockProvider = std::mutex *(*)(Context *ctx);
 
 class RuntimeOperationGuard {
 public:
-    static void RegisterOperationChecker(RuntimeOperationChecker checker);
     static void RegisterContextDestroyHandler(RuntimeContextDestroyHandler handler);
     static void RegisterContextLockProvider(RuntimeContextLockProvider provider);
 
-    static rtError_t Check(Context *ctx, const char *funcName);
     static void NotifyContextDestroy(Context *ctx);
     static std::mutex *GetContextCaptureLock(Context *ctx);
 };
