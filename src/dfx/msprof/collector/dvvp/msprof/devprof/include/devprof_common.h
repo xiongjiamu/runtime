@@ -42,10 +42,10 @@ constexpr uint32_t WAIT_DRV_TIME = 1U;
 int32_t ProfSendEvent(uint32_t devId, int32_t hostPid, const char *grpName);
 
 struct AicpuUserProfileBufferInfo {
-    uint32_t bufferSize;
-    uint64_t bufferBaseUserVa;
-    uint64_t bufferReadPtrUserVa;
-    uint64_t bufferWritePtrUserVa;
+    uint32_t buffer_size;
+    uint64_t buffer_base_user_va;
+    uint64_t buffer_read_ptr_user_va;
+    uint64_t buffer_write_ptr_user_va;
 };
 }
 
