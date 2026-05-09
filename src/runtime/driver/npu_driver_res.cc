@@ -225,6 +225,7 @@ rtError_t NpuDriver::GetDeviceStatus(uint32_t devId, drvStatus_t * const status)
     return RT_ERROR_NONE;
 }
 
+// task kill driver是否需要适配？
 rtError_t NpuDriver::TaskKill(const uint32_t deviceId, const uint32_t tsId,
 		              const uint32_t sqId, const uint32_t operationType)
 {
@@ -795,11 +796,11 @@ rtError_t NpuDriver::SetSqHead(const uint32_t deviceId, const uint32_t tsId,
 
 rtError_t NpuDriver::CleanSq(const uint32_t deviceId, const uint32_t tsId, const uint32_t sqId)
 {
-    struct halSqCqConfigInfo configInfo;
+    struct halSqCqConfigInfo configInfo = {};
     configInfo.type = DRV_NORMAL_TYPE;
     configInfo.tsId = tsId;
     configInfo.sqId = sqId;
-    configInfo.prop = DRV_SQCQ_PROP_SQ_PAUSE;
+    configInfo.prop = DRV_SQCQ_PROP_SQ_PAUSE; // 增加prop
 
     COND_RETURN_WARN(&halSqCqConfig == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
         "[drv api] halSqCqConfig does not exist.");
@@ -1043,6 +1044,7 @@ rtError_t NpuDriver::GetSqRegVirtualAddrBySqid(const int32_t deviceId, const uin
         queryInfoIn.sqId = sqId;
         queryInfoIn.cqId = 0U;
         queryInfoIn.prop = DRV_SQCQ_PROP_SQ_REG_BASE;
+        // 是否需要适配mc2流
         COND_RETURN_WARN(&halSqCqQuery == nullptr, RT_ERROR_DRV_NOT_SUPPORT, "[drv api] halSqCqQuery does not exist");
         const drvError_t drvRet = halSqCqQuery(static_cast<uint32_t>(deviceId), &queryInfoIn);
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet),
