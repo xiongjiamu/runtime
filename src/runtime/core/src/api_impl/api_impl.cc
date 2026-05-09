@@ -19,49 +19,20 @@
 #include "maintenance_task.h"
 #include "stream_task.h"
 #include "api_impl.hpp"
-#include "runtime_handle_guard.h"
-#include "base.hpp"
+#include "api.hpp"
+#include "api_error.hpp"
+#include "kernel.hpp"
+#include "context.hpp"
 #include "stream.hpp"
-#include "stream_sqcq_manage.hpp"
-#include "event.hpp"
-#include "ipc_event.hpp"
-#include "program.hpp"
-#include "notify.hpp"
-#include "group_device.hpp"
-#include "task.hpp"
-#include "host_task.hpp"
 #include "osal.hpp"
-#include "profiler.hpp"
-#include "npu_driver.hpp"
-#include "device_state_callback_manager.hpp"
-#include "task_fail_callback_manager.hpp"
-#include "prof_ctrl_callback_manager.hpp"
-#include "event_state_callback_manager.hpp"
-#include "profiling_agent.hpp"
-#include "error_message_manage.hpp"
-#include "device_msg_handler.hpp"
-#include "thread_local_container.hpp"
-#include "inner_thread_local.hpp"
-#include "dvpp_grp.hpp"
-#include "driver/ascend_hal.h"
-#include "task_submit.hpp"
-#include "platform/platform_info.h"
-#include "stream_factory.hpp"
-#include "device/device_error_proc.hpp"
-#include "stream_state_callback_manager.hpp"
-#include "heterogenous.h"
-#include "capture_model.hpp"
-#include "capture_model_utils.hpp"
-#include "capture_adapt.hpp"
-#include "stars_engine.hpp"
-#include "memcpy_c.hpp"
-#include "binary_loader.hpp"
-#include "args_handle_allocator.hpp"
+#include "device.hpp"
+#include "arg_loader.hpp"
+#include "xpu.hpp"
 #include "para_convertor.hpp"
-#include "stub_task.hpp"
-#include "soc_info.h"
-#include "task_execute_time.h"
-#include "register_memory.hpp"
+#include "kernel_launch_c.hpp"
+#include "runtime.hpp"
+#include "task_info.hpp"
+#include "dev_properties.hpp"
 #include "global_state_manager.hpp"
 #include "mem_type.hpp"
 #include "inner_kernel.h"
@@ -1227,7 +1198,9 @@ rtError_t ApiImpl::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, cons
     switch (argsWithType->type) {
         case RT_ARGS_NON_CPU_EX: {
             const bool isVecLaunch = (taskCfg.isExtendValid == 1U) && (taskCfg.extend.engineType == RT_ENGINE_TYPE_AIV);
-            error = curCtx->LaunchKernel(kernel, blockDim, argsWithType->args.nonCpuArgsInfo, curStm, &taskCfg, isVecLaunch);
+            const rtArgsEx_t *argsInfo = argsWithType->args.nonCpuArgsInfo;
+            error = cce::runtime::UnifiedLaunchKernelWithHostArgs(kernel, blockDim, curStm, &taskCfg,
+                argsInfo->args, argsInfo->argsSize, argsInfo->hostInputInfoPtr, argsInfo->hostInputInfoNum, isVecLaunch);
             break;
         }
         case RT_ARGS_CPU_EX: {
@@ -1262,6 +1235,20 @@ rtError_t ApiImpl::LaunchKernel(Kernel * const kernel, uint32_t blockDim, const 
         curStm = curCtx->DefaultStream_();
         NULL_STREAM_PTR_RETURN_MSG(curStm);
     }
+    COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
+        "stream " + std::to_string(curStm->Id()));
+    if (!kernel->Program_()->IsDeviceSoAndNameValid(curCtx->Device_()->Id_())) {
+        RT_LOG(RT_LOG_WARNING, "kernel is invalid, device_id=%d", curCtx->Device_()->Id_());
+        return RT_ERROR_KERNEL_INVALID;
+    }
+    TaskCfg taskCfg = {};
+    if (cfgInfo != nullptr) {
+        taskCfg.isBaseValid = 1U;
+        taskCfg.base = *cfgInfo;
+    }
+    return cce::runtime::UnifiedLaunchKernelWithHostArgs(kernel, blockDim, curStm, &taskCfg,
+        argsInfo->args, argsInfo->argsSize, argsInfo->hostInputInfoPtr, argsInfo->hostInputInfoNum, false);
+}
     COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
         "stream " + std::to_string(curStm->Id_()));
     if (!kernel->Program_()->IsDeviceSoAndNameValid(curCtx->Device_()->Id_())) {
