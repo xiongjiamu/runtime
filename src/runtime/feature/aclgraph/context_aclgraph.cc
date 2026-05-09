@@ -61,23 +61,7 @@ void ReportAclgraphCaptureModeError(const rtStreamCaptureMode contextCaptureMode
     }
 }
 
-rtError_t CheckAclgraphRuntimeOperation(Context * const ctx, const char * const funcName)
-{
-    if (ctx == nullptr) {
-        return RT_ERROR_CONTEXT_NULL;
-    }
-
-    const ContextAclgraph &ctxFeature = ContextAclgraph::Get(ctx);
-    if (!ctxFeature.IsCaptureModeSupport()) {
-        ReportAclgraphCaptureModeError(ctxFeature.GetContextCaptureMode(), funcName);
-        return RT_ERROR_STREAM_CAPTURE_MODE_NOT_SUPPORT;
-    }
-
-    return RT_ERROR_NONE;
-}
-
-const bool g_aclgraphRuntimeOperationCheckerRegistered = []() {
-    RuntimeOperationGuard::RegisterOperationChecker(CheckAclgraphRuntimeOperation);
+const bool g_aclgraphRuntimeContextHooksRegistered = []() {
     RuntimeOperationGuard::RegisterContextDestroyHandler(ContextAclgraph::Erase);
     RuntimeOperationGuard::RegisterContextLockProvider([](Context *ctx) -> std::mutex * {
         if (ctx == nullptr) {
@@ -114,6 +98,21 @@ ContextAclgraph &ContextAclgraph::Get(Context * const context)
         return fallbackAclgraph;
     }
     return *aclgraph;
+}
+
+rtError_t ContextAclgraph::CheckRuntimeOperation(Context * const ctx, const char * const funcName)
+{
+    if (ctx == nullptr) {
+        return RT_ERROR_CONTEXT_NULL;
+    }
+
+    const ContextAclgraph &ctxFeature = ContextAclgraph::Get(ctx);
+    if (!ctxFeature.IsCaptureModeSupport()) {
+        ReportAclgraphCaptureModeError(ctxFeature.GetContextCaptureMode(), funcName);
+        return RT_ERROR_STREAM_CAPTURE_MODE_NOT_SUPPORT;
+    }
+
+    return RT_ERROR_NONE;
 }
 
 void ContextAclgraph::Erase(Context * const context)

@@ -20,7 +20,7 @@
 #include "stream_task.h"
 #include "api_impl.hpp"
 #include "runtime_handle_guard.h"
-#include "runtime_operation_guard.hpp"
+#include "context_aclgraph.hpp"
 #include "base.hpp"
 #include "stream.hpp"
 #include "stream_sqcq_manage.hpp"
@@ -2481,7 +2481,7 @@ rtError_t ApiImpl::MemCopySync(void * const dst, const uint64_t destMax, const v
     const rtError_t error = device->GetDeviceStatus();
     COND_PROC((error == RT_ERROR_DEVICE_TASK_ABORT), return error);
 
-    const rtError_t captureCheck = RuntimeOperationGuard::Check(curCtx, __func__);
+    const rtError_t captureCheck = ContextAclgraph::CheckRuntimeOperation(curCtx, __func__);
     COND_RETURN_WITH_NOLOG(captureCheck != RT_ERROR_NONE, captureCheck);
 
     Driver* driver = device->Driver_();
@@ -2511,7 +2511,7 @@ rtError_t ApiImpl::MemCopySyncEx(void * const dst, const uint64_t destMax, const
     NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
     const rtError_t error = device->GetDeviceStatus();
     COND_PROC((error == RT_ERROR_DEVICE_TASK_ABORT), return error);
-    const rtError_t captureCheck = RuntimeOperationGuard::Check(curCtx, __func__);
+    const rtError_t captureCheck = ContextAclgraph::CheckRuntimeOperation(curCtx, __func__);
     COND_RETURN_WITH_NOLOG(captureCheck != RT_ERROR_NONE, captureCheck);
 
     Driver* driver = device->Driver_();
@@ -2864,7 +2864,7 @@ rtError_t ApiImpl::MemSetSync(const void * const devPtr, const uint64_t destMax,
     const rtError_t error = curCtx->Device_()->GetDeviceStatus();
     COND_PROC((error == RT_ERROR_DEVICE_TASK_ABORT), return error);
 
-    const rtError_t captureCheck = RuntimeOperationGuard::Check(curCtx, __func__);
+    const rtError_t captureCheck = ContextAclgraph::CheckRuntimeOperation(curCtx, __func__);
     COND_RETURN_WITH_NOLOG(captureCheck != RT_ERROR_NONE, captureCheck);
 
     return curCtx->Device_()->Driver_()->MemSetSync(devPtr, destMax, val, cnt);
@@ -6450,7 +6450,7 @@ rtError_t ApiImpl::MemCopy2DSync(void * const dst, const uint64_t dstPitch, cons
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    const rtError_t captureCheck = RuntimeOperationGuard::Check(curCtx, __func__);
+    const rtError_t captureCheck = ContextAclgraph::CheckRuntimeOperation(curCtx, __func__);
     COND_RETURN_WITH_NOLOG(captureCheck != RT_ERROR_NONE, captureCheck);
 
     TIMESTAMP_BEGIN(MemCopy2D);
@@ -6510,7 +6510,7 @@ rtError_t ApiImpl::MemcpyHostTask(void * const dst, const uint64_t destMax, cons
     RT_LOG(RT_LOG_INFO, "memCopy for host task, kind=%d.", kind);
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    const rtError_t captureCheck = RuntimeOperationGuard::Check(curCtx, __func__);
+    const rtError_t captureCheck = ContextAclgraph::CheckRuntimeOperation(curCtx, __func__);
     COND_RETURN_WITH_NOLOG(captureCheck != RT_ERROR_NONE, captureCheck);
 
     if (Runtime::Instance()->ChipIsHaveStars()) {
