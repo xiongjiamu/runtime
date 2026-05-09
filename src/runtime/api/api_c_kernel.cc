@@ -15,6 +15,8 @@
 #include "thread_local_container.hpp"
 #include "rts/rts.h"
 #include "global_state_manager.hpp"
+#include "kernel_launch_c.hpp"
+#include "para_convertor.hpp"
 
 using namespace cce::runtime;
 
@@ -47,25 +49,26 @@ rtError_t rtsLaunchKernelWithHostArgs(rtFuncHandle funcHandle, uint32_t numBlock
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(funcHandle, RT_ERROR_INVALID_VALUE);
- 
+
     Kernel * const kernel = RtPtrToPtr<Kernel *>(funcHandle);
     const KernelRegisterType regType = kernel->GetKernelRegisterType();
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
-    RtArgsWithType argsWithType = {};
-    rtArgsEx_t argsInfo = {};
-    rtCpuKernelArgs_t cpuArgsInfo = {};
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
+    
+    rtError_t ret = RT_ERROR_NONE;
     if (regType == RT_KERNEL_REG_TYPE_NON_CPU) {
-        argsInfo.args = hostArgs;
-        argsInfo.argsSize = argsSize;
-        argsInfo.hostInputInfoPtr = RtPtrToPtr<rtHostInputInfo_t *>(placeHolderArray);
-        argsInfo.hostInputInfoNum = placeHolderNum;
-        argsInfo.isNoNeedH2DCopy = 0U;
-
-        argsWithType.type = RT_ARGS_NON_CPU_EX;
-        argsWithType.args.nonCpuArgsInfo = &argsInfo;
+        TaskCfg taskCfg = {};
+        ret = ConvertLaunchCfgToTaskCfg(taskCfg, cfg);
+        if (ret != RT_ERROR_NONE) {
+            (void)AwdStopThreadWatchdog(watchDogHandle);
+            ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+        }
+        ret = cce::runtime::UnifiedLaunchKernelWithHostArgs(kernel, numBlocks, exeStream, &taskCfg,
+            hostArgs, argsSize, RtPtrToPtr<rtHostInputInfo_t *>(placeHolderArray), placeHolderNum, false);
     } else {
+        RtArgsWithType argsWithType = {};
+        rtCpuKernelArgs_t cpuArgsInfo = {};
         cpuArgsInfo.baseArgs.args = hostArgs;
         cpuArgsInfo.baseArgs.argsSize = argsSize;
         cpuArgsInfo.baseArgs.hostInputInfoPtr = RtPtrToPtr<rtHostInputInfo_t *>(placeHolderArray);
@@ -74,10 +77,9 @@ rtError_t rtsLaunchKernelWithHostArgs(rtFuncHandle funcHandle, uint32_t numBlock
 
         argsWithType.type = RT_ARGS_CPU_EX;
         argsWithType.args.cpuArgsInfo = &cpuArgsInfo;
+        ret = apiInstance->LaunchKernelV2(kernel, numBlocks, &argsWithType, exeStream, cfg);
     }
 
-    const rtError_t ret = apiInstance->LaunchKernelV2(kernel, numBlocks, &argsWithType,
-        exeStream, cfg);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);

@@ -424,6 +424,7 @@ set(libruntime_cmodel_src_files
     ${RUNTIME_CORE_DIR}/src/task/v100/stub_task.cc
     ${RUNTIME_CORE_DIR}/src/launch/cond_stars.cc
     ${RUNTIME_CORE_DIR}/src/launch/label_stars.cc
+    ${RUNTIME_CORE_DIR}/src/launch/kernel_launch_stars.cc
     ${RUNTIME_CORE_DIR}/src/launch/cmo_barrier_stars.cc
     ${RUNTIME_CORE_DIR}/src/memory/mem_type.cc
     ${libruntime_cmodel_v100_task_src_files}
@@ -552,6 +553,7 @@ set(libruntime_cmodel_v200_src_files
     ${RUNTIME_CORE_DIR}/src/launch/dvpp_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/launch/cond_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/launch/label_starsv2.cc
+    ${RUNTIME_CORE_DIR}/src/launch/kernel_launch_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/launch/cmo_barrier_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/device/v200_base/device_error_proc_c.cc
     ${RUNTIME_FEATURE_DIR}/ccu/ccu_device_error_proc.cc
