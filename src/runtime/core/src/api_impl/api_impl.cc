@@ -4978,7 +4978,7 @@ rtError_t ApiImpl::CallbackLaunch(const rtCallback_t callBackFunc, void * const 
     COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
         "stream " + std::to_string(curStm->Id_()));
     COND_RETURN_AND_MSG_OUTER(!curStm->IsHostFuncCbReg(), RT_ERROR_STREAM_NO_CB_REG, ErrorCode::EE1018,
-        __func__, "Stream " + std::to_string(stm->Id_()) + " is not bound to any thread. "
+        __func__, "Stream " + std::to_string(curStm->Id_()) + " is not bound to any thread. "
         "Call the rtSubscribeReport API to bind a thread to the stream");
 
     Runtime * const rt = Runtime::Instance();
