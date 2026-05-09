@@ -278,6 +278,7 @@ public:
     rtError_t SnapShotCallbackUnregister(const rtSnapShotStage stage, rtSnapShotCallBack callback);
     rtError_t SnapShotCallback(const rtSnapShotStage stage);
     rtError_t SetAicpuAttr(const char_t * const key, const char_t * const value) const override;
+    rtError_t SendMsgToAicpu(Device * const device) const;
     rtError_t StartAicpuSd(Device * const device) const;
     rtError_t OpenNetService(const rtNetServiceOpenArgs *args) const;
     rtError_t CloseNetService() const;
