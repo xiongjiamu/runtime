@@ -918,6 +918,9 @@ rtError_t ElfProgram::ParserBinary()
         (void)metadata_.append(sha256).append(1UL, ',');    // share256
         (void)metadata_.append(property).append(1UL, ';');  // shared
     }
+
+    BuildKernelNameMap();
+
     return RT_ERROR_NONE;
 }
 
@@ -1446,6 +1449,55 @@ std::string ElfProgram::AdjustKernelName(const std::string kernelName) const
     }
 
     return tripKernelName;
+}
+
+void ElfProgram::BuildKernelNameMap()
+{
+    if (kernelNameMap_.size() > 0U) {
+        return;
+    }
+
+    const RtKernel* kernels = GetKernels();
+    const uint32_t count = GetKernelsCount();
+
+    if (kernels == nullptr || count == 0U) {
+        RT_LOG(RT_LOG_WARNING, "kernels is null or count is zero, skip build kernel name map.");
+        return;
+    }
+
+    for (uint32_t i = 0U; i < count; i++) {
+        const RtKernel* kernelInfo = &kernels[i];
+        if (kernelInfo->name == nullptr) {
+            RT_LOG(RT_LOG_WARNING, "kernel name is null at index %u, skip.", i);
+            continue;
+        }
+
+        std::string tripName = AdjustKernelName(kernelInfo->name);
+        if (tripName.empty()) {
+            RT_LOG(RT_LOG_WARNING, "adjusted kernel name is empty at index %u, skip.", i);
+            continue;
+        }
+
+        kernelNameMap_[tripName] = kernelInfo;
+    }
+
+    RT_LOG(RT_LOG_INFO, "build kernel name map success, count=%u.", kernelNameMap_.size());
+}
+
+const RtKernel* ElfProgram::FindKernelByName(const std::string& name) const
+{
+    if (name.empty()) {
+        RT_LOG(RT_LOG_WARNING, "kernel name is empty, return nullptr.");
+        return nullptr;
+    }
+
+    auto it = kernelNameMap_.find(name);
+    if (it != kernelNameMap_.end()) {
+        return it->second;
+    }
+
+    RT_LOG(RT_LOG_DEBUG, "kernel name [%s] not found in map.", name.c_str());
+    return nullptr;
 }
 
 /* the relation of kernelName/func type/kernel type/mix type:
