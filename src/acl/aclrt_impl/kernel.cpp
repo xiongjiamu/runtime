@@ -22,6 +22,7 @@
 #include "common/prof_reporter.h"
 #include "common/resource_statistics.h"
 #include "utils/data_type_utils.h"
+#include "securec.h"
 namespace {
 static const std::map<aclDataType, rtRandomNumDataType> kMapDataType = {
     { ACL_INT32, RT_RANDOM_NUM_DATATYPE_INT32 },
@@ -671,10 +672,17 @@ aclError aclrtRandomNumAsyncImpl(const aclrtRandomNumTaskInfo *taskInfo, const a
             std::vector<const char *>({__func__, acl::GetDataTypeDesc(type), "taskInfo->dataType", "The data type is currently not supported"}));
         return ACL_ERROR_INVALID_PARAM;
     }
-    rtRandomNumTaskInfo_t *rtTaskInfo = const_cast<rtRandomNumTaskInfo_t *>(reinterpret_cast<const rtRandomNumTaskInfo_t *>(taskInfo));
-    rtTaskInfo->dataType = kMapDataType.at(type);
+    static_assert(sizeof(aclrtRandomNumTaskInfo) == sizeof(rtRandomNumTaskInfo_t),
+        "aclrtRandomNumTaskInfo and rtRandomNumTaskInfo_t must keep binary compatibility");
+    rtRandomNumTaskInfo_t rtTaskInfo = {};
+    const errno_t cpyRet = memcpy_s(&rtTaskInfo, sizeof(rtTaskInfo), taskInfo, sizeof(aclrtRandomNumTaskInfo));
+    if (cpyRet != EOK) {
+        ACL_LOG_ERROR("copy random number task info failed, result = %d.", cpyRet);
+        return ACL_ERROR_FAILURE;
+    }
+    rtTaskInfo.dataType = kMapDataType.at(type);
     const rtError_t rtErr = rtsLaunchRandomNumTask(
-        rtTaskInfo,
+        &rtTaskInfo,
         static_cast<rtStream_t>(stream), reserve);
     if (rtErr != RT_ERROR_NONE) {
       ACL_LOG_CALL_ERROR(
