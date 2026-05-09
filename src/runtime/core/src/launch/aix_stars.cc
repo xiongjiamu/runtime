@@ -18,10 +18,12 @@
 #include "davinci_kernel_task.h"
 #include "inner_thread_local.hpp"
 #include "memory_task.h"
+#include "stream_task.h"
 #include "osal.hpp"
 #include "profiler.hpp"
 #include "runtime.hpp"
 #include "stream.hpp"
+#include "kernel_utils.hpp"
 
 namespace cce {
 namespace runtime {
@@ -40,49 +42,6 @@ TIMESTAMP_EXTERN(rtKernelLaunchWithHandle_SubMit);
 TIMESTAMP_EXTERN(rtLaunchKernel_SubMit);
 
 namespace {
-void InternalSetLaunchParamsForCapture(const Stream * const stm, const rtArgsEx_t * const argsInfo, TaskInfo &task)
-{
-    // 非capture模式下，不需要设置
-    if (stm->GetCaptureStatus() == RT_STREAM_CAPTURE_STATUS_NONE) {
-        return;
-    }
-    // 非aicore任务，不需要设置
-    if ((task.type != TS_TASK_TYPE_KERNEL_AICORE) && (task.type != TS_TASK_TYPE_KERNEL_AIVEC)) {
-        return;
-    }
-    LaunchParam &launchParam = task.u.aicTaskInfo.launchParam;
-    // 若当前task已存在placeHoderPtr，应该先释放后置null
-    if (launchParam.placeHoderPtr != nullptr) {
-        delete [](launchParam.placeHoderPtr);
-        launchParam.placeHoderPtr = nullptr;
-        launchParam.placeHoderNum = 0U;
-    }
-    uint16_t placeHoderNum = argsInfo->hostInputInfoNum;
-    if (argsInfo->hasTiling) {
-        placeHoderNum++;
-    }
-    // 没有host input/tiling data的offset需要保存
-    if (placeHoderNum == 0U) {
-        return;
-    }
-
-    launchParam.placeHoderPtr = new (std::nothrow) rtHostInputInfo_t[placeHoderNum];
-    if (launchParam.placeHoderPtr == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "New rtHostInputInfo_t failed, size=%u.", placeHoderNum);
-        return;
-    }
-    launchParam.placeHoderNum = placeHoderNum;
-    size_t idx = 0U;
-    for (; idx < static_cast<size_t>(argsInfo->hostInputInfoNum); ++idx) {
-        launchParam.placeHoderPtr[idx].addrOffset = argsInfo->hostInputInfoPtr[idx].addrOffset;
-        launchParam.placeHoderPtr[idx].dataOffset = argsInfo->hostInputInfoPtr[idx].dataOffset;
-    }
-    if (argsInfo->hasTiling) {
-        launchParam.placeHoderPtr[idx].addrOffset = argsInfo->tilingAddrOffset;
-        launchParam.placeHoderPtr[idx].dataOffset = argsInfo->tilingDataOffset;
-    }
-}
-
 rtError_t InternalLaunchKernelPrepare(Context * const ctx, Kernel *&registeredKernel, Program *&prog,
     rtKernelAttrType &kernelAttrType, Module *&mdl, const void * const stubFunc, uint64_t &addr1, uint64_t &addr2,
     void * const progHandle, const uint64_t tilingKey, uint32_t &prefetchCnt1, uint32_t &prefetchCnt2)
@@ -482,7 +441,7 @@ rtError_t InternalLaunchUpdateKernelSubmit(Context * const ctx, TaskInfo * const
 rtError_t InternalLaunchKernelSubmit(Context * const ctx, TaskInfo *&submitTask, Stream *&stm,
     const rtArgsEx_t *&argsInfo, StarsArgLoaderResult &result, const Program * const programPtr)
 {
-    InternalSetLaunchParamsForCapture(stm, argsInfo, *submitTask);
+    SetKernelLaunchParams(stm, argsInfo, *submitTask);
     if (submitTask->isUpdateSinkSqe == 1U) {
         return InternalLaunchUpdateKernelSubmit(ctx, submitTask, stm, argsInfo, result);
     }
