@@ -1502,60 +1502,53 @@ void Runtime::KernelSetDfx(Program * const prog, const void * const kernelInfoEx
     }
 }
 
-rtError_t Runtime::RegisterKernelByStubFunc(ElfProgram *elfProg, const void *stubFunc, const char_t *stubName,
-    const void * const kernelInfoExt, const uint32_t funcMode, const char_t *kernelName)
+rtError_t Runtime::RegisterKernelByStubFunc(ElfProgram *elfProg, 
+    const RtKernel *matchedKernel,
+    const void *stubFunc, 
+    const char_t *stubName,
+    const void * const kernelInfoExt, 
+    const uint32_t funcMode, 
+    const char_t *kernelName,
+    Kernel *existingKernel)
 {
-    uint32_t kernelCount = elfProg->GetKernelsCount();
-    bool isKernelFound = false;
-    const RtKernel * kernels = elfProg->GetKernels();
-    for (uint32_t idx = 0U; idx < kernelCount; idx++) {
-        const RtKernel * const elfKernelInfo = &kernels[idx];
-
-        /* 去掉kernelName的_mix_aic/_mix_aiv的后缀 */
-        rtError_t error;
-        const std::string tripKernelName = elfProg->AdjustKernelName(elfKernelInfo->name);
-        if (strcmp(kernelName, tripKernelName.c_str()) != 0) {
-            continue;
-        }
-
-        Kernel * kernelTmp = kernelTable_.Lookup(stubFunc);
-        if (kernelTmp != nullptr) {
-            PutProgram(kernelTmp->Program_());
-            error = elfProg->MergeKernel(elfKernelInfo, kernelTmp);
-            ERROR_RETURN(error, "merge kernel failed, kerneName=%s. retCode=%#x.",
-                tripKernelName.c_str(), static_cast<uint32_t>(error));
-            return RT_ERROR_NONE;
-        }
-
-        isKernelFound = true;
-        Kernel *kernelObj = nullptr;
-        error = elfProg->BuildNewKernel(tripKernelName, elfKernelInfo, kernelObj);
-        COND_RETURN_ERROR((kernelObj == nullptr), error,
-            "Kernel register failed, build new Kernel failed, kerneName=%s.", elfKernelInfo->name);
-
-        kernelObj->SetStub_(stubFunc);
-        kernelObj->SetStubName_(stubName);
-        if (kernelInfoExt != nullptr) {
-            kernelObj->SetKernelInfoExt(static_cast<const char_t *>(kernelInfoExt));
-        }
-
-        const uint32_t funcModeInner = (funcMode & 0xFFFFU);
-        if ((funcModeInner == FUNC_MODE_PCTRACE_USERPROFILE_RECORDLOOP) ||
-            (funcModeInner == FUNC_MODE_PCTRACE_USERPROFILE_SKIPLOOP) ||
-            (funcModeInner == FUNC_MODE_PCTRACE_CYCLECNT_RECORDLOOP) ||
-            (funcModeInner == FUNC_MODE_PCTRACE_CYCLECNT_SKIPLOOP)) {
-            kernelObj->SetPctraceFlag(funcModeInner);
-        }
-
-        /* add kernel to runtime KernelTable */
-        error = kernelTable_.Add(kernelObj);
-        COND_PROC_RETURN_ERROR((error != RT_ERROR_NONE), error, DELETE_O(kernelObj),
-            "kernel add fail, stubFunc=%p, stubName=%s, kernelInfoExt=%s, kernelName=%s.",
-            stubFunc, stubName, kernelInfoExt, kernelName);
+    rtError_t error;
+    
+    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, matchedKernel == nullptr, RT_ERROR_KERNEL_NAME,
+        "matched kernel is nullptr, kernelName=%s.", kernelName);
+    
+    if (existingKernel != nullptr) {
+        PutProgram(existingKernel->Program_());
+        error = elfProg->MergeKernel(matchedKernel, existingKernel);
+        ERROR_RETURN(error, "merge kernel failed, kernelName=%s. retCode=%#x.",
+            kernelName, static_cast<uint32_t>(error));
+        return RT_ERROR_NONE;
     }
-
-    COND_RETURN_ERROR((!isKernelFound), RT_ERROR_KERNEL_NAME, "kernel register fail, stubFunc=%p, "
-        "stubName=%s, kernelInfoExt=%s.", stubFunc, stubName, kernelInfoExt);
+    
+    Kernel *kernelObj = nullptr;
+    std::string tripKernelName = elfProg->AdjustKernelName(matchedKernel->name);
+    error = elfProg->BuildNewKernel(tripKernelName, matchedKernel, kernelObj);
+    COND_RETURN_ERROR((kernelObj == nullptr), error,
+        "Kernel register failed, build new Kernel failed, kernelName=%s.", matchedKernel->name);
+    
+    kernelObj->SetStub_(stubFunc);
+    kernelObj->SetStubName_(stubName);
+    if (kernelInfoExt != nullptr) {
+        kernelObj->SetKernelInfoExt(static_cast<const char_t *>(kernelInfoExt));
+    }
+    
+    const uint32_t funcModeInner = (funcMode & 0xFFFFU);
+    if ((funcModeInner == FUNC_MODE_PCTRACE_USERPROFILE_RECORDLOOP) ||
+        (funcModeInner == FUNC_MODE_PCTRACE_USERPROFILE_SKIPLOOP) ||
+        (funcModeInner == FUNC_MODE_PCTRACE_CYCLECNT_RECORDLOOP) ||
+        (funcModeInner == FUNC_MODE_PCTRACE_CYCLECNT_SKIPLOOP)) {
+        kernelObj->SetPctraceFlag(funcModeInner);
+    }
+    
+    error = kernelTable_.Add(kernelObj);
+    COND_PROC_RETURN_ERROR((error != RT_ERROR_NONE), error, DELETE_O(kernelObj),
+        "kernel add fail, stubFunc=%p, stubName=%s, kernelInfoExt=%s, kernelName=%s.",
+        stubFunc, stubName, kernelInfoExt, kernelName);
+    
     return RT_ERROR_NONE;
 }
 
