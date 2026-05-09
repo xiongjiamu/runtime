@@ -44,7 +44,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "thread_local_container.hpp"
-
 #undef protected
 #undef private
 

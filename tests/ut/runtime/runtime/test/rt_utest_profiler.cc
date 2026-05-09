@@ -35,7 +35,6 @@
 #include "thread_local_container.hpp"
 #include "onlineprof.hpp"
 #include "data/elf.h"
-
 #undef protected
 #undef private
 
