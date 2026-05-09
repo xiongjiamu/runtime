@@ -22,7 +22,11 @@ set(tdt_common_files
     ${BASE_DIR}/basic_component/device_comm/hdc_common.cpp
     ${BASE_DIR}/common/src/message_parse_interface.cpp
     ${BASE_DIR}/pub_facility/util_func/tsd_util_func.cpp
+<<<<<<< HEAD
     ${BASE_DIR}/pub_facility/util_func/tsd_sha256.cpp
+=======
+    ${BASE_DIR}/basic_component/device_comm/device_comm.cpp
+>>>>>>> device_comm_new
     ${BASE_DIR}/basic_component/device_comm/hdc_client.cpp
     ${BASE_DIR}/common/src/message_parse_client.cpp
     ${BASE_DIR}/common/src/version_verify.cpp
