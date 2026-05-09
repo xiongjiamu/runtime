@@ -44,7 +44,13 @@ rtError_t RawDevice::AllocSimtStackPhyBase(const rtChipType_t chipType)
     }
     const uint64_t simtWarpStkSize = Runtime::Instance()->GetSimtWarpStkSize();
     const uint32_t simtDvgWarpStkSize = Runtime::Instance()->GetSimtDvgWarpStkSize();
-    uint64_t stackPhySize = 72ULL * 64ULL * (simtWarpStkSize + static_cast<uint64_t>(simtDvgWarpStkSize));
+    if(device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_HETEROGENEOUS_DIE)) {
+        // heterogeneous max core num is 16
+        uint64_t stackPhySize = 16ULL * 64ULL * (simtWarpStkSize + static_cast<uint64_t>(simtDvgWarpStkSize));
+    } else {
+        uint64_t stackPhySize = 72ULL * 64ULL * (simtWarpStkSize + static_cast<uint64_t>(simtDvgWarpStkSize));
+    }
+
     stackPhySize += static_cast<uint64_t>(STACK_PHY_BASE_ALIGN_LEN);   // 128B align
 
     const rtError_t error =  driver_->DevMemAlloc(&simtStackPhyBase_,
