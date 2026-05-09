@@ -122,7 +122,6 @@ void ProfAclMgr::AicoreMetricsEnumToName(ProfAicoreMetrics aicMetrics, std::stri
             if (ConfigManager::instance()->GetPlatformType() == PlatformType::CLOUD_TYPE ||
                 ConfigManager::instance()->GetPlatformType() == PlatformType::DC_TYPE) {
                 MSPROF_LOGE("Invalid aicore metrics enum: %u", static_cast<uint32_t>(aicMetrics));
-                MSPROF_INNER_ERROR("EK9999", "Invalid aicore metrics enum: %u", static_cast<uint32_t>(aicMetrics));
                 break;
             }
             name = L2_CACHE;
@@ -130,7 +129,6 @@ void ProfAclMgr::AicoreMetricsEnumToName(ProfAicoreMetrics aicMetrics, std::stri
         case PROF_AICORE_MEMORY_ACCESS:
             if (ConfigManager::instance()->GetPlatformType() != PlatformType::CHIP_V4_1_0) {
                 MSPROF_LOGE("Invalid aicore metrics enum: %u", static_cast<uint32_t>(aicMetrics));
-                MSPROF_INNER_ERROR("EK9999", "Invalid aicore metrics enum: %u", static_cast<uint32_t>(aicMetrics));
                 break;
             }
             name = MEMORY_ACCESS;
@@ -139,7 +137,6 @@ void ProfAclMgr::AicoreMetricsEnumToName(ProfAicoreMetrics aicMetrics, std::stri
             break;
         default:
             MSPROF_LOGE("Invalid aicore metrics enum: %u", static_cast<uint32_t>(aicMetrics));
-            MSPROF_INNER_ERROR("EK9999", "Invalid aicore metrics enum: %u", static_cast<uint32_t>(aicMetrics));
     }
 }
 
