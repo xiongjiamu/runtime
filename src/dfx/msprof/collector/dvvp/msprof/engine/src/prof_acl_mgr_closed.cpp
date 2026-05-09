@@ -98,32 +98,11 @@ void ProfAclMgr::TaskBasedCfgTrfToReq(const uint64_t dataTypeConfig, ProfAicoreM
     }
 }
 
-void ProfAclMgr::AicoreMetricsEnumToName(ProfAicoreMetrics aicMetrics, std::string &name) const
+void ProfAclMgr::AicoreMetricsEnumToNameTwo(ProfAicoreMetrics aicMetrics, std::string &name) const
 {
     std::string value = "";
     std::string reason = "The aicore metrics enum is not supported on the current platform";
     switch (aicMetrics) {
-        case PROF_AICORE_ARITHMETIC_UTILIZATION:
-            name = ARITHMETIC_UTILIZATION;
-            break;
-        case PROF_AICORE_PIPE_UTILIZATION:
-            name = PIPE_UTILIZATION;
-            break;
-        case PROF_AICORE_PIPE_EXECUTE_UTILIZATION:
-            name = PIPE_EXECUTION_UTILIZATION;
-            break;
-        case PROF_AICORE_MEMORY_BANDWIDTH:
-            name = MEMORY_BANDWIDTH;
-            break;
-        case PROF_AICORE_L0B_AND_WIDTH:
-            name = L0B_AND_WIDTH;
-            break;
-        case PROF_AICORE_RESOURCE_CONFLICT_RATIO:
-            name = RESOURCE_CONFLICT_RATIO;
-            break;
-        case PROF_AICORE_MEMORY_UB:
-            name = MEMORY_UB;
-            break;
         case PROF_AICORE_L2_CACHE:
             if (ConfigManager::instance()->GetPlatformType() == PlatformType::MINI_TYPE ||
                 ConfigManager::instance()->GetPlatformType() == PlatformType::CLOUD_TYPE ||
@@ -149,9 +128,39 @@ void ProfAclMgr::AicoreMetricsEnumToName(ProfAicoreMetrics aicMetrics, std::stri
             value = std::to_string(aicMetrics);
             MSPROF_LOGE("Invalid aicore metrics enum: %s", value.c_str());
     }
+
     if (!value.empty()) {
         MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
             std::vector<std::string>({value, "aicoreMetrics", reason}));
+    }
+}
+
+void ProfAclMgr::AicoreMetricsEnumToName(ProfAicoreMetrics aicMetrics, std::string &name) const
+{
+    switch (aicMetrics) {
+        case PROF_AICORE_ARITHMETIC_UTILIZATION:
+            name = ARITHMETIC_UTILIZATION;
+            break;
+        case PROF_AICORE_PIPE_UTILIZATION:
+            name = PIPE_UTILIZATION;
+            break;
+        case PROF_AICORE_PIPE_EXECUTE_UTILIZATION:
+            name = PIPE_EXECUTION_UTILIZATION;
+            break;
+        case PROF_AICORE_MEMORY_BANDWIDTH:
+            name = MEMORY_BANDWIDTH;
+            break;
+        case PROF_AICORE_L0B_AND_WIDTH:
+            name = L0B_AND_WIDTH;
+            break;
+        case PROF_AICORE_RESOURCE_CONFLICT_RATIO:
+            name = RESOURCE_CONFLICT_RATIO;
+            break;
+        case PROF_AICORE_MEMORY_UB:
+            name = MEMORY_UB;
+            break;
+        default:
+            AicoreMetricsEnumToNameTwo(aicMetrics, name);
     }
 }
 

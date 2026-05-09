@@ -459,10 +459,9 @@ int32_t ProfAclMgr::ProfAclInit(const std::string &profResultPath)
     if (Utils::CreateDir(path) != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to create dir: %s", Utils::BaseName(path).c_str());
         char errBuf[MAX_ERR_STRING_LEN + 1] = {0};
-        int32_t errorNo = OsalGetErrorCode();
-        std::string reason = "The operation create dir on directory " + path +
-            " is abnormal. [Error " + std::to_string(errorNo) + "] " +
-            std::string(OsalGetErrorFormatMessage(errorNo, errBuf, MAX_ERR_STRING_LEN));
+        int32_t errNo = OsalGetErrorCode();
+        std::string reason = "The operation create dir on directory " + path + " is abnormal. [Error " +
+            std::to_string(errNo) + "] " + std::string(OsalGetErrorFormatMessage(errNo, errBuf, MAX_ERR_STRING_LEN));
         MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
             std::vector<std::string>({path, "path of aclprofInit", reason}));
         return ACL_ERROR_INVALID_FILE;
@@ -474,10 +473,9 @@ int32_t ProfAclMgr::ProfAclInit(const std::string &profResultPath)
     if (!Utils::IsDirAccessible(path)) {
         MSPROF_LOGE("Dir is not accessible: %s", Utils::BaseName(path).c_str());
         char errBuf[MAX_ERR_STRING_LEN + 1] = {0};
-        int32_t errorNo = OsalGetErrorCode();
-        std::string reason = "The operation access on directory " + path +
-            " is abnormal. [Error " + std::to_string(errorNo) + "] " +
-            std::string(OsalGetErrorFormatMessage(errorNo, errBuf, MAX_ERR_STRING_LEN));
+        int32_t errNo = OsalGetErrorCode();
+        std::string reason = "The operation access on directory " + path + " is abnormal. [Error " +
+            std::to_string(errNo) + "] " + std::string(OsalGetErrorFormatMessage(errNo, errBuf, MAX_ERR_STRING_LEN));
         MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
             std::vector<std::string>({path, "path of aclprofInit", reason}));
         return ACL_ERROR_INVALID_FILE;
@@ -897,6 +895,34 @@ void setUploaderPipeTransport(const std::string devId) {
     }
 }
 
+bool ProfAclMgr::InitClientUploader(const std::string& devIdStr, SHARED_PTR_ALIA<ITransport> transport)
+{
+    MSPROF_LOGI("Create master transport pid: %s, currentId:%s.", masterPid_.c_str(), devIdStr.c_str());
+    if (curDevId_ > MSVP_MAX_DEV_NUM || curDevId_ < 0) {
+        MSPROF_LOGE("device id[%u] is out of range, which should be limited in %u.", curDevId_, MSVP_MAX_DEV_NUM);
+        return false;
+    }
+
+    HDC_CLIENT client = Analysis::Dvvp::Adx::AdxHdcClientCreate(HDC_SERVICE_TYPE_IDE1);
+    if (client == nullptr) {
+        MSPROF_LOGE("HDC client is invalid");
+        return false;
+    }
+
+    int32_t masterPid = 0;
+    FUNRET_CHECK_EXPR_ACTION(!Utils::StrToInt32(masterPid, masterPid_), return false, 
+        "masterPid_ %s is invalid", masterPid_.c_str());
+    transport = analysis::dvvp::transport::HelperTransportFactory().CreateHdcClientTransport(masterPid,
+        curDevId_, client);
+    if (transport == nullptr) {
+        Analysis::Dvvp::Adx::AdxHdcClientDestroy(client);
+        MSPROF_LOGE("Create HdcClientTransport failed.");
+        return false;
+    }
+
+    return true;
+}
+
 int32_t ProfAclMgr::InitApiCtrlUploader(const std::string& devIdStr)
 {
     std::lock_guard<std::mutex> lk(mtxUploader_);
@@ -908,24 +934,7 @@ int32_t ProfAclMgr::InitApiCtrlUploader(const std::string& devIdStr)
     SHARED_PTR_ALIA<ITransport> transport = nullptr;
     if (Platform::instance()->CheckIfRpcHelper()) {
 #ifndef PROF_LITE
-        MSPROF_LOGI("Create master transport pid: %s, currentId:%s.", masterPid_.c_str(), devIdStr.c_str());
-        if (curDevId_ > MSVP_MAX_DEV_NUM || curDevId_ < 0) {
-            MSPROF_LOGE("device id[%u] is out of range, which should be limited in %u.", curDevId_, MSVP_MAX_DEV_NUM);
-            return ACL_ERROR_PROFILING_FAILURE;
-        }
-        HDC_CLIENT client = Analysis::Dvvp::Adx::AdxHdcClientCreate(HDC_SERVICE_TYPE_IDE1);
-        if (client == nullptr) {
-            MSPROF_LOGE("HDC client is invalid");
-            return ACL_ERROR_PROFILING_FAILURE;
-        }
-        int32_t masterPid = 0;
-        FUNRET_CHECK_EXPR_ACTION(!Utils::StrToInt32(masterPid, masterPid_), return ACL_ERROR_PROFILING_FAILURE, 
-            "masterPid_ %s is invalid", masterPid_.c_str());
-        transport = analysis::dvvp::transport::HelperTransportFactory().CreateHdcClientTransport(masterPid,
-            curDevId_, client);
-        if (transport == nullptr) {
-            Analysis::Dvvp::Adx::AdxHdcClientDestroy(client);
-            MSPROF_LOGE("Create HdcClientTransport failed.");
+        if (!InitClientUploader(devIdStr, transport)) {
             return ACL_ERROR_PROFILING_FAILURE;
         }
         SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> fileChunkReq = PackDataTrunk();
@@ -938,12 +947,12 @@ int32_t ProfAclMgr::InitApiCtrlUploader(const std::string& devIdStr)
         std::string devDir = GenerateProfDirName(devIdStr);
         if (Utils::CreateDir(devDir) != PROFILING_SUCCESS) {
             char errBuf[MAX_ERR_STRING_LEN + 1] = {0};
-            int32_t errorNo = OsalGetErrorCode();
+            int32_t errNo = OsalGetErrorCode();
             MSPROF_LOGE("Failed to create device dir: %s. [Error %d] %s.", Utils::BaseName(devDir).c_str(),
-                errorNo, OsalGetErrorFormatMessage(errorNo, errBuf, MAX_ERR_STRING_LEN));
+                errNo, OsalGetErrorFormatMessage(errNo, errBuf, MAX_ERR_STRING_LEN));
             std::string reason = "The operation create dir on directory " + baseDir_ +
-                " is abnormal. [Error " + std::to_string(errorNo) + "] " +
-                std::string(OsalGetErrorFormatMessage(errorNo, errBuf, MAX_ERR_STRING_LEN));
+                " is abnormal. [Error " + std::to_string(errNo) + "] " +
+                std::string(OsalGetErrorFormatMessage(errNo, errBuf, MAX_ERR_STRING_LEN));
             MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
                 std::vector<std::string>({baseDir_, "output path", reason}));
             return ACL_ERROR_INVALID_FILE;
@@ -1208,8 +1217,7 @@ int32_t ProfAclMgr::StartDeviceSubscribeTask(const std::string &key, const uint3
     // Transfer dataTypeConfig to inner params
     ProfParamsAdapter::instance()->StartCfgTrfToInnerParam(dataTypeConfig, params);
     // Transfer ProfApiStartReq to inner params
-    int32_t ret = ProfParamsAdapter::instance()->StartReqTrfToInnerParam(feature, params);
-    if (ret != PROFILING_SUCCESS) {
+    if (ProfParamsAdapter::instance()->StartReqTrfToInnerParam(feature, params) != PROFILING_SUCCESS) {
         return ACL_ERROR_PROFILING_FAILURE;
     }
     if (devId == DEFAULT_HOST_ID) {
@@ -1221,10 +1229,8 @@ int32_t ProfAclMgr::StartDeviceSubscribeTask(const std::string &key, const uint3
     params->job_id = devIdStr;
     params->devices = devIdStr;
     Platform::instance()->SetSubscribeFeature();
-
-    ret = InitSubscribeUploader(devIdStr);
-    if (ret != ACL_SUCCESS) {
-        return ret;
+    if (InitSubscribeUploader(devIdStr) != ACL_SUCCESS) {
+        return ACL_ERROR_PROFILING_FAILURE;
     }
 
     // start responseHandler
