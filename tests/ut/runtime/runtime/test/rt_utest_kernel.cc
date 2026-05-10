@@ -389,7 +389,7 @@ TEST_F(KernelTest, Kernel_ParamInfo_CopyParamsToBuffer_Success)
     void *argsArray[2] = {src1, src2};
     char dest[48] = {0};
 
-    rtError_t error = CopyKernelParamsToBuffer(kernel(argsArray, dest);
+    rtError_t error = CopyKernelParamsToBuffer(kernel, argsArray, dest);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete kernel;
@@ -408,7 +408,7 @@ TEST_F(KernelTest, Kernel_ParamInfo_CopyParamsToBuffer_GetParamInfoFailure)
     void *argsArray[1] = {src};
     char dest[16] = {0};
 
-    rtError_t error = CopyKernelParamsToBuffer(kernel(argsArray, dest);
+    rtError_t error = CopyKernelParamsToBuffer(kernel, argsArray, dest);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
     delete kernel;
@@ -433,7 +433,7 @@ TEST_F(KernelTest, Kernel_ParamInfo_CopyParamsToBuffer_MemcpyFailure)
     char dest[16] = {0};
 
     MOCKER(memcpy_s).stubs().will(returnValue(1));
-    rtError_t error = CopyKernelParamsToBuffer(kernel(argsArray, dest);
+    rtError_t error = CopyKernelParamsToBuffer(kernel, argsArray, dest);
     EXPECT_EQ(error, RT_ERROR_SEC_HANDLE);
 
     delete kernel;
@@ -451,7 +451,7 @@ TEST_F(KernelTest, Kernel_ParamInfo_CopyParamsToBuffer_ZeroParamCount)
     void *argsArray[0] = {};
     char dest[16] = {0};
 
-    rtError_t error = CopyKernelParamsToBuffer(kernel(argsArray, dest);
+    rtError_t error = CopyKernelParamsToBuffer(kernel, argsArray, dest);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete kernel;
