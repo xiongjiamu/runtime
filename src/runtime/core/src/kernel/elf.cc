@@ -1015,6 +1015,49 @@ static rtError_t SetKernelSchedMode(RtKernel * const kernels, const ElfKernelInf
     return RT_ERROR_NONE;
 }
 
+static rtError_t RestoreCachedParamInfos(RtKernelMetaInfo *metaInfo,
+                                          const ElfKernelInfo *kernelInfo,
+                                          const char *kernelName)
+{
+    if (!kernelInfo->hasParamSummary || (kernelInfo->paramCount == 0U)) {
+        metaInfo->paramInfos = nullptr;
+        return RT_ERROR_NONE;
+    }
+
+    if (kernelInfo->cachedParamInfos.size() != kernelInfo->paramCount) {
+        RT_LOG(RT_LOG_ERROR, "Cached param count mismatch: kernel_name=%s, expected=%u, cached=%zu.",
+               kernelName, kernelInfo->paramCount, kernelInfo->cachedParamInfos.size());
+        return RT_ERROR_INVALID_VALUE;
+    }
+
+    metaInfo->paramInfos = std::shared_ptr<ElfParamInfo[]>(
+        new (std::nothrow) ElfParamInfo[kernelInfo->paramCount]
+    );
+
+    if (metaInfo->paramInfos == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "Failed to allocate memory for paramInfos, kernel_name=%s, paramCount=%u.",
+               kernelName, kernelInfo->paramCount);
+        return RT_ERROR_MEMORY_ALLOCATION;
+    }
+
+    for (const auto &cachedInfo : kernelInfo->cachedParamInfos) {
+        if (cachedInfo.info.ordinal < kernelInfo->paramCount) {
+            metaInfo->paramInfos[cachedInfo.info.ordinal] = cachedInfo;
+            RT_LOG(RT_LOG_INFO, "Restore cached param info: kernel_name=%s, ordinal=%u, offset=%u, size=%u.",
+                   kernelName, cachedInfo.info.ordinal, cachedInfo.info.offset, cachedInfo.info.size);
+        } else {
+            RT_LOG(RT_LOG_ERROR, "Restore cached param info failed: kernel_name=%s, error ordinal=%u, offset=%u, size=%u, maxParamCount=%u.",
+                   kernelName, cachedInfo.info.ordinal, cachedInfo.info.offset, cachedInfo.info.size, kernelInfo->paramCount);
+            return RT_ERROR_INVALID_VALUE;
+        }
+    }
+
+    metaInfo->hasParamSummary = kernelInfo->hasParamSummary;
+    metaInfo->paramCount = kernelInfo->paramCount;
+    metaInfo->paramTotalSize = kernelInfo->paramTotalSize;
+    return RT_ERROR_NONE;
+}
+
 rtError_t UpdateKernelsInfo(std::map<std::string, ElfKernelInfo *>& kernelInfoMap,
                             RtKernel * const kernels, rtElfData * const elfData)
 {
@@ -1047,47 +1090,8 @@ rtError_t UpdateKernelsInfo(std::map<std::string, ElfKernelInfo *>& kernelInfoMa
         metaInfo->shareMemSize = iter->second->shareMemSize;
         
         /* update kernel params info */
-        metaInfo->hasParamSummary = iter->second->hasParamSummary;
-        metaInfo->paramCount = iter->second->paramCount;
-        metaInfo->paramTotalSize = iter->second->paramTotalSize;
-        
-        if (iter->second->hasParamSummary && (iter->second->paramCount > 0U)) {
-            // 完整性检查：缓存的个数应该等于解析到的个数
-            if (iter->second->cachedParamInfos.size() != iter->second->paramCount) {
-                RT_LOG(RT_LOG_ERROR, "Cached param count mismatch: kernel_name=%s, expected=%u, cached=%zu.",
-                       kernels[index].name, iter->second->paramCount, iter->second->cachedParamInfos.size());
-                metaInfo->paramInfos = nullptr;
-                metaInfo->paramCount = 0U;
-                metaInfo->hasParamSummary = false;
-                return RT_ERROR_INVALID_VALUE;
-            }
-            
-            // 申请内存
-            metaInfo->paramInfos = std::shared_ptr<ElfParamInfo[]>(
-                new (std::nothrow) ElfParamInfo[iter->second->paramCount]
-            );
-            
-            if (metaInfo->paramInfos == nullptr) {
-                RT_LOG(RT_LOG_ERROR, "Failed to allocate memory for paramInfos, kernel_name=%s, paramCount=%u.",
-                       kernels[index].name, iter->second->paramCount);
-                metaInfo->paramCount = 0U;
-                metaInfo->hasParamSummary = false;
-            } else {
-                // 初始化并拷贝
-                for (uint32_t i = 0U; i < iter->second->paramCount; i++) {
-                    metaInfo->paramInfos[i] = ElfParamInfo{};
-                }
-                for (const auto &cachedInfo : iter->second->cachedParamInfos) {
-                    if (cachedInfo.info.ordinal < iter->second->paramCount) {
-                        metaInfo->paramInfos[cachedInfo.info.ordinal] = cachedInfo;
-                        RT_LOG(RT_LOG_INFO, "Restore cached param info: kernel_name=%s, ordinal=%u, offset=%u, size=%u.",
-                               kernels[index].name, cachedInfo.info.ordinal, cachedInfo.info.offset, cachedInfo.info.size);
-                    }
-                }
-            }
-        } else {
-            metaInfo->paramInfos = nullptr;
-        }
+        rtError_t paramError = RestoreCachedParamInfos(metaInfo, iter->second, kernels[index].name);
+        COND_RETURN_WITH_NOLOG((paramError != RT_ERROR_NONE), paramError)
 
         /* update minStackSize */
         rtError_t error = UpdateKernelsMinStackSizeInfo(&(kernels[index]), iter->second);
