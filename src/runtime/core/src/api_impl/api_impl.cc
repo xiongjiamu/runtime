@@ -7,17 +7,14 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-
 #include <string>
 #include "cond_c.hpp"
 #include "internal_error_define.hpp"
 #include "label_c.hpp"
 #include "dvpp_c.hpp"
 #include "spec/base_info.hpp"
-#include "common_task.h"
+#include "stars_common_task.h"
 #include "cmo_barrier_c.hpp"
-#include "maintenance_task.h"
-#include "stream_task.h"
 #include "api_impl.hpp"
 #include "runtime_handle_guard.h"
 #include "base.hpp"
@@ -1332,8 +1329,8 @@ rtError_t ApiImpl::SetupArgument(const void * const setupArg, const uint32_t siz
     char_t * const launchArgs = launchArg.args;
     const errno_t ret = memcpy_s(launchArgs + offset, sizeof(launchArg.args) - offset,
         setupArg, static_cast<size_t>(size));
-    std::string extendInfo = "destAddr=" + std::to_string(RtPtrToValue(launchArgs + offset)) +
-                             ", srcAddr=" + std::to_string(RtPtrToValue(setupArg)) +
+    std::string extendInfo = "destAddr=" + std::to_string(reinterpret_cast<uintptr_t>(launchArgs + offset)) +
+                             ", srcAddr=" + std::to_string(reinterpret_cast<uintptr_t>(setupArg)) +
                              ", maxLen=" + std::to_string(sizeof(launchArg.args) - offset) + "(bytes)" +
                              ", actualLen=" + std::to_string(static_cast<size_t>(size)) + "(bytes)";
     COND_RETURN_AND_MSG_OUTER(ret != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020,
@@ -1420,7 +1417,7 @@ rtError_t ApiImpl::KernelTransArgSet(const void * const ptr, const uint64_t size
         return RT_ERROR_NONE;
     }
 
-    return curDrv->DevMemFlushCache(RtPtrToValue(ptr), size);
+    return curDrv->DevMemFlushCache(reinterpret_cast<uintptr_t>(ptr), size);
 }
 
 rtError_t ApiImpl::KernelFusionStart(Stream * const stm)
@@ -2743,8 +2740,8 @@ rtError_t ApiImpl::LaunchSqeUpdateTask(uint32_t streamId, uint32_t taskId, void 
         offset += sizeof(paramLength);
         // append DsaUpdateParam, refer to DsaUpdateParam struct
         ret = memcpy_s(args + offset, sizeof(src), &src, sizeof(src));
-        std::string extendInfo2 = "destAddr=" + std::to_string(RtPtrToValue(args + offset)) +
-                                  ", srcAddr=" + std::to_string(RtPtrToValue(&src)) +
+        std::string extendInfo2 = "destAddr=" + std::to_string(reinterpret_cast<uintptr_t>(args + offset)) +
+                                  ", srcAddr=" + std::to_string(reinterpret_cast<uintptr_t>(&src)) +
                                   ", maxLen=" + std::to_string(sizeof(src)) + "(bytes)" +
                                   ", actualLen=" + std::to_string(sizeof(src)) + "(bytes)";
         COND_RETURN_AND_MSG_OUTER(ret != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020,
@@ -4978,7 +4975,7 @@ rtError_t ApiImpl::CallbackLaunch(const rtCallback_t callBackFunc, void * const 
     COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
         "stream " + std::to_string(curStm->Id_()));
     COND_RETURN_AND_MSG_OUTER(!curStm->IsHostFuncCbReg(), RT_ERROR_STREAM_NO_CB_REG, ErrorCode::EE1018,
-        __func__, "Stream " + std::to_string(curStm->Id_()) + " is not bound to any thread. "
+        __func__, "Stream " + std::to_string(stm->Id_()) + " is not bound to any thread. "
         "Call the rtSubscribeReport API to bind a thread to the stream");
 
     Runtime * const rt = Runtime::Instance();
@@ -6880,37 +6877,6 @@ rtError_t ApiImpl::GetBinBuffer(const rtBinHandle binHandle, const rtBinBufferTy
     return Runtime::Instance()->GetBinBuffer(binHandle, type, bin, binSize);
 }
 
-rtError_t ApiImpl::BinaryGetGlobal(const Program * const binHandle, const char *name, void **dptr, size_t *size)
-{
-    RT_LOG(RT_LOG_INFO, "Start to BinaryGetGlobal, name=%s", name);
-    Context *curCtx = Runtime::Instance()->CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-
-    ElfProgram *prog = const_cast<ElfProgram *>(dynamic_cast<const ElfProgram *>(binHandle));
-    COND_RETURN_ERROR_MSG_INNER(prog == nullptr, RT_ERROR_INVALID_VALUE, "can't dynamic_cast program.");
-
-    rtError_t ret = prog->Load2Device();
-    ERROR_RETURN(ret, "load program to device failed, retCode=%#x", ret);
-
-    uint64_t offset = 0;
-    uint64_t symbolSize = 0;
-    ret = prog->GetGlobalSymbol(name, &offset, &symbolSize);
-    ERROR_RETURN(ret, "get global symbol %s failed, retCode=%#x", name, ret);
-
-    const void *baseAddr = prog->GetBinAlignBaseAddr(curCtx->Device_()->Id_());
-    COND_RETURN_ERROR_MSG_INNER(baseAddr == nullptr, RT_ERROR_INVALID_VALUE,
-                                "binary not loaded to device, device_id=%u", curCtx->Device_()->Id_());
-
-    if (dptr != nullptr) {
-        *dptr = RtValueToPtr<void *>(RtPtrToValue(baseAddr) + offset);
-    }
-    if (size != nullptr) {
-        *size = static_cast<size_t>(symbolSize);
-    }
-    RT_LOG(RT_LOG_INFO, "BinaryGetGlobal success, name=%s", name);
-    return RT_ERROR_NONE;
-}
-
 rtError_t ApiImpl::FreeKernelBin(char_t * const buffer)
 {
     RT_LOG(RT_LOG_INFO, "FreeKernelBin");
@@ -8301,7 +8267,7 @@ rtError_t ApiImpl::KernelArgsAppend(RtArgsHandle *argsHandle, void *para, size_t
     const uintptr_t offset = reinterpret_cast<uintptr_t>(argsHandle->buffer) + static_cast<uint64_t>(realParaOffset);
     const errno_t ret = memcpy_s(reinterpret_cast<void *>(offset), paraSize, para, paraSize);
     std::string extendInfo3 = "destAddr=" + std::to_string(offset) +
-                              ", srcAddr=" + std::to_string(RtPtrToValue(para)) +
+                              ", srcAddr=" + std::to_string(reinterpret_cast<uintptr_t>(para)) +
                               ", maxLen=" + std::to_string(paraSize) + "(bytes)" +
                               ", actualLen=" + std::to_string(paraSize) + "(bytes)";
     COND_RETURN_AND_MSG_OUTER(ret != EOK, RT_ERROR_INVALID_VALUE, ErrorCode::EE1020,
@@ -8553,8 +8519,8 @@ rtError_t ApiImpl::FuncGetName(const Kernel * const kernel, const uint32_t maxLe
 {
     const errno_t error = memcpy_s(name, static_cast<size_t>(maxLen), kernel->Name_().c_str(), kernel->Name_().length() + 1U);
     if (error != EOK) {
-        std::string extendInfo4 = "destAddr=" + std::to_string(RtPtrToValue(name)) +
-                                  ", srcAddr=" + std::to_string(RtPtrToValue(kernel->Name_().c_str())) +
+        std::string extendInfo4 = "destAddr=" + std::to_string(reinterpret_cast<uintptr_t>(name)) +
+                                  ", srcAddr=" + std::to_string(reinterpret_cast<uintptr_t>(kernel->Name_().c_str())) +
                                   ", maxLen=" + std::to_string(static_cast<size_t>(maxLen)) + "(bytes)" +
                                   ", actualLen=" + std::to_string(kernel->Name_().length() + 1U) + "(bytes)";
         RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1020, __func__,
@@ -8895,9 +8861,6 @@ rtError_t ApiImpl::TaskGetParams(rtTask_t task, rtTaskParams* const params)
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
     if (taskInfo->taskOwner == static_cast<uint8_t>(TaskOwner::RT_TASK_INNER)) {
-        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1017, __func__, "task->type",
-                "The current task type RT_TASK_DEFAULT does not support obtaining of parameters."
-                " Only task types other than RT_TASK_DEFAULT supports obtaining of parameters");
         RT_LOG(RT_LOG_ERROR,
             "streamId=%d, taskId=%u, alloc taskType=%d, taskName=%s, taskOwner=%d.",
             taskInfo->stream->Id_(), taskInfo->id, taskInfo->type, taskInfo->typeName, static_cast<int32_t>(taskInfo->taskOwner));
@@ -8938,7 +8901,7 @@ rtError_t ApiImpl::TaskGetParams(rtTask_t task, rtTaskParams* const params)
             error = GetWaitValueTaskParams(taskInfo, params);
             break;
         default:
-            RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1017, __func__, "task->type",
+            RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1017, "rtModelTaskGetParams", "task->type",
                 "The current task type RT_TASK_DEFAULT does not support obtaining of parameters."
                 " Only task types other than RT_TASK_DEFAULT supports obtaining of parameters");
             RT_LOG(

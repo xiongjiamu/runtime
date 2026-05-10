@@ -11,7 +11,6 @@
 #define RUNTIME_MODEL_TO_AICPU_TASK_H
 
 #include "task_info.hpp"
-#include "hwts.hpp"
 
 namespace cce {
 namespace runtime {

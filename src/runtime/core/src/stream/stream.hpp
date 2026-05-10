@@ -1423,7 +1423,7 @@ public:
     uint32_t GetResValue(const rtDevResLimitType_t type) const;
     bool GetResLimitFlag(const rtDevResLimitType_t type) const;
     rtError_t PackingTaskGroup(const TaskInfo * const task, const uint16_t streamId);
-    virtual rtError_t UpdateSnapShotSqe();
+    rtError_t UpdateSnapShotSqe();
     bool IsNeedUpdateTask(const TaskInfo * const updateTask) const;
     rtError_t SubmitMemCpyAsyncTask(TaskInfo * const updateTask);
 
@@ -1463,15 +1463,6 @@ public:
     }
     rtError_t StreamGetTasks(void **tasks, uint32_t* numTasks);
     rtError_t RestoreForSoftwareSq();
-    void SetCtrlSQStream()
-    {
-        isCtrlSQStream_ = true;
-    }
-
-    bool IsCtrlSQStream(void) const
-    {
-        return isCtrlSQStream_;
-    }
 private:
     void ConstructTraceEventFromTask(TaskInfo *const task, const uint32_t flags, TraceEvent &record) const;
 
@@ -1637,7 +1628,6 @@ private:
     uint64_t sqIdMemAddr_{0UL};
     void *argsHandle_{nullptr};
     StreamStatus streamStatus_{StreamStatus::NORMAL};
-    bool isCtrlSQStream_{false};
 public:
     TaskResManage *taskResMang_{nullptr};
     bool isHasPcieBar_{false};

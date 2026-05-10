@@ -42,8 +42,6 @@
 #include "sq_addr_memory_pool.hpp"
 #include "printf.hpp"
 #include "task_manager.h"
-#include "maintenance_task.h"
-#include "timeout_set_task.h"
 
 namespace cce {
 namespace runtime {
@@ -1399,7 +1397,7 @@ rtError_t RawDevice::UpdateTimeoutConfig()
 
     if (timeoutConfig.isCfgOpExcTaskTimeout) {
         uint32_t opExcTaskTimeout = timeoutConfig.opExcTaskTimeout / RT_TIMEOUT_MS_TO_US;
-        if (props.timeoutUpdateMethod == TimeoutUpdateMethod::TIMEOUT_NEED_RESET) {
+        if ((props.timeoutUpdateMethod == TimeoutUpdateMethod::TIMEOUT_NEED_RESET)) {
             opExcTaskTimeout = timeoutConfig.opExcTaskTimeout;
         }
         TimeoutSetTaskUpdate(timeoutTask, RT_TIMEOUT_TYPE_OP_EXECUTE, 
@@ -1694,6 +1692,15 @@ Stream* RawDevice::GetCtrlSQStream(Stream * const stream) const
         return GetCtrlSQ().GetStream();
     } else {
         return stream;
+    }
+}
+
+bool RawDevice::IsCtrlSQStream(Stream * const stream) const
+{
+    if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ) && (ctrlSQ_.get() != nullptr)) {
+        return (stream == GetCtrlSQ().GetStream());
+    } else {
+        return false;
     }
 }
 

@@ -21,9 +21,7 @@
 #include "raw_device.hpp"
 #include "error_message_manage.hpp"
 #include "task.hpp"
-#include "maintenance_task.h"
 #include "context.hpp"
-#include "common_task.h"
 
 namespace cce {
 namespace runtime {
