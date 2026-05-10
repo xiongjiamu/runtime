@@ -44,8 +44,6 @@ public:
     uint8_t* GetHostMoveBuffer() const { return hostMoveBuffer_; }
     size_t GetHostMoveBufferSize() const { return hostMoveBufferSize_; }
     size_t GetHostMoveWriteOffset() const { return hostMoveWriteOffset_.load(); }
-    std::atomic<size_t>* GetHostMoveWriteOffsetPtr() { return &hostMoveWriteOffset_; }
-    std::atomic<size_t>* GetHostMoveReadOffsetPtr() { return &hostMoveReadOffset_; }
     bool IsSupportHostMove() const { return isSupportHostMove_; }
     void SetSupportHostMove(bool support) { isSupportHostMove_ = support; }
     int32_t InitHostMoveBuffer();
