@@ -715,7 +715,6 @@ rtError_t ApiErrorDecorator::LaunchKernelV2(Kernel * const kernel, uint32_t bloc
 
     rtError_t error = CheckArgsWithType(kernel, argsWithType);
     ERROR_RETURN(error, "check args with type failed, retCode=%#x.", error);
-
     error = CheckKernelLaunchCfg(cfg, kernel);
     ERROR_RETURN(error, "check cfgInfo failed, retCode=%#x.", error);
     error = impl_->LaunchKernelV2(kernel, blockDim, argsWithType, stm, cfg);

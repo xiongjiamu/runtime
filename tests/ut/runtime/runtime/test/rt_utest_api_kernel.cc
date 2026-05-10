@@ -22,6 +22,7 @@
 #include "profiler.hpp"
 #include "binary_loader.hpp"
 #include "thread_local_container.hpp"
+#include "inner_kernel.h"
 #undef private
 
 
@@ -666,4 +667,148 @@ TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_ApiImplOtherError)
 
     rtError_t error = rtFunctionGetParamInfo(static_cast<const void *>(&kernel), paramIndex, &paramOffset, &paramSize);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(ApiKernelTest, TestRtFunctionGetParamCount_NullParamCount)
+{
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+    kernel.SetHasParamSummary(true);
+    
+    rtError_t error = rtFunctionGetParamCount(static_cast<const void *>(&kernel), nullptr);
+    EXPECT_EQ(error, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(ApiKernelTest, TestRtFunctionGetParamCount_CpuKernelNotSupport)
+{
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICPU);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICPU, 2048, 1024, 0, 0, 0);
+    kernel.SetKernelRegType(RT_KERNEL_REG_TYPE_CPU);
+    kernel.SetHasParamSummary(true);
+    
+    size_t paramCount = 0;
+    rtError_t error = rtFunctionGetParamCount(static_cast<const void *>(&kernel), &paramCount);
+    EXPECT_EQ(error, ACL_ERROR_FEATURE_NOT_SUPPORTED);
+}
+
+TEST_F(ApiKernelTest, TestRtFunctionGetParamCount_KernelNoParamSummary)
+{
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+    kernel.SetHasParamSummary(false);
+    
+    size_t paramCount = 0;
+    rtError_t error = rtFunctionGetParamCount(static_cast<const void *>(&kernel), &paramCount);
+    EXPECT_EQ(error, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(ApiKernelTest, TestRtFunctionGetParamCount_Success_RealDecorator)
+{
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+    kernel.SetHasParamSummary(true);
+    kernel.SetParamCount(5);
+    
+    std::shared_ptr<ElfParamInfo[]> paramInfos(new ElfParamInfo[5]);
+    for (size_t i = 0; i < 5; i++) {
+        paramInfos[i].info.offset = i * 32;
+        paramInfos[i].info.size = 32;
+    }
+    kernel.SetParamInfos(paramInfos, 5);
+    
+    size_t paramCount = 0;
+    rtError_t error = rtFunctionGetParamCount(static_cast<const void *>(&kernel), &paramCount);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    EXPECT_EQ(paramCount, 5);
+}
+
+TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_NullParamOffset)
+{
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+    kernel.SetHasParamSummary(true);
+    
+    size_t paramSize = 0;
+    rtError_t error = rtFunctionGetParamInfo(static_cast<const void *>(&kernel), 0, nullptr, &paramSize);
+    EXPECT_EQ(error, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_NullParamSize)
+{
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+    kernel.SetHasParamSummary(true);
+    
+    size_t paramOffset = 0;
+    rtError_t error = rtFunctionGetParamInfo(static_cast<const void *>(&kernel), 0, &paramOffset, nullptr);
+    EXPECT_EQ(error, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_BothOutputNull)
+{
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+    kernel.SetHasParamSummary(true);
+    
+    rtError_t error = rtFunctionGetParamInfo(static_cast<const void *>(&kernel), 0, nullptr, nullptr);
+    EXPECT_EQ(error, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_CpuKernelNotSupport)
+{
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICPU);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICPU, 2048, 1024, 0, 0, 0);
+    kernel.SetKernelRegType(RT_KERNEL_REG_TYPE_CPU);
+    kernel.SetHasParamSummary(true);
+    
+    size_t paramOffset = 0;
+    size_t paramSize = 0;
+    rtError_t error = rtFunctionGetParamInfo(static_cast<const void *>(&kernel), 0, &paramOffset, &paramSize);
+    EXPECT_EQ(error, ACL_ERROR_FEATURE_NOT_SUPPORTED);
+}
+
+TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_KernelNoParamSummary)
+{
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+    kernel.SetHasParamSummary(false);
+    
+    size_t paramOffset = 0;
+    size_t paramSize = 0;
+    rtError_t error = rtFunctionGetParamInfo(static_cast<const void *>(&kernel), 0, &paramOffset, &paramSize);
+    EXPECT_EQ(error, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_Success_RealDecorator)
+{
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+    kernel.SetHasParamSummary(true);
+    kernel.SetParamCount(3);
+    
+    std::shared_ptr<ElfParamInfo[]> paramInfos(new ElfParamInfo[3]);
+    paramInfos[0].info.offset = 0;
+    paramInfos[0].info.size = 64;
+    paramInfos[1].info.offset = 64;
+    paramInfos[1].info.size = 128;
+    paramInfos[2].info.offset = 192;
+    paramInfos[2].info.size = 256;
+    kernel.SetParamInfos(paramInfos, 3);
+    
+    size_t paramOffset = 0;
+    size_t paramSize = 0;
+    rtError_t error = rtFunctionGetParamInfo(static_cast<const void *>(&kernel), 1, &paramOffset, &paramSize);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    EXPECT_EQ(paramOffset, 64);
+    EXPECT_EQ(paramSize, 128);
 }

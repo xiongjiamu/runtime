@@ -87,6 +87,57 @@ static void TestLoadArgsFromArrayZeroSizeCommon(DavidStream *stm)
     stm->ReleaseStreamArgRes();
 }
 
+static Kernel* CreateMockKernelWithParams(Program *program)
+{
+    Kernel *kernelMock = new Kernel("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    kernelMock->SetParamTotalSize(128);
+    
+    std::shared_ptr<ElfParamInfo[]> paramInfos(new ElfParamInfo[2]);
+    paramInfos[0].info.offset = 0;
+    paramInfos[0].info.size = 16;
+    paramInfos[1].info.offset = 16;
+    paramInfos[1].info.size = 32;
+    kernelMock->SetHasParamSummary(true);
+    kernelMock->SetParamCount(2);
+    kernelMock->SetParamInfos(paramInfos);
+    
+    return kernelMock;
+}
+
+static void TestLoadArgsFromArrayAllocCopyPtrFailCommon(DavidStream *stm, bool needPcieMock)
+{
+    if (needPcieMock) {
+        SetupDriverMockForPcie();
+    }
+    
+    rtError_t ret = stm->CreateStreamArgRes();
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Kernel *kernelMock = CreateMockKernelWithParams(&stubProg);
+    
+    void *argsArray[2] = {(void *)0x100, (void *)0x200};
+    DavidArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX};
+    
+    if (needPcieMock) {
+        PcieArgManage *argManage = static_cast<PcieArgManage*>(stm->ArgManagePtr());
+        MOCKER_CPP_VIRTUAL(argManage, &PcieArgManage::AllocCopyPtr)
+            .stubs()
+            .will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+    } else {
+        UbArgManage *argManage = static_cast<UbArgManage*>(stm->ArgManagePtr());
+        MOCKER_CPP_VIRTUAL(argManage, &UbArgManage::AllocCopyPtr)
+            .stubs()
+            .will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+    }
+    
+    ret = stm->ArgManagePtr()->LoadArgsFromArray(false, kernelMock, argsArray, &result);
+    EXPECT_EQ(ret, RT_ERROR_MEMORY_ALLOCATION);
+    
+    stm->ReleaseStreamArgRes();
+    delete kernelMock;
+}
+
 class ArgManageUbTest : public testing::Test {
 protected:
     static void SetUpTestCase()
@@ -611,5 +662,19 @@ TEST_F(ArgManagePcieTest, PcieArgManage_LoadArgsFromArray_ZeroSize)
     DavidStream *stm = new (std::nothrow) DavidStream(device_, 0, RT_STREAM_DEFAULT, nullptr);
     SetupDriverMockForPcie();
     TestLoadArgsFromArrayZeroSizeCommon(stm);
+    delete stm;
+}
+
+TEST_F(ArgManagePcieTest, PcieArgManage_LoadArgsFromArray_AllocCopyPtrFail)
+{
+    DavidStream *stm = new (std::nothrow) DavidStream(device_, 0, RT_STREAM_DEFAULT, nullptr);
+    TestLoadArgsFromArrayAllocCopyPtrFailCommon(stm, true);
+    delete stm;
+}
+
+TEST_F(ArgManageUbTest, UbArgManage_LoadArgsFromArray_AllocCopyPtrFail)
+{
+    DavidStream *stm = new (std::nothrow) DavidStream(device_, 0, RT_STREAM_DEFAULT, nullptr);
+    TestLoadArgsFromArrayAllocCopyPtrFailCommon(stm, false);
     delete stm;
 }
