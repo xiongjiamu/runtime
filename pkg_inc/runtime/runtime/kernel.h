@@ -1435,22 +1435,22 @@ RTS_API rtError_t rtCacheLastTaskOpInfo(const void * const infoPtr, const size_t
 RTS_API rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue);
 
 /**	 
-* @ingroup rt_kernel	 
-* @brief set exception information callback handle to binHandle	 
-* @param [in] binHandle binary bin handle	 
-* @param [in] callback exception callback of binary bin handle	 
-* @param [in] userData exception userData of binary bin handle 
-* @return RT_ERROR_NONE for ok 
+* @ingroup rt_kernel
+* @brief set exception information callback handle to binHandle
+* @param [in] binHandle binary bin handle
+* @param [in] callback exception callback of binary bin handle
+* @param [in] userData exception userData of binary bin handle
+* @return RT_ERROR_NONE for ok
 */
 RTS_API rtError_t rtBinarySetExceptionCallback(rtBinHandle binHandle, rtOpExceptionCallback callback, void *userData);
 
 /**
- * @ingroup rt_kernel
- * @brief get func handle from exception information
- * @param [in] info pointer of exception information
- * @param [in] func kernel func of exception information
- * @return RT_ERROR_NONE for ok
- */
+* @ingroup rt_kernel
+* @brief get func handle from exception information
+* @param [in] info pointer of exception information
+* @param [in] func kernel func of exception information
+* @return RT_ERROR_NONE for ok
+*/
 RTS_API rtError_t rtGetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, rtFuncHandle *func);
 
 #if defined(__cplusplus)
