@@ -43,9 +43,8 @@ int32_t ProfSendEvent(uint32_t devId, int32_t hostPid, const char *grpName);
 
 struct AicpuUserProfileBufferInfo {
     uint32_t buffer_size;
+    uint32_t reserved;
     uint64_t buffer_base_user_va;
-    uint64_t buffer_read_ptr_user_va;
-    uint64_t buffer_write_ptr_user_va;
 };
 }
 
