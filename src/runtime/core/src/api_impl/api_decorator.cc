@@ -2510,14 +2510,12 @@ rtError_t ApiDecorator::FunctionGetBinary(const Kernel *const funcHandle, Progra
 
 rtError_t ApiDecorator::FunctionGetParamCount(const Kernel *kernel, size_t *paramCount)
 {
-    NULL_PTR_RETURN_MSG_OUTER(kernel, RT_ERROR_INVALID_VALUE);
     return impl_->FunctionGetParamCount(kernel, paramCount);
 }
 
 rtError_t ApiDecorator::FunctionGetParamInfo(const Kernel *kernel, size_t paramIndex,
                                              size_t *paramOffset, size_t *paramSize)
 {
-    NULL_PTR_RETURN_MSG_OUTER(kernel, RT_ERROR_INVALID_VALUE);
     return impl_->FunctionGetParamInfo(kernel, paramIndex, paramOffset, paramSize);
 }
 
