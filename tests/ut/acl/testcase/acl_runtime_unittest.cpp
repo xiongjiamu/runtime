@@ -8178,7 +8178,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtLaunchKernelWithArgsArrayTest)
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtLaunchKernelWithArgsArray(_, _, _, _, _))
         .WillOnce(Return(ACL_ERROR_RT_FEATURE_NOT_SUPPORT));
     ret = aclrtLaunchKernelWithArgsArray(func, numBlocks, stream, &cfg, argsArray);
-    EXPECT_EQ(ret, ACL_ERROR_RT_INVALID_HANDLE);
+    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtLaunchKernelWithArgsArray(_, _, _, _, _))
         .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
