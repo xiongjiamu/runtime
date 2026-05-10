@@ -12,7 +12,6 @@
 #define CCE_RUNTIME_INNER_KERNEL_H
 
 #include "base.h"
-#include "runtime/rts/rts_kernel.h"
 
 #if defined(__cplusplus)
 extern "C" {
@@ -92,19 +91,6 @@ RTS_API rtError_t rtFunctionGetParamInfo(const void * func, size_t paramIndex,
  */
 RTS_API rtError_t rtBinaryGetGlobal(const rtBinHandle binHandle, const char *name, void **dptr, size_t *size);
 
-/**
- * @ingroup rts_kernel
- * @brief launch kernel with args array.
- * @param [in] func  kernel handle
- * @param [in] numBlocks  block count
- * @param [in] stm  associated stream
- * @param [in] cfg task t-v config
- * @param [in] args  args array pointer
- * @return ACL_RT_SUCCESS for ok
- * @return ACL_ERROR_RT_PARAM_INVALID for error input
- */
-RTS_API rtError_t rtLaunchKernelWithArgsArray(void *func, uint32_t numBlocks, rtStream_t stm,
-                                                rtKernelLaunchCfg_t *cfg, void **args);
 #if defined(__cplusplus)
 }
 #endif
