@@ -501,6 +501,7 @@ private:
     uint64_t paramTotalSize_ = 0ULL;
     bool hasParamSummary_ = false;
 
+    // user for cpu Kernel
     std::string cpuOpType_;
     std::string cpuKernelSo_;
     std::string cpuFunctionName_;
