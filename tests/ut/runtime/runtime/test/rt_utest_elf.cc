@@ -1113,3 +1113,159 @@ TEST_F(ELFTest, SymbolAddress)
     delete elfData;
     elfData = nullptr;
 }
+
+TEST_F(ELFTest, GetKernelTlvInfo_ParamSummary_Success)
+{
+    ElfKernelInfo kernelInfo = {};
+    kernelInfo.paramCount = 0U;
+    kernelInfo.paramTotalSize = 0ULL;
+    kernelInfo.hasParamSummary = false;
+    
+    ElfParamSummary paramSummary = {};
+    paramSummary.head.type = FUNC_META_TYPE_PARAM_SUMMARY;
+    paramSummary.head.length = sizeof(ElfParamSummary) - sizeof(ElfTlvHead);
+    paramSummary.paraNums = 3;
+    paramSummary.paramTotalSize = 128;
+    
+    uint8_t buffer[sizeof(ElfParamSummary)];
+    errno_t ret = memcpy_s(buffer, sizeof(buffer), &paramSummary, sizeof(paramSummary));
+    ASSERT_EQ(ret, EOK);
+    
+    GetKernelTlvInfo(buffer, sizeof(buffer), &kernelInfo);
+    
+    EXPECT_EQ(kernelInfo.paramCount, 3U);
+    EXPECT_EQ(kernelInfo.paramTotalSize, 128ULL);
+    EXPECT_TRUE(kernelInfo.hasParamSummary);
+}
+
+TEST_F(ELFTest, GetKernelTlvInfo_ParamInfo_Success)
+{
+    ElfKernelInfo kernelInfo = {};
+    kernelInfo.cachedParamInfos.clear();
+    
+    ElfParamInfo paramInfo = {};
+    paramInfo.head.type = FUNC_META_TYPE_PARAM_INFO;
+    paramInfo.head.length = sizeof(ElfParamInfo) - sizeof(ElfTlvHead);
+    paramInfo.info.ordinal = 0;
+    paramInfo.info.offset = 0;
+    paramInfo.info.size = 16;
+    paramInfo.info.align = 4;
+    paramInfo.info.paramType = 1;
+    
+    uint8_t buffer[sizeof(ElfParamInfo)];
+    errno_t ret = memcpy_s(buffer, sizeof(buffer), &paramInfo, sizeof(paramInfo));
+    ASSERT_EQ(ret, EOK);
+    
+    GetKernelTlvInfo(buffer, sizeof(buffer), &kernelInfo);
+    
+    EXPECT_EQ(kernelInfo.cachedParamInfos.size(), 1U);
+    EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.ordinal, 0U);
+    EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.offset, 0U);
+    EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.size, 16U);
+}
+
+TEST_F(ELFTest, UpdateKernelsInfo_NoParamSummary)
+{
+    rtElfData elfData = {};
+    elfData.kernel_num = 1;
+    
+    RtKernel newKernels;
+    newKernels.name = new (std::nothrow) char[5];
+    strcpy_s(newKernels.name, 5, "test");
+    newKernels.offset = 0;
+    newKernels.length = 1;
+    newKernels.metaInfo.funcType = 1;
+    newKernels.metaInfo.crossCoreSync = 1;
+    newKernels.metaInfo.taskRation = 1;
+    newKernels.metaInfo.dfxSize = 1;
+    newKernels.metaInfo.paramInfos = nullptr;
+    newKernels.metaInfo.paramCount = 0U;
+    newKernels.metaInfo.paramTotalSize = 0ULL;
+    newKernels.metaInfo.hasParamSummary = false;
+    
+    ElfKernelInfo * kernelInfo = new (std::nothrow) ElfKernelInfo();
+    if (kernelInfo == nullptr) {
+        delete [] newKernels.name;
+        return;
+    }
+    kernelInfo->funcType = KERNEL_FUNCTION_TYPE_INVALID;
+    kernelInfo->crossCoreSync = FUNC_NO_USE_SYNC;
+    kernelInfo->taskRation[0] = 0U;
+    kernelInfo->taskRation[1] = 0U;
+    kernelInfo->dfxAddr = nullptr;
+    kernelInfo->dfxSize = 0ULL;
+    kernelInfo->hasParamSummary = false;
+    kernelInfo->paramCount = 0U;
+    
+    std::map<std::string, ElfKernelInfo *> kernelInfoMap;
+    std::string kernelName = "test-no-param-summary";
+    kernelInfoMap[kernelName] = kernelInfo;
+    
+    rtError_t rtn = UpdateKernelsInfo(kernelInfoMap, &newKernels, &elfData);
+    EXPECT_EQ(rtn, RT_ERROR_NONE);
+    EXPECT_EQ(newKernels.metaInfo.hasParamSummary, false);
+    EXPECT_EQ(newKernels.metaInfo.paramCount, 0U);
+    EXPECT_EQ(newKernels.metaInfo.paramInfos.get(), nullptr);
+    
+    delete [] newKernels.name;
+    delete kernelInfo;
+}
+
+
+
+TEST_F(ELFTest, UpdateKernelsInfo_Success)
+{
+    rtElfData elfData = {};
+    elfData.kernel_num = 1;
+    
+    RtKernel newKernels;
+    newKernels.name = new (std::nothrow) char[19];
+    strcpy_s(newKernels.name, 19, "test-param-success");
+    newKernels.offset = 0;
+    newKernels.length = 1;
+    newKernels.metaInfo.funcType = 1;
+    newKernels.metaInfo.crossCoreSync = 1;
+    newKernels.metaInfo.taskRation = 1;
+    newKernels.metaInfo.dfxSize = 1;
+    
+    ElfKernelInfo * kernelInfo = new (std::nothrow) ElfKernelInfo();
+    if (kernelInfo == nullptr) {
+        delete [] newKernels.name;
+        return;
+    }
+    kernelInfo->funcType = KERNEL_FUNCTION_TYPE_INVALID;
+    kernelInfo->crossCoreSync = FUNC_NO_USE_SYNC;
+    kernelInfo->taskRation[0] = 0U;
+    kernelInfo->taskRation[1] = 0U;
+    kernelInfo->dfxAddr = nullptr;
+    kernelInfo->dfxSize = 0ULL;
+    kernelInfo->hasParamSummary = true;
+    kernelInfo->paramCount = 2U;
+    kernelInfo->paramTotalSize = 48ULL;
+    
+    ElfParamInfo paramInfo1 = {};
+    paramInfo1.info.ordinal = 0;
+    paramInfo1.info.offset = 0;
+    paramInfo1.info.size = 16;
+    kernelInfo->cachedParamInfos.push_back(paramInfo1);
+    
+    ElfParamInfo paramInfo2 = {};
+    paramInfo2.info.ordinal = 1;
+    paramInfo2.info.offset = 16;
+    paramInfo2.info.size = 32;
+    kernelInfo->cachedParamInfos.push_back(paramInfo2);
+    
+    std::map<std::string, ElfKernelInfo *> kernelInfoMap;
+    std::string kernelName = "test-param-success";
+    kernelInfoMap[kernelName] = kernelInfo;
+    
+    rtError_t rtn = UpdateKernelsInfo(kernelInfoMap, &newKernels, &elfData);
+    EXPECT_EQ(rtn, RT_ERROR_NONE);
+    EXPECT_EQ(newKernels.metaInfo.hasParamSummary, true);
+    EXPECT_EQ(newKernels.metaInfo.paramCount, 2U);
+    EXPECT_EQ(newKernels.metaInfo.paramTotalSize, 48ULL);
+    EXPECT_NE(newKernels.metaInfo.paramInfos.get(), nullptr);
+    
+    delete [] newKernels.name;
+    delete kernelInfo;
+}
