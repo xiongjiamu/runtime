@@ -22,6 +22,7 @@
 #include "profiler.hpp"
 #include "binary_loader.hpp"
 #include "thread_local_container.hpp"
+#include "inner_kernel.h"
 #undef private
 
 
