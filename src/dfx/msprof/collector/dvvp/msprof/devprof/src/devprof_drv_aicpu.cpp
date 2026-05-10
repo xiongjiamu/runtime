@@ -360,16 +360,21 @@ int32_t DevprofDrvAicpu::InitHostMoveBuffer()
         return PROFILING_SUCCESS;
     }
 
-    hostMoveBuffer_ = static_cast<uint8_t *>(malloc(hostMoveBufferSize_));
-    if (hostMoveBuffer_ == nullptr) {
-        MSPROF_LOGE("Failed to allocate host move buffer, size: %zu", hostMoveBufferSize_);
+    constexpr size_t PAGE_SIZE = 0x1000U;
+    size_t alignedSize = ((hostMoveBufferSize_ + PAGE_SIZE - 1) / PAGE_SIZE) * PAGE_SIZE;
+    void *ptr = nullptr;
+    int ret = posix_memalign(&ptr, PAGE_SIZE, alignedSize);
+    if (ret != 0 || ptr == nullptr) {
+        MSPROF_LOGE("Failed to allocate page-aligned host move buffer, size: %zu, ret: %d", alignedSize, ret);
         return PROFILING_FAILED;
     }
+    hostMoveBuffer_ = static_cast<uint8_t *>(ptr);
+    hostMoveBufferSize_ = alignedSize;
 
     (void)memset_s(hostMoveBuffer_, hostMoveBufferSize_, 0, hostMoveBufferSize_);
     hostMoveWriteOffset_ = 0;
     hostMoveReadOffset_ = 0;
-    MSPROF_LOGI("Host move buffer initialized, addr: %p, size: %zu", hostMoveBuffer_, hostMoveBufferSize_);
+    MSPROF_LOGI("Host move buffer initialized, addr: %p, size: %zu (page-aligned)", hostMoveBuffer_, hostMoveBufferSize_);
     return PROFILING_SUCCESS;
 }
 
@@ -412,7 +417,6 @@ int32_t DevprofDrvAicpu::WriteToHostMoveBuffer(const MsprofAdditionalInfo *data,
 
 int32_t DevprofDrvAicpu::RegisterDrvChannel(uint32_t devId, uint32_t channelId)
 {
-    int bufferSize = 512 * 1024U;
     ProfSampleRegisterPara registerPara = {1, {ProfStartAicpu, ProfSampleAicpu, nullptr, ProfStopAicpu}};
     int32_t ret = halProfSampleRegister(devId, channelId, &registerPara);
     if (ret != DRV_ERROR_NONE) {
