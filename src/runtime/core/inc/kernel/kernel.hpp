@@ -417,7 +417,7 @@ public:
         funcEntryType_ = type;
     }
 
-    KernelFunctionEntryType GetFunctionEntryType(void) const
+    KernelFunctionEntryType GetFunctionEntryType(void)
     {
         return funcEntryType_;
     }

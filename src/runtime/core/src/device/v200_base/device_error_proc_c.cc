@@ -14,7 +14,6 @@
 #include "task_recycle.hpp"
 #include "stream.hpp"
 #include "task_fail_callback_manager.hpp"
-#include "ringbuffer_maintain_task.h"
 #include "profiler_c.hpp"
 #include "acc_error_info.h"
 #include "error_code.h"
@@ -159,6 +158,7 @@ enum RtDavidCoreErrorType : std::uint16_t {
 constexpr uint32_t TS_SDMA_STATUS_DDRC_ERROR = 0x8U;
 constexpr uint32_t TS_SDMA_STATUS_LINK_ERROR = 0x9U;
 constexpr uint32_t TS_SDMA_STATUS_POISON_ERROR = 0xAU;
+constexpr uint32_t DIE_ID_SHIFT_BITS = 5U;
 }
 
 enum RtAixSubErrorType : std::uint8_t {

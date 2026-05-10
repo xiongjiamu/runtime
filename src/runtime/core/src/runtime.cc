@@ -48,7 +48,6 @@
 #include "runtime_keeper.h"
 #include "utils.h"
 #include "device.hpp"
-#include "timeout_set_task.h"
 #include "device_error_proc.hpp"
 #include "api_impl_creator.hpp"
 #include "dev_info_manage.h"
@@ -1596,7 +1595,7 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
         /* 去掉kernelName的_mix_aic/_mix_aiv的后缀 */
         tripKName = elfProg->AdjustKernelName(elfKernelInfo->name);
         COND_RETURN_ERROR(tripKName.empty(), RT_ERROR_INVALID_VALUE, "KernelName cannot be empty.");
-        return RegisterKernelByStubFunc(elfProg, stubFunc, stubName, kernelInfoExt, funcMode, tripKName.c_str());
+        kernelName = tripKName.c_str();
     }
 
     return RegisterKernelByStubFunc(elfProg, stubFunc, stubName, kernelInfoExt, funcMode, kernelName);
@@ -5084,7 +5083,7 @@ void Runtime::ReportUBMemRasProc()
     }
 }
 
-void Runtime::ProcUBMemNetworkException(const uint32_t devId, const rtDmsFaultEvent *faultEventInfo, uint32_t eventCount) const
+void Runtime::ProcUBMemNetworkException(const uint32_t devId, const rtDmsFaultEvent *faultEventInfo, uint32_t eventCount)
 {
     for (uint32_t faultIndex = 0U; faultIndex < eventCount; faultIndex++) {
         if (faultEventInfo[faultIndex].eventId == UB_MEM_NETWORK_EXCEPTION_EVENT_ID) {

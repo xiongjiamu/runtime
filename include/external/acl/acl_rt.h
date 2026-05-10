@@ -3246,18 +3246,6 @@ ACL_FUNC_VISIBILITY aclError aclrtBinaryGetDevAddress(const aclrtBinHandle binHa
  */
 ACL_FUNC_VISIBILITY aclError aclrtBinaryGetFunctionByEntry(aclrtBinHandle binHandle, uint64_t funcEntry,
                                                            aclrtFuncHandle *funcHandle);
-
-/**
- * @ingroup AscendCL
- * @brief Get global variable device address and size by name
- * @param [in] binHandle  bin handle
- * @param [in] name  global variable name
- * @param [out] dptr  global variable device address
- * @param [out] size  global variable size
- * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues Failure
- */
-ACL_FUNC_VISIBILITY aclError aclrtBinaryGetGlobal(aclrtBinHandle binHandle, const char *name, void **dptr, size_t *size);
 /**
  * @ingroup AscendCL
  * @brief Get kernel pc start address in device
@@ -4558,16 +4546,6 @@ ACL_FUNC_VISIBILITY aclError aclmdlRISetName(aclmdlRI modelRI, const char *name)
  * @retval OtherValues Failure
  */
 ACL_FUNC_VISIBILITY aclError aclmdlRIGetName(aclmdlRI modelRI, uint32_t maxLen, char *name);
-
-/**
- * @ingroup AscendCL
- * @brief get model RI id
- * @param [in] modelRI  model to execute
- * @param [out] modelRIId   model RI id
- * @retval ACL_SUCCESS The function is successfully executed.
- * @retval OtherValues Failure
- */
-ACL_FUNC_VISIBILITY aclError aclmdlRIGetId(aclmdlRI modelRI, uint32_t *modelRIId);
 
 /**
  * @ingroup AscendCL

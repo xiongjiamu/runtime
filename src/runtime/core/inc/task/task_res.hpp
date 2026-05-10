@@ -78,7 +78,7 @@ public:
         return taskPoolNum_;
     }
 
-    virtual void ShowDfxInfo(void) const;
+    void ShowDfxInfo(void) const;
 
     void CreateTaskResBaseAddr(const uint32_t taskPoolSize)
     {
@@ -109,6 +109,10 @@ private:
     // pcie bar manager
     uint16_t GetTaskPoolSizeByChipType(const rtChipType_t chipType) const;
     void FreePcieBarBuffer(void *addr, Device *para) const;
+
+    // args copy
+    void UpdateAddrField(const void * const kerArgs, void * const argsHostAddr, const uint16_t hostInputInfoNum,
+                         const rtHostInputInfo * const hostInputInfoPtr) const;
 
 protected:
 };

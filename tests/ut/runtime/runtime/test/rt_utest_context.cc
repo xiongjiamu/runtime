@@ -27,13 +27,11 @@
 #include "context_protect.hpp"
 #include "profiling_task.h"
 #include "cond_op_stream_task.h"
-#include "reduce_task.h"
 #include "raw_device.hpp"
 #include "kernel.hpp"
 #include "module.hpp"
 #include "stream.hpp"
 #include "task_info.hpp"
-#include "davinci_multiple_task.h"
 #include "dump_task.h"
 #include "arg_loader.hpp"
 #include "stream.hpp"
@@ -47,7 +45,6 @@
 #include "async_hwts_engine.hpp"
 #include "runtime_keeper.h"
 #include "memory_task.h"
-#include "maintenance_task.h"
 #include "rt_unwrap.h"
 #undef protected
 #undef private
