@@ -16,7 +16,16 @@
 #include <stdarg.h>
 #include "log_types.h"
 
+#ifdef __cplusplus
+#ifndef LOG_CPP
+extern "C" {
+#endif
+#endif // __cplusplus
+
 static inline const char *DlogGetFileName(const char *filePath) {
+    if ((filePath == NULL) || filePath[0] == '\0') {
+        return "unknown";
+    }
     const char *result = filePath;
     for (size_t i = 0; filePath[i] != '\0'; i++) {
         if (filePath[i] == '/') {
@@ -27,12 +36,6 @@ static inline const char *DlogGetFileName(const char *filePath) {
 }
 
 #define DLOG_FILE_NAME (DlogGetFileName(__FILE__))
-
-#ifdef __cplusplus
-#ifndef LOG_CPP
-extern "C" {
-#endif
-#endif // __cplusplus
 
 /**
  * @brief           get module debug loglevel and enableEvent
