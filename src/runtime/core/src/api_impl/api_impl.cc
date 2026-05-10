@@ -8788,11 +8788,6 @@ rtError_t ApiImpl::FunctionGetBinary(const Kernel *const funcHandle, Program **c
 
 rtError_t ApiImpl::FunctionGetParamCount(const Kernel *kernel, size_t *paramCount)
 {
-    NULL_PTR_RETURN_MSG_OUTER(kernel, RT_ERROR_INVALID_VALUE);
-    if (!kernel->HasParamSummary()) {
-        RT_LOG(RT_LOG_ERROR, "Kernel does not have param info.");
-        return RT_ERROR_INVALID_VALUE;
-    }
     *paramCount = static_cast<size_t>(kernel->GetParamCount());
     return RT_ERROR_NONE;
 }
@@ -8800,11 +8795,6 @@ rtError_t ApiImpl::FunctionGetParamCount(const Kernel *kernel, size_t *paramCoun
 rtError_t ApiImpl::FunctionGetParamInfo(const Kernel *kernel, size_t paramIndex,
                                         size_t *paramOffset, size_t *paramSize)
 {
-    NULL_PTR_RETURN_MSG_OUTER(kernel, RT_ERROR_INVALID_VALUE);
-    if (!kernel->HasParamSummary()) {
-        RT_LOG(RT_LOG_ERROR, "Kernel does not have param info.");
-        return RT_ERROR_INVALID_VALUE;
-    }
     return kernel->GetParamInfo(static_cast<uint32_t>(paramIndex),
                                 RtPtrToPtr<uint32_t *>(paramOffset),
                                 RtPtrToPtr<uint32_t *>(paramSize));
