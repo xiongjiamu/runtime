@@ -129,6 +129,7 @@ STATIC int32_t ProfStopAicpu(ProfSampleStopPara *para)
 DevprofDrvAicpu::DevprofDrvAicpu() : stopped_(false), devId_(0), channelId_(0), profConfig_(0),
     isRegister_(false), isSupportHostMove_(false), hostMoveBuffer_(nullptr),
     hostMoveBufferSize_(HOST_MOVE_BUFFER_SIZE), hostMoveWptr_(nullptr), hostMoveRptr_(nullptr),
+    hostMoveBufferRaw_(nullptr), hostMoveWptrRaw_(nullptr), hostMoveRptrRaw_(nullptr),
     hostMoveWriteIndex_(0)
 {
     Thread::SetThreadName(AICPU_PROFILING_REPORT_THREAD_NAME);
@@ -402,62 +403,74 @@ int32_t DevprofDrvAicpu::InitHostMoveBuffer()
         return PROFILING_SUCCESS;
     }
 
-    void *ptr = nullptr;
-    drvError_t ret = halMemAlloc(&ptr, static_cast<unsigned long long>(hostMoveBufferSize_),
+    constexpr uintptr_t PAGE_MASK = 0xFFFUL;
+    size_t allocSize = hostMoveBufferSize_ + PAGE_MASK;
+
+    void *rawBuf = nullptr;
+    drvError_t ret = halMemAlloc(&rawBuf, static_cast<unsigned long long>(allocSize),
         static_cast<unsigned long long>(HOST_MOVE_ALLOC_FLAG));
-    if (ret != DRV_ERROR_NONE || ptr == nullptr) {
-        MSPROF_LOGE("halMemAlloc for host move buffer failed, ret=%d, size=%zu", ret, hostMoveBufferSize_);
+    if (ret != DRV_ERROR_NONE || rawBuf == nullptr) {
+        MSPROF_LOGE("halMemAlloc for host move buffer failed, ret=%d, size=%zu", ret, allocSize);
         return PROFILING_FAILED;
     }
-    hostMoveBuffer_ = static_cast<uint8_t *>(ptr);
+    hostMoveBufferRaw_ = rawBuf;
+    hostMoveBuffer_ = reinterpret_cast<uint8_t *>((reinterpret_cast<uintptr_t>(rawBuf) + PAGE_MASK) & ~PAGE_MASK);
     (void)memset_s(hostMoveBuffer_, hostMoveBufferSize_, 0, hostMoveBufferSize_);
 
-    void *wptrPtr = nullptr;
-    ret = halMemAlloc(&wptrPtr, 0x1000ULL, static_cast<unsigned long long>(HOST_MOVE_ALLOC_FLAG));
-    if (ret != DRV_ERROR_NONE || wptrPtr == nullptr) {
+    void *rawWptr = nullptr;
+    ret = halMemAlloc(&rawWptr, 0x2000ULL, static_cast<unsigned long long>(HOST_MOVE_ALLOC_FLAG));
+    if (ret != DRV_ERROR_NONE || rawWptr == nullptr) {
         MSPROF_LOGE("halMemAlloc for wptr failed, ret=%d", ret);
-        halMemFree(ptr);
+        halMemFree(hostMoveBufferRaw_);
+        hostMoveBufferRaw_ = nullptr;
         hostMoveBuffer_ = nullptr;
         return PROFILING_FAILED;
     }
-    hostMoveWptr_ = static_cast<uint32_t *>(wptrPtr);
+    hostMoveWptrRaw_ = rawWptr;
+    hostMoveWptr_ = reinterpret_cast<uint32_t *>((reinterpret_cast<uintptr_t>(rawWptr) + PAGE_MASK) & ~PAGE_MASK);
     *hostMoveWptr_ = 0;
 
-    void *rptrPtr = nullptr;
-    ret = halMemAlloc(&rptrPtr, 0x1000ULL, static_cast<unsigned long long>(HOST_MOVE_ALLOC_FLAG));
-    if (ret != DRV_ERROR_NONE || rptrPtr == nullptr) {
+    void *rawRptr = nullptr;
+    ret = halMemAlloc(&rawRptr, 0x2000ULL, static_cast<unsigned long long>(HOST_MOVE_ALLOC_FLAG));
+    if (ret != DRV_ERROR_NONE || rawRptr == nullptr) {
         MSPROF_LOGE("halMemAlloc for rptr failed, ret=%d", ret);
-        halMemFree(wptrPtr);
+        halMemFree(hostMoveWptrRaw_);
+        hostMoveWptrRaw_ = nullptr;
         hostMoveWptr_ = nullptr;
-        halMemFree(ptr);
+        halMemFree(hostMoveBufferRaw_);
+        hostMoveBufferRaw_ = nullptr;
         hostMoveBuffer_ = nullptr;
         return PROFILING_FAILED;
     }
-    hostMoveRptr_ = static_cast<uint32_t *>(rptrPtr);
+    hostMoveRptrRaw_ = rawRptr;
+    hostMoveRptr_ = reinterpret_cast<uint32_t *>((reinterpret_cast<uintptr_t>(rawRptr) + PAGE_MASK) & ~PAGE_MASK);
     *hostMoveRptr_ = 0;
 
     hostMoveWriteIndex_.store(0);
-    MSPROF_LOGI("Host move buffer initialized via halMemAlloc, buf=%p size=%zu wptr=%p rptr=%p",
-        hostMoveBuffer_, hostMoveBufferSize_, hostMoveWptr_, hostMoveRptr_);
+    MSPROF_LOGI("Host move buffer initialized, raw=%p aligned=%p wptr_raw=%p wptr=%p rptr_raw=%p rptr=%p",
+        hostMoveBufferRaw_, hostMoveBuffer_, hostMoveWptrRaw_, hostMoveWptr_, hostMoveRptrRaw_, hostMoveRptr_);
     return PROFILING_SUCCESS;
 }
 
 void DevprofDrvAicpu::UninitHostMoveBuffer()
 {
-    if (hostMoveBuffer_ != nullptr) {
-        MSPROF_LOGI("Host move buffer released via halMemFree, buf=%p wptr=%p rptr=%p",
-            hostMoveBuffer_, hostMoveWptr_, hostMoveRptr_);
-        halMemFree(hostMoveBuffer_);
-        hostMoveBuffer_ = nullptr;
+    if (hostMoveBufferRaw_ != nullptr) {
+        MSPROF_LOGI("Host move buffer released, raw=%p wptr_raw=%p rptr_raw=%p",
+            hostMoveBufferRaw_, hostMoveWptrRaw_, hostMoveRptrRaw_);
+        halMemFree(hostMoveBufferRaw_);
+        hostMoveBufferRaw_ = nullptr;
     }
-    if (hostMoveWptr_ != nullptr) {
-        halMemFree(hostMoveWptr_);
-        hostMoveWptr_ = nullptr;
+    hostMoveBuffer_ = nullptr;
+    if (hostMoveWptrRaw_ != nullptr) {
+        halMemFree(hostMoveWptrRaw_);
+        hostMoveWptrRaw_ = nullptr;
     }
-    if (hostMoveRptr_ != nullptr) {
-        halMemFree(hostMoveRptr_);
-        hostMoveRptr_ = nullptr;
+    hostMoveWptr_ = nullptr;
+    if (hostMoveRptrRaw_ != nullptr) {
+        halMemFree(hostMoveRptrRaw_);
+        hostMoveRptrRaw_ = nullptr;
     }
+    hostMoveRptr_ = nullptr;
     hostMoveBufferSize_ = HOST_MOVE_BUFFER_SIZE;
     hostMoveWriteIndex_.store(0);
 }
