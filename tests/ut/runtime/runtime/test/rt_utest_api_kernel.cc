@@ -17,6 +17,7 @@
 #include "rt_error_codes.h"
 #include "api_impl.hpp"
 #include "api_decorator.hpp"
+#include "api_error.hpp"
 #include "api_profile_log_decorator.hpp"
 #include "api_profile_decorator.hpp"
 #include "dev.h"
@@ -55,6 +56,34 @@ protected:
         rtDeviceReset(0);
     }
 };
+
+namespace {
+    Kernel* CreateTestKernelForCheckArgs(rtKernelAttrType attrType,
+                                         KernelRegisterType regType,
+                                         bool hasParamSummary,
+                                         size_t paramCount = 0) {
+        ElfProgram* program = new ElfProgram(attrType);
+        uint64_t tilingKey = 0;
+        Kernel* kernel = new Kernel("testKernel", tilingKey, program, attrType,
+                                    2048, 1024, 0, 0, 0);
+        kernel->SetKernelRegisterType(regType);
+        kernel->SetHasParamSummary(hasParamSummary);
+        if (paramCount > 0) {
+            kernel->SetParamCount(paramCount);
+        }
+        return kernel;
+    }
+
+    void DestroyTestKernel(Kernel* kernel) {
+        if (kernel != nullptr) {
+            Program* program = kernel->Program_();
+            delete kernel;
+            if (program != nullptr) {
+                delete program;
+            }
+        }
+    }
+}
 
 TEST_F(ApiKernelTest, TestRtsBinaryLoadFromFileSuccess)
 {
@@ -812,4 +841,67 @@ TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_Success_RealDecorator)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     EXPECT_EQ(paramOffset, 64);
     EXPECT_EQ(paramSize, 128);
+}
+
+TEST_F(ApiKernelTest, TestRtCheckArgsWithType_CpuKernelArgsArray)
+{
+    ApiImpl impl;
+    ApiErrorDecorator apiError(&impl);
+
+    Kernel* kernel = CreateTestKernelForCheckArgs(
+        RT_KERNEL_ATTR_TYPE_AICPU,
+        RT_KERNEL_REG_TYPE_CPU,
+        false
+    );
+
+    RtArgsWithType argsWithType;
+    argsWithType.type = RT_ARGS_ARRAY;
+    argsWithType.args.argsArrayInfo = nullptr;
+
+    rtError_t error = apiError.CheckArgsWithType(kernel, &argsWithType);
+    EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
+
+    DestroyTestKernel(kernel);
+}
+
+TEST_F(ApiKernelTest, TestRtCheckArgsWithType_KernelNoParamSummary)
+{
+    ApiImpl impl;
+    ApiErrorDecorator apiError(&impl);
+
+    Kernel* kernel = CreateTestKernelForCheckArgs(
+        RT_KERNEL_ATTR_TYPE_AICORE,
+        RT_KERNEL_REG_TYPE_NON_CPU,
+        false
+    );
+
+    RtArgsWithType argsWithType;
+    argsWithType.type = RT_ARGS_ARRAY;
+
+    rtError_t error = apiError.CheckArgsWithType(kernel, &argsWithType);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    DestroyTestKernel(kernel);
+}
+
+TEST_F(ApiKernelTest, TestRtCheckArgsWithType_ParamCountPositiveNullArgsArrayInfo)
+{
+    ApiImpl impl;
+    ApiErrorDecorator apiError(&impl);
+
+    Kernel* kernel = CreateTestKernelForCheckArgs(
+        RT_KERNEL_ATTR_TYPE_AICORE,
+        RT_KERNEL_REG_TYPE_NON_CPU,
+        true,
+        5
+    );
+
+    RtArgsWithType argsWithType;
+    argsWithType.type = RT_ARGS_ARRAY;
+    argsWithType.args.argsArrayInfo = nullptr;
+
+    rtError_t error = apiError.CheckArgsWithType(kernel, &argsWithType);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    DestroyTestKernel(kernel);
 }
