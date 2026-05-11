@@ -249,8 +249,8 @@ rtError_t ApiErrorDecorator::CheckArgsWithType(const Kernel *kernel, const RtArg
             error = CheckNonArgsHandle(argsWithType->args.argHandle);
             break;
         case RT_ARGS_ARRAY: {
-            const KernelRegisterType kernelRegType = kernel->GetKernelRegisterType();
-            COND_RETURN_WARN(kernelRegType == RT_KERNEL_REG_TYPE_CPU, RT_ERROR_FEATURE_NOT_SUPPORT, "aicpu kernel not support.");
+            COND_RETURN_WARN(kernel->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU, RT_ERROR_FEATURE_NOT_SUPPORT,
+                "aicpu kernel not support.");
             COND_RETURN_AND_MSG_OUTER(!kernel->HasParamSummary(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1001,
                 "kernel does not have param info.");
             if (kernel->GetParamCount() > 0U) {
@@ -6220,9 +6220,8 @@ rtError_t ApiErrorDecorator::FunctionGetParamCount(const Kernel *kernel, size_t 
 {
     NULL_PTR_RETURN_MSG_OUTER(kernel, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(paramCount, RT_ERROR_INVALID_VALUE);
-    
-    const KernelRegisterType kernelRegType = kernel->GetKernelRegisterType();
-    COND_RETURN_WARN(kernelRegType == RT_KERNEL_REG_TYPE_CPU, RT_ERROR_FEATURE_NOT_SUPPORT, "aicpu kernel not support.");
+    COND_RETURN_WARN(kernel->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "aicpu kernel not support.");
     COND_RETURN_AND_MSG_OUTER(!kernel->HasParamSummary(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1001,
         "kernel does not have param info.");
     
@@ -6235,8 +6234,8 @@ rtError_t ApiErrorDecorator::FunctionGetParamInfo(const Kernel *kernel, size_t p
     NULL_PTR_RETURN_MSG_OUTER(kernel, RT_ERROR_INVALID_VALUE);
     COND_RETURN_OUT_ERROR_MSG_CALL((paramOffset == nullptr) && (paramSize == nullptr),
         RT_ERROR_INVALID_VALUE, "paramOffset and paramSize can not be nullptr at the same time.");
-    const KernelRegisterType kernelRegType = kernel->GetKernelRegisterType();
-    COND_RETURN_WARN(kernelRegType == RT_KERNEL_REG_TYPE_CPU, RT_ERROR_FEATURE_NOT_SUPPORT, "aicpu kernel not support.");
+    COND_RETURN_WARN(kernel->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "aicpu kernel not support.");
     COND_RETURN_AND_MSG_OUTER(!kernel->HasParamSummary(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1001,
         "kernel does not have param info.");
     

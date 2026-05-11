@@ -21,6 +21,26 @@
 
 namespace cce {
 namespace runtime {
+
+class ArgsBufferGuard {
+public:
+    ~ArgsBufferGuard() {
+        if (buffer_ != nullptr) {
+            free(buffer_);
+            RT_LOG(RT_LOG_DEBUG, "thread exit, free args buffer, size=%llu.", size_);
+            buffer_ = nullptr;
+            size_ = 0ULL;
+        }
+    }
+
+    void* EnsureCapacity(uint64_t requiredSize);
+
+private:
+    static constexpr uint64_t ARGS_BUFFER_DEFAULT_SIZE = 4096ULL;
+    void* buffer_ = nullptr;
+    uint64_t size_ = 0ULL;
+};
+
 class ThreadLocalContainer {
 public:
     static LaunchArgment& GetLaunchArg(void);
@@ -41,8 +61,7 @@ private:
     static __THREAD_LOCAL__ uint32_t envFlags_;
     static __THREAD_LOCAL__ rtArgsSizeInfo_t argsSize_;
     static __THREAD_LOCAL__ AwdHandle watchDogHandle_;
-    static __THREAD_LOCAL__ void *argsBuffer_;
-    static __THREAD_LOCAL__ uint64_t argsBufferSize_;
+    static thread_local ArgsBufferGuard argsBufferGuard_;
 };
 
 enum class CaptureEventModeType : uint8_t {
