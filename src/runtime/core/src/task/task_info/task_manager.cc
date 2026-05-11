@@ -435,6 +435,8 @@ void InitByStream(TaskInfo *const taskInfo, Stream *stream)
     taskInfo->tid = PidTidFetcher::GetCurrentTid();
     taskInfo->bindFlag = false;
     taskInfo->serial = false;
+    RT_LOG(RT_LOG_INFO, "stream_id=%d, task tid=%u, stream tid=%u.", 
+        stream->Id_(), taskInfo->tid, stream->GetCurrentTid());
 }
 
 void SetStarsResultCommon(TaskInfo *taskInfo, const rtLogicCqReport_t &logicCq)
