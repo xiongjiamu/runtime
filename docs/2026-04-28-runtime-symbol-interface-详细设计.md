@@ -373,6 +373,11 @@ rtError_t SymbolTable::GetDeviceAddress(const void *hostVar, uint32_t deviceId, 
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
 
     Program *prog = static_cast<Program *>(entry->binHandle);
+    // 触发 lazy load，确保二进制已加载到设备
+    error = prog->CheckLoaded2Device();
+    COND_RETURN_MSG_INNER(error != RT_ERROR_NONE, error,
+        "Failed to load program to device for symbol lookup, hostVar=%p", hostVar);
+
     const void *baseAddr = prog->GetBinAlignBaseAddr(deviceId);
     NULL_PTR_RETURN_MSG_OUTER(baseAddr, RT_ERROR_PROGRAM_DATA);
 
@@ -656,7 +661,7 @@ rtErrMap_[RT_ERROR_INVALID_SYMBOL] = {ACL_ERROR_RT_INVALID_SYMBOL, "symbol not f
 |------------|----------|---------|
 | symbol 为 NULL | ACL_ERROR_INVALID_PARAM | ACL impl 层 |
 | devPtr/size 为 NULL | ACL_ERROR_INVALID_PARAM | ACL impl 层 |
-| count == 0 | ACL_ERROR_INVALID_PARAM | ACL impl 层 |
+| count == 0 | ACL_SUCCESS（无操作，与 CUDA 对齐） | ACL impl 层 |
 | count > dstMax | ACL_ERROR_INVALID_PARAM | ACL impl 层 |
 | kind 非法（FromSymbol 非 D2H/DEFAULT） | ACL_ERROR_INVALID_PARAM | ACL impl 层 |
 | kind 非法（ToSymbol 非 H2D/DEFAULT） | ACL_ERROR_INVALID_PARAM | ACL impl 层 |
@@ -799,7 +804,7 @@ public:
 |---------|------|----------|---------|
 | MemcpyFromSymbol_NullDst | dst 为 NULL | 无 mock | ACL_ERROR_INVALID_PARAM |
 | MemcpyFromSymbol_NullSymbol | symbol 为 NULL | 无 mock | ACL_ERROR_INVALID_PARAM |
-| MemcpyFromSymbol_ZeroCount | count == 0 | 无 mock | ACL_ERROR_INVALID_PARAM |
+| MemcpyFromSymbol_ZeroCount | count == 0 | 无 mock | ACL_SUCCESS（无操作） |
 | MemcpyFromSymbol_CountOverDstMax | count > dstMax | 无 mock | ACL_ERROR_INVALID_PARAM |
 | MemcpyFromSymbol_InvalidKind | kind 非 D2H/DEFAULT（如传入 H2D） | 无 mock | ACL_ERROR_INVALID_PARAM |
 | MemcpyFromSymbol_SymbolNotFound | 符号未找到 | rtSymbolLookup 返回 ACL_ERROR_RT_INVALID_SYMBOL | ACL_ERROR_RT_INVALID_SYMBOL |
@@ -841,10 +846,58 @@ EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemcpy(_, _, _, _, _))
 ### 8.2 设备地址计算公式
 
 ```
-deviceSymbolAddr = Program::baseAddrAlign_[deviceId] + entry->deviceSymbolOffset
+deviceSymbolAddr[deviceId] = Program::baseAddrAlign_[deviceId] + entry->deviceSymbolOffset
 ```
 
-### 8.3 Program 卸载清理
+**说明**：
+- `baseAddrAlign_[deviceId]`：binary 加载到指定设备后的基地址（每个设备独立，存储在 Program 对象中）
+- `deviceSymbolOffset`：符号在 binary 内的偏移量（注册时从 ELF 解析，所有设备相同）
+
+### 8.3 多设备场景处理
+
+#### 8.3.1 Lazy Load 触发机制
+
+符号查询时，若 binary 未加载到当前设备，触发延迟加载：
+
+```mermaid
+flowchart TD
+    A[GetDeviceAddress] --> B[Lookup hostVar]
+    B --> C[获取 Program]
+    C --> D[CheckLoaded2Device]
+    D --> E{已加载?}
+    E -->|是| F[GetBinAlignBaseAddr]
+    E -->|否| G[触发延迟加载]
+    G --> H[分配设备内存]
+    H --> I[H2D 拷贝 binary]
+    I --> J[设置 baseAddrAlign_]
+    J --> F
+    F --> K[计算 devPtr = baseAddr + offset]
+```
+
+#### 8.3.2 跨设备访问限制
+
+| 场景 | 行为 | 说明 |
+|-----|------|------|
+| 符号注册 | 与 Device 无关 | 注册时仅存储 hostVar → offset 映射 |
+| Device 0 首次查询 | 触发 lazy load 到 Device 0 | 设置 `baseAddrAlign_[0]` |
+| Device 1 首次查询 | 触发 lazy load 到 Device 1 | 设置 `baseAddrAlign_[1]` |
+| 切换 Device 后查询 | 返回对应设备地址 | `devPtr[0] != devPtr[1]` |
+
+**代码示例**：
+```cpp
+// Device 0 首次查询，触发 lazy load
+aclrtSetDevice(0);
+aclrtGetSymbolAddress(&symbol, &devPtr0);  // baseAddrAlign_[0] + offset
+
+// Device 1 首次查询，触发 lazy load
+aclrtSetDevice(1);
+aclrtGetSymbolAddress(&symbol, &devPtr1);  // baseAddrAlign_[1] + offset
+
+// 不同设备返回不同地址
+assert(devPtr0 != devPtr1);
+```
+
+### 8.4 Program 卸载清理
 
 在 `Program::~Program()` 析构函数中调用 `SymbolTable::Instance()->RemoveByBinHandle(this)` 清理符号表，确保所有卸载路径（显式卸载、隐式卸载）都能触发清理，避免 UAF 问题。
 

@@ -101,8 +101,6 @@ aclError aclrtMemcpyFromSymbolImpl(void *dst, size_t dstMax, const void *symbol,
 
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dst);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(symbol);
-    ACL_REQUIRES_POSITIVE(count);
-    ACL_REQUIRES_POSITIVE(dstMax);
 
     if (count > dstMax) {
         ACL_LOG_ERROR("[Check][Count]count[%zu] must be smaller than dstMax[%zu]", count, dstMax);
@@ -154,8 +152,6 @@ aclError aclrtMemcpyFromSymbolAsyncImpl(void *dst, size_t dstMax, const void *sy
 
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dst);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(symbol);
-    ACL_REQUIRES_POSITIVE(count);
-    ACL_REQUIRES_POSITIVE(dstMax);
 
     if (count > dstMax) {
         ACL_LOG_ERROR("[Check][Count]count[%zu] must be smaller than dstMax[%zu]", count, dstMax);
@@ -206,7 +202,6 @@ aclError aclrtMemcpyToSymbolImpl(const void *symbol, const void *src,
 
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(symbol);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(src);
-    ACL_REQUIRES_POSITIVE(count);
 
     rtMemcpyKind_t rtKind = RT_MEMCPY_HOST_TO_DEVICE;
     const aclError aclErr = MemcpyToSymbolKindCheck(kind, rtKind);
@@ -250,7 +245,6 @@ aclError aclrtMemcpyToSymbolAsyncImpl(const void *symbol, const void *src,
 
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(symbol);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(src);
-    ACL_REQUIRES_POSITIVE(count);
 
     rtMemcpyKind_t rtKind = RT_MEMCPY_HOST_TO_DEVICE;
     const aclError aclErr = MemcpyToSymbolKindCheck(kind, rtKind);

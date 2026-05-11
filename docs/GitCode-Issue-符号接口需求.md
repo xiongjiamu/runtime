@@ -217,7 +217,37 @@ deviceSymbolAddr = Program::baseAddrAlign_[deviceId] + entry->deviceSymbolOffset
 - LaunchKernel 时：Kernel::GetFunctionDevAddr 调用 CheckLoaded2Device
 - 符号查找时：GetDeviceAddress 调用 CheckLoaded2Device（新增）
 
-#### 9. 符号表清理机制
+#### 9. 多设备场景处理
+
+**跨设备访问限制**：
+
+| 场景 | 行为 | 说明 |
+|-----|------|------|
+| 符号注册 | 与 Device 无关 | 注册时仅存储 hostVar → offset 映射 |
+| Device 0 首次查询 | 触发 lazy load 到 Device 0 | 设置 `baseAddrAlign_[0]` |
+| Device 1 首次查询 | 触发 lazy load 到 Device 1 | 设置 `baseAddrAlign_[1]` |
+| 切换 Device 后查询 | 返回对应设备地址 | `devPtr[0] != devPtr[1]` |
+
+**关键点**：
+- 符号查询/拷贝必须在目标 Device 的 Context 中执行
+- 同一符号在不同设备返回不同地址（基地址不同）
+- 每个设备首次访问触发独立的 lazy load
+
+**代码示例**：
+```cpp
+// Device 0 首次查询，触发 lazy load
+aclrtSetDevice(0);
+aclrtGetSymbolAddress(&symbol, &devPtr0);  // baseAddrAlign_[0] + offset
+
+// Device 1 首次查询，触发 lazy load
+aclrtSetDevice(1);
+aclrtGetSymbolAddress(&symbol, &devPtr1);  // baseAddrAlign_[1] + offset
+
+// 不同设备返回不同地址
+assert(devPtr0 != devPtr1);
+```
+
+#### 10. 符号表清理机制
 
 符号表清理在 Program::~Program() 析构函数中触发：
 
@@ -239,7 +269,7 @@ Program::~Program()
 - 参考 Kernel 函数表清理模式，一处实现覆盖所有卸载路径
 - 避免显式卸载和隐式卸载清理逻辑不一致的问题
 
-#### 10. 错误码设计
+#### 11. 错误码设计
 
 **分层转换机制**：
 
@@ -260,7 +290,7 @@ RT 内部层 → GetRtExtErrCodeAndSetGlobalErr → errcode_manage.cc 映射表 
 |------------|----------|---------|
 | symbol 为 NULL | ACL_ERROR_INVALID_PARAM | ACL impl 层 |
 | devPtr/size 为 NULL | ACL_ERROR_INVALID_PARAM | ACL impl 层 |
-| count == 0 | ACL_ERROR_INVALID_PARAM | ACL impl 层 |
+| count == 0 | ACL_SUCCESS（无操作，与 CUDA 对齐） | ACL impl 层 |
 | count > dstMax | ACL_ERROR_INVALID_PARAM | ACL impl 层 |
 | kind 非法（FromSymbol 非 D2H/DEFAULT） | ACL_ERROR_INVALID_PARAM | ACL impl 层 |
 | kind 非法（ToSymbol 非 H2D/DEFAULT） | ACL_ERROR_INVALID_PARAM | ACL impl 层 |
@@ -268,7 +298,7 @@ RT 内部层 → GetRtExtErrCodeAndSetGlobalErr → errcode_manage.cc 映射表 
 | 符号未找到 | ACL_ERROR_RT_INVALID_SYMBOL | RT API 层 |
 | context 为 NULL | ACL_ERROR_RT_CONTEXT_NULL | RT API 层 |
 
-#### 11. 参数校验规则
+#### 12. 参数校验规则
 
 | 接口 | 参数 | 校验规则 | 错误码 |
 |-----|------|---------|-------|
@@ -284,7 +314,7 @@ RT 内部层 → GetRtExtErrCodeAndSetGlobalErr → errcode_manage.cc 映射表 
 | aclrtMemcpyToSymbol | src | 非 NULL | ACL_ERROR_INVALID_PARAM |
 | aclrtMemcpyToSymbolAsync | stream | 非 NULL | ACL_ERROR_INVALID_PARAM |
 
-#### 12. 并发安全性设计
+#### 13. 并发安全性设计
 
 **线程安全保证**：
 - SymbolTable 所有公共方法均使用 std::mutex 保护
@@ -296,7 +326,7 @@ RT 内部层 → GetRtExtErrCodeAndSetGlobalErr → errcode_manage.cc 映射表 
 - 多线程并发查找符号：mutex 保护 symbolMap_ 读操作
 - Program 销毁与符号查找并发：RemoveByBinHandle 使用 mutex 保护
 
-#### 13. 与普通 memcpy 的区别
+#### 14. 与普通 memcpy 的区别
 
 | 对比项 | aclrtMemcpy | aclrtMemcpyToSymbol |
 |-------|------------|-------------------|
@@ -305,7 +335,7 @@ RT 内部层 → GetRtExtErrCodeAndSetGlobalErr → errcode_manage.cc 映射表 
 | 越界检查 | 无 | 校验 offset + count <= symbolSize |
 | 适用场景 | 已知设备地址的拷贝 | 设备端全局变量初始化/更新 |
 
-#### 14. 文件变更概要
+#### 15. 文件变更概要
 
 **新增文件（5 个）**：
 - `src/runtime/core/inc/symbol/symbol_table.hpp` - 符号表管理类头文件
@@ -327,7 +357,7 @@ RT 内部层 → GetRtExtErrCodeAndSetGlobalErr → errcode_manage.cc 映射表 
 - `src/runtime/cmake/runtime.cmake` - 添加新源文件
 - `src/acl/aclrt_impl/CMakeLists.txt` - 添加 symbol.cpp
 
-#### 15. 测试设计
+#### 16. 测试设计
 
 | 测试类别 | 关键测试项 | 测试方法 |
 |:-------|:----|:--- |

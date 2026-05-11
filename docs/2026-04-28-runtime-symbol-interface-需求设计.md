@@ -230,7 +230,7 @@ cudaMemcpyToSymbol(constData, hostData, size);  // 直接用符号名
 	2. 在文件A定义，在文件B中声明为extern的__ device __ 的全局变量。如：extern __ device __ convWeights。只支持毕昇编译选项-dc编译模式（cuda：rdc=true），即将A/B/C多个文件编译到一个.o中，生成一个binHandleABC
 	3. 支持的数据类型：基础数据类型、函数指针、结构体、数组；不支持class。此外，不支持函数指针指向的函数体实现不能区分vec和cube的mix算子
 2. 不支持AICPU算子中的全局变量。
-3. 多device场景：符号地址查询和拷贝仅针对当前 device，不支持跨 device 使用。 加载到不同device的deviceSymbolAddr不同。
+3. 多device场景：符号地址查询和拷贝仅针对当前 device，不支持跨 device 使用。
 4. aclrtGetSymbolAddress/aclrtGetSymbolSize只能访问由运行时API自动加载/隐式加载的符号。如 在编译器隐式加载了binary后(binHandle1)，用户又显示加载了相同的binary(binHandle2)，接口只能获取跟binHandle1对应的地址。
 5. 支持在aclgraph中使用aclrtMemcpyToSymbolAsync/aclrtMemcpyFromSymbolAsync，和cuda对齐。
 6. 不支持GE入图
@@ -461,7 +461,7 @@ flowchart TD
 
 #### 二、符号地址查询流程修改
 
-**目标**：根据 hostVar 查找符号表，返回设备地址。
+**目标**：根据 hostVar 查找符号表，返回设备地址。不同device基地址不同，切换 Device 后，相同符号返回不同的设备地址deviceSymbolAddr。
 
 ```mermaid
 flowchart TD
@@ -850,7 +850,7 @@ RTS_API rtError_t rtSymbolLookup(const void *hostVar, void **devPtr, size_t *siz
 struct SymbolEntry {
     void *binHandle;              // Program 指针（binary handle）
     const void *hostVar;          // host 符号指针（键）
-    const char *deviceVarName;    // 设备符号名称（编译器传入的静态字符串，无需动态拷贝）
+    const char *deviceVarName;    // 设备符号名称
     uint32_t deviceSymbolOffset;  // 设备符号偏移量
     uint32_t deviceSymbolSize;    // 符号大小
     uint32_t flags;               // 符号属性标志，是否global/extern
@@ -872,21 +872,18 @@ private:
 
 ### 1.6.4、异常处理
 
-| 异常场景                        | 处理方式                           | 日志输出                                     |
-| --------------------------- | ------------------------------ | ---------------------------------------- |
-| symbol 为 NULL               | 返回 ACL_ERROR_INVALID_PARAM     | 无日志（参数校验）                                |
-| devPtr/size 为 NULL          | 返回 ACL_ERROR_INVALID_PARAM     | 无日志（参数校验）                                |
-| count == 0                  | 返回 ACL_ERROR_INVALID_PARAM     | 无日志（参数校验）                                |
-| count > dstMax              | 返回 ACL_ERROR_INVALID_PARAM     | 无日志（参数校验）                                |
-| kind 非法                     | 返回 ACL_ERROR_INVALID_PARAM     | 无日志（参数校验）                                |
-| offset + count > symbolSize | 返回 ACL_ERROR_INVALID_PARAM     | 无日志（参数校验）                                |
-| 符号未找到                       | 返回 ACL_ERROR_RT_INVALID_SYMBOL | RT_LOG_WARNING "symbol not found"        |
-| Program 基地址为 NULL           | 返回 ACL_ERROR_PROGRAM_DATA      | RT_LOG_ERROR "program base addr is null" |
-| Context 为 NULL              | 返回 ACL_ERROR_CONTEXT_NULL      | RT_LOG_ERROR "context is null"           |
+| 异常场景                        | 处理方式                           | 日志输出                                                       |
+| --------------------------- | ------------------------------ | ---------------------------------------------------------- |
+| symbol 为 NULL               | 返回 ACL_ERROR_INVALID_PARAM     | 无日志（参数校验）                                                  |
+| devPtr/size 为 NULL          | 返回 ACL_ERROR_INVALID_PARAM     | 无日志（参数校验）                                                  |
+| count > dstMax              | 返回 ACL_ERROR_INVALID_PARAM     | 无日志（参数校验）                                                  |
+| kind 非法                     | 返回 ACL_ERROR_INVALID_PARAM     | 无日志（参数校验）                                                  |
+| offset + count > symbolSize | 返回 ACL_ERROR_INVALID_PARAM     | 无日志（参数校验）                                                  |
+| 符号未找到                       | 返回 ACL_ERROR_RT_INVALID_SYMBOL | RT_LOG_ERROR "Symbol hostVar=%p not found in symbol table" |
 
 ## 1.7、性能需求
 
-不涉及。符号接口为一次性查询或拷贝操作，不涉及高频调用场景，不引入额外性能开销。
+不涉及。符号接口为map查询 或 符号拷贝（map查询+内存拷贝）。
 
 ## 1.8、维测需求
 
@@ -898,7 +895,7 @@ COND_RETURN_ERROR_MSG_INNER(it == symbolMap_.end(), RT_ERROR_INVALID_SYMBOL,
 ACL_LOG_CALL_ERROR("rtSymbolLookup failed, runtime result = %d", rtErr);
 ```
 
-**符号注册重复：
+**符号注册重复**：TODO：更新还是不更新
 ```C
 RT_LOG(RT_LOG_WARNING, "Symbol hostVar=%p already registered, will update", hostVar);
 ```
@@ -916,16 +913,19 @@ ACL_LOG_ERROR("[Check][MemcpyToSymbolKind]kind[%d] must be ACL_MEMCPY_HOST_TO_DE
 
 ## 1.9、多线程场景
 
-涉及。符号表使用 `std::mutex` 保护，支持多线程并发注册和查找。
+```C
+// Thread A：运行期间动态 移除符号
+aclrtBinaryUnLoad(handle); // 移除符号（写操作）
+// Thread B：同时查找符号
+aclrtGetSymbolAddress(&symbol, &devPtr);  // → Lookup()（读操作）
+```
+
+涉及到读写符号表的地方 均使用 `std::mutex` 互斥锁保护。
 
 **并发场景分析**：
 - 多线程并发注册符号：mutex 保护 symbolMap_ 写操作
 - 多线程并发查找符号：mutex 保护 symbolMap_ 读操作
 - Program 销毁与符号查找并发：RemoveByBinHandle 使用 mutex 保护
-
-**线程安全保证**：
-- SymbolTable 所有公共方法均使用 mutex 保护
-- 符号查找返回的 SymbolEntry 为稳定引用，不涉及动态分配
 
 ## 1.10、资料设计
 
@@ -958,38 +958,29 @@ TODO：确定6个acl接口的管理分类，在内存管理 章节添加？？�
 
 ### 测试设计表
 
-| 测试类别 | 关键测试项                       | 测试方法                                                                                  | 用例类型 |
-| :--- | :-------------------------- | :------------------------------------------------------------------------------------ | :--- |
-| 功能   | 符号地址查询正常路径                  | Mock rtSymbolLookup 返回成功                                                              | UT   |
-| 功能   | 符号大小查询正常路径                  | Mock rtSymbolLookup 返回成功                                                              | UT   |
-| 功能   | 符号拷贝正常路径                    | Mock rtSymbolLookup + rtMemcpy 成功                                                     | UT   |
-| 功能   | 异步符号拷贝正常路径                  | Mock rtSymbolLookup + rtMemcpyAsync 成功                                                | UT   |
-| 功能   | 符号未找到场景                     | Mock rtSymbolLookup 返回 RT_ERROR_INVALID_SYMBOL                                        | UT   |
-| 异常   | symbol 为 NULL               | 直接调用，校验返回值                                                                            | UT   |
-| 异常   | devPtr/size 为 NULL          | 直接调用，校验返回值                                                                            | UT   |
-| 异常   | count == 0                  | 直接调用，校验返回值                                                                            | UT   |
-| 异常   | count > dstMax              | 直接调用，校验返回值                                                                            | UT   |
-| 异常   | kind 非法                     | 直接调用，校验返回值                                                                            | UT   |
-| 异常   | offset + count > symbolSize | Mock rtSymbolLookup 设置 symbolSize，校验返回值                                               | UT   |
-| 并发   | 多线程注册符号                     | 使用 SymbolTable 并发注册，校验数据一致性                                                           | UT   |
-| 兼容性  | 错误码值校验                      | 验证 ACL_ERROR_RT_INVALID_SYMBOL == 107041                                              | UT   |
-| 集成   | Program 销毁清理符号表             | 调用 DevBinaryUnRegister，校验符号表清理                                                        | UT   |
-| 功能   | 符号地址查询基本功能                  | ST 功能测试用例设计                                                                           | ST   |
-| 功能   | 符号大小查询基本功能                  | ST 功能测试用例设计                                                                           | ST   |
-| 功能   | 符号内存拷贝（Host→Device）         | ST 功能测试用例设计                                                                           | ST   |
-| 功能   | 符号内存拷贝（Device→Host）         | ST 功能测试用例设计                                                                           | ST   |
-| 功能   | 符号内存拷贝异步版本                  | ST 功能测试用例设计                                                                           | ST   |
-| 功能   | 多符号并发操作                     | ST 功能测试用例设计                                                                           | ST   |
-| 功能   | 符号生命周期管理                    | ST 功能测试用例设计                                                                           | ST   |
-| 功能   | 多设备符号查询                     | ST 功能测试用例设计                                                                           | ST   |
-| 功能   | 多流符号操作                      | ST 功能测试用例设计                                                                           | ST   |
-| 异常   | 符号未注册错误处理                   | ST 功能测试用例设计                                                                           | ST   |
-| 异常   | 参数非法错误处理                    | ST 功能测试用例设计                                                                           | ST   |
-| 集成   | 符号拷贝与 Kernel 执行联动           | ST 功能测试用例设计                                                                           | ST   |
-| 功能   | extern全局变量场景测试              | ST 功能测试用例设计                                                                           | ST   |
-| 兼容性  | 芯片兼容性验证                     | Ascend310P/Ascend910B/Ascend910C/Ascend910D<br>符号地址计算正确性<br>内存拷贝正确性<br>Lazy Load 触发机制 | ST   |
-
----
+| 测试类别 | 关键测试项                       | 测试方法                                                             | 用例类型 |
+| :--- | :-------------------------- | :--------------------------------------------------------------- | :--- |
+| 异常   | symbol 为 NULL               | 调用`aclrtGetSymbolAddress(NULL, &devPtr)`，校验返回值                   | UT   |
+| 异常   | devPtr/size 为 NULL          | 调用`aclrtGetSymbolAddress(&symbol, NULL)`，校验返回值                   | UT   |
+| 异常   | count > dstMax              | 调用`aclrtMemcpyFromSymbol(dst, 100, &symbol, 200, ...)`，校验返回值     | UT   |
+| 异常   | kind 非法                     | kind = 999，校验返回值                                                 | UT   |
+| 异常   | offset + count > symbolSize | 偏移 + 拷贝大小超出符号边界，校验返回值                                            | UT   |
+| 异常   | stream 为 NULL（异步接口）         | 调用`aclrtMemcpyFromSymbolAsync(..., NULL)`，校验返回值                  | UT   |
+| 兼容性  | 错误码值校验                      | 验证 ACL_ERROR_RT_INVALID_SYMBOL == 107041                         | UT   |
+| 功能   | 符号地址查询基本功能                  | ST 功能测试用例设计                                                      | ST   |
+| 功能   | 符号大小查询基本功能                  | ST 功能测试用例设计                                                      | ST   |
+| 功能   | 符号内存拷贝（Host→Device）         | ST 功能测试用例设计                                                      | ST   |
+| 功能   | 符号内存拷贝（Device→Host）         | ST 功能测试用例设计                                                      | ST   |
+| 功能   | 符号内存拷贝异步版本                  | ST 功能测试用例设计                                                      | ST   |
+| 功能   | 多符号并发操作                     | ST 功能测试用例设计                                                      | ST   |
+| 功能   | 符号生命周期管理                    | ST 功能测试用例设计                                                      | ST   |
+| 功能   | 多设备符号查询                     | ST 功能测试用例设计                                                      | ST   |
+| 功能   | 多流符号操作                      | ST 功能测试用例设计                                                      | ST   |
+| 异常   | 符号未注册错误处理                   | ST 功能测试用例设计                                                      | ST   |
+| 异常   | 参数非法错误处理                    | ST 功能测试用例设计                                                      | ST   |
+| 集成   | 符号拷贝与 Kernel 执行联动           | ST 功能测试用例设计                                                      | ST   |
+| 功能   | extern全局变量场景测试              | ST 功能测试用例设计                                                      | ST   |
+| 兼容性  | 芯片兼容性验证                     | Ascend310P/Ascend910B/Ascend910C/Ascend910D<br>符号地址和大小获取<br>内存拷贝 | ST   |
 
 ### ST 功能测试用例设计
 
@@ -1492,20 +1483,5 @@ aclrtMemcpyFromSymbol(result_from_symbol, sizeof(result_from_symbol),
 #### ST-013：芯片兼容性验证
 
 **测试目标**：Ascend310P/Ascend910B/Ascend910C/Ascend910D
-符号地址计算正确性
-内存拷贝正确性
-Lazy Load 触发机制
-
----
-
-### ST 异常测试用例
-
-| 用例编号   | 异常场景                        | 测试方法                                                 | 预期结果                         |
-| ------ | --------------------------- | ---------------------------------------------------- | ---------------------------- |
-| ST-E01 | symbol 为 NULL               | `aclrtGetSymbolAddress(NULL, &devPtr)`               | 返回 `ACL_ERROR_INVALID_PARAM` |
-| ST-E02 | devPtr 为 NULL               | `aclrtGetSymbolAddress(&symbol, NULL)`               | 返回 `ACL_ERROR_INVALID_PARAM` |
-| ST-E03 | count > dstMax              | `aclrtMemcpyFromSymbol(dst, 100, &symbol, 200, ...)` | 返回 `ACL_ERROR_INVALID_PARAM` |
-| ST-E04 | count == 0                  | `aclrtMemcpyToSymbol(&symbol, src, 0, ...)`          | 返回 `ACL_ERROR_INVALID_PARAM` |
-| ST-E05 | offset + count > symbolSize | 偏移 + 拷贝大小超出符号边界                                      | 返回 `ACL_ERROR_INVALID_PARAM` |
-| ST-E06 | kind 非法值                    | kind = 999                                           | 返回 `ACL_ERROR_INVALID_PARAM` |
-| ST-E07 | stream 为 NULL（异步接口）         | `aclrtMemcpyFromSymbolAsync(..., NULL)`              | 返回 `ACL_ERROR_INVALID_PARAM` |
+符号地址和大小获取
+内存拷贝
