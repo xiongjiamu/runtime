@@ -1641,3 +1641,27 @@ TEST_F(TaskTestV201, Test_IpcRecordTask)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     free(sqe);
 }
+
+TEST_F(TaskTestV201, RT_SetOpExecuteWithMs)
+{
+    rtError_t error;
+    rtStream_t stream;
+    uint32_t timeout = 0;
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    error = rtSetOpExecuteTimeOut(100);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(TaskTestV201, Test_SetTimeoutConfigTaskSubmitDavid_NoAicpu)
+{
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    int64_t oriAicpuCnt = rtInstance->GetAicpuCnt();
+
+    rtInstance->SetAicpuCnt(0);
+    MOCKER_CPP_VIRTUAL(device_, &Device::IsSupportFeature).stubs().will(returnValue(true));
+
+    rtError_t error = SetTimeoutConfigTaskSubmitDavid(stream_, RT_TIMEOUT_TYPE_OP_WAIT, 1000);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    rtInstance->SetAicpuCnt(oriAicpuCnt);
+}
