@@ -765,7 +765,6 @@ rtError_t CaptureModel::AllocSqAddr(void) const
     return RT_ERROR_NONE;
 }
 
-
 void CaptureModel::BackupArgHandle(const uint16_t streamId, const uint16_t taskId)
 {
     void* argHandle = GetAndEraseArgHandle(streamId, taskId);
@@ -773,6 +772,7 @@ void CaptureModel::BackupArgHandle(const uint16_t streamId, const uint16_t taskI
         argLoaderBackup_.insert(argHandle);
     }
 }
+
 rtError_t CaptureModel::Update(void)
 {
     uint32_t releaseNum = 0U;
@@ -782,7 +782,9 @@ rtError_t CaptureModel::Update(void)
         const int32_t streamId = stm->Id_();
         error = stm->ReBuildDriverStreamResource();
         ERROR_RETURN(error, "free stream id and realloc stream id failed, stream_id=%d, model_id=%d.", streamId, Id_());
+        RT_LOG(RT_LOG_ERROR, "mark-- before UpdateAllPersistentTask")
         error = stm->UpdateAllPersistentTask();
+        RT_LOG(RT_LOG_ERROR, "mark-- after UpdateAllPersistentTask")
         ERROR_RETURN(error, "stream update failed, stream_id=%d, model_id=%d.", streamId, Id_());
         if (stm->GetDelayRecycleTaskSqeNum() == 0U) {
             error = Context_()->ModelDelStream(this, stm);
