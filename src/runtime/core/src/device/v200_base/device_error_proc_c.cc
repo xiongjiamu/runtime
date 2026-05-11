@@ -223,12 +223,15 @@ static const std::map<uint64_t, std::string> g_davidErrorMapInfo = {
     {MTE_BIU_RDWR_RESP, "The DDR address of the MTE instruction is out of range."},
 
     // RINGBUFFER_L1_ERROR_OFFSET
-    {L1_L0A_RDWR_CFLT, "L0A MEM read/write conflict(L0A_RDWR_CFLT)."},
-    {L1_L0B_RDWR_CFLT, "L0B MEM read/write conflict(L0B_RDWR_CFLT)."},
-    {L1_READ_2D_OVERFLOW, "LOAD2D instruction address overflow (READ_OVERFLOW)."},
-    {L1_WRITE_2D_OVERFLOW, "LOAD2D instruction address overflow(WRITE_OVERFLOW)."},
-    {L1_ILLEGAL_CHN_SIZE, "The value of CHN_SIZE is illegal."},
-    {L1_ILLEGAL_K_M_EXT_STEP, "The value of K_M_EXT_STEP is illegal."},
+    {L1_L0A_RDWR_CFLT, "The address for MTE to write L0A conflicts with that for CUBE to read L0A."},
+    {L1_L0B_RDWR_CFLT, "The address for MTE to write L0B conflicts with that for CUBE to read L0B."},
+    {L1_READ_2D_OVERFLOW, "The address of the LOAD2D instruction to read L1 is out of bounds."},
+    {L1_WRITE_2D_OVERFLOW, "The address of the LOAD2D instruction to write L0A/L0B is out of bounds."},
+    {L1_ILLEGAL_CHN_SIZE, "The value of L1H*L1W*channel size of the LOAD3DV2 instruction is greater "
+        "than the size of L1, or the channel size is not aligned."},
+    {L1_ILLEGAL_K_M_EXT_STEP, "The k start pos + k step or m start pos + m step of the LOAD3D instruction "
+        "exceeds the range of the km matrix (the tail is considered as 16 if it is less than 16), "
+        "or the fractal number calculated by step exceeds the range of L0A/L0B"."},
     {L1_ILLEGAL_K_M_START_POS, "The km start pos of the LOAD3D instruction is out of the range of the KM matrix, "
         "the k start pos is not an integral multiple of the number of 32-byte data elements corresponding to the data type, "
         "or the m start pos is not an integral multiple of 16."},
@@ -250,62 +253,63 @@ static const std::map<uint64_t, std::string> g_davidErrorMapInfo = {
         "The LOAD3D K postion is out of the filter range."},
 
     // RINGBUFFER_L1_ERROR_1_OFFSET
-    {FIXP_BIU_RDWR_RESP, ""},
-    {FIXP_STB_ECC_ERR, ""},
-    {FIXP_FBUF_WR_OVERFLOW, "The write address of the FBUF is out of range."},
-    {FIXP_FBUF_RD_OVERFLOW, "The read address of the FBUF is out of range."},
+    {FIXP_BIU_RDWR_RESP, "The address for fixpipe to write GM is invalid"},
+    {FIXP_STB_ECC_ERR, "A multi-bit ECC error occurs when fixpipe reads STB buffer. See the RAS alarm handling"},
+    {FIXP_FBUF_WR_OVERFLOW, "The address for fixpipe to write FBUF is out of bounds."},
+    {FIXP_FBUF_RD_OVERFLOW, "The address for fixpipe to read FBUF is out of bounds."},
     {FIXP_OUT_WR_OVERFLOW, "A overflow error occurs when the FIXP write."},
-    {FIXP_L1_WR_OVERFLOW, "The write address of the L1 is out of range."},
-    {FIXP_L1_RD_OVERFLOW, "The read address of the L1 is out of range."},
-    {FIXP_L0C_RD_OVERFLOW, "The read address of the L0C is out of range."},
-    {FIXP_ILLEGAL_CFG, "The configuration of FIXP is illegal."},
-    {FIXP_ADDR_MISAL, "Read L0C, read L1, and write FIXP buffer addresses are not aligned."},
-    {FIXP_L0C_ECC_ERR, "FIXP instruction error: ECC verification failed when the l0c is read."},
-    {FIXP_L0C_RDWR_CFLT, "L0C read/write conflict."},
-    {FIXP_WRITE_UB_OVFLW, "The write address of the UB is out of range."},
-    {L1_UB_WR_OVFLW, "L1 to UB write overflow(UB_WR_OVERFLOW)."},
-    {L1_WAITSET_ERR, "The configuration of HWATI/HSET is incorrect."},
-    {L1_L1_ECC, "L1 MEM 2bits ECC error(L1_ECC)."},
-    {L1_GDMA_READ_OVERFLOW, "The read address of the MTE instruction is out of range."},
-    {L1_GDMA_WRITE_OVERFLOW, "The write address of the MTE instruction is out of range."},
-    {L1_INSTR_ILLEGAL_CFG, "instruction illegal config(INSTR_ILLEGAL_CFG)"},
-    {L1_INSTR_ADDR_MISALIGN, "Instruction address misalign."},
+    {FIXP_L1_WR_OVERFLOW, "The address for fixpipe to write L1 is out of bounds."},
+    {FIXP_L1_RD_OVERFLOW, "The address for fixpipe to read L1 is out of bounds."},
+    {FIXP_L0C_RD_OVERFLOW, "The address for fixpipe to read L0C is out of bounds."},
+    {FIXP_ILLEGAL_CFG, "The fixpipe instruction parameter is invalid."},
+    {FIXP_ADDR_MISAL, "The address for fixpipe to read L0C, read/write L1, and read/write FBUF is not aligned."},
+    {FIXP_L0C_ECC_ERR, "A multi-bit ECC error occurs when fixpipe reads L0C. See the RAS alarm handling."},
+    {FIXP_L0C_RDWR_CFLT, "The address for fixpipe to read L0C confilicts with that for CUBE to write L0C."},
+    {FIXP_WRITE_UB_OVFLW, "The address for fixpipe to write UB is out of bounds."},
+    {L1_UB_WR_OVFLW, "The address for MTE to move from L1 to UB is out of bounds."},
+    {L1_WAITSET_ERR, "The configuration of HWATI/HSET is invalid."},
+    {L1_L1_ECC, "A multi-bit ECC error occurs when MTE/fixpipe reads L1. See the RAS alarm handling."},
+    {L1_GDMA_READ_OVERFLOW, "The address for the MTE instruction to read L1 is out of bounds."},
+    {L1_GDMA_WRITE_OVERFLOW, "The address for the MTE instruction to write the L0A/L0B bias table is out of bounds."},
+    {L1_INSTR_ILLEGAL_CFG, "The MTE instruction is abnormal. Possible cause: "
+        "The parameter violates the instruction constraints, the binary version does not match, or the instructinon is overwirtten."},
+    {L1_INSTR_ADDR_MISALIGN, "The MTE instruction address is not aligned."},
 
     // RINGBUFFER_SU_ERROR_OFFSET
     {SU_IFU_BUS_ERR_T0, "it is usually instruction errors. The probability is low."},
     {SU_CCU_CALL_DEPTH_OVRFLW_T0, "The number of nesting times of call the function is greater than CTRL[5:2]."},
     {SU_CCU_DIV0_T0, "divide by zero."},
-    {SU_CCU_ILLEGAL_INSTR_T0, "Illegal instruction, which is usually caused by unaligned UUB addresses."},
+    {SU_CCU_ILLEGAL_INSTR_T0, "The scalar instruction is abnormal. Possible cause: "
+        "The parameter violates the instruction constraints, the binary version does not match, or the instructinon is overwirtten."},
     {SU_CCU_NEG_SQRT_T0, "The number of roots is negative. "},
-    {SU_CCU_UB_ECC_T0, "ECC verification failed when UB read/write."},
+    {SU_CCU_UB_ECC_T0, "A multi-bit ECC error occurs when scalar accesses UB. See the RAS alarm handling."},
     {SU_CCU_INF_NAN_T0, "The input of the floating-point instruction run by the CCU is nan/inf."},
-    {SU_CCU_ADDR_ERR_T0, "CCU instruction address check error."},
-    {SU_CCU_BUS_ERR_T0,
-        "When the D-cache reads and writes data to the UB, the response value returned by the bus is a non-zero "
-        "value."},
-    {SU_CCU_DC_DATA_ECC_T0, "A 2-bit ECC error occurs in the data-cache data-ram."},
-    {SU_CCU_DC_TAG_ECC_T0, "A 2-bit ECC error occurs in the data-cache tag-ram."},
+    {SU_CCU_ADDR_ERR_T0, "The address for scalar to use is unaligned or out of bounds "
+        "The GM address exceeds 48 bits, or the on-chip buffer address exceeds the size of the buffer."},
+    {SU_CCU_BUS_ERR_T0, "The address for scalar to access GM is invalid"},
+    {SU_CCU_DC_DATA_ECC_T0, "A multi-bit ECC error occurs when scalar accesses dcache data. See the RAS alarm handling."},
+    {SU_CCU_DC_TAG_ECC_T0, "A multi-bit ECC error occurs when scalar accesses dcache tag. See the RAS alarm handling."},
     {SU_CCU_DIV0_FP_T0, "A error occurs in the FP32 DIV0."},
     {SU_CCU_NEG_SQRT_FP_T0, "The input of the FP SQRT calculation unit is a negative number."},
-    {SU_CCU_ERR_PARITY_ERR_T0, "A parity check error occurs in the SU internal buffer during the safety feature."},
+    {SU_CCU_ERR_PARITY_ERR_T0, "A parity error occurs when SU reads FIFO. See the RAS alarm handling."},
     {SU_CCU_SEQ_ERR_T0, "The SEQ command sequence is incorrect."},
-    {SU_CCU_MPU_ERR_T0, "The MPU address access is invalid."},
+    {SU_CCU_MPU_ERR_T0, "The address for scalar to access the internal buffer is out of bounds."},
     {SU_CCU_LSU_ERR_T0, "When the buffer is enabled, the stack access instruction cache is miss."},
-    {SU_CCU_PB_ECC_ERR_T0, "A 2-bit ECC error occurs in the parameter buffer."},
+    {SU_CCU_PB_ECC_ERR_T0, "A multi-bit ECC error occurs when scalar reads parameter buffer. See the RAS alarm handling."},
     {SU_CCU_SAFETY_CRC_ERR_T0, "MTE CRC error."},
-    {SU_CCU_LSU_ATOMIC_ERR_T0, "Failed to execute atomic on the Scalar LSU."},
-    {SU_CCU_CC_SET_OVFL_ERR_T0,
-        "The value of the flag counter for inter-core communication exceeds the maximum value 15."},
+    {SU_CCU_LSU_ATOMIC_ERR_T0, "The scalar atomic instruction accesses the GM that is modified by scalar "
+        "but is not written back."},
+    {SU_CCU_CC_SET_OVFL_ERR_T0, "The accumulated value of the inter-core communication flag coutner "
+        "exceeds the maximum value 15."},
     {SU_SAFETY_1BIT_ECC_OVFLW_ERR_T0, "Overflow error when the number of 1-bit ECC errors exceeds the preset value."},
-    {SU_CCU_DC_SSBUF_ECC_T0, "ECC is reported in the CCU Scalar buffer."},
-    {SU_HIT_TRAP_ERR_T0, "trap instr error."},
+    {SU_CCU_DC_SSBUF_ECC_T0, "A multi-bit ECC error occurs when scalar reads SS buffer. See the RAS alarm handling."},
+    {SU_HIT_TRAP_ERR_T0, "The trap instruction reports an error."},
     {WARN_AS_EXCEPTION_T0,
-        "An exception is reported when the task ends, because more than 15 1-bit ECC errors or IFU multi-hit events "
-        "occur during task running."},
+        "A 1-bit ECC err occurs 15 times or a multi-hit event occurs in IFU during AICore execution. "
+        "See the RAS alarm handling."},
 
     // sc error
-    {SC_BUS_RESP_TIMEOUT_ERR,
-        "Timeout when the slave bus accesses the SC and no response is received for a long time."},
+    {SC_BUS_RESP_TIMEOUT_ERR, "The bus is busy, and the response times out."},
 
     // RINGBUFFER_VEC_ERROR_OFFSET
     {VEC_DATA_EXCP_MTE, "Data from the MTE is abnormal."},
