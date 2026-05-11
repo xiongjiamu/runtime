@@ -198,10 +198,7 @@ public:
     virtual rtError_t CreateStreamArgRes();
 
     // ArgManager interface
-    bool GetIsHasArgPool() const
-    {
-        return isHasArgPool_;
-    }
+    bool GetIsHasArgPool() const { return isHasArgPool_; }
     virtual uint32_t GetArgPos() const;
     virtual void ArgReleaseStmPool(TaskInfo* const taskInfo) const;
     virtual void ArgReleaseSingleTask(TaskInfo* const taskInfo, bool freeStmPool);
@@ -209,7 +206,8 @@ public:
 
     // kernel参数加载统一入口：通过 ArgManager 4 步流程（copy 判定→分配→地址修复→H2D 拷贝）
     template <typename T>
-    rtError_t LoadArgsInfo(const T* argsInfo, const bool useArgPool, StarsArgLoaderResult* const result,
+    rtError_t LoadArgsInfo(
+        const T* argsInfo, const bool useArgPool, StarsArgLoaderResult* const result,
         const LoadPolicy policy = LoadPolicy{})
     {
         if (argManage_ != nullptr) {

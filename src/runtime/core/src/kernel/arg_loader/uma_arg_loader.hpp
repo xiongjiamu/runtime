@@ -20,7 +20,7 @@ public:
     ~UmaArgLoader() override;
 
     rtError_t Init() override;
-    rtError_t AllocCopyPtrWithGenericPolicy(const uint32_t size, ArgLoaderResult * const result) override;
+    rtError_t AllocCopyPtrWithGenericPolicy(const uint32_t size, ArgLoaderResult* const result) override;
     rtError_t Load(const rtArgsEx_t * const argsInfo,
                    Stream * const stm, ArgLoaderResult * const result) override;
     rtError_t PureLoad(const uint32_t size, const void * const args, ArgLoaderResult * const result) override;

@@ -13,7 +13,7 @@
 
 namespace cce {
 namespace runtime {
-bool ShouldCopyByPolicy(const Stream &stream, uint8_t isNoNeedH2DCopy, LoadPolicy policy)
+bool ShouldCopyByPolicy(const Stream& stream, uint8_t isNoNeedH2DCopy, LoadPolicy policy)
 {
     switch (policy) {
         case LoadPolicy::LP_GENERIC:

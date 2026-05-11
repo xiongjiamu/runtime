@@ -27,7 +27,7 @@ enum class LoadPolicy : uint8_t {
     LP_FFTS         // PureLoad
 };
 
-bool ShouldCopyByPolicy(const Stream &stream, uint8_t isNoNeedH2DCopy, LoadPolicy policy);
+bool ShouldCopyByPolicy(const Stream& stream, uint8_t isNoNeedH2DCopy, LoadPolicy policy);
 
 } // namespace runtime
 } // namespace cce

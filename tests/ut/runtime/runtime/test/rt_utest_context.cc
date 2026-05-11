@@ -873,7 +873,7 @@ public:
         return;
     }
 
-    rtError_t AllocCopyPtrWithGenericPolicy(const uint32_t size, ArgLoaderResult * const result) override
+    rtError_t AllocCopyPtrWithGenericPolicy(const uint32_t size, ArgLoaderResult* const result) override
     {
         return RT_ERROR_NONE;
     }

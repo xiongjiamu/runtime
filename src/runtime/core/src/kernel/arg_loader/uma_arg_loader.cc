@@ -212,7 +212,7 @@ rtError_t UmaArgLoader::LoadInputOutputArgsForMix(const Stream * const stm, void
     return error;
 }
 
-rtError_t UmaArgLoader::AllocCopyPtrWithGenericPolicy(const uint32_t size, ArgLoaderResult * const result)
+rtError_t UmaArgLoader::AllocCopyPtrWithGenericPolicy(const uint32_t size, ArgLoaderResult* const result)
 {
     Handle *argHandle = nullptr;
     result->handle = handleAllocator_->AllocItem();
@@ -852,17 +852,19 @@ rtError_t UmaArgLoader::CheckPolicyPreCondition(uint32_t size, LoadPolicy policy
         }
     }
     if (policy == LoadPolicy::LP_FFTS) {
-        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, size > (ARG_ENTRY_INCRETMENT_SIZE + ARG_ENTRY_SIZE),
-            RT_ERROR_INVALID_VALUE, "size=%u is more than MaxSize=%u", size,
-            (ARG_ENTRY_INCRETMENT_SIZE + ARG_ENTRY_SIZE));
+        COND_RETURN_ERROR_MSG_CALL(
+            ERR_MODULE_GE, size > (ARG_ENTRY_INCRETMENT_SIZE + ARG_ENTRY_SIZE), RT_ERROR_INVALID_VALUE,
+            "size=%u is more than MaxSize=%u", size, (ARG_ENTRY_INCRETMENT_SIZE + ARG_ENTRY_SIZE));
     }
     if (policy == LoadPolicy::LP_CPU_KRN_EX) {
-        COND_RETURN_ERROR(size > itemSize_ && maxArgAllocator_ == nullptr,
-            RT_ERROR_FEATURE_NOT_SUPPORT, "maxArgAllocator_ is nullptr.");
+        COND_RETURN_ERROR(
+            size > itemSize_ && maxArgAllocator_ == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
+            "maxArgAllocator_ is nullptr.");
     }
     if (policy == LoadPolicy::LP_CPU_KRN) {
-        COND_RETURN_ERROR(size > MULTI_GRAPH_ARG_ENTRY_SIZE && superArgAllocator_ == nullptr,
-            RT_ERROR_FEATURE_NOT_SUPPORT, "superArgAllocator_ is nullptr.");
+        COND_RETURN_ERROR(
+            size > MULTI_GRAPH_ARG_ENTRY_SIZE && superArgAllocator_ == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
+            "superArgAllocator_ is nullptr.");
     }
     return RT_ERROR_NONE;
 }

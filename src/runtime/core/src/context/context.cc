@@ -1092,8 +1092,8 @@ rtError_t Context::UpdateNormalKernelTask(TaskInfo * const updateTask, Stream * 
     return RT_ERROR_NONE;
 }
 
-rtError_t Context::LaunchUpdateKernelSubmit(TaskInfo* const updateTask, Stream* const stm, const rtArgsEx_t* const argsInfo,
-    StarsArgLoaderResult& result)
+rtError_t Context::LaunchUpdateKernelSubmit(
+    TaskInfo* const updateTask, Stream* const stm, const rtArgsEx_t* const argsInfo, StarsArgLoaderResult& result)
 {
     Runtime * const rt = Runtime::Instance();
     const Program * const programPtr = updateTask->u.aicTaskInfo.kernel->Program_();
@@ -1134,8 +1134,9 @@ rtError_t Context::LaunchUpdateKernelSubmit(TaskInfo* const updateTask, Stream* 
     return error;
 }
 
-rtError_t Context::LaunchKernelSubmit(TaskInfo*& submitTask, Stream*& stm, const rtArgsEx_t*& argsInfo,
-    StarsArgLoaderResult& result, const Program* const programPtr)
+rtError_t Context::LaunchKernelSubmit(
+    TaskInfo*& submitTask, Stream*& stm, const rtArgsEx_t*& argsInfo, StarsArgLoaderResult& result,
+    const Program* const programPtr)
 {
     SetKernelLaunchParams(stm, argsInfo, *submitTask);
     if (submitTask->isUpdateSinkSqe == 1U) {

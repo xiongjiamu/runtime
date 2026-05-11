@@ -833,10 +833,7 @@ void Stream::ReleaseStreamArgRes()
     }
 }
 
-uint32_t Stream::GetArgPos() const
-{
-    return UINT32_MAX;
-}
+uint32_t Stream::GetArgPos() const { return UINT32_MAX; }
 
 void Stream::ArgReleaseSingleTask(TaskInfo* const taskInfo, bool freeStmPool)
 {
@@ -844,15 +841,9 @@ void Stream::ArgReleaseSingleTask(TaskInfo* const taskInfo, bool freeStmPool)
     UNUSED(freeStmPool);
 }
 
-void Stream::ArgReleaseStmPool(TaskInfo* const taskInfo) const
-{
-    UNUSED(taskInfo);
-}
+void Stream::ArgReleaseStmPool(TaskInfo* const taskInfo) const { UNUSED(taskInfo); }
 
-void Stream::ArgReleaseMultipleTask(TaskInfo* const taskInfo)
-{
-    UNUSED(taskInfo);
-}
+void Stream::ArgReleaseMultipleTask(TaskInfo* const taskInfo) { UNUSED(taskInfo); }
 
 rtError_t Stream::SetupWithoutBindSq()
 {

@@ -64,8 +64,8 @@ rtError_t XpuArgManage::MallocArgMem(void *&devAddr, void *&hostAddr)
     return RT_ERROR_NONE;
 }
 
-rtError_t XpuArgManage::AllocCopyPtr(const uint32_t size, const bool useArgPool, LoadPolicy policy,
-    StarsArgLoaderResult* const result)
+rtError_t XpuArgManage::AllocCopyPtr(
+    const uint32_t size, const bool useArgPool, LoadPolicy policy, StarsArgLoaderResult* const result)
 {
     UNUSED(policy);
     rtError_t error = RT_ERROR_NONE;

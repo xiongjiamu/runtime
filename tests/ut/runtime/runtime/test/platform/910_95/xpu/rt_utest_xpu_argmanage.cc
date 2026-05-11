@@ -107,16 +107,16 @@ TEST_F(ArgManageXpuTest, xpu_alloc_copy_ptr_no_copy)
 
     rtError_t error = rtSetXpuDevice(RT_DEV_TYPE_DPU, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-    Runtime* rt = (Runtime*)Runtime::Instance();
-    XpuContext* context = static_cast<XpuContext*>(rt->GetXpuCtxt());
+    Runtime* rt = (Runtime *)Runtime::Instance();
+    XpuContext* context = static_cast<XpuContext *>(rt->GetXpuCtxt());
 
     const uint32_t prio = RT_STREAM_PRIORITY_DEFAULT;
     const uint32_t flag = 0;
-    Stream** result = new(std::nothrow) Stream*(nullptr);
+    Stream** result = new(std::nothrow) Stream *(nullptr);
     error = context->StreamCreate(prio, flag, result);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    XpuStream* stream = static_cast<XpuStream*>(context->StreamList_().front());
+    XpuStream* stream = static_cast<XpuStream *>(context->StreamList_().front());
     StarsArgLoaderResult result1 = {nullptr, nullptr, nullptr, UINT32_MAX};
     error = stream->ArgManagePtr()->AllocCopyPtr(100, false, LoadPolicy::LP_GENERIC, &result1);
     EXPECT_EQ(error, RT_ERROR_NONE);

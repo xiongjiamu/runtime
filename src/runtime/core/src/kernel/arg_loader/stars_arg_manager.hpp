@@ -34,12 +34,9 @@ class StarsArgManager {
 public:
     explicit StarsArgManager(Stream* const stm) : stream_(stm) {}
 
-    virtual ~StarsArgManager()
-    {
-        stream_ = nullptr;
-    }
+    virtual ~StarsArgManager() { stream_ = nullptr; }
 
-    virtual rtError_t MallocArgMem(void *&devAddr, void *&hostAddr) = 0;
+    virtual rtError_t MallocArgMem(void*& devAddr, void*& hostAddr) = 0;
     virtual void FreeArgMem() = 0;
     virtual bool CreateArgRes();
     virtual void ReleaseArgRes();
@@ -49,7 +46,8 @@ public:
     int32_t GetStmId() const;
 
     template <typename T>
-    rtError_t LoadArgs(const T* argsInfo, const bool useArgPool, StarsArgLoaderResult* const result,
+    rtError_t LoadArgs(
+        const T* argsInfo, const bool useArgPool, StarsArgLoaderResult* const result,
         const LoadPolicy policy = LoadPolicy::LP_GENERIC)
     {
         result->kerArgs = argsInfo->args;
@@ -60,11 +58,11 @@ public:
     }
 
     virtual bool AllocStmPool(const uint32_t size, StarsArgLoaderResult* const result) = 0;
-    bool AllocStmArgPos(const uint32_t argsSize, uint32_t &startPos, uint32_t &endPos);
+    bool AllocStmArgPos(const uint32_t argsSize, uint32_t& startPos, uint32_t& endPos);
     bool RecycleStmArgPos(const uint32_t taskId, const uint32_t stmArgPos);
-    virtual void RecycleDevLoader(void * const handle) = 0;
-    virtual rtError_t AllocCopyPtr(const uint32_t size, const bool useArgPool, LoadPolicy policy,
-        StarsArgLoaderResult* const result) = 0;
+    virtual void RecycleDevLoader(void* const handle) = 0;
+    virtual rtError_t AllocCopyPtr(
+        const uint32_t size, const bool useArgPool, LoadPolicy policy, StarsArgLoaderResult* const result) = 0;
 
     virtual rtError_t AllocNoCopyPtr(StarsArgLoaderResult* const result)
     {
@@ -77,11 +75,11 @@ public:
     virtual rtError_t H2DArgCopy(const StarsArgLoaderResult* const result, void* const args, const uint32_t size) = 0;
 
     uint32_t argPoolSize_{0U};
-    void *devArgResBaseAddr_{nullptr};
-    void *hostArgResBaseAddr_{nullptr};
+    void* devArgResBaseAddr_{nullptr};
+    void* hostArgResBaseAddr_{nullptr};
 
 protected:
-    Stream *stream_;
+    Stream* stream_;
 
 private:
     template <typename T>
@@ -94,8 +92,8 @@ private:
     }
 
     template <typename T>
-    rtError_t LoadArgsWithSpecificPolicy(const T* argsInfo, bool useArgPool, LoadPolicy policy,
-        StarsArgLoaderResult* result)
+    rtError_t LoadArgsWithSpecificPolicy(
+        const T* argsInfo, bool useArgPool, LoadPolicy policy, StarsArgLoaderResult* result)
     {
         const bool shouldCopy = ShouldCopyByPolicy(*stream_, argsInfo->isNoNeedH2DCopy, policy);
         if (shouldCopy) {
@@ -130,7 +128,8 @@ private:
         rtError_t error = AllocCopyPtr(size, useArgPool, policy, result);
         if (error != RT_ERROR_NONE) {
             FreeFail(result);
-            RT_LOG(RT_LOG_ERROR, "Alloc args copy ptr failed, size=%u, device_id=%u, stream_id=%d.", size, devId, stmId);
+            RT_LOG(
+                RT_LOG_ERROR, "Alloc args copy ptr failed, size=%u, device_id=%u, stream_id=%d.", size, devId, stmId);
             return error;
         }
         RT_LOG(RT_LOG_DEBUG, "Alloc args copy ptr success, size=%u, device_id=%u, stream_id=%d.", size, devId, stmId);
@@ -160,33 +159,34 @@ class UbArgManage : public StarsArgManager {
 public:
     using StarsArgManager::StarsArgManager;
     ~UbArgManage() override = default;
-    rtError_t MallocArgMem(void *&devAddr, void *&hostAddr) override;
+    rtError_t MallocArgMem(void*& devAddr, void*& hostAddr) override;
     void FreeArgMem() override;
     bool AllocStmPool(const uint32_t size, StarsArgLoaderResult* const result) override;
-    rtError_t AllocCopyPtr(const uint32_t size, const bool useArgPool, LoadPolicy policy,
-        StarsArgLoaderResult* const result) override;
+    rtError_t AllocCopyPtr(
+        const uint32_t size, const bool useArgPool, LoadPolicy policy, StarsArgLoaderResult* const result) override;
     rtError_t H2DArgCopy(const StarsArgLoaderResult* const result, void* const args, const uint32_t size) override;
-    void RecycleDevLoader(void * const handle) override;
+    void RecycleDevLoader(void* const handle) override;
+
 private:
     struct memTsegInfo memTsegInfo_;
-    rtError_t ParseArgsCpyWqe(const StarsArgLoaderResult * const result, const uint32_t size) const;
+    rtError_t ParseArgsCpyWqe(const StarsArgLoaderResult* const result, const uint32_t size) const;
 };
 
 class PcieArgManage : public StarsArgManager {
 public:
     using StarsArgManager::StarsArgManager;
     ~PcieArgManage() override = default;
-    rtError_t MallocArgMem(void *&devAddr, void *&hostAddr) override;
+    rtError_t MallocArgMem(void*& devAddr, void*& hostAddr) override;
     void FreeArgMem() override;
     bool AllocStmPool(const uint32_t size, StarsArgLoaderResult* const result) override;
-    rtError_t AllocCopyPtr(const uint32_t size, const bool useArgPool, LoadPolicy policy,
-        StarsArgLoaderResult* const result) override;
+    rtError_t AllocCopyPtr(
+        const uint32_t size, const bool useArgPool, LoadPolicy policy, StarsArgLoaderResult* const result) override;
     rtError_t AllocNoCopyPtr(StarsArgLoaderResult* const result) override;
     rtError_t H2DArgCopy(const StarsArgLoaderResult* const result, void* const args, const uint32_t size) override;
-    void RecycleDevLoader(void * const handle) override;
+    void RecycleDevLoader(void* const handle) override;
 };
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce
 
 #endif // __CCE_RUNTIME_STARS_ARG_MANAGER_HPP__

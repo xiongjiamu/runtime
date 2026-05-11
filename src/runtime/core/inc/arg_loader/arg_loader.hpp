@@ -77,7 +77,9 @@ public:
     }
 
     virtual rtError_t Init() = 0;
-    virtual rtError_t AllocCopyPtrWithGenericPolicy(const uint32_t size, ArgLoaderResult * const result) = 0; // for starsv2
+    // for starsv2
+    virtual rtError_t AllocCopyPtrWithGenericPolicy(const uint32_t size, ArgLoaderResult* const result) = 0;
+
     virtual rtError_t Load(const rtArgsEx_t * const argsInfo,
                            Stream * const stm, ArgLoaderResult * const result) = 0;
     virtual rtError_t LoadForMix(const rtArgsEx_t * const argsInfo,

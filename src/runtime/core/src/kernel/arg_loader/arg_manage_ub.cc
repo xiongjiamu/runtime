@@ -65,8 +65,8 @@ bool UbArgManage::AllocStmPool(const uint32_t size, StarsArgLoaderResult* const 
     return true;
 }
 
-rtError_t UbArgManage::AllocCopyPtr(const uint32_t size, const bool useArgPool, LoadPolicy policy,
-    StarsArgLoaderResult* const result)
+rtError_t UbArgManage::AllocCopyPtr(
+    const uint32_t size, const bool useArgPool, LoadPolicy policy, StarsArgLoaderResult* const result)
 {
     UNUSED(policy);
     if (useArgPool && AllocStmPool(size, result)) {

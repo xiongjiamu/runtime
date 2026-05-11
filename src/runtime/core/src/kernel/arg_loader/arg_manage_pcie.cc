@@ -51,8 +51,8 @@ bool PcieArgManage::AllocStmPool(const uint32_t size, StarsArgLoaderResult* cons
     return true;
 }
 
-rtError_t PcieArgManage::AllocCopyPtr(const uint32_t size, const bool useArgPool, LoadPolicy policy,
-    StarsArgLoaderResult* const result)
+rtError_t PcieArgManage::AllocCopyPtr(
+    const uint32_t size, const bool useArgPool, LoadPolicy policy, StarsArgLoaderResult* const result)
 {
     // starsv2 FAST_LAUNCH pool 路径保持不变
     if (policy == LoadPolicy::LP_GENERIC && useArgPool && AllocStmPool(size, result)) {
@@ -89,10 +89,12 @@ rtError_t PcieArgManage::H2DArgCopy(const StarsArgLoaderResult* const result, vo
     rtError_t error = RT_ERROR_NONE;
     Handle *handle = static_cast<Handle *>(result->handle);
     if (handle != nullptr) {
-        // - stars: 对齐现有行为需要，当allocator默认copy策略是COPY_POLICY_DEFAULT的，当不能走PCIe BAR时就可能走
-        //        COPY_POLICY_ASYNC_PCIE_DMA路径，此时H2DMemCopy的dst就必须是CpyHandle*，即需要使用handle->kerArgs。
-        // - starsv2: 由于starv2开启了RT_FEATURE_MEM_H2D_MANAGER_POLICY_SYNC_FORCE，所以不会使用COPY_POLICY_ASYNC_PCIE_DMA会被
-        //          换成COPY_POLICY_SYNC，所以总是使用result->handle即可。
+        // - stars:
+        // 对齐现有行为需要，当allocator默认copy策略是COPY_POLICY_DEFAULT的，当不能走PCIe BAR时就可能走
+        // COPY_POLICY_ASYNC_PCIE_DMA路径，此时H2DMemCopy的dst就必须是CpyHandle*，即需要使用handle->kerArgs。
+        // - starsv2:
+        // 由于starv2开启了RT_FEATURE_MEM_H2D_MANAGER_POLICY_SYNC_FORCE，所以不会使用COPY_POLICY_ASYNC_PCIE_DMA会被
+        // 换成COPY_POLICY_SYNC，所以总是使用result->handle即可。
         void* dst = result->kerArgs;
         if (handle->argsAlloc->GetPolicy() == COPY_POLICY_ASYNC_PCIE_DMA) {
             dst = handle->kerArgs;
