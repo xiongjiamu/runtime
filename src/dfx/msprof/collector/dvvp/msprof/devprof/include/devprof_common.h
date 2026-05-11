@@ -45,6 +45,8 @@ struct AicpuUserProfileBufferInfo {
     uint32_t buffer_size;
     uint32_t reserved;
     uint64_t buffer_base_user_va;
+    uint64_t buffer_read_ptr_user_va;
+    uint64_t buffer_write_ptr_user_va;
 };
 }
 
