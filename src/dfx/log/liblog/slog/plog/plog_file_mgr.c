@@ -390,6 +390,7 @@ STATIC LogStatus PlogWrite(PlogFileList *pstSubInfo, const StLogDataBlock *pstLo
         LOG_CLOSE_FD(fd);
         SELF_LOG_ERROR_N(&g_rootWritePrintNum, WRITE_PRINT_NUM,
             "write to file failed, file=%s, data_length=%u bytes, write_length=%d bytes, strerr=%s.", aucFileName,
+            pstLogData->ulDataLen, ret, strerror(ToolGetErrorCode()));
         LOG_WARN_FPRINTF_ONCE("can not write log to file, file: %s, data_length: %u bytes, "
                               "write_length: %d bytes, possible reason: %s.",
                               aucFileName, pstLogData->ulDataLen, ret, strerror(ToolGetErrorCode()));
