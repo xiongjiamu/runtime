@@ -701,6 +701,7 @@ rtError_t SetTimeoutConfigTaskSubmitDavid(Stream * const stm, const rtTaskTimeou
     const uint32_t timeout)
 {
     TaskInfo *timeoutSetTask = nullptr;
+    Device *device = stm->Device_();
 
     rtError_t error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "Failed to check stream, stream_id=%d, retCode=%#x.",

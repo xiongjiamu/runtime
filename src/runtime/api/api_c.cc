@@ -2537,8 +2537,8 @@ rtError_t rtSetOpExecuteTimeOutWithMs(uint32_t timeout)
     return ACL_RT_SUCCESS;
 }
 
-VISIBILITY_DEFAULT
 rtError_t rtGetOpExecuteTimeOut(uint32_t * const timeout)
+VISIBILITY_DEFAULT
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
