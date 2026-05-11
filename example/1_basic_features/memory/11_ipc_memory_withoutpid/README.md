@@ -1,4 +1,4 @@
-## 11_ipc_memory_withoutpid
+# 11_ipc_memory_withoutpid
 
 ## 描述
 本样例展示了同一个Device、两个进程间的内存共享，在内存共享时关闭进程白名单校验。
@@ -13,28 +13,12 @@
 | Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
 
 ## 编译运行
-环境安装详情以及运行详情请见example目录下的[README](../../../README.md)。
 
+环境安装详情以及运行详情请见 example 目录下的 [README](../../../README.md)。
 
-运行步骤如下：
-
-```bash
-# ${install_root} 替换为 CANN 安装根目录，默认安装在`/usr/local/Ascend`目录
-source ${install_root}/cann/set_env.sh
-export ASCEND_INSTALL_PATH=${install_root}/cann
-
-# ${ascend_name} 替换为昇腾AI处理器的型号，可通过 npu-smi info 查看 Name 字段并去掉空格获得，例如 ascend910b3
-export SOC_VERSION=${ascend_name}
-
-# 部分样例中涉及调用AscendC算子，需配置AscendC编译器ascendc.cmake所在的路径，如 ${install_root}/cann/aarch64-linux/tikcpp/ascendc_kernel_cmake
-# 可在CANN包安装路径下查找ascendc_kernel_cmake，例如find ./ -name ascendc_kernel_cmake，并将${cmake_path}替换为ascendc_kernel_cmake所在路径
-export ASCENDC_CMAKE_DIR=${cmake_path}
-
-# 编译运行
-bash run.sh
-```
 ## CANN RUNTIME API
-在该Sample中，涉及的关键功能点及其关键接口，如下所示：
+
+在该 Sample 中，涉及的关键功能点及其关键接口如下所示：
 - 初始化
     - 调用aclInit接口初始化AscendCL配置。
     - 调用aclFinalize接口实现AscendCL去初始化。
@@ -51,6 +35,22 @@ bash run.sh
     - 调用aclrtIpcMemImportByKey接口获取key的信息，并返回本进程可以使用的Device内存地址指针。
     - 调用aclrtIpcMemClose接口关闭IPC共享内存。
 
-## 已知issue
+## 示例输出
 
-  暂无
+```text
+[INFO]  Process B: get the shareable memory identifier successfully, shareable identifier = ...
+[INFO]  Process B: complete ipc memory sharing
+CANN Version: 1.0.0, TimeStamp: ...
+Destination data: 123
+[INFO]  Allocate memory on the device 0x... successfully
+[INFO]  Write data 123 to the device address 0x...
+[INFO]  Process A: get the shareable memory identifier ... successfully
+CANN Version: 1.0.0, TimeStamp: ...
+Source data: 123
+[INFO]  Process A: receive the completion signal from Process B, completion signal = 1
+[SUCCESS] IPC memory sharing successfully. Values at source and destination are equal: 123
+```
+
+## 已知 issue
+
+暂无。
