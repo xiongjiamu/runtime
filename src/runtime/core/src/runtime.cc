@@ -623,6 +623,9 @@ rtError_t Runtime::GetSocVersionByHardwareVer(int64_t hardwareVersion, int64_t a
 {
     const rtVersion_t ver = static_cast<rtVersion_t>(PLAT_GET_VER(static_cast<uint64_t>(hardwareVersion)));
     switch (chipType_) {
+        case CHIP_910_B_93:
+            InitSocTypeFrom910BVersion(hardwareVersion);
+            break;
         case CHIP_MINI_V3:
             InitSocTypeFrom310BVersion(hardwareVersion);
             break;
