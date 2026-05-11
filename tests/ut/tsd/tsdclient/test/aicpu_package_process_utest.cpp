@@ -218,3 +218,26 @@ TEST_F(AicpuPackageProcessTest, WalkInVersionFileMemsetFail)
     const TSD_StatusT ret = AicpuPackageProcess::WalkInVersionFile(soInstallPath, handler);
     EXPECT_EQ(ret, TSD_INTERNAL_ERROR);
 }
+
+TEST_F(AicpuPackageProcessTest, WalkInVersionFileOpenFail)
+{
+    const std::string soInstallPath = GetDirName();
+    const std::string versionInfoPath = soInstallPath + "version.info";
+    if (!CreateVersionFile(soInstallPath)) {
+        return;
+    }
+    const std::string chmodCmd = "chmod 000 " + versionInfoPath;
+    EXPECT_EQ(PackSystem(chmodCmd.c_str()), 0);
+    const auto handler = [] (const std::string &line) -> bool {
+        (void)line;
+        return false;
+    };
+
+    testing::internal::CaptureStdout();
+    const TSD_StatusT ret = AicpuPackageProcess::WalkInVersionFile(soInstallPath, handler);
+    const std::string output = testing::internal::GetCapturedStdout();
+
+    ClearDir(soInstallPath);
+    EXPECT_EQ(ret, TSD_INTERNAL_ERROR);
+    EXPECT_NE(output.find("Open version file failed, file=" + versionInfoPath), std::string::npos);
+}
