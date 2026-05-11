@@ -141,7 +141,7 @@ struct StubVersionInfo {
 };
 
 const std::map<std::string, StubVersionInfo> kVersionInfoMap = {
-    {"Ascend910A", {"1", "1001"}},        {"Ascend910", {"1", "1001"}},   {"Ascend910B", {"5", "2201"}},
+    {"Ascend910A", {"1", "1001"}},        {"Ascend910", {"1", "1001"}},   {"Ascend910B", {"1", "1001"}},
     {"Ascend910B1", {"5", "2201"}},       {"Ascend910B2", {"5", "2201"}}, {"Ascend310B1", {"7", "3002"}},
     {"Ascend310P", {"4", "2002"}},        {"Ascend310P1", {"4", "2002"}}, {"Ascend310P3", {"4", "2002"}},
     {"Ascend310P5", {"4", "2002"}},       {"Ascend610", {"2", "2001"}},   {"BS9SX1AA", {"2", "2001"}},
