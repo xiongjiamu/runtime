@@ -62,7 +62,7 @@ enum RtDavidCoreErrorType : std::uint16_t {
     L1_ILLEGAL_CHN_SIZE = RINGBUFFER_L1_ERROR_OFFSET + 14U,
     L1_ILLEGAL_K_M_EXT_STEP,
     L1_ILLEGAL_K_M_START_POS,
-    L1_ILLEGAL_FM_SIZE = RINGBUFFER_L1_ERROR_OFFSET + 19U
+    L1_ILLEGAL_FM_SIZE = RINGBUFFER_L1_ERROR_OFFSET + 19U,
     L1_ILLEGAL_STRIDE = RINGBUFFER_L1_ERROR_OFFSET + 21U,
     L1_PADDING_CFG,
     L1_READ_3D_OVERFLOW,
@@ -231,7 +231,7 @@ static const std::map<uint64_t, std::string> g_davidErrorMapInfo = {
         "than the size of L1, or the channel size is not aligned."},
     {L1_ILLEGAL_K_M_EXT_STEP, "The k start pos + k step or m start pos + m step of the LOAD3D instruction "
         "exceeds the range of the km matrix (the tail is considered as 16 if it is less than 16), "
-        "or the fractal number calculated by step exceeds the range of L0A/L0B"."},
+        "or the fractal number calculated by step exceeds the range of L0A/L0B."},
     {L1_ILLEGAL_K_M_START_POS, "The km start pos of the LOAD3D instruction is out of the range of the KM matrix, "
         "the k start pos is not an integral multiple of the number of 32-byte data elements corresponding to the data type, "
         "or the m start pos is not an integral multiple of 16."},
