@@ -31,8 +31,12 @@ rtError_t GetChipTypeFromPlatform(const std::string& socName, rtChipType_t& chip
     try {
         size_t parsePos = 0U;
         const int64_t chipTypeValue = std::stoll(result, &parsePos, 10);
-        COND_PROC_RETURN_ERROR((parsePos != result.size()) || (chipTypeValue < static_cast<int64_t>(CHIP_BEGIN)) ||
-            (chipTypeValue >= static_cast<int64_t>(CHIP_END)), RT_ERROR_INVALID_VALUE, ,
+        const bool isCommonChipType =
+            (chipTypeValue >= static_cast<int64_t>(CHIP_BEGIN)) && (chipTypeValue < static_cast<int64_t>(CHIP_END));
+        const bool isExtChipType = (chipTypeValue >= static_cast<int64_t>(CHIP_EXT_BEGIN)) &&
+                                   (chipTypeValue < static_cast<int64_t>(CHIP_EXT_END));
+        COND_PROC_RETURN_ERROR(
+            (parsePos != result.size()) || (!isCommonChipType && !isExtChipType), RT_ERROR_INVALID_VALUE, ,
             "Chip_type [%s] of socName=%s is invalid.", result.c_str(), socName.c_str());
         chipType = static_cast<rtChipType_t>(chipTypeValue);
     } catch (...) {

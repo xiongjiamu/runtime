@@ -83,6 +83,14 @@ TEST_F(DevInfoManageTest, GetChipTypeFromPlatform)
     result = GetChipTypeFromPlatform("BS9SX1AA", chipType);
     EXPECT_EQ(result, RT_ERROR_NONE);
     EXPECT_EQ(chipType, CHIP_ADC);
+
+    result = GetChipTypeFromPlatform("KirinX90", chipType);
+    EXPECT_EQ(result, RT_ERROR_NONE);
+    EXPECT_EQ(chipType, CHIP_X90);
+
+    result = GetChipTypeFromPlatform("Kirin9030", chipType);
+    EXPECT_EQ(result, RT_ERROR_NONE);
+    EXPECT_EQ(chipType, CHIP_9030);
 }
 
 TEST_F(DevInfoManageTest, GetNpuArchByName)
