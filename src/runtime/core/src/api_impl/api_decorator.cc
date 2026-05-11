@@ -2508,6 +2508,17 @@ rtError_t ApiDecorator::FunctionGetBinary(const Kernel *const funcHandle, Progra
     return impl_->FunctionGetBinary(funcHandle, binHandle);
 }
 
+rtError_t ApiDecorator::FunctionGetParamCount(const Kernel *kernel, size_t *paramCount)
+{
+    return impl_->FunctionGetParamCount(kernel, paramCount);
+}
+
+rtError_t ApiDecorator::FunctionGetParamInfo(const Kernel *kernel, size_t paramIndex,
+                                             size_t *paramOffset, size_t *paramSize)
+{
+    return impl_->FunctionGetParamInfo(kernel, paramIndex, paramOffset, paramSize);
+}
+
 rtError_t ApiDecorator::MemGetAddressRange(void *ptr, void **pbase, size_t *psize)
 {
     return impl_->MemGetAddressRange(ptr, pbase, psize);
