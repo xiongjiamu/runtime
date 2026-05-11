@@ -2177,5 +2177,22 @@ rtError_t ApiImplDavid::MemWaitValue(const void * const devAddr, const uint64_t 
     return CondMemWaitValue(devAddr, value, flag, curStm);
 }
 
+rtError_t ApiImplDavid::StreamAddCondTask(rtCondTaskParams params, Stream * const stm, uint32_t flag)
+{
+    RT_VALIDATE_AND_UNWRAP_OBJECT(params->handle, CondHandle, realHandle);
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
+        "stream is not in current ctx, stream_id=%d.", stm->Id_());
+    COND_RETURN_ERROR_MSG_INNER(!stm->IsCapturing(), RT_ERROR_STREAM_NOT_CAPTURED,
+        "stream is not in capturing state, stream_id=%d.", stm->Id_());
+    COND_RETURN_ERROR_MSG_INNER(stm->Model_() == nullptr, RT_ERROR_STREAM_NOT_CAPTURED,
+        "stream is not binded, stream_id=%d.", stm->Id_());
+    COND_RETURN_ERROR_MSG_INNER(stm->Model_()->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE,
+        "model does not support add condition task, modelType=%d .", stm->Model_()->GetModelType());
+
+    return StreamAddCondTask(realHandle, params, stm, flag);
+}
+
 }  // namespace runtime
 }  // namespace cce

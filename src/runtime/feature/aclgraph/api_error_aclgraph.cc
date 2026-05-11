@@ -14,7 +14,7 @@
 namespace cce {
 namespace runtime {
 
-rtError_t ApiErrorDecorator::StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode)
+rtError_t ApiErrorDecorator::StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode, Model * const mdl)
 {
     NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((mode >= RT_STREAM_CAPTURE_MODE_MAX) || (mode < RT_STREAM_CAPTURE_MODE_GLOBAL)), 
@@ -23,18 +23,33 @@ rtError_t ApiErrorDecorator::StreamBeginCapture(Stream * const stm, const rtStre
     COND_RETURN_AND_MSG_OUTER(!StreamFlagIsSupportCapture(stm->Flags()), RT_ERROR_STREAM_INVALID, ErrorCode::EE1011, __func__,
         StreamFlagsToString(stm->Flags()), "stream flag",
         "Stream " + std::to_string(stm->Id_()) + " does not support the ACL Graph"); 
-    return impl_->StreamBeginCapture(stm, mode);
+    COND_RETURN_ERROR_MSG_INNER((mdl != nullptr) && (mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL), RT_ERROR_INVALID_VALUE,
+        "model does not a capture model, modelType=%d .", mdl->GetModelType());
+
+    return impl_->StreamBeginCapture(stm, mode, mdl);
 }
 
 rtError_t ApiErrorDecorator::StreamEndCapture(Stream * const stm, Model ** const captureMdl)
-{
+{  
     NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(captureMdl, RT_ERROR_INVALID_VALUE);
     COND_RETURN_AND_MSG_OUTER(!StreamFlagIsSupportCapture(stm->Flags()), RT_ERROR_STREAM_INVALID, ErrorCode::EE1011, __func__,
         StreamFlagsToString(stm->Flags()), "stream flag",
         "Stream " + std::to_string(stm->Id_()) + " does not support the ACL Graph");
 
-    return impl_->StreamEndCapture(stm, captureMdl);
+    Model *mdl = nullptr;
+    rtError_t ret = impl_->StreamEndCapture(stm, &mdl);
+    COND_PROC((ret != RT_ERROR_NONE), return ret;);
+
+    CaptureModel* captureModelTmp = dynamic_cast<CaptureModel*>(mdl);
+    if (!captureModelTmp->IsSubCaptureModel()) {
+        NULL_PTR_RETURN_MSG_OUTER(captureMdl, RT_ERROR_INVALID_VALUE);
+    }
+
+    if (captureMdl != nullptr) {
+        *captureMdl = mdl;
+    }
+
+    return ret;
 }
 
 rtError_t ApiErrorDecorator::StreamGetCaptureInfo(const Stream * const stm, rtStreamCaptureStatus * const status,
@@ -107,6 +122,9 @@ rtError_t ApiErrorDecorator::StreamAddToModel(Stream * const stm, Model * const 
         StreamFlagsToString(stm->Flags()), "stream flag",
         "Stream " + std::to_string(stm->Id_()) + " does not support the ACL Graph");
 
+    COND_RETURN_ERROR_MSG_INNER((dynamic_cast<CaptureModel*>(captureMdl))->IsSubCaptureModel(), RT_ERROR_INVALID_VALUE,
+        "sub model does not support stream to model, model_id=%u.", captureMdl->Id_());
+
     return impl_->StreamAddToModel(stm, captureMdl);
 }
 
@@ -134,6 +152,43 @@ rtError_t ApiErrorDecorator::StreamEndTaskGrp(Stream * const stm, TaskGroup ** c
     COND_RETURN_AND_MSG_OUTER((!stm->IsCapturing()), RT_ERROR_STREAM_NOT_CAPTURED, ErrorCode::EE1006,
         __func__, "stream " + std::to_string(stm->Id_()) + " is not in the capture stage");
     return impl_->StreamEndTaskGrp(stm, handle);
+}
+
+rtError_t ApiErrorDecorator::ModelCondHandleCreate(Model * const mdl, uint32_t defaultValue,
+    rtCondHandleFlag_t flag, CondHandle ** const handle)
+{
+    NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(handle, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(static_cast<uint32_t>(flag) > RT_COND_HANDLE_ASSIGN_DEFAULT, 
+        RT_ERROR_INVALID_VALUE, flag, "[0, " + std::to_string(RT_COND_HANDLE_ASSIGN_DEFAULT) + "]");
+    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_FEATURE_NOT_SUPPORT,
+        ErrorCode::EE1006, __func__, "non ACL Graph mode");
+    return impl_->ModelCondHandleCreate(mdl, defaultValue, flag, handle);
+}
+
+rtError_t ApiErrorDecorator::ModelCondHandleDestroy(CondHandle * const handle)
+{
+    NULL_PTR_RETURN_MSG_OUTER(handle, RT_ERROR_INVALID_VALUE);
+    return impl_->ModelCondHandleDestroy(handle);
+}
+
+rtError_t ApiErrorDecorator::ModelCondHandleGetCondPtr(CondHandle * const handle, void ** const devPtr)
+{
+    NULL_PTR_RETURN_MSG_OUTER(handle, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(devPtr, RT_ERROR_INVALID_VALUE);
+    return impl_->ModelCondHandleGetCondPtr(handle, devPtr);
+}
+
+rtError_t ApiErrorDecorator::StreamAddCondTask(rtCondTaskParams params, Stream * const stm, uint32_t flag)
+{
+    NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((static_cast<uint32_t>(params->type) > RT_COND_TASK_TYPE_SWITCH), RT_ERROR_INVALID_VALUE,
+        static_cast<int32_t>(params->type), "[0, " + std::to_string(RT_COND_TASK_TYPE_SWITCH) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((params->size <= 0), RT_ERROR_INVALID_VALUE, params->size, "(0, INT32_MAX]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((flag != 0), RT_ERROR_INVALID_VALUE, flag, "[0, 0]");
+    NULL_PTR_RETURN_MSG_OUTER(params->modelRIArray, RT_ERROR_INVALID_VALUE);
+
+    return impl_->StreamAddCondTask(params, stm, flag);
 }
 
 } // namespace runtime

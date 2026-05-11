@@ -46,6 +46,7 @@
 #include "task_info.h"
 #include "error_code.h"
 #include "stub_task.hpp"
+#include "aclgraph_cond_task.h"
 #include <mutex>
 #include <vector>
 
@@ -190,7 +191,8 @@ static TaskTypeRegisterInfo g_taskDesc[] = {
     {TS_TASK_TYPE_CAPTURE_RECORD, "CAPTURE_RECORD"},
     {TS_TASK_TYPE_CAPTURE_WAIT, "CAPTURE_WAIT"},
     {TS_TASK_TYPE_IPC_RECORD, "IPC_EVENT_RECORD"},
- 	{TS_TASK_TYPE_IPC_WAIT, "IPC_EVENT_WAIT"}
+ 	{TS_TASK_TYPE_IPC_WAIT, "IPC_EVENT_WAIT"},
+ 	{TS_TASK_TYPE_CAPTURE_CONDITION, "CAPTURE_MODEL_CONDITION"}
 };
 
 #if F_DESC("pkgStat")
@@ -741,6 +743,8 @@ uint32_t GetSendSqeNum(TaskInfo * const taskInfo)
         return GetSendSqeNumForRdmaDbSendTask(taskInfo);
     } else if (type == TS_TASK_TYPE_FFTS_PLUS) {
         return GetSendSqeNumForFftsPlusTask(taskInfo);
+    } else if (type == TS_TASK_TYPE_CAPTURE_CONDITION) {
+        return GetSendSqeNumForCaptureModelCondTask(taskInfo);
     } else if ((type == TS_TASK_TYPE_MEM_WAIT_VALUE) || (type == TS_TASK_TYPE_CAPTURE_WAIT) ||
         (type == TS_TASK_TYPE_IPC_WAIT)) {
         return GetSendSqeNumForMemWaitTask(taskInfo);
@@ -960,6 +964,7 @@ void RegTaskToCommandFunc(const std::vector<rtChipType_t> &chipTypes)
         toCommandFunc[TS_TASK_TYPE_MEM_WRITE_VALUE] = nullptr;
         toCommandFunc[TS_TASK_TYPE_MEM_WAIT_VALUE] = nullptr;
         toCommandFunc[TS_TASK_TYPE_TASK_SQE_UPDATE] = &ToCommandBodyForSqeUpdateTask;
+        toCommandFunc[TS_TASK_TYPE_CAPTURE_CONDITION] = nullptr;
     }
 }
 static void RegTaskToSqefunc(const std::vector<rtChipType_t> &chipTypes)
@@ -1043,6 +1048,7 @@ static void RegTaskToSqefunc(const std::vector<rtChipType_t> &chipTypes)
         toSqeFunc[TS_TASK_TYPE_CAPTURE_WAIT] = &ConstructSqeForMemWaitValueTask;
         toSqeFunc[TS_TASK_TYPE_IPC_RECORD] = &ConstructSqeForMemWriteValueTask;
         toSqeFunc[TS_TASK_TYPE_IPC_WAIT] = &ConstructSqeForMemWaitValueTask;
+        toSqeFunc[TS_TASK_TYPE_CAPTURE_CONDITION] = &ConstructSqeForCaptureModelCondTask;
     }
 }
 
@@ -1073,6 +1079,7 @@ static void RegTaskUnInitFunc(const std::vector<rtChipType_t> &chipTypes)
         taskUnInitFunc[TS_TASK_TYPE_RDMA_PI_VALUE_MODIFY] = &RdmaPiValueModifyTaskUnInit;
         taskUnInitFunc[TS_TASK_TYPE_CAPTURE_WAIT] = &MemWaitTaskUnInit;
         taskUnInitFunc[TS_TASK_TYPE_IPC_WAIT] = &MemWaitTaskUnInit;
+        taskUnInitFunc[TS_TASK_TYPE_CAPTURE_CONDITION] = &CaptureModelCondTaskUnInit;
     }
 }
 
@@ -1181,6 +1188,7 @@ static void RegDoCompleteSuccFunc(const std::vector<rtChipType_t> &chipTypes)
         doCompleteSuccFunc[TS_TASK_TYPE_IPC_RECORD] = &DoCompleteSuccessForIpcRecordTask;
         doCompleteSuccFunc[TS_TASK_TYPE_IPC_WAIT] = &DoCompleteSuccessForIpcWaitTask;
         doCompleteSuccFunc[TS_TASK_TYPE_TASK_SQE_UPDATE] = &DoCompleteSuccess;
+        doCompleteSuccFunc[TS_TASK_TYPE_CAPTURE_CONDITION] = &DoCompleteSuccess;
     }
 }
 

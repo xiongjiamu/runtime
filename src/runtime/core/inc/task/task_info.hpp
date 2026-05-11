@@ -167,6 +167,7 @@ typedef struct tagTaskInfoStru {
         DqsInterChipProcTaskInfo dqsInterChipPostProcTask;
         DqsAdspcTaskInfo dqsAdspcTaskInfo;
         SqeUpdateTaskInfo sqeUpdateTask;
+        CaptureConditionTaskInfo captureCondTask;
     } u;
 
     rtPkgDesc pkgStat[RT_PACKAGE_TYPE_BUTT];
@@ -262,6 +263,7 @@ rtError_t RemoteEventWaitTaskInit(TaskInfo * const taskInfo, Event *const eventR
                                   const int32_t srcDeviceId, const int32_t eventIndex);
 rtError_t EventWaitTaskInit(TaskInfo * const taskInfo, Event *const eventRec, const int32_t eventIndex,
                             const uint32_t timeout, const uint8_t waitFlag = 0U);
+uint32_t GetEndGraphNotifyId(const Model * const mdl);
 
 // task init func
 void CcuLaunchTaskInit(TaskInfo *taskInfo, rtCcuTaskInfo_t *const ccuInfo);

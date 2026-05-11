@@ -171,7 +171,7 @@ public:
 
     rtError_t StreamsUpdate(void);
 
-    rtError_t StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode);
+    rtError_t StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode, Model * const mdl = nullptr);
 
     rtError_t StreamEndCapture(Stream * const stm, Model ** const captureMdl);
 
@@ -181,6 +181,8 @@ public:
     rtError_t StreamBeginTaskUpdate(Stream * const stm, TaskGroup * handle) const;
 
     rtError_t StreamEndTaskUpdate(Stream * const stm) const;
+
+    rtError_t StreamAddCondTask(CondHandle *condHandle, rtCondTaskParams params, Stream * const stm, uint32_t flag);
 
     rtError_t ModelGetNodes(const Model * const mdl, uint32_t * const num);
 
@@ -561,6 +563,7 @@ public:
     void ProcessReportFastRingBuffer() const;
     rtError_t TryRecycleCaptureModelResource(const uint32_t allocSqNum, const uint32_t ntfCnt,
         const CaptureModel * const excludeMdl);
+    uint64_t AllocateResourceGroupId();
     void PushContextErrMsg();
     void PopContextErrMsg();
     virtual rtError_t TearDownStream(Stream *stm, bool flag = true) const;
@@ -605,6 +608,7 @@ private:
     std::mutex captureLock_;
     rtStreamCaptureMode captureMode_{RT_STREAM_CAPTURE_MODE_MAX};
     uint32_t captureModeRefNum_[RT_STREAM_CAPTURE_MODE_MAX] = {0U};
+    std::atomic<uint64_t> resourceGroupIdCounter_{0U};  // 资源组ID计数器
     bool isForceReset_ = false;
     Atomic<bool> callBackThreadExist_;
     ContextCallBack threadCallBack_;

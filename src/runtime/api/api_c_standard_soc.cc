@@ -414,6 +414,11 @@ rtError_t rtsLaunchUpdateTask(rtStream_t destStm, uint32_t destTaskId, rtStream_
         case RT_UPDATE_DSA_TASK: {
             PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(destStm, RT_ERROR_INVALID_VALUE);
             RT_VALIDATE_AND_UNWRAP_OBJECT(destStm, Stream, destStream);
+            Stream *captureStream = destStream->GetCaptureStream();
+            if (captureStream != nullptr) {
+                COND_RETURN_AND_MSG_OUTER(captureStream->IsSubCaptureModel(), RT_ERROR_STREAM_NOT_SUPPORT_OPERA,
+                    ErrorCode::EE1006, __func__, "updating task in a sub capture model stream");
+            }
 
             const Runtime * const rtInstance = Runtime::Instance();
             NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
@@ -720,7 +725,9 @@ rtError_t rtStreamEndCapture(rtStream_t stm, rtModel_t *captureMdl)
     const rtError_t error = apiInstance->StreamEndCapture(streamPtr,
                                                           RtPtrToPtr<Model **>(captureMdl));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
-    *captureMdl = ExportEmbeddedHandle<rtModel_t>(RtPtrToPtr<Model *>(*captureMdl));
+    if (captureMdl != nullptr) {
+        *captureMdl = ExportEmbeddedHandle<rtModel_t>(RtPtrToPtr<Model *>(*captureMdl));
+    }
     return ACL_RT_SUCCESS;
 }
 
@@ -746,6 +753,79 @@ rtError_t rtStreamGetCaptureInfo(rtStream_t stm, rtStreamCaptureStatus * const s
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     StoreOptionalEmbeddedHandle<rtModel_t>(
         ((captureMdl == nullptr) || (*captureMdl == nullptr)) ? nullptr : RtPtrToPtr<Model *>(*captureMdl), captureMdl);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtModelCondHandleCreate(rtModel_t mdl, uint32_t defaultLaunchValue, rtCondHandleFlag_t flag,
+    rtCondHandle_t *handle)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(mdl, Model, realModel);
+    CondHandle *condHandle = nullptr;
+    const rtError_t error = apiInstance->ModelCondHandleCreate(realModel, defaultLaunchValue, flag, &condHandle);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    *handle = ExportEmbeddedHandle<rtCondHandle_t>(condHandle);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtModelCondHandleDestroy(rtCondHandle_t handle)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(handle, CondHandle, realHandle);
+    const rtError_t error = apiInstance->ModelCondHandleDestroy(realHandle);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtModelCondHandleGetCondPtr(rtCondHandle_t handle, void **devPtr)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(handle, CondHandle, realHandle);
+    const rtError_t error = apiInstance->ModelCondHandleGetCondPtr(realHandle, devPtr);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtStreamAddCondTask(rtCondTaskParams params, rtStream_t stm, uint32_t flag)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, realStm);
+    const rtError_t error = apiInstance->StreamAddCondTask(params, realStm, flag);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+
+    for (uint32_t i = 0; i < params.size; i++) {
+        StoreOptionalEmbeddedHandle<rtModel_t>(RtPtrToPtr<Model *>(params.modelRIArray[i]), &params.modelRIArray[i]);
+    }
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtStreamBeginCaptureToModel(rtStream_t stm, rtModel_t mdl, const rtStreamCaptureMode mode)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    const Runtime * const rtInstance = Runtime::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
+    const rtChipType_t chipType = rtInstance->GetChipType();
+    if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH)) {
+        RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support, return.",
+            static_cast<int32_t>(chipType));
+        return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
+    }
+
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(mdl, Model, realModel);
+    const rtError_t error = apiInstance->StreamBeginCapture(static_cast<Stream *>(stm), mode, realModel);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+
     return ACL_RT_SUCCESS;
 }
 
