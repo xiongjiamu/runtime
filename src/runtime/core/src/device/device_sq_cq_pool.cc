@@ -22,6 +22,13 @@ DeviceSqCqPool::DeviceSqCqPool(Device * const dev)
 }
 DeviceSqCqPool::~DeviceSqCqPool()
 {
+    TearDown();
+    device_ = nullptr;
+}
+
+void DeviceSqCqPool::TearDown() noexcept
+{
+    COND_RETURN_VOID(device_ == nullptr, "DeviceSqCqPool has no owner device.");
     RT_LOG(RT_LOG_DEBUG, "free sq cq pool deviceId=%u, tsId=%u, occupyList_size=%u, freeList_size=%u",
         device_->Id_(), device_->DevGetTsId(), deviceSqCqOccupyList_.size(), deviceSqCqFreeList_.size());
     for (const auto &sqCqOccupyMember : deviceSqCqOccupyList_) {

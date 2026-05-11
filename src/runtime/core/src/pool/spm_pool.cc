@@ -32,9 +32,14 @@ SpmPool::SpmPool(Device * const devPtr)
 
 SpmPool::~SpmPool()
 {
-    DELETE_O(spmAllocator_);
+    TearDown();
     DELETE_A(spmBases_);
     dev_ = nullptr;
+}
+
+void SpmPool::TearDown() noexcept
+{
+    DELETE_O(spmAllocator_);
 }
 
 rtError_t SpmPool::Init()

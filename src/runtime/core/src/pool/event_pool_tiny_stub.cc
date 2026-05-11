@@ -22,6 +22,10 @@ EventPool::~EventPool() noexcept
 {
 }
 
+void EventPool::TearDown() noexcept
+{
+}
+
 rtError_t EventPool::AllocEventIdFromDrv(int32_t * const eventId)
 {
     UNUSED(eventId);

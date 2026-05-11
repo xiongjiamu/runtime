@@ -30,6 +30,7 @@ class DeviceSqCqPool : public NoCopy {
 public:
     explicit DeviceSqCqPool(Device * const dev);
     ~DeviceSqCqPool() override;
+    void TearDown() noexcept;
 
     rtError_t Init(void) const;
     void PreAllocSqCq(void);

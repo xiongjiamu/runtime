@@ -29,6 +29,12 @@ EventExpandingPool::EventExpandingPool(Device * const dev)
 
 EventExpandingPool::~EventExpandingPool()
 {
+    TearDown();
+    device_ = nullptr;
+}
+
+void EventExpandingPool::TearDown() noexcept
+{
     for (int i = 0; i < MAX_POOL_CNT; ++i) {
         DELETE_O(eventAllocator_[i]);
     }

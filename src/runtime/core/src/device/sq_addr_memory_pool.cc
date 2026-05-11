@@ -49,13 +49,18 @@ SqAddrMemoryOrder::SqAddrMemoryOrder(Device * const dev)
 }
 SqAddrMemoryOrder::~SqAddrMemoryOrder()
 {
+    TearDown();
+    device_ = nullptr;
+}
+
+void SqAddrMemoryOrder::TearDown() noexcept
+{
     RT_LOG(RT_LOG_DEBUG, "free sq addr order");
     for (auto& pair : sqAddrAllocators_) {
         DELETE_O(pair.second);
     }
 
     sqAddrAllocators_.clear();
-    device_ = nullptr;
 }
 
 rtError_t SqAddrMemoryOrder::Init() const

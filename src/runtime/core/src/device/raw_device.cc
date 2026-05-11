@@ -105,9 +105,21 @@ RawDevice::RawDevice(const uint32_t devId)
 
 RawDevice::~RawDevice() noexcept
 {
+    if (eventExpandingPool_ != nullptr) {
+        eventExpandingPool_->TearDown();
+    }
     DELETE_O(eventExpandingPool_);
+    if (deviceSqCqPool_ != nullptr) {
+        deviceSqCqPool_->TearDown();
+    }
     DELETE_O(deviceSqCqPool_);
+    if (sqAddrMemoryOrder_ != nullptr) {
+        sqAddrMemoryOrder_->TearDown();
+    }
     DELETE_O(sqAddrMemoryOrder_);
+    if (eventPool_ != nullptr) {
+        eventPool_->TearDown();
+    }
     DELETE_O(eventPool_); // need free all id, may send task.
     DeleteStream(ctrlStream_);
     DELETE_O(ctrlRes_);
@@ -116,6 +128,9 @@ RawDevice::~RawDevice() noexcept
     ctrlSQ_.reset();
     DELETE_O(argLoader_);
     DELETE_O(ubArgLoader_);
+    if (spmPool_ != nullptr) {
+        spmPool_->TearDown();
+    }
     DELETE_O(spmPool_);
     DELETE_O(streamSqCqManage_);
     DELETE_O(kernelMemPoolMng_);
@@ -737,8 +752,14 @@ rtError_t RawDevice::Init()
     return RT_ERROR_NONE;
 
 SQ_ADDR_MEMORY_FREE:
+    if (sqAddrMemoryOrder_ != nullptr) {
+        sqAddrMemoryOrder_->TearDown();
+    }
     DELETE_O(sqAddrMemoryOrder_);
 DEVICE_SQ_CQ_FREE:
+    if (deviceSqCqPool_ != nullptr) {
+        deviceSqCqPool_->TearDown();
+    }
     DELETE_O(deviceSqCqPool_);
 MODULES_ALLOC_FREE:
     DELETE_O(modulesAllocator_);
@@ -752,12 +773,21 @@ LOADER_FREE:
     DELETE_O(argLoader_);
     DELETE_O(ubArgLoader_);
 EVENT_EXE_FREE:
+    if (eventExpandingPool_ != nullptr) {
+        eventExpandingPool_->TearDown();
+    }
     DELETE_O(eventExpandingPool_);
 SNAPSHOT_FREE:
     DELETE_O(deviceSnapshot_);
 EVENT_FREE:
+    if (eventPool_ != nullptr) {
+        eventPool_->TearDown();
+    }
     DELETE_O(eventPool_);
 SPM_FREE:
+    if (spmPool_ != nullptr) {
+        spmPool_->TearDown();
+    }
     DELETE_O(spmPool_);
 ENGINE_FREE:
     DELETE_O(engine_);

@@ -21,6 +21,10 @@ EventExpandingPool::~EventExpandingPool()
 {
 }
 
+void EventExpandingPool::TearDown() noexcept
+{
+}
+
 rtError_t EventExpandingPool::AllocAndInsertEvent(void ** const eventAddr, int32_t *eventId)
 {
     UNUSED(eventAddr);

@@ -40,6 +40,7 @@ class SqAddrMemoryOrder : public NoCopy {
 public:
     explicit SqAddrMemoryOrder(Device * const dev);
     ~SqAddrMemoryOrder() override;
+    void TearDown() noexcept;
     rtError_t Init() const;
     uint32_t GetMemOrderSizeByMemOrderType(const uint32_t memOrderType) const;
     uint32_t GetMemOrderTypeByMemSize(const uint32_t memSize) const;

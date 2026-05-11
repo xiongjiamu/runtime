@@ -21,6 +21,7 @@ class SpmPool : public NoCopy {
 public:
     explicit SpmPool(Device * const devPtr);
     ~SpmPool() override;
+    void TearDown() noexcept;
     rtError_t Init();
     rtError_t AllocSPM(void **dptr, const uint64_t size);
     rtError_t FreeSPM(const void * const dptr);

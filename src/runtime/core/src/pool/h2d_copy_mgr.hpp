@@ -83,6 +83,7 @@ public:
         const uint32_t maxCnt, const BufferAllocator::Strategy stg, H2DCopyPolicy policy);
     H2DCopyMgr(Device * const dev, H2DCopyPolicy policy);
     ~H2DCopyMgr() override;
+    void TearDown() noexcept;
 
     void Init(Device * const dev, const uint32_t size);
     void *AllocDevMem(const bool isLogError = true);
