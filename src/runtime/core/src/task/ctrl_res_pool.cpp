@@ -47,6 +47,15 @@ CtrlResEntry::CtrlResEntry()
 
 CtrlResEntry::~CtrlResEntry() noexcept
 {
+    TearDown();
+    return;
+}
+
+void CtrlResEntry::TearDown() noexcept
+{
+    if ((taskPool_ == nullptr) && (taskList_ == nullptr) && (taskBaseAddr_ == nullptr) && (dev_ == nullptr)) {
+        return;
+    }
     RT_LOG(RT_LOG_INFO, "free ctrl stream pool.");
     DELETE_A(taskPool_);
     DELETE_A(taskList_);

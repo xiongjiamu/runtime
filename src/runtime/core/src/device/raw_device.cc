@@ -122,6 +122,9 @@ RawDevice::~RawDevice() noexcept
     }
     DELETE_O(eventPool_); // need free all id, may send task.
     DeleteStream(ctrlStream_);
+    if (ctrlRes_ != nullptr) {
+        ctrlRes_->TearDown();
+    }
     DELETE_O(ctrlRes_);
     DeleteStream(primaryStream_);
     DeleteStream(tsFftsDsaStream_);
@@ -1912,7 +1915,7 @@ void RawDevice::CtrlResEntrySetup()
         return;
     }
     const rtError_t error = ctrlRes_->Init(this);
-    COND_PROC((error != RT_ERROR_NONE), DELETE_O(ctrlRes_);)
+    COND_PROC((error != RT_ERROR_NONE), ctrlRes_->TearDown(); DELETE_O(ctrlRes_);)
 }
 
 void RawDevice::TryFreeAllEventPoolId()
@@ -1953,12 +1956,14 @@ void RawDevice::CtrlStreamSetup()
 
     ctrlStream_ = new (std::nothrow) CtrlStream(this);
     COND_PROC((ctrlStream_ == nullptr),
+        ctrlRes_->TearDown();
         DELETE_O(ctrlRes_);
         return;)
 
     const rtError_t error = ctrlStream_->Setup();
     COND_PROC((error != RT_ERROR_NONE),
         DeleteStream(ctrlStream_);
+        ctrlRes_->TearDown();
         DELETE_O(ctrlRes_);
         return;)
     RT_LOG(RT_LOG_INFO, "[ctrlsq]New ctrlStream ok, Runtime_alloc_size %zu(bytes), stream_id=%d.",
