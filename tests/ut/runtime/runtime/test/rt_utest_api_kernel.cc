@@ -718,7 +718,7 @@ TEST_F(ApiKernelTest, TestRtFunctionGetParamCount_Success_RealDecorator)
         paramInfos[i].info.offset = i * 32;
         paramInfos[i].info.size = 32;
     }
-    kernel.SetParamInfos(paramInfos, 5);
+    kernel.SetParamInfos(paramInfos);
     
     size_t paramCount = 0;
     rtError_t error = rtFunctionGetParamCount(static_cast<const void *>(&kernel), &paramCount);
@@ -803,7 +803,7 @@ TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_Success_RealDecorator)
     paramInfos[1].info.size = 128;
     paramInfos[2].info.offset = 192;
     paramInfos[2].info.size = 256;
-    kernel.SetParamInfos(paramInfos, 3);
+    kernel.SetParamInfos(paramInfos);
     
     size_t paramOffset = 0;
     size_t paramSize = 0;
