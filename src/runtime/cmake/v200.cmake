@@ -577,7 +577,9 @@ macro(add_runtime_v200_library target_name)
         -fvisibility=hidden
         -fno-common
         -fno-strict-aliasing
-        $<$<STREQUAL:${CMAKE_CXX_COMPILER_VERSION},7.3.0>:-Werror>
+        -Werror
+        -Werror=missing-field-initializers
+        -Wunused
         $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:-Wextra>
         $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:-Wfloat-equal>
     )
