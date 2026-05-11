@@ -26,13 +26,13 @@ EventPool::EventPool(Device *device, uint32_t tsId)
 EventPool::~EventPool() noexcept
 {
     TearDown();
-    DELETE_A(eventQueue_);
     device_ = nullptr;
 }
 
 void EventPool::TearDown() noexcept
 {
     (void)FreeAllEvent();
+    DELETE_A(eventQueue_);
 }
 
 uint32_t EventPool::GetQueueAvilableNum() const
