@@ -2686,16 +2686,6 @@ rtError_t ApiImpl::MemsetD32Async(void* const dst, const uint64_t destMax,
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
     // 3. 获取流（如为空则使用默认流） (ApiImpl::MemcpyAsync里面有)
-    Stream* curStm = stm;
-
-    if (curStm == nullptr) {
-        curStm = curCtx->DefaultStream_();
-        NULL_STREAM_PTR_RETURN_MSG(curStm);
-    }
-
-    COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-                                "Stream is not in current context, stream_id=%d.",
-                                curStm->Id_());
 
     // 4. 获取内存位置属性
     Device* device = curCtx->Device_();
