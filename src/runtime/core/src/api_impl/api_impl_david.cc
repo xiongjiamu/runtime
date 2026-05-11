@@ -1941,7 +1941,8 @@ static void UnknowErrorProc(const Context * const curCtx, rtErrorInfo * const er
 
 rtError_t ApiImplDavid::GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * const errorInfo)
 {
-    Context * const curCtx = CurrentContext();
+    const uint32_t tsId = InnerThreadLocalContainer::GetTsId();
+    Context * const curCtx = Runtime::Instance()->GetPriCtxByDeviceId(deviceId, tsId);
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     Device * const dev = curCtx->Device_();
     NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
@@ -2045,7 +2046,8 @@ static void L3PortErrorStatusReset(Device * const dev)
 rtError_t ApiImplDavid::RepairError(const uint32_t deviceId, const rtErrorInfo * const errorInfo)
 {
     rtError_t error = RT_ERROR_NONE;
-    Context * const curCtx = CurrentContext();
+    const uint32_t tsId = InnerThreadLocalContainer::GetTsId();
+    Context * const curCtx = Runtime::Instance()->GetPriCtxByDeviceId(deviceId, tsId);
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     Device * const dev = curCtx->Device_();
     NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
