@@ -850,9 +850,9 @@ RTS_API rtError_t rtSymbolLookup(const void *hostVar, void **devPtr, size_t *siz
 struct SymbolEntry {
     void *binHandle;              // Program 指针（binary handle）
     const void *hostVar;          // host 符号指针（键）
-    std::string deviceVarName;    // 设备符号名称
-    uint64_t deviceSymbolOffset;  // 设备符号偏移量
-    uint64_t deviceSymbolSize;    // 符号大小
+    const char *deviceVarName;    // 设备符号名称（编译器传入的静态字符串，无需动态拷贝）
+    uint32_t deviceSymbolOffset;  // 设备符号偏移量
+    uint32_t deviceSymbolSize;    // 符号大小
     uint32_t flags;               // 符号属性标志，是否global/extern
 };
 ```

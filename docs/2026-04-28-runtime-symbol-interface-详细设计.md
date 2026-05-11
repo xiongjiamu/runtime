@@ -61,9 +61,9 @@
 struct SymbolEntry {
     void *binHandle;              // Program 指针（binary handle）
     const void *hostVar;          // Host 符号指针（查找键）
-    std::string deviceVarName;    // 设备符号名称
-    uint64_t deviceSymbolOffset;  // 设备符号偏移量（从 Program::SymbolOffset 获取）
-    uint64_t deviceSymbolSize;    // 符号大小
+    const char *deviceVarName;    // 设备符号名称（编译器传入的静态字符串，无需动态拷贝）
+    uint32_t deviceSymbolOffset;  // 设备符号偏移量（从 Program::SymbolOffset 获取）
+    uint32_t deviceSymbolSize;    // 符号大小
     uint32_t flags;               // 符号属性标志
 };
 ```
@@ -72,9 +72,9 @@ struct SymbolEntry {
 |-----|------|------|------|
 | binHandle | void* | Program 指针 | rtRegisterVariable 参数 |
 | hostVar | const void* | host 符号指针，作为查找键 | rtRegisterVariable 参数 |
-| deviceVarName | std::string | 设备符号名称 | rtRegisterVariable 参数 |
-| deviceSymbolOffset | uint64_t | 设备符号偏移量 | Program::SymbolOffset() |
-| deviceSymbolSize | uint64_t | 符号大小 | rtRegisterVariable 参数 |
+| deviceVarName | const char* | 设备符号名称（静态字符串） | rtRegisterVariable 参数 |
+| deviceSymbolOffset | uint32_t | 设备符号偏移量 | Program::SymbolOffset() |
+| deviceSymbolSize | uint32_t | 符号大小 | rtRegisterVariable 参数 |
 | flags | uint32_t | 符号属性标志 | rtRegisterVariable 参数 |
 
 ### 2.2 SymbolTable 类

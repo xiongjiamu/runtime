@@ -152,8 +152,8 @@ rtError_t rtSymbolLookup(const void *hostVar, rtSymbolInfo_t *symbolInfo);
 typedef struct rtSymbolInfo {
     void *binHandle;        // binary handle
     const char *deviceVarName;  // 设备符号名称
-    uint64_t deviceSymbolOffset; // 设备符号偏移量
-    uint64_t deviceSymbolSize;   // 设备符号大小
+    uint32_t deviceSymbolOffset; // 设备符号偏移量
+    uint32_t deviceSymbolSize;   // 设备符号大小
     uint32_t flags;         // 符号属性标志
 } rtSymbolInfo_t;
 ```
@@ -188,13 +188,13 @@ typedef struct rtSymbolInfo {
 namespace cce {
 namespace runtime {
 
-// 符号注册信息
+// 符号注册信息（内存优化）
 struct SymbolEntry {
     void *binHandle;              // Program 指针
     const void *hostVar;          // host 符号指针（键）
-    std::string deviceVarName;    // 设备符号名称
-    uint64_t deviceSymbolOffset;  // 设备符号偏移量（从 Program::SymbolOffset 获取）
-    uint64_t deviceSymbolSize;    // 符号大小
+    const char *deviceVarName;    // 设备符号名称（编译器传入的静态字符串，无需动态拷贝）
+    uint32_t deviceSymbolOffset;  // 设备符号偏移量（从 Program::SymbolOffset 获取）
+    uint32_t deviceSymbolSize;    // 符号大小
     uint32_t flags;               // 符号属性标志
 };
 
@@ -359,8 +359,8 @@ static const rtError_t RT_ERROR_SYMBOL_NOT_FOUND = 0xXXXX;  // 新增
 typedef struct rtSymbolInfo {
     void *binHandle;
     const char *deviceVarName;
-    uint64_t deviceSymbolOffset;
-    uint64_t deviceSymbolSize;
+    uint32_t deviceSymbolOffset;
+    uint32_t deviceSymbolSize;
     uint32_t flags;
 } rtSymbolInfo_t;
 ```

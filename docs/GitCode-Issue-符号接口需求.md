@@ -126,9 +126,9 @@ aclrtMemcpyToSymbol(g_weights, h_weights, 256 * sizeof(half));
 |-----|------|------|------|
 | binHandle | void* | Program 指针（binary handle） | rtRegisterVariable 参数 |
 | hostVar | const void* | host 符号指针，作为查找键 | rtRegisterVariable 参数 |
-| deviceVarName | std::string | 设备符号名称 | rtRegisterVariable 参数 |
-| deviceSymbolOffset | uint64_t | 设备符号偏移量 | Program::SymbolOffset() |
-| deviceSymbolSize | uint64_t | 符号大小 | rtRegisterVariable 参数 |
+| deviceVarName | const char* | 设备符号名称（编译器传入的静态字符串） | rtRegisterVariable 参数 |
+| deviceSymbolOffset | uint32_t | 设备符号偏移量 | Program::SymbolOffset() |
+| deviceSymbolSize | uint32_t | 符号大小 | rtRegisterVariable 参数 |
 | flags | uint32_t | 符号属性标志（bit0: ext; bit1: global） | rtRegisterVariable 参数 |
 
 **SymbolTable 类（单例）**：
