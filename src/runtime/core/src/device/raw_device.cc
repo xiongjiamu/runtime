@@ -140,6 +140,9 @@ RawDevice::~RawDevice() noexcept
         kernelMemPoolMng_->TearDown();
     }
     DELETE_O(kernelMemPoolMng_);
+    if (taskFactory_ != nullptr) {
+        taskFactory_->TearDown();
+    }
     DELETE_O(taskFactory_);
     DELETE_O(modulesAllocator_);
     DELETE_O(deviceErrorProc_);
@@ -775,6 +778,9 @@ KERNEL_POOL_FREE:
     }
     DELETE_O(kernelMemPoolMng_);
 TASK_FACTORY_FREE:
+    if (taskFactory_ != nullptr) {
+        taskFactory_->TearDown();
+    }
     DELETE_O(taskFactory_);
 STREAM_TABLE_FREE:
     DELETE_O(streamSqCqManage_);

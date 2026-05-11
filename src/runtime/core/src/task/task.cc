@@ -40,6 +40,11 @@ TaskFactory::TaskFactory(Device * const dev)
 
 TaskFactory::~TaskFactory()
 {
+    TearDown();
+}
+
+void TaskFactory::TearDown() noexcept
+{
     {
         exitFlag_ = true;
         const std::unique_lock<std::mutex> lk(allocRetryMutex_);
