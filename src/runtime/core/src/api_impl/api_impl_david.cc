@@ -891,15 +891,7 @@ rtError_t ApiImplDavid::MemsetD32Async(void* const dst, const uint64_t destMax,
 
     // 3. 获取流（如为空则使用默认流） (ApiImpl::MemcpyAsync里面有)
     Stream* curStm = stm;
-    if (curStm == nullptr) {
-        curStm = curCtx->DefaultStream_();
-        NULL_STREAM_PTR_RETURN_MSG(curStm);
-    }
-
-    COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-                                "Stream is not in current context, stream_id=%d.",
-                                curStm->Id_());
-
+   
     // 4. 获取内存位置属性
     Device* device = curCtx->Device_();
     NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
@@ -913,6 +905,12 @@ rtError_t ApiImplDavid::MemsetD32Async(void* const dst, const uint64_t destMax,
         attr.location.type == RT_MEMORY_LOC_UNREGISTERED || RT_MEMORY_LOC_HOST_NUMA) {
         return MemsetD32OnHost(dst, destMax, value, count);
     } else {
+        if (curStm == nullptr) {
+            curStm = curCtx->DefaultStream_();
+            NULL_STREAM_PTR_RETURN_MSG(curStm);
+        }
+        COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
+            "stream " + std::to_string(curStm->Id_()));
         return MemsetD32OnDevice(dst, destMax, value, count, curStm, true);
     }
 }
