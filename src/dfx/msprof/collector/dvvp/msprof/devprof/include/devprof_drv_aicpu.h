@@ -17,6 +17,10 @@
 #include "prof_dev_api.h"
 #include "thread/thread.h"
 
+namespace Devprof {
+struct AicpuUserProfileBufferInfo;
+}
+
 class DevprofDrvAicpu : public analysis::dvvp::common::singleton::Singleton<DevprofDrvAicpu>,
     public analysis::dvvp::common::thread::Thread {
 public:
@@ -41,12 +45,10 @@ public:
     int32_t SendAddtionalInfo();
     void AddStr2IdIntoBuffer(std::string& str);
     int32_t ReportStr2IdInfoToHost(std::string& dataStr);
-    uint8_t* GetHostMoveBuffer() const { return hostMoveBuffer_; }
-    size_t GetHostMoveBufferSize() const { return hostMoveBufferSize_; }
-    size_t GetHostMoveWriteOffset() const { return hostMoveWriteOffset_.load(); }
     bool IsSupportHostMove() const { return isSupportHostMove_; }
     void SetSupportHostMove(bool support) { isSupportHostMove_ = support; }
     int32_t InitHostMoveBuffer();
+    void FillHostMoveBufferInfo(Devprof::AicpuUserProfileBufferInfo *info);
 #ifdef __PROF_LLT
     void Reset(void);
 #endif
@@ -67,8 +69,9 @@ private:
     bool isSupportHostMove_;
     uint8_t *hostMoveBuffer_;
     size_t hostMoveBufferSize_;
-    std::atomic<size_t> hostMoveWriteOffset_;
-    std::atomic<size_t> hostMoveReadOffset_;
+    uint32_t *hostMoveWptr_;
+    uint32_t *hostMoveRptr_;
+    std::atomic<uint32_t> hostMoveWriteIndex_;
     analysis::dvvp::common::queue::BlockBuffer<MsprofAdditionalInfo> aicpuAdditionalBuffer_{};
     MsprofCommandHandle command_;
     std::map<uint32_t, std::set<ProfCommandHandle>> moduleCallbacks_;

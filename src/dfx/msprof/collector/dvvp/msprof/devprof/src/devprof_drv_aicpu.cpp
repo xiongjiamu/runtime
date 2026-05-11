@@ -30,6 +30,7 @@ constexpr uint64_t START_SWITCH = 1U;       // define by runtime
 constexpr uint32_t AICPU_SWITCH = 2U;       // define by runtime
 constexpr uint32_t MAX_ADD_REPORT_SIZE = 131072; // 512 * sizeof(MsprofAdditionalInfo)
 constexpr size_t HOST_MOVE_BUFFER_SIZE = 512 * 1024; // 512KB for host move buffer
+constexpr uint32_t HOST_MOVE_BUF_UNIT = 256U; // must match HOST_MOVE_BUF_UNIT in driver header
 const char * const AICPU_EVENT_GRP_NAME = "prof_aicpu_grp";
 const char * const AI_CUSTOM_CPU_EVENT_GRP_NAME = "prof_cus_grp";
 const char * const AICPU_PROFILING_REPORT_THREAD_NAME = "Prof_Reporter";
@@ -55,10 +56,6 @@ int32_t DevprofDrvAicpu::ReportAdditionalInfo(uint32_t agingFlag, ConstVoidPtr d
         return PROFILING_FAILED;
     }
 
-    if (isSupportHostMove_) {
-        return WriteToHostMoveBuffer(static_cast<const MsprofAdditionalInfo *>(data), length);
-    }
-
     int32_t ret = aicpuAdditionalBuffer_.BatchPush(static_cast<const MsprofAdditionalInfo *>(data), length);
     if (ret != MSPROF_ERROR_NONE) {
         MSPROF_LOGE("Try push buff failed, size: %" PRIu64 " bytes, ret:%d.", length, ret);
@@ -76,23 +73,24 @@ STATIC int32_t ProfStartAicpu(ProfSampleStartPara *para)
     }
     auto instance = DevprofDrvAicpu::instance();
     if (para->is_support_host_move) {
+        instance->SetSupportHostMove(true);
+        MSPROF_LOGI("Host move mode enabled");
+
         if (instance->InitHostMoveBuffer() != PROFILING_SUCCESS) {
             MSPROF_LOGE("Failed to init host move buffer");
             return PROFILING_FAILED;
         }
-        if (para->out_data_max_len < sizeof(Devprof::AicpuUserProfileBufferInfo)) {
-            MSPROF_LOGE("out_data_max_len too small, out_data_max_len=%u, need=%zu",
+
+        if ((para->out_data != nullptr) &&
+            (para->out_data_max_len >= sizeof(Devprof::AicpuUserProfileBufferInfo))) {
+            auto *info = static_cast<Devprof::AicpuUserProfileBufferInfo *>(para->out_data);
+            instance->FillHostMoveBufferInfo(info);
+            para->out_data_len = sizeof(Devprof::AicpuUserProfileBufferInfo);
+        } else {
+            MSPROF_LOGE("Host move: out_data is NULL or too small (max_len=%u, need=%zu)",
                 para->out_data_max_len, sizeof(Devprof::AicpuUserProfileBufferInfo));
             return PROFILING_FAILED;
         }
-        auto *bufferInfo = static_cast<Devprof::AicpuUserProfileBufferInfo *>(para->out_data);
-        bufferInfo->buffer_size = static_cast<uint32_t>(instance->GetHostMoveBufferSize());
-        bufferInfo->buffer_base_user_va = reinterpret_cast<uint64_t>(instance->GetHostMoveBuffer());
-        bufferInfo->reserved = 0;
-        para->out_data_len = sizeof(Devprof::AicpuUserProfileBufferInfo);
-        instance->SetSupportHostMove(true);
-        MSPROF_LOGI("Host move mode enabled, buffer VA: 0x%llx, size: %u",
-            bufferInfo->buffer_base_user_va, bufferInfo->buffer_size);
     } else {
         instance->SetSupportHostMove(false);
     }
@@ -115,7 +113,8 @@ STATIC int32_t ProfStopAicpu(ProfSampleStopPara *para)
 
 DevprofDrvAicpu::DevprofDrvAicpu() : stopped_(false), devId_(0), channelId_(0), profConfig_(0),
     isRegister_(false), isSupportHostMove_(false), hostMoveBuffer_(nullptr),
-    hostMoveBufferSize_(HOST_MOVE_BUFFER_SIZE), hostMoveWriteOffset_(0), hostMoveReadOffset_(0)
+    hostMoveBufferSize_(HOST_MOVE_BUFFER_SIZE), hostMoveWptr_(nullptr), hostMoveRptr_(nullptr),
+    hostMoveWriteIndex_(0)
 {
     Thread::SetThreadName(AICPU_PROFILING_REPORT_THREAD_NAME);
     command_.type = static_cast<uint32_t>(PROF_COMMANDHANDLE_TYPE_MAX);
@@ -178,12 +177,13 @@ int32_t DevprofDrvAicpu::Start()
 int32_t DevprofDrvAicpu::Stop()
 {
     stopped_ = true;
-    profConfig_ = 0;        // close all prof switch
+    profConfig_ = 0;
     if (Thread::Stop() != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to stop report %s thread", AICPU_PROFILING_REPORT_THREAD_NAME);
     }
     aicpuAdditionalBuffer_.Print();
     SetSupportHostMove(false);
+    UninitHostMoveBuffer();
     return PROFILING_SUCCESS;
 }
 
@@ -294,13 +294,43 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
     (void)errorContext;
 
     if (isSupportHostMove_) {
-        MSPROF_LOGI("Host move mode, device thread waiting for stop signal, buffer VA: %p, size: %zu",
-            hostMoveBuffer_, hostMoveBufferSize_);
         while (!stopped_) {
-            (void)OsalSleep(WAIT_DATA_TIME);
+            if (aicpuAdditionalBuffer_.GetUsedSize() == 0) {
+                (void)OsalSleep(WAIT_DATA_TIME);
+                continue;
+            }
+
+            uint32_t writeIdx = hostMoveWriteIndex_.load(std::memory_order_relaxed);
+            uint32_t rptr = *hostMoveRptr_;
+            uint32_t maxIdx = static_cast<uint32_t>(hostMoveBufferSize_ / HOST_MOVE_BUF_UNIT);
+            if (writeIdx >= maxIdx || rptr >= maxIdx) {
+                MSPROF_LOGE("Invalid wptr/rptr, wptr=%u rptr=%u max=%u", writeIdx, rptr, maxIdx);
+                (void)OsalSleep(WAIT_DATA_TIME);
+                continue;
+            }
+
+            uint32_t usedSlots = (writeIdx >= rptr) ? (writeIdx - rptr) : (maxIdx - rptr + writeIdx);
+            if (usedSlots >= maxIdx - 1) {
+                MSPROF_LOGW("Host move ring buffer full, wptr=%u rptr=%u", writeIdx, rptr);
+                (void)OsalSleep(WAIT_DATA_TIME);
+                continue;
+            }
+
+            size_t outSize = sizeof(MsprofAdditionalInfo);
+            void *outPtr = aicpuAdditionalBuffer_.BatchPop(outSize, stopped_);
+            if (outPtr == nullptr) {
+                (void)OsalSleep(WAIT_DRV_TIME);
+                continue;
+            }
+
+            int32_t ret = WriteToHostMoveBuffer(static_cast<const MsprofAdditionalInfo *>(outPtr),
+                sizeof(MsprofAdditionalInfo));
+            if (ret != PROFILING_SUCCESS) {
+                MSPROF_LOGE("Write to host move buffer failed");
+            }
+            aicpuAdditionalBuffer_.BatchPopBufferIndexShift(outPtr, sizeof(MsprofAdditionalInfo));
         }
-        MSPROF_LOGI("Host move mode stopped, written size: %zu, read size: %zu",
-            hostMoveWriteOffset_.load(), hostMoveReadOffset_.load());
+        (void)OsalSleep(WAIT_DRV_TIME);
         return;
     }
 
@@ -313,7 +343,7 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
 
     while(!stopped_ || (aicpuAdditionalBuffer_.GetUsedSize() != 0)) {
         if (aicpuAdditionalBuffer_.GetUsedSize() == 0) {
-            (void)OsalSleep(WAIT_DATA_TIME);    // sleep wait data
+            (void)OsalSleep(WAIT_DATA_TIME);
             continue;
         }
         uint64_t allStartTime = analysis::dvvp::common::utils::Utils::GetClockMonotonicRaw();
@@ -341,7 +371,6 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
         MSPROF_LOGI("report data success, report cost: %llu ns, all cost: %llu ns, data size: %zu",
             (reportEndTime - reportStartTime), (allEndTime - allStartTime), outSize);
     }
-    // send str2id keys to host if not null
     std::string str2Id;
     ret = analysis::dvvp::transport::HashData::instance()->GetHashKeys(str2Id);
     MSPROF_LOGD("dev get hash keys ret:%u and str length:%u", ret, str2Id.length());
@@ -368,24 +397,71 @@ int32_t DevprofDrvAicpu::InitHostMoveBuffer()
     }
     hostMoveBuffer_ = static_cast<uint8_t *>(ptr);
     hostMoveBufferSize_ = alignedSize;
-
     (void)memset_s(hostMoveBuffer_, hostMoveBufferSize_, 0, hostMoveBufferSize_);
-    hostMoveWriteOffset_ = 0;
-    hostMoveReadOffset_ = 0;
-    MSPROF_LOGI("Host move buffer initialized, addr: %p, size: %zu (page-aligned)", hostMoveBuffer_, hostMoveBufferSize_);
+
+    void *wptrPtr = nullptr;
+    ret = posix_memalign(&wptrPtr, PAGE_SIZE, PAGE_SIZE);
+    if (ret != 0 || wptrPtr == nullptr) {
+        MSPROF_LOGE("Failed to allocate wptr page, ret: %d", ret);
+        free(hostMoveBuffer_);
+        hostMoveBuffer_ = nullptr;
+        return PROFILING_FAILED;
+    }
+    hostMoveWptr_ = static_cast<uint32_t *>(wptrPtr);
+    *hostMoveWptr_ = 0;
+
+    void *rptrPtr = nullptr;
+    ret = posix_memalign(&rptrPtr, PAGE_SIZE, PAGE_SIZE);
+    if (ret != 0 || rptrPtr == nullptr) {
+        MSPROF_LOGE("Failed to allocate rptr page, ret: %d", ret);
+        free(hostMoveWptr_);
+        hostMoveWptr_ = nullptr;
+        free(hostMoveBuffer_);
+        hostMoveBuffer_ = nullptr;
+        return PROFILING_FAILED;
+    }
+    hostMoveRptr_ = static_cast<uint32_t *>(rptrPtr);
+    *hostMoveRptr_ = 0;
+
+    hostMoveWriteIndex_.store(0);
+    MSPROF_LOGI("Host move buffer initialized, buf=%p size=%zu wptr=%p rptr=%p",
+        hostMoveBuffer_, hostMoveBufferSize_, hostMoveWptr_, hostMoveRptr_);
     return PROFILING_SUCCESS;
 }
 
 void DevprofDrvAicpu::UninitHostMoveBuffer()
 {
     if (hostMoveBuffer_ != nullptr) {
-        MSPROF_LOGI("Host move buffer released, addr: %p, written size: %zu",
-            hostMoveBuffer_, hostMoveWriteOffset_.load());
+        MSPROF_LOGI("Host move buffer released, buf=%p wptr=%p rptr=%p",
+            hostMoveBuffer_, hostMoveWptr_, hostMoveRptr_);
         free(hostMoveBuffer_);
         hostMoveBuffer_ = nullptr;
-        hostMoveWriteOffset_ = 0;
-        hostMoveReadOffset_ = 0;
     }
+    if (hostMoveWptr_ != nullptr) {
+        free(hostMoveWptr_);
+        hostMoveWptr_ = nullptr;
+    }
+    if (hostMoveRptr_ != nullptr) {
+        free(hostMoveRptr_);
+        hostMoveRptr_ = nullptr;
+    }
+    hostMoveBufferSize_ = HOST_MOVE_BUFFER_SIZE;
+    hostMoveWriteIndex_.store(0);
+}
+
+void DevprofDrvAicpu::FillHostMoveBufferInfo(Devprof::AicpuUserProfileBufferInfo *info)
+{
+    if (info == nullptr) {
+        MSPROF_LOGE("FillHostMoveBufferInfo info is nullptr");
+        return;
+    }
+    info->buffer_size = static_cast<uint32_t>(hostMoveBufferSize_);
+    info->buffer_base_user_va = reinterpret_cast<uint64_t>(hostMoveBuffer_);
+    info->buffer_read_ptr_user_va = reinterpret_cast<uint64_t>(hostMoveRptr_);
+    info->buffer_write_ptr_user_va = reinterpret_cast<uint64_t>(hostMoveWptr_);
+    MSPROF_LOGI("FillHostMoveBufferInfo: base=0x%llx, size=%u, wptr=0x%llx, rptr=0x%llx",
+        info->buffer_base_user_va, info->buffer_size,
+        info->buffer_write_ptr_user_va, info->buffer_read_ptr_user_va);
 }
 
 int32_t DevprofDrvAicpu::WriteToHostMoveBuffer(const MsprofAdditionalInfo *data, size_t dataSize)
@@ -395,27 +471,26 @@ int32_t DevprofDrvAicpu::WriteToHostMoveBuffer(const MsprofAdditionalInfo *data,
         return PROFILING_FAILED;
     }
 
-    constexpr size_t PROF_MOVE_HDR_SZ = 16U;
-    constexpr size_t DATA_OFFSET = ((PROF_MOVE_HDR_SZ + 63U) & ~63U);
-    size_t currOffset = hostMoveWriteOffset_.load(std::memory_order_relaxed);
-    size_t absWriteOffset = (currOffset == 0) ? DATA_OFFSET : currOffset;
-    if (absWriteOffset + dataSize > hostMoveBufferSize_) {
-        MSPROF_LOGW("Host move buffer overflow, absWriteOffset: %zu, dataSize: %zu, bufferSize: %zu",
-            absWriteOffset, dataSize, hostMoveBufferSize_);
+    uint32_t writeIdx = hostMoveWriteIndex_.load(std::memory_order_relaxed);
+    uint32_t writeOffset = writeIdx * HOST_MOVE_BUF_UNIT;
+    uint32_t bufferLimit = static_cast<uint32_t>(hostMoveBufferSize_);
+
+    if (dataSize > HOST_MOVE_BUF_UNIT || writeOffset + HOST_MOVE_BUF_UNIT > bufferLimit) {
+        MSPROF_LOGE("Host move buffer write failed, writeIdx=%u, dataSize=%zu, bufferSize=%zu",
+            writeIdx, dataSize, hostMoveBufferSize_);
         return PROFILING_FAILED;
     }
 
-    errno_t ret = memcpy_s(hostMoveBuffer_ + absWriteOffset, hostMoveBufferSize_ - absWriteOffset, data, dataSize);
+    errno_t ret = memcpy_s(hostMoveBuffer_ + writeOffset, bufferLimit - writeOffset, data, dataSize);
     if (ret != EOK) {
         MSPROF_LOGE("Memcpy to host move buffer failed, ret: %d", ret);
         return PROFILING_FAILED;
     }
 
-    size_t newWriteOffset = absWriteOffset + dataSize;
-    auto *header = reinterpret_cast<volatile uint64_t *>(hostMoveBuffer_);
-    header[0] = newWriteOffset;
-    hostMoveWriteOffset_.store(newWriteOffset, std::memory_order_release);
-    MSPROF_LOGD("Write to host move buffer success, offset: %zu, size: %zu", absWriteOffset, dataSize);
+    uint32_t newWriteIdx = (writeIdx + 1) % (bufferLimit / HOST_MOVE_BUF_UNIT);
+    hostMoveWriteIndex_.store(newWriteIdx, std::memory_order_release);
+    *hostMoveWptr_ = newWriteIdx;
+    MSPROF_LOGD("Write to host move buffer success, writeIdx=%u -> %u", writeIdx, newWriteIdx);
     return PROFILING_SUCCESS;
 }
 
