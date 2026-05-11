@@ -12,14 +12,52 @@
 
 namespace cce {
 namespace runtime {
+class ArgsBufferGuard {
+public:
+    ~ArgsBufferGuard() {
+        if (buffer_ != nullptr) {
+            free(buffer_);
+            RT_LOG(RT_LOG_DEBUG, "thread exit, free args buffer, size=%llu.", size_);
+            buffer_ = nullptr;
+            size_ = 0ULL;
+        }
+    }
+
+    void* EnsureCapacity(uint64_t requiredSize) {
+        if (buffer_ != nullptr && size_ >= requiredSize) {
+            return buffer_;
+        }
+
+        if (buffer_ != nullptr) {
+            free(buffer_);
+            buffer_ = nullptr;
+            size_ = 0ULL;
+        }
+
+        uint64_t allocSize = (requiredSize > ARGS_BUFFER_DEFAULT_SIZE) ? requiredSize : ARGS_BUFFER_DEFAULT_SIZE;
+        buffer_ = malloc(allocSize);
+        if (buffer_ == nullptr) {
+            RT_LOG(RT_LOG_ERROR, "malloc args buffer failed, size=%llu.", allocSize);
+            return nullptr;
+        }
+
+        size_ = allocSize;
+        RT_LOG(RT_LOG_DEBUG, "alloc args buffer success, size=%llu.", allocSize);
+        return buffer_;
+    }
+
+private:
+    static constexpr uint64_t ARGS_BUFFER_DEFAULT_SIZE = 4096ULL;
+    void* buffer_ = nullptr;
+    uint64_t size_ = 0ULL;
+};
+
 __THREAD_LOCAL__ LaunchArgment ThreadLocalContainer::launchArg_ = {};
 __THREAD_LOCAL__ char_t ThreadLocalContainer::taskTag_[TASK_TAG_MAX_LEN] = {};
 __THREAD_LOCAL__ uint32_t ThreadLocalContainer::envFlags_ = 0U;
 __THREAD_LOCAL__ rtArgsSizeInfo_t ThreadLocalContainer::argsSize_ = {nullptr, 0};
 __THREAD_LOCAL__ AwdHandle ThreadLocalContainer::watchDogHandle_ = AWD_INVALID_HANDLE;
-__THREAD_LOCAL__ void *ThreadLocalContainer::argsBuffer_ = nullptr;
-__THREAD_LOCAL__ uint64_t ThreadLocalContainer::argsBufferSize_ = 0ULL;
-constexpr uint64_t ARGS_BUFFER_DEFAULT_SIZE = 4096ULL;
+thread_local ArgsBufferGuard ThreadLocalContainer::argsBufferGuard_;
 LaunchArgment& ThreadLocalContainer::GetLaunchArg(void)
 {
     return launchArg_;
@@ -96,25 +134,7 @@ AwdHandle ThreadLocalContainer::GetOrCreateWatchDogHandle(void)
 
 void* ThreadLocalContainer::GetOrCreateArgsBuffer(uint64_t requiredSize)
 {
-    if (argsBuffer_ != nullptr && argsBufferSize_ >= requiredSize) {
-        return argsBuffer_;
-    }
-
-    if (argsBuffer_ != nullptr) {
-        free(argsBuffer_);
-        argsBuffer_ = nullptr;
-        argsBufferSize_ = 0ULL;
-    }
-
-    uint64_t allocSize = (requiredSize > ARGS_BUFFER_DEFAULT_SIZE) ? requiredSize : ARGS_BUFFER_DEFAULT_SIZE;
-    argsBuffer_ = malloc(allocSize);
-    if (argsBuffer_ == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "malloc args buffer failed, size=%llu.", allocSize);
-        return nullptr;
-    }
-    argsBufferSize_ = allocSize;
-    RT_LOG(RT_LOG_DEBUG, "alloc args buffer success, size=%llu.", allocSize);
-    return argsBuffer_;
+    return argsBufferGuard_.EnsureCapacity(requiredSize);
 }
 
 uint8_t GlobalContainer::eventWorkMode_ = 0;
