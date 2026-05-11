@@ -703,3 +703,197 @@ TEST_F(ELFTest, SymbolAddressTest)
     delete elfData;
     elfData = nullptr;
 }
+
+TEST_F(ELFTest, ELF_GetKernelTlvInfo_ParamSummaryAndParamInfo)
+{
+    // ProcessObject must be called first to initialize GetByte thread_local variable
+    size_t MAX_LENGTH = 75776;
+    FILE *bin = fopen("llt/ace/npuruntime/runtime/ut/runtime/test/data/no-kernel.o", "rb");
+    if (bin == nullptr) {
+        return; // Skip test if file not found
+    }
+
+    char bindata[MAX_LENGTH];
+    fread(bindata, sizeof(char), MAX_LENGTH, bin);
+    fclose(bin);
+
+    rtElfData *elfData = new rtElfData;
+    RtKernel *kernels = ProcessObject(bindata, elfData);
+    if (nullptr != elfData->section_headers) {
+        delete[] elfData->section_headers;
+    }
+    delete elfData;
+    if (nullptr != kernels) {
+        delete[] kernels;
+    }
+    
+    // Now GetByte is initialized, we can test GetKernelTlvInfo
+    uint8_t buf[256] = {0};
+    uint8_t *bufPtr = buf;
+    
+    // Add ElfParamSummary TLV
+    ElfParamSummary *paramSummary = (ElfParamSummary *)bufPtr;
+    paramSummary->head.type = FUNC_META_TYPE_PARAM_SUMMARY;
+    paramSummary->head.length = sizeof(uint32_t) + sizeof(uint64_t);
+    paramSummary->paraNums = 3;
+    paramSummary->paramTotalSize = 256;
+    
+    bufPtr = bufPtr + sizeof(ElfTlvHead) + sizeof(uint32_t) + sizeof(uint64_t);
+    
+    // Add first ElfParamInfo TLV
+    ElfParamInfo *paramInfo1 = (ElfParamInfo *)bufPtr;
+    paramInfo1->head.type = FUNC_META_TYPE_PARAM_INFO;
+    paramInfo1->head.length = sizeof(ElfParamBody);
+    paramInfo1->info.index = 0;
+    paramInfo1->info.ordinal = 0;
+    paramInfo1->info.offset = 0;
+    paramInfo1->info.size = 64;
+    paramInfo1->info.align = 8;
+    paramInfo1->info.paramType = 0;
+    paramInfo1->info.spaceIndex = 0;
+    paramInfo1->info.spaceType = 0;
+    paramInfo1->info.space = 0;
+    paramInfo1->info.resv = 0;
+    
+    bufPtr = bufPtr + sizeof(ElfParamInfo);
+    
+    // Add second ElfParamInfo TLV
+    ElfParamInfo *paramInfo2 = (ElfParamInfo *)bufPtr;
+    paramInfo2->head.type = FUNC_META_TYPE_PARAM_INFO;
+    paramInfo2->head.length = sizeof(ElfParamBody);
+    paramInfo2->info.index = 1;
+    paramInfo2->info.ordinal = 1;
+    paramInfo2->info.offset = 64;
+    paramInfo2->info.size = 128;
+    paramInfo2->info.align = 8;
+    paramInfo2->info.paramType = 0;
+    paramInfo2->info.spaceIndex = 0;
+    paramInfo2->info.spaceType = 0;
+    paramInfo2->info.space = 0;
+    paramInfo2->info.resv = 0;
+    
+    uint32_t totalLen = sizeof(ElfTlvHead) + sizeof(uint32_t) + sizeof(uint64_t) + sizeof(ElfParamInfo) * 2;
+    
+    ElfKernelInfo kernelInfo = {};
+    GetKernelTlvInfo(buf, totalLen, &kernelInfo);
+    
+    EXPECT_EQ(kernelInfo.paramCount, 3U);
+    EXPECT_EQ(kernelInfo.paramTotalSize, 256ULL);
+    EXPECT_EQ(kernelInfo.hasParamSummary, true);
+    EXPECT_EQ(kernelInfo.cachedParamInfos.size(), 2U);
+    
+    // Verify first param info
+    EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.index, 0U);
+    EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.offset, 0U);
+    EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.size, 64U);
+    
+    // Verify second param info
+    EXPECT_EQ(kernelInfo.cachedParamInfos[1].info.index, 1U);
+    EXPECT_EQ(kernelInfo.cachedParamInfos[1].info.offset, 64U);
+    EXPECT_EQ(kernelInfo.cachedParamInfos[1].info.size, 128U);
+}
+
+TEST_F(ELFTest, ELF_GetKernelTlvInfo_ParamSummaryOnly)
+{
+    // ProcessObject must be called first to initialize GetByte thread_local variable
+    size_t MAX_LENGTH = 75776;
+    FILE *bin = fopen("llt/ace/npuruntime/runtime/ut/runtime/test/data/no-kernel.o", "rb");
+    if (bin == nullptr) {
+        return; // Skip test if file not found
+    }
+
+    char bindata[MAX_LENGTH];
+    fread(bindata, sizeof(char), MAX_LENGTH, bin);
+    fclose(bin);
+
+    rtElfData *elfData = new rtElfData;
+    RtKernel *kernels = ProcessObject(bindata, elfData);
+    if (nullptr != elfData->section_headers) {
+        delete[] elfData->section_headers;
+    }
+    delete elfData;
+    if (nullptr != kernels) {
+        delete[] kernels;
+    }
+    
+    uint8_t buf[64] = {0};
+    uint8_t *bufPtr = buf;
+    
+    // Add ElfParamSummary TLV only
+    ElfParamSummary *paramSummary = (ElfParamSummary *)bufPtr;
+    paramSummary->head.type = FUNC_META_TYPE_PARAM_SUMMARY;
+    paramSummary->head.length = sizeof(uint32_t) + sizeof(uint64_t);
+    paramSummary->paraNums = 5;
+    paramSummary->paramTotalSize = 512;
+    
+    uint32_t totalLen = sizeof(ElfTlvHead) + sizeof(uint32_t) + sizeof(uint64_t);
+    
+    ElfKernelInfo kernelInfo = {};
+    GetKernelTlvInfo(buf, totalLen, &kernelInfo);
+    
+    EXPECT_EQ(kernelInfo.paramCount, 5U);
+    EXPECT_EQ(kernelInfo.paramTotalSize, 512ULL);
+    EXPECT_EQ(kernelInfo.hasParamSummary, true);
+    EXPECT_EQ(kernelInfo.cachedParamInfos.size(), 0U);
+}
+
+TEST_F(ELFTest, ELF_GetKernelTlvInfo_ParamInfoMultiple)
+{
+    // ProcessObject must be called first to initialize GetByte thread_local variable
+    size_t MAX_LENGTH = 75776;
+    FILE *bin = fopen("llt/ace/npuruntime/runtime/ut/runtime/test/data/no-kernel.o", "rb");
+    if (bin == nullptr) {
+        return; // Skip test if file not found
+    }
+
+    char bindata[MAX_LENGTH];
+    fread(bindata, sizeof(char), MAX_LENGTH, bin);
+    fclose(bin);
+
+    rtElfData *elfData = new rtElfData;
+    RtKernel *kernels = ProcessObject(bindata, elfData);
+    if (nullptr != elfData->section_headers) {
+        delete[] elfData->section_headers;
+    }
+    delete elfData;
+    if (nullptr != kernels) {
+        delete[] kernels;
+    }
+    
+    uint8_t buf[256] = {0};
+    uint8_t *bufPtr = buf;
+    
+    // Add 3 ElfParamInfo TLVs
+    for (int i = 0; i < 3; i++) {
+        ElfParamInfo *paramInfo = (ElfParamInfo *)bufPtr;
+        paramInfo->head.type = FUNC_META_TYPE_PARAM_INFO;
+        paramInfo->head.length = sizeof(ElfParamBody);
+        paramInfo->info.index = i;
+        paramInfo->info.ordinal = i;
+        paramInfo->info.offset = i * 100;
+        paramInfo->info.size = 100;
+        paramInfo->info.align = 8;
+        paramInfo->info.paramType = 0;
+        paramInfo->info.spaceIndex = 0;
+        paramInfo->info.spaceType = 0;
+        paramInfo->info.space = 0;
+        paramInfo->info.resv = 0;
+        
+        bufPtr = bufPtr + sizeof(ElfParamInfo);
+    }
+    
+    uint32_t totalLen = sizeof(ElfParamInfo) * 3;
+    
+    ElfKernelInfo kernelInfo = {};
+    GetKernelTlvInfo(buf, totalLen, &kernelInfo);
+    
+    EXPECT_EQ(kernelInfo.hasParamSummary, false);
+    EXPECT_EQ(kernelInfo.cachedParamInfos.size(), 3U);
+    
+    // Verify param infos
+    for (int i = 0; i < 3; i++) {
+        EXPECT_EQ(kernelInfo.cachedParamInfos[i].info.index, static_cast<uint32_t>(i));
+        EXPECT_EQ(kernelInfo.cachedParamInfos[i].info.offset, static_cast<uint32_t>(i * 100));
+        EXPECT_EQ(kernelInfo.cachedParamInfos[i].info.size, 100U);
+    }
+}
