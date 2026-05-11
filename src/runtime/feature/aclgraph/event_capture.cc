@@ -12,6 +12,7 @@
 #include "inner_thread_local.hpp"
 #include "task_info.hpp"
 #include "memory_task.h"
+#include "common_task.h"
 
 namespace cce {
 namespace runtime {
@@ -32,7 +33,7 @@ rtError_t Event::CaptureEventProcess(Stream * const stm)
     };
     ScopeGuard tskErrRecycle(errRecycle);
     error = dev->AllocExpandingPoolEvent(&eventAddr, &newEventId);
-    ERROR_RETURN_MSG_INNER(error, "capture addr error, deviceId=%u, tsId=%u, retCode=%#x!",
+    ERROR_RETURN_MSG_INNER(error, "Capture addr error, deviceId=%u, tsId=%u, retCode=%#x.",
                             device_->Id_(), device_->DevGetTsId(), error);
     eventAddr_ = eventAddr;
     eventId_ = newEventId;

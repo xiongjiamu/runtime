@@ -17,41 +17,40 @@ set(runtimeut_common_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/task_res_manage/task_res.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_submit/v100/task_submit.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/task_manager.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/task_info.cc
     ${TOP_DIR}/src/runtime/feature/ffts/ffts_task.cc
-    ${TOP_DIR}/src/runtime/feature/ffts/davinci_kernel_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_kernel_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_multiple_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_execute_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci_kernel_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/event/event_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/event/event_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/memory/memory_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/rdma_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/dma/rdma_task.cc
     ${TOP_DIR}/src/runtime/feature/ffts/rdma_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/reduce_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/reduce/reduce_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cond_op/cond_op_stream_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cond_op/cond_op_label_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/profiling/profiling_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/dump/dump_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/stream/stream_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci_multiple_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/stars_common_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/common/common_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/random_num_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/barrier/barrier_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo/cmo_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_maintaince_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/event/notify_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/event/notify_task_v100.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/timeout_set_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/ringbuffer_maintain_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/timeout_set/timeout_set_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/ringbuffer_maintain/ringbuffer_maintain_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_update_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_graph_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_to_aicpu_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/maintenance_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/maintenance/maintenance_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/model/kernel_fusion_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/maintenance/float_status_task.cc
 )
 
 set(runtimeut_src_task_list
     ${runtimeut_common_src_task_list}
-    ${TOP_DIR}/src/runtime/core/src/task/v100/davinci_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/task_proc_func_register.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/task_checker.cc
     ${TOP_DIR}/src/runtime/core/src/task/v100/memory_corruption_checker.cc
@@ -68,6 +67,15 @@ set(runtimeut_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_to_aicpu_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_update_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_graph_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_kernel_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_multiple_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/reduce/reduce_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/ringbuffer_maintain/ringbuffer_maintain_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/maintenance/maintenance_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/maintenance/float_status_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/common/common_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/timeout_set/timeout_set_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/dma/rdma_task_v100.cc
 )
 
 set(runtimeut_david_series_common_src_task_list
@@ -83,7 +91,7 @@ set(runtimeut_david_series_common_src_task_list
     ${TOP_DIR}/src/runtime/feature/ccu/ccu_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/event/david_event_task_v200_base.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/event/notify_task_v200_base.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/ubdma_task_david.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/dma/ubdma_task_v200_base.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_graph_task_v200_base.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/arg_loader/arg_loader_ub.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/arg_loader/arg_manage_ub.cc
@@ -91,9 +99,9 @@ set(runtimeut_david_series_common_src_task_list
     ${TOP_DIR}/src/runtime/core/src/kernel/arg_loader/arg_manage_david.cc
     ${TOP_DIR}/src/runtime/feature/cntnotify/count_notify.cc
     ${TOP_DIR}/src/runtime/core/src/event/event_david.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v200_base/davinci_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_kernel_task_v200_base.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_multiple_task_v200_base.cc
     ${TOP_DIR}/src/runtime/core/src/task/v200_base/davinci_task_launch_config.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v200_base/memcpy_sqe_common_proc.cc
     ${TOP_DIR}/src/runtime/core/src/task/v200_base/aix_sqe_common_proc.cc
     ${TOP_DIR}/src/runtime/core/src/task/v200_base/stars_david.cc
     ${TOP_DIR}/src/runtime/feature/ccu/ccu_sqe.cc
@@ -108,8 +116,14 @@ set(runtimeut_david_series_common_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_maintaince_task_v200_base.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_to_aicpu_task_v200_base.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_update_task_v200_base.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/ringbuffer_maintain/ringbuffer_maintain_task_v200_base.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/maintenance/maintenance_task_v200_base.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/common/common_task_v200_base.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/maintenance/float_status_task_v200_base.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/timeout_set/timeout_set_task_v200_base.cc
 
     # mechanism dependance
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/maintenance/float_status_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/barrier/barrier_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo/cmo_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/profiling/profiling_task_v100.cc
@@ -123,6 +137,14 @@ set(runtimeut_david_series_common_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_to_aicpu_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_update_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_graph_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_kernel_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_multiple_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/reduce/reduce_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/ringbuffer_maintain/ringbuffer_maintain_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/maintenance/maintenance_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/common/common_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/timeout_set/timeout_set_task_v100.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/dma/rdma_task_v100.cc
 )
 
 set(runtimeut_david_src_task_list
@@ -135,6 +157,7 @@ set(runtimeut_david_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/v200/memory_corruption_checker.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo/cmo_task_v200.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/memory/memory_task_v200.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_kernel_task_v200.cc
 )
 
 set(runtimeut_src_api_list
@@ -333,6 +356,7 @@ set(runtimeut_src_tiny_exclude_list
     ${TOP_DIR}/src/runtime/api/api_preload_task.cc
     ${TOP_DIR}/src/runtime/api/api_c_snapshot.cc
     ${TOP_DIR}/src/runtime/api/api_c_uvm.cc
+    ${TOP_DIR}/src/runtime/api/api_c_kernel.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_error_standard_soc.cc
     ${TOP_DIR}/src/runtime/feature/xpu/api_decorator_xpu.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_impl_standard_soc.cc
@@ -359,15 +383,17 @@ set(runtimeut_src_tiny_exclude_list
     ${TOP_DIR}/src/runtime/core/src/profiler/api_profile_decorator_standard_soc.cc
     ${TOP_DIR}/src/runtime/core/src/profiler/api_profile_log_decoratoc_standard_soc.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_to_sqe.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/rdma_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/dma/rdma_task.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/dma/rdma_task_v100.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/ffts_task.cc
     ${TOP_DIR}/src/runtime/feature/ffts/ffts_task.cc
     ${TOP_DIR}/src/runtime/feature/ffts/rdma_task.cc
-    ${TOP_DIR}/src/runtime/core/src/task/task_info/ubdma_task_david.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/dma/ubdma_task_v200_base.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/model/model_update_task_v200_base.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/event/notify_task_v200_base.cc
     ${TOP_DIR}/src/runtime/core/src/task/v200_base/stars_david.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/memory/memory_task_v200.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_kernel_task_v200.cc
     ${TOP_DIR}/src/runtime/core/src/task/v200/aix_task_to_sqe.cc
     ${TOP_DIR}/src/runtime/core/src/task/v200/src/task/v200/task_proc_func_register.cc
     ${TOP_DIR}/src/runtime/core/src/event/ipc_event.cc
@@ -381,6 +407,7 @@ set(runtimeut_src_tiny_include_list
     ${TOP_DIR}/src/runtime/api/api_c_tiny_stub.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_error_tiny_stub.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_impl_tiny_stub.cc
+    ${TOP_DIR}/src/runtime/core/src/dfx/fast_recover.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/v100/api_impl_v100.cc
     ${TOP_DIR}/src/runtime/core/src/context/context_tiny_stub.cc
     ${TOP_DIR}/src/runtime/feature/aclgraph/tiny/context_tiny_stub_aclgraph.cc
@@ -443,8 +470,10 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/core/src/device/device.cc
     ${TOP_DIR}/src/runtime/core/src/device/raw_device.cc
     ${TOP_DIR}/src/runtime/core/src/device/raw_device_res.cc
+    ${TOP_DIR}/src/runtime/core/src/dfx/fast_recover.cc
     ${TOP_DIR}/src/runtime/feature/snapshot/device_snapshot.cc
     ${TOP_DIR}/src/runtime/feature/snapshot/snapshot_process_helper.cc
+    ${TOP_DIR}/src/runtime/feature/snapshot/v100/device_snapshot_adapter.cc
     ${TOP_DIR}/src/runtime/core/src/device/device_sq_cq_pool.cc
     ${TOP_DIR}/src/runtime/core/src/device/sq_addr_memory_pool.cc
     ${TOP_DIR}/src/runtime/core/src/device/ctrl_sq.cc
@@ -602,6 +631,7 @@ set(runtimeut_david_src_list
     ${TOP_DIR}/src/runtime/core/src/device/raw_device_res.cc
     ${TOP_DIR}/src/runtime/feature/snapshot/device_snapshot.cc
     ${TOP_DIR}/src/runtime/feature/snapshot/snapshot_process_helper.cc
+    ${TOP_DIR}/src/runtime/feature/snapshot/v200_base/device_snapshot_adapter.cc
     ${TOP_DIR}/src/runtime/core/src/device/device_sq_cq_pool.cc
     ${TOP_DIR}/src/runtime/core/src/device/sq_addr_memory_pool.cc
     ${TOP_DIR}/src/runtime/driver/driver.cc
@@ -1376,6 +1406,7 @@ set(runtimeut_v201_src_task_list
     ${runtimeut_david_series_common_src_task_list}
     # v201
     ${TOP_DIR}/src/runtime/core/src/task/v201/task_proc_func_register.cc
+    ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_kernel_task_v201.cc
     ${TOP_DIR}/src/runtime/core/src/task/v201/aix_task_to_sqe.cc
     ${TOP_DIR}/src/runtime/core/src/task/v201/task_checker.cc
     ${TOP_DIR}/src/runtime/feature/dqs/dqs_task.cc
@@ -1428,6 +1459,7 @@ set(runtimeut_v201_src_list
     ${TOP_DIR}/src/runtime/core/src/device/raw_device_res.cc
     ${TOP_DIR}/src/runtime/feature/snapshot/device_snapshot.cc
     ${TOP_DIR}/src/runtime/feature/snapshot/snapshot_process_helper.cc
+    ${TOP_DIR}/src/runtime/feature/snapshot/v100/device_snapshot_adapter.cc
     ${TOP_DIR}/src/runtime/core/src/device/device_sq_cq_pool.cc
     ${TOP_DIR}/src/runtime/core/src/device/sq_addr_memory_pool.cc
     ${TOP_DIR}/src/runtime/driver/driver.cc

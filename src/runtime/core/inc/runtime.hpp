@@ -671,11 +671,12 @@ public:
         const void* devAddr;
         Driver* drv;
         uint8_t* hostAddr;
-        ModuleMemInfo(uint32_t deviceId, uint64_t memLen, const void* devAddrBase, Driver* driverEntry):
+        bool readonly;
+        ModuleMemInfo(uint32_t deviceId, uint64_t memLen, const void* devAddrBase, Driver* driverEntry, bool isReadonly):
             devId(deviceId), memSize(memLen),devAddr(devAddrBase), drv(driverEntry),
-            hostAddr((memSize != 0U) ? new (std::nothrow) uint8_t[memSize] : nullptr) {
+            hostAddr((memSize != 0U) ? new (std::nothrow) uint8_t[memSize] : nullptr), readonly(isReadonly) {
         }
-        ModuleMemInfo():devId(UINT32_MAX), memSize(0), devAddr(nullptr), drv(nullptr), hostAddr(nullptr) {
+        ModuleMemInfo():devId(UINT32_MAX), memSize(0), devAddr(nullptr), drv(nullptr), hostAddr(nullptr), readonly(false) {
         }
         ~ModuleMemInfo() {
             DELETE_A(hostAddr);
@@ -685,8 +686,8 @@ public:
     std::list<std::unique_ptr<ModuleMemInfo>> moduleBackupList_;
  
     rtError_t SaveModelAllDataToHost(void);
-    rtError_t SaveModelAicpuInfo(const Module* const module, const uint32_t devId, Driver* curDrv);
-    rtError_t SaveModelDataInfoToList(Program *prog);
+    rtError_t SaveModuleAicpuInfo(const Module* const module, const uint32_t devId, Driver* curDrv);
+    rtError_t SaveModuleDataInfoToList(Program *prog);
     rtError_t SaveModule(void);
 
     rtError_t RestoreModule(void) const;
@@ -779,6 +780,11 @@ public:
     std::mutex& GetSimtFifoMutex()
     {
         return simtFifoMutex_;
+    }
+
+    std::mutex& GetMemMapSelectedLinkMutex_()
+    {
+        return memMapSelectedLinkMutex_;
     }
 
     // 目前只会在aclInit里面调用一次
@@ -912,7 +918,7 @@ private:
     rtError_t GetDcacheLockMixOpPath(std::string &dcacheLockMixOpPath) const;
     void ReportHBMRasProc();
     void ReportUBMemRasProc();
-    void ProcUBMemNetworkException(const uint32_t devId, const rtDmsFaultEvent *faultEventInfo, uint32_t eventCount);
+    void ProcUBMemNetworkException(const uint32_t devId, const rtDmsFaultEvent *faultEventInfo, uint32_t eventCount) const;
     void ProcHBMRas(const uint32_t devId);
     void ReportPageFaultProc();
     void ProcPageFault(Device * const device, const uint32_t value);
@@ -1055,6 +1061,7 @@ private:
 
     std::unordered_map<rtChipType_t, DevProperties> propertiesMap_;
     DevProperties curChipProperties_;
+    std::mutex memMapSelectedLinkMutex_;
 };
 }
 }

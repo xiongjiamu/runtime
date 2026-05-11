@@ -88,6 +88,10 @@ extern "C" {
 // for uvm memory
 #define ACL_RT_MEM_ATTACH_GLOBAL 0x01U
 
+// for mem link
+#define ACL_RT_MEM_LINK_IDX_0 0U     // SIO
+#define ACL_RT_MEM_LINK_IDX_1 1U     // HCCS
+
 typedef enum aclrtRunMode {
     ACL_DEVICE,
     ACL_HOST,
@@ -626,6 +630,14 @@ typedef enum {
     ACL_DEV_ATTR_LOCAL_MEM_PER_VECTOR_CORE
         ACL_DEPRECATED_MESSAGE("Use ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE instead") = 204,    // DEPRECATED: Use ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE
     ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE  = 204,    // maximum available local memory per Vector Core, in Bytes
+    ACL_DEV_ATTR_MAX_GRID_DIM_X = 205,
+    ACL_DEV_ATTR_MAX_GRID_DIM_Y = 206,
+    ACL_DEV_ATTR_MAX_GRID_DIM_Z = 207,
+    ACL_DEV_ATTR_MAX_BLOCK_PER_GRID = 208,
+    ACL_DEV_ATTR_MAX_THREADS_PER_BLOCK = 209,
+    ACL_DEV_ATTR_MAX_BLOCK_DIM_X = 210,
+    ACL_DEV_ATTR_MAX_BLOCK_DIM_Y = 211,
+    ACL_DEV_ATTR_MAX_BLOCK_DIM_Z = 212,
 
     ACL_DEV_ATTR_TOTAL_GLOBAL_MEM_SIZE = 301,    // total available global memory on the Device, in Bytes
     ACL_DEV_ATTR_L2_CACHE_SIZE         = 302,    // L2 Cache size, in Bytes
@@ -3242,6 +3254,18 @@ ACL_FUNC_VISIBILITY aclError aclrtBinaryGetDevAddress(const aclrtBinHandle binHa
  */
 ACL_FUNC_VISIBILITY aclError aclrtBinaryGetFunctionByEntry(aclrtBinHandle binHandle, uint64_t funcEntry,
                                                            aclrtFuncHandle *funcHandle);
+
+/**
+ * @ingroup AscendCL
+ * @brief Get global variable device address and size by name
+ * @param [in] binHandle  bin handle
+ * @param [in] name  global variable name
+ * @param [out] dptr  global variable device address
+ * @param [out] size  global variable size
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtBinaryGetGlobal(aclrtBinHandle binHandle, const char *name, void **dptr, size_t *size);
 /**
  * @ingroup AscendCL
  * @brief Get kernel pc start address in device
@@ -4545,6 +4569,16 @@ ACL_FUNC_VISIBILITY aclError aclmdlRIGetName(aclmdlRI modelRI, uint32_t maxLen, 
 
 /**
  * @ingroup AscendCL
+ * @brief get model RI id
+ * @param [in] modelRI  model to execute
+ * @param [out] modelRIId   model RI id
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRIGetId(aclmdlRI modelRI, uint32_t *modelRIId);
+
+/**
+ * @ingroup AscendCL
  * @brief register callback func for model destroy
  * @param [in] modelRI  model to execute
  * @param [in] func     callback func
@@ -5386,6 +5420,20 @@ ACL_FUNC_VISIBILITY aclError aclrtMemManagedPrefetchBatchAsync(const void** ptrs
     aclrtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
     aclrtStream stream);
 
+/** 
+ * @ingroup AscendCL
+ * @brief virPtrDst can be mapped to the physical address of virPtrSrc through different channels.
+ * @param [in] virPtrDst        virtual address
+ * @param [in] size             Memory size
+ * @param [in] virPtrSrc        Mapped virtual address
+ * @param [in] linkIdx          Link channel
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval ACL_ERROR_INVALID_PARAM for error input.
+ * @retval ACL_ERROR_RT_FEATURE_NOT_SUPPORT for not support feature.
+ * @retval OtherValues for other failure situation.
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemMapSelectedLink(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx);
 #ifdef __cplusplus
 }
 #endif

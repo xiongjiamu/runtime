@@ -15,6 +15,7 @@
 #include "acl/error_codes/rt_error_codes.h"
 #include "common/log_inner.h"
 #include "acl/acl_rt.h"
+#include "acl/acl_rt_api.h"
 #include "acl_rt_impl_base.h"
 
 #include "set_device_vxx.h"
@@ -1879,6 +1880,26 @@ TEST_F(UTEST_ACL_Runtime, aclrtGetGroupInfoDetailTest)
     EXPECT_EQ(aclrtDestroyGroupInfo(groupInfo), ACL_SUCCESS);
 }
 
+TEST_F(UTEST_ACL_Runtime, aclrtGetGroupInfoDetail_Fail_ValueLenTooSmall)
+{
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtGetGroupCount(_))
+        .WillRepeatedly(Return(RT_ERROR_NONE));
+
+    aclrtGroupInfo *groupInfo = aclrtCreateGroupInfo();
+    uint32_t value = 0;
+    size_t param_ret_size = 0;
+
+    // case: valueLen = 1 is smaller than required size (sizeof(uint32_t) = 4)
+    EXPECT_EQ(aclrtGetGroupInfoDetail(groupInfo, 0, ACL_GROUP_AICORE_INT,
+        (void *)(&value), 1, &param_ret_size), ACL_ERROR_INVALID_PARAM);
+
+    // case: valueLen = 2 is smaller than required size (sizeof(uint32_t) = 4)
+    EXPECT_EQ(aclrtGetGroupInfoDetail(groupInfo, 0, ACL_GROUP_AIV_INT,
+        (void *)(&value), 2, &param_ret_size), ACL_ERROR_INVALID_PARAM);
+
+    EXPECT_EQ(aclrtDestroyGroupInfo(groupInfo), ACL_SUCCESS);
+}
+
 TEST_F(UTEST_ACL_Runtime, aclrtGetAllGroupInfoTest)
 {
     aclrtGroupInfo *groupInfo = aclrtCreateGroupInfo();
@@ -2168,6 +2189,69 @@ public:
     aclrtAllocatorAllocAdviseFunc allocAdviseFunc;
     aclrtAllocatorGetAddrFromBlockFunc getAddrFromBlockFunc;
 };
+
+TEST_F(UTEST_ACL_Runtime, aclrtAllocatorGetByStream_Fail_StreamNotRegistered)
+{
+    aclrtStream stream = (aclrtStream)0x01;
+    auto allocatorDesc = aclrtAllocatorCreateDesc();
+    EXPECT_NE(allocatorDesc, nullptr);
+    void *obj = (void *)0x10;
+    aclError ret = aclrtAllocatorSetObjToDesc(allocatorDesc, obj);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    aclrtAllocatorAllocFunc alloc_func = (aclrtAllocatorAllocFunc)0x20;
+    ret = aclrtAllocatorSetAllocFuncToDesc(allocatorDesc, alloc_func);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    aclrtAllocatorFreeFunc free_func = (aclrtAllocatorFreeFunc)0x30;
+    ret = aclrtAllocatorSetFreeFuncToDesc(allocatorDesc, free_func);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    aclrtAllocatorAllocAdviseFunc alloc_advise_func = (aclrtAllocatorAllocAdviseFunc)0x40;
+    ret = aclrtAllocatorSetAllocAdviseFuncToDesc(allocatorDesc, alloc_advise_func);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    aclrtAllocatorGetAddrFromBlockFunc get_addr_from_block_func = (aclrtAllocatorGetAddrFromBlockFunc)0x50;
+    ret = aclrtAllocatorSetGetAddrFromBlockFuncToDesc(allocatorDesc, get_addr_from_block_func);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    ret = aclrtAllocatorRegister(stream, static_cast<ExternalAllocatorDesc *>(allocatorDesc));
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    aclrtAllocatorDesc aclrt_desc;
+    ret = aclrtAllocatorGetByStream(stream, &aclrt_desc, nullptr, nullptr, nullptr, nullptr, nullptr);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    ret = aclrtAllocatorUnregister(stream);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    // case: stream not found in allocator map after unregister
+    ret = aclrtAllocatorGetByStream(stream, &aclrt_desc, nullptr, nullptr, nullptr, nullptr, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+    ret = aclrtAllocatorDestroyDesc(allocatorDesc);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtGetArgsFromExceptionInfo_failed_with_invalid_exception_type)
+{
+    void *devArgs = nullptr;
+    uint32_t devArgsLen = 0;
+    aclrtExceptionInfo exceptionInfo;
+    (void)memset_s(&exceptionInfo, sizeof(aclrtExceptionInfo), 0, sizeof(aclrtExceptionInfo));
+
+    // 测试 RT_EXCEPTION_INVALID (0) 类型
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_INVALID;
+    auto ret = aclrtGetArgsFromExceptionInfo(&exceptionInfo, &devArgs, &devArgsLen);
+    EXPECT_EQ(ret, static_cast<aclError>(0xFFFFFFFFU));  // ACL_ERROR_INVALID_EXCEPTION_INFO
+
+    // 测试 RT_EXCEPTION_UB 类型
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_UB;
+    ret = aclrtGetArgsFromExceptionInfo(&exceptionInfo, &devArgs, &devArgsLen);
+    EXPECT_EQ(ret, static_cast<aclError>(0xFFFFFFFFU));
+
+    // 测试 RT_EXCEPTION_CCU 类型
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_CCU;
+    ret = aclrtGetArgsFromExceptionInfo(&exceptionInfo, &devArgs, &devArgsLen);
+    EXPECT_EQ(ret, static_cast<aclError>(0xFFFFFFFFU));
+
+    // 测试 RT_EXCEPTION_FUSION 但 fusionInfo.type 不是 RT_FUSION_AICORE_CCU
+    exceptionInfo.expandInfo.type = RT_EXCEPTION_FUSION;
+    exceptionInfo.expandInfo.u.fusionInfo.type = RT_FUSION_AICORE_AICPU;  // 不是 RT_FUSION_AICORE_CCU
+    ret = aclrtGetArgsFromExceptionInfo(&exceptionInfo, &devArgs, &devArgsLen);
+    EXPECT_EQ(ret, static_cast<aclError>(0xFFFFFFFFU));
+}
 
 TEST_F(UTEST_ACL_Runtime, aclrtAllocatorCreateDescTest)
 {
@@ -3059,6 +3143,54 @@ TEST_F(UTEST_ACL_Runtime, get_allocation_granularity_failed_with_granularity_nul
   aclrtMemGranularityOptions option = ACL_RT_MEM_ALLOC_GRANULARITY_MINIMUM;
 
   aclError ret = aclrtMemGetAllocationGranularity(&prop, option, nullptr);
+  EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, get_allocation_granularity_failed_with_device_alloc_ddr_mem_huge)
+{
+  aclrtPhysicalMemProp prop = {};
+  prop.location.type = ACL_MEM_LOCATION_TYPE_DEVICE;
+  prop.memAttr = ACL_DDR_MEM_HUGE;
+  aclrtMemGranularityOptions option = ACL_RT_MEM_ALLOC_GRANULARITY_MINIMUM;
+  size_t granularity = 0UL;
+
+  aclError ret = aclrtMemGetAllocationGranularity(&prop, option, &granularity);
+  EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, get_allocation_granularity_failed_with_device_alloc_ddr_mem_normal)
+{
+  aclrtPhysicalMemProp prop = {};
+  prop.location.type = ACL_MEM_LOCATION_TYPE_DEVICE;
+  prop.memAttr = ACL_DDR_MEM_NORMAL;
+  aclrtMemGranularityOptions option = ACL_RT_MEM_ALLOC_GRANULARITY_MINIMUM;
+  size_t granularity = 0UL;
+
+  aclError ret = aclrtMemGetAllocationGranularity(&prop, option, &granularity);
+  EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, get_allocation_granularity_failed_with_device_alloc_ddr_mem_p2p_huge)
+{
+  aclrtPhysicalMemProp prop = {};
+  prop.location.type = ACL_MEM_LOCATION_TYPE_DEVICE;
+  prop.memAttr = ACL_DDR_MEM_P2P_HUGE;
+  aclrtMemGranularityOptions option = ACL_RT_MEM_ALLOC_GRANULARITY_MINIMUM;
+  size_t granularity = 0UL;
+
+  aclError ret = aclrtMemGetAllocationGranularity(&prop, option, &granularity);
+  EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, get_allocation_granularity_failed_with_device_alloc_ddr_mem_p2p_normal)
+{
+  aclrtPhysicalMemProp prop = {};
+  prop.location.type = ACL_MEM_LOCATION_TYPE_DEVICE;
+  prop.memAttr = ACL_DDR_MEM_P2P_NORMAL;
+  aclrtMemGranularityOptions option = ACL_RT_MEM_ALLOC_GRANULARITY_MINIMUM;
+  size_t granularity = 0UL;
+
+  aclError ret = aclrtMemGetAllocationGranularity(&prop, option, &granularity);
   EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
@@ -5087,6 +5219,18 @@ TEST_F(UTEST_ACL_Runtime, aclrtReduceAsync_success)
     EXPECT_EQ(ret, ACL_SUCCESS);
 }
 
+TEST_F(UTEST_ACL_Runtime, aclrtReduceAsync_failed_with_unsupported_data_type)
+{
+    void *dst = reinterpret_cast<void *>(0x04);
+    void *src = reinterpret_cast<void *>(0x04);
+    uint64_t count = 10;
+    aclrtReduceKind kind = ACL_RT_MEMCPY_SDMA_AUTOMATIC_SUM;
+    aclDataType type = ACL_INT64;
+
+    auto ret = aclrtReduceAsync(dst, src, count, kind, type, nullptr, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
 TEST_F(UTEST_ACL_Runtime, aclrtGetDeviceResLimit_failed_with_invalid_args)
 {
     const int32_t deviceId = 0x01;
@@ -5332,6 +5476,31 @@ TEST_F(UTEST_ACL_Runtime, aclmdlRIGetName_success)
     constexpr uint32_t maxLen = 10;
     char name[maxLen] = {0};
     const auto ret = aclmdlRIGetName(modelRI, maxLen, name);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclmdlRIGetId_failed_with_invalid_args)
+{
+    aclmdlRI modelRI = (aclmdlRI)0x01;
+    uint32_t modelRIId = 0;
+    auto ret = aclmdlRIGetId(nullptr, &modelRIId);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    ret = aclmdlRIGetId(modelRI, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtModelGetId(_, _))
+                    .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+
+    ret = aclmdlRIGetId(modelRI, &modelRIId);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclmdlRIGetId_success)
+{
+    aclmdlRI modelRI = (aclmdlRI)0x01;
+    uint32_t modelRIId = 0;
+    const auto ret = aclmdlRIGetId(modelRI, &modelRIId);
     EXPECT_EQ(ret, ACL_SUCCESS);
 }
 
@@ -5599,6 +5768,17 @@ TEST_F(UTEST_ACL_Runtime, aclrtAllocBuf_success)
     const auto ret = aclrtAllocBuf(&mbuf, size);
     EXPECT_EQ(ret, ACL_SUCCESS);
     EXPECT_EQ(aclrtFreeBuf(mbuf), ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtGetBufUserData_failed_with_size_offset_exceed_max)
+{
+    aclrtMbuf mbuf = reinterpret_cast<aclrtMbuf>(0x01);
+    char data[100] = {0};
+    size_t size = 50;
+    size_t offset = 50;  // size + offset = 100 > MEM_SIZE_MAX(96)
+
+    auto ret = aclrtGetBufUserData(mbuf, data, size, offset);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
 TEST_F(UTEST_ACL_Runtime, aclrtBinaryLoadFromData_failed_with_invalid_args)
@@ -7640,4 +7820,336 @@ TEST_F(UTEST_ACL_Runtime, aclrtDeviceGetP2PAtomicCapabilities)
         .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
     ret = aclrtDeviceGetP2PAtomicCapabilities(capabilities, operations, count, srcDeviceId, dstDeviceId);
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtMemMapSelectedLinkTest)
+{
+    uint32_t mem1[8];
+    uint32_t mem2[8];
+    size_t size = 32;
+    uint32_t linkIdx = ACL_RT_MEM_LINK_IDX_1;
+
+    aclError ret = aclrtMemMapSelectedLink(nullptr, size, (void *)mem2, linkIdx);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    ret = aclrtMemMapSelectedLink((void *)mem1, 0, (void *)mem2, linkIdx);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    ret = aclrtMemMapSelectedLink((void *)mem1, size, nullptr, linkIdx);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+
+    ret = aclrtMemMapSelectedLink((void *)mem1, size, (void *)mem2, linkIdx + 1);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+    
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemMapSelectedLink(_, _, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
+    ret = aclrtMemMapSelectedLink((void *)mem1, size, (void *)mem2, linkIdx);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemMapSelectedLink(_, _, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_FEATURE_NOT_SUPPORT));
+    ret = aclrtMemMapSelectedLink((void *)mem1, size, (void *)mem2, linkIdx);
+    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemMapSelectedLink(_, _, _, _))
+        .WillOnce(Return(ACL_RT_SUCCESS));
+    ret = aclrtMemMapSelectedLink((void *)mem1, size, (void *)mem2, linkIdx);
+    EXPECT_EQ(ret, ACL_RT_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtApiHeaderIncludeTest)
+{
+    // 验证 acl_rt_api.h 头文件包含正确，模板函数可编译
+    
+    // 测试模板函数签名编译通过
+    float *devPtr = nullptr;
+    size_t size = 100;
+    
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsMalloc(_, _, _, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    aclError ret = aclrtMalloc(&devPtr, size);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+    
+    // 测试同步接口编译通过
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceSynchronizeWithTimeout(_))
+        .WillOnce(Return(RT_ERROR_NONE));
+    ret = aclrtSynchronizeDevice(5000);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtTemplateMallocTest)
+{
+    float *devPtr = nullptr;
+    size_t size = 100;
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsMalloc(_, _, _, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    aclError ret = aclrtMalloc(&devPtr, size);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsMalloc(_, _, _, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    ret = aclrtMalloc(&devPtr, size, ACL_MEM_MALLOC_HUGE_FIRST);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtTemplateMallocHostTest)
+{
+    float *hostPtr = nullptr;
+    size_t size = 100;
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsMallocHost(_, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    aclError ret = aclrtMallocHost(&hostPtr, size);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtTemplateMemcpyTest)
+{
+    float src[10] = {1.0f};
+    float dst[10] = {0.0f};
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemcpy(_, _, _, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    aclError ret = aclrtMemcpy(dst, 10 * sizeof(float), src, 10 * sizeof(float), ACL_MEMCPY_HOST_TO_HOST);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtTemplateMemcpyAsyncTest)
+{
+    float *src = reinterpret_cast<float *>(0x01);
+    float *dst = reinterpret_cast<float *>(0x02);
+    aclrtStream stream = reinterpret_cast<aclrtStream>(0x03);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemcpyAsync(_, _, _, _, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    aclError ret = aclrtMemcpyAsync(dst, 10 * sizeof(float), src, 10 * sizeof(float), ACL_MEMCPY_HOST_TO_DEVICE, stream);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtTemplateMemcpy2dTest)
+{
+    float *src = reinterpret_cast<float *>(0x01);
+    float *dst = reinterpret_cast<float *>(0x02);
+    size_t dpitch = 2;
+    size_t spitch = 2;
+    size_t width = 1;
+    size_t height = 2;
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemcpy2d(_, _, _, _, _, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    aclError ret = aclrtMemcpy2d(dst, dpitch, src, spitch, width, height, ACL_MEMCPY_HOST_TO_DEVICE);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtTemplateMemcpy2dAsyncTest)
+{
+    float *src = reinterpret_cast<float *>(0x01);
+    float *dst = reinterpret_cast<float *>(0x02);
+    aclrtStream stream = reinterpret_cast<aclrtStream>(0x03);
+    size_t dpitch = 2;
+    size_t spitch = 2;
+    size_t width = 1;
+    size_t height = 2;
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemcpy2dAsync(_, _, _, _, _, _, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    aclError ret = aclrtMemcpy2dAsync(dst, dpitch, src, spitch, width, height, ACL_MEMCPY_HOST_TO_DEVICE, stream);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtOverloadSynchronizeDeviceTest)
+{
+    int32_t timeout = 100;
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtDeviceSynchronizeWithTimeout(_))
+        .WillOnce(Return(RT_ERROR_NONE));
+    aclError ret = aclrtSynchronizeDevice(timeout);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    timeout = -2;
+    ret = aclrtSynchronizeDevice(timeout);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtOverloadSynchronizeStreamTest)
+{
+    aclrtStream stream = reinterpret_cast<aclrtStream>(0x01);
+    int32_t timeout = 100;
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtStreamSynchronizeWithTimeout(_, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    aclError ret = aclrtSynchronizeStream(stream, timeout);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtOverloadSynchronizeEventTest)
+{
+    aclrtEvent event = reinterpret_cast<aclrtEvent>(0x01);
+    int32_t timeout = 100;
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtEventSynchronizeWithTimeout(_, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    aclError ret = aclrtSynchronizeEvent(event, timeout);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtOverloadStreamWaitEventTest)
+{
+    aclrtStream stream = reinterpret_cast<aclrtStream>(0x01);
+    aclrtEvent event = reinterpret_cast<aclrtEvent>(0x02);
+    int32_t timeout = 100;
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsEventWait(_, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    aclError ret = aclrtStreamWaitEvent(stream, event, timeout);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtOverloadCreateEventTest)
+{
+    aclrtEvent event = nullptr;
+    uint32_t flag = 0x00000008u;
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtEventCreateExWithFlag(_, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    aclError ret = aclrtCreateEvent(&event, flag);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtTemplatePointerGetAttributesTest)
+{
+    float *ptr = reinterpret_cast<float *>(0x01);
+    aclrtPtrAttributes attributes;
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsPointerGetAttributes(_, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    aclError ret = aclrtPointerGetAttributes(ptr, &attributes);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtTemplateHostRegisterTest)
+{
+    float *hostPtr = reinterpret_cast<float *>(0x01);
+    float *devPtr = nullptr;
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsHostRegister(_, _, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    aclError ret = aclrtHostRegister(hostPtr, 100, ACL_HOST_REGISTER_MAPPED, &devPtr);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    uint32_t flag = 0;
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtHostRegisterV2(_, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    ret = aclrtHostRegister(hostPtr, 100, flag);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtTemplateHostGetDevicePointerTest)
+{
+    float *hostPtr = reinterpret_cast<float *>(0x01);
+    float *devPtr = nullptr;
+    uint32_t flag = 0;
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtHostGetDevicePointer(_, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    aclError ret = aclrtHostGetDevicePointer(hostPtr, &devPtr, flag);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtTemplateHostUnregisterTest)
+{
+    float *hostPtr = reinterpret_cast<float *>(0x01);
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtsHostUnregister(_))
+        .WillOnce(Return(RT_ERROR_NONE));
+    aclError ret = aclrtHostUnregister(hostPtr);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtTemplateMemAllocManagedTest)
+{
+    float *devPtr = nullptr;
+    size_t size = 100;
+
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemAllocManaged(_, _, _, _))
+        .WillRepeatedly(Return(RT_ERROR_NONE));
+    aclError ret = aclrtMemAllocManaged(&devPtr, size);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    ret = aclrtMemAllocManaged(&devPtr, size, ACL_RT_MEM_ATTACH_GLOBAL);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+TEST_F(UTEST_ACL_Runtime, aclrtBinaryGetGlobal_failed_with_nullptr_binHandle)
+{
+    aclrtBinHandle binHandle = nullptr;
+    const char *name = "global_var";
+    void *dptr = nullptr;
+    size_t size = 0;
+    aclError ret = aclrtBinaryGetGlobal(binHandle, name, &dptr, &size);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtBinaryGetGlobal_failed_with_nullptr_name)
+{
+    aclrtBinHandle binHandle = (aclrtBinHandle)0x01U;
+    const char *name = nullptr;
+    void *dptr = nullptr;
+    size_t size = 0;
+    aclError ret = aclrtBinaryGetGlobal(binHandle, name, &dptr, &size);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtBinaryGetGlobal_failed_with_both_nullptr_output)
+{
+    aclrtBinHandle binHandle = (aclrtBinHandle)0x01U;
+    const char *name = "global_var";
+    aclError ret = aclrtBinaryGetGlobal(binHandle, name, nullptr, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtBinaryGetGlobal_success)
+{
+    aclrtBinHandle binHandle = (aclrtBinHandle)0x01U;
+    const char *name = "global_var";
+    void *dptr = nullptr;
+    size_t size = 0;
+    aclError ret = aclrtBinaryGetGlobal(binHandle, name, &dptr, &size);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtBinaryGetGlobal_feature_not_support)
+{
+    aclrtBinHandle binHandle = (aclrtBinHandle)0x01U;
+    const char *name = "global_var";
+    void *dptr = nullptr;
+    size_t size = 0;
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtBinaryGetGlobal(_, _, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_FEATURE_NOT_SUPPORT));
+    aclError ret = aclrtBinaryGetGlobal(binHandle, name, &dptr, &size);
+    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtBinaryGetGlobal_global_symbol_not_found)
+{
+    aclrtBinHandle binHandle = (aclrtBinHandle)0x01U;
+    const char *name = "global_var";
+    void *dptr = nullptr;
+    size_t size = 0;
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtBinaryGetGlobal(_, _, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_SYMBOL_NOT_FOUND));
+    aclError ret = aclrtBinaryGetGlobal(binHandle, name, &dptr, &size);
+    EXPECT_EQ(ret, ACL_ERROR_RT_SYMBOL_NOT_FOUND);
+}
+
+TEST_F(UTEST_ACL_Runtime, aclrtBinaryGetGlobal_rt_error)
+{
+    aclrtBinHandle binHandle = (aclrtBinHandle)0x01U;
+    const char *name = "global_var";
+    void *dptr = nullptr;
+    size_t size = 0;
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtBinaryGetGlobal(_, _, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_INVALID_HANDLE));
+    aclError ret = aclrtBinaryGetGlobal(binHandle, name, &dptr, &size);
+    EXPECT_EQ(ret, ACL_ERROR_RT_INVALID_HANDLE);
 }

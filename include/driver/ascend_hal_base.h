@@ -728,6 +728,17 @@ typedef enum {
     DEV_CLOSE_TYPE_MAX,
 } DEV_CLOSE_TYPE;
 
+typedef enum {
+    HAL_REPAIR_FAULT_TYPE_UBMEM = 5,
+    HAL_REPAIR_FAULT_TYPE_MAX,
+} halRepairFaultType;
+
+typedef struct hal_repair_fault_info {
+    halRepairFaultType fault_type;
+    uint32_t payload_size;
+    uint8_t *payload;
+} halRepairFaultInfo;
+
 /**
 * @ingroup driver
 * @brief This interface is used to invoke the unified device open interfaces of driver components.
@@ -2876,6 +2887,20 @@ DLLEXPORT drvError_t halMemRegUbSegment(uint32_t devid, uint64_t va, uint64_t si
 * @return DV_ERROR_XXX : unregister fail
 */
 DLLEXPORT drvError_t halMemUnRegUbSegment(uint32_t devid, uint64_t va, uint64_t size);
+
+typedef enum {
+    HANDLE_ATTR_MEM_MAP_ROUTE = 0,
+    HANDLE_ATTR_TYPE_MAX
+} HandleAttrType;
+
+typedef struct {
+    unsigned int mem_map_route; /* 1:hccs  0:sio */
+    unsigned int rev[4];
+} HandleAttr;
+
+DLLEXPORT drvError_t halMemHandleSetAttribute(drv_mem_handle_t *handle, HandleAttrType type, HandleAttr attr);
+
+DLLEXPORT drvError_t halMemHandleGetAttribute(drv_mem_handle_t *handle, HandleAttrType type, HandleAttr *attr);
 
 struct MemPhyInfo {
 #ifndef __linux

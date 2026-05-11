@@ -27,6 +27,7 @@
 #include "stars_base.hpp"
 #include "../../../rt_utest_config_define.hpp"
 #include "task_info_base.hpp"
+#include "maintenance_task.h"
 
 #if defined(__cplusplus)
 extern "C" {
@@ -1841,6 +1842,23 @@ drvError_t halAsyncDmaDestory(uint32_t devId, halAsyncDmaDestoryPara *para)
     return DRV_ERROR_NONE;
 }
 
+drvError_t halAsyncDmaCreate2D(uint32_t devId, struct halAsyncDmaInput2DPara *in, struct halAsyncDmaOutputPara *out) {
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halAsyncDmaDestroy2D(uint32_t devId, struct halAsyncDmaDestroy2DPara *para) {
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halAsyncDmaCreateBatch(uint32_t devId, struct halAsyncDmaInputBatchPara *in,
+    struct halAsyncDmaOutputPara *out) {
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halAsyncDmaDestroyBatch(uint32_t devId, struct halAsyncDmaDestroyBatchPara *para) {
+    return DRV_ERROR_NONE;
+}
+
 drvError_t halResAddrUnmap(unsigned int devId, struct res_addr_info *res_info)
 {
     return DRV_ERROR_NONE;
@@ -1964,6 +1982,16 @@ TraStatus AtraceEventReportSync(TraEventHandle eventHandle)
 }
 
 drvError_t halMemGetAddressRange(DVdeviceptr ptr, DVdeviceptr *pbase, size_t *pszie)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemHandleSetAttribute(drv_mem_handle_t *handle, HandleAttrType type, HandleAttr attr)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemHandleGetAttribute(drv_mem_handle_t *handle, HandleAttrType type, HandleAttr *attr)
 {
     return DRV_ERROR_NONE;
 }

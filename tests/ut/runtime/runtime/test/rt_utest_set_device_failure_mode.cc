@@ -21,6 +21,8 @@
 #include "event.hpp"
 #include "task_info.hpp"
 #include "task_info.h"
+#include "task_info_v100.h"
+#include "model_execute_task.h"
 #include "ffts_task.h"
 #include "device/device_error_proc.hpp"
 #include "program.hpp"
@@ -123,4 +125,19 @@ TEST_F(PrintErrorModelExecuteTaskFuncCallTest, default_case)
    modelExecuteTaskInfo->model->SetFuncCallSvmMem(0ULL);
    PrintErrorModelExecuteTaskFuncCall(&taskInfo);
    delete model;
+}
+
+TEST_F(PrintErrorModelExecuteTaskFuncCallTest, PrintErrorModelExecuteTaskFuncCall)
+{
+    TaskInfo taskInfo = {};
+    Model *model = new Model();
+    ModelExecuteTaskInfo *modelExecuteTaskInfo = &(taskInfo.u.modelExecuteTaskInfo);
+    modelExecuteTaskInfo->model = model;
+    
+    modelExecuteTaskInfo->model->SetFuncCallSvmMem(0x1000ULL);
+    modelExecuteTaskInfo->model->SetFunCallMemSize(UINT64_MAX);
+    
+    PrintErrorModelExecuteTaskFuncCall(&taskInfo);
+    
+    delete model;
 }

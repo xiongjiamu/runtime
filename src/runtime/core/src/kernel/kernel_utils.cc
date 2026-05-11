@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "kernel_utils.hpp"
+#include "davinci_kernel_task.h"
 #include "kernel.hpp"
 #include "para_convertor.hpp"
 #include "capture_model.hpp"
@@ -197,18 +198,18 @@ rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const param
 {
     COND_RETURN_AND_MSG_OUTER(
         (taskInfo->type != TS_TASK_TYPE_KERNEL_AICORE && taskInfo->type != TS_TASK_TYPE_KERNEL_AIVEC),
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "now only support update kernel to kernel");
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1003, "rtModelTaskSetParams", taskInfo->type, "taskInfo->type", "0:AI core task or 66:AI vector task");
     COND_RETURN_AND_MSG_OUTER((params->taskGrp != nullptr),
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "taskGrp must be nullptr");
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1003, "rtModelTaskSetParams", params->taskGrp, "params->taskGrp", "NULL pointer");
 
     const rtKernelTaskParams* kernelTaskParams = &(params->kernelTaskParams);
     Kernel* const kernel = RtPtrToPtr<Kernel*>(kernelTaskParams->funcHandle);
     COND_RETURN_AND_MSG_OUTER((kernel == nullptr),
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "funcHandle cannot be nullptr");
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1004, "rtModelTaskSetParams", "params->kernelTaskParams->funcHandle");
     COND_RETURN_AND_MSG_OUTER((kernelTaskParams->args == nullptr),
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "args cannot be nullptr");
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1004, "rtModelTaskSetParams", "params->kernelTaskParams->args");
     COND_RETURN_AND_MSG_OUTER((kernelTaskParams->argsSize == 0U),
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "argsSize cannot be 0");
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1003, "rtModelTaskSetParams", kernelTaskParams->argsSize, "params->kernelTaskParams->argsSize", "greater than 0");
 
     TaskCfg taskCfg = {};
     rtError_t error = ConvertLaunchCfgToTaskCfg(taskCfg, kernelTaskParams->cfg);
@@ -376,6 +377,49 @@ rtError_t GetOpExecuteMsTimeout(uint32_t *const timeout, uint64_t *customTimeout
     }
     RT_LOG(RT_LOG_INFO, "get OP execute timeout=%u ms.", *timeout);
     return RT_ERROR_NONE;
+}
+
+void SetKernelLaunchParams(const Stream *const stm, const rtArgsEx_t *const argsInfo, TaskInfo &task)
+{
+    // 非capture模式下，不需要设置
+    if (stm->GetCaptureStatus() == RT_STREAM_CAPTURE_STATUS_NONE) {
+        return;
+    }
+    // 非aicore任务，不需要设置
+    if ((task.type != TS_TASK_TYPE_KERNEL_AICORE) && (task.type != TS_TASK_TYPE_KERNEL_AIVEC)) {
+        return;
+    }
+    LaunchParam &launchParam = task.u.aicTaskInfo.launchParam;
+    // 若当前task已存在placeHoderPtr，应该先释放后置null
+    if (launchParam.placeHoderPtr != nullptr) {
+        delete [](launchParam.placeHoderPtr);
+        launchParam.placeHoderPtr = nullptr;
+        launchParam.placeHoderNum = 0U;
+    }
+    uint16_t placeHoderNum = argsInfo->hostInputInfoNum;
+    if (argsInfo->hasTiling) {
+        placeHoderNum++;
+    }
+    // 没有host input/tiling data的offset需要保存
+    if (placeHoderNum == 0U) {
+        return;
+    }
+
+    launchParam.placeHoderPtr = new (std::nothrow) rtHostInputInfo_t[placeHoderNum];
+    if (launchParam.placeHoderPtr == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "New rtHostInputInfo_t failed, size=%u.", placeHoderNum);
+        return;
+    }
+    launchParam.placeHoderNum = placeHoderNum;
+    size_t idx = 0;
+    for (;idx < static_cast<size_t>(argsInfo->hostInputInfoNum); ++idx) {
+        launchParam.placeHoderPtr[idx].addrOffset = argsInfo->hostInputInfoPtr[idx].addrOffset;
+        launchParam.placeHoderPtr[idx].dataOffset = argsInfo->hostInputInfoPtr[idx].dataOffset;
+    }
+    if (argsInfo->hasTiling) {
+        launchParam.placeHoderPtr[idx].addrOffset = argsInfo->tilingAddrOffset;
+        launchParam.placeHoderPtr[idx].dataOffset = argsInfo->tilingDataOffset;
+    }
 }
 }
 }

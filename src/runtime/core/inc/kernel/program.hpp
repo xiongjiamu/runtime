@@ -288,7 +288,6 @@ public:
     Kernel *AllKernelLookup(const uint64_t tilingKey, const bool getProgFlag = true);
     const Kernel *GetKernelByTillingKey(const uint64_t tilingKey);
     rtError_t KernelNameMapAdd(Kernel *&addKernel);
-    rtError_t KernelNameMapRemove(Kernel *&delKernel);
     const Kernel *GetKernelByName(const char_t *kernelName);
 
     void DependencyRegister(Program * const prog);
@@ -304,7 +303,6 @@ public:
     virtual rtError_t LoadExtract(void *output, uint32_t size) = 0;
     virtual void *Data() = 0;
     virtual rtError_t GetKernel(const void * const symbol, RtKernel &kernel) = 0;
-    virtual bool HasMixKernel() = 0;
     virtual rtError_t RefreshSymbolAddr() = 0;
     virtual rtError_t BinaryGetMetaNum(const rtBinaryMetaType type, size_t *numOfMeta) = 0;
     virtual rtError_t BinaryGetMetaInfo(const rtBinaryMetaType type, const size_t numOfMeta, void **data,
@@ -334,9 +332,9 @@ public:
     void SetProgramInvalidToDevice(const uint32_t deviceId);
     void SetDeviceSoAndNameInvalid(const uint32_t deviceId);
     bool IsDeviceSoAndNameValid(const uint32_t deviceId);
-    rtError_t BinaryMemCopySync(void * const devMem, const uint32_t adviseSize, const uint32_t size, void * const data,
+    static rtError_t BinaryMemCopySync(void * const devMem, const uint32_t adviseSize, const uint32_t size, void * const data,
         const Device * const device, const bool readonly);
-    rtError_t BinaryPoolMemCopySync(void * const devMem, const uint32_t size, void * const data,
+    static rtError_t BinaryPoolMemCopySync(void * const devMem, const uint32_t size, void * const data,
         const Device * const device, const bool readonly);
 
     rtKernelArray_t *KernelTable_;
@@ -395,7 +393,6 @@ public:
     rtError_t LoadExtract(void * const output, const uint32_t size) override;
     void *Data() override;
     rtError_t GetKernel(const void * const symbol, RtKernel &kernel) override;
-    bool HasMixKernel() override;
     rtError_t RefreshSymbolAddr() override;
     rtError_t BinaryGetMetaNum(const rtBinaryMetaType type, size_t *numOfMeta) override;
     rtError_t BinaryGetMetaInfo(const rtBinaryMetaType type, const size_t numOfMeta, void **data,
@@ -414,13 +411,13 @@ public:
     rtError_t LoadExtract(void * const output, const uint32_t size) override;
     void *Data() override;
     rtError_t GetKernel(const void * const symbol, RtKernel &kernel) override;
-    bool HasMixKernel() override;
     rtError_t RefreshSymbolAddr() override;
     rtError_t BinaryGetMetaInfo(const rtBinaryMetaType type, const size_t numOfMeta, void **data,
                                 const size_t *dataSize) override;
     rtError_t BinaryGetMetaNum(const rtBinaryMetaType type, size_t *numOfMeta) override;
     rtError_t FunctionGetMetaInfo(const std::string &kernelName, const rtFunctionMetaType type,
                                   void *data, const uint32_t length) override;
+    rtError_t GetGlobalSymbol(const char *name, uint64_t *offset, uint64_t *size) const;
 
     rtError_t UnifiedKernelRegister();
     rtError_t RegisterAllKernelCommon(void);
