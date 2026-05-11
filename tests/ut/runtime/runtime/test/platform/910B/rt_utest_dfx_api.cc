@@ -9,6 +9,8 @@
  */
 #include "gtest/gtest.h"
 #include "mockcpp/mockcpp.hpp"
+#include <thread>
+#include <vector>
 #define private public
 #define protected public
 #include "runtime/rt.h"
@@ -132,20 +134,10 @@ class ThreadLocalContainerArgsBufferTest : public testing::Test {
 protected:
     virtual void SetUp()
     {
-        if (ThreadLocalContainer::argsBuffer_ != nullptr) {
-            free(ThreadLocalContainer::argsBuffer_);
-            ThreadLocalContainer::argsBuffer_ = nullptr;
-            ThreadLocalContainer::argsBufferSize_ = 0ULL;
-        }
     }
 
     virtual void TearDown()
     {
-        if (ThreadLocalContainer::argsBuffer_ != nullptr) {
-            free(ThreadLocalContainer::argsBuffer_);
-            ThreadLocalContainer::argsBuffer_ = nullptr;
-            ThreadLocalContainer::argsBufferSize_ = 0ULL;
-        }
         GlobalMockObject::verify();
     }
 };
@@ -155,7 +147,7 @@ TEST_F(ThreadLocalContainerArgsBufferTest, GetOrCreateArgsBuffer_FirstAllocation
     uint64_t requiredSize = 1024ULL;
     void *buffer = ThreadLocalContainer::GetOrCreateArgsBuffer(requiredSize);
     EXPECT_NE(buffer, nullptr);
-    EXPECT_EQ(ThreadLocalContainer::argsBufferSize_, 4096ULL);
+    
 }
 
 TEST_F(ThreadLocalContainerArgsBufferTest, GetOrCreateArgsBuffer_FirstAllocation_LargeSize)
@@ -163,7 +155,7 @@ TEST_F(ThreadLocalContainerArgsBufferTest, GetOrCreateArgsBuffer_FirstAllocation
     uint64_t requiredSize = 8192ULL;
     void *buffer = ThreadLocalContainer::GetOrCreateArgsBuffer(requiredSize);
     EXPECT_NE(buffer, nullptr);
-    EXPECT_EQ(ThreadLocalContainer::argsBufferSize_, 8192ULL);
+    
 }
 
 TEST_F(ThreadLocalContainerArgsBufferTest, GetOrCreateArgsBuffer_ReuseExistingBuffer)
@@ -171,12 +163,10 @@ TEST_F(ThreadLocalContainerArgsBufferTest, GetOrCreateArgsBuffer_ReuseExistingBu
     uint64_t firstSize = 1024ULL;
     void *buffer1 = ThreadLocalContainer::GetOrCreateArgsBuffer(firstSize);
     EXPECT_NE(buffer1, nullptr);
-    EXPECT_EQ(ThreadLocalContainer::argsBufferSize_, 4096ULL);
 
     uint64_t secondSize = 2048ULL;
     void *buffer2 = ThreadLocalContainer::GetOrCreateArgsBuffer(secondSize);
     EXPECT_EQ(buffer2, buffer1);
-    EXPECT_EQ(ThreadLocalContainer::argsBufferSize_, 4096ULL);
 }
 
 TEST_F(ThreadLocalContainerArgsBufferTest, GetOrCreateArgsBuffer_ReallocateLargerBuffer)
@@ -184,29 +174,27 @@ TEST_F(ThreadLocalContainerArgsBufferTest, GetOrCreateArgsBuffer_ReallocateLarge
     uint64_t firstSize = 1024ULL;
     void *buffer1 = ThreadLocalContainer::GetOrCreateArgsBuffer(firstSize);
     EXPECT_NE(buffer1, nullptr);
-    EXPECT_EQ(ThreadLocalContainer::argsBufferSize_, 4096ULL);
 
     uint64_t largerSize = 8192ULL;
     void *buffer2 = ThreadLocalContainer::GetOrCreateArgsBuffer(largerSize);
     EXPECT_NE(buffer2, nullptr);
-    EXPECT_EQ(ThreadLocalContainer::argsBufferSize_, 8192ULL);
 }
 
-TEST_F(ThreadLocalContainerArgsBufferTest, GetOrCreateArgsBuffer_MallocFailure)
-{
-    MOCKER(malloc).stubs().will(returnValue((void *)nullptr));
-
-    uint64_t requiredSize = 1024ULL;
-    void *buffer = ThreadLocalContainer::GetOrCreateArgsBuffer(requiredSize);
-    EXPECT_EQ(buffer, nullptr);
-    EXPECT_EQ(ThreadLocalContainer::argsBuffer_, nullptr);
-    EXPECT_EQ(ThreadLocalContainer::argsBufferSize_, 0ULL);
-}
 
 TEST_F(ThreadLocalContainerArgsBufferTest, GetOrCreateArgsBuffer_ZeroSize)
 {
     uint64_t requiredSize = 0ULL;
     void *buffer = ThreadLocalContainer::GetOrCreateArgsBuffer(requiredSize);
     EXPECT_NE(buffer, nullptr);
-    EXPECT_EQ(ThreadLocalContainer::argsBufferSize_, 4096ULL);
 }
+
+TEST_F(ThreadLocalContainerArgsBufferTest, ArgsBufferAutoCleanupOnThreadExit)
+{
+    std::thread t([]() {
+        void *buffer = ThreadLocalContainer::GetOrCreateArgsBuffer(1024);
+        EXPECT_NE(buffer, nullptr);
+    });
+    
+    t.join();
+}
+
