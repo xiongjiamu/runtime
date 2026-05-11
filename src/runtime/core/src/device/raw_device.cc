@@ -148,6 +148,9 @@ RawDevice::~RawDevice() noexcept
     DELETE_O(deviceErrorProc_);
     DELETE_O(errMsgObj_);
     DELETE_O(engine_);
+    if (deviceSnapshot_ != nullptr) {
+        deviceSnapshot_->TearDown();
+    }
     DELETE_O(deviceSnapshot_);
     DELETE_A(messageQueue_);
     DELETE_A(tschCapability_);
@@ -793,6 +796,9 @@ EVENT_EXE_FREE:
     }
     DELETE_O(eventExpandingPool_);
 SNAPSHOT_FREE:
+    if (deviceSnapshot_ != nullptr) {
+        deviceSnapshot_->TearDown();
+    }
     DELETE_O(deviceSnapshot_);
 EVENT_FREE:
     if (eventPool_ != nullptr) {

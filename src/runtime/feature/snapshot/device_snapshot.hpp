@@ -42,6 +42,8 @@ public:
 
     ~DeviceSnapshot() noexcept override;
 
+    void TearDown() noexcept;
+
     void AddOpVirtualAddr(void* addr, size_t size)
     {
         opVirtualAddrs_.push_back(std::make_pair(addr, size));

@@ -141,6 +141,26 @@ TEST_F(SnapshotTest, GetStateNull)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
+TEST_F(SnapshotTest, DeviceSnapshotTearDownIsIdempotent)
+{
+    deviceSnapshot_->AddOpVirtualAddr(reinterpret_cast<void *>(0x1000), 16U);
+    std::unique_ptr<uint8_t[]> hostAddr(new (std::nothrow) uint8_t[16U]);
+    ASSERT_NE(hostAddr, nullptr);
+    deviceSnapshot_->SetOpBackUpAddr(hostAddr);
+
+    deviceSnapshot_->TearDown();
+    EXPECT_TRUE(deviceSnapshot_->opVirtualAddrs_.empty());
+    EXPECT_EQ(deviceSnapshot_->opBackUpAddrs_, nullptr);
+    EXPECT_EQ(deviceSnapshot_->opTotalHostMemSize_, 0U);
+    EXPECT_EQ(deviceSnapshot_->device_, nullptr);
+
+    deviceSnapshot_->TearDown();
+    EXPECT_TRUE(deviceSnapshot_->opVirtualAddrs_.empty());
+    EXPECT_EQ(deviceSnapshot_->opBackUpAddrs_, nullptr);
+    EXPECT_EQ(deviceSnapshot_->opTotalHostMemSize_, 0U);
+    EXPECT_EQ(deviceSnapshot_->device_, nullptr);
+}
+
 static uint32_t rtSnapShotCallBackUt(int32_t devId, void *args)
 {
     std::cout << "snap shot call back" << std::endl;

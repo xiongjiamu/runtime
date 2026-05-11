@@ -71,6 +71,15 @@ DeviceSnapshot::DeviceSnapshot(Device *dev)
 
 DeviceSnapshot::~DeviceSnapshot() noexcept
 {
+    TearDown();
+}
+
+void DeviceSnapshot::TearDown() noexcept
+{
+    opVirtualAddrs_.clear();
+    opBackUpAddrs_.reset();
+    opTotalHostMemSize_ = 0U;
+    device_ = nullptr;
 }
 
 void DeviceSnapshot::RecordFuncCallAddrAndSize(TaskInfo *const task)
