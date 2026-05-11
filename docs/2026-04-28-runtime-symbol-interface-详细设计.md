@@ -179,6 +179,8 @@ ACL_FUNC_VISIBILITY aclError aclrtMemcpyFromSymbol(void *dst, size_t dstMax, con
                                                     size_t count, size_t offset, aclrtMemcpyKind kind);
 ```
 
+**kind 参数限制**：仅支持 `ACL_MEMCPY_DEVICE_TO_HOST` 和 `ACL_MEMCPY_DEFAULT`，其他值返回 `ACL_ERROR_INVALID_PARAM`。
+
 #### 3.1.4 aclrtMemcpyFromSymbolAsync
 
 ```cpp
@@ -223,6 +225,8 @@ ACL_FUNC_VISIBILITY aclError aclrtMemcpyFromSymbolAsync(void *dst, size_t dstMax
 ACL_FUNC_VISIBILITY aclError aclrtMemcpyToSymbol(const void *symbol, const void *src,
                                                   size_t count, size_t offset, aclrtMemcpyKind kind);
 ```
+
+**kind 参数限制**：仅支持 `ACL_MEMCPY_HOST_TO_DEVICE` 和 `ACL_MEMCPY_DEFAULT`，其他值返回 `ACL_ERROR_INVALID_PARAM`。
 
 #### 3.1.6 aclrtMemcpyToSymbolAsync
 
@@ -654,7 +658,8 @@ rtErrMap_[RT_ERROR_INVALID_SYMBOL] = {ACL_ERROR_RT_INVALID_SYMBOL, "symbol not f
 | devPtr/size 为 NULL | ACL_ERROR_INVALID_PARAM | ACL impl 层 |
 | count == 0 | ACL_ERROR_INVALID_PARAM | ACL impl 层 |
 | count > dstMax | ACL_ERROR_INVALID_PARAM | ACL impl 层 |
-| kind 非法 | ACL_ERROR_INVALID_PARAM | ACL impl 层 |
+| kind 非法（FromSymbol 非 D2H/DEFAULT） | ACL_ERROR_INVALID_PARAM | ACL impl 层 |
+| kind 非法（ToSymbol 非 H2D/DEFAULT） | ACL_ERROR_INVALID_PARAM | ACL impl 层 |
 | offset + count > symbolSize | ACL_ERROR_INVALID_PARAM | ACL impl 层 |
 | 符号未找到 | ACL_ERROR_RT_INVALID_SYMBOL | RT API 层 |
 | context 为 NULL | ACL_ERROR_RT_CONTEXT_NULL | RT API 层 |
@@ -796,7 +801,7 @@ public:
 | MemcpyFromSymbol_NullSymbol | symbol 为 NULL | 无 mock | ACL_ERROR_INVALID_PARAM |
 | MemcpyFromSymbol_ZeroCount | count == 0 | 无 mock | ACL_ERROR_INVALID_PARAM |
 | MemcpyFromSymbol_CountOverDstMax | count > dstMax | 无 mock | ACL_ERROR_INVALID_PARAM |
-| MemcpyFromSymbol_InvalidKind | kind 非法 | 无 mock | ACL_ERROR_INVALID_PARAM |
+| MemcpyFromSymbol_InvalidKind | kind 非 D2H/DEFAULT（如传入 H2D） | 无 mock | ACL_ERROR_INVALID_PARAM |
 | MemcpyFromSymbol_SymbolNotFound | 符号未找到 | rtSymbolLookup 返回 ACL_ERROR_RT_INVALID_SYMBOL | ACL_ERROR_RT_INVALID_SYMBOL |
 | MemcpyFromSymbol_OffsetOverflow | offset + count > symbolSize | rtSymbolLookup 设置 symbolSize=5 | ACL_ERROR_INVALID_PARAM |
 | MemcpyFromSymbol_Success | 正常调用 | rtSymbolLookup + rtMemcpy 成功 | ACL_SUCCESS |
@@ -841,7 +846,7 @@ deviceSymbolAddr = Program::baseAddrAlign_[deviceId] + entry->deviceSymbolOffset
 
 ### 8.3 Program 卸载清理
 
-在 `DevBinaryUnRegister` 时调用 `SymbolTable::Instance()->RemoveByBinHandle(binHandle)` 清理符号表，避免 UAF 问题。
+在 `Program::~Program()` 析构函数中调用 `SymbolTable::Instance()->RemoveByBinHandle(this)` 清理符号表，确保所有卸载路径（显式卸载、隐式卸载）都能触发清理，避免 UAF 问题。
 
 ---
 

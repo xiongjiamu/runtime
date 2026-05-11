@@ -28,7 +28,6 @@
 #include "host_task.hpp"
 #include "osal.hpp"
 #include "profiler.hpp"
-#include "symbol/symbol_table.hpp"
 #include "npu_driver.hpp"
 #include "device_state_callback_manager.hpp"
 #include "task_fail_callback_manager.hpp"
@@ -357,8 +356,6 @@ rtError_t ApiImpl::BinaryRegisterToFastMemory(Program * const prog)
 rtError_t ApiImpl::DevBinaryUnRegister(Program * const prog)
 {
     RT_LOG(RT_LOG_DEBUG, "unregister binary.");
-    // Remove all symbols registered for this program
-    SymbolTable::Instance()->RemoveByBinHandle(static_cast<void *>(prog));
     prog->Dereference();
     prog->SetUnRegisteringFlag();
     Runtime::Instance()->PutProgram(prog, true);

@@ -81,6 +81,11 @@ rtError_t SymbolTable::GetDeviceAddress(const void *hostVar, uint32_t deviceId, 
     COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
 
     Program *prog = static_cast<Program *>(entry->binHandle);
+    // 触发 lazy load，确保二进制已加载到设备
+    error = prog->CheckLoaded2Device();
+    COND_RETURN_MSG_INNER(error != RT_ERROR_NONE, error,
+        "Failed to load program to device for symbol lookup, hostVar=%p", hostVar);
+
     const void *baseAddr = prog->GetBinAlignBaseAddr(deviceId);
     NULL_PTR_RETURN_MSG_OUTER(baseAddr, RT_ERROR_PROGRAM_DATA);
 

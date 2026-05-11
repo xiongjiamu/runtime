@@ -16,40 +16,46 @@
 #include "common/prof_reporter.h"
 
 namespace {
-aclError MemcpyKindTranslate(const aclrtMemcpyKind kind, rtMemcpyKind_t &rtKind)
+// 对标 CUDA: cudaMemcpyFromSymbol 仅支持 cudaMemcpyDeviceToHost 和 cudaMemcpyDefault
+aclError MemcpyFromSymbolKindCheck(const aclrtMemcpyKind kind, rtMemcpyKind_t &rtKind)
 {
     switch (kind) {
-        case ACL_MEMCPY_HOST_TO_DEVICE: {
-            rtKind = RT_MEMCPY_HOST_TO_DEVICE;
-            break;
-        }
-        case ACL_MEMCPY_DEVICE_TO_DEVICE: {
-            rtKind = RT_MEMCPY_DEVICE_TO_DEVICE;
-            break;
-        }
-        case ACL_MEMCPY_DEVICE_TO_HOST: {
+        case ACL_MEMCPY_DEVICE_TO_HOST:
             rtKind = RT_MEMCPY_DEVICE_TO_HOST;
-            break;
-        }
-        case ACL_MEMCPY_HOST_TO_HOST: {
-            rtKind = RT_MEMCPY_HOST_TO_HOST;
-            break;
-        }
-        case ACL_MEMCPY_DEFAULT: {
+            return ACL_SUCCESS;
+        case ACL_MEMCPY_DEFAULT:
             rtKind = RT_MEMCPY_DEFAULT;
-            break;
-        }
-        default: {
-            ACL_LOG_ERROR("[Check][MemcpyKindTranslate]param kind invalid, which is %d.", static_cast<int32_t>(kind));
+            return ACL_SUCCESS;
+        default:
+            ACL_LOG_ERROR("[Check][MemcpyFromSymbolKind]kind[%d] must be ACL_MEMCPY_DEVICE_TO_HOST or ACL_MEMCPY_DEFAULT",
+                static_cast<int32_t>(kind));
             acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
                 std::vector<const char *>({"param", "value", "reason"}),
                 std::vector<const char *>({"kind", std::to_string(kind).c_str(),
-                "Memcpy kind should be ACL_MEMCPY_HOST_TO_DEVICE, ACL_MEMCPY_DEVICE_TO_DEVICE,"
-                "ACL_MEMCPY_DEVICE_TO_HOST, ACL_MEMCPY_HOST_TO_HOST or ACL_MEMCPY_DEFAULT."}));
+                "MemcpyFromSymbol kind must be ACL_MEMCPY_DEVICE_TO_HOST or ACL_MEMCPY_DEFAULT."}));
             return ACL_ERROR_INVALID_PARAM;
-        }
     }
-    return ACL_SUCCESS;
+}
+
+// 对标 CUDA: cudaMemcpyToSymbol 仅支持 cudaMemcpyHostToDevice 和 cudaMemcpyDefault
+aclError MemcpyToSymbolKindCheck(const aclrtMemcpyKind kind, rtMemcpyKind_t &rtKind)
+{
+    switch (kind) {
+        case ACL_MEMCPY_HOST_TO_DEVICE:
+            rtKind = RT_MEMCPY_HOST_TO_DEVICE;
+            return ACL_SUCCESS;
+        case ACL_MEMCPY_DEFAULT:
+            rtKind = RT_MEMCPY_DEFAULT;
+            return ACL_SUCCESS;
+        default:
+            ACL_LOG_ERROR("[Check][MemcpyToSymbolKind]kind[%d] must be ACL_MEMCPY_HOST_TO_DEVICE or ACL_MEMCPY_DEFAULT",
+                static_cast<int32_t>(kind));
+            acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+                std::vector<const char *>({"param", "value", "reason"}),
+                std::vector<const char *>({"kind", std::to_string(kind).c_str(),
+                "MemcpyToSymbol kind must be ACL_MEMCPY_HOST_TO_DEVICE or ACL_MEMCPY_DEFAULT."}));
+            return ACL_ERROR_INVALID_PARAM;
+    }
 }
 }
 
@@ -106,6 +112,12 @@ aclError aclrtMemcpyFromSymbolImpl(void *dst, size_t dstMax, const void *symbol,
         return ACL_ERROR_INVALID_PARAM;
     }
 
+    rtMemcpyKind_t rtKind = RT_MEMCPY_DEVICE_TO_HOST;
+    const aclError aclErr = MemcpyFromSymbolKindCheck(kind, rtKind);
+    if (aclErr != ACL_SUCCESS) {
+        return aclErr;
+    }
+
     void *devPtr = nullptr;
     size_t symbolSize = 0UL;
     const rtError_t rtErr = rtSymbolLookup(symbol, &devPtr, &symbolSize);
@@ -122,12 +134,6 @@ aclError aclrtMemcpyFromSymbolImpl(void *dst, size_t dstMax, const void *symbol,
             std::vector<const char *>({"offset+count", std::to_string(offset + count).c_str(),
             "must be <= symbolSize"}));
         return ACL_ERROR_INVALID_PARAM;
-    }
-
-    rtMemcpyKind_t rtKind = RT_MEMCPY_HOST_TO_HOST;
-    const aclError aclErr = MemcpyKindTranslate(kind, rtKind);
-    if (aclErr != ACL_SUCCESS) {
-        return aclErr;
     }
 
     void *srcAddr = static_cast<void *>(static_cast<uint8_t *>(devPtr) + offset);
@@ -159,6 +165,12 @@ aclError aclrtMemcpyFromSymbolAsyncImpl(void *dst, size_t dstMax, const void *sy
         return ACL_ERROR_INVALID_PARAM;
     }
 
+    rtMemcpyKind_t rtKind = RT_MEMCPY_DEVICE_TO_HOST;
+    const aclError aclErr = MemcpyFromSymbolKindCheck(kind, rtKind);
+    if (aclErr != ACL_SUCCESS) {
+        return aclErr;
+    }
+
     void *devPtr = nullptr;
     size_t symbolSize = 0UL;
     const rtError_t rtErr = rtSymbolLookup(symbol, &devPtr, &symbolSize);
@@ -175,12 +187,6 @@ aclError aclrtMemcpyFromSymbolAsyncImpl(void *dst, size_t dstMax, const void *sy
             std::vector<const char *>({"offset+count", std::to_string(offset + count).c_str(),
             "must be <= symbolSize"}));
         return ACL_ERROR_INVALID_PARAM;
-    }
-
-    rtMemcpyKind_t rtKind = RT_MEMCPY_HOST_TO_HOST;
-    const aclError aclErr = MemcpyKindTranslate(kind, rtKind);
-    if (aclErr != ACL_SUCCESS) {
-        return aclErr;
     }
 
     void *srcAddr = static_cast<void *>(static_cast<uint8_t *>(devPtr) + offset);
@@ -202,6 +208,12 @@ aclError aclrtMemcpyToSymbolImpl(const void *symbol, const void *src,
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(src);
     ACL_REQUIRES_POSITIVE(count);
 
+    rtMemcpyKind_t rtKind = RT_MEMCPY_HOST_TO_DEVICE;
+    const aclError aclErr = MemcpyToSymbolKindCheck(kind, rtKind);
+    if (aclErr != ACL_SUCCESS) {
+        return aclErr;
+    }
+
     void *devPtr = nullptr;
     size_t symbolSize = 0UL;
     const rtError_t rtErr = rtSymbolLookup(symbol, &devPtr, &symbolSize);
@@ -218,12 +230,6 @@ aclError aclrtMemcpyToSymbolImpl(const void *symbol, const void *src,
             std::vector<const char *>({"offset+count", std::to_string(offset + count).c_str(),
             "must be <= symbolSize"}));
         return ACL_ERROR_INVALID_PARAM;
-    }
-
-    rtMemcpyKind_t rtKind = RT_MEMCPY_HOST_TO_HOST;
-    const aclError aclErr = MemcpyKindTranslate(kind, rtKind);
-    if (aclErr != ACL_SUCCESS) {
-        return aclErr;
     }
 
     void *dstAddr = static_cast<void *>(static_cast<uint8_t *>(devPtr) + offset);
@@ -246,6 +252,12 @@ aclError aclrtMemcpyToSymbolAsyncImpl(const void *symbol, const void *src,
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(src);
     ACL_REQUIRES_POSITIVE(count);
 
+    rtMemcpyKind_t rtKind = RT_MEMCPY_HOST_TO_DEVICE;
+    const aclError aclErr = MemcpyToSymbolKindCheck(kind, rtKind);
+    if (aclErr != ACL_SUCCESS) {
+        return aclErr;
+    }
+
     void *devPtr = nullptr;
     size_t symbolSize = 0UL;
     const rtError_t rtErr = rtSymbolLookup(symbol, &devPtr, &symbolSize);
@@ -262,12 +274,6 @@ aclError aclrtMemcpyToSymbolAsyncImpl(const void *symbol, const void *src,
             std::vector<const char *>({"offset+count", std::to_string(offset + count).c_str(),
             "must be <= symbolSize"}));
         return ACL_ERROR_INVALID_PARAM;
-    }
-
-    rtMemcpyKind_t rtKind = RT_MEMCPY_HOST_TO_HOST;
-    const aclError aclErr = MemcpyKindTranslate(kind, rtKind);
-    if (aclErr != ACL_SUCCESS) {
-        return aclErr;
     }
 
     void *dstAddr = static_cast<void *>(static_cast<uint8_t *>(devPtr) + offset);

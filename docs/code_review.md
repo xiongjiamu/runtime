@@ -20,7 +20,8 @@
 | `include/external/acl/acl_rt.h` | 新增 6 个 ACL 接口声明 |
 | `src/runtime/core/inc/common/internal_error_define.hpp` | 新增 `RT_ERROR_INVALID_SYMBOL` (0x07090008) |
 | `src/runtime/core/src/common/errcode_manage.cc` | 新增错误码映射 |
-| `src/runtime/core/src/api_impl/api_impl.cc` | DevBinaryUnRegister 添加符号表清理 |
+| `src/runtime/core/src/api_impl/api_impl.cc` | 删除冗余的符号表清理（已移至 Program析构） |
+| `src/runtime/core/src/kernel/program.cc` | Program::~Program 添加符号表清理 |
 | `src/acl/aclrt_impl/acl_rt_wrapper.h` | 注册新接口到 wrapper |
 | `src/acl/common/prof_reporter.h` | 新增 profiling 枚举值 |
 | `src/runtime/api/api_c_tiny_stub.cc` | 新增 stub 实现 |
@@ -154,15 +155,16 @@
 4. `src/runtime/api/api_c_symbol.cc`
 5. `src/acl/aclrt_impl/symbol.cpp`
 
-**修改文件 (11)**:
+**修改文件 (12)**:
 1. `include/external/acl/error_codes/rt_error_codes.h`
 2. `include/external/acl/acl_base_rt.h`
 3. `include/external/acl/acl_rt.h`
 4. `src/runtime/core/inc/common/internal_error_define.hpp`
 5. `src/runtime/core/src/common/errcode_manage.cc`
 6. `src/runtime/core/src/api_impl/api_impl.cc`
-7. `src/acl/aclrt_impl/acl_rt_wrapper.h`
-8. `src/acl/common/prof_reporter.h`
-9. `src/runtime/api/api_c_tiny_stub.cc`
-10. `src/runtime/cmake/runtime.cmake`
-11. `src/acl/aclrt_impl/CMakeLists.txt`
+7. `src/runtime/core/src/kernel/program.cc`
+8. `src/acl/aclrt_impl/acl_rt_wrapper.h`
+9. `src/acl/common/prof_reporter.h`
+10. `src/runtime/api/api_c_tiny_stub.cc`
+11. `src/runtime/cmake/runtime.cmake`
+12. `src/acl/aclrt_impl/CMakeLists.txt`

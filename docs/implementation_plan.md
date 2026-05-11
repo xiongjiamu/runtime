@@ -371,7 +371,7 @@ typedef struct rtSymbolInfo {
 
 | 序号 | 待确认项 | 建议方案 | 状态 |
 |-----|---------|---------|-----|
-| 1 | `rtRegisterVariable` 是否需要在 `Program` 销毁时自动清理？ | 是，在 `DevBinaryUnRegister` 时调用 `SymbolTable::RemoveByBinHandle` | 待确认 |
+| 1 | `rtRegisterVariable` 是否需要在 `Program` 销毁时自动清理？ | 是，在 `Program::~Program()` 时调用 `SymbolTable::RemoveByBinHandle` | 已确认 |
 | 2 | 符号表是否需要跨进程共享？ | 不需要，进程内管理 | 待确认 |
 | 3 | 错误码编号分配 | 需要确认具体编号 | 待分配 |
 
@@ -380,7 +380,7 @@ typedef struct rtSymbolInfo {
 | 风险项 | 影响 | 缓解措施 |
 |-------|-----|---------|
 | 符号表并发访问 | 数据竞争 | 使用 mutex 保护 |
-| Program 销毁后符号引用 | UAF | 在 `DevBinaryUnRegister` 时清理符号表 |
+| Program 销毁后符号引用 | UAF | 在 `Program::~Program()` 时清理符号表 |
 | 符号注册时机不确定 | lazy load 问题 | 在 `Program::Load2Device` 时更新 deviceSymbolOffset |
 
 ## 8. 拟修改文件列表
