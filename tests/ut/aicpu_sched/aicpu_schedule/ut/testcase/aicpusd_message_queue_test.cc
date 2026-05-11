@@ -10,6 +10,7 @@
 
 #include "gtest/gtest.h"
 #include "mockcpp/mockcpp.hpp"
+#include <limits>
 #include "ascend_hal.h"
 #include "type_def.h"
 #include "aicpusd_status.h"
@@ -293,4 +294,18 @@ TEST_F(AicpusdMessageQueueTest, InitCqeAddrFail1)
     inst.cqeBaseAddr_ = nullptr;
     ret = inst.InitCqeAddr(5U);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
+}
+
+TEST_F(AicpusdMessageQueueTest, InitCqeAddrLargeThreadIndexPrintFullSize)
+{
+    MessageQueue inst;
+    inst.aicpuPhyIds_ = {1U};
+
+    const size_t threadIndex = static_cast<size_t>(std::numeric_limits<uint32_t>::max()) + 1U;
+    testing::internal::CaptureStdout();
+    const int32_t ret = inst.InitCqeAddr(threadIndex);
+    const std::string output = testing::internal::GetCapturedStdout();
+
+    EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
+    EXPECT_NE(output.find("threadIndex=4294967296"), std::string::npos);
 }
