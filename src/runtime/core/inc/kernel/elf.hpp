@@ -402,6 +402,8 @@ std::vector<std::pair<void*, uint32_t>> GetMetaInfo(const rtElfData * const elfD
     const Elf_Internal_Shdr * const metaSection, const uint16_t type);
 rtError_t GetFunctionMetaInfo(const rtElfData * const elfData, const std::string &kernelName, const uint16_t type,
                               void *data, const uint32_t length);
+rtError_t GetFunctionMetaInfoSize(const rtElfData * const elfData, const std::string &kernelName,
+                                   const uint16_t type, size_t *size);
 }
 }
 
