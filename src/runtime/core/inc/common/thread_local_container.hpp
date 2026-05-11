@@ -34,15 +34,14 @@ public:
     static rtArgsSizeInfo_t& GetArgsSizeInfo(void);
     static AwdHandle GetOrCreateWatchDogHandle(void);
     static void* GetOrCreateArgsBuffer(uint64_t requiredSize);
+    static void GetArgsBufferInfo(void **buffer, uint64_t *size);
 private:
-    // always end with '\0', if first is '\0', means not set.
     static __THREAD_LOCAL__ LaunchArgment launchArg_;
     static __THREAD_LOCAL__ char_t taskTag_[TASK_TAG_MAX_LEN];
     static __THREAD_LOCAL__ uint32_t envFlags_;
     static __THREAD_LOCAL__ rtArgsSizeInfo_t argsSize_;
     static __THREAD_LOCAL__ AwdHandle watchDogHandle_;
-    static __THREAD_LOCAL__ void *argsBuffer_;
-    static __THREAD_LOCAL__ uint64_t argsBufferSize_;
+    static thread_local class ArgsBufferGuard argsBufferGuard_;
 };
 
 enum class CaptureEventModeType : uint8_t {
