@@ -24,6 +24,7 @@ class MemoryPool : public NoCopy {
 public:
     explicit MemoryPool(Device *dev, const bool isReadOnly);
     ~MemoryPool() noexcept override;
+    void TearDown() noexcept;
 
     rtError_t Init();
     

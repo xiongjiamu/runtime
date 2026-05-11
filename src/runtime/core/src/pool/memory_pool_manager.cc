@@ -26,8 +26,13 @@ MemoryPoolManager::MemoryPoolManager(Device *dev, int32_t initialPoolsNum) : NoC
 TIMESTAMP_EXTERN(ReleaseMemoryPoolManager);
 MemoryPoolManager::~MemoryPoolManager() noexcept
 {
+    TearDown();
     driver_ = nullptr;
     device_ = nullptr;
+}
+
+void MemoryPoolManager::TearDown() noexcept
+{
     RT_LOG(RT_LOG_DEBUG, "~MemoryPoolManager release device memory, size=%u.", pools_.size());
     TIMESTAMP_BEGIN(ReleaseMemoryPoolManager);
     ReleaseOwnedPools();
@@ -111,9 +116,11 @@ rtError_t MemoryPoolManager::CreateAdditionalMemoryPool(const bool readOnly, Mem
 void MemoryPoolManager::RollbackInitializedPools(MemoryPool *pool) noexcept
 {
     DELETE_O(pool);
-    for (auto createdPool : pools_) {
+    for (auto &createdPool : pools_) {
         DELETE_O(createdPool);
     }
+    pools_.clear();
+    numPools_ = 0;
 }
 
 void MemoryPoolManager::RollbackAdditionalMemoryPool(MemoryPool *pool) noexcept
@@ -194,11 +201,11 @@ void MemoryPoolManager::ReleaseExtraFreePools(int32_t &freePoolCount)
 
 void MemoryPoolManager::ReleaseOwnedPools() noexcept
 {
-    for (auto pool : pools_) {
-        if (pool != nullptr) {
-            delete pool;
-        }
+    for (auto &pool : pools_) {
+        DELETE_O(pool);
     }
+    pools_.clear();
+    numPools_ = 0;
 }
 
 void MemoryPoolManager::ReleaseToContainingPool(MemoryPool *pool, void *ptr, size_t size)

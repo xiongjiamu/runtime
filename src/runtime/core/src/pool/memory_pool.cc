@@ -19,10 +19,15 @@ MemoryPool::MemoryPool(Device *dev, const bool isReadOnly) : NoCopy(), device_(d
 
 MemoryPool::~MemoryPool() noexcept
 {
-    ReleasePoolStorageOnDestroy();
-    ReleaseMemoryListOnDestroy();
+    TearDown();
     device_ = nullptr;
     driver_ = nullptr;
+}
+
+void MemoryPool::TearDown() noexcept
+{
+    ReleasePoolStorageOnDestroy();
+    ReleaseMemoryListOnDestroy();
 }
 
 size_t MemoryPool::GetUsedSize() const
@@ -125,6 +130,7 @@ void MemoryPool::ReleasePoolStorageOnDestroy() noexcept
     // 释放内存池内存
     if (addr_ != nullptr && driver_ != nullptr) {
         driver_->DevMemFree(addr_, device_->Id_());
+        addr_ = nullptr;
     }
 }
 
@@ -133,6 +139,7 @@ void MemoryPool::ReleaseMemoryListOnDestroy() noexcept
     // 释放链表
     if (memoryList_ != nullptr) {
         delete memoryList_;
+        memoryList_ = nullptr;
     }
 }
 

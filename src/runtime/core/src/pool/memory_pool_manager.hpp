@@ -24,6 +24,7 @@ public:
     explicit MemoryPoolManager(Device *dev, int32_t initialPoolsNum = 1);
     
     ~MemoryPoolManager() noexcept override;
+    void TearDown() noexcept;
 
     rtError_t Init();
 
