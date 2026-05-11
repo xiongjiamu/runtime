@@ -1241,6 +1241,29 @@ rtError_t ApiImpl::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, cons
             error = LaunchNonKernelByHandle(kernel, blockDim, argsWithType->args.argHandle, curStm, taskCfg);
             break;
         }
+        case RT_ARGS_ARRAY: {
+            void **args = argsWithType->args.argsArrayInfo;
+            uint64_t paramTotalSize = kernel->GetParamTotalSize();
+
+            void *argsBuffer = nullptr;
+            if (paramTotalSize > 0ULL) {
+                argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(paramTotalSize);
+                NULL_PTR_RETURN_MSG(argsBuffer, RT_ERROR_MEMORY_ALLOCATION);
+
+                error = CopyKernelParamsToBuffer(kernel, args, argsBuffer);
+                if (error != RT_ERROR_NONE) {
+                    break;
+                }
+            }
+
+            rtArgsEx_t nonCpuArgsInfo = {};
+            nonCpuArgsInfo.args = argsBuffer;
+            nonCpuArgsInfo.argsSize = static_cast<uint32_t>(paramTotalSize);
+            nonCpuArgsInfo.isNoNeedH2DCopy = (paramTotalSize == 0ULL) ? 1U : 0U;
+            const bool isVecLaunch = (taskCfg.isExtendValid == 1U) && (taskCfg.extend.engineType == RT_ENGINE_TYPE_AIV);
+            error = curCtx->LaunchKernel(kernel, blockDim, &nonCpuArgsInfo, curStm, &taskCfg, isVecLaunch);
+            break;
+        }
         default:
             error = RT_ERROR_INVALID_VALUE;
             RT_LOG_OUTER_MSG_INVALID_PARAM(argsWithType->type,
@@ -3570,57 +3593,12 @@ rtError_t ApiImpl::GetDeviceInfo(const uint32_t deviceId, const int32_t moduleTy
     return error;
 }
 
-rtError_t ApiImpl::GetDeviceSimtInfo(rtDevAttr attr, int64_t *val)
+rtError_t ApiImpl::GetDeviceSimtInfo(uint32_t deviceId, rtDevAttr attr, int64_t *val)
 {
+    UNUSED(deviceId);
+    UNUSED(attr);
     *val = 0;
-
-    DevProperties properties;
-    rtError_t error = GET_DEV_PROPERTIES(Runtime::Instance()->GetChipType(), properties);
-    if (error != RT_ERROR_NONE) {
-        return RT_ERROR_NONE;
-    }
-
-    switch(attr) {
-        case RT_DEV_ATTR_WARP_SIZE:
-            *val = static_cast<int64_t>(properties.simtWarpSize);
-            break;
-        case RT_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE:
-            *val = static_cast<int64_t>(properties.simtMaxThreadPerVectorCore);
-            break;
-        case RT_DEV_ATTR_UBUF_PER_VECTOR_CORE:
-            *val = static_cast<int64_t>(properties.simtUbufPerVectorCore);
-            break;
-        case RT_DEV_ATTR_MAX_GRID_DIM_X:
-            *val = static_cast<int64_t>(properties.simtMaxGridDimX);
-            break;
-        case RT_DEV_ATTR_MAX_GRID_DIM_Y:
-            *val = static_cast<int64_t>(properties.simtMaxGridDimY);
-            break;
-        case RT_DEV_ATTR_MAX_GRID_DIM_Z:
-            *val = static_cast<int64_t>(properties.simtMaxGridDimZ);
-            break;
-        case RT_DEV_ATTR_MAX_BLOCK_PER_GRID:
-            *val = static_cast<int64_t>(properties.simtMaxBlockPerGrid);
-            break;
-        case RT_DEV_ATTR_MAX_THREADS_PER_BLOCK:
-            *val = static_cast<int64_t>(properties.simtMaxThreadsPerBlock);
-            break;
-        case RT_DEV_ATTR_MAX_BLOCK_DIM_X:
-            *val = static_cast<int64_t>(properties.simtMaxBlockDimX);
-            break;
-        case RT_DEV_ATTR_MAX_BLOCK_DIM_Y:
-            *val = static_cast<int64_t>(properties.simtMaxBlockDimY);
-            break;
-        case RT_DEV_ATTR_MAX_BLOCK_DIM_Z:
-            *val = static_cast<int64_t>(properties.simtMaxBlockDimZ);
-            break;
-        default:
-            error = RT_ERROR_INVALID_VALUE;
-            RT_LOG_OUTER_MSG_INVALID_PARAM(attr, "[RT_DEV_ATTR_WARP_SIZE, RT_DEV_ATTR_MAX_BLOCK_DIM_Z]");
-            break;
-    }
-
-    return error;
+    return RT_ERROR_NONE;
 }
 
 rtError_t ApiImpl::GetPhyDeviceInfo(const uint32_t phyId, const int32_t moduleType, const int32_t infoType,
@@ -8609,13 +8587,23 @@ rtError_t ApiImpl::FuncGetName(const Kernel * const kernel, const uint32_t maxLe
     return RT_ERROR_NONE;
 }
 
+static void UnknowErrorProc(const Context * const curCtx, rtErrorInfo * const errorInfo)
+{
+    if (curCtx->GetFailureError() == RT_ERROR_NONE) {
+        errorInfo->errorType = RT_NO_ERROR;
+    } else {
+        errorInfo->errorType = RT_ERROR_OTHERS;
+    }
+}
+
 rtError_t ApiImpl::GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * const errorInfo)
 {
-    rtError_t error = RT_ERROR_NONE;
-    Runtime * const rtInstance = Runtime::Instance();
-    Device * const dev = rtInstance->GetDevice(static_cast<uint32_t>(deviceId), static_cast<uint32_t>(RT_TSC_ID));
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    Device * const dev = curCtx->Device_();
     NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
 
+    rtError_t error = RT_ERROR_NONE;
     const DeviceFaultType faultType = dev->GetDeviceFaultType();
     RT_LOG(RT_LOG_DEBUG, "start GetErrorVerbose, device_id=%u, type=%u", deviceId, faultType);
     errorInfo->hasDetail = 0U;
@@ -8626,10 +8614,11 @@ rtError_t ApiImpl::GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * const 
             errorInfo->errorType = RT_ERROR_MEMORY;
             break;
         case DeviceFaultType::LINK_ERROR:
-            errorInfo->errorType = RT_ERROR_OTHERS;
+            errorInfo->errorType = RT_ERROR_LINK;
+            errorInfo->tryRepair = 1U;
             break;
         default:
-            errorInfo->errorType = RT_NO_ERROR;
+            UnknowErrorProc(curCtx, errorInfo);
             break;
     }
     return error;
@@ -8638,10 +8627,10 @@ rtError_t ApiImpl::GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * const 
 rtError_t ApiImpl::RepairError(const uint32_t deviceId, const rtErrorInfo * const errorInfo)
 {
     rtError_t error = RT_ERROR_NONE;
-    Runtime * const rtInstance = Runtime::Instance();
-    Device * const dev = rtInstance->GetDevice(static_cast<uint32_t>(deviceId), static_cast<uint32_t>(RT_TSC_ID));
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    Device * const dev = curCtx->Device_();
     NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
-
     switch (errorInfo->errorType) {
         case RT_NO_ERROR:
             RT_LOG(RT_LOG_DEBUG ,"No device fault error exists.");
@@ -8649,6 +8638,10 @@ rtError_t ApiImpl::RepairError(const uint32_t deviceId, const rtErrorInfo * cons
             break;
         case RT_ERROR_MEMORY:
             error = MemUceErrorResume(dev, deviceId, errorInfo);
+            break;
+        case RT_ERROR_LINK:
+            RT_LOG(RT_LOG_WARNING ,"Check the fault information about the remote device.");
+            dev->SetDeviceFaultType(DeviceFaultType::NO_ERROR);
             break;
         default:
             error = RT_ERROR_INVALID_VALUE;
@@ -8760,7 +8753,7 @@ rtError_t ApiImpl::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute
     switch (attrType) {
         case RT_FUNCTION_ATTR_KERNEL_TYPE: {
             *attrValue = static_cast<int64_t>(kernel->GetKernelAttrType());
-            COND_RETURN_ERROR_MSG_INNER(*attrValue == static_cast<int64_t>(RT_KERNEL_ATTR_TYPE_INVALID), RT_ERROR_INVALID_VALUE, "Invalid kernel type.");
+            COND_RETURN_ERROR_MSG_INNER(*attrValue == static_cast<rtKernelAttrType>(0x7FFFFFFF), RT_ERROR_INVALID_VALUE, "Invalid kernel type.");
             break;
         }
         case RT_FUNCTION_ATTR_KERNEL_RATIO: {
@@ -8791,6 +8784,20 @@ rtError_t ApiImpl::FunctionGetBinary(const Kernel *const funcHandle, Program **c
     Program * const prog = funcHandle->Program_();
     *binHandle = prog;
     return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::FunctionGetParamCount(const Kernel *kernel, size_t *paramCount)
+{
+    *paramCount = static_cast<size_t>(kernel->GetParamCount());
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::FunctionGetParamInfo(const Kernel *kernel, size_t paramIndex,
+                                        size_t *paramOffset, size_t *paramSize)
+{
+    return kernel->GetParamInfo(static_cast<uint32_t>(paramIndex),
+                                RtPtrToPtr<uint32_t *>(paramOffset),
+                                RtPtrToPtr<uint32_t *>(paramSize));
 }
 
 rtError_t ApiImpl::MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle)
