@@ -146,6 +146,9 @@ RawDevice::~RawDevice() noexcept
     DELETE_O(taskFactory_);
     DELETE_O(modulesAllocator_);
     DELETE_O(deviceErrorProc_);
+    if (errMsgObj_ != nullptr) {
+        errMsgObj_->TearDown();
+    }
     DELETE_O(errMsgObj_);
     DELETE_O(engine_);
     if (deviceSnapshot_ != nullptr) {
