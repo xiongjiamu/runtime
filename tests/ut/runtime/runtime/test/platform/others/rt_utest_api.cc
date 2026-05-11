@@ -31,6 +31,18 @@ static rtError_t IpcOpenNotifyStubSucc(cce::runtime::ApiImpl *api, Notify ** con
     return RT_ERROR_NONE;
 }
 
+static uint32_t g_halMemCreateMemType = MEM_MAX_TYPE;
+
+static drvError_t HalMemCreateRecordMemType(drv_mem_handle_t **handle, size_t size,
+                                            const struct drv_mem_prop *prop, uint64_t flag)
+{
+    (void)handle;
+    (void)size;
+    (void)flag;
+    g_halMemCreateMemType = prop->mem_type;
+    return DRV_ERROR_NONE;
+}
+
 TEST_F(ApiTest, util_test)
 {
     rtError_t error;
@@ -2062,6 +2074,29 @@ TEST_F(ApiTest, rtsMemMallocPhysical_02)
 
     error = rtsMemMallocPhysical(handle, 100, policy, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    rtInstance->SetChipType(CHIP_DC);
+    GlobalContainer::SetRtChipType(CHIP_DC);
+    GlobalMockObject::verify();
+    MOCKER(halMemCreate)
+        .stubs()
+        .will(invoke(HalMemCreateRecordMemType));
+
+    rtDrvMemHandle drvHandle = nullptr;
+    rtDrvMemProp_t prop = {};
+    prop.mem_type = MEM_HBM_TYPE;
+    error = rtMallocPhysical(&drvHandle, 100, &prop, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(g_halMemCreateMemType, static_cast<uint32_t>(MEM_DDR_TYPE));
+
+    prop.mem_type = MEM_P2P_HBM_TYPE;
+    error = rtMallocPhysical(&drvHandle, 100, &prop, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(g_halMemCreateMemType, static_cast<uint32_t>(MEM_P2P_DDR_TYPE));
+
+    rtInstance->SetChipType(CHIP_CLOUD);
+    GlobalContainer::SetRtChipType(CHIP_CLOUD);
 }
 
 TEST_F(ApiTest, rtsMemMallocPhysical_03)
