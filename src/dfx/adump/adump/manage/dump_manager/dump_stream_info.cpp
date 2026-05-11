@@ -29,29 +29,21 @@ uint64_t GetNextDumpNumber()
 
 void DumpResourceSafeMap::CleanupThreadLoop()
 {
-    IDE_LOGI("Cleanup thread started");
-    while (cleanupThreadActive_.load()) {
-        std::string key;
-        {
-            std::unique_lock<std::mutex> lock(cleanupMtx_);
-            cleanupCv_.wait(lock, [this]() { return !cleanupQueue_.empty() || !cleanupThreadActive_.load(); });
-
-            if (cleanupQueue_.empty() && !cleanupThreadActive_.load()) {
-                IDE_LOGI("Cleanup thread exiting");
-                return;
-            }
-
-            if (!cleanupQueue_.empty()) {
-                key = cleanupQueue_.front();
-                cleanupQueue_.pop();
-            }
+    IDE_LOGI("Lifecycle thread started");
+    auto getNextTask = [this]() -> std::function<void()> {
+        std::unique_lock<std::mutex> lock(cleanupMtx_);
+        cleanupCv_.wait(lock, [this]() { return !taskQueue_.empty() || !cleanupThreadActive_.load(); });
+        if (taskQueue_.empty()) {
+            return nullptr;
         }
-
-        if (!key.empty()) {
-            IDE_LOGI("Cleanup thread removing key: %s", key.c_str());
-            remove(key);
-        }
+        auto task = std::move(taskQueue_.front());
+        taskQueue_.pop();
+        return task;
+    };
+    for (auto task = getNextTask(); task; task = getNextTask()) {
+        task();
     }
+    IDE_LOGI("Lifecycle thread exiting");
 }
 
 void DumpResourceSafeMap::StartCleanupThread()
@@ -86,15 +78,53 @@ void DumpResourceSafeMap::StopCleanupThread()
     IDE_LOGI("Cleanup thread stopped");
 }
 
-void DumpResourceSafeMap::EnqueueCleanup(const std::string key)
+void DumpResourceSafeMap::EnqueueCleanup(const std::string& key)
 {
     StartCleanupThread();
+    IDE_LOGI("Enqueued key for cleanup: %s", key.c_str());
     {
         std::lock_guard<std::mutex> lock(cleanupMtx_);
-        cleanupQueue_.push(key);
+        taskQueue_.push([this, key]() {   // lvalue：拷贝一次进 lambda
+            IDE_LOGI("Lifecycle thread removing key: %s", key.c_str());
+            remove(key);
+        });
     }
     cleanupCv_.notify_one();
+}
+
+void DumpResourceSafeMap::EnqueueCleanup(std::string&& key)
+{
+    StartCleanupThread();
     IDE_LOGI("Enqueued key for cleanup: %s", key.c_str());
+    {
+        std::lock_guard<std::mutex> lock(cleanupMtx_);
+        taskQueue_.push([this, key = std::move(key)]() {   // rvalue：零拷贝直接移入 lambda
+            IDE_LOGI("Lifecycle thread removing key: %s", key.c_str());
+            remove(key);
+        });
+    }
+    cleanupCv_.notify_one();
+}
+
+int32_t DumpResourceSafeMap::CreateStreamOnLifecycleThread(DumpStreamInfo** ptr)
+{
+    StartCleanupThread();
+    // shared_ptr 使 lambda 可拷贝构造，满足 std::function 的要求（promise 是 move-only 类型）
+    auto promise = std::make_shared<std::promise<int32_t>>();
+    auto future = promise->get_future();
+    {
+        std::lock_guard<std::mutex> lock(cleanupMtx_);
+        taskQueue_.push([ptr, promise]() {
+            promise->set_value(DumpStreamCreate(ptr));
+        });
+    }
+    cleanupCv_.notify_one();
+    try {
+        return future.get();
+    } catch (const std::future_error& e) {
+        IDE_LOGE("CreateStreamOnLifecycleThread failed: %s", e.what());
+        return ADUMP_FAILED;
+    }
 }
 
 bool DumpResourceSafeMap::IsCleanupThreadActive()
@@ -554,12 +584,12 @@ int32_t GetDumpInfoFromMap(DumpInfoParams& params)
     }
 
     DumpStreamInfo* dumpPtr = nullptr;
-    int32_t ret = DumpStreamCreate(&dumpPtr);
-    std::shared_ptr<DumpStreamInfo> dumpInfo(dumpPtr, DumpStreamFree);
+    int32_t ret = DumpResourceSafeMap::Instance().CreateStreamOnLifecycleThread(&dumpPtr);
     if (ret != ADUMP_SUCCESS) {
         IDE_LOGE("ceate dump info error, ret : %d", ret);
         return ADUMP_FAILED;
     }
+    std::shared_ptr<DumpStreamInfo> dumpInfo(dumpPtr, DumpStreamFree);
     dumpPtr->mainStreamKey = params.mainStreamKey;
     dumpPtr->opType = params.opType;
     dumpPtr->opName = params.opName;
