@@ -1592,8 +1592,8 @@ rtError_t GetBinaryMetaInfo(const rtElfData * const elfData, const uint16_t type
     return RT_ERROR_NONE;
 }
 
-rtError_t GetFunctionMetaInfo(const rtElfData * const elfData, const std::string &kernelName, const uint16_t type,
-                              void *data, const uint32_t length)
+static rtError_t GetMetaInfoInternal(const rtElfData * const elfData, const std::string &kernelName,
+                                      const uint16_t type, std::vector<std::pair<void *, uint32_t>> &metaInfo)
 {
     if (elfData == nullptr) {
         RT_LOG(RT_LOG_ERROR, "elfData is nullptr.");
@@ -1615,8 +1615,20 @@ rtError_t GetFunctionMetaInfo(const rtElfData * const elfData, const std::string
         return error;
     }
 
-    auto metaInfo = GetMetaInfo(elfData, section, type);
+    metaInfo = GetMetaInfo(elfData, section, type);
     COND_RETURN_WARN((metaInfo.empty()), RT_ERROR_INVALID_VALUE, "No meta info with type %u was found.", type);
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t GetFunctionMetaInfo(const rtElfData * const elfData, const std::string &kernelName, const uint16_t type,
+                              void *data, const uint32_t length)
+{
+    std::vector<std::pair<void *, uint32_t>> metaInfo;
+    const rtError_t error = GetMetaInfoInternal(elfData, kernelName, type, metaInfo);
+    if (error != RT_ERROR_NONE) {
+        return error;
+    }
 
     if (length != metaInfo[0].second) {
         RT_LOG_OUTER_MSG_INVALID_PARAM(length, metaInfo[0].second);
@@ -1624,6 +1636,19 @@ rtError_t GetFunctionMetaInfo(const rtElfData * const elfData, const std::string
     }
     uint64_t *out = RtPtrToPtr<uint64_t *>(data);
     *out = RtPtrToValue(metaInfo[0].first);
+    return RT_ERROR_NONE;
+}
+
+rtError_t GetFunctionMetaInfoSize(const rtElfData * const elfData, const std::string &kernelName,
+                                   const uint16_t type, size_t *size)
+{
+    std::vector<std::pair<void *, uint32_t>> metaInfo;
+    const rtError_t error = GetMetaInfoInternal(elfData, kernelName, type, metaInfo);
+    if (error != RT_ERROR_NONE) {
+        return error;
+    }
+
+    *size = static_cast<size_t>(metaInfo[0].second);
     return RT_ERROR_NONE;
 }
 }
