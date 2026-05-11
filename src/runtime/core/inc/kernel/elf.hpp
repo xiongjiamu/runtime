@@ -11,6 +11,8 @@
 #define __ELF_HPP__
 
 #include <cstdint>
+#include <vector>
+#include <memory>
 #include "base.hpp"
 #include "rt_preload_task.h"
 
@@ -201,6 +203,30 @@ struct ElfKernelSchedModeInfo {
     uint32_t schedMode;
 };
 
+struct ElfParamSummary {
+    ElfTlvHead head;
+    uint32_t paraNums;
+    uint64_t paramTotalSize;
+};
+
+struct ElfParamBody {
+    uint32_t index;
+    uint32_t ordinal;
+    uint32_t offset;
+    uint32_t size;
+    uint16_t align;
+    uint16_t paramType;
+    uint32_t spaceIndex;
+    uint32_t spaceType;
+    uint32_t space;
+    uint32_t resv;
+};
+
+struct ElfParamInfo {
+    ElfTlvHead head;
+    ElfParamBody info;
+};
+
 struct ElfKernelInfo {
     uint32_t funcType;
     uint32_t crossCoreSync;
@@ -216,6 +242,10 @@ struct ElfKernelInfo {
     bool isSupportFuncEntry;
     uint8_t functionEntryFlag;
     uint32_t schedMode;
+    uint32_t paramCount;
+    uint64_t paramTotalSize;
+    bool hasParamSummary;
+    std::vector<ElfParamInfo> cachedParamInfos;
 };
 
 struct Elf_Internal_Ehdr {
@@ -331,6 +361,10 @@ struct RtKernelMetaInfo {
     uint64_t functionEntry;         // the same as tiling key
     KernelFunctionEntryType funcEntryType;
     uint32_t schedMode;
+    std::shared_ptr<ElfParamInfo[]> paramInfos;
+    uint32_t paramCount;
+    uint64_t paramTotalSize;
+    bool hasParamSummary;
 };
 
 struct RtKernel final {

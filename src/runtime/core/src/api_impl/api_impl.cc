@@ -1241,6 +1241,29 @@ rtError_t ApiImpl::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, cons
             error = LaunchNonKernelByHandle(kernel, blockDim, argsWithType->args.argHandle, curStm, taskCfg);
             break;
         }
+        case RT_ARGS_ARRAY: {
+            void **args = argsWithType->args.argsArrayInfo;
+            uint64_t paramTotalSize = kernel->GetParamTotalSize();
+
+            void *argsBuffer = nullptr;
+            if (paramTotalSize > 0ULL) {
+                argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(paramTotalSize);
+                NULL_PTR_RETURN_MSG(argsBuffer, RT_ERROR_MEMORY_ALLOCATION);
+
+                error = CopyKernelParamsToBuffer(kernel, args, argsBuffer);
+                if (error != RT_ERROR_NONE) {
+                    break;
+                }
+            }
+
+            rtArgsEx_t nonCpuArgsInfo = {};
+            nonCpuArgsInfo.args = argsBuffer;
+            nonCpuArgsInfo.argsSize = static_cast<uint32_t>(paramTotalSize);
+            nonCpuArgsInfo.isNoNeedH2DCopy = (paramTotalSize == 0ULL) ? 1U : 0U;
+            const bool isVecLaunch = (taskCfg.isExtendValid == 1U) && (taskCfg.extend.engineType == RT_ENGINE_TYPE_AIV);
+            error = curCtx->LaunchKernel(kernel, blockDim, &nonCpuArgsInfo, curStm, &taskCfg, isVecLaunch);
+            break;
+        }
         default:
             error = RT_ERROR_INVALID_VALUE;
             RT_LOG_OUTER_MSG_INVALID_PARAM(argsWithType->type,
@@ -8761,6 +8784,20 @@ rtError_t ApiImpl::FunctionGetBinary(const Kernel *const funcHandle, Program **c
     Program * const prog = funcHandle->Program_();
     *binHandle = prog;
     return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::FunctionGetParamCount(const Kernel *kernel, size_t *paramCount)
+{
+    *paramCount = static_cast<size_t>(kernel->GetParamCount());
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::FunctionGetParamInfo(const Kernel *kernel, size_t paramIndex,
+                                        size_t *paramOffset, size_t *paramSize)
+{
+    return kernel->GetParamInfo(static_cast<uint32_t>(paramIndex),
+                                RtPtrToPtr<uint32_t *>(paramOffset),
+                                RtPtrToPtr<uint32_t *>(paramSize));
 }
 
 rtError_t ApiImpl::MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle)
