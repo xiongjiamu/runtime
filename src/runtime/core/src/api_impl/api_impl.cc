@@ -2668,8 +2668,7 @@ rtError_t ApiImpl::MemsetD32(void* const dst, const uint64_t destMax,
 	ERROR_RETURN_MSG_INNER(error, "Get pointer attribute failed, retCode=%#x.", error);
 	
 	// 4. 根据内存位置选择执行路径
-    if (attr.location.type == RT_MEMORY_LOC_HOST ||
-       attr.location.type == RT_MEMORY_LOC_UNREGISTERED || attr.location.type == RT_MEMORY_LOC_HOST_NUMA) {
+    if (attr.location.type == RT_MEMORY_LOC_HOST || attr.location.type == RT_MEMORY_LOC_HOST_NUMA) {
        return MemsetD32OnHost(dst, destMax, value, count);
     } else {
        return MemsetD32OnDevice(dst, destMax, value, count, nullptr, false);
@@ -2685,11 +2684,9 @@ rtError_t ApiImpl::MemsetD32Async(void* const dst, const uint64_t destMax,
     Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    // 3. 获取流（如为空则使用默认流） (ApiImpl::MemcpyAsync里面有)
+    // 3. 获取流（如为空则使用默认流）
     Stream* curStm = stm;
-     // 打印传入的 stream 和当前上下文（error 级别）
-    RT_LOG(RT_LOG_ERROR, "MemsetD32Async: input stm=%p, curCtx=%p", stm, curCtx);
-
+     
     // 4. 获取内存位置属性
     Device* device = curCtx->Device_();
     NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
@@ -2699,18 +2696,13 @@ rtError_t ApiImpl::MemsetD32Async(void* const dst, const uint64_t destMax,
     ERROR_RETURN_MSG_INNER(error, "Get pointer attribute failed, retCode=%#x.", error);
 
     // 5. 根据内存位置选择执行路径
-    if (attr.location.type == RT_MEMORY_LOC_HOST ||
-        attr.location.type == RT_MEMORY_LOC_UNREGISTERED || attr.location.type == RT_MEMORY_LOC_HOST_NUMA) {
+    if (attr.location.type == RT_MEMORY_LOC_HOST || attr.location.type == RT_MEMORY_LOC_HOST_NUMA) {
         return MemsetD32OnHost(dst, destMax, value, count);
     } else {
         if (curStm == nullptr) {
             curStm = curCtx->DefaultStream_();
             NULL_STREAM_PTR_RETURN_MSG(curStm);
-            RT_LOG(RT_LOG_INFO, "MemsetD32Async: using default stream=%p", curStm);
         }
-        // 打印即将使用的流及其 context 信息
-        RT_LOG(RT_LOG_INFO, "MemsetD32Async: final stream=%p, streamContext=%p, curCtx=%p, streamId=%d",
-               curStm, curStm->Context_(), curCtx, curStm->Id_());
         COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
             "stream " + std::to_string(curStm->Id_()));
         return MemsetD32OnDevice(dst, destMax, value, count, curStm, true);
@@ -3350,7 +3342,6 @@ TIMESTAMP_EXTERN(MemCopySync_drv);
 TIMESTAMP_EXTERN(halMemcpy2D);
 TIMESTAMP_EXTERN(rtNotifyDestroy);
 TIMESTAMP_EXTERN(rtMemset);
-TIMESTAMP_EXTERN(rtMemsetD32);
 TIMESTAMP_EXTERN(MemCopy2D);
 TIMESTAMP_EXTERN(halMemcpy2D);
 TIMESTAMP_EXTERN(halResourceIdFree);
@@ -3433,7 +3424,6 @@ void ApiImpl::DumpTimeStampPart1() const
     TIMESTAMP_DUMP(HalfEventProc);
     TIMESTAMP_DUMP(BatchDelDavinciRecordedTask);
     TIMESTAMP_DUMP(rtMemset);
-    TIMESTAMP_DUMP(rtMemsetD32);
     TIMESTAMP_DUMP(drvMemsetD8);
     TIMESTAMP_DUMP(MemCopy2D);
     TIMESTAMP_DUMP(halMemcpy2D);

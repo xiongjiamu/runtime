@@ -21,7 +21,7 @@ rtError_t MemsetD32OnHost(void* dst, uint64_t destMax, uint32_t value, uint64_t 
     (void)destMax;  // 边界检查已在调用方完成
     uint32_t* dstPtr = static_cast<uint32_t*>(dst);
     try {
-        MemsetD32Optimized(dstPtr, value, count);
+    MemsetD32Optimized(dstPtr, value, count);
     } catch (...) {
         RT_LOG(RT_LOG_ERROR, "SIMD memset32 failed, dst=%p, count=%zu", dst, count);
         return RT_ERROR_OS_HANDLE;
@@ -29,7 +29,7 @@ rtError_t MemsetD32OnHost(void* dst, uint64_t destMax, uint32_t value, uint64_t 
     return RT_ERROR_NONE;
 }
 
-static rtError_t ProcessSingleBlock(void* dst, uint64_t destMax,
+static rtError_t MemsetD32OnDeviceSingleBlock(void* dst, uint64_t destMax,
                                     uint32_t value, uint64_t curCount,
                                     uint64_t doneBytes,
                                     Stream* stm, bool isAsync,
@@ -56,26 +56,15 @@ static rtError_t ProcessSingleBlock(void* dst, uint64_t destMax,
 
     // 拷贝到目标设备,guard 会在异步完成或函数退出时自动释放
     rtError_t copyError = RT_ERROR_NONE;
-    if (isAsync && stm != nullptr) {
+    if (isAsync) {
         uint64_t realSize = 0;
         std::shared_ptr<void> tempHostBufGuard(tempHostBuf,
             [device](void* ptr) { device->Driver_()->HostMemFree(ptr); });
-        copyError = MemcopyAsync(
-            static_cast<char*>(dst) + doneBytes,
-            destMax - doneBytes,
-            tempHostBuf,
-            curBytes,
-            RT_MEMCPY_HOST_TO_DEVICE,
-            stm,
-            &realSize,
-            tempHostBufGuard);
+        copyError = MemcopyAsync(static_cast<char*>(dst) + doneBytes, destMax - doneBytes, tempHostBuf,
+            curBytes, RT_MEMCPY_HOST_TO_DEVICE, stm, &realSize, tempHostBufGuard);
     } else {
-        copyError = device->Driver_()->MemCopySync(
-            static_cast<char*>(dst) + doneBytes,
-            destMax - doneBytes,
-            tempHostBuf,
-            curBytes,
-            RT_MEMCPY_HOST_TO_DEVICE);
+        copyError = device->Driver_()->MemCopySync(static_cast<char*>(dst) + doneBytes, destMax - doneBytes,
+            tempHostBuf, curBytes, RT_MEMCPY_HOST_TO_DEVICE);
         device->Driver_()->HostMemFree(tempHostBuf);
     }
     if (copyError != RT_ERROR_NONE) {
@@ -98,8 +87,8 @@ rtError_t MemsetD32OnDevice(void* dst, uint64_t destMax, uint32_t value,
 
     while (remainingCount > 0) {
         uint64_t curCount = (remainingCount >= kBlockCount) ? kBlockCount : remainingCount;
-        rtError_t err = ProcessSingleBlock(dst, destMax, value, curCount,
-                                           doneBytes, stm, isAsync, device);
+        rtError_t err = MemsetD32OnDeviceSingleBlock(dst, destMax, value, curCount,
+                                           doneBytes, stm, isAsync, device);//地址和长度。其余的放在外边
         if (err != RT_ERROR_NONE) {
             return err;
         }

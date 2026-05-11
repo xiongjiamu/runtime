@@ -289,7 +289,6 @@ set(libruntime_common_src_files
     ${RUNTIME_CORE_DIR}/src/task/stars_cond_isa_helper.cc
     ${RUNTIME_CORE_DIR}/src/task/v100/stub_task.cc
     ${RUNTIME_CORE_DIR}/src/memory/mem_type.cc
-    ${RUNTIME_CORE_DIR}/src/memory/common_memset_d32.cpp
     ${libruntime_v100_task_src_files}
     ${libruntime_api_src_files}
     ${libruntime_context_src_files}
@@ -405,7 +404,6 @@ set(libruntime_v100_src_files
     ${RUNTIME_CORE_DIR}/src/task/task_fail_callback_manager.cc
     ${RUNTIME_CORE_DIR}/src/task/v100/stub_task.cc
     ${RUNTIME_CORE_DIR}/src/memory/mem_type.cc
-    ${RUNTIME_CORE_DIR}/src/memory/common_memset_d32.cpp
     ${RUNTIME_FEATURE_DIR}/soma/stream_mem_pool.cc
     ${libruntime_v100_task_src_files}
     ${libruntime_context_src_files}

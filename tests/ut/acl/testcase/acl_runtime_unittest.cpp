@@ -1870,7 +1870,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_1GB_N_success) {
     const size_t N = 268435456;
     const size_t memSize = N * sizeof(uint32_t);
     aclError ret = aclrtMemsetD32(ptr, memSize, 0xDEADBEEF, N);
-    // 虚拟地址会被 IsAclMemory 拒绝，预期错误
+    // 虚拟地址会被 IsAclPinnedMemory 拒绝，预期错误
     EXPECT_TRUE(ret == ACL_ERROR_RT_FEATURE_NOT_SUPPORT || ret == ACL_ERROR_INVALID_PARAM);
 }
 
@@ -1889,7 +1889,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_malloc_memory) {
     void *ptr = malloc(memSize);
     ASSERT_NE(ptr, nullptr);
     aclError ret = aclrtMemsetD32(ptr, memSize, 0xDEADBEEF, N);
-    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
     free(ptr);
 }
 
@@ -1900,7 +1900,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_malloc_memory) {
     ASSERT_NE(ptr, nullptr);
     aclrtStream stream = (aclrtStream)0x10;
     aclError ret = aclrtMemsetD32Async(ptr, memSize, 0xDEADBEEF, N, stream);
-    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
     free(ptr);
 }
 
