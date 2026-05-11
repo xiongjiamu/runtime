@@ -9,6 +9,7 @@
  */
 
 #include "api_impl_david.hpp"
+#include "api_error_aclgraph.hpp"
 #include "ccu_stream.hpp"
 #include "runtime_handle_guard.h"
 #include "context.hpp"
@@ -478,6 +479,11 @@ rtError_t ApiImplDavid::EventRecord(Event * const evt, Stream * const stm)
         evt->IsNewMode(), evt->GetEventFlag(), (curStm->GetModelNum() != 0));
     COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
+    bool handled = false;
+    rtError_t ret = HandleCaptureEventRecord(this, evt, stm, curCtx, curStm, handled);
+    COND_RETURN_WITH_NOLOG(ret != RT_ERROR_NONE, ret);
+    COND_RETURN_WITH_NOLOG(handled, RT_ERROR_NONE);
+
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
         return (dynamic_cast<IpcEvent *>(evt))->IpcEventRecordStarsV2(curStm);
     } else {
@@ -501,6 +507,11 @@ rtError_t ApiImplDavid::EventReset(Event * const evt, Stream * const stm)
     }
     COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
+    bool handled = false;
+    rtError_t ret = HandleCaptureEventReset(evt, stm, curCtx, curStm, handled);
+    COND_RETURN_WITH_NOLOG(ret != RT_ERROR_NONE, ret);
+    COND_RETURN_WITH_NOLOG(handled, RT_ERROR_NONE);
+
     return EvtReset(evt, curStm);
 }
 
@@ -550,6 +561,11 @@ rtError_t ApiImplDavid::StreamWaitEvent(Stream * const stm, Event * const evt, c
         evt->IsNewMode(), evt->GetEventFlag(), (curStm->GetModelNum() != 0));
     COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
+    bool handled = false;
+    rtError_t ret = HandleCaptureStreamWaitEvent(this, stm, evt, timeout, curCtx, curStm, handled);
+    COND_RETURN_WITH_NOLOG(ret != RT_ERROR_NONE, ret);
+    COND_RETURN_WITH_NOLOG(handled, RT_ERROR_NONE);
+
     rtError_t error = RT_ERROR_NONE;
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
         error = (dynamic_cast<IpcEvent *>(evt))->IpcEventWaitStarsV2(curStm);
