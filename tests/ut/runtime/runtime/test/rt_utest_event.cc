@@ -259,3 +259,45 @@ TEST_F(EventTest, event_sync_02)
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
+
+TEST_F(EventTest, CaptureEventProcess_AllocExpandingPoolEventFailed)
+{
+    rtError_t error;
+    rtEvent_t event;
+    rtStream_t stream;
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtEventCreate(&event);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    Event *eventObj = rt_ut::UnwrapOrNull<Event>(event);
+    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    eventObj->SetCaptureStream(streamObj);
+
+    const uint8_t preWorkMode = GlobalContainer::GetEventWorkMode();
+    GlobalContainer::SetEventWorkMode(static_cast<uint8_t>(CaptureEventModeType::SOFTWARE_MODE));
+
+    Device *device = ((Runtime *)Runtime::Instance())->GetDevice(0, 0);
+    TaskInfo taskInfo = {};
+    MOCKER_CPP_VIRTUAL(streamObj, &Stream::AllocTask)
+        .stubs()
+        .will(returnValue(&taskInfo));
+    MOCKER_CPP_VIRTUAL(static_cast<RawDevice *>(device), &RawDevice::AllocExpandingPoolEvent)
+        .stubs()
+        .will(returnValue(RT_ERROR_DRV_ERR));
+    MOCKER_CPP_VIRTUAL(device->GetTaskFactory(), &TaskFactory::Recycle)
+        .stubs()
+        .will(returnValue(RT_ERROR_NONE));
+
+    error = rtEventRecord(event, stream);
+    EXPECT_NE(error, ACL_RT_SUCCESS);
+
+    GlobalContainer::SetEventWorkMode(preWorkMode);
+    error = rtEventDestroy(event);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, ACL_RT_SUCCESS);
+    GlobalMockObject::verify();
+}
