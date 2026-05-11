@@ -102,8 +102,8 @@ rtError_t CondHandle::Setup(Context *ctx)
 
 void CondHandle::SubModelDestroy()
 {
-    for (auto it = subCaptureModels_.begin(); it != subCaptureModels_.end; ++it) {
-        context_->ModelDestroy(it);
+    for (auto it = subCaptureModels_.begin(); it != subCaptureModels_.end(); ++it) {
+        context_->ModelDestroy(*it);
     }
 
     subCaptureModels_.clear();

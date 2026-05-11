@@ -67,6 +67,13 @@ rtError_t ConvertTaskType(const TaskInfo * const task, rtTaskType *type)
         RT_LOG(RT_LOG_ERROR, "The stream associated with the task does not exist, taskId=%u.", task->id);
         return RT_ERROR_INVALID_VALUE;
     }
+    Model* const mdl = task->stream->Model_();
+    if (mdl != nullptr && mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL) {
+        CaptureModel *captureModel = dynamic_cast<CaptureModel *>(mdl);
+        NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
+        COND_RETURN_AND_MSG_OUTER(captureModel->IsSubCaptureModel(), RT_ERROR_FEATURE_NOT_SUPPORT, 
+            ErrorCode::EE1006, __func__, "querying task type from a sub capture model stream");
+    }
 
     rtTaskType taskType = rtTaskType::RT_TASK_DEFAULT;
     if (task->taskOwner == static_cast<uint8_t>(TaskOwner::RT_TASK_INNER)) {
