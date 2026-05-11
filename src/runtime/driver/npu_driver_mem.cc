@@ -24,6 +24,21 @@
 namespace cce {
 namespace runtime {
 
+namespace {
+void MapPhysicalMemTypeByPolicy(rtDrvMemProp_t * const prop, const PhysicalMemTypePolicy policy)
+{
+    if (policy != PhysicalMemTypePolicy::MAP_HBM_TO_DDR) {
+        return;
+    }
+
+    if (prop->mem_type == MEM_HBM_TYPE) {
+        prop->mem_type = MEM_DDR_TYPE;
+    } else if (prop->mem_type == MEM_P2P_HBM_TYPE) {
+        prop->mem_type = MEM_P2P_DDR_TYPE;
+    }
+}
+}
+
 rtError_t NpuDriver::MallocHostSharedMemory(rtMallocHostSharedMemoryIn * const in,
     rtMallocHostSharedMemoryOut * const out, const uint32_t deviceId)
 {
@@ -343,6 +358,7 @@ rtError_t NpuDriver::MallocPhysical(rtDrvMemHandle* handle, size_t size, rtDrvMe
             prop->mem_type = RT_MEMORYINFO_HBM;    // so pass 1 to driver which means DDR type.
         }
     }
+    MapPhysicalMemTypeByPolicy(prop, properties.physicalMemTypePolicy);
 
     drvRet = halMemCreate(RtPtrToPtr<drv_mem_handle_t **>(handle), size,
         RtPtrToPtr<struct drv_mem_prop *>(prop), flags);
