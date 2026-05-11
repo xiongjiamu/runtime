@@ -39,8 +39,8 @@
 - [`aclError aclrtBinaryLoad(const aclrtBinary binary, aclrtBinHandle *binHandle)`](#aclrtBinaryLoad)：解析、加载算子二进制文件，输出指向算子二进制的binHandle，同时将算子二进制文件数据拷贝至当前Context对应的Device上。
 - [`aclError aclrtBinaryUnLoad(aclrtBinHandle binHandle)`](#aclrtBinaryUnLoad)：删除binHandle指向的算子二进制数据，同时也删除加载算子二进制文件时拷贝到Device上的算子二进制数据。
 - [`aclError aclrtFunctionGetBinary(const aclrtFuncHandle funcHandle, aclrtBinHandle *binHandle)`](#aclrtFunctionGetBinary)：根据核函数句柄获取算子二进制句柄。
-- [`aclError aclrtFunctionGetParamCount(const void * func, size_t *paramCount)`](#aclrtFunctionGetParamCount)：从核函数句柄获取参数个数。
-- [`aclError aclrtFunctionGetParamInfo(const void * func, size_t paramIndex, size_t *paramOffset, size_t *paramSize)`](#aclrtFunctionGetParamInfo)：根据索引从核函数句柄获取参数信息。
+- [`aclError aclrtFunctionGetParamCount(const void *func, size_t *paramCount)`](#aclrtFunctionGetParamCount)：从核函数句柄获取参数个数。
+- [`aclError aclrtFunctionGetParamInfo(const void *func, size_t paramIndex, size_t *paramOffset, size_t *paramSize)`](#aclrtFunctionGetParamInfo)：根据索引从核函数句柄获取参数信息。
 
 ## 概念及使用说明
 
@@ -1615,7 +1615,7 @@ aclError aclrtFunctionGetBinary(const aclrtFuncHandle funcHandle, aclrtBinHandle
 ## aclrtFunctionGetParamCount
 
 ```c
-aclError aclrtFunctionGetParamCount(const void * func, size_t *paramCount)
+aclError aclrtFunctionGetParamCount(const void *func, size_t *paramCount)
 ```
 
 ### 产品支持情况
@@ -1657,7 +1657,7 @@ aclError aclrtFunctionGetParamCount(const void * func, size_t *paramCount)
 ## aclrtFunctionGetParamInfo
 
 ```c
-aclError aclrtFunctionGetParamInfo(const void * func, size_t paramIndex, size_t *paramOffset, size_t *paramSize)
+aclError aclrtFunctionGetParamInfo(const void *func, size_t paramIndex, size_t *paramOffset, size_t *paramSize)
 ```
 
 ### 产品支持情况
