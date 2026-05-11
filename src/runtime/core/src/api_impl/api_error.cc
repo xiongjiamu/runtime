@@ -2446,7 +2446,7 @@ rtError_t ApiErrorDecorator::MemsetD32Async(void * const dst, const uint64_t des
     NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(count);
 
-    const uint64_t requiredBytes = static_cast<uint64_t>(count) * sizeof(uint32_t);
+    const uint64_t requiredBytes = count * sizeof(uint32_t);
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(requiredBytes > destMax, RT_ERROR_INVALID_VALUE,
                                          requiredBytes,
                                          "required bytes exceed destMax=" + std::to_string(destMax));

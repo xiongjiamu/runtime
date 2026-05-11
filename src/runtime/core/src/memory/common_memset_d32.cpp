@@ -14,27 +14,30 @@
 #include "api_impl.hpp"
 #include "api.hpp"
 #include "memcpy_c.hpp"
+
 namespace cce {
 namespace runtime {
 
 rtError_t MemsetD32OnHost(void* dst, uint64_t destMax, uint32_t value, uint64_t count) {
-    (void)destMax;  // 边界检查已在调用方完成
+    (void)destMax; // 边界检查已在调用方完成
     uint32_t* dstPtr = static_cast<uint32_t*>(dst);
-    try {
-        MemsetD32Optimized(dstPtr, value, count);
-    } catch (...) {
-        RT_LOG(RT_LOG_ERROR, "SIMD memset32 failed, dst=%p, count=%zu", dst, count);
-        return RT_ERROR_OS_HANDLE;
-    }
+    RT_LOG(RT_LOG_DEBUG, "MemsetD32OnHost: dst=%p, count=%zu, value=0x%x", dst, count, value);
+    MemsetD32Optimized(dstPtr, value, count);
     return RT_ERROR_NONE;
 }
 
-static rtError_t ProcessSingleBlock(void* dst, uint64_t destMax,
-                                    uint32_t value, uint64_t curCount,
-                                    uint64_t doneBytes,
-                                    Stream* stm, bool isAsync,
-                                    Device* device) {
+static rtError_t MemsetD32OnDeviceSingleBlock(void* dst, uint64_t destMax, uint32_t value, uint64_t curCount,
+                                    uint64_t doneBytes, Stream* stm, bool isAsync, Device* device)
+{
     uint64_t curBytes = curCount * sizeof(uint32_t);
+    
+    // 检查剩余空间
+    if (doneBytes + curBytes > destMax) {
+        RT_LOG(RT_LOG_ERROR, "Buffer overflow: doneBytes=%" PRIu64 ", curBytes=%" PRIu64 ", destMax=%" PRIu64,
+               doneBytes, curBytes, destMax);
+        return RT_ERROR_INVALID_VALUE;
+    }
+    
     // 分配临时内存
     void* tempHostBuf = nullptr;
     rtError_t allocError = device->Driver_()->HostMemAlloc(
@@ -46,38 +49,22 @@ static rtError_t ProcessSingleBlock(void* dst, uint64_t destMax,
     }
 
     uint32_t* tempPtr = static_cast<uint32_t*>(tempHostBuf);
-    try {
-        MemsetD32Optimized(tempPtr, value, curCount);     // SIMD 填充
-    } catch (...) {
-        RT_LOG(RT_LOG_ERROR, "SIMD memset32 on temp buffer failed, count=%zu", curCount);
-        device->Driver_()->HostMemFree(tempHostBuf);
-        return RT_ERROR_OS_HANDLE;
-    }
+    MemsetD32Optimized(tempPtr, value, curCount);
 
-    // 拷贝到目标设备,guard 会在异步完成或函数退出时自动释放
+    // 拷贝到目标设备
     rtError_t copyError = RT_ERROR_NONE;
-    if (isAsync && stm != nullptr) {
+    if (isAsync) {
         uint64_t realSize = 0;
         std::shared_ptr<void> tempHostBufGuard(tempHostBuf,
             [device](void* ptr) { device->Driver_()->HostMemFree(ptr); });
-        copyError = MemcopyAsync(
-            static_cast<char*>(dst) + doneBytes,
-            destMax - doneBytes,
-            tempHostBuf,
-            curBytes,
-            RT_MEMCPY_HOST_TO_DEVICE,
-            stm,
-            &realSize,
-            tempHostBufGuard);
+        copyError = MemcopyAsync(static_cast<char*>(dst) + doneBytes, destMax - doneBytes, tempHostBuf,
+            curBytes, RT_MEMCPY_HOST_TO_DEVICE, stm, &realSize, tempHostBufGuard);
     } else {
-        copyError = device->Driver_()->MemCopySync(
-            static_cast<char*>(dst) + doneBytes,
-            destMax - doneBytes,
-            tempHostBuf,
-            curBytes,
-            RT_MEMCPY_HOST_TO_DEVICE);
+        copyError = device->Driver_()->MemCopySync(static_cast<char*>(dst) + doneBytes, destMax - doneBytes,
+            tempHostBuf, curBytes, RT_MEMCPY_HOST_TO_DEVICE);
         device->Driver_()->HostMemFree(tempHostBuf);
     }
+    
     if (copyError != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Memory copy failed for block, error=%#x", copyError);
         return copyError;
@@ -86,19 +73,32 @@ static rtError_t ProcessSingleBlock(void* dst, uint64_t destMax,
 }
 
 rtError_t MemsetD32OnDevice(void* dst, uint64_t destMax, uint32_t value,
-                            uint64_t count, Stream* stm, bool isAsync) {
-    const uint64_t kBlockBytes = 64 * 1024;                // 64KB
-    const uint64_t kBlockCount = kBlockBytes / sizeof(uint32_t);
+                            uint64_t count, Stream* stm, bool isAsync)
+{
+    // 动态获取块大小（与 MemcpyAsync 保持一致）
+    uint64_t blockBytes = CalculateMemcpyAsyncSingleMaxSize(RT_MEMCPY_HOST_TO_DEVICE);
+    const uint64_t blockCount = blockBytes / sizeof(uint32_t);
 
     Context* curCtx = Runtime::Instance()->CurrentContext();
     Device* device = curCtx->Device_();
 
+    RT_LOG(RT_LOG_DEBUG, "MemsetD32OnDevice: using block size=%" PRIu64 " bytes (%" PRIu64 " elements), total count=%" PRIu64,
+           blockBytes, blockCount, count);
+
     uint64_t remainingCount = count;
     uint64_t doneBytes = 0;
+    uint64_t totalBytes = count * sizeof(uint32_t);
+    
+    // 校验总大小是否超过 destMax
+    if (totalBytes > destMax) {
+        RT_LOG(RT_LOG_ERROR, "Total size exceeds destMax: totalBytes=%" PRIu64 ", destMax=%" PRIu64,
+               totalBytes, destMax);
+        return RT_ERROR_INVALID_VALUE;
+    }
 
     while (remainingCount > 0) {
-        uint64_t curCount = (remainingCount >= kBlockCount) ? kBlockCount : remainingCount;
-        rtError_t err = ProcessSingleBlock(dst, destMax, value, curCount,
+        uint64_t curCount = (remainingCount >= blockCount) ? blockCount : remainingCount;
+        rtError_t err = MemsetD32OnDeviceSingleBlock(dst, destMax, value, curCount,
                                            doneBytes, stm, isAsync, device);
         if (err != RT_ERROR_NONE) {
             return err;
@@ -106,6 +106,8 @@ rtError_t MemsetD32OnDevice(void* dst, uint64_t destMax, uint32_t value,
         remainingCount -= curCount;
         doneBytes += curCount * sizeof(uint32_t);
     }
+    
+    RT_LOG(RT_LOG_DEBUG, "MemsetD32OnDevice completed: total bytes=%" PRIu64, totalBytes);
     return RT_ERROR_NONE;
 }
 

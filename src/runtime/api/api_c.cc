@@ -972,7 +972,8 @@ rtError_t rtMemsetAsync(void *ptr, uint64_t destMax, uint32_t val, uint64_t cnt,
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtMemsetD32(void* dst, uint64_t destMax, uint32_t value, uint64_t count) {
+rtError_t rtMemsetD32(void* dst, uint64_t destMax, uint32_t value, uint64_t count)
+{
     GLOBAL_STATE_WAIT_IF_LOCKED();
     Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
@@ -987,8 +988,8 @@ rtError_t rtMemsetD32(void* dst, uint64_t destMax, uint32_t value, uint64_t coun
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtMemsetD32Async(void* dst, uint64_t destMax, uint32_t value,
-                           uint64_t count, rtStream_t stm) {
+rtError_t rtMemsetD32Async(void* dst, uint64_t destMax, uint32_t value, uint64_t count, rtStream_t stm)
+{
     GLOBAL_STATE_WAIT_IF_LOCKED();
     TIMESTAMP_BEGIN(rtMemsetD32Async);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);

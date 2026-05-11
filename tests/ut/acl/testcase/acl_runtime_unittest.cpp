@@ -1687,24 +1687,28 @@ TEST_F(UTEST_ACL_Runtime, memory_memcpyAsync)
     EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
 }
 
-static rtError_t rtsPointerGetAttributesToHost(const void *ptr, rtPtrAttributes_t *attributes) {
+static rtError_t rtsPointerGetAttributesToHost(const void *ptr, rtPtrAttributes_t *attributes)
+{
     (void)ptr;
     attributes->location.type = RT_MEMORY_LOC_HOST;  // 0
     return RT_ERROR_NONE;
 }
-static rtError_t rtsPointerGetAttributesToDevice(const void *ptr, rtPtrAttributes_t *attributes) {
+static rtError_t rtsPointerGetAttributesToDevice(const void *ptr, rtPtrAttributes_t *attributes)\
+{
     (void)ptr;
     attributes->location.type = RT_MEMORY_LOC_DEVICE; // 1
     return RT_ERROR_NONE;
 }
 
 // ==================== 同步接口测试 ====================
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_nullptr) {
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_nullptr)
+{
     aclError ret = aclrtMemsetD32(nullptr, 16, 0xDEADBEEF, 4);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_zero_N) {
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_zero_N)
+{
     void *ptr = nullptr;
     size_t N = 0;
     size_t memSize = 16;
@@ -1712,7 +1716,8 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_zero_N) {
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_insufficient_memSize) {
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_insufficient_memSize)
+{
     void *ptr = nullptr;
     size_t N = 4;
     size_t memSize = N * sizeof(uint32_t) - 1;
@@ -1723,7 +1728,8 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_insufficient_memSize) {
     aclrtFreeHost(ptr);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_rt_error) {
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_rt_error)
+{
     void *ptr = nullptr;
     size_t N = 4;
     size_t memSize = N * sizeof(uint32_t);
@@ -1742,13 +1748,15 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_rt_error) {
 }
 
 // ==================== 异步接口测试 ====================
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_nullptr) {
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_nullptr)
+{
     aclrtStream stream = (aclrtStream)0x10;
     aclError ret = aclrtMemsetD32Async(nullptr, 16, 0xDEADBEEF, 4, stream);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_zero_N) {
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_zero_N)
+{
     void *ptr = nullptr;
     aclrtStream stream = (aclrtStream)0x10;
     size_t N = 0;
@@ -1757,7 +1765,8 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_zero_N) {
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_insufficient_memSize) {
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_insufficient_memSize)
+{
     void *ptr = nullptr;
     size_t N = 4;
     size_t memSize = N * sizeof(uint32_t) - 1;
@@ -1769,7 +1778,8 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_insufficient_memSize) 
     aclrtFreeHost(ptr);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_rt_error) {
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_rt_error)
+{
     void *ptr = nullptr;
     size_t N = 4;
     size_t memSize = N * sizeof(uint32_t);
@@ -1790,7 +1800,8 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_rt_error) {
 }
 
 // ==================== 大 N 值测试 ====================
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_large_N_success) {
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_large_N_success)
+{
     void *ptr = nullptr;
     size_t N = 1024 * 1024;  // 1M 个元素
     size_t memSize = N * sizeof(uint32_t);
@@ -1805,7 +1816,8 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_large_N_success) {
     aclrtFreeHost(ptr);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_large_N_insufficient_memSize) {
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_large_N_insufficient_memSize)
+{
     void *ptr = nullptr;
     size_t N = 1024 * 1024;
     size_t memSize = N * sizeof(uint32_t) - 1;
@@ -1817,7 +1829,8 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_large_N_insufficient_memSize) {
 }
 
 // ==================== 精确大小测试 ====================
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_exact_memSize_success) {
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_exact_memSize_success)
+{
     void *ptr = nullptr;
     size_t N = 1024;
     size_t memSize = N * sizeof(uint32_t);
@@ -1832,7 +1845,8 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_exact_memSize_success) {
     aclrtFreeHost(ptr);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_async_exact_memSize_success) {
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_async_exact_memSize_success)
+{
     void *ptr = nullptr;
     aclrtStream stream = (aclrtStream)0x10;
     size_t N = 1024;
@@ -1849,7 +1863,8 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_async_exact_memSize_success) {
 }
 
 // ==================== 异步大值 + null stream ====================
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_large_N_null_stream) {
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_large_N_null_stream)
+{
     void *ptr = nullptr;
     size_t N = 1024 * 1024;
     size_t memSize = N * sizeof(uint32_t);
@@ -1865,16 +1880,18 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_large_N_null_stream) {
 }
 
 // ==================== 1GB 测试 ====================
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_1GB_N_success) {
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_1GB_N_success)
+{
     void *ptr = (void *)0x01;
     const size_t N = 268435456;
     const size_t memSize = N * sizeof(uint32_t);
     aclError ret = aclrtMemsetD32(ptr, memSize, 0xDEADBEEF, N);
-    // 虚拟地址会被 IsAclMemory 拒绝，预期错误
+    // 虚拟地址会被 IsAclPinnedMemory 拒绝，预期错误
     EXPECT_TRUE(ret == ACL_ERROR_RT_FEATURE_NOT_SUPPORT || ret == ACL_ERROR_INVALID_PARAM);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_1GB_insufficient_memSize) {
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_1GB_insufficient_memSize)
+{
     void *ptr = nullptr;
     const size_t N = 268435456;
     const size_t memSize = N * sizeof(uint32_t) - 1;
@@ -1883,30 +1900,33 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_1GB_insufficient_memSize) {
 }
 
 // ==================== malloc 内存应不支持 ====================
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_malloc_memory) {
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_malloc_memory)
+{
     size_t N = 1024;
     size_t memSize = N * sizeof(uint32_t);
     void *ptr = malloc(memSize);
     ASSERT_NE(ptr, nullptr);
     aclError ret = aclrtMemsetD32(ptr, memSize, 0xDEADBEEF, N);
-    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
     free(ptr);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_malloc_memory) {
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_malloc_memory)
+{
     size_t N = 1024;
     size_t memSize = N * sizeof(uint32_t);
     void *ptr = malloc(memSize);
     ASSERT_NE(ptr, nullptr);
     aclrtStream stream = (aclrtStream)0x10;
     aclError ret = aclrtMemsetD32Async(ptr, memSize, 0xDEADBEEF, N, stream);
-    EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
     free(ptr);
 }
 
 // ==================== ACL 分配的内存应成功 ====================
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_success_with_aclrtMalloc_memory) {
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_success_with_aclrtMalloc_memory)
+{
     void *ptr = nullptr;
     size_t N = 1024;
     size_t memSize = N * sizeof(uint32_t);
@@ -1926,7 +1946,8 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_success_with_aclrtMalloc_memory) {
 }
 
 // ==================== 非 4 字节对齐地址应失败 ====================
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_unaligned_ptr) {
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_unaligned_ptr)
+{
     void *alignedPtr = nullptr;
     size_t N = 4;
     size_t memSize = N * sizeof(uint32_t) + 4;
@@ -1940,7 +1961,8 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_unaligned_ptr) {
     aclrtFreeHost(alignedPtr);
 }
 
-TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_unaligned_ptr) {
+TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_unaligned_ptr)
+{
     void *alignedPtr = nullptr;
     size_t N = 4;
     size_t memSize = N * sizeof(uint32_t) + 4;

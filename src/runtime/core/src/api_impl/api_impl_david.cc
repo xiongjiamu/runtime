@@ -46,8 +46,6 @@
 #include "runtime/kernel.h"
 #include "starsv2_base.hpp"
 #include "utils.h"
-#include "common_memset_d32.h"
-#include "rt_simd_utils.h"
 
 namespace cce {
 namespace runtime {
@@ -877,42 +875,6 @@ rtError_t ApiImplDavid::MemcpyAsync(void * const dst, const uint64_t destMax, co
         remainSize -= realSize;
     }
     return error;
-}
-
-
-rtError_t ApiImplDavid::MemsetD32Async(void* const dst, const uint64_t destMax,
-                                  const uint32_t value, const uint64_t count,
-                                  Stream* const stm) {
-    RT_LOG(RT_LOG_DEBUG, "MemsetD32 async, count=%zu, value=0x%x", count, value);
-    // 1. 基础参数校验error层
-    // 2. 获取当前上下文和设备
-    Context* const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-
-    // 3. 获取流（如为空则使用默认流） (ApiImpl::MemcpyAsync里面有)
-    Stream* curStm = stm;
-   
-    // 4. 获取内存位置属性
-    Device* device = curCtx->Device_();
-    NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
-
-    rtPtrAttributes_t attr;
-    rtError_t error = device->Driver_()->PtrGetAttributes(dst, &attr);
-    ERROR_RETURN_MSG_INNER(error, "Get pointer attribute failed, retCode=%#x.", error);
-
-    // 5. 根据内存位置选择执行路径
-    if (attr.location.type == RT_MEMORY_LOC_HOST ||
-        attr.location.type == RT_MEMORY_LOC_UNREGISTERED || RT_MEMORY_LOC_HOST_NUMA) {
-        return MemsetD32OnHost(dst, destMax, value, count);
-    } else {
-        if (curStm == nullptr) {
-            curStm = curCtx->DefaultStream_();
-            NULL_STREAM_PTR_RETURN_MSG(curStm);
-        }
-        COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
-            "stream " + std::to_string(curStm->Id_()));
-        return MemsetD32OnDevice(dst, destMax, value, count, curStm, true);
-    }
 }
 
 rtError_t ApiImplDavid::ReduceAsync(void * const dst, const void * const src, const uint64_t cnt,

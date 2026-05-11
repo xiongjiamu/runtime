@@ -28,14 +28,17 @@ namespace cce {
 namespace runtime {
 
 // -------------------- 朴素实现 --------------------
-static inline void Memset32_Naive(uint32_t* dst, uint32_t value, size_t count) {
+static inline void Memset32_Naive(uint32_t* dst, uint32_t value, size_t count)
+{
     for (size_t i = 0; i < count; ++i) dst[i] = value;
 }
 
+//内部函数，参数由调用方保证
 // -------------------- x86 SIMD --------------------
 #ifdef RT_ARCH_X86
-__attribute__((target("avx2")))
-static inline void Memset32_AVX2(uint32_t* dst, uint32_t value, size_t count) {
+__attribute__((target("avx2"))) 
+static inline void Memset32_AVX2(uint32_t* dst, uint32_t value, size_t count)
+{
     __m256i val = _mm256_set1_epi32(static_cast<int>(value));
     size_t i = 0;
     for (; i + 8 <= count; i += 8)
@@ -44,34 +47,37 @@ static inline void Memset32_AVX2(uint32_t* dst, uint32_t value, size_t count) {
 }
 
 __attribute__((target("avx512f")))
-static inline void Memset32_AVX512(uint32_t* dst, uint32_t value, size_t count) {
+static inline void Memset32_AVX512(uint32_t* dst, uint32_t value, size_t count)
+{
     __m512i val = _mm512_set1_epi32(static_cast<int>(value));
     size_t i = 0;
-    for (; i + 16 <= count; i += 16)
+    for (; i + 16 <= count; i += 16) //AI检查编码规范 {}
         _mm512_storeu_si512(reinterpret_cast<__m512i*>(dst + i), val);
     if (count - i >= 8) {
         __attribute__((target("avx2"))) static void (*avx2_func)(uint32_t*, uint32_t, size_t) = Memset32_AVX2;
         avx2_func(dst + i, value, count - i);
         i = count;
-    }
+    }  //这个if 可以删除。
     for (; i < count; ++i) dst[i] = value;
 }
 
-static inline int CpuSupportsAVX2(void) {
+static inline int CpuSupportsAVX2(void)
+{
     unsigned int eax, ebx, ecx, edx;
     __cpuid_count(7, 0, eax, ebx, ecx, edx);
-    return (ebx & (1 << 5)) != 0;
+    return (ebx & (1U << 5U)) != 0U;
 }
 static inline int CpuSupportsAVX512F(void) {
     unsigned int eax, ebx, ecx, edx;
     __cpuid_count(7, 0, eax, ebx, ecx, edx);
-    return (ebx & (1 << 16)) != 0;
+    return (ebx & (1U << 16U)) != 0U;
 }
 #endif
 
 // -------------------- ARM NEON --------------------
 #ifdef RT_ARCH_ARM
-static inline void Memset32_NEON(uint32_t* dst, uint32_t value, size_t count) {
+static inline void Memset32_NEON(uint32_t* dst, uint32_t value, size_t count)
+{
     uint32x4_t val = vdupq_n_u32(value);
     size_t i = 0;
     for (; i + 4 <= count; i += 4)
@@ -81,7 +87,8 @@ static inline void Memset32_NEON(uint32_t* dst, uint32_t value, size_t count) {
 #endif
 
 // -------------------- 运行时选择器 --------------------
-static inline void (*GetOptimalMemset32Func())(uint32_t*, uint32_t, size_t) {
+static inline void (*GetOptimalMemset32Func())(uint32_t*, uint32_t, size_t)
+{
 #ifdef RT_ARCH_X86
     if (CpuSupportsAVX512F()) return Memset32_AVX512;
     else if (CpuSupportsAVX2()) return Memset32_AVX2;
@@ -94,13 +101,14 @@ static inline void (*GetOptimalMemset32Func())(uint32_t*, uint32_t, size_t) {
 }
 
 // -------------------- 公共入口（对齐优化） --------------------
-static inline void MemsetD32Optimized(uint32_t* dst, uint32_t value, size_t count) {
+static inline void MemsetD32Optimized(uint32_t* dst, uint32_t value, size_t count)
+{
     if (count == 0) return;
     static auto optimal_func = GetOptimalMemset32Func();
     const size_t kAlignBytes = 32;
     uintptr_t addr = reinterpret_cast<uintptr_t>(dst);
     size_t offset = 0;
-    while (offset < count && (addr & (kAlignBytes - 1)) != 0) {
+    while ((offset < count) && (addr & (kAlignBytes - 1)) != 0) {
         dst[offset] = value;
         ++offset;
         addr += sizeof(uint32_t);

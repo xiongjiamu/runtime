@@ -2208,8 +2208,6 @@ ACL_FUNC_VISIBILITY aclError aclrtMemcpyAsync(void *dst,
  *  and the system determines the location according to the address.
  *  This interface fills memory with the specified uint32_t value,
  *  where @a N specifies the number of uint32_t elements to be set.
- *  For Host memory, SIMD instructions (AVX2/AVX-512) are used for acceleration;
- *  for Device memory, temporary pinned host memory + copy is used.
  *
  * @param ptr [IN]     Starting address of memory 
  * @param memSize [IN] Max length of the memory buffer in bytes (must be >= N * 4)

@@ -15,29 +15,14 @@
 #include "api_impl_david.hpp"
 #include "api_impl.hpp"
 #include "api.hpp"
+
 namespace cce {
 namespace runtime {
 
-/**
- * @brief 在 Host 内存上执行 32 位填充（使用 SIMD 加速）
- * @param dst         目标地址
- * @param destMax     缓冲区大小（字节），仅用于边界检查
- * @param value       32 位填充值
- * @param count       需要填充的 uint32_t 元素个数
- * @return rtError_t  执行结果
- */
+// Perform 32-bit fill on Host memory (using SIMD acceleration)
 rtError_t MemsetD32OnHost(void* dst, uint64_t destMax, uint32_t value, uint64_t count);
 
-/**
- * @brief 在 Device 内存上执行 32 位填充（临时 Host 内存 + 异步拷贝）
- * @param dst         目标 Device 地址
- * @param destMax     目标缓冲区大小（字节）
- * @param value       32 位填充值
- * @param count       需要填充的 uint32_t 元素个数
- * @param stm         流句柄（异步时有效，同步时可为 nullptr）
- * @param isAsync     true: 异步拷贝；false: 同步拷贝
- * @return rtError_t  执行结果
- */
+// Perform 32-bit fill on Device memory (temporary Host memory + asynchronous copy)
 rtError_t MemsetD32OnDevice(void* dst, uint64_t destMax, uint32_t value,
                             uint64_t count, Stream* stm, bool isAsync);
 

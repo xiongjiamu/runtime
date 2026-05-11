@@ -69,8 +69,6 @@ public:
         const rtDataType_t type, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr) override;
     rtError_t MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t val, const uint64_t cnt,
         Stream * const stm) override;
-    rtError_t MemsetD32Async(void* const dst, const uint64_t destMax, const uint32_t value, const uint64_t count,
- 	    Stream* const stm) override;
     // event API
     rtError_t EventCreate(Event ** const evt, const uint64_t flag) override;
     rtError_t EventCreateEx(Event ** const evt, const uint64_t flag) override;
