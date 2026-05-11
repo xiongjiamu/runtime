@@ -1217,7 +1217,8 @@ int32_t ProfAclMgr::StartDeviceSubscribeTask(const std::string &key, const uint3
     // Transfer dataTypeConfig to inner params
     ProfParamsAdapter::instance()->StartCfgTrfToInnerParam(dataTypeConfig, params);
     // Transfer ProfApiStartReq to inner params
-    if (ProfParamsAdapter::instance()->StartReqTrfToInnerParam(feature, params) != PROFILING_SUCCESS) {
+    int32_t ret = ProfParamsAdapter::instance()->StartReqTrfToInnerParam(feature, params);
+    if (ret != PROFILING_SUCCESS) {
         return ACL_ERROR_PROFILING_FAILURE;
     }
     if (devId == DEFAULT_HOST_ID) {
@@ -1229,8 +1230,10 @@ int32_t ProfAclMgr::StartDeviceSubscribeTask(const std::string &key, const uint3
     params->job_id = devIdStr;
     params->devices = devIdStr;
     Platform::instance()->SetSubscribeFeature();
-    if (InitSubscribeUploader(devIdStr) != ACL_SUCCESS) {
-        return ACL_ERROR_PROFILING_FAILURE;
+
+    ret = InitSubscribeUploader(devIdStr);
+    if (ret != ACL_SUCCESS) {
+        return ret;
     }
 
     // start responseHandler
