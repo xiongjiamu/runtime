@@ -66,7 +66,6 @@ rtError_t ValidateLabelHandleArrayForApi(rtLabel_t *handles, size_t count, std::
     }
 }
 
-<<<<<<< HEAD
 rtError_t ValidateStreamHandleForApi(rtStream_t handle, Stream *&outRealObj, const char_t *callerFuncName)
 {
     const rtError_t ret = GetValidatedObject<Stream>(handle, outRealObj);
@@ -105,16 +104,16 @@ rtError_t ValidateCountNotifyHandleForApi(rtCntNotify_t handle, CountNotify *&ou
     } else {
         return ReportApiHandleValidationError(ret, callerFuncName);
     }
-=======
+}
+
 rtError_t ValidateCondHandleHandleForApi(rtCondHandle_t handle, CondHandle *&outRealObj, const char_t *callerFuncName)
 {
     const rtError_t ret = GetValidatedObject<CondHandle>(handle, outRealObj);
-    if (ret != RT_ERROR_NONE) {
+    if (ret == RT_ERROR_NONE) {
+        return RT_ERROR_NONE;
+    } else {
         return ReportApiHandleValidationError(ret, callerFuncName);
     }
-
-    return RT_ERROR_NONE;
->>>>>>> 49fc32ea (aclgraph support condition op)
 }
 
 } // namespace runtime

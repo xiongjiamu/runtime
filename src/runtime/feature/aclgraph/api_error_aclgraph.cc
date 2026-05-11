@@ -122,7 +122,7 @@ rtError_t ApiErrorDecorator::StreamAddToModel(Stream * const stm, Model * const 
         StreamFlagsToString(stm->Flags()), "stream flag",
         "Stream " + std::to_string(stm->Id_()) + " does not support the ACL Graph");
 
-    COND_RETURN_ERROR_MSG_INNER(dynamic_cast<CaptureModel*>(captureMdl))->IsSubCaptureModel(), RT_ERROR_INVALID_VALUE,
+    COND_RETURN_ERROR_MSG_INNER((dynamic_cast<CaptureModel*>(captureMdl))->IsSubCaptureModel(), RT_ERROR_INVALID_VALUE,
         "sub model does not support stream to model, model_id=%u.", captureMdl->Id_());
 
     return impl_->StreamAddToModel(stm, captureMdl);
@@ -159,10 +159,10 @@ rtError_t ApiErrorDecorator::ModelCondHandleCreate(Model * const mdl, uint32_t d
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(handle, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_ERROR_MSG_INNER(static_cast<uint32_t>(flag) > RT_COND_HANDLE_ASSIGN_DEFAULT, RT_ERROR_INVALID_VALUE,
-        "[0, " + std::to_string(RT_COND_HANDLE_ASSIGN_DEFAULT) + "]" + ", flag=%d .", flag);
-    COND_RETURN_ERROR_MSG_INNER(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE,
-        "model does not support create condition handle, modelType=%d .", mdl->GetModelType());
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(static_cast<uint32_t>(flag) > RT_COND_HANDLE_ASSIGN_DEFAULT, 
+        RT_ERROR_INVALID_VALUE, flag, "[0, " + std::to_string(RT_COND_HANDLE_ASSIGN_DEFAULT) + "]");
+    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_FEATURE_NOT_SUPPORT,
+        ErrorCode::EE1006, __func__, "non ACL Graph mode");
     return impl_->ModelCondHandleCreate(mdl, defaultValue, flag, handle);
 }
 

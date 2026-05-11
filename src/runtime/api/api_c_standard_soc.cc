@@ -414,6 +414,11 @@ rtError_t rtsLaunchUpdateTask(rtStream_t destStm, uint32_t destTaskId, rtStream_
         case RT_UPDATE_DSA_TASK: {
             PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(destStm, RT_ERROR_INVALID_VALUE);
             RT_VALIDATE_AND_UNWRAP_OBJECT(destStm, Stream, destStream);
+            Stream *captureStream = destStream->GetCaptureStream();
+            if (captureStream != nullptr) {
+                COND_RETURN_AND_MSG_OUTER(captureStream->IsSubCaptureModel(), RT_ERROR_STREAM_NOT_SUPPORT_OPERA,
+                    ErrorCode::EE1006, __func__, "updating task in a sub capture model stream");
+            }
 
             const Runtime * const rtInstance = Runtime::Instance();
             NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);

@@ -163,6 +163,8 @@ rtError_t CheckCaptureModelForUpdate(const Stream* stm) {
         ErrorCode::EE1006, __func__, "non aclGraph mode");
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
     NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
+    COND_RETURN_AND_MSG_OUTER(captureModel->IsSubCaptureModel(), RT_ERROR_FEATURE_NOT_SUPPORT, 
+        ErrorCode::EE1006, __func__, "sub capture model");
     if (!captureModel->CanUpdate()) {
         RawDevice* const rawDev = dynamic_cast<RawDevice *>(dev);
         rawDev->PollEndGraphNotifyInfoByModelId(mdl->Id_());
