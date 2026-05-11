@@ -25,10 +25,10 @@ struct XpuHandle {
     H2HCopyMgr *argsAlloc;      // 记录分配器
 };
 
-class XpuArgLoader final : public NoCopy {
+class XpuArgLoader : public NoCopy {
 public:
     explicit XpuArgLoader(XpuDevice * const dev);
-    ~XpuArgLoader();
+    ~XpuArgLoader() final;
     rtError_t Init();
     rtError_t Release(void * const argHandle) const;
     rtError_t AllocCopyPtr(const uint32_t size, ArgLoaderResult * const result) const;

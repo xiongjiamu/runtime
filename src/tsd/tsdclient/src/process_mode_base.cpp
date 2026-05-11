@@ -22,7 +22,7 @@ ProcessModeManager::ProcessModeManager(const uint32_t deviceId, const uint32_t d
     : ClientManager(deviceId),
       logLevel_("003"),  // error level
       tsdSessionId_(0U),
-      devCommClient_(nullptr),
+      hdcTsdClient_(nullptr),
       rspCode_(ResponseCode::FAIL),
       rankSize_(0U),
       aicpuPackageExistInDevice_(false),
@@ -65,11 +65,11 @@ ProcessModeManager::ProcessModeManager(const uint32_t deviceId, const uint32_t d
 
 void ProcessModeManager::Destroy()
 {
-    TSD_CHECK_NULLPTR_VOID(devCommClient_);
+    TSD_CHECK_NULLPTR_VOID(hdcTsdClient_);
     initFlag_ = false;
     SetTsdStartInfo(false, false, false);
-    devCommClient_->CommDestroy();
-    devCommClient_ = nullptr;
+    hdcTsdClient_->Destroy();
+    hdcTsdClient_ = nullptr;
     aicpuPackageExistInDevice_ = false;
 }
 
