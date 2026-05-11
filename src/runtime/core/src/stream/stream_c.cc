@@ -704,6 +704,11 @@ rtError_t SetTimeoutConfigTaskSubmitDavid(Stream * const stm, const rtTaskTimeou
     const uint32_t timeout)
 {
     TaskInfo *timeoutSetTask = nullptr;
+    if((device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_HETEROGENEOUS_DIE)) &&
+       (Runtime::Instance()->GetAicpuCnt() == 0)) {
+        RT_LOG(RT_LOG_INFO, "no aicpu, no need set aicpu timeout cfg");
+        return RT_ERROR_NONE;
+    }
 
     rtError_t error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "Failed to check stream, stream_id=%d, retCode=%#x.",
