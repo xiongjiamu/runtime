@@ -1641,3 +1641,64 @@ TEST_F(TaskTestV201, Test_IpcRecordTask)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     free(sqe);
 }
+
+TEST_F(TaskTestV201, RT_SetOpExecuteWithMs)
+{
+    rtError_t error;
+    rtStream_t stream;
+    uint32_t timeout = 0;
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    error = rtSetOpExecuteTimeOut(100);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+
+TEST_F(TaskTestV201, test_set_timeout_config_task)
+{
+    rtError_t error;
+    TaskInfo task = {};
+    InitByStream(&task, stream_);
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    int32_t aicpuCnt = rtInstance->GetAicpuCnt();
+    rtInstance->SetAicpuCnt(1);
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
+    stream_->SetSqBaseAddr(newSqAddr);
+
+    MOCKER_CPP_VIRTUAL(stream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+
+    error = SetTimeoutConfigTaskSubmitDavid(stream_, RT_TIMEOUT_TYPE_OP_EXECUTE, 1000);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    rtInstance->aicpuCnt(aicpuCnt);
+    stream_->SetSqBaseAddr(oldSqAddr);
+    free(sqe);
+    sqe = nullptr;
+}
+
+TEST_F(TaskTestV201, test_set_timeout_config_task_no_aicpu)
+{
+    rtError_t error;
+    TaskInfo task = {};
+    InitByStream(&task, stream_);
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    int32_t aicpuCnt = rtInstance->GetAicpuCnt();
+    rtInstance->SetAicpuCnt(0);
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
+    stream_->SetSqBaseAddr(newSqAddr);
+    
+    MOCKER_CPP_VIRTUAL(stream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+
+    error = SetTimeoutConfigTaskSubmitDavid(stream_, RT_TIMEOUT_TYPE_OP_EXECUTE, 1000);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    rtInstance->aicpuCnt(aicpuCnt);
+    stream_->SetSqBaseAddr(oldSqAddr);
+    free(sqe);
+    sqe = nullptr;
+}
