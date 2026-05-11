@@ -8999,6 +8999,7 @@ rtError_t ApiImpl::KernelTaskGetAttribute(rtTask_t task, rtLaunchKernelAttrId at
 
 rtError_t ApiImpl::ModelUpdate(Model* mdl)
 {
+    RT_LOG(RT_LOG_ERROR, "mark-- impl in");
     const Stream* stm = mdl->StreamList_().back();
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     const auto error = CheckCaptureModelSupportSoftwareSq(stm->Device_());
@@ -9022,6 +9023,7 @@ rtError_t ApiImpl::ModelUpdate(Model* mdl)
     } else {
         captureModel->SetCaptureModelStatus(RtCaptureModelStatus::FAULT);
     }
+    RT_LOG(RT_LOG_ERROR, "mark-- impl out");
     return ret;
 }
 
