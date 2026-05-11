@@ -550,8 +550,6 @@ static void ElfParseParamSummary(const uint8_t *buf, ElfKernelInfo *tlvInfo)
 static void ElfParseParamInfo(const uint8_t *buf, ElfKernelInfo *tlvInfo)
 {
     const ElfParamInfo *paramInfo = RtPtrToPtr<const ElfParamInfo *>(buf);
-    uint32_t ordinal = static_cast<uint32_t>(GetByte(
-        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.ordinal)), sizeof(uint32_t)));
     
     ElfParamInfo info{};
     info.head.type = static_cast<uint16_t>(GetByte(
@@ -560,7 +558,8 @@ static void ElfParseParamInfo(const uint8_t *buf, ElfKernelInfo *tlvInfo)
         RtPtrToPtr<const uint8_t *>(&(paramInfo->head.length)), sizeof(uint16_t)));
     info.info.index = static_cast<uint32_t>(GetByte(
         RtPtrToPtr<const uint8_t *>(&(paramInfo->info.index)), sizeof(uint32_t)));
-    info.info.ordinal = ordinal;
+    info.info.ordinal = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.ordinal)), sizeof(uint32_t)));
     info.info.offset = static_cast<uint32_t>(GetByte(
         RtPtrToPtr<const uint8_t *>(&(paramInfo->info.offset)), sizeof(uint32_t)));
     info.info.size = static_cast<uint32_t>(GetByte(
@@ -580,7 +579,7 @@ static void ElfParseParamInfo(const uint8_t *buf, ElfKernelInfo *tlvInfo)
 
     tlvInfo->cachedParamInfos.push_back(info);
     RT_LOG(RT_LOG_INFO, "Cache param info: ordinal=%u, offset=%u, size=%u, align=%u, paramType=%u, spaceIndex=%u.",
-           ordinal, info.info.offset, info.info.size, info.info.align, info.info.paramType, info.info.spaceIndex);
+           info.info.ordinal, info.info.offset, info.info.size, info.info.align, info.info.paramType, info.info.spaceIndex);
 }
 
 static rtError_t ElfParseTlvInfo(uint16_t tlvType, const uint8_t *buf, ElfKernelInfo *tlvInfo)
@@ -806,6 +805,7 @@ static void KernelMetaInfoInit(RtKernelMetaInfo * const kernelMetaInfo) {
 }
 
 static void kernelInfoInit(rtElfData * const elfData, Elf_Internal_Shdr *section, ElfKernelInfo * const kernelInfo) {
+    kernelInfo->cachedParamInfos.clear();
     kernelInfo->funcType = static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_INVALID);
     kernelInfo->crossCoreSync = static_cast<uint32_t>(FUNC_NO_USE_SYNC);
     kernelInfo->taskRation[0] = 0U; // init value 0

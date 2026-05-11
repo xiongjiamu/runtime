@@ -410,6 +410,9 @@ rtError_t CopyKernelParamsToBuffer(const Kernel *kernel, void **argsArray, void 
             return error;
         }
 
+        COND_RETURN_ERROR(argsArray[i] == nullptr, RT_ERROR_INVALID_VALUE,
+                       "argsArray[%u] is null.", i);
+        
         void *destAddr = static_cast<char *>(dest) + offset;
         const errno_t ret = memcpy_s(destAddr, static_cast<size_t>(size), 
                                      argsArray[i], static_cast<size_t>(size));
