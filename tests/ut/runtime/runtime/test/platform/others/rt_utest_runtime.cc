@@ -349,7 +349,7 @@ TEST_F(ChipRuntimeTest, ut_GetSocVersionByHardwareVer02)
     rtInstance->SetSocVersion(oriSocVersion);
 }
 
-TEST_F(ChipRuntimeTest, ut_GetSocVersionByHardwareVerRemovedChipFallback)
+TEST_F(ChipRuntimeTest, ut_GetSocVersionByHardwareVerSelectiveChipFallback)
 {
     Runtime* rtInstance = ((Runtime *)Runtime::Instance());
     rtChipType_t oriChipType = rtInstance->GetChipType();
@@ -359,7 +359,7 @@ TEST_F(ChipRuntimeTest, ut_GetSocVersionByHardwareVerRemovedChipFallback)
     GlobalContainer::SetRtChipType(CHIP_910_B_93);
     rtError_t ret = rtInstance->GetSocVersionByHardwareVer(PLAT_COMBINE(ARCH_V200, CHIP_910_B_93, VER_NA), 0, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
-    EXPECT_EQ(rtInstance->GetRawSocVersion(), "");
+    EXPECT_EQ(rtInstance->GetRawSocVersion(), "Ascend910B4");
 
     rtInstance->SetChipType(CHIP_MINI);
     GlobalContainer::SetRtChipType(CHIP_MINI);
