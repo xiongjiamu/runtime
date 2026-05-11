@@ -2675,41 +2675,43 @@ rtError_t ApiImpl::MemsetD32(void* const dst, const uint64_t destMax,
        return MemsetD32OnDevice(dst, destMax, value, count, nullptr, false);
     }
 }
-
 rtError_t ApiImpl::MemsetD32Async(void* const dst, const uint64_t destMax,
                                   const uint32_t value, const uint64_t count,
                                   Stream* const stm) {
     RT_LOG(RT_LOG_DEBUG, "MemsetD32 async, count=%zu, value=0x%x", count, value);
-    // 1. 基础参数校验error层
-    // 2. 获取当前上下文和设备
     Context* const curCtx = CurrentContext();
+    RT_LOG(RT_LOG_INFO, "ApiImpl::MemsetD32Async: curCtx=%p", curCtx);
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    // 3. 获取流（如为空则使用默认流） (ApiImpl::MemcpyAsync里面有)
     Stream* curStm = stm;
+    RT_LOG(RT_LOG_INFO, "ApiImpl::MemsetD32Async: input stm=%p, curStm=%p", stm, curStm);
 
-    if (curStm == nullptr) {
-        curStm = curCtx->DefaultStream_();
-        NULL_STREAM_PTR_RETURN_MSG(curStm);
-    }
-
-    COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-                                "Stream is not in current context, stream_id=%d.",
-                                curStm->Id_());
-
-    // 4. 获取内存位置属性
     Device* device = curCtx->Device_();
     NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
+    RT_LOG(RT_LOG_INFO, "ApiImpl::MemsetD32Async: device=%p", device);
 
     rtPtrAttributes_t attr;
     rtError_t error = device->Driver_()->PtrGetAttributes(dst, &attr);
     ERROR_RETURN_MSG_INNER(error, "Get pointer attribute failed, retCode=%#x.", error);
+    RT_LOG(RT_LOG_INFO, "ApiImpl::MemsetD32Async: attr.location.type=%d", attr.location.type);
 
-    // 5. 根据内存位置选择执行路径
     if (attr.location.type == RT_MEMORY_LOC_HOST ||
-        attr.location.type == RT_MEMORY_LOC_UNREGISTERED || attr.location.type == RT_MEMORY_LOC_HOST_NUMA) {
+        attr.location.type == RT_MEMORY_LOC_UNREGISTERED ||
+        attr.location.type == RT_MEMORY_LOC_HOST_NUMA) {
+        RT_LOG(RT_LOG_INFO, "ApiImpl::MemsetD32Async: go to Host path");
         return MemsetD32OnHost(dst, destMax, value, count);
     } else {
+        if (curStm == nullptr) {
+            curStm = curCtx->DefaultStream_();
+            RT_LOG(RT_LOG_INFO, "ApiImpl::MemsetD32Async: using default stream %p", curStm);
+            NULL_STREAM_PTR_RETURN_MSG(curStm);
+        }
+        Context* streamCtx = curStm->Context_();
+        RT_LOG(RT_LOG_INFO, "ApiImpl::MemsetD32Async: curStm=%p, streamCtx=%p, curCtx=%p, streamId=%d",
+               curStm, streamCtx, curCtx, curStm->Id_());
+        COND_RETURN_AND_MSG_INVALID_CONTEXT(streamCtx != curCtx, RT_ERROR_STREAM_CONTEXT,
+            "stream " + std::to_string(curStm->Id_()) + " not in current context");
+        RT_LOG(RT_LOG_INFO, "ApiImpl::MemsetD32Async: go to Device path with stream %p", curStm);
         return MemsetD32OnDevice(dst, destMax, value, count, curStm, true);
     }
 }
