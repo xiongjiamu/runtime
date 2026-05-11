@@ -16,7 +16,6 @@
 #include "devprof_common.h"
 #include "hash_data.h"
 #include "platform_interface.h"
-#include "hal_ts.h"
 
 #ifndef RC_MODE
 int __attribute__((weak)) halProfQueryAvailBufLen(unsigned int dev_id, unsigned int chan_id, unsigned int *buff_avail_len);
