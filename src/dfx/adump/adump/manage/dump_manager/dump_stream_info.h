@@ -20,6 +20,8 @@
 #include <thread>
 #include <queue>
 #include <atomic>
+#include <functional>
+#include <future>
 #include <sstream>
 #include <cstdint>
 #include <algorithm>
@@ -197,7 +199,9 @@ public:
         IDE_LOGI("All dump operations completed and resources cleared");
     }
 
-    void EnqueueCleanup(const std::string key);
+    void EnqueueCleanup(const std::string& key);
+    void EnqueueCleanup(std::string&& key);
+    int32_t CreateStreamOnLifecycleThread(DumpStreamInfo** ptr);
     bool IsCleanupThreadActive();
 
 private:
@@ -220,7 +224,7 @@ private:
     std::mutex mtx_;
 
     std::thread cleanupThread_;
-    std::queue<std::string> cleanupQueue_;
+    std::queue<std::function<void()>> taskQueue_;
     std::mutex cleanupMtx_;
     std::condition_variable cleanupCv_;
     std::atomic<bool> cleanupThreadActive_;
