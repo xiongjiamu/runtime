@@ -239,27 +239,28 @@ cudaMemcpyToSymbol(constData, hostData, size);  // 直接用符号名
 
 AICORE异构编译：
 https://www.hiascend.com/document/detail/zh/canncommercial/900/compiler/BishengCompiler/atlas_bisheng_10_0011.html
-
+A5编译命令：bisheng A.asc --npu-soc=Ascend950PR_9589 -o A.o
+A2编译命令：bisheng B.asc --npu-soc=Ascend910B1 -o B.o
 ```C
 // 支持不同的hostvar带相同的deviceVarName： rdc = true(对应毕昇编译选项-dc)：A/B/C三个文件，生成一个binHandle（binHandleABC）
 A.asc
-	__device__ int a;  ==>  rtRegisterVariable(binHandleABC, a1, "a",...) // a的影子变量a1，符号名相同
+	__gm__ int a;  ==>  rtRegisterVariable(binHandleABC, a1, "a",...) // a的影子变量a1，符号名相同
 B.asc
-	__device__ int b;
-	extern __device__ int a;  ==>  rtRegisterVariable(binHandleABC, a2, "a",...) // a的影子变量a2
+	__gm__ int b;
+	extern __gm__ int a;  ==>  rtRegisterVariable(binHandleABC, a2, "a",...) // a的影子变量a2
 C.asc
-	__device__ int c;
-	extern __device__ int a;  ==>  rtRegisterVariable(binHandleABC, a3, "a",...) // a的影子变量a3
+	__gm__ int c;
+	extern __gm__ int a;  ==>  rtRegisterVariable(binHandleABC, a3, "a",...) // a的影子变量a3
 
 // 不支持： rdc = false(对应毕昇编译选项-c)，生成三个binHandle
 A.asc
-	__device__ int a;  ==>  rtRegisterVariable(binHandleA, a1, "a",...) // a的影子变量a1，符号名相同
+	__gm__ int a;  ==>  rtRegisterVariable(binHandleA, a1, "a",...) // a的影子变量a1，符号名相同
 B.asc
-	__device__ int b;
-	extern __device__ int a;  ==>  rtRegisterVariable(binHandleB, a2, "a",...) // a的影子变量a2，运行时找不到，报错
+	__gm__ int b;
+	extern __gm__ int a;  ==>  rtRegisterVariable(binHandleB, a2, "a",...) // a的影子变量a2，运行时找不到，报错
 C.asc
-	__device__ int c;
-	extern __device__ int a;  ==>  rtRegisterVariable(binHandleC, a3, "a",...) // a的影子变量a3，运行时找不到，报错
+	__gm__ int c;
+	extern __gm__ int a;  ==>  rtRegisterVariable(binHandleC, a3, "a",...) // a的影子变量a3，运行时找不到，报错
 报错行为对标cuda：编译不报错，执行报错CUDA Error：invalid device symbol
 对应cann的行为：rtRegisterVariable，在binHandle对应的elf中找不到deviceVarName报错
 ```
@@ -811,11 +812,11 @@ RTS_API void rtRegisterVariable(void *binHandle, const void *hostVar, const char
 
 // flag: 只存储，暂不使用，编译器调用rt接口，不校验flags，全都注册
 bit0 ext
-	1：在文件A定义，在文件B中声明为extern的__device__的全局变量。
+	1：在文件A定义，在文件B中声明为extern的__gm__的全局变量。
 	0：非extern
 bit1 global
-	1：global变量，比如 __device__ a
-	0：非global变量，比如static、weak修饰的，static __device__ a
+	1：global变量，比如 __gm__ a
+	0：非global变量，比如static、weak修饰的，static __gm__ a
 ```
 2、根据hostVar查询符号地址和size信息
 ```C
@@ -999,9 +1000,9 @@ symbol_test_kernel.cpp
 // Device code
 // 全局变量符号（本次需求测试目标）
 // 对应 CUDA __device__ 变量定义
-__aicore__ half g_test_weights[256];    // 权重数组
-__aicore__ int g_test_counter;           // 计数器
-__aicore__ half g_test_result[128];     // 结果数组
+__gm__ half g_test_weights[256];    // 权重数组
+__gm__ int g_test_counter;           // 计数器
+__gm__ half g_test_result[128];     // 结果数组
 
 // Kernel 函数（用于验证符号数据正确性）
 // 对应 CUDA __global__ kernel 定义
@@ -1038,7 +1039,7 @@ int main() {
 - 不同符号返回不同地址
 
 > **说明**：
-> - `__aicore__` 修饰全局变量，对应 CUDA `__device__`
+> - `__gm__` 修饰全局变量，对应 CUDA `__device__`
 > - `extern "C" __global__ __aicore__` 修饰 Kernel 函数，对应 CUDA `__global__`
 > - `__gm__` 修饰 Kernel 参数指针，表示指向 Global Memory
 
