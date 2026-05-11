@@ -21,7 +21,7 @@ if(NOT PROJECT_SOURCE_DIR)
                 URL_HASH SHA256=1b090c1fb4e9f9316e3436c79a46ab82301bfbb545b201fb52d9c5987abb4922
             )
         else()
-            massage("1111111111111111111 test new")
+            message("1111111111111111111 test new")
             FetchContent_Declare(
                 cann-cmake
                 GIT_REPOSITORY https://gitcode.com/cann/cmake.git
