@@ -991,13 +991,12 @@ rtError_t rtMemsetD32Async(void* dst, uint64_t destMax, uint32_t value,
                            uint64_t count, rtStream_t stm) {
     GLOBAL_STATE_WAIT_IF_LOCKED();
     TIMESTAMP_BEGIN(rtMemsetD32Async);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
     Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    Stream* const exeStream = static_cast<Stream*>(stm);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
-    const rtError_t error = apiInstance->MemsetD32Async(dst, destMax, value, count,
-                                                        exeStream);
+    const rtError_t error = apiInstance->MemsetD32Async(dst, destMax, value, count, exeStream);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT,
                            ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
