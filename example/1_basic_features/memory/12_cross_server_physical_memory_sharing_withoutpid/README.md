@@ -1,4 +1,4 @@
-## 12_cross_server_physical_memory_sharing_withoutpid
+# 12_cross_server_physical_memory_sharing_withoutpid
 
 ## 描述
 本样例展示了 aclrtMemExportToShareableHandleV2 和 aclrtMemImportFromShareableHandleV2 接口实现跨机物理内存共享，在内存共享时关闭进程白名单校验。
@@ -9,16 +9,56 @@
 
 | 产品 | 是否支持 |
 | --- | --- |
+| Ascend 950PR/Ascend 950DT | ☓ |
 | Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
 
+## 说明
+
+本样例依赖跨服务器共享句柄能力以及两台服务器之间的网络互通。若当前环境不支持跨服务器共享句柄，`aclrtMemExportToShareableHandleV2` 可能返回 `207000`。
+
 ## 编译运行
-- 环境安装详情请见example目录下的[README](../../../README.md)。
-- 本样例用于展示跨服务器共享内存功能，需在两台已完成环境配置且网络互通的服务器上分别运行脚本：
-    - 在服务端服务器执行：bash run_server.sh，按提示输入监听端口号。
-    - 在客户端服务器执行：bash run_client.sh，按提示输入服务端地址与端口号。
+
+本样例需在两台已完成环境配置且网络互通的服务器上分别运行。
+
+  1.设置环境变量。
+
+```bash
+# ${install_root} 替换为 CANN 安装根目录，默认安装在`/usr/local/Ascend`目录
+source ${install_root}/cann/set_env.sh
+export ASCEND_INSTALL_PATH=${install_root}/cann
+
+# ${ascend_name} 替换为昇腾AI处理器的型号，查询方法如下：
+# 针对Atlas A3 训练系列产品/Atlas A3 推理系列产品，在安装AI处理器的服务器执行npu-smi info -t board -i id -c chip_id命令进行查询，获取Chip Name和NPU Name信息，实际配置值为Chip Name_NPU Name。例如Chip Name取值为Ascendxxx，NPU Name取值为1234，实际配置值为Ascendxxx_1234。其中：
+# -id：设备id，通过npu-smi info -l命令查出的NPU ID即为设备id。
+# -chip_id：芯片id，通过npu-smi info -m命令查出的Chip ID即为芯片id。
+export SOC_VERSION=${ascend_name}
+```
+
+  2.下载样例代码并上传至安装CANN软件的环境，切换到样例目录。
+
+```bash
+cd ${git_clone_path}/example/1_basic_features/memory/12_cross_server_physical_memory_sharing_withoutpid
+```
+
+  3.执行以下命令运行样例。
+
+服务端服务器执行：
+
+```bash
+# 执行脚本后按提示输入监听端口，默认端口为8888。
+bash run_server.sh
+```
+
+客户端服务器执行：
+
+```bash
+# 执行脚本后按提示输入服务端IP地址和端口，端口需与服务端监听端口保持一致。
+bash run_client.sh
+```
 
 ## CANN RUNTIME API
-在该Sample中，涉及的关键功能点及其关键接口，如下所示：
+
+在该 Sample 中，涉及的关键功能点及其关键接口如下所示：
 - 初始化
     - 调用aclInit接口初始化AscendCL配置。
     - 调用aclFinalize接口实现AscendCL去初始化。
@@ -39,9 +79,39 @@
     - 调用aclrtUnmapMem取消虚拟内存与物理内存之间的映射关系。
     - 调用aclrtReleaseMemAddress释放通过aclrtReserveMemAddress接口申请的虚拟内存。
     - 调用aclrtFreePhysical释放通过aclrtMallocPhysical接口申请的物理内存。
-    - 调用aclrtMallocHost接口申请Host上的内存。
-    - 调用aclrtFreeHost接口释放Host上的内存。
 
-## 已知issue
+## 示例输出
 
-  暂无
+服务端典型输出如下：
+
+```text
+[INFO]: Current compile soc version is ...
+[INFO]: Running server on port ...
+[INFO]  Server: get memory allocation granularity successfully, granularity = ...
+[INFO]  Server: allocate physical memory successfully
+[INFO]  Server: reserve virtual memory successfully
+[INFO]  Server: export shareable handle successfully
+[INFO]  Server: listening on port ...
+[INFO]  Server: send ipc message successfully, size = ...
+[INFO]  Server: receive ipc message successfully, flag = 1
+[INFO]  Server: ipc close successfully
+[INFO]  Server: released memory successfully
+[SUCCESS] Server completed successfully.
+```
+
+客户端典型输出如下：
+
+```text
+[INFO]: Current compile soc version is ...
+[INFO]: Running client connecting to ...
+[INFO]  Client: send connection message successfully
+[INFO]  Client: import shareable handle successfully
+[INFO]  Client: reserve virtual memory successfully
+[INFO]  Client: map virtual memory address to physical memory handle
+[INFO]  Client: released memory successfully
+[SUCCESS] Client completed successfully
+```
+
+## 已知 issue
+
+暂无。
