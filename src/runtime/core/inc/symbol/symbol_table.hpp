@@ -12,7 +12,6 @@
 #define CCE_RUNTIME_SYMBOL_TABLE_HPP__
 
 #include <map>
-#include <string>
 #include <mutex>
 #include "base.hpp"
 #include "kernel/program.hpp"
@@ -20,13 +19,13 @@
 namespace cce {
 namespace runtime {
 
-// Symbol entry structure
+// Symbol entry structure (optimized for memory efficiency)
 struct SymbolEntry {
     void *binHandle;              // Program pointer
     const void *hostVar;          // Host symbol pointer (key)
-    std::string deviceVarName;    // Device symbol name
-    uint64_t deviceSymbolOffset;  // Device symbol offset (from Program::SymbolOffset)
-    uint64_t deviceSymbolSize;    // Symbol size
+    const char *deviceVarName;    // Device symbol name (static string from compiler, no copy needed)
+    uint32_t deviceSymbolOffset;  // Device symbol offset (from Program::SymbolOffset)
+    uint32_t deviceSymbolSize;    // Symbol size
     uint32_t flags;               // Symbol attribute flags
 };
 

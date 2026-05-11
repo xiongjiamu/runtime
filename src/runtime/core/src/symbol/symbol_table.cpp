@@ -37,9 +37,9 @@ rtError_t SymbolTable::Register(void *binHandle, const void *hostVar, const char
     SymbolEntry entry;
     entry.binHandle = binHandle;
     entry.hostVar = hostVar;
-    entry.deviceVarName = std::string(deviceVarName);
-    entry.deviceSymbolOffset = static_cast<uint64_t>(symbolOffset);
-    entry.deviceSymbolSize = static_cast<uint64_t>(size);
+    entry.deviceVarName = deviceVarName;  // 直接存储编译器传入的静态字符串指针
+    entry.deviceSymbolOffset = symbolOffset;
+    entry.deviceSymbolSize = static_cast<uint32_t>(size);
     entry.flags = flags;
 
     const std::lock_guard<std::mutex> lock(mutex_);
@@ -118,7 +118,7 @@ void SymbolTable::RemoveByBinHandle(void *binHandle)
     for (auto it = symbolMap_.begin(); it != symbolMap_.end(); ) {
         if (it->second.binHandle == binHandle) {
             RT_LOG(RT_LOG_DEBUG, "Remove symbol, hostVar=%p, deviceVarName=%s",
-                it->first, it->second.deviceVarName.c_str());
+                it->first, it->second.deviceVarName);
             it = symbolMap_.erase(it);
         } else {
             ++it;
