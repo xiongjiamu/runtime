@@ -9,6 +9,7 @@
  */
 #include "gtest/gtest.h"
 #include "mockcpp/mockcpp.hpp"
+#include "acl_base_rt.h"
 #define private public
 #include "config.h"
 #include "runtime.hpp"
@@ -677,20 +678,20 @@ TEST_F(ApiKernelTest, TestRtFunctionGetParamCount_NullParamCount)
     kernel.SetHasParamSummary(true);
     
     rtError_t error = rtFunctionGetParamCount(static_cast<const void *>(&kernel), nullptr);
-    EXPECT_EQ(error, ACL_ERROR_INVALID_PARAM);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
-TEST_F(ApiKernelTest, TestRtFunctionGetParamCount_CpuKernelNotSupport)
+TEST_F(ApiKernelTest, TestRtFunctionGetParamCount_CpuKernelNoParamSummary)
 {
     ElfProgram program(RT_KERNEL_ATTR_TYPE_AICPU);
     uint64_t tilingKey = 0;
     Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICPU, 2048, 1024, 0, 0, 0);
-    kernel.SetKernelRegType(RT_KERNEL_REG_TYPE_CPU);
-    kernel.SetHasParamSummary(true);
+    kernel.SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
+    kernel.SetHasParamSummary(false);
     
     size_t paramCount = 0;
     rtError_t error = rtFunctionGetParamCount(static_cast<const void *>(&kernel), &paramCount);
-    EXPECT_EQ(error, ACL_ERROR_FEATURE_NOT_SUPPORTED);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
 TEST_F(ApiKernelTest, TestRtFunctionGetParamCount_KernelNoParamSummary)
@@ -702,7 +703,7 @@ TEST_F(ApiKernelTest, TestRtFunctionGetParamCount_KernelNoParamSummary)
     
     size_t paramCount = 0;
     rtError_t error = rtFunctionGetParamCount(static_cast<const void *>(&kernel), &paramCount);
-    EXPECT_EQ(error, ACL_ERROR_INVALID_PARAM);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
 TEST_F(ApiKernelTest, TestRtFunctionGetParamCount_Success_RealDecorator)
@@ -718,7 +719,7 @@ TEST_F(ApiKernelTest, TestRtFunctionGetParamCount_Success_RealDecorator)
         paramInfos[i].info.offset = i * 32;
         paramInfos[i].info.size = 32;
     }
-    kernel.SetParamInfos(paramInfos, 5);
+    kernel.SetParamInfos(paramInfos);
     
     size_t paramCount = 0;
     rtError_t error = rtFunctionGetParamCount(static_cast<const void *>(&kernel), &paramCount);
@@ -735,7 +736,7 @@ TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_NullParamOffset)
     
     size_t paramSize = 0;
     rtError_t error = rtFunctionGetParamInfo(static_cast<const void *>(&kernel), 0, nullptr, &paramSize);
-    EXPECT_EQ(error, ACL_ERROR_INVALID_PARAM);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
 TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_NullParamSize)
@@ -747,7 +748,7 @@ TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_NullParamSize)
     
     size_t paramOffset = 0;
     rtError_t error = rtFunctionGetParamInfo(static_cast<const void *>(&kernel), 0, &paramOffset, nullptr);
-    EXPECT_EQ(error, ACL_ERROR_INVALID_PARAM);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
 TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_BothOutputNull)
@@ -758,21 +759,21 @@ TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_BothOutputNull)
     kernel.SetHasParamSummary(true);
     
     rtError_t error = rtFunctionGetParamInfo(static_cast<const void *>(&kernel), 0, nullptr, nullptr);
-    EXPECT_EQ(error, ACL_ERROR_INVALID_PARAM);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
-TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_CpuKernelNotSupport)
+TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_CpuKernelNoParamSummary)
 {
     ElfProgram program(RT_KERNEL_ATTR_TYPE_AICPU);
     uint64_t tilingKey = 0;
     Kernel kernel("testKernel", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICPU, 2048, 1024, 0, 0, 0);
-    kernel.SetKernelRegType(RT_KERNEL_REG_TYPE_CPU);
-    kernel.SetHasParamSummary(true);
+    kernel.SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
+    kernel.SetHasParamSummary(false);
     
     size_t paramOffset = 0;
     size_t paramSize = 0;
     rtError_t error = rtFunctionGetParamInfo(static_cast<const void *>(&kernel), 0, &paramOffset, &paramSize);
-    EXPECT_EQ(error, ACL_ERROR_FEATURE_NOT_SUPPORTED);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
 TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_KernelNoParamSummary)
@@ -785,7 +786,7 @@ TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_KernelNoParamSummary)
     size_t paramOffset = 0;
     size_t paramSize = 0;
     rtError_t error = rtFunctionGetParamInfo(static_cast<const void *>(&kernel), 0, &paramOffset, &paramSize);
-    EXPECT_EQ(error, ACL_ERROR_INVALID_PARAM);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
 TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_Success_RealDecorator)
@@ -803,7 +804,7 @@ TEST_F(ApiKernelTest, TestRtFunctionGetParamInfo_Success_RealDecorator)
     paramInfos[1].info.size = 128;
     paramInfos[2].info.offset = 192;
     paramInfos[2].info.size = 256;
-    kernel.SetParamInfos(paramInfos, 3);
+    kernel.SetParamInfos(paramInfos);
     
     size_t paramOffset = 0;
     size_t paramSize = 0;
