@@ -19,6 +19,7 @@
 #include "maintenance_task.h"
 #include "stream_task.h"
 #include "api_impl.hpp"
+#include "api_error_aclgraph.hpp"
 #include "runtime_handle_guard.h"
 #include "context_aclgraph.hpp"
 #include "base.hpp"
@@ -1500,6 +1501,10 @@ rtError_t ApiImpl::StreamWaitEvent(Stream * const stm, Event * const evt, const 
         evt->IsNewMode(), evt->GetEventFlag(), evt->IsNotify(), (curStm->GetModelNum() != 0U), curStm->Id_());
     COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
         "stream " + std::to_string(curStm->Id_()));
+    bool handled = false;
+    rtError_t ret = HandleCaptureStreamWaitEvent(this, stm, evt, timeout, curCtx, curStm, handled);
+    COND_RETURN_WITH_NOLOG(ret != RT_ERROR_NONE, ret);
+    COND_RETURN_WITH_NOLOG(handled, RT_ERROR_NONE);
 
     rtError_t error = RT_ERROR_NONE;
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
@@ -1952,6 +1957,10 @@ rtError_t ApiImpl::EventRecord(Event * const evt, Stream * const stm)
         evt->IsNewMode(), evt->GetEventFlag(), (curStm->GetModelNum() != 0U));
     COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
         "stream " + std::to_string(curStm->Id_()));
+    bool handled = false;
+    rtError_t ret = HandleCaptureEventRecord(this, evt, stm, curCtx, curStm, handled);
+    COND_RETURN_WITH_NOLOG(ret != RT_ERROR_NONE, ret);
+    COND_RETURN_WITH_NOLOG(handled, RT_ERROR_NONE);
 
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
         return (dynamic_cast<IpcEvent *>(evt))->IpcEventRecord(curStm);
@@ -1983,6 +1992,10 @@ rtError_t ApiImpl::EventReset(Event * const evt, Stream * const stm)
         evt->IsNewMode(), evt->GetEventFlag(), (curStm->GetModelNum() != 0U));
     COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
         "stream " + std::to_string(curStm->Id_()));
+    bool handled = false;
+    rtError_t ret = HandleCaptureEventReset(evt, stm, curCtx, curStm, handled);
+    COND_RETURN_WITH_NOLOG(ret != RT_ERROR_NONE, ret);
+    COND_RETURN_WITH_NOLOG(handled, RT_ERROR_NONE);
 
     return evt->Reset(curStm);
 }

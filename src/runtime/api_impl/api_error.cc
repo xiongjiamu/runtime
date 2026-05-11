@@ -17,42 +17,17 @@
 #include "error_message_manage.hpp"
 #include "runtime/mem.h"
 #include "npu_driver.hpp"
+#include "capture_model_utils.hpp"
+#include "capture_adapt.hpp"
 #include "para_convertor.hpp"
 #include "global_state_manager.hpp"
 #include "register_memory.hpp"
 #include "starsv2_base.hpp"
 #include "mem_type.hpp"
 #include "utils.h"
-#include "capture_adapt.hpp"
-#include "api_error_aclgraph.hpp"
 
 namespace cce {
 namespace runtime {
-namespace {
-rtError_t CheckMc2EventFlag(const Event * const evt, const char_t * const funcName)
-{
-    COND_RETURN_AND_MSG_OUTER(
-        ((evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_MC2)) ||
-        (((evt->GetEventFlag() & static_cast<uint32_t>(RT_EVENT_MC2)) != 0U) &&
-        ((evt->GetEventFlag() & (~static_cast<uint32_t>(RT_EVENT_MC2))) != 0U))),
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, funcName,
-        "evt.eventFlag_=" + std::to_string(evt->GetEventFlag()));
-    return RT_ERROR_NONE;
-}
-
-bool IsModelBoundEventUnsupported(const Event * const evt, const Stream * const stm)
-{
-    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
-    if (chipType == CHIP_DAVID) {
-        return ((evt->IsNewMode()) || (evt->GetEventFlag() == RT_EVENT_DEFAULT)) &&
-            (stm->GetModelNum() != 0U);
-    }
-
-    return ((evt->IsNewMode()) || ((!evt->IsNotify()) && (evt->GetEventFlag() == RT_EVENT_DEFAULT))) &&
-        (stm->GetModelNum() != 0U);
-}
-} // namespace
-
 constexpr int16_t MODEL_SCH_GROUP_ID_MIN = 0;
 constexpr int16_t MODEL_SCH_GROUP_ID_MAX = 4;
 constexpr uint32_t TASK_ABORT_TIMEOUT_MAX = (36 * 60 * 1000U); // 36min
@@ -1044,31 +1019,16 @@ rtError_t ApiErrorDecorator::StreamDestroy(Stream * const stm, bool flag)
 rtError_t ApiErrorDecorator::StreamWaitEvent(Stream * const stm, Event * const evt, const uint32_t timeout)
 {
     NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
-    rtError_t ret = CheckMc2EventFlag(evt, __func__);
-    COND_RETURN_WITH_NOLOG(ret != RT_ERROR_NONE, ret);
+    COND_RETURN_AND_MSG_OUTER(
+        ((evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_MC2)) ||
+        (((evt->GetEventFlag() & static_cast<uint32_t>(RT_EVENT_MC2)) != 0U) &&
+        ((evt->GetEventFlag() & (~static_cast<uint32_t>(RT_EVENT_MC2))) != 0U))),
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__, "evt.eventFlag_=" + std::to_string(evt->GetEventFlag()));
     COND_RETURN_WARN(((evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC)) && (stm != nullptr) &&
         (stm->IsCapturing())), RT_ERROR_FEATURE_NOT_SUPPORT, "Not support ipc event in capture stream flag");
     COND_RETURN_WARN(evt->IsEventWithoutWaitTask(), RT_ERROR_FEATURE_NOT_SUPPORT,
         "flag=%" PRIu64 " does not support, not need wait for event.", evt->GetEventFlag());
-
-    Context * const curCtx = Runtime::Instance()->CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Stream * const curStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
-    NULL_STREAM_PTR_RETURN_MSG(curStm);
-
-    COND_RETURN_WARN(IsModelBoundEventUnsupported(evt, curStm), RT_ERROR_FEATURE_NOT_SUPPORT,
-        "Not support current mode bind stream, mode=%d, flag=%" PRIu64 ", isNotify=%d, isModel=%d, stream_id=%d.",
-        evt->IsNewMode(), evt->GetEventFlag(), evt->IsNotify(), (curStm->GetModelNum() != 0U), curStm->Id_());
-
-    bool handled = false;
-    ret = HandleCaptureStreamWaitEvent(impl_, stm, evt, timeout, curCtx, curStm, handled);
-    COND_RETURN_WITH_NOLOG(ret != RT_ERROR_NONE, ret);
-    COND_RETURN_WITH_NOLOG(handled, RT_ERROR_NONE);
-
-    const rtError_t error = impl_->StreamWaitEvent(stm, evt, timeout);
-    COND_RETURN_ERROR((error != RT_ERROR_NONE) && (error != RT_ERROR_FEATURE_NOT_SUPPORT),
-        error, "Stream wait event failed.");
-    return error;
+    return impl_->StreamWaitEvent(stm, evt, timeout);
 }
 
 rtError_t ApiErrorDecorator::StreamSynchronize(Stream * const stm, const int32_t timeout)
@@ -1298,21 +1258,13 @@ rtError_t ApiErrorDecorator::EventDestroySync(Event *evt)
 rtError_t ApiErrorDecorator::EventRecord(Event * const evt, Stream * const stm)
 {
     NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
-    rtError_t ret = CheckMc2EventFlag(evt, __func__);
-    COND_RETURN_WITH_NOLOG(ret != RT_ERROR_NONE, ret);
+    COND_RETURN_AND_MSG_OUTER(
+        ((evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_MC2)) ||
+        (((evt->GetEventFlag() & static_cast<uint32_t>(RT_EVENT_MC2)) != 0U) &&
+        ((evt->GetEventFlag() & (~static_cast<uint32_t>(RT_EVENT_MC2))) != 0U))),
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__, "evt.eventFlag_=" + std::to_string(evt->GetEventFlag()));
     COND_RETURN_WARN(((evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC)) && (stm != nullptr) &&
         (stm->IsCapturing())), RT_ERROR_FEATURE_NOT_SUPPORT, "Not support ipc event in capture stream flag");
-
-    Context * const curCtx = Runtime::Instance()->CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Stream * const curStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
-    NULL_STREAM_PTR_RETURN_MSG(curStm);
-
-    bool handled = false;
-    ret = HandleCaptureEventRecord(impl_, evt, stm, curCtx, curStm, handled);
-    COND_RETURN_WITH_NOLOG(ret != RT_ERROR_NONE, ret);
-    COND_RETURN_WITH_NOLOG(handled, RT_ERROR_NONE);
-
     const rtError_t error = impl_->EventRecord(evt, stm);
     COND_RETURN_ERROR((error != RT_ERROR_NONE) && (error != RT_ERROR_FEATURE_NOT_SUPPORT),
         error, "Record event failed.");
@@ -1328,6 +1280,24 @@ rtError_t ApiErrorDecorator::GetEventID(Event * const evt, uint32_t * const evtI
     return impl_->GetEventID(evt, evtId);
 }
 
+rtError_t ApiErrorDecorator::EventReset(Event * const evt, Stream * const stm)
+{
+    NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_AND_MSG_OUTER(
+        ((evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_MC2)) ||
+        (((evt->GetEventFlag() & static_cast<uint32_t>(RT_EVENT_MC2)) != 0U) &&
+        ((evt->GetEventFlag() & (~static_cast<uint32_t>(RT_EVENT_MC2))) != 0U))),
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__, "evt.eventFlag_=" + std::to_string(evt->GetEventFlag()));
+    COND_RETURN_WARN(evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC),
+        RT_ERROR_FEATURE_NOT_SUPPORT, "Not support ipc event in rtEventReset api");
+    COND_RETURN_WARN(evt->IsEventWithoutWaitTask(), RT_ERROR_FEATURE_NOT_SUPPORT,
+        "flag=%" PRIu64 " does not support, not need reset for event.", evt->GetEventFlag());
+    const rtError_t error = impl_->EventReset(evt, stm);
+    COND_RETURN_ERROR((error != RT_ERROR_NONE) && (error != RT_ERROR_FEATURE_NOT_SUPPORT),
+        error, "Reset event failed.");
+    return error;
+}
+
 rtError_t ApiErrorDecorator::EventSynchronize(Event * const evt, const int32_t timeout)
 {
     // timeout >=-1, -1:no limited
@@ -1341,32 +1311,6 @@ rtError_t ApiErrorDecorator::EventSynchronize(Event * const evt, const int32_t t
     COND_RETURN_AND_MSG_OUTER(evt->IsEventInModel(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__,
         "the event (ID: " + std::to_string(evt->EventId_()) + ") in the stream bound to the model");
     return impl_->EventSynchronize(evt, timeout);
-}
-
-rtError_t ApiErrorDecorator::EventReset(Event * const evt, Stream * const stm)
-{
-    NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
-    rtError_t ret = CheckMc2EventFlag(evt, __func__);
-    COND_RETURN_WITH_NOLOG(ret != RT_ERROR_NONE, ret);
-    COND_RETURN_WARN(evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC),
-        RT_ERROR_FEATURE_NOT_SUPPORT, "Not support ipc event in rtEventReset api");
-    COND_RETURN_WARN(evt->IsEventWithoutWaitTask(), RT_ERROR_FEATURE_NOT_SUPPORT,
-        "flag=%" PRIu64 " does not support, not need reset for event.", evt->GetEventFlag());
-
-    Context * const curCtx = Runtime::Instance()->CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Stream * const curStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
-    NULL_STREAM_PTR_RETURN_MSG(curStm);
-
-    bool handled = false;
-    ret = HandleCaptureEventReset(evt, stm, curCtx, curStm, handled);
-    COND_RETURN_WITH_NOLOG(ret != RT_ERROR_NONE, ret);
-    COND_RETURN_WITH_NOLOG(handled, RT_ERROR_NONE);
-
-    const rtError_t error = impl_->EventReset(evt, stm);
-    COND_RETURN_ERROR((error != RT_ERROR_NONE) && (error != RT_ERROR_FEATURE_NOT_SUPPORT),
-        error, "Reset event failed.");
-    return error;
 }
 
 rtError_t ApiErrorDecorator::EventQuery(Event * const evt)

@@ -10,19 +10,19 @@
 #include "api_error.hpp"
 #include "api_error_aclgraph.hpp"
 #include "aclgraph_capture_event.h"
-#include "api.hpp"
 #include "capture_model_utils.hpp"
 #include "context.hpp"
 #include "context_aclgraph.hpp"
 #include "event.hpp"
 #include "stream.hpp"
 #include "capture_adapt.hpp"
+
 #include <mutex>
 
 namespace cce {
 namespace runtime {
-rtError_t HandleCaptureStreamWaitEvent(Api * const impl, Stream * const stm, Event * const evt, const uint32_t timeout,
-    Context * const curCtx, Stream * const curStm, bool &handled)
+rtError_t HandleCaptureStreamWaitEvent(Api * const impl, Stream * const stm, Event * const evt,
+    const uint32_t timeout, Context * const curCtx, Stream * const curStm, bool &handled)
 {
     UNUSED(stm);
     handled = false;
@@ -58,8 +58,8 @@ rtError_t HandleCaptureStreamWaitEvent(Api * const impl, Stream * const stm, Eve
     return RT_ERROR_NONE;
 }
 
-rtError_t HandleCaptureEventRecord(Api * const impl, Event * const evt, Stream * const stm, Context * const curCtx,
-    Stream * const curStm, bool &handled)
+rtError_t HandleCaptureEventRecord(Api * const impl, Event * const evt, Stream * const stm,
+    Context * const curCtx, Stream * const curStm, bool &handled)
 {
     UNUSED(stm);
     handled = false;
