@@ -9,18 +9,19 @@
 # -----------------------------------------------------------------------------------------------------------
 
 if(NOT PROJECT_SOURCE_DIR)
-    set(CANN_CMAKE_TAG "master-004")
+    set(CANN_CMAKE_TAG "master")
     if(CANN_3RD_LIB_PATH AND IS_DIRECTORY "${CANN_3RD_LIB_PATH}/cann-cmake")
         include("${CANN_3RD_LIB_PATH}/cann-cmake/function/prepare.cmake")
     else()
         include(FetchContent)
-        if(CANN_3RD_LIB_PATH AND EXISTS "${CANN_3RD_LIB_PATH}/cmake-${CANN_CMAKE_TAG}.tar.gz")
+        if(FALSE AND CANN_3RD_LIB_PATH AND EXISTS "${CANN_3RD_LIB_PATH}/cmake-${CANN_CMAKE_TAG}.tar.gz")
             FetchContent_Declare(
                 cann-cmake
                 URL "${CANN_3RD_LIB_PATH}/cmake-${CANN_CMAKE_TAG}.tar.gz"
                 URL_HASH SHA256=1b090c1fb4e9f9316e3436c79a46ab82301bfbb545b201fb52d9c5987abb4922
             )
         else()
+            message("1111111111111111111 test new")
             FetchContent_Declare(
                 cann-cmake
                 GIT_REPOSITORY https://gitcode.com/cann/cmake.git
