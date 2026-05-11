@@ -534,7 +534,13 @@ rtError_t ApiErrorDecorator::FunctionGetMetaInfo(const Kernel * const funcHandle
     NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(data, RT_ERROR_INVALID_VALUE);
     return impl_->FunctionGetMetaInfo(funcHandle, type, data, length);
-}  
+}
+
+rtError_t ApiErrorDecorator::FunctionGetBySymbol(const void *symbolPtr, Kernel ** const funcHandle)
+{
+    NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
+    return impl_->FunctionGetBySymbol(symbolPtr, funcHandle);
+}
 
 rtError_t ApiErrorDecorator::RegisterCpuFunc(
     rtBinHandle binHandle, const char_t *const funcName, const char_t *const kernelName, rtFuncHandle *funcHandle)

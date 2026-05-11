@@ -48,6 +48,7 @@ public:
     rtError_t BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type, size_t *numOfMeta) override;
     rtError_t BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type, const size_t numOfMeta,
                                 void **data, const size_t *dataSize) override;
+    rtError_t FunctionGetBySymbol(const void *symbolPtr, Kernel ** const funcHandle) override;
     rtError_t FunctionGetMetaInfo(const Kernel * const funcHandle, const rtFunctionMetaType type,
                                   void *data, const uint32_t length) override;
     rtError_t RegisterCpuFunc(rtBinHandle binHandle, const char_t *const funcName,

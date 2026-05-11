@@ -206,13 +206,13 @@ aclError aclrtBinaryGetFunctionByEntryImpl(aclrtBinHandle binHandle, uint64_t fu
 
 aclError aclrtGetFuncBySymbolImpl(const void *symbolPtr, aclrtFuncHandle *funcHandle)
 {
-    ACL_LOG_INFO("start to execute aclrtBinaryGetFunctionByEntry");
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(binHandle);
+    ACL_LOG_INFO("start to execute aclrtGetFuncBySymbol");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(symbolPtr);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(funcHandle);
 
-    const auto rtErr = rtsFuncGetByEntry(binHandle, funcEntry, funcHandle);
+    const auto rtErr = rtsFuncGetBySymbol(symbolPtr, funcHandle);
     if (rtErr != RT_ERROR_NONE) {
-       ACL_LOG_CALL_ERROR("Binary get function by entry Failed, runtime result = %d", rtErr);
+       ACL_LOG_CALL_ERROR("Get function by symbol Failed, runtime result = %d", rtErr);
        return ACL_GET_ERRCODE_RTS(rtErr);
     }
     return ACL_SUCCESS;
