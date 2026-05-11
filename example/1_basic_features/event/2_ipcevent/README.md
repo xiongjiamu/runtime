@@ -1,4 +1,4 @@
-## 2_ipcevent_sample
+# 2_ipcevent
 
 ## 描述
 本样例展示了两个进程之间通过 **IPC Event** 进行任务同步。  
@@ -7,26 +7,21 @@
 
 该示例使用二进制文件传递事件句柄，展示了IPC事件的核心用法：创建、导出、导入、等待、记录、查询和销毁。
 
-## 支持的产品型号
+## 产品支持情况
+
 | 产品 | 是否支持 |
 | --- | --- |
+| Ascend 950PR/Ascend 950DT | √ |
 | Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
 | Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
-| Atlas A5 训练系列产品/Atlas A5 推理系列产品 | √ |
 
 ## 编译运行
-环境安装详情以及运行详情请见example目录下的[README](../../README.md)。
 
-## 运行前环境变量
-运行 `bash run.sh` 前，请先在同一个 shell 中导入以下环境变量：
+环境安装详情以及运行详情请见 example 目录下的 [README](../../../README.md)。
 
-```bash
-# ${install_root} 替换为 CANN 安装根目录，默认安装在`/usr/local/Ascend`目录
-source ${install_root}/cann/set_env.sh
-export ASCEND_INSTALL_PATH=${install_root}/cann
-```
 ## CANN RUNTIME API
-在该Sample中，涉及的关键功能点及其关键接口，如下所示：
+
+在该 Sample 中，涉及的关键功能点及其关键接口如下所示：
 - 初始化
     - 调用aclInit接口初始化AscendCL配置。
     - 调用aclFinalize接口实现AscendCL去初始化。
@@ -47,6 +42,22 @@ export ASCEND_INSTALL_PATH=${install_root}/cann
     - 调用aclrtStreamWaitEvent接口阻塞流，等待事件完成。
     - 调用aclrtDestroyEvent接口销毁事件。
 
-## 已知issue
+## 示例输出
 
-   暂无
+```text
+[INFO]  Process A: IPC event created
+[INFO]  Process A: event recorded and synchronized
+[INFO]  Process A: event status = 1 (1=completed)
+[INFO]  Process A: IPC event handle written to ./event_handle.bin
+[INFO]  Process A: consumer finished
+[INFO]  Process A: cleanup completed
+[INFO]  Process B: IPC event opened
+[INFO]  Process B: event received, stream synchronized
+[INFO]  Process B: event status = 1 (1=completed)
+[INFO]  Process B: cleanup completed
+[SUCCESS] IPC event synchronization works correctly.
+```
+
+## 已知 issue
+
+暂无。
