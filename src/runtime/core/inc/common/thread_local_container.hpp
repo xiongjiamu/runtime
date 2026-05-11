@@ -41,8 +41,7 @@ private:
     static __THREAD_LOCAL__ uint32_t envFlags_;
     static __THREAD_LOCAL__ rtArgsSizeInfo_t argsSize_;
     static __THREAD_LOCAL__ AwdHandle watchDogHandle_;
-    static __THREAD_LOCAL__ void *argsBuffer_;
-    static __THREAD_LOCAL__ uint64_t argsBufferSize_;
+    static thread_local class ArgsBufferGuard argsBufferGuard_;
 };
 
 enum class CaptureEventModeType : uint8_t {
