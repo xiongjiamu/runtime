@@ -16,10 +16,26 @@
 #include "devprof_common.h"
 #include "hash_data.h"
 #include "platform_interface.h"
+#include "hal_ts.h"
 
 #ifndef RC_MODE
 int __attribute__((weak)) halProfQueryAvailBufLen(unsigned int dev_id, unsigned int chan_id, unsigned int *buff_avail_len);
 #endif
+
+#ifndef MEM_SET_ALIGN_SIZE
+#define MEM_SET_ALIGN_SIZE(x) ((((x) & 0x1FU) << 20U))
+#endif
+#ifndef MEM_SVM_NORMAL
+#define MEM_SVM_NORMAL 0U
+#endif
+#ifndef NODE_TO_DEVICE
+#define NODE_TO_DEVICE(x) 0U
+#endif
+constexpr uint64_t HOST_MOVE_ALLOC_ALIGN = 12U;
+constexpr uint64_t HOST_MOVE_MODULE_ID = 36U;
+constexpr uint64_t HOST_MOVE_ALLOC_FLAG = static_cast<uint64_t>(MEM_SET_ALIGN_SIZE(HOST_MOVE_ALLOC_ALIGN)) |
+    static_cast<uint64_t>(MEM_SVM_NORMAL) | static_cast<uint64_t>(NODE_TO_DEVICE(0)) |
+    (HOST_MOVE_MODULE_ID << 56U);
 
 using namespace analysis::dvvp::common::error;
 using namespace analysis::dvvp::common::config;
@@ -384,23 +400,21 @@ int32_t DevprofDrvAicpu::InitHostMoveBuffer()
         return PROFILING_SUCCESS;
     }
 
-    constexpr size_t PAGE_SIZE = 0x1000U;
-    size_t alignedSize = ((hostMoveBufferSize_ + PAGE_SIZE - 1) / PAGE_SIZE) * PAGE_SIZE;
     void *ptr = nullptr;
-    int ret = posix_memalign(&ptr, PAGE_SIZE, alignedSize);
-    if (ret != 0 || ptr == nullptr) {
-        MSPROF_LOGE("Failed to allocate page-aligned host move buffer, size: %zu, ret: %d", alignedSize, ret);
+    drvError_t ret = halMemAlloc(&ptr, static_cast<unsigned long long>(hostMoveBufferSize_),
+        static_cast<unsigned long long>(HOST_MOVE_ALLOC_FLAG));
+    if (ret != DRV_ERROR_NONE || ptr == nullptr) {
+        MSPROF_LOGE("halMemAlloc for host move buffer failed, ret=%d, size=%zu", ret, hostMoveBufferSize_);
         return PROFILING_FAILED;
     }
     hostMoveBuffer_ = static_cast<uint8_t *>(ptr);
-    hostMoveBufferSize_ = alignedSize;
     (void)memset_s(hostMoveBuffer_, hostMoveBufferSize_, 0, hostMoveBufferSize_);
 
     void *wptrPtr = nullptr;
-    ret = posix_memalign(&wptrPtr, PAGE_SIZE, PAGE_SIZE);
-    if (ret != 0 || wptrPtr == nullptr) {
-        MSPROF_LOGE("Failed to allocate wptr page, ret: %d", ret);
-        free(hostMoveBuffer_);
+    ret = halMemAlloc(&wptrPtr, 0x1000ULL, static_cast<unsigned long long>(HOST_MOVE_ALLOC_FLAG));
+    if (ret != DRV_ERROR_NONE || wptrPtr == nullptr) {
+        MSPROF_LOGE("halMemAlloc for wptr failed, ret=%d", ret);
+        halMemFree(ptr);
         hostMoveBuffer_ = nullptr;
         return PROFILING_FAILED;
     }
@@ -408,12 +422,12 @@ int32_t DevprofDrvAicpu::InitHostMoveBuffer()
     *hostMoveWptr_ = 0;
 
     void *rptrPtr = nullptr;
-    ret = posix_memalign(&rptrPtr, PAGE_SIZE, PAGE_SIZE);
-    if (ret != 0 || rptrPtr == nullptr) {
-        MSPROF_LOGE("Failed to allocate rptr page, ret: %d", ret);
-        free(hostMoveWptr_);
+    ret = halMemAlloc(&rptrPtr, 0x1000ULL, static_cast<unsigned long long>(HOST_MOVE_ALLOC_FLAG));
+    if (ret != DRV_ERROR_NONE || rptrPtr == nullptr) {
+        MSPROF_LOGE("halMemAlloc for rptr failed, ret=%d", ret);
+        halMemFree(wptrPtr);
         hostMoveWptr_ = nullptr;
-        free(hostMoveBuffer_);
+        halMemFree(ptr);
         hostMoveBuffer_ = nullptr;
         return PROFILING_FAILED;
     }
@@ -421,7 +435,7 @@ int32_t DevprofDrvAicpu::InitHostMoveBuffer()
     *hostMoveRptr_ = 0;
 
     hostMoveWriteIndex_.store(0);
-    MSPROF_LOGI("Host move buffer initialized, buf=%p size=%zu wptr=%p rptr=%p",
+    MSPROF_LOGI("Host move buffer initialized via halMemAlloc, buf=%p size=%zu wptr=%p rptr=%p",
         hostMoveBuffer_, hostMoveBufferSize_, hostMoveWptr_, hostMoveRptr_);
     return PROFILING_SUCCESS;
 }
@@ -429,17 +443,17 @@ int32_t DevprofDrvAicpu::InitHostMoveBuffer()
 void DevprofDrvAicpu::UninitHostMoveBuffer()
 {
     if (hostMoveBuffer_ != nullptr) {
-        MSPROF_LOGI("Host move buffer released, buf=%p wptr=%p rptr=%p",
+        MSPROF_LOGI("Host move buffer released via halMemFree, buf=%p wptr=%p rptr=%p",
             hostMoveBuffer_, hostMoveWptr_, hostMoveRptr_);
-        free(hostMoveBuffer_);
+        halMemFree(hostMoveBuffer_);
         hostMoveBuffer_ = nullptr;
     }
     if (hostMoveWptr_ != nullptr) {
-        free(hostMoveWptr_);
+        halMemFree(hostMoveWptr_);
         hostMoveWptr_ = nullptr;
     }
     if (hostMoveRptr_ != nullptr) {
-        free(hostMoveRptr_);
+        halMemFree(hostMoveRptr_);
         hostMoveRptr_ = nullptr;
     }
     hostMoveBufferSize_ = HOST_MOVE_BUFFER_SIZE;
