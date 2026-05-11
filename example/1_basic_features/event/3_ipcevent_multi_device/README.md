@@ -1,4 +1,4 @@
-## 3_ipc_event_multi_device
+# 3_ipcevent_multi_device
 
 ## 描述
 本样例展示了在**多个Device**上通过 **IPC Event** 进行跨进程任务同步。  
@@ -7,29 +7,23 @@
 
 通过这种方式，一个生产者可以同步多个运行在不同Device上的消费者，实现分布式任务协调。
 
-## 支持的产品型号
+## 产品支持情况
 
 | 产品 | 是否支持 |
 | --- | --- |
+| Ascend 950PR/Ascend 950DT | √ |
 | Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
 | Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
-| Atlas A5 训练系列产品/Atlas A5 推理系列产品 | √ |
 
-注: 该用例在A5系列产品上运行需要满足UB互联环境。
+注: 该用例在Ascend 950PR/Ascend 950DT上运行需要满足UB互联环境。
 
 ## 编译运行
-环境安装详情以及运行详情请见example目录下的[README](../../README.md)。
 
-## 运行前环境变量
-运行 `bash run.sh` 前，请先在同一个 shell 中导入以下环境变量：
+环境安装详情以及运行详情请见 example 目录下的 [README](../../../README.md)。
 
-```bash
-# ${install_root} 替换为 CANN 安装根目录，默认安装在`/usr/local/Ascend`目录
-source ${install_root}/cann/set_env.sh
-export ASCEND_INSTALL_PATH=${install_root}/cann
-```
 ## CANN RUNTIME API
-在该Sample中，涉及的关键功能点及其关键接口，如下所示：
+
+在该 Sample 中，涉及的关键功能点及其关键接口如下所示：
 - 初始化
     - 调用aclInit接口初始化AscendCL配置。
     - 调用aclFinalize接口实现AscendCL去初始化。
@@ -50,7 +44,22 @@ export ASCEND_INSTALL_PATH=${install_root}/cann
     - 调用aclrtStreamWaitEvent接口阻塞Stream，等待Event完成。
     - 调用aclrtDestroyEvent接口销毁Event。
 
-## 已知issue
+## 示例输出
 
-   暂无
+```text
+[INFO] Starting producer on device 0, waiting for 1 consumer(s)...
+[INFO] Starting consumer 1 on device 1
+[INFO]  Consumer 1: IPC event opened on device 1
+[INFO]  Consumer 1: event received, stream synchronized
+[INFO]  Consumer 1: event status = 1 (1=completed)
+[INFO]  Consumer 1 (device 1) finished successfully.
+[INFO]  Producer: IPC event created on device 0
+[INFO]  Producer: event status = 1 (1=completed)
+[INFO]  All 1 consumers have finished.
+[INFO]  Producer: finished successfully.
+[SUCCESS] IPC event multi-device synchronization works correctly.
+```
 
+## 已知 issue
+
+暂无。
