@@ -1510,28 +1510,24 @@ rtError_t Runtime::RegisterKernelByStubFunc(ElfProgram *elfProg, const void *stu
     uint32_t kernelCount = elfProg->GetKernelsCount();
     bool isKernelFound = false;
     const RtKernel * kernels = elfProg->GetKernels();
+    Kernel *kernelObj = nullptr;
     for (uint32_t idx = 0U; idx < kernelCount; idx++) {
-        const RtKernel * const elfKernelInfo = &kernels[idx];
-
-        /* 去掉kernelName的_mix_aic/_mix_aiv的后缀 */
+        const RtKernel * elfKernelInfo = &kernels[idx];
         rtError_t error;
-        const std::string tripKernelName = elfProg->AdjustKernelName(elfKernelInfo->name);
-        if (strcmp(kernelName, tripKernelName.c_str()) != 0) {
+        if (strncmp(elfKernelInfo->name, kernelName, strlen(kernelName) != 0) {
             continue;
         }
 
-        Kernel * kernelTmp = kernelTable_.Lookup(stubFunc);
-        if (kernelTmp != nullptr) {
-            PutProgram(kernelTmp->Program_());
-            error = elfProg->MergeKernel(elfKernelInfo, kernelTmp);
+        if (kernelObj != nullptr) {
+            PutProgram(kernelObj->Program_());
+            error = elfProg->MergeKernel(elfKernelInfo, kernelObj);
             ERROR_RETURN(error, "merge kernel failed, kerneName=%s. retCode=%#x.",
-                tripKernelName.c_str(), static_cast<uint32_t>(error));
+                elfKernelInfo->name, static_cast<uint32_t>(error));
             return RT_ERROR_NONE;
         }
 
         isKernelFound = true;
-        Kernel *kernelObj = nullptr;
-        error = elfProg->BuildNewKernel(tripKernelName, elfKernelInfo, kernelObj);
+        error = elfProg->BuildNewKernel(kernelName, elfKernelInfo, kernelObj);
         COND_RETURN_ERROR((kernelObj == nullptr), error,
             "Kernel register failed, build new Kernel failed, kerneName=%s.", elfKernelInfo->name);
 
