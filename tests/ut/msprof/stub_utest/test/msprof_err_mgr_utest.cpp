@@ -14,6 +14,12 @@
 
 #include "msprof_error_manager.h"
 using namespace Analysis::Dvvp::MsprofErrMgr;
+
+static error_message::Context GetEmptyContextStub()
+{
+    return error_message::Context{0UL, "", "", ""};
+}
+
 class ERR_MGR_UTEST: public testing::Test {
 protected:
     virtual void SetUp() {
@@ -27,10 +33,11 @@ protected:
 TEST_F(ERR_MGR_UTEST, GetErrorManagerContext)
 {
     GlobalMockObject::verify();
-    error_message::Context context = {0UL, "", "", ""};
+    // returnValue with non-equality-comparable struct fails to compile in mockcpp 2.7-h5;
+    // use a stub via invoke() free function instead.
     MOCKER_CPP(&ErrorManager::GetErrorManagerContext)
         .stubs()
-        .will(returnValue(context));
+        .will(invoke(GetEmptyContextStub));
     auto err_message = MsprofErrorManager::instance()->GetErrorManagerContext();
     EXPECT_EQ(0UL, err_message.work_stream_id);
 }

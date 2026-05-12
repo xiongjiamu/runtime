@@ -27,6 +27,7 @@ set(src_file
     ${MSPROF_SOURCE_DIR}/dvvp/profapi/src/prof_plugin_manager.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/profapi/stub/profapi_stub.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/profapi/src/prof_mstx_plugin.cpp
+    ${MSPROF_SOURCE_DIR}/dvvp/profapi/src/prof_avp_plugin.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/depend/stub/error_manager/msprof_error_manager_stub.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/profimpl/platform/platform_interface.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/profimpl/platform/nano_platform.cpp
@@ -39,6 +40,9 @@ add_executable(prof_api_utest
     test/prof_api_utest.cpp
     test/prof_api_plugin_utest.cpp
     test/prof_tx_plugin_utest.cpp
+    test/prof_avp_plugin_utest.cpp
+    test/prof_mstx_plugin_utest.cpp
+    test/prof_api_c_utest.cpp
     stub/mmpa_stub.cpp
     ../stub/mmpa_stub.cpp
     ../stub/sec_stub.cpp
