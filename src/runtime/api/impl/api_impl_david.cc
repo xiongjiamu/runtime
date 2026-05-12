@@ -42,6 +42,7 @@
 #include "device/device_error_info.hpp"
 #include "capture_model_utils.hpp"
 #include "capture_adapt.hpp"
+#include "aclgraph_capture_event.h"
 #include "base_david.hpp"
 #include "common_task.h"
 #include "args_handle_allocator.hpp"
@@ -584,6 +585,35 @@ rtError_t ApiImplDavid::StreamWaitEvent(Stream * const stm, Event * const evt, c
     }
     ERROR_RETURN(error, "Stream wait event failed.");
     return error;
+}
+
+rtError_t ApiImplDavid::GetCaptureEvent(Stream * const stm, Event * const evt, Event ** const captureEvt)
+{
+    NULL_PTR_RETURN(captureEvt, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN(evt, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN(stm, RT_ERROR_INVALID_VALUE);
+
+    Event * const currentCaptureEvt = evt->GetCaptureEvent();
+    if (currentCaptureEvt != nullptr) {
+        *captureEvt = currentCaptureEvt;
+        return RT_ERROR_NONE;
+    }
+
+    Context * const ctx = stm->Context_();
+    NULL_PTR_RETURN(ctx, RT_ERROR_CONTEXT_NULL);
+
+    rtError_t error = AclgraphCaptureEvent::Wait(this, ctx, stm, evt, 0U);
+    if (error == RT_ERROR_NONE) {
+        *captureEvt = evt->GetCaptureEvent();
+    }
+    return error;
+}
+
+rtError_t ApiImplDavid::CaptureResetEvent(Event * const evt, Stream * const stm)
+{
+    NULL_PTR_RETURN(evt, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN(stm, RT_ERROR_INVALID_VALUE);
+    return AclgraphCaptureEvent::Reset(evt, stm);
 }
 
 rtError_t ApiImplDavid::MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax,

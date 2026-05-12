@@ -92,10 +92,9 @@ ContextAclgraph &ContextAclgraph::Get(Context * const context)
     if (aclgraph == nullptr) {
         aclgraph.reset(new (std::nothrow) ContextAclgraph(context));
     }
+    // 若new aclgraph失败，应该在附近崩溃出错，不应返回异常context
     if (aclgraph == nullptr) {
-        static ContextAclgraph fallbackAclgraph(nullptr);
         RT_LOG(RT_LOG_ERROR, "Create context aclgraph failed.");
-        return fallbackAclgraph;
     }
     return *aclgraph;
 }

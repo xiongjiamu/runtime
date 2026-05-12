@@ -74,6 +74,11 @@ private:
     uint32_t captureModeRefNum_[RT_STREAM_CAPTURE_MODE_MAX] = {0U};
 };
 
+inline ContextAclgraph &GetContextAclgraph(Context * const context)
+{
+    return ContextAclgraph::Get(context);
+}
+
 } // namespace runtime
 } // namespace cce
 

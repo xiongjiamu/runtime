@@ -76,6 +76,8 @@ public:
     rtError_t EventRecord(Event * const evt, Stream * const stm) override;
     rtError_t EventReset(Event * const evt, Stream * const stm) override;
     rtError_t StreamWaitEvent(Stream * const stm, Event * const evt, const uint32_t timeout) override;
+    rtError_t GetCaptureEvent(Stream * const stm, Event * const evt, Event ** const captureEvt);
+    rtError_t CaptureResetEvent(Event * const evt, Stream * const stm);
 
     rtError_t CntNotifyCreate(const int32_t deviceId, CountNotify ** const retCntNotify,
                               const uint32_t flag = RT_NOTIFY_FLAG_DEFAULT) override;
