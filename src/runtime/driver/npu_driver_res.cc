@@ -1597,7 +1597,7 @@ rtError_t NpuDriver::LogicCqAllocate(const uint32_t devId, const uint32_t tsId, 
     allocInput.sqId = 0U;
 
     allocInput.info[0] = streamId;
-    allocInput.info[1] = PidTidFetcher::GetCurrentTid();
+    allocInput.info[1] = GetCurrentTid();
     if (isCtrlSq) {
         allocInput.info[LOGICCQ_CTRLSQ_TAG_INDEX] = MAX_UINT16_NUM;
     }
@@ -1648,7 +1648,7 @@ rtError_t NpuDriver::LogicCqAllocateV2(const uint32_t devId, const uint32_t tsId
     allocInput.sqId = 0U;
 
     allocInput.info[0] = streamId;
-    allocInput.info[1] = PidTidFetcher::GetCurrentTid();
+    allocInput.info[1] = GetCurrentTid();
 
     RT_LOG(RT_LOG_INFO, "cqeDepth=%u, isDvppGrp=%u, inFlag=%u", allocInput.cqeDepth, isDvppGrp, drvFlag);
 

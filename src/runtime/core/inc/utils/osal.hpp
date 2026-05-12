@@ -224,7 +224,6 @@ public:
 class PidTidFetcher {
 public:
     static uint32_t GetCurrentPid(void);
-    static uint32_t GetCurrentTid(void);
     static uint64_t GetCurrentUserTid(void);
 };
 
