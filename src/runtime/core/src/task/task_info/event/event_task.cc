@@ -126,7 +126,7 @@ void ToCommandBodyForEventRecordTask(TaskInfo * const taskInfo, rtCommand_t *con
     command->u.eventRecordTask.virAddr = MAX_UINT32_NUM;
     command->u.eventRecordTask.waitCqflag = static_cast<uint8_t>(eventRecordTaskInfo->waitCqflag);
     command->u.eventRecordTask.waitCqId = eventRecordTaskInfo->waitCqId;
-    command->u.eventRecordTask.threadId = PidTidFetcher::GetCurrentTid();
+    command->u.eventRecordTask.threadId = GetCurrentTid();
 
     COND_RETURN_VOID(eventRecordTaskInfo->event == nullptr, "recorder is nullptr");
 

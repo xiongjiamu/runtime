@@ -209,7 +209,7 @@
         const rtStreamCaptureMode threadCaptureMode = InnerThreadLocalContainer::GetThreadCaptureMode(); \
         const rtStreamCaptureMode exchangeCaptureMode = InnerThreadLocalContainer::GetThreadExchangeCaptureMode(); \
         const rtStreamCaptureMode contextCaptureMode = (ctx)->GetContextCaptureMode(); \
-        const uint32_t threadId = PidTidFetcher::GetCurrentTid(); \
+        const uint32_t threadId = GetCurrentTid(); \
         if (threadCaptureMode == RT_STREAM_CAPTURE_MODE_RELAXED) { \
             RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1016, funcName, \
                 "Other threads of the current context are in the capture state. " \

@@ -55,7 +55,7 @@ void ToCommandBodyForMaintenanceTask(TaskInfo * const taskInfo, rtCommand_t *con
     command->u.maintenanceTask.targetID = static_cast<uint16_t>(maintenanceTaskInfo->mtId);
     command->u.maintenanceTask.terminal = taskInfo->terminal;
     command->u.maintenanceTask.waitCqId = maintenanceTaskInfo->waitCqId;
-    command->u.maintenanceTask.threadId = PidTidFetcher::GetCurrentTid();
+    command->u.maintenanceTask.threadId = GetCurrentTid();
     if (maintenanceTaskInfo->flag && (maintenanceTaskInfo->mtType == MT_STREAM_RECYCLE_TASK)) {
         command->u.maintenanceTask.flag = FORCE_RECYCLE_TASK_FLAG; // for force recycle
     }

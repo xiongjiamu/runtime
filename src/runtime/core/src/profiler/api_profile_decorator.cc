@@ -59,7 +59,7 @@ void ApiProfileDecorator::CallApiBegin(const uint16_t profileType,
     RuntimeProfApiData &profApiData = profApiContext->apiData;
     profApiData.magicNumber = static_cast<uint16_t>(MSPROF_DATA_HEAD_MAGIC_NUM);
     profApiData.dataTag = static_cast<uint16_t>(MSPROF_RUNTIME_DATA_TAG_API);
-    profApiData.threadId = PidTidFetcher::GetCurrentTid();
+    profApiData.threadId = GetCurrentTid();
     profApiData.dataSize = dataSize;
     profApiData.memcpyDirection = cpyDirection;
     profApiData.maxSize = CalculateMemcpyAsyncSingleMaxSize(static_cast<rtMemcpyKind_t>(cpyDirection));
