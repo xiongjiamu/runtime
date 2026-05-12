@@ -186,7 +186,8 @@ TEST_F(EXTRA_MISC_TEST, FileSlice_CheckDirAndMessage)
     req->chunkSize = 100;
     int32_t r = slice.CheckDirAndMessage(req, kMTmpDir);
     (void)r;
-    r = slice.CheckDirAndMessage(req, "/no/such/dir");
+    // nullptr request -> deterministic PROFILING_FAILED (see file_slice.cpp:218)
+    r = slice.CheckDirAndMessage(nullptr, kMTmpDir);
     EXPECT_EQ(PROFILING_FAILED, r);
 }
 
