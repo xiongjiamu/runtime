@@ -23,6 +23,7 @@
 #include "event.hpp"
 #include "task_info.hpp"
 #include "task_info.h"
+#include "task.hpp"
 #include "ffts_task.h"
 #include "device/device_error_proc.hpp"
 #include "program.hpp"
@@ -35,6 +36,7 @@
 #include "rdma_task.h"
 #include "stream_task.h"
 #include "thread_local_container.hpp"
+#include "memory_task.h"
 #undef private
 #undef protected
 
@@ -1767,4 +1769,152 @@ TEST_F(CloudV2CaptureModelTest, task_get_seq_id)
     free(taskInfo);
     stm->DelModel(&model);
     EXPECT_EQ(rtStreamDestroy(stream), RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2CaptureModelTest, CaptureEventProcess_AllocExpandingPoolEvent_Fail)
+{
+    rtError_t error;
+    rtStream_t stream;
+
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
+
+    Event event;
+    event.device_ = stm->Device_();
+    event.SetCaptureStream(stm);
+
+    Device *device = stm->Device_();
+    TaskFactory *taskFactory = device->GetTaskFactory();
+
+    MOCKER_CPP_VIRTUAL(device, &Device::AllocExpandingPoolEvent)
+        .stubs()
+        .will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    error = event.CaptureEventProcess(stm);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    GlobalMockObject::verify();
+
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2CaptureModelTest, CaptureEventProcess_SubmitTask_Fail)
+{
+    rtError_t error;
+    rtStream_t stream;
+
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
+
+    Event event;
+    event.device_ = stm->Device_();
+    event.SetCaptureStream(stm);
+
+    Device *device = stm->Device_();
+
+    MOCKER_CPP_VIRTUAL(device, &Device::AllocExpandingPoolEvent)
+        .stubs()
+        .will(returnValue(RT_ERROR_NONE));
+
+    MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask)
+        .stubs()
+        .will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    error = event.CaptureEventProcess(stm);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    GlobalMockObject::verify();
+
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2CaptureModelTest, CaptureWaitProcess_MemWaitValueTaskInit_Fail)
+{
+    rtError_t error;
+    rtStream_t stream;
+
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
+
+    Event event;
+    event.device_ = stm->Device_();
+    event.SetCaptureStream(stm);
+    event.eventAddr_ = reinterpret_cast<void *>(0x1234);
+
+    Device *device = stm->Device_();
+
+    MOCKER_CPP(&MemWaitValueTaskInit)
+        .stubs()
+        .will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    error = event.CaptureWaitProcess(stm);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    GlobalMockObject::verify();
+
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2CaptureModelTest, CaptureWaitProcess_SubmitTask_Fail)
+{
+    rtError_t error;
+    rtStream_t stream;
+
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
+
+    Event event;
+    event.device_ = stm->Device_();
+    event.SetCaptureStream(stm);
+    event.eventAddr_ = reinterpret_cast<void *>(0x1234);
+
+    Device *device = stm->Device_();
+
+    MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask)
+        .stubs()
+        .will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    error = event.CaptureWaitProcess(stm);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    GlobalMockObject::verify();
+
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(CloudV2CaptureModelTest, CaptureResetProcess_SubmitTask_Fail)
+{
+    rtError_t error;
+    rtStream_t stream;
+
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
+
+    Event event;
+    event.device_ = stm->Device_();
+    event.SetCaptureStream(stm);
+    event.eventAddr_ = reinterpret_cast<void *>(0x1234);
+
+    Device *device = stm->Device_();
+
+    MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask)
+        .stubs()
+        .will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    error = event.CaptureResetProcess(stm);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+
+    GlobalMockObject::verify();
+
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 }
