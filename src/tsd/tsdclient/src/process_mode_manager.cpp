@@ -28,6 +28,7 @@
 #include "tsd_util_func.h"
 #include "env_internal_api.h"
 #include "inc/package_process_config.h"
+#include "inc/tsd_message_builder.h"
 #include "platform_info.h"
 
 namespace {
@@ -160,23 +161,6 @@ TSD_StatusT ProcessModeManager::OpenProcess(const uint32_t rankSize)
         std::chrono::duration_cast<std::chrono::milliseconds>(finOpen - beginOpen).count()
     );
 
-    return TSD_OK;
-}
-
-TSD_StatusT ProcessModeManager::ConstructCloseMsg(HDCMessage &msg)
-{
-    msg.set_device_id(logicDeviceId_ % PER_OS_CHIP_NUM);
-    // 传递真实的deviceId在回调的时候做校验使用,替代reqId
-    msg.set_real_device_id(logicDeviceId_);
-    msg.set_type(HDCMessage::TSD_CLOSE_PROC_MSG);
-    msg.set_rank_size(rankSize_);
-    // protobuf method, no need check null
-    ProcessSignPid * const signPid = msg.mutable_proc_sign_pid();
-    if (signPid == nullptr) {
-        TSD_ERROR("protobuf new pidSign error");
-        return TSD_INTERNAL_ERROR;
-    }
-    signPid->set_proc_pid(static_cast<uint32_t>(procSign_.tgid));
     return TSD_OK;
 }
 
@@ -544,91 +528,44 @@ TSD_StatusT ProcessModeManager::InitTsdClient()
     return hdcRet;
 }
 
-TSD_StatusT ProcessModeManager::ConstructOpenMsg(HDCMessage &hdcMsg, const TsdStartStatusInfo &startInfo)
+ProcessModeMessageBuildContext ProcessModeManager::BuildMessageContext() const
 {
-    hdcMsg.set_rank_size(rankSize_);
-    hdcMsg.set_start_hccp(startInfo.startHccp_);
-    hdcMsg.set_start_cp(startInfo.startCp_);
-    hdcMsg.set_profiling_mode(static_cast<uint32_t>(profilingMode_));
-    hdcMsg.set_device_id(logicDeviceId_ % PER_OS_CHIP_NUM);
-    // method from protobuf, no need check null
-    LogLevel * const level = hdcMsg.mutable_log_level();
-    if (level == nullptr) {
-        TSD_ERROR("mutable log level error");
-        return TSD_INTERNAL_ERROR;
-    }
-    level->set_log_level(logLevel_);
-    CcecpuLogLevel * const ccecpuLogLevel = hdcMsg.mutable_ccecpu_log_level();
-    if (ccecpuLogLevel != nullptr) {
-        ccecpuLogLevel->set_ccecpu_log_level(ccecpuLogLevel_);
-    }
-    AicpuLogLevel * const aicpuLogLevel = hdcMsg.mutable_aicpu_log_level();
-    if (aicpuLogLevel != nullptr) {
-        aicpuLogLevel->set_aicpu_log_level(aicpuLogLevel_);
-    }
-    // 传递真实的deviceId在回调的时候做校验使用,替代reqId
-    hdcMsg.set_real_device_id(logicDeviceId_);
-    // method from protobuf, no need check null
-    ProcessSignPid * const proSignPid = hdcMsg.mutable_proc_sign_pid();
-    if (proSignPid == nullptr) {
-        TSD_ERROR("mutable proSignPid error");
-        return TSD_INTERNAL_ERROR;
-    }
-    proSignPid->set_proc_pid(static_cast<uint32_t>(procSign_.tgid));
-    const std::string signStr(procSign_.sign);
-    proSignPid->set_proc_sign(signStr);
-    TSD_RUN_INFO("[TsdClient] tsd get process sign successfully, procpid[%u] signSize[%u]",
-              static_cast<uint32_t>(procSign_.tgid), signStr.length());
-    hdcMsg.set_check_code(packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)]);
-    hdcMsg.set_extendpkg_check_code(
-            packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_EXTEND_KERNEL)]);
-    hdcMsg.set_ascendcpppkg_check_code(
-            packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_ASCENDCPP)]);
-    hdcMsg.set_type(HDCMessage::TSD_START_PROC_MSG);
-    hdcMsg.set_device_mode(aicpuDeviceMode_);
-    hdcMsg.set_aicpu_sched_mode(static_cast<uint32_t>(aicpuSchedMode_));
-    uint32_t tsdclientCapabilityLevel = SetTsdClientCapabilityLevel();
-    hdcMsg.set_tsdclient_capability_level(tsdclientCapabilityLevel);
-    std::string aicpuPath;
-    GetEnvFromMmSys(MM_ENV_ASCEND_AICPU_PATH, "ASCEND_AICPU_PATH", aicpuPath);
-    // method from protobuf, no need check null
-    AscendAicpuPath * const ascendAicpuPath = hdcMsg.mutable_ascend_aicpu_path();
-    if (ascendAicpuPath == nullptr) {
-        TSD_ERROR("mutable ascend aicpu path error");
-        return TSD_INTERNAL_ERROR;
-    }
-    ascendAicpuPath->set_ascend_aicpu_path(aicpuPath);
-    return TSD_OK;
+    ProcessModeMessageBuildContext ctx;
+    ctx.logicDeviceId = logicDeviceId_;
+    ctx.rankSize = rankSize_;
+    ctx.deviceMode = aicpuDeviceMode_;
+    ctx.tsdClientCapabilityLevel = SetTsdClientCapabilityLevel();
+    ctx.schedPolicy = schedPolicy_;
+    ctx.profilingMode = profilingMode_;
+    ctx.aicpuSchedMode = aicpuSchedMode_;
+    ctx.procSign = procSign_;
+    ctx.logLevel = logLevel_;
+    ctx.ccecpuLogLevel = ccecpuLogLevel_;
+    ctx.aicpuLogLevel = aicpuLogLevel_;
+    ctx.qsInitGrpName = qsInitGrpName_;
+    ctx.isStartedHccp = isStartedHccp_;
+    ctx.packageCheckCode =
+        packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)];
+    ctx.extendPackageCheckCode =
+        packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_EXTEND_KERNEL)];
+    ctx.ascendcppPackageCheckCode =
+        packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_ASCENDCPP)];
+    GetAscendLatestIntallPath(ctx.ascendInstallPath);
+    GetEnvFromMmSys(MM_ENV_ASCEND_AICPU_PATH, "ASCEND_AICPU_PATH", ctx.ascendAicpuPath);
+    return ctx;
 }
 
 TSD_StatusT ProcessModeManager::SendOpenMsg(const uint32_t rankSize, const TsdStartStatusInfo startInfo)
 {
     rankSize_ = rankSize;
-    // 当TSDClient连接成功后向TSDaemon发送拉起命令
     HDCMessage hdcMsg;
-    if (ConstructOpenMsg(hdcMsg, startInfo) != TSD_OK) {
-        TSD_ERROR("ConstructOpenMsg open msg error");
+    const auto context = BuildMessageContext();
+    const TSD_StatusT buildRet = startInfo.startQs_
+        ? TsdMessageBuilder::BuildQsOpenMsg(hdcMsg, context, startInfo)
+        : TsdMessageBuilder::BuildOpenMsg(hdcMsg, context, startInfo);
+    if (buildRet != TSD_OK) {
+        TSD_ERROR("build open msg error");
         return TSD_CLT_OPEN_FAILED;
-    }
-    if (startInfo.startQs_) {
-        hdcMsg.set_type(HDCMessage::TSD_START_QS_MSG);
-        qsInitGroupName * const groupName = hdcMsg.mutable_qs_init_group_name();
-        if (groupName == nullptr) {
-            return TSD_INTERNAL_ERROR;
-        }
-        groupName->set_qs_init_group_name(qsInitGrpName_);
-        hdcMsg.set_sched_policy(schedPolicy_);
-        std::string installPath;
-        GetAscendLatestIntallPath(installPath);
-        if (!installPath.empty()) {
-            hdcMsg.set_ascend_install_path(installPath);
-        }
-    } else {
-        rankSize_ = rankSize;
-        hdcMsg.set_type(HDCMessage::TSD_START_PROC_MSG);
-        if (isStartedHccp_) {
-            hdcMsg.set_start_hccp(true);
-        }
     }
     const TSD_StatusT ret = devCommClient_->CommSendMsg(tsdSessionId_, hdcMsg);
     if (ret != TSD_OK) {
@@ -642,10 +579,9 @@ TSD_StatusT ProcessModeManager::SendOpenMsg(const uint32_t rankSize, const TsdSt
 
 TSD_StatusT ProcessModeManager::SendCloseMsg()
 {
-    // TSDClient向TSDaemon发送关闭命令
     HDCMessage msg;
-    if (ConstructCloseMsg(msg) != TSD_OK) {
-        TSD_ERROR("ConstructCloseMsg failed");
+    if (TsdMessageBuilder::BuildCloseMsg(msg, BuildMessageContext()) != TSD_OK) {
+        TSD_ERROR("build close msg failed");
         return TSD_INTERNAL_ERROR;
     }
     const TSD_StatusT ret = devCommClient_->CommSendMsg(tsdSessionId_, msg);
@@ -685,19 +621,10 @@ TSD_StatusT ProcessModeManager::UpdateProfilingConf(const uint32_t &flag)
 
 TSD_StatusT ProcessModeManager::SendUpdateProfilingMsg(const uint32_t flag)
 {
-    // TSDClient向TSDaemon发送更新profiling状态的消息
     HDCMessage msg;
-    msg.set_device_id(logicDeviceId_ % PER_OS_CHIP_NUM);
-    msg.set_real_device_id(logicDeviceId_);  // 传递真实的deviceId在回调的时候做校验使用,替代reqId
-    msg.set_type(HDCMessage::TSD_UPDATE_PROIFILING_MSG);
-    msg.set_profiling_mode(flag);
-    msg.set_rank_size(rankSize_);
-    // method from protobuf, no need check null
-    ProcessSignPid * const signPid = msg.mutable_proc_sign_pid();
-    if (signPid == nullptr) {
+    if (TsdMessageBuilder::BuildUpdateProfilingMsg(msg, BuildMessageContext(), flag) != TSD_OK) {
         return TSD_INTERNAL_ERROR;
     }
-    signPid->set_proc_pid(static_cast<uint32_t>(procSign_.tgid));
     const TSD_StatusT ret = devCommClient_->CommSendMsg(tsdSessionId_, msg);
     if (ret != TSD_OK) {
         TSD_ERROR("[TsdClient][deviceId=%u] tsdclient update profiling mode failed", logicDeviceId_);
@@ -873,45 +800,6 @@ TSD_StatusT ProcessModeManager::InitQs(const InitFlowGwInfo * const initInfo)
     return TSD_OK;
 }
 
-void ProcessModeManager::SetCapabilityMsgType(HDCMessage &msg, const int32_t type) const
-{
-    switch (type) {
-        case TSD_CAPABILITY_PIDQOS: {
-            msg.set_type(HDCMessage::TSD_GET_PID_QOS);
-            break;
-        }
-        case TSD_CAPABILITY_LEVEL:
-        case TSD_CAPABILITY_BUILTIN_UDF: 
-        case TSD_CAPABILITY_MUTIPLE_HCCP: {
-            msg.set_type(HDCMessage::TSD_GET_SUPPORT_CAPABILITY_LEVEL);
-            break;
-        }
-        case TSD_CAPABILITY_OM_INNER_DEC: {
-            msg.set_type(HDCMessage::TSD_SUPPORT_OM_INNER_DEC);
-            break;
-        }
-        case TSD_CAPABILITY_ADPROF: {
-            msg.set_type(HDCMessage::TSD_GET_SUPPORT_ADPROF);
-            break;
-        }
-        default: {
-            break;
-        }
-    }
-}
-
-void ProcessModeManager::ConstructCapabilityMsg(HDCMessage &msg, const int32_t type)
-{
-    SetCapabilityMsgType(msg, type);
-    msg.set_device_id(logicDeviceId_ % PER_OS_CHIP_NUM);
-    msg.set_real_device_id(logicDeviceId_);
-    ProcessSignPid * const signPid = msg.mutable_proc_sign_pid();
-    if (signPid == nullptr) {
-        return;
-    }
-    signPid->set_proc_pid(static_cast<uint32_t>(procSign_.tgid));
-}
-
 bool ProcessModeManager::IsOkToGetCapability(const int32_t type) const
 {
     bool ret = false;
@@ -945,7 +833,10 @@ TSD_StatusT ProcessModeManager::SendCapabilityMsg(const int32_t type)
         return TSD_OK;
     }
     HDCMessage msg;
-    ConstructCapabilityMsg(msg, type);
+    const TSD_StatusT buildRet = TsdMessageBuilder::BuildCapabilityMsg(msg, BuildMessageContext(), type);
+    if (buildRet != TSD_OK) {
+        return buildRet;
+    }
     const TSD_StatusT ret = devCommClient_->CommSendMsg(tsdSessionId_, msg);
     return ret;
 }
@@ -1441,80 +1332,11 @@ TSD_StatusT ProcessModeManager::GetCannHsPkgCheckCode(const std::string &pkgPure
     return TSD_OK;
 }
 
-bool ProcessModeManager::SetCommonOpenParamList(HDCMessage &hdcMsg, const ProcOpenArgs *const procArgs) const
-{
-    if ((procArgs->envCnt > PROCESS_OPEN_MAX_ENV_CNT) || (procArgs->extParamCnt > PROCESS_OPEN_MAX_EXT_PARAM_CNT)) {
-        TSD_ERROR("input param error envCnt:%llu, extParamCnt:%llu", procArgs->envCnt, procArgs->extParamCnt);
-        return false;
-    }
-    HelperSubProcess * const subProcessInfo = hdcMsg.mutable_helper_sub_proc();
-    try {
-        subProcessInfo->set_process_type(static_cast<uint32_t>(procArgs->procType));
-        if ((procArgs->filePath != nullptr) && (procArgs->pathLen != 0)) {
-            const std::string filePath(procArgs->filePath, procArgs->pathLen);
-            subProcessInfo->set_file_path(filePath);
-            TSD_INFO("filePath:%s", filePath.c_str());
-        }
-        if ((procArgs->procType == TSD_SUB_PROC_BUILTIN_UDF) || (procArgs->procType == TSD_SUB_PROC_UDF)) {
-            for (uint64_t index = 0; index < procArgs->envCnt; index++) {
-                EnvPara *evnParam = subProcessInfo->add_env_list();
-                if (evnParam == nullptr) {
-                    return false;
-                }
-                const std::string envName(procArgs->envParaList[index].envName, procArgs->envParaList[index].nameLen);
-                const std::string envValue(procArgs->envParaList[index].envValue, procArgs->envParaList[index].valueLen);
-                TSD_INFO("input envName:%s, envValue:%s", envName.c_str(), envValue.c_str());
-                evnParam->set_env_name(envName);
-                evnParam->set_env_value(envValue);
-            }
-        }
-        for (uint64_t cnt = 0; cnt < procArgs->extParamCnt; cnt++) {
-            const std::string extParam(procArgs->extParamList[cnt].paramInfo, procArgs->extParamList[cnt].paramLen);
-            TSD_INFO("cnt:%llu, extra parameters:%s, len:%llu", cnt, extParam.c_str(), procArgs->extParamList[cnt].paramLen);
-            subProcessInfo->add_ext_param_list(extParam);
-        }
-    } catch (std::exception &e) {
-        TSD_ERROR("input str is invalid reason:%s", e.what());
-        return false;
-    }
-    return true;
-}
-TSD_StatusT ProcessModeManager::ConstructCommonOpenMsg(HDCMessage &hdcMsg, const ProcOpenArgs *procArgs) const
-{
-    if (!SetCommonOpenParamList(hdcMsg, procArgs)) {
-        TSD_ERROR("input param is error, SetCommonOpenParamList failed");
-        return TSD_INTERNAL_ERROR;
-    }
-
-    std::string runtimePkgPath;
-    GetAscendLatestIntallPath(runtimePkgPath);
-    if (!runtimePkgPath.empty()) {
-        hdcMsg.set_ascend_install_path(runtimePkgPath);
-        TSD_RUN_INFO("runtimePkgPath:%s", runtimePkgPath.c_str());
-    }
-
-    if (procArgs->procType == SubProcType::TSD_SUB_PROC_HCCP) {
-        LogLevel * const level = hdcMsg.mutable_log_level();
-        if (level != nullptr) {
-            level->set_log_level(logLevel_);
-        }
-    }
-    hdcMsg.set_type(HDCMessage::TSD_OPEN_SUB_PROC);
-    hdcMsg.set_device_id(logicDeviceId_ % PER_OS_CHIP_NUM);
-    hdcMsg.set_real_device_id(logicDeviceId_);
-    ProcessSignPid * const proSignPid = hdcMsg.mutable_proc_sign_pid();
-    TSD_CHECK_NULLPTR(proSignPid, TSD_INTERNAL_ERROR, "signPid is null.");
-    proSignPid->set_proc_pid(static_cast<uint32_t>(procSign_.tgid));
-    const std::string signStr(procSign_.sign);
-    proSignPid->set_proc_sign(signStr);
-    return TSD_OK;
-}
-
 TSD_StatusT ProcessModeManager::SendCommonOpenMsg(const ProcOpenArgs *procArgs) const
 {
     HDCMessage hdcMsg;
-    if (ConstructCommonOpenMsg(hdcMsg, procArgs) != TSD_OK) {
-        TSD_ERROR("construct open msg error");
+    if (TsdMessageBuilder::BuildSubProcOpenMsg(hdcMsg, BuildMessageContext(), procArgs) != TSD_OK) {
+        TSD_ERROR("build open msg error");
         return TSD_INTERNAL_ERROR;
     }
     const TSD_StatusT ret = devCommClient_->CommSendMsg(tsdSessionId_, hdcMsg);
