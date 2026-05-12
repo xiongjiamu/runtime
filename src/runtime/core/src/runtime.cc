@@ -1510,6 +1510,7 @@ rtError_t Runtime::RegisterKernelByStubFunc(ElfProgram *elfProg, const void *stu
     uint32_t kernelCount = elfProg->GetKernelsCount();
     bool isKernelFound = false;
     const RtKernel * kernels = elfProg->GetKernels();
+    Kernel *kernelObj = nullptr;
     for (uint32_t idx = 0U; idx < kernelCount; idx++) {
         const RtKernel * const elfKernelInfo = &kernels[idx];
 
@@ -1520,17 +1521,15 @@ rtError_t Runtime::RegisterKernelByStubFunc(ElfProgram *elfProg, const void *stu
             continue;
         }
 
-        Kernel * kernelTmp = kernelTable_.Lookup(stubFunc);
-        if (kernelTmp != nullptr) {
-            PutProgram(kernelTmp->Program_());
-            error = elfProg->MergeKernel(elfKernelInfo, kernelTmp);
+        if (kernelObj != nullptr) {
+            PutProgram(kernelObj->Program_());
+            error = elfProg->MergeKernel(elfKernelInfo, kernelObj);
             ERROR_RETURN(error, "merge kernel failed, kerneName=%s. retCode=%#x.",
                 tripKernelName.c_str(), static_cast<uint32_t>(error));
             return RT_ERROR_NONE;
         }
 
         isKernelFound = true;
-        Kernel *kernelObj = nullptr;
         error = elfProg->BuildNewKernel(tripKernelName, elfKernelInfo, kernelObj);
         COND_RETURN_ERROR((kernelObj == nullptr), error,
             "Kernel register failed, build new Kernel failed, kerneName=%s.", elfKernelInfo->name);
@@ -1564,13 +1563,13 @@ rtError_t Runtime::RegisterKernelByStubFunc(ElfProgram *elfProg, const void *stu
 rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const char_t *stubName,
                                   const void * const kernelInfoExt, const uint32_t funcMode)
 {
-    Kernel * kernelObj = kernelTable_.Lookup(stubFunc);
-    if (kernelObj != nullptr) {
-        PutProgram(kernelObj->Program_());
-        RT_LOG(RT_LOG_WARNING, "kernel is registerd, stubFunc=%p, stubName=%s, kernelInfoExt=%s.",
-            stubFunc, stubName, kernelInfoExt);
-        return RT_ERROR_KERNEL_DUPLICATE;
-    }
+    // Kernel * kernelObj = kernelTable_.Lookup(stubFunc);
+    // if (kernelObj != nullptr) {
+    //     PutProgram(kernelObj->Program_());
+    //     RT_LOG(RT_LOG_WARNING, "kernel is registerd, stubFunc=%p, stubName=%s, kernelInfoExt=%s.",
+    //         stubFunc, stubName, kernelInfoExt);
+    //     return RT_ERROR_KERNEL_DUPLICATE;
+    // }
 
     ElfProgram * const elfProg = dynamic_cast<ElfProgram *>(prog);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, elfProg == nullptr, RT_ERROR_INVALID_VALUE,
