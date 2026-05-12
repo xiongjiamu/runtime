@@ -200,10 +200,8 @@ int32_t DevprofDrvAicpu::Stop()
     stopped_ = true;
     profConfig_ = 0;
 
-    if (!isSupportHostMove_) {
-        if (Thread::Stop() != PROFILING_SUCCESS) {
-            MSPROF_LOGE("Failed to stop report %s thread.", AICPU_PROFILING_REPORT_THREAD_NAME);
-        }
+    if (Thread::Stop() != PROFILING_SUCCESS) {
+        MSPROF_LOGE("Failed to stop report %s thread", AICPU_PROFILING_REPORT_THREAD_NAME);
     }
 
     aicpuAdditionalBuffer_.Print();
@@ -212,11 +210,6 @@ int32_t DevprofDrvAicpu::Stop()
 
 void DevprofDrvAicpu::Release()
 {
-    if (isSupportHostMove_) {
-        if (Thread::Stop() != PROFILING_SUCCESS) {
-            MSPROF_LOGE("Failed to stop report %s thread.", AICPU_PROFILING_REPORT_THREAD_NAME);
-        }
-    }
     UninitHostMoveBuffer();
     SetSupportHostMove(false);
 }
@@ -365,21 +358,7 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
             aicpuAdditionalBuffer_.BatchPopBufferIndexShift(outPtr, sizeof(MsprofAdditionalInfo));
         }
 
-        MSPROF_LOGI("Host move: all pending data flushed, waiting for host to drain buffer");
-        while (true) {
-            uint32_t writeIdx = hostMoveWriteIndex_.load(std::memory_order_relaxed);
-            uint32_t rptr = *hostMoveRptr_;
-            uint32_t maxIdx = static_cast<uint32_t>(hostMoveBufferSize_ / HOST_MOVE_BUF_UNIT);
-            uint32_t pending = (writeIdx >= rptr) ? (writeIdx - rptr) : (maxIdx - rptr + writeIdx);
-            if (pending == 0) {
-                MSPROF_LOGI("Host move: host has drained all data, wptr=%u rptr=%u", writeIdx, rptr);
-                break;
-            }
-            MSPROF_LOGI("Host move: waiting for host to drain, pending=%u wptr=%u rptr=%u",
-                pending, writeIdx, rptr);
-            (void)OsalSleep(WAIT_DATA_TIME);
-        }
-
+        MSPROF_LOGI("Host move: all pending data flushed to ring buffer, Run() exiting");
         (void)OsalSleep(WAIT_DRV_TIME);
         return;
     }
