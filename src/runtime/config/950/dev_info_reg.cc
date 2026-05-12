@@ -185,6 +185,7 @@ const std::unordered_set<RtOptionalFeatureType> CHIP_DAVID_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_KERNEL_UMA_SUPER_ARGS_ALLOC,
     RtOptionalFeatureType::RT_FEATURE_TASK_CMO_DOT_NO_LOG,
     RtOptionalFeatureType::RT_FEATURE_DEVICE_FLOAT_STATUS,
+    RtOptionalFeatureType::RT_FEATURE_SOMA_REUSE_FREE,
     RtOptionalFeatureType::RT_FEATURE_MEM_POOL_ALIGN,
     RtOptionalFeatureType::RT_FEATURE_MEM_H2D_MANAGER_POLICY_SYNC_FORCE,
     RtOptionalFeatureType::RT_FEATURE_KERNEL_ARGS_FROM_STREAM_POOL,
