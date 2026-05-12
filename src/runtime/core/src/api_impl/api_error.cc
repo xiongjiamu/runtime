@@ -25,7 +25,7 @@
 #include "starsv2_base.hpp"
 #include "mem_type.hpp"
 #include "utils.h"
-#include "rt_simd_memsetd32.h"
+#include "simd_memsetd32.h"
 
 namespace cce {
 namespace runtime {
