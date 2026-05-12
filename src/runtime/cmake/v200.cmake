@@ -12,7 +12,7 @@ include(${RUNTIME_DIR}/pkg_inc/runtime/runtime/runtime_headers.cmake)
 
 set(xpu_tprt_api_file
     ${RUNTIME_FEATURE_DIR}/xpu/api_error_xpu.cc
-    ${RUNTIME_DIR}/src/runtime/api_impl/v100/api_impl_v100.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/v100/api_impl_v100.cc
     ${RUNTIME_FEATURE_DIR}/xpu/api_decorator_xpu.cc
 )
 
@@ -34,7 +34,7 @@ set(xpu_tprt_src_file
     ${RUNTIME_FEATURE_DIR}/xpu/program_plat.cc
     ${RUNTIME_FEATURE_DIR}/xpu/api_impl_xpu_v200.cc
     ${RUNTIME_CORE_DIR}/src/kernel/json_parse.cc
-    ${RUNTIME_DIR}/src/runtime/api_impl/v200/api_impl_v200.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/v200/api_impl_v200.cc
 )
 
 set(david_series_common_task_src_file
@@ -221,11 +221,11 @@ set(libruntime_v200_callback_files
 
 #------------------------- exclude these files in tiny(ascend031) ---------------------
 set(libruntime_v200_src_files_exclude_for_tiny
-    ${RUNTIME_DIR}/src/runtime/api_impl/api_error_standard_soc.cc
-    ${RUNTIME_DIR}/src/runtime/api_impl/api_impl_standard_soc.cc
-    ${RUNTIME_DIR}/src/runtime/api_impl/api_impl_soma.cc
-    ${RUNTIME_DIR}/src/runtime/api_impl/api_error_uvm.cc
-    ${RUNTIME_DIR}/src/runtime/api_impl/api_impl_uvm.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_error_standard_soc.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_impl_standard_soc.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_impl_soma.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_error_uvm.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_impl_uvm.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v200/api_impl_david_capture_event.cc
     ${RUNTIME_CORE_DIR}/src/context/context_standard_soc.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/context_standard_soc_aclgraph.cc
@@ -259,15 +259,15 @@ set(libruntime_v200_src_files_exclude_for_tiny
 set(libruntime_v200_v201_common_src_files
     ${RUNTIME_CORE_DIR}/src/common/inner_thread_local.cpp
     ${RUNTIME_CORE_DIR}/src/common/runtime_operation_guard.cc
-    ${RUNTIME_DIR}/src/runtime/api_impl/api_decorator.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_decorator.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/api_decorator_aclgraph.cc
-    ${RUNTIME_DIR}/src/runtime/api_impl/api_error.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_error.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/api_error_aclgraph.cc
-    ${RUNTIME_DIR}/src/runtime/api_impl/api_impl_david.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_impl_david.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v200/api_impl_david_capture_event.cc
-    ${RUNTIME_DIR}/src/runtime/api_impl/api_impl.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_impl.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v100/api_impl_aclgraph.cc
-    ${RUNTIME_DIR}/src/runtime/api_impl/api_impl_mbuf.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_impl_mbuf.cc
     ${RUNTIME_CORE_DIR}/src/uvm/uvm_callback.cc
     ${RUNTIME_CORE_DIR}/src/context/context.cc
     ${RUNTIME_CORE_DIR}/src/device/device.cc
@@ -377,8 +377,8 @@ set(libruntime_v200_src_files
     ${libruntime_v200_v201_common_src_files}
 
     # for v200
-    ${RUNTIME_DIR}/src/runtime/api_impl/api_impl_creator.cc
-    ${RUNTIME_DIR}/src/runtime/api_impl/v200/api_impl_creator_c.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_impl_creator.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/v200/api_impl_creator_c.cc
     ${RUNTIME_DIR}/src/runtime/driver/v200/npu_driver.cc
     ${RUNTIME_CORE_DIR}/src/runtime_v200/runtime_adapt.cc
     ${RUNTIME_FEATURE_DIR}/xpu/runtime_xpu_adapt.cc
@@ -401,10 +401,10 @@ set(libruntime_v201_src_files
 
     # for v201
     ${RUNTIME_CORE_DIR}/src/runtime_v100/runtime_adapt.cc
-    ${RUNTIME_DIR}/src/runtime/api_impl/api_impl_creator.cc
-    ${RUNTIME_DIR}/src/runtime/api_impl/v201/api_impl_creator_c.cc
-    ${RUNTIME_DIR}/src/runtime/api_impl/v201/api_impl_v201.cc
-    ${RUNTIME_DIR}/src/runtime/api_impl/v201/api_impl_v200_adapt.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_impl_creator.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/v201/api_impl_creator_c.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/v201/api_impl_v201.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/v201/api_impl_v200_adapt.cc
     ${RUNTIME_CORE_DIR}/src/common/ioctl/v201/ioctl_utils.cc
     ${RUNTIME_DIR}/src/runtime/driver/v201/npu_driver.cc
     ${RUNTIME_FEATURE_DIR}/dqs/stars_dqs_cond_isa_helper.cc
@@ -463,7 +463,7 @@ set(RUNTIME_INC_DIR_COMMON_V200
     ${RUNTIME_DIR}/src/runtime/core/inc/task
     ${RUNTIME_DIR}/src/runtime/core/inc/utils
     ${RUNTIME_DIR}/src/runtime/api
-    ${RUNTIME_DIR}/src/runtime/api_impl
+    ${RUNTIME_DIR}/src/runtime/api/impl
     ${RUNTIME_CORE_DIR}/src/engine
     ${RUNTIME_CORE_DIR}/src/engine/hwts
     ${RUNTIME_CORE_DIR}/src/engine/stars
