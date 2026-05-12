@@ -7,7 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#include "runtime_operation_guard.hpp"
+#include "runtime_extension_registry.hpp"
 
 #include <atomic>
 
@@ -27,17 +27,17 @@ std::atomic<RuntimeContextLockProvider> &GetContextLockProvider()
 }
 } // namespace
 
-void RuntimeOperationGuard::RegisterContextDestroyHandler(RuntimeContextDestroyHandler handler)
+void RuntimeExtensionRegistry::RegisterContextDestroyHandler(RuntimeContextDestroyHandler handler)
 {
     GetContextDestroyHandler().store(handler, std::memory_order_release);
 }
 
-void RuntimeOperationGuard::RegisterContextLockProvider(RuntimeContextLockProvider provider)
+void RuntimeExtensionRegistry::RegisterContextLockProvider(RuntimeContextLockProvider provider)
 {
     GetContextLockProvider().store(provider, std::memory_order_release);
 }
 
-void RuntimeOperationGuard::NotifyContextDestroy(Context * const ctx)
+void RuntimeExtensionRegistry::NotifyContextDestroy(Context * const ctx)
 {
     RuntimeContextDestroyHandler const handler = GetContextDestroyHandler().load(std::memory_order_acquire);
     if (handler != nullptr) {
@@ -45,7 +45,7 @@ void RuntimeOperationGuard::NotifyContextDestroy(Context * const ctx)
     }
 }
 
-std::mutex *RuntimeOperationGuard::GetContextCaptureLock(Context * const ctx)
+std::mutex *RuntimeExtensionRegistry::GetContextCaptureLock(Context * const ctx)
 {
     RuntimeContextLockProvider const provider = GetContextLockProvider().load(std::memory_order_acquire);
     if (provider == nullptr) {

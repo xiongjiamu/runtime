@@ -7,8 +7,8 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#ifndef CCE_RUNTIME_OPERATION_GUARD_HPP
-#define CCE_RUNTIME_OPERATION_GUARD_HPP
+#ifndef CCE_RUNTIME_EXTENSION_REGISTRY_HPP
+#define CCE_RUNTIME_EXTENSION_REGISTRY_HPP
 
 #include "base.hpp"
 #include <mutex>
@@ -20,7 +20,7 @@ class Context;
 using RuntimeContextDestroyHandler = void (*)(Context *ctx);
 using RuntimeContextLockProvider = std::mutex *(*)(Context *ctx);
 
-class RuntimeOperationGuard {
+class RuntimeExtensionRegistry {
 public:
     static void RegisterContextDestroyHandler(RuntimeContextDestroyHandler handler);
     static void RegisterContextLockProvider(RuntimeContextLockProvider provider);
@@ -31,4 +31,4 @@ public:
 } // namespace runtime
 } // namespace cce
 
-#endif // CCE_RUNTIME_OPERATION_GUARD_HPP
+#endif // CCE_RUNTIME_EXTENSION_REGISTRY_HPP

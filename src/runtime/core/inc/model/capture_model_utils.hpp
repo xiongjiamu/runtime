@@ -17,12 +17,12 @@
 
 namespace cce {
 namespace runtime {
-class ContextAclgraph;
+class AclgraphManager;
 bool IsEventCapturing(const Event * const evt, const Stream * const stm);
 void TerminateCapture(const Event * const evt, const Stream * const stm);
 bool IsCrossCaptureModel(const Event * const evt, const Stream * const stm);
 bool IsCapturedTask(const Stream * const launchStm, const TaskInfo *submitTask);
-rtError_t GetCaptureStream(const ContextAclgraph &ctxFeature, Stream * const stm, const Event * const evt,
+rtError_t GetCaptureStream(const AclgraphManager &ctxFeature, Stream * const stm, const Event * const evt,
     Stream ** const captureStm);
 rtError_t CheckCaptureStreamThreadIsMatch(const Stream * const stm);
 rtError_t CheckCaptureModelSupportSoftwareSq(Device* const dev);

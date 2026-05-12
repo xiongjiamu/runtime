@@ -15,7 +15,7 @@
 #include "capture_model.hpp"
 #include "capture_model_utils.hpp"
 #include "context.hpp"
-#include "context_aclgraph.hpp"
+#include "aclgraph_manager.hpp"
 #include "event_c.hpp"
 #include "stream.hpp"
 #include "thread_local_container.hpp"
@@ -70,7 +70,7 @@ rtError_t GetDavidCaptureEvent(Api * const api, const Stream * const stm, Event 
 rtError_t AclgraphCaptureEvent::Record(Api * const api, Context * const ctx, Event * const evt, Stream * const stm)
 {
     Stream *captureStm = nullptr;
-    const ContextAclgraph &ctxFeature = ContextAclgraph::Get(ctx);
+    const AclgraphManager &ctxFeature = AclgraphManager::Get(ctx);
     rtError_t error = GetCaptureStream(ctxFeature, stm, evt, &captureStm);
     ERROR_RETURN_MSG_INNER(error, "Create capture stream failed, stream_id=%d, event_id=%d, error=%d.",
         stm->Id_(), evt->EventId_(), error);
@@ -133,7 +133,7 @@ rtError_t AclgraphCaptureEvent::Wait(Api * const api, Context * const ctx, Strea
     const uint32_t timeout)
 {
     Stream *captureStm = nullptr;
-    const ContextAclgraph &ctxFeature = ContextAclgraph::Get(ctx);
+    const AclgraphManager &ctxFeature = AclgraphManager::Get(ctx);
     rtError_t error = GetCaptureStream(ctxFeature, stm, evt, &captureStm);
     ERROR_RETURN_MSG_INNER(error, "Create capture stream failed, stream_id=%d, event_id=%d, error=%d.",
         stm->Id_(), evt->EventId_(), error);

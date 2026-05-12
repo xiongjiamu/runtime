@@ -12,7 +12,7 @@
 #include "aclgraph_capture_event.h"
 #include "capture_model_utils.hpp"
 #include "context.hpp"
-#include "context_aclgraph.hpp"
+#include "aclgraph_manager.hpp"
 #include "event.hpp"
 #include "stream.hpp"
 #include "capture_adapt.hpp"
@@ -36,7 +36,7 @@ rtError_t HandleCaptureStreamWaitEvent(Api * const impl, Stream * const stm, Eve
         COND_RETURN_AND_MSG_OUTER(evt->IsEventWithoutWaitTask(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1011, __func__,
             EventFlagsToString(evt->GetEventFlag()), "event flag",
             "Event " + std::to_string(evt->EventId_()) + " does not support the ACL Graph");
-        const std::lock_guard<std::mutex> lk(ContextAclgraph::Get(curCtx).GetCaptureLock());
+        const std::lock_guard<std::mutex> lk(AclgraphManager::Get(curCtx).GetCaptureLock());
         if (evt->IsCapturing()) {
             const rtError_t retCode = AclgraphCaptureEvent::Wait(impl, curCtx, curStm, evt, timeout);
             ERROR_PROC_RETURN_MSG_INNER(retCode, TerminateCapture(evt, curStm), "Capture wait event failed.");
@@ -82,7 +82,7 @@ rtError_t HandleCaptureEventRecord(Api * const impl, Event * const evt, Stream *
             ErrorCode::EE1017, __func__, "stream", "The default stream cannot be used in the ACL Graph");
         COND_RETURN_WARN(evt->IsEventWithoutWaitTask(), RT_ERROR_NONE,
             "The event flag %" PRIu64 " is not supported in capture mode.", evt->GetEventFlag());
-        const std::lock_guard<std::mutex> lk(ContextAclgraph::Get(curCtx).GetCaptureLock());
+        const std::lock_guard<std::mutex> lk(AclgraphManager::Get(curCtx).GetCaptureLock());
         if (evt->ToBeCaptured(curStm)) {
             const rtError_t retCode = AclgraphCaptureEvent::Record(impl, curCtx, evt, curStm);
             ERROR_PROC_RETURN_MSG_INNER(retCode, TerminateCapture(evt, curStm), "Capture event record failed.");
@@ -108,7 +108,7 @@ rtError_t HandleCaptureEventReset(Event * const evt, Stream * const stm, Context
         COND_RETURN_AND_MSG_OUTER(evt->IsEventWithoutWaitTask(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1011, __func__,
             EventFlagsToString(evt->GetEventFlag()), "event flag",
             "Event " + std::to_string(evt->EventId_()) + " does not support the ACL Graph");
-        const std::lock_guard<std::mutex> lk(ContextAclgraph::Get(curCtx).GetCaptureLock());
+        const std::lock_guard<std::mutex> lk(AclgraphManager::Get(curCtx).GetCaptureLock());
         if (evt->IsCapturing()) {
             const rtError_t retCode = AclgraphCaptureEvent::Reset(evt, curStm);
             ERROR_PROC_RETURN_MSG_INNER(retCode, TerminateCapture(evt, curStm),

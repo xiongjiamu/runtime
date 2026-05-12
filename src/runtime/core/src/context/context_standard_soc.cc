@@ -12,7 +12,7 @@
 #include "context.hpp"
 #include "securec.h"
 #include "runtime.hpp"
-#include "runtime_operation_guard.hpp"
+#include "runtime_extension_registry.hpp"
 #include "coprocessor_stream.hpp"
 #include "event.hpp"
 #include "notify.hpp"
@@ -133,7 +133,7 @@ rtError_t Context::RdmaDbSend(const uint32_t dbIndex, const uint64_t dbInfo, Str
     rtError_t error;
     if ((Runtime::Instance()->ChipIsHaveStars()) && (stm->IsCapturing())) {
         // lock the capture status of the stream.
-        std::mutex * const captureLock = RuntimeOperationGuard::GetContextCaptureLock(this);
+        std::mutex * const captureLock = RuntimeExtensionRegistry::GetContextCaptureLock(this);
         COND_RETURN_WITH_NOLOG(captureLock == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT);
         std::lock_guard<std::mutex> lock(*captureLock);
         if (stm->IsCapturing()) {

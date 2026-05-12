@@ -9,7 +9,7 @@
  */
 #include "context.hpp"
 #include "runtime.hpp"
-#include "runtime_operation_guard.hpp"
+#include "runtime_extension_registry.hpp"
 #include "task.hpp"
 #include "task_info.hpp"
 #include "inner_thread_local.hpp"
@@ -62,7 +62,7 @@ rtError_t Context::FftsPlusTaskLaunch(const rtFftsPlusTaskInfo_t * const fftsPlu
     GET_THREAD_TASKID_AND_STREAMID(rtFftsPlusTask, stm->AllocTaskStreamId());
 
     if (stm->IsCapturing() && stm->GetCaptureStream() != nullptr) {
-        std::mutex * const captureLock = RuntimeOperationGuard::GetContextCaptureLock(this);
+        std::mutex * const captureLock = RuntimeExtensionRegistry::GetContextCaptureLock(this);
         COND_RETURN_WITH_NOLOG(captureLock == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT);
         std::lock_guard<std::mutex> lock(*captureLock); // 防止跟endCapture接口并发调用，概率较低
         if (stm->IsCapturing() && stm->GetCaptureStream() != nullptr) {

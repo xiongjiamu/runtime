@@ -7,13 +7,13 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#include "context_aclgraph.hpp"
+#include "aclgraph_manager.hpp"
 #include <cinttypes>
 #include <memory>
 #include <mutex>
 #include <unordered_map>
 #include "runtime.hpp"
-#include "runtime_operation_guard.hpp"
+#include "runtime_extension_registry.hpp"
 #include "event.hpp"
 #include "notify.hpp"
 #include "count_notify.hpp"
@@ -62,35 +62,35 @@ void ReportAclgraphCaptureModeError(const rtStreamCaptureMode contextCaptureMode
 }
 
 const bool g_aclgraphRuntimeContextHooksRegistered = []() {
-    RuntimeOperationGuard::RegisterContextDestroyHandler(ContextAclgraph::Erase);
-    RuntimeOperationGuard::RegisterContextLockProvider([](Context *ctx) -> std::mutex * {
+    RuntimeExtensionRegistry::RegisterContextDestroyHandler(AclgraphManager::Erase);
+    RuntimeExtensionRegistry::RegisterContextLockProvider([](Context *ctx) -> std::mutex * {
         if (ctx == nullptr) {
             return nullptr;
         }
-        return &ContextAclgraph::Get(ctx).GetCaptureLock();
+        return &AclgraphManager::Get(ctx).GetCaptureLock();
     });
     return true;
 }();
 } // namespace
 
-struct ContextAclgraph::ContextMap {
+struct AclgraphManager::ContextMap {
     std::mutex lock;
-    std::unordered_map<Context *, std::unique_ptr<ContextAclgraph>> values;
+    std::unordered_map<Context *, std::unique_ptr<AclgraphManager>> values;
 };
 
-ContextAclgraph::ContextMap &ContextAclgraph::Map()
+AclgraphManager::ContextMap &AclgraphManager::Map()
 {
     static ContextMap map;
     return map;
 }
 
-ContextAclgraph &ContextAclgraph::Get(Context * const context)
+AclgraphManager &AclgraphManager::Get(Context * const context)
 {
     ContextMap &map = Map();
     std::lock_guard<std::mutex> lock(map.lock);
     auto &aclgraph = map.values[context];
     if (aclgraph == nullptr) {
-        aclgraph.reset(new (std::nothrow) ContextAclgraph(context));
+        aclgraph.reset(new (std::nothrow) AclgraphManager(context));
     }
     // 若new aclgraph失败，应该在附近崩溃出错，不应返回异常context
     if (aclgraph == nullptr) {
@@ -99,13 +99,13 @@ ContextAclgraph &ContextAclgraph::Get(Context * const context)
     return *aclgraph;
 }
 
-rtError_t ContextAclgraph::CheckRuntimeOperation(Context * const ctx, const char * const funcName)
+rtError_t AclgraphManager::CheckRuntimeOperation(Context * const ctx, const char * const funcName)
 {
     if (ctx == nullptr) {
         return RT_ERROR_CONTEXT_NULL;
     }
 
-    const ContextAclgraph &ctxFeature = ContextAclgraph::Get(ctx);
+    const AclgraphManager &ctxFeature = AclgraphManager::Get(ctx);
     if (!ctxFeature.IsCaptureModeSupport()) {
         ReportAclgraphCaptureModeError(ctxFeature.GetContextCaptureMode(), funcName);
         return RT_ERROR_STREAM_CAPTURE_MODE_NOT_SUPPORT;
@@ -114,46 +114,46 @@ rtError_t ContextAclgraph::CheckRuntimeOperation(Context * const ctx, const char
     return RT_ERROR_NONE;
 }
 
-void ContextAclgraph::Erase(Context * const context)
+void AclgraphManager::Erase(Context * const context)
 {
     ContextMap &map = Map();
     std::lock_guard<std::mutex> lock(map.lock);
     (void)map.values.erase(context);
 }
 
-std::mutex &ContextAclgraph::GetCaptureLock() const
+std::mutex &AclgraphManager::GetCaptureLock() const
 {
     return captureLock_;
 }
 
-rtStreamCaptureMode ContextAclgraph::GetContextCaptureMode(void) const
+rtStreamCaptureMode AclgraphManager::GetContextCaptureMode(void) const
 {
     return captureMode_;
 }
 
-void ContextAclgraph::SetContextCaptureMode(const rtStreamCaptureMode mode)
+void AclgraphManager::SetContextCaptureMode(const rtStreamCaptureMode mode)
 {
     captureMode_ = mode;
 }
 
-uint32_t ContextAclgraph::GetCaptureModeRefNum(const rtStreamCaptureMode mode) const
+uint32_t AclgraphManager::GetCaptureModeRefNum(const rtStreamCaptureMode mode) const
 {
     return captureModeRefNum_[mode];
 }
 
-void ContextAclgraph::CaptureModeRefNumInc(const rtStreamCaptureMode mode)
+void AclgraphManager::CaptureModeRefNumInc(const rtStreamCaptureMode mode)
 {
     captureModeRefNum_[mode]++;
 }
 
-void ContextAclgraph::CaptureModeRefNumDec(const rtStreamCaptureMode mode)
+void AclgraphManager::CaptureModeRefNumDec(const rtStreamCaptureMode mode)
 {
     if (captureModeRefNum_[mode] > 0U) {
         captureModeRefNum_[mode]--;
     }
 }
 
-rtError_t ContextAclgraph::UpdateEndGraphTask(Stream * const origCaptureStream, Stream * const exeStream,
+rtError_t AclgraphManager::UpdateEndGraphTask(Stream * const origCaptureStream, Stream * const exeStream,
     Notify *ntf) const
 {
     uint16_t taskId = origCaptureStream->GetLastTaskId();
@@ -178,7 +178,7 @@ rtError_t ContextAclgraph::UpdateEndGraphTask(Stream * const origCaptureStream, 
     return error;
 }
 
-rtError_t ContextAclgraph::AllocCascadeCaptureStream(const Stream * const stm, Model * const captureModel,
+rtError_t AclgraphManager::AllocCascadeCaptureStream(const Stream * const stm, Model * const captureModel,
     Stream **newCaptureStream) const
 {
     Stream *newCaptureStreamTmp = nullptr;
@@ -244,7 +244,7 @@ void Context::FreeCascadeCaptureStream(Stream * const cascadeCaptureStm)
     return;
 }
 
-rtError_t ContextAclgraph::PrepareCaptureModelAndStream(Stream * const stm, Model * const captureMdl,
+rtError_t AclgraphManager::PrepareCaptureModelAndStream(Stream * const stm, Model * const captureMdl,
     CaptureModel **captureModel, Stream **captureStream) const
 {
     const int32_t streamId = stm->Id_();
@@ -297,7 +297,7 @@ rtError_t ContextAclgraph::PrepareCaptureModelAndStream(Stream * const stm, Mode
     return RT_ERROR_NONE;
 }
 
-rtError_t ContextAclgraph::StreamAddToCaptureModelProc(Stream * const stm, Model * const captureMdl,
+rtError_t AclgraphManager::StreamAddToCaptureModelProc(Stream * const stm, Model * const captureMdl,
     const bool isOriginal) const
 {
     Stream *captureStream = nullptr;
@@ -330,7 +330,7 @@ rtError_t ContextAclgraph::StreamAddToCaptureModelProc(Stream * const stm, Model
     return RT_ERROR_NONE;
 }
 
-bool ContextAclgraph::IsCaptureModeSupport(void) const
+bool AclgraphManager::IsCaptureModeSupport(void) const
 {
     const rtStreamCaptureMode contextCaptureMode = GetContextCaptureMode();
     /* no capture scene, support */
@@ -361,7 +361,7 @@ bool ContextAclgraph::IsCaptureModeSupport(void) const
     return true;
 }
 
-rtError_t ContextAclgraph::StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode)
+rtError_t AclgraphManager::StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode)
 {
     Model *captureModel = nullptr;
 
@@ -417,7 +417,7 @@ rtError_t ContextAclgraph::StreamBeginCapture(Stream * const stm, const rtStream
     return RT_ERROR_NONE;
 }
 
-rtError_t ContextAclgraph::CheckCaptureModelValidity(Model * const captureMdl) const
+rtError_t AclgraphManager::CheckCaptureModelValidity(Model * const captureMdl) const
 {
     NULL_PTR_RETURN(captureMdl, RT_ERROR_MODEL_NULL);
     std::list<Stream *> streams = captureMdl->StreamList_();
@@ -471,7 +471,7 @@ rtError_t ContextAclgraph::CheckCaptureModelValidity(Model * const captureMdl) c
     return RT_ERROR_NONE;
 }
 
-rtError_t ContextAclgraph::CreateNotify(Notify **notify, uint32_t flag) const
+rtError_t AclgraphManager::CreateNotify(Notify **notify, uint32_t flag) const
 {
     const uint32_t deviceId = context_->Device_()->Id_();
     *notify = new (std::nothrow) Notify(deviceId, context_->Device_()->DevGetTsId());
@@ -486,7 +486,7 @@ rtError_t ContextAclgraph::CreateNotify(Notify **notify, uint32_t flag) const
     return RT_ERROR_NONE;
 }
 
-rtError_t ContextAclgraph::AddNotifyToAddedCaptureStream(Stream * const oriSingleStm,
+rtError_t AclgraphManager::AddNotifyToAddedCaptureStream(Stream * const oriSingleStm,
     CaptureModel * const captureMdl) const
 {
     rtError_t error = RT_ERROR_NONE;
@@ -521,7 +521,7 @@ rtError_t ContextAclgraph::AddNotifyToAddedCaptureStream(Stream * const oriSingl
     return error;
 }
 
-rtError_t ContextAclgraph::SetNotifyForExeModel(CaptureModel * const captureMdl) const
+rtError_t AclgraphManager::SetNotifyForExeModel(CaptureModel * const captureMdl) const
 {
     /* for exe stream and add stream alloc notify */
     rtError_t error = RT_ERROR_NONE;
@@ -545,7 +545,7 @@ static inline void ClearCaptureModel(Context * const ctx, Stream * const stm, Mo
     }
 }
 
-rtError_t ContextAclgraph::CheckStreamEndCapture(Stream * const stm, const rtStreamCaptureStatus status,
+rtError_t AclgraphManager::CheckStreamEndCapture(Stream * const stm, const rtStreamCaptureStatus status,
     Stream *&captureStream, Model *&captureModel)
 {
     captureStream = stm->GetCaptureStream();
@@ -589,7 +589,7 @@ rtError_t ContextAclgraph::CheckStreamEndCapture(Stream * const stm, const rtStr
     return RT_ERROR_NONE;
 }
 
-rtError_t SetNotifyForStreamEndCapture(Context * const context, const ContextAclgraph &contextAclgraph,
+rtError_t SetNotifyForStreamEndCapture(Context * const context, const AclgraphManager &contextAclgraph,
     Stream * const stm, Stream * const captureStream, Model * const captureModel, CaptureModel * const captureModelTmp)
 {
     rtError_t error = contextAclgraph.AddNotifyToAddedCaptureStream(stm, static_cast<CaptureModel *>(captureModelTmp));
@@ -613,7 +613,7 @@ rtError_t SetNotifyForStreamEndCapture(Context * const context, const ContextAcl
     return RT_ERROR_NONE;
 }
 
-rtError_t CompleteStreamEndCapture(Context * const context, const ContextAclgraph &contextAclgraph,
+rtError_t CompleteStreamEndCapture(Context * const context, const AclgraphManager &contextAclgraph,
     Stream * const stm, Model ** const captureMdl, Stream *captureStream, Model * const captureModel)
 {
     CaptureModel *captureModelTmp = RtPtrToPtr<CaptureModel *, Model *>(captureModel);
@@ -654,7 +654,7 @@ rtError_t CompleteStreamEndCapture(Context * const context, const ContextAclgrap
     return RT_ERROR_NONE;
 }
 
-rtError_t ContextAclgraph::StreamEndCapture(Stream * const stm, Model ** const captureMdl)
+rtError_t AclgraphManager::StreamEndCapture(Stream * const stm, Model ** const captureMdl)
 {
     RT_LOG(RT_LOG_INFO, "capture end, device_id=%u, original stream_id=%d.",
         context_->Device_()->Id_(), stm->Id_());
@@ -678,7 +678,7 @@ rtError_t ContextAclgraph::StreamEndCapture(Stream * const stm, Model ** const c
     return CompleteStreamEndCapture(context_, *this, stm, captureMdl, captureStream, captureModel);
 }
 
-rtError_t ContextAclgraph::StreamGetCaptureInfo(const Stream * const stm, rtStreamCaptureStatus * const status,
+rtError_t AclgraphManager::StreamGetCaptureInfo(const Stream * const stm, rtStreamCaptureStatus * const status,
     Model ** const captureMdl) const
 {
     Stream *captureStream = stm->GetCaptureStream();
@@ -710,7 +710,7 @@ rtError_t ContextAclgraph::StreamGetCaptureInfo(const Stream * const stm, rtStre
     return RT_ERROR_NONE;
 }
 
-rtError_t ContextAclgraph::ModelGetNodes(const Model * const mdl, uint32_t * const num) const
+rtError_t AclgraphManager::ModelGetNodes(const Model * const mdl, uint32_t * const num) const
 {
     /* model can not bind or unbind while get nodes */
     std::unique_lock<std::mutex> taskLock(context_->streamLock_);
@@ -718,26 +718,26 @@ rtError_t ContextAclgraph::ModelGetNodes(const Model * const mdl, uint32_t * con
     return RT_ERROR_NONE;
 }
 
-rtError_t ContextAclgraph::ModelDebugDotPrint(const Model * const mdl) const
+rtError_t AclgraphManager::ModelDebugDotPrint(const Model * const mdl) const
 {
     std::unique_lock<std::mutex> taskLock(context_->streamLock_);
     return mdl->ModelDebugDotPrint();
 }
 
-rtError_t ContextAclgraph::ModelDebugJsonPrint(const Model * const mdl, const char *path,
+rtError_t AclgraphManager::ModelDebugJsonPrint(const Model * const mdl, const char *path,
     const uint32_t flags) const
 {
     std::unique_lock<std::mutex> taskLock(context_->streamLock_);
     return mdl->ModelDebugJsonPrint(path, flags);
 }
 
-rtError_t ContextAclgraph::StreamAddToModel(Stream * const stm, Model * const captureMdl) const
+rtError_t AclgraphManager::StreamAddToModel(Stream * const stm, Model * const captureMdl) const
 {
     std::unique_lock<std::mutex> taskLock(GetCaptureLock());
     return static_cast<CaptureModel *>(captureMdl)->AddStreamToCaptureModel(stm);
 }
 
-rtError_t ContextAclgraph::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode) const
+rtError_t AclgraphManager::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode) const
 {
     const rtStreamCaptureMode exchangeCaptureModeOld = InnerThreadLocalContainer::GetThreadExchangeCaptureMode();
 
@@ -750,7 +750,7 @@ rtError_t ContextAclgraph::ThreadExchangeCaptureMode(rtStreamCaptureMode * const
     return RT_ERROR_NONE;
 }
 
-void ContextAclgraph::CaptureModeEnter(Stream * const stm, rtStreamCaptureMode mode)
+void AclgraphManager::CaptureModeEnter(Stream * const stm, rtStreamCaptureMode mode)
 {
     stm->SetStreamCaptureMode(mode);
     stm->SetBeginCaptureThreadId(runtime::GetCurrentTid());
@@ -763,7 +763,7 @@ void ContextAclgraph::CaptureModeEnter(Stream * const stm, rtStreamCaptureMode m
     }
 }
 
-void ContextAclgraph::CaptureModeExit(Stream * const stm)
+void AclgraphManager::CaptureModeExit(Stream * const stm)
 {
     const rtStreamCaptureMode streamCaptureMode = stm->GetStreamCaptureMode();
     stm->SetStreamCaptureMode(RT_STREAM_CAPTURE_MODE_MAX);
@@ -797,7 +797,7 @@ void ContextAclgraph::CaptureModeExit(Stream * const stm)
     return;
 }
 
-rtError_t ContextAclgraph::StreamBeginTaskGrp(Stream * const stm) const
+rtError_t AclgraphManager::StreamBeginTaskGrp(Stream * const stm) const
 {
     const std::lock_guard<std::mutex> tskGrpLock(stm->GetTaskGrpMutex());
     const StreamTaskGroupStatus status = stm->GetTaskGroupStatus();
@@ -831,7 +831,7 @@ rtError_t ContextAclgraph::StreamBeginTaskGrp(Stream * const stm) const
     return RT_ERROR_NONE;
 }
 
-rtError_t ContextAclgraph::StreamEndTaskGrp(Stream * const stm, TaskGroup ** const handle) const
+rtError_t AclgraphManager::StreamEndTaskGrp(Stream * const stm, TaskGroup ** const handle) const
 {
     *handle = nullptr;
     const std::lock_guard<std::mutex> tskGrpLock(stm->GetTaskGrpMutex());
@@ -865,7 +865,7 @@ rtError_t ContextAclgraph::StreamEndTaskGrp(Stream * const stm, TaskGroup ** con
     return errorCode;
 }
 
-rtError_t ContextAclgraph::StreamBeginTaskUpdate(Stream * const stm, TaskGroup * handle) const
+rtError_t AclgraphManager::StreamBeginTaskUpdate(Stream * const stm, TaskGroup * handle) const
 {
     const std::lock_guard<std::mutex> tskGrpLock(stm->GetTaskGrpMutex());
     COND_RETURN_OUT_ERROR_MSG_CALL(stm->GetTaskGroupStatus() != StreamTaskGroupStatus::NONE,
@@ -883,7 +883,7 @@ rtError_t ContextAclgraph::StreamBeginTaskUpdate(Stream * const stm, TaskGroup *
     return RT_ERROR_NONE;
 }
 
-rtError_t ContextAclgraph::StreamEndTaskUpdate(Stream * const stm) const
+rtError_t AclgraphManager::StreamEndTaskUpdate(Stream * const stm) const
 {
     const std::lock_guard<std::mutex> tskGrpLock(stm->GetTaskGrpMutex());
     COND_RETURN_OUT_ERROR_MSG_CALL(stm->GetTaskGroupStatus() != StreamTaskGroupStatus::UPDATE,
