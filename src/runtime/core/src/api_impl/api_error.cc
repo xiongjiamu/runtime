@@ -25,7 +25,7 @@
 #include "starsv2_base.hpp"
 #include "mem_type.hpp"
 #include "utils.h"
-#include "rt_simd_memsetd32.h"
+#include "simd_memsetd32.h"
 
 namespace cce {
 namespace runtime {
@@ -2420,7 +2420,6 @@ rtError_t ApiErrorDecorator::MemsetAsync(void * const ptr, const uint64_t destMa
         destMax, val, cnt);
     return error;
 }
-
 
 rtError_t ApiErrorDecorator::MemsetD32(void * const dst, const uint64_t destMax,
                                            const uint32_t value, const uint64_t count)
