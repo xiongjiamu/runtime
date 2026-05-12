@@ -162,7 +162,7 @@ set(libruntime_v201_task_src_files
 
 set(libruntime_v200_context_src_files
     ${RUNTIME_CORE_DIR}/src/context/context.cc
-    ${RUNTIME_FEATURE_DIR}/aclgraph/context_aclgraph.cc
+    ${RUNTIME_FEATURE_DIR}/aclgraph/aclgraph_manager.cc
     ${RUNTIME_CORE_DIR}/src/context/context_manage.cc
     ${RUNTIME_CORE_DIR}/src/context/context_protect.cc
 )
@@ -257,7 +257,7 @@ set(libruntime_v200_src_files_exclude_for_tiny
 # v201 v200 common files, so please check carefully
 set(libruntime_v200_v201_common_src_files
     ${RUNTIME_CORE_DIR}/src/common/inner_thread_local.cpp
-    ${RUNTIME_CORE_DIR}/src/common/runtime_operation_guard.cc
+    ${RUNTIME_CORE_DIR}/src/common/runtime_extension_registry.cc
     ${RUNTIME_DIR}/src/runtime/api/impl/api_decorator.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/api_decorator_aclgraph.cc
     ${RUNTIME_DIR}/src/runtime/api/impl/api_error.cc

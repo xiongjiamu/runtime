@@ -215,7 +215,7 @@ set(common_src_files_cmodel
     ${RUNTIME_CORE_DIR}/src/common/dev_info_manage.cc
     ${RUNTIME_CORE_DIR}/src/common/global_state_manager.cc
     ${RUNTIME_CORE_DIR}/src/common/runtime_handle_guard.cc
-    ${RUNTIME_CORE_DIR}/src/common/runtime_operation_guard.cc
+    ${RUNTIME_CORE_DIR}/src/common/runtime_extension_registry.cc
     ${RUNTIME_CORE_DIR}/src/common/register_memory.cc
     ${RUNTIME_CORE_DIR}/src/launch/label_common.cc
     ${RUNTIME_CORE_DIR}/src/launch/cmo_barrier_common.cc
@@ -223,7 +223,7 @@ set(common_src_files_cmodel
 
 set(libruntime_cmodel_context_src_files
     ${RUNTIME_CORE_DIR}/src/context/context.cc
-    ${RUNTIME_FEATURE_DIR}/aclgraph/context_aclgraph.cc
+    ${RUNTIME_FEATURE_DIR}/aclgraph/aclgraph_manager.cc
     ${RUNTIME_CORE_DIR}/src/context/context_manage.cc
     ${RUNTIME_CORE_DIR}/src/context/context_protect.cc
 )

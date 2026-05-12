@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "capture_model_utils.hpp"
-#include "context_aclgraph.hpp"
+#include "aclgraph_manager.hpp"
 #include "inner_thread_local.hpp"
 #include "raw_device.hpp"
 
@@ -80,7 +80,7 @@ void TerminateCapture(const Event * const evt, const Stream * const stm)
         stmMdl->TerminateCapture();
     }
 }
-rtError_t GetCaptureStream(const ContextAclgraph &ctxFeature, Stream * const stm, const Event * const evt,
+rtError_t GetCaptureStream(const AclgraphManager &ctxFeature, Stream * const stm, const Event * const evt,
     Stream ** const captureStm)
 {
     Stream *curStm = stm->GetCaptureStream();

@@ -7,8 +7,8 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#ifndef CCE_RUNTIME_CONTEXT_ACLGRAPH_HPP
-#define CCE_RUNTIME_CONTEXT_ACLGRAPH_HPP
+#ifndef CCE_RUNTIME_ACLGRAPH_MANAGER_HPP
+#define CCE_RUNTIME_ACLGRAPH_MANAGER_HPP
 
 #include <mutex>
 
@@ -17,13 +17,13 @@
 namespace cce {
 namespace runtime {
 
-class ContextAclgraph {
+class AclgraphManager {
 public:
-    explicit ContextAclgraph(Context * const context) : context_(context) {}
-    ContextAclgraph(const ContextAclgraph &) = delete;
-    ContextAclgraph &operator=(const ContextAclgraph &) = delete;
+    explicit AclgraphManager(Context * const context) : context_(context) {}
+    AclgraphManager(const AclgraphManager &) = delete;
+    AclgraphManager &operator=(const AclgraphManager &) = delete;
 
-    static ContextAclgraph &Get(Context *context);
+    static AclgraphManager &Get(Context *context);
     static void Erase(Context *context);
     static rtError_t CheckRuntimeOperation(Context *ctx, const char *funcName);
 
@@ -74,12 +74,12 @@ private:
     uint32_t captureModeRefNum_[RT_STREAM_CAPTURE_MODE_MAX] = {0U};
 };
 
-inline ContextAclgraph &GetContextAclgraph(Context * const context)
+inline AclgraphManager &GetAclgraphManager(Context * const context)
 {
-    return ContextAclgraph::Get(context);
+    return AclgraphManager::Get(context);
 }
 
 } // namespace runtime
 } // namespace cce
 
-#endif  // CCE_RUNTIME_CONTEXT_ACLGRAPH_HPP
+#endif  // CCE_RUNTIME_ACLGRAPH_MANAGER_HPP

@@ -234,7 +234,7 @@ set(runtimeut_src_common_list
     ${TOP_DIR}/src/runtime/core/src/common/dev_info_manage.cc
     ${TOP_DIR}/src/runtime/core/src/common/global_state_manager.cc
     ${TOP_DIR}/src/runtime/core/src/common/runtime_handle_guard.cc
-    ${TOP_DIR}/src/runtime/core/src/common/runtime_operation_guard.cc
+    ${TOP_DIR}/src/runtime/core/src/common/runtime_extension_registry.cc
     ${TOP_DIR}/src/runtime/core/src/common/register_memory.cc
 )
 
@@ -274,7 +274,7 @@ set(runtimeut_src_aclgraph_common_list
     ${TOP_DIR}/src/runtime/feature/aclgraph/api_decorator_aclgraph.cc
     ${TOP_DIR}/src/runtime/feature/aclgraph/v100/api_impl_aclgraph.cc
     ${TOP_DIR}/src/runtime/feature/aclgraph/api_error_aclgraph.cc
-    ${TOP_DIR}/src/runtime/feature/aclgraph/context_aclgraph.cc
+    ${TOP_DIR}/src/runtime/feature/aclgraph/aclgraph_manager.cc
     ${TOP_DIR}/src/runtime/feature/aclgraph/model_aclgraph.cc
     ${TOP_DIR}/src/runtime/feature/aclgraph/capture_model.cc
     ${TOP_DIR}/src/runtime/feature/aclgraph/capture_model_utils.cc
