@@ -49,6 +49,7 @@ public:
     void SetSupportHostMove(bool support) { isSupportHostMove_ = support; }
     int32_t InitHostMoveBuffer();
     void FillHostMoveBufferInfo(Devprof::AicpuUserProfileBufferInfo *info);
+    void Release();
 #ifdef __PROF_LLT
     void Reset(void);
 #endif
