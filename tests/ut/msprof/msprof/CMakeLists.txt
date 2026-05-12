@@ -130,6 +130,8 @@ set(profilerSrcList
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/engine/src/prof_acl_mgr_closed.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/devprof/src/devprof_drv_aicpu.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/devprof/src/devprof_common.cpp
+    ${MSPROF_SOURCE_DIR}/dvvp/msprof/devprof/src/adprof_collector.cpp
+    ${MSPROF_SOURCE_DIR}/dvvp/msprof/devprof/src/devprof_drv_adprof.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/msproftx/mstx/src/mstx_inject.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/msproftx/mstx/src/mstx_domain_mgr.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/msproftx/mstx/src/mstx_data_handler.cpp
@@ -170,7 +172,12 @@ set(profilerSrcFile
     # test/adx_prof_api_utest.cpp: AdxIdeSock* family removed
     # test/devprof_drv_utest.cpp: AicpuReportHdc class removed
     test/analyze_op_desc_parser_utest.cpp
+    test/analyzer_extra_utest.cpp
     test/adprof_proxy_utest.cpp
+    test/adprof_collector_utest.cpp
+    test/prof_acl_api_utest.cpp
+    test/msprofiler_acl_api_utest.cpp
+    test/parser_transport_utest.cpp
     test/mstx_inject_utest.cpp
     test/analyze_base_utest.cpp
     ${profilerSrcList}
