@@ -13,11 +13,23 @@
 #include "common/log_inner.h"
 #include "common/error_codes_inner.h"
 #include "common/prof_reporter.h"
+#include <unistd.h>
 
-aclError aclrtSnapShotProcessLockImpl()
+aclError aclrtSnapShotProcessLockImpl(int pid, void* reserve)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtSnapShotProcessLock);
-    ACL_LOG_INFO("start to execute aclrtSnapShotProcessLock");
+    ACL_LOG_INFO("start to execute aclrtSnapShotProcessLock, pid=%d, reserve=%p", pid, reserve);
+
+    if (pid != static_cast<int>(getpid())) {
+        ACL_LOG_ERROR("pid %d is not current process pid %d, only support current process pid", pid, getpid());
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
+    if (reserve != nullptr) {
+        ACL_LOG_ERROR("reserve must be null, current phase does not support reserve parameter");
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
     const rtError_t rtErr = rtSnapShotProcessLock();
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("execute SnapShotProcessLock failed, runtime result = %d", static_cast<int32_t>(rtErr));
@@ -28,10 +40,21 @@ aclError aclrtSnapShotProcessLockImpl()
     return ACL_SUCCESS;
 }
 
-aclError aclrtSnapShotProcessUnlockImpl()
+aclError aclrtSnapShotProcessUnlockImpl(int pid, void* reserve)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtSnapShotProcessUnlock);
-    ACL_LOG_INFO("start to execute aclrtSnapShotProcessUnlock");
+    ACL_LOG_INFO("start to execute aclrtSnapShotProcessUnlock, pid=%d, reserve=%p", pid, reserve);
+
+    if (pid != static_cast<int>(getpid())) {
+        ACL_LOG_ERROR("pid %d is not current process pid %d, only support current process pid", pid, getpid());
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
+    if (reserve != nullptr) {
+        ACL_LOG_ERROR("reserve must be null, current phase does not support reserve parameter");
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
     const rtError_t rtErr = rtSnapShotProcessUnlock();
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("execute SnapShotProcessUnLock failed, runtime result = %d", static_cast<int32_t>(rtErr));
@@ -42,10 +65,21 @@ aclError aclrtSnapShotProcessUnlockImpl()
     return ACL_SUCCESS;
 }
 
-aclError aclrtSnapShotProcessBackupImpl()
+aclError aclrtSnapShotProcessBackupImpl(int pid, aclrtSnapShotBackupArgs* args)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtSnapShotProcessBackup);
-    ACL_LOG_INFO("start to execute aclrtSnapShotProcessBackup");
+    ACL_LOG_INFO("start to execute aclrtSnapShotProcessBackup, pid=%d, args=%p", pid, args);
+
+    if (pid != static_cast<int>(getpid())) {
+        ACL_LOG_ERROR("pid %d is not current process pid %d, only support current process pid", pid, getpid());
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
+    if (args != nullptr) {
+        ACL_LOG_ERROR("args must be null, current phase does not support backup flags configuration");
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
     const rtError_t rtErr = rtSnapShotProcessBackup();
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("execute SnapShotProcessBackup failed, runtime result = %d", static_cast<int32_t>(rtErr));
@@ -56,10 +90,21 @@ aclError aclrtSnapShotProcessBackupImpl()
     return ACL_SUCCESS;
 }
 
-aclError aclrtSnapShotProcessRestoreImpl()
+aclError aclrtSnapShotProcessRestoreImpl(int pid, aclrtSnapShotRestoreArgs* args)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtSnapShotProcessRestore);
-    ACL_LOG_INFO("start to execute aclrtSnapShotProcessRestore");
+    ACL_LOG_INFO("start to execute aclrtSnapShotProcessRestore, pid=%d, args=%p", pid, args);
+
+    if (pid != static_cast<int>(getpid())) {
+        ACL_LOG_ERROR("pid %d is not current process pid %d, only support current process pid", pid, getpid());
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
+    if (args != nullptr) {
+        ACL_LOG_ERROR("args must be null, current phase does not support restore flags configuration");
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
     const rtError_t rtErr = rtSnapShotProcessRestore();
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("execute SnapShotProcessRestore failed, runtime result = %d", static_cast<int32_t>(rtErr));
