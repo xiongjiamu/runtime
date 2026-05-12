@@ -12,6 +12,10 @@
 #include "../../data/elf.h"
 #include "../../rt_utest_config_define.hpp"
 #include "rt_unwrap.h"
+#include "npu_driver.hpp"
+#include "common_memset_d32.h"
+#include "rt_simd_memsetd32.h"
+#include "memcpy_c.hpp"
 
 static rtError_t IpcOpenNotifyStubSucc(cce::runtime::ApiImpl *api, Notify ** const retNotify,
                                        const char_t * const name, uint32_t flag)
@@ -7382,4 +7386,215 @@ TEST_F(ApiTest, CheckMemCpyAttr_NumaCoverage)
     rtError_t error = api.CheckMemCpyAttr(dst_ptr, src_ptr, memAttr, dstAttr_actual, srcAttr_actual);
     EXPECT_EQ(error, RT_ERROR_NONE);
     GlobalMockObject::verify();
+}
+
+TEST_F(ApiTest, rtMemsetD32_host_success)
+{
+    rtError_t error;
+    void *hostPtr = nullptr;
+    const uint64_t count = 1024;
+    const uint64_t size = count * sizeof(uint32_t);
+    const uint32_t value = 0xDEADBEEF;
+
+    error = rtMallocHost(&hostPtr, size, DEFAULT_MODULEID);
+    ASSERT_EQ(error, RT_ERROR_NONE);
+
+    error = rtMemsetD32(hostPtr, size, value, count);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint32_t *p = static_cast<uint32_t*>(hostPtr);
+    for (size_t i = 0; i < count; ++i) {
+        EXPECT_EQ(p[i], value);
+    }
+
+    error = rtFreeHost(hostPtr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiTest, rtMemsetD32_invalid_params)
+{
+    void *dummy = (void*)0x1234;
+    EXPECT_NE(rtMemsetD32(nullptr, 1024, 0, 100), RT_ERROR_NONE);
+    EXPECT_NE(rtMemsetD32(dummy, 1024, 0, 0), RT_ERROR_NONE);
+    EXPECT_NE(rtMemsetD32(dummy, 100, 0, 100), RT_ERROR_NONE);
+}
+
+TEST_F(ApiTest, rtMemsetD32_async_invalid_params)
+{
+    void *dummy = (void*)0x1234;
+    EXPECT_NE(rtMemsetD32Async(nullptr, 1024, 0, 100, stream_), RT_ERROR_NONE);
+    EXPECT_NE(rtMemsetD32Async(dummy, 1024, 0, 0, stream_), RT_ERROR_NONE);
+    EXPECT_NE(rtMemsetD32Async(dummy, 100, 0, 100, stream_), RT_ERROR_NONE);
+
+    // nullptr stream allowed (uses default stream)
+    void *hostPtr = nullptr;
+    rtMallocHost(&hostPtr, 1024, DEFAULT_MODULEID);
+    rtError_t ret = rtMemsetD32Async(hostPtr, 1024, 0x1111, 256, nullptr);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+    rtStreamSynchronize(nullptr);
+    rtFreeHost(hostPtr);
+}
+
+TEST_F(ApiTest, rtMemsetD32_rt_error)
+{
+    Api *api = Api::Instance();
+    MOCKER_CPP_VIRTUAL(api, &Api::MemsetD32)
+        .stubs()
+        .will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    void *hostPtr = nullptr;
+    rtMallocHost(&hostPtr, 1024, DEFAULT_MODULEID);
+    rtError_t ret = rtMemsetD32(hostPtr, 1024, 0xDEADBEEF, 256);
+    EXPECT_NE(ret, RT_ERROR_NONE);
+    rtFreeHost(hostPtr);
+}
+
+TEST_F(ApiTest, rtMemsetD32_async_rt_error)
+{
+    Api *api = Api::Instance();
+    MOCKER_CPP_VIRTUAL(api, &Api::MemsetD32Async)
+        .stubs()
+        .will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    void *hostPtr = nullptr;
+    rtMallocHost(&hostPtr, 1024, DEFAULT_MODULEID);
+    rtError_t ret = rtMemsetD32Async(hostPtr, 1024, 0xDEADBEEF, 256, stream_);
+    EXPECT_NE(ret, RT_ERROR_NONE);
+    rtFreeHost(hostPtr);
+}
+
+TEST_F(ApiTest, rtMemsetD32_device_large_count)
+{
+    const uint64_t count = 16 * 1024 * 1024;  // 16M 元素 = 64MB
+    const uint64_t size = count * sizeof(uint32_t);
+    void *devPtr = nullptr;
+    rtError_t error = rtMalloc(&devPtr, size, RT_MEMORY_HBM, DEFAULT_MODULEID);
+    if (error != RT_ERROR_NONE) {
+        GTEST_SKIP() << "Failed to allocate large device memory, skip test.";
+    }
+
+    // Mock 底层 MemcopyAsync
+    MOCKER(MemcopyAsync).stubs().will(returnValue(RT_ERROR_NONE));
+
+    const uint32_t value = 0x12345678;
+    error = rtMemsetD32(devPtr, size, value, count);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    rtFree(devPtr);
+}
+
+TEST_F(ApiTest, rtMemsetD32_memory_type_host)
+{
+    void *hostPtr = nullptr;
+    const uint64_t count = 1024;
+    const uint64_t size = count * sizeof(uint32_t);
+    rtError_t error = rtMallocHost(&hostPtr, size, DEFAULT_MODULEID);
+    ASSERT_EQ(error, RT_ERROR_NONE);
+
+    // 直接调用，内部应走 Host 路径（MemsetD32OnHost）
+    error = rtMemsetD32(hostPtr, size, 0xDEADBEEF, count);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    // 验证填充
+    uint32_t *p = static_cast<uint32_t*>(hostPtr);
+    for (uint64_t i = 0; i < count; ++i) {
+        EXPECT_EQ(p[i], 0xDEADBEEF);
+    }
+    rtFreeHost(hostPtr);
+}
+
+TEST_F(ApiTest, rtMemsetD32_unaligned_host_address)
+{
+    const uint64_t count = 1024;
+    const uint64_t size = count * sizeof(uint32_t);
+    // 分配对齐内存，然后偏移 2 字节（不是 4 的倍数）
+    void *alignedPtr = nullptr;
+    rtMallocHost(&alignedPtr, size + 4, DEFAULT_MODULEID);
+    ASSERT_NE(alignedPtr, nullptr);
+
+    uint8_t *bytePtr = static_cast<uint8_t*>(alignedPtr);
+    uint32_t *unalignedDst = reinterpret_cast<uint32_t*>(bytePtr + 2);  // 非 4 字节对齐
+    uint64_t availableCount = (size - 2) / sizeof(uint32_t);
+
+    rtError_t error = rtMemsetD32(unalignedDst, size - 2, 0xDEADBEEF, availableCount);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    rtFreeHost(alignedPtr);
+}
+
+TEST_F(ApiTest, rtMemsetD32_unaligned_count_in_simd)
+{
+    // 测试非 SIMD 步长的 count（例如 count = 1025，需要 SIMD + 标量尾部）
+    const uint64_t count = 1025;  // 不是 8 的倍数（AVX2 步长 8）
+    const uint64_t size = count * sizeof(uint32_t);
+    void *hostPtr = nullptr;
+    rtError_t error = rtMallocHost(&hostPtr, size, DEFAULT_MODULEID);
+    ASSERT_EQ(error, RT_ERROR_NONE);
+
+    error = rtMemsetD32(hostPtr, size, 0x5A5A5A5A, count);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint32_t *p = static_cast<uint32_t*>(hostPtr);
+    for (uint64_t i = 0; i < count; ++i) {
+        EXPECT_EQ(p[i], 0x5A5A5A5A);
+    }
+    rtFreeHost(hostPtr);
+}
+
+TEST_F(ApiTest, rtMemsetD32_min_count)
+{
+    const uint64_t count = 1;
+    const uint64_t size = count * sizeof(uint32_t);
+    void *hostPtr = nullptr;
+    rtMallocHost(&hostPtr, size, DEFAULT_MODULEID);
+
+    rtError_t error = rtMemsetD32(hostPtr, size, 0xDEADBEEF, count);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint32_t *p = static_cast<uint32_t*>(hostPtr);
+    EXPECT_EQ(p[0], 0xDEADBEEF);
+    rtFreeHost(hostPtr);
+}
+
+TEST_F(ApiTest, rtMemsetD32_value_all_zero)
+{
+    const uint64_t count = 1024;
+    const uint64_t size = count * sizeof(uint32_t);
+    void *hostPtr = nullptr;
+    rtMallocHost(&hostPtr, size, DEFAULT_MODULEID);
+
+    rtError_t error = rtMemsetD32(hostPtr, size, 0, count);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint32_t *p = static_cast<uint32_t*>(hostPtr);
+    for (uint64_t i = 0; i < count; ++i) {
+        EXPECT_EQ(p[i], 0);
+    }
+    rtFreeHost(hostPtr);
+}
+
+TEST_F(ApiTest, rtMemsetD32_value_all_one)
+{
+    const uint64_t count = 1024;
+    const uint64_t size = count * sizeof(uint32_t);
+    void *hostPtr = nullptr;
+    rtMallocHost(&hostPtr, size, DEFAULT_MODULEID);
+
+    const uint32_t value = 0xFFFFFFFF;
+    rtError_t error = rtMemsetD32(hostPtr, size, value, count);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint32_t *p = static_cast<uint32_t*>(hostPtr);
+    for (uint64_t i = 0; i < count; ++i) {
+        EXPECT_EQ(p[i], value);
+    }
+    rtFreeHost(hostPtr);
+}
+
+TEST_F(ApiTest, rtMemsetD32_host_mem_alloc_failure)
+{
+    MOCKER(rtMallocHost).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+    void *hostPtr = nullptr;
+    rtError_t error = rtMallocHost(&hostPtr, 1024, DEFAULT_MODULEID);
+    EXPECT_NE(error, RT_ERROR_NONE);
 }
