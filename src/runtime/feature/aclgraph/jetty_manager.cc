@@ -59,12 +59,12 @@ rtError_t JettyManager::ReserveJetty(JettyType type, const CaptureModel * const 
     }
 
     ERROR_RETURN_MSG_INNER(RT_ERROR_JETTY_POOL_NO_RESOURCES,
-        "Reserve jetty failed after %u retries, type=%d.", 
+        "Reserve jetty failed after %u retries, type=%d.",
         JETTY_POOL_ACQUIRE_RETRY_MAX_COUNT, static_cast<int32_t>(type));
 }
 
 rtError_t JettyManager::AcquireJettyWithRetry(JettyType type, int32_t streamId,
-                                                const CaptureModel * const excludeMdl, JettyInfo& jettyInfo)
+    const CaptureModel * const excludeMdl, JettyInfo& jettyInfo)
 {
     rtError_t error = jettyPool_->AcquireJetty(type, jettyInfo);
     if (error != RT_ERROR_JETTY_POOL_NO_RESOURCES) {
@@ -105,8 +105,8 @@ rtError_t JettyManager::BindJettyForStream(int32_t streamId, const CaptureModel 
 {
     StreamCaptureJettyContext* ctx = GetCaptureJettyContext(streamId, type);
     if (ctx == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "GetCaptureJettyContext failed, stream_id=%u, type=%d.", 
-            streamId, static_cast<int32_t>(type));
+        RT_LOG(RT_LOG_ERROR, "GetCaptureJettyContext failed, stream_id=%u, type=%d.",
+        streamId, static_cast<int32_t>(type));
         return RT_ERROR_INVALID_VALUE;
     }
     if (ctx->jettyHandle != 0) {
@@ -220,7 +220,6 @@ StreamCaptureJettyContext* JettyManager::GetOrCreateCaptureJettyContext(Stream *
     JettyInfo jettyInfo;
     CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(stream->Model_());
     rtError_t error = ReserveJetty(type, captureMdl, jettyInfo);
-
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "ReserveJetty failed, stream_id=%u, type=%d, ret=%d",
             streamId, static_cast<int32_t>(type), error);

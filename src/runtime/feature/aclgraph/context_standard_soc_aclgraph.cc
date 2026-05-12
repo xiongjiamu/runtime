@@ -72,7 +72,8 @@ rtError_t Context::TryRecycleCaptureModelJettyResource(const CaptureModel * cons
             if (totalRelease > 0U) {
                 break;
             }
-            if (!captureMdl->IsSoftwareSqEnable() || (captureMdl == excludeMdl) || captureMdl->IsCaptureModelRunning()) {
+            if (!captureMdl->IsSoftwareSqEnable() || (captureMdl == excludeMdl) ||
+                captureMdl->IsCaptureModelRunning()) {
                 continue;
             }
 

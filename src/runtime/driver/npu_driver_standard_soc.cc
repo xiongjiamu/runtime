@@ -736,7 +736,8 @@ rtError_t NpuDriver::AsyncDmaJettyQuery(
     const drvError_t drvRet = halAsyncDmaJettyQuery(devId, &in, &out);
     if (drvRet != DRV_ERROR_NONE) {
         DRV_ERROR_PROCESS(
-            drvRet, "[drv api] halAsyncDmaJettyQuery failed: handle=%lu, drvRetCode=%d", handle, static_cast<int32_t>(drvRet));
+            drvRet, "[drv api] halAsyncDmaJettyQuery failed: handle=%lu, drvRetCode=%d",
+            handle, static_cast<int32_t>(drvRet));
     }
     dieId = out.dieId;
     functionId = out.funcId;
@@ -801,7 +802,8 @@ rtError_t NpuDriver::AsyncDmaWqeConvert(const uint32_t devId, AsyncWqeInputPara*
 rtError_t NpuDriver::AsyncDmaWqeFill(const uint32_t devId, AsyncWqeFillInfo* fillInfo)
 {
     COND_RETURN_WARN(
-        &halAsyncDmaJettyWqeFill == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] halAsyncDmaJettyWqeFill does not exist");
+        &halAsyncDmaJettyWqeFill == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "[drv api] halAsyncDmaJettyWqeFill does not exist");
     struct halAsyncDmaJettyFillInfo info = {
         reinterpret_cast<halAsyncJettyHandle*>(fillInfo->jettyHandle.handle),
         fillInfo->offset,

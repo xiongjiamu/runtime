@@ -55,6 +55,33 @@ static drvError_t StubDavidGetDeviceInfo(uint32_t devId, int32_t moduleType, int
     return DRV_ERROR_NONE;
 }
 
+static void SetupJettyDriverMocks(Driver* driver)
+{
+    int64_t hardwareVersion = ((ARCH_V100 << 16) | (CHIP_DAVID << 8) | (VER_NA));
+    char* socVer = "Ascend950PR_9599";
+
+    MOCKER_CPP_VIRTUAL(driver, &Driver::GetDevInfo)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), 
+              outBoundP(&hardwareVersion, sizeof(hardwareVersion)))
+        .will(returnValue(RT_ERROR_NONE));
+    MOCKER(halGetSocVersion)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any())
+        .will(returnValue(DRV_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(driver, &Driver::StreamBindLogicCq).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(driver, &Driver::StreamUnBindLogicCq).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(driver, &Driver::GetRunMode).stubs().will(returnValue((uint32_t)RT_RUN_MODE_ONLINE));
+    MOCKER_CPP_VIRTUAL(driver, &Driver::GetSqEnable)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(false))
+        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(driver, &Driver::EnableSq).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaJettyCreate).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaJettyDestroy).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaJettyQuery).stubs().will(returnValue(RT_ERROR_NONE));
+}
+
 class JettyPoolTest : public testing::Test {
 protected:
     static void SetUpTestCase()
@@ -85,36 +112,8 @@ protected:
     {
         std::cout << "JettyPoolTest SetUp start" << std::endl;
         GlobalMockObject::reset();
-        int64_t hardwareVersion = ((ARCH_V100 << 16) | (CHIP_DAVID << 8) | (VER_NA));
         Driver* driver = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
-        MOCKER_CPP_VIRTUAL(driver, &Driver::GetDevInfo)
-            .stubs()
-            .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&hardwareVersion, sizeof(hardwareVersion)))
-            .will(returnValue(RT_ERROR_NONE));
-        char* socVer = "Ascend950PR_9599";
-        MOCKER(halGetSocVersion)
-            .stubs()
-            .with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any())
-            .will(returnValue(DRV_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::StreamBindLogicCq).stubs().will(returnValue(RT_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::StreamUnBindLogicCq).stubs().will(returnValue(RT_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::GetRunMode).stubs().will(returnValue((uint32_t)RT_RUN_MODE_ONLINE));
-
-        MOCKER_CPP_VIRTUAL(driver, &Driver::GetSqEnable)
-            .stubs()
-            .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(false))
-            .will(returnValue(RT_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::EnableSq).stubs().will(returnValue(RT_ERROR_NONE));
-        
-        MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaJettyCreate)
-            .stubs()
-            .will(returnValue(RT_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaJettyDestroy)
-            .stubs()
-            .will(returnValue(RT_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaJettyQuery)
-            .stubs()
-            .will(returnValue(RT_ERROR_NONE));
+        SetupJettyDriverMocks(driver);
         
         rtSetDevice(0);
         std::cout << "rtSetDevice end" << std::endl;
@@ -147,9 +146,9 @@ protected:
     }
 
 public:
+    static rtChipType_t originType_;
     Device* device_ = nullptr;
     Engine* engine_ = nullptr;
-    static rtChipType_t originType_;
     JettyPool* jettyPool_ = nullptr;
 };
 rtChipType_t JettyPoolTest::originType_ = CHIP_DAVID;
@@ -539,42 +538,11 @@ protected:
     virtual void SetUp()
     {
         GlobalMockObject::reset();
-        int64_t hardwareVersion = ((ARCH_V100 << 16) | (CHIP_DAVID << 8) | (VER_NA));
         Driver* driver = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
         MOCKER(halGetDeviceInfo).stubs().will(invoke(StubDavidGetDeviceInfo));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::GetDevInfo)
-            .stubs()
-            .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&hardwareVersion, sizeof(hardwareVersion)))
-            .will(returnValue(RT_ERROR_NONE));
-        char* socVer = "Ascend950PR_9599";
-        MOCKER(halGetSocVersion)
-            .stubs()
-            .with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any())
-            .will(returnValue(DRV_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::StreamBindLogicCq).stubs().will(returnValue(RT_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::StreamUnBindLogicCq).stubs().will(returnValue(RT_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::GetRunMode).stubs().will(returnValue((uint32_t)RT_RUN_MODE_ONLINE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::GetSqEnable)
-            .stubs()
-            .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(false))
-            .will(returnValue(RT_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::EnableSq).stubs().will(returnValue(RT_ERROR_NONE));
-
-        MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaJettyCreate)
-            .stubs()
-            .will(returnValue(RT_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaJettyDestroy)
-            .stubs()
-            .will(returnValue(RT_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaJettyQuery)
-            .stubs()
-            .will(returnValue(RT_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaWqeConvert)
-            .stubs()
-            .will(returnValue(RT_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaWqeFill)
-            .stubs()
-            .will(returnValue(RT_ERROR_NONE));
+        SetupJettyDriverMocks(driver);
+        MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaWqeConvert).stubs().will(returnValue(RT_ERROR_NONE));
+        MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaWqeFill).stubs().will(returnValue(RT_ERROR_NONE));
 
         rtSetDevice(0);
 
@@ -707,7 +675,6 @@ TEST_F(StreamCaptureJettyHandlerIntegrationTest, JettyManager_BindJettyForStream
 
     StreamCaptureJettyContext* ctx = mgr->GetOrCreateCaptureJettyContext(stream_, JettyType::JETTY_TYPE_H2D);
     ASSERT_NE(ctx, nullptr);
-
     int32_t streamId = static_cast<int32_t>(stream_->Id_());
     rtError_t error = mgr->BindJettyForStream(streamId, nullptr, JettyType::JETTY_TYPE_H2D);
     EXPECT_EQ(error, RT_ERROR_NONE);

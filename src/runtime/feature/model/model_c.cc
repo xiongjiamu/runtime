@@ -404,7 +404,8 @@ static rtError_t GetJettyInfoForCapture(Model * const mdl, Stream * const sinkSt
     return RT_ERROR_NONE;
 }
 
-static rtError_t GetJettyInfoFromHal(Model * const mdl, Stream * const sinkStream, JettyType type, drvSqCqPropType_t prop)
+static rtError_t GetJettyInfoFromHal(Model * const mdl, Stream * const sinkStream, JettyType type,
+    drvSqCqPropType_t prop)
 {
     uint32_t sqId = sinkStream->GetSqId();
     uint32_t deviceId = sinkStream->Device_()->Id_();
@@ -442,7 +443,8 @@ static rtError_t GetJettyInfoFromHal(Model * const mdl, Stream * const sinkStrea
     return RT_ERROR_NONE;
 }
 
-static rtError_t GetAndSaveJettyInfoInner(Model * const mdl, Stream * const sinkStream, JettyType type, drvSqCqPropType_t prop)
+static rtError_t GetAndSaveJettyInfoInner(Model * const mdl, Stream * const sinkStream, JettyType type,
+    drvSqCqPropType_t prop)
 {
     return IsSoftwareSqCaptureModel(mdl) ?
         GetJettyInfoForCapture(mdl, sinkStream, type) : GetJettyInfoFromHal(mdl, sinkStream, type, prop);
