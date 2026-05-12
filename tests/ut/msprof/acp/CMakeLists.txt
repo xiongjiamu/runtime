@@ -19,6 +19,14 @@ set(testSrc
     testcase/acp_bin_utest.cpp
     testcase/acp_manager_utest.cpp
     testcase/op_data_manager_utest.cpp
+    testcase/acp_manager_extra_utest.cpp
+    testcase/acp_manager_more_utest.cpp
+    testcase/acp_compute_device_job_utest.cpp
+    testcase/op_analyzer_utest.cpp
+    testcase/op_analyzer_more_utest.cpp
+    testcase/op_analyzer_pc_sampling_utest.cpp
+    testcase/op_misc_extra_utest.cpp
+    testcase/acp_pipe_transfer_utest.cpp
 )
 
 set(src_file
