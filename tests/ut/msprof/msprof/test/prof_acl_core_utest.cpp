@@ -1973,42 +1973,6 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AddToUploaderGetUploaderFailed) {
 
 // DISABLED: AnalyzerTs::ParseTsKeypointData signature changed to template<T>(const T*)
 TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_Analyzer_TsDataPostProc) {
-#if 0
-    GlobalMockObject::verify();
-    MOCKER_CPP(&Analysis::Dvvp::Analyze::Analyzer::ConstructAndUploadData)
-        .stubs();
-
-    std::shared_ptr<Analyzer> analyzer(new Analyzer(nullptr));
-    TsProfileKeypoint data;
-    data.head.bufSize = 0;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
-
-    data.head.bufSize = sizeof(TsProfileKeypoint);
-    data.taskId = 1;
-    data.streamId = 1;
-    data.timestamp = 1000000;
-    data.tagId = TS_KEYPOINT_START_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
-    data.timestamp = 2000000;
-    data.tagId = TS_KEYPOINT_END_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
-    data.modelId = 4;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
-
-    analyzer->profileMode_ = PROFILE_MODE_INVALID;
-    analyzer->TsDataPostProc();
-    EXPECT_EQ(PROFILE_MODE_STEP_TRACE, analyzer->profileMode_);
-
-    analyzer->profileMode_ = PROFILE_MODE_INVALID;
-    analyzer->TsDataPostProc();
-    EXPECT_EQ(PROFILE_MODE_STEP_TRACE, analyzer->profileMode_);
-
-    analyzer->profileMode_ = PROFILE_MODE_INVALID;
-    analyzer->graphTypeFlag_ = true;
-    analyzer->TsDataPostProc();
-    EXPECT_EQ(PROFILE_MODE_STEP_TRACE, analyzer->profileMode_);
-#endif  // DISABLED block above
 }
 
 TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_Ffts_PrintStats) {
@@ -2698,118 +2662,9 @@ TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_UploadOptimizeData) {
 
 // DISABLED: AnalyzerTs::ParseTsKeypointData signature changed
 TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_AnalyzerTs_UploadKeypointOp) {
-#if 0
-    GlobalMockObject::verify();
-    MOCKER_CPP(&Analysis::Dvvp::Analyze::Analyzer::ConstructAndUploadData)
-        .stubs();
-
-    std::shared_ptr<Analyzer> analyzer(new Analyzer(nullptr));
-    analyzer->profileMode_ = PROFILE_MODE_STEP_TRACE;
-    TsProfileKeypoint data;
-    data.head.bufSize = sizeof(TsProfileKeypoint);
-    data.taskId = 1;
-    data.streamId = 1;
-    data.modelId = 0;
-
-    data.indexId = 0;
-    data.timestamp = 1000000;
-    data.tagId = TS_KEYPOINT_START_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
-
-    data.timestamp = 2000000;
-    data.tagId = TS_KEYPOINT_END_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
-
-    data.indexId = 1;
-    data.timestamp = 3000000;
-    data.tagId = TS_KEYPOINT_START_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
-
-    data.timestamp = 4000000;
-    data.tagId = TS_KEYPOINT_END_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
-
-    data.indexId = 2;
-    data.timestamp = 5000000;
-    data.tagId = TS_KEYPOINT_START_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
-
-    auto &keypointOpInfo = analyzer->analyzerTs_->keypointOpInfo_;
-    analyzer->graphTypeFlag_ = true;
-    analyzer->graphIdMap_.clear();
-    analyzer->UploadKeypointOp();
-    EXPECT_EQ(3, keypointOpInfo.size());
-    analyzer->graphIdMap_.insert(std::pair<uint32_t, uint32_t>(0, 1000000));
-    analyzer->UploadKeypointOp();
-    int uploadNum = 0;
-    for (auto iter = keypointOpInfo.begin(); iter != keypointOpInfo.end(); ++iter) {
-        if (iter->second.uploaded == true) {
-            uploadNum++;
-        }
-    }
-    EXPECT_EQ(2, uploadNum);
-#endif  // DISABLED block above
 }
 
 TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_AnalyzerTs_UploadKeypointOp2) {
-#if 0
-    GlobalMockObject::verify();
-    MOCKER_CPP(&Analysis::Dvvp::Analyze::Analyzer::ConstructAndUploadData)
-        .stubs();
-
-    std::shared_ptr<Analyzer> analyzer(new Analyzer(nullptr));
-    analyzer->profileMode_ = PROFILE_MODE_STATIC_SHAPE;
-    TsProfileKeypoint data;
-    data.head.bufSize = sizeof(TsProfileKeypoint);
-    data.taskId = 1;
-    data.streamId = 1;
-    data.modelId = 0;
-
-    data.indexId = 0;
-    data.timestamp = 1000000;
-    data.tagId = TS_KEYPOINT_START_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
-
-    data.indexId = 0;
-    data.timestamp = 2000000;
-    data.tagId = TS_KEYPOINT_END_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
-
-    data.indexId = 1;
-    data.timestamp = 3000000;
-    data.tagId = TS_KEYPOINT_START_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
-
-    data.indexId = 1;
-    data.timestamp = 4000000;
-    data.tagId = TS_KEYPOINT_END_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
-
-    data.indexId = 2;
-    data.timestamp = 5000000;
-    data.tagId = TS_KEYPOINT_START_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
-
-    data.indexId = 1;
-    data.timestamp = 6000000;
-    data.tagId = TS_KEYPOINT_START_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
-
-    data.indexId = 1;
-    data.timestamp = 7000000;
-    data.tagId = TS_KEYPOINT_END_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
-
-    auto &keypointOpInfo = analyzer->analyzerTs_->keypointOpInfo_;
-    analyzer->graphTypeFlag_ = true;
-    analyzer->graphIdMap_.clear();
-    analyzer->UploadKeypointOp();
-    EXPECT_EQ(3, keypointOpInfo.size());
-
-    analyzer->graphIdMap_.insert(std::pair<uint32_t, uint32_t>(0, 1000000));
-    analyzer->UploadKeypointOp();
-    EXPECT_EQ(1, keypointOpInfo.size());
-#endif  // DISABLED block above
 }
 
 TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_GetStreamType) {
