@@ -14,6 +14,7 @@ set(TSD_CLIENT_SRC_FILE
     ${TSD_SRC_PATH}/tsdclient/src/process_mode_base.cpp
     ${TSD_SRC_PATH}/tsdclient/src/process_mode_manager.cpp
     ${TSD_SRC_PATH}/tsdclient/src/process_mode_msg_parse.cpp
+    ${TSD_SRC_PATH}/basic_component/message_builder/tsd_hdc_msg_builder.cpp
     ${TSD_SRC_PATH}/tsdclient/src/thread_mode_manager.cpp
     ${TSD_SRC_PATH}/interface/tsd_client.cpp
     ${TSD_SRC_PATH}/tsdclient/src/stub/stub_dc.cpp
@@ -60,6 +61,7 @@ set(TSD_UT_TEST_SRC_FILE
     test/aicpu_thread_package_worker_utest.cpp
     test/client_manager_utest.cpp
     test/process_manager_utest.cpp
+    test/tsd_hdc_msg_builder_utest.cpp
     test/thread_manager_utest.cpp
     test/package_process_config_utest.cpp
     test/package_verify_utest.cpp
