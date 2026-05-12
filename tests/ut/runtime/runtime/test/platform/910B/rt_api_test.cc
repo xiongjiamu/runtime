@@ -48,7 +48,7 @@
 #include "rt_unwrap.h"
 #include "npu_driver.hpp"
 #include "common_memset_d32.h"
-#include "rt_simd_utils.h"
+#include "rt_simd_memsetd32.h"
 
 #undef protected
 #undef private
