@@ -107,8 +107,8 @@ private:
     std::map<std::pair<uint32_t, JettyType>, std::unique_ptr<StreamCaptureJettyContext>> streamCaptureContexts_;
     mutable std::recursive_mutex managerLock_;
     
-    rtError_t AcquireJettyWithRetry(JettyType type, int32_t streamId, 
-                                     const CaptureModel * const excludeMdl, JettyInfo& jettyInfo);
+    rtError_t AcquireJettyWithRetry(JettyType type, int32_t streamId,
+        const CaptureModel * const excludeMdl, JettyInfo& jettyInfo);
 };
 
 } // namespace runtime

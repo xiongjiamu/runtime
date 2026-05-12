@@ -127,7 +127,8 @@ rtError_t Stream::AllocCaptureTaskWithoutLock(tsTaskType_t taskType, uint32_t sq
 
         rtError_t jettyError = RT_ERROR_NONE;
         CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(m);
-        if (captureMdl != nullptr && captureMdl->IsSoftwareSqEnable() && StreamCaptureJettyHandler::IsUbDmaTaskType(taskType)) {
+        if (captureMdl != nullptr && captureMdl->IsSoftwareSqEnable() &&
+            StreamCaptureJettyHandler::IsUbDmaTaskType(taskType)) {
             JettyType jettyType = StreamCaptureJettyHandler::GetJettyTypeFromTask(*task);
             jettyError = StreamCaptureJettyHandler::HandleCaptureBegin(
                 curCaptureStream, *task, jettyType);

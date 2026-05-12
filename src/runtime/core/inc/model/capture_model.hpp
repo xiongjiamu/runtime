@@ -274,7 +274,6 @@ public:
     rtError_t RestoreForSoftwareSq(Device * const dev);
 
     rtError_t BindJettyForUbdma();
-    rtError_t ReleaseAllJettyForUbdma();
     rtError_t RecycleAllJetty(uint32_t &h2dCount, uint32_t &d2dCount);
     
 private:

@@ -135,14 +135,6 @@ private:
     std::vector<JettyInfo> largeJettyPool_;
     std::mutex poolLock_;
 };
-
-/**
- * @brief 获取 JettyPool 实例
- * @param jettyPool 输出参数，返回 JettyPool 实例指针
- * @return rtError_t 错误码
- */
-rtError_t GetJettyPool(JettyPool*& jettyPool);
-
 } // namespace runtime
 } // namespace cce
 
