@@ -308,6 +308,7 @@ namespace acl {
         AclrtCacheLastTaskExtendInfo,
         AclrtMemMapSelectedLink,
         AclmdlRIGetId,
+        AclrtGetFuncBySymbol,
         // this is the end, can not add after AclRtProfTypeEnd
         AclRtProfTypeEnd
     };

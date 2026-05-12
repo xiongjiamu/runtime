@@ -304,6 +304,7 @@ namespace acl {
         {AclProfType::AclrtDeviceGetP2PAtomicCapabilities,      "aclrtDeviceGetP2PAtomicCapabilities"},
         {AclProfType::AclrtMemMapSelectedLink,                  "aclrtMemMapSelectedLink"},
         {AclProfType::AclmdlRIGetId,                            "aclmdlRIGetId"},
+        {AclProfType::AclrtGetFuncBySymbol,                     "aclrtGetFuncBySymbol"},
 };
 
 aclError RegisterType(const uint32_t index) {
