@@ -23,6 +23,7 @@ public:
     ~CtrlSQ() noexcept override;
 
     rtError_t Setup();
+    void TearDown() noexcept;
 
     /**
         create ctrl task, alloc task and init task

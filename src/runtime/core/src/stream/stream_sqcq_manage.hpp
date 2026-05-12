@@ -87,7 +87,8 @@ struct rtStreamInfoExMsg_t {
 class StreamSqCqManage : public NoCopy {
 public:
     explicit StreamSqCqManage(Device * const dev);
-    virtual ~StreamSqCqManage() = default;
+    ~StreamSqCqManage() override;
+    virtual void TearDown() noexcept;
 
     rtError_t AllocStreamSqCq(const Stream * const newStm, const uint32_t priority, uint32_t drvFlag, uint32_t &sqId,
                               uint32_t &cqId);

@@ -72,6 +72,34 @@ TEST_F(XpuStreamSqCqManageTest, should_be_success_when_allocXpuStreamSqCq)
     DELETE_O (device);
 }
 
+TEST_F(XpuStreamSqCqManageTest, TearDownIsIdempotent)
+{
+    XpuDevice *device = new XpuDevice(1);
+    XpuStreamSqCqManage manage(device);
+
+    manage.streamIdToSqIdMap_[1U] = 2U;
+    manage.streamIdToCqIdMap_[1U] = 3U;
+    manage.sqIdToStreamIdMap_[2U] = 1U;
+    manage.sqIdRefMap_[2U] = 1U;
+    manage.streams_[1U] = nullptr;
+    manage.normalCq_ = 3U;
+
+    manage.TearDown();
+    EXPECT_TRUE(manage.streamIdToSqIdMap_.empty());
+    EXPECT_TRUE(manage.streamIdToCqIdMap_.empty());
+    EXPECT_TRUE(manage.sqIdToStreamIdMap_.empty());
+    EXPECT_TRUE(manage.sqIdRefMap_.empty());
+    EXPECT_TRUE(manage.streams_.empty());
+    EXPECT_EQ(manage.normalCq_, UINT32_MAX);
+    EXPECT_EQ(manage.device_, nullptr);
+
+    manage.TearDown();
+    EXPECT_TRUE(manage.streamIdToSqIdMap_.empty());
+    EXPECT_TRUE(manage.streams_.empty());
+
+    DELETE_O(device);
+}
+
 TEST_F(XpuStreamSqCqManageTest, allocXpuStreamSqCq_should_be_duplicate_when_streamIdToSqIdMap_found_streamId)
 {
     // 正常调用流程

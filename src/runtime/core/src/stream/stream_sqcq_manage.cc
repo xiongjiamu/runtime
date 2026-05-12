@@ -14,6 +14,37 @@
 namespace cce {
 namespace runtime {
 StreamSqCqManage::StreamSqCqManage(Device * const dev) : NoCopy(), device_(dev), normalCq_(UINT32_MAX) {}
+
+StreamSqCqManage::~StreamSqCqManage()
+{
+    TearDown();
+}
+
+void StreamSqCqManage::TearDown() noexcept
+{
+    {
+        const std::lock_guard<std::mutex> stmLock(streamMapLock_);
+        streamIdToSqIdMap_.clear();
+        streamIdToCqIdMap_.clear();
+        sqIdToStreamIdMap_.clear();
+        sqIdRefMap_.clear();
+        sqIdMutex_.clear();
+        normalCq_ = UINT32_MAX;
+    }
+
+    {
+        const std::lock_guard<std::mutex> logicLock(logicCqLock_);
+        logicCqIdMap_.clear();
+    }
+
+    {
+        const std::lock_guard<std::mutex> streamLock(streamIdToStreamMapLock_);
+        streams_.clear();
+    }
+
+    device_ = nullptr;
+}
+
 void StreamSqCqManage::FillStreamInfoEx(const Stream * const stm, rtStreamInfoExMsg_t &infoEX) const
 {
     FillStreamAttrSimt(stm, infoEX);

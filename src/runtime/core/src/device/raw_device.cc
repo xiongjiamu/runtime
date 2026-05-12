@@ -128,6 +128,9 @@ RawDevice::~RawDevice() noexcept
     DELETE_O(ctrlRes_);
     DeleteStream(primaryStream_);
     DeleteStream(tsFftsDsaStream_);
+    if (ctrlSQ_ != nullptr) {
+        ctrlSQ_->TearDown();
+    }
     ctrlSQ_.reset();
     if (argLoader_ != nullptr) {
         argLoader_->TearDown();
@@ -141,6 +144,9 @@ RawDevice::~RawDevice() noexcept
         spmPool_->TearDown();
     }
     DELETE_O(spmPool_);
+    if (streamSqCqManage_ != nullptr) {
+        streamSqCqManage_->TearDown();
+    }
     DELETE_O(streamSqCqManage_);
     if (kernelMemPoolMng_ != nullptr) {
         kernelMemPoolMng_->TearDown();
@@ -795,6 +801,9 @@ TASK_FACTORY_FREE:
     }
     DELETE_O(taskFactory_);
 STREAM_TABLE_FREE:
+    if (streamSqCqManage_ != nullptr) {
+        streamSqCqManage_->TearDown();
+    }
     DELETE_O(streamSqCqManage_);
 LOADER_FREE:
     if (argLoader_ != nullptr) {

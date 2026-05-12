@@ -25,6 +25,7 @@
 #include "npu_driver.hpp"
 #include "ctrl_res_pool.hpp"
 #include "stream_sqcq_manage.hpp"
+#include "stream_factory.hpp"
 #include "api_impl.hpp"
 #include "aicpu_err_msg.hpp"
 #include "thread_local_container.hpp"
@@ -38,6 +39,18 @@
 
 using namespace testing;
 using namespace cce::runtime;
+
+class CtrlSQSetupFailStream : public Stream {
+public:
+    explicit CtrlSQSetupFailStream(Device *const dev) : Stream(dev, 0U, RT_STREAM_PRIMARY_DEFAULT)
+    {
+    }
+
+    rtError_t Setup() override
+    {
+        return RT_ERROR_DRV_ERR;
+    }
+};
 
 class DeviceTest : public testing::Test
 {
@@ -1420,6 +1433,53 @@ TEST_F(DeviceTest, CtrlStreamFailSetupTest)
     device->CtrlStreamSetup();
     EXPECT_EQ(device->ctrlStream_, nullptr);
     DELETE_O(device);
+}
+
+TEST_F(DeviceTest, CtrlSQTearDownIsIdempotent)
+{
+    Runtime *const runtime = const_cast<Runtime *>(Runtime::Instance());
+    const bool isDisableThread = runtime->GetDisableThread();
+    runtime->SetDisableThread(false);
+
+    RawDevice device(1);
+    ASSERT_EQ(device.Init(), RT_ERROR_NONE);
+
+    CtrlSQ ctrlSq(&device);
+    ctrlSq.stream_ = new (std::nothrow) Stream(&device, 0U, RT_STREAM_PRIMARY_DEFAULT);
+    ASSERT_NE(ctrlSq.stream_, nullptr);
+
+    ctrlSq.TearDown();
+    EXPECT_EQ(ctrlSq.stream_, nullptr);
+    EXPECT_EQ(ctrlSq.device_, &device);
+
+    ctrlSq.TearDown();
+    EXPECT_EQ(ctrlSq.stream_, nullptr);
+    EXPECT_EQ(ctrlSq.device_, &device);
+
+    runtime->SetDisableThread(isDisableThread);
+}
+
+TEST_F(DeviceTest, CtrlSQSetupFailRollsBackStream)
+{
+    Runtime *const runtime = const_cast<Runtime *>(Runtime::Instance());
+    const bool isDisableThread = runtime->GetDisableThread();
+    runtime->SetDisableThread(false);
+
+    RawDevice device(1);
+    ASSERT_EQ(device.Init(), RT_ERROR_NONE);
+
+    Stream *const stream = new (std::nothrow) CtrlSQSetupFailStream(&device);
+    ASSERT_NE(stream, nullptr);
+    MOCKER_CPP((&StreamFactory::CreateStream))
+        .stubs()
+        .will(returnValue(stream));
+
+    CtrlSQ ctrlSq(&device);
+    EXPECT_EQ(ctrlSq.Setup(), RT_ERROR_DRV_ERR);
+    EXPECT_EQ(ctrlSq.stream_, nullptr);
+    EXPECT_EQ(ctrlSq.device_, &device);
+
+    runtime->SetDisableThread(isDisableThread);
 }
 
 TEST_F(DeviceTest, STARS_CORE_FFTSPLUS_0)

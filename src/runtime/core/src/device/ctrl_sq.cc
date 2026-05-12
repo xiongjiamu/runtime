@@ -27,7 +27,13 @@ CtrlSQ::CtrlSQ(Device * const dev): NoCopy(), device_(dev), stream_(nullptr)
 
 CtrlSQ::~CtrlSQ() noexcept
 {
-    (void)DeleteStream(stream_);
+    TearDown();
+    device_ = nullptr;
+}
+
+void CtrlSQ::TearDown() noexcept
+{
+    DeleteStream(stream_);
 }
 
 rtError_t CtrlSQ::Setup()
@@ -40,7 +46,7 @@ rtError_t CtrlSQ::Setup()
     RT_LOG(RT_LOG_INFO, "CtrlSQ create success, stream_id=%d.", stream_->Id_());
     stream_->SetCtrlSQStream();
     const rtError_t error = stream_->Setup();
-    ERROR_PROC_RETURN_MSG_INNER(error, DeleteStream(stream_);,
+    ERROR_PROC_RETURN_MSG_INNER(error, TearDown();,
         "CtrlSQ setup failed, retCode=%#x.", error);
     RT_LOG(RT_LOG_INFO, "CtrlSQ setup success, stream_id=%d.", stream_->Id_());
     return error;

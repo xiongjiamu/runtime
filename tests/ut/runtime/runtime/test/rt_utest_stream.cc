@@ -726,6 +726,35 @@ TEST_F(StreamTest, stream_StreamSqCqManage)
     delete dev;
 }
 
+TEST_F(StreamTest, StreamSqCqManage_TearDownIsIdempotent)
+{
+    StreamSqCqManage manage(nullptr);
+    rtLogicCqInfo_t logicCqInfo = {};
+    logicCqInfo.logicCqId = 1U;
+
+    manage.streamIdToSqIdMap_[1U] = 2U;
+    manage.streamIdToCqIdMap_[1U] = 3U;
+    manage.sqIdToStreamIdMap_[2U] = 1U;
+    manage.sqIdRefMap_[2U] = 1U;
+    manage.logicCqIdMap_[1U][1U] = logicCqInfo;
+    manage.streams_[1U] = nullptr;
+    manage.normalCq_ = 3U;
+
+    manage.TearDown();
+    EXPECT_TRUE(manage.streamIdToSqIdMap_.empty());
+    EXPECT_TRUE(manage.streamIdToCqIdMap_.empty());
+    EXPECT_TRUE(manage.sqIdToStreamIdMap_.empty());
+    EXPECT_TRUE(manage.sqIdRefMap_.empty());
+    EXPECT_TRUE(manage.logicCqIdMap_.empty());
+    EXPECT_TRUE(manage.streams_.empty());
+    EXPECT_EQ(manage.normalCq_, UINT32_MAX);
+    EXPECT_EQ(manage.device_, nullptr);
+
+    manage.TearDown();
+    EXPECT_TRUE(manage.streamIdToSqIdMap_.empty());
+    EXPECT_TRUE(manage.streams_.empty());
+}
+
 TEST_F(StreamTest, stream_StreamSqCqManage_add_full)
 {
     rtError_t error;

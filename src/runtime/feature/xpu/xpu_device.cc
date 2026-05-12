@@ -35,6 +35,9 @@ XpuDevice::~XpuDevice() noexcept
     }
     DELETE_O(streamIdBitmap_);
     DELETE_O(xpuArgLoader_);
+    if (streamSqCqManage_ != nullptr) {
+        streamSqCqManage_->TearDown();
+    }
     DELETE_O(streamSqCqManage_);
 }
 
