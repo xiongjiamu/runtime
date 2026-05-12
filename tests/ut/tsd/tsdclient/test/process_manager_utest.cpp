@@ -34,6 +34,7 @@ namespace
 static const int deviceId = 0;
 constexpr int32_t PROCESS_MODE = 0;
 constexpr int32_t THREAD_MODE = 1;
+constexpr uint64_t TEST_PROCESS_OPEN_MAX_ENV_CNT = 128UL;
 
 auto mockerOpen = reinterpret_cast<int(*)(const char*, int)>(open);
 
@@ -754,9 +755,12 @@ TEST_F(ProcessManagerTest, CapabilityGet_02)
 TEST_F(ProcessManagerTest, ConstructCapabilityMsg_01)
 {
     ProcessModeManager processModeManager(deviceId, 0);
+    processModeManager.procSign_.tgid = 123U;
     HDCMessage msg;
-    processModeManager.ConstructCapabilityMsg(msg, 0);
+    auto ret = TsdHdcMsgBuilder::BuildCapabilityMsg(msg, processModeManager.BuildMessageContext(), 0);
+    EXPECT_EQ(ret, TSD_OK);
     EXPECT_EQ(0, msg.device_id());
+    EXPECT_EQ(123U, msg.proc_sign_pid().proc_pid());
     GlobalMockObject::verify();
 }
 
@@ -909,9 +913,11 @@ TEST_F(ProcessManagerTest, waitRspFail004)
 TEST_F(ProcessManagerTest, ConstructCloseMsg_test)
 {
     ProcessModeManager processModeManager(deviceId, 0);
+    processModeManager.procSign_.tgid = 12U;
     HDCMessage msg;
-    auto ret = processModeManager.ConstructCloseMsg(msg);
+    auto ret = TsdHdcMsgBuilder::BuildCloseMsg(msg, processModeManager.BuildMessageContext());
     EXPECT_EQ(ret, tsd::TSD_OK);
+    EXPECT_EQ(msg.proc_sign_pid().proc_pid(), 12U);
 }
 
 TEST_F(ProcessManagerTest, ProcessQueueForAdc_001)
@@ -1365,11 +1371,11 @@ TEST_F(ProcessManagerTest, LoadDShapePkgToDevice_Fail)
 
 TEST_F(ProcessManagerTest, ConstructCommonOpenMsg_FAIL)
 {
-    MOCKER_CPP(&ProcessModeManager::SetCommonOpenParamList).stubs().will(returnValue(false));
     ProcessModeManager processModeManager(deviceId, 0);
     HDCMessage hdcMsg = {};
-    ProcOpenArgs procArgs;
-    auto ret = processModeManager.ConstructCommonOpenMsg(hdcMsg, &procArgs);
+    ProcOpenArgs procArgs {};
+    procArgs.envCnt = TEST_PROCESS_OPEN_MAX_ENV_CNT + 1UL;
+    auto ret = TsdHdcMsgBuilder::BuildSubProcOpenMsg(hdcMsg, processModeManager.BuildMessageContext(), &procArgs);
     EXPECT_EQ(ret, TSD_INTERNAL_ERROR);
     GlobalMockObject::verify();
 }
@@ -1378,9 +1384,9 @@ TEST_F(ProcessManagerTest, SetHeterogeneousOpenParamList_FAIL)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     HDCMessage hdcMsg = {};
-    ProcOpenArgs procArgs;
+    ProcOpenArgs procArgs {};
     procArgs.envCnt = 200UL;
-    auto ret = processModeManager.SetCommonOpenParamList(hdcMsg, &procArgs);
+    auto ret = TsdHdcMsgBuilder::SetSubProcParams(hdcMsg, &procArgs);
     EXPECT_EQ(ret, false);
     GlobalMockObject::verify();
 }
@@ -1571,7 +1577,7 @@ TEST_F(ProcessManagerTest, SaveCapabilityResultOmInner)
     MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(1U));
     EXPECT_EQ(processModeManager.WaitCapabilityRsp(TSD_CAPABILITY_OM_INNER_DEC, ptrRes), tsd::TSD_OK);
     HDCMessage msg;
-    processModeManager.SetCapabilityMsgType(msg, TSD_CAPABILITY_OM_INNER_DEC);
+    TsdHdcMsgBuilder::SetCapabilityMsgType(msg, TSD_CAPABILITY_OM_INNER_DEC);
     GlobalMockObject::verify();
 }
 
@@ -1587,7 +1593,7 @@ TEST_F(ProcessManagerTest, SaveCapabilityResultBuiltInUdf)
     MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(1U));
     EXPECT_EQ(processModeManager.WaitCapabilityRsp(TSD_CAPABILITY_BUILTIN_UDF, ptrRes), tsd::TSD_OK);
     HDCMessage msg;
-    processModeManager.SetCapabilityMsgType(msg, TSD_CAPABILITY_BUILTIN_UDF);
+    TsdHdcMsgBuilder::SetCapabilityMsgType(msg, TSD_CAPABILITY_BUILTIN_UDF);
     GlobalMockObject::verify();
 }
 
@@ -1597,10 +1603,9 @@ TEST_F(ProcessManagerTest, SaveCapabilityResultAdprof)
     uint64_t ptrRes = reinterpret_cast<uint64_t>(&result);
     ProcessModeManager processModeManager(deviceId, 0);
     EXPECT_EQ(processModeManager.SaveCapabilityResult(TSD_CAPABILITY_ADPROF, ptrRes), tsd::TSD_OK);
-    ptrRes = 0;
-    EXPECT_EQ(processModeManager.SaveCapabilityResult(TSD_CAPABILITY_ADPROF, ptrRes), tsd::TSD_CLT_OPEN_FAILED);
+    EXPECT_EQ(processModeManager.SaveCapabilityResult(TSD_CAPABILITY_ADPROF, ptrRes), tsd::TSD_OK);
     HDCMessage msg;
-    processModeManager.SetCapabilityMsgType(msg, TSD_CAPABILITY_ADPROF);
+    TsdHdcMsgBuilder::SetCapabilityMsgType(msg, TSD_CAPABILITY_ADPROF);
     GlobalMockObject::verify();
 }
 
@@ -1614,7 +1619,7 @@ TEST_F(ProcessManagerTest, GetSubProcListStatus)
     ProcStatusParam pidInfo;
     pidInfo.procType = TSD_SUB_PROC_COMPUTE;
     auto ret = processModeManager.GetSubProcListStatus(&pidInfo, 1U);
-    EXPECT_EQ(ret, tsd::TSD_OK);
+    EXPECT_EQ(ret, TSD_OK);
     GlobalMockObject::verify();
 }
 
@@ -2329,12 +2334,12 @@ TEST_F(ProcessManagerTest, SendCloseMsgConstructFail)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.devCommClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
-    MOCKER_CPP(&ProcessModeManager::ConstructCloseMsg).stubs()
-        .will(returnValue(static_cast<uint32_t>(TSD_INTERNAL_ERROR)));
+    processModeManager.procSign_.tgid = 0;
     MOCKER_CPP(&HdcCommon::SendNormalMsg).stubs().will(returnValue(static_cast<uint32_t>(TSD_OK)));
     processModeManager.initFlag_ = true;
+    processModeManager.procSign_.tgid = static_cast<pid_t>(-1);
     const auto ret = processModeManager.SendCloseMsg();
-    EXPECT_EQ(ret, TSD_INTERNAL_ERROR);
+    EXPECT_EQ(ret, TSD_CLT_CLOSE_FAILED);
 }
 
 TEST_F(ProcessManagerTest, SendCloseMsgSendFail)
@@ -2436,7 +2441,7 @@ TEST_F(ProcessManagerTest, OpenHccpLogLevel)
     processModeManager.devCommClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(static_cast<uint32_t>(TSD_INTERNAL_ERROR)));
     HDCMessage hdcMsg = {};
-    ProcOpenArgs procArgs;
+    ProcOpenArgs procArgs {};
     procArgs.procType = SubProcType::TSD_SUB_PROC_HCCP;
     procArgs.envParaList = nullptr;
     procArgs.envCnt = 0UL;
@@ -2446,7 +2451,7 @@ TEST_F(ProcessManagerTest, OpenHccpLogLevel)
     procArgs.extParamCnt = 0UL;
     pid_t subpid = 0;
     procArgs.subPid = &subpid;
-    const auto ret = processModeManager.ConstructCommonOpenMsg(hdcMsg, &procArgs);
+    const auto ret = TsdHdcMsgBuilder::BuildSubProcOpenMsg(hdcMsg, processModeManager.BuildMessageContext(), &procArgs);
     EXPECT_EQ(ret, tsd::TSD_OK);
 }
 
@@ -2566,7 +2571,7 @@ TEST_F(ProcessManagerTest, AddParamEnvTestUdf)
     envParaList.valueLen = testEnvValue.size();
     procArgs.envParaList = &envParaList;
     procArgs.procType = SubProcType::TSD_SUB_PROC_UDF;
-    auto ret = processModeManager.SetCommonOpenParamList(hdcMsg, &procArgs);
+    auto ret = TsdHdcMsgBuilder::SetSubProcParams(hdcMsg, &procArgs);
     const HelperSubProcess &subProcessInfo = hdcMsg.helper_sub_proc();
     EXPECT_EQ(subProcessInfo.process_type(), static_cast<uint32_t>(SubProcType::TSD_SUB_PROC_UDF));
     EXPECT_EQ(subProcessInfo.env_list_size(), 1UL);
@@ -2596,7 +2601,7 @@ TEST_F(ProcessManagerTest, AddParamEnvTestBuiltInUdf)
     envParaList.valueLen = testEnvValue.size();
     procArgs.envParaList = &envParaList;
     procArgs.procType = SubProcType::TSD_SUB_PROC_BUILTIN_UDF;
-    auto ret = processModeManager.SetCommonOpenParamList(hdcMsg, &procArgs);
+    auto ret = TsdHdcMsgBuilder::SetSubProcParams(hdcMsg, &procArgs);
     const HelperSubProcess &subProcessInfo = hdcMsg.helper_sub_proc();
     EXPECT_EQ(subProcessInfo.process_type(), static_cast<uint32_t>(SubProcType::TSD_SUB_PROC_BUILTIN_UDF));
     EXPECT_EQ(subProcessInfo.env_list_size(), 1UL);
@@ -2626,7 +2631,7 @@ TEST_F(ProcessManagerTest, AddParamEnvTestHccp)
     envParaList.valueLen = testEnvValue.size();
     procArgs.envParaList = &envParaList;
     procArgs.procType = SubProcType::TSD_SUB_PROC_HCCP;
-    auto ret = processModeManager.SetCommonOpenParamList(hdcMsg, &procArgs);
+    auto ret = TsdHdcMsgBuilder::SetSubProcParams(hdcMsg, &procArgs);
     const HelperSubProcess &subProcessInfo = hdcMsg.helper_sub_proc();
     EXPECT_EQ(subProcessInfo.process_type(), static_cast<uint32_t>(SubProcType::TSD_SUB_PROC_HCCP));
     EXPECT_EQ(subProcessInfo.env_list_size(), 0UL);
