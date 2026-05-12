@@ -494,3 +494,10 @@ install(TARGETS queue_schedule
     RUNTIME DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/bin
     ${INSTALL_OPTIONAL} COMPONENT npu-runtime
 )
+
+# 安装 example/5_performance/profiling/3_mstx_with_domain
+install(DIRECTORY ${RUNTIME_DIR}/example/5_performance/profiling/3_mstx_with_domain/
+    DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/example/5_performance/profiling/3_mstx_with_domain
+    ${INSTALL_OPTIONAL}
+    COMPONENT npu-runtime
+)
