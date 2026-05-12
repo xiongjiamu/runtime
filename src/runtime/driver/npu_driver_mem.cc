@@ -467,7 +467,15 @@ rtError_t NpuDriver::GetAllocationGranularity(const rtDrvMemProp_t *prop, rtDrvM
     COND_RETURN_WARN(&halMemGetAllocationGranularity == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halMemGetAllocationGranularity does not exist");
 
-    drvRet = halMemGetAllocationGranularity(RtPtrToPtr<const struct drv_mem_prop *>(prop),
+    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+    DevProperties properties;
+    auto error = GET_DEV_PROPERTIES(chipType, properties);
+    COND_RETURN_WARN(error != RT_ERROR_NONE, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Failed to access device properties when chipType=%d.", chipType);
+
+    rtDrvMemProp_t mappedProp = *prop;
+    MapPhysicalMemTypeByPolicy(&mappedProp, properties.physicalMemTypePolicy);
+    drvRet = halMemGetAllocationGranularity(RtPtrToPtr<const struct drv_mem_prop *>(&mappedProp),
         static_cast<drv_mem_granularity_options>(option), granularity);
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halMemGetAllocationGranularity does not support.");
