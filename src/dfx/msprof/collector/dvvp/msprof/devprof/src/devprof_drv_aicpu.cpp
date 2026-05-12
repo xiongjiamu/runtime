@@ -200,8 +200,10 @@ int32_t DevprofDrvAicpu::Stop()
     stopped_ = true;
     profConfig_ = 0;
 
-    if (Thread::Stop() != PROFILING_SUCCESS) {
-        MSPROF_LOGE("Failed to stop report %s thread", AICPU_PROFILING_REPORT_THREAD_NAME);
+    if (!isSupportHostMove_) {
+        if (Thread::Stop() != PROFILING_SUCCESS) {
+            MSPROF_LOGE("Failed to stop report %s thread.", AICPU_PROFILING_REPORT_THREAD_NAME);
+        }
     }
 
     aicpuAdditionalBuffer_.Print();
@@ -210,6 +212,11 @@ int32_t DevprofDrvAicpu::Stop()
 
 void DevprofDrvAicpu::Release()
 {
+    if (isSupportHostMove_) {
+        if (Thread::Stop() != PROFILING_SUCCESS) {
+            MSPROF_LOGE("Failed to stop report %s thread.", AICPU_PROFILING_REPORT_THREAD_NAME);
+        }
+    }
     UninitHostMoveBuffer();
     SetSupportHostMove(false);
 }
