@@ -30,7 +30,7 @@ uint64_t GetTickCount(void)
 uint32_t GetCurrentTid(void)
 {
     if (g_currentTid == 0U) {
-        g_currentTid = PidTidFetcher::GetCurrentTid();
+        g_currentTid = static_cast<uint32_t>(mmGetTid());
     }
     return g_currentTid;
 }
@@ -314,11 +314,6 @@ rtError_t LocalNotifier::Reset()
 uint32_t PidTidFetcher::GetCurrentPid(void)
 {
     return static_cast<uint32_t>(mmGetPid());
-}
-
-uint32_t PidTidFetcher::GetCurrentTid(void)
-{
-    return static_cast<uint32_t>(mmGetTid());
 }
 
 uint64_t PidTidFetcher::GetCurrentUserTid(void)
