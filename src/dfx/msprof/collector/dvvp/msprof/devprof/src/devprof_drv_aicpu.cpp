@@ -119,10 +119,17 @@ STATIC int32_t ProfSampleAicpu(ProfSamplePara *para)
 
 STATIC int32_t ProfStopAicpu(ProfSampleStopPara *para)
 {
-    UNUSED(para);
-    MSPROF_EVENT("drv stop aicpu");
-    DevprofDrvAicpu::instance()->DeviceReportStop();
-    return DevprofDrvAicpu::instance()->Stop();
+    if (para == nullptr) {
+        MSPROF_LOGE("ProfStopAicpu para is nullptr");
+        return PROFILING_FAILED;
+    }
+    MSPROF_EVENT("drv stop aicpu, release_flag=%u", para->release_flag);
+    if (para->release_flag == 1U) {
+        DevprofDrvAicpu::instance()->DeviceReportStop();
+        return DevprofDrvAicpu::instance()->Stop();
+    }
+    DevprofDrvAicpu::instance()->Release();
+    return PROFILING_SUCCESS;
 }
 
 DevprofDrvAicpu::DevprofDrvAicpu() : stopped_(false), devId_(0), channelId_(0), profConfig_(0),
@@ -192,13 +199,19 @@ int32_t DevprofDrvAicpu::Stop()
 {
     stopped_ = true;
     profConfig_ = 0;
+
     if (Thread::Stop() != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to stop report %s thread", AICPU_PROFILING_REPORT_THREAD_NAME);
     }
+
     aicpuAdditionalBuffer_.Print();
-    SetSupportHostMove(false);
-    UninitHostMoveBuffer();
     return PROFILING_SUCCESS;
+}
+
+void DevprofDrvAicpu::Release()
+{
+    UninitHostMoveBuffer();
+    SetSupportHostMove(false);
 }
 
 int32_t DevprofDrvAicpu::SendAddtionalInfo() {
@@ -308,7 +321,7 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
     (void)errorContext;
 
     if (isSupportHostMove_) {
-        while (!stopped_) {
+        while (!stopped_ || (aicpuAdditionalBuffer_.GetUsedSize() != 0)) {
             if (aicpuAdditionalBuffer_.GetUsedSize() == 0) {
                 (void)OsalSleep(WAIT_DATA_TIME);
                 continue;
@@ -344,6 +357,22 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
             }
             aicpuAdditionalBuffer_.BatchPopBufferIndexShift(outPtr, sizeof(MsprofAdditionalInfo));
         }
+
+        MSPROF_LOGI("Host move: all pending data flushed, waiting for host to drain buffer");
+        while (true) {
+            uint32_t writeIdx = hostMoveWriteIndex_.load(std::memory_order_relaxed);
+            uint32_t rptr = *hostMoveRptr_;
+            uint32_t maxIdx = static_cast<uint32_t>(hostMoveBufferSize_ / HOST_MOVE_BUF_UNIT);
+            uint32_t pending = (writeIdx >= rptr) ? (writeIdx - rptr) : (maxIdx - rptr + writeIdx);
+            if (pending == 0) {
+                MSPROF_LOGI("Host move: host has drained all data, wptr=%u rptr=%u", writeIdx, rptr);
+                break;
+            }
+            MSPROF_LOGI("Host move: waiting for host to drain, pending=%u wptr=%u rptr=%u",
+                pending, writeIdx, rptr);
+            (void)OsalSleep(WAIT_DATA_TIME);
+        }
+
         (void)OsalSleep(WAIT_DRV_TIME);
         return;
     }
