@@ -75,6 +75,8 @@ int32_t DevprofDrvAicpu::ReportAdditionalInfo(uint32_t agingFlag, ConstVoidPtr d
         MSPROF_LOGE("Try push buff failed, size: %" PRIu64 " bytes, ret:%d.", length, ret);
         return PROFILING_FAILED;
     }
+    MSPROF_LOGI("ReportAdditionalInfo pushed %u bytes, isSupportHostMove_=%d, GetUsedSize=%zu",
+        length, isSupportHostMove_, aicpuAdditionalBuffer_.GetUsedSize());
     return PROFILING_SUCCESS;
 }
 
@@ -126,8 +128,12 @@ STATIC int32_t ProfStopAicpu(ProfSampleStopPara *para)
     MSPROF_EVENT("drv stop aicpu, release_flag=%u", para->release_flag);
     if (para->release_flag == 1U) {
         DevprofDrvAicpu::instance()->DeviceReportStop();
+        MSPROF_LOGI("ProfStopAicpu pause: calling Stop(), isSupportHostMove_=%d",
+            DevprofDrvAicpu::instance()->IsSupportHostMove());
         return DevprofDrvAicpu::instance()->Stop();
     }
+    MSPROF_LOGI("ProfStopAicpu release: calling Release(), isSupportHostMove_=%d",
+        DevprofDrvAicpu::instance()->IsSupportHostMove());
     DevprofDrvAicpu::instance()->Release();
     return PROFILING_SUCCESS;
 }
@@ -320,6 +326,9 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
 {
     (void)errorContext;
 
+    MSPROF_LOGI("Run() enter, isSupportHostMove_=%d, hostMoveBuffer_=%p, hostMoveWptr_=%p, hostMoveRptr_=%p",
+        isSupportHostMove_, hostMoveBuffer_, hostMoveWptr_, hostMoveRptr_);
+
     if (isSupportHostMove_) {
         while (!stopped_ || (aicpuAdditionalBuffer_.GetUsedSize() != 0)) {
             if (aicpuAdditionalBuffer_.GetUsedSize() == 0) {
@@ -506,6 +515,10 @@ int32_t DevprofDrvAicpu::WriteToHostMoveBuffer(const MsprofAdditionalInfo *data,
         return PROFILING_FAILED;
     }
 
+    MSPROF_LOGI("WriteToHostMoveBuffer: writeIdx=%u, writeOffset=%u, hostMoveBuffer_=%p, hostMoveWptr_=%p (*wptr=%u)",
+        writeIdx, writeOffset, hostMoveBuffer_, hostMoveWptr_,
+        (hostMoveWptr_ != nullptr) ? *hostMoveWptr_ : 0xFFFF);
+
     errno_t ret = memcpy_s(hostMoveBuffer_ + writeOffset, bufferLimit - writeOffset, data, dataSize);
     if (ret != EOK) {
         MSPROF_LOGE("Memcpy to host move buffer failed, ret: %d", ret);
@@ -515,7 +528,8 @@ int32_t DevprofDrvAicpu::WriteToHostMoveBuffer(const MsprofAdditionalInfo *data,
     uint32_t newWriteIdx = (writeIdx + 1) % (bufferLimit / HOST_MOVE_BUF_UNIT);
     hostMoveWriteIndex_.store(newWriteIdx, std::memory_order_release);
     *hostMoveWptr_ = newWriteIdx;
-    MSPROF_LOGD("Write to host move buffer success, writeIdx=%u -> %u", writeIdx, newWriteIdx);
+    MSPROF_LOGI("WriteToHostMoveBuffer done: newWriteIdx=%u, *hostMoveWptr_=%u",
+        newWriteIdx, *hostMoveWptr_);
     return PROFILING_SUCCESS;
 }
 
