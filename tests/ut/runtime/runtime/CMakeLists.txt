@@ -397,6 +397,7 @@ set(runtimeut_src_tiny_exclude_list
     ${TOP_DIR}/src/runtime/core/src/task/v200/src/task/v200/task_proc_func_register.cc
     ${TOP_DIR}/src/runtime/core/src/event/ipc_event.cc
     ${TOP_DIR}/src/runtime/core/src/event/ipc_event_starsV2.cc
+    ${TOP_DIR}/src/runtime/core/src/memory/rt_simd_memsetd32.cpp
     ${TOP_DIR}/src/runtime/core/src/pool/event_pool.cc
     ${TOP_DIR}/src/runtime/core/src/pool/event_expanding.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/event/notify_task_v200.cc
@@ -515,6 +516,7 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/core/src/device/ini_parse_utils.cc
     ${TOP_DIR}/src/runtime/core/src/memory/mem_type.cc
     ${TOP_DIR}/src/runtime/core/src/memory/common_memset_d32.cpp
+    ${TOP_DIR}/src/runtime/core/src/memory/rt_simd_memsetd32.cpp
     ${TOP_DIR}/src/runtime/core/src/plugin_manage/runtime_keeper.cc
     ${TOP_DIR}/src/runtime/core/src/plugin_manage/v100/plugin_old_arch.cc
     ${TOP_DIR}/src/runtime/core/src/utils/capability.cc
@@ -665,6 +667,7 @@ set(runtimeut_david_src_list
     ${TOP_DIR}/src/runtime/core/src/device/ini_parse_utils.cc
     ${TOP_DIR}/src/runtime/core/src/memory/mem_type.cc
     ${TOP_DIR}/src/runtime/core/src/memory/common_memset_d32.cpp
+    ${TOP_DIR}/src/runtime/core/src/memory/rt_simd_memsetd32.cpp
     ${TOP_DIR}/src/runtime/core/src/plugin_manage/runtime_keeper.cc
     ${TOP_DIR}/src/runtime/core/src/plugin_manage/v200/plugin_old_arch.cc
     ${TOP_DIR}/src/runtime/core/src/utils/capability.cc
@@ -1175,7 +1178,6 @@ set(runtimeut_src_tiny_list_all
     ${TOP_DIR}/src/runtime/core/src/kernel/v100/kernel.cc
     ${TOP_DIR}/src/runtime/core/src/runtime.cc
     ${TOP_DIR}/src/runtime/core/src/memory/mem_type.cc
-    ${TOP_DIR}/src/runtime/core/src/memory/common_memset_d32.cpp
     ${TOP_DIR}/src/runtime/core/src/task/v100/stub_task.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/v100/program_plat.cc
     ${TOP_DIR}/src/runtime/core/src/launch/xpu_aicpu_c_stub.cc
@@ -1500,6 +1502,7 @@ set(runtimeut_v201_src_list
     ${TOP_DIR}/src/runtime/core/src/device/ini_parse_utils.cc
     ${TOP_DIR}/src/runtime/core/src/memory/mem_type.cc
     ${TOP_DIR}/src/runtime/core/src/memory/common_memset_d32.cpp
+    ${TOP_DIR}/src/runtime/core/src/memory/rt_simd_memsetd32.cpp
     ${TOP_DIR}/src/runtime/core/src/plugin_manage/runtime_keeper.cc
     ${TOP_DIR}/src/runtime/core/src/plugin_manage/v200/plugin_old_arch.cc
     ${TOP_DIR}/src/runtime/core/src/utils/capability.cc
