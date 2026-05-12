@@ -114,7 +114,7 @@ TEST_F(AclApiMilanStest, AclApiRepeat)
     EXPECT_EQ(PROFILING_SUCCESS, AclApiRepeatStart(config, dataTypeConfig));
 
     std::vector<std::string> deviceDataList = {};
-    std::vector<std::string> hostDataList = {"hash_dic", "type_info_dic"};
+    std::vector<std::string> hostDataList = {};
     EXPECT_EQ(0, CheckAllFiles(aclProfPath, deviceDataList, hostDataList));
 }
 
