@@ -312,6 +312,25 @@ rtError_t ApiImpl::MemManagedAdvise(const void *const ptr, uint64_t size, uint16
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
+rtError_t ApiImpl::rtMemsetD32(void* dst, uint64_t destMax, uint32_t value, uint64_t count)
+{
+    (void)dst;
+    (void)destMax;
+    (void)value;
+    (void)count;
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiImpl::rtMemsetD32Async(void* dst, uint64_t destMax, uint32_t value, uint64_t count, rtStream_t stm)
+{
+    (void)dst;
+    (void)destMax;
+    (void)value;
+    (void)count;
+    (void)stm;
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 rtError_t ApiImpl::MemManagedGetAttr(rtMemManagedRangeAttribute attribute, const void *ptr, size_t size, void *data, size_t dataSize)
 {
     UNUSED(attribute);

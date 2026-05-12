@@ -80,7 +80,7 @@
 #include "platform_manager_v2.h"
 #include "xpu_aicpu_c.hpp"
 #include "fast_recover.hpp"
-#include "rt_simd_memsetd32.h"
+#include "simd_memsetd32.h"
 #include "common_memset_d32.h"
 
 #define RT_DRV_FAULT_CNT 25U

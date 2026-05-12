@@ -7,8 +7,8 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#ifndef RT_SIMD_MEMSETD32_H
-#define RT_SIMD_MEMSETD32_H
+#ifndef SIMD_MEMSETD32_H
+#define SIMD_MEMSETD32_H
 
 #include <cstddef>
 #include <cstdint>
@@ -22,4 +22,4 @@ void MemsetD32Optimized(uint32_t* dst, uint32_t value, size_t count);
 }  // namespace runtime
 }  // namespace cce
 
-#endif  // RT_SIMD_MEMSETD32_H
+#endif  // SIMD_MEMSETD32_H
