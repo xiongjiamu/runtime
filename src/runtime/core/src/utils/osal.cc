@@ -27,14 +27,6 @@ uint64_t GetTickCount(void)
     return (static_cast<uint64_t>(curTimeSpec.tv_sec) * 1000000000UL) + static_cast<uint64_t>(curTimeSpec.tv_nsec);
 }
 
-uint32_t GetCurrentTid(void)
-{
-    if (g_currentTid == 0U) {
-        g_currentTid = PidTidFetcher::GetCurrentTid();
-    }
-    return g_currentTid;
-}
-
 void *AlignedMalloc(const size_t aligned, const size_t size)
 {
     UNUSED(aligned);
@@ -318,7 +310,10 @@ uint32_t PidTidFetcher::GetCurrentPid(void)
 
 uint32_t PidTidFetcher::GetCurrentTid(void)
 {
-    return static_cast<uint32_t>(mmGetTid());
+    if (g_currentTid == 0U) {
+        g_currentTid = static_cast<uint32_t>(mmGetTid());
+    }
+    return g_currentTid;
 }
 
 uint64_t PidTidFetcher::GetCurrentUserTid(void)
