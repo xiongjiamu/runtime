@@ -129,7 +129,13 @@ RawDevice::~RawDevice() noexcept
     DeleteStream(primaryStream_);
     DeleteStream(tsFftsDsaStream_);
     ctrlSQ_.reset();
+    if (argLoader_ != nullptr) {
+        argLoader_->TearDown();
+    }
     DELETE_O(argLoader_);
+    if (ubArgLoader_ != nullptr) {
+        ubArgLoader_->TearDown();
+    }
     DELETE_O(ubArgLoader_);
     if (spmPool_ != nullptr) {
         spmPool_->TearDown();
@@ -791,7 +797,13 @@ TASK_FACTORY_FREE:
 STREAM_TABLE_FREE:
     DELETE_O(streamSqCqManage_);
 LOADER_FREE:
+    if (argLoader_ != nullptr) {
+        argLoader_->TearDown();
+    }
     DELETE_O(argLoader_);
+    if (ubArgLoader_ != nullptr) {
+        ubArgLoader_->TearDown();
+    }
     DELETE_O(ubArgLoader_);
 EVENT_EXE_FREE:
     if (eventExpandingPool_ != nullptr) {

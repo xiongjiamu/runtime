@@ -314,6 +314,27 @@ TEST_F(ArgManageUbTest, ub_arg_loader_alloc)
     EXPECT_EQ(ret, RT_ERROR_DRV_MALLOC_FAIL);
 }
 
+TEST_F(ArgManageUbTest, ub_arg_loader_teardown_is_idempotent)
+{
+    UbArgLoader *loader = new (std::nothrow) UbArgLoader(device_);
+    ASSERT_NE(loader, nullptr);
+    ASSERT_EQ(loader->Init(), RT_ERROR_NONE);
+
+    loader->TearDown();
+    EXPECT_EQ(loader->argAllocator_, nullptr);
+    EXPECT_EQ(loader->superArgAllocator_, nullptr);
+    EXPECT_EQ(loader->handleAllocator_, nullptr);
+    EXPECT_EQ(loader->device_, nullptr);
+
+    loader->TearDown();
+    EXPECT_EQ(loader->argAllocator_, nullptr);
+    EXPECT_EQ(loader->superArgAllocator_, nullptr);
+    EXPECT_EQ(loader->handleAllocator_, nullptr);
+    EXPECT_EQ(loader->device_, nullptr);
+
+    DELETE_O(loader);
+}
+
 TEST_F(ArgManageUbTest, ub_arg_loader_init_exception)
 {
     char memBase[2000];
@@ -649,7 +670,6 @@ TEST_F(ArgManagePcieTest, stream_arg_res_create)
 
     delete stm;
 }
-
 TEST_F(ArgManageUbTest, UbArgManage_LoadArgsFromArray_ZeroSize)
 {
     DavidStream *stm = new (std::nothrow) DavidStream(device_, 0, RT_STREAM_DEFAULT, nullptr);

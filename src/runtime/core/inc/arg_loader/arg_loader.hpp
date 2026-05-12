@@ -70,6 +70,11 @@ public:
 
     ~ArgLoader() override
     {
+        TearDown();
+    }
+
+    virtual void TearDown(void) noexcept
+    {
         drv_ = nullptr;
         device_ = nullptr;
     }
