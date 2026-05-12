@@ -1899,7 +1899,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_1GB_insufficient_memSize)
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
-// ==================== malloc 内存应不支持 ====================
+// ==================== malloc 内存 ====================
 TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_malloc_memory)
 {
     size_t N = 1024;
