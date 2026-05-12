@@ -257,7 +257,8 @@ rtError_t StreamCaptureJettyHandler::HandleCaptureEnd(Stream* stream, JettyType 
     }
 
     int32_t streamId = static_cast<int32_t>(stream->Id_());
-    StreamCaptureJettyContext* context = stream->Device_()->GetJettyManager()->GetCaptureJettyContext(streamId, jettyType);
+    StreamCaptureJettyContext* context =
+        stream->Device_()->GetJettyManager()->GetCaptureJettyContext(streamId, jettyType);
     if (context == nullptr) {
         RT_LOG(
             RT_LOG_INFO, "No capture context for stream_id=%u, jettyType=%d", streamId,

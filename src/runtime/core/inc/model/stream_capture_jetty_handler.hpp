@@ -38,7 +38,6 @@ public:
 
     static JettyType GetJettyTypeFromTask(const TaskInfo *task);
 
-
     static rtError_t SyncWqeBufferToDevice(
         Stream *stream,
         StreamCaptureJettyContext *context,

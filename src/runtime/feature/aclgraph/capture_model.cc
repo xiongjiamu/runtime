@@ -967,7 +967,8 @@ rtError_t CaptureModel::RestoreForSoftwareSq(Device * const dev)
 rtError_t CaptureModel::BindJetty(Stream * const stm, JettyType type)
 {
     int32_t streamId = static_cast<int32_t>(stm->Id_());
-    StreamCaptureJettyContext *context = Context_()->Device_()->GetJettyManager()->GetCaptureJettyContext(streamId, type);
+    StreamCaptureJettyContext *context =
+        Context_()->Device_()->GetJettyManager()->GetCaptureJettyContext(streamId, type);
     if (context == nullptr || context->validWqeCount == 0) {
         RT_LOG(RT_LOG_INFO, "no ub dma task, stream_id=%u, jetty_type=%d",
             streamId, static_cast<int32_t>(type));
@@ -1005,7 +1006,8 @@ rtError_t CaptureModel::BindJettyForUbdma()
 
 rtError_t CaptureModel::RecycleJetty(int32_t streamId, JettyType type, uint32_t &count)
 {
-    StreamCaptureJettyContext *context = Context_()->Device_()->GetJettyManager()->GetCaptureJettyContext(streamId, type);
+    StreamCaptureJettyContext *context =
+        Context_()->Device_()->GetJettyManager()->GetCaptureJettyContext(streamId, type);
     if (context == nullptr) {
         return RT_ERROR_NONE;
     }
@@ -1029,13 +1031,15 @@ rtError_t CaptureModel::RecycleAllJetty(uint32_t &h2dCount, uint32_t &d2dCount)
         (void)RecycleJetty(streamId, JettyType::JETTY_TYPE_D2D, d2dCount);
     }
 
-    RT_LOG(RT_LOG_INFO, "RecycleAllJetty completed, model_id=%u, h2d_count=%u, d2d_count=%u.", Id_(), h2dCount, d2dCount);
+    RT_LOG(RT_LOG_INFO, "RecycleAllJetty completed, model_id=%u, h2d_count=%u, d2d_count=%u.",
+        Id_(), h2dCount, d2dCount);
     return RT_ERROR_NONE;
 }
 
 rtError_t CaptureModel::ReleaseJetty(int32_t streamId, JettyType type)
 {
-    StreamCaptureJettyContext* context = Context_()->Device_()->GetJettyManager()->GetCaptureJettyContext(streamId, type);
+    StreamCaptureJettyContext* context =
+        Context_()->Device_()->GetJettyManager()->GetCaptureJettyContext(streamId, type);
     if (context == nullptr) {
         return RT_ERROR_NONE;
     }
@@ -1075,7 +1079,8 @@ rtError_t CaptureModel::ReleaseAllJetty()
 
 rtError_t CaptureModel::ReleaseLargeJetty(int32_t streamId, JettyType type)
 {
-    StreamCaptureJettyContext* context = Context_()->Device_()->GetJettyManager()->GetCaptureJettyContext(streamId, type);
+    StreamCaptureJettyContext* context =
+        Context_()->Device_()->GetJettyManager()->GetCaptureJettyContext(streamId, type);
     if (context == nullptr) {
         return RT_ERROR_NONE;
     }

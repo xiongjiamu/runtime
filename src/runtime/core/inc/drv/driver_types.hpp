@@ -62,7 +62,7 @@ struct AsyncDmaWqeOutputInfo {
             union {
                 unsigned long long fixedSize;
                 unsigned long long fixedCnt;
-            };   
+            };
         };
         struct DMA_ADDR dmaAddr;
     };
@@ -142,14 +142,14 @@ struct AsyncDmaJettyHandle {
 };
 
 struct AsyncWqeInputPara {
-    uint32_t wqeType;   /* 0 normal ; 1 2d ; 2 batch ； 3 for nop*/
+    uint32_t wqeType;   /* 0 normal ; 1 2d ; 2 batch ； 3 for nop */
     uint8_t *wqeBuffer; /* 入参buffer, 直接传入wqe buffer地址，不做二次拷贝 */
     uint32_t size;       /* 入参buffer大小 size */
     union {
         struct {
             uint64_t *src;      /* source memory address array */
             uint64_t *dst;      /* destination memory address array */
-            uint64_t len;       /* normal len*/
+            uint64_t len;       /* normal len */
         } normal;
         struct {               /* h2d/d2h 与 d2d 不混合 */
             uint64_t *src;     /* source memory address array */
@@ -165,7 +165,7 @@ struct AsyncWqeInputPara {
             uint64_t width;     /* width of matrix transfer */
             uint64_t height;    /* height of matrix transfer */
         } twoD;
-        struct { /* for nop wqe*/
+        struct { /* for nop wqe */
             uint64_t nop_cnt;
         } nop;
     };
@@ -181,7 +181,7 @@ struct AsyncWqeOutputPara {
     uint32_t rsv[8];
 };
 
-struct AsyncWqeFillInfo{
+struct AsyncWqeFillInfo {
     struct AsyncDmaJettyHandle jettyHandle;
     uint32_t offset;
     void *srcWqe;
