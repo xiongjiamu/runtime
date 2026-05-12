@@ -25,6 +25,7 @@
 #include "stream_capture_jetty_handler.hpp"
 #include "task_info.hpp"
 #include "task_base.hpp"
+#include "drv/driver_types.hpp"
 #include "thread_local_container.hpp"
 #include "../../rt_utest_config_define.hpp"
 
@@ -482,6 +483,270 @@ TEST_F(StreamCaptureJettyHandlerTest, IsUbDmaTaskType_WithoutUbFlag)
     Runtime::Instance()->SetConnectUbFlag(false);
     EXPECT_FALSE(StreamCaptureJettyHandler::IsUbDmaTaskType(TS_TASK_TYPE_MEMCPY));
     Runtime::Instance()->SetConnectUbFlag(false);
+}
+
+TEST_F(StreamCaptureJettyHandlerTest, ConvertCopyTypeToJettyType_H2DAndD2H)
+{
+    Runtime::Instance()->SetConnectUbFlag(true);
+    EXPECT_EQ(StreamCaptureJettyHandler::ConvertCopyTypeToJettyType(RT_MEMCPY_DIR_H2D), JettyType::JETTY_TYPE_H2D);
+    EXPECT_EQ(StreamCaptureJettyHandler::ConvertCopyTypeToJettyType(RT_MEMCPY_DIR_D2H), JettyType::JETTY_TYPE_H2D);
+    Runtime::Instance()->SetConnectUbFlag(false);
+}
+
+TEST_F(StreamCaptureJettyHandlerTest, ConvertCopyTypeToJettyType_D2D)
+{
+    Runtime::Instance()->SetConnectUbFlag(true);
+    EXPECT_EQ(StreamCaptureJettyHandler::ConvertCopyTypeToJettyType(RT_MEMCPY_DIR_D2D_UB), JettyType::JETTY_TYPE_D2D);
+    Runtime::Instance()->SetConnectUbFlag(false);
+}
+
+TEST_F(StreamCaptureJettyHandlerTest, GetJettyTypeFromTask_NullTask)
+{
+    JettyType result = StreamCaptureJettyHandler::GetJettyTypeFromTask(nullptr);
+    EXPECT_EQ(result, JettyType::JETTY_TYPE_MAX);
+}
+
+TEST_F(StreamCaptureJettyHandlerTest, GetJettyTypeFromTask_ValidTask)
+{
+    TaskInfo taskInfo = {};
+    taskInfo.u.memcpyAsyncTaskInfo.copyType = RT_MEMCPY_DIR_H2D;
+    JettyType result = StreamCaptureJettyHandler::GetJettyTypeFromTask(&taskInfo);
+    EXPECT_EQ(result, JettyType::JETTY_TYPE_H2D);
+}
+
+class StreamCaptureJettyHandlerIntegrationTest : public testing::Test {
+protected:
+    static void SetUpTestCase()
+    {
+        GlobalMockObject::reset();
+        Runtime* rtInstance = (Runtime*)Runtime::Instance();
+        rtInstance->SetDisableThread(true);
+        originType_ = rtInstance->GetChipType();
+        rtInstance->SetChipType(CHIP_DAVID);
+        GlobalContainer::SetRtChipType(CHIP_DAVID);
+        rtInstance->SetConnectUbFlag(true);
+    }
+
+    static void TearDownTestCase()
+    {
+        Runtime* rtInstance = (Runtime*)Runtime::Instance();
+        rtInstance->SetChipType(originType_);
+        GlobalContainer::SetRtChipType(originType_);
+        rtInstance->SetDisableThread(false);
+        rtInstance->SetConnectUbFlag(false);
+    }
+
+    virtual void SetUp()
+    {
+        GlobalMockObject::reset();
+        int64_t hardwareVersion = ((ARCH_V100 << 16) | (CHIP_DAVID << 8) | (VER_NA));
+        Driver* driver = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+        MOCKER(halGetDeviceInfo).stubs().will(invoke(StubDavidGetDeviceInfo));
+        MOCKER_CPP_VIRTUAL(driver, &Driver::GetDevInfo)
+            .stubs()
+            .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&hardwareVersion, sizeof(hardwareVersion)))
+            .will(returnValue(RT_ERROR_NONE));
+        char* socVer = "Ascend950PR_9599";
+        MOCKER(halGetSocVersion)
+            .stubs()
+            .with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any())
+            .will(returnValue(DRV_ERROR_NONE));
+        MOCKER_CPP_VIRTUAL(driver, &Driver::StreamBindLogicCq).stubs().will(returnValue(RT_ERROR_NONE));
+        MOCKER_CPP_VIRTUAL(driver, &Driver::StreamUnBindLogicCq).stubs().will(returnValue(RT_ERROR_NONE));
+        MOCKER_CPP_VIRTUAL(driver, &Driver::GetRunMode).stubs().will(returnValue((uint32_t)RT_RUN_MODE_ONLINE));
+        MOCKER_CPP_VIRTUAL(driver, &Driver::GetSqEnable)
+            .stubs()
+            .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(false))
+            .will(returnValue(RT_ERROR_NONE));
+        MOCKER_CPP_VIRTUAL(driver, &Driver::EnableSq).stubs().will(returnValue(RT_ERROR_NONE));
+
+        MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaJettyCreate)
+            .stubs()
+            .will(returnValue(RT_ERROR_NONE));
+        MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaJettyDestroy)
+            .stubs()
+            .will(returnValue(RT_ERROR_NONE));
+        MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaJettyQuery)
+            .stubs()
+            .will(returnValue(RT_ERROR_NONE));
+        MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaWqeConvert)
+            .stubs()
+            .will(returnValue(RT_ERROR_NONE));
+        MOCKER_CPP_VIRTUAL(driver, &Driver::AsyncDmaWqeFill)
+            .stubs()
+            .will(returnValue(RT_ERROR_NONE));
+
+        rtSetDevice(0);
+
+        (void)rtSetSocVersion("Ascend950PR_9599");
+        ((Runtime*)Runtime::Instance())->SetIsUserSetSocVersion(false);
+        device_ = ((Runtime*)Runtime::Instance())->DeviceRetain(0, 0);
+        device_->SetChipType(CHIP_DAVID);
+
+        stream_ = new Stream(device_, 0);
+    }
+
+    virtual void TearDown()
+    {
+        stream_ = nullptr;
+        ((Runtime*)Runtime::Instance())->DeviceRelease(device_);
+        ((Runtime*)Runtime::Instance())->SetIsUserSetSocVersion(false);
+        GlobalMockObject::reset();
+        rtDeviceReset(0);
+    }
+
+    Device* device_ = nullptr;
+    Stream* stream_ = nullptr;
+    static rtChipType_t originType_;
+};
+rtChipType_t StreamCaptureJettyHandlerIntegrationTest::originType_ = CHIP_DAVID;
+
+TEST_F(StreamCaptureJettyHandlerIntegrationTest, HandleCaptureBegin_NullStream)
+{
+    TaskInfo taskInfo = {};
+    taskInfo.u.memcpyAsyncTaskInfo.copyType = RT_MEMCPY_DIR_H2D;
+    rtError_t error = StreamCaptureJettyHandler::HandleCaptureBegin(nullptr, &taskInfo, JettyType::JETTY_TYPE_H2D);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+}
+
+TEST_F(StreamCaptureJettyHandlerIntegrationTest, HandleCaptureBegin_NonUbType)
+{
+    TaskInfo taskInfo = {};
+    taskInfo.u.memcpyAsyncTaskInfo.copyType = RT_MEMCPY_DIR_H2D;
+    Runtime::Instance()->SetConnectUbFlag(false);
+    rtError_t error = StreamCaptureJettyHandler::HandleCaptureBegin(stream_, &taskInfo, JettyType::JETTY_TYPE_H2D);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    Runtime::Instance()->SetConnectUbFlag(true);
+}
+
+TEST_F(StreamCaptureJettyHandlerIntegrationTest, HandleCaptureEnd_NullStream)
+{
+    rtError_t error = StreamCaptureJettyHandler::HandleCaptureEnd(nullptr, JettyType::JETTY_TYPE_H2D);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+}
+
+TEST_F(StreamCaptureJettyHandlerIntegrationTest, HandleCaptureBegin_NullTask)
+{
+    rtError_t error = StreamCaptureJettyHandler::HandleCaptureBegin(stream_, nullptr, JettyType::JETTY_TYPE_H2D);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+}
+
+TEST_F(StreamCaptureJettyHandlerIntegrationTest, SyncWqeBufferToDevice_NullContext)
+{
+    JettyInfo jettyInfo = {};
+    rtError_t error = StreamCaptureJettyHandler::SyncWqeBufferToDevice(stream_, nullptr, jettyInfo);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+}
+
+TEST_F(StreamCaptureJettyHandlerIntegrationTest, SyncWqeBufferToDevice_EmptyBuffers)
+{
+    JettyInfo jettyInfo = {};
+    StreamCaptureJettyContext context;
+    rtError_t error = StreamCaptureJettyHandler::SyncWqeBufferToDevice(stream_, &context, jettyInfo);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(StreamCaptureJettyHandlerIntegrationTest, UpdateUbdmaSqeWithJettyInfo_NullStream)
+{
+    StreamCaptureJettyContext context;
+    JettyInfo jettyInfo = {};
+    rtError_t error = StreamCaptureJettyHandler::UpdateUbdmaSqeWithJettyInfo(nullptr, &context, jettyInfo);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+}
+
+TEST_F(StreamCaptureJettyHandlerIntegrationTest, UpdateUbdmaSqeWithJettyInfo_NullContext)
+{
+    JettyInfo jettyInfo = {};
+    rtError_t error = StreamCaptureJettyHandler::UpdateUbdmaSqeWithJettyInfo(stream_, nullptr, jettyInfo);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+}
+
+TEST_F(StreamCaptureJettyHandlerIntegrationTest, UpdateUbdmaSqeWithJettyInfo_EmptyPositions)
+{
+    StreamCaptureJettyContext context;
+    JettyInfo jettyInfo = {};
+    rtError_t error = StreamCaptureJettyHandler::UpdateUbdmaSqeWithJettyInfo(stream_, &context, jettyInfo);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(StreamCaptureJettyHandlerIntegrationTest, HandleCaptureEnd_NoContext)
+{
+    rtError_t error = StreamCaptureJettyHandler::HandleCaptureEnd(stream_, JettyType::JETTY_TYPE_D2D);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+
+
+TEST_F(StreamCaptureJettyHandlerIntegrationTest, JettyManager_GetOrCreateCaptureJettyContext)
+{
+    JettyManager* mgr = stream_->Device_()->GetJettyManager();
+    ASSERT_NE(mgr, nullptr);
+
+    StreamCaptureJettyContext* ctx = mgr->GetOrCreateCaptureJettyContext(stream_, JettyType::JETTY_TYPE_H2D);
+    ASSERT_NE(ctx, nullptr);
+    EXPECT_EQ(ctx->jettyType, JettyType::JETTY_TYPE_H2D);
+}
+
+TEST_F(StreamCaptureJettyHandlerIntegrationTest, JettyManager_GetOrCreateCaptureJettyContext_Existing)
+{
+    JettyManager* mgr = stream_->Device_()->GetJettyManager();
+    ASSERT_NE(mgr, nullptr);
+
+    StreamCaptureJettyContext* ctx1 = mgr->GetOrCreateCaptureJettyContext(stream_, JettyType::JETTY_TYPE_H2D);
+    ASSERT_NE(ctx1, nullptr);
+
+    StreamCaptureJettyContext* ctx2 = mgr->GetOrCreateCaptureJettyContext(stream_, JettyType::JETTY_TYPE_H2D);
+    ASSERT_NE(ctx2, nullptr);
+    EXPECT_EQ(ctx1, ctx2);
+}
+
+TEST_F(StreamCaptureJettyHandlerIntegrationTest, JettyManager_BindJettyForStream)
+{
+    JettyManager* mgr = stream_->Device_()->GetJettyManager();
+    ASSERT_NE(mgr, nullptr);
+
+    StreamCaptureJettyContext* ctx = mgr->GetOrCreateCaptureJettyContext(stream_, JettyType::JETTY_TYPE_H2D);
+    ASSERT_NE(ctx, nullptr);
+
+    int32_t streamId = static_cast<int32_t>(stream_->Id_());
+    rtError_t error = mgr->BindJettyForStream(streamId, nullptr, JettyType::JETTY_TYPE_H2D);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(StreamCaptureJettyHandlerIntegrationTest, JettyManager_BindJettyForStream_AlreadyBound)
+{
+    JettyManager* mgr = stream_->Device_()->GetJettyManager();
+    ASSERT_NE(mgr, nullptr);
+
+    StreamCaptureJettyContext* ctx = mgr->GetOrCreateCaptureJettyContext(stream_, JettyType::JETTY_TYPE_D2D);
+    ASSERT_NE(ctx, nullptr);
+
+    int32_t streamId = static_cast<int32_t>(stream_->Id_());
+    rtError_t error = mgr->BindJettyForStream(streamId, nullptr, JettyType::JETTY_TYPE_D2D);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    // Set jettyHandle to non-zero to simulate already bound state
+    ctx->jettyHandle = 1;
+    error = mgr->BindJettyForStream(streamId, nullptr, JettyType::JETTY_TYPE_D2D);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(StreamCaptureJettyHandlerIntegrationTest, JettyManager_GetJettyInfoForStream_WithJetty)
+{
+    JettyManager* mgr = stream_->Device_()->GetJettyManager();
+    ASSERT_NE(mgr, nullptr);
+
+    StreamCaptureJettyContext* ctx = mgr->GetOrCreateCaptureJettyContext(stream_, JettyType::JETTY_TYPE_H2D);
+    ASSERT_NE(ctx, nullptr);
+
+    int32_t streamId = static_cast<int32_t>(stream_->Id_());
+    rtError_t bindError = mgr->BindJettyForStream(streamId, nullptr, JettyType::JETTY_TYPE_H2D);
+    ASSERT_EQ(bindError, RT_ERROR_NONE);
+
+    JettyInfo jettyInfo = {};
+    rtError_t error = mgr->GetJettyInfoForStream(streamId, JettyType::JETTY_TYPE_H2D, jettyInfo);
+    // GetJettyInfoForStream needs non-zero jettyHandle and matching pool entry
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }
 
 class JettyManagerTest : public testing::Test {
