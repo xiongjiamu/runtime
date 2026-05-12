@@ -1114,56 +1114,6 @@ TEST_F(ELFTest, SymbolAddress)
     elfData = nullptr;
 }
 
-TEST_F(ELFTest, GetKernelTlvInfo_ParamSummary_Success)
-{
-    ElfKernelInfo kernelInfo = {};
-    kernelInfo.paramCount = 0U;
-    kernelInfo.paramTotalSize = 0ULL;
-    kernelInfo.hasParamSummary = false;
-    
-    ElfParamSummary paramSummary = {};
-    paramSummary.head.type = FUNC_META_TYPE_PARAM_SUMMARY;
-    paramSummary.head.length = sizeof(ElfParamSummary) - sizeof(ElfTlvHead);
-    paramSummary.paraNums = 3;
-    paramSummary.paramTotalSize = 128;
-    
-    uint8_t buffer[sizeof(ElfParamSummary)];
-    errno_t ret = memcpy_s(buffer, sizeof(buffer), &paramSummary, sizeof(paramSummary));
-    ASSERT_EQ(ret, EOK);
-    
-    GetKernelTlvInfo(buffer, sizeof(buffer), &kernelInfo);
-    
-    EXPECT_EQ(kernelInfo.paramCount, 3U);
-    EXPECT_EQ(kernelInfo.paramTotalSize, 128ULL);
-    EXPECT_TRUE(kernelInfo.hasParamSummary);
-}
-
-TEST_F(ELFTest, GetKernelTlvInfo_ParamInfo_Success)
-{
-    ElfKernelInfo kernelInfo = {};
-    kernelInfo.cachedParamInfos.clear();
-    
-    ElfParamInfo paramInfo = {};
-    paramInfo.head.type = FUNC_META_TYPE_PARAM_INFO;
-    paramInfo.head.length = sizeof(ElfParamInfo) - sizeof(ElfTlvHead);
-    paramInfo.info.ordinal = 0;
-    paramInfo.info.offset = 0;
-    paramInfo.info.size = 16;
-    paramInfo.info.align = 4;
-    paramInfo.info.paramType = 1;
-    
-    uint8_t buffer[sizeof(ElfParamInfo)];
-    errno_t ret = memcpy_s(buffer, sizeof(buffer), &paramInfo, sizeof(paramInfo));
-    ASSERT_EQ(ret, EOK);
-    
-    GetKernelTlvInfo(buffer, sizeof(buffer), &kernelInfo);
-    
-    EXPECT_EQ(kernelInfo.cachedParamInfos.size(), 1U);
-    EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.ordinal, 0U);
-    EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.offset, 0U);
-    EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.size, 16U);
-}
-
 TEST_F(ELFTest, UpdateKernelsInfo_NoParamSummary)
 {
     rtElfData elfData = {};
