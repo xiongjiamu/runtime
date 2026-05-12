@@ -424,7 +424,7 @@ rtError_t rtsFuncGetByEntry(const rtBinHandle binHandle, const uint64_t funcEntr
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsFuncGetBySymbol(const void *symbolPtr, rtFuncHandle *funcHandle)
+rtError_t rtFuncGetBySymbol(const void *symbolPtr, rtFuncHandle *funcHandle)
 {
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
