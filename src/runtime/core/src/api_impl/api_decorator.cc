@@ -69,7 +69,7 @@ rtError_t ApiDecorator::MetadataRegister(Program * const prog, const char_t * co
     return impl_->MetadataRegister(prog, metadata);
 }
 
-rtError_t ApiDecorator:FunctionGetBySymbol(const void *symbolPtr, Kernel ** const funcHandle)
+rtError_t ApiDecorator::FunctionGetBySymbol(const void *symbolPtr, Kernel ** const funcHandle)
 {
     return impl_->FunctionGetBySymbol(symbolPtr, funcHandle);
 }
