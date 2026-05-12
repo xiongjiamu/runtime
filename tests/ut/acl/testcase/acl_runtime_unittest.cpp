@@ -10,6 +10,7 @@
 #include <string>
 #include <cassert>
 #include <iostream>
+#include "mmpa/mmpa_api.h"
 
 #include "acl/acl.h"
 #include "acl/error_codes/rt_error_codes.h"
@@ -3251,7 +3252,7 @@ TEST_F(UTEST_ACL_Runtime, repair_error_success)
 
 TEST_F(UTEST_ACL_Runtime, SnapShotProcessLock_success)
 {
-    aclError ret = aclrtSnapShotProcessLock();
+    aclError ret = aclrtSnapShotProcessLock(static_cast<int>(mmGetPid()), nullptr);
     EXPECT_EQ(ret, ACL_SUCCESS);
 }
 
@@ -3259,13 +3260,13 @@ TEST_F(UTEST_ACL_Runtime, SnapShotProcessLock_failed)
 {
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSnapShotProcessLock())
         .WillOnce(Return(ACL_ERROR_INVALID_PARAM));
-    aclError ret = aclrtSnapShotProcessLock();
+    aclError ret = aclrtSnapShotProcessLock(static_cast<int>(mmGetPid()), nullptr);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
 TEST_F(UTEST_ACL_Runtime, SnapShotProcessUnlock_success)
 {
-    aclError ret = aclrtSnapShotProcessUnlock();
+    aclError ret = aclrtSnapShotProcessUnlock(static_cast<int>(mmGetPid()), nullptr);
     EXPECT_EQ(ret, ACL_SUCCESS);
 }
 
@@ -3273,13 +3274,13 @@ TEST_F(UTEST_ACL_Runtime, SnapShotProcessUnlock_failed)
 {
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSnapShotProcessUnlock())
         .WillOnce(Return(ACL_ERROR_INVALID_PARAM));
-    aclError ret = aclrtSnapShotProcessUnlock();
+    aclError ret = aclrtSnapShotProcessUnlock(static_cast<int>(mmGetPid()), nullptr);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
 TEST_F(UTEST_ACL_Runtime, SnapShotProcessBackup_success)
 {
-    aclError ret = aclrtSnapShotProcessBackup();
+    aclError ret = aclrtSnapShotProcessBackup(static_cast<int>(mmGetPid()), nullptr);
     EXPECT_EQ(ret, ACL_SUCCESS);
 }
 
@@ -3287,13 +3288,13 @@ TEST_F(UTEST_ACL_Runtime, SnapShotProcessBackup_failed)
 {
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSnapShotProcessBackup())
         .WillOnce(Return(ACL_ERROR_INVALID_PARAM));
-    aclError ret = aclrtSnapShotProcessBackup();
+    aclError ret = aclrtSnapShotProcessBackup(static_cast<int>(mmGetPid()), nullptr);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
 TEST_F(UTEST_ACL_Runtime, SnapShotProcessRestore_success)
 {
-    aclError ret = aclrtSnapShotProcessRestore();
+    aclError ret = aclrtSnapShotProcessRestore(static_cast<int>(mmGetPid()), nullptr);
     EXPECT_EQ(ret, ACL_SUCCESS);
 }
 
@@ -3301,7 +3302,7 @@ TEST_F(UTEST_ACL_Runtime, SnapShotProcessRestore_failed)
 {
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSnapShotProcessRestore())
         .WillOnce(Return(ACL_ERROR_INVALID_PARAM));
-    aclError ret = aclrtSnapShotProcessRestore();
+    aclError ret = aclrtSnapShotProcessRestore(static_cast<int>(mmGetPid()), nullptr);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
@@ -3314,6 +3315,33 @@ TEST_F(UTEST_ACL_Runtime, SnapShotCallbackRegister_failed)
 TEST_F(UTEST_ACL_Runtime, SnapShotCallbackUnregister_failed)
 {
     aclError ret = aclrtSnapShotCallbackUnregister(ACL_RT_SNAPSHOT_LOCK_PRE, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, SnapShotProcessLock_invalid_pid)
+{
+    aclError ret = aclrtSnapShotProcessLock(9999, nullptr);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, SnapShotProcessLock_invalid_reserve)
+{
+    int dummy = 0;
+    aclError ret = aclrtSnapShotProcessLock(static_cast<int>(mmGetPid()), &dummy);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, SnapShotProcessBackup_invalid_args)
+{
+    aclrtSnapShotBackupArgs args = {};
+    aclError ret = aclrtSnapShotProcessBackup(static_cast<int>(mmGetPid()), &args);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+}
+
+TEST_F(UTEST_ACL_Runtime, SnapShotProcessRestore_invalid_args)
+{
+    aclrtSnapShotRestoreArgs args = {};
+    aclError ret = aclrtSnapShotProcessRestore(static_cast<int>(mmGetPid()), &args);
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
