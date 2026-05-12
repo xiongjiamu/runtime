@@ -29,6 +29,7 @@ set(localSrcFiles
     test/codec_test.cpp
     test/dispatcher_test.cpp
     test/message_test.cpp
+    test/prof_params_extra_utest.cpp
     ../stub/hdc-log-stub.cpp
     ../stub/common-utils-stub.cpp
 )

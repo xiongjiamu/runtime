@@ -84,6 +84,22 @@ set(localSrcFiles
     test/prof_channel_utest.cpp
     test/hash_data_test.cpp
     test/file_manager_utest.cpp
+    test/utils_extra_utest.cpp
+    test/param_validation_extra_utest.cpp
+    test/param_validation_closed_utest.cpp
+    test/json_extra_utest.cpp
+    test/json_parser_extra_utest.cpp
+    test/file_extra_utest.cpp
+    test/file_more_utest.cpp
+    test/file_ageing_full_utest.cpp
+    test/extra_misc_utest.cpp
+    test/uploader_extra_utest.cpp
+    test/platform_extra_utest.cpp
+    test/platform_interface_utest.cpp
+    test/platforms_utest.cpp
+    test/base_analyzer_utest.cpp
+    test/config_manager_utest.cpp
+    test/last_push_utest.cpp
     ../stub/hdc-api-stub.cpp
     ../stub/hdc-log-stub.cpp
     ../stub/devdrv_runtime_api_stub.cpp
