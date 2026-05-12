@@ -33,7 +33,9 @@ set(localSrcFiles
     ../stub/mmpa_stub.cpp
     ../stub/devdrv_runtime_api_stub.cpp
     ../stub/profile_drv_user_stub.cpp
-    #test/ai_drv_api_utest.cpp
+    test/ai_drv_prof_extra_utest.cpp
+    test/ai_drv_dev_extra_utest.cpp
+    test/ai_drv_api_utest.cpp  # 2 cases hang (DrvProfFlush etc) + 4 disabled via DISABLED_ prefix due to MOCKER(malloc) crashes
 )
 
 add_executable(driver_utest

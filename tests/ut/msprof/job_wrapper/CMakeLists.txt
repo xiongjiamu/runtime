@@ -164,6 +164,12 @@ set(localSrcFiles
     test/info_json_test.cpp
     test/prof_diagnostic_utest.cpp
     test/prof_biu_perf_utest.cpp
+    test/prof_stars_job_utest.cpp
+    test/prof_jobs_extra_utest.cpp
+    test/final_push_utest.cpp
+    test/adx_prof_api_utest.cpp
+    test/prof_params_adapter_utest.cpp
+    # test/prof_device_rpc_utest.cpp: cascades into DeviceTransport/HdcTransportDataHandle link chain
 )
 
 

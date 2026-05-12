@@ -9,11 +9,23 @@
  */
 #include "gtest/gtest.h"
 
-int main(int argc, char** argv) { 
-    testing::InitGoogleTest(&argc, argv); 
+#if defined(__GNUC__)
+extern "C" void __gcov_dump(void) __attribute__((weak));
+extern "C" void __gcov_exit(void) __attribute__((weak));
+#endif
+
+int main(int argc, char** argv) {
+    testing::InitGoogleTest(&argc, argv);
 
     // Runs all tests using Google Test.
     // testing::GTEST_FLAG(filter) = "PROF_TX_UTTEST.*";
     int ret = RUN_ALL_TESTS();
+#if defined(__GNUC__)
+    if (__gcov_dump != nullptr) {
+        __gcov_dump();
+    } else if (__gcov_exit != nullptr) {
+        __gcov_exit();
+    }
+#endif
     _exit(ret);
 }

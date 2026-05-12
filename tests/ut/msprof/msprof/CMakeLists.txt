@@ -130,6 +130,8 @@ set(profilerSrcList
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/engine/src/prof_acl_mgr_closed.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/devprof/src/devprof_drv_aicpu.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/devprof/src/devprof_common.cpp
+    ${MSPROF_SOURCE_DIR}/dvvp/msprof/devprof/src/adprof_collector.cpp
+    ${MSPROF_SOURCE_DIR}/dvvp/msprof/devprof/src/devprof_drv_adprof.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/msproftx/mstx/src/mstx_inject.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/msproftx/mstx/src/mstx_domain_mgr.cpp
     ${MSPROF_SOURCE_DIR}/dvvp/msprof/msproftx/mstx/src/mstx_data_handler.cpp
@@ -145,8 +147,8 @@ set(profilerSrcList
 
 set(profilerSrcFile
     test/main.cpp
-    #test/msprof_reporter_utest.cpp
-    #test/prof_acl_core_utest.cpp
+    # test/msprof_reporter_utest.cpp: MSPROF_CALLBACK_HANDLER_UTEST::SetUp crashes (ProfReporterMgr.StartReporters)
+    # test/prof_acl_core_utest.cpp: API drift (ProfAclMgr::oldSigHandler/ProfStartAscendProfHalTask, AnalyzerTs::ParseTsKeypointData) blocks ~5 TEST_Fs
     test/sigint_handler_utest.cpp
     test/platform_utest.cpp
     test/msprof_dynamic_utest.cpp
@@ -162,6 +164,22 @@ set(profilerSrcFile
     ../stub/error_manager_stub2.cpp
     test/json_parser_utest.cpp
     test/devprof_drv_str2id_utest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../common/test/thread_pool_utest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../common/test/local_socket_utest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../common/test/ring_buffer_utest.cpp
+    # ../common/test/{argparse,config_manager,param_validation}_utest.cpp: need "config/config_manager.h" direct include path resolution
+    # test/msprof_utest.cpp: needs engine_mgr.cpp link + ReceiveData::WaitBufferEmptyEvent removed
+    # test/adx_prof_api_utest.cpp: AdxIdeSock* family removed
+    # test/devprof_drv_utest.cpp: AicpuReportHdc class removed
+    test/analyze_op_desc_parser_utest.cpp
+    test/analyzer_extra_utest.cpp
+    test/adprof_proxy_utest.cpp
+    test/adprof_collector_utest.cpp
+    test/prof_acl_api_utest.cpp
+    test/msprofiler_acl_api_utest.cpp
+    test/parser_transport_utest.cpp
+    test/mstx_inject_utest.cpp
+    test/analyze_base_utest.cpp
     ${profilerSrcList}
 )
 
