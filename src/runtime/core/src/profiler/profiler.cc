@@ -146,7 +146,7 @@ void Profiler::ReportStreamSynctaskFinish(const uint16_t profileType) const
     }
 
     RuntimeProfApiData profApiData = {};
-    profApiData.threadId = PidTidFetcher::GetCurrentTid();
+    profApiData.threadId = GetCurrentTid();
     profApiData.dataSize = 0;
     profApiData.memcpyDirection = 0;
     profApiData.profileType = profileType;
