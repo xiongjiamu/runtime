@@ -64,9 +64,9 @@ void FetchAndAnd(volatile uint64_t * const addr, const uint64_t val);
 
 uint64_t BitScan(const uint64_t val);
 
-uint32_t GetCurrentTid(void);
-
 uint64_t GetTickCount(void);
+
+uint32_t GetCurrentTid(void);
 
 template <class T>
 class Atomic {
@@ -224,7 +224,6 @@ public:
 class PidTidFetcher {
 public:
     static uint32_t GetCurrentPid(void);
-    static uint32_t GetCurrentTid(void);
     static uint64_t GetCurrentUserTid(void);
 };
 
