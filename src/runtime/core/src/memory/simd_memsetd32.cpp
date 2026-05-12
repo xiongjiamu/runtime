@@ -8,10 +8,10 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "rt_simd_memsetd32.h"
+#include "simd_memsetd32.h"
 #include <cstring>
 
-// ==================== 平台检测宏 ====================
+// ==================== Platform detection macros ====================
 #if defined(__x86_64__)
     #define RT_ARCH_X86 1
     #include <immintrin.h>
@@ -24,22 +24,22 @@
 namespace cce {
 namespace runtime {
 
-// -------------------- 朴素实现 --------------------
+// -------------------- Naive implementation --------------------
 static inline void Memset32_Naive(uint32_t* dst, uint32_t value, size_t count)
 {
-    for (size_t i = 0; i < count; ++i) {
+    for (size_t i = 0UL; i < count; ++i) {
         dst[i] = value;
     }
 }
 
-// -------------------- x86 SIMD --------------------
+// -------------------- x86 SIMD ---------------------------------
 #ifdef RT_ARCH_X86
 __attribute__((target("avx2"))) 
 static inline void Memset32_AVX2(uint32_t* dst, uint32_t value, size_t count)
 {
     __m256i val = _mm256_set1_epi32(static_cast<int>(value));
-    size_t i = 0;
-    for (; i + 8 <= count; i += 8) {
+    size_t i = 0UL;
+    for (; i + 8ULL <= count; i += 8ULL) {
         _mm256_storeu_si256(reinterpret_cast<__m256i*>(dst + i), val);
     }
     for (; i < count; ++i) {
@@ -51,8 +51,8 @@ __attribute__((target("avx512f")))
 static inline void Memset32_AVX512(uint32_t* dst, uint32_t value, size_t count)
 {
     __m512i val = _mm512_set1_epi32(static_cast<int>(value));
-    size_t i = 0;
-    for (; i + 16 <= count; i += 16) {
+    size_t i = 0UL;
+    for (; i + 16ULL <= count; i += 16ULL) {
         _mm512_storeu_si512(reinterpret_cast<__m512i*>(dst + i), val);
     }
     for (; i < count; ++i) {
@@ -62,32 +62,32 @@ static inline void Memset32_AVX512(uint32_t* dst, uint32_t value, size_t count)
 
 static inline int CpuSupportsAVX2(void)
 {
-    unsigned int eax = 0;
-    unsigned int ebx = 0;
-    unsigned int ecx = 0;
-    unsigned int edx = 0;
-    __cpuid_count(7, 0, eax, ebx, ecx, edx);
+    unsigned int eax = 0U;
+    unsigned int ebx = 0U;
+    unsigned int ecx = 0U;
+    unsigned int edx = 0U;
+    __cpuid_count(7U, 0U, eax, ebx, ecx, edx);
     return (ebx & (1U << 5U)) != 0U;
 }
 
 static inline int CpuSupportsAVX512F(void)
 {
-    unsigned int eax = 0;
-    unsigned int ebx = 0;
-    unsigned int ecx = 0;
-    unsigned int edx = 0;
-    __cpuid_count(7, 0, eax, ebx, ecx, edx);
+    unsigned int eax = 0U;
+    unsigned int ebx = 0U;
+    unsigned int ecx = 0U;
+    unsigned int edx = 0U;
+    __cpuid_count(7U, 0U, eax, ebx, ecx, edx);
     return (ebx & (1U << 16U)) != 0U;
 }
 #endif
 
-// -------------------- ARM NEON --------------------
+// -------------------- ARM NEON ---------------------------------
 #ifdef RT_ARCH_ARM
 static inline void Memset32_NEON(uint32_t* dst, uint32_t value, size_t count)
 {
     uint32x4_t val = vdupq_n_u32(value);
-    size_t i = 0;
-    for (; i + 4 <= count; i += 4) {
+    size_t i = 0UL;
+    for (; i + 4ULL <= count; i += 4ULL) {
         vst1q_u32(dst + i, val);
     }
     for (; i < count; ++i) {
@@ -96,10 +96,10 @@ static inline void Memset32_NEON(uint32_t* dst, uint32_t value, size_t count)
 }
 #endif
 
-// -------------------- 函数指针类型 --------------------
+// -------------------- Function pointer type --------------------
 using Memset32Func = void (*)(uint32_t*, uint32_t, size_t);
 
-// -------------------- 运行时选择器 --------------------
+// -------------------- Runtime selector -------------------------
 static inline Memset32Func GetOptimalMemset32Func(void)
 {
 #ifdef RT_ARCH_X86
@@ -117,31 +117,31 @@ static inline Memset32Func GetOptimalMemset32Func(void)
 #endif
 }
 
-// -------------------- 公共入口（对齐优化） --------------------
+// -------------------- Public entry (with alignment optimization) --------------------
 void MemsetD32Optimized(uint32_t* dst, uint32_t value, size_t count)
 {
-    if (count == 0) {
+    if (count == 0UL) {
         return;
     }
     
     static Memset32Func optimal_func = GetOptimalMemset32Func();
-    const size_t kAlignBytes = 32;
+    const size_t kAlignBytes = 32ULL;
     uintptr_t addr = reinterpret_cast<uintptr_t>(dst);
-    size_t offset = 0;
+    size_t offset = 0UL;
     
-    // 处理非对齐前缀
-    while ((offset < count) && ((addr & (kAlignBytes - 1)) != 0)) {
+    // Handle misaligned prefix
+    while ((offset < count) && ((addr & (kAlignBytes - 1ULL)) != 0ULL)) {
         dst[offset] = value;
         ++offset;
         addr += sizeof(uint32_t);
     }
     
-    // 处理对齐后的主体部分
+    // Handle aligned main body
     size_t remaining = count - offset;
-    if (remaining > 0) {
+    if (remaining > 0UL) {
         optimal_func(dst + offset, value, remaining);
     }
 }
 
-}  // namespace runtime
+}  // namespace runtime 
 }  // namespace cce

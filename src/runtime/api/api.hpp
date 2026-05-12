@@ -309,7 +309,7 @@ public:
         Stream * const stm) = 0;
     virtual rtError_t MemsetD32(void* dst, uint64_t destMax, uint32_t value,
  	                            uint64_t count) = 0;
- 	virtual rtError_t  MemsetD32Async(void* dst, uint64_t destMax, uint32_t value,
+ 	virtual rtError_t MemsetD32Async(void* dst, uint64_t destMax, uint32_t value,
  	                            uint64_t count, Stream* stm) = 0;
     virtual rtError_t MemGetInfoByDeviceId(uint32_t deviceId, bool isHugeOnly, size_t* const freeSize, size_t* const totalSize) = 0;
     virtual rtError_t MemGetInfo(size_t * const freeSize, size_t * const totalSize) = 0;
