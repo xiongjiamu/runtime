@@ -71,9 +71,6 @@ private:
     size_t hostMoveBufferSize_;
     uint32_t *hostMoveWptr_;
     uint32_t *hostMoveRptr_;
-    void *hostMoveBufferRaw_;
-    void *hostMoveWptrRaw_;
-    void *hostMoveRptrRaw_;
     std::atomic<uint32_t> hostMoveWriteIndex_;
     analysis::dvvp::common::queue::BlockBuffer<MsprofAdditionalInfo> aicpuAdditionalBuffer_{};
     MsprofCommandHandle command_;
