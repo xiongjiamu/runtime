@@ -32,6 +32,7 @@ static rtError_t IpcOpenNotifyStubSucc(cce::runtime::ApiImpl *api, Notify ** con
 }
 
 static uint32_t g_halMemCreateMemType = MEM_MAX_TYPE;
+static uint32_t g_halMemGetAllocationGranularityMemType = MEM_MAX_TYPE;
 
 static drvError_t HalMemCreateRecordMemType(drv_mem_handle_t **handle, size_t size,
                                             const struct drv_mem_prop *prop, uint64_t flag)
@@ -40,6 +41,16 @@ static drvError_t HalMemCreateRecordMemType(drv_mem_handle_t **handle, size_t si
     (void)size;
     (void)flag;
     g_halMemCreateMemType = prop->mem_type;
+    return DRV_ERROR_NONE;
+}
+
+static drvError_t HalMemGetAllocationGranularityRecordMemType(const struct drv_mem_prop *prop,
+                                                              drv_mem_granularity_options option,
+                                                              size_t *granularity)
+{
+    (void)option;
+    g_halMemGetAllocationGranularityMemType = prop->mem_type;
+    *granularity = 0;
     return DRV_ERROR_NONE;
 }
 
@@ -6773,13 +6784,31 @@ TEST_F(ApiTest, rtMemAddress)
     error = rtMemSetPidToShareableHandle(shareableHandle, pid, 2);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
  
+    rtInstance->SetChipType(CHIP_DC);
+    GlobalContainer::SetRtChipType(CHIP_DC);
     size_t granularity;
     error = rtMemGetAllocationGranularity(&prop, RT_MEM_ALLOC_GRANULARITY_MINIMUM, &granularity);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
+
+    MOCKER(halMemGetAllocationGranularity)
+        .stubs()
+        .will(invoke(HalMemGetAllocationGranularityRecordMemType));
+    prop.mem_type = MEM_HBM_TYPE;
+    error = rtMemGetAllocationGranularity(&prop, RT_MEM_ALLOC_GRANULARITY_MINIMUM, &granularity);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(g_halMemGetAllocationGranularityMemType, static_cast<uint32_t>(MEM_DDR_TYPE));
+
+    prop.mem_type = MEM_P2P_HBM_TYPE;
+    error = rtMemGetAllocationGranularity(&prop, RT_MEM_ALLOC_GRANULARITY_MINIMUM, &granularity);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(g_halMemGetAllocationGranularityMemType, static_cast<uint32_t>(MEM_P2P_DDR_TYPE));
  
+    GlobalMockObject::verify();
     MOCKER(halMemGetAllocationGranularity).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
     error = rtMemGetAllocationGranularity(&prop, RT_MEM_ALLOC_GRANULARITY_MINIMUM, &granularity);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    rtInstance->SetChipType(ori_chipType);
+    GlobalContainer::SetRtChipType(ori_chipType);
 }
  
 TEST_F(ApiTest, rtOperateWithHostid)
@@ -6931,6 +6960,8 @@ TEST_F(ApiTest, rtMemAddress_01)
     error = rtsMemSetPidToShareableHandle(shareableHandle, pid, 2);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
  
+    rtInstance->SetChipType(CHIP_DC);
+    GlobalContainer::SetRtChipType(CHIP_DC);
     size_t granularity;
     error = rtsMemGetAllocationGranularity(&prop, RT_MEM_ALLOC_GRANULARITY_MINIMUM, &granularity);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
@@ -6938,6 +6969,8 @@ TEST_F(ApiTest, rtMemAddress_01)
     MOCKER(halMemGetAllocationGranularity).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
     error = rtMemGetAllocationGranularity(&prop, RT_MEM_ALLOC_GRANULARITY_MINIMUM, &granularity);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    rtInstance->SetChipType(ori_chipType);
+    GlobalContainer::SetRtChipType(ori_chipType);
 }
  
 TEST_F(ApiTest, rtsDvppLaunch_test_01)
