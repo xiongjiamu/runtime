@@ -847,6 +847,7 @@ add_executable(runtime_utest
     #test/platform/cloudv2/rt_utest_ffts.cc
     test/rt_utest_task_stars.cc
     test/platform/others/rt_utest_memory_pool.cc
+    test/platform/others/rt_utest_simd_memsetd32.cc
     test/rt_utest_binary_loader.cc
     test/platform/others/rt_utest_cloudv2_disable_thread_test.cc
     test/platform/others/rt_utest_stream.cc
