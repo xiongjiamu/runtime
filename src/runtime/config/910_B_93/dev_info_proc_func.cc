@@ -10,9 +10,19 @@
 #include "dev_info.h"
 #include "dev_info_manage.h"
 #include "npu_driver.hpp"
+#include "device_error_proc.hpp"
 
 namespace cce {
 namespace runtime {
+static bool HbmRasPreCheckOBP(uint32_t devId)
+{
+    if (IsHitBlacklist(devId, g_mulBitEccEventId) || IsSmmuFault(devId)) {
+        RT_LOG(RT_LOG_ERROR, "hit black list or hit smmu fault!");
+        return true; // 跳过后续处理
+    }
+    return false; // 继续处理
+}
+
 static void UpdateDevProps910B(DevProperties& props)
 {
     if (NpuDriver::CheckIsSupportFeature(0U, FEATURE_TRSDRV_SQ_SUPPORT_DYNAMIC_BIND)) {
@@ -22,6 +32,7 @@ static void UpdateDevProps910B(DevProperties& props)
 
 static DevDynInfoProcFunc CHIP_910B_PROC_FUNC = {
     .devPropsUpdateFunc = &UpdateDevProps910B,
+    .devRasPreCheckFunc = &HbmRasPreCheckOBP,
 };
 
 REGISTER_DEV_INFO_PROC_FUNC(CHIP_910_B_93, CHIP_910B_PROC_FUNC);
