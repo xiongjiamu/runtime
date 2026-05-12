@@ -14,7 +14,7 @@
 #include "rt_unwrap.h"
 #include "npu_driver.hpp"
 #include "common_memset_d32.h"
-#include "rt_simd_utils.h"
+#include "rt_simd_memsetd32.h"
 #include "memcpy_c.hpp"
 
 static rtError_t IpcOpenNotifyStubSucc(cce::runtime::ApiImpl *api, Notify ** const retNotify,
