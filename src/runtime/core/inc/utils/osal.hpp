@@ -64,8 +64,6 @@ void FetchAndAnd(volatile uint64_t * const addr, const uint64_t val);
 
 uint64_t BitScan(const uint64_t val);
 
-uint32_t GetCurrentTid(void);
-
 uint64_t GetTickCount(void);
 
 template <class T>
@@ -277,6 +275,12 @@ private:
     std::map<mmThread, std::string> threadTid_;
     std::mutex mutex_;
 };
+
+static inline uint32_t GetCurrentTid(void) 
+{
+    return PidTidFetcher::GetCurrentTid();
+}
+
 }
 }
 
