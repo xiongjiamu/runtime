@@ -11,7 +11,7 @@
 #ifndef COMMON_MEMSET_D32_H
 #define COMMON_MEMSET_D32_H
 
-#include "rt_simd_utils.h"
+#include "rt_simd_memsetd32.h"
 #include "api_impl_david.hpp"
 #include "api_impl.hpp"
 #include "api.hpp"
