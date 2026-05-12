@@ -830,6 +830,19 @@ typedef enum {
 
 typedef uint32_t (*aclrtSnapShotCallBack)(int32_t deviceId, void* args);
 
+#define ACL_RT_SNAPSHOT_SKIP_DEVICE_MEM (1U << 0U)
+#define ACL_RT_SNAPSHOT_RESERVED_SIZE 60U
+
+typedef struct aclrtSnapShotBackupArgs {
+    uint32_t backupFlags;
+    char reserved[ACL_RT_SNAPSHOT_RESERVED_SIZE];
+} aclrtSnapShotBackupArgs;
+
+typedef struct aclrtSnapShotRestoreArgs {
+    uint32_t restoreFlags;
+    char reserved[ACL_RT_SNAPSHOT_RESERVED_SIZE];
+} aclrtSnapShotRestoreArgs;
+
 typedef struct aclrtUuid {
     char bytes[16];
 } aclrtUuid;
@@ -5180,7 +5193,7 @@ typedef enum aclrtProcessState {
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
-ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessLock();
+ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessLock(int pid, void* reserve);
 
 /**
  * @ingroup AscendCL
@@ -5189,7 +5202,7 @@ ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessLock();
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
-ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessUnlock();
+ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessUnlock(int pid, void* reserve);
 
 /**
  * @ingroup AscendCL
@@ -5198,7 +5211,7 @@ ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessUnlock();
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
-ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessBackup();
+ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessBackup(int pid, aclrtSnapShotBackupArgs *args);
 
 /**
  * @ingroup AscendCL
@@ -5207,7 +5220,7 @@ ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessBackup();
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
 */
-ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessRestore();
+ACL_FUNC_VISIBILITY aclError aclrtSnapShotProcessRestore(int pid, aclrtSnapShotRestoreArgs *args);
 
 /**
  * @ingroup AscendCL
