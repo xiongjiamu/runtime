@@ -12,6 +12,7 @@
 #define INNER_INC_PROCESS_MODE_MANAGER_H
 
 #include "inc/client_manager.h"
+#include "basic_component/message_builder/tsd_message_builder.h"
 #include "device_comm.h"
 #include "driver/ascend_hal.h"
 #include "proto/tsd_message.pb.h"
@@ -85,19 +86,6 @@ public:
     bool IsOkToGetCapability(const int32_t type) const;
     /**
      * @ingroup ProcessModeManager
-     * @brief construct capability msg
-     * @return TSD_OK when success
-     */
-    void ConstructCapabilityMsg(HDCMessage &msg, const int32_t type);
-    /**
-     * @ingroup ProcessModeManager
-     * @brief set capability proto msgtype by capability type
-     * @return TSD_OK when success
-     */
-    void SetCapabilityMsgType(HDCMessage &msg, const int32_t type) const;
-
-    /**
-     * @ingroup ProcessModeManager
      * @brief send capability message to device
      * @return TSD_OK when success
      */
@@ -138,11 +126,7 @@ public:
 
     virtual ~ProcessModeManager() override;
 
-    TSD_StatusT ConstructOpenMsg(HDCMessage &hdcMsg, const TsdStartStatusInfo &startInfo);
-
     TSD_StatusT ProcessQueueForAdc();
-
-    TSD_StatusT ConstructCloseMsg(HDCMessage &msg);
 
     TSD_StatusT LoadFileToDevice(const char_t *const filePath, const uint64_t pathLen, const char_t *const fileName,
                                  const uint64_t fileNameLen) override;
@@ -164,10 +148,6 @@ public:
     TSD_StatusT RemoveFileOnDevice(const char_t *const filePath, const uint64_t pathLen) override;
 
     TSD_StatusT SendCommonOpenMsg(const ProcOpenArgs *procArgs) const;
-
-    TSD_StatusT ConstructCommonOpenMsg(HDCMessage &hdcMsg, const ProcOpenArgs *procArgs) const;
-
-    bool SetCommonOpenParamList(HDCMessage &hdcMsg, const ProcOpenArgs *const procArgs) const;
 
     bool IsSupportHeterogeneousInterface();
 
@@ -217,6 +197,8 @@ public:
     TSD_StatusT CloseNetService() override;
 
     uint32_t SetTsdClientCapabilityLevel() const;
+
+    ProcessModeMessageBuildContext BuildMessageContext() const;
 
     TSD_StatusT CompareAndSendCommonSinkPkg(const std::string &pkgPureName, const std::string &hostPkgHash,
         const int32_t peerNode, const std::string &orgFile, const std::string &dstFile);
