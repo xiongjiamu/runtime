@@ -50,7 +50,7 @@ void Context::GetStreamlist(rtStreamlistType_t type, StreamList_t *stmList)
     if (type == RT_NOTSINKED_STREAM) {
         for (Stream *stream : streams_) {
             if (!stream->GetBindFlag() && stmList->stmNum < RT_MAX_STREAM_NUM) {
-                stmList->stms[(stmList->stmNum)++] = reinterpret_cast<rtStream_t>(stream->GetInnerHandle());
+                stmList->stms[(stmList->stmNum)++] = RtPtrToPtr<rtStream_t>(stream->GetInnerHandle());
             }
         }
     }
