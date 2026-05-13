@@ -431,7 +431,13 @@ int32_t DevprofDrvAicpu::InitHostMoveBuffer()
         return PROFILING_FAILED;
     }
     hostMoveBuffer_ = static_cast<uint8_t *>(ptr);
-    (void)memset_s(hostMoveBuffer_, hostMoveBufferSize_, 0, hostMoveBufferSize_);
+    errno_t memRet = memset_s(hostMoveBuffer_, hostMoveBufferSize_, 0, hostMoveBufferSize_);
+    if (memRet != EOK) {
+        MSPROF_LOGE("memset_s for host move buffer failed, ret=%d", memRet);
+        halMemFree(ptr);
+        hostMoveBuffer_ = nullptr;
+        return PROFILING_FAILED;
+    }
 
     void *wptrPtr = nullptr;
     ret = halMemAlloc(&wptrPtr, 0x1000ULL, static_cast<unsigned long long>(HOST_MOVE_ALLOC_FLAG));

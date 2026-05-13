@@ -198,12 +198,6 @@ int32_t AdprofStartRegister(struct AdprofCallBack &adprofCallBack, uint32_t devI
         return PROFILING_FAILED;
     }
 
-    ret = halProfSampleRegisterEx(devId, PROF_CHANNEL_ADPROF, &registerPara);
-    if (ret != DRV_ERROR_NONE) {
-        MSPROF_LOGE("Failed to regist new adprof sample ops, ret = %d.", ret);
-        return PROFILING_FAILED;
-    }
-
     ret = ProfSendEvent(devId, hostPid, EVENT_ADPROF_MSG_GRP_NAME);
     if (ret != PROFILING_SUCCESS) {
         return PROFILING_FAILED;
