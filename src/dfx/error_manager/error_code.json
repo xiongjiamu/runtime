@@ -1174,7 +1174,7 @@
       "errTitle": "Invalid_Argument_Null_Pointer",
       "ErrCode": "EK0006",
       "ErrMessage": "%s failed because parameter %s cannot be a null pointer.",
-      "Arglist": "api, param",
+      "Arglist": "api,param",
       "suggestion": {
         "Possible Cause": "N/A",
         "Solution": "N/A"
@@ -1185,7 +1185,7 @@
       "errTitle": "Invalid_Argument",
       "ErrCode": "EK0007",
       "ErrMessage": "Failed to start Profiling in %s mode because it is already in %s mode.",
-      "Arglist": "mode1, mode2",
+      "Arglist": "mode1,mode2",
       "suggestion": {
         "Possible Cause": "Do not enable two or more profile data colection modes. Example: When Profiling is started using msprof command lines, do not use acl APIs in the app to start Profiling data collection.",
         "Solution": "Change the Profiling startup mode as required."
@@ -1220,7 +1220,7 @@
       "ErrMessage": "Failed to create host thread for Profiling. Reason: %s.",
       "Arglist": "reason",
       "suggestion": {
-        "Possible Cause": "New thread cannnot be created due to insufficient system thread resources.",
+        "Possible Cause": "New thread cannot be created due to insufficient system thread resources.",
         "Solution": "Stop unnecessary theads and ensure that the required resource is available."
       }
     },
@@ -1228,7 +1228,7 @@
       "errClass": "Profiling Errors",
       "errTitle": "Resource_Error",
       "ErrCode": "EK0204",
-      "ErrMessage": "Insufficient dist space. Reason: %s.",
+      "ErrMessage": "Insufficient disk space. Reason: %s.",
       "Arglist": "reason",
       "suggestion": {
         "Possible Cause": "N/A",
