@@ -110,6 +110,7 @@ public:
                            uint32_t *binSize) override;
     rtError_t GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType, const uint32_t coreId,
                              const void **stack, uint32_t *stackSize) override;
+    rtError_t BinaryGetGlobal(const Program * const binHandle, const char *name, void **dptr, size_t *size) override;
     rtError_t FreeKernelBin(char_t * const buffer) override;
     rtError_t FusionLaunch(void * const fusionInfo, Stream * const stm, rtFusionArgsEx_t *argsInfo) override;
 
@@ -715,6 +716,9 @@ public:
     rtError_t CacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize) override;
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
     rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) override;
+    rtError_t FunctionGetParamCount(const Kernel *funcHandle, size_t *paramCount) override;
+    rtError_t FunctionGetParamInfo(const Kernel *funcHandle, size_t paramIndex,
+                                   size_t *paramOffset, size_t *paramSize) override;
     
     rtError_t BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData) override;
     rtError_t GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, Kernel ** const funcHandle) override;

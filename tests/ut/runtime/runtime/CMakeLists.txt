@@ -102,7 +102,7 @@ set(runtimeut_david_series_common_src_task_list
     ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_kernel_task_v200_base.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_multiple_task_v200_base.cc
     ${TOP_DIR}/src/runtime/core/src/task/v200_base/davinci_task_launch_config.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v200_base/aix_sqe_common_proc.cc
+    ${TOP_DIR}/src/runtime/feature/fusion/fusion_task.cc
     ${TOP_DIR}/src/runtime/core/src/task/v200_base/stars_david.cc
     ${TOP_DIR}/src/runtime/feature/ccu/ccu_sqe.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/cmo/cmo_task_v200_base.cc
@@ -151,7 +151,7 @@ set(runtimeut_david_src_task_list
     ${runtimeut_david_series_common_src_task_list}
     # david & solomon 专用差异化文件
     ${TOP_DIR}/src/runtime/core/src/task/v200/task_proc_func_register.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v200/aix_task_to_sqe.cc
+    ${TOP_DIR}/src/runtime/feature/fusion/fusion_task_v200.cc
     ${TOP_DIR}/src/runtime/core/src/task/v200/task_checker.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/event/notify_task_v200.cc
     ${TOP_DIR}/src/runtime/core/src/task/v200/memory_corruption_checker.cc
@@ -188,8 +188,7 @@ set(runtimeut_src_david_series_common_c_list
     ${TOP_DIR}/src/runtime/core/src/launch/aicpu_starsv2.cc
     ${TOP_DIR}/src/runtime/core/src/launch/dvpp_starsv2.cc
     ${TOP_DIR}/src/runtime/feature/fusion/fusion_c.cc
-    ${TOP_DIR}/src/runtime/feature/fusion/fusion_sqe.cc
-    ${TOP_DIR}/src/runtime/feature/fusion/fusion_task_david.cc
+    ${TOP_DIR}/src/runtime/feature/fusion/fusion_task.cc
 
     ${TOP_DIR}/src/runtime/core/src/stream/stream_c.cc
     ${TOP_DIR}/src/runtime/feature/ccu/ccu_stream.cc
@@ -356,6 +355,7 @@ set(runtimeut_src_tiny_exclude_list
     ${TOP_DIR}/src/runtime/api/api_preload_task.cc
     ${TOP_DIR}/src/runtime/api/api_c_snapshot.cc
     ${TOP_DIR}/src/runtime/api/api_c_uvm.cc
+    ${TOP_DIR}/src/runtime/api/api_c_kernel.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_error_standard_soc.cc
     ${TOP_DIR}/src/runtime/feature/xpu/api_decorator_xpu.cc
     ${TOP_DIR}/src/runtime/core/src/api_impl/api_impl_standard_soc.cc
@@ -393,7 +393,7 @@ set(runtimeut_src_tiny_exclude_list
     ${TOP_DIR}/src/runtime/core/src/task/v200_base/stars_david.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/memory/memory_task_v200.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_kernel_task_v200.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v200/aix_task_to_sqe.cc
+    ${TOP_DIR}/src/runtime/feature/fusion/fusion_task_v200.cc
     ${TOP_DIR}/src/runtime/core/src/task/v200/src/task/v200/task_proc_func_register.cc
     ${TOP_DIR}/src/runtime/core/src/event/ipc_event.cc
     ${TOP_DIR}/src/runtime/core/src/event/ipc_event_starsV2.cc
@@ -488,6 +488,7 @@ set(runtimeut_src_list
     ${TOP_DIR}/src/runtime/feature/aclgraph/v100/capture_model_adapt_v100.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/args/args_handle_allocator.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/args/para_convertor.cc
+    ${TOP_DIR}/src/runtime/core/src/common/args_buffer_guard.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/binary_loader.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/elf.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/json_parse.cc
@@ -649,6 +650,7 @@ set(runtimeut_david_src_list
     ${TOP_DIR}/src/runtime/feature/aclgraph/v200/capture_model_adapt_v200.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/args/args_handle_allocator.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/args/para_convertor.cc
+    ${TOP_DIR}/src/runtime/core/src/common/args_buffer_guard.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/v200_base/kernel.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/binary_loader.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/elf.cc
@@ -1413,7 +1415,7 @@ set(runtimeut_v201_src_task_list
     # v201
     ${TOP_DIR}/src/runtime/core/src/task/v201/task_proc_func_register.cc
     ${TOP_DIR}/src/runtime/core/src/task/task_info/davinci/davinci_kernel_task_v201.cc
-    ${TOP_DIR}/src/runtime/core/src/task/v201/aix_task_to_sqe.cc
+    ${TOP_DIR}/src/runtime/feature/fusion/fusion_task_v201.cc
     ${TOP_DIR}/src/runtime/core/src/task/v201/task_checker.cc
     ${TOP_DIR}/src/runtime/feature/dqs/dqs_task.cc
     ${TOP_DIR}/src/runtime/feature/dqs/dqs_c.cc
@@ -1480,6 +1482,7 @@ set(runtimeut_v201_src_list
     ${TOP_DIR}/src/runtime/feature/aclgraph/v200/capture_model_adapt_v200.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/args/args_handle_allocator.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/args/para_convertor.cc
+    ${TOP_DIR}/src/runtime/core/src/common/args_buffer_guard.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/v200_base/kernel.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/binary_loader.cc
     ${TOP_DIR}/src/runtime/core/src/kernel/program_common.cc

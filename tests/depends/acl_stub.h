@@ -283,6 +283,7 @@ public:
     virtual rtError_t rtBinaryUnLoad(rtBinHandle binHandle);
     virtual rtError_t rtsFuncGetByName(const rtBinHandle binHandle, const char_t *kernelName,
                                        rtFuncHandle *funcHandle);
+    virtual rtError_t rtBinaryGetGlobal(const rtBinHandle binHandle, const char_t *name, void **dptr, size_t *size);
     virtual rtError_t rtCreateLaunchArgs(size_t argsSize, size_t hostInfoTotalSize, size_t hostInfoNum,
                                          void *argsData, rtLaunchArgsHandle *argsHandle);
     virtual rtError_t rtDestroyLaunchArgs(rtLaunchArgsHandle argsHandle);
@@ -335,6 +336,10 @@ public:
     virtual rtError_t rtCacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize);
     virtual rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue);
     virtual rtError_t rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHandle);
+    virtual rtError_t rtFunctionGetParamCount(const void *func, size_t *paramCount);
+    virtual rtError_t rtFunctionGetParamInfo(const void *func, size_t paramIndex, size_t *paramOffset, size_t *paramSize);
+    virtual rtError_t rtLaunchKernelWithArgsArray(void *func, uint32_t numBlocks, rtStream_t stream, 
+                                                   rtKernelLaunchCfg_t *cfg, void **args);
 
     virtual rtError_t rtModelDebugDotPrint(rtModel_t mdl);
     virtual rtError_t rtModelDebugJsonPrint(rtModel_t mdl, const char *path, uint32_t flags);
@@ -776,6 +781,7 @@ public:
     MOCK_METHOD1(rtBinaryUnLoad, rtError_t(rtBinHandle binHandle));
     MOCK_METHOD3(rtsFuncGetByName, rtError_t(const rtBinHandle binHandle, const char_t *kernelName,
                                              rtFuncHandle *funcHandle));
+    MOCK_METHOD4(rtBinaryGetGlobal, rtError_t(const rtBinHandle binHandle, const char_t *name, void **dptr, size_t *size));
     MOCK_METHOD5(rtCreateLaunchArgs, rtError_t(size_t argsSize, size_t hostInfoTotalSize, size_t hostInfoNum,
                                                void *argsData, rtLaunchArgsHandle *argsHandle));
     MOCK_METHOD1(rtDestroyLaunchArgs, rtError_t(rtLaunchArgsHandle argsHandle));
@@ -821,6 +827,10 @@ public:
     MOCK_METHOD2(rtCacheLastTaskExtendInfo, rtError_t(const char* const extendInfoPtr, const size_t infoSize));
     MOCK_METHOD3(rtFunctionGetAttribute, rtError_t(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue));
     MOCK_METHOD2(rtFunctionGetBinary, rtError_t(const rtFuncHandle funcHandle, rtBinHandle *binHandle));
+    MOCK_METHOD2(rtFunctionGetParamCount, rtError_t(const void *func, size_t *paramCount));
+    MOCK_METHOD4(rtFunctionGetParamInfo, rtError_t(const void *func, size_t paramIndex, size_t *paramOffset, size_t *paramSize));
+    MOCK_METHOD5(rtLaunchKernelWithArgsArray, rtError_t(void *func, uint32_t numBlocks, rtStream_t stream,
+                                                         rtKernelLaunchCfg_t *cfg, void **args));
     MOCK_METHOD1(rtModelDebugDotPrint, rtError_t(rtModel_t mdl));
     MOCK_METHOD3(rtModelDebugJsonPrint, rtError_t(rtModel_t mdl, const char *path, uint32_t flags));
     MOCK_METHOD1(rtThreadExchangeCaptureMode, rtError_t(rtStreamCaptureMode *mode));

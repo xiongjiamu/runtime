@@ -308,8 +308,9 @@ namespace acl {
         AclrtCacheLastTaskExtendInfo,
         AclrtMemMapSelectedLink,
         AclmdlRIGetId,
-        AclrtMemsetD32,
- 	    AclrtMemsetD32Async,
+        AclrtLaunchKernelWithArgsArray,
+        AclrtFunctionGetParamCount,
+        AclrtFunctionGetParamInfo,
         // this is the end, can not add after AclRtProfTypeEnd
         AclRtProfTypeEnd
     };

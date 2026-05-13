@@ -210,6 +210,7 @@ public:
                                    uint32_t *binSize) = 0;
     virtual rtError_t GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType, const uint32_t coreId,
                                      const void **stack, uint32_t *stackSize) = 0;
+    virtual rtError_t BinaryGetGlobal(const Program * const binHandle, const char *name, void **dptr, size_t *size) = 0;
     virtual rtError_t FreeKernelBin(char_t * const buffer) = 0;
     virtual rtError_t FusionLaunch(void * const fusionInfo, Stream * const stm, rtFusionArgsEx_t *argsInfo) = 0;
 
@@ -832,6 +833,9 @@ public:
 
     virtual rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) = 0;
     virtual rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) = 0;
+    virtual rtError_t FunctionGetParamCount(const Kernel *funcHandle, size_t *paramCount) = 0;
+    virtual rtError_t FunctionGetParamInfo(const Kernel *funcHandle, size_t paramIndex,
+                                            size_t *paramOffset, size_t *paramSize) = 0;
     
     virtual rtError_t BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData) = 0;
 

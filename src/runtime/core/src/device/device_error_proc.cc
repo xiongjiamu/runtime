@@ -27,11 +27,6 @@
 
 namespace cce {
 namespace runtime {
-namespace {
-constexpr uint32_t TS_SDMA_STATUS_DDRC_ERROR = 0x8U;
-constexpr uint32_t TS_SDMA_STATUS_LINK_ERROR = 0x9U;
-constexpr uint32_t TS_SDMA_STATUS_POISON_ERROR = 0xAU;
-} // namespace
 
 // alloc a huge page size
 
@@ -1036,6 +1031,7 @@ rtError_t DeviceErrorProc::ProcErrorInfoWithoutLock(const TaskInfo * const taskP
 
     // Set error device status
     device_->SetHasTaskError(true);
+    (void)Runtime::Instance()->SetWatchDogDevStatus(device_, RT_DEVICE_STATUS_ABNORMAL);
 
     // 2. memset read pointer
     ctrlInfo->head = tail;

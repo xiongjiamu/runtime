@@ -1065,6 +1065,15 @@ rtError_t aclStub::rtsFuncGetByName(const rtBinHandle binHandle, const char_t *k
   return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtBinaryGetGlobal(const rtBinHandle binHandle, const char_t *name, void **dptr, size_t *size)
+{
+  (void)binHandle;
+  (void)name;
+  (void)dptr;
+  (void)size;
+  return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtCreateLaunchArgs(size_t argsSize, size_t hostInfoTotalSize, size_t hostInfoNum,
     void* argsData, rtLaunchArgsHandle* argsHandle)
 {
@@ -1120,6 +1129,17 @@ rtError_t aclStub::rtsLaunchKernelWithHostArgs(rtFuncHandle funcHandle, uint32_t
   (void)argsSize;
   (void)placeHolderArray;
   (void)placeHolderNum;
+  return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtLaunchKernelWithArgsArray(void *func, uint32_t numBlocks, rtStream_t stream,
+                                               rtKernelLaunchCfg_t *cfg, void **argsArray)
+{
+  (void)func;
+  (void)numBlocks;
+  (void)stream;
+  (void)cfg;
+  (void)argsArray;
   return RT_ERROR_NONE;
 }
 
@@ -1374,6 +1394,28 @@ rtError_t aclStub::rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandl
 {
     (void)funcHandle;
     (void)binHandle;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtFunctionGetParamCount(const void *func, size_t *paramCount)
+{
+    (void)func;
+    if (paramCount != nullptr) {
+        *paramCount = 0;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtFunctionGetParamInfo(const void *func, size_t paramIndex, size_t *paramOffset, size_t *paramSize)
+{
+    (void)func;
+    (void)paramIndex;
+    if (paramOffset != nullptr) {
+        *paramOffset = 0;
+    }
+    if (paramSize != nullptr) {
+        *paramSize = 0;
+    }
     return RT_ERROR_NONE;
 }
 
@@ -3517,6 +3559,11 @@ rtError_t rtsFuncGetByName(const rtBinHandle binHandle, const char_t *kernelName
   return MockFunctionTest::aclStubInstance().rtsFuncGetByName(binHandle, kernelName, funcHandle);
 }
 
+
+rtError_t rtBinaryGetGlobal(const rtBinHandle binHandle, const char_t *name, void **dptr, size_t *size)
+{
+    return MockFunctionTest::aclStubInstance().rtBinaryGetGlobal(binHandle, name, dptr, size);
+}
 rtError_t rtCreateLaunchArgs(size_t argsSize, size_t hostInfoTotalSize, size_t hostInfoNum,
                              void* argsData, rtLaunchArgsHandle* argsHandle)
 {
@@ -3550,6 +3597,12 @@ rtError_t rtsLaunchKernelWithHostArgs(rtFuncHandle funcHandle, uint32_t numBlock
 {
   return MockFunctionTest::aclStubInstance().rtsLaunchKernelWithHostArgs(funcHandle, numBlocks, stm, cfg, hostArgs, argsSize,
                                                                          placeHolderArray, placeHolderNum);
+}
+
+rtError_t rtLaunchKernelWithArgsArray(void *func, uint32_t numBlocks, rtStream_t stream,
+                                      rtKernelLaunchCfg_t *cfg, void **argsArray)
+{
+  return MockFunctionTest::aclStubInstance().rtLaunchKernelWithArgsArray(func, numBlocks, stream, cfg, argsArray);
 }
 
 rtError_t rtMemExportToShareableHandle(rtDrvMemHandle handle, rtDrvMemHandleType handleType,
@@ -3733,6 +3786,16 @@ rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrTy
 rtError_t rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHandle)
 {
     return MockFunctionTest::aclStubInstance().rtFunctionGetBinary(funcHandle, binHandle);
+}
+
+rtError_t rtFunctionGetParamCount(const void *func, size_t *paramCount)
+{
+    return MockFunctionTest::aclStubInstance().rtFunctionGetParamCount(func, paramCount);
+}
+
+rtError_t rtFunctionGetParamInfo(const void *func, size_t paramIndex, size_t *paramOffset, size_t *paramSize)
+{
+    return MockFunctionTest::aclStubInstance().rtFunctionGetParamInfo(func, paramIndex, paramOffset, paramSize);
 }
 
 rtError_t rtModelDebugDotPrint(rtModel_t mdl)

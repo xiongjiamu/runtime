@@ -26,7 +26,6 @@
 #include "task_info.hpp"
 #include "task_submit.hpp"
 #include "stub_task.hpp"
-#include "task_info.h"
 #include "utils.h"
 #include "model_maintaince_task.h"
 #include "model_execute_task.h"
@@ -91,7 +90,7 @@ Model::~Model() noexcept
 
     const std::list<Stream *> streamsCpy(streams_);
     for (Stream * const streamObj : streamsCpy) {
-        (void)UnbindStream(streamObj, true);
+        (void)UnbindStream(streamObj, false);
         if (streamObj->GetModelNum() == 0 && !(streamObj->IsAutoSplitSq() && streamObj->IsSlaveStream())) {
             context_->InsertStreamList(streamObj);
         }

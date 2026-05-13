@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
@@ -351,7 +351,7 @@ rtError_t rtsKernelArgsParaUpdate(rtArgsHandle argsHandle, rtParaHandle paraHand
     const errno_t ret = memcpy_s(RtValueToPtr<void *>(offset), paraSize, para, paraSize);
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((ret != EOK), RT_ERROR_INVALID_VALUE,
         ErrorCode::EE1020, __func__, "memcpy_s", std::to_string(ret), strerror(ret),
-        "src=" + std::to_string(reinterpret_cast<uintptr_t>(para)) + ", dest=" + std::to_string((offset)) +
+        "src=" + std::to_string(RtPtrToValue(para)) + ", dest=" + std::to_string((offset)) +
         ", dest_max=" + std::to_string(paraSize) + ", count=" + std::to_string(paraSize) + ".");
     handle->isParamUpdating = 1U;
 

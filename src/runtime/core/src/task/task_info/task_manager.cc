@@ -43,7 +43,6 @@
 #include "maintenance_task.h"
 #include "kernel_fusion_task.h"
 #include "davinci_kernel_task.h"
-#include "task_info.h"
 #include "error_code.h"
 #include "stub_task.hpp"
 #include <mutex>
@@ -432,7 +431,7 @@ void SetResultCommon(TaskInfo *taskInfo, const void *const data, const uint32_t 
 void InitByStream(TaskInfo *const taskInfo, Stream *stream)
 {
     taskInfo->stream = stream;
-    taskInfo->tid = stream->GetCurrentTid();
+    taskInfo->tid = GetCurrentTid();
     taskInfo->bindFlag = false;
     taskInfo->serial = false;
 }
@@ -859,6 +858,7 @@ void SaveTaskInfo(TaskInfo *const taskInfo, TaskInfo *submitTask)
     taskInfo->preRecycleFlag = submitTask->preRecycleFlag;
     taskInfo->isCqeNeedConcern = submitTask->isCqeNeedConcern;
     taskInfo->u = submitTask->u;
+    taskInfo->taskOwner = submitTask->taskOwner;
 
     TaskCommonInfoInit(taskInfo);
     taskInfo->needPostProc = submitTask->needPostProc;

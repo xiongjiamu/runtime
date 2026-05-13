@@ -10,8 +10,8 @@
 #include "capture_model.hpp"
 #include "context.hpp"
 #include "stream_sqcq_manage.hpp"
-#include "task_info.h"
 #include "event.hpp"
+#include "event_task.h"
 #include "notify.hpp"
 #include "profiler.hpp"
 #include "api_impl.hpp"
@@ -765,7 +765,6 @@ rtError_t CaptureModel::AllocSqAddr(void) const
     return RT_ERROR_NONE;
 }
 
-
 void CaptureModel::BackupArgHandle(const uint16_t streamId, const uint16_t taskId)
 {
     void* argHandle = GetAndEraseArgHandle(streamId, taskId);
@@ -773,6 +772,7 @@ void CaptureModel::BackupArgHandle(const uint16_t streamId, const uint16_t taskI
         argLoaderBackup_.insert(argHandle);
     }
 }
+
 rtError_t CaptureModel::Update(void)
 {
     uint32_t releaseNum = 0U;
