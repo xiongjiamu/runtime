@@ -5054,7 +5054,9 @@ TEST_F(DavidTaskTest, LoadArgsInfoForAicpuKernelTask_LoadFailed)
 
 TEST_F(DavidTaskTest, GetPageFaultCount_stub_no_support)
 {
-    MOCKER(halCheckProcessStatusEx).stubs().will(invoke(nullptr));
+    MOCKER(NpuDriver::GetPageFaultCount)
+        .stubs()
+        .will(returnValue(RT_ERROR_FEATURE_NOT_SUPPORT));
     Runtime* rtInstance = (Runtime*)Runtime::Instance();
     rtInstance->ReportPageFaultProc();
     EXPECT_EQ(rtInstance->pageFaultSupportFlag_, false);
