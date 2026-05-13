@@ -302,6 +302,12 @@ namespace acl {
         {AclProfType::AclrtMemManagedPrefetchBatchAsync,        "aclrtMemManagedPrefetchBatchAsync"},
         {AclProfType::AclrtDeviceGetHostAtomicCapabilities,     "aclrtDeviceGetHostAtomicCapabilities"},
         {AclProfType::AclrtDeviceGetP2PAtomicCapabilities,      "aclrtDeviceGetP2PAtomicCapabilities"},
+        {AclProfType::AclrtGetSymbolAddress,                    "aclrtGetSymbolAddress"},
+        {AclProfType::AclrtGetSymbolSize,                       "aclrtGetSymbolSize"},
+        {AclProfType::AclrtMemcpyFromSymbol,                    "aclrtMemcpyFromSymbol"},
+        {AclProfType::AclrtMemcpyFromSymbolAsync,               "aclrtMemcpyFromSymbolAsync"},
+        {AclProfType::AclrtMemcpyToSymbol,                      "aclrtMemcpyToSymbol"},
+        {AclProfType::AclrtMemcpyToSymbolAsync,                 "aclrtMemcpyToSymbolAsync"},
 };
 
 aclError RegisterType(const uint32_t index) {
