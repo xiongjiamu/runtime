@@ -5051,3 +5051,11 @@ TEST_F(DavidTaskTest, LoadArgsInfoForAicpuKernelTask_LoadFailed)
     
     TaskUnInitProc(&kernTask);
 }
+
+TEST_F(DavidTaskTest, GetPageFaultCount_stub_no_support)
+{
+    MOCKER(halCheckProcessStatusEx).stubs().will(invoke(nullptr));
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
+    rtInstance->ReportPageFaultProc();
+    EXPECT_EQ(rtInstance->pageFaultSupportFlag_, false);
+}
