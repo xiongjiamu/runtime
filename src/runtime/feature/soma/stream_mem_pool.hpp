@@ -215,6 +215,7 @@ private:
 
     mutable std::mutex mutex_;
     std::set<SegmentManager*, SegmentManagerComparator> entries_;
+    std::unordered_set<SegmentManager*> validEntries_;
     Segment *globalSegment_ = nullptr;
     SegmentManager *poolAllocator_ = nullptr;
     std::unordered_map<int32_t, std::pair<int32_t, uint64_t>> eventsMap_;
