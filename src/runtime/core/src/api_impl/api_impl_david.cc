@@ -9,6 +9,8 @@
  */
 
 #include "api_impl_david.hpp"
+#include "memory_task.h"
+#include "event_task.h"
 #include "ccu_stream.hpp"
 #include "runtime_handle_guard.h"
 #include "context.hpp"
@@ -563,6 +565,14 @@ rtError_t ApiImplDavid::LaunchKernelByArgsWithType(Kernel * const kernel, const 
         }
         case RT_ARGS_HANDLE: {
             error = LaunchKernelByHandle(kernel, coreDim, argsWithType->args.argHandle, stm, taskCfg);
+            break;
+        }
+        case RT_ARGS_ARRAY: {
+            rtArgsEx_t nonCpuArgsInfo = {};
+            rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+            ConstructStreamLaunchKernelV2ExtendArgs(&nonCpuArgsInfo, nullptr, nullptr, &taskCfg, &launchKernelExtendArgs);
+            launchKernelExtendArgs.argsArray = argsWithType->args.argsArrayInfo;
+            error = StreamLaunchKernelV2(kernel, coreDim, stm, &launchKernelExtendArgs);
             break;
         }
         default:
