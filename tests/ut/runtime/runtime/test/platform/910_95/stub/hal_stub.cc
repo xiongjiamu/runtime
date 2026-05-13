@@ -1812,3 +1812,13 @@ DLLEXPORT drvError_t halPutTsegInfo(uint32_t devid, struct halTsegInfo *tsegInfo
 {
     return DRV_ERROR_NONE;
 }
+
+drvError_t halMemPoolSetAttr(soma_mem_pool_t pool, soma_mem_pool_attr attr, void *value)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolGetAttr(soma_mem_pool_t pool, soma_mem_pool_attr attr, void *value)
+{
+    return DRV_ERROR_NONE;
+}

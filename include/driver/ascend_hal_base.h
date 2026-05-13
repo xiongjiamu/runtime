@@ -5668,11 +5668,11 @@ typedef struct {
 } soma_mem_pool_ptr_export_data;
  
 typedef enum {
-    MEM_POOL_ATTR_RELEASE_THRESHOLD = 0x1,
-    MEM_POOL_ATTR_RESERVED_MEM_CURRENT = 0x2,
-    MEM_POOL_ATTR_RESERVED_MEM_HIGH = 0x3,
-    MEM_POOL_ATTR_USED_MEM_CURRENT = 0x4,
-    MEM_POOL_ATTR_USED_MEM_HIGH = 0x5,
+    MEM_POOL_ATTR_RELEASE_THRESHOLD = 0x4,
+    MEM_POOL_ATTR_RESERVED_MEM_CURRENT = 0x5,
+    MEM_POOL_ATTR_RESERVED_MEM_HIGH = 0x6,
+    MEM_POOL_ATTR_USED_MEM_CURRENT = 0x7,
+    MEM_POOL_ATTR_USED_MEM_HIGH = 0x8,
     MEM_POOL_ATTR_MAX
 } soma_mem_pool_attr;
  
@@ -5694,7 +5694,29 @@ DLLEXPORT drvError_t halMemPoolCreate(soma_mem_pool_t pool, soma_mem_pool_prop p
  * @return   0 for success, others for fail
  */
 DLLEXPORT drvError_t halMemPoolDestroy(soma_mem_pool_t pool);
- 
+
+/**
+ * @ingroup driver
+ * @brief set memory pool attribute
+ * @attention null
+ * @param [in]  pool: pool info
+ * @param [in]  attr: attribute type
+ * @param [in]  value: attribute value
+ * @return   0 for success, others for fail
+ */
+DLLEXPORT drvError_t halMemPoolSetAttr(soma_mem_pool_t pool, soma_mem_pool_attr attr, void *value);
+
+/**
+ * @ingroup driver
+ * @brief get memory pool attribute
+ * @attention null
+ * @param [in]  pool: pool info
+ * @param [in]  attr: attribute type
+ * @param [out]  value: attribute value
+ * @return   0 for success, others for fail
+ */
+DLLEXPORT drvError_t halMemPoolGetAttr(soma_mem_pool_t pool, soma_mem_pool_attr attr, void *value);
+
 /**
  * @ingroup driver
  * @brief apply for memory from the device memory pool
