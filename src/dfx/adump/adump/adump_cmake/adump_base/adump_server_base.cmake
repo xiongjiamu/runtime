@@ -75,7 +75,7 @@ set(adumpServerStubSrcList
 )
 
 set(adumpServerStubHeaderList
-    ${ADUMP_DIR}/external
+    ${PROJECT_TOP_DIR}/pkg_inc/dump
 )
 
 set(adumpServerStubCompileOptions
