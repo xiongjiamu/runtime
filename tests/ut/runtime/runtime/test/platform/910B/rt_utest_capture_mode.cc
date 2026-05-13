@@ -22,7 +22,6 @@
 #include "notify.hpp"
 #include "event.hpp"
 #include "task_info.hpp"
-#include "task_info.h"
 #include "task.hpp"
 #include "ffts_task.h"
 #include "device/device_error_proc.hpp"
