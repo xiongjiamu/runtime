@@ -11,7 +11,7 @@
 #include "stream.hpp"
 #include "driver.hpp"
 #include "npu_driver.hpp"
-#include "task_info.h"
+#include "task_info.hpp"
 #include "task_base.hpp"
 #include "error_code.h"
 #include "securec.h"
