@@ -17,12 +17,6 @@
 namespace cce {
 namespace runtime {
 
-static constexpr rtSocInfo_t CHIP_MC32DM11A_SOC_INFO[] = {
-    {CHIP_MC32DM11A, "MC32DM11AA"},
-};
-
-BATCH_REGISTER_SOC_INFO(CHIP_MC32DM11A_SOC_INFO, sizeof(CHIP_MC32DM11A_SOC_INFO) / sizeof(rtSocInfo_t));
-
 REGISTER_PLATFORM_LIB_INFO(CHIP_MC32DM11A, "libruntime_v201.so");
 
 static const std::unordered_set<RtOptionalFeatureType> CHIP_MC32DM11A_FEATURE{
@@ -229,6 +223,7 @@ static const DevProperties CHIP_MC32DM11A_PROPERTIES = {
     .cvArchType = DeviceCvArchType::CV_ARCH_INTERGRATION,
     .npuArch = 0,
     .sqDisableStatPollingCycleNum = SQ_DISABLE_POLLING_CYCLE_ADC_CNT,
+    .ioDieNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_MC32DM11A, CHIP_MC32DM11A_PROPERTIES);

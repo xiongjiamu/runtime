@@ -17,81 +17,6 @@
 namespace cce {
 namespace runtime {
 
-static constexpr rtSocInfo_t SOC_INFO_950[] = {
-    {CHIP_DAVID, "Ascend950PR_9599"},
-    {CHIP_DAVID, "Ascend950PR_9589"},
-    {CHIP_DAVID, "Ascend950PR_958a"},
-    {CHIP_DAVID, "Ascend950PR_958b"},
-    {CHIP_DAVID, "Ascend950PR_957b"},
-    {CHIP_DAVID, "Ascend950PR_957d"},
-    {CHIP_DAVID, "Ascend950PR_950z"},
-    {CHIP_DAVID, "Ascend950PR_9579"},
-    {CHIP_DAVID, "Ascend950DT_9591"},
-    {CHIP_DAVID, "Ascend950DT_9592"},
-    {CHIP_DAVID, "Ascend950DT_9581"},
-    {CHIP_DAVID, "Ascend950DT_9582"},
-    {CHIP_DAVID, "Ascend950DT_9584"},
-    {CHIP_DAVID, "Ascend950DT_9587"},
-    {CHIP_DAVID, "Ascend950DT_9588"},
-    {CHIP_DAVID, "Ascend950DT_9572"},
-    {CHIP_DAVID, "Ascend950DT_9575"},
-    {CHIP_DAVID, "Ascend950DT_9576"},
-    {CHIP_DAVID, "Ascend950DT_9574"},
-    {CHIP_DAVID, "Ascend950DT_9577"},
-    {CHIP_DAVID, "Ascend950DT_9578"},
-    {CHIP_DAVID, "Ascend950PR_957c"},
-    {CHIP_DAVID, "Ascend950DT_95A1"},
-    {CHIP_DAVID, "Ascend950DT_95A2"},
-    {CHIP_DAVID, "Ascend950DT_9595"},
-    {CHIP_DAVID, "Ascend950DT_9596"},
-    {CHIP_DAVID, "Ascend950DT_9585"},
-    {CHIP_DAVID, "Ascend950DT_9586"},
-    {CHIP_DAVID, "Ascend950DT_9583"},
-    {CHIP_DAVID, "Ascend950DT_9571"},
-    {CHIP_DAVID, "Ascend950DT_9573"},
-    {CHIP_DAVID, "Ascend950DT_950x"},
-    {CHIP_DAVID, "Ascend950DT_950y"}
-};
-
-BATCH_REGISTER_SOC_INFO(SOC_INFO_950, sizeof(SOC_INFO_950) / sizeof(rtSocInfo_t));
-
-static constexpr rtSocInfo_t DEV_INFO_950[] = {
-    {CHIP_DAVID, "Ascend950PR_9599"},
-    {CHIP_DAVID, "Ascend950PR_9589"},
-    {CHIP_DAVID, "Ascend950PR_958a"},
-    {CHIP_DAVID, "Ascend950PR_958b"},
-    {CHIP_DAVID, "Ascend950PR_957b"},
-    {CHIP_DAVID, "Ascend950PR_957d"},
-    {CHIP_DAVID, "Ascend950PR_950z"},
-    {CHIP_DAVID, "Ascend950PR_9579"},
-    {CHIP_DAVID, "Ascend950DT_9591"},
-    {CHIP_DAVID, "Ascend950DT_9592"},
-    {CHIP_DAVID, "Ascend950DT_9581"},
-    {CHIP_DAVID, "Ascend950DT_9582"},
-    {CHIP_DAVID, "Ascend950DT_9584"},
-    {CHIP_DAVID, "Ascend950DT_9587"},
-    {CHIP_DAVID, "Ascend950DT_9588"},
-    {CHIP_DAVID, "Ascend950DT_9572"},
-    {CHIP_DAVID, "Ascend950DT_9575"},
-    {CHIP_DAVID, "Ascend950DT_9576"},
-    {CHIP_DAVID, "Ascend950DT_9574"},
-    {CHIP_DAVID, "Ascend950DT_9577"},
-    {CHIP_DAVID, "Ascend950DT_9578"},
-    {CHIP_DAVID, "Ascend950PR_957c"},
-    {CHIP_DAVID, "Ascend950DT_95A1"},
-    {CHIP_DAVID, "Ascend950DT_95A2"},
-    {CHIP_DAVID, "Ascend950DT_9595"},
-    {CHIP_DAVID, "Ascend950DT_9596"},
-    {CHIP_DAVID, "Ascend950DT_9585"},
-    {CHIP_DAVID, "Ascend950DT_9586"},
-    {CHIP_DAVID, "Ascend950DT_9583"},
-    {CHIP_DAVID, "Ascend950DT_9571"},
-    {CHIP_DAVID, "Ascend950DT_9573"},
-    {CHIP_DAVID, "Ascend950DT_950x"},
-    {CHIP_DAVID, "Ascend950DT_950y"}
-};
-
-BATCH_REGISTER_DEV_INFO(DEV_INFO_950, sizeof(DEV_INFO_950) / sizeof(rtSocInfo_t));
 REGISTER_PLATFORM_LIB_INFO(CHIP_DAVID, "libruntime_v200.so");
 
 const std::unordered_set<RtOptionalFeatureType> CHIP_DAVID_FEATURE{
@@ -268,8 +193,8 @@ static const DevProperties CHIP_DAVID_PROPERTIES = {
     .mc2FeatureFlag = TS_FEATURE_MC2_RTS_SUPPORT_HCCL_PROP,
     .stackPhyBase = RT_SCALAR_BUFFER_SIZE_32K_75,
     .maxCustomerStackSize = KERNEL_CUSTOM_STACK_SIZE_MAX,
-    .aicNum = RT_DAVID_AICORE_NUM,
-    .aivNum = RT_DAVID_AIVECTOR_NUM,
+    .aicNum = RT_DAVID_AICORE_NUM_PER_DIE * RT_DAVID_DIE_MAX_NUM,
+    .aivNum = RT_DAVID_AIVECTOR_NUM_PER_DIE * RT_DAVID_DIE_MAX_NUM,
     .ringbufSize = DEVICE_RINGBUFFER_SIZE_ON_95_96,
     .hugeManagedFlag = SVM_HOST_AGENT,
     .memAllocPctraceFlag = MEM_SVM_HUGE,
@@ -377,6 +302,7 @@ static const DevProperties CHIP_DAVID_PROPERTIES = {
     .cvArchType = DeviceCvArchType::CV_ARCH_SEPARATION,
     .npuArch = 0,
     .sqDisableStatPollingCycleNum = SQ_DISABLE_POLLING_CYCLE_COMMON_CNT,
+    .ioDieNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_DAVID, CHIP_DAVID_PROPERTIES);

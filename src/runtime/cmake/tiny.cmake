@@ -517,6 +517,7 @@ macro(add_runtime_common_library target_name)
         -fno-common
         -fno-strict-aliasing
         -Werror
+        -Werror=missing-field-initializers
         -Wextra
         $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:-Wfloat-equal>
     )
@@ -529,6 +530,7 @@ macro(add_runtime_common_library target_name)
     target_link_libraries(${target_name}
         PRIVATE
             $<BUILD_INTERFACE:intf_pub>
+            $<BUILD_INTERFACE:runtime_warning_options>
             $<BUILD_INTERFACE:mmpa_headers>
             $<BUILD_INTERFACE:msprof_headers>
             $<BUILD_INTERFACE:slog_headers>
@@ -618,6 +620,7 @@ macro(add_runtime_api_library target_name)
         -fno-common
         -fno-strict-aliasing
         -Werror
+        -Werror=missing-field-initializers
         -Wextra
         $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:-Wfloat-equal>
     )
@@ -630,6 +633,7 @@ macro(add_runtime_api_library target_name)
     target_link_libraries(${target_name}
         PRIVATE
             $<BUILD_INTERFACE:intf_pub>
+            $<BUILD_INTERFACE:runtime_warning_options>
             $<BUILD_INTERFACE:platform_headers>
             $<BUILD_INTERFACE:mmpa_headers>
             $<BUILD_INTERFACE:msprof_headers>
@@ -707,6 +711,7 @@ macro(add_runtime_v100_library target_name)
         -fno-common
         -fno-strict-aliasing
         $<$<STREQUAL:${CMAKE_CXX_COMPILER_VERSION},7.3.0>:-Werror>
+        -Werror=missing-field-initializers
         $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:-Wextra>
         $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:-Wfloat-equal>
     )
@@ -719,6 +724,7 @@ macro(add_runtime_v100_library target_name)
     target_link_libraries(${target_name}
         PRIVATE
             $<BUILD_INTERFACE:intf_pub>
+            $<BUILD_INTERFACE:runtime_warning_options>
             $<BUILD_INTERFACE:mmpa_headers>
             $<BUILD_INTERFACE:msprof_headers>
             $<BUILD_INTERFACE:slog_headers>
@@ -810,15 +816,16 @@ set_target_properties(static_runtime
 )
 
 target_compile_options(static_runtime PRIVATE
-    -O3
-    -fvisibility=hidden
-    -fno-common
-    -fno-strict-aliasing
-    -ffunction-sections
-    -fdata-sections
-    $<$<STREQUAL:${CMAKE_CXX_COMPILER_VERSION},7.3.0>:-Werror>
-    $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:-Wextra>
-)
+        -O3
+        -fvisibility=hidden
+        -fno-common
+        -fno-strict-aliasing
+        -ffunction-sections
+        -fdata-sections
+        $<$<STREQUAL:${CMAKE_CXX_COMPILER_VERSION},7.3.0>:-Werror>
+        -Werror=missing-field-initializers
+        $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:-Wextra>
+    )
 
 target_include_directories(static_runtime PRIVATE
     ${RUNTIME_INC_DIR_TINY}
@@ -845,6 +852,7 @@ endif()
 target_link_libraries(static_runtime
     PRIVATE
         $<BUILD_INTERFACE:intf_pub>
+        $<BUILD_INTERFACE:runtime_warning_options>
         $<BUILD_INTERFACE:mmpa_headers>
         $<BUILD_INTERFACE:msprof_headers>
         $<BUILD_INTERFACE:slog_headers>

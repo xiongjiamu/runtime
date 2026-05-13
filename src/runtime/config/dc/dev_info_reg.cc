@@ -15,15 +15,6 @@
 namespace cce {
 namespace runtime {
 
-static constexpr rtSocInfo_t CHIP_DC_SOC_INFO[] = {
-    {CHIP_DC, "Ascend310P3"},
-    {CHIP_DC, "Ascend310P1"},
-    {CHIP_DC, "Ascend310P5"},
-    {CHIP_DC, "Ascend310P7"},
-};
-
-BATCH_REGISTER_SOC_INFO(CHIP_DC_SOC_INFO, sizeof(CHIP_DC_SOC_INFO) / sizeof(rtSocInfo_t));
-
 REGISTER_PLATFORM_LIB_INFO(CHIP_DC, "libruntime_v100.so");
 
 static const std::unordered_set<RtOptionalFeatureType> CHIP_DC_FEATURE{
@@ -230,6 +221,7 @@ static const DevProperties CHIP_DC_PROPERTIES = {
     .cvArchType = DeviceCvArchType::CV_ARCH_INTERGRATION,
     .npuArch = 0,
     .sqDisableStatPollingCycleNum = SQ_DISABLE_POLLING_CYCLE_COMMON_CNT,
+    .ioDieNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_DC, CHIP_DC_PROPERTIES);
