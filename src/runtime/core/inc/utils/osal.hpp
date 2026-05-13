@@ -66,7 +66,7 @@ uint64_t BitScan(const uint64_t val);
 
 uint64_t GetTickCount(void);
 
-uint32_t GetCurrentTid(void);
+ uint32_t GetCurrentTid(void);
 
 template <class T>
 class Atomic {
