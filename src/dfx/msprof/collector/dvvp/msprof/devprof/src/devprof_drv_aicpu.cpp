@@ -11,6 +11,7 @@
 #include "devprof_drv_aicpu.h"
 #include <string>
 #include "error_code.h"
+#include "base/log_types.h"
 #include "config/config.h"
 #include "ai_drv_prof_api.h"
 #include "devprof_common.h"
@@ -31,9 +32,8 @@ int __attribute__((weak)) halProfQueryAvailBufLen(unsigned int dev_id, unsigned 
 #define NODE_TO_DEVICE(x) 0U
 #endif
 constexpr uint64_t HOST_MOVE_ALLOC_ALIGN = 12U;
-constexpr uint64_t HOST_MOVE_MODULE_ID = 36U;
 constexpr uint64_t HOST_MOVE_ALLOC_FLAG = static_cast<uint64_t>(MEM_SVM_NORMAL) | static_cast<uint64_t>(NODE_TO_DEVICE(0)) |
-    (HOST_MOVE_MODULE_ID << 56U);
+    (static_cast<uint64_t>(AICPU) << 56U);
 
 using namespace analysis::dvvp::common::error;
 using namespace analysis::dvvp::common::config;
