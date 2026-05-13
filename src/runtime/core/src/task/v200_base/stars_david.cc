@@ -10,17 +10,17 @@
 
 #include "runtime.hpp"
 #include "stars_david.hpp"
+#include "memory_task.h"
 #include "stream_david.hpp"
 #include "stars_cond_isa_helper.hpp"
 #include "event.hpp"
 #include "notify.hpp"
 #include "count_notify.hpp"
-#include "kernel.h"
 #include "thread_local_container.hpp"
 #include "task_execute_time.h"
 #include "task_res_da.hpp"
+#include "fusion_task.h"
 #include "fusion_c.hpp"
-#include "fusion_sqe.hpp"
 #include "aic_aiv_sqe_common.hpp"
 #include "ccu_sqe.hpp"
 #include "device/device_error_proc.hpp"
@@ -117,155 +117,26 @@ void ConstructDavidSqeForHeadCommon(const TaskInfo *taskInfo, rtDavidSqe_t * con
     sqe->commonSqe.sqeHeader.taskId = static_cast<uint16_t>((taskInfo->taskSn & 0xFFFF0000ULL) >> UINT16_BIT_NUM);
 }
 
-static void ConstructDavidSqeForNpuGetFloatStaTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe,
-    uint64_t sqBaseAddr)
+
+void SetStarsResultCommonForDavid(TaskInfo *taskInfo, const rtLogicCqReport_t &logicCq)
 {
-    UNUSED(sqBaseAddr);
-    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidStarsGetFloatStatusSqe &sqe = davidSqe->getFloatStatusSqe;
-    NpuGetFloatStatusTaskInfo * const npuGetFltSta = &(taskInfo->u.npuGetFloatStatusTask);
-    Stream * const stm = taskInfo->stream;
-    sqe.debugFlag = npuGetFltSta->debugFlag ? 1U : 0U;
-    ConstructGetFloatStatusInstr(
-        RtPtrToValue(npuGetFltSta->outputAddrPtr),
-        npuGetFltSta->outputSize, sqe);
-
-    sqe.header.type = RT_DAVID_SQE_TYPE_COND;
-    sqe.header.preP = 1U;
-    sqe.condsSubType = CONDS_SUB_TYPE_GET_FLOAT_STATUS;
-    sqe.kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
-    sqe.sqeLength = 0U;
-    sqe.csc = 1U;
-
-    PrintDavidSqe(davidSqe, "NpuGetFloatStatusTask");
-    RT_LOG(RT_LOG_INFO, "NpuGetFloatStatusTask finish, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, "
-        "debugFlag=%hhu.", taskInfo->stream->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn,
-        sqe.debugFlag);
-}
-
-static void ConstructDavidSqeForNpuClrFloatStaTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe,
-    uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidPlaceHolderSqe * const sqe = &(davidSqe->phSqe);
-    NpuClearFloatStatusTaskInfo * const npuClrFltSta = &(taskInfo->u.npuClrFloatStatusTask);
-
-    sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
-    sqe->header.preP = 1U;
-    sqe->taskType = TS_TASK_TYPE_NPU_CLEAR_FLOAT_STATUS;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
-    sqe->u.debugStatusInfo.debugFlag = npuClrFltSta->debugFlag ? 1U : 0U;
-
-    PrintDavidSqe(davidSqe, "NpuClearFloatStatusTask");
-    RT_LOG(RT_LOG_INFO, "NpuClearFloatStatusTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, debugFlag=%d.",
-        taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(), taskInfo->id, taskInfo->taskSn,
-        npuClrFltSta->debugFlag);
-}
-
-static void ConstructWriteValueSqePtr(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    WriteValueTaskInfo *const writeValTsk = &(taskInfo->u.writeValTask);
-    RtDavidStarsWriteValuePtrSqe * const evSqe = &(davidSqe->writeValuePtrSqe);
-
-    evSqe->header.type = RT_DAVID_SQE_TYPE_WRITE_VALUE;
-    switch (writeValTsk->cqeFlag) {
-        case TASK_WR_CQE_DEFAULT:
-            evSqe->header.wrCqe = taskInfo->stream->GetStarsWrCqeFlag();
-            break;
-        case TASK_WR_CQE_NEVER:
-            evSqe->header.wrCqe = 0U;
-            break;
-        default:
-            evSqe->header.wrCqe = 1U;
-            break;
+    if ((logicCq.errorType & RT_STARS_EXIST_ERROR) != 0U) {
+        if (logicCq.errorCode != TS_SUCCESS) {
+            taskInfo->errorCode = logicCq.errorCode;
+        } else {
+            static uint32_t errMap[TS_STARS_ERROR_MAX_INDEX] = {
+                TS_ERROR_TASK_EXCEPTION,
+                TS_ERROR_TASK_BUS_ERROR,
+                TS_ERROR_TASK_TIMEOUT,
+                TS_ERROR_TASK_SQE_ERROR,
+                TS_ERROR_TASK_RES_CONFLICT_ERROR,
+                TS_ERROR_TASK_SW_STATUS_ERROR};
+            const uint32_t errorIndex =
+                static_cast<uint32_t>(BitScan(static_cast<uint64_t>(logicCq.errorType) & RT_STARS_EXIST_ERROR));
+            taskInfo->errorCode = errMap[errorIndex];
+        }
     }
-
-    evSqe->header.ptrMode = 1U;
-    evSqe->va = 1U;  // va only
-
-    evSqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
-
-    evSqe->writeValueNewSqeAddrLow = static_cast<uint32_t>(writeValTsk->sqeAddr & MASK_32_BIT);
-    evSqe->writeValueNewSqeAddrHigh = static_cast<uint32_t>((writeValTsk->sqeAddr >> UINT32_BIT_NUM) & MASK_17_BIT);
-
-    PrintDavidSqe(davidSqe, "WriteValueTaskPtr");
-    RT_LOG(RT_LOG_DEBUG, "WriteValueTaskPtr, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, addr=%#." PRIx64,
-        taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(), taskInfo->id, taskInfo->taskSn,
-        writeValTsk->sqeAddr);
 }
-
-static void ConstructDavidSqeForWriteValueTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    WriteValueTaskInfo *const writeValTsk = &(taskInfo->u.writeValTask);
-    if (writeValTsk->ptrFlag == 1U) {
-        ConstructWriteValueSqePtr(taskInfo, davidSqe, sqBaseAddr);
-        return;
-    }
-
-    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidStarsWriteValueSqe * const evSqe = &(davidSqe->writeValueSqe);
-    evSqe->header.type = RT_DAVID_SQE_TYPE_WRITE_VALUE;
-    switch (writeValTsk->cqeFlag) {
-        case TASK_WR_CQE_DEFAULT:
-            evSqe->header.wrCqe = taskInfo->stream->GetStarsWrCqeFlag();
-            break;
-        case TASK_WR_CQE_NEVER:
-            evSqe->header.wrCqe = 0U;
-            break;
-        default:
-            evSqe->header.wrCqe = 1U;
-            break;
-    }
-    evSqe->va = 1U;  // va only
-
-    evSqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
-    evSqe->awsize = writeValTsk->awSize;
-    evSqe->snoop = 0U;
-    evSqe->awcache = 2U;  // 2U: 0010 Normal Non-cacheable Non-bufferable
-    evSqe->awprot = 0U;
-
-    evSqe->writeAddrLow = static_cast<uint32_t>(writeValTsk->addr & MASK_32_BIT);
-    evSqe->writeAddrHigh = static_cast<uint32_t>((writeValTsk->addr >> UINT32_BIT_NUM) & MASK_17_BIT);
-
-    uint32_t *temp = RtPtrToPtr<uint32_t *>(writeValTsk->value);
-    for (uint32_t idx = 0U; idx < (WRITE_VALUE_SIZE_MAX_LEN/4U); idx++) { // 4U: sizeof(uint32_t)
-        evSqe->writeValuePart[idx] = temp[idx];
-    }
-
-    PrintDavidSqe(davidSqe, "WriteValueTask");
-    RT_LOG(RT_LOG_DEBUG, "WriteValueTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, "
-        "addr=%#." PRIx64, taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(),
-        taskInfo->id, taskInfo->taskSn, writeValTsk->addr);
-}
-
-static void ConstructDavidSqeForGetDevMsgTask(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe, uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    GetDevMsgTaskInfo * const getDevMsgTask = &(taskInfo->u.getDevMsgTask);
-    Stream * const stm = taskInfo->stream;
-
-    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidPlaceHolderSqe * const sqe = &(davidSqe->phSqe);
-
-    sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
-    sqe->header.preP = 1U;
-    sqe->taskType = TS_TASK_TYPE_GET_DEVICE_MSG;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
-    sqe->u.getDevMsgInfo.len = getDevMsgTask->msgBufferLen;
-    sqe->u.getDevMsgInfo.devAddr =
-        RtPtrToValue(getDevMsgTask->devMem);
-    sqe->u.getDevMsgInfo.offset = getDevMsgTask->offset;
-    sqe->u.getDevMsgInfo.type = static_cast<uint16_t>(getDevMsgTask->msgType);
-
-    PrintDavidSqe(davidSqe, "GetDevMsgTask");
-    RT_LOG(RT_LOG_INFO, "GetDevMsgTask, device_id=%u, stream_id=%d, task_id=%hu.", stm->Device_()->Id_(),
-        stm->Id_(), taskInfo->id);
-}
-
 
 static void ConstructDavidSqeBase(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe, uint64_t sqBaseAddr)
 {
@@ -278,131 +149,6 @@ static void ConstructDavidSqeBase(TaskInfo *taskInfo, rtDavidSqe_t * const david
     RT_LOG(RT_LOG_WARNING, "No need to construct sqe. task_type=%u, device_id=%u, stream_id=%d, task_id=%hu,"
         " task_sn=%u.", taskInfo->type, taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(),
         taskInfo->id, taskInfo->taskSn);
-}
-
-static void ConstructDavidSqeForCallbackLaunchTask(TaskInfo * const taskInfo, rtDavidSqe_t *const command,
-    uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    ConstructDavidSqeForHeadCommon(taskInfo, command);
-    RtDavidPlaceHolderSqe *const sqe = &(command->phSqe);
-    Stream * const stm = taskInfo->stream;
-    sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
-    sqe->header.preP = 1U;
-    sqe->taskType = TS_TASK_TYPE_HOSTFUNC_CALLBACK;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
-    /* word4-5 */
-    sqe->u.callBackInfo.cbCqId = static_cast<uint16_t>(stm->GetCbRptCqid());
-    sqe->u.callBackInfo.cbGroupId = static_cast<uint16_t>(stm->GetCbGrpId());
-    sqe->u.callBackInfo.devId = static_cast<uint16_t>(stm->Device_()->Id_());
-    sqe->u.callBackInfo.streamId = static_cast<uint16_t>(stm->Id_());
-
-    /* word6-7 */
-    sqe->u.callBackInfo.notifyId = static_cast<uint32_t>(taskInfo->u.callbackLaunchTask.eventId);
-    sqe->u.callBackInfo.taskId = taskInfo->id;  //  send taskId callback cqe
-    sqe->u.callBackInfo.isBlock = taskInfo->u.callbackLaunchTask.isBlock;
-
-    sqe->u.callBackInfo.isOnline = stm->Device_()->Driver_()->GetRunMode() == RT_RUN_MODE_OFFLINE ? 0U : 1U;
-    sqe->u.callBackInfo.res0 = 0U;
-    sqe->u.callBackInfo.res1 = 0U;
-
-    /* word8-11 */
-    uint64_t addr = RtPtrToValue(taskInfo->u.callbackLaunchTask.callBackFunc);
-    sqe->u.callBackInfo.hostfuncAddrLow = static_cast<uint32_t>(addr);
-    sqe->u.callBackInfo.hostfuncAddrHigh = static_cast<uint16_t>(addr >> UINT32_BIT_NUM);
-
-    addr = RtPtrToValue(taskInfo->u.callbackLaunchTask.fnData);
-    sqe->u.callBackInfo.fndataLow = static_cast<uint32_t>(addr);
-    sqe->u.callBackInfo.fndataHigh = static_cast<uint16_t>(addr >> UINT32_BIT_NUM);
-
-    /* word12-13 */
-    sqe->u.callBackInfo.res2 = 0U;
-    sqe->u.callBackInfo.res3 = 0U;
-
-    /* word14 */
-    sqe->u.callBackInfo.subTopicId = 0U;
-    sqe->u.callBackInfo.topicId = 26U;     // EVENT_TS_CALLBACK_MSG
-    sqe->u.callBackInfo.groupId = 11U;     // 11U, drv defined
-    sqe->u.callBackInfo.usrDataLen = 32U; // word 4 to word 11
-    /* word15 */
-    sqe->u.callBackInfo.destPid = 0U;
-
-    PrintDavidSqe(command, "CallbackLaunch");
-    RT_LOG(RT_LOG_INFO, "CallbackLaunch, stream_id=%hu, task_id=%hu, notify_id=%hu, isBlock=%hu, pid=%u",
-        sqe->u.callBackInfo.streamId, taskInfo->id, sqe->u.callBackInfo.notifyId, sqe->u.callBackInfo.isBlock,
-        sqe->u.callBackInfo.destPid);
-}
-
-static void ConstructDavidSqeForAicpuMsgVersionTask(TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe,
-    uint64_t sqBaseAddr)
-{
-    UNUSED(sqBaseAddr);
-    AicpuMsgVersionTaskInfo * const task = &(taskInfo->u.aicpuMsgVersionTask);
-    Stream * const stm = taskInfo->stream;
-
-    ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidStarsAicpuControlSqe *const sqe = &(davidSqe->aicpuControlSqe);
-    sqe->header.type = RT_DAVID_SQE_TYPE_AICPU_D;
-    sqe->header.blockDim = 1U;
-
-    sqe->kernelType = static_cast<uint16_t>(TS_AICPU_KERNEL_AICPU);
-    sqe->batchMode = 0U;
-    sqe->topicType = 0U;
-    UpdateDavidAICpuControlSqeForDavinciTask(sqe);
-
-    sqe->qos = stm->Device_()->GetTsdQos();
-    sqe->res2 = 0U;
-    sqe->sqeIndex = 0U; // useless
-    sqe->kernelCredit = RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT;
-
-    sqe->usrData.pid = 0U;
-    sqe->usrData.cmdType = static_cast<uint8_t>(TS_AICPU_MSG_VERSION);
-    sqe->usrData.vfId = 0U;
-    sqe->usrData.tid = 0U;
-    sqe->usrData.tsId = 0U;
-    sqe->usrData.u.msgVersion.magicNum = task->magicNum;
-    sqe->usrData.u.msgVersion.version = task->version;
-
-    sqe->subTopicId = 0U;
-    sqe->topicId = 5U; // EVENT_TS_CTRL_MSG
-    sqe->groupId = 0U;
-    sqe->usrDataLen = 12U;         /* 8 + 4 */
-
-    sqe->destPid = 0U;
-    PrintDavidSqe(davidSqe, "AicpuMsgVersionTask");
-    RT_LOG(RT_LOG_INFO, "AicpuMsgVersionTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, "
-        "topic_type=%u, cmd_type=%u", stm->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn,
-        static_cast<uint32_t>(sqe->topicType), sqe->usrData.cmdType);
-}
-
-void InitWriteValueSqe(RtDavidStarsWriteValueSqe * const writeValueSqe,
-    const rtWriteValueInfo_t * const writeValueInfo)
-{
-    const WriteValueSize awsize = WriteValueSize(static_cast<uint8_t>(writeValueInfo->size) - 1U);
-    writeValueSqe->header.type = RT_DAVID_SQE_TYPE_WRITE_VALUE;
-    writeValueSqe->awsize = awsize;
-    writeValueSqe->snoop = 0U;
-    writeValueSqe->awcache = 2U;  // 2U: 0010 Normal Non-cacheable Non-bufferable
-    writeValueSqe->awprot = 0U;
-    writeValueSqe->va = 1U;
-
-    writeValueSqe->writeAddrLow = static_cast<uint32_t>(writeValueInfo->addr & MASK_32_BIT);
-    writeValueSqe->writeAddrHigh = static_cast<uint32_t>((writeValueInfo->addr >> UINT32_BIT_NUM) & MASK_17_BIT);
-
-    const uint32_t writeLen = static_cast<uint32_t>(1U << static_cast<uint32_t>(awsize));
-    uint8_t value[WRITE_VALUE_SIZE_MAX_LEN] = {0U};   // max writen size is 4B*8=32B
-    for (uint32_t i = 0U; i < writeLen; i++) {
-        value[i] = writeValueInfo->value[i];
-    }
-    uint32_t *temp = RtPtrToPtr<uint32_t *>(value);
-    for (uint32_t idx = 0U; idx < (WRITE_VALUE_SIZE_MAX_LEN/4U); idx++) { // 4U: sizeof(uint32_t)
-        writeValueSqe->writeValuePart[idx] = temp[idx];
-        RT_LOG(RT_LOG_INFO, "writeValuePart[%u]: %u", idx, writeValueSqe->writeValuePart[idx]);
-    }
-
-    PrintDavidSqe(RtPtrToPtr<rtDavidSqe_t *>(writeValueSqe), "WriteValueTask");
-
-    return;
 }
 
 void RegTaskToDavidSqefunc(void)

@@ -28,10 +28,11 @@
 #include "cond_op_label_task.h"
 #include "maintenance_task.h"
 #include "ringbuffer_maintain_task.h"
-#include "stars_common_task.h"
+#include "common_task.h"
 #include "timeout_set_task.h"
 #include "base.hpp"
 #include "stars_david.hpp"
+#include "ccu_task.hpp"
 #include "task_res_da.hpp"
 #include "notify.hpp"
 #include "count_notify.hpp"
@@ -1477,7 +1478,7 @@ TEST_F(DavidTaskTest, construct_davidsqe_for_build_multiple_task)
     MOCKER_CPP_VIRTUAL(loader, &UmaArgLoader::LoadCpuKernelArgs).stubs().will(returnValue(0));
     rtError_t errorRet;
     void *args[] = {&errorRet, NULL};
-    rtTaskDesc_t taskDesc[2];
+    rtTaskDesc_t taskDesc[2] = {};
     rtMultipleTaskInfo_t multipleTaskInfo = {};
     multipleTaskInfo.taskNum = sizeof(taskDesc) / sizeof(taskDesc[0]);
     multipleTaskInfo.taskDesc = taskDesc;
@@ -1510,7 +1511,6 @@ TEST_F(DavidTaskTest, construct_davidsqe_for_build_multiple_task)
     InitByStream(task, stream_);
     DavinciMultipleTaskInit(task, &multipleTaskInfo, 0U);
 
-    MOCKER_CPP(&DavidArgManage::UpdateAddrField).stubs();
     ToConstructDavidSqe(task, sqe, sqBaseAddr);
     auto taskNum = GetSendDavidSqeNum(task);
     EXPECT_EQ(taskNum, 2);

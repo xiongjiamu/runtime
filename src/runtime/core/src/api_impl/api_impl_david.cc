@@ -9,6 +9,8 @@
  */
 
 #include "api_impl_david.hpp"
+#include "memory_task.h"
+#include "event_task.h"
 #include "ccu_stream.hpp"
 #include "runtime_handle_guard.h"
 #include "context.hpp"
@@ -40,7 +42,7 @@
 #include "capture_model_utils.hpp"
 #include "capture_adapt.hpp"
 #include "base_david.hpp"
-#include "stars_common_task.h"
+#include "common_task.h"
 #include "args_handle_allocator.hpp"
 #include "para_convertor.hpp"
 #include "runtime/kernel.h"
@@ -1162,7 +1164,7 @@ rtError_t ApiImplDavid::DebugUnRegisterForStream(Stream * const stm)
 rtError_t ApiImplDavid::GetDevRunningStreamSnapshotMsg(const rtGetMsgCallback callback)
 {
     const std::function<rtError_t(Device * const dev)> getDevHangMsgForDev =
-        [callback, this](Device * const dev) -> rtError_t {    
+        [callback](Device * const dev) -> rtError_t {    
         DeviceStreamSnapshotHandler devStreamSnapshotHandler(dev, callback);
         rtError_t error = devStreamSnapshotHandler.Init();
         ERROR_RETURN(error, "Init device stream snapshot msg handler failed, retCode=%#x.", static_cast<uint32_t>(error));
@@ -1941,9 +1943,10 @@ static void UnknowErrorProc(const Context * const curCtx, rtErrorInfo * const er
 
 rtError_t ApiImplDavid::GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * const errorInfo)
 {
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Device * const dev = curCtx->Device_();
+    const uint32_t tsId = InnerThreadLocalContainer::GetTsId();
+    Context * const ctx = Runtime::Instance()->GetPriCtxByDeviceId(deviceId, tsId);
+    CHECK_CONTEXT_VALID_WITH_RETURN(ctx, RT_ERROR_CONTEXT_NULL);
+    Device * const dev = ctx->Device_();
     NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
 
     rtError_t error = RT_ERROR_NONE;
@@ -1979,7 +1982,7 @@ rtError_t ApiImplDavid::GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * c
             errorInfo->tryRepair = 1U;
             break;
         default:
-            UnknowErrorProc(curCtx, errorInfo);
+            UnknowErrorProc(ctx, errorInfo);
             break;
     }
     return error;
@@ -2045,9 +2048,10 @@ static void L3PortErrorStatusReset(Device * const dev)
 rtError_t ApiImplDavid::RepairError(const uint32_t deviceId, const rtErrorInfo * const errorInfo)
 {
     rtError_t error = RT_ERROR_NONE;
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Device * const dev = curCtx->Device_();
+    const uint32_t tsId = InnerThreadLocalContainer::GetTsId();
+    Context * const ctx = Runtime::Instance()->GetPriCtxByDeviceId(deviceId, tsId);
+    CHECK_CONTEXT_VALID_WITH_RETURN(ctx, RT_ERROR_CONTEXT_NULL);
+    Device * const dev = ctx->Device_();
     NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
     switch (errorInfo->errorType) {
         case RT_ERROR_L2:
@@ -2134,35 +2138,6 @@ rtError_t ApiImplDavid::LaunchHostFunc(Stream * const stm, const rtCallback_t ca
     const bool isNeedSubscribe = rtInstance->JudgeNeedSubscribe(curCtx->GetCallBackThreadId(), curStm, dev->Id_());
     
     return StarsLaunchSubscribeProc(curStm, callBackFunc, fnData, isNeedSubscribe, curCtx->GetCallBackThreadId());
-}
-
-rtError_t ApiImplDavid::GetDeviceSimtInfo(uint32_t deviceId, rtDevAttr attr, int64_t *val)
-{
-    RT_LOG(RT_LOG_INFO, "get device simt info, deviceId=%u attr=%d", deviceId, attr);
-    
-    UNUSED(deviceId);
-    rtError_t error = RT_ERROR_NONE;
-
-    switch(attr) {
-        case RT_DEV_ATTR_WARP_SIZE:
-            *val = RT_MAX_THREAD_NUM_PER_WARP;
-            break;
-        case RT_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE:
-            *val = RT_MAX_THREAD_PER_VECTOR_CORE;
-            break;
-        case RT_DEV_ATTR_UBUF_PER_VECTOR_CORE:
-            *val = RT_SIMT_AVAILBALE_UB_SIZE;
-            break;
-        default:
-            RT_LOG_OUTER_MSG_INVALID_PARAM(attr,
-               std::to_string(RT_DEV_ATTR_WARP_SIZE) + " or " +
-               std::to_string(RT_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE) +
-               " or " + std::to_string(RT_DEV_ATTR_UBUF_PER_VECTOR_CORE));
-            error = RT_ERROR_INVALID_VALUE;
-            break;
-    }
-
-    return error;
 }
 
 rtError_t ApiImplDavid::MemWriteValue(const void * const devAddr, const uint64_t value, const uint32_t flag, Stream * const stm)

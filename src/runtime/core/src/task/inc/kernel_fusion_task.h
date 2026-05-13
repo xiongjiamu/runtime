@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -7,17 +7,19 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#ifndef __CCE_RUNTIME_FUSION_SQE_HPP__
-#define __CCE_RUNTIME_FUSION_SQE_HPP__
 
-#include "stars_david.hpp"
+#ifndef CANN_RUNTIME_KERNEL_FUSION_TASK_H
+#define CANN_RUNTIME_KERNEL_FUSION_TASK_H
+
+#include "task_info.hpp"
+#include "hwts.hpp"
 
 namespace cce {
 namespace runtime {
 
-void ConstructDavidSqeForFusionKernelTask(TaskInfo* const taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr);
-
+rtError_t KernelFusionTaskInit(TaskInfo * const taskInfo, const FusionFlag fusFlag);
+void ToCommandBodyForKernelFusionTask(TaskInfo * const taskInfo, rtCommand_t *const command);
 } // namespace runtime
 } // namespace cce
 
-#endif // __CCE_RUNTIME_FUSION_SQE_HPP__
+#endif // CANN_RUNTIME_KERNEL_FUSION_TASK_H

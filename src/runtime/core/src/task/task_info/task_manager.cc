@@ -30,7 +30,7 @@
 #include "debug_task.h"
 #include "stream_task.h"
 #include "davinci_multiple_task.h"
-#include "stars_common_task.h"
+#include "common_task.h"
 #include "cmo_task.h"
 #include "dump_task.h"
 #include "barrier_task.h"
@@ -41,8 +41,8 @@
 #include "model_update_task.h"
 #include "model_to_aicpu_task.h"
 #include "maintenance_task.h"
+#include "kernel_fusion_task.h"
 #include "davinci_kernel_task.h"
-#include "task_info.h"
 #include "error_code.h"
 #include "stub_task.hpp"
 #include <mutex>
@@ -431,7 +431,7 @@ void SetResultCommon(TaskInfo *taskInfo, const void *const data, const uint32_t 
 void InitByStream(TaskInfo *const taskInfo, Stream *stream)
 {
     taskInfo->stream = stream;
-    taskInfo->tid = stream->GetCurrentTid();
+    taskInfo->tid = GetCurrentTid();
     taskInfo->bindFlag = false;
     taskInfo->serial = false;
 }

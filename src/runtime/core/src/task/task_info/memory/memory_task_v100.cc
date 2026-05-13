@@ -17,7 +17,6 @@
 #include "error_code.h"
 #include "task_execute_time.h"
 #include "davinci_kernel_task.h"
-#include "task_info.h"
 #include "stars_cond_isa_helper.hpp"
 #include "inner_thread_local.hpp"
 #include "model_update_task.h"
@@ -167,8 +166,8 @@ void ConstructPcieDmaSqe(TaskInfo * const taskInfo, rtStarsSqe_t *const command)
     sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT;
 
     if (memcpyAsyncTaskInfo->dmaKernelConvertFlag) {
-        sqe->src = (static_cast<uint64_t>(reinterpret_cast<uintptr_t>(memcpyAsyncTaskInfo->src)));
-        sqe->dst = (static_cast<uint64_t>(reinterpret_cast<uintptr_t>(memcpyAsyncTaskInfo->destPtr)));
+        sqe->src = RtPtrToValue(memcpyAsyncTaskInfo->src);
+        sqe->dst = RtPtrToValue(memcpyAsyncTaskInfo->destPtr);
         sqe->length = memcpyAsyncTaskInfo->size;
         sqe->isDsaUpdate = 0U;
         sqe->isSqeUpdate = 0U;
@@ -638,6 +637,30 @@ void ConstructSqeForMemWaitValueTask(TaskInfo* taskInfo, rtStarsSqe_t *const com
     ConstructLastSqeForMemWaitValueTask(taskInfo, &(command[MEM_WAIT_SQE_INDEX_2]), fcPara);
     ConstructPhSqeForMemWaitValueTask(taskInfo, &(command[MEM_WAIT_SQE_INDEX_3]));
     return;
+}
+#endif
+
+#if F_DESC("UpdateAddressTask")
+// Construct the update address sqe.
+void ConstructSqeForUpdateAddressTask(TaskInfo * const taskInfo, rtStarsSqe_t * const command)
+{
+    UpdateAddressTaskInfo *updateAddrTask = &(taskInfo->u.updateAddrTask);
+    Stream *const stream = taskInfo->stream;
+
+    RtStarsPhSqe *const sqe = &(command->phSqe);
+    sqe->type = RT_STARS_SQE_TYPE_PLACE_HOLDER;
+    sqe->wr_cqe = stream->GetStarsWrCqeFlag();
+    sqe->rt_streamID = static_cast<uint16_t>(stream->Id_());
+    sqe->task_id = taskInfo->id;
+    sqe->kernel_credit = RT_STARS_DEFAULT_KERNEL_CREDIT;
+    sqe->task_type = TS_TASK_TYPE_UPDATE_ADDRESS;
+    sqe->pre_p = RT_STARS_SQE_INT_DIR_TO_TSCPU;
+    sqe->post_p = RT_STARS_SQE_INT_DIR_NO;
+
+    sqe->u.updateAddrInfo.dev_addr = updateAddrTask->devAddr;
+    sqe->u.updateAddrInfo.len = updateAddrTask->len;
+    PrintSqe(command, "UpdateAddressByPlaceHolder");
+    RT_LOG(RT_LOG_INFO, "ConstructSqe, len=%" PRIu64 ", stream_id=%d.", updateAddrTask->len, stream->Id_());
 }
 #endif
 

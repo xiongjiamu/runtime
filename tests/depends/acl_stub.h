@@ -281,6 +281,7 @@ public:
     virtual rtError_t rtBinaryUnLoad(rtBinHandle binHandle);
     virtual rtError_t rtsFuncGetByName(const rtBinHandle binHandle, const char_t *kernelName,
                                        rtFuncHandle *funcHandle);
+    virtual rtError_t rtBinaryGetGlobal(const rtBinHandle binHandle, const char_t *name, void **dptr, size_t *size);
     virtual rtError_t rtCreateLaunchArgs(size_t argsSize, size_t hostInfoTotalSize, size_t hostInfoNum,
                                          void *argsData, rtLaunchArgsHandle *argsHandle);
     virtual rtError_t rtDestroyLaunchArgs(rtLaunchArgsHandle argsHandle);
@@ -347,6 +348,7 @@ public:
     virtual rtError_t rtsStreamEndTaskUpdate(rtStream_t stm);
     
     virtual rtError_t rtModelGetStreams(rtModel_t const mdl, rtStream_t *streams, uint32_t *numStreams);
+    virtual rtError_t rtModelGetId(rtModel_t mdl, uint32_t *modelId);
     virtual rtError_t rtStreamGetTasks(rtStream_t const stm, rtTask_t *tasks, uint32_t *numTasks);
     virtual rtError_t rtTaskGetType(rtTask_t task, rtTaskType *type);
     virtual rtError_t rtTaskGetSeqId(rtTask_t task, uint32_t *id);
@@ -771,6 +773,7 @@ public:
     MOCK_METHOD1(rtBinaryUnLoad, rtError_t(rtBinHandle binHandle));
     MOCK_METHOD3(rtsFuncGetByName, rtError_t(const rtBinHandle binHandle, const char_t *kernelName,
                                              rtFuncHandle *funcHandle));
+    MOCK_METHOD4(rtBinaryGetGlobal, rtError_t(const rtBinHandle binHandle, const char_t *name, void **dptr, size_t *size));
     MOCK_METHOD5(rtCreateLaunchArgs, rtError_t(size_t argsSize, size_t hostInfoTotalSize, size_t hostInfoNum,
                                                void *argsData, rtLaunchArgsHandle *argsHandle));
     MOCK_METHOD1(rtDestroyLaunchArgs, rtError_t(rtLaunchArgsHandle argsHandle));
@@ -828,6 +831,7 @@ public:
     MOCK_METHOD2(rtsStreamBeginTaskUpdate, rtError_t(rtStream_t stm, rtTaskGrp_t handle));
     MOCK_METHOD1(rtsStreamEndTaskUpdate, rtError_t(rtStream_t stm));
     MOCK_METHOD3(rtModelGetStreams, rtError_t(rtModel_t const mdl, rtStream_t *streams, uint32_t *numStreams));
+    MOCK_METHOD2(rtModelGetId, rtError_t(rtModel_t mdl, uint32_t *modelId));
     MOCK_METHOD3(rtStreamGetTasks, rtError_t(rtStream_t const stm, rtTask_t *tasks, uint32_t *numTasks));
     MOCK_METHOD2(rtTaskGetType, rtError_t(rtTask_t task, rtTaskType *type));
     MOCK_METHOD2(rtTaskGetSeqId, rtError_t(rtTask_t task, uint32_t *id));

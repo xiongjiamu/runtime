@@ -2989,9 +2989,6 @@ rtError_t ApiErrorDecorator::IpcSetMemoryName(const void * const ptr, const uint
 rtError_t ApiErrorDecorator::IpcSetMemoryAttr(const char *name, uint32_t type, uint64_t attr)
 {
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
-    const uint32_t nameLen = strnlen(name, RT_IPC_MAX_NAME);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(nameLen >= RT_IPC_MAX_NAME, RT_ERROR_INVALID_VALUE, 
-        nameLen, "[0, " + std::to_string(RT_IPC_MAX_NAME) + ")");
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((type >= RT_ATTR_TYPE_MAX), RT_ERROR_INVALID_VALUE, 
         type, "[0, " + std::to_string(RT_ATTR_TYPE_MAX) + ")");
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((attr >= RT_IPC_ATTR_MAX), RT_ERROR_INVALID_VALUE, 
@@ -5098,6 +5095,14 @@ rtError_t ApiErrorDecorator::GetStackBuffer(const rtBinHandle binHandle, uint32_
     NULL_PTR_RETURN_MSG_OUTER(stack, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(stackSize, RT_ERROR_INVALID_VALUE);
     return impl_->GetStackBuffer(binHandle, deviceId, stackType, coreType, coreId, stack, stackSize);
+}
+
+rtError_t ApiErrorDecorator::BinaryGetGlobal(const Program * const binHandle, const char *name, void **dptr, size_t *size)
+{
+    if (binHandle->GetKernelRegType() == RT_KERNEL_REG_TYPE_CPU) {
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
+    return impl_->BinaryGetGlobal(binHandle, name, dptr, size);
 }
 
 rtError_t ApiErrorDecorator::FreeKernelBin(char_t * const buffer)

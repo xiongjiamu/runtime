@@ -9,6 +9,7 @@
  */
 #include "context.hpp"
 #include "davinci_kernel_task.h"
+#include "maintenance_task.h"
 #include "model_graph_task.h"
 #include "dump_task.h"
 #include <cinttypes>
@@ -48,7 +49,7 @@
 #include "notify_task.h"
 #include "capture_model.hpp"
 #include "capture_model_utils.hpp"
-#include "stars_common_task.h"
+#include "common_task.h"
 #include "random_num_task.h"
 #include "memory_task.h"
 #include "reduce_task.h"
@@ -62,6 +63,7 @@
 #include "raw_device.hpp"
 #include "cmo_task.h"
 #include "aicpu_c.hpp"
+#include "kernel_utils.hpp"
 
 namespace cce {
 namespace runtime {
@@ -70,8 +72,6 @@ constexpr uint64_t DEBUG_DEVMEM_LEN = 4096U;
 constexpr uint64_t L0A_SIZE = 65536; // 同L0B_SIZE
 constexpr uint64_t L0C_SIZE = 262144; // 同UB_SIZE
 constexpr uint64_t L1_SIZE = 1048576;
-constexpr size_t NOTIFY_INDEX = 2U;
-constexpr int32_t CONTEXT_STREAM_SYNC_TIMEOUT = (36 * 60 * 1000); // 36min
 constexpr uint64_t STREAM_ABORT_TIMEOUT = (60UL * RT_MS_PER_S); // 60s
 constexpr uint64_t REDUCE_ALIGN_SIZE = 0x4ULL;
 constexpr uint64_t REDUCE16_ALIGN_SIZE = 0x2ULL;
@@ -122,49 +122,6 @@ rtError_t CheckMemAddrAlign4B(const uint64_t memAddr)
 rtError_t CheckMemAddrAlign2B(const uint64_t memAddr)
 {
     return ((memAddr % REDUCE16_ALIGN_SIZE) != 0ULL) ? RT_ERROR_MEMORY_ADDRESS_UNALIGNED : RT_ERROR_NONE;
-}
-
-void SetLaunchParams(const Stream *const stm, const rtArgsEx_t *const argsInfo, TaskInfo &task)
-{
-    // 非capture模式下，不需要设置
-    if (stm->GetCaptureStatus() == RT_STREAM_CAPTURE_STATUS_NONE) {
-        return;
-    }
-    // 非aicore任务，不需要设置
-    if ((task.type != TS_TASK_TYPE_KERNEL_AICORE) && (task.type != TS_TASK_TYPE_KERNEL_AIVEC)) {
-        return;
-    }
-    LaunchParam &launchParam = task.u.aicTaskInfo.launchParam;
-    // 若当前task已存在placeHoderPtr，应该先释放后置null
-    if (launchParam.placeHoderPtr != nullptr) {
-        delete [](launchParam.placeHoderPtr);
-        launchParam.placeHoderPtr = nullptr;
-        launchParam.placeHoderNum = 0U;
-    }
-    uint16_t placeHoderNum = argsInfo->hostInputInfoNum;
-    if (argsInfo->hasTiling) {
-        placeHoderNum++;
-    }
-    // 没有host input/tiling data的offset需要保存
-    if (placeHoderNum == 0U) {
-        return;
-    }
-
-    launchParam.placeHoderPtr = new (std::nothrow) rtHostInputInfo_t[placeHoderNum];
-    if (launchParam.placeHoderPtr == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "New rtHostInputInfo_t failed, size=%u.", placeHoderNum);
-        return;
-    }
-    launchParam.placeHoderNum = placeHoderNum;
-    size_t idx = 0;
-    for (;idx < static_cast<size_t>(argsInfo->hostInputInfoNum); ++idx) {
-        launchParam.placeHoderPtr[idx].addrOffset = argsInfo->hostInputInfoPtr[idx].addrOffset;
-        launchParam.placeHoderPtr[idx].dataOffset = argsInfo->hostInputInfoPtr[idx].dataOffset;
-    }
-    if (argsInfo->hasTiling) {
-        launchParam.placeHoderPtr[idx].addrOffset = argsInfo->tilingAddrOffset;
-        launchParam.placeHoderPtr[idx].dataOffset = argsInfo->tilingDataOffset;
-    }
 }
 } // namespace
 
@@ -848,7 +805,7 @@ rtError_t Context::LaunchKernelPrepare(
         RT_ERROR_PROGRAM_BASE, "Kernel prog is not belong to the launch prog.");
 
     kernelAttrType = registeredKernel->GetKernelAttrType();
-    COND_RETURN_ERROR_MSG_INNER(kernelAttrType == RT_KERNEL_ATTR_TYPE_INVALID,
+    COND_RETURN_ERROR_MSG_INNER(static_cast<uint32_t>(kernelAttrType) == RT_KERNEL_ATTR_TYPE_INVALID,
         RT_ERROR_PROGRAM_MACHINE_TYPE,
         "Launch kernel failed, kernelAttrType failed! invalid type, current kernelAttrType=%d,"
         " valid kernelAttrType range is [%u, %u].",
@@ -1179,7 +1136,7 @@ rtError_t Context::LaunchUpdateKernelSubmit(TaskInfo * const updateTask, Stream 
 rtError_t Context::LaunchKernelSubmit(TaskInfo *&submitTask, Stream *&stm, const rtArgsEx_t *&argsInfo,
     ArgLoaderResult &result, const Program * const programPtr)
 {
-    SetLaunchParams(stm, argsInfo, *submitTask);
+    SetKernelLaunchParams(stm, argsInfo, *submitTask);
     if (submitTask->isUpdateSinkSqe == 1U) {
         return LaunchUpdateKernelSubmit(submitTask, stm, argsInfo, result);
     }
