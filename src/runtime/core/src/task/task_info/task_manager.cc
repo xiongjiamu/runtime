@@ -43,7 +43,6 @@
 #include "maintenance_task.h"
 #include "kernel_fusion_task.h"
 #include "davinci_kernel_task.h"
-#include "task_info.h"
 #include "error_code.h"
 #include "stub_task.hpp"
 #include <mutex>
@@ -432,7 +431,7 @@ void SetResultCommon(TaskInfo *taskInfo, const void *const data, const uint32_t 
 void InitByStream(TaskInfo *const taskInfo, Stream *stream)
 {
     taskInfo->stream = stream;
-    taskInfo->tid = PidTidFetcher::GetCurrentTid();
+    taskInfo->tid = GetCurrentTid();
     taskInfo->bindFlag = false;
     taskInfo->serial = false;
 }
@@ -859,6 +858,7 @@ void SaveTaskInfo(TaskInfo *const taskInfo, TaskInfo *submitTask)
     taskInfo->preRecycleFlag = submitTask->preRecycleFlag;
     taskInfo->isCqeNeedConcern = submitTask->isCqeNeedConcern;
     taskInfo->u = submitTask->u;
+    taskInfo->taskOwner = submitTask->taskOwner;
 
     TaskCommonInfoInit(taskInfo);
     taskInfo->needPostProc = submitTask->needPostProc;
@@ -1258,8 +1258,7 @@ void TaskFuncReg(void)
     static const std::vector<rtChipType_t> chipTypes = {
         CHIP_MINI, CHIP_CLOUD, CHIP_ADC, CHIP_LHISI, CHIP_DC, CHIP_910_B_93,
         CHIP_NO_DEVICE, CHIP_MINI_V3, CHIP_ASCEND_031, CHIP_NANO, CHIP_RESERVED,
-        CHIP_AS31XM1, CHIP_610LITE, CHIP_CLOUD_V3, CHIP_BS9SX1A,
-        CHIP_X90, CHIP_9030, CHIP_XPU
+        CHIP_AS31XM1, CHIP_610LITE, CHIP_CLOUD_V3, CHIP_BS9SX1A, CHIP_XPU
     };
 
     RegTaskToCommandFunc(chipTypes);

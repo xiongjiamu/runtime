@@ -17,31 +17,6 @@
 namespace cce {
 namespace runtime {
 
-static constexpr rtSocInfo_t CHIP_MC62CM12A_SOC_INFO[] = {
-    {CHIP_MC62CM12A, "MC62CM12AA"},
-};
-
-BATCH_REGISTER_SOC_INFO(CHIP_MC62CM12A_SOC_INFO, sizeof(CHIP_MC62CM12A_SOC_INFO) / sizeof(rtSocInfo_t));
-
-constexpr rtSocInfo_t DEV_INFO_MC_62[] = {
-    {CHIP_MC62CM12A, "MC62CM12AA"},
-    {CHIP_MC62CM12A, "MC62CM12AC"},
-    {CHIP_MC62CM12A, "MC62CM12AD"},
-    {CHIP_MC62CM12A, "MC62CM12AE"},
-    {CHIP_MC62CM12A, "MC62CM12AF"},
-    {CHIP_MC62CM12A, "MC62CM13AA"},
-    {CHIP_MC62CM12A, "MC62CM13AB"},
-    {CHIP_MC62CM12A, "MC62CM22AA"},
-    {CHIP_MC62CM12A, "MC62CM22AC"},
-    {CHIP_MC62CM12A, "MC62CM22AD"},
-    {CHIP_MC62CM12A, "MC62CM22AE"},
-    {CHIP_MC62CM12A, "MC62CM22AF"},
-    {CHIP_MC62CM12A, "MC62CM23AA"},
-    {CHIP_MC62CM12A, "MC62CM23AB"},
-};
-
-BATCH_REGISTER_DEV_INFO(DEV_INFO_MC_62, sizeof(DEV_INFO_MC_62) / sizeof(rtSocInfo_t));
-
 REGISTER_PLATFORM_LIB_INFO(CHIP_MC62CM12A, "libruntime_v201.so");
 
 static const std::unordered_set<RtOptionalFeatureType> CHIP_MC62CM12A_FEATURE{
@@ -213,6 +188,7 @@ static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .eventPoolSize = 0U,
     .rtsqShamt = 0xFFU,
     .supportCreateTaskRes = SupportCreateTaskRes::CREATE_TASK_RES_SUPPORT_WITH_OFFLINE,
+    .physicalMemTypePolicy = PhysicalMemTypePolicy::DEFAULT,
     .aicNumForCoreStack = RT_AICORE_NUM_25,
     .engineWaitCompletionTImeout = 0UL,
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
@@ -249,6 +225,7 @@ static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .cvArchType = DeviceCvArchType::CV_ARCH_INTERGRATION,
     .npuArch = 0,
     .sqDisableStatPollingCycleNum = SQ_DISABLE_POLLING_CYCLE_ADC_CNT,
+    .ioDieNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_MC62CM12A, CHIP_MC62CM12A_PROPERTIES);

@@ -15,13 +15,6 @@
 namespace cce {
 namespace runtime {
 
-static constexpr rtSocInfo_t CHIP_NANO_SOC_INFO[] = {
-    {CHIP_NANO, "Ascend035"},
-    {CHIP_NANO, "Ascend035A"},
-    {CHIP_NANO, "Ascend035B"},
-};
-
-BATCH_REGISTER_SOC_INFO(CHIP_NANO_SOC_INFO, sizeof(CHIP_NANO_SOC_INFO) / sizeof(rtSocInfo_t));
 REGISTER_PLATFORM_LIB_INFO(CHIP_NANO, "libruntime_v100.so");
 
 static const std::unordered_set<RtOptionalFeatureType> CHIP_NANO_FEATURE{
@@ -155,6 +148,7 @@ static const DevProperties CHIP_NANO_PROPERTIES = {
     .eventPoolSize = 0U,
     .rtsqShamt = 0x1FFU,
     .supportCreateTaskRes = SupportCreateTaskRes::CREATE_TASK_RES_NOT_SUPPORT,
+    .physicalMemTypePolicy = PhysicalMemTypePolicy::DEFAULT,
     .aicNumForCoreStack = RT_AICORE_NUM_25,
     .engineWaitCompletionTImeout = 0UL,
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
@@ -191,6 +185,7 @@ static const DevProperties CHIP_NANO_PROPERTIES = {
     .cvArchType = DeviceCvArchType::CV_ARCH_INVALID,
     .npuArch = 0,
     .sqDisableStatPollingCycleNum = SQ_DISABLE_POLLING_CYCLE_COMMON_CNT,
+    .ioDieNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_NANO, CHIP_NANO_PROPERTIES);
