@@ -401,6 +401,7 @@ rtError_t SegmentManager::TrimTo(const uint64_t minBytesToKeep)
 
 rtError_t SegmentManager::GetAttribute(rtMemPoolAttr attr, void* value)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     switch (attr) {
         case rtMemPoolReuseFollowEventDependencies:
             *static_cast<uint32_t*>(value) = state_.eventDependencies;
@@ -435,6 +436,7 @@ rtError_t SegmentManager::GetAttribute(rtMemPoolAttr attr, void* value)
 
 rtError_t SegmentManager::SetAttribute(rtMemPoolAttr attr, const void *value)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     uint64_t reset = 0U;
 
     COND_RETURN_ERROR(isIPCPool_, RT_ERROR_POOL_UNSUPPORTED,
@@ -457,7 +459,7 @@ rtError_t SegmentManager::SetAttribute(rtMemPoolAttr attr, const void *value)
             reset = *static_cast<const uint64_t*>(value);
             COND_RETURN_ERROR(reset > size_, RT_ERROR_POOL_PROP_INVALID,
                 "Value is out of range, reset value=%#" PRIx64", should less than maxsize=%#" PRIx64 ".", reset, size_);
-                state_.waterMark = reset;
+            state_.waterMark = reset;
             RT_LOG(RT_LOG_DEBUG, "Set attribute releaseThreshold, value=%#" PRIx64 ".",
                 *static_cast<const uint64_t*>(value));
             break;

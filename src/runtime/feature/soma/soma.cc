@@ -62,20 +62,51 @@ rtError_t SomaApi::StreamMemPoolDestroy(const rtMemPool_t memPool)
 
 rtError_t SomaApi::StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
 {
-    if (!PoolRegistry::Instance().QueryMemPool(RtPtrToPtr<SegmentManager *>(memPool))) {
+    SegmentManager* segMgr = RtPtrToPtr<SegmentManager*>(memPool);
+    if (!PoolRegistry::Instance().QueryMemPool(segMgr)) {
         RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
         return RT_ERROR_INVALID_VALUE;
     }
-    return RtPtrToPtr<SegmentManager *>(memPool)->SetAttribute(attr, value);
+
+    COND_RETURN_ERROR((attr == rtMemPoolAttrReservedMemCurrent) || (attr == rtMemPoolAttrUsedMemCurrent),
+        RT_ERROR_POOL_OP_INVALID, "Read only attribute does not allow setting.");
+
+    if ((attr == rtMemPoolReuseFollowEventDependencies) || (attr == rtMemPoolReuseAllowOpportunistic) ||
+        (attr == rtMemPoolReuseAllowInternalDependencies)) {
+        return segMgr->SetAttribute(attr, value);
+    }
+
+    rtError_t error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->StreamMemPoolSetAttr(
+        segMgr->DeviceId(), segMgr->MemPoolId(), attr, value);
+
+    if ((error == RT_ERROR_NONE) || (error == RT_ERROR_FEATURE_NOT_SUPPORT) || (error == RT_ERROR_DRV_NOT_SUPPORT)) {
+        return segMgr->SetAttribute(attr, value);
+    }
+
+    return error;
 }
 
-rtError_t SomaApi::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value)
+rtError_t SomaApi::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void* value)
 {
-    if (!PoolRegistry::Instance().QueryMemPool(RtPtrToPtr<SegmentManager *>(memPool))) {
+    SegmentManager* segMgr = RtPtrToPtr<SegmentManager*>(memPool);
+    if (!PoolRegistry::Instance().QueryMemPool(segMgr)) {
         RT_LOG(RT_LOG_ERROR, "Memory pool is not created.");
         return RT_ERROR_INVALID_VALUE;
     }
-    return RtPtrToPtr<SegmentManager *>(memPool)->GetAttribute(attr, value);
+
+    if ((attr == rtMemPoolReuseFollowEventDependencies) || (attr == rtMemPoolReuseAllowOpportunistic) ||
+        (attr == rtMemPoolReuseAllowInternalDependencies)) {
+        return segMgr->GetAttribute(attr, value);
+    }
+
+    rtError_t error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->StreamMemPoolGetAttr(
+        segMgr->DeviceId(), segMgr->MemPoolId(), attr, value);
+
+    if ((error == RT_ERROR_FEATURE_NOT_SUPPORT) || (error == RT_ERROR_DRV_NOT_SUPPORT)) {
+        return segMgr->GetAttribute(attr, value);
+    }
+
+    return error;
 }
 
 rtError_t SomaApi::CreateMemPool(rtMemPoolProps &poolProps, size_t totalSize, SegmentManager *&retMemPool)
