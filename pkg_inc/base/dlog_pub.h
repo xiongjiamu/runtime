@@ -27,6 +27,7 @@ static inline const char *DlogGetFileName(const char *filePath) {
 }
 
 #define DLOG_FILE_NAME (DlogGetFileName(__FILE__))
+#define __FILENAME__ DLOG_FILE_NAME
 
 #ifdef __cplusplus
 #ifndef LOG_CPP
