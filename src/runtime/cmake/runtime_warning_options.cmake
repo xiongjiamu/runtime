@@ -15,5 +15,4 @@ add_library(runtime_warning_options INTERFACE)
 target_compile_options(runtime_warning_options INTERFACE
     -Werror=missing-field-initializers
     -Werror=unused
-    -Werror=unused-lambda-capture
 )
