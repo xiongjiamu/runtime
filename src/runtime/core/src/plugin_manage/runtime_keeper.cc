@@ -224,7 +224,7 @@ static void DestroyRuntimeImpl(Runtime *rt, void *soHandle)
 #ifndef CFG_DEV_PLATFORM_PC
 ErrorManager& RuntimeKeeper::errManager_ = ErrorManager::GetInstance();
 
-static void RegisterDrvErrMsgHandle()
+static void RegisterDrvErrMsgHandle(void)
 {
     if (&drv_log_report_err_msg_handle_register == nullptr) {
         RT_LOG(RT_LOG_WARNING,
@@ -234,17 +234,17 @@ static void RegisterDrvErrMsgHandle()
     struct err_msg_report_handle handle = {
         RegisterFormatErrorMessageForC, ReportPredefinedErrMsgForC, ReportInnerErrMsgForC, 0};
     const int32_t ret = drv_log_report_err_msg_handle_register(&handle, sizeof(handle));
-    if (ret != 0) {
+    if (ret != DRV_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Call driver api drv_log_report_err_msg_handle_register failed, drvRetCode=%d.", ret);
         return;
     }
 }
 
-static void UnregisterDrvErrMsgHandle()
+static void UnregisterDrvErrMsgHandle(void)
 {
     if (&drv_log_report_err_msg_handle_unregister != nullptr) {
         const int32_t ret = drv_log_report_err_msg_handle_unregister();
-        if (ret != 0) {
+        if (ret != DRV_ERROR_NONE) {
             RT_LOG(RT_LOG_ERROR, "Call driver api drv_log_report_err_msg_handle_unregister failed, drvRetCode=%d.", ret);
         }
     }
