@@ -39,27 +39,49 @@ Notify::Notify(const uint32_t devId, const uint32_t taskSchId)
 Notify::~Notify() noexcept
 {
     ResetEmbeddedInnerHandle<Notify>(this);
-    if (dev_ != nullptr) {
-        dev_->RemoveNotify(this);
-    }
+    RemoveNotifyFromDeviceOnDestroy();
     endGraphModel_ = nullptr;
     if (driver_ == nullptr) {
         return;
     }
+    ReleaseDriverResourceOnDestroy();
+}
 
-    if (isIpcNotify_) {
-        if (isIpcCreator_) {
-            (void)driver_->DestroyIpcNotify(ipcName_.c_str(), static_cast<int32_t>(deviceId_), notifyid_, tsId_);
-            (void)driver_->NotifyIdFree(static_cast<int32_t>(deviceId_), notifyid_, tsId_, notifyFlag_);
-        } else {
-            (void)driver_->CloseIpcNotify(ipcName_.c_str(), static_cast<int32_t>(localDevId_), notifyid_, tsId_);
-        }
-    } else if (notifyid_ != MAX_UINT32_NUM) {
+void Notify::RemoveNotifyFromDeviceOnDestroy()
+{
+    if (dev_ != nullptr) {
+        dev_->RemoveNotify(this);
+    }
+}
+
+void Notify::ReleaseIpcNotifyOnDestroy()
+{
+    if (!isIpcNotify_) {
+        return;
+    }
+    if (isIpcCreator_) {
+        (void)driver_->DestroyIpcNotify(ipcName_.c_str(), static_cast<int32_t>(deviceId_), notifyid_, tsId_);
         (void)driver_->NotifyIdFree(static_cast<int32_t>(deviceId_), notifyid_, tsId_, notifyFlag_);
     } else {
-        // no operation
+        (void)driver_->CloseIpcNotify(ipcName_.c_str(), static_cast<int32_t>(localDevId_), notifyid_, tsId_);
     }
+}
 
+void Notify::ReleaseNormalNotifyOnDestroy()
+{
+    if (notifyid_ == MAX_UINT32_NUM) {
+        return;
+    }
+    (void)driver_->NotifyIdFree(static_cast<int32_t>(deviceId_), notifyid_, tsId_, notifyFlag_);
+}
+
+void Notify::ReleaseDriverResourceOnDestroy()
+{
+    if (isIpcNotify_) {
+        ReleaseIpcNotifyOnDestroy();
+    } else {
+        ReleaseNormalNotifyOnDestroy();
+    }
     driver_ = nullptr;
 }
 

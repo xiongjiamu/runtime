@@ -1455,6 +1455,23 @@ uint32_t headStreamFlags, bool exeStreamIsNull = false)
 * 2.执行器为EXECUTOR_NONE
 * 3.执行流为RT_STREAM_FORBIDDEN_DEFAULT
 */
+TEST_F(ModelTest, model_handle_invalid_after_destroy)
+{
+    rtError_t error;
+    rtModel_t model = nullptr;
+
+    error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtModelDestroy(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    Model *destroyedModel = nullptr;
+    error = GetValidatedObject<Model>(model, destroyedModel);
+    EXPECT_EQ(error, RT_ERROR_INVALID_HANDLE);
+    EXPECT_EQ(destroyedModel, nullptr);
+}
+
 #if 0
 TEST_F(ModelTest, acl_001_sink_model_exe)
 {
@@ -1677,6 +1694,7 @@ TEST_F(ModelTest, get_model_id)
     error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
+
 #if 0
 TEST_F(ModelTest, cancel_surport_single_thread)
 {

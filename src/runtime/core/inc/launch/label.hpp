@@ -127,6 +127,8 @@ public:
     }
     rtError_t SetLabelDevAddr(void * const addr);
 private:
+    void ResetDestroyState() noexcept;
+
     Model *model_;
     uint16_t labelId_;
     Stream *stream_;

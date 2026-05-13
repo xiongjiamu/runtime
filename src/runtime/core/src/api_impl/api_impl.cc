@@ -1934,12 +1934,22 @@ rtError_t ApiImpl::EventDestroy(Event *evt)
 {
     EventStateCallbackManager::Instance().Notify(nullptr, evt, EventStatePeriod::EVENT_STATE_PERIOD_DESTROY);
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
-        IpcEvent *eventIpc = dynamic_cast<IpcEvent *>(evt);
-        IpcEventDestroy(&eventIpc, MAX_INT32_NUM, true);
-    } else {
-        RT_LOG(RT_LOG_INFO, "event destroy event_id=%d.", evt->EventId_());
-        TryToFreeEventIdAndDestroyEvent(&evt, evt->EventId_(), true);
+        return DestroyIpcEvent(evt);
     }
+    return DestroyNormalEvent(evt);
+}
+
+rtError_t ApiImpl::DestroyNormalEvent(Event *evt)
+{
+    RT_LOG(RT_LOG_INFO, "event destroy event_id=%d.", evt->EventId_());
+    TryToFreeEventIdAndDestroyEvent(&evt, evt->EventId_(), true);
+    return RT_ERROR_NONE;
+}
+
+rtError_t ApiImpl::DestroyIpcEvent(Event *evt)
+{
+    IpcEvent *eventIpc = dynamic_cast<IpcEvent *>(evt);
+    IpcEventDestroy(&eventIpc, MAX_INT32_NUM, true);
     return RT_ERROR_NONE;
 }
 
@@ -3808,11 +3818,7 @@ rtError_t ApiImpl::ContextDestroy(Context * const inCtx)
         return error;
     }
     inCtx->SetTearDownExecuteResult(TEARDOWN_SUCCESS);
-    if (ContextManage::EraseContextFromSet(inCtx) == RT_ERROR_CONTEXT_NULL) {
-    }
-    if (inCtx->ContextOutUse() == 0U) {
-        delete inCtx;
-    }
+    (void)ContextManage::EraseContextAndDeleteIfNeeded(inCtx);
     return RT_ERROR_NONE;
 }
 
@@ -4550,6 +4556,11 @@ rtError_t ApiImpl::NotifyDestroy(Notify * const inNotify)
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
+    return DestroyNotifyObject(inNotify);
+}
+
+rtError_t ApiImpl::DestroyNotifyObject(Notify * const inNotify)
+{
     delete inNotify;
     return RT_ERROR_NONE;
 }

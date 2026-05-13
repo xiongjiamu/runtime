@@ -99,7 +99,7 @@ public:
     rtError_t CreateEventNotifier(Notifier* &notifier);
     rtError_t RecordForNotify(Stream * const stm);
     // tools for task map
-    bool IsEventTaskEmpty();
+    bool IsEventTaskEmpty() const;
     void InsertWaitToMap(TaskInfo *tsk);
     void DeleteWaitFromMap(TaskInfo *tsk);
     void InsertRecordResetToMap(TaskInfo *tsk);
@@ -267,6 +267,7 @@ public:
     bool ToBeCaptured(const Stream * const stm) const;
 
 protected:
+    bool AreTaskMapsEmptyLocked() const;
     Device           *device_;
     RecordTaskInfo   latestRecord_;
     Atomic<bool>     isNeedDestroy_;
@@ -281,12 +282,17 @@ protected:
     std::mutex       eventLockForRecord_;
     std::mutex       idMapMutex_;
     std::mutex       recordStateMutex_;
-    std::mutex       taskMapMutex_;
+    mutable std::mutex taskMapMutex_;
     std::mutex       initMutex_;
     Context          *context_;
 
 private:
     rtInnerObject handle_ {};
+    bool HasPendingBusyWork() const;
+    rtError_t ProcessBusyWaitIteration(const Runtime * const rtInstance);
+    bool MarkDestroyAndCheckCanDeleteLocked(bool isNeedDestroy);
+    void RecycleZeroRefEventIdLocked(const int32_t id);
+    bool CanDeleteAfterEventIdUpdateLocked() const;
     int32_t          freeEventId_;
     uint64_t         timeline_;
     bool             isNotify_;

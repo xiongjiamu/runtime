@@ -47,6 +47,17 @@ public:
 
     std::mutex *GetMemoryPoolAdviseMutex();
 private:
+    void ReleasePoolStorageOnDestroy() noexcept;
+    void ReleaseMemoryListOnDestroy() noexcept;
+    bool IsAddressAvailableInMemoryList(void *ptr) const;
+    bool IsAddressWithinPoolRange(void *ptr) const;
+    void *GetBlockFromMemoryList(size_t size);
+    void UpdateUsedSizeAfterAllocate(void *addr, size_t size);
+    rtError_t AllocatePoolStorage();
+    rtError_t InitializeMemoryList();
+    rtError_t InitializePoolBlock();
+    void RecycleBlockToMemoryList(void* address, size_t size);
+    void UpdateUsedSizeAfterRelease(size_t size);
     // 内存块链表
     MemoryList* memoryList_ = nullptr;
 

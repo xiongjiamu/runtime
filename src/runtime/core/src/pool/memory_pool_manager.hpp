@@ -44,6 +44,20 @@ public:
 private:
     // 创建一个新的内存池并增加池的数量
     rtError_t AddMemoryPool(const bool readOnly);
+    rtError_t CreateInitialMemoryPool(MemoryPool *&pool);
+    rtError_t CreateAdditionalMemoryPool(const bool readOnly, MemoryPool *&pool);
+    void RollbackInitializedPools(MemoryPool *pool) noexcept;
+    void RollbackAdditionalMemoryPool(MemoryPool *pool) noexcept;
+    void *AllocateFromExistingPool(size_t size, bool readOnly);
+    void LogSuccessfulPoolAllocation(MemoryPool *pool, size_t size, bool readOnly) const;
+    void *AllocateFromNewlyAddedPool(size_t size, bool readOnly);
+    int32_t CountFreePools() const;
+    void ReleaseExtraFreePools(int32_t &freePoolCount);
+    void ReleaseOwnedPools() noexcept;
+    void ReleaseToContainingPool(MemoryPool *pool, void *ptr, size_t size);
+    void FinalizePoolRelease(void *ptr, size_t size);
+    MemoryPool *FindContainingPool(void *ptr);
+    const MemoryPool *FindContainingPool(void *ptr) const;
 
     std::vector<MemoryPool*> pools_; // 内存池的向量
     std::mutex mutex_;

@@ -358,6 +358,8 @@ public:
     rtError_t DvppGroupCreate(DvppGrp **grp, const uint32_t flags);
     rtError_t DvppGroupDestory(DvppGrp *grp);
     rtError_t DvppWaitGroupReport(DvppGrp * const grp, const rtDvppGrpCallback callBackFunc, const int32_t timeout);
+    rtError_t CreateAndSetupDvppGroup(const uint32_t flags, DvppGrp *&grp);
+    void DestroyDvppGroupObject(DvppGrp *grp) noexcept;
     rtError_t SetStreamTag(Stream * const stm, const uint32_t geOpTag) const;
 
     rtError_t CtxSetSysParamOpt(const rtSysParamOpt configOpt, const int64_t configVal);
@@ -568,6 +570,9 @@ public:
 private:
     rtError_t Init();
     rtError_t OnlineStreamInit(const rtChipType_t chipType);
+    void RemoveOwnedStream(Stream * const stm);
+    void FlushPendingTasksBeforeStreamTearDown(Stream *stm) const;
+    rtError_t FinalizeTornDownStream(Stream *stm, bool flag) const;
 
     bool IsStreamNotSync(const uint32_t flags) const;
 

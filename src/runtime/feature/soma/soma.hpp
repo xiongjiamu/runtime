@@ -19,6 +19,17 @@ public:
     static rtError_t CreateMemPool(rtMemPoolProps &poolProps, size_t totalSize, SegmentManager *&retMemPool);
     static rtError_t CheckMemPool(SegmentManager *memPool);
     static rtError_t DestroyMemPool(SegmentManager *memPool);
+    static rtError_t DestroyMemPoolDriverResource(SegmentManager *memPool);
+    static void FinalizeMemPoolDestroy(SegmentManager *memPool);
+    static rtError_t QueryMemPoolTrimUsage(SegmentManager *memPool, uint64_t &poolBusySize, uint64_t &poolReservedSize);
+    static rtError_t TrimMemPoolDriverResource(SegmentManager *memPool, uint64_t minBytesToKeep,
+        uint64_t poolBusySize, uint64_t poolFreeSize, uint64_t &trimmedSize);
+    static rtError_t FinalizeMemPoolTrim(SegmentManager *memPool, uint64_t trimmedSize);
+    static rtError_t AllocateSegmentFromMemPool(SegmentManager *memPool, uint64_t size, int32_t streamId,
+        ReuseFlag &flag, Segment *&seg);
+    static void FinalizeMemPoolAlloc(void **ptr, Segment *seg);
+    static rtError_t LookupMemPoolByPtr(void *ptr, SegmentManager *&memPool, uint64_t &rawPtr);
+    static rtError_t ReleaseSegmentToMemPool(SegmentManager *memPool, uint64_t rawPtr, bool forceFree);
     static rtError_t AllocFromMemPool(void **ptr, uint64_t size, rtMemPool_t memPool, int32_t streamId, ReuseFlag &flag);
  	static rtError_t FreeToMemPool(void *ptr, bool forceFree = false);
     static rtError_t MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep);

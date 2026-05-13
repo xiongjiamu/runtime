@@ -53,6 +53,15 @@ rtError_t ContextManage::EraseContextFromSet(Context *const eraseCtx)
     return RT_ERROR_NONE;
 }
 
+rtError_t ContextManage::EraseContextAndDeleteIfNeeded(Context *const eraseCtx)
+{
+    const rtError_t ret = EraseContextFromSet(eraseCtx);
+    if ((ret != RT_ERROR_CONTEXT_NULL) && (eraseCtx->ContextOutUse() == 0ULL)) {
+        delete eraseCtx;
+    }
+    return ret;
+}
+
 bool ContextManage::IsSupportDeviceAbort(const int32_t devId)
 {
     const ReadProtect wp(&g_ctxMan.GetSetRwLock());

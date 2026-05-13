@@ -46,13 +46,16 @@ CountNotify::~CountNotify() noexcept
     if (driver_ == nullptr) {
         return;
     }
-    if (notifyid_ != MAX_UINT32_NUM) {
-        (void)driver_->NotifyIdFree(static_cast<int32_t>(deviceId_), notifyid_, tsId_, notifyFlag_, true);
-    } else {
-        // no operation
-    }
-
+    ReleaseNotifyIdOnDestroy();
     driver_ = nullptr;
+}
+
+void CountNotify::ReleaseNotifyIdOnDestroy()
+{
+    if (notifyid_ == MAX_UINT32_NUM) {
+        return;
+    }
+    (void)driver_->NotifyIdFree(static_cast<int32_t>(deviceId_), notifyid_, tsId_, notifyFlag_, true);
 }
 
 rtError_t CountNotify::Setup()
