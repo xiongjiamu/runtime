@@ -442,3 +442,204 @@ TEST_F(DEVPROF_DRV_UTEST, AdprofFinalize)
     AdprofFinalize();
     EXPECT_EQ(g_commandHandleCount, 8);
 }
+
+static drvError_t halMemAllocSuccess(void **pp, unsigned long long size, unsigned long long flag)
+{
+    *pp = malloc(static_cast<size_t>(size));
+    return DRV_ERROR_NONE;
+}
+
+static drvError_t halMemAllocFail(void **pp, unsigned long long size, unsigned long long flag)
+{
+    return DRV_ERROR_INVALID_VALUE;
+}
+
+static drvError_t halMemAllocFailOnNth(void **pp, unsigned long long size, unsigned long long flag)
+{
+    static int count = 0;
+    count++;
+    if (count <= 2) {
+        *pp = malloc(static_cast<size_t>(size));
+        return DRV_ERROR_NONE;
+    }
+    return DRV_ERROR_INVALID_VALUE;
+}
+
+TEST_F(DEVPROF_DRV_UTEST, InitHostMoveBuffer)
+{
+    DevprofDrvAicpu::instance()->Reset();
+    DevprofDrvAicpu::instance()->SetSupportHostMove(true);
+    
+    MOCKER(halMemFree).stubs().will(returnValue(DRV_ERROR_NONE));
+    
+    MOCKER(halMemAlloc).stubs().will(invoke(halMemAllocSuccess));
+    EXPECT_EQ(PROFILING_SUCCESS, DevprofDrvAicpu::instance()->InitHostMoveBuffer());
+    DevprofDrvAicpu::instance()->Release();
+    GlobalMockObject::verify();
+    
+    DevprofDrvAicpu::instance()->Reset();
+    DevprofDrvAicpu::instance()->SetSupportHostMove(true);
+    MOCKER(halMemAlloc).stubs().will(invoke(halMemAllocFail));
+    EXPECT_EQ(PROFILING_FAILED, DevprofDrvAicpu::instance()->InitHostMoveBuffer());
+    GlobalMockObject::verify();
+    
+    DevprofDrvAicpu::instance()->Reset();
+    DevprofDrvAicpu::instance()->SetSupportHostMove(true);
+    MOCKER(halMemAlloc).stubs().will(invoke(halMemAllocFailOnNth));
+    EXPECT_EQ(PROFILING_FAILED, DevprofDrvAicpu::instance()->InitHostMoveBuffer());
+    GlobalMockObject::verify();
+    
+    DevprofDrvAicpu::instance()->Reset();
+    DevprofDrvAicpu::instance()->SetSupportHostMove(true);
+    MOCKER(halMemAlloc).stubs().will(invoke(halMemAllocSuccess));
+    EXPECT_EQ(PROFILING_SUCCESS, DevprofDrvAicpu::instance()->InitHostMoveBuffer());
+    EXPECT_EQ(PROFILING_SUCCESS, DevprofDrvAicpu::instance()->InitHostMoveBuffer());
+    DevprofDrvAicpu::instance()->Release();
+    GlobalMockObject::verify();
+}
+
+TEST_F(DEVPROF_DRV_UTEST, FillHostMoveBufferInfo)
+{
+    DevprofDrvAicpu::instance()->FillHostMoveBufferInfo(nullptr);
+    
+    DevprofDrvAicpu::instance()->Reset();
+    DevprofDrvAicpu::instance()->SetSupportHostMove(true);
+    MOCKER(halMemAlloc).stubs().will(invoke(halMemAllocSuccess));
+    MOCKER(halMemFree).stubs().will(returnValue(DRV_ERROR_NONE));
+    EXPECT_EQ(PROFILING_SUCCESS, DevprofDrvAicpu::instance()->InitHostMoveBuffer());
+    
+    Devprof::AicpuUserProfileBufferInfo info;
+    DevprofDrvAicpu::instance()->FillHostMoveBufferInfo(&info);
+    EXPECT_EQ(static_cast<uint32_t>(4 * 1024 * 1024), info.buffer_size);
+    EXPECT_NE(0ULL, info.buffer_base_user_va);
+    
+    DevprofDrvAicpu::instance()->Release();
+    GlobalMockObject::verify();
+}
+
+TEST_F(DEVPROF_DRV_UTEST, ReleaseAndSupportHostMove)
+{
+    DevprofDrvAicpu::instance()->Reset();
+    EXPECT_FALSE(DevprofDrvAicpu::instance()->IsSupportHostMove());
+    
+    DevprofDrvAicpu::instance()->SetSupportHostMove(true);
+    EXPECT_TRUE(DevprofDrvAicpu::instance()->IsSupportHostMove());
+    
+    DevprofDrvAicpu::instance()->SetSupportHostMove(false);
+    EXPECT_FALSE(DevprofDrvAicpu::instance()->IsSupportHostMove());
+    
+    DevprofDrvAicpu::instance()->Reset();
+    DevprofDrvAicpu::instance()->SetSupportHostMove(true);
+    MOCKER(halMemAlloc).stubs().will(invoke(halMemAllocSuccess));
+    MOCKER(halMemFree).stubs().will(returnValue(DRV_ERROR_NONE));
+    EXPECT_EQ(PROFILING_SUCCESS, DevprofDrvAicpu::instance()->InitHostMoveBuffer());
+    EXPECT_TRUE(DevprofDrvAicpu::instance()->IsSupportHostMove());
+    DevprofDrvAicpu::instance()->Release();
+    EXPECT_FALSE(DevprofDrvAicpu::instance()->IsSupportHostMove());
+    GlobalMockObject::verify();
+}
+
+TEST_F(DEVPROF_DRV_UTEST, ProfStartAicpu_HostMove)
+{
+    EXPECT_EQ(PROFILING_FAILED, ProfStartAicpu(nullptr));
+    
+    DevprofDrvAicpu::instance()->Reset();
+    ProfSampleStartPara startPara = {0};
+    startPara.is_support_host_move = 1;
+    startPara.out_data = nullptr;
+    EXPECT_EQ(PROFILING_FAILED, ProfStartAicpu(&startPara));
+    
+    startPara.out_data = malloc(16);
+    startPara.out_data_max_len = 16;
+    EXPECT_EQ(PROFILING_FAILED, ProfStartAicpu(&startPara));
+    free(startPara.out_data);
+    
+    MOCKER(halMemAlloc).stubs().will(invoke(halMemAllocFail));
+    startPara.out_data = malloc(sizeof(Devprof::AicpuUserProfileBufferInfo));
+    startPara.out_data_max_len = sizeof(Devprof::AicpuUserProfileBufferInfo);
+    EXPECT_EQ(PROFILING_FAILED, ProfStartAicpu(&startPara));
+    free(startPara.out_data);
+    GlobalMockObject::verify();
+    
+    DevprofDrvAicpu::instance()->Reset();
+    MOCKER(halMemAlloc).stubs().will(invoke(halMemAllocSuccess));
+    MOCKER(halMemFree).stubs().will(returnValue(DRV_ERROR_NONE));
+    MOCKER(OsalCreateTaskWithThreadAttr).stubs().will(returnValue(0));
+    MOCKER(OsalJoinTask).stubs().will(returnValue(0));
+    startPara.out_data = malloc(sizeof(Devprof::AicpuUserProfileBufferInfo));
+    EXPECT_EQ(PROFILING_SUCCESS, ProfStartAicpu(&startPara));
+    EXPECT_EQ(sizeof(Devprof::AicpuUserProfileBufferInfo), startPara.out_data_len);
+    
+    prof_sample_stop_para stopPara = {0};
+    stopPara.release_flag = 2;
+    EXPECT_EQ(PROFILING_SUCCESS, ProfStopAicpu(&stopPara));
+    free(startPara.out_data);
+    GlobalMockObject::verify();
+}
+
+TEST_F(DEVPROF_DRV_UTEST, ProfStopAicpu_ReleaseFlag)
+{
+    EXPECT_EQ(PROFILING_FAILED, ProfStopAicpu(nullptr));
+    
+    DevprofDrvAicpu::instance()->Reset();
+    MOCKER(halMemAlloc).stubs().will(invoke(halMemAllocSuccess));
+    MOCKER(halMemFree).stubs().will(returnValue(DRV_ERROR_NONE));
+    MOCKER(OsalCreateTaskWithThreadAttr).stubs().will(returnValue(0));
+    MOCKER(OsalJoinTask).stubs().will(returnValue(0));
+    
+    ProfSampleStartPara startPara = {0};
+    startPara.is_support_host_move = 1;
+    startPara.out_data = malloc(sizeof(Devprof::AicpuUserProfileBufferInfo));
+    startPara.out_data_max_len = sizeof(Devprof::AicpuUserProfileBufferInfo);
+    EXPECT_EQ(PROFILING_SUCCESS, ProfStartAicpu(&startPara));
+    
+    prof_sample_stop_para stopPara = {0};
+    stopPara.release_flag = 1;
+    EXPECT_EQ(PROFILING_SUCCESS, ProfStopAicpu(&stopPara));
+    EXPECT_TRUE(DevprofDrvAicpu::instance()->IsSupportHostMove());
+    
+    stopPara.release_flag = 2;
+    EXPECT_EQ(PROFILING_SUCCESS, ProfStopAicpu(&stopPara));
+    EXPECT_FALSE(DevprofDrvAicpu::instance()->IsSupportHostMove());
+    
+    free(startPara.out_data);
+    GlobalMockObject::verify();
+}
+
+TEST_F(DEVPROF_DRV_UTEST, WriteToHostMoveBuffer)
+{
+    DevprofDrvAicpu::instance()->Reset();
+    MsprofAdditionalInfo data;
+    EXPECT_EQ(PROFILING_FAILED, DevprofDrvAicpu::instance()->WriteToHostMoveBuffer(&data, sizeof(MsprofAdditionalInfo)));
+    
+    DevprofDrvAicpu::instance()->SetSupportHostMove(true);
+    MOCKER(halMemAlloc).stubs().will(invoke(halMemAllocSuccess));
+    MOCKER(halMemFree).stubs().will(returnValue(DRV_ERROR_NONE));
+    EXPECT_EQ(PROFILING_SUCCESS, DevprofDrvAicpu::instance()->InitHostMoveBuffer());
+    
+    EXPECT_EQ(PROFILING_FAILED, DevprofDrvAicpu::instance()->WriteToHostMoveBuffer(nullptr, sizeof(MsprofAdditionalInfo)));
+    EXPECT_EQ(PROFILING_FAILED, DevprofDrvAicpu::instance()->WriteToHostMoveBuffer(&data, 0));
+    EXPECT_EQ(PROFILING_FAILED, DevprofDrvAicpu::instance()->WriteToHostMoveBuffer(&data, 300));
+    
+    data.magicNumber = MSPROF_REPORT_DATA_MAGIC_NUM;
+    EXPECT_EQ(PROFILING_SUCCESS, DevprofDrvAicpu::instance()->WriteToHostMoveBuffer(&data, sizeof(MsprofAdditionalInfo)));
+    for (int i = 0; i < 10; i++) {
+        EXPECT_EQ(PROFILING_SUCCESS, DevprofDrvAicpu::instance()->WriteToHostMoveBuffer(&data, sizeof(MsprofAdditionalInfo)));
+    }
+    
+    DevprofDrvAicpu::instance()->Release();
+    GlobalMockObject::verify();
+}
+
+TEST_F(DEVPROF_DRV_UTEST, UninitHostMoveBuffer)
+{
+    DevprofDrvAicpu::instance()->Reset();
+    DevprofDrvAicpu::instance()->UninitHostMoveBuffer();
+    
+    DevprofDrvAicpu::instance()->SetSupportHostMove(true);
+    MOCKER(halMemAlloc).stubs().will(invoke(halMemAllocSuccess));
+    MOCKER(halMemFree).stubs().will(returnValue(DRV_ERROR_NONE));
+    EXPECT_EQ(PROFILING_SUCCESS, DevprofDrvAicpu::instance()->InitHostMoveBuffer());
+    DevprofDrvAicpu::instance()->UninitHostMoveBuffer();
+    GlobalMockObject::verify();
+}
