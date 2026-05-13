@@ -45,7 +45,7 @@ rtError_t StreamCaptureJettyContext::GrowBuffer(Driver *driver)
         return RT_ERROR_MEMORY_ALLOCATION;
     }
 
-    auto buffer = std::unique_ptr<uint8_t[]>(reinterpret_cast<uint8_t *>(hostPtr));
+    auto buffer = std::unique_ptr<uint8_t[]>(RtPtrToPtr<uint8_t *>(hostPtr));
     errno_t rc = memset_s(buffer.get(), allocSize, 0, allocSize);
     if (rc != EOK) {
         (void)driver->HostMemFree(buffer.get());

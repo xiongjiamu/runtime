@@ -693,12 +693,11 @@ rtError_t NpuDriver::AsyncDmaJettyCreate(
     COND_RETURN_WARN(
         &halAsyncDmaJettyCreate == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halAsyncDmaJettyCreate does not exist");
-    struct halAsyncDmaJettyCreateIn input = {
-        DRV_ASYNC_DMA_JETTY_TYPE_NORMAL,
-        static_cast<drvAsyncDmaJettyPiMode_t>(piType),
-        static_cast<drvAsyncDmaDir_t>(dir),
-        depth
-    };
+    struct halAsyncDmaJettyCreateIn input = {};
+    input.jettyType = DRV_ASYNC_DMA_JETTY_TYPE_NORMAL;
+    input.piMode = static_cast<drvAsyncDmaJettyPiMode_t>(piType);
+    input.dir = static_cast<drvAsyncDmaDir_t>(dir);
+    input.depth = depth;
     struct halAsyncDmaJettyCreateOut output = {};
     const drvError_t drvRet = halAsyncDmaJettyCreate(devId, &input, &output);
     if (drvRet != DRV_ERROR_NONE) {
@@ -706,7 +705,7 @@ rtError_t NpuDriver::AsyncDmaJettyCreate(
             drvRet, "[drv api] halAsyncDmaJettyCreate failed: devId=%u, drvRetCode=%d", devId,
             static_cast<int32_t>(drvRet));
     }
-    *handle = reinterpret_cast<uint64_t>(*output.jettyHandle);
+    *handle = RtPtrToValue(output.jettyHandle);
     return RT_GET_DRV_ERRCODE(drvRet);
 }
 
@@ -715,7 +714,8 @@ rtError_t NpuDriver::AsyncDmaJettyDestroy(const uint32_t devId, const uint64_t h
     COND_RETURN_WARN(
         &halAsyncDmaJettyDestroy == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halAsyncDmaJettyDestroy does not exist");
-    struct halAsyncJettyDestroyPara param = {reinterpret_cast<halAsyncJettyHandle*>(handle)};
+    struct halAsyncJettyDestroyPara param = {};
+    param.jettyHandle = RtValueToPtr<halAsyncJettyHandle*>(handle);
     const drvError_t drvRet = halAsyncDmaJettyDestroy(devId, &param);
     if (drvRet != DRV_ERROR_NONE) {
         DRV_ERROR_PROCESS(
@@ -731,7 +731,8 @@ rtError_t NpuDriver::AsyncDmaJettyQuery(
     COND_RETURN_WARN(
         &halAsyncDmaJettyQuery == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halAsyncDmaJettyQuery does not exist");
-    struct halAsyncDmaJettyQueryIn in = {reinterpret_cast<halAsyncJettyHandle*>(handle)};
+    struct halAsyncDmaJettyQueryIn in = {};
+    in.jettyHandle = RtValueToPtr<halAsyncJettyHandle*>(handle);
     struct halAsyncDmaJettyQueryOut out = {};
     const drvError_t drvRet = halAsyncDmaJettyQuery(devId, &in, &out);
     if (drvRet != DRV_ERROR_NONE) {
@@ -755,31 +756,33 @@ rtError_t NpuDriver::AsyncDmaWqeConvert(const uint32_t devId, AsyncWqeInputPara*
         "[drv api] halAsyncDmaWqeConvert does not exist");
     
     struct halAsyncDmaWqeInputPara halIn = {};
-    halIn.wqeType = static_cast<drvAsyncDmaWqeType_t>(inParam->wqeType);
+    halIn.wqeType = static_cast<drvAsyncDmaType_t>(inParam->wqeType);
     halIn.wqeBuffer = inParam->wqeBuffer;
     halIn.wqeBufferLen = inParam->size;
     
     switch (inParam->wqeType) {
-        case DRV_ASYNC_DMA_WQE_TYPE_NORMAL:
-            halIn.normal.src = reinterpret_cast<unsigned long long*>(inParam->normal.src);
-            halIn.normal.dst = reinterpret_cast<unsigned long long*>(inParam->normal.dst);
+        case DRV_ASYNC_DMA_TYPE_NORMAL:
+            halIn.normal.async_dma_type = DRV_ASYNC_DMA_TYPE_NORMAL;
+            halIn.normal.src = inParam->normal.src;
+            halIn.normal.dst = inParam->normal.dst;
             halIn.normal.len = inParam->normal.len;
             break;
-        case DRV_ASYNC_DMA_WQE_TYPE_BATCH:
-            halIn.batch.src = reinterpret_cast<unsigned long long*>(inParam->batch.src);
-            halIn.batch.dst = reinterpret_cast<unsigned long long*>(inParam->batch.dst);
-            halIn.batch.len = reinterpret_cast<unsigned long long*>(inParam->batch.len);
+        case DRV_ASYNC_DMA_TYPE_BATCH:
+            halIn.batch.src = RtPtrToPtr<UINT64 *>(inParam->batch.src);
+            halIn.batch.dst = RtPtrToPtr<UINT64 *>(inParam->batch.dst);
+            halIn.batch.len = RtPtrToPtr<UINT64 *>(inParam->batch.len);
             halIn.batch.count = inParam->batch.count;
             break;
-        case DRV_ASYNC_DMA_WQE_TYPE_2D:
-            halIn.matrix2d.src = reinterpret_cast<unsigned long long*>(inParam->twoD.src);
-            halIn.matrix2d.dst = reinterpret_cast<unsigned long long*>(inParam->twoD.dst);
-            halIn.matrix2d.spitch = inParam->twoD.spitch;
-            halIn.matrix2d.dpitch = inParam->twoD.dpitch;
-            halIn.matrix2d.width = inParam->twoD.width;
-            halIn.matrix2d.height = inParam->twoD.height;
+        case DRV_ASYNC_DMA_TYPE_2D:
+            halIn.matrix2d.src = RtPtrToPtr<UINT64 *>(inParam->matrix2d.src);
+            halIn.matrix2d.dst = RtPtrToPtr<UINT64 *>(inParam->matrix2d.dst);
+            halIn.matrix2d.spitch = inParam->matrix2d.spitch;
+            halIn.matrix2d.dpitch = inParam->matrix2d.dpitch;
+            halIn.matrix2d.width = inParam->matrix2d.width;
+            halIn.matrix2d.height = inParam->matrix2d.height;
+            halIn.matrix2d.fixedSize = inParam->matrix2d.fixedSize;
             break;
-        case DRV_ASYNC_DMA_WQE_TYPE_NOP:
+        case DRV_ASYNC_DMA_TYPE_NOP:
             halIn.nop.nop_cnt = inParam->nop.nop_cnt;
             break;
         default:
@@ -804,12 +807,12 @@ rtError_t NpuDriver::AsyncDmaWqeFill(const uint32_t devId, AsyncWqeFillInfo* fil
     COND_RETURN_WARN(
         &halAsyncDmaJettyWqeFill == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halAsyncDmaJettyWqeFill does not exist");
-    struct halAsyncDmaJettyFillInfo info = {
-        reinterpret_cast<halAsyncJettyHandle*>(fillInfo->jettyHandle.handle),
-        fillInfo->offset,
-        static_cast<unsigned char*>(fillInfo->srcWqe),
-        fillInfo->size
-    };
+    struct halAsyncDmaJettyFillInfo info = {};
+    
+    info.jettyHandle = RtValueToPtr<halAsyncJettyHandle*>(fillInfo->jettyHandle.handle);
+    info.offset = fillInfo->offset;
+    info.src_wqe = static_cast<unsigned char*>(fillInfo->srcWqe);
+    info.size = fillInfo->size;
     const drvError_t drvRet = halAsyncDmaJettyWqeFill(devId, &info);
     if (drvRet != DRV_ERROR_NONE) {
         DRV_ERROR_PROCESS(

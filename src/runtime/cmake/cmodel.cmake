@@ -134,10 +134,9 @@ set(david_series_common_task_src_file_cmodel
     ${RUNTIME_CORE_DIR}/src/task/task_recycle/v200/task_recycle_common_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_recycle/v200/task_recycle_cqrpt_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/task_manager_david.cc
-    ${RUNTIME_FEATURE_DIR}/fusion/fusion_task_david.cc
     ${RUNTIME_FEATURE_DIR}/ccu/ccu_task.cc
     ${RUNTIME_CORE_DIR}/src/task/v200_base/davinci_task_launch_config.cc
-    ${RUNTIME_CORE_DIR}/src/task/v200_base/aix_sqe_common_proc.cc
+    ${RUNTIME_FEATURE_DIR}/fusion/fusion_task.cc
     ${RUNTIME_FEATURE_DIR}/ccu/ccu_sqe.cc
 
     # mechanism dependance
@@ -172,7 +171,7 @@ set(libruntime_cmodel_v200_task_src_files
     # david & solomon 专用差异化文件
     ${RUNTIME_CORE_DIR}/src/task/v200_base/task_proc_func_register.cc
     ${RUNTIME_CORE_DIR}/src/task/v200/task_checker.cc
-    ${RUNTIME_CORE_DIR}/src/task/v200/aix_task_to_sqe.cc
+    ${RUNTIME_FEATURE_DIR}/fusion/fusion_task_v200.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/event/notify_task_v200.cc
     ${RUNTIME_CORE_DIR}/src/task/v200/memory_corruption_checker.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cmo/cmo_task_v200.cc
@@ -200,6 +199,7 @@ set(libruntime_cmodel_api_src_files_cmodel
 set(common_src_files_cmodel
     ${RUNTIME_CORE_DIR}/src/common/error_code.cc
     ${RUNTIME_CORE_DIR}/src/common/thread_local_container.cc
+    ${RUNTIME_CORE_DIR}/src/common/args_buffer_guard.cc
     ${RUNTIME_CORE_DIR}/src/common/utils.cc
     ${RUNTIME_CORE_DIR}/src/common/heterogenous.cc
     ${RUNTIME_CORE_DIR}/src/common/soc_info.cc
@@ -547,8 +547,6 @@ set(libruntime_cmodel_v200_src_files
     ${RUNTIME_CORE_DIR}/src/launch/aix_c.cc
     ${RUNTIME_CORE_DIR}/src/launch/aicpu_starsv2.cc
     ${RUNTIME_FEATURE_DIR}/fusion/fusion_c.cc
-    ${RUNTIME_FEATURE_DIR}/fusion/fusion_sqe.cc
-    ${RUNTIME_FEATURE_DIR}/fusion/fusion_task_david.cc
     ${RUNTIME_CORE_DIR}/src/launch/dvpp_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/launch/cond_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/launch/label_starsv2.cc
@@ -666,7 +664,7 @@ set(libruntime_model_dev_info_src_files
 if(NOT ${TARGET_SYSTEM_NAME} STREQUAL "Windows")
 
 # ---------------------------------- runtime_cmodel runtime_camodel ----------------------------------
-SET(PRODUCT_TYPE_LIST ascend310 ascend610 bs9sx1a ascend310p ascend910 hi3796cv300es hi3796cv300cs ascend910B1 ascend310B ascend610Lite ascend950pr_9599 mc62cm12a mc32dm11a)
+SET(PRODUCT_TYPE_LIST ascend310 ascend610 bs9sx1a ascend310p ascend910 hi3796cv300es hi3796cv300cs ascend910B1 ascend310B ascend610Lite ascend950pr_9599 ascend350 mc62cm12a mc32dm11a)
 
 add_library(runtime_model OBJECT EXCLUDE_FROM_ALL
     ${libruntime_cmodel_src_files}
@@ -694,14 +692,16 @@ target_compile_definitions(runtime_model PRIVATE
 )
 
 target_compile_options(runtime_model PRIVATE
-    -fno-common
-    -fno-strict-aliasing
-    -Wextra
-    -Wfloat-equal
-)
+        -fno-common
+        -fno-strict-aliasing
+        -Werror=missing-field-initializers
+        -Wextra
+        -Wfloat-equal
+    )
 
 target_link_libraries(runtime_model PRIVATE
     $<BUILD_INTERFACE:intf_pub>
+    $<BUILD_INTERFACE:runtime_warning_options>
     $<BUILD_INTERFACE:mmpa_headers>
     $<BUILD_INTERFACE:msprof_headers>
     $<BUILD_INTERFACE:slog_headers>
@@ -744,14 +744,16 @@ target_compile_definitions(runtime_model_v200 PRIVATE
 )
 
 target_compile_options(runtime_model_v200 PRIVATE
-    -fno-common
-    -fno-strict-aliasing
-    -Wextra
-    -Wfloat-equal
-)
+        -fno-common
+        -fno-strict-aliasing
+        -Werror=missing-field-initializers
+        -Wextra
+        -Wfloat-equal
+    )
 
 target_link_libraries(runtime_model_v200 PRIVATE
     $<BUILD_INTERFACE:intf_pub>
+    $<BUILD_INTERFACE:runtime_warning_options>
     $<BUILD_INTERFACE:mmpa_headers>
     $<BUILD_INTERFACE:msprof_headers>
     $<BUILD_INTERFACE:slog_headers>
@@ -766,7 +768,7 @@ target_link_libraries(runtime_model_v200 PRIVATE
 
 foreach(product_type ${PRODUCT_TYPE_LIST})
     # ---------------------------------- runtime_cmodel ----------------------------------
-    if("${product_type}" STREQUAL "ascend950pr_9599")
+    if("${product_type}" STREQUAL "ascend950pr_9599" OR "${product_type}" STREQUAL "ascend350")
     add_library(runtime_cmodel_${product_type}
         SHARED EXCLUDE_FROM_ALL
         $<TARGET_OBJECTS:runtime_model_v200>
@@ -785,6 +787,7 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
     target_compile_options(runtime_cmodel_${product_type} PRIVATE
         -fno-common
         -fno-strict-aliasing
+        -Werror=missing-field-initializers
         -Wextra
         -Wfloat-equal
     )
@@ -793,6 +796,7 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
         mmpa
         platform
         $<BUILD_INTERFACE:intf_pub>
+        $<BUILD_INTERFACE:runtime_warning_options>
         dl
         rt
         c_sec
@@ -814,7 +818,7 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
             )
 
     # -------------------------------- runtime_camodel --------------------------------
-    if("${product_type}" STREQUAL "ascend950pr_9599" OR "${product_type}" STREQUAL "mc62cm12a" OR "${product_type}" STREQUAL "mc32dm11a")
+    if("${product_type}" STREQUAL "ascend950pr_9599" OR "${product_type}" STREQUAL "ascend350" OR "${product_type}" STREQUAL "mc62cm12a" OR "${product_type}" STREQUAL "mc32dm11a")
     add_library(runtime_camodel_${product_type}
         SHARED EXCLUDE_FROM_ALL
         $<TARGET_OBJECTS:runtime_model_v200>
@@ -832,6 +836,7 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
     target_compile_options(runtime_camodel_${product_type} PRIVATE
         -fno-common
         -fno-strict-aliasing
+        -Werror=missing-field-initializers
         -Wextra
         -Wfloat-equal
     )
@@ -839,6 +844,7 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
         mmpa
         platform
         $<BUILD_INTERFACE:intf_pub>
+        $<BUILD_INTERFACE:runtime_warning_options>
         dl
         rt
         c_sec

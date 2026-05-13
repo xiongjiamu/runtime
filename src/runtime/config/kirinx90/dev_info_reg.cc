@@ -16,18 +16,6 @@
 namespace cce {
 namespace runtime {
 
-static constexpr rtSocInfo_t SOC_INFO_KIRINX90[] = {
-    {CHIP_X90, "KirinX90"}
-};
-
-BATCH_REGISTER_SOC_INFO(SOC_INFO_KIRINX90, sizeof(SOC_INFO_KIRINX90) / sizeof(rtSocInfo_t));
-
-constexpr rtSocInfo_t DEV_INFO_KIRINX90[] = {
-    {CHIP_X90, "KirinX90"},
-};
-
-BATCH_REGISTER_DEV_INFO(DEV_INFO_KIRINX90, sizeof(DEV_INFO_KIRINX90) / sizeof(rtSocInfo_t));
-
 REGISTER_PLATFORM_LIB_INFO(CHIP_X90, "libruntime_v100.so");
 
 static const std::unordered_set<RtOptionalFeatureType> KIRINX90_FEATURE{};
@@ -136,6 +124,7 @@ static const DevProperties CHIP_KIRINX90_PROPERTIES = {
     .eventPoolSize = 0U,
     .rtsqShamt = 0x1FFU,
     .supportCreateTaskRes = SupportCreateTaskRes::CREATE_TASK_RES_NOT_SUPPORT,
+    .physicalMemTypePolicy = PhysicalMemTypePolicy::DEFAULT,
     .aicNumForCoreStack = RT_AICORE_NUM_25,
     .engineWaitCompletionTImeout = 0UL,
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
@@ -172,6 +161,7 @@ static const DevProperties CHIP_KIRINX90_PROPERTIES = {
     .cvArchType = DeviceCvArchType::CV_ARCH_INVALID,
     .npuArch = 0,
     .sqDisableStatPollingCycleNum = SQ_DISABLE_POLLING_CYCLE_COMMON_CNT,
+    .ioDieNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_X90, CHIP_KIRINX90_PROPERTIES);

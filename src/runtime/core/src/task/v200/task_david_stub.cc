@@ -9,7 +9,7 @@
  */
 
 #include "task_to_sqe.hpp"
-#include "task_info.h"
+#include "task_info.hpp"
 #include "stream.hpp"
 
 namespace cce {

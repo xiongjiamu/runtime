@@ -1180,11 +1180,14 @@ struct halSqTaskArgsInfo {
     uint32_t rsv[SQCQ_RESV_LENGTH - 4];
 };
 
-enum drv_async_dma_type {
+typedef enum drv_async_dma_type {
     DRV_ASYNC_DMA_TYPE_NORMAL = 0U,
     DRV_ASYNC_DMA_TYPE_SQE_UPDATE,
+    DRV_ASYNC_DMA_TYPE_2D,
+    DRV_ASYNC_DMA_TYPE_BATCH,
+    DRV_ASYNC_DMA_TYPE_NOP,
     DRV_ASYNC_DMA_TYPE_MAX
-};
+} drvAsyncDmaType_t;
 
 struct drv_sqe_update_info {
     uint32_t sq_id;
@@ -1319,13 +1322,13 @@ struct halAsyncDmaJettyCreateIn {
     drvAsyncDmaJettyType_t jettyType;
     drvAsyncDmaJettyPiMode_t piMode;
     drvAsyncDmaDir_t dir;
-    unsigned int depth; /* wqe bb index */
+    unsigned int depth;             /* wqe bb index */
     unsigned int rsv[TRS_ASYNC_DMA_JETTY_INPUT_RSV_LEN];
 };
 
 #define TRS_ASYNC_DMA_JETTY_OUTPUT_RSV_LEN 16
 struct halAsyncDmaJettyCreateOut {
-    struct halAsyncJettyHandle **jettyHandle;
+    struct halAsyncJettyHandle *jettyHandle;
     unsigned int rsv[TRS_ASYNC_DMA_JETTY_OUTPUT_RSV_LEN];
 };
 
@@ -1349,61 +1352,74 @@ struct halAsyncDmaJettyQueryOut {
     unsigned int rsv[TRS_ASYNC_DMA_JETTY_QUERY_OUT_RSV_LEN];
 };
 
-typedef enum tagDrvAsyncDmaWqeType {
-    DRV_ASYNC_DMA_WQE_TYPE_NORMAL = 0x0,
-    DRV_ASYNC_DMA_WQE_TYPE_2D,
-    DRV_ASYNC_DMA_WQE_TYPE_BATCH,
-    DRV_ASYNC_DMA_WQE_TYPE_NOP,
-    DRV_ASYNC_DMA_WQE_TYPE_MAX
-} drvAsyncDmaWqeType_t;
+struct drvNormalWqeInputPara { /* normal */
+    drvAsyncDmaType_t async_dma_type;
+    unsigned long long len;
+    uint8_t *src;
+    union {
+        uint8_t *dst;
+        struct drv_sqe_update_info info;
+    };
+};
+
+struct drvBatchWqeInputPara { /* batch */
+    unsigned long long *dst;
+    unsigned long long *src;
+    unsigned long long *len;
+    unsigned long long count;
+};
+
+struct drv2dWqeInputPara { /* 2d */
+    unsigned long long *dst;        /* destination memory address */
+    unsigned long long dpitch;      /* pitch of destination memory */
+    unsigned long long *src;        /* source memory address */
+    unsigned long long spitch;      /* pitch of source memory */
+    unsigned long long width;       /* width of matrix transfer */
+    unsigned long long height;      /* height of matrix transfer */
+    unsigned long long fixedSize;   /* Input: already converted size */
+};
+
+struct drvNopWqeInputPara {
+    unsigned long long nop_cnt;
+};
 
 #define TRS_ASYNC_DMA_WQE_CONVERT_IN_RSV_LEN 16
 struct halAsyncDmaWqeInputPara {
-    drvAsyncDmaWqeType_t wqeType;
+    drvAsyncDmaType_t wqeType;
     unsigned char *wqeBuffer;
-    unsigned int wqeBufferLen;
+    unsigned long long wqeBufferLen;
     union {
-        struct {
-            unsigned long long *src;
-            unsigned long long *dst;
-            unsigned long long len;
-        } normal;
-        struct {
-            unsigned long long *dst;
-            unsigned long long *src;
-            unsigned long long *len;
-            unsigned long long count;
-        } batch;
-        struct {
-            unsigned long long *src;        /* source memory address */
-            unsigned long long *dst;        /* destination memory address */
-            unsigned long long spitch;      /* pitch of source memory */
-            unsigned long long dpitch;      /* pitch of destination memory */
-            unsigned long long width;       /* width of matrix transfer */
-            unsigned long long height;      /* height of matrix transfer */
-        } matrix2d;
-        struct {
-            unsigned long long nop_cnt;
-        } nop;
+        struct drvNormalWqeInputPara normal;
+        struct drvBatchWqeInputPara batch;
+        struct drv2dWqeInputPara matrix2d;
+        struct drvNopWqeInputPara nop;
     };
+
     unsigned int rsv[TRS_ASYNC_DMA_WQE_CONVERT_IN_RSV_LEN];
 };
+
 
 #define TRS_ASYNC_DMA_WQE_CONVERT_OUT_RSV_LEN 16
 struct halAsyncDmaWqeOutputPara {
     unsigned int wqe_cnt;
-    union {
-        unsigned long long fixedSize;   /* Input: already converted size */
-        unsigned long long fixedCnt;    /* Input: already converted size */
-    };
+    /* 
+     * batch: already complete-converted array element;
+     * others: 0 for partially-converted, 1 for complete-converted
+     */
+    unsigned long long fixedCnt;
+    /*
+     * batch: the actual-converted size for the next partially-converted array element;
+     * others: fixedSize return the actual-converted size if fixedCnt is 1, otherwhise return 0
+     */
+    unsigned long long fixedSize;
     unsigned int rsv[TRS_ASYNC_DMA_WQE_CONVERT_OUT_RSV_LEN];
 };
 
 #define TRS_ASYNC_DMA_JETTY_WQE_FILL_RSV_LEN 16
 struct halAsyncDmaJettyFillInfo {
-    struct halAsyncJettyHandle* jettyHandle;
+    struct halAsyncJettyHandle *jettyHandle;
     unsigned long long offset;
-    unsigned char* src_wqe;
+    unsigned char *src_wqe;
     unsigned long long size;
     unsigned int rsv[TRS_ASYNC_DMA_JETTY_WQE_FILL_RSV_LEN];
 };

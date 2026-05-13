@@ -11,7 +11,7 @@
 #include "stream.hpp"
 #include "driver.hpp"
 #include "npu_driver.hpp"
-#include "task_info.h"
+#include "task_info.hpp"
 #include "task_base.hpp"
 #include "error_code.h"
 #include "securec.h"
@@ -121,8 +121,8 @@ rtError_t StreamCaptureJettyHandler::CreateAndAppendWqe(
         input.wqeBuffer = context->GetWqeBufferPtr(context->validWqeCount);
         input.wqeType = 0U;
         input.size = StreamCaptureJettyContext::WQE_SIZE;
-        input.normal.dst = reinterpret_cast<uint64_t*>(dst) + (currentOffset / sizeof(uint64_t));
-        input.normal.src = reinterpret_cast<uint64_t*>(src) + (currentOffset / sizeof(uint64_t));
+        input.normal.dst = RtPtrToPtr<uint8_t*>(dst) + (currentOffset / sizeof(uint64_t));
+        input.normal.src = RtPtrToPtr<uint8_t*>(src) + (currentOffset / sizeof(uint64_t));
         input.normal.len = copySize;
 
         AsyncWqeOutputPara output = {};
@@ -234,7 +234,7 @@ rtError_t StreamCaptureJettyHandler::FillNopWqeForPartialBuffer(Stream* stream, 
 
     AsyncWqeInputPara input = {};
     input.wqeBuffer = context->GetWqeBufferPtr(context->validWqeCount);
-    input.wqeType = 3U;
+    input.wqeType = 4U;
     input.size = bufferSize;
     input.nop.nop_cnt = fillCount;
 
