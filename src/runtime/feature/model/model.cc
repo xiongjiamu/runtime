@@ -123,6 +123,7 @@ Model::~Model() noexcept
 
 rtError_t Model::Setup(Context * const contextIn)
 {
+    
     context_ = contextIn;
     Device * const dev = context_->Device_();
     Driver * const deviceDrv = dev->Driver_();
