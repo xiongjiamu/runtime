@@ -10,7 +10,7 @@
 
 ################### libadump_server.a begin ############################
 set(adumpServerHeaderList
-    ${ADUMP_DIR}/external
+    ${PROJECT_TOP_DIR}/pkg_inc/dump
 )
 
 set(adumpServerSrcList
@@ -76,7 +76,7 @@ set(adumpServerStubSrcList
 )
 
 set(adumpServerStubHeaderList
-    ${ADUMP_DIR}/external
+    ${PROJECT_TOP_DIR}/pkg_inc/dump
 )
 
 add_library(adump_server_stub STATIC

@@ -256,6 +256,7 @@ SET(commom_inc_path
     ${RUNTIME_DIR}/pkg_inc
     ${RUNTIME_DIR}/pkg_inc/profiling
     ${RUNTIME_DIR}/pkg_inc/base
+    ${RUNTIME_DIR}/pkg_inc/dump
     ${RUNTIME_DIR}/pkg_inc/aicpu_sched/aicpu_schedule
     ${RUNTIME_DIR}/pkg_inc/runtime/runtime
     ${RUNTIME_DIR}/pkg_inc/runtime
@@ -293,6 +294,7 @@ SET(commom_inc_path
     ${RUNTIME_DIR}/pkg_inc/runtime/runtime
     ${RUNTIME_DIR}/pkg_inc/runtime
     ${RUNTIME_DIR}/pkg_inc/aicpu_sched/common
+    ${RUNTIME_DIR}/pkg_inc/dump
     ${RUNTIME_DIR}/pkg_inc/tsd
     ${RUNTIME_DIR}/pkg_inc/aicpu_sched
     ${RUNTIME_DIR}/pkg_inc
