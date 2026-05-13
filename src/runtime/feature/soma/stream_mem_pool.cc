@@ -116,7 +116,8 @@ SegmentManager::~SegmentManager()
 
 Segment* SegmentManager::TryToReuse(size_t size, const int32_t streamId, PoolDependencyFea state, ReuseFlag &flag)
 {
-    if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_SOMA_REUSE_FREE)) {
+    if (IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(),
+        RtOptionalFeatureType::RT_FEATURE_SOMA_REUSE_FREE)) {
         return nullptr;
     }
     Segment* reuseSeg = nullptr;
@@ -189,7 +190,8 @@ rtError_t SegmentManager::SegmentFree(uint64_t ptr, bool forceFree)
     COND_RETURN_ERROR(it == allocedMap_.end(), RT_ERROR_POOL_PTR_NOTFOUND,
         "Unable to free ptr=%#" PRIx64 " from memPoolId=%#" PRIx64, ptr, MemPoolId());
     
-    bool generationalIsolation = IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(), RtOptionalFeatureType::RT_FEATURE_SOMA_REUSE_FREE);
+    bool generationalIsolation = IS_SUPPORT_CHIP_FEATURE(Runtime::Instance()->GetChipType(),
+        RtOptionalFeatureType::RT_FEATURE_SOMA_REUSE_FREE);
     Segment *seg = it->second;
     RT_LOG(RT_LOG_DEBUG, "Free segment ptr=%#" PRIx64 " size=%#" PRIx64 ".", seg->basePtr, seg->size);
     (void)allocedMap_.erase(it);
