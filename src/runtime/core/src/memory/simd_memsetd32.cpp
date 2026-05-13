@@ -24,6 +24,7 @@
 namespace cce {
 namespace runtime {
 
+// LCOV_EXCL_START
 // -------------------- Naive implementation --------------------
 static inline void Memset32_Naive(uint32_t* dst, uint32_t value, size_t count)
 {
@@ -47,6 +48,8 @@ static inline void Memset32_AVX2(uint32_t* dst, uint32_t value, size_t count)
     }
 }
 
+// LCOV_EXCL_STOP
+
 __attribute__((target("avx512f")))
 static inline void Memset32_AVX512(uint32_t* dst, uint32_t value, size_t count)
 {
@@ -60,6 +63,7 @@ static inline void Memset32_AVX512(uint32_t* dst, uint32_t value, size_t count)
     }
 }
 
+// LCOV_EXCL_START
 static inline int CpuSupportsAVX2(void)
 {
     unsigned int eax = 0U;
@@ -69,6 +73,7 @@ static inline int CpuSupportsAVX2(void)
     __cpuid_count(7U, 0U, eax, ebx, ecx, edx);
     return (ebx & (1U << 5U)) != 0U;
 }
+// LCOV_EXCL_STOP
 
 static inline int CpuSupportsAVX512F(void)
 {

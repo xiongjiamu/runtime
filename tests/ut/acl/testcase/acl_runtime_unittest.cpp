@@ -1908,7 +1908,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32_failed_with_malloc_memory)
     void *ptr = malloc(memSize);
     ASSERT_NE(ptr, nullptr);
     aclError ret = aclrtMemsetD32(ptr, memSize, 0xDEADBEEF, N);
-    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
     free(ptr);
 }
 
@@ -1920,7 +1920,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemsetD32Async_failed_with_malloc_memory)
     ASSERT_NE(ptr, nullptr);
     aclrtStream stream = (aclrtStream)0x10;
     aclError ret = aclrtMemsetD32Async(ptr, memSize, 0xDEADBEEF, N, stream);
-    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
+    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
     free(ptr);
 }
 

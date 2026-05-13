@@ -777,7 +777,7 @@ aclError aclrtMemsetD32Impl(void* ptr, size_t memSize, uint32_t value, size_t N)
     }
     if (!isAclMem) {
         ACL_LOG_INNER_ERROR("Only memory allocated by aclrtMalloc or aclrtMallocHost is supported.");
-        return ACL_ERROR_RT_PARAM_INVALID;
+        return ACL_ERROR_INVALID_PARAM;
     }
 
     const rtError_t rtErr = rtMemsetD32(ptr, static_cast<uint64_t>(memSize), value, N);
@@ -829,7 +829,7 @@ aclError aclrtMemsetD32AsyncImpl(void* ptr, size_t memSize, uint32_t value,
     }
     if (!isAclMem) {
         ACL_LOG_INNER_ERROR("Only memory allocated by aclrtMalloc or aclrtMallocHost is supported.");
-        return ACL_ERROR_RT_PARAM_INVALID;
+        return ACL_ERROR_INVALID_PARAM;
     }
 
     const rtError_t rtErr = rtMemsetD32Async(ptr, static_cast<uint64_t>(memSize),
