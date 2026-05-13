@@ -1261,7 +1261,10 @@ rtError_t ApiImpl::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, cons
                 break;
             }
             const bool isVecLaunch = (taskCfg.isExtendValid == 1U) && (taskCfg.extend.engineType == RT_ENGINE_TYPE_AIV);
-            error = curCtx->LaunchKernel(kernel, blockDim, &argsEx, curStm, &taskCfg, isVecLaunch);
+            rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+            launchKernelExtendArgs.argsInfo = &argsEx;
+            launchKernelExtendArgs.taskCfg = &taskCfg;
+            error = StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs, isVecLaunch);
             break;
         }
         default:
