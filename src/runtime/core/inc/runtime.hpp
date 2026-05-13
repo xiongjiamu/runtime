@@ -138,6 +138,8 @@ class Profiler;
 class EngineObserver;
 class Runtime;
 class Debug;
+struct rtKernelContent;
+struct RtKernelCombine;
 class Driver;
 class Config;
 class Bitmap;
