@@ -429,6 +429,9 @@ rtError_t rtFuncGetBySymbol(const void *symbolPtr, rtFuncHandle *funcHandle)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t ret = apiInstance->FunctionGetBySymbol(symbolPtr, RtPtrToPtr<Kernel **>(funcHandle));
+    COND_RETURN_AND_MSG_OUTER(ret == RT_ERROR_KERNEL_NULL, RT_ERROR_KERNEL_NULL, ErrorCode::EE1011, __func__,
+            static_cast<const char_t *>(symbolPtr), "symbolPtr",
+            "The corresponding kernel cannot be found through symbolPtr. The specified function address is invalid or the kernel status is abnormal");
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }

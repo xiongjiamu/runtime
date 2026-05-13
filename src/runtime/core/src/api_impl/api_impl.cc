@@ -963,14 +963,13 @@ rtError_t ApiImpl::BinaryGetFunctionByEntry(const Program * const binHandle, con
 
 rtError_t ApiImpl::FunctionGetBySymbol(const void *symbolPtr, Kernel ** const funcHandle)
 {
-    rtError_t error = RT_ERROR_NONE;
     const Kernel *kernelTmp = nullptr;
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     kernelTmp = Runtime::Instance()->KernelLookup(symbolPtr);
-    COND_RETURN_AND_MSG_OUTER(kernelTmp == nullptr, RT_ERROR_KERNEL_NULL, ErrorCode::EE1011, __func__,
-            static_cast<const char_t *>(symbolPtr), "symbolPtr",
-            "The corresponding kernel cannot be found through symbolPtr. The specified function address is invalid or the kernel status is abnormal");
+    if (kernelTmp == nullptr) {
+        return RT_ERROR_KERNEL_NULL;
+    }
     
     *funcHandle = const_cast<Kernel *>(kernelTmp);
     return RT_ERROR_NONE;
