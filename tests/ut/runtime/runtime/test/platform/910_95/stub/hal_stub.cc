@@ -26,6 +26,7 @@
 #include "task_info.hpp"
 #include "stars_base.hpp"
 #include "../../../rt_utest_config_define.hpp"
+#include "maintenance_task.h"
 
 
 #define MAX_DEVICE_NUM  2
@@ -1338,6 +1339,20 @@ drvError_t halResAddrMap(unsigned int devId, struct res_addr_info *res_info, uns
     return DRV_ERROR_NONE;
 }
 
+drvError_t halResMap(unsigned int devId, struct res_map_info *res_info, unsigned long *va, unsigned int *len) {
+    if (va != nullptr) {
+        *va = 0x1000;
+    }
+    if (len != nullptr) {
+        *len = 0x100;
+    }
+    return DRV_ERROR_NONE;
+}
+
+unsigned int halGetMaxResMapType(void) {
+    return 0x10;
+}
+
 int32_t checkProcessStatusFlag = 0;
 drvError_t halCheckProcessStatus(DVdevice device, processType_t processType, processStatus_t status, bool *isMatched) {
     if (checkProcessStatusFlag == 1) {
@@ -1676,6 +1691,23 @@ drvError_t halAsyncDmaCreate(uint32_t devId, struct halAsyncDmaInputPara *in, st
 
 drvError_t halAsyncDmaDestory(uint32_t devId, halAsyncDmaDestoryPara *para)
 {
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halAsyncDmaCreate2D(uint32_t devId, struct halAsyncDmaInput2DPara *in, struct halAsyncDmaOutputPara *out) {
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halAsyncDmaDestroy2D(uint32_t devId, struct halAsyncDmaDestroy2DPara *para) {
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halAsyncDmaCreateBatch(uint32_t devId, struct halAsyncDmaInputBatchPara *in,
+    struct halAsyncDmaOutputPara *out) {
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halAsyncDmaDestroyBatch(uint32_t devId, struct halAsyncDmaDestroyBatchPara *para) {
     return DRV_ERROR_NONE;
 }
 

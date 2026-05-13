@@ -129,7 +129,7 @@ rtError_t StreamSqCqManage::AllocDavidStreamSqCq(const Stream * const newStm, co
     infoPtr->shareSqId = device_->GetShareSqId();
     infoPtr->tsSqType = newStm->GetTsSqAllocType();
     infoPtr->swsqFlag = false;
-
+    infoPtr->ctrlSQFlag = newStm->IsCtrlSQStream();
     const std::lock_guard<std::mutex> stmLock(streamMapLock_);
     sqId = 0U;
     cqId = 0U;
@@ -203,9 +203,10 @@ rtError_t StreamSqCqManage::UpdateStreamSqCq(Stream *newStm)
         newStm->SetSqBaseAddr(sqAddr);
     }
 
-    COND_RETURN_ERROR(
+    COND_RETURN_ERROR_MSG_INNER(
         ((newStm->GetSqId() != sqId) || (newStm->GetCqId() != cqId) || (newStm->GetLogicalCqId() != logicCqId)),
         RT_ERROR_DRV_ERR,
+        "The re-applied SQ, CQ, or logical CQ is inconsistent with the original value, "
         "stream_id=%u, sqId=%u, cqId=%u, logicCqId=%u, tmp_sq_id=%u, tmp_cq_id=%u, tmpLogicCqId=%u.",
         streamId, newStm->GetSqId(), newStm->GetCqId(), newStm->GetLogicalCqId(), sqId, cqId, logicCqId);
     return RT_ERROR_NONE;
@@ -237,7 +238,8 @@ rtError_t StreamSqCqManage::ReAllocSqCqId(const Stream * const newStm)
     rtError_t error = device_->Driver_()->NormalSqCqAllocate(device_->Id_(), device_->DevGetTsId(), drvFlag,
         &sqId, &cqId, info, sizeof(info), RtPtrToPtr<uint32_t *>(&infoEx), sizeof(rtStreamInfoExMsg_t));
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "NormalSqCqAllocate fail, retCode=%#x.", error);
-    COND_RETURN_ERROR(((newStm->GetSqId() != sqId) || (newStm->GetCqId() != cqId)), RT_ERROR_DRV_ERR,
+    COND_RETURN_ERROR_MSG_INNER(((newStm->GetSqId() != sqId) || (newStm->GetCqId() != cqId)), RT_ERROR_DRV_ERR,
+        "The re-applied SQ CQ is inconsistent with the original value, "
         "stream_id=%u, sqId=%u, cqId=%u, tmp_sq_id=%u, tmp_cq_id=%u.",
         streamId, newStm->GetSqId(), newStm->GetCqId(), sqId, cqId);
 
@@ -259,7 +261,56 @@ rtError_t StreamSqCqManage::ReAllocSqCqId(const Stream * const newStm)
            device_->Id_(), streamId, sqId, cqId, logicCqId);
     return RT_ERROR_NONE;
 }
- 
+
+rtError_t StreamSqCqManage::ReAllocDavidSqCqId(const Stream * const stream)
+{
+    uint32_t info[SQCQ_RTS_INFO_LENGTH] = {};
+    const uint32_t streamId = static_cast<uint32_t>(stream->Id_());
+    uint32_t sqId = stream->GetSqId();
+    uint32_t cqId = stream->GetCqId();
+    uint32_t logicCqId = stream->GetLogicalCqId();
+    rtStreamAllocInfo_t * const infoPtr = RtPtrToPtr<rtStreamAllocInfo_t *>(info);
+    rtStreamInfoExMsg_t infoEx;
+    (void)memset_s(&infoEx, sizeof(rtStreamInfoExMsg_t), 0, sizeof(rtStreamInfoExMsg_t));
+    infoPtr->streamId = streamId;
+    infoPtr->priority = stream->GetPriority();
+    infoPtr->satMode = (device_->GetSatMode() == RT_OVERFLOW_MODE_INFNAN) ? 1U : 0U;
+    infoPtr->overflowEn = stream->IsOverflowEnable();
+    infoPtr->threadDisableFlag = static_cast<uint32_t>(Runtime::Instance()->GetDisableThread());
+    infoPtr->shareSqId = device_->GetShareSqId();
+    infoPtr->tsSqType = stream->GetTsSqAllocType();
+    infoPtr->swsqFlag = false;
+
+    const std::lock_guard<std::mutex> stmLock(streamMapLock_);
+    FillStreamInfoEx(stream, infoEx);
+    uint32_t drvFlag = (TSDRV_FLAG_SPECIFIED_SQ_ID | TSDRV_FLAG_SPECIFIED_CQ_ID);
+    if (stream->GetTsSqAllocType() == SQ_ALLOC_TYPE_TS_FFTS_DSA) {
+        drvFlag |= TSDRV_FLAG_ONLY_SQCQ_ID;
+    }
+    rtError_t error = device_->Driver_()->NormalSqCqAllocate(device_->Id_(), device_->DevGetTsId(), drvFlag,
+        &sqId, &cqId, info, sizeof(info), RtPtrToPtr<uint32_t *>(&infoEx), sizeof(rtStreamInfoExMsg_t));
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "NormalSqCqAllocate fail, ret=%#x.", error);
+    COND_RETURN_ERROR(((stream->GetSqId() != sqId) || (stream->GetCqId() != cqId)), RT_ERROR_DRV_ERR,
+        "stream_id=%u, sq_id=%u, cq_id=%u, tmp_sq_id=%u, tmp_cq_id=%u.",
+        streamId, stream->GetSqId(), stream->GetCqId(), sqId, cqId);
+
+    drvFlag = TSDRV_FLAG_SPECIFIED_CQ_ID;
+    error = device_->Driver_()->LogicCqAllocateV2(
+        device_->Id_(), device_->DevGetTsId(), streamId, logicCqId, stream->IsBindDvppGrp(), drvFlag);
+    COND_RETURN_ERROR(((error != RT_ERROR_NONE) || (stream->GetLogicalCqId() != logicCqId)), error,
+        "LogicCqAllocateV2 fail, stream_id=%u, logic_cq_id=%u, tmp_logic_cq_id=%u, ret=%d.",
+        streamId, stream->GetLogicalCqId(), logicCqId, error);
+
+    error = device_->Driver_()->StreamBindLogicCq(device_->Id_(), device_->DevGetTsId(), streamId, logicCqId);
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
+        "StreamBindLogicCq failed, stream_id=%d, device_id=%u, sq_id=%u, logic_cq_id=%u, ret=%d.",
+        streamId, device_->Id_(), stream->GetSqId(), logicCqId, error);
+
+    RT_LOG(RT_LOG_DEBUG, "ReAllocSqCqId sq cq success: device_id=%u, stream_id=%u, sq_id=%u, cq_id=%u, logic_cq_id=%u.",
+           device_->Id_(), streamId, sqId, cqId, logicCqId);
+    return RT_ERROR_NONE;
+}
+
 rtError_t StreamSqCqManage::Add(const uint32_t streamId, uint32_t drvFlag, uint32_t &sqId, uint32_t &cqId,
                                 uint32_t * const info, const uint32_t len, uint32_t * const msg,
                                 const uint32_t msgLen)
@@ -303,8 +354,8 @@ rtError_t StreamSqCqManage::Alloc(const uint32_t streamId, const uint32_t drvFla
 {
     const auto itor = streamIdToSqIdMap_.find(streamId);
     if (unlikely(itor != streamIdToSqIdMap_.end())) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Stream repeat alloc, streamId=%u, sqId=%u, cqId=%u.", streamId,
-            itor->second, normalCq_);
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "The SQ and CQ have been applied for the current stream and cannot be applied for again, "
+            "streamId=%u, sqId=%u, cqId=%u.", streamId, itor->second, normalCq_);
         return RT_ERROR_STREAM_DUPLICATE;
     }
 
@@ -324,7 +375,7 @@ rtError_t StreamSqCqManage::Alloc(const uint32_t streamId, const uint32_t drvFla
     }
 
     if (sqIdRefMap_.count(sqId) != 0U) {
-        RT_LOG(RT_LOG_ERROR, "The remote SQ cannot be reused, deviceId=%u, sqId=%u.", device_->Id_(), sqId);
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "The remote SQ cannot be reused, deviceId=%u, sqId=%u.", device_->Id_(), sqId);
         return RT_ERROR_REMOTE_SQID_DUPLICATE;
     }
     sqIdRefMap_[sqId] = UINT32_MAX; // Ensure that the remote SQ is not reused.
@@ -590,7 +641,7 @@ rtError_t StreamSqCqManage::UnbindandFreeLogicCq(const uint32_t streamId)
     if (device_->IsStarsPlatform()) {
         ret = device_->Driver_()->StreamUnBindLogicCq(device_->Id_(), device_->DevGetTsId(), streamId, info.logicCqId);
         if (ret != RT_ERROR_NONE) {
-            RT_LOG_INNER_MSG(RT_LOG_ERROR,
+            RT_LOG(RT_LOG_ERROR,
                 "Error(%#x), StreamUnBindLogicCq failed, devId(%u), tsId(%u), streamId(%u), cqId(%u)",
                 static_cast<uint32_t>(ret), device_->Id_(), device_->DevGetTsId(), streamId, info.logicCqId);
             return ret;
@@ -599,7 +650,7 @@ rtError_t StreamSqCqManage::UnbindandFreeLogicCq(const uint32_t streamId)
 
     ret = device_->Driver_()->LogicCqFree(device_->Id_(), device_->DevGetTsId(), info.logicCqId);
     if (ret != RT_ERROR_NONE) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR,
+        RT_LOG(RT_LOG_ERROR,
             "Error(%#x), LogicCqFree failed, threadId(%" PRIu64 "),devId(%u),tsId(%u),cqId(%u), isFastCq(%u)",
             static_cast<uint32_t>(ret), threadId, device_->Id_(), device_->DevGetTsId(), info.logicCqId, info.isFastCq);
         return ret;
@@ -640,7 +691,7 @@ rtError_t StreamSqCqManage::FreeLogicCq(const uint32_t streamId)
             ret = device_->Driver_()->StreamUnBindLogicCq(device_->Id_(), device_->DevGetTsId(), streamId,
                 logicCqInfo.logicCqId, logicCqInfo.remoteFlag);
             if (ret != RT_ERROR_NONE) {
-                RT_LOG_INNER_MSG(RT_LOG_ERROR,
+                RT_LOG(RT_LOG_ERROR,
                     "Error(%#x), StreamUnBindLogicCq failed, devId(%u), tsId(%u), streamId(%u), cqId(%u)",
                     static_cast<uint32_t>(ret), device_->Id_(), device_->DevGetTsId(), streamId, logicCqInfo.logicCqId);
                 break;
@@ -650,7 +701,7 @@ rtError_t StreamSqCqManage::FreeLogicCq(const uint32_t streamId)
         ret = device_->Driver_()->LogicCqFree(device_->Id_(), device_->DevGetTsId(), logicCqInfo.logicCqId,
             logicCqInfo.remoteFlag);
         if (ret != RT_ERROR_NONE) {
-            RT_LOG_INNER_MSG(RT_LOG_ERROR, "Error(%#x), LogicCqFree failed, threadIdentifier(%" PRIu64 "), devId(%u), "
+            RT_LOG(RT_LOG_ERROR, "Error(%#x), LogicCqFree failed, threadIdentifier(%" PRIu64 "), devId(%u), "
                 "tsId(%u), cqId(%u), isFastCq(%u)", static_cast<uint32_t>(ret), logicCq.first, device_->Id_(),
                 device_->DevGetTsId(), logicCqInfo.logicCqId, logicCqInfo.isFastCq);
             break;

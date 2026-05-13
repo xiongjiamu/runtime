@@ -46,9 +46,6 @@ static inline uint8_t GetStarsDefinedErrCode(const uint8_t errorType)
     return errorType & RT_STARS_EXIST_ERROR;
 }
 
-// for aic/aiv op
-std::string GetTaskKernelName(const TaskInfo *task);
-
 
 enum tsReportType_t {
     TS_REPORT_MSG_TYPE_TS_REPORT = 0,
@@ -146,7 +143,7 @@ struct tagTsHostFuncSendMsg{
 
 /**
  * @ingroup engine
- * @brief the type defination of logic cq (total 16 bytes).
+ * @brief the type definition of logic cq (total 16 bytes).
  */
 typedef struct tagTsLogicCqReportMsg {
     volatile uint16_t phase      : 1;
@@ -178,7 +175,7 @@ typedef enum tagTsLogicCqType {
 
 /**
  * @ingroup engine
- * @brief the type defination of virtual sq shm (total 32 bytes).
+ * @brief the type definition of virtual sq shm (total 32 bytes).
  */
 typedef struct tagTsShmTaskMsg {
     volatile uint32_t taskId;       // execute position

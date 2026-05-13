@@ -23,10 +23,13 @@
 #include "logger.hpp"
 #include "raw_device.hpp"
 #include "profiling_task.h"
+#include "maintenance_task.h"
 #undef private
 #undef protected
 #include "scheduler.hpp"
 #include "stars.hpp"
+#include "davinci_kernel_task.h"
+#include "davinci_multiple_task.h"
 #include "hwts.hpp"
 #include "npu_driver.hpp"
 #include "context.hpp"
@@ -42,6 +45,7 @@
 #include "model.hpp"
 #include "stub_task.hpp"
 #include "model_execute_task.h"
+#include "event_task.h"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -1727,6 +1731,9 @@ TEST_F(CloudV2StarsEngineTest, ReportRasProc)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     mmSleep(400U);
     device.SetDeviceRas(true);
+    MOCKER(halGetFaultEvent)
+        .stubs()
+        .will(returnValue(DRV_ERROR_INVALID_VALUE));
     GetMteErrFromCqeStatus(&task, &device, TS_SDMA_STATUS_POISON_ERROR);
     EXPECT_EQ(task.mte_error, TS_ERROR_SDMA_POISON_ERROR);
     task.mte_error = 0U;

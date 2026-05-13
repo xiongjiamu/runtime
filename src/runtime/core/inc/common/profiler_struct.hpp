@@ -10,8 +10,10 @@
 #ifndef __CCE_RUNTIME_PROFILER_STRUCT_HPP__
 #define __CCE_RUNTIME_PROFILER_STRUCT_HPP__
 #include "base.hpp"
-#include "profiler_struct.hpp"
+#include "aprof_pub.h"
+#include "prof_common.h"
 #include "toolchain/prof_api.h"
+#include "aprof_pub.h"
 
 #define M_PROF_DIRSTR_LEN       (128)
 #define M_PROF_FMTSTR_LEN       (64)
@@ -235,6 +237,8 @@ enum rtProfApiType_t : uint32_t {
     RT_PROF_API_GET_HOST_ATOMIC_CAPABILITIES = 186,
     RT_PROF_API_GET_P2P_ATOMIC_CAPABILITIES = 187,
     RT_PROF_API_CACHE_LAST_TASK_EXTEND_INFO = 188,
+    RT_PROF_API_MemsetD32 = 189,
+ 	RT_PROF_API_MemsetD32Async = 190,
     RT_PROF_API_MAX = 200
 };
 
@@ -272,6 +276,7 @@ enum rtProfileDataType_t : uint32_t {
     RT_PROFILE_TYPE_CAPTURE_STREAM_INFO = 803,
     RT_PROFILE_TYPE_SOFTWARE_SQ_ENABLE = 804,
     RT_PROFILE_TYPE_SHAPE_INFO = 805,       /* aclgraph cache & report shape info */
+    RT_PROFILE_TYPE_DPU_INFO = 806,       /* dpu task track*/
     RT_PROFILE_TYPE_API_BEGIN = 1000,       /* regist task type and task name for Parsing task info*/
     RT_PROFILE_TYPE_API_END = 2000,
     RT_PROFILE_TYPE_MAX = 2001
@@ -313,6 +318,12 @@ struct RuntimeProfTrackData {
 struct TaskTrackInfo {
     RuntimeProfTrackData trackBuff[RUNTIME_TASK_TRACK_BUFF_NUM];
     uint32_t taskNum = 0U;
+};
+
+struct ProfApiContext {
+    bool needReport = false;
+    RuntimeProfApiData apiData{};
+    TaskTrackInfo taskTrackInfo{};
 };
 
 typedef enum tagTsTaskState {

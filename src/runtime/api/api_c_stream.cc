@@ -339,6 +339,11 @@ rtError_t rtStreamSwitchN(void *ptr, uint32_t size, void *valuePtr, rtStream_t *
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(trueStreamPtr, RT_ERROR_INVALID_VALUE);
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((size == 0U), RT_ERROR_INVALID_VALUE, size, "not equal to 0");
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((elementSize == 0U),
+        RT_ERROR_INVALID_VALUE, elementSize, "not equal to 0");
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM(((INVALID_UINT32 / size) <= elementSize),
+        RT_ERROR_INVALID_VALUE, elementSize, "elementSize is too large and causes total data size overflow");
     std::vector<Stream *> realTrueStreams(elementSize);
     for (uint32_t i = 0U; i < elementSize; ++i) {
         RT_VALIDATE_AND_UNWRAP_OBJECT(trueStreamPtr[i], Stream, trueExeStream);
@@ -499,7 +504,7 @@ rtError_t rtsStreamGetAttribute(rtStream_t stm, rtStreamAttr stmAttrId, rtStream
         }
         default: 
             RT_LOG_OUTER_MSG_INVALID_PARAM(stmAttrId,
-               "[" + std::to_string(RT_STREAM_ATTR_FAILURE_MODE) + ", " + std::to_string(RT_STREAM_ATTR_MAX) + ")");         
+                "[" + std::to_string(RT_STREAM_ATTR_FAILURE_MODE) + ", " + std::to_string(RT_STREAM_ATTR_MAX) + ")");
             error = RT_ERROR_INVALID_VALUE;
             break;
     }
@@ -630,8 +635,8 @@ rtError_t rtsStreamAbort(rtStream_t stm)
 VISIBILITY_DEFAULT
 rtError_t rtsStreamSynchronize(rtStream_t stm, int32_t timeout)
 {
-    COND_RETURN_AND_MSG_OUTER((timeout < -1) || (timeout == 0), ACL_ERROR_RT_PARAM_INVALID, 
-        ErrorCode::EE1006, __func__, "timeout=" + std::to_string(timeout));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((timeout < -1) || (timeout == 0), ACL_ERROR_RT_PARAM_INVALID, 
+        timeout, "equal to -1 or greater than 0");
     if (timeout == -1) {
         return rtStreamSynchronize(stm);
     }
@@ -772,5 +777,3 @@ rtError_t rtsGetResInCurrentThread(const rtDevResLimitType_t type, uint32_t *con
 #ifdef __cplusplus
 }
 #endif // __cplusplus
-
-

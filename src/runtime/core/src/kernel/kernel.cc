@@ -135,7 +135,8 @@ rtError_t KernelTable::ArrayInsert(const int32_t insertIndex, const void * const
     if (copySize > 0) {
         const errno_t ret = memmove_s(kernelArr_ + insertIndex + 1, copySize, kernelArr_ + insertIndex, copySize);
         COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE,
-            "Call memmove_s failed, copy size is %u", copySize);
+            "Failed to call memmove_s to move kernel array, dest=%p, destsz=%u, src=%p, count=%u, retCode=%d.",
+            kernelArr_ + insertIndex + 1, copySize, kernelArr_ + insertIndex, copySize, ret);
     }
 
     kernelArr_[insertIndex].stub = stub;
@@ -235,8 +236,9 @@ rtError_t KernelTable::RemoveAll(const Program * const prog)
             if (copySize > 0) {
                 const errno_t ret = memmove_s(kernelArr_ + halfSearchResult.matchIndex, copySize,
                                         kernelArr_ + halfSearchResult.matchIndex + 1, copySize);
-                COND_PROC_RETURN_ERROR(ret != EOK, RT_ERROR_SEC_HANDLE, kernelMapLock_.Unlock(),
-                    "Call memmove_s failed, copy size is %u", copySize);
+                COND_PROC_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE, kernelMapLock_.Unlock(),
+                    "Failed to call memmove_s to move kernel array, dest=%p, destsz=%u, src=%p, count=%u, retCode=%d.",
+                    kernelArr_ + halfSearchResult.matchIndex, copySize, kernelArr_ + halfSearchResult.matchIndex + 1, copySize, ret);
             }
 
             delete delKernel;
@@ -366,6 +368,27 @@ rtError_t GetPrefetchCntAndMixTypeWithKernel(const Kernel * const kernelPtr,
     RT_LOG(RT_LOG_DEBUG, "get prefetch cnt success, prefetchCnt1=%u, prefetchCnt2=%u, mixType=%hu.",
            icachePrefetchCnt1, icachePrefetchCnt2, mixType);
 
+    return RT_ERROR_NONE;
+}
+
+rtError_t Kernel::GetParamInfo(uint32_t paramIndex, uint32_t *paramOffset, uint32_t *paramSize) const
+{
+    if (!hasParamSummary_ || (paramInfos_ == nullptr) || (paramIndex >= paramCount_)) {
+        RT_LOG(RT_LOG_ERROR, "GetParamInfo failed, hasParamSummary=%d, paramIndex=%u, paramCount=%u.",
+               hasParamSummary_, paramIndex, paramCount_);
+        return RT_ERROR_INVALID_VALUE;
+    }
+    
+    if (paramOffset != nullptr) {
+        *paramOffset = paramInfos_[paramIndex].info.offset;
+    }
+    if (paramSize != nullptr) {
+        *paramSize = paramInfos_[paramIndex].info.size;
+    }
+    
+    RT_LOG(RT_LOG_INFO, "GetParamInfo success, paramIndex=%u, offset=%u, size=%u.",
+           paramIndex, paramInfos_[paramIndex].info.offset, paramInfos_[paramIndex].info.size);
+    
     return RT_ERROR_NONE;
 }
 

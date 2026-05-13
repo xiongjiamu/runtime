@@ -20,16 +20,18 @@ set(libruntime_v100_task_src_files
     ${RUNTIME_CORE_DIR}/src/task/task_submit/v100/task_submit.cc
     ${RUNTIME_CORE_DIR}/src/task/task_res_manage/task_res.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/task_manager.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/task_info.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_execute_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_execute_task_v100.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/davinci_kernel_task.cc
-    ${RUNTIME_FEATURE_DIR}/ffts/davinci_kernel_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/davinci/davinci_kernel_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/davinci/davinci_kernel_task_v100.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/davinci/davinci_multiple_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/davinci/davinci_multiple_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/event/event_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/event/event_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/memory/memory_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/memory/memory_task_v100.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/reduce_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/reduce/reduce_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/reduce/reduce_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_stream_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_stream_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cond_op/cond_op_label_task.cc
@@ -41,8 +43,8 @@ set(libruntime_v100_task_src_files
     ${RUNTIME_CORE_DIR}/src/task/task_info/stream/stream_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/stream/stream_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_execute_time.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/davinci_multiple_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/stars_common_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/common/common_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/common/common_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/random_num_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/barrier/barrier_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/barrier/barrier_task_v100.cc
@@ -52,17 +54,22 @@ set(libruntime_v100_task_src_files
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_maintaince_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/event/notify_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/event/notify_task_v100.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/timeout_set_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/ringbuffer_maintain_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/timeout_set/timeout_set_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/timeout_set/timeout_set_task_v100.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/ringbuffer_maintain/ringbuffer_maintain_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/ringbuffer_maintain/ringbuffer_maintain_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_update_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_update_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_graph_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_graph_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_to_aicpu_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_to_aicpu_task_v100.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/maintenance_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/maintenance/maintenance_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/maintenance/maintenance_task_v100.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/model/kernel_fusion_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/maintenance/float_status_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/maintenance/float_status_task_v100.cc
 
-    ${RUNTIME_CORE_DIR}/src/task/v100/davinci_task.cc
     ${RUNTIME_CORE_DIR}/src/task/v100/task_proc_func_register_xpu.cc
     ${RUNTIME_CORE_DIR}/src/task/v100/task_checker.cc
     ${RUNTIME_CORE_DIR}/src/task/v100/memory_corruption_checker.cc
@@ -88,6 +95,7 @@ set(libruntime_api_src_files
 set(common_src_files
     ${RUNTIME_CORE_DIR}/src/common/error_code.cc
     ${RUNTIME_CORE_DIR}/src/common/thread_local_container.cc
+    ${RUNTIME_CORE_DIR}/src/common/args_buffer_guard.cc
     ${RUNTIME_CORE_DIR}/src/common/utils.cc
     ${RUNTIME_CORE_DIR}/src/common/heterogenous.cc
     ${RUNTIME_CORE_DIR}/src/common/soc_info.cc
@@ -176,7 +184,8 @@ set(libruntime_src_files_optional
     ${RUNTIME_CORE_DIR}/src/profiler/api_profile_decorator_standard_soc.cc
     ${RUNTIME_CORE_DIR}/src/profiler/api_profile_log_decoratoc_standard_soc.cc
     ${RUNTIME_CORE_DIR}/src/task/task_to_sqe.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/rdma_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/dma/rdma_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/dma/rdma_task_v100.cc
     ${RUNTIME_FEATURE_DIR}/ffts/rdma_task.cc
     ${RUNTIME_FEATURE_DIR}/ffts/ffts_task.cc
     ${RUNTIME_CORE_DIR}/src/pool/event_expanding.cc
@@ -245,6 +254,7 @@ set(libruntime_v100_src_files
     ${RUNTIME_CORE_DIR}/src/device/raw_device_res.cc
     ${RUNTIME_FEATURE_DIR}/snapshot/device_snapshot.cc
     ${RUNTIME_FEATURE_DIR}/snapshot/snapshot_process_helper.cc
+    ${RUNTIME_FEATURE_DIR}/snapshot/v100/device_snapshot_adapter.cc
     ${RUNTIME_CORE_DIR}/src/device/raw_device_adpt_comm.cc
     ${RUNTIME_DIR}/src/runtime/driver/driver.cc
     ${RUNTIME_DIR}/src/runtime/driver/v100/npu_driver.cc
@@ -295,6 +305,7 @@ set(libruntime_v100_src_files
     ${RUNTIME_CORE_DIR}/src/engine/hwts/scheduler.cc
     ${RUNTIME_CORE_DIR}/src/dfx/atrace_log.cc
     ${RUNTIME_CORE_DIR}/src/dfx/pctrace.cc
+    ${RUNTIME_CORE_DIR}/src/dfx/fast_recover.cc
     ${RUNTIME_CORE_DIR}/src/utils/subscribe.cc
     ${RUNTIME_CORE_DIR}/src/profiler/onlineprof.cc
     ${RUNTIME_CORE_DIR}/src/ttlv/ttlv_decoder_utils.cc
@@ -321,6 +332,8 @@ set(libruntime_v100_src_files
     ${RUNTIME_CORE_DIR}/src/task/task_fail_callback_manager.cc
     ${RUNTIME_CORE_DIR}/src/task/v100/stub_task.cc
     ${RUNTIME_CORE_DIR}/src/memory/mem_type.cc
+    ${RUNTIME_CORE_DIR}/src/memory/common_memset_d32.cpp
+    ${RUNTIME_CORE_DIR}/src/memory/simd_memsetd32.cpp
     ${libruntime_v100_task_src_files}
     ${libruntime_context_src_files}
     ${libruntime_stream_src_files}
@@ -436,6 +449,7 @@ macro(add_runtime_common_library target_name)
         -fno-common
         -fno-strict-aliasing
         -Werror
+        -Werror=missing-field-initializers
         -Wextra
         $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:-Wfloat-equal>
     )
@@ -448,6 +462,7 @@ macro(add_runtime_common_library target_name)
     target_link_libraries(${target_name}
         PRIVATE
             $<BUILD_INTERFACE:intf_pub>
+            $<BUILD_INTERFACE:runtime_warning_options>
             $<BUILD_INTERFACE:mmpa_headers>
             $<BUILD_INTERFACE:msprof_headers>
             $<BUILD_INTERFACE:slog_headers>
@@ -526,6 +541,7 @@ macro(add_runtime_api_library target_name)
         -fno-common
         -fno-strict-aliasing
         -Werror
+        -Werror=missing-field-initializers
         -Wextra
         $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:-Wfloat-equal>
     )
@@ -538,6 +554,7 @@ macro(add_runtime_api_library target_name)
     target_link_libraries(${target_name}
         PRIVATE
             $<BUILD_INTERFACE:intf_pub>
+            $<BUILD_INTERFACE:runtime_warning_options>
             $<BUILD_INTERFACE:platform_headers>
             $<BUILD_INTERFACE:mmpa_headers>
             $<BUILD_INTERFACE:msprof_headers>
@@ -619,6 +636,7 @@ macro(add_runtime_v100_library target_name)
         -fno-common
         -fno-strict-aliasing
         $<$<STREQUAL:${CMAKE_CXX_COMPILER_VERSION},7.3.0>:-Werror>
+        -Werror=missing-field-initializers
         $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:-Wextra>
         $<$<NOT:$<STREQUAL:${TARGET_SYSTEM_NAME},Windows>>:-Wfloat-equal>
     )
@@ -631,6 +649,7 @@ macro(add_runtime_v100_library target_name)
     target_link_libraries(${target_name}
         PRIVATE
             $<BUILD_INTERFACE:intf_pub>
+            $<BUILD_INTERFACE:runtime_warning_options>
             $<BUILD_INTERFACE:mmpa_headers>
             $<BUILD_INTERFACE:msprof_headers>
             $<BUILD_INTERFACE:slog_headers>

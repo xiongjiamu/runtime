@@ -27,8 +27,6 @@
 
 namespace cce {
 namespace runtime {
-constexpr uint32_t MIX_KERNEL_PROC_V1 = 1U;
-constexpr uint32_t MIX_KERNEL_PROC_V2 = 2U;
 
 #pragma pack(push, 1)
 struct CpuSoBuf {
@@ -119,7 +117,7 @@ void Program::Dereference()
     while (!mapUsedCtx_.empty() && err == RT_ERROR_NONE) {
         const auto iter = mapUsedCtx_.begin();
         if (iter->first == nullptr) {
-            RT_LOG_INNER_MSG(RT_LOG_ERROR, "Null module attached to context.");
+            RT_LOG(RT_LOG_ERROR, "Null module attached to context.");
             break;
         }
 
@@ -148,7 +146,7 @@ void Program::Remove2CtxMap(Module ** const moduleItem)
 
     const size_t eraseNum = mapUsedCtx_.erase(moduleItem);
     if (eraseNum == 0ULL) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Can not find context which the module attached to.");
+        RT_LOG(RT_LOG_ERROR, "Can not find context which the module attached to.");
     }
 
     mapLock_.Unlock();
@@ -262,7 +260,8 @@ rtError_t Program::ArrayInsert(const int32_t insertIndex, const uint64_t tilingK
         const errno_t ret = memmove_s(KernelTable_ + insertIndex + 1, copySize, KernelTable_ + insertIndex, copySize);
 
         COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE,
-            "Call memmove_s failed, copy size is %u", copySize);
+            "Failed to call memmove_s to move kernel table, dest=%p, destsz=%u, src=%p, count=%u, retCode=%d.",
+            KernelTable_ + insertIndex + 1, copySize, KernelTable_ + insertIndex, copySize, ret);
     }
 
     KernelTable_[insertIndex].TilingKey = tilingKey;
@@ -314,22 +313,6 @@ rtError_t Program::KernelNameMapAdd(Kernel *&addKernel)
     RT_LOG(RT_LOG_DEBUG, "add mix kernel success, kernel_name=%s", addKernel->Name_().c_str());
 
     kernelMapLock_.Unlock();
-    return RT_ERROR_NONE;
-}
-
-rtError_t Program::KernelNameMapRemove(Kernel *&delKernel)
-{
-    kernelMapLock_.Lock();
-    const auto iter = kernelNameMap_.find(delKernel->Name_());
-    if (iter != kernelNameMap_.end()) {
-        (void)kernelNameMap_.erase(iter);
-        kernelMapLock_.Unlock();
-        return RT_ERROR_NONE;
-    }
-    RT_LOG(RT_LOG_WARNING, "try to remove kernel from kernel name map, but cannot found. name=%s",
-        delKernel->Name_().c_str());
-    kernelMapLock_.Unlock();
-
     return RT_ERROR_NONE;
 }
 
@@ -385,7 +368,7 @@ void Program::DependencyRegister(Program * const prog)
 {
     const bool success = Runtime::Instance()->GetProgram(prog);
     if (unlikely(!success)) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Dependence program may be already released");
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "The depended program may have been released.");
         return;
     }
 
@@ -747,13 +730,9 @@ rtError_t PlainProgram::LoadExtract(void * const output, const uint32_t size)
 
     const errno_t ret = memcpy_s(output, static_cast<size_t>(size), binary_, binarySize_);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
-        "Memcpy_s failed, retCode=%d, dst length=%u, src length=%" PRIu64, ret, size, binarySize_);
+        "Failed to call memcpy_s to copy binary data, dest=%p, dest_max=%zu, src=%p, count=%lu, retCode=%d.",
+        output, static_cast<size_t>(size), binary_, binarySize_, ret);
     return RT_ERROR_NONE;
-}
-
-bool PlainProgram::HasMixKernel()
-{
-    return false;
 }
 
 void *PlainProgram::Data()
@@ -880,10 +859,9 @@ ElfProgram::ElfProgram(const rtKernelAttrType kernelAttrType) : Program(kernelAt
 {
     kernels_ = nullptr;
     SetType(Program::ELF_PROGRAM);
-    elfData_ = new (std::nothrow) rtElfData;
-    if (elfData_ != nullptr) {
-        const errno_t ret = memset_s(elfData_, sizeof(rtElfData), '\0', sizeof(rtElfData));
-        COND_LOG_DEBUG(ret != EOK, "memset_s failed, retCode=%d, size=%zu(bytes)", ret, sizeof(rtElfData));
+    elfData_ = new (std::nothrow) rtElfData();
+    if (elfData_ == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "new elfData_ failed.");
     }
 }
 
@@ -961,28 +939,6 @@ uint32_t ElfProgram::SymbolOffset(const void * const symbol, uint32_t &length)
     return UINT32_MAX;
 }
 
-bool ElfProgram::HasMixKernel()
-{
-    if ((kernels_ == nullptr) || (elfData_ == nullptr)) {
-        RT_LOG(RT_LOG_WARNING, "kernels or elfData is null");
-        return false;
-    }
-    const uint32_t kernelCount = elfData_->kernel_num;
-    uint32_t mixkernelCount = 0U;
-    for (uint32_t idx = 0U; idx < kernelCount; idx++) {
-        std::string kernelValue = kernels_[idx].name;
-        const std::string mixAicName = "_mix_aic";
-        const std::string mixAivName = "_mix_aiv";
-        const auto aicPos = kernelValue.rfind(mixAicName);
-        const auto aivPos = kernelValue.rfind(mixAivName);
-        if ((aicPos != std::string::npos) || (aivPos != std::string::npos)) {
-            mixkernelCount++;
-        }
-    }
-    RT_LOG(RT_LOG_DEBUG, "kernelCount:%u, mixkernelCount:%u", kernelCount, mixkernelCount);
-    return mixkernelCount != 0;
-}
-
 uint32_t ElfProgram::LoadSize()
 {
     return (elfData_ != nullptr) ? static_cast<uint32_t>(elfData_->text_size) : 0U;
@@ -1010,7 +966,8 @@ rtError_t ElfProgram::LoadExtract(void * const output, const uint32_t size)
     const errno_t ret = memcpy_s(output, static_cast<size_t>(size),
                                  RtPtrToPtr<char_t *>(binary_) + elfData_->text_offset, elfData_->text_size);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
-        "Memcpy_s failed, retCode=%d, dst length=%u, src length=%" PRIu64, ret, size, elfData_->text_size);
+        "Failed to call memcpy_s to copy text, dest=%p, dest_max=%zu, src=%p, count=%lu, retCode=%d.",
+        output, static_cast<size_t>(size), RtPtrToPtr<char_t *>(binary_) + elfData_->text_offset, elfData_->text_size, ret);
     RT_LOG(RT_LOG_INFO, "text_offset:%" PRIu64 ", elfData_->text_size:%" PRIu64, elfData_->text_offset,
         elfData_->text_size);
     return RT_ERROR_NONE;
@@ -1078,18 +1035,22 @@ void ElfProgram::SetKernelAttribute(const RtKernel * const kernel, Kernel * cons
     const RtKernelMetaInfo * const metaInfo = &(kernel->metaInfo);
     const uint32_t nameOffset = AppendKernelName(kernel->name);
     kernelObj->SetNameOffset(nameOffset);
-    kernelObj->SetDfxSize(metaInfo->dfxSize);
     kernelObj->SetDfxAddr(metaInfo->dfxAddr);
+    kernelObj->SetDfxSize(metaInfo->dfxSize);
     kernelObj->SetElfDataFlag(metaInfo->elfDataFlag);
     kernelObj->SetKernelLength1(static_cast<uint32_t>(kernel->length));
     kernelObj->SetMinStackSize1(metaInfo->minStackSize);
     kernelObj->SetUserParaNum(metaInfo->userArgsNum);
     kernelObj->SetKernelVfType_(metaInfo->kernelVfType);
     kernelObj->SetShareMemSize_(metaInfo->shareMemSize);
-    kernelObj->SetSchedMode(metaInfo->schedMode);
-    kernelObj->SetFunctionEntryType(metaInfo->funcEntryType);
     kernelObj->SetFuncType(metaInfo->funcType);
     kernelObj->SetTaskRation(metaInfo->taskRation);
+    kernelObj->SetSchedMode(metaInfo->schedMode);
+    kernelObj->SetFunctionEntryType(metaInfo->funcEntryType);
+    kernelObj->SetParamTotalSize(metaInfo->paramTotalSize);
+    kernelObj->SetParamInfos(metaInfo->paramInfos);
+    kernelObj->SetParamCount(metaInfo->paramCount);
+    kernelObj->SetHasParamSummary(metaInfo->hasParamSummary);
 
     uint16_t sysParamNum = 0U;
     if (kernelObj->IsSupportOverFlow()) {
@@ -1162,6 +1123,20 @@ rtError_t ElfProgram::FunctionGetMetaInfo(const std::string &kernelName, const r
                                           void *data, const uint32_t length)
 {
     return GetFunctionMetaInfo(elfData_, kernelName, type, data, length);
+}
+
+rtError_t ElfProgram::GetGlobalSymbol(const char *name, uint64_t *offset, uint64_t *size) const
+{
+    NULL_PTR_RETURN_MSG(elfData_, RT_ERROR_INVALID_VALUE);
+
+    auto it = elfData_->globalSymbolMap.find(name);
+    if (it == elfData_->globalSymbolMap.end()) {
+        RT_LOG(RT_LOG_ERROR, "global symbol %s not found", name);
+        return RT_ERROR_SYMBOL_NOT_FOUND;
+    }
+    *offset = it->second.first;
+    *size = it->second.second;
+    return RT_ERROR_NONE;
 }
 
 void Program::RegCpuProgInfo(const void *data, const uint64_t length, const std::string &soName, const int32_t cpuRegMode,
@@ -1413,7 +1388,7 @@ rtError_t Program::BinaryMemCopySync(void * const devMem, const uint32_t adviseS
     // in the UB scenario, read-only memory cannot be directly copied from host to device (H2D).
     // the memory needs to be set as readable and writable first.
     rtError_t error = BinaryMemAdvise(devMem, adviseSize, RT_ADVISE_ACCESS_READWRITE, device, readonly);
-    ERROR_RETURN_MSG_INNER(error, "advise dev_mem failed, adviseSize=%u(bytes),"
+    ERROR_RETURN(error, "advise dev_mem failed, adviseSize=%u(bytes),"
         "type=%d(RT_ADVISE_ACCESS_READWRITE), retCode=%#x, device_id=%u.",
         adviseSize, static_cast<int32_t>(RT_ADVISE_ACCESS_READWRITE), static_cast<uint32_t>(error), devId);
 
@@ -1427,7 +1402,7 @@ rtError_t Program::BinaryMemCopySync(void * const devMem, const uint32_t adviseS
 
     // after the host-to-device (H2D) transfer is completed, the memory needs to be set as read-only.
     error = BinaryMemAdvise(devMem, adviseSize, RT_ADVISE_ACCESS_READONLY, device, readonly);
-    ERROR_RETURN_MSG_INNER(error, "advise dev_mem failed, adviseSize=%u(bytes),"
+    ERROR_RETURN(error, "advise dev_mem failed, adviseSize=%u(bytes),"
         "type=%d(RT_ADVISE_ACCESS_READONLY), retCode=%#x, device_id=%u.",
         adviseSize, static_cast<int32_t>(RT_ADVISE_ACCESS_READONLY), static_cast<uint32_t>(error), devId);
     
@@ -1451,7 +1426,7 @@ rtError_t Program::BinaryPoolMemCopySync(void * const devMem, const uint32_t siz
     // in the UB scenario, read-only memory cannot be directly copied from host to device (H2D).
     // the memory needs to be set as readable and writable first.
     rtError_t error = BinaryMemAdvise(baseAddr, size, RT_ADVISE_ACCESS_READWRITE, device, readonly);
-    ERROR_RETURN_MSG_INNER(error, "advise pool_mem failed, size=%u(bytes),"
+    ERROR_RETURN(error, "advise pool_mem failed, size=%u(bytes),"
         "type=%d(RT_ADVISE_ACCESS_READWRITE), retCode=%#x, device_id=%u.",
         size, static_cast<int32_t>(RT_ADVISE_ACCESS_READWRITE), static_cast<uint32_t>(error), devId);
 
@@ -1465,7 +1440,7 @@ rtError_t Program::BinaryPoolMemCopySync(void * const devMem, const uint32_t siz
 
     // after the host-to-device (H2D) transfer is completed, the memory needs to be set as read-only.
     error = BinaryMemAdvise(baseAddr, size, RT_ADVISE_ACCESS_READONLY, device, readonly);
-    ERROR_RETURN_MSG_INNER(error, "advise pool_mem failed, size=%u(bytes),"
+    ERROR_RETURN(error, "advise pool_mem failed, size=%u(bytes),"
         "type=%d(RT_ADVISE_ACCESS_READONLY), retCode=%#x, device_id=%u.",
         size, static_cast<int32_t>(RT_ADVISE_ACCESS_READONLY), static_cast<uint32_t>(error), devId);
     
@@ -1648,7 +1623,8 @@ rtError_t ElfProgram::BuildNewKernel(const std::string tripKernelName, const RtK
     SetKernelAttribute(elfkernelInfo, kernelObj);
     (void)GetPrefetchCnt(kernelObj);
 
-    RT_LOG(RT_LOG_INFO, "new kernel size=%zu, programId=%u, original kernel_name=%s, register kernel_name=%s, "
+    RT_LOG(RT_LOG_INFO,
+        "new kernel success, size=%zu, programId=%u, original kernel_name=%s, register kernel_name=%s, "
         "tilingKey=%llu, functionEntry=%llu, funcType=%u, kernelAttrType=%d, mixType=%hu, taskRation=%u, "
         "offset=%u, dfxAddr=%#" PRIu64 ", dfxSize=%u",
         sizeof(Kernel), Id_(), elfkernelInfo->name, tripKernelName.c_str(), tilingKey, metaInfo->functionEntry,
@@ -1662,9 +1638,9 @@ rtError_t ElfProgram::BuildNewKernel(const std::string tripKernelName, const RtK
 rtError_t ElfProgram::MergeKernel(const RtKernel * const elfkernelInfo, Kernel *oldKernel)
 {
     const RtKernelMetaInfo * const metaInfo = &(elfkernelInfo->metaInfo);
-    rtKernelAttrType kernelAttrType = static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID);
     rtKernelAttrType oldKernelAttrType = oldKernel->GetKernelAttrType();
     uint8_t oldMixType = oldKernel->GetMixType();
+    rtKernelAttrType kernelAttrType = static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID);
     uint8_t mixType = static_cast<uint8_t>(NO_MIX);
 
     /* 获取kernelType和mixType */
@@ -1722,7 +1698,7 @@ rtError_t ElfProgram::MergeKernel(const RtKernel * const elfkernelInfo, Kernel *
 
     (void)GetPrefetchCnt(oldKernel);
 
-    RT_LOG(RT_LOG_INFO, "proc mix kernel register, programId=%u, kernel name=[%s], offset1=%u, offset2=%u, "
+    RT_LOG(RT_LOG_INFO, "merge kernel success, programId=%u, kernel name=[%s], offset1=%u, offset2=%u, "
         "mixType1=%hu, mixType2=%hu, final mixType=%hu, final kernelAttrType=%d, kernelVfType=%u, shareMemSize=%u",
         Id_(), oldKernel->Name_().c_str(), oldKernel->Offset_(), oldKernel->Offset2_(), kernelTmpMixType,
         mixType, oldKernel->GetMixType(), oldKernel->GetKernelAttrType(),

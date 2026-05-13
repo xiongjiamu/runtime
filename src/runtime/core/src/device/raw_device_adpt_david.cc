@@ -32,6 +32,7 @@
 #include "stream_factory.hpp"
 #include "arg_loader_ub.hpp"
 #include "stream_c.hpp"
+#include "count_notify.hpp"
 
 namespace cce {
 namespace runtime {
@@ -43,7 +44,9 @@ rtError_t RawDevice::AllocSimtStackPhyBase(const rtChipType_t chipType)
     }
     const uint64_t simtWarpStkSize = Runtime::Instance()->GetSimtWarpStkSize();
     const uint32_t simtDvgWarpStkSize = Runtime::Instance()->GetSimtDvgWarpStkSize();
-    uint64_t stackPhySize = 72ULL * 64ULL * (simtWarpStkSize + static_cast<uint64_t>(simtDvgWarpStkSize));
+
+    uint64_t aivCoreNum = GetDavidDieNum() * RT_DAVID_AIVECTOR_NUM_PER_DIE;
+    uint64_t stackPhySize = aivCoreNum * RT_MAX_WARP_NUM_PER_VECTOR_CORE * (simtWarpStkSize + static_cast<uint64_t>(simtDvgWarpStkSize));
     stackPhySize += static_cast<uint64_t>(STACK_PHY_BASE_ALIGN_LEN);   // 128B align
 
     const rtError_t error =  driver_->DevMemAlloc(&simtStackPhyBase_,
@@ -79,15 +82,15 @@ rtError_t RawDevice::FreeSimtStackPhyBase()
 
 rtError_t RawDevice::AllocStackPhyBaseDavid()
 {
-    rtError_t error = AllocAddrForDcache(deviceId_, stackPhyBase32k_, RT_DAVID_SCALAR_BUFFER_SIZE_32K,
-        drvMemCtrlHandle_);
+    uint64_t scalerBufSize = 32U * 1024U * GetDavidDieNum() * (RT_DAVID_AICORE_NUM_PER_DIE + RT_DAVID_AIVECTOR_NUM_PER_DIE);
+
+    rtError_t error = AllocAddrForDcache(deviceId_, stackPhyBase32k_, scalerBufSize, drvMemCtrlHandle_);
     if (error == RT_ERROR_NONE) {
         stackAddrIsDcache_ = true;
         stackPhyBase32kAlign_ = stackPhyBase32k_;
         return RT_ERROR_NONE;
     }
-    constexpr uint64_t stackPhySize = static_cast<uint64_t>
-        (RT_DAVID_SCALAR_BUFFER_SIZE_32K + STACK_PHY_BASE_ALIGN_LEN);
+    const uint64_t stackPhySize = static_cast<uint64_t>(scalerBufSize + STACK_PHY_BASE_ALIGN_LEN);
     error = driver_->DevMemAlloc(&stackPhyBase32k_,
         stackPhySize, RT_MEMORY_DDR, deviceId_);
     COND_RETURN_ERROR((error != RT_ERROR_NONE) || (stackPhyBase32k_ == nullptr), error,
@@ -101,6 +104,7 @@ rtError_t RawDevice::AllocStackPhyBaseDavid()
         RtPtrToValue(stackPhyBase32kAlign_), stackPhySize);
     return RT_ERROR_NONE;
 }
+
 rtError_t RawDevice::UbArgLoaderInit(void)
 {
     if (Runtime::Instance()->GetConnectUbFlag()) {
@@ -120,5 +124,28 @@ rtError_t RawDevice::SendTopicMsgVersionToAicpu(void)
 {
     return SendTopicMsgVersionToAicpuDavid(primaryStream_);
 }
+
+rtError_t RawDevice::CntNotifiesReAllocId(void)
+{
+    std::unique_lock<std::mutex> l(cntNotifyLock_);
+    for (CountNotify *nty : cntNotifies_) {
+        const rtError_t error = nty->ReAllocId();
+        ERROR_RETURN(error, "Realloc count notify id %u failed, retCode=%#x.", nty->GetCntNotifyId(), error);
+    }
+    return RT_ERROR_NONE;
+}
+
+void RawDevice::PushCntNotify(CountNotify * const nty)
+{
+    std::unique_lock<std::mutex> l(cntNotifyLock_);
+    (void)cntNotifies_.insert(nty);
+}
+
+void RawDevice::RemoveCntNotify(CountNotify * const nty)
+{
+    std::unique_lock<std::mutex> l(cntNotifyLock_);
+    (void)cntNotifies_.erase(nty);
+}
+
 }
 }

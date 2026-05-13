@@ -54,6 +54,27 @@ rtError_t rtMemcpyAsyncWithOffset(void **dst, uint64_t dstMax, uint64_t dstDataO
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtMemsetD32(void* dst, uint64_t destMax, uint32_t value, uint64_t count)
+{
+    (void)dst;
+    (void)destMax;
+    (void)value;
+    (void)count;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemsetD32Async(void* dst, uint64_t destMax, uint32_t value, uint64_t count, rtStream_t stm)
+{
+    (void)dst;
+    (void)destMax;
+    (void)value;
+    (void)count;
+    (void)stm;
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtMemAdvise(void* devPtr, uint64_t count, uint32_t advise)
 {
     (void)devPtr;
@@ -1003,6 +1024,37 @@ rtError_t rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHan
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtFunctionGetParamCount(const void *func, size_t *paramCount)
+{
+    UNUSED(func);
+    UNUSED(paramCount);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtFunctionGetParamInfo(const void *func, size_t paramIndex,
+                                 size_t *paramOffset, size_t *paramSize)
+{
+    UNUSED(func);
+    UNUSED(paramIndex);
+    UNUSED(paramOffset);
+    UNUSED(paramSize);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtLaunchKernelWithArgsArray(void *func, uint32_t numBlocks, rtStream_t stm,
+                                      rtKernelLaunchCfg_t *cfg, void **args)
+{
+    UNUSED(func);
+    UNUSED(numBlocks);
+    UNUSED(stm);
+    UNUSED(cfg);
+    UNUSED(args);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtModelTaskGetParams(rtTask_t task, rtTaskParams* params)
 {
     UNUSED(task);
@@ -1109,7 +1161,6 @@ rtError_t rtMemPoolMallocAsync(void **ptr, const uint64_t size, const rtMemPool_
     UNUSED(memPoolId);
     UNUSED(stm);
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
-
 }
 
 VISIBILITY_DEFAULT
@@ -1232,6 +1283,16 @@ rtError_t rtSymbolLookup(const void *hostVar, void **devPtr, size_t *size)
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
+
+VISIBILITY_DEFAULT
+rtError_t rtBinaryGetGlobal(const rtBinHandle binHandle, const char *name, void **dptr, size_t *size)
+{
+    UNUSED(binHandle);
+    UNUSED(name);
+    UNUSED(dptr);
+    UNUSED(size);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
 #ifdef __cplusplus
 }
 #endif // __cplusplus

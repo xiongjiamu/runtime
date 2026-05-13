@@ -14,6 +14,8 @@
 
 namespace cce {
 namespace runtime {
+
+class Kernel;
 constexpr uint32_t COUNT_NOTIFY_STATIC_THRESHOLD = 0xFFFFFFFDU;
 class DavidStream : public Stream {
 public:
@@ -90,13 +92,28 @@ public:
         return RT_ERROR_NONE;
     }
 
+    rtError_t LoadArgsFromArray(const bool useArgPool,
+        const Kernel *kernel, void **argsArray, DavidArgLoaderResult *result)
+    {
+        if (argManage_ != nullptr) {
+            return argManage_->LoadArgsFromArray(useArgPool, kernel, argsArray, result);
+        }
+        result->kerArgs = nullptr;
+        return RT_ERROR_NONE;
+    }
+
     uint32_t GetArgPos();
 
     void ArgReleaseSingleTask(TaskInfo * const taskInfo, bool freeStmPool);
     void ArgReleaseStmPool(TaskInfo * const taskInfo);
     void ArgReleaseMultipleTask(TaskInfo * const taskInfo);
 
-    void GetTaskQueueHeadTail(uint16_t& head, uint16_t& tail);
+    void GetTaskQueueHeadTail(uint16_t& head, uint16_t& tail) const;
+    rtError_t Restore() override;
+    rtError_t ReAllocStreamId() override;
+    rtError_t UpdateSnapShotSqe() override;
+    rtError_t UpdateTaskAndSqe(TaskInfo *task, Stream *stream);
+    bool IsNeedUpdateTask(const TaskInfo * const updateTask) const;
 protected:
     bool isHasArgPool_{false};
 

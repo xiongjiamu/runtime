@@ -147,6 +147,7 @@ set(profilerSrcFile
     test/main.cpp
     #test/msprof_reporter_utest.cpp
     #test/prof_acl_core_utest.cpp
+    test/sigint_handler_utest.cpp
     test/platform_utest.cpp
     test/msprof_dynamic_utest.cpp
     test/msprofiler_adapter_utest.cpp
@@ -160,6 +161,7 @@ set(profilerSrcFile
     ../stub/hdc-api-stub.cpp
     ../stub/error_manager_stub2.cpp
     test/json_parser_utest.cpp
+    test/devprof_drv_str2id_utest.cpp
     ${profilerSrcList}
 )
 

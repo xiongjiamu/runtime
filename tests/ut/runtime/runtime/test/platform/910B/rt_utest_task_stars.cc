@@ -22,11 +22,15 @@
 #undef protected
 #undef private
 #include "ffts_task.h"
+#include "task_info_v100.h"
 #include "rdma_task.h"
 #include "stream_task.h"
 #include "dump_task.h"
 #include "cond_op_stream_task.h"
 #include "cond_op_label_task.h"
+#include "maintenance_task.h"
+#include "ringbuffer_maintain_task.h"
+#include "common_task.h"
 #include "model_execute_task.h"
 #include "model_maintaince_task.h"
 #include "event_task.h"

@@ -61,7 +61,7 @@
 #include "cond_c.hpp"
 #include "capture_adapt.hpp"
 #include "rt_unwrap.h"
-#include "stars_common_task.h"
+#include "common_task.h"
 #include "aicpu_c.hpp"
 #include "aix_c.hpp"
 #include "memory_task.h"
@@ -70,16 +70,31 @@
 #include "capture_model_utils.hpp"
 #include "cmo_task.h"
 #include "model_execute_task.h"
+#include "dvpp_c.hpp"
+#include "stars_david.hpp"
+#include "maintenance_task.h"
+#include "stream_david.hpp"
+#include "stream_factory.hpp"
 #include "../../data/elf.h"
+#include "davinci_multiple_task.h"
 #undef protected
 #undef private
 
 using namespace testing;
 using namespace cce::runtime;
 
+// Mock for AllocTaskInfo that sets valid task pointer
+static TaskInfo g_apiMockTaskInfo = {};
+static rtError_t AllocTaskInfoSuccessMock(TaskInfo** tsk, Stream* stm, uint32_t& pos) {
+    *tsk = &g_apiMockTaskInfo;
+    pos = 0U;
+    return RT_ERROR_NONE;
+}
+
 static bool g_disableThread;
 static rtChipType_t g_chipType;
-extern int64_t g_device_driver_version_stub;
+#include "stub/hal_stub.h"
+#include "rt_utest_david_fixture_helper.h"
 
     static unsigned char m_data[] = 
         {0x7f, 0x45, 0x4c, 0x46, 0x2, 0x1, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x29, 0x10, 0x1, 
@@ -3872,20 +3887,6 @@ extern int64_t g_device_driver_version_stub;
 0x7f, 0x0, 0x0, 0xa0, 0xb, 0xde, 0x64, 0xfe, 0x7f, 0x0, 0x0, 0x2a, 0xc1, 0x9b, 0xcc, 0xff, 0xf, 0x0, 0x0, 0x50, 
 0x9, 0xde, 0x64, 0xfe, 0x7f, 0x0, 0x0, 0xa0, 0xf6, 0xda, 0x0, 0x0, 0x0, 0x0, 0x0};
 
-static drvError_t stubDavidGetDeviceInfo(uint32_t devId, int32_t moduleType, int32_t infoType, int64_t *value)
-{
-    if (value) {
-        if (moduleType == MODULE_TYPE_SYSTEM && infoType == INFO_TYPE_VERSION) {
-            *value = PLATFORMCONFIG_DAVID_950PR_9599;
-        } else if (moduleType == MODULE_TYPE_SYSTEM && infoType == INFO_TYPE_CORE_NUM) {
-            *value = g_device_driver_version_stub;
-        } else {
-            *value = 0;
-        }
-    }
-    return DRV_ERROR_NONE;
-}
-
 class ApiDavidTest : public testing::Test
 {
 protected:
@@ -3917,20 +3918,7 @@ protected:
     virtual void SetUp()
     {
         GlobalMockObject::reset();
-        int64_t hardwareVersion = ((ARCH_V100 << 16) | (CHIP_DAVID << 8) | (VER_NA));
-        Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
-        MOCKER_CPP_VIRTUAL(driver,
-            &Driver::GetDevInfo).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(),outBoundP(&hardwareVersion, sizeof(hardwareVersion)))
-            .will(returnValue(RT_ERROR_NONE));
-        char *socVer = "Ascend950PR_9599";
-        MOCKER(halGetSocVersion).stubs().with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any()).will(returnValue(DRV_ERROR_NONE));
-        MOCKER_CPP_VIRTUAL(driver, &Driver::StreamBindLogicCq)
-                .stubs()
-                .will(returnValue(RT_ERROR_NONE));
-
-        MOCKER_CPP_VIRTUAL(driver, &Driver::StreamUnBindLogicCq)
-                .stubs()
-                .will(returnValue(RT_ERROR_NONE));
+        Driver *driver = MockDavidDriverSetup();
 
         MOCKER_CPP_VIRTUAL(driver, &Driver::GetRunMode)
                         .stubs()
@@ -3944,12 +3932,7 @@ protected:
         MOCKER_CPP_VIRTUAL(driver, &Driver::EnableSq)
                 .stubs()
                 .will(returnValue(RT_ERROR_NONE));
-        rtSetDevice(0);
-        (void)rtSetSocVersion("Ascend950PR_9599");
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
-        device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
-        device_->SetChipType(CHIP_DAVID);
-        engine_ = ((RawDevice *)device_)->engine_;
+        SetupDavidDeviceAndEngine(device_, engine_);
 
         rtError_t res = rtStreamCreateWithFlags(&streamHandle_, 0, 0);
         EXPECT_EQ(res, RT_ERROR_NONE);
@@ -5071,6 +5054,62 @@ static void MockBeforeLoadComplete(Stream *stream, rtDavidSqe_t *sqe) {
         .with(mockcpp::any(), outBoundP(&addr))
         .will(returnValue(RT_ERROR_NONE));
     defaultStm->SetSqBaseAddr(newSqAddr);
+}
+
+TEST_F(ApiDavidTest, test_model_auto_split_aicpu)
+{
+    void *hostPtr;
+    void *devPtr;
+    Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    MOCKER_CPP_VIRTUAL((NpuDriver *)driver, &NpuDriver::SqSwitchStreamBatch)
+        .stubs()
+        .will(returnValue(RT_ERROR_NONE));
+    rtError_t error = rtMalloc(&hostPtr, 64, RT_MEMORY_HBM, DEFAULT_MODULEID);//RT_MEMORY_TYPE_HOST
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtMalloc(&devPtr, 64, RT_MEMORY_HBM, DEFAULT_MODULEID);//RT_MEMORY_TYPE_DEVICE
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    MOCKER(ModelExecuteTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(driver, &Driver::GetSqTail).stubs().will(returnValue(1));
+    MOCKER(ModelLoadCompleteByStream).stubs().will(returnValue(RT_ERROR_NONE));
+
+    rtModel_t model;
+    error = rtModelCreate(&model, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    uint32_t oldFlags = stream_->Flags();
+    stream_->flags_ = oldFlags | RT_STREAM_PERSISTENT | RT_STREAM_AICPU;
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(7 * sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
+    stream_->SetSqBaseAddr(newSqAddr);
+    error = rtModelBindStream(model, streamHandle_, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    rt_ut::UnwrapOrNull<Model>(model)->SetModelExecutorType(EXECUTOR_AICPU);
+    rt_ut::UnwrapOrNull<Model>(model)->SetAutoSplitSq(true);
+    error = rtEndGraphEx(model, streamHandle_, 2);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtModelLoadComplete(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtModelUnbindStream(model, streamHandle_);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    stream_->flags_ = oldFlags;
+
+    error = rtModelDestroy(model);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    stream_->SetSqBaseAddr(oldSqAddr);
+
+    error = rtFree(devPtr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtFree(hostPtr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    free(sqe);
+    sqe = nullptr;
 }
 
 TEST_F(ApiDavidTest, test_auto_split_model_load_complete)
@@ -6370,6 +6409,12 @@ rtError_t MemcopyAsync_stub(void * const dst, const uint64_t destMax, const void
 errno_t memset_s_stub(void* dest, size_t destMax, int c, size_t count)
 {
     return -1;
+}
+
+DVresult drvMemGetAttribute_1(DVdeviceptr vptr, struct DVattribute *attr)
+{
+    attr->memType = DV_MEM_LOCK_DEV;
+    return DRV_ERROR_NONE;
 }
 
 DVresult drvMemGetAttribute_2(DVdeviceptr vptr, struct DVattribute *attr)
@@ -8227,9 +8272,37 @@ TEST_F(ApiDavidTest, TestRtsDeviceGetInfoSimt)
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(221184, val);
 
-    ApiImplDavid apiInstance;
-    error = apiInstance.GetDeviceSimtInfo(devid, RT_DEV_ATTR_MAX, &val);
-    EXPECT_EQ(RT_ERROR_INVALID_VALUE, error);
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_GRID_DIM_X, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(65535, val);
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_GRID_DIM_Y, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(65535, val);
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_GRID_DIM_Z, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(65535, val);
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_BLOCK_PER_GRID, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(65535, val);
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_THREADS_PER_BLOCK, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(2048, val);
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_BLOCK_DIM_X, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(2048, val);
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_BLOCK_DIM_Y, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(2048, val);
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_BLOCK_DIM_Z, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(2048, val);
 }
 
 TEST_F(ApiDavidTest, TestLaunchNonKernelByHandle)
@@ -8644,6 +8717,9 @@ TEST_F(ApiDavidTest, StreamLaunchKernel_aclgraph_update)
 
     ApiImplDavid impl;
     error = impl.KernelLaunch(&function_, 1 /* coredim */, &wwargsInfo, stream, 0, nullptr, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtDevBinaryUnRegister(binHandle_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete stream;
@@ -9617,7 +9693,7 @@ TEST_F(ApiDavidTest, fusion_launch_with_hdl_and_stubFunc_null_or_not_null)
     fusionInfo.subTask[1].task.aicoreInfo.config = &launchConfig;
     fusionInfo.subTask[1].task.aicoreInfo.stubFunc = &hdl;
  
-    rtError_t error = rtFusionLaunch((void *)(&fusionInfo), stream_, &argsInfo);
+    rtError_t error = rtFusionLaunch((void *)(&fusionInfo), streamHandle_, &argsInfo);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
  
     fusionInfo.subTask[1].task.aicoreInfo.hdl = nullptr;
@@ -9625,7 +9701,7 @@ TEST_F(ApiDavidTest, fusion_launch_with_hdl_and_stubFunc_null_or_not_null)
     fusionInfo.subTask[1].task.aicoreInfo.config = &launchConfig;
     fusionInfo.subTask[1].task.aicoreInfo.stubFunc = nullptr;
  
-    error = rtFusionLaunch((void *)(&fusionInfo), stream_, &argsInfo);
+    error = rtFusionLaunch((void *)(&fusionInfo), streamHandle_, &argsInfo);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
@@ -10008,4 +10084,731 @@ TEST_F(ApiDavidTest, GetNotifyAddressApi)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     error = rtDeviceReset(devId);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
+}
+
+
+TEST_F(ApiDavidTest, test_memcpy_batch_async_batch_path)
+{
+    ApiImplDavid apiImpl;
+
+    void* dsts[2] = {(void*)0x1000, (void*)0x2000};
+    size_t destMaxs[2] = {1024, 1024};
+    void* srcs[2] = {(void*)0x11000000, (void*)0x12000000};
+    size_t sizes[2] = {512, 512};
+    size_t failIdx = 0;
+    rtMemcpyBatchAttr attrs[2] = {};
+    attrs[0].dstLoc.type = RT_MEMORY_LOC_HOST;
+    attrs[0].srcLoc.type = RT_MEMORY_LOC_DEVICE;
+    attrs[1].dstLoc.type = RT_MEMORY_LOC_HOST;
+    attrs[1].srcLoc.type = RT_MEMORY_LOC_DEVICE;
+    size_t attrsIdxs[2] = {0, 1};
+
+    Runtime::Instance()->SetConnectUbFlag(true);
+    stream_->Device_()->SetChipType(CHIP_DAVID);
+    stream_->SetBindFlag(false);
+
+    MOCKER(drvMemGetAttribute)
+        .stubs()
+        .will(invoke(drvMemGetAttribute_2))
+        .then(invoke(drvMemGetAttribute_2))
+        .then(invoke(drvMemGetAttribute_1))
+        .then(invoke(drvMemGetAttribute_2))
+        .then(invoke(drvMemGetAttribute_1));
+    MOCKER(NpuDriver::CheckIsSupportFeature).stubs().will(returnValue(false));
+    uint64_t realSize = 2;
+    MOCKER(MemcopyBatchAsync).stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&realSize, sizeof(realSize)), mockcpp::any(), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(stream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_NONE));
+
+    rtError_t error = apiImpl.MemcpyBatchAsync(dsts, destMaxs, srcs, sizes, 2, attrs, attrsIdxs, 2, &failIdx, stream_);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiDavidTest, test_memcpy2d_async_david_ub_path)
+{
+    ApiImplDavid apiImpl;
+
+    void* dst = (void*)0x1000;
+    void* src = (void*)0x11000000;
+    uint64_t width = 10;
+    uint64_t height = 2;
+
+    Runtime::Instance()->SetConnectUbFlag(true);
+    stream_->Device_()->SetChipType(CHIP_DAVID);
+    stream_->SetBindFlag(false);
+
+    uint64_t realSize = 15; // width * height = 20, 设置 realSize < 20 以触发 Synchronize
+    MOCKER(Memcpy2DAsync)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(),
+            mockcpp::any(), mockcpp::any(),outBoundP(&realSize, sizeof(realSize)), mockcpp::any(), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(stream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_DEVICE_TASK_ABORT));
+
+    rtError_t error = apiImpl.MemCopy2DAsync(dst, 150, src, 150, width, height, stream_, RT_MEMCPY_DEVICE_TO_HOST);
+    EXPECT_EQ(error, RT_ERROR_DEVICE_TASK_ABORT);
+}
+
+
+// UT for api_impl_david.cc line 1683: StreamTaskAbort with invalid stream pointer
+TEST_F(ApiDavidTest, StreamTaskAbort_CheckStreamPtrInvalid)
+{
+    ApiImplDavid apiImpl;
+    MOCKER(ContextManage::CheckStreamPtrIsValid).stubs().will(returnValue(false));
+    rtError_t error = apiImpl.StreamTaskAbort(stream_);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+}
+
+TEST_F(ApiDavidTest, StreamRecover_CheckStreamPtrInvalid)
+{
+    ApiImplDavid apiImpl;
+    MOCKER(ContextManage::CheckStreamPtrIsValid).stubs().will(returnValue(false));
+    rtError_t error = apiImpl.StreamRecover(stream_);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+}
+
+TEST_F(ApiDavidTest, LaunchHostFunc_CreateCallBackThreadFail)
+{
+    ApiImplDavid apiImpl;
+    Context *curCtx = stream_->Context_();
+    curCtx->callBackThreadExist_.Set(false);
+    MOCKER_CPP(&Context::CreateContextCallBackThread)
+        .stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+    rtError_t error = apiImpl.LaunchHostFunc(stream_, nullptr, nullptr);
+    EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
+}
+
+TEST_F(ApiDavidTest, MemWriteValue_ContextMismatch)
+{
+    ApiImplDavid apiImpl;
+    // Save original context and set a different one to trigger mismatch
+    Context *origCtx = stream_->context_;
+    // Use a second stream from a different context to trigger the context mismatch
+    // Temporarily set stream context to null to simulate mismatch
+    stream_->context_ = nullptr;
+    rtError_t error = apiImpl.MemWriteValue(nullptr, 0, 0, stream_);
+    EXPECT_EQ(error, RT_ERROR_STREAM_CONTEXT);
+    // Restore original context
+    stream_->context_ = origCtx;
+}
+
+TEST_F(ApiDavidTest, LaunchKernelV3_ContextMismatch)
+{
+    ApiImplDavid apiImpl;
+    Context *origCtx = stream_->context_;
+    stream_->context_ = nullptr;
+    rtError_t error = apiImpl.LaunchKernelV3(nullptr, nullptr, stream_, nullptr);
+    EXPECT_EQ(error, RT_ERROR_STREAM_CONTEXT);
+    stream_->context_ = origCtx;
+}
+
+TEST_F(ApiDavidTest, SetStreamOverflowSwitch_ContextMismatch)
+{
+    ApiImplDavid apiImpl;
+    Runtime::Instance()->SetSatMode(RT_OVERFLOW_MODE_SATURATION);
+    Context *origCtx = stream_->context_;
+    stream_->context_ = nullptr;
+    rtError_t error = apiImpl.SetStreamOverflowSwitch(stream_, 0U);
+    EXPECT_EQ(error, RT_ERROR_STREAM_CONTEXT);
+    stream_->context_ = origCtx;
+}
+
+TEST_F(ApiDavidTest, MultipleTaskInfoLaunch_ContextMismatch)
+{
+    ApiImplDavid apiImpl;
+    rtMultipleTaskInfo_t taskInfo = {};
+    taskInfo.taskNum = 0U;
+    taskInfo.taskDesc = nullptr;
+    Context *origCtx = stream_->context_;
+    stream_->context_ = nullptr;
+    rtError_t error = apiImpl.MultipleTaskInfoLaunch(&taskInfo, stream_, 0U);
+    EXPECT_EQ(error, RT_ERROR_STREAM_CONTEXT);
+    stream_->context_ = origCtx;
+}
+
+
+
+// UT for api_impl_david.cc line 1775: GetMemUceInfo memcpy_s failure in GetMemUceInfo
+TEST_F(ApiDavidTest, GetMemUceInfo_MemcpyFail)
+{
+    ApiImplDavid apiImpl;
+    rtMemUceInfo memUceInfo = {};
+
+    // GetMemUceInfoProc must succeed so we reach the memcpy_s in GetMemUceInfo (line 1765)
+    MOCKER(GetMemUceInfoProc).stubs().will(returnValue(RT_ERROR_NONE));
+    // Then mock memcpy_s to fail specifically for the call in GetMemUceInfo
+    MOCKER(memcpy_s).stubs().will(returnValue(1));
+
+    rtError_t error = apiImpl.GetMemUceInfo(0, &memUceInfo);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+}
+
+TEST_F(ApiDavidTest, LaunchKernelV2_KernelProgramInvalid)
+{
+    ApiImplDavid apiImpl;
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    Kernel *k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+
+    // Mock IsDeviceSoAndNameValid to return false -> triggers line 47
+    MOCKER_CPP(&Program::IsDeviceSoAndNameValid).stubs().will(returnValue(false));
+
+    RtArgsWithType argsWithType = {};
+    argsWithType.type = RT_ARGS_NON_CPU_EX;
+    rtArgsEx_t argsInfo = {};
+    argsWithType.args.nonCpuArgsInfo = &argsInfo;
+
+    rtError_t error = apiImpl.LaunchKernelV2(k1, 1U, &argsWithType, stream_, nullptr);
+    EXPECT_EQ(error, RT_ERROR_KERNEL_INVALID);
+
+    delete k1;
+}
+
+TEST_F(ApiDavidTest, LaunchKernelByArgsWithType_RT_ARGS_ARRAY)
+{
+    ApiImplDavid apiImpl;
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    Kernel *k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    k1->SetParamTotalSize(128);
+    
+    std::shared_ptr<ElfParamInfo[]> paramInfos(new ElfParamInfo[2]);
+    paramInfos[0].info.offset = 0;
+    paramInfos[0].info.size = 64;
+    paramInfos[1].info.offset = 64;
+    paramInfos[1].info.size = 64;
+    k1->SetParamInfos(paramInfos);
+    k1->SetParamCount(2);
+    k1->SetHasParamSummary(true);
+    
+    RtArgsWithType argsWithType = {};
+    argsWithType.type = RT_ARGS_ARRAY;
+    
+    void *argsArray[2] = {(void *)0x100, (void *)0x200};
+    argsWithType.args.argsArrayInfo = argsArray;
+    
+    TaskCfg taskCfg = {};
+    
+    MOCKER(StreamLaunchKernelV2).stubs().will(returnValue(RT_ERROR_NONE));
+    
+    rtError_t error = apiImpl.LaunchKernelByArgsWithType(k1, 1U, stream_, &argsWithType, taskCfg);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    
+    GlobalMockObject::verify();
+    delete k1;
+}
+
+TEST_F(ApiDavidTest, FunctionGetParamCount_Success)
+{
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    
+    Kernel kernelMock("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    kernelMock.SetParamCount(5);
+    
+    ApiImpl apiImpl;
+    size_t paramCount = 0;
+    rtError_t error = apiImpl.FunctionGetParamCount(&kernelMock, &paramCount);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(paramCount, 5U);
+}
+
+TEST_F(ApiDavidTest, FunctionGetParamInfo_Success)
+{
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    
+    Kernel kernelMock("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    kernelMock.SetParamCount(3);
+    kernelMock.SetHasParamSummary(true);
+    
+    std::shared_ptr<ElfParamInfo[]> paramInfos(new ElfParamInfo[3]);
+    paramInfos[0].info.offset = 0;
+    paramInfos[0].info.size = 16;
+    paramInfos[1].info.offset = 16;
+    paramInfos[1].info.size = 32;
+    paramInfos[2].info.offset = 48;
+    paramInfos[2].info.size = 64;
+    kernelMock.SetParamInfos(paramInfos);
+    
+    ApiImpl apiImpl;
+    size_t paramOffset = 0;
+    size_t paramSize = 0;
+    
+    rtError_t error = apiImpl.FunctionGetParamInfo(&kernelMock, 0, &paramOffset, &paramSize);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(paramOffset, 0U);
+    EXPECT_EQ(paramSize, 16U);
+    
+    error = apiImpl.FunctionGetParamInfo(&kernelMock, 1, &paramOffset, &paramSize);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(paramOffset, 16U);
+    EXPECT_EQ(paramSize, 32U);
+    
+    error = apiImpl.FunctionGetParamInfo(&kernelMock, 2, &paramOffset, &paramSize);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(paramOffset, 48U);
+    EXPECT_EQ(paramSize, 64U);
+}
+
+TEST_F(ApiDavidTest, StarsLaunch_DvppRRProcessFail)
+{
+    rtDavidSqe_t *sqe = new rtDavidSqe_t{};
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
+
+    // Construct a DVPP sqe with reserved=1 to trigger DVPP RR path (line 99)
+    rtDavidStarsCommonSqe_t commonSqe = {};
+    commonSqe.sqeHeader.reserved = 1U;
+    commonSqe.sqeHeader.type = RT_DAVID_SQE_TYPE_VPC; // IsDvppTask returns true
+    // Set valid cmdList address so StarsCommonTaskInit template passes the DVPP null check
+    commonSqe.commandCustom[12U] = 0x1000U;
+    commonSqe.commandCustom[13U] = 0U;
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(IsSupportType).stubs().will(returnValue(true));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(SubmitTaskPostProc).stubs().will(returnValue(RT_ERROR_NONE));
+    // StarsLaunchDvppRRProcess returns error -> triggers line 102
+    MOCKER(StarsLaunchDvppRRProcess).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+
+    rtError_t error = StarsLaunch(&commonSqe, sizeof(cce::runtime::rtStarsCommonSqe_t), stream_, 0U);
+    // line 102 only logs error, still returns RT_ERROR_NONE (line 106)
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    stream_->SetSqBaseAddr(oldSqAddr);
+    delete sqe;
+}
+
+TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_CheckTaskCanSendFail)
+{
+    rtMultipleTaskInfo_t taskInfo = {};
+    taskInfo.taskNum = 1U;
+    rtTaskDesc_t desc = {};
+    taskInfo.taskDesc = &desc;
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    rtError_t error = LaunchMultipleTaskInfo(&taskInfo, stream_, 0U);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_AllocTaskInfoFail)
+{
+    rtMultipleTaskInfo_t taskInfo = {};
+    taskInfo.taskNum = 1U;
+    rtTaskDesc_t desc = {};
+    taskInfo.taskDesc = &desc;
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+
+    rtError_t error = LaunchMultipleTaskInfo(&taskInfo, stream_, 0U);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_TaskInitFail)
+{
+    rtMultipleTaskInfo_t taskInfo = {};
+    taskInfo.taskNum = 1U;
+    rtTaskDesc_t desc = {};
+    taskInfo.taskDesc = &desc;
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(DavinciMultipleTaskInit).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+    MOCKER(TaskUnInitProc).stubs();
+    MOCKER(TaskRollBack).stubs();
+
+    rtError_t error = LaunchMultipleTaskInfo(&taskInfo, stream_, 0U);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_SendTaskFail)
+{
+    rtMultipleTaskInfo_t taskInfo = {};
+    taskInfo.taskNum = 1U;
+    rtTaskDesc_t desc = {};
+    taskInfo.taskDesc = &desc;
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(DavinciMultipleTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+    MOCKER(TaskUnInitProc).stubs();
+    MOCKER(TaskRollBack).stubs();
+
+    rtError_t error = LaunchMultipleTaskInfo(&taskInfo, stream_, 0U);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiDavidTest, LaunchMultipleTaskInfo_SubmitPostProcFail)
+{
+    rtDavidSqe_t *sqe = new rtDavidSqe_t{};
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
+
+    rtMultipleTaskInfo_t taskInfo = {};
+    taskInfo.taskNum = 1U;
+    rtTaskDesc_t desc = {};
+    taskInfo.taskDesc = &desc;
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(DavinciMultipleTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(SubmitTaskPostProc).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    rtError_t error = LaunchMultipleTaskInfo(&taskInfo, stream_, 0U);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    stream_->SetSqBaseAddr(oldSqAddr);
+    delete sqe;
+}
+
+
+
+// UT for stars_david.cc line 136: ConstructDavidDvppSqe memcpy_s fail
+TEST_F(ApiDavidTest, ConstructDavidDvppSqe_MemcpyFail)
+{
+    g_apiMockTaskInfo = {};
+    g_apiMockTaskInfo.type = TS_TASK_TYPE_MULTIPLE_TASK;
+    g_apiMockTaskInfo.stream = stream_;
+
+    // Set up DVPP task desc (type=0 means neither AICPU nor AICPU_BY_HANDLE, falls to else/DVPP)
+    rtTaskDesc_t taskDesc = {};
+    rtMultipleTaskInfo_t multiTaskInfo = {};
+    multiTaskInfo.taskNum = 1U;
+    multiTaskInfo.taskDesc = &taskDesc;
+
+    g_apiMockTaskInfo.u.davinciMultiTaskInfo.multipleTaskInfo = &multiTaskInfo;
+    g_apiMockTaskInfo.u.davinciMultiTaskInfo.sqeNum = 1U;
+    std::vector<void*> cmdListVec;
+    std::vector<void*> argHandleVec;
+    g_apiMockTaskInfo.u.davinciMultiTaskInfo.cmdListVec = &cmdListVec;
+    g_apiMockTaskInfo.u.davinciMultiTaskInfo.argHandleVec = &argHandleVec;
+
+    rtDavidSqe_t davidSqe = {};
+
+    // Mock memcpy_s to fail -> triggers line 136
+    MOCKER(memcpy_s).stubs().will(returnValue(1));
+
+    ToConstructDavidSqe(&g_apiMockTaskInfo, &davidSqe, 0ULL);
+
+    EXPECT_EQ(davidSqe.dvppSqe.header.type, RT_DAVID_SQE_TYPE_INVALID);
+}
+
+TEST_F(ApiDavidTest, ConstructDavidAICpuSqe_LoadArgsInfoFail)
+{
+    g_apiMockTaskInfo = {};
+    g_apiMockTaskInfo.type = TS_TASK_TYPE_MULTIPLE_TASK;
+    g_apiMockTaskInfo.stream = stream_;
+
+    // Set up AICPU task desc with null soName/kernelName (skip GetKernelInfoDevAddr)
+    rtTaskDesc_t taskDesc = {};
+    taskDesc.type = RT_MULTIPLE_TASK_TYPE_AICPU;
+    rtMultipleTaskInfo_t multiTaskInfo = {};
+    multiTaskInfo.taskNum = 1U;
+    multiTaskInfo.taskDesc = &taskDesc;
+
+    g_apiMockTaskInfo.u.davinciMultiTaskInfo.multipleTaskInfo = &multiTaskInfo;
+    g_apiMockTaskInfo.u.davinciMultiTaskInfo.sqeNum = 1U;
+    std::vector<void*> cmdListVec;
+    std::vector<void*> argHandleVec;
+    g_apiMockTaskInfo.u.davinciMultiTaskInfo.cmdListVec = &cmdListVec;
+    g_apiMockTaskInfo.u.davinciMultiTaskInfo.argHandleVec = &argHandleVec;
+
+    rtDavidSqe_t davidSqe = {};
+
+    // Mock LoadArgsInfo to return error -> triggers line 188
+    MOCKER_CPP(&DavidStream::LoadArgsInfo<rtArgsEx_t>).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+
+    ToConstructDavidSqe(&g_apiMockTaskInfo, &davidSqe, 0ULL);
+
+    EXPECT_EQ(davidSqe.aicpuSqe.header.type, RT_DAVID_SQE_TYPE_INVALID);
+}
+
+TEST_F(ApiDavidTest, ConstructDavidStarsCommonSqe_MemcpyFail)
+{
+    g_apiMockTaskInfo = {};
+    g_apiMockTaskInfo.type = TS_TASK_TYPE_STARS_COMMON;
+    g_apiMockTaskInfo.stream = stream_;
+    g_apiMockTaskInfo.sqeNum = 1U;
+
+    rtDavidSqe_t davidSqe = {};
+
+    // Mock memcpy_s to fail -> triggers line 399
+    MOCKER(memcpy_s).stubs().will(returnValue(1));
+
+    ToConstructDavidSqe(&g_apiMockTaskInfo, &davidSqe, 0ULL);
+
+    EXPECT_EQ(davidSqe.commonSqe.sqeHeader.type, RT_STARS_SQE_TYPE_INVALID);
+}
+
+TEST_F(ApiDavidTest, GetLaunchConfigInfo_BlockDimExceed)
+{
+    rtLaunchAttribute_t attr = {};
+    attr.id = RT_LAUNCH_ATTRIBUTE_BLOCKDIM;
+    attr.value.blockDim = static_cast<uint32_t>(UINT16_MAX) + 1U; // 65536, exceeds limit
+
+    rtLaunchConfig_t config = {};
+    config.attrs = &attr;
+    config.numAttrs = 1U;
+
+    LaunchTaskCfgInfo_t launchTaskCfg = {};
+
+    rtError_t error = GetLaunchConfigInfo(&config, &launchTaskCfg);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+}
+
+TEST_F(ApiDavidTest, GetLaunchConfigInfo_GroupDimExceed)
+{
+    rtLaunchAttribute_t attrs[2] = {};
+    attrs[0].id = RT_LAUNCH_ATTRIBUTE_BLOCKDIM;
+    attrs[0].value.blockDim = 1U; // valid blockDim, passes first check
+
+    attrs[1].id = RT_LAUNCH_ATTRIBUTE_GROUP;
+    attrs[1].value.Group.groupDim = static_cast<uint32_t>(UINT16_MAX) + 1U; // 65536, exceeds limit
+    attrs[1].value.Group.groupBlockDim = 1U;
+
+    rtLaunchConfig_t config = {};
+    config.attrs = attrs;
+    config.numAttrs = 2U;
+
+    LaunchTaskCfgInfo_t launchTaskCfg = {};
+
+    rtError_t error = GetLaunchConfigInfo(&config, &launchTaskCfg);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+}
+
+
+
+// ===== UT for stream_c.cc uncovered lines =====
+
+// UT for stream_c.cc line 213: StreamDatadumpInfoLoad CheckTaskCanSend fail
+TEST_F(ApiDavidTest, StreamDatadumpInfoLoad_CheckTaskFail)
+{
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    uint8_t dumpInfo[16] = {};
+    rtError_t error = StreamDatadumpInfoLoad(dumpInfo, sizeof(dumpInfo), stream_);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiDavidTest, StreamDatadumpInfoLoad_SyncTimeout)
+{
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(stream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT));
+
+    uint8_t dumpInfo[16] = {};
+    rtError_t error = StreamDatadumpInfoLoad(dumpInfo, sizeof(dumpInfo), stream_);
+    EXPECT_EQ(error, RT_ERROR_STREAM_SYNC_TIMEOUT);
+
+    stream_->SetSqBaseAddr(oldSqAddr);
+    free(sqe);
+}
+
+TEST_F(ApiDavidTest, StreamDatadumpInfoLoad_SyncOtherError)
+{
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(stream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_DRV_ERR));
+
+    uint8_t dumpInfo[16] = {};
+    rtError_t error = StreamDatadumpInfoLoad(dumpInfo, sizeof(dumpInfo), stream_);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    stream_->SetSqBaseAddr(oldSqAddr);
+    free(sqe);
+}
+
+TEST_F(ApiDavidTest, StreamGetSatStatus_AlignedMallocFail)
+{
+    MOCKER(AlignedMalloc).stubs().will(returnValue(static_cast<void *>(nullptr)));
+
+    rtError_t error = StreamGetSatStatus(sizeof(uint64_t), stream_);
+    EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
+}
+
+TEST_F(ApiDavidTest, SyncGetDeviceMsg_CreateStreamNull)
+{
+    MOCKER_CPP((&StreamFactory::CreateStream)).stubs().will(returnValue(static_cast<Stream *>(nullptr)));
+
+    uint32_t val = 0;
+    rtError_t error = SyncGetDeviceMsg(device_, &val, sizeof(uint32_t), RT_GET_DEV_ERROR_MSG);
+    EXPECT_EQ(error, RT_ERROR_STREAM_NEW);
+}
+
+TEST_F(ApiDavidTest, SyncGetDeviceMsg_DavidSendTaskFail)
+{
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(GetDevMsgTaskInit).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+    MOCKER(TaskUnInitProc).stubs();
+    MOCKER(TaskRollBack).stubs();
+
+    uint32_t val = 0;
+    rtError_t error = SyncGetDeviceMsg(device_, &val, sizeof(uint32_t), RT_GET_DEV_ERROR_MSG);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiDavidTest, SetOverflowSwitchOnStream_CheckTaskFail)
+{
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    rtError_t error = SetOverflowSwitchOnStream(stream_, 1U);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiDavidTest, SetOverflowSwitchOnStream_AllocTaskInfoForCaptureFail)
+{
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfoForCapture).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+
+    rtError_t error = SetOverflowSwitchOnStream(stream_, 1U);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiDavidTest, SetOverflowSwitchOnStream_SubmitTaskPostProcFail)
+{
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
+
+    TaskInfo taskMem = {};
+    TaskInfo *tmpTask = &taskMem;
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfoForCapture).stubs().with(outBoundP(&tmpTask), mockcpp::any(),
+        mockcpp::any(), mockcpp::any()).will(returnValue(RT_ERROR_NONE));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(SubmitTaskPostProc).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    rtError_t error = SetOverflowSwitchOnStream(stream_, 1U);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    stream_->SetSqBaseAddr(oldSqAddr);
+    free(sqe);
+}
+
+TEST_F(ApiDavidTest, SetTagOnStream_AllocTaskInfoFail)
+{
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+
+    rtError_t error = SetTagOnStream(stream_, 1U);
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiDavidTest, SetTagOnStream_SubmitTaskPostProcFail)
+{
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
+
+    MOCKER_CPP_VIRTUAL(device_, &Device::IsSupportFeature).stubs().will(returnValue(false));
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(SubmitTaskPostProc).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    rtError_t error = SetTagOnStream(stream_, 1U);
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    stream_->SetSqBaseAddr(oldSqAddr);
+    free(sqe);
+}
+
+TEST_F(ApiDavidTest, StreamAicpuInfoLoad_CheckTaskFail)
+{
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
+
+    uint8_t aicpuInfo[16] = {};
+    rtError_t error = StreamAicpuInfoLoad(stream_, aicpuInfo, sizeof(aicpuInfo));
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiDavidTest, StreamAicpuInfoLoad_AllocTaskInfoFail)
+{
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
+
+    uint8_t aicpuInfo[16] = {};
+    rtError_t error = StreamAicpuInfoLoad(stream_, aicpuInfo, sizeof(aicpuInfo));
+    EXPECT_NE(error, RT_ERROR_NONE);
+}
+
+TEST_F(ApiDavidTest, StreamAicpuInfoLoad_SyncTimeout)
+{
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(stream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT));
+
+    uint8_t aicpuInfo[16] = {};
+    rtError_t error = StreamAicpuInfoLoad(stream_, aicpuInfo, sizeof(aicpuInfo));
+    EXPECT_EQ(error, RT_ERROR_STREAM_SYNC_TIMEOUT);
+
+    stream_->SetSqBaseAddr(oldSqAddr);
+    free(sqe);
+}
+
+TEST_F(ApiDavidTest, StreamAicpuInfoLoad_SyncOtherError)
+{
+    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(3 * sizeof(rtDavidSqe_t));
+    uint64_t oldSqAddr = stream_->GetSqBaseAddr();
+    stream_->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
+
+    MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER(AllocTaskInfo).stubs().will(invoke(AllocTaskInfoSuccessMock));
+    MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(stream_, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_DRV_ERR));
+
+    uint8_t aicpuInfo[16] = {};
+    rtError_t error = StreamAicpuInfoLoad(stream_, aicpuInfo, sizeof(aicpuInfo));
+    EXPECT_NE(error, RT_ERROR_NONE);
+
+    stream_->SetSqBaseAddr(oldSqAddr);
+    free(sqe);
+}
+
+TEST_F(ApiDavidTest, StreamWriteValuePtr_InvalidSize)
+{
+    rtWriteValueInfo_t writeValueInfo = {};
+    writeValueInfo.size = WRITE_VALUE_SIZE_TYPE_BUFF; // 7, exceeds valid range [1, 7)
+    writeValueInfo.addr = 0x1000;
+    uint8_t value = 0;
+    writeValueInfo.value = &value;
+
+    rtError_t error = StreamWriteValuePtr(&writeValueInfo, stream_, nullptr);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+}
+
+TEST_F(ApiDavidTest, StreamWriteValuePtr_UnalignedAddr)
+{
+    rtWriteValueInfo_t writeValueInfo = {};
+    writeValueInfo.size = WRITE_VALUE_SIZE_TYPE_64BIT; // 4, 64-bit write
+    writeValueInfo.addr = 0x1; // Not 8-byte aligned, triggers alignment check
+    uint8_t value = 0;
+    writeValueInfo.value = &value;
+
+    rtError_t error = StreamWriteValuePtr(&writeValueInfo, stream_, nullptr);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }

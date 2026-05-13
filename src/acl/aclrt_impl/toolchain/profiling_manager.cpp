@@ -109,7 +109,7 @@ namespace acl {
         {AclProfType::AclrtLaunchKernel,                        "aclrtLaunchKernel"},
         {AclProfType::AclrtMemGetAccess,                        "aclrtMemGetAccess"},
         {AclProfType::AclrtMemExportToShareableHandle,          "aclrtMemExportToShareableHandle"},
-        {AclProfType::AclrtMemExportToShareableHandleV2,          "aclrtMemExportToShareableHandleV2"},
+        {AclProfType::AclrtMemExportToShareableHandleV2,         "aclrtMemExportToShareableHandleV2"},
         {AclProfType::AclrtMemImportFromShareableHandle,        "aclrtMemImportFromShareableHandle"},
         {AclProfType::AclrtMemImportFromShareableHandleV2,      "aclrtMemImportFromShareableHandleV2"},
         {AclProfType::AclrtMemGetAllocationGranularity,         "aclrtMemGetAllocationGranularity"},
@@ -221,6 +221,7 @@ namespace acl {
         {AclProfType::AclrtProfTrace,                           "aclrtProfTrace"},
         {AclProfType::AclrtLaunchKernelV2,                      "aclrtLaunchKernelV2"},
         {AclProfType::AclrtLaunchKernelWithHostArgs,            "aclrtLaunchKernelWithHostArgs"},
+        {AclProfType::AclrtLaunchKernelWithArgsArray,            "aclrtLaunchKernelWithArgsArray"},
         {AclProfType::AclrtCtxGetFloatOverflowAddr,             "aclrtCtxGetFloatOverflowAddr"},
         {AclProfType::AclrtGetFloatOverflowStatus,              "aclrtGetFloatOverflowStatus"},
         {AclProfType::AclrtResetFloatOverflowStatus,            "aclrtResetFloatOverflowStatus"},
@@ -267,6 +268,8 @@ namespace acl {
         {AclProfType::AclrtCacheLastTaskOpInfo,                 "aclrtCacheLastTaskOpInfo"},
         {AclProfType::AclrtCacheLastTaskExtendInfo,             "aclrtCacheLastTaskExtendInfo"},
         {AclProfType::AclrtGetFunctionAttribute,                "aclrtGetFunctionAttribute"},
+        {AclProfType::AclrtFunctionGetParamCount,               "aclrtFunctionGetParamCount"},
+        {AclProfType::AclrtFunctionGetParamInfo,                "aclrtFunctionGetParamInfo"},
         {AclProfType::AclrtIpcGetEventHandle,                   "aclrtIpcGetEventHandle"},
         {AclProfType::AclrtIpcOpenEventHandle,                  "aclrtIpcOpenEventHandle"},
         {AclProfType::AclrtMemRetainAllocationHandle,           "aclrtMemRetainAllocationHandle"},
@@ -308,6 +311,10 @@ namespace acl {
         {AclProfType::AclrtMemcpyFromSymbolAsync,               "aclrtMemcpyFromSymbolAsync"},
         {AclProfType::AclrtMemcpyToSymbol,                      "aclrtMemcpyToSymbol"},
         {AclProfType::AclrtMemcpyToSymbolAsync,                 "aclrtMemcpyToSymbolAsync"},
+        {AclProfType::AclrtMemMapSelectedLink,                  "aclrtMemMapSelectedLink"},
+        {AclProfType::AclmdlRIGetId,                            "aclmdlRIGetId"},
+        {AclProfType::AclrtMemsetD32,                           "aclrtMemsetD32"},
+        {AclProfType::AclrtMemsetD32Async,                      "aclrtMemsetD32Async"},
 };
 
 aclError RegisterType(const uint32_t index) {

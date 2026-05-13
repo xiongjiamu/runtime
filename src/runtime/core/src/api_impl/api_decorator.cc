@@ -696,6 +696,18 @@ rtError_t ApiDecorator::MemsetAsync(void * const ptr, const uint64_t destMax, co
 {
     return impl_->MemsetAsync(ptr, destMax, val, cnt, stm);
 }
+ rtError_t ApiDecorator::MemsetD32(void * const dst, const uint64_t destMax,
+                                      const uint32_t value, const uint64_t count)
+{
+    return impl_->MemsetD32(dst, destMax, value, count);
+}
+
+rtError_t ApiDecorator::MemsetD32Async(void * const dst, const uint64_t destMax,
+                                       const uint32_t value, const uint64_t count,
+                                       Stream * const stm)
+{
+    return impl_->MemsetD32Async(dst, destMax, value, count, stm);
+}
 
 rtError_t ApiDecorator::MemGetInfoByDeviceId(uint32_t deviceId, bool isHugeOnly, size_t* const freeSize, size_t* const totalSize)
 {
@@ -1865,6 +1877,11 @@ rtError_t ApiDecorator::GetStackBuffer(const rtBinHandle binHandle, uint32_t dev
     return impl_->GetStackBuffer(binHandle, deviceId, stackType, coreType, coreId, stack, stackSize);
 }
 
+rtError_t ApiDecorator::BinaryGetGlobal(const Program * const binHandle, const char *name, void **dptr, size_t *size)
+{
+    return impl_->BinaryGetGlobal(binHandle, name, dptr, size);
+}
+
 rtError_t ApiDecorator::FreeKernelBin(char_t * const buffer)
 {
     return impl_->FreeKernelBin(buffer);
@@ -2503,9 +2520,25 @@ rtError_t ApiDecorator::FunctionGetBinary(const Kernel *const funcHandle, Progra
     return impl_->FunctionGetBinary(funcHandle, binHandle);
 }
 
+rtError_t ApiDecorator::FunctionGetParamCount(const Kernel *funcHandle, size_t *paramCount)
+{
+    return impl_->FunctionGetParamCount(funcHandle, paramCount);
+}
+
+rtError_t ApiDecorator::FunctionGetParamInfo(const Kernel *funcHandle, size_t paramIndex,
+                                             size_t *paramOffset, size_t *paramSize)
+{
+    return impl_->FunctionGetParamInfo(funcHandle, paramIndex, paramOffset, paramSize);
+}
+
 rtError_t ApiDecorator::MemGetAddressRange(void *ptr, void **pbase, size_t *psize)
 {
     return impl_->MemGetAddressRange(ptr, pbase, psize);
+}
+
+rtError_t ApiDecorator::MemMapSelectedLink(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx)
+{
+    return impl_->MemMapSelectedLink(virPtrDst, size, virPtrSrc, linkIdx);
 }
 
 rtError_t ApiDecorator::BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData)

@@ -59,6 +59,27 @@ RTS_API rtError_t rtFuncGetSize(const rtFuncHandle funcHandle, size_t *aicSize, 
 RTS_API rtError_t rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHandle);
 
 /**
+ * @brief get parameter count from function handle.
+ * @param [in]  func        function handle
+ * @param [out] paramCount  parameter count
+ * @return ACL_RT_SUCCESS for ok
+ * @return ACL_ERROR_RT_PARAM_INVALID for error input
+ */
+RTS_API rtError_t rtFunctionGetParamCount(const void *func, size_t *paramCount);
+
+/**
+ * @brief get parameter info from function handle by index.
+ * @param [in]  func        function handle
+ * @param [in]  paramIndex  parameter index
+ * @param [out] paramOffset parameter offset in bytes
+ * @param [out] paramSize   parameter size in bytes
+ * @return ACL_RT_SUCCESS for ok
+ * @return ACL_ERROR_RT_PARAM_INVALID for error input
+ */
+RTS_API rtError_t rtFunctionGetParamInfo(const void *func, size_t paramIndex,
+                                         size_t *paramOffset, size_t *paramSize);
+
+/**
  * @ingroup rt_kernel
  * @brief lookup GM global variable symbol address and size
  * @param [in] hostVar   host symbol pointer (shadow variable)
@@ -67,9 +88,20 @@ RTS_API rtError_t rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_SYMBOL symbol not found
  * @return RT_ERROR_INVALID_VALUE for error input
- * @note Internal interface, called by ACL layer
  */
 RTS_API rtError_t rtSymbolLookup(const void *hostVar, void **devPtr, size_t *size);
+
+/**
+ * @ingroup rts_kernel
+ * @brief Get global symbol address and size from binary.
+ * @param [in] binHandle    bin handle
+ * @param [in] name         global symbol name
+ * @param [out] dptr        global symbol device address (can be nullptr)
+ * @param [out] size        global symbol size (can be nullptr)
+ * @return ACL_RT_SUCCESS for ok
+ * @return ACL_ERROR_RT_SYMBOL_NOT_FOUND if symbol not found
+ */
+RTS_API rtError_t rtBinaryGetGlobal(const rtBinHandle binHandle, const char *name, void **dptr, size_t *size);
 
 #if defined(__cplusplus)
 }

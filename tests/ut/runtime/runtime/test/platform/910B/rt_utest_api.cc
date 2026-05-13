@@ -37,7 +37,7 @@ public:
 protected:
     static void SetUpTestCase()
     {
-        (void)rtSetSocVersion("Ascend310");
+        (void)rtSetSocVersion("Ascend910B1");
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         RawDevice *rawDevice = new RawDevice(0);
@@ -725,6 +725,9 @@ TEST_F(CloudV2ApiTest, LAUNCH_KERNEL_WITH_TYPE)
 
     stub_func = (void *)0x12345;
     error = rtFunctionRegister(binHandle_, stub_func, "stub_func1", "foo", (3 << 16)); // mix aic && aiv
+
+    error = rtDevBinaryUnRegister(binHandle_);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(CloudV2ApiTest, GetDevArgsAddr)
@@ -1039,14 +1042,18 @@ TEST_F(CloudV2ApiTest2, ipc_open_with_flag_succ)
 TEST_F(CloudV2ApiTest2, notify_get_phyinfo_invalid_1)
 {
     ApiImpl apiImpl;
-    rtNotify_t notify;
+    rtNotify_t notify = nullptr;
     rtError_t error;
     uint32_t phyDevId;
     uint32_t tsId;
     uint32_t notifyId;
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Notify *notifyObj = new (std::nothrow) Notify(0, 0);
+    ASSERT_NE(notifyObj, nullptr);
+    InitEmbeddedInnerHandle<Notify>(notifyObj);
+    g_ipcOpenNotifyRet = notifyObj;
 
-    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::IpcOpenNotify).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::IpcOpenNotify).stubs().will(invoke(IpcOpenNotifyStub));
     MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::GetNotifyPhyInfo).stubs()
         .then(returnValue(RT_ERROR_INVALID_VALUE));
     MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::NotifyDestroy).stubs().will(returnValue(RT_ERROR_NONE));
@@ -1055,6 +1062,8 @@ TEST_F(CloudV2ApiTest2, notify_get_phyinfo_invalid_1)
     error = rtNotifyGetPhyInfo(notify, &phyDevId, &tsId);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     rtNotifyDestroy(notify);
+    g_ipcOpenNotifyRet = nullptr;
+    delete notifyObj;
 }
 
 TEST_F(CloudV2ApiTest2, rtGetP2PStatus)
@@ -1226,7 +1235,7 @@ class CloudV2ApiTest3 : public testing::Test
 protected:
     static void SetUpTestCase()
     {
-        (void)rtSetSocVersion("Ascend310");
+        (void)rtSetSocVersion("Ascend910B1");
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         RawDevice *rawDevice = new RawDevice(0);
@@ -3009,6 +3018,9 @@ TEST_F(CloudV2ApiTest, check_get_soc_spec)
 
     int32_t rtn = 0U;
 
+    MOCKER_CPP(&rtGetSocVersion)
+        .stubs()
+        .will(returnValue(ACL_RT_SUCCESS));
     MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
         .stubs()
         .will(returnValue(rtn));
@@ -3024,6 +3036,9 @@ TEST_F(CloudV2ApiTest, check_get_soc_spec_no_platform_info)
 
     int32_t rtn = RT_ERROR_NOT_FOUND;
 
+    MOCKER_CPP(&rtGetSocVersion)
+        .stubs()
+        .will(returnValue(ACL_RT_SUCCESS));
     MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
         .stubs()
         .will(returnValue(rtn));
@@ -3039,6 +3054,9 @@ TEST_F(CloudV2ApiTest, check_get_soc_spec_error_return)
 
     int32_t rtn = 0x1U;
 
+    MOCKER_CPP(&rtGetSocVersion)
+        .stubs()
+        .will(returnValue(ACL_RT_SUCCESS));
     MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
         .stubs()
         .will(returnValue(rtn));
@@ -3054,6 +3072,9 @@ TEST_F(CloudV2ApiTest, check_get_soc_spec_exceed_limit)
 
     int32_t rtn = 0U;
 
+    MOCKER_CPP(&rtGetSocVersion)
+        .stubs()
+        .will(returnValue(ACL_RT_SUCCESS));
     MOCKER_CPP(&PlatformManagerV2::GetSocSpec)
         .stubs()
         .will(returnValue(rtn));
@@ -3236,13 +3257,19 @@ TEST_F(CloudV2ApiTest, apiImpl_datadump_loadinfo)
     error = rtDatadumpInfoLoad(datdumpinfo, sizeof(datdumpinfo));
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    std::vector<uint64_t> arg(3, 0x1234567890);
+    // input output tilingaddr tilingdata hostdata
+    std::vector<uint64_t> arg(10, 0x1234567890);
     rtArgsEx_t argsInfo = {};
     argsInfo.args = arg.data();
-    argsInfo.argsSize = 3 * sizeof(arg[0]);
-    argsInfo.tilingAddrOffset = 1U;
-    argsInfo.tilingDataOffset = 2U;
+    argsInfo.argsSize = 10 * sizeof(arg[0]);
+    argsInfo.tilingAddrOffset = 16U;
+    argsInfo.tilingDataOffset = 24U;
     argsInfo.hasTiling = true;
+    rtHostInputInfo_t hostInputInfo = {};
+    hostInputInfo.addrOffset = 0U;
+    hostInputInfo.dataOffset = 32U;
+    argsInfo.hostInputInfoNum = 1U;
+    argsInfo.hostInputInfoPtr = &hostInputInfo;
 
     error = rtStreamBeginCapture(stream, RT_STREAM_CAPTURE_MODE_GLOBAL);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -3253,6 +3280,7 @@ TEST_F(CloudV2ApiTest, apiImpl_datadump_loadinfo)
     error = rtStreamEndCapture(stream, &m);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
+    error = rtDevBinaryUnRegister(binHandle_);
     error = rtModelDestroy(m);
     error = rtModelDestroy(model);
     EXPECT_EQ(error, RT_ERROR_NONE);

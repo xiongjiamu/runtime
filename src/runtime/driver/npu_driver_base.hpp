@@ -97,6 +97,8 @@ drvError_t __attribute__((weak)) halMemImportFromShareableHandleV2(
 drvError_t __attribute__((weak)) halMemRetainAllocationHandle(drv_mem_handle_t **handle, void* ptr);
 drvError_t __attribute__((weak)) halMemGetAllocationPropertiesFromHandle(struct drv_mem_prop *prop, drv_mem_handle_t *handle);
 drvError_t __attribute__((weak)) halMemGetAddressRange(DVdeviceptr ptr, DVdeviceptr *pbase, size_t *psize);
+drvError_t __attribute__((weak)) halMemHandleSetAttribute(drv_mem_handle_t *handle, HandleAttrType type, HandleAttr attr);
+drvError_t __attribute__((weak)) halMemHandleGetAttribute(drv_mem_handle_t *handle, HandleAttrType type, HandleAttr *attr);
 drvError_t __attribute__((weak)) halGetHostID(uint32_t *host_id);
 drvError_t __attribute__((weak)) halMemGetAllocationGranularity(const struct drv_mem_prop *prop,
     drv_mem_granularity_options option, size_t *granularity);
@@ -126,10 +128,19 @@ drvError_t __attribute__((weak)) halUpdateAddress(uint64_t device_addr, uint64_t
 drvError_t __attribute__((weak)) halAsyncDmaCreate(uint32_t devId, struct halAsyncDmaInputPara *in,
     struct halAsyncDmaOutputPara *out);
 drvError_t __attribute__((weak)) halAsyncDmaDestory(uint32_t devId, struct halAsyncDmaDestoryPara *para);
+drvError_t __attribute__((weak)) halAsyncDmaCreate2D(uint32_t devId, struct halAsyncDmaInput2DPara *in, struct halAsyncDmaOutputPara *out);
+drvError_t __attribute__((weak)) halAsyncDmaDestroy2D(uint32_t devId, struct halAsyncDmaDestroy2DPara *para);
+drvError_t __attribute__((weak)) halAsyncDmaCreateBatch(uint32_t devId, struct halAsyncDmaInputBatchPara *in,
+    struct halAsyncDmaOutputPara *out);
+drvError_t __attribute__((weak)) halAsyncDmaDestroyBatch(uint32_t devId, struct halAsyncDmaDestroyBatchPara *para);
+
 drvError_t __attribute__((weak)) halSqTaskArgsAsyncCopy(uint32_t devId, struct halSqTaskArgsInfo *info);
 drvError_t __attribute__((weak)) halResAddrMap(unsigned int devId, struct res_addr_info *res_info,
     unsigned long *va, unsigned int *len);
 drvError_t __attribute__((weak)) halResAddrUnmap(unsigned int devId, struct res_addr_info *res_info);
+drvError_t __attribute__((weak)) halResMap(unsigned int devId, struct res_map_info *res_info,
+    unsigned long *va, unsigned int *len);
+unsigned int __attribute__((weak)) halGetMaxResMapType(void);
 
 drvError_t __attribute__((weak)) halHostUnregisterEx(void *srcPtr, UINT32 devid, UINT32 flag);
 drvError_t __attribute__((weak)) halHostRegisterCapabilities(UINT32 devid, UINT32 acc_module_type,
@@ -206,6 +217,8 @@ drvError_t __attribute__((weak)) halDeviceEnableP2PNotify(uint32_t phy_dev, uint
 drvError_t __attribute__((weak)) halResAddrMapV2(unsigned int devId, struct res_map_info_in *res_info_in,
     struct res_map_info_out *res_info_out);
 drvError_t __attribute__((weak)) halMemHostGetDevPointer(void *srcPtr, uint32_t devid, void **dstPtr);
+int32_t __attribute__((weak)) drv_log_report_err_msg_handle_register(struct err_msg_report_handle *handle, size_t input_size);
+int32_t __attribute__((weak)) drv_log_report_err_msg_handle_unregister(void);
 };
 
 namespace cce {

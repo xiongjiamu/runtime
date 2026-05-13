@@ -35,7 +35,8 @@ rtError_t DynamicProfilingEnableTaskInit(TaskInfo * const taskInfo, const uint64
     const errno_t ret = memcpy_s(profilingEnableTaskInfo->eventMuxConfig, static_cast<size_t>(M_PROF_EVEID_NUM),
                                  profCfg->eventId, static_cast<size_t>(M_PROF_EVEID_NUM));
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
-        "Memcpy_s failed, max size=%d(bytes), src size=%d(bytes), retCode=%d.", M_PROF_EVEID_NUM, M_PROF_EVEID_NUM, ret);
+        "Failed to call memcpy_s to copy profCfg->eventId, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
+        profCfg->eventId, profilingEnableTaskInfo->eventMuxConfig, M_PROF_EVEID_NUM, M_PROF_EVEID_NUM, ret);
     profilingEnableTaskInfo->startCycle = profCfg->profStartCyc;
     profilingEnableTaskInfo->stopCycle = profCfg->profStopCyc;
     profilingEnableTaskInfo->userDefinedEnable = profCfg->isUsrDefProfEn;
@@ -55,8 +56,12 @@ void ToCommandBodyForDynamicProfilingEnableTask(TaskInfo * const taskInfo, rtCom
     const errno_t ret = memcpy_s(command->u.profilingEnable.eventMuxConfig,
                                  static_cast<size_t>(M_PROF_EVEID_NUM),
                                  profilingEnableTaskInfo->eventMuxConfig, static_cast<size_t>(M_PROF_EVEID_NUM));
-    COND_LOG_ERROR(ret != EOK, "Memcpy_s failed, retCode=%d, srcSize=%d(bytes), dstSize=%d(bytes).",
-        ret, M_PROF_EVEID_NUM, M_PROF_EVEID_NUM);
+    if (ret != EOK) {
+        RT_LOG_INNER_MSG(RT_LOG_ERROR,
+            "Failed to call memcpy_s to copy profilingEnableTaskInfo->eventMuxConfig, src=%p, dest=%p,"
+            " dest_max=%u, count=%u, retCode=%#x.", profilingEnableTaskInfo->eventMuxConfig,
+            command->u.profilingEnable.eventMuxConfig, M_PROF_EVEID_NUM, M_PROF_EVEID_NUM, ret);
+    }
     command->u.profilingEnable.startCycle = profilingEnableTaskInfo->startCycle;
     command->u.profilingEnable.stopCycle = profilingEnableTaskInfo->stopCycle;
     command->u.profilingEnable.userDefinedEnable = profilingEnableTaskInfo->userDefinedEnable;
@@ -114,7 +119,8 @@ rtError_t ProfilingEnableTaskInit(TaskInfo * const taskInfo, const uint64_t proc
     const errno_t ret = memcpy_s(profilingEnableTaskInfo->eventMuxConfig, static_cast<size_t>(M_PROF_EVEID_NUM),
                                  profCfg->eventId, static_cast<size_t>(M_PROF_EVEID_NUM));
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
-        "Memcpy_s failed, max size=%d(bytes), src size=%d(bytes).", M_PROF_EVEID_NUM, M_PROF_EVEID_NUM);
+        "Failed to call memcpy_s to copy profCfg->eventId, src=%p, dest=%p, dest_max=%u, count=%u, retCode=%#x.",
+        profCfg->eventId, profilingEnableTaskInfo->eventMuxConfig, M_PROF_EVEID_NUM, M_PROF_EVEID_NUM, ret);
     profilingEnableTaskInfo->startCycle = profCfg->profStartCyc;
     profilingEnableTaskInfo->stopCycle = profCfg->profStopCyc;
     profilingEnableTaskInfo->userDefinedEnable = profCfg->isUsrDefProfEn;
@@ -134,8 +140,12 @@ void ToCommandBodyForProfilingEnableTask(TaskInfo * const taskInfo, rtCommand_t 
     const errno_t ret = memcpy_s(command->u.profilingEnable.eventMuxConfig,
                                  static_cast<size_t>(M_PROF_EVEID_NUM),
                                  profilingEnableTaskInfo->eventMuxConfig, static_cast<size_t>(M_PROF_EVEID_NUM));
-    COND_LOG_ERROR(ret != EOK, "Memcpy_s failed, retCode=%d, srcSize=%d(bytes), dstSize=%d(bytes).",
-        ret, M_PROF_EVEID_NUM, M_PROF_EVEID_NUM);
+    if (ret != EOK) {
+         RT_LOG_INNER_MSG(RT_LOG_ERROR,
+            "Failed to call memcpy_s to copy profilingEnableTaskInfo->eventMuxConfig, src=%p, dest=%p,"
+            " dest_max=%u, count=%u, retCode=%#x.", profilingEnableTaskInfo->eventMuxConfig,
+            command->u.profilingEnable.eventMuxConfig, M_PROF_EVEID_NUM, M_PROF_EVEID_NUM, ret);
+    }
     command->u.profilingEnable.startCycle = profilingEnableTaskInfo->startCycle;
     command->u.profilingEnable.stopCycle = profilingEnableTaskInfo->stopCycle;
     command->u.profilingEnable.userDefinedEnable = profilingEnableTaskInfo->userDefinedEnable;
@@ -301,6 +311,46 @@ void ToCommandBodyForProfilerTraceExTask(TaskInfo* taskInfo, rtCommand_t *const 
     command->u.profilerTraceExTask.profilerTraceId = taskInfo->u.profilerTraceExTask.profilerTraceId;
     command->u.profilerTraceExTask.modelId = taskInfo->u.profilerTraceExTask.modelId;
     command->u.profilerTraceExTask.tagId = taskInfo->u.profilerTraceExTask.tagId;
+}
+#endif
+
+#if F_DESC("PCTraceTask")
+rtError_t PCTraceTaskInit(TaskInfo * const taskInfo, const uint16_t enableTaskIndex,
+                          const uint16_t coreDims, std::shared_ptr<PCTrace> pcTracePtr)
+{
+    NULL_PTR_RETURN_MSG(pcTracePtr, RT_ERROR_PCTRACE_NULL);
+
+    PCTraceTaskInfo *pcTraceTaskInfo = &(taskInfo->u.pcTraceTaskInfo);
+    TaskCommonInfoInit(taskInfo);
+
+    taskInfo->type = TS_TASK_TYPE_PCTRACE_ENABLE;
+    taskInfo->typeName = "PC_TRACE";
+
+    pcTraceTaskInfo->enableTaskID = enableTaskIndex;
+    pcTraceTaskInfo->coreDim = coreDims;
+    taskInfo->pcTrace = std::move(pcTracePtr);
+    pcTraceTaskInfo->pctraceAddr = taskInfo->pcTrace->GetPcTraceAddr();
+    return RT_ERROR_NONE;
+}
+
+void ToCommandBodyForPCTraceTask(TaskInfo * const taskInfo, rtCommand_t *const command)
+{
+    PCTraceTaskInfo *pcTraceTaskInfo = &(taskInfo->u.pcTraceTaskInfo);
+    Stream * const stream = taskInfo->stream;
+    Driver * const driver = taskInfo->stream->Device_()->Driver_();
+
+    rtError_t error;
+    uint64_t pctracePhyAddr;
+    const int32_t devId = static_cast<int32_t>(stream->Device_()->Id_());
+    error = driver->MemAddressTranslate(devId, pcTraceTaskInfo->pctraceAddr, &pctracePhyAddr);
+    COND_RETURN_VOID(error != RT_ERROR_NONE, "translate virtual address to physic failed, retCode=%#x.", error);
+    RT_LOG(RT_LOG_INFO, "PC trace address=%#" PRIx64 ", physical address=%#" PRIx64,
+        pcTraceTaskInfo->pctraceAddr, pctracePhyAddr);
+
+    command->u.pctraceTask.enableTaskID = pcTraceTaskInfo->enableTaskID;
+    command->u.pctraceTask.contentAddr = pctracePhyAddr;
+    command->u.pctraceTask.coreDim = pcTraceTaskInfo->coreDim;
+    command->u.pctraceTask.virAddr = MAX_UINT32_NUM;
 }
 #endif
 

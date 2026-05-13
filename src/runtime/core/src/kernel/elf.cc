@@ -153,7 +153,7 @@ std::unique_ptr<char_t[]> GetStringTableCopy(const char_t * const src, const uin
     /* + 1 so that we can '\0' terminate invalid string table sections.  */
     std::unique_ptr<char_t[]> strTbl(new (std::nothrow) char_t[size + 1UL]);
     if (strTbl == nullptr) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Get string table copy failed, new failed, size = %" PRIu64, size);
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1013, std::to_string(size + 1UL));
         return nullptr;
     }
 
@@ -161,8 +161,8 @@ std::unique_ptr<char_t[]> GetStringTableCopy(const char_t * const src, const uin
     stringTbl[size] = '\0';
     const errno_t ret = memcpy_s(stringTbl, size, src, size);
     if (ret != EOK) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Get string table copy failed, memcpy_s failed, size=%" PRIu64 ", retCode=%d",
-            size, ret);
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call memcpy_s to copy string table, dest=%p, dest_max=%lu, src=%p, count=%lu, retCode=%d.",
+            stringTbl, size, src, size, ret);
         return nullptr;
     }
     return strTbl;
@@ -181,27 +181,29 @@ int32_t Get64bitSectionHeaders(rtElfData * const elfData)
 
     /* Cope with unexpected section header sizes.  */
     if ((size == 0U) || (num == 0U) || (num > ((~(static_cast<uint64_t>(0))) / size))) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-            "The value of e_shentsize field or e_shnum is incorrect, e_shentsize = %u, e_shnum = %u",
-            size, num);
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
+            "The value " + std::to_string(size) + " of e_shentsize or the value " + std::to_string(num) + 
+            " of e_shnum in the operator binary ELF file header is incorrect. The expected value complies the following rule: "
+            "both e_shentsize and e_shnum are not 0, and the product of the values of e_shnum and e_shentsize cannot be greater than the maximum value of uint64_t");
         return ELF_FAIL;
     }
 
     if (size != sizeof(*shdrs)) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-            "The value of e_shentsize field is inconsistent with the size of an ELF section header.");
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
+            "The value " + std::to_string(size) + " of e_shentsize in the operator binary ELF file header must be equal to the size " + 
+            std::to_string(sizeof(*shdrs)) + " of the ELF section header");
         return ELF_FAIL;
     }
 
     shdrs = RtPtrToPtr<Elf64_External_Shdr *>(elfData->obj_ptr_origin + elfData->elf_header.e_shoff);
     if (shdrs == nullptr) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "shdrs is null");
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, "The ELF section header address in the operator binary ELF file header cannot be empty");
         return ELF_FAIL;
     }
 
     elfData->section_headers = new (std::nothrow) Elf_Internal_Shdr[num];
     if (elfData->section_headers == nullptr) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "New section headers failed, num = %u", num);
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1013, std::to_string(sizeof(Elf_Internal_Shdr) * num));
         return ELF_FAIL;
     }
 
@@ -209,9 +211,9 @@ int32_t Get64bitSectionHeaders(rtElfData * const elfData)
     for (i = 0U; (i < num) && (GetByte != nullptr); i++) {
         const uint64_t objOffset = RtPtrToValue(shdrs + (i + 1)) - RtPtrToValue(elfData->obj_ptr_origin);
         if (objOffset > elfData->obj_size) {
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Section %u is out of obj, num:%u, e_shoff:%" PRIu64 ", "
-                "Elf64_External_Shdr size:%zu, obj size:%" PRIu64 ".", i, num, elfData->elf_header.e_shoff,
-                sizeof(Elf64_External_Shdr), elfData->obj_size);
+            RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
+                "The offset " + std::to_string(objOffset) + " of the section ranked " + std::to_string(i) + 
+                " exceeds the size " + std::to_string(elfData->obj_size) + " of the ELF object");
             return ELF_FAIL;
         }
 
@@ -226,10 +228,9 @@ int32_t Get64bitSectionHeaders(rtElfData * const elfData)
         internalShdrs->sh_offset = GetByte(static_cast<const uint8_t *>(shdrs[i].sh_offset), 8);
         internalShdrs->sh_addralign = GetByte(static_cast<const uint8_t *>(shdrs[i].sh_addralign), 8);
         if (internalShdrs->sh_link > num) {
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-                " Section %u sh_link value is invalid, current sh_link value is %u,"
-                "valid sh_link value range is [%u, %u]!",
-                i, internalShdrs->sh_link, 0U, num);
+            RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
+                "The value " + std::to_string(internalShdrs->sh_link) + " of sh_link in the section ranked " + std::to_string(i) + 
+                " is invalid. The valid value range is [0, " + std::to_string(num) + "]");
             return ELF_FAIL;
         }
         internalShdrs++;
@@ -253,35 +254,36 @@ std::unique_ptr<Elf_Internal_Sym[]> Get64bitElfSymbols(const rtElfData * const e
     *numSymsReturn = 0UL;
 
     if (section->sh_size == 0ULL) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Section->shsize: %" PRIu64 " is NULL.",
-            section->sh_size);
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
+            "The value 0 of section->sh_size is invalid. The valid value must be greater than 0");
         return nullptr;
     }
 
     /* Run some sanity checks first.  */
     if ((section->sh_entsize == 0ULL) || (section->sh_entsize > section->sh_size)) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Section has an out of range, current sh_entsize: %" PRIu64
-            "range is (%u, %" PRIu64 "]!", section->sh_entsize, 0U, section->sh_size);
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
+            "The value " + std::to_string(section->sh_entsize) + " of section->sh_entsize is invalid. The valid value range is (0, " + 
+            std::to_string(section->sh_size) + "]");
         return nullptr;
     }
     number = section->sh_size / section->sh_entsize;
 
     if ((number * sizeof(Elf64_External_Sym)) > (section->sh_size + 1ULL)) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-            "Section has an out of range Elf64_External_Sym: %zu!",
-            sizeof(Elf64_External_Sym));
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
+            "The value " + std::to_string(section->sh_size) + " of section->sh_size is invalid. The valid value must be greater than or equal to " + 
+            std::to_string(number * sizeof(Elf64_External_Sym) - 1));
         return nullptr;
     }
 
     esyms = RtPtrToPtr<Elf64_External_Sym *>(elfData->obj_ptr_origin + section->sh_offset);
     if (esyms == nullptr) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "esyms is null");
+        RT_LOG(RT_LOG_ERROR, "esyms is null");
         return nullptr;
     }
 
     std::unique_ptr<Elf_Internal_Sym[]> isyms(new (std::nothrow) Elf_Internal_Sym[number]);
     if (isyms == nullptr) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "New symbols failed, num = %" PRIu64, number);
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1013, std::to_string(sizeof(Elf_Internal_Sym) * number));
         return nullptr;
     }
 
@@ -289,9 +291,9 @@ std::unique_ptr<Elf_Internal_Sym[]> Get64bitElfSymbols(const rtElfData * const e
     for (j = 0U; (j < number) && (GetByte != nullptr); j++) {
         const uint64_t objOffset = RtPtrToValue(esyms + (j + 1)) - RtPtrToValue(elfData->obj_ptr_origin);
         if (objOffset > elfData->obj_size) {
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-                "j:%u, number:%" PRIu64 ", Elf64_External_Sym size:%zu, sh_offset:%" PRIu64 ", obj_size:%" PRIu64 ".",
-                j, number, sizeof(Elf64_External_Sym), section->sh_offset, elfData->obj_size);
+            RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
+                "The offset " + std::to_string(objOffset) + " of the sh_ent ranked " + std::to_string(j) + 
+                " exceeds the size " + std::to_string(elfData->obj_size) + " of the ELF object");
             return nullptr;
         }
 
@@ -323,7 +325,7 @@ static uint32_t GetSymbolName(const char_t *stringTab, const Elf_Internal_Sym * 
     uint64_t si;
     const Elf_Internal_Sym *internalSym = psym;
     Runtime *rtInstance = Runtime::Instance();
-    COND_RETURN_ERROR_MSG_INNER(rtInstance == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null");
+    COND_RETURN_ERROR(rtInstance == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null");
     if (stringTab == nullptr) {
         return RT_ERROR_NONE;
     }
@@ -360,7 +362,7 @@ rtError_t RefreshSymbolAddress(rtElfData *elfData)
     if (((elfData->ascendMetaFlag & KERNEL_PRINT_FIFO_ADDR_BIT) != 0) && (elfData->symbolAddr.g_sysPrintFifoSpace != nullptr)) {
         uint64_t *addr = elfData->symbolAddr.g_sysPrintFifoSpace;
         const rtError_t error = curCtx->Device_()->GetPrintFifoAddrAndCreateThread(&sourceAddr, PRINT_SIMD);
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get printf fifo space address failed!");
+        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get printf fifo space address failed.");
         *addr = sourceAddr;
         RT_LOG(RT_LOG_DEBUG, "Set global variable address in binary, g_sysPrintFifoSpace = %p, addr = %p", *addr, addr);
     }
@@ -368,7 +370,7 @@ rtError_t RefreshSymbolAddress(rtElfData *elfData)
         uint64_t *addr = elfData->symbolAddr.g_sysFftsAddr;
         uint32_t sourceAddrLen = 0;
         const rtError_t error = curDrv->GetC2cCtrlAddr(drvDeviceId, &sourceAddr, &sourceAddrLen);
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get ffts address failed!");
+        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get ffts address failed.");
         *addr = sourceAddr;
         RT_LOG(RT_LOG_DEBUG, "Set global variable address in binary, g_sysFftsAddr = %p, addr = %p", *addr, addr);
     }
@@ -379,21 +381,21 @@ rtError_t RefreshSymbolAddress(rtElfData *elfData)
         if (error == RT_ERROR_FEATURE_NOT_SUPPORT) {
             return RT_ERROR_NONE;
         }
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get L2Cache address failed!");
+        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get L2Cache address failed.");
         *addr = sourceAddr;
         RT_LOG(RT_LOG_DEBUG, "Set global variable address in binary, g_opL2CacheHintCfg = %p, addr = %p", *addr, addr);
     }
     if (((elfData->ascendMetaFlag & KERNEL_SIMT_PRINT_FIFO_ADDR_BIT) != 0) && (elfData->symbolAddr.g_sysSimtPrintFifoSpace != nullptr)) {
         uint64_t *addr = elfData->symbolAddr.g_sysSimtPrintFifoSpace;
         const rtError_t error = curCtx->Device_()->GetPrintFifoAddrAndCreateThread(&sourceAddr, PRINT_SIMT);
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get simt printf fifo space address failed!");
+        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get simt printf fifo space address failed.");
         *addr = sourceAddr;
         RT_LOG(RT_LOG_DEBUG, "Set global variable address in binary, g_sysSimtPrintFifoSpace = %p, addr = %p", *addr, addr);
     }
     if (IsAssertOnly(elfData->ascendMetaFlag) && (elfData->symbolAddr.g_sysPrintFifoSpace != nullptr)) {
         uint64_t *addr = elfData->symbolAddr.g_sysPrintFifoSpace;
         const rtError_t error = curCtx->Device_()->GetPrintSimdAddress(&sourceAddr);
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get printf fifo space address failed!");
+        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get printf fifo space address failed.");
         *addr = sourceAddr;
         RT_LOG(RT_LOG_DEBUG, "Set global variable address in binary, g_sysPrintFifoSpace=%p, addr=%p", *addr, addr);
     }
@@ -415,9 +417,14 @@ void SetSymbolAddress(const char_t *stringTab, const Elf_Internal_Sym * const ps
             (void)symbol.assign(stringTab + internalSym->st_name);
             char_t *src = elfData->obj_ptr_origin;
             Elf_Internal_Shdr *internalShdr = elfData->section_headers + internalSym->st_shndx;
-            RT_LOG(RT_LOG_DEBUG, "st_name=%s, st_value=%llu, size=%llu, idx=%u",
-                stringTab + internalSym->st_name, internalSym->st_value, internalSym->st_size, internalSym->st_shndx);
             uint64_t *addr = RtPtrToPtr<uint64_t *>(src + internalSym->st_value + internalShdr->sh_offset - internalShdr->sh_addr);
+            uint64_t offsetInCopiedContent = RtPtrToValue(addr) - RtPtrToValue(src) - elfData->text_offset;
+            RT_LOG(RT_LOG_DEBUG, "STT_OBJECT symbol=%s, offset_in_copied=%llu, size=%llu, st_value=%llu, sh_offset=%llu, sh_addr=%llu, text_offset=%llu",
+                symbol.c_str(), offsetInCopiedContent, internalSym->st_size, internalSym->st_value,
+                internalShdr->sh_offset, internalShdr->sh_addr, elfData->text_offset);
+            if (ELF_ST_BIND(internalSym->st_info) == static_cast<uint32_t>(STB_GLOBAL)) {
+                elfData->globalSymbolMap[symbol] = {offsetInCopiedContent, internalSym->st_size};
+            }
             if (((elfData->ascendMetaFlag & KERNEL_PRINT_FIFO_ADDR_BIT) != 0) && (symbol ==  "g_sysPrintFifoSpace")) {
                 // 维侧空间地址
                 elfData->symbolAddr.g_sysPrintFifoSpace = addr;
@@ -529,6 +536,52 @@ static void ElfParseBinaryTlvInfo(rtElfData * const elfData, uint16_t tlvType, c
     }
 }
 
+static void ElfParseParamSummary(const uint8_t *buf, ElfKernelInfo *tlvInfo)
+{
+    const ElfParamSummary *paramSummary = RtPtrToPtr<const ElfParamSummary *>(buf);
+    tlvInfo->paramCount = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramSummary->paraNums)), sizeof(uint32_t)));
+    tlvInfo->paramTotalSize = GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramSummary->paramTotalSize)), sizeof(uint64_t));
+    tlvInfo->hasParamSummary = true;
+    RT_LOG(RT_LOG_INFO, "paramCount=%u, paramTotalSize=%llu.", tlvInfo->paramCount, tlvInfo->paramTotalSize);
+}
+
+static void ElfParseParamInfo(const uint8_t *buf, ElfKernelInfo *tlvInfo)
+{
+    const ElfParamInfo *paramInfo = RtPtrToPtr<const ElfParamInfo *>(buf);
+    
+    ElfParamInfo info{};
+    info.head.type = static_cast<uint16_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->head.type)), sizeof(uint16_t)));
+    info.head.length = static_cast<uint16_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->head.length)), sizeof(uint16_t)));
+    info.info.index = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.index)), sizeof(uint32_t)));
+    info.info.ordinal = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.ordinal)), sizeof(uint32_t)));
+    info.info.offset = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.offset)), sizeof(uint32_t)));
+    info.info.size = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.size)), sizeof(uint32_t)));
+    info.info.align = static_cast<uint16_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.align)), sizeof(uint16_t)));
+    info.info.paramType = static_cast<uint16_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.paramType)), sizeof(uint16_t)));
+    info.info.spaceIndex = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.spaceIndex)), sizeof(uint32_t)));
+    info.info.spaceType = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.spaceType)), sizeof(uint32_t)));
+    info.info.space = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.space)), sizeof(uint32_t)));
+    info.info.resv = static_cast<uint32_t>(GetByte(
+        RtPtrToPtr<const uint8_t *>(&(paramInfo->info.resv)), sizeof(uint32_t)));
+
+    tlvInfo->cachedParamInfos.push_back(info);
+    RT_LOG(RT_LOG_INFO, "Cache param info: ordinal=%u, offset=%u, size=%u, align=%u, paramType=%u, spaceIndex=%u.",
+           info.info.ordinal, info.info.offset, info.info.size, info.info.align, info.info.paramType, info.info.spaceIndex);
+}
+
 static rtError_t ElfParseTlvInfo(uint16_t tlvType, const uint8_t *buf, ElfKernelInfo *tlvInfo)
 {
     const ElfFuncTypeInfo *typeInfo = nullptr;
@@ -606,6 +659,12 @@ static rtError_t ElfParseTlvInfo(uint16_t tlvType, const uint8_t *buf, ElfKernel
             tlvInfo->schedMode = static_cast<uint32_t>(
                 GetByte(RtPtrToPtr<const uint8_t *, const uint32_t *>(&(schedModeInfo->schedMode)), tlvLength));
             RT_LOG(RT_LOG_INFO, "tlvLength=%u, schedMode=%u.", tlvLength, tlvInfo->schedMode);
+            break;
+        case FUNC_META_TYPE_PARAM_SUMMARY:
+            ElfParseParamSummary(buf, tlvInfo);
+            break;
+        case FUNC_META_TYPE_PARAM_INFO:
+            ElfParseParamInfo(buf, tlvInfo);
             break;
         default:
             break;
@@ -739,9 +798,14 @@ static void KernelMetaInfoInit(RtKernelMetaInfo * const kernelMetaInfo) {
     kernelMetaInfo->schedMode = static_cast<uint32_t>(RT_SCHEM_MODE_NORMAL);
     kernelMetaInfo->userArgsNum = USER_ARGS_MAX_NUM;
     kernelMetaInfo->minStackSize = 0U;
+    kernelMetaInfo->paramInfos = nullptr;
+    kernelMetaInfo->paramCount = 0U;
+    kernelMetaInfo->paramTotalSize = 0ULL;
+    kernelMetaInfo->hasParamSummary = false;
 }
 
 static void kernelInfoInit(rtElfData * const elfData, Elf_Internal_Shdr *section, ElfKernelInfo * const kernelInfo) {
+    kernelInfo->cachedParamInfos.clear();
     kernelInfo->funcType = static_cast<uint32_t>(KERNEL_FUNCTION_TYPE_INVALID);
     kernelInfo->crossCoreSync = static_cast<uint32_t>(FUNC_NO_USE_SYNC);
     kernelInfo->taskRation[0] = 0U; // init value 0
@@ -755,6 +819,9 @@ static void kernelInfoInit(rtElfData * const elfData, Elf_Internal_Shdr *section
     kernelInfo->functionEntryFlag = KERNEL_FUNCTION_ENTRY_DISABLE;
     kernelInfo->isSupportFuncEntry = false;
     kernelInfo->schedMode = static_cast<uint32_t>(RT_SCHEM_MODE_NORMAL);
+    kernelInfo->paramCount = 0U;
+    kernelInfo->paramTotalSize = 0ULL;
+    kernelInfo->hasParamSummary = false;
 }
 
 static void ParseKernelMetaData(rtElfData * const elfData, Elf_Internal_Shdr *section,
@@ -833,8 +900,10 @@ static void ParseKernelMetaData(rtElfData * const elfData, Elf_Internal_Shdr *se
 static void KernelInfoMapRelease(std::map<std::string, ElfKernelInfo *>& kernelInfoMap)
 {
     for (auto iter = kernelInfoMap.begin(); iter != kernelInfoMap.end(); ++iter) {
-        const ElfKernelInfo * const kernelInfo = iter->second;
-        delete kernelInfo;
+        ElfKernelInfo * const kernelInfo = iter->second;
+        if (kernelInfo != nullptr) {
+            delete kernelInfo;
+        }
     }
 }
 
@@ -946,6 +1015,48 @@ static rtError_t SetKernelSchedMode(RtKernel * const kernels, const ElfKernelInf
     return RT_ERROR_NONE;
 }
 
+static rtError_t UpdateCachedParamInfos(RtKernelMetaInfo *metaInfo,
+                                          const ElfKernelInfo *kernelInfo,
+                                          const char *kernelName)
+{
+    if (!kernelInfo->hasParamSummary || (kernelInfo->paramCount == 0U)) {
+        return RT_ERROR_NONE;
+    }
+
+    if (kernelInfo->cachedParamInfos.size() != kernelInfo->paramCount) {
+        RT_LOG(RT_LOG_ERROR, "Cached param count mismatch: kernel_name=%s, expected=%u, cached=%zu.",
+               kernelName, kernelInfo->paramCount, kernelInfo->cachedParamInfos.size());
+        return RT_ERROR_INVALID_VALUE;
+    }
+
+    metaInfo->paramInfos = std::shared_ptr<ElfParamInfo[]>(
+        new (std::nothrow) ElfParamInfo[kernelInfo->paramCount]
+    );
+
+    if (metaInfo->paramInfos == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "Failed to allocate memory for paramInfos, kernel_name=%s, paramCount=%u.",
+               kernelName, kernelInfo->paramCount);
+        return RT_ERROR_MEMORY_ALLOCATION;
+    }
+
+    for (const auto &cachedInfo : kernelInfo->cachedParamInfos) {
+        if (cachedInfo.info.ordinal < kernelInfo->paramCount) {
+            metaInfo->paramInfos[cachedInfo.info.ordinal] = cachedInfo;
+            RT_LOG(RT_LOG_INFO, "Restore cached param info: kernel_name=%s, ordinal=%u, offset=%u, size=%u.",
+                   kernelName, cachedInfo.info.ordinal, cachedInfo.info.offset, cachedInfo.info.size);
+        } else {
+            RT_LOG(RT_LOG_ERROR, "Restore cached param info failed: kernel_name=%s, error ordinal=%u, offset=%u, size=%u, maxParamCount=%u.",
+                   kernelName, cachedInfo.info.ordinal, cachedInfo.info.offset, cachedInfo.info.size, kernelInfo->paramCount);
+            return RT_ERROR_INVALID_VALUE;
+        }
+    }
+
+    metaInfo->hasParamSummary = kernelInfo->hasParamSummary;
+    metaInfo->paramCount = kernelInfo->paramCount;
+    metaInfo->paramTotalSize = kernelInfo->paramTotalSize;
+    return RT_ERROR_NONE;
+}
+
 rtError_t UpdateKernelsInfo(std::map<std::string, ElfKernelInfo *>& kernelInfoMap,
                             RtKernel * const kernels, rtElfData * const elfData)
 {
@@ -976,9 +1087,13 @@ rtError_t UpdateKernelsInfo(std::map<std::string, ElfKernelInfo *>& kernelInfoMa
         metaInfo->taskRation = DEFAULT_TASK_RATION;
         metaInfo->kernelVfType = iter->second->kernelVfType;
         metaInfo->shareMemSize = iter->second->shareMemSize;
+        
+        /* update kernel params info */
+        rtError_t error = UpdateCachedParamInfos(metaInfo, iter->second, kernels[index].name);
+        COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error)
 
         /* update minStackSize */
-        rtError_t error = UpdateKernelsMinStackSizeInfo(&(kernels[index]), iter->second);
+        error = UpdateKernelsMinStackSizeInfo(&(kernels[index]), iter->second);
         COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
         /* update funcEntry */
@@ -992,12 +1107,13 @@ rtError_t UpdateKernelsInfo(std::map<std::string, ElfKernelInfo *>& kernelInfoMa
         RT_LOG(RT_LOG_INFO, "update meta info, kernel_name=%s, dfxAddr=0x%llx, dfxSize=%u, funcType=%u, "
             "elfDataFlag=%d, userArgsNum=%hu, crossCoreSync=%u, kernelVfType=%u, shareMemSize=%u, "
             "minStackSize=%u, funcEntryType=%u, functionEntry=%lu, schedMode=%u, "
-            "taskRation_0=%hu, taskRation_1=%hu.",
+            "taskRation_0=%hu, taskRation_1=%hu, hasParamSummary=%d, paramCount=%u, paramTotalSize=%llu.",
             kernels[index].name, metaInfo->dfxAddr, metaInfo->dfxSize, metaInfo->funcType,
             metaInfo->elfDataFlag, metaInfo->userArgsNum, metaInfo->crossCoreSync,
             metaInfo->kernelVfType, metaInfo->shareMemSize, metaInfo->minStackSize,
             metaInfo->funcEntryType, metaInfo->functionEntry, metaInfo->schedMode,
-            iter->second->taskRation[0], iter->second->taskRation[1]);
+            iter->second->taskRation[0], iter->second->taskRation[1],
+            metaInfo->hasParamSummary, metaInfo->paramCount, metaInfo->paramTotalSize);
 
         // section no taskRation && not support mix ratio
         if (((iter->second->taskRation[0] == 0U) && (iter->second->taskRation[1] == 0U)) ||
@@ -1052,7 +1168,7 @@ RtKernel *GetKernels(rtElfData * const elfData)
         uint64_t numSyms = 0UL;
         const std::unique_ptr<Elf_Internal_Sym[]> symTab = Get64bitElfSymbols(elfData, section, &numSyms);
         if (symTab == nullptr) {
-            RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Get 64bit elf symbols failed");
+            RT_LOG(RT_LOG_ERROR, "Get 64bit elf symbols failed");
             section++;
             continue;
         }
@@ -1080,14 +1196,11 @@ RtKernel *GetKernels(rtElfData * const elfData)
             return nullptr;
         }
 
-        RtKernel * const kernels = new (std::nothrow) RtKernel[funcNum];
+        RtKernel * const kernels = new (std::nothrow) RtKernel[funcNum]();
         if (kernels == nullptr) {
             return kernels;
         }
 
-        const size_t size = static_cast<size_t>((sizeof(RtKernel)) * (funcNum));
-        errno_t rc = memset_s(kernels, size, 0, size);
-        COND_LOG(rc != EOK, "memset_s failed, size=%zu, retCode=%d.", size, rc);
         elfData->func_num = funcNum;
 
         Elf_Internal_Sym *psym = symTab.get();
@@ -1114,7 +1227,7 @@ RtKernel *GetKernels(rtElfData * const elfData)
                 return nullptr;
             }
             (void)memset_s(kernels[kernelNum].name, len + 1U, 0, len + 1U);
-            rc = strncpy_s(kernels[kernelNum].name, len + 1U, stringTab + psym->st_name, strTabSize);
+            errno_t rc = strncpy_s(kernels[kernelNum].name, len + 1U, stringTab + psym->st_name, strTabSize);
             COND_LOG(rc != EOK, "strncpy_s failed, size=%zu, strTabSize=%u, retCode=%d.", len + 1U, strTabSize, rc);
             kernels[kernelNum].offset = static_cast<int32_t>(psym->st_value);
             kernels[kernelNum].length = static_cast<int32_t>(psym->st_size);
@@ -1258,10 +1371,10 @@ static RtKernel *ProcessSymbolTable(rtElfData * const elfData)
                 elfData->text_offset = section->sh_offset;
             }
             if ((MAX_UINT64_NUM - section->sh_size) < (section->sh_offset - elfData->text_offset)) {
-                RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "elfData->text_size invalid value, current size is %" PRIu64
-                    "valid range is [0, %" PRIu64 "]",
-                    (section->sh_offset + section->sh_size - elfData->text_offset),
-                    static_cast<uint64_t>(MAX_UINT64_NUM));
+                RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, 
+                    "The value " + std::to_string(section->sh_offset + section->sh_size - elfData->text_offset) + 
+                    " of elfData->text_size is invalid. The valid value range is (0, " + 
+                    std::to_string(static_cast<uint64_t>(MAX_UINT64_NUM)) + "]");
                 KernelInfoMapRelease(kernelInfoMap);
                 return nullptr;
             }
@@ -1323,7 +1436,8 @@ static int32_t GetFileHeader(rtElfData * const elfData)
     errno_t ret = memcpy_s(elfData->elf_header.e_ident, static_cast<size_t>(EI_NIDENT), elfData->obj_ptr,
         static_cast<size_t>(EI_NIDENT));
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, ELF_FAIL,
-        "Get file header failed, memcpy_s failed, size=%zu, retCode=%d!", static_cast<size_t>(EI_NIDENT), ret);
+        "Failed to call memcpy_s to copy the elf_header.e_ident, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d.",
+        elfData->elf_header.e_ident, static_cast<size_t>(EI_NIDENT), elfData->obj_ptr, static_cast<size_t>(EI_NIDENT), ret);
     elfData->obj_ptr += EI_NIDENT;
 
     /* Determine how to read the rest of the header.  */
@@ -1334,15 +1448,15 @@ static int32_t GetFileHeader(rtElfData * const elfData)
 
     /* Read in the rest of the header.  */
     if (is32bitElf) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
-            "Elf can no be 32bit.");
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1014, "The ELF file must be a 64-bit file");
         return ELF_FAIL;
     } else {
         const size_t tmpSize = sizeof(Elf64_External_Ehdr) - static_cast<size_t>(EI_NIDENT);
         uint8_t hdr[tmpSize];
         ret = memcpy_s(&hdr[0], tmpSize, elfData->obj_ptr, tmpSize);
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, ELF_FAIL,
-            "Get file header failed, second memcpy_s failed, size=%zu, retCode=%d!", tmpSize, ret);
+            "Failed to call memcpy_s to copy elf header, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d.",
+            &hdr[0], tmpSize, elfData->obj_ptr, tmpSize, ret);
         elfData->obj_ptr += tmpSize;
         elfData->elf_header.e_type = static_cast<uint16_t>(GetByte(static_cast<const uint8_t *>(&hdr[0]), 2));
         elfData->elf_header.e_machine = static_cast<uint16_t>(GetByte(static_cast<const uint8_t *>(hdr + 2), 2));
@@ -1391,10 +1505,11 @@ static void ProcessSymbolTableGetOffset(rtElfData *elfData, uint32_t* offset)
     return;
 }
 
+
 RtKernel *ProcessObject(char_t * const objBuf, rtElfData * const elfData)
 {
     if (objBuf == nullptr) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
+        RT_LOG(RT_LOG_ERROR,
             "read ELF buffer failed");
         return nullptr;
     }
@@ -1405,7 +1520,7 @@ RtKernel *ProcessObject(char_t * const objBuf, rtElfData * const elfData)
     elfData->stackSize = 0ULL;
 
     if (GetFileHeader(elfData) == ELF_FAIL) {
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR,
+        RT_LOG(RT_LOG_ERROR,
             "read object header failed");
         return nullptr;
     }
@@ -1416,13 +1531,13 @@ RtKernel *ProcessObject(char_t * const objBuf, rtElfData * const elfData)
 
 int32_t GetEhSizeOffset(void * const elfData, const uint32_t elfLen, uint32_t* offset)
 {
-    rtElfData *elfDataF = new (std::nothrow) rtElfData;
+    rtElfData *elfDataF = new (std::nothrow) rtElfData();
 
     if (elfDataF == nullptr) {
         RT_LOG(RT_LOG_ERROR, "new elfDataF failed.");
         return ELF_FAIL;
     }
-    (void)memset_s(elfDataF, sizeof(rtElfData), 0, sizeof(rtElfData));
+
 
     elfDataF->obj_ptr = static_cast<char_t *>(elfData);
     elfDataF->obj_ptr_origin = static_cast<char_t *>(elfData);
@@ -1575,7 +1690,7 @@ rtError_t GetBinaryMetaInfo(const rtElfData * const elfData, const uint16_t type
 
         const errno_t ret = memcpy_s(data[i], dataSize[i], metaInfo[i].first, metaInfo[i].second);
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, ELF_FAIL,
-            "Call memcpy_s failed, dst addr=%p, dst size=%zu, src addr=%p, src size=%u, retCode=%d!", 
+            "Failed to call memcpy_s to copy metaInfo, dest=%p, dest_max=%zu, src=%p, count=%u, retCode=%d.",
             data[i], dataSize[i], metaInfo[i].first, metaInfo[i].second, ret);
 
         RT_LOG(RT_LOG_INFO, "Get meta info segment, type=%u, size=%zu", type, dataSize[i]);
