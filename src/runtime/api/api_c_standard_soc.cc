@@ -1443,7 +1443,6 @@ rtError_t rtLaunchKernelWithArgsArray(void *func, uint32_t numBlocks, rtStream_t
         RT_LOG(RT_LOG_WARNING, "XPU not support rtLaunchKernelWithArgsArray");
         return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
     }
-    const rtError_t ret = apiInstance->FunctionGetBySymbol(func, RtPtrToPtr<Kernel **>(func));
     Kernel * const kernel = RtPtrToPtr<Kernel *>(func);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
