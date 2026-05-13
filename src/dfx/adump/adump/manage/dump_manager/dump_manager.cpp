@@ -495,11 +495,23 @@ int32_t DumpManager::DumpOperatorV2(
     IDE_CTRL_VALUE_FAILED(ret == ADUMP_SUCCESS, return ADUMP_FAILED,
         "Get input and output tensors failed! opName: %s, opType: %s", opName.c_str(), opType.c_str());
 
-    if (dumpSetting_.GetDumpDebugStatus() || dumpSetting_.IsDumpDataStats()) {
-        IDE_LOGI("overflow or stats is not allow in capture stream");
-        return ADUMP_SUCCESS;
+    if (IsEnableDumpOperatorWithCapture(opType, opName, stream)) {
+        if (dumpSetting_.GetDumpDebugStatus() || dumpSetting_.IsDumpDataStats()) {
+            IDE_LOGI("overflow or stats is not allow in capture stream");
+            return ADUMP_SUCCESS;
+        }
+        return DumpOperatorWithCapture(opType, opName, inputTensors, outputTensors, stream);
     }
-    return DumpOperatorWithCapture(opType, opName, inputTensors, outputTensors, stream);
+    
+    OperatorDumper opDumper(opType, opName);
+    ret = opDumper.SetDumpSetting(dumpSetting_)
+              .RuntimeStream(stream)
+              .InputDumpTensor(inputTensors)
+              .OutputDumpTensor(outputTensors)
+              .LaunchWithCfg(dumpCfg);
+    IDE_CTRL_VALUE_FAILED(ret == ADUMP_SUCCESS, return ret,
+        "Launch dump operator with dump cfg failed! op=%s[%s].", opName.c_str(), opType.c_str());
+    return ADUMP_SUCCESS;
 }
 
 int32_t DumpManager::DumpOperatorWithCapture(
