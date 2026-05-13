@@ -27,6 +27,7 @@
 #include "stub_task.hpp"
 #include "event_david.hpp"
 #include "h2d_copy_mgr.hpp"
+#include "arg_loader_ub.hpp"
 #include "stream_david.hpp"
 #include "npu_driver.hpp"
 #include "count_notify.hpp"
@@ -42,6 +43,7 @@ using namespace testing;
 using namespace cce::runtime;
 
 static bool g_disableThread;
+static bool g_connectUbFlag;
 static rtChipType_t g_chipType;
 
 class ErrorProcWithMem {
@@ -130,13 +132,22 @@ protected:
     {
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         g_disableThread = rtInstance->GetDisableThread();
+        g_connectUbFlag = rtInstance->GetConnectUbFlag();
         g_chipType = rtInstance->GetChipType();
         rtInstance->SetDisableThread(true);
         rtInstance->SetChipType(CHIP_DAVID);
         GlobalContainer::SetRtChipType(CHIP_DAVID);
+        rtInstance->SetConnectUbFlag(true);
         rtSetDevice(0);
         (void)rtSetSocVersion("Ascend950PR_9599");
         dev_ = rtInstance->DeviceRetain(0, 0);
+        if (dev_->UbArgLoaderPtr() == nullptr) {
+            RawDevice *rawDevice = static_cast<RawDevice *>(dev_);
+            rawDevice->ubArgLoader_ = new (std::nothrow) UbArgLoader(dev_);
+            ASSERT_NE(rawDevice->ubArgLoader_, nullptr);
+            createdUbArgLoader_ = true;
+            ASSERT_EQ(rawDevice->ubArgLoader_->Init(), RT_ERROR_NONE);
+        }
         Driver *driver_ = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
         MOCKER_CPP_VIRTUAL((NpuDriver *)(driver_), &NpuDriver::GetRunMode)
             .stubs()
@@ -157,9 +168,17 @@ protected:
         DELETE_O(deviceSnapshot_);
         DELETE_O(eventPool_);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
+        if (createdUbArgLoader_ && dev_ != nullptr) {
+            RawDevice *rawDevice = static_cast<RawDevice *>(dev_);
+            if (rawDevice->ubArgLoader_ != nullptr) {
+                rawDevice->ubArgLoader_->TearDown();
+            }
+            DELETE_O(rawDevice->ubArgLoader_);
+        }
         rtInstance->DeviceRelease(dev_);
         rtDeviceReset(0);
         rtInstance->SetDisableThread(g_disableThread);
+        rtInstance->SetConnectUbFlag(g_connectUbFlag);
         rtInstance->SetChipType(g_chipType);
         GlobalContainer::SetRtChipType(g_chipType);
         GlobalMockObject::verify();
@@ -169,6 +188,7 @@ protected:
     Device* dev_{nullptr};
     DeviceSnapshot* deviceSnapshot_{nullptr};
     EventExpandingPool* eventPool_{nullptr};
+    bool createdUbArgLoader_{false};
 };
 
 TEST_F(DavidSnapshotTest, RingBufferRestore_DeviceNull)
