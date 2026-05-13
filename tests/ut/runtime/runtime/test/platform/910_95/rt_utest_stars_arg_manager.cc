@@ -34,15 +34,21 @@
 
 using namespace testing;
 using namespace cce::runtime;
-static void SetupDriverMockForPcie()
+static Driver *SetupPcieBarCopySupportMock()
 {
     Driver *drv = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
-    void *memBase = (void *)100;
     uint32_t val = 1;
     MOCKER_CPP_VIRTUAL(drv, &Driver::CheckSupportPcieBarCopy)
         .stubs()
         .with(mockcpp::any(), outBound(val), mockcpp::any())
         .will(returnValue(RT_ERROR_NONE));
+    return drv;
+}
+
+static void SetupDriverMockForPcie()
+{
+    Driver *drv = SetupPcieBarCopySupportMock();
+    void *memBase = (void *)100;
     MOCKER_CPP_VIRTUAL(drv, &Driver::DevMemAlloc)
         .stubs()
         .with(outBoundP(&memBase, sizeof(memBase)), mockcpp::any(), mockcpp::any(), mockcpp::any())
@@ -52,13 +58,8 @@ static void SetupDriverMockForPcie()
 
 static void SetupDriverMockForPcieWithAllocFailure()
 {
-    Driver *drv = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    Driver *drv = SetupPcieBarCopySupportMock();
     void *memBase = (void *)100;
-    uint32_t val = 1;
-    MOCKER_CPP_VIRTUAL(drv, &Driver::CheckSupportPcieBarCopy)
-        .stubs()
-        .with(mockcpp::any(), outBound(val), mockcpp::any())
-        .will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(drv, &Driver::DevMemAlloc)
         .stubs()
         .with(outBoundP(&memBase, sizeof(memBase)), mockcpp::any(), mockcpp::any(), mockcpp::any())
