@@ -163,6 +163,8 @@ TEST_F(CloudV2NpuDriverTest, PrefetchCallbackWrapper)
     param2->flags = 0;
     UvmCallback::PrefetchCallbackWrapper(static_cast<void *>(param2));
     UvmCallback::PrefetchBatchCallbackWrapper(nullptr);
+    DELETE_O(param1);
+    DELETE_O(param2);
 }
 
 TEST_F(CloudV2NpuDriverTest, ConvertUvmLocTypeToDrvUvmLocType)
