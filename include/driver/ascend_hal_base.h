@@ -1930,7 +1930,7 @@ typedef drvError_t DVresult;
 #define DV_MEM_UVM              0x0200
 #define DV_MEM_SOMA             0x0400
 
-#define DV_MEM_RESV 8
+#define DV_MEM_RESV 6
 struct DVattribute {
     /**< DV_MEM_SVM_DEVICE : svm memory & mapped device */
     /**< DV_MEM_SVM_HOST   : svm memory & mapped host */
@@ -1947,6 +1947,7 @@ struct DVattribute {
 
     UINT32 devId;
     UINT32 pageSize;
+    UINT32 deviceMappedBitmap[2];
     UINT32 resv[DV_MEM_RESV];
 };
 

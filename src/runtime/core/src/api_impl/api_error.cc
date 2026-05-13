@@ -2201,6 +2201,10 @@ rtError_t ApiErrorDecorator::MemcpyAsyncCheckLocation(bool checkKind, rtMemcpyKi
             static_cast<uint32_t>(error), copyKind, srcLocationType, dstLocationType);
     }
 
+    // a3机器
+    // 如果是h2d，且src是注册过device内存，且dst是device内存，映射后修改为d2d
+    // 如果是d2h，且src是device内存，且src是注册过的device内存，修改dst，
+
     /* 3) check whether involve pageable host memory */
     isD2HorH2DInvolvePageableMemory = JudgeIsInvolvePageableMemory(checkKind, copyKind, srcLocationType, dstLocationType);
 

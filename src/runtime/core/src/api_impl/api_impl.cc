@@ -8465,6 +8465,11 @@ rtError_t ApiImpl::ValidateAndCheckMemCpyBatchAsync(void* dst, size_t destMax, v
         return error;
     }
 
+    // a3机器
+    // 增加了地址映射的操作
+    // 且src是注册过device内存，且dst是device内存，映射后修改为d2d
+    // 且src是device内存，且src是注册过的device内存，修改dst
+    // batch看起来不传入kind，判断device内存后控制
     if (dstAttr.location.type == RT_MEMORY_LOC_DEVICE) {
         kind = RT_MEMCPY_HOST_TO_DEVICE;
     } else {
