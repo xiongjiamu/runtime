@@ -553,3 +553,27 @@ TEST_F(SomaTest, SomaApiEventStateCallbackRegTest)
         EventStateCallbackType::RT_EVENT_STATE_CALLBACK_TYPE_MAX);
     EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
 }
+
+TEST_F(SomaTest, GenerationalIsolation)
+{
+    MOCKER_CPP(&DevInfoManage::IsSupportChipFeature)
+        .stubs()
+        .will(returnValue(true));
+
+    SegmentManager *memPool = nullptr;
+    rtError_t error = PoolRegistry::Instance().CreateMemPool(64U, 0U, true, memPool);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    Segment *ptr = nullptr;
+    ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
+    const int streamId = 0;
+    error = memPool->SegmentAlloc(ptr, 8U, streamId, flag);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    size_t cachedBefore = memPool->cachedSegs_.size();
+    error = memPool->SegmentFree(ptr->basePtr);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(memPool->cachedSegs_.size(), cachedBefore);
+
+    PoolRegistry::Instance().RemoveMemPool(memPool);
+}
