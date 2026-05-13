@@ -383,5 +383,24 @@ rtError_t ApiImpl::MemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
+rtError_t ApiImpl::MemsetD32(void* dst, uint64_t destMax, uint32_t value, uint64_t count)
+{
+    (void)dst;
+    (void)destMax;
+    (void)value;
+    (void)count;
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
+rtError_t ApiImpl::MemsetD32(void* dst, uint64_t destMax, uint32_t value, uint64_t count, Stream* stm)
+{
+    (void)dst;
+    (void)destMax;
+    (void)value;
+    (void)count;
+    (void)stm;
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+
 }
 }
