@@ -75,8 +75,6 @@ int32_t DevprofDrvAicpu::ReportAdditionalInfo(uint32_t agingFlag, ConstVoidPtr d
         MSPROF_LOGE("Try push buff failed, size: %" PRIu64 " bytes, ret:%d.", length, ret);
         return PROFILING_FAILED;
     }
-    MSPROF_LOGI("ReportAdditionalInfo pushed %u bytes, isSupportHostMove_=%d, GetUsedSize=%zu",
-        length, isSupportHostMove_, aicpuAdditionalBuffer_.GetUsedSize());
     return PROFILING_SUCCESS;
 }
 
@@ -337,7 +335,6 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
             }
 
             uint32_t writeIdx = hostMoveWriteIndex_.load(std::memory_order_relaxed);
-            __asm__ volatile("dmb ishld" : : : "memory");
             uint32_t rptr = *hostMoveRptr_;
             uint32_t maxIdx = static_cast<uint32_t>(hostMoveBufferSize_ / HOST_MOVE_BUF_UNIT);
             if (writeIdx >= maxIdx || rptr >= maxIdx) {
@@ -526,15 +523,11 @@ int32_t DevprofDrvAicpu::WriteToHostMoveBuffer(const MsprofAdditionalInfo *data,
         return PROFILING_FAILED;
     }
 
-    __asm__ volatile("dsb sy" : : : "memory");
-
     uint32_t newWriteIdx = (writeIdx + 1) % (bufferLimit / HOST_MOVE_BUF_UNIT);
     hostMoveWriteIndex_.store(newWriteIdx, std::memory_order_release);
     *hostMoveWptr_ = newWriteIdx;
-    __asm__ volatile("dsb sy" : : : "memory");
 
-    MSPROF_LOGI("WriteToHostMoveBuffer done: newWriteIdx=%u, *hostMoveWptr_=%u",
-        newWriteIdx, *hostMoveWptr_);
+    MSPROF_LOGD("Write to host move buffer success, writeIdx=%u -> %u", writeIdx, newWriteIdx);
     return PROFILING_SUCCESS;
 }
 
