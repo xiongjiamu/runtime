@@ -83,7 +83,6 @@
 #include "fast_recover.hpp"
 #include "simd_memsetd32.h"
 #include "common_memset_d32.h"
-#include "quota_context_manager.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)
@@ -7742,8 +7741,8 @@ rtError_t ApiImpl::GetResInCurrentThread(const rtDevResLimitType_t type, uint32_
 {
     const auto curResLimitStream = InnerThreadLocalContainer::GetCurrentResLimitStream();
     if (curResLimitStream != nullptr && curResLimitStream->GetResLimitFlag(type)) {
-        *value = curResLimitStream->GetResValue(type);
-        RT_LOG(RT_LOG_INFO, "stream_id=%d, type=%d, value=%u.", curResLimitStream->Id_(), type, *value);
+        *value = curResLimitStream->GetResValue(type) / 2;
+        RT_LOG(RT_LOG_INFO, "[CHR]stream_id=%d, type=%d, value=%u.", curResLimitStream->Id_(), type, *value);
     } else {
         Device* dev = InnerThreadLocalContainer::GetDevice();
         if (dev == nullptr) {
@@ -7752,8 +7751,8 @@ rtError_t ApiImpl::GetResInCurrentThread(const rtDevResLimitType_t type, uint32_
             dev = curCtx->Device_();
 	        NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
         }
-        *value = dev->GetResValue(type);
-        RT_LOG(RT_LOG_INFO, "drv devId=%u, type=%d, value=%u.", dev->Id_(), type, *value);
+        *value = dev->GetResValue(type) / 2;
+        RT_LOG(RT_LOG_INFO, "[CHR]drv devId=%u, type=%d, value=%u.", dev->Id_(), type, *value);
     }
     return RT_ERROR_NONE;
 }
