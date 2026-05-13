@@ -28,6 +28,8 @@
 #include "prof_acl_api.h"
 #include "heterogenous.h"
 #include "runtime_keeper.h"
+#include "symbol/symbol_table.hpp"
+#include "context/context.hpp"
 #include "global_state_manager.hpp"
 #include "api_handle_guard.h"
 
@@ -176,6 +178,42 @@ rtError_t rtFunctionRegister(void *binHandle, const void *stubFunc, const char_t
     const rtError_t ret = apiInstance->FunctionRegister(prog, stubFunc, stubName, kernelInfoExt, funcMode);
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_DUPLICATE, ACL_ERROR_RT_KERNEL_DUPLICATE);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+void rtRegisterVariable(void *binHandle, const void *hostVar, const char *deviceVarName,
+                        size_t size, uint32_t flags, void *reserve)
+{
+    (void)reserve;
+    const rtError_t error = SymbolTable::Instance()->Register(binHandle, hostVar, deviceVarName, size, flags);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Register variable failed, hostVar=%p, deviceVarName=%s, error=%#x",
+            hostVar, deviceVarName, static_cast<uint32_t>(error));
+    }
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtSymbolLookup(const void *hostVar, void **devPtr, size_t *size)
+{
+    NULL_PTR_RETURN_MSG_OUTER(hostVar, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(devPtr, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(size, RT_ERROR_INVALID_VALUE);
+
+    Context *const curCtx = Runtime::Instance()->CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+    NULL_PTR_RETURN_MSG_OUTER(curCtx->Device_(), RT_ERROR_DEVICE_NULL);
+    const uint32_t deviceId = static_cast<uint32_t>(curCtx->Device_->Id_());
+
+    rtError_t error = SymbolTable::Instance()->GetDeviceAddress(hostVar, deviceId, devPtr);
+    if (error != RT_ERROR_NONE) {
+        return GetRtExtErrCodeAndSetGlobalErr(error);
+    }
+
+    error = SymbolTable::Instance()->GetSize(hostVar, size);
+    if (error != RT_ERROR_NONE) {
+        return GetRtExtErrCodeAndSetGlobalErr(error);
+    }
     return ACL_RT_SUCCESS;
 }
 

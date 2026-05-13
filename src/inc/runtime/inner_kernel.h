@@ -58,6 +58,19 @@ RTS_API rtError_t rtFuncGetSize(const rtFuncHandle funcHandle, size_t *aicSize, 
  */
 RTS_API rtError_t rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHandle);
 
+/**
+ * @ingroup rt_kernel
+ * @brief lookup GM global variable symbol address and size
+ * @param [in] hostVar   host symbol pointer (shadow variable)
+ * @param [out] devPtr   device symbol address
+ * @param [out] size     symbol size
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_SYMBOL symbol not found
+ * @return RT_ERROR_INVALID_VALUE for error input
+ * @note Internal interface, called by ACL layer
+ */
+RTS_API rtError_t rtSymbolLookup(const void *hostVar, void **devPtr, size_t *size);
+
 #if defined(__cplusplus)
 }
 #endif

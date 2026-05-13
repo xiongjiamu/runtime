@@ -2,7 +2,7 @@
 
 ## 1.1、需求背景&软件功能介绍
 
-**需求来源**：本需求对标 CUDA Runtime API，提供符号映射表注册、符号地址查询、符号大小查询、符号内存拷贝功能。CUDA 通过 `__cudaRegisterFatBinary` 和 `__cudaRegisterVar` 注册符号映射关系，用户可通过  `aclrtGetSymbolAddress`、`aclrtGetSymbolSize`、`aclrtMemcpyFromSymbol`、`aclrtMemcpyFromSymbolAsync`、`aclrtMemcpyToSymbol`、`aclrtMemcpyToSymbolAsync`接口==操作设备端符号==。
+**需求来源**：本需求对标 CUDA Runtime API，提供符号映射表注册、符号地址查询、符号大小查询、符号内存拷贝功能。程序执行前通过 `rtRegisterVariable`注册符号映射关系，用户可使用  `aclrtGetSymbolAddress`、`aclrtGetSymbolSize`、`aclrtMemcpyFromSymbol`、`aclrtMemcpyFromSymbolAsync`、`aclrtMemcpyToSymbol`、`aclrtMemcpyToSymbolAsync`接口`操作设备端符号`。
 
 **需求功能实现**：
 - 定义符号表数据结构 `SymbolEntry`，维护 hostVar 到设备符号信息的映射
@@ -11,6 +11,10 @@
 - 实现 6 个 ACL 对外接口：`aclrtGetSymbolAddress`、`aclrtGetSymbolSize`、`aclrtMemcpyFromSymbol`、`aclrtMemcpyFromSymbolAsync`、`aclrtMemcpyToSymbol`、`aclrtMemcpyToSymbolAsync`
 - 新增错误码 `ACL_ERROR_RT_INVALID_SYMBOL` 和 `RT_ERROR_INVALID_SYMBOL`
 - 在 Program 销毁时自动清理符号表
+
+**符号统一命名规范建议**：TODO
+- 核函数符号
+- GM全局变量符号 或 设备端全局变量符号
 
 ### 1.1.1 CUDA 符号机制详解
 
@@ -54,7 +58,7 @@ __device__ float intermediateResult[512];
 CUDA Runtime 提供三类注册接口，CANN Runtime 已有大部分对应实现，本次仅需补齐变量符号注册缺口。
 
 ```mermaid
-flowchart TD
+flowchart BT
     subgraph CUDA注册流程
         A[编译器生成fatbin] --> B[__cudaRegisterFatBinary]
         B --> C[返回fatbinHandle]
@@ -67,11 +71,11 @@ flowchart TD
 
 **CANN 与 CUDA 对应关系**：
 
-| CUDA 接口                   | CANN 对应接口                                     | 是否需要新增       | 说明                     |     |
-| ------------------------- | --------------------------------------------- | ------------ | ---------------------- | --- |
-| `__cudaRegisterFatBinary` | `aclrtBinaryLoad` / `aclrtBinaryLoadFromFile` | **已存在，无需新增** | 加载 binary，返回 binHandle |     |
-| `__cudaRegisterFunction`  | `rtFunctionRegister`                          | **已存在，无需新增** | kernel 函数符号注册          |     |
-| `__cudaRegisterVar`       | `rtRegisterVariable`                          | **本次新增**     | 变量符号注册，为唯一缺口           |     |
+| CUDA 接口                   | CANN 对应接口                                     | 是否需要新增       | 说明                     |
+| ------------------------- | --------------------------------------------- | ------------ | ---------------------- |
+| `__cudaRegisterFatBinary` | `aclrtBinaryLoad` / `aclrtBinaryLoadFromFile` | **已存在，无需新增** | 加载 binary，返回 binHandle |
+| `__cudaRegisterFunction`  | `rtFunctionRegister`                          | **已存在，无需新增** | kernel 函数符号注册          |
+| `__cudaRegisterVar`       | `rtRegisterVariable`                          | **本次新增**     | 变量符号注册，为唯一缺口           |
 
 **符号变量注册流程**：
 nvcc 编译器在编译时自动生成注册代码，在程序启动时（`main()` 执行前）完成符号注册：
@@ -226,21 +230,24 @@ cudaMemcpyToSymbol(constData, hostData, size);  // 直接用符号名
 
 **符号机制适用场景**：异构编译&单体程序（Host & Device代码混合编译，生成一个可执行.o文件）
 1. 支持AICORE算子中的全局变量。
-	1. main函数所在的文件中定义的__ device __ 全局变量（不包括static修饰的全局变量）
-	2. 在文件A定义，在文件B中声明为extern的__ device __ 的全局变量。如：extern __ device __ convWeights。只支持毕昇编译选项-dc编译模式（cuda：rdc=true），即将A/B/C多个文件编译到一个.o中，生成一个binHandleABC
-	3. 支持的数据类型：基础数据类型、函数指针、结构体、数组；不支持class。此外，不支持函数指针指向的函数体实现不能区分vec和cube的mix算子
+	1. main函数所在的文件中定义的GM全局变量（不包括static修饰的全局变量）
+	2. 在文件A定义，在文件B中声明为extern的GM全局变量。如：extern __gm__ convWeights。只支持毕昇编译选项-dc编译模式（cuda：rdc=true），即将A/B/C多个文件编译到一个.o中，生成一个binHandleABC
+	3. 支持的数据类型：基础数据类型、函数指针、结构体、数组；不支持class。此外，不支持函数指针指向的函数体实现 是不能区分vec和cube的mix算子（编译器报错）
 2. 不支持AICPU算子中的全局变量。
-3. 多device场景：符号地址查询和拷贝仅针对当前 device，不支持跨 device 使用。
-4. aclrtGetSymbolAddress/aclrtGetSymbolSize只能访问由运行时API自动加载/隐式加载的符号。如 在编译器隐式加载了binary后(binHandle1)，用户又显示加载了相同的binary(binHandle2)，接口只能获取跟binHandle1对应的地址。
-5. 支持在aclgraph中使用aclrtMemcpyToSymbolAsync/aclrtMemcpyFromSymbolAsync，和cuda对齐。
-6. 不支持GE入图
+3. aclrtGetSymbolAddress/aclrtGetSymbolSize只能访问由运行时API自动加载/隐式加载的符号。如 在编译器隐式加载了binary后(binHandle1)，用户又显示加载了相同的binary(binHandle2)，接口只能获取跟binHandle1对应的地址。
+4. 多device场景：符号地址查询和拷贝仅针对当前 device，不支持跨 device 使用。
+5. 在aclgraph场景，使用aclrtMemcpyToSymbolAsync/aclrtMemcpyFromSymbolAsync正常，使用其他接口报错，和cuda对齐。
 
 **符号表生命周期**：只支持增删查，不支持修改
 
-AICORE异构编译：
+**拓展**：AICORE异构编译
 https://www.hiascend.com/document/detail/zh/canncommercial/900/compiler/BishengCompiler/atlas_bisheng_10_0011.html
 A5编译命令：bisheng A.asc --npu-soc=Ascend950PR_9589 -o A.o
 A2编译命令：bisheng B.asc --npu-soc=Ascend910B1 -o B.o
+-dc编译A.asc/B.asc为一个.o二进制文件：
+- bisheng -dc A.asc B.asc --npu-soc=Ascend950PR_9589
+- bisheng A.o B.o -o final
+
 ```C
 // 支持不同的hostvar带相同的deviceVarName： rdc = true(对应毕昇编译选项-dc)：A/B/C三个文件，生成一个binHandle（binHandleABC）
 A.asc
@@ -280,13 +287,14 @@ C.asc
 
 ## 1.4、上下文分析
 
-### 整体架构
-采用现有分层架构设计
+### 总体方案
+1、采用现有分层架构设计
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                    ACL 对外层 (用户调用)                       │
 │  aclrtGetSymbolAddress / aclrtGetSymbolSize                  │
-│  aclrtMemcpyFromSymbol / aclrtMemcpyToSymbol (含异步场景)     │
+│  aclrtMemcpyFromSymbol / aclrtMemcpyToSymbol                │
+│  aclrtMemcpyFromSymbolAsync / aclrtMemcpyToSymbolAsync      │
 ├─────────────────────────────────────────────────────────────┤
 │                    ACL impl 层                                │
 │  symbol.cpp: 参数校验 + profiling + 调用 RT 接口              │
@@ -295,14 +303,25 @@ C.asc
 │  api_c_symbol.cc: rtRegisterVariable / rtSymbolLookup        │
 │  错误码转换: GetRtExtErrCodeAndSetGlobalErr                   │
 ├─────────────────────────────────────────────────────────────┤
-│                    RT 符号管理层                              │
-│  SymbolTable 单例（增删查）: 符号注册/查找/地址计算/清理          │
-├─────────────────────────────────────────────────────────────┤
-│                    RT 核心层                                     │
+│                   Runtime核心模块                            │
+│  SymbolTable模块（增删查）: 符号注册/查找/地址计算/清理         │
 │  Program: baseAddrAlign_[deviceId] + GetGlobalSymbol(deviceVarName)   │
-│  内存模块: rtMemcpy / rtMemcpyAsync                            │
+│  内存模块: rtMemcpy / rtMemcpyAsync                          │
 └─────────────────────────────────────────────────────────────┘
 ```
+
+2、接口声明及实现文件设计
+
+| 描述                      | 实际位置                                                          |
+| ----------------------- | ------------------------------------------------------------- |
+| 6个acl接口声明               | `include\external\acl\acl_rt.h`                               |
+| 6个acl接口实现               | `src\acl\aclrt_impl\memory.cpp`                               |
+| 注册6个acl接口到 wrapper 宏    | `src\acl\aclrt_impl\acl_rt_wrapper.h`                         |
+| `rtRegisterVariable` 声明 | `pkg_inc/runtime/runtime/kernel.h`                            |
+| `rtSymbolLookup` 声明     | `src/inc/runtime/inner_kernel.h`                              |
+| `rtRegisterVariable` 实现 | `src/runtime/api/api_c.cc`                                    |
+| `rtSymbolLookup` 实现     | `src/runtime/api/api_c.cc`                                    |
+| `SymbolTable`符号表实现      | `src/runtime/core/inc/symbol/`、`src/runtime/core/src/symbol/` |
 
 ### 时序图
 
@@ -311,25 +330,35 @@ C.asc
 
 ```mermaid
 sequenceDiagram
-    participant User as 用户代码
+    participant Compiler as 编译器
     participant ACL as ACL接口
     participant RT as Runtime
-    participant Table as SymbolTable
-    participant Program as Program
+    participant Table as SymbolTable模块
+    participant Program as Program模块
     
-    User->>ACL: aclrtBinaryLoad()
+    Compiler->>ACL: aclrtBinaryLoad()
     ACL->>RT: 加载 binary
     RT->>Program: 创建 Program 对象
-    RT-->>User: 返回 binHandle
+    RT-->>Compiler: 返回 binHandle
     
-    Note over User: 编译器生成的注册代码<br>程序运行时执行，非用户手动调用
-    User->>RT: rtRegisterVariable(binHandle, hostVar, ...)
+    Compiler->>RT: rtRegisterVariable(binHandle, hostVar, ...)
     RT->>Table: SymbolTable::Register()
     Table->>Program: GetGlobalSymbol(deviceVarName)
     Program-->>Table: 返回偏移量
     Table->>Table: 插入 symbolMap_[hostVar] = symbolEntry
     Table-->>RT: 返回成功
-    RT-->>User: 注册完成
+    RT-->>Compiler: 注册完成
+```
+
+```C
+struct SymbolEntry {
+    void *binHandle;              // Program 指针（binary handle）
+    const void *hostVar;          // host 符号指针（键）
+    const char *deviceVarName;    // 设备符号名称
+    uint32_t deviceSymbolOffset;  // 设备符号偏移量
+    uint32_t deviceSymbolSize;    // 符号大小
+    uint32_t flags;               // 符号属性标志，是否global/extern
+};
 ```
 
 #### 符号地址查询流程
@@ -345,8 +374,8 @@ sequenceDiagram
     UserApp->>ACL: aclrtGetSymbolAddress(symbol, &devPtr)
     ACL->>ACLImpl: aclrtGetSymbolAddressImpl()
     Note over ACLImpl: 参数校验<br>profiling注册
-    ACLImpl->>SymbolTable: Lookup(hostVar, &entry)
-    SymbolTable-->>ACLImpl: 返回 SymbolEntry
+    ACLImpl->>SymbolTable: SymbolTable::Lookup(hostVar, &entry)
+    SymbolTable-->>ACLImpl: 返回 entry
     ACLImpl->>Program: CheckLoaded2Device()
     ACLImpl->>Program: GetBinAlignBaseAddr(deviceId)
     Program-->>ACLImpl: 返回 alignBaseAddr
@@ -354,8 +383,6 @@ sequenceDiagram
     ACLImpl-->>ACL: 返回结果
     ACL-->>UserApp: 返回设备地址
 ```
-
-
 
 #### 符号内存拷贝流程
 
@@ -366,16 +393,13 @@ sequenceDiagram
     participant ACLImpl as ACL实现层
     participant SymbolTable as SymbolTable模块
     participant Memory as 内存模块
-    participant Program as Program模块
 
     UserApp->>ACL: aclrtMemcpyFromSymbol(dst, dstMax, symbol, count, offset, kind)
     ACL->>ACLImpl: aclrtMemcpyFromSymbolImpl()
     Note over ACLImpl: 参数校验<br>profiling注册
-    ACLImpl->>SymbolTable: Lookup(symbol)
-    SymbolTable-->>ACLImpl: 返回 SymbolEntry
-    ACLImpl->>Program: GetBinAlignBaseAddr(deviceId)
-    Program-->>ACLImpl: 返回 alignBaseAddr
-    Note over ACLImpl: 校验 offset+count <= symbolSize<br>计算 devAddr = alignBaseAddr + offset
+    ACLImpl->>SymbolTable: rtSymbolLookup(symbol)
+    SymbolTable-->>ACLImpl: 返回devPtr和size
+    Note over ACLImpl: 计算 devAddr = devPtr + offset
     ACLImpl->>Memory: rtMemcpy(dst, dstMax, devAddr, count, kind)
     Memory-->>ACLImpl: 返回拷贝结果
     ACLImpl-->>ACL: 返回结果
@@ -383,6 +407,7 @@ sequenceDiagram
 ```
 
 #### 符号去注册流程
+Program 销毁时，或用户调用aclrtBinaryUnload 自动清理符号表
 
 ```mermaid
 sequenceDiagram
@@ -415,79 +440,43 @@ sequenceDiagram
 
 #### 一、符号注册流程修改
 
-**目标**：建立 hostVar 到 Device 符号的映射关系。
+**目标**：建立 hostVar 到 Device 符号的映射关系。业务逻辑 参考1.4章节时序图。
 
-```mermaid
-flowchart TD
-    subgraph CUDA_Register["CUDA 注册流程"]
-        A1["编译器 nvcc"] --> B1["生成 fatbin + Host 注册代码"]
-        B1 --> C1["程序启动:<br>__cudaRegisterFatBinary"]
-        C1 --> D1["__cudaRegisterVar<br>hostVar - deviceOffset"]
-        D1 --> E1["CUDA 符号表"]
-    end
-
-    subgraph CANN_Register["CANN 注册流程"]
-        A2["编译器 bisheng"] --> B2["生成 binary + 注册代码"]
-        B2 --> C2["用户调用: aclrtBinaryLoad"]
-        C2 --> D2["返回 binHandle (Program)"]
-        D2 --> E2["编译器调用:<br>rtRegisterVariable<br>hostVar - deviceVarName"]
-        E2 --> F2["SymbolTable::Register"]
-        F2 --> G2["Program::GetGlobalSymbol<br>获取偏移量"]
-        G2 --> H2["构建 SymbolEntry<br>binHandle + hostVar +<br>deviceSymbolOffset + size"]
-        H2 --> I2["插入 symbolMap_<br>hostVar作为Key"]
-        I2 --> J2["CANN 符号表"]
-        
-    end
-
-    E1 -.->|"对应"| J2
-```
-
-**文字说明**：
-
-1. **编译器生成注册代码**：编译器在用户代码中插入 `rtRegisterVariable` 调用
-2. **RT API 层接收调用**：`api_c_symbol.cc` 透传到 SymbolTable 单例
-3. **获取符号偏移量**：调用 `Program::GetGlobalSymbol(deviceVarName)` 从 binary ELF 解析偏移量
-4. **构建 SymbolEntry**：包含 binHandle、hostVar、offset、size、flags
-5. **插入符号表**：以 hostVar 为 Key 存入 `symbolMap_`
-
-**涉及文件修改**：
-
-| 文件 | 修改内容 |
-|-----|---------|
-| `rt_inner_symbols.h` | 新增 `rtRegisterVariable` 函数声明（pkg_inc 接口） |
-| `api_c_symbol.cc` | 实现 `rtRegisterVariable`，调用 SymbolTable::Register |
-| `symbol_table.hpp/cpp` | 实现 `Register()` 方法，参数校验 + 偏移量获取 + 插入 |
-
----
+1. SymbolTable类和SymbolEntry结构体创建，参考：1.6.3章节
+2. **编译器生成注册代码**：编译器在用户代码中插入 `rtRegisterVariable` 调用
+3. **RT API 层接收调用**：RT接口透传到 SymbolTable 单例调用`Register()`方法
+4. **获取符号偏移量**：调用 `Program::GetGlobalSymbol(deviceVarName)` 从 binary ELF 解析偏移量
+5. **构建 SymbolEntry**：包含 binHandle、hostVar、deviceVarName、deviceSymbolOffset、size、flags
+6. **插入符号表**：以 hostVar 为 Key 存入 `symbolMap_`
 
 #### 二、符号地址查询流程修改
 
 **目标**：根据 hostVar 查找符号表，返回设备地址。不同device基地址不同，切换 Device 后，相同符号返回不同的设备地址deviceSymbolAddr。
 
 ```mermaid
-flowchart TD
+flowchart BT
     subgraph Lookup_Flow["符号地址查询流程"]
-        A["aclrtGetSymbolAddress 入口"] --> B{symbol != NULL?}
-        B -->|否| C["返回 ACL_ERROR_INVALID_PARAM"]
+        A["aclrtGetSymbolAddress入口"] --> B{symbol != NULL?}
+        B -->|否| C["返回<br>ACL_ERROR_INVALID_PARAM"]
         B -->|是| D{devPtr != NULL?}
         D -->|否| C
         D -->|是| E["ACL_PROFILING_REG<br>注册性能统计"]
-        E --> F["调用 rtSymbolLookup"]
-        F --> G["获取当前 context + deviceId"]
-        G --> H["SymbolTable::GetDeviceAddress"]
-        H --> I["Lookup hostVar<br>查找 symbolMap_，获取offset"]
+        E --> F["调用rtSymbolLookup"]
+        F --> G["获取当前context + deviceId"]
+        G --> H["SymbolTable::<br>GetDeviceAddress"]
+        H --> I["根据hostVar查找<br>symbolMap_，获取offset"]
         I --> J{找到?}
-        J -->|否| K["返回 RT_ERROR_INVALID_SYMBOL<br>转换为 ACL_ERROR_RT_INVALID_SYMBOL"]
-        J -->|是| L["CheckLoaded2Device()<br>确保二进制加载到device<br>Program::GetBinAlignBaseAddr<br>获取 baseAddrAlign_"]
-        L --> M["计算 devPtr = baseAddrAlign + offset"]
+        J -->|否| K["返回<br>RT_ERROR_INVALID_SYMBOL<br>转换为<br>ACL_ERROR_RT_INVALID_SYMBOL"]
+        J -->|是| L["CheckLoaded2Device()<br>确保二进制加载到device<br>Program::<br>GetBinAlignBaseAddr<br>获取baseAddrAlign_"]
+        L --> M["计算devPtr=<br>baseAddrAlign + offset"]
         M --> N["返回 ACL_SUCCESS"]
     end
 ```
 
-**文字说明**：
+**流程说明**：
 
 1. **参数校验**：ACL impl 层检查 symbol 和 devPtr 非空
-2. **Profiling 注册**：`ACL_PROFILING_REG(acl: :AclProfType: :AclrtGetSymbolAddress)`
+2. **Profiling 上报**：`ACL_PROFILING_REG(acl: :AclProfType: :AclrtGetSymbolAddress)`
 3. **调用 RT API**：`rtSymbolLookup(hostVar, &devPtr, &size)`
 4. **获取 Context**：从当前 Context 获取 deviceId
 5. **查找符号表**：`SymbolTable::Lookup(hostVar)` 返回 SymbolEntry
@@ -497,73 +486,63 @@ flowchart TD
 7. **地址计算**：`devPtr = baseAddrAlign_[deviceId] + entry->deviceSymbolOffset`
 8. **错误码转换**：RT 内部错误码通过 `GetRtExtErrCodeAndSetGlobalErr` 转换为 ACL 错误码
 
-**涉及文件修改**：
-
-| 文件                     | 修改内容                                                    |
-| ---------------------- | ------------------------------------------------------- |
-| `acl_rt.h`             | 新增 `aclrtGetSymbolAddress` 接口声明                         |
-| `symbol.cpp`           | 实现 `aclrtGetSymbolAddressImpl`，参数校验 + profiling + 调用 RT |
-| `rt_inner_symbols.h`   | 新增 `rtSymbolLookup` 函数声明                                |
-| `api_c_symbol.cc`      | 实现 `rtSymbolLookup`，获取 context + 调用 SymbolTable         |
-| `symbol_table.hpp/cpp` | 实现 `GetDeviceAddress()` 和 `Lookup()` 方法                 |
-| `acl_rt_wrapper.h`     | 注册 1 个新接口到 wrapper 宏                                    |
-| `prof_reporter.h`      | 新增枚举值：`AclrtGetSymbolAddress`、`AclrtGetSymbolSize`      |
-
 #### 三、符号大小查询流程修改
 
 **目标**：根据 hostVar 查找符号表，返回符号大小。
 
 ```mermaid
-flowchart TD
+flowchart BT
     subgraph Lookup_Flow["符号大小查询流程"]
-        A["aclrtGetSymbolSize 入口"] --> B{symbol != NULL?}
-        B -->|否| C["返回 ACL_ERROR_INVALID_PARAM"]
+        A["aclrtGetSymbolSize入口"] --> B{symbol != NULL?}
+        B -->|否| C["返回<br>ACL_ERROR_INVALID_PARAM"]
         B -->|是| D{devPtr != NULL?}
         D -->|否| C
         D -->|是| E["ACL_PROFILING_REG<br>注册性能统计"]
-        E --> F["调用 rtSymbolLookup"]
-        F --> G["获取当前 context + deviceId"]
+        E --> F["调用rtSymbolLookup"]
+        F --> G["获取当前<br>context + deviceId"]
         G --> H["SymbolTable::GetSize"]
-        H --> I["Lookup hostVar<br>查找 symbolMap_，获取size"]
+        H --> I["根据hostVar查找<br>symbolMap_，获取size"]
         I --> J{找到?}
-        J -->|否| K["返回 RT_ERROR_INVALID_SYMBOL<br>转换为 ACL_ERROR_RT_INVALID_SYMBOL"]
+        J -->|否| K["返回<br>RT_ERROR_INVALID_SYMBOL<br>转换为<br>ACL_ERROR_RT_INVALID_SYMBOL"]
         J -->|是| L["返回设备大小size"]
         L --> M["返回 ACL_SUCCESS"]
     end
 ```
+
+流程说明，参考符号地址查询流程
 
 #### 四、符号内存拷贝流程修改
 
 **目标**：从/向符号拷贝数据，支持同步和异步两种模式。
 
 ```mermaid
-flowchart TD
+flowchart BT
     subgraph Memcpy_Flow["符号内存拷贝流程"]
         A["aclrtMemcpyFromSymbol 入口"] --> B{参数校验}
         B -->|"dst/symbol/count == NULL"| C["返回 ACL_ERROR_INVALID_PARAM"]
         B -->|"count > dstMax"| C
         B -->|"kind 非法"| C
         B -->|校验通过| D["ACL_PROFILING_REG"]
-        D --> E["调用 rtSymbolLookup<br>获取 devPtr + symbolSize"]
+        D --> E["调用rtSymbolLookup<br>获取devPtr + symbolSize"]
         E --> F{符号找到?}
-        F -->|否| G["返回 ACL_ERROR_RT_INVALID_SYMBOL"]
-        F -->|是| H{"offset + count > symbolSize?"}
+        F -->|否| G["返回<br>ACL_ERROR_RT_INVALID_SYMBOL"]
+        F -->|是| H{"offset+count>symbolSize?"}
         H -->|是| C
         H -->|否| I["计算实际地址<br>srcAddr = devPtr + offset"]
         I --> J{stream != NULL?}
-        J -->|是| K["调用 rtMemcpyAsync<br>dst, dstMax, srcAddr, count, kind, stream"]
-        J -->|否| L["调用 rtMemcpy<br>dst, dstMax, srcAddr, count, kind"]
+        J -->|是| K["调用 rtMemcpyAsync"]
+        J -->|否| L["调用 rtMemcpy"]
         K --> M["返回结果"]
         L --> M
     end
 ```
 
-**文字说明**：
+**流程说明**：
 
 1. **参数校验**：检查 dst、symbol、count 非空，count <= dstMax，kind 合法
 	1. aclrtMemcpyToSymbol/aclrtMemcpyToSymbolAsync的kind报错行为和cuda对齐：仅支持RT_MEMCPY_HOST_TO_DEVICE和RT_MEMCPY_DEFAULT，不支持自动纠错。
 	2. aclrtMemcpyFromSymbol/aclrtMemcpyFromSymbolAsync的kind报错行为和cuda对齐：仅支持RT_MEMCPY_DEVICE_TO_HOST和RT_MEMCPY_DEFAULT，不支持自动纠错。
-2. **Profiling 注册**：记录接口调用统计
+2. **Profiling 上报**：记录接口调用统计
 3. **符号查询**：`rtSymbolLookup` 获取符号地址和大小
 4. **边界检查**：确保 `offset + count <= symbolSize`，防止越界访问
 5. **地址计算**：`srcAddr = devPtr + offset`（从符号偏移处开始拷贝）
@@ -572,21 +551,12 @@ flowchart TD
    - 异步模式：调用 `rtMemcpyAsync(dst, dstMax, srcAddr, count, kind, stream)`
 7. **返回结果**：成功返回 `ACL_SUCCESS`，失败返回对应错误码
 
-**涉及文件修改**：
-
-| 文件                 | 修改内容                                                                                                        |
-| ------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `acl_rt.h`         | 新增 4 个拷贝接口声明（同步 + 异步版本）                                                                                     |
-| `symbol.cpp`       | 实现拷贝接口，参数校验 + profiling + 边界检查 + 地址计算 + rtMemcpy 调用                                                         |
-| `acl_rt_wrapper.h` | 注册 4 个新接口到 wrapper 宏                                                                                        |
-| `prof_reporter.h`  | 新增枚举值：`AclrtMemcpyFromSymbol`、`AclrtMemcpyFromSymbolAsync`、`AclrtMemcpyToSymbol`、`AclrtMemcpyToSymbolAsync` |
-
 #### 五、符号去注册流程修改
 
 **目标**：Program 销毁时自动清理符号表。参考 Kernel 函数表清理模式，将符号表清理逻辑放在 `Program::~Program()` 中，确保所有卸载路径都能触发。
 
 ```mermaid
-flowchart TD
+flowchart TB
     subgraph Cleanup_Flow["符号表清理流程"]
         A["Program::~Program"] --> B["SymbolTable::<br>RemoveByBinHandle<br>传入 this 指针"]
         B --> C["遍历 symbolMap_"]
@@ -610,26 +580,19 @@ flowchart TD
     end
 ```
 
-**文字说明**：
+**流程说明**：
 
 1. **清理位置**：在 `Program::~Program()` 析构函数开头调用 `SymbolTable::RemoveByBinHandle(this)`
 2. **触发路径**：无论是显式卸载（`rtDevBinaryUnRegister`、`aclrtBinaryUnLoad`）还是隐式卸载（Runtime 析构），都会触发 Program 析构
 3. **符号表清理**：调用 `RemoveByBinHandle` 遍历 `symbolMap_`，删除所有匹配条目
-4. **设计优势**：参考 Kernel 函数表清理模式，一处实现覆盖所有卸载路径
-
-**涉及文件修改**：
-
-| 文件 | 修改内容 |
-|-----|---------|
-| `program.cc` | 在 `Program::~Program()` 开头调用 `SymbolTable::RemoveByBinHandle` |
-| `symbol_table.hpp/cpp` | 实现 `RemoveByBinHandle()` 方法，遍历删除匹配条目 |
-
----
 
 #### 六、错误码机制修改
 
-**目标**：建立 RT 内部错误码到 ACL 外部错误码的转换机制。
+**目标**：建立 RT 内部返回码到 ACL 外部返回码，及对外用户错误码的完整转换机制。
+
 如：aclrtGetSymbolAddress -> rtSymbolLookup -> GetDeviceAddress -> SymbolTable::Lookup，找不到deviceVarName时报错。
+
+**错误码分层转换流程**：
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                    错误码分层转换流程                          │
@@ -645,30 +608,88 @@ flowchart TD
 │            直接返回（RT API 已转换）                           │
 │                                                              │
 │ 用户层: 接收 ACL_ERROR_RT_INVALID_SYMBOL                     │
+│                                                              │
+│ 对外用户错误码: COND_RETURN_AND_MSG_OUTER 输出 EE1011       │
+│                Reason: 通过hostVar无法找到对应的symbol      │
 └─────────────────────────────────────────────────────────────┘
+```
+
+TODO：已新增的错误返回码是否复用???
+```C
+rtErrMap_[RT_ERROR_SYMBOL_NOT_FOUND] = [ACL_ERROR_RT_SYMBOL_NOT_FOUND, "global symbol not found"]
+```
+
+**对外用户错误码设计**：
+
+符号未找到场景 复用 EE1011（参数无效），使用 `COND_RETURN_AND_MSG_OUTER` 输出：
+```cpp
+// 符号未找到时输出对外用户错误码
+COND_RETURN_AND_MSG_OUTER(it == symbolMap_.end(), RT_ERROR_INVALID_SYMBOL,
+    ErrorCode::EE1011, __func__,
+    hostVar, "hostVar", "The corresponding symbol cannot be found through hostVar.");
 ```
 
 **文字说明**：
 
 1. **RT 内部定义**：`internal_error_define.hpp` 定义 `RT_ERROR_INVALID_SYMBOL = 0x07090008`
 2. **映射配置**：`errcode_manage.cc` 添加映射 `rtErrMap_[RT_ERROR_INVALID_SYMBOL] = {ACL_ERROR_RT_INVALID_SYMBOL, "symbol not found"}`
-3. **转换时机**：`api_c_symbol.cc` 在 RT API 层调用 `GetRtExtErrCodeAndSetGlobalErr` 转换
+3. **转换时机**：在 RT API 层调用 `GetRtExtErrCodeAndSetGlobalErr` 转换
 4. **ACL 外部定义**：`rt_error_codes.h` 定义 `ACL_ERROR_RT_INVALID_SYMBOL = 107041`
 5. **传递规则**：ACL impl 层使用 `ACL_GET_ERRCODE_RTS` 直接返回，不再转换
+6. **对外用户错误码**：复用现有 EE1011，使用 `COND_RETURN_AND_MSG_OUTER` 输出，需引入头文件 `error_message_manage.hpp`
+   - 参数格式：（条件, RT内部错误码, ErrorCode::EE1011, func名, value值, param名, reason描述）
 
----
+#### 七、ACL接口添加profiling上报
 
-#### 七、构建系统修改
+**步骤 1：添加枚举（`prof_reporter.h`）**
 
-**目标**：将新源文件加入构建系统。
+```cpp
+enum AclProfType {
+    // 已有枚举...
+    
+    // 符号接口（新增这 6 行）
+    AclrtGetSymbolAddress,      // ← 新增
+    AclrtGetSymbolSize,         // ← 新增
+    AclrtMemcpyFromSymbol,      // ← 新增
+    AclrtMemcpyFromSymbolAsync, // ← 新增
+    AclrtMemcpyToSymbol,        // ← 新增
+    AclrtMemcpyToSymbolAsync,   // ← 新增
+    
+    AclRtProfTypeEnd
+};
+```
 
-**涉及文件修改**：
+**步骤 2：添加宏调用（`symbol.cpp`）**
 
-| 文件 | 修改内容 |
-|-----|---------|
-| `runtime.cmake` | 添加 `symbol_table.cpp` 和 `api_c_symbol.cc` 到源文件列表 |
-| `src/acl/aclrt_impl/CMakeLists.txt` | 添加 `symbol.cpp` 到源文件列表 |
-| `api_c_tiny_stub.cc` | 新增 `rtRegisterVariable` 和 `rtSymbolLookup` 的 stub 实现 |
+```cpp
+aclError aclrtGetSymbolAddressImpl(...)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtGetSymbolAddress);  // ← 加这一行
+    // 业务逻辑...
+}
+
+// 其他 5 个接口同样加一行宏
+aclError aclrtGetSymbolSizeImpl(...) {
+    ACL_PROFILING_REG(acl::AclProfType::AclrtGetSymbolSize);  // ← 加
+    ...
+}
+```
+
+**步骤 3：添加名称映射（`profiling_manager.cpp`）**
+
+```cpp
+const std::map<AclProfType, std::string> PROF_TYPE_TO_NAMES = {
+    // 已有映射...
+    
+    // 符号接口（新增这 6 行）
+    {AclProfType::AclrtGetSymbolAddress, "aclrtGetSymbolAddress"},      // ← 新增
+    {AclProfType::AclrtGetSymbolSize, "aclrtGetSymbolSize"},            // ← 新增
+    {AclProfType::AclrtMemcpyFromSymbol, "aclrtMemcpyFromSymbol"},      // ← 新增
+    {AclProfType::AclrtMemcpyFromSymbolAsync, "aclrtMemcpyFromSymbolAsync"}, // ← 新增
+    {AclProfType::AclrtMemcpyToSymbol, "aclrtMemcpyToSymbol"},          // ← 新增
+    {AclProfType::AclrtMemcpyToSymbolAsync, "aclrtMemcpyToSymbolAsync"}, // ← 新增
+};
+```
 
 ### 1.6.2、函数描述
 
@@ -818,7 +839,7 @@ bit1 global
 	1：global变量，比如 __gm__ a
 	0：非global变量，比如static、weak修饰的，static __gm__ a
 ```
-2、根据hostVar查询符号地址和size信息
+2、根据hostVar查询符号地址和size信息，合并了rtGetSymbolAddress和rtGetSymbolSize两个rt接口。
 ```C
 /**
  * @ingroup runtime_symbols
@@ -873,14 +894,14 @@ private:
 
 ### 1.6.4、异常处理
 
-| 异常场景                        | 处理方式                           | 日志输出                                                       |
-| --------------------------- | ------------------------------ | ---------------------------------------------------------- |
-| symbol 为 NULL               | 返回 ACL_ERROR_INVALID_PARAM     | 无日志（参数校验）                                                  |
-| devPtr/size 为 NULL          | 返回 ACL_ERROR_INVALID_PARAM     | 无日志（参数校验）                                                  |
-| count > dstMax              | 返回 ACL_ERROR_INVALID_PARAM     | 无日志（参数校验）                                                  |
-| kind 非法                     | 返回 ACL_ERROR_INVALID_PARAM     | 无日志（参数校验）                                                  |
-| offset + count > symbolSize | 返回 ACL_ERROR_INVALID_PARAM     | 无日志（参数校验）                                                  |
-| 符号未找到                       | 返回 ACL_ERROR_RT_INVALID_SYMBOL | RT_LOG_ERROR "Symbol hostVar=%p not found in symbol table" |
+| 异常场景                        | 处理方式                           |
+| --------------------------- | ------------------------------ |
+| symbol 为 NULL               | 返回 ACL_ERROR_INVALID_PARAM     |
+| devPtr/size 为 NULL          | 返回 ACL_ERROR_INVALID_PARAM     |
+| count > dstMax              | 返回 ACL_ERROR_INVALID_PARAM     |
+| kind 非法                     | 返回 ACL_ERROR_INVALID_PARAM     |
+| offset + count > symbolSize | 返回 ACL_ERROR_INVALID_PARAM     |
+| 符号未找到                       | 返回 ACL_ERROR_RT_INVALID_SYMBOL |
 
 ## 1.7、性能需求
 
@@ -889,14 +910,24 @@ private:
 ## 1.8、维测需求
 
 **符号未找到**：
-```C
-COND_RETURN_ERROR_MSG_INNER(it == symbolMap_.end(), RT_ERROR_INVALID_SYMBOL,
-    "Symbol hostVar=%p not found in symbol table", hostVar);
+```cpp
+// 内部错误日志
+RT_LOG_INNER_MSG(RT_LOG_ERROR, "Symbol hostVar=%p not found in symbol table", hostVar);
 
-ACL_LOG_CALL_ERROR("rtSymbolLookup failed, runtime result = %d", rtErr);
+// 对外用户错误码
+COND_RETURN_AND_MSG_OUTER(it == symbolMap_.end(), RT_ERROR_INVALID_SYMBOL,
+    ErrorCode::EE1011, __func__,
+    hostVar, "hostVar", "The corresponding symbol cannot be found through hostVar.");
 ```
 
-**符号注册重复**：TODO：更新还是不更新
+输出示例：
+```
+EE1011: aclrtGetSymbolAddress failed. Value 0x00401000 for parameter hostVar is invalid. Reason: The corresponding symbol cannot be found through hostVar.
+Possible Cause: N/A
+Solution: 1.Check the input parameter range of the function. 2.Check the function invocation relationship.
+```
+
+**符号注册重复**：TODO：更新还是不更新，或者报错
 ```C
 RT_LOG(RT_LOG_WARNING, "Symbol hostVar=%p already registered, will update", hostVar);
 ```
@@ -918,7 +949,7 @@ ACL_LOG_ERROR("[Check][MemcpyToSymbolKind]kind[%d] must be ACL_MEMCPY_HOST_TO_DE
 // Thread A：运行期间动态 移除符号
 aclrtBinaryUnLoad(handle); // 移除符号（写操作）
 // Thread B：同时查找符号
-aclrtGetSymbolAddress(&symbol, &devPtr);  // → Lookup()（读操作）
+aclrtGetSymbolAddress(&symbol, &devPtr);  // → SymbolTable::Lookup()（读操作）
 ```
 
 涉及到读写符号表的地方 均使用 `std::mutex` 互斥锁保护。
