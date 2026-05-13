@@ -297,10 +297,10 @@ C.asc
 │  aclrtMemcpyFromSymbolAsync / aclrtMemcpyToSymbolAsync      │
 ├─────────────────────────────────────────────────────────────┤
 │                    ACL impl 层                                │
-│  symbol.cpp: 参数校验 + profiling + 调用 RT 接口              │
+│  memory.cpp: 参数校验 + profiling + 调用 RT 接口              │
 ├─────────────────────────────────────────────────────────────┤
 │                    RT API 层                                  │
-│  api_c_symbol.cc: rtRegisterVariable / rtSymbolLookup        │
+│  api_c.cc: rtRegisterVariable / rtSymbolLookup                │
 │  错误码转换: GetRtExtErrCodeAndSetGlobalErr                   │
 ├─────────────────────────────────────────────────────────────┤
 │                   Runtime核心模块                            │
@@ -659,7 +659,7 @@ enum AclProfType {
 };
 ```
 
-**步骤 2：添加宏调用（`symbol.cpp`）**
+**步骤 2：添加宏调用（`memory.cpp`）**
 
 ```cpp
 aclError aclrtGetSymbolAddressImpl(...)
