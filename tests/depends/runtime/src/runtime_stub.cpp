@@ -1046,6 +1046,13 @@ rtError_t aclStub::rtsFuncGetByName(const rtBinHandle binHandle, const char_t *k
   return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtFuncGetBySymbol(const void *symbolPtr, rtFuncHandle *funcHandle)
+{
+  (void)symbolPtr;
+  (void)funcHandle;
+  return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtBinaryGetGlobal(const rtBinHandle binHandle, const char_t *name, void **dptr, size_t *size)
 {
   (void)binHandle;
@@ -3530,6 +3537,11 @@ rtError_t rtsFuncGetByName(const rtBinHandle binHandle, const char_t *kernelName
   return MockFunctionTest::aclStubInstance().rtsFuncGetByName(binHandle, kernelName, funcHandle);
 }
 
+rtError_t rtFuncGetBySymbol(const void *symbolPtr, rtFuncHandle *funcHandle)
+{
+  *funcHandle = (rtFuncHandle)0x01U;
+  return MockFunctionTest::aclStubInstance().rtFuncGetBySymbol(symbolPtr, funcHandle);
+}
 
 rtError_t rtBinaryGetGlobal(const rtBinHandle binHandle, const char_t *name, void **dptr, size_t *size)
 {

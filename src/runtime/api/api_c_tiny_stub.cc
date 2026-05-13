@@ -1005,8 +1005,8 @@ rtError_t rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHan
 VISIBILITY_DEFAULT
 rtError_t rtFuncGetBySymbol(const void *symbolPtr, rtFuncHandle *funcHandle)
 {
-    unused(symbolPtr);
-    unused(funcHandle);
+    UNUSED(symbolPtr);
+    UNUSED(funcHandle);
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
