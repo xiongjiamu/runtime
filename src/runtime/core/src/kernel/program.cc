@@ -64,6 +64,14 @@ Program::Program(const rtKernelAttrType kernelAttrType)
 
 Program::~Program()
 {
+    ReleaseKernelsOnDestroy();
+    ReleaseBinaryOnDestroy();
+    ResetProgramAllocatorOnDestroy();
+    CloseBinaryHandleOnDestroy();
+}
+
+void Program::ReleaseKernelsOnDestroy()
+{
     kernelMapLock_.Lock();
     std::vector<const Kernel *> deletedKernels;
     for (uint32_t i = 0U; i < kernelPos_; i++) {
@@ -83,13 +91,19 @@ Program::~Program()
     }
 
     kernelMapLock_.Unlock();
+}
 
+void Program::ReleaseBinaryOnDestroy()
+{
     if ((!isUserData_) && (binary_ != nullptr)) {
         char_t *buff = static_cast<char_t *>(binary_);
         binary_ = nullptr;
         DELETE_A(buff);
     }
+}
 
+void Program::ResetProgramAllocatorOnDestroy()
+{
     if (progId_ < Runtime::maxProgramNum_) {
         RefObject<Program *> *const programItem = Runtime::Instance()->GetProgramAllocator()->GetDataToItem(progId_);
         if (programItem != nullptr) {
@@ -100,7 +114,10 @@ Program::~Program()
             }
         }
     }
+}
 
+void Program::CloseBinaryHandleOnDestroy()
+{
     if (binHandle_ != nullptr) {
         (void)mmDlclose(binHandle_);
         binHandle_ = nullptr;
