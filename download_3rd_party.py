@@ -67,7 +67,6 @@ def extract_urls(readme_path):
     with open(readme_path, "r", encoding="utf-8") as f:
         return parse_readme_for_urls(f.read())
 
-
 def main():
     target_dir = "third_party"
     if not os.path.exists(target_dir):
