@@ -13,7 +13,7 @@
 #include "prof_dev_api.h"
 #include "error_code.h"
 #include "devprof_drv_adprof.h"
-#include "aicpu_report_hdc.h"
+// #include "aicpu_report_hdc.h"
 #include "devprof_common.h"
 #include "config.h"
 #include "utils.h"
