@@ -288,7 +288,7 @@ C.asc
 ## 1.4、上下文分析
 
 ### 总体方案
-1、采用现有分层架构设计
+1、采用装饰器模式分层架构设计
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                    ACL 对外层 (用户调用)                       │
@@ -299,13 +299,15 @@ C.asc
 │                    ACL impl 层                                │
 │  memory.cpp: 参数校验 + profiling + 调用 RT 接口              │
 ├─────────────────────────────────────────────────────────────┤
-│                    RT API 层                                  │
-│  api_c.cc: rtRegisterVariable / rtSymbolLookup                │
-│  错误码转换: GetRtExtErrCodeAndSetGlobalErr                   │
+│                    RT API 层 (装饰器模式)                      │
+│  api_c.cc: rtRegisterVariable / rtSymbolLookup               │
+│  Api → ApiDecorator → ApiErrorDecorator → ApiImpl           │
+│  ApiErrorDecorator: 参数校验 (NULL_PTR_RETURN_MSG_OUTER)     │
+│  ApiImpl: 业务逻辑实现                                         │
 ├─────────────────────────────────────────────────────────────┤
 │                   Runtime核心模块                            │
 │  SymbolTable模块（增删查）: 符号注册/查找/地址计算/清理         │
-│  Program: baseAddrAlign_[deviceId] + GetGlobalSymbol(deviceVarName)   │
+│  Program: baseAddrAlign_[deviceId] + GetGlobalSymbol        │
 │  内存模块: rtMemcpy / rtMemcpyAsync                          │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -321,7 +323,7 @@ C.asc
 | `rtSymbolLookup` 声明     | `src/inc/runtime/inner_kernel.h`                              |
 | `rtRegisterVariable` 实现 | `src/runtime/api/api_c.cc`                                    |
 | `rtSymbolLookup` 实现     | `src/runtime/api/api_c.cc`                                    |
-| `SymbolTable`符号表实现      | `src/runtime/core/inc/symbol/`、`src/runtime/core/src/symbol/` |
+| `SymbolTable`符号表实现      | `src/runtime/core/inc/kernel/`、`src/runtime/core/src/kernel/` |
 
 ### 时序图
 
@@ -332,7 +334,9 @@ C.asc
 sequenceDiagram
     participant Compiler as 编译器
     participant ACL as ACL接口
-    participant RT as Runtime
+    participant RT as Runtime API层
+    participant Decorator as ApiErrorDecorator
+    participant Impl as ApiImpl
     participant Table as SymbolTable模块
     participant Program as Program模块
     
@@ -342,11 +346,16 @@ sequenceDiagram
     RT-->>Compiler: 返回 binHandle
     
     Compiler->>RT: rtRegisterVariable(binHandle, hostVar, ...)
-    RT->>Table: SymbolTable::Register()
-    Table->>Program: GetGlobalSymbol(deviceVarName)
-    Program-->>Table: 返回偏移量
+    RT->>Decorator: 参数校验 (binHandle/hostVar/deviceVarName)
+    Decorator->>Impl: ApiImpl::RegisterVariable()
+    Impl->>Table: SymbolTable::Register()
+    Table->>Program: ElfProgram::GetGlobalSymbol(deviceVarName)
+    Program-->>Table: 返回 offset + size
+    Table->>Table: 检查重复注册 (skip duplicate)
     Table->>Table: 插入 symbolMap_[hostVar] = symbolEntry
-    Table-->>RT: 返回成功
+    Table-->>Impl: 返回成功
+    Impl-->>Decorator: 返回结果
+    Decorator-->>RT: 返回结果
     RT-->>Compiler: 注册完成
 ```
 
@@ -426,13 +435,15 @@ sequenceDiagram
 
 ## 1.5、与其他组件的交互
 
-| 组件             | 交互方式                               | 说明                  |
-| -------------- | ---------------------------------- | ------------------- |
-| 编译器            | `rtRegisterVariable`               | 编译器生成注册代码，调用注册接口    |
-| Program 模块     | `GetGlobalSymbol`、`baseAddrAlign_` | 获取设备符号偏移量和基地址       |
-| 内存模块           | `rtMemcpy`、`rtMemcpyAsync`         | 执行符号内存拷贝操作          |
-| Profiling 模块   | `ACL_PROFILING_REG`                | 注册 profiling 统计点    |
-| errcode_manage | `GetRtExtErrCodeAndSetGlobalErr`   | RT 内部错误码转 ACL 外部错误码 |
+| 组件                | 交互方式                               | 说明                  |
+| ----------------- | ---------------------------------- | ------------------- |
+| 编译器               | `rtRegisterVariable`               | 编译器生成注册代码，调用注册接口    |
+| ApiErrorDecorator | `NULL_PTR_RETURN_MSG_OUTER`        | 参数校验装饰器层，校验指针参数非空   |
+| ApiImpl           | `RegisterVariable/SymbolLookup`    | 业务逻辑实现层             |
+| Program 模块        | `GetGlobalSymbol`、`baseAddrAlign_` | 获取设备符号偏移量和基地址       |
+| 内存模块              | `rtMemcpy`、`rtMemcpyAsync`         | 执行符号内存拷贝操作          |
+| Profiling 模块      | `ACL_PROFILING_REG`                | 注册 profiling 统计点    |
+| errcode_manage    | `GetRtExtErrCodeAndSetGlobalErr`   | RT 内部错误码转 ACL 外部错误码 |
 
 ## 1.6、软件设计
 
@@ -444,10 +455,15 @@ sequenceDiagram
 
 1. SymbolTable类和SymbolEntry结构体创建，参考：1.6.3章节
 2. **编译器生成注册代码**：编译器在用户代码中插入 `rtRegisterVariable` 调用
-3. **RT API 层接收调用**：RT接口透传到 SymbolTable 单例调用`Register()`方法
-4. **获取符号偏移量**：调用 `Program::GetGlobalSymbol(deviceVarName)` 从 binary ELF 解析偏移量
-5. **构建 SymbolEntry**：包含 binHandle、hostVar、deviceVarName、deviceSymbolOffset、size、flags
-6. **插入符号表**：以 hostVar 为 Key 存入 `symbolMap_`
+3. **RT API 层接收调用**：
+   - ApiErrorDecorator 进行参数校验（NULL_PTR_RETURN_MSG_OUTER）
+   - ApiImpl::RegisterVariable 调用 SymbolTable::Register()
+4. **类型转换**：使用 `dynamic_cast<ElfProgram *>` 将 Program 转换为 ElfProgram
+   - 转换失败返回 RT_ERROR_INVALID_VALUE（内部错误）
+5. **获取符号偏移量**：调用 `ElfProgram::GetGlobalSymbol(deviceVarName)` 从 binary ELF 解析偏移量和大小
+6. **构建 SymbolEntry**：包含 binHandle、hostVar、deviceVarName、deviceSymbolOffset、size、flags
+7. **插入符号表**：以 hostVar 为 Key 存入 `symbolMap_`
+   - **重复注册处理**：跳过重复注册，不做更新（返回 RT_ERROR_NONE）
 
 #### 二、符号地址查询流程修改
 
@@ -462,8 +478,9 @@ flowchart BT
         D -->|否| C
         D -->|是| E["ACL_PROFILING_REG<br>注册性能统计"]
         E --> F["调用rtSymbolLookup"]
-        F --> G["获取当前context + deviceId"]
-        G --> H["SymbolTable::<br>GetDeviceAddress"]
+        F --> F1["ApiErrorDecorator<br>参数校验"]
+        F1 --> F2["ApiImpl::SymbolLookup<br>获取当前context + deviceId"]
+        F2 --> H["SymbolTable::<br>GetDeviceAddress"]
         H --> I["根据hostVar查找<br>symbolMap_，获取offset"]
         I --> J{找到?}
         J -->|否| K["返回<br>RT_ERROR_INVALID_SYMBOL<br>转换为<br>ACL_ERROR_RT_INVALID_SYMBOL"]
@@ -818,15 +835,15 @@ ACL_FUNC_VISIBILITY aclError aclrtMemcpyToSymbolAsync(const void *symbol, const 
 #### RT 内部接口
 1、注册符号映射关系（pkg_inc）
 ```C
-/**
- * @ingroup runtime_symbols
- * @brief Register variable symbol mapping relationship.
- * @param binHandle [IN] Binary handle (Program pointer).
- * @param hostVar [IN] Host symbol pointer (Device symbol reference).
- * @param deviceVarName [IN] Device symbol name.
- * @param size [IN] Symbol size.
- * @param flags [IN] Symbol attribute flags (bit0: ext; bit1: global).
- * @param reserve [IN] Reserved parameter.
+ /**
+ * @ingroup rt_kernel
+ * @brief register variable symbol mapping relationship.
+ * @param [in] binHandle   binary handle (Program pointer).
+ * @param [in] hostVar   host symbol pointer.
+ * @param [in] deviceVarName   device symbol name.
+ * @param [in] size   symbol size.
+ * @param [in] flags   symbol attribute flags (bit0: ext; bit1: global).
+ * @param [in] reserve   reserved parameter.
  */
 RTS_API void rtRegisterVariable(void *binHandle, const void *hostVar, const char *deviceVarName,
     size_t size, uint32_t flags, void *reserve);
@@ -842,12 +859,12 @@ bit1 global
 2、根据hostVar查询符号地址和size信息，合并了rtGetSymbolAddress和rtGetSymbolSize两个rt接口。
 ```C
 /**
- * @ingroup runtime_symbols
- * @brief Lookup symbol information by host variable pointer.
- * @param hostVar [IN] Host symbol pointer (Device symbol reference).
- * @param devPtr [OUT] device symbol address.
- * @param size [OUT] symbol size.
- * @retval ACL_RT_SUCCESS The function is successfully executed.
+ * @ingroup rt_kernel
+ * @brief lookup symbol information by host variable pointer.
+ * @param [in] hostVar   host symbol pointer.
+ * @param [out] devPtr   device symbol address.
+ * @param [out] size   symbol size.
+ * @retval ACL_RT_SUCCESS for ok.
  * @retval ACL_ERROR_RT_INVALID_SYMBOL symbol not found.
  * @retval ACL_ERROR_RT_PARAM_INVALID for error input.
  */
@@ -867,6 +884,7 @@ RTS_API rtError_t rtSymbolLookup(const void *hostVar, void **devPtr, size_t *siz
 ### 1.6.3、关键数据结构
 
 #### SymbolEntry 结构体（新增）
+定义于 `src/runtime/core/inc/kernel/symbol_table.hpp`：
 
 ```cpp
 struct SymbolEntry {
@@ -927,9 +945,9 @@ Possible Cause: N/A
 Solution: 1.Check the input parameter range of the function. 2.Check the function invocation relationship.
 ```
 
-**符号注册重复**：TODO：更新还是不更新，或者报错
+**符号注册重复**：跳过重复注册，不做更新
 ```C
-RT_LOG(RT_LOG_WARNING, "Symbol hostVar=%p already registered, will update", hostVar);
+RT_LOG(RT_LOG_WARNING, "Symbol hostVar=%p already registered, skip duplicate registration.", hostVar);
 ```
 
 **符号拷贝参数校验**：

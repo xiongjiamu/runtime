@@ -8582,9 +8582,325 @@ TEST_F(UTEST_ACL_Runtime, aclrtFunctionGetParamInfo_ParamNullptrTest)
 {
     void *func = (void *)0x01;
     size_t paramIndex = 0;
-    
+
     EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtFunctionGetParamInfo(_, _, nullptr, nullptr))
         .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
     aclError ret = aclrtFunctionGetParamInfo(func, paramIndex, nullptr, nullptr);
     EXPECT_NE(ret, ACL_SUCCESS);
+}
+
+// ============================================================================
+// aclrtGetSymbolAddress 测试
+// ============================================================================
+TEST_F(UTEST_ACL_Runtime, symbol_getSymbolAddress)
+{
+    int hostVar = 0;
+    void *devPtr = nullptr;
+
+    // 参数校验：symbol 为 nullptr
+    aclError ret = aclrtGetSymbolAddress(nullptr, &devPtr);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：devPtr 为 nullptr
+    ret = aclrtGetSymbolAddress(&hostVar, nullptr);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 符号未找到
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSymbolLookup(_, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_INVALID_SYMBOL));
+    ret = aclrtGetSymbolAddress(&hostVar, &devPtr);
+    EXPECT_EQ(ret, ACL_ERROR_RT_INVALID_SYMBOL);
+
+    // 成功场景
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSymbolLookup(_, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    ret = aclrtGetSymbolAddress(&hostVar, &devPtr);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+// ============================================================================
+// aclrtGetSymbolSize 测试
+// ============================================================================
+TEST_F(UTEST_ACL_Runtime, symbol_getSymbolSize)
+{
+    int hostVar = 0;
+    size_t size = 0;
+
+    // 参数校验：symbol 为 nullptr
+    aclError ret = aclrtGetSymbolSize(nullptr, &size);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：size 为 nullptr
+    ret = aclrtGetSymbolSize(&hostVar, nullptr);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 符号未找到
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSymbolLookup(_, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_INVALID_SYMBOL));
+    ret = aclrtGetSymbolSize(&hostVar, &size);
+    EXPECT_EQ(ret, ACL_ERROR_RT_INVALID_SYMBOL);
+
+    // 成功场景
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSymbolLookup(_, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    ret = aclrtGetSymbolSize(&hostVar, &size);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+// ============================================================================
+// aclrtMemcpyFromSymbol 测试 (kind 仅支持 ACL_MEMCPY_DEVICE_TO_HOST 和 ACL_MEMCPY_DEFAULT)
+// ============================================================================
+TEST_F(UTEST_ACL_Runtime, symbol_memcpyFromSymbol)
+{
+    char dst[10] = {};
+    int hostVar = 0;
+    size_t symbolSize = 100;
+
+    // 参数校验：dst 为 nullptr
+    aclError ret = aclrtMemcpyFromSymbol(nullptr, 10, &hostVar, 5, 0, ACL_MEMCPY_DEVICE_TO_HOST);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：symbol 为 nullptr
+    ret = aclrtMemcpyFromSymbol(dst, 10, nullptr, 5, 0, ACL_MEMCPY_DEVICE_TO_HOST);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：count 为 0
+    ret = aclrtMemcpyFromSymbol(dst, 10, &hostVar, 0, 0, ACL_MEMCPY_DEVICE_TO_HOST);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：count > dstMax
+    ret = aclrtMemcpyFromSymbol(dst, 5, &hostVar, 10, 0, ACL_MEMCPY_DEVICE_TO_HOST);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：kind 非法
+    ret = aclrtMemcpyFromSymbol(dst, 10, &hostVar, 5, 0, (aclrtMemcpyKind)999);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：kind 不支持 ACL_MEMCPY_HOST_TO_DEVICE
+    ret = aclrtMemcpyFromSymbol(dst, 10, &hostVar, 5, 0, ACL_MEMCPY_HOST_TO_DEVICE);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 符号未找到
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSymbolLookup(_, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_INVALID_SYMBOL));
+    ret = aclrtMemcpyFromSymbol(dst, 10, &hostVar, 5, 0, ACL_MEMCPY_DEVICE_TO_HOST);
+    EXPECT_EQ(ret, ACL_ERROR_RT_INVALID_SYMBOL);
+
+    // 边界检查：offset + count > symbolSize
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSymbolLookup(_, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(5), Return(RT_ERROR_NONE)));
+    ret = aclrtMemcpyFromSymbol(dst, 10, &hostVar, 5, 3, ACL_MEMCPY_DEVICE_TO_HOST);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 成功场景：ACL_MEMCPY_DEVICE_TO_HOST
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSymbolLookup(_, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(symbolSize), Return(RT_ERROR_NONE)));
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemcpy(_, _, _, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    ret = aclrtMemcpyFromSymbol(dst, 10, &hostVar, 5, 0, ACL_MEMCPY_DEVICE_TO_HOST);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    // 成功场景：ACL_MEMCPY_DEFAULT
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSymbolLookup(_, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(symbolSize), Return(RT_ERROR_NONE)));
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemcpy(_, _, _, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    ret = aclrtMemcpyFromSymbol(dst, 10, &hostVar, 5, 0, ACL_MEMCPY_DEFAULT);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+// ============================================================================
+// aclrtMemcpyFromSymbolAsync 测试
+// ============================================================================
+TEST_F(UTEST_ACL_Runtime, symbol_memcpyFromSymbolAsync)
+{
+    char dst[10] = {};
+    int hostVar = 0;
+    aclrtStream stream = (aclrtStream)0x10;
+    size_t symbolSize = 100;
+
+    // 参数校验：dst 为 nullptr
+    aclError ret = aclrtMemcpyFromSymbolAsync(nullptr, 10, &hostVar, 5, 0, ACL_MEMCPY_DEVICE_TO_HOST, stream);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：symbol 为 nullptr
+    ret = aclrtMemcpyFromSymbolAsync(dst, 10, nullptr, 5, 0, ACL_MEMCPY_DEVICE_TO_HOST, stream);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：count 为 0
+    ret = aclrtMemcpyFromSymbolAsync(dst, 10, &hostVar, 0, 0, ACL_MEMCPY_DEVICE_TO_HOST, stream);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：count > dstMax
+    ret = aclrtMemcpyFromSymbolAsync(dst, 5, &hostVar, 10, 0, ACL_MEMCPY_DEVICE_TO_HOST, stream);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：kind 非法
+    ret = aclrtMemcpyFromSymbolAsync(dst, 10, &hostVar, 5, 0, (aclrtMemcpyKind)999, stream);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：kind 不支持 ACL_MEMCPY_HOST_TO_DEVICE
+    ret = aclrtMemcpyFromSymbolAsync(dst, 10, &hostVar, 5, 0, ACL_MEMCPY_HOST_TO_DEVICE, stream);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：stream 为 nullptr
+    ret = aclrtMemcpyFromSymbolAsync(dst, 10, &hostVar, 5, 0, ACL_MEMCPY_DEVICE_TO_HOST, nullptr);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 符号未找到
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSymbolLookup(_, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_INVALID_SYMBOL));
+    ret = aclrtMemcpyFromSymbolAsync(dst, 10, &hostVar, 5, 0, ACL_MEMCPY_DEVICE_TO_HOST, stream);
+    EXPECT_EQ(ret, ACL_ERROR_RT_INVALID_SYMBOL);
+
+    // 边界检查：offset + count > symbolSize
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSymbolLookup(_, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(5), Return(RT_ERROR_NONE)));
+    ret = aclrtMemcpyFromSymbolAsync(dst, 10, &hostVar, 5, 3, ACL_MEMCPY_DEVICE_TO_HOST, stream);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 成功场景：ACL_MEMCPY_DEVICE_TO_HOST
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSymbolLookup(_, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(symbolSize), Return(RT_ERROR_NONE)));
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemcpyAsync(_, _, _, _, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    ret = aclrtMemcpyFromSymbolAsync(dst, 10, &hostVar, 5, 0, ACL_MEMCPY_DEVICE_TO_HOST, stream);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    // 成功场景：ACL_MEMCPY_DEFAULT
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSymbolLookup(_, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(symbolSize), Return(RT_ERROR_NONE)));
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemcpyAsync(_, _, _, _, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    ret = aclrtMemcpyFromSymbolAsync(dst, 10, &hostVar, 5, 0, ACL_MEMCPY_DEFAULT, stream);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+// ============================================================================
+// aclrtMemcpyToSymbol 测试 (kind 仅支持 ACL_MEMCPY_HOST_TO_DEVICE 和 ACL_MEMCPY_DEFAULT)
+// ============================================================================
+TEST_F(UTEST_ACL_Runtime, symbol_memcpyToSymbol)
+{
+    int hostVar = 0;
+    char src[10] = {};
+    size_t symbolSize = 100;
+
+    // 参数校验：symbol 为 nullptr
+    aclError ret = aclrtMemcpyToSymbol(nullptr, src, 5, 0, ACL_MEMCPY_HOST_TO_DEVICE);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：src 为 nullptr
+    ret = aclrtMemcpyToSymbol(&hostVar, nullptr, 5, 0, ACL_MEMCPY_HOST_TO_DEVICE);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：count 为 0
+    ret = aclrtMemcpyToSymbol(&hostVar, src, 0, 0, ACL_MEMCPY_HOST_TO_DEVICE);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：kind 非法
+    ret = aclrtMemcpyToSymbol(&hostVar, src, 5, 0, (aclrtMemcpyKind)999);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：kind 不支持 ACL_MEMCPY_DEVICE_TO_HOST
+    ret = aclrtMemcpyToSymbol(&hostVar, src, 5, 0, ACL_MEMCPY_DEVICE_TO_HOST);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 符号未找到
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSymbolLookup(_, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_INVALID_SYMBOL));
+    ret = aclrtMemcpyToSymbol(&hostVar, src, 5, 0, ACL_MEMCPY_HOST_TO_DEVICE);
+    EXPECT_EQ(ret, ACL_ERROR_RT_INVALID_SYMBOL);
+
+    // 边界检查：offset + count > symbolSize
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSymbolLookup(_, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(5), Return(RT_ERROR_NONE)));
+    ret = aclrtMemcpyToSymbol(&hostVar, src, 5, 3, ACL_MEMCPY_HOST_TO_DEVICE);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 成功场景：ACL_MEMCPY_HOST_TO_DEVICE
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSymbolLookup(_, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(symbolSize), Return(RT_ERROR_NONE)));
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemcpy(_, _, _, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    ret = aclrtMemcpyToSymbol(&hostVar, src, 5, 0, ACL_MEMCPY_HOST_TO_DEVICE);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    // 成功场景：ACL_MEMCPY_DEFAULT
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSymbolLookup(_, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(symbolSize), Return(RT_ERROR_NONE)));
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemcpy(_, _, _, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    ret = aclrtMemcpyToSymbol(&hostVar, src, 5, 0, ACL_MEMCPY_DEFAULT);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+// ============================================================================
+// aclrtMemcpyToSymbolAsync 测试
+// ============================================================================
+TEST_F(UTEST_ACL_Runtime, symbol_memcpyToSymbolAsync)
+{
+    int hostVar = 0;
+    char src[10] = {};
+    aclrtStream stream = (aclrtStream)0x10;
+    size_t symbolSize = 100;
+
+    // 参数校验：symbol 为 nullptr
+    aclError ret = aclrtMemcpyToSymbolAsync(nullptr, src, 5, 0, ACL_MEMCPY_HOST_TO_DEVICE, stream);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：src 为 nullptr
+    ret = aclrtMemcpyToSymbolAsync(&hostVar, nullptr, 5, 0, ACL_MEMCPY_HOST_TO_DEVICE, stream);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：count 为 0
+    ret = aclrtMemcpyToSymbolAsync(&hostVar, src, 0, 0, ACL_MEMCPY_HOST_TO_DEVICE, stream);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：kind 非法
+    ret = aclrtMemcpyToSymbolAsync(&hostVar, src, 5, 0, (aclrtMemcpyKind)999, stream);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：kind 不支持 ACL_MEMCPY_DEVICE_TO_HOST
+    ret = aclrtMemcpyToSymbolAsync(&hostVar, src, 5, 0, ACL_MEMCPY_DEVICE_TO_HOST, stream);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 参数校验：stream 为 nullptr
+    ret = aclrtMemcpyToSymbolAsync(&hostVar, src, 5, 0, ACL_MEMCPY_HOST_TO_DEVICE, nullptr);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 符号未找到
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSymbolLookup(_, _, _))
+        .WillOnce(Return(ACL_ERROR_RT_INVALID_SYMBOL));
+    ret = aclrtMemcpyToSymbolAsync(&hostVar, src, 5, 0, ACL_MEMCPY_HOST_TO_DEVICE, stream);
+    EXPECT_EQ(ret, ACL_ERROR_RT_INVALID_SYMBOL);
+
+    // 边界检查：offset + count > symbolSize
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSymbolLookup(_, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(5), Return(RT_ERROR_NONE)));
+    ret = aclrtMemcpyToSymbolAsync(&hostVar, src, 5, 3, ACL_MEMCPY_HOST_TO_DEVICE, stream);
+    EXPECT_NE(ret, ACL_SUCCESS);
+
+    // 成功场景：ACL_MEMCPY_HOST_TO_DEVICE
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSymbolLookup(_, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(symbolSize), Return(RT_ERROR_NONE)));
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemcpyAsync(_, _, _, _, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    ret = aclrtMemcpyToSymbolAsync(&hostVar, src, 5, 0, ACL_MEMCPY_HOST_TO_DEVICE, stream);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+
+    // 成功场景：ACL_MEMCPY_DEFAULT
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtSymbolLookup(_, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(symbolSize), Return(RT_ERROR_NONE)));
+    EXPECT_CALL(MockFunctionTest::aclStubInstance(), rtMemcpyAsync(_, _, _, _, _, _))
+        .WillOnce(Return(RT_ERROR_NONE));
+    ret = aclrtMemcpyToSymbolAsync(&hostVar, src, 5, 0, ACL_MEMCPY_DEFAULT, stream);
+    EXPECT_EQ(ret, ACL_SUCCESS);
+}
+
+// ============================================================================
+// 错误码值校验
+// ============================================================================
+TEST_F(UTEST_ACL_Runtime, symbol_errorCodeValue)
+{
+    EXPECT_EQ(ACL_ERROR_RT_INVALID_SYMBOL, 107041);
 }
