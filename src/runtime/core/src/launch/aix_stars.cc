@@ -718,7 +718,7 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     aicTask->funcAddr1 = addr2;
     aicTask->kernel = registeredKernel;
     aicTask->progHandle = prog;
-    if (noMixFlag && (kernTask->type == TS_TASK_TYPE_KERNEL_AICORE) && (!ctx->GetINFMode())) {
+    if (noMixFlag && (kernTask->type == TS_TASK_TYPE_KERNEL_AICORE) && (!ctx->IsINFMode())) {
         aicTask->infMode = TASK_UN_SATURATION_MODE;
     }
     registeredKernel->SetPrefetchCnt1_(prefetchCnt1);
@@ -852,7 +852,7 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
     aicTask->kernel = registeredKernel;
     aicTask->progHandle = (prog != nullptr) ? prog : RtPtrToPtr<Program *>(progHandle);
     if (noMixFlag &&
-        (kernTask->type == TS_TASK_TYPE_KERNEL_AICORE) && (!ctx->GetINFMode())) {
+        (kernTask->type == TS_TASK_TYPE_KERNEL_AICORE) && (!ctx->IsINFMode())) {
         aicTask->infMode = TASK_UN_SATURATION_MODE;
     }
 
