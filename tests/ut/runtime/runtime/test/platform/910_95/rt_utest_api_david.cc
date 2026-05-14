@@ -7528,6 +7528,8 @@ TEST_F(ApiDavidTest, rtsRepairErrorapidec)
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = apiDecorator.RepairError(0, &errorInfo);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    error = apiDecorator.GetErrorVerbose(1, &errorInfo);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(ApiDavidTest, rtsRepairErrorOtherChipType)
