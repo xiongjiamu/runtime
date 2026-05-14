@@ -71,11 +71,11 @@ flowchart BT
 
 **CANN 与 CUDA 对应关系**：
 
-| CUDA 接口                   | CANN 对应接口                                     | 是否需要新增       | 说明                     |
-| ------------------------- | --------------------------------------------- | ------------ | ---------------------- |
-| `__cudaRegisterFatBinary` | `aclrtBinaryLoad` / `aclrtBinaryLoadFromFile` | **已存在，无需新增** | 加载 binary，返回 binHandle |
-| `__cudaRegisterFunction`  | `rtFunctionRegister`                          | **已存在，无需新增** | kernel 函数符号注册          |
-| `__cudaRegisterVar`       | `rtRegisterVariable`                          | **本次新增**     | 变量符号注册，为唯一缺口           |
+| CUDA 接口                   | CANN 对应接口                                     | 状态       | 说明                     |
+| ------------------------- | --------------------------------------------- | ------ | ---------------------- |
+| `__cudaRegisterFatBinary` | `aclrtBinaryLoad` / `aclrtBinaryLoadFromFile` | ✅ 已存在 | 加载 binary，返回 binHandle |
+| `__cudaRegisterFunction`  | `rtFunctionRegister`                          | ✅ 已存在 | kernel 函数符号注册          |
+| `__cudaRegisterVar`       | `rtRegisterVariable`                          | ✅ 本次新增 | 变量符号注册，为唯一缺口           |
 
 **符号变量注册流程**：
 nvcc 编译器在编译时自动生成注册代码，在程序启动时（`main()` 执行前）完成符号注册：
@@ -276,7 +276,12 @@ C.asc
 
 ### 1.3.1、产品兼容性
 
-仅支持异构编译的芯片，跟编译器同学确认目前只包含1951（310p）、A2（910b）、A3（910c）、A5（910d）芯片。
+| 产品 | 是否支持 |
+|------|----------|
+| Ascend 950PR/Ascend 950DT | √ |
+| Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
+| Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
+| Atlas 推理系列产品 | √ |
 
 ### 1.3.2、CANN-Runtime（3包）和Driver包（2包）兼容性
 
@@ -619,7 +624,7 @@ flowchart TB
 │                                                              │
 │ RT API层: rtSymbolLookup 使用 GetRtExtErrCodeAndSetGlobalErr │
 │           通过 errcode_manage.cc 映射表转换                   │
-│           返回 ACL_ERROR_RT_INVALID_SYMBOL (107041)         │
+│           返回 ACL_ERROR_RT_INVALID_SYMBOL (107043)         │
 │                                                              │
 │ ACL impl层: aclrtXXXImpl 使用 ACL_GET_ERRCODE_RTS            │
 │            直接返回（RT API 已转换）                           │
@@ -651,7 +656,7 @@ COND_RETURN_AND_MSG_OUTER(it == symbolMap_.end(), RT_ERROR_INVALID_SYMBOL,
 1. **RT 内部定义**：`internal_error_define.hpp` 定义 `RT_ERROR_INVALID_SYMBOL = 0x07090008`
 2. **映射配置**：`errcode_manage.cc` 添加映射 `rtErrMap_[RT_ERROR_INVALID_SYMBOL] = {ACL_ERROR_RT_INVALID_SYMBOL, "symbol not found"}`
 3. **转换时机**：在 RT API 层调用 `GetRtExtErrCodeAndSetGlobalErr` 转换
-4. **ACL 外部定义**：`rt_error_codes.h` 定义 `ACL_ERROR_RT_INVALID_SYMBOL = 107041`
+4. **ACL 外部定义**：`rt_error_codes.h` 定义 `ACL_ERROR_RT_INVALID_SYMBOL = 107043`
 5. **传递规则**：ACL impl 层使用 `ACL_GET_ERRCODE_RTS` 直接返回，不再转换
 6. **对外用户错误码**：复用现有 EE1011，使用 `COND_RETURN_AND_MSG_OUTER` 输出，需引入头文件 `error_message_manage.hpp`
    - 参数格式：（条件, RT内部错误码, ErrorCode::EE1011, func名, value值, param名, reason描述）
@@ -1016,7 +1021,7 @@ TODO：确定6个acl接口的管理分类，在内存管理 章节添加？？�
 | 异常   | kind 非法                     | kind = 999，校验返回值                                                 | UT   |
 | 异常   | offset + count > symbolSize | 偏移 + 拷贝大小超出符号边界，校验返回值                                            | UT   |
 | 异常   | stream 为 NULL（异步接口）         | 调用`aclrtMemcpyFromSymbolAsync(..., NULL)`，校验返回值                  | UT   |
-| 兼容性  | 错误码值校验                      | 验证 ACL_ERROR_RT_INVALID_SYMBOL == 107041                         | UT   |
+| 兼容性  | 错误码值校验                      | 验证 ACL_ERROR_RT_INVALID_SYMBOL == 107043                         | UT   |
 | 功能   | 符号地址查询基本功能                  | ST 功能测试用例设计                                                      | ST   |
 | 功能   | 符号大小查询基本功能                  | ST 功能测试用例设计                                                      | ST   |
 | 功能   | 符号内存拷贝（Host→Device）         | ST 功能测试用例设计                                                      | ST   |
