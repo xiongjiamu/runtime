@@ -970,7 +970,7 @@ rtError_t ApiImpl::FunctionGetBySymbol(const void *symbolPtr, Kernel ** const fu
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     kernelTmp = Runtime::Instance()->KernelLookup(symbolPtr);
     if (kernelTmp == nullptr) {
-        return RT_ERROR_KERNEL_NULL;
+        return RT_ERROR_SYMBOL_NOT_FOUND;
     }
     
     *funcHandle = const_cast<Kernel *>(kernelTmp);

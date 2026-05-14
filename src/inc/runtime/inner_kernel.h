@@ -96,9 +96,9 @@ RTS_API rtError_t rtBinaryGetGlobal(const rtBinHandle binHandle, const char *nam
  * @brief Get function handle with the function symbol.
  * @param [in] symbolPtr device entry function pointer.
  * @param [out] funcHandle if find, this will be the function handle.
- * @return RT_ERROR_NONE for ok
- * @return RT_ERROR_INVALID_VALUE for error input
- * @return RT_ERROR_INVALID_SYMBOL for symbolPtr which is not found in kernel table
+ * @return ACL_RT_SUCCESS for ok
+ * @return ACL_ERROR_RT_PARAM_INVALID for error input
+ * @return ACL_ERROR_RT_SYMBOL_NOT_FOUND for symbolPtr which is not found in kernel table
  */
 RTS_API rtError_t rtFuncGetBySymbol(const void *symbolPtr, rtFuncHandle *funcHandle);
 
