@@ -23,24 +23,37 @@ rtError_t SomaApi::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProp
     ERROR_RETURN_MSG_INNER(error, "Convert user devId to physical devId failed! userDevId=%u, error Code=%u!",
         curPoolProps.devId, static_cast<uint32_t>(error));
 
-    error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->MemGetInfoEx(phyDevId, 
+    error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->MemGetInfoEx(phyDevId,
         RT_MEMORYINFO_HBM, &freeSize, &totalSize);
     ERROR_RETURN_MSG_INNER(error, "Get device totalSize failed, deviceId=%u, retCode=%#x!",
         phyDevId, static_cast<uint32_t>(error));
 
-    SegmentManager *retMemPool = nullptr;
-    error = SomaApi::CreateMemPool(curPoolProps, totalSize, retMemPool);
-    ERROR_RETURN(error, "Failed to create MemPool, size=%zu, error code=%u", curPoolProps.maxSize, error);
+    error = SomaApi::AlignAndValidatePoolSize(curPoolProps, totalSize);
+    ERROR_RETURN(error, "Pool size validation failed, maxSize=%zu.", curPoolProps.maxSize);
 
-    RT_LOG(RT_LOG_DEBUG, "Allocate segment with basePtr %p and size %zu.", retMemPool->PoolSegAddr(), retMemPool->PoolSize());
-    error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->StreamMemPoolCreate(retMemPool->DeviceId(),
-        retMemPool->MemPoolId(), retMemPool->PoolSegAddr(), retMemPool->PoolSize(), false);
+    SegmentManager *retMemPool = PoolRegistry::Instance().CreateManager(nullptr, curPoolProps.devId, true);
+    COND_RETURN_ERROR(retMemPool == nullptr, RT_ERROR_MEMORY_ALLOCATION,
+        "Failed to pre-allocate SegmentManager.");
+
+    uint64_t outVa = 0;
+    error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->StreamMemPoolCreate(
+        retMemPool->DeviceId(), retMemPool->MemPoolId(), curPoolProps.maxSize, false, outVa);
     if (error != RT_ERROR_NONE) {
-        (void)SomaApi::DestroyMemPool(retMemPool);
-        RT_LOG(RT_LOG_ERROR, "stream mem pool alloc failed in drv.");
+        PoolRegistry::Instance().DeleteManager(retMemPool);
+        RT_LOG(RT_LOG_ERROR, "Stream mem pool alloc failed in drv.");
         return error;
     }
 
+    error = PoolRegistry::Instance().InitializeMemPool(retMemPool, outVa, curPoolProps.maxSize);
+    if (error != RT_ERROR_NONE) {
+        (void)Runtime::Instance()->CurrentContext()->Device_()->Driver_()->StreamMemPoolDestroy(
+            retMemPool->DeviceId(), retMemPool->MemPoolId());
+        PoolRegistry::Instance().DeleteManager(retMemPool);
+        RT_LOG(RT_LOG_ERROR, "Stream mem pool initialize failed.");
+        return error;
+    }
+
+    PoolRegistry::Instance().RegisterMemPool(retMemPool);
     *memPool = RtPtrToPtr<rtMemPool_t>(retMemPool);
     RT_LOG(RT_LOG_DEBUG, "stream mem pool create success, memPool=%p.", *memPool);
     return RT_ERROR_NONE;
@@ -78,7 +91,7 @@ rtError_t SomaApi::StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr,
     return RtPtrToPtr<SegmentManager *>(memPool)->GetAttribute(attr, value);
 }
 
-rtError_t SomaApi::CreateMemPool(rtMemPoolProps &poolProps, size_t totalSize, SegmentManager *&retMemPool)
+rtError_t SomaApi::AlignAndValidatePoolSize(rtMemPoolProps &poolProps, size_t totalSize)
 {
     if (poolProps.maxSize == 0) {
         RT_LOG(RT_LOG_DEBUG, "Create stream memory pool by default maxSize.");
@@ -93,8 +106,7 @@ rtError_t SomaApi::CreateMemPool(rtMemPoolProps &poolProps, size_t totalSize, Se
 
     COND_RETURN_ERROR(poolProps.maxSize > totalSize, RT_ERROR_MEMORY_ALLOCATION,
         "Memory pool size (%zu bytes) exceeds device total memory (%zu bytes).", poolProps.maxSize, totalSize);
-
-    return PoolRegistry::Instance().CreateMemPool(poolProps.maxSize, poolProps.devId, true, retMemPool);
+    return RT_ERROR_NONE;
 }
 
 rtError_t SomaApi::CheckMemPool(SegmentManager *memPool)

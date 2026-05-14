@@ -5681,10 +5681,10 @@ typedef enum {
  * @brief create memory pool
  * @attention null
  * @param [in]  pool: pool info
- * @param [in]  prop: pool prop
+ * @param [out] prop: pool properties; on success, prop->va is assigned by driver
  * @return   0 for success, others for fail
  */
-DLLEXPORT drvError_t halMemPoolCreate(soma_mem_pool_t pool, soma_mem_pool_prop prop);
+DLLEXPORT drvError_t halMemPoolCreate(soma_mem_pool_t pool, soma_mem_pool_prop *prop);
  
 /**
  * @ingroup driver

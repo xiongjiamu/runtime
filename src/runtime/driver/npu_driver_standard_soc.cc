@@ -622,7 +622,7 @@ rtError_t NpuDriver::PutTsegInfo(uint32_t devid, struct halTsegInfo *tsegInfo)
     return RT_ERROR_NONE;
 }
 
-rtError_t NpuDriver::StreamMemPoolCreate(const uint32_t deviceId, const uint64_t poolId, const uint64_t va, const uint64_t size, bool isGraphPool)
+rtError_t NpuDriver::StreamMemPoolCreate(const uint32_t deviceId, const uint64_t poolId, const uint64_t size, bool isGraphPool, uint64_t &outVa)
 {
     UNUSED(isGraphPool);
     drvError_t drvRet = DRV_ERROR_NONE;
@@ -631,7 +631,7 @@ rtError_t NpuDriver::StreamMemPoolCreate(const uint32_t deviceId, const uint64_t
         .poolId = poolId,
         .devId = deviceId
     };
- 
+
     struct drv_mem_prop mem_prop = {
         .side = MEM_DEV_SIDE,
         .devid = deviceId,
@@ -640,19 +640,20 @@ rtError_t NpuDriver::StreamMemPoolCreate(const uint32_t deviceId, const uint64_t
         .mem_type = MEM_HBM_TYPE,
         .reserve = 0
     };
- 
+
     soma_mem_pool_prop prop = {
         .handle_type = static_cast<drv_mem_handle_type>(RT_MEM_HANDLE_TYPE_POSIX),
         .mem_prop = mem_prop,
-        .va = va,
+        .va = 0,
         .maxSize = size
     };
-    
+
     COND_RETURN_WARN(&halMemPoolCreate == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
-    "[drv api] halMemPoolCreate does not exist");
-    drvRet = halMemPoolCreate(pool, prop);
+        "[drv api] halMemPoolCreate does not exist");
+    drvRet = halMemPoolCreate(pool, &prop);
     DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halMemPoolCreate failed, drvRetCode=%d.",
         static_cast<int32_t>(drvRet));
+    outVa = prop.va;
     return RT_ERROR_NONE;
 }
 

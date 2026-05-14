@@ -16,13 +16,13 @@ namespace runtime {
 
 class SomaApi {
 public:
-    static rtError_t CreateMemPool(rtMemPoolProps &poolProps, size_t totalSize, SegmentManager *&retMemPool);
     static rtError_t CheckMemPool(SegmentManager *memPool);
     static rtError_t DestroyMemPool(SegmentManager *memPool);
     static rtError_t AllocFromMemPool(void **ptr, uint64_t size, rtMemPool_t memPool, int32_t streamId, ReuseFlag &flag);
  	static rtError_t FreeToMemPool(void *ptr, bool forceFree = false);
     static rtError_t MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep);
     static rtError_t MemPoolTrimImplicit(bool includeGraphPool);
+    static rtError_t AlignAndValidatePoolSize(rtMemPoolProps &poolProps, size_t totalSize);
     static rtError_t StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps);
     static rtError_t StreamMemPoolDestroy(const rtMemPool_t memPool);
     static rtError_t StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);

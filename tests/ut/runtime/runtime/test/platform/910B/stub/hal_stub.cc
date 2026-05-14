@@ -1996,8 +1996,11 @@ drvError_t halMemHandleGetAttribute(drv_mem_handle_t *handle, HandleAttrType typ
     return DRV_ERROR_NONE;
 }
 
-drvError_t halMemPoolCreate(soma_mem_pool_t pool, soma_mem_pool_prop prop)
+drvError_t halMemPoolCreate(soma_mem_pool_t pool, soma_mem_pool_prop *prop)
 {
+    if (prop != nullptr) {
+        prop->va = pool.poolId;
+    }
     return DRV_ERROR_NONE;
 }
  

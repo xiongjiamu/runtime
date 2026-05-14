@@ -80,8 +80,6 @@ TEST_F(CloudV2ApiTestSOMA, rtMemPoolCreateAndDestroy)
     RawDevice *device = new RawDevice(0);
     device->Init();
 
-    EXPECT_EQ(DEVICE_POOL_VADDR_SIZE, (2ULL << 40));
-
     rtMemPool_t memPool = nullptr;
     rtMemPoolProps poolProps = {
         .side = 1,
