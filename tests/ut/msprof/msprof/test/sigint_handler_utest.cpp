@@ -20,6 +20,11 @@ using ProfSignalHandler = void (*)(int);
 
 class SigintHandlerUtest : public testing::Test {
 protected:
+    void SetUp() override
+    {
+        // Previous test cases may leave SIGINT registered on the singleton; reset first
+        ProfAclMgr::instance()->UnInit();
+    }
     void TearDown() override
     {
         GlobalMockObject::verify();

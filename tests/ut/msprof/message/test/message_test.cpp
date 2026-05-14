@@ -160,7 +160,7 @@ protected:
 };
 
 
-TEST_F(MESSAGE_MESSAGE_PROFILEPARAMS_TEST, DISABLED_FromObject) {
+TEST_F(MESSAGE_MESSAGE_PROFILEPARAMS_TEST, FromObject) {
     GlobalMockObject::verify();
 
     ProfileParams params;
@@ -188,6 +188,8 @@ TEST_F(MESSAGE_MESSAGE_PROFILEPARAMS_TEST, DISABLED_FromObject) {
     EXPECT_EQ(params1.dvpp_sampling_interval, params.dvpp_sampling_interval);
 }
 
+// DISABLED: ProfileParams added/renamed fields; expected string is stale and
+// would need to be rewritten on every field change. FromObject covers round-trip.
 TEST_F(MESSAGE_MESSAGE_PROFILEPARAMS_TEST, DISABLED_ToString) {
     GlobalMockObject::verify();
 

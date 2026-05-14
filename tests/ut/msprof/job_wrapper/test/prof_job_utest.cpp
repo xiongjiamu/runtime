@@ -1323,7 +1323,7 @@ TEST_F(JOB_WRAPPER_PROF_CTRLCPU_JOB_TEST, GetCollectCtrlCpuEventCmd) {
     rmdir(collectionJobCfg_->comParams->tmpResultDir.c_str());
 }
 
-TEST_F(JOB_WRAPPER_PROF_CTRLCPU_JOB_TEST, DISABLED_PrepareDataDir) {
+TEST_F(JOB_WRAPPER_PROF_CTRLCPU_JOB_TEST, PrepareDataDir) {
     GlobalMockObject::verify();
     MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::RunSocSide)
         .stubs()
