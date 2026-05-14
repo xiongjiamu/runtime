@@ -1480,7 +1480,18 @@ rtError_t rtLaunchKernelWithArgsArray(void *func, uint32_t numBlocks, rtStream_t
         RT_LOG(RT_LOG_WARNING, "XPU not support rtLaunchKernelWithArgsArray");
         return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
     }
-    Kernel * const kernel = RtPtrToPtr<Kernel *>(func);
+
+    Kernel *kernel = nullptr;
+    Kernel *symbolKernel = nullptr;
+    rtError_t ret = apiInstance->FunctionGetBySymbol(func, &symbolKernel);
+    // 若用户传入的参数已经是func handle，那么FunctionGetBySymbol会找不到对应的handle返回错误。
+    // 这是正常情况，因此失败时不直接返回
+    if ((ret == RT_ERROR_NONE) && (symbolKernel != nullptr)) {
+        kernel = symbolKernel;
+    } else {
+        kernel = RtPtrToPtr<Kernel *>(func);
+    }
+
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
 
@@ -1489,7 +1500,7 @@ rtError_t rtLaunchKernelWithArgsArray(void *func, uint32_t numBlocks, rtStream_t
     argsWithType.args.argsArrayInfo = args;
 
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
-    const rtError_t ret = apiInstance->LaunchKernelV2(kernel, numBlocks, &argsWithType,
+    ret = apiInstance->LaunchKernelV2(kernel, numBlocks, &argsWithType,
         exeStream, cfg);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
