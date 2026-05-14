@@ -81,11 +81,11 @@ RTS_API rtError_t rtFunctionGetParamInfo(const void *func, size_t paramIndex,
 
 /**
  * @ingroup rt_kernel
- * @brief Lookup symbol information by host variable pointer.
- * @param hostVar [IN] Host symbol pointer (Device symbol reference).
- * @param devPtr [OUT] device symbol address.
- * @param size [OUT] symbol size.
- * @retval ACL_RT_SUCCESS The function is successfully executed.
+ * @brief lookup symbol information by host variable pointer.
+ * @param [in] hostVar   host symbol pointer.
+ * @param [out] devPtr   device symbol address.
+ * @param [out] size   symbol size.
+ * @retval ACL_RT_SUCCESS for ok.
  * @retval ACL_ERROR_RT_INVALID_SYMBOL symbol not found.
  * @retval ACL_ERROR_RT_PARAM_INVALID for error input.
  */

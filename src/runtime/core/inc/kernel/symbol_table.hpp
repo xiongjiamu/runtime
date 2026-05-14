@@ -8,46 +8,34 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef CCE_RUNTIME_SYMBOL_TABLE_HPP__
-#define CCE_RUNTIME_SYMBOL_TABLE_HPP__
+#ifndef __CCE_RUNTIME_SYMBOL_TABLE_HPP__
+#define __CCE_RUNTIME_SYMBOL_TABLE_HPP__
 
 #include <map>
 #include <mutex>
 #include "base.hpp"
-#include "kernel/program.hpp"
 
 namespace cce {
 namespace runtime {
 
-// Symbol entry structure (optimized for memory efficiency)
 struct SymbolEntry {
-    void *binHandle;              // Program pointer
-    const void *hostVar;          // Host symbol pointer (key)
-    const char *deviceVarName;    // Device symbol name (static string from compiler, no copy needed)
-    uint32_t deviceSymbolOffset;  // Device symbol offset (from Program::SymbolOffset)
-    uint32_t deviceSymbolSize;    // Symbol size
-    uint32_t flags;               // Symbol attribute flags
+    void *binHandle;
+    const void *hostVar;
+    const char *deviceVarName;
+    uint32_t deviceSymbolOffset;
+    uint32_t deviceSymbolSize;
+    uint32_t flags;
 };
 
-// Symbol table manager (singleton)
 class SymbolTable : public NoCopy {
 public:
     static SymbolTable *Instance();
 
-    // Register symbol
     rtError_t Register(void *binHandle, const void *hostVar, const char *deviceVarName,
                        size_t size, uint32_t flags);
-
-    // Lookup symbol by host variable pointer
     rtError_t Lookup(const void *hostVar, SymbolEntry **entry);
-
-    // Get symbol device address
     rtError_t GetDeviceAddress(const void *hostVar, uint32_t deviceId, void **devPtr);
-
-    // Get symbol size
     rtError_t GetSize(const void *hostVar, size_t *size);
-
-    // Remove symbols by binHandle (called when Program is destroyed)
     void RemoveByBinHandle(void *binHandle);
 
 private:
@@ -61,4 +49,4 @@ private:
 } // namespace runtime
 } // namespace cce
 
-#endif // CCE_RUNTIME_SYMBOL_TABLE_HPP__
+#endif // __CCE_RUNTIME_SYMBOL_TABLE_HPP__
