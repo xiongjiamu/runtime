@@ -797,6 +797,8 @@ rtError_t rtQuotaCtxStreamCreate(rtStream_t *stm, rtQuotaCtx_t ctx, int32_t prio
     TIMESTAMP_END(rtQuotaCtxStreamCreate);
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    Stream *realStream = RtPtrToPtr<Stream *>(*stm);
+    *stm = ExportEmbeddedHandle<rtStream_t>(realStream);
     return ACL_RT_SUCCESS;
 }
 
@@ -850,7 +852,8 @@ rtError_t rtStreamGetQuotaCtx(rtStream_t stream, rtQuotaCtx_t *ctx)
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_NAME(__func__);
-    const rtError_t error = apiInstance->StreamGetQuotaCtx(RtPtrToPtr<Stream *>(stream), RtPtrToPtr<QuotaCtx **>(ctx));
+    RT_VALIDATE_AND_UNWRAP_OBJECT(stream, Stream, exeStream);
+    const rtError_t error = apiInstance->StreamGetQuotaCtx(exeStream, RtPtrToPtr<QuotaCtx **>(ctx));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
