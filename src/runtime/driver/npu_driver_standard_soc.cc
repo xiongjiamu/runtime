@@ -686,5 +686,35 @@ rtError_t NpuDriver::StreamMemPoolTrim(const uint32_t deviceId, const uint64_t p
         static_cast<int32_t>(drvRet));
     return RT_ERROR_NONE;
 }
+
+rtError_t NpuDriver::StreamMemPoolSetAttr(const uint32_t deviceId, const uint64_t poolId, const rtMemPoolAttr attr, void *value)
+{
+    COND_RETURN_WARN(&halMemPoolSetAttr == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "[drv api] halMemPoolSetAttr does not exist");
+
+    soma_mem_pool_t pool = {
+        .poolId = poolId,
+        .devId = deviceId
+    };
+    drvError_t drvRet = halMemPoolSetAttr(pool, static_cast<soma_mem_pool_attr>(attr), value);
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halMemPoolSetAttr failed, drvRetCode=%d.",
+        static_cast<int32_t>(drvRet));
+    return RT_ERROR_NONE;
+}
+
+rtError_t NpuDriver::StreamMemPoolGetAttr(const uint32_t deviceId, const uint64_t poolId, const rtMemPoolAttr attr, void *value)
+{
+    COND_RETURN_WARN(&halMemPoolGetAttr == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "[drv api] halMemPoolGetAttr does not exist");
+
+    soma_mem_pool_t pool = {
+        .poolId = poolId,
+        .devId = deviceId
+    };
+    drvError_t drvRet = halMemPoolGetAttr(pool, static_cast<soma_mem_pool_attr>(attr), value);
+    DRV_PROCESS_ERROR_RETURN(drvRet, "Call driver api halMemPoolGetAttr failed, drvRetCode=%d.",
+        static_cast<int32_t>(drvRet));
+    return RT_ERROR_NONE;
+}
 }
 }

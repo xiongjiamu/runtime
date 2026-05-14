@@ -210,6 +210,8 @@ drvError_t __attribute__((weak)) halGetTsegInfoByVa(uint32_t devid, uint64_t va,
 drvError_t __attribute__((weak)) halPutTsegInfo(uint32_t devid, struct halTsegInfo *tsegInfo);
 drvError_t __attribute__((weak)) halMemPoolCreate(soma_mem_pool_t pool, soma_mem_pool_prop prop);
 drvError_t __attribute__((weak)) halMemPoolDestroy(soma_mem_pool_t pool);
+drvError_t __attribute__((weak)) halMemPoolSetAttr(soma_mem_pool_t pool, soma_mem_pool_attr attr, void *value);
+drvError_t __attribute__((weak)) halMemPoolGetAttr(soma_mem_pool_t pool, soma_mem_pool_attr attr, void *value);
 drvError_t __attribute__((weak)) halMemPoolMalloc(soma_mem_pool_t pool, uint64_t va, uint64_t size, int32_t policy);
 drvError_t __attribute__((weak)) halMemPoolFree(soma_mem_pool_t pool, uint64_t va, int32_t policy);
 drvError_t __attribute__((weak)) halMemPoolTrim(soma_mem_pool_t pool, uint64_t *size, uint64_t poolUsedSize, uint64_t poolFreeSize);
