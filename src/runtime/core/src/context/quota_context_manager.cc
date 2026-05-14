@@ -13,6 +13,7 @@
 #include "error_message_manage.hpp"
 #include "context.hpp"
 #include "runtime_keeper.h"
+#include "api_handle_guard.h"
 
 namespace cce {
 namespace runtime {
@@ -48,22 +49,19 @@ struct run_op_input {
     Stream *stream;
 };
 
-rtError_t mega_launch_aicpu(aicpu_param *args, uint32_t aicpuBlockDim, Stream *aicpuStream) {
- 	rtError_t error = RT_ERROR_NONE;
+rtError_t mega_launch_aicpu(aicpu_param *args, uint32_t aicpuBlockDim, Stream *aicpuStream)
+{
+    rtAicpuArgsEx_t rtArgs;
+    const errno_t ret = memset_s(&rtArgs, sizeof(rtArgs), 0, sizeof(rtArgs));
+    COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE, "memset_s failed, retCode=%d.", RT_ERROR_SEC_HANDLE);
 
- 	(void)aicpuBlockDim;  // 显式标记为未使用
- 	(void)aicpuStream;    // 显式标记为未使用
- 	rtAicpuArgsEx_t rtArgs;
- 	const errno_t ret = memset_s(&rtArgs, sizeof(rtArgs), 0, sizeof(rtArgs));
- 	COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE, "memset_s failed, retCode=%d.", RT_ERROR_SEC_HANDLE);
-
- 	rtArgs.args = args;
+    rtArgs.args = args;
     rtArgs.argsSize = sizeof(aicpu_param);
     rtArgs.kernelNameAddrOffset = offsetof(aicpu_param, kernelName);
     rtArgs.soNameAddrOffset = offsetof(aicpu_param, soName);
-	error = rtAicpuKernelLaunchExWithArgs(rtKernelType_t::KERNEL_TYPE_AICPU_KFC, "PK_AICPU", aicpuBlockDim, &rtArgs,
- 	         NULL, (rtStream_t)aicpuStream, 0);
- 	return error;
+    rtStream_t realStream = ExportEmbeddedHandle<rtStream_t>(aicpuStream);
+    return rtAicpuKernelLaunchExWithArgs(rtKernelType_t::KERNEL_TYPE_AICPU_KFC, "PK_AICPU", aicpuBlockDim, &rtArgs,
+        nullptr, realStream, 0);
 }
 
 rtError_t QuotaCtxManager::Init(Context* context)

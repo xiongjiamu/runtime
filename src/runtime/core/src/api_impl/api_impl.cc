@@ -7758,8 +7758,8 @@ rtError_t ApiImpl::GetResInCurrentThread(const rtDevResLimitType_t type, uint32_
 {
     const auto curResLimitStream = InnerThreadLocalContainer::GetCurrentResLimitStream();
     if (curResLimitStream != nullptr && curResLimitStream->GetResLimitFlag(type)) {
-        // [CHR] test / 2
-        *value = curResLimitStream->GetResValue(type);
+        *value = curResLimitStream->GetResValue(type) / 2;
+        // *value = curResLimitStream->GetResValue(type); // [CHR] test / 2
         RT_LOG(RT_LOG_INFO, "[CHR]stream_id=%d, type=%d, value=%u.", curResLimitStream->Id_(), type, *value);
     } else {
         Device* dev = InnerThreadLocalContainer::GetDevice();
@@ -7769,8 +7769,8 @@ rtError_t ApiImpl::GetResInCurrentThread(const rtDevResLimitType_t type, uint32_
             dev = curCtx->Device_();
 	        NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
         }
-        // [CHR] test / 2
-        *value = dev->GetResValue(type);
+        *value = dev->GetResValue(type) / 2;
+        // *value = dev->GetResValue(type); // [CHR] test / 2
         RT_LOG(RT_LOG_INFO, "[CHR]drv devId=%u, type=%d, value=%u.", dev->Id_(), type, *value);
     }
     return RT_ERROR_NONE;
