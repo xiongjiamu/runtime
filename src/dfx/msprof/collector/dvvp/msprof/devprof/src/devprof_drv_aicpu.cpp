@@ -468,11 +468,11 @@ void DevprofDrvAicpu::UninitHostMoveBuffer()
         hostMoveBuffer_ = nullptr;
     }
     if (hostMoveWptr_ != nullptr) {
-        halMemFree(hostMoveWptr_);
+        halMemFree(const_cast<void*>(static_cast<const volatile void*>(hostMoveWptr_)));
         hostMoveWptr_ = nullptr;
     }
     if (hostMoveRptr_ != nullptr) {
-        halMemFree(hostMoveRptr_);
+        halMemFree(const_cast<void*>(static_cast<const volatile void*>(hostMoveRptr_)));
         hostMoveRptr_ = nullptr;
     }
     hostMoveBufferSize_ = HOST_MOVE_BUFFER_SIZE;
