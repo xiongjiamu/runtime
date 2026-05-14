@@ -95,12 +95,18 @@ TEST_F(CloudV2ApiTestSOMA, rtMemPoolCreateAndDestroy)
         .will(returnValue(RT_ERROR_NONE));
     rtError_t error = rtMemPoolCreate(&memPool, &poolProps);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    rtMemPool_t memPool1 = memPool;
+
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::StreamMemPoolCreate)
+        .stubs()
+        .will(returnValue(RT_ERROR_MEMORY_ALLOCATION))
+        .then(returnValue(RT_ERROR_NONE));
 
     poolProps.maxSize = (2UL << 39);
     error = rtMemPoolCreate(&memPool, &poolProps);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = rtMemPoolDestroy(memPool);
+    error = rtMemPoolDestroy(memPool1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtMemPoolCreate(&memPool, &poolProps);
