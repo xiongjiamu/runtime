@@ -2438,7 +2438,7 @@ aclError aclrtMemcpyFromSymbolImpl(void *dst, size_t dstMax, const void *symbol,
 
     rtMemcpyKind_t rtKind = RT_MEMCPY_DEVICE_TO_HOST;
     if ((kind != ACL_MEMCPY_DEVICE_TO_HOST) && (kind != ACL_MEMCPY_DEFAULT)) {
-        ACL_LOG_ERROR("[Check][Kind]kind[%d] must be ACL_MEMCPY_DEVICE_TO_HOST or ACL_MEMCPY_DEFAULT",
+        ACL_LOG_ERROR("[Check][Kind]kind[%d] only support ACL_MEMCPY_DEVICE_TO_HOST or ACL_MEMCPY_DEFAULT",
             static_cast<int32_t>(kind));
         acl::AclErrorLogManager::ReportInputError(acl::INVALID_VALUE_MSG,
             std::vector<const char *>({"func", "value", "param", "expect"}),
@@ -2494,7 +2494,7 @@ aclError aclrtMemcpyFromSymbolAsyncImpl(void *dst, size_t dstMax, const void *sy
 
     rtMemcpyKind_t rtKind = RT_MEMCPY_DEVICE_TO_HOST;
     if ((kind != ACL_MEMCPY_DEVICE_TO_HOST) && (kind != ACL_MEMCPY_DEFAULT)) {
-        ACL_LOG_ERROR("[Check][Kind]kind[%d] must be ACL_MEMCPY_DEVICE_TO_HOST or ACL_MEMCPY_DEFAULT",
+        ACL_LOG_ERROR("[Check][Kind]kind[%d] only support ACL_MEMCPY_DEVICE_TO_HOST or ACL_MEMCPY_DEFAULT",
             static_cast<int32_t>(kind));
         acl::AclErrorLogManager::ReportInputError(acl::INVALID_VALUE_MSG,
             std::vector<const char *>({"func", "value", "param", "expect"}),
@@ -2541,7 +2541,7 @@ aclError aclrtMemcpyToSymbolImpl(const void *symbol, const void *src,
 
     rtMemcpyKind_t rtKind = RT_MEMCPY_HOST_TO_DEVICE;
     if ((kind != ACL_MEMCPY_HOST_TO_DEVICE) && (kind != ACL_MEMCPY_DEFAULT)) {
-        ACL_LOG_ERROR("[Check][Kind]kind[%d] must be ACL_MEMCPY_HOST_TO_DEVICE or ACL_MEMCPY_DEFAULT",
+        ACL_LOG_ERROR("[Check][Kind]kind[%d] only support ACL_MEMCPY_HOST_TO_DEVICE or ACL_MEMCPY_DEFAULT",
             static_cast<int32_t>(kind));
         acl::AclErrorLogManager::ReportInputError(acl::INVALID_VALUE_MSG,
             std::vector<const char *>({"func", "value", "param", "expect"}),
@@ -2589,7 +2589,7 @@ aclError aclrtMemcpyToSymbolAsyncImpl(const void *symbol, const void *src,
 
     rtMemcpyKind_t rtKind = RT_MEMCPY_HOST_TO_DEVICE;
     if ((kind != ACL_MEMCPY_HOST_TO_DEVICE) && (kind != ACL_MEMCPY_DEFAULT)) {
-        ACL_LOG_ERROR("[Check][Kind]kind[%d] must be ACL_MEMCPY_HOST_TO_DEVICE or ACL_MEMCPY_DEFAULT",
+        ACL_LOG_ERROR("[Check][Kind]kind[%d] only support ACL_MEMCPY_HOST_TO_DEVICE or ACL_MEMCPY_DEFAULT",
             static_cast<int32_t>(kind));
         acl::AclErrorLogManager::ReportInputError(acl::INVALID_VALUE_MSG,
             std::vector<const char *>({"func", "value", "param", "expect"}),

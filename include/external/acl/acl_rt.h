@@ -2347,81 +2347,63 @@ ACL_FUNC_VISIBILITY aclError aclrtMemcpy2dAsync(void *dst,
 
 /**
  * @ingroup AscendCL
- * @brief Get the device address associated with a symbol
+ * @brief Find the device address associated with symbol.
  *
- * @par Function
- *  Returns in *devPtr the address of symbol symbol on the device.
- *  symbol is a variable that resides in global or constant memory space.
- *
- * @param symbol [IN]    host symbol pointer (host side shadow variable pointer)
- * @param devPtr [OUT]   returned device pointer associated with the symbol
+ * @param symbol [IN]    Device symbol reference (host side shadow variable pointer).
+ * @param devPtr [OUT]   Device pointer associated with symbol.
  *
  * @retval ACL_SUCCESS The function is successfully executed.
- * @retval ACL_ERROR_RT_INVALID_SYMBOL symbol not found
- * @retval ACL_ERROR_INVALID_PARAM invalid parameter
+ * @retval ACL_ERROR_RT_INVALID_SYMBOL symbol not found.
+ * @retval ACL_ERROR_INVALID_PARAM for error input.
  */
 ACL_FUNC_VISIBILITY aclError aclrtGetSymbolAddress(const void *symbol, void **devPtr);
 
 /**
  * @ingroup AscendCL
- * @brief Get the size of the object associated with a symbol
+ * @brief Get the size of the object associated with a symbol.
  *
- * @par Function
- *  Returns in *size the size of symbol symbol.
- *  symbol is a variable that resides in global or constant memory space.
- *
- * @param symbol [IN]    host symbol pointer
- * @param size [OUT]     returned size associated with the symbol
+ * @param symbol [IN]    Device symbol reference (host side shadow variable pointer).
+ * @param size [OUT]     Size of object associated with symbol.
  *
  * @retval ACL_SUCCESS The function is successfully executed.
- * @retval ACL_ERROR_RT_INVALID_SYMBOL symbol not found
- * @retval ACL_ERROR_INVALID_PARAM invalid parameter
+ * @retval ACL_ERROR_RT_INVALID_SYMBOL symbol not found.
+ * @retval ACL_ERROR_INVALID_PARAM for error input.
  */
 ACL_FUNC_VISIBILITY aclError aclrtGetSymbolSize(const void *symbol, size_t *size);
 
 /**
  * @ingroup AscendCL
- * @brief Copy data from device symbol to destination memory
+ * @brief Copy data from the given symbol on the device.
  *
- * @par Function
- *  Copies count bytes from the offset location of symbol symbol to dst.
- *  symbol is a variable that resides in global or constant memory space.
- *
- * @param dst [IN]       destination memory address
- * @param dstMax [IN]    maximum size of destination memory
- * @param symbol [IN]    host symbol pointer
- * @param count [IN]     number of bytes to copy
- * @param offset [IN]    offset from the start of symbol in bytes
- * @param kind [IN]      copy type
+ * @param dst [IN]       Destination address pointer.
+ * @param dstMax [IN]    The max length of destination buffer in bytes.
+ * @param symbol [IN]    Device symbol reference (host side shadow variable pointer).
+ * @param count [IN]     The number of bytes to copy.
+ * @param offset [IN]    Offset from start of symbol in bytes.
+ * @param kind [IN]      Copy type.
  *
  * @retval ACL_SUCCESS The function is successfully executed.
- * @retval ACL_ERROR_RT_INVALID_SYMBOL symbol not found
- * @retval ACL_ERROR_INVALID_PARAM invalid parameter
+ * @retval ACL_ERROR_RT_INVALID_SYMBOL symbol not found.
+ * @retval ACL_ERROR_INVALID_PARAM for error input.
  */
 ACL_FUNC_VISIBILITY aclError aclrtMemcpyFromSymbol(void *dst, size_t dstMax, const void *symbol,
                                                     size_t count, size_t offset, aclrtMemcpyKind kind);
 
 /**
  * @ingroup AscendCL
- * @brief Asynchronously copy data from device symbol to destination memory
+ * @brief Asynchronously copy data from the given symbol on the device.
  *
- * @par Function
- *  Copies count bytes from the offset location of symbol symbol to dst asynchronously.
- *  symbol is a variable that resides in global or constant memory space.
- *
- * @param dst [IN]       destination memory address
- * @param dstMax [IN]    maximum size of destination memory
- * @param symbol [IN]    host symbol pointer
- * @param count [IN]     number of bytes to copy
- * @param offset [IN]    offset from the start of symbol in bytes
- * @param kind [IN]      copy type
- * @param stream [IN]    stream for asynchronous operation
+ * @param dst [IN]       Destination address pointer.
+ * @param dstMax [IN]    The max length of destination buffer in bytes.
+ * @param symbol [IN]    Device symbol reference (host side shadow variable pointer).
+ * @param count [IN]     The number of bytes to copy.
+ * @param offset [IN]    Offset from start of symbol in bytes.
+ * @param kind [IN]      Copy type.
+ * @param stream [IN]    Asynchronous task stream.
  *
  * @retval ACL_SUCCESS The function is successfully executed.
- * @retval ACL_ERROR_RT_INVALID_SYMBOL symbol not found
- * @retval ACL_ERROR_INVALID_PARAM invalid parameter
- *
- * @see aclrtSynchronizeStream
+ * @retval ACL_ERROR_RT_INVALID_SYMBOL symbol not found.
+ * @retval ACL_ERROR_INVALID_PARAM for error input.
  */
 ACL_FUNC_VISIBILITY aclError aclrtMemcpyFromSymbolAsync(void *dst, size_t dstMax, const void *symbol,
                                                          size_t count, size_t offset, aclrtMemcpyKind kind,
@@ -2429,45 +2411,35 @@ ACL_FUNC_VISIBILITY aclError aclrtMemcpyFromSymbolAsync(void *dst, size_t dstMax
 
 /**
  * @ingroup AscendCL
- * @brief Copy data from source memory to device symbol
+ * @brief Copy data to the symbol on the device.
  *
- * @par Function
- *  Copies count bytes from src to the offset location of symbol symbol.
- *  symbol is a variable that resides in global or constant memory space.
- *
- * @param symbol [IN]    host symbol pointer
- * @param src [IN]       source memory address
- * @param count [IN]     number of bytes to copy
- * @param offset [IN]    offset from the start of symbol in bytes
- * @param kind [IN]      copy type
+ * @param symbol [IN]    Device symbol reference (host side shadow variable pointer).
+ * @param src [IN]       Source address pointer.
+ * @param count [IN]     The number of bytes to copy.
+ * @param offset [IN]    Offset from start of symbol in bytes.
+ * @param kind [IN]      Copy type.
  *
  * @retval ACL_SUCCESS The function is successfully executed.
- * @retval ACL_ERROR_RT_INVALID_SYMBOL symbol not found
- * @retval ACL_ERROR_INVALID_PARAM invalid parameter
+ * @retval ACL_ERROR_RT_INVALID_SYMBOL symbol not found.
+ * @retval ACL_ERROR_INVALID_PARAM for error input.
  */
 ACL_FUNC_VISIBILITY aclError aclrtMemcpyToSymbol(const void *symbol, const void *src,
                                                   size_t count, size_t offset, aclrtMemcpyKind kind);
 
 /**
  * @ingroup AscendCL
- * @brief Asynchronously copy data from source memory to device symbol
+ * @brief Asynchronously copy data to the symbol on the device.
  *
- * @par Function
- *  Copies count bytes from src to the offset location of symbol symbol asynchronously.
- *  symbol is a variable that resides in global or constant memory space.
- *
- * @param symbol [IN]    host symbol pointer
- * @param src [IN]       source memory address
- * @param count [IN]     number of bytes to copy
- * @param offset [IN]    offset from the start of symbol in bytes
- * @param kind [IN]      copy type
- * @param stream [IN]    stream for asynchronous operation
+ * @param symbol [IN]    Device symbol reference (host side shadow variable pointer).
+ * @param src [IN]       Source address pointer.
+ * @param count [IN]     The number of bytes to copy.
+ * @param offset [IN]    Offset from start of symbol in bytes.
+ * @param kind [IN]      Copy type.
+ * @param stream [IN]    Asynchronous task stream.
  *
  * @retval ACL_SUCCESS The function is successfully executed.
- * @retval ACL_ERROR_RT_INVALID_SYMBOL symbol not found
- * @retval ACL_ERROR_INVALID_PARAM invalid parameter
- *
- * @see aclrtSynchronizeStream
+ * @retval ACL_ERROR_RT_INVALID_SYMBOL symbol not found.
+ * @retval ACL_ERROR_INVALID_PARAM for error input.
  */
 ACL_FUNC_VISIBILITY aclError aclrtMemcpyToSymbolAsync(const void *symbol, const void *src,
                                                        size_t count, size_t offset, aclrtMemcpyKind kind,

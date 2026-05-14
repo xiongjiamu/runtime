@@ -587,14 +587,13 @@ RTS_API rtError_t rtFunctionRegister(void *binHandle, const void *stubFunc, cons
 
 /**
  * @ingroup rt_kernel
- * @brief register GM global variable symbol mapping relationship
- * @param [in] binHandle    device binary handle (Program pointer)
- * @param [in] hostVar      host symbol pointer (shadow variable)
- * @param [in] deviceVarName device symbol name
- * @param [in] size         symbol size
- * @param [in] flags        symbol attribute flags (bit0: ext; bit1: global)
- * @param [in] reserve      reserved parameter
- * @note pkg_inc interface, called by compiler
+ * @brief Register variable symbol mapping relationship.
+ * @param binHandle [IN] Binary handle (Program pointer).
+ * @param hostVar [IN] Host symbol pointer (Device symbol reference).
+ * @param deviceVarName [IN] Device symbol name.
+ * @param size [IN] Symbol size.
+ * @param flags [IN] Symbol attribute flags (bit0: ext; bit1: global).
+ * @param reserve [IN] Reserved parameter.
  */
 RTS_API void rtRegisterVariable(void *binHandle, const void *hostVar, const char *deviceVarName,
                                 size_t size, uint32_t flags, void *reserve);
