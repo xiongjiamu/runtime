@@ -93,11 +93,15 @@ REGISTER_CHIP_FEATURE_SET(CHIP_MC62CM12A, CHIP_MC62CM12A_FEATURE);
 
 static constexpr uint32_t CQE_DEPTH = 1024U;
 
+static constexpr uint32_t RT_STARS_MAX_KERNEL_CREDIT_UINT32 = 254U; // STARS MAX KERNEL_CREDIT = 255.
+static constexpr uint32_t RT_STARS_MC62CM12A_DEFAULT_KERNEL_CREDIT_UINT32 = 9U; // The STARS MC62CM12A reference time is 301.989ms.
+static constexpr double RT_STARS_MC62CM12A_TASK_KERNEL_CREDIT_SCALE_US = 33554.432; // 2^24 / 500M *1000*1000(us)
+
 static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .engineType = "STARS",
     .isStars = true,
     .isStarsV2 = true,
-    .pthreadStackSize = PTHREAD_STACK_SIZE,
+    .pthreadStackSize = 0U,
     .eventWaitTimeout = EventWaitTimeoutType::SET_OP_WAIT_TIMEOUT_CONFIG,
     .tsCount = 2U,
     .defaultTaskRatio = NORMAL_TASK_RATION,
@@ -130,13 +134,13 @@ static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .memInfoMapType = DEFAULT,
     .resAllocRange = TSDRV_RES_RANGE_ID,
     .supportSnapshot = SupportSnapshot::SUPPORT,
-    .MaxKernelCredit = 0,
+    .MaxKernelCredit = RT_STARS_MAX_KERNEL_CREDIT_UINT32,
     .eventTimestampFreq = RT_DEFAULT_TIMESTAMP_FREQ,
     .taskEngineType = EngineCreateType::STARS_ENGINE,
     .CmoSqeVersion = SqeVersion::CMO_SQE_VERSION_V1,
-    .DefaultKernelCredit = 0U,
-    .starsDefaultKernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT,
-    .KernelCreditScale = 0.0F,
+    .DefaultKernelCredit = RT_STARS_MC62CM12A_DEFAULT_KERNEL_CREDIT_UINT32,
+    .starsDefaultKernelCredit = RT_STARS_MC62CM12A_DEFAULT_KERNEL_CREDIT_UINT32,
+    .KernelCreditScale = RT_STARS_MC62CM12A_TASK_KERNEL_CREDIT_SCALE_US,
     .isSupportInitFuncCallPara = true,
     .rtsqVirtualAddr = {DAVID_SIMPLE_RTSQ_FSM_SEL_REG,
         STARS_SIMPLE_SQ_ENABLE_OFFSET,
@@ -155,7 +159,7 @@ static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .cqeDepth = CQE_DEPTH,
     .cqeWaitTimeout = RT_REPORT_MDC_TIMEOUT_TIME,
     .getRtsqPosition = UINT16_MAX,
-    .creditStartValue = 0U,
+    .creditStartValue = UINT16_MAX,
     .argsItemSize = MULTI_GRAPH_ARG_ENTRY_SIZE_OTH,
     .argInitCountSize = DEFAULT_INIT_CNT_OTH,
     .argsAllocatorSize = TINY_INIT_CNT_DEFAULT,
@@ -190,6 +194,8 @@ static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .supportCreateTaskRes = SupportCreateTaskRes::CREATE_TASK_RES_SUPPORT_WITH_OFFLINE,
     .physicalMemTypePolicy = PhysicalMemTypePolicy::DEFAULT,
     .aicNumForCoreStack = RT_AICORE_NUM_25,
+    // mcxx vector is processing uint in aicore
+    .aivNumPerDie = RT_MCXX_CORE_NUM_PER_DIE,
     .engineWaitCompletionTImeout = 0UL,
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
     .hostAtomicCapabilities = {},
