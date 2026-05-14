@@ -9,7 +9,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-set -euo pipefail
+set -e
 
 _ASCEND_INSTALL_PATH=$ASCEND_INSTALL_PATH
 
