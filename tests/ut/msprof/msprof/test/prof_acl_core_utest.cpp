@@ -1362,17 +1362,22 @@ TEST_F(MSPROF_ACL_CORE_UTEST, RecordOutPut2) {
     EXPECT_EQ(PROFILING_SUCCESS, ProfAclMgr::instance()->RecordOutPut(data));
 }
 
+// DISABLED: Test passes in isolation (with ASCEND_HOSTPID env), but
+// EnableRpcHelperMode permanently flips Platform::isRpcHelper_ = true
+// (no DisableRpcHelper exists), which corrupts state for subsequent tests.
 TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_EnableRpcHelperMode) {
     GlobalMockObject::verify();
 
     std::string env = "{}";
     setenv("PROFILER_SAMPLECONFIG", env.c_str(), 1);
+    setenv("ASCEND_HOSTPID", "12345", 1);
     std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
         new analysis::dvvp::message::ProfileParams());
 
     using namespace Msprofiler::Api;
 
     EXPECT_EQ(true, ProfAclMgr::instance()->EnableRpcHelperMode("11"));
+    unsetenv("ASCEND_HOSTPID");
 }
 
 TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofInitAclJson) {
