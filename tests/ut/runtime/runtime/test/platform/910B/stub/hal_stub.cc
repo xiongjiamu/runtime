@@ -2006,6 +2006,16 @@ drvError_t halMemPoolDestroy(soma_mem_pool_t pool)
     return DRV_ERROR_NONE;
 }
 
+drvError_t halMemPoolSetAttr(soma_mem_pool_t pool, soma_mem_pool_attr attr, void *value)
+{
+    return DRV_ERROR_NOT_SUPPORT;
+}
+
+drvError_t halMemPoolGetAttr(soma_mem_pool_t pool, soma_mem_pool_attr attr, void *value)
+{
+    return DRV_ERROR_NOT_SUPPORT;
+}
+
 drvError_t halMemPoolMalloc(soma_mem_pool_t pool, uint64_t va, uint64_t size, int32_t policy)
 {
     return DRV_ERROR_NONE;
