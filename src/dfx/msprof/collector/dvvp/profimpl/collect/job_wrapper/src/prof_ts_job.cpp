@@ -217,12 +217,12 @@ int32_t ProfTsTrackJob::Process()
         drvPeripheralProfileCfg.profSamplePeriod = (peroid != 0) ? peroid : cpuProfilingInterval;
     }
     drvPeripheralProfileCfg.profDataFilePath = "";
-    const int32_t ret = DrvTsFwStart(drvPeripheralProfileCfg, collectionJobCfg_->comParams->params);
-    MSPROF_LOGI("start profiling ts track, ret=%d", ret);
-    if (ret != PROFILING_SUCCESS) {
-        MSPROF_LOGE("[ProfTsTrackJob]Process, DrvTsFwStart failed");
-    }
-    return ret;
+    // const int32_t ret = DrvTsFwStart(drvPeripheralProfileCfg, collectionJobCfg_->comParams->params);
+    // MSPROF_LOGI("start profiling ts track, ret=%d", ret);
+    // if (ret != PROFILING_SUCCESS) {
+    //     MSPROF_LOGE("[ProfTsTrackJob]Process, DrvTsFwStart failed");
+    // }
+    return 0;
 }
 
 int32_t ProfTsTrackJob::Uninit()
