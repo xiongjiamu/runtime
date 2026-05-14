@@ -256,6 +256,7 @@ struct FftsPlusTaskInfo {
     std::vector<void *> *argsHandleInfoPtr;
     uint8_t kernelFlag;
     rtArgsSizeInfo_t inputArgsSize;
+    uint32_t reservedData;
 };
 
 // NpuGetFloatStatusTask
