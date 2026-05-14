@@ -454,11 +454,13 @@ static drvError_t halMemAllocFail(void **pp, unsigned long long size, unsigned l
     return DRV_ERROR_INVALID_VALUE;
 }
 
+static int g_halMemAllocFailOnNthCount = 0;
+static void ResetHalMemAllocFailOnNthCount() { g_halMemAllocFailOnNthCount = 0; }
+
 static drvError_t halMemAllocFailOnNth(void **pp, unsigned long long size, unsigned long long flag)
 {
-    static int count = 0;
-    count++;
-    if (count <= 2) {
+    g_halMemAllocFailOnNthCount++;
+    if (g_halMemAllocFailOnNthCount <= 2) {
         *pp = malloc(static_cast<size_t>(size));
         return DRV_ERROR_NONE;
     }
@@ -486,6 +488,7 @@ TEST_F(DEVPROF_DRV_UTEST, InitHostMoveBuffer)
     DevprofDrvAicpu::instance()->Reset();
     DevprofDrvAicpu::instance()->SetSupportHostMove(true);
     MOCKER(halMemAlloc).stubs().will(invoke(halMemAllocFailOnNth));
+    ResetHalMemAllocFailOnNthCount();
     EXPECT_EQ(PROFILING_FAILED, DevprofDrvAicpu::instance()->InitHostMoveBuffer());
     GlobalMockObject::verify();
     

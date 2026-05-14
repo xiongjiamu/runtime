@@ -48,6 +48,8 @@ public:
     bool IsSupportHostMove() const { return isSupportHostMove_; }
     void SetSupportHostMove(bool support) { isSupportHostMove_ = support; }
     int32_t InitHostMoveBuffer();
+    void UninitHostMoveBuffer();
+    int32_t WriteToHostMoveBuffer(const MsprofAdditionalInfo *data, size_t dataSize);
     void FillHostMoveBufferInfo(Devprof::AicpuUserProfileBufferInfo *info);
     void Release();
 #ifdef __PROF_LLT
@@ -59,8 +61,6 @@ protected:
 
 private:
     int32_t RegisterDrvChannel(uint32_t devId, uint32_t channelId);
-    void UninitHostMoveBuffer();
-    int32_t WriteToHostMoveBuffer(const MsprofAdditionalInfo *data, size_t dataSize);
 
     volatile bool stopped_;
     uint32_t devId_;
@@ -70,8 +70,8 @@ private:
     bool isSupportHostMove_;
     uint8_t *hostMoveBuffer_;
     size_t hostMoveBufferSize_;
-    uint32_t *hostMoveWptr_;
-    uint32_t *hostMoveRptr_;
+    volatile uint32_t *hostMoveWptr_;
+    volatile uint32_t *hostMoveRptr_;
     std::atomic<uint32_t> hostMoveWriteIndex_;
     analysis::dvvp::common::queue::BlockBuffer<MsprofAdditionalInfo> aicpuAdditionalBuffer_{};
     MsprofCommandHandle command_;

@@ -314,6 +314,10 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
         isSupportHostMove_, hostMoveBuffer_, hostMoveWptr_, hostMoveRptr_);
 
     if (isSupportHostMove_) {
+        if (hostMoveRptr_ == nullptr) {
+            MSPROF_LOGE("hostMoveRptr_ is null while isSupportHostMove_ is true");
+            return;
+        }
         while (!stopped_ || (aicpuAdditionalBuffer_.GetUsedSize() != 0)) {
             if (aicpuAdditionalBuffer_.GetUsedSize() == 0) {
                 (void)OsalSleep(WAIT_DATA_TIME);
@@ -435,7 +439,7 @@ int32_t DevprofDrvAicpu::InitHostMoveBuffer()
         hostMoveBuffer_ = nullptr;
         return PROFILING_FAILED;
     }
-    hostMoveWptr_ = static_cast<uint32_t *>(wptrPtr);
+    hostMoveWptr_ = static_cast<volatile uint32_t *>(wptrPtr);
     *hostMoveWptr_ = 0;
 
     void *rptrPtr = nullptr;
@@ -448,7 +452,7 @@ int32_t DevprofDrvAicpu::InitHostMoveBuffer()
         hostMoveBuffer_ = nullptr;
         return PROFILING_FAILED;
     }
-    hostMoveRptr_ = static_cast<uint32_t *>(rptrPtr);
+    hostMoveRptr_ = static_cast<volatile uint32_t *>(rptrPtr);
     *hostMoveRptr_ = 0;
 
     hostMoveWriteIndex_.store(0);
@@ -519,6 +523,7 @@ int32_t DevprofDrvAicpu::WriteToHostMoveBuffer(const MsprofAdditionalInfo *data,
 
     uint32_t newWriteIdx = (writeIdx + 1) % (bufferLimit / sizeof(MsprofAdditionalInfo));
     hostMoveWriteIndex_.store(newWriteIdx, std::memory_order_release);
+    std::atomic_thread_fence(std::memory_order_release);
     *hostMoveWptr_ = newWriteIdx;
 
     MSPROF_LOGD("Write to host move buffer success, writeIdx=%u -> %u", writeIdx, newWriteIdx);
@@ -536,7 +541,9 @@ int32_t DevprofDrvAicpu::RegisterDrvChannel(uint32_t devId, uint32_t channelId)
 
     ret = halProfSampleRegisterEx(devId, channelId, &registerPara);
     if (ret != DRV_ERROR_NONE) {
-        MSPROF_LOGE("Failed to regist new aicpu sample ops, ret = %d.", ret);
+        MSPROF_LOGW("halProfSampleRegister succeeded but halProfSampleRegisterEx failed, ret = %d. "
+                    "Partial registration remains in driver, state inconsistent.", ret);
+        isRegister_ = true;
         return PROFILING_FAILED;
     }
     isRegister_ = true;
