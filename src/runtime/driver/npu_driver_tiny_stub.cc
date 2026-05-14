@@ -216,13 +216,14 @@ rtError_t NpuDriver::PutTsegInfo(uint32_t devid, struct halTsegInfo *tsegInfo)
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
-rtError_t NpuDriver::StreamMemPoolCreate(const uint32_t deviceId, const uint64_t poolId, const uint64_t va, const uint64_t size, bool isGraphPool)
+rtError_t NpuDriver::StreamMemPoolCreate(const uint32_t deviceId, const uint64_t poolId,
+    const uint64_t size, bool isGraphPool, uint64_t &outVa)
 {
     UNUSED(deviceId);
     UNUSED(poolId);
-    UNUSED(va);
     UNUSED(size);
     UNUSED(isGraphPool);
+    UNUSED(outVa);
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 

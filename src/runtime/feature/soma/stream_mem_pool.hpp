@@ -31,9 +31,6 @@
 namespace cce {
 
 namespace runtime {
-// SOMA virtual memory address range: 12TB-14TB
-constexpr uint64_t DEVICE_POOL_VADDR_START = (12ULL << 40);  // 12 TB
-constexpr uint64_t DEVICE_POOL_VADDR_SIZE = (2ULL << 40);  // 2 TB
 constexpr uint64_t DEVICE_POOL_MIN_BLOCK_SIZE = (2UL << 20); // 2 MB
 constexpr uint64_t DEVICE_POOL_ALIGN_SIZE = (2UL << 20); // 2 MB
 constexpr size_t HASH_GOLDEN_RATIO = 0x9e3779b9U;
@@ -138,6 +135,7 @@ public:
     Segment* StreamEventReuse(size_t size, const int32_t streamId, ReuseFlag &flag);
     Segment* TryToReuse(size_t size, const int32_t streamId, PoolDependencyFea state, ReuseFlag &flag);
     rtError_t TrimTo(const uint64_t minBytesToKeep);
+    void SetInitialSegment(Segment *seg);
 
 private:
     void MergeIntoCachedSegs(Segment* &seg);
@@ -189,11 +187,12 @@ public:
     }
     rtError_t Init();
     ~PoolRegistry();
-    rtError_t CreateMemPool(uint64_t size, uint64_t device, bool canDelete, SegmentManager* &memPool);
+    rtError_t InitializeMemPool(SegmentManager *mgr, uint64_t va, uint64_t size);
+    void RegisterMemPool(SegmentManager *mgr);
     rtError_t CheckRemoveMemPool(SegmentManager *memPool);
     rtError_t RemoveMemPool(SegmentManager* memPool);
-    static inline SegmentManager* CreateManager(Segment *seg, uint32_t deviceId, bool canDeleteOutsideDestruction);
-    static inline void DeleteManager(SegmentManager*& manager);
+    static SegmentManager* CreateManager(Segment *seg, uint32_t deviceId, bool canDeleteOutsideDestruction);
+    static void DeleteManager(SegmentManager*& manager);
     bool QueryMemPool(SegmentManager *p);
     std::unordered_map<std::pair<int32_t, int32_t>, uint64_t, PairHash> GetSequenceMap() const;
     std::unordered_map<int32_t, uint64_t> GetStreamSeqId() const;
@@ -215,8 +214,7 @@ private:
 
     mutable std::mutex mutex_;
     std::set<SegmentManager*, SegmentManagerComparator> entries_;
-    Segment *globalSegment_ = nullptr;
-    SegmentManager *poolAllocator_ = nullptr;
+    bool initialized_ = false;
     std::unordered_map<int32_t, std::pair<int32_t, uint64_t>> eventsMap_;
     std::unordered_map<std::pair<int32_t, int32_t>, uint64_t, PairHash> sequenceMap_;
     std::unordered_map<int32_t, uint64_t> streamSeqId_;

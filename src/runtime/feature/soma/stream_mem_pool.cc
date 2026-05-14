@@ -382,6 +382,17 @@ void SegmentManager::TrimCachedSegs(const uint64_t minBytesToKeep)
     }
 }
 
+void SegmentManager::SetInitialSegment(Segment *seg)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    COND_RETURN_VOID(seg == nullptr, "SetInitialSegment: seg is null.");
+    tail_  = seg;
+    base_  = seg->basePtr;
+    size_  = seg->size;
+    seg->state = SegmentState::FREE;
+    freeSegs_.insert(seg);
+}
+
 rtError_t SegmentManager::TrimTo(const uint64_t minBytesToKeep)
 {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -484,40 +495,25 @@ rtError_t SegmentManager::SetAttribute(rtMemPoolAttr attr, const void *value)
 
 rtError_t PoolRegistry::Init()
 {
-    if (poolAllocator_ != nullptr) {
+    if (initialized_) {
         return RT_ERROR_NONE;
     }
-
-    std::lock_guard<std::mutex> lock(mutex_);    
-    globalSegment_ = SegmentManager::CreateSegment(DEVICE_POOL_VADDR_START, DEVICE_POOL_VADDR_SIZE, nullptr, nullptr);
-    if (globalSegment_ == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "Failed to allocate New Segment: Host out of memory.");
-        return RT_ERROR_MEMORY_ALLOCATION;
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (initialized_) {
+        return RT_ERROR_NONE;
     }
-
-    poolAllocator_ = CreateManager(globalSegment_, 0U, false);
-    if (poolAllocator_ == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "Failed to allocate New SegmentManager: Host out of memory.");
-        SegmentManager::DeleteSegment(globalSegment_);
-        return RT_ERROR_MEMORY_ALLOCATION;
-    }
-    RT_LOG(RT_LOG_DEBUG, "Init mem address success, devptr=%#" PRIx64 ".", globalSegment_->basePtr);
     rtError_t error = RegisterSomaCallBack();
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Soma Callback register failed, reCode=%#x.", error);
-        DeleteManager(poolAllocator_);
         return error;
     }
+    initialized_ = true;
     return RT_ERROR_NONE;
 }
 
 PoolRegistry::~PoolRegistry()
 {
     RT_LOG(RT_LOG_EVENT, "SOMA PoolRegistry destructor.");
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (poolAllocator_ != nullptr && globalSegment_ != nullptr) {
-        DeleteManager(poolAllocator_);
-    }
 }
 
 SegmentManager* PoolRegistry::CreateManager(Segment *seg, uint32_t deviceId, bool canDeleteOutsideDestruction)
@@ -531,31 +527,25 @@ void PoolRegistry::DeleteManager(SegmentManager*& manager)
     manager = nullptr;
 }
 
-rtError_t PoolRegistry::CreateMemPool(uint64_t size, uint64_t device, bool canDelete, SegmentManager* &memPool)
+rtError_t PoolRegistry::InitializeMemPool(SegmentManager *mgr, uint64_t va, uint64_t size)
 {
-    (void)PoolRegistry::Instance().Init();
-    COND_RETURN_ERROR(poolAllocator_ == nullptr, RT_ERROR_MEM_POOL_NULL,
-        "PoolRegistry used before init, or poolAllocator init failed.");
-
-    Segment *seg = nullptr;
-    ReuseFlag flag = ReuseFlag::REUSE_FLAG_NONE;
-    rtError_t error = poolAllocator_->SegmentAlloc(seg, static_cast<uint64_t>(size), INVALID_STREAM_ID, flag);
-    ERROR_RETURN(error, "CreateMemPool failed, no more virtual address for new mempool, size=" PRIx64 ".", size);
-
-    Segment *memPoolSeg = SegmentManager::CreateSegment(seg->basePtr, seg->size, nullptr, nullptr);
-    memPool = CreateManager(memPoolSeg, device, canDelete);
-    COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_MEM_POOL_ALLOC,
-        "Failed to allocate New SegmentManager: Host out of memory.");
-    std::lock_guard<std::mutex> lock(mutex_);
-    (void)entries_.insert(memPool);
+    Segment *seg = SegmentManager::CreateSegment(va, size, nullptr, nullptr);
+    COND_RETURN_ERROR(seg == nullptr, RT_ERROR_MEMORY_ALLOCATION,
+        "Failed to allocate Segment for mempool VA.");
+    mgr->SetInitialSegment(seg);
     return RT_ERROR_NONE;
+}
+
+void PoolRegistry::RegisterMemPool(SegmentManager *mgr)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    (void)entries_.insert(mgr);
 }
 
 rtError_t PoolRegistry::CheckRemoveMemPool(SegmentManager *memPool)
 {
     COND_RETURN_ERROR(memPool == nullptr, RT_ERROR_MEM_POOL_NULL, "Memory pool is nullptr.");
-    COND_RETURN_ERROR(poolAllocator_ == nullptr, RT_ERROR_MEM_POOL_NULL,
-        "PoolRegistry used before init, or poolAllocator init failed.");
+    COND_RETURN_ERROR(!initialized_, RT_ERROR_MEM_POOL_NULL, "PoolRegistry not initialized.");
     std::lock_guard<std::mutex> lock(mutex_);
 
     auto it = entries_.find(memPool);
@@ -568,16 +558,11 @@ rtError_t PoolRegistry::CheckRemoveMemPool(SegmentManager *memPool)
 
 rtError_t PoolRegistry::RemoveMemPool(SegmentManager* memPool)
 {
-    COND_RETURN_ERROR(poolAllocator_ == nullptr, RT_ERROR_MEM_POOL_NULL,
-        "PoolRegistry used before init, or poolAllocator init failed.");
-    
     {
         std::lock_guard<std::mutex> lock(mutex_);
         (void)entries_.erase(memPool);
     }
-    auto base = memPool->PoolSegAddr();
     delete memPool;
-    poolAllocator_->SegmentFree(base, true);
     return RT_ERROR_NONE;
 }
 
@@ -589,11 +574,17 @@ bool PoolRegistry::QueryMemPool(SegmentManager *p)
 
 bool PoolRegistry::InMemPoolRegion(uint64_t ptr)
 {
-    if (poolAllocator_ == nullptr) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (entries_.empty()) {
         return false;
     }
-    std::lock_guard<std::mutex> lock(mutex_);
-    return ptr >= poolAllocator_->PoolSegAddr() && ptr < poolAllocator_->PoolSegAddr() + poolAllocator_->PoolSize();
+    auto it = std::upper_bound(entries_.begin(), entries_.end(), ptr,
+        [](uint64_t p, const SegmentManager *mgr) { return p < mgr->PoolSegAddr(); });
+    if (it == entries_.begin()) {
+        return false;
+    }
+    --it;
+    return ptr < (*it)->PoolSegAddr() + (*it)->PoolSize();
 }
 
 SegmentManager *PoolRegistry::FindMemPoolByPtr(uint64_t ptr)
