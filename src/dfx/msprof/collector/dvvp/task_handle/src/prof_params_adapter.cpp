@@ -212,7 +212,7 @@ int32_t ProfParamsAdapter::CheckApiConfigSupport(aclprofConfigType type) const
         {ACL_PROF_SYS_MEM_SERVICEFLOW,      {PLATFORM_SYS_MEM_SERVICEFLOW}},
         {ACL_PROF_SCALE,                    {PLATFORM_TASK_SCALE}}
     };
-    if (type == ACL_PROF_STORAGE_LIMIT) {
+    if (type == ACL_PROF_STORAGE_LIMIT || type == ACL_PROF_NTS_METRICS) {
         return PROFILING_SUCCESS;
     }
     if (platformAclApiMap.find(type) != platformAclApiMap.end()) {
@@ -394,6 +394,13 @@ int32_t ProfParamsAdapter::CheckApiConfigIsValidThree(SHARED_PTR_ALIA<analysis::
                 errInfo)) {
                 return PROFILING_SUCCESS;
             }
+            break;
+        case ACL_PROF_NTS_METRICS:
+            if (config == "PipeUtilization") {
+                params->ntsMetrics = config;
+                return PROFILING_SUCCESS;
+            }
+            MSPROF_LOGE("ACL_PROF_NTS_METRICS config is invalid, only PipeUtilization is supported.");
             break;
         default:
             MSPROF_LOGE("Not support type: %d", static_cast<int32_t>(type));

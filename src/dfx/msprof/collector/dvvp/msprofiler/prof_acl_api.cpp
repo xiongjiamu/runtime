@@ -263,13 +263,17 @@ aclError aclprofSetConfig(aclprofConfigType configType, const char *config, size
         MSPROF_LOGE("[aclprofSetConfig]ConfigType %d is not support.", static_cast<int32_t>(configType));
         return ACL_ERROR_INVALID_PARAM;
     }
-    if (configLength > CONFIG_MAX_LENGTH) {
+    if (configLength == 0 || configLength > CONFIG_MAX_LENGTH) {
         MSPROF_LOGE("length of config is illegal, the value is %zu, it should be in (0, %zu)",
                     configLength, CONFIG_MAX_LENGTH);
         return ACL_ERROR_INVALID_PARAM;
     }
     if (config == nullptr || std::strlen(config) != configLength) {
         MSPROF_LOGE("[aclprofSetConfig]Input value is nullptr or its length does not equal to given length.");
+        return ACL_ERROR_INVALID_PARAM;
+    }
+    if (configType == ACL_PROF_NTS_METRICS && std::string(config, configLength) != "PipeUtilization") {
+        MSPROF_LOGE("ACL_PROF_NTS_METRICS config is invalid, only PipeUtilization is supported.");
         return ACL_ERROR_INVALID_PARAM;
     }
 

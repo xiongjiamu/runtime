@@ -207,6 +207,19 @@ TEST_F(MESSAGE_MESSAGE_PROFILEPARAMS_TEST, FromString) {
     EXPECT_TRUE(params1.FromString(params.ToString()));
 }
 
+TEST_F(MESSAGE_MESSAGE_PROFILEPARAMS_TEST, NtsMetricsSerialization) {
+    GlobalMockObject::verify();
+
+    ProfileParams params;
+    params.ntsMetrics = "PipeUtilization";
+    params.ntsPmuProfilingEvents = "0x301,0x312";
+
+    ProfileParams params1;
+    EXPECT_TRUE(params1.FromString(params.ToString()));
+    EXPECT_EQ("PipeUtilization", params1.ntsMetrics);
+    EXPECT_EQ("0x301,0x312", params1.ntsPmuProfilingEvents);
+}
+
 ///////////////////////////////////////////////////////////////////
 class MESSAGE_MESSAGE_JOBCONTEXT_TEST: public testing::Test {
 protected:
