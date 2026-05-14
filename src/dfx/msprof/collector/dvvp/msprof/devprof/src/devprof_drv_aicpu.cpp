@@ -22,16 +22,12 @@
 int __attribute__((weak)) halProfQueryAvailBufLen(unsigned int dev_id, unsigned int chan_id, unsigned int *buff_avail_len);
 #endif
 
-#ifndef MEM_SET_ALIGN_SIZE
-#define MEM_SET_ALIGN_SIZE(x) ((((x) & 0x1FU) << 20U))
-#endif
 #ifndef MEM_SVM_NORMAL
 #define MEM_SVM_NORMAL 0U
 #endif
 #ifndef NODE_TO_DEVICE
 #define NODE_TO_DEVICE(x) 0U
 #endif
-constexpr uint64_t HOST_MOVE_ALLOC_ALIGN = 12U;
 constexpr uint64_t HOST_MOVE_ALLOC_FLAG = static_cast<uint64_t>(MEM_SVM_NORMAL) | static_cast<uint64_t>(NODE_TO_DEVICE(0)) |
     (static_cast<uint64_t>(AICPU) << 56U);
 
@@ -43,8 +39,7 @@ using namespace Devprof;
 constexpr uint64_t START_SWITCH = 1U;       // define by runtime
 constexpr uint32_t AICPU_SWITCH = 2U;       // define by runtime
 constexpr uint32_t MAX_ADD_REPORT_SIZE = 131072; // 512 * sizeof(MsprofAdditionalInfo)
-constexpr size_t HOST_MOVE_BUFFER_SIZE = 4 * 1024 * 1024; // 4M for host move buffer
-constexpr uint32_t HOST_MOVE_BUF_UNIT = 256U; // must match HOST_MOVE_BUF_UNIT in driver header
+constexpr uint64_t HOST_MOVE_BUFFER_SIZE = 4 * 1024 * 1024; // 4M for host move buffer
 const char * const AICPU_EVENT_GRP_NAME = "prof_aicpu_grp";
 const char * const AI_CUSTOM_CPU_EVENT_GRP_NAME = "prof_cus_grp";
 const char * const AICPU_PROFILING_REPORT_THREAD_NAME = "Prof_Reporter";
@@ -336,7 +331,7 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
 
             uint32_t writeIdx = hostMoveWriteIndex_.load(std::memory_order_relaxed);
             uint32_t rptr = *hostMoveRptr_;
-            uint32_t maxIdx = static_cast<uint32_t>(hostMoveBufferSize_ / HOST_MOVE_BUF_UNIT);
+            uint32_t maxIdx = static_cast<uint32_t>(hostMoveBufferSize_ / sizeof(MsprofAdditionalInfo));
             if (writeIdx >= maxIdx || rptr >= maxIdx) {
                 MSPROF_LOGE("Invalid wptr/rptr, wptr=%u rptr=%u max=%u", writeIdx, rptr, maxIdx);
                 (void)OsalSleep(WAIT_DATA_TIME);
@@ -510,10 +505,10 @@ int32_t DevprofDrvAicpu::WriteToHostMoveBuffer(const MsprofAdditionalInfo *data,
     }
 
     uint32_t writeIdx = hostMoveWriteIndex_.load(std::memory_order_relaxed);
-    uint32_t writeOffset = writeIdx * HOST_MOVE_BUF_UNIT;
+    uint32_t writeOffset = writeIdx * sizeof(MsprofAdditionalInfo);
     uint32_t bufferLimit = static_cast<uint32_t>(hostMoveBufferSize_);
 
-    if (dataSize > HOST_MOVE_BUF_UNIT || writeOffset + HOST_MOVE_BUF_UNIT > bufferLimit) {
+    if (dataSize > sizeof(MsprofAdditionalInfo) || writeOffset + sizeof(MsprofAdditionalInfo) > bufferLimit) {
         MSPROF_LOGE("Host move buffer write failed, writeIdx=%u, dataSize=%zu, bufferSize=%zu",
             writeIdx, dataSize, hostMoveBufferSize_);
         return PROFILING_FAILED;
@@ -529,7 +524,7 @@ int32_t DevprofDrvAicpu::WriteToHostMoveBuffer(const MsprofAdditionalInfo *data,
         return PROFILING_FAILED;
     }
 
-    uint32_t newWriteIdx = (writeIdx + 1) % (bufferLimit / HOST_MOVE_BUF_UNIT);
+    uint32_t newWriteIdx = (writeIdx + 1) % (bufferLimit / sizeof(MsprofAdditionalInfo));
     hostMoveWriteIndex_.store(newWriteIdx, std::memory_order_release);
     *hostMoveWptr_ = newWriteIdx;
 
