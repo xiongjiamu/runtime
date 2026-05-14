@@ -8580,7 +8580,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtGetFuncBySymbol_failed_with_invalid_args)
         .WillOnce(Return(ACL_ERROR_RT_PARAM_INVALID));
 
     ret = aclrtGetFuncBySymbol(symbolPtr, &funcHandle);
-    EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
+    EXPECT_EQ(ret, ACL_ERROR_RT_PARAM_INVALID);
 }
 
 TEST_F(UTEST_ACL_Runtime, aclrtFunctionGetParamCount_FuncNullptrTest)
