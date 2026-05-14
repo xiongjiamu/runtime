@@ -3061,6 +3061,14 @@ TEST_F(DavidTaskTest, MapCcuErrorCodeForFastRecovery)
     EXPECT_EQ(taskInfo.mte_error, TS_ERROR_LOCAL_MEM_ERROR);
 
     MOCKER(GetTaskInfo).stubs().will(returnValue(&taskInfo));
+    taskInfo.stream->Device_()->SetDeviceRas(true);
+    errorInfo.u.ccuErrorInfo.dfxInfo[0].status = 0xA;
+    errorInfo.u.ccuErrorInfo.dfxInfo[0].subStatus = 0xC;
+    faultEventFlag = 7;
+    ProcessDavidStarsCcuErrorInfo(&errorInfo, 0, taskInfo.stream->Device_(), nullptr);
+    EXPECT_EQ(taskInfo.mte_error, TS_ERROR_LOCAL_MEM_ERROR);
+
+    MOCKER(GetTaskInfo).stubs().will(returnValue(&taskInfo));
     errorInfo.u.ccuErrorInfo.dfxInfo[0].status = 0x3;
     taskInfo.stream->Device_()->SetDeviceRas(false);
     faultEventFlag = 7;
