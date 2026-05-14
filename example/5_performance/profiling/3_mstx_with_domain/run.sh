@@ -9,6 +9,8 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
+set -e
+
 if [ -z "$ASCEND_HOME_PATH" ]; then
   echo "Error: ASCEND_HOME_PATH environment variable is not set."
   echo "Please set the AscendHome variable by \"source set_env.sh\""
