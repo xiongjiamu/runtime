@@ -396,7 +396,7 @@ public:
         infMode_ = mode;
     }
 
-    bool GetINFMode() const
+    bool IsINFMode() const
     {
         return infMode_;
     }
