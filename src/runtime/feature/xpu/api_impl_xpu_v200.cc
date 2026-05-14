@@ -80,7 +80,7 @@ rtError_t ApiImplDavid::SetXpuDevice(const rtXpuDevType devType, const uint32_t 
 
     InnerThreadLocalContainer::SetCurRef(nullptr);
     InnerThreadLocalContainer::SetCurCtx(context);
-    MsprofNotifySetDevice(0, devId, true);
+    MsprofNotifySetDevice(0, 64, true);
     RT_LOG(RT_LOG_INFO, "Set current context success, device_id=%u, curCtx=%p.", devId, context);
     return RT_ERROR_NONE;
 }

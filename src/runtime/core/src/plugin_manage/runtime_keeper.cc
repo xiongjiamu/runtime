@@ -321,11 +321,14 @@ Runtime *RuntimeKeeper::BootRuntime()
             bootStage_.Set(BOOT_INIT);
             return nullptr;
         }
-        const rtError_t error = MsprofRegisterCallback(RUNTIME, &rtProfilingCommandHandle);
-        if (error != RT_ERROR_NONE) {
-            DELETE_O(runtime_);
-            bootStage_.Set(BOOT_INIT);
-            return nullptr;
+        if (GetChipType() == CHIP_XPU) {
+            RT_LOG(RT_LOG_INFO, "g_chipType= %zu.", GetChipType());
+            const rtError_t error = MsprofRegisterCallback(RUNTIME, &rtProfilingCommandHandle);
+            if (error != RT_ERROR_NONE) {
+                DELETE_O(runtime_);
+                bootStage_.Set(BOOT_INIT);
+                return nullptr;
+            }
         }
         soHandle_ = handle;
         bootStage_.Set(BOOT_DONE);
