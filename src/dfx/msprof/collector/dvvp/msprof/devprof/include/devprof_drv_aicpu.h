@@ -48,11 +48,10 @@ public:
     bool IsSupportHostMove() const { return isSupportHostMove_; }
     void SetSupportHostMove(bool support) { isSupportHostMove_ = support; }
     int32_t InitHostMoveBuffer();
-    void UninitHostMoveBuffer();
-    int32_t WriteToHostMoveBuffer(const MsprofAdditionalInfo *data, size_t dataSize);
     void FillHostMoveBufferInfo(Devprof::AicpuUserProfileBufferInfo *info);
     void Release();
 #ifdef __PROF_LLT
+public:
     void Reset(void);
 #endif
 
@@ -61,7 +60,18 @@ protected:
 
 private:
     int32_t RegisterDrvChannel(uint32_t devId, uint32_t channelId);
+    void RunHostMoveMode();
+    void RunNormalMode();
 
+#ifdef __PROF_LLT
+public:
+#else
+private:
+#endif
+    void UninitHostMoveBuffer();
+    int32_t WriteToHostMoveBuffer(const MsprofAdditionalInfo *data, size_t dataSize);
+
+private:
     volatile bool stopped_;
     uint32_t devId_;
     uint32_t channelId_;

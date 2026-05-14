@@ -306,60 +306,55 @@ MSPROF_LOGD("AddStr2IdIntoBuffer str length:%uB str:%s", sendStr.length(), sendS
     return ret;
 }
 
-void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
+void DevprofDrvAicpu::RunHostMoveMode()
 {
-    (void)errorContext;
-
-    MSPROF_LOGI("Run() enter, isSupportHostMove_=%d, hostMoveBuffer_=%p, hostMoveWptr_=%p, hostMoveRptr_=%p",
-        isSupportHostMove_, hostMoveBuffer_, hostMoveWptr_, hostMoveRptr_);
-
-    if (isSupportHostMove_) {
-        if (hostMoveRptr_ == nullptr) {
-            MSPROF_LOGE("hostMoveRptr_ is null while isSupportHostMove_ is true");
-            return;
-        }
-        while (!stopped_ || (aicpuAdditionalBuffer_.GetUsedSize() != 0)) {
-            if (aicpuAdditionalBuffer_.GetUsedSize() == 0) {
-                (void)OsalSleep(WAIT_DATA_TIME);
-                continue;
-            }
-
-            uint32_t writeIdx = hostMoveWriteIndex_.load(std::memory_order_relaxed);
-            uint32_t rptr = *hostMoveRptr_;
-            uint32_t maxIdx = static_cast<uint32_t>(hostMoveBufferSize_ / sizeof(MsprofAdditionalInfo));
-            if (writeIdx >= maxIdx || rptr >= maxIdx) {
-                MSPROF_LOGE("Invalid wptr/rptr, wptr=%u rptr=%u max=%u", writeIdx, rptr, maxIdx);
-                (void)OsalSleep(WAIT_DATA_TIME);
-                continue;
-            }
-
-            uint32_t usedSlots = (writeIdx >= rptr) ? (writeIdx - rptr) : (maxIdx - rptr + writeIdx);
-            if (usedSlots >= maxIdx - 1) {
-                MSPROF_LOGW("Host move ring buffer full, wptr=%u rptr=%u", writeIdx, rptr);
-                (void)OsalSleep(WAIT_DATA_TIME);
-                continue;
-            }
-
-            size_t outSize = sizeof(MsprofAdditionalInfo);
-            void *outPtr = aicpuAdditionalBuffer_.BatchPop(outSize, stopped_);
-            if (outPtr == nullptr) {
-                (void)OsalSleep(WAIT_DRV_TIME);
-                continue;
-            }
-
-            int32_t ret = WriteToHostMoveBuffer(static_cast<const MsprofAdditionalInfo *>(outPtr),
-                sizeof(MsprofAdditionalInfo));
-            if (ret != PROFILING_SUCCESS) {
-                MSPROF_LOGE("Write to host move buffer failed");
-            }
-            aicpuAdditionalBuffer_.BatchPopBufferIndexShift(outPtr, sizeof(MsprofAdditionalInfo));
-        }
-
-        MSPROF_LOGI("Host move: all pending data flushed to ring buffer, Run() exiting");
-        (void)OsalSleep(WAIT_DRV_TIME);
+    if (hostMoveRptr_ == nullptr) {
+        MSPROF_LOGE("hostMoveRptr_ is null while isSupportHostMove_ is true");
         return;
     }
+    while (!stopped_ || (aicpuAdditionalBuffer_.GetUsedSize() != 0)) {
+        if (aicpuAdditionalBuffer_.GetUsedSize() == 0) {
+            (void)OsalSleep(WAIT_DATA_TIME);
+            continue;
+        }
 
+        uint32_t writeIdx = hostMoveWriteIndex_.load(std::memory_order_relaxed);
+        uint32_t rptr = *hostMoveRptr_;
+        uint32_t maxIdx = static_cast<uint32_t>(hostMoveBufferSize_ / sizeof(MsprofAdditionalInfo));
+        if (writeIdx >= maxIdx || rptr >= maxIdx) {
+            MSPROF_LOGE("Invalid wptr/rptr, wptr=%u rptr=%u max=%u", writeIdx, rptr, maxIdx);
+            (void)OsalSleep(WAIT_DATA_TIME);
+            continue;
+        }
+
+        uint32_t usedSlots = (writeIdx >= rptr) ? (writeIdx - rptr) : (maxIdx - rptr + writeIdx);
+        if (usedSlots >= maxIdx - 1) {
+            MSPROF_LOGW("Host move ring buffer full, wptr=%u rptr=%u", writeIdx, rptr);
+            (void)OsalSleep(WAIT_DATA_TIME);
+            continue;
+        }
+
+        size_t outSize = sizeof(MsprofAdditionalInfo);
+        void *outPtr = aicpuAdditionalBuffer_.BatchPop(outSize, stopped_);
+        if (outPtr == nullptr) {
+            (void)OsalSleep(WAIT_DRV_TIME);
+            continue;
+        }
+
+        int32_t ret = WriteToHostMoveBuffer(static_cast<const MsprofAdditionalInfo *>(outPtr),
+            sizeof(MsprofAdditionalInfo));
+        if (ret != PROFILING_SUCCESS) {
+            MSPROF_LOGE("Write to host move buffer failed");
+        }
+        aicpuAdditionalBuffer_.BatchPopBufferIndexShift(outPtr, sizeof(MsprofAdditionalInfo));
+    }
+
+    MSPROF_LOGI("Host move: all pending data flushed to ring buffer, Run() exiting");
+    (void)OsalSleep(WAIT_DRV_TIME);
+}
+
+void DevprofDrvAicpu::RunNormalMode()
+{
     uint32_t bufLen = 0;
     int32_t ret = halProfQueryAvailBufLen(devId_, channelId_, &bufLen);
     if (ret != DRV_ERROR_NONE) {
@@ -403,6 +398,20 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
     if (ret == PROFILING_SUCCESS && str2Id.length() > 0) {
         MSPROF_LOGI("report str2id info length:%u", str2Id.length());
         ReportStr2IdInfoToHost(str2Id);
+    }
+}
+
+void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
+{
+    (void)errorContext;
+
+    MSPROF_LOGI("Run() enter, isSupportHostMove_=%d, hostMoveBuffer_=%p, hostMoveWptr_=%p, hostMoveRptr_=%p",
+        isSupportHostMove_, hostMoveBuffer_, hostMoveWptr_, hostMoveRptr_);
+
+    if (isSupportHostMove_) {
+        RunHostMoveMode();
+    } else {
+        RunNormalMode();
     }
 }
 
