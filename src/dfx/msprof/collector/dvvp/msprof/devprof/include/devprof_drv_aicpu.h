@@ -17,8 +17,16 @@
 #include "prof_dev_api.h"
 #include "thread/thread.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+drvError_t halSvmAccessWhitelistCfg(uint32_t devid, uint64_t va, uint64_t size, uint64_t flag);
+#ifdef __cplusplus
+}
+#endif
+
 namespace Devprof {
-struct AicpuUserProfileBufferInfo;
+    struct AicpuUserProfileBufferInfo;
 }
 
 class DevprofDrvAicpu : public analysis::dvvp::common::singleton::Singleton<DevprofDrvAicpu>,
@@ -62,6 +70,9 @@ private:
     int32_t RegisterDrvChannel(uint32_t devId, uint32_t channelId);
     void RunHostMoveMode();
     void RunNormalMode();
+    void AddMemWhitelist(void *ptr, size_t size);
+    void RemoveMemWhitelist(void *ptr, size_t size);
+    void FreeWithWhitelist(void *ptr, size_t size);
 
 #ifdef __PROF_LLT
 public:

@@ -31,6 +31,17 @@ constexpr uint64_t START_SWITCH = 1U;       // define by runtime
 constexpr uint32_t AICPU_SWITCH = 2U;       // define by runtime
 constexpr uint32_t MAX_ADD_REPORT_SIZE = 131072; // 512 * sizeof(MsprofAdditionalInfo)
 constexpr uint64_t HOST_MOVE_BUFFER_SIZE = 4 * 1024 * 1024; // 4M for host move buffer
+constexpr uint64_t HOST_MOVE_PAGE_SIZE = 0x1000ULL;
+constexpr uint64_t HOST_MOVE_PAGE_MASK = HOST_MOVE_PAGE_SIZE - 1ULL;
+constexpr uint64_t HOST_MOVE_BUF_UNIT = 256U; // must match AICPU_BUF_UNIT in driver header
+#ifndef ALIGN_DOWN
+#define ALIGN_DOWN(val, align) ((val) & ~((typeof(val))(align) - 1))
+#endif
+#ifndef ALIGN_UP
+#define ALIGN_UP(val, align) (((val) + ((typeof(val))(align) - 1)) & ~((typeof(val))(align) - 1))
+#endif
+constexpr uint64_t HOST_MOVE_WHITELIST_ADD = 0ULL;
+constexpr uint64_t HOST_MOVE_WHITELIST_DEL = 1ULL;
 const char * const AICPU_EVENT_GRP_NAME = "prof_aicpu_grp";
 const char * const AI_CUSTOM_CPU_EVENT_GRP_NAME = "prof_cus_grp";
 const char * const AICPU_PROFILING_REPORT_THREAD_NAME = "Prof_Reporter";
@@ -415,6 +426,36 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
     }
 }
 
+void DevprofDrvAicpu::AddMemWhitelist(void *ptr, size_t size)
+{
+    if (ptr == nullptr || size == 0) {
+        return;
+    }
+    uint64_t va = reinterpret_cast<uint64_t>(ptr);
+    uint64_t alignedVa = ALIGN_DOWN(va, HOST_MOVE_PAGE_SIZE);
+    uint64_t alignedSize = ALIGN_UP(va + size, HOST_MOVE_PAGE_SIZE) - alignedVa;
+    (void)halSvmAccessWhitelistCfg(devId_, alignedVa, alignedSize, HOST_MOVE_WHITELIST_ADD);
+    MSPROF_LOGI("AddMemWhitelist: raw=%p, alignedVa=0x%llx, alignedSize=%llu", ptr, alignedVa, alignedSize);
+}
+
+void DevprofDrvAicpu::RemoveMemWhitelist(void *ptr, size_t size)
+{
+    if (ptr == nullptr || size == 0) {
+        return;
+    }
+    uint64_t va = reinterpret_cast<uint64_t>(ptr);
+    uint64_t alignedVa = ALIGN_DOWN(va, HOST_MOVE_PAGE_SIZE);
+    uint64_t alignedSize = ALIGN_UP(va + size, HOST_MOVE_PAGE_SIZE) - alignedVa;
+    (void)halSvmAccessWhitelistCfg(devId_, alignedVa, alignedSize, HOST_MOVE_WHITELIST_DEL);
+    MSPROF_LOGI("RemoveMemWhitelist: raw=%p, alignedVa=0x%llx, alignedSize=%llu", ptr, alignedVa, alignedSize);
+}
+
+void DevprofDrvAicpu::FreeWithWhitelist(void *ptr, size_t size)
+{
+    RemoveMemWhitelist(ptr, size);
+    halMemFree(ptr);
+}
+
 int32_t DevprofDrvAicpu::InitHostMoveBuffer()
 {
     if (hostMoveBuffer_ != nullptr) {
@@ -422,9 +463,10 @@ int32_t DevprofDrvAicpu::InitHostMoveBuffer()
         return PROFILING_SUCCESS;
     }
 
-    void *ptr = nullptr;
     uint64_t drvFlag = static_cast<uint64_t>(MEM_SVM_NORMAL) | static_cast<uint64_t>(NODE_TO_DEVICE(devId_)) |
-                                    (static_cast<uint64_t>(AICPU) << 56U);
+                       (static_cast<uint64_t>(AICPU) << 56U);
+
+    void *ptr = nullptr;
     drvError_t ret = halMemAlloc(&ptr, static_cast<unsigned long long>(hostMoveBufferSize_),
         static_cast<unsigned long long>(drvFlag));
     if (ret != DRV_ERROR_NONE || ptr == nullptr) {
@@ -439,33 +481,36 @@ int32_t DevprofDrvAicpu::InitHostMoveBuffer()
         hostMoveBuffer_ = nullptr;
         return PROFILING_FAILED;
     }
+    AddMemWhitelist(ptr, hostMoveBufferSize_);
 
     void *wptrPtr = nullptr;
     ret = halMemAlloc(&wptrPtr, 0x1000ULL, static_cast<unsigned long long>(drvFlag));
     if (ret != DRV_ERROR_NONE || wptrPtr == nullptr) {
         MSPROF_LOGE("halMemAlloc for wptr failed, ret=%d", ret);
-        halMemFree(ptr);
+        FreeWithWhitelist(ptr, hostMoveBufferSize_);
         hostMoveBuffer_ = nullptr;
         return PROFILING_FAILED;
     }
     hostMoveWptr_ = static_cast<volatile uint32_t *>(wptrPtr);
     *hostMoveWptr_ = 0;
+    AddMemWhitelist(wptrPtr, 0x1000ULL);
 
     void *rptrPtr = nullptr;
     ret = halMemAlloc(&rptrPtr, 0x1000ULL, static_cast<unsigned long long>(drvFlag));
     if (ret != DRV_ERROR_NONE || rptrPtr == nullptr) {
         MSPROF_LOGE("halMemAlloc for rptr failed, ret=%d", ret);
-        halMemFree(wptrPtr);
+        FreeWithWhitelist(wptrPtr, 0x1000ULL);
         hostMoveWptr_ = nullptr;
-        halMemFree(ptr);
+        FreeWithWhitelist(ptr, hostMoveBufferSize_);
         hostMoveBuffer_ = nullptr;
         return PROFILING_FAILED;
     }
     hostMoveRptr_ = static_cast<volatile uint32_t *>(rptrPtr);
     *hostMoveRptr_ = 0;
+    AddMemWhitelist(rptrPtr, 0x1000ULL);
 
     hostMoveWriteIndex_.store(0);
-    MSPROF_LOGI("Host move buffer initialized via halMemAlloc, buf=%p size=%zu wptr=%p rptr=%p",
+    MSPROF_LOGI("Host move buffer initialized, buf=%p size=%zu wptr=%p rptr=%p",
         hostMoveBuffer_, hostMoveBufferSize_, hostMoveWptr_, hostMoveRptr_);
     return PROFILING_SUCCESS;
 }
@@ -473,15 +518,17 @@ int32_t DevprofDrvAicpu::InitHostMoveBuffer()
 void DevprofDrvAicpu::UninitHostMoveBuffer()
 {
     if (hostMoveBuffer_ != nullptr) {
-        halMemFree(hostMoveBuffer_);
+        FreeWithWhitelist(hostMoveBuffer_, hostMoveBufferSize_);
         hostMoveBuffer_ = nullptr;
     }
     if (hostMoveWptr_ != nullptr) {
-        halMemFree(const_cast<void*>(static_cast<const volatile void*>(hostMoveWptr_)));
+        FreeWithWhitelist(
+            const_cast<void*>(static_cast<const volatile void*>(hostMoveWptr_)), 0x1000ULL);
         hostMoveWptr_ = nullptr;
     }
     if (hostMoveRptr_ != nullptr) {
-        halMemFree(const_cast<void*>(static_cast<const volatile void*>(hostMoveRptr_)));
+        FreeWithWhitelist(
+            const_cast<void*>(static_cast<const volatile void*>(hostMoveRptr_)), 0x1000ULL);
         hostMoveRptr_ = nullptr;
     }
     hostMoveBufferSize_ = HOST_MOVE_BUFFER_SIZE;
