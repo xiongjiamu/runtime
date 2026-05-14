@@ -18,6 +18,7 @@
 #include "securec.h"
 #include "memcpy_c.hpp"
 #include "runtime.hpp"
+#include "runtime_extension_registry.hpp"
 #include "coprocessor_stream.hpp"
 #include "event.hpp"
 #include "notify.hpp"
@@ -210,6 +211,8 @@ Context::Context(Device * const ctxDevice, const bool primaryCtx)
 
 Context::~Context()
 {
+    RuntimeExtensionRegistry::NotifyContextDestroy(this);
+
     uint32_t i = 0U;
     while ((i < Runtime::maxProgramNum_) && (moduleAllocator_ != nullptr)) {
         if (!moduleAllocator_->CheckIdValid(i)) {

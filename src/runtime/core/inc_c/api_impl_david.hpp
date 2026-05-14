@@ -76,6 +76,8 @@ public:
     rtError_t EventRecord(Event * const evt, Stream * const stm) override;
     rtError_t EventReset(Event * const evt, Stream * const stm) override;
     rtError_t StreamWaitEvent(Stream * const stm, Event * const evt, const uint32_t timeout) override;
+    rtError_t GetCaptureEvent(Stream * const stm, Event * const evt, Event ** const captureEvt);
+    rtError_t CaptureResetEvent(Event * const evt, Stream * const stm);
 
     rtError_t CntNotifyCreate(const int32_t deviceId, CountNotify ** const retCntNotify,
                               const uint32_t flag = RT_NOTIFY_FLAG_DEFAULT) override;
@@ -179,10 +181,6 @@ protected:
     rtError_t GetDevRunningStreamSnapshotMsg(const rtGetMsgCallback callback) override;
 
 private:
-    rtError_t CaptureRecordEvent(Context * const ctx, Event * const evt, Stream * const stm);
-    rtError_t CaptureResetEvent(const Event * const evt, Stream * const stm);
-    rtError_t GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt, const bool isNewEvt = false) override;
-    rtError_t CaptureWaitEvent(Context * const ctx, Stream * const stm, Event * const evt, const uint32_t timeout);
     rtError_t LaunchKernelByArgsWithType(Kernel * const kernel, const uint32_t coreDim, Stream *stm,
         const RtArgsWithType * const argsWithType, const TaskCfg &taskCfg);
 };

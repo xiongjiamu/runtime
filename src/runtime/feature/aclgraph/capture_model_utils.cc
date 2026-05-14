@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "capture_model_utils.hpp"
+#include "aclgraph_manager.hpp"
 #include "inner_thread_local.hpp"
 #include "raw_device.hpp"
 
@@ -79,7 +80,8 @@ void TerminateCapture(const Event * const evt, const Stream * const stm)
         stmMdl->TerminateCapture();
     }
 }
-rtError_t GetCaptureStream(Context * const ctx, Stream * const stm, const Event * const evt, Stream ** const captureStm)
+rtError_t GetCaptureStream(const AclgraphManager &ctxFeature, Stream * const stm, const Event * const evt,
+    Stream ** const captureStm)
 {
     Stream *curStm = stm->GetCaptureStream();
     if (curStm != nullptr) {
@@ -104,7 +106,7 @@ rtError_t GetCaptureStream(Context * const ctx, Stream * const stm, const Event 
         "Capture model is invalid, stream_id=%d, event_id=[%d->%d].",
         stm->Id_(), evt->EventId_(), captureEvt->EventId_());
 
-    const rtError_t error = ctx->StreamAddToCaptureModelProc(stm, captureMdl);
+    const rtError_t error = ctxFeature.StreamAddToCaptureModelProc(stm, captureMdl);
     ERROR_RETURN_MSG_INNER(error, "New capture stream failed, stream_id=%d, event_id=[%d->%d].",
         stm->Id_(), evt->EventId_(), captureEvt->EventId_());
 

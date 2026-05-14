@@ -7,17 +7,24 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#include "api_impl_david.hpp"
-#include "context.hpp"
-#include "event_c.hpp"
-#include "thread_local_container.hpp"
+#include "aclgraph_capture_event.h"
+
+#include <mutex>
+
+#include "api.hpp"
 #include "capture_model.hpp"
 #include "capture_model_utils.hpp"
+#include "context.hpp"
+#include "aclgraph_manager.hpp"
+#include "event_c.hpp"
+#include "stream.hpp"
+#include "thread_local_container.hpp"
 
 namespace cce {
 namespace runtime {
-
-rtError_t ApiImplDavid::GetCaptureEvent(const Stream * const stm, Event * const evt, Event ** const captureEvt, const bool isNewEvt)
+namespace {
+rtError_t GetDavidCaptureEvent(Api * const api, const Stream * const stm, Event * const evt,
+    Event ** const captureEvt, const bool isNewEvt = false)
 {
     std::lock_guard<std::mutex> lock(evt->GetCaptureMutex());
     Event *curEvent = evt->GetCaptureEvent();
@@ -32,18 +39,16 @@ rtError_t ApiImplDavid::GetCaptureEvent(const Stream * const stm, Event * const 
     COND_RETURN_ERROR_MSG_INNER((captureStm == nullptr), RT_ERROR_STREAM_NULL,
         "Capture stream is invalid, stream_id=%d, event_id=%d.", stm->Id_(), evt->EventId_());
 
-    Model* mdl = captureStm->Model_();
+    Model *mdl = captureStm->Model_();
     COND_RETURN_ERROR_MSG_INNER((mdl == nullptr), RT_ERROR_MODEL_NULL,
         "Capture model is invalid, stream_id=[%d->%d], event_id=%d.", stm->Id_(), captureStm->Id_(), evt->EventId_());
 
     Event *newEvent = nullptr;
     rtError_t error;
     if (GlobalContainer::IsEventHardMode()) {
-         // hardware mode, use single bit notify
-        error = EventCreate(&newEvent, RT_EVENT_WITH_FLAG);
+        error = api->EventCreate(&newEvent, RT_EVENT_WITH_FLAG);
     } else {
-        // software mode, use memory wait
-        error = EventCreate(&newEvent, RT_EVENT_DEFAULT);
+        error = api->EventCreate(&newEvent, RT_EVENT_DEFAULT);
     }
     COND_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE || newEvent == nullptr), error,
         "Create capture event failed, stream_id=[%d->%d], event_id=%d, error=%d.",
@@ -60,15 +65,18 @@ rtError_t ApiImplDavid::GetCaptureEvent(const Stream * const stm, Event * const 
     *captureEvt = newEvent;
     return RT_ERROR_NONE;
 }
-rtError_t ApiImplDavid::CaptureRecordEvent(Context * const ctx, Event * const evt, Stream * const stm)
+} // namespace
+
+rtError_t AclgraphCaptureEvent::Record(Api * const api, Context * const ctx, Event * const evt, Stream * const stm)
 {
     Stream *captureStm = nullptr;
-    rtError_t error = GetCaptureStream(ctx, stm, evt, &captureStm);
+    const AclgraphManager &ctxFeature = AclgraphManager::Get(ctx);
+    rtError_t error = GetCaptureStream(ctxFeature, stm, evt, &captureStm);
     ERROR_RETURN_MSG_INNER(error, "Create capture stream failed, stream_id=%d, event_id=%d, error=%d.",
-            stm->Id_(), evt->EventId_(), error);
+        stm->Id_(), evt->EventId_(), error);
 
     Event *captureEvt = nullptr;
-    error = GetCaptureEvent(stm, evt, &captureEvt, true);
+    error = GetDavidCaptureEvent(api, stm, evt, &captureEvt, true);
     ERROR_RETURN_MSG_INNER(error, "Create capture event failed, stream_id=%d, event_id=%d, error=%d.",
         stm->Id_(), evt->EventId_(), error);
 
@@ -80,10 +88,9 @@ rtError_t ApiImplDavid::CaptureRecordEvent(Context * const ctx, Event * const ev
     } else {
         error = EvtRecordSoftwareMode(captureEvt, stm);
     }
-    
+
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR,
-            "Stream record capture event failed, stream_id=[%d->%d], error=%d.",
+        RT_LOG(RT_LOG_ERROR, "Stream record capture event failed, stream_id=[%d->%d], error=%d.",
             stm->Id_(), captureStm->Id_(), error);
     } else {
         const Stream * const newCaptureStm = stm->GetCaptureStream();
@@ -93,7 +100,8 @@ rtError_t ApiImplDavid::CaptureRecordEvent(Context * const ctx, Event * const ev
 
     return error;
 }
-rtError_t ApiImplDavid::CaptureResetEvent(const Event * const evt, Stream * const stm)
+
+rtError_t AclgraphCaptureEvent::Reset(const Event * const evt, Stream * const stm)
 {
     Event * const captureEvt = evt->GetCaptureEvent();
     NULL_PTR_RETURN_MSG(captureEvt, RT_ERROR_EVENT_NULL);
@@ -111,8 +119,7 @@ rtError_t ApiImplDavid::CaptureResetEvent(const Event * const evt, Stream * cons
         error = EvtResetSoftwareMode(captureEvt, stm);
     }
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR,
-            "Stream reset capture event failed, stream_id=[%d->%d], error=%d.",
+        RT_LOG(RT_LOG_ERROR, "Stream reset capture event failed, stream_id=[%d->%d], error=%d.",
             stm->Id_(), captureStm->Id_(), error);
     } else {
         const Stream * const newCaptureStm = stm->GetCaptureStream();
@@ -121,16 +128,18 @@ rtError_t ApiImplDavid::CaptureResetEvent(const Event * const evt, Stream * cons
     }
     return error;
 }
-rtError_t ApiImplDavid::CaptureWaitEvent(Context * const ctx, Stream * const stm, Event * const evt,
+
+rtError_t AclgraphCaptureEvent::Wait(Api * const api, Context * const ctx, Stream * const stm, Event * const evt,
     const uint32_t timeout)
 {
     Stream *captureStm = nullptr;
-    rtError_t error = GetCaptureStream(ctx, stm, evt, &captureStm);
+    const AclgraphManager &ctxFeature = AclgraphManager::Get(ctx);
+    rtError_t error = GetCaptureStream(ctxFeature, stm, evt, &captureStm);
     ERROR_RETURN_MSG_INNER(error, "Create capture stream failed, stream_id=%d, event_id=%d, error=%d.",
         stm->Id_(), evt->EventId_(), error);
 
     Event *captureEvt = nullptr;
-    error = GetCaptureEvent(stm, evt, &captureEvt);
+    error = GetDavidCaptureEvent(api, stm, evt, &captureEvt);
     ERROR_RETURN_MSG_INNER(error, "Create capture event failed, stream_id=%d, event_id=%d, error=%d.",
         stm->Id_(), evt->EventId_(), error);
 
@@ -149,6 +158,5 @@ rtError_t ApiImplDavid::CaptureWaitEvent(Context * const ctx, Stream * const stm
         stm->Id_(), newCaptureStm->Id_(), evt->EventId_(), captureEvt->EventId_());
     return RT_ERROR_NONE;
 }
-
 } // namespace runtime
 } // namespace cce

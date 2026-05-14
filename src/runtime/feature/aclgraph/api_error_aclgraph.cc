@@ -8,11 +8,120 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "api_error.hpp"
+#include "api_error_aclgraph.hpp"
+#include "aclgraph_capture_event.h"
+#include "capture_model_utils.hpp"
+#include "context.hpp"
+#include "aclgraph_manager.hpp"
+#include "event.hpp"
 #include "stream.hpp"
 #include "capture_adapt.hpp"
 
+#include <mutex>
+
 namespace cce {
 namespace runtime {
+rtError_t HandleCaptureStreamWaitEvent(Api * const impl, Stream * const stm, Event * const evt,
+    const uint32_t timeout, Context * const curCtx, Stream * const curStm, bool &handled)
+{
+    UNUSED(stm);
+    handled = false;
+    if (evt->IsCapturing()) {
+        handled = true;
+        COND_RETURN_AND_MSG_OUTER(!StreamFlagIsSupportCapture(curStm->Flags()), RT_ERROR_STREAM_INVALID,
+            ErrorCode::EE1011, __func__, StreamFlagsToString(curStm->Flags()), "stream flag",
+            "Stream " + std::to_string(curStm->Id_()) + " does not support the ACL Graph");
+        COND_RETURN_AND_MSG_OUTER(curStm == curCtx->DefaultStream_(), RT_ERROR_STREAM_CAPTURE_IMPLICIT,
+            ErrorCode::EE1017, __func__, "stream", "The default stream cannot be used in the ACL Graph");
+        COND_RETURN_AND_MSG_OUTER(evt->IsEventWithoutWaitTask(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1011, __func__,
+            EventFlagsToString(evt->GetEventFlag()), "event flag",
+            "Event " + std::to_string(evt->EventId_()) + " does not support the ACL Graph");
+        const std::lock_guard<std::mutex> lk(AclgraphManager::Get(curCtx).GetCaptureLock());
+        if (evt->IsCapturing()) {
+            const rtError_t retCode = AclgraphCaptureEvent::Wait(impl, curCtx, curStm, evt, timeout);
+            ERROR_PROC_RETURN_MSG_INNER(retCode, TerminateCapture(evt, curStm), "Capture wait event failed.");
+            return RT_ERROR_NONE;
+        }
+    } else if (curStm->IsCapturing()) {
+        if ((!(evt->IsNewMode())) && (evt->GetEventFlag() != RT_EVENT_EXTERNAL)) {
+            RT_LOG(RT_LOG_WARNING, "Event created via the API rtEventCreate and rtEventCreateWithFlag are not"
+                " supported, except for the RT_EVENT_EXTERNAL type, mode=%d, flag=%" PRIu64 "",
+                evt->IsNewMode(), evt->GetEventFlag());
+            return RT_ERROR_FEATURE_NOT_SUPPORT;
+        }
+        if ((evt->IsNewMode()) && (evt->HasRecord())) {
+            RT_LOG(RT_LOG_ERROR, "The record corresponding to the event not be captured, mode=%d", evt->IsNewMode());
+            return RT_ERROR_STREAM_CAPTURE_ISOLATION;
+        }
+    }
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t HandleCaptureEventRecord(Api * const impl, Event * const evt, Stream * const stm,
+    Context * const curCtx, Stream * const curStm, bool &handled)
+{
+    UNUSED(stm);
+    handled = false;
+    if (evt->ToBeCaptured(curStm)) {
+        handled = true;
+        const bool supportFlag = (evt->IsNewMode() || (evt->GetEventFlag() == RT_EVENT_DEFAULT)) &&
+            (curStm->GetModelNum() != 0U);
+        COND_RETURN_WARN(supportFlag, RT_ERROR_FEATURE_NOT_SUPPORT,
+            "Not support current mode bind stm, mode=%d, flag=%" PRIu64 ", isModel=%d.",
+            evt->IsNewMode(), evt->GetEventFlag(), (curStm->GetModelNum() != 0U));
+        COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
+            ErrorCode::EE1010, __func__, "stream");
+        COND_RETURN_WARN(!evt->IsNewMode(), RT_ERROR_FEATURE_NOT_SUPPORT,
+            "Not support call rtEventCreate or rtEventCreateWithFlag without external flag, mode=%d",
+            evt->IsNewMode());
+        COND_RETURN_AND_MSG_OUTER(!StreamFlagIsSupportCapture(curStm->Flags()), RT_ERROR_STREAM_INVALID,
+            ErrorCode::EE1011, __func__, StreamFlagsToString(curStm->Flags()), "stream flag",
+            "Stream " + std::to_string(curStm->Id_()) + " does not support the ACL Graph");
+        COND_RETURN_AND_MSG_OUTER(curStm == curCtx->DefaultStream_(), RT_ERROR_STREAM_CAPTURE_IMPLICIT,
+            ErrorCode::EE1017, __func__, "stream", "The default stream cannot be used in the ACL Graph");
+        COND_RETURN_WARN(evt->IsEventWithoutWaitTask(), RT_ERROR_NONE,
+            "The event flag %" PRIu64 " is not supported in capture mode.", evt->GetEventFlag());
+        const std::lock_guard<std::mutex> lk(AclgraphManager::Get(curCtx).GetCaptureLock());
+        if (evt->ToBeCaptured(curStm)) {
+            const rtError_t retCode = AclgraphCaptureEvent::Record(impl, curCtx, evt, curStm);
+            ERROR_PROC_RETURN_MSG_INNER(retCode, TerminateCapture(evt, curStm), "Capture event record failed.");
+            return RT_ERROR_NONE;
+        }
+    }
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t HandleCaptureEventReset(Event * const evt, Stream * const stm, Context * const curCtx,
+    Stream * const curStm, bool &handled)
+{
+    UNUSED(stm);
+    handled = false;
+    if (evt->IsCapturing()) {
+        handled = true;
+        COND_RETURN_AND_MSG_OUTER(!StreamFlagIsSupportCapture(curStm->Flags()), RT_ERROR_STREAM_INVALID,
+            ErrorCode::EE1011, __func__, StreamFlagsToString(curStm->Flags()), "stream flag",
+            "Stream " + std::to_string(curStm->Id_()) + " does not support the ACL Graph");
+        COND_RETURN_AND_MSG_OUTER(curStm == curCtx->DefaultStream_(), RT_ERROR_STREAM_CAPTURE_IMPLICIT,
+            ErrorCode::EE1017, __func__, "stream", "The default stream cannot be used in the ACL Graph");
+        COND_RETURN_AND_MSG_OUTER(evt->IsEventWithoutWaitTask(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1011, __func__,
+            EventFlagsToString(evt->GetEventFlag()), "event flag",
+            "Event " + std::to_string(evt->EventId_()) + " does not support the ACL Graph");
+        const std::lock_guard<std::mutex> lk(AclgraphManager::Get(curCtx).GetCaptureLock());
+        if (evt->IsCapturing()) {
+            const rtError_t retCode = AclgraphCaptureEvent::Reset(evt, curStm);
+            ERROR_PROC_RETURN_MSG_INNER(retCode, TerminateCapture(evt, curStm),
+                "Capture event Reset failed, eventId=%u, streamId=%d.", evt->EventId_(), curStm->Id_());
+            return RT_ERROR_NONE;
+        }
+    } else if ((curStm != curCtx->DefaultStream_()) && (evt->ToBeCaptured(curStm))) {
+        RT_LOG(RT_LOG_WARNING, "Not support call rtEventCreate or rtEventCreateWithFlag without external flag");
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
+
+    return RT_ERROR_NONE;
+}
 
 rtError_t ApiErrorDecorator::StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode)
 {

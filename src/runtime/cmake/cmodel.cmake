@@ -215,6 +215,7 @@ set(common_src_files_cmodel
     ${RUNTIME_CORE_DIR}/src/common/dev_info_manage.cc
     ${RUNTIME_CORE_DIR}/src/common/global_state_manager.cc
     ${RUNTIME_CORE_DIR}/src/common/runtime_handle_guard.cc
+    ${RUNTIME_CORE_DIR}/src/common/runtime_extension_registry.cc
     ${RUNTIME_CORE_DIR}/src/common/register_memory.cc
     ${RUNTIME_CORE_DIR}/src/launch/label_common.cc
     ${RUNTIME_CORE_DIR}/src/launch/cmo_barrier_common.cc
@@ -222,7 +223,7 @@ set(common_src_files_cmodel
 
 set(libruntime_cmodel_context_src_files
     ${RUNTIME_CORE_DIR}/src/context/context.cc
-    ${RUNTIME_FEATURE_DIR}/aclgraph/context_aclgraph.cc
+    ${RUNTIME_FEATURE_DIR}/aclgraph/aclgraph_manager.cc
     ${RUNTIME_CORE_DIR}/src/context/context_manage.cc
     ${RUNTIME_CORE_DIR}/src/context/context_protect.cc
 )
@@ -276,11 +277,11 @@ set(libruntime_cmodel_callback_files
 
 #------------------------- exclude these files in tiny(ascend031) ---------------------
 set(libruntime_cmodel_src_files_optional
-    ${RUNTIME_CORE_DIR}/src/api_impl/api_error_standard_soc.cc
-    ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_standard_soc.cc
-    ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_soma.cc
-    ${RUNTIME_CORE_DIR}/src/api_impl/api_error_uvm.cc
-    ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_uvm.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_error_standard_soc.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_impl_standard_soc.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_impl_soma.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_error_uvm.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_impl_uvm.cc
     ${RUNTIME_CORE_DIR}/src/context/context_standard_soc.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/context_standard_soc_aclgraph.cc
     ${RUNTIME_FEATURE_DIR}/ffts/context_ffts_standard_soc.cc
@@ -321,7 +322,7 @@ set(libruntime_cmodel_api_src_files
 
 set(xpu_tprt_api_file
     ${RUNTIME_FEATURE_DIR}/xpu/api_error_xpu.cc
-    ${RUNTIME_CORE_DIR}/src/api_impl/v100/api_impl_v100.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/v100/api_impl_v100.cc
     ${RUNTIME_CORE_DIR}/src/launch/xpu_aicpu_c_stub.cc
     ${RUNTIME_FEATURE_DIR}/xpu/api_decorator_xpu.cc
 )
@@ -330,19 +331,19 @@ set(libruntime_cmodel_src_files
     ${RUNTIME_CORE_DIR}/src/common/inner_thread_local.cpp
     ${RUNTIME_DIR}/src/runtime/api/api.cc
     ${RUNTIME_DIR}/src/runtime/api/api_global_err.cc
-    ${RUNTIME_CORE_DIR}/src/api_impl/api_decorator.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_decorator.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/api_decorator_aclgraph.cc
-    ${RUNTIME_CORE_DIR}/src/api_impl/api_error.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_error.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/api_error_aclgraph.cc
-    ${RUNTIME_CORE_DIR}/src/api_impl/api_impl.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_impl.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v100/api_impl_aclgraph.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v100/api_impl_capture_event.cc
-    ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_mbuf.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_impl_mbuf.cc
     ${RUNTIME_CORE_DIR}/src/uvm/uvm_callback.cc
 
     # for V100
-    ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_creator.cc
-    ${RUNTIME_CORE_DIR}/src/api_impl/v100/api_impl_creator_c.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_impl_creator.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/v100/api_impl_creator_c.cc
     ${RUNTIME_CORE_DIR}/src/device/ctrl_msg.cc
     ${RUNTIME_CORE_DIR}/src/device/ctrl_sq.cc
     ${RUNTIME_DIR}/src/runtime/driver/v100/
@@ -444,21 +445,20 @@ set(libruntime_cmodel_src_files
 set(libruntime_cmodel_v200_src_files
     ${RUNTIME_CORE_DIR}/src/common/inner_thread_local.cpp
     ${RUNTIME_DIR}/src/runtime/api/api.cc
-    ${RUNTIME_CORE_DIR}/src/api_impl/api_decorator.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_decorator.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/api_decorator_aclgraph.cc
-    ${RUNTIME_CORE_DIR}/src/api_impl/api_error.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_error.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/api_error_aclgraph.cc
-    ${RUNTIME_CORE_DIR}/src/api_impl/api_impl.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_impl.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v100/api_impl_aclgraph.cc
-    ${RUNTIME_FEATURE_DIR}/aclgraph/v100/api_impl_capture_event.cc
-    ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_mbuf.cc
-    ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_david.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_impl_mbuf.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_impl_david.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v200/api_impl_david_capture_event.cc
     ${RUNTIME_CORE_DIR}/src/uvm/uvm_callback.cc
 
     # for V200
-    ${RUNTIME_CORE_DIR}/src/api_impl/api_impl_creator.cc
-    ${RUNTIME_CORE_DIR}/src/api_impl/v200/api_impl_creator_c.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/api_impl_creator.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/v200/api_impl_creator_c.cc
 
     ${RUNTIME_CORE_DIR}/src/context/context.cc
     ${RUNTIME_CORE_DIR}/src/device/device.cc
@@ -573,7 +573,7 @@ set(libruntime_cmodel_v200_src_files
     ${RUNTIME_CORE_DIR}/src/plugin_manage/v200/plugin_old_arch.cc
     ${RUNTIME_CORE_DIR}/src/plugin_manage/runtime_keeper.cc
     ${common_src_files_cmodel}
-    ${RUNTIME_CORE_DIR}/src/api_impl/v201/api_impl_v200_adapt.cc
+    ${RUNTIME_DIR}/src/runtime/api/impl/v201/api_impl_v200_adapt.cc
     ${xpu_tprt_api_file}
     ${libruntime_cmodel_src_files_optional}
     ${libruntime_cmodel_api_src_files_cmodel}
@@ -584,6 +584,7 @@ set(RUNTIME_CMODEL_INC_DIR_COMMON
     ${RUNTIME_CORE_DIR}/inc_c
     ${RUNTIME_FEATURE_DIR}/fusion
     ${RUNTIME_FEATURE_DIR}/ccu
+    ${RUNTIME_FEATURE_DIR}/aclgraph
     ${RUNTIME_DIR}/src/runtime/core/inc/args
     ${RUNTIME_DIR}/src/runtime/core/inc/arg_loader
     ${RUNTIME_DIR}/src/runtime/core/inc/common
@@ -611,7 +612,7 @@ set(RUNTIME_CMODEL_INC_DIR_COMMON
     ${RUNTIME_DIR}/src/runtime/core/inc/task
     ${RUNTIME_DIR}/src/runtime/core/inc/utils
     ${RUNTIME_DIR}/src/runtime/api
-    ${RUNTIME_CORE_DIR}/src/api_impl
+    ${RUNTIME_DIR}/src/runtime/api/impl
     ${RUNTIME_CORE_DIR}/src/engine
     ${RUNTIME_CORE_DIR}/src/engine/hwts
     ${RUNTIME_CORE_DIR}/src/engine/stars
