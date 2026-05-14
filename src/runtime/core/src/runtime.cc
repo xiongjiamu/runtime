@@ -1622,7 +1622,7 @@ rtError_t Runtime::AllKernelRegister(Program * const prog) const
         /* add kernel to KernelTable */
         bool isRepeated = false;
         error = prog->AllKernelAdd(kernelObj, isRepeated);
-        ERROR_RETURN(error, "add kernel to tilingKey table failed, kernel_name=%s, tilingKey=%llu.",
+        ERROR_RETURN(error, "add kernel to tilingKey table failed, kernel_name=%s, tilingKey=%" PRIu64 ".",
             kernelObj->Name_().c_str(), kernelObj->TilingKey());
     }
 
@@ -2260,7 +2260,7 @@ rtError_t Runtime::LookupAddrAndPrefCnt(const Kernel * const kernel, Context * c
         const std::string kernelName = kernel->Name_();
         rtAddrKernelName_t mapInfo1 = {tmpAddr1, kernelName};
         rtAddrKernelName_t mapInfo2 = {tmpAddr2, kernelName};
-        RT_LOG(RT_LOG_DEBUG, "tmpAddr1=%llu, tmpAddr2=%llu, kernel_name=%s", tmpAddr1, tmpAddr2, kernelName.c_str());
+        RT_LOG(RT_LOG_DEBUG, "tmpAddr1=%" PRIu64 ", tmpAddr2=%" PRIu64 ", kernel_name=%s", tmpAddr1, tmpAddr2, kernelName.c_str());
         (void)ctx->Device_()->AddAddrKernelNameMapTable(mapInfo1);
         (void)ctx->Device_()->AddAddrKernelNameMapTable(mapInfo2);
         (void)ctx->Device_()->AddAddrBinHandleMapTable(tmpAddr1, prog);
@@ -2298,7 +2298,7 @@ rtError_t Runtime::LookupAddrAndPrefCnt(const Kernel * const kernel, Context * c
         *prefetchCnt = cnt;
         const std::string kernelName = kernel->Name_();
         rtAddrKernelName_t mapInfo = {tmp_addr, kernelName};
-        RT_LOG(RT_LOG_DEBUG, "tmp_addr=%llu, kernel_name=%s", tmp_addr, kernelName.c_str());
+        RT_LOG(RT_LOG_DEBUG, "tmp_addr=%" PRIu64 ", kernel_name=%s", tmp_addr, kernelName.c_str());
         (void)ctx->Device_()->AddAddrKernelNameMapTable(mapInfo);
         (void)ctx->Device_()->AddAddrBinHandleMapTable(tmp_addr, prog);
     }
@@ -4404,7 +4404,7 @@ rtError_t Runtime::BinaryLoad(const Device *const device, Program * const prog)
     TIMESTAMP_END(rtBinaryLoad_DevMemAlloc);
 
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Malloc device program failed, retCode=%#x, size = %llu",
+        RT_LOG(RT_LOG_ERROR, "Malloc device program failed, retCode=%#x, size = %" PRIu64 "",
                static_cast<uint32_t>(error), static_cast<uint64_t>(devSize + INSTR_ALIGN_SIZE));
         return error;
     }
@@ -5163,7 +5163,7 @@ rtError_t Runtime::SaveModelAllDataToHost(void)
         RT_LOG(RT_LOG_DEBUG, "device_id=%u, backup devAddr=0x%llx len=%u", node->devId, node->devAddr, node->memSize);
         ret = tempDrv->MemCopySync(static_cast<void *>(node->hostAddr), node->memSize, node->devAddr, node->memSize, RT_MEMCPY_DEVICE_TO_HOST);
         if (ret != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "MemCopySync fail! src=0x%llx, dst=0x%llx, len=%lu", node->devAddr, node->hostAddr, node->memSize);
+            RT_LOG(RT_LOG_ERROR, "MemCopySync fail! src=0x%llx, dst=0x%llx, len=%u", node->devAddr, node->hostAddr, node->memSize);
             DeleteModuleBackupPoint();
             break;
         }

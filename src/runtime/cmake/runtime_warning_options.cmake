@@ -13,7 +13,8 @@ include_guard(GLOBAL)
 add_library(runtime_warning_options INTERFACE)
 
 target_compile_options(runtime_warning_options INTERFACE
-    -Wall
+    -Werror=format
+    -Werror=overloaded-virtual
     -Werror=missing-field-initializers
     -Werror=unused
 )

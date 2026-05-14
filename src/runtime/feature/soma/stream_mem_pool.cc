@@ -214,7 +214,7 @@ void SegmentManager::MergeIntoCachedSegs(Segment* &seg)
         seg = seg->next;
         seg->MergeLeft();
     }
-    RT_LOG(RT_LOG_DEBUG, "After merging segment seg, ptr=%#" PRIx64 " size=%lu.", seg->basePtr, seg->size);
+    RT_LOG(RT_LOG_DEBUG, "After merging segment seg, ptr=%#" PRIx64 " size=%zu.", seg->basePtr, seg->size);
     (void)cachedSegs_.insert(seg);
 }
 
@@ -340,7 +340,7 @@ Segment *SegmentManager::AllocFromFreeSegs(uint64_t size)
 
 void SegmentManager::MergeIntoFreeSegs(Segment* &seg)
 {
-    RT_LOG(RT_LOG_DEBUG, "Merging free segment basePtr=%#" PRIx64 " size=%lu.", seg->basePtr, seg->size);
+    RT_LOG(RT_LOG_DEBUG, "Merging free segment basePtr=%#" PRIx64 " size=%zu.", seg->basePtr, seg->size);
 
     while ((seg->basePtr != base_) && (seg->prev != nullptr) && (seg->prev->state == SegmentState::FREE)) {
         (void)freeSegs_.erase(seg->prev);
@@ -351,21 +351,21 @@ void SegmentManager::MergeIntoFreeSegs(Segment* &seg)
         seg = seg->next;
         seg->MergeLeft();
     }
-    RT_LOG(RT_LOG_DEBUG, "After merging segment seg, ptr=%#" PRIx64 " size=%lu.", seg->basePtr, seg->size);
+    RT_LOG(RT_LOG_DEBUG, "After merging segment seg, ptr=%#" PRIx64 " size=%zu.", seg->basePtr, seg->size);
     seg->state = SegmentState::FREE;
     freeSegs_.insert(seg);
 }
 
 void SegmentManager::TrimCachedSegs(const uint64_t minBytesToKeep)
 {
-    RT_LOG(RT_LOG_DEBUG, "Trim reserved size from %lu to %lu.", reserveSize_, minBytesToKeep);
+    RT_LOG(RT_LOG_DEBUG, "Trim reserved size from %zu to %zu.", reserveSize_, minBytesToKeep);
     auto it = cachedSegs_.begin();
     while ((it != cachedSegs_.end()) && (reserveSize_ > minBytesToKeep)) {
         Segment* seg = *it;
-        RT_LOG(RT_LOG_DEBUG, "Trim cached segment basePtr=%#" PRIx64 " size=%lu.",
+        RT_LOG(RT_LOG_DEBUG, "Trim cached segment basePtr=%#" PRIx64 " size=%zu.",
                 seg->basePtr, seg->size);
         if (seg->size > reserveSize_ - minBytesToKeep) {
-            RT_LOG(RT_LOG_DEBUG, "Split last segment with size=%lu for exact trimming, reserved size=%lu, size=%lu.",
+            RT_LOG(RT_LOG_DEBUG, "Split last segment with size=%zu for exact trimming, reserved size=%zu, size=%zu.",
                 seg->size, reserveSize_, minBytesToKeep);
             (void)cachedSegs_.erase(seg);
             uint64_t leftSize = reserveSize_ - minBytesToKeep;
@@ -385,14 +385,14 @@ void SegmentManager::TrimCachedSegs(const uint64_t minBytesToKeep)
 rtError_t SegmentManager::TrimTo(const uint64_t minBytesToKeep)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    RT_LOG(RT_LOG_DEBUG, "Trim reserved size from %lu to %lu.", reserveSize_, minBytesToKeep);
+    RT_LOG(RT_LOG_DEBUG, "Trim reserved size from %zu to %zu.", reserveSize_, minBytesToKeep);
     COND_RETURN_ERROR(minBytesToKeep > size_, RT_ERROR_POOL_OP_INVALID,
-        "Trim size should smaller than mempool total size, total size=%lu, trim to size=%lu.",
+        "Trim size should smaller than mempool total size, total size=%zu, trim to size=%zu.",
         size_, minBytesToKeep);
     COND_RETURN_DEBUG(minBytesToKeep >= reserveSize_, RT_ERROR_NONE,
-        "No need to trim, reserved size=%lu, trim to size=%lu.", reserveSize_, minBytesToKeep);
+        "No need to trim, reserved size=%zu, trim to size=%zu.", reserveSize_, minBytesToKeep);
     COND_RETURN_ERROR(minBytesToKeep < busySize_, RT_ERROR_POOL_OP_INVALID,
-        "Trim size is smaller than busy size, busy size=%lu, trim to size=%lu.",
+        "Trim size is smaller than busy size, busy size=%zu, trim to size=%zu.",
         busySize_, minBytesToKeep);
 
     TrimCachedSegs(minBytesToKeep);

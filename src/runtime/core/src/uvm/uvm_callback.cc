@@ -203,7 +203,7 @@ void UvmCallback::PrefetchBatchCallbackWrapper(void *userData)
         flags);
     if (drvRet != RT_ERROR_NONE) {
         DRV_ERROR_PROCESS(drvRet, "[drv api] halMemManagedPrefetchBatch failed: count=%zu, numPrefetchLocs=%zu, "
-            "flags=%lu, drvRetCode=%d!", count, numPrefetchLocs, flags, static_cast<int32_t>(drvRet));
+            "flags=%" PRIu64 ", drvRetCode=%d!", count, numPrefetchLocs, flags, static_cast<int32_t>(drvRet));
     }
     DELETE_A(memBuffer);
     return;

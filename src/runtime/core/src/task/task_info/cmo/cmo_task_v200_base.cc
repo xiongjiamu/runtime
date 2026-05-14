@@ -125,7 +125,7 @@ void PrintErrorInfoForDavidCmoTask(TaskInfo* taskInfo, const uint32_t devId)
     const rtError_t error = dev->Driver_()->MemCopySync(RtPtrToPtr<void *>(cmoInfo.data()), sizeof(rtDavidCmoAddrInfo),
         cmoAddrTaskInfo->cmoAddrInfo, sizeof(rtDavidCmoAddrInfo), RT_MEMCPY_DEVICE_TO_HOST);
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Memcpy failed, size=%lu(Bytes), type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x",
+        RT_LOG(RT_LOG_ERROR, "Memcpy failed, size=%zu(Bytes), type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x",
             sizeof(rtDavidCmoAddrInfo), static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST), static_cast<uint32_t>(error));
         return;
     }

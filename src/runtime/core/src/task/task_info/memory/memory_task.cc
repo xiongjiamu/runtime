@@ -635,7 +635,7 @@ rtError_t MemcpyAsyncTaskInitV3(TaskInfo * const taskInfo, uint32_t cpyType, con
         memcpyAsyncTaskInfo->d2dOffsetFlag = true;
         memcpyAsyncTaskInfo->dstOffset = addrCfg->dstOffset;
         memcpyAsyncTaskInfo->srcOffset = addrCfg->srcOffset;
-        RT_LOG(RT_LOG_INFO, "cpySize=%llu, srcOffset=%llu, dstOffset=%llu.",
+        RT_LOG(RT_LOG_INFO, "cpySize=%zu, srcOffset=%zu, dstOffset=%zu.",
             memcpyAsyncTaskInfo->size,  memcpyAsyncTaskInfo->srcOffset, memcpyAsyncTaskInfo->dstOffset);
     }
 
@@ -841,7 +841,7 @@ static void PrintUbdmaErrorInfo(const MemcpyAsyncTaskInfo * const memcpyAsyncTas
 {
     if (IsDavidUbDma(memcpyAsyncTaskInfo->copyType)) {
         RT_LOG(RT_LOG_ERROR, "ub async copy error, die_id=%u, functionId=%u, jettyId=%u,"
-            " wqeLen=%d, is_ub_mode=%d, is_sqe_update=%d, pi=%u, fixedSize(fixedCnt)=%llu.",
+            " wqeLen=%d, is_ub_mode=%d, is_sqe_update=%d, pi=%u, fixedSize(fixedCnt)=%zu.",
             memcpyAsyncTaskInfo->ubDma.dieId, memcpyAsyncTaskInfo->ubDma.functionId, memcpyAsyncTaskInfo->ubDma.jettyId,
             memcpyAsyncTaskInfo->ubDma.wqeLen, memcpyAsyncTaskInfo->ubDma.isUbAsyncMode,
             memcpyAsyncTaskInfo->isSqeUpdateH2D, memcpyAsyncTaskInfo->ubDma.pi, memcpyAsyncTaskInfo->ubDma.fixedSize);
@@ -1393,7 +1393,7 @@ static rtError_t AllocFuncCallMemForMemWaitTask(TaskInfo* taskInfo)
     rtError_t ret = RT_ERROR_NONE;
     if (taskInfo->type == TS_TASK_TYPE_CAPTURE_WAIT) {
         if (taskInfo->stream->Model_() == nullptr || allocSize > MEM_WAIT_SPLIT_SIZE) {
-            RT_LOG(RT_LOG_ERROR, "Model is null or capture wait alloc size=%llu max than %u.", allocSize, MEM_WAIT_SPLIT_SIZE);
+            RT_LOG(RT_LOG_ERROR, "Model is null or capture wait alloc size=%zu max than %u.", allocSize, MEM_WAIT_SPLIT_SIZE);
             return RT_ERROR_MODEL_NULL;
         }
         ret = taskInfo->stream->Model_()->MemWaitDevAlloc(&devMem, taskInfo->stream->Device_());
@@ -1612,7 +1612,7 @@ static rtError_t UpdateModelUpdateTask(TaskInfo * const taskInfo)
     mdlUpdateTaskInfo->tilingKeyOffset = tilingKeyOffset;
     mdlUpdateTaskInfo->blockDimOffset = blockDimOffset;
     mdlUpdateTaskInfo->tilingTabOffset = tilingTaboffset;
-    RT_LOG(RT_LOG_DEBUG, "descBufOffset=%lu, tilingKeyOffset=%lu, blockDimOffset=%u, tilingTabOffset=%u, prgHandle=%p.",
+    RT_LOG(RT_LOG_DEBUG, "descBufOffset=%zu, tilingKeyOffset=%zu, blockDimOffset=%u, tilingTabOffset=%u, prgHandle=%p.",
         descBufOffset, tilingKeyOffset, blockDimOffset, tilingTaboffset, mdlUpdateTaskInfo->prgHandle);
     return RT_ERROR_NONE;
 }
@@ -1651,7 +1651,7 @@ rtError_t UpdateTaskH2DSubmit(TaskInfo * const updateTask, Stream * const stm, v
  
     error = SqeUpdateH2DTaskInit(rtMemcpyAsyncTask, hostAddr, sqeDeviceAddr, copySize, nullptr, nullptr);
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "device_id=%u, stream_id=%d, allocSize=%llu, retCode=%#x.",
+        RT_LOG(RT_LOG_ERROR, "device_id=%u, stream_id=%d, allocSize=%zu, retCode=%#x.",
             stm->Device_()->Id_(), stm->Id_(), copySize, error);
         (void)curDrv->HostMemFree(hostAddr);
         return error;
@@ -1781,7 +1781,7 @@ rtError_t UpdateWriteValueTaskParams(TaskInfo* const taskInfo, rtTaskParams* con
     Stream* stm = taskInfo->stream;
     Device* dev = stm->Device_();
     RT_LOG(RT_LOG_INFO, "update or convert to ValueWriteTask succ: device_id=%u, stream_id=%d, task_id=%hu, "
-        "typeName=%s, taskType=%d, devAddr=%#llx, value=%llu",
+        "typeName=%s, taskType=%d, devAddr=%#llx, value=%" PRIu64 "",
         dev->Id_(), stm->Id_(), taskInfo->id,
         taskInfo->typeName, taskInfo->type, taskInfo->u.memWriteValueTask.devAddr, taskInfo->u.memWriteValueTask.value);
     return RT_ERROR_NONE;
@@ -1803,7 +1803,7 @@ rtError_t UpdateWaitValueTaskParams(TaskInfo* const taskInfo, rtTaskParams* cons
     Stream* stm = taskInfo->stream;
     Device* dev = stm->Device_();
     RT_LOG(RT_LOG_INFO, "update or convert to ValueWaitTask succ: device_id=%u, stream_id=%d, task_id=%hu, "
-        "typeName=%s, taskType=%d, devAddr=%#llx, value=%llu, flag=%u",
+        "typeName=%s, taskType=%d, devAddr=%#llx, value=%" PRIu64 ", flag=%u",
         dev->Id_(), stm->Id_(), taskInfo->id,
         taskInfo->typeName, taskInfo->type, taskInfo->u.memWaitValueTask.devAddr,
         taskInfo->u.memWaitValueTask.value, taskInfo->u.memWaitValueTask.flag);

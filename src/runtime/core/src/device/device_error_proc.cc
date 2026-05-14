@@ -555,10 +555,11 @@ rtError_t DeviceErrorProc::GetQosInfoFromRingbuffer()
         return RT_ERROR_INVALID_VALUE;
     }
 
-    TsQosCfg_t tsQosCfgArray[hostRtQos->header.depth];
-    errno_t ret = memcpy_s(tsQosCfgArray, sizeof(tsQosCfgArray), hostRtQos->qos, hostRtQos->header.depth * sizeof(TsQosCfg_t));
+    std::vector<TsQosCfg_t> tsQosCfgArray(hostRtQos->header.depth);
+    errno_t ret = memcpy_s(tsQosCfgArray.data(), tsQosCfgArray.size() * sizeof(TsQosCfg_t),
+        hostRtQos->qos, hostRtQos->header.depth * sizeof(TsQosCfg_t));
     COND_RETURN_WARN(ret != EOK, RT_ERROR_SEC_HANDLE, "Call memcpy_s failed, dst length=%zu, src length=%u, retCode=%d!",
-        sizeof(tsQosCfgArray), hostRtQos->header.depth * sizeof(TsQosCfg_t), ret);
+        tsQosCfgArray.size() * sizeof(TsQosCfg_t), hostRtQos->header.depth * sizeof(TsQosCfg_t), ret);
     uint32_t index = 0;
     QosMasterConfigType_t aicoreQosCfg = {};
     for (size_t i = 0; i < hostRtQos->header.depth; i++) {

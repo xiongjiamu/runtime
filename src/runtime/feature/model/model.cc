@@ -1053,7 +1053,7 @@ rtError_t Model::SynchronizeExecute(Stream * const stm, int32_t timeout)
         const uint64_t time3 = GetTimeInterval(timeBegin);
         COND_PROC((isNeedExecuteTimeoutMinotor && (time3 > ADC_MODEL_EXE_TIMEOUT)),
             RT_LOG(RT_LOG_EVENT,
-                "sync/model exec timeout, time1=%lums, time2=%lums, time3=%lums, stream_id=%d, model_id=%u",
+                "sync/model exec timeout, time1=%" PRIu64 "ms, time2=%" PRIu64 "ms, time3=%" PRIu64 "ms, stream_id=%d, model_id=%u",
                 time1, time2, time3, stm->Id_(), Id_()));
 
         return RT_ERROR_NONE;
@@ -1073,9 +1073,9 @@ rtError_t Model::SynchronizeExecute(Stream * const stm, int32_t timeout)
                  static_cast<uint32_t>(error));
     time4 = GetTimeInterval(timeBegin);
     COND_PROC((isNeedExecuteTimeoutMinotor && (time4 > ADC_MODEL_EXE_TIMEOUT)),
-        RT_LOG(RT_LOG_EVENT,
-            "sync/model exec timeout, time1=%lums, time2=%lums, time4=%lums, stream_id=%d, model_id=%u",
-            time1, time2, time4, stm->Id_(), Id_()));
+RT_LOG(RT_LOG_EVENT,
+             "sync/model exec timeout, time1=%" PRIu64 "ms, time2=%" PRIu64 "ms, time4=%" PRIu64 "ms, stream_id=%d, model_id=%u",
+             time1, time2, time4, stm->Id_(), Id_()));
 
     return RT_ERROR_NONE;
 }
@@ -1266,8 +1266,8 @@ rtError_t Model::Execute(Stream * const stm, int32_t timeout)
         const uint64_t time1 = GetTimeInterval(timeBegin);
         COND_PROC(((dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_EXECUTE_TIMEOUT_MONITOR)) &&
             (time1 > ADC_MODEL_EXE_TIMEOUT)),
-            RT_LOG(RT_LOG_EVENT,
-                "sync/model exec timeout, time1=%lums, stream_id=%d, model_id=%u", time1, curStm->Id_(), modelId));
+RT_LOG(RT_LOG_EVENT,
+                 "sync/model exec timeout, time1=%" PRIu64 "ms, stream_id=%d, model_id=%u", time1, curStm->Id_(), modelId));
         return error;
     }
 
@@ -1347,7 +1347,7 @@ rtError_t Model::ExecuteSync(int32_t timeout)
     COND_PROC(((dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_EXECUTE_TIMEOUT_MONITOR)) &&
         (time1 > ADC_MODEL_EXE_TIMEOUT)),
     RT_LOG(RT_LOG_EVENT,
-        "sync/model exec timeout, time1=%lums, stream_id=%d, model_id=%u", time1, executeStream->Id_(), modelId));
+        "sync/model exec timeout, time1=%" PRIu64 "ms, stream_id=%d, model_id=%u", time1, executeStream->Id_(), modelId));
     return error;
 }
 

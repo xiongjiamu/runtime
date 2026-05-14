@@ -83,7 +83,7 @@ rtError_t CaptureModel::SetNotifyBeforeExecute(Stream * const exeStm, CaptureMod
 {
     rtError_t error = RT_ERROR_NONE;
     auto &addStreams = captureMdl->GetAddStreamMap();
-    RT_LOG(RT_LOG_DEBUG, "streamsSize=%lu, executeNotifyList_.size()=%lu.",
+    RT_LOG(RT_LOG_DEBUG, "streamsSize=%zu, executeNotifyList_.size()=%zu.",
            addStreams.size(), executeNotifyList_.size());
     Api * const apiObj = Runtime::Instance()->ApiImpl_();
     NULL_PTR_RETURN_MSG(apiObj, RT_ERROR_API_NULL);
@@ -116,7 +116,7 @@ rtError_t CaptureModel::SetNotifyAfterExecute(Stream * const exeStm, CaptureMode
     rtError_t error = RT_ERROR_NONE;
     auto &addStreams = captureMdl->GetAddStreamMap();
     size_t exeNotifySize = addStreams.size();
-    RT_LOG(RT_LOG_DEBUG, "streamsSize=%lu, executeNotifyList size=%lu.",
+    RT_LOG(RT_LOG_DEBUG, "streamsSize=%zu, executeNotifyList size=%zu.",
            addStreams.size(), executeNotifyList_.size());
     Api * const apiObj = Runtime::Instance()->ApiImpl_();
     NULL_PTR_RETURN_MSG(apiObj, RT_ERROR_API_NULL);

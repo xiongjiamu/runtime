@@ -186,7 +186,7 @@ static rtError_t UpdateKernelTaskInfoWithArgsAndCfg(
         RT_LOG_INFO,
         "device_id=%u, stream_id=%d, task_id=%hu, kernelAttrType=%d, kernel_name=%s, arg_size=%u, "
         "blockDim=%u, taskRation=%u, funcType=%u, addr1=0x%llx, addr2=0x%llx, "
-        "mixType=%u, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%lu.",
+        "mixType=%u, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%u.",
         dev->Id_(), stm->Id_(), taskInfo->id, kernelAttrType, kernel->Name_().c_str(), argsInfo->argsSize, blockDim,
         kernel->GetTaskRation(), kernel->GetFuncType(), kernelPc1, kernelPc2, mixType, aicTask->comm.kernelFlag,
         aicTask->qos, aicTask->partId, aicTask->schemMode, aicTask->inputArgsSize.infoAddr,
@@ -251,7 +251,7 @@ static rtError_t ConvertTimeoutByAttrId(uint64_t timeout, rtLaunchKernelAttrId a
     rtLaunchKernelAttrVal_t *attrValue)
 {
     uint64_t realTimeout;  // us
-    RT_LOG(RT_LOG_INFO, "timeout(us) in config=%llu", timeout);
+    RT_LOG(RT_LOG_INFO, "timeout(us) in config=%" PRIu64 "", timeout);
     if (timeout == MAX_UINT64_NUM) {
         realTimeout = 0ULL;
     } else {
@@ -269,7 +269,7 @@ static rtError_t ConvertTimeoutByAttrId(uint64_t timeout, rtLaunchKernelAttrId a
         attrValue->timeoutUs.timeoutLow = static_cast<uint32_t>(realTimeout);
         attrValue->timeoutUs.timeoutHigh = static_cast<uint32_t>(realTimeout >> timeOffset);
     }
-    RT_LOG(RT_LOG_INFO, "the real timeout(us)=%llu", realTimeout);
+    RT_LOG(RT_LOG_INFO, "the real timeout(us)=%" PRIu64 "", realTimeout);
     return RT_ERROR_NONE;
 }
 

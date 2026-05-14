@@ -162,7 +162,7 @@ void Program::SaveBinaryData(const void *data, uint64_t length, const bool isLoa
     auto buffer = std::unique_ptr<char_t[]>(new (std::nothrow) char_t[length]());
     if (buffer != nullptr) {
         if (memcpy_s(buffer.get(), length, data, length) == EOK) {
-            RT_LOG(RT_LOG_INFO, "Malloc the buffer for elfData, len=%llu", length);
+            RT_LOG(RT_LOG_INFO, "Malloc the buffer for elfData, len=%" PRIu64 "", length);
             binary_ = RtPtrToPtr<void *>(buffer.release());
             isUserData_ = false;
             return;
@@ -192,7 +192,7 @@ void Program::HalfSearch(const uint32_t searchLen, const uint64_t target,
     int32_t bottomIndex = 0;
     int32_t middleIndex = 0;
     constexpr uint32_t half = 2;
-    RT_LOG(RT_LOG_DEBUG, "Program HalfSearch searchLen=%u, target=%llu.", searchLen, target);
+    RT_LOG(RT_LOG_DEBUG, "Program HalfSearch searchLen=%u, target=%" PRIu64 ".", searchLen, target);
 
     while (topIndex >= bottomIndex) {
         middleIndex = (topIndex + bottomIndex) / half;
@@ -342,7 +342,7 @@ Kernel *Program::AllKernelLookup(const uint64_t tilingKey, const bool getProgFla
         }
     }
     kernelMapLock_.Unlock();
-    RT_LOG(RT_LOG_DEBUG, "AllKernelLookup end, tilingKey=%lu, programid=%u.", tilingKey, Id_());
+    RT_LOG(RT_LOG_DEBUG, "AllKernelLookup end, tilingKey=%" PRIu64 ", programid=%u.", tilingKey, Id_());
     return retKernel;
 }
 
@@ -355,7 +355,7 @@ const Kernel *Program::GetKernelByTillingKey(const uint64_t tilingKey)
     retKernel = halfSearchResult.matchFlag ?
                 KernelTable_[halfSearchResult.matchIndex].kernel : nullptr;
     kernelMapLock_.Unlock();
-    RT_LOG(RT_LOG_DEBUG, "AllKernelLookup end, tilingKey=%lu, programId=%u. kernelRegType=%d",
+    RT_LOG(RT_LOG_DEBUG, "AllKernelLookup end, tilingKey=%" PRIu64 ", programId=%u. kernelRegType=%d",
         tilingKey, Id_(), GetKernelRegType());
 
     return retKernel;
@@ -727,7 +727,7 @@ rtError_t PlainProgram::LoadExtract(void * const output, const uint32_t size)
 
     const errno_t ret = memcpy_s(output, static_cast<size_t>(size), binary_, binarySize_);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
-        "Failed to call memcpy_s to copy binary data, dest=%p, dest_max=%zu, src=%p, count=%lu, retCode=%d.",
+        "Failed to call memcpy_s to copy binary data, dest=%p, dest_max=%zu, src=%p, count=%" PRIu64 ", retCode=%d.",
         output, static_cast<size_t>(size), binary_, binarySize_, ret);
     return RT_ERROR_NONE;
 }
@@ -963,7 +963,7 @@ rtError_t ElfProgram::LoadExtract(void * const output, const uint32_t size)
     const errno_t ret = memcpy_s(output, static_cast<size_t>(size),
                                  RtPtrToPtr<char_t *>(binary_) + elfData_->text_offset, elfData_->text_size);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
-        "Failed to call memcpy_s to copy text, dest=%p, dest_max=%zu, src=%p, count=%lu, retCode=%d.",
+        "Failed to call memcpy_s to copy text, dest=%p, dest_max=%zu, src=%p, count=%" PRIu64 ", retCode=%d.",
         output, static_cast<size_t>(size), RtPtrToPtr<char_t *>(binary_) + elfData_->text_offset, elfData_->text_size, ret);
     RT_LOG(RT_LOG_INFO, "text_offset:%" PRIu64 ", elfData_->text_size:%" PRIu64, elfData_->text_offset,
         elfData_->text_size);
@@ -1093,7 +1093,7 @@ rtError_t ElfProgram::UnifiedKernelRegister()
         /* add kernel to KernelTable */
         bool isRepeated = false;
         error = AllKernelAdd(kernelObj, isRepeated);
-        ERROR_RETURN(error, "add kernel to tilingKey table failed, kernel_name=%s, tilingKey=%llu.",
+        ERROR_RETURN(error, "add kernel to tilingKey table failed, kernel_name=%s, tilingKey=%" PRIu64 ".",
             kernelObj->Name_().c_str(), kernelObj->TilingKey());
     }
 
@@ -1535,7 +1535,7 @@ rtError_t ElfProgram::GetKernelTypeAndMixTypeByMetaInfo(const RtKernel * const e
     }
 
     if (result != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Get kernel type and mix type failed, kerneName=%s, funcType=%lu, crossCoreSync=%lu.",
+        RT_LOG(RT_LOG_ERROR, "Get kernel type and mix type failed, kerneName=%s, funcType=%u, crossCoreSync=%u.",
             elfkernelInfo->name, funcType, crossCoreSync);
     }
 
@@ -1622,8 +1622,8 @@ rtError_t ElfProgram::BuildNewKernel(const std::string tripKernelName, const RtK
 
     RT_LOG(RT_LOG_INFO,
         "new kernel success, size=%zu, programId=%u, original kernel_name=%s, register kernel_name=%s, "
-        "tilingKey=%llu, functionEntry=%llu, funcType=%u, kernelAttrType=%d, mixType=%hu, taskRation=%u, "
-        "offset=%u, dfxAddr=%#" PRIu64 ", dfxSize=%u",
+        "tilingKey=%" PRIu64 ", functionEntry=%" PRIu64 ", funcType=%u, kernelAttrType=%d, mixType=%hu, taskRation=%u, "
+        "offset=%u, dfxAddr=%#" PRIx64 ", dfxSize=%u",
         sizeof(Kernel), Id_(), elfkernelInfo->name, tripKernelName.c_str(), tilingKey, metaInfo->functionEntry,
         metaInfo->funcType, kernelAttrType, mixType, metaInfo->taskRation,
         static_cast<uint32_t>(elfkernelInfo->offset),

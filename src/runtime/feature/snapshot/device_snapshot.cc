@@ -133,11 +133,11 @@ rtError_t DeviceSnapshot::OpMemoryBackup(void)
             (hostAddr + offset), addr, size, offset);
         offset += size;
         COND_RETURN_ERROR((offset > opTotalHostMemSize), RT_ERROR_INVALID_VALUE,
-            "offset is less than or equal to host memory size, offset=%lu, host memory size=%lu, devId=%d",
+            "offset is less than or equal to host memory size, offset=%zu, host memory size=%zu, devId=%d",
             offset, opTotalHostMemSize, device_->Id_());
     }
     COND_RETURN_ERROR((offset != opTotalHostMemSize), RT_ERROR_INVALID_VALUE,
-        "offset not equal host memory size, offset=%lu, host memory size=%lu, devId=%d",
+        "offset not equal host memory size, offset=%zu, host memory size=%zu, devId=%d",
         offset, opTotalHostMemSize, device_->Id_());
     RT_LOG(RT_LOG_DEBUG, "hostAddr=%p, opTotalHostMemSize=%zu.", opBackupAddr.get(), opTotalHostMemSize);
     return error;
@@ -171,11 +171,11 @@ rtError_t DeviceSnapshot::OpMemoryRestore(void)
             (hostAddr + offset), addr, size, offset);
         offset += size;
         COND_RETURN_ERROR((offset > opTotalHostMemSize), RT_ERROR_INVALID_VALUE,
-            "offset is less than or equal to host memory size, offset=%lu, host memory size=%lu, devId=%d",
+            "offset is less than or equal to host memory size, offset=%zu, host memory size=%zu, devId=%d",
             offset, opTotalHostMemSize, device_->Id_());
     }
     COND_RETURN_ERROR((offset != opTotalHostMemSize), RT_ERROR_INVALID_VALUE,
-        "offset not equal host memory size, offset=%lu, host memory size=%lu, devId=%d",
+        "offset not equal host memory size, offset=%zu, host memory size=%zu, devId=%d",
         offset, opTotalHostMemSize, device_->Id_());
     const rtError_t error = stm->Synchronize();
     ERROR_RETURN(error, "Synchronize failed, streamId=%d, retCode=%#x.", stm->Id_(), error);

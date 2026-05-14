@@ -188,7 +188,7 @@ void PrintErrorInfoForCmoTask(TaskInfo* taskInfo, const uint32_t devId)
         cmoAddrTaskInfo->cmoAddrInfo, rtCmoAddrInfoSize, RT_MEMCPY_DEVICE_TO_HOST);
     if (error != RT_ERROR_NONE) {
         (void)dev->Driver_()->HostMemFree(hostMemSrc);
-        RT_LOG(RT_LOG_ERROR, "Memcpy failed, size=%lu(bytes), type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x",
+        RT_LOG(RT_LOG_ERROR, "Memcpy failed, size=%llu(bytes), type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x",
             rtCmoAddrInfoSize, static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST), static_cast<uint32_t>(error));
         return;
     }

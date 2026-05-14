@@ -454,7 +454,7 @@ rtError_t ApiImpl::EventWorkModeSet(uint8_t mode)
     const std::unique_lock<std::mutex> lk(GlobalContainer::eventWorkMutex);
     const uint64_t eventModeInitRefCount = GlobalContainer::GetEventModeRefCount();
     if (eventModeInitRefCount > 0U) {
-        RT_LOG(RT_LOG_ERROR, "repeatedly set work mode, eventModeInitRefCount: %lu", eventModeInitRefCount);
+        RT_LOG(RT_LOG_ERROR, "repeatedly set work mode, eventModeInitRefCount: %llu", eventModeInitRefCount);
         return RT_ERROR_INVALID_VALUE;
     }
 

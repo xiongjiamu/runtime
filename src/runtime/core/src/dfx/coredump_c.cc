@@ -43,17 +43,17 @@ static rtError_t CheckMemoryParam(const rtDebugMemoryParam_t *const param)
     if (iter != debugMemSizeMap.end()) {
         const bool isValid = ((param->srcAddr + param->memLen) <= iter->second);
         COND_RETURN_ERROR((!isValid), RT_ERROR_INVALID_VALUE, "CheckMemoryParam fail, debugMemType=%d, srcAddr=0x%llx, "
-            "memLen=%llu.", param->debugMemType, param->srcAddr, param->memLen);
+            "memLen=%" PRIu64 ".", param->debugMemType, param->srcAddr, param->memLen);
     }
     if (param->debugMemType == RT_MEM_TYPE_REGISTER) {
         COND_RETURN_ERROR((param->elementSize == 0U), RT_ERROR_INVALID_VALUE,
             "CheckMemoryParam fail, elementSize can not be 0.", param->debugMemType, param->srcAddr, param->memLen);
         COND_RETURN_ERROR((param->memLen % param->elementSize != 0U), RT_ERROR_INVALID_VALUE,
-            "CheckMemoryParam register fail, memLen=%llu, elementSize=%u.", param->memLen, param->elementSize);
+            "CheckMemoryParam register fail, memLen=%" PRIu64 ", elementSize=%u.", param->memLen, param->elementSize);
     }
     if (param->debugMemType == RT_MEM_TYPE_REGISTER_DIRECT) {
         COND_RETURN_ERROR((param->memLen == 0U), RT_ERROR_INVALID_VALUE,
-            "CheckMemoryParam fail, memLen can not be 0, debugMemType=%d, memLen=%llu", param->debugMemType, param->memLen);
+            "CheckMemoryParam fail, memLen can not be 0, debugMemType=%d, memLen=%" PRIu64 "", param->debugMemType, param->memLen);
     }
     return RT_ERROR_NONE;
 }
@@ -133,13 +133,13 @@ static rtError_t ConstructReadAICoreSendInfo(const Context *ctx, const rtDebugMe
         ret = ctx->SendAndRecvDebugTask(&sendInfo, &reportInfo);
         COND_RETURN_ERROR(((ret != RT_ERROR_NONE) || (reportInfo.returnVal != 0U)), RT_ERROR_INVALID_VALUE,
             "DebugReadAICore failed, retCode=%#x, reportVal=%u, coreType=%u, coreId=%u, debugMemType=%u, "
-            "elementSize=%u, memLen=%llu, srcAddr=0x%llx, dstAddr=0x%llx.", ret, reportInfo.returnVal, param->coreType,
+            "elementSize=%u, memLen=%" PRIu64 ", srcAddr=0x%llx, dstAddr=0x%llx.", ret, reportInfo.returnVal, param->coreType,
             param->coreId, param->debugMemType, memoryParam->elementSize, memoryParam->memLen, memoryParam->srcAddr,
             memoryParam->dstAddr);
         ret = devDrv->MemCopySync(ValueToPtr(param->dstAddr + offset), memoryParam->memLen, devMem,
             memoryParam->memLen, RT_MEMCPY_DEVICE_TO_HOST);
         COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "mem copy failed, retCode=%#x, dstAddr=0x%llx, srcAddr=%p, "
-            "memLen=%llu.", ret, param->dstAddr + offset, devMem, memoryParam->memLen);
+            "memLen=%" PRIu64 ".", ret, param->dstAddr + offset, devMem, memoryParam->memLen);
 
         offset += memoryParam->memLen;
     }
@@ -170,7 +170,7 @@ rtError_t ReadAICoreDebugInfo(const rtDebugMemoryParam_t * const param)
     rtError_t ret = CheckMemoryParam(param);
     COND_RETURN_WITH_NOLOG((ret != RT_ERROR_NONE), ret);
     RT_LOG(RT_LOG_DEBUG, "coreType=%u, coreId=%u, debugMemType=%u, elementSize=%u, "
-        "memLen=%llu, srcAddr=0x%llx, dstAddr=0x%llx.", param->coreType, param->coreId, param->debugMemType,
+        "memLen=%" PRIu64 ", srcAddr=0x%llx, dstAddr=0x%llx.", param->coreType, param->coreId, param->debugMemType,
         param->elementSize, param->memLen, param->srcAddr, param->dstAddr);
 
     Driver * const devDrv = device->Driver_();

@@ -437,15 +437,15 @@ rtError_t GetMemTsegInfo(const Device *const dev, void *devAddr, void *hostAddr,
 {
     rtError_t ret = dev->Driver_()->GetTsegInfoByVa(dev->Id_(), RtPtrToValue(hostAddr), size,
         1U, hostTsegInfo);
-    ERROR_PROC_RETURN_MSG_INNER(ret, (void)dev->Driver_()->HostMemFree(hostAddr);
+ERROR_PROC_RETURN_MSG_INNER(ret, (void)dev->Driver_()->HostMemFree(hostAddr);
                                      (void)dev->Driver_()->DevMemFree(devAddr, dev->Id_());,
-                                       "host mem get segment failed, retCode=%#x, size=%lu, device_id=%u.",
-                                       ret, size, dev->Id_());
+                                        "host mem get segment failed, retCode=%#x, size=%zu, device_id=%u.",
+                                        ret, size, dev->Id_());
     ret = dev->Driver_()->GetTsegInfoByVa(dev->Id_(), RtPtrToValue(devAddr), size, 0U, devTsegInfo);
     ERROR_PROC_RETURN_MSG_INNER(ret, (void)dev->Driver_()->HostMemFree(hostAddr);
                                      (void)dev->Driver_()->DevMemFree(devAddr, dev->Id_());,
-                                       "dev mem get segment failed, retCode=%#x, size=%lu, device_id=%u.",
-                                       ret, size, dev->Id_());
+                                        "dev mem get segment failed, retCode=%#x, size=%zu, device_id=%u.",
+                                        ret, size, dev->Id_());
     return RT_ERROR_NONE;
 }
 
@@ -484,7 +484,7 @@ void *H2DCopyMgr::MallocUbBuffer(const size_t size, void * const para)
         &(memInfo->hostTsegInfo));
     if (ret != RT_ERROR_NONE) {
         (void)dev->Driver_()->HostMemFree(tsegInfoAddr);
-        RT_LOG(RT_LOG_ERROR, "get tseg info failed, retCode=%#x, size=%llu(bytes), device_id=%u.",
+        RT_LOG(RT_LOG_ERROR, "get tseg info failed, retCode=%#x, size=%zu(bytes), device_id=%u.",
             ret, size, dev->Id_());
         return nullptr;
     }

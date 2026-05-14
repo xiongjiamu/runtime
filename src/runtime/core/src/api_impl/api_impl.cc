@@ -876,7 +876,7 @@ rtError_t ApiImpl::BinaryLoad(const rtDevBinary_t * const bin, Program ** const 
 rtError_t ApiImpl::BinaryGetFunction(const Program * const prog, const uint64_t tilingKey,
                                      Kernel ** const funcHandle)
 {
-    RT_LOG(RT_LOG_DEBUG, "BinaryGetFunction prog=0x%llx, tilingKey=%llu", prog, tilingKey);
+    RT_LOG(RT_LOG_DEBUG, "BinaryGetFunction prog=0x%llx, tilingKey=%" PRIu64 "", prog, tilingKey);
     Kernel *kerneltmp = nullptr;
     *funcHandle = nullptr;
     Context * const curCtx = CurrentContext();
@@ -890,14 +890,14 @@ rtError_t ApiImpl::BinaryGetFunction(const Program * const prog, const uint64_t 
     }
 
     *funcHandle = kerneltmp;
-    RT_LOG(RT_LOG_DEBUG, "prog=0x%llx, programId=%u, tilingKey=%llu, funcHandle=0x%llx.",
+    RT_LOG(RT_LOG_DEBUG, "prog=0x%llx, programId=%u, tilingKey=%" PRIu64 ", funcHandle=0x%llx.",
         prog, prog->Id_(), tilingKey, kerneltmp);
     return RT_ERROR_NONE;
 }
 
 rtError_t ApiImpl::BinaryLoadWithoutTilingKey(const void *data, const uint64_t length, Program ** const prog)
 {
-    RT_LOG(RT_LOG_DEBUG, "BinaryLoadWithoutTilingKey, binary length=%llu.", length);
+    RT_LOG(RT_LOG_DEBUG, "BinaryLoadWithoutTilingKey, binary length=%" PRIu64 ".", length);
     Program *programPtr = nullptr;
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
@@ -1395,10 +1395,10 @@ rtError_t ApiImpl::StreamCreate(Stream ** const stm, const int32_t priority, con
     Device *const dev = curCtx->Device_();
     COND_RETURN_ERROR(dev == nullptr, RT_ERROR_INVALID_VALUE, "device is NULL.");
     const uint64_t failMode = dev->GetDevFailureMode();
-    RT_LOG(RT_LOG_DEBUG, "device failMode is %llu.", failMode);
+    RT_LOG(RT_LOG_DEBUG, "device failMode is %" PRIu64 ".", failMode);
     if (failMode != CONTINUE_ON_FAILURE && (flags & RT_STREAM_CP_PROCESS_USE) != 0U) {
         RT_LOG(RT_LOG_EVENT,
-            "Not support set failure mode for coprocessor stream, flags=%u, failMode=%llu.", flags, failMode);
+            "Not support set failure mode for coprocessor stream, flags=%u, failMode=%" PRIu64 ".", flags, failMode);
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
 
@@ -1422,7 +1422,7 @@ rtError_t ApiImpl::StreamCreate(Stream ** const stm, const int32_t priority, con
         error = (*stm)->SetFailMode(failMode);
         if (error != RT_ERROR_NONE) {
             RT_LOG(RT_LOG_ERROR,
-                "Failed to set stream failure mode, failMode = %llu, stream_id=%d, device_id=%u, error=%d",
+                "Failed to set stream failure mode, failMode = %" PRIu64 ", stream_id=%d, device_id=%u, error=%d",
                 failMode, (*stm)->Id_(), dev->Id_(), error);
             // 因为返回error日志，所以需要释放掉已经创建好的stream
             (void)StreamDestroy(*stm, false);
@@ -1837,7 +1837,7 @@ rtError_t ApiImpl::SetDeviceFailureMode(uint64_t failureMode)
     const uint64_t currentMode = dev->GetDevFailureMode();
     if (currentMode == failureMode) {
         RT_LOG(RT_LOG_INFO,
-            "Input mode is same with the current mode which is %llu, device_id=%u.",
+            "Input mode is same with the current mode which is %" PRIu64 ", device_id=%u.",
             failureMode,
             dev->Id_());
         return RT_ERROR_NONE;
@@ -1848,13 +1848,13 @@ rtError_t ApiImpl::SetDeviceFailureMode(uint64_t failureMode)
         ". This operation is supported only when the device is in CONTINUE_ON_FAILURE mode");
 
     dev->SetDevFailureMode(failureMode);
-    RT_LOG(RT_LOG_INFO, "Set device=%u failure mode success, failureMode=%llu.", dev->Id_(), failureMode);
+    RT_LOG(RT_LOG_INFO, "Set device=%u failure mode success, failureMode=%" PRIu64 ".", dev->Id_(), failureMode);
     return RT_ERROR_NONE;
 }
 
 rtError_t ApiImpl::StreamSetMode(Stream * const stm, const uint64_t stmMode)
 {
-    RT_LOG(RT_LOG_DEBUG, "set stream mode entry, stream_id=%d, mode=%llu.", stm->Id_(), stmMode);
+    RT_LOG(RT_LOG_DEBUG, "set stream mode entry, stream_id=%d, mode=%" PRIu64 ".", stm->Id_(), stmMode);
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     Device * const dev = curCtx->Device_();
@@ -1869,7 +1869,7 @@ rtError_t ApiImpl::StreamSetMode(Stream * const stm, const uint64_t stmMode)
 
     const uint64_t failmode = (stmMode & 0x1U);
     if (curStm->GetFailureMode() == failmode) {
-        RT_LOG(RT_LOG_INFO, "input mode is same with the current mode which is %llu stream_id=%d.",
+        RT_LOG(RT_LOG_INFO, "input mode is same with the current mode which is %" PRIu64 " stream_id=%d.",
             failmode, curStm->Id_());
         return RT_ERROR_NONE;
     }
@@ -1891,7 +1891,7 @@ rtError_t ApiImpl::StreamSetMode(Stream * const stm, const uint64_t stmMode)
 rtError_t ApiImpl::StreamGetMode(const Stream * const stm, uint64_t * const stmMode)
 {
     *stmMode = stm->GetMode();
-    RT_LOG(RT_LOG_DEBUG, "get stream_id=%d mode entry, mode = %llu.", stm->Id_(), *stmMode);
+    RT_LOG(RT_LOG_DEBUG, "get stream_id=%d mode entry, mode = %" PRIu64 ".", stm->Id_(), *stmMode);
     return RT_ERROR_NONE;
 }
 
@@ -3285,7 +3285,7 @@ rtError_t ApiImpl::DeviceCanAccessPeer(int32_t * const canAccessPeer, const uint
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
     COND_RETURN_ERROR(CheckCurCtxValid(static_cast<int32_t>(devId)) != RT_ERROR_NONE, RT_ERROR_CONTEXT_NULL,
-                      "Current Context is null, drv devId[%lu].", devId);
+                      "Current Context is null, drv devId[%u].", devId);
     return NpuDriver::DeviceCanAccessPeer(canAccessPeer, devId, peerDevice);
 }
 
@@ -3293,7 +3293,8 @@ rtError_t ApiImpl::GetP2PStatus(const uint32_t devIdDes, const uint32_t phyIdSrc
 {
     RT_LOG(RT_LOG_INFO, "drv devId=%u, phyIdSrc=%u.", devIdDes, phyIdSrc);
     COND_RETURN_ERROR(CheckCurCtxValid(static_cast<int32_t>(devIdDes)) != RT_ERROR_NONE, RT_ERROR_CONTEXT_NULL,
-                      "Current Context is null, drv devId[%lu].", devIdDes);
+                      "Current Context is null, drv devId[%u].", devIdDes);
+    return NpuDriver::GetP2PStatus(devIdDes, phyIdSrc, status);
     return NpuDriver::GetP2PStatus(devIdDes, phyIdSrc, status);
 }
 
@@ -5675,8 +5676,8 @@ rtError_t ApiImpl::GetMemUceInfo(const uint32_t deviceId, rtMemUceInfo *memUceIn
     GlobalContainer::UceMutexUnlock();
     (void)mmGetTimeOfDay(&tv[index++], nullptr);
     for (int32_t i = 1; i < index; ++i) {
-        RT_LOG(RT_LOG_EVENT, "deviceId %u, step %d: time cost: %llu us", deviceId, i,
-            (tv[i].tv_sec - tv[i - 1U].tv_sec) * 1000000ULL + tv[i].tv_usec - tv[i - 1U].tv_usec);
+        RT_LOG(RT_LOG_EVENT, "deviceId %u, step %d: time cost: %" PRIu64 " us", deviceId, i,
+            (static_cast<uint64_t>(tv[i].tv_sec) - static_cast<uint64_t>(tv[i - 1U].tv_sec)) * 1000000ULL + static_cast<uint64_t>(tv[i].tv_usec) - static_cast<uint64_t>(tv[i - 1U].tv_usec));
     }
 
     RT_LOG(RT_LOG_EVENT, "uce dev=%u, count=%u", memUceInfo->devid, memUceInfo->count);
@@ -5689,7 +5690,7 @@ rtError_t ApiImpl::GetMemUceInfo(const uint32_t deviceId, rtMemUceInfo *memUceIn
 rtError_t ApiImpl::MemUceRepair(const uint32_t deviceId, rtMemUceInfo *memUceInfo)
 {
     COND_RETURN_ERROR(CheckCurCtxValid(static_cast<int32_t>(deviceId)) != RT_ERROR_NONE, RT_ERROR_CONTEXT_NULL,
-                      "Current Context is null, drv devId[%lu].", deviceId);
+                      "Current Context is null, drv devId[%u].", deviceId);
     std::array<mmTimeval, 2U> tv = {};
     mmGetTimeOfDay(&tv[0U], nullptr);
     const rtError_t error = NpuDriver::MemUceRepair(deviceId, memUceInfo);
@@ -5699,7 +5700,7 @@ rtError_t ApiImpl::MemUceRepair(const uint32_t deviceId, rtMemUceInfo *memUceInf
         GlobalContainer::UceMutexUnlock();
     }
     mmGetTimeOfDay(&tv[1U], nullptr);
-    RT_LOG(RT_LOG_EVENT, "drv devId %u: time cost: %llu us", deviceId,
+    RT_LOG(RT_LOG_EVENT, "drv devId %u: time cost: %" PRIu64 " us", deviceId,
         (static_cast<uint64_t>(tv[1U].tv_sec) - static_cast<uint64_t>(tv[0U].tv_sec)) * 1000000ULL +
         static_cast<uint64_t>(tv[1U].tv_usec) - static_cast<uint64_t>(tv[0U].tv_usec));
     return error;
@@ -6417,14 +6418,14 @@ rtError_t ApiImpl::QueryDevPid(rtBindHostpidInfo_t * const info, int32_t * const
 rtError_t ApiImpl::EschedAttachDevice(const uint32_t devId)
 {
     COND_RETURN_ERROR(CheckCurCtxValid(static_cast<int32_t>(devId)) != RT_ERROR_NONE, RT_ERROR_CONTEXT_NULL,
-                      "Current Context is null, drv devId[%lu].", devId);
+                      "Current Context is null, drv devId[%u].", devId);
     return NpuDriver::EschedAttachDevice(devId);
 }
 
 rtError_t ApiImpl::EschedDettachDevice(const uint32_t devId)
 {
     COND_RETURN_ERROR(CheckCurCtxValid(static_cast<int32_t>(devId)) != RT_ERROR_NONE, RT_ERROR_CONTEXT_NULL,
-                      "Current Context is null, drv devId[%lu].", devId);
+                      "Current Context is null, drv devId[%u].", devId);
     return NpuDriver::EschedDettachDevice(devId);
 }
 
@@ -6878,7 +6879,7 @@ rtError_t ApiImpl::GetDeviceSatStatus(void * const outputAddrPtr, const uint64_t
         outputAddrPtr, outputSize, curCtx->CtxGetOverflowAddr(), outputSize, RT_MEMCPY_DEVICE_TO_DEVICE, curStm,
         &realSize, nullptr, nullptr);
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "MemcpyAsync failed destMax=%llu.", outputSize);
+        RT_LOG(RT_LOG_ERROR, "MemcpyAsync failed destMax=%zu.", outputSize);
     }
 
     return error;
@@ -6997,7 +6998,7 @@ rtError_t ApiImpl::EschedQueryInfo(const uint32_t devId, const rtEschedQueryType
 {
     RT_LOG(RT_LOG_INFO, "Start to Query Esched Info");
     COND_RETURN_ERROR(CheckCurCtxValid(static_cast<int32_t>(devId)) != RT_ERROR_NONE, RT_ERROR_CONTEXT_NULL,
-                      "Current Context is null, drv devId[%lu].", devId);
+                      "Current Context is null, drv devId[%u].", devId);
     return NpuDriver::EschedQueryInfo(devId, type, inPut, outPut);
 }
 
@@ -7376,7 +7377,7 @@ rtError_t ApiImpl::GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId
 
 rtError_t ApiImpl::DebugSetDumpMode(const uint64_t mode)
 {
-    RT_LOG(RT_LOG_INFO, "set debug mode %llu start", mode);
+    RT_LOG(RT_LOG_INFO, "set debug mode %" PRIu64 " start", mode);
     Context *const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     return curCtx->DebugSetDumpMode(mode);

@@ -943,7 +943,7 @@ rtError_t Event::Synchronize(int32_t timeout)
             remainTime = timeout > spendTime ? (timeout - spendTime) : 0;
             if (count >= static_cast<uint64_t>(timeout)) {
 #ifndef CFG_DEV_PLATFORM_PC
-                RT_LOG(RT_LOG_ERROR, "event sync timeout, time=%lums, timeout=%dms", count, timeout);
+                RT_LOG(RT_LOG_ERROR, "event sync timeout, time=%" PRIu64 "ms, timeout=%dms", count, timeout);
 #endif
                 SetEventSyncTimeoutFlag(true);
                 error = RT_ERROR_EVENT_SYNC_TIMEOUT;

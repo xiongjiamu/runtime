@@ -66,7 +66,7 @@ rtError_t ApiImplMbuf::MbufFree(const rtMbufPtr_t mbufPtr)
 
 rtError_t ApiImplMbuf::MbufSetDataLen(const rtMbufPtr_t mbufPtr, const uint64_t len)
 {
-    RT_LOG(RT_LOG_INFO, "Start to set mbuf data len %lu.", len);
+    RT_LOG(RT_LOG_INFO, "Start to set mbuf data len %zu.", len);
     return NpuDriver::MbufSetDataLen(mbufPtr, len);
 }
 

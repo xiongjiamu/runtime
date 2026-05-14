@@ -1392,7 +1392,7 @@ drvError_t NpuDriver::DrvEschedManage(const uint32_t devId, const int32_t timeou
             count = GetTimeInterval(lastTimeSpec, curTimeSpec);
             lastTimeSpec = curTimeSpec;
             if (count >= static_cast<uint64_t>(timeoutLeft)) {
-                RT_LOG(RT_LOG_ERROR, "Stream sync timeout, time=%lums, total timeout=%dms", count, timeout);
+                RT_LOG(RT_LOG_ERROR, "Stream sync timeout, time=%" PRIu64 "ms, total timeout=%dms", count, timeout);
                 return DRV_ERROR_WAIT_TIMEOUT;
             }
             timeoutLeft = (timeoutLeft - static_cast<int32_t>(count));

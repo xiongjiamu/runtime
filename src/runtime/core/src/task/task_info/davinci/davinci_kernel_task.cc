@@ -1104,7 +1104,7 @@ void HandleSimtPrintErrorInfo(Device * const dev) {
         RT_MEMCPY_DEVICE_TO_HOST, false); 
     if (error != RT_ERROR_NONE) { 
         (void)dev->Driver_()->HostMemFree(hostBlockSrc); 
-        RT_LOG(RT_LOG_ERROR, "Memcpy failed, size=%lu(bytes), type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x," 
+        RT_LOG(RT_LOG_ERROR, "Memcpy failed, size=%u(bytes), type=%d(RT_MEMCPY_DEVICE_TO_HOST), retCode=%#x," 
             " device_id=%u", fifoSize, static_cast<int32_t>(RT_MEMCPY_DEVICE_TO_HOST),  
             static_cast<uint32_t>(error), dev->Id_()); 
         return; 

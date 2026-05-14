@@ -160,16 +160,16 @@ rtError_t SomaApi::MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep)
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get used mem failed, ret=%d.", error);
     error = curMemPool->GetAttribute(rtMemPoolAttrReservedMemCurrent, &poolReservedSize);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Get reserved mem failed, ret=%d.", error);
-    COND_RETURN_ERROR(poolReservedSize < poolBusySize, RT_ERROR_INVALID_VALUE, "Invalid mempool state, poolReservedSize %lu < poolBusySize %lu.", poolReservedSize, poolBusySize);
+    COND_RETURN_ERROR(poolReservedSize < poolBusySize, RT_ERROR_INVALID_VALUE, "Invalid mempool state, poolReservedSize %zu < poolBusySize %zu.", poolReservedSize, poolBusySize);
 
     uint64_t poolFreeSize = poolReservedSize - poolBusySize;
-    RT_LOG(RT_LOG_DEBUG, "Call halMemPoolTrim, size=%lu, poolBusySize=%lu, poolFreeSize=%lu.", size, poolBusySize, poolFreeSize);
+    RT_LOG(RT_LOG_DEBUG, "Call halMemPoolTrim, size=%zu, poolBusySize=%zu, poolFreeSize=%zu.", size, poolBusySize, poolFreeSize);
     
     error = Runtime::Instance()->CurrentContext()->Device_()->Driver_()->StreamMemPoolTrim(devId, poolId, &size, poolBusySize, poolFreeSize);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "halMemPoolTrim failed, ret=%d.", error);
 
     if (size != minBytesToKeep) {
-        RT_LOG(RT_LOG_DEBUG, "halMemPoolTrim target not reached (expect=%lu, actual=%lu).", minBytesToKeep, size);
+        RT_LOG(RT_LOG_DEBUG, "halMemPoolTrim target not reached (expect=%zu, actual=%zu).", minBytesToKeep, size);
     }
     error = curMemPool->TrimTo(size);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "TrimTo failed, ret=%d.", error);
@@ -202,7 +202,7 @@ rtError_t SomaApi::MemPoolTrimImplicit(bool includeGraphPool)
         if (!includeGraphPool) {
             error = curMemPool->GetAttribute(rtMemPoolAttrReleaseThreshold, &releaseThreshold);
             if (error != RT_ERROR_NONE) {
-                RT_LOG(RT_LOG_WARNING, "Pool[%u:%lu] get release threshold failed, ret=%d.",
+                RT_LOG(RT_LOG_WARNING, "Pool[%u:%zu] get release threshold failed, ret=%d.",
                        devId, poolId, error);
                 overallError = error;
                 continue;
@@ -211,7 +211,7 @@ rtError_t SomaApi::MemPoolTrimImplicit(bool includeGraphPool)
 
         error = MemPoolTrimTo(memPool, releaseThreshold);
         if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_WARNING, "Pool[%u:%lu] implicit trim failed, ret=%d.",
+            RT_LOG(RT_LOG_WARNING, "Pool[%u:%zu] implicit trim failed, ret=%d.",
                    devId, poolId, error);
             if (overallError == RT_ERROR_NONE) {
                 overallError = error;

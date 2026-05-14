@@ -5037,7 +5037,7 @@ rtError_t ApiErrorDecorator::GetDeviceSatStatus(void * const outputAddrPtr, cons
     COND_RETURN_ERROR(outputAddrPtr == nullptr, RT_ERROR_INVALID_VALUE,
         "Check param failed, outputAddrPtr can not be null.");
     COND_RETURN_ERROR(outputSize != OVERFLOW_OUTPUT_SIZE,
-        RT_ERROR_INVALID_VALUE, "output size %lu is invalid, only support %lu bytes",
+        RT_ERROR_INVALID_VALUE, "output size %llu is invalid, only support %llu bytes",
         outputSize, OVERFLOW_OUTPUT_SIZE);
     COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, 
         ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");

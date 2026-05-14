@@ -875,7 +875,7 @@ rtError_t ExecuteKernelDfxInfoFunc(const uint8_t *blockAddr, const uint8_t *dump
     DumpBlockInfo(kernelDfxInfoInstance, blockAddr, coreType, coreId);
     if (kernelDfxInfoInstance->isSupportAllKernelDfxInfo()) {
         type = RT_KERNEL_DFX_INFO_DEFAULT;
-        RT_LOG(RT_LOG_INFO, "rtKernelDfxInfoType=%d, coreType=%u, coreId=%u, dumpReadStartAddr=%p, totalReadBufLen=%llu",
+        RT_LOG(RT_LOG_INFO, "rtKernelDfxInfoType=%d, coreType=%u, coreId=%u, dumpReadStartAddr=%p, totalReadBufLen=%zu",
             type, coreType, coreId, dumpReadStartAddr, totalReadBufLen);
         kernelDfxInfoInstance->ExecuteKernelDfxInfoFunc(type, coreType, coreId, dumpReadStartAddr, totalReadBufLen);
         return RT_ERROR_NONE;
@@ -1130,11 +1130,11 @@ rtError_t ParsePrintf(void *addr, const size_t blockSize, Driver *curDrv)
         // 校验readIdx和writeIdx在合法的范围内
         const BlockInfo *blockInfo = RtPtrToPtr<const BlockInfo *>(blockAddr);
         COND_RETURN_ERROR((readInfo->readIdx > blockInfo->remainLen), RT_ERROR_INVALID_VALUE,
-            "Read idx %llu is invalid, cannot be greater than %u.", readInfo->readIdx, blockInfo->remainLen);
+            "Read idx %zu is invalid, cannot be greater than %u.", readInfo->readIdx, blockInfo->remainLen);
         COND_RETURN_ERROR((writeInfo->writeIdx > blockInfo->remainLen), RT_ERROR_INVALID_VALUE,
-            "Write idx %llu is invalid, cannot be greater than %u.", writeInfo->writeIdx, blockInfo->remainLen);
+            "Write idx %zu is invalid, cannot be greater than %u.", writeInfo->writeIdx, blockInfo->remainLen);
         if (readInfo->readIdx == writeInfo->writeIdx) { // 表示没有信息更新
-            RT_LOG(RT_LOG_DEBUG, "Block info[%zu] writeIdx %llu has no info updates.", i, writeInfo->writeIdx);
+            RT_LOG(RT_LOG_DEBUG, "Block info[%zu] writeIdx %zu has no info updates.", i, writeInfo->writeIdx);
             continue;
         }
 
@@ -1174,7 +1174,7 @@ static rtError_t CollectDumpInfoFromBuffer(const uint8_t* dumpReadStartAddr,
         // packIdx和tlvCnt相等表示数据已经处理结束，只处理 asset 和 print 类型，其他均视为无效类型
         if ((packIdx == device->GetSimtPrintTlvCnt()) || 
             (dumpHead->type != DumpType::DUMP_SIMT_ASSERT && dumpHead->type != DumpType::DUMP_SIMT_PRINTF)) {
-            RT_LOG(RT_LOG_DEBUG, "collect dump info break, packIdx=%llu, tlvCnt=%llu, type %u", packIdx,
+            RT_LOG(RT_LOG_DEBUG, "collect dump info break, packIdx=%zu, tlvCnt=%zu, type %u", packIdx,
                 device->GetSimtPrintTlvCnt(), dumpHead->type);
             break;
         }
@@ -1202,10 +1202,10 @@ rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, co
     RtPtrToPtr<const BlockWriteInfo *>(blockAddr + blockSize - sizeof(BlockWriteInfo));
     // 校验readIdx和writeIdx在合法的范围内
     COND_RETURN_ERROR((readInfo->readIdx > writeInfo->writeIdx), RT_ERROR_INVALID_VALUE,
-        "Read idx %llu cannot be greater than write idx %llu.", readInfo->readIdx, writeInfo->writeIdx);
+        "Read idx %zu cannot be greater than write idx %zu.", readInfo->readIdx, writeInfo->writeIdx);
     // 表示没有信息更新
     if (readInfo->readIdx == writeInfo->writeIdx) {
-        RT_LOG(RT_LOG_DEBUG, "Block info writeIdx %llu has no info updates.", writeInfo->writeIdx);
+        RT_LOG(RT_LOG_DEBUG, "Block info writeIdx %zu has no info updates.", writeInfo->writeIdx);
         return RT_ERROR_NONE;
     }
 

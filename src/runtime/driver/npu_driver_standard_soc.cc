@@ -113,8 +113,8 @@ rtError_t NpuDriver::CreateAsyncDmaWqe2D(uint32_t devId, const AsyncDmaWqeInputI
     const drvError_t drvRet = halAsyncDmaCreate2D(devId, &wqeDmaInput, &wqeDmaOutput);
     if (drvRet != DRV_ERROR_NONE) {
         DRV_ERROR_PROCESS(drvRet,
-            "[drv api] halAsyncDmaCreate2D failed, device_id=%u, ts_id=%u, sq_id=%u, fixedSize=%llu, drvRetCode=%d.",
-            devId, input.tsId, input.sqId, static_cast<UINT64>(input.fixedSize), static_cast<int32_t>(drvRet));
+            "[drv api] halAsyncDmaCreate2D failed, device_id=%u, ts_id=%u, sq_id=%u, fixedSize=%" PRIu64 ", drvRetCode=%d.",
+            devId, input.tsId, input.sqId, static_cast<uint64_t>(input.fixedSize), static_cast<int32_t>(drvRet));
         return RT_ERROR_DRV_ERR;
     }
 
@@ -125,7 +125,7 @@ rtError_t NpuDriver::CreateAsyncDmaWqe2D(uint32_t devId, const AsyncDmaWqeInputI
     output->wqeLen = wqeDmaOutput.size;
     output->pi = wqeDmaOutput.pi;
     output->fixedSize = wqeDmaOutput.fixedSize;
-    RT_LOG(RT_LOG_DEBUG, "halAsyncDmaCreate2D success, die_id=%u, functionId=%u, jettyId=%u, wqeLen=%d, pi=%u, fixedSize=%llu.",
+    RT_LOG(RT_LOG_DEBUG, "halAsyncDmaCreate2D success, die_id=%u, functionId=%u, jettyId=%u, wqeLen=%d, pi=%u, fixedSize=%" PRIu64 ".",
         output->dieId, output->functionId, output->jettyId, output->wqeLen, output->pi, output->fixedSize);
 
     return RT_ERROR_NONE;
@@ -170,8 +170,8 @@ rtError_t NpuDriver::CreateAsyncDmaWqeBatch(uint32_t devId, const AsyncDmaWqeInp
     const drvError_t drvRet = halAsyncDmaCreateBatch(devId, &wqeDmaInput, &wqeDmaOutput);
     if (drvRet != DRV_ERROR_NONE) {
         DRV_ERROR_PROCESS(drvRet,
-            "[drv api] halAsyncDmaCreateBatch failed, device_id=%u, ts_id=%u, sq_id=%u, fixedCnt=%llu, drvRetCode=%d.",
-            devId, input.tsId, input.sqId, static_cast<UINT64>(input.fixedCnt), static_cast<int32_t>(drvRet));
+            "[drv api] halAsyncDmaCreateBatch failed, device_id=%u, ts_id=%u, sq_id=%u, fixedCnt=%" PRIu64 ", drvRetCode=%d.",
+            devId, input.tsId, input.sqId, static_cast<uint64_t>(input.fixedCnt), static_cast<int32_t>(drvRet));
         return RT_ERROR_DRV_ERR;
     }
 
@@ -182,7 +182,7 @@ rtError_t NpuDriver::CreateAsyncDmaWqeBatch(uint32_t devId, const AsyncDmaWqeInp
     output->wqe = wqeDmaOutput.wqe;
     output->wqeLen = wqeDmaOutput.size;
     output->pi = wqeDmaOutput.pi;
-    RT_LOG(RT_LOG_DEBUG, "halAsyncDmaCreateBatch success, die_id=%u, functionId=%u, jettyId=%u, wqeLen=%d, pi=%u, fixedCnt=%llu.",
+    RT_LOG(RT_LOG_DEBUG, "halAsyncDmaCreateBatch success, die_id=%u, functionId=%u, jettyId=%u, wqeLen=%d, pi=%u, fixedCnt=%" PRIu64 ".",
         output->dieId, output->functionId, output->jettyId, output->wqeLen, output->pi, output->fixedCnt);
     return RT_ERROR_NONE;
 }
@@ -327,7 +327,7 @@ rtError_t NpuDriver::QueryUbInfo(const uint32_t deviceId, rtUbDevQueryCmd cmd, v
         "[drv api] halMemGetInfo does not support");
     if (drvRet != DRV_ERROR_NONE) {
         DRV_ERROR_PROCESS(drvRet,
-            "Call driver api halMemGetInfo failed, drvRetCode=%d, drvDevId=%u, type=%u, va=%lu, size=%lu.",
+            "Call driver api halMemGetInfo failed, drvRetCode=%d, drvDevId=%u, type=%u, va=%" PRIu64 ", size=%" PRIu64 ".",
             static_cast<int32_t>(drvRet), deviceId, type, tokenInfo->va, tokenInfo->size);
         return RT_GET_DRV_ERRCODE(drvRet);
     }
@@ -603,7 +603,7 @@ rtError_t NpuDriver::GetTsegInfoByVa(uint32_t devid, uint64_t va, uint64_t size,
         return RT_GET_DRV_ERRCODE(drvRet);
     }
 
-    RT_LOG(RT_LOG_INFO, "GetTsegInfoByVa success, device_id=%u, size=%llu.", devid, size);
+    RT_LOG(RT_LOG_INFO, "GetTsegInfoByVa success, device_id=%u, size=%" PRIu64 ".", devid, size);
     return RT_ERROR_NONE;
 }
 

@@ -16,7 +16,7 @@ ArgsBufferGuard::~ArgsBufferGuard()
 {
     if (buffer_ != nullptr) {
         free(buffer_);
-        RT_LOG(RT_LOG_DEBUG, "free args buffer, size=%llu.", size_);
+        RT_LOG(RT_LOG_DEBUG, "free args buffer, size=%zu.", size_);
         buffer_ = nullptr;
         size_ = 0ULL;
     }
@@ -37,12 +37,12 @@ void* ArgsBufferGuard::EnsureCapacity(uint64_t requiredSize)
     uint64_t allocSize = (requiredSize > ARGS_BUFFER_DEFAULT_SIZE) ? requiredSize : ARGS_BUFFER_DEFAULT_SIZE;
     buffer_ = malloc(allocSize);
     if (buffer_ == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "malloc args buffer failed, size=%llu.", allocSize);
+        RT_LOG(RT_LOG_ERROR, "malloc args buffer failed, size=%zu.", allocSize);
         return nullptr;
     }
 
     size_ = allocSize;
-    RT_LOG(RT_LOG_DEBUG, "alloc args buffer success, size=%llu.", allocSize);
+    RT_LOG(RT_LOG_DEBUG, "alloc args buffer success, size=%zu.", allocSize);
     return buffer_;
 }
 

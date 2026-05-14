@@ -354,10 +354,10 @@ rtError_t FftsPlusTaskInit(TaskInfo* taskInfo, const rtFftsPlusTaskInfo_t * cons
             (taskInfo->stream->Device_()->ArgLoader_() != nullptr) &&
             (taskInfo->stream->Device_()->ArgLoader_()->CheckPcieBar()) &&
             (fftsPlusTask->descBufLen <= PCIE_BAR_COPY_SIZE)) {
-            RT_LOG(RT_LOG_INFO, "using pcie Bar cpy, size=%lu.", fftsPlusTask->descBufLen);
+            RT_LOG(RT_LOG_INFO, "using pcie Bar cpy, size=%zu.", fftsPlusTask->descBufLen);
             error = FftsPlusPoolH2D(taskInfo, fftsPlusTaskInfo, fftsPlusTask);
         } else {
-            RT_LOG(RT_LOG_INFO, "using normal cpy, size=%lu.", fftsPlusTask->descBufLen);
+            RT_LOG(RT_LOG_INFO, "using normal cpy, size=%zu.", fftsPlusTask->descBufLen);
             error = FftsPlusTmpAllocH2D(taskInfo, fftsPlusTaskInfo, fftsPlusTask);
         }
         COND_PROC(error != RT_ERROR_NONE, return error);
@@ -734,7 +734,7 @@ void GetExceptionArgsForFftsPlus(TaskInfo* taskInfo, const rtExceptionExpandInfo
     const uint64_t offset = static_cast<uint64_t>(expandInfo->u.fftsPlusInfo.contextId) * CONTEXT_LEN;
     if ((fftsPlusTask->inputArgsSize.infoAddr == nullptr) || (fftsPlusTask->descAlignBuf == nullptr) ||
         ((offset + CONTEXT_LEN) > fftsPlusTask->descBufLen)) {
-        RT_LOG(RT_LOG_WARNING, "FftsPlus get args failed, maxctx_num:%u, offset=%llu.",
+        RT_LOG(RT_LOG_WARNING, "FftsPlus get args failed, maxctx_num:%u, offset=%zu.",
                fftsPlusTask->descBufLen / CONTEXT_LEN, offset);
         return;
     }
@@ -744,7 +744,7 @@ void GetExceptionArgsForFftsPlus(TaskInfo* taskInfo, const rtExceptionExpandInfo
         static_cast<void *>((reinterpret_cast<uint8_t *>(fftsPlusTask->descAlignBuf)) + offset),
         CONTEXT_LEN, RT_MEMCPY_DEVICE_TO_HOST);
     if (ret != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "FftsPlus MemCopySync failed, retCode=%#x, offset=%llu.", ret, offset);
+        RT_LOG(RT_LOG_ERROR, "FftsPlus MemCopySync failed, retCode=%#x, offset=%zu.", ret, offset);
         return;
     }
 

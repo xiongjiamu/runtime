@@ -292,7 +292,7 @@ void FillFftsMixSqeForDavinciTask(TaskInfo* taskInfo, rtStarsSqe_t *const comman
         if (programPtr != nullptr) {
             stackSize = programPtr->GetStackSize();
             RT_LOG(
-                RT_LOG_INFO, "kernelNames_=%s, stackSize=%lu.", programPtr->GetKernelNamesBuffer().c_str(), stackSize);
+                RT_LOG_INFO, "kernelNames_=%s, stackSize=%llu.", programPtr->GetKernelNamesBuffer().c_str(), stackSize);
         }
     }
 

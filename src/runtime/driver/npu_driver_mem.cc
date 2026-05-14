@@ -962,7 +962,7 @@ rtError_t NpuDriver::DevMemAlloc1GHugePage(void ** const dptr, const uint64_t si
     const rtError_t ret = CheckIfSupport1GHugePage();
     if (ret != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "this feature does not support on current version, "
-            "size=%lu, type=%u, memory policy=%u, deviceId=%u, moduleId=%u.",
+            "size=%" PRIu64 ", type=%u, memory policy=%u, deviceId=%u, moduleId=%u.",
             size, type, memPolicy, deviceId, moduleId);
         return ret;
     }
@@ -1267,7 +1267,7 @@ rtError_t NpuDriver::DevMemAllocOffline(void **dptr, const uint64_t size,
         const rtError_t ret = CheckIfSupport1GHugePage();
         if (ret != RT_ERROR_NONE) {
             RT_LOG(RT_LOG_ERROR, "this feature does not support on current version, "
-                "size=%lu, type=%u, memory policy=%u, deviceId=%u, moduleId=%u.",
+                "size=%" PRIu64 ", type=%u, memory policy=%u, deviceId=%u, moduleId=%u.",
                 size, type, memPolicy, deviceId, moduleId);
             return ret;
         }
@@ -1844,7 +1844,7 @@ static void ConvertAddrCheckMemType(const rtMemType_t type, rtMemInfo_t * const 
 static void ConvertUbTokenMemType(const rtMemType_t type, rtMemInfo_t * const info, struct MemInfo * const drvInfo)
 {
     if (type == RT_MEM_INFO_TYPE_UB_TOKEN_INFO) {
-        RT_LOG(RT_LOG_DEBUG, "ub token info: va=%lu, size=%lu.", info->ubTokenInfo.va, info->ubTokenInfo.size);
+        RT_LOG(RT_LOG_DEBUG, "ub token info: va=%" PRIu64 ", size=%" PRIu64 ".", info->ubTokenInfo.va, info->ubTokenInfo.size);
         drvInfo->ub_token_info.va = info->ubTokenInfo.va;
         drvInfo->ub_token_info.size = info->ubTokenInfo.size;
     }
