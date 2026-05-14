@@ -9,6 +9,8 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
+set -euo pipefail
+
 ############### 全局变量定义 ###############
 HOST="127.0.0.1"
 RUN_USERNAME="$(id -un)"      # 当前执行用户
