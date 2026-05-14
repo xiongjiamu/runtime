@@ -1522,7 +1522,7 @@ rtError_t rtProfSetProSwitch(void *data, uint32_t len)
             return ACL_ERROR_RT_PARAM_INVALID;
         }
     }
-
+    return ACL_RT_SUCCESS;
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     if (profilerConfig->type == PROF_COMMANDHANDLE_TYPE_START) {
