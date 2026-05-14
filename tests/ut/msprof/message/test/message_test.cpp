@@ -212,12 +212,16 @@ TEST_F(MESSAGE_MESSAGE_PROFILEPARAMS_TEST, NtsMetricsSerialization) {
 
     ProfileParams params;
     params.ntsMetrics = "PipeUtilization";
-    params.ntsPmuProfilingEvents = "0x301,0x312";
+    params.ntsPmuEvents = "0x301,0x312";
+
+    std::string serializedParams = params.ToString();
+    EXPECT_NE(std::string::npos, serializedParams.find("\"ntsPmuEvents\":\"0x301,0x312\""));
+    EXPECT_EQ(std::string::npos, serializedParams.find("ntsPmuProfilingEvents"));
 
     ProfileParams params1;
-    EXPECT_TRUE(params1.FromString(params.ToString()));
+    EXPECT_TRUE(params1.FromString(serializedParams));
     EXPECT_EQ("PipeUtilization", params1.ntsMetrics);
-    EXPECT_EQ("0x301,0x312", params1.ntsPmuProfilingEvents);
+    EXPECT_EQ("0x301,0x312", params1.ntsPmuEvents);
 }
 
 ///////////////////////////////////////////////////////////////////

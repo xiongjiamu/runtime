@@ -3513,7 +3513,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, ProfParamsAdapterWillAcceptOnlyPipeUtilizationForN
     EXPECT_EQ(PROFILING_SUCCESS, ProfParamsAdapter::instance()->CheckApiConfigIsValid(params, ACL_PROF_NTS_METRICS,
         "PipeUtilization"));
     EXPECT_EQ("PipeUtilization", params->ntsMetrics);
-    EXPECT_TRUE(params->ntsPmuProfilingEvents.empty());
+    EXPECT_TRUE(params->ntsPmuEvents.empty());
 
     params->ntsMetrics.clear();
     EXPECT_EQ(PROFILING_FAILED, ProfParamsAdapter::instance()->CheckApiConfigIsValid(params, ACL_PROF_NTS_METRICS,

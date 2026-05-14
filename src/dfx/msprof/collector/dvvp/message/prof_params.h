@@ -67,7 +67,7 @@ struct ProfileParams : public BaseInfo {
     std::string aiv_profiling_mode;
     std::string npuEvents;
     std::string ntsMetrics;
-    std::string ntsPmuProfilingEvents;
+    std::string ntsPmuEvents;
 
     // rts
     std::string ai_core_status;
@@ -222,7 +222,7 @@ struct ProfileParams : public BaseInfo {
           profiling_options(""), profMode(""),
           aicore_sampling_interval(DEFAULT_PROFILING_INTERVAL_10MS), ai_core_lpm("off"),
           aiv_sampling_interval(DEFAULT_PROFILING_INTERVAL_10MS), npuEvents(""), ntsMetrics(""),
-          ntsPmuProfilingEvents(""), taskTsfw("off"), sysLp("on"),
+          ntsPmuEvents(""), taskTsfw("off"), sysLp("on"),
           sysLpFreq(DEFAULT_PROFILING_INTERVAL_10000US), aicScale("all"), ccuInstr("off"), cpu_profiling("off"),
           cpu_sampling_interval(DEFAULT_PROFILING_INTERVAL_20MS),
           hscb("off"), aiCtrlCpuProfiling("off"), tsCpuProfiling("off"),
@@ -352,7 +352,7 @@ struct ProfileParams : public BaseInfo {
         SET_VALUE(object, jobInfo);
         SET_VALUE(object, npuEvents);
         SET_VALUE(object, ntsMetrics);
-        SET_VALUE(object, ntsPmuProfilingEvents);
+        SET_VALUE(object, ntsPmuEvents);
         // system trace
         SET_VALUE(object, cpu_profiling);
         SET_VALUE(object, hscb);
@@ -521,7 +521,7 @@ struct ProfileParams : public BaseInfo {
         FROM_STRING_VALUE(object, jobInfo);
         FROM_STRING_VALUE(object, npuEvents);
         FROM_STRING_VALUE(object, ntsMetrics);
-        FROM_STRING_VALUE(object, ntsPmuProfilingEvents);
+        FROM_STRING_VALUE(object, ntsPmuEvents);
         // system trace
         FROM_STRING_VALUE(object, cpu_profiling);
         FROM_STRING_VALUE(object, hscb);

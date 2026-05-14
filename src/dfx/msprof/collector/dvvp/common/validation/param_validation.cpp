@@ -891,8 +891,8 @@ bool ParamValidation::CheckNtsMetricsIsValid(SHARED_PTR_ALIA<analysis::dvvp::mes
         return false;
     }
     if (params->ntsMetrics == NTS_PIPE_UTILIZATION) {
-        params->ntsPmuProfilingEvents = Platform::instance()->GetNtsPipeUtilizationMetrics();
-        if (params->ntsPmuProfilingEvents.empty()) {
+        params->ntsPmuEvents = Platform::instance()->GetNtsPipeUtilizationMetrics();
+        if (params->ntsPmuEvents.empty()) {
             MSPROF_INPUT_ERROR("EK0005", std::vector<std::string>({"param"}),
                 std::vector<std::string>({NTS_METRICS}));
             MSPROF_LOGE("Argument [%s] is not supported.", NTS_METRICS.c_str());
@@ -901,7 +901,7 @@ bool ParamValidation::CheckNtsMetricsIsValid(SHARED_PTR_ALIA<analysis::dvvp::mes
         return true;
     }
     if (params->ntsMetrics.compare(0, NTS_CUSTOM_PREFIX.size(), NTS_CUSTOM_PREFIX) == 0 &&
-        !params->ntsPmuProfilingEvents.empty()) {
+        !params->ntsPmuEvents.empty()) {
         return true;
     }
     MSPROF_LOGE("Argument [%s] is invalid.", NTS_METRICS.c_str());
