@@ -125,7 +125,7 @@ public:
 
         // 读取 protobuf header 大小（前 8 字节）
         uint64_t protoSize = 0;
-        std::memcpy(&protoSize, chunkData.data(), sizeof(uint64_t));
+        (void)memcpy_s(&protoSize, sizeof(uint64_t), chunkData.data(), sizeof(uint64_t));
 
         if (protoSize == 0 || protoSize > chunkData.size() - sizeof(uint64_t)) {
             return false;
@@ -245,7 +245,7 @@ TEST_F(DumpStreamInfoDataConsistencyUtest, Test_SingleInputTensor_DataConsistenc
         // 对于 Host 内存测试，直接返回原地址
         void* hostMem = malloc(memSize);
         if (hostMem != nullptr) {
-            std::memcpy(hostMem, devMem, memSize);
+            (void)memcpy_s(hostMem, memSize, devMem, memSize);
         }
         return hostMem;
     }));
@@ -257,7 +257,7 @@ TEST_F(DumpStreamInfoDataConsistencyUtest, Test_SingleInputTensor_DataConsistenc
             [](void* dataBuf, uint32_t bufLen, const char* fileName, uint64_t offset, uint32_t isLastChunk) -> int32_t {
                 // 捕获数据
                 std::vector<uint8_t> chunk(bufLen);
-                std::memcpy(chunk.data(), dataBuf, bufLen);
+                (void)memcpy_s(chunk.data(), bufLen, dataBuf, bufLen);
                 g_capturedChunks.push_back(chunk);
                 g_capturedFileName = fileName;
                 return ADUMP_SUCCESS;
@@ -349,7 +349,7 @@ TEST_F(DumpStreamInfoDataConsistencyUtest, Test_InputOutputTensor_DataConsistenc
     MOCKER_CPP(&DumpMemory::CopyDeviceToHost).stubs().will(invoke([](const void* devMem, uint64_t memSize) -> void* {
         void* hostMem = malloc(memSize);
         if (hostMem != nullptr) {
-            std::memcpy(hostMem, devMem, memSize);
+            (void)memcpy_s(hostMem, memSize, devMem, memSize);
         }
         return hostMem;
     }));
@@ -359,7 +359,7 @@ TEST_F(DumpStreamInfoDataConsistencyUtest, Test_InputOutputTensor_DataConsistenc
         .will(invoke(
             [](void* dataBuf, uint32_t bufLen, const char* fileName, uint64_t offset, uint32_t isLastChunk) -> int32_t {
                 std::vector<uint8_t> chunk(bufLen);
-                std::memcpy(chunk.data(), dataBuf, bufLen);
+                (void)memcpy_s(chunk.data(), bufLen, dataBuf, bufLen);
                 g_capturedChunks.push_back(chunk);
                 g_capturedFileName = fileName;
                 return ADUMP_SUCCESS;
@@ -450,7 +450,7 @@ TEST_F(DumpStreamInfoDataConsistencyUtest, Test_MultipleInputTensors_DataConsist
     MOCKER_CPP(&DumpMemory::CopyDeviceToHost).stubs().will(invoke([](const void* devMem, uint64_t memSize) -> void* {
         void* hostMem = malloc(memSize);
         if (hostMem != nullptr) {
-            std::memcpy(hostMem, devMem, memSize);
+            (void)memcpy_s(hostMem, memSize, devMem, memSize);
         }
         return hostMem;
     }));
@@ -460,7 +460,7 @@ TEST_F(DumpStreamInfoDataConsistencyUtest, Test_MultipleInputTensors_DataConsist
         .will(invoke(
             [](void* dataBuf, uint32_t bufLen, const char* fileName, uint64_t offset, uint32_t isLastChunk) -> int32_t {
                 std::vector<uint8_t> chunk(bufLen);
-                std::memcpy(chunk.data(), dataBuf, bufLen);
+                (void)memcpy_s(chunk.data(), bufLen, dataBuf, bufLen);
                 g_capturedChunks.push_back(chunk);
                 return ADUMP_SUCCESS;
             }));
@@ -526,7 +526,7 @@ TEST_F(DumpStreamInfoDataConsistencyUtest, Test_DumpDataRecordInCaptureStream_Ca
     MOCKER_CPP(&DumpMemory::CopyDeviceToHost).stubs().will(invoke([](const void* devMem, uint64_t memSize) -> void* {
         void* hostMem = malloc(memSize);
         if (hostMem != nullptr) {
-            std::memcpy(hostMem, devMem, memSize);
+            (void)memcpy_s(hostMem, memSize, devMem, memSize);
         }
         return hostMem;
     }));
@@ -536,7 +536,7 @@ TEST_F(DumpStreamInfoDataConsistencyUtest, Test_DumpDataRecordInCaptureStream_Ca
         .will(invoke(
             [](void* dataBuf, uint32_t bufLen, const char* fileName, uint64_t offset, uint32_t isLastChunk) -> int32_t {
                 std::vector<uint8_t> chunk(bufLen);
-                std::memcpy(chunk.data(), dataBuf, bufLen);
+                (void)memcpy_s(chunk.data(), bufLen, dataBuf, bufLen);
                 g_capturedChunks.push_back(chunk);
                 return ADUMP_SUCCESS;
             }));
@@ -590,7 +590,7 @@ TEST_F(DumpStreamInfoDataConsistencyUtest, Test_DifferentDataType_DataConsistenc
     MOCKER_CPP(&DumpMemory::CopyDeviceToHost).stubs().will(invoke([](const void* devMem, uint64_t memSize) -> void* {
         void* hostMem = malloc(memSize);
         if (hostMem != nullptr) {
-            std::memcpy(hostMem, devMem, memSize);
+            (void)memcpy_s(hostMem, memSize, devMem, memSize);
         }
         return hostMem;
     }));
@@ -600,7 +600,7 @@ TEST_F(DumpStreamInfoDataConsistencyUtest, Test_DifferentDataType_DataConsistenc
         .will(invoke(
             [](void* dataBuf, uint32_t bufLen, const char* fileName, uint64_t offset, uint32_t isLastChunk) -> int32_t {
                 std::vector<uint8_t> chunk(bufLen);
-                std::memcpy(chunk.data(), dataBuf, bufLen);
+                (void)memcpy_s(chunk.data(), bufLen, dataBuf, bufLen);
                 g_capturedChunks.push_back(chunk);
                 return ADUMP_SUCCESS;
             }));
@@ -641,7 +641,7 @@ TEST_F(DumpStreamInfoDataConsistencyUtest, Test_EmptyTensors_NoCrash)
         .will(invoke(
             [](void* dataBuf, uint32_t bufLen, const char* fileName, uint64_t offset, uint32_t isLastChunk) -> int32_t {
                 std::vector<uint8_t> chunk(bufLen);
-                std::memcpy(chunk.data(), dataBuf, bufLen);
+                (void)memcpy_s(chunk.data(), bufLen, dataBuf, bufLen);
                 g_capturedChunks.push_back(chunk);
                 return ADUMP_SUCCESS;
             }));
