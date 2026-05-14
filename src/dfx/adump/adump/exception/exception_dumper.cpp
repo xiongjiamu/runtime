@@ -151,6 +151,8 @@ void ExceptionDumper::AddDumpOperator(const OperatorInfo &opInfo)
 
 void ExceptionDumper::AddDumpOperatorV2(const OperatorInfoV2 &opInfo)
 {
+    IDE_LOGI("Dump operator info, deviceId: %u, streamId: %u, taskId: %u, contextId: %u",
+        opInfo.deviceId, opInfo.streamId, opInfo.taskId, opInfo.contextId);
     const std::lock_guard<std::mutex> lock(mutex_);
     if (opInfo.agingFlag) {
         agingOperators_.emplace_back(opInfo);
