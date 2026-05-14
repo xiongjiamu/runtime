@@ -15,23 +15,8 @@
 using namespace testing;
 using namespace cce::runtime;
 
-class DavidTestSOMA : public testing::Test
-{
-public:
-    static rtError_t rtDeviceResetStub(int32_t device)
-    {
-        return RT_ERROR_NONE;
-    }
-
+class DavidSomaFixtureBase : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        RawDevice *rawDevice = new RawDevice(0);
-        delete rawDevice;
-        std::cout<<"engine test start"<<std::endl;
-        (void)PoolRegistry::Instance().Init();
-    }
-
     static void TearDownTestCase()
     {
     }
@@ -48,6 +33,23 @@ protected:
     {
         (void)rtDeviceReset(0);
         GlobalMockObject::verify();
+    }
+};
+
+class DavidTestSOMA : public DavidSomaFixtureBase {
+public:
+    static rtError_t rtDeviceResetStub(int32_t device)
+    {
+        return RT_ERROR_NONE;
+    }
+
+protected:
+    static void SetUpTestCase()
+    {
+        RawDevice *rawDevice = new RawDevice(0);
+        delete rawDevice;
+        std::cout<<"engine test start"<<std::endl;
+        (void)PoolRegistry::Instance().Init();
     }
 };
 
@@ -154,31 +156,13 @@ TEST_F(DavidTestSOMA, MemPool_DestroyNonExistent_Fail)
     EXPECT_EQ(SomaApi::DestroyMemPool(pool), RT_ERROR_NONE);
 }
 
-class DavidApiTestSOMA : public testing::Test {
+class DavidApiTestSOMA : public DavidSomaFixtureBase {
 protected:
     static void SetUpTestCase()
     {
         RawDevice *rawDevice = new RawDevice(0);
         delete rawDevice;
         std::cout<<"David SOMA test start"<<std::endl;
-    }
-
-    static void TearDownTestCase()
-    {
-    }
-
-    virtual void SetUp()
-    {
-        (void)rtSetDevice(0);
-        RawDevice *rawDevice = new RawDevice(0);
-        MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
-        delete rawDevice;
-    }
-
-    virtual void TearDown()
-    {
-        (void)rtDeviceReset(0);
-        GlobalMockObject::verify();
     }
 };
 
@@ -333,10 +317,10 @@ TEST_F(DavidApiTestSOMA, MemPoolCreate_ThenDestroy_ThenCreateAgain)
         .reserve = 0
     };
 
-    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::StreamMemPoolCreate)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::StreamMemPoolCreate)
+    MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::StreamMemPoolDestroy)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
 
