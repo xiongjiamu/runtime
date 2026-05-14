@@ -26,7 +26,6 @@
 #include "device.hpp"
 #include "raw_device.hpp"
 #include "atrace_log.hpp"
-#include "task_info.h"
 #include "task_manager.h"
 #include "error_code.h"
 #include "task_execute_time.h"
@@ -279,7 +278,6 @@ static void CheckBlockDim(TaskInfo* const taskInfo, const RtFftsPlusKernelSqe* c
 
 void ToCommandBodyForAicAivTask(TaskInfo* taskInfo, rtCommand_t *const command)
 {
-
     AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
     Stream * const stm = taskInfo->stream;
 
@@ -319,7 +317,6 @@ void ToCommandBodyForAicAivTask(TaskInfo* taskInfo, rtCommand_t *const command)
 
 void ToCommandBodyForAicpuTask(TaskInfo* taskInfo, rtCommand_t *const command)
 {
-
     AicpuTaskInfo *aicpuTaskInfo = &(taskInfo->u.aicpuTaskInfo);
     Stream * const stm = taskInfo->stream;
     constexpr uint8_t flag = KERNEL_DUMPFLAG_FLAG | FUSION_KERNEL_DUMPFLAG;
@@ -982,11 +979,11 @@ static void PrintAicpuErrorInfo(TaskInfo* taskInfo, const uint32_t devId)
     std::string soName = (kernel != nullptr) ? kernel->GetCpuKernelSo() : "";
 
     if ((taskInfo->type == TS_TASK_TYPE_KERNEL_AICPU) && (taskInfo->errorCode == TS_ERROR_AICPU_TIMEOUT)) {
-        RT_LOG_OUTER_MSG(RT_AICPU_TIMEOUT_ERROR, "Aicpu kernel execute failed, device_id=%u, stream_id=%d, "
+        RT_LOG_OUTER_MSG(RT_AICPU_TIMEOUT_ERROR, "AI CPU kernel execute failed, device_id=%u, stream_id=%d, "
             "%s=%u, soName=%s, funcName=%s, kernelName=%s.",
             devId, streamId, TaskIdDesc(), taskId, soName.c_str(), funcName.c_str(), kernelName.c_str());
     } else {
-        RT_LOG_CALL_MSG(ERR_MODULE_AICPU, "Aicpu kernel execute failed, device_id=%u, stream_id=%d, "
+        RT_LOG_CALL_MSG(ERR_MODULE_AICPU, "AI CPU kernel execute failed, device_id=%u, stream_id=%d, "
             "%s=%u, soName=%s, funcName=%s, kernelName=%s, errorCode=%#x.",
             devId, streamId, TaskIdDesc(), taskId, soName.c_str(), funcName.c_str(), kernelName.c_str(), taskInfo->errorCode);
     }

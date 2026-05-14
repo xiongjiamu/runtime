@@ -15,12 +15,6 @@
 namespace cce {
 namespace runtime {
 
-static constexpr rtSocInfo_t CHIP_5612_SOC_INFO[] = {
-    {CHIP_ASCEND_031, "Ascend031"},
-};
-
-BATCH_REGISTER_SOC_INFO(CHIP_5612_SOC_INFO, sizeof(CHIP_5612_SOC_INFO) / sizeof(rtSocInfo_t));
-
 REGISTER_PLATFORM_LIB_INFO(CHIP_ASCEND_031, "libruntime_v100.so");
 
 static const std::unordered_set<RtOptionalFeatureType> CHIP_5612_FEATURE{
@@ -155,6 +149,7 @@ static const DevProperties CHIP_5612_PROPERTIES = {
     .eventPoolSize = 0U,
     .rtsqShamt = 0x1FFU,
     .supportCreateTaskRes = SupportCreateTaskRes::CREATE_TASK_RES_NOT_SUPPORT,
+    .physicalMemTypePolicy = PhysicalMemTypePolicy::DEFAULT,
     .aicNumForCoreStack = RT_AICORE_NUM_25,
     .engineWaitCompletionTImeout = 0UL,
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
@@ -176,8 +171,22 @@ static const DevProperties CHIP_5612_PROPERTIES = {
     .maxTaskNumPerStream = 2010U,
     .maxTaskNumPerHugeStream = 0U,
     .rtsqReservedTaskNum = 38U,
+
+    .simtWarpSize = 0U,
+    .simtMaxThreadPerVectorCore = 0U,
+    .simtUbufPerVectorCore = 0U,
+    .simtMaxGridDimX = 0U,
+    .simtMaxGridDimY = 0U,
+    .simtMaxGridDimZ = 0U,
+    .simtMaxBlockPerGrid = 0U,
+    .simtMaxThreadsPerBlock = 0U,
+    .simtMaxBlockDimX = 0U,
+    .simtMaxBlockDimY = 0U,
+    .simtMaxBlockDimZ = 0U,
     .cvArchType = DeviceCvArchType::CV_ARCH_INTERGRATION,
     .npuArch = 0,
+    .sqDisableStatPollingCycleNum = SQ_DISABLE_POLLING_CYCLE_COMMON_CNT,
+    .ioDieNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_ASCEND_031, CHIP_5612_PROPERTIES);

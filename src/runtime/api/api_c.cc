@@ -24,7 +24,6 @@
 #include "prof_map_ge_model_device.hpp"
 #include "runtime.hpp"
 #include "thread_local_container.hpp"
-#include "toolchain/prof_api.h"
 #include "prof_acl_api.h"
 #include "heterogenous.h"
 #include "runtime_keeper.h"
@@ -312,10 +311,7 @@ rtError_t rtKernelLaunch(const void *stubFunc, uint32_t numBlocks, void *args, u
 
     // 0 : need h2d copy  1: no need h2d copy
     argsInfo.isNoNeedH2DCopy = (curStm->NonSupportModelCompile()) || (curStm->GetModelNum() == 0U) ? 0U : 1U;
-    const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
-    (void)AwdStartThreadWatchdog(watchDogHandle);
     const rtError_t ret = apiInstance->KernelLaunch(stubFunc, numBlocks, &argsInfo,exeStream, 0U, nullptr);
-    (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtKernelLaunch);
     launchArg.argCount = 0U;
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
@@ -341,12 +337,9 @@ rtError_t rtKernelLaunchWithHandle(void *hdl, const uint64_t tilingKey, uint32_t
         launchArg.argsOffset[0U] = 0U;
     }
     TIMESTAMP_BEGIN(rtKernelLaunchWithHandle);
-    const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
-    (void)AwdStartThreadWatchdog(watchDogHandle);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, streamPtr);
     const rtError_t ret = apiInstance->KernelLaunchWithHandle(
         hdl, tilingKey, numBlocks, argsInfo, streamPtr, nullptr);
-    (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtKernelLaunchWithHandle);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
@@ -370,12 +363,9 @@ rtError_t rtKernelLaunchWithHandleV2(void *hdl, const uint64_t tilingKey, uint32
         launchArg.argsOffset[0U] = 0U;
     }
     TIMESTAMP_BEGIN(rtKernelLaunchWithHandleV2);
-    const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
-    (void)AwdStartThreadWatchdog(watchDogHandle);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
     const rtError_t ret = apiInstance->KernelLaunchWithHandle(
         hdl, tilingKey, numBlocks, argsInfo, exeStream, cfgInfo);
-    (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtKernelLaunchWithHandleV2);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
@@ -399,10 +389,7 @@ rtError_t rtKernelLaunchWithFlag(const void *stubFunc, uint32_t numBlocks, rtArg
 
     TIMESTAMP_BEGIN(rtKernelLaunch);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
-    const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
-    (void)AwdStartThreadWatchdog(watchDogHandle);
     const rtError_t err = apiInstance->KernelLaunch(stubFunc, numBlocks, argsInfo, exeStream, flags, nullptr);
-    (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtKernelLaunch);
     launchArg.argCount = 0U;
     ERROR_RETURN_WITH_EXT_ERRCODE(err);
@@ -427,10 +414,7 @@ rtError_t rtKernelLaunchWithFlagV2(const void *stubFunc, uint32_t numBlocks, rtA
 
     TIMESTAMP_BEGIN(rtKernelLaunchWithFlagV2);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
-    const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
-    (void)AwdStartThreadWatchdog(watchDogHandle);
     const rtError_t err = apiInstance->KernelLaunch(stubFunc, numBlocks, argsInfo, exeStream, flags, cfgInfo);
-    (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtKernelLaunchWithFlagV2);
     launchArg.argCount = 0U;
     ERROR_RETURN_WITH_EXT_ERRCODE(err);
@@ -450,10 +434,7 @@ rtError_t rtKernelLaunchFwk(const char_t *opName, void *args, uint32_t argsSize,
     RT_VALIDATE_AND_UNWRAP_OBJECT(rtStream, Stream, stm);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
-    (void)AwdStartThreadWatchdog(watchDogHandle);
     const rtError_t ret = apiInstance->KernelLaunchEx(opName, args, argsSize, flags, stm);
-    (void)AwdStopThreadWatchdog(watchDogHandle);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
@@ -567,8 +548,8 @@ rtError_t rtConfigureCall(uint32_t numBlocks, rtSmDesc_t *smDesc, rtStream_t stm
         ret = memcpy_s(&launchArg.smDesc, sizeof(launchArg.smDesc), smDesc,
                        sizeof(launchArg.smDesc));
         COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(ret != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, __func__,
-            "memcpy_s", std::to_string(ret), strerror(ret), "src=" + std::to_string(reinterpret_cast<uintptr_t>(smDesc)) + ", dest=" +
-            std::to_string(reinterpret_cast<uintptr_t>(&launchArg.smDesc)) + ", dest_max=" + std::to_string(sizeof(launchArg.smDesc)) +
+            "memcpy_s", std::to_string(ret), strerror(ret), "src=" + std::to_string(RtPtrToValue(smDesc)) + ", dest=" +
+            std::to_string(RtPtrToValue(&launchArg.smDesc)) + ", dest_max=" + std::to_string(sizeof(launchArg.smDesc)) +
             ", count=" + std::to_string(sizeof(launchArg.smDesc)) + ".");
     } else {
         launchArg.smUsed = false;
@@ -3638,7 +3619,10 @@ RTS_API rtError_t rtModelCheckCompatibility(const char_t *omSocVersion, const ch
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(omSocVersion, RT_ERROR_INVALID_VALUE);
+    if ((omSocVersion == nullptr) || (omSocVersion[0] == '\0')) {
+        RT_LOG_OUTER_MSG_INVALID_PARAM(omSocVersion);
+        return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INVALID_VALUE);
+    }
 
     const rtError_t error = apiInstance->ModelCheckArchVersion(omSocVersion);
     if (error != RT_ERROR_NONE) {
@@ -4107,8 +4091,8 @@ rtError_t rtsProfTrace(void *userdata, int32_t length, rtStream_t stream)
     rtProfTraceUserData data = {0, 0, 0};
     errno_t ret = memcpy_s(&data, dataSize, userdata, length);
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(ret != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, __func__, "memcpy_s",
-        std::to_string(ret), strerror(ret), "src=" + std::to_string(reinterpret_cast<uintptr_t>(userdata)) + ", dest=" +
-        std::to_string(reinterpret_cast<uintptr_t>(&data)) + ", dest_max=" + std::to_string(dataSize) + ", count=" +
+        std::to_string(ret), strerror(ret), "src=" + std::to_string(RtPtrToValue(userdata)) + ", dest=" +
+        std::to_string(RtPtrToValue(&data)) + ", dest_max=" + std::to_string(dataSize) + ", count=" +
         std::to_string(length) + ".");
 
     RT_VALIDATE_AND_UNWRAP_OBJECT(stream, Stream, exeStream);

@@ -15,11 +15,12 @@ set(libruntime_cmodel_v100_task_src_files
     ${RUNTIME_CORE_DIR}/src/task/task_submit/v100/task_submit.cc
     ${RUNTIME_CORE_DIR}/src/task/task_res_manage/task_res.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/task_manager.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/task_info.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_execute_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_execute_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/davinci/davinci_kernel_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/davinci/davinci_kernel_task_v100.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/davinci/davinci_multiple_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/davinci/davinci_multiple_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/event/event_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/event/event_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/memory/memory_task.cc
@@ -37,9 +38,8 @@ set(libruntime_cmodel_v100_task_src_files
     ${RUNTIME_CORE_DIR}/src/task/task_info/stream/stream_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/stream/stream_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_execute_time.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/davinci_multiple_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/stars_common/stars_common_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/stars_common/stars_common_task_v100.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/common/common_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/common/common_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/random_num_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/barrier/barrier_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/barrier/barrier_task_v100.cc
@@ -61,12 +61,17 @@ set(libruntime_cmodel_v100_task_src_files
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_to_aicpu_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/maintenance/maintenance_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/maintenance/maintenance_task_v100.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/model/kernel_fusion_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/maintenance/float_status_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/maintenance/float_status_task_v100.cc
 
-    ${RUNTIME_CORE_DIR}/src/task/v100/davinci_task.cc
     ${RUNTIME_CORE_DIR}/src/task/v100/task_proc_func_register.cc
     ${RUNTIME_CORE_DIR}/src/task/v100/task_checker.cc
     ${RUNTIME_CORE_DIR}/src/task/v100/memory_corruption_checker.cc
+    ${RUNTIME_CORE_DIR}/src/launch/memory_common.cc
     ${RUNTIME_CORE_DIR}/src/launch/memcpy_stars.cc
+    ${RUNTIME_CORE_DIR}/src/launch/memory_stars.cc
+    ${RUNTIME_CORE_DIR}/src/launch/aix_stars.cc
     ${RUNTIME_CORE_DIR}/src/launch/dvpp_stars.cc
 )
 
@@ -75,11 +80,13 @@ set(david_series_common_task_src_file_cmodel
     ${RUNTIME_CORE_DIR}/src/task/task_submit/v100/task_submit.cc
     ${RUNTIME_CORE_DIR}/src/task/task_res_manage/task_res.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/task_manager.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/task_info.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_execute_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_execute_task_v200_base.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/model/kernel_fusion_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/davinci/davinci_kernel_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/davinci/davinci_kernel_task_v200_base.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/davinci/davinci_multiple_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/davinci/davinci_multiple_task_v200_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/event/event_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/event/david_event_task_v200_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/memory/memory_task.cc
@@ -97,14 +104,13 @@ set(david_series_common_task_src_file_cmodel
     ${RUNTIME_CORE_DIR}/src/task/task_info/stream/stream_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/stream/stream_task_v200_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_execute_time.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/davinci_multiple_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/stars_common/stars_common_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/stars_common/stars_common_task_v200_base.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/common/common_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/common/common_task_v200_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/random_num_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/barrier/barrier_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cmo/cmo_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cmo/cmo_task_v200_base.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/ubdma_task_david.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/dma/ubdma_task_v200_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_maintaince_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_maintaince_task_v200_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/event/notify_task.cc
@@ -121,6 +127,8 @@ set(david_series_common_task_src_file_cmodel
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_to_aicpu_task_v200_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/maintenance/maintenance_task.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/maintenance/maintenance_task_v200_base.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/maintenance/float_status_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/maintenance/float_status_task_v200_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_recycle/v200/task_recycle_dvpp.cc
     ${RUNTIME_CORE_DIR}/src/task/task_submit/v200/task_david.cc
     ${RUNTIME_CORE_DIR}/src/task/task_recycle/v200/task_recycle_send_sync.cc
@@ -129,12 +137,9 @@ set(david_series_common_task_src_file_cmodel
     ${RUNTIME_CORE_DIR}/src/task/task_recycle/v200/task_recycle_common_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_recycle/v200/task_recycle_cqrpt_base.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/task_manager_david.cc
-    ${RUNTIME_FEATURE_DIR}/fusion/fusion_task_david.cc
     ${RUNTIME_FEATURE_DIR}/ccu/ccu_task.cc
-    ${RUNTIME_CORE_DIR}/src/task/v200_base/davinci_task.cc
     ${RUNTIME_CORE_DIR}/src/task/v200_base/davinci_task_launch_config.cc
-    ${RUNTIME_CORE_DIR}/src/task/v200_base/memcpy_sqe_common_proc.cc
-    ${RUNTIME_CORE_DIR}/src/task/v200_base/aix_sqe_common_proc.cc
+    ${RUNTIME_FEATURE_DIR}/fusion/fusion_task.cc
     ${RUNTIME_FEATURE_DIR}/ccu/ccu_sqe.cc
 
     # mechanism dependance
@@ -152,13 +157,15 @@ set(david_series_common_task_src_file_cmodel
     ${RUNTIME_CORE_DIR}/src/task/task_info/ringbuffer_maintain/ringbuffer_maintain_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/maintenance/maintenance_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_execute_task_v100.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/stars_common/stars_common_task_v100.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/common/common_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/timeout_set/timeout_set_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_maintaince_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_to_aicpu_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_update_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/model/model_graph_task_v100.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/davinci/davinci_kernel_task_v100.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/davinci/davinci_multiple_task_v100.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/maintenance/float_status_task_v100.cc
 )
 
 set(libruntime_cmodel_v200_task_src_files
@@ -167,7 +174,7 @@ set(libruntime_cmodel_v200_task_src_files
     # david & solomon 专用差异化文件
     ${RUNTIME_CORE_DIR}/src/task/v200_base/task_proc_func_register.cc
     ${RUNTIME_CORE_DIR}/src/task/v200/task_checker.cc
-    ${RUNTIME_CORE_DIR}/src/task/v200/aix_task_to_sqe.cc
+    ${RUNTIME_FEATURE_DIR}/fusion/fusion_task_v200.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/event/notify_task_v200.cc
     ${RUNTIME_CORE_DIR}/src/task/v200/memory_corruption_checker.cc
     ${RUNTIME_CORE_DIR}/src/task/task_info/cmo/cmo_task_v200.cc
@@ -195,6 +202,7 @@ set(libruntime_cmodel_api_src_files_cmodel
 set(common_src_files_cmodel
     ${RUNTIME_CORE_DIR}/src/common/error_code.cc
     ${RUNTIME_CORE_DIR}/src/common/thread_local_container.cc
+    ${RUNTIME_CORE_DIR}/src/common/args_buffer_guard.cc
     ${RUNTIME_CORE_DIR}/src/common/utils.cc
     ${RUNTIME_CORE_DIR}/src/common/heterogenous.cc
     ${RUNTIME_CORE_DIR}/src/common/soc_info.cc
@@ -294,7 +302,8 @@ set(libruntime_cmodel_src_files_optional
     ${RUNTIME_CORE_DIR}/src/profiler/api_profile_decorator_standard_soc.cc
     ${RUNTIME_CORE_DIR}/src/profiler/api_profile_log_decoratoc_standard_soc.cc
     ${RUNTIME_CORE_DIR}/src/task/task_to_sqe.cc
-    ${RUNTIME_CORE_DIR}/src/task/task_info/rdma_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/dma/rdma_task.cc
+    ${RUNTIME_CORE_DIR}/src/task/task_info/dma/rdma_task_v100.cc
     ${RUNTIME_FEATURE_DIR}/ffts/rdma_task.cc
     ${RUNTIME_FEATURE_DIR}/ffts/ffts_task.cc
     ${RUNTIME_CORE_DIR}/src/event/ipc_event.cc
@@ -390,6 +399,7 @@ set(libruntime_cmodel_src_files
     ${RUNTIME_CORE_DIR}/src/utils/osal.cc
     ${RUNTIME_CORE_DIR}/src/engine/hwts/scheduler.cc
     ${RUNTIME_CORE_DIR}/src/dfx/atrace_log.cc
+    ${RUNTIME_CORE_DIR}/src/dfx/fast_recover.cc
     ${RUNTIME_CORE_DIR}/src/dfx/pctrace.cc
     ${RUNTIME_CORE_DIR}/src/utils/subscribe.cc
     ${RUNTIME_CORE_DIR}/src/profiler/onlineprof.cc
@@ -419,6 +429,8 @@ set(libruntime_cmodel_src_files
     ${RUNTIME_CORE_DIR}/src/launch/label_stars.cc
     ${RUNTIME_CORE_DIR}/src/launch/cmo_barrier_stars.cc
     ${RUNTIME_CORE_DIR}/src/memory/mem_type.cc
+    ${RUNTIME_CORE_DIR}/src/memory/common_memset_d32.cpp
+    ${RUNTIME_CORE_DIR}/src/memory/simd_memsetd32.cpp
     ${libruntime_cmodel_v100_task_src_files}
     ${libruntime_cmodel_api_src_files}
     ${libruntime_cmodel_context_src_files}
@@ -480,7 +492,8 @@ set(libruntime_cmodel_v200_src_files
     ${RUNTIME_FEATURE_DIR}/aclgraph/v200/capture_adapt_v200.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/v200/capture_model_adapt_v200.cc
     ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_loader_ub.cc
-    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_manage_david.cc
+    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/load_policy.cc
+    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/stars_arg_manager.cc
     ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_manage_pcie.cc
     ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_manage_ub.cc
     ${RUNTIME_CORE_DIR}/src/kernel/args/args_handle_allocator.cc
@@ -537,11 +550,9 @@ set(libruntime_cmodel_v200_src_files
     ${RUNTIME_CORE_DIR}/src/engine/hwts/direct_hwts_engine.cc
     ${RUNTIME_CORE_DIR}/src/task/v200_base/stars_david.cc
     ${RUNTIME_FEATURE_DIR}/cntnotify/count_notify.cc
-    ${RUNTIME_CORE_DIR}/src/launch/aix_c.cc
+    ${RUNTIME_CORE_DIR}/src/launch/aix_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/launch/aicpu_starsv2.cc
     ${RUNTIME_FEATURE_DIR}/fusion/fusion_c.cc
-    ${RUNTIME_FEATURE_DIR}/fusion/fusion_sqe.cc
-    ${RUNTIME_FEATURE_DIR}/fusion/fusion_task_david.cc
     ${RUNTIME_CORE_DIR}/src/launch/dvpp_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/launch/cond_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/launch/label_starsv2.cc
@@ -549,11 +560,15 @@ set(libruntime_cmodel_v200_src_files
     ${RUNTIME_CORE_DIR}/src/device/v200_base/device_error_proc_c.cc
     ${RUNTIME_FEATURE_DIR}/ccu/ccu_device_error_proc.cc
     ${RUNTIME_CORE_DIR}/src/event/event_c.cc
+    ${RUNTIME_CORE_DIR}/src/launch/memory_common.cc
     ${RUNTIME_CORE_DIR}/src/launch/memcpy_starsv2.cc
+    ${RUNTIME_CORE_DIR}/src/launch/memory_starsv2.cc
     ${RUNTIME_FEATURE_DIR}/model/model_c.cc
     ${RUNTIME_CORE_DIR}/src/notify/notify_c.cc
     ${RUNTIME_CORE_DIR}/src/profiler/profiler_c.cc
     ${RUNTIME_CORE_DIR}/src/memory/mem_type.cc
+    ${RUNTIME_CORE_DIR}/src/memory/common_memset_d32.cpp
+    ${RUNTIME_CORE_DIR}/src/memory/simd_memsetd32.cpp
     ${libruntime_cmodel_v200_task_src_files}
     ${libruntime_cmodel_api_src_files}
     ${libruntime_cmodel_context_src_files}
@@ -659,7 +674,7 @@ set(libruntime_model_dev_info_src_files
 if(NOT ${TARGET_SYSTEM_NAME} STREQUAL "Windows")
 
 # ---------------------------------- runtime_cmodel runtime_camodel ----------------------------------
-SET(PRODUCT_TYPE_LIST ascend310 ascend610 bs9sx1a ascend310p ascend910 hi3796cv300es hi3796cv300cs ascend910B1 ascend310B ascend610Lite ascend950pr_9599 mc62cm12a mc32dm11a)
+SET(PRODUCT_TYPE_LIST ascend310 ascend610 bs9sx1a ascend310p ascend910 hi3796cv300es hi3796cv300cs ascend910B1 ascend310B ascend610Lite ascend950pr_9599 ascend350 mc62cm12a mc32dm11a)
 
 add_library(runtime_model OBJECT EXCLUDE_FROM_ALL
     ${libruntime_cmodel_src_files}
@@ -687,11 +702,12 @@ target_compile_definitions(runtime_model PRIVATE
 )
 
 target_compile_options(runtime_model PRIVATE
-    -fno-common
-    -fno-strict-aliasing
-    -Wextra
-    -Wfloat-equal
-)
+        -fno-common
+        -fno-strict-aliasing
+        -Werror=missing-field-initializers
+        -Wextra
+        -Wfloat-equal
+    )
 
 target_link_libraries(runtime_model PRIVATE
     $<BUILD_INTERFACE:intf_pub>
@@ -737,11 +753,12 @@ target_compile_definitions(runtime_model_v200 PRIVATE
 )
 
 target_compile_options(runtime_model_v200 PRIVATE
-    -fno-common
-    -fno-strict-aliasing
-    -Wextra
-    -Wfloat-equal
-)
+        -fno-common
+        -fno-strict-aliasing
+        -Werror=missing-field-initializers
+        -Wextra
+        -Wfloat-equal
+    )
 
 target_link_libraries(runtime_model_v200 PRIVATE
     $<BUILD_INTERFACE:intf_pub>
@@ -759,7 +776,7 @@ target_link_libraries(runtime_model_v200 PRIVATE
 
 foreach(product_type ${PRODUCT_TYPE_LIST})
     # ---------------------------------- runtime_cmodel ----------------------------------
-    if("${product_type}" STREQUAL "ascend950pr_9599")
+    if("${product_type}" STREQUAL "ascend950pr_9599" OR "${product_type}" STREQUAL "ascend350")
     add_library(runtime_cmodel_${product_type}
         SHARED EXCLUDE_FROM_ALL
         $<TARGET_OBJECTS:runtime_model_v200>
@@ -778,6 +795,7 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
     target_compile_options(runtime_cmodel_${product_type} PRIVATE
         -fno-common
         -fno-strict-aliasing
+        -Werror=missing-field-initializers
         -Wextra
         -Wfloat-equal
     )
@@ -807,7 +825,7 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
             )
 
     # -------------------------------- runtime_camodel --------------------------------
-    if("${product_type}" STREQUAL "ascend950pr_9599" OR "${product_type}" STREQUAL "mc62cm12a" OR "${product_type}" STREQUAL "mc32dm11a")
+    if("${product_type}" STREQUAL "ascend950pr_9599" OR "${product_type}" STREQUAL "ascend350" OR "${product_type}" STREQUAL "mc62cm12a" OR "${product_type}" STREQUAL "mc32dm11a")
     add_library(runtime_camodel_${product_type}
         SHARED EXCLUDE_FROM_ALL
         $<TARGET_OBJECTS:runtime_model_v200>
@@ -825,6 +843,7 @@ foreach(product_type ${PRODUCT_TYPE_LIST})
     target_compile_options(runtime_camodel_${product_type} PRIVATE
         -fno-common
         -fno-strict-aliasing
+        -Werror=missing-field-initializers
         -Wextra
         -Wfloat-equal
     )

@@ -31,6 +31,8 @@ constexpr int32_t RT_ABORT_STREAM_TIMEOUT = 10000;  // ms
 constexpr int32_t RT_ABORT_MODEL_TIMEOUT = 10000;  // ms
 #endif
 
+constexpr uint32_t SQ_DISABLE_POLLING_CYCLE_COMMON_CNT = 100000000U;
+constexpr uint32_t SQ_DISABLE_POLLING_CYCLE_ADC_CNT = 10000U;
 constexpr int32_t RT_REPORT_TIMEOUT_TIME = 5000;
 constexpr int32_t RT_REPORT_STARS_TIMEOUT_TIME = 500;
 constexpr int32_t RT_REPORT_STARS_TIMEOUT_TIME_OP_TIMEOUT_MS = 1;
@@ -49,7 +51,6 @@ constexpr uint64_t MAX_ALLOC_SIZE = (1ULL << 50U);
 constexpr uint32_t L1FUSION_DUMP_SIZE = 0x100000U;
 constexpr uint32_t RT_MAX_TS_ID = 1U;
 constexpr uint32_t RT_DEV_ZERO = 0U;
-constexpr uint32_t RT_IPC_MAX_NAME = 64U;
 constexpr uint32_t STUB_DEVICE_ID = RT_MAX_DEV_NUM;
 
 constexpr uint32_t RT_AICORE_NUM_30 = 30U;

@@ -22,7 +22,6 @@
 #include "prof_map_ge_model_device.hpp"
 #include "runtime.hpp"
 #include "thread_local_container.hpp"
-#include "toolchain/prof_api.h"
 #include "prof_acl_api.h"
 #include "soc_info.h"
 #include "task_abort.hpp"
@@ -40,6 +39,8 @@ TIMESTAMP_EXTERN(CmoAddrTaskLaunch);
 TIMESTAMP_EXTERN(CmoTaskLaunch);
 TIMESTAMP_EXTERN(rtNpuGetFloatStatus);
 TIMESTAMP_EXTERN(rtNpuClearFloatStatus);
+TIMESTAMP_EXTERN(rtMemsetD32);
+TIMESTAMP_EXTERN(rtMemsetD32Async);
 }
 }
 
@@ -869,6 +870,41 @@ rtError_t rtMemcpyAsyncWithOffset(void **dst, uint64_t dstMax, uint64_t dstDataO
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtMemsetD32(void* dst, uint64_t destMax, uint32_t value, uint64_t count)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    Api* const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    TIMESTAMP_BEGIN(rtMemsetD32);
+    const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
+    (void)AwdStartThreadWatchdog(watchDogHandle);
+    const rtError_t error = apiInstance->MemsetD32(dst, destMax, value, count);
+    (void)AwdStopThreadWatchdog(watchDogHandle);
+    TIMESTAMP_END(rtMemsetD32);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtMemsetD32Async(void* dst, uint64_t destMax, uint32_t value, uint64_t count, rtStream_t stm)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    TIMESTAMP_BEGIN(rtMemsetD32Async);
+    RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
+    Api* const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
+    (void)AwdStartThreadWatchdog(watchDogHandle);
+    const rtError_t error = apiInstance->MemsetD32Async(dst, destMax, value, count, exeStream);
+    (void)AwdStopThreadWatchdog(watchDogHandle);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT,
+                           ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    TIMESTAMP_END(rtMemsetD32Async);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtIpcMemImportPidInterServer(const char *key, const rtServerPid *serverPids, size_t num)
 {
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(key, RT_ERROR_INVALID_VALUE);
@@ -1377,6 +1413,92 @@ rtError_t rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHan
 }
 
 VISIBILITY_DEFAULT
+rtError_t rtBinaryGetGlobal(const rtBinHandle binHandle, const char *name, void **dptr, size_t *size)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const Runtime * const rtInstance = Runtime::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
+    if (IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_XPU)) {
+        RT_LOG(RT_LOG_WARNING, "XPU not support rtBinaryGetGlobal");
+        return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+    }
+    const rtError_t ret = apiInstance->BinaryGetGlobal(RtPtrToPtr<Program *>(binHandle), name, dptr, size);
+    COND_RETURN_WITH_NOLOG(ret == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtFunctionGetParamCount(const void *func, size_t *paramCount)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const Runtime * const rtInstance = Runtime::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
+    if (IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_XPU)) {
+        RT_LOG(RT_LOG_WARNING, "XPU not support rtFunctionGetParamCount");
+        return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+    }
+    const Kernel *kernel = RtPtrToPtr<const Kernel *>(func);
+    const rtError_t error = apiInstance->FunctionGetParamCount(kernel, paramCount);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtFunctionGetParamInfo(const void *func, size_t paramIndex,
+                                 size_t *paramOffset, size_t *paramSize)
+{
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const Runtime * const rtInstance = Runtime::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
+    if (IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_XPU)) {
+        RT_LOG(RT_LOG_WARNING, "XPU not support rtFunctionGetParamInfo");
+        return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+    }
+    const Kernel *kernel = RtPtrToPtr<const Kernel *>(func);
+    const rtError_t error = apiInstance->FunctionGetParamInfo(kernel, paramIndex, paramOffset, paramSize);
+    COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtLaunchKernelWithArgsArray(void *func, uint32_t numBlocks, rtStream_t stm,
+                                      rtKernelLaunchCfg_t *cfg, void **args)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+
+    const Runtime * const rtInstance = Runtime::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
+    if (IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_XPU)) {
+        RT_LOG(RT_LOG_WARNING, "XPU not support rtLaunchKernelWithArgsArray");
+        return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+    }
+    Kernel * const kernel = RtPtrToPtr<Kernel *>(func);
+    const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
+    (void)AwdStartThreadWatchdog(watchDogHandle);
+
+    RtArgsWithType argsWithType = {};
+    argsWithType.type = RT_ARGS_ARRAY;
+    argsWithType.args.argsArrayInfo = args;
+
+    RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
+    const rtError_t ret = apiInstance->LaunchKernelV2(kernel, numBlocks, &argsWithType,
+        exeStream, cfg);
+    (void)AwdStopThreadWatchdog(watchDogHandle);
+    COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
+    COND_RETURN_WITH_NOLOG(ret == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
 rtError_t rtFuncGetSize(const rtFuncHandle funcHandle, size_t *aicSize, size_t *aivSize)
 {
     const Runtime * const rtInstance = Runtime::Instance();
@@ -1448,7 +1570,7 @@ rtError_t rtGetSocSpec(const char* label, const char* key, char* val, const uint
     const errno_t rtn = memcpy_s(val, maxLen, result.c_str(), result.size() + 1U);
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((rtn != EOK), RT_ERROR_INVALID_VALUE,
         ErrorCode::EE1020, __func__, "memcpy_s", std::to_string(rtn), strerror(rtn),
-        "src=" + result + ", dest=" + std::to_string(reinterpret_cast<uintptr_t>(val)) + ", dest_max=" +
+        "src=" + result + ", dest=" + std::to_string(RtPtrToValue(val)) + ", dest_max=" +
         std::to_string(maxLen) + ", count=" + std::to_string(result.size() + 1U) + ".");
     return ACL_RT_SUCCESS;
 }
@@ -1524,6 +1646,13 @@ rtError_t rtModelGetStreams(rtModel_t const mdl, rtStream_t *streams, uint32_t *
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(numStreams, RT_ERROR_INVALID_VALUE);
     if (streams == nullptr) {
         const rtError_t error = apiInstance->ModelGetStreams(realModel, nullptr, numStreams);
+        ERROR_RETURN_WITH_EXT_ERRCODE(error);
+        return ACL_RT_SUCCESS;
+    }
+    if (*numStreams == 0U) {
+        // streams非空但numStreams为0时，表示输出数组容量不足，不是查询stream数量。
+        Stream *stream = nullptr;
+        const rtError_t error = apiInstance->ModelGetStreams(realModel, &stream, numStreams);
         ERROR_RETURN_WITH_EXT_ERRCODE(error);
         return ACL_RT_SUCCESS;
     }

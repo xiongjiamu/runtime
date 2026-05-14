@@ -61,7 +61,7 @@
 #include "cond_c.hpp"
 #include "capture_adapt.hpp"
 #include "rt_unwrap.h"
-#include "stars_common_task.h"
+#include "common_task.h"
 #include "aicpu_c.hpp"
 #include "aix_c.hpp"
 #include "memory_task.h"
@@ -72,9 +72,11 @@
 #include "model_execute_task.h"
 #include "dvpp_c.hpp"
 #include "stars_david.hpp"
+#include "maintenance_task.h"
 #include "stream_david.hpp"
 #include "stream_factory.hpp"
 #include "../../data/elf.h"
+#include "davinci_multiple_task.h"
 #undef protected
 #undef private
 
@@ -8270,9 +8272,37 @@ TEST_F(ApiDavidTest, TestRtsDeviceGetInfoSimt)
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(221184, val);
 
-    ApiImplDavid apiInstance;
-    error = apiInstance.GetDeviceSimtInfo(devid, RT_DEV_ATTR_MAX, &val);
-    EXPECT_EQ(RT_ERROR_INVALID_VALUE, error);
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_GRID_DIM_X, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(65535, val);
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_GRID_DIM_Y, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(65535, val);
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_GRID_DIM_Z, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(65535, val);
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_BLOCK_PER_GRID, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(65535, val);
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_THREADS_PER_BLOCK, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(2048, val);
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_BLOCK_DIM_X, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(2048, val);
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_BLOCK_DIM_Y, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(2048, val);
+
+    error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_MAX_BLOCK_DIM_Z, &val);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(2048, val);
 }
 
 TEST_F(ApiDavidTest, TestLaunchNonKernelByHandle)
@@ -8792,7 +8822,7 @@ TEST_F(ApiDavidTest, StreamLaunchKernelWithHandle_aclgraph_update)
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(MemcpyAsyncTaskCommonInit).stubs().will(returnValue(RT_ERROR_NONE));
 
-    MOCKER_CPP_VIRTUAL(stream->ArgManagePtr(), &DavidArgManage::RecycleDevLoader).stubs().will(ignoreReturnValue());
+    MOCKER_CPP_VIRTUAL(stream->ArgManagePtr(), &StarsArgManager::RecycleDevLoader).stubs().will(ignoreReturnValue());
 
     rtLaunchKernelAttr_t attrs[5];
     attrs[0].id = RT_LAUNCH_KERNEL_ATTR_ENGINE_TYPE;
@@ -9139,7 +9169,7 @@ TEST_F(ApiDavidTest, StreamLaunchKernelWithHandle_aclgraph_update_allocTaskFail)
     argsWithType.args.nonCpuArgsInfo = &argsInfo1;
     argsInfo1.isNoNeedH2DCopy = 1U;
 
-    MOCKER_CPP_VIRTUAL(stream->ArgManagePtr(), &DavidArgManage::RecycleDevLoader).stubs().will(ignoreReturnValue());
+    MOCKER_CPP_VIRTUAL(stream->ArgManagePtr(), &StarsArgManager::RecycleDevLoader).stubs().will(ignoreReturnValue());
 
     ApiImplDavid impl;
     error = impl.KernelLaunchWithHandle(m_handle, tilingKey, 1, &wwargsInfo, stream);
@@ -9246,7 +9276,7 @@ TEST_F(ApiDavidTest, StreamLaunchKernelWithHandle_aclgraph_update_CaptureStreamE
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(MemcpyAsyncTaskCommonInit).stubs().will(returnValue(RT_ERROR_NONE));
 
-    MOCKER_CPP_VIRTUAL(stream->ArgManagePtr(), &DavidArgManage::RecycleDevLoader).stubs().will(ignoreReturnValue());
+    MOCKER_CPP_VIRTUAL(stream->ArgManagePtr(), &StarsArgManager::RecycleDevLoader).stubs().will(ignoreReturnValue());
 
     rtLaunchKernelAttr_t attrs[5];
     attrs[0].id = RT_LAUNCH_KERNEL_ATTR_ENGINE_TYPE;
@@ -9663,7 +9693,7 @@ TEST_F(ApiDavidTest, fusion_launch_with_hdl_and_stubFunc_null_or_not_null)
     fusionInfo.subTask[1].task.aicoreInfo.config = &launchConfig;
     fusionInfo.subTask[1].task.aicoreInfo.stubFunc = &hdl;
  
-    rtError_t error = rtFusionLaunch((void *)(&fusionInfo), stream_, &argsInfo);
+    rtError_t error = rtFusionLaunch((void *)(&fusionInfo), streamHandle_, &argsInfo);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
  
     fusionInfo.subTask[1].task.aicoreInfo.hdl = nullptr;
@@ -9671,7 +9701,7 @@ TEST_F(ApiDavidTest, fusion_launch_with_hdl_and_stubFunc_null_or_not_null)
     fusionInfo.subTask[1].task.aicoreInfo.config = &launchConfig;
     fusionInfo.subTask[1].task.aicoreInfo.stubFunc = nullptr;
  
-    error = rtFusionLaunch((void *)(&fusionInfo), stream_, &argsInfo);
+    error = rtFusionLaunch((void *)(&fusionInfo), streamHandle_, &argsInfo);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
@@ -10235,6 +10265,93 @@ TEST_F(ApiDavidTest, LaunchKernelV2_KernelProgramInvalid)
     delete k1;
 }
 
+TEST_F(ApiDavidTest, LaunchKernelByArgsWithType_RT_ARGS_ARRAY)
+{
+    ApiImplDavid apiImpl;
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    Kernel *k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    k1->SetParamTotalSize(128);
+    
+    std::shared_ptr<ElfParamInfo[]> paramInfos(new ElfParamInfo[2]);
+    paramInfos[0].info.offset = 0;
+    paramInfos[0].info.size = 64;
+    paramInfos[1].info.offset = 64;
+    paramInfos[1].info.size = 64;
+    k1->SetParamInfos(paramInfos);
+    k1->SetParamCount(2);
+    k1->SetHasParamSummary(true);
+    
+    RtArgsWithType argsWithType = {};
+    argsWithType.type = RT_ARGS_ARRAY;
+    
+    void *argsArray[2] = {(void *)0x100, (void *)0x200};
+    argsWithType.args.argsArrayInfo = argsArray;
+    
+    TaskCfg taskCfg = {};
+    
+    MOCKER(StreamLaunchKernelV2).stubs().will(returnValue(RT_ERROR_NONE));
+    
+    rtError_t error = apiImpl.LaunchKernelByArgsWithType(k1, 1U, stream_, &argsWithType, taskCfg);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    
+    GlobalMockObject::verify();
+    delete k1;
+}
+
+TEST_F(ApiDavidTest, FunctionGetParamCount_Success)
+{
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    
+    Kernel kernelMock("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    kernelMock.SetParamCount(5);
+    
+    ApiImpl apiImpl;
+    size_t paramCount = 0;
+    rtError_t error = apiImpl.FunctionGetParamCount(&kernelMock, &paramCount);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(paramCount, 5U);
+}
+
+TEST_F(ApiDavidTest, FunctionGetParamInfo_Success)
+{
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
+    Program *program = &stubProg;
+    
+    Kernel kernelMock("test", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    kernelMock.SetParamCount(3);
+    kernelMock.SetHasParamSummary(true);
+    
+    std::shared_ptr<ElfParamInfo[]> paramInfos(new ElfParamInfo[3]);
+    paramInfos[0].info.offset = 0;
+    paramInfos[0].info.size = 16;
+    paramInfos[1].info.offset = 16;
+    paramInfos[1].info.size = 32;
+    paramInfos[2].info.offset = 48;
+    paramInfos[2].info.size = 64;
+    kernelMock.SetParamInfos(paramInfos);
+    
+    ApiImpl apiImpl;
+    size_t paramOffset = 0;
+    size_t paramSize = 0;
+    
+    rtError_t error = apiImpl.FunctionGetParamInfo(&kernelMock, 0, &paramOffset, &paramSize);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(paramOffset, 0U);
+    EXPECT_EQ(paramSize, 16U);
+    
+    error = apiImpl.FunctionGetParamInfo(&kernelMock, 1, &paramOffset, &paramSize);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(paramOffset, 16U);
+    EXPECT_EQ(paramSize, 32U);
+    
+    error = apiImpl.FunctionGetParamInfo(&kernelMock, 2, &paramOffset, &paramSize);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(paramOffset, 48U);
+    EXPECT_EQ(paramSize, 64U);
+}
+
 TEST_F(ApiDavidTest, StarsLaunch_DvppRRProcessFail)
 {
     rtDavidSqe_t *sqe = new rtDavidSqe_t{};
@@ -10695,4 +10812,3 @@ TEST_F(ApiDavidTest, StreamWriteValuePtr_UnalignedAddr)
     rtError_t error = StreamWriteValuePtr(&writeValueInfo, stream_, nullptr);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 }
-

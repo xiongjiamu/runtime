@@ -260,6 +260,9 @@ void Runtime::UpdateDevPropertiesFromIniAttrs(const rtChipType_t chipTypeValue, 
     if (iniAttrs.hugeStreamDepth != 0U) {
         props.maxTaskNumPerHugeStream = iniAttrs.hugeStreamDepth;
     }
+    if (iniAttrs.ioDieNum != 0U) {
+        props.ioDieNum = iniAttrs.ioDieNum;
+    }
 
     if ((iniAttrs.normalStreamDepth != 0U) && (props.rtsqReservedTaskNum > 0U)) {
         if (iniAttrs.normalStreamDepth <= props.rtsqReservedTaskNum) {
@@ -647,20 +650,11 @@ rtError_t Runtime::GetSocVersionByHardwareVer(int64_t hardwareVersion, int64_t a
         case CHIP_610LITE:
             socVersion_ = "Ascend610Lite";
             break;
-        case CHIP_MC62CM12A:
-            socVersion_ = "MC62CM12AA";
-            break;
-        case CHIP_MC32DM11A:
-            socVersion_ = "MC32DM11AA";
-            break;
         case CHIP_X90:
             socVersion_ = "KirinX90";
             break;
         case CHIP_9030:
             socVersion_ = "Kirin9030";
-            break;
-        case CHIP_MINI:
-            socVersion_ = "Ascend310";
             break;
         default:
             socVersion_ = "";
@@ -680,16 +674,17 @@ rtError_t Runtime::InitSocVersionAndChipType(const uint32_t deviceId)
             return RT_GET_DRV_ERRCODE(drvRet);
         }
 
-        if (drvRet == DRV_ERROR_NONE) {
-            rtSocInfo_t info = {CHIP_END, nullptr};
-            const rtError_t ret = DevInfoManage::Instance().GetDevInfo(socVersion, info);
-            if (ret == RT_ERROR_NONE) {
-                chipType_ = info.chipType;
-                socVersion_ = socVersion;
-                RT_LOG(RT_LOG_INFO, "socVersion=%s, chipType=%d", socVersion_.c_str(), chipType_);
-                return RT_ERROR_NONE;
+        if ((drvRet == DRV_ERROR_NONE) && (socVersion[0] != '\0')) {
+            rtChipType_t chipType = CHIP_END;
+            const rtError_t ret = GetChipTypeFromPlatform(socVersion, chipType);
+            if (ret != RT_ERROR_NONE) {
+                RT_LOG(RT_LOG_ERROR, "Get chipType by socVersion=%s from platform failed.", socVersion);
+                return ret;
             }
-            RT_LOG(RT_LOG_INFO, "not find socVersion=%s in DEV_INFO", socVersion);
+            chipType_ = chipType;
+            socVersion_ = socVersion;
+            RT_LOG(RT_LOG_INFO, "socVersion=%s, chipType=%d", socVersion_.c_str(), chipType_);
+            return RT_ERROR_NONE;
         }
     }
     RT_LOG(RT_LOG_INFO, "drv_ret=%d", drvRet);
@@ -1596,7 +1591,7 @@ rtError_t Runtime::KernelRegister(Program *prog, const void *stubFunc, const cha
         /* 去掉kernelName的_mix_aic/_mix_aiv的后缀 */
         tripKName = elfProg->AdjustKernelName(elfKernelInfo->name);
         COND_RETURN_ERROR(tripKName.empty(), RT_ERROR_INVALID_VALUE, "KernelName cannot be empty.");
-        kernelName = tripKName.c_str();
+        return RegisterKernelByStubFunc(elfProg, stubFunc, stubName, kernelInfoExt, funcMode, tripKName.c_str());
     }
 
     return RegisterKernelByStubFunc(elfProg, stubFunc, stubName, kernelInfoExt, funcMode, kernelName);
@@ -1935,8 +1930,8 @@ rtError_t Runtime::StartAicpuSd(Device * const device) const
     device->SetIsAiCpuSdStarted(true);
     if (device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_AICPUSD_LATER_PROCEDURE)) {
         error = device->SendTopicMsgVersionToAicpu();
-            COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, aicpuSchSdLock->Unlock();, "send topic msg version to aicpu failed,"
- 	            "retCode=%#x, devId=%u.", static_cast<uint32_t>(error), device->Id_());
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, aicpuSchSdLock->Unlock();, "send topic msg version to aicpu failed,"	 
+  	        "retCode=%#x, devId=%u.", static_cast<uint32_t>(error), device->Id_());
  	}
     aicpuSchSdLock->Unlock();
 #endif
@@ -4108,8 +4103,10 @@ rtError_t Runtime::SetTimeoutConfig(const rtTaskTimeoutType_t type, const uint64
 
     COND_RETURN_ERROR_MSG_INNER((tsNum_ == 0U) || (tsNum_ > RT_MAX_TS_NUM), RT_ERROR_DEVICE_INVALID,
         "Set timeout config failed, tsNum=%u, valid range is [1,%u].", tsNum_, RT_MAX_TS_NUM);
+    const Runtime * const rtInstance = Runtime::Instance();
+    const rtChipType_t chipType = rtInstance->GetChipType();
     // AS31XM1 use ms to calculate timeout cfg
-    if (socVersion_ == "AS31XM1X") {
+    if ((socVersion_ == "AS31XM1X") || (chipType == CHIP_MC32DM11A) || (chipType == CHIP_MC62CM12A)) {
         timeoutConfig_.mtx.lock();
         timeoutConfig_.isCfgOpExcTaskTimeout = true;
         timeoutConfig_.opExcTaskTimeout = timeout * RT_TIMEOUT_MS_TO_US;
@@ -4119,8 +4116,6 @@ rtError_t Runtime::SetTimeoutConfig(const rtTaskTimeoutType_t type, const uint64
 
     uint64_t opExcTaskTimeout = ConvertTimeoutToUs(timeout, timeUnitType);
     uint32_t taskTimeout;
-    const Runtime * const rtInstance = Runtime::Instance();
-    const rtChipType_t chipType = rtInstance->GetChipType();
     DevProperties prop;
     rtError_t ret = GET_DEV_PROPERTIES(chipType, prop);
     COND_RETURN_ERROR_MSG_INNER(ret != RT_ERROR_NONE, ret, "GetDevProperties failed.");
@@ -4146,12 +4141,6 @@ rtError_t Runtime::SetTimeoutConfig(const rtTaskTimeoutType_t type, const uint64
             Device * const device = refObj[i].GetVal();
             if (device == nullptr) {
                 continue;
-            }
-
-            if (socVersion_ == "AS31XM1X") {
-                // set op exec time out depend on aicpu in AS31XM1X
-                ERROR_RETURN_MSG_INNER(StartAicpuSd(device),
-                    "Set timeout config failed, start tsd open aicpu sd error.");
             }
 
             Stream * const stm = device->GetCtrlStream(device->PrimaryStream_());
@@ -4987,14 +4976,17 @@ void Runtime::ProcHBMRas(const uint32_t devId)
 {
     RT_LOG(RT_LOG_ERROR, "ProcHBMRas start, device_id=%u.", devId);
 
+    DevDynInfoProcFunc func{};
+    if ((GET_DEV_INFO_PROC_FUNC(GetChipType(), func) == RT_ERROR_NONE) &&
+        (func.devHitBlackListErrors != nullptr) &&
+        func.devHitBlackListErrors(devId)) {
+        return;
+    }
+
     // wait next cycle, check cqe error
     rtDeviceStatus deviceStatus = RT_DEVICE_STATUS_NORMAL;
     rtError_t error = GetWatchDogDevStatus(devId, &deviceStatus);
     RT_LOG(RT_LOG_ERROR, "get WatchDogDevStatus, ret=%u.", deviceStatus);
-    if (IsHitBlacklist(devId, g_mulBitEccEventId) || IsSmmuFault(devId)) {
-        RT_LOG(RT_LOG_ERROR, "hit black list or hit smmu fault!");
-        return;
-    }
     if (error == RT_ERROR_NONE && deviceStatus == RT_DEVICE_STATUS_NORMAL) {
         RtHbmRasInfo rasInfo = {};
         rasInfo.eventId = HBM_ECC_EVENT_ID;
@@ -5084,7 +5076,7 @@ void Runtime::ReportUBMemRasProc()
     }
 }
 
-void Runtime::ProcUBMemNetworkException(const uint32_t devId, const rtDmsFaultEvent *faultEventInfo, uint32_t eventCount)
+void Runtime::ProcUBMemNetworkException(const uint32_t devId, const rtDmsFaultEvent *faultEventInfo, uint32_t eventCount) const
 {
     for (uint32_t faultIndex = 0U; faultIndex < eventCount; faultIndex++) {
         if (faultEventInfo[faultIndex].eventId == UB_MEM_NETWORK_EXCEPTION_EVENT_ID) {
@@ -5118,7 +5110,7 @@ void Runtime::ReportPageFaultProc(void)
             const rtError_t error = NpuDriver::GetPageFaultCount(device->Id_(), &value);
             if (error == RT_ERROR_FEATURE_NOT_SUPPORT) {
                 pageFaultSupportFlag_ = false;
-                RT_LOG(RT_LOG_EVENT, "Get page fault count does not support.");
+                RT_LOG(RT_LOG_EVENT, "pageFaultSupportFlag_=%d.", pageFaultSupportFlag_);
                 return;
             } else if ((error == RT_ERROR_NONE) && (value != 0) && (device->GetPageFaultBaseCnt() == 0)) {
                 device->SetPageFaultBaseCnt(value);

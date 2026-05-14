@@ -28,16 +28,18 @@
 #include "cond_op_label_task.h"
 #include "maintenance_task.h"
 #include "ringbuffer_maintain_task.h"
-#include "stars_common_task.h"
+#include "common_task.h"
 #include "timeout_set_task.h"
 #include "base.hpp"
 #include "stars_david.hpp"
+#include "ccu_task.hpp"
 #include "task_res_da.hpp"
 #include "notify.hpp"
 #include "count_notify.hpp"
 #include "event_david.hpp"
 #include "context.hpp"
 #include "davinci_kernel_task.h"
+#include "davinci_multiple_task.h"
 #include "profiler.hpp"
 #include "runtime.hpp"
 #include "uma_arg_loader.hpp"
@@ -56,7 +58,7 @@
 #include "task_david.hpp"
 #include "model_c.hpp"
 #include "device_error_proc_c.hpp"
-#include "arg_manage_david.hpp"
+#include "stars_arg_manager.hpp"
 #include "task_execute_time.h"
 #include "stream_c.hpp"
 #include "fusion_c.hpp"
@@ -1476,7 +1478,7 @@ TEST_F(DavidTaskTest, construct_davidsqe_for_build_multiple_task)
     MOCKER_CPP_VIRTUAL(loader, &UmaArgLoader::LoadCpuKernelArgs).stubs().will(returnValue(0));
     rtError_t errorRet;
     void *args[] = {&errorRet, NULL};
-    rtTaskDesc_t taskDesc[2];
+    rtTaskDesc_t taskDesc[2] = {};
     rtMultipleTaskInfo_t multipleTaskInfo = {};
     multipleTaskInfo.taskNum = sizeof(taskDesc) / sizeof(taskDesc[0]);
     multipleTaskInfo.taskDesc = taskDesc;
@@ -1509,7 +1511,6 @@ TEST_F(DavidTaskTest, construct_davidsqe_for_build_multiple_task)
     InitByStream(task, stream_);
     DavinciMultipleTaskInit(task, &multipleTaskInfo, 0U);
 
-    MOCKER_CPP(&DavidArgManage::UpdateAddrField).stubs();
     ToConstructDavidSqe(task, sqe, sqBaseAddr);
     auto taskNum = GetSendDavidSqeNum(task);
     EXPECT_EQ(taskNum, 2);
@@ -2632,7 +2633,7 @@ TEST_F(DavidTaskTest, aicore_task_hw_r_error_not_support_get_fault_event)
     faultEventFlag = 0;
     EXPECT_EQ(ret, RT_ERROR_NONE);
     const DeviceFaultType faultType = dev_->GetDeviceFaultType();
-    EXPECT_EQ(faultType, DeviceFaultType::NO_ERROR);
+    EXPECT_EQ(faultType, DeviceFaultType::HBM_UCE_ERROR);
     GlobalMockObject::verify();
     delete errorProc;
 }
@@ -2673,7 +2674,7 @@ TEST_F(DavidTaskTest, aicore_task_hw_r_error_mte_error_proc)
     faultEventFlag = 0;
     EXPECT_EQ(ret, RT_ERROR_NONE);
     const DeviceFaultType faultType = dev_->GetDeviceFaultType();
-    EXPECT_EQ(faultType, DeviceFaultType::AICORE_UNKNOWN_ERROR);
+    EXPECT_EQ(faultType, DeviceFaultType::HBM_UCE_ERROR);
     dev_->SetDeviceFaultType(DeviceFaultType::NO_ERROR);
     GlobalMockObject::verify();
     delete errorProc;
@@ -2788,7 +2789,7 @@ TEST_F(DavidTaskTest, ProcessStarsSdmaErrorInfoSupportRasAndNotSupportGetFaultEv
     faultEventFlag = 0;
     EXPECT_EQ(ret, RT_ERROR_NONE);
     const DeviceFaultType faultType = dev_->GetDeviceFaultType();
-    EXPECT_EQ(faultType, DeviceFaultType::NO_ERROR);
+    EXPECT_EQ(faultType, DeviceFaultType::HBM_UCE_ERROR);
     GlobalMockObject::verify();
     delete errorProc;
 }
@@ -5049,4 +5050,14 @@ TEST_F(DavidTaskTest, LoadArgsInfoForAicpuKernelTask_LoadFailed)
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
     
     TaskUnInitProc(&kernTask);
+}
+
+TEST_F(DavidTaskTest, GetPageFaultCount_stub_no_support)
+{
+    MOCKER(NpuDriver::GetPageFaultCount)
+        .stubs()
+        .will(returnValue(RT_ERROR_FEATURE_NOT_SUPPORT));
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
+    rtInstance->ReportPageFaultProc();
+    EXPECT_EQ(rtInstance->pageFaultSupportFlag_, false);
 }

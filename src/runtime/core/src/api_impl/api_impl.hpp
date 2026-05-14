@@ -117,6 +117,7 @@ public:
                            uint32_t *binSize) override;
     rtError_t GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType, const uint32_t coreId,
                              const void **stack, uint32_t *stackSize) override;
+    rtError_t BinaryGetGlobal(const Program * const binHandle, const char *name, void **dptr, size_t *size) override;
     rtError_t FreeKernelBin(char_t * const buffer) override;
     rtError_t FusionLaunch(void * const fusionInfo, Stream * const stm, rtFusionArgsEx_t *argsInfo) override;
 
@@ -204,6 +205,10 @@ public:
         const rtMemcpyKind_t kind, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr,
         const rtD2DAddrCfgInfo_t * const addrCfg = nullptr, bool checkKind = true,
         const rtMemcpyConfig_t * const memcpyConfig = nullptr) override;
+    rtError_t MemsetD32(void* dst, uint64_t destMax, uint32_t value,
+ 	                            uint64_t count) override;
+ 	rtError_t MemsetD32Async(void* dst, uint64_t destMax, uint32_t value,
+ 	                            uint64_t count, Stream* stm) override;
     rtError_t LaunchSqeUpdateTask(uint32_t streamId, uint32_t taskId, void *src, uint64_t cnt,
                                   Stream * const stm, bool needCpuTask = false) override;
     rtError_t MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax, const uint64_t count,
@@ -741,7 +746,7 @@ public:
 
     rtError_t SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func) override;
 protected:
-    virtual rtError_t GetDeviceSimtInfo(uint32_t deviceId, rtDevAttr attr, int64_t *val);
+    virtual rtError_t GetDeviceSimtInfo(rtDevAttr attr, int64_t *val);
     virtual rtError_t GetDevRunningStreamSnapshotMsg(const rtGetMsgCallback callback);
     rtError_t LoopMemcpyAsync(void** const dsts, const size_t* const destMaxs, void** const srcs, const size_t* const sizes,
         const size_t count, const rtMemcpyBatchAttr* const attrs, const size_t* const attrsIdxs, const size_t numAttrs,
@@ -749,6 +754,7 @@ protected:
     rtError_t ValidateMemCpyParamsAndAttributes(void* dst, size_t destMax, void* src, size_t size, const rtMemcpyBatchAttr& memAttr,
         rtPtrAttributes_t& dstAttr, rtPtrAttributes_t& srcAttr);
 private:
+    rtError_t GetDeviceVirtualInfo(uint32_t deviceId, int64_t *val);
     rtError_t GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, int64_t *val);
     rtError_t GetDeviceNpuArch(uint32_t deviceId, int64_t *val);
 
@@ -801,6 +807,9 @@ private:
         rtPtrAttributes_t& dstAttr, rtPtrAttributes_t& srcAttr, rtMemcpyKind_t& kind);
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
     rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) override;
+    rtError_t FunctionGetParamCount(const Kernel *funcHandle, size_t *paramCount) override;
+    rtError_t FunctionGetParamInfo(const Kernel *funcHandle, size_t paramIndex,
+                                   size_t *paramOffset, size_t *paramSize) override;
     rtError_t GetAtomicDevProperties(uint32_t* capabilities, uint32_t count, DevProperties& prop);
     void FillAtomicCapabilities(uint32_t* capabilities, const rtAtomicOperation* operations, uint32_t count,
                                 const uint32_t* sourceCapabilities);

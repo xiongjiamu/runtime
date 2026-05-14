@@ -15,6 +15,7 @@
 #include "device.hpp"
 #include "npu_driver.hpp"
 #include "task.hpp"
+#include "memory_task.h"
 #include "error_message_manage.hpp"
 #include "dvpp_grp.hpp"
 #include "thread_local_container.hpp"
@@ -28,7 +29,7 @@
 #include "inner_thread_local.hpp"
 #include "stream_c.hpp"
 #include "stream_state_callback_manager.hpp"
-#include "fusion_task_david.hpp"
+#include "fusion_task.h"
 #include <thread>
 #include "raw_device.hpp"
 #include "aix_c.hpp"
@@ -160,15 +161,6 @@ rtError_t DavidStream::CreateStreamArgRes()
 
     isHasArgPool_ = argManage_->CreateArgRes();
     return RT_ERROR_NONE;
-}
-
-void DavidStream::ReleaseStreamArgRes()
-{
-    isHasArgPool_ = false;
-    if (argManage_ != nullptr) {
-        argManage_->ReleaseArgRes();
-        DELETE_O(argManage_);
-    }
 }
 
 rtError_t DavidStream::SubmitMaintenanceTask(const MtType type, bool isForceRecycle, int32_t targetStmId, 
@@ -1166,7 +1158,7 @@ rtError_t DavidStream::StreamTaskClean()
         devId, tsId, streamId_, sqId_);
     if (IsAutoSplitSq() && !IsSlaveStream() && autoSplitCtx_ != nullptr) {
         for (Stream *slave : autoSplitCtx_->slaveStreams) {
-            error = Model_()->UnbindStream(slave, true);
+            error = Model_()->UnbindStream(slave, false);
             COND_RETURN_AND_MSG_INNER((error != RT_ERROR_NONE), error,
                 "UnbindStream failed, stream_id=%u, retCode=%#x.", slave->Id_(), static_cast<uint32_t>(error));
             (void)Context_()->TearDownStream(slave, true);
@@ -1282,7 +1274,7 @@ void DavidStream::ArgReleaseSingleTask(TaskInfo * const taskInfo, bool freeStmPo
     }
 }
 
-void DavidStream::ArgReleaseStmPool(TaskInfo * const taskInfo)
+void DavidStream::ArgReleaseStmPool(TaskInfo* const taskInfo) const
 {
     if (argManage_ != nullptr) {
         (void)argManage_->RecycleStmArgPos(taskInfo->id, taskInfo->stmArgPos);
@@ -1305,7 +1297,7 @@ void DavidStream::ArgReleaseMultipleTask(TaskInfo * const taskInfo)
     }
 }
 
-uint32_t DavidStream::GetArgPos()
+uint32_t DavidStream::GetArgPos() const
 {
     if (argManage_ != nullptr) {
         return argManage_->GetStmArgPos();
@@ -1534,8 +1526,8 @@ rtError_t DavidStream::UpdateTaskAndSqe(TaskInfo *task, Stream *stream)
     if (task->type == TS_TASK_TYPE_MEMCPY) {
         // convert dma
         if (IsPcieDma(task->u.memcpyAsyncTaskInfo.copyType) && (device_->Driver_()->GetRunMode() == RT_RUN_MODE_ONLINE)) {
-            rtError_t error = device_->Driver_()->MemConvertAddr(static_cast<uint64_t>(reinterpret_cast<uintptr_t>(task->u.memcpyAsyncTaskInfo.src)),
-                static_cast<uint64_t>(reinterpret_cast<uintptr_t>(task->u.memcpyAsyncTaskInfo.desPtr)), task->u.memcpyAsyncTaskInfo.size,
+            rtError_t error = device_->Driver_()->MemConvertAddr(RtPtrToValue(task->u.memcpyAsyncTaskInfo.src),
+                RtPtrToValue(task->u.memcpyAsyncTaskInfo.desPtr), task->u.memcpyAsyncTaskInfo.size,
                 &(task->u.memcpyAsyncTaskInfo.dmaAddr));
             ERROR_RETURN_MSG_INNER(error,
                 "Convert memory address from virtual to dma physical failed, ret=%#x.", error);

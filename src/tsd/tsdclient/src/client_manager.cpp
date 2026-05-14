@@ -331,7 +331,7 @@ bool ClientManager::GetPackagePath(std::string &packagePath, const uint32_t pack
     }
     std::string packageTitle = "";
     if (!GetPackageTitle(packageTitle)) {
-        TSD_RUN_INFO("[TsdClient][deviceId=%u] skip load aicpu opkernel packages, deviceId[%u] ", logicDeviceId_);
+        TSD_RUN_INFO("[TsdClient][deviceId=%u] skip load aicpu opkernel packages", logicDeviceId_);
         return false;
     }
 
@@ -368,6 +368,7 @@ bool ClientManager::GetPackageTitle(std::string &packageTitle) const
         case CHIP_ASCEND_910B:
         case CHIP_CLOUD_V5:
         case CHIP_MINI_V3:
+        case CHIP_ASCEND_350:
             packageTitle = "Ascend";
             break;
         default:
@@ -423,6 +424,7 @@ bool ClientManager::IsSupportSetVisibleDevices()
         case CHIP_ASCEND_910B:
         case CHIP_MINI_V3:
         case CHIP_ASCEND_950:
+        case CHIP_ASCEND_350:
         case CHIP_CLOUD_V5:
             flag = true;
             break;

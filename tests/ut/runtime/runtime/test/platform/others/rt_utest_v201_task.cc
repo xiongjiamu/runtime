@@ -1070,6 +1070,7 @@ TEST_F(TaskTestV201, Test_GetSocVersionByHardwareVer)
     GlobalContainer::SetRtChipType(CHIP_MC62CM12A);
     rtError_t ret = rtInstance->GetSocVersionByHardwareVer(PLAT_COMBINE(ARCH_M510, CHIP_MC62CM12A, VER_NA), 0, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    EXPECT_EQ(rtInstance->GetRawSocVersion(), "");
     rtInstance->SetChipType(oriChipType);
     GlobalContainer::SetRtChipType(oriChipType);
     rtInstance->SetSocVersion(oriSocVersion);
@@ -1641,3 +1642,17 @@ TEST_F(TaskTestV201, Test_IpcRecordTask)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     free(sqe);
 }
+
+TEST_F(TaskTestV201, RT_SetOpExecuteWithMs)
+{
+    rtError_t error;
+    rtStream_t stream;
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    error = rtSetOpExecuteTimeOutWithMs(33);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    uint16_t kernelCredit = GetAicpuKernelCredit(0);
+    EXPECT_EQ(kernelCredit, 5);      // failed
+    kernelCredit = GetAicoreKernelCredit(0);
+    EXPECT_EQ(kernelCredit, 1);
+}
+

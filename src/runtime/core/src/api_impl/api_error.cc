@@ -233,7 +233,7 @@ static rtError_t CheckCpuArgsInfo(const rtCpuKernelArgs_t * const argsInfo)
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiErrorDecorator::CheckArgsWithType(const RtArgsWithType * const argsWithType) const
+rtError_t ApiErrorDecorator::CheckArgsWithType(const Kernel *kernel, const RtArgsWithType * const argsWithType) const
 {
     NULL_PTR_RETURN_MSG_OUTER(argsWithType, RT_ERROR_INVALID_VALUE);
 
@@ -248,6 +248,16 @@ rtError_t ApiErrorDecorator::CheckArgsWithType(const RtArgsWithType * const args
         case RT_ARGS_HANDLE:
             error = CheckNonArgsHandle(argsWithType->args.argHandle);
             break;
+        case RT_ARGS_ARRAY: {
+            COND_RETURN_WARN(kernel->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU, RT_ERROR_FEATURE_NOT_SUPPORT,
+                "aicpu kernel not support.");
+            COND_RETURN_AND_MSG_OUTER(!kernel->HasParamSummary(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1001,
+                "kernel does not have param info.");
+            if (kernel->GetParamCount() > 0U) {
+                NULL_PTR_RETURN_MSG_OUTER(argsWithType->args.argsArrayInfo, RT_ERROR_INVALID_VALUE);
+            }
+            break;
+        }
         default:
             RT_LOG(RT_LOG_ERROR, "check args failed. type=%u", static_cast<uint32_t>(argsWithType->type));
             error = RT_ERROR_INVALID_VALUE;
@@ -703,7 +713,7 @@ rtError_t ApiErrorDecorator::LaunchKernelV2(Kernel * const kernel, uint32_t bloc
     NULL_PTR_RETURN_MSG_OUTER(kernel, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(blockDim);
 
-    rtError_t error = CheckArgsWithType(argsWithType);
+    rtError_t error = CheckArgsWithType(kernel, argsWithType);
     ERROR_RETURN(error, "check args with type failed, retCode=%#x.", error);
     error = CheckKernelLaunchCfg(cfg, kernel);
     ERROR_RETURN(error, "check cfgInfo failed, retCode=%#x.", error);
@@ -2989,9 +2999,6 @@ rtError_t ApiErrorDecorator::IpcSetMemoryName(const void * const ptr, const uint
 rtError_t ApiErrorDecorator::IpcSetMemoryAttr(const char *name, uint32_t type, uint64_t attr)
 {
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
-    const uint32_t nameLen = strnlen(name, RT_IPC_MAX_NAME);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(nameLen >= RT_IPC_MAX_NAME, RT_ERROR_INVALID_VALUE, 
-        nameLen, "[0, " + std::to_string(RT_IPC_MAX_NAME) + ")");
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((type >= RT_ATTR_TYPE_MAX), RT_ERROR_INVALID_VALUE, 
         type, "[0, " + std::to_string(RT_ATTR_TYPE_MAX) + ")");
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((attr >= RT_IPC_ATTR_MAX), RT_ERROR_INVALID_VALUE, 
@@ -5100,6 +5107,14 @@ rtError_t ApiErrorDecorator::GetStackBuffer(const rtBinHandle binHandle, uint32_
     return impl_->GetStackBuffer(binHandle, deviceId, stackType, coreType, coreId, stack, stackSize);
 }
 
+rtError_t ApiErrorDecorator::BinaryGetGlobal(const Program * const binHandle, const char *name, void **dptr, size_t *size)
+{
+    if (binHandle->GetKernelRegType() == RT_KERNEL_REG_TYPE_CPU) {
+        return RT_ERROR_FEATURE_NOT_SUPPORT;
+    }
+    return impl_->BinaryGetGlobal(binHandle, name, dptr, size);
+}
+
 rtError_t ApiErrorDecorator::FreeKernelBin(char_t * const buffer)
 {
     NULL_PTR_RETURN_MSG_OUTER(buffer, RT_ERROR_INVALID_VALUE);
@@ -6199,6 +6214,27 @@ rtError_t ApiErrorDecorator::FunctionGetBinary(const Kernel *const funcHandle, P
     NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
     return impl_->FunctionGetBinary(funcHandle, binHandle);
+}
+
+rtError_t ApiErrorDecorator::FunctionGetParamCount(const Kernel *funcHandle, size_t *paramCount)
+{
+    COND_RETURN_WARN(funcHandle->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "aicpu kernel not support.");
+    COND_RETURN_AND_MSG_OUTER(!funcHandle->HasParamSummary(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1001,
+        "kernel does not have param info.");
+    
+    return impl_->FunctionGetParamCount(funcHandle, paramCount);
+}
+
+rtError_t ApiErrorDecorator::FunctionGetParamInfo(const Kernel *funcHandle, size_t paramIndex,
+                                                    size_t *paramOffset, size_t *paramSize)
+{
+    COND_RETURN_WARN(funcHandle->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "aicpu kernel not support.");
+    COND_RETURN_AND_MSG_OUTER(!funcHandle->HasParamSummary(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1001,
+        "kernel does not have param info.");
+    
+    return impl_->FunctionGetParamInfo(funcHandle, paramIndex, paramOffset, paramSize);
 }
 
 rtError_t ApiErrorDecorator::MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle)

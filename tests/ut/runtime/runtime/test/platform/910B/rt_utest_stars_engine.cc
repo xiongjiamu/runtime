@@ -29,6 +29,7 @@
 #include "scheduler.hpp"
 #include "stars.hpp"
 #include "davinci_kernel_task.h"
+#include "davinci_multiple_task.h"
 #include "hwts.hpp"
 #include "npu_driver.hpp"
 #include "context.hpp"
@@ -44,6 +45,7 @@
 #include "model.hpp"
 #include "stub_task.hpp"
 #include "model_execute_task.h"
+#include "event_task.h"
 
 using namespace testing;
 using namespace cce::runtime;

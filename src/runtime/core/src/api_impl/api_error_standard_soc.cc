@@ -17,6 +17,8 @@
 #include "error_message_manage.hpp"
 #include "capture_model_utils.hpp"
 #include "npu_driver.hpp"
+#include "simd_memsetd32.h"
+#include "common_memset_d32.h"
 
 namespace cce {
 namespace runtime {
@@ -133,7 +135,6 @@ rtError_t ApiErrorDecorator::CCULaunch(rtCcuTaskInfo_t *taskInfo,  Stream * cons
         taskInfo->instCnt, "not equal to 0");
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((taskInfo->instStartId >= RT_CCU_INST_START_MAX), RT_ERROR_INVALID_VALUE, 
         taskInfo->instStartId, "[0, " + std::to_string(RT_CCU_INST_START_MAX) + ")");
-        
     // 1 or 13 to sqe ccu size
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
         (taskInfo->argSize != RT_CCU_SQE_ARGS_LEN) && (taskInfo->argSize != RT_CCU_SQE_ARGS_LEN_32B), RT_ERROR_INVALID_VALUE, 
@@ -176,7 +177,7 @@ rtError_t ApiErrorDecorator::UbDbSend(rtUbDbInfo_t *const dbInfo, Stream *const 
 {
     NULL_PTR_RETURN_MSG_OUTER(dbInfo, RT_ERROR_INVALID_VALUE);
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((dbInfo->dbNum != UB_DOORBELL_NUM_MIN) && (dbInfo->dbNum != UB_DOORBELL_NUM_MAX), 
-        RT_ERROR_INVALID_VALUE, dbInfo->dbNum, "1 or 2");    
+        RT_ERROR_INVALID_VALUE, dbInfo->dbNum, "1 or 2");
     if (dbInfo->dbNum == UB_DOORBELL_NUM_MAX) {
         COND_RETURN_OUT_ERROR_MSG_CALL((dbInfo->info[0].dieId == dbInfo->info[1].dieId) &&
                                        (dbInfo->info[0].jettyId == dbInfo->info[1].jettyId) &&
@@ -398,6 +399,42 @@ rtError_t ApiErrorDecorator::GetDeviceInfoFromPlatformInfo(const uint32_t device
 {
     NULL_PTR_RETURN_MSG_OUTER(value, RT_ERROR_INVALID_VALUE);
     return impl_->GetDeviceInfoFromPlatformInfo(deviceId, label, key, value);
+}
+
+
+rtError_t ApiErrorDecorator::MemsetD32(void * const dst, const uint64_t destMax,
+                                           const uint32_t value, const uint64_t count)
+{
+    NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
+    ZERO_RETURN_AND_MSG_OUTER(count);
+
+    const uint64_t requiredBytes = static_cast<uint64_t>(count) * sizeof(uint32_t);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(requiredBytes > destMax, RT_ERROR_INVALID_VALUE,
+                                         requiredBytes,
+                                         "required bytes exceed destMax=" + std::to_string(destMax));
+
+    const rtError_t error = impl_->MemsetD32(dst, destMax, value, count);
+    ERROR_RETURN(error, "MemsetD32 sync failed, destMax=%" PRIu64 ", value=0x%x, count=%zu",
+                 destMax, value, count);
+    return error;
+}
+
+rtError_t ApiErrorDecorator::MemsetD32Async(void * const dst, const uint64_t destMax,
+                                            const uint32_t value, const uint64_t count,
+                                            Stream * const stm)
+{
+    NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
+    ZERO_RETURN_AND_MSG_OUTER(count);
+
+    const uint64_t requiredBytes = count * sizeof(uint32_t);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(requiredBytes > destMax, RT_ERROR_INVALID_VALUE,
+                                         requiredBytes,
+                                         "required bytes exceed destMax=" + std::to_string(destMax));
+
+    const rtError_t error = impl_->MemsetD32Async(dst, destMax, value, count, stm);
+    ERROR_RETURN(error, "MemsetD32 async failed, destMax=%" PRIu64 ", value=0x%x, count=%zu, stream=%p",
+                 destMax, value, count, stm);
+    return error;
 }
 
 rtError_t ApiErrorDecorator::GetDeviceInfoByAttr(uint32_t deviceId, rtDevAttr attr, int64_t *val)

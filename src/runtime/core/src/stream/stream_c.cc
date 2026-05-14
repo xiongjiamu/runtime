@@ -24,6 +24,9 @@
 #include "stream_task.h"
 #include "dump_task.h"
 #include "timeout_set_task.h"
+#include "maintenance_task.h"
+#include "common_task.h"
+#include "stars_david.hpp"
 
 namespace cce {
 namespace runtime {
@@ -88,7 +91,8 @@ rtError_t StreamLaunchKernelPrepare(const Stream * const stm, Kernel *&registere
     return error;
 }
 
-void StreamLaunchKernelRecycle(DavidArgLoaderResult &result, TaskInfo *&recycleTask, const Program * const prog, Stream *stm)
+void StreamLaunchKernelRecycle(
+    StarsArgLoaderResult& result, TaskInfo*& recycleTask, const Program* const prog, Stream* stm)
 {
     DavidStream *davidStm = static_cast<DavidStream *>(stm);
     if (result.handle != nullptr) {
@@ -109,7 +113,8 @@ void StreamLaunchKernelRecycle(DavidArgLoaderResult &result, TaskInfo *&recycleT
     Runtime::Instance()->PutProgram(prog);
 }
 
-void StreamLaunchKernelRecycleAicpu(DavidArgLoaderResult &result, TaskInfo *&recycleTask, const Program * const prog, Stream *stm)
+void StreamLaunchKernelRecycleAicpu(
+    StarsArgLoaderResult& result, TaskInfo*& recycleTask, const Program* const prog, Stream* stm)
 {
     if ((recycleTask != nullptr) && (recycleTask->type == TS_TASK_TYPE_KERNEL_AICPU)) {
         DELETE_O(recycleTask->u.aicpuTaskInfo.kernel);
@@ -534,6 +539,15 @@ rtError_t StreamUbDbSend(const rtUbDbInfo_t * const dbInfo, Stream * const stm, 
     error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "Failed to check stream, stream_id=%d, retCode=%#x.",
         streamId, static_cast<uint32_t>(error));
+    const uint32_t dieNum = stm->Device_()->GetDevProperties().ioDieNum;
+    if (dieNum != 0U) {
+        for (uint8_t i = 0; i < dbInfo->dbNum; i++) {
+            uint32_t dieId = static_cast<uint32_t>(dbInfo->info[i].dieId);
+            COND_RETURN_AND_MSG_OUTER_WITH_PARAM((dieId >= dieNum), RT_ERROR_INVALID_VALUE,
+                dieId, "[0, " + std::to_string(dieNum) + ")");
+        }
+    }
+
     uint32_t pos = 0xFFFFU;
     Stream *dstStm = stm;
     stm->StreamLock();
@@ -567,6 +581,13 @@ rtError_t StreamUbDirectSend(rtUbWqeInfo_t * const wqeInfo, Stream * const stm)
     error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "Failed to check stream, stream_id=%d, retCode=%#x.",
         streamId, static_cast<uint32_t>(error));
+    const uint32_t dieNum = stm->Device_()->GetDevProperties().ioDieNum;
+    if (dieNum != 0U) {
+        uint32_t dieId = static_cast<uint32_t>(wqeInfo->dieId);
+        COND_RETURN_AND_MSG_OUTER_WITH_PARAM((dieId >= dieNum), RT_ERROR_INVALID_VALUE,
+            dieId, "[0, " + std::to_string(dieNum) + ")");
+    }
+
     stm->StreamLock();
     error = AllocTaskInfo(&rtDirectSendTask, stm, pos, sqeNum);
     ERROR_PROC_RETURN_MSG_INNER(error, stm->StreamUnLock();, "Failed to allocate task, stream_id=%d, retCode=%#x.",

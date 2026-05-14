@@ -10,8 +10,8 @@
 #include "capture_model.hpp"
 #include "context.hpp"
 #include "stream_sqcq_manage.hpp"
-#include "task_info.h"
 #include "event.hpp"
+#include "event_task.h"
 #include "notify.hpp"
 #include "profiler.hpp"
 #include "api_impl.hpp"
@@ -481,8 +481,8 @@ rtError_t CaptureModel::BuildSqCq(Stream * const exeStream)
         "sqCqNum_=%u", sqCqNum_);
 
     const uint32_t streamNum = static_cast<uint32_t>(StreamList_().size());
-    COND_RETURN_ERROR_MSG_INNER(streamNum == 0U, RT_ERROR_INVALID_VALUE,
-        "Stream number cannot be 0, model_id=%u.", Id_());
+    COND_RETURN_AND_MSG_OUTER(streamNum == 0U, RT_ERROR_INVALID_VALUE, ErrorCode::EE1009, std::to_string(Id_()),
+        "The current aclgraph model running instance neither contains any executable task nor contains any executable stream");
 
     if (!IsModelLoadComplete()) {
         Stream *origCaptureStream = GetOriginalCaptureStream();
@@ -765,7 +765,6 @@ rtError_t CaptureModel::AllocSqAddr(void) const
     return RT_ERROR_NONE;
 }
 
-
 void CaptureModel::BackupArgHandle(const uint16_t streamId, const uint16_t taskId)
 {
     void* argHandle = GetAndEraseArgHandle(streamId, taskId);
@@ -773,6 +772,7 @@ void CaptureModel::BackupArgHandle(const uint16_t streamId, const uint16_t taskI
         argLoaderBackup_.insert(argHandle);
     }
 }
+
 rtError_t CaptureModel::Update(void)
 {
     uint32_t releaseNum = 0U;

@@ -13,6 +13,7 @@
 #include "para_convertor.hpp"
 #include "capture_model.hpp"
 #include "arg_loader.hpp"
+#include "stars_arg_manager.hpp"
 #include "error_message_manage.hpp"
 #include "task/task_info.hpp"
 
@@ -155,8 +156,8 @@ static rtError_t UpdateKernelTaskInfoWithArgsAndCfg(
         error, "failed to get prefetch cnt, retCode=%#x, device_id=%u, stream_id=%d, task_id=%hu.", error, dev->Id_(),
         stm->Id_(), taskInfo->id);
     rtKernelAttrType kernelAttrType = kernel->GetKernelAttrType();
-    ArgLoaderResult result = {};
-    error = dev->ArgLoader_()->Load(argsInfo, stm, &result);
+    StarsArgLoaderResult result = {};
+    error = stm->LoadArgsInfo(argsInfo, false, &result, LoadPolicy::LP_NO_MIX);
     ERROR_RETURN(
         error, "failed to load args, retCode=%#x, device_id=%u, stream_id=%d, task_id=%hu.", error, dev->Id_(),
         stm->Id_(), taskInfo->id);
@@ -376,6 +377,75 @@ rtError_t GetOpExecuteMsTimeout(uint32_t *const timeout, uint64_t *customTimeout
         *timeout = static_cast<uint32_t>(ceil(timeoutUs / static_cast<float64_t>(RT_TIMEOUT_MS_TO_US)));
     }
     RT_LOG(RT_LOG_INFO, "get OP execute timeout=%u ms.", *timeout);
+    return RT_ERROR_NONE;
+}
+
+void SetKernelLaunchParams(const Stream *const stm, const rtArgsEx_t *const argsInfo, TaskInfo &task)
+{
+    // 非capture模式下，不需要设置
+    if (stm->GetCaptureStatus() == RT_STREAM_CAPTURE_STATUS_NONE) {
+        return;
+    }
+    // 非aicore任务，不需要设置
+    if ((task.type != TS_TASK_TYPE_KERNEL_AICORE) && (task.type != TS_TASK_TYPE_KERNEL_AIVEC)) {
+        return;
+    }
+    LaunchParam &launchParam = task.u.aicTaskInfo.launchParam;
+    // 若当前task已存在placeHoderPtr，应该先释放后置null
+    if (launchParam.placeHoderPtr != nullptr) {
+        delete [](launchParam.placeHoderPtr);
+        launchParam.placeHoderPtr = nullptr;
+        launchParam.placeHoderNum = 0U;
+    }
+    uint16_t placeHoderNum = argsInfo->hostInputInfoNum;
+    if (argsInfo->hasTiling != 0U) {
+        placeHoderNum++;
+    }
+    // 没有host input/tiling data的offset需要保存
+    if (placeHoderNum == 0U) {
+        return;
+    }
+
+    launchParam.placeHoderPtr = new (std::nothrow) rtHostInputInfo_t[placeHoderNum];
+    if (launchParam.placeHoderPtr == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "New rtHostInputInfo_t failed, size=%u.", placeHoderNum);
+        return;
+    }
+    launchParam.placeHoderNum = placeHoderNum;
+    size_t idx = 0;
+    for (;idx < static_cast<size_t>(argsInfo->hostInputInfoNum); ++idx) {
+        launchParam.placeHoderPtr[idx].addrOffset = argsInfo->hostInputInfoPtr[idx].addrOffset;
+        launchParam.placeHoderPtr[idx].dataOffset = argsInfo->hostInputInfoPtr[idx].dataOffset;
+    }
+    if (argsInfo->hasTiling != 0U) {
+        launchParam.placeHoderPtr[idx].addrOffset = argsInfo->tilingAddrOffset;
+        launchParam.placeHoderPtr[idx].dataOffset = argsInfo->tilingDataOffset;
+    }
+}
+
+rtError_t CopyKernelParamsToBuffer(const Kernel *kernel, void **argsArray, void *dest)
+{
+    if (kernel == nullptr || argsArray == nullptr || dest == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "Invalid parameters, kernel=%p, argsArray=%p, dest=%p.", kernel, argsArray, dest);
+        return RT_ERROR_INVALID_VALUE;
+    }
+    
+    uint32_t paramCount = kernel->GetParamCount();
+    for (uint32_t i = 0U; i < paramCount; i++) {
+        uint32_t offset = 0U;
+        uint32_t size = 0U;
+        COND_RETURN_ERROR(argsArray[i] == nullptr, RT_ERROR_INVALID_VALUE,
+                       "argsArray[%u] is null.", i);
+        rtError_t error = kernel->GetParamInfo(i, &offset, &size);
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
+                       "GetParamInfo failed, index=%u, retCode=%#x.", i, static_cast<uint32_t>(error));        
+        
+        void *destAddr = static_cast<uint8_t *>(dest) + offset;
+        const errno_t ret = memcpy_s(destAddr, static_cast<size_t>(size), 
+                                     argsArray[i], static_cast<size_t>(size));
+        COND_RETURN_ERROR((ret != EOK), RT_ERROR_SEC_HANDLE,
+                        "memcpy_s failed, index=%u, offset=%u, size=%u, ret=%d.", i, offset, size, ret);     
+    }
     return RT_ERROR_NONE;
 }
 }

@@ -10,7 +10,6 @@
 #ifndef __CCE_RUNTIME_PROFILER_STRUCT_HPP__
 #define __CCE_RUNTIME_PROFILER_STRUCT_HPP__
 #include "base.hpp"
-#include "profiler_struct.hpp"
 #include "toolchain/prof_api.h"
 
 #define M_PROF_DIRSTR_LEN       (128)
@@ -235,6 +234,8 @@ enum rtProfApiType_t : uint32_t {
     RT_PROF_API_GET_HOST_ATOMIC_CAPABILITIES = 186,
     RT_PROF_API_GET_P2P_ATOMIC_CAPABILITIES = 187,
     RT_PROF_API_CACHE_LAST_TASK_EXTEND_INFO = 188,
+    RT_PROF_API_MemsetD32 = 189,
+ 	RT_PROF_API_MemsetD32Async = 190,
     RT_PROF_API_MAX = 200
 };
 
@@ -314,6 +315,12 @@ struct RuntimeProfTrackData {
 struct TaskTrackInfo {
     RuntimeProfTrackData trackBuff[RUNTIME_TASK_TRACK_BUFF_NUM];
     uint32_t taskNum = 0U;
+};
+
+struct ProfApiContext {
+    bool needReport = false;
+    RuntimeProfApiData apiData{};
+    TaskTrackInfo taskTrackInfo{};
 };
 
 typedef enum tagTsTaskState {

@@ -211,8 +211,8 @@ runtime在编译时，依赖的第三方开源软件列表如下：
 | 开源软件 | 版本 | 下载地址 |
 |---|---|---|
 | abseil-cpp | 20230802.1 | [abseil-cpp-20230802.1.tar.gz](https://gitcode.com/cann-src-third-party/abseil-cpp/releases/download/20230802.1/abseil-cpp-20230802.1.tar.gz) |
-| acl-compat (x86_64) | 8.5.0 | [acl-compat_8.5.0_linux-x86_64.tar.gz](https://mirrors.huaweicloud.com/artifactory/cann-run/8.5.0/inner/x86_64/acl-compat_8.5.0_linux-x86_64.tar.gz) |
-| acl-compat (aarch64) | 8.5.0 | [acl-compat_8.5.0_linux-aarch64.tar.gz](https://mirrors.huaweicloud.com/artifactory/cann-run/8.5.0/inner/aarch64/acl-compat_8.5.0_linux-aarch64.tar.gz) |
+| acl-compat (x86_64) | 9.1.0 | [acl-compat_9.1.0_linux-x86_64.tar.gz](https://cann-3rd.obs.cn-north-4.myhuaweicloud.com/cann/acl-compat/acl-compat_9.1.0_linux-x86_64.tar.gz) |
+| acl-compat (aarch64) | 9.1.0 | [acl-compat_9.1.0_linux-aarch64.tar.gz](https://cann-3rd.obs.cn-north-4.myhuaweicloud.com/cann/acl-compat/acl-compat_9.1.0_linux-aarch64.tar.gz) |
 | boost | 1.87.0 | [boost_1_87_0.tar.gz](https://gitcode.com/cann-src-third-party/boost/releases/download/v1.87.0/boost_1_87_0.tar.gz) |
 | eigen | 5.0.0 | [eigen-5.0.0.tar.gz](https://gitcode.com/cann-src-third-party/eigen/releases/download/5.0.0/eigen-5.0.0.tar.gz) |
 | googletest | 1.14.0 | [googletest-1.14.0.tar.gz](https://gitcode.com/cann-src-third-party/googletest/releases/download/v1.14.0/googletest-1.14.0.tar.gz) |
@@ -257,7 +257,7 @@ bash tests/build_ut.sh --ut=acl --target=ascendcl_utest -c --cann_3rd_lib_path={
 
 通过`--ut`指定模块名称，上述示例中指定的模块名称为`acl`。
 
-`runtime`仓中的`UT`用例按模块分类归档在`tests/ut/`的不同目录下，所有模块名称以及和用例路径的映射关系可以查询`tests/build.sh`中的`ut_path_map`，例如：`acl`模块的`UT`在`tests/ut/acl`下，`runtime`模块的`UT`在`tests/ut/runtime/runtime`下。
+`runtime`仓中的`UT`用例按模块分类归档在`tests/ut/`的不同目录下，所有模块名称以及和用例路径的映射关系可以查询`tests/build_ut.sh`中的`ut_path_map`，例如：`acl`模块的`UT`在`tests/ut/acl`下，`runtime`模块的`UT`在`tests/ut/runtime/runtime`下。
 
 **指定测试目标文件**
 

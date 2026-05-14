@@ -9,7 +9,6 @@
  */
 #ifndef CCE_RUNTIME_TASK_INFO_HPP
 #define CCE_RUNTIME_TASK_INFO_HPP
-#include "dev.h"
 #include "rt_model.h"
 #include "task_info_struct.hpp"
 #include "task_info_struct_cond.hpp"
@@ -240,99 +239,21 @@ const char_t* GetSqeDescByType(const uint8_t sqeType);
 const char_t* GetDavidSqeDescByType(const uint8_t sqeType);
 const char_t* GetTaskDescByType(const uint8_t taskType);
 bool IsNeedFreeStreamRes(const TaskInfo *task);
-void ResetCmdList(TaskInfo* taskInfo);
-void TaskTriggerEvent(TaskInfo * const taskInfo);
 
-rtError_t DavinciMultipleTaskInit(TaskInfo* taskInfo, const void *const multipleTaskInfo, const uint32_t flag);
-rtError_t MemcpyAsyncTaskInitV1(TaskInfo * const taskInfo, void *memcpyAddrInfo, const uint64_t cpySize);
-rtError_t MemcpyAsyncTaskInitV2(TaskInfo * const taskInfo, void *const dst, const uint64_t dstPitch,
-                                const void *const srcAddr, const uint64_t srcPitch, const uint64_t width,
-                                const uint64_t height, const uint32_t kind, const uint64_t fixedSize);
-rtError_t MemcpyAsyncTaskInitV3(TaskInfo * const taskInfo, uint32_t cpyType, const void *srcAddr,
-    void *desAddr, const uint64_t cpySize, const rtTaskCfgInfo_t *cfgInfo, const rtD2DAddrCfgInfo_t * const addrCfg);
-rtError_t MemcpyAsyncBatchTaskInit(TaskInfo * const taskInfo, void** const dsts, 
-    void** const srcs, const uint64_t* const sizes, const uint64_t count, const uint64_t fixedSize);
-rtError_t MemcpyAsyncD2HTaskInit(TaskInfo * const taskInfo, const void *srcAddr, const uint64_t cpySize,
-                                 uint32_t sqId, uint32_t pos);
-
-rtError_t UpdateEventTimeLine(TaskInfo * const taskInfo, const Event *const eventPtr);
-rtError_t EventRecordTaskInit(TaskInfo * const taskInfo, Event *const eventPtr, const bool isNotifyRecordFlag,
-                              const int32_t newEventId);
-rtError_t EventResetTaskInit(TaskInfo * const taskInfo, Event *const eventPtr,
-                             const bool isNotifyFlag, const int32_t eventIndex);
-rtError_t RemoteEventWaitTaskInit(TaskInfo * const taskInfo, Event *const eventRec,
-                                  const int32_t srcDeviceId, const int32_t eventIndex);
-rtError_t EventWaitTaskInit(TaskInfo * const taskInfo, Event *const eventRec, const int32_t eventIndex,
-                            const uint32_t timeout, const uint8_t waitFlag = 0U);
-
-rtError_t CreateL2AddrTaskInit(TaskInfo * const taskInfo, const uint64_t ptePtrAddr);
-rtError_t KernelFusionTaskInit(TaskInfo * const taskInfo, const FusionFlag fusFlag);
-rtError_t PCTraceTaskInit(TaskInfo * const taskInfo, const uint16_t enableTaskIndex,
-                          const uint16_t coreDims, std::shared_ptr<PCTrace> pcTracePtr);
-// task init func
-rtError_t CallbackLaunchTaskInit(TaskInfo* taskInfo, const rtCallback_t callBackFunction, void *const functionData,
-                                 const bool isBlockFlag, const int32_t evtId);
-rtError_t NpuGetFloatStaTaskInit(TaskInfo *taskInfo, void * const outputAddrPtr,
-                                 const uint64_t outputSize, const uint32_t checkMode,
-                                 bool debugFlag = false);
-rtError_t NpuClrFloatStaTaskInit(TaskInfo *taskInfo, const uint32_t checkMode, bool debugFlag = false);
-
-rtError_t WriteValueTaskInit(TaskInfo *taskInfo, uint64_t addr, WriteValueSize size,
-                             uint8_t *value, TaskWrCqeFlag cqeFlag);
-rtError_t WriteValuePtrTaskInit(TaskInfo *taskInfo, const void * const pointedAddr, TaskWrCqeFlag cqeFlag);
-void CcuLaunchTaskInit(TaskInfo *taskInfo, rtCcuTaskInfo_t *const ccuInfo);
-void CommonCmdTaskInit(TaskInfo * const taskInfo, const PhCmdType cmdType, const CommonCmdTaskInfo *cmdInfo);
-
-
-rtError_t GetDevMsgTaskInit(TaskInfo* taskInfo, const void *const devMemAddr,
-    const uint32_t devMemSize, const rtGetDevMsgType_t messageType);
 uint32_t CovertToFlipTaskId(const int32_t streamId, const uint32_t taskId, const Device * const dev);
 uint32_t CovertToFlipTaskId(const TaskInfo* const taskInfo, const uint32_t taskId);
-void FlipTaskInit(TaskInfo* taskInfo, const uint16_t flipNum);
 void GetExceptionArgs(TaskInfo* taskInfo, rtExceptionArgsInfo_t *argsInfo);
 
-// others
-uint32_t GetSqeNumForMemcopyAsync(const rtMemcpyKind_t kind, bool isModelByUb = false, uint32_t cpyType = UINT32_MAX, uint32_t cpyMethod = UINT32_MAX);
-rtError_t ConvertD2DCpyType(const Stream * const stm, uint32_t &cpyType, const void *const srcAddr, void *const desAddr);
-void RecycleTaskResourceForMemcpyAsyncTask(TaskInfo * const taskInfo);
-uint8_t GetMultipleTaskCqeNum(TaskInfo * const taskInfo);
-void DecMultipleTaskCqeNum(TaskInfo *taskInfo);
-void SetMultipleTaskCqeErrorInfo(TaskInfo *taskInfo, uint8_t sqeType, uint8_t errorType, uint32_t errorCode);
-void GetMultipleTaskCqeErrorInfo(TaskInfo * const taskInfo, volatile uint8_t &sqeType,
-    volatile uint8_t &errorType, volatile uint32_t &errorCode);
 void SetSqPos(TaskInfo* taskInfo, const uint32_t pos);
 void SetEndGraphNotifyWaitSqPos(TaskInfo* taskInfo, const uint32_t pos);
 
 void DoCompleteSuccess(TaskInfo* taskInfo, const uint32_t devId);
 void PrintErrorInfo(TaskInfo *taskInfo, const uint32_t devId);
-uint8_t ReduceOpcodeHigh(TaskInfo * const taskInfo);
-void IncMultipleTaskCqeNum(TaskInfo *taskInfo);
 
 void SaveTaskInfo(TaskInfo *const taskInfo, TaskInfo *submitTask);
-rtError_t InitFuncCallParaForStreamSwitchTaskV2(TaskInfo* taskInfo, rtStarsStreamSwitchExFcPara_t &fcPara,
-    const rtChipType_t chipType);
-rtError_t InitFuncCallParaForStreamSwitchTaskV1(TaskInfo* taskInfo, rtStarsStreamSwitchFcPara_t &fcPara,
-    const rtChipType_t chipType);
 void SetTaskTag(TaskInfo *taskInfo);
-rtError_t AllocDsaAddrTaskInit(TaskInfo * const taskInfo, const uint16_t sqId);
-rtError_t StarsVersionTaskInit(TaskInfo * const taskInfo);
-void SetStarsResultForStarsVersionTask(TaskInfo* taskInfo, const rtLogicCqReport_t &logicCq);
-void DoCompleteSuccessForStarsVersionTask(TaskInfo* taskInfo, const uint32_t devId);
-void TryToFreeEventIdAndDestroyEvent(Event **eventPtr, int32_t freeId, bool isNeedDestroy, bool isCaptureDestroy = false);
-rtError_t DestroyEventSync(Event *evt);
-rtError_t UpdateAddressTaskInit(TaskInfo* taskInfo, uint64_t devAddr, uint64_t len);
-rtError_t SqeUpdateTaskInit(TaskInfo* taskInfo, TaskInfo * const updateTask, void * const updateArgHandle = nullptr);
-uint32_t GetSendSqeNumForDavinciMultipleTask(const TaskInfo * const taskInfo);
-bool IsPcieDma(const uint32_t copyTypeFlag);
-uint8_t GetOpcodeForReduce(TaskInfo * const taskInfo);
-uint8_t ReduceOpcodeLow(TaskInfo * const taskInfo);
 void TaskCommonInfoInit(TaskInfo *taskInfo);
 bool IsSupportType(const uint16_t sqeType);
-uint32_t GetSendSqeNumForDirectWqeTask(const TaskInfo * const taskInfo);
-uint32_t GetSendSqeNumForAsyncDmaTask(const TaskInfo * const taskInfo);
-rtError_t UbDbSendTaskInit(TaskInfo *taskInfo, const rtUbDbInfo_t *dbInfo, const uint16_t source);
-void UbDirectSendTaskInit(TaskInfo *taskInfo, rtUbWqeInfo_t *wqeInfo);
-bool IsDavidUbDma(const uint32_t copyTypeFlag);
 bool IsDvppTask(const uint16_t sqeType);
 uint32_t GetProfTaskId(const TaskInfo * const taskInfo);
 uint32_t GetTaskId(const TaskInfo* const taskInfo);

@@ -12,34 +12,10 @@
 #include "stars_base.hpp"
 #include "stars_base_cond_isa_define.hpp"
 #include "task_base.hpp"
+#include "base_david.hpp"
 #include "starsv2_base.hpp"
 namespace cce {
 namespace runtime {
-
-static constexpr rtSocInfo_t CHIP_MC62CM12A_SOC_INFO[] = {
-    {CHIP_MC62CM12A, "MC62CM12AA"},
-};
-
-BATCH_REGISTER_SOC_INFO(CHIP_MC62CM12A_SOC_INFO, sizeof(CHIP_MC62CM12A_SOC_INFO) / sizeof(rtSocInfo_t));
-
-constexpr rtSocInfo_t DEV_INFO_MC_62[] = {
-    {CHIP_MC62CM12A, "MC62CM12AA"},
-    {CHIP_MC62CM12A, "MC62CM12AC"},
-    {CHIP_MC62CM12A, "MC62CM12AD"},
-    {CHIP_MC62CM12A, "MC62CM12AE"},
-    {CHIP_MC62CM12A, "MC62CM12AF"},
-    {CHIP_MC62CM12A, "MC62CM13AA"},
-    {CHIP_MC62CM12A, "MC62CM13AB"},
-    {CHIP_MC62CM12A, "MC62CM22AA"},
-    {CHIP_MC62CM12A, "MC62CM22AC"},
-    {CHIP_MC62CM12A, "MC62CM22AD"},
-    {CHIP_MC62CM12A, "MC62CM22AE"},
-    {CHIP_MC62CM12A, "MC62CM22AF"},
-    {CHIP_MC62CM12A, "MC62CM23AA"},
-    {CHIP_MC62CM12A, "MC62CM23AB"},
-};
-
-BATCH_REGISTER_DEV_INFO(DEV_INFO_MC_62, sizeof(DEV_INFO_MC_62) / sizeof(rtSocInfo_t));
 
 REGISTER_PLATFORM_LIB_INFO(CHIP_MC62CM12A, "libruntime_v201.so");
 
@@ -117,12 +93,16 @@ REGISTER_CHIP_FEATURE_SET(CHIP_MC62CM12A, CHIP_MC62CM12A_FEATURE);
 
 static constexpr uint32_t CQE_DEPTH = 1024U;
 
+static constexpr uint32_t RT_STARS_MAX_KERNEL_CREDIT_UINT32 = 254U; // STARS MAX KERNEL_CREDIT = 255.
+static constexpr uint32_t RT_STARS_MC62CM12A_DEFAULT_KERNEL_CREDIT_UINT32 = 9U; // The STARS MC62CM12A reference time is 301.989ms.
+static constexpr double RT_STARS_MC62CM12A_TASK_KERNEL_CREDIT_SCALE_US = 33554.432; // 2^24 / 500M *1000*1000(us)
+
 static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .engineType = "STARS",
     .isStars = true,
     .isStarsV2 = true,
     .pthreadStackSize = PTHREAD_STACK_SIZE,
-    .eventWaitTimeout = EventWaitTimeoutType::SET_OP_WAIT_TIMEOUT_CONFIG,
+    .eventWaitTimeout = EventWaitTimeoutType::SET_OP_WAIT_TIMEOUT_NOT_SUPPORT,
     .tsCount = 2U,
     .defaultTaskRatio = NORMAL_TASK_RATION,
     .sqTailOffset = DAVID_SIMPLE_SQ_TAIL_OFFSET,
@@ -154,13 +134,13 @@ static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .memInfoMapType = DEFAULT,
     .resAllocRange = TSDRV_RES_RANGE_ID,
     .supportSnapshot = SupportSnapshot::SUPPORT,
-    .MaxKernelCredit = 0,
+    .MaxKernelCredit = RT_STARS_MAX_KERNEL_CREDIT_UINT32,
     .eventTimestampFreq = RT_DEFAULT_TIMESTAMP_FREQ,
     .taskEngineType = EngineCreateType::STARS_ENGINE,
     .CmoSqeVersion = SqeVersion::CMO_SQE_VERSION_V1,
-    .DefaultKernelCredit = 0U,
-    .starsDefaultKernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT,
-    .KernelCreditScale = 0.0F,
+    .DefaultKernelCredit = RT_STARS_MC62CM12A_DEFAULT_KERNEL_CREDIT_UINT32,
+    .starsDefaultKernelCredit = RT_STARS_MC62CM12A_DEFAULT_KERNEL_CREDIT_UINT32,
+    .KernelCreditScale = RT_STARS_MC62CM12A_TASK_KERNEL_CREDIT_SCALE_US,
     .isSupportInitFuncCallPara = true,
     .rtsqVirtualAddr = {DAVID_SIMPLE_RTSQ_FSM_SEL_REG,
         STARS_SIMPLE_SQ_ENABLE_OFFSET,
@@ -179,7 +159,7 @@ static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .cqeDepth = CQE_DEPTH,
     .cqeWaitTimeout = RT_REPORT_MDC_TIMEOUT_TIME,
     .getRtsqPosition = UINT16_MAX,
-    .creditStartValue = 0U,
+    .creditStartValue = UINT16_MAX,
     .argsItemSize = MULTI_GRAPH_ARG_ENTRY_SIZE_OTH,
     .argInitCountSize = DEFAULT_INIT_CNT_OTH,
     .argsAllocatorSize = TINY_INIT_CNT_DEFAULT,
@@ -212,6 +192,7 @@ static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .eventPoolSize = 0U,
     .rtsqShamt = 0xFFU,
     .supportCreateTaskRes = SupportCreateTaskRes::CREATE_TASK_RES_SUPPORT_WITH_OFFLINE,
+    .physicalMemTypePolicy = PhysicalMemTypePolicy::DEFAULT,
     .aicNumForCoreStack = RT_AICORE_NUM_25,
     .engineWaitCompletionTImeout = 0UL,
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
@@ -233,8 +214,22 @@ static const DevProperties CHIP_MC62CM12A_PROPERTIES = {
     .maxTaskNumPerStream = 4054U,
     .maxTaskNumPerHugeStream = 0U,
     .rtsqReservedTaskNum = 35U,
+
+    .simtWarpSize = RT_MAX_THREAD_NUM_PER_WARP,
+    .simtMaxThreadPerVectorCore = RT_MAX_THREAD_PER_VECTOR_CORE,
+    .simtUbufPerVectorCore = RT_SIMT_AVAILBALE_UB_SIZE,
+    .simtMaxGridDimX = RT_SIMT_MAX_GRID_DIM_DEFAULT,
+    .simtMaxGridDimY = RT_SIMT_MAX_GRID_DIM_DEFAULT,
+    .simtMaxGridDimZ = RT_SIMT_MAX_GRID_DIM_DEFAULT,
+    .simtMaxBlockPerGrid = RT_SIMT_MAX_BLOCK_PER_GRID_DEFAULT,
+    .simtMaxThreadsPerBlock = RT_SIMT_MAX_THREADS_PER_BLOCK_DEFAULT,
+    .simtMaxBlockDimX = RT_SIMT_MAX_BLOCK_DIM_DEFAULT,
+    .simtMaxBlockDimY = RT_SIMT_MAX_BLOCK_DIM_DEFAULT,
+    .simtMaxBlockDimZ = RT_SIMT_MAX_BLOCK_DIM_DEFAULT,
     .cvArchType = DeviceCvArchType::CV_ARCH_INTERGRATION,
     .npuArch = 0,
+    .sqDisableStatPollingCycleNum = SQ_DISABLE_POLLING_CYCLE_ADC_CNT,
+    .ioDieNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_MC62CM12A, CHIP_MC62CM12A_PROPERTIES);

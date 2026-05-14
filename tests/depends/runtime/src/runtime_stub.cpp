@@ -371,6 +371,25 @@ rtError_t aclStub::rtMemcpyAsync(void *dst,  uint64_t destMax, const void *src, 
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtMemsetD32(void *dst, uint64_t destMax, uint32_t value, uint64_t count)
+{
+    (void)dst; 
+    (void)destMax; 
+    (void)value; 
+    (void)count;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtMemsetD32Async(void *dst, uint64_t destMax, uint32_t value, uint64_t count, rtStream_t stm)
+{
+    (void)dst; 
+    (void)destMax; 
+    (void)value; 
+    (void)count; 
+    (void)stm;
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtMemcpyAsyncEx(void *dst, uint64_t destMax, const void *src, uint64_t count, rtMemcpyKind_t kind, rtStream_t stream, rtMemcpyConfig_t *memcpyConfig)
 {
     return RT_ERROR_NONE;
@@ -1046,6 +1065,15 @@ rtError_t aclStub::rtsFuncGetByName(const rtBinHandle binHandle, const char_t *k
   return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtBinaryGetGlobal(const rtBinHandle binHandle, const char_t *name, void **dptr, size_t *size)
+{
+  (void)binHandle;
+  (void)name;
+  (void)dptr;
+  (void)size;
+  return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtCreateLaunchArgs(size_t argsSize, size_t hostInfoTotalSize, size_t hostInfoNum,
     void* argsData, rtLaunchArgsHandle* argsHandle)
 {
@@ -1101,6 +1129,17 @@ rtError_t aclStub::rtsLaunchKernelWithHostArgs(rtFuncHandle funcHandle, uint32_t
   (void)argsSize;
   (void)placeHolderArray;
   (void)placeHolderNum;
+  return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtLaunchKernelWithArgsArray(void *func, uint32_t numBlocks, rtStream_t stream,
+                                               rtKernelLaunchCfg_t *cfg, void **argsArray)
+{
+  (void)func;
+  (void)numBlocks;
+  (void)stream;
+  (void)cfg;
+  (void)argsArray;
   return RT_ERROR_NONE;
 }
 
@@ -1355,6 +1394,28 @@ rtError_t aclStub::rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandl
 {
     (void)funcHandle;
     (void)binHandle;
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtFunctionGetParamCount(const void *func, size_t *paramCount)
+{
+    (void)func;
+    if (paramCount != nullptr) {
+        *paramCount = 0;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t aclStub::rtFunctionGetParamInfo(const void *func, size_t paramIndex, size_t *paramOffset, size_t *paramSize)
+{
+    (void)func;
+    (void)paramIndex;
+    if (paramOffset != nullptr) {
+        *paramOffset = 0;
+    }
+    if (paramSize != nullptr) {
+        *paramSize = 0;
+    }
     return RT_ERROR_NONE;
 }
 
@@ -2442,6 +2503,13 @@ rtError_t aclStub::rtModelGetStreams(rtModel_t const mdl, rtStream_t *streams, u
     return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtModelGetId(rtModel_t mdl, uint32_t *modelId)
+{
+    (void)mdl;
+    (void)modelId;
+    return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtStreamGetTasks(rtStream_t const stm, rtTask_t *tasks, uint32_t *numTasks)
 {
     (void)stm;
@@ -2854,6 +2922,16 @@ rtError_t rtMemcpy(void *dst,  uint64_t destMax, const void *src, uint64_t count
 rtError_t rtMemcpyAsync(void *dst,  uint64_t destMax, const void *src, uint64_t count, rtMemcpyKind_t kind, rtStream_t stream)
 {
     return MockFunctionTest::aclStubInstance().rtMemcpyAsync(dst, destMax, src, count, kind, stream);
+}
+
+rtError_t rtMemsetD32(void *dst, uint64_t destMax, uint32_t value, uint64_t count)
+{
+    return MockFunctionTest::aclStubInstance().rtMemsetD32(dst, destMax, value, count);
+}
+
+rtError_t rtMemsetD32Async(void *dst, uint64_t destMax, uint32_t value, uint64_t count, rtStream_t stm)
+{
+    return MockFunctionTest::aclStubInstance().rtMemsetD32Async(dst, destMax, value, count, stm);
 }
 
 rtError_t rtMemcpyAsyncEx(void *dst,  uint64_t destMax, const void *src, uint64_t count, rtMemcpyKind_t kind,
@@ -3481,6 +3559,11 @@ rtError_t rtsFuncGetByName(const rtBinHandle binHandle, const char_t *kernelName
   return MockFunctionTest::aclStubInstance().rtsFuncGetByName(binHandle, kernelName, funcHandle);
 }
 
+
+rtError_t rtBinaryGetGlobal(const rtBinHandle binHandle, const char_t *name, void **dptr, size_t *size)
+{
+    return MockFunctionTest::aclStubInstance().rtBinaryGetGlobal(binHandle, name, dptr, size);
+}
 rtError_t rtCreateLaunchArgs(size_t argsSize, size_t hostInfoTotalSize, size_t hostInfoNum,
                              void* argsData, rtLaunchArgsHandle* argsHandle)
 {
@@ -3514,6 +3597,12 @@ rtError_t rtsLaunchKernelWithHostArgs(rtFuncHandle funcHandle, uint32_t numBlock
 {
   return MockFunctionTest::aclStubInstance().rtsLaunchKernelWithHostArgs(funcHandle, numBlocks, stm, cfg, hostArgs, argsSize,
                                                                          placeHolderArray, placeHolderNum);
+}
+
+rtError_t rtLaunchKernelWithArgsArray(void *func, uint32_t numBlocks, rtStream_t stream,
+                                      rtKernelLaunchCfg_t *cfg, void **argsArray)
+{
+  return MockFunctionTest::aclStubInstance().rtLaunchKernelWithArgsArray(func, numBlocks, stream, cfg, argsArray);
 }
 
 rtError_t rtMemExportToShareableHandle(rtDrvMemHandle handle, rtDrvMemHandleType handleType,
@@ -3697,6 +3786,16 @@ rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrTy
 rtError_t rtFunctionGetBinary(const rtFuncHandle funcHandle, rtBinHandle *binHandle)
 {
     return MockFunctionTest::aclStubInstance().rtFunctionGetBinary(funcHandle, binHandle);
+}
+
+rtError_t rtFunctionGetParamCount(const void *func, size_t *paramCount)
+{
+    return MockFunctionTest::aclStubInstance().rtFunctionGetParamCount(func, paramCount);
+}
+
+rtError_t rtFunctionGetParamInfo(const void *func, size_t paramIndex, size_t *paramOffset, size_t *paramSize)
+{
+    return MockFunctionTest::aclStubInstance().rtFunctionGetParamInfo(func, paramIndex, paramOffset, paramSize);
 }
 
 rtError_t rtModelDebugDotPrint(rtModel_t mdl)
@@ -4406,6 +4505,11 @@ rtError_t rtGetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, rtFunc
 rtError_t rtModelGetStreams(rtModel_t const mdl, rtStream_t *streams, uint32_t *numStreams)
 {
     return MockFunctionTest::aclStubInstance().rtModelGetStreams(mdl, streams, numStreams);
+}
+
+rtError_t rtModelGetId(rtModel_t mdl, uint32_t *modelId)
+{
+    return MockFunctionTest::aclStubInstance().rtModelGetId(mdl, modelId);
 }
 
 rtError_t rtStreamGetTasks(rtStream_t const stm, rtTask_t *tasks, uint32_t *numTasks)

@@ -16,7 +16,6 @@
 #include "error_code.h"
 #include "task_execute_time.h"
 #include "davinci_kernel_task.h"
-#include "task_info.h"
 #include "stars_cond_isa_helper.hpp"
 #include "inner_thread_local.hpp"
 #include "model_update_task.h"
@@ -58,8 +57,8 @@ rtError_t AllocCpyTmpMem(TaskInfo * const taskInfo, uint32_t &cpyType,
             ErrorCode::EE1013, std::to_string(size));
         errno_t rc = memcpy_s(memcpyAsyncTaskInfo->srcPtr, size, src, size);
         COND_RETURN_AND_MSG_OUTER(rc != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, __func__, "memcpy_s",
-            std::to_string(rc), strerror(rc), "src=" + std::to_string(reinterpret_cast<uintptr_t>(src)) + ", dest=" +
-            std::to_string(reinterpret_cast<uintptr_t>(memcpyAsyncTaskInfo->srcPtr)) + ", dest_max=" + std::to_string(size) +
+            std::to_string(rc), strerror(rc), "src=" + std::to_string(RtPtrToValue(src)) + ", dest=" +
+            std::to_string(RtPtrToValue(memcpyAsyncTaskInfo->srcPtr)) + ", dest_max=" + std::to_string(size) +
             ", count=" + std::to_string(size) + ".");
         src = (void *)memcpyAsyncTaskInfo->srcPtr;
     } else if ((cpyType == RT_MEMCPY_DEVICE_TO_HOST_EX) || (cpyType == RT_MEMCPY_DEVICE_TO_HOST)) {
@@ -118,13 +117,13 @@ rtError_t AllocCpyTmpMem(TaskInfo * const taskInfo, uint32_t &cpyType,
         if (stream->Device_()->IsAddrFlatDev()) {
             COND_PROC_RETURN_AND_MSG_OUTER(rc != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020,
                 (void)driver->HostMemFree(memcpyAsyncTaskInfo->srcPtr);memcpyAsyncTaskInfo->srcPtr = nullptr, __func__,
-                "memcpy_s", std::to_string(rc), strerror(rc), "src=" + std::to_string(reinterpret_cast<uintptr_t>(srcAddr)) +
+                "memcpy_s", std::to_string(rc), strerror(rc), "src=" + std::to_string(RtPtrToValue(srcAddr)) +
                 ", dest=" + std::to_string(offset) + ", dest_max=" + std::to_string(addrSize) +
                 ", count=" + std::to_string(addrSize) + ".");
         } else {
             COND_PROC_RETURN_AND_MSG_OUTER(rc != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020,
                 free(memcpyAsyncTaskInfo->srcPtr);memcpyAsyncTaskInfo->srcPtr = nullptr, __func__, "memcpy_s",
-                std::to_string(rc), strerror(rc), "src=" + std::to_string(reinterpret_cast<uintptr_t>(srcAddr)) +
+                std::to_string(rc), strerror(rc), "src=" + std::to_string(RtPtrToValue(srcAddr)) +
                 ", dest=" + std::to_string(offset) + ", dest_max=" + std::to_string(addrSize) +
                 ", count=" + std::to_string(addrSize) + ".");
         }
@@ -222,8 +221,8 @@ rtError_t AllocCpyTmpMemFor3588(TaskInfo * const taskInfo, uint32_t &cpyType,
             error, size, stream->Device_()->Id_());
         const errno_t rc = memcpy_s(memcpyAsyncTaskInfo->srcPtr, size, src, size);
         COND_RETURN_AND_MSG_OUTER(rc != EOK, RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, __func__, "memcpy_s",
-            std::to_string(rc), strerror(rc), "src=" + std::to_string(reinterpret_cast<uintptr_t>(src)) + ", dest=" +
-            std::to_string(reinterpret_cast<uintptr_t>(memcpyAsyncTaskInfo->srcPtr)) + ", dest_max=" + std::to_string(size) + 
+            std::to_string(rc), strerror(rc), "src=" + std::to_string(RtPtrToValue(src)) + ", dest=" +
+            std::to_string(RtPtrToValue(memcpyAsyncTaskInfo->srcPtr)) + ", dest_max=" + std::to_string(size) + 
             ", count=" + std::to_string(size) + ".");
         src = (void *)memcpyAsyncTaskInfo->srcPtr;
     } else if ((cpyType == RT_MEMCPY_DEVICE_TO_HOST_EX) || (cpyType == RT_MEMCPY_DEVICE_TO_HOST)) {
@@ -1428,8 +1427,6 @@ static rtError_t AllocFuncCallMemForMemWaitTask(TaskInfo* taskInfo)
     return RT_ERROR_NONE;
 }
 
-
-
 rtError_t MemWaitValueTaskInit(TaskInfo *taskInfo, const void * const devAddr,
                                const uint64_t value, const uint32_t flag)
 {
@@ -1732,7 +1729,6 @@ rtError_t GetCaptureResetTaskParams(const TaskInfo* const taskInfo, rtTaskParams
     return RT_ERROR_NONE;
 }
 
-
 rtError_t GetWriteValueTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params)
 {
     params->type = RT_TASK_VALUE_WRITE;
@@ -1813,7 +1809,45 @@ rtError_t UpdateWaitValueTaskParams(TaskInfo* const taskInfo, rtTaskParams* cons
         taskInfo->u.memWaitValueTask.value, taskInfo->u.memWaitValueTask.flag);
     return RT_ERROR_NONE;
 }
+#endif
 
+#if F_DESC("CreateL2AddrTask")
+rtError_t CreateL2AddrTaskInit(TaskInfo * const taskInfo, const uint64_t ptePtrAddr)
+{
+    CreateL2AddrTaskInfo *createL2AddrTaskInfo = &(taskInfo->u.createL2AddrTaskInfo);
+    TaskCommonInfoInit(taskInfo);
+
+    taskInfo->type = TS_TASK_TYPE_CREATE_L2_ADDR;
+    taskInfo->typeName = "CREATE_L2_ADDR";
+    createL2AddrTaskInfo->ptePA = ptePtrAddr;
+    return RT_ERROR_NONE;
+}
+
+void ToCommandBodyForCreateL2AddrTask(TaskInfo * const taskInfo, rtCommand_t *const command)
+{
+    CreateL2AddrTaskInfo *createL2AddrTaskInfo = &(taskInfo->u.createL2AddrTaskInfo);
+    Stream * const stream = taskInfo->stream;
+
+    command->u.createL2Addr.l2BaseVaddrForsdma =
+        RtPtrToValue<void *>(stream->Device_()->GetL2Buffer_());
+    RT_LOG(RT_LOG_DEBUG, "l2BaseVaddrForsdma=%#" PRIx64, command->u.createL2Addr.l2BaseVaddrForsdma);
+    command->u.createL2Addr.ptePA = createL2AddrTaskInfo->ptePA;
+    RT_LOG(RT_LOG_DEBUG, "ptePA=%#" PRIx64, command->u.createL2Addr.ptePA);
+    command->u.createL2Addr.pid = PidTidFetcher::GetCurrentPid();
+    command->u.createL2Addr.virAddr = MAX_UINT32_NUM;
+}
+#endif
+
+#if F_DESC("UpdateAddressTask")
+rtError_t UpdateAddressTaskInit(TaskInfo* taskInfo, uint64_t devAddr, uint64_t len)
+{
+    TaskCommonInfoInit(taskInfo);
+    taskInfo->typeName = "Update_Address";
+    taskInfo->type = TS_TASK_TYPE_UPDATE_ADDRESS;
+    taskInfo->u.updateAddrTask.devAddr = devAddr;
+    taskInfo->u.updateAddrTask.len = len;
+    return RT_ERROR_NONE;
+}
 #endif
 
 }  // namespace runtime

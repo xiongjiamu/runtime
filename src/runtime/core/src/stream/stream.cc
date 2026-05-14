@@ -11,6 +11,8 @@
 #include "stream.hpp"
 #include "model_update_task.h"
 #include "runtime_handle_guard.h"
+#include "arg_loader.hpp"
+#include "stars_arg_manager.hpp"
 #include "stream_sqcq_manage.hpp"
 #include "cond_c.hpp"
 #include "runtime.hpp"
@@ -43,6 +45,8 @@
 #include "sq_addr_memory_pool.hpp"
 #include "capture_model_utils.hpp"
 #include "davinci_kernel_task.h"
+#include "kernel_fusion_task.h"
+#include "event_task.h"
 #include <thread>
 #include "ctrl_sq.hpp"
 #include <cstring>
@@ -201,6 +205,7 @@ Stream::~Stream()
             dvppRRTaskAddr_ = nullptr;
         }
 
+        ReleaseStreamArgRes();
         ReleaseStreamTaskRes();
         if (hcclIndex_ != static_cast<uint16_t>(UINT16_MAX)) {
             const std::lock_guard<std::mutex> lk(device_->GetHcclStreamIndexMutex());
@@ -760,6 +765,10 @@ rtError_t Stream::Setup()
     TIMESTAMP_BEGIN(rtStreamCreate_CreateTaskResource);
     CreateStreamTaskRes();
     TIMESTAMP_END(rtStreamCreate_CreateTaskResource);
+
+    error = CreateStreamArgRes();
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "new args res manage fail.");
+
     SetMaxTaskId(isDisableThread);
     if (GetIsSupportASyncRecycle() && isHasPcieBar_) {
         static_cast<void>(CreateArgRecycleList(STREAM_PUBLIC_TASK_BUFF_SIZE));
@@ -808,8 +817,34 @@ void Stream::ResetSqCq(void)
 
 rtError_t Stream::CreateStreamArgRes()
 {
+    argManage_ = new (std::nothrow) PcieArgManage(this);
+    if (argManage_ == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "new PcieArgManage fail for stream.");
+        return RT_ERROR_CALLOC;
+    }
     return RT_ERROR_NONE;
 }
+
+void Stream::ReleaseStreamArgRes()
+{
+    isHasArgPool_ = false;
+    if (argManage_ != nullptr) {
+        argManage_->ReleaseArgRes();
+        DELETE_O(argManage_);
+    }
+}
+
+uint32_t Stream::GetArgPos() const { return UINT32_MAX; }
+
+void Stream::ArgReleaseSingleTask(TaskInfo* const taskInfo, bool freeStmPool)
+{
+    UNUSED(taskInfo);
+    UNUSED(freeStmPool);
+}
+
+void Stream::ArgReleaseStmPool(TaskInfo* const taskInfo) const { UNUSED(taskInfo); }
+
+void Stream::ArgReleaseMultipleTask(TaskInfo* const taskInfo) { UNUSED(taskInfo); }
 
 rtError_t Stream::SetupWithoutBindSq()
 {
@@ -3410,24 +3445,16 @@ rtError_t Stream::UpdateAllPersistentTask()
     delayRecycleTaskid_.clear();
     taskPersistentHead_.Set(0U);
     taskPersistentTail_.Set(0U);
-    errno_t ret = memset_s(taskPersistentBuff_, sizeof(taskPersistentBuff_), 0U, sizeof(taskPersistentBuff_));
-    COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_STREAM_NEW,
-        "Failed to call memset_s to set taskPersistentBuff_, dest=%p, dest_max=%zu, c=0, count=%zu, retCode=%d.",
-         taskPersistentBuff_, sizeof(taskPersistentBuff_), sizeof(taskPersistentBuff_), ret);
-    ret =
+    errno_t ret =
         memset_s(posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), 0XFF, posToTaskIdMapSize_ * sizeof(uint16_t));
     COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_STREAM_NEW,
         "Failed to call memset_s to set posToTaskIdMap_, dest=%p, dest_max=%zu, c=0xFF, count=%zu, retCode=%d.",
         posToTaskIdMap_, posToTaskIdMapSize_ * sizeof(uint16_t), posToTaskIdMapSize_ * sizeof(uint16_t), ret);
     Model* mdl = Model_();
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
-    // 存在融合后sqe变多的场景
+    // 存在融合后sqe变多的场景，这里的buffer是按内存64字节逐个访问，为了提升性能不做memset
     std::unique_ptr<uint8_t[]> sqeBufferBackup(new (std::nothrow) uint8_t[sqeBufferSize_]);
     COND_RETURN_ERROR(!sqeBufferBackup, RT_ERROR_STREAM_NEW, "New sqeBufferBackup failed, size=%u", sqeBufferSize_);
-    ret = memset_s(sqeBufferBackup.get(), sqeBufferSize_, 0U, sqeBufferSize_);
-    COND_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_STREAM_NEW,
-        "Failed to call memset_s to set sqeBufferBackup, dest=%p, dest_max=%u, c=0, count=%u, retCode=%d.",
-        sqeBufferBackup.get(), sqeBufferSize_, sqeBufferSize_, ret);
 
     uint32_t totalSendSqeNum = 0U;
     rtError_t error = RT_ERROR_NONE;
@@ -3777,7 +3804,6 @@ rtError_t Stream::StarsWaitForTask(const uint32_t taskId, const bool isNeedWaitS
     RT_LOG(RT_LOG_DEBUG, "Begin wait for task, device_id=%u, stream_id=%d, task_id=%u, finish_task_id=%u, "
         "last_task_id=%u, timeout=%dms.", deviceId, streamId_, taskId, finishTaskId_, lastTaskId_, timeout);
 
-    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
     if ((!device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_STREAM_DOT_SYNC)) && (GetBindFlag())) {
         return ModelWaitForTask(taskId, isNeedWaitSyncCq);
     }
@@ -3811,6 +3837,7 @@ rtError_t Stream::StarsWaitForTask(const uint32_t taskId, const bool isNeedWaitS
         this->SetSyncRemainTime(remainTime);
 #if !(defined(__arm__))
         SetStreamAsyncRecycleFlag(true);
+        const rtChipType_t chipType = Runtime::Instance()->GetChipType();
         if (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
             errorCode = TaskReclaimByStream(this, false);
             currentId = static_cast<uint32_t>(GetRecycleEndTaskId());

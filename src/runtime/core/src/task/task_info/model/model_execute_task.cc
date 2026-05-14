@@ -50,7 +50,7 @@ static rtError_t SaveFuncCallDataForModelExecuteTask(TaskInfo * const taskInfo,
     ModelExecuteTaskInfo *modelExecuteTaskInfo = &(taskInfo->u.modelExecuteTaskInfo);
 
     uint8_t *dstMem =
-        reinterpret_cast<uint8_t *>(modelExecuteTaskInfo->model->GetFuncCallHostMem()) + sizeof(RtStarsModelExeFuncCall);
+        RtPtrToPtr<uint8_t *>(modelExecuteTaskInfo->model->GetFuncCallHostMem()) + sizeof(RtStarsModelExeFuncCall);
 
     rtError_t ret = memcpy_s(dstMem, (headSqArrMax * sizeof(uint64_t)),
                              headSq.data(), (headSqArrMax * sizeof(uint64_t)));
@@ -272,22 +272,21 @@ static rtError_t ConstructFuncCallPara(TaskInfo * const taskInfo, rtStarsModelEx
         }
         funcCallPara.sqFsmSelBasAddr = baseAddr + DAVID_SIMPLE_RTSQ_FSM_SEL_REG;
     }
-    funcCallPara.sqVirtualAddr =
-            static_cast<uint64_t>(reinterpret_cast<uintptr_t>(stream->Device_()->GetSqVirtualArrBaseAddr_()));
-    funcCallPara.dfxAddr = reinterpret_cast<uint64_t>(modelExecuteTaskInfo->model->GetDfxPtr());
+    funcCallPara.sqVirtualAddr = RtPtrToValue(stream->Device_()->GetSqVirtualArrBaseAddr_());
+    funcCallPara.dfxAddr = RtPtrToValue(modelExecuteTaskInfo->model->GetDfxPtr());
     return RT_ERROR_NONE;
 }
 
 static void PrintDebugInfoForModelExecute(const Model *model)
 {
     if (CheckLogLevel(static_cast<int32_t>(RUNTIME), DLOG_DEBUG) == 1) {
-        const uint32_t *const cmdF = reinterpret_cast<const uint32_t *>(model->GetFuncCallHostMem());
+        const uint32_t *const cmdF = RtPtrToPtr<const uint32_t *>(model->GetFuncCallHostMem());
         for (size_t i = 0UL; i < (sizeof(RtStarsModelExeFuncCall) / sizeof(uint32_t)); i++) {
             RT_LOG(RT_LOG_DEBUG, "model execute before h2d instr[%zu]=0x%08x", i, *(cmdF + i));
         }
 
-        const uint64_t *const cmdS = reinterpret_cast<const uint64_t *>(
-            reinterpret_cast<uint8_t *>(model->GetFuncCallHostMem()) + sizeof(RtStarsModelExeFuncCall));
+        const uint64_t *const cmdS = RtPtrToPtr<const uint64_t *>(
+            RtPtrToPtr<uint8_t *>(model->GetFuncCallHostMem()) + sizeof(RtStarsModelExeFuncCall));
         for (size_t i = 0UL; i < ((model->GetFunCallMemSize() - sizeof(RtStarsModelExeFuncCall)) / sizeof(uint64_t));
              i++) {
             RT_LOG(RT_LOG_DEBUG, "model execute before h2d sq data[%zu]=%#" PRIx64, i, *(cmdS + i));
@@ -326,14 +325,14 @@ rtError_t PrepareSqeInfoForModelExecuteTask(TaskInfo * const taskInfo)
                 reinterpret_cast<void *>(&funcCall), sizeof(RtStarsModelExeFuncCall));
             COND_PROC_RETURN_ERROR_MSG_INNER(ret != EOK, RT_ERROR_SEC_HANDLE, (void)FreeFuncCallHostMemAndSvmMem(taskInfo),
                 "Failed to call memcpy_s to copy funcCall, src=%p, dest=%p, dest_max=%zu, count=%zu, retCode=%#x.",
-                reinterpret_cast<void *>(&funcCall), model->GetFuncCallHostMem(), sizeof(RtStarsModelExeFuncCall),
+                RtPtrToPtr<void *>(&funcCall), model->GetFuncCallHostMem(), sizeof(RtStarsModelExeFuncCall),
                 sizeof(RtStarsModelExeFuncCall), ret);
             RT_LOG(RT_LOG_DEBUG,"model first execute.funcCallHostMem=%#" PRIx64, model->GetFuncCallHostMem());
 
             const rtMemcpyKind_t kind = (
                 taskInfo->stream->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_MEM_COPY_DOT_D2D_ONLY)) ? 
                 RT_MEMCPY_DEVICE_TO_DEVICE : RT_MEMCPY_HOST_TO_DEVICE;
-            ret = (dev->Driver_())->MemCopySync((void*)(uintptr_t)(model->GetFuncCallSvmMem()),
+            ret = (dev->Driver_())->MemCopySync(RtValueToPtr<void *>(model->GetFuncCallSvmMem()),
                 model->GetFunCallMemSize(), model->GetFuncCallHostMem(), model->GetFunCallMemSize(), kind);
 
             PrintDebugInfoForModelExecute(model);
@@ -453,11 +452,11 @@ void PrintErrorModelExecuteTaskFuncCall(TaskInfo *const task)
     }
     const auto ret = task->stream->Device_()->Driver_()->MemCopySync(starsModelExefuncCall,
         model->GetFunCallMemSize(),
-        reinterpret_cast<void *>(model->GetFuncCallSvmMem()),
+        RtValueToPtr<void *>(model->GetFuncCallSvmMem()),
         model->GetFunCallMemSize(),
         RT_MEMCPY_DEVICE_TO_HOST);
     if (ret == RT_ERROR_NONE) {
-        const uint32_t *cmd = reinterpret_cast<const uint32_t *>(starsModelExefuncCall);
+        const uint32_t *cmd = RtPtrToPtr<const uint32_t *>(starsModelExefuncCall);
         for (size_t i = 0UL; i < (sizeof(RtStarsModelExeFuncCall) / sizeof(uint32_t)); i += 8UL) {
             RT_LOG(RT_LOG_ERROR,
                 "FuncCall data : %08x %08x %08x %08x %08x %08x %08x %08x",
@@ -670,10 +669,15 @@ void ReportModelEndGraphErrorForNotifyWaitTask(TaskInfo *taskInfo, const uint32_
         RT_LOG(RT_LOG_ERROR, "this model is not in current context.");
         return;
     }
+
     TaskInfo mdlExecTsk = {};
     InitByStream(&mdlExecTsk, taskInfo->stream);
     /* In stars, modelExecute task is always followed by an endgraph task, modelExecuteTaskId = endgraphTaskId - 1 */
     mdlExecTsk.id = taskInfo->id - 1U;
+    mdlExecTsk.tid = taskInfo->tid;
+    RT_LOG(RT_LOG_INFO, "stream_id=%d, task_id=%hu, model_id=%u, tid=%u",
+        mdlExecTsk.stream->Id_(), mdlExecTsk.id, mdl->Id_(), mdlExecTsk.tid);
+
     (void)ModelExecuteTaskInit(&mdlExecTsk, mdl, mdl->Id_(), 0U);
     (void)DoCompleteStarsErrorForModelExecuteTask(&mdlExecTsk, devId, taskInfo->errorCode);
     ModelExecuteTaskUnInit(&mdlExecTsk);

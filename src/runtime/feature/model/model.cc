@@ -17,6 +17,7 @@
 #include "davinci_kernel_task.h"
 #include "context.hpp"
 #include "stream.hpp"
+#include "stars_arg_manager.hpp"
 #include "api.hpp"
 #include "task.hpp"
 #include "notify.hpp"
@@ -26,7 +27,6 @@
 #include "task_info.hpp"
 #include "task_submit.hpp"
 #include "stub_task.hpp"
-#include "task_info.h"
 #include "utils.h"
 #include "model_maintaince_task.h"
 #include "model_execute_task.h"
@@ -91,7 +91,7 @@ Model::~Model() noexcept
 
     const std::list<Stream *> streamsCpy(streams_);
     for (Stream * const streamObj : streamsCpy) {
-        (void)UnbindStream(streamObj, true);
+        (void)UnbindStream(streamObj, false);
         if (streamObj->GetModelNum() == 0 && !(streamObj->IsAutoSplitSq() && streamObj->IsSlaveStream())) {
             context_->InsertStreamList(streamObj);
         }
@@ -1955,8 +1955,7 @@ rtError_t Model::SendTaskToAicpu(const rtKernelLaunchNames_t * const launchNames
     std::function<void()> const devTaskRecycle = [&dev, &kernTask]() {
         (void)dev->GetTaskFactory()->Recycle(kernTask);
     };
-    ArgLoader * const devArgLdr = dev->ArgLoader_();
-    ArgLoaderResult result{};
+    StarsArgLoaderResult result{};
     ScopeGuard taskGuard(devTaskRecycle);
     // Init task
    AicpuTaskInit(kernTask, static_cast<uint16_t>(coreDim), flag);
@@ -1969,7 +1968,7 @@ rtError_t Model::SendTaskToAicpu(const rtKernelLaunchNames_t * const launchNames
     rtArgsEx_t argsInfo = {};
     argsInfo.args = const_cast<void *>(args);
     argsInfo.argsSize = argsSize;
-    rtError_t retErr = devArgLdr->LoadCpuKernelArgs(&argsInfo, stm, &result);
+    rtError_t retErr = stm->LoadArgsInfo(&argsInfo, false, &result, LoadPolicy::LP_CPU_KRN);
     ERROR_RETURN(retErr, "Failed to load cpu Kernel args , retCode=%d.", retErr);
 
     SetArgs(kernTask, result.kerArgs, argsSize, result.handle);
