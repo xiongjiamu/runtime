@@ -101,7 +101,7 @@ TEST_F(PLATFORM_UTEST, NtsMetricsParamValidationExpandsDefaultEvents) {
 
     EXPECT_EQ(true, ParamValidation::instance()->CheckProfilingParams(params));
     EXPECT_EQ("0x301,0x312,0x315,0x316,0x32e,0x701,0x202,0x203,0x1,0x35",
-        params->ntsPmuProfilingEvents);
+        params->ntsPmuEvents);
 }
 
 TEST_F(PLATFORM_UTEST, NtsMetricsParamValidationRejectsUnsupportedPlatform) {
@@ -117,7 +117,7 @@ TEST_F(PLATFORM_UTEST, NtsMetricsParamValidationRejectsUnsupportedPlatform) {
     params->ntsMetrics = "PipeUtilization";
 
     EXPECT_EQ(false, ParamValidation::instance()->CheckProfilingParams(params));
-    EXPECT_TRUE(params->ntsPmuProfilingEvents.empty());
+    EXPECT_TRUE(params->ntsPmuEvents.empty());
 }
 
 TEST_F(PLATFORM_UTEST, NtsMetricsReturnsEmptyBeforePlatformInit) {
@@ -155,11 +155,11 @@ TEST_F(PLATFORM_UTEST, NtsMetricsValidationAcceptsCustomEventsAndRejectsInvalidI
 
     auto params = std::make_shared<analysis::dvvp::message::ProfileParams>();
     params->ntsMetrics = "Custom:0x301,0x312";
-    params->ntsPmuProfilingEvents = "0x301,0x312";
+    params->ntsPmuEvents = "0x301,0x312";
     EXPECT_EQ(true, ParamValidation::instance()->CheckNtsMetricsIsValid(params));
 
     params->ntsMetrics = "TaskTime";
-    params->ntsPmuProfilingEvents.clear();
+    params->ntsPmuEvents.clear();
     EXPECT_EQ(false, ParamValidation::instance()->CheckNtsMetricsIsValid(params));
 }
 
