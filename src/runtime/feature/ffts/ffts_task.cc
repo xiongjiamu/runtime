@@ -317,6 +317,7 @@ rtError_t FftsPlusTaskInit(TaskInfo* taskInfo, const rtFftsPlusTaskInfo_t * cons
     fftsPlusTask->unloadDumpInfoLen = 0U;
     fftsPlusTask->argsHandleInfoNum = fftsPlusTaskInfo->argsHandleInfoNum;
     fftsPlusTask->argsHandleInfoPtr = nullptr;
+    fftsPlusTask->reservedData = 0U;
 
     uint32_t descAddrType = fftsPlusTaskInfo->descAddrType;
     RT_LOG(RT_LOG_INFO, "totalContextNum=%hu, readyContextNum=%hu, flag=%u, descAddrType=%u, argsHandleInfoNum=%u.",
@@ -348,6 +349,15 @@ rtError_t FftsPlusTaskInit(TaskInfo* taskInfo, const rtFftsPlusTaskInfo_t * cons
     }
 
     fftsPlusTask->descBufLen = fftsPlusTaskInfo->descBufLen;
+    if (fftsPlusTask->descBufLen == 384ULL) {
+        constexpr uint64_t offset = 2ULL * 128ULL + 8ULL;
+        if (fftsPlusTaskInfo->descBuf != nullptr) {
+            const uint32_t *srcData = reinterpret_cast<const uint32_t *>(
+                static_cast<const uint8_t *>(fftsPlusTaskInfo->descBuf) + offset);
+            fftsPlusTask->reservedData = *srcData;
+            RT_LOG(RT_LOG_INFO, "reservedData=%#010x", fftsPlusTask->reservedData);
+        }
+    }
     error = RT_ERROR_INVALID_VALUE;
     if (descAddrType == RT_FFTS_PLUS_CTX_DESC_ADDR_TYPE_HOST) {
         if ((taskInfo->stream->Device_() != nullptr) &&
@@ -846,12 +856,13 @@ void PrintErrorInfoForFftsPlusTask(TaskInfo* taskInfo, const uint32_t devId)
 
 void DoCompleteSuccForFftsPlusTask(TaskInfo* taskInfo, const uint32_t devId)
 {
+    FftsPlusTaskInfo *fftsPlusTask = &taskInfo->u.fftsPlusTask;
     if (unlikely(taskInfo->errorCode != static_cast<uint32_t>(RT_ERROR_NONE))) {
         Stream * const stream = taskInfo->stream;
         uint32_t errorCode = taskInfo->errorCode;
         taskInfo->stream->Device_()->PrintExceedLimitHcclStream();
-        RT_LOG(RT_LOG_ERROR, "fftsplus report error, retCode=%#x, [%s].",
-               taskInfo->errorCode, GetTsErrCodeDesc(taskInfo->errorCode));
+        RT_LOG(RT_LOG_ERROR, "fftsplus report error, retCode=%#x, [%s], reservedData=%#010x.",
+           taskInfo->errorCode, GetTsErrCodeDesc(taskInfo->errorCode), fftsPlusTask->reservedData);
 
         RT_LOG(RT_LOG_INFO, "mte_error=%u, errcode=0x%x", taskInfo->mte_error, taskInfo->stream->GetErrCode());
         if (MEM_ERROR_CODE.find(taskInfo->mte_error) != MEM_ERROR_CODE.end()) {
