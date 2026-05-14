@@ -95,7 +95,7 @@ TEST_F(PLATFORM_UTEST, NtsMetricsParamValidationExpandsDefaultEvents) {
         .will(returnValue(PlatformType::CHIP_MDC_V2));
     EXPECT_EQ(PROFILING_SUCCESS, platform->Init());
 
-    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams);
+    auto params = std::make_shared<analysis::dvvp::message::ProfileParams>();
     params->devices = "all";
     params->ntsMetrics = "PipeUtilization";
 
@@ -112,7 +112,7 @@ TEST_F(PLATFORM_UTEST, NtsMetricsParamValidationRejectsUnsupportedPlatform) {
         .will(returnValue(PlatformType::CHIP_V4_1_0));
     EXPECT_EQ(PROFILING_SUCCESS, platform->Init());
 
-    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams);
+    auto params = std::make_shared<analysis::dvvp::message::ProfileParams>();
     params->devices = "all";
     params->ntsMetrics = "PipeUtilization";
 
@@ -164,8 +164,8 @@ TEST_F(PLATFORM_UTEST, NtsMetricsValidationAcceptsCustomEventsAndRejectsInvalidI
 }
 
 TEST_F(PLATFORM_UTEST, AclprofSetConfigRejectsInvalidNtsMetricsArgs) {
-    EXPECT_EQ(15, static_cast<int32_t>(ACL_PROF_NTS_METRICS));
-    EXPECT_EQ(16, static_cast<int32_t>(ACL_PROF_ARGS_MAX));
+    EXPECT_EQ(static_cast<int32_t>(ACL_PROF_SCALE) + 1, static_cast<int32_t>(ACL_PROF_NTS_METRICS));
+    EXPECT_EQ(static_cast<int32_t>(ACL_PROF_NTS_METRICS) + 1, static_cast<int32_t>(ACL_PROF_ARGS_MAX));
 
     std::string config("PipeUtilization");
     EXPECT_EQ(ACL_ERROR_INVALID_PARAM, aclprofSetConfig(ACL_PROF_NTS_METRICS, config.c_str(), 0));
