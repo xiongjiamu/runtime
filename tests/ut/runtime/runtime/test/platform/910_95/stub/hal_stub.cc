@@ -1812,3 +1812,34 @@ DLLEXPORT drvError_t halPutTsegInfo(uint32_t devid, struct halTsegInfo *tsegInfo
 {
     return DRV_ERROR_NONE;
 }
+
+drvError_t halMemPoolCreate(soma_mem_pool_t pool, soma_mem_pool_prop prop)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolDestroy(soma_mem_pool_t pool)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolMalloc(soma_mem_pool_t pool, uint64_t va, uint64_t size, int32_t policy)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolFree(soma_mem_pool_t pool, uint64_t va, int32_t policy)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolSetWatermark(uint32_t deviceId, uint64_t poolId, uint64_t size)
+{
+    return DRV_ERROR_NONE;
+}
+
+drvError_t halMemPoolTrim(soma_mem_pool_t pool, uint64_t *size, uint64_t poolUsedSize, uint64_t poolFreeSize)
+{
+    return DRV_ERROR_NONE;
+}
+
