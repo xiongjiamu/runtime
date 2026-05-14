@@ -96,6 +96,7 @@ void rtRegisterVariable(void *binHandle, const void *hostVar,
 | Ascend 950PR/Ascend 950DT | √ |
 | Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
 | Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
+| Atlas 推理系列产品 | √ |
 
 ---
 
@@ -104,11 +105,8 @@ void rtRegisterVariable(void *binHandle, const void *hostVar,
 - **适用场景**：异构编译场景（Host & Device 代码混合编译，生成一个可执行文件）
 - **支持变量类型**：`__gm__` 修饰的全局变量（对标 CUDA `__device__`）
 - **不支持 AICPU 算子全局变量**
-- **不支持 GE 入图**
-- **不支持 static 修饰的全局变量**
 - **多设备约束**：符号地址仅针对当前 Device 有效，不支持跨 Device 使用
 - **异步接口约束**：需传入有效 Stream，返回后需流同步才能访问数据
-- **Graph 支持**：支持在 aclGraph 中使用异步拷贝接口
 
 ---
 
@@ -134,8 +132,6 @@ void rtRegisterVariable(void *binHandle, const void *hostVar,
 ---
 
 ## Design（设计方案）
-
-详见需求设计文档：`docs/2026-04-28-runtime-symbol-interface-需求设计.md`
 
 ### 核心数据结构
 
@@ -173,24 +169,3 @@ Api（接口层） → ApiDecorator → ApiErrorDecorator → ApiImpl → Symbol
 | `tests/ut/acl/testcase/acl_runtime_unittest.cpp` | 修改 | 新增 ACL UT 测试 |
 | `tests/ut/runtime/runtime/test/rt_utest_symbol.cc` | 新增 | RT UT 测试 |
 | `docs/03_api_ref/11-11_设备符号内存操作.md` | 新增 | API 参考文档 |
-
----
-
-## Status
-
-| 模块 | 状态 |
-|------|------|
-| 需求设计 | ✅ 完成 |
-| 接口设计 | ✅ 完成 |
-| 代码实现 | ✅ 完成 |
-| UT 测试 | ✅ 完成 |
-| API 文档 | ✅ 完成 |
-| ST 测试 | 📝 待开发 |
-
----
-
-## Related Links
-
-- 需求设计文档：`docs/2026-04-28-runtime-symbol-interface-需求设计.md`
-- API 参考文档：`docs/03_api_ref/11-11_设备符号内存操作.md`
-- 代码分支：`feature/runtime-symbol-interface`
