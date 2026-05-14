@@ -1412,13 +1412,9 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &arg;
     argsInfo.argsSize = 4100;
-<<<<<<< HEAD
-    Stream *stream = (Stream *)ctx->DefaultStream_();
-=======
     Stream *stream = (Stream *)ctx->DefaultStream_();
     rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
     launchKernelExtendArgs.argsInfo = &argsInfo;
->>>>>>> refactor: move aix kernel launch v2 flow out of context
     rtChipType_t oldChipType = ((RawDevice *)(ctx->Device_()))->chipType_;
     ((RawDevice *)(ctx->Device_()))->chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x400)));
     error = StreamLaunchKernelV2(kernelPtr, 8, stream, &launchKernelExtendArgs, true);
