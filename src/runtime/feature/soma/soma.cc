@@ -15,11 +15,14 @@ namespace runtime {
 
 rtError_t SomaApi::StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps)
 {
+    rtError_t error = PoolRegistry::Instance().Init();
+    ERROR_RETURN_MSG_INNER(error, "PoolRegistry init failed.");
+
     rtMemPoolProps curPoolProps = *poolProps;
     size_t freeSize = 0;
     size_t totalSize = 0;
     uint32_t phyDevId;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(curPoolProps.devId, &phyDevId, false);
+    error = Runtime::Instance()->ChgUserDevIdToDeviceId(curPoolProps.devId, &phyDevId, false);
     ERROR_RETURN_MSG_INNER(error, "Convert user devId to physical devId failed! userDevId=%u, error Code=%u!",
         curPoolProps.devId, static_cast<uint32_t>(error));
 
