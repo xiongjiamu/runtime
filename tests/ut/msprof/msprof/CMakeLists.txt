@@ -147,7 +147,6 @@ set(profilerSrcList
 set(profilerSrcFile
     test/main.cpp
     test/msprof_reporter_utest.cpp
-    # test/prof_acl_core_utest.cpp  # builds OK after fixes, but runtime threading crashes (StartReporters race with gcov teardown); needs single-test-per-process harness
     test/sigint_handler_utest.cpp
     test/platform_utest.cpp
     test/msprof_dynamic_utest.cpp
@@ -179,6 +178,8 @@ set(profilerSrcFile
     ../common/test/param_validation_utest.cpp
     ../common/test/nano_json_test.cpp
     ../common/test/argparse_utest.cpp
+    # placed last so its TEST_F suites are registered (and run) after dynamic/sigint tests
+    test/prof_acl_core_utest.cpp
     ${profilerSrcList}
 )
 
