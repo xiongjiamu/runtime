@@ -296,7 +296,8 @@ set(libruntime_v200_v201_common_src_files
     ${RUNTIME_FEATURE_DIR}/aclgraph/capture_model.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/capture_model_utils.cc
     ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_loader_ub.cc
-    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_manage_david.cc
+    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/load_policy.cc
+    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/stars_arg_manager.cc
     ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_manage_pcie.cc
     ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_manage_ub.cc
     ${RUNTIME_CORE_DIR}/src/kernel/args/args_handle_allocator.cc
@@ -350,7 +351,7 @@ set(libruntime_v200_v201_common_src_files
     ${RUNTIME_CORE_DIR}/src/engine/hwts/direct_hwts_engine.cc
     ${RUNTIME_CORE_DIR}/src/task/v200_base/stars_david.cc
     ${RUNTIME_FEATURE_DIR}/cntnotify/count_notify.cc
-    ${RUNTIME_CORE_DIR}/src/launch/aix_c.cc
+    ${RUNTIME_CORE_DIR}/src/launch/aix_starsv2.cc
     ${RUNTIME_CORE_DIR}/src/launch/aicpu_starsv2.cc
     ${RUNTIME_FEATURE_DIR}/fusion/fusion_c.cc
     ${RUNTIME_CORE_DIR}/src/launch/dvpp_starsv2.cc
@@ -362,7 +363,9 @@ set(libruntime_v200_v201_common_src_files
     ${RUNTIME_CORE_DIR}/src/device/v200_base/device_error_proc_c.cc
     ${RUNTIME_FEATURE_DIR}/ccu/ccu_device_error_proc.cc
     ${RUNTIME_CORE_DIR}/src/event/event_c.cc
+    ${RUNTIME_CORE_DIR}/src/launch/memory_common.cc
     ${RUNTIME_CORE_DIR}/src/launch/memcpy_starsv2.cc
+    ${RUNTIME_CORE_DIR}/src/launch/memory_starsv2.cc
     ${RUNTIME_FEATURE_DIR}/model/model_c.cc
     ${RUNTIME_CORE_DIR}/src/notify/notify_c.cc
     ${RUNTIME_CORE_DIR}/src/profiler/profiler_c.cc

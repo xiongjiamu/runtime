@@ -150,6 +150,9 @@ set(libruntime_profile_src_files
 )
 set(libruntime_arg_loader_files
     ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/uma_arg_loader.cc
+    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/load_policy.cc
+    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/stars_arg_manager.cc
+    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_manage_pcie.cc
 )
 
 set(libruntime_callback_files
@@ -224,7 +227,7 @@ set(xpu_tprt_src_file
     ${RUNTIME_CORE_DIR}/src/pool/h2h_copy_mgr.cc
     ${RUNTIME_DIR}/src/runtime/driver/xpu_driver.cc
     ${RUNTIME_FEATURE_DIR}/xpu/arg_loader_xpu.cc
-    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/arg_manage_david.cc
+    ${RUNTIME_CORE_DIR}/src/kernel/arg_loader/stars_arg_manager.cc
     ${RUNTIME_FEATURE_DIR}/xpu/arg_manage_xpu.cc
     ${RUNTIME_FEATURE_DIR}/xpu/xpu_aicpu_c.cc
     ${RUNTIME_FEATURE_DIR}/xpu/program_plat.cc
@@ -285,13 +288,16 @@ set(libruntime_v100_src_files
     ${RUNTIME_CORE_DIR}/src/kernel/kernel_utils.cc
     ${RUNTIME_FEATURE_DIR}/soma/soma.cc
     ${RUNTIME_FEATURE_DIR}/soma/stream_mem_pool.cc
+    ${RUNTIME_CORE_DIR}/src/launch/memory_common.cc
     ${RUNTIME_CORE_DIR}/src/launch/memcpy_stars.cc
+    ${RUNTIME_CORE_DIR}/src/launch/memory_stars.cc
     ${RUNTIME_CORE_DIR}/src/launch/cmo_barrier_common.cc
     ${RUNTIME_CORE_DIR}/src/launch/cmo_barrier_stars.cc
     ${RUNTIME_CORE_DIR}/src/launch/label.cc
     ${RUNTIME_CORE_DIR}/src/launch/cond_stars.cc
     ${RUNTIME_CORE_DIR}/src/launch/label_common.cc
     ${RUNTIME_CORE_DIR}/src/launch/label_stars.cc
+    ${RUNTIME_CORE_DIR}/src/launch/aix_stars.cc
     ${RUNTIME_CORE_DIR}/src/launch/aicpu_stars.cc
     ${RUNTIME_CORE_DIR}/src/launch/dvpp_stars.cc
     ${RUNTIME_CORE_DIR}/src/event/event.cc

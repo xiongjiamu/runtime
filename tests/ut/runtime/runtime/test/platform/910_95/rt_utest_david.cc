@@ -58,7 +58,7 @@
 #include "task_david.hpp"
 #include "model_c.hpp"
 #include "device_error_proc_c.hpp"
-#include "arg_manage_david.hpp"
+#include "stars_arg_manager.hpp"
 #include "task_execute_time.h"
 #include "stream_c.hpp"
 #include "fusion_c.hpp"
@@ -5050,4 +5050,14 @@ TEST_F(DavidTaskTest, LoadArgsInfoForAicpuKernelTask_LoadFailed)
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
     
     TaskUnInitProc(&kernTask);
+}
+
+TEST_F(DavidTaskTest, GetPageFaultCount_stub_no_support)
+{
+    MOCKER(NpuDriver::GetPageFaultCount)
+        .stubs()
+        .will(returnValue(RT_ERROR_FEATURE_NOT_SUPPORT));
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
+    rtInstance->ReportPageFaultProc();
+    EXPECT_EQ(rtInstance->pageFaultSupportFlag_, false);
 }
