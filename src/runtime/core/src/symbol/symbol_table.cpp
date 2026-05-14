@@ -11,6 +11,7 @@
 #include "symbol/symbol_table.hpp"
 #include "runtime.hpp"
 #include "context/context.hpp"
+#include "common/error_message_manage.hpp"
 
 namespace cce {
 namespace runtime {
@@ -31,8 +32,8 @@ rtError_t SymbolTable::Register(void *binHandle, const void *hostVar, const char
     Program *prog = static_cast<Program *>(binHandle);
     uint32_t symbolLength = 0U;
     const uint32_t symbolOffset = prog->SymbolOffset(deviceVarName, symbolLength);
-    COND_RETURN_ERROR_MSG_INNER(symbolOffset == UINT32_MAX, RT_ERROR_INVALID_SYMBOL,
-        "Symbol [%s] not found in program", deviceVarName);
+    COND_RETURN_AND_MSG_OUTER(symbolOffset == UINT32_MAX, RT_ERROR_INVALID_SYMBOL,
+        ErrorCode::EE1011, __func__, deviceVarName, "deviceVarName", "Symbol not found in binary.");
 
     SymbolEntry entry;
     entry.binHandle = binHandle;
@@ -64,8 +65,8 @@ rtError_t SymbolTable::Lookup(const void *hostVar, SymbolEntry **entry)
 
     const std::lock_guard<std::mutex> lock(mutex_);
     auto it = symbolMap_.find(hostVar);
-    COND_RETURN_ERROR_MSG_INNER(it == symbolMap_.end(), RT_ERROR_INVALID_SYMBOL,
-        "Symbol hostVar=%p not found in symbol table", hostVar);
+    COND_RETURN_AND_MSG_OUTER(it == symbolMap_.end(), RT_ERROR_INVALID_SYMBOL,
+        ErrorCode::EE1011, __func__, hostVar, "hostVar", "The corresponding symbol cannot be found through hostVar.");
 
     *entry = &(it->second);
     return RT_ERROR_NONE;
