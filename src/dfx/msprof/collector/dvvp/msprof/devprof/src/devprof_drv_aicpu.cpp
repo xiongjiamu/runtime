@@ -35,10 +35,10 @@ constexpr uint64_t HOST_MOVE_PAGE_SIZE = 0x1000ULL;
 constexpr uint64_t HOST_MOVE_PAGE_MASK = HOST_MOVE_PAGE_SIZE - 1ULL;
 constexpr uint64_t HOST_MOVE_BUF_UNIT = 256U; // must match AICPU_BUF_UNIT in driver header
 #ifndef ALIGN_DOWN
-#define ALIGN_DOWN(val, align) ((val) & ~((typeof(val))(align) - 1))
+#define ALIGN_DOWN(val, align) ((val) & ~((decltype(val))(align) - 1))
 #endif
 #ifndef ALIGN_UP
-#define ALIGN_UP(val, align) (((val) + ((typeof(val))(align) - 1)) & ~((typeof(val))(align) - 1))
+#define ALIGN_UP(val, align) (((val) + ((decltype(val))(align) - 1)) & ~((decltype(val))(align) - 1))
 #endif
 constexpr uint64_t HOST_MOVE_WHITELIST_ADD = 0ULL;
 constexpr uint64_t HOST_MOVE_WHITELIST_DEL = 1ULL;

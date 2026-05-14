@@ -17,14 +17,6 @@
 #include "prof_dev_api.h"
 #include "thread/thread.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-drvError_t halSvmAccessWhitelistCfg(uint32_t devid, uint64_t va, uint64_t size, uint64_t flag);
-#ifdef __cplusplus
-}
-#endif
-
 namespace Devprof {
     struct AicpuUserProfileBufferInfo;
 }
