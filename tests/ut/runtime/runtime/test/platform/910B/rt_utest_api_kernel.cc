@@ -556,7 +556,9 @@ TEST_F(CloudV2ApiKernelTest, TestApiImplrtFuncGetBySymbol_SymbolFound)
     const void *symbolPtr = (const void *)0x01;
     rtFuncHandle funcHandle = nullptr;
     ApiImpl apiImpl;
-    Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_VECTOR, 2048, 1024, 0, 0, 0);
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
     MOCKER_CPP(&Runtime::KernelLookup).stubs().will(returnValue(&kernel));
     rtError_t ret = apiImpl.FunctionGetBySymbol(symbolPtr, RtPtrToPtr<Kernel **>(&funcHandle));
     EXPECT_EQ(ret, RT_ERROR_NONE);
