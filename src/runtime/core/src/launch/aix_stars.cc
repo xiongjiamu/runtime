@@ -508,7 +508,7 @@ rtError_t StreamLaunchKernelV2(Kernel *kernel, const uint32_t coreDim, Stream *s
     uint32_t prefetchCnt2 = 0U;
     TaskInfo *kernTask = nullptr;
     rtError_t error = RT_ERROR_NONE;
-    ArgLoaderResult result = {};
+    StarsArgLoaderResult result = {};
     Program *refProg = nullptr;
     Program * const prog = kernel->Program_();
     NULL_PTR_RETURN_MSG(prog, RT_ERROR_PROGRAM_NULL);
@@ -544,16 +544,17 @@ rtError_t StreamLaunchKernelV2(Kernel *kernel, const uint32_t coreDim, Stream *s
         (argsInfo->argsSize <= (PCIE_BAR_COPY_SIZE - CONTEXT_ALIGN_LEN)) && !stm->NonSupportModelCompile() &&
         !(stm->IsTaskGrouping()) && (kernTask->isUpdateSinkSqe == 0U)) {
         TIMESTAMP_BEGIN(rtKernelLaunch_ArgLoadAllForMix);
-        error = device->ArgLoader_()->LoadForMix(argsInfo, stm, &result, mixOpt);
+        error = stm->LoadArgsInfo(argsInfo, false, &result, LoadPolicy::LP_MIX);
         TIMESTAMP_END(rtKernelLaunch_ArgLoadAllForMix);
         ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Mix Failed to load args, stream_id=%d,"
             " retCode=%#x.", stm->Id_(), error);
+        mixOpt = (stm->GetModelNum() == 0U);
         copyFlag = false;
     } else if (((argsInfo->argsSize > RTS_LITE_PCIE_BAR_COPY_SIZE) ||
                (!stm->isHasPcieBar_) || IsCapturedTask(stm, kernTask)) ||
                (kernTask->isUpdateSinkSqe == 1U)) {
         TIMESTAMP_BEGIN(rtLaunchKernel_ArgLoadAll);
-        error = device->ArgLoader_()->Load(argsInfo, stm, &result);
+        error = stm->LoadArgsInfo(argsInfo, false, &result, LoadPolicy::LP_NO_MIX);
         TIMESTAMP_END(rtLaunchKernel_ArgLoadAll);
         ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Failed to load args, stream_id=%d, retCode=%#x.",
             stm->Id_(), error);
@@ -619,7 +620,7 @@ rtError_t UpdateTaskPrepare(Context *ctx, TaskInfo *updateTask, const Kernel *ke
 }
 
 rtError_t LaunchUpdateKernelSubmit(Context *ctx, TaskInfo *updateTask, Stream *stm, const rtArgsEx_t *argsInfo,
-    ArgLoaderResult &result)
+    StarsArgLoaderResult &result)
 {
     return InternalLaunchUpdateKernelSubmit(ctx, updateTask, stm, argsInfo, result);
 }
@@ -751,7 +752,7 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
     Device * const device = ctx->Device_();
     rtError_t error;
     rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE;
-    ArgLoaderResult result = {};
+    StarsArgLoaderResult result = {};
     bool copyFlag = true;
     uint8_t mixType = NO_MIX;
     NULL_PTR_RETURN_MSG_OUTER(progHandle, RT_ERROR_PROGRAM_NULL);
@@ -804,17 +805,18 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
        (argsInfo->argsSize <= (PCIE_BAR_COPY_SIZE - CONTEXT_ALIGN_LEN)) && !stm->NonSupportModelCompile() &&
        !(stm->IsTaskGrouping()) && (kernTask->isUpdateSinkSqe == 0U)) {
         TIMESTAMP_BEGIN(rtKernelLaunch_ArgLoadAllForMix);
-        error = device->ArgLoader_()->LoadForMix(argsInfo, stm, &result, mixOpt);
+        error = stm->LoadArgsInfo(argsInfo, false, &result, LoadPolicy::LP_MIX);
         TIMESTAMP_END(rtKernelLaunch_ArgLoadAllForMix);
         ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Mix Failed to load args, stream_id=%d,"
                              " retCode=%#x.", stm->Id_(), error);
+        mixOpt = (stm->GetModelNum() == 0U);
         copyFlag = false;
     } else if (((argsInfo->argsSize > RTS_LITE_PCIE_BAR_COPY_SIZE) ||
                (!stm->isHasPcieBar_) || IsCapturedTask(stm, kernTask)) ||
                (kernTask->isUpdateSinkSqe == 1U)) {
         // 只要不预留pcie,都走公共load流程
         TIMESTAMP_BEGIN(rtKernelLaunch_ArgLoadAll);
-        error = device->ArgLoader_()->Load(argsInfo, stm, &result);
+        error = stm->LoadArgsInfo(argsInfo, false, &result, LoadPolicy::LP_NO_MIX);
         TIMESTAMP_END(rtKernelLaunch_ArgLoadAll);
         ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Failed to load args, stream_id=%d,"
         " retCode=%#x.", stm->Id_(), error);
