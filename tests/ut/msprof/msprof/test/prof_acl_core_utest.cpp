@@ -3281,14 +3281,14 @@ TEST_F(MSPROF_ACL_CORE_UTEST, aclprofSetConfig_not_support) {
 
 TEST_F(MSPROF_ACL_CORE_UTEST, aclprofSetConfigNtsMetricsBasicValidation)
 {
-    EXPECT_EQ(15, static_cast<int32_t>(ACL_PROF_NTS_METRICS));
-    EXPECT_EQ(16, static_cast<int32_t>(ACL_PROF_ARGS_MAX));
+    EXPECT_EQ(static_cast<int32_t>(ACL_PROF_SCALE) + 1, static_cast<int32_t>(ACL_PROF_NTS_METRICS));
+    EXPECT_EQ(static_cast<int32_t>(ACL_PROF_NTS_METRICS) + 1, static_cast<int32_t>(ACL_PROF_ARGS_MAX));
 
     std::string config("TaskTime");
     EXPECT_EQ(ACL_ERROR_INVALID_PARAM, aclprofSetConfig(ACL_PROF_NTS_METRICS, config.c_str(), config.size()));
 
     config = "PipeUtilization";
-    EXPECT_EQ(ACL_ERROR_INVALID_PARAM, aclprofSetConfig(static_cast<aclprofConfigType>(999),
+    EXPECT_EQ(ACL_ERROR_INVALID_PARAM, aclprofSetConfig(static_cast<aclprofConfigType>(ACL_PROF_ARGS_MAX),
         config.c_str(), config.size()));
 }
 
