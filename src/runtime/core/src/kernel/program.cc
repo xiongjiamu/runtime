@@ -23,7 +23,7 @@
 #include "runtime/elf_base.h"
 #include "osal.hpp"
 #include "stream_factory.hpp"
-#include "symbol/symbol_table.hpp"
+#include "kernel/symbol_table.hpp"
 
 namespace cce {
 namespace runtime {

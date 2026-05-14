@@ -27,7 +27,7 @@
 #include "prof_acl_api.h"
 #include "heterogenous.h"
 #include "runtime_keeper.h"
-#include "symbol/symbol_table.hpp"
+#include "kernel/symbol_table.hpp"
 #include "context/context.hpp"
 #include "global_state_manager.hpp"
 #include "api_handle_guard.h"

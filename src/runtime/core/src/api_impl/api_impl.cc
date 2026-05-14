@@ -82,7 +82,7 @@
 #include "fast_recover.hpp"
 #include "simd_memsetd32.h"
 #include "common_memset_d32.h"
-#include "symbol/symbol_table.hpp"
+#include "kernel/symbol_table.hpp"
 
 #define RT_DRV_FAULT_CNT 25U
 #define NULL_STREAM_PTR_RETURN_MSG(STREAM)     NULL_PTR_RETURN_MSG((STREAM), RT_ERROR_STREAM_NULL)

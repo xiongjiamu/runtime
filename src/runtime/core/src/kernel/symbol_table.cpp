@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "symbol/symbol_table.hpp"
+#include "kernel/symbol_table.hpp"
 #include "runtime.hpp"
 #include "context/context.hpp"
 #include "kernel/program.hpp"
