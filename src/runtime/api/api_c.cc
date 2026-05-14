@@ -494,6 +494,7 @@ rtError_t rtAicpuKernelLaunchExWithArgs(const uint32_t kernelType, const char_t 
     }
 
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
+    // Stream * const exeStream = static_cast<Stream *>(stm); // temp remove later revocer
     Api * const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
