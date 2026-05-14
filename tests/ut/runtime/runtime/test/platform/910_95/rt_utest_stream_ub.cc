@@ -5194,6 +5194,41 @@ TEST_F(UbStreamTest1, CallBakLaunch_SQE_ONLINE)
     delete rawDrv;
 }
 
+TEST_F(UbStreamTest1, AicTaskInitByExtendAgrs_LaunchTaskCfg)
+{
+    TaskInfo task = {};
+    InitByStream(&task, stream_);
+
+    LaunchTaskCfgInfo_t launchTaskCfg = {};
+    launchTaskCfg.blockDim = 1U;
+    launchTaskCfg.Group.groupDim = 2U;
+    launchTaskCfg.Group.groupBlockDim = 3U;
+    launchTaskCfg.qos = 1U;
+    launchTaskCfg.partId = 2U;
+    
+    cce::runtime::rtStreamLaunchKernelV2ExtendArgs_t extendArgs = {};
+    extendArgs.launchTaskCfg = &launchTaskCfg;
+    extendArgs.argsInfo = nullptr;
+    extendArgs.cfgInfo = nullptr;
+    extendArgs.taskCfg = nullptr;
+    extendArgs.argsArray = nullptr;
+
+    AicTaskInitByExtendAgrs(&task, RT_KERNEL_ATTR_TYPE_AICORE, launchTaskCfg.blockDim, &extendArgs);
+
+    EXPECT_EQ(task.u.aicTaskInfo.groupDim, launchTaskCfg.Group.groupDim);
+    EXPECT_EQ(task.u.aicTaskInfo.groupBlockDim, launchTaskCfg.Group.groupBlockDim);
+    EXPECT_EQ(task.u.aicTaskInfo.qos, launchTaskCfg.qos);
+    EXPECT_EQ(task.u.aicTaskInfo.partId, launchTaskCfg.partId);
+
+    rtDavidSqe_t sqe = {};
+    uint64_t sqBaseAddr = 0U;
+    ToConstructDavidSqe(&task, &sqe, sqBaseAddr);
+    EXPECT_EQ(sqe.aicAivSqe.groupDim, launchTaskCfg.Group.groupDim);
+    EXPECT_EQ(sqe.aicAivSqe.groupBlockdim, launchTaskCfg.Group.groupBlockDim);
+
+    TaskUnInitProc(&task);
+}
+
 TEST_F(UbStreamTest1, DieFriendly_SQE)
 {
     TaskInfo task = {};

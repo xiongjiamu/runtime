@@ -452,7 +452,7 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
     return RT_ERROR_NONE;
 }
 
-static void AicTaskInitByExtendAgrs(TaskInfo *kernelTask, const rtKernelAttrType kernelAttrType, const uint32_t coreDim,
+void AicTaskInitByExtendAgrs(TaskInfo *kernelTask, const rtKernelAttrType kernelAttrType, const uint32_t coreDim,
     const rtStreamLaunchKernelV2ExtendArgs_t * const extendAgrs)
 {
     AicTaskInfo *aicTaskInfo = &(kernelTask->u.aicTaskInfo);
