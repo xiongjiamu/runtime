@@ -73,6 +73,9 @@ TEST_F(DEVPROF_DRV_UTEST, AdprofAicpuStartRegister)
         .stubs()
         .will(returnValue(1))
         .then(returnValue((int)DRV_ERROR_NONE));
+    MOCKER(halProfSampleRegisterEx)
+        .stubs()
+        .will(returnValue((int)DRV_ERROR_NONE));
     EXPECT_EQ(PROFILING_FAILED, AdprofAicpuStartRegister(ProfStartSuccess, &aicpuStartPara));
 
     MOCKER(ProfSendEvent)
@@ -104,6 +107,9 @@ TEST_F(DEVPROF_DRV_UTEST, AdprofAicpuStartRegister_Multi) {
         .stubs()
         .will(returnValue((int)DRV_ERROR_NONE))
         .then(returnValue(-1));
+    MOCKER(halProfSampleRegisterEx)
+        .stubs()
+        .will(returnValue((int)DRV_ERROR_NONE));
 
     MOCKER(ProfSendEvent)
         .stubs()
@@ -217,6 +223,9 @@ TEST_F(DEVPROF_DRV_UTEST, DevprofDrvAdprof)
         .stubs()
         .will(returnValue(1))
         .then(returnValue((int)DRV_ERROR_NONE));
+    MOCKER(halProfSampleRegisterEx)
+        .stubs()
+        .will(returnValue((int)DRV_ERROR_NONE));
     EXPECT_EQ(PROFILING_FAILED, AdprofStartRegister(adprofCallBack, 0, 123));
     EXPECT_EQ(PROFILING_SUCCESS, AdprofStartRegister(adprofCallBack, 0, 123));
 
@@ -310,6 +319,9 @@ TEST_F(DEVPROF_DRV_UTEST, BufLenZero)
     MOCKER(halProfSampleRegister)
         .stubs()
         .will(returnValue((int)DRV_ERROR_NONE));
+    MOCKER(halProfSampleRegisterEx)
+        .stubs()
+        .will(returnValue((int)DRV_ERROR_NONE));
     EXPECT_EQ(PROFILING_SUCCESS, AdprofStartRegister(adprofCallBack, 0, 123));
     EXPECT_EQ(PROFILING_SUCCESS, ProfStartAdprof(&startPara));
     analysis::dvvp::ProfileFileChunk fileChunk;
@@ -398,6 +410,10 @@ TEST_F(DEVPROF_DRV_UTEST, AdprofInit) // AdprofAicpuStartRegister
     aicpuStartPara.channelId = 143;
 
     MOCKER(halProfSampleRegister)
+        .stubs()
+        .will(returnValue(1))
+        .then(returnValue((int)DRV_ERROR_NONE));
+    MOCKER(halProfSampleRegisterEx)
         .stubs()
         .will(returnValue(1))
         .then(returnValue((int)DRV_ERROR_NONE));
