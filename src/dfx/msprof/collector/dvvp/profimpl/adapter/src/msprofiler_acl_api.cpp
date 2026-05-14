@@ -59,7 +59,7 @@ aclError ProfInit(ProfType type, CONST_CHAR_PTR profilerResultPath, size_t lengt
             std::vector<std::string>({"aclprofInit"}));
         return ACL_ERROR_FEATURE_UNSUPPORTED;
     }
-    MSPROF_LOGI("Start to execute %s%s", g_subscribeTypeMap[type].c_str(), __func__);
+    MSPROF_LOGE("Start to execute %s%s", g_subscribeTypeMap[type].c_str(), __func__);
     std::lock_guard<std::mutex> lock(g_profMutex);
 
     if (profilerResultPath == nullptr || strlen(profilerResultPath) != length) {
@@ -89,7 +89,7 @@ aclError ProfInit(ProfType type, CONST_CHAR_PTR profilerResultPath, size_t lengt
         MSPROF_LOGE("Failed to init acl manager");
         return ACL_ERROR_PROFILING_FAILURE;
     }
-    MSPROF_LOGI("Initialize profiling by using ProfInit");
+    MSPROF_LOGE("Initialize profiling by using ProfInit");
     std::string path(profilerResultPath, length);
     ret = ProfAclMgr::instance()->ProfAclInit(path);
     if (ret != ACL_SUCCESS) {
@@ -98,16 +98,17 @@ aclError ProfInit(ProfType type, CONST_CHAR_PTR profilerResultPath, size_t lengt
     }
 
     if (Msprof::Engine::MsprofReporter::reporters_.empty()) {
-        MSPROF_LOGI("MsprofReporter InitReporters");
+        MSPROF_LOGE("MsprofReporter InitReporters");
         Msprof::Engine::MsprofReporter::InitReporters();
     }
 
     // Start upload dumper thread
+    MSPROF_LOGE("Start upload dumper thread");
     if (ProfAclMgr::instance()->StartUploaderDumper() != PROFILING_SUCCESS) {
         return ACL_ERROR_PROFILING_FAILURE;
     };
 
-    MSPROF_LOGI("Acl has been allocated config of profiling initialize, successfully execute %s%s",
+    MSPROF_LOGE("Acl has been allocated config of profiling initialize, successfully execute %s%s",
                 g_subscribeTypeMap[type].c_str(), __func__);
     return ACL_SUCCESS;
 }
@@ -233,6 +234,7 @@ aclError ProfWarmup(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
 
 aclError ProfStart(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
 {
+    MSPROF_LOGE("ProfStart preCheckProfConfig");
     PROF_CONFIG_CONST_PTR config = profilerConfig;
     if (profilerConfig == nullptr) {
         config = ProfSetDefaultConfig();
@@ -253,7 +255,7 @@ aclError ProfStart(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
         devIds.push_back(config->devIdList[i]);
     }
 
-    MSPROF_LOGI("Start to execute %s%s", g_subscribeTypeMap[type].c_str(), __func__);
+    MSPROF_LOGE("Start to execute %s%s", g_subscribeTypeMap[type].c_str(), __func__);
     std::lock_guard<std::mutex> lock(g_profMutex);
     if (g_isRepeatInvoking) {
         return ProfAclMgr::instance()->CheckConfigConsistency(static_cast<const MsprofConfig *>(&cfg), "start");
@@ -265,6 +267,7 @@ aclError ProfStart(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
         ProfAclMgr::instance()->ChangeProfWarmupToStart(devIds);
         ProfAclMgr::instance()->ResetProfWarmup();
     } else {
+        MSPROF_LOGE("ProfStart execute ProfConfigStart");
         int32_t ret = Analysis::Dvvp::ProfilerCommon::ProfConfigStart(
             static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), static_cast<const void *>(&cfg),
             sizeof(cfg));
@@ -275,7 +278,7 @@ aclError ProfStart(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
         }
     }
 
-    MSPROF_LOGI("Acl has been allocated start profiling config, successfully execute %s%s",
+    MSPROF_LOGE("Acl has been allocated start profiling config, successfully execute %s%s",
                 g_subscribeTypeMap[type].c_str(), __func__);
     return ACL_SUCCESS;
 }
@@ -324,7 +327,7 @@ aclError ProfStop(ProfType type, PROF_CONFIG_CONST_PTR profilerConfig)
     return ACL_SUCCESS;
 }
 
-PROF_CONFIG_CONST_PTR ProfSetDefaultConfig() 
+PROF_CONFIG_CONST_PTR ProfSetDefaultConfig()
 {
     PROF_CONFIG_PTR profilerConfig = new (std::nothrow) ProfConfig();
     std::vector<uint32_t> activeList = {};
@@ -343,7 +346,7 @@ PROF_CONFIG_CONST_PTR ProfSetDefaultConfig()
     return profilerConfig;
 }
 
-PROF_CONFIG_CONST_PTR ProfGetCurrentConfig() 
+PROF_CONFIG_CONST_PTR ProfGetCurrentConfig()
 {
     PROF_CONFIG_PTR profilerConfig = new (std::nothrow) ProfConfig();
     std::vector<uint32_t> devIds;

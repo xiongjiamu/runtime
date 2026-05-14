@@ -52,7 +52,7 @@ void UploaderMgr::AddMapByDevIdMode(int32_t devId, const std::string &mode, cons
     if (mode.empty()) {
         devModeKey += analysis::dvvp::message::PROFILING_MODE_DEF;
     }
-    MSPROF_LOGI("devModeKey:%s, jobId:%s Entering UpdateDevModeJobMap...", devModeKey.c_str(), jobId.c_str());
+    MSPROF_LOGE("devModeKey:%s, jobId:%s Entering UpdateDevModeJobMap...", devModeKey.c_str(), jobId.c_str());
     std::lock_guard<std::mutex> lock(uploaderMutex_);
     const auto mapIter = devModeJobMap_.find(devModeKey);
     if (mapIter != devModeJobMap_.end()) {
@@ -281,4 +281,3 @@ bool UploaderMgr::IsUploadDataStart(const std::string &dataDeviceId, const std::
 }
 }
 }
-

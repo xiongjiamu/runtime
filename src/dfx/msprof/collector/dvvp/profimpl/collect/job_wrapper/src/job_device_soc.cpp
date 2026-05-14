@@ -121,6 +121,7 @@ int32_t JobDeviceSoc::StartProfHandle(SHARED_PTR_ALIA<analysis::dvvp::message::P
         TaskRelationshipMgr::instance()->GetFlushSuffixDevId(params_->job_id, devIndexId_);
     MSVP_MAKE_SHARED0(collectionJobCommCfg_->params, analysis::dvvp::message::ProfileParams, return PROFILING_FAILED);
     collectionJobCommCfg_->params = params;
+    MSPROF_LOGE("JobDeviceSoc StartProf create collection job array");
     int32_t ret = CreateCollectionJobArray();
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("[JobDeviceSoc]CreateCollectionJobArray failed");
@@ -135,24 +136,27 @@ int32_t JobDeviceSoc::StartProf(SHARED_PTR_ALIA<analysis::dvvp::message::Profile
     status_.status = analysis::dvvp::message::ERR;
     status_.info = "Start prof failed";
     do {
-        MSPROF_LOGI("JobDeviceSoc StartProf checking params");
+        MSPROF_LOGE("JobDeviceSoc StartProf checking params");
         if (isStarted_ || params == nullptr ||
             !(ParamValidation::instance()->CheckProfilingParams(params))) {
             MSPROF_LOGE("[JobDeviceSoc::StartProf]Failed to check params");
             status_.info = "Start flag is true or parmas is invalid";
             break;
         }
+        MSPROF_LOGE("JobDeviceSoc StartProf start profiling");
         int32_t ret = StartProfHandle(params);
         if (ret != PROFILING_SUCCESS) {
             MSPROF_LOGE("[JobDeviceSoc::StartProf]Failed to StartProfParmasAdapt, devIndexId: %d", devIndexId_);
             status_.info = "Start profiling, parmas handle failed";
             break;
         }
+        MSPROF_LOGE("JobDeviceSoc StartProf init prof channel manager");
         if (ProfChannelManager::instance()->Init() != PROFILING_SUCCESS) {
             MSPROF_LOGE("[JobDeviceSoc::StartProf]Failed to init channel poll");
             status_.info = "Init prof channel manager failed";
             break;
         }
+        MSPROF_LOGE("JobDeviceSoc StartProf get all prof channels");
         if (!(params_->hostProfiling)
             && analysis::dvvp::driver::DrvChannelsMgr::instance()->GetAllChannels(devIndexId_) != PROFILING_SUCCESS) {
             MSPROF_LOGE("[JobDeviceSoc::StartProf]Failed to GetAllChannels, devIndexId: %d", devIndexId_);
@@ -163,12 +167,14 @@ int32_t JobDeviceSoc::StartProf(SHARED_PTR_ALIA<analysis::dvvp::message::Profile
         collectionJobCommCfg_->jobCtx->dev_id = std::to_string(collectionJobCommCfg_->devIdFlush);
         collectionJobCommCfg_->jobCtx->job_id = params_->job_id;
         collectionJobCommCfg_->tmpResultDir = params->result_dir;
+        MSPROF_LOGE("JobDeviceSoc StartProf parse pmu config");
         ret = ParsePmuConfig(CreatePmuEventConfig(params, devIndexId_));
         if (ret != PROFILING_SUCCESS) {
             MSPROF_LOGE("[JobDeviceSoc::StartProf]Failed to ParsePmuConfig, devIndexId: %d", devIndexId_);
             status_.info = "Parse pmu config failed";
             break;
         }
+        MSPROF_LOGE("JobDeviceSoc StartProf register collection jobs");
         ret = RegisterCollectionJobs();
         if (ret != PROFILING_SUCCESS) {
             status_.info = "Check hbm events failed";
@@ -395,14 +401,14 @@ int32_t JobDeviceSoc::StopProf(void)
 
 int32_t JobDeviceSoc::RegisterCollectionJobs() const
 {
-    MSPROF_LOGI("Start to register collection job:%s", collectionJobCommCfg_->params->job_id.c_str());
+    MSPROF_LOGE("Start to register collection job:%s", collectionJobCommCfg_->params->job_id.c_str());
     int32_t registerCnt = 0;
     std::vector<int32_t> registered;
     for (int32_t cnt = 0; cnt < NR_MAX_COLLECTION_JOB; cnt++) {
-        MSPROF_LOGD("Collect Start jobId %d ", cnt);
+        MSPROF_LOGE("Collect Start jobId %d ", cnt);
         int32_t ret = collectionJobV_[cnt].collectionJob->Init(collectionJobV_[cnt].jobCfg);
         if (ret == PROFILING_SUCCESS) {
-            MSPROF_LOGD("[JobDeviceSoc]Collection Job %d Register", cnt);
+            MSPROF_LOGE("[JobDeviceSoc]Collection Job %d Register", cnt);
             ret = CollectionRegisterMgr::instance()->CollectionJobRegisterAndRun(
                 collectionJobCommCfg_->devId, collectionJobV_[cnt].jobTag, collectionJobV_[cnt].collectionJob);
         }
@@ -414,7 +420,7 @@ int32_t JobDeviceSoc::RegisterCollectionJobs() const
         }
     }
     UtilsStringBuilder<int32_t> intBuilder;
-    MSPROF_LOGI("Total count of job registered: %s", intBuilder.Join(registered, ",").c_str());
+    MSPROF_LOGE("Total count of job registered: %s", intBuilder.Join(registered, ",").c_str());
     return PROFILING_SUCCESS;
 }
 
@@ -467,18 +473,19 @@ int32_t JobDeviceSoc::CreateCollectionJobArray()
     MSVP_MAKE_SHARED0(
         collectionJobV_[CCU_INSTR_COLLECTION_JOB].collectionJob, ProfCcuInstrJob, return PROFILING_FAILED);
     MSVP_MAKE_SHARED0(collectionJobV_[CCU_STAT_COLLECTION_JOB].collectionJob, ProfCcuStatJob, return PROFILING_FAILED);
+    MSPROF_LOGE("CreateTsCollectionJobArray");
     int32_t ret = CreateTsCollectionJobArray();
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("[JobDeviceSoc]CreateTsCollectionJobArray failed");
         return PROFILING_FAILED;
     }
-
+    MSPROF_LOGE("CreateSysCollectionJobArray");
     ret = CreateSysCollectionJobArray();
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("[JobDeviceSoc]CreateSysCollectionJobArray failed");
         return PROFILING_FAILED;
     }
-
+    MSPROF_LOGE("DoCreateCollectionJobArray");
     ret = DoCreateCollectionJobArray();
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("[JobDeviceSoc]DoCreateCollectionJobArray failed");

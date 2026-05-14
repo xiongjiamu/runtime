@@ -41,11 +41,11 @@ int32_t ProfManager::AclInit()
         return PROFILING_SUCCESS;
     }
 
-    MSPROF_LOGI("aclinit ProfManager begin.");
+    MSPROF_LOGE("ProfManager aclinit begin");
 
     Platform::instance()->SetPlatformSoc();
 
-    MSPROF_LOGI("init ProfManager end.");
+    MSPROF_LOGE("ProfManager aclinit end");
     isInited_ = true;
     return PROFILING_SUCCESS;
 }
@@ -162,7 +162,7 @@ bool ProfManager::CheckHandleSuc(SHARED_PTR_ALIA<analysis::dvvp::message::Profil
 {
     bool isOk = false;
     do {
-        MSPROF_LOGI("jobId:%s, period:%d, devices:%s, is_cancel:%d", params->job_id.c_str(), params->profiling_period,
+        MSPROF_LOGE("jobId:%s, period:%d, devices:%s, is_cancel:%d", params->job_id.c_str(), params->profiling_period,
                     params->devices.c_str(), params->isCancel);
         if (params->isCancel) {  // judge is_cancel
             StopTask(params->job_id);
@@ -172,7 +172,7 @@ bool ProfManager::CheckHandleSuc(SHARED_PTR_ALIA<analysis::dvvp::message::Profil
 
         std::vector<std::string> devices = Utils::Split(params->devices, false, "", ",");
 
-        MSPROF_EVENT("Check device profiling status");
+        MSPROF_LOGE("Check device profiling status");
         std::lock_guard<std::mutex> lk(taskMtx_);
         if (IsDeviceProfiling(devices)) {
             statusInfo.info = "device is already in profiling, skip the task";
@@ -182,6 +182,7 @@ bool ProfManager::CheckHandleSuc(SHARED_PTR_ALIA<analysis::dvvp::message::Profil
         }
         SHARED_PTR_ALIA<ProfTask> task = nullptr;
         MSVP_MAKE_SHARED2(task, ProfTask, devices, params, return PROFILING_FAILED);
+        MSPROF_LOGE("Launch profiling task");
         const int32_t ret = LaunchTask(task, params->job_id, statusInfo.info);
         if (ret != PROFILING_SUCCESS) {
             MSPROF_LOGE("Failed to init profiling task, ret = %d", ret);
@@ -189,7 +190,7 @@ bool ProfManager::CheckHandleSuc(SHARED_PTR_ALIA<analysis::dvvp::message::Profil
             break;
         }
         isOk = true;
-        MSPROF_LOGI("Profiling task started");
+        MSPROF_LOGE("Profiling task started");
     } while (0);
     return isOk;
 }
@@ -203,7 +204,7 @@ int32_t ProfManager::ProcessHandleFailed(SHARED_PTR_ALIA<analysis::dvvp::message
         MSPROF_LOGE("handle task failed, devid:%s, jobid:%s", devices[ii].c_str(), jobId.c_str());
         MSPROF_INNER_ERROR("EK9999", "handle task failed, devid:%s, jobid:%s", devices[ii].c_str(), jobId.c_str());
         int32_t devId = 0;
-        FUNRET_CHECK_EXPR_ACTION(!Utils::StrToInt32(devId, devices[ii]), return PROFILING_FAILED, 
+        FUNRET_CHECK_EXPR_ACTION(!Utils::StrToInt32(devId, devices[ii]), return PROFILING_FAILED,
             "devices[%zu] %s is invalid", ii, devices[ii].c_str());
         Msprofiler::Api::DeviceResponse(devId);
     }
@@ -223,7 +224,7 @@ int32_t ProfManager::Handle(SHARED_PTR_ALIA<analysis::dvvp::message::ProfilePara
         MSPROF_LOGE("Profiling is not inited!");
         return PROFILING_FAILED;
     }
-    MSPROF_LOGI("Handle profiling task");
+    MSPROF_LOGE("Handle profiling task");
 
     // check if device online
     if (!(params->hostProfiling) && !(CheckIfDevicesOnline(params->devices, statusInfo.info))) {
@@ -232,9 +233,11 @@ int32_t ProfManager::Handle(SHARED_PTR_ALIA<analysis::dvvp::message::ProfilePara
         return PROFILING_FAILED;
     }
 
+    MSPROF_LOGE("Check profiling task success");
     if (CheckHandleSuc(params, statusInfo)) {
         return PROFILING_SUCCESS;
     }
+    MSPROF_LOGE("Check profiling task failed");
     if (ProcessHandleFailed(params) != PROFILING_SUCCESS) {
         MSPROF_LOGE("Create state file failed!");
         MSPROF_INNER_ERROR("EK9999", "Create state file failed!");
@@ -295,7 +298,7 @@ SHARED_PTR_ALIA<ProfTask> ProfManager::GetTask(const std::string &jobId)
 
 int32_t ProfManager::LaunchTask(SHARED_PTR_ALIA<ProfTask> task, const std::string &jobId, std::string &info)
 {
-    MSPROF_EVENT("Begin to launch task, jobId:%s", jobId.c_str());
+    MSPROF_LOGE("Begin to launch task, jobId:%s", jobId.c_str());
     if (task == nullptr) {
         return PROFILING_FAILED;
     }
@@ -304,7 +307,7 @@ int32_t ProfManager::LaunchTask(SHARED_PTR_ALIA<ProfTask> task, const std::strin
         task.reset();
         return PROFILING_FAILED;
     }
-
+    MSPROF_LOGE("Init profiling task");
     int32_t ret = task->Init();
     if (ret != PROFILING_SUCCESS) {
         info = "Init task failed";
@@ -312,7 +315,7 @@ int32_t ProfManager::LaunchTask(SHARED_PTR_ALIA<ProfTask> task, const std::strin
     }
 
     do {
-        MSPROF_LOGI("Profiling has %zu tasks are running on the host, add new task(%s)", _tasks.size(), jobId.c_str());
+        MSPROF_LOGE("Profiling has %zu tasks are running on the host, add new task(%s)", _tasks.size(), jobId.c_str());
         _tasks.insert(std::make_pair(jobId, task));
         task->SetThreadName(MSVP_PROF_TASK_THREAD_NAME);
         ret = task->Start();
@@ -432,7 +435,7 @@ int32_t ProfManager::IdeCloudProfileProcess(SHARED_PTR_ALIA<analysis::dvvp::mess
         if (params->isCancel) {
             MSPROF_EVENT("Received libmsprof message to stop profiling, job_id:%s", params->job_id.c_str());
         } else {
-            MSPROF_EVENT("Received libmsprof message to start profiling, job_id:%s", params->job_id.c_str());
+            MSPROF_LOGE("Received libmsprof message to start profiling, job_id:%s", params->job_id.c_str());
             Analysis::Dvvp::Host::Adapter::ProfParamsAdapter::instance()->SetSystemTraceParams(params, params);
         }
 
@@ -483,7 +486,7 @@ bool ProfManager::CheckIfDevicesOnline(const std::string paramsDevices, std::str
             return false;
         }
         int32_t devId = 0;
-        FUNRET_CHECK_EXPR_ACTION(!Utils::StrToInt32(devId, devices[i]), return false, 
+        FUNRET_CHECK_EXPR_ACTION(!Utils::StrToInt32(devId, devices[i]), return false,
             "devices[%zu] %s is invalid", i, devices[i].c_str());
         if (devId == DEFAULT_HOST_ID) {
             MSPROF_LOGI("devId(%s) is host device", devices[i].c_str());

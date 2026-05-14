@@ -280,7 +280,7 @@ int32_t ProfParamsAdapter::CheckApiConfigIsValid(SHARED_PTR_ALIA<analysis::dvvp:
             if (ParamValidation::instance()->CheckMemServiceflowValid("ACL_PROF_SYS_MEM_SERVICEFLOW", config)) {
                 params->memServiceflow = config;
                 return PROFILING_SUCCESS;
-            }    
+            }
             break;
         case ACL_PROF_LLC_MODE:
             if (ParamValidation::instance()->CheckLlcConfigValid(config)) {
@@ -553,7 +553,7 @@ void ProfParamsAdapter::SetSystemTraceParams(SHARED_PTR_ALIA<analysis::dvvp::mes
         MSPROF_LOGE("params check failed, is nullptr!");
         return;
     }
-    MSPROF_LOGI("SetSystemTraceParams, profiling_options: %s", srcParams->profiling_options.c_str());
+    MSPROF_LOGE("SetSystemTraceParams, profiling_options: %s", srcParams->profiling_options.c_str());
     UpdateCpuProfiling(dstParams, srcParams);
     if (dstParams->io_profiling.compare("on") == 0) {
         dstParams->nicProfiling = "on";
@@ -574,7 +574,7 @@ void ProfParamsAdapter::SetSystemTraceParams(SHARED_PTR_ALIA<analysis::dvvp::mes
     dstParams->msprof = srcParams->msprof;
     dstParams->app = srcParams->app;
     UpdateHardwareMemParams(dstParams, srcParams);
-    MSPROF_LOGI("SetSystemTraceParams, print updated dstParams");
+    MSPROF_LOGE("SetSystemTraceParams, print updated dstParams");
     // check if job cancel and clear repeat print of host device 64
     if (!dstParams->isCancel && dstParams->job_id != PROF_HOST_JOBID) {
         dstParams->PrintAllFields();

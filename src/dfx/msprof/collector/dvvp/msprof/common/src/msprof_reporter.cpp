@@ -110,7 +110,7 @@ int32_t MsprofReporter::FlushData() const
 
 int32_t MsprofReporter::StartReporter()
 {
-    MSPROF_LOGI("StartReporter from module: %s", module_.c_str());
+    MSPROF_LOGE("StartReporter from module: %s", module_.c_str());
     if (module_.empty()) {
         MSPROF_LOGE("Empty module is not allowed");
         return PROFILING_FAILED;
@@ -134,7 +134,7 @@ int32_t MsprofReporter::StartReporter()
         reporter_.reset();
         MSPROF_LOGE("Failed to start reporter of %s", module_.c_str());
     }
-    MSPROF_LOGI("The reporter %s started successfully", module_.c_str());
+    MSPROF_LOGE("The reporter %s started successfully", module_.c_str());
     return ret;
 }
 

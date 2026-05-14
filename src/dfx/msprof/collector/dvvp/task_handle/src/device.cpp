@@ -75,7 +75,7 @@ int32_t Device::Init()
 
 int32_t Device::InitJobAdapter()
 {
-    FUNRET_CHECK_EXPR_ACTION(!Utils::StrToInt32(indexId_, indexIdStr_), return PROFILING_FAILED, 
+    FUNRET_CHECK_EXPR_ACTION(!Utils::StrToInt32(indexId_, indexIdStr_), return PROFILING_FAILED,
         "indexIdStr_ %s is invalid", indexIdStr_.c_str());
     status_->dev_id = indexIdStr_;
 
@@ -140,12 +140,13 @@ void Device::PostStopReplay()
 void Device::Run(const struct error_message::Context &errorContext)
 {
     MsprofErrorManager::instance()->SetErrorContext(errorContext);
-    MSPROF_LOGI("Device(%d) ctrl thread is running", indexId_);
+    MSPROF_LOGE("Device(%d) ctrl thread is running", indexId_);
     int32_t ret = PROFILING_SUCCESS;
     do {
+        MSPROF_LOGE("JobDeviceSoc StartProf start profiling");
         ret = jobAdapter_->StartProf(params_);
         if (deviceResponseCallack_ != nullptr) {  // call cloud response when start profiling
-            MSPROF_LOGI("Send response Device(%d)", indexId_);
+            MSPROF_LOGE("Send response Device(%d)", indexId_);
             deviceResponseCallack_(indexId_);
         }
         if (ret != PROFILING_SUCCESS) {
@@ -169,7 +170,7 @@ void Device::Run(const struct error_message::Context &errorContext)
         MSPROF_LOGE("Device(%d) ctrl thread status failed", indexId_);
         MSPROF_INNER_ERROR("EK9999", "Device(%d) ctrl thread status failed", indexId_);
     } else {
-        MSPROF_LOGI("Device(%d) ctrl thread exit", indexId_);
+        MSPROF_LOGE("Device(%d) ctrl thread exit", indexId_);
     }
 }
 

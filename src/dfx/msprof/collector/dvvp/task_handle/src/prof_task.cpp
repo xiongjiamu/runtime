@@ -59,7 +59,7 @@ ProfTask::~ProfTask()
 
 int32_t ProfTask::Init()
 {
-    MSPROF_LOGI("Init ProfTask");
+    MSPROF_LOGE("Init ProfTask");
     analysis::dvvp::transport::UploaderMgr::instance()->GetUploader(params_->job_id, uploader_);
     if (uploader_ == nullptr) {
         MSPROF_LOGE("Failed to get correct uploader");
@@ -232,11 +232,12 @@ void ProfTask::StartDevices(const std::vector<std::string> &devicesVec)
 
         // insert the new device
         _devices_v.push_back(devicesVec[i]);
-        MSPROF_LOGI("Device %s begin init.", devicesVec[i].c_str());
+        MSPROF_LOGE("Device %s begin init.", devicesVec[i].c_str());
 
         SHARED_PTR_ALIA<Device> dev;
         MSVP_MAKE_SHARED2_NODO(dev, Device, params_, devicesVec[i], continue);
 
+        MSPROF_LOGE("Device %s begin init.", devicesVec[i].c_str());
         int32_t ret = dev->Init();
         if (ret != PROFILING_SUCCESS) {
             MSPROF_LOGE("Device %s init failed, ret:%d", devicesVec[i].c_str(), ret);
@@ -244,11 +245,11 @@ void ProfTask::StartDevices(const std::vector<std::string> &devicesVec)
             continue;
         }
 
-        MSPROF_LOGI("Device set Response %s", devicesVec[i].c_str());
+        MSPROF_LOGE("Device set Response %s", devicesVec[i].c_str());
         dev->SetResponseCallback(Msprofiler::Api::DeviceResponse);
         const int32_t deviceThreadNameLen = 6;
         dev->SetThreadName(MSVP_DEVICE_THREAD_NAME_PREFIX + devicesVec[i].substr(0, deviceThreadNameLen));
-
+        MSPROF_LOGE("Device %s begin start.", devicesVec[i].c_str());
         ret = dev->Start();
         if (ret != PROFILING_SUCCESS) {
             MSPROF_LOGE("Device %s start failed, ret:%d", devicesVec[i].c_str(), ret);
@@ -258,13 +259,13 @@ void ProfTask::StartDevices(const std::vector<std::string> &devicesVec)
 
         devicesMap_[devicesVec[i]] = dev;
 
-        MSPROF_LOGI("Device %s init success.", devicesVec[i].c_str());
+        MSPROF_LOGE("Device %s init success.", devicesVec[i].c_str());
     }
 }
 
 void ProfTask::ProcessDefMode()
 {
-    MSPROF_LOGI("Profiling running task");
+    MSPROF_LOGE("Profiling running task");
     StartDevices(currDevicesV_);
     if (GetHostAndDeviceInfo() != PROFILING_SUCCESS) {
         MSPROF_LOGE("ProcessDefMode GetHostAndDeviceInfo failed");
@@ -302,7 +303,7 @@ void ProfTask::Run(const struct error_message::Context &errorContext)
 {
     MsprofErrorManager::instance()->SetErrorContext(errorContext);
     // process prepare
-    MSPROF_LOGI("Task %s begins to run", params_->job_id.c_str());
+    MSPROF_LOGE("Task %s begins to run", params_->job_id.c_str());
     ProcessDefMode();
 
     // wait all device thread stop
@@ -311,15 +312,15 @@ void ProfTask::Run(const struct error_message::Context &errorContext)
         iter->second->Wait();
         (void)NotifyFileDoneForDevice("", iter->first);
     }
-    MSPROF_LOGI("Prof task begins to finish");
+    MSPROF_LOGE("Prof task begins to finish");
     (void)CreateCollectionTimeInfo(Utils::GetHostTime(), false);
     (void)uploader_->Flush();
     uploader_ = nullptr;
 
-    MSPROF_LOGI("Prof task OnTaskFinished");
+    MSPROF_LOGE("Prof task OnTaskFinished");
     ProfManager::instance()->OnTaskFinished(params_->job_id);
 
-    MSPROF_EVENT("Task %s finished", params_->job_id.c_str());
+    MSPROF_LOGE("Task %s finished", params_->job_id.c_str());
 }
 
 int32_t ProfTask::Stop()

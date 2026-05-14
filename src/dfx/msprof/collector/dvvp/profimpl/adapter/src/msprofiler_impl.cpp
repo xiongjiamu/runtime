@@ -236,6 +236,7 @@ int32_t ProfConfigStart(uint32_t dataType, const void *data, uint32_t length)
     if (ret == MSPROF_ERROR_NONE) {
         InstanceFinalizeGuard();
     }
+    MSPROF_LOGE("ProfConfigStart execute done");
     return MSPROF_ERROR_NONE;
 }
 
@@ -273,7 +274,7 @@ int32_t ProfConfigStop(uint32_t dataType, const void *data, uint32_t length)
             ret = ProfAclMgr::instance()->PrepareStopAclSubscribe(config);
             FUNRET_CHECK_EXPR_ACTION(ret != ACL_SUCCESS, return ret,
                 "Failed to prepare acl subscribe prof tasks.");
-            ret = ProfAclMgr::instance()->ProfStopAclSubscribe(config); 
+            ret = ProfAclMgr::instance()->ProfStopAclSubscribe(config);
             FUNRET_CHECK_EXPR_ACTION(ret != ACL_SUCCESS, return ret,
                 "Failed to stop acl subscribe prof tasks.");
             break;

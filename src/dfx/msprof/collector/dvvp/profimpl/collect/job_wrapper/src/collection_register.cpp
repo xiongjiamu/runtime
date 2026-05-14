@@ -71,7 +71,7 @@ int32_t CollectionRegisterMgr::CollectionJobRegisterAndRun(int32_t devId,
     }
     std::lock_guard<std::mutex> lk(collectionJobsMutex_);
     if (InsertCollectionJob(devId, jobTag, job)) {
-        MSPROF_LOGD("Collection Job Registeter, devId:%d jobTag:%d", devId, jobTag);
+        MSPROF_LOGE("Collection Job Registeter, devId:%d jobTag:%d", devId, jobTag);
         return job->Process();
     }
 

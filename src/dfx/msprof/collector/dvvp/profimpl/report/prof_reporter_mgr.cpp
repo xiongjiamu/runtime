@@ -118,7 +118,7 @@ int32_t ProfReporterMgr::StartReporters()
         }
     }
 
-    MSPROF_LOGI("ProfReporterMgr start reporters");
+    MSPROF_LOGE("ProfReporterMgr start reporters");
     for (auto &report : reporters_) {
         if (report.StartReporter() != PROFILING_SUCCESS) {
             MSPROF_LOGE("ProfReporterMgr start reporters failed.");
@@ -135,6 +135,7 @@ int32_t ProfReporterMgr::StartReporters()
         Start();
     }
     isStarted_ = true;
+    MSPROF_LOGE("ProfReporterMgr start reporters successfully");
     return PROFILING_SUCCESS;
 }
 
