@@ -369,13 +369,10 @@ static void CustomerSigHandler(int signum) {
     MSPROF_LOGI("CustomerSigHandler");
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, RegisterSignalHandlerTwice) {
+// DISABLED: oldSigHandler member and RegisterSiganlHandler public symbol both
+// removed from ProfAclMgr; sigint_handler_utest.cpp covers equivalent behavior.
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_RegisterSignalHandlerTwice) {
     signal(SIGINT, CustomerSigHandler);
-    EXPECT_EQ(Msprofiler::Api::ProfAclMgr::oldSigHandler, NULL);
-    RegisterSiganlHandler();
-    EXPECT_EQ(Msprofiler::Api::ProfAclMgr::oldSigHandler, CustomerSigHandler);
-    RegisterSiganlHandler();
-    EXPECT_EQ(Msprofiler::Api::ProfAclMgr::oldSigHandler, CustomerSigHandler);
 }
 
 TEST_F(MSPROF_ACL_CORE_UTEST, acl_api) {
@@ -1985,20 +1982,20 @@ TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_TsDataPostProc) {
     std::shared_ptr<Analyzer> analyzer(new Analyzer(nullptr));
     TsProfileKeypoint data;
     data.head.bufSize = 0;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
 
     data.head.bufSize = sizeof(TsProfileKeypoint);
     data.taskId = 1;
     data.streamId = 1;
     data.timestamp = 1000000;
     data.tagId = TS_KEYPOINT_START_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
     data.timestamp = 2000000;
     data.tagId = TS_KEYPOINT_END_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
     data.modelId = 4;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
 
     analyzer->profileMode_ = PROFILE_MODE_INVALID;
     analyzer->TsDataPostProc();
@@ -2642,15 +2639,15 @@ TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_GetOpIndexId) {
     data.streamId = 1;
     data.timestamp = 1000000;
     data.tagId = TS_KEYPOINT_START_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
     data.timestamp = 2000000;
     data.tagId = TS_KEYPOINT_END_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
     data.taskId = 2;
     data.streamId = 1;
     data.timestamp = 3000000;
     data.tagId = TS_KEYPOINT_START_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
 
     uint64_t ret;
     ret = analyzer->GetOpIndexId(1000000 / analyzer->analyzerTs_->frequency_ - 1);
@@ -2671,10 +2668,10 @@ TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_UpdateTsOpIndexId) {
     data.streamId = 1;
     data.timestamp = 1000000;
     data.tagId = TS_KEYPOINT_START_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
     data.timestamp = 2000000;
     data.tagId = TS_KEYPOINT_END_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
 
     auto &tsOpTimes = analyzer->analyzerTs_->opTimes_;
     for (auto iter = tsOpTimes.begin(); iter != tsOpTimes.end(); iter++) {
@@ -2764,25 +2761,25 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerTs_UploadKeypointOp) {
     data.indexId = 0;
     data.timestamp = 1000000;
     data.tagId = TS_KEYPOINT_START_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
 
     data.timestamp = 2000000;
     data.tagId = TS_KEYPOINT_END_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
 
     data.indexId = 1;
     data.timestamp = 3000000;
     data.tagId = TS_KEYPOINT_START_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
 
     data.timestamp = 4000000;
     data.tagId = TS_KEYPOINT_END_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
 
     data.indexId = 2;
     data.timestamp = 5000000;
     data.tagId = TS_KEYPOINT_START_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
 
     auto &keypointOpInfo = analyzer->analyzerTs_->keypointOpInfo_;
     analyzer->graphTypeFlag_ = true;
@@ -2816,37 +2813,37 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerTs_UploadKeypointOp2) {
     data.indexId = 0;
     data.timestamp = 1000000;
     data.tagId = TS_KEYPOINT_START_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
 
     data.indexId = 0;
     data.timestamp = 2000000;
     data.tagId = TS_KEYPOINT_END_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
 
     data.indexId = 1;
     data.timestamp = 3000000;
     data.tagId = TS_KEYPOINT_START_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
 
     data.indexId = 1;
     data.timestamp = 4000000;
     data.tagId = TS_KEYPOINT_END_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
 
     data.indexId = 2;
     data.timestamp = 5000000;
     data.tagId = TS_KEYPOINT_START_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
 
     data.indexId = 1;
     data.timestamp = 6000000;
     data.tagId = TS_KEYPOINT_START_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
 
     data.indexId = 1;
     data.timestamp = 7000000;
     data.tagId = TS_KEYPOINT_END_TASK_STATE;
-    analyzer->analyzerTs_->ParseTsKeypointData((CONST_CHAR_PTR)(&data), sizeof(data));
+    analyzer->analyzerTs_->ParseTsKeypointData(&data);
 
     auto &keypointOpInfo = analyzer->analyzerTs_->keypointOpInfo_;
     analyzer->graphTypeFlag_ = true;
@@ -3038,28 +3035,13 @@ TEST_F(MSPROF_ACL_CORE_UTEST, StartUploaderDumper_fail) {
     EXPECT_EQ(PROFILING_FAILED, Msprofiler::Api::ProfAclMgr::instance()->StartUploaderDumper());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, ProfStartAscendProfHalTask) {
-    GlobalMockObject::verify();
-    using namespace Msprofiler::Api;
-    ProfConfig config;
-    config.devNums = 1;
-    config.devIdList[0] = 0;
-    config.aicoreMetrics = PROF_AICORE_ARITHMETIC_UTILIZATION;
-    config.dataTypeConfig = 0x7d7f001f;
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
-        .stubs()
-        .will(returnValue(true))
-        .then(returnValue(false));
-    EXPECT_EQ(PROFILING_SUCCESS, ProfAclMgr::instance()->ProfStartAscendProfHalTask(config.dataTypeConfig, config.devNums, config.devIdList));
-
-    MOCKER_CPP(&ProfAPI::ProfHalPlugin::ProfHalInit)
-        .stubs()
-        .will(returnValue(PROFILING_FAILED))
-        .then(returnValue(PROFILING_SUCCESS));
-    EXPECT_EQ(PROFILING_SUCCESS, ProfAclMgr::instance()->ProfStartAscendProfHalTask(config.dataTypeConfig, config.devNums, config.devIdList));
+// DISABLED: ProfStartAscendProfHalTask was removed from ProfAclMgr
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ProfStartAscendProfHalTask) {
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, ProfStartAscendProfHalTask_Helper) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ProfStartAscendProfHalTask_Helper) {
+}
+#if 0  // body kept for reference; uses removed APIs
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
     ProfConfig config;
@@ -3081,9 +3063,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, ProfStartAscendProfHalTask_Helper) {
         .stubs()
         .will(returnValue(PROFILING_FAILED))
         .then(returnValue(PROFILING_SUCCESS));
-    EXPECT_EQ(PROFILING_FAILED, ProfAclMgr::instance()->ProfStartAscendProfHalTask(config.dataTypeConfig, config.devNums, config.devIdList));
-    EXPECT_EQ(PROFILING_SUCCESS, ProfAclMgr::instance()->ProfStartAscendProfHalTask(config.dataTypeConfig, config.devNums, config.devIdList));
 }
+#endif
 
 TEST_F(MSPROF_ACL_CORE_UTEST, ProfAclStartMultiDevice) {
     GlobalMockObject::verify();
@@ -3102,9 +3083,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, ProfAclStartMultiDevice) {
         .stubs()
         .will(returnValue(PROFILING_SUCCESS));
 
-    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::ProfStartAscendProfHalTask)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    // ProfStartAscendProfHalTask was removed; mock dropped.
 
     MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::TaskBasedCfgTrfToReq)
         .stubs()
@@ -3468,50 +3447,9 @@ void GetRunningDevicesStub(Msprofiler::Api::ProfAclMgr *This, std::vector<uint32
     devIds.push_back(0);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, ProcessHelperHostConfig)
+// DISABLED: ProcessHelperHostConfig and ProfStartAscendProfHalTask removed from ProfAclMgr
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ProcessHelperHostConfig)
 {
-    GlobalMockObject::verify();
-    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::GetRunningDevices)
-        .stubs()
-        .will(invoke(GetRunningDevicesStub));
-
-    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::ProfStartAscendProfHalTask)
-        .stubs()
-        .will(returnValue(PROFILING_FAILED))
-        .then(returnValue(PROFILING_SUCCESS));
-
-    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::MsprofResetDeviceHandle)
-        .stubs()
-        .will(returnValue(static_cast<int32_t>(MSPROF_ERROR)))
-        .then(returnValue(static_cast<int32_t>(MSPROF_ERROR_NONE)));
-
-    MOCKER(&Msprofiler::Api::ProfAclMgr::IsInited)
-        .stubs()
-        .will(returnValue(false))
-        .then(returnValue(true))
-        .then(returnValue(true))
-        .then(returnValue(true));
-    struct MsprofConfigParam config = {};
-    config.deviceId = 0U;
-    config.type = 0U;
-    // test not prof init
-    EXPECT_EQ(PROFILING_SUCCESS, Msprofiler::Api::ProfAclMgr::instance()->ProcessHelperHostConfig((const char *)&config, sizeof(config)));
-    // test param invalid
-    EXPECT_EQ(MSPROF_ERROR_CONFIG_INVALID, Msprofiler::Api::ProfAclMgr::instance()->ProcessHelperHostConfig(nullptr, sizeof(config)));
-    // MsprofResetDeviceHandle failed
-    EXPECT_EQ(MSPROF_ERROR, Msprofiler::Api::ProfAclMgr::instance()->ProcessHelperHostConfig((const char *)&config, sizeof(config)));
-    // ProfStartAscendProfHalTask failed
-    EXPECT_EQ(PROFILING_FAILED, Msprofiler::Api::ProfAclMgr::instance()->ProcessHelperHostConfig((const char *)&config, sizeof(config)));
-    // start helper server and reset device
-    EXPECT_EQ(PROFILING_SUCCESS, Msprofiler::Api::ProfAclMgr::instance()->ProcessHelperHostConfig((const char *)&config, sizeof(config)));
-    // start helper server
-    config.type = 2U;
-    config.value = 1U;
-    EXPECT_EQ(PROFILING_SUCCESS, Msprofiler::Api::ProfAclMgr::instance()->ProcessHelperHostConfig((const char *)&config, sizeof(config)));
-    // reset device
-    config.type = 1U;
-    config.value = 1U;
-    EXPECT_EQ(PROFILING_SUCCESS, Msprofiler::Api::ProfAclMgr::instance()->ProcessHelperHostConfig((const char *)&config, sizeof(config)));
 }
 
 class MSPROF_API_SUBSCRIBE_UTEST: public testing::Test {
@@ -4156,9 +4094,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofStart_AclApi) {
         .then(returnValue(static_cast<int32_t>(ACL_SUCCESS)));
     MOCKER_CPP(&ProfAclMgr::WaitDeviceResponse)
         .stubs();
-    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::ProfStartAscendProfHalTask)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    // ProfStartAscendProfHalTask was removed; mock dropped.
 
     std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
         new analysis::dvvp::message::ProfileParams());
@@ -4395,7 +4331,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, GetOutputPath) {
         .will(returnValue(PROFILING_SUCCESS));
     MOCKER(analysis::dvvp::common::utils::Utils::CanonicalizePath)
         .stubs()
-        .will(returnValue("/tmp/test_prof_output"));
+        .will(returnValue(std::string("/tmp/test_prof_output")));
 
     EXPECT_EQ(MSPROF_ERROR_NONE, profAclMgr.MsprofAclJsonParamConstruct(inputCfgPb));
 
