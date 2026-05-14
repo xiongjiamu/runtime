@@ -15,8 +15,7 @@
 using namespace testing;
 using namespace cce::runtime;
 
-class DavidTestSOMA : public testing::Test
-{
+class DavidTestSOMA : public testing::Test {
 public:
     static rtError_t rtDeviceResetStub(int32_t device)
     {
