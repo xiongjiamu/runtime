@@ -22,15 +22,6 @@
 int __attribute__((weak)) halProfQueryAvailBufLen(unsigned int dev_id, unsigned int chan_id, unsigned int *buff_avail_len);
 #endif
 
-#ifndef MEM_SVM_NORMAL
-#define MEM_SVM_NORMAL 0U
-#endif
-#ifndef NODE_TO_DEVICE
-#define NODE_TO_DEVICE(x) 0U
-#endif
-constexpr uint64_t HOST_MOVE_ALLOC_FLAG = static_cast<uint64_t>(MEM_SVM_NORMAL) | static_cast<uint64_t>(NODE_TO_DEVICE(0)) |
-    (static_cast<uint64_t>(AICPU) << 56U);
-
 using namespace analysis::dvvp::common::error;
 using namespace analysis::dvvp::common::config;
 using namespace analysis::dvvp::driver;
@@ -419,8 +410,10 @@ int32_t DevprofDrvAicpu::InitHostMoveBuffer()
     }
 
     void *ptr = nullptr;
+    uint64_t drvFlag = static_cast<uint64_t>(MEM_SVM_NORMAL) | static_cast<uint64_t>(NODE_TO_DEVICE(devId_)) |
+                                    (static_cast<uint64_t>(AICPU) << 56U);
     drvError_t ret = halMemAlloc(&ptr, static_cast<unsigned long long>(hostMoveBufferSize_),
-        static_cast<unsigned long long>(HOST_MOVE_ALLOC_FLAG));
+        static_cast<unsigned long long>(drvFlag));
     if (ret != DRV_ERROR_NONE || ptr == nullptr) {
         MSPROF_LOGE("halMemAlloc for host move buffer failed, ret=%d, size=%zu", ret, hostMoveBufferSize_);
         return PROFILING_FAILED;
@@ -435,7 +428,7 @@ int32_t DevprofDrvAicpu::InitHostMoveBuffer()
     }
 
     void *wptrPtr = nullptr;
-    ret = halMemAlloc(&wptrPtr, 0x1000ULL, static_cast<unsigned long long>(HOST_MOVE_ALLOC_FLAG));
+    ret = halMemAlloc(&wptrPtr, 0x1000ULL, static_cast<unsigned long long>(drvFlag));
     if (ret != DRV_ERROR_NONE || wptrPtr == nullptr) {
         MSPROF_LOGE("halMemAlloc for wptr failed, ret=%d", ret);
         halMemFree(ptr);
@@ -446,7 +439,7 @@ int32_t DevprofDrvAicpu::InitHostMoveBuffer()
     *hostMoveWptr_ = 0;
 
     void *rptrPtr = nullptr;
-    ret = halMemAlloc(&rptrPtr, 0x1000ULL, static_cast<unsigned long long>(HOST_MOVE_ALLOC_FLAG));
+    ret = halMemAlloc(&rptrPtr, 0x1000ULL, static_cast<unsigned long long>(drvFlag));
     if (ret != DRV_ERROR_NONE || rptrPtr == nullptr) {
         MSPROF_LOGE("halMemAlloc for rptr failed, ret=%d", ret);
         halMemFree(wptrPtr);
