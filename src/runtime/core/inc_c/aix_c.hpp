@@ -18,8 +18,6 @@ namespace runtime {
     struct StarsArgLoaderResult;
     struct rtStreamLaunchKernelV2ExtendArgs_t {
         const rtArgsEx_t *argsInfo;
-        const rtTaskCfgInfo_t *cfgInfo;
-        const LaunchTaskCfgInfo_t *launchTaskCfg;
         const TaskCfg *taskCfg;
         void **argsArray;
     };
@@ -37,9 +35,6 @@ namespace runtime {
     rtError_t LaunchUpdateKernelSubmit(Context *ctx, TaskInfo *updateTask, Stream *stm, const rtArgsEx_t *argsInfo,
         StarsArgLoaderResult &result);
     rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * const stm, uint32_t sqeLen = 1U);
-    rtError_t ConstructStreamLaunchKernelV2ExtendArgs(const rtArgsEx_t *argsInfo,
-        const rtTaskCfgInfo_t * const cfgInfo, const LaunchTaskCfgInfo_t * const launchTaskCfg,
-        const TaskCfg * const taskCfg, rtStreamLaunchKernelV2ExtendArgs_t *extendArgs);
     rtError_t CheckAndGetTotalShareMemorySize(const Kernel * const kernel, uint32_t dynamicShareMemSize, uint32_t &simtDcuSmSize);
     void AicTaskInitByExtendAgrs(TaskInfo *kernelTask, const rtKernelAttrType kernelAttrType, const uint32_t coreDim,
         const rtStreamLaunchKernelV2ExtendArgs_t * const extendAgrs);

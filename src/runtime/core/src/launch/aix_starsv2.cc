@@ -462,33 +462,19 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
 void AicTaskInitByExtendAgrs(TaskInfo *kernelTask, const rtKernelAttrType kernelAttrType, const uint32_t coreDim,
     const rtStreamLaunchKernelV2ExtendArgs_t * const extendAgrs)
 {
-    AicTaskInfo *aicTaskInfo = &(kernelTask->u.aicTaskInfo);
+    TaskCfg defaultTaskCfg = {};
+    defaultTaskCfg.isBaseValid = 1U;
+    defaultTaskCfg.base.dumpflag = RT_KERNEL_DEFAULT;
+    defaultTaskCfg.base.schemMode = static_cast<uint8_t>(RT_SCHEM_MODE_END);
+    defaultTaskCfg.isExtendValid = 1U;
+    defaultTaskCfg.extend.timeout = 0UL;
     
-    if (extendAgrs->launchTaskCfg != nullptr) {
-        TaskCfg taskCfg = {};
-        taskCfg.isBaseValid = 1U;
-        taskCfg.base.qos = extendAgrs->launchTaskCfg->qos;
-        taskCfg.base.partId = extendAgrs->launchTaskCfg->partId;
-        taskCfg.base.schemMode = extendAgrs->launchTaskCfg->schemMode;
-        taskCfg.base.blockDimOffset = extendAgrs->launchTaskCfg->blockDimOffset;
-        taskCfg.base.dumpflag = extendAgrs->launchTaskCfg->dumpflag;
-        taskCfg.base.localMemorySize = extendAgrs->launchTaskCfg->dynamicShareMemSize;
-        AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), 0, &taskCfg, false);
-        
-        aicTaskInfo->groupDim = extendAgrs->launchTaskCfg->Group.groupDim;
-        aicTaskInfo->groupBlockDim = extendAgrs->launchTaskCfg->Group.groupBlockDim;
-        return;
+    const TaskCfg *taskCfg = extendAgrs->taskCfg;
+    if (taskCfg == nullptr) {
+        taskCfg = &defaultTaskCfg;
     }
-    if (extendAgrs->taskCfg != nullptr) {
-        AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), 0, extendAgrs->taskCfg, false);
-        return;
-    }
-    TaskCfg taskCfg_ = {};
-    if (extendAgrs->cfgInfo != nullptr) {
-        taskCfg_.isBaseValid = 1U;
-        taskCfg_.base = *(extendAgrs->cfgInfo);
-    }
-    AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), 0, &taskCfg_, false);
+    
+    AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), 0, taskCfg, false);
 }
 
 rtError_t StreamLaunchKernelV2(Kernel *kernel, const uint32_t coreDim, Stream *stm,
@@ -596,16 +582,5 @@ rtError_t StreamLaunchKernelV2(Kernel *kernel, const uint32_t coreDim, Stream *s
     return RT_ERROR_NONE;
 }
 
-rtError_t ConstructStreamLaunchKernelV2ExtendArgs(const rtArgsEx_t *argsInfo,
-    const rtTaskCfgInfo_t * const cfgInfo, const LaunchTaskCfgInfo_t * const launchTaskCfg,
-    const TaskCfg * const taskCfg, rtStreamLaunchKernelV2ExtendArgs_t *extendArgs)
-{
-    NULL_PTR_RETURN_MSG_OUTER(extendArgs, RT_ERROR_INVALID_VALUE);
-    extendArgs->argsInfo = argsInfo;
-    extendArgs->cfgInfo = cfgInfo;
-    extendArgs->launchTaskCfg = launchTaskCfg;
-    extendArgs->taskCfg = taskCfg;
-    return RT_ERROR_NONE;
-}
 }  // namespace runtime
 }  // namespace cce

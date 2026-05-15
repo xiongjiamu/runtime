@@ -121,8 +121,12 @@ rtError_t ApiImplDavid::LaunchKernel(Kernel * const kernel, uint32_t blockDim, c
         RT_LOG(RT_LOG_WARNING, "kernel is invalid, device_id=%d", curCtx->Device_()->Id_());
         return RT_ERROR_KERNEL_INVALID;
     }
+    TaskCfg taskCfg = {};
+    ConvertTaskCfgInfoToTaskCfg(taskCfg, cfgInfo);
+    
     rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
-    ConstructStreamLaunchKernelV2ExtendArgs(argsInfo, cfgInfo, nullptr, nullptr, &launchKernelExtendArgs);
+    launchKernelExtendArgs.argsInfo = argsInfo;
+    launchKernelExtendArgs.taskCfg = &taskCfg;
     return StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs);
 }
 
@@ -190,7 +194,8 @@ rtError_t ApiImplDavid::LaunchKernelByHandle(Kernel * const kernel, uint32_t blo
         error = ConvertArgsByArgsHandle(argsInfo, argHandle, specialArgsInfos, SPECIAL_ARGS_MAX_CNT);
         ERROR_RETURN_MSG_INNER(error, "convert args failed, error=%#x", error);
         rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
-        ConstructStreamLaunchKernelV2ExtendArgs(&argsInfo, nullptr, nullptr, &taskCfg, &launchKernelExtendArgs);
+        launchKernelExtendArgs.argsInfo = &argsInfo;
+        launchKernelExtendArgs.taskCfg = &taskCfg;
         return StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs);
     }
 
@@ -200,7 +205,8 @@ rtError_t ApiImplDavid::LaunchKernelByHandle(Kernel * const kernel, uint32_t blo
     error = ConvertArgsByArgsHandle(argsInfo, argHandle, hostArgsInfos, phNum);
     COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_A(hostArgsInfos), "convert args failed.");
     rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
-    ConstructStreamLaunchKernelV2ExtendArgs(&argsInfo, nullptr, nullptr, &taskCfg, &launchKernelExtendArgs);
+    launchKernelExtendArgs.argsInfo = &argsInfo;
+    launchKernelExtendArgs.taskCfg = &taskCfg;
     error = StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs);
     DELETE_A(hostArgsInfos);
     ERROR_RETURN_MSG_INNER(error, "launch kernel failed, error=%#x", error);
@@ -226,14 +232,15 @@ rtError_t ApiImplDavid::LaunchKernelV3(Kernel * const kernel, const rtArgsEx_t *
         RT_LOG(RT_LOG_WARNING, "kernel is invalid, device_id=%d", curCtx->Device_()->Id_());
         return RT_ERROR_KERNEL_INVALID;
     }
-    LaunchTaskCfgInfo_t launchTaskCfg;
-    (void)memset_s(&launchTaskCfg, sizeof(LaunchTaskCfgInfo_t), 0, sizeof(LaunchTaskCfgInfo_t));
-    error = GetLaunchConfigInfo(launchConfig, &launchTaskCfg);
+    TaskCfg taskCfg = {};
+    uint32_t blockDim = 0U;
+    error = ConvertLaunchConfigToTaskCfg(taskCfg, blockDim, launchConfig);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "Kernel launch GetLaunchConfigInfo failed, stream_id=%d.", curStm->Id_());
+        "Kernel launch convert launch config failed, stream_id=%d.", curStm->Id_());
     rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
-    ConstructStreamLaunchKernelV2ExtendArgs(argsInfo, nullptr, &launchTaskCfg, nullptr, &launchKernelExtendArgs);
-    return StreamLaunchKernelV2(kernel, launchTaskCfg.blockDim, curStm, &launchKernelExtendArgs);
+    launchKernelExtendArgs.argsInfo = argsInfo;
+    launchKernelExtendArgs.taskCfg = &taskCfg;
+    return StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs);
 }
 
 rtError_t ApiImplDavid::KernelLaunchEx(const char_t * const opName, const void * const args, const uint32_t argsSize,
@@ -555,8 +562,8 @@ rtError_t ApiImplDavid::LaunchKernelByArgsWithType(Kernel * const kernel, const 
     switch (argsWithType->type) {
         case RT_ARGS_NON_CPU_EX: {
             rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
-            ConstructStreamLaunchKernelV2ExtendArgs(argsWithType->args.nonCpuArgsInfo, nullptr, nullptr, &taskCfg,
-                &launchKernelExtendArgs);
+            launchKernelExtendArgs.argsInfo = argsWithType->args.nonCpuArgsInfo;
+            launchKernelExtendArgs.taskCfg = &taskCfg;
             error = StreamLaunchKernelV2(kernel, coreDim, stm, &launchKernelExtendArgs);
             break;
         }
@@ -571,7 +578,8 @@ rtError_t ApiImplDavid::LaunchKernelByArgsWithType(Kernel * const kernel, const 
         case RT_ARGS_ARRAY: {
             rtArgsEx_t nonCpuArgsInfo = {};
             rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
-            ConstructStreamLaunchKernelV2ExtendArgs(&nonCpuArgsInfo, nullptr, nullptr, &taskCfg, &launchKernelExtendArgs);
+            launchKernelExtendArgs.argsInfo = &nonCpuArgsInfo;
+            launchKernelExtendArgs.taskCfg = &taskCfg;
             launchKernelExtendArgs.argsArray = argsWithType->args.argsArrayInfo;
             error = StreamLaunchKernelV2(kernel, coreDim, stm, &launchKernelExtendArgs);
             break;
