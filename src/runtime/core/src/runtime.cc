@@ -3118,6 +3118,20 @@ rtError_t Runtime::RuntimeApiProfilerStart(const uint64_t profConfig, int32_t nu
     return RT_ERROR_NONE;
 }
 
+void Runtime::ReportAllStreamSqInfo(const Device *const dev) const
+{
+    std::vector<Stream *> allStreams;
+    dev->GetStreamSqCqManage()->GetAllStream(allStreams);
+    RT_LOG(RT_LOG_INFO, "Report all stream sq info, deviceId=%u, stream count=%zu", 
+        dev->Id_(), allStreams.size());
+    for (Stream *stm : allStreams) {
+        if (stm != nullptr) {
+            stm->ReportStreamSqInfoForProfiling(0U);
+        }
+    }
+    return;
+}
+
 rtError_t Runtime::RuntimeTrackProfilerStart(const uint64_t profConfig, int32_t numsDev,
     const uint32_t * const deviceList, const uint32_t cacheFlag)
 {
@@ -3154,6 +3168,7 @@ rtError_t Runtime::RuntimeTrackProfilerStart(const uint64_t profConfig, int32_t 
                     RefObject<Device *> &refObj = devices_[devId][j];
                     Device * const dev = refObj.GetVal();
                     if (dev != nullptr) {
+                        ReportAllStreamSqInfo(dev);
                         dev->SetDevProfStatus(static_cast<uint64_t>(PROF_RUNTIME_API_MASK), true);
                     }
                 }
