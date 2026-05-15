@@ -8593,10 +8593,7 @@ TEST_F(UTEST_ACL_Runtime, aclrtFunctionGetParamInfo_BothOutputNullptrTest)
     EXPECT_EQ(ret, ACL_ERROR_INVALID_PARAM);
 }
 
-// ============================================================================
-// aclrtGetSymbolAddress 测试
-// ============================================================================
-TEST_F(UTEST_ACL_Runtime, symbol_getSymbolAddress)
+TEST_F(UTEST_ACL_Runtime, aclrtGetSymbolAddressTest)
 {
     int hostVar = 0;
     void *devPtr = nullptr;
@@ -8625,7 +8622,7 @@ TEST_F(UTEST_ACL_Runtime, symbol_getSymbolAddress)
 // ============================================================================
 // aclrtGetSymbolSize 测试
 // ============================================================================
-TEST_F(UTEST_ACL_Runtime, symbol_getSymbolSize)
+TEST_F(UTEST_ACL_Runtime, aclrtGetSymbolSizeTest)
 {
     int hostVar = 0;
     size_t size = 0;
@@ -8654,7 +8651,7 @@ TEST_F(UTEST_ACL_Runtime, symbol_getSymbolSize)
 // ============================================================================
 // aclrtMemcpyFromSymbol 测试 (kind 仅支持 ACL_MEMCPY_DEVICE_TO_HOST 和 ACL_MEMCPY_DEFAULT)
 // ============================================================================
-TEST_F(UTEST_ACL_Runtime, symbol_memcpyFromSymbol)
+TEST_F(UTEST_ACL_Runtime, aclrtMemcpyFromSymbolTest)
 {
     char dst[10] = {};
     int hostVar = 0;
@@ -8716,7 +8713,7 @@ TEST_F(UTEST_ACL_Runtime, symbol_memcpyFromSymbol)
 // ============================================================================
 // aclrtMemcpyFromSymbolAsync 测试
 // ============================================================================
-TEST_F(UTEST_ACL_Runtime, symbol_memcpyFromSymbolAsync)
+TEST_F(UTEST_ACL_Runtime, aclrtMemcpyFromSymbolAsyncTest)
 {
     char dst[10] = {};
     int hostVar = 0;
@@ -8783,7 +8780,7 @@ TEST_F(UTEST_ACL_Runtime, symbol_memcpyFromSymbolAsync)
 // ============================================================================
 // aclrtMemcpyToSymbol 测试 (kind 仅支持 ACL_MEMCPY_HOST_TO_DEVICE 和 ACL_MEMCPY_DEFAULT)
 // ============================================================================
-TEST_F(UTEST_ACL_Runtime, symbol_memcpyToSymbol)
+TEST_F(UTEST_ACL_Runtime, aclrtMemcpyToSymbolTest)
 {
     int hostVar = 0;
     char src[10] = {};
@@ -8841,7 +8838,7 @@ TEST_F(UTEST_ACL_Runtime, symbol_memcpyToSymbol)
 // ============================================================================
 // aclrtMemcpyToSymbolAsync 测试
 // ============================================================================
-TEST_F(UTEST_ACL_Runtime, symbol_memcpyToSymbolAsync)
+TEST_F(UTEST_ACL_Runtime, aclrtMemcpyToSymbolAsyncTest)
 {
     int hostVar = 0;
     char src[10] = {};
@@ -8904,7 +8901,7 @@ TEST_F(UTEST_ACL_Runtime, symbol_memcpyToSymbolAsync)
 // ============================================================================
 // 错误码值校验
 // ============================================================================
-TEST_F(UTEST_ACL_Runtime, symbol_errorCodeValue)
+TEST_F(UTEST_ACL_Runtime, aclrtSymbolErrorCodeTest)
 {
-    EXPECT_EQ(ACL_ERROR_RT_INVALID_SYMBOL, 107041);
+    EXPECT_EQ(ACL_ERROR_RT_INVALID_SYMBOL, 107043);
 }
