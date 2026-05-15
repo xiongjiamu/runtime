@@ -213,65 +213,8 @@ rtError_t ConvertTaskCfgInfoToTaskCfg(TaskCfg &taskCfg, const rtTaskCfgInfo_t* c
         taskCfg.extend.blockTaskPrefetch = false;
     }
     
-    return RT_ERROR_NONE;
+return RT_ERROR_NONE;
 }
 
-rtError_t ConvertLaunchConfigToTaskCfg(TaskCfg &taskCfg, uint32_t &blockDim, 
-    const rtLaunchConfig_t* const launchConfig)
-{
-    blockDim = 0U;
-    taskCfg.isBaseValid = 1U;
-    taskCfg.base.dumpflag = RT_KERNEL_DEFAULT;
-    taskCfg.base.schemMode = static_cast<uint8_t>(RT_SCHEM_MODE_END);
-    taskCfg.base.qos = 0U;
-    taskCfg.base.partId = 0U;
-    taskCfg.base.blockDimOffset = 0U;
-    taskCfg.base.localMemorySize = 0U;
-    taskCfg.base.d2dCrossFlag = false;
-    taskCfg.base.neverTimeout = 0U;
-    
-    taskCfg.isExtendValid = 1U;
-    taskCfg.extend.timeout = 0UL;
-    taskCfg.extend.engineType = RT_ENGINE_TYPE_DEFAULT;
-    taskCfg.extend.blockTaskPrefetch = false;
-    
-    NULL_PTR_RETURN_NOLOG(launchConfig, RT_ERROR_NONE);
-    NULL_PTR_RETURN_MSG_OUTER(launchConfig->attrs, RT_ERROR_INVALID_VALUE);
-    
-    for (uint32_t idx = 0U; idx < launchConfig->numAttrs; idx++) {
-        switch (launchConfig->attrs[idx].id) {
-            case RT_LAUNCH_ATTRIBUTE_BLOCKDIM:
-                blockDim = launchConfig->attrs[idx].value.blockDim;
-                break;
-            case RT_LAUNCH_ATTRIBUTE_DYN_UBUF_SIZE:
-                taskCfg.base.localMemorySize = launchConfig->attrs[idx].value.dynUBufSize;
-                break;
-            case RT_LAUNCH_ATTRIBUTE_QOS:
-                taskCfg.base.qos = launchConfig->attrs[idx].value.qos;
-                break;
-            case RT_LAUNCH_ATTRIBUTE_PARTID:
-                taskCfg.base.partId = launchConfig->attrs[idx].value.partId;
-                break;
-            case RT_LAUNCH_ATTRIBUTE_SCHEMMODE:
-                taskCfg.base.schemMode = launchConfig->attrs[idx].value.schemMode;
-                break;
-            case RT_LAUNCH_ATTRIBUTE_BLOCKDIM_OFFSET:
-                taskCfg.base.blockDimOffset = launchConfig->attrs[idx].value.blockDimOffset;
-                break;
-            case RT_LAUNCH_ATTRIBUTE_DUMPFLAG:
-                taskCfg.base.dumpflag = launchConfig->attrs[idx].value.dumpflag;
-                break;
-            case RT_LAUNCH_ATTRIBUTE_GROUP:
-                RT_LOG(RT_LOG_WARNING, "RT_LAUNCH_ATTRIBUTE_GROUP is deprecated, ignore it.");
-                break;
-            default:
-                RT_LOG(RT_LOG_ERROR, "Launch config attr type[%u] is invalid, should be [0, %u)",
-                    launchConfig->attrs[idx].id, RT_LAUNCH_ATTRIBUTE_MAX);
-                return RT_ERROR_INVALID_VALUE;
-        }
-    }
-    
-    return RT_ERROR_NONE;
-}
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

@@ -25,8 +25,6 @@ constexpr uint8_t BLOCK_PREFETCH_DISABLE = 0U;
 rtError_t ConvertLaunchCfgToTaskCfg(TaskCfg &taskCfg, const rtKernelLaunchCfg_t* const cfg);
 // rtTaskCfgInfo_t 转换成 TaskCfg
 rtError_t ConvertTaskCfgInfoToTaskCfg(TaskCfg &taskCfg, const rtTaskCfgInfo_t* const cfgInfo);
-// rtLaunchConfig_t 转换成 TaskCfg (blockDim单独提取)
-rtError_t ConvertLaunchConfigToTaskCfg(TaskCfg &taskCfg, uint32_t &blockDim, const rtLaunchConfig_t* const launchConfig);
 // RtArgsHandle 转化成 rtArgsEx_t
 rtError_t ConvertArgsByArgsHandle(rtArgsEx_t &oldArgs, const RtArgsHandle * const argsHandle,
     rtHostInputInfo_t specialArgsInfos[], const uint8_t arrayArgsNum);

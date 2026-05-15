@@ -723,17 +723,6 @@ rtError_t ApiErrorDecorator::LaunchKernelV2(Kernel * const kernel, uint32_t bloc
     return error;
 }
 
-rtError_t ApiErrorDecorator::LaunchKernelV3(Kernel * const kernel, const rtArgsEx_t * const argsInfo,
-                                            Stream * const stm, const rtLaunchConfig_t * const launchConfig)
-{
-    NULL_PTR_RETURN_MSG_OUTER(kernel, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(launchConfig, RT_ERROR_INVALID_VALUE);
-    NULL_PTR_RETURN_MSG_OUTER(launchConfig->attrs, RT_ERROR_INVALID_VALUE);
-    const rtError_t error = CheckArgs(argsInfo);
-    ERROR_RETURN(error, "check argsInfo failed, retCode=%#x.", error);
-    return impl_->LaunchKernelV3(kernel, argsInfo, stm, launchConfig);
-}
-
 rtError_t ApiErrorDecorator::KernelLaunch(const void * const stubFunc, const uint32_t coreDim,
     const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag,
     const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
