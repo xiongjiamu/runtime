@@ -11,11 +11,13 @@
 #include "errno/error_code.h"
 #include "msprof_dlog.h"
 #include "config_manager.h"
+#include "drv_hal_loader.h"
 namespace Analysis {
 namespace Dvvp {
 namespace Driver {
 using namespace analysis::dvvp::common::error;
 using namespace Analysis::Dvvp::Common::Config;
+using analysis::dvvp::driver::DrvHalLoader;
 
 std::string DrvGeAicFrq(int32_t deviceId)
 {
@@ -45,7 +47,7 @@ std::string DrvGeAivFrq(int32_t deviceId)
         return defAivFrq;
     }
     int64_t freq = 0;
-    const int32_t ret = static_cast<int32_t>(halGetDeviceInfo(static_cast<uint32_t>(deviceId),
+    const int32_t ret = static_cast<int32_t>(DrvHalLoader::instance()->HalGetDeviceInfo(static_cast<uint32_t>(deviceId),
         static_cast<int32_t>(MODULE_TYPE_VECTOR_CORE), static_cast<int32_t>(INFO_TYPE_FREQUE), &freq));
     if (ret != DRV_ERROR_NONE || freq == 0) {
         MSPROF_LOGW("An anomaly was detected during DrvGetAiVectorCoreInfo, ret:%d", ret);

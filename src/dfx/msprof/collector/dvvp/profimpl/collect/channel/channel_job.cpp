@@ -40,7 +40,7 @@ int32_t ChannelJob::ChannelStart(int32_t devId, int32_t channelId, const ProfCha
     profStartPara.real_time = PROFILE_REAL_TIME;
     profStartPara.user_data = param.userData;
     profStartPara.user_data_size = param.dataSize;
-    auto ret = prof_drv_start(devId, channelId, &profStartPara);
+    auto ret = DrvStart(static_cast<uint32_t>(devId), static_cast<AI_DRV_CHANNEL>(channelId), &profStartPara);
     if (ret != PROF_OK) {
         MSPROF_LOGE("Failed to start channel profiling, profDeviceId=%d, profChannel=%d, ret=%d",
             devId, channelId, ret);

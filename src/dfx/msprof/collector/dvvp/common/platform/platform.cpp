@@ -51,9 +51,7 @@ int32_t Platform::Init()
         MSPROF_LOGI("Profiling platform has been inited.");
         return PROFILING_SUCCESS;
     }
-    if (ascendHalAdaptor_.Init() != PROFILING_SUCCESS) {
-        return PROFILING_FAILED;
-    }
+    (void)ascendHalAdaptor_.Init();
     if (DrvGetApiVersion() >= SUPPORT_OSC_FREQ_API_VERSION) {
 #ifndef CPU_CYCLE_NO_SUPPORT
         enableHostOscFreq_ = analysis::dvvp::driver::DrvGetHostFreq(hostOscFreq_);
@@ -437,7 +435,7 @@ int32_t AscendHalAdaptor::Init()
 {
     ascendHalLibHandle_ = OsalDlopen(ASCEND_HAL_LIB.c_str(), RTLD_LAZY | RTLD_NODELETE);
     if (ascendHalLibHandle_ == nullptr) {
-        MSPROF_LOGE("Open ascend_hal api failed, dlopen error: %s", OsalDlerror());
+        MSPROF_LOGW("Open ascend_hal api failed, dlopen error: %s", OsalDlerror());
         return PROFILING_FAILED;
     }
     LoadApi();

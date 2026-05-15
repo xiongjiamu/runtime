@@ -11,7 +11,7 @@
 #include <set>
 #include "errno/error_code.h"
 #include "msprof_dlog.h"
-#include "ascend_hal.h"
+#include "drv_hal_loader.h"
 #include "config_manager.h"
 
 namespace analysis {
@@ -30,7 +30,7 @@ int32_t DrvGetAivNum(uint32_t deviceId, int64_t &aivNum)
         MSPROF_LOGI("Driver doesn't support DrvGetAivNum by halGetDeviceInfo interface");
         return PROFILING_SUCCESS;
     }
-    drvError_t ret = halGetDeviceInfo(deviceId, static_cast<int32_t>(MODULE_TYPE_VECTOR_CORE),
+    drvError_t ret = DrvHalLoader::instance()->HalGetDeviceInfo(deviceId, static_cast<int32_t>(MODULE_TYPE_VECTOR_CORE),
     static_cast<int32_t>(INFO_TYPE_CORE_NUM), &aivNum);
     if (ret == DRV_ERROR_NOT_SUPPORT) {
         MSPROF_LOGW("Driver doesn't support DrvGetAivNum by halGetDeviceInfo interface, "

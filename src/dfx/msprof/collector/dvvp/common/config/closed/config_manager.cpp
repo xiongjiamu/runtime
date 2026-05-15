@@ -17,7 +17,7 @@
 #include "config/config.h"
 #include "config/closed/config_manager.h"
 #include "validation/param_validation.h"
-#include "ascend_hal.h"
+#include "drv_hal_loader.h"
 #include "ai_drv_dev_api.h"
 
 namespace Analysis {
@@ -71,7 +71,7 @@ int32_t ConfigManager::Init()
         if (!DrvGetDeviceStatus(devId)) {
             continue;
         }
-        ret = halGetDeviceInfo(devId, static_cast<int32_t>(MODULE_TYPE_SYSTEM),
+        ret = DrvHalLoader::instance()->HalGetDeviceInfo(devId, static_cast<int32_t>(MODULE_TYPE_SYSTEM),
             static_cast<int32_t>(INFO_TYPE_VERSION), &versionInfo);
         if (ret == DRV_ERROR_NONE) {
             chipId = ((static_cast<uint64_t>(versionInfo) >> 8) & 0xff); // 8:shift 8 bits, get the low 8 bits(0xff)
