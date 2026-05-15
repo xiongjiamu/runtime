@@ -12,10 +12,11 @@
 #include "runtime/kernel.h"
 #include "runtime/inner_kernel.h"
 #include "kernel/symbol_table.hpp"
+#include "kernel/program.hpp"
+#include "kernel/elf.hpp"
 #include "gtest/gtest.h"
 #include "mockcpp/mockcpp.hpp"
 #include "raw_device.hpp"
-#include "data/elf.h"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -42,79 +43,63 @@ protected:
         rtDeviceReset(0);
         GlobalMockObject::verify();
     }
+
+    ElfProgram *CreateMockElfProgram()
+    {
+        ElfProgram *prog = new ElfProgram();
+        prog->elfData_ = new rtElfData();
+        prog->elfData_->globalSymbolMap["test_symbol"] = {0x100, sizeof(int)};
+        prog->SetBinBaseAddr((void *)0x8000, 0);
+        prog->SetBinAlignBaseAddr((void *)0x8000, 0);
+        return prog;
+    }
 };
 
 TEST_F(SymbolTest, rtRegisterVariable_Success)
 {
-    rtError_t error;
-    rtDevBinary_t devBin;
-    void *binHandle = nullptr;
-
-    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
-    devBin.version = 2;
-    devBin.data = (void *)elf_o;
-    devBin.length = elf_o_len;
-
-    error = rtDevBinaryRegister(&devBin, &binHandle);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ElfProgram *prog = CreateMockElfProgram();
 
     int hostVar = 0;
     const char *deviceVarName = "test_symbol";
 
-    // rtRegisterVariable 成功场景
-    rtRegisterVariable(binHandle, &hostVar, deviceVarName, sizeof(hostVar), 0U, nullptr);
+    rtRegisterVariable(prog, &hostVar, deviceVarName, sizeof(hostVar), 0U, nullptr);
 
-    // 清理符号表
-    SymbolTable::Instance()->RemoveByBinHandle(binHandle);
-
-    error = rtDevBinaryUnRegister(binHandle);
+    SymbolEntry *entry = nullptr;
+    rtError_t error = SymbolTable::Instance()->Lookup(&hostVar, &entry);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_NE(entry, nullptr);
+
+    delete prog;
 }
 
 TEST_F(SymbolTest, rtRegisterVariable_NullHostVar)
 {
-    rtError_t error;
-    rtDevBinary_t devBin;
-    void *binHandle = nullptr;
-
-    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
-    devBin.version = 2;
-    devBin.data = (void *)elf_o;
-    devBin.length = elf_o_len;
-
-    error = rtDevBinaryRegister(&devBin, &binHandle);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ElfProgram *prog = CreateMockElfProgram();
 
     const char *deviceVarName = "test_symbol";
 
-    // hostVar 为 nullptr，不做任何操作
-    rtRegisterVariable(binHandle, nullptr, deviceVarName, sizeof(hostVar), 0U, nullptr);
+    rtRegisterVariable(prog, nullptr, deviceVarName, sizeof(int), 0U, nullptr);
 
-    error = rtDevBinaryUnRegister(binHandle);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    SymbolEntry *entry = nullptr;
+    rtError_t error = SymbolTable::Instance()->Lookup(nullptr, &entry);
+    EXPECT_EQ(error, RT_ERROR_INVALID_SYMBOL);
+
+    delete prog;
 }
 
 TEST_F(SymbolTest, rtRegisterVariable_NullDeviceVarName)
 {
-    rtError_t error;
-    rtDevBinary_t devBin;
-    void *binHandle = nullptr;
-
-    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
-    devBin.version = 2;
-    devBin.data = (void *)elf_o;
-    devBin.length = elf_o_len;
-
-    error = rtDevBinaryRegister(&devBin, &binHandle);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ElfProgram *prog = CreateMockElfProgram();
 
     int hostVar = 0;
 
-    // deviceVarName 为 nullptr，不做任何操作
-    rtRegisterVariable(binHandle, &hostVar, nullptr, sizeof(hostVar), 0U, nullptr);
+    rtRegisterVariable(prog, &hostVar, nullptr, sizeof(hostVar), 0U, nullptr);
 
-    error = rtDevBinaryUnRegister(binHandle);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    SymbolEntry *entry = nullptr;
+    rtError_t error = SymbolTable::Instance()->Lookup(&hostVar, &entry);
+    EXPECT_EQ(error, RT_ERROR_INVALID_SYMBOL);
+
+    delete prog;
 }
 
 TEST_F(SymbolTest, rtSymbolLookup_NullHostVar)
@@ -123,7 +108,7 @@ TEST_F(SymbolTest, rtSymbolLookup_NullHostVar)
     size_t size = 0;
 
     rtError_t error = rtSymbolLookup(nullptr, &devPtr, &size);
-    EXPECT_EQ(error, RT_ERROR_INVALID_PARAM);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
 TEST_F(SymbolTest, rtSymbolLookup_NullDevPtr)
@@ -132,7 +117,7 @@ TEST_F(SymbolTest, rtSymbolLookup_NullDevPtr)
     size_t size = 0;
 
     rtError_t error = rtSymbolLookup(&hostVar, nullptr, &size);
-    EXPECT_EQ(error, RT_ERROR_INVALID_PARAM);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
 TEST_F(SymbolTest, rtSymbolLookup_NullSize)
@@ -141,7 +126,7 @@ TEST_F(SymbolTest, rtSymbolLookup_NullSize)
     void *devPtr = nullptr;
 
     rtError_t error = rtSymbolLookup(&hostVar, &devPtr, nullptr);
-    EXPECT_EQ(error, RT_ERROR_INVALID_PARAM);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
 TEST_F(SymbolTest, rtSymbolLookup_SymbolNotFound)
@@ -151,84 +136,46 @@ TEST_F(SymbolTest, rtSymbolLookup_SymbolNotFound)
     size_t size = 0;
 
     rtError_t error = rtSymbolLookup(&hostVar, &devPtr, &size);
-    EXPECT_EQ(error, RT_ERROR_INVALID_SYMBOL);
+    EXPECT_EQ(error, ACL_ERROR_RT_INVALID_SYMBOL);
 }
 
 TEST_F(SymbolTest, SymbolTable_Register_Success)
 {
-    rtError_t error;
-    rtDevBinary_t devBin;
-    void *binHandle = nullptr;
-
-    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
-    devBin.version = 2;
-    devBin.data = (void *)elf_o;
-    devBin.length = elf_o_len;
-
-    error = rtDevBinaryRegister(&devBin, &binHandle);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ElfProgram *prog = CreateMockElfProgram();
 
     int hostVar = 0;
     const char *deviceVarName = "test_symbol";
 
-    error = SymbolTable::Instance()->Register(binHandle, &hostVar, deviceVarName, sizeof(hostVar), 0U);
+    rtError_t error = SymbolTable::Instance()->Register(prog, &hostVar, deviceVarName, sizeof(hostVar), 0U);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    SymbolTable::Instance()->RemoveByBinHandle(binHandle);
-
-    error = rtDevBinaryUnRegister(binHandle);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    delete prog;
 }
 
 TEST_F(SymbolTest, SymbolTable_Register_Duplicate)
 {
-    rtError_t error;
-    rtDevBinary_t devBin;
-    void *binHandle = nullptr;
-
-    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
-    devBin.version = 2;
-    devBin.data = (void *)elf_o;
-    devBin.length = elf_o_len;
-
-    error = rtDevBinaryRegister(&devBin, &binHandle);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ElfProgram *prog = CreateMockElfProgram();
 
     int hostVar = 0;
     const char *deviceVarName = "test_symbol";
 
-    // 第一次注册
-    error = SymbolTable::Instance()->Register(binHandle, &hostVar, deviceVarName, sizeof(hostVar), 0U);
+    rtError_t error = SymbolTable::Instance()->Register(prog, &hostVar, deviceVarName, sizeof(hostVar), 0U);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    // 重复注册：跳过，返回 RT_ERROR_NONE
-    error = SymbolTable::Instance()->Register(binHandle, &hostVar, deviceVarName, sizeof(hostVar), 0U);
+    error = SymbolTable::Instance()->Register(prog, &hostVar, deviceVarName, sizeof(hostVar), 0U);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    SymbolTable::Instance()->RemoveByBinHandle(binHandle);
-
-    error = rtDevBinaryUnRegister(binHandle);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    delete prog;
 }
 
 TEST_F(SymbolTest, SymbolTable_Lookup_Success)
 {
-    rtError_t error;
-    rtDevBinary_t devBin;
-    void *binHandle = nullptr;
-
-    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
-    devBin.version = 2;
-    devBin.data = (void *)elf_o;
-    devBin.length = elf_o_len;
-
-    error = rtDevBinaryRegister(&devBin, &binHandle);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ElfProgram *prog = CreateMockElfProgram();
 
     int hostVar = 0;
     const char *deviceVarName = "test_symbol";
 
-    error = SymbolTable::Instance()->Register(binHandle, &hostVar, deviceVarName, sizeof(hostVar), 0U);
+    rtError_t error = SymbolTable::Instance()->Register(prog, &hostVar, deviceVarName, sizeof(hostVar), 0U);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     SymbolEntry *entry = nullptr;
@@ -236,10 +183,7 @@ TEST_F(SymbolTest, SymbolTable_Lookup_Success)
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_NE(entry, nullptr);
 
-    SymbolTable::Instance()->RemoveByBinHandle(binHandle);
-
-    error = rtDevBinaryUnRegister(binHandle);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    delete prog;
 }
 
 TEST_F(SymbolTest, SymbolTable_Lookup_NotFound)
@@ -253,23 +197,13 @@ TEST_F(SymbolTest, SymbolTable_Lookup_NotFound)
 
 TEST_F(SymbolTest, SymbolTable_GetSize_Success)
 {
-    rtError_t error;
-    rtDevBinary_t devBin;
-    void *binHandle = nullptr;
-
-    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
-    devBin.version = 2;
-    devBin.data = (void *)elf_o;
-    devBin.length = elf_o_len;
-
-    error = rtDevBinaryRegister(&devBin, &binHandle);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ElfProgram *prog = CreateMockElfProgram();
 
     int hostVar = 0;
     const char *deviceVarName = "test_symbol";
     size_t symbolSize = sizeof(hostVar);
 
-    error = SymbolTable::Instance()->Register(binHandle, &hostVar, deviceVarName, symbolSize, 0U);
+    rtError_t error = SymbolTable::Instance()->Register(prog, &hostVar, deviceVarName, symbolSize, 0U);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     size_t size = 0;
@@ -277,10 +211,7 @@ TEST_F(SymbolTest, SymbolTable_GetSize_Success)
     EXPECT_EQ(error, RT_ERROR_NONE);
     EXPECT_EQ(size, symbolSize);
 
-    SymbolTable::Instance()->RemoveByBinHandle(binHandle);
-
-    error = rtDevBinaryUnRegister(binHandle);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    delete prog;
 }
 
 TEST_F(SymbolTest, SymbolTable_GetSize_NotFound)
@@ -294,32 +225,19 @@ TEST_F(SymbolTest, SymbolTable_GetSize_NotFound)
 
 TEST_F(SymbolTest, SymbolTable_RemoveByBinHandle_Success)
 {
-    rtError_t error;
-    rtDevBinary_t devBin;
-    void *binHandle = nullptr;
-
-    devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
-    devBin.version = 2;
-    devBin.data = (void *)elf_o;
-    devBin.length = elf_o_len;
-
-    error = rtDevBinaryRegister(&devBin, &binHandle);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    ElfProgram *prog = CreateMockElfProgram();
 
     int hostVar = 0;
     const char *deviceVarName = "test_symbol";
 
-    error = SymbolTable::Instance()->Register(binHandle, &hostVar, deviceVarName, sizeof(hostVar), 0U);
+    rtError_t error = SymbolTable::Instance()->Register(prog, &hostVar, deviceVarName, sizeof(hostVar), 0U);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    // 移除符号
-    SymbolTable::Instance()->RemoveByBinHandle(binHandle);
+    SymbolTable::Instance()->RemoveByBinHandle(prog);
 
-    // 移除后查找失败
     SymbolEntry *entry = nullptr;
     error = SymbolTable::Instance()->Lookup(&hostVar, &entry);
     EXPECT_EQ(error, RT_ERROR_INVALID_SYMBOL);
 
-    error = rtDevBinaryUnRegister(binHandle);
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    delete prog;
 }
