@@ -164,7 +164,6 @@ aclError CheckMemcpy2dParam(const void *const dst, const size_t dpitch, const vo
     }
     return ACL_SUCCESS;
 }
-
 }
 
 namespace acl {
