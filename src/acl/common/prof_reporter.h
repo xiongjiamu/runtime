@@ -272,6 +272,7 @@ namespace acl {
         AclrtStreamGetPriority,
         AclrtStreamGetFlags,
         AclrtGetMemUsageInfo,
+        AclrtGetFuncBySymbol,
         AclrtHostRegisterV2,
         AclrtHostGetDevicePointer,
         AclrtReserveMemAddressNoUCMemory,
