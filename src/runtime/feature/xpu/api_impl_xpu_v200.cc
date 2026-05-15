@@ -76,10 +76,9 @@ rtError_t ApiImplDavid::SetXpuDevice(const rtXpuDevType devType, const uint32_t 
             NULL_PTR_RETURN_MSG(context, RT_ERROR_CONTEXT_NULL);
         }
     }
-    MsprofRegisterCallback(RUNTIME, &XpuProfilingHandle);
-
     InnerThreadLocalContainer::SetCurRef(nullptr);
     InnerThreadLocalContainer::SetCurCtx(context);
+    MsprofRegisterCallback(RUNTIME, &XpuProfilingHandle);
     MsprofNotifySetDevice(0, devId, true);
     RT_LOG(RT_LOG_INFO, "Set current context success, device_id=%u, curCtx=%p.", devId, context);
     return RT_ERROR_NONE;
