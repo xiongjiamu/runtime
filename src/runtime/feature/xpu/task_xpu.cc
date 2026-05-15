@@ -17,6 +17,8 @@
 #include "xpu_context.hpp"
 #include "task_manager_xpu.hpp"
 #include "xpu_device.hpp"
+#include "kernel.hpp"
+#include "para_convertor.hpp"
 
 namespace cce {
 namespace runtime {
@@ -165,6 +167,20 @@ void XpuSetArgsAicpu(const rtAicpuArgsEx_t * const aicpuArgsInfo, TaskInfo * con
     taskInfo->stmArgPos = static_cast<XpuStream *>(taskInfo->stream)->GetArgPos();
     result->stmArgPos = UINT32_MAX;
     result->handle = nullptr;
+}
+
+void XpuSetAicpuTaskKernelInfo(TaskInfo * const kernelTask, Kernel * const newKernel,
+    const Kernel * const kernel, const rtAicpuArgsEx_t * const argsInfo, const TaskCfg * const taskCfg)
+{
+    constexpr uint32_t flag = RT_KERNEL_DEFAULT;
+    kernelTask->needPostProc = true;
+    AicpuTaskInfo *aicpuTask = &(kernelTask->u.aicpuTaskInfo);
+    aicpuTask->kernel = newKernel;
+    aicpuTask->aicpuFlags = flag;
+    aicpuTask->aicpuKernelType = static_cast<uint8_t>(kernel->GetAicpuKernelType_());
+    aicpuTask->timeout = ConvertAicpuTimeout(argsInfo, taskCfg, flag);
+    RT_LOG(RT_LOG_INFO, "kernel type=%u, flag=0x%x, timeout=%hus, kernelFlag=0x%x, blkdim=%u, argsSize=%u.",
+           kernel->GetAicpuKernelType_(), flag, aicpuTask->timeout, aicpuTask->comm.kernelFlag, aicpuTask->comm.dim, argsInfo->argsSize);
 }
 
 }  // namespace runtime
