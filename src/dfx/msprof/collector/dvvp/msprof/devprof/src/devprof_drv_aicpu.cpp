@@ -121,21 +121,21 @@ STATIC int32_t ProfStopAicpu(ProfSampleStopPara *para)
         return PROFILING_FAILED;
     }
     MSPROF_EVENT("drv stop aicpu, release_flag=%u", para->release_flag);
-    if (para->release_flag == 0U) {
+    if (para->release_flag == PROF_STOP_STAGE_DEFAULT) {
         MSPROF_EVENT("drv stop aicpu");
         DevprofDrvAicpu::instance()->DeviceReportStop();
         return DevprofDrvAicpu::instance()->Stop();
-    } else if (para->release_flag == 1U) {
+    } else if (para->release_flag == PROF_STOP_STAGE_PAUSE) {
         DevprofDrvAicpu::instance()->DeviceReportStop();
         MSPROF_LOGI("ProfStopAicpu pause: calling Stop(), isSupportHostMove_=%d",
             DevprofDrvAicpu::instance()->IsSupportHostMove());
         return DevprofDrvAicpu::instance()->Stop();
-    } else if (para->release_flag == 2U) {
+    } else if (para->release_flag == PROF_STOP_STAGE_RELEASE) {
         MSPROF_LOGI("ProfStopAicpu release: calling Release(), isSupportHostMove_=%d",
             DevprofDrvAicpu::instance()->IsSupportHostMove());
         DevprofDrvAicpu::instance()->Release();
         return PROFILING_SUCCESS;
-    } else if (para->release_flag == 3U) {
+    } else if (para->release_flag == PROF_STOP_STAGE_PAUSE_AND_RELEASE) {
         DevprofDrvAicpu::instance()->Stop();
         DevprofDrvAicpu::instance()->Release();
         return PROFILING_SUCCESS;
@@ -443,7 +443,10 @@ void DevprofDrvAicpu::AddMemWhitelist(void *ptr, size_t size)
     uint64_t va = reinterpret_cast<uint64_t>(ptr);
     uint64_t alignedVa = ALIGN_DOWN(va, HOST_MOVE_PAGE_SIZE);
     uint64_t alignedSize = ALIGN_UP(va + size, HOST_MOVE_PAGE_SIZE) - alignedVa;
-    (void)halSvmAccessWhitelistCfg(devId_, alignedVa, alignedSize, HOST_MOVE_WHITELIST_ADD);
+    int32_t ret = halSvmAccessWhitelistCfg(devId_, alignedVa, alignedSize, HOST_MOVE_WHITELIST_ADD);
+    if (ret != DRV_ERROR_NONE) {
+        RemoveMemWhitelist(ptr, size);
+    }
     MSPROF_LOGI("AddMemWhitelist: raw=%p, alignedVa=0x%llx, alignedSize=%llu", ptr, alignedVa, alignedSize);
 }
 

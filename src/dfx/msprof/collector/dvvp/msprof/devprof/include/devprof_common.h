@@ -29,6 +29,13 @@ typedef struct prof_sample_stop_para ProfSampleStopPara;
 typedef struct prof_sample_ops ProfSampleOps;
 typedef struct prof_sample_register_para ProfSampleRegisterPara;
 
+typedef enum {
+    PROF_STOP_STAGE_DEFAULT = 0,
+    PROF_STOP_STAGE_PAUSE,
+    PROF_STOP_STAGE_RELEASE,
+    PROF_STOP_STAGE_PAUSE_AND_RELEASE
+} prof_stop_stage;
+
 drvError_t __attribute__((weak)) halSvmAccessWhitelistCfg(uint32_t devid, uint64_t va, uint64_t size, uint64_t flag);
 
 #ifdef __cplusplus
