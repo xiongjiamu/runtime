@@ -258,6 +258,13 @@ rtError_t ApiErrorDecorator::CheckArgsWithType(const Kernel *kernel, const RtArg
             }
             break;
         }
+        case RT_SIMT_ARGS_ARRAY: {
+            COND_RETURN_WARN(kernel->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU,
+                RT_ERROR_FEATURE_NOT_SUPPORT, "aicpu kernel not support.");
+            COND_RETURN_AND_MSG_OUTER(!kernel->HasParamSummary(), RT_ERROR_INVALID_VALUE,
+                ErrorCode::EE1001, "kernel does not have param info.");
+            break;
+        }
         default:
             RT_LOG(RT_LOG_ERROR, "check args failed. type=%u", static_cast<uint32_t>(argsWithType->type));
             error = RT_ERROR_INVALID_VALUE;

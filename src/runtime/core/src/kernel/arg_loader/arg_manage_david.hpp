@@ -87,6 +87,9 @@ public:
     virtual rtError_t LoadArgsFromArray(const bool useArgPool,
         const Kernel *kernel, void **argsArray, DavidArgLoaderResult *result) = 0;
 
+    virtual rtError_t LoadSimtArgsFromArray(const bool useArgPool,
+        const Kernel *kernel, SimtArgs *simtArgs, DavidArgLoaderResult *result) = 0;
+
     uint32_t argPoolSize_{0U};
     void *devArgResBaseAddr_{nullptr};
     void *hostArgResBaseAddr_{nullptr};
@@ -119,6 +122,8 @@ public:
     void RecycleDevLoader(void * const handle) override;
     rtError_t LoadArgsFromArray(const bool useArgPool,
         const Kernel *kernel, void **argsArray, DavidArgLoaderResult *result) override;
+    rtError_t LoadSimtArgsFromArray(const bool useArgPool,
+        const Kernel *kernel, SimtArgs *simtArgs, DavidArgLoaderResult *result) override;
 private:
     struct memTsegInfo memTsegInfo_;
     rtError_t ParseArgsCpyWqe(const DavidArgLoaderResult * const result, const uint32_t size) const;
@@ -136,6 +141,8 @@ public:
     void RecycleDevLoader(void * const handle) override;
     rtError_t LoadArgsFromArray(const bool useArgPool,
         const Kernel *kernel, void **argsArray, DavidArgLoaderResult *result) override;
+    rtError_t LoadSimtArgsFromArray(const bool useArgPool,
+        const Kernel *kernel, SimtArgs *simtArgs, DavidArgLoaderResult *result) override;
 private:
 };
 

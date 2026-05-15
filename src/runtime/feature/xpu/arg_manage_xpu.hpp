@@ -39,6 +39,8 @@ public:
     rtError_t AllocCopyPtr(const uint32_t size, const bool useArgPool, DavidArgLoaderResult * const result) override;
     rtError_t LoadArgsFromArray(const bool useArgPool,
         const Kernel *kernel, void **argsArray, DavidArgLoaderResult *result) override;
+    rtError_t LoadSimtArgsFromArray(const bool useArgPool,
+        const Kernel *kernel, SimtArgs *simtArgs, DavidArgLoaderResult *result) override;
 };
 
 }  // namespace runtime

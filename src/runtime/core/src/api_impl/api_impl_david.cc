@@ -569,9 +569,19 @@ rtError_t ApiImplDavid::LaunchKernelByArgsWithType(Kernel * const kernel, const 
         }
         case RT_ARGS_ARRAY: {
             rtArgsEx_t nonCpuArgsInfo = {};
+            nonCpuArgsInfo.argsSize = static_cast<uint32_t>(kernel->GetParamTotalSize());
             rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
             ConstructStreamLaunchKernelV2ExtendArgs(&nonCpuArgsInfo, nullptr, nullptr, &taskCfg, &launchKernelExtendArgs);
             launchKernelExtendArgs.argsArray = argsWithType->args.argsArrayInfo;
+            error = StreamLaunchKernelV2(kernel, coreDim, stm, &launchKernelExtendArgs);
+            break;
+        }
+        case RT_SIMT_ARGS_ARRAY: {
+            rtArgsEx_t nonCpuArgsInfo = {};
+            nonCpuArgsInfo.argsSize = static_cast<uint32_t>(kernel->GetParamTotalSize()) + SIMT_IMPLICIT_PARAM_SIZE;
+            rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+            ConstructStreamLaunchKernelV2ExtendArgs(&nonCpuArgsInfo, nullptr, nullptr, &taskCfg, &launchKernelExtendArgs);
+            launchKernelExtendArgs.simtArgs = argsWithType->args.simtArgs;
             error = StreamLaunchKernelV2(kernel, coreDim, stm, &launchKernelExtendArgs);
             break;
         }

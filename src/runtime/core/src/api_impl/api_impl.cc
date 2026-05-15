@@ -1253,6 +1253,16 @@ rtError_t ApiImpl::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, cons
             error = curCtx->LaunchKernel(kernel, blockDim, &argsEx, curStm, &taskCfg, isVecLaunch);
             break;
         }
+        case RT_SIMT_ARGS_ARRAY: {
+            rtArgsEx_t argsEx = {};
+            error = ConvertSimtArgsArrayToArgsEx(argsEx, kernel, argsWithType->args.simtArgs);
+            if (error != RT_ERROR_NONE) {
+                break;
+            }
+            const bool isVecLaunch = (taskCfg.isExtendValid == 1U) && (taskCfg.extend.engineType == RT_ENGINE_TYPE_AIV);
+            error = curCtx->LaunchKernel(kernel, blockDim, &argsEx, curStm, &taskCfg, isVecLaunch);
+            break;
+        }
         default:
             error = RT_ERROR_INVALID_VALUE;
             RT_LOG_OUTER_MSG_INVALID_PARAM(argsWithType->type,
