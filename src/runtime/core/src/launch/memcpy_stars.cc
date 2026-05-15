@@ -48,6 +48,26 @@ static void InitStarsSdmaSqe(
     sdmaSqe->length = static_cast<uint32_t>(count);
 }
 
+static rtError_t CopySdmaSqeToDevice(Device * const dev, void * const memcpyAddrInfo,
+    const rtStarsSdmaSqe_t *sdmaSqe, const uint64_t flushSize, const uint64_t copySize)
+{
+    rtError_t error = dev->Driver_()->MemCopySync(
+        memcpyAddrInfo, flushSize, sdmaSqe, copySize, RT_MEMCPY_HOST_TO_DEVICE);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Failed to memory copy stream info, device_id=%u, size=%zu, retCode=%#x.",
+            dev->Id_(), copySize, error);
+        return error;
+    }
+    if (dev->Driver_()->GetRunMode() == RT_RUN_MODE_ONLINE) {
+        error = dev->Driver_()->DevMemFlushCache(RtPtrToValue<void *>(memcpyAddrInfo), flushSize);
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "Failed to flush stream info, device_id=%u, retCode=%#x", dev->Id_(), error);
+            return error;
+        }
+    }
+    return RT_ERROR_NONE;
+}
+
 rtError_t MemcopyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax, const uint64_t count,
     Stream *stm, const std::shared_ptr<void> &guardMem, const rtTaskCfgInfo_t * const cfgInfo, const bool isMemcpyDesc)
 {
@@ -71,24 +91,9 @@ rtError_t MemcopyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax, c
     RT_LOG(RT_LOG_INFO, "memcpyAddrInfo=0x%lx , qos=%u",
         RtPtrToValue<void *>(memcpyAddrInfo), sdmaSqe.qos);
     Device * const dev = stm->Device_();
-    if (dev->Driver_()->GetRunMode() == RT_RUN_MODE_ONLINE) {
-        error = dev->Driver_()->MemCopySync(memcpyAddrInfo, flushSize, &sdmaSqe, copySize, RT_MEMCPY_HOST_TO_DEVICE);
-        if (error != RT_ERROR_NONE) {
-            ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
-                "Failed to memory copy stream info, device_id=%u, size=%zu, retCode=%#x.",
-                dev->Id_(), copySize, error);
-        }
-        error = dev->Driver_()->DevMemFlushCache(RtPtrToValue<void *>(memcpyAddrInfo), flushSize);
-        if (error != RT_ERROR_NONE) {
-            ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to flush stream info, device_id=%u, retCode=%#x",
-                dev->Id_(), error);
-        }
-    } else {
-        error = dev->Driver_()->MemCopySync(memcpyAddrInfo, flushSize, &sdmaSqe, copySize, RT_MEMCPY_HOST_TO_DEVICE);
-        if (error != RT_ERROR_NONE) {
-            ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
-                "Failed to memory copy stream info, device_id=%u, retCode=%#x", dev->Id_(), error);
-        }
+    error = CopySdmaSqeToDevice(dev, memcpyAddrInfo, &sdmaSqe, flushSize, copySize);
+    if (error != RT_ERROR_NONE) {
+        goto ERROR_RECYCLE;
     }
 
     error = MemcpyAsyncTaskInitV1(cpyAsyncTask, memcpyAddrInfo, isMemcpyDesc ? 0ULL : count);
@@ -184,6 +189,77 @@ ERROR_RECYCLE:
     return error;
 }
 
+static rtError_t MemSetAsyncReplicateBlocks(Stream * const stm, void * const ptr,
+    const uint64_t destMax, const uint64_t fillCount)
+{
+    rtError_t error;
+    uint64_t realSize = 0UL;
+    const uint64_t memBlockNum = fillCount / MEM_BLOCK_SIZE;
+    for (uint64_t idx = 1UL; idx < memBlockNum; idx++) {
+        error = MemcopyAsync(
+            RtPtrToPtr<char_t*, void*>(ptr) + (idx * MEM_BLOCK_SIZE), destMax - (idx * MEM_BLOCK_SIZE),
+            RtPtrToPtr<char_t*, void*>(ptr), MEM_BLOCK_SIZE, RT_MEMCPY_DEVICE_TO_DEVICE, stm, &realSize);
+        ERROR_RETURN_MSG_INNER(error, "Memcpy async step2 failed,"
+            " max size=%" PRIu64 "(bytes), src size=%" PRIu64 "(bytes), type=%d.",
+            destMax - (idx * MEM_BLOCK_SIZE), MEM_BLOCK_SIZE, RT_MEMCPY_DEVICE_TO_DEVICE);
+    }
+
+    const uint64_t memRemain = fillCount % MEM_BLOCK_SIZE;
+    if (memRemain > 0ULL) {
+        char_t * const dstAddr = (RtPtrToPtr<char_t *, void *>(ptr)) + (memBlockNum * MEM_BLOCK_SIZE);
+        error = MemcopyAsync(
+            dstAddr, destMax - (memBlockNum * MEM_BLOCK_SIZE), static_cast<char_t*>(ptr), memRemain,
+            RT_MEMCPY_DEVICE_TO_DEVICE, stm, &realSize);
+        ERROR_RETURN_MSG_INNER(error, "Memcpy async step3 failed,"
+            " max size=%" PRIu64 "(bytes), src size=%" PRIu64 "(bytes), type=%d.",
+            destMax - (memBlockNum * MEM_BLOCK_SIZE), memRemain, RT_MEMCPY_DEVICE_TO_DEVICE);
+    }
+    return RT_ERROR_NONE;
+}
+
+static rtError_t MemSetAsyncDevice(Stream * const stm, void * const ptr, const uint64_t destMax,
+    const uint32_t fillVal, const uint64_t fillCount)
+{
+    void *hostPtr = AlignedMalloc(Context::MEM_ALIGN_SIZE, static_cast<size_t>(MEM_BLOCK_SIZE));
+    NULL_PTR_RETURN_MSG(hostPtr, RT_ERROR_MEMORY_ALLOCATION);
+    std::shared_ptr<void> hostPtrGuard(hostPtr, &AlignedFree);
+
+    const uint64_t setSize = (fillCount < MEM_BLOCK_SIZE) ? fillCount : MEM_BLOCK_SIZE;
+    errno_t ret = memset_s(hostPtr, setSize, static_cast<int32_t>(fillVal), setSize);
+    if (ret != EOK) {
+        RT_LOG(RT_LOG_DEBUG, "memset_s failed, retCode=%d", ret);
+        return RT_ERROR_SEC_HANDLE;
+    }
+
+    if (fillCount > destMax) {
+        RT_LOG(RT_LOG_WARNING,
+            "current fillCount=%" PRIu64 ", destMax=%" PRIu64 ", fillCount must be less than or equal to destMax!",
+            fillCount, destMax);
+        return RT_ERROR_MEMORY_ALLOCATION;
+    }
+
+    rtError_t error;
+    uint64_t remainSize = (fillCount < MEM_BLOCK_SIZE) ? fillCount : MEM_BLOCK_SIZE;
+    uint64_t realSize = 0UL;
+    uint64_t doneSize = 0UL;
+    while (remainSize > 0ULL) {
+        error = MemcopyAsync(
+            (RtPtrToPtr<char_t*, void*>(ptr)) + doneSize, destMax - doneSize,
+            RtPtrToPtr<char_t*, void*>(hostPtr) + doneSize, remainSize, RT_MEMCPY_HOST_TO_DEVICE, stm, &realSize,
+            hostPtrGuard);
+        ERROR_RETURN_MSG_INNER(error, "Memcpy async step1 failed, retCode=%#x,"
+            " max size=%" PRIu64 "(bytes), src size=%" PRIu64 "(bytes), type=%d.",
+            error, destMax - doneSize, remainSize, RT_MEMCPY_HOST_TO_DEVICE);
+        doneSize += realSize;
+        remainSize -= realSize;
+    }
+
+    if (fillCount > MEM_BLOCK_SIZE) {
+        return MemSetAsyncReplicateBlocks(stm, ptr, destMax, fillCount);
+    }
+    return RT_ERROR_NONE;
+}
+
 rtError_t MemSetAsync(Stream * const stm, void * const ptr, const uint64_t destMax,
     const uint32_t fillVal, const uint64_t fillCount)
 {
@@ -191,85 +267,20 @@ rtError_t MemSetAsync(Stream * const stm, void * const ptr, const uint64_t destM
     RT_LOG(RT_LOG_DEBUG, "current chip type is %u,"
         " fillVal=%u, fillCount=%" PRIu64 ", destMax=%" PRIu64 ", stream_id=%d.",
         rtInstance->GetChipType(), fillVal, fillCount, destMax, stm->Id_());
-    rtError_t error;
-    errno_t ret = EOK;
 
     rtPtrAttributes_t attributes;
-    error = stm->Device_()->Driver_()->PtrGetAttributes(ptr, &attributes);
+    rtError_t error = stm->Device_()->Driver_()->PtrGetAttributes(ptr, &attributes);
     ERROR_RETURN_MSG_INNER(error, "get pointer attribute failed, retCode=%#x.", error);
 
     if ((attributes.location.type == RT_MEMORY_LOC_HOST) || (attributes.location.type == RT_MEMORY_LOC_UNREGISTERED)) {
         RT_LOG(RT_LOG_DEBUG, "memset location type is %u.", attributes.location.type);
-        ret = memset_s(ptr, destMax, static_cast<int32_t>(fillVal), fillCount);
+        errno_t ret = memset_s(ptr, destMax, static_cast<int32_t>(fillVal), fillCount);
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_SEC_HANDLE,
             "Memset async failed, due to memset_s failed, destMax=%" PRIu64 ", fillCount=%" PRIu64 ", retCode=%d.",
             destMax, fillCount, ret);
-    } else {
-        void *hostPtr = nullptr;
-        std::shared_ptr<void> hostPtrGuard;
-        // malloc 64M Host memory and memset with parameter:fillVal
-        hostPtr = AlignedMalloc(Context::MEM_ALIGN_SIZE, static_cast<size_t>(MEM_BLOCK_SIZE));
-        NULL_PTR_RETURN_MSG(hostPtr, RT_ERROR_MEMORY_ALLOCATION);
-        hostPtrGuard.reset(hostPtr, &AlignedFree);
-        const uint64_t setSize = (fillCount < MEM_BLOCK_SIZE) ? fillCount : MEM_BLOCK_SIZE;
-        ret = memset_s(hostPtr, setSize, static_cast<int32_t>(fillVal), setSize);
-        if (ret != EOK) {
-            RT_LOG(RT_LOG_DEBUG, "memset_s failed, retCode=%d", ret);
-            hostPtr = nullptr;
-            return RT_ERROR_SEC_HANDLE;
-        }
-
-        if (fillCount > destMax) {
-            RT_LOG(RT_LOG_WARNING,
-                "current fillCount=%" PRIu64 ", destMax=%" PRIu64 ", fillCount must be less than or equal to destMax!",
-                fillCount, destMax);
-            hostPtr = nullptr;
-            return RT_ERROR_MEMORY_ALLOCATION;
-        }
-
-        uint64_t remainSize = (fillCount < MEM_BLOCK_SIZE) ? fillCount : MEM_BLOCK_SIZE;
-        uint64_t realSize = 0UL;
-        uint64_t doneSize = 0UL;
-        // memcpyaync this Host memory to ptr
-        while (remainSize > 0ULL) {
-            error = MemcopyAsync(
-                (RtPtrToPtr<char_t*, void*>(ptr)) + doneSize, destMax - doneSize,
-                RtPtrToPtr<char_t*, void*>(hostPtr) + doneSize, remainSize, RT_MEMCPY_HOST_TO_DEVICE, stm, &realSize,
-                hostPtrGuard);
-
-            ERROR_RETURN_MSG_INNER(error, "Memcpy async step1 failed, retCode=%#x,"
-                " max size=%" PRIu64 "(bytes), src size=%" PRIu64 "(bytes), type=%d.",
-                error, destMax - doneSize, remainSize, RT_MEMCPY_HOST_TO_DEVICE);
-            doneSize += realSize;
-            remainSize -= realSize;
-        }
-
-        if (fillCount > MEM_BLOCK_SIZE) {
-            const uint64_t memBlockNum = fillCount / MEM_BLOCK_SIZE;
-            uint64_t idx = 1UL;
-            for (; idx < memBlockNum; idx++) {
-                error = MemcopyAsync(
-                    RtPtrToPtr<char_t*, void*>(ptr) + (idx * MEM_BLOCK_SIZE), destMax - (idx * MEM_BLOCK_SIZE),
-                    RtPtrToPtr<char_t*, void*>(ptr), MEM_BLOCK_SIZE, RT_MEMCPY_DEVICE_TO_DEVICE, stm, &realSize);
-                ERROR_RETURN_MSG_INNER(error, "Memcpy async step2 failed,"
-                    " max size=%" PRIu64 "(bytes), src size=%" PRIu64 "(bytes), type=%d.",
-                    destMax - (idx * MEM_BLOCK_SIZE), MEM_BLOCK_SIZE, RT_MEMCPY_DEVICE_TO_DEVICE);
-            }
-
-            const uint64_t memRemain = fillCount % MEM_BLOCK_SIZE;
-            if (memRemain > 0ULL) {
-                char_t * const dstAddr = (RtPtrToPtr<char_t *, void *>(ptr)) + (memBlockNum * MEM_BLOCK_SIZE);
-                error = MemcopyAsync(
-                    dstAddr, destMax - (memBlockNum * MEM_BLOCK_SIZE), static_cast<char_t*>(ptr), memRemain,
-                    RT_MEMCPY_DEVICE_TO_DEVICE, stm, &realSize);
-                ERROR_RETURN_MSG_INNER(error, "Memcpy async step3 failed,"
-                    " max size=%" PRIu64 "(bytes), src size=%" PRIu64 "(bytes), type=%d.",
-                    destMax - (memBlockNum * MEM_BLOCK_SIZE), memRemain, RT_MEMCPY_DEVICE_TO_DEVICE);
-            }
-        }
+        return RT_ERROR_NONE;
     }
-
-    return error;
+    return MemSetAsyncDevice(stm, ptr, destMax, fillVal, fillCount);
 }
 
 } // namespace runtime
