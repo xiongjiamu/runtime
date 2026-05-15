@@ -180,19 +180,24 @@ rtError_t rtFunctionRegister(void *binHandle, const void *stubFunc, const char_t
     return ACL_RT_SUCCESS;
 }
 
+#ifndef TEMP_PERFORMANCE
 VISIBILITY_DEFAULT
 void rtRegisterVariable(void *binHandle, const void *hostVar, const char *deviceVarName,
                         size_t size, uint32_t flags, void *reserve)
 {
     (void)reserve;
     Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    if (unlikely(apiInstance == nullptr)) {
+        RT_LOG(RT_LOG_ERROR, "Null apiInstance pointer");
+        return;
+    }
 
     const rtError_t error = apiInstance->RegisterVariable(binHandle, hostVar, deviceVarName, size, flags);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Register variable failed, hostVar=%p, deviceVarName=%s, error=%#x.",
             hostVar, deviceVarName, static_cast<uint32_t>(error));
     }
+    return;
 }
 
 VISIBILITY_DEFAULT
@@ -205,6 +210,7 @@ rtError_t rtSymbolLookup(const void *hostVar, void **devPtr, size_t *size)
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
+#endif
 
 VISIBILITY_DEFAULT
 rtError_t rtGetFunctionByName(const char_t *stubName, void **stubFunc)
