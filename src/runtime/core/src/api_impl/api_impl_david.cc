@@ -1503,10 +1503,8 @@ rtError_t ApiImplDavid::CallbackLaunch(const rtCallback_t callBackFunc, void * c
         const rtError_t ret = CallbackLaunchForDavidWithBlock(callBackFunc, fnData, curStm, MAX_UINT64_NUM);
         ERROR_RETURN(ret, "Call CallbackLaunch failed for block callback, ret=%#x.", ret);
         return ret;
-}
-    TaskCfg taskCfg = {};
-    (void)ConvertTaskCfgInfoToTaskCfg(taskCfg, cfgInfo);
-    return StreamLaunchKernelWithHandle(hdl, tilingKey, coreDim, argsInfo, curStm, flag, &taskCfg, isLaunchVec);
+    }
+    return CallbackLaunchForDavidNoBlock(callBackFunc, fnData, curStm);
 }
 
 rtError_t ApiImplDavid::ModelAbort(Model * const mdl)
