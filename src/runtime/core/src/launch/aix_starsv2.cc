@@ -356,11 +356,13 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
     Program *prog = nullptr;
     Module *launchMdl = nullptr;
     uint32_t taskRation = 0U;
-uint32_t funcType = 0U;
+    uint32_t funcType = 0U;
     std::string name = "";
     uint32_t kernelVfType = 0U;
     Kernel *registeredKernel = nullptr;
     Runtime * const rt = Runtime::Instance();
+    TaskInfo *kernelTask = nullptr;
+    rtError_t error = CheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "Failed to check task send status, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     error = StreamLaunchKernelPrepare(stm, registeredKernel, prog, kernelAttrType, launchMdl, nullptr,
                                     addr1, addr2, progHandle, tilingKey);
@@ -401,7 +403,7 @@ uint32_t funcType = 0U;
         SaveTaskCommonInfo(kernelTask, dstStm, pos);
     }
 
-AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), taskCfg, false);
+    AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), taskCfg, false);
     error = CheckDynSizeValid(kernelTask, registeredKernel);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to check SIMT shared memory size, stream_id=%d, kernel_name=%s, retCode=%#x.",
         stm->Id_(), name.c_str(), static_cast<uint32_t>(error));
