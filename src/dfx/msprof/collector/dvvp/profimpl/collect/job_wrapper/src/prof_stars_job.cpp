@@ -62,12 +62,7 @@ int32_t ProfStarsSocLogJob::Process()
     DrvPeripheralProfileCfg drvPeripheralProfileCfg;
     drvPeripheralProfileCfg.profDeviceId = collectionJobCfg_->comParams->devId;
     drvPeripheralProfileCfg.profChannel = channelId_;
-    int32_t profSamplePeriod = JsonParser::instance()->GetJsonChannelPeroid(channelId_);
-    if (profSamplePeriod == 0 && Platform::instance()->CheckIfSupport(PLATFORM_TASK_CTRL_CPU_PERIOD)) {
-        drvPeripheralProfileCfg.profSamplePeriod = 10;
-    } else {
-        drvPeripheralProfileCfg.profSamplePeriod = profSamplePeriod;
-    }
+    drvPeripheralProfileCfg.profSamplePeriod = JsonParser::instance()->GetJsonChannelPeroid(channelId_);
     drvPeripheralProfileCfg.bufLen = JsonParser::instance()->GetJsonChannelDriverBufferLen(channelId_);
     int32_t ret = DrvStarsSocLogStart(drvPeripheralProfileCfg, collectionJobCfg_->comParams->params);
     MSPROF_LOGI("start profiling stars soc log, ret=%d", ret);
@@ -174,8 +169,8 @@ int32_t ProfFftsProfileJob::Init(const SHARED_PTR_ALIA<CollectionJobCfg> cfg)
         aicMode_ = 1 << static_cast<uint32_t>(FFTS_PROF_TYPE_TASK_BASE);
         aivMode_ = 1 << static_cast<uint32_t>(FFTS_PROF_TYPE_TASK_BASE);
         channelId_ = PROF_CHANNEL_FFTS_PROFILE_TASK;
-        aicPeriod_ = Platform::instance()->CheckIfSupport(PLATFORM_TASK_CTRL_CPU_PERIOD) ? 10 : 0;
-        aivPeriod_ = Platform::instance()->CheckIfSupport(PLATFORM_TASK_CTRL_CPU_PERIOD) ? 10 : 0;
+        aicPeriod_ = 0;
+        aivPeriod_ = 0;
     }
     if (collectionJobCfg_->comParams->params->taskBlock.compare("on") == 0 &&
         channelId_ == PROF_CHANNEL_FFTS_PROFILE_TASK) {
