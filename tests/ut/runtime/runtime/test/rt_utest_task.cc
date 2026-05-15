@@ -1447,7 +1447,7 @@ TEST_F(TaskTest, kernel_task_async_copy_wait)
     taskStream = rt_ut::UnwrapOrNull<Stream>(taskStreamHandle);
 
     InitByStream(&task, taskStream);
-    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, nullptr);
     EXPECT_EQ(task.u.aicTaskInfo.comm.dim, 1U);
 
     Handle hdl;
@@ -1507,7 +1507,7 @@ TEST_F(TaskTest, kernel_task_no_complete)
     taskStream = rt_ut::UnwrapOrNull<Stream>(taskStreamHandle);
 
     InitByStream(&task, taskStream);
-    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, nullptr);
     EXPECT_EQ(task.u.aicTaskInfo.comm.dim, 1U);
 
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::GetRunMode).stubs().will(returnValue((uint32_t)RT_RUN_MODE_ONLINE));
@@ -2535,7 +2535,7 @@ TEST_F(TaskTest, SetSerialId)
     TaskInfo davinciKernelTask_ = {};
     InitByStream(&davinciKernelTask_, stream);
     davinciKernelTask_.id = 65533;
-    AicTaskInit(&davinciKernelTask_, RT_KERNEL_ATTR_TYPE_AICORE, nullptr);
+    AicTaskInit(&davinciKernelTask_, RT_KERNEL_ATTR_TYPE_AICORE, 1, nullptr);
 
     device->GetTaskFactory()->SetSerialId(stream, &davinciKernelTask_);
     ((Runtime *)Runtime::Instance())->SetDisableThread(disableThread);
@@ -3199,7 +3199,7 @@ TEST_F(TaskTest, WaitAsyncCopyCompleteForUpdateTask)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     InitByStream(&task, taskStream);
-    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, nullptr);
     EXPECT_EQ(task.u.aicTaskInfo.comm.dim, 1U);
 
     Handle hdl;

@@ -824,7 +824,7 @@ TEST_F(CloudV2ApiImplSpecTest, MODEL_SNAPSHOT_001)
     dev->GetDeviceSnapShot()->RecordArgsAddrAndSize(&task1);
     TaskInfo task2 = {};
     InitByStream(&task2, rt_ut::UnwrapOrNull<Stream>(sinkStm));
-    AicTaskInit(&task2, RT_KERNEL_ATTR_TYPE_AICORE, nullptr);
+    AicTaskInit(&task2, RT_KERNEL_ATTR_TYPE_AICORE, 1, nullptr);
     task2.u.aicTaskInfo.comm.args = &args[1];
     task2.u.aicTaskInfo.comm.argsSize = 8;
     (rt_ut::UnwrapOrNull<Stream>(sinkStm))->AddTaskToStream(&task2);
