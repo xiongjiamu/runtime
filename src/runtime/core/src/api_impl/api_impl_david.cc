@@ -1475,7 +1475,7 @@ rtError_t ApiImplDavid::CallbackLaunch(const rtCallback_t callBackFunc, void * c
         ERROR_RETURN(ret, "Call CallbackLaunch failed for block callback, ret=%#x.", ret);
         return ret;
     }
-    return CallbackLaunchForDavidNoBlock(callBackFunc, fnData, curStm);
+    return CallbackLaunchForDavidNoBlock(callBackFunc, fnData, curStm, MAX_UINT64_NUM);
 }
 
 rtError_t ApiImplDavid::ModelAbort(Model * const mdl)
