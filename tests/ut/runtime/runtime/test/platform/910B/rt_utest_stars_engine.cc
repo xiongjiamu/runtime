@@ -1583,7 +1583,7 @@ TEST_F(CloudV2StarsEngineTest, StarsResumeRtsq_RT_STARS_EXIST_ERROR)
     logicCq.taskId = taskId;
     logicCq.streamId = stream_->Id_();
     logicCq.errorType = 0U;
-    rtError_t ret = engine.StarsResumeRtsq(logicCq, nullptr);
+    rtError_t ret = engine.StarsResumeRtsq(logicCq, 0U, nullptr);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     delete device;
 }

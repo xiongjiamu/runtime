@@ -1467,7 +1467,7 @@ TEST_F(TaskTest, kernel_task_async_copy_wait)
     WaitAsyncCopyComplete(&task);
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::MemCopyAsyncWaitFinishEx).stubs().will(returnValue(RT_ERROR_DRV_MEMORY));
     WaitAsyncCopyComplete(&task);
-    SetArgs(&task, nullptr, nullptr);
+    SetArgs(&task, nullptr, 0, nullptr);
 
     delete argAllocator;
     delete device;
@@ -3222,7 +3222,7 @@ TEST_F(TaskTest, WaitAsyncCopyCompleteForUpdateTask)
     WaitAsyncCopyCompleteForUpdateTask(&updateTask);
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::MemCopyAsyncWaitFinishEx).stubs().will(returnValue(RT_ERROR_DRV_MEMORY));
     WaitAsyncCopyCompleteForUpdateTask(&updateTask);
-    SetArgs(&task, nullptr, nullptr);
+    SetArgs(&task, nullptr, 0, nullptr);
 
     delete argAllocator;
     delete device;

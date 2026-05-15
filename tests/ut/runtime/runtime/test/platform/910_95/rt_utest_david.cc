@@ -4813,7 +4813,7 @@ TEST_F(DavidTaskTest, get_tseg_info_failed)
 {
     Driver *driver_ = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
     MOCKER(halGetTsegInfoByVa).stubs().will(returnValue(1));
-    rtError_t err = ((NpuDriver *)(driver_))->GetTsegInfoByVa(0, 0, 0, nullptr);
+    rtError_t err = ((NpuDriver *)(driver_))->GetTsegInfoByVa(0, 0, 0, 0, nullptr);
     EXPECT_NE(err, RT_ERROR_NONE);
     MOCKER(halPutTsegInfo).stubs().will(returnValue(1));
     err = ((NpuDriver *)(driver_))->PutTsegInfo(0, nullptr);

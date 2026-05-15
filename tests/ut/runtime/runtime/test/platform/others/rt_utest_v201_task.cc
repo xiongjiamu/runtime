@@ -958,7 +958,7 @@ TEST_F(TaskTestV201, Test_DqsInterChipTask_01)
 TEST_F(TaskTestV201, TestDqsAdspcTaskWithParamError)
 {
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
-    Stream *stm = CreateStreamAndGet(device_, 0, nullptr);
+    Stream *stm = CreateStreamAndGet(device_, 0, 0, nullptr);
     EXPECT_NE(stm, nullptr);
     TaskInfo task = {};
     TaskInfo *tmpTask = &task;
@@ -979,7 +979,7 @@ TEST_F(TaskTestV201, TestDqsAdspcTaskWithParamError)
 TEST_F(TaskTestV201, TestDqsAdspcTaskWithSuccess)
 {
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
-    Stream *stm = CreateStreamAndGet(device_, 0, nullptr);
+    Stream *stm = CreateStreamAndGet(device_, 0, 0, nullptr);
     EXPECT_NE(stm, nullptr);
     TaskInfo task = {};
     TaskInfo *tmpTask = &task;
@@ -1017,7 +1017,7 @@ TEST_F(TaskTestV201, TestDqsAdspcTaskWithSuccess)
 TEST_F(TaskTestV201, TestDqsAdspcTaskWithCqeDepthError)
 {
     MOCKER(CheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
-    Stream *stm = CreateStreamAndGet(device_, 0, nullptr);
+    Stream *stm = CreateStreamAndGet(device_, 0, 0, nullptr);
     EXPECT_NE(stm, nullptr);
     TaskInfo task = {};
     TaskInfo *tmpTask = &task;
