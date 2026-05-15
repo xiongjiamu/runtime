@@ -25,7 +25,7 @@ void ConstructDavidSqeForStreamLabelSwitchByIndexTask(TaskInfo * const taskInfo,
     StmLabelSwitchByIdxTaskInfo * const stmLblSwiByIdx = &(taskInfo->u.stmLabelSwitchIdxTask);
     sqe.header.type = RT_DAVID_SQE_TYPE_COND;
     sqe.condsSubType = CONDS_SUB_TYPE_LABEL_SWITCH_BY_INDEX;
-    sqe.kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe.kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe.sqeLength = 0U;
     sqe.csc = 1U;
 
@@ -55,7 +55,7 @@ void ConstructDavidSqeForStreamSwitchTask(TaskInfo * const taskInfo, rtDavidSqe_
         sqe.condsSubType = CONDS_SUB_TYPE_STREAM_SWITCH;
     }
 
-    sqe.kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe.kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe.sqeLength = 0U;
     sqe.csc = 1U;
 

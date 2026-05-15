@@ -118,6 +118,7 @@ static const DevProperties CHIP_AS31XM1_PROPERTIES = {
     .CmoSqeVersion = SqeVersion::CMO_SQE_VERSION_V1,
     .DefaultKernelCredit = RT_STARS_AS31XM1X_DEFAULT_KERNEL_CREDIT_UINT32,
     .starsDefaultKernelCredit = RT_STARS_AS31XM1X_DEFAULT_KERNEL_CREDIT,
+    .starsV2DefaultKernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID,
     .KernelCreditScale = RT_STARS_AS31XM1X_TASK_KERNEL_CREDIT_SCALE_US,
     .isSupportInitFuncCallPara = true,
     .rtsqVirtualAddr = {RT_STARS_BASE_ADDR_520000000 + STARS_SIMPLE_RTSQ_FSM_SEL_REG,

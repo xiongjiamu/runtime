@@ -24,7 +24,7 @@ void ConstructDavidSqeForLabelSetTask(TaskInfo * const taskInfo, rtDavidSqe_t * 
     RtDavidPlaceHolderSqe * const sqe = &(davidSqe->phSqe);
     sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
     sqe->taskType = TS_TASK_TYPE_LABEL_SET;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     Model *mdl = stm->Model_();
     if (mdl != nullptr) {
         mdl->LabelCountInc();

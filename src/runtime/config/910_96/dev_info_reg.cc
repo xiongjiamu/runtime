@@ -142,6 +142,7 @@ static const DevProperties CHIP_CLOUD_V5_PROPERTIES = {
     .CmoSqeVersion = SqeVersion::CMO_SQE_VERSION_V1,
     .DefaultKernelCredit = 0U,
     .starsDefaultKernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT,
+    .starsV2DefaultKernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID,
     .KernelCreditScale = 0.0F,
     .isSupportInitFuncCallPara = true,
     .rtsqVirtualAddr = {DAVID_SIMPLE_RTSQ_FSM_SEL_REG,

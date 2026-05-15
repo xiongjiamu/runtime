@@ -32,7 +32,7 @@ static void ConstructDavidPcieDmaSqe(TaskInfo * const taskInfo, rtDavidSqe_t * c
     RtDavidStarsPcieDmaSqe * const sqe = &(davidSqe->pcieDmaSqe);
 
     sqe->header.type = RT_DAVID_SQE_TYPE_ASYNCDMA;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe->sqeLength = 0U;
     sqe->isConverted = 1U;
     sqe->dieId = 0U; // The default value of dieId in pcie sqe is 0.
@@ -54,7 +54,7 @@ static void ConstructDavidAsyncDmaSqe(TaskInfo * const taskInfo, rtDavidSqe_t *c
     ConstructDavidSqeForHeadCommon(taskInfo, command);
     RtDavidStarsAsyncDmaSqe * const sqe = &(command->davidAsyncDmaDirectSqe);
     sqe->header.type = RT_DAVID_SQE_TYPE_ASYNCDMA;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe->sqeLength = 1U;
     sqe->wqeSize = 0U;
     sqe->mode = RT_DAVID_SQE_DIRECTWQE_MODE;
@@ -92,7 +92,7 @@ static void ConstructDavidAsyncUbDbSqe(TaskInfo * const taskInfo, rtDavidSqe_t *
     sqe->mode = RT_DAVID_SQE_DOORBELL_MODE;
     sqe->doorbellNum = UB_DOORBELL_NUM_MIN;
     sqe->source = RT_UBDMA_SOURCE_MODEL_ASYNC;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe->sqeLength = 0U;
     sqe->jettyId1 = memcpyAsyncTaskInfo->ubDma.jettyId;
     sqe->funcId1 = memcpyAsyncTaskInfo->ubDma.functionId;

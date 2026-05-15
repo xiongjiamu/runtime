@@ -237,7 +237,7 @@ void ConstructDavidSqeForUbDirectSendTask(TaskInfo *taskInfo, rtDavidSqe_t * con
     sqe->mode = RT_DAVID_SQE_DIRECTWQE_MODE;
     sqe->dieId = taskInfo->u.directSendTask.dieId;
     sqe->wqeSize =taskInfo->u.directSendTask.wqeSize;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe->sqeLength = (taskInfo->u.directSendTask.wqeSize == 1) ? 2U : 1U;
     sqe->jettyId = taskInfo->u.directSendTask.jettyId;
     sqe->funcId = taskInfo->u.directSendTask.funcId;
@@ -277,7 +277,7 @@ void ConstructDavidSqeForUbDbSendTask(TaskInfo *taskInfo, rtDavidSqe_t * const c
     sqe->mode = RT_DAVID_SQE_DOORBELL_MODE;
     sqe->doorbellNum = taskInfo->u.ubSendTask.dbNum;
     sqe->source = taskInfo->u.ubSendTask.source;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe->sqeLength = 0U;
     sqe->jettyId1 = taskInfo->u.ubSendTask.info[0].jettyId;
     sqe->funcId1 = taskInfo->u.ubSendTask.info[0].funcId;

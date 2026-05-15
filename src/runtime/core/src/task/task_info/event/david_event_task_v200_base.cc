@@ -112,7 +112,7 @@ void ConstructDavidSqeForEventRecordTask(TaskInfo * const taskInfo, rtDavidSqe_t
     sqe->header.wrCqe = (taskInfo->isCqeNeedConcern == 1U) ? 1U : 0U; // 1: set wr_cqe
     sqe->header.type = static_cast<uint8_t>(evtSqeType);
 
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe->notifyId = static_cast<uint32_t>(eventRecordTaskInfo->eventId);
     sqe->cntFlag = eventRecordTaskInfo->isCountNotify;
     sqe->clrFlag = 0U;

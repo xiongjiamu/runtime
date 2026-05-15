@@ -30,7 +30,7 @@ void ConstructDavidSqeForRingBufferMaintainTask(TaskInfo * const taskInfo, rtDav
     sqe->header.preP = 1U;
     sqe->res1 = taskInfo->stream->Device_()->GetTsLogToHostFlag();
     sqe->taskType = TS_TASK_TYPE_DEVICE_RINGBUFFER_CONTROL;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
 
     sqe->u.ringBufferControlInfo.ringbufferPhyAddr = 0UL;
     if (ringBufMtTsk->deleteFlag) {

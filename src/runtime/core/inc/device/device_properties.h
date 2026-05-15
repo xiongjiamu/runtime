@@ -273,6 +273,7 @@ struct DevProperties final {
     SqeVersion CmoSqeVersion;
     uint32_t DefaultKernelCredit;
     uint8_t starsDefaultKernelCredit;
+    uint8_t starsV2DefaultKernelCredit;
     double KernelCreditScale;
     bool isSupportInitFuncCallPara;
     RtsqVirtualAddr rtsqVirtualAddr;
