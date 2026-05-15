@@ -11,7 +11,7 @@
 #include "task_info.hpp"
 #include "device.hpp"
 #include "stream.hpp"
-#include "arg_manage_david.hpp"
+#include "stars_arg_manager.hpp"
 #include "kernel.hpp"
 #include "kernel_utils.hpp"
 
@@ -52,7 +52,7 @@ void UbArgManage::FreeArgMem()
     (void)dev->Driver_()->PutTsegInfo(dev->Id_(), &(memTsegInfo_.hostTsegInfo));
 }
 
-bool UbArgManage::AllocStmPool(const uint32_t size, DavidArgLoaderResult * const result)
+bool UbArgManage::AllocStmPool(const uint32_t size, StarsArgLoaderResult* const result)
 {
     uint32_t startPos = UINT32_MAX;
     uint32_t endPos = UINT32_MAX;
@@ -67,16 +67,17 @@ bool UbArgManage::AllocStmPool(const uint32_t size, DavidArgLoaderResult * const
     return true;
 }
 
-rtError_t UbArgManage::AllocCopyPtr(const uint32_t size, const bool useArgPool,
-                                    DavidArgLoaderResult * const result)
+rtError_t UbArgManage::AllocCopyPtr(
+    const uint32_t size, const bool useArgPool, LoadPolicy policy, StarsArgLoaderResult* const result)
 {
+    UNUSED(policy);
     if (useArgPool && AllocStmPool(size, result)) {
         return RT_ERROR_NONE;
     }
     return stream_->Device_()->UbArgLoaderPtr()->AllocCopyPtr(size, result);
 }
 
-rtError_t UbArgManage::ParseArgsCpyWqe(const DavidArgLoaderResult * const result, const uint32_t size) const
+rtError_t UbArgManage::ParseArgsCpyWqe(const StarsArgLoaderResult* const result, const uint32_t size) const
 {
     Device * const dev = stream_->Device_();
     const uint32_t devId = dev->Id_();
@@ -92,7 +93,7 @@ rtError_t UbArgManage::ParseArgsCpyWqe(const DavidArgLoaderResult * const result
     return dev->Driver_()->SqArgsCopyWithUb(devId, &sqArgsInfo);
 }
 
-rtError_t UbArgManage::H2DArgCopy(const DavidArgLoaderResult * const result, void * const args, const uint32_t size)
+rtError_t UbArgManage::H2DArgCopy(const StarsArgLoaderResult* const result, void* const args, const uint32_t size)
 {
     // h2h copy
     uint32_t offset = 0U;
@@ -128,7 +129,7 @@ void UbArgManage::RecycleDevLoader(void * const handle)
 }
 
 rtError_t UbArgManage::LoadArgsFromArray(const bool useArgPool,
-    const Kernel *kernel, void **argsArray, DavidArgLoaderResult *result)
+    const Kernel *kernel, void **argsArray, StarsArgLoaderResult *result)
 {
     uint64_t paramTotalSize = kernel->GetParamTotalSize();
     uint32_t argsSize = static_cast<uint32_t>(paramTotalSize);
@@ -138,7 +139,7 @@ rtError_t UbArgManage::LoadArgsFromArray(const bool useArgPool,
         return RT_ERROR_NONE;
     }
 
-    rtError_t error = AllocCopyPtr(argsSize, useArgPool, result);
+    rtError_t error = AllocCopyPtr(argsSize, useArgPool, LoadPolicy::LP_GENERIC, result);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Alloc args copy ptr failed, size=%u, device_id=%u, stream_id=%d.",
             argsSize, stream_->Device_()->Id_(), stream_->Id_());
@@ -154,23 +155,25 @@ rtError_t UbArgManage::LoadArgsFromArray(const bool useArgPool,
     return ParseArgsCpyWqe(result, argsSize);
 }
 
-rtError_t UbArgManage::LoadSimtArgsFromArray(const bool useArgPool,
-    const Kernel *kernel, SimtArgs *simtArgs, DavidArgLoaderResult *result)
+rtError_t UbArgManage::LoadSimtArgsFromArray(
+    const bool useArgPool, const Kernel* kernel, SimtArgs* simtArgs, StarsArgLoaderResult* result)
 {
     uint64_t paramTotalSize = kernel->GetParamTotalSize();
     uint32_t totalArgsSize = static_cast<uint32_t>(paramTotalSize) + SIMT_IMPLICIT_PARAM_SIZE;
 
-    rtError_t error = AllocCopyPtr(totalArgsSize, useArgPool, result);
+    rtError_t error = AllocCopyPtr(totalArgsSize, useArgPool, LoadPolicy::LP_GENERIC, result);
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Alloc args copy ptr failed, size=%u, device_id=%u, stream_id=%d.",
-            totalArgsSize, stream_->Device_()->Id_(), stream_->Id_());
+        RT_LOG(
+            RT_LOG_ERROR, "Alloc args copy ptr failed, size=%u, device_id=%u, stream_id=%d.", totalArgsSize,
+            stream_->Device_()->Id_(), stream_->Id_());
         return error;
     }
 
-    void *argsBuffer = result->hostAddr;
+    void* argsBuffer = result->hostAddr;
     uint32_t implicitData[SIMT_IMPLICIT_PARAM_COUNT] = {
-        simtArgs->blockDim.z, simtArgs->blockDim.y, simtArgs->blockDim.x,
-        simtArgs->gridDim.z,  simtArgs->gridDim.y,  simtArgs->gridDim.x
+        simtArgs->blockDim.z, simtArgs->blockDim.y,
+        simtArgs->blockDim.x, simtArgs->gridDim.z,
+        simtArgs->gridDim.y,  simtArgs->gridDim.x
     };
     errno_t ret = memcpy_s(argsBuffer, totalArgsSize, implicitData, SIMT_IMPLICIT_PARAM_SIZE);
     if (ret != EOK) {
@@ -178,7 +181,7 @@ rtError_t UbArgManage::LoadSimtArgsFromArray(const bool useArgPool,
         return RT_ERROR_SEC_HANDLE;
     }
 
-    void *kernelArgsStart = static_cast<char *>(argsBuffer) + SIMT_IMPLICIT_PARAM_SIZE;
+    void* kernelArgsStart = static_cast<char*>(argsBuffer) + SIMT_IMPLICIT_PARAM_SIZE;
     error = CopyKernelParamsToBuffer(kernel, simtArgs->argsArrayInfo, kernelArgsStart);
     if (error != RT_ERROR_NONE) {
         FreeFail(result);
@@ -187,6 +190,5 @@ rtError_t UbArgManage::LoadSimtArgsFromArray(const bool useArgPool,
 
     return ParseArgsCpyWqe(result, totalArgsSize);
 }
-
 }
 }

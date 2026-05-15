@@ -54,7 +54,9 @@
 #include "capture_model_utils.hpp"
 #include "capture_adapt.hpp"
 #include "stars_engine.hpp"
+#include "aix_c.hpp"
 #include "memcpy_c.hpp"
+#include "memory_c.hpp"
 #include "binary_loader.hpp"
 #include "args_handle_allocator.hpp"
 #include "para_convertor.hpp"
@@ -520,7 +522,7 @@ rtError_t ApiImpl::KernelLaunch(const void * const stubFunc, const uint32_t core
         taskCfg.base = *cfgInfo;
     }
 
-    return curCtx->LaunchKernel(stubFunc, coreDim, argsInfo, curStm, flag, &taskCfg, isLaunchVec);
+    return StreamLaunchKernelV1(stubFunc, coreDim, argsInfo, curStm, flag, cfgInfo, &taskCfg, isLaunchVec);
 }
 
 rtError_t ApiImpl::KernelLaunchWithHandle(void * const hdl, const uint64_t tilingKey, const uint32_t coreDim,
@@ -544,7 +546,7 @@ rtError_t ApiImpl::KernelLaunchWithHandle(void * const hdl, const uint64_t tilin
         flag = static_cast<uint32_t>(cfgInfo->dumpflag);
         RT_LOG(RT_LOG_WARNING, "dumpflag set %u.", flag);
     }
-    return curCtx->LaunchKernelWithHandle(hdl, tilingKey, coreDim, argsInfo, curStm, flag, cfgInfo, isLaunchVec);
+    return StreamLaunchKernelWithHandle(hdl, tilingKey, coreDim, argsInfo, curStm, flag, cfgInfo, isLaunchVec);
 }
 
 rtError_t ApiImpl::KernelLaunchEx(const char_t * const opName, const void * const args, const uint32_t argsSize,
@@ -1169,7 +1171,10 @@ rtError_t ApiImpl::LaunchNonKernelByHandle(Kernel * const kernel, uint32_t block
         rtHostInputInfo_t specialArgsInfos[SPECIAL_ARGS_MAX_CNT];
         error = ConvertArgsByArgsHandle(argsInfo, argHandle, specialArgsInfos, SPECIAL_ARGS_MAX_CNT);
         ERROR_RETURN(error, "ConvertArgsByArgsHandle failed, phNum=%u, error=%#x", phNum, error);
-        return curStm->Context_()->LaunchKernel(kernel, blockDim, &argsInfo, curStm, &taskCfg, isVecLaunch);
+        rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+        launchKernelExtendArgs.argsInfo = &argsInfo;
+        launchKernelExtendArgs.taskCfg = &taskCfg;
+        return StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs, isVecLaunch);
     }
 
     rtHostInputInfo_t *hostArgsInfos = new (std::nothrow) rtHostInputInfo_t[phNum];
@@ -1177,7 +1182,10 @@ rtError_t ApiImpl::LaunchNonKernelByHandle(Kernel * const kernel, uint32_t block
         sizeof(rtHostInputInfo_t) * phNum);
     error = ConvertArgsByArgsHandle(argsInfo, argHandle, hostArgsInfos, phNum);
     COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_A(hostArgsInfos), "convert args failed.");
-    error = curStm->Context_()->LaunchKernel(kernel, blockDim, &argsInfo, curStm, &taskCfg, isVecLaunch);
+    rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+    launchKernelExtendArgs.argsInfo = &argsInfo;
+    launchKernelExtendArgs.taskCfg = &taskCfg;
+    error = StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs, isVecLaunch);
     DELETE_A(hostArgsInfos);
     ERROR_RETURN(error, "launch kernel failed, blockDim=%u, streamId=%d, error=%#x",blockDim, curStm->Id_(), error);
 
@@ -1205,7 +1213,7 @@ rtError_t ApiImpl::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, cons
         "stream " + std::to_string(curStm->Id_()));
 
     if (IS_SUPPORT_CHIP_FEATURE(dev->GetChipType(), RtOptionalFeatureType::RT_FEATURE_XPU)) {
-        return XpuLaunchKernelV2(kernel, blockDim, argsWithType, stm, taskCfg);
+        return XpuLaunchKernel(kernel, blockDim, &argsWithType->args.cpuArgsInfo->baseArgs, curStm, &taskCfg);
     }
 
     if (!kernel->Program_()->IsDeviceSoAndNameValid(curCtx->Device_()->Id_())) {
@@ -1229,7 +1237,10 @@ rtError_t ApiImpl::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, cons
     switch (argsWithType->type) {
         case RT_ARGS_NON_CPU_EX: {
             const bool isVecLaunch = (taskCfg.isExtendValid == 1U) && (taskCfg.extend.engineType == RT_ENGINE_TYPE_AIV);
-            error = curCtx->LaunchKernel(kernel, blockDim, argsWithType->args.nonCpuArgsInfo, curStm, &taskCfg, isVecLaunch);
+            rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+            launchKernelExtendArgs.argsInfo = argsWithType->args.nonCpuArgsInfo;
+            launchKernelExtendArgs.taskCfg = &taskCfg;
+            error = StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs, isVecLaunch);
             break;
         }
         case RT_ARGS_CPU_EX: {
@@ -1250,7 +1261,10 @@ rtError_t ApiImpl::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, cons
                 break;
             }
             const bool isVecLaunch = (taskCfg.isExtendValid == 1U) && (taskCfg.extend.engineType == RT_ENGINE_TYPE_AIV);
-            error = curCtx->LaunchKernel(kernel, blockDim, &argsEx, curStm, &taskCfg, isVecLaunch);
+            rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+            launchKernelExtendArgs.argsInfo = &argsEx;
+            launchKernelExtendArgs.taskCfg = &taskCfg;
+            error = StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs, isVecLaunch);
             break;
         }
         case RT_SIMT_ARGS_ARRAY: {
@@ -1295,7 +1309,10 @@ rtError_t ApiImpl::LaunchKernel(Kernel * const kernel, uint32_t blockDim, const 
         taskCfg.isBaseValid = 1U;
         taskCfg.base = *cfgInfo;
     }
-    return curCtx->LaunchKernel(kernel, blockDim, argsInfo, curStm, &taskCfg);
+    rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+    launchKernelExtendArgs.argsInfo = argsInfo;
+    launchKernelExtendArgs.taskCfg = &taskCfg;
+    return StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs);
 }
 
 rtError_t ApiImpl::LaunchKernelV3(Kernel * const kernel, const rtArgsEx_t * const argsInfo,
@@ -2903,7 +2920,7 @@ rtError_t ApiImpl::ReduceAsync(void * const dst, const void * const src, const u
     COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
         "stream " + std::to_string(curStm->Id_()));
 
-    return curCtx->ReduceAsync(dst, src, cnt, kind, type, curStm, cfgInfo);
+    return cce::runtime::ReduceAsync(dst, src, cnt, kind, type, curStm, cfgInfo);
 }
 
 rtError_t ApiImpl::ReduceAsyncV2(void * const dst, const void * const src, const uint64_t cnt,
@@ -2926,12 +2943,12 @@ rtError_t ApiImpl::ReduceAsyncV2(void * const dst, const void * const src, const
     const auto reduceOverflowProp = dev->GetDevProperties().reduceOverflow;
     if ((reduceOverflowProp == ReduceOverflowType::REDUCE_OVERFLOW_TS_VERSION_REDUCE_V2_ID) && 
         (tsVersion >= static_cast<uint32_t>(TS_VERSION_REDUCE_V2_ID))) {
-        return curCtx->ReduceAsyncV2(dst, src, cnt, kind, type, curStm, overflowAddr);
+        return cce::runtime::ReduceAsyncV2(dst, src, cnt, kind, type, curStm, overflowAddr);
     } else if ((reduceOverflowProp == ReduceOverflowType::REDUCE_OVERFLOW_TS_VERSION_REDUCV2_SUPPORT_DC) && 
         (tsVersion >= static_cast<uint32_t>(TS_VERSION_REDUCV2_SUPPORT_DC))) {
-        return curCtx->ReduceAsyncV2(dst, src, cnt, kind, type, curStm, overflowAddr);
+        return cce::runtime::ReduceAsyncV2(dst, src, cnt, kind, type, curStm, overflowAddr);
     } else {
-        return curCtx->ReduceAsync(dst, src, cnt, kind, type, curStm, nullptr);
+        return cce::runtime::ReduceAsync(dst, src, cnt, kind, type, curStm, nullptr);
     }
 }
 
@@ -8587,7 +8604,7 @@ rtError_t ApiImpl::MemWriteValue(const void * const devAddr, const uint64_t valu
     COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
         "stream " + std::to_string(curStm->Id_()));
 
-    return curCtx->MemWriteValue(devAddr, value, flag, curStm);
+    return cce::runtime::MemWriteValue(devAddr, value, flag, curStm);
 }
 
 rtError_t ApiImpl::MemWaitValue(const void * const devAddr, const uint64_t value, const uint32_t flag, Stream * const stm)
@@ -8604,7 +8621,7 @@ rtError_t ApiImpl::MemWaitValue(const void * const devAddr, const uint64_t value
     COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
         "stream " + std::to_string(curStm->Id_()));
 
-    return curCtx->MemWaitValue(devAddr, value, flag, curStm);
+    return cce::runtime::MemWaitValue(devAddr, value, flag, curStm);
 }
 
 rtError_t ApiImpl::ModelGetName(Model * const mdl, const uint32_t maxLen, char_t * const mdlName)
@@ -8634,8 +8651,16 @@ rtError_t ApiImpl::FuncGetName(const Kernel * const kernel, const uint32_t maxLe
 rtError_t ApiImpl::GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * const errorInfo)
 {
     rtError_t error = RT_ERROR_NONE;
-    Runtime * const rtInstance = Runtime::Instance();
-    Device * const dev = rtInstance->GetDevice(static_cast<uint32_t>(deviceId), static_cast<uint32_t>(RT_TSC_ID));
+    const uint32_t tsId = InnerThreadLocalContainer::GetTsId();
+    Context * const ctx = Runtime::Instance()->GetPriCtxByDeviceId(deviceId, tsId);
+    if (ctx == nullptr) {
+        errorInfo->hasDetail = 0U;
+        errorInfo->tryRepair = 0U;
+        errorInfo->errorType = RT_NO_ERROR;
+        RT_LOG(RT_LOG_DEBUG, "Device[%u] has no fault.", deviceId);
+        return RT_ERROR_NONE;
+    }
+    Device * const dev = ctx->Device_();
     NULL_PTR_RETURN(dev, RT_ERROR_DEVICE_NULL);
 
     const DeviceFaultType faultType = dev->GetDeviceFaultType();
