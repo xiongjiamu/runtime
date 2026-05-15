@@ -573,7 +573,7 @@ rtError_t StreamLaunchKernelV2(Kernel *kernel, const uint32_t coreDim, Stream *s
     COND_PROC(((kernTask->isUpdateSinkSqe == 1U) && (!(kernTask->stream->IsSoftwareSqEnable()))),
         isNeedAllocSqeDevBuf = true);
 
-    AicTaskInit(kernTask, kernelAttrType, static_cast<uint16_t>(coreDim), 0, extendAgrs->taskCfg,
+    AicTaskInit(kernTask, kernelAttrType, static_cast<uint16_t>(coreDim), extendAgrs->taskCfg,
         isNeedAllocSqeDevBuf);
     ERROR_GOTO_MSG_INNER(error, ERROR_FREE,
         "Init kernel task failed, stream_id=%d, task_id=%hu, kernelAttrType=%d, retCode=%#x.",
@@ -626,8 +626,7 @@ rtError_t LaunchUpdateKernelSubmit(Context *ctx, TaskInfo *updateTask, Stream *s
 }
 
 rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreDim,
-    const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag,
-    const TaskCfg * const taskCfg, const bool isLaunchVec)
+    const rtArgsEx_t *argsInfo, Stream *stm, const TaskCfg * const taskCfg, const bool isLaunchVec)
 {
     Context * const ctx = stm->Context_();
     rtError_t error = RT_ERROR_NONE;
@@ -706,7 +705,7 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
 
     COND_PROC(((kernTask->isUpdateSinkSqe == 1U) && (!(kernTask->stream->IsSoftwareSqEnable()))),
         isNeedAllocSqeDevBuf = true);
-    AicTaskInit(kernTask, kernelAttrType, static_cast<uint16_t>(coreDim), flag, taskCfg, isNeedAllocSqeDevBuf);
+    AicTaskInit(kernTask, kernelAttrType, static_cast<uint16_t>(coreDim), taskCfg, isNeedAllocSqeDevBuf);
 
     aicTask = &kernTask->u.aicTaskInfo;
     if (copyFlag) {
@@ -743,8 +742,7 @@ ERROR_RECYCLE:
 }
 
 rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t tilingKey, const uint32_t coreDim,
-    const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag,
-    const TaskCfg * const taskCfg, const bool isLaunchVec)
+    const rtArgsEx_t *argsInfo, Stream *stm, const TaskCfg * const taskCfg, const bool isLaunchVec)
 {
     Context * const ctx = stm->Context_();
     Device * const device = ctx->Device_();
@@ -833,7 +831,7 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
     COND_PROC(((kernTask->isUpdateSinkSqe == 1U) && (!(kernTask->stream->IsSoftwareSqEnable()))),
         isNeedAllocSqeDevBuf = true);
 
-    AicTaskInit(kernTask, kernelAttrType, static_cast<uint16_t>(coreDim), flag, taskCfg, isNeedAllocSqeDevBuf);
+    AicTaskInit(kernTask, kernelAttrType, static_cast<uint16_t>(coreDim), taskCfg, isNeedAllocSqeDevBuf);
 
     aicTask = &kernTask->u.aicTaskInfo;
     if (copyFlag) {

@@ -247,8 +247,7 @@ static rtError_t CheckUpdateDavidTaskInfo(const TaskInfo * const updateTask, con
 }
 
 rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreDim,
-    const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag,
-    const TaskCfg * const taskCfg, const bool isLaunchVec)
+    const rtArgsEx_t *argsInfo, Stream *stm, const TaskCfg * const taskCfg, const bool isLaunchVec)
 {
     UNUSED(isLaunchVec);
 
@@ -297,7 +296,7 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
         SaveTaskCommonInfo(kernelTask, dstStm, pos);
     }
 
-AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), flag, taskCfg, false);
+AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), taskCfg, false);
     // for simt
     error = CheckDynSizeValid(kernelTask, registeredKernel);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to check SIMT shared memory size, stream_id=%d, kernel_name=%s, retCode=%#x.",
@@ -344,8 +343,7 @@ AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), flag, ta
 }
 
 rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t tilingKey, const uint32_t coreDim,
-        const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag,
-        const TaskCfg * const taskCfg, const bool isLaunchVec)
+        const rtArgsEx_t *argsInfo, Stream *stm, const TaskCfg * const taskCfg, const bool isLaunchVec)
 {
     UNUSED(isLaunchVec);
     NULL_PTR_RETURN_MSG_OUTER(progHandle, RT_ERROR_PROGRAM_NULL);
@@ -403,7 +401,7 @@ uint32_t funcType = 0U;
         SaveTaskCommonInfo(kernelTask, dstStm, pos);
     }
 
-    AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), flag, taskCfg, false);
+AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), taskCfg, false);
     error = CheckDynSizeValid(kernelTask, registeredKernel);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to check SIMT shared memory size, stream_id=%d, kernel_name=%s, retCode=%#x.",
         stm->Id_(), name.c_str(), static_cast<uint32_t>(error));

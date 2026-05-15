@@ -27,6 +27,13 @@
    - ApiImplDavid::KernelLaunch 内部转换后传 TaskCfg
    - ApiImplDavid::KernelLaunchWithHandle 内部转换后传 TaskCfg
    - 删除 aix_stars.cc/aix_starsv2.cc 内部的转换逻辑
+9. ✅ 删除 flag 参数传递，统一在 AicTaskInit 内部处理
+   - 删除 ApiImpl 层的 dumpflag 判断（3处）
+   - StreamLaunchKernelV1 签名：删除 flag 参数
+   - StreamLaunchKernelWithHandle 签名：删除 flag 参数
+   - AicTaskInit 签名：删除 flag 参数，内部从 TaskCfg 提取 dumpflag
+   - 删除重复的 kernelFlag 设置（第149-152行）
+   - 统一 kernelFlag 计算逻辑：taskcfg 有效且有 dumpflag 则使用，否则默认
 
 ## 待继续
 - ⚠️ 安装 cmake 并进行构建验证

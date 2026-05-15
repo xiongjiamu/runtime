@@ -24,10 +24,10 @@ namespace runtime {
 
     rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreDim,
         const rtArgsEx_t *argsInfo,
-        Stream *stm, const uint32_t flag, const TaskCfg * const taskCfg,
+        Stream *stm, const TaskCfg * const taskCfg,
         const bool isLaunchVec);
     rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t tilingKey, const uint32_t coreDim,
-        const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag,
+        const rtArgsEx_t *argsInfo, Stream *stm,
         const TaskCfg * const taskCfg = nullptr, const bool isLaunchVec = false);
     rtError_t StreamLaunchKernelV2(Kernel *kernel, const uint32_t coreDim, Stream *stm,
         const rtStreamLaunchKernelV2ExtendArgs_t *extendAgrs, const bool isLaunchVec = false);
