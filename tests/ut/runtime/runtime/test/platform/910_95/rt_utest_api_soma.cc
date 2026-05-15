@@ -46,6 +46,9 @@ protected:
         (void)rtSetDevice(0);
         RawDevice *rawDevice = new RawDevice(0);
         MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
+        MOCKER_CPP(&ApiImplSoma::SomaAicpuKernelLaunch)
+            .stubs()
+            .will(returnValue(RT_ERROR_NONE));
         delete rawDevice;
     }
 
@@ -60,7 +63,7 @@ private:
 };
 
 TEST_F(CloudV2ApiTestSOMA, MallocFromPoolAsyncSuccess)
-{
+{   
     rtError_t error;
     rtStream_t streamId;
     error = rtStreamCreate(&streamId, 0);
@@ -260,8 +263,8 @@ TEST_F(CloudV2ApiTestSOMA, rt_free_from_mempool_nullptr_stm)
 
 TEST_F(CloudV2ApiTestSOMA, rt_sync_alloc_and_async_free)
 {
-    ApiImpl apiImpl_;
-    MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::LaunchHostFunc).stubs().will(invoke(LaunchHostFuncNormalStub));
+    ApiImpl *apiImplObj = static_cast<ApiImpl *>(Runtime::Instance()->ApiImpl_());
+    MOCKER_CPP_VIRTUAL(*apiImplObj, &ApiImpl::LaunchHostFunc).stubs().will(invoke(LaunchHostFuncNormalStub));
 
     RawDevice *device = new RawDevice(0);
     device->Init();
@@ -284,8 +287,8 @@ TEST_F(CloudV2ApiTestSOMA, rt_sync_alloc_and_async_free)
 
 TEST_F(CloudV2ApiTestSOMA, rt_sync_alloc_and_async_free_failed)
 {
-    ApiImpl apiImpl_;
-    MOCKER_CPP_VIRTUAL(apiImpl_, &ApiImpl::LaunchHostFunc).stubs().will(invoke(LaunchHostFuncFailStub));
+    ApiImpl *apiImplObj = static_cast<ApiImpl *>(Runtime::Instance()->ApiImpl_());
+    MOCKER_CPP_VIRTUAL(*apiImplObj, &ApiImpl::LaunchHostFunc).stubs().will(invoke(LaunchHostFuncFailStub));
 
     RawDevice *device = new RawDevice(0);
     device->Init();
@@ -312,7 +315,6 @@ TEST_F(CloudV2ApiTestSOMA, rt_sync_alloc_and_async_free_failed)
 drvError_t halMemFreeNormalStub(void *pp)
 {
     RT_LOG(RT_LOG_DEBUG, "halMemFree Normal ptr=%" PRIx64 ".", RtPtrToValue(pp));
-    free(pp);
     return DRV_ERROR_NONE;
 }
 
