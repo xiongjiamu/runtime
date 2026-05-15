@@ -193,6 +193,7 @@ void rtRegisterVariable(void *binHandle, const void *hostVar, const char *device
         RT_LOG(RT_LOG_ERROR, "Register variable failed, hostVar=%p, deviceVarName=%s, error=%#x.",
             hostVar, deviceVarName, static_cast<uint32_t>(error));
     }
+    return;
 }
 
 VISIBILITY_DEFAULT

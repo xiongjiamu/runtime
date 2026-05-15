@@ -33,7 +33,6 @@ add_library(acl_rt_impl SHARED
     callback_api.cpp
     init_callback_manager.cpp
     snapshot.cpp
-    symbol.cpp
     types/fp16.cpp
     types/fp16_impl.cpp
     ../common/json_parser.cpp
