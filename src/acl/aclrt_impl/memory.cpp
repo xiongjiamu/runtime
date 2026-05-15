@@ -164,7 +164,6 @@ aclError CheckMemcpy2dParam(const void *const dst, const size_t dpitch, const vo
     }
     return ACL_SUCCESS;
 }
-
 }
 
 namespace acl {
@@ -2419,14 +2418,65 @@ aclError aclrtGetSymbolSizeImpl(const void *symbol, size_t *size)
     return ACL_SUCCESS;
 }
 
+static aclError GetSymbolInfo(const void *symbol, size_t count, size_t offset,
+                                void **symbolAddr, size_t *symbolSize)
+{
+    *symbolAddr = nullptr;
+    *symbolSize = 0UL;
+    const rtError_t rtErr = rtSymbolLookup(symbol, symbolAddr, symbolSize);
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR("rtSymbolLookup failed, runtime result = %d.", rtErr);
+        return ACL_GET_ERRCODE_RTS(rtErr);
+    }
+
+    if ((offset + count) > *symbolSize) {
+        ACL_LOG_ERROR("[Check][Offset]offset[%zu] + count[%zu] must be <= symbolSize[%zu].",
+            offset, count, *symbolSize);
+        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
+            std::vector<const char *>({"param", "value", "reason"}),
+            std::vector<const char *>({"offset+count", std::to_string(offset + count).c_str(),
+            "must be <= symbolSize"}));
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
+    return ACL_SUCCESS;
+}
+
+static aclError DoMemcpyFromSymbol(void *dst, size_t dstMax, const void *symbol,
+                                      size_t count, size_t offset, rtMemcpyKind_t rtKind,
+                                      aclrtStream stream)
+{
+    void *symbolAddr = nullptr;
+    size_t symbolSize = 0UL;
+    aclError aclErr = GetSymbolInfo(symbol, count, offset, &symbolAddr, &symbolSize);
+    if (aclErr != ACL_SUCCESS) {
+        return aclErr;
+    }
+
+    void *srcAddr = static_cast<void *>(static_cast<uint8_t *>(symbolAddr) + offset);
+    rtError_t copyErr;
+    if (stream == nullptr) {
+        copyErr = rtMemcpy(dst, dstMax, srcAddr, count, rtKind);
+        if (copyErr != RT_ERROR_NONE) {
+            ACL_LOG_CALL_ERROR("rtMemcpy failed, runtime result = %d.", copyErr);
+        }
+    } else {
+        copyErr = rtMemcpyAsync(dst, dstMax, srcAddr, count, rtKind, stream);
+        if (copyErr != RT_ERROR_NONE) {
+            ACL_LOG_CALL_ERROR("rtMemcpyAsync failed, runtime result = %d.", copyErr);
+        }
+    }
+    return (copyErr == RT_ERROR_NONE) ? ACL_SUCCESS : ACL_GET_ERRCODE_RTS(copyErr);
+}
+
 aclError aclrtMemcpyFromSymbolImpl(void *dst, size_t dstMax, const void *symbol,
                                     size_t count, size_t offset, aclrtMemcpyKind kind)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemcpyFromSymbol);
     ACL_LOG_DEBUG("start to execute aclrtMemcpyFromSymbol, count = %zu, offset = %zu.", count, offset);
 
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dst);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(symbol);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(dst);
 
     if (count > dstMax) {
         ACL_LOG_ERROR("[Check][Count]count[%zu] must be smaller than dstMax[%zu].", count, dstMax);
@@ -2447,31 +2497,7 @@ aclError aclrtMemcpyFromSymbolImpl(void *dst, size_t dstMax, const void *symbol,
         return ACL_ERROR_INVALID_PARAM;
     }
 
-    void *devPtr = nullptr;
-    size_t symbolSize = 0UL;
-    const rtError_t rtErr = rtSymbolLookup(symbol, &devPtr, &symbolSize);
-    if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("rtSymbolLookup failed, runtime result = %d.", rtErr);
-        return ACL_GET_ERRCODE_RTS(rtErr);
-    }
-
-    if ((offset + count) > symbolSize) {
-        ACL_LOG_ERROR("[Check][Offset]offset[%zu] + count[%zu] must be <= symbolSize[%zu].",
-            offset, count, symbolSize);
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-            std::vector<const char *>({"param", "value", "reason"}),
-            std::vector<const char *>({"offset+count", std::to_string(offset + count).c_str(),
-            "must be <= symbolSize"}));
-        return ACL_ERROR_INVALID_PARAM;
-    }
-
-    void *srcAddr = static_cast<void *>(static_cast<uint8_t *>(devPtr) + offset);
-    const rtError_t copyErr = rtMemcpy(dst, dstMax, srcAddr, count, rtKind);
-    if (copyErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("rtMemcpy failed, runtime result = %d.", copyErr);
-        return ACL_GET_ERRCODE_RTS(copyErr);
-    }
-    return ACL_SUCCESS;
+    return DoMemcpyFromSymbol(dst, dstMax, symbol, count, offset, rtKind, nullptr);
 }
 
 aclError aclrtMemcpyFromSymbolAsyncImpl(void *dst, size_t dstMax, const void *symbol,
@@ -2503,31 +2529,34 @@ aclError aclrtMemcpyFromSymbolAsyncImpl(void *dst, size_t dstMax, const void *sy
         return ACL_ERROR_INVALID_PARAM;
     }
 
-    void *devPtr = nullptr;
+    return DoMemcpyFromSymbol(dst, dstMax, symbol, count, offset, rtKind, stream);
+}
+
+static aclError DoMemcpyToSymbol(const void *symbol, const void *src,
+                                   size_t count, size_t offset, rtMemcpyKind_t rtKind,
+                                   aclrtStream stream)
+{
+    void *symbolAddr = nullptr;
     size_t symbolSize = 0UL;
-    const rtError_t rtErr = rtSymbolLookup(symbol, &devPtr, &symbolSize);
-    if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("rtSymbolLookup failed, runtime result = %d.", rtErr);
-        return ACL_GET_ERRCODE_RTS(rtErr);
+    aclError aclErr = GetSymbolInfo(symbol, count, offset, &symbolAddr, &symbolSize);
+    if (aclErr != ACL_SUCCESS) {
+        return aclErr;
     }
 
-    if ((offset + count) > symbolSize) {
-        ACL_LOG_ERROR("[Check][Offset]offset[%zu] + count[%zu] must be <= symbolSize[%zu].",
-            offset, count, symbolSize);
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-            std::vector<const char *>({"param", "value", "reason"}),
-            std::vector<const char *>({"offset+count", std::to_string(offset + count).c_str(),
-            "must be <= symbolSize"}));
-        return ACL_ERROR_INVALID_PARAM;
+    void *dstAddr = static_cast<void *>(static_cast<uint8_t *>(symbolAddr) + offset);
+    rtError_t copyErr;
+    if (stream == nullptr) {
+        copyErr = rtMemcpy(dstAddr, symbolSize - offset, src, count, rtKind);
+        if (copyErr != RT_ERROR_NONE) {
+            ACL_LOG_CALL_ERROR("rtMemcpy failed, runtime result = %d.", copyErr);
+        }
+    } else {
+        copyErr = rtMemcpyAsync(dstAddr, symbolSize - offset, src, count, rtKind, stream);
+        if (copyErr != RT_ERROR_NONE) {
+            ACL_LOG_CALL_ERROR("rtMemcpyAsync failed, runtime result = %d.", copyErr);
+        }
     }
-
-    void *srcAddr = static_cast<void *>(static_cast<uint8_t *>(devPtr) + offset);
-    const rtError_t copyErr = rtMemcpyAsync(dst, dstMax, srcAddr, count, rtKind, stream);
-    if (copyErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("rtMemcpyAsync failed, runtime result = %d.", copyErr);
-        return ACL_GET_ERRCODE_RTS(copyErr);
-    }
-    return ACL_SUCCESS;
+    return (copyErr == RT_ERROR_NONE) ? ACL_SUCCESS : ACL_GET_ERRCODE_RTS(copyErr);
 }
 
 aclError aclrtMemcpyToSymbolImpl(const void *symbol, const void *src,
@@ -2536,8 +2565,8 @@ aclError aclrtMemcpyToSymbolImpl(const void *symbol, const void *src,
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemcpyToSymbol);
     ACL_LOG_DEBUG("start to execute aclrtMemcpyToSymbol, count = %zu, offset = %zu.", count, offset);
 
-    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(symbol);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(src);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(symbol);
 
     rtMemcpyKind_t rtKind = RT_MEMCPY_HOST_TO_DEVICE;
     if ((kind != ACL_MEMCPY_HOST_TO_DEVICE) && (kind != ACL_MEMCPY_DEFAULT)) {
@@ -2550,31 +2579,7 @@ aclError aclrtMemcpyToSymbolImpl(const void *symbol, const void *src,
         return ACL_ERROR_INVALID_PARAM;
     }
 
-    void *devPtr = nullptr;
-    size_t symbolSize = 0UL;
-    const rtError_t rtErr = rtSymbolLookup(symbol, &devPtr, &symbolSize);
-    if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("rtSymbolLookup failed, runtime result = %d.", rtErr);
-        return ACL_GET_ERRCODE_RTS(rtErr);
-    }
-
-    if ((offset + count) > symbolSize) {
-        ACL_LOG_ERROR("[Check][Offset]offset[%zu] + count[%zu] must be <= symbolSize[%zu].",
-            offset, count, symbolSize);
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-            std::vector<const char *>({"param", "value", "reason"}),
-            std::vector<const char *>({"offset+count", std::to_string(offset + count).c_str(),
-            "must be <= symbolSize"}));
-        return ACL_ERROR_INVALID_PARAM;
-    }
-
-    void *dstAddr = static_cast<void *>(static_cast<uint8_t *>(devPtr) + offset);
-    const rtError_t copyErr = rtMemcpy(dstAddr, symbolSize - offset, src, count, rtKind);
-    if (copyErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("rtMemcpy failed, runtime result = %d.", copyErr);
-        return ACL_GET_ERRCODE_RTS(copyErr);
-    }
-    return ACL_SUCCESS;
+    return DoMemcpyToSymbol(symbol, src, count, offset, rtKind, nullptr);
 }
 
 aclError aclrtMemcpyToSymbolAsyncImpl(const void *symbol, const void *src,
@@ -2598,31 +2603,7 @@ aclError aclrtMemcpyToSymbolAsyncImpl(const void *symbol, const void *src,
         return ACL_ERROR_INVALID_PARAM;
     }
 
-    void *devPtr = nullptr;
-    size_t symbolSize = 0UL;
-    const rtError_t rtErr = rtSymbolLookup(symbol, &devPtr, &symbolSize);
-    if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("rtSymbolLookup failed, runtime result = %d.", rtErr);
-        return ACL_GET_ERRCODE_RTS(rtErr);
-    }
-
-    if ((offset + count) > symbolSize) {
-        ACL_LOG_ERROR("[Check][Offset]offset[%zu] + count[%zu] must be <= symbolSize[%zu].",
-            offset, count, symbolSize);
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_MSG,
-            std::vector<const char *>({"param", "value", "reason"}),
-            std::vector<const char *>({"offset+count", std::to_string(offset + count).c_str(),
-            "must be <= symbolSize"}));
-        return ACL_ERROR_INVALID_PARAM;
-    }
-
-    void *dstAddr = static_cast<void *>(static_cast<uint8_t *>(devPtr) + offset);
-    const rtError_t copyErr = rtMemcpyAsync(dstAddr, symbolSize - offset, src, count, rtKind, stream);
-    if (copyErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("rtMemcpyAsync failed, runtime result = %d.", copyErr);
-        return ACL_GET_ERRCODE_RTS(copyErr);
-    }
-    return ACL_SUCCESS;
+    return DoMemcpyToSymbol(symbol, src, count, offset, rtKind, stream);
 }
 
 aclError aclrtMemMapSelectedLinkImpl(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx)
