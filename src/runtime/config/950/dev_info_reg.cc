@@ -213,6 +213,7 @@ static const DevProperties CHIP_DAVID_PROPERTIES = {
     .CmoSqeVersion = SqeVersion::CMO_SQE_VERSION_V3,
     .DefaultKernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_UINT32,
     .starsDefaultKernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT,
+    .starsV2DefaultKernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID,
     .KernelCreditScale = RT_STARS_TASK_KERNEL_CREDIT_SCALE_MIN,
     .isSupportInitFuncCallPara = true,
     .rtsqVirtualAddr = {DAVID_SIMPLE_RTSQ_FSM_SEL_REG,
