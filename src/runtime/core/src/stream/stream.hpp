@@ -398,6 +398,8 @@ public:
         return models_.size();
     }
 
+    void ReportStreamSqInfoForProfiling(uint16_t streamStatus) const;
+
     void SetLatestModlId(int32_t id)
     {
         latestModelId_ = id;
