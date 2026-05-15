@@ -5199,32 +5199,20 @@ TEST_F(UbStreamTest1, AicTaskInitByExtendAgrs_LaunchTaskCfg)
     TaskInfo task = {};
     InitByStream(&task, stream_);
 
-    LaunchTaskCfgInfo_t launchTaskCfg = {};
-    launchTaskCfg.blockDim = 1U;
-    launchTaskCfg.Group.groupDim = 2U;
-    launchTaskCfg.Group.groupBlockDim = 3U;
-    launchTaskCfg.qos = 1U;
-    launchTaskCfg.partId = 2U;
+    TaskCfg taskCfg = {};
+    taskCfg.isBaseValid = 1U;
+    taskCfg.base.qos = 1U;
+    taskCfg.base.partId = 2U;
     
     cce::runtime::rtStreamLaunchKernelV2ExtendArgs_t extendArgs = {};
-    extendArgs.launchTaskCfg = &launchTaskCfg;
     extendArgs.argsInfo = nullptr;
-    extendArgs.cfgInfo = nullptr;
-    extendArgs.taskCfg = nullptr;
+    extendArgs.taskCfg = &taskCfg;
     extendArgs.argsArray = nullptr;
 
-    AicTaskInitByExtendAgrs(&task, RT_KERNEL_ATTR_TYPE_AICORE, launchTaskCfg.blockDim, &extendArgs);
+    AicTaskInitByExtendAgrs(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1U, &extendArgs);
 
-    EXPECT_EQ(task.u.aicTaskInfo.groupDim, launchTaskCfg.Group.groupDim);
-    EXPECT_EQ(task.u.aicTaskInfo.groupBlockDim, launchTaskCfg.Group.groupBlockDim);
-    EXPECT_EQ(task.u.aicTaskInfo.qos, launchTaskCfg.qos);
-    EXPECT_EQ(task.u.aicTaskInfo.partId, launchTaskCfg.partId);
-
-    rtDavidSqe_t sqe = {};
-    uint64_t sqBaseAddr = 0U;
-    ToConstructDavidSqe(&task, &sqe, sqBaseAddr);
-    EXPECT_EQ(sqe.aicAivSqe.groupDim, launchTaskCfg.Group.groupDim);
-    EXPECT_EQ(sqe.aicAivSqe.groupBlockdim, launchTaskCfg.Group.groupBlockDim);
+    EXPECT_EQ(task.u.aicTaskInfo.qos, taskCfg.base.qos);
+    EXPECT_EQ(task.u.aicTaskInfo.partId, taskCfg.base.partId);
 
     TaskUnInitProc(&task);
 }
@@ -5246,7 +5234,7 @@ TEST_F(UbStreamTest1, DieFriendly_SQE)
     taskCfg.base.blockDimOffset = launchTaskCfg.blockDimOffset;
     taskCfg.base.dumpflag = launchTaskCfg.dumpflag;
     taskCfg.base.localMemorySize = launchTaskCfg.dynamicShareMemSize;
-    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, launchTaskCfg.blockDim, 1, &taskCfg, false);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, launchTaskCfg.blockDim, &taskCfg, false);
     task.u.aicTaskInfo.groupDim = launchTaskCfg.Group.groupDim;
     task.u.aicTaskInfo.groupBlockDim = launchTaskCfg.Group.groupBlockDim;
     rtDavidSqe_t sqe = {};
@@ -5260,7 +5248,7 @@ TEST_F(UbStreamTest1, DieFriendly_SQE)
     launchTaskCfg.blockDim = 4U;
     launchTaskCfg.Group.groupDim = 0U;
     taskCfg.base.localMemorySize = launchTaskCfg.dynamicShareMemSize;
-    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, launchTaskCfg.blockDim, 1, &taskCfg, false);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, launchTaskCfg.blockDim, &taskCfg, false);
     task.u.aicTaskInfo.groupDim = launchTaskCfg.Group.groupDim;
     task.u.aicTaskInfo.groupBlockDim = launchTaskCfg.Group.groupBlockDim;
     ToConstructDavidSqe(&task, &sqe, sqBaseAddr);
@@ -5297,7 +5285,7 @@ TEST_F(UbStreamTest1, PiMix_SQE)
     taskCfg.base.blockDimOffset = launchTaskCfg.blockDimOffset;
     taskCfg.base.dumpflag = launchTaskCfg.dumpflag;
     taskCfg.base.localMemorySize = launchTaskCfg.dynamicShareMemSize;
-    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, launchTaskCfg.blockDim, 1, &taskCfg, false);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, launchTaskCfg.blockDim, &taskCfg, false);
     task.u.aicTaskInfo.groupDim = launchTaskCfg.Group.groupDim;
     task.u.aicTaskInfo.groupBlockDim = launchTaskCfg.Group.groupBlockDim;
     aicTaskInfo->kernel = kernel;
@@ -5315,7 +5303,7 @@ TEST_F(UbStreamTest1, PiMix_SQE)
     EXPECT_EQ(sqe.aicAivSqe.loose, 1);
 
     aicTaskInfo->kernel->taskRation_ = 2;
-    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, launchTaskCfg.blockDim, 1, &taskCfg, false);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, launchTaskCfg.blockDim, &taskCfg, false);
     task.u.aicTaskInfo.groupDim = launchTaskCfg.Group.groupDim;
     task.u.aicTaskInfo.groupBlockDim = launchTaskCfg.Group.groupBlockDim;
     aicTaskInfo->kernel->SetMixType(NO_MIX);
