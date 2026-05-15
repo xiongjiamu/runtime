@@ -209,7 +209,7 @@ rtError_t ConvertTaskCfgInfoToTaskCfg(TaskCfg &taskCfg, const rtTaskCfgInfo_t* c
         taskCfg.base = *cfgInfo;
         taskCfg.isExtendValid = 1U;
         taskCfg.extend.timeout = 0UL;
-        taskCfg.extend.engineType = RT_ENGINE_TYPE_DEFAULT;
+        taskCfg.extend.engineType = RT_ENGINE_TYPE_AIC;
         taskCfg.extend.blockTaskPrefetch = false;
     }
     
