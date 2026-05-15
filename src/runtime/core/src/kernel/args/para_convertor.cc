@@ -149,15 +149,10 @@ uint64_t ConvertAicpuTimeout(const rtAicpuArgsEx_t * const argsInfo, const TaskC
 
 rtError_t ConvertLaunchCfgToTaskCfg(TaskCfg &taskCfg, const rtKernelLaunchCfg_t* const cfg)
 {
-    uint64_t timeoutUs;
     taskCfg.isBaseValid = 1U;
-    taskCfg.base.dumpflag = RT_KERNEL_DEFAULT;
-    taskCfg.isExtendValid = 1U;
-    taskCfg.extend.timeout = 0UL; // 默认值0U，代表默认超时时间
-    taskCfg.base.schemMode = static_cast<uint8_t>(RT_SCHEM_MODE_END);
-    // cfg support nullptr, no need process
     NULL_PTR_RETURN_NOLOG(cfg, RT_ERROR_NONE);
     NULL_PTR_RETURN_MSG_OUTER(cfg->attrs, RT_ERROR_INVALID_VALUE);
+    uint64_t timeoutUs;
     for (size_t idx = 0U; idx < cfg->numAttrs; idx++) {
         switch (cfg->attrs[idx].id) {
             case RT_LAUNCH_KERNEL_ATTR_SCHEM_MODE:
@@ -168,6 +163,7 @@ rtError_t ConvertLaunchCfgToTaskCfg(TaskCfg &taskCfg, const rtKernelLaunchCfg_t*
                 break;
             case RT_LAUNCH_KERNEL_ATTR_ENGINE_TYPE:
                 taskCfg.extend.engineType = cfg->attrs[idx].value.engineType;
+                taskCfg.isExtendValid = 1U;
                 break;
             case RT_LAUNCH_KERNEL_ATTR_BLOCKDIM_OFFSET:
                 taskCfg.base.blockDimOffset = cfg->attrs[idx].value.blockDimOffset;
@@ -175,6 +171,7 @@ rtError_t ConvertLaunchCfgToTaskCfg(TaskCfg &taskCfg, const rtKernelLaunchCfg_t*
             case RT_LAUNCH_KERNEL_ATTR_BLOCK_TASK_PREFETCH:
                 taskCfg.extend.blockTaskPrefetch =
                     (cfg->attrs[idx].value.isBlockTaskPrefetch == BLOCK_PREFETCH_ENABLE);
+                taskCfg.isExtendValid = 1U;
                 break;
             case RT_LAUNCH_KERNEL_ATTR_DATA_DUMP:
                 taskCfg.base.dumpflag = (cfg->attrs[idx].value.isDataDump == DATA_DUMP_ENABLE) ?
@@ -183,11 +180,13 @@ rtError_t ConvertLaunchCfgToTaskCfg(TaskCfg &taskCfg, const rtKernelLaunchCfg_t*
             case RT_LAUNCH_KERNEL_ATTR_TIMEOUT:
                 taskCfg.extend.timeout = ConvertTimeoutToInner(
                         static_cast<uint64_t>(cfg->attrs[idx].value.timeout) * RT_TIMEOUT_S_TO_US);
+                taskCfg.isExtendValid = 1U;
                 break;
             case RT_LAUNCH_KERNEL_ATTR_TIMEOUT_US:
                 timeoutUs = static_cast<uint64_t>(cfg->attrs[idx].value.timeoutUs.timeoutHigh) << 32U |
                     static_cast<uint64_t>(cfg->attrs[idx].value.timeoutUs.timeoutLow);
                 taskCfg.extend.timeout = ConvertTimeoutToInner(timeoutUs);
+                taskCfg.isExtendValid = 1U;
                 break;
             default:
                 RT_LOG(RT_LOG_ERROR, "Launch kernel attr type[%u] is invalid, should be [1, %u)",
