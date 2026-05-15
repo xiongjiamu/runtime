@@ -26,6 +26,8 @@ rtError_t CheckCaptureStreamThreadIsMatch(const Stream * const stm);
 rtError_t CheckCaptureModelSupportSoftwareSq(Device* const dev);
 rtError_t CheckCaptureModelForUpdate(const Stream* stm);
 bool IsSoftwareSqCaptureModel(Model * const mdl);
+void ReportCaptureModeError(const Context* ctx, const char* funcName);
+bool CheckCaptureModeSupport(const Context* ctx, const char* funcName);
 }
 }
 
