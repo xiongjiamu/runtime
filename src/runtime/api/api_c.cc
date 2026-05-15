@@ -389,7 +389,9 @@ rtError_t rtKernelLaunchWithFlag(const void *stubFunc, uint32_t numBlocks, rtArg
 
     TIMESTAMP_BEGIN(rtKernelLaunch);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
-    const rtError_t err = apiInstance->KernelLaunch(stubFunc, numBlocks, argsInfo, exeStream, flags, nullptr);
+    rtTaskCfgInfo_t cfgInfo = {};
+    cfgInfo.dumpflag = static_cast<uint8_t>(flags);
+    const rtError_t err = apiInstance->KernelLaunch(stubFunc, numBlocks, argsInfo, exeStream, &cfgInfo);
     TIMESTAMP_END(rtKernelLaunch);
     launchArg.argCount = 0U;
     ERROR_RETURN_WITH_EXT_ERRCODE(err);
@@ -414,7 +416,12 @@ rtError_t rtKernelLaunchWithFlagV2(const void *stubFunc, uint32_t numBlocks, rtA
 
     TIMESTAMP_BEGIN(rtKernelLaunchWithFlagV2);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
-    const rtError_t err = apiInstance->KernelLaunch(stubFunc, numBlocks, argsInfo, exeStream, flags, cfgInfo);
+    rtTaskCfgInfo_t mergedCfg = {};
+    if (cfgInfo != nullptr) {
+        mergedCfg = *cfgInfo;
+    }
+    mergedCfg.dumpflag = static_cast<uint8_t>(flags);
+    const rtError_t err = apiInstance->KernelLaunch(stubFunc, numBlocks, argsInfo, exeStream, &mergedCfg);
     TIMESTAMP_END(rtKernelLaunchWithFlagV2);
     launchArg.argCount = 0U;
     ERROR_RETURN_WITH_EXT_ERRCODE(err);
