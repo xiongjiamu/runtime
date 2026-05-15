@@ -1,0 +1,4 @@
+interface:
+  display_name: "Runtime 接口归一重构"
+  short_description: "重构 Runtime 接口调用链归一"
+  default_prompt: "Use $rafactor-api-unify-new to refactor the target module interfaces to the unified rtMemcpyAsync pattern."

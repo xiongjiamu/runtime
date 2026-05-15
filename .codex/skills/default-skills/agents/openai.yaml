@@ -1,0 +1,4 @@
+interface:
+  display_name: "default-skills"
+  short_description: "安装或更新 GitCode PR 和 Issue 默认 skills"
+  default_prompt: "Use $default-skills to 安装或更新 GitCode PR 和 Issue 默认 skills."

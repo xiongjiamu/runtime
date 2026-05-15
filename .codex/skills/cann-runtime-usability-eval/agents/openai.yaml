@@ -1,0 +1,4 @@
+interface:
+  display_name: "CANN Runtime 易用性评估"
+  short_description: "评估 Runtime 文档、示例和开发者体验"
+  default_prompt: "Use $cann-runtime-usability-eval to 评估 Runtime 文档、示例和开发者体验."

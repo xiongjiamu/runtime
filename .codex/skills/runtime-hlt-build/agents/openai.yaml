@@ -1,0 +1,4 @@
+interface:
+  display_name: "Runtime HLT Build"
+  short_description: "按 NPU 产品形态构建并运行 Runtime HLT 包"
+  default_prompt: "Use $runtime-hlt-build to build a Runtime HLT package for the current NPU product shape."

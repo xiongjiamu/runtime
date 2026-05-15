@@ -1,0 +1,4 @@
+interface:
+  display_name: "Runtime Install Pkg"
+  short_description: "下载并安装 CANN Runtime 相关 toolkit/ops run 包。"
+  default_prompt: "下载指定日期目录下匹配当前架构和产品形态的 CANN toolkit/ops 包并安装。"

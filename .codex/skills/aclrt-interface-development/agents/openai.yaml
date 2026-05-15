@@ -1,0 +1,4 @@
+interface:
+  display_name: "Runtime 新增 ACLRT 接口开发"
+  short_description: "用于新增 aclrt 接口的设计、实现、UT 与验证"
+  default_prompt: "Use $aclrt-interface-development to 用于新增 aclrt 接口的设计、实现、UT 与验证."

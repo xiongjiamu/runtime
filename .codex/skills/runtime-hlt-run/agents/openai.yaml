@@ -1,0 +1,4 @@
+interface:
+  display_name: "Runtime HLT Run"
+  short_description: "运行已部署 Runtime HLT 用例"
+  default_prompt: "Use $runtime-hlt-run to select and run Runtime HLT cases from an already deployed testcase package."

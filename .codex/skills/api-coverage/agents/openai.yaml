@@ -1,0 +1,4 @@
+interface:
+  display_name: "CANN Runtime API Coverage Analyzer"
+  short_description: "分析 CANN Runtime example 的 API 覆盖率"
+  default_prompt: "Use $api-coverage to 分析 CANN Runtime example 的 API 覆盖率."

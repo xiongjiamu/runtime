@@ -1,0 +1,4 @@
+interface:
+  display_name: "Runtime 资源 Handle Guard 规范与接入"
+  short_description: "规范 runtime opaque handle 生命周期与校验"
+  default_prompt: "Use $rt-resource-handle-guard to 规范 runtime opaque handle 生命周期与校验."

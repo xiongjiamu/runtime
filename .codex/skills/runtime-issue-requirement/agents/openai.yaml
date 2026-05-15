@@ -1,0 +1,4 @@
+interface:
+  display_name: "Runtime Issue Requirement"
+  short_description: "根据 Runtime 提交历史生成需求建议 Issue"
+  default_prompt: "Use $runtime-issue-requirement to draft a requirement issue from the Runtime git history."

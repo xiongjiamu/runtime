@@ -1,0 +1,4 @@
+interface:
+  display_name: "CANN Runtime API 文档合并管理"
+  short_description: "合并和维护 Runtime API 参考文档"
+  default_prompt: "Use $merge-api-docs to 合并和维护 Runtime API 参考文档."

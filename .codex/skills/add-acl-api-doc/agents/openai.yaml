@@ -1,0 +1,4 @@
+interface:
+  display_name: "添加 ACL API 文档（V1）"
+  short_description: "向 Runtime API 参考文档补充接口或数据类型"
+  default_prompt: "Use $add-acl-api-doc to 向 Runtime API 参考文档补充接口或数据类型."

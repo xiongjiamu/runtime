@@ -1,0 +1,4 @@
+interface:
+  display_name: "CANN Runtime 使用断点分析 — 路径"
+  short_description: "分析 aclnn 预置算子调用全流程断点"
+  default_prompt: "Use $cann-runtime-blockpoint-analysis-aclnn to 分析 aclnn 预置算子调用全流程断点."

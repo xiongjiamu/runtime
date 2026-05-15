@@ -1,0 +1,4 @@
+interface:
+  display_name: "Claude Skill → Codex Skill 转换器"
+  short_description: "将 Claude skill 转换并安装为 Codex skill"
+  default_prompt: "Use $skill-to-codex to 将 Claude skill 转换并安装为 Codex skill."
