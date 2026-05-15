@@ -89,6 +89,7 @@ g++ hello_runtime.cpp -o hello_runtime \
 ./hello_runtime
 
 # 5. 预期看到：✓ Runtime 初始化成功
+```
 💡 没装环境？ 先看 快速入门 → 环境准备
 
 | 能力域     | 核心功能                      | 关键 API                                                    | 适用场景          |
@@ -152,6 +153,7 @@ Ascend C 算子 + Runtime 调用
 
 
 <!-- ==================== 底部链接 ==================== -->
+
 <p align="center">
   <b>相关资源</b><br>
   <a href="https://www.hiascend.com">昇腾社区</a> ·
@@ -161,7 +163,6 @@ Ascend C 算子 + Runtime 调用
 <p align="center">
   <sub>CANN Runtime 文档 | 华为昇腾 | Apache 2.0 License</sub>
 </p>
-```
 
 
 
