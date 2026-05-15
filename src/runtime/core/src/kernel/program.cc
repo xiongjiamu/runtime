@@ -1185,7 +1185,7 @@ rtError_t Program::ProcCpuKernelH2DMem(bool isLoadCpuSo, Device * const device)
                                                   [](Stream* ptr) {ptr->Destructor();});
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, stm == nullptr, RT_ERROR_STREAM_NEW, "new Stream failed.");
     ret = stm->Setup();
-    ERROR_RETURN_MSG_INNER(ret, "stream setup failed, retCode=%#x.", static_cast<uint32_t>(ret));
+    ERROR_RETURN_MSG_INNER(ret, "Stream setup failed, retCode=%#x.", static_cast<uint32_t>(ret));
 
     const std::function<void()> recycle = [&device, &allocMem, &stm, this]() {
         this->FreeCpuSoH2dMem(device, allocMem);
@@ -1392,7 +1392,7 @@ rtError_t Program::BinaryMemCopySync(void * const devMem, const uint32_t adviseS
     TIMESTAMP_BEGIN(BinaryMemCpy);
     error = curDrv->MemCopySync(devMem, static_cast<uint64_t>(size), data,
         static_cast<uint64_t>(size), RT_MEMCPY_HOST_TO_DEVICE);
-    ERROR_RETURN_MSG_INNER(error, "memcpy failed, size=%u(bytes),"
+    ERROR_RETURN_MSG_INNER(error, "Memcpy failed, size=%u(bytes),"
         "type=%d(RT_MEMCPY_HOST_TO_DEVICE), retCode=%#x, device_id=%u.",
         size, static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error), devId);
     TIMESTAMP_END(BinaryMemCpy);
