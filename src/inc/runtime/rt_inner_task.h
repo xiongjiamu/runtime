@@ -27,6 +27,12 @@ typedef enum {
     RT_TASK_VALUE_WAIT,
 } rtTaskType;
 
+typedef struct {
+    uint32_t x;
+    uint32_t y;
+    uint32_t z;
+} rtDim3;
+
 typedef struct rtKernelTaskParams {
     rtFuncHandle funcHandle;
     rtKernelLaunchCfg_t* cfg;
@@ -173,6 +179,21 @@ RTS_API rtError_t rtCacheLastTaskExtendInfo(const char* const extendInfoPtr, con
 RTS_API rtError_t rtLaunchKernelWithArgsArray(void *func, uint32_t numBlocks, rtStream_t stm,
                                               rtKernelLaunchCfg_t *cfg, void **args);
 
+/**
+ * @ingroup rts_kernel
+ * @brief launch SIMT kernel with args array.
+ * @param [in] func  kernel handle
+ * @param [in] gridDim  grid dimensions
+ * @param [in] blockDim  block dimensions
+ * @param [in] stm  associated stream
+ * @param [in] cfg task t-v config
+ * @param [in] args  args array pointer
+ * @return ACL_RT_SUCCESS for ok
+ * @return ACL_ERROR_RT_PARAM_INVALID for error input
+ */
+RTS_API rtError_t rtLaunchSIMTKernelWithArgsArray(void *func, rtDim3 gridDim, rtDim3 blockDim,
+                                                  rtStream_t stm, rtKernelLaunchCfg_t *cfg,
+                                                  void **args);
 #if defined(__cplusplus)
 }
 #endif

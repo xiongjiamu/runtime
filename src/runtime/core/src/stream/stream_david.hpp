@@ -101,7 +101,6 @@ public:
         return RT_ERROR_NONE;
     }
 
->>>>>>> 【PR】: 新增aclrtLaunchSIMTKernelWithArgsArray接口
 
     void GetTaskQueueHeadTail(uint16_t& head, uint16_t& tail) const;
     rtError_t Restore() override;

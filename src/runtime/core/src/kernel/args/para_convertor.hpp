@@ -32,6 +32,7 @@ uint64_t ConvertTimeoutToInner(uint64_t timeout);
 uint64_t ConvertAicpuTimeout(const rtAicpuArgsEx_t * const argsInfo, const TaskCfg *taskCfg,
     const uint32_t flag);
 rtError_t ConvertArgsArrayToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel, void **argsArray);
+rtError_t ConvertSimtArgsArrayToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel, SimtArgs *simtArgs);
 }
 }
 

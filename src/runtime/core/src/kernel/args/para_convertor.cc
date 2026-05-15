@@ -198,5 +198,57 @@ rtError_t ConvertLaunchCfgToTaskCfg(TaskCfg &taskCfg, const rtKernelLaunchCfg_t*
 
     return RT_ERROR_NONE;
 }
+rtError_t ConvertSimtArgsArrayToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel, SimtArgs *simtArgs)
+{
+    const uint64_t paramTotalSize = kernel->GetParamTotalSize();
+    const uint64_t combinedSize = static_cast<uint64_t>(SIMT_IMPLICIT_PARAM_SIZE) + paramTotalSize;
+
+    void *argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(combinedSize);
+    if (argsBuffer == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "GetOrCreateArgsBuffer failed, combinedSize=%lu.",
+               combinedSize);
+        return RT_ERROR_MEMORY_ALLOCATION;
+    }
+
+    uint32_t implicitData[SIMT_IMPLICIT_PARAM_COUNT] = {
+        simtArgs->blockDim.z, simtArgs->blockDim.y, simtArgs->blockDim.x,
+        simtArgs->gridDim.z,  simtArgs->gridDim.y,  simtArgs->gridDim.x
+    };
+    const errno_t ret = memcpy_s(argsBuffer, static_cast<size_t>(combinedSize), implicitData, SIMT_IMPLICIT_PARAM_SIZE);
+    if (ret != EOK) {
+        RT_LOG(RT_LOG_ERROR, "memcpy_s implicit params failed, ret=%d.", ret);
+        return RT_ERROR_SEC_HANDLE;
+    }
+
+    const uint32_t paramCount = kernel->GetParamCount();
+    for (uint32_t i = 0U; i < paramCount; i++) {
+        uint32_t offset = 0U;
+        uint32_t size = 0U;
+        rtError_t error = kernel->GetParamInfo(i, &offset, &size);
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "GetParamInfo failed, index=%u, ret=%#x.",
+                   i, static_cast<uint32_t>(error));
+            return error;
+        }
+
+        void *src = simtArgs->argsArrayInfo[i];
+        if (src == nullptr) {
+            RT_LOG(RT_LOG_ERROR, "argsArrayInfo[%u] is null.", i);
+            return RT_ERROR_INVALID_VALUE;
+        }
+
+        void *destAddr = static_cast<char *>(argsBuffer) + SIMT_IMPLICIT_PARAM_SIZE + offset;
+        const errno_t ret2 = memcpy_s(destAddr, static_cast<size_t>(size), src, static_cast<size_t>(size));
+        if (ret2 != EOK) {
+            RT_LOG(RT_LOG_ERROR, "memcpy_s kernel param[%u] failed, ret=%d.", i, ret2);
+            return RT_ERROR_SEC_HANDLE;
+        }
+    }
+
+    argsEx.args = argsBuffer;
+    argsEx.argsSize = static_cast<uint32_t>(combinedSize);
+    argsEx.isNoNeedH2DCopy = 0U;
+    return RT_ERROR_NONE;
+}
 }  // namespace runtime
 }  // namespace cce

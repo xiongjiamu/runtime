@@ -15,6 +15,7 @@
 #include "base.h"
 #include "rts/rts.h"
 #include <cstdint>
+#include "runtime/rt_inner_task.h"
 
 #if defined(__cplusplus)
 extern "C" {
@@ -68,11 +69,18 @@ struct RtArgsHandle {
     ParaDetail para[0];
 };
 
+struct SimtArgs {
+    rtDim3 gridDim;
+    rtDim3 blockDim;
+    void **argsArrayInfo;
+};
+
 enum ArgsType : int32_t {
     RT_ARGS_NON_CPU_EX = 1,
     RT_ARGS_CPU_EX,
     RT_ARGS_HANDLE,
     RT_ARGS_ARRAY,
+    RT_SIMT_ARGS_ARRAY,
     RT_ARGS_MAX
 };
 
@@ -83,11 +91,15 @@ struct RtArgsWithType {
         rtCpuKernelArgs_t *cpuArgsInfo;
         RtArgsHandle *argHandle;
         void **argsArrayInfo;
+        SimtArgs *simtArgs;
     } args;
 };
 
 #if defined(__cplusplus)
 }
 #endif
+
+constexpr uint32_t SIMT_IMPLICIT_PARAM_COUNT = 6;
+constexpr uint32_t SIMT_IMPLICIT_PARAM_SIZE = SIMT_IMPLICIT_PARAM_COUNT * sizeof(uint32_t);
 
 #endif  // CCE_RUNTIME_KERNEL_H
