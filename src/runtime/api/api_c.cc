@@ -186,13 +186,17 @@ void rtRegisterVariable(void *binHandle, const void *hostVar, const char *device
 {
     (void)reserve;
     Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    if (unlikely(apiInstance == nullptr)) {
+        RT_LOG(RT_LOG_ERROR, "Null apiInstance pointer");
+        return;
+    }
 
     const rtError_t error = apiInstance->RegisterVariable(binHandle, hostVar, deviceVarName, size, flags);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Register variable failed, hostVar=%p, deviceVarName=%s, error=%#x.",
             hostVar, deviceVarName, static_cast<uint32_t>(error));
     }
+    return;
 }
 
 VISIBILITY_DEFAULT
