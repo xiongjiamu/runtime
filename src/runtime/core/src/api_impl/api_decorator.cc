@@ -280,12 +280,6 @@ rtError_t ApiDecorator::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim,
     return impl_->LaunchKernelV2(kernel, blockDim, argsWithType, stm, cfg);
 }
 
-rtError_t ApiDecorator::LaunchKernelV3(Kernel * const kernel, const rtArgsEx_t * const argsInfo,
-    Stream * const stm, const rtLaunchConfig_t * const launchConfig)
-{
-    return impl_->LaunchKernelV3(kernel, argsInfo, stm, launchConfig);
-}
-
 rtError_t ApiDecorator::DatadumpInfoLoad(const void * const dumpInfo, const uint32_t length, const uint32_t flag)
 {
     return impl_->DatadumpInfoLoad(dumpInfo, length, flag);

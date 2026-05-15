@@ -211,35 +211,6 @@ rtError_t ApiImplDavid::LaunchKernelByHandle(Kernel * const kernel, uint32_t blo
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::LaunchKernelV3(Kernel * const kernel, const rtArgsEx_t * const argsInfo,
-    Stream * const stm, const rtLaunchConfig_t * const launchConfig)
-{
-    rtError_t error = RT_ERROR_NONE;
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-
-    Stream *curStm = stm;
-    if (curStm == nullptr) {
-        curStm = curCtx->DefaultStream_();
-        NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
-    }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
-    if (!kernel->Program_()->IsDeviceSoAndNameValid(curCtx->Device_()->Id_())) {
-        RT_LOG(RT_LOG_WARNING, "kernel is invalid, device_id=%d", curCtx->Device_()->Id_());
-        return RT_ERROR_KERNEL_INVALID;
-    }
-    TaskCfg taskCfg = {};
-    uint32_t blockDim = 0U;
-    error = ConvertLaunchConfigToTaskCfg(taskCfg, blockDim, launchConfig);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "Kernel launch convert launch config failed, stream_id=%d.", curStm->Id_());
-    rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
-    launchKernelExtendArgs.argsInfo = argsInfo;
-    launchKernelExtendArgs.taskCfg = &taskCfg;
-    return StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs);
-}
-
 rtError_t ApiImplDavid::KernelLaunchEx(const char_t * const opName, const void * const args, const uint32_t argsSize,
     const uint32_t flags, Stream * const stm)
 {

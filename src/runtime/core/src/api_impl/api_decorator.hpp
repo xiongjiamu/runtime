@@ -54,10 +54,8 @@ public:
     rtError_t FuncGetName(const Kernel * const kernel, const uint32_t maxLen, char_t * const name) override;
     rtError_t LaunchKernel(Kernel * const kernel, const uint32_t blockDim, const rtArgsEx_t * const argsInfo,
                            Stream * const stm, const rtTaskCfgInfo_t *const cfgInfo = nullptr) override;
-    rtError_t LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, const RtArgsWithType * const argsWithType,
-                         Stream * const stm, const rtKernelLaunchCfg_t * const cfg  = nullptr) override;
-    rtError_t LaunchKernelV3(Kernel * const kernel, const rtArgsEx_t * const argsInfo,
-                             Stream * const stm, const rtLaunchConfig_t * const launchConfig) override; 
+rtError_t LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, const RtArgsWithType * const argsWithType,
+        Stream * const stm, const rtKernelLaunchCfg_t * const cfg = nullptr) override;
     rtError_t MetadataRegister(Program * const prog, const char_t * const metadata) override;
     rtError_t DependencyRegister(Program * const mProgram, Program * const sProgram) override;
     rtError_t FunctionRegister(Program * const prog, const void * const stubFunc, const char_t * const stubName,

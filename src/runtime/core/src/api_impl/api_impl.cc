@@ -1287,16 +1287,6 @@ rtError_t ApiImpl::LaunchKernel(Kernel * const kernel, uint32_t blockDim, const 
     return StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs);
 }
 
-rtError_t ApiImpl::LaunchKernelV3(Kernel * const kernel, const rtArgsEx_t * const argsInfo,
-    Stream * const stm, const rtLaunchConfig_t * const launchConfig)
-{
-    UNUSED(kernel);
-    UNUSED(argsInfo);
-    UNUSED(stm);
-    UNUSED(launchConfig);
-    return RT_ERROR_NONE;
-}
-
 rtError_t ApiImpl::DatadumpInfoLoad(const void * const dumpInfo, const uint32_t length, const uint32_t flag)
 {
     RT_LOG(RT_LOG_DEBUG, "length=%u, flag=%u.", length, flag);
