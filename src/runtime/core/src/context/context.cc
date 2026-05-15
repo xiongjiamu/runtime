@@ -2328,8 +2328,6 @@ rtError_t Context::StreamClear(const Stream * const stm, rtClearStep_t step) con
 
     COND_RETURN_ERROR_MSG_INNER((stm->GetBindFlag()), RT_ERROR_STREAM_INVALID,
         "Not support clear model stream");
-    COND_RETURN_ERROR_MSG_INNER(((stm->Flags() & RT_STREAM_CP_PROCESS_USE) == 0U), RT_ERROR_STREAM_INVALID,
-        "Not support clear non-mc2 stream");
     if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         return device_->GetCtrlSQ().SendStreamClearMsg(stm, step, taskGenCallback_);
     }
@@ -2375,6 +2373,8 @@ rtError_t Context::StreamAbort(Stream * const stm)
     const bool isSupported = IsStreamAbortSupported();
     COND_RETURN_WARN((isSupported == false), RT_ERROR_FEATURE_NOT_SUPPORT, "stream abort is not supported");
 
+    // 在device abort状态时，调用stream abort会跳过
+    // 对mc2流，这里应该继续
     if (device_->GetDeviceStatus() == RT_ERROR_DEVICE_TASK_ABORT) {
         RT_LOG(RT_LOG_INFO, "device is in device abort status, stream_id=%d, sq_id=%u, cq_id=%u",
             stm->Id_(), stm->GetSqId(), stm->GetCqId());

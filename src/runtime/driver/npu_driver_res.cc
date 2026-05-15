@@ -793,13 +793,14 @@ rtError_t NpuDriver::SetSqHead(const uint32_t deviceId, const uint32_t tsId,
     return RT_ERROR_NONE;
 }
 
-rtError_t NpuDriver::CleanSq(const uint32_t deviceId, const uint32_t tsId, const uint32_t sqId)
+rtError_t NpuDriver::CleanSq(const uint32_t deviceId, const uint32_t tsId, const uint32_t sqId,
+    const uint32_t streamFlag)
 {
-    struct halSqCqConfigInfo configInfo;
+    struct halSqCqConfigInfo configInfo = {};
     configInfo.type = DRV_NORMAL_TYPE;
     configInfo.tsId = tsId;
     configInfo.sqId = sqId;
-    configInfo.prop = DRV_SQCQ_PROP_SQ_PAUSE;
+    configInfo.value[SQCQ_CONFIG_INFO_FLAG] = ((streamFlag & RT_STREAM_CP_PROCESS_USE) != 0U) ? 1U : 0U;
 
     COND_RETURN_WARN(&halSqCqConfig == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
         "[drv api] halSqCqConfig does not exist.");
@@ -1032,7 +1033,7 @@ rtError_t NpuDriver::ParseSDID(const uint32_t sdid, uint32_t *srvId, uint32_t *c
 }
 
 rtError_t NpuDriver::GetSqRegVirtualAddrBySqid(const int32_t deviceId, const uint32_t tsId, const uint32_t sqId,
-                                               uint64_t * const addr, uint32_t * const len)
+    const uint32_t streamFlag, uint64_t * const addr, uint32_t * const len)
 {
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_STREAM_MAP_SQ_ADDR_TO_USER_SPACE))  {
         return GetSqRegVirtualAddrBySqidForDavid(deviceId, tsId, sqId, addr);
@@ -1043,6 +1044,8 @@ rtError_t NpuDriver::GetSqRegVirtualAddrBySqid(const int32_t deviceId, const uin
         queryInfoIn.sqId = sqId;
         queryInfoIn.cqId = 0U;
         queryInfoIn.prop = DRV_SQCQ_PROP_SQ_REG_BASE;
+        queryInfoIn.value[SQCQ_CONFIG_INFO_FLAG] = ((streamFlag & RT_STREAM_CP_PROCESS_USE) != 0U) ? 1U : 0U;
+
         COND_RETURN_WARN(&halSqCqQuery == nullptr, RT_ERROR_DRV_NOT_SUPPORT, "[drv api] halSqCqQuery does not exist");
         const drvError_t drvRet = halSqCqQuery(static_cast<uint32_t>(deviceId), &queryInfoIn);
         COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet),

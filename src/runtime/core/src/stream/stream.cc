@@ -749,8 +749,7 @@ rtError_t Stream::Setup()
         // get virtual addr from Driver by sqId.
         uint32_t addrLen = 0U;
         error = device_->Driver_()->GetSqRegVirtualAddrBySqid(static_cast<int32_t>(device_->Id_()),
-                                                              device_->DevGetTsId(),
-                                                              sqId_, &sqRegVirtualAddr_, &addrLen);
+            device_->DevGetTsId(), sqId_, flags_, &sqRegVirtualAddr_, &addrLen);
         ERROR_RETURN_MSG_INNER(error, "Failed to get sq reg virtual addr, deviceId=%u, sqId=%u.", device_->Id_(), sqId_);
         RT_LOG(RT_LOG_INFO, "Success to get sq=%u sq reg virtual addr length=%u.", sqId_, addrLen);
         if (device_->GetSocVersion() == "Ascend031") {
@@ -1211,7 +1210,7 @@ rtError_t Stream::StreamAbort()
 
 rtError_t Stream::CleanSq()
 {
-    const rtError_t error = device_->Driver_()->CleanSq(device_->Id_(), device_->DevGetTsId(), sqId_);
+    const rtError_t error = device_->Driver_()->CleanSq(device_->Id_(), device_->DevGetTsId(), sqId_, flags_);
     return error;
 }
 
@@ -1265,7 +1264,7 @@ rtError_t Stream::SqCqUpdate()
 
     uint32_t addrLen = 0U;
     error = device_->Driver_()->GetSqRegVirtualAddrBySqid(static_cast<int32_t>(device_->Id_()),
-        device_->DevGetTsId(), sqId_, &sqRegVirtualAddr_, &addrLen);
+        device_->DevGetTsId(), sqId_, flags_, &sqRegVirtualAddr_, &addrLen);
     ERROR_RETURN_MSG_INNER(error, "Failed to get sq reg virtual addr, deviceId=%u, sqId=%u.", device_->Id_(), sqId_);
 
     error = SetSqRegVirtualAddrToDevice(sqRegVirtualAddr_);
@@ -1288,7 +1287,7 @@ rtError_t Stream::ReAllocStreamId()
 
     uint32_t addrLen = 0U;
     error = device_->Driver_()->GetSqRegVirtualAddrBySqid(static_cast<int32_t>(device_->Id_()),
-        device_->DevGetTsId(), sqId_, &sqRegVirtualAddr_, &addrLen);
+        device_->DevGetTsId(), sqId_, flags_, &sqRegVirtualAddr_, &addrLen);
     ERROR_RETURN_MSG_INNER(error, "Failed to get sq reg virtual addr, deviceId=%u, sqId=%u.", device_->Id_(), sqId_);
 
     error = SetSqRegVirtualAddrToDevice(sqRegVirtualAddr_);

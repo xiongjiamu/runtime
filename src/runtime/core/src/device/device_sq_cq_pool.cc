@@ -119,8 +119,9 @@ rtError_t DeviceSqCqPool::SetSqRegVirtualAddrToDevice(const uint32_t sqId, const
 rtError_t DeviceSqCqPool::AllocSqRegVirtualAddr(const uint32_t sqId, uint64_t &sqRegVirtualAddr) const
 {
     uint32_t addrLen = 0U;
+    // 此时不确定申请的stream，不支持mc2流？
     rtError_t error = device_->Driver_()->GetSqRegVirtualAddrBySqid(static_cast<int32_t>(device_->Id_()),
-        device_->DevGetTsId(), sqId, &sqRegVirtualAddr, &addrLen);
+        device_->DevGetTsId(), sqId, 0U, &sqRegVirtualAddr, &addrLen);
     ERROR_RETURN_MSG_INNER(error, "Fail to get sq reg virtual addr, deviceId=%u, sqId=%u.", device_->Id_(), sqId);
     RT_LOG(RT_LOG_DEBUG, "Success to get sq=%u sq reg virtual addr length=%u.", sqId, addrLen);
 
