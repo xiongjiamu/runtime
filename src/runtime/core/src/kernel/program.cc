@@ -880,6 +880,20 @@ ElfProgram::~ElfProgram()
     kernels_ = nullptr;
 }
 
+void ElfProgram::BuildKernelNameIndex()
+{
+    if ((kernels_ == nullptr) || (elfData_ == nullptr)) {
+        return;
+    }
+    const uint32_t kernelNum = elfData_->kernel_num;
+    kernelNameIndex_.clear();
+    for (uint32_t idx = 0U; idx < kernelNum; idx++) {
+        if (kernels_[idx].name != nullptr) {
+            kernelNameIndex_.emplace(kernels_[idx].name, &kernels_[idx]);
+        }
+    }
+}
+
 rtError_t ElfProgram::ParserBinary()
 {
     NULL_PTR_RETURN_MSG(elfData_, RT_ERROR_PROGRAM_DATA);
@@ -917,6 +931,7 @@ rtError_t ElfProgram::ParserBinary()
         (void)metadata_.append(sha256).append(1UL, ',');    // share256
         (void)metadata_.append(property).append(1UL, ';');  // shared
     }
+    BuildKernelNameIndex();
     return RT_ERROR_NONE;
 }
 

@@ -445,6 +445,12 @@ public:
         return elfData_->kernel_num;
     }
 
+    const RtKernel *GetKernelByName(const std::string &name) const
+    {
+        auto it = kernelNameIndex_.find(name);
+        return (it != kernelNameIndex_.end()) ? it->second : nullptr;
+    }
+
     uint32_t GetElfMagic() const
     {
         return magic_;
@@ -467,10 +473,12 @@ private:
         rtKernelAttrType &kernelAttrType, uint8_t &mixType);
     rtError_t GetKernelTypeAndMixType(const RtKernel * const elfkernelInfo,
         rtKernelAttrType &kernelAttrType, uint8_t &mixType);
+    void BuildKernelNameIndex();
 
     rtElfData *elfData_;
     RtKernel *kernels_;
     uint32_t magic_{0U};
+    std::unordered_map<std::string, const RtKernel *> kernelNameIndex_;
 };
 }
 }

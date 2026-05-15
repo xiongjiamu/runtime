@@ -10,6 +10,7 @@
 
 #include "runtime.hpp"
 #include <fstream>
+#include <vector>
 #include <dlfcn.h>
 #include "mmpa/mmpa_api.h"
 #include "driver/ascend_hal.h"
@@ -1507,35 +1508,42 @@ void Runtime::KernelSetDfx(Program * const prog, const void * const kernelInfoEx
 rtError_t Runtime::RegisterKernelByStubFunc(ElfProgram *elfProg, const void *stubFunc, const char_t *stubName,
     const void * const kernelInfoExt, const uint32_t funcMode, const char_t *kernelName)
 {
-    uint32_t kernelCount = elfProg->GetKernelsCount();
-    bool isKernelFound = false;
-    const RtKernel * kernels = elfProg->GetKernels();
     Kernel *kernelObj = nullptr;
     std::string aicMixSuffix = std::string(kernelName) + "_mix_aic";
     std::string aivMixSuffix = std::string(kernelName) + "_mix_aiv";
-    const char* aicMixName = aicMixSuffix.c_str();
-    const char* aivMixName = aivMixSuffix.c_str();
 
-    for (uint32_t idx = 0U; idx < kernelCount; idx++) {
-        const RtKernel * elfKernelInfo = &kernels[idx];
-        rtError_t error;
-        if ((strcmp(elfKernelInfo->name, kernelName) != 0) &&
-            (strcmp(elfKernelInfo->name, aicMixName) != 0) &&
-            (strcmp(elfKernelInfo->name, aivMixName) != 0)) {
-            continue;
-        }
+    const RtKernel *elfKernelInfo = elfProg->GetKernelByName(kernelName);
+    const RtKernel *aicMixKernel = elfProg->GetKernelByName(aicMixSuffix);
+    const RtKernel *aivMixKernel = elfProg->GetKernelByName(aivMixSuffix);
 
+    std::vector<const RtKernel *> matchedKernels;
+    if (elfKernelInfo != nullptr) {
+        matchedKernels.push_back(elfKernelInfo);
+    }
+    if (aicMixKernel != nullptr) {
+        matchedKernels.push_back(aicMixKernel);
+    }
+    if (aivMixKernel != nullptr) {
+        matchedKernels.push_back(aivMixKernel);
+    }
+
+    if (matchedKernels.empty()) {
+        COND_RETURN_ERROR(true, RT_ERROR_KERNEL_NAME, "kernel register fail, stubFunc=%p, "
+            "stubName=%s, kernelInfoExt=%s.", stubFunc, stubName, kernelInfoExt);
+    }
+
+    rtError_t error;
+    for (const RtKernel *kernelInfo : matchedKernels) {
         if (kernelObj != nullptr) {
-            error = elfProg->MergeKernel(elfKernelInfo, kernelObj);
+            error = elfProg->MergeKernel(kernelInfo, kernelObj);
             ERROR_RETURN(error, "merge kernel failed, kerneName=%s. retCode=%#x.",
-                elfKernelInfo->name, static_cast<uint32_t>(error));
+                kernelInfo->name, static_cast<uint32_t>(error));
             return RT_ERROR_NONE;
         }
 
-        isKernelFound = true;
-        error = elfProg->BuildNewKernel(kernelName, elfKernelInfo, kernelObj);
+        error = elfProg->BuildNewKernel(kernelName, kernelInfo, kernelObj);
         COND_RETURN_ERROR((kernelObj == nullptr), error,
-            "Kernel register failed, build new Kernel failed, kerneName=%s.", elfKernelInfo->name);
+            "Kernel register failed, build new Kernel failed, kerneName=%s.", kernelInfo->name);
 
         kernelObj->SetStub_(stubFunc);
         kernelObj->SetStubName_(stubName);
@@ -1551,15 +1559,12 @@ rtError_t Runtime::RegisterKernelByStubFunc(ElfProgram *elfProg, const void *stu
             kernelObj->SetPctraceFlag(funcModeInner);
         }
 
-        /* add kernel to runtime KernelTable */
         error = kernelTable_.Add(kernelObj);
         COND_PROC_RETURN_ERROR((error != RT_ERROR_NONE), error, DELETE_O(kernelObj),
             "kernel add fail, stubFunc=%p, stubName=%s, kernelInfoExt=%s, kernelName=%s.",
             stubFunc, stubName, kernelInfoExt, kernelName);
     }
 
-    COND_RETURN_ERROR((!isKernelFound), RT_ERROR_KERNEL_NAME, "kernel register fail, stubFunc=%p, "
-        "stubName=%s, kernelInfoExt=%s.", stubFunc, stubName, kernelInfoExt);
     return RT_ERROR_NONE;
 }
 
