@@ -135,6 +135,7 @@ static const DevProperties CHIP_DC_PROPERTIES = {
     .CmoSqeVersion = SqeVersion::CMO_SQE_VERSION_V1,
     .DefaultKernelCredit = RT_HWTS_310P_DEFAULT_KERNEL_CREDIT_UINT32,
     .starsDefaultKernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT,
+    .starsV2DefaultKernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID,
     .KernelCreditScale = RT_HWTS_310P_TASK_KERNEL_CREDIT_SCALE_US,
     .isSupportInitFuncCallPara = false,
     .rtsqVirtualAddr = {0ULL, 0ULL, 0ULL, 0ULL},

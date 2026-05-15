@@ -29,7 +29,7 @@ void ConstructDavidSqeForStreamActiveTask(TaskInfo * const taskInfo, rtDavidSqe_
     sqe.header.type = RT_DAVID_SQE_TYPE_COND;
     sqe.condsSubType = CONDS_SUB_TYPE_STREAM_ACTIVE;
 
-    sqe.kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe.kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe.sqeLength = 0U;
     sqe.csc = 1U;
 
@@ -54,7 +54,7 @@ void ConstructDavidSqeForOverflowSwitchSetTask(TaskInfo * const taskInfo, rtDavi
     sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
     sqe->header.preP = 1U;
     sqe->taskType = TS_TASK_TYPE_SET_OVERFLOW_SWITCH;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
 
     sqe->u.streamOverflowSwitchInfo.streamId = static_cast<uint16_t>(overflowSwiSet->targetStm->Id_());
     sqe->u.streamOverflowSwitchInfo.isSwitchOn = overflowSwiSet->switchFlag ? 1U : 0U;
@@ -75,7 +75,7 @@ void ConstructDavidSqeForStreamTagSetTask(TaskInfo * const taskInfo, rtDavidSqe_
     sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
     sqe->header.preP = 1U;
     sqe->taskType = TS_TASK_TYPE_SET_STREAM_GE_OP_TAG;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
 
     sqe->u.streamSetTagInfo.streamId = static_cast<uint16_t>(stmTagSetTsk->targetStm->Id_());
     sqe->u.streamSetTagInfo.geOpTag = stmTagSetTsk->geOpTag;
@@ -97,7 +97,7 @@ void ConstructDavidSqeForCallbackLaunchTask(TaskInfo * const taskInfo, rtDavidSq
     sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
     sqe->header.preP = 1U;
     sqe->taskType = TS_TASK_TYPE_HOSTFUNC_CALLBACK;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     /* word4-5 */
     sqe->u.callBackInfo.cbCqId = static_cast<uint16_t>(stm->GetCbRptCqid());
     sqe->u.callBackInfo.cbGroupId = static_cast<uint16_t>(stm->GetCbGrpId());

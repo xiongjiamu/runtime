@@ -31,7 +31,7 @@ void ConstructDavidSqeForModelExecuteTask(TaskInfo * const taskInfo, rtDavidSqe_
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
     RtDavidStarsFunctionCallSqe &sqe = davidSqe->fuctionCallSqe;
     sqe.header.type = RT_DAVID_SQE_TYPE_COND;
-    sqe.kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe.kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe.header.postP = RT_STARS_SQE_INT_DIR_TO_TSCPU;
     sqe.sqeLength = 0U;
     sqe.csc = 1U;

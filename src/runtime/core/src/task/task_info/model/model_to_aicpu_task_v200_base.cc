@@ -34,7 +34,7 @@ void ConstructDavidSqeForModelToAicpuTask(TaskInfo * const taskInfo, rtDavidSqe_
     sqe->qos = stm->Device_()->GetTsdQos();
     sqe->res2 = 0U;
     sqe->sqeIndex = 0U; // useless
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe->sqeLength = 0U;
 
     sqe->usrData.pid = 0U;

@@ -50,7 +50,7 @@ static void ConstructSqeForModelMaintainceTaskCommon(TaskInfo * const taskInfo, 
 {
     ModelMaintainceTaskInfo * const modelMaintainceTaskInfo = &(taskInfo->u.modelMaintainceTaskInfo);
     sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe->taskType = TS_TASK_TYPE_MODEL_MAINTAINCE;
 
     sqe->u.modelMaintainceInfo.modelId = static_cast<uint16_t>(modelMaintainceTaskInfo->model->Id_());

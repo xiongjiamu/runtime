@@ -28,7 +28,7 @@ void ConstructSqeForIpcNotifyRecordTask(TaskInfo* taskInfo, rtDavidSqe_t * const
     uint64_t notifyAddr = 0ULL;
 
     sqe->header.type = RT_STARS_SQE_TYPE_WRITE_VALUE;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe->awsize = RT_STARS_WRITE_VALUE_SIZE_TYPE_32BIT;
     sqe->va = 0U;
     sqe->writeValuePart[0] = 1U;    // write 1

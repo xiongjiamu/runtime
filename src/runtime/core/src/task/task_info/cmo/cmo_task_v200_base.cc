@@ -22,7 +22,7 @@ void ConstructDavidCmoSqe(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSq
     RtDavidStarsCmoSqe * const sqe = &(davidSqe->cmoSqe);
     CmoTaskInfo * const cmoTsk = &(taskInfo->u.cmoTask);
     sqe->header.type = RT_DAVID_SQE_TYPE_CMO;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe->cmoType = cmoTsk->cmoSqeInfo.cmoType;
     // The cmoid is not used in the cmo task, but is used in the cmo task kill process.
     sqe->cmoId = static_cast<uint8_t>(static_cast<uint32_t>(taskInfo->stream->Id_()) + 1U);
@@ -62,7 +62,7 @@ void ConstructDavidCmoAddrSqe(TaskInfo * const taskInfo, rtDavidSqe_t *const dav
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
     RtDavidStarsMemcpyPtrSqe * const sqe = &(davidSqe->memcpyAsyncPtrSqe);
     sqe->header.type = RT_DAVID_SQE_TYPE_SDMA;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe->header.ptrMode = 1U;
     sqe->va = 1U;
     sqe->sdmaSqeBaseAddrLow = static_cast<uint32_t>(RtPtrToValue(cmoAddrInfo->cmoAddrInfo) & 0x00000000FFFFFFFFUL);
@@ -80,7 +80,7 @@ void ConstructDavidCmoSdmaSqe(TaskInfo * const taskInfo, rtDavidSqe_t *const dav
     RtDavidStarsMemcpySqe * const sqe = &(davidSqe->memcpyAsyncSqe);
     CmoTaskInfo * const cmoTsk = &(taskInfo->u.cmoTask);
     sqe->header.type = RT_DAVID_SQE_TYPE_SDMA;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe->opcode = cmoTsk->cmoSqeInfo.opCode;
     sqe->u.strideMode0.lengthMove = cmoTsk->cmoSqeInfo.lengthInner;
     sqe->u.strideMode0.srcAddrLow  = static_cast<uint32_t>(cmoTsk->cmoSqeInfo.sourceAddr & 0x00000000FFFFFFFFU);
