@@ -53,6 +53,7 @@ rtError_t MemcopyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax, c
 {
     UNUSED(destMax);
     rtError_t error;
+    rtTaskGenCallback callback = nullptr;
     TaskInfo submitTask = {};
     rtError_t errorReason;
     TaskInfo *cpyAsyncTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_MEMCPY, errorReason);
@@ -100,7 +101,8 @@ rtError_t MemcopyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax, c
         cpyAsyncTask->u.memcpyAsyncTaskInfo.guardMemVec->emplace_back(guardMem);
     }
 
-    error = dev->SubmitTask(cpyAsyncTask, stm->Context_()->TaskGenCallback_());
+    callback = (stm->Context_() == nullptr) ? nullptr : stm->Context_()->TaskGenCallback_();
+    error = dev->SubmitTask(cpyAsyncTask, callback);
     if (error != RT_ERROR_NONE) {
         goto ERROR_RECYCLE;
     }
@@ -119,6 +121,7 @@ rtError_t Memcpy2DAsync(void * const dst, const uint64_t dstPitch, const void * 
 {
     TaskInfo submitTask = {};
     rtError_t errorReason;
+    rtTaskGenCallback callback = nullptr;
 
     if (stm == nullptr) {
         return RT_ERROR_STREAM_NULL;
@@ -134,7 +137,8 @@ rtError_t Memcpy2DAsync(void * const dst, const uint64_t dstPitch, const void * 
     }
     *realSize = taskAsync2d->u.memcpyAsyncTaskInfo.size;
 
-    error = stm->Device_()->SubmitTask(taskAsync2d, stm->Context_()->TaskGenCallback_());
+    callback = (stm->Context_() == nullptr) ? nullptr : stm->Context_()->TaskGenCallback_();
+    error = stm->Device_()->SubmitTask(taskAsync2d, callback);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "invoke device_ SubmitTask error code:%#x", error);
         goto ERROR_RECYCLE;
