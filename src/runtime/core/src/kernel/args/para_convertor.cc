@@ -201,23 +201,16 @@ rtError_t ConvertLaunchCfgToTaskCfg(TaskCfg &taskCfg, const rtKernelLaunchCfg_t*
 
 rtError_t ConvertTaskCfgInfoToTaskCfg(TaskCfg &taskCfg, const rtTaskCfgInfo_t* const cfgInfo)
 {
-    taskCfg.isBaseValid = 1U;
-    taskCfg.base.dumpflag = RT_KERNEL_DEFAULT;
-    taskCfg.base.schemMode = static_cast<uint8_t>(RT_SCHEM_MODE_END);
-    taskCfg.base.qos = 0U;
-    taskCfg.base.partId = 0U;
-    taskCfg.base.blockDimOffset = 0U;
-    taskCfg.base.localMemorySize = 0U;
-    taskCfg.base.d2dCrossFlag = false;
-    taskCfg.base.neverTimeout = 0U;
-    
-    taskCfg.isExtendValid = 1U;
-    taskCfg.extend.timeout = 0UL;
-    taskCfg.extend.engineType = RT_ENGINE_TYPE_DEFAULT;
-    taskCfg.extend.blockTaskPrefetch = false;
+    taskCfg.isBaseValid = 0U;
+    taskCfg.isExtendValid = 0U;
     
     if (cfgInfo != nullptr) {
+        taskCfg.isBaseValid = 1U;
         taskCfg.base = *cfgInfo;
+        taskCfg.isExtendValid = 1U;
+        taskCfg.extend.timeout = 0UL;
+        taskCfg.extend.engineType = RT_ENGINE_TYPE_DEFAULT;
+        taskCfg.extend.blockTaskPrefetch = false;
     }
     
     return RT_ERROR_NONE;

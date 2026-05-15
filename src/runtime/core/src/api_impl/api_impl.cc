@@ -515,14 +515,7 @@ rtError_t ApiImpl::KernelLaunch(const void * const stubFunc, const uint32_t core
             "kernel launch with kernel dump flag failed, check and start tsd open aicpu sd error.");
     }
 
-    TaskCfg taskCfg = {};
-
-    if (cfgInfo != nullptr) {
-        taskCfg.isBaseValid = 1U;
-        taskCfg.base = *cfgInfo;
-    }
-
-    return StreamLaunchKernelV1(stubFunc, coreDim, argsInfo, curStm, flag, cfgInfo, &taskCfg, isLaunchVec);
+    return StreamLaunchKernelV1(stubFunc, coreDim, argsInfo, curStm, flag, cfgInfo, isLaunchVec);
 }
 
 rtError_t ApiImpl::KernelLaunchWithHandle(void * const hdl, const uint64_t tilingKey, const uint32_t coreDim,

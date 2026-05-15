@@ -627,7 +627,7 @@ rtError_t LaunchUpdateKernelSubmit(Context *ctx, TaskInfo *updateTask, Stream *s
 
 rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreDim,
     const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag,
-    const rtTaskCfgInfo_t * const cfgInfo, const TaskCfg * const taskCfg, const bool isLaunchVec)
+    const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
 {
     UNUSED(cfgInfo);
 
