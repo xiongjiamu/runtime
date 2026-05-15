@@ -727,7 +727,7 @@ void ConstructAICoreSqeForDavinciTask(TaskInfo* const taskInfo, rtStarsSqe_t *co
 
     UpdateQosCfgInAicoreSqe(sqe, taskInfo);
 
-    const uint64_t addr = RtPtrToValue(aicTaskInfo->comm.args);
+    const uint64_t addr = RtPtrToValue(aicTaskInfo->comm.args) + aicTaskInfo->simtParamOffset;
     sqe->paramAddrLow = static_cast<uint32_t>(addr);
     sqe->param_addr_high = static_cast<uint32_t>(addr >> UINT32_BIT_NUM);
     if (unlikely(minStackSize > 0)) {

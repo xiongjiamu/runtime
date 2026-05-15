@@ -135,6 +135,7 @@ struct AicTaskInfo {
     uint32_t blockDimOffset;
     uint32_t dynamicShareMemSize;
     uint32_t simtDcuSmSize;
+    uint32_t simtParamOffset;
     uint64_t timeout; // uint in us
     LaunchParam launchParam;
 };

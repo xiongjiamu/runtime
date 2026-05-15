@@ -1688,6 +1688,7 @@ rtError_t rtStreamGetTasks(rtStream_t const stm, rtTask_t *tasks, uint32_t *numT
     return ACL_RT_SUCCESS;
 }
 
+VISIBILITY_DEFAULT
 rtError_t rtLaunchSIMTKernelWithArgsArray(void *func, rtDim3 gridDim, rtDim3 blockDim,
                                           rtStream_t stm, rtKernelLaunchCfg_t *cfg, void **args)
 {

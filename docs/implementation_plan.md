@@ -130,9 +130,12 @@ aclError aclrtLaunchSIMTKernelWithArgsArrayImpl(void *func, dim3 gridDim, dim3 b
 
 ### 4.2 RT 层标准实现（`api_c_standard_soc.cc`）
 
+> **注意**：因编译使用 `-fvisibility=hidden`，函数定义前必须增加 `VISIBILITY_DEFAULT`（如文件中其他 API 函数），否则符号不可见导致 `acl_rt_impl` 链接 `undefined reference` 错误。
+
 不做组装，仅传递 `gridDim/blockDim` 到 `RtArgsWithType`：
 
 ```cpp
+VISIBILITY_DEFAULT
 rtError_t rtLaunchSIMTKernelWithArgsArray(void *func, rtDim3 gridDim, rtDim3 blockDim,
                                           rtStream_t stm, rtKernelLaunchCfg_t *cfg, void **args)
 {
@@ -240,6 +243,8 @@ rtError_t ConvertSimtArgsArrayToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel,
 
 ### 4.4 ApiImpl::LaunchKernelV2 新增 case — `api_impl.cc`
 
+改用 `StreamLaunchKernelV2` 直调（与其他 case 如 `RT_ARGS_ARRAY` 一致），并将 `simtArgs` 传入 `launchKernelExtendArgs`，使标准路径的 `StreamLaunchKernelV2` 能据此设置 `simtParamOffset`：
+
 ```cpp
 case RT_SIMT_ARGS_ARRAY: {
     rtArgsEx_t argsEx = {};
@@ -248,7 +253,11 @@ case RT_SIMT_ARGS_ARRAY: {
         break;
     }
     const bool isVecLaunch = (taskCfg.isExtendValid == 1U) && (taskCfg.extend.engineType == RT_ENGINE_TYPE_AIV);
-    error = curCtx->LaunchKernel(kernel, blockDim, &argsEx, curStm, &taskCfg, isVecLaunch);
+    rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+    launchKernelExtendArgs.argsInfo = &argsEx;
+    launchKernelExtendArgs.taskCfg = &taskCfg;
+    launchKernelExtendArgs.simtArgs = argsWithType->args.simtArgs;
+    error = StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs, isVecLaunch);
     break;
 }
 ```
@@ -470,6 +479,109 @@ rtError_t rtLaunchSIMTKernelWithArgsArray(void *func, rtDim3 gridDim, rtDim3 blo
 }
 ```
 
+### 4.10 提取 args 加载分支为独立函数（`aix_starsv2.cc`）
+
+`StreamLaunchKernelV2` 中三个 args 加载分支（`simtArgs`/`argsArray`/`argsInfo`）加上公共错误处理，提取为独立函数 `LoadArgsForStreamLaunchV2`，降低函数复杂度：
+
+```cpp
+static rtError_t LoadArgsForStreamLaunchV2(
+    const rtStreamLaunchKernelV2ExtendArgs_t *extendAgrs,
+    const Kernel *kernel,
+    Stream *dstStm,
+    const rtArgsEx_t *argsInfo,
+    bool &useArgPool,
+    StarsArgLoaderResult &result,
+    Stream *stm)
+{
+    rtError_t error = RT_ERROR_NONE;
+    if (extendAgrs->simtArgs != nullptr) {
+        uint32_t totalArgsSize = argsInfo->argsSize;
+        useArgPool = useArgPool && (totalArgsSize <= STM_ARG_POOL_COPY_SIZE);
+        error = static_cast<DavidStream *>(dstStm)->LoadSimtArgsFromArray(
+            useArgPool, kernel, extendAgrs->simtArgs, &result);
+    } else if (extendAgrs->argsArray != nullptr) {
+        uint64_t paramTotalSize = kernel->GetParamTotalSize();
+        useArgPool = useArgPool && (paramTotalSize <= STM_ARG_POOL_COPY_SIZE);
+        error = static_cast<DavidStream *>(dstStm)->LoadArgsFromArray(
+            useArgPool, kernel, extendAgrs->argsArray, &result);
+    } else {
+        error = static_cast<DavidStream *>(dstStm)->LoadArgsInfo(argsInfo, useArgPool, &result);
+    }
+    return error;
+}
+```
+
+`StreamLaunchKernelV2` 中替换为：
+
+```cpp
+    error = LoadArgsForStreamLaunchV2(extendAgrs, kernel, dstStm, argsInfo, useArgPool, result, stm);
+    ERROR_RETURN_MSG_INNER(error, "Failed to load args, stream_id=%d, useArgPool=%u, retCode=%#x.",
+        stm->Id_(), useArgPool, static_cast<uint32_t>(error));
+```
+
+### 4.11 SIMT 隐式参数偏移 — `simtParamOffset`（方案 C）
+
+SIMT 的 args buffer 布局为 `[6 implicit uint32(24B)][kernel params]`。硬件要求 `param_addr` 指向 kernel params 起始位置，而非 buffer 头。采用类似 AICPU `headParamOffset` 的模式，在 `AicTaskInfo` 中新增偏移字段，在 SQE 构造时补偿。
+
+**Step 1：`AicTaskInfo` 新增字段**（`task_info_base.hpp`）
+
+```cpp
+struct AicTaskInfo {
+    // ... 现有字段 ...
+    uint32_t dynamicShareMemSize;
+    uint32_t simtDcuSmSize;
+    uint32_t simtParamOffset;  // 新增，SIMT 隐式参数偏移量，非 SIMT 时为 0
+    uint64_t timeout;
+    LaunchParam launchParam;
+};
+```
+
+**Step 2a：David 路径 `StreamLaunchKernelV2` 中赋值**（`aix_starsv2.cc`）
+
+`SetArgsAix` 之后、`aicTask->comm.argsSize` 之后添加：
+
+```cpp
+    SetArgsAix(stm, argsInfo, kernelTask, &result);
+    aicTask->comm.argsSize = argsInfo->argsSize;
+    if (extendAgrs->simtArgs != nullptr) {
+        aicTask->simtParamOffset = SIMT_IMPLICIT_PARAM_SIZE;
+    }
+```
+
+**Step 2b：标准路径 `StreamLaunchKernelV2` 中赋值**（`aix_stars.cc`）
+
+`aicTask` 各字段设置之后、`InternalLaunchKernelSubmit` 之前添加：
+
+```cpp
+    aicTask->funcAddr1 = kernelPc2;
+    kernel->SetPrefetchCnt1_(prefetchCnt1);
+    kernel->SetPrefetchCnt2_(prefetchCnt2);
+
+    if (extendAgrs->simtArgs != nullptr) {
+        aicTask->simtParamOffset = SIMT_IMPLICIT_PARAM_SIZE;
+    }
+```
+
+对应的调用方（`api_impl.cc` `RT_SIMT_ARGS_ARRAY` case）需将 `simtArgs` 传入 `launchKernelExtendArgs`，并改用 `StreamLaunchKernelV2` 直调（而非通过 `curCtx->LaunchKernel`），见 4.4 更新。
+
+**Step 3：Stars V1 (AICore) 路径 SQE 构造**（`davinci_kernel_task.cc`，`ConstructAICoreSqeForDavinciTask` 中 L730）
+
+```cpp
+const uint64_t addr = RtPtrToValue(aicTaskInfo->comm.args) + aicTaskInfo->simtParamOffset;
+sqe->paramAddrLow = static_cast<uint32_t>(addr);
+sqe->param_addr_high = static_cast<uint32_t>(addr >> UINT32_BIT_NUM);
+```
+
+**Step 4：David V200 路径 SQE 构造**（`davinci_kernel_task_v200_base.cc`，`ConstructDavidAICoreSqeForDavinciTask` 中 L289）
+
+`addr` 传参处加上偏移：
+
+```cpp
+const uint64_t addr = RtPtrToValue(aicTaskInfo->comm.args) + aicTaskInfo->simtParamOffset;
+```
+
+`comm.argsSize` **不调整**，保持总量（含隐式参数）。该字段仅在 FFTSPlus SQE 的 `res8[0]` 和 FFTS 调度上下文中使用，不影响 param_addr 指向。
+
 ## 5. 参数校验与错误码
 
 | 校验项 | 方式 | 错误码 |
@@ -496,15 +608,15 @@ rtError_t rtLaunchSIMTKernelWithArgsArray(void *func, rtDim3 gridDim, rtDim3 blo
 | 3 | `src/runtime/core/inc/args/args_inner.h` | 新增 `RT_SIMT_ARGS_ARRAY` 枚举 + `RtArgsWithType` 扩展字段 |
 | 4 | `src/acl/aclrt_impl/acl_rt_wrapper.h` | ACL_RT_FUNC_MAP 新增宏注册 |
 | 5 | `src/acl/aclrt_impl/kernel.cpp` | 新增 ACL Impl 实现 |
-| 6 | `src/runtime/api/api_c_standard_soc.cc` | 新增 RT 标准实现（透传 grid/block 到 RtArgsWithType） |
+| 6 | `src/runtime/api/api_c_standard_soc.cc` | 新增 RT 标准实现（透传 grid/block 到 RtArgsWithType，注意须加 `VISIBILITY_DEFAULT`） |
 | 7 | `src/runtime/core/src/kernel/args/para_convertor.hpp` | 新增 `ConvertSimtArgsArrayToArgsEx` 声明 |
 | 8 | `src/runtime/core/src/kernel/args/para_convertor.cc` | 新增 `ConvertSimtArgsArrayToArgsEx` 实现 |
-| 9 | `src/runtime/core/src/api_impl/api_impl.cc` | LaunchKernelV2 新增 `case RT_SIMT_ARGS_ARRAY` |
+| 9 | `src/runtime/core/src/api_impl/api_impl.cc` | LaunchKernelV2 新增 `case RT_SIMT_ARGS_ARRAY`（改为 `StreamLaunchKernelV2` 直调 + 传 `simtArgs`）|
 | 10 | `src/runtime/core/src/api_impl/api_impl_david.cc` | LaunchKernelV2 新增 `case RT_SIMT_ARGS_ARRAY` |
 | 11 | `src/runtime/core/src/api_impl/api_error.cc` | CheckArgsWithType 新增 `case RT_SIMT_ARGS_ARRAY` |
 | 12 | `src/runtime/core/inc_c/aix_c.hpp` | `rtStreamLaunchKernelV2ExtendArgs_t` 新增 `simtArgs` 字段 |
-| 13 | `src/runtime/core/src/launch/aix_c.cc` | `StreamLaunchKernelV2` 新增 `simtArgs` 分支 |
-| 14 | `src/runtime/core/src/kernel/arg_loader/arg_manage_david.hpp` | `DavidArgManage` 新增 `LoadSimtArgsFromArray` 纯虚函数 |
+| 13 | `src/runtime/core/src/launch/aix_starsv2.cc`（原 `aix_c.cc`） | `StreamLaunchKernelV2` 新增 `simtArgs` 分支；4.10 提取 `LoadArgsForStreamLaunchV2` |
+| 14 | `src/runtime/core/src/kernel/arg_loader/stars_arg_manager.hpp`（原 `arg_manage_david.hpp`） | `StarsArgManager` 新增 `LoadSimtArgsFromArray` 纯虚函数 |
 | 15 | `src/runtime/core/src/kernel/arg_loader/arg_manage_pcie.cc` | `PcieArgManage` 实现 `LoadSimtArgsFromArray` |
 | 16 | `src/runtime/core/src/kernel/arg_loader/arg_manage_ub.cc` | `UbArgManage` 实现 `LoadSimtArgsFromArray` |
 | 17 | `src/runtime/feature/xpu/arg_manage_xpu.cc` | `XpuArgManage` 实现 `LoadSimtArgsFromArray`（返回 NOT_SUPPORT）|
@@ -512,6 +624,10 @@ rtError_t rtLaunchSIMTKernelWithArgsArray(void *func, rtDim3 gridDim, rtDim3 blo
 | 19 | `src/runtime/api/api_c_tiny_stub.cc` | 新增 tiny stub |
 | 20 | `src/acl/common/prof_reporter.h` | 新增 profiling 枚举 |
 | 21 | `src/acl/aclrt_impl/toolchain/profiling_manager.cpp` | 新增 profiling 名称映射 |
+| 22 | `src/runtime/core/inc/task/task_info_base.hpp` | `AicTaskInfo` 新增 `simtParamOffset` 字段（见 4.11） |
+| 23 | `src/runtime/core/src/task/task_info/davinci/davinci_kernel_task.cc` | Stars V1 AICore SQE param_addr 加 `simtParamOffset` 补偿 |
+| 24 | `src/runtime/core/src/task/task_info/davinci/davinci_kernel_task_v200_base.cc` | David V200 SQE param_addr 加 `simtParamOffset` 补偿（含 AICore/AIV/Mix 三路径）|
+| 25 | `src/runtime/core/src/launch/aix_stars.cc` | 标准路径 `StreamLaunchKernelV2` 设 `simtParamOffset`（4.11 Step 2b）|
 
 **不修改 UT 文件。**
 
