@@ -462,12 +462,7 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
 void AicTaskInitByExtendAgrs(TaskInfo *kernelTask, const rtKernelAttrType kernelAttrType, const uint32_t coreDim,
     const rtStreamLaunchKernelV2ExtendArgs_t * const extendAgrs)
 {
-    TaskCfg defaultTaskCfg = {};
-    defaultTaskCfg.isBaseValid = 1U;
-    defaultTaskCfg.base.dumpflag = RT_KERNEL_DEFAULT;
-    defaultTaskCfg.base.schemMode = static_cast<uint8_t>(RT_SCHEM_MODE_END);
-    defaultTaskCfg.isExtendValid = 1U;
-    defaultTaskCfg.extend.timeout = 0UL;
+    TaskCfg defaultTaskCfg = {};  // 默认全0，isBaseValid=0，表示配置无效
     
     const TaskCfg *taskCfg = extendAgrs->taskCfg;
     if (taskCfg == nullptr) {
