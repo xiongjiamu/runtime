@@ -121,16 +121,25 @@ STATIC int32_t ProfStopAicpu(ProfSampleStopPara *para)
         return PROFILING_FAILED;
     }
     MSPROF_EVENT("drv stop aicpu, release_flag=%u", para->release_flag);
-    if (para->release_flag == 1U) {
+    if (para->release_flag == 0U) {
+        MSPROF_EVENT("drv stop aicpu");
+        DevprofDrvAicpu::instance()->DeviceReportStop();
+        return DevprofDrvAicpu::instance()->Stop();
+    } else if (para->release_flag == 1U) {
         DevprofDrvAicpu::instance()->DeviceReportStop();
         MSPROF_LOGI("ProfStopAicpu pause: calling Stop(), isSupportHostMove_=%d",
             DevprofDrvAicpu::instance()->IsSupportHostMove());
         return DevprofDrvAicpu::instance()->Stop();
+    } else if (para->release_flag == 2U) {
+        MSPROF_LOGI("ProfStopAicpu release: calling Release(), isSupportHostMove_=%d",
+            DevprofDrvAicpu::instance()->IsSupportHostMove());
+        DevprofDrvAicpu::instance()->Release();
+        return PROFILING_SUCCESS;
+    } else if (para->release_flag == 3U) {
+        DevprofDrvAicpu::instance()->Stop();
+        DevprofDrvAicpu::instance()->Release();
+        return PROFILING_SUCCESS;
     }
-    MSPROF_LOGI("ProfStopAicpu release: calling Release(), isSupportHostMove_=%d",
-        DevprofDrvAicpu::instance()->IsSupportHostMove());
-    DevprofDrvAicpu::instance()->Release();
-    return PROFILING_SUCCESS;
 }
 
 DevprofDrvAicpu::DevprofDrvAicpu() : stopped_(false), devId_(0), channelId_(0), profConfig_(0),
