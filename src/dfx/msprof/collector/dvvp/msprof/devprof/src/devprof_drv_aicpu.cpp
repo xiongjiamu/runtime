@@ -1,16 +1,17 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "devprof_drv_aicpu.h"
 #include <string>
 #include "error_code.h"
+#include "base/log_types.h"
 #include "config/config.h"
 #include "ai_drv_prof_api.h"
 #include "devprof_common.h"
@@ -29,6 +30,18 @@ using namespace Devprof;
 constexpr uint64_t START_SWITCH = 1U;       // define by runtime
 constexpr uint32_t AICPU_SWITCH = 2U;       // define by runtime
 constexpr uint32_t MAX_ADD_REPORT_SIZE = 131072; // 512 * sizeof(MsprofAdditionalInfo)
+constexpr uint64_t HOST_MOVE_BUFFER_SIZE = 4 * 1024 * 1024; // 4M for host move buffer
+constexpr uint64_t HOST_MOVE_PAGE_SIZE = 0x1000ULL;
+constexpr uint64_t HOST_MOVE_PAGE_MASK = HOST_MOVE_PAGE_SIZE - 1ULL;
+constexpr uint64_t HOST_MOVE_BUF_UNIT = 256U; // must match AICPU_BUF_UNIT in driver header
+#ifndef ALIGN_DOWN
+#define ALIGN_DOWN(val, align) ((val) & ~((decltype(val))(align) - 1))
+#endif
+#ifndef ALIGN_UP
+#define ALIGN_UP(val, align) (((val) + ((decltype(val))(align) - 1)) & ~((decltype(val))(align) - 1))
+#endif
+constexpr uint64_t HOST_MOVE_WHITELIST_ADD = 0ULL;
+constexpr uint64_t HOST_MOVE_WHITELIST_DEL = 1ULL;
 const char * const AICPU_EVENT_GRP_NAME = "prof_aicpu_grp";
 const char * const AI_CUSTOM_CPU_EVENT_GRP_NAME = "prof_cus_grp";
 const char * const AICPU_PROFILING_REPORT_THREAD_NAME = "Prof_Reporter";
@@ -53,6 +66,7 @@ int32_t DevprofDrvAicpu::ReportAdditionalInfo(uint32_t agingFlag, ConstVoidPtr d
         MSPROF_LOGE("Report additional info length [%u bytes] is invalid.", length);
         return PROFILING_FAILED;
     }
+
     int32_t ret = aicpuAdditionalBuffer_.BatchPush(static_cast<const MsprofAdditionalInfo *>(data), length);
     if (ret != MSPROF_ERROR_NONE) {
         MSPROF_LOGE("Try push buff failed, size: %" PRIu64 " bytes, ret:%d.", length, ret);
@@ -63,9 +77,35 @@ int32_t DevprofDrvAicpu::ReportAdditionalInfo(uint32_t agingFlag, ConstVoidPtr d
 
 STATIC int32_t ProfStartAicpu(ProfSampleStartPara *para)
 {
-    UNUSED(para);
     MSPROF_EVENT("drv start aicpu");
-    return DevprofDrvAicpu::instance()->Start();
+    if (para == nullptr) {
+        MSPROF_LOGE("ProfStartAicpu para is nullptr");
+        return PROFILING_FAILED;
+    }
+    auto instance = DevprofDrvAicpu::instance();
+    if (para->is_support_host_move) {
+        instance->SetSupportHostMove(true);
+        MSPROF_LOGI("Host move mode enabled");
+
+        if (instance->InitHostMoveBuffer() != PROFILING_SUCCESS) {
+            MSPROF_LOGE("Failed to init host move buffer");
+            return PROFILING_FAILED;
+        }
+
+        if ((para->out_data != nullptr) &&
+            (para->out_data_max_len >= sizeof(Devprof::AicpuUserProfileBufferInfo))) {
+            auto *info = static_cast<Devprof::AicpuUserProfileBufferInfo *>(para->out_data);
+            instance->FillHostMoveBufferInfo(info);
+            para->out_data_len = sizeof(Devprof::AicpuUserProfileBufferInfo);
+        } else {
+            MSPROF_LOGE("Host move: out_data is NULL or too small (max_len=%u, need=%zu)",
+                para->out_data_max_len, sizeof(Devprof::AicpuUserProfileBufferInfo));
+            return PROFILING_FAILED;
+        }
+    } else {
+        instance->SetSupportHostMove(false);
+    }
+    return instance->Start();
 }
 
 STATIC int32_t ProfSampleAicpu(ProfSamplePara *para)
@@ -76,13 +116,36 @@ STATIC int32_t ProfSampleAicpu(ProfSamplePara *para)
 
 STATIC int32_t ProfStopAicpu(ProfSampleStopPara *para)
 {
-    UNUSED(para);
-    MSPROF_EVENT("drv stop aicpu");
-    DevprofDrvAicpu::instance()->DeviceReportStop();
-    return DevprofDrvAicpu::instance()->Stop();
+    if (para == nullptr) {
+        MSPROF_LOGE("ProfStopAicpu para is nullptr");
+        return PROFILING_FAILED;
+    }
+    MSPROF_EVENT("drv stop aicpu, release_flag=%u", para->release_flag);
+    if (para->release_flag == PROF_STOP_STAGE_DEFAULT) {
+        MSPROF_EVENT("drv stop aicpu");
+        DevprofDrvAicpu::instance()->DeviceReportStop();
+        return DevprofDrvAicpu::instance()->Stop();
+    } else if (para->release_flag == PROF_STOP_STAGE_PAUSE) {
+        DevprofDrvAicpu::instance()->DeviceReportStop();
+        MSPROF_LOGI("ProfStopAicpu pause: calling Stop(), isSupportHostMove_=%d",
+            DevprofDrvAicpu::instance()->IsSupportHostMove());
+        return DevprofDrvAicpu::instance()->Stop();
+    } else if (para->release_flag == PROF_STOP_STAGE_RELEASE) {
+        MSPROF_LOGI("ProfStopAicpu release: calling Release(), isSupportHostMove_=%d",
+            DevprofDrvAicpu::instance()->IsSupportHostMove());
+        DevprofDrvAicpu::instance()->Release();
+        return PROFILING_SUCCESS;
+    } else if (para->release_flag == PROF_STOP_STAGE_PAUSE_AND_RELEASE) {
+        DevprofDrvAicpu::instance()->Stop();
+        DevprofDrvAicpu::instance()->Release();
+        return PROFILING_SUCCESS;
+    }
 }
 
-DevprofDrvAicpu::DevprofDrvAicpu() : stopped_(false), devId_(0), channelId_(0), profConfig_(0), isRegister_(false)
+DevprofDrvAicpu::DevprofDrvAicpu() : stopped_(false), devId_(0), channelId_(0), profConfig_(0),
+    isRegister_(false), isSupportHostMove_(false), hostMoveBuffer_(nullptr),
+    hostMoveBufferSize_(HOST_MOVE_BUFFER_SIZE), hostMoveWptr_(nullptr), hostMoveRptr_(nullptr),
+    hostMoveWriteIndex_(0)
 {
     Thread::SetThreadName(AICPU_PROFILING_REPORT_THREAD_NAME);
     command_.type = static_cast<uint32_t>(PROF_COMMANDHANDLE_TYPE_MAX);
@@ -103,6 +166,7 @@ DevprofDrvAicpu::~DevprofDrvAicpu()
 {
     Stop();
     aicpuAdditionalBuffer_.UnInit();
+    UninitHostMoveBuffer();
     moduleCallbacks_.clear();
 }
 
@@ -144,12 +208,20 @@ int32_t DevprofDrvAicpu::Start()
 int32_t DevprofDrvAicpu::Stop()
 {
     stopped_ = true;
-    profConfig_ = 0;        // close all prof switch
+    profConfig_ = 0;
+
     if (Thread::Stop() != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to stop report %s thread", AICPU_PROFILING_REPORT_THREAD_NAME);
     }
+
     aicpuAdditionalBuffer_.Print();
     return PROFILING_SUCCESS;
+}
+
+void DevprofDrvAicpu::Release()
+{
+    UninitHostMoveBuffer();
+    SetSupportHostMove(false);
 }
 
 int32_t DevprofDrvAicpu::SendAddtionalInfo() {
@@ -254,9 +326,55 @@ MSPROF_LOGD("AddStr2IdIntoBuffer str length:%uB str:%s", sendStr.length(), sendS
     return ret;
 }
 
-void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
+void DevprofDrvAicpu::RunHostMoveMode()
 {
-    (void)errorContext;
+    if (hostMoveRptr_ == nullptr) {
+        MSPROF_LOGE("hostMoveRptr_ is null while isSupportHostMove_ is true");
+        return;
+    }
+    while (!stopped_ || (aicpuAdditionalBuffer_.GetUsedSize() != 0)) {
+        if (aicpuAdditionalBuffer_.GetUsedSize() == 0) {
+            (void)OsalSleep(WAIT_DATA_TIME);
+            continue;
+        }
+
+        uint32_t writeIdx = hostMoveWriteIndex_.load(std::memory_order_relaxed);
+        uint32_t rptr = *hostMoveRptr_;
+        uint32_t maxIdx = static_cast<uint32_t>(hostMoveBufferSize_ / sizeof(MsprofAdditionalInfo));
+        if (writeIdx >= maxIdx || rptr >= maxIdx) {
+            MSPROF_LOGE("Invalid wptr/rptr, wptr=%u rptr=%u max=%u", writeIdx, rptr, maxIdx);
+            (void)OsalSleep(WAIT_DATA_TIME);
+            continue;
+        }
+
+        uint32_t usedSlots = (writeIdx >= rptr) ? (writeIdx - rptr) : (maxIdx - rptr + writeIdx);
+        if (usedSlots >= maxIdx - 1) {
+            MSPROF_LOGW("Host move ring buffer full, wptr=%u rptr=%u", writeIdx, rptr);
+            (void)OsalSleep(WAIT_DATA_TIME);
+            continue;
+        }
+
+        size_t outSize = sizeof(MsprofAdditionalInfo);
+        void *outPtr = aicpuAdditionalBuffer_.BatchPop(outSize, stopped_);
+        if (outPtr == nullptr) {
+            (void)OsalSleep(WAIT_DRV_TIME);
+            continue;
+        }
+
+        int32_t ret = WriteToHostMoveBuffer(static_cast<const MsprofAdditionalInfo *>(outPtr),
+            sizeof(MsprofAdditionalInfo));
+        if (ret != PROFILING_SUCCESS) {
+            MSPROF_LOGE("Write to host move buffer failed");
+        }
+        aicpuAdditionalBuffer_.BatchPopBufferIndexShift(outPtr, sizeof(MsprofAdditionalInfo));
+    }
+
+    MSPROF_LOGI("Host move: all pending data flushed to ring buffer, Run() exiting");
+    (void)OsalSleep(WAIT_DRV_TIME);
+}
+
+void DevprofDrvAicpu::RunNormalMode()
+{
     uint32_t bufLen = 0;
     int32_t ret = halProfQueryAvailBufLen(devId_, channelId_, &bufLen);
     if (ret != DRV_ERROR_NONE) {
@@ -266,7 +384,7 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
 
     while(!stopped_ || (aicpuAdditionalBuffer_.GetUsedSize() != 0)) {
         if (aicpuAdditionalBuffer_.GetUsedSize() == 0) {
-            (void)OsalSleep(WAIT_DATA_TIME);    // sleep wait data
+            (void)OsalSleep(WAIT_DATA_TIME);
             continue;
         }
         uint64_t allStartTime = analysis::dvvp::common::utils::Utils::GetClockMonotonicRaw();
@@ -294,7 +412,6 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
         MSPROF_LOGI("report data success, report cost: %llu ns, all cost: %llu ns, data size: %zu",
             (reportEndTime - reportStartTime), (allEndTime - allStartTime), outSize);
     }
-    // send str2id keys to host if not null
     std::string str2Id;
     ret = analysis::dvvp::transport::HashData::instance()->GetHashKeys(str2Id);
     MSPROF_LOGD("dev get hash keys ret:%u and str length:%u", ret, str2Id.length());
@@ -304,12 +421,200 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
     }
 }
 
+void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
+{
+    (void)errorContext;
+
+    MSPROF_LOGI("Run() enter, isSupportHostMove_=%d, hostMoveBuffer_=%p, hostMoveWptr_=%p, hostMoveRptr_=%p",
+        isSupportHostMove_, hostMoveBuffer_, hostMoveWptr_, hostMoveRptr_);
+
+    if (isSupportHostMove_) {
+        RunHostMoveMode();
+    } else {
+        RunNormalMode();
+    }
+}
+
+void DevprofDrvAicpu::AddMemWhitelist(void *ptr, size_t size)
+{
+    if (ptr == nullptr || size == 0) {
+        return;
+    }
+    uint64_t va = reinterpret_cast<uint64_t>(ptr);
+    uint64_t alignedVa = ALIGN_DOWN(va, HOST_MOVE_PAGE_SIZE);
+    uint64_t alignedSize = ALIGN_UP(va + size, HOST_MOVE_PAGE_SIZE) - alignedVa;
+    int32_t ret = halSvmAccessWhitelistCfg(devId_, alignedVa, alignedSize, HOST_MOVE_WHITELIST_ADD);
+    if (ret != DRV_ERROR_NONE) {
+        RemoveMemWhitelist(ptr, size);
+    }
+    MSPROF_LOGI("AddMemWhitelist: raw=%p, alignedVa=0x%llx, alignedSize=%llu", ptr, alignedVa, alignedSize);
+}
+
+void DevprofDrvAicpu::RemoveMemWhitelist(void *ptr, size_t size)
+{
+    if (ptr == nullptr || size == 0) {
+        return;
+    }
+    uint64_t va = reinterpret_cast<uint64_t>(ptr);
+    uint64_t alignedVa = ALIGN_DOWN(va, HOST_MOVE_PAGE_SIZE);
+    uint64_t alignedSize = ALIGN_UP(va + size, HOST_MOVE_PAGE_SIZE) - alignedVa;
+    (void)halSvmAccessWhitelistCfg(devId_, alignedVa, alignedSize, HOST_MOVE_WHITELIST_DEL);
+    MSPROF_LOGI("RemoveMemWhitelist: raw=%p, alignedVa=0x%llx, alignedSize=%llu", ptr, alignedVa, alignedSize);
+}
+
+void DevprofDrvAicpu::FreeWithWhitelist(void *ptr, size_t size)
+{
+    RemoveMemWhitelist(ptr, size);
+    halMemFree(ptr);
+}
+
+int32_t DevprofDrvAicpu::InitHostMoveBuffer()
+{
+    if (hostMoveBuffer_ != nullptr) {
+        MSPROF_LOGW("Host move buffer already initialized");
+        return PROFILING_SUCCESS;
+    }
+
+    uint64_t drvFlag = static_cast<uint64_t>(MEM_SVM_NORMAL) | static_cast<uint64_t>(NODE_TO_DEVICE(devId_)) |
+                       (static_cast<uint64_t>(AICPU) << 56U);
+
+    void *ptr = nullptr;
+    drvError_t ret = halMemAlloc(&ptr, static_cast<unsigned long long>(hostMoveBufferSize_),
+        static_cast<unsigned long long>(drvFlag));
+    if (ret != DRV_ERROR_NONE || ptr == nullptr) {
+        MSPROF_LOGE("halMemAlloc for host move buffer failed, ret=%d, size=%zu", ret, hostMoveBufferSize_);
+        return PROFILING_FAILED;
+    }
+    hostMoveBuffer_ = static_cast<uint8_t *>(ptr);
+    errno_t memRet = memset_s(hostMoveBuffer_, hostMoveBufferSize_, 0, hostMoveBufferSize_);
+    if (memRet != EOK) {
+        MSPROF_LOGE("memset_s for host move buffer failed, ret=%d", memRet);
+        halMemFree(ptr);
+        hostMoveBuffer_ = nullptr;
+        return PROFILING_FAILED;
+    }
+    AddMemWhitelist(ptr, hostMoveBufferSize_);
+
+    void *wptrPtr = nullptr;
+    ret = halMemAlloc(&wptrPtr, 0x1000ULL, static_cast<unsigned long long>(drvFlag));
+    if (ret != DRV_ERROR_NONE || wptrPtr == nullptr) {
+        MSPROF_LOGE("halMemAlloc for wptr failed, ret=%d", ret);
+        FreeWithWhitelist(ptr, hostMoveBufferSize_);
+        hostMoveBuffer_ = nullptr;
+        return PROFILING_FAILED;
+    }
+    hostMoveWptr_ = static_cast<volatile uint32_t *>(wptrPtr);
+    *hostMoveWptr_ = 0;
+    AddMemWhitelist(wptrPtr, 0x1000ULL);
+
+    void *rptrPtr = nullptr;
+    ret = halMemAlloc(&rptrPtr, 0x1000ULL, static_cast<unsigned long long>(drvFlag));
+    if (ret != DRV_ERROR_NONE || rptrPtr == nullptr) {
+        MSPROF_LOGE("halMemAlloc for rptr failed, ret=%d", ret);
+        FreeWithWhitelist(wptrPtr, 0x1000ULL);
+        hostMoveWptr_ = nullptr;
+        FreeWithWhitelist(ptr, hostMoveBufferSize_);
+        hostMoveBuffer_ = nullptr;
+        return PROFILING_FAILED;
+    }
+    hostMoveRptr_ = static_cast<volatile uint32_t *>(rptrPtr);
+    *hostMoveRptr_ = 0;
+    AddMemWhitelist(rptrPtr, 0x1000ULL);
+
+    hostMoveWriteIndex_.store(0);
+    MSPROF_LOGI("Host move buffer initialized, buf=%p size=%zu wptr=%p rptr=%p",
+        hostMoveBuffer_, hostMoveBufferSize_, hostMoveWptr_, hostMoveRptr_);
+    return PROFILING_SUCCESS;
+}
+
+void DevprofDrvAicpu::UninitHostMoveBuffer()
+{
+    if (hostMoveBuffer_ != nullptr) {
+        FreeWithWhitelist(hostMoveBuffer_, hostMoveBufferSize_);
+        hostMoveBuffer_ = nullptr;
+    }
+    if (hostMoveWptr_ != nullptr) {
+        FreeWithWhitelist(
+            const_cast<void*>(static_cast<const volatile void*>(hostMoveWptr_)), 0x1000ULL);
+        hostMoveWptr_ = nullptr;
+    }
+    if (hostMoveRptr_ != nullptr) {
+        FreeWithWhitelist(
+            const_cast<void*>(static_cast<const volatile void*>(hostMoveRptr_)), 0x1000ULL);
+        hostMoveRptr_ = nullptr;
+    }
+    hostMoveBufferSize_ = HOST_MOVE_BUFFER_SIZE;
+    hostMoveWriteIndex_.store(0);
+}
+
+void DevprofDrvAicpu::FillHostMoveBufferInfo(Devprof::AicpuUserProfileBufferInfo *info)
+{
+    if (info == nullptr) {
+        MSPROF_LOGE("FillHostMoveBufferInfo info is nullptr");
+        return;
+    }
+    info->buffer_size = static_cast<uint32_t>(hostMoveBufferSize_);
+    info->buffer_base_user_va = reinterpret_cast<uint64_t>(hostMoveBuffer_);
+    info->buffer_read_ptr_user_va = reinterpret_cast<uint64_t>(hostMoveRptr_);
+    info->buffer_write_ptr_user_va = reinterpret_cast<uint64_t>(hostMoveWptr_);
+    MSPROF_LOGI("FillHostMoveBufferInfo: base=0x%llx, size=%u, wptr=0x%llx, rptr=0x%llx",
+        info->buffer_base_user_va, info->buffer_size,
+        info->buffer_write_ptr_user_va, info->buffer_read_ptr_user_va);
+}
+
+int32_t DevprofDrvAicpu::WriteToHostMoveBuffer(const MsprofAdditionalInfo *data, size_t dataSize)
+{
+    if (data == nullptr || dataSize == 0) {
+        MSPROF_LOGE("Write to host move buffer input invalid");
+        return PROFILING_FAILED;
+    }
+
+    uint32_t writeIdx = hostMoveWriteIndex_.load(std::memory_order_relaxed);
+    uint32_t writeOffset = writeIdx * sizeof(MsprofAdditionalInfo);
+    uint32_t bufferLimit = static_cast<uint32_t>(hostMoveBufferSize_);
+
+    if (dataSize > sizeof(MsprofAdditionalInfo) || writeOffset + sizeof(MsprofAdditionalInfo) > bufferLimit) {
+        MSPROF_LOGE("Host move buffer write failed, writeIdx=%u, dataSize=%zu, bufferSize=%zu",
+            writeIdx, dataSize, hostMoveBufferSize_);
+        return PROFILING_FAILED;
+    }
+
+    MSPROF_LOGI("WriteToHostMoveBuffer: writeIdx=%u, writeOffset=%u, hostMoveBuffer_=%p, hostMoveWptr_=%p (*wptr=%u)",
+        writeIdx, writeOffset, hostMoveBuffer_, hostMoveWptr_,
+        (hostMoveWptr_ != nullptr) ? *hostMoveWptr_ : 0xFFFF);
+
+    errno_t ret = memcpy_s(hostMoveBuffer_ + writeOffset, bufferLimit - writeOffset, data, dataSize);
+    if (ret != EOK) {
+        MSPROF_LOGE("Memcpy to host move buffer failed, ret: %d", ret);
+        return PROFILING_FAILED;
+    }
+
+    uint32_t newWriteIdx = (writeIdx + 1) % (bufferLimit / sizeof(MsprofAdditionalInfo));
+    hostMoveWriteIndex_.store(newWriteIdx, std::memory_order_release);
+    std::atomic_thread_fence(std::memory_order_release);
+    *hostMoveWptr_ = newWriteIdx;
+
+    MSPROF_LOGD("Write to host move buffer success, writeIdx=%u -> %u", writeIdx, newWriteIdx);
+    return PROFILING_SUCCESS;
+}
+
 int32_t DevprofDrvAicpu::RegisterDrvChannel(uint32_t devId, uint32_t channelId)
 {
     ProfSampleRegisterPara registerPara = {1, {ProfStartAicpu, ProfSampleAicpu, nullptr, ProfStopAicpu}};
     int32_t ret = halProfSampleRegister(devId, channelId, &registerPara);
     if (ret != DRV_ERROR_NONE) {
         MSPROF_LOGE("Failed to regist aicpu sample ops, ret = %d.", ret);
+        return PROFILING_FAILED;
+    }
+
+    ret = halProfSampleRegisterEx(devId, channelId, &registerPara);
+    if (ret != DRV_ERROR_NONE) {
+        MSPROF_LOGW("halProfSampleRegister succeeded but halProfSampleRegisterEx failed, ret = %d. "
+                    "Partial registration remains in driver, state inconsistent.", ret);
+        isRegister_ = true;
+        if (ret == DRV_ERROR_NOT_SUPPORT) {
+            return PROFILING_SUCCESS;
+        }
         return PROFILING_FAILED;
     }
     isRegister_ = true;
@@ -326,6 +631,8 @@ void DevprofDrvAicpu::Reset(void)
 {
     isRegister_ = false;
     stopped_ = false;
+    SetSupportHostMove(false);
+    UninitHostMoveBuffer();
     command_.type = static_cast<uint32_t>(PROF_COMMANDHANDLE_TYPE_MAX);
     command_.profSwitch = 0;
     command_.profSwitchHi = 0;

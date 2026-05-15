@@ -222,6 +222,9 @@ TEST_F(DEVPROF_DRV_STEST, DevprofDrvAdprof)
         .stubs()
         .will(returnValue(1))
         .then(returnValue((int)DRV_ERROR_NONE));
+    MOCKER(halProfSampleRegisterEx)
+        .stubs()
+        .will(returnValue((int)DRV_ERROR_NONE));
     EXPECT_EQ(PROFILING_FAILED, AdprofStartRegister(adprofCallBack, 0, 123));
     EXPECT_EQ(PROFILING_SUCCESS, AdprofStartRegister(adprofCallBack, 0, 123));
 
@@ -330,6 +333,9 @@ TEST_F(DEVPROF_DRV_STEST, BufLenZero)
 
     AdprofCallBack adprofCallBack = {ProfStartSuccess, ProfStartSuccess, AdprofExit};
     MOCKER(halProfSampleRegister)
+        .stubs()
+        .will(returnValue((int)DRV_ERROR_NONE));
+    MOCKER(halProfSampleRegisterEx)
         .stubs()
         .will(returnValue((int)DRV_ERROR_NONE));
     EXPECT_EQ(PROFILING_SUCCESS, AdprofStartRegister(adprofCallBack, 0, 123));
