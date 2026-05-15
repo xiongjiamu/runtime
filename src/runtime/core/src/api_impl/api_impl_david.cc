@@ -71,7 +71,9 @@ rtError_t ApiImplDavid::KernelLaunch(const void * const stubFunc, const uint32_t
     }
     COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
-    return StreamLaunchKernelV1(stubFunc, coreDim, argsInfo, curStm, flag, cfgInfo, isLaunchVec);
+    TaskCfg taskCfg = {};
+    (void)ConvertTaskCfgInfoToTaskCfg(taskCfg, cfgInfo);
+    return StreamLaunchKernelV1(stubFunc, coreDim, argsInfo, curStm, &taskCfg, isLaunchVec);
 }
 
 rtError_t ApiImplDavid::KernelLaunchWithHandle(void * const hdl, const uint64_t tilingKey, const uint32_t coreDim,
@@ -93,14 +95,9 @@ rtError_t ApiImplDavid::KernelLaunchWithHandle(void * const hdl, const uint64_t 
     COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
 
-    uint32_t flag = RT_KERNEL_DEFAULT;
-    if ((cfgInfo != nullptr) &&
-        ((cfgInfo->dumpflag == RT_KERNEL_DUMPFLAG) || (cfgInfo->dumpflag == RT_FUSION_KERNEL_DUMPFLAG))) {
-        flag = static_cast<uint32_t>(cfgInfo->dumpflag);
-        RT_LOG(RT_LOG_WARNING, "dumpflag set %u.", flag);
-    }
-
-    return StreamLaunchKernelWithHandle(hdl, tilingKey, coreDim, argsInfo, curStm, flag, cfgInfo, isLaunchVec);
+    TaskCfg taskCfg = {};
+    (void)ConvertTaskCfgInfoToTaskCfg(taskCfg, cfgInfo);
+    return StreamLaunchKernelWithHandle(hdl, tilingKey, coreDim, argsInfo, curStm, &taskCfg, isLaunchVec);
 }
 
 rtError_t ApiImplDavid::LaunchKernel(Kernel * const kernel, uint32_t blockDim, const rtArgsEx_t * const argsInfo,
@@ -212,35 +209,6 @@ rtError_t ApiImplDavid::LaunchKernelByHandle(Kernel * const kernel, uint32_t blo
     ERROR_RETURN_MSG_INNER(error, "launch kernel failed, error=%#x", error);
 
     return RT_ERROR_NONE;
-}
-
-rtError_t ApiImplDavid::LaunchKernelV3(Kernel * const kernel, const rtArgsEx_t * const argsInfo,
-    Stream * const stm, const rtLaunchConfig_t * const launchConfig)
-{
-    rtError_t error = RT_ERROR_NONE;
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-
-    Stream *curStm = stm;
-    if (curStm == nullptr) {
-        curStm = curCtx->DefaultStream_();
-        NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
-    }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
-    if (!kernel->Program_()->IsDeviceSoAndNameValid(curCtx->Device_()->Id_())) {
-        RT_LOG(RT_LOG_WARNING, "kernel is invalid, device_id=%d", curCtx->Device_()->Id_());
-        return RT_ERROR_KERNEL_INVALID;
-    }
-    TaskCfg taskCfg = {};
-    uint32_t blockDim = 0U;
-    error = ConvertLaunchConfigToTaskCfg(taskCfg, blockDim, launchConfig);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "Kernel launch convert launch config failed, stream_id=%d.", curStm->Id_());
-    rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
-    launchKernelExtendArgs.argsInfo = argsInfo;
-    launchKernelExtendArgs.taskCfg = &taskCfg;
-    return StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs);
 }
 
 rtError_t ApiImplDavid::KernelLaunchEx(const char_t * const opName, const void * const args, const uint32_t argsSize,
@@ -1507,7 +1475,7 @@ rtError_t ApiImplDavid::CallbackLaunch(const rtCallback_t callBackFunc, void * c
         ERROR_RETURN(ret, "Call CallbackLaunch failed for block callback, ret=%#x.", ret);
         return ret;
     }
-    return CallbackLaunchForDavidNoBlock(callBackFunc, fnData, curStm, MAX_UINT64_NUM);
+    return CallbackLaunchForDavidNoBlock(callBackFunc, fnData, curStm);
 }
 
 rtError_t ApiImplDavid::ModelAbort(Model * const mdl)

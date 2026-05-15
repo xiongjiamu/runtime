@@ -247,8 +247,7 @@ static rtError_t CheckUpdateDavidTaskInfo(const TaskInfo * const updateTask, con
 }
 
 rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreDim,
-    const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag,
-    const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
+    const rtArgsEx_t *argsInfo, Stream *stm, const TaskCfg * const taskCfg, const bool isLaunchVec)
 {
     UNUSED(isLaunchVec);
 
@@ -263,7 +262,6 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     Runtime * const rt = Runtime::Instance();
     TaskInfo *kernelTask = nullptr;
     rtError_t error = CheckTaskCanSend(stm);
-    TaskCfg taskCfg = {};
     ERROR_RETURN_MSG_INNER(error, "Failed to check task send status, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     error = StreamLaunchKernelPrepare(stm, registeredKernel, prog, kernelAttrType, launchMdl, stubFunc,
                                       addr1, addr2, nullptr, 0);
@@ -298,8 +296,7 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
         SaveTaskCommonInfo(kernelTask, dstStm, pos);
     }
 
-    ConvertTaskCfgInfoToTaskCfg(taskCfg, cfgInfo);
-    AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), flag, &taskCfg, false);
+AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), taskCfg, false);
     // for simt
     error = CheckDynSizeValid(kernelTask, registeredKernel);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to check SIMT shared memory size, stream_id=%d, kernel_name=%s, retCode=%#x.",
@@ -346,8 +343,7 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
 }
 
 rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t tilingKey, const uint32_t coreDim,
-        const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag,
-        const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
+        const rtArgsEx_t *argsInfo, Stream *stm, const TaskCfg * const taskCfg, const bool isLaunchVec)
 {
     UNUSED(isLaunchVec);
     NULL_PTR_RETURN_MSG_OUTER(progHandle, RT_ERROR_PROGRAM_NULL);
@@ -367,7 +363,6 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
     Runtime * const rt = Runtime::Instance();
     TaskInfo *kernelTask = nullptr;
     rtError_t error = CheckTaskCanSend(stm);
-    TaskCfg taskCfg = {};
     ERROR_RETURN_MSG_INNER(error, "Failed to check task send status, stream_id=%d, retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
     error = StreamLaunchKernelPrepare(stm, registeredKernel, prog, kernelAttrType, launchMdl, nullptr,
                                     addr1, addr2, progHandle, tilingKey);
@@ -408,11 +403,7 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
         SaveTaskCommonInfo(kernelTask, dstStm, pos);
     }
 
-    if (cfgInfo != nullptr) {
-        taskCfg.isBaseValid = 1U;
-        taskCfg.base = *cfgInfo;
-    }
-    AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), flag, &taskCfg, false);
+    AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), taskCfg, false);
     error = CheckDynSizeValid(kernelTask, registeredKernel);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to check SIMT shared memory size, stream_id=%d, kernel_name=%s, retCode=%#x.",
         stm->Id_(), name.c_str(), static_cast<uint32_t>(error));

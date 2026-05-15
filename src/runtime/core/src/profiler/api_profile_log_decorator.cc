@@ -229,15 +229,6 @@ rtError_t ApiProfileLogDecorator::LaunchKernelV2(Kernel * const kernel, uint32_t
     return error;
 }
 
-rtError_t ApiProfileLogDecorator::LaunchKernelV3(Kernel * const kernel, const rtArgsEx_t * const argsInfo,
-    Stream * const stm, const rtLaunchConfig_t * const launchConfig)
-{
-    ProfileLogRecord record(PROFILE_RECORD_TYPE_RT_CALL_RT, RT_PROF_API_LAUNCH_KERNEL, profiler_);
-    const rtError_t error = impl_->LaunchKernelV3(kernel, argsInfo, stm, launchConfig);
-    record.SaveRecord();
-    return error;
-}
-
 rtError_t ApiProfileLogDecorator::DatadumpInfoLoad(const void * const dumpInfo,
     const uint32_t length, const uint32_t flag)
 {

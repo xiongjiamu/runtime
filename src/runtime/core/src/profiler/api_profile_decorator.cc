@@ -431,25 +431,6 @@ rtError_t ApiProfileDecorator::LaunchKernelV2(Kernel * const kernel, uint32_t bl
     return error;
 }
 
-rtError_t ApiProfileDecorator::LaunchKernelV3(Kernel * const kernel, const rtArgsEx_t * const argsInfo,
-                                              Stream * const stm, const rtLaunchConfig_t * const launchConfig)
-{
-    const uint32_t argSize = argsInfo->argsSize;
-    if (argSize > 32768U) { // 32768 is large
-        CallApiBegin(RT_PROF_API_LAUNCH_KERNEL_LARGE);
-    } else if (argSize > 4096U) { // big then 4096 is huge
-        CallApiBegin(RT_PROF_API_LAUNCH_KERNEL_HUGE);
-    } else if (argSize > 1024U) { // 1024 is the big
-        CallApiBegin(RT_PROF_API_LAUNCH_KERNEL_BIG);
-    } else {
-        CallApiBegin(RT_PROF_API_LAUNCH_KERNEL);
-    }
-
-    const rtError_t error = impl_->LaunchKernelV3(kernel, argsInfo, stm, launchConfig);
-    CallApiEnd(error);
-    return error;
-}
-
 rtError_t ApiProfileDecorator::DatadumpInfoLoad(const void * const dumpInfo, const uint32_t length, const uint32_t flag)
 {
     CallApiBegin(RT_PROF_API_DATA_DUMP_INFO_LOAD);
