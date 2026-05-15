@@ -64,6 +64,8 @@
 #include "para_convertor.hpp"
 #include "api_decorator.hpp"
 #include "notify_task.h"
+#include "davinci_kernel_task.h"
+#include "rt_unwrap.h"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -204,8 +206,9 @@ protected:
 
         MOCKER_CPP(&IoctlUtil::IoctlByCmd).defaults().will(invoke(IoctlByCmdMockRes));
         rtError_t res = rtStreamCreateWithFlags(&streamHandle_, 0, RT_STREAM_DQS_CTRL);
-        EXPECT_EQ(res, RT_ERROR_NONE);
-        stream_ = (Stream *)streamHandle_;
+        ASSERT_EQ(res, RT_ERROR_NONE);
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
+        ASSERT_NE(stream_, nullptr);
 
         stream_->SetSqMemAttr(false);
         TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream_)->taskResMang_));
@@ -219,15 +222,22 @@ protected:
     {
         MOCKER(halGetDeviceInfo).stubs().will(invoke(halGetDeviceInfoStub));
         MOCKER_CPP(&IoctlUtil::CloseFd).stubs().will(invoke(TmpCloseFd));
-        while (stream_->GetPendingNum() > 0) {
-            stream_->pendingNum_.Sub(1U);
+        if (stream_ != nullptr) {
+            while (stream_->GetPendingNum() > 0) {
+                stream_->pendingNum_.Sub(1U);
+            }
         }
-        while (engine_->GetPendingNum() > 0) {
-            engine_->pendingNum_.Set(0U);
+        if (engine_ != nullptr) {
+            while (engine_->GetPendingNum() > 0) {
+                engine_->pendingNum_.Set(0U);
+            }
         }
-        rtStreamDestroy(streamHandle_);
+        if (streamHandle_ != 0) {
+            rtStreamDestroy(streamHandle_);
+        }
         stream_ = nullptr;
         engine_ = nullptr;
+        streamHandle_ = 0;
         ((Runtime *)Runtime::Instance())->DeviceRelease(device_);
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         rtDeviceReset(0);
@@ -1060,6 +1070,7 @@ TEST_F(TaskTestV201, Test_GetSocVersionByHardwareVer)
     GlobalContainer::SetRtChipType(CHIP_MC62CM12A);
     rtError_t ret = rtInstance->GetSocVersionByHardwareVer(PLAT_COMBINE(ARCH_M510, CHIP_MC62CM12A, VER_NA), 0, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    EXPECT_EQ(rtInstance->GetRawSocVersion(), "");
     rtInstance->SetChipType(oriChipType);
     GlobalContainer::SetRtChipType(oriChipType);
     rtInstance->SetSocVersion(oriSocVersion);
@@ -1296,9 +1307,10 @@ TEST_F(TaskTestV201, Test_Construct_Fusion_Sqe)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0UL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     rtError_t error;
     rtDavidSqe_t sqe[5];
@@ -1402,13 +1414,14 @@ TEST_F(TaskTestV201, LaunchKernelV2_AICPU)
 {
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     MOCKER_CPP(&ApiImplDavid::CpuKernelLaunchExAll).stubs().will(returnValue(RT_ERROR_NONE));
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
-    Kernel * kernel = new (std::nothrow) Kernel(stubFunc, stub, static_cast<uint64_t>(0), program, 0);
+    Kernel * kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    kernel->SetStub_(stubFunc);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
-    kernel->SetKernelType_(KERNEL_TYPE_AICPU);
+    kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
     rtStream_t stream;
     rtError_t error = rtsStreamCreate(&stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1427,7 +1440,8 @@ TEST_F(TaskTestV201, LaunchKernelV2_AICPU)
     taskCfg.attrs = attrs;
 
     ApiImplDavid impl;
-    error = impl.LaunchKernelV2(kernel, 1, &argsWithType, RtPtrToPtr<Stream *>(stream), &taskCfg);
+    Stream *launchStream = rt_ut::UnwrapOrNull<Stream>(stream);
+    error = impl.LaunchKernelV2(kernel, 1, &argsWithType, launchStream, &taskCfg);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete kernel;
@@ -1442,11 +1456,12 @@ TEST_F(TaskTestV201, LaunchKernelV2_NonCPU)
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     MOCKER(StreamLaunchKernelV2).stubs().will(returnValue(RT_ERROR_NONE));
     
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
-    Kernel * kernel = new (std::nothrow) Kernel(stubFunc, stub, static_cast<uint64_t>(0), program, 0);
+    Kernel * kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    kernel->SetStub_(stubFunc);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_NON_CPU);
     rtStream_t stream;
     rtError_t error = rtsStreamCreate(&stream, nullptr);
@@ -1468,7 +1483,8 @@ TEST_F(TaskTestV201, LaunchKernelV2_NonCPU)
 
     ApiImplDavid impl;
     MOCKER_CPP_VIRTUAL(impl, &ApiImplDavid::NopTask).stubs().will(returnValue(RT_ERROR_NONE));
-    error = impl.LaunchKernelV2(kernel, 1, &argsWithType, RtPtrToPtr<Stream *>(stream), &taskCfg);
+    Stream *launchStream = rt_ut::UnwrapOrNull<Stream>(stream);
+    error = impl.LaunchKernelV2(kernel, 1, &argsWithType, launchStream, &taskCfg);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamDestroy(stream);
@@ -1481,13 +1497,14 @@ TEST_F(TaskTestV201, LaunchKernelV2_Handle)
 {
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     MOCKER_CPP(&ApiImplDavid::LaunchKernelByHandle).stubs().will(returnValue(RT_ERROR_NONE));
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
-    Kernel * kernel = new (std::nothrow) Kernel(stubFunc, stub, static_cast<uint64_t>(0), program, 0);
+    Kernel * kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    kernel->SetStub_(stubFunc);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
-    kernel->SetKernelType_(KERNEL_TYPE_AICPU);
+    kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
     rtStream_t stream;
     rtError_t error = rtsStreamCreate(&stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1506,7 +1523,8 @@ TEST_F(TaskTestV201, LaunchKernelV2_Handle)
     taskCfg.attrs = attrs;
 
     ApiImplDavid impl;
-    error = impl.LaunchKernelV2(kernel, 1, &argsWithType, RtPtrToPtr<Stream *>(stream), &taskCfg);
+    Stream *launchStream = rt_ut::UnwrapOrNull<Stream>(stream);
+    error = impl.LaunchKernelV2(kernel, 1, &argsWithType, launchStream, &taskCfg);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     delete kernel;
@@ -1520,13 +1538,14 @@ TEST_F(TaskTestV201, LaunchKernelV2_RT_ARGS_MAX)
 {
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     MOCKER_CPP(&ApiImplDavid::LaunchKernelByHandle).stubs().will(returnValue(RT_ERROR_NONE));
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
-    Kernel * kernel = new (std::nothrow) Kernel(stubFunc, stub, static_cast<uint64_t>(0), program, 0);
+    Kernel * kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    kernel->SetStub_(stubFunc);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
-    kernel->SetKernelType_(KERNEL_TYPE_AICPU);
+    kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
     rtStream_t stream;
     rtError_t error = rtsStreamCreate(&stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1545,7 +1564,8 @@ TEST_F(TaskTestV201, LaunchKernelV2_RT_ARGS_MAX)
     taskCfg.attrs = attrs;
 
     ApiImplDavid impl;
-    error = impl.LaunchKernelV2(kernel, 1, &argsWithType, RtPtrToPtr<Stream *>(stream), &taskCfg);
+    Stream *launchStream = rt_ut::UnwrapOrNull<Stream>(stream);
+    error = impl.LaunchKernelV2(kernel, 1, &argsWithType, launchStream, &taskCfg);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
     delete kernel;
@@ -1565,10 +1585,11 @@ TEST_F(TaskTestV201, Test_Construct_Simt_Sqe)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', 'd', '\0'};
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0UL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
     ((Runtime *)Runtime::Instance())->kernelTable_.Add(kernel);
     kernel->SetKernelVfType_(static_cast<uint32_t>(AivTypeFlag::AIV_TYPE_SIMT_VF_ONLY));
     kernel->SetShareMemSize_(8192);
@@ -1581,7 +1602,7 @@ TEST_F(TaskTestV201, Test_Construct_Simt_Sqe)
     stream_->SetSqBaseAddr(newSqAddr);
     sqeAddr = reinterpret_cast<rtDavidSqe_t *>(stream_->GetSqBaseAddr() + (pos << SHIFT_SIX_SIZE));
 
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
     task.id = 0;
     task.u.aicTaskInfo.kernel = kernel;
@@ -1610,9 +1631,9 @@ TEST_F(TaskTestV201, Test_IpcRecordTask)
     uint32_t pos = 0;
     MOCKER(AllocTaskInfoForCapture).stubs().with(outBoundP(&tmpTask), mockcpp::any(), outBound(pos), mockcpp::any()).will(returnValue(RT_ERROR_NONE));
     MOCKER(halSqTaskSend).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
-    ((Stream *)stream)->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
-    ((Notify *)notify)->isIpcNotify_ = true;
-    ret = NtyRecord((Notify *)notify, (Stream *)stream);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->SetSqBaseAddr(reinterpret_cast<uint64_t>(sqe));
+    (rt_ut::UnwrapOrNull<Notify>(notify))->isIpcNotify_ = true;
+    ret = NtyRecord(rt_ut::UnwrapOrNull<Notify>(notify), rt_ut::UnwrapOrNull<Stream>(stream));
     EXPECT_NE(ret, RT_ERROR_DRV_INPUT);
 
     ret = rtNotifyDestroy(notify);
@@ -1621,3 +1642,17 @@ TEST_F(TaskTestV201, Test_IpcRecordTask)
     EXPECT_EQ(ret, RT_ERROR_NONE);
     free(sqe);
 }
+
+TEST_F(TaskTestV201, RT_SetOpExecuteWithMs)
+{
+    rtError_t error;
+    rtStream_t stream;
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    error = rtSetOpExecuteTimeOutWithMs(33);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    uint16_t kernelCredit = GetAicpuKernelCredit(0);
+    EXPECT_EQ(kernelCredit, 5);      // failed
+    kernelCredit = GetAicoreKernelCredit(0);
+    EXPECT_EQ(kernelCredit, 1);
+}
+

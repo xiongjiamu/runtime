@@ -20,7 +20,8 @@
 #include "notify.hpp"
 #include "event.hpp"
 #include "task_info.hpp"
-#include "task_info.h"
+#include "task_info_v100.h"
+#include "model_execute_task.h"
 #include "ffts_task.h"
 #include "device/device_error_proc.hpp"
 #include "program.hpp"
@@ -61,10 +62,11 @@ TEST_F(FillFftsPlusMixSqeSubtaskTest, main_aic)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', 'd', '\0'};
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0UL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
     taskInfo.kernel = kernel;
     kernel->SetMixType(MIX_AIC_AIV_MAIN_AIV);
 
@@ -80,10 +82,11 @@ TEST_F(FillFftsPlusMixSqeSubtaskTest, default_case)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', 'd', '\0'};
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0UL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
     taskInfo.kernel = kernel;
     kernel->SetMixType(NO_MIX);
 
@@ -121,4 +124,19 @@ TEST_F(PrintErrorModelExecuteTaskFuncCallTest, default_case)
    modelExecuteTaskInfo->model->SetFuncCallSvmMem(0ULL);
    PrintErrorModelExecuteTaskFuncCall(&taskInfo);
    delete model;
+}
+
+TEST_F(PrintErrorModelExecuteTaskFuncCallTest, PrintErrorModelExecuteTaskFuncCall)
+{
+    TaskInfo taskInfo = {};
+    Model *model = new Model();
+    ModelExecuteTaskInfo *modelExecuteTaskInfo = &(taskInfo.u.modelExecuteTaskInfo);
+    modelExecuteTaskInfo->model = model;
+    
+    modelExecuteTaskInfo->model->SetFuncCallSvmMem(0x1000ULL);
+    modelExecuteTaskInfo->model->SetFunCallMemSize(UINT64_MAX);
+    
+    PrintErrorModelExecuteTaskFuncCall(&taskInfo);
+    
+    delete model;
 }

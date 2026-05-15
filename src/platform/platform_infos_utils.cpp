@@ -32,7 +32,8 @@ void PlatformInfosUtils::Clone(PlatFormInfos &dest_platform_infos, const PlatFor
   if(&dest_platform_infos != &platform_infos) {
     dest_platform_infos.core_num_ = platform_infos.core_num_;
     if (platform_infos.platform_infos_impl_) {
-      dest_platform_infos.platform_infos_impl_ = std::make_shared<PlatFormInfosImpl>(*platform_infos.platform_infos_impl_);
+      PF_MAKE_SHARED(dest_platform_infos.platform_infos_impl_ = 
+                    std::make_shared<PlatFormInfosImpl>(*platform_infos.platform_infos_impl_), return);
     }
   }
 }
@@ -78,11 +79,11 @@ std::string RealSoFilePath(const std::string &path) {
     return "";
   }
 
-  char resoved_path[PATH_MAX] = {0};
+  char resolved_path[PATH_MAX] = {0};
   std::string res = "";
 
-  if (realpath(path.c_str(), resoved_path) != nullptr) {
-    res = resoved_path;
+  if (realpath(path.c_str(), resolved_path) != nullptr) {
+    res = resolved_path;
   } else {
     PF_LOGE("Path '%s' does not exist.", path.c_str());
   }

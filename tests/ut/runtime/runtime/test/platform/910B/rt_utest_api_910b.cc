@@ -9,6 +9,7 @@
  */
 #include "../../rt_utest_api.hpp"
 #include "profiling_task.h"
+#include "../../data/elf.h"
 
 class CloudV2ApiTest910b : public testing::Test
 {
@@ -23,7 +24,7 @@ public:
 protected:
     static void SetUpTestCase()
     {
-        (void)rtSetSocVersion("Ascend310");
+        (void)rtSetSocVersion("Ascend910B1");
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         RawDevice *rawDevice = new RawDevice(0);
@@ -39,10 +40,10 @@ protected:
         }
 
         rtDevBinary_t devBin;
-        devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-        devBin.version = 1;
-        devBin.length = sizeof(binary_);
-        devBin.data = binary_;
+        devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+        devBin.version = 2;
+        devBin.data = (void*)elf_o;
+        devBin.length = elf_o_len;
         rtError_t error3 = rtDevBinaryRegister(&devBin, &binHandle_);
 
         rtError_t error4 = rtFunctionRegister(binHandle_, &function_, "foo", NULL, 0);
@@ -915,14 +916,14 @@ TEST_F(CloudV2ApiTest910b, stream_sync)
     error = rtStreamWaitEvent(stream_, event);
     EXPECT_EQ(error, RT_ERROR_NONE);
     
-    TsStreamFailureMode old = ((Stream *)stream_)->Context_()->GetCtxMode();
-    ((Stream *)stream_)->Context_()->SetCtxMode(STOP_ON_FAILURE);
-    ((Stream *)stream_)->Device_()->SetIsRingbufferGetErr(true);
+    TsStreamFailureMode old = rt_ut::UnwrapOrNull<Stream>(stream_)->Context_()->GetCtxMode();
+    rt_ut::UnwrapOrNull<Stream>(stream_)->Context_()->SetCtxMode(STOP_ON_FAILURE);
+    rt_ut::UnwrapOrNull<Stream>(stream_)->Device_()->SetIsRingbufferGetErr(true);
     error = rtStreamSynchronize(stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    ((Stream *)stream_)->Device_()->SetIsRingbufferGetErr(false);
-    ((Stream *)stream_)->Context_()->SetCtxMode(old);
+    rt_ut::UnwrapOrNull<Stream>(stream_)->Device_()->SetIsRingbufferGetErr(false);
+    rt_ut::UnwrapOrNull<Stream>(stream_)->Context_()->SetCtxMode(old);
 
     error = rtEventDestroy(event);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1155,15 +1156,15 @@ TEST_F(CloudV2ApiTest910b, send_task_fail)
     error = rtEventCreate(&event);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    TsStreamFailureMode old = ((Stream *)stream_)->Context_()->GetCtxMode();
-    ((Stream *)stream_)->Context_()->SetCtxMode(STOP_ON_FAILURE);
-    ((Stream *)stream_)->Context_()->SetFailureError(TS_ERROR_AIVEC_OVERFLOW);
-    ((Stream *)stream_)->failureMode_ = ABORT_ON_FAILURE;
+    TsStreamFailureMode old = rt_ut::UnwrapOrNull<Stream>(stream_)->Context_()->GetCtxMode();
+    rt_ut::UnwrapOrNull<Stream>(stream_)->Context_()->SetCtxMode(STOP_ON_FAILURE);
+    rt_ut::UnwrapOrNull<Stream>(stream_)->Context_()->SetFailureError(TS_ERROR_AIVEC_OVERFLOW);
+    rt_ut::UnwrapOrNull<Stream>(stream_)->failureMode_ = ABORT_ON_FAILURE;
     error = rtEventRecord(event, NULL);
     EXPECT_EQ(error, TS_ERROR_AIVEC_OVERFLOW);
-    ((Stream *)stream_)->failureMode_ = CONTINUE_ON_FAILURE;
-    ((Stream *)stream_)->Context_()->SetFailureError(0);
-    ((Stream *)stream_)->Context_()->SetCtxMode(old);
+    rt_ut::UnwrapOrNull<Stream>(stream_)->failureMode_ = CONTINUE_ON_FAILURE;
+    rt_ut::UnwrapOrNull<Stream>(stream_)->Context_()->SetFailureError(0);
+    rt_ut::UnwrapOrNull<Stream>(stream_)->Context_()->SetCtxMode(old);
 
     error = rtEventDestroy(event);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1208,12 +1209,12 @@ TEST_F(CloudV2ApiTest910b, rtStreamSynchronizeWithTimeout)
     error = rtStreamCreate(&stream, 5);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream_var_t = static_cast<Stream *>(stream);
+    Stream *stream_var_t = rt_ut::UnwrapOrNull<Stream>(stream);
     MOCKER_CPP_VIRTUAL(stream_var_t, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_END_OF_SEQUENCE));
 
     error = rtStreamSynchronizeWithTimeout(stream, 100);
     EXPECT_NE(error, RT_ERROR_NONE);
-    Stream *stream_var = static_cast<Stream *>(stream);
+    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
     stream_var->pendingNum_.Set(0);
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1232,7 +1233,7 @@ TEST_F(CloudV2ApiTest910b, rtStreamSynchronize_ctx_switch)
     rtCtxGetCurrent(&oldCtx);
     rtContext_t ctx;
     rtCtxCreate(&ctx, 0, 1);
-    Stream *stream_var_t = static_cast<Stream *>(stream);
+    Stream *stream_var_t = rt_ut::UnwrapOrNull<Stream>(stream);
     MOCKER_CPP_VIRTUAL(stream_var_t, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_END_OF_SEQUENCE));
     error = rtStreamSynchronize(stream);
     EXPECT_NE(error, RT_ERROR_NONE);
@@ -1253,7 +1254,7 @@ TEST_F(CloudV2ApiTest910b, rtStreamSynchronize)
     error = rtStreamCreate(&stream, 5);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream_var_t = static_cast<Stream *>(stream);
+    Stream *stream_var_t = rt_ut::UnwrapOrNull<Stream>(stream);
     MOCKER_CPP_VIRTUAL(stream_var_t, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_END_OF_SEQUENCE));
 
     error = rtStreamSynchronize(stream);
@@ -2522,4 +2523,58 @@ TEST_F(CloudV2ApiTest910b, memory_attritue_apiDec)
 
     error = apiDec.HostFree(hostPtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
+}
+
+static drvError_t stubhalGetFaultEvent_MTE(uint32_t devId, struct halEventFilter* filter,
+    struct halFaultEventInfo* eventInfo, uint32_t len, uint32_t *eventCount)
+{
+    *eventCount = 1;
+    eventInfo[0].event_id = 0x80e01801U;
+    return DRV_ERROR_NONE;
+}
+
+TEST_F(CloudV2ApiTest910b, get_mem_uce_info_proc_fast_recover)
+{
+    rtError_t error;
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Device * device = rtInstance->DeviceRetain(0, 0);
+    device->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
+    GlobalMockObject::verify();
+    MOCKER(halGetFaultEvent)
+        .stubs()
+        .will(invoke(stubhalGetFaultEvent_MTE));
+
+    MOCKER(halGetDeviceInfoByBuff)
+        .stubs()
+        .will(returnValue(DRV_ERROR_NONE));
+
+    rtErrorInfo errorInfo = {};
+
+    error = rtsGetErrorVerbose(0,  &errorInfo);
+    EXPECT_EQ(errorInfo.errorType, RT_ERROR_MEMORY);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    device->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
+
+    error = rtsRepairError(0, &errorInfo);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    device->SetDeviceFaultType(DeviceFaultType::NO_ERROR);
+}
+
+TEST_F(CloudV2ApiTest910b, get_mem_uce_info_proc_fast_recover_02)
+{
+    rtError_t error;
+    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Device * device = rtInstance->DeviceRetain(0, 0);
+    device->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
+    GlobalMockObject::verify();
+    rtErrorInfo errorInfo = {};
+
+    error = rtsGetErrorVerbose(0,  &errorInfo);
+    EXPECT_EQ(errorInfo.errorType, RT_ERROR_OTHERS);
+    EXPECT_EQ(errorInfo.tryRepair, 0U);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtsRepairError(0, &errorInfo);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
+    device->SetDeviceFaultType(DeviceFaultType::NO_ERROR);
 }

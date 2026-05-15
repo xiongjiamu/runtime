@@ -15,10 +15,6 @@
 
 namespace cce {
 namespace runtime {
-static constexpr rtSocInfo_t CHIP_610LITE_SOC_INFO[] = {{CHIP_610LITE, "Ascend610Lite"}};
-
-BATCH_REGISTER_SOC_INFO(CHIP_610LITE_SOC_INFO, sizeof(CHIP_610LITE_SOC_INFO) / sizeof(rtSocInfo_t));
-
 REGISTER_PLATFORM_LIB_INFO(CHIP_610LITE, "libruntime_v100.so");
 
 const std::unordered_set<RtOptionalFeatureType> CHIP_610LITE_FEATURE{
@@ -162,6 +158,7 @@ static const DevProperties CHIP_610LITE_PROPERTIES = {
     .eventPoolSize = 0U,
     .rtsqShamt = 0x1FFU,
     .supportCreateTaskRes = SupportCreateTaskRes::CREATE_TASK_RES_NOT_SUPPORT,
+    .physicalMemTypePolicy = PhysicalMemTypePolicy::DEFAULT,
     .aicNumForCoreStack = 4U,
     .engineWaitCompletionTImeout = ENGINE_WAIT_COMPLETION_TIMEOUT,
     .reportWaitTimeout = RT_REPORT_MDC_TIMEOUT_TIME,
@@ -183,6 +180,22 @@ static const DevProperties CHIP_610LITE_PROPERTIES = {
     .maxTaskNumPerStream = 1024U,
     .maxTaskNumPerHugeStream = 8192U,
     .rtsqReservedTaskNum = 0U,
+
+    .simtWarpSize = 0U,
+    .simtMaxThreadPerVectorCore = 0U,
+    .simtUbufPerVectorCore = 0U,
+    .simtMaxGridDimX = 0U,
+    .simtMaxGridDimY = 0U,
+    .simtMaxGridDimZ = 0U,
+    .simtMaxBlockPerGrid = 0U,
+    .simtMaxThreadsPerBlock = 0U,
+    .simtMaxBlockDimX = 0U,
+    .simtMaxBlockDimY = 0U,
+    .simtMaxBlockDimZ = 0U,
+    .cvArchType = DeviceCvArchType::CV_ARCH_INTERGRATION,
+    .npuArch = 0,
+    .sqDisableStatPollingCycleNum = SQ_DISABLE_POLLING_CYCLE_ADC_CNT,
+    .ioDieNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_610LITE, CHIP_610LITE_PROPERTIES);

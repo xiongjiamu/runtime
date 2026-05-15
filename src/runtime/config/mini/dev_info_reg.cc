@@ -15,12 +15,6 @@
 namespace cce {
 namespace runtime {
 
-static constexpr rtSocInfo_t CHIP_MINI_SOC_INFO[] = {
-    {CHIP_MINI, "Ascend310"}
-};
-
-BATCH_REGISTER_SOC_INFO(CHIP_MINI_SOC_INFO, sizeof(CHIP_MINI_SOC_INFO) / sizeof(rtSocInfo_t));
-
 REGISTER_PLATFORM_LIB_INFO(CHIP_MINI, "libruntime_v100.so");
 
 static const std::unordered_set<RtOptionalFeatureType> CHIP_MINI_FEATURE{
@@ -134,6 +128,7 @@ static const DevProperties CHIP_MINI_PROPERTIES = {
     .eventPoolSize = 0U,
     .rtsqShamt = 0x1FFU,
     .supportCreateTaskRes = SupportCreateTaskRes::CREATE_TASK_RES_NOT_SUPPORT,
+    .physicalMemTypePolicy = PhysicalMemTypePolicy::DEFAULT,
     .aicNumForCoreStack = RT_AICORE_NUM_25,
     .engineWaitCompletionTImeout = 0UL,
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
@@ -155,6 +150,22 @@ static const DevProperties CHIP_MINI_PROPERTIES = {
     .maxTaskNumPerStream = 65500U,
     .maxTaskNumPerHugeStream = 0U,
     .rtsqReservedTaskNum = 0U,
+
+    .simtWarpSize = 0U,
+    .simtMaxThreadPerVectorCore = 0U,
+    .simtUbufPerVectorCore = 0U,
+    .simtMaxGridDimX = 0U,
+    .simtMaxGridDimY = 0U,
+    .simtMaxGridDimZ = 0U,
+    .simtMaxBlockPerGrid = 0U,
+    .simtMaxThreadsPerBlock = 0U,
+    .simtMaxBlockDimX = 0U,
+    .simtMaxBlockDimY = 0U,
+    .simtMaxBlockDimZ = 0U,
+    .cvArchType = DeviceCvArchType::CV_ARCH_INTERGRATION,
+    .npuArch = 0,
+    .sqDisableStatPollingCycleNum = SQ_DISABLE_POLLING_CYCLE_COMMON_CNT,
+    .ioDieNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_MINI, CHIP_MINI_PROPERTIES);

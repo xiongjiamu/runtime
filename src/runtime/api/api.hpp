@@ -163,6 +163,10 @@ public:
     virtual rtError_t DependencyRegister(Program * const mProgram, Program * const sProgram) = 0;
     virtual rtError_t FunctionRegister(Program * const prog, const void * const stubFunc,
         const char_t * const stubName, const void * const kernelInfoExt, const uint32_t funcMode) = 0;
+    virtual rtError_t RegisterVariable(void * const binHandle, const void * const hostVar,
+        const char_t * const deviceVarName, const size_t size, const uint32_t flags) = 0;
+    virtual rtError_t SymbolLookup(const void * const hostVar, void ** const devPtr,
+        size_t * const size) = 0;
     virtual rtError_t GetFunctionByName(const char_t * const stubName, void ** const stubFunc) = 0;
     virtual rtError_t GetAddrByFun(const void * const stubFunc, void ** const addr) = 0;
     virtual rtError_t GetAddrAndPrefCntWithHandle(void * const hdl, const void * const kernelInfoExt,
@@ -210,6 +214,7 @@ public:
                                    uint32_t *binSize) = 0;
     virtual rtError_t GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType, const uint32_t coreId,
                                      const void **stack, uint32_t *stackSize) = 0;
+    virtual rtError_t BinaryGetGlobal(const Program * const binHandle, const char *name, void **dptr, size_t *size) = 0;
     virtual rtError_t FreeKernelBin(char_t * const buffer) = 0;
     virtual rtError_t FusionLaunch(void * const fusionInfo, Stream * const stm, rtFusionArgsEx_t *argsInfo) = 0;
 
@@ -307,6 +312,10 @@ public:
         const uint64_t cnt) = 0;
     virtual rtError_t MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t val, const uint64_t cnt,
         Stream * const stm) = 0;
+    virtual rtError_t MemsetD32(void* dst, uint64_t destMax, uint32_t value,
+ 	                            uint64_t count) = 0;
+ 	virtual rtError_t MemsetD32Async(void* dst, uint64_t destMax, uint32_t value,
+ 	                            uint64_t count, Stream* stm) = 0;
     virtual rtError_t MemGetInfoByDeviceId(uint32_t deviceId, bool isHugeOnly, size_t* const freeSize, size_t* const totalSize) = 0;
     virtual rtError_t MemGetInfo(size_t * const freeSize, size_t * const totalSize) = 0;
     virtual rtError_t MemGetInfoByType(const int32_t devId, const rtMemType_t type, rtMemInfo_t * const info) = 0;
@@ -378,6 +387,7 @@ public:
     virtual rtError_t MemManagedPrefetchBatchAsync(const void** ptrs, size_t* sizes, size_t count,
         rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
         Stream* const stream) = 0;
+    virtual rtError_t MemMapSelectedLink(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx) = 0;
 
     // device API
     virtual rtError_t GetDeviceStatus(const int32_t devId, rtDevStatus_t * const status) = 0;
@@ -544,6 +554,8 @@ public:
         rtFloatOverflowMode_t * const floatOverflowMode) = 0;
     virtual rtError_t SetStreamOverflowSwitch(Stream * const stm, const uint32_t flags) = 0;
     virtual rtError_t GetStreamOverflowSwitch(Stream * const stm, uint32_t * const flags) = 0;
+    virtual rtError_t SetStreamPriorityValue(Stream * const stm, const uint32_t streamPriority) = 0;
+    virtual rtError_t GetStreamPriorityValue(Stream * const stm, uint32_t * const streamPriority) = 0;
     virtual rtError_t SetExceptCallback(const rtErrorCallback callback) = 0;
     virtual rtError_t SetTaskAbortCallBack(const char_t *regName, void *callback, void *args,
         TaskAbortCallbackType type) = 0;
@@ -825,6 +837,9 @@ public:
 
     virtual rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) = 0;
     virtual rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) = 0;
+    virtual rtError_t FunctionGetParamCount(const Kernel *funcHandle, size_t *paramCount) = 0;
+    virtual rtError_t FunctionGetParamInfo(const Kernel *funcHandle, size_t paramIndex,
+                                            size_t *paramOffset, size_t *paramSize) = 0;
     
     virtual rtError_t BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData) = 0;
 

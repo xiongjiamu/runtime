@@ -19,14 +19,18 @@ struct RtIniAttributes {
     uint32_t normalStreamDepth = 0U; // ini SoCInfo.normal_stream_depth
     uint32_t hugeStreamNum = 0U;     // ini SoCInfo.huge_stream_num
     uint32_t hugeStreamDepth = 0U;   // ini SoCInfo.huge_stream_depth
+    int64_t npuArch = 0;             // ini version.NpuArch, 0 means invalid or uninitialized
+    uint32_t ioDieNum = 0U;          // ini SoCInfo.io_die_num
 };
 
 struct DevProperties;
 using DEV_PROPS_UPDATE_FUNC = void (*)(DevProperties&);
+using DEV_RAS_PRE_CHECK_FUNC = bool (*)(uint32_t devId);
 
 // Dynamic attribute processing, which is registered in the SO opened in dlopen mode,
 struct DevDynInfoProcFunc {
     DEV_PROPS_UPDATE_FUNC devPropsUpdateFunc = nullptr;
+    DEV_RAS_PRE_CHECK_FUNC devHitBlackListErrors = nullptr;
 };
 }  // namespace runtime
 }  // namespace cce

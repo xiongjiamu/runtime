@@ -260,7 +260,7 @@ namespace AicpuSchedule {
             }
         }
         if (aicpuTaskInfos.empty() || streamInfos.empty()) {
-            aicpusd_err("one of tasks[%u], streams[%u] is zero.", aicpuTaskInfos.size(), streamInfos.size());
+            aicpusd_err("one of tasks[%zu], streams[%zu] is zero.", aicpuTaskInfos.size(), streamInfos.size());
             return AICPU_SCHEDULE_ERROR_TRANS_MODELINFO_FAILED;
         }
 
@@ -441,7 +441,7 @@ namespace AicpuSchedule {
         }
 
         tensorDescMap_[cfg.runtimeModelId] = tensorInfo;
-        aicpusd_info("tensorInfo size = %d, cfg.runtimeModelId = %d", tensorInfo.size(), cfg.runtimeModelId);
+        aicpusd_info("tensorInfo size = %zu, cfg.runtimeModelId = %u", tensorInfo.size(), cfg.runtimeModelId);
         return AICPU_SCHEDULE_OK;
     }
 

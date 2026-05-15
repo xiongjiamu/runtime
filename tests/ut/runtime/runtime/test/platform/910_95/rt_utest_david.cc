@@ -26,13 +26,20 @@
 #include "profiling_task.h"
 #include "cond_op_stream_task.h"
 #include "cond_op_label_task.h"
+#include "maintenance_task.h"
+#include "ringbuffer_maintain_task.h"
+#include "common_task.h"
+#include "timeout_set_task.h"
 #include "base.hpp"
 #include "stars_david.hpp"
+#include "ccu_task.hpp"
 #include "task_res_da.hpp"
 #include "notify.hpp"
 #include "count_notify.hpp"
 #include "event_david.hpp"
 #include "context.hpp"
+#include "davinci_kernel_task.h"
+#include "davinci_multiple_task.h"
 #include "profiler.hpp"
 #include "runtime.hpp"
 #include "uma_arg_loader.hpp"
@@ -47,10 +54,11 @@
 #include "task_recycle.hpp"
 #include "stream_david.hpp"
 #include "subscribe.hpp"
+#include "rt_unwrap.h"
 #include "task_david.hpp"
 #include "model_c.hpp"
 #include "device_error_proc_c.hpp"
-#include "arg_manage_david.hpp"
+#include "stars_arg_manager.hpp"
 #include "task_execute_time.h"
 #include "stream_c.hpp"
 #include "fusion_c.hpp"
@@ -184,7 +192,7 @@ protected:
             .stubs()
             .will(invoke(Sub_LogicCqReportV2));
         rtStreamCreate(&streamHandle_, 0);
-        stream_ = (Stream *)streamHandle_;
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
         stream_->SetSqMemAttr(false);
         stream_->Context_()->DefaultStream_()->SetSqMemAttr(false);
         MOCKER(StreamNopTask).stubs().will(returnValue(RT_ERROR_NONE));
@@ -267,7 +275,7 @@ protected:
         dev_ = rtInstance->DeviceRetain(0, 0);
         dev_->SetChipType(CHIP_DAVID);
         rtStreamCreate(&streamHandle_, 0);
-        stream_ = (Stream *)streamHandle_;
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
         MOCKER(StreamNopTask).stubs().will(returnValue(RT_ERROR_NONE));
     }
 
@@ -319,7 +327,7 @@ protected:
         dev_ = rtInstance->DeviceRetain(0, 0);
         dev_->SetChipType(CHIP_DAVID);
         rtStreamCreate(&streamHandle_, 0);
-        stream_ = (Stream *)streamHandle_;
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
         MOCKER(StreamNopTask).stubs().will(returnValue(RT_ERROR_NONE));
     }
 
@@ -375,7 +383,7 @@ protected:
             .stubs()
             .will(invoke(Sub_LogicCqReportV2));
         rtStreamCreate(&streamHandle_, 0);
-        stream_ = (Stream *)streamHandle_;
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
         stream_->SetSqMemAttr(false);
         stream_->Context_()->DefaultStream_()->SetSqMemAttr(false);
         MOCKER(StreamNopTask).stubs().will(returnValue(RT_ERROR_NONE));
@@ -507,16 +515,16 @@ protected:
 TEST_F(DavidTest, GetPrefetchCnt_program_kernel)
 {
     rtError_t ret = RT_ERROR_NONE;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     uint64_t tilingKey = 0;
-    Kernel kernel(nullptr, "GetPrefetchCnt_program_kernel", tilingKey, program, 2048, 1024, 0, 0, 0);
+    Kernel kernel("GetPrefetchCnt_program_kernel", tilingKey, program, RT_KERNEL_ATTR_TYPE_AICPU, 2048, 1024, 0, 0, 0);
     kernel.SetKernelLength1(10240); // 10k < 16k
     kernel.SetKernelLength2(18432); // 16k < 18k < 32k
-    // MACH_AI_CPU
+    // RT_KERNEL_ATTR_TYPE_AICPU
     kernel.SetPrefetchCnt1_(0);
     kernel.SetPrefetchCnt2_(0);
-    ret = GetPrefetchCnt(program, &kernel);
+    ret = GetPrefetchCnt(&kernel);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(kernel.PrefetchCnt1_(), 0);
     EXPECT_EQ(kernel.PrefetchCnt2_(), 0);
@@ -525,8 +533,8 @@ TEST_F(DavidTest, GetPrefetchCnt_program_kernel)
     kernel.SetPrefetchCnt1_(0);
     kernel.SetPrefetchCnt2_(0);
     kernel.SetMixType(static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIC));
-    program->SetMachine(Program::MACH_AI_MIX_KERNEL);
-    ret = GetPrefetchCnt(program, &kernel);
+    kernel.SetKernelAttrType(RT_KERNEL_ATTR_TYPE_MIX);
+    ret = GetPrefetchCnt(&kernel);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(kernel.PrefetchCnt1_(), 5);
     EXPECT_EQ(kernel.PrefetchCnt2_(), 8);
@@ -535,8 +543,8 @@ TEST_F(DavidTest, GetPrefetchCnt_program_kernel)
     kernel.SetPrefetchCnt1_(0);
     kernel.SetPrefetchCnt2_(0);
     kernel.SetMixType(static_cast<uint8_t>(MIX_AIC));
-    program->SetMachine(Program::MACH_AI_CVMIX);
-    ret = GetPrefetchCnt(program, &kernel);
+    kernel.SetKernelAttrType(RT_KERNEL_ATTR_TYPE_CUBE);
+    ret = GetPrefetchCnt(&kernel);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(kernel.PrefetchCnt1_(), 5);
     EXPECT_EQ(kernel.PrefetchCnt2_(), 0);
@@ -545,8 +553,8 @@ TEST_F(DavidTest, GetPrefetchCnt_program_kernel)
     kernel.SetPrefetchCnt1_(0);
     kernel.SetPrefetchCnt2_(0);
     kernel.SetMixType(static_cast<uint8_t>(MIX_AIV));
-    program->SetMachine(Program::MACH_AI_CVMIX);
-    ret = GetPrefetchCnt(program, &kernel);
+    kernel.SetKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
+    ret = GetPrefetchCnt(&kernel);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(kernel.PrefetchCnt1_(), 5);
     EXPECT_EQ(kernel.PrefetchCnt2_(), 0);
@@ -555,18 +563,18 @@ TEST_F(DavidTest, GetPrefetchCnt_program_kernel)
     kernel.SetPrefetchCnt1_(0);
     kernel.SetPrefetchCnt2_(0);
     kernel.SetMixType(static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIV));
-    program->SetMachine(Program::MACH_AI_CVMIX);
-    ret = GetPrefetchCnt(program, &kernel);
+    kernel.SetKernelAttrType(RT_KERNEL_ATTR_TYPE_MIX);
+    ret = GetPrefetchCnt(&kernel);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(kernel.PrefetchCnt1_(), 5);
     EXPECT_EQ(kernel.PrefetchCnt2_(), 0);
 
-    // MACH_AI_VECTOR + MIX_AIC_AIV_MAIN_AIV
+    // RT_KERNEL_ATTR_TYPE_VECTOR + MIX_AIC_AIV_MAIN_AIV
     kernel.SetPrefetchCnt1_(0);
     kernel.SetPrefetchCnt2_(0);
     kernel.SetMixType(static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIV));
-    program->SetMachine(Program::MACH_AI_VECTOR);
-    ret = GetPrefetchCnt(program, &kernel);
+    kernel.SetKernelAttrType(RT_KERNEL_ATTR_TYPE_MIX);
+    ret = GetPrefetchCnt(&kernel);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(kernel.PrefetchCnt1_(), 5);
     EXPECT_EQ(kernel.PrefetchCnt2_(), 0);
@@ -575,8 +583,8 @@ TEST_F(DavidTest, GetPrefetchCnt_program_kernel)
     kernel.SetPrefetchCnt1_(0);
     kernel.SetPrefetchCnt2_(0);
     kernel.SetMixType(static_cast<uint8_t>(MIX_AIC_AIV_MAIN_AIV));
-    program->SetMachine(Program::MACH_INVALID_CPU);
-    ret = GetPrefetchCnt(program, &kernel);
+    kernel.SetKernelAttrType(static_cast<rtKernelAttrType>(RT_KERNEL_ATTR_TYPE_INVALID));
+    ret = GetPrefetchCnt(&kernel);
     EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
     EXPECT_EQ(kernel.PrefetchCnt1_(), 0);
     EXPECT_EQ(kernel.PrefetchCnt2_(), 0);
@@ -595,10 +603,14 @@ TEST_F(DavidTaskTest, construct_davidsqe_for_model_maintaince)
     Model *model;
     rtModel_t modelHandle = nullptr;
     Stream *stream;
+    rtStream_t streamHandle = nullptr;
 
-    ret = rtStreamCreate((rtStream_t *)&stream, 0);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtStreamCreate(&streamHandle, 0);
+    ASSERT_EQ(ret, RT_ERROR_NONE);
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    ASSERT_NE(stream, nullptr);
     ret = rtModelCreate(&modelHandle, 0);
+
     EXPECT_EQ(ret, RT_ERROR_NONE);
     model = rt_ut::UnwrapOrNull<Model>(modelHandle);
 
@@ -636,7 +648,7 @@ TEST_F(DavidTaskTest, construct_davidsqe_for_model_maintaince)
     stream->SetLatestModlId(model->Id_());
     (void)CmoAddrTaskInit(&maintainceTask, (void *)&addr, RT_CMO_INVALID);
     stream->DelModel(model);
-    ret = rtStreamDestroy(stream);
+    ret = rtStreamDestroy(streamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtModelDestroy(modelHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -1258,10 +1270,11 @@ TEST_F(DavidTaskTest, construct_davidsqe_for_davinci)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', 'd', '\0'};
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0UL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
     ((Runtime *)Runtime::Instance())->kernelTable_.Add(kernel);
     uint64_t sqBaseAddr = 0U;
     rtDavidSqe_t *sqeAddr = sqe;
@@ -1271,17 +1284,17 @@ TEST_F(DavidTaskTest, construct_davidsqe_for_davinci)
     stream_->SetSqBaseAddr(newSqAddr);
     sqeAddr = reinterpret_cast<rtDavidSqe_t *>(stream_->GetSqBaseAddr() + (pos << SHIFT_SIX_SIZE));
 
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
     task.id = 0;
     task.u.aicTaskInfo.kernel = kernel;
     ToConstructDavidSqe(&task, sqeAddr, stream_->GetSqBaseAddr());
     EXPECT_EQ(sqe->aicpuControlSqe.header.type, RT_DAVID_SQE_TYPE_AIC);
-    AicTaskInit(&task, Program::MACH_AI_VECTOR, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AIVEC);
     ToConstructDavidSqe(&task, sqeAddr, stream_->GetSqBaseAddr());
     EXPECT_EQ(sqe->aicpuControlSqe.header.type, RT_DAVID_SQE_TYPE_AIV);
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
     TaskUnInitProc(&task);
     stream_->SetSqBaseAddr(oldSqAddr);
@@ -1298,16 +1311,17 @@ TEST_F(DavidTaskTest, check_prefetch_cnt_on_construct_davidsqe_for_aic_mix_task)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', 'd', '\0'};
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0UL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
     ((Runtime *)Runtime::Instance())->kernelTable_.Add(kernel);
 
     kernel->SetPrefetchCnt1_(0x2);
     kernel->SetPrefetchCnt2_(0x4);
 
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
     task.id = 0;
     task.u.aicTaskInfo.kernel = kernel;
@@ -1317,14 +1331,14 @@ TEST_F(DavidTaskTest, check_prefetch_cnt_on_construct_davidsqe_for_aic_mix_task)
     EXPECT_EQ(sqe.aicAivSqe.header.type, RT_DAVID_SQE_TYPE_AIC);
     EXPECT_EQ(sqe.aicAivSqe.aicIcachePrefetchCnt, 0x2);
 
-    AicTaskInit(&task, Program::MACH_AI_VECTOR, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AIVEC);
     kernel->SetMixType(MIX_AIV);
     ToConstructDavidSqe(&task, &sqe, 0U);
     EXPECT_EQ(sqe.aicAivSqe.header.type, RT_DAVID_SQE_TYPE_AIV);
     EXPECT_EQ(sqe.aicAivSqe.aivIcachePrefetchCnt, 0x2);
 
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     kernel->SetMixType(MIX_AIC_AIV_MAIN_AIC);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
     ToConstructDavidSqe(&task, &sqe, 0U);
@@ -1343,16 +1357,17 @@ TEST_F(DavidTaskTest, check_prefetch_cnt_on_construct_davidsqe_for_aicaiv_nomix_
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', 'd', '\0'};
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0UL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
     ((Runtime *)Runtime::Instance())->kernelTable_.Add(kernel);
 
     kernel->SetPrefetchCnt1_(0x2);
     kernel->SetPrefetchCnt2_(0x4);
 
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
     task.id = 0;
     task.u.aicTaskInfo.kernel = kernel;
@@ -1360,14 +1375,14 @@ TEST_F(DavidTaskTest, check_prefetch_cnt_on_construct_davidsqe_for_aicaiv_nomix_
     EXPECT_EQ(sqe.aicAivSqe.header.type, RT_DAVID_SQE_TYPE_AIC);
     EXPECT_EQ(sqe.aicAivSqe.aicIcachePrefetchCnt, 0x2);
 
-    AicTaskInit(&task, Program::MACH_AI_VECTOR, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AIVEC);
     ToConstructDavidSqe(&task, &sqe, 0U);
     EXPECT_EQ(sqe.aicAivSqe.header.type, RT_DAVID_SQE_TYPE_AIV);
     EXPECT_EQ(sqe.aicAivSqe.aivIcachePrefetchCnt, 0x2);
     ((Runtime *)Runtime::Instance())->SetBiuperfProfFlag(true);
     ((Runtime *)Runtime::Instance())->SetL2CacheProfFlag(true);
-    AicTaskInit(&task, Program::MACH_AI_VECTOR, 1, 2, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, 2, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AIVEC);
     ToConstructDavidSqe(&task, &sqe, 0U);
     TaskUnInitProc(&task);
@@ -1383,13 +1398,14 @@ TEST_F(DavidTaskTest, config_schem_mode_on_construct_davidsqe_for_aic_mix_task)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', 'd', '\0'};
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0UL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
     ((Runtime *)Runtime::Instance())->kernelTable_.Add(kernel);
 
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
     task.id = 0;
     task.u.aicTaskInfo.kernel = kernel;
@@ -1408,13 +1424,13 @@ TEST_F(DavidTaskTest, config_schem_mode_on_construct_davidsqe_for_aic_mix_task)
     ToConstructDavidSqe(&task, &sqe, 0U);
     EXPECT_EQ(sqe.aicAivSqe.schem, RT_SCHEM_MODE_BATCH);
     // AIV场景优先级配置
-    AicTaskInit(&task, Program::MACH_AI_VECTOR, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AIVEC);
     kernel->SetMixType(MIX_AIV);
     ToConstructDavidSqe(&task, &sqe, 0U);
     EXPECT_EQ(sqe.aicAivSqe.schem, RT_SCHEM_MODE_BATCH);
     // MIX_MAIN_AIC场景优先级配置
-    AicTaskInit(&task, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     kernel->SetMixType(MIX_AIC_AIV_MAIN_AIC);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
     ToConstructDavidSqe(&task, &sqe, 0U);
@@ -1462,7 +1478,7 @@ TEST_F(DavidTaskTest, construct_davidsqe_for_build_multiple_task)
     MOCKER_CPP_VIRTUAL(loader, &UmaArgLoader::LoadCpuKernelArgs).stubs().will(returnValue(0));
     rtError_t errorRet;
     void *args[] = {&errorRet, NULL};
-    rtTaskDesc_t taskDesc[2];
+    rtTaskDesc_t taskDesc[2] = {};
     rtMultipleTaskInfo_t multipleTaskInfo = {};
     multipleTaskInfo.taskNum = sizeof(taskDesc) / sizeof(taskDesc[0]);
     multipleTaskInfo.taskDesc = taskDesc;
@@ -1495,7 +1511,6 @@ TEST_F(DavidTaskTest, construct_davidsqe_for_build_multiple_task)
     InitByStream(task, stream_);
     DavinciMultipleTaskInit(task, &multipleTaskInfo, 0U);
 
-    MOCKER_CPP(&DavidArgManage::UpdateAddrField).stubs();
     ToConstructDavidSqe(task, sqe, sqBaseAddr);
     auto taskNum = GetSendDavidSqeNum(task);
     EXPECT_EQ(taskNum, 2);
@@ -1901,21 +1916,22 @@ TEST_F(DavidTaskTest, base_task_ubdma_doorbell)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    InitByStream(&task, (Stream *)stream);
+    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    InitByStream(&task, streamObj);
     task.id = 0;
     UbDbSendTaskInit(&task, &dbInfo, 0);
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(sizeof(rtDavidSqe_t));
     uint64_t sqBaseAddr = 0U;
     rtDavidSqe_t *sqeAddr = sqe;
     uint16_t pos = task.id;
-    uint64_t oldSqAddr = ((Stream *)stream)->GetSqBaseAddr();
+    uint64_t oldSqAddr = streamObj->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
-    ((Stream *)stream)->SetSqBaseAddr(newSqAddr);
+    streamObj->SetSqBaseAddr(newSqAddr);
     sqeAddr = reinterpret_cast<rtDavidSqe_t *>(newSqAddr + (pos << SHIFT_SIX_SIZE));
     ToConstructDavidSqe(&task, sqe, sqBaseAddr);
     ToConstructDavidSqe(&task, sqeAddr, newSqAddr);
     Complete(&task, 0);
-    ((Stream *)stream)->SetSqBaseAddr(oldSqAddr);
+    streamObj->SetSqBaseAddr(oldSqAddr);
     rtStreamDestroy(stream);
     error = rtDeviceReset(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1944,14 +1960,16 @@ TEST_F(DavidTaskTest, base_task_ubdma_doorbell_DoCompleteSuccess)
 {
     rtError_t error;
     Stream *stream;
+    rtStream_t streamHandle = nullptr;
 
     error = rtRegTaskFailCallbackByModule("taskFailCallBackForDoorBell", TaskFailCallBackForDoorBell);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtSetDevice(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtStreamCreate((rtStream_t *)&stream, 0);
+    error = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
 
     TaskInfo task = {};
     rtUbDbInfo_t dbInfo;
@@ -1972,7 +1990,7 @@ TEST_F(DavidTaskTest, base_task_ubdma_doorbell_DoCompleteSuccess)
     SetStarsResult(&task, cqe);
     Complete(&task, 0);
 
-    rtStreamDestroy(stream);
+    rtStreamDestroy(streamHandle);
     error = rtDeviceReset(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -2318,10 +2336,11 @@ TEST_F(DavidTaskTest, aic_task_sw_rror_proc1_for_fusion_search_kernel)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', 'd', '\0'};
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0UL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     DeviceErrorProc *errorProc = new DeviceErrorProc(dev_);
     StarsDeviceErrorInfo errorInfo = {};
@@ -2614,7 +2633,7 @@ TEST_F(DavidTaskTest, aicore_task_hw_r_error_not_support_get_fault_event)
     faultEventFlag = 0;
     EXPECT_EQ(ret, RT_ERROR_NONE);
     const DeviceFaultType faultType = dev_->GetDeviceFaultType();
-    EXPECT_EQ(faultType, DeviceFaultType::NO_ERROR);
+    EXPECT_EQ(faultType, DeviceFaultType::HBM_UCE_ERROR);
     GlobalMockObject::verify();
     delete errorProc;
 }
@@ -2655,7 +2674,7 @@ TEST_F(DavidTaskTest, aicore_task_hw_r_error_mte_error_proc)
     faultEventFlag = 0;
     EXPECT_EQ(ret, RT_ERROR_NONE);
     const DeviceFaultType faultType = dev_->GetDeviceFaultType();
-    EXPECT_EQ(faultType, DeviceFaultType::AICORE_UNKNOWN_ERROR);
+    EXPECT_EQ(faultType, DeviceFaultType::HBM_UCE_ERROR);
     dev_->SetDeviceFaultType(DeviceFaultType::NO_ERROR);
     GlobalMockObject::verify();
     delete errorProc;
@@ -2770,7 +2789,7 @@ TEST_F(DavidTaskTest, ProcessStarsSdmaErrorInfoSupportRasAndNotSupportGetFaultEv
     faultEventFlag = 0;
     EXPECT_EQ(ret, RT_ERROR_NONE);
     const DeviceFaultType faultType = dev_->GetDeviceFaultType();
-    EXPECT_EQ(faultType, DeviceFaultType::NO_ERROR);
+    EXPECT_EQ(faultType, DeviceFaultType::HBM_UCE_ERROR);
     GlobalMockObject::verify();
     delete errorProc;
 }
@@ -2952,9 +2971,12 @@ TEST_F(DavidTaskTest, MapFusionCcuErrorCodeForFastRecovery)
     rtError_t ret;
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     Stream *stream;
+    rtStream_t streamHandle = nullptr;
 
-    ret = rtStreamCreate((rtStream_t *)&stream, 0);
-    EXPECT_EQ(ret, RT_ERROR_NONE);
+    ret = rtStreamCreate(&streamHandle, 0);
+    ASSERT_EQ(ret, RT_ERROR_NONE);
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
+    ASSERT_NE(stream, nullptr);
 
     TaskInfo taskInfo = {0};
     taskInfo.errorCode = AICPU_HCCL_OP_UB_DDRC_FAILED;
@@ -2996,7 +3018,7 @@ TEST_F(DavidTaskTest, MapFusionCcuErrorCodeForFastRecovery)
     ProcessDavidStarsCcuErrorInfo(&errorInfo, 0, taskInfo.stream->Device_(), nullptr);
     EXPECT_EQ(taskInfo.mte_error, TS_ERROR_LINK_ERROR);
 
-    ret = rtStreamDestroy(stream);
+    ret = rtStreamDestroy(streamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
 }
@@ -3006,9 +3028,11 @@ TEST_F(DavidTaskTest, MapCcuErrorCodeForFastRecovery)
     rtError_t ret;
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     Stream *stream;
+    rtStream_t streamHandle = nullptr;
 
-    ret = rtStreamCreate((rtStream_t *)&stream, 0);
+    ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
 
     TaskInfo taskInfo = {0};
     taskInfo.errorCode = AICPU_HCCL_OP_UB_DDRC_FAILED;
@@ -3050,7 +3074,7 @@ TEST_F(DavidTaskTest, MapCcuErrorCodeForFastRecovery)
     ProcessDavidStarsCcuErrorInfo(&errorInfo, 0, taskInfo.stream->Device_(), nullptr);
     EXPECT_EQ(taskInfo.mte_error, TS_ERROR_LINK_ERROR);
 
-    ret = rtStreamDestroy(stream);
+    ret = rtStreamDestroy(streamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ((Runtime *)Runtime::Instance())->DeviceRelease(device);
 }
@@ -3067,7 +3091,8 @@ TEST_F(DavidTaskTest, base_task_ubdma_direct)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    InitByStream(&task, (Stream *)stream);
+    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    InitByStream(&task, streamObj);
     TaskCommonInfoInit(&task);
     DirectSendTaskInfo *directSend = &(task.u.directSendTask);
     task.type = TS_TASK_TYPE_DIRECT_SEND;
@@ -3106,7 +3131,8 @@ TEST_F(DavidTaskTest, toConstructDavidSqeForModelUpdateTask)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    InitByStream(&task, (Stream *)stream);
+    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    InitByStream(&task, streamObj);
     uint16_t desStreamId = 0;
     uint16_t destaskId = 0;
     uint16_t exeStreamId = 0;
@@ -3122,14 +3148,14 @@ TEST_F(DavidTaskTest, toConstructDavidSqeForModelUpdateTask)
     task.id = 0;
     rtDavidSqe_t *sqeAddr = sqe;
     uint16_t pos = task.id;
-    uint64_t oldSqAddr = ((Stream *)stream)->GetSqBaseAddr();
+    uint64_t oldSqAddr = streamObj->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
-    ((Stream *)stream)->SetSqBaseAddr(newSqAddr);
+    streamObj->SetSqBaseAddr(newSqAddr);
     sqeAddr = reinterpret_cast<rtDavidSqe_t *>(newSqAddr + (pos << SHIFT_SIX_SIZE));
     ToConstructDavidSqe(&task, sqeAddr, newSqAddr);
     EXPECT_EQ(sqe->phSqe.taskType, TS_TASK_TYPE_MODEL_TASK_UPDATE);
     Complete(&task, 0);
-    ((Stream *)stream)->SetSqBaseAddr(oldSqAddr);
+    streamObj->SetSqBaseAddr(oldSqAddr);
     rtStreamDestroy(stream);
     error = rtDeviceReset(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -3150,7 +3176,8 @@ TEST_F(DavidTaskTest, toConstructDavidSqeForAicpuInfoLoadTask)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    InitByStream(&task, (Stream *)stream);
+    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    InitByStream(&task, streamObj);
     const void *const aicpuInfo = nullptr;
     uint32_t length = 0;
     rtError_t ret = AicpuInfoLoadTaskInit(&task, aicpuInfo, length);
@@ -3161,13 +3188,13 @@ TEST_F(DavidTaskTest, toConstructDavidSqeForAicpuInfoLoadTask)
     task.id = 0;
     rtDavidSqe_t *sqeAddr = sqe;
     uint16_t pos = task.id;
-    uint64_t oldSqAddr = ((Stream *)stream)->GetSqBaseAddr();
+    uint64_t oldSqAddr = streamObj->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
-    ((Stream *)stream)->SetSqBaseAddr(newSqAddr);
+    streamObj->SetSqBaseAddr(newSqAddr);
     sqeAddr = reinterpret_cast<rtDavidSqe_t *>(newSqAddr + (pos << SHIFT_SIX_SIZE));
     ToConstructDavidSqe(&task, sqeAddr, newSqAddr);
     Complete(&task, 0);
-    ((Stream *)stream)->SetSqBaseAddr(oldSqAddr);
+    streamObj->SetSqBaseAddr(oldSqAddr);
     rtStreamDestroy(stream);
     error = rtDeviceReset(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -3188,7 +3215,8 @@ TEST_F(DavidTaskTest, toConstructDavidSqeForNopTask)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    InitByStream(&task, (Stream *)stream);
+    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    InitByStream(&task, streamObj);
     rtError_t ret = NopTaskInit(&task);
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(sizeof(rtDavidSqe_t));
     uint64_t sqBaseAddr = 0U;
@@ -3197,14 +3225,14 @@ TEST_F(DavidTaskTest, toConstructDavidSqeForNopTask)
     task.id = 0;
     rtDavidSqe_t *sqeAddr = sqe;
     uint16_t pos = task.id;
-    uint64_t oldSqAddr = ((Stream *)stream)->GetSqBaseAddr();
+    uint64_t oldSqAddr = streamObj->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
-    ((Stream *)stream)->SetSqBaseAddr(newSqAddr);
+    streamObj->SetSqBaseAddr(newSqAddr);
 
     sqeAddr = reinterpret_cast<rtDavidSqe_t *>(newSqAddr + (pos << SHIFT_SIX_SIZE));
     ToConstructDavidSqe(&task, sqeAddr, newSqAddr);
     Complete(&task, 0);
-    ((Stream *)stream)->SetSqBaseAddr(oldSqAddr);
+    streamObj->SetSqBaseAddr(oldSqAddr);
     rtStreamDestroy(stream);
     error = rtDeviceReset(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -3227,7 +3255,7 @@ TEST_F(DavidTaskTest, AixKernelTaskInitForFusion_test)
     EXPECT_EQ(task.u.fusionKernelTask.aicAivType, 1U);
 
     info.mixType = NO_MIX;
-    info.mach = Program::MACH_AI_VECTOR;
+    info.kernelAttrType = RT_KERNEL_ATTR_TYPE_VECTOR;
     AixKernelTaskInitForFusion(&task, &info, &cfg);
     EXPECT_EQ(task.u.fusionKernelTask.aicAivType, 1U);
 }
@@ -3277,14 +3305,16 @@ TEST_F(DavidTaskTest, base_task_ubdma_direct_DoCompleteSuccess)
 {
     rtError_t error;
     Stream *stream;
+    rtStream_t streamHandle = nullptr;
 
     error = rtRegTaskFailCallbackByModule("taskFailCallBackForDirectWqe", TaskFailCallBackForDirectWqe);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtSetDevice(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = rtStreamCreate((rtStream_t *)&stream, 0);
+    error = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
 
     TaskInfo task = {};
     rtUbWqeInfo_t wqeInfo;
@@ -3305,7 +3335,7 @@ TEST_F(DavidTaskTest, base_task_ubdma_direct_DoCompleteSuccess)
 
     free(wqeInfo.wqe);
     wqeInfo.wqe = nullptr;
-    rtStreamDestroy(stream);
+    rtStreamDestroy(streamHandle);
     error = rtDeviceReset(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -3340,12 +3370,14 @@ TEST_F(DavidTaskTest1, memcpy_async_to_ConstructDavidAsyncDmaSqe)
 {
     rtError_t error;
     Stream *stream;
+    rtStream_t streamHandle = nullptr;
     TaskInfo memcpyTask = {};
     error = rtSetDevice(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtStreamCreate((rtStream_t *)&stream, 0);
+    error = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
     Driver *drv;
     drv = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
     ((RawDevice *)(stream->device_))->driver_ = drv;
@@ -3362,7 +3394,7 @@ TEST_F(DavidTaskTest1, memcpy_async_to_ConstructDavidAsyncDmaSqe)
     uint64_t sqBaseAddr = 0U;
     ToConstructDavidSqe(&memcpyTask, sqe, sqBaseAddr);
     TaskUnInitProc(&memcpyTask);
-    rtStreamDestroy(stream);
+    rtStreamDestroy(streamHandle);
     error = rtDeviceReset(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
@@ -3371,11 +3403,13 @@ TEST_F(DavidTaskTest1, memcpy_async_to_ConstructDavidAsyncUbDbSqe)
 {
     rtError_t error;
     Stream *stream;
+    rtStream_t streamHandle = nullptr;
     TaskInfo memcpyTask = {};
     error = rtSetDevice(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtStreamCreate((rtStream_t *)&stream, 0);
+    error = rtStreamCreate(&streamHandle, 0);
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
     stream->SetBindFlag(true);
     EXPECT_EQ(error, RT_ERROR_NONE);
     Driver *drv;
@@ -3394,7 +3428,7 @@ TEST_F(DavidTaskTest1, memcpy_async_to_ConstructDavidAsyncUbDbSqe)
     uint64_t sqBaseAddr = 0U;
     ToConstructDavidSqe(&memcpyTask, sqe, sqBaseAddr);
     TaskUnInitProc(&memcpyTask);
-    rtStreamDestroy(stream);
+    rtStreamDestroy(streamHandle);
     error = rtDeviceReset(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
@@ -3530,9 +3564,10 @@ TEST_F(DavidTaskTest1, construct_davidsqe_for_fusion_kernel_launch_1)
     const void *stubFunc = (void *)0x02;
     const char *stubName = "abc";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0UL, program, RT_KERNEL_ATTR_TYPE_AICORE, 0);
+    kernel->SetStub_(stubFunc);
 
     rtError_t error;
     rtDavidSqe_t sqe[5];
@@ -3782,7 +3817,7 @@ TEST_F(DavidTaskTest1, load_args_for_aicore_task)
     argsInfo.isNoNeedH2DCopy = 1U;
     argsInfo.args = &arg;
     argsInfo.argsSize = sizeof(arg);
-    AicTaskInit(&kernTask, Program::MACH_AI_CORE, 1, 1, nullptr);
+    AicTaskInit(&kernTask, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
     EXPECT_EQ(kernTask.type, TS_TASK_TYPE_KERNEL_AICORE);
     kernTask.u.aicTaskInfo.argsInfo = &argsInfo;
     stream_->isHasPcieBar_ = true;
@@ -3803,9 +3838,12 @@ TEST_F(DavidTaskTest1, construct_davidsqe_for_cmo_addr)
     Model *model;
     rtModel_t modelHandle = nullptr;
     Stream *stream;
+    rtStream_t streamHandle = nullptr;
 
-    ret = rtStreamCreate((rtStream_t *)&stream, 0);
+    ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
     ret = rtModelCreate(&modelHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     model = rt_ut::UnwrapOrNull<Model>(modelHandle);
@@ -3822,7 +3860,7 @@ TEST_F(DavidTaskTest1, construct_davidsqe_for_cmo_addr)
     (void)CmoAddrTaskInit(&cmoAddrTask, (void *)addr, RT_CMO_INVALID);
     PrintErrorInfo(&cmoAddrTask, 0);
     stream->DelModel(model);
-    ret = rtStreamDestroy(stream);
+    ret = rtStreamDestroy(streamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtModelDestroy(modelHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -3834,10 +3872,14 @@ TEST_F(DavidTaskTest1, construct_davidsqe_for_cmo_addr_error)
     Model *model;
     rtModel_t modelHandle = nullptr;
     Stream *stream;
+    rtStream_t streamHandle = nullptr;
 
-    ret = rtStreamCreate((rtStream_t *)&stream, 0);
+    ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
     ret = rtModelCreate(&modelHandle, 0);
+
     EXPECT_EQ(ret, RT_ERROR_NONE);
     model = rt_ut::UnwrapOrNull<Model>(modelHandle);
 
@@ -3849,7 +3891,7 @@ TEST_F(DavidTaskTest1, construct_davidsqe_for_cmo_addr_error)
     uint8_t addr[64];
     (void)CmoAddrTaskInit(&cmoAddrTask, (void *)addr, RT_CMO_INVALID);
     PrintErrorInfo(&cmoAddrTask, 0);
-    ret = rtStreamDestroy(stream);
+    ret = rtStreamDestroy(streamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtModelDestroy(modelHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -3861,9 +3903,12 @@ TEST_F(DavidTaskTest1, construct_davidsqe_for_cmo_addr_error2)
     Model *model;
     rtModel_t modelHandle = nullptr;
     Stream *stream;
+    rtStream_t streamHandle = nullptr;
 
-    ret = rtStreamCreate((rtStream_t *)&stream, 0);
+    ret = rtStreamCreate(&streamHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
+
+    stream = rt_ut::UnwrapOrNull<Stream>(streamHandle);
     ret = rtModelCreate(&modelHandle, 0);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     model = rt_ut::UnwrapOrNull<Model>(modelHandle);
@@ -3880,7 +3925,7 @@ TEST_F(DavidTaskTest1, construct_davidsqe_for_cmo_addr_error2)
     (void)CmoAddrTaskInit(&cmoAddrTask, (void *)addr, RT_CMO_INVALID);
     PrintErrorInfo(&cmoAddrTask, 0);
     stream->DelModel(model);
-    ret = rtStreamDestroy(stream);
+    ret = rtStreamDestroy(streamHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtModelDestroy(modelHandle);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -4206,7 +4251,7 @@ TEST_F(DavidTaskTest2, set_stars_result_for_aicpu_task_on_end_of_seq)
 TEST_F(DavidTaskTest1, construct_davidsqe_for_stream_active)
 {
     TaskInfo streamActiveTask = {};
-    InitByStream(&streamActiveTask, (Stream *)stream_);
+    InitByStream(&streamActiveTask, stream_);
 
     rtError_t ret = RT_ERROR_NONE;
     uint32_t addr = 0x111;
@@ -4257,21 +4302,22 @@ TEST_F(DavidApiTest, test_memcpy_async_ptr_for_david)
     rtError_t error;
     rtStream_t stream;
     EXPECT_EQ(rtStreamCreate(&stream, 0), RT_ERROR_NONE);
-    ((Stream *)stream)->SetSqMemAttr(false);
+    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    streamObj->SetSqMemAttr(false);
     rtDavidSqe_t *sqe = (rtDavidSqe_t *)(malloc(sizeof(rtDavidSqe_t)));
-    uint64_t oldSqAddr = ((Stream *)stream)->GetSqBaseAddr();
+    uint64_t oldSqAddr = streamObj->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
-    ((Stream *)stream)->SetSqBaseAddr(newSqAddr);
+    streamObj->SetSqBaseAddr(newSqAddr);
     MOCKER(MemcpyAsyncTaskInitV1).stubs().will(invoke(MemcpyAsyncTaskInitV1Stub));
 
     void *addr = (void *)0x100;
     ApiImplDavid apiImpl;
-    ((Stream *)stream)->Context_()->SetCtxMode(STOP_ON_FAILURE);
-    ((Stream *)stream)->Context_()->SetFailureError(RT_ERROR_CONTEXT_ABORT_ON_FAILURE);
-    ((Stream *)stream)->SetFailureMode(STOP_ON_FAILURE);
-    error = apiImpl.MemcpyAsyncPtr(addr, 64, RT_MEMCPY_ADDR_DEVICE_TO_DEVICE, (Stream *)stream, 0);
+    streamObj->Context_()->SetCtxMode(STOP_ON_FAILURE);
+    streamObj->Context_()->SetFailureError(RT_ERROR_CONTEXT_ABORT_ON_FAILURE);
+    streamObj->SetFailureMode(STOP_ON_FAILURE);
+    error = apiImpl.MemcpyAsyncPtr(addr, 64, RT_MEMCPY_ADDR_DEVICE_TO_DEVICE, streamObj, 0);
     EXPECT_EQ(error, RT_ERROR_CONTEXT_ABORT_ON_FAILURE);
-    ((Stream *)stream)->SetSqBaseAddr(oldSqAddr);
+    streamObj->SetSqBaseAddr(oldSqAddr);
     free(sqe);
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_DRV_ERR));
     EXPECT_EQ(rtStreamDestroy(stream), RT_ERROR_NONE);
@@ -4284,7 +4330,7 @@ TEST_F(DavidApiTest, test_judge_head_tail_pos_for_david0)
     rtEventStatus_t status;
     EXPECT_EQ(rtStreamCreate(&stream, 0), RT_ERROR_NONE);
 
-    DavidStream *davidStream = (DavidStream *)stream;
+    Stream *davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
     davidStream->SetSqMemAttr(false);
 
     NpuDriver drv;
@@ -4326,7 +4372,7 @@ TEST_F(DavidApiTest, test_judge_head_tail_pos_for_david00)
     rtEventStatus_t status;
     EXPECT_EQ(rtStreamCreate(&stream, 0), RT_ERROR_NONE);
 
-    DavidStream *davidStream = (DavidStream *)stream;
+    Stream *davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
     davidStream->SetSqMemAttr(false);
 
     NpuDriver drv;
@@ -4371,14 +4417,15 @@ TEST_F(DavidApiTest, test_judge_head_tail_pos_for_david1)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    DavidStream *davidStream = (DavidStream *)stream;
+    Stream *davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
     davidStream->SetSqMemAttr(false);
 
     error = rtEventCreateWithFlag(&event, RT_EVENT_WITH_FLAG);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    ((Event *)event)->SetRecord(true);
-    ((Event *)event)->Context_()->SetCtxMode(CONTINUE_ON_FAILURE);
+    Event *eventObj = rt_ut::UnwrapOrNull<Event>(event);
+    eventObj->SetRecord(true);
+    eventObj->Context_()->SetCtxMode(CONTINUE_ON_FAILURE);
     error = rtEventQueryStatus(event, &status);
     if (status == RT_EVENT_RECORDED) {
         EXPECT_EQ(status, RT_EVENT_RECORDED);
@@ -4386,7 +4433,7 @@ TEST_F(DavidApiTest, test_judge_head_tail_pos_for_david1)
         EXPECT_EQ(status, RT_EVENT_INIT);
     }
 
-    ((Event *)event)->SetRecord(false);
+    eventObj->SetRecord(false);
 
     error = rtEventDestroy(event);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
@@ -4403,7 +4450,7 @@ TEST_F(DavidApiTest, test_judge_head_tail_pos_for_david2)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-    DavidStream *davidStream = (DavidStream *)stream;
+    Stream *davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
     davidStream->SetSqMemAttr(false);
     NpuDriver drv;
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::GetSqHead).stubs().will(returnValue((int32_t)RT_ERROR_NONE));
@@ -4424,7 +4471,7 @@ TEST_F(DavidApiTest, test_judge_head_tail_pos_for_david3)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-    DavidStream *davidStream = (DavidStream *)stream;
+    Stream *davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
     davidStream->SetSqMemAttr(false);
     NpuDriver drv;
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::GetSqHead).stubs().will(returnValue((int32_t)RT_ERROR_NONE));
@@ -4451,7 +4498,7 @@ TEST_F(DavidApiTest, test_query_wait_task_for_david0)
     bool isWaitFlag = false;
     EXPECT_EQ(rtStreamCreate(&stream, 0), RT_ERROR_NONE);
 
-    DavidStream *davidStream = (DavidStream *)stream;
+    Stream *davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
     davidStream->SetSqMemAttr(false);
 
     error = davidStream->GetLastTaskIdFromRtsq(taskId);
@@ -4497,7 +4544,7 @@ TEST_F(DavidApiTest, test_query_wait_task_for_david1)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-    DavidStream *davidStream = (DavidStream *)stream;
+    Stream *davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
     davidStream->SetSqMemAttr(false);
 
     struct halSqCqQueryInfo queryInfoIn = {};
@@ -4540,7 +4587,7 @@ TEST_F(DavidApiTest, test_query_wait_task_for_david2)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-    DavidStream *davidStream = (DavidStream *)stream;
+    Stream *davidStream = rt_ut::UnwrapOrNull<Stream>(stream);
     davidStream->SetSqMemAttr(false);
     NpuDriver drv;
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::GetSqHead).stubs().will(returnValue((int32_t)RT_ERROR_NONE));
@@ -4634,7 +4681,8 @@ TEST_F(DavidTaskTest, CheckTaskCanSend_device_down)
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_DEFAULT);
     EXPECT_EQ(res, RT_ERROR_NONE);
 
-    Engine *engine = ((RawDevice *)(((Stream *)stream)->Device_()))->Engine_();
+    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    Engine *engine = ((RawDevice *)(streamObj->Device_()))->Engine_();
     engine->GetDevice()->SetDevStatus(RT_ERROR_LOST_HEARTBEAT);
     rtError_t error = rtCmoTaskLaunch(&cmoTask, nullptr, 0);
     EXPECT_EQ(error, ACL_ERROR_RT_LOST_HEARTBEAT);
@@ -4652,7 +4700,8 @@ TEST_F(DavidTaskTest, CheckTaskCanSend_abortStatus_abnormal)
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_DEFAULT);
     EXPECT_EQ(res, RT_ERROR_NONE);
 
-    ((Stream *)stream)->Device_()->SetDeviceStatus(RT_ERROR_DEVICE_TASK_ABORT);
+    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    streamObj->Device_()->SetDeviceStatus(RT_ERROR_DEVICE_TASK_ABORT);
     rtError_t error = rtCmoTaskLaunch(&cmoTask, stream, 0);
     EXPECT_EQ(error, ACL_ERROR_RT_DEVICE_TASK_ABORT);
     rtStreamDestroy(stream);
@@ -4695,9 +4744,10 @@ TEST_F(DavidTaskTest, test_enter_failure0)
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_DEFAULT);
     EXPECT_EQ(res, RT_ERROR_NONE);
 
-    ((DavidStream *)stream)->Context_()->SetCtxMode(STOP_ON_FAILURE);
-    ((DavidStream *)stream)->EnterFailureAbort();
-    EXPECT_EQ(((DavidStream *)stream)->GetFailureMode(), 2);
+    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    streamObj->Context_()->SetCtxMode(STOP_ON_FAILURE);
+    streamObj->EnterFailureAbort();
+    EXPECT_EQ(streamObj->GetFailureMode(), 2);
     rtStreamDestroy(stream);
 }
 
@@ -4707,10 +4757,11 @@ TEST_F(DavidTaskTest, test_enter_failure1)
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_DEFAULT);
     EXPECT_EQ(res, RT_ERROR_NONE);
 
-    ((DavidStream *)stream)->Context_()->SetCtxMode(CONTINUE_ON_FAILURE);
-    ((DavidStream *)stream)->SetContext(nullptr);
-    ((DavidStream *)stream)->EnterFailureAbort();
-    EXPECT_EQ(((DavidStream *)stream)->GetFailureMode(), 0);
+    Stream *streamObj = rt_ut::UnwrapOrNull<Stream>(stream);
+    streamObj->Context_()->SetCtxMode(CONTINUE_ON_FAILURE);
+    streamObj->SetContext(nullptr);
+    streamObj->EnterFailureAbort();
+    EXPECT_EQ(streamObj->GetFailureMode(), 0);
     rtStreamDestroy(stream);
 }
 
@@ -4976,4 +5027,37 @@ TEST_F(DavidTaskTest, ClearFastRingBuffer_basic)
     ctrlInfo->tail = 1U;
     errorProc->ProcClearFastRingBuffer();
     EXPECT_EQ(ctrlInfo->head, 1U);
+}
+
+TEST_F(DavidTaskTest, LoadArgsInfoForAicpuKernelTask_LoadFailed)
+{
+    rtError_t error = RT_ERROR_NONE;
+    TaskInfo kernTask = {};
+    InitByStream(&kernTask, stream_);
+    
+    uint64_t arg = 0x123456789;
+    rtArgsEx_t argsInfo = {};
+    argsInfo.isNoNeedH2DCopy = 1U;
+    argsInfo.args = &arg;
+    argsInfo.argsSize = 2048U;  // 超过 RTS_LITE_PCIE_BAR_COPY_SIZE_NEW (1024)，触发 Load 失败
+    
+    AicpuTaskInit(&kernTask, 1, 1);
+    kernTask.u.aicpuTaskInfo.argsInfo = &argsInfo;
+    stream_->isHasPcieBar_ = true;
+    stream_->taskResMang_->taskRes_[0].copyDev = (void *)1000;
+    
+    error = LoadArgsInfo(&kernTask, stream_, 0);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+    
+    TaskUnInitProc(&kernTask);
+}
+
+TEST_F(DavidTaskTest, GetPageFaultCount_stub_no_support)
+{
+    MOCKER(NpuDriver::GetPageFaultCount)
+        .stubs()
+        .will(returnValue(RT_ERROR_FEATURE_NOT_SUPPORT));
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
+    rtInstance->ReportPageFaultProc();
+    EXPECT_EQ(rtInstance->pageFaultSupportFlag_, false);
 }

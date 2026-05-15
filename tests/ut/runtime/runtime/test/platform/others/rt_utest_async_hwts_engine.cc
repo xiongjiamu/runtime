@@ -37,6 +37,7 @@
 #include <utility>  // For std::pair and std::make_pair.
 #include "mmpa_api.h"
 #include "thread_local_container.hpp"
+#include "rt_unwrap.h"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -59,7 +60,7 @@ protected:
     virtual void SetUp()
     {
         GlobalMockObject::verify();
-        (void)rtSetSocVersion("Ascend310");
+        (void)rtSetSocVersion("Ascend910A");
         ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
         rt_ = const_cast<Runtime *>(Runtime::Instance());
         EXPECT_NE(rt_, nullptr);
@@ -88,7 +89,7 @@ protected:
         engine_ = ((RawDevice *)device_)->engine_;
         rtError_t res = rtStreamCreate(&streamHandle_, 0);
         EXPECT_EQ(res, RT_ERROR_NONE);
-        stream_ = (Stream *)streamHandle_;
+        stream_ = rt_ut::UnwrapOrNull<Stream>(streamHandle_);
     }
 
     virtual void TearDown()

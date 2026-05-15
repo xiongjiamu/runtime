@@ -8,10 +8,12 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "kernel_utils.hpp"
+#include "davinci_kernel_task.h"
 #include "kernel.hpp"
 #include "para_convertor.hpp"
 #include "capture_model.hpp"
 #include "arg_loader.hpp"
+#include "stars_arg_manager.hpp"
 #include "error_message_manage.hpp"
 #include "task/task_info.hpp"
 
@@ -149,19 +151,19 @@ static rtError_t UpdateKernelTaskInfoWithArgsAndCfg(
     uint32_t prefetchCnt1 = 0U;
     uint32_t prefetchCnt2 = 0U;
     Program* prog = kernel->Program_();
-    rtError_t error = GetPrefetchCntAndMixTypeWithKernel(kernel, prog->Machine(), prefetchCnt1, prefetchCnt2, mixType);
+    rtError_t error = GetPrefetchCntAndMixTypeWithKernel(kernel, prefetchCnt1, prefetchCnt2, mixType);
     ERROR_RETURN(
         error, "failed to get prefetch cnt, retCode=%#x, device_id=%u, stream_id=%d, task_id=%hu.", error, dev->Id_(),
         stm->Id_(), taskInfo->id);
-    uint32_t kernelType = kernel->KernelType_();
-    ArgLoaderResult result = {};
-    error = dev->ArgLoader_()->Load(kernelType, argsInfo, stm, &result);
+    rtKernelAttrType kernelAttrType = kernel->GetKernelAttrType();
+    StarsArgLoaderResult result = {};
+    error = stm->LoadArgsInfo(argsInfo, false, &result, LoadPolicy::LP_NO_MIX);
     ERROR_RETURN(
         error, "failed to load args, retCode=%#x, device_id=%u, stream_id=%d, task_id=%hu.", error, dev->Id_(),
         stm->Id_(), taskInfo->id);
 
     bool isNeedAllocSqeDevBuf = false;
-    AicTaskInit(taskInfo, kernelType, static_cast<uint16_t>(blockDim), 0, taskCfg, isNeedAllocSqeDevBuf);
+    AicTaskInit(taskInfo, kernelAttrType, static_cast<uint16_t>(blockDim), 0, taskCfg, isNeedAllocSqeDevBuf);
     AicTaskInfo* aicTask = &(taskInfo->u.aicTaskInfo);
     aicTask->kernel = kernel;
     aicTask->progHandle = prog;
@@ -182,10 +184,10 @@ static rtError_t UpdateKernelTaskInfoWithArgsAndCfg(
 
     RT_LOG(
         RT_LOG_INFO,
-        "device_id=%u, stream_id=%d, task_id=%hu, kernelType=%u, kernel_name=%s, arg_size=%u, "
+        "device_id=%u, stream_id=%d, task_id=%hu, kernelAttrType=%d, kernel_name=%s, arg_size=%u, "
         "blockDim=%u, taskRation=%u, funcType=%u, addr1=0x%llx, addr2=0x%llx, "
         "mixType=%u, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%lu.",
-        dev->Id_(), stm->Id_(), taskInfo->id, kernelType, kernel->Name_().c_str(), argsInfo->argsSize, blockDim,
+        dev->Id_(), stm->Id_(), taskInfo->id, kernelAttrType, kernel->Name_().c_str(), argsInfo->argsSize, blockDim,
         kernel->GetTaskRation(), kernel->GetFuncType(), kernelPc1, kernelPc2, mixType, aicTask->comm.kernelFlag,
         aicTask->qos, aicTask->partId, aicTask->schemMode, aicTask->inputArgsSize.infoAddr,
         aicTask->inputArgsSize.atomicIndex);
@@ -197,18 +199,18 @@ rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const param
 {
     COND_RETURN_AND_MSG_OUTER(
         (taskInfo->type != TS_TASK_TYPE_KERNEL_AICORE && taskInfo->type != TS_TASK_TYPE_KERNEL_AIVEC),
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "now only support update kernel to kernel");
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1003, "rtModelTaskSetParams", taskInfo->type, "taskInfo->type", "0:AI core task or 66:AI vector task");
     COND_RETURN_AND_MSG_OUTER((params->taskGrp != nullptr),
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "taskGrp must be nullptr");
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1003, "rtModelTaskSetParams", params->taskGrp, "params->taskGrp", "NULL pointer");
 
     const rtKernelTaskParams* kernelTaskParams = &(params->kernelTaskParams);
     Kernel* const kernel = RtPtrToPtr<Kernel*>(kernelTaskParams->funcHandle);
     COND_RETURN_AND_MSG_OUTER((kernel == nullptr),
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "funcHandle cannot be nullptr");
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1004, "rtModelTaskSetParams", "params->kernelTaskParams->funcHandle");
     COND_RETURN_AND_MSG_OUTER((kernelTaskParams->args == nullptr),
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "args cannot be nullptr");
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1004, "rtModelTaskSetParams", "params->kernelTaskParams->args");
     COND_RETURN_AND_MSG_OUTER((kernelTaskParams->argsSize == 0U),
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "argsSize cannot be 0");
+        RT_ERROR_INVALID_VALUE, ErrorCode::EE1003, "rtModelTaskSetParams", kernelTaskParams->argsSize, "params->kernelTaskParams->argsSize", "greater than 0");
 
     TaskCfg taskCfg = {};
     rtError_t error = ConvertLaunchCfgToTaskCfg(taskCfg, kernelTaskParams->cfg);
@@ -375,6 +377,75 @@ rtError_t GetOpExecuteMsTimeout(uint32_t *const timeout, uint64_t *customTimeout
         *timeout = static_cast<uint32_t>(ceil(timeoutUs / static_cast<float64_t>(RT_TIMEOUT_MS_TO_US)));
     }
     RT_LOG(RT_LOG_INFO, "get OP execute timeout=%u ms.", *timeout);
+    return RT_ERROR_NONE;
+}
+
+void SetKernelLaunchParams(const Stream *const stm, const rtArgsEx_t *const argsInfo, TaskInfo &task)
+{
+    // 非capture模式下，不需要设置
+    if (stm->GetCaptureStatus() == RT_STREAM_CAPTURE_STATUS_NONE) {
+        return;
+    }
+    // 非aicore任务，不需要设置
+    if ((task.type != TS_TASK_TYPE_KERNEL_AICORE) && (task.type != TS_TASK_TYPE_KERNEL_AIVEC)) {
+        return;
+    }
+    LaunchParam &launchParam = task.u.aicTaskInfo.launchParam;
+    // 若当前task已存在placeHoderPtr，应该先释放后置null
+    if (launchParam.placeHoderPtr != nullptr) {
+        delete [](launchParam.placeHoderPtr);
+        launchParam.placeHoderPtr = nullptr;
+        launchParam.placeHoderNum = 0U;
+    }
+    uint16_t placeHoderNum = argsInfo->hostInputInfoNum;
+    if (argsInfo->hasTiling != 0U) {
+        placeHoderNum++;
+    }
+    // 没有host input/tiling data的offset需要保存
+    if (placeHoderNum == 0U) {
+        return;
+    }
+
+    launchParam.placeHoderPtr = new (std::nothrow) rtHostInputInfo_t[placeHoderNum];
+    if (launchParam.placeHoderPtr == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "New rtHostInputInfo_t failed, size=%u.", placeHoderNum);
+        return;
+    }
+    launchParam.placeHoderNum = placeHoderNum;
+    size_t idx = 0;
+    for (;idx < static_cast<size_t>(argsInfo->hostInputInfoNum); ++idx) {
+        launchParam.placeHoderPtr[idx].addrOffset = argsInfo->hostInputInfoPtr[idx].addrOffset;
+        launchParam.placeHoderPtr[idx].dataOffset = argsInfo->hostInputInfoPtr[idx].dataOffset;
+    }
+    if (argsInfo->hasTiling != 0U) {
+        launchParam.placeHoderPtr[idx].addrOffset = argsInfo->tilingAddrOffset;
+        launchParam.placeHoderPtr[idx].dataOffset = argsInfo->tilingDataOffset;
+    }
+}
+
+rtError_t CopyKernelParamsToBuffer(const Kernel *kernel, void **argsArray, void *dest)
+{
+    if (kernel == nullptr || argsArray == nullptr || dest == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "Invalid parameters, kernel=%p, argsArray=%p, dest=%p.", kernel, argsArray, dest);
+        return RT_ERROR_INVALID_VALUE;
+    }
+    
+    uint32_t paramCount = kernel->GetParamCount();
+    for (uint32_t i = 0U; i < paramCount; i++) {
+        uint32_t offset = 0U;
+        uint32_t size = 0U;
+        COND_RETURN_ERROR(argsArray[i] == nullptr, RT_ERROR_INVALID_VALUE,
+                       "argsArray[%u] is null.", i);
+        rtError_t error = kernel->GetParamInfo(i, &offset, &size);
+        COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
+                       "GetParamInfo failed, index=%u, retCode=%#x.", i, static_cast<uint32_t>(error));        
+        
+        void *destAddr = static_cast<uint8_t *>(dest) + offset;
+        const errno_t ret = memcpy_s(destAddr, static_cast<size_t>(size), 
+                                     argsArray[i], static_cast<size_t>(size));
+        COND_RETURN_ERROR((ret != EOK), RT_ERROR_SEC_HANDLE,
+                        "memcpy_s failed, index=%u, offset=%u, size=%u, ret=%d.", i, offset, size, ret);     
+    }
     return RT_ERROR_NONE;
 }
 }

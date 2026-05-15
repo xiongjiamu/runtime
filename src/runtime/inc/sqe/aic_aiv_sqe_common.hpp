@@ -49,6 +49,17 @@ inline void CheckBlockDim(const Stream *const stm, const uint16_t sqeType, const
         coreNum);
 }
 
+inline Kernel* GetKernelByTaskType(const TaskInfo* const taskInfo)
+{
+    Kernel *kernelPtr = nullptr;
+    if ((taskInfo->type == TS_TASK_TYPE_KERNEL_AICORE) || (taskInfo->type == TS_TASK_TYPE_KERNEL_AIVEC)) {
+        kernelPtr = taskInfo->u.aicTaskInfo.kernel;
+    } else {
+        kernelPtr = taskInfo->u.fusionKernelTask.aicPart.kernel;
+    }
+    return kernelPtr;
+}
+
 inline void ConfigDieFriendly(const TaskInfo *const taskInfo, RtDavidStarsAicAivKernelSqe * const sqe,
     const Stream * const stm)
 {
@@ -139,7 +150,7 @@ template<typename T>
 inline void ConstructCommonAicAivSqePart(const T * const kernelInfo, RtDavidStarsAicAivKernelSqe * const sqe,
     const TaskInfo *taskInfo, const Stream *const stm)
 {
-    const Kernel *kernelPtr = taskInfo->u.aicTaskInfo.kernel;
+    const Kernel *kernelPtr = GetKernelByTaskType(taskInfo);
     uint32_t minStackSize = 0U;
     if (kernelPtr != nullptr) {
         minStackSize = kernelPtr->GetMinStackSize1();
@@ -177,8 +188,8 @@ inline void ConstructCommonAicAivSqePart(const T * const kernelInfo, RtDavidStar
         sqe->featureFlag = static_cast<uint8_t>(sqe->featureFlag | SQE_BIZ_FLAG_L2CACHE);
     }
 
-    RT_LOG(RT_LOG_INFO, "sqe dieFriendly=%u, blockdim=%u, groupDim=%u, groupBlockDim=%u, featureFlag=%u.",
-        sqe->dieFriendly, sqe->header.blockDim, sqe->groupDim, sqe->groupBlockdim, sqe->featureFlag);
+    RT_LOG(RT_LOG_INFO, "sqe dieFriendly=%u, blockdim=%u, groupDim=%u, groupBlockDim=%u, featureFlag=%u,kernelcredit=%u.",
+        sqe->dieFriendly, sqe->header.blockDim, sqe->groupDim, sqe->groupBlockdim, sqe->featureFlag, sqe->kernelCredit);
     uint64_t stackPhyBase = RtPtrToValue(stm->Device_()->GetStackPhyBase32k());
     if (unlikely(minStackSize > KERNEL_STACK_SIZE_32K)) {
         stackPhyBase = RtPtrToValue(stm->Device_()->GetCustomerStackPhyBase());

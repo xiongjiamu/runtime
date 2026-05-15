@@ -38,6 +38,8 @@
 #include "subscribe.hpp"
 #include "task_submit.hpp"
 #include "thread_local_container.hpp"
+#include "rt_unwrap.h"
+#include "../../data/elf.h"
 #undef protected
 #undef private
 
@@ -91,10 +93,10 @@ protected:
         }
 
         rtDevBinary_t devBin;
-        devBin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-        devBin.version = 1;
-        devBin.length = sizeof(binary_);
-        devBin.data = binary_;
+        devBin.magic = RT_DEV_BINARY_MAGIC_ELF;
+        devBin.version = 2;
+        devBin.data = (void*)elf_o;
+        devBin.length = elf_o_len;
         rtError_t error3 = rtDevBinaryRegister(&devBin, &binHandle_);
 
         rtError_t error4 = rtFunctionRegister(binHandle_, &function_, "foo", NULL, 0);
@@ -162,7 +164,7 @@ TEST_F(ApiDCDisableThreadTest, hwts_veresion_task_to_command_test)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    InitByStream(&task, (Stream *)stream);
+    InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
 
     ToCommand(&task, &command);
     Complete(&task, 0);
@@ -186,7 +188,7 @@ TEST_F(ApiDCDisableThreadTest, hwts_veresion_task_fail_to_command_test)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    InitByStream(&task, (Stream *)stream);
+    InitByStream(&task, rt_ut::UnwrapOrNull<Stream>(stream));
 
     ToCommand(&task, &command);
     uint32_t errorcode[3] = {0};

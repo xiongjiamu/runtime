@@ -11,6 +11,9 @@
 #include "para_convertor.hpp"
 #include "error_message_manage.hpp"
 #include "runtime.hpp"
+#include "kernel.hpp"
+#include "thread_local_container.hpp"
+#include "kernel_utils.hpp"
 
 using namespace cce::runtime;
 
@@ -32,8 +35,9 @@ rtError_t ConvertArgsByArgsHandle(rtArgsEx_t &oldArgs, const RtArgsHandle *const
         if (argsHandle->para[idx].type == 0U) { // 0 is Common param, 1 is place holder param
             continue;
         }
-        COND_RETURN_OUT_ERROR_MSG_CALL(phIndex >= arrayArgsNum, RT_ERROR_INVALID_VALUE,
-            "phIndex[%u] should less than phNum[%u].", phIndex, arrayArgsNum);
+        COND_RETURN_AND_MSG_OUTER(phIndex >= arrayArgsNum, RT_ERROR_INVALID_VALUE, ErrorCode::EE1017,
+            "Launch kernel", "argsWithType->args.argHandle", "The number (" + std::to_string(phIndex) +
+            ") of parameters whose para.type is place holder in argHandle must be less than " + std::to_string(arrayArgsNum));
         specialArgsInfos[phIndex].dataOffset = static_cast<uint32_t>(argsHandle->para[idx].dataOffset);
         specialArgsInfos[phIndex].addrOffset = argsHandle->para[idx].paraOffset;
         phIndex++;
@@ -71,8 +75,9 @@ rtError_t ConvertCpuArgsByArgsHandle(rtCpuKernelArgs_t &oldArgs, const RtArgsHan
         if (argsHandle->para[idx].type == 0U) { // 0 is Common param, 1 is place holder param
             continue;
         }
-        COND_RETURN_OUT_ERROR_MSG_CALL(phIndex >= arrayArgsNum, RT_ERROR_INVALID_VALUE,
-            "phIndex[%u] should less than phNum[%u].", phIndex, arrayArgsNum);
+        COND_RETURN_AND_MSG_OUTER(phIndex >= arrayArgsNum, RT_ERROR_INVALID_VALUE, ErrorCode::EE1017,
+            "Launch kernel", "argsWithType->args.argHandle", "The number (" + std::to_string(phIndex) +
+            ") of parameters whose para.type is place holder in argHandle must be less than " + std::to_string(arrayArgsNum));
         specialArgsInfos[phIndex].dataOffset = argsHandle->para[idx].dataOffset;
         specialArgsInfos[phIndex].addrOffset = argsHandle->para[idx].paraOffset;
         phIndex++;
@@ -80,6 +85,27 @@ rtError_t ConvertCpuArgsByArgsHandle(rtCpuKernelArgs_t &oldArgs, const RtArgsHan
 
     cpuKernelArgs.hostInputInfoPtr = specialArgsInfos;
     cpuKernelArgs.hostInputInfoNum = argsHandle->placeHolderNum;
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t ConvertArgsArrayToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel, void **argsArray)
+{
+    uint64_t paramTotalSize = kernel->GetParamTotalSize();
+
+    void *argsBuffer = nullptr;
+    if (paramTotalSize > 0ULL) {
+        argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(paramTotalSize);
+        NULL_PTR_RETURN_MSG(argsBuffer, RT_ERROR_MEMORY_ALLOCATION);
+
+        rtError_t error = CopyKernelParamsToBuffer(kernel, argsArray, argsBuffer);
+        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
+                          "CopyKernelParamsToBuffer failed, retCode=%#x.", static_cast<uint32_t>(error));
+    }
+
+    argsEx.args = argsBuffer;
+    argsEx.argsSize = static_cast<uint32_t>(paramTotalSize);
+    argsEx.isNoNeedH2DCopy = (paramTotalSize == 0ULL) ? 1U : 0U;
 
     return RT_ERROR_NONE;
 }

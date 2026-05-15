@@ -58,7 +58,8 @@ int32_t MsprofTxManager::Init()
     auto ret = stampPool_->Init(CURRENT_STAMP_SIZE);
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("[Init]init stamp pool failed, ret is %d", ret);
-        MSPROF_INNER_ERROR("EK9999", "init stamp pool failed, ret is %d", ret);
+        MSPROF_ENV_ERROR("EK0201", std::vector<std::string>({"buf_size"}),
+            std::vector<std::string>({std::to_string(CURRENT_STAMP_SIZE) + "B"}));
         return PROFILING_FAILED;
     }
 
@@ -249,7 +250,7 @@ int32_t MsprofTxManager::MarkEx(CONST_CHAR_PTR msg, size_t msgLen, aclrtStream s
 int32_t MsprofTxManager::MarkExPoint(aclrtStream stream, MsprofTxInfo &info)
 {
     FUNRET_CHECK_EXPR_ACTION(rtProfilerTraceExFunc_ == nullptr, return PROFILING_FAILED,
-        "[MarkEx]Failed to call nullptr rtProfilerTraceEx.");
+        "[MarkEx][MarkExPoint]Failed to call nullptr rtProfilerTraceEx.");
     uint64_t markId = GetTxEventId();
     const int32_t ret = rtProfilerTraceExFunc_(markId, MARKEX_MODEL_ID, MARKEX_TAG_ID,
         static_cast<void *>(stream));
@@ -371,7 +372,7 @@ void MsprofTxManager::RegisterReporterCallback(const ProfAdditionalBufPushCallba
 int32_t MsprofTxManager::LaunchDeviceTxTask(uint64_t indexId, VOID_PTR stm)
 {
     FUNRET_CHECK_EXPR_ACTION(rtProfilerTraceExFunc_ == nullptr, return PROFILING_FAILED,
-        "[MarkEx]Failed to call nullptr rtProfilerTraceEx.");
+        "[MarkEx][LaunchDeviceTxTask]Failed to call nullptr rtProfilerTraceEx.");
     return rtProfilerTraceExFunc_(indexId, MARKEX_MODEL_ID, MARKEX_TAG_ID, stm);
 }
 

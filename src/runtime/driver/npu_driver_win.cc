@@ -782,6 +782,13 @@ rtError_t NpuDriver::SetDeviceInfoByBuff(const uint32_t deviceId, const int32_t 
     return RT_ERROR_NONE;
 }
 
+rtError_t NpuDriver::L3PortRepair(const uint32_t deviceId, halRepairFaultInfo * const repairInfo)
+{
+    UNUSED(deviceId);
+    UNUSED(repairInfo);
+    return RT_ERROR_NONE;
+}
+
 rtError_t NpuDriver::GetDeviceAicpuStat(const uint32_t deviceId)
 {
     UNUSED(deviceId);
@@ -1793,6 +1800,14 @@ void NpuDriver::FreeFastRingBuffer(void * const ptr, const uint64_t size, const 
     UNUSED(size);
     UNUSED(deviceId);
     return RT_ERROR_NONE;
+}
+
+rtError_t NpuDriver::SetMemSharing(void *ptr, const uint64_t size, const uint32_t deviceId)
+{
+    UNUSED(ptr);
+    UNUSED(size);
+    UNUSED(deviceId);
+    return RT_ERROR_NONE; 
 }
 
 rtError_t NpuDriver::MemAddressTranslate(const int32_t deviceId, const uint64_t vptr, uint64_t * const pptr)

@@ -15,34 +15,6 @@
 
 namespace cce {
 namespace runtime {
-static constexpr rtSocInfo_t SOC_910B_INFO[] = {
-    {CHIP_910_B_93, "Ascend910B1"},
-    {CHIP_910_B_93, "Ascend910B2"},
-    {CHIP_910_B_93, "Ascend910B3"},
-    {CHIP_910_B_93, "Ascend910B4"},  // hardversion 910_93 same as 910B4
-    {CHIP_910_B_93, "Ascend910B2C"},
-    {CHIP_910_B_93, "Ascend910B4-1"},
-    {CHIP_910_B_93, "Ascend910_9362"},
-    {CHIP_910_B_93, "Ascend910_9372"},
-    {CHIP_910_B_93, "Ascend910_9381"},
-    {CHIP_910_B_93, "Ascend910_9382"},
-    {CHIP_910_B_93, "Ascend910_9391"},
-    {CHIP_910_B_93, "Ascend910_9392"},
-};
-
-BATCH_REGISTER_SOC_INFO(SOC_910B_INFO, (sizeof(SOC_910B_INFO) / sizeof(rtSocInfo_t)));
-
-constexpr rtSocInfo_t DEV_INFO_910_93[] = {
-    {CHIP_910_B_93, "Ascend910_9362"},
-    {CHIP_910_B_93, "Ascend910_9372"},
-    {CHIP_910_B_93, "Ascend910_9381"},
-    {CHIP_910_B_93, "Ascend910_9382"},
-    {CHIP_910_B_93, "Ascend910_9391"},
-    {CHIP_910_B_93, "Ascend910_9392"},
-};
-
-BATCH_REGISTER_DEV_INFO(DEV_INFO_910_93, sizeof(DEV_INFO_910_93) / sizeof(rtSocInfo_t));
-
 REGISTER_PLATFORM_LIB_INFO(CHIP_910_B_93, "libruntime_v100.so");
 
 static const std::unordered_set<RtOptionalFeatureType> CHIP_CLOUD_V2_FEATURE{
@@ -117,8 +89,6 @@ static const std::unordered_set<RtOptionalFeatureType> CHIP_CLOUD_V2_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_KERNEL_MEMORY_POOL,
     RtOptionalFeatureType::RT_FEATURE_MEM_HOST_REGISTER,
     RtOptionalFeatureType::RT_FEATURE_STREAM_EXTENSION,
-    RtOptionalFeatureType::RT_FEATURE_KERNEL_MIX,
-    RtOptionalFeatureType::RT_FEATURE_KERNEL_TYPE_AICORE_MIX,
     RtOptionalFeatureType::RT_FEATURE_KERNEL_META_TYPE_SU_STACK_SIZE,
     RtOptionalFeatureType::RT_FEATURE_DFX_FLOAT_OVERFLOW_DEBUG,
     RtOptionalFeatureType::RT_FEATURE_DEVICE_GET_RESOURCE_NUM_DYNAMIC,
@@ -127,7 +97,6 @@ static const std::unordered_set<RtOptionalFeatureType> CHIP_CLOUD_V2_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_TASK_MEMORY_COPY_DOT_HOST,
     RtOptionalFeatureType::RT_FEATURE_IPC_EVENT,
     RtOptionalFeatureType::RT_FEATURE_KERNEL_ELF_16K_STACK,
-    RtOptionalFeatureType::RT_FEATURE_KERNEL_MIX_DEGENERATE,
     RtOptionalFeatureType::RT_FEATURE_MODEL_STREAM_LOAD_COMPLETE_TO_RTSQ,
     RtOptionalFeatureType::RT_FEATURE_MODEL_EXE_DOT_NEED_LOAD_COMPLETE,
     RtOptionalFeatureType::RT_FEATURE_TASK_MEMCPY_D2D_BY_OFFSET,
@@ -152,7 +121,8 @@ static const std::unordered_set<RtOptionalFeatureType> CHIP_CLOUD_V2_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_DEVICE_FLOAT_STATUS,
     RtOptionalFeatureType::RT_FEATURE_DEVICE_EVENT_POOL,
     RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ,
-    RtOptionalFeatureType::RT_FEATURE_MEM_WAIT_PROF
+    RtOptionalFeatureType::RT_FEATURE_MEM_WAIT_PROF,
+    RtOptionalFeatureType::RT_FEATURE_DFX_ERR_GET_AND_REPAIR,
 };
 
 REGISTER_CHIP_FEATURE_SET(CHIP_910_B_93, CHIP_CLOUD_V2_FEATURE);
@@ -270,6 +240,7 @@ static const DevProperties CHIP_CLOUD_V2_PROPERTIES = {
     .eventPoolSize = 64U,
     .rtsqShamt = 0x7FFU,
     .supportCreateTaskRes = SupportCreateTaskRes::CREATE_TASK_RES_SUPPORT,
+    .physicalMemTypePolicy = PhysicalMemTypePolicy::DEFAULT,
     .aicNumForCoreStack = RT_AICORE_NUM_25,
     .engineWaitCompletionTImeout = 0UL,
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
@@ -291,6 +262,22 @@ static const DevProperties CHIP_CLOUD_V2_PROPERTIES = {
     .maxTaskNumPerStream = 2013U,
     .maxTaskNumPerHugeStream = 0U,
     .rtsqReservedTaskNum = 35U,
+
+    .simtWarpSize = 0U,
+    .simtMaxThreadPerVectorCore = 0U,
+    .simtUbufPerVectorCore = 0U,
+    .simtMaxGridDimX = 0U,
+    .simtMaxGridDimY = 0U,
+    .simtMaxGridDimZ = 0U,
+    .simtMaxBlockPerGrid = 0U,
+    .simtMaxThreadsPerBlock = 0U,
+    .simtMaxBlockDimX = 0U,
+    .simtMaxBlockDimY = 0U,
+    .simtMaxBlockDimZ = 0U,
+    .cvArchType = DeviceCvArchType::CV_ARCH_SEPARATION,
+    .npuArch = 0,
+    .sqDisableStatPollingCycleNum = SQ_DISABLE_POLLING_CYCLE_COMMON_CNT,
+    .ioDieNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_910_B_93, CHIP_CLOUD_V2_PROPERTIES);

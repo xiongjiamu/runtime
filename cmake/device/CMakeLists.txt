@@ -21,10 +21,10 @@ include(${RUNTIME_DIR}/cmake/func.cmake)
 set_runtime_params("${RUNTIME_DIR}")
 
 # third_party
-include(${RUNTIME_DIR}/cmake/third_party/protobuf.cmake)
-include(${RUNTIME_DIR}/cmake/third_party/csec.cmake)
-include(${RUNTIME_DIR}/cmake/third_party/json.cmake)
 include(${RUNTIME_DIR}/cmake/third_party/acl_compat.cmake)
+add_cann_third_party(protobuf)
+add_cann_third_party(json)
+add_cann_third_party(csec)
 
 add_cann_subdirectories_relative(${RUNTIME_DIR}
     ${RUNTIME_DIR}/src/mmpa
@@ -35,6 +35,8 @@ add_cann_subdirectories_relative(${RUNTIME_DIR}
     ${RUNTIME_DIR}/src/aicpu_sched
     ${RUNTIME_DIR}/cmake/stub
 )
+
+include(${RUNTIME_DIR}/src/dfx/error_manager/error_manager_headers.cmake)
 
 add_dependencies(mmpa c_sec)
 add_dependencies(static_mmpa c_sec)

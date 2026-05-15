@@ -24,6 +24,19 @@
 namespace cce {
 namespace runtime {
 
+static void MapPhysicalMemTypeByPolicy(rtDrvMemProp_t * const prop, const PhysicalMemTypePolicy policy)
+{
+    if (policy != PhysicalMemTypePolicy::MAP_HBM_TO_DDR) {
+        return;
+    }
+
+    if (prop->mem_type == MEM_HBM_TYPE) {
+        prop->mem_type = MEM_DDR_TYPE;
+    } else if (prop->mem_type == MEM_P2P_HBM_TYPE) {
+        prop->mem_type = MEM_P2P_DDR_TYPE;
+    }
+}
+
 rtError_t NpuDriver::MallocHostSharedMemory(rtMallocHostSharedMemoryIn * const in,
     rtMallocHostSharedMemoryOut * const out, const uint32_t deviceId)
 {
@@ -343,6 +356,7 @@ rtError_t NpuDriver::MallocPhysical(rtDrvMemHandle* handle, size_t size, rtDrvMe
             prop->mem_type = RT_MEMORYINFO_HBM;    // so pass 1 to driver which means DDR type.
         }
     }
+    MapPhysicalMemTypeByPolicy(prop, properties.physicalMemTypePolicy);
 
     drvRet = halMemCreate(RtPtrToPtr<drv_mem_handle_t **>(handle), size,
         RtPtrToPtr<struct drv_mem_prop *>(prop), flags);
@@ -453,7 +467,15 @@ rtError_t NpuDriver::GetAllocationGranularity(const rtDrvMemProp_t *prop, rtDrvM
     COND_RETURN_WARN(&halMemGetAllocationGranularity == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halMemGetAllocationGranularity does not exist");
 
-    drvRet = halMemGetAllocationGranularity(RtPtrToPtr<const struct drv_mem_prop *>(prop),
+    const rtChipType_t chipType = Runtime::Instance()->GetChipType();
+    DevProperties properties;
+    auto error = GET_DEV_PROPERTIES(chipType, properties);
+    COND_RETURN_WARN(error != RT_ERROR_NONE, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Failed to access device properties when chipType=%d.", chipType);
+
+    rtDrvMemProp_t mappedProp = *prop;
+    MapPhysicalMemTypeByPolicy(&mappedProp, properties.physicalMemTypePolicy);
+    drvRet = halMemGetAllocationGranularity(RtPtrToPtr<const struct drv_mem_prop *>(&mappedProp),
         static_cast<drv_mem_granularity_options>(option), granularity);
     COND_RETURN_WARN(drvRet == DRV_ERROR_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "[drv api] halMemGetAllocationGranularity does not support.");
@@ -1589,7 +1611,21 @@ rtError_t NpuDriver::AllocFastRingBufferAndDispatch(void ** const dptr, const ui
         "[drv api] halMemAlloc failed: size=%" PRIu64 "(bytes), drvRetCode=%d, device_id=%u, "
         "drvFlag=%#" PRIx64 ", moduleId=%hu", size, static_cast<int32_t>(drvRet), deviceId, drvFlag, moduleId);
 
-    COND_PROC_RETURN_ERROR(&halSetMemSharing == nullptr, RT_ERROR_DRV_NOT_SUPPORT, (void)halMemFree(ptr);,
+    rtError_t ret = SetMemSharing(ptr, size, deviceId);
+    if (ret != RT_ERROR_NONE) {
+        (void)halMemFree(ptr);
+        RT_LOG(RT_LOG_ERROR, "SetMemSharing failed: ret=%u, device_id=%u, drvFlag=%#" PRIx64 ", moduleId=%hu",
+            ret, deviceId, drvFlag, moduleId);
+        return ret;
+    }
+
+    *dptr = ptr;
+    return RT_ERROR_NONE;
+}
+
+rtError_t NpuDriver::SetMemSharing(void *ptr, const uint64_t size, const uint32_t deviceId)
+{
+    COND_RETURN_ERROR(&halSetMemSharing == nullptr, DRV_ERROR_NOT_SUPPORT,
         "[drv api] halSetMemSharing does not exist.");
     struct drvMemSharingPara para = {};
     para.ptr = ptr;
@@ -1597,13 +1633,13 @@ rtError_t NpuDriver::AllocFastRingBufferAndDispatch(void ** const dptr, const ui
     para.id = deviceId;
     para.side = MEM_HOST_SIDE;
     para.accessor = TS_ACCESSOR;
-    para.enable_flag =  0U; /* 0:enable; 1:disable */
-    drvRet = halSetMemSharing(&para);
-    COND_PROC_RETURN_ERROR(drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet), (void)halMemFree(ptr);,
-         "[drv api] halSetMemSharing failed: size=%" PRIu64 "(bytes), drvRetCode=%d, device_id=%u, "
-         "drvFlag=%#" PRIx64 ", moduleId=%hu", size, static_cast<int32_t>(drvRet), deviceId, drvFlag, moduleId);
-
-    *dptr = ptr;
+    para.enable_flag = 0U; /* 0:enable; 1:disable */
+    drvError_t drvRet = halSetMemSharing(&para);
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(drvRet, "[drv api] halSetMemSharing failed: size=%" PRIu64 "(bytes), drvRetCode=%d, device_id=%u, ",
+            size, static_cast<int32_t>(drvRet), deviceId);
+        return RT_GET_DRV_ERRCODE(drvRet);
+    }
     return RT_ERROR_NONE;
 }
 

@@ -99,6 +99,7 @@ void ErrorcodeManage::InitRtErrCodeMap()
     rtErrMap_[RT_ERROR_DRV_COPY_USER_FAIL] = {ACL_ERROR_RT_COPY_DATA, "driver error:copy data fail"};
     rtErrMap_[RT_ERROR_DEVICE_MEM_ERROR] = {ACL_ERROR_RT_DEVICE_MEM_ERROR, "device mem error"};
     rtErrMap_[RT_ERROR_DEVICE_LINK_ERROR] = {ACL_ERROR_RT_LINK_ERROR, "device network link error"};
+    rtErrMap_[RT_ERROR_L3_PORT_ERROR] = {ACL_ERROR_RT_L3_PORT_ERROR, "device ub mem error"};
     rtErrMap_[RT_ERROR_SDMA_POISON_ERROR] = {ACL_ERROR_RT_DEVICE_MEM_ERROR, "device mem error"};
     rtErrMap_[RT_ERROR_LOCAL_MEM_ERROR] = {ACL_ERROR_RT_DEVICE_MEM_ERROR, "device local mem error"};
     rtErrMap_[RT_ERROR_REMOTE_MEM_ERROR] = {ACL_ERROR_RT_SUSPECT_REMOTE_ERROR, "device remote mem error"};
@@ -107,6 +108,7 @@ void ErrorcodeManage::InitRtErrCodeMap()
     rtErrMap_[RT_ERROR_MEM_RAS_ERROR] = {ACL_ERROR_RT_HBM_MULTI_BIT_ECC_ERROR, "hbm Multi-bit ECC error"};
     rtErrMap_[RT_ERROR_SUSPECT_DEVICE_MEM_ERROR] = {ACL_ERROR_RT_SUSPECT_DEVICE_MEM_ERROR, "suspect device mem error"};
     rtErrMap_[RT_ERROR_SUSPECT_REMOTE_ERROR] = {ACL_ERROR_RT_SUSPECT_REMOTE_ERROR, "suspect remote error"};
+    rtErrMap_[RT_ERROR_DRV_TIMEOUT] = {ACL_ERROR_RT_TIMEOUT, "driver timeout"};
 
     // stream error
     rtErrMap_[RT_ERROR_STREAM_BASE] = {ACL_ERROR_RT_INTERNAL_ERROR, "stream base error"};
@@ -140,7 +142,10 @@ void ErrorcodeManage::InitRtErrCodeMap()
                                                       "an error has invalidated the stream capture sequence"};
     rtErrMap_[RT_ERROR_STREAM_NOT_CAPTURED] = {ACL_ERROR_RT_STREAM_NOT_CAPTURED, "stream is not in capture status"};
     rtErrMap_[RT_ERROR_STREAM_CAPTURE_MODE_NOT_SUPPORT] = {ACL_ERROR_RT_CAPTURE_MODE_NOT_SUPPORT,
-                                                           "the current capture mode does not support this operation"};
+ 	         "operation not permitted when a stream is capturing and the specified capture mode is not relaxed"};
+    rtErrMap_[RT_ERROR_STREAM_CAPTURE_MODE_BLOCK_ASYNC] = {ACL_ERROR_RT_CAPTURE_MODE_BLOCK_ASYNC,
+        "the operation has been converted to a synchronous operation. "
+        "operation not permitted when a stream is capturing and the specified capture mode is not relaxed"};
     rtErrMap_[RT_ERROR_STREAM_CAPTURE_IMPLICIT] = {ACL_ERROR_RT_STREAM_CAPTURE_IMPLICIT,
                                                    "a disallowed implicit dependency from default stream"};
     rtErrMap_[RT_ERROR_STREAM_AICPU_ALLOC_FAIL] = {ACL_ERROR_RT_RESOURCE_ALLOC_FAIL,
@@ -216,6 +221,7 @@ void ErrorcodeManage::InitRtErrCodeMap()
     rtErrMap_[RT_ERROR_KERNEL_DUPLICATE] = {ACL_ERROR_RT_KERNEL_DUPLICATE, "kernel duplicate"};
     rtErrMap_[RT_ERROR_KERNEL_UNREGISTERING] = {ACL_ERROR_RT_KERNEL_UNREGISTERING, "kernel unregistering"};
     rtErrMap_[RT_ERROR_KERNEL_INVALID] = {ACL_ERROR_RT_INVALID_HANDLE, "invalid funcHandle"};
+    rtErrMap_[RT_ERROR_SYMBOL_NOT_FOUND] = {ACL_ERROR_RT_SYMBOL_NOT_FOUND, "global symbol not found"};
 
     // program error
     rtErrMap_[RT_ERROR_PROGRAM_BASE] = {ACL_ERROR_RT_INTERNAL_ERROR, "program base error"};
@@ -226,6 +232,7 @@ void ErrorcodeManage::InitRtErrCodeMap()
     rtErrMap_[RT_ERROR_PROGRAM_MEM_TYPE] = {ACL_ERROR_RT_INTERNAL_ERROR, "program mem type error"};
     rtErrMap_[RT_ERROR_PROGRAM_MACHINE_TYPE] = {ACL_ERROR_RT_INTERNAL_ERROR, "program machine type error"};
     rtErrMap_[RT_ERROR_PROGRAM_USEOUT] = {ACL_ERROR_RT_PROGRAM_USE_OUT, "program register num out of use"};
+    rtErrMap_[RT_ERROR_INVALID_SYMBOL] = {ACL_ERROR_RT_INVALID_SYMBOL, "symbol not found"};
 
     // module error
     rtErrMap_[RT_ERROR_MODULE_BASE] = {ACL_ERROR_RT_INTERNAL_ERROR, "module error base"};
@@ -307,6 +314,7 @@ void ErrorcodeManage::InitRtErrCodeMap()
     rtErrMap_[RT_ERROR_INVALID_MEMORY_TYPE] = {ACL_ERROR_RT_INVALID_MEMORY_TYPE, "invalid memory type"};
     rtErrMap_[RT_ERROR_NOT_SET_SYSPARAMOPT] = {ACL_ERROR_RT_SYSPARAMOPT_NOT_SET, "not set sysparamopt"};
     rtErrMap_[RT_ERROR_INSUFFICIENT_INPUT_ARRAY] = {ACL_ERROR_RT_INSUFFICIENT_INPUT_ARRAY, "The array space is insufficient."};
+    rtErrMap_[RT_ERROR_INVALID_HANDLE] = {ACL_ERROR_RT_INVALID_HANDLE, "invalid handle"};
 
     // debug error
     rtErrMap_[RT_ERROR_DEBUG_BASE] = {ACL_ERROR_RT_INTERNAL_ERROR, "debug base error"};
@@ -556,6 +564,7 @@ void ErrorcodeManage::InitDrvErrCodeMap()
     drvErrMap_[DRV_ERROR_NO_RESOURCES] = RT_ERROR_DRV_NO_RESOURCES;
     drvErrMap_[DRV_ERROR_COPY_USER_FAIL] = RT_ERROR_DRV_COPY_USER_FAIL;
     drvErrMap_[DRV_ERROR_MEMORY_OPT_FAIL] = RT_ERROR_DRV_MEMORY_OPT_FAIL;
+    drvErrMap_[DRV_ERROR_RESUME] = RT_ERROR_DRV_TIMEOUT;
 }
 
 RtInnerErrcodeType ErrorcodeManage::GetDrvErrCode(const DrvErrcodeType drvErrcode)

@@ -48,6 +48,7 @@
 #include "rt_utest_config_define.hpp"
 #include "api_impl_david.hpp"
 #include "thread_local_container.hpp"
+#include "maintenance_task.h"
 #include "stream_c.hpp"
 #include "fast_recover.hpp"
 #include "rts.h"
@@ -210,17 +211,17 @@ TEST_F(ApiImplTest, notify_record_ctx_null)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamCreate(&stream, 0);
-    stream_ = (Stream *)stream;
+    stream_ = rt_ut::UnwrapOrNull<Stream>(stream);
 
     MOCKER_CPP(&ApiImpl::CurrentContext).stubs().will(returnValue((Context *)NULL));
 
-    error = apiImpl.NotifyRecord((Notify *)notify, stream_);
+    error = apiImpl.NotifyRecord(rt_ut::UnwrapOrNull<Notify>(notify), stream_);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = apiImpl.NotifyWait((Notify *)notify, stream_);
+    error = apiImpl.NotifyWait(rt_ut::UnwrapOrNull<Notify>(notify), stream_);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = apiImpl.NotifyDestroy((Notify *)notify);
+    error = apiImpl.NotifyDestroy(rt_ut::UnwrapOrNull<Notify>(notify));
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 #endif
@@ -411,7 +412,7 @@ TEST_F(ApiImplTest, CPU_KERNEL_LAUNCH_DUMP)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream0 = (Stream *)stream;
+    Stream *stream0 = rt_ut::UnwrapOrNull<Stream>(stream);
     Context *context0 = (Context *)stream0->Context_();
     stream0->SetContext((Context *)NULL);
 
@@ -1022,36 +1023,30 @@ TEST_F(ApiImplTest, rtSetSocVersionFeInitFailed)
     Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
     rtChipType_t chipType = rtInstance->GetChipType();
 
-    MOCKER_CPP(&fe::PlatformInfoManager::InitializePlatformInfo).stubs().will(returnValue(0xF));
     GlobalContainer::SetHardwareSocVersion("");
-    rtError_t error = rtSetSocVersion("Ascend610Lite");
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    rtError_t error = rtSetSocVersion("ChipTypeQueryError");
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
+    ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
 }
 
 TEST_F(ApiImplTest, rtSetSocVersionFeGetPlatformInfoFailed)
 {
     Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
     rtChipType_t chipType = rtInstance->GetChipType();
-    MOCKER_CPP(&fe::PlatformInfoManager::InitializePlatformInfo).stubs().will(returnValue(0U));
-    MOCKER_CPP(&fe::PlatformInfoManager::GetPlatformInfo).stubs().will(returnValue(0xF));
     GlobalContainer::SetHardwareSocVersion("");
-    rtError_t error = rtSetSocVersion("Ascend610Lite");
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    rtError_t error = rtSetSocVersion("ChipTypeMissing");
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
+    ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
 }
 
 TEST_F(ApiImplTest, rtSetSocVersionFeGetPlatformInfoSuccess)
 {
     Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
     rtChipType_t chipType = rtInstance->GetChipType();
-    fe::PlatformInfo platInfo;
-    platInfo.soc_info.chip_type = CHIP_CLOUD;
-    MOCKER_CPP(&fe::PlatformInfoManager::InitializePlatformInfo).stubs().will(returnValue(0U));
-    MOCKER_CPP(&fe::PlatformInfoManager::GetPlatformInfo).stubs().with(mockcpp::any(), outBound(platInfo), mockcpp::any())
-        .will(returnValue(0U));
     GlobalContainer::SetHardwareSocVersion("");
     rtError_t error = rtSetSocVersion("Ascend910A");
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1063,17 +1058,12 @@ TEST_F(ApiImplTest, rtSetSocVersionFeGetPlatInfoInvalidChip)
 {
     Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
     rtChipType_t chipType = rtInstance->GetChipType();
-    fe::PlatformInfo platInfo;
-    platInfo.soc_info.arch_type = -1;
-    platInfo.soc_info.chip_type = -1;
-    MOCKER_CPP(&fe::PlatformInfoManager::InitializePlatformInfo).stubs().will(returnValue(0U));
-    MOCKER_CPP(&fe::PlatformInfoManager::GetPlatformInfo).stubs().with(mockcpp::any(), outBound(platInfo), mockcpp::any())
-        .will(returnValue(0U));
     GlobalContainer::SetHardwareSocVersion("");
-    rtError_t error = rtSetSocVersion("Ascend910A");
-    EXPECT_EQ(error, RT_ERROR_NONE);
+    rtError_t error = rtSetSocVersion("ChipTypeOutOfRange");
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
+    ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
 }
 
 TEST_F(ApiImplTest, rtSetSocVersionFeGetPlatInfoInvalidArch)
@@ -1081,17 +1071,12 @@ TEST_F(ApiImplTest, rtSetSocVersionFeGetPlatInfoInvalidArch)
     Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
     rtChipType_t chipType = rtInstance->GetChipType();
     GlobalContainer::SetHardwareSocVersion("Ascend910A");
-    fe::PlatformInfo platInfo;
-    platInfo.soc_info.arch_type = ARCH_V100;
-    platInfo.soc_info.chip_type = CHIP_CLOUD;
-    MOCKER_CPP(&fe::PlatformInfoManager::InitializePlatformInfo).stubs().will(returnValue(0U));
-    MOCKER_CPP(&fe::PlatformInfoManager::GetPlatformInfo).stubs().with(mockcpp::any(), outBound(platInfo), mockcpp::any())
-        .will(returnValue(0U));
-    GlobalContainer::SetHardwareSocVersion("Ascend910A");
     rtError_t error = rtSetSocVersion("BS9SX1AA");
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     rtInstance->SetChipType(chipType);
     GlobalContainer::SetRtChipType(chipType);
+    GlobalContainer::SetHardwareSocVersion("");
+    ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
 }
 
 TEST_F(ApiImplTest, SetIpcMemPid_01)
@@ -1317,10 +1302,11 @@ TEST_F(ApiImplTest, rts_api_impl_test1)
     error = api.LaunchDvppTask(nullptr, 0, stream, nullptr);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel * k1 = new Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    k1->SetStub_(&fun1);
     k1->userParaNum_ = 2;
     k1->systemParaNum_ = 2;
     k1->isSupportOverFlow_ = true;
@@ -1349,10 +1335,11 @@ TEST_F(ApiImplTest, rts_api_impl_test2)
     Device *device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
     ApiImpl impl;
     ApiDecorator api(&impl);
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel * k1 = new Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    k1->SetStub_(&fun1);
     k1->userParaNum_ = 2;
     k1->systemParaNum_ = 2;
     k1->isSupportOverFlow_ = true;
@@ -1404,10 +1391,11 @@ TEST_F(ApiImplTest, rts_api_impl_test3)
     ApiImpl impl;
     Profiler profiler(nullptr);
     ApiProfileDecorator api(&impl, &profiler);
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel * k1 = new Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    k1->SetStub_(&fun1);
     k1->userParaNum_ = 2;
     k1->systemParaNum_ = 2;
     k1->isSupportOverFlow_ = true;
@@ -1481,10 +1469,11 @@ TEST_F(ApiImplTest, rts_api_impl_test4)
     error = api.LaunchDvppTask(nullptr, 0, stream, nullptr);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel * k1 = new Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    k1->SetStub_(&fun1);
     k1->userParaNum_ = 2;
     k1->systemParaNum_ = 2;
     k1->isSupportOverFlow_ = true;
@@ -1513,10 +1502,11 @@ TEST_F(ApiImplTest, rts_api_impl_KernelArgsInitByUserMem)
     ApiImpl impl;
     Profiler profiler(nullptr);
     ApiProfileDecorator api(&impl, &profiler);
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     int32_t fun1;
-    Kernel * k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel * k1 = new Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
+    k1->SetStub_(&fun1);
     k1->userParaNum_ = 2;
     k1->systemParaNum_ = 2;
     k1->isSupportOverFlow_ = true;

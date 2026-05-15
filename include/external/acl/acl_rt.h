@@ -88,6 +88,10 @@ extern "C" {
 // for uvm memory
 #define ACL_RT_MEM_ATTACH_GLOBAL 0x01U
 
+// for mem link
+#define ACL_RT_MEM_LINK_IDX_0 0U     // SIO
+#define ACL_RT_MEM_LINK_IDX_1 1U     // HCCS
+
 typedef enum aclrtRunMode {
     ACL_DEVICE,
     ACL_HOST,
@@ -414,6 +418,7 @@ typedef enum {
     ACL_RT_ERROR_L2 = 2,
     ACL_RT_ERROR_AICORE = 3,
     ACL_RT_ERROR_LINK = 4,
+    ACL_RT_ERROR_L3_PORT = 5,
     ACL_RT_ERROR_OTHERS = 0xFFFF,
 } aclrtErrorType;
 
@@ -538,6 +543,7 @@ typedef enum {
     ACL_STREAM_ATTR_FLOAT_OVERFLOW_CHECK = 2,
     ACL_STREAM_ATTR_USER_CUSTOM_TAG      = 3,
     ACL_STREAM_ATTR_CACHE_OP_INFO        = 4,
+    ACL_STREAM_ATTR_PRIORITY             = 5,
 } aclrtStreamAttr;
 
 typedef union {
@@ -545,6 +551,7 @@ typedef union {
     uint32_t overflowSwitch;
     uint32_t userCustomTag;
     uint32_t cacheOpInfoSwitch;
+    uint32_t streamPriority;
     uint32_t reserve[4];
 } aclrtStreamAttrValue;
 
@@ -625,6 +632,14 @@ typedef enum {
     ACL_DEV_ATTR_LOCAL_MEM_PER_VECTOR_CORE
         ACL_DEPRECATED_MESSAGE("Use ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE instead") = 204,    // DEPRECATED: Use ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE
     ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE  = 204,    // maximum available local memory per Vector Core, in Bytes
+    ACL_DEV_ATTR_MAX_GRID_DIM_X = 205,
+    ACL_DEV_ATTR_MAX_GRID_DIM_Y = 206,
+    ACL_DEV_ATTR_MAX_GRID_DIM_Z = 207,
+    ACL_DEV_ATTR_MAX_BLOCK_PER_GRID = 208,
+    ACL_DEV_ATTR_MAX_THREADS_PER_BLOCK = 209,
+    ACL_DEV_ATTR_MAX_BLOCK_DIM_X = 210,
+    ACL_DEV_ATTR_MAX_BLOCK_DIM_Y = 211,
+    ACL_DEV_ATTR_MAX_BLOCK_DIM_Z = 212,
 
     ACL_DEV_ATTR_TOTAL_GLOBAL_MEM_SIZE = 301,    // total available global memory on the Device, in Bytes
     ACL_DEV_ATTR_L2_CACHE_SIZE         = 302,    // L2 Cache size, in Bytes
@@ -639,6 +654,8 @@ typedef enum {
     ACL_DEV_ATTR_MAINBOARD_ID = 407U,           // mainborad id
 
     ACL_DEV_ATTR_IS_VIRTUAL = 501U,             // whether it is in compute power splitting mode
+
+    ACL_DEV_ATTR_NPU_ARCH = 601U,               // npu arch
 } aclrtDevAttr;
 
 typedef enum {
@@ -2194,6 +2211,61 @@ ACL_FUNC_VISIBILITY aclError aclrtMemcpyAsync(void *dst,
 
 /**
  * @ingroup AscendCL
+ * @brief Initialize memory and set contents of memory to specified 32-bit unsigned value (element-wise)
+ *
+ * @par Function
+ *  The memory to be initialized can be on the Host or Device side,
+ *  and the system determines the location according to the address.
+ *  This interface fills memory with the specified uint32_t value,
+ *  where @a N specifies the number of uint32_t elements to be set.
+ *
+ * @param ptr [IN]     Starting address of memory 
+ * @param memSize [IN] Max length of the memory buffer in bytes (must be >= N * 4)
+ * @param value [IN]   32-bit unsigned integer value to fill
+ * @param N [IN]       Number of uint32_t elements to set
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemsetD32(void* ptr, size_t memSize, uint32_t value, size_t N);
+
+/**
+ * @ingroup AscendCL
+ * @brief Asynchronously initialize memory and set contents of memory to specified 32-bit unsigned value (element-wise)
+ *
+ * @par Function
+ *  The memory to be initialized can be on the Host or Device side,
+ *  and the system determines the location according to the address.
+ *  For Host memory, the fill operation is performed synchronously
+ *  For Device memory, a temporary pinned host buffer is filled with SIMD,
+ *  then the data is asynchronously copied to the device memory on the specified stream.
+ *  After calling this interface, the caller should ensure the stream synchronization
+ *  (e.g., aclrtSynchronizeStream) if the filled memory is to be used immediately.
+ *
+ * @par Restriction
+ * @li For device memory, the fill task is queued on the specified stream;
+ *     the memory may not be actually filled until the stream is synchronized.
+ * @li If stream is nullptr, the default stream of the current context is used.
+ *
+ * @param ptr [IN]     Starting address of memory
+ * @param memSize [IN] Max length of the memory buffer in bytes (must be >= N * 4)
+ * @param value [IN]   32-bit unsigned integer value to fill
+ * @param N [IN]       Number of uint32_t elements to set
+ * @param stream [IN]  Stream handle for the asynchronous fill task
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ *
+ * @see aclrtSynchronizeStream
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemsetD32Async(void* ptr, 
+                                                 size_t memSize,
+                                                 uint32_t value, 
+                                                 size_t N,
+                                                 aclrtStream stream);
+
+/**
+ * @ingroup AscendCL
  * @brief  Asynchronous memory replication between Host and Device, would
  *         be synchronous if memory is not allocated via calling acl or rts api.
  *
@@ -2272,6 +2344,106 @@ ACL_FUNC_VISIBILITY aclError aclrtMemcpy2dAsync(void *dst,
                                                 size_t height,
                                                 aclrtMemcpyKind kind,
                                                 aclrtStream stream);
+
+/**
+ * @ingroup AscendCL
+ * @brief Find the device address associated with symbol.
+ *
+ * @param symbol [IN]    Device symbol reference (host side shadow variable pointer).
+ * @param devPtr [OUT]   Device pointer associated with symbol.
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval ACL_ERROR_RT_INVALID_SYMBOL symbol not found.
+ * @retval ACL_ERROR_INVALID_PARAM for error input.
+ */
+ACL_FUNC_VISIBILITY aclError aclrtGetSymbolAddress(const void *symbol, void **devPtr);
+
+/**
+ * @ingroup AscendCL
+ * @brief Get the size of the object associated with a symbol.
+ *
+ * @param symbol [IN]    Device symbol reference (host side shadow variable pointer).
+ * @param size [OUT]     Size of object associated with symbol.
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval ACL_ERROR_RT_INVALID_SYMBOL symbol not found.
+ * @retval ACL_ERROR_INVALID_PARAM for error input.
+ */
+ACL_FUNC_VISIBILITY aclError aclrtGetSymbolSize(const void *symbol, size_t *size);
+
+/**
+ * @ingroup AscendCL
+ * @brief Copy data from the given symbol on the device.
+ *
+ * @param dst [IN]       Destination address pointer.
+ * @param dstMax [IN]    The max length of destination buffer in bytes.
+ * @param symbol [IN]    Device symbol reference (host side shadow variable pointer).
+ * @param count [IN]     The number of bytes to copy.
+ * @param offset [IN]    Offset from start of symbol in bytes.
+ * @param kind [IN]      Copy type.
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval ACL_ERROR_RT_INVALID_SYMBOL symbol not found.
+ * @retval ACL_ERROR_INVALID_PARAM for error input.
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemcpyFromSymbol(void *dst, size_t dstMax, const void *symbol,
+                                                    size_t count, size_t offset, aclrtMemcpyKind kind);
+
+/**
+ * @ingroup AscendCL
+ * @brief Asynchronously copy data from the given symbol on the device.
+ *
+ * @param dst [IN]       Destination address pointer.
+ * @param dstMax [IN]    The max length of destination buffer in bytes.
+ * @param symbol [IN]    Device symbol reference (host side shadow variable pointer).
+ * @param count [IN]     The number of bytes to copy.
+ * @param offset [IN]    Offset from start of symbol in bytes.
+ * @param kind [IN]      Copy type.
+ * @param stream [IN]    Asynchronous task stream.
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval ACL_ERROR_RT_INVALID_SYMBOL symbol not found.
+ * @retval ACL_ERROR_INVALID_PARAM for error input.
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemcpyFromSymbolAsync(void *dst, size_t dstMax, const void *symbol,
+                                                         size_t count, size_t offset, aclrtMemcpyKind kind,
+                                                         aclrtStream stream);
+
+/**
+ * @ingroup AscendCL
+ * @brief Copy data to the symbol on the device.
+ *
+ * @param symbol [IN]    Device symbol reference (host side shadow variable pointer).
+ * @param src [IN]       Source address pointer.
+ * @param count [IN]     The number of bytes to copy.
+ * @param offset [IN]    Offset from start of symbol in bytes.
+ * @param kind [IN]      Copy type.
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval ACL_ERROR_RT_INVALID_SYMBOL symbol not found.
+ * @retval ACL_ERROR_INVALID_PARAM for error input.
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemcpyToSymbol(const void *symbol, const void *src,
+                                                  size_t count, size_t offset, aclrtMemcpyKind kind);
+
+/**
+ * @ingroup AscendCL
+ * @brief Asynchronously copy data to the symbol on the device.
+ *
+ * @param symbol [IN]    Device symbol reference (host side shadow variable pointer).
+ * @param src [IN]       Source address pointer.
+ * @param count [IN]     The number of bytes to copy.
+ * @param offset [IN]    Offset from start of symbol in bytes.
+ * @param kind [IN]      Copy type.
+ * @param stream [IN]    Asynchronous task stream.
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval ACL_ERROR_RT_INVALID_SYMBOL symbol not found.
+ * @retval ACL_ERROR_INVALID_PARAM for error input.
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemcpyToSymbolAsync(const void *symbol, const void *src,
+                                                       size_t count, size_t offset, aclrtMemcpyKind kind,
+                                                       aclrtStream stream);
 
 /**
 * @ingroup AscendCL
@@ -3239,6 +3411,18 @@ ACL_FUNC_VISIBILITY aclError aclrtBinaryGetDevAddress(const aclrtBinHandle binHa
  */
 ACL_FUNC_VISIBILITY aclError aclrtBinaryGetFunctionByEntry(aclrtBinHandle binHandle, uint64_t funcEntry,
                                                            aclrtFuncHandle *funcHandle);
+
+/**
+ * @ingroup AscendCL
+ * @brief Get global variable device address and size by name
+ * @param [in] binHandle  bin handle
+ * @param [in] name  global variable name
+ * @param [out] dptr  global variable device address
+ * @param [out] size  global variable size
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtBinaryGetGlobal(aclrtBinHandle binHandle, const char *name, void **dptr, size_t *size);
 /**
  * @ingroup AscendCL
  * @brief Get kernel pc start address in device
@@ -4542,6 +4726,16 @@ ACL_FUNC_VISIBILITY aclError aclmdlRIGetName(aclmdlRI modelRI, uint32_t maxLen, 
 
 /**
  * @ingroup AscendCL
+ * @brief get model RI id
+ * @param [in] modelRI  model to execute
+ * @param [out] modelRIId   model RI id
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclmdlRIGetId(aclmdlRI modelRI, uint32_t *modelRIId);
+
+/**
+ * @ingroup AscendCL
  * @brief register callback func for model destroy
  * @param [in] modelRI  model to execute
  * @param [in] func     callback func
@@ -4814,6 +5008,21 @@ ACL_FUNC_VISIBILITY aclError aclrtLaunchKernelWithHostArgs(aclrtFuncHandle funcH
                                                            void *hostArgs, size_t argsSize,
                                                            aclrtPlaceHolderInfo *placeHolderArray,
                                                            size_t placeHolderNum);
+
+/**
+ * @ingroup AscendCL
+ * @brief launch kernel with args array
+ * @param [in] func  kernel handle
+ * @param [in] numBlocks  block count
+ * @param [in] stream  stream handle
+ * @param [in] cfg  configuration information
+ * @param [in] args  args array pointer, each element points to a parameter data
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtLaunchKernelWithArgsArray(void *func, uint32_t numBlocks,
+                                                             aclrtStream stream, aclrtLaunchKernelCfg *cfg,
+                                                             void **args);
 
 /**
  * @ingroup AscendCL
@@ -5259,6 +5468,32 @@ ACL_FUNC_VISIBILITY aclError aclrtFunctionGetBinary(const aclrtFuncHandle funcHa
 
 /**
  * @ingroup AscendCL
+ * @brief get parameter count from function handle.
+ *
+ * @param [in] func        function handle
+ * @param [out] paramCount parameter count
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtFunctionGetParamCount(const void *func, size_t *paramCount);
+
+/**
+ * @ingroup AscendCL
+ * @brief get parameter info from function handle by index.
+ *
+ * @param [in] func        function handle
+ * @param [in] paramIndex  parameter index
+ * @param [out] paramOffset parameter offset
+ * @param [out] paramSize   parameter size
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtFunctionGetParamInfo(const void *func, size_t paramIndex,
+                                                        size_t *paramOffset, size_t *paramSize);
+/**
+ * @ingroup AscendCL
  * @brief get an interprocess handle for a previously allocated event.
  *
  * @param [in]  event  event allocated with ACL_EVENT_IPC flags
@@ -5383,6 +5618,20 @@ ACL_FUNC_VISIBILITY aclError aclrtMemManagedPrefetchBatchAsync(const void** ptrs
     aclrtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
     aclrtStream stream);
 
+/** 
+ * @ingroup AscendCL
+ * @brief virPtrDst can be mapped to the physical address of virPtrSrc through different channels.
+ * @param [in] virPtrDst        virtual address
+ * @param [in] size             Memory size
+ * @param [in] virPtrSrc        Mapped virtual address
+ * @param [in] linkIdx          Link channel
+ *
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval ACL_ERROR_INVALID_PARAM for error input.
+ * @retval ACL_ERROR_RT_FEATURE_NOT_SUPPORT for not support feature.
+ * @retval OtherValues for other failure situation.
+ */
+ACL_FUNC_VISIBILITY aclError aclrtMemMapSelectedLink(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx);
 #ifdef __cplusplus
 }
 #endif

@@ -11,6 +11,8 @@
 #define __ELF_HPP__
 
 #include <cstdint>
+#include <vector>
+#include <memory>
 #include "base.hpp"
 #include "rt_preload_task.h"
 
@@ -115,7 +117,9 @@ enum {
     FUNC_META_TYPE_AIV_TYPE_FLAG    = 12U,       // for simt, corresponding enum AivTypeFlag
     FUNCTION_META_TYPE_FUNCTION_ENTRY_INFO = 14U,
     FUNC_META_TYPE_BLOCK_DIM_INFO   = 15U,
-    FUNC_META_TYPE_SCHED_MODE_INFO   = 18U,
+    FUNC_META_TYPE_PARAM_SUMMARY    = 16U,
+    FUNC_META_TYPE_PARAM_INFO       = 17U,
+    FUNC_META_TYPE_SCHED_MODE_INFO  = 18U,
 };
 
 enum class AivTypeFlag : uint32_t {
@@ -201,6 +205,30 @@ struct ElfKernelSchedModeInfo {
     uint32_t schedMode;
 };
 
+struct ElfParamSummary {
+    ElfTlvHead head;
+    uint32_t paraNums;
+    uint64_t paramTotalSize;
+};
+
+struct ElfParamBody {
+    uint32_t index;
+    uint32_t ordinal;
+    uint32_t offset;
+    uint32_t size;
+    uint16_t align;
+    uint16_t paramType;
+    uint32_t spaceIndex;
+    uint32_t spaceType;
+    uint32_t space;
+    uint32_t resv;
+};
+
+struct ElfParamInfo {
+    ElfTlvHead head;
+    ElfParamBody info;
+};
+
 struct ElfKernelInfo {
     uint32_t funcType;
     uint32_t crossCoreSync;
@@ -216,6 +244,10 @@ struct ElfKernelInfo {
     bool isSupportFuncEntry;
     uint8_t functionEntryFlag;
     uint32_t schedMode;
+    uint32_t paramCount;
+    uint64_t paramTotalSize;
+    bool hasParamSummary;
+    std::vector<ElfParamInfo> cachedParamInfos;
 };
 
 struct Elf_Internal_Ehdr {
@@ -317,42 +349,31 @@ struct Elf64_External_Dyn {
     } dUn;
 };
 
-struct RtKernel final {
-    char_t *name;         // kernem name
-    int32_t offset;      //  The offset of current kernel in object
-    int32_t length;      //  The length of current kernel
-    void *stubAddr;  //  The address of stub function of current kernel
+struct RtKernelMetaInfo {
     uint32_t funcType;  // The function type of kernel
     uint32_t crossCoreSync;  // cross core sync
     uint32_t  taskRation; // The taskRation of aic : aiv
     const void *dfxAddr;
     uint16_t dfxSize;
-    uint8_t reserved; // 填补空间以保持四字节对齐
+    uint16_t userArgsNum;
     uint32_t kernelVfType;
     uint32_t shareMemSize;
     int32_t elfDataFlag;
-    uint16_t userArgsNum;
     uint32_t minStackSize;
-    uint64_t functionEntry;         // the same as tiling key
+    uint64_t functionEntry; // the same as tiling key
     KernelFunctionEntryType funcEntryType;
     uint32_t schedMode;
+    std::shared_ptr<ElfParamInfo[]> paramInfos;
+    uint32_t paramCount;
+    uint64_t paramTotalSize;
+    bool hasParamSummary;
 };
 
-struct rtKernelContent {
-    uint32_t length;
-    uint32_t offset;
-    uint32_t kernelVfType;
-    uint32_t shareMemSize;
-};
-
-struct RtKernelCombine
-{
-    const struct RtKernel* kernel;
-    const void *stubFunc;
-    uint8_t mixType;
-    uint32_t kernelType;
-    uint64_t tilingKey;
-    uint32_t kernelIdx;
+struct RtKernel final {
+    char_t *name;         // kernem name
+    int32_t offset;       //  The offset of current kernel in object
+    int32_t length;       //  The length of current kernel
+    RtKernelMetaInfo metaInfo;
 };
 
 constexpr uint32_t KERNEL_PRINT_FIFO_ADDR_BIT = 0x1U;
@@ -379,15 +400,14 @@ struct rtElfData {
     uint32_t kernel_num;
     uint32_t func_num;
     const char_t *so_name;
-    bool degenerateFlag;
     uint64_t stackSize;
     bool dataFlag = false;
-    bool containsAscendMeta; // if contains valid ascend.meta data
     uint32_t ascendMetaFlag = 0;
     rtElfSymbolAddr symbolAddr;
+    std::map<std::string, std::pair<uint64_t, uint64_t>> globalSymbolMap; // name -> (st_value, st_size)
 };
 
-RtKernel *ProcessObject(char_t * const objBuf, rtElfData * const elfData, const uint32_t progType, bool* isSupportMix);
+RtKernel *ProcessObject(char_t * const objBuf, rtElfData * const elfData);
 RtKernel *GetKernels(rtElfData * const elfData);
 uint64_t ByteGetLittleEndian(const uint8_t field[], const int32_t size);
 uint64_t ByteGetBigEndian(const uint8_t field[], const int32_t size);
@@ -399,18 +419,15 @@ std::unique_ptr<Elf_Internal_Sym[]> Get64bitElfSymbols(const rtElfData * const e
 std::unique_ptr<char_t[]> GetStringTableCopy(const char_t * const src, const uint64_t size);
 
 void GetKernelTlvInfo(const uint8_t *buf, uint32_t bufLen, ElfKernelInfo *tlvInfo);
-void UpdateFuncTypeByProgType(ElfKernelInfo * const kernelInfo, const uint32_t progType, bool *isUpdate);
-rtError_t SetKernelFunctionEntry(RtKernel * const kernels, uint32_t kernelsNum, const std::map<std::string, ElfKernelInfo *> &kernelInfoMap);
+rtError_t SetKernelFunctionEntry(RtKernel * const kernels, const ElfKernelInfo * const elfKernelInfo);
 
 rtError_t ConvertTaskRation(ElfKernelInfo *elfKernelInfo, uint32_t& taskRation);
-bool GetMixStatus(uint32_t funcType, uint32_t crossCoreSync);
 void ParseElfStackInfoHeader(rtElfData * const elfData);
 void ParseElfStackInfoFromSection(rtElfData * const elfData, const uint8_t *buf, uint32_t bufLen);
 void ParseElfBinaryMetaInfo(rtElfData * const elfData, const uint8_t *buf, uint64_t bufLen, const std::string &stringTab);
 rtError_t UpdateKernelsInfo(std::map<std::string, ElfKernelInfo *>& kernelInfoMap,
-                            RtKernel * const kernels, rtElfData * const elfData, bool* isSupportMix);
-rtError_t UpdateKernelsMinStackSizeInfo(
-    const std::map<std::string, ElfKernelInfo *> &kernelInfoMap, RtKernel *kernels, uint32_t kernelNum);
+                            RtKernel * const kernels, rtElfData * const elfData);
+rtError_t UpdateKernelsMinStackSizeInfo(RtKernel * const kernels, const ElfKernelInfo * const elfKernelInfo);
 rtError_t RefreshSymbolAddress(rtElfData *elfData);
 void SetSymbolAddress(const char_t *stringTab, const Elf_Internal_Sym * const psym,
     const uint64_t numSyms, rtElfData * const elfData);

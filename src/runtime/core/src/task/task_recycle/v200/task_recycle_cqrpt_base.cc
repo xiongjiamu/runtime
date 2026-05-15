@@ -27,7 +27,7 @@
 #include "hwts.hpp"
 #include "device.hpp"
 #include "davinci_kernel_task.h"
-#include "task_info.h"
+#include "davinci_multiple_task.h"
 #include "task_recycle.hpp"
 #include "engine.hpp"
 #include "task_res_da.hpp"
@@ -85,6 +85,8 @@ static rtError_t PollingSqDisable(const rtLogicCqReport_t *logicCq, Stream * con
     const uint32_t devId = dev->Id_();
     Driver * const devDrv = dev->Driver_();
     const uint32_t tsId = dev->DevGetTsId();
+    uint32_t pollingCycleCnt = dev->GetDevProperties().sqDisableStatPollingCycleNum;
+    pollingCycleCnt = (pollingCycleCnt == 0U) ? SQ_DISABLE_POLLING_CYCLE_COMMON_CNT : pollingCycleCnt;
     mmTimespec beginTimeSpec = mmGetTickCount();
     const uint64_t beginCnt = static_cast<uint64_t>(beginTimeSpec.tv_sec) * RT_MS_PER_S +
                               static_cast<uint64_t>(beginTimeSpec.tv_nsec) / RT_MS_TO_NS;
@@ -94,11 +96,11 @@ static rtError_t PollingSqDisable(const rtLogicCqReport_t *logicCq, Stream * con
     uint32_t queryCnt = 0U;
     bool enable = true;
     while (true) {
-        if ((cnt++ % RT_GET_HEAD_CYCLE_NUM) == 0U) {
+        if ((cnt++ % pollingCycleCnt) == 0U) {
             queryCnt++;
             error = devDrv->GetSqEnable(devId, tsId, logicCq->sqId, enable);
-            COND_PROC_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-                failStm->SetStreamStatus(StreamStatus::ABNORMAL);,
+            COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error,
+                failStm->SetStreamStatus(StreamStatus::ABNORMAL),
                 "Failed to get sq enable, device_id=%u, stream_id=%d, retCode=%#x.",
                 dev->Id_(), failStm->Id_(), static_cast<uint32_t>(error));
             if ((cnt % RT_QUERY_CNT_NUM) == 0U) {
@@ -161,7 +163,8 @@ rtError_t StarsResumeRtsq(const rtLogicCqReport_t *logicCq, const TaskInfo * con
 
     RT_LOG(RT_LOG_WARNING, "Begin to query sq status, stream_id=%d.", failStm->Id_());
     error = PollingSqDisable(logicCq, failStm);
-    ERROR_RETURN_MSG_INNER(error, "polling sq disable failed, retCode=%#x.", static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(error, "Failed to query the SQ disabling status in polling mode, retCode=%#x.",
+        static_cast<uint32_t>(error));
 
     if (taskInfo->type == static_cast<uint16_t>(TS_TASK_TYPE_MULTIPLE_TASK)) {
         head = (dynamic_cast<TaskResManageDavid *>(failStm->taskResMang_))->GetTaskPosHead() +
@@ -178,7 +181,8 @@ rtError_t StarsResumeRtsq(const rtLogicCqReport_t *logicCq, const TaskInfo * con
         "stream is in stream abort status, device_id=%u, stream_id=%d",
         devId, failStm->Id_());
     error = devDrv->SetSqHead(devId, tsId, static_cast<uint32_t>(logicCq->sqId), head);
-    ERROR_RETURN_MSG_INNER(error, "set sq head failed, stream_id=%d, sq_id=%hu, device_id=%u, retCode=%#x.",
+    COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
+        "Failed to set sq head, stream_id=%d, sq_id=%hu, device_id=%u, retCode=%#x.",
         failStm->Id_(), logicCq->sqId, devId, static_cast<uint32_t>(error));
 
     if (failStm->GetFailureMode() == ABORT_ON_FAILURE) {
@@ -188,9 +192,9 @@ rtError_t StarsResumeRtsq(const rtLogicCqReport_t *logicCq, const TaskInfo * con
     }
 
     error = devDrv->EnableSq(devId, tsId, static_cast<uint32_t>(logicCq->sqId));
-    COND_PROC_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        failStm->SetStreamStatus(StreamStatus::ABNORMAL);,
-        "Enable sq failed, stream_id=%d, sq_id=%hu, device_id=%u, retCode=%#x.",
+    COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error,
+        failStm->SetStreamStatus(StreamStatus::ABNORMAL),
+        "Failed to enable sq, stream_id=%d, sq_id=%hu, device_id=%u, retCode=%#x.",
         failStm->Id_(), logicCq->sqId, devId, static_cast<uint32_t>(error));
 
     RT_LOG(RT_LOG_WARNING, "Resume stream_id=%d, sq_id=%hu, sq_head=%hu, task_id=%hu, taskType=%hu, head=%u.",

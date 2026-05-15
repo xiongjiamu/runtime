@@ -20,8 +20,8 @@ constexpr uint32_t MASK_32_BIT = 0xFFFFFFFFU;
 constexpr uint32_t MASK_17_BIT = 0x0001FFFFU;
 constexpr uint32_t RT_MAX_STRING_LEN = 512U;
 constexpr uint32_t RT_GENERAL_SQE_NUM = 3U;
-constexpr uint8_t MEM_WAIT_SQE_NUM = 4U;
-constexpr uint8_t MEM_WAIT_V2_SQE_NUM = 3U;
+constexpr uint8_t MEM_WAIT_SQE_NUM = 4U;      // 修改此值，需要同步修改CANN/ge仓的rts_engine代码
+constexpr uint8_t MEM_WAIT_V2_SQE_NUM = 3U;   // 修改此值，需要同步修改CANN/ge仓的rts_engine代码
 
 constexpr uint64_t RT_MEMCPYASYNC_SPLIT_SIZE = 67108864UL; // 64*1024*1024
 constexpr uint64_t RT_MAX_MEMCPY2D_HEIGHT = 5242880UL; // 5*1024*1024
@@ -98,6 +98,8 @@ constexpr int32_t RT_ERROR_DRV_NO_RESOURCES         = 0x07020023;
 constexpr int32_t RT_ERROR_DRV_COPY_USER_FAIL       = 0x07020024;
 constexpr int32_t RT_ERROR_DRV_MEMORY_OPT_FAIL      = 0x07020025;
 constexpr int32_t RT_ERROR_DRV_NOT_SUPPORT_UPDATE_OP = 0x07020026;
+constexpr int32_t RT_ERROR_DRV_TIMEOUT              = 0x07020027;
+
 constexpr int32_t RT_ERROR_DEVICE_MEM_ERROR         = 0x07010026;
 constexpr int32_t RT_ERROR_SDMA_POISON_ERROR        = 0x07010027;
 constexpr int32_t RT_ERROR_MEM_RAS_ERROR            = 0x07010028;
@@ -112,6 +114,7 @@ constexpr int32_t RT_ERROR_REMOTE_MEM_ERROR         = 0x07010030;
 constexpr int32_t RT_ERROR_CCU_HCCL_MEM_ERROR       = 0x07010031;
 constexpr int32_t RT_ERROR_CCU_HCCL_REMOTE_ERROR    = 0x07010032;
 constexpr int32_t RT_ERROR_DEVICE_LINK_ERROR = 0x07010033;
+constexpr int32_t RT_ERROR_L3_PORT_ERROR = 0x07010034;
 
 constexpr int32_t RT_ERROR_STREAM_BASE              = 0x07030000;
 constexpr int32_t RT_ERROR_STREAM_NULL              = 0x07030001;
@@ -152,6 +155,7 @@ constexpr int32_t RT_ERROR_STREAM_TASKGRP_INTR      = 0x07030023;
 constexpr int32_t RT_ERROR_STREAM_TASKGRP_UPDATE    = 0x07030024;
 constexpr int32_t RT_ERROR_STREAM_CAPTURE_UNMATCHED = 0x07030025;
 constexpr int32_t RT_ERROR_STREAM_CAPTURE_WRONG_THREAD = 0x07030026;
+constexpr int32_t RT_ERROR_STREAM_CAPTURE_MODE_BLOCK_ASYNC = 0x07030027;
 
 constexpr int32_t RT_ERROR_MODEL_BASE               = 0x07040000;
 constexpr int32_t RT_ERROR_MODEL_NULL               = 0x07040001;
@@ -212,6 +216,7 @@ constexpr int32_t RT_ERROR_KERNEL_OFFSET            = 0x07080006;
 constexpr int32_t RT_ERROR_KERNEL_DUPLICATE         = 0x07080007;
 constexpr int32_t RT_ERROR_KERNEL_UNREGISTERING     = 0x07080008;
 constexpr int32_t RT_ERROR_KERNEL_INVALID           = 0x07080009;
+constexpr int32_t RT_ERROR_SYMBOL_NOT_FOUND         = 0x0708000A;
 
 constexpr int32_t RT_ERROR_PROGRAM_BASE             = 0x07090000;
 constexpr int32_t RT_ERROR_PROGRAM_NULL             = 0x07090001;
@@ -221,6 +226,7 @@ constexpr int32_t RT_ERROR_PROGRAM_SIZE             = 0x07090004;
 constexpr int32_t RT_ERROR_PROGRAM_MEM_TYPE         = 0x07090005;
 constexpr int32_t RT_ERROR_PROGRAM_MACHINE_TYPE     = 0x07090006;
 constexpr int32_t RT_ERROR_PROGRAM_USEOUT           = 0x07090007;
+constexpr int32_t RT_ERROR_INVALID_SYMBOL          = 0x07090008;
 
 constexpr int32_t RT_ERROR_MODULE_BASE              = 0x070A0000;
 constexpr int32_t RT_ERROR_MODULE_NULL              = 0x070A0001;
@@ -295,6 +301,7 @@ constexpr int32_t RT_ERROR_DEVICE_OOM               = 0x07110012;
 constexpr int32_t RT_ERROR_SEND_MSG                 = 0x07110013;
 constexpr int32_t RT_ERROR_NOT_SET_SYSPARAMOPT      = 0x07110014;
 constexpr int32_t RT_ERROR_INSUFFICIENT_INPUT_ARRAY = 0x07110015;
+constexpr int32_t RT_ERROR_INVALID_HANDLE           = 0x07110016;
 
 constexpr int32_t RT_ERROR_DEBUG_BASE               = 0x07120000;
 constexpr int32_t RT_ERROR_DEBUG_NULL               = 0x07120001;
@@ -503,6 +510,7 @@ enum class DeviceFaultType : uint8_t {
     AICORE_HW_L_ERROR,
     AICORE_UNKNOWN_ERROR,
     LINK_ERROR,
+    L3_PORT_ERROR,
     NO_ERROR
 };
 

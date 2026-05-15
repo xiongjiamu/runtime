@@ -26,7 +26,7 @@
 #include "aicpusd_model_execute.h"
 #include "task_queue.h"
 #include "tdt_server.h"
-#include "adump/ide_daemon_api.h"
+#include "dump/adump_device_pub.h"
 #include "aicpu_task_struct.h"
 #include "ascend_hal.h"
 #include "aicpu_context.h"
@@ -912,6 +912,36 @@ TEST_F(AICPUScheduleTEST, ProcessHWTSControlEventV1Test) {
     ctrlMsg->cmd_type = TS_AIC_ERROR_REPORT;
     int ret = AicpuEventManager::GetInstance().ProcessHWTSControlEvent(eventInfo);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
+}
+
+TEST_F(AICPUScheduleTEST, PrintAicErrReportInfoUseAivBitmapNumTest) {
+    AicpuSqeAdapter::AicErrReportInfo reportInfo = {};
+    reportInfo.u.aicErrorMsg.aic_bitmap_num = 1;
+    reportInfo.u.aicErrorMsg.aiv_bitmap_num = 2;
+    reportInfo.u.aicErrorMsg.bitmap[0] = 0x1;
+    reportInfo.u.aicErrorMsg.bitmap[1] = 0x2;
+    reportInfo.u.aicErrorMsg.bitmap[2] = 0x3;
+
+    testing::internal::CaptureStdout();
+    AicpuEventManager::GetInstance().PrintAicErrReportInfo(reportInfo);
+    const std::string output = testing::internal::GetCapturedStdout();
+
+    EXPECT_NE(output.find("aicmap[0]"), std::string::npos);
+    EXPECT_NE(output.find("aivmap[1]"), std::string::npos);
+    EXPECT_NE(output.find("aivmap[2]"), std::string::npos);
+}
+
+TEST_F(AICPUScheduleTEST, PrintAicErrReportInfoRejectOverflowBitmapNumTest) {
+    AicpuSqeAdapter::AicErrReportInfo reportInfo = {};
+    reportInfo.u.aicErrorMsg.aic_bitmap_num = 20;
+    reportInfo.u.aicErrorMsg.aiv_bitmap_num = 7;
+
+    testing::internal::CaptureStdout();
+    AicpuEventManager::GetInstance().PrintAicErrReportInfo(reportInfo);
+    const std::string output = testing::internal::GetCapturedStdout();
+
+    EXPECT_NE(output.find("exceeds bitmap capacity"), std::string::npos);
+    EXPECT_EQ(output.find("Bit map is :"), std::string::npos);
 }
 
 TEST_F(AICPUScheduleTEST, ProcessHWTSControlEventV1ModelOperatorTest) {

@@ -48,8 +48,10 @@
 #include "thread_local_container.hpp"
 #include "stream_c.hpp"
 #include "fast_recover.hpp"
+#include "maintenance_task.h"
 #include "rts.h"
 #include "heterogenous.h"
+#include "rt_unwrap.h"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -206,7 +208,7 @@ TEST_F(ApiImplTest, PROCESS_REPORT)
     rtStreamCreate(&stream, 0);
     rtSubscribeReport(123, stream);
     MOCKER_CPP(&Stream::IsHostFuncCbReg).stubs().will(returnValue(true));
-    Stream * stm = (Stream *)stream;
+    Stream * stm = rt_ut::UnwrapOrNull<Stream>(stream);
     stm->IsHostFuncCbReg();
     rtCallback_t stub_func = (rtCallback_t)0x12345;
     rtCallbackLaunch(stub_func, nullptr, stream, true);
@@ -397,7 +399,7 @@ TEST_F(ApiImplTest, apiimpl_stream_test)
     rtStream_t rt_stream;
 
     rtStreamCreate(&rt_stream, 0);
-    Stream *stream = (Stream *)rt_stream;
+    Stream *stream = rt_ut::UnwrapOrNull<Stream>(rt_stream);
     Context *context = (Context *)stream->Context_();
     sleep(1);
     error = rtStreamQuery(rt_stream);
@@ -427,7 +429,7 @@ TEST_F(ApiImplTest, apiimpl_stream_test)
     GlobalContainer::SetRtChipType(chipType);
     rtInstance->UpdateDevProperties(chipType, originSocVersion);
 
-    error = rtStreamDestroy(stream);
+    error = rtStreamDestroy(rt_stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
@@ -469,22 +471,22 @@ TEST_F(ApiImplTest, stream_create_with_priority_out_of_range)
     ApiImpl impl;
 	ApiErrorDecorator api(&impl);
     rtError_t error;
-	rtStream_t stream_ = nullptr;
+    Stream *stream = nullptr;
 	int32_t priority = -1;
 
-	error = api.StreamCreate((Stream**)&stream_, priority, 0, nullptr);
+	error = api.StreamCreate(&stream, priority, 0, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtStreamDestroy(stream_);
+    error = rtStreamDestroy(reinterpret_cast<rtStream_t>(stream->GetInnerHandle()));
     EXPECT_EQ(error, RT_ERROR_NONE);
-    stream_ = nullptr;
+    stream = nullptr;
 
     priority = 8;
 
-    error = api.StreamCreate((Stream**)&stream_, priority, 0, nullptr);
+    error = api.StreamCreate(&stream, priority, 0, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtStreamDestroy(stream_);
+    error = rtStreamDestroy(reinterpret_cast<rtStream_t>(stream->GetInnerHandle()));
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
@@ -621,18 +623,19 @@ TEST_F(ApiImplTest, rts_api_impl_test5)
     RtArgsWithType argsWithType;
     argsWithType.args.argHandle = nullptr;
     argsWithType.type = RT_ARGS_MAX;
-    rtError_t error = apiError.CheckArgsWithType(&argsWithType);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
-    int32_t fun1;
-    Kernel *k1 = new Kernel(&fun1, "f1", "", program, 10);
+    Kernel *k1 = new Kernel("f1", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 10);
     k1->userParaNum_ = 0;
     k1->systemParaNum_ = 0;
     k1->isSupportOverFlow_ = false;
     k1->isNeedSetFftsAddrInArg_ = false;
     k1->SetKernelRegisterType(RT_KERNEL_REG_TYPE_NON_CPU);
     k1->mixType_ = MIX_AIV;
+    
+    rtError_t error = apiError.CheckArgsWithType(k1, &argsWithType);
+    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
     uint64_t data = 1234;
     argsWithType.type = RT_ARGS_NON_CPU_EX;
@@ -806,7 +809,7 @@ TEST_F(ApiImplTest, stub_david_test_SendTopicMsgVersionToAicpuDavid)
     bool isFinished = false;
     uint32_t taskId = 0U;
     uint32_t streamId = 0U;
-    ((Stream *)stream)->JudgeTaskFinish(0, isFinished);
+    (rt_ut::UnwrapOrNull<Stream>(stream))->JudgeTaskFinish(0, isFinished);
 
     Runtime *rtInstance = (Runtime *) Runtime::Instance();
     rtChipType_t originChipType = rtInstance->GetChipType();

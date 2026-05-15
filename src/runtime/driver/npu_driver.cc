@@ -576,7 +576,7 @@ rtError_t NpuDriver::OpenIpcMem(const char_t * const name, uint64_t * const vptr
 rtError_t NpuDriver::GetPhyDevIdByIpcMemName(const char *name, uint32_t *const phyDevId)
 {
     COND_RETURN_AND_MSG_OUTER(&halShmemInfoGet == nullptr, RT_ERROR_DRV_NOT_SUPPORT, ErrorCode::EE1015,
-        "rtsIpcMemImportByKey", "The driver interface halShmemInfoGet does not exist.");
+        "GetPhyDevIdByIpcMemName", "The driver interface halShmemInfoGet does not exist.");
     struct ShmemGetInfo info {};
     const drvError_t drvRet = halShmemInfoGet(name, &info);
     if (drvRet != DRV_ERROR_NONE) {
@@ -1553,6 +1553,29 @@ rtError_t NpuDriver::MemGetAddressRange(void *ptr, void **pbase, size_t *psize)
     return RT_GET_DRV_ERRCODE(drvRet);
 }
 
+rtError_t NpuDriver::MemHandleSetAttribute(rtDrvMemHandle handle, HandleAttrType type, rtHandleAttr attr)
+{
+    COND_RETURN_WARN(&halMemHandleSetAttribute == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] halMemHandleSetAttribute does not exist");
+    HandleAttr handleAttr = {attr.memMapRoute, {0, 0, 0, 0}}; 
+    const drvError_t drvRet = halMemHandleSetAttribute(RtPtrToPtr<drv_mem_handle_t *>(handle), type, handleAttr);
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halMemHandleSetAttribute failed, drvRetCode=%d, type=%d, memMapRoute=%u, handleAttr.mem_map_route=%u.",
+            static_cast<int32_t>(drvRet), type, attr.memMapRoute, handleAttr.mem_map_route);
+    }
+    return RT_GET_DRV_ERRCODE(drvRet);
+}
+
+rtError_t NpuDriver::MemHandleGetAttribute(rtDrvMemHandle handle, HandleAttrType type, rtHandleAttr *attr)
+{
+    COND_RETURN_WARN(&halMemHandleGetAttribute == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT, "[drv api] halMemHandleGetAttribute does not exist");
+    const drvError_t drvRet = halMemHandleGetAttribute(RtPtrToPtr<drv_mem_handle_t *>(handle), type, RtPtrToPtr<HandleAttr *>(attr));
+    if (drvRet != DRV_ERROR_NONE) {
+        DRV_ERROR_PROCESS(drvRet, "Call driver api halMemHandleGetAttribute failed, drvRetCode=%d, type=%d.",
+            static_cast<int32_t>(drvRet), type);
+    }
+    return RT_GET_DRV_ERRCODE(drvRet);
+}
+
 rtError_t NpuDriver::GetChipIdDieId(const uint32_t devId, const uint32_t remoteDevId, const uint32_t remotePhyId,
                                     int64_t &chipId, int64_t &dieId)
 {
@@ -1588,6 +1611,67 @@ rtError_t NpuDriver::GetTopologyType(const uint32_t devId, const uint32_t remote
         ERROR_RETURN_MSG_INNER(error, "Get topology type failed, retCode=%#x, devId=%u, remoteDevId=%u",
             error, devId, remoteDevId);
     }
+    return RT_ERROR_NONE;
+}
+rtError_t NpuDriver::SetStreamPriorityValue(Stream * const stm, const uint32_t streamPriority)
+{
+    ts_ctrl_msg_body_t streamPriorityIn = {};
+    ts_ctrl_msg_body_t streamPriorityAck = {};
+    size_t ackCount = sizeof(ts_ctrl_msg_body_t);
+
+    streamPriorityIn.type = OP_UPDATE_STREAM_PRIORITY;
+    uint32_t tsId = stm->Device_()->DevGetTsId();
+    uint32_t sqId = stm->GetSqId();
+    streamPriorityIn.u.update_and_query_stream_priority.sqId = sqId;
+    streamPriorityIn.u.update_and_query_stream_priority.tsId = tsId;
+    streamPriorityIn.u.update_and_query_stream_priority.priority = streamPriority;
+    uint32_t deviceId = stm->Device_()->Id_();
+    struct tsdrv_ctrl_msg para;
+    para.tsid = tsId;
+    para.msg_len = sizeof(ts_ctrl_msg_body_t);
+    para.msg = static_cast<void*>(&streamPriorityIn);
+
+    COND_RETURN_WARN(&halTsdrvCtl == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
+        "[drv api] halTsdrvCtl does not exist.");
+    RT_LOG(RT_LOG_INFO, "device_id=%u, sq_id=%u, ts_id=%u.", deviceId, sqId, tsId);
+    const drvError_t drvRet = halTsdrvCtl(deviceId, TSDRV_CTL_CMD_CTRL_MSG,
+        static_cast<void*>(&para), sizeof(tsdrv_ctrl_msg), static_cast<void*>(&streamPriorityAck), &ackCount);
+    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet),
+        "device_id=%u, ts_id=%u, drvRetCode=%d.", deviceId, tsId, static_cast<int32_t>(drvRet));
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t NpuDriver::GetStreamPriorityValue(Stream * const stm, uint32_t * const streamPriority)
+{
+    ts_ctrl_msg_body_t streamPriorityIn = {};
+    ts_ctrl_msg_body_t streamPriorityAck = {};
+    size_t ackCount = sizeof(ts_ctrl_msg_body_t);
+
+    streamPriorityIn.type = OP_QUERY_STREAM_PRIORITY;
+    uint32_t tsId = stm->Device_()->DevGetTsId();
+    uint32_t sqId = stm->GetSqId();
+    streamPriorityIn.u.update_and_query_stream_priority.sqId = sqId;
+    streamPriorityIn.u.update_and_query_stream_priority.tsId = tsId;
+    const size_t resv_count = sizeof(streamPriorityIn.u.update_and_query_stream_priority.resv) / sizeof(streamPriorityIn.u.update_and_query_stream_priority.resv[0]);
+    for (size_t i = 0; i < resv_count; i++) {
+        streamPriorityIn.u.update_and_query_stream_priority.resv[i] = 0;
+    }
+    uint32_t deviceId = stm->Device_()->Id_();
+    struct tsdrv_ctrl_msg para;
+    para.tsid = tsId;
+    para.msg_len = sizeof(ts_ctrl_msg_body_t);
+    para.msg = static_cast<void*>(&streamPriorityIn);
+
+    COND_RETURN_WARN(&halTsdrvCtl == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
+        "[drv api] halTsdrvCtl does not exist.");
+    RT_LOG(RT_LOG_INFO, "device_id=%u, sqId=%u", deviceId, sqId);
+    const drvError_t drvRet = halTsdrvCtl(deviceId, TSDRV_CTL_CMD_CTRL_MSG,
+        static_cast<void*>(&para), sizeof(tsdrv_ctrl_msg), static_cast<void*>(&streamPriorityAck), &ackCount);
+    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, drvRet != DRV_ERROR_NONE, RT_GET_DRV_ERRCODE(drvRet),
+        "device_id=%u, ts_id=%u, sqId=%u, drvRetCode=%d.", deviceId, tsId, sqId, static_cast<int32_t>(drvRet));
+    *streamPriority = streamPriorityAck.u.update_and_query_stream_priority.priority;
+
     return RT_ERROR_NONE;
 }
 }  // namespace runtime

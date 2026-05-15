@@ -17,81 +17,6 @@
 namespace cce {
 namespace runtime {
 
-static constexpr rtSocInfo_t SOC_INFO_950[] = {
-    {CHIP_DAVID, "Ascend950PR_9599"},
-    {CHIP_DAVID, "Ascend950PR_9589"},
-    {CHIP_DAVID, "Ascend950PR_958a"},
-    {CHIP_DAVID, "Ascend950PR_958b"},
-    {CHIP_DAVID, "Ascend950PR_957b"},
-    {CHIP_DAVID, "Ascend950PR_957d"},
-    {CHIP_DAVID, "Ascend950PR_950z"},
-    {CHIP_DAVID, "Ascend950PR_9579"},
-    {CHIP_DAVID, "Ascend950DT_9591"},
-    {CHIP_DAVID, "Ascend950DT_9592"},
-    {CHIP_DAVID, "Ascend950DT_9581"},
-    {CHIP_DAVID, "Ascend950DT_9582"},
-    {CHIP_DAVID, "Ascend950DT_9584"},
-    {CHIP_DAVID, "Ascend950DT_9587"},
-    {CHIP_DAVID, "Ascend950DT_9588"},
-    {CHIP_DAVID, "Ascend950DT_9572"},
-    {CHIP_DAVID, "Ascend950DT_9575"},
-    {CHIP_DAVID, "Ascend950DT_9576"},
-    {CHIP_DAVID, "Ascend950DT_9574"},
-    {CHIP_DAVID, "Ascend950DT_9577"},
-    {CHIP_DAVID, "Ascend950DT_9578"},
-    {CHIP_DAVID, "Ascend950PR_957c"},
-    {CHIP_DAVID, "Ascend950DT_95A1"},
-    {CHIP_DAVID, "Ascend950DT_95A2"},
-    {CHIP_DAVID, "Ascend950DT_9595"},
-    {CHIP_DAVID, "Ascend950DT_9596"},
-    {CHIP_DAVID, "Ascend950DT_9585"},
-    {CHIP_DAVID, "Ascend950DT_9586"},
-    {CHIP_DAVID, "Ascend950DT_9583"},
-    {CHIP_DAVID, "Ascend950DT_9571"},
-    {CHIP_DAVID, "Ascend950DT_9573"},
-    {CHIP_DAVID, "Ascend950DT_950x"},
-    {CHIP_DAVID, "Ascend950DT_950y"}
-};
-
-BATCH_REGISTER_SOC_INFO(SOC_INFO_950, sizeof(SOC_INFO_950) / sizeof(rtSocInfo_t));
-
-static constexpr rtSocInfo_t DEV_INFO_950[] = {
-    {CHIP_DAVID, "Ascend950PR_9599"},
-    {CHIP_DAVID, "Ascend950PR_9589"},
-    {CHIP_DAVID, "Ascend950PR_958a"},
-    {CHIP_DAVID, "Ascend950PR_958b"},
-    {CHIP_DAVID, "Ascend950PR_957b"},
-    {CHIP_DAVID, "Ascend950PR_957d"},
-    {CHIP_DAVID, "Ascend950PR_950z"},
-    {CHIP_DAVID, "Ascend950PR_9579"},
-    {CHIP_DAVID, "Ascend950DT_9591"},
-    {CHIP_DAVID, "Ascend950DT_9592"},
-    {CHIP_DAVID, "Ascend950DT_9581"},
-    {CHIP_DAVID, "Ascend950DT_9582"},
-    {CHIP_DAVID, "Ascend950DT_9584"},
-    {CHIP_DAVID, "Ascend950DT_9587"},
-    {CHIP_DAVID, "Ascend950DT_9588"},
-    {CHIP_DAVID, "Ascend950DT_9572"},
-    {CHIP_DAVID, "Ascend950DT_9575"},
-    {CHIP_DAVID, "Ascend950DT_9576"},
-    {CHIP_DAVID, "Ascend950DT_9574"},
-    {CHIP_DAVID, "Ascend950DT_9577"},
-    {CHIP_DAVID, "Ascend950DT_9578"},
-    {CHIP_DAVID, "Ascend950PR_957c"},
-    {CHIP_DAVID, "Ascend950DT_95A1"},
-    {CHIP_DAVID, "Ascend950DT_95A2"},
-    {CHIP_DAVID, "Ascend950DT_9595"},
-    {CHIP_DAVID, "Ascend950DT_9596"},
-    {CHIP_DAVID, "Ascend950DT_9585"},
-    {CHIP_DAVID, "Ascend950DT_9586"},
-    {CHIP_DAVID, "Ascend950DT_9583"},
-    {CHIP_DAVID, "Ascend950DT_9571"},
-    {CHIP_DAVID, "Ascend950DT_9573"},
-    {CHIP_DAVID, "Ascend950DT_950x"},
-    {CHIP_DAVID, "Ascend950DT_950y"}
-};
-
-BATCH_REGISTER_DEV_INFO(DEV_INFO_950, sizeof(DEV_INFO_950) / sizeof(rtSocInfo_t));
 REGISTER_PLATFORM_LIB_INFO(CHIP_DAVID, "libruntime_v200.so");
 
 const std::unordered_set<RtOptionalFeatureType> CHIP_DAVID_FEATURE{
@@ -159,8 +84,6 @@ const std::unordered_set<RtOptionalFeatureType> CHIP_DAVID_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_MODEL_ABORT_USE_DEFAULT_STREAM,
     RtOptionalFeatureType::RT_FEATURE_KERNEL_MEMORY_POOL,
     RtOptionalFeatureType::RT_FEATURE_MEM_HOST_REGISTER,
-    RtOptionalFeatureType::RT_FEATURE_KERNEL_MIX,
-    RtOptionalFeatureType::RT_FEATURE_KERNEL_TYPE_AICORE_MIX,
     RtOptionalFeatureType::RT_FEATURE_KERNEL_META_TYPE_SU_STACK_SIZE,
     RtOptionalFeatureType::RT_FEATURE_DFX_FLOAT_OVERFLOW_DEBUG,
     RtOptionalFeatureType::RT_FEATURE_DEVICE_GET_RESOURCE_NUM_DYNAMIC,
@@ -170,7 +93,6 @@ const std::unordered_set<RtOptionalFeatureType> CHIP_DAVID_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_STREAM_DELETE_FORCE,
     RtOptionalFeatureType::RT_FEATURE_DEVICE_DOT_GET_GROUP_AIC_NUM,
     RtOptionalFeatureType::RT_FEATURE_DFX_STOP_ON_STREAM_ERROR,
-    RtOptionalFeatureType::RT_FEATURE_KERNEL_MIX_DEGENERATE,
     RtOptionalFeatureType::RT_FEATURE_TASK_MEMCPY_D2D_BY_OFFSET,
     RtOptionalFeatureType::RT_FEATURE_MODEL_STREAM_LOAD_COMPLETE_TO_RTSQ,
     RtOptionalFeatureType::RT_FEATURE_MODEL_EXE_DOT_NEED_LOAD_COMPLETE,
@@ -196,7 +118,8 @@ const std::unordered_set<RtOptionalFeatureType> CHIP_DAVID_FEATURE{
     RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH_SOFTWARE_ENABLE,
     RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ,
     RtOptionalFeatureType::RT_FEATURE_MODEL_PERSISTENT_STREAM_UNLIMITED_DEPTH,
-    RtOptionalFeatureType::RT_FEATURE_TASK_EXEC_TIMEOUT_SCALE_MODIFY
+    RtOptionalFeatureType::RT_FEATURE_TASK_EXEC_TIMEOUT_SCALE_MODIFY,
+    RtOptionalFeatureType::RT_FEATURE_DFX_PROCESS_SNAPSHOT
 };
 
 REGISTER_CHIP_FEATURE_SET(CHIP_DAVID, CHIP_DAVID_FEATURE);
@@ -270,8 +193,8 @@ static const DevProperties CHIP_DAVID_PROPERTIES = {
     .mc2FeatureFlag = TS_FEATURE_MC2_RTS_SUPPORT_HCCL_PROP,
     .stackPhyBase = RT_SCALAR_BUFFER_SIZE_32K_75,
     .maxCustomerStackSize = KERNEL_CUSTOM_STACK_SIZE_MAX,
-    .aicNum = RT_DAVID_AICORE_NUM,
-    .aivNum = RT_DAVID_AIVECTOR_NUM,
+    .aicNum = RT_DAVID_AICORE_NUM_PER_DIE * RT_DAVID_DIE_MAX_NUM,
+    .aivNum = RT_DAVID_AIVECTOR_NUM_PER_DIE * RT_DAVID_DIE_MAX_NUM,
     .ringbufSize = DEVICE_RINGBUFFER_SIZE_ON_95_96,
     .hugeManagedFlag = SVM_HOST_AGENT,
     .memAllocPctraceFlag = MEM_SVM_HUGE,
@@ -342,6 +265,7 @@ static const DevProperties CHIP_DAVID_PROPERTIES = {
     .eventPoolSize = 0U,
     .rtsqShamt = 0x7FFU,
     .supportCreateTaskRes = SupportCreateTaskRes::CREATE_TASK_RES_SUPPORT_WITH_OFFLINE,
+    .physicalMemTypePolicy = PhysicalMemTypePolicy::DEFAULT,
     .aicNumForCoreStack = RT_AICORE_NUM_25,
     .engineWaitCompletionTImeout = 0UL,
     .reportWaitTimeout = RT_REPORT_TIMEOUT_TIME,
@@ -363,6 +287,22 @@ static const DevProperties CHIP_DAVID_PROPERTIES = {
     .maxTaskNumPerStream = 2014U,
     .maxTaskNumPerHugeStream = 0U,
     .rtsqReservedTaskNum = 35U,
+
+    .simtWarpSize = RT_MAX_THREAD_NUM_PER_WARP,
+    .simtMaxThreadPerVectorCore = RT_MAX_THREAD_PER_VECTOR_CORE,
+    .simtUbufPerVectorCore = RT_SIMT_AVAILBALE_UB_SIZE,
+    .simtMaxGridDimX = RT_SIMT_MAX_GRID_DIM_DEFAULT,
+    .simtMaxGridDimY = RT_SIMT_MAX_GRID_DIM_DEFAULT,
+    .simtMaxGridDimZ = RT_SIMT_MAX_GRID_DIM_DEFAULT,
+    .simtMaxBlockPerGrid = RT_SIMT_MAX_BLOCK_PER_GRID_DEFAULT,
+    .simtMaxThreadsPerBlock = RT_SIMT_MAX_THREADS_PER_BLOCK_DEFAULT,
+    .simtMaxBlockDimX = RT_SIMT_MAX_BLOCK_DIM_DEFAULT,
+    .simtMaxBlockDimY = RT_SIMT_MAX_BLOCK_DIM_DEFAULT,
+    .simtMaxBlockDimZ = RT_SIMT_MAX_BLOCK_DIM_DEFAULT,
+    .cvArchType = DeviceCvArchType::CV_ARCH_SEPARATION,
+    .npuArch = 0,
+    .sqDisableStatPollingCycleNum = SQ_DISABLE_POLLING_CYCLE_COMMON_CNT,
+    .ioDieNum = 0U,
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_DAVID, CHIP_DAVID_PROPERTIES);

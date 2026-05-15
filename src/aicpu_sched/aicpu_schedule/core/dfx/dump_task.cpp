@@ -131,8 +131,8 @@ StatusCode OpDumpTask::PreProcessOutput(const aicpu::dump::Task &task,
             const auto &item = dim_rangeFromOutput.at(i);
             ::toolkit::dumpdata::DimRange * const dimRange = opOutput->add_dim_range();
             if (dimRange == nullptr) {
-                aicpusd_err("op name[%s], call protobuf function to add dim_range elem failed, i[%d],"
-                            " dim_range_size[%u]", opName_.c_str(), i, dim_rangeFromOutput.size());
+                aicpusd_err("op name[%s], call protobuf function to add dim_range elem failed, i[%lld],"
+                            " dim_range_size[%zu]", opName_.c_str(), i, dim_rangeFromOutput.size());
                 return AICPU_SCHEDULE_ERROR_DUMP_FAILED;
             }
             dimRange->set_dim_start(item.dim_start());
@@ -710,7 +710,7 @@ StatusCode OpDumpTask::ProcessngNoTiliInput()
             inputTotalSize_ += size;
             inputsShape_.push_back(inputshape);
             inputsOriginShape_.push_back(inputOriginShape);
-            aicpusd_info("op name[%s], dump input size[%llu], type[%lld]", opName_.c_str(), size, tensorDesc->dtype);
+            aicpusd_info("op name[%s], dump input size[%llu], type[%d]", opName_.c_str(), size, tensorDesc->dtype);
         }
     }
     return AICPU_SCHEDULE_OK;
@@ -775,7 +775,7 @@ StatusCode OpDumpTask::ProcessngNoTiliOutput()
             outputTotalSize_ += size;
             outputsShape_.push_back(outputShape);
             outputsOriginShape_.push_back(outputOriginShape);
-            aicpusd_info("op name[%s], dump output size[%llu], type[%lld]", opName_.c_str(), size, tensorDesc->dtype);
+            aicpusd_info("op name[%s], dump output size[%llu], type[%d]", opName_.c_str(), size, tensorDesc->dtype);
         }
     }
     return AICPU_SCHEDULE_OK;

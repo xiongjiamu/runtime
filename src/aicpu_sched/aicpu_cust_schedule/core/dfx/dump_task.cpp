@@ -139,7 +139,7 @@ StatusCode OpDumpTask::PreProcessOutput(const aicpu::dump::Task &task,
             ::toolkit::dumpdata::DimRange * const dimRange = opOutput->add_dim_range();
             if (dimRange == nullptr) {
                 aicpusd_err("op name[%s], call protobuf function to add dim_range elem failed, i[%d],"
-                            " dim_range_size[%u]", opName_.c_str(), i, dim_rangeFromOutput.size());
+                            " dim_range_size[%zu]", opName_.c_str(), i, dim_rangeFromOutput.size());
                 return AICPU_SCHEDULE_ERROR_DUMP_FAILED;
             }
             dimRange->set_dim_start(item.dim_start());
@@ -520,7 +520,7 @@ StatusCode OpDumpTask::Dump(const std::string &path,
                             const bool isLastSlice) const
 {
     if (ideSession != nullptr) {
-        IdeDumpChunk ideDumpChunk = {nullptr};
+        IdeDumpChunk ideDumpChunk = {};
         ideDumpChunk.fileName = const_cast<char_t *>(path.c_str());
         ideDumpChunk.dataBuf = reinterpret_cast<uint8_t *>(data);
         ideDumpChunk.bufLen = static_cast<uint32_t>(len);

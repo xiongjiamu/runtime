@@ -164,7 +164,7 @@ rtError_t InitFuncCallParaForStreamActiveTask(TaskInfo* taskInfo, rtStarsStreamA
     DevProperties props;
     const auto error = GET_DEV_PROPERTIES(chipType, props);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE,
-        "Failed to get properties");
+        "GetDevProperties failed, chip type=%d.", chipType);
     if (props.isSupportInitFuncCallPara) {
         fcPara.rtSqFsmStateAddr = props.rtsqVirtualAddr.rtSqFsmStateAddr;
         fcPara.rtSqEnableAddr = props.rtsqVirtualAddr.rtSqEnableAddr + sqVirtualAddr;
@@ -176,9 +176,9 @@ rtError_t InitFuncCallParaForStreamActiveTask(TaskInfo* taskInfo, rtStarsStreamA
             int64_t dieId;
             const uint32_t deviceId = streamActiveTask->activeStream->Device_()->Id_();
             rtError_t error = driver->GetDevInfo(deviceId, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_CHIP_ID, &chipId);
-            ERROR_RETURN_MSG_INNER(error, "Get chip failed!, device_id=%u", deviceId);
+            ERROR_RETURN_MSG_INNER(error, "Failed to get chip id, device_id=%u.", deviceId);
             error = driver->GetDevInfo(deviceId, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_DIE_ID, &dieId);
-            ERROR_RETURN_MSG_INNER(error, "Get die id failed!, device_id=%u", deviceId);
+            ERROR_RETURN_MSG_INNER(error, "Failed to get die id, device_id=%u.", deviceId);
 
             const uint64_t chipAddr = taskInfo->stream->Device_()->GetChipAddr();
             const uint64_t chipOffset = taskInfo->stream->Device_()->GetChipOffset();
@@ -324,7 +324,7 @@ void PrintErrorInfoForStreamActiveTask(TaskInfo* taskInfo, const uint32_t devId)
     }
 
     STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_GE,
-        "StreamActiveTask execute failed,device_id=%u,stream_id=%d,%s=%u",
+        "StreamActiveTask execution failed, device_id=%u, stream_id=%d, %s=%u.",
         devId, streamId, TaskIdDesc(), taskId);
 }
 
@@ -403,7 +403,83 @@ void ToCmdBodyForSetStreamModeTask(TaskInfo* taskInfo, rtCommand_t *const comman
 {
     command->u.setStreamModeTask.mode = taskInfo->u.setStmModeTask.mode;
 }
+#endif
 
+#if F_DESC("CallbackLaunchTask")
+rtError_t CallbackLaunchTaskInit(TaskInfo* taskInfo, const rtCallback_t callBackFunction, void *const functionData,
+                                 const bool isBlockFlag, const int32_t evtId)
+{
+    TaskCommonInfoInit(taskInfo);
+    taskInfo->typeName = "HOSTFUNC_CALLBACK";
+    taskInfo->type = TS_TASK_TYPE_HOSTFUNC_CALLBACK;
+    taskInfo->u.callbackLaunchTask.callBackFunc = callBackFunction;
+    taskInfo->u.callbackLaunchTask.fnData = functionData;
+    taskInfo->u.callbackLaunchTask.isBlock = isBlockFlag;
+    taskInfo->u.callbackLaunchTask.eventId = evtId;
+    return RT_ERROR_NONE;
+}
+
+void ToCmdBodyForCallbackLaunchTask(TaskInfo* taskInfo, rtCommand_t *const command)
+{
+    command->u.hostFuncCBTask.hostFuncCBPtr =
+        RtPtrToValue<rtCallback_t>(taskInfo->u.callbackLaunchTask.callBackFunc);
+    command->u.hostFuncCBTask.fnDataPtr =
+        RtPtrToValue<void *>(taskInfo->u.callbackLaunchTask.fnData);
+    command->u.hostFuncCBTask.cbRptCqid = static_cast<uint32_t>(taskInfo->stream->GetCbRptCqid());
+    command->u.hostFuncCBTask.isBlock = static_cast<uint8_t>(taskInfo->u.callbackLaunchTask.isBlock);
+}
+#endif
+
+
+#if F_DESC("SqeUpdateTask")
+rtError_t SqeUpdateTaskInit(TaskInfo* taskInfo, TaskInfo * const updateTask, void * const updateArgHandle)
+{
+    TaskCommonInfoInit(taskInfo);
+    taskInfo->type = TS_TASK_TYPE_TASK_SQE_UPDATE;
+    taskInfo->typeName = "TASK_SQE_UPDATE";
+    AicTaskInfo *aicTaskInfo = &(updateTask->u.aicTaskInfo);
+    taskInfo->u.sqeUpdateTask.funcPtr = aicTaskInfo->funcAddr;
+    taskInfo->u.sqeUpdateTask.funcDesc = RtPtrToValue(aicTaskInfo->comm.args);
+    taskInfo->u.sqeUpdateTask.literalSrcAddr = static_cast<uint64_t>(aicTaskInfo->blockDimOffset);
+    taskInfo->u.sqeUpdateTask.literalSize = 0;
+    taskInfo->u.sqeUpdateTask.literalSize |= static_cast<uint32_t>(aicTaskInfo->infMode);
+    taskInfo->u.sqeUpdateTask.blockDim = aicTaskInfo->comm.dim;
+    taskInfo->u.sqeUpdateTask.desStreamId = updateTask->stream->Id_();
+    taskInfo->u.sqeUpdateTask.desTaskId = updateTask->id;
+    taskInfo->u.sqeUpdateTask.schemMode = aicTaskInfo->schemMode;
+    taskInfo->u.sqeUpdateTask.updateArgHandle = updateArgHandle;
+    return RT_ERROR_NONE;
+}
+
+void ToCommandBodyForSqeUpdateTask(TaskInfo* taskInfo, rtCommand_t *const command)
+{
+    SqeUpdateTaskInfo *sqeUpdateTaskInfo = &(taskInfo->u.sqeUpdateTask);
+    command->u.sqeUpdateTask.funcPtr = sqeUpdateTaskInfo->funcPtr;
+    command->u.sqeUpdateTask.funcDesc = sqeUpdateTaskInfo->funcDesc;
+    command->u.sqeUpdateTask.literalSrcAddr = sqeUpdateTaskInfo->literalSrcAddr;
+    command->u.sqeUpdateTask.literalSize = sqeUpdateTaskInfo->literalSize;
+    command->u.sqeUpdateTask.blockDim = sqeUpdateTaskInfo->blockDim;
+    command->u.sqeUpdateTask.desStreamId = sqeUpdateTaskInfo->desStreamId;
+    command->u.sqeUpdateTask.desTaskId = sqeUpdateTaskInfo->desTaskId;
+    command->u.sqeUpdateTask.schemMode = sqeUpdateTaskInfo->schemMode;
+    return;
+}
+#endif
+
+#if F_DESC("FlipTask")
+void FlipTaskInit(TaskInfo* taskInfo, const uint16_t flipNum)
+{
+    TaskCommonInfoInit(taskInfo);
+    taskInfo->type = TS_TASK_TYPE_FLIP;
+    taskInfo->typeName = "FLIP_TASK";
+    taskInfo->u.flipTask.flipNumReport = flipNum;
+    return;
+}
+
+void ToCmdBodyForFlipTask(TaskInfo *const taskInfo, rtCommand_t *const command)
+{
+    command->u.flipTask.flipNumReport = taskInfo->u.flipTask.flipNumReport;
+}
 #endif
 
 }  // namespace runtime

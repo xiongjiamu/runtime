@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Runtime 代码检视报告</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f5f5f5;
+            --surface: #ffffff;
+            --border: #e0e0e0;
+            --text: #333333;
+            --text-muted: #888888;
+            --critical: #d32f2f;
+            --critical-bg: #ffebee;
+            --important: #f57c00;
+            --important-bg: #fff3e0;
+            --minor: #1976d2;
+            --minor-bg: #e3f2fd;
+            --success: #388e3c;
+            --success-bg: #e8f5e9;
+            --warning: #ff9800;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: var(--surface);
+            border-radius: 8px;
+            padding: 1.5rem 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .header .meta {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .header .meta span {
+            margin-right: 1.5rem;
+        }
+
+        .section {
+            background: var(--surface);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+
+        .section-header {
+            padding: 1rem 1.5rem;
+            font-weight: 500;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-header.critical { background: var(--critical-bg); color: var(--critical); }
+        .section-header.important { background: var(--important-bg); color: var(--important); }
+        .section-header.minor { background: var(--minor-bg); color: var(--minor); }
+
+        .section-header .badge {
+            font-size: 0.8rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            background: rgba(0,0,0,0.2);
+            color: white;
+        }
+
+        .section-body {
+            padding: 1rem 1.5rem;
+        }
+
+        .issue-item {
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px dashed var(--border);
+        }
+
+        .issue-item:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .issue-title {
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .issue-detail {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-left: 1rem;
+        }
+
+        .issue-detail p {
+            margin: 0.25rem 0;
+        }
+
+        .issue-detail .file-ref {
+            color: var(--minor);
+            font-family: monospace;
+        }
+
+        .issue-detail .fix {
+            background: var(--success-bg);
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            margin-top: 0.5rem;
+            color: var(--success);
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+
+        .conclusion {
+            background: var(--surface);
+            border-radius: 8px;
+            padding: 1.5rem 2rem;
+            margin-top: 1rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .conclusion-box {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .conclusion-box.pass { background: var(--success-bg); color: var(--success); }
+        .conclusion-box.fail { background: var(--critical-bg); color: var(--critical); }
+        .conclusion-box.warn { background: var(--important-bg); color: var(--important); }
+
+        .conclusion-box .icon {
+            font-size: 2rem;
+        }
+
+        .conclusion-box .text {
+            font-weight: 500;
+        }
+
+        .conclusion-opinion {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .stats-table th, .stats-table td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+        }
+
+        .stats-table th {
+            font-weight: 500;
+            background: var(--bg);
+        }
+
+        .stats-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 1rem; }
+            .header, .section, .conclusion { padding: 1rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📋 Runtime 代码检视报告</h1>
+        <div class="meta">
+            <span>🕐 检查时间: __CHECK_TIME__</span>
+            <span>📁 检查文件: __FILE_COUNT__ 个</span>
+            <span>🔍 发现问题: __ISSUE_COUNT__ 个</span>
+        </div>
+    </div>
+
+    __CRITICAL_SECTION__
+
+    __IMPORTANT_SECTION__
+
+    __MINOR_SECTION__
+
+    <div class="conclusion">
+        <h2>评审结论</h2>
+        __CONCLUSION_BOX__
+        <p class="conclusion-opinion">__CONCLUSION_OPINION__</p>
+
+        <table class="stats-table">
+            <thead>
+                <tr>
+                    <th>严重程度</th>
+                    <th>数量</th>
+                    <th>说明</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="color: var(--critical)">严重</td>
+                    <td>__CRITICAL_COUNT__</td>
+                    <td>必须修复，影响功能/稳定性</td>
+                </tr>
+                <tr>
+                    <td style="color: var(--important)">中等</td>
+                    <td>__IMPORTANT_COUNT__</td>
+                    <td>建议修复，影响可维护性</td>
+                </tr>
+                <tr>
+                    <td style="color: var(--minor)">轻微</td>
+                    <td>__MINOR_COUNT__</td>
+                    <td>可选修复，代码优化建议</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

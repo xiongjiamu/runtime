@@ -59,55 +59,47 @@ rtError_t UmaArgLoader::Init()
         argAllocator_ = new (std::nothrow) H2DCopyMgr(
             device_, itemSize_, argAllocatorSize, device_->GetDevProperties().maxSupportTaskNum,
             BufferAllocator::LINEAR, COPY_POLICY_DEFAULT); // 512 cell for init
-
-        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, argAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-            "Init uma arg loader stage1 failed, new BufferAllocator failed.");
+        COND_RETURN_AND_MSG_OUTER(argAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013, std::to_string(sizeof(H2DCopyMgr)));
         if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_UMA_SUPER_ARGS_ALLOC)) {
             const uint32_t superArgAllocatorSize = device_->GetDevProperties().superArgAllocatorSize;
             superArgAllocator_ = new (std::nothrow) H2DCopyMgr(
                 device_, MULTI_GRAPH_SUPER_ARG_ENTRY_SIZE, superArgAllocatorSize,
                 device_->GetDevProperties().maxSupportTaskNum, BufferAllocator::LINEAR, COPY_POLICY_DEFAULT);
 
-            COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, superArgAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-                "Init uma arg loader stage2 failed, new BufferAllocator failed.");
+            COND_RETURN_AND_MSG_OUTER(superArgAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013, std::to_string(sizeof(H2DCopyMgr)));
             const uint32_t maxArgAllocatorSize =  device_->GetDevProperties().maxArgAllocatorSize;
             maxArgAllocator_ = new (std::nothrow) H2DCopyMgr(
                 device_, maxItemSize_, maxArgAllocatorSize, device_->GetDevProperties().maxSupportTaskNum,
                 BufferAllocator::LINEAR, COPY_POLICY_DEFAULT);
 
-            COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, maxArgAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-                "Init uma arg loader stage3 failed, new BufferAllocator failed.");
+            COND_RETURN_AND_MSG_OUTER(maxArgAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013, std::to_string(sizeof(H2DCopyMgr)));
         } else {
             // only when the aicpu does not exist, do this
             if (Runtime::Instance()->GetAicpuCnt() != 0) {
                 maxArgAllocator_ = new (std::nothrow) H2DCopyMgr(
                     device_, maxItemSize_, ARG_MAX_ENTRY_INIT_NUM, device_->GetDevProperties().maxSupportTaskNum,
                     BufferAllocator::LINEAR, COPY_POLICY_DEFAULT);
-                COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, maxArgAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-                    "Init uma arg loader stage3 failed, new BufferAllocator failed.");
+                COND_RETURN_AND_MSG_OUTER(maxArgAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013, std::to_string(sizeof(H2DCopyMgr)));
             }
         }
     }
 
     randomAllocator_ = new (std::nothrow) H2DCopyMgr(device_, COPY_POLICY_SYNC);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, randomAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-        "Init uma arg loader stage4 failed, new BufferAllocator failed.");
+    COND_RETURN_AND_MSG_OUTER(randomAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013, std::to_string(sizeof(H2DCopyMgr)));
 
     RT_LOG(RT_LOG_INFO, "new BufferAllocator superArgAllocator_ ok, Runtime_alloc_size %zu", sizeof(BufferAllocator));
     const uint32_t handleAllocatorSize = device_->GetDevProperties().handleAllocatorSize;
     handleAllocator_ = new (std::nothrow) BufferAllocator(
         static_cast<uint32_t>(sizeof(Handle)), handleAllocatorSize, device_->GetDevProperties().maxSupportTaskNum);
 
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, handleAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-        "Init uma arg loader stage4 failed, new BufferAllocator failed.");
+    COND_RETURN_AND_MSG_OUTER(handleAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013, std::to_string(sizeof(BufferAllocator)));
     RT_LOG(RT_LOG_INFO, "new BufferAllocator handleAllocator_ ok, Runtime_alloc_size %zu", sizeof(BufferAllocator));
     const uint32_t kernelInfoAllocatorSize =  device_->GetDevProperties().kernelInfoAllocatorSize;
     kernelInfoAllocator_ = new (std::nothrow) BufferAllocator(
         KERNEL_INFO_ENTRY_SIZE, kernelInfoAllocatorSize, device_->GetDevProperties().maxSupportTaskNum,
         BufferAllocator::LINEAR, &MallocBuffer, &FreeBuffer, device_);
 
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, kernelInfoAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-        "Init uma arg loader stage5 failed, new BufferAllocator failed.");
+    COND_RETURN_AND_MSG_OUTER(kernelInfoAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013, std::to_string(sizeof(BufferAllocator)));
     RT_LOG(RT_LOG_INFO, "new BufferAllocator kernelInfoAllocator_ ok, Runtime_alloc_size %zu", sizeof(BufferAllocator));
 
     RT_LOG(RT_LOG_INFO, "ALLOC PCIE is support[%d]", static_cast<int32_t>(isPcieBarSupport));
@@ -115,8 +107,7 @@ rtError_t UmaArgLoader::Init()
         argPcieBarAllocator_ = new (std::nothrow) H2DCopyMgr(
             device_, PCIE_BAR_COPY_SIZE, 1024U, device_->GetDevProperties().maxSupportTaskNum, BufferAllocator::LINEAR,
             COPY_POLICY_PCIE_BAR);
-        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, argPcieBarAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-            "Init uma arg loader stage6 failed, new BufferAllocator failed.");
+        COND_RETURN_AND_MSG_OUTER(argPcieBarAllocator_ == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013, std::to_string(sizeof(H2DCopyMgr)));
     }
     return RT_ERROR_NONE;
 }
@@ -133,20 +124,6 @@ void UmaArgLoader::FreeBuffer(void * const addr, void * const para)
 {
     Device * const dev = static_cast<Device *>(para);
     (void)dev->Driver_()->DevMemFree(addr, dev->Id_());
-}
-
-void UmaArgLoader::UpdateAddrField(const void* const kerArgs,
-                                   void* const argsHostAddr,
-                                   const uint16_t hostInputInfoNum,
-                                   const rtHostInputInfo* const hostInputInfoPtr) const
-{
-    for (uint16_t i = 0U; i < hostInputInfoNum; i++) {
-        // set host mem data offset to host mem addr
-        const uint32_t addrOffset = hostInputInfoPtr[i].addrOffset;
-        const uint32_t dataOffset = hostInputInfoPtr[i].dataOffset;
-        *(RtPtrToPtr<uint64_t *, char_t *>(RtPtrToPtr<char_t *, void *>(argsHostAddr) + addrOffset)) =
-            RtPtrToValue<const void*>(kerArgs) + dataOffset;
-    }
 }
 
 void UmaArgLoader::UpdateArgsAddr(const void * const kerArgs, const rtArgsEx_t *argsInfo) const
@@ -181,7 +158,7 @@ rtError_t UmaArgLoader::LoadInputOutputArgsHuge(const Stream * const stm, void *
         UpdateArgsAddr(umaArgAllocator->GetDevAddr(kerArgs), argsInfo);
         const uint64_t cpySize = static_cast<uint64_t>(size);
         error = umaArgAllocator->H2DMemCopy(kerArgs, args, cpySize);
-        ERROR_RETURN_MSG_INNER(error, "H2DMemCopy, kind=%d, retCode=%#x.",
+        ERROR_RETURN(error, "H2DMemCopy, kind=%d, retCode=%#x.",
             static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
     }
 
@@ -190,10 +167,9 @@ rtError_t UmaArgLoader::LoadInputOutputArgsHuge(const Stream * const stm, void *
 
 
 rtError_t UmaArgLoader::LoadInputOutputArgs(const Stream * const stm, void *&kerArgs, H2DCopyMgr * const umaArgAllocator,
-                                            bool &copyArgs, const uint32_t kernelType, const uint32_t size,
+                                            bool &copyArgs, const uint32_t size,
                                             const void * const args, const rtArgsEx_t * const argsInfo) const
 {
-    UNUSED(kernelType);
     rtError_t error = RT_ERROR_NONE;
     if ((stm->NonSupportModelCompile()) || (stm->GetModelNum() == 0U) || (argsInfo->isNoNeedH2DCopy == 0U)) {
         const bool isLogError = stm->Device_()->GetDevProperties().isNeedlogErrorLevel;
@@ -210,7 +186,7 @@ rtError_t UmaArgLoader::LoadInputOutputArgs(const Stream * const stm, void *&ker
         const uint64_t cpySize = ((argItemSize > size) ?
             static_cast<uint64_t>(size) : static_cast<uint64_t>(argItemSize));
         error = umaArgAllocator->H2DMemCopy(kerArgs, args, cpySize);
-        ERROR_RETURN_MSG_INNER(error, "H2DMemCopy, kind=%d, retCode=%#x.",
+        ERROR_RETURN(error, "H2DMemCopy, kind=%d, retCode=%#x.",
             static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
     }
 
@@ -218,10 +194,9 @@ rtError_t UmaArgLoader::LoadInputOutputArgs(const Stream * const stm, void *&ker
 }
 
 rtError_t UmaArgLoader::LoadInputOutputArgsForMix(const Stream * const stm, void *kerArgs, H2DCopyMgr * const umaArgAllocator,
-                                                  bool &copyArgs, const uint32_t kernelType, const uint32_t size,
+                                                  bool &copyArgs, const uint32_t size,
                                                   const void * const args, const rtArgsEx_t * const argsInfo) const
 {
-    UNUSED(kernelType);
     rtError_t error = RT_ERROR_NONE;
     if ((stm->GetModelNum() == 0U) || (argsInfo->isNoNeedH2DCopy == 0U)) {
         RT_LOG(RT_LOG_INFO, "args loader load for mix");
@@ -230,14 +205,14 @@ rtError_t UmaArgLoader::LoadInputOutputArgsForMix(const Stream * const stm, void
         copyArgs = true;
         UpdateArgsAddr(devAddr, argsInfo);
         error = umaArgAllocator->H2DMemCopy(devAddr, args, size);
-        ERROR_RETURN_MSG_INNER(error, "H2DMemCopy, kind=%d, retCode=%#x.",
+        ERROR_RETURN(error, "H2DMemCopy, kind=%d, retCode=%#x.",
             static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
     }
 
     return error;
 }
 
-rtError_t UmaArgLoader::AllocCopyPtr(const uint32_t size, ArgLoaderResult * const result)
+rtError_t UmaArgLoader::AllocCopyPtrWithGenericPolicy(const uint32_t size, ArgLoaderResult* const result)
 {
     Handle *argHandle = nullptr;
     result->handle = handleAllocator_->AllocItem();
@@ -279,7 +254,7 @@ rtError_t UmaArgLoader::AllocCopyPtr(const uint32_t size, ArgLoaderResult * cons
     return RT_ERROR_NONE;
 }
 
-rtError_t UmaArgLoader::LoadForMix(const uint32_t kernelType, const rtArgsEx_t * const argsInfo,
+rtError_t UmaArgLoader::LoadForMix(const rtArgsEx_t * const argsInfo,
                                    Stream * const stm, ArgLoaderResult * const result, bool &mixOpt)
 {
     Handle *argHandle = nullptr;
@@ -291,19 +266,20 @@ rtError_t UmaArgLoader::LoadForMix(const uint32_t kernelType, const rtArgsEx_t *
     H2DCopyMgr *umaArgAllocator = argPcieBarAllocator_;
 
     if ((umaArgAllocator == nullptr) || (size > PCIE_BAR_COPY_SIZE)) {
-        ERROR_RETURN_MSG_INNER(RT_ERROR_INVALID_VALUE, "invalid para, byteSize=%u.", size);
+        ERROR_RETURN_MSG_INNER(RT_ERROR_INVALID_VALUE, "argsInfo->argsSize %u must be less than or equal to %u.",
+            size, PCIE_BAR_COPY_SIZE);
     }
     argHandle = static_cast<Handle *>(handleAllocator_->AllocItem());
     NULL_PTR_RETURN(argHandle, RT_ERROR_MEMORY_ALLOCATION);
     kerArgs = umaArgAllocator->AllocDevMem();
     if (kerArgs == nullptr) {
         error = RT_ERROR_MEMORY_ALLOCATION;
-        ERROR_GOTO_MSG_INNER(error, RECYCLE, "alloc kerArgs failed");
+        ERROR_GOTO_MSG_INNER(error, RECYCLE, "Failed to allocate device memory.");
     }
 
     if (argsInfo->isNoNeedH2DCopy == 0U) {
         RT_LOG(RT_LOG_INFO, "args loader load for mix");
-        error = LoadInputOutputArgsForMix(stm, kerArgs, umaArgAllocator, copyArgs, kernelType, size, args,
+        error = LoadInputOutputArgsForMix(stm, kerArgs, umaArgAllocator, copyArgs, size, args,
             argsInfo);
         ERROR_GOTO_MSG_INNER(error, RECYCLE, "load args(size=%u) failed, retCode=%#x.", size, static_cast<uint32_t>(error));
     }
@@ -324,7 +300,7 @@ RECYCLE:
     return error;
 }
 TIMESTAMP_EXTERN(LoadInputOutputArgsHuge);
-rtError_t UmaArgLoader::Load(const uint32_t kernelType, const rtArgsEx_t * const argsInfo,
+rtError_t UmaArgLoader::Load(const rtArgsEx_t * const argsInfo,
                              Stream * const stm, ArgLoaderResult * const result)
 {
     Handle *argHandle = nullptr;
@@ -348,13 +324,13 @@ rtError_t UmaArgLoader::Load(const uint32_t kernelType, const rtArgsEx_t * const
             error = LoadInputOutputArgsHuge(stm, kerArgs, umaArgAllocator, copyArgs, size, args, argsInfo);
             TIMESTAMP_END(LoadInputOutputArgsHuge);
         } else {
-            error = LoadInputOutputArgs(stm, kerArgs, umaArgAllocator, copyArgs, kernelType, size, args,
+            error = LoadInputOutputArgs(stm, kerArgs, umaArgAllocator, copyArgs, size, args,
                 argsInfo);
             if ((error == RT_ERROR_MEMORY_ALLOCATION) && (umaArgAllocator == argPcieBarAllocator_) &&
                 device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_ARGS_ALLOC_DEFAULT)) {
                 umaArgAllocator = ((size > itemSize_) && (maxArgAllocator_ != nullptr)) ?
                     maxArgAllocator_ : argAllocator_;
-                error = LoadInputOutputArgs(stm, kerArgs, umaArgAllocator, copyArgs, kernelType, size, args,
+                error = LoadInputOutputArgs(stm, kerArgs, umaArgAllocator, copyArgs, size, args,
                                             argsInfo);
                 RT_LOG(RT_LOG_DEBUG, "alloc pcie bar failed, rollback.");                            
             }
@@ -410,7 +386,7 @@ rtError_t UmaArgLoader::PureLoad(const uint32_t size, const void * const args, A
     const uint32_t argItemSize = (size > itemSize_) ? maxItemSize_ : itemSize_;
     const uint64_t cpySize = ((argItemSize > size) ? static_cast<uint64_t>(size) : static_cast<uint64_t>(argItemSize));
     error = umaArgAllocator->H2DMemCopy(kerArgs, args, cpySize);
-    ERROR_RETURN_MSG_INNER(error, "H2DMemCopy, kind=%d, retCode=%#x.",
+    ERROR_RETURN(error, "H2DMemCopy, kind=%d, retCode=%#x.",
         static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), error);
 
     argHandle->kerArgs = kerArgs;
@@ -454,7 +430,7 @@ rtError_t UmaArgLoader::LoadCpuKernelArgs(const rtArgsEx_t * const argsInfo, Str
 
         copyArgs = true;
         error = umaArgAllocator->H2DMemCopy(kerArgs, argsInfo->args, cpySize);
-        ERROR_GOTO_MSG_CALL(ERR_MODULE_DRV, error, RECYCLE, "Synchronize memcpy failed, kind=%d, retCode=%#x.",
+        ERROR_GOTO(error, RECYCLE, "Synchronize memcpy failed, kind=%d, retCode=%#x.",
             static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
     }
 
@@ -528,7 +504,7 @@ rtError_t UmaArgLoader::LoadCpuKernelArgsEx(const rtAicpuArgsEx_t * const argsIn
         copyArgs = true;
         RT_LOG(RT_LOG_DEBUG, "H2DMemCopy src:%p, dst:%p, size:%u.", argsInfo->args, kerArgs, size);
         error = umaArgAllocator->H2DMemCopy(kerArgs, argsInfo->args, cpySize);
-        ERROR_GOTO_MSG_CALL(ERR_MODULE_DRV, error, RECYCLE, "Load cpu kernel args failed, kind=%d, retCode=%#x.",
+        ERROR_GOTO(error, RECYCLE, "Load cpu kernel args failed, kind=%d, retCode=%#x.",
             static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
     }
 
@@ -567,9 +543,9 @@ rtError_t UmaArgLoader::GetKernelInfoDevAddr(const char_t * const name, const Ke
             break;
         }
         default: {
-            RT_LOG_OUTER_MSG_INVALID_PARAM(type,
-                "[" + std::to_string(static_cast<int32_t>(SO_NAME)) + ", " +
-                std::to_string(static_cast<int32_t>(MAX_NAME)) + ")");
+            RT_LOG(RT_LOG_ERROR, "Invalid kernel info type=%d, valid type is [%d, %d).",
+                static_cast<int32_t>(type), static_cast<int32_t>(SO_NAME),
+                static_cast<int32_t>(MAX_NAME));
             error = RT_ERROR_KERNEL_TYPE;
             break;
         }
@@ -603,7 +579,7 @@ void UmaArgLoader::GetKernelInfoFromAddr(std::string &name, const KernelInfoType
             break;
         }
         default: {
-            RT_LOG_INNER_MSG(RT_LOG_ERROR,
+            RT_LOG(RT_LOG_ERROR,
                              "Invalid kernel info type, current type = %d, valid type is %d or %d.",
                              static_cast<int32_t>(type), static_cast<int32_t>(SO_NAME),
                              static_cast<int32_t>(KERNEL_NAME));
@@ -744,7 +720,7 @@ rtError_t UmaArgLoader::FindOrInsertDevAddr(const char_t * const name,
 
     if (error != RT_ERROR_NONE) {
         kernelInfoAllocator_->FreeByItem(devAddr);
-        RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "MemCopySync for so name %s failed, retCode=%#x",
+        RT_LOG(RT_LOG_ERROR, "MemCopySync for so name %s failed, retCode=%#x",
                          name, static_cast<uint32_t>(error));
         return error;
     }
@@ -770,6 +746,181 @@ rtError_t UmaArgLoader::Release(void * const argHandle)
 
     handleAllocator_->FreeByItem(argHandle);
     return error;
+}
+
+rtError_t UmaArgLoader::AllocNoCopyPtr(const void* hostArgs, ArgLoaderResult* result)
+{
+    Handle* argHandle = static_cast<Handle*>(handleAllocator_->AllocItem());
+    NULL_PTR_RETURN(argHandle, RT_ERROR_MEMORY_ALLOCATION);
+    argHandle->kerArgs = const_cast<void*>(hostArgs);
+    argHandle->freeArgs = false;
+    argHandle->argsAlloc = argAllocator_;
+    result->kerArgs = const_cast<void*>(hostArgs);
+    result->handle = static_cast<void*>(argHandle);
+    result->allocatedEntrySize = 0U;
+    return RT_ERROR_NONE;
+}
+
+H2DCopyMgr* UmaArgLoader::SelectPcieFirstAllocator(uint32_t size) const
+{
+    if ((argPcieBarAllocator_ != nullptr) && (size <= PCIE_BAR_COPY_SIZE)) {
+        return argPcieBarAllocator_;
+    }
+    if (size > itemSize_) {
+        return (maxArgAllocator_ != nullptr) ? maxArgAllocator_ : randomAllocator_;
+    }
+    return argAllocator_;
+}
+
+H2DCopyMgr* UmaArgLoader::SelectAllocator(uint32_t size, LoadPolicy policy) const
+{
+    switch (policy) {
+        case LoadPolicy::LP_NO_MIX: {
+            // 使用maxItemSize_来匹配运行时真实的maxArgAllocator_容量上限
+            if (size > maxItemSize_) {
+                return randomAllocator_;
+            }
+            return SelectPcieFirstAllocator(size);
+        }
+        case LoadPolicy::LP_MIX: {
+            return argPcieBarAllocator_;
+        }
+        case LoadPolicy::LP_CPU_KRN: {
+            return (size > MULTI_GRAPH_ARG_ENTRY_SIZE) ? superArgAllocator_ : argAllocator_;
+        }
+        case LoadPolicy::LP_CPU_KRN_EX: {
+            if (size > (ARG_ENTRY_INCRETMENT_SIZE + itemSize_)) {
+                return randomAllocator_;
+            }
+            if (size > itemSize_) {
+                return maxArgAllocator_;
+            }
+            if ((argPcieBarAllocator_ == nullptr) || (size > PCIE_BAR_COPY_SIZE)) {
+                return argAllocator_;
+            }
+            return argPcieBarAllocator_;
+        }
+        case LoadPolicy::LP_FFTS: {
+            return SelectPcieFirstAllocator(size);
+        }
+        default: {
+            return nullptr;
+        }
+    }
+}
+
+bool UmaArgLoader::NeedPcieRollback(LoadPolicy policy, H2DCopyMgr* allocator) const
+{
+    return (policy == LoadPolicy::LP_NO_MIX || policy == LoadPolicy::LP_CPU_KRN_EX) &&
+           (allocator == argPcieBarAllocator_) &&
+           device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_ARGS_ALLOC_DEFAULT);
+}
+
+H2DCopyMgr* UmaArgLoader::SelectFallbackAllocator(uint32_t size) const
+{
+    if (size > itemSize_) {
+        return (maxArgAllocator_ != nullptr) ? maxArgAllocator_ : randomAllocator_;
+    }
+    return argAllocator_;
+}
+
+uint32_t UmaArgLoader::GetEntrySize(H2DCopyMgr* allocator, uint32_t argsSize, bool isRandom) const
+{
+    if (isRandom) {
+        return argsSize;
+    }
+    if (allocator == argPcieBarAllocator_) {
+        return PCIE_BAR_COPY_SIZE;
+    }
+    if (allocator == argAllocator_) {
+        return itemSize_;
+    }
+    if (allocator == superArgAllocator_) {
+        return MULTI_GRAPH_SUPER_ARG_ENTRY_SIZE;
+    }
+    if (allocator == maxArgAllocator_) {
+        return maxItemSize_;
+    }
+    return argsSize;
+}
+
+rtError_t UmaArgLoader::CheckPolicyPreCondition(uint32_t size, LoadPolicy policy) const
+{
+    if (policy == LoadPolicy::LP_MIX) {
+        if (argPcieBarAllocator_ == nullptr || size > PCIE_BAR_COPY_SIZE) {
+            ERROR_RETURN_MSG_INNER(RT_ERROR_INVALID_VALUE, "invalid para, byteSize=%u.", size);
+        }
+    }
+    if (policy == LoadPolicy::LP_FFTS) {
+        COND_RETURN_ERROR_MSG_CALL(
+            ERR_MODULE_GE, size > (ARG_ENTRY_INCRETMENT_SIZE + ARG_ENTRY_SIZE), RT_ERROR_INVALID_VALUE,
+            "size=%u is more than MaxSize=%u", size, (ARG_ENTRY_INCRETMENT_SIZE + ARG_ENTRY_SIZE));
+    }
+    if (policy == LoadPolicy::LP_CPU_KRN_EX) {
+        COND_RETURN_ERROR(
+            size > itemSize_ && maxArgAllocator_ == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
+            "maxArgAllocator_ is nullptr.");
+    }
+    if (policy == LoadPolicy::LP_CPU_KRN) {
+        COND_RETURN_ERROR(
+            size > MULTI_GRAPH_ARG_ENTRY_SIZE && superArgAllocator_ == nullptr, RT_ERROR_FEATURE_NOT_SUPPORT,
+            "superArgAllocator_ is nullptr.");
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t UmaArgLoader::AllocCopyPtrWithSpecificPolicy(uint32_t size, LoadPolicy policy, ArgLoaderResult* result)
+{
+    rtError_t preCheck = CheckPolicyPreCondition(size, policy);
+    if (preCheck != RT_ERROR_NONE) {
+        return preCheck;
+    }
+
+    // 分配 Handle
+    Handle* argHandle = static_cast<Handle*>(handleAllocator_->AllocItem());
+    NULL_PTR_RETURN(argHandle, RT_ERROR_MEMORY_ALLOCATION);
+    argHandle->freeArgs = false;
+
+    // 选择分配器
+    H2DCopyMgr* allocator = SelectAllocator(size, policy);
+    if (allocator == nullptr) {
+        handleAllocator_->FreeByItem(argHandle);
+        return RT_ERROR_MEMORY_ALLOCATION;
+    }
+
+    // 分配设备内存
+    bool isRandom = (allocator == randomAllocator_);
+    void* kerArgs = isRandom ? allocator->AllocDevMem(size) : allocator->AllocDevMem();
+
+    // PCIe BAR 回退（NO_MIX_KRN / CPU_EX）
+    if (kerArgs == nullptr && NeedPcieRollback(policy, allocator)) {
+        allocator = SelectFallbackAllocator(size);
+        if (allocator != nullptr) {
+            isRandom = (allocator == randomAllocator_);
+            kerArgs = isRandom ? allocator->AllocDevMem(size) : allocator->AllocDevMem();
+        }
+    }
+    if (kerArgs == nullptr) {
+        handleAllocator_->FreeByItem(argHandle);
+        result->handle = nullptr;
+        return RT_ERROR_MEMORY_ALLOCATION;
+    }
+
+    // 设置 Handle
+    argHandle->kerArgs = kerArgs;
+    argHandle->freeArgs = true;
+    argHandle->argsAlloc = allocator;
+
+    // 设置结果
+    void* devAddr = allocator->GetDevAddr(kerArgs);
+    if (policy == LoadPolicy::LP_MIX) {
+        devAddr = static_cast<void*>(RtPtrToPtr<char_t*>(devAddr) + CONTEXT_ALIGN_LEN);
+    }
+    result->kerArgs = devAddr;
+    result->handle = static_cast<void*>(argHandle);
+    result->allocatedEntrySize = GetEntrySize(allocator, size, isRandom);
+
+    return RT_ERROR_NONE;
 }
 }
 }

@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "api_impl.hpp"
+#include "runtime_handle_guard.h"
 #include "base.hpp"
 #include "stream.hpp"
 #include "stream_sqcq_manage.hpp"
@@ -31,6 +32,7 @@
 #include "driver/ascend_hal.h"
 #include "task_submit.hpp"
 #include "platform/platform_info.h"
+#include "platform_manager_v2.h"
 #include "stream_factory.hpp"
 #include "device/device_error_proc.hpp"
 #include "stream_state_callback_manager.hpp"
@@ -45,6 +47,8 @@
 #include "ipc_event.hpp"
 #include "inner_thread_local.hpp"
 #include "soma.hpp"
+#include "simd_memsetd32.h"
+#include "common_memset_d32.h"
 
 namespace {
 using DevInfo = struct {
@@ -192,8 +196,8 @@ rtError_t ApiImpl::StreamTaskClean(Stream * const stm)
 {
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_ERROR_MSG_INNER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        "task clean failed, stream is not in current ctx, stream_id=%d.", stm->Id_());
+    COND_RETURN_AND_MSG_INVALID_CONTEXT(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
+        "stream " + std::to_string(stm->Id_()));
     return stm->StreamTaskClean();
 }
 
@@ -224,7 +228,8 @@ rtError_t ApiImpl::FftsPlusTaskLaunch(const rtFftsPlusTaskInfo_t * const fftsPlu
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     Stream * const curStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
     NULL_STREAM_PTR_RETURN_MSG(curStm);
-    COND_RETURN_ERROR(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, "stream is not in current ctx");
+    COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
+        "stream " + std::to_string(curStm->Id_()));
 
     return curCtx->FftsPlusTaskLaunch(fftsPlusTaskInfo, curStm, flag);
 }
@@ -240,8 +245,8 @@ rtError_t ApiImpl::RDMASend(const uint32_t sqIndex, const uint32_t wqeIndex, Str
         NULL_STREAM_PTR_RETURN_MSG(curStm);
     }
 
-    COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-                                "RDMA send failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
+    COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
+        "stream " + std::to_string(curStm->Id_()));
 
     return curCtx->RDMASend(sqIndex, wqeIndex, curStm);
 }
@@ -257,8 +262,8 @@ rtError_t ApiImpl::RdmaDbSend(const uint32_t dbIndex, const uint64_t dbInfo, Str
         NULL_STREAM_PTR_RETURN_MSG(curStm);
     }
 
-    COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-                                "RDMA db send failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
+    COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
+        "stream " + std::to_string(curStm->Id_()));
 
     return curCtx->RdmaDbSend(dbIndex, dbInfo, curStm);
 }
@@ -278,6 +283,28 @@ rtError_t ApiImpl::MemGetInfoByDeviceId(uint32_t deviceId, bool isHugeOnly, size
     return npuDrv->MemGetInfo(deviceId, isHugeOnly, freeSize, totalSize);
 }
 
+rtError_t ApiImpl::GetDeviceVirtualInfo(uint32_t deviceId, int64_t *val)
+{
+    unsigned int split_mode;
+    drvError_t drvError;
+    COND_RETURN_WARN(&halGetDeviceSplitMode == nullptr, RT_ERROR_DRV_NOT_SUPPORT,
+        "[drv api] halGetDeviceSplitMode does not exist.");
+    drvError = halGetDeviceSplitMode(deviceId, &split_mode);
+    if (drvError == DRV_ERROR_NONE) {
+        if (split_mode == RT_VMNG_NORMAL_NONE_SPLIT_MODE) {
+            *val = static_cast<int64_t>(RT_NO_SPLIT_MODE);
+        } else if (split_mode == RT_VMNG_VIRTUAL_SPLIT_MODE || split_mode == RT_VMNG_CONTAINER_SPLIT_MODE) {
+            *val = static_cast<int64_t>(RT_SPLIT_MODE);
+        } else {
+            RT_LOG(RT_LOG_INFO, "Invalid split mode, Invalid=%d.", split_mode);
+        }
+    } else {
+        DRV_ERROR_PROCESS(drvError, "[drv api]halGetDeviceSplitMode failed. drvRetCode=%d, device_id=%d.",
+        static_cast<int32_t>(drvError), deviceId);
+    }
+    return RT_GET_DRV_ERRCODE(drvError);
+}
+
 rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, int64_t *val)
 {
     size_t freeSize = 0UL;
@@ -288,8 +315,7 @@ rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, in
     uint32_t userDeviceId = 0U;
     rtError_t error = Runtime::Instance()->GetUserDevIdByDeviceId(static_cast<uint32_t>(deviceId), &userDeviceId);
     COND_RETURN_ERROR_MSG_INNER(
-        error != RT_ERROR_NONE, error, "Get userDeviceId failed, error=%#x, drv devId=%u",
-        static_cast<uint32_t>(error), deviceId);
+        error != RT_ERROR_NONE, error, "Failed to convert the driver device ID %u to user device ID, retCode=%#x", deviceId, static_cast<uint32_t>(error));
 
     /* 当attr无法转化为(moduleType, infoType)时，在此增加case */
     switch(attr) {
@@ -301,7 +327,23 @@ rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, in
         case RT_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE:
             [[fallthrough]];
         case RT_DEV_ATTR_UBUF_PER_VECTOR_CORE:
-            error = GetDeviceSimtInfo(deviceId, attr, val);
+            [[fallthrough]];
+        case RT_DEV_ATTR_MAX_GRID_DIM_X:
+            [[fallthrough]];
+        case RT_DEV_ATTR_MAX_GRID_DIM_Y:
+            [[fallthrough]];
+        case RT_DEV_ATTR_MAX_GRID_DIM_Z:
+            [[fallthrough]];
+        case RT_DEV_ATTR_MAX_BLOCK_PER_GRID:
+            [[fallthrough]];
+        case RT_DEV_ATTR_MAX_THREADS_PER_BLOCK:
+            [[fallthrough]];
+        case RT_DEV_ATTR_MAX_BLOCK_DIM_X:
+            [[fallthrough]];
+        case RT_DEV_ATTR_MAX_BLOCK_DIM_Y:
+            [[fallthrough]];
+        case RT_DEV_ATTR_MAX_BLOCK_DIM_Z:
+            error = GetDeviceSimtInfo(attr, val);
             break;
         case RT_DEV_ATTR_TOTAL_GLOBAL_MEM_SIZE:
             error = MemGetInfoByDeviceId(deviceId, false, &freeSize, &totalSize);
@@ -310,25 +352,11 @@ rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, in
         case RT_DEV_ATTR_L2_CACHE_SIZE:
             error = GetDeviceInfoFromPlatformInfo(userDeviceId, "SoCInfo", "l2_size", val);
             break;
+        case RT_DEV_ATTR_NPU_ARCH:
+            error = GetDeviceNpuArch(deviceId, val);
+            break;
         case RT_DEV_ATTR_IS_VIRTUAL:
-            unsigned int split_mode;
-            drvError_t drvError;
-            COND_RETURN_WARN(&halGetDeviceSplitMode == nullptr, RT_ERROR_DRV_NOT_SUPPORT, 
-                "[drv api] halGetDeviceSplitMode does not exist.");
-            drvError = halGetDeviceSplitMode(deviceId, &split_mode);
-            if (drvError == DRV_ERROR_NONE) {
-                if (split_mode == RT_VMNG_NORMAL_NONE_SPLIT_MODE) {
-                    *val = static_cast<int64_t>(RT_NO_SPLIT_MODE);
-                } else if (split_mode == RT_VMNG_VIRTUAL_SPLIT_MODE || split_mode == RT_VMNG_CONTAINER_SPLIT_MODE) {
-                    *val = static_cast<int64_t>(RT_SPLIT_MODE);
-                } else {
-                    RT_LOG(RT_LOG_INFO, "Invalid split mode, Invalid=%d.", split_mode);
-                }
-            } else {
-                DRV_ERROR_PROCESS(drvError, "[drv api]halGetDeviceSplitMode failed. drvRetCode=%d, device_id=%d.",
-                static_cast<int32_t>(drvError), deviceId);
-            }
-            error = RT_GET_DRV_ERRCODE(drvError);
+            error = GetDeviceVirtualInfo(deviceId, val);
             break;
         default:
             RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, "Invalid attr=%d.", attr);
@@ -337,6 +365,22 @@ rtError_t ApiImpl::GetDeviceInfoByAttrMisc(uint32_t deviceId, rtDevAttr attr, in
     }
 
     return error;
+}
+
+rtError_t ApiImpl::GetDeviceNpuArch(uint32_t deviceId, int64_t *val)
+{
+    (void)deviceId;
+    Runtime *const rt = Runtime::Instance();
+    NULL_PTR_RETURN_MSG(rt, RT_ERROR_INSTANCE_NULL);
+    DevProperties props;
+    const rtError_t ret = GET_DEV_PROPERTIES(rt->GetChipType(), props);
+    COND_RETURN_ERROR_MSG_INNER(
+        ret != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE, "Get NPU arch failed, chipType=%d.",
+        static_cast<int32_t>(rt->GetChipType()));
+    COND_RETURN_ERROR_MSG_INNER(
+        props.npuArch <= 0, RT_ERROR_INVALID_VALUE, "Get NPU arch failed, NPU arch is not initialized.");
+    *val = props.npuArch;
+    return RT_ERROR_NONE;
 }
 
 rtError_t ApiImpl::GetDeviceInfoByAttr(uint32_t deviceId, rtDevAttr attr, int64_t *val)
@@ -374,7 +418,7 @@ rtError_t ApiImpl::GetDeviceInfoFromPlatformInfo(const uint32_t deviceId, const 
     const std::string socVersion = rt->GetSocVersion();
     uint32_t platformRet = fe::PlatformInfoManager::GeInstance().InitRuntimePlatformInfos(socVersion);
     if (platformRet != 0U) {
-        RT_LOG(RT_LOG_ERROR,
+        RT_LOG_INNER_MSG(RT_LOG_ERROR,
             "InitRuntime PlatformInfos failed, devId=%u, socVersion=%s, platformRet=%u",
             deviceId, socVersion.c_str(), platformRet);
         return RT_ERROR_INVALID_VALUE;
@@ -383,13 +427,13 @@ rtError_t ApiImpl::GetDeviceInfoFromPlatformInfo(const uint32_t deviceId, const 
     fe::PlatFormInfos platformInfos;
     platformRet = fe::PlatformInfoManager::GeInstance().GetRuntimePlatformInfosByDevice(deviceId, platformInfos);
     if (platformRet != 0U) {
-        RT_LOG(RT_LOG_ERROR, "get runtime platformInfos by device failed, deviceId=%d", deviceId);
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "get runtime platformInfos by device failed, deviceId=%d", deviceId);
         return RT_ERROR_INVALID_VALUE;
     }
 
     std::string strVal;
     if (!platformInfos.GetPlatformResWithLock(label, key, strVal)) {
-        RT_LOG(RT_LOG_ERROR, "get platform res failed, label=%s, key=%s socVersion=%s", 
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "get platform res failed, label=%s, key=%s socVersion=%s", 
             label.c_str(), key.c_str(), socVersion.c_str());
         return RT_ERROR_INVALID_VALUE;
     }
@@ -397,7 +441,7 @@ rtError_t ApiImpl::GetDeviceInfoFromPlatformInfo(const uint32_t deviceId, const 
     try {
         *value = std::stoll(strVal);
     } catch (...) {
-        RT_LOG(RT_LOG_ERROR, "strVal[%s] can not be converted to digital value, label=%s key=%s socVersion=%s",
+        RT_LOG_INNER_MSG(RT_LOG_ERROR, "strVal[%s] can not be converted to digital value, label=%s key=%s socVersion=%s",
             strVal.c_str(), label.c_str(), key.c_str(), socVersion.c_str());
         return RT_ERROR_INVALID_VALUE;
     }
@@ -437,13 +481,76 @@ rtError_t ApiImpl::IpcOpenEventHandle(rtIpcEventHandle_t *handle, IpcEvent** con
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     Device * const dev = curCtx->Device_();
     *event = new (std::nothrow) IpcEvent(dev, RT_EVENT_IPC, curCtx);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *event == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
+    COND_RETURN_AND_MSG_OUTER((*event == nullptr), RT_ERROR_EVENT_NEW, ErrorCode::EE1013,
+        sizeof(IpcEvent));
     RT_LOG(RT_LOG_INFO, "new event success");
     const rtError_t error = (*event)->IpcOpenEventHandle(handle);
     COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*event);,
         "IpcOpenEventHandle failed, retCode=%#x", error);
+    InitEmbeddedInnerHandle<Event>(*event);
     return RT_ERROR_NONE;
 }
+
+rtError_t ApiImpl::MemsetD32(void* const dst, const uint64_t destMax, const uint32_t value, const uint64_t count)
+{
+	RT_LOG(RT_LOG_DEBUG, "MemsetD32 sync, count=%zu, value=0x%x", count, value);
+    // 1. Basic parameter validation
+	// 2. Get current context and device
+	Context* const curCtx = CurrentContext();
+	CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+	
+	Device* device = curCtx->Device_();
+	NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
+	
+	const rtError_t deviceStatus = device->GetDeviceStatus();
+	COND_PROC((deviceStatus == RT_ERROR_DEVICE_TASK_ABORT), return deviceStatus);
+	
+	// 3. Get memory location attributes
+	rtPtrAttributes_t attr;
+	rtError_t error = device->Driver_()->PtrGetAttributes(dst, &attr);
+	ERROR_RETURN_MSG_INNER(error, "Get pointer attribute failed, retCode=%#x.", error);
+	
+	// 4. Select execution path based on memory location
+    if (attr.location.type == RT_MEMORY_LOC_HOST || attr.location.type == RT_MEMORY_LOC_HOST_NUMA) {
+       return MemsetD32OnHost(dst, destMax, value, count);
+    } else {
+       return MemsetD32OnDevice(dst, destMax, value, count, nullptr, false);
+    }
+}
+
+rtError_t ApiImpl::MemsetD32Async(void* const dst, const uint64_t destMax, const uint32_t value, const uint64_t count, Stream* const stm)
+{
+    RT_LOG(RT_LOG_DEBUG, "MemsetD32 async, count=%zu, value=0x%x", count, value);
+    // 1. Basic parameter validation
+    // 2. Get current context and device
+    Context* const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+
+    // 3. Get stream (use default stream if null)
+    Stream* curStm = stm;
+     
+    // 4. Get memory location attributes
+    Device* device = curCtx->Device_();
+    NULL_PTR_RETURN_MSG_OUTER(device, RT_ERROR_INVALID_VALUE);
+
+    rtPtrAttributes_t attr;
+    rtError_t error = device->Driver_()->PtrGetAttributes(dst, &attr);
+    ERROR_RETURN_MSG_INNER(error, "Get pointer attribute failed, retCode=%#x.", error);
+
+    // 5. Select execution path based on memory location
+    if (attr.location.type == RT_MEMORY_LOC_HOST || attr.location.type == RT_MEMORY_LOC_HOST_NUMA) {
+        return MemsetD32OnHost(dst, destMax, value, count);
+    } else {
+        if (curStm == nullptr) {
+            curStm = curCtx->DefaultStream_();
+            NULL_STREAM_PTR_RETURN_MSG(curStm);
+        }
+        COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
+            "stream " + std::to_string(curStm->Id_()));
+        return MemsetD32OnDevice(dst, destMax, value, count, curStm, true);
+    }
+}
+
 
 }
 }

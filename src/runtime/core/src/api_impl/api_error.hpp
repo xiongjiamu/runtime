@@ -60,6 +60,10 @@ public:
     rtError_t DependencyRegister(Program * const mProgram, Program * const sProgram) override;
     rtError_t FunctionRegister(Program * const prog, const void * const stubFunc, const char_t * const stubName,
         const void * const kernelInfoExt, const uint32_t funcMode) override;
+    rtError_t RegisterVariable(void * const binHandle, const void * const hostVar,
+        const char_t * const deviceVarName, const size_t size, const uint32_t flags) override;
+    rtError_t SymbolLookup(const void * const hostVar, void ** const devPtr,
+        size_t * const size) override;
     rtError_t GetFunctionByName(const char_t * const stubName, void ** const stubFunc) override;
     rtError_t GetAddrByFun(const void * const stubFunc, void ** const addr) override;
     rtError_t GetAddrAndPrefCntWithHandle(void * const hdl, const void * const kernelInfoExt,
@@ -107,6 +111,7 @@ public:
                            uint32_t *binSize) override;
     rtError_t GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType, const uint32_t coreId,
                              const void **stack, uint32_t *stackSize) override;
+    rtError_t BinaryGetGlobal(const Program * const binHandle, const char *name, void **dptr, size_t *size) override;
     rtError_t FreeKernelBin(char_t * const buffer) override;
     rtError_t FusionLaunch(void * const fusionInfo, Stream * const stm, rtFusionArgsEx_t *argsInfo) override;
 
@@ -193,6 +198,10 @@ public:
         const rtMemcpyKind_t kind, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr,
         const rtD2DAddrCfgInfo_t * const addrCfg = nullptr, bool checkKind = true,
         const rtMemcpyConfig_t * const memcpyConfig = nullptr) override;
+    rtError_t MemsetD32(void* dst, uint64_t destMax, uint32_t value,
+                             uint64_t count) override;
+    rtError_t MemsetD32Async(void* dst, uint64_t destMax, uint32_t value,
+                                  uint64_t count, Stream* stm) override;
     rtError_t LaunchSqeUpdateTask(uint32_t streamId, uint32_t taskId, void *src, uint64_t cnt,
                                   Stream * const stm, bool needCpuTask = false) override;
     rtError_t MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax, const uint64_t count,
@@ -274,6 +283,7 @@ public:
     rtError_t MemManagedPrefetchBatchAsync(const void **ptrs, size_t* sizes, size_t count,
         rtMemManagedLocation* prefetchLocs, size_t* prefetchLocIdxs, size_t numPrefetchLocs, uint64_t flags,
         Stream* const stream) override;
+    rtError_t MemMapSelectedLink(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx) override;
 
     // device API
     rtError_t GetDeviceStatus(const int32_t devId, rtDevStatus_t * const status) override;
@@ -405,7 +415,8 @@ public:
     rtError_t GetDeviceSatModeForStream(Stream * const stm, rtFloatOverflowMode_t * const floatOverflowMode) override;
     rtError_t SetStreamOverflowSwitch(Stream * const stm, const uint32_t flags) override;
     rtError_t GetStreamOverflowSwitch(Stream * const stm, uint32_t * const flags) override;
-
+    rtError_t SetStreamPriorityValue(Stream * const stm, const uint32_t streamPriority) override;
+    rtError_t GetStreamPriorityValue(Stream * const stm, uint32_t * const streamPriority) override;
     // model
     rtError_t ModelCreate(Model ** const mdl, const uint32_t flag) override;
     rtError_t ModelSetExtId(Model * const mdl, const uint32_t extId) override;
@@ -706,7 +717,7 @@ private:
     rtError_t CheckArgs(const rtArgsEx_t * const argsInfo) const;
     rtError_t CheckCfg(const rtTaskCfgInfo_t * const cfgInfo) const;
     rtError_t CheckNonArgsHandle(const RtArgsHandle * const argsHandle) const;
-    rtError_t CheckArgsWithType(const RtArgsWithType * const argsWithType) const;
+    rtError_t CheckArgsWithType(const Kernel *kernel, const RtArgsWithType * const argsWithType) const;
     rtError_t CheckDeviceIdIsValid(const int32_t devId) const;
     rtError_t MemCopy2DCheckParam(const void * const dst, const uint64_t dstPitch, const void * const src,
         const uint64_t srcPitch, const uint64_t width, const uint64_t height, const rtMemcpyKind_t kind) const;
@@ -734,8 +745,10 @@ private:
     rtError_t CacheLastTaskExtendInfo(const char* const extendInfoPtr, const size_t infoSize) override;
     rtError_t FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue) override;
     rtError_t FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle) override;
+    rtError_t FunctionGetParamCount(const Kernel *funcHandle, size_t *paramCount) override;
+    rtError_t FunctionGetParamInfo(const Kernel *funcHandle, size_t paramIndex,
+                                   size_t *paramOffset, size_t *paramSize) override;
 
-    // task
     rtError_t TaskGetParams(rtTask_t task, rtTaskParams* const params) override;
     rtError_t TaskSetParams(rtTask_t task, rtTaskParams* const params) override;
     rtError_t KernelTaskGetAttribute(rtTask_t task, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t *attrValue) override;

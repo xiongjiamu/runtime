@@ -18,6 +18,7 @@
 #include "module.hpp"
 #include "event.hpp"
 #include "task_info.hpp"
+#include "davinci_kernel_task.h"
 #include "device/device_error_proc.hpp"
 #include "program.hpp"
 #include "uma_arg_loader.hpp"
@@ -33,6 +34,7 @@
 #include "device_sq_cq_pool.hpp"
 #include "sq_addr_memory_pool.hpp"
 #include "platform/platform_info.h"
+#include "rt_unwrap.h"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -62,159 +64,6 @@ protected:
     }
 };
 
-TEST_F(DeviceTest, module_alloc)
-{
-    rtError_t error;
-    Program *program;
-    rtDevBinary_t bin;
-    Module * module1;
-    Module * module2;
-
-    Runtime *rt = ((Runtime *)Runtime::Instance());
-
-    MOCKER(drvMemAllocL2buffAddr).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
-
-    bin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-    bin.version = 1;
-    bin.data = &bin;
-    bin.length = sizeof(bin);
-    error = rt->ProgramRegister(&bin, &program);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    RawDevice *dev = new RawDevice(1);
-    dev->Init();
-
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-
-    module1 = dev->ModuleAlloc(program);
-    EXPECT_NE(module1, (Module*)NULL);
-
-    module2 = dev->ModuleAlloc(program);
-    EXPECT_EQ(module2, module1);
-
-    dev->ModuleRelease(module1);
-    dev->ModuleRelease(module2);
-
-    delete dev;
-
-    rt->PutProgram(program);
-}
-
-TEST_F(DeviceTest, module_alloc_02)
-{
-    rtError_t error;
-    Program *program;
-    rtDevBinary_t bin;
-    Module * module1;
-    Module * module2;
-
-    Runtime *rt = ((Runtime *)Runtime::Instance());
-
-    MOCKER(drvMemAllocL2buffAddr).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
-
-    bin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-    bin.version = 1;
-    bin.data = &bin;
-    bin.length = sizeof(bin);
-    error = rt->ProgramRegister(&bin, &program);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    RawDevice *dev = new RawDevice(1);
-    dev->Init();
-
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-
-    const char * kernelName = "test";
-    (void)program->AppendKernelName(kernelName);
-
-    program->machine_ = Program::MACH_AI_CPU;
-    module1 = dev->ModuleAlloc(program);
-    EXPECT_NE(module1, (Module*)NULL);
-    uint32_t cnt = 0U;
-    Kernel *kernel = (Kernel *)malloc(sizeof(Kernel));
-    module1->GetPrefetchCnt(kernel, cnt);
-
-    module2 = dev->ModuleAlloc(program);
-    EXPECT_EQ(module2, module1);
-
-    dev->ModuleRelease(module1);
-    dev->ModuleRelease(module2);
-
-    free(kernel);
-    delete dev;
-
-    rt->PutProgram(program);
-}
-
-TEST_F(DeviceTest, module_alloc_02_test_001)
-{
-    rtError_t error;
-    Program *program;
-    rtDevBinary_t bin;
-    Module * module1;
-
-    Runtime *rt = ((Runtime *)Runtime::Instance());
-
-    MOCKER(drvMemAllocL2buffAddr).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
-
-    bin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
-    bin.version = 1;
-    bin.data = &bin;
-    bin.length = sizeof(bin);
-    error = rt->ProgramRegister(&bin, &program);
-    EXPECT_EQ(error, RT_ERROR_NONE);
-
-    RawDevice *dev = new RawDevice(1);
-    dev->Init();
-
-    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
-
-    const char * kernelName = "test";
-    (void)program->AppendKernelName(kernelName);
-
-    program->machine_ = Program::MACH_AI_CPU;
-    module1 = dev->ModuleAlloc(program);
-    EXPECT_NE(module1, (Module*)NULL);
-
-    uint32_t cnt = 0U;
-    uint32_t cnt1 = 0U;
-    uint32_t cnt2 = 0U;
-    Kernel *kernel = (Kernel *)malloc(sizeof(Kernel));
-
-    module1->GetProgram()->SetMachine(Program::MACH_AI_MIX_KERNEL);
-    module1->GetPrefetchCnt(kernel, cnt);
-
-    rtError_t errNum = RT_ERROR_NONE;
-    kernel->SetMixType(NO_MIX);
-    module1->GetProgram()->SetMachine(Program::MACH_INVALID_CPU);
-    errNum = module1->GetPrefetchCnt(kernel, cnt1, cnt2);
-    EXPECT_EQ(errNum, RT_ERROR_INVALID_VALUE);
-    EXPECT_EQ(cnt1, 0);
-    EXPECT_EQ(cnt2, 0);
-    module1->GetProgram()->SetMachine(Program::MACH_AI_CPU);
-    module1->GetPrefetchCnt(kernel, cnt1, cnt2);
-    EXPECT_EQ(cnt1, 0);
-    EXPECT_EQ(cnt2, 0);
-    module1->GetProgram()->SetMachine(Program::MACH_AI_CVMIX);
-    module1->GetPrefetchCnt(kernel, cnt);
-    module1->GetProgram()->SetMachine(Program::MACH_AI_VECTOR);
-    module1->GetPrefetchCnt(kernel, cnt);
-    module1->GetProgram()->SetMachine(Program::MACH_AI_CPU);
-
-    uint64_t x = 0x11;
-    uint64_t y = 0x22;
-    uint64_t a = 0x33;
-    uint64_t b = 0x44;
-    kernel->SetOffset2(a);
-    module1->GetFunction(kernel, &x, &y);
-
-    dev->ModuleRelease(module1);
-
-    free(kernel);
-    delete dev;
-
-    rt->PutProgram(program);
-}
 
 TEST_F(DeviceTest, module_alloc_03)
 {
@@ -250,7 +99,7 @@ TEST_F(DeviceTest, module_alloc_03)
     const char * kernelName = "test";
     (void)program->AppendKernelName(kernelName);
 
-    program->machine_ = Program::MACH_AI_VECTOR;
+    program->SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
     module1 = dev->ModuleAlloc(program);
     EXPECT_NE(module1, (Module*)NULL);
     program->SetProgMemType(Program::PROGRAM_MEM_FAST);
@@ -289,7 +138,7 @@ TEST_F(DeviceTest, module_alloc_04)
     const char *kernelName = "test";
     (void)program->AppendKernelName(kernelName);
 
-    program->machine_ = Program::MACH_AI_CPU;
+    program->SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_AICPU);
     module1 = dev->ModuleAlloc(program);
     EXPECT_NE(module1, (Module*)NULL);
     uint32_t cnt1 = 0U;
@@ -342,7 +191,7 @@ TEST_F(DeviceTest, module_alloc_05)
     const char *kernelName = "test";
     (void)program->AppendKernelName(kernelName);
 
-    program->machine_ = Program::MACH_AI_VECTOR;
+    program->SetDefaultKernelAttrType(RT_KERNEL_ATTR_TYPE_VECTOR);
     module1 = dev->ModuleAlloc(program);
     EXPECT_NE(module1, (Module*)NULL);
     uint32_t cnt1 = 0U;
@@ -1111,12 +960,12 @@ TEST_F(DeviceTest, STARS_AicoreTimeoutDfx)
     stm->streamId_ = 1;
     rtError_t errCode = RT_ERROR_NONE;
     TaskInfo * const tsk = device->GetTaskFactory()->Alloc(stm, TS_TASK_TYPE_KERNEL_AICORE, errCode);
-    AicTaskInit(tsk, 1, 1, 0U, nullptr);
+    AicTaskInit(tsk, RT_KERNEL_ATTR_TYPE_AICORE, 1, 0U, nullptr);
 
     const void *stubFunc = (void *)0x03;
     const char *stubName = "efgexample";
     Kernel *kernel = NULL;
-    PlainProgram stubProg(Program::MACH_AI_CPU);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
     Program *program = &stubProg;
     program->kernelNames_ = {'e', 'f', 'g', 'h', '\0'};
 
@@ -1126,7 +975,8 @@ TEST_F(DeviceTest, STARS_AicoreTimeoutDfx)
     MOCKER_CPP(&Runtime::GetProgram)
         .stubs()
         .will(ignoreReturnValue());
-    kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    kernel->SetStub_(stubFunc);
     ((Runtime *)Runtime::Instance())->kernelTable_.Add(kernel);
     AicTaskInfo *aicTaskInfo = &(tsk->u.aicTaskInfo);
     aicTaskInfo->kernel = kernel;
@@ -1173,10 +1023,11 @@ TEST_F(DeviceTest, STARS_AicoreTimeoutDfx1)
 
     const void *stubFunc = (void *)0x03;
     const char *stubName = "abcd";
-    PlainProgram stubProg(Program::MACH_AI_CORE);
+    PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICORE);
     Program *program = &stubProg;
     program->kernelNames_ = {'a', 'b', 'c', '\0'};
-    Kernel *kernel = new (std::nothrow) Kernel(stubFunc, stubName, "", program, 0);
+    Kernel *kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    kernel->SetStub_(stubFunc);
     taskInfo.u.aicTaskInfo.kernel = kernel;
     taskInfo.u.aicTaskInfo.kernel->mixType_ = 1;
     DeviceErrorProc *errorProc = new DeviceErrorProc(device);
@@ -1577,7 +1428,7 @@ TEST_F(DeviceTest, STARS_CORE_FFTSPLUS_0)
     rtStream_t stream = nullptr;
     rtError_t error = rtStreamCreate(&stream, 0);
     TaskInfo fftsPlusTask = {};
-    InitByStream(&fftsPlusTask, (Stream *)stream);
+    InitByStream(&fftsPlusTask, rt_ut::UnwrapOrNull<Stream>(stream));
     fftsPlusTask.id = 0;
 
     Device* device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
@@ -1599,7 +1450,7 @@ TEST_F(DeviceTest, STARS_CORE_FFTSPLUS_0)
         info->errorType = FFTS_PLUS_AICORE_ERROR;
         errorInfo->u.coreErrorInfo.comm.type = FFTS_PLUS_AICORE_ERROR;
         errorInfo->u.coreErrorInfo.comm.coreNum = 1;
-        errorInfo->u.coreErrorInfo.comm.streamId = ((Stream *)stream)->Id_();
+        errorInfo->u.coreErrorInfo.comm.streamId = (rt_ut::UnwrapOrNull<Stream>(stream))->Id_();
         errorInfo->u.coreErrorInfo.comm.taskId = fftsPlusTask.id;
         errorInfo->u.coreErrorInfo.info[0].coreId = 1;
         errorInfo->u.coreErrorInfo.info[0].fsmCxtId = 0x6;
@@ -1609,7 +1460,7 @@ TEST_F(DeviceTest, STARS_CORE_FFTSPLUS_0)
         info->errorType = FFTS_PLUS_AIVECTOR_ERROR;
         errorInfo->u.coreErrorInfo.comm.type = FFTS_PLUS_AIVECTOR_ERROR;
         errorInfo->u.coreErrorInfo.comm.coreNum = 1;
-        errorInfo->u.coreErrorInfo.comm.streamId = ((Stream *)stream)->Id_();
+        errorInfo->u.coreErrorInfo.comm.streamId = (rt_ut::UnwrapOrNull<Stream>(stream))->Id_();
         errorInfo->u.coreErrorInfo.comm.taskId = fftsPlusTask.id;
         errorInfo->u.coreErrorInfo.info[0].coreId = 1;
         errorInfo->u.coreErrorInfo.info[0].fsmCxtId = 0x6;
@@ -1633,7 +1484,7 @@ TEST_F(DeviceTest, STARS_CORE_FFTSPLUS_1)
     rtStream_t stream = nullptr;
     rtError_t error = rtStreamCreate(&stream, 0);
     TaskInfo fftsPlusTask = {};
-    InitByStream(&fftsPlusTask, (Stream *)stream);
+    InitByStream(&fftsPlusTask, rt_ut::UnwrapOrNull<Stream>(stream));
     fftsPlusTask.id = 0;
 
     Device* device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
@@ -1655,7 +1506,7 @@ TEST_F(DeviceTest, STARS_CORE_FFTSPLUS_1)
         info->errorType = FFTS_PLUS_SDMA_ERROR;
         errorInfo->u.sdmaErrorInfo.comm.type = FFTS_PLUS_SDMA_ERROR;
         errorInfo->u.sdmaErrorInfo.comm.coreNum = 1;
-        errorInfo->u.sdmaErrorInfo.comm.streamId = ((Stream *)stream)->Id_();
+        errorInfo->u.sdmaErrorInfo.comm.streamId = (rt_ut::UnwrapOrNull<Stream>(stream))->Id_();
         errorInfo->u.sdmaErrorInfo.comm.taskId = fftsPlusTask.id;
         errorInfo->u.sdmaErrorInfo.sdma.fftsPlusInfo[0].sdmaChannelId = 1;
         errorInfo->u.sdmaErrorInfo.sdma.fftsPlusInfo[0].sdmaCxtid = 0x6;
@@ -1665,7 +1516,7 @@ TEST_F(DeviceTest, STARS_CORE_FFTSPLUS_1)
         info->errorType = FFTS_PLUS_AICPU_ERROR;
         errorInfo->u.aicpuErrorInfo.comm.type = FFTS_PLUS_AICPU_ERROR;
         errorInfo->u.aicpuErrorInfo.comm.coreNum = 1;
-        errorInfo->u.aicpuErrorInfo.comm.streamId = ((Stream *)stream)->Id_();
+        errorInfo->u.aicpuErrorInfo.comm.streamId = (rt_ut::UnwrapOrNull<Stream>(stream))->Id_();
         errorInfo->u.aicpuErrorInfo.comm.taskId = fftsPlusTask.id;
         errorInfo->u.aicpuErrorInfo.aicpu.info[0].aicpuCxtid = 0x6;
         errorInfo->u.aicpuErrorInfo.aicpu.info[0].aicpuThreadid = 0x6;
@@ -1688,7 +1539,7 @@ TEST_F(DeviceTest, STARS_CORE_FFTSPLUS_2)
     rtStream_t stream = nullptr;
     rtError_t error = rtStreamCreate(&stream, 0);
     TaskInfo fftsPlusTask = {};
-    InitByStream(&fftsPlusTask, (Stream *)stream);
+    InitByStream(&fftsPlusTask, rt_ut::UnwrapOrNull<Stream>(stream));
     fftsPlusTask.id = 0;
 
     Device* device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);

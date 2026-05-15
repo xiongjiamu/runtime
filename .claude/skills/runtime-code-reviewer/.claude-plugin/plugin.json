@@ -1,0 +1,15 @@
+{
+  "name": "runtime-code-reviewer",
+  "description": "CANN Runtime 代码检视团队。含独立审查 Agent，基于华为C语言编程规范和项目规则进行条款级精确检视。支持 PR diff 审查。",
+  "version": "2.2.0",
+  "author": {
+    "name": "RuntimeBot"
+  },
+  "homepage": "https://gitcode.com/cann/runtime",
+  "repository": "https://gitcode.com/cann/runtime",
+  "license": "MIT",
+  "dependencies": [],
+  "agents": [
+    "../agents/runtime-reviewer.md"
+  ]
+}

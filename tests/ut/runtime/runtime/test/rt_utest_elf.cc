@@ -27,6 +27,7 @@
 #include "thread_local_container.hpp"
 
 #include "elf.hpp"
+#include "data/elf.h"
 
 using namespace testing;
 using namespace cce::runtime;
@@ -89,9 +90,8 @@ TEST_F(ELFTest, ELF_Process_Object_01)
     RtKernel    *kernels;
 
     elfData = new rtElfData;
-    bool isSupportMix = false;
 
-    kernels = ProcessObject(bindata, elfData, 0, &isSupportMix);
+    kernels = ProcessObject(bindata, elfData);
     EXPECT_EQ(elfData->kernel_num, 1);
 
     if(NULL != elfData->section_headers)
@@ -134,8 +134,7 @@ TEST_F(ELFTest, ELF_Process_Object_02)
     RtKernel    *kernels;
 
     elfData = new rtElfData;
-    bool isSupportMix = false;
-    kernels = ProcessObject(bindata, elfData, 0, &isSupportMix);
+    kernels = ProcessObject(bindata, elfData);
     if(NULL != elfData->section_headers)
     {
         delete [] elfData->section_headers;
@@ -148,7 +147,7 @@ TEST_F(ELFTest, ELF_Process_Object_02)
     }
     delete [] kernels;
     kernels = NULL;
-    kernels = ProcessObject(bindata, elfData, 0, &isSupportMix);
+    kernels = ProcessObject(bindata, elfData);
 
     EXPECT_EQ(elfData->kernel_num,1);
 
@@ -193,8 +192,7 @@ TEST_F(ELFTest, ELF_Process_Object_03)
     RtKernel    *kernels;
 
     elfData = new rtElfData;
-    bool isSupportMix = false;
-    kernels = ProcessObject(bindata, elfData, 0, &isSupportMix);
+    kernels = ProcessObject(bindata, elfData);
     EXPECT_EQ(elfData->kernel_num, 1);
     if(NULL == kernels)
     {
@@ -241,8 +239,7 @@ TEST_F(ELFTest, ELF_Process_Object_04)
     RtKernel    *kernels;
 
     elfData = new rtElfData;
-    bool isSupportMix = false;
-    kernels = ProcessObject(bindata, elfData, 0, &isSupportMix);
+    kernels = ProcessObject(bindata, elfData);
     EXPECT_EQ(elfData->kernel_num, 0);
 
     if(NULL == kernels)
@@ -290,8 +287,7 @@ TEST_F(ELFTest, ELF_Process_Object_05)
     RtKernel    *kernels;
 
     elfData = new rtElfData;
-    bool isSupportMix = false;
-    kernels = ProcessObject(bindata, elfData, 0, &isSupportMix);
+    kernels = ProcessObject(bindata, elfData);
     EXPECT_EQ(elfData->kernel_num,0);
 
     if(NULL != elfData->section_headers)
@@ -330,8 +326,7 @@ TEST_F(ELFTest, ELF_Process_Object_06)
     RtKernel    *kernels;
 
     elfData = new rtElfData;
-    bool isSupportMix = false;
-    kernels = ProcessObject(bindata, elfData, 0, &isSupportMix);
+    kernels = ProcessObject(bindata, elfData);
     EXPECT_EQ(elfData->kernel_num,0);
 
     if(NULL != elfData->section_headers)
@@ -370,8 +365,7 @@ TEST_F(ELFTest, ELF_Process_Object_07)
     RtKernel    *kernels;
 
     elfData = new rtElfData;
-    bool isSupportMix = false;
-    kernels = ProcessObject(bindata, elfData, 0, &isSupportMix);
+    kernels = ProcessObject(bindata, elfData);
     EXPECT_EQ(elfData->kernel_num,0);
 
     if(NULL != elfData->section_headers)
@@ -451,11 +445,8 @@ TEST_F(ELFTest, ELF_Get_64bit_Section_Headers_Error_02)
 {
     rtElfData *elfData;
     int out;
-    elfData = new rtElfData;
-    if (NULL != elfData)
-    {
-        memset_s(elfData,sizeof(rtElfData),'\0',sizeof(rtElfData));
-    }
+    elfData = new (std::nothrow) rtElfData();
+  
     elfData->elf_header.e_shentsize = 0;
     elfData->elf_header.e_shnum = 0;
 
@@ -492,12 +483,8 @@ TEST_F(ELFTest, ELF_Get_64bit_Elf_Symbols_Error_01)
     rtElfData *elfData;
     Elf_Internal_Shdr *section;
     unsigned long num_syms_return = 0;
-    elfData = new rtElfData;
+    elfData = new (std::nothrow) rtElfData();
 
-    if (NULL != elfData)
-    {
-        memset_s(elfData,sizeof(rtElfData),'\0',sizeof(rtElfData));
-    }
     section= new Elf_Internal_Shdr;
     if (NULL != section)
     {
@@ -530,11 +517,8 @@ TEST_F(ELFTest, ELF_Get_64bit_Elf_Symbols_Error_02)
     rtElfData *elfData;
     Elf_Internal_Shdr *section;
     unsigned long num_syms_return = 0;
-    elfData = new rtElfData;
-    if (NULL != elfData)
-    {
-        memset_s(elfData,sizeof(rtElfData),'\0',sizeof(rtElfData));
-    }
+    elfData = new (std::nothrow) rtElfData();
+
     section= new Elf_Internal_Shdr;
     if (NULL != section)
     {
@@ -568,11 +552,7 @@ TEST_F(ELFTest, ELF_Get_64bit_Elf_Symbols_Error_03)
     rtElfData *elfData;
     Elf_Internal_Shdr *section;
     unsigned long num_syms_return = 0;
-    elfData = new rtElfData;;
-    if (NULL != elfData)
-    {
-        memset_s(elfData,sizeof(rtElfData),'\0',sizeof(rtElfData));
-    }
+    elfData = new (std::nothrow) rtElfData();
     section= new Elf_Internal_Shdr;
     if (NULL != section)
     {
@@ -607,13 +587,9 @@ TEST_F(ELFTest, ELF_Process_Object_Error)
     RtKernel* out;
     char *obj_buf = NULL;
 
-    elfData = new rtElfData;
-    if (NULL != elfData)
-    {
-        memset_s(elfData,sizeof(rtElfData),'\0',sizeof(rtElfData));
-    }
-    bool isSupportMix = false;
-    out = ProcessObject(obj_buf, elfData, 0, &isSupportMix);
+    elfData = new (std::nothrow) rtElfData();
+
+    out = ProcessObject(obj_buf, elfData);
     EXPECT_EQ(elfData->kernel_num,0);
     if (NULL != elfData)
     {
@@ -685,15 +661,9 @@ TEST_F(ELFTest, ELF_Process_Object_08)
     section_headers->sh_size = 0;
     elfData->section_headers = section_headers;
 
-    bool isSupportMix = false;
-    kernels = ProcessObject(bindata, elfData, 0, &isSupportMix);
+    kernels = ProcessObject(bindata, elfData);
     EXPECT_EQ(elfData->kernel_num,1);
     delete [] kernels[0].name;
-    if(NULL != elfData->section_headers)
-    {
-        delete [] elfData->section_headers;
-        elfData->section_headers = NULL;
-    }
     delete elfData;
     elfData = NULL;
     delete []kernels;
@@ -736,7 +706,8 @@ TEST_F(ELFTest, ELF_Process_Object_09)
     rtElfData *elfData;
     RtKernel *kernels;
 
-    elfData= (rtElfData*)malloc(sizeof(rtElfData));
+    elfData = new (std::nothrow) rtElfData();
+
     elfData->elf_header.e_shnum = 1;
 
     Elf_Internal_Shdr *section_headers = (Elf_Internal_Shdr *)malloc(sizeof(Elf_Internal_Shdr));
@@ -745,12 +716,11 @@ TEST_F(ELFTest, ELF_Process_Object_09)
 
     MOCKER(malloc).stubs().will(invoke(malloc_stub_elf));
 
-    bool isSupportMix = false;
-    kernels = ProcessObject(bindata, elfData, 0, &isSupportMix);
+    kernels = ProcessObject(bindata, elfData);
     EXPECT_EQ(elfData->kernel_num,1);
     if(NULL != elfData->section_headers)
     {
-        delete [] elfData->section_headers;
+        free(elfData->section_headers);
         elfData->section_headers = NULL;
     }
     for (uint32_t i = 0; i < elfData->kernel_num; ++i) {
@@ -758,11 +728,10 @@ TEST_F(ELFTest, ELF_Process_Object_09)
             DELETE_A(kernels[i].name);
         }
     }
-    free(elfData);
+    delete elfData;
     elfData = NULL;
     delete []kernels;
     kernels = NULL;
-    free(section_headers);
 }
 
 
@@ -795,14 +764,8 @@ TEST_F(ELFTest, ELF_Process_Object_10)
     Elf_Internal_Shdr *section_headers = new Elf_Internal_Shdr;
     section_headers->sh_size = 0;
     elfData->section_headers = section_headers;
-    bool isSupportMix = false;
-    kernels = ProcessObject(bindata, elfData, 0, &isSupportMix);
+    kernels = ProcessObject(bindata, elfData);
     EXPECT_EQ(elfData->kernel_num,1);
-    if(NULL != elfData->section_headers)
-    {
-        delete [] elfData->section_headers;
-        elfData->section_headers = NULL;
-    }
     for (uint32_t i = 0; i < elfData->kernel_num; ++i) {
         if (kernels != nullptr) {
             DELETE_A(kernels[i].name);
@@ -846,15 +809,8 @@ TEST_F(ELFTest, ELF_Process_Object_11)
     Elf_Internal_Shdr *section_headers = new Elf_Internal_Shdr;
     section_headers->sh_size = 0;
     elfData->section_headers = section_headers;
-
-    bool isSupportMix = false;
-    kernels = ProcessObject(bindata, elfData, 0, &isSupportMix);
+    kernels = ProcessObject(bindata, elfData);
     EXPECT_EQ(elfData->kernel_num,0);
-    if(NULL != elfData->section_headers)
-    {
-        delete [] elfData->section_headers;
-        elfData->section_headers = NULL;
-    }
     delete elfData;
     elfData = NULL;
     delete [] kernels;
@@ -889,11 +845,9 @@ TEST_F(ELFTest, ELF_Process_Object_12)
     rtElfData    *elfData;
     RtKernel    *kernels;
 
-    elfData = new rtElfData;
-    memset(elfData, '\0', sizeof(rtElfData));
+    elfData = new (std::nothrow) rtElfData();
 
-    bool isSupportMix = false;
-    kernels = ProcessObject(bindata, elfData, 0, &isSupportMix);
+    kernels = ProcessObject(bindata, elfData);
 
     EXPECT_NE(elfData->so_name, (char *)NULL);
 
@@ -933,8 +887,7 @@ TEST_F(ELFTest, ELF_Process_Object_15)
 
     elfData = new rtElfData;
 
-    bool isSupportMix = false;
-    kernels = ProcessObject(bindata, elfData, false, &isSupportMix);
+    kernels = ProcessObject(bindata, elfData);
     if(nullptr  == kernels) {
         printf("SUCC no kernel!\n");
     } else {
@@ -999,7 +952,7 @@ TEST_F(ELFTest, ELF_CONVERT_TASK_RATION_05)
     uint32_t taskRation = 2;
     ElfKernelInfo elfKernelInfo = {5U, 0U, {1U, 0U}};
     rtError_t  error = ConvertTaskRation(&elfKernelInfo, taskRation);
-    EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
+    EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(ELFTest, ELF_CONVERT_TASK_RATION_06)
@@ -1008,42 +961,6 @@ TEST_F(ELFTest, ELF_CONVERT_TASK_RATION_06)
     ElfKernelInfo elfKernelInfo = {4U, 0U, {1U, 3U}};
     rtError_t  error = ConvertTaskRation(&elfKernelInfo, taskRation);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
-}
-
-TEST_F(ELFTest, ELF_GET_MIX_STATUS_01)
-{
-    uint32_t funcType = 1U;
-    uint32_t crossCoreSync = 0U;
-
-    bool isMix = GetMixStatus(funcType, crossCoreSync);
-    EXPECT_EQ(isMix, false);
-}
-
-TEST_F(ELFTest, ELF_GET_MIX_STATUS_02)
-{
-    uint32_t funcType = 2U;
-    uint32_t crossCoreSync = 1U;
-
-    bool isMix = GetMixStatus(funcType, crossCoreSync);
-    EXPECT_EQ(isMix, true);
-}
-
-TEST_F(ELFTest, ELF_GET_MIX_STATUS_03)
-{
-    uint32_t funcType = 3U;
-    uint32_t crossCoreSync = 1U;
-
-    bool isMix = GetMixStatus(funcType, crossCoreSync);
-    EXPECT_EQ(isMix, true);
-}
-
-TEST_F(ELFTest, ELF_GET_MIX_STATUS_04)
-{
-    uint32_t funcType = 8U;
-    uint32_t crossCoreSync = 1U;
-
-    bool isMix = GetMixStatus(funcType, crossCoreSync);
-    EXPECT_EQ(isMix, false);
 }
 
 TEST_F(ELFTest, ParseElfStackInfoHeader)
@@ -1071,17 +988,16 @@ TEST_F(ELFTest, UpdateKernelsInfo)
 {
     rtElfData elfData = {};
     elfData.kernel_num = 1;
-    bool isSupportMix = true;
 
     RtKernel newKernels;
     newKernels.name = new (std::nothrow) char[5];
     strcpy_s(newKernels.name, 5, "test");
     newKernels.offset = 0;
     newKernels.length = 1;
-    newKernels.funcType = 1;
-    newKernels.crossCoreSync = 1;
-    newKernels.taskRation = 1;
-    newKernels.dfxSize = 1;
+    newKernels.metaInfo.funcType = 1;
+    newKernels.metaInfo.crossCoreSync = 1;
+    newKernels.metaInfo.taskRation = 1;
+    newKernels.metaInfo.dfxSize = 1;
 
     ElfKernelInfo * kernelInfo = new (std::nothrow) ElfKernelInfo();
     if (kernelInfo == nullptr) {
@@ -1098,12 +1014,10 @@ TEST_F(ELFTest, UpdateKernelsInfo)
     std::string kernelName = "test-update-kernels-info";
     kernelInfoMap[kernelName] = kernelInfo;
 
-    rtError_t rtn = UpdateKernelsInfo(kernelInfoMap, &newKernels, &elfData, &isSupportMix);
+    rtError_t rtn = UpdateKernelsInfo(kernelInfoMap, &newKernels, &elfData);
     EXPECT_EQ(rtn, RT_ERROR_NONE);
     delete [] newKernels.name;
     delete kernelInfo;
-    kernelInfo = NULL;
-
 }
  
 TEST_F(ELFTest, SymbolAddress)
@@ -1197,4 +1111,236 @@ TEST_F(ELFTest, SymbolAddress)
  
     delete elfData;
     elfData = nullptr;
+}
+
+TEST_F(ELFTest, UpdateKernelsInfo_NoParamSummary)
+{
+    rtElfData elfData = {};
+    elfData.kernel_num = 1;
+    
+    RtKernel newKernels;
+    newKernels.name = new (std::nothrow) char[5];
+    strcpy_s(newKernels.name, 5, "test");
+    newKernels.offset = 0;
+    newKernels.length = 1;
+    newKernels.metaInfo.funcType = 1;
+    newKernels.metaInfo.crossCoreSync = 1;
+    newKernels.metaInfo.taskRation = 1;
+    newKernels.metaInfo.dfxSize = 1;
+    newKernels.metaInfo.paramInfos = nullptr;
+    newKernels.metaInfo.paramCount = 0U;
+    newKernels.metaInfo.paramTotalSize = 0ULL;
+    newKernels.metaInfo.hasParamSummary = false;
+    
+    ElfKernelInfo * kernelInfo = new (std::nothrow) ElfKernelInfo();
+    if (kernelInfo == nullptr) {
+        delete [] newKernels.name;
+        return;
+    }
+    kernelInfo->funcType = KERNEL_FUNCTION_TYPE_INVALID;
+    kernelInfo->crossCoreSync = FUNC_NO_USE_SYNC;
+    kernelInfo->taskRation[0] = 0U;
+    kernelInfo->taskRation[1] = 0U;
+    kernelInfo->dfxAddr = nullptr;
+    kernelInfo->dfxSize = 0ULL;
+    kernelInfo->hasParamSummary = false;
+    kernelInfo->paramCount = 0U;
+    
+    std::map<std::string, ElfKernelInfo *> kernelInfoMap;
+    std::string kernelName = "test-no-param-summary";
+    kernelInfoMap[kernelName] = kernelInfo;
+    
+    rtError_t rtn = UpdateKernelsInfo(kernelInfoMap, &newKernels, &elfData);
+    EXPECT_EQ(rtn, RT_ERROR_NONE);
+    EXPECT_EQ(newKernels.metaInfo.hasParamSummary, false);
+    EXPECT_EQ(newKernels.metaInfo.paramCount, 0U);
+    EXPECT_EQ(newKernels.metaInfo.paramInfos.get(), nullptr);
+    
+    delete [] newKernels.name;
+    delete kernelInfo;
+}
+
+
+
+TEST_F(ELFTest, UpdateKernelsInfo_Success)
+{
+    rtElfData elfData = {};
+    elfData.kernel_num = 1;
+    
+    RtKernel newKernels;
+    newKernels.name = new (std::nothrow) char[19];
+    strcpy_s(newKernels.name, 19, "test-param-success");
+    newKernels.offset = 0;
+    newKernels.length = 1;
+    newKernels.metaInfo.funcType = 1;
+    newKernels.metaInfo.crossCoreSync = 1;
+    newKernels.metaInfo.taskRation = 1;
+    newKernels.metaInfo.dfxSize = 1;
+    
+    ElfKernelInfo * kernelInfo = new (std::nothrow) ElfKernelInfo();
+    if (kernelInfo == nullptr) {
+        delete [] newKernels.name;
+        return;
+    }
+    kernelInfo->funcType = KERNEL_FUNCTION_TYPE_INVALID;
+    kernelInfo->crossCoreSync = FUNC_NO_USE_SYNC;
+    kernelInfo->taskRation[0] = 0U;
+    kernelInfo->taskRation[1] = 0U;
+    kernelInfo->dfxAddr = nullptr;
+    kernelInfo->dfxSize = 0ULL;
+    kernelInfo->hasParamSummary = true;
+    kernelInfo->paramCount = 2U;
+    kernelInfo->paramTotalSize = 48ULL;
+    
+    ElfParamInfo paramInfo1 = {};
+    paramInfo1.info.ordinal = 0;
+    paramInfo1.info.offset = 0;
+    paramInfo1.info.size = 16;
+    kernelInfo->cachedParamInfos.push_back(paramInfo1);
+    
+    ElfParamInfo paramInfo2 = {};
+    paramInfo2.info.ordinal = 1;
+    paramInfo2.info.offset = 16;
+    paramInfo2.info.size = 32;
+    kernelInfo->cachedParamInfos.push_back(paramInfo2);
+    
+    std::map<std::string, ElfKernelInfo *> kernelInfoMap;
+    std::string kernelName = "test-param-success";
+    kernelInfoMap[kernelName] = kernelInfo;
+    
+    rtError_t rtn = UpdateKernelsInfo(kernelInfoMap, &newKernels, &elfData);
+    EXPECT_EQ(rtn, RT_ERROR_NONE);
+    EXPECT_EQ(newKernels.metaInfo.hasParamSummary, true);
+    EXPECT_EQ(newKernels.metaInfo.paramCount, 2U);
+    EXPECT_EQ(newKernels.metaInfo.paramTotalSize, 48ULL);
+    EXPECT_NE(newKernels.metaInfo.paramInfos.get(), nullptr);
+    
+    delete [] newKernels.name;
+    delete kernelInfo;
+}
+
+TEST_F(ELFTest, ElfParseParamSummary_Success)
+{
+    rtElfData *elfData = new rtElfData;
+    (void)ProcessObject((char_t *)elf_o, elfData);
+
+    uint8_t paramSummaryBuf[64] = {0};
+    ElfParamSummary paramSummary = {};
+    paramSummary.head.type = FUNC_META_TYPE_PARAM_SUMMARY;
+    paramSummary.head.length = sizeof(uint32_t) + sizeof(uint64_t);
+    paramSummary.paraNums = 5U;
+    paramSummary.paramTotalSize = 256ULL;
+
+    errno_t ret = memcpy_s(paramSummaryBuf, sizeof(paramSummaryBuf), &paramSummary, sizeof(ElfParamSummary));
+    EXPECT_EQ(ret, EOK);
+
+    ElfKernelInfo kernelInfo = {};
+    GetKernelTlvInfo(paramSummaryBuf, sizeof(ElfParamSummary), &kernelInfo);
+    EXPECT_EQ(kernelInfo.hasParamSummary, true);
+    EXPECT_EQ(kernelInfo.paramCount, 5U);
+    EXPECT_EQ(kernelInfo.paramTotalSize, 256ULL);
+
+    if (elfData->section_headers != nullptr) {
+        delete [] elfData->section_headers;
+    }
+    delete elfData;
+}
+
+TEST_F(ELFTest, ElfParseParamInfo_Success)
+{
+    rtElfData *elfData = new rtElfData;
+    (void)ProcessObject((char_t *)elf_o, elfData);
+
+    uint8_t paramInfoBuf[64] = {0};
+    ElfParamInfo paramInfo = {};
+    paramInfo.head.type = FUNC_META_TYPE_PARAM_INFO;
+    paramInfo.head.length = sizeof(ElfParamBody);
+    paramInfo.info.index = 2U;
+    paramInfo.info.ordinal = 3U;
+    paramInfo.info.offset = 128U;
+    paramInfo.info.size = 64U;
+    paramInfo.info.align = 8U;
+    paramInfo.info.paramType = 1U;
+    paramInfo.info.spaceIndex = 0U;
+    paramInfo.info.spaceType = 0U;
+    paramInfo.info.space = 0U;
+    paramInfo.info.resv = 0U;
+
+    errno_t ret = memcpy_s(paramInfoBuf, sizeof(paramInfoBuf), &paramInfo, sizeof(ElfParamInfo));
+    EXPECT_EQ(ret, EOK);
+
+    ElfKernelInfo kernelInfo = {};
+    GetKernelTlvInfo(paramInfoBuf, sizeof(ElfParamInfo), &kernelInfo);
+    EXPECT_EQ(kernelInfo.cachedParamInfos.size(), 1U);
+    if (kernelInfo.cachedParamInfos.size() > 0) {
+        EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.index, 2U);
+        EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.ordinal, 3U);
+        EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.offset, 128U);
+        EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.size, 64U);
+        EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.align, 8U);
+        EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.paramType, 1U);
+        EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.spaceIndex, 0U);
+        EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.spaceType, 0U);
+        EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.space, 0U);
+        EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.resv, 0U);
+    }
+
+    if (elfData->section_headers != nullptr) {
+        delete [] elfData->section_headers;
+    }
+    delete elfData;
+}
+
+TEST_F(ELFTest, GetKernelTlvInfo_MultipleTlv)
+{
+    rtElfData *elfData = new rtElfData;
+    (void)ProcessObject((char_t *)elf_o, elfData);
+
+    uint8_t multiTlvBuf[128] = {0};
+    uint8_t *curBuf = multiTlvBuf;
+    uint32_t offset = 0;
+
+    ElfParamSummary paramSummary = {};
+    paramSummary.head.type = FUNC_META_TYPE_PARAM_SUMMARY;
+    paramSummary.head.length = sizeof(uint32_t) + sizeof(uint64_t);
+    paramSummary.paraNums = 2U;
+    paramSummary.paramTotalSize = 80ULL;
+    memcpy_s(curBuf + offset, 128 - offset, &paramSummary, sizeof(ElfParamSummary));
+    offset += sizeof(ElfParamSummary);
+
+    ElfParamInfo paramInfo1 = {};
+    paramInfo1.head.type = FUNC_META_TYPE_PARAM_INFO;
+    paramInfo1.head.length = sizeof(ElfParamBody);
+    paramInfo1.info.ordinal = 0U;
+    paramInfo1.info.offset = 0U;
+    paramInfo1.info.size = 32U;
+    memcpy_s(curBuf + offset, 128 - offset, &paramInfo1, sizeof(ElfParamInfo));
+    offset += sizeof(ElfParamInfo);
+
+    ElfParamInfo paramInfo2 = {};
+    paramInfo2.head.type = FUNC_META_TYPE_PARAM_INFO;
+    paramInfo2.head.length = sizeof(ElfParamBody);
+    paramInfo2.info.ordinal = 1U;
+    paramInfo2.info.offset = 32U;
+    paramInfo2.info.size = 48U;
+    memcpy_s(curBuf + offset, 128 - offset, &paramInfo2, sizeof(ElfParamInfo));
+    offset += sizeof(ElfParamInfo);
+
+    ElfKernelInfo kernelInfo = {};
+    GetKernelTlvInfo(multiTlvBuf, offset, &kernelInfo);
+    EXPECT_EQ(kernelInfo.hasParamSummary, true);
+    EXPECT_EQ(kernelInfo.paramCount, 2U);
+    EXPECT_EQ(kernelInfo.paramTotalSize, 80ULL);
+    EXPECT_EQ(kernelInfo.cachedParamInfos.size(), 2U);
+    if (kernelInfo.cachedParamInfos.size() >= 2) {
+        EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.offset, 0U);
+        EXPECT_EQ(kernelInfo.cachedParamInfos[0].info.size, 32U);
+        EXPECT_EQ(kernelInfo.cachedParamInfos[1].info.offset, 32U);
+        EXPECT_EQ(kernelInfo.cachedParamInfos[1].info.size, 48U);
+    }
+
+    if (elfData->section_headers != nullptr) {
+        delete [] elfData->section_headers;
+    }
+    delete elfData;
 }

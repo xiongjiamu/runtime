@@ -131,7 +131,7 @@ TEST_F(ArgLoaderTest, uma_arg_loader)
     argsInfo.argsSize = sizeof(args);
     for (uint32_t i = 0; i < 10; i++)
     {
-        error = loader->Load(NULL, &argsInfo, (Stream *)device->PrimaryStream_(), &results[i]);
+        error = loader->Load(&argsInfo, (Stream *)device->PrimaryStream_(), &results[i]);
         EXPECT_EQ(error, RT_ERROR_NONE);
     }
 
@@ -178,13 +178,13 @@ TEST_F(ArgLoaderTest, uma_arg_loader_mix_illegal_size)
     argsInfo.args = &args;
     argsInfo.argsSize = 40900U;
     bool mixOpt = false;
-    error = loader->LoadForMix(NULL, &argsInfo, (Stream *)device->PrimaryStream_(), &results, mixOpt);
+    error = loader->LoadForMix(&argsInfo, (Stream *)device->PrimaryStream_(), &results, mixOpt);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
 
     MOCKER_CPP(&H2DCopyMgr::AllocDevMem, void* (H2DCopyMgr::*)(const bool)).stubs().will(returnValue((void *)NULL));
 
     argsInfo.argsSize = 128U;
-    error = loader->LoadForMix(NULL, &argsInfo, (Stream *)device->PrimaryStream_(), &results, mixOpt);
+    error = loader->LoadForMix(&argsInfo, (Stream *)device->PrimaryStream_(), &results, mixOpt);
     EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
 
     delete loader;
@@ -231,10 +231,10 @@ TEST_F(ArgLoaderTest, uma_arg_loader_with_sm)
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
-    error = loader->Load(NULL, &argsInfo, (Stream *)device->PrimaryStream_(), &result);
+    error = loader->Load(&argsInfo, (Stream *)device->PrimaryStream_(), &result);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = loader->Load(NULL, &argsInfo, (Stream *)device->PrimaryStream_(), &result2);
+    error = loader->Load(&argsInfo, (Stream *)device->PrimaryStream_(), &result2);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = loader->Release(result.handle);
@@ -617,7 +617,7 @@ TEST_F(ArgLoaderTest, uma_arg_loader_with_sm_fail)
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
-    error = loader->Load(NULL, &argsInfo, (Stream *)device->PrimaryStream_(), &result);
+    error = loader->Load(&argsInfo, (Stream *)device->PrimaryStream_(), &result);
     EXPECT_EQ(error, RT_ERROR_NONE);
     GlobalMockObject::verify();
 
@@ -861,7 +861,7 @@ TEST_F(ArgLoaderTest, uma_arg_loader_with_memcpy_fail)
     rtArgsEx_t argsInfo = {};
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
-    error = loader->Load(Program::MACH_AI_CORE, &argsInfo, stream, &result);
+    error = loader->Load(&argsInfo, stream, &result);
     EXPECT_NE(error, RT_ERROR_SEC_HANDLE);
 
     delete loader;
@@ -1408,4 +1408,87 @@ TEST_F(ArgLoaderTest, find_or_insert_dev_addr)
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::MemCopySync).stubs().will(returnValue(RT_ERROR_DRV_ERR));
     err = argLdr.FindOrInsertDevAddr(kernelName, nameMap, &devAddr);
     EXPECT_EQ(RT_ERROR_DRV_ERR, err);
+}
+
+// 验证 maxArgAllocator_==nullptr && size>itemSize_ 时，SelectAllocator 回退到 randomAllocator_
+// 而不是返回 argAllocator_（entry 太小会导致 H2D 拷贝溢出或截断）
+TEST_F(ArgLoaderTest, AllocCopyPtrWithPolicy_AICORE_maxArgNull_fallback_random)
+{
+    int32_t devId = -1;
+    rtError_t error = RT_ERROR_NONE;
+    Device* device = nullptr;
+    void* memBase = reinterpret_cast<void*>(0x100);
+    NpuDriver* rawDrv = new(std::nothrow) NpuDriver();
+    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
+    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::DevMemAlloc)
+        .stubs()
+        .with(outBoundP(&memBase, sizeof(memBase)), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
+    error = rtGetDevice(&devId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    device = ((Runtime*)Runtime::Instance())->DeviceRetain(devId, 0);
+    UmaArgLoader* loader = new(std::nothrow) UmaArgLoader(device);
+    error = loader->Init();
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    H2DCopyMgr* savedMax = loader->maxArgAllocator_;
+    loader->maxArgAllocator_ = nullptr;
+    const uint32_t itemSize = loader->itemSize_;
+    ASSERT_GT(itemSize, 0U);
+    const uint32_t testSize = itemSize + 1U;
+    auto verifyPolicy = [&](LoadPolicy policy) {
+        ArgLoaderResult result = {};
+        rtError_t ret = loader->AllocCopyPtrWithSpecificPolicy(testSize, policy, &result);
+        EXPECT_EQ(ret, RT_ERROR_NONE);
+        EXPECT_EQ(result.allocatedEntrySize, testSize);
+        if (result.handle != nullptr) {
+            loader->Release(result.handle);
+        }
+    };
+    verifyPolicy(LoadPolicy::LP_NO_MIX);
+    verifyPolicy(LoadPolicy::LP_FFTS);
+    loader->maxArgAllocator_ = savedMax;
+    delete loader;
+    delete rawDrv;
+    ((Runtime*)Runtime::Instance())->DeviceRelease(device);
+}
+
+// 验证 SelectFallbackAllocator 在 maxArgAllocator_==nullptr && size>itemSize_ 时回退到 randomAllocator_
+TEST_F(ArgLoaderTest, SelectFallbackAllocator_maxArgNull_fallback_random)
+{
+    int32_t devId = -1;
+    rtError_t error;
+    Device* device;
+    void* memBase = reinterpret_cast<void*>(0x100);
+    NpuDriver* rawDrv = new(std::nothrow) NpuDriver();
+
+    MOCKER(memcpy_s).stubs().will(returnValue(NULL));
+    MOCKER_CPP_VIRTUAL(rawDrv, &NpuDriver::DevMemAlloc)
+        .stubs()
+        .with(outBoundP(&memBase, sizeof(memBase)), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(returnValue(RT_ERROR_NONE));
+
+    error = rtGetDevice(&devId);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    device = ((Runtime*)Runtime::Instance())->DeviceRetain(devId, 0);
+    UmaArgLoader* loader = new(std::nothrow) UmaArgLoader(device);
+    error = loader->Init();
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    H2DCopyMgr* savedMax = loader->maxArgAllocator_;
+    loader->maxArgAllocator_ = nullptr;
+    const uint32_t itemSize = loader->itemSize_;
+
+    // size <= itemSize_ → 应返回 argAllocator_
+    H2DCopyMgr* result1 = loader->SelectFallbackAllocator(itemSize);
+    EXPECT_EQ(result1, loader->argAllocator_);
+
+    // size > itemSize_ → 应返回 randomAllocator_（非 argAllocator_）
+    H2DCopyMgr* result2 = loader->SelectFallbackAllocator(itemSize + 1U);
+    EXPECT_EQ(result2, loader->randomAllocator_);
+
+    loader->maxArgAllocator_ = savedMax;
+    delete loader;
+    delete rawDrv;
+    ((Runtime*)Runtime::Instance())->DeviceRelease(device);
 }
