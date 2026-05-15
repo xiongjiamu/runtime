@@ -283,14 +283,20 @@ RuntimeKeeper::RuntimeKeeper() : NoCopy(), runtime_(nullptr)
 
 RuntimeKeeper::~RuntimeKeeper()
 {
+    RT_LOG(RT_LOG_EVENT, "[SIOF_DEBUG] RuntimeKeeper destructor START - controls Runtime destruction order");
     g_isRuntimeKeeperExiting = true;
     try {
 #ifndef CFG_DEV_PLATFORM_PC
         (void)UnregisterDrvErrMsgHandle();
 #endif
+        RT_LOG(RT_LOG_EVENT, "[SIOF_DEBUG] Calling DestroyPoolRegistryImpl...");
         DestroyPoolRegistryImpl(soHandle_);
+        RT_LOG(RT_LOG_EVENT, "[SIOF_DEBUG] Calling DestroyRuntimeImpl - Runtime destructor will be called");
         DestroyRuntimeImpl(runtime_, soHandle_);
-    } catch (...) {}
+        RT_LOG(RT_LOG_EVENT, "[SIOF_DEBUG] DestroyRuntimeImpl completed");
+    } catch (...) {
+        RT_LOG(RT_LOG_ERROR, "[SIOF_DEBUG] Exception caught during RuntimeKeeper destruction");
+    }
 
     Runtime::runtime_ = nullptr;
     runtime_ = nullptr;
@@ -298,6 +304,7 @@ RuntimeKeeper::~RuntimeKeeper()
         (void)mmDlclose(soHandle_);
     }
     soHandle_ = nullptr;
+    RT_LOG(RT_LOG_EVENT, "[SIOF_DEBUG] RuntimeKeeper destructor END - other static objects now can destruct");
 }
 
 Runtime *RuntimeKeeper::BootRuntime()
