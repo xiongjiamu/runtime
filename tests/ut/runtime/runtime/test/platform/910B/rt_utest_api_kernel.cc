@@ -549,7 +549,7 @@ TEST_F(CloudV2ApiKernelTest, TestApiImplrtFuncGetBySymbol_SymbolNotFound)
     Kernel *outKernel = nullptr;
     ApiImpl apiImpl;
     rtError_t ret = apiImpl.FunctionGetBySymbol(symbolPtr, &outKernel);
-    EXPECT_EQ(ret, RT_ERROR_SYMBOL_NOT_FOUND);
+    EXPECT_EQ(ret, RT_ERROR_INVALID_DEVICE_FUNCTION);
 }
 
 TEST_F(CloudV2ApiKernelTest, TestApiImplrtFuncGetBySymbol_SymbolFound)
