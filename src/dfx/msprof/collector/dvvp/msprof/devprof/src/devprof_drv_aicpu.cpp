@@ -600,6 +600,9 @@ int32_t DevprofDrvAicpu::RegisterDrvChannel(uint32_t devId, uint32_t channelId)
         MSPROF_LOGW("halProfSampleRegister succeeded but halProfSampleRegisterEx failed, ret = %d. "
                     "Partial registration remains in driver, state inconsistent.", ret);
         isRegister_ = true;
+        if (ret == DRV_ERROR_NOT_SUPPORT) {
+            return PROFILING_SUCCESS;
+        }
         return PROFILING_FAILED;
     }
     isRegister_ = true;
