@@ -245,10 +245,14 @@ RuntimeKeeper::RuntimeKeeper() : NoCopy(), runtime_(nullptr)
 
 RuntimeKeeper::~RuntimeKeeper()
 {
+    RT_LOG(RT_LOG_INFO, "RuntimeKeeper destructor called - this should happen AFTER other static objects");
     g_isRuntimeKeeperExiting = true;
     try {
+        RT_LOG(RT_LOG_INFO, "DestroyPoolRegistryImpl starting...");
         DestroyPoolRegistryImpl(soHandle_);
+        RT_LOG(RT_LOG_INFO, "DestroyRuntimeImpl starting - may crash if other objects already destructed");
         DestroyRuntimeImpl(runtime_, soHandle_);
+        RT_LOG(RT_LOG_INFO, "DestroyRuntimeImpl completed successfully");
     } catch (...) {}
 
     Runtime::runtime_ = nullptr;
@@ -257,6 +261,7 @@ RuntimeKeeper::~RuntimeKeeper()
         (void)mmDlclose(soHandle_);
     }
     soHandle_ = nullptr;
+    RT_LOG(RT_LOG_INFO, "RuntimeKeeper destructor finished");
 }
 
 Runtime *RuntimeKeeper::BootRuntime()

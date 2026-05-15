@@ -37,14 +37,34 @@
 namespace cce {
 namespace runtime {
 
-static const std::vector<std::string> DavidCqeErrorDesc_ = {
-    "task exception",
-    "bus error",
-    "task timeout",
-    "sqe error",
-    "resource conflict error",
-    "sq sw status error"
+class DavidCqeErrorDescWrapper {
+public:
+    DavidCqeErrorDescWrapper() {
+        RT_LOG(RT_LOG_INFO, "DavidCqeErrorDescWrapper constructed.");
+    }
+    
+    ~DavidCqeErrorDescWrapper() {
+        RT_LOG(RT_LOG_INFO, "DavidCqeErrorDescWrapper destructing - this proves SIOF issue!");
+    }
+    
+    const std::string& operator[](size_t idx) const {
+        static const std::vector<std::string> desc = {
+            "task exception",
+            "bus error",
+            "task timeout",
+            "sqe error",
+            "resource conflict error",
+            "sq sw status error"
+        };
+        return desc[idx];
+    }
+    
+    size_t size() const {
+        return 6U;
+    }
 };
+
+static DavidCqeErrorDescWrapper DavidCqeErrorDesc_;
 
 // =================================================== static 函数区 ======================================== //
 static void PrintTaskErrorMsg(const uint16_t streamId, const uint16_t pos, rtLogicCqReport_t &logicCq,
