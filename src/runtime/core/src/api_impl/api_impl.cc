@@ -418,7 +418,7 @@ rtError_t ApiImpl::SymbolLookup(const void * const hostVar, void ** const devPtr
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     NULL_PTR_RETURN_MSG(curCtx->Device_(), RT_ERROR_DEVICE_NULL);
-    const uint32_t deviceId = static_cast<uint32_t>(curCtx->Device_->Id_());
+    const uint32_t deviceId = static_cast<uint32_t>(curCtx->Device_()->Id_());
 
     RT_LOG(RT_LOG_DEBUG, "lookup symbol, hostVar=%p, device_id=%u.", hostVar, deviceId);
     rtError_t error = SymbolTable::Instance()->GetDeviceAddress(hostVar, deviceId, devPtr);
