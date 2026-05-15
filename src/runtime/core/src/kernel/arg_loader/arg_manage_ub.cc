@@ -11,33 +11,36 @@
 #include "task_info.hpp"
 #include "device.hpp"
 #include "stream.hpp"
-#include "arg_manage_david.hpp"
+#include "stars_arg_manager.hpp"
 #include "kernel.hpp"
 #include "kernel_utils.hpp"
 
 namespace cce {
 namespace runtime {
 
-rtError_t UbArgManage::MallocArgMem(void *&devAddr, void *&hostAddr)
+rtError_t UbArgManage::MallocArgMem(void*& devAddr, void*& hostAddr)
 {
-    Device * const dev = stream_->Device_();
+    Device* const dev = stream_->Device_();
     const uint32_t devId = dev->Id_();
 
     rtError_t ret = dev->Driver_()->DevMemAlloc(&devAddr, static_cast<uint64_t>(argPoolSize_), RT_MEMORY_HBM, devId);
     if (ret != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_WARNING, "Alloc stream args pool dev mem failed, retCode=%#x, size=%u, device_id=%u.",
-            ret, argPoolSize_, devId);
+        RT_LOG(
+            RT_LOG_WARNING, "Alloc stream args pool dev mem failed, retCode=%#x, size=%u, device_id=%u.", ret,
+            argPoolSize_, devId);
         return ret;
     }
     ret = dev->Driver_()->HostMemAlloc(&hostAddr, static_cast<uint64_t>(argPoolSize_), devId);
     if (ret != RT_ERROR_NONE) {
         (void)dev->Driver_()->DevMemFree(devAddr, devId);
-        RT_LOG(RT_LOG_WARNING, "Alloc stream args pool host mem failed, retCode=%#x, size=%u, device_id=%u.",
-            ret, argPoolSize_, devId);
+        RT_LOG(
+            RT_LOG_WARNING, "Alloc stream args pool host mem failed, retCode=%#x, size=%u, device_id=%u.", ret,
+            argPoolSize_, devId);
         return ret;
     }
 
-    ret = GetMemTsegInfo(dev, devAddr, hostAddr, static_cast<uint64_t>(argPoolSize_), &(memTsegInfo_.devTsegInfo),
+    ret = GetMemTsegInfo(
+        dev, devAddr, hostAddr, static_cast<uint64_t>(argPoolSize_), &(memTsegInfo_.devTsegInfo),
         &(memTsegInfo_.hostTsegInfo));
     ERROR_RETURN(ret, "get tseg info failed, retCode=%#x, size=%u, device_id=%u.", ret, argPoolSize_, devId);
     return RT_ERROR_NONE;
@@ -45,75 +48,76 @@ rtError_t UbArgManage::MallocArgMem(void *&devAddr, void *&hostAddr)
 
 void UbArgManage::FreeArgMem()
 {
-    Device * const dev = stream_->Device_();
+    Device* const dev = stream_->Device_();
     (void)dev->Driver_()->DevMemFree(devArgResBaseAddr_, dev->Id_());
     (void)dev->Driver_()->HostMemFree(hostArgResBaseAddr_);
     (void)dev->Driver_()->PutTsegInfo(dev->Id_(), &(memTsegInfo_.devTsegInfo));
     (void)dev->Driver_()->PutTsegInfo(dev->Id_(), &(memTsegInfo_.hostTsegInfo));
 }
 
-bool UbArgManage::AllocStmPool(const uint32_t size, DavidArgLoaderResult * const result)
+bool UbArgManage::AllocStmPool(const uint32_t size, StarsArgLoaderResult* const result)
 {
     uint32_t startPos = UINT32_MAX;
     uint32_t endPos = UINT32_MAX;
     if (!AllocStmArgPos(size, startPos, endPos)) {
         return false;
     }
-    result->kerArgs = static_cast<void *>(RtPtrToPtr<uint8_t *, void *>(devArgResBaseAddr_) + startPos);
-    result->hostAddr = static_cast<void *>(RtPtrToPtr<uint8_t *, void *>(hostArgResBaseAddr_) + startPos);
-    result->devTsegInfo = static_cast<void *>(&(memTsegInfo_.devTsegInfo));
-    result->hostTsegInfo = static_cast<void *>(&(memTsegInfo_.hostTsegInfo));
+    result->kerArgs = static_cast<void*>(RtPtrToPtr<uint8_t*, void*>(devArgResBaseAddr_) + startPos);
+    result->hostAddr = static_cast<void*>(RtPtrToPtr<uint8_t*, void*>(hostArgResBaseAddr_) + startPos);
+    result->devTsegInfo = static_cast<void*>(&(memTsegInfo_.devTsegInfo));
+    result->hostTsegInfo = static_cast<void*>(&(memTsegInfo_.hostTsegInfo));
     result->stmArgPos = endPos;
     return true;
 }
 
-rtError_t UbArgManage::AllocCopyPtr(const uint32_t size, const bool useArgPool,
-                                    DavidArgLoaderResult * const result)
+rtError_t UbArgManage::AllocCopyPtr(
+    const uint32_t size, const bool useArgPool, LoadPolicy policy, StarsArgLoaderResult* const result)
 {
+    UNUSED(policy);
     if (useArgPool && AllocStmPool(size, result)) {
         return RT_ERROR_NONE;
     }
     return stream_->Device_()->UbArgLoaderPtr()->AllocCopyPtr(size, result);
 }
 
-rtError_t UbArgManage::ParseArgsCpyWqe(const DavidArgLoaderResult * const result, const uint32_t size) const
+rtError_t UbArgManage::ParseArgsCpyWqe(const StarsArgLoaderResult* const result, const uint32_t size) const
 {
-    Device * const dev = stream_->Device_();
+    Device* const dev = stream_->Device_();
     const uint32_t devId = dev->Id_();
     struct halSqTaskArgsInfo sqArgsInfo = {};
     sqArgsInfo.type = DRV_NORMAL_TYPE;
     sqArgsInfo.tsId = dev->DevGetTsId();
     sqArgsInfo.sqId = stream_->GetSqId();
     sqArgsInfo.size = size;
-    sqArgsInfo.src = RtPtrToValue<const void *>(result->hostAddr);
-    sqArgsInfo.dst = RtPtrToValue<const void *>(result->kerArgs);
-    sqArgsInfo.dstTsegInfo = (struct halTsegInfo *)result->devTsegInfo;
-    sqArgsInfo.srcTsegInfo = (struct halTsegInfo *)result->hostTsegInfo;
+    sqArgsInfo.src = RtPtrToValue<const void*>(result->hostAddr);
+    sqArgsInfo.dst = RtPtrToValue<const void*>(result->kerArgs);
+    sqArgsInfo.dstTsegInfo = (struct halTsegInfo*)result->devTsegInfo;
+    sqArgsInfo.srcTsegInfo = (struct halTsegInfo*)result->hostTsegInfo;
     return dev->Driver_()->SqArgsCopyWithUb(devId, &sqArgsInfo);
 }
 
-rtError_t UbArgManage::H2DArgCopy(const DavidArgLoaderResult * const result, void * const args, const uint32_t size)
+rtError_t UbArgManage::H2DArgCopy(const StarsArgLoaderResult* const result, void* const args, const uint32_t size)
 {
     // h2h copy
     uint32_t offset = 0U;
     uint32_t remaining = 0U;
     uint32_t curSize = 0U;
-    void *dest = result->hostAddr;
-    void *src = args;
+    void* dest = result->hostAddr;
+    void* src = args;
 
     while (offset < size) {
         remaining = size - offset;
         curSize = (remaining < SECUREC_MEM_MAX_LEN) ? remaining : SECUREC_MEM_MAX_LEN;
-        const errno_t ret = memcpy_s(RtValueToPtr<void *>(RtPtrToValue<void *>(dest) + offset), static_cast<size_t>(curSize),
-            RtValueToPtr<void *>(RtPtrToValue<void *>(src) + offset), static_cast<size_t>(curSize));
+        const errno_t ret = memcpy_s(
+            RtValueToPtr<void*>(RtPtrToValue<void*>(dest) + offset), static_cast<size_t>(curSize),
+            RtValueToPtr<void*>(RtPtrToValue<void*>(src) + offset), static_cast<size_t>(curSize));
         if (ret != EOK) {
             const std::string retStr = std::to_string(ret);
             const std::string extInfo = "src=" + std::to_string(RtPtrToValue(src) + offset) +
-                ", dest=" + std::to_string(RtPtrToValue(dest) + offset) +
-                ", dest_max=" + std::to_string(curSize) +
-                ", count=" + std::to_string(curSize);
-            RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1020, __func__, "memcpy_s",
-                retStr.c_str(), strerror(ret), extInfo.c_str());
+                                        ", dest=" + std::to_string(RtPtrToValue(dest) + offset) +
+                                        ", dest_max=" + std::to_string(curSize) + ", count=" + std::to_string(curSize);
+            RT_LOG_OUTER_MSG_IMPL(
+                ErrorCode::EE1020, __func__, "memcpy_s", retStr.c_str(), strerror(ret), extInfo.c_str());
             return RT_ERROR_DRV_ERR;
         }
         offset += curSize;
@@ -122,13 +126,10 @@ rtError_t UbArgManage::H2DArgCopy(const DavidArgLoaderResult * const result, voi
     return ParseArgsCpyWqe(result, size);
 }
 
-void UbArgManage::RecycleDevLoader(void * const handle)
-{
-    (void)stream_->Device_()->UbArgLoaderPtr()->Release(handle);
-}
+void UbArgManage::RecycleDevLoader(void* const handle) { (void)stream_->Device_()->UbArgLoaderPtr()->Release(handle); }
 
-rtError_t UbArgManage::LoadArgsFromArray(const bool useArgPool,
-    const Kernel *kernel, void **argsArray, DavidArgLoaderResult *result)
+rtError_t UbArgManage::LoadArgsFromArray(
+    const bool useArgPool, const Kernel* kernel, void** argsArray, StarsArgLoaderResult* result)
 {
     uint64_t paramTotalSize = kernel->GetParamTotalSize();
     uint32_t argsSize = static_cast<uint32_t>(paramTotalSize);
@@ -138,10 +139,11 @@ rtError_t UbArgManage::LoadArgsFromArray(const bool useArgPool,
         return RT_ERROR_NONE;
     }
 
-    rtError_t error = AllocCopyPtr(argsSize, useArgPool, result);
+    rtError_t error = AllocCopyPtr(argsSize, useArgPool, LoadPolicy::LP_GENERIC, result);
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Alloc args copy ptr failed, size=%u, device_id=%u, stream_id=%d.",
-            argsSize, stream_->Device_()->Id_(), stream_->Id_());
+        RT_LOG(
+            RT_LOG_ERROR, "Alloc args copy ptr failed, size=%u, device_id=%u, stream_id=%d.", argsSize,
+            stream_->Device_()->Id_(), stream_->Id_());
         return error;
     }
 
@@ -154,31 +156,31 @@ rtError_t UbArgManage::LoadArgsFromArray(const bool useArgPool,
     return ParseArgsCpyWqe(result, argsSize);
 }
 
-rtError_t UbArgManage::LoadSimtArgsFromArray(const bool useArgPool,
-    const Kernel *kernel, SimtArgs *simtArgs, DavidArgLoaderResult *result)
+rtError_t UbArgManage::LoadSimtArgsFromArray(
+    const bool useArgPool, const Kernel* kernel, SimtArgs* simtArgs, StarsArgLoaderResult* result)
 {
     uint64_t paramTotalSize = kernel->GetParamTotalSize();
     uint32_t totalArgsSize = static_cast<uint32_t>(paramTotalSize) + SIMT_IMPLICIT_PARAM_SIZE;
 
-    rtError_t error = AllocCopyPtr(totalArgsSize, useArgPool, result);
+    rtError_t error = AllocCopyPtr(totalArgsSize, useArgPool, LoadPolicy::LP_GENERIC, result);
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Alloc args copy ptr failed, size=%u, device_id=%u, stream_id=%d.",
-            totalArgsSize, stream_->Device_()->Id_(), stream_->Id_());
+        RT_LOG(
+            RT_LOG_ERROR, "Alloc args copy ptr failed, size=%u, device_id=%u, stream_id=%d.", totalArgsSize,
+            stream_->Device_()->Id_(), stream_->Id_());
         return error;
     }
 
-    void *argsBuffer = result->hostAddr;
-    uint32_t implicitData[SIMT_IMPLICIT_PARAM_COUNT] = {
-        simtArgs->blockDim.z, simtArgs->blockDim.y, simtArgs->blockDim.x,
-        simtArgs->gridDim.z,  simtArgs->gridDim.y,  simtArgs->gridDim.x
-    };
+    void* argsBuffer = result->hostAddr;
+    uint32_t implicitData[SIMT_IMPLICIT_PARAM_COUNT] = {simtArgs->blockDim.z, simtArgs->blockDim.y,
+                                                        simtArgs->blockDim.x, simtArgs->gridDim.z,
+                                                        simtArgs->gridDim.y,  simtArgs->gridDim.x};
     errno_t ret = memcpy_s(argsBuffer, totalArgsSize, implicitData, SIMT_IMPLICIT_PARAM_SIZE);
     if (ret != EOK) {
         FreeFail(result);
         return RT_ERROR_SEC_HANDLE;
     }
 
-    void *kernelArgsStart = static_cast<char *>(argsBuffer) + SIMT_IMPLICIT_PARAM_SIZE;
+    void* kernelArgsStart = static_cast<char*>(argsBuffer) + SIMT_IMPLICIT_PARAM_SIZE;
     error = CopyKernelParamsToBuffer(kernel, simtArgs->argsArrayInfo, kernelArgsStart);
     if (error != RT_ERROR_NONE) {
         FreeFail(result);
@@ -188,5 +190,5 @@ rtError_t UbArgManage::LoadSimtArgsFromArray(const bool useArgPool,
     return ParseArgsCpyWqe(result, totalArgsSize);
 }
 
-}
-}
+} // namespace runtime
+} // namespace cce

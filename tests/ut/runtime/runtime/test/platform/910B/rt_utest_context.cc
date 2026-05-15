@@ -32,10 +32,12 @@
 #include "davinci_multiple_task.h"
 #include "dump_task.h"
 #include "arg_loader.hpp"
+#include "arg_loader_ub.hpp"
 #include "stream.hpp"
 #include "stream_sqcq_manage.hpp"
 #include "npu_driver.hpp"
 #include "api.hpp"
+#include "aix_c.hpp"
 #include "task_submit.hpp"
 #include "task.hpp"
 #include "task_res.hpp"
@@ -48,6 +50,7 @@
 #undef private
 #include "ffts_task.h"
 #include "memcpy_c.hpp"
+#include "memory_c.hpp"
 #include "cond_c.hpp"
 #include "label_c.hpp"
 #include "dvpp_c.hpp"
@@ -508,7 +511,7 @@ public:
         return;
     }
 
-    rtError_t AllocCopyPtr(const uint32_t size, ArgLoaderResult * const result) override
+    rtError_t AllocCopyPtrWithGenericPolicy(const uint32_t size, ArgLoaderResult* const result) override
     {
         return RT_ERROR_NONE;
     }
@@ -558,6 +561,17 @@ public:
     bool CheckPcieBar(void)
     {
         return true;
+    }
+
+    rtError_t AllocNoCopyPtr(const void* hostArgs, ArgLoaderResult* result) override
+    {
+        result->kerArgs = const_cast<void*>(hostArgs);
+        return RT_ERROR_NONE;
+    }
+
+    rtError_t AllocCopyPtrWithSpecificPolicy(uint32_t size, LoadPolicy policy, ArgLoaderResult* result) override
+    {
+        return RT_ERROR_NONE;
     }
 };
 
@@ -644,7 +658,7 @@ TEST_F(CloudV2ContextTest, LAUNCH_KERNEL_WITH_HANDLE)
     argsInfo.args = &arg;
     argsInfo.argsSize = 4100;
     Stream *stream = (Stream *)ctx->DefaultStream_();
-    error = ctx->LaunchKernelWithHandle(m_handle, 355, 1, &argsInfo, stream, 0, NULL);
+    error = StreamLaunchKernelWithHandle(m_handle, 355, 1, &argsInfo, stream, 0, NULL);
 
     error = rtDevBinaryUnRegister(m_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1022,7 +1036,7 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
     Stream *stream = (Stream *)ctx->DefaultStream_();
     rtChipType_t oldChipType = ((RawDevice *)(ctx->Device_()))->chipType_;
     ((RawDevice *)(ctx->Device_()))->chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x400)));
-    error = ctx->LaunchKernelWithHandle(m_handle, 1, 1, &argsInfo, stream, 0, NULL);
+    error = StreamLaunchKernelWithHandle(m_handle, 1, 1, &argsInfo, stream, 0, NULL);
     ((RawDevice *)(ctx->Device_()))->chipType_ = oldChipType;
 
     error = rtDevBinaryUnRegister(m_handle);
@@ -1399,9 +1413,11 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
     argsInfo.args = &arg;
     argsInfo.argsSize = 4100;
     Stream *stream = (Stream *)ctx->DefaultStream_();
+    rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+    launchKernelExtendArgs.argsInfo = &argsInfo;
     rtChipType_t oldChipType = ((RawDevice *)(ctx->Device_()))->chipType_;
     ((RawDevice *)(ctx->Device_()))->chipType_ = static_cast<rtChipType_t>(PLAT_GET_CHIP(static_cast<uint64_t>(0x400)));
-    error = ctx->LaunchKernel(kernelPtr, 8, &argsInfo, stream, NULL, true);
+    error = StreamLaunchKernelV2(kernelPtr, 8, stream, &launchKernelExtendArgs, true);
     ((RawDevice *)(ctx->Device_()))->chipType_ = oldChipType;
 
     error = rtDevBinaryUnRegister(m_handle);
@@ -1779,7 +1795,7 @@ unsigned char dynamic_kernel_data_mix_1_2_data[] = {
     argsInfo.args = &arg;
     argsInfo.argsSize = 4100;
     Stream *stream = (Stream *)ctx->DefaultStream_();
-    error = ctx->LaunchKernelWithHandle(m_handle, 1, 1, &argsInfo, stream, 0, NULL);
+    error = StreamLaunchKernelWithHandle(m_handle, 1, 1, &argsInfo, stream, 0, NULL);
 
     error = rtDevBinaryUnRegister(m_handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -2767,16 +2783,16 @@ TEST_F(CloudV2ContextTest, ReduceAsyncV2_test)
         .will(returnValue(1))
         .then(returnValue(RT_ERROR_NONE));
     stream->streamId_ = MAX_INT32_NUM;
-    error = ctx->ReduceAsyncV2(nullptr, nullptr, 0, RT_MEMCPY_SDMA_AUTOMATIC_ADD, RT_DATA_TYPE_FP32, stream, nullptr);
+    error = ReduceAsyncV2(nullptr, nullptr, 0, RT_MEMCPY_SDMA_AUTOMATIC_ADD, RT_DATA_TYPE_FP32, stream, nullptr);
     EXPECT_EQ(error, 1);
 
-    error = ctx->ReduceAsyncV2(nullptr, nullptr, 0, RT_MEMCPY_SDMA_AUTOMATIC_ADD, RT_DATA_TYPE_FP32, stream, nullptr);
+    error = ReduceAsyncV2(nullptr, nullptr, 0, RT_MEMCPY_SDMA_AUTOMATIC_ADD, RT_DATA_TYPE_FP32, stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER_CPP_VIRTUAL(ctx->device_, &Device::GetDeviceCapabilities)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
-    error = ctx->ReduceAsyncV2(nullptr, nullptr, 0, RT_MEMCPY_SDMA_AUTOMATIC_ADD, RT_DATA_TYPE_FP32, stream, nullptr);
+    error = ReduceAsyncV2(nullptr, nullptr, 0, RT_MEMCPY_SDMA_AUTOMATIC_ADD, RT_DATA_TYPE_FP32, stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -2815,16 +2831,16 @@ TEST_F(CloudV2ContextTest, ReduceAsync_test)
         .will(returnValue(1))
         .then(returnValue(RT_ERROR_NONE));
     stream->streamId_ = MAX_INT32_NUM;
-    error = ctx->ReduceAsync(nullptr, nullptr, 0, RT_MEMCPY_SDMA_AUTOMATIC_ADD, RT_DATA_TYPE_FP32, stream, nullptr);
+    error = ReduceAsync(nullptr, nullptr, 0, RT_MEMCPY_SDMA_AUTOMATIC_ADD, RT_DATA_TYPE_FP32, stream, nullptr);
     EXPECT_NE(error, 0);
 
-    error = ctx->ReduceAsync(nullptr, nullptr, 0, RT_MEMCPY_SDMA_AUTOMATIC_ADD, RT_DATA_TYPE_FP32, stream, nullptr);
+    error = ReduceAsync(nullptr, nullptr, 0, RT_MEMCPY_SDMA_AUTOMATIC_ADD, RT_DATA_TYPE_FP32, stream, nullptr);
     EXPECT_NE(error, 0);
 
     MOCKER_CPP_VIRTUAL(ctx->device_, &Device::GetDeviceCapabilities)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
-    error = ctx->ReduceAsync(nullptr, nullptr, 0, RT_MEMCPY_SDMA_AUTOMATIC_ADD, RT_DATA_TYPE_FP32, stream, nullptr);
+    error = ReduceAsync(nullptr, nullptr, 0, RT_MEMCPY_SDMA_AUTOMATIC_ADD, RT_DATA_TYPE_FP32, stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_FEATURE_NOT_SUPPORT);
 
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
@@ -3430,7 +3446,7 @@ TEST_F(CloudV2ContextTest, MixKernelUpdate_test_3)
     taskInfo.stream = updateStream;
     MOCKER_CPP(&TaskFactory::Alloc).stubs().will(returnValue(&taskInfo));
 
-    ArgLoaderResult result = {};
+    StarsArgLoaderResult result = {};
     TaskInfo updateTask = {};
     updateTask.stream = stream;
     updateTask.id = 1;
@@ -3438,7 +3454,7 @@ TEST_F(CloudV2ContextTest, MixKernelUpdate_test_3)
     updateTask.u.aicTaskInfo.kernel = kernel;
     updateTask.u.aicTaskInfo.kernel->mixType_ = MIX_AIC;
 
-    error = ctx->LaunchUpdateKernelSubmit(&updateTask, updateStream, nullptr, result);
+    error = LaunchUpdateKernelSubmit(ctx, &updateTask, updateStream, nullptr, result);
     EXPECT_EQ(error, RT_ERROR_DRV_ERR);
 
     TaskInfo updateTask2 = {};
@@ -3448,7 +3464,7 @@ TEST_F(CloudV2ContextTest, MixKernelUpdate_test_3)
     updateTask2.u.aicTaskInfo.kernel = kernel;
     updateTask2.u.aicTaskInfo.kernel->mixType_ = NO_MIX;
 
-    error = ctx->LaunchUpdateKernelSubmit(&updateTask2, updateStream, nullptr, result);
+    error = LaunchUpdateKernelSubmit(ctx, &updateTask2, updateStream, nullptr, result);
     EXPECT_EQ(error, RT_ERROR_DRV_ERR);
 
     StreamList_t stmList = {};
@@ -3509,7 +3525,7 @@ TEST_F(CloudV2ContextTest, UpdateTaskPrepare_test_1)
     taskInfo.stream = updateStream;
     MOCKER_CPP(&TaskFactory::Alloc).stubs().will(returnValue(&taskInfo));
 
-    ArgLoaderResult result = {};
+    StarsArgLoaderResult result = {};
     TaskInfo updateTask = {};
     updateTask.stream = stream;
     updateTask.id = 1;
@@ -3517,7 +3533,7 @@ TEST_F(CloudV2ContextTest, UpdateTaskPrepare_test_1)
     updateTask.u.aicTaskInfo.kernel = kernel;
     updateTask.u.aicTaskInfo.kernel->mixType_ = MIX_AIC;
 
-    error = ctx->UpdateTaskPrepare(&updateTask, nullptr, updateStream);
+    error = UpdateTaskPrepare(ctx, &updateTask, nullptr, updateStream);
     EXPECT_EQ(error, RT_ERROR_MODEL_NULL);
     ((Runtime *)Runtime::Instance())->DeviceRelease(deviceStub);
     (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);

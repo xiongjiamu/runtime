@@ -22,6 +22,7 @@
 #include "event_c.hpp"
 #include "ipc_event.hpp"
 #include "memcpy_c.hpp"
+#include "memory_c.hpp"
 #include "notify_c.hpp"
 #include "count_notify.hpp"
 #include "event_david.hpp"
@@ -70,7 +71,7 @@ rtError_t ApiImplDavid::KernelLaunch(const void * const stubFunc, const uint32_t
     }
     COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
-    return StreamLaunchKernelV1(stubFunc, coreDim, argsInfo, curStm, flag, cfgInfo);
+    return StreamLaunchKernelV1(stubFunc, coreDim, argsInfo, curStm, flag, cfgInfo, nullptr, isLaunchVec);
 }
 
 rtError_t ApiImplDavid::KernelLaunchWithHandle(void * const hdl, const uint64_t tilingKey, const uint32_t coreDim,
@@ -99,7 +100,7 @@ rtError_t ApiImplDavid::KernelLaunchWithHandle(void * const hdl, const uint64_t 
         RT_LOG(RT_LOG_WARNING, "dumpflag set %u.", flag);
     }
 
-    return StreamLaunchKernelWithHandle(hdl, tilingKey, coreDim, argsInfo, curStm, flag, cfgInfo);
+    return StreamLaunchKernelWithHandle(hdl, tilingKey, coreDim, argsInfo, curStm, flag, cfgInfo, isLaunchVec);
 }
 
 rtError_t ApiImplDavid::LaunchKernel(Kernel * const kernel, uint32_t blockDim, const rtArgsEx_t * const argsInfo,
@@ -912,7 +913,7 @@ rtError_t ApiImplDavid::ReduceAsync(void * const dst, const void * const src, co
     }
     COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
-    return MemcpyReduceAsync(dst, src, cnt, kind, type, curStm, cfgInfo);
+    return cce::runtime::ReduceAsync(dst, src, cnt, kind, type, curStm, cfgInfo);
 }
 
 rtError_t ApiImplDavid::ModelExit(Model * const mdl, Stream * const stm)
@@ -1961,17 +1962,18 @@ static void UnknowErrorProc(const Context * const curCtx, rtErrorInfo * const er
 
 rtError_t ApiImplDavid::GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * const errorInfo)
 {
+    errorInfo->hasDetail = 0U;
+    errorInfo->tryRepair = 0U;
+    errorInfo->errorType = RT_NO_ERROR;
     const uint32_t tsId = InnerThreadLocalContainer::GetTsId();
     Context * const ctx = Runtime::Instance()->GetPriCtxByDeviceId(deviceId, tsId);
-    CHECK_CONTEXT_VALID_WITH_RETURN(ctx, RT_ERROR_CONTEXT_NULL);
+    COND_RETURN_WARN(ctx == nullptr, RT_ERROR_NONE, "Device[%u] has no fault.", deviceId);
     Device * const dev = ctx->Device_();
-    NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
+    COND_RETURN_WARN(dev == nullptr, RT_ERROR_NONE, "Device[%u] has no fault.", deviceId);
 
     rtError_t error = RT_ERROR_NONE;
     const DeviceFaultType faultType = dev->GetDeviceFaultType();
     RT_LOG(RT_LOG_DEBUG, "start GetErrorVerbose, device_id=%u, type=%u", deviceId, faultType);
-    errorInfo->hasDetail = 0U;
-    errorInfo->tryRepair = 0U;
     switch (faultType) {
         case DeviceFaultType::L2_BUFFER_ERROR:
             error = L2BufferErrProc(deviceId, errorInfo);
@@ -2067,9 +2069,7 @@ rtError_t ApiImplDavid::RepairError(const uint32_t deviceId, const rtErrorInfo *
 {
     rtError_t error = RT_ERROR_NONE;
     const uint32_t tsId = InnerThreadLocalContainer::GetTsId();
-    Context * const ctx = Runtime::Instance()->GetPriCtxByDeviceId(deviceId, tsId);
-    CHECK_CONTEXT_VALID_WITH_RETURN(ctx, RT_ERROR_CONTEXT_NULL);
-    Device * const dev = ctx->Device_();
+    Device * const dev = Runtime::Instance()->GetDevice(deviceId, tsId);
     NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
     switch (errorInfo->errorType) {
         case RT_ERROR_L2:
@@ -2160,8 +2160,6 @@ rtError_t ApiImplDavid::LaunchHostFunc(Stream * const stm, const rtCallback_t ca
 
 rtError_t ApiImplDavid::MemWriteValue(const void * const devAddr, const uint64_t value, const uint32_t flag, Stream * const stm)
 {
-    UNUSED(flag);
-
     Context * const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
@@ -2174,12 +2172,7 @@ rtError_t ApiImplDavid::MemWriteValue(const void * const devAddr, const uint64_t
     COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
 
-    rtWriteValueInfo_t info;
-    info.addr = RtPtrToValue(devAddr);
-    uint64_t writeValue = value;
-    info.value = RtPtrToPtr<uint8_t*>(&writeValue);
-    info.size = WRITE_VALUE_SIZE_TYPE_64BIT;
-    return StreamWriteValue(&info, curStm);
+    return cce::runtime::MemWriteValue(devAddr, value, flag, curStm);
 }
 
 rtError_t ApiImplDavid::MemWaitValue(const void * const devAddr, const uint64_t value, const uint32_t flag, Stream * const stm)
@@ -2196,7 +2189,7 @@ rtError_t ApiImplDavid::MemWaitValue(const void * const devAddr, const uint64_t 
     COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
 
-    return CondMemWaitValue(devAddr, value, flag, curStm);
+    return cce::runtime::MemWaitValue(devAddr, value, flag, curStm);
 }
 
 }  // namespace runtime
