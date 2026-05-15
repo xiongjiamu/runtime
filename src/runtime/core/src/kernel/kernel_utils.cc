@@ -13,6 +13,7 @@
 #include "para_convertor.hpp"
 #include "capture_model.hpp"
 #include "arg_loader.hpp"
+#include "stars_arg_manager.hpp"
 #include "error_message_manage.hpp"
 #include "task/task_info.hpp"
 
@@ -155,8 +156,8 @@ static rtError_t UpdateKernelTaskInfoWithArgsAndCfg(
         error, "failed to get prefetch cnt, retCode=%#x, device_id=%u, stream_id=%d, task_id=%hu.", error, dev->Id_(),
         stm->Id_(), taskInfo->id);
     rtKernelAttrType kernelAttrType = kernel->GetKernelAttrType();
-    ArgLoaderResult result = {};
-    error = dev->ArgLoader_()->Load(argsInfo, stm, &result);
+    StarsArgLoaderResult result = {};
+    error = stm->LoadArgsInfo(argsInfo, false, &result, LoadPolicy::LP_NO_MIX);
     ERROR_RETURN(
         error, "failed to load args, retCode=%#x, device_id=%u, stream_id=%d, task_id=%hu.", error, dev->Id_(),
         stm->Id_(), taskInfo->id);
@@ -439,7 +440,7 @@ rtError_t CopyKernelParamsToBuffer(const Kernel *kernel, void **argsArray, void 
         COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
                        "GetParamInfo failed, index=%u, retCode=%#x.", i, static_cast<uint32_t>(error));        
         
-        void *destAddr = static_cast<char *>(dest) + offset;
+        void *destAddr = static_cast<uint8_t *>(dest) + offset;
         const errno_t ret = memcpy_s(destAddr, static_cast<size_t>(size), 
                                      argsArray[i], static_cast<size_t>(size));
         COND_RETURN_ERROR((ret != EOK), RT_ERROR_SEC_HANDLE,
