@@ -8716,7 +8716,7 @@ TEST_F(ApiDavidTest, StreamLaunchKernel_aclgraph_update)
     MOCKER(MemcpyAsyncTaskCommonInit).stubs().will(returnValue(RT_ERROR_NONE));
 
     ApiImplDavid impl;
-    error = impl.KernelLaunch(&function_, 1 /* coredim */, &wwargsInfo, stream, 0, nullptr, 0);
+    error = impl.KernelLaunch(&function_, 1 /* coredim */, &wwargsInfo, stream, nullptr, false);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtDevBinaryUnRegister(binHandle_);
