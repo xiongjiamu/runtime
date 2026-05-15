@@ -199,7 +199,7 @@ TEST_F(CloudV2TaskTest, stars_timeout_sqe)
     TaskCfg taskcfg = {};
     taskcfg.isBaseValid = 1U;
     taskcfg.base.dumpflag = RT_KERNEL_DUMPFLAG;
-    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, &taskcfg);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, &taskcfg);
     EXPECT_EQ(task.u.aicTaskInfo.comm.kernelFlag, RT_KERNEL_DUMPFLAG);
 
     delete kernel;
