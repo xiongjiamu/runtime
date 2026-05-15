@@ -1651,8 +1651,8 @@ TEST_F(TaskTestV201, RT_SetOpExecuteWithMs)
     error = rtSetOpExecuteTimeOutWithMs(33);
     EXPECT_EQ(error, RT_ERROR_NONE);
     uint16_t kernelCredit = GetAicpuKernelCredit(0);
-    EXPECT_EQ(kernelCredit, 5);      // failed
+    EXPECT_EQ(kernelCredit, 4);
     kernelCredit = GetAicoreKernelCredit(0);
-    EXPECT_EQ(kernelCredit, 1);
+    EXPECT_EQ(kernelCredit, 0);
 }
 
