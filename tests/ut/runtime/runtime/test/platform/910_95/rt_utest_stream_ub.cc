@@ -4171,7 +4171,7 @@ TEST_F(UbStreamTest, LaunchKernelEx)
     stream_->flags_ = RT_STREAM_PERSISTENT;
 
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_DRV_ERR));
-    error = rtKernelLaunchEx(&argsInfo, sizeof(argsInfo), 2, nullptr);
+    error = rtKernelLaunchEx(&argsInfo, sizeof(argsInfo), nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_DRV_INTERNAL_ERROR);
 
     error = rtModelDestroy(model);
@@ -5029,7 +5029,7 @@ TEST_F(UbStreamTest1, AIC_SQE)
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
     InitByStream(&task, stream_);
-    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AICORE);
 
     rtDavidSqe_t sqe = {};
@@ -5047,7 +5047,7 @@ TEST_F(UbStreamTest1, AIV_SQE)
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
     InitByStream(&task, stream_);
-    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AIVEC);
 
     rtDavidSqe_t sqe = {};
@@ -5073,7 +5073,7 @@ TEST_F(UbStreamTest1, MIX_AIC_SQE)
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
     InitByStream(&task, stream_);
-    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AIVEC);
     task.u.aicTaskInfo.kernel = kernel;
     task.u.aicTaskInfo.kernel->mixType_ = MIX_AIC;
@@ -5102,7 +5102,7 @@ TEST_F(UbStreamTest1, MIX_AIV_SQE)
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
     InitByStream(&task, stream_);
-    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AIVEC);
     task.u.aicTaskInfo.kernel = kernel;
     task.u.aicTaskInfo.kernel->mixType_ = MIX_AIV;
@@ -5131,7 +5131,7 @@ TEST_F(UbStreamTest1, MIX_AIC_AIV_MAIN_AIC_SQE)
     argsInfo.args = &args;
     argsInfo.argsSize = sizeof(args);
     InitByStream(&task, stream_);
-    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, 1, nullptr);
+    AicTaskInit(&task, RT_KERNEL_ATTR_TYPE_VECTOR, 1, nullptr);
     EXPECT_EQ(task.type, TS_TASK_TYPE_KERNEL_AIVEC);
     task.u.aicTaskInfo.kernel = kernel;
     task.u.aicTaskInfo.kernel->mixType_ = MIX_AIC_AIV_MAIN_AIC;
