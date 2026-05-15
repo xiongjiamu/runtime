@@ -102,6 +102,16 @@ public:
         return RT_ERROR_NONE;
     }
 
+    rtError_t LoadSimtArgsFromArray(const bool useArgPool,
+        const Kernel *kernel, SimtArgs *simtArgs, DavidArgLoaderResult *result)
+    {
+        if (argManage_ != nullptr) {
+            return argManage_->LoadSimtArgsFromArray(useArgPool, kernel, simtArgs, result);
+        }
+        result->kerArgs = nullptr;
+        return RT_ERROR_NONE;
+    }
+
     uint32_t GetArgPos();
 
     void ArgReleaseSingleTask(TaskInfo * const taskInfo, bool freeStmPool);

@@ -648,6 +648,33 @@ aclError aclrtLaunchKernelWithArgsArrayImpl(void *func, uint32_t numBlocks,
     return ACL_SUCCESS;
 }
 
+aclError aclrtLaunchSIMTKernelWithArgsArrayImpl(void *func, dim3 gridDim, dim3 blockDim,
+                                                aclrtStream stream, aclrtLaunchKernelCfg *cfg, void **args)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtLaunchSIMTKernelWithArgsArray);
+    ACL_LOG_INFO("Start to execute aclrtLaunchSIMTKernelWithArgsArray");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(func);
+
+    rtDim3 rtGridDim = {gridDim.x, gridDim.y, gridDim.z};
+    rtDim3 rtBlockDim = {blockDim.x, blockDim.y, blockDim.z};
+    rtKernelLaunchCfg_t *rt_cfg = reinterpret_cast<rtKernelLaunchCfg_t *>(cfg);
+
+    const rtError_t rtErr = rtLaunchSIMTKernelWithArgsArray(func, rtGridDim, rtBlockDim, stream, rt_cfg, args);
+    if (rtErr != ACL_RT_SUCCESS) {
+        if (rtErr == ACL_ERROR_RT_INVALID_HANDLE) {
+            ACL_LOG_WARN("rtLaunchSIMTKernelWithArgsArray func is invalid, runtime result = %d.", rtErr);
+            return ACL_ERROR_RT_INVALID_HANDLE;
+        } else if (rtErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
+            ACL_LOG_WARN("rtLaunchSIMTKernelWithArgsArray not support, runtime result = %d.", rtErr);
+            return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+        } else {
+            ACL_LOG_CALL_ERROR("rtLaunchSIMTKernelWithArgsArray failed, runtime result = %d.", rtErr);
+            return ACL_GET_ERRCODE_RTS(rtErr);
+        }
+    }
+    return ACL_SUCCESS;
+}
+
 aclError aclrtGetFloatOverflowStatusImpl(void *outputAddr, uint64_t outputSize, aclrtStream stream)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetFloatOverflowStatus);
