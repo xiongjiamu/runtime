@@ -28,7 +28,7 @@ void ConstructDavidSqeForModelUpdateTask(TaskInfo * const taskInfo, rtDavidSqe_t
     sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
     sqe->header.preP = 1U;
     sqe->taskType = TS_TASK_TYPE_MODEL_TASK_UPDATE;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe->u.mdlTaskUpdateInfo.tilingKeyOffset = mdlUpdateTaskInfo->tilingKeyOffset;
     sqe->u.mdlTaskUpdateInfo.blockDimOffset = mdlUpdateTaskInfo->blockDimOffset;
     sqe->u.mdlTaskUpdateInfo.tilingTabOffset = mdlUpdateTaskInfo->tilingTabOffset;

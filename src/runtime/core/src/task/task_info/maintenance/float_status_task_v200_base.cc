@@ -31,7 +31,7 @@ void ConstructDavidSqeForNpuGetFloatStaTask(TaskInfo * const taskInfo, rtDavidSq
     sqe.header.type = RT_DAVID_SQE_TYPE_COND;
     sqe.header.preP = 1U;
     sqe.condsSubType = CONDS_SUB_TYPE_GET_FLOAT_STATUS;
-    sqe.kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe.kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe.sqeLength = 0U;
     sqe.csc = 1U;
 
@@ -52,7 +52,7 @@ void ConstructDavidSqeForNpuClrFloatStaTask(TaskInfo * const taskInfo, rtDavidSq
     sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
     sqe->header.preP = 1U;
     sqe->taskType = TS_TASK_TYPE_NPU_CLEAR_FLOAT_STATUS;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe->u.debugStatusInfo.debugFlag = npuClrFltSta->debugFlag ? 1U : 0U;
 
     PrintDavidSqe(davidSqe, "NpuClearFloatStatusTask");

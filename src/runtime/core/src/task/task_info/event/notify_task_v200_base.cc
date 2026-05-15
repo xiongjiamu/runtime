@@ -82,7 +82,7 @@ static void ConstructDavidSqeForNotifyResetTask(TaskInfo* const taskInfo, rtDavi
     Stream* const stream = taskInfo->stream;
 
     sqe->header.type = RT_DAVID_SQE_TYPE_NOTIFY_RECORD;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe->notifyId = notifyRecord->notifyId;
     sqe->clrFlag = true;
     sqe->subType = NOTIFY_SUB_TYPE_SINGLE_NOTIFY_RECORD;
@@ -109,7 +109,7 @@ void ConstructDavidSqeForNotifyRecordTask(TaskInfo *taskInfo, rtDavidSqe_t *cons
     RtDavidStarsNotifySqe *const sqe = &(command->notifySqe);
 
     sqe->header.type = RT_DAVID_SQE_TYPE_NOTIFY_RECORD;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe->notifyId = notifyRecord->notifyId;
     sqe->cntFlag = false;
     sqe->clrFlag = false;

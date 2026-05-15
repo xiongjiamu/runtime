@@ -38,7 +38,7 @@ void ConstructDavidSqeForMaintenanceTask(TaskInfo * const taskInfo, rtDavidSqe_t
     sqe->header.wrCqe = 1U;       // need write cqe for recycle task
     sqe->taskType = TS_TASK_TYPE_MAINTENANCE;
 
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
 
     PrintDavidSqe(davidSqe, "MaintenanceTask");
     RT_LOG(RT_LOG_INFO, "MaintenanceTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u.",
@@ -59,7 +59,7 @@ void ConstructDavidSqeForGetDevMsgTask(TaskInfo *taskInfo, rtDavidSqe_t * const 
     sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
     sqe->header.preP = 1U;
     sqe->taskType = TS_TASK_TYPE_GET_DEVICE_MSG;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe->u.getDevMsgInfo.len = getDevMsgTask->msgBufferLen;
     sqe->u.getDevMsgInfo.devAddr =
         RtPtrToValue(getDevMsgTask->devMem);

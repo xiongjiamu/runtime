@@ -116,7 +116,7 @@ static void ConstructWriteValueSqePtr(TaskInfo * const taskInfo, rtDavidSqe_t *c
     evSqe->header.ptrMode = 1U;
     evSqe->va = 1U;  // va only
 
-    evSqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    evSqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
 
     evSqe->writeValueNewSqeAddrLow = static_cast<uint32_t>(writeValTsk->sqeAddr & MASK_32_BIT);
     evSqe->writeValueNewSqeAddrHigh = static_cast<uint32_t>((writeValTsk->sqeAddr >> UINT32_BIT_NUM) & MASK_17_BIT);
@@ -152,7 +152,7 @@ void ConstructDavidSqeForWriteValueTask(TaskInfo * const taskInfo, rtDavidSqe_t 
     }
     evSqe->va = 1U;  // va only
 
-    evSqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    evSqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     evSqe->awsize = writeValTsk->awSize;
     evSqe->snoop = 0U;
     evSqe->awcache = 2U;  // 2U: 0010 Normal Non-cacheable Non-bufferable

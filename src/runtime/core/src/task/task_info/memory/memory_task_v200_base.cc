@@ -33,7 +33,7 @@ static void ConstructDavidMemcpySqePtr(TaskInfo * const taskInfo, rtDavidSqe_t *
     RtDavidStarsMemcpyPtrSqe * const sqe = &(davidSqe->memcpyAsyncPtrSqe);
     sqe->header.type = RT_DAVID_SQE_TYPE_SDMA;
     sqe->header.ptrMode = 1U;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe->va = 1U;
     sqe->sdmaSqeBaseAddrLow =
         static_cast<uint32_t>(RtPtrToValue(memcpyAsyncTaskInfo->memcpyAddrInfo) & 0x00000000FFFFFFFFUL);
@@ -427,7 +427,7 @@ void ConstructNopSqeForMemWaitValueTask(TaskInfo* taskInfo, rtDavidSqe_t *const 
     RtDavidPlaceHolderSqe *const sqe = &(davidSqe->phSqe);
     sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
     sqe->taskType = TS_TASK_TYPE_NOP;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     PrintDavidSqe(davidSqe, "MemWaitValueTask nop sqe");
 }
 
@@ -440,7 +440,7 @@ void ConstructFirstDavidSqeForMemWaitValueTask(TaskInfo* taskInfo, rtDavidSqe_t 
 
     sqe->header.type = RT_DAVID_SQE_TYPE_WRITE_VALUE;
     sqe->va = 1U;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe->awsize = taskInfo->u.memWaitValueTask.awSize;
 
     constexpr uint64_t value = 0ULL;
@@ -516,7 +516,7 @@ void ConstructDavidSqeForMemWriteValueTask(TaskInfo *const taskInfo, rtDavidSqe_
     RtDavidStarsWriteValueSqe * const sqe = &(davidSqe->writeValueSqe);
     sqe->header.type = RT_DAVID_SQE_TYPE_WRITE_VALUE;
     sqe->va = 1U;
-    sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
+    sqe->kernelCredit = Runtime::Instance()->GetStarsV2DefaultKernelCredit();
     sqe->awsize = writeValTsk->awSize;
     sqe->snoop = 0U;
     sqe->awcache = 2U;

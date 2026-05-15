@@ -79,6 +79,7 @@ static const DevProperties CHIP_MINI_PROPERTIES = {
     .CmoSqeVersion = SqeVersion::CMO_SQE_VERSION_V1,
     .DefaultKernelCredit = 0U,
     .starsDefaultKernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT,
+    .starsV2DefaultKernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID,
     .KernelCreditScale = 0.0F,
     .isSupportInitFuncCallPara = false,
     .rtsqVirtualAddr = {0ULL, 0ULL, 0ULL, 0ULL},

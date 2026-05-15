@@ -558,6 +558,11 @@ public:
         return curChipProperties_.starsDefaultKernelCredit;
     }
 
+    uint8_t GetStarsV2DefaultKernelCredit() const
+    {
+        return curChipProperties_.starsV2DefaultKernelCredit;
+    }
+
     uint32_t GetDefaultKernelCredit() const
     {
         if (curChipProperties_.DefaultKernelCredit == cce::runtime::RT_HWTS_610_DEFAULT_KERNEL_CREDIT_UINT32) {
