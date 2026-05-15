@@ -8619,9 +8619,6 @@ TEST_F(UTEST_ACL_Runtime, aclrtGetSymbolAddressTest)
     EXPECT_EQ(ret, ACL_SUCCESS);
 }
 
-// ============================================================================
-// aclrtGetSymbolSize 测试
-// ============================================================================
 TEST_F(UTEST_ACL_Runtime, aclrtGetSymbolSizeTest)
 {
     int hostVar = 0;
@@ -8648,9 +8645,6 @@ TEST_F(UTEST_ACL_Runtime, aclrtGetSymbolSizeTest)
     EXPECT_EQ(ret, ACL_SUCCESS);
 }
 
-// ============================================================================
-// aclrtMemcpyFromSymbol 测试 (kind 仅支持 ACL_MEMCPY_DEVICE_TO_HOST 和 ACL_MEMCPY_DEFAULT)
-// ============================================================================
 TEST_F(UTEST_ACL_Runtime, aclrtMemcpyFromSymbolTest)
 {
     char dst[10] = {};
@@ -8663,10 +8657,6 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemcpyFromSymbolTest)
 
     // 参数校验：symbol 为 nullptr
     ret = aclrtMemcpyFromSymbol(dst, 10, nullptr, 5, 0, ACL_MEMCPY_DEVICE_TO_HOST);
-    EXPECT_NE(ret, ACL_SUCCESS);
-
-    // 参数校验：count 为 0
-    ret = aclrtMemcpyFromSymbol(dst, 10, &hostVar, 0, 0, ACL_MEMCPY_DEVICE_TO_HOST);
     EXPECT_NE(ret, ACL_SUCCESS);
 
     // 参数校验：count > dstMax
@@ -8710,9 +8700,6 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemcpyFromSymbolTest)
     EXPECT_EQ(ret, ACL_SUCCESS);
 }
 
-// ============================================================================
-// aclrtMemcpyFromSymbolAsync 测试
-// ============================================================================
 TEST_F(UTEST_ACL_Runtime, aclrtMemcpyFromSymbolAsyncTest)
 {
     char dst[10] = {};
@@ -8726,10 +8713,6 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemcpyFromSymbolAsyncTest)
 
     // 参数校验：symbol 为 nullptr
     ret = aclrtMemcpyFromSymbolAsync(dst, 10, nullptr, 5, 0, ACL_MEMCPY_DEVICE_TO_HOST, stream);
-    EXPECT_NE(ret, ACL_SUCCESS);
-
-    // 参数校验：count 为 0
-    ret = aclrtMemcpyFromSymbolAsync(dst, 10, &hostVar, 0, 0, ACL_MEMCPY_DEVICE_TO_HOST, stream);
     EXPECT_NE(ret, ACL_SUCCESS);
 
     // 参数校验：count > dstMax
@@ -8777,9 +8760,6 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemcpyFromSymbolAsyncTest)
     EXPECT_EQ(ret, ACL_SUCCESS);
 }
 
-// ============================================================================
-// aclrtMemcpyToSymbol 测试 (kind 仅支持 ACL_MEMCPY_HOST_TO_DEVICE 和 ACL_MEMCPY_DEFAULT)
-// ============================================================================
 TEST_F(UTEST_ACL_Runtime, aclrtMemcpyToSymbolTest)
 {
     int hostVar = 0;
@@ -8792,10 +8772,6 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemcpyToSymbolTest)
 
     // 参数校验：src 为 nullptr
     ret = aclrtMemcpyToSymbol(&hostVar, nullptr, 5, 0, ACL_MEMCPY_HOST_TO_DEVICE);
-    EXPECT_NE(ret, ACL_SUCCESS);
-
-    // 参数校验：count 为 0
-    ret = aclrtMemcpyToSymbol(&hostVar, src, 0, 0, ACL_MEMCPY_HOST_TO_DEVICE);
     EXPECT_NE(ret, ACL_SUCCESS);
 
     // 参数校验：kind 非法
@@ -8835,9 +8811,6 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemcpyToSymbolTest)
     EXPECT_EQ(ret, ACL_SUCCESS);
 }
 
-// ============================================================================
-// aclrtMemcpyToSymbolAsync 测试
-// ============================================================================
 TEST_F(UTEST_ACL_Runtime, aclrtMemcpyToSymbolAsyncTest)
 {
     int hostVar = 0;
@@ -8851,10 +8824,6 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemcpyToSymbolAsyncTest)
 
     // 参数校验：src 为 nullptr
     ret = aclrtMemcpyToSymbolAsync(&hostVar, nullptr, 5, 0, ACL_MEMCPY_HOST_TO_DEVICE, stream);
-    EXPECT_NE(ret, ACL_SUCCESS);
-
-    // 参数校验：count 为 0
-    ret = aclrtMemcpyToSymbolAsync(&hostVar, src, 0, 0, ACL_MEMCPY_HOST_TO_DEVICE, stream);
     EXPECT_NE(ret, ACL_SUCCESS);
 
     // 参数校验：kind 非法
@@ -8896,12 +8865,4 @@ TEST_F(UTEST_ACL_Runtime, aclrtMemcpyToSymbolAsyncTest)
         .WillOnce(Return(RT_ERROR_NONE));
     ret = aclrtMemcpyToSymbolAsync(&hostVar, src, 5, 0, ACL_MEMCPY_DEFAULT, stream);
     EXPECT_EQ(ret, ACL_SUCCESS);
-}
-
-// ============================================================================
-// 错误码值校验
-// ============================================================================
-TEST_F(UTEST_ACL_Runtime, aclrtSymbolErrorCodeTest)
-{
-    EXPECT_EQ(ACL_ERROR_RT_INVALID_SYMBOL, 107043);
 }

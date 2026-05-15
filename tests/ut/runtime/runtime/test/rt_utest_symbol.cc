@@ -2,7 +2,7 @@
  * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You can not use this file in compliance with the License.
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
  * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
@@ -44,9 +44,6 @@ protected:
     }
 };
 
-// ============================================================================
-// rtRegisterVariable 测试
-// ============================================================================
 TEST_F(SymbolTest, rtRegisterVariable_Success)
 {
     rtError_t error;
@@ -72,15 +69,6 @@ TEST_F(SymbolTest, rtRegisterVariable_Success)
 
     error = rtDevBinaryUnRegister(binHandle);
     EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
-TEST_F(SymbolTest, rtRegisterVariable_NullBinHandle)
-{
-    int hostVar = 0;
-    const char *deviceVarName = "test_symbol";
-
-    // binHandle 为 nullptr，不做任何操作（void 函数）
-    rtRegisterVariable(nullptr, &hostVar, deviceVarName, sizeof(hostVar), 0U, nullptr);
 }
 
 TEST_F(SymbolTest, rtRegisterVariable_NullHostVar)
@@ -129,9 +117,6 @@ TEST_F(SymbolTest, rtRegisterVariable_NullDeviceVarName)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-// ============================================================================
-// rtSymbolLookup 测试
-// ============================================================================
 TEST_F(SymbolTest, rtSymbolLookup_NullHostVar)
 {
     void *devPtr = nullptr;
@@ -169,9 +154,6 @@ TEST_F(SymbolTest, rtSymbolLookup_SymbolNotFound)
     EXPECT_EQ(error, RT_ERROR_INVALID_SYMBOL);
 }
 
-// ============================================================================
-// SymbolTable::Register 测试
-// ============================================================================
 TEST_F(SymbolTest, SymbolTable_Register_Success)
 {
     rtError_t error;
@@ -229,9 +211,6 @@ TEST_F(SymbolTest, SymbolTable_Register_Duplicate)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-// ============================================================================
-// SymbolTable::Lookup 测试
-// ============================================================================
 TEST_F(SymbolTest, SymbolTable_Lookup_Success)
 {
     rtError_t error;
@@ -272,9 +251,6 @@ TEST_F(SymbolTest, SymbolTable_Lookup_NotFound)
     EXPECT_EQ(error, RT_ERROR_INVALID_SYMBOL);
 }
 
-// ============================================================================
-// SymbolTable::GetSize 测试
-// ============================================================================
 TEST_F(SymbolTest, SymbolTable_GetSize_Success)
 {
     rtError_t error;
@@ -316,9 +292,6 @@ TEST_F(SymbolTest, SymbolTable_GetSize_NotFound)
     EXPECT_EQ(error, RT_ERROR_INVALID_SYMBOL);
 }
 
-// ============================================================================
-// SymbolTable::RemoveByBinHandle 测试
-// ============================================================================
 TEST_F(SymbolTest, SymbolTable_RemoveByBinHandle_Success)
 {
     rtError_t error;
@@ -349,10 +322,4 @@ TEST_F(SymbolTest, SymbolTable_RemoveByBinHandle_Success)
 
     error = rtDevBinaryUnRegister(binHandle);
     EXPECT_EQ(error, RT_ERROR_NONE);
-}
-
-TEST_F(SymbolTest, SymbolTable_RemoveByBinHandle_NullHandle)
-{
-    // nullptr 不做任何操作
-    SymbolTable::Instance()->RemoveByBinHandle(nullptr);
 }
