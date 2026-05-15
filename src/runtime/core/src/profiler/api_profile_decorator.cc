@@ -220,7 +220,7 @@ rtError_t ApiProfileDecorator::BuffGetInfo(const rtBuffGetCmdType type, const vo
 }
 
 rtError_t ApiProfileDecorator::KernelLaunch(const void * const stubFunc, const uint32_t coreDim,
-    const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag,
+    const rtArgsEx_t * const argsInfo, Stream * const stm,
     const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
 {
     const uint32_t argSize = argsInfo->argsSize;
@@ -240,7 +240,7 @@ rtError_t ApiProfileDecorator::KernelLaunch(const void * const stubFunc, const u
         CallApiBegin(RT_PROF_API_KERNEL_LAUNCH_FLOW_CTRL);
     }
 
-    const rtError_t error = impl_->KernelLaunch(stubFunc, coreDim, argsInfo, stm, flag, cfgInfo, isLaunchVec);
+    const rtError_t error = impl_->KernelLaunch(stubFunc, coreDim, argsInfo, stm, cfgInfo, isLaunchVec);
     CallApiEnd(error);
     return error;
 }
