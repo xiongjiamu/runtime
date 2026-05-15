@@ -71,7 +71,9 @@ rtError_t ApiImplDavid::KernelLaunch(const void * const stubFunc, const uint32_t
     }
     COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         ErrorCode::EE1010, __func__, "stream");
-    return StreamLaunchKernelV1(stubFunc, coreDim, argsInfo, curStm, flag, cfgInfo, isLaunchVec);
+    TaskCfg taskCfg = {};
+    (void)ConvertTaskCfgInfoToTaskCfg(taskCfg, cfgInfo);
+    return StreamLaunchKernelV1(stubFunc, coreDim, argsInfo, curStm, flag, &taskCfg, isLaunchVec);
 }
 
 rtError_t ApiImplDavid::KernelLaunchWithHandle(void * const hdl, const uint64_t tilingKey, const uint32_t coreDim,
@@ -100,7 +102,9 @@ rtError_t ApiImplDavid::KernelLaunchWithHandle(void * const hdl, const uint64_t 
         RT_LOG(RT_LOG_WARNING, "dumpflag set %u.", flag);
     }
 
-    return StreamLaunchKernelWithHandle(hdl, tilingKey, coreDim, argsInfo, curStm, flag, cfgInfo, isLaunchVec);
+    TaskCfg taskCfg = {};
+    (void)ConvertTaskCfgInfoToTaskCfg(taskCfg, cfgInfo);
+    return StreamLaunchKernelWithHandle(hdl, tilingKey, coreDim, argsInfo, curStm, flag, &taskCfg, isLaunchVec);
 }
 
 rtError_t ApiImplDavid::LaunchKernel(Kernel * const kernel, uint32_t blockDim, const rtArgsEx_t * const argsInfo,
@@ -1506,8 +1510,10 @@ rtError_t ApiImplDavid::CallbackLaunch(const rtCallback_t callBackFunc, void * c
         const rtError_t ret = CallbackLaunchForDavidWithBlock(callBackFunc, fnData, curStm, MAX_UINT64_NUM);
         ERROR_RETURN(ret, "Call CallbackLaunch failed for block callback, ret=%#x.", ret);
         return ret;
-    }
-    return CallbackLaunchForDavidNoBlock(callBackFunc, fnData, curStm, MAX_UINT64_NUM);
+}
+    TaskCfg taskCfg = {};
+    (void)ConvertTaskCfgInfoToTaskCfg(taskCfg, cfgInfo);
+    return StreamLaunchKernelWithHandle(hdl, tilingKey, coreDim, argsInfo, curStm, flag, &taskCfg, isLaunchVec);
 }
 
 rtError_t ApiImplDavid::ModelAbort(Model * const mdl)

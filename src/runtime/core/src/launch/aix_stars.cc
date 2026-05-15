@@ -627,10 +627,8 @@ rtError_t LaunchUpdateKernelSubmit(Context *ctx, TaskInfo *updateTask, Stream *s
 
 rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreDim,
     const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag,
-    const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
+    const TaskCfg * const taskCfg, const bool isLaunchVec)
 {
-    UNUSED(cfgInfo);
-
     Context * const ctx = stm->Context_();
     rtError_t error = RT_ERROR_NONE;
     rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE;
@@ -746,7 +744,7 @@ ERROR_RECYCLE:
 
 rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t tilingKey, const uint32_t coreDim,
     const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag,
-    const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
+    const TaskCfg * const taskCfg, const bool isLaunchVec)
 {
     Context * const ctx = stm->Context_();
     Device * const device = ctx->Device_();
@@ -771,7 +769,6 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
     rtError_t errorReason;
     uint32_t taskRation = 0U;
     uint32_t funcType = 0U;
-    TaskCfg taskCfg = {};
     bool isNeedAllocSqeDevBuf = false;
     const bool noMixFlag = device->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_LAUNCH_CANNOT_MIX);
 
@@ -833,14 +830,10 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
         "Mix kernel check failed, stream_id=%d, task_id=%hu, kernelAttrType=%d, retCode=%#x.",
         stm->Id_(), kernTask->id, kernelAttrType, error);
 
-    if (cfgInfo != nullptr) {
-        taskCfg.isBaseValid = 1U;
-        taskCfg.base = *cfgInfo;
-    }
     COND_PROC(((kernTask->isUpdateSinkSqe == 1U) && (!(kernTask->stream->IsSoftwareSqEnable()))),
         isNeedAllocSqeDevBuf = true);
 
-    AicTaskInit(kernTask, kernelAttrType, static_cast<uint16_t>(coreDim), flag, &taskCfg, isNeedAllocSqeDevBuf);
+    AicTaskInit(kernTask, kernelAttrType, static_cast<uint16_t>(coreDim), flag, taskCfg, isNeedAllocSqeDevBuf);
 
     aicTask = &kernTask->u.aicTaskInfo;
     if (copyFlag) {
