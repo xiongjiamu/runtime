@@ -27,7 +27,6 @@
 #include "prof_acl_api.h"
 #include "heterogenous.h"
 #include "runtime_keeper.h"
-#include "kernel/symbol_table.hpp"
 #include "context/context.hpp"
 #include "global_state_manager.hpp"
 #include "api_handle_guard.h"
@@ -177,32 +176,6 @@ rtError_t rtFunctionRegister(void *binHandle, const void *stubFunc, const char_t
     const rtError_t ret = apiInstance->FunctionRegister(prog, stubFunc, stubName, kernelInfoExt, funcMode);
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_DUPLICATE, ACL_ERROR_RT_KERNEL_DUPLICATE);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-void rtRegisterVariable(void *binHandle, const void *hostVar, const char *deviceVarName,
-                        size_t size, uint32_t flags, void *reserve)
-{
-    (void)reserve;
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-
-    const rtError_t error = apiInstance->RegisterVariable(binHandle, hostVar, deviceVarName, size, flags);
-    if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Register variable failed, hostVar=%p, deviceVarName=%s, error=%#x.",
-            hostVar, deviceVarName, static_cast<uint32_t>(error));
-    }
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtSymbolLookup(const void *hostVar, void **devPtr, size_t *size)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-
-    const rtError_t error = apiInstance->SymbolLookup(hostVar, devPtr, size);
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
 
