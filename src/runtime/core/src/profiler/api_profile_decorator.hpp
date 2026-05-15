@@ -48,6 +48,28 @@ public:
                            Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr) override;
 rtError_t LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, const RtArgsWithType * const argsWithType,
         Stream * const stm, const rtKernelLaunchCfg_t * const cfg) override;
+    rtError_t MetadataRegister(Program * const prog, const char_t * const metadata) override;
+    rtError_t DependencyRegister(Program * const mProgram, Program * const sProgram) override;
+    rtError_t FunctionRegister(Program * const prog, const void * const stubFunc, const char_t * const stubName,
+        const void * const kernelInfoExt, const uint32_t funcMode) override;
+    rtError_t GetFunctionByName(const char_t * const stubName, void ** const stubFunc) override;
+    rtError_t QueryFunctionRegistered(const char_t * const stubName) override;
+    rtError_t KernelLaunch(const void * const stubFunc, const uint32_t coreDim,
+        const rtArgsEx_t * const argsInfo, Stream * const stm,
+        const uint32_t flag, const rtTaskCfgInfo_t * const cfgInfo = nullptr, const bool isLaunchVec = false) override;
+    rtError_t KernelLaunchWithHandle(void * const hdl, const uint64_t tilingKey, const uint32_t coreDim,
+        const rtArgsEx_t * const argsInfo, Stream * const stm,
+        const rtTaskCfgInfo_t * const cfgInfo = nullptr, const bool isLaunchVec = false) override;
+    rtError_t KernelLaunchEx(const char_t * const opName, const void * const args, const uint32_t argsSize,
+        const uint32_t flags, Stream * const stm) override;
+    rtError_t CpuKernelLaunch(const rtKernelLaunchNames_t * const launchNames, const uint32_t coreDim,
+        const rtArgsEx_t * const argsInfo, Stream * const stm,
+        const uint32_t flag) override;
+    rtError_t CpuKernelLaunchExWithArgs(const char_t * const opName, const uint32_t coreDim,
+        const rtAicpuArgsEx_t * const argsInfo, Stream * const stm,
+        const uint32_t flag, const uint32_t kernelType) override;
+    rtError_t MultipleTaskInfoLaunch(const rtMultipleTaskInfo_t * const taskInfo, Stream * const stm,
+        const uint32_t flag) override;
     rtError_t DatadumpInfoLoad(const void * const dumpInfo, const uint32_t length, const uint32_t flag) override;
     rtError_t AicpuInfoLoad(const void * const aicpuInfo, const uint32_t length) override;
     rtError_t KernelFusionStart(Stream * const stm) override;
