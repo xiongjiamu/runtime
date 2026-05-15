@@ -1074,6 +1074,14 @@ rtError_t aclStub::rtBinaryGetGlobal(const rtBinHandle binHandle, const char_t *
   return RT_ERROR_NONE;
 }
 
+rtError_t aclStub::rtSymbolLookup(const void *hostVar, void **devPtr, size_t *size)
+{
+  (void)hostVar;
+  (void)devPtr;
+  (void)size;
+  return RT_ERROR_NONE;
+}
+
 rtError_t aclStub::rtCreateLaunchArgs(size_t argsSize, size_t hostInfoTotalSize, size_t hostInfoNum,
     void* argsData, rtLaunchArgsHandle* argsHandle)
 {
@@ -3564,6 +3572,12 @@ rtError_t rtBinaryGetGlobal(const rtBinHandle binHandle, const char_t *name, voi
 {
     return MockFunctionTest::aclStubInstance().rtBinaryGetGlobal(binHandle, name, dptr, size);
 }
+
+rtError_t rtSymbolLookup(const void *hostVar, void **devPtr, size_t *size)
+{
+    return MockFunctionTest::aclStubInstance().rtSymbolLookup(hostVar, devPtr, size);
+}
+
 rtError_t rtCreateLaunchArgs(size_t argsSize, size_t hostInfoTotalSize, size_t hostInfoNum,
                              void* argsData, rtLaunchArgsHandle* argsHandle)
 {
