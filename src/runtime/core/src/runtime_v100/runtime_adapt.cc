@@ -54,7 +54,7 @@ namespace runtime {
 
 Runtime::~Runtime()
 {
-    RT_LOG(RT_LOG_EVENT, "runtime destructor.");
+    RT_LOG(RT_LOG_EVENT, "[SIOF_DEBUG] Runtime destructor START - should happen BEFORE other static objects destruct");
     DestroyReportRasThread();
     isExiting_ = true;
     (void)WaitMonitorExit();
@@ -65,6 +65,7 @@ Runtime::~Runtime()
             if (context != nullptr) {
                 if (context->GetCount() == 0ULL) {
                     try {
+                        RT_LOG(RT_LOG_EVENT, "[SIOF_DEBUG] Calling context->TearDown() - may access static objects");
                         (void)context->TearDown();
                     } catch (...) {
                     }
@@ -130,6 +131,7 @@ Runtime::~Runtime()
     isVirtualMode_ = false;
     isHaveDevice_ = false;
     DeleteModuleBackupPoint();
+    RT_LOG(RT_LOG_EVENT, "[SIOF_DEBUG] Runtime destructor END - now other static objects can destruct safely");
 }
 
 rtError_t Runtime::PrimaryXpuContextRelease(const uint32_t devId)
