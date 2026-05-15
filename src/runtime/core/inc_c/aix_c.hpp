@@ -11,6 +11,7 @@
 #define __CCE_RUNTIME_AIX_C_HPP__
 
 #include "task_info.hpp"
+#include "args/args_inner.h"
 
 namespace cce {
 namespace runtime {
@@ -22,6 +23,7 @@ namespace runtime {
         const LaunchTaskCfgInfo_t *launchTaskCfg;
         const TaskCfg *taskCfg;
         void **argsArray;
+        SimtArgs *simtArgs;
     };
 
     rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreDim,

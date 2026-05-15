@@ -40,6 +40,8 @@ public:
         const uint32_t size, const bool useArgPool, LoadPolicy policy, StarsArgLoaderResult* const result) override;
     rtError_t LoadArgsFromArray(
     const bool useArgPool, const Kernel* kernel, void** argsArray, StarsArgLoaderResult* result) override;
+    rtError_t LoadSimtArgsFromArray(const bool useArgPool,
+        const Kernel *kernel, SimtArgs *simtArgs, StarsArgLoaderResult *result) override;
 };
 
 }  // namespace runtime

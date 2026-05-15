@@ -91,6 +91,17 @@ public:
     void ArgReleaseSingleTask(TaskInfo* const taskInfo, bool freeStmPool) override;
     void ArgReleaseStmPool(TaskInfo* const taskInfo) const override;
     void ArgReleaseMultipleTask(TaskInfo* const taskInfo) override;
+    rtError_t LoadSimtArgsFromArray(const bool useArgPool,
+        const Kernel *kernel, SimtArgs *simtArgs, StarsArgLoaderResult *result)
+    {
+        if (argManage_ != nullptr) {
+            return argManage_->LoadSimtArgsFromArray(useArgPool, kernel, simtArgs, result);
+        }
+        result->kerArgs = nullptr;
+        return RT_ERROR_NONE;
+    }
+
+>>>>>>> 【PR】: 新增aclrtLaunchSIMTKernelWithArgsArray接口
 
     void GetTaskQueueHeadTail(uint16_t& head, uint16_t& tail) const;
     rtError_t Restore() override;
